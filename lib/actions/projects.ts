@@ -43,6 +43,14 @@ export async function saveProjectAction(form: FormData): Promise<void> {
   if (!level) redirect(withFlash(page, 'err', 'level_required'))
   if (!isUuid(leadId)) redirect(withFlash(page, 'err', 'lead_required'))
 
+  // الرزنامة (§7.1) اختيارية، لكن نهايتها لا تسبق بدايتها
+  const plannedStart = str(form, 'planned_start') || null
+  const plannedEnd = str(form, 'planned_end') || null
+  const isDate = (v: string | null) => v === null || /^\d{4}-\d{2}-\d{2}$/.test(v)
+  if (!isDate(plannedStart) || !isDate(plannedEnd) || (plannedStart && plannedEnd && plannedEnd < plannedStart)) {
+    redirect(withFlash(page, 'err', 'date_bad'))
+  }
+
   const [{ data: type }, { data: gov }, { data: lvl }, { data: lead }] = await Promise.all([
     sb().from('project_types').select('code').eq('code', typeCode).eq('is_active', true).maybeSingle(),
     sb().from('governorates').select('code').eq('code', governorate).maybeSingle(),
@@ -65,6 +73,9 @@ export async function saveProjectAction(form: FormData): Promise<void> {
     finishing_level_code: level,
     technical_lead_id: leadId,
     notes: opt(form, 'notes'),
+    land_reference: opt(form, 'land_reference'),
+    planned_start: plannedStart,
+    planned_end: plannedEnd,
   }
 
   if (id) {
@@ -185,4 +196,50 @@ export async function deleteLotAction(form: FormData): Promise<void> {
   await audit(actor, 'lot.delete', 'work_category', id, { before })
   revalidatePath(base)
   redirect(withFlash(base, 'ok', 'removed'))
+}
+
+// ───────────────────────────────────────────────── مراحل المتابعة (§7.2)
+
+/** مرحلة من مراحل المشروع: تاريخها المتوقَّع والفعلي، مسؤولها، ونسبة تقدّمها */
+export async function savePhaseAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'projects.manage')
+  const base = `/${locale}/admin/projets`
+  const projectId = str(form, 'project_id')
+  if (!isUuid(projectId)) redirect(withFlash(base, 'err', 'not_found'))
+  const page = `${base}/${projectId}`
+
+  const phase = str(form, 'phase_code')
+  const planned = str(form, 'planned_date') || null
+  const actual = str(form, 'actual_date') || null
+  const responsible = str(form, 'responsible_id')
+  const progress = Number.parseInt(str(form, 'progress') || '0', 10)
+  const isDate = (v: string | null) => v === null || /^\d{4}-\d{2}-\d{2}$/.test(v)
+  if (!isDate(planned) || !isDate(actual)) redirect(withFlash(page, 'err', 'date_bad'))
+  if (!Number.isFinite(progress) || progress < 0 || progress > 100) redirect(withFlash(page, 'err', 'rate_invalid'))
+  if (responsible && !isUuid(responsible)) redirect(withFlash(page, 'err', 'not_found'))
+
+  const [{ data: project }, { data: phaseRow }] = await Promise.all([
+    sb().from('projects').select('id').eq('id', projectId).maybeSingle(),
+    sb().from('project_phases').select('code').eq('code', phase).maybeSingle(),
+  ])
+  if (!project || !phaseRow) redirect(withFlash(base, 'err', 'not_found'))
+
+  const row = {
+    project_id: projectId,
+    phase_code: phase,
+    planned_date: planned,
+    actual_date: actual,
+    responsible_id: responsible || null,
+    progress,
+    note: opt(form, 'note'),
+    updated_by: actor.userId,
+    updated_at: new Date().toISOString(),
+  }
+  const { error } = await sb().from('project_phase_progress').upsert(row, { onConflict: 'project_id,phase_code' })
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+
+  await audit(actor, 'project.phase', 'project', projectId, { after: { phase_code: phase, progress, planned_date: planned, actual_date: actual } })
+  revalidatePath(page)
+  redirect(`${withFlash(page, 'ok', 'saved')}#phases`)
 }

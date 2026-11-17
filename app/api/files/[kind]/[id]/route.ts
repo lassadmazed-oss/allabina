@@ -1,4 +1,5 @@
 import { getSession, type Session } from '@/lib/auth'
+import { isFinancialDocument } from '@/lib/citizens'
 import { extensionOf, type FileMime } from '@/lib/files'
 import { isUuid } from '@/lib/form'
 import { readStored } from '@/lib/storage'
@@ -14,7 +15,8 @@ import { sb } from '@/lib/supabase'
  * - المزوّد: صور الموادّ المصادَق عليها (وما اقترحه هو)، ووثائق الكاتالوج
  *   ووثائقه. وثيقة مزوّدٍ آخر لا تصله — والجواب «غير موجود»، لا «ممنوع»،
  *   حتّى لا يُعرف وجودها.
- * - المواطن: لا شيء بعد (المرحلة 4).
+ * - المواطن: وثائق مطالبه هو (/api/files/citizen/…)، ولا شيء غيرها.
+ * - وثائق المشاريع (/api/files/project/…): للموظّفين وحدهم.
  */
 
 const notFound = () => new Response(null, { status: 404 })
@@ -87,6 +89,43 @@ export async function GET(_request: Request, { params }: { params: Promise<{ kin
     if (!allowed) return notFound()
 
     const blob = await readStored('document', doc.storage_path)
+    if (!blob) return notFound()
+    const mime = doc.mime as FileMime
+    return fileResponse(blob, mime, `document-${doc.id.slice(0, 8)}.${extensionOf(mime)}`, 'private, max-age=300')
+  }
+
+  // وثائق مطلب سكن: للموظّفين بصلاحية المواطنين؛ وإثبات المداخيل بصلاحية
+  // المعطيات المالية فوقها. والمواطن يفتح وثائق مطالبه هو — وثيقة مطلبِ
+  // غيره «غير موجودة». المزوّد لا يصلها أبداً (§10.3).
+  if (kind === 'citizen') {
+    if (!isUuid(id)) return notFound()
+    const asStaff = session.kind === 'staff' && session.permissions.has('citizens.read')
+    const asOwner = session.kind === 'citizen' && !!session.citizenId
+    if (!asStaff && !asOwner) return notFound()
+    const { data: doc } = await sb()
+      .from('application_documents')
+      .select('id, kind, storage_path, mime, housing_requests(citizen_id)')
+      .eq('id', id)
+      .maybeSingle()
+    if (!doc) return notFound()
+    if (asOwner) {
+      const owner = (doc.housing_requests as unknown as { citizen_id: string } | null)?.citizen_id
+      if (owner !== session.citizenId) return notFound()
+    } else if (isFinancialDocument(doc.kind) && !session.permissions.has('citizens.finance')) return notFound()
+    const blob = await readStored('citizen', doc.storage_path)
+    if (!blob) return notFound()
+    const mime = doc.mime as FileMime
+    return fileResponse(blob, mime, `piece-${doc.id.slice(0, 8)}.${extensionOf(mime)}`, 'private, no-store')
+  }
+
+  // وثائق المشروع وعملياته (فواتير، إثباتات دفع…): للموظّفين وحدهم، بصلاحية
+  // الشراءات أو الميزانية. المزوّد والمواطن لا يصلانها أبداً (§10.3).
+  if (kind === 'project') {
+    if (!isUuid(id)) return notFound()
+    if (session.kind !== 'staff' || !(session.permissions.has('purchases.read') || session.permissions.has('budgets.read'))) return notFound()
+    const { data: doc } = await sb().from('project_documents').select('id, storage_path, mime').eq('id', id).maybeSingle()
+    if (!doc) return notFound()
+    const blob = await readStored('project', doc.storage_path)
     if (!blob) return notFound()
     const mime = doc.mime as FileMime
     return fileResponse(blob, mime, `document-${doc.id.slice(0, 8)}.${extensionOf(mime)}`, 'private, max-age=300')

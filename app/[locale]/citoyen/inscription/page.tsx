@@ -1,0 +1,73 @@
+import Link from 'next/link'
+import { redirect } from 'next/navigation'
+import { CitizenSignupForm } from '@/components/CitizenForms'
+import { getSession, homeOf } from '@/lib/auth'
+import { citizenNext } from '@/lib/form'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { getGovernorates } from '@/lib/queries'
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: getDict(toLocale((await params).locale)).space.signupTitle }
+}
+
+/**
+ * «Création d'un compte» (§2.1): رقم هاتف وكلمة سرّ — بلا رمز SMS (قرار
+ * 17/11/2026). رقمٌ له ملفّ عند اللَّبنة لا يُنشأ له حساب من هنا: يُفعَّل
+ * برمز يمليه عون بعد التثبّت من صاحبه.
+ */
+export default async function CitizenSignupPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>
+  searchParams: Promise<{ next?: string }>
+}) {
+  const locale = toLocale((await params).locale)
+  const t = getDict(locale)
+
+  const session = await getSession()
+  if (session) redirect(homeOf(session, locale))
+
+  const next = citizenNext(String((await searchParams).next ?? ''), locale)
+  const governorates = await getGovernorates()
+
+  return (
+    <div className="grid min-h-dvh place-items-center bg-canvas px-4 py-10">
+      <div className="w-full max-w-lg">
+        <Link href={`/${locale}`} className="display block text-center text-3xl font-extrabold text-brand">
+          {t.brand}
+        </Link>
+        <div className="mt-6 rounded-2xl border border-line bg-surface p-6">
+          <h1 className="display text-xl font-bold text-brand">{t.space.signupTitle}</h1>
+          <p className="mt-1 mb-5 text-sm text-muted">{t.space.signupLede}</p>
+          <CitizenSignupForm
+            locale={locale}
+            next={next}
+            labels={{
+              fullName: t.citizens.fullName,
+              phone: t.citizens.phone,
+              phoneHint: t.citizens.phoneHint,
+              governorate: t.citizens.governorate,
+              password: t.auth.password,
+              passwordHint: t.err.password_short,
+              password2: t.space.password2,
+              submit: t.space.signupSubmit,
+            }}
+            errors={t.err}
+            governorates={governorates.map((g) => ({ code: g.code, name: nameOf(locale, g) }))}
+          />
+        </div>
+        <p className="mt-4 text-center text-sm text-muted">
+          {t.space.haveAccount}{' '}
+          <Link href={`/${locale}/connexion`} className="font-semibold text-brand underline underline-offset-4">
+            {t.common.login}
+          </Link>
+          {' · '}
+          <Link href={`/${locale}/citoyen/mot-de-passe`} className="font-semibold text-brand underline underline-offset-4">
+            {t.auth.forgot}
+          </Link>
+        </p>
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,270 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { HousingStatusPill } from '@/components/status'
+import { Banner, Card, Empty, Field, Flash, PageHeader, btnGhost, btnPrimary, inputCls } from '@/components/ui'
+import { uploadMyDocumentAction } from '@/lib/actions/citizen-portal'
+import { requireCitizen } from '@/lib/auth'
+import { APPLICATION_DOCUMENT_KINDS, citizenCanUpload, citizenVisibleHistory, type HistoryRow } from '@/lib/citizens'
+import { sizeLabel } from '@/lib/files'
+import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
+import { isUuid } from '@/lib/form'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { getFinishingLevels } from '@/lib/project-queries'
+import { getGovernorates } from '@/lib/queries'
+import { sb } from '@/lib/supabase'
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: getDict(toLocale((await params).locale)).requests.one }
+}
+
+type Doc = { id: string; kind: string; title: string; mime: string; size_bytes: number; created_at: string }
+
+const fileCls =
+  'block w-full text-sm text-muted file:me-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-brand-soft file:px-3 file:py-2 file:text-sm file:font-semibold file:text-brand'
+
+/** موضع كلّ حالة على مسار المطلب (ستّ محطّات) */
+const STEP_OF: Record<string, number> = {
+  new: 0,
+  under_study: 1,
+  missing_documents: 1,
+  pending_decision: 2,
+  accepted_conditional: 3,
+  refused: 3,
+  in_progress: 4,
+  completed: 5,
+}
+
+/**
+ * «Suivi du dossier» (§2.1 · §9): أين وصل مطلبي، ماذا يُنتظر منّي، وثائقي.
+ *
+ * المطلب يُقرأ بمعرّفه **وبمعرّف ملفّ صاحب الجلسة معاً**: مطلب مواطن آخر
+ * «غير موجود». والتاريخ يمرّ بـcitizenVisibleHistory — الملاحظات الداخلية
+ * وسجلّ الاتّصالات لا تصل هذه الصفحة.
+ */
+export default async function MyRequestPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string; id: string }>
+  searchParams: Promise<{ ok?: string; err?: string }>
+}) {
+  const { locale: rawLocale, id } = await params
+  const locale = toLocale(rawLocale)
+  const sp = await searchParams
+  const t = getDict(locale)
+  const session = await requireCitizen(locale)
+  if (!isUuid(id)) notFound()
+
+  const { data: request } = await sb()
+    .from('housing_requests')
+    .select('id, ref, housing_type, governorate_code, desired_area_m2, finishing_level_code, description, status, decision_note, decided_at, simulation_id, created_at')
+    .eq('id', id)
+    .eq('citizen_id', session.citizenId)
+    .maybeSingle()
+  if (!request) notFound()
+
+  const [{ data: historyData }, { data: documentData }, governorates, levels, { data: simulation }] = await Promise.all([
+    sb().from('application_history').select('id, kind, from_status, to_status, note, created_at').eq('request_id', id).order('created_at', { ascending: false }),
+    sb().from('application_documents').select('id, kind, title, mime, size_bytes, created_at').eq('request_id', id).order('created_at', { ascending: false }),
+    getGovernorates(),
+    getFinishingLevels(),
+    request.simulation_id
+      ? sb().from('housing_simulations').select('result').eq('id', request.simulation_id).eq('citizen_id', session.citizenId).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ])
+  const history = citizenVisibleHistory((historyData ?? []) as HistoryRow[])
+  const documents = (documentData ?? []) as Doc[]
+  const status = request.status as string
+  const statusLabels = t.requests.status as Record<string, string>
+  const current = STEP_OF[status] ?? 0
+  const result = (simulation?.result ?? null) as { low?: number; high?: number } | null
+
+  // ما كُتب ليُبلَّغ إليه: القرار، أو الوثائق الناقصة
+  const teamNote = request.decision_note ?? (status === 'missing_documents' ? (history.find((h) => h.to_status === 'missing_documents')?.note ?? null) : null)
+
+  const steps = [
+    statusLabels.new,
+    statusLabels.under_study,
+    statusLabels.pending_decision,
+    status === 'refused' ? statusLabels.refused : current >= 3 ? statusLabels.accepted_conditional : t.requests.decision,
+    statusLabels.in_progress,
+    statusLabels.completed,
+  ]
+
+  return (
+    <>
+      <PageHeader
+        title={`${t.requests.one} ${ltr(request.ref)}`}
+        lede={`${(t.requests.types as Record<string, string>)[request.housing_type] ?? request.housing_type} · ${nameOf(locale, governorates.find((g) => g.code === request.governorate_code))} · ${formatDate(request.created_at)}`}
+        action={
+          <Link href={`/${locale}/citoyen`} className={btnGhost}>
+            {t.common.back}
+          </Link>
+        }
+      />
+      <Flash ok={sp.ok} err={sp.err} t={t} />
+
+      <Card title={t.space.steps}>
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <HousingStatusPill status={status} t={t} />
+          <p className="text-sm text-ink-soft">{(t.space.statusHelp as Record<string, string>)[status] ?? ''}</p>
+        </div>
+
+        <ol className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          {steps.map((label, i) => {
+            const done = i < current || status === 'completed'
+            const here = i === current && status !== 'completed'
+            const bad = here && status === 'refused'
+            const warn = here && status === 'missing_documents'
+            return (
+              <li
+                key={i}
+                aria-current={here ? 'step' : undefined}
+                className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${
+                  bad
+                    ? 'border-bad/30 bg-bad-soft font-bold text-bad'
+                    : warn
+                      ? 'border-warn/30 bg-warn-soft font-bold text-warn'
+                      : here
+                        ? 'border-gold-light bg-gold-soft font-bold text-brand-deep'
+                        : done
+                          ? 'border-brand/20 bg-brand-soft font-semibold text-brand'
+                          : 'border-line text-faint'
+                }`}
+              >
+                <span className="num grid size-6 shrink-0 place-items-center rounded-full bg-surface text-xs font-bold">{done ? '✓' : i + 1}</span>
+                <span className="min-w-0">{warn ? statusLabels.missing_documents : label}</span>
+              </li>
+            )
+          })}
+        </ol>
+
+        {teamNote && (
+          <div className="mt-4">
+            <p className="mb-1 text-xs font-semibold text-muted">{t.space.teamNote}</p>
+            <Banner tone={status === 'refused' ? 'bad' : status === 'missing_documents' ? 'warn' : 'info'}>{teamNote}</Banner>
+          </div>
+        )}
+      </Card>
+
+      <div className="mt-5 grid gap-5 lg:grid-cols-2 lg:items-start">
+        <div className="grid gap-5">
+          <Card title={t.requests.details}>
+            <dl className="grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-xs text-muted">{t.requests.housingType}</dt>
+                <dd className="font-semibold">{(t.requests.types as Record<string, string>)[request.housing_type] ?? request.housing_type}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted">{t.requests.governorate}</dt>
+                <dd className="font-semibold">{nameOf(locale, governorates.find((g) => g.code === request.governorate_code))}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted">{t.requests.area}</dt>
+                <dd className="font-semibold">
+                  {request.desired_area_m2 ? (
+                    <>
+                      <span className="num">{formatQuantity(Number(request.desired_area_m2))}</span> {t.projects.squareMeters}
+                    </>
+                  ) : (
+                    '—'
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted">{t.requests.level}</dt>
+                <dd className="font-semibold">{request.finishing_level_code ? nameOf(locale, levels.find((l) => l.code === request.finishing_level_code)) : '—'}</dd>
+              </div>
+              {request.description && (
+                <div className="sm:col-span-2">
+                  <dt className="text-xs text-muted">{t.requests.description}</dt>
+                  <dd className="whitespace-pre-line">{request.description}</dd>
+                </div>
+              )}
+              {result && (
+                <div className="sm:col-span-2">
+                  <dt className="text-xs text-muted">{t.space.attachedSimulation}</dt>
+                  <dd>
+                    {t.sim.between} <span className="num font-semibold text-brand">{formatMoney(Number(result.low ?? 0), locale)}</span> {t.sim.and}{' '}
+                    <span className="num font-semibold text-brand">{formatMoney(Number(result.high ?? 0), locale)}</span>
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </Card>
+
+          <Card title={t.requests.history}>
+            {history.length === 0 ? (
+              <Empty>{t.requests.historyEmpty}</Empty>
+            ) : (
+              <ol className="grid gap-2">
+                {history.map((h) => (
+                  <li key={h.id} className="border-b border-line pb-2 text-sm">
+                    <span className="text-xs text-faint">{formatDate(h.created_at)}</span>
+                    <span className="ms-2 font-semibold">
+                      {h.kind === 'status' ? (statusLabels[h.to_status ?? ''] ?? h.to_status) : `${t.requests.historyKinds.document}: ${h.note ?? ''}`}
+                    </span>
+                    {h.kind === 'status' && h.note && <span className="mt-0.5 block text-ink-soft">{h.note}</span>}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Card>
+        </div>
+
+        <Card title={t.space.myDocuments} hint={t.space.myDocumentsHint}>
+          <div id="documents" className="scroll-mt-4">
+            {documents.length === 0 ? (
+              <Empty>{t.requests.noDocuments}</Empty>
+            ) : (
+              <ul className="grid gap-2">
+                {documents.map((d) => (
+                  <li key={d.id} className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-2 text-sm">
+                    <a href={`/api/files/citizen/${d.id}`} target="_blank" rel="noopener" className="font-semibold text-brand underline-offset-4 hover:underline">
+                      {d.title}
+                      <span className="num ms-2 text-xs font-normal text-faint">{ltr(`${d.mime === 'application/pdf' ? 'PDF' : 'IMG'} · ${sizeLabel(d.size_bytes)}`)}</span>
+                    </a>
+                    <span className="text-xs text-muted">
+                      {(t.requests.documentKinds as Record<string, string>)[d.kind] ?? d.kind} · {formatDate(d.created_at)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {citizenCanUpload(status) ? (
+              <form action={uploadMyDocumentAction} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="request_id" value={id} />
+                <Field label={t.purchases.documentKind}>
+                  <select id="md-kind" name="kind" required defaultValue="identite" className={inputCls}>
+                    {APPLICATION_DOCUMENT_KINDS.map((k) => (
+                      <option key={k} value={k}>
+                        {t.requests.documentKinds[k]}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label={t.space.docTitle} optional={t.common.optional}>
+                  <input id="md-title" name="title" maxLength={120} className={inputCls} />
+                </Field>
+                <div className="sm:col-span-2">
+                  <Field label={t.common.file}>
+                    <input id="md-file" name="file" type="file" required accept="application/pdf,image/jpeg,image/png" className={fileCls} />
+                  </Field>
+                </div>
+                <div className="sm:col-span-2">
+                  <button type="submit" className={btnPrimary}>
+                    {t.space.uploadDoc}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <p className="mt-4 text-xs text-muted">{t.space.closedForDocs}</p>
+            )}
+          </div>
+        </Card>
+      </div>
+    </>
+  )
+}

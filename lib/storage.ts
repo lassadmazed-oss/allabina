@@ -14,6 +14,8 @@ import { sb } from '@/lib/supabase'
 const BUCKET: Record<UploadKind, string> = {
   photo: 'material-photos',
   document: 'material-docs',
+  project: 'project-docs',
+  citizen: 'citizen-docs',
 }
 
 const ready = new Set<string>()

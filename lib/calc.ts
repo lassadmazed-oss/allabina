@@ -154,3 +154,22 @@ export function convertTax(amount: number, from: TaxMode, to: TaxMode, vatRate: 
 
 /** سعر وحدةٍ ← سعر وحدة أخرى: كم من الأولى في واحدة من الثانية */
 export const scalePrice = (amount: number, factor: number): number => dinars(divRound(scaled(amount, 3) * scaled(factor, 6), 1_000_000n))
+
+// ───────────────────────────────────────────────── الطلبيات (المرحلة 3)
+
+export type OrderLine = { quantity: number; unit_price: number }
+
+/**
+ * مجموع طلبية: الكمّية × السعر لكلّ سطر (مقرَّبة للملّيم)، ثمّ الأداء.
+ * نفس قاعدة purchase_order_totals في القاعدة.
+ */
+export function orderTotals(lines: readonly OrderLine[], params: { tax_mode: TaxMode; vat_rate: number }): { lines: number; ht: number; vat: number; ttc: number } {
+  const sum = lines.reduce((total, line) => total + productMillimes(line.quantity, line.unit_price), 0n)
+  const vatBp = scaled(params.vat_rate, 2)
+  const ht = params.tax_mode === 'HT' ? sum : divRound(sum * 10000n, 10000n + vatBp)
+  const ttc = params.tax_mode === 'HT' ? sum + percentMillimes(sum, params.vat_rate) : sum
+  return { lines: dinars(sum), ht: dinars(ht), vat: dinars(ttc - ht), ttc: dinars(ttc) }
+}
+
+/** مبلغ سطر طلبية */
+export const orderLineAmount = (line: OrderLine): number => dinars(productMillimes(line.quantity, line.unit_price))

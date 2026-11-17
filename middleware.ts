@@ -12,7 +12,7 @@ import { SESSION_COOKIE } from './lib/session-cookie'
  */
 
 const LOCALES = ['ar', 'fr']
-const PROTECTED = /^\/(ar|fr)\/(admin|fournisseur|connexion)(\/|$)/
+const PROTECTED = /^\/(ar|fr)\/(admin|fournisseur|citoyen|connexion)(\/|$)/
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl

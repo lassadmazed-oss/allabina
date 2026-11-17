@@ -26,6 +26,8 @@ export type Session = {
   /** للمزوّد وحده: شركته */
   supplierId: string | null
   supplierStatus: 'pending' | 'active' | 'suspended' | null
+  /** للمواطن وحده: ملفّه */
+  citizenId: string | null
 }
 
 type RoleJoin = {
@@ -67,6 +69,12 @@ export const getSession = cache(async (): Promise<Session | null> => {
     supplierStatus = (supplier?.status as Session['supplierStatus']) ?? null
   }
 
+  let citizenId: string | null = null
+  if (profile.kind === 'citizen') {
+    const { data: citizen } = await sb().from('citizens').select('id').eq('user_id', user.id).maybeSingle()
+    citizenId = citizen?.id ?? null
+  }
+
   return {
     userId: profile.id,
     kind: profile.kind,
@@ -76,6 +84,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
     permissions,
     supplierId,
     supplierStatus,
+    citizenId,
   }
 })
 
@@ -83,6 +92,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
 export function homeOf(session: Session, locale: Locale): string {
   if (session.kind === 'staff') return `/${locale}/admin`
   if (session.kind === 'supplier') return `/${locale}/fournisseur`
+  if (session.kind === 'citizen') return `/${locale}/citoyen`
   return `/${locale}`
 }
 
@@ -103,4 +113,15 @@ export async function requireSupplier(locale: Locale): Promise<Session & { suppl
     redirect(`/${locale}/interdit`)
   }
   return session as Session & { supplierId: string }
+}
+
+/**
+ * مواطن له ملفّ. يرى ملفّه هو ومطالبه هو: معرّف الملفّ يأتي من الجلسة
+ * دائماً، ولا يُقرأ من نموذج ولا من عنوان.
+ */
+export async function requireCitizen(locale: Locale): Promise<Session & { citizenId: string }> {
+  const session = await getSession()
+  if (!session) redirect(`/${locale}/connexion`)
+  if (session.kind !== 'citizen' || !session.citizenId) redirect(`/${locale}/interdit`)
+  return session as Session & { citizenId: string }
 }

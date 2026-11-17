@@ -1,0 +1,287 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import ExpenseForm from '@/components/ExpenseForm'
+import { BudgetTable, type BudgetTableRow } from '@/components/gestion'
+import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
+import { adoptBudgetAction, cancelExpenseAction, reviseBudgetAction } from '@/lib/actions/expenses'
+import { requireStaff } from '@/lib/auth'
+import { budgetTotals } from '@/lib/budget'
+import { getLots } from '@/lib/estimates'
+import { formatDate, formatMoney, ltr } from '@/lib/format'
+import { isUuid } from '@/lib/form'
+import { getBudgetRows } from '@/lib/gestion'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { sb } from '@/lib/supabase'
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: getDict(toLocale((await params).locale)).budget.title }
+}
+
+type Version = { id: string; ref: string; title: string; version_no: number; total: number | null; tax_mode: string }
+type Revision = {
+  id: number
+  previous_amount: number
+  new_amount: number
+  reason: string
+  created_at: string
+  author: { full_name: string } | null
+  project_budgets: { work_category_id: string | null } | null
+}
+type Expense = {
+  id: string
+  ref: string
+  work_category_id: string | null
+  kind: string
+  label: string
+  amount: number
+  expense_date: string
+  payee: string | null
+  payment_id: string | null
+  cancelled_at: string | null
+  cancel_reason: string | null
+}
+
+/**
+ * ميزانية المشروع ومصاريفه (§7.3 · السيناريوهات 11 و12).
+ * الأرقام من نظرة واحدة في القاعدة (project_budget_overview) وتعريفاتها في lib/budget.ts.
+ */
+export default async function ProjectBudgetPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string; id: string }>
+  searchParams: Promise<{ ok?: string; err?: string }>
+}) {
+  const { locale: rawLocale, id } = await params
+  const locale = toLocale(rawLocale)
+  const sp = await searchParams
+  const t = getDict(locale)
+  const session = await requireStaff(locale, 'budgets.read')
+  const has = (p: string) => session.permissions.has(p)
+  if (!isUuid(id)) notFound()
+  const here = `/${locale}/admin/projets/${id}/budget`
+
+  const [{ data: project }, lots, rows, { data: versionData }, { data: revisionData }, { data: expenseData }] = await Promise.all([
+    sb().from('projects').select('id, ref, name, status').eq('id', id).maybeSingle(),
+    getLots(),
+    getBudgetRows(id),
+    sb()
+      .from('estimate_version_overview')
+      .select('id, ref, title, version_no, total, tax_mode')
+      .eq('project_id', id)
+      .eq('status', 'validated')
+      .order('decided_at', { ascending: false }),
+    sb()
+      .from('project_budget_revisions')
+      .select('id, previous_amount, new_amount, reason, created_at, author:users!project_budget_revisions_created_by_fkey(full_name), project_budgets!inner(project_id, work_category_id)')
+      .eq('project_budgets.project_id', id)
+      .order('created_at', { ascending: false })
+      .limit(50),
+    sb()
+      .from('actual_expenses')
+      .select('id, ref, work_category_id, kind, label, amount, expense_date, payee, payment_id, cancelled_at, cancel_reason')
+      .eq('project_id', id)
+      .order('expense_date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .limit(200),
+  ])
+  if (!project) notFound()
+
+  const versions = (versionData ?? []) as Version[]
+  const revisions = (revisionData ?? []) as unknown as Revision[]
+  const expenses = (expenseData ?? []) as Expense[]
+  const adopted = rows.some((r) => r.budget_id !== null)
+  const canBudget = has('budgets.manage')
+  const canExpense = has('expenses.manage')
+
+  const lotName = (lotId: string | null) => (lotId ? nameOf(locale, lots.find((l) => l.id === lotId)) : t.budget.general)
+  const sortOf = (lotId: string | null) => (lotId ? (lots.find((l) => l.id === lotId)?.sort ?? 9999) : 99999)
+  const ordered = [...rows].sort((a, b) => sortOf(a.work_category_id) - sortOf(b.work_category_id))
+  const total = budgetTotals(rows)
+  const tableRows: BudgetTableRow[] = ordered.map((r) => ({ key: r.work_category_id ?? 'general', label: lotName(r.work_category_id), status: r.status }))
+  const spent = expenses.filter((e) => !e.cancelled_at).reduce((sum, e) => sum + Math.round(Number(e.amount) * 1000), 0) / 1000
+
+  return (
+    <>
+      <PageHeader
+        title={t.budget.title}
+        lede={`${project.ref} · ${project.name}`}
+        action={
+          <Link href={`/${locale}/admin/projets/${id}`} className={btnGhost}>
+            {t.common.back}
+          </Link>
+        }
+      />
+      <Flash ok={sp.ok} err={sp.err} t={t} />
+
+      {total.overLines > 0 && (
+        <div className="mb-4">
+          <Banner tone="bad">{t.budget.overBanner}</Banner>
+        </div>
+      )}
+
+      {!adopted && (
+        <Card title={t.budget.adoptTitle} hint={t.budget.adoptHint} className="mb-5 border-gold-light/60">
+          {versions.length === 0 ? (
+            <Empty>{t.budget.noValidated}</Empty>
+          ) : canBudget ? (
+            <form action={adoptBudgetAction} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="project_id" value={id} />
+              <Field label={t.estimates.title}>
+                <select id="adopt-version" name="version_id" required defaultValue={versions[0].id} className={inputCls}>
+                  {versions.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {`${v.ref} · v${v.version_no} — ${v.title}`}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <button type="submit" className={btnPrimary}>
+                {t.budget.adopt}
+              </button>
+            </form>
+          ) : (
+            <Empty>{t.budget.notAdopted}</Empty>
+          )}
+        </Card>
+      )}
+
+      <Card hint={t.budget.definitions}>
+        {rows.length === 0 ? <Empty>{t.budget.notAdopted}</Empty> : <BudgetTable rows={tableRows} total={total} locale={locale} t={t} />}
+      </Card>
+
+      {canBudget && adopted && (
+        <Card title={t.budget.reviseTitle} hint={t.budget.reviseHint} className="mt-5">
+          <form action={reviseBudgetAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[16rem_10rem_1fr_auto] lg:items-end">
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="project_id" value={id} />
+            <Field label={t.estimates.lot}>
+              <select id="rev-lot" name="work_category_id" defaultValue="" className={inputCls}>
+                <option value="">{t.budget.general}</option>
+                {lots
+                  .filter((l) => l.is_active || rows.some((r) => r.work_category_id === l.id))
+                  .map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {nameOf(locale, l)}
+                    </option>
+                  ))}
+              </select>
+            </Field>
+            <Field label={t.budget.newAmount}>
+              <input id="rev-amount" name="amount" inputMode="decimal" dir="ltr" required placeholder="0,000" className={inputCls} />
+            </Field>
+            <Field label={t.budget.reason}>
+              <input id="rev-reason" name="reason" required minLength={3} maxLength={300} className={inputCls} />
+            </Field>
+            <button type="submit" className={btnPrimary}>
+              {t.budget.revise}
+            </button>
+          </form>
+        </Card>
+      )}
+
+      {revisions.length > 0 && (
+        <Card title={t.budget.revisions} className="mt-5">
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th className={thCls}>{t.common.date}</th>
+                  <th className={thCls}>{t.estimates.lot}</th>
+                  <th className={thCls}>{t.budget.current}</th>
+                  <th className={thCls}>{t.budget.reason}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {revisions.map((r) => (
+                  <tr key={r.id}>
+                    <td className={`${tdCls} text-xs`}>{formatDate(r.created_at)}</td>
+                    <td className={tdCls}>{lotName(r.project_budgets?.work_category_id ?? null)}</td>
+                    <td className={`${tdCls} num`}>
+                      <span className="text-muted">{formatMoney(Number(r.previous_amount), locale)}</span> {locale === 'ar' ? '←' : '→'}{' '}
+                      <span className="font-semibold">{formatMoney(Number(r.new_amount), locale)}</span>
+                    </td>
+                    <td className={`${tdCls} text-sm`}>
+                      {r.reason}
+                      {r.author && (
+                        <span className="block text-xs text-faint">
+                          {t.common.by} {r.author.full_name}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+
+      <Card title={t.expenses.title} hint={`${t.expenses.total}: ${formatMoney(spent, locale)}`} className="mt-5">
+        {expenses.length === 0 ? (
+          <Empty>{t.expenses.empty}</Empty>
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th className={thCls}>{t.common.date}</th>
+                  <th className={thCls}>{t.expenses.label}</th>
+                  <th className={thCls}>{t.estimates.lot}</th>
+                  <th className={thCls}>{t.expenses.amount}</th>
+                  <th className={thCls}>{t.common.status}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {expenses.map((e) => (
+                  <tr key={e.id} className={e.cancelled_at ? 'text-muted line-through decoration-bad/40' : ''}>
+                    <td className={`${tdCls} text-xs`}>{formatDate(e.expense_date)}</td>
+                    <td className={tdCls}>
+                      <span className="font-semibold">{e.label}</span>
+                      <span className="block text-xs text-muted">
+                        {ltr(e.ref)} · {(t.expenses.kinds as Record<string, string>)[e.kind] ?? e.kind}
+                        {e.payee ? ` · ${e.payee}` : ''}
+                      </span>
+                    </td>
+                    <td className={`${tdCls} text-muted`}>{lotName(e.work_category_id)}</td>
+                    <td className={`${tdCls} num font-semibold`}>{formatMoney(Number(e.amount), locale)}</td>
+                    <td className={`${tdCls} no-underline`}>
+                      {e.cancelled_at ? (
+                        <span title={e.cancel_reason ?? ''}>
+                          <Pill tone="red">{t.expenses.cancelled}</Pill>
+                        </span>
+                      ) : e.payment_id ? (
+                        <Pill tone="blue">{t.expenses.fromPayment}</Pill>
+                      ) : canExpense ? (
+                        <form action={cancelExpenseAction} className="flex items-center gap-1.5">
+                          <input type="hidden" name="locale" value={locale} />
+                          <input type="hidden" name="back" value={here} />
+                          <input type="hidden" name="expense_id" value={e.id} />
+                          <input name="reason" required minLength={3} aria-label={t.expenses.cancelReason} placeholder={t.expenses.cancelReason} className={`${inputCls} w-40`} />
+                          <button type="submit" className={`${btnDanger} ${btnSmall}`}>
+                            {t.expenses.cancel}
+                          </button>
+                        </form>
+                      ) : (
+                        <Pill tone="gray">{t.expenses.direct}</Pill>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {canExpense && (
+          <details className="mt-4 border-t border-line pt-4" open={expenses.length === 0}>
+            <summary className="cursor-pointer text-sm font-semibold text-brand">{t.expenses.new}</summary>
+            <p className="mt-1 mb-3 text-xs leading-6 text-muted">{t.expenses.newHint}</p>
+            <ExpenseForm locale={locale} t={t} lots={lots} back={here} projectId={id} />
+          </details>
+        )}
+      </Card>
+    </>
+  )
+}

@@ -1,12 +1,14 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import ProjectForm from '@/components/ProjectForm'
+import { ProjectPhases, ProjectPurchases, type Phase, type PhaseProgress, type RequestLine } from '@/components/ProjectTracking'
 import { EstimateStatusPill, ProjectStatusPill } from '@/components/status'
 import { Card, Empty, Field, Flash, PageHeader, btnGhost, btnPrimary, inputCls, tdCls, thCls } from '@/components/ui'
 import { createEstimateAction } from '@/lib/actions/estimates'
 import { setProjectStatusAction } from '@/lib/actions/projects'
 import { requireStaff } from '@/lib/auth'
 import { PROJECT_STATUSES } from '@/lib/estimate-rules'
+import { getLots } from '@/lib/estimates'
 import { formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -51,7 +53,7 @@ export default async function ProjectPage({
   // الديفيات ومبالغها لمن يحقّ له الاطّلاع عليها وحده
   const canSeeEstimates = has('estimates.read')
 
-  const [{ data: project }, types, levels, governorates, staff, { data: estimateData }] = await Promise.all([
+  const [{ data: project }, types, levels, governorates, staff, { data: estimateData }, { data: phaseData }, { data: progressData }, { data: requestData }, lots] = await Promise.all([
     sb().from('projects').select('*').eq('id', id).maybeSingle(),
     getProjectTypes(),
     getFinishingLevels(),
@@ -65,8 +67,17 @@ export default async function ProjectPage({
           .order('ref', { ascending: false })
           .order('version_no', { ascending: false })
       : Promise.resolve({ data: [] }),
+    sb().from('project_phases').select('code, name_ar, name_fr').order('sort'),
+    sb().from('project_phase_progress').select('phase_code, planned_date, actual_date, responsible_id, progress, note').eq('project_id', id),
+    has('purchases.read')
+      ? sb().from('purchase_requests').select('id, ref, reason, status, estimated_amount, created_at').eq('project_id', id).order('created_at', { ascending: false }).limit(50)
+      : Promise.resolve({ data: [] }),
+    getLots(),
   ])
   if (!project) notFound()
+  const phases = (phaseData ?? []) as Phase[]
+  const progress = (progressData ?? []) as PhaseProgress[]
+  const requests = (requestData ?? []) as RequestLine[]
 
   const versions = (estimateData ?? []) as VersionLine[]
   const status = project.status as string
@@ -93,8 +104,13 @@ export default async function ProjectPage({
         <span className="num text-sm text-muted">
           {formatNumber(Number(project.built_area_m2), Number.isInteger(Number(project.built_area_m2)) ? 0 : 2)} {t.projects.squareMeters}
         </span>
+        {has('budgets.read') && (
+          <Link href={`${base}/${id}/budget`} className={`${btnPrimary} ms-auto`}>
+            {t.projects.budgetLink}
+          </Link>
+        )}
         {canManage && (
-          <form action={setProjectStatusAction} className="ms-auto flex flex-wrap items-center gap-2">
+          <form action={setProjectStatusAction} className="flex flex-wrap items-center gap-2">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="id" value={id} />
             <select id="prj-status" name="to" defaultValue={status} aria-label={t.common.status} className={`${inputCls} w-44`}>
@@ -123,6 +139,12 @@ export default async function ProjectPage({
           readOnly={!canManage}
         />
       </Card>
+
+      <ProjectPhases locale={locale} t={t} projectId={id} phases={phases} rows={progress} staff={lead} canManage={canManage} />
+
+      {has('purchases.read') && (
+        <ProjectPurchases locale={locale} t={t} projectId={id} requests={requests} lots={lots} canCreate={has('purchases.manage') && status !== 'archived'} />
+      )}
 
       {canSeeEstimates && (
         <Card title={t.projects.estimates} className="mt-5">

@@ -2,6 +2,8 @@
 
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
+import { normalizePhone, phoneAlias } from '@/lib/citizens'
+import { citizenNext } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { authClient, sb } from '@/lib/supabase'
 
@@ -17,12 +19,15 @@ export type LoginState = { error?: 'wrong' | 'suspended'; email?: string }
 
 export async function loginAction(_prev: LoginState, form: FormData): Promise<LoginState> {
   const locale = toLocale(form.get('locale'))
+  // الموظّف والمزوّد يدخلان ببريدهما؛ المواطن برقم هاتفه (بلا SMS)
   const email = String(form.get('email') ?? '').trim().toLowerCase()
   const password = String(form.get('password') ?? '')
   if (!email || !password) return { error: 'wrong', email }
+  const phone = email.includes('@') ? null : normalizePhone(email)
+  if (!email.includes('@') && !phone) return { error: 'wrong', email }
 
   const client = await authClient()
-  const { data, error } = await client.auth.signInWithPassword({ email, password })
+  const { data, error } = await client.auth.signInWithPassword({ email: phone ? phoneAlias(phone) : email, password })
   if (error || !data.user) return { error: 'wrong', email }
 
   const { data: profile } = await sb()
@@ -41,7 +46,7 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
       ? `/${locale}/admin`
       : profile.kind === 'supplier'
         ? `/${locale}/fournisseur`
-        : `/${locale}`
+        : citizenNext(String(form.get('next') ?? ''), locale)
   )
 }
 

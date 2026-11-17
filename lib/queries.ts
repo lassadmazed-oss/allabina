@@ -98,5 +98,23 @@ export const countPendingEstimates = cache(async (): Promise<number> => {
   return count ?? 0
 })
 
+/** عدد مطالب الشراء التي تنتظر المصادقة — شارة القائمة */
+export const countPendingRequests = cache(async (): Promise<number> => {
+  const { count } = await sb().from('purchase_requests').select('id', { count: 'exact', head: true }).eq('status', 'submitted')
+  return count ?? 0
+})
+
+/** مطالب سكن تنتظر قرار القبول أو الرفض — شارة القائمة */
+export const countRequestsToDecide = cache(async (): Promise<number> => {
+  const { count } = await sb().from('housing_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending_decision')
+  return count ?? 0
+})
+
 /** نصّ بحثٍ يدخل في فلتر PostgREST: بلا الفواصل والأقواس التي تكسر صيغته */
+/** مواطنون كتبوا رقمهم في «نسيت كلمة السرّ» وينتظرون اتّصال عون */
+export const countPendingResets = cache(async (): Promise<number> => {
+  const { count } = await sb().from('password_reset_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending').not('citizen_id', 'is', null)
+  return count ?? 0
+})
+
 export const safeSearch = (q: string): string => q.replace(/[,()%*\\]/g, ' ').trim().slice(0, 80)

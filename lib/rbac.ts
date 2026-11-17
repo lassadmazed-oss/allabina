@@ -21,6 +21,16 @@ export const PERMISSIONS = [
   'estimates.manage',
   'estimates.validate',
   'rates.manage',
+  'budgets.read',
+  'budgets.manage',
+  'purchases.read',
+  'purchases.manage',
+  'purchases.validate',
+  'expenses.manage',
+  'citizens.read',
+  'citizens.manage',
+  'citizens.finance',
+  'citizens.decide',
   'users.manage',
   'audit.read',
   'supplier.self',
@@ -67,6 +77,16 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'estimates.manage',
     'estimates.validate',
     'rates.manage',
+    'budgets.read',
+    'budgets.manage',
+    'purchases.read',
+    'purchases.manage',
+    'purchases.validate',
+    'expenses.manage',
+    'citizens.read',
+    'citizens.manage',
+    'citizens.finance',
+    'citizens.decide',
     'users.manage',
     'audit.read',
   ],
@@ -84,9 +104,33 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'estimates.manage',
     'estimates.validate',
     'rates.manage',
+    'budgets.read',
+    'budgets.manage',
+    'purchases.read',
+    'purchases.manage',
+    'purchases.validate',
+    'expenses.manage',
+    'citizens.read',
+    'citizens.manage',
+    'citizens.finance',
+    'citizens.decide',
     'audit.read',
   ],
-  resp_financier: ['catalog.read', 'prices.read', 'suppliers.read', 'projects.read', 'estimates.read', 'audit.read'],
+  resp_financier: [
+    'catalog.read',
+    'prices.read',
+    'suppliers.read',
+    'projects.read',
+    'estimates.read',
+    'budgets.read',
+    'budgets.manage',
+    'purchases.read',
+    'purchases.validate',
+    'expenses.manage',
+    'citizens.read',
+    'citizens.finance',
+    'audit.read',
+  ],
   resp_technique: [
     'catalog.read',
     'catalog.manage',
@@ -99,8 +143,22 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'estimates.manage',
     'estimates.validate',
     'rates.manage',
+    'budgets.read',
+    'purchases.read',
+    'purchases.manage',
+    'citizens.read',
   ],
-  ingenieur: ['catalog.read', 'prices.read', 'suppliers.read', 'projects.read', 'estimates.read', 'estimates.manage'],
+  ingenieur: [
+    'catalog.read',
+    'prices.read',
+    'suppliers.read',
+    'projects.read',
+    'estimates.read',
+    'estimates.manage',
+    'budgets.read',
+    'purchases.read',
+    'purchases.manage',
+  ],
   resp_achats: [
     'catalog.read',
     'prices.read',
@@ -110,8 +168,11 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'suppliers.manage',
     'projects.read',
     'estimates.read',
+    'budgets.read',
+    'purchases.read',
+    'purchases.manage',
   ],
-  agent_commercial: ['catalog.read', 'suppliers.read', 'projects.read'],
+  agent_commercial: ['catalog.read', 'suppliers.read', 'projects.read', 'citizens.read', 'citizens.manage', 'citizens.finance'],
   fournisseur: ['supplier.self'],
   citoyen: [],
 }
@@ -133,7 +194,7 @@ export const LOCKED_PERMISSIONS: readonly Permission[] = ['users.manage', 'suppl
 export const isEditableRole = (v: string): v is RoleCode => (EDITABLE_ROLES as readonly string[]).includes(v)
 
 /** من يدير أو يصادق يقرأ: صلاحية الفعل تجرّ معها صلاحية الاطّلاع */
-const IMPLIES: Partial<Record<Permission, Permission>> = {
+const IMPLIES: Partial<Record<Permission, Permission | readonly Permission[]>> = {
   'catalog.manage': 'catalog.read',
   'prices.manage': 'prices.read',
   'prices.validate': 'prices.read',
@@ -144,6 +205,17 @@ const IMPLIES: Partial<Record<Permission, Permission>> = {
   'estimates.manage': 'estimates.read',
   'estimates.validate': 'estimates.read',
   'rates.manage': 'estimates.read',
+  // الميزانية والشراءات تُفتح من المشروع
+  'budgets.read': 'projects.read',
+  'budgets.manage': 'budgets.read',
+  'purchases.read': 'projects.read',
+  'purchases.manage': 'purchases.read',
+  'purchases.validate': 'purchases.read',
+  // الفاتورة تُسجَّل على طلبية، والمصروف يُقرأ في الميزانية
+  'expenses.manage': ['budgets.read', 'purchases.read'],
+  'citizens.manage': 'citizens.read',
+  'citizens.finance': 'citizens.read',
+  'citizens.decide': 'citizens.read',
 }
 
 /**
@@ -156,7 +228,14 @@ export function normalizeGrant(role: string, picked: readonly string[]): Permiss
   for (const code of picked) {
     if (!isPermission(code) || LOCKED_PERMISSIONS.includes(code)) continue
     // السلسلة كاملة: «يحضّر الديفي» ← «يطّلع عليه» ← «يطّلع على المشاريع»
-    for (let p: Permission | undefined = code; p && !out.has(p); p = IMPLIES[p]) out.add(p)
+    const queue: Permission[] = [code]
+    while (queue.length) {
+      const p = queue.pop() as Permission
+      if (out.has(p)) continue
+      out.add(p)
+      const implied = IMPLIES[p]
+      if (implied) queue.push(...(typeof implied === 'string' ? [implied] : implied))
+    }
   }
   return PERMISSIONS.filter((p) => out.has(p))
 }

@@ -13,7 +13,7 @@ import { PERMISSIONS, ROLES, ROLE_MATRIX, STAFF_ROLES, isPermission, permissions
  */
 
 // البذرة موزَّعة على ترحيلين: المرحلة 1 ثمّ صلاحيات المرحلة 2
-const seeds = ['20261117090200_reference_data.sql', '20261117110000_construction.sql'].map((f) =>
+const seeds = ['20261117090200_reference_data.sql', '20261117110000_construction.sql', '20261118090000_gestion.sql', '20261118100000_citoyens.sql'].map((f) =>
   readFileSync(`supabase/migrations/${f}`, 'utf8')
 )
 
@@ -106,6 +106,9 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
     for (const code of used) expect(isPermission(code), `صلاحية غير معروفة: ${code}`).toBe(true)
   })
 
+  // ما قبل الهويّة: الدخول والخروج، التسجيل، وطلب استرجاع كلمة السرّ وتثبيتها برمز
+  const PUBLIC = ['loginAction', 'logoutAction', 'supplierSignupAction', 'citizenSignupAction', 'requestPasswordResetAction', 'redeemCodeAction']
+
   it('كلّ عملية تطلب صلاحيتها هي، لا صلاحية أخفّ', () => {
     // الجدول مكتوب باليد عمداً: من يُرخي صلاحية عملية يجب أن يبدّل هذا السطر أيضاً
     const REQUIRED: Record<string, string> = {
@@ -156,6 +159,45 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       toggleLaborCategoryAction: "requireStaff(locale, 'rates.manage')",
       setLaborRateAction: "requireStaff(locale, 'rates.manage')",
       setEquipmentRateAction: "requireStaff(locale, 'rates.manage')",
+      savePhaseAction: "requireStaff(locale, 'projects.manage')",
+      adoptBudgetAction: "requireStaff(locale, 'budgets.manage')",
+      reviseBudgetAction: "requireStaff(locale, 'budgets.manage')",
+      recordInvoiceAction: "requireStaff(locale, 'expenses.manage')",
+      recordPaymentAction: "requireStaff(locale, 'expenses.manage')",
+      cancelPaymentAction: "requireStaff(locale, 'expenses.manage')",
+      recordExpenseAction: "requireStaff(locale, 'expenses.manage')",
+      cancelExpenseAction: "requireStaff(locale, 'expenses.manage')",
+      uploadProjectDocumentAction: "requireStaff(locale, 'purchases.read')",
+      createRequestAction: "requireStaff(locale, 'purchases.manage')",
+      addRequestItemAction: "requireStaff(locale, 'purchases.manage')",
+      deleteRequestItemAction: "requireStaff(locale, 'purchases.manage')",
+      setRequestSuppliersAction: "requireStaff(locale, 'purchases.manage')",
+      moveRequestAction: "requireStaff(locale, 'purchases.manage')",
+      decideRequestAction: "requireStaff(locale, 'purchases.validate')",
+      createOrderAction: "requireStaff(locale, 'purchases.manage')",
+      saveOrderAction: "requireStaff(locale, 'purchases.manage')",
+      saveOrderItemAction: "requireStaff(locale, 'purchases.manage')",
+      moveOrderAction: "requireStaff(locale, 'purchases.manage')",
+      recordDeliveryAction: "requireStaff(locale, 'purchases.manage')",
+      saveCitizenAction: "requireStaff(locale, 'citizens.manage')",
+      saveFinancialProfileAction: "requireStaff(locale, 'citizens.finance')",
+      createHousingRequestAction: "requireStaff(locale, 'citizens.manage')",
+      moveHousingRequestAction: "requireStaff(locale, 'citizens.manage')",
+      decideHousingRequestAction: "requireStaff(locale, 'citizens.decide')",
+      saveHousingRequestAction: "requireStaff(locale, 'citizens.manage')",
+      addHistoryNoteAction: "requireStaff(locale, 'citizens.manage')",
+      uploadApplicationDocumentAction: "requireStaff(locale, 'citizens.manage')",
+      issueAccountCodeAction: "requireStaff(locale, 'citizens.manage')",
+      saveSimulatorRatesAction: "requireStaff(locale, 'rates.manage')",
+      saveSimulatorOptionsAction: "requireStaff(locale, 'rates.manage')",
+      publishSimulatorAction: "requireStaff(locale, 'rates.manage')",
+      saveMyProfileAction: 'requireCitizen(locale)',
+      saveMyFinanceAction: 'requireCitizen(locale)',
+      changeMyPasswordAction: 'requireCitizen(locale)',
+      saveSimulationAction: 'requireCitizen(locale)',
+      depositRequestAction: 'requireCitizen(locale)',
+      uploadMyDocumentAction: 'requireCitizen(locale)',
+      markNotificationsReadAction: 'requireCitizen(locale)',
       setRolePermissionsAction: "requireStaff(locale, 'users.manage')",
       resetRolePermissionsAction: "requireStaff(locale, 'users.manage')",
       saveCompanyAction: 'requireSupplier(locale)',
@@ -169,7 +211,6 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       uploadProductDocumentAction: 'requireSupplier(locale)',
       deleteProductDocumentAction: 'requireSupplier(locale)',
     }
-    const PUBLIC = ['loginAction', 'logoutAction', 'supplierSignupAction']
     const seen: string[] = []
     for (const f of files.filter((p) => p.replace(/\\/g, '/').startsWith('lib/actions/'))) {
       const src = readFileSync(f, 'utf8')
@@ -191,10 +232,10 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       const actions = [...src.matchAll(/export async function (\w+)\(/g)].map((m) => m[1])
       for (const name of actions) {
         // الدخول والخروج والتسجيل هي ما قبل الهويّة — كلّ ما عداها محروس
-        if (['loginAction', 'logoutAction', 'supplierSignupAction'].includes(name)) continue
+        if (PUBLIC.includes(name)) continue
         const body = src.slice(src.indexOf(`export async function ${name}(`))
         const head = body.slice(0, 600)
-        expect(/await require(Staff|Supplier)\(/.test(head), `${f}: ${name} بلا فحص هويّة`).toBe(true)
+        expect(/await require(Staff|Supplier|Citizen)\(/.test(head), `${f}: ${name} بلا فحص هويّة`).toBe(true)
       }
     }
   })

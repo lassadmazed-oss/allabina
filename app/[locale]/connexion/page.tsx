@@ -8,8 +8,15 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: getDict(toLocale((await params).locale)).auth.title }
 }
 
-export default async function LoginPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function LoginPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>
+  searchParams: Promise<{ next?: string }>
+}) {
   const locale = toLocale((await params).locale)
+  const next = (await searchParams).next
   const t = getDict(locale)
 
   const session = await getSession()
@@ -26,6 +33,7 @@ export default async function LoginPage({ params }: { params: Promise<{ locale: 
           <p className="mt-1 mb-5 text-sm text-muted">{t.auth.lede}</p>
           <LoginForm
             locale={locale}
+            next={typeof next === 'string' ? next : undefined}
             labels={{
               email: t.auth.email,
               password: t.auth.password,
@@ -35,7 +43,18 @@ export default async function LoginPage({ params }: { params: Promise<{ locale: 
             }}
           />
         </div>
-        <p className="mt-4 text-center text-sm text-muted">
+        <p className="mt-4 text-center text-sm">
+          <Link href={`/${locale}/citoyen/mot-de-passe`} className="font-semibold text-brand underline underline-offset-4">
+            {t.auth.forgot}
+          </Link>
+        </p>
+        <p className="mt-3 text-center text-sm text-muted">
+          {t.auth.citizenNoAccount}{' '}
+          <Link href={`/${locale}/citoyen/inscription${typeof next === 'string' ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-semibold text-brand underline underline-offset-4">
+            {t.auth.citizenSignup}
+          </Link>
+        </p>
+        <p className="mt-1 text-center text-sm text-muted">
           {t.auth.noAccount}{' '}
           <Link href={`/${locale}/fournisseur/inscription`} className="font-semibold text-brand underline underline-offset-4">
             {t.auth.signup}

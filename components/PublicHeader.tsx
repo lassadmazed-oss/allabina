@@ -1,0 +1,49 @@
+import Link from 'next/link'
+import { homeOf, type Session } from '@/lib/auth'
+import type { Dict, Locale } from '@/lib/i18n'
+import { btnPrimary } from '@/components/ui'
+
+/**
+ * رأس الصفحات العمومية (§12.1): العلامة، المحاكي، اللغة الأخرى، والدخول —
+ * أو اسم صاحب الحساب ورابط فضائه إن كان داخلاً.
+ */
+export default function PublicHeader({
+  locale,
+  t,
+  session,
+  path = '',
+}: {
+  locale: Locale
+  t: Dict
+  session: Session | null
+  /** مسار الصفحة بعد اللغة («/simulateur») — للتبديل إلى اللغة الأخرى */
+  path?: string
+}) {
+  const other = locale === 'ar' ? 'fr' : 'ar'
+  return (
+    <header className="border-b border-line bg-surface">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4">
+        <Link href={`/${locale}`} className="display text-2xl font-extrabold text-brand">
+          {t.brand}
+        </Link>
+        <nav className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Link href={`/${locale}/simulateur`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
+            {t.nav.simulator}
+          </Link>
+          <Link href={`/${other}${path}`} className="text-sm font-medium text-muted hover:text-brand">
+            {t.common.otherLang}
+          </Link>
+          {session ? (
+            <Link href={homeOf(session, locale)} className={btnPrimary}>
+              {session.fullName}
+            </Link>
+          ) : (
+            <Link href={`/${locale}/connexion`} className={btnPrimary}>
+              {t.common.login}
+            </Link>
+          )}
+        </nav>
+      </div>
+    </header>
+  )
+}

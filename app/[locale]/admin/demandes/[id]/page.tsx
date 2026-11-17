@@ -1,0 +1,369 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { HousingStatusPill } from '@/components/status'
+import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, inputCls } from '@/components/ui'
+import {
+  addHistoryNoteAction,
+  decideHousingRequestAction,
+  moveHousingRequestAction,
+  saveHousingRequestAction,
+  uploadApplicationDocumentAction,
+} from '@/lib/actions/citizens'
+import { requireStaff } from '@/lib/auth'
+import { APPLICATION_DOCUMENT_KINDS, displayPhone, isDecision, isFinancialDocument, isOpenRequest, needsNote, nextStatuses } from '@/lib/citizens'
+import { sizeLabel } from '@/lib/files'
+import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
+import { isUuid } from '@/lib/form'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { getActiveStaff, getFinishingLevels } from '@/lib/project-queries'
+import { sb } from '@/lib/supabase'
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: getDict(toLocale((await params).locale)).requests.title }
+}
+
+type History = {
+  id: number
+  kind: string
+  from_status: string | null
+  to_status: string | null
+  note: string | null
+  created_at: string
+  author: { full_name: string } | null
+}
+
+type Doc = { id: string; kind: string; title: string; mime: string; size_bytes: number; created_at: string }
+
+const fileCls =
+  'block w-full text-sm text-muted file:me-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-brand-soft file:px-3 file:py-2 file:text-sm file:font-semibold file:text-brand'
+
+/**
+ * مطلب سكن (§9): دراسته خطوةً خطوة، القرار فيه بيد صاحبه، تاريخه الذي لا
+ * يُمحى، ووثائقه. الوثيقة المالية تُذكر ولا تُفتح لمن لا يملك صلاحيتها.
+ */
+export default async function HousingRequestPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string; id: string }>
+  searchParams: Promise<{ ok?: string; err?: string }>
+}) {
+  const { locale: rawLocale, id } = await params
+  const locale = toLocale(rawLocale)
+  const sp = await searchParams
+  const t = getDict(locale)
+  const session = await requireStaff(locale, 'citizens.read')
+  const has = (p: string) => session.permissions.has(p)
+  if (!isUuid(id)) notFound()
+
+  const [{ data: request }, { data: historyData }, { data: documentData }, staff, levels, { data: projectData }] = await Promise.all([
+    sb()
+      .from('housing_requests')
+      .select(
+        '*, citizens(id, ref, full_name, phone), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), decider:users!housing_requests_decided_by_fkey(full_name), projects(id, ref, name), housing_simulations(area_m2, floors, result)'
+      )
+      .eq('id', id)
+      .maybeSingle(),
+    sb()
+      .from('application_history')
+      .select('id, kind, from_status, to_status, note, created_at, author:users!application_history_created_by_fkey(full_name)')
+      .eq('request_id', id)
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false }),
+    sb().from('application_documents').select('id, kind, title, mime, size_bytes, created_at').eq('request_id', id).order('created_at', { ascending: false }),
+    getActiveStaff(),
+    getFinishingLevels(),
+    has('projects.read')
+      ? sb().from('projects').select('id, ref, name').neq('status', 'archived').order('created_at', { ascending: false }).limit(200)
+      : Promise.resolve({ data: [] }),
+  ])
+  if (!request) notFound()
+
+  const citizen = request.citizens as unknown as { id: string; ref: string; full_name: string; phone: string }
+  const project = request.projects as unknown as { id: string; ref: string; name: string } | null
+  // محاكاة أرفقها المواطن بمطلبه (§6.3): ما حسبه هو — تقدير، لا ديفي
+  const simulation = request.housing_simulations as unknown as { area_m2: number; floors: number; result: { low?: number; high?: number } } | null
+  const history = (historyData ?? []) as unknown as History[]
+  const documents = (documentData ?? []) as Doc[]
+  const projects = (projectData ?? []) as { id: string; ref: string; name: string }[]
+  const status = request.status as string
+  const canManage = has('citizens.manage')
+  const canDecide = has('citizens.decide')
+  const canFinance = has('citizens.finance')
+  const open = isOpenRequest(status)
+  const steps = nextStatuses(status).filter((s) => !isDecision(s))
+  const statusName = (s: string | null) => (s ? ((t.requests.status as Record<string, string>)[s] ?? s) : '')
+
+  return (
+    <>
+      <PageHeader
+        title={`${t.requests.one} ${ltr(request.ref)}`}
+        lede={`${citizen.full_name} · ${ltr(displayPhone(citizen.phone))}`}
+        action={
+          <Link href={`/${locale}/admin/citoyens/${citizen.id}`} className={btnGhost}>
+            {t.requests.citizen}
+          </Link>
+        }
+      />
+      <Flash ok={sp.ok} err={sp.err} t={t} />
+
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <HousingStatusPill status={status} t={t} />
+        <span className="text-xs text-muted">{formatDate(request.created_at)}</span>
+        {project && has('projects.read') && (
+          <Link href={`/${locale}/admin/projets/${project.id}`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
+            {project.name} <span className="text-xs text-faint">{ltr(project.ref)}</span>
+          </Link>
+        )}
+      </div>
+
+      {request.decision_note && (
+        <div className="mb-4">
+          <Banner tone={status === 'refused' ? 'bad' : 'ok'}>
+            {t.requests.decision}: {request.decision_note}
+            {request.decider ? ` — ${t.requests.decidedBy}: ${(request.decider as { full_name: string }).full_name}` : ''}
+          </Banner>
+        </div>
+      )}
+
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="grid min-w-0 content-start gap-4">
+          {/* ── معطيات المطلب ── */}
+          <Card title={t.requests.details}>
+            <dl className="mb-4 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
+              <div>
+                <dt className="text-xs text-muted">{t.requests.housingType}</dt>
+                <dd className="font-semibold">{(t.requests.types as Record<string, string>)[request.housing_type] ?? request.housing_type}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted">{t.requests.governorate}</dt>
+                <dd className="font-semibold">{nameOf(locale, request.governorates as { name_ar: string; name_fr: string } | null)}</dd>
+              </div>
+              {simulation && (
+                <div className="col-span-2 sm:col-span-3">
+                  <dt className="text-xs text-muted">{t.space.attachedSimulation}</dt>
+                  <dd>
+                    <span className="num">{formatQuantity(Number(simulation.area_m2))}</span> {t.projects.squareMeters} · {t.sim.between}{' '}
+                    <span className="num font-semibold text-brand">{formatMoney(Number(simulation.result.low ?? 0), locale)}</span> {t.sim.and}{' '}
+                    <span className="num font-semibold text-brand">{formatMoney(Number(simulation.result.high ?? 0), locale)}</span>
+                  </dd>
+                </div>
+              )}
+            </dl>
+            <form action={saveHousingRequestAction} className="grid gap-3">
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="request_id" value={id} />
+              <fieldset disabled={!canManage || !open} className="grid gap-3 sm:grid-cols-2">
+                <Field label={t.requests.area} optional={t.common.optional} hint={t.projects.areaHint}>
+                  <input
+                    id="hr-area"
+                    name="desired_area_m2"
+                    inputMode="decimal"
+                    dir="ltr"
+                    defaultValue={request.desired_area_m2 !== null ? String(Number(request.desired_area_m2)).replace('.', ',') : ''}
+                    className={inputCls}
+                  />
+                </Field>
+                <Field label={t.requests.level} optional={t.common.optional}>
+                  <select id="hr-level" name="finishing_level_code" defaultValue={request.finishing_level_code ?? ''} className={inputCls}>
+                    <option value="">—</option>
+                    {levels.map((l) => (
+                      <option key={l.code} value={l.code}>
+                        {nameOf(locale, l)}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label={t.requests.assignedTo} optional={t.common.optional}>
+                  <select id="hr-assigned" name="assigned_to" defaultValue={request.assigned_to ?? ''} className={inputCls}>
+                    <option value="">—</option>
+                    {staff.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.full_name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                {has('projects.read') && (
+                  <Field label={t.requests.project} optional={t.common.optional}>
+                    <select id="hr-project" name="project_id" defaultValue={request.project_id ?? ''} className={inputCls}>
+                      <option value="">{t.requests.noProject}</option>
+                      {projects.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {`${p.ref} — ${p.name}`}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                )}
+                <div className="sm:col-span-2">
+                  <Field label={t.requests.description} optional={t.common.optional}>
+                    <textarea id="hr-description" name="description" rows={2} maxLength={1000} defaultValue={request.description ?? ''} className={inputCls} />
+                  </Field>
+                </div>
+              </fieldset>
+              {canManage && open && (
+                <div>
+                  <button type="submit" className={btnGhost}>
+                    {t.common.save}
+                  </button>
+                </div>
+              )}
+            </form>
+          </Card>
+
+          {/* ── الوثائق ── */}
+          <Card title={t.requests.documents} hint={t.requests.documentsHint}>
+            <div id="documents" className="scroll-mt-4">
+              {documents.length === 0 ? (
+                <Empty>{t.requests.noDocuments}</Empty>
+              ) : (
+                <ul className="grid gap-2">
+                  {documents.map((d) => {
+                    const kind = (t.requests.documentKinds as Record<string, string>)[d.kind] ?? d.kind
+                    const restricted = isFinancialDocument(d.kind) && !canFinance
+                    return (
+                      <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-2">
+                        {restricted ? (
+                          <span className="text-sm text-muted">{t.requests.restricted}</span>
+                        ) : (
+                          <a href={`/api/files/citizen/${d.id}`} target="_blank" rel="noopener" className="font-semibold text-brand underline-offset-4 hover:underline">
+                            {d.title}
+                            <span className="num ms-2 text-xs font-normal text-faint">{ltr(`${d.mime === 'application/pdf' ? 'PDF' : 'IMG'} · ${sizeLabel(d.size_bytes)}`)}</span>
+                          </a>
+                        )}
+                        <span className="text-xs text-muted">
+                          {kind} · {formatDate(d.created_at)}
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+              {canManage && open && (
+                <form action={uploadApplicationDocumentAction} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2 lg:grid-cols-[12rem_1fr_1fr_auto] lg:items-end">
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="request_id" value={id} />
+                  <Field label={t.purchases.documentKind}>
+                    <select id="adoc-kind" name="kind" defaultValue="identite" className={inputCls}>
+                      {APPLICATION_DOCUMENT_KINDS.filter((k) => canFinance || !isFinancialDocument(k)).map((k) => (
+                        <option key={k} value={k}>
+                          {t.requests.documentKinds[k]}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label={t.materials.documentTitle} optional={t.common.optional}>
+                    <input id="adoc-title" name="title" maxLength={120} className={inputCls} />
+                  </Field>
+                  <Field label={t.common.file}>
+                    <input id="adoc-file" type="file" name="file" required accept="application/pdf,image/jpeg,image/png" className={fileCls} />
+                  </Field>
+                  <button type="submit" className={btnGhost}>
+                    {t.purchases.addDocument}
+                  </button>
+                </form>
+              )}
+            </div>
+          </Card>
+        </div>
+
+        <div className="grid min-w-0 content-start gap-4">
+          {/* ── الخطوة الجاية ── */}
+          {canManage && steps.length > 0 && (
+            <Card title={t.requests.next}>
+              <form action={moveHousingRequestAction} className="grid gap-3">
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="request_id" value={id} />
+                <Field label={t.common.status}>
+                  <select id="mv-to" name="to" defaultValue={steps[0]} className={inputCls}>
+                    {steps.map((s) => (
+                      <option key={s} value={s}>
+                        {statusName(s)}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label={t.requests.moveNote} optional={steps.some(needsNote) ? undefined : t.common.optional} hint={steps.some(needsNote) ? t.requests.moveNoteHint : undefined}>
+                  <input id="mv-note" name="note" maxLength={1000} className={inputCls} />
+                </Field>
+                <div>
+                  <button type="submit" className={btnPrimary}>
+                    {t.common.save}
+                  </button>
+                </div>
+              </form>
+            </Card>
+          )}
+
+          {/* ── القرار: بيد إنسان (§9) ── */}
+          {status === 'pending_decision' && canDecide && (
+            <Card title={t.requests.decision} hint={t.requests.decisionHint} className="border-gold-light/60">
+              <form action={decideHousingRequestAction} className="grid gap-3">
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="request_id" value={id} />
+                <textarea id="dec-note" name="note" rows={3} required minLength={3} maxLength={1000} aria-label={t.requests.moveNote} className={inputCls} />
+                <div className="flex flex-wrap gap-2">
+                  <button type="submit" name="decision" value="accept" className={btnPrimary}>
+                    {t.requests.accept}
+                  </button>
+                  <button type="submit" name="decision" value="refuse" className={btnDanger}>
+                    {t.requests.refuse}
+                  </button>
+                </div>
+              </form>
+            </Card>
+          )}
+
+          {/* ── التاريخ ── */}
+          <Card title={t.requests.history}>
+            <div id="history" className="scroll-mt-4">
+              {canManage && open && (
+                <form action={addHistoryNoteAction} className="mb-4 grid gap-2 border-b border-line pb-4">
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="request_id" value={id} />
+                  <select id="hist-kind" name="kind" defaultValue="note" aria-label={t.common.note} className={inputCls}>
+                    <option value="note">{t.requests.historyKinds.note}</option>
+                    <option value="contact">{t.requests.historyKinds.contact}</option>
+                  </select>
+                  <textarea id="hist-note" name="note" rows={2} required minLength={3} maxLength={1000} aria-label={t.common.note} className={inputCls} />
+                  <div>
+                    <button type="submit" className={btnGhost}>
+                      {t.requests.addNote}
+                    </button>
+                  </div>
+                </form>
+              )}
+              {history.length === 0 ? (
+                <Empty>{t.requests.historyEmpty}</Empty>
+              ) : (
+                <ol className="grid gap-3">
+                  {history.map((h) => (
+                    <li key={h.id} className="border-s-2 border-brand/20 ps-3 text-sm">
+                      <span className="flex flex-wrap items-center gap-2">
+                        {h.kind === 'status' ? (
+                          <>
+                            {h.from_status && <span className="text-muted">{statusName(h.from_status)}</span>}
+                            {h.from_status && <span className="text-faint">{locale === 'ar' ? '←' : '→'}</span>}
+                            <HousingStatusPill status={h.to_status ?? ''} t={t} />
+                          </>
+                        ) : (
+                          <Pill tone={h.kind === 'contact' ? 'blue' : 'gray'}>{(t.requests.historyKinds as Record<string, string>)[h.kind] ?? h.kind}</Pill>
+                        )}
+                      </span>
+                      {h.note && <span className="mt-1 block leading-6">{h.note}</span>}
+                      <span className="mt-0.5 block text-xs text-faint">
+                        {formatDate(h.created_at)}
+                        {h.author ? ` · ${h.author.full_name}` : ''}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          </Card>
+        </div>
+      </div>
+    </>
+  )
+}

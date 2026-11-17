@@ -21,3 +21,18 @@ const ESTIMATE_TONE: Record<string, Tone> = {
 export function EstimateStatusPill({ status, t }: { status: string; t: Dict }) {
   return <Pill tone={ESTIMATE_TONE[status] ?? 'gray'}>{(t.estimates.status as Record<string, string>)[status] ?? status}</Pill>
 }
+
+const HOUSING_TONE: Record<string, Tone> = {
+  new: 'blue',
+  under_study: 'blue',
+  missing_documents: 'amber',
+  pending_decision: 'amber',
+  accepted_conditional: 'green',
+  refused: 'red',
+  in_progress: 'gold',
+  completed: 'gray',
+}
+
+export function HousingStatusPill({ status, t }: { status: string; t: Dict }) {
+  return <Pill tone={HOUSING_TONE[status] ?? 'gray'}>{(t.requests.status as Record<string, string>)[status] ?? status}</Pill>
+}

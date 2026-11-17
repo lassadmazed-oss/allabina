@@ -230,4 +230,68 @@ for (const [code, nameAr, nameFr, unit, amount] of EQUIPMENT) {
   console.log('  +', code)
 }
 
+// ── المواطنون (المرحلة 4): يدخلون برقم الهاتف، بنفس كلمة سرّ التجربة ──
+// العنوان الداخلي = lib/citizens.ts → phoneAlias
+async function ensureCitizen(phone, fullName, governorate) {
+  const existing = must(await sb.from('citizens').select('id, user_id').eq('phone', phone).maybeSingle(), 'find citizen')
+  if (existing?.user_id) return existing.id
+  const created = must(await sb.auth.admin.createUser({ email: `tn${phone}@citoyen.labina.invalid`, password, email_confirm: true }), `create citizen ${phone}`)
+  const id = created.user.id
+  must(await sb.from('users').insert({ id, kind: 'citizen', full_name: fullName, phone }), `profile ${phone}`)
+  must(await sb.from('user_roles').insert({ user_id: id, role_id: roles.get('citoyen') }), `role ${phone}`)
+  console.log('  +', phone)
+  if (existing) {
+    must(await sb.from('citizens').update({ user_id: id }).eq('id', existing.id), `link ${phone}`)
+    return existing.id
+  }
+  return must(
+    await sb.from('citizens').insert({ user_id: id, full_name: fullName, phone, governorate_code: governorate, created_by: id }).select('id').single(),
+    `citizen ${phone}`
+  ).id
+}
+
+console.log('المواطنون:')
+const citizenA = await ensureCitizen('29000001', 'مواطن (تجربة)', '61')
+await ensureCitizen('29000002', 'مواطنة (تجربة)', '11')
+const hasRequest = must(await sb.from('housing_requests').select('id').eq('citizen_id', citizenA).limit(1).maybeSingle(), 'find request')
+if (!hasRequest) {
+  must(
+    await sb.rpc('create_housing_request', { p_citizen: citizenA, p_type: 'maison', p_gov: '61', p_area: 120, p_level: 'standard', p_description: 'مطلب تجربة', p_actor: null }),
+    'demo request'
+  )
+  console.log('  + مطلب تجربة')
+}
+// وثيقة تجربة على مطلبه (صورة PNG من نقطة واحدة): يُفحص بها من يفتح ماذا
+const demoRequest = must(await sb.from('housing_requests').select('id').eq('citizen_id', citizenA).order('created_at').limit(1).single(), 'demo request id')
+const hasDocument = must(await sb.from('application_documents').select('id').eq('request_id', demoRequest.id).limit(1).maybeSingle(), 'find demo document')
+if (!hasDocument) {
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')
+  await sb.storage.createBucket('citizen-docs', { public: false }) // موجودة؟ الخطأ يُهمَل
+  const path = `${crypto.randomUUID()}.png`
+  must(await sb.storage.from('citizen-docs').upload(path, png, { contentType: 'image/png' }), 'demo document upload')
+  must(
+    await sb.from('application_documents').insert({ request_id: demoRequest.id, kind: 'identite', title: 'وثيقة هويّة (تجربة)', storage_path: path, mime: 'image/png', size_bytes: png.length }),
+    'demo document row'
+  )
+  console.log('  + وثيقة تجربة')
+}
+
+// ── المحاكي: أرقام تجربة، لا أسعار سوق — محلّية فقط ─────────
+// في الإنتاج يبقى المحاكي فارغاً وغير منشور حتّى تكتب الإدارة أرقامها وتنشر.
+const simRates = must(await sb.from('simulator_rates').select('finishing_level_code, gros_oeuvre_m2'), 'simulator rates')
+if (simRates.every((r) => Number(r.gros_oeuvre_m2) === 0)) {
+  const now = new Date().toISOString()
+  const RATES = { economique: [380, 210, 160, 140], standard: [430, 260, 230, 160], superieur: [500, 330, 340, 190] }
+  for (const [code, [go, so, fi, mo]] of Object.entries(RATES)) {
+    must(
+      await sb.from('simulator_rates').update({ gros_oeuvre_m2: go, second_oeuvre_m2: so, finitions_m2: fi, labor_m2: mo, updated_at: now }).eq('finishing_level_code', code),
+      `simulator rate ${code}`
+    )
+  }
+  const OPTIONS = { chambres: 1500, 'salles-bain': 3500, cuisine: 6000, isolation: 35, menuiserie: 60, 'chauffe-eau': 2800, climatisation: 4500 }
+  for (const [code, amount] of Object.entries(OPTIONS)) must(await sb.from('simulator_options').update({ amount }).eq('code', code), `simulator option ${code}`)
+  must(await sb.from('simulator_settings').update({ extras_rate: 6, floor_extra_rate: 8, margin_rate: 10, published: true, updated_at: now }).eq('id', true), 'simulator settings')
+  console.log('المحاكي: أرقام تجربة، ومنشور محلّياً')
+}
+
 console.log('\nتمّ. حسابات التجربة تدخل بكلمة السرّ DEMO_PASSWORD (في .env.local).')

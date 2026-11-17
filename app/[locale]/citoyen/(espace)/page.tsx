@@ -1,0 +1,169 @@
+import Link from 'next/link'
+import { HousingStatusPill } from '@/components/status'
+import { Card, Empty, Flash, PageHeader, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
+import { markNotificationsReadAction } from '@/lib/actions/citizen-portal'
+import { requireCitizen } from '@/lib/auth'
+import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { getFinishingLevels } from '@/lib/project-queries'
+import { getGovernorates } from '@/lib/queries'
+import { sb } from '@/lib/supabase'
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: getDict(toLocale((await params).locale)).nav.myDossier }
+}
+
+type RequestRow = { id: string; ref: string; housing_type: string; governorate_code: string; status: string; created_at: string }
+type NotificationRow = { id: number; request_id: string | null; payload: { ref?: string; status?: string }; read_at: string | null; created_at: string }
+type SimulationRow = {
+  id: string
+  housing_type: string
+  area_m2: number
+  floors: number
+  finishing_level_code: string
+  result: { low?: number; high?: number }
+  created_at: string
+}
+
+/**
+ * ملفّي: مطالبي، إشعاراتي ومحاكاتي. كلّ قراءة هنا مقيَّدة بمعرّف الملفّ
+ * القادم من الجلسة — لا شيء يُقرأ بمعرّف من العنوان.
+ */
+export default async function CitizenHome({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>
+  searchParams: Promise<{ ok?: string; err?: string }>
+}) {
+  const locale = toLocale((await params).locale)
+  const sp = await searchParams
+  const t = getDict(locale)
+  const session = await requireCitizen(locale)
+  const base = `/${locale}/citoyen`
+
+  const [{ data: requestData }, { data: notificationData }, { data: simulationData }, governorates, levels] = await Promise.all([
+    sb().from('housing_requests').select('id, ref, housing_type, governorate_code, status, created_at').eq('citizen_id', session.citizenId).order('created_at', { ascending: false }),
+    sb().from('notifications').select('id, request_id, payload, read_at, created_at').eq('user_id', session.userId).order('created_at', { ascending: false }).limit(12),
+    sb()
+      .from('housing_simulations')
+      .select('id, housing_type, area_m2, floors, finishing_level_code, result, created_at')
+      .eq('citizen_id', session.citizenId)
+      .order('created_at', { ascending: false })
+      .limit(10),
+    getGovernorates(),
+    getFinishingLevels(),
+  ])
+  const requests = (requestData ?? []) as RequestRow[]
+  const notifications = (notificationData ?? []) as NotificationRow[]
+  const simulations = (simulationData ?? []) as SimulationRow[]
+  const unread = notifications.filter((n) => !n.read_at).length
+  const statusLabel = (status: string | undefined) => (status ? ((t.requests.status as Record<string, string>)[status] ?? status) : '')
+
+  return (
+    <>
+      <PageHeader
+        title={`${t.space.hello} ${session.fullName}`}
+        lede={t.space.dashboardLede}
+        action={
+          <Link href={`${base}/demandes/nouvelle`} className={btnPrimary}>
+            {t.space.deposit}
+          </Link>
+        }
+      />
+      <Flash ok={sp.ok} err={sp.err} t={t} />
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
+        <Card title={t.space.myRequests}>
+          {requests.length === 0 ? (
+            <Empty>{t.space.noRequests}</Empty>
+          ) : (
+            <ul className="grid gap-2">
+              {requests.map((r) => (
+                <li key={r.id}>
+                  <Link href={`${base}/demandes/${r.id}`} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line px-3 py-2.5 transition hover:border-brand">
+                    <span className="min-w-0">
+                      <span className="num font-bold text-brand">{ltr(r.ref)}</span>
+                      <span className="ms-2 text-sm text-ink-soft">
+                        {(t.requests.types as Record<string, string>)[r.housing_type] ?? r.housing_type} · {nameOf(locale, governorates.find((g) => g.code === r.governorate_code))}
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-2">
+                      <HousingStatusPill status={r.status} t={t} />
+                      <span className="text-xs text-faint">{formatDate(r.created_at)}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        <Card title={t.space.notifications}>
+          {notifications.length === 0 ? (
+            <Empty>{t.space.noNotifications}</Empty>
+          ) : (
+            <>
+              <ul className="grid gap-2">
+                {notifications.map((n) => (
+                  <li key={n.id} className={`rounded-lg border px-3 py-2 text-sm ${n.read_at ? 'border-line text-ink-soft' : 'border-gold-light bg-gold-soft font-semibold text-ink'}`}>
+                    {n.request_id ? (
+                      <Link href={`${base}/demandes/${n.request_id}`} className="underline-offset-4 hover:underline">
+                        {t.space.notifRequest} <span className="num">{ltr(n.payload.ref ?? '')}</span>: {statusLabel(n.payload.status)}
+                      </Link>
+                    ) : (
+                      statusLabel(n.payload.status)
+                    )}
+                    <span className="ms-2 text-xs font-normal text-faint">{formatDate(n.created_at)}</span>
+                  </li>
+                ))}
+              </ul>
+              {unread > 0 && (
+                <form action={markNotificationsReadAction} className="mt-3">
+                  <input type="hidden" name="locale" value={locale} />
+                  <button type="submit" className={`${btnGhost} ${btnSmall}`}>
+                    {t.space.markRead}
+                  </button>
+                </form>
+              )}
+            </>
+          )}
+        </Card>
+      </div>
+
+      <Card title={t.space.mySimulations} className="mt-5">
+        {simulations.length === 0 ? (
+          <Empty>{t.space.noSimulations}</Empty>
+        ) : (
+          <ul className="grid gap-2">
+            {simulations.map((s) => (
+              <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-2">
+                <span className="min-w-0 text-sm">
+                  <span className="font-semibold text-ink">{(t.requests.types as Record<string, string>)[s.housing_type] ?? s.housing_type}</span>
+                  <span className="ms-2 text-ink-soft">
+                    <span className="num">{formatQuantity(Number(s.area_m2))}</span> {t.projects.squareMeters} · {nameOf(locale, levels.find((l) => l.code === s.finishing_level_code))}
+                  </span>
+                  <span className="mt-0.5 block text-ink-soft">
+                    {t.sim.between} <span className="num font-semibold text-brand">{formatMoney(Number(s.result.low ?? 0), locale)}</span> {t.sim.and}{' '}
+                    <span className="num font-semibold text-brand">{formatMoney(Number(s.result.high ?? 0), locale)}</span>
+                  </span>
+                </span>
+                <span className="flex items-center gap-3">
+                  <span className="text-xs text-faint">{formatDate(s.created_at)}</span>
+                  <Link href={`${base}/demandes/nouvelle?simulation=${s.id}`} className={`${btnGhost} ${btnSmall}`}>
+                    {t.space.useForRequest}
+                  </Link>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-4">
+          <Link href={`/${locale}/simulateur`} className={btnGhost}>
+            {t.space.newSimulation}
+          </Link>
+        </div>
+      </Card>
+    </>
+  )
+}

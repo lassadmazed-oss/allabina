@@ -18,6 +18,9 @@ export type ProjectValues = {
   finishing_level_code?: string
   technical_lead_id?: string
   notes?: string | null
+  land_reference?: string | null
+  planned_start?: string | null
+  planned_end?: string | null
 }
 
 /** معطيات المشروع (§5.2) — نفس النموذج للإنشاء والتعديل */
@@ -118,6 +121,16 @@ export default function ProjectForm({
           <input id="prj-address" name="address" maxLength={200} defaultValue={values.address ?? ''} className={inputCls} />
         </Field>
       </div>
+      {/* §7.1: الأرض والرزنامة */}
+      <Field label={t.projects.land} optional={t.common.optional} hint={t.projects.landHint}>
+        <input id="prj-land" name="land_reference" maxLength={160} defaultValue={values.land_reference ?? ''} className={inputCls} />
+      </Field>
+      <Field label={t.projects.plannedStart} optional={t.common.optional}>
+        <input id="prj-start" name="planned_start" type="date" dir="ltr" defaultValue={values.planned_start ?? ''} className={inputCls} />
+      </Field>
+      <Field label={t.projects.plannedEnd} optional={t.common.optional}>
+        <input id="prj-end" name="planned_end" type="date" dir="ltr" defaultValue={values.planned_end ?? ''} className={inputCls} />
+      </Field>
       <div className="sm:col-span-2 lg:col-span-3">
         <Field label={t.projects.notes} optional={t.common.optional}>
           <textarea id="prj-notes" name="notes" rows={2} maxLength={1000} defaultValue={values.notes ?? ''} className={inputCls} />

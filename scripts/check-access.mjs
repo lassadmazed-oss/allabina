@@ -76,15 +76,33 @@ const PAGES = [
   ['/ar/admin/lots', { ...ALL_STAFF, fournisseur: 'forbidden', anonyme: 'login' }],
   ['/ar/admin/devis', { ...only('direction', 'admin', 'technique', 'achats', 'finance', 'ingenieur'), fournisseur: 'forbidden', anonyme: 'login' }],
   ['/ar/admin/tarifs', { ...only('direction', 'admin', 'technique', 'achats', 'finance', 'ingenieur'), fournisseur: 'forbidden', anonyme: 'login' }],
+  ['/ar/admin/citoyens', { ...only('direction', 'admin', 'finance', 'technique', 'commercial'), fournisseur: 'forbidden', anonyme: 'login' }],
+  ['/ar/admin/demandes', { ...only('direction', 'admin', 'finance', 'technique', 'commercial'), fournisseur: 'forbidden', anonyme: 'login' }],
+  ['/ar/admin/achats', { ...only('direction', 'admin', 'technique', 'achats', 'finance', 'ingenieur'), fournisseur: 'forbidden', anonyme: 'login' }],
+  ['/ar/admin/depenses', { ...only('direction', 'admin', 'technique', 'achats', 'finance', 'ingenieur'), fournisseur: 'forbidden', anonyme: 'login' }],
   ['/ar/admin/utilisateurs', { ...only('direction'), fournisseur: 'forbidden', anonyme: 'login' }],
   ['/ar/admin/journal', { ...only('direction', 'admin', 'finance'), fournisseur: 'forbidden', anonyme: 'login' }],
   ['/ar/fournisseur', { ...only(), fournisseur: 'ok', anonyme: 'login' }],
   ['/ar/fournisseur/produits', { ...only(), fournisseur: 'ok', anonyme: 'login' }],
   ['/ar/fournisseur/entreprise', { ...only(), fournisseur: 'ok', anonyme: 'login' }],
+  // المرحلة 4: فضاء المواطن له وحده؛ والمواطن لا يدخل الإدارة ولا فضاء المزوّد
+  ['/ar/citoyen', { ...only(), fournisseur: 'forbidden', citoyen: 'ok', anonyme: 'login' }],
+  ['/ar/citoyen/profil', { ...only(), fournisseur: 'forbidden', citoyen: 'ok', anonyme: 'login' }],
+  ['/ar/citoyen/demandes/nouvelle', { ...only(), fournisseur: 'forbidden', citoyen: 'ok', anonyme: 'login' }],
+  ['/ar/admin/simulateur', { ...only('direction', 'admin', 'technique'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+  ['/ar/admin/citoyens', { citoyen: 'forbidden' }],
+  ['/ar/admin/demandes', { citoyen: 'forbidden' }],
+  ['/ar/admin/journal', { citoyen: 'forbidden' }],
+  ['/ar/fournisseur/produits', { citoyen: 'forbidden' }],
+  // المحاكي عمومي (§12.1): يفتحه الجميع، بحساب وبلا حساب
+  ['/ar/simulateur', { ...ALL_STAFF, fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
 ]
 
 const sessions = { anonyme: '' }
 for (const who of [...STAFF, 'fournisseur', 'fournisseur2']) sessions[who] = await cookiesFor(`${who}@labina.test`)
+// المواطن يدخل برقم هاتفه: العنوان الداخلي = lib/citizens.ts → phoneAlias
+sessions.citoyen = await cookiesFor('tn29000001@citoyen.labina.invalid')
+sessions.citoyen2 = await cookiesFor('tn29000002@citoyen.labina.invalid')
 
 let failures = 0
 for (const [path, expected] of PAGES) {
@@ -209,6 +227,103 @@ if (frozenVersion) {
 await pageCheck('التعريفات: المهندس يراها ولا يبدّلها', '/ar/admin/tarifs', 'ingenieur', (o, h) => o === 'ok' && !h.includes('name="amount"'))
 await pageCheck('التعريفات: المسؤول التقني يسجّل تعريفة', '/ar/admin/tarifs', 'technique', (o, h) => o === 'ok' && h.includes('name="amount"'))
 await pageCheck('اللوطات: مسؤول الشراءات يراها ولا يعدّلها', '/ar/admin/lots', 'achats', (o, h) => o === 'ok' && !h.includes('name="name_fr"'))
+
+// ── المرحلة 3: الميزانية، الشراءات، المصاريف ──
+const { data: anyOrder } = await admin.from('purchase_orders').select('id, project_id, request_id').neq('status', 'draft').limit(1).maybeSingle()
+if (anyOrder) {
+  const order = `/ar/admin/commandes/${anyOrder.id}`
+  const budget = `/ar/admin/projets/${anyOrder.project_id}/budget`
+  await pageCheck('طلبية: المسؤول المالي يسجّل فاتورة، ولا يسجّل استلاماً', order, 'finance', (o, h) => o === 'ok' && h.includes('name="supplier_invoice_no"') && !h.includes('name="received_on"'))
+  await pageCheck('طلبية: مسؤول الشراءات يسجّل استلاماً، ولا فاتورة ولا دفعة', order, 'achats', (o, h) => o === 'ok' && !h.includes('name="supplier_invoice_no"') && !h.includes('name="paid_on"'))
+  await pageCheck('طلبية: العون التجاري والمزوّد لا يدخلانها', order, 'commercial', (o) => o === 'forbidden')
+  await pageCheck('طلبية: المزوّد لا يدخلها', order, 'fournisseur', (o) => o === 'forbidden')
+  await pageCheck('الميزانية: المسؤول المالي يحيّنها ويسجّل مصروفاً', budget, 'finance', (o, h) => o === 'ok' && h.includes('name="reason"') && h.includes('name="expense_date"'))
+  await pageCheck('الميزانية: المسؤول التقني يراها ولا يحيّن ولا يسجّل مصروفاً', budget, 'technique', (o, h) => o === 'ok' && !h.includes('name="expense_date"') && !h.includes('id="rev-amount"'))
+  await pageCheck('الميزانية: العون التجاري لا يدخلها', budget, 'commercial', (o) => o === 'forbidden')
+  if (anyOrder.request_id) {
+    const request = `/ar/admin/achats/${anyOrder.request_id}`
+    await pageCheck('مطلب شراء: المهندس يراه؛ العون التجاري لا', request, 'ingenieur', (o) => o === 'ok')
+    await pageCheck('مطلب شراء: العون التجاري لا يدخله', request, 'commercial', (o) => o === 'forbidden')
+  }
+} else console.log('— لا طلبية في القاعدة: فحوص المرحلة 3 لم تُجرَ')
+
+const { data: pendingRequest } = await admin.from('purchase_requests').select('id').eq('status', 'submitted').limit(1).maybeSingle()
+if (pendingRequest) {
+  const path = `/ar/admin/achats/${pendingRequest.id}`
+  await pageCheck('مطلب ينتظر: مسؤول الشراءات لا يصادق عليه', path, 'achats', (o, h) => o === 'ok' && !h.includes('name="decision"'))
+  await pageCheck('مطلب ينتظر: المسؤول المالي يصادق', path, 'finance', (o, h) => o === 'ok' && h.includes('name="decision"'))
+}
+
+const { data: projectDoc } = await admin.from('project_documents').select('id').limit(1).maybeSingle()
+if (projectDoc) {
+  const path = `/api/files/project/${projectDoc.id}`
+  await expectStatus('وثيقة مشروع: المسؤول المالي يراها', path, 'finance', 200)
+  await expectStatus('وثيقة مشروع: المزوّد لا يراها', path, 'fournisseur', 404)
+  await expectStatus('وثيقة مشروع: العون التجاري لا يراها', path, 'commercial', 404)
+  await expectStatus('وثيقة مشروع: الزائر بلا جلسة لا يراها', path, 'anonyme', 401)
+} else console.log('— لا وثيقة مشروع في القاعدة: فحصها لم يُجرَ')
+
+// ── المواطنون: المعطيات المالية بصلاحيتها، والقرار بيد صاحبه (§9، §10.3) ──
+const { data: withProfile } = await admin.from('financial_profiles').select('citizen_id').limit(1).maybeSingle()
+if (withProfile) {
+  const path = `/ar/admin/citoyens/${withProfile.citizen_id}`
+  await pageCheck('ملفّ مواطن: العون التجاري يرى المعطيات المالية ويفتح مطلباً', path, 'commercial', (o, h) => o === 'ok' && h.includes('name="income"') && h.includes('name="housing_type"'))
+  await pageCheck('ملفّ مواطن: المسؤول التقني يراه بلا أيّ معطى مالي', path, 'technique', (o, h) => o === 'ok' && !h.includes('name="income"') && !h.includes('id="finance"') && !h.includes('name="housing_type"'))
+  await pageCheck('ملفّ مواطن: المسؤول المالي يرى المالية ولا يفتح مطلباً', path, 'finance', (o, h) => o === 'ok' && h.includes('name="income"') && !h.includes('name="housing_type"'))
+  await pageCheck('ملفّ مواطن: مسؤول الشراءات لا يدخله', path, 'achats', (o) => o === 'forbidden')
+  await pageCheck('ملفّ مواطن: المهندس لا يدخله', path, 'ingenieur', (o) => o === 'forbidden')
+  await pageCheck('ملفّ مواطن: المزوّد لا يدخله', path, 'fournisseur', (o) => o === 'forbidden')
+} else console.log('— لا ملفّ مالي في القاعدة: فحصه لم يُجرَ')
+
+const { data: toDecide } = await admin.from('housing_requests').select('id').eq('status', 'pending_decision').limit(1).maybeSingle()
+if (toDecide) {
+  const path = `/ar/admin/demandes/${toDecide.id}`
+  await pageCheck('مطلب ينتظر القرار: العون التجاري لا يقرّر', path, 'commercial', (o, h) => o === 'ok' && !h.includes('name="decision"'))
+  await pageCheck('مطلب ينتظر القرار: المدير يقرّر', path, 'admin', (o, h) => o === 'ok' && h.includes('name="decision"'))
+  await pageCheck('مطلب سكن: المزوّد لا يدخله', path, 'fournisseur', (o) => o === 'forbidden')
+} else console.log('— لا مطلب ينتظر القرار: فحصه لم يُجرَ')
+
+const { data: incomeDoc } = await admin.from('application_documents').select('id').eq('kind', 'revenus').limit(1).maybeSingle()
+const { data: identityDoc } = await admin.from('application_documents').select('id').eq('kind', 'identite').limit(1).maybeSingle()
+if (incomeDoc && identityDoc) {
+  await expectStatus('إثبات مداخيل: العون التجاري يفتحه', `/api/files/citizen/${incomeDoc.id}`, 'commercial', 200)
+  await expectStatus('إثبات مداخيل: المسؤول التقني لا يفتحه', `/api/files/citizen/${incomeDoc.id}`, 'technique', 404)
+  await expectStatus('وثيقة هويّة: المسؤول التقني يفتحها', `/api/files/citizen/${identityDoc.id}`, 'technique', 200)
+  await expectStatus('وثيقة مواطن: مسؤول الشراءات لا يفتحها', `/api/files/citizen/${identityDoc.id}`, 'achats', 404)
+  await expectStatus('وثيقة مواطن: المزوّد لا يفتحها', `/api/files/citizen/${identityDoc.id}`, 'fournisseur', 404)
+  await expectStatus('وثيقة مواطن: الزائر بلا جلسة لا يفتحها', `/api/files/citizen/${identityDoc.id}`, 'anonyme', 401)
+} else console.log('— لا وثائق مواطن في القاعدة: فحصها لم يُجرَ')
+
+// ── المرحلة 4: المواطن يرى ملفّه هو، لا ملفّ غيره (§10.3 · السيناريوهان 14 و15) ──
+const { data: citizenA } = await admin.from('citizens').select('id').eq('phone', '29000001').maybeSingle()
+const { data: ownRequest } = citizenA ? await admin.from('housing_requests').select('id').eq('citizen_id', citizenA.id).limit(1).maybeSingle() : { data: null }
+if (ownRequest) {
+  const path = `/ar/citoyen/demandes/${ownRequest.id}`
+  await pageCheck('مطلب مواطن: صاحبه يتابعه ويرفع وثيقة', path, 'citoyen', (o, h) => o === 'ok' && h.includes('name="file"'))
+  await pageCheck('مطلب مواطن: مواطن آخر لا يراه (غير موجود عنده)', path, 'citoyen2', (o) => o === '404')
+  await pageCheck('مطلب مواطن: الموظّف لا يدخل فضاء المواطن', path, 'commercial', (o) => o === 'forbidden')
+  await pageCheck('مطلب مواطن: المزوّد لا يدخله', path, 'fournisseur', (o) => o === 'forbidden')
+  await pageCheck('مطلب مواطن في الإدارة: المواطن لا يدخله ولو كان مطلبه', `/ar/admin/demandes/${ownRequest.id}`, 'citoyen', (o) => o === 'forbidden')
+  await pageCheck('ملفّ مواطن في الإدارة: المواطن لا يدخله ولو كان ملفّه', `/ar/admin/citoyens/${citizenA.id}`, 'citoyen', (o) => o === 'forbidden')
+  // صفحة المتابعة لا تحمل ملاحظات الإدارة ولا اسم من كتبها
+  await pageCheck('متابعة المطلب: بلا ملاحظات داخلية ولا أسماء الموظّفين', path, 'citoyen', (o, h) => o === 'ok' && !h.includes('ملاحظة داخلية') && !h.includes('اتّصال بالمواطن') && !h.includes('عون تجاري') && !h.includes('مدير ('))
+
+  const { data: ownDoc } = await admin.from('application_documents').select('id').eq('request_id', ownRequest.id).limit(1).maybeSingle()
+  if (ownDoc) {
+    await expectStatus('وثيقة مطلب: صاحب المطلب يفتحها', `/api/files/citizen/${ownDoc.id}`, 'citoyen', 200)
+    await expectStatus('وثيقة مطلب: مواطن آخر لا يفتحها', `/api/files/citizen/${ownDoc.id}`, 'citoyen2', 404)
+  } else console.log('— لا وثيقة على مطلب مواطن التجربة: فحصها لم يُجرَ')
+} else console.log('— لا مطلب لمواطن التجربة: فحوص المرحلة 4 لم تُجرَ (شغّل seed:demo)')
+
+if (identityDoc) await expectStatus('وثيقة مواطن آخر: المواطن لا يفتحها', `/api/files/citizen/${identityDoc.id}`, 'citoyen', 404)
+if (photo) await expectStatus('صورة مادّة من الكاتالوج: المواطن لا يفتحها', `/api/files/photo/${photo.id}`, 'citoyen', 404)
+if (projectDoc) await expectStatus('وثيقة مشروع: المواطن لا يفتحها', `/api/files/project/${projectDoc.id}`, 'citoyen', 404)
+
+// المعطيات المالية لمواطن لا تظهر في فضاء مواطن آخر، ولا يحمل فضاؤه معرّف ملفّ غيره
+await pageCheck('معطياتي: نموذج المواطن يحمل معطياته هو، وبلا ملاحظات الإدارة', '/ar/citoyen/profil', 'citoyen', (o, h) => o === 'ok' && h.includes('name="income"') && !h.includes('name="notes"') && !h.includes('name="citizen_id"'))
+await pageCheck('المحاكي: الزائر يرى النتيجة ولا يجد زرّ حفظ', '/ar/simulateur?type=maison&area=120&floors=1&level=standard', 'anonyme', (o, h) => o === 'ok' && h.includes('id="sim-total"') && !h.includes('name="then"'))
+await pageCheck('المحاكي: المواطن يحفظ ويبعث مشروعه', '/ar/simulateur?type=maison&area=120&floors=1&level=standard', 'citoyen', (o, h) => o === 'ok' && h.includes('name="then"'))
+await pageCheck('المحاكي: الموظّف يراه ولا يحفظ باسم مواطن', '/ar/simulateur?type=maison&area=120&floors=1&level=standard', 'commercial', (o, h) => o === 'ok' && !h.includes('name="then"'))
 
 await expectStatus('ملفّ برقم غير موجود', '/api/files/photo/999999', 'direction', 404)
 await expectStatus('نوع ملفّ غير معروف', '/api/files/autre/1', 'direction', 404)

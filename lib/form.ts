@@ -15,6 +15,15 @@ export function withFlash(path: string, kind: 'ok' | 'err', code: string): strin
   return `${path}${path.includes('?') ? '&' : '?'}${kind}=${encodeURIComponent(code)}`
 }
 
+/**
+ * وجهة المواطن بعد الدخول أو التسجيل: فضاؤه أو المحاكي بلغته، لا غير.
+ * عنوان خارجي أو فضاء آخر ← بيت المواطن.
+ */
+export function citizenNext(next: string, locale: string): string {
+  const inside = new RegExp(`^/${locale}/(citoyen|simulateur)(/|[?]|$)`).test(next)
+  return inside && !next.includes('//') && !next.includes(String.fromCharCode(92)) ? next : `/${locale}/citoyen`
+}
+
 export const todayIso = (): string => new Date().toISOString().slice(0, 10)
 
 /** «Gros œuvre» ← «gros-oeuvre» */

@@ -2,7 +2,7 @@ import Shell from '@/components/Shell'
 import type { NavItem } from '@/components/NavLinks'
 import { requireStaff } from '@/lib/auth'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { countPendingEstimates, countPendingPrices } from '@/lib/queries'
+import { countPendingEstimates, countPendingPrices, countPendingRequests, countPendingResets, countRequestsToDecide } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
 
 export default async function AdminLayout({
@@ -20,6 +20,12 @@ export default async function AdminLayout({
 
   // القائمة = ما بُني + ما يحقّ لصاحب الحساب. لا رابط لصفحة غير موجودة.
   const items: NavItem[] = [{ href: base, label: t.nav.dashboard }]
+  if (has('citizens.read')) {
+    const toDecide = has('citizens.decide') ? await countRequestsToDecide() : 0
+    const resets = has('citizens.manage') ? await countPendingResets() : 0
+    items.push({ href: `${base}/citoyens`, label: t.nav.citizens, badge: resets || undefined })
+    items.push({ href: `${base}/demandes`, label: t.nav.requests, badge: toDecide || undefined })
+  }
   if (has('catalog.read')) {
     items.push({ href: `${base}/categories`, label: t.nav.categories })
     items.push({ href: `${base}/materiaux`, label: t.nav.materials })
@@ -35,8 +41,14 @@ export default async function AdminLayout({
     const waiting = has('estimates.validate') ? await countPendingEstimates() : 0
     items.push({ href: `${base}/devis`, label: t.nav.estimates, badge: waiting || undefined })
     items.push({ href: `${base}/tarifs`, label: t.nav.rates })
+    if (has('rates.manage')) items.push({ href: `${base}/simulateur`, label: t.nav.simulatorAdmin })
   }
   if (has('projects.read')) items.push({ href: `${base}/lots`, label: t.nav.lots })
+  if (has('purchases.read')) {
+    const waiting = has('purchases.validate') ? await countPendingRequests() : 0
+    items.push({ href: `${base}/achats`, label: t.nav.purchases, badge: waiting || undefined })
+  }
+  if (has('budgets.read')) items.push({ href: `${base}/depenses`, label: t.nav.expenses })
   if (has('users.manage')) items.push({ href: `${base}/utilisateurs`, label: t.nav.users })
   if (has('audit.read')) items.push({ href: `${base}/journal`, label: t.nav.journal })
 
