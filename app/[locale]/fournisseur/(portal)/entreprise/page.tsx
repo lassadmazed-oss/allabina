@@ -1,15 +1,18 @@
 import SupplierFields from '@/components/SupplierFields'
+import SupplierScope from '@/components/SupplierScope'
 import { Card, Flash, PageHeader, Pill, btnPrimary } from '@/components/ui'
-import { saveCompanyAction } from '@/lib/actions/portal'
+import { removeMyZoneAction, saveCompanyAction, saveMyCategoriesAction, saveMyZoneAction } from '@/lib/actions/portal'
 import { requireSupplier } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
-import { getGovernorates } from '@/lib/queries'
+import { getCategories, getGovernorates } from '@/lib/queries'
+import { getScope } from '@/lib/supplier-scope'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).portal.companyTitle }
 }
 
+/** شركتي: المعطيات، الأصناف التي أبيعها، ومناطق تسليمي (§2.3) */
 export default async function CompanyPage({
   params,
   searchParams,
@@ -22,10 +25,13 @@ export default async function CompanyPage({
   const t = getDict(locale)
   const session = await requireSupplier(locale)
 
-  const [{ data: supplier }, governorates] = await Promise.all([
+  const [{ data: supplier }, governorates, categories, scope] = await Promise.all([
     sb().from('suppliers').select('*').eq('id', session.supplierId).maybeSingle(),
     getGovernorates(),
+    getCategories(),
+    getScope(session.supplierId),
   ])
+  const families = categories.filter((c) => !c.parent_id && (c.is_active || scope.categoryIds.includes(c.id)))
 
   return (
     <>
@@ -47,6 +53,23 @@ export default async function CompanyPage({
           </div>
         </form>
       </Card>
+
+      <SupplierScope
+        locale={locale}
+        t={t}
+        families={families}
+        governorates={governorates}
+        categoryIds={scope.categoryIds}
+        zones={scope.zones}
+        editable
+        actions={{ saveCategories: saveMyCategoriesAction, saveZone: saveMyZoneAction, removeZone: removeMyZoneAction }}
+        labels={{
+          categories: t.portal.myCategories,
+          categoriesHint: t.portal.myCategoriesHint,
+          zones: t.portal.myZones,
+          zonesHint: t.portal.myZonesHint,
+        }}
+      />
     </>
   )
 }

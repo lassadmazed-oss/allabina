@@ -1,0 +1,330 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { ItemEditor, ItemView, TotalsTable } from '@/components/EstimateParts'
+import { EstimateStatusPill } from '@/components/status'
+import { Banner, Card, Empty, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary, inputCls } from '@/components/ui'
+import { addItemAction, decideEstimateAction, moveEstimateAction, newVersionAction, saveEstimateParamsAction } from '@/lib/actions/estimates'
+import { requireStaff } from '@/lib/auth'
+import { versionTotals } from '@/lib/calc'
+import { isDecided, isEditable, isOpen } from '@/lib/estimate-rules'
+import { loadVersion } from '@/lib/estimates'
+import { formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
+import { isUuid } from '@/lib/form'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { getCurrentEquipment, getLaborCategories } from '@/lib/project-queries'
+import { getAllUnits } from '@/lib/queries'
+import { sb } from '@/lib/supabase'
+
+// عنوان القسم، لا مرجع الديفي: العنوان يُحسب قبل فحص الصلاحية
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: getDict(toLocale((await params).locale)).estimates.title }
+}
+
+type CatalogueItem = { ref: string; name_ar: string; name_fr: string }
+
+/**
+ * إصدار ديفي: كمّياته المكتوبة باليد (§5.1)، بنوده حسب اللوط (§5.3–5.4)،
+ * ومجاميعه (§5.5). المفتوح يُحضَّر هنا؛ المجمَّد يُقرأ فقط (§5.6).
+ */
+export default async function EstimatePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string; id: string }>
+  searchParams: Promise<{ ok?: string; err?: string }>
+}) {
+  const { locale: rawLocale, id } = await params
+  const locale = toLocale(rawLocale)
+  const sp = await searchParams
+  const t = getDict(locale)
+  const session = await requireStaff(locale, 'estimates.read')
+  const has = (p: string) => session.permissions.has(p)
+  if (!isUuid(id)) notFound()
+
+  const loaded = await loadVersion(id)
+  if (!loaded) notFound()
+  const { version, estimate, project, items, lots, siblings } = loaded
+
+  const canManage = has('estimates.manage')
+  const canValidate = has('estimates.validate')
+  const editable = canManage && isEditable(version.status)
+  const here = `/${locale}/admin/devis/${id}`
+
+  const [units, laborCategories, equipment, { data: catalogueData }] = await Promise.all([
+    getAllUnits(),
+    getLaborCategories(),
+    getCurrentEquipment(),
+    editable
+      ? sb().from('materials').select('ref, name_ar, name_fr').eq('status', 'validated').order('name_fr').limit(3000)
+      : Promise.resolve({ data: [] }),
+  ])
+  const catalogue = (catalogueData ?? []) as CatalogueItem[]
+  const ctx = { locale, t, units }
+
+  const totals = versionTotals(items, version)
+  const usedLots = lots.filter((l) => items.some((i) => i.work_category_id === l.id))
+  const openSibling = siblings.find((s) => isOpen(s.status))
+  const status = version.status
+
+  const Move = ({ to, label, cls }: { to: string; label: string; cls: string }) => (
+    <form action={moveEstimateAction}>
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="version_id" value={id} />
+      <input type="hidden" name="to" value={to} />
+      <button type="submit" className={cls}>
+        {label}
+      </button>
+    </form>
+  )
+
+  return (
+    <>
+      <PageHeader
+        title={estimate.title}
+        // المرجع والإصدار مقطع واحد يُقرأ من اليسار، فلا ينقلب ترتيبهما وسط العربية
+        lede={`${ltr(`${estimate.ref} · v${version.version_no}`)} · ${project.name}`}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Link href={`${here}/imprimer`} className={btnGold}>
+              {t.estimates.print}
+            </Link>
+            <Link href={`/${locale}/admin/projets/${project.id}`} className={btnGhost}>
+              {t.estimates.project}
+            </Link>
+          </div>
+        }
+      />
+      <Flash ok={sp.ok} err={sp.err} t={t} />
+
+      {/* ── الحالة وما يُفعل بها ── */}
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <EstimateStatusPill status={status} t={t} />
+        <span className="text-xs text-muted">
+          {t.estimates.preparedBy}: {version.creator?.full_name ?? '—'} · {formatDate(version.created_at)}
+        </span>
+        {version.decider && (
+          <span className="text-xs text-muted">
+            {t.estimates.decidedBy}: {version.decider.full_name} · {formatDate(version.decided_at)}
+          </span>
+        )}
+        <div className="ms-auto flex flex-wrap items-center gap-2">
+          {canManage && isEditable(status) && items.length > 0 && <Move to="pending_validation" label={t.estimates.submit} cls={btnPrimary} />}
+          {canManage && status === 'pending_validation' && <Move to="in_preparation" label={t.estimates.withdraw} cls={btnGhost} />}
+          {canManage && (isEditable(status) || status === 'validated' || status === 'refused') && (
+            <Move to="archived" label={t.estimates.archive} cls={btnGhost} />
+          )}
+          {canManage && isDecided(status) && !openSibling && (
+            <form action={newVersionAction} title={t.estimates.newVersionHint}>
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="version_id" value={id} />
+              <button type="submit" className={btnPrimary}>
+                {t.estimates.newVersion}
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+
+      {status === 'pending_validation' && (
+        <div className="mb-4 grid gap-3">
+          <Banner tone="warn">{t.estimates.pendingBanner}</Banner>
+          {canValidate && (
+            <Card className="border-gold-light/60">
+              <form action={decideEstimateAction} className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="version_id" value={id} />
+                <Field label={t.estimates.decisionNote} hint={t.prices.decisionNoteHint}>
+                  <input id="decide-note" name="note" maxLength={500} className={inputCls} />
+                </Field>
+                <button type="submit" name="decision" value="validate" className={`${btnPrimary} sm:mb-6`}>
+                  {t.estimates.validate}
+                </button>
+                <button type="submit" name="decision" value="refuse" className={`${btnDanger} sm:mb-6`}>
+                  {t.estimates.refuse}
+                </button>
+              </form>
+            </Card>
+          )}
+        </div>
+      )}
+      {isDecided(status) && (
+        <div className="mb-4">
+          <Banner tone={status === 'refused' ? 'bad' : 'info'}>
+            {t.estimates.frozenBanner}
+            {version.decision_note ? ` — ${t.estimates.decisionNote}: ${version.decision_note}` : ''}
+          </Banner>
+        </div>
+      )}
+
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        {/* ── المشروع والإعدادات ── */}
+        <div className="grid content-start gap-4">
+          <Card>
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
+              {(
+                [
+                  [t.projects.type, nameOf(locale, project.project_types)],
+                  [t.projects.governorate, nameOf(locale, project.governorates)],
+                  [t.projects.level, nameOf(locale, project.finishing_levels)],
+                  [t.projects.area, `${formatNumber(project.built_area_m2, Number.isInteger(project.built_area_m2) ? 0 : 2)} ${t.projects.squareMeters}`],
+                  [t.projects.floors, formatNumber(project.floors)],
+                  [t.projects.dwellings, formatNumber(project.dwellings)],
+                ] as const
+              ).map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-xs text-muted">{label}</dt>
+                  <dd className="font-semibold">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </Card>
+
+          {editable && (
+            <details className="rounded-xl border border-line bg-surface p-4 sm:p-5">
+              <summary className="display cursor-pointer text-base font-bold text-brand">{t.estimates.params}</summary>
+              <p className="mt-1 mb-4 text-xs leading-6 text-muted">{t.estimates.paramsHint}</p>
+              <form action={saveEstimateParamsAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="version_id" value={id} />
+                <Field label={t.estimates.taxMode}>
+                  <select id="p-tax" name="tax_mode" defaultValue={version.tax_mode} className={inputCls}>
+                    <option value="TTC">{t.prices.taxTTC}</option>
+                    <option value="HT">{t.prices.taxHT}</option>
+                  </select>
+                </Field>
+                <Field label={t.estimates.vatRate}>
+                  <input id="p-vat" name="vat_rate" inputMode="decimal" dir="ltr" required defaultValue={String(version.vat_rate).replace('.', ',')} className={inputCls} />
+                </Field>
+                <Field label={t.estimates.indirectRate}>
+                  <input id="p-indirect" name="indirect_rate" inputMode="decimal" dir="ltr" defaultValue={String(version.indirect_rate).replace('.', ',')} className={inputCls} />
+                </Field>
+                <Field label={t.estimates.reserveRate}>
+                  <input id="p-reserve" name="reserve_rate" inputMode="decimal" dir="ltr" defaultValue={String(version.reserve_rate).replace('.', ',')} className={inputCls} />
+                </Field>
+                <div className="sm:col-span-2 lg:col-span-4">
+                  <Field label={t.projects.notes} optional={t.common.optional}>
+                    <input id="p-notes" name="notes" maxLength={500} defaultValue={version.notes ?? ''} className={inputCls} />
+                  </Field>
+                </div>
+                <div>
+                  <button type="submit" className={btnGhost}>
+                    {t.common.save}
+                  </button>
+                </div>
+              </form>
+            </details>
+          )}
+        </div>
+
+        {/* ── المجاميع ── */}
+        <Card title={t.estimates.totals} className="border-gold-light/60">
+          <TotalsTable
+            totals={totals}
+            taxMode={version.tax_mode}
+            vatRate={version.vat_rate}
+            indirectRate={version.indirect_rate}
+            reserveRate={version.reserve_rate}
+            areaM2={project.built_area_m2}
+            locale={locale}
+            t={t}
+          />
+          {status === 'validated' && version.total !== null && Math.round(version.total * 1000) !== Math.round(totals.total * 1000) && (
+            <div className="mt-3">
+              <Banner tone="bad">{t.estimates.mismatch}</Banner>
+            </div>
+          )}
+        </Card>
+      </div>
+
+      {/* ── البنود حسب اللوط ── */}
+      {editable && (
+        <datalist id="catalogue">
+          {catalogue.map((m) => (
+            <option key={m.ref} value={`${m.ref} — ${nameOf(locale, m)}`} />
+          ))}
+        </datalist>
+      )}
+
+      {items.length === 0 && (
+        <div className="mt-5">
+          <Empty>{t.estimates.emptyVersion}</Empty>
+        </div>
+      )}
+
+      {usedLots.map((lot) => {
+        const lotItems = items.filter((i) => i.work_category_id === lot.id)
+        return (
+          <section key={lot.id} className="mt-6">
+            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-3 border-b-2 border-brand/15 pb-1">
+              <h3 className="display text-lg font-bold text-brand">{nameOf(locale, lot)}</h3>
+              <span className="num text-sm">
+                <span className="text-muted">{t.estimates.lotTotal}: </span>
+                <span className="font-bold">{formatMoney(totals.byLot[lot.id]?.total ?? 0, locale)}</span>
+              </span>
+            </div>
+            <ul className="grid min-w-0 gap-3">
+              {lotItems.map((item) =>
+                editable ? (
+                  <ItemEditor key={item.id} item={item} ctx={ctx} lots={lots} laborCategories={laborCategories} equipment={equipment} />
+                ) : (
+                  <ItemView key={item.id} item={item} ctx={ctx} />
+                )
+              )}
+            </ul>
+          </section>
+        )
+      })}
+
+      {editable && (
+        <Card title={t.estimates.addItem} hint={t.estimates.addItemHint} className="mt-6">
+          <form action={addItemAction} className="grid gap-3 sm:grid-cols-[16rem_1fr_auto] sm:items-end">
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="version_id" value={id} />
+            <Field label={t.estimates.lot}>
+              <select id="ai-lot" name="work_category_id" required defaultValue="" className={inputCls}>
+                <option value="" disabled>
+                  —
+                </option>
+                {lots
+                  .filter((l) => l.is_active)
+                  .map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {nameOf(locale, l)}
+                    </option>
+                  ))}
+              </select>
+            </Field>
+            <Field label={t.estimates.designation}>
+              <input id="ai-designation" name="designation" required minLength={2} maxLength={200} className={inputCls} />
+            </Field>
+            <button type="submit" className={btnPrimary}>
+              {t.estimates.addItem}
+            </button>
+          </form>
+        </Card>
+      )}
+
+      {/* ── الإصدارات ── */}
+      {siblings.length > 1 && (
+        <Card title={t.estimates.versions} className="mt-6">
+          <ul className="grid gap-1.5">
+            {siblings.map((s) => (
+              <li key={s.id} className="flex flex-wrap items-center gap-3 text-sm">
+                {s.id === id ? (
+                  <span className="num font-bold">{ltr(`v${s.version_no}`)}</span>
+                ) : (
+                  <Link href={`/${locale}/admin/devis/${s.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
+                    {ltr(`v${s.version_no}`)}
+                  </Link>
+                )}
+                <EstimateStatusPill status={s.status} t={t} />
+                <span className="text-xs text-muted">{formatDate(s.created_at)}</span>
+                {s.total !== null && <span className="num text-xs text-muted">{formatMoney(s.total, locale)}</span>}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+    </>
+  )
+}

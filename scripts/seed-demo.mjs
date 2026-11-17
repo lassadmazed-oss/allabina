@@ -176,4 +176,58 @@ for (const code of ['ciment', 'briques']) {
   }
 }
 
+// ── تعريفات اليد العاملة والمعدّات (المرحلة 2) ───────────────
+// أرقام تجربة قريبة من السوق (نوفمبر 2026)، ليست تعريفات اللَّبنة: تُراجَع قبل أيّ ديفي حقيقي.
+const technique = staffIds['technique@labina.test']
+const laborIds = new Map(must(await sb.from('labor_categories').select('id, code'), 'labor categories').map((c) => [c.code, c.id]))
+
+const LABOR_RATES = [
+  ['chef-chantier', 'jour', 80],
+  ['macon', 'jour', 55],
+  ['manoeuvre', 'jour', 35],
+  ['ferrailleur', 'jour', 55],
+  ['coffreur', 'jour', 55],
+  ['electricien', 'jour', 60],
+  ['plombier', 'jour', 60],
+  ['menuisier', 'jour', 60],
+  ['etancheur', 'm2', 8],
+  ['platrier', 'm2', 9],
+  ['carreleur', 'm2', 14],
+  ['peintre', 'm2', 6],
+]
+
+console.log('تعريفات اليد العاملة:')
+for (const [code, unit, amount] of LABOR_RATES) {
+  const category = laborIds.get(code)
+  const existing = must(
+    await sb.from('labor_rates').select('id').eq('labor_category_id', category).eq('unit', unit).is('governorate_code', null).eq('is_current', true).maybeSingle(),
+    'find labor rate'
+  )
+  if (existing) continue
+  must(
+    await sb.rpc('set_labor_rate', { p_category: category, p_unit: unit, p_gov: null, p_amount: amount, p_note: 'تعريفة تجربة', p_actor: technique }),
+    `labor rate ${code}`
+  )
+  console.log('  +', code, unit)
+}
+
+const EQUIPMENT = [
+  ['betonniere', 'خلّاطة خرسانة', 'Bétonnière', 'jour', 40],
+  ['vibreur', 'هزّاز خرسانة', 'Vibreur à béton', 'jour', 25],
+  ['echafaudage', 'سقالة', 'Échafaudage', 'mois', 180],
+  ['pompe-beton', 'مضخّة خرسانة', 'Pompe à béton', 'forfait', 450],
+  ['mini-pelle', 'حفّارة صغيرة', 'Mini-pelle', 'jour', 320],
+]
+
+console.log('المعدّات:')
+for (const [code, nameAr, nameFr, unit, amount] of EQUIPMENT) {
+  const existing = must(await sb.from('equipment_rates').select('id').eq('code', code).eq('is_current', true).maybeSingle(), 'find equipment')
+  if (existing) continue
+  must(
+    await sb.rpc('set_equipment_rate', { p_code: code, p_name_ar: nameAr, p_name_fr: nameFr, p_unit: unit, p_amount: amount, p_note: 'تعريفة تجربة', p_actor: technique }),
+    `equipment ${code}`
+  )
+  console.log('  +', code)
+}
+
 console.log('\nتمّ. حسابات التجربة تدخل بكلمة السرّ DEMO_PASSWORD (في .env.local).')

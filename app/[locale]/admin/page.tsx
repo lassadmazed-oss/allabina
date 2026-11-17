@@ -30,7 +30,7 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loc
   const has = (p: string) => session.permissions.has(p)
   const base = `/${locale}/admin`
 
-  const [materials, categories, suppliers, suppliersPending, pricesPending, materialsPending, withoutReference] =
+  const [materials, categories, suppliers, suppliersPending, pricesPending, materialsPending, withoutReference, projectsOpen, estimatesPending] =
     await Promise.all([
       count('materials', (q) => q.eq('status', 'validated')),
       count('material_categories', (q) => q.eq('is_active', true)),
@@ -39,9 +39,17 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loc
       count('material_prices', (q) => q.eq('status', 'pending').eq('price_type', 'fournisseur')),
       count('materials', (q) => q.eq('status', 'pending')),
       count('material_overview', (q) => q.eq('status', 'validated').is('reference_amount', null)),
+      count('projects', (q) => q.in('status', ['study', 'active'])),
+      count('estimate_versions', (q) => q.eq('status', 'pending_validation')),
     ])
 
   const todo: { n: number; label: string; href: string; show: boolean }[] = [
+    {
+      n: estimatesPending,
+      label: t.dashboard.estimatesPending,
+      href: `${base}/devis?status=pending_validation`,
+      show: has('estimates.validate'),
+    },
     { n: pricesPending, label: t.dashboard.pricesPending, href: `${base}/prix`, show: has('prices.validate') },
     {
       n: suppliersPending,
@@ -67,10 +75,11 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loc
     <>
       <PageHeader title={t.dashboard.title} lede={t.dashboard.lede} />
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat value={formatNumber(materials)} label={t.dashboard.materials} href={`${base}/materiaux`} />
         <Stat value={formatNumber(categories)} label={t.dashboard.categories} href={`${base}/categories`} />
         <Stat value={formatNumber(suppliers)} label={t.dashboard.suppliers} href={`${base}/fournisseurs`} />
+        {has('projects.read') && <Stat value={formatNumber(projectsOpen)} label={t.dashboard.projectsActive} href={`${base}/projets`} tone="gold" />}
       </div>
 
       <Card title={t.dashboard.todo} className="mt-6">

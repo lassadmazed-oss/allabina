@@ -66,7 +66,10 @@ export default async function JournalPage({ params }: { params: Promise<{ locale
                     <td className={`${tdCls} text-sm font-semibold text-brand`}>{actions[e.action] ?? ltr(e.action)}</td>
                     <td className={`${tdCls} text-xs text-muted`}>
                       {entities[e.entity] ?? ltr(e.entity)}
-                      {e.entity_id && <span className="block text-faint">{ltr(e.entity_id.slice(0, 8))}</span>}
+                      {/* المعرّف الطويل (uuid) يُختصر؛ الرمز القصير (دور، وحدة) يُعرض كاملاً */}
+                      {e.entity_id && (
+                        <span className="block text-faint">{ltr(e.entity_id.length > 24 ? e.entity_id.slice(0, 8) : e.entity_id)}</span>
+                      )}
                     </td>
                     <td className={`${tdCls} text-xs text-muted`}>{e.note ?? ''}</td>
                   </tr>

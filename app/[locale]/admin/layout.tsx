@@ -2,7 +2,7 @@ import Shell from '@/components/Shell'
 import type { NavItem } from '@/components/NavLinks'
 import { requireStaff } from '@/lib/auth'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { countPendingPrices } from '@/lib/queries'
+import { countPendingEstimates, countPendingPrices } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
 
 export default async function AdminLayout({
@@ -23,12 +23,20 @@ export default async function AdminLayout({
   if (has('catalog.read')) {
     items.push({ href: `${base}/categories`, label: t.nav.categories })
     items.push({ href: `${base}/materiaux`, label: t.nav.materials })
+    items.push({ href: `${base}/unites`, label: t.nav.units })
   }
   if (has('prices.read')) {
     const pending = has('prices.validate') ? await countPendingPrices() : 0
     items.push({ href: `${base}/prix`, label: t.nav.prices, badge: pending || undefined })
   }
   if (has('suppliers.read')) items.push({ href: `${base}/fournisseurs`, label: t.nav.suppliers })
+  if (has('projects.read')) items.push({ href: `${base}/projets`, label: t.nav.projects })
+  if (has('estimates.read')) {
+    const waiting = has('estimates.validate') ? await countPendingEstimates() : 0
+    items.push({ href: `${base}/devis`, label: t.nav.estimates, badge: waiting || undefined })
+    items.push({ href: `${base}/tarifs`, label: t.nav.rates })
+  }
+  if (has('projects.read')) items.push({ href: `${base}/lots`, label: t.nav.lots })
   if (has('users.manage')) items.push({ href: `${base}/utilisateurs`, label: t.nav.users })
   if (has('audit.read')) items.push({ href: `${base}/journal`, label: t.nav.journal })
 

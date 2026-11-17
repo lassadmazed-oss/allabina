@@ -15,7 +15,7 @@ export type Category = {
   is_active: boolean
 }
 
-export type Unit = { code: string; name_ar: string; name_fr: string; symbol: string }
+export type Unit = { code: string; name_ar: string; name_fr: string; symbol: string; dimension: string; is_active: boolean }
 export type Governorate = { code: string; name_ar: string; name_fr: string }
 export type PriceSource = { id: number; code: string; name_ar: string; name_fr: string }
 
@@ -37,14 +37,17 @@ export function asTree(categories: Category[]): { parent: Category; children: Ca
   }))
 }
 
-export const getUnits = cache(async (): Promise<Unit[]> => {
+/** كلّ الوحدات، المعطَّلة معها — لصفحة إدارتها */
+export const getAllUnits = cache(async (): Promise<Unit[]> => {
   const { data } = await sb()
     .from('material_units')
-    .select('code, name_ar, name_fr, symbol')
-    .eq('is_active', true)
+    .select('code, name_ar, name_fr, symbol, dimension, is_active')
     .order('sort')
   return (data ?? []) as Unit[]
 })
+
+/** الوحدات المفعَّلة — ما يُختار منه في النماذج */
+export const getUnits = cache(async (): Promise<Unit[]> => (await getAllUnits()).filter((u) => u.is_active))
 
 /** معاملات التحويل المصادَق عليها وحدها — غيرها لا يدخل أيّ حساب (§3.4) */
 export const getConversions = cache(async (): Promise<Conversion[]> => {
@@ -86,6 +89,12 @@ export const countPendingPrices = cache(async (): Promise<number> => {
     .select('id', { count: 'exact', head: true })
     .eq('status', 'pending')
     .eq('price_type', 'fournisseur')
+  return count ?? 0
+})
+
+/** عدد الديفيات التي تنتظر المصادقة — شارة القائمة */
+export const countPendingEstimates = cache(async (): Promise<number> => {
+  const { count } = await sb().from('estimate_versions').select('id', { count: 'exact', head: true }).eq('status', 'pending_validation')
   return count ?? 0
 })
 

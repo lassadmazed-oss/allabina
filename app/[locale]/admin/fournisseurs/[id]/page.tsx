@@ -2,13 +2,22 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { PriceStatusPill, PriceTag } from '@/components/price'
 import SupplierFields from '@/components/SupplierFields'
+import SupplierScope from '@/components/SupplierScope'
 import { Card, Empty, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, tdCls, thCls, type Tone } from '@/components/ui'
-import { saveSupplierAction, setSupplierStatusAction, verifySupplierAction } from '@/lib/actions/suppliers'
+import {
+  removeSupplierZoneAction,
+  saveSupplierAction,
+  saveSupplierZoneAction,
+  setSupplierCategoriesAction,
+  setSupplierStatusAction,
+  verifySupplierAction,
+} from '@/lib/actions/suppliers'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatNumber, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getGovernorates, getUnits } from '@/lib/queries'
+import { getCategories, getGovernorates, getUnits } from '@/lib/queries'
+import { getScope } from '@/lib/supplier-scope'
 import { sb } from '@/lib/supabase'
 
 // عنوان القسم، لا اسم الشركة: العنوان يُحسب قبل فحص الصلاحية
@@ -57,7 +66,7 @@ export default async function SupplierPage({
   if (!isUuid(id)) notFound()
 
   const base = `/${locale}/admin/fournisseurs`
-  const [{ data: supplier }, { data: productData }, { data: priceData }, governorates, units] = await Promise.all([
+  const [{ data: supplier }, { data: productData }, { data: priceData }, governorates, units, categories, scope] = await Promise.all([
     sb().from('suppliers').select('*').eq('id', id).maybeSingle(),
     sb()
       .from('supplier_products')
@@ -74,8 +83,11 @@ export default async function SupplierPage({
       : Promise.resolve({ data: [] }),
     getGovernorates(),
     getUnits(),
+    getCategories(),
+    getScope(id),
   ])
   if (!supplier) notFound()
+  const families = categories.filter((c) => !c.parent_id && (c.is_active || scope.categoryIds.includes(c.id)))
 
   const products = (productData ?? []) as unknown as Product[]
   const prices = (priceData ?? []) as unknown as Price[]
@@ -131,7 +143,7 @@ export default async function SupplierPage({
         )}
       </div>
 
-      <Card title={t.suppliers.company}>
+      <Card title={t.suppliers.identity}>
         <form action={saveSupplierAction} className="grid gap-3">
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="id" value={id} />
@@ -147,6 +159,24 @@ export default async function SupplierPage({
           )}
         </form>
       </Card>
+
+      <SupplierScope
+        locale={locale}
+        t={t}
+        families={families}
+        governorates={governorates}
+        categoryIds={scope.categoryIds}
+        zones={scope.zones}
+        editable={canManage}
+        supplierId={id}
+        actions={{ saveCategories: setSupplierCategoriesAction, saveZone: saveSupplierZoneAction, removeZone: removeSupplierZoneAction }}
+        labels={{
+          categories: t.suppliers.categories,
+          categoriesHint: t.suppliers.categoriesHint,
+          zones: t.suppliers.zones,
+          zonesHint: t.suppliers.zonesHint,
+        }}
+      />
 
       <Card title={t.suppliers.products} className="mt-5">
         {products.length === 0 ? (

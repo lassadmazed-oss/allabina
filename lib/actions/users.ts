@@ -6,7 +6,7 @@ import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
 import { isUuid, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
-import { STAFF_ROLES } from '@/lib/rbac'
+import { EDITABLE_ROLES, ROLE_MATRIX, STAFF_ROLES, normalizeGrant } from '@/lib/rbac'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -139,4 +139,64 @@ export async function setUserStatusAction(form: FormData): Promise<void> {
   })
   revalidatePath(page)
   redirect(withFlash(page, 'ok', to === 'active' ? 'user_reactivated' : 'user_suspended'))
+}
+
+// ───────────────────────────────────────────────── صلاحيات الأدوار (§11.1)
+
+async function grantsOf(roleCode: string): Promise<string[]> {
+  const { data } = await sb().from('roles').select('role_permissions(permission_code)').eq('code', roleCode).maybeSingle()
+  const rows = (data?.role_permissions ?? []) as { permission_code: string }[]
+  return rows.map((r) => r.permission_code).sort()
+}
+
+/** يكتب صلاحيات دور ويسجّل الفرق. يرجع false إن رفضت القاعدة. */
+async function applyGrant(
+  actor: { userId: string; fullName: string },
+  role: string,
+  wanted: readonly string[],
+  action: string
+): Promise<boolean> {
+  const before = await grantsOf(role)
+  const after = [...wanted].sort()
+  if (before.join('|') === after.join('|')) return true
+  const { error } = await sb().rpc('set_role_permissions', { p_role: role, p_permissions: after })
+  if (error) return false
+  await audit(actor, action, 'role', role, { before: { permissions: before }, after: { permissions: after } })
+  return true
+}
+
+/**
+ * المصفوفة كلّها في نموذج واحد: خانة لكلّ (دور، صلاحية). المدير العامّ خارج
+ * النموذج — صلاحياته لا تُنقَص، والقاعدة ترفض ذلك ولو طُلب.
+ */
+export async function setRolePermissionsAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'users.manage')
+  const page = `/${locale}/admin/utilisateurs`
+
+  for (const role of EDITABLE_ROLES) {
+    const wanted = normalizeGrant(
+      role,
+      form.getAll(`grant:${role}`).map((v) => String(v))
+    )
+    if (!wanted) continue
+    if (!(await applyGrant(actor, role, wanted, 'role.permissions'))) redirect(withFlash(page, 'err', 'generic'))
+  }
+
+  revalidatePath(`/${locale}/admin`, 'layout')
+  redirect(withFlash(page, 'ok', 'permissions_saved'))
+}
+
+/** الرجوع للإعدادات الأصلية (lib/rbac.ts) — لمن بدّل ثمّ ندم */
+export async function resetRolePermissionsAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'users.manage')
+  const page = `/${locale}/admin/utilisateurs`
+
+  for (const role of EDITABLE_ROLES) {
+    if (!(await applyGrant(actor, role, ROLE_MATRIX[role], 'role.reset'))) redirect(withFlash(page, 'err', 'generic'))
+  }
+
+  revalidatePath(`/${locale}/admin`, 'layout')
+  redirect(withFlash(page, 'ok', 'permissions_reset'))
 }

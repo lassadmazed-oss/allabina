@@ -1,8 +1,15 @@
 import { Card, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
-import { createStaffAction, setUserRolesAction, setUserStatusAction } from '@/lib/actions/users'
+import {
+  createStaffAction,
+  resetRolePermissionsAction,
+  setRolePermissionsAction,
+  setUserRolesAction,
+  setUserStatusAction,
+} from '@/lib/actions/users'
 import { requireStaff } from '@/lib/auth'
 import { ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { LOCKED_PERMISSIONS, isEditableRole } from '@/lib/rbac'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -153,43 +160,70 @@ export default async function UsersPage({
         </form>
       </Card>
 
-      <Card title={t.users.matrixTitle} className="mt-5">
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th className={thCls} />
-                {staffRoles.map((r) => (
-                  <th key={r.id} className={`${thCls} text-center`}>
-                    {nameOf(locale, r)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {permissions
-                .filter((p) => p.module !== 'supplier')
-                .map((p) => (
-                  <tr key={p.code}>
-                    <td className={tdCls}>{label(p)}</td>
-                    {staffRoles.map((r) => (
-                      <td key={r.id} className={`${tdCls} text-center`}>
-                        {r.role_permissions.some((x) => x.permission_code === p.code) ? (
-                          <span className="font-bold text-ok" aria-label={t.common.yes}>
-                            ✓
-                          </span>
-                        ) : (
-                          <span className="text-line-strong" aria-label={t.common.no}>
-                            ·
-                          </span>
-                        )}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
+      {/* المصفوفة تُعدَّل هنا. المقفول (المدير العامّ، إدارة الحسابات) يُعرض ولا يُرسَل. */}
+      <Card title={t.users.matrixTitle} hint={t.users.matrixHint} className="mt-5">
+        <form action={setRolePermissionsAction}>
+          <input type="hidden" name="locale" value={locale} />
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th className={thCls} />
+                  {staffRoles.map((r) => (
+                    <th key={r.id} className={`${thCls} text-center`}>
+                      {nameOf(locale, r)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {permissions
+                  .filter((p) => p.module !== 'supplier')
+                  .map((p) => (
+                    <tr key={p.code}>
+                      <td className={tdCls}>{label(p)}</td>
+                      {staffRoles.map((r) => {
+                        const granted = r.role_permissions.some((x) => x.permission_code === p.code)
+                        const locked = !isEditableRole(r.code) || (LOCKED_PERMISSIONS as readonly string[]).includes(p.code)
+                        return (
+                          <td key={r.id} className={`${tdCls} text-center`}>
+                            {locked ? (
+                              granted ? (
+                                <span className="font-bold text-ok" title={t.users.locked} aria-label={`${t.common.yes} — ${t.users.locked}`}>
+                                  ✓
+                                </span>
+                              ) : (
+                                <span className="text-line-strong" title={t.users.locked} aria-label={`${t.common.no} — ${t.users.locked}`}>
+                                  ·
+                                </span>
+                              )
+                            ) : (
+                              <input
+                                type="checkbox"
+                                name={`grant:${r.code}`}
+                                value={p.code}
+                                defaultChecked={granted}
+                                aria-label={`${nameOf(locale, r)} — ${label(p)}`}
+                                className="size-4 accent-[#0e3a5b]"
+                              />
+                            )}
+                          </td>
+                        )
+                      })}
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <button type="submit" className={btnPrimary}>
+              {t.users.saveMatrix}
+            </button>
+            <button type="submit" formAction={resetRolePermissionsAction} className={btnGhost}>
+              {t.users.resetMatrix}
+            </button>
+          </div>
+        </form>
       </Card>
     </>
   )

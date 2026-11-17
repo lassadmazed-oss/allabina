@@ -1,0 +1,438 @@
+import { Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, type Tone } from '@/components/ui'
+import {
+  addItemMaterialAction,
+  deleteItemAction,
+  deleteItemMaterialAction,
+  saveItemAction,
+  saveItemMaterialAction,
+} from '@/lib/actions/estimates'
+import { itemTotals, laborAmount, lineAmount, orderedQuantity, type VersionTotals } from '@/lib/calc'
+import { LABOR_UNITS } from '@/lib/estimate-rules'
+import type { ItemRow, Lot, MaterialRow } from '@/lib/estimates'
+import { formatMoney, formatQuantity, ltr } from '@/lib/format'
+import { nameOf, type Dict, type Locale } from '@/lib/i18n'
+import type { Equipment, LaborCategory } from '@/lib/project-queries'
+import type { Unit } from '@/lib/queries'
+
+/**
+ * قطع صفحة الديفي (§5.4، §5.5): بطاقة البند للتحضير، نفسها للقراءة،
+ * وجدول المجاميع. كلّ مبلغ معروض محسوب بـlib/calc.ts — نفس الدالّة في
+ * صفحة التحضير وفي نسخة الطباعة.
+ */
+
+const ORIGIN_TONE: Record<string, Tone> = { reference: 'gold', indicative: 'gray', manual: 'blue' }
+
+const decimal = (n: number | null): string => (n === null ? '' : String(n).replace('.', ','))
+
+type Ctx = { locale: Locale; t: Dict; units: Unit[] }
+
+const unitNameOf = (ctx: Ctx, code: string): string => {
+  const u = ctx.units.find((x) => x.code === code)
+  return u ? nameOf(ctx.locale, u) : code
+}
+
+// ───────────────────────────────────────────────── المجاميع
+
+export function TotalsTable({
+  totals,
+  taxMode,
+  vatRate,
+  indirectRate,
+  reserveRate,
+  areaM2,
+  locale,
+  t,
+}: {
+  totals: VersionTotals
+  taxMode: string
+  vatRate: number
+  indirectRate: number
+  reserveRate: number
+  areaM2: number
+  locale: Locale
+  t: Dict
+}) {
+  const row = (label: string, value: number, cls = '') => (
+    <div className={`flex items-baseline justify-between gap-4 py-1 ${cls}`}>
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd className="num text-sm font-semibold">{formatMoney(value, locale)}</dd>
+    </div>
+  )
+  const percent = (rate: number) => ltr(`${decimal(rate)} %`)
+
+  return (
+    <dl>
+      {row(t.estimates.totalMaterials, totals.materials)}
+      {row(t.estimates.totalLabor, totals.labor)}
+      {row(t.estimates.totalEquipment, totals.equipment)}
+      {row(t.estimates.totalTransport, totals.transport)}
+      {row(t.estimates.subtotal, totals.subtotal, 'border-t border-line')}
+      {(indirectRate > 0 || totals.indirect > 0) && row(`${t.estimates.indirect} (${percent(indirectRate)})`, totals.indirect)}
+      {(reserveRate > 0 || totals.reserve > 0) && row(`${t.estimates.reserve} (${percent(reserveRate)})`, totals.reserve)}
+      <div className="mt-1 border-t border-line-strong pt-2">
+        {row(t.estimates.totalHT, totals.ht)}
+        {row(`${t.estimates.vat} (${percent(vatRate)})`, totals.vat)}
+        <div className="flex items-baseline justify-between gap-4 py-1">
+          <dt className="display text-base font-bold text-brand">{t.estimates.totalTTC}</dt>
+          <dd className="num display text-xl font-extrabold text-gold">{formatMoney(totals.ttc, locale)}</dd>
+        </div>
+        {areaM2 > 0 && totals.ttc > 0 && (
+          <p className="num text-end text-xs text-muted">
+            {formatMoney(Math.round((totals.ttc / areaM2) * 1000) / 1000, locale)} {t.estimates.perSquareMeter}
+          </p>
+        )}
+      </div>
+      <p className="mt-2 text-xs text-faint">
+        {t.estimates.taxMode}: <span dir="ltr">{taxMode}</span>
+      </p>
+    </dl>
+  )
+}
+
+// ───────────────────────────────────────────────── سطر مادّة (للقراءة)
+
+function MaterialLineView({ m, ctx }: { m: MaterialRow; ctx: Ctx }) {
+  const { locale, t } = ctx
+  return (
+    <tr>
+      <td className="border-b border-line px-2 py-1.5 text-sm">
+        {nameOf(locale, m.materials)}
+        <span className="ms-2 text-xs text-faint">{m.materials ? ltr(m.materials.ref) : ''}</span>
+      </td>
+      <td className="num border-b border-line px-2 py-1.5 text-sm">
+        {formatQuantity(m.quantity)} {unitNameOf(ctx, m.unit_code)}
+        {m.waste_rate > 0 && (
+          <span className="block text-xs text-muted">
+            {ltr(`+ ${decimal(m.waste_rate)} % = ${formatQuantity(orderedQuantity(m.quantity, m.waste_rate))}`)}
+          </span>
+        )}
+      </td>
+      <td className="num border-b border-line px-2 py-1.5 text-sm">
+        {formatMoney(m.unit_price, locale)}
+        <span className="ms-1.5">
+          <Pill tone={ORIGIN_TONE[m.price_origin] ?? 'gray'}>{(t.estimates.origin as Record<string, string>)[m.price_origin] ?? m.price_origin}</Pill>
+        </span>
+      </td>
+      <td className="num border-b border-line px-2 py-1.5 text-end text-sm font-semibold">{formatMoney(lineAmount(m), locale)}</td>
+    </tr>
+  )
+}
+
+/** يد عاملة، معدّات، نقل — سطورٌ تُقرأ */
+function CostLines({ item, ctx }: { item: ItemRow; ctx: Ctx }) {
+  const { locale, t } = ctx
+  const parts = itemTotals(item)
+  const unit = (u: string | null) => (u ? ((t.rates.units as Record<string, string>)[u] ?? u) : '')
+  const line = (label: string, detail: React.ReactNode, amount: number) => (
+    <div className="flex flex-wrap items-baseline justify-between gap-3 py-1 text-sm">
+      <span>
+        <span className="font-semibold text-ink-soft">{label}</span>
+        <span className="ms-2 text-muted">{detail}</span>
+      </span>
+      <span className="num font-semibold">{formatMoney(amount, locale)}</span>
+    </div>
+  )
+  return (
+    <>
+      {item.labor_quantity !== null &&
+        line(
+          t.estimates.labor,
+          <>
+            {item.labor_categories ? `${nameOf(locale, item.labor_categories)} · ` : ''}
+            <span className="num">
+              {formatQuantity(item.labor_quantity)} {unit(item.labor_unit)} × {formatMoney(item.labor_rate ?? 0, locale)}
+            </span>
+          </>,
+          parts.labor
+        )}
+      {item.equipment_quantity !== null &&
+        line(
+          t.estimates.equipment,
+          <>
+            {item.equipment_label ? `${item.equipment_label} · ` : ''}
+            <span className="num">
+              {formatQuantity(item.equipment_quantity)} × {formatMoney(item.equipment_rate ?? 0, locale)}
+            </span>
+          </>,
+          parts.equipment
+        )}
+      {item.transport_cost > 0 && line(t.estimates.transport, '', parts.transport)}
+    </>
+  )
+}
+
+export function ItemView({ item, ctx }: { item: ItemRow; ctx: Ctx }) {
+  const { locale, t } = ctx
+  const parts = itemTotals(item)
+  return (
+    <li id={`item-${item.id}`} className="min-w-0 scroll-mt-4 rounded-lg border border-line p-3 sm:p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h4 className="font-bold text-brand">{item.designation}</h4>
+        <span className="num font-bold">{formatMoney(parts.total, locale)}</span>
+      </div>
+      {item.materials.length > 0 && (
+        <div className="table-wrap mt-2">
+          <table>
+            <tbody>
+              {item.materials.map((m) => (
+                <MaterialLineView key={m.id} m={m} ctx={ctx} />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <div className="mt-2">
+        <CostLines item={item} ctx={ctx} />
+      </div>
+      {item.note && (
+        <p className="mt-2 text-xs leading-6 text-muted">
+          {t.estimates.note}: {item.note}
+        </p>
+      )}
+    </li>
+  )
+}
+
+// ───────────────────────────────────────────────── بطاقة البند (للتحضير)
+
+export function ItemEditor({
+  item,
+  ctx,
+  lots,
+  laborCategories,
+  equipment,
+}: {
+  item: ItemRow
+  ctx: Ctx
+  lots: Lot[]
+  laborCategories: LaborCategory[]
+  equipment: Equipment[]
+}) {
+  const { locale, t, units } = ctx
+  const parts = itemTotals(item)
+  const p = `it-${item.id}`
+  const unitLabel = (u: string) => (t.rates.units as Record<string, string>)[u] ?? u
+
+  return (
+    <li id={`item-${item.id}`} className="min-w-0 scroll-mt-4 rounded-lg border border-line-strong bg-surface p-3 sm:p-4">
+      {/* ── موادّ البند ── */}
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
+        <h4 className="font-bold text-brand">{item.designation}</h4>
+        <span className="num text-sm">
+          <span className="text-muted">{t.estimates.itemTotal}: </span>
+          <span className="font-bold">{formatMoney(parts.total, locale)}</span>
+        </span>
+      </div>
+
+      <p className="mb-1 text-xs font-semibold text-ink-soft">{t.estimates.materials}</p>
+      {item.materials.length === 0 ? (
+        <p className="mb-2 text-sm text-faint">{t.estimates.noMaterials}</p>
+      ) : (
+        <ul className="mb-2 grid gap-1.5">
+          {item.materials.map((m) => (
+            <li key={m.id}>
+              <form className="grid items-center gap-2 rounded-md bg-canvas p-2 sm:grid-cols-[minmax(0,1fr)_6rem_5rem_7rem] xl:grid-cols-[minmax(0,1fr)_6rem_5rem_7rem_8rem_auto]">
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="row_id" value={m.id} />
+                <span className="min-w-0 text-sm">
+                  <span className="font-semibold">{nameOf(locale, m.materials)}</span>
+                  <span className="block text-xs text-muted">
+                    {unitNameOf(ctx, m.unit_code)}
+                    <span className="ms-2">
+                      <Pill tone={ORIGIN_TONE[m.price_origin] ?? 'gray'}>{(t.estimates.origin as Record<string, string>)[m.price_origin] ?? m.price_origin}</Pill>
+                    </span>
+                  </span>
+                </span>
+                <input
+                  id={`${p}-m-${m.id}-q`}
+                  name="quantity"
+                  inputMode="decimal"
+                  dir="ltr"
+                  required
+                  defaultValue={decimal(m.quantity)}
+                  aria-label={t.estimates.quantity}
+                  title={t.estimates.quantity}
+                  className={inputCls}
+                />
+                <input
+                  id={`${p}-m-${m.id}-w`}
+                  name="waste_rate"
+                  inputMode="decimal"
+                  dir="ltr"
+                  defaultValue={decimal(m.waste_rate)}
+                  aria-label={t.estimates.waste}
+                  title={t.estimates.waste}
+                  className={inputCls}
+                />
+                <input
+                  id={`${p}-m-${m.id}-p`}
+                  name="unit_price"
+                  inputMode="decimal"
+                  dir="ltr"
+                  required
+                  defaultValue={decimal(m.unit_price)}
+                  aria-label={t.estimates.unitPrice}
+                  title={t.estimates.unitPrice}
+                  className={inputCls}
+                />
+                <span className="num text-sm font-semibold sm:col-span-2 xl:col-span-1 xl:text-end">{formatMoney(lineAmount(m), locale)}</span>
+                <span className="flex justify-end gap-1.5 sm:col-span-2 xl:col-span-1">
+                  <button type="submit" formAction={saveItemMaterialAction} className={`${btnGhost} ${btnSmall}`}>
+                    {t.common.save}
+                  </button>
+                  <button type="submit" formAction={deleteItemMaterialAction} formNoValidate className={`${btnDanger} ${btnSmall}`}>
+                    {t.common.remove}
+                  </button>
+                </span>
+              </form>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <form action={addItemMaterialAction} className="grid items-end gap-2 border-b border-line pb-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_5.5rem_8rem_5rem_6.5rem]">
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="item_id" value={item.id} />
+        <Field label={t.estimates.material}>
+          <input id={`${p}-am-pick`} name="material_pick" list="catalogue" required autoComplete="off" placeholder={t.estimates.materialPick} className={inputCls} />
+        </Field>
+        <Field label={t.estimates.quantity}>
+          <input id={`${p}-am-q`} name="quantity" inputMode="decimal" dir="ltr" required className={inputCls} />
+        </Field>
+        <Field label={t.estimates.unit}>
+          <select id={`${p}-am-u`} name="unit" defaultValue="" className={inputCls}>
+            <option value="">{t.estimates.materialUnit}</option>
+            {units.map((u) => (
+              <option key={u.code} value={u.code}>
+                {nameOf(locale, u)}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label={t.estimates.waste}>
+          <input id={`${p}-am-w`} name="waste_rate" inputMode="decimal" dir="ltr" placeholder="0" className={inputCls} />
+        </Field>
+        <Field label={t.estimates.unitPrice}>
+          <input id={`${p}-am-p`} name="unit_price" inputMode="decimal" dir="ltr" title={t.estimates.unitPriceHint} placeholder="—" className={inputCls} />
+        </Field>
+        <div className="sm:col-span-2 lg:col-span-5">
+          <button type="submit" className={`${btnPrimary} ${btnSmall}`}>
+            {t.estimates.addMaterial}
+          </button>
+        </div>
+      </form>
+      <p className="mt-1 mb-3 text-xs text-faint">{t.estimates.unitPriceHint}</p>
+
+      {/* ── البند نفسه: تسميته، يده العاملة، معدّاته، نقله ── */}
+      <form className="grid gap-3">
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="item_id" value={item.id} />
+        <div className="grid gap-3 sm:grid-cols-[1fr_16rem]">
+          <Field label={t.estimates.designation}>
+            <input id={`${p}-designation`} name="designation" required minLength={2} maxLength={200} defaultValue={item.designation} className={inputCls} />
+          </Field>
+          <Field label={t.estimates.lot}>
+            <select id={`${p}-lot`} name="work_category_id" defaultValue={item.work_category_id} className={inputCls}>
+              {lots
+                .filter((l) => l.is_active || l.id === item.work_category_id)
+                .map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {nameOf(locale, l)}
+                  </option>
+                ))}
+            </select>
+          </Field>
+        </div>
+
+        <fieldset className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_7rem_9rem_8rem_8rem] xl:items-end">
+          <legend className="mb-1 text-xs font-semibold text-ink-soft">{t.estimates.labor}</legend>
+          <Field label={t.rates.specialty}>
+            <select id={`${p}-labor`} name="labor_category_id" defaultValue={item.labor_category_id ?? ''} className={inputCls}>
+              <option value="">{t.estimates.noSpecialty}</option>
+              {laborCategories
+                .filter((c) => c.is_active || c.id === item.labor_category_id)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {nameOf(locale, c)}
+                  </option>
+                ))}
+            </select>
+          </Field>
+          <Field label={t.estimates.laborQuantity}>
+            <input id={`${p}-lq`} name="labor_quantity" inputMode="decimal" dir="ltr" defaultValue={decimal(item.labor_quantity)} className={inputCls} />
+          </Field>
+          <Field label={t.rates.unit}>
+            <select id={`${p}-lu`} name="labor_unit" defaultValue={item.labor_unit ?? 'jour'} className={inputCls}>
+              {LABOR_UNITS.map((u) => (
+                <option key={u} value={u}>
+                  {unitLabel(u)}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label={t.estimates.laborRate}>
+            <input
+              id={`${p}-lr`}
+              name="labor_rate"
+              inputMode="decimal"
+              dir="ltr"
+              title={t.estimates.laborRateHint}
+              placeholder="—"
+              defaultValue={decimal(item.labor_rate)}
+              className={inputCls}
+            />
+          </Field>
+          <span className="num pb-2 text-end text-sm font-semibold">{formatMoney(laborAmount(item.labor_quantity, item.labor_rate), locale)}</span>
+        </fieldset>
+
+        <fieldset className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem_8rem_8rem] xl:items-end">
+          <legend className="mb-1 text-xs font-semibold text-ink-soft">{t.estimates.equipment}</legend>
+          <Field label={t.estimates.equipmentPick}>
+            <select id={`${p}-eq`} name="equipment_rate_id" defaultValue={item.equipment_rate_id ?? ''} className={inputCls}>
+              <option value="">—</option>
+              {equipment.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {nameOf(locale, e)}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label={t.estimates.equipmentFree} optional={t.common.optional}>
+            <input
+              id={`${p}-el`}
+              name="equipment_label"
+              maxLength={120}
+              defaultValue={item.equipment_rate_id ? '' : (item.equipment_label ?? '')}
+              className={inputCls}
+            />
+          </Field>
+          <Field label={t.estimates.equipmentQuantity}>
+            <input id={`${p}-eqq`} name="equipment_quantity" inputMode="decimal" dir="ltr" defaultValue={decimal(item.equipment_quantity)} className={inputCls} />
+          </Field>
+          <Field label={t.estimates.equipmentRate}>
+            <input id={`${p}-eqr`} name="equipment_rate" inputMode="decimal" dir="ltr" placeholder="—" defaultValue={decimal(item.equipment_rate)} className={inputCls} />
+          </Field>
+          <span className="num pb-2 text-end text-sm font-semibold">{formatMoney(parts.equipment, locale)}</span>
+        </fieldset>
+
+        <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
+          <Field label={t.estimates.transport}>
+            <input id={`${p}-tr`} name="transport_cost" inputMode="decimal" dir="ltr" defaultValue={item.transport_cost ? decimal(item.transport_cost) : ''} className={inputCls} />
+          </Field>
+          <Field label={t.estimates.note} optional={t.common.optional}>
+            <input id={`${p}-note`} name="note" maxLength={500} defaultValue={item.note ?? ''} className={inputCls} />
+          </Field>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button type="submit" formAction={saveItemAction} className={btnPrimary}>
+            {t.estimates.saveItem}
+          </button>
+          <button type="submit" formAction={deleteItemAction} formNoValidate className={`${btnDanger} ${btnSmall}`}>
+            {t.estimates.removeItem}
+          </button>
+        </div>
+      </form>
+    </li>
+  )
+}

@@ -51,6 +51,26 @@ export function convertQuantity(
   return { ok: false, reason: 'no_conversion' }
 }
 
+export const DIMENSIONS = ['count', 'mass', 'length', 'area', 'volume', 'package', 'lump'] as const
+export type Dimension = (typeof DIMENSIONS)[number]
+
+export const isDimension = (v: string): v is Dimension => (DIMENSIONS as readonly string[]).includes(v)
+
+/** الأبعاد التي تُقاس: بينها وحدها يصحّ تحويل ثابت لكلّ الموادّ */
+const MEASURABLE: readonly string[] = ['mass', 'length', 'area', 'volume']
+
+/**
+ * هل يصحّ تحويل **عامّ** (لكلّ الموادّ) بين هاتين الوحدتين؟
+ * نعم بين وحدتين من نفس البُعد القابل للقيس: طنّ ↔ كغ، م³ ↔ لتر.
+ * لا بين كيس وكغ، ولا بين م³ وطنّ: المعامل يتبع المادّة (كثافتها، تعبئتها)،
+ * فيُعرَّف لمادّة بعينها. نفس القاعدة في القاعدة (unit_conversions_guard).
+ */
+export const canBeGeneral = (fromDimension: string, toDimension: string): boolean =>
+  fromDimension === toDimension && MEASURABLE.includes(fromDimension)
+
+/** أعلى معامل معقول — يمسك غلطة لوحة المفاتيح */
+export const MAX_FACTOR = 1_000_000
+
 /** هل يجوز تسعير هذه المادّة بهذه الوحدة؟ نفس قاعدة price_unit_ok في القاعدة */
 export function unitAllowedFor(
   materialUnit: string,

@@ -170,16 +170,93 @@ export async function setMaterialStatusAction(form: FormData): Promise<void> {
   const to = str(form, 'to')
   if (!isUuid(id) || !(to in MATERIAL_TRANSITIONS)) redirect(withFlash(base, 'err', 'not_found'))
 
-  const { data: row } = await sb().from('materials').select('id, status').eq('id', id).maybeSingle()
+  const { data: row } = await sb().from('materials').select('id, status, proposed_by_supplier').eq('id', id).maybeSingle()
   if (!row) redirect(withFlash(base, 'err', 'not_found'))
   const rule = MATERIAL_TRANSITIONS[to]
   if (!rule.from.includes(row.status)) redirect(withFlash(`${base}/${id}`, 'err', 'generic'))
 
-  const { error } = await sb().from('materials').update({ status: to }).eq('id', id)
+  // مادّة اقترحها مزوّد لا تُرفض بلا سبب: هو يقراه في فضائه
+  const note = opt(form, 'note')
+  if (to === 'refused' && row.proposed_by_supplier && !note) redirect(withFlash(`${base}/${id}`, 'err', 'note_required'))
+
+  const { error } = await sb().from('materials').update({ status: to, status_note: note }).eq('id', id)
   if (error) redirect(withFlash(`${base}/${id}`, 'err', 'generic'))
 
-  await audit(actor, `material.${to}`, 'material', id, { before: { status: row.status }, after: { status: to } })
+  await audit(actor, `material.${to}`, 'material', id, { before: { status: row.status }, after: { status: to }, note })
   revalidatePath(base)
   const msg = row.status === 'archived' && to === 'validated' ? 'material_restored' : rule.msg
   redirect(withFlash(`${base}/${id}`, 'ok', msg))
+}
+
+// ───────────────────────────────────────────────── الخصائص التقنية (§3.3)
+
+const SPEC_MAX = 40
+
+export async function saveSpecAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'catalog.manage')
+  const base = `/${locale}/admin/materiaux`
+  const materialId = str(form, 'material_id')
+  const page = `${base}/${materialId}`
+  if (!isUuid(materialId)) redirect(withFlash(base, 'err', 'not_found'))
+
+  const specId = Number.parseInt(str(form, 'spec_id'), 10)
+  const labelAr = str(form, 'label_ar').slice(0, 80)
+  const labelFr = str(form, 'label_fr').slice(0, 80)
+  const value = str(form, 'value').slice(0, 200)
+  if (!labelAr || !labelFr || !value) redirect(withFlash(page, 'err', 'spec_required'))
+
+  const { data: material } = await sb().from('materials').select('id').eq('id', materialId).maybeSingle()
+  if (!material) redirect(withFlash(base, 'err', 'not_found'))
+
+  const payload = { label_ar: labelAr, label_fr: labelFr, value }
+
+  if (Number.isFinite(specId)) {
+    // الخاصّية من هذه المادّة، لا من غيرها
+    const { data: before } = await sb()
+      .from('material_specifications')
+      .select('id, label_ar, label_fr, value')
+      .eq('id', specId)
+      .eq('material_id', materialId)
+      .maybeSingle()
+    if (!before) redirect(withFlash(page, 'err', 'not_found'))
+    const { error } = await sb().from('material_specifications').update(payload).eq('id', specId)
+    if (error) redirect(withFlash(page, 'err', 'generic'))
+    await audit(actor, 'material.spec_save', 'material', materialId, { before, after: payload })
+  } else {
+    const { data: rows } = await sb().from('material_specifications').select('sort').eq('material_id', materialId)
+    if ((rows?.length ?? 0) >= SPEC_MAX) redirect(withFlash(page, 'err', 'too_many_files'))
+    const sort = Math.max(0, ...(rows ?? []).map((r) => r.sort as number)) + 1
+    const { error } = await sb().from('material_specifications').insert({ material_id: materialId, ...payload, sort })
+    if (error) redirect(withFlash(page, 'err', 'generic'))
+    await audit(actor, 'material.spec_save', 'material', materialId, { after: payload })
+  }
+
+  revalidatePath(page)
+  redirect(withFlash(page, 'ok', 'saved'))
+}
+
+export async function deleteSpecAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'catalog.manage')
+  const base = `/${locale}/admin/materiaux`
+  const materialId = str(form, 'material_id')
+  const page = `${base}/${materialId}`
+  const specId = Number.parseInt(str(form, 'spec_id'), 10)
+  if (!isUuid(materialId) || !Number.isFinite(specId)) redirect(withFlash(base, 'err', 'not_found'))
+
+  const { data: before } = await sb()
+    .from('material_specifications')
+    .select('id, label_ar, label_fr, value')
+    .eq('id', specId)
+    .eq('material_id', materialId)
+    .maybeSingle()
+  if (!before) redirect(withFlash(page, 'err', 'not_found'))
+
+  const { error } = await sb().from('material_specifications').delete().eq('id', specId)
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+
+  await audit(actor, 'material.spec_remove', 'material', materialId, { before })
+  revalidatePath(page)
+  redirect(withFlash(page, 'ok', 'removed'))
 }

@@ -12,14 +12,22 @@ import { PERMISSIONS, ROLES, ROLE_MATRIX, STAFF_ROLES, isPermission, permissions
  * الفضاءات لا تتداخل.
  */
 
-const seed = readFileSync('supabase/migrations/20261117090200_reference_data.sql', 'utf8')
+// البذرة موزَّعة على ترحيلين: المرحلة 1 ثمّ صلاحيات المرحلة 2
+const seeds = ['20261117090200_reference_data.sql', '20261117110000_construction.sql'].map((f) =>
+  readFileSync(`supabase/migrations/${f}`, 'utf8')
+)
 
 const block = (startMarker: string, endMarker: string) => {
-  const start = seed.indexOf(startMarker)
-  const end = seed.indexOf(endMarker, start)
-  expect(start, `البداية: ${startMarker}`).toBeGreaterThan(-1)
-  expect(end, `النهاية: ${endMarker}`).toBeGreaterThan(start)
-  return seed.slice(start, end)
+  const parts = seeds
+    .filter((sql) => sql.includes(startMarker))
+    .map((sql) => {
+      const start = sql.indexOf(startMarker)
+      const end = sql.indexOf(endMarker, start)
+      expect(end, `النهاية: ${endMarker}`).toBeGreaterThan(start)
+      return sql.slice(start, end)
+    })
+  expect(parts.length, `البداية: ${startMarker}`).toBeGreaterThan(0)
+  return parts.join(' ')
 }
 
 describe('البذرة في الترحيل = المصفوفة في الشفرة', () => {
@@ -105,18 +113,61 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       toggleCategoryAction: "requireStaff(locale, 'catalog.manage')",
       saveMaterialAction: "requireStaff(locale, 'catalog.manage')",
       setMaterialStatusAction: "requireStaff(locale, 'catalog.manage')",
+      saveSpecAction: "requireStaff(locale, 'catalog.manage')",
+      deleteSpecAction: "requireStaff(locale, 'catalog.manage')",
+      uploadMaterialPhotoAction: "requireStaff(locale, 'catalog.manage')",
+      setPrimaryPhotoAction: "requireStaff(locale, 'catalog.manage')",
+      deleteMaterialPhotoAction: "requireStaff(locale, 'catalog.manage')",
+      uploadMaterialDocumentAction: "requireStaff(locale, 'catalog.manage')",
+      deleteMaterialDocumentAction: "requireStaff(locale, 'catalog.manage')",
+      saveUnitAction: "requireStaff(locale, 'catalog.manage')",
+      toggleUnitAction: "requireStaff(locale, 'catalog.manage')",
+      saveConversionAction: "requireStaff(locale, 'catalog.manage')",
+      setConversionStatusAction: "requireStaff(locale, 'catalog.manage')",
       recordIndicativeAction: "requireStaff(locale, 'prices.manage')",
       setReferenceAction: "requireStaff(locale, 'prices.validate')",
       decidePriceAction: "requireStaff(locale, 'prices.validate')",
       saveSupplierAction: "requireStaff(locale, 'suppliers.manage')",
       setSupplierStatusAction: "requireStaff(locale, 'suppliers.manage')",
       verifySupplierAction: "requireStaff(locale, 'suppliers.manage')",
+      setSupplierCategoriesAction: "requireStaff(locale, 'suppliers.manage')",
+      saveSupplierZoneAction: "requireStaff(locale, 'suppliers.manage')",
+      removeSupplierZoneAction: "requireStaff(locale, 'suppliers.manage')",
       createStaffAction: "requireStaff(locale, 'users.manage')",
       setUserRolesAction: "requireStaff(locale, 'users.manage')",
       setUserStatusAction: "requireStaff(locale, 'users.manage')",
+      saveProjectAction: "requireStaff(locale, 'projects.manage')",
+      setProjectStatusAction: "requireStaff(locale, 'projects.manage')",
+      saveLotAction: "requireStaff(locale, 'projects.manage')",
+      toggleLotAction: "requireStaff(locale, 'projects.manage')",
+      deleteLotAction: "requireStaff(locale, 'projects.manage')",
+      createEstimateAction: "requireStaff(locale, 'estimates.manage')",
+      saveEstimateParamsAction: "requireStaff(locale, 'estimates.manage')",
+      addItemAction: "requireStaff(locale, 'estimates.manage')",
+      saveItemAction: "requireStaff(locale, 'estimates.manage')",
+      deleteItemAction: "requireStaff(locale, 'estimates.manage')",
+      addItemMaterialAction: "requireStaff(locale, 'estimates.manage')",
+      saveItemMaterialAction: "requireStaff(locale, 'estimates.manage')",
+      deleteItemMaterialAction: "requireStaff(locale, 'estimates.manage')",
+      moveEstimateAction: "requireStaff(locale, 'estimates.manage')",
+      newVersionAction: "requireStaff(locale, 'estimates.manage')",
+      decideEstimateAction: "requireStaff(locale, 'estimates.validate')",
+      saveLaborCategoryAction: "requireStaff(locale, 'rates.manage')",
+      toggleLaborCategoryAction: "requireStaff(locale, 'rates.manage')",
+      setLaborRateAction: "requireStaff(locale, 'rates.manage')",
+      setEquipmentRateAction: "requireStaff(locale, 'rates.manage')",
+      setRolePermissionsAction: "requireStaff(locale, 'users.manage')",
+      resetRolePermissionsAction: "requireStaff(locale, 'users.manage')",
       saveCompanyAction: 'requireSupplier(locale)',
       addProductAction: 'requireSupplier(locale)',
       proposePriceAction: 'requireSupplier(locale)',
+      removeProductAction: 'requireSupplier(locale)',
+      saveMyCategoriesAction: 'requireSupplier(locale)',
+      saveMyZoneAction: 'requireSupplier(locale)',
+      removeMyZoneAction: 'requireSupplier(locale)',
+      proposeMaterialAction: 'requireSupplier(locale)',
+      uploadProductDocumentAction: 'requireSupplier(locale)',
+      deleteProductDocumentAction: 'requireSupplier(locale)',
     }
     const PUBLIC = ['loginAction', 'logoutAction', 'supplierSignupAction']
     const seen: string[] = []

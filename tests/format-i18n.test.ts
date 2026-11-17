@@ -96,7 +96,7 @@ describe('سجلّ التدقيق يُقرأ بلغة الناس', () => {
     .join('\n')
 
   it('كلّ عملية تُسجَّل لها اسم بالعربية والفرنسية', () => {
-    const literal = [...code.matchAll(/'((?:category|material|price|supplier|user)\.[a-z_]+)'/g)].map((m) => m[1])
+    const literal = [...code.matchAll(/'((?:category|material|price|supplier|user|unit|conversion|role|project|lot|estimate|rate|labor)\.[a-z_]+)'/g)].map((m) => m[1])
     expect(literal.length).toBeGreaterThan(15)
     for (const action of new Set(literal)) {
       expect(ar.journal.actions, action).toHaveProperty([action])
@@ -115,5 +115,35 @@ describe('سجلّ التدقيق يُقرأ بلغة الناس', () => {
     const entities = [...code.matchAll(/audit\(\s*\w+,\s*[^,]+,\s*'([a-z_]+)'/g)].map((m) => m[1])
     expect(entities.length).toBeGreaterThan(10)
     for (const entity of new Set(entities)) expect(ar.journal.entities, entity).toHaveProperty([entity])
+  })
+})
+
+describe('النصوص العربية: رقمٌ بجانب كلمة لاتينية لا ينقلب مكانه', () => {
+  // خوارزمية الاتّجاه تُلحق الرقم بالكلمة اللاتينية التي قبله: «WebP، 5 ميغا»
+  // تُعرض «5 ،WebP ميغا». فإمّا كلمة عربية بينهما، وإمّا عزلٌ (LRI…PDI).
+  const strings: [string, string][] = []
+  const walk = (node: unknown, path: string) => {
+    if (typeof node === 'string') strings.push([path, node])
+    else if (node && typeof node === 'object') for (const [k, v] of Object.entries(node)) walk(v, `${path}.${k}`)
+  }
+  walk(ar, 'ar')
+
+  const ARABIC = /[؀-ۿ]/
+  const isolated = new RegExp(`${LRI}[^${PDI}]*${PDI}`, 'g')
+
+  it('لا «لاتيني ثمّ رقم» ولا «رقم ثمّ لاتيني» خارج العزل', () => {
+    expect(strings.length).toBeGreaterThan(200)
+    for (const [path, text] of strings) {
+      if (!ARABIC.test(text)) continue
+      const bare = text.replace(isolated, '')
+      expect(bare, path).not.toMatch(/[A-Za-z][^؀-ۿA-Za-z\d]{1,6}\d/)
+      expect(bare, path).not.toMatch(/\d[^؀-ۿA-Za-z\d]{0,3}[A-Za-z]/)
+    }
+  })
+
+  it('وكلّ عزلٍ مفتوح مغلق', () => {
+    for (const [path, text] of strings) {
+      expect(text.split(LRI).length, path).toBe(text.split(PDI).length)
+    }
   })
 })

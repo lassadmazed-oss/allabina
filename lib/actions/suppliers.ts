@@ -6,6 +6,7 @@ import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
 import { isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
+import { removeZone, replaceCategories, saveZone } from '@/lib/supplier-scope'
 import { sb } from '@/lib/supabase'
 
 /** المزوّدون من جهة الإدارة — كرّاس الشروط §4.1 */
@@ -98,4 +99,56 @@ export async function verifySupplierAction(form: FormData): Promise<void> {
   await audit(actor, 'supplier.verify', 'supplier', id)
   revalidatePath(base)
   redirect(withFlash(`${base}/${id}`, 'ok', 'supplier_verified'))
+}
+
+// ───────────────────────────────────────────────── الأصناف ومناطق التسليم (§4.1)
+
+async function supplierPage(locale: string, id: string): Promise<string> {
+  const base = `/${locale}/admin/fournisseurs`
+  if (!isUuid(id)) redirect(withFlash(base, 'err', 'not_found'))
+  const { data } = await sb().from('suppliers').select('id').eq('id', id).maybeSingle()
+  if (!data) redirect(withFlash(base, 'err', 'not_found'))
+  return `${base}/${id}`
+}
+
+export async function setSupplierCategoriesAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.manage')
+  const id = str(form, 'id')
+  const page = await supplierPage(locale, id)
+
+  const result = await replaceCategories(id, form)
+  if (!result.ok) redirect(withFlash(page, 'err', result.error))
+
+  await audit(actor, 'supplier.categories', 'supplier', id, { after: result.detail })
+  revalidatePath(page)
+  redirect(withFlash(page, 'ok', 'saved'))
+}
+
+export async function saveSupplierZoneAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.manage')
+  const id = str(form, 'id')
+  const page = await supplierPage(locale, id)
+
+  const result = await saveZone(id, form)
+  if (!result.ok) redirect(withFlash(page, 'err', result.error))
+
+  await audit(actor, 'supplier.zone_save', 'supplier', id, { after: result.detail })
+  revalidatePath(page)
+  redirect(withFlash(page, 'ok', 'zone_saved'))
+}
+
+export async function removeSupplierZoneAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.manage')
+  const id = str(form, 'id')
+  const page = await supplierPage(locale, id)
+
+  const result = await removeZone(id, form)
+  if (!result.ok) redirect(withFlash(page, 'err', result.error))
+
+  await audit(actor, 'supplier.zone_remove', 'supplier', id, { before: result.detail })
+  revalidatePath(page)
+  redirect(withFlash(page, 'ok', 'removed'))
 }

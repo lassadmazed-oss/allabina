@@ -76,6 +76,19 @@ export default async function MaterialsPage({
   const { data, count } = await query.order('updated_at', { ascending: false }).range((page - 1) * PAGE, page * PAGE - 1)
   const rows = (data ?? []) as Row[]
   const total = count ?? 0
+
+  // الصورة الرئيسية لكلّ مادّة في هذه الصفحة
+  const { data: photoData } = rows.length
+    ? await sb()
+        .from('material_images')
+        .select('id, material_id')
+        .eq('is_primary', true)
+        .in(
+          'material_id',
+          rows.map((r) => r.id)
+        )
+    : { data: [] }
+  const photoOf = new Map(((photoData ?? []) as { id: number; material_id: string }[]).map((p) => [p.material_id, p.id]))
   const pages = Math.max(1, Math.ceil(total / PAGE))
 
   const pageHref = (n: number) => {
@@ -156,9 +169,22 @@ export default async function MaterialsPage({
                   <tr key={m.id}>
                     <td className={`${tdCls} text-xs text-muted`}>{ltr(m.ref)}</td>
                     <td className={tdCls}>
-                      <Link href={`${base}/${m.id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
-                        {nameOf(locale, m)}
-                      </Link>
+                      <span className="flex items-center gap-2.5">
+                        {photoOf.has(m.id) ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={`/api/files/photo/${photoOf.get(m.id)}`}
+                            alt=""
+                            loading="lazy"
+                            className="size-9 shrink-0 rounded-md border border-line object-cover"
+                          />
+                        ) : (
+                          <span className="size-9 shrink-0 rounded-md border border-dashed border-line bg-canvas" aria-hidden="true" />
+                        )}
+                        <Link href={`${base}/${m.id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
+                          {nameOf(locale, m)}
+                        </Link>
+                      </span>
                     </td>
                     <td className={`${tdCls} text-muted`}>{nameOf(locale, byId.get(m.category_id))}</td>
                     {canSeePrices && (

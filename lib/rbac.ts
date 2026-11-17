@@ -15,6 +15,12 @@ export const PERMISSIONS = [
   'prices.validate',
   'suppliers.read',
   'suppliers.manage',
+  'projects.read',
+  'projects.manage',
+  'estimates.read',
+  'estimates.manage',
+  'estimates.validate',
+  'rates.manage',
   'users.manage',
   'audit.read',
   'supplier.self',
@@ -55,6 +61,12 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'prices.validate',
     'suppliers.read',
     'suppliers.manage',
+    'projects.read',
+    'projects.manage',
+    'estimates.read',
+    'estimates.manage',
+    'estimates.validate',
+    'rates.manage',
     'users.manage',
     'audit.read',
   ],
@@ -66,11 +78,29 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'prices.validate',
     'suppliers.read',
     'suppliers.manage',
+    'projects.read',
+    'projects.manage',
+    'estimates.read',
+    'estimates.manage',
+    'estimates.validate',
+    'rates.manage',
     'audit.read',
   ],
-  resp_financier: ['catalog.read', 'prices.read', 'suppliers.read', 'audit.read'],
-  resp_technique: ['catalog.read', 'catalog.manage', 'prices.read', 'prices.manage', 'suppliers.read'],
-  ingenieur: ['catalog.read', 'prices.read', 'suppliers.read'],
+  resp_financier: ['catalog.read', 'prices.read', 'suppliers.read', 'projects.read', 'estimates.read', 'audit.read'],
+  resp_technique: [
+    'catalog.read',
+    'catalog.manage',
+    'prices.read',
+    'prices.manage',
+    'suppliers.read',
+    'projects.read',
+    'projects.manage',
+    'estimates.read',
+    'estimates.manage',
+    'estimates.validate',
+    'rates.manage',
+  ],
+  ingenieur: ['catalog.read', 'prices.read', 'suppliers.read', 'projects.read', 'estimates.read', 'estimates.manage'],
   resp_achats: [
     'catalog.read',
     'prices.read',
@@ -78,14 +108,58 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'prices.validate',
     'suppliers.read',
     'suppliers.manage',
+    'projects.read',
+    'estimates.read',
   ],
-  agent_commercial: ['catalog.read', 'suppliers.read'],
+  agent_commercial: ['catalog.read', 'suppliers.read', 'projects.read'],
   fournisseur: ['supplier.self'],
   citoyen: [],
 }
 
 export const isPermission = (v: string): v is Permission =>
   (PERMISSIONS as readonly string[]).includes(v)
+
+// ── تعديل المصفوفة من اللوحة ─────────────────────────────────
+// ثلاثة أقفال، مكرَّرة في القاعدة (set_role_permissions):
+// المدير العامّ لا تُنقَص صلاحياته (لا أحد يُقفل الباب على نفسه)، وإدارة
+// الحسابات لا تُعطى لدور آخر، وفضاء المزوّد لا يُعطى لموظّف.
+
+/** الأدوار التي تُعدَّل صلاحياتها من اللوحة */
+export const EDITABLE_ROLES: readonly RoleCode[] = STAFF_ROLES.filter((r) => r !== 'super_admin')
+
+/** صلاحيات لا تُمنح ولا تُسحب من اللوحة */
+export const LOCKED_PERMISSIONS: readonly Permission[] = ['users.manage', 'supplier.self']
+
+export const isEditableRole = (v: string): v is RoleCode => (EDITABLE_ROLES as readonly string[]).includes(v)
+
+/** من يدير أو يصادق يقرأ: صلاحية الفعل تجرّ معها صلاحية الاطّلاع */
+const IMPLIES: Partial<Record<Permission, Permission>> = {
+  'catalog.manage': 'catalog.read',
+  'prices.manage': 'prices.read',
+  'prices.validate': 'prices.read',
+  'suppliers.manage': 'suppliers.read',
+  'projects.manage': 'projects.read',
+  // الديفي يُفتح من مشروعه
+  'estimates.read': 'projects.read',
+  'estimates.manage': 'estimates.read',
+  'estimates.validate': 'estimates.read',
+  'rates.manage': 'estimates.read',
+}
+
+/**
+ * ما يُكتب فعلاً لدورٍ من اختيارات النموذج: الرموز المعروفة وحدها، بلا
+ * المقفولة، ومع صلاحيات الاطّلاع التي يستلزمها الباقي. null لدور مقفول.
+ */
+export function normalizeGrant(role: string, picked: readonly string[]): Permission[] | null {
+  if (!isEditableRole(role)) return null
+  const out = new Set<Permission>()
+  for (const code of picked) {
+    if (!isPermission(code) || LOCKED_PERMISSIONS.includes(code)) continue
+    // السلسلة كاملة: «يحضّر الديفي» ← «يطّلع عليه» ← «يطّلع على المشاريع»
+    for (let p: Permission | undefined = code; p && !out.has(p); p = IMPLIES[p]) out.add(p)
+  }
+  return PERMISSIONS.filter((p) => out.has(p))
+}
 
 export const can = (granted: ReadonlySet<string>, permission: Permission): boolean =>
   granted.has(permission)

@@ -4,8 +4,9 @@ import { Card, Empty, Flash, PageHeader, Pill, btnGhost, btnPrimary, inputCls, t
 import { saveSupplierAction } from '@/lib/actions/suppliers'
 import { requireStaff } from '@/lib/auth'
 import { ltr } from '@/lib/format'
+import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getGovernorates, safeSearch } from '@/lib/queries'
+import { getCategories, getGovernorates, safeSearch } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -32,7 +33,7 @@ export default async function SuppliersPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ q?: string; status?: string; ok?: string; err?: string }>
+  searchParams: Promise<{ q?: string; status?: string; cat?: string; zone?: string; ok?: string; err?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -50,8 +51,25 @@ export default async function SuppliersPage({
   if (q) query = query.or(`company_name.ilike.%${q}%,ref.ilike.%${q}%,contact_name.ilike.%${q}%`)
   if (status) query = query.eq('status', status)
 
-  const [{ data }, governorates] = await Promise.all([query.order('created_at', { ascending: false }).limit(200), getGovernorates()])
+  // «من يزوّد في هذا الصنف؟» و«من يسلّم في هذه الولاية؟» (§4.1، §4.3)
+  const cat = sp.cat && isUuid(sp.cat) ? sp.cat : ''
+  const zone = sp.zone && /^\d{2}$/.test(sp.zone) ? sp.zone : ''
+  if (cat) {
+    const { data: links } = await sb().from('supplier_categories').select('supplier_id').eq('category_id', cat)
+    query = query.in('id', (links ?? []).map((l) => l.supplier_id as string))
+  }
+  if (zone) {
+    const { data: links } = await sb().from('supplier_zones').select('supplier_id').eq('governorate_code', zone)
+    query = query.in('id', (links ?? []).map((l) => l.supplier_id as string))
+  }
+
+  const [{ data }, governorates, categories] = await Promise.all([
+    query.order('created_at', { ascending: false }).limit(200),
+    getGovernorates(),
+    getCategories(),
+  ])
   const rows = (data ?? []) as Row[]
+  const families = categories.filter((c) => !c.parent_id && c.is_active)
 
   return (
     <>
@@ -59,13 +77,29 @@ export default async function SuppliersPage({
       <Flash ok={sp.ok} err={sp.err} t={t} />
 
       <Card className="mb-4">
-        <form className="grid gap-3 sm:grid-cols-[1fr_14rem_auto]">
+        <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_12rem_12rem_12rem_auto]">
           <input id="f-q" name="q" defaultValue={q} placeholder={t.common.search} className={inputCls} />
           <select id="f-status" name="status" defaultValue={status} className={inputCls}>
             <option value="">{t.common.all}</option>
             {STATUSES.map((s) => (
               <option key={s} value={s}>
                 {(t.suppliers.status as Record<string, string>)[s]}
+              </option>
+            ))}
+          </select>
+          <select id="f-cat" name="cat" defaultValue={cat} aria-label={t.suppliers.categories} className={inputCls}>
+            <option value="">{t.suppliers.anyCategory}</option>
+            {families.map((c) => (
+              <option key={c.id} value={c.id}>
+                {nameOf(locale, c)}
+              </option>
+            ))}
+          </select>
+          <select id="f-zone" name="zone" defaultValue={zone} aria-label={t.suppliers.zones} className={inputCls}>
+            <option value="">{t.suppliers.zones}</option>
+            {governorates.map((g) => (
+              <option key={g.code} value={g.code}>
+                {nameOf(locale, g)}
               </option>
             ))}
           </select>

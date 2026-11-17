@@ -1,0 +1,96 @@
+import { getSession, type Session } from '@/lib/auth'
+import { extensionOf, type FileMime } from '@/lib/files'
+import { isUuid } from '@/lib/form'
+import { readStored } from '@/lib/storage'
+import { sb } from '@/lib/supabase'
+
+/**
+ * الملفّات تُقرأ من هنا، لا من التخزين مباشرةً — §10.3.
+ *
+ *   /api/files/photo/<رقم الصورة>      /api/files/document/<معرّف الوثيقة>
+ *
+ * السلّتان خاصّتان، ولا رابط عمومي: كلّ طلب يمرّ بالجلسة ثمّ بقاعدة من يرى ماذا.
+ * - الموظّف: بصلاحية الاطّلاع على الكاتالوج.
+ * - المزوّد: صور الموادّ المصادَق عليها (وما اقترحه هو)، ووثائق الكاتالوج
+ *   ووثائقه. وثيقة مزوّدٍ آخر لا تصله — والجواب «غير موجود»، لا «ممنوع»،
+ *   حتّى لا يُعرف وجودها.
+ * - المواطن: لا شيء بعد (المرحلة 4).
+ */
+
+const notFound = () => new Response(null, { status: 404 })
+
+type MaterialRef = { status: string; proposed_by_supplier: string | null } | null
+
+function staffCanRead(session: Session): boolean {
+  return session.kind === 'staff' && session.permissions.has('catalog.read')
+}
+
+/** مادّة يراها هذا المزوّد: في الكاتالوج المصادَق عليه، أو اقترحها هو */
+function supplierSeesMaterial(session: Session, material: MaterialRef): boolean {
+  if (session.kind !== 'supplier' || !session.supplierId || !material) return false
+  return material.status === 'validated' || material.proposed_by_supplier === session.supplierId
+}
+
+function fileResponse(blob: Blob, mime: string, name: string, cache: string): Response {
+  const headers: Record<string, string> = {
+    'Content-Type': mime,
+    'Content-Length': String(blob.size),
+    // الاسم مولَّد هنا (حروف لاتينية وأرقام): لا اسم من الرافع في رأس الجواب
+    'Content-Disposition': `inline; filename="${name}"`,
+    'Cache-Control': cache,
+    // المتصفّح لا يخمّن نوعاً آخر غير الذي تثبّتنا منه عند الرفع
+    'X-Content-Type-Options': 'nosniff',
+  }
+  // الصورة لا تشغّل شيئاً ولو فُتحت وحدها. الـPDF يُترك لقارئ المتصفّح:
+  // القارئ لا يشتغل داخل sandbox، وهو معزول عن الموقع أصلاً.
+  if (mime !== 'application/pdf') headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+  return new Response(blob, { headers })
+}
+
+export async function GET(_request: Request, { params }: { params: Promise<{ kind: string; id: string }> }) {
+  const { kind, id } = await params
+  const session = await getSession()
+  if (!session) return new Response(null, { status: 401 })
+
+  if (kind === 'photo') {
+    if (!/^\d{1,12}$/.test(id)) return notFound()
+    const { data: image } = await sb()
+      .from('material_images')
+      .select('id, storage_path, mime, materials(status, proposed_by_supplier)')
+      .eq('id', Number(id))
+      .maybeSingle()
+    if (!image) return notFound()
+    const material = image.materials as unknown as MaterialRef
+    if (!staffCanRead(session) && !supplierSeesMaterial(session, material)) return notFound()
+
+    const blob = await readStored('photo', image.storage_path)
+    if (!blob) return notFound()
+    const mime = (image.mime ?? 'image/jpeg') as FileMime
+    // الصورة لا تتبدّل تحت نفس الرقم: تُحفظ في المتصفّح يوماً
+    return fileResponse(blob, mime, `photo-${image.id}.${extensionOf(mime)}`, 'private, max-age=86400, immutable')
+  }
+
+  if (kind === 'document') {
+    if (!isUuid(id)) return notFound()
+    const { data: doc } = await sb()
+      .from('material_documents')
+      .select('id, storage_path, mime, supplier_id, materials(status, proposed_by_supplier)')
+      .eq('id', id)
+      .maybeSingle()
+    if (!doc) return notFound()
+    const material = doc.materials as unknown as MaterialRef
+    const allowed =
+      staffCanRead(session) ||
+      (session.kind === 'supplier' &&
+        !!session.supplierId &&
+        (doc.supplier_id === session.supplierId || (doc.supplier_id === null && supplierSeesMaterial(session, material))))
+    if (!allowed) return notFound()
+
+    const blob = await readStored('document', doc.storage_path)
+    if (!blob) return notFound()
+    const mime = doc.mime as FileMime
+    return fileResponse(blob, mime, `document-${doc.id.slice(0, 8)}.${extensionOf(mime)}`, 'private, max-age=300')
+  }
+
+  return notFound()
+}

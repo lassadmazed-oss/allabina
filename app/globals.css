@@ -70,3 +70,42 @@ h1, h2, h3, .display {
   min-width: 100%;
   border-collapse: collapse;
 }
+
+/* ── الطباعة: الديفي وحده على الورقة (A4)، بلا قائمة ولا أزرار ── */
+@page {
+  size: A4;
+  margin: 14mm;
+}
+@media print {
+  aside,
+  .no-print,
+  nextjs-portal {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #fff;
+  }
+  main {
+    padding: 0 !important;
+  }
+  .print-doc {
+    max-width: none;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+  }
+  /* على الورقة الجدول يأخذ عرضه كاملاً: لا شريط تمرير */
+  .table-wrap {
+    overflow: visible;
+  }
+  /* بندٌ لا ينقسم بين صفحتين */
+  .avoid-break,
+  tr {
+    break-inside: avoid;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

@@ -1,6 +1,18 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import MaterialForm from '@/components/MaterialForm'
+import {
+  MaterialConversions,
+  MaterialDocuments,
+  MaterialPhotos,
+  MaterialSpecs,
+  MaterialSuppliers,
+  type ConversionRow,
+  type Doc,
+  type Photo,
+  type Seller,
+  type Spec,
+} from '@/components/MaterialSections'
 import { PriceFields, PriceStatusPill, PriceTag, PriceTypePill } from '@/components/price'
 import { Card, Empty, Flash, PageHeader, Pill, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls, tdCls, thCls, type Tone } from '@/components/ui'
 import { setMaterialStatusAction } from '@/lib/actions/catalog'
@@ -10,7 +22,7 @@ import { formatDate, formatNumber, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { gapToReference, isDecidable } from '@/lib/prices'
-import { getCategories, getConversions, getGovernorates, getPriceSources, getUnits, unitsFor } from '@/lib/queries'
+import { getAllUnits, getCategories, getConversions, getGovernorates, getPriceSources, getUnits, unitsFor } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
 
 // عنوان القسم، لا اسم المادّة: العنوان يُحسب قبل فحص الصلاحية
@@ -64,7 +76,20 @@ export default async function MaterialPage({
   const base = `/${locale}/admin/materiaux`
   const here = `${base}/${id}`
 
-  const [{ data: material }, categories, units, governorates, sources, conversions] = await Promise.all([
+  const [
+    { data: material },
+    categories,
+    units,
+    allUnits,
+    governorates,
+    sources,
+    conversions,
+    { data: photoData },
+    { data: specData },
+    { data: documentData },
+    { data: conversionData },
+    { data: sellerData },
+  ] = await Promise.all([
     sb()
       .from('materials')
       .select('*, proposer:suppliers!materials_proposed_by_supplier_fkey(company_name, ref)')
@@ -72,11 +97,37 @@ export default async function MaterialPage({
       .maybeSingle(),
     getCategories(),
     getUnits(),
+    getAllUnits(),
     getGovernorates(),
     getPriceSources(),
     getConversions(),
+    sb().from('material_images').select('id, is_primary').eq('material_id', id).order('is_primary', { ascending: false }).order('sort').order('id'),
+    sb().from('material_specifications').select('id, label_ar, label_fr, value').eq('material_id', id).order('sort').order('id'),
+    sb()
+      .from('material_documents')
+      .select('id, title, mime, size_bytes, created_at, supplier_id, suppliers(company_name)')
+      .eq('material_id', id)
+      .order('created_at', { ascending: false }),
+    sb()
+      .from('unit_conversions')
+      .select('id, material_id, from_unit, to_unit, factor, note, validated_at, validator:users!unit_conversions_validated_by_fkey(full_name)')
+      .eq('material_id', id)
+      .order('id'),
+    has('suppliers.read')
+      ? sb()
+          .from('supplier_products')
+          .select('supplier_id, availability, lead_time_days, suppliers(company_name, ref, status, governorate_code)')
+          .eq('material_id', id)
+          .eq('is_active', true)
+      : Promise.resolve({ data: [] }),
   ])
   if (!material) notFound()
+  const canManage = has('catalog.manage')
+  const photos = (photoData ?? []) as Photo[]
+  const specs = (specData ?? []) as Spec[]
+  const documents = (documentData ?? []) as unknown as Doc[]
+  const ownConversions = (conversionData ?? []) as unknown as ConversionRow[]
+  const sellers = (sellerData ?? []) as unknown as Seller[]
   // نماذج الأسعار تعرض الوحدات الجائزة لهذه المادّة وحدها
   const priceUnits = unitsFor(units, material.unit_code, conversions, material.id)
 
@@ -134,12 +185,29 @@ export default async function MaterialPage({
             {t.materials.proposedBy}: <b className="text-ink">{proposer.company_name}</b>
           </span>
         )}
-        {has('catalog.manage') && (
+        {canManage && (
           <div className="ms-auto flex flex-wrap gap-2">
             {status === 'pending' && (
               <>
                 <StatusButton locale={locale} id={id} to="validated" label={t.materials.validate} cls={btnPrimary} />
-                <StatusButton locale={locale} id={id} to="refused" label={t.materials.refuse} cls={btnDanger} />
+                <form action={setMaterialStatusAction} className="flex flex-wrap items-center gap-2">
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="id" value={id} />
+                  <input type="hidden" name="to" value="refused" />
+                  <input
+                    id="refuse-note"
+                    name="note"
+                    required={!!proposer}
+                    maxLength={300}
+                    aria-label={t.materials.refuseReason}
+                    placeholder={t.materials.refuseReason}
+                    title={t.materials.refuseReasonHint}
+                    className={`${inputCls} w-56`}
+                  />
+                  <button type="submit" className={btnDanger}>
+                    {t.materials.refuse}
+                  </button>
+                </form>
               </>
             )}
             {status === 'validated' && (
@@ -151,6 +219,11 @@ export default async function MaterialPage({
           </div>
         )}
       </div>
+      {material.status_note && (status === 'refused' || status === 'pending') && (
+        <p className="mb-4 text-sm text-muted">
+          {t.materials.decisionNote}: <span className="text-ink">{material.status_note}</span>
+        </p>
+      )}
 
       <Card title={t.materials.identity}>
         <MaterialForm
@@ -159,9 +232,24 @@ export default async function MaterialPage({
           categories={categories}
           units={units}
           values={material}
-          readOnly={!has('catalog.manage')}
+          readOnly={!canManage}
         />
       </Card>
+
+      <MaterialPhotos locale={locale} t={t} materialId={id} canManage={canManage} photos={photos} />
+      <MaterialSpecs locale={locale} t={t} materialId={id} canManage={canManage} specs={specs} />
+      <MaterialDocuments locale={locale} t={t} materialId={id} canManage={canManage} documents={documents} />
+      <MaterialConversions
+        locale={locale}
+        t={t}
+        materialId={id}
+        canManage={canManage}
+        conversions={ownConversions}
+        units={allUnits}
+        materialUnit={material.unit_code}
+        back={here}
+      />
+      {has('suppliers.read') && <MaterialSuppliers locale={locale} t={t} sellers={sellers} governorateName={govName} />}
 
       {canPrices && (
         <>
