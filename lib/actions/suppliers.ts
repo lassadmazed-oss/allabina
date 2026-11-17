@@ -1,0 +1,101 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+import { audit } from '@/lib/audit'
+import { requireStaff } from '@/lib/auth'
+import { isUuid, opt, str, withFlash } from '@/lib/form'
+import { toLocale } from '@/lib/i18n'
+import { sb } from '@/lib/supabase'
+
+/** المزوّدون من جهة الإدارة — كرّاس الشروط §4.1 */
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+
+export async function saveSupplierAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.manage')
+  const base = `/${locale}/admin/fournisseurs`
+
+  const id = str(form, 'id')
+  const page = id ? `${base}/${id}` : base
+  const company = str(form, 'company_name')
+  const email = str(form, 'email').toLowerCase()
+  if (company.length < 2) redirect(withFlash(page, 'err', 'company_required'))
+  if (email && !EMAIL.test(email)) redirect(withFlash(page, 'err', 'email_invalid'))
+
+  const payload = {
+    company_name: company,
+    tax_id: opt(form, 'tax_id'),
+    presentation: opt(form, 'presentation'),
+    contact_name: opt(form, 'contact_name'),
+    phone: opt(form, 'phone'),
+    email: email || null,
+    address: opt(form, 'address'),
+    governorate_code: opt(form, 'governorate_code'),
+    payment_terms: opt(form, 'payment_terms'),
+  }
+
+  if (id) {
+    if (!isUuid(id)) redirect(withFlash(base, 'err', 'not_found'))
+    const { data: before } = await sb().from('suppliers').select('*').eq('id', id).maybeSingle()
+    if (!before) redirect(withFlash(base, 'err', 'not_found'))
+    const { error } = await sb().from('suppliers').update(payload).eq('id', id)
+    if (error) redirect(withFlash(page, 'err', 'generic'))
+    await audit(actor, 'supplier.update', 'supplier', id, { before, after: payload })
+    revalidatePath(base)
+    redirect(withFlash(page, 'ok', 'saved'))
+  }
+
+  // مزوّدٌ تضيفه الإدارة بنفسها يدخل مفعَّلاً: هي من تشهد له
+  const { data, error } = await sb()
+    .from('suppliers')
+    .insert({ ...payload, status: 'active' })
+    .select('id, ref')
+    .single()
+  if (error || !data) redirect(withFlash(base, 'err', 'generic'))
+
+  await audit(actor, 'supplier.create', 'supplier', data.id, { after: { ref: data.ref, ...payload } })
+  revalidatePath(base)
+  redirect(withFlash(`${base}/${data.id}`, 'ok', 'created'))
+}
+
+export async function setSupplierStatusAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.manage')
+  const base = `/${locale}/admin/fournisseurs`
+  const id = str(form, 'id')
+  const to = str(form, 'to')
+  if (!isUuid(id) || (to !== 'active' && to !== 'suspended')) redirect(withFlash(base, 'err', 'not_found'))
+
+  const { data: before } = await sb().from('suppliers').select('id, status').eq('id', id).maybeSingle()
+  if (!before) redirect(withFlash(base, 'err', 'not_found'))
+
+  const { error } = await sb().from('suppliers').update({ status: to }).eq('id', id)
+  if (error) redirect(withFlash(`${base}/${id}`, 'err', 'generic'))
+
+  await audit(actor, to === 'active' ? 'supplier.activate' : 'supplier.suspend', 'supplier', id, {
+    before: { status: before.status },
+    after: { status: to },
+  })
+  revalidatePath(base)
+  redirect(withFlash(`${base}/${id}`, 'ok', to === 'active' ? 'supplier_activated' : 'supplier_suspended'))
+}
+
+export async function verifySupplierAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.manage')
+  const base = `/${locale}/admin/fournisseurs`
+  const id = str(form, 'id')
+  if (!isUuid(id)) redirect(withFlash(base, 'err', 'not_found'))
+
+  const { error } = await sb()
+    .from('suppliers')
+    .update({ coordinates_verified_at: new Date().toISOString(), coordinates_verified_by: actor.userId })
+    .eq('id', id)
+  if (error) redirect(withFlash(`${base}/${id}`, 'err', 'generic'))
+
+  await audit(actor, 'supplier.verify', 'supplier', id)
+  revalidatePath(base)
+  redirect(withFlash(`${base}/${id}`, 'ok', 'supplier_verified'))
+}

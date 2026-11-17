@@ -1,0 +1,106 @@
+import 'server-only'
+import { cache } from 'react'
+import { redirect } from 'next/navigation'
+import { authClient, sb } from '@/lib/supabase'
+import type { Locale } from '@/lib/i18n'
+import type { Permission } from '@/lib/rbac'
+
+/**
+ * من أنا، وماذا يحقّ لي — كرّاس الشروط §10.3.
+ *
+ * الهويّة يشهد بها خادم التوثيق (getUser يتحقّق من الرمز عنده، لا من
+ * الكعكة وحدها). والصلاحيات تُقرأ من القاعدة في كلّ طلب: دورٌ سُحب
+ * ينتهي أثره فوراً، لا بعد انتهاء الجلسة.
+ *
+ * والفضاءات الثلاثة مفصولة هنا: موظّف، مزوّد، مواطن. مزوّدٌ لا يدخل
+ * الإدارة ولو كتب عنوانها، وموظّف لا يتصرّف باسم مزوّد.
+ */
+
+export type Session = {
+  userId: string
+  kind: 'staff' | 'supplier' | 'citizen'
+  fullName: string
+  email: string | null
+  roles: string[]
+  permissions: ReadonlySet<string>
+  /** للمزوّد وحده: شركته */
+  supplierId: string | null
+  supplierStatus: 'pending' | 'active' | 'suspended' | null
+}
+
+type RoleJoin = {
+  roles: { code: string; role_permissions: { permission_code: string }[] } | null
+}
+
+export const getSession = cache(async (): Promise<Session | null> => {
+  const client = await authClient()
+  const { data } = await client.auth.getUser()
+  const user = data.user
+  if (!user) return null
+
+  const [{ data: profile }, { data: roleRows }] = await Promise.all([
+    sb().from('users').select('id, kind, full_name, email, status').eq('id', user.id).maybeSingle(),
+    sb()
+      .from('user_roles')
+      .select('roles(code, role_permissions(permission_code))')
+      .eq('user_id', user.id),
+  ])
+  if (!profile || profile.status !== 'active') return null
+
+  const roles: string[] = []
+  const permissions = new Set<string>()
+  for (const row of (roleRows ?? []) as unknown as RoleJoin[]) {
+    if (!row.roles) continue
+    roles.push(row.roles.code)
+    for (const p of row.roles.role_permissions ?? []) permissions.add(p.permission_code)
+  }
+
+  let supplierId: string | null = null
+  let supplierStatus: Session['supplierStatus'] = null
+  if (profile.kind === 'supplier') {
+    const { data: supplier } = await sb()
+      .from('suppliers')
+      .select('id, status')
+      .eq('user_id', user.id)
+      .maybeSingle()
+    supplierId = supplier?.id ?? null
+    supplierStatus = (supplier?.status as Session['supplierStatus']) ?? null
+  }
+
+  return {
+    userId: profile.id,
+    kind: profile.kind,
+    fullName: profile.full_name,
+    email: profile.email,
+    roles,
+    permissions,
+    supplierId,
+    supplierStatus,
+  }
+})
+
+/** الصفحة التي يُرسَل إليها كلّ صنف بعد الدخول */
+export function homeOf(session: Session, locale: Locale): string {
+  if (session.kind === 'staff') return `/${locale}/admin`
+  if (session.kind === 'supplier') return `/${locale}/fournisseur`
+  return `/${locale}`
+}
+
+/** موظّف، وله هذه الصلاحية (إن طُلبت). غيره يُردّ: للدخول أو لصفحة المنع. */
+export async function requireStaff(locale: Locale, permission?: Permission): Promise<Session> {
+  const session = await getSession()
+  if (!session) redirect(`/${locale}/connexion`)
+  if (session.kind !== 'staff') redirect(`/${locale}/interdit`)
+  if (permission && !session.permissions.has(permission)) redirect(`/${locale}/interdit`)
+  return session
+}
+
+/** مزوّد له شركة. حالة الشركة (معلَّقة/موقوفة) تفحصها كلّ عملية بحسبها. */
+export async function requireSupplier(locale: Locale): Promise<Session & { supplierId: string }> {
+  const session = await getSession()
+  if (!session) redirect(`/${locale}/connexion`)
+  if (session.kind !== 'supplier' || !session.supplierId || !session.permissions.has('supplier.self')) {
+    redirect(`/${locale}/interdit`)
+  }
+  return session as Session & { supplierId: string }
+}

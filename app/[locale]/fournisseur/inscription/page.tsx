@@ -1,0 +1,57 @@
+import Link from 'next/link'
+import { redirect } from 'next/navigation'
+import SignupForm from '@/components/SignupForm'
+import { getSession, homeOf } from '@/lib/auth'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { getGovernorates } from '@/lib/queries'
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: getDict(toLocale((await params).locale)).portal.signupTitle }
+}
+
+/** تسجيل مزوّد (§2.3): الحساب يُنشأ «ينتظر التفعيل»، والإدارة تفعّله بعد التثبّت */
+export default async function SupplierSignupPage({ params }: { params: Promise<{ locale: string }> }) {
+  const locale = toLocale((await params).locale)
+  const t = getDict(locale)
+
+  const session = await getSession()
+  if (session) redirect(homeOf(session, locale))
+
+  const governorates = await getGovernorates()
+
+  return (
+    <div className="grid min-h-dvh place-items-center bg-canvas px-4 py-10">
+      <div className="w-full max-w-lg">
+        <Link href={`/${locale}`} className="display block text-center text-3xl font-extrabold text-brand">
+          {t.brand}
+        </Link>
+        <div className="mt-6 rounded-2xl border border-line bg-surface p-6">
+          <h1 className="display text-xl font-bold text-brand">{t.portal.signupTitle}</h1>
+          <p className="mt-1 mb-5 text-sm text-muted">{t.portal.signupLede}</p>
+          <SignupForm
+            locale={locale}
+            labels={{
+              company: t.suppliers.company,
+              contact: t.suppliers.contact,
+              email: t.suppliers.email,
+              phone: t.suppliers.phone,
+              governorate: t.suppliers.governorate,
+              password: t.auth.password,
+              passwordHint: t.err.password_short,
+              optional: t.common.optional,
+              submit: t.portal.signupSubmit,
+            }}
+            errors={t.err}
+            governorates={governorates.map((g) => ({ code: g.code, name: nameOf(locale, g) }))}
+          />
+        </div>
+        <p className="mt-4 text-center text-sm text-muted">
+          {t.portal.haveAccount}{' '}
+          <Link href={`/${locale}/connexion`} className="font-semibold text-brand underline underline-offset-4">
+            {t.common.login}
+          </Link>
+        </p>
+      </div>
+    </div>
+  )
+}

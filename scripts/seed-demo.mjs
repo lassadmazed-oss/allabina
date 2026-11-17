@@ -1,0 +1,179 @@
+// بيانات التجربة — للقاعدة المحلّية فقط (كرّاس الشروط §17: «Comptes et rôles de démonstration»).
+//   node scripts/seed-demo.mjs
+// يُعاد تشغيله بلا تكرار: الحساب أو المادّة الموجودة تُترك كما هي.
+// كلمة سرّ حسابات التجربة: DEMO_PASSWORD في .env.local (قيمتها الافتراضية في .env.example).
+import { createClient } from '@supabase/supabase-js'
+
+process.loadEnvFile('.env.local')
+
+const url = process.env.SUPABASE_URL ?? ''
+const password = process.env.DEMO_PASSWORD ?? ''
+if (!/127\.0\.0\.1|localhost/.test(url)) {
+  console.error('seed-demo يرفض العمل على قاعدة غير محلّية:', url)
+  process.exit(1)
+}
+if (password.length < 8) {
+  console.error('DEMO_PASSWORD ناقصة في .env.local (8 حروف على الأقلّ).')
+  process.exit(1)
+}
+
+const sb = createClient(url, process.env.SUPABASE_SECRET_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false },
+})
+
+const must = ({ data, error }, what) => {
+  if (error) throw new Error(`${what}: ${error.message}`)
+  return data
+}
+
+// ── الحسابات ────────────────────────────────────────────────
+const STAFF = [
+  ['direction@labina.test', 'مدير المنصّة (تجربة)', ['super_admin']],
+  ['admin@labina.test', 'مدير (تجربة)', ['admin']],
+  ['technique@labina.test', 'مسؤول تقني (تجربة)', ['resp_technique']],
+  ['achats@labina.test', 'مسؤول مشتريات (تجربة)', ['resp_achats']],
+  ['finance@labina.test', 'مسؤول مالي (تجربة)', ['resp_financier']],
+  ['ingenieur@labina.test', 'مهندس (تجربة)', ['ingenieur']],
+  ['commercial@labina.test', 'عون تجاري (تجربة)', ['agent_commercial']],
+]
+
+const roles = new Map(must(await sb.from('roles').select('id, code'), 'roles').map((r) => [r.code, r.id]))
+
+async function ensureUser(email, fullName, kind, roleCodes) {
+  const existing = must(await sb.from('users').select('id').eq('email', email).maybeSingle(), 'find user')
+  if (existing) return existing.id
+
+  const created = must(await sb.auth.admin.createUser({ email, password, email_confirm: true }), `create ${email}`)
+  const id = created.user.id
+  must(await sb.from('users').insert({ id, kind, full_name: fullName, email }), `profile ${email}`)
+  must(
+    await sb.from('user_roles').insert(roleCodes.map((code) => ({ user_id: id, role_id: roles.get(code) }))),
+    `roles ${email}`
+  )
+  console.log('  +', email)
+  return id
+}
+
+console.log('الحسابات:')
+const staffIds = {}
+for (const [email, name, roleCodes] of STAFF) staffIds[email] = await ensureUser(email, name, 'staff', roleCodes)
+const adminId = staffIds['admin@labina.test']
+
+// ── المزوّدون ───────────────────────────────────────────────
+async function ensureSupplier(email, contact, company, governorate, status) {
+  const userId = await ensureUser(email, contact, 'supplier', ['fournisseur'])
+  const existing = must(await sb.from('suppliers').select('id').eq('user_id', userId).maybeSingle(), 'find supplier')
+  if (existing) return existing.id
+  const row = must(
+    await sb
+      .from('suppliers')
+      .insert({
+        user_id: userId,
+        company_name: company,
+        contact_name: contact,
+        email,
+        phone: '74 000 000',
+        governorate_code: governorate,
+        payment_terms: '30 يوماً من تاريخ الفاتورة',
+        status,
+      })
+      .select('id')
+      .single(),
+    `supplier ${company}`
+  )
+  return row.id
+}
+
+console.log('المزوّدون:')
+const supplierA = await ensureSupplier('fournisseur@labina.test', 'مسؤول المبيعات (تجربة)', 'شركة موادّ الجنوب (تجربة)', '61', 'active')
+await ensureSupplier('fournisseur2@labina.test', 'مسؤول المبيعات 2 (تجربة)', 'مؤسّسة البناء الحديث (تجربة)', '11', 'pending')
+
+// ── الموادّ وأسعارها الاسترشادية ────────────────────────────
+// الأسعار من مسح مواقع تجارية تونسية (نوفمبر 2026): استرشادية، لا رسمية.
+const categories = new Map(
+  must(await sb.from('material_categories').select('id, code'), 'categories').map((c) => [c.code, c.id])
+)
+const source = must(await sb.from('price_sources').select('id').eq('code', 'marche').single(), 'source').id
+
+const MATERIALS = [
+  ['ciment', 'إسمنت CEM I 42,5 — كيس 50 كغ', 'Ciment CEM I 42,5 — sac 50 kg', 'SAC', [29.5, 27, 32]],
+  ['acier', 'حديد تسليح HA 12', 'Fer à béton HA 12', 'T', [4350, 4000, 4700]],
+  ['briques', 'آجرّ 12 ثقبة', 'Brique 12 trous', 'U', [0.8, 0.75, 0.85]],
+  ['sable', 'رمل مغسول 0/2', 'Sable lavé 0/2', 'M3', [35, 30, 40]],
+  ['gravier', 'حصى 8/15', 'Gravier 8/15', 'M3', [40, 35, 45]],
+  ['blocs', 'بلوك مجوّف 20×20×40', 'Parpaing creux 20×20×40', 'U', [1.5, 1.2, 1.8]],
+  ['beton-pret', 'خرسانة جاهزة — جرعة 350', 'Béton prêt à l’emploi — dosé à 350', 'M3', [150, 120, 180]],
+  ['carrelage', 'جليز غرانيتي 60×60', 'Carrelage grès 60×60', 'M2', null],
+]
+
+console.log('الموادّ:')
+const materialIds = {}
+for (const [categoryCode, nameAr, nameFr, unit, price] of MATERIALS) {
+  let row = must(await sb.from('materials').select('id').eq('name_fr', nameFr).maybeSingle(), 'find material')
+  if (!row) {
+    row = must(
+      await sb
+        .from('materials')
+        .insert({ name_ar: nameAr, name_fr: nameFr, category_id: categories.get(categoryCode), unit_code: unit, created_by: adminId })
+        .select('id')
+        .single(),
+      `material ${nameFr}`
+    )
+    console.log('  +', nameFr)
+    if (price) {
+      must(
+        await sb.rpc('set_indicative_price', {
+          p_material: row.id,
+          p_gov: null,
+          p_amount: price[0],
+          p_min: price[1],
+          p_max: price[2],
+          p_unit: unit,
+          p_tax: 'TTC',
+          p_source: source,
+          p_note: 'مسح مواقع تجارية — نوفمبر 2026 (استرشادي)',
+          p_actor: adminId,
+        }),
+        `indicative ${nameFr}`
+      )
+    }
+  }
+  materialIds[categoryCode] = row.id
+}
+
+// تحويل خاصّ بالمادّة: كيس الإسمنت = 50 كغ (مصادَق عليه)
+const cement = materialIds['ciment']
+const hasConversion = must(
+  await sb.from('unit_conversions').select('id').eq('material_id', cement).eq('from_unit', 'SAC').eq('to_unit', 'KG').maybeSingle(),
+  'find conversion'
+)
+if (!hasConversion) {
+  must(
+    await sb.from('unit_conversions').insert({
+      material_id: cement,
+      from_unit: 'SAC',
+      to_unit: 'KG',
+      factor: 50,
+      note: 'كيس إسمنت قياسي',
+      validated_by: adminId,
+      validated_at: new Date().toISOString(),
+    }),
+    'conversion'
+  )
+}
+
+// المزوّد المفعَّل يبيع الإسمنت والآجرّ (بلا سعر مقترح: يُقترح من الواجهة)
+for (const code of ['ciment', 'briques']) {
+  const exists = must(
+    await sb.from('supplier_products').select('id').eq('supplier_id', supplierA).eq('material_id', materialIds[code]).maybeSingle(),
+    'find product'
+  )
+  if (!exists) {
+    must(
+      await sb.from('supplier_products').insert({ supplier_id: supplierA, material_id: materialIds[code], availability: 'in_stock', lead_time_days: 2 }),
+      'product'
+    )
+  }
+}
+
+console.log('\nتمّ. حسابات التجربة تدخل بكلمة السرّ DEMO_PASSWORD (في .env.local).')

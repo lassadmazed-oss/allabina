@@ -1,0 +1,60 @@
+'use client'
+
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+
+export type NavItem = { href: string; label: string; badge?: number }
+
+/** أطول بادئة مطابقة هي المفتوحة: «/admin» لا يبتلع «/admin/materiaux» */
+function activeHref(pathname: string, items: NavItem[]): string | null {
+  let best: string | null = null
+  for (const { href } of items) {
+    if (pathname === href || pathname.startsWith(`${href}/`)) {
+      if (!best || href.length > best.length) best = href
+    }
+  }
+  return best
+}
+
+export default function NavLinks({ items }: { items: NavItem[] }) {
+  const pathname = usePathname()
+  const active = activeHref(pathname, items)
+
+  return (
+    <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:overflow-visible lg:pb-0">
+      {items.map((item) => {
+        const on = item.href === active
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={on ? 'page' : undefined}
+            className={`flex shrink-0 items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm whitespace-nowrap transition ${
+              on ? 'bg-white/12 font-bold text-white' : 'text-white/75 hover:bg-white/8 hover:text-white'
+            }`}
+          >
+            <span className="flex items-center gap-2">
+              <span className={`h-4 w-1 rounded-full ${on ? 'bg-gold-light' : 'bg-transparent'}`} aria-hidden="true" />
+              {item.label}
+            </span>
+            {item.badge ? (
+              <span className="num rounded-full bg-gold-light px-2 text-xs font-bold text-brand-deep">{item.badge}</span>
+            ) : null}
+          </Link>
+        )
+      })}
+    </nav>
+  )
+}
+
+/** نفس الصفحة باللغة الأخرى */
+export function LangSwitch({ locale, label }: { locale: string; label: string }) {
+  const pathname = usePathname()
+  const other = locale === 'ar' ? 'fr' : 'ar'
+  const href = pathname.replace(/^\/(ar|fr)(?=\/|$)/, `/${other}`)
+  return (
+    <Link href={href} className="text-xs font-medium text-white/70 underline-offset-4 hover:text-white hover:underline">
+      {label}
+    </Link>
+  )
+}

@@ -1,0 +1,190 @@
+import type { Dict } from '@/lib/i18n'
+
+/**
+ * قطع الواجهة المشتركة — مكتوبة مرّة واحدة حتّى لا تصير كلّ صفحة بشكل.
+ * أبيض للأرضية، أزرق للأفعال، ذهبي للتمييز.
+ */
+
+export const inputCls =
+  'w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-faint focus:border-brand focus:outline-none'
+
+export const btnPrimary =
+  'inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand-deep disabled:opacity-50'
+
+export const btnGhost =
+  'inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface px-4 text-sm font-medium text-ink transition hover:border-brand hover:text-brand'
+
+export const btnGold =
+  'inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg bg-gold-light px-4 text-sm font-semibold text-brand-deep transition hover:brightness-95'
+
+export const btnDanger =
+  'inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-bad/30 bg-surface px-4 text-sm font-medium text-bad transition hover:bg-bad-soft'
+
+export const btnSmall = 'min-h-8 px-3 text-xs'
+
+export function PageHeader({
+  title,
+  lede,
+  action,
+}: {
+  title: string
+  lede?: string
+  action?: React.ReactNode
+}) {
+  return (
+    <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0">
+        <h1 className="display text-2xl font-bold text-brand">{title}</h1>
+        {lede && <p className="mt-1 max-w-2xl text-sm text-muted">{lede}</p>}
+      </div>
+      {action}
+    </header>
+  )
+}
+
+export function Card({
+  title,
+  hint,
+  children,
+  className = '',
+}: {
+  title?: string
+  hint?: string
+  children: React.ReactNode
+  className?: string
+}) {
+  return (
+    <section className={`rounded-xl border border-line bg-surface p-4 sm:p-5 ${className}`}>
+      {title && (
+        <div className="mb-4">
+          <h2 className="display text-base font-bold text-brand">{title}</h2>
+          {hint && <p className="mt-0.5 text-xs leading-6 text-muted">{hint}</p>}
+        </div>
+      )}
+      {children}
+    </section>
+  )
+}
+
+export function Field({
+  label,
+  hint,
+  optional,
+  children,
+}: {
+  label: string
+  hint?: string
+  /** نصّ «اختياري» بلغة الواجهة */
+  optional?: string
+  children: React.ReactNode
+}) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-xs font-semibold text-ink-soft">
+        {label}
+        {optional && <span className="ms-1 font-normal text-faint">({optional})</span>}
+      </span>
+      {children}
+      {hint && <span className="mt-1 block text-xs leading-5 text-faint">{hint}</span>}
+    </label>
+  )
+}
+
+export type Tone = 'blue' | 'gold' | 'green' | 'red' | 'gray' | 'amber'
+
+const TONES: Record<Tone, string> = {
+  blue: 'bg-brand-soft text-brand',
+  gold: 'bg-gold-soft text-gold',
+  green: 'bg-ok-soft text-ok',
+  red: 'bg-bad-soft text-bad',
+  gray: 'bg-surface-2 text-muted',
+  amber: 'bg-warn-soft text-warn',
+}
+
+export function Pill({ tone = 'gray', children }: { tone?: Tone; children: React.ReactNode }) {
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${TONES[tone]}`}
+    >
+      {children}
+    </span>
+  )
+}
+
+export function Banner({ tone, children }: { tone: 'ok' | 'bad' | 'warn' | 'info'; children: React.ReactNode }) {
+  const cls =
+    tone === 'ok'
+      ? 'border-ok/25 bg-ok-soft text-ok'
+      : tone === 'bad'
+        ? 'border-bad/25 bg-bad-soft text-bad'
+        : tone === 'warn'
+          ? 'border-warn/25 bg-warn-soft text-warn'
+          : 'border-brand/15 bg-brand-soft text-brand'
+  return (
+    <p role={tone === 'bad' ? 'alert' : 'status'} className={`rounded-lg border px-4 py-2.5 text-sm font-medium ${cls}`}>
+      {children}
+    </p>
+  )
+}
+
+/** رسالة ما بعد العملية: الصفحة تُعاد بـ?ok=… أو ?err=… */
+export function Flash({ ok, err, t }: { ok?: string; err?: string; t: Dict }) {
+  if (err) {
+    const text = (t.err as Record<string, string>)[err] ?? t.err.generic
+    return (
+      <div className="mb-4">
+        <Banner tone="bad">{text}</Banner>
+      </div>
+    )
+  }
+  if (ok) {
+    const text = (t.msg as Record<string, string>)[ok]
+    if (!text) return null
+    return (
+      <div className="mb-4">
+        <Banner tone="ok">{text}</Banner>
+      </div>
+    )
+  }
+  return null
+}
+
+export function Empty({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="rounded-lg border border-dashed border-line-strong bg-canvas px-4 py-6 text-center text-sm text-muted">
+      {children}
+    </p>
+  )
+}
+
+export function Stat({
+  value,
+  label,
+  tone = 'blue',
+  href,
+}: {
+  value: string
+  label: string
+  tone?: 'blue' | 'gold'
+  href?: string
+}) {
+  const body = (
+    <>
+      <span className={`num display block text-3xl font-extrabold ${tone === 'gold' ? 'text-gold' : 'text-brand'}`}>
+        {value}
+      </span>
+      <span className="mt-1 block text-sm text-muted">{label}</span>
+    </>
+  )
+  const cls = 'block rounded-xl border border-line bg-surface p-4 transition'
+  return href ? (
+    <a href={href} className={`${cls} hover:border-brand`}>
+      {body}
+    </a>
+  ) : (
+    <div className={cls}>{body}</div>
+  )
+}
+
+export const thCls = 'border-b border-line px-3 py-2 text-start text-xs font-semibold text-muted whitespace-nowrap'
+export const tdCls = 'border-b border-line px-3 py-2.5 align-top text-sm'

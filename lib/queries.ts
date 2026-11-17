@@ -1,0 +1,93 @@
+import 'server-only'
+import { cache } from 'react'
+import { sb } from '@/lib/supabase'
+import { unitAllowedFor, type Conversion } from '@/lib/units'
+
+/** قراءات مرجعية مشتركة — مرّة واحدة في الطلب (React cache) */
+
+export type Category = {
+  id: string
+  parent_id: string | null
+  code: string
+  name_ar: string
+  name_fr: string
+  sort: number
+  is_active: boolean
+}
+
+export type Unit = { code: string; name_ar: string; name_fr: string; symbol: string }
+export type Governorate = { code: string; name_ar: string; name_fr: string }
+export type PriceSource = { id: number; code: string; name_ar: string; name_fr: string }
+
+export const getCategories = cache(async (): Promise<Category[]> => {
+  const { data } = await sb()
+    .from('material_categories')
+    .select('id, parent_id, code, name_ar, name_fr, sort, is_active')
+    .order('sort')
+    .order('name_fr')
+  return (data ?? []) as Category[]
+})
+
+/** الأصناف الرئيسية، وتحت كلٍّ فروعه */
+export function asTree(categories: Category[]): { parent: Category; children: Category[] }[] {
+  const parents = categories.filter((c) => !c.parent_id)
+  return parents.map((parent) => ({
+    parent,
+    children: categories.filter((c) => c.parent_id === parent.id),
+  }))
+}
+
+export const getUnits = cache(async (): Promise<Unit[]> => {
+  const { data } = await sb()
+    .from('material_units')
+    .select('code, name_ar, name_fr, symbol')
+    .eq('is_active', true)
+    .order('sort')
+  return (data ?? []) as Unit[]
+})
+
+/** معاملات التحويل المصادَق عليها وحدها — غيرها لا يدخل أيّ حساب (§3.4) */
+export const getConversions = cache(async (): Promise<Conversion[]> => {
+  const { data } = await sb()
+    .from('unit_conversions')
+    .select('material_id, from_unit, to_unit, factor')
+    .not('validated_at', 'is', null)
+  return ((data ?? []) as { material_id: string | null; from_unit: string; to_unit: string; factor: number }[]).map((c) => ({
+    materialId: c.material_id,
+    fromUnit: c.from_unit,
+    toUnit: c.to_unit,
+    factor: Number(c.factor),
+    validated: true,
+  }))
+})
+
+/**
+ * الوحدات التي يجوز تسعير هذه المادّة بها: وحدتها، وما له تحويل مصادَق عليه
+ * إليها. النموذج لا يعرض ما سترفضه القاعدة (price_unit_ok).
+ */
+export function unitsFor(units: Unit[], materialUnit: string, conversions: Conversion[], materialId: string): Unit[] {
+  return units.filter((u) => unitAllowedFor(materialUnit, u.code, conversions, materialId))
+}
+
+export const getGovernorates = cache(async (): Promise<Governorate[]> => {
+  const { data } = await sb().from('governorates').select('code, name_ar, name_fr').order('sort')
+  return (data ?? []) as Governorate[]
+})
+
+export const getPriceSources = cache(async (): Promise<PriceSource[]> => {
+  const { data } = await sb().from('price_sources').select('id, code, name_ar, name_fr').order('id')
+  return (data ?? []) as PriceSource[]
+})
+
+/** عدد العروض التي تنتظر قراراً — شارة القائمة */
+export const countPendingPrices = cache(async (): Promise<number> => {
+  const { count } = await sb()
+    .from('material_prices')
+    .select('id', { count: 'exact', head: true })
+    .eq('status', 'pending')
+    .eq('price_type', 'fournisseur')
+  return count ?? 0
+})
+
+/** نصّ بحثٍ يدخل في فلتر PostgREST: بلا الفواصل والأقواس التي تكسر صيغته */
+export const safeSearch = (q: string): string => q.replace(/[,()%*\\]/g, ' ').trim().slice(0, 80)

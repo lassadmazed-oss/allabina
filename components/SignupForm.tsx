@@ -1,0 +1,67 @@
+'use client'
+
+import { useActionState } from 'react'
+import { supplierSignupAction, type SignupState } from '@/lib/actions/auth'
+import { Banner, Field, btnPrimary, inputCls } from '@/components/ui'
+
+export default function SignupForm({
+  locale,
+  labels,
+  errors,
+  governorates,
+}: {
+  locale: string
+  labels: {
+    company: string
+    contact: string
+    email: string
+    phone: string
+    governorate: string
+    password: string
+    passwordHint: string
+    optional: string
+    submit: string
+  }
+  errors: Record<string, string>
+  governorates: { code: string; name: string }[]
+}) {
+  const [state, action, pending] = useActionState<SignupState, FormData>(supplierSignupAction, {})
+  const v = state.values
+
+  return (
+    <form action={action} className="grid gap-4">
+      <input type="hidden" name="locale" value={locale} />
+      {state.error && <Banner tone="bad">{errors[state.error] ?? errors.generic}</Banner>}
+      <Field label={labels.company}>
+        <input id="su-company" name="company" required defaultValue={v?.company ?? ''} className={inputCls} />
+      </Field>
+      <Field label={labels.contact}>
+        <input id="su-contact" name="contact" required autoComplete="name" defaultValue={v?.contact ?? ''} className={inputCls} />
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={labels.phone} optional={labels.optional}>
+          <input id="su-phone" name="phone" type="tel" dir="ltr" autoComplete="tel" defaultValue={v?.phone ?? ''} className={inputCls} />
+        </Field>
+        <Field label={labels.governorate} optional={labels.optional}>
+          <select id="su-gov" name="governorate" defaultValue={v?.governorate ?? ''} className={inputCls}>
+            <option value="">—</option>
+            {governorates.map((g) => (
+              <option key={g.code} value={g.code}>
+                {g.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </div>
+      <Field label={labels.email}>
+        <input id="su-email" name="email" type="email" dir="ltr" required autoComplete="username" defaultValue={v?.email ?? ''} className={inputCls} />
+      </Field>
+      <Field label={labels.password} hint={labels.passwordHint}>
+        <input id="su-password" name="password" type="password" dir="ltr" required minLength={8} autoComplete="new-password" className={inputCls} />
+      </Field>
+      <button type="submit" disabled={pending} className={btnPrimary}>
+        {labels.submit}
+      </button>
+    </form>
+  )
+}

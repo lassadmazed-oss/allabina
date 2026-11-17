@@ -1,0 +1,48 @@
+'use client'
+
+import { useActionState } from 'react'
+import { loginAction, type LoginState } from '@/lib/actions/auth'
+import { Banner, Field, btnPrimary, inputCls } from '@/components/ui'
+
+export default function LoginForm({
+  locale,
+  labels,
+}: {
+  locale: string
+  labels: { email: string; password: string; submit: string; wrong: string; suspended: string }
+}) {
+  const [state, action, pending] = useActionState<LoginState, FormData>(loginAction, {})
+
+  return (
+    <form action={action} className="grid gap-4">
+      <input type="hidden" name="locale" value={locale} />
+      {state.error && <Banner tone="bad">{state.error === 'suspended' ? labels.suspended : labels.wrong}</Banner>}
+      <Field label={labels.email}>
+        <input
+          id="login-email"
+          name="email"
+          type="email"
+          dir="ltr"
+          autoComplete="username"
+          required
+          defaultValue={state.email ?? ''}
+          className={inputCls}
+        />
+      </Field>
+      <Field label={labels.password}>
+        <input
+          id="login-password"
+          name="password"
+          type="password"
+          dir="ltr"
+          autoComplete="current-password"
+          required
+          className={inputCls}
+        />
+      </Field>
+      <button type="submit" disabled={pending} className={btnPrimary}>
+        {labels.submit}
+      </button>
+    </form>
+  )
+}

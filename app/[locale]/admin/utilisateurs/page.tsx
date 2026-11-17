@@ -1,0 +1,196 @@
+import { Card, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
+import { createStaffAction, setUserRolesAction, setUserStatusAction } from '@/lib/actions/users'
+import { requireStaff } from '@/lib/auth'
+import { ltr } from '@/lib/format'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { sb } from '@/lib/supabase'
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: getDict(toLocale((await params).locale)).users.title }
+}
+
+type Role = { id: number; code: string; name_ar: string; name_fr: string; kind: string; role_permissions: { permission_code: string }[] }
+type Permission = { code: string; label_ar: string; label_fr: string; module: string }
+type StaffUser = { id: string; full_name: string; email: string | null; status: string; user_roles: { role_id: number }[] }
+
+export default async function UsersPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>
+  searchParams: Promise<{ ok?: string; err?: string }>
+}) {
+  const locale = toLocale((await params).locale)
+  const sp = await searchParams
+  const t = getDict(locale)
+  const session = await requireStaff(locale, 'users.manage')
+
+  const [{ data: roleData }, { data: permData }, { data: userData }] = await Promise.all([
+    sb().from('roles').select('id, code, name_ar, name_fr, kind, role_permissions(permission_code)').order('sort'),
+    sb().from('permissions').select('code, label_ar, label_fr, module').order('module').order('code'),
+    sb()
+      .from('users')
+      .select('id, full_name, email, status, user_roles!user_roles_user_id_fkey(role_id)')
+      .eq('kind', 'staff')
+      .order('created_at'),
+  ])
+  const roles = (roleData ?? []) as unknown as Role[]
+  const staffRoles = roles.filter((r) => r.kind === 'staff')
+  const permissions = (permData ?? []) as Permission[]
+  const users = (userData ?? []) as unknown as StaffUser[]
+  const label = (p: Permission) => (locale === 'fr' ? p.label_fr : p.label_ar)
+
+  return (
+    <>
+      <PageHeader title={t.users.title} lede={t.users.lede} />
+      <Flash ok={sp.ok} err={sp.err} t={t} />
+
+      <Card>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th className={thCls}>{t.users.fullName}</th>
+                <th className={thCls}>{t.users.roles}</th>
+                <th className={thCls}>{t.common.status}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {users.map((u) => {
+                const mine = new Set(u.user_roles.map((r) => r.role_id))
+                const self = u.id === session.userId
+                return (
+                  <tr key={u.id}>
+                    <td className={tdCls}>
+                      <span className="font-semibold">{u.full_name}</span>
+                      {self && <span className="ms-2 text-xs text-gold">({t.users.you})</span>}
+                      {u.email && <span className="block text-xs text-muted">{ltr(u.email)}</span>}
+                    </td>
+                    <td className={tdCls}>
+                      {self ? (
+                        <span className="flex flex-wrap gap-1.5">
+                          {staffRoles
+                            .filter((r) => mine.has(r.id))
+                            .map((r) => (
+                              <Pill key={r.id} tone="blue">
+                                {nameOf(locale, r)}
+                              </Pill>
+                            ))}
+                        </span>
+                      ) : (
+                        <form action={setUserRolesAction} className="grid gap-2">
+                          <input type="hidden" name="locale" value={locale} />
+                          <input type="hidden" name="user_id" value={u.id} />
+                          <div className="flex flex-wrap gap-x-4 gap-y-1">
+                            {staffRoles.map((r) => (
+                              <label key={r.id} className="flex items-center gap-1.5 text-xs">
+                                <input type="checkbox" name="roles" value={r.code} defaultChecked={mine.has(r.id)} className="size-3.5 accent-[#0e3a5b]" />
+                                {nameOf(locale, r)}
+                              </label>
+                            ))}
+                          </div>
+                          <div>
+                            <button type="submit" className={`${btnGhost} ${btnSmall}`}>
+                              {t.users.updateRoles}
+                            </button>
+                          </div>
+                        </form>
+                      )}
+                    </td>
+                    <td className={tdCls}>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Pill tone={u.status === 'active' ? 'green' : 'red'}>{u.status === 'active' ? t.common.active : t.suppliers.status.suspended}</Pill>
+                        {!self && (
+                          <form action={setUserStatusAction}>
+                            <input type="hidden" name="locale" value={locale} />
+                            <input type="hidden" name="user_id" value={u.id} />
+                            <input type="hidden" name="to" value={u.status === 'active' ? 'suspended' : 'active'} />
+                            <button type="submit" className={`${u.status === 'active' ? btnDanger : btnGhost} ${btnSmall}`}>
+                              {u.status === 'active' ? t.users.suspend : t.users.reactivate}
+                            </button>
+                          </form>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <Card title={t.users.newTitle} className="mt-5">
+        <form action={createStaffAction} className="grid gap-3">
+          <input type="hidden" name="locale" value={locale} />
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Field label={t.users.fullName}>
+              <input id="u-name" name="full_name" required className={inputCls} />
+            </Field>
+            <Field label={t.users.email}>
+              <input id="u-email" name="email" type="email" dir="ltr" required autoComplete="off" className={inputCls} />
+            </Field>
+            <Field label={t.users.password} hint={t.users.passwordHint}>
+              <input id="u-password" name="password" type="password" dir="ltr" required minLength={8} autoComplete="new-password" className={inputCls} />
+            </Field>
+          </div>
+          <fieldset>
+            <legend className="mb-1 text-xs font-semibold text-ink-soft">{t.users.roles}</legend>
+            <div className="flex flex-wrap gap-x-5 gap-y-1.5">
+              {staffRoles.map((r) => (
+                <label key={r.id} className="flex items-center gap-1.5 text-sm">
+                  <input type="checkbox" name="roles" value={r.code} className="size-4 accent-[#0e3a5b]" />
+                  {nameOf(locale, r)}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div>
+            <button type="submit" className={btnPrimary}>
+              {t.users.create}
+            </button>
+          </div>
+        </form>
+      </Card>
+
+      <Card title={t.users.matrixTitle} className="mt-5">
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th className={thCls} />
+                {staffRoles.map((r) => (
+                  <th key={r.id} className={`${thCls} text-center`}>
+                    {nameOf(locale, r)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {permissions
+                .filter((p) => p.module !== 'supplier')
+                .map((p) => (
+                  <tr key={p.code}>
+                    <td className={tdCls}>{label(p)}</td>
+                    {staffRoles.map((r) => (
+                      <td key={r.id} className={`${tdCls} text-center`}>
+                        {r.role_permissions.some((x) => x.permission_code === p.code) ? (
+                          <span className="font-bold text-ok" aria-label={t.common.yes}>
+                            ✓
+                          </span>
+                        ) : (
+                          <span className="text-line-strong" aria-label={t.common.no}>
+                            ·
+                          </span>
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </>
+  )
+}

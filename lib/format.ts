@@ -1,0 +1,76 @@
+import type { Locale } from '@/lib/i18n'
+
+/**
+ * الأرقام والمبالغ — لاتينية دائماً، ولا تنقلب وسط نصّ عربي.
+ *
+ * العادة التونسية: أرقام لاتينية (123)، فاصلة عشرية، وفراغ بين الآلاف.
+ * والدينار بثلاث منازل (المليم): آجرّة بـ0,800 وكيس إسمنت بـ29,500.
+ * كلّ رقم يُعزل اتّجاهياً (LRI…PDI) حتّى لا يقلبه النصّ العربي حوله،
+ * والفراغ بين الآلاف رفيع غير منكسر (U+202F) حتّى لا ينقسم الرقم على سطرين.
+ */
+
+export const THIN_NBSP = ' '
+const LRI = '⁦'
+const PDI = '⁩'
+
+/** يعزل مقطعاً يُقرأ من اليسار (رقم، مرجع، هاتف) داخل نصّ عربي */
+export const ltr = (text: string): string => `${LRI}${text}${PDI}`
+
+function grouped(value: number, decimals: number): string {
+  return new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  })
+    .format(value)
+    .replace(/,/g, THIN_NBSP)
+    .replace('.', ',')
+}
+
+export function formatNumber(value: number, decimals = 0): string {
+  return ltr(grouped(Number.isFinite(value) ? value : 0, decimals))
+}
+
+export const currencyLabel = (locale: Locale): string => (locale === 'fr' ? 'DT' : 'د.ت')
+
+/** مبلغ بالدينار — ثلاث منازل، والعملة خارج العزل حتّى تتبع اتّجاه الجملة */
+export function formatMoney(value: number, locale: Locale): string {
+  return `${formatNumber(value, 3)}${THIN_NBSP}${currencyLabel(locale)}`
+}
+
+/** كمّية: بلا أصفار زائدة (12 · 5,2 · 0,125) */
+export function formatQuantity(value: number): string {
+  const v = Number.isFinite(value) ? value : 0
+  const decimals = Number.isInteger(v) ? 0 : Math.min(3, (String(v).split('.')[1] ?? '').length)
+  return formatNumber(v, decimals)
+}
+
+export function formatDate(value: string | Date | null | undefined): string {
+  if (!value) return '—'
+  const d = typeof value === 'string' ? new Date(value) : value
+  if (Number.isNaN(d.getTime())) return '—'
+  const dd = String(d.getDate()).padStart(2, '0')
+  const mm = String(d.getMonth() + 1).padStart(2, '0')
+  return ltr(`${dd}/${mm}/${d.getFullYear()}`)
+}
+
+/** أرقام عربية-هندية أو فارسية ← لاتينية: لوحة الهاتف العربية تكتب ٢٧٫٥ */
+export function toAsciiDigits(input: string): string {
+  return input
+    .replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x06f0))
+}
+
+/**
+ * يقرأ مبلغاً أو كمّية كتبها إنسان: «27,5» · «27.500» · «٢٧٫٥» · «4 350».
+ * يرجع null إذا لم يكن رقماً واضحاً — لا تخمين: «1.250,500» ملتبس فيُرفض.
+ */
+export function parseDecimal(input: unknown): number | null {
+  if (input == null) return null
+  const raw = toAsciiDigits(String(input))
+    .replace(/[\s  ]/g, '')
+    .replace(/[٫,]/g, '.')
+  if (!raw) return null
+  if (!/^\d+(\.\d+)?$/.test(raw)) return null
+  const n = Number(raw)
+  return Number.isFinite(n) ? n : null
+}

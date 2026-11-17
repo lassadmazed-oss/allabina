@@ -1,0 +1,47 @@
+import Link from 'next/link'
+import { redirect } from 'next/navigation'
+import LoginForm from '@/components/LoginForm'
+import { getSession, homeOf } from '@/lib/auth'
+import { getDict, toLocale } from '@/lib/i18n'
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: getDict(toLocale((await params).locale)).auth.title }
+}
+
+export default async function LoginPage({ params }: { params: Promise<{ locale: string }> }) {
+  const locale = toLocale((await params).locale)
+  const t = getDict(locale)
+
+  const session = await getSession()
+  if (session) redirect(homeOf(session, locale))
+
+  return (
+    <div className="grid min-h-dvh place-items-center bg-canvas px-4 py-10">
+      <div className="w-full max-w-sm">
+        <Link href={`/${locale}`} className="display block text-center text-3xl font-extrabold text-brand">
+          {t.brand}
+        </Link>
+        <div className="mt-6 rounded-2xl border border-line bg-surface p-6">
+          <h1 className="display text-xl font-bold text-brand">{t.auth.title}</h1>
+          <p className="mt-1 mb-5 text-sm text-muted">{t.auth.lede}</p>
+          <LoginForm
+            locale={locale}
+            labels={{
+              email: t.auth.email,
+              password: t.auth.password,
+              submit: t.auth.submit,
+              wrong: t.auth.wrong,
+              suspended: t.auth.suspended,
+            }}
+          />
+        </div>
+        <p className="mt-4 text-center text-sm text-muted">
+          {t.auth.noAccount}{' '}
+          <Link href={`/${locale}/fournisseur/inscription`} className="font-semibold text-brand underline underline-offset-4">
+            {t.auth.signup}
+          </Link>
+        </p>
+      </div>
+    </div>
+  )
+}

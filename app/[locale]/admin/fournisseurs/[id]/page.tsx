@@ -1,0 +1,228 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { PriceStatusPill, PriceTag } from '@/components/price'
+import SupplierFields from '@/components/SupplierFields'
+import { Card, Empty, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, tdCls, thCls, type Tone } from '@/components/ui'
+import { saveSupplierAction, setSupplierStatusAction, verifySupplierAction } from '@/lib/actions/suppliers'
+import { requireStaff } from '@/lib/auth'
+import { formatDate, formatNumber, ltr } from '@/lib/format'
+import { isUuid } from '@/lib/form'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { getGovernorates, getUnits } from '@/lib/queries'
+import { sb } from '@/lib/supabase'
+
+// عنوان القسم، لا اسم الشركة: العنوان يُحسب قبل فحص الصلاحية
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: getDict(toLocale((await params).locale)).suppliers.title }
+}
+
+const STATUS_TONE: Record<string, Tone> = { pending: 'amber', active: 'green', suspended: 'red' }
+
+type Product = {
+  id: string
+  material_id: string
+  availability: string
+  lead_time_days: number | null
+  supplier_ref: string | null
+  materials: { ref: string; name_ar: string; name_fr: string } | null
+}
+
+type Price = {
+  id: string
+  material_id: string
+  governorate_code: string | null
+  unit_code: string
+  amount: number
+  tax_mode: string
+  status: string
+  proposed_at: string
+  decision_note: string | null
+  materials: { name_ar: string; name_fr: string } | null
+}
+
+export default async function SupplierPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string; id: string }>
+  searchParams: Promise<{ ok?: string; err?: string }>
+}) {
+  const { locale: rawLocale, id } = await params
+  const locale = toLocale(rawLocale)
+  const sp = await searchParams
+  const t = getDict(locale)
+  const session = await requireStaff(locale, 'suppliers.read')
+  const canManage = session.permissions.has('suppliers.manage')
+  const canPrices = session.permissions.has('prices.read')
+  if (!isUuid(id)) notFound()
+
+  const base = `/${locale}/admin/fournisseurs`
+  const [{ data: supplier }, { data: productData }, { data: priceData }, governorates, units] = await Promise.all([
+    sb().from('suppliers').select('*').eq('id', id).maybeSingle(),
+    sb()
+      .from('supplier_products')
+      .select('id, material_id, availability, lead_time_days, supplier_ref, materials(ref, name_ar, name_fr)')
+      .eq('supplier_id', id)
+      .order('created_at', { ascending: false }),
+    canPrices
+      ? sb()
+          .from('material_prices')
+          .select('id, material_id, governorate_code, unit_code, amount, tax_mode, status, proposed_at, decision_note, materials(name_ar, name_fr)')
+          .eq('supplier_id', id)
+          .order('proposed_at', { ascending: false })
+          .limit(200)
+      : Promise.resolve({ data: [] }),
+    getGovernorates(),
+    getUnits(),
+  ])
+  if (!supplier) notFound()
+
+  const products = (productData ?? []) as unknown as Product[]
+  const prices = (priceData ?? []) as unknown as Price[]
+  const status = supplier.status as string
+  const govName = (code: string | null) =>
+    code ? nameOf(locale, governorates.find((g) => g.code === code)) : t.common.national
+
+  const StatusForm = ({ to, label, cls }: { to: string; label: string; cls: string }) => (
+    <form action={setSupplierStatusAction}>
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="to" value={to} />
+      <button type="submit" className={cls}>
+        {label}
+      </button>
+    </form>
+  )
+
+  return (
+    <>
+      <PageHeader
+        title={supplier.company_name}
+        lede={supplier.ref}
+        action={
+          <Link href={base} className={btnGhost}>
+            {t.common.back}
+          </Link>
+        }
+      />
+      <Flash ok={sp.ok} err={sp.err} t={t} />
+
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <Pill tone={STATUS_TONE[status] ?? 'gray'}>{(t.suppliers.status as Record<string, string>)[status] ?? status}</Pill>
+        <Pill tone={supplier.coordinates_verified_at ? 'blue' : 'gray'}>
+          {supplier.coordinates_verified_at ? t.suppliers.verified : t.suppliers.notVerified}
+        </Pill>
+        <span className="text-xs text-muted">{supplier.user_id ? t.suppliers.hasAccount : t.suppliers.noAccount}</span>
+
+        {canManage && (
+          <div className="ms-auto flex flex-wrap gap-2">
+            {!supplier.coordinates_verified_at && (
+              <form action={verifySupplierAction}>
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="id" value={id} />
+                <button type="submit" className={btnGhost}>
+                  {t.suppliers.verify}
+                </button>
+              </form>
+            )}
+            {status !== 'active' && <StatusForm to="active" label={t.suppliers.activate} cls={btnPrimary} />}
+            {status === 'active' && <StatusForm to="suspended" label={t.suppliers.suspend} cls={btnDanger} />}
+          </div>
+        )}
+      </div>
+
+      <Card title={t.suppliers.company}>
+        <form action={saveSupplierAction} className="grid gap-3">
+          <input type="hidden" name="locale" value={locale} />
+          <input type="hidden" name="id" value={id} />
+          <fieldset disabled={!canManage}>
+            <SupplierFields locale={locale} t={t} governorates={governorates} values={supplier} />
+          </fieldset>
+          {canManage && (
+            <div>
+              <button type="submit" className={btnPrimary}>
+                {t.common.save}
+              </button>
+            </div>
+          )}
+        </form>
+      </Card>
+
+      <Card title={t.suppliers.products} className="mt-5">
+        {products.length === 0 ? (
+          <Empty>{t.portal.emptyProducts}</Empty>
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th className={thCls}>{t.prices.material}</th>
+                  <th className={thCls}>{t.portal.availability}</th>
+                  <th className={thCls}>{t.prices.leadTime}</th>
+                  <th className={thCls}>{t.portal.myRef}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {products.map((p) => (
+                  <tr key={p.id}>
+                    <td className={tdCls}>
+                      <Link href={`/${locale}/admin/materiaux/${p.material_id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
+                        {nameOf(locale, p.materials)}
+                      </Link>
+                    </td>
+                    <td className={`${tdCls} text-muted`}>{(t.prices.availability as Record<string, string>)[p.availability] ?? p.availability}</td>
+                    <td className={`${tdCls} num text-muted`}>{p.lead_time_days !== null ? formatNumber(p.lead_time_days) : '—'}</td>
+                    <td className={`${tdCls} text-xs text-muted`}>{p.supplier_ref ? ltr(p.supplier_ref) : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      {canPrices && (
+        <Card title={t.suppliers.priceHistory} hint={t.prices.historyNote} className="mt-5">
+          {prices.length === 0 ? (
+            <Empty>{t.prices.historyEmpty}</Empty>
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th className={thCls}>{t.common.date}</th>
+                    <th className={thCls}>{t.prices.material}</th>
+                    <th className={thCls}>{t.prices.amount}</th>
+                    <th className={thCls}>{t.prices.zone}</th>
+                    <th className={thCls}>{t.common.status}</th>
+                    <th className={thCls}>{t.prices.decisionNote}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {prices.map((p) => (
+                    <tr key={p.id} className={p.status === 'superseded' || p.status === 'refused' ? 'text-muted' : ''}>
+                      <td className={`${tdCls} text-xs`}>{formatDate(p.proposed_at)}</td>
+                      <td className={tdCls}>
+                        <Link href={`/${locale}/admin/materiaux/${p.material_id}`} className="text-brand underline-offset-4 hover:underline">
+                          {nameOf(locale, p.materials)}
+                        </Link>
+                      </td>
+                      <td className={tdCls}>
+                        <PriceTag amount={p.amount} unit={p.unit_code} tax={p.tax_mode} locale={locale} units={units} />
+                      </td>
+                      <td className={`${tdCls} text-muted`}>{govName(p.governorate_code)}</td>
+                      <td className={tdCls}>
+                        <PriceStatusPill status={p.status} t={t} />
+                      </td>
+                      <td className={`${tdCls} text-xs text-muted`}>{p.decision_note ?? ''}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      )}
+    </>
+  )
+}
