@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { sumTax, taxTotals, taxTriple } from '@/lib/budget'
+import { convertTax } from '@/lib/calc'
 import { AREA_MAX, AREA_MIN, FLOORS_MAX, cleanInput, simulate } from '@/lib/simulator'
 
 /**
@@ -75,5 +77,78 @@ describe('الديفي يعطي سعراً واحداً دون أداءات', ()
     expect(read('app/[locale]/simulateur/page.tsx')).toContain('t.sim.taxHt')
     expect(read('app/[locale]/modeles/[slug]/page.tsx')).toContain('t.sim.taxHt')
     expect(read('app/[locale]/offres/page.tsx')).toContain('t.sim.taxHt')
+  })
+})
+
+/**
+ * «الميزانية والمصاريف، طلبات الشراء وفواتير المزوّدين داخل الإدارة تخدمهم بالأداء، تابلو TVA
+ *  وهور TVA … يعطينا الهور TVA، والTVA يحسبها وحدو، ويعطينا المونطون تو تاكس — الوحدة وحدها.»
+ */
+describe('المال الداخلي بثلاثة أرقام: دون أداء · الأداء · بالأداء', () => {
+  const sql = read('supabase/migrations/20261121110000_tva_gestion.sql')
+
+  it('الأداء هو الفرق: مجموع الرقمين هو المبلغ المحفوظ، بلا ملّيم ضائع', () => {
+    // 1 000 بالأداء بنسبة 19 %: 840,336 دون أداء، 159,664 أداء
+    expect(convertTax(1000, 'TTC', 'HT', 19)).toBe(840.336)
+    expect(taxTriple(1000, 840.336)).toEqual({ ht: 840.336, vat: 159.664, ttc: 1000 })
+    for (const [ttc, rate] of [[1000, 19], [333.333, 7], [0.001, 19], [62325.18, 19], [59.5, 13]] as const) {
+      const ht = convertTax(ttc, 'TTC', 'HT', rate)
+      const x = taxTriple(ttc, ht)
+      expect(Math.round((x.ht + x.vat) * 1000), `${ttc} @ ${rate}`).toBe(Math.round(x.ttc * 1000))
+    }
+    // معفى: لا أداء
+    expect(taxTriple(500, convertTax(500, 'TTC', 'HT', 0))).toEqual({ ht: 500, vat: 0, ttc: 500 })
+  })
+
+  it('المجموع يُجمع بالملّيم سطراً سطراً', () => {
+    expect(sumTax([{ ttc: 119, ht: 100 }, { ttc: 107, ht: 100 }, { ttc: 50, ht: 50 }])).toEqual({ ht: 250, vat: 26, ttc: 276 })
+    const line = (current: number, committed: number, paid: number) => ({ initial: current, current, committed, paid })
+    const rows = [
+      { ...line(1190, 595, 119), ht: line(1000, 500, 100) },
+      { ...line(2380, 0, 0), ht: line(2000, 0, 0) },
+    ]
+    expect(taxTotals(rows)).toEqual({
+      current: { ht: 3000, vat: 570, ttc: 3570 },
+      committed: { ht: 500, vat: 95, ttc: 595 },
+      paid: { ht: 100, vat: 19, ttc: 119 },
+    })
+  })
+
+  it('من يكتب المبلغ دون أداء: الأداء يُحسب وحده، والمحفوظ ما خرج من الصندوق', () => {
+    expect(convertTax(1000, 'HT', 'TTC', 19)).toBe(1190)
+    expect(convertTax(1190, 'TTC', 'TTC', 19)).toBe(1190)
+    const action = read('lib/actions/expenses.ts')
+    const body = action.slice(action.indexOf('export async function recordExpenseAction'), action.indexOf('export async function cancelExpenseAction'))
+    expect(body).toContain("convertTax(typed, basis, 'TTC', vatRate)")
+    expect(body).toContain('vat_rate: vatRate')
+    const form = read('components/ExpenseForm.tsx')
+    expect(form).toContain('name="amount_basis"')
+    expect(form).toContain('name="vat_rate"')
+  })
+
+  it('الحساب في القاعدة: المصروف بنسبته، دفعة الفاتورة بنسبة طلبيتها، والميزانية بنسبة ديفيها', () => {
+    expect(sql).toMatch(/alter table actual_expenses\s+add column vat_rate numeric\(5, 2\) not null default 19 check \(vat_rate between 0 and 100\)/)
+    expect(sql).toMatch(/create view expense_amounts\s+with \(security_invoker = true\)/)
+    expect(sql).toContain('coalesce(o.vat_rate, e.vat_rate)')
+    expect(sql).toContain('e.amount - round(e.amount / (1 + x.rate / 100), 3) as amount_vat')
+    expect(sql).toMatch(/join estimate_versions v on v\.id = b\.source_version_id/)
+    // ما كان يُقرأ من النظرة باقٍ في مكانه: الأعمدة الجديدة بعده
+    expect(sql).toMatch(/coalesce\(px\.amount, 0\) as paid,\s+coalesce\(r\.vat_rate, 19\) as vat_rate/)
+    // ولا شيء يُبدَّل في المال المحفوظ
+    expect(sql).not.toMatch(/update (actual_expenses|payments|invoices|project_budgets)\b/)
+  })
+
+  it('الميزانية ودفتر المصاريف يعرضان الأرقام الثلاثة', () => {
+    const budget = read('app/[locale]/admin/projets/[id]/budget/page.tsx')
+    expect(budget).toContain('taxTotals(rows)')
+    for (const col of ['t.expenses.colHt', 't.expenses.colVat', 't.expenses.colTtc']) {
+      expect(budget, col).toContain(col)
+      expect(read('app/[locale]/admin/depenses/page.tsx'), col).toContain(col)
+    }
+    // الطلبية تعرضها من قبل
+    const order = read('app/[locale]/admin/commandes/[id]/page.tsx')
+    expect(order).toContain('totals.ht')
+    expect(order).toContain('totals.vat')
+    expect(order).toContain('totals.ttc')
   })
 })

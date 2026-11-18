@@ -13,6 +13,9 @@ export type BudgetRow = BudgetLine & {
   work_category_id: string | null
   budget_id: string | null
   status: BudgetStatus
+  /** نفس الأرقام دون أداء — كما حسبتها القاعدة (ترحيل tva_gestion) */
+  ht: BudgetLine
+  vatRate: number
 }
 
 type Raw = {
@@ -23,17 +26,25 @@ type Raw = {
   current_amount: number
   committed: number
   paid: number
+  vat_rate: number
+  initial_ht: number
+  current_ht: number
+  committed_ht: number
+  paid_ht: number
 }
+
+const COLUMNS = 'project_id, work_category_id, budget_id, initial_amount, current_amount, committed, paid, vat_rate, initial_ht, current_ht, committed_ht, paid_ht'
 
 const toRow = (r: Raw): BudgetRow => {
   const line = { initial: Number(r.initial_amount), current: Number(r.current_amount), committed: Number(r.committed), paid: Number(r.paid) }
-  return { ...line, project_id: r.project_id, work_category_id: r.work_category_id, budget_id: r.budget_id, status: budgetStatus(line) }
+  const ht = { initial: Number(r.initial_ht), current: Number(r.current_ht), committed: Number(r.committed_ht), paid: Number(r.paid_ht) }
+  return { ...line, project_id: r.project_id, work_category_id: r.work_category_id, budget_id: r.budget_id, status: budgetStatus(line), ht, vatRate: Number(r.vat_rate) }
 }
 
 export async function getBudgetRows(projectId: string): Promise<BudgetRow[]> {
   const { data } = await sb()
     .from('project_budget_overview')
-    .select('project_id, work_category_id, budget_id, initial_amount, current_amount, committed, paid')
+    .select(COLUMNS)
     .eq('project_id', projectId)
   return ((data ?? []) as Raw[]).map(toRow)
 }
@@ -54,7 +65,7 @@ export async function getOpenProjectsMoney(): Promise<ProjectMoney[]> {
 
   const { data } = await sb()
     .from('project_budget_overview')
-    .select('project_id, work_category_id, budget_id, initial_amount, current_amount, committed, paid')
+    .select(COLUMNS)
     .in(
       'project_id',
       list.map((p) => p.id)
@@ -112,4 +123,17 @@ export async function priceRequestItems(
     byItem.set(item.id, { price: found.price, origin: found.origin, amount: amount / 1000 })
   }
   return { amount: millimes / 1000, unpriced, byItem }
+}
+
+/** مصروفٌ بأرقامه الثلاثة — من النظرة expense_amounts: الحساب في القاعدة وحدها */
+export type ExpenseAmounts = { vatRate: number; ht: number; vat: number; ttc: number }
+
+export async function getExpenseAmounts(expenseIds: readonly string[]): Promise<Map<string, ExpenseAmounts>> {
+  const out = new Map<string, ExpenseAmounts>()
+  if (expenseIds.length === 0) return out
+  const { data } = await sb().from('expense_amounts').select('expense_id, vat_rate, amount_ht, amount_vat, amount_ttc').in('expense_id', [...expenseIds])
+  for (const r of (data ?? []) as { expense_id: string; vat_rate: number; amount_ht: number; amount_vat: number; amount_ttc: number }[]) {
+    out.set(r.expense_id, { vatRate: Number(r.vat_rate), ht: Number(r.amount_ht), vat: Number(r.amount_vat), ttc: Number(r.amount_ttc) })
+  }
+  return out
 }

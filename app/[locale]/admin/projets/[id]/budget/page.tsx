@@ -5,11 +5,11 @@ import { BudgetTable, type BudgetTableRow } from '@/components/gestion'
 import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
 import { adoptBudgetAction, cancelExpenseAction, reviseBudgetAction } from '@/lib/actions/expenses'
 import { requireStaff } from '@/lib/auth'
-import { budgetTotals } from '@/lib/budget'
+import { budgetTotals, taxTotals } from '@/lib/budget'
 import { getLots } from '@/lib/estimates'
 import { formatDate, formatMoney, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
-import { getBudgetRows } from '@/lib/gestion'
+import { getBudgetRows, getExpenseAmounts } from '@/lib/gestion'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { sb } from '@/lib/supabase'
 
@@ -100,6 +100,9 @@ export default async function ProjectBudgetPage({
   const total = budgetTotals(rows)
   const tableRows: BudgetTableRow[] = ordered.map((r) => ({ key: r.work_category_id ?? 'general', label: lotName(r.work_category_id), status: r.status }))
   const spent = expenses.filter((e) => !e.cancelled_at).reduce((sum, e) => sum + Math.round(Number(e.amount) * 1000), 0) / 1000
+  // «تابلو TVA وهور TVA»: الأرقام الثلاثة كما حسبتها القاعدة
+  const tax = taxTotals(rows)
+  const amounts = await getExpenseAmounts(expenses.map((e) => e.id))
 
   return (
     <>
@@ -150,6 +153,39 @@ export default async function ProjectBudgetPage({
       <Card hint={t.budget.definitions}>
         {rows.length === 0 ? <Empty>{t.budget.notAdopted}</Empty> : <BudgetTable rows={tableRows} total={total} locale={locale} t={t} />}
       </Card>
+
+      {rows.length > 0 && (
+        <Card title={t.expenses.taxTitle} hint={t.expenses.taxHint} className="mt-5">
+          <div className="table-wrap">
+            <table id="budget-tax">
+              <thead>
+                <tr>
+                  <th className={thCls}></th>
+                  <th className={thCls}>{t.expenses.colHt}</th>
+                  <th className={thCls}>{t.expenses.colVat}</th>
+                  <th className={thCls}>{t.expenses.colTtc}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(
+                  [
+                    [t.budget.current, tax.current],
+                    [t.budget.committed, tax.committed],
+                    [t.budget.paid, tax.paid],
+                  ] as const
+                ).map(([label, x]) => (
+                  <tr key={label}>
+                    <td className={`${tdCls} font-semibold`}>{label}</td>
+                    <td className={`${tdCls} num`}>{formatMoney(x.ht, locale)}</td>
+                    <td className={`${tdCls} num text-muted`}>{formatMoney(x.vat, locale)}</td>
+                    <td className={`${tdCls} num font-bold text-brand`}>{formatMoney(x.ttc, locale)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
 
       {canBudget && adopted && (
         <Card title={t.budget.reviseTitle} hint={t.budget.reviseHint} className="mt-5">
@@ -229,7 +265,9 @@ export default async function ProjectBudgetPage({
                   <th className={thCls}>{t.common.date}</th>
                   <th className={thCls}>{t.expenses.label}</th>
                   <th className={thCls}>{t.estimates.lot}</th>
-                  <th className={thCls}>{t.expenses.amount}</th>
+                  <th className={thCls}>{t.expenses.colHt}</th>
+                  <th className={thCls}>{t.expenses.colVat}</th>
+                  <th className={thCls}>{t.expenses.colTtc}</th>
                   <th className={thCls}>{t.common.status}</th>
                 </tr>
               </thead>
@@ -245,6 +283,8 @@ export default async function ProjectBudgetPage({
                       </span>
                     </td>
                     <td className={`${tdCls} text-muted`}>{lotName(e.work_category_id)}</td>
+                    <td className={`${tdCls} num`}>{formatMoney(amounts.get(e.id)?.ht ?? 0, locale)}</td>
+                    <td className={`${tdCls} num text-muted`}>{formatMoney(amounts.get(e.id)?.vat ?? 0, locale)}</td>
                     <td className={`${tdCls} num font-semibold`}>{formatMoney(Number(e.amount), locale)}</td>
                     <td className={`${tdCls} no-underline`}>
                       {e.cancelled_at ? (

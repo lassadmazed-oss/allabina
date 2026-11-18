@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
 import { isDocumentKind, isExpenseKind, isPaymentMethod } from '@/lib/budget'
+import { convertTax } from '@/lib/calc'
 import { titleFromFilename } from '@/lib/files'
 import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, str, todayIso, withFlash } from '@/lib/form'
@@ -196,7 +197,12 @@ export async function recordExpenseAction(form: FormData): Promise<void> {
   const lotId = str(form, 'work_category_id')
   const kind = str(form, 'kind')
   const label = str(form, 'label')
-  const amount = parseDecimal(str(form, 'amount'))
+  const typed = parseDecimal(str(form, 'amount'))
+  // صيغة المبلغ المكتوب ونسبة أدائه: المحفوظ دائماً ما خرج من الصندوق (بالأداء)
+  const basis = str(form, 'amount_basis') === 'TTC' ? 'TTC' : 'HT'
+  const vatRate = parseDecimal(str(form, 'vat_rate') || '19')
+  if (vatRate === null || vatRate < 0 || vatRate > 100) redirect(withFlash(page, 'err', 'rate_invalid'))
+  const amount = typed === null ? null : convertTax(typed, basis, 'TTC', vatRate)
   const date = pastDate(form, 'expense_date')
   if (!isUuid(projectId)) redirect(withFlash(page, 'err', 'project_required'))
   if (lotId && !isUuid(lotId)) redirect(withFlash(page, 'err', 'not_found'))
@@ -214,6 +220,7 @@ export async function recordExpenseAction(form: FormData): Promise<void> {
     kind,
     label: label.slice(0, 200),
     amount,
+    vat_rate: vatRate,
     expense_date: date,
     payee: opt(form, 'payee'),
     source: opt(form, 'source'),

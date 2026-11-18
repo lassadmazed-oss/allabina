@@ -132,3 +132,34 @@ export function threeWay(ordered: number, received: number, invoiced: number): {
     mismatch: i > r,
   }
 }
+
+// ───────────────────────────────────────────────── دون أداء · الأداء · بالأداء
+
+/**
+ * «تابلو TVA وهور TVA … الوحدة وحدها» (صاحب المشروع، 18/11/2026): كلّ مبلغ داخلي
+ * بثلاثة أرقام. المحفوظ هو ما خرج من الصندوق (بالأداء)؛ ما دون الأداء تحسبه القاعدة،
+ * والأداء هو الفرق — فمجموع الرقمين هو المبلغ المحفوظ دائماً.
+ */
+export type TaxTriple = { ht: number; vat: number; ttc: number }
+
+export const taxTriple = (ttc: number, ht: number): TaxTriple => ({ ht: d(m(ht)), vat: d(m(ttc) - m(ht)), ttc: d(m(ttc)) })
+
+/** مجموع سطور بأرقامها الثلاثة: يُجمع بالملّيم سطراً سطراً */
+export function sumTax(pairs: readonly { ttc: number; ht: number }[]): TaxTriple {
+  let ttc = 0
+  let ht = 0
+  for (const p of pairs) {
+    ttc += m(p.ttc)
+    ht += m(p.ht)
+  }
+  return { ht: d(ht), vat: d(ttc - ht), ttc: d(ttc) }
+}
+
+/** المرصود، الملتزَم به، المدفوع — لكلٍّ أرقامه الثلاثة */
+export function taxTotals(rows: readonly (BudgetLine & { ht: BudgetLine })[]): Record<'current' | 'committed' | 'paid', TaxTriple> {
+  return {
+    current: sumTax(rows.map((r) => ({ ttc: r.current, ht: r.ht.current }))),
+    committed: sumTax(rows.map((r) => ({ ttc: r.committed, ht: r.ht.committed }))),
+    paid: sumTax(rows.map((r) => ({ ttc: r.paid, ht: r.ht.paid }))),
+  }
+}

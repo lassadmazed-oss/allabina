@@ -3,7 +3,9 @@ import ExpenseForm from '@/components/ExpenseForm'
 import { Card, Empty, Flash, PageHeader, Pill, btnGhost, inputCls, tdCls, thCls } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { getLots } from '@/lib/estimates'
+import { sumTax } from '@/lib/budget'
 import { formatDate, formatMoney, ltr } from '@/lib/format'
+import { getExpenseAmounts } from '@/lib/gestion'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { sb } from '@/lib/supabase'
@@ -62,6 +64,9 @@ export default async function ExpensesPage({
   const projects = (projectData ?? []) as { id: string; ref: string; name: string }[]
   const total = rows.filter((r) => !r.cancelled_at).reduce((sum, r) => sum + Math.round(Number(r.amount) * 1000), 0) / 1000
   const lotName = (id: string | null) => (id ? nameOf(locale, lots.find((l) => l.id === id)) : t.budget.general)
+  // «تابلو TVA وهور TVA»: الأرقام الثلاثة لكلّ مصروف ولمجموعها، كما حسبتها القاعدة
+  const amounts = await getExpenseAmounts(rows.map((r) => r.id))
+  const sum = sumTax(rows.filter((r) => !r.cancelled_at).map((r) => ({ ttc: Number(r.amount), ht: amounts.get(r.id)?.ht ?? 0 })))
 
   return (
     <>
@@ -84,7 +89,24 @@ export default async function ExpensesPage({
         </form>
       </Card>
 
-      <Card hint={`${t.expenses.total}: ${formatMoney(total, locale)}`}>
+      <Card>
+        {/* المجموع بأرقامه الثلاثة */}
+        <dl id="expenses-tax" className="mb-4 grid gap-3 rounded-xl bg-canvas px-4 py-3 text-sm sm:grid-cols-3">
+          {(
+            [
+              [t.expenses.colHt, sum.ht, 'font-semibold text-ink'],
+              [t.expenses.colVat, sum.vat, 'text-muted'],
+              [t.expenses.colTtc, total, 'font-bold text-brand'],
+            ] as const
+          ).map(([label, value, cls]) => (
+            <div key={label}>
+              <dt className="text-xs text-muted">
+                {t.expenses.total} · {label}
+              </dt>
+              <dd className={`num ${cls}`}>{formatMoney(value, locale)}</dd>
+            </div>
+          ))}
+        </dl>
         {rows.length === 0 ? (
           <Empty>{t.expenses.empty}</Empty>
         ) : (
@@ -96,7 +118,9 @@ export default async function ExpensesPage({
                   <th className={thCls}>{t.expenses.label}</th>
                   <th className={thCls}>{t.estimates.project}</th>
                   <th className={thCls}>{t.estimates.lot}</th>
-                  <th className={thCls}>{t.expenses.amount}</th>
+                  <th className={thCls}>{t.expenses.colHt}</th>
+                  <th className={thCls}>{t.expenses.colVat}</th>
+                  <th className={thCls}>{t.expenses.colTtc}</th>
                   <th className={thCls}>{t.common.status}</th>
                 </tr>
               </thead>
@@ -117,6 +141,8 @@ export default async function ExpensesPage({
                       </Link>
                     </td>
                     <td className={`${tdCls} text-muted`}>{lotName(e.work_category_id)}</td>
+                    <td className={`${tdCls} num`}>{formatMoney(amounts.get(e.id)?.ht ?? 0, locale)}</td>
+                    <td className={`${tdCls} num text-muted`}>{formatMoney(amounts.get(e.id)?.vat ?? 0, locale)}</td>
                     <td className={`${tdCls} num font-semibold`}>{formatMoney(Number(e.amount), locale)}</td>
                     <td className={tdCls}>
                       {e.cancelled_at ? (

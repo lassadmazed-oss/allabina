@@ -74,6 +74,16 @@ export default function ExpenseForm({
       <Field label={t.expenses.amount}>
         <input id="exp-amount" name="amount" inputMode="decimal" dir="ltr" required placeholder="0,000" className={inputCls} />
       </Field>
+      {/* «يعطينا الهور TVA، والTVA يحسبها وحدو، ويعطينا المونطون تو تاكس» (18/11/2026) */}
+      <Field label={t.expenses.basis}>
+        <select id="exp-basis" name="amount_basis" defaultValue="HT" className={inputCls}>
+          <option value="HT">{t.expenses.basisHt}</option>
+          <option value="TTC">{t.expenses.basisTtc}</option>
+        </select>
+      </Field>
+      <Field label={t.expenses.vatRate} hint={t.expenses.vatHint}>
+        <input id="exp-vat" name="vat_rate" inputMode="decimal" dir="ltr" required defaultValue="19" className={inputCls} />
+      </Field>
       <Field label={t.expenses.payee} optional={t.common.optional}>
         <input id="exp-payee" name="payee" maxLength={120} className={inputCls} />
       </Field>
