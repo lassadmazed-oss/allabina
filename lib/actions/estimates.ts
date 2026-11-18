@@ -11,6 +11,7 @@ import { isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { isTaxMode } from '@/lib/prices'
 import { sb } from '@/lib/supabase'
+import { suggestedRate } from '@/lib/work-items'
 
 /**
  * الديفي: بنوده، موادّه، وحالاته — كرّاس الشروط §5.4 إلى §5.6.
@@ -111,10 +112,26 @@ export async function addItemAction(form: FormData): Promise<void> {
   const page = pageOf(locale, version.id)
   if (!isEditable(version.status)) redirect(withFlash(page, 'err', 'estimate_frozen'))
 
-  const lotId = str(form, 'work_category_id')
-  const designation = str(form, 'designation')
+  // بند من المكتبة: تسميته ولوطه ووحدته وسعر يده العاملة تُنسخ منها، ثمّ تُعدَّل في الديفي كأيّ بند
+  const libraryId = str(form, 'work_item_id')
+  let library: { work_category_id: string; name_ar: string; name_fr: string; unit: string; labor_min: number | null; labor_max: number | null; labor_rate: number | null } | null = null
+  if (libraryId) {
+    if (!isUuid(libraryId)) redirect(withFlash(page, 'err', 'not_found'))
+    const { data: found } = await sb()
+      .from('work_items')
+      .select('work_category_id, name_ar, name_fr, unit, labor_min, labor_max, labor_rate')
+      .eq('id', libraryId)
+      .eq('is_active', true)
+      .maybeSingle()
+    if (!found) redirect(withFlash(page, 'err', 'not_found'))
+    library = found
+  }
+
+  const lotId = library?.work_category_id ?? str(form, 'work_category_id')
+  const designation = library ? (locale === 'fr' ? library.name_fr : library.name_ar) : str(form, 'designation')
   if (!isUuid(lotId)) redirect(withFlash(page, 'err', 'lot_required'))
   if (designation.length < 2) redirect(withFlash(page, 'err', 'designation_required'))
+  const fromLibrary = library ? { labor_unit: library.unit, labor_rate: suggestedRate(library)?.rate ?? null } : {}
 
   const { data: lot } = await sb().from('work_categories').select('id').eq('id', lotId).eq('is_active', true).maybeSingle()
   if (!lot) redirect(withFlash(page, 'err', 'lot_required'))
@@ -132,6 +149,7 @@ export async function addItemAction(form: FormData): Promise<void> {
       work_category_id: lotId,
       designation: designation.slice(0, 200),
       note: opt(form, 'note'),
+      ...fromLibrary,
       sort: ((tail?.sort as number | undefined) ?? 0) + 10,
     })
     .select('id')

@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Banner, Card, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary, inputCls, tdCls, thCls } from '@/components/ui'
 import { publishSimulatorAction, saveSimulatorOptionsAction, saveSimulatorRatesAction } from '@/lib/actions/simulator'
 import { requireStaff } from '@/lib/auth'
+import { formatMoney } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { HOUSING_TYPES, canSimulate } from '@/lib/simulator'
 import { getSimulatorConfig } from '@/lib/simulator-data'
@@ -66,7 +67,7 @@ export default async function SimulatorSettingsPage({
         </form>
       </div>
 
-      <form action={saveSimulatorRatesAction} className="grid gap-5">
+      <form action={saveSimulatorRatesAction} className="grid grid-cols-[minmax(0,1fr)] gap-5">
         <input type="hidden" name="locale" value={locale} />
 
         <Card title={t.sim.ratesTitle} hint={t.sim.ratesHint}>
@@ -79,6 +80,8 @@ export default async function SimulatorSettingsPage({
                   <th className={thCls}>{t.sim.secondOeuvre}</th>
                   <th className={thCls}>{t.sim.finitions}</th>
                   <th className={thCls}>{t.sim.labor}</th>
+                  <th className={thCls}>{t.sim.extras}</th>
+                  <th className={thCls}>{t.sim.perM2Total}</th>
                 </tr>
               </thead>
               <tbody>
@@ -93,6 +96,7 @@ export default async function SimulatorSettingsPage({
                           ['so', r?.second_oeuvre_m2, t.sim.secondOeuvre],
                           ['fi', r?.finitions_m2, t.sim.finitions],
                           ['mo', r?.labor_m2, t.sim.labor],
+                          ['fc', r?.extras_m2, t.sim.extras],
                         ] as const
                       ).map(([prefix, value, label]) => (
                         <td key={prefix} className={tdCls}>
@@ -107,6 +111,10 @@ export default async function SimulatorSettingsPage({
                           />
                         </td>
                       ))}
+                      {/* مجموع السطر = سعر المتر المعلَن لهذا المستوى (المحفوظ، لا ما يُكتب الآن) */}
+                      <td className={`${tdCls} num font-bold text-brand`}>
+                        {formatMoney(r ? Math.round((r.gros_oeuvre_m2 + r.second_oeuvre_m2 + r.finitions_m2 + r.labor_m2 + r.extras_m2) * 1000) / 1000 : 0, locale)}
+                      </td>
                     </tr>
                   )
                 })}
@@ -115,11 +123,14 @@ export default async function SimulatorSettingsPage({
           </div>
         </Card>
 
-        <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
           <Card title={t.sim.paramsTitle}>
             <div className="grid gap-3">
-              <Field label={t.sim.extrasRate}>
-                <input id="p-extras" name="extras_rate" inputMode="decimal" dir="ltr" defaultValue={decimal(config.settings.extras_rate)} className={inputCls} />
+              <Field label={t.sim.taxMode}>
+                <select id="p-tax" name="tax_mode" defaultValue={config.settings.tax_mode} className={inputCls}>
+                  <option value="ht">{t.sim.taxHt}</option>
+                  <option value="ttc">{t.sim.taxTtc}</option>
+                </select>
               </Field>
               <Field label={t.sim.floorExtraRate}>
                 <input id="p-floor" name="floor_extra_rate" inputMode="decimal" dir="ltr" defaultValue={decimal(config.settings.floor_extra_rate)} className={inputCls} />

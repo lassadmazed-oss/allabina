@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 type RequestRow = { id: string; ref: string; housing_type: string; governorate_code: string; status: string; created_at: string }
-type NotificationRow = { id: number; request_id: string | null; payload: { ref?: string; status?: string }; read_at: string | null; created_at: string }
+type NotificationRow = { id: number; kind: string; request_id: string | null; payload: { ref?: string; status?: string }; read_at: string | null; created_at: string }
 type SimulationRow = {
   id: string
   housing_type: string
@@ -44,7 +44,7 @@ export default async function CitizenHome({
 
   const [{ data: requestData }, { data: notificationData }, { data: simulationData }, governorates, levels] = await Promise.all([
     sb().from('housing_requests').select('id, ref, housing_type, governorate_code, status, created_at').eq('citizen_id', session.citizenId).order('created_at', { ascending: false }),
-    sb().from('notifications').select('id, request_id, payload, read_at, created_at').eq('user_id', session.userId).order('created_at', { ascending: false }).limit(12),
+    sb().from('notifications').select('id, kind, request_id, payload, read_at, created_at').eq('user_id', session.userId).order('created_at', { ascending: false }).limit(12),
     sb()
       .from('housing_simulations')
       .select('id, housing_type, area_m2, floors, finishing_level_code, result, created_at')
@@ -108,8 +108,8 @@ export default async function CitizenHome({
                 {notifications.map((n) => (
                   <li key={n.id} className={`rounded-lg border px-3 py-2 text-sm ${n.read_at ? 'border-line text-ink-soft' : 'border-gold-light bg-gold-soft font-semibold text-ink'}`}>
                     {n.request_id ? (
-                      <Link href={`${base}/demandes/${n.request_id}`} className="underline-offset-4 hover:underline">
-                        {t.space.notifRequest} <span className="num">{ltr(n.payload.ref ?? '')}</span>: {statusLabel(n.payload.status)}
+                      <Link href={`${base}/demandes/${n.request_id}${n.kind === 'details_request' ? '#complement' : ''}`} className="underline-offset-4 hover:underline">
+                        {t.space.notifRequest} <span className="num">{ltr(n.payload.ref ?? '')}</span>: {n.kind === 'details_request' ? t.space.notifDetails : statusLabel(n.payload.status)}
                       </Link>
                     ) : (
                       statusLabel(n.payload.status)

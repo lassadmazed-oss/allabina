@@ -19,9 +19,23 @@ import { getBudgetRows, getProjectDocuments, priceRequestItems } from '@/lib/ges
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getAllUnits, getGovernorates } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
+import { quoteTotal } from '@/lib/supplier-rfq'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).purchases.title }
+}
+
+type Quote = {
+  id: string
+  ref: string
+  supplier_id: string
+  status: string
+  delivery_days: number | null
+  valid_until: string | null
+  payment_terms: string | null
+  note: string | null
+  submitted_at: string
+  supplier_quote_items: { request_item_id: string; unit_price: number }[]
 }
 
 type Item = {
@@ -117,6 +131,22 @@ export default async function PurchaseRequestPage({
       : Promise.resolve({ data: [] }),
   ])
   const offers = (offerData ?? []) as unknown as Offer[]
+
+  // ── عروض المستشارين على هذا المطلب (من فضائهم): بالأداء وشاملة التسليم
+  const { data: quoteData } = has('prices.read')
+    ? await sb()
+        .from('supplier_quotes')
+        .select('id, ref, supplier_id, status, delivery_days, valid_until, payment_terms, note, submitted_at, supplier_quote_items(request_item_id, unit_price)')
+        .eq('request_id', id)
+    : { data: [] }
+  const quotes = (quoteData ?? []) as unknown as Quote[]
+  const quoteRows = suppliers
+    .filter((s) => consulted.has(s.id))
+    .map((s) => {
+      const quote = quotes.find((q) => q.supplier_id === s.id) ?? null
+      const prices = new Map((quote?.supplier_quote_items ?? []).map((l) => [l.request_item_id, Number(l.unit_price)]))
+      return { supplier: s, quote, ...quoteTotal(items, prices) }
+    })
   // بعد الإرسال: الرقم المحفوظ يومها هو ما فُحص به
   const estimated = status === 'draft' || request.estimated_amount === null ? pricing.amount : Number(request.estimated_amount)
   const lotId = request.work_category_id as string | null
@@ -394,7 +424,64 @@ export default async function PurchaseRequestPage({
         )}
       </Card>
 
-      {/* ── 3. مقارنة العروض ── */}
+      {/* ── 3. عروض المستشارين على هذا المطلب (§4.3: لا اختيار آلي) ── */}
+      {status !== 'draft' && quoteRows.length > 0 && has('prices.read') && (
+        <Card title={t.purchases.quotes} hint={`${t.purchases.quotesHint} ${t.purchases.quoteUsed}`} className="mt-5">
+          <div id="quotes" className="table-wrap scroll-mt-4">
+            <table>
+              <thead>
+                <tr>
+                  <th className={thCls}>{t.purchases.supplier}</th>
+                  <th className={thCls}>{t.portal.quoteTotal}</th>
+                  <th className={thCls}>{t.purchases.coverage}</th>
+                  <th className={thCls}>{t.purchases.quoteDelivery}</th>
+                  <th className={thCls}>{t.portal.validUntil}</th>
+                  <th className={thCls}>{t.suppliers.paymentTerms}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {quoteRows.map(({ supplier, quote, total, covered }) => (
+                  <tr key={supplier.id}>
+                    <td className={tdCls}>
+                      <span className="font-semibold">{supplier.company_name}</span>
+                      {quote && <span className="ms-2 text-xs text-faint">{ltr(quote.ref)}</span>}
+                      {quote?.status === 'accepted' && (
+                        <span className="ms-2">
+                          <Pill tone="green">{t.portal.quoteStatus.accepted}</Pill>
+                        </span>
+                      )}
+                      {quote?.note && <span className="mt-0.5 block text-xs text-muted">{quote.note}</span>}
+                    </td>
+                    {quote ? (
+                      <>
+                        <td className={`${tdCls} num font-bold text-brand`}>{formatMoney(total, locale)}</td>
+                        <td className={`${tdCls} num ${covered < items.length ? 'font-semibold text-warn' : ''}`}>{ltr(`${covered} / ${items.length}`)}</td>
+                        <td className={`${tdCls} whitespace-nowrap`}>
+                          {quote.delivery_days !== null ? (
+                            <>
+                              <span className="num">{formatNumber(quote.delivery_days)}</span> {t.purchases.days}
+                            </>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
+                        <td className={`${tdCls} text-muted`}>{formatDate(quote.valid_until)}</td>
+                        <td className={`${tdCls} text-muted`}>{quote.payment_terms ?? '—'}</td>
+                      </>
+                    ) : (
+                      <td colSpan={5} className={`${tdCls} text-faint`}>
+                        {t.purchases.noQuote}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+
+      {/* ── 3 مكرّر. أسعار الكاتالوج المصادَق عليها، مادّةً مادّة ── */}
       {items.length > 0 && has('prices.read') && (
         <Card title={t.purchases.offers} hint={t.purchases.offersHint} className="mt-5">
           <div className="grid min-w-0 gap-4">

@@ -1,0 +1,83 @@
+import Link from 'next/link'
+import ModelForm from '@/components/ModelForm'
+import { OfferStatusPill } from '@/components/status'
+import { Card, Empty, Flash, PageHeader, btnGhost } from '@/components/ui'
+import { requireStaff } from '@/lib/auth'
+import { formatQuantity, ltr } from '@/lib/format'
+import { getDict, toLocale } from '@/lib/i18n'
+import { getAllModels } from '@/lib/model-queries'
+import { coverOf } from '@/lib/models'
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: getDict(toLocale((await params).locale)).models.adminTitle }
+}
+
+/** نماذج المساكن: كلّ ما يراه الزائر في صفحة النماذج يُدار من هنا */
+export default async function ModelsAdminPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>
+  searchParams: Promise<{ ok?: string; err?: string }>
+}) {
+  const locale = toLocale((await params).locale)
+  const sp = await searchParams
+  const t = getDict(locale)
+  const session = await requireStaff(locale, 'citizens.read')
+  const canManage = session.permissions.has('citizens.manage')
+  const base = `/${locale}/admin/modeles`
+  const models = await getAllModels()
+
+  return (
+    <>
+      <PageHeader
+        title={t.models.adminTitle}
+        lede={t.models.adminLede}
+        action={
+          <Link href={`/${locale}/modeles`} className={btnGhost}>
+            {t.models.seePublic}
+          </Link>
+        }
+      />
+      <Flash ok={sp.ok} err={sp.err} t={t} />
+
+      {models.length === 0 ? (
+        <Empty>{t.models.adminEmpty}</Empty>
+      ) : (
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {models.map((m) => {
+            const cover = coverOf(m.images)
+            return (
+              <li key={m.id}>
+                <Link href={`${base}/${m.id}`} className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface transition hover:border-brand">
+                  <div className="aspect-[3/2] bg-brand-soft">
+                    {cover && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={`/api/files/model/${cover.id}`} alt="" loading="lazy" className="size-full object-cover" />
+                    )}
+                  </div>
+                  <div className="flex flex-1 flex-col gap-1 p-3">
+                    <span className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs text-faint">{ltr(m.ref)}</span>
+                      <OfferStatusPill status={m.status} t={t} />
+                    </span>
+                    <span className="font-semibold text-brand">{locale === 'fr' ? m.title_fr : m.title_ar}</span>
+                    <span className="text-sm text-muted">
+                      <span className="num">{formatQuantity(m.area_m2)}</span> {t.projects.squareMeters} · {t.models.images}: <span className="num">{formatQuantity(m.images.length)}</span>
+                    </span>
+                  </div>
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
+      {canManage && (
+        <Card title={t.models.new} className="mt-6">
+          <ModelForm locale={locale} t={t} />
+        </Card>
+      )}
+    </>
+  )
+}

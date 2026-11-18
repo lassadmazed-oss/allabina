@@ -96,7 +96,7 @@ describe('سجلّ التدقيق يُقرأ بلغة الناس', () => {
     .join('\n')
 
   it('كلّ عملية تُسجَّل لها اسم بالعربية والفرنسية', () => {
-    const literal = [...code.matchAll(/'((?:category|material|price|supplier|user|unit|conversion|role|project|lot|estimate|rate|labor|budget|purchase|expense|document|citizen|request|simulator)\.[a-z_]+)'/g)].map((m) => m[1])
+    const literal = [...code.matchAll(/'((?:category|material|price|supplier|user|unit|conversion|role|project|lot|estimate|rate|labor|budget|purchase|expense|document|citizen|request|simulator|workitem|offer|model)\.[a-z_]+)'/g)].map((m) => m[1])
     expect(literal.length).toBeGreaterThan(15)
     for (const action of new Set(literal)) {
       expect(ar.journal.actions, action).toHaveProperty([action])

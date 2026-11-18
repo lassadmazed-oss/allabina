@@ -142,7 +142,10 @@ export default async function CitizenPage({
       {/* ── الوضعية العائلية والمالية: لا تُعرض ولا تُقرأ بلا صلاحيتها ── */}
       {canFinance && (
         <Card title={t.citizens.finance} hint={t.citizens.financeHint} className="mt-5 border-gold-light/60">
-          <form id="finance" action={saveFinancialProfileAction} className="grid scroll-mt-4 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {/* مطويّة ما دامت فارغة: الملفّ يبدأ بالمختصر، وهذه تُعمَّر حين يصير جدّياً */}
+          <details id="finance" open={!!profile} className="scroll-mt-4">
+            <summary className="mb-3 cursor-pointer text-sm font-semibold text-brand">{profile ? t.common.edit : t.citizens.financeLater}</summary>
+          <form action={saveFinancialProfileAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="citizen_id" value={id} />
             <Field label={t.citizens.familyStatus} optional={t.common.optional}>
@@ -176,6 +179,7 @@ export default async function CitizenPage({
               </button>
             </div>
           </form>
+          </details>
 
           {summary && summary.household > 0 && (
             <div className="mt-4 border-t border-line pt-4">

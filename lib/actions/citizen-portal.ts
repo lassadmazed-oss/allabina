@@ -205,11 +205,19 @@ export async function saveMyProfileAction(form: FormData): Promise<void> {
   redirect(withFlash(page, 'ok', 'saved'))
 }
 
-/** وضعيته العائلية والمالية كما يصرّح بها هو (§9) */
-export async function saveMyFinanceAction(form: FormData): Promise<void> {
+/**
+ * النموذج التكميلي (§9): الوضعية العائلية والمالية كما يصرّح بها هو — حين
+ * يطلبها الفريق لمطلبٍ صار جدّياً، لا عند الإيداع (قرار 17/11/2026).
+ *
+ * القاعدة ترفض الكتابة إن لم تُطلب التكملة لهذا المطلب، أو لم يكن مطلبه.
+ */
+export async function submitComplementAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await requireCitizen(locale)
-  const page = `/${locale}/citoyen/profil`
+  const requestId = str(form, 'request_id')
+  if (!isUuid(requestId)) redirect(withFlash(`/${locale}/citoyen`, 'err', 'not_found'))
+  const tracking = `/${locale}/citoyen/demandes/${requestId}`
+  const page = `${tracking}/complement`
 
   const amount = (key: string): number | null | 'bad' => {
     const raw = str(form, key)
@@ -225,16 +233,26 @@ export async function saveMyFinanceAction(form: FormData): Promise<void> {
   if (dependents !== null && (!Number.isFinite(dependents) || dependents < 0 || dependents > 30)) redirect(withFlash(page, 'err', 'quantity_invalid'))
   if (Object.values(values).includes('bad')) redirect(withFlash(page, 'err', 'amount_invalid'))
 
-  const { error } = await sb()
-    .from('financial_profiles')
-    .upsert(
-      { citizen_id: session.citizenId, family_status: family || null, dependents, ...values, updated_by: session.userId, updated_at: new Date().toISOString() },
-      { onConflict: 'citizen_id' }
-    )
-  if (error) redirect(withFlash(page, 'err', 'generic'))
+  const { error } = await sb().rpc('submit_citizen_details', {
+    p_request: requestId,
+    p_citizen: session.citizenId,
+    p_family: family || null,
+    p_dependents: dependents,
+    p_income: values.income,
+    p_spouse_income: values.spouse_income,
+    p_charges: values.charges,
+    p_contribution: values.personal_contribution,
+    p_actor: session.userId,
+  })
+  if (error) {
+    const code = error.message.includes('not requested') ? 'details_not_requested' : error.message.includes('closed') ? 'request_closed' : error.message.includes('not found') ? 'not_found' : 'generic'
+    redirect(withFlash(code === 'not_found' ? `/${locale}/citoyen` : tracking, 'err', code))
+  }
 
-  revalidatePath(page)
-  redirect(`${withFlash(page, 'ok', 'saved')}#finance`)
+  // السجلّ يشهد أنّه كمّل — ولا يحمل أرقامه
+  await audit(session, 'request.details_submit', 'housing_request', requestId)
+  revalidatePath(tracking)
+  redirect(withFlash(tracking, 'ok', 'details_submitted'))
 }
 
 export async function changeMyPasswordAction(form: FormData): Promise<void> {
@@ -303,6 +321,8 @@ export async function depositRequestAction(form: FormData): Promise<void> {
   const area = areaRaw ? parseDecimal(areaRaw) : null
   const level = str(form, 'finishing_level_code')
   const simulationId = str(form, 'simulation_id')
+  const offerId = str(form, 'offer_id')
+  const modelId = str(form, 'model_id')
   if (!isHousingType(type)) redirect(withFlash(page, 'err', 'housing_type'))
   if (!governorate) redirect(withFlash(page, 'err', 'zone_required'))
   if (areaRaw && (area === null || area <= 0 || area > 100000)) redirect(withFlash(page, 'err', 'area_invalid'))
@@ -312,6 +332,20 @@ export async function depositRequestAction(form: FormData): Promise<void> {
     if (!isUuid(simulationId)) redirect(withFlash(page, 'err', 'not_found'))
     const { data: mine } = await sb().from('housing_simulations').select('id').eq('id', simulationId).eq('citizen_id', session.citizenId).maybeSingle()
     if (!mine) redirect(withFlash(page, 'err', 'not_found'))
+  }
+
+  // العرض الذي جاء منه: منشورٌ فعلاً
+  if (offerId) {
+    if (!isUuid(offerId)) redirect(withFlash(page, 'err', 'not_found'))
+    const { data: offer } = await sb().from('housing_offers').select('id').eq('id', offerId).eq('status', 'published').maybeSingle()
+    if (!offer) redirect(withFlash(page, 'err', 'not_found'))
+  }
+
+  // النموذج الذي أعجبه: منشورٌ فعلاً
+  if (modelId) {
+    if (!isUuid(modelId)) redirect(withFlash(page, 'err', 'not_found'))
+    const { data: model } = await sb().from('house_models').select('id').eq('id', modelId).eq('status', 'published').maybeSingle()
+    if (!model) redirect(withFlash(page, 'err', 'not_found'))
   }
 
   const { data, error } = await sb().rpc('create_housing_request', {
@@ -324,7 +358,13 @@ export async function depositRequestAction(form: FormData): Promise<void> {
     p_actor: session.userId,
   })
   if (error || !data) redirect(withFlash(page, 'err', 'generic'))
-  if (simulationId) await sb().from('housing_requests').update({ simulation_id: simulationId }).eq('id', data).eq('citizen_id', session.citizenId)
+  if (simulationId || offerId || modelId) {
+    await sb()
+      .from('housing_requests')
+      .update({ ...(simulationId ? { simulation_id: simulationId } : {}), ...(offerId ? { offer_id: offerId } : {}), ...(modelId ? { model_id: modelId } : {}) })
+      .eq('id', data)
+      .eq('citizen_id', session.citizenId)
+  }
 
   await audit(session, 'request.deposit', 'housing_request', String(data))
   redirect(withFlash(`/${locale}/citoyen/demandes/${data}`, 'ok', 'request_deposited'))

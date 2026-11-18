@@ -6,6 +6,7 @@ import {
   addHistoryNoteAction,
   decideHousingRequestAction,
   moveHousingRequestAction,
+  requestCitizenDetailsAction,
   saveHousingRequestAction,
   uploadApplicationDocumentAction,
 } from '@/lib/actions/citizens'
@@ -60,7 +61,7 @@ export default async function HousingRequestPage({
     sb()
       .from('housing_requests')
       .select(
-        '*, citizens(id, ref, full_name, phone), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), decider:users!housing_requests_decided_by_fkey(full_name), projects(id, ref, name), housing_simulations(area_m2, floors, result)'
+        '*, citizens(id, ref, full_name, phone, user_id), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), decider:users!housing_requests_decided_by_fkey(full_name), projects(id, ref, name), housing_simulations(area_m2, floors, result), housing_offers(id, ref, title_ar, title_fr), house_models(id, ref, title_ar, title_fr)'
       )
       .eq('id', id)
       .maybeSingle(),
@@ -79,10 +80,12 @@ export default async function HousingRequestPage({
   ])
   if (!request) notFound()
 
-  const citizen = request.citizens as unknown as { id: string; ref: string; full_name: string; phone: string }
+  const citizen = request.citizens as unknown as { id: string; ref: string; full_name: string; phone: string; user_id: string | null }
   const project = request.projects as unknown as { id: string; ref: string; name: string } | null
   // محاكاة أرفقها المواطن بمطلبه (§6.3): ما حسبه هو — تقدير، لا ديفي
   const simulation = request.housing_simulations as unknown as { area_m2: number; floors: number; result: { low?: number; high?: number } } | null
+  const offer = request.housing_offers as unknown as { id: string; ref: string; title_ar: string; title_fr: string } | null
+  const model = request.house_models as unknown as { id: string; ref: string; title_ar: string; title_fr: string } | null
   const history = (historyData ?? []) as unknown as History[]
   const documents = (documentData ?? []) as Doc[]
   const projects = (projectData ?? []) as { id: string; ref: string; name: string }[]
@@ -139,6 +142,28 @@ export default async function HousingRequestPage({
                 <dt className="text-xs text-muted">{t.requests.governorate}</dt>
                 <dd className="font-semibold">{nameOf(locale, request.governorates as { name_ar: string; name_fr: string } | null)}</dd>
               </div>
+              {model && (
+                <div className="col-span-2 sm:col-span-3">
+                  <dt className="text-xs text-muted">{t.models.attached}</dt>
+                  <dd>
+                    <Link href={`/${locale}/admin/modeles/${model.id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
+                      {locale === 'fr' ? model.title_fr : model.title_ar}
+                    </Link>
+                    <span className="ms-2 text-xs text-faint">{ltr(model.ref)}</span>
+                  </dd>
+                </div>
+              )}
+              {offer && (
+                <div className="col-span-2 sm:col-span-3">
+                  <dt className="text-xs text-muted">{t.offers.attached}</dt>
+                  <dd>
+                    <Link href={`/${locale}/admin/offres/${offer.id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
+                      {locale === 'fr' ? offer.title_fr : offer.title_ar}
+                    </Link>
+                    <span className="ms-2 text-xs text-faint">{ltr(offer.ref)}</span>
+                  </dd>
+                </div>
+              )}
               {simulation && (
                 <div className="col-span-2 sm:col-span-3">
                   <dt className="text-xs text-muted">{t.space.attachedSimulation}</dt>
@@ -314,6 +339,47 @@ export default async function HousingRequestPage({
               </form>
             </Card>
           )}
+
+          {/* ── تكملة المعطيات: تُطلب حين يصير الملفّ جدّياً، لا عند الإيداع ── */}
+          <Card title={t.requests.complement} hint={t.requests.complementHint}>
+            <div id="complement" className="scroll-mt-4">
+              {!request.details_requested_at ? (
+                <p className="text-sm text-muted">{t.requests.complementNone}</p>
+              ) : request.details_submitted_at ? (
+                <Banner tone="ok">
+                  {t.requests.complementReceived} {formatDate(request.details_submitted_at)}
+                </Banner>
+              ) : (
+                <Banner tone="warn">
+                  {t.requests.complementWaiting} {formatDate(request.details_requested_at)}
+                </Banner>
+              )}
+              {request.details_requested_at && request.details_note && <p className="mt-2 text-sm text-ink-soft">{request.details_note}</p>}
+              {request.details_submitted_at && canFinance && (
+                <p className="mt-2 text-sm">
+                  <Link href={`/${locale}/admin/citoyens/${citizen.id}#finance`} className="font-semibold text-brand underline underline-offset-4">
+                    {t.citizens.finance}
+                  </Link>
+                </p>
+              )}
+
+              {canManage && open && (
+                <form action={requestCitizenDetailsAction} className="mt-4 grid gap-3 border-t border-line pt-4">
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="request_id" value={id} />
+                  <Field label={t.requests.complementNote} optional={t.common.optional}>
+                    <textarea id="cd-note" name="note" rows={2} maxLength={500} defaultValue={request.details_note ?? ''} className={inputCls} />
+                  </Field>
+                  {!citizen.user_id && <p className="text-xs leading-6 text-warn">{t.requests.noAccountHint}</p>}
+                  <div>
+                    <button type="submit" className={btnGhost}>
+                      {request.details_requested_at ? t.requests.askAgain : t.requests.askComplement}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          </Card>
 
           {/* ── التاريخ ── */}
           <Card title={t.requests.history}>

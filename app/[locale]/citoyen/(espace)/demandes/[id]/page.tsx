@@ -57,7 +57,7 @@ export default async function MyRequestPage({
 
   const { data: request } = await sb()
     .from('housing_requests')
-    .select('id, ref, housing_type, governorate_code, desired_area_m2, finishing_level_code, description, status, decision_note, decided_at, simulation_id, created_at')
+    .select('id, ref, housing_type, governorate_code, desired_area_m2, finishing_level_code, description, status, decision_note, decided_at, simulation_id, created_at, details_requested_at, details_note, details_submitted_at')
     .eq('id', id)
     .eq('citizen_id', session.citizenId)
     .maybeSingle()
@@ -139,6 +139,30 @@ export default async function MyRequestPage({
           })}
         </ol>
 
+        {/* ── الفريق يطلب تكملة المعطيات: النموذج التكميلي ── */}
+        {request.details_requested_at && citizenCanUpload(status) && (
+          <div id="complement" className="mt-4 scroll-mt-4 rounded-lg border border-gold-light bg-gold-soft px-4 py-3">
+            {request.details_submitted_at ? (
+              <p className="flex flex-wrap items-center justify-between gap-3 text-sm text-ink">
+                <span>
+                  {t.space.complementDone} {formatDate(request.details_submitted_at)}
+                </span>
+                <Link href={`/${locale}/citoyen/demandes/${id}/complement`} className="font-semibold text-brand underline underline-offset-4">
+                  {t.common.edit}
+                </Link>
+              </p>
+            ) : (
+              <>
+                <p className="text-sm font-bold text-brand-deep">{t.space.complementAsked}</p>
+                {request.details_note && <p className="mt-1 text-sm text-ink">{request.details_note}</p>}
+                <Link href={`/${locale}/citoyen/demandes/${id}/complement`} className={`${btnPrimary} mt-3`}>
+                  {t.space.complementCta}
+                </Link>
+              </>
+            )}
+          </div>
+        )}
+
         {teamNote && (
           <div className="mt-4">
             <p className="mb-1 text-xs font-semibold text-muted">{t.space.teamNote}</p>
@@ -202,9 +226,15 @@ export default async function MyRequestPage({
                   <li key={h.id} className="border-b border-line pb-2 text-sm">
                     <span className="text-xs text-faint">{formatDate(h.created_at)}</span>
                     <span className="ms-2 font-semibold">
-                      {h.kind === 'status' ? (statusLabels[h.to_status ?? ''] ?? h.to_status) : `${t.requests.historyKinds.document}: ${h.note ?? ''}`}
+                      {h.kind === 'status'
+                        ? (statusLabels[h.to_status ?? ''] ?? h.to_status)
+                        : h.kind === 'document'
+                          ? `${t.requests.historyKinds.document}: ${h.note ?? ''}`
+                          : h.kind === 'details_request'
+                            ? t.space.historyDetailsRequest
+                            : t.space.historyDetailsSubmitted}
                     </span>
-                    {h.kind === 'status' && h.note && <span className="mt-0.5 block text-ink-soft">{h.note}</span>}
+                    {(h.kind === 'status' || h.kind === 'details_request') && h.note && <span className="mt-0.5 block text-ink-soft">{h.note}</span>}
                   </li>
                 ))}
               </ol>

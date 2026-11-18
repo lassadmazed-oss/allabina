@@ -122,9 +122,19 @@ export type HistoryRow = {
  */
 export function citizenVisibleHistory<T extends HistoryRow>(rows: readonly T[]): T[] {
   return rows
-    .filter((r) => r.kind === 'status' || r.kind === 'document')
+    .filter((r) => CITIZEN_HISTORY_KINDS.includes(r.kind))
     .map((r) => (r.kind === 'status' && !(r.to_status && needsNote(r.to_status)) ? { ...r, note: null } : r))
 }
+
+/**
+ * سطور التاريخ التي تخصّ المواطن: حالة مطلبه، وثائقه، وطلب تكملة معطياته
+ * وجوابه عنه. ملاحظة طلب التكملة كُتبت له، فتصله.
+ */
+export const CITIZEN_HISTORY_KINDS: readonly string[] = ['status', 'document', 'details_request', 'details_submitted']
+
+/** هل ينتظر الفريق تكملة المعطيات من المواطن؟ */
+export const awaitsDetails = (r: { details_requested_at: string | null; details_submitted_at: string | null; status: string }): boolean =>
+  !!r.details_requested_at && !r.details_submitted_at && isOpenRequest(r.status)
 
 /** وثيقة يرفعها المواطن على مطلبه: ما دام المطلب مفتوحاً */
 export const citizenCanUpload = (status: string): boolean => isOpenRequest(status)

@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireSupplier } from '@/lib/auth'
 import { titleFromFilename } from '@/lib/files'
+import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, str, todayIso, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { readPriceForm } from '@/lib/prices'
@@ -368,4 +369,75 @@ export async function deleteProductDocumentAction(form: FormData): Promise<void>
   })
   revalidatePath(page)
   redirect(withFlash(page, 'ok', 'document_removed'))
+}
+
+// ───────────────────────────────────────── طلبات الأسعار (§2.3 · §4.2)
+
+/**
+ * عرض المزوّد على طلب سعر — أو تعديله ما دام المطلب مفتوحاً.
+ *
+ * الأسعار بالأداء وشاملة التسليم. خانة سعر فارغة = مادّة لا يعرضها. والقاعدة
+ * (submit_supplier_quote) ترفض من لم يُستشَر، والمطلب المغلق، والعرض المقرَّر
+ * فيه: الفحص هنا للرسالة، والقفل هناك.
+ */
+export async function submitQuoteAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const list = `/${locale}/fournisseur/demandes`
+  const requestId = str(form, 'request_id')
+  if (!isUuid(requestId)) redirect(withFlash(list, 'err', 'not_found'))
+  const page = `${list}/${requestId}`
+  if (session.supplierStatus !== 'active') redirect(withFlash(page, 'err', 'supplier_inactive'))
+
+  const lines: { item: string; price: number }[] = []
+  for (const [key, value] of form.entries()) {
+    if (!key.startsWith('price_') || typeof value !== 'string' || !value.trim()) continue
+    const item = key.slice(6)
+    const price = parseDecimal(value)
+    if (!isUuid(item) || price === null || price <= 0 || price > 10_000_000) redirect(withFlash(page, 'err', 'amount_invalid'))
+    lines.push({ item, price })
+  }
+  if (lines.length === 0) redirect(withFlash(page, 'err', 'quote_empty'))
+
+  const daysRaw = str(form, 'delivery_days')
+  const days = daysRaw ? Number.parseInt(daysRaw, 10) : null
+  if (days !== null && (!Number.isFinite(days) || days < 0 || days > 365)) redirect(withFlash(page, 'err', 'days_invalid'))
+  const validUntil = str(form, 'valid_until')
+  if (validUntil && (!/^\d{4}-\d{2}-\d{2}$/.test(validUntil) || validUntil < todayIso())) redirect(withFlash(page, 'err', 'date_invalid'))
+
+  const { data, error } = await sb().rpc('submit_supplier_quote', {
+    p_request: requestId,
+    p_supplier: session.supplierId,
+    p_delivery_days: days,
+    p_valid_until: validUntil || null,
+    p_payment_terms: str(form, 'payment_terms').slice(0, 300) || null,
+    p_note: str(form, 'note').slice(0, 1000) || null,
+    p_lines: lines,
+    p_actor: session.userId,
+  })
+  if (error || !data) {
+    const message = error?.message ?? ''
+    const code = message.includes('not found')
+      ? 'not_found'
+      : message.includes('closed') || message.includes('decided')
+        ? 'quote_closed'
+        : message.includes('not active')
+          ? 'supplier_inactive'
+          : message.includes('empty')
+            ? 'quote_empty'
+            : 'generic'
+    redirect(withFlash(code === 'not_found' ? list : page, 'err', code))
+  }
+
+  await audit(session, 'supplier.quote', 'supplier_quote', String(data), { after: { request: requestId, lines: lines.length } })
+  revalidatePath(page)
+  redirect(withFlash(page, 'ok', 'quote_sent'))
+}
+
+export async function markSupplierNotificationsReadAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  await sb().from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', session.userId).is('read_at', null)
+  revalidatePath(`/${locale}/fournisseur`)
+  redirect(`/${locale}/fournisseur`)
 }

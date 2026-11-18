@@ -1,0 +1,212 @@
+import { Banner, Card, Empty, Field, Flash, PageHeader, btnPrimary, inputCls, tdCls, thCls } from '@/components/ui'
+import { saveWorkItemAction, saveWorkItemPricesAction } from '@/lib/actions/work-items'
+import { requireStaff } from '@/lib/auth'
+import { getLots } from '@/lib/estimates'
+import { formatMoney, ltr } from '@/lib/format'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { sb } from '@/lib/supabase'
+import { WORK_ITEM_UNITS, midRange } from '@/lib/work-items'
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: getDict(toLocale((await params).locale)).postes.title }
+}
+
+type Row = {
+  id: string
+  code: string
+  work_category_id: string
+  name_ar: string
+  name_fr: string
+  unit: string
+  labor_min: number | null
+  labor_max: number | null
+  labor_rate: number | null
+  is_active: boolean
+  sort: number
+}
+
+const decimal = (n: number | null): string => (n === null ? '' : String(Number(n)).replace('.', ','))
+const cell = `${inputCls} w-24`
+
+/**
+ * مكتبة البنود (§5.3): قائمة صاحب المشروع لأسعار اليد العاملة، بيده.
+ * كلّ الأسعار في نموذج واحد وزرّ واحد — المدى، السعر المعتمَد، ومفعَّل أم لا.
+ */
+export default async function WorkItemsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>
+  searchParams: Promise<{ ok?: string; err?: string }>
+}) {
+  const locale = toLocale((await params).locale)
+  const sp = await searchParams
+  const t = getDict(locale)
+  const session = await requireStaff(locale, 'estimates.read')
+  const canManage = session.permissions.has('rates.manage')
+
+  const [lots, { data }] = await Promise.all([
+    getLots(),
+    sb().from('work_items').select('id, code, work_category_id, name_ar, name_fr, unit, labor_min, labor_max, labor_rate, is_active, sort').order('sort'),
+  ])
+  const rows = ((data ?? []) as Row[]).map((r) => ({
+    ...r,
+    labor_min: r.labor_min === null ? null : Number(r.labor_min),
+    labor_max: r.labor_max === null ? null : Number(r.labor_max),
+    labor_rate: r.labor_rate === null ? null : Number(r.labor_rate),
+  }))
+  const units = t.rates.units as Record<string, string>
+  const groups = lots.map((lot) => ({ lot, items: rows.filter((r) => r.work_category_id === lot.id) })).filter((g) => g.items.length > 0)
+
+  return (
+    <>
+      <PageHeader title={t.postes.title} lede={t.postes.lede} />
+      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <div className="mb-5">
+        <Banner tone="info">{t.postes.sourceNote}</Banner>
+      </div>
+
+      {rows.length === 0 ? (
+        <Empty>{t.postes.empty}</Empty>
+      ) : (
+        <form action={saveWorkItemPricesAction} className="grid grid-cols-[minmax(0,1fr)] gap-5">
+          <input type="hidden" name="locale" value={locale} />
+          {groups.map(({ lot, items }) => (
+            <Card key={lot.id} title={nameOf(locale, lot)}>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th className={thCls}>{t.postes.code}</th>
+                      <th className={`${thCls} w-full`}>{t.postes.item}</th>
+                      <th className={thCls}>{t.postes.unit}</th>
+                      <th className={thCls}>{t.postes.min}</th>
+                      <th className={thCls}>{t.postes.max}</th>
+                      <th className={thCls}>{t.postes.retained}</th>
+                      <th className={thCls}>{t.common.active}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.map((r) => {
+                      const mid = midRange(r)
+                      const name = nameOf(locale, r)
+                      return (
+                        <tr key={r.id} className={r.is_active ? '' : 'opacity-60'}>
+                          <td className={`${tdCls} num text-xs text-muted`}>
+                            {ltr(r.code)}
+                            <input type="hidden" name={`seen_${r.id}`} value="1" />
+                          </td>
+                          <td className={`${tdCls} min-w-56`}>{name}</td>
+                          <td className={`${tdCls} whitespace-nowrap text-muted`}>{units[r.unit] ?? r.unit}</td>
+                          {canManage ? (
+                            <>
+                              <td className={tdCls}>
+                                <input id={`min-${r.code}`} name={`min_${r.id}`} inputMode="decimal" dir="ltr" aria-label={`${t.postes.min} — ${name}`} defaultValue={decimal(r.labor_min)} className={cell} />
+                              </td>
+                              <td className={tdCls}>
+                                <input id={`max-${r.code}`} name={`max_${r.id}`} inputMode="decimal" dir="ltr" aria-label={`${t.postes.max} — ${name}`} defaultValue={decimal(r.labor_max)} className={cell} />
+                              </td>
+                              <td className={tdCls}>
+                                <input
+                                  id={`rate-${r.code}`}
+                                  name={`rate_${r.id}`}
+                                  inputMode="decimal"
+                                  dir="ltr"
+                                  aria-label={`${t.postes.retained} — ${name}`}
+                                  defaultValue={decimal(r.labor_rate)}
+                                  placeholder={mid === null ? '' : decimal(mid)}
+                                  className={`${cell} ${r.labor_rate !== null ? 'border-gold-light font-semibold' : ''}`}
+                                />
+                              </td>
+                              <td className={tdCls}>
+                                <input id={`active-${r.code}`} name={`active_${r.id}`} type="checkbox" defaultChecked={r.is_active} aria-label={`${t.common.active} — ${name}`} className="size-4 accent-brand" />
+                              </td>
+                            </>
+                          ) : (
+                            <>
+                              <td className={`${tdCls} num`}>{r.labor_min === null ? '—' : formatMoney(r.labor_min, locale)}</td>
+                              <td className={`${tdCls} num`}>{r.labor_max === null ? '—' : formatMoney(r.labor_max, locale)}</td>
+                              <td className={`${tdCls} num font-semibold`}>
+                                {r.labor_rate !== null ? formatMoney(r.labor_rate, locale) : mid !== null ? <span className="font-normal text-muted">{formatMoney(mid, locale)}</span> : '—'}
+                              </td>
+                              <td className={`${tdCls} text-muted`}>{r.is_active ? t.common.yes : t.common.no}</td>
+                            </>
+                          )}
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          ))}
+          {canManage && (
+            <div className="sticky bottom-3 z-10">
+              <button type="submit" className={`${btnPrimary} shadow-lg`}>
+                {t.common.save}
+              </button>
+            </div>
+          )}
+        </form>
+      )}
+
+      {canManage && (
+        <Card title={t.postes.newTitle} className="mt-6">
+          <form action={saveWorkItemAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <input type="hidden" name="locale" value={locale} />
+            <Field label={t.postes.code}>
+              <input id="wi-code" name="code" dir="ltr" required maxLength={20} placeholder="7.1" className={inputCls} />
+            </Field>
+            <Field label={t.estimates.lot}>
+              <select id="wi-lot" name="work_category_id" required defaultValue="" className={inputCls}>
+                <option value="" disabled>
+                  —
+                </option>
+                {lots
+                  .filter((l) => l.is_active)
+                  .map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {nameOf(locale, l)}
+                    </option>
+                  ))}
+              </select>
+            </Field>
+            <Field label={t.postes.unit}>
+              <select id="wi-unit" name="unit" required defaultValue="m2" className={inputCls}>
+                {WORK_ITEM_UNITS.map((u) => (
+                  <option key={u} value={u}>
+                    {units[u] ?? u}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={t.postes.retained} optional={t.common.optional}>
+              <input id="wi-rate" name="labor_rate" inputMode="decimal" dir="ltr" className={inputCls} />
+            </Field>
+            <div className="sm:col-span-2">
+              <Field label={t.categories.nameAr}>
+                <input id="wi-name-ar" name="name_ar" required minLength={2} maxLength={200} dir="rtl" className={inputCls} />
+              </Field>
+            </div>
+            <div className="sm:col-span-2">
+              <Field label={t.categories.nameFr}>
+                <input id="wi-name-fr" name="name_fr" required minLength={2} maxLength={200} dir="ltr" className={inputCls} />
+              </Field>
+            </div>
+            <Field label={t.postes.min} optional={t.common.optional}>
+              <input id="wi-min" name="labor_min" inputMode="decimal" dir="ltr" className={inputCls} />
+            </Field>
+            <Field label={t.postes.max} optional={t.common.optional}>
+              <input id="wi-max" name="labor_max" inputMode="decimal" dir="ltr" className={inputCls} />
+            </Field>
+            <div className="sm:col-span-2 lg:col-span-4">
+              <button type="submit" className={btnPrimary}>
+                {t.common.add}
+              </button>
+            </div>
+          </form>
+        </Card>
+      )}
+    </>
+  )
+}

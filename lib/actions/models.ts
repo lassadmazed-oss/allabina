@@ -1,0 +1,166 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+import { audit } from '@/lib/audit'
+import { requireStaff } from '@/lib/auth'
+import { isHousingType } from '@/lib/citizens'
+import { parseDecimal } from '@/lib/format'
+import { isUuid, opt, slugify, str, withFlash } from '@/lib/form'
+import { toLocale } from '@/lib/i18n'
+import { MODEL_SLUG, MODEL_STATUSES, isModelImageKind } from '@/lib/models'
+import { fileOf, removeStored, storeUpload } from '@/lib/storage'
+import { sb } from '@/lib/supabase'
+
+/**
+ * نماذج المساكن — أمثلة بصور 3D و2D حسب المساحة، تكتبها الإدارة وتنشرها.
+ *
+ * بصلاحية معالجة مطالب المواطنين، كالعروض السكنية: من يستقبل المطالب هو
+ * من يعرض الأمثلة. والصفحة العمومية لا تعرض إلّا المنشور.
+ */
+
+const MAX_IMAGES = 12
+
+const whole = (form: FormData, key: string, min: number, max: number): number | null | 'bad' => {
+  const raw = str(form, key)
+  if (!raw) return null
+  const n = Number.parseInt(raw, 10)
+  return Number.isFinite(n) && n >= min && n <= max ? n : 'bad'
+}
+
+export async function saveModelAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'citizens.manage')
+  const base = `/${locale}/admin/modeles`
+
+  const id = str(form, 'id')
+  if (id && !isUuid(id)) redirect(withFlash(base, 'err', 'not_found'))
+  const page = id ? `${base}/${id}` : base
+
+  const titleAr = str(form, 'title_ar')
+  const titleFr = str(form, 'title_fr')
+  const type = str(form, 'housing_type')
+  const area = parseDecimal(str(form, 'area_m2'))
+  const floors = whole(form, 'floors', 1, 5)
+  const bedrooms = whole(form, 'bedrooms', 0, 20)
+  const bathrooms = whole(form, 'bathrooms', 0, 20)
+  const sort = whole(form, 'sort', 0, 100000)
+  // الرمز في عنوان الصفحة: يُكتب، أو يُشتقّ من العنوان الفرنسي
+  const slug = str(form, 'slug') || slugify(titleFr)
+  if (titleAr.length < 2 || titleFr.length < 2) redirect(withFlash(page, 'err', 'name_required'))
+  if (!MODEL_SLUG.test(slug) || slug.length > 60) redirect(withFlash(page, 'err', 'code_invalid'))
+  if (!isHousingType(type)) redirect(withFlash(page, 'err', 'housing_type'))
+  if (area === null || area <= 0 || area > 100000) redirect(withFlash(page, 'err', 'area_invalid'))
+  if (floors === 'bad' || floors === null) redirect(withFlash(page, 'err', 'floors_invalid'))
+  if (bedrooms === 'bad' || bathrooms === 'bad' || sort === 'bad') redirect(withFlash(page, 'err', 'quantity_invalid'))
+
+  const payload = {
+    slug,
+    title_ar: titleAr.slice(0, 160),
+    title_fr: titleFr.slice(0, 160),
+    summary_ar: opt(form, 'summary_ar'),
+    summary_fr: opt(form, 'summary_fr'),
+    housing_type: type,
+    area_m2: area,
+    floors,
+    bedrooms,
+    bathrooms,
+    sort: sort ?? 0,
+  }
+
+  if (id) {
+    const { error } = await sb().from('house_models').update(payload).eq('id', id)
+    if (error) redirect(withFlash(page, 'err', error.code === '23505' ? 'code_taken' : 'generic'))
+    await audit(actor, 'model.update', 'house_model', id)
+    revalidatePath(base)
+    redirect(withFlash(page, 'ok', 'saved'))
+  }
+
+  const { data, error } = await sb()
+    .from('house_models')
+    .insert({ ...payload, created_by: actor.userId })
+    .select('id, ref')
+    .single()
+  if (error || !data) redirect(withFlash(base, 'err', error?.code === '23505' ? 'code_taken' : 'generic'))
+  await audit(actor, 'model.create', 'house_model', data.id, { after: { ref: data.ref } })
+  revalidatePath(base)
+  redirect(withFlash(`${base}/${data.id}`, 'ok', 'model_created'))
+}
+
+/** النشر، إيقافه، والأرشفة. نموذج بلا صورة لا يُنشر: الصفحة قائمة على الصور. */
+export async function setModelStatusAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'citizens.manage')
+  const base = `/${locale}/admin/modeles`
+  const id = str(form, 'id')
+  const to = str(form, 'to')
+  if (!isUuid(id)) redirect(withFlash(base, 'err', 'not_found'))
+  const page = `${base}/${id}`
+  if (!(MODEL_STATUSES as readonly string[]).includes(to)) redirect(withFlash(page, 'err', 'generic'))
+
+  const { data: before } = await sb().from('house_models').select('status, slug, house_model_images(id)').eq('id', id).maybeSingle()
+  if (!before) redirect(withFlash(base, 'err', 'not_found'))
+  if (to === 'published' && ((before.house_model_images as unknown as { id: string }[]) ?? []).length === 0) redirect(withFlash(page, 'err', 'model_no_image'))
+
+  const { error } = await sb()
+    .from('house_models')
+    .update({ status: to, ...(to === 'published' ? { published_at: new Date().toISOString() } : {}) })
+    .eq('id', id)
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+
+  await audit(actor, `model.${to}`, 'house_model', id, { before: { status: before.status }, after: { status: to } })
+  revalidatePath(base)
+  revalidatePath(`/${locale}/modeles`)
+  redirect(withFlash(page, 'ok', to === 'published' ? 'model_published' : 'saved'))
+}
+
+export async function uploadModelImageAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'citizens.manage')
+  const base = `/${locale}/admin/modeles`
+  const modelId = str(form, 'model_id')
+  if (!isUuid(modelId)) redirect(withFlash(base, 'err', 'not_found'))
+  const page = `${base}/${modelId}`
+
+  const kind = str(form, 'kind')
+  if (!isModelImageKind(kind)) redirect(withFlash(page, 'err', 'kind_required'))
+  const { data: model } = await sb().from('house_models').select('id, house_model_images(id, sort)').eq('id', modelId).maybeSingle()
+  if (!model) redirect(withFlash(base, 'err', 'not_found'))
+  const existing = (model.house_model_images as unknown as { id: string; sort: number }[]) ?? []
+  if (existing.length >= MAX_IMAGES) redirect(withFlash(page, 'err', 'too_many_files'))
+
+  const stored = await storeUpload('model', fileOf(form, 'file'))
+  if (!stored.ok) redirect(withFlash(page, 'err', stored.error))
+
+  const { error } = await sb()
+    .from('house_model_images')
+    .insert({ model_id: modelId, kind, storage_path: stored.file.path, mime: stored.file.mime, size_bytes: stored.file.size, sort: Math.max(0, ...existing.map((i) => i.sort)) + 10 })
+  if (error) {
+    await removeStored('model', stored.file.path)
+    redirect(withFlash(page, 'err', 'generic'))
+  }
+
+  await audit(actor, 'model.image_add', 'house_model', modelId, { after: { kind } })
+  revalidatePath(page)
+  redirect(`${withFlash(page, 'ok', 'photo_added')}#images`)
+}
+
+export async function deleteModelImageAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'citizens.manage')
+  const base = `/${locale}/admin/modeles`
+  const imageId = str(form, 'image_id')
+  if (!isUuid(imageId)) redirect(withFlash(base, 'err', 'not_found'))
+
+  const { data: image } = await sb().from('house_model_images').select('id, model_id, kind, storage_path').eq('id', imageId).maybeSingle()
+  if (!image) redirect(withFlash(base, 'err', 'not_found'))
+  const page = `${base}/${image.model_id}`
+
+  const { error } = await sb().from('house_model_images').delete().eq('id', imageId)
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+  await removeStored('model', image.storage_path as string)
+
+  await audit(actor, 'model.image_remove', 'house_model', image.model_id as string, { before: { kind: image.kind } })
+  revalidatePath(page)
+  redirect(`${withFlash(page, 'ok', 'photo_removed')}#images`)
+}

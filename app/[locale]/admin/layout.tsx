@@ -25,6 +25,8 @@ export default async function AdminLayout({
     const resets = has('citizens.manage') ? await countPendingResets() : 0
     items.push({ href: `${base}/citoyens`, label: t.nav.citizens, badge: resets || undefined })
     items.push({ href: `${base}/demandes`, label: t.nav.requests, badge: toDecide || undefined })
+    items.push({ href: `${base}/offres`, label: t.nav.offers })
+    items.push({ href: `${base}/modeles`, label: t.nav.models })
   }
   if (has('catalog.read')) {
     items.push({ href: `${base}/categories`, label: t.nav.categories })
@@ -41,6 +43,7 @@ export default async function AdminLayout({
     const waiting = has('estimates.validate') ? await countPendingEstimates() : 0
     items.push({ href: `${base}/devis`, label: t.nav.estimates, badge: waiting || undefined })
     items.push({ href: `${base}/tarifs`, label: t.nav.rates })
+    items.push({ href: `${base}/postes`, label: t.nav.workItems })
     if (has('rates.manage')) items.push({ href: `${base}/simulateur`, label: t.nav.simulatorAdmin })
   }
   if (has('projects.read')) items.push({ href: `${base}/lots`, label: t.nav.lots })

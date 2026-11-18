@@ -10,3 +10,6 @@ supabase/.temp/
 supabase/.branches/
 .vercel/
 .next-check/
+
+# صور Gemini الأصلية (كبيرة): النسخ المحوَّلة في content/modeles/<slug>/ هي التي تُحفظ
+content/modeles/_raw/

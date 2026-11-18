@@ -276,22 +276,44 @@ if (!hasDocument) {
   console.log('  + وثيقة تجربة')
 }
 
-// ── المحاكي: أرقام تجربة، لا أسعار سوق — محلّية فقط ─────────
-// في الإنتاج يبقى المحاكي فارغاً وغير منشور حتّى تكتب الإدارة أرقامها وتنشر.
-const simRates = must(await sb.from('simulator_rates').select('finishing_level_code, gros_oeuvre_m2'), 'simulator rates')
-if (simRates.every((r) => Number(r.gros_oeuvre_m2) === 0)) {
-  const now = new Date().toISOString()
-  const RATES = { economique: [380, 210, 160, 140], standard: [430, 260, 230, 160], superieur: [500, 330, 340, 190] }
-  for (const [code, [go, so, fi, mo]] of Object.entries(RATES)) {
-    must(
-      await sb.from('simulator_rates').update({ gros_oeuvre_m2: go, second_oeuvre_m2: so, finitions_m2: fi, labor_m2: mo, updated_at: now }).eq('finishing_level_code', code),
-      `simulator rate ${code}`
-    )
-  }
-  const OPTIONS = { chambres: 1500, 'salles-bain': 3500, cuisine: 6000, isolation: 35, menuiserie: 60, 'chauffe-eau': 2800, climatisation: 4500 }
-  for (const [code, amount] of Object.entries(OPTIONS)) must(await sb.from('simulator_options').update({ amount }).eq('code', code), `simulator option ${code}`)
-  must(await sb.from('simulator_settings').update({ extras_rate: 6, floor_extra_rate: 8, margin_rate: 10, published: true, updated_at: now }).eq('id', true), 'simulator settings')
-  console.log('المحاكي: أرقام تجربة، ومنشور محلّياً')
+// ── العروض السكنية (تجربة): واحد منشور وواحد مسودّة، لتُجرَّب الصفحة ──
+// الترحيل لا يزرع عروضاً: في الإنتاج الصفحة لا تعرض إلّا ما كتبته الإدارة ونشرته.
+async function ensureOffer(status, titleAr, titleFr) {
+  const existing = must(await sb.from('housing_offers').select('id').eq('status', status).limit(1).maybeSingle(), 'find offer')
+  if (existing) return
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')
+  await sb.storage.createBucket('offer-photos', { public: false }) // موجودة؟ الخطأ يُهمَل
+  const path = `${crypto.randomUUID()}.png`
+  must(await sb.storage.from('offer-photos').upload(path, png, { contentType: 'image/png' }), 'offer photo')
+  must(
+    await sb.from('housing_offers').insert({
+      title_ar: titleAr,
+      title_fr: titleFr,
+      housing_type: 'maison',
+      governorate_code: '61',
+      area_m2: 120,
+      rooms: 3,
+      finishing_level_code: 'standard',
+      status,
+      photo_path: path,
+      photo_mime: 'image/png',
+      published_at: status === 'published' ? new Date().toISOString() : null,
+    }),
+    `offer ${status}`
+  )
+  console.log('  + عرض', status)
+}
+console.log('العروض السكنية:')
+await ensureOffer('published', 'منزل فردي بثلاث غرف (تجربة)', 'Maison individuelle de trois chambres (essai)')
+await ensureOffer('draft', 'شقّة بغرفتين (تجربة، مسودّة)', 'Appartement de deux chambres (essai, brouillon)')
+
+// ── المحاكي: أرقامه من قائمة صاحب المشروع (ترحيل prix_reference) ──
+// هنا يُنشر محلّياً فقط، ليُجرَّب. في الإنتاج يبقى غير منشور حتّى تراجع الإدارة أرقامه وتنشره.
+const simRates = must(await sb.from('simulator_rates').select('gros_oeuvre_m2'), 'simulator rates')
+const simSettings = must(await sb.from('simulator_settings').select('published').single(), 'simulator settings')
+if (!simSettings.published && simRates.every((r) => Number(r.gros_oeuvre_m2) > 0)) {
+  must(await sb.from('simulator_settings').update({ published: true, updated_at: new Date().toISOString() }).eq('id', true), 'publish simulator')
+  console.log('المحاكي: منشور محلّياً')
 }
 
 console.log('\nتمّ. حسابات التجربة تدخل بكلمة السرّ DEMO_PASSWORD (في .env.local).')

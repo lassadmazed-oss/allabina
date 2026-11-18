@@ -43,22 +43,21 @@ const OPTIONS: SimOption[] = [
 ]
 
 const PARAMS: SimParams = {
-  rates: { gros_oeuvre_m2: 400, second_oeuvre_m2: 250, finitions_m2: 200, labor_m2: 150 },
+  rates: { gros_oeuvre_m2: 400, second_oeuvre_m2: 250, finitions_m2: 200, labor_m2: 150, extras_m2: 50 },
   typeFactor: 1,
-  extrasRate: 5,
   floorExtraRate: 10,
   marginRate: 10,
   options: OPTIONS,
 }
 
 describe('المحاكي: حسابٌ يُتحقَّق منه باليد (§6 · السيناريو 13)', () => {
-  it('120 م² بطابق واحد وبلا خيارات: مساحة × سعر المتر، ثمّ المصاريف التكميلية', () => {
+  it('120 م² بطابق واحد وبلا خيارات: مساحة × سعر المتر، سطراً سطراً', () => {
     const r = simulate({ area: 120, floors: 1, choices: {} }, PARAMS)
     expect(r.gros_oeuvre).toBe(48000)
     expect(r.second_oeuvre).toBe(30000)
     expect(r.finitions).toBe(24000)
     expect(r.labor).toBe(18000)
-    // 5 % من 120 000
+    // 50 د للمتر
     expect(r.extras).toBe(6000)
     expect(r.total).toBe(126000)
     expect(r.perM2).toBe(1050)
@@ -104,8 +103,8 @@ describe('المحاكي: حسابٌ يُتحقَّق منه باليد (§6 · 
     const base = simulate({ area: 100, floors: 1, choices: {} }, PARAMS)
     const r = simulate({ area: 100, floors: 1, choices: { isolation: 1, 'chauffe-eau': 1 } }, PARAMS)
     expect(r.second_oeuvre - base.second_oeuvre).toBe(4000)
-    // السخّان في المصاريف التكميلية: 2 500 + 5 % من الأشغال (التي زادت بـ4 000)
-    expect(r.extras).toBe(Math.round((base.extras + 2500 + 200) * 1000) / 1000)
+    // السخّان في المصاريف التكميلية: مبلغه الثابت فوق مبلغ المتر
+    expect(r.extras).toBe(base.extras + 2500)
   })
 
   it('معامل نوع السكن يُضرب في كلفة المتر', () => {
@@ -115,7 +114,7 @@ describe('المحاكي: حسابٌ يُتحقَّق منه باليد (§6 · 
   })
 
   it('لا كسور عائمة: المبالغ بالملّيم', () => {
-    const r = simulate({ area: 33.33, floors: 2, choices: { isolation: 1 } }, { ...PARAMS, rates: { gros_oeuvre_m2: 412.345, second_oeuvre_m2: 251.1, finitions_m2: 199.999, labor_m2: 150.5 } })
+    const r = simulate({ area: 33.33, floors: 2, choices: { isolation: 1 } }, { ...PARAMS, rates: { gros_oeuvre_m2: 412.345, second_oeuvre_m2: 251.1, finitions_m2: 199.999, labor_m2: 150.5, extras_m2: 61.7 } })
     for (const v of [r.gros_oeuvre, r.second_oeuvre, r.finitions, r.labor, r.extras, r.total, r.low, r.high, r.perM2]) {
       expect(Math.abs(v * 1000 - Math.round(v * 1000)), String(v)).toBeLessThan(1e-6)
     }
@@ -309,7 +308,7 @@ describe('المواطن يرى ملفّه هو (السيناريو 14 · 15)', 
 
   it('ولا عملية من عملياته تقرأ معرّف ملفّ من النموذج', () => {
     expect(PORTAL).not.toMatch(/str\(form, 'citizen_id'\)|form\.get\('citizen_id'\)/)
-    for (const name of ['depositRequestAction', 'saveSimulationAction', 'saveMyProfileAction', 'saveMyFinanceAction']) {
+    for (const name of ['depositRequestAction', 'saveSimulationAction', 'saveMyProfileAction', 'submitComplementAction']) {
       expect(bodyOf(PORTAL, name), name).toContain('session.citizenId')
     }
   })

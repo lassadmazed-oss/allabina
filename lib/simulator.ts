@@ -32,10 +32,9 @@ export type SimOption = {
 }
 
 export type SimParams = {
-  /** كلفة المتر المربّع لمستوى التشطيب المختار */
-  rates: { gros_oeuvre_m2: number; second_oeuvre_m2: number; finitions_m2: number; labor_m2: number }
+  /** كلفة المتر المربّع لمستوى التشطيب المختار — خمسة سطور، مجموعها سعر المتر */
+  rates: { gros_oeuvre_m2: number; second_oeuvre_m2: number; finitions_m2: number; labor_m2: number; extras_m2: number }
   typeFactor: number
-  extrasRate: number
   floorExtraRate: number
   marginRate: number
   options: readonly SimOption[]
@@ -119,9 +118,9 @@ export function simulate(input: SimInput, params: SimParams): SimResult {
     optionLines.push({ code: option.code, name_ar: option.name_ar, name_fr: option.name_fr, input: option.input, bucket: option.bucket, quantity, amount: d(amount) })
   }
 
-  // المصاريف التكميلية: نسبة من الأشغال واليد العاملة، زائد خيارات «تكميلية»
+  // المصاريف التكميلية: مبلغها للمتر (دراسات، تحضير، تنظيف وتسليم)، زائد خيارات «تكميلية»
   const works = bucket.gros_oeuvre + bucket.second_oeuvre + bucket.finitions + labor
-  const extras = pct(works, params.extrasRate) + bucket.extras
+  const extras = base(params.rates.extras_m2) + bucket.extras
   const total = works + extras
 
   return {

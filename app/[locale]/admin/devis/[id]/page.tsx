@@ -14,6 +14,7 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getCurrentEquipment, getLaborCategories } from '@/lib/project-queries'
 import { getAllUnits } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
+import { suggestedRate } from '@/lib/work-items'
 
 // عنوان القسم، لا مرجع الديفي: العنوان يُحسب قبل فحص الصلاحية
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -21,6 +22,17 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 type CatalogueItem = { ref: string; name_ar: string; name_fr: string }
+type LibraryItem = {
+  id: string
+  code: string
+  work_category_id: string
+  name_ar: string
+  name_fr: string
+  unit: string
+  labor_min: number | null
+  labor_max: number | null
+  labor_rate: number | null
+}
 
 /**
  * إصدار ديفي: كمّياته المكتوبة باليد (§5.1)، بنوده حسب اللوط (§5.3–5.4)،
@@ -50,15 +62,20 @@ export default async function EstimatePage({
   const editable = canManage && isEditable(version.status)
   const here = `/${locale}/admin/devis/${id}`
 
-  const [units, laborCategories, equipment, { data: catalogueData }] = await Promise.all([
+  const [units, laborCategories, equipment, { data: catalogueData }, { data: libraryData }] = await Promise.all([
     getAllUnits(),
     getLaborCategories(),
     getCurrentEquipment(),
     editable
       ? sb().from('materials').select('ref, name_ar, name_fr').eq('status', 'validated').order('name_fr').limit(3000)
       : Promise.resolve({ data: [] }),
+    // مكتبة البنود: تسمية ووحدة وسعر يد عاملة جاهزة (قائمة صاحب المشروع)
+    editable
+      ? sb().from('work_items').select('id, code, work_category_id, name_ar, name_fr, unit, labor_min, labor_max, labor_rate').eq('is_active', true).order('sort')
+      : Promise.resolve({ data: [] }),
   ])
   const catalogue = (catalogueData ?? []) as CatalogueItem[]
+  const library = (libraryData ?? []) as LibraryItem[]
   const ctx = { locale, t, units }
 
   const totals = versionTotals(items, version)
@@ -277,6 +294,39 @@ export default async function EstimatePage({
 
       {editable && (
         <Card title={t.estimates.addItem} hint={t.estimates.addItemHint} className="mt-6">
+          {library.length > 0 && (
+            <form action={addItemAction} className="mb-4 grid gap-3 border-b border-line pb-4 sm:grid-cols-[1fr_auto] sm:items-end">
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="version_id" value={id} />
+              <Field label={t.estimates.fromLibrary} hint={t.estimates.libraryHint}>
+                <select id="ai-library" name="work_item_id" required defaultValue="" className={inputCls}>
+                  <option value="" disabled>
+                    {t.estimates.pickItem}
+                  </option>
+                  {lots
+                    .filter((l) => l.is_active && library.some((w) => w.work_category_id === l.id))
+                    .map((l) => (
+                      <optgroup key={l.id} label={nameOf(locale, l)}>
+                        {library
+                          .filter((w) => w.work_category_id === l.id)
+                          .map((w) => {
+                            const price = suggestedRate(w)
+                            const unit = (t.rates.units as Record<string, string>)[w.unit] ?? w.unit
+                            return (
+                              <option key={w.id} value={w.id}>
+                                {`${nameOf(locale, w)} — ${unit}${price ? ` · ${String(price.rate).replace('.', ',')}` : ''}`}
+                              </option>
+                            )
+                          })}
+                      </optgroup>
+                    ))}
+                </select>
+              </Field>
+              <button type="submit" className={btnGold}>
+                {t.estimates.addFromLibrary}
+              </button>
+            </form>
+          )}
           <form action={addItemAction} className="grid gap-3 sm:grid-cols-[16rem_1fr_auto] sm:items-end">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="version_id" value={id} />

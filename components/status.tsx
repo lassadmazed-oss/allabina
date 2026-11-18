@@ -36,3 +36,9 @@ const HOUSING_TONE: Record<string, Tone> = {
 export function HousingStatusPill({ status, t }: { status: string; t: Dict }) {
   return <Pill tone={HOUSING_TONE[status] ?? 'gray'}>{(t.requests.status as Record<string, string>)[status] ?? status}</Pill>
 }
+
+const OFFER_TONE: Record<string, Tone> = { draft: 'gray', published: 'green', archived: 'gray' }
+
+export function OfferStatusPill({ status, t }: { status: string; t: Dict }) {
+  return <Pill tone={OFFER_TONE[status] ?? 'gray'}>{(t.offers.status as Record<string, string>)[status] ?? status}</Pill>
+}

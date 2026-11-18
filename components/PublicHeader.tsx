@@ -22,13 +22,25 @@ export default function PublicHeader({
   const other = locale === 'ar' ? 'fr' : 'ar'
   return (
     <header className="border-b border-line bg-surface">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4">
         <Link href={`/${locale}`} className="display text-2xl font-extrabold text-brand">
           {t.brand}
         </Link>
         <nav className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Link href={`/${locale}/simulateur`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
             {t.nav.simulator}
+          </Link>
+          <Link href={`/${locale}/modeles`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
+            {t.site.models}
+          </Link>
+          <Link href={`/${locale}/offres`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
+            {t.site.offers}
+          </Link>
+          <Link href={`/${locale}/comment-ca-marche`} className="hidden text-sm font-semibold text-brand underline-offset-4 hover:underline sm:inline">
+            {t.site.how}
+          </Link>
+          <Link href={`/${locale}/presentation`} className="hidden text-sm font-semibold text-brand underline-offset-4 hover:underline sm:inline">
+            {t.site.about}
           </Link>
           <Link href={`/${other}${path}`} className="text-sm font-medium text-muted hover:text-brand">
             {t.common.otherLang}

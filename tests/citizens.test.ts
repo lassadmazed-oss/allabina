@@ -124,16 +124,16 @@ describe('المعطيات المالية والعائلية محميّة', () =
     const readers = [...walk('app'), ...walk('lib'), ...walk('components')].filter((f) => /\.tsx?$/.test(f) && readFileSync(f, 'utf8').includes("from('financial_profiles')"))
     expect(readers.sort()).toEqual([
       'app/[locale]/admin/citoyens/[id]/page.tsx',
-      'app/[locale]/citoyen/(espace)/profil/page.tsx',
-      'lib/actions/citizen-portal.ts',
+      'app/[locale]/citoyen/(espace)/demandes/[id]/complement/page.tsx',
       'lib/actions/citizens.ts',
     ])
-    // المواطن يقرأ ويكتب سطره هو (المرحلة 4): بمعرّف ملفّه القادم من الجلسة، لا غير
-    const own = readFileSync('app/[locale]/citoyen/(espace)/profil/page.tsx', 'utf8')
-    expect(own).toMatch(/from\('financial_profiles'\)[^\n]*\.eq\('citizen_id', session\.citizenId\)/)
+    // المواطن يقرأ سطره هو في نموذجه التكميلي: بمعرّف ملفّه القادم من الجلسة، لا غير.
+    // ويكتبه عبر دالّة القاعدة submit_citizen_details، التي ترفض مطلب غيره.
+    const own = readFileSync('app/[locale]/citoyen/(espace)/demandes/[id]/complement/page.tsx', 'utf8')
+    expect(own).toMatch(/\.eq\('citizen_id', session\.citizenId\)\s*\.maybeSingle\(\)\s*\n\s*\n\s*return/)
     const portal = readFileSync('lib/actions/citizen-portal.ts', 'utf8')
-    expect(portal.match(/from\('financial_profiles'\)/g)?.length).toBe(1)
-    expect(portal).toMatch(/\{ citizen_id: session\.citizenId, family_status/)
+    expect(portal).not.toContain("from('financial_profiles')")
+    expect(portal).toMatch(/rpc\('submit_citizen_details', \{\s*p_request: requestId,\s*p_citizen: session\.citizenId,/)
     const page = readFileSync('app/[locale]/admin/citoyens/[id]/page.tsx', 'utf8')
     expect(page).toMatch(/canFinance \? sb\(\)\.from\('financial_profiles'\)/)
     const action = readFileSync('lib/actions/citizens.ts', 'utf8')

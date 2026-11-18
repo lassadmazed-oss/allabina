@@ -12,7 +12,7 @@
  */
 
 export type FileMime = 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf'
-export type UploadKind = 'photo' | 'document' | 'project' | 'citizen'
+export type UploadKind = 'photo' | 'document' | 'project' | 'citizen' | 'offer' | 'model'
 export type UploadError = 'file_missing' | 'file_too_big' | 'file_type'
 
 const MIB = 1024 * 1024
@@ -25,6 +25,10 @@ export const UPLOAD_RULES: Record<UploadKind, { maxBytes: number; accept: readon
   project: { maxBytes: 8 * MIB, accept: ['application/pdf', 'image/jpeg', 'image/png'] },
   // وثائق مطلب السكن: هويّة، مداخيل، ملكية، مخطّط (§9)
   citizen: { maxBytes: 8 * MIB, accept: ['application/pdf', 'image/jpeg', 'image/png'] },
+  // صورة عرض سكني (§12.1) — تُعرض للعموم متى نُشر العرض
+  offer: { maxBytes: 5 * MIB, accept: ['image/jpeg', 'image/png', 'image/webp'] },
+  // صور نماذج المساكن (واجهة 3D، مخطّط 3D و2D، داخل) — للعموم متى نُشر النموذج
+  model: { maxBytes: 5 * MIB, accept: ['image/jpeg', 'image/png', 'image/webp'] },
 }
 
 const EXTENSION: Record<FileMime, string> = {

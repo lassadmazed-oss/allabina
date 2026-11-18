@@ -293,6 +293,26 @@ export async function decideHousingRequestAction(form: FormData): Promise<void> 
   redirect(withFlash(page, 'ok', to === 'refused' ? 'request_refused' : 'request_accepted'))
 }
 
+/**
+ * الفريق يطلب من المواطن تكملة معطياته (الوضعية العائلية والمالية): حين
+ * يصير الملفّ جدّياً أو يُقبل، لا قبله. يظهر له نموذج في فضائه ويُبلَّغ به
+ * داخل المنصّة؛ والاتّصال به بالهاتف يبقى للفريق.
+ */
+export async function requestCitizenDetailsAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'citizens.manage')
+  const request = await housingRequestOf(str(form, 'request_id'))
+  if (!request) redirect(withFlash(`/${locale}/admin/demandes`, 'err', 'not_found'))
+  const page = `/${locale}/admin/demandes/${request.id}`
+
+  const { error } = await sb().rpc('request_citizen_details', { p_request: request.id, p_actor: actor.userId, p_note: str(form, 'note').slice(0, 500) || null })
+  if (error) redirect(withFlash(page, 'err', error.message.includes('closed') ? 'request_closed' : 'generic'))
+
+  await audit(actor, 'request.details_request', 'housing_request', request.id)
+  revalidatePath(page)
+  redirect(`${withFlash(page, 'ok', 'details_requested')}#complement`)
+}
+
 /** معطيات المطلب: الوصف، المساحة، من يتابعه، والمشروع المرتبط به */
 export async function saveHousingRequestAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))

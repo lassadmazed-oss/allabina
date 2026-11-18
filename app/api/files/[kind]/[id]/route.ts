@@ -17,6 +17,8 @@ import { sb } from '@/lib/supabase'
  *   حتّى لا يُعرف وجودها.
  * - المواطن: وثائق مطالبه هو (/api/files/citizen/…)، ولا شيء غيرها.
  * - وثائق المشاريع (/api/files/project/…): للموظّفين وحدهم.
+ * - صورة عرض سكني منشور (/api/files/offer/…): للعموم — هي واجهة الموقع.
+ * - صورة نموذج مسكن منشور (/api/files/model/…): للعموم كذلك.
  */
 
 const notFound = () => new Response(null, { status: 404 })
@@ -51,6 +53,41 @@ function fileResponse(blob: Blob, mime: string, name: string, cache: string): Re
 
 export async function GET(_request: Request, { params }: { params: Promise<{ kind: string; id: string }> }) {
   const { kind, id } = await params
+
+  // صورة عرض سكني (§12.1): الملفّ الوحيد الذي يُقرأ بلا جلسة — ومتى كان العرض
+  // منشوراً فقط. المسودّة والمؤرشَف لمن يدير العروض.
+  if (kind === 'offer') {
+    if (!isUuid(id)) return notFound()
+    const { data: offer } = await sb().from('housing_offers').select('id, status, photo_path, photo_mime').eq('id', id).maybeSingle()
+    if (!offer?.photo_path) return notFound()
+    const published = offer.status === 'published'
+    if (!published) {
+      const viewer = await getSession()
+      if (!viewer || viewer.kind !== 'staff' || !viewer.permissions.has('citizens.manage')) return notFound()
+    }
+    const blob = await readStored('offer', offer.photo_path)
+    if (!blob) return notFound()
+    const mime = (offer.photo_mime ?? 'image/jpeg') as FileMime
+    return fileResponse(blob, mime, `offre-${offer.id.slice(0, 8)}.${extensionOf(mime)}`, published ? 'public, max-age=3600' : 'private, no-store')
+  }
+
+  // صورة نموذج مسكن (واجهة 3D، مخطّط…): للعموم متى كان النموذج منشوراً —
+  // والمسودّة والمؤرشَف لمن يدير النماذج. الصورة لا تتبدّل تحت نفس المعرّف.
+  if (kind === 'model') {
+    if (!isUuid(id)) return notFound()
+    const { data: image } = await sb().from('house_model_images').select('id, storage_path, mime, house_models(status)').eq('id', id).maybeSingle()
+    if (!image) return notFound()
+    const published = (image.house_models as unknown as { status: string } | null)?.status === 'published'
+    if (!published) {
+      const viewer = await getSession()
+      if (!viewer || viewer.kind !== 'staff' || !viewer.permissions.has('citizens.manage')) return notFound()
+    }
+    const blob = await readStored('model', image.storage_path)
+    if (!blob) return notFound()
+    const mime = image.mime as FileMime
+    return fileResponse(blob, mime, `modele-${image.id.slice(0, 8)}.${extensionOf(mime)}`, published ? 'public, max-age=604800, immutable' : 'private, no-store')
+  }
+
   const session = await getSession()
   if (!session) return new Response(null, { status: 401 })
 

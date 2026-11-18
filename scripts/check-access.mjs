@@ -94,6 +94,18 @@ const PAGES = [
   ['/ar/admin/demandes', { citoyen: 'forbidden' }],
   ['/ar/admin/journal', { citoyen: 'forbidden' }],
   ['/ar/fournisseur/produits', { citoyen: 'forbidden' }],
+  // المرحلة 4 — الشطر 2: مكتبة البنود، العروض السكنية، وطلبات الأسعار عند المزوّد
+  ['/ar/admin/postes', { ...only('direction', 'admin', 'technique', 'achats', 'finance', 'ingenieur'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+  ['/ar/admin/offres', { ...only('direction', 'admin', 'finance', 'technique', 'commercial'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+  ['/ar/fournisseur/demandes', { ...only(), fournisseur: 'ok', citoyen: 'forbidden', anonyme: 'login' }],
+  ['/ar/fournisseur/commandes', { ...only(), fournisseur: 'ok', citoyen: 'forbidden', anonyme: 'login' }],
+  // الصفحات العمومية (§12.1)
+  ['/ar/offres', { ...ALL_STAFF, fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
+  // نماذج المساكن: المعرض للجميع، وإدارته لمن يعالج المطالب
+  ['/ar/modeles', { ...ALL_STAFF, fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
+  ['/ar/admin/modeles', { ...only('direction', 'admin', 'finance', 'technique', 'commercial'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+  ['/ar/presentation', { direction: 'ok', fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
+  ['/ar/comment-ca-marche', { direction: 'ok', fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
   // المحاكي عمومي (§12.1): يفتحه الجميع، بحساب وبلا حساب
   ['/ar/simulateur', { ...ALL_STAFF, fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
 ]
@@ -320,10 +332,75 @@ if (photo) await expectStatus('صورة مادّة من الكاتالوج: ال
 if (projectDoc) await expectStatus('وثيقة مشروع: المواطن لا يفتحها', `/api/files/project/${projectDoc.id}`, 'citoyen', 404)
 
 // المعطيات المالية لمواطن لا تظهر في فضاء مواطن آخر، ولا يحمل فضاؤه معرّف ملفّ غيره
-await pageCheck('معطياتي: نموذج المواطن يحمل معطياته هو، وبلا ملاحظات الإدارة', '/ar/citoyen/profil', 'citoyen', (o, h) => o === 'ok' && h.includes('name="income"') && !h.includes('name="notes"') && !h.includes('name="citizen_id"'))
+await pageCheck('معطياتي: المختصر فقط — بلا مداخيل، بلا ملاحظات الإدارة، بلا معرّف ملفّ', '/ar/citoyen/profil', 'citoyen', (o, h) => o === 'ok' && h.includes('name="full_name"') && !h.includes('name="income"') && !h.includes('name="notes"') && !h.includes('name="citizen_id"'))
+await pageCheck('إيداع المطلب: بلا أيّ سؤال عن المداخيل أو العائلة', '/ar/citoyen/demandes/nouvelle', 'citoyen', (o, h) => o === 'ok' && h.includes('name="housing_type"') && !h.includes('name="income"') && !h.includes('name="family_status"'))
+if (ownRequest) {
+  const { data: asked } = await admin.from('housing_requests').select('details_requested_at').eq('id', ownRequest.id).maybeSingle()
+  const complement = `/ar/citoyen/demandes/${ownRequest.id}/complement`
+  if (asked && !asked.details_requested_at) {
+    await pageCheck('النموذج التكميلي: لا يُفتح لمطلبٍ لم تُطلب له التكملة', complement, 'citoyen', (o) => o === `→ /ar/citoyen/demandes/${ownRequest.id}`)
+  }
+  await pageCheck('النموذج التكميلي: مواطن آخر لا يراه', complement, 'citoyen2', (o) => o === '404')
+  await pageCheck('النموذج التكميلي: الموظّف لا يدخله', complement, 'commercial', (o) => o === 'forbidden')
+}
 await pageCheck('المحاكي: الزائر يرى النتيجة ولا يجد زرّ حفظ', '/ar/simulateur?type=maison&area=120&floors=1&level=standard', 'anonyme', (o, h) => o === 'ok' && h.includes('id="sim-total"') && !h.includes('name="then"'))
 await pageCheck('المحاكي: المواطن يحفظ ويبعث مشروعه', '/ar/simulateur?type=maison&area=120&floors=1&level=standard', 'citoyen', (o, h) => o === 'ok' && h.includes('name="then"'))
 await pageCheck('المحاكي: الموظّف يراه ولا يحفظ باسم مواطن', '/ar/simulateur?type=maison&area=120&floors=1&level=standard', 'commercial', (o, h) => o === 'ok' && !h.includes('name="then"'))
+
+// ── المرحلة 4 — الشطر 2: المزوّد يرى طلبات الأسعار التي استُشير فيها، وطلبياته هو (§10.3) ──
+const { data: supplierA } = await admin.from('suppliers').select('id').eq('email', 'fournisseur@labina.test').maybeSingle()
+const { data: rfqRows } = supplierA
+  ? await admin.from('purchase_request_suppliers').select('request_id, purchase_requests!inner(status, projects(name, ref))').eq('supplier_id', supplierA.id).neq('purchase_requests.status', 'draft').limit(1)
+  : { data: [] }
+const rfq = rfqRows?.[0]
+if (rfq) {
+  const path = `/ar/fournisseur/demandes/${rfq.request_id}`
+  const project = rfq.purchase_requests.projects
+  await pageCheck('طلب سعر: المزوّد المستشار يراه — بلا اسم المشروع ولا مرجعه', path, 'fournisseur', (o, h) => o === 'ok' && !h.includes(project.ref) && !h.includes(project.name))
+  await pageCheck('طلب سعر: مزوّد لم يُستشَر لا يراه (غير موجود عنده)', path, 'fournisseur2', (o) => o === '404')
+  await pageCheck('طلب سعر: الموظّف لا يدخل فضاء المزوّد', path, 'achats', (o) => o === 'forbidden')
+  await pageCheck('طلب سعر: المواطن لا يدخله', path, 'citoyen', (o) => o === 'forbidden')
+  await pageCheck('مطلب الشراء في الإدارة: المزوّد لا يدخله ولو استُشير فيه', `/ar/admin/achats/${rfq.request_id}`, 'fournisseur', (o) => o === 'forbidden')
+} else console.log('— لا طلب سعر لمزوّد التجربة: فحصه لم يُجرَ')
+
+const { data: supplierOrder } = supplierA ? await admin.from('purchase_orders').select('id').eq('supplier_id', supplierA.id).neq('status', 'draft').limit(1).maybeSingle() : { data: null }
+if (supplierOrder) {
+  const path = `/ar/fournisseur/commandes/${supplierOrder.id}`
+  await pageCheck('طلبية: مزوّدها يتابعها — بلا فواتير ولا دفوعات', path, 'fournisseur', (o, h) => o === 'ok' && !h.includes('name="supplier_invoice_no"') && !h.includes('name="paid_on"'))
+  await pageCheck('طلبية: مزوّد آخر لا يراها (غير موجودة عنده)', path, 'fournisseur2', (o) => o === '404')
+} else console.log('— لا طلبية مرسَلة لمزوّد التجربة: فحصها لم يُجرَ')
+
+await pageCheck('مكتبة البنود: المسؤول التقني يكتب الأسعار', '/ar/admin/postes', 'technique', (o, h) => o === 'ok' && h.includes('name="rate_'))
+await pageCheck('مكتبة البنود: المهندس يراها ولا يبدّلها', '/ar/admin/postes', 'ingenieur', (o, h) => o === 'ok' && !h.includes('name="rate_') && !h.includes('name="name_fr"'))
+await pageCheck('العروض السكنية: العون التجاري يضيف عرضاً', '/ar/admin/offres', 'commercial', (o, h) => o === 'ok' && h.includes('name="title_ar"'))
+await pageCheck('العروض السكنية: المسؤول التقني يراها ولا يضيف', '/ar/admin/offres', 'technique', (o, h) => o === 'ok' && !h.includes('name="title_ar"'))
+
+// ── نماذج المساكن: المنشور للجميع، وإدارته بصلاحيتها ──
+const { data: liveModel } = await admin.from('house_models').select('id, slug, house_model_images(id)').eq('status', 'published').limit(1).maybeSingle()
+if (liveModel) {
+  await pageCheck('نموذج مسكن منشور: يراه الزائر بلا حساب، مع التنبيه أنّه توضيحي', `/ar/modeles/${liveModel.slug}`, 'anonyme', (o, h) => o === 'ok' && h.includes('الذكاء الاصطناعي') && h.includes('/citoyen/inscription'))
+  await pageCheck('نموذج مسكن: المواطن يودع به مطلباً', `/ar/modeles/${liveModel.slug}`, 'citoyen', (o, h) => o === 'ok' && h.includes(`/citoyen/demandes/nouvelle?modele=${liveModel.id}`))
+  await pageCheck('إيداع مطلب على نموذج: النموذج مرفق بالمطلب', `/ar/citoyen/demandes/nouvelle?modele=${liveModel.id}`, 'citoyen', (o, h) => o === 'ok' && h.includes('name="model_id"'))
+  if (liveModel.house_model_images[0]) await expectStatus('صورة نموذج منشور: يراها الزائر بلا جلسة', `/api/files/model/${liveModel.house_model_images[0].id}`, 'anonyme', 200)
+  await pageCheck('نماذج المساكن: العون التجاري يعدّل ويرفع صوراً', `/ar/admin/modeles/${liveModel.id}`, 'commercial', (o, h) => o === 'ok' && h.includes('name="title_ar"') && h.includes('type="file"'))
+  await pageCheck('نماذج المساكن: المسؤول التقني يراها ولا يرفع ولا ينشر', `/ar/admin/modeles/${liveModel.id}`, 'technique', (o, h) => o === 'ok' && !h.includes('type="file"') && !h.includes('name="to"'))
+  await pageCheck('نماذج المساكن في الإدارة: المزوّد لا يدخلها', `/ar/admin/modeles/${liveModel.id}`, 'fournisseur', (o) => o === 'forbidden')
+} else console.log('— لا نموذج منشور: فحوص النماذج لم تُجرَ (شغّل seed:models)')
+await pageCheck('نموذج برمز غير موجود', '/ar/modeles/pas-un-modele', 'anonyme', (o) => o === '404')
+const { data: hiddenModel } = await admin.from('house_models').select('id, slug, house_model_images(id)').neq('status', 'published').limit(1).maybeSingle()
+if (hiddenModel) {
+  await pageCheck('نموذج غير منشور: الزائر لا يراه', `/ar/modeles/${hiddenModel.slug}`, 'anonyme', (o) => o === '404')
+  if (hiddenModel.house_model_images[0]) await expectStatus('صورة نموذج غير منشور: الزائر لا يراها', `/api/files/model/${hiddenModel.house_model_images[0].id}`, 'anonyme', 404)
+}
+
+const { data: publishedOffer } = await admin.from('housing_offers').select('id').eq('status', 'published').not('photo_path', 'is', null).limit(1).maybeSingle()
+const { data: hiddenOffer } = await admin.from('housing_offers').select('id').neq('status', 'published').not('photo_path', 'is', null).limit(1).maybeSingle()
+if (publishedOffer) await expectStatus('صورة عرض منشور: يراها الزائر بلا جلسة', `/api/files/offer/${publishedOffer.id}`, 'anonyme', 200)
+if (hiddenOffer) {
+  await expectStatus('صورة عرض غير منشور: الزائر لا يراها', `/api/files/offer/${hiddenOffer.id}`, 'anonyme', 404)
+  await expectStatus('صورة عرض غير منشور: المزوّد لا يراها', `/api/files/offer/${hiddenOffer.id}`, 'fournisseur', 404)
+  await expectStatus('صورة عرض غير منشور: من يدير العروض يراها', `/api/files/offer/${hiddenOffer.id}`, 'commercial', 200)
+} else console.log('— لا عرض غير منشور له صورة: فحصه لم يُجرَ')
 
 await expectStatus('ملفّ برقم غير موجود', '/api/files/photo/999999', 'direction', 404)
 await expectStatus('نوع ملفّ غير معروف', '/api/files/autre/1', 'direction', 404)

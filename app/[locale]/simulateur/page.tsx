@@ -190,7 +190,7 @@ export default async function SimulatorPage({
                       <span className="num">{formatMoney(run.result.high, locale)}</span>
                     </p>
                     <p className="mt-1 text-xs text-muted">
-                      {t.sim.perM2}: <span className="num font-semibold text-ink">{formatMoney(run.result.perM2, locale)}</span>
+                      {config.settings.tax_mode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt} · {t.sim.perM2}: <span className="num font-semibold text-ink">{formatMoney(run.result.perM2, locale)}</span>
                     </p>
 
                     <dl className="mt-4 grid gap-1.5 border-t border-line pt-4 text-sm">

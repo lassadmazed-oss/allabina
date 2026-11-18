@@ -7,15 +7,15 @@ import { requireStaff } from '@/lib/auth'
 import { parseDecimal } from '@/lib/format'
 import { str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
-import { HOUSING_TYPES, canSimulate } from '@/lib/simulator'
+import { HOUSING_TYPES, canSimulate, type SimParams } from '@/lib/simulator'
 import { getSimulatorConfig } from '@/lib/simulator-data'
 import { sb } from '@/lib/supabase'
 
 /**
  * إعدادات المحاكي — كرّاس الشروط §6.
  *
- * كلّ رقم يراه المواطن يخرج من هنا: كلفة المتر لكلّ مستوى تشطيب، معامل نوع
- * السكن، نسبة المصاريف التكميلية، وثمن كلّ خيار. لا رقم مكتوب في البرنامج.
+ * كلّ رقم يراه المواطن يخرج من هنا: كلفة المتر لكلّ مستوى تشطيب في خمسة
+ * سطور، معامل نوع السكن، وثمن كلّ خيار. لا رقم مكتوب في البرنامج.
  * والمحاكي لا يظهر للعموم إلّا بعد نشره، ولا يُنشر ومستوىً بلا أسعار.
  */
 
@@ -33,10 +33,10 @@ export async function saveSimulatorRatesAction(form: FormData): Promise<void> {
   const page = `/${locale}/admin/simulateur`
   const config = await getSimulatorConfig()
 
-  const extras = number(form, 'extras_rate', 100)
   const floorExtra = number(form, 'floor_extra_rate', 100)
   const margin = number(form, 'margin_rate', 50)
-  if (extras === null || floorExtra === null || margin === null) redirect(withFlash(page, 'err', 'rate_invalid'))
+  const taxMode = str(form, 'tax_mode') === 'ttc' ? 'ttc' : 'ht'
+  if (floorExtra === null || margin === null) redirect(withFlash(page, 'err', 'rate_invalid'))
 
   const rates = config.levels.map((level) => ({
     finishing_level_code: level.code,
@@ -44,8 +44,9 @@ export async function saveSimulatorRatesAction(form: FormData): Promise<void> {
     second_oeuvre_m2: number(form, `so_${level.code}`, MAX_M2),
     finitions_m2: number(form, `fi_${level.code}`, MAX_M2),
     labor_m2: number(form, `mo_${level.code}`, MAX_M2),
+    extras_m2: number(form, `fc_${level.code}`, MAX_M2),
   }))
-  if (rates.some((r) => r.gros_oeuvre_m2 === null || r.second_oeuvre_m2 === null || r.finitions_m2 === null || r.labor_m2 === null)) {
+  if (rates.some((r) => r.gros_oeuvre_m2 === null || r.second_oeuvre_m2 === null || r.finitions_m2 === null || r.labor_m2 === null || r.extras_m2 === null)) {
     redirect(withFlash(page, 'err', 'amount_invalid'))
   }
 
@@ -53,13 +54,13 @@ export async function saveSimulatorRatesAction(form: FormData): Promise<void> {
   if (factors.some((f) => f.factor === null || f.factor <= 0 || f.factor > 5)) redirect(withFlash(page, 'err', 'factor_invalid'))
 
   // منشور؟ لا يُحفظ ما يتركه بلا أسعار: المواطن يرى النتيجة في نفس اللحظة
-  if (config.settings.published && rates.some((r) => !canSimulate(true, r as { gros_oeuvre_m2: number; second_oeuvre_m2: number; finitions_m2: number; labor_m2: number }))) {
+  if (config.settings.published && rates.some((r) => !canSimulate(true, r as SimParams['rates']))) {
     redirect(withFlash(page, 'err', 'simulator_incomplete'))
   }
 
   const now = new Date().toISOString()
   const results = await Promise.all([
-    sb().from('simulator_settings').update({ extras_rate: extras, floor_extra_rate: floorExtra, margin_rate: margin, updated_by: actor.userId, updated_at: now }).eq('id', true),
+    sb().from('simulator_settings').update({ floor_extra_rate: floorExtra, margin_rate: margin, tax_mode: taxMode, updated_by: actor.userId, updated_at: now }).eq('id', true),
     sb().from('simulator_rates').upsert(rates.map((r) => ({ ...r, updated_by: actor.userId, updated_at: now })), { onConflict: 'finishing_level_code' }),
     sb().from('simulator_type_factors').upsert(factors, { onConflict: 'housing_type' }),
   ])
@@ -67,7 +68,7 @@ export async function saveSimulatorRatesAction(form: FormData): Promise<void> {
 
   await audit(actor, 'simulator.update', 'simulator', null, {
     before: { settings: config.settings, rates: config.rates, factors: config.factors },
-    after: { settings: { extras_rate: extras, floor_extra_rate: floorExtra, margin_rate: margin }, rates, factors },
+    after: { settings: { floor_extra_rate: floorExtra, margin_rate: margin, tax_mode: taxMode }, rates, factors },
   })
   revalidatePath(page)
   revalidatePath(`/${locale}/simulateur`)

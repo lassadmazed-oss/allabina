@@ -91,13 +91,41 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
   it('كلّ مسار API يفحص الجلسة قبل أيّ قراءة', () => {
     expect(routes.length).toBeGreaterThan(0)
     for (const f of routes) {
-      const src = readFileSync(f, 'utf8')
+      const full = readFileSync(f, 'utf8')
+      // الاستثناءان: صورة عرض سكني منشور وصورة نموذج مسكن منشور (واجهة الموقع). فرعاهما
+      // يُحرَسان في الاختبار التالي، وكلّ ما عداهما يبقى خلف الجلسة.
+      const publicStart = full.indexOf("if (kind === 'offer') {")
+      const gate = full.indexOf('  const session = await getSession()')
+      const src = publicStart === -1 ? full : full.slice(0, publicStart) + full.slice(gate)
       const session = src.indexOf('await getSession()')
       const firstRead = Math.min(...['sb()', 'readStored('].map((needle) => src.indexOf(needle, src.indexOf('export async function'))).filter((i) => i >= 0))
       expect(session, `${f}: بلا getSession`).toBeGreaterThan(-1)
       expect(session, `${f}: يقرأ قبل فحص الجلسة`).toBeLessThan(firstRead)
       expect(src, f).toMatch(/if \(!session\) return new Response\(null, \{ status: 401 \}\)/)
     }
+  })
+
+  it('الملفّات العمومية اثنان فقط: صورة عرض سكني وصورة نموذج مسكن، ومتى كانا منشورين', () => {
+    const route = readFileSync('app/api/files/[kind]/[id]/route.ts', 'utf8')
+    const gate = route.indexOf('  const session = await getSession()')
+    const before = route.slice(route.indexOf('export async function GET'), gate)
+    // قبل فحص الجلسة: هذان الفرعان، لا غير
+    expect([...before.matchAll(/if \(kind === '(\w+)'\)/g)].map((m) => m[1])).toEqual(['offer', 'model'])
+
+    for (const [kind, table] of [
+      ['offer', 'housing_offers'],
+      ['model', 'house_model_images'],
+    ] as const) {
+      const start = route.indexOf(`if (kind === '${kind}') {`)
+      const block = route.slice(start, route.indexOf('\n  }\n', start))
+      // لا يقرأ إلّا جدوله، وغير المنشور يطلب جلسة موظّف يدير المطالب
+      expect(block.match(/from\('(\w+)'\)/g), kind).toEqual([`from('${table}')`])
+      expect(block, kind).toMatch(/const published = .*status === 'published'/)
+      expect(block, kind).toMatch(/if \(!published\) \{\s+const viewer = await getSession\(\)\s+if \(!viewer \|\| viewer\.kind !== 'staff' \|\| !viewer\.permissions\.has\('citizens\.manage'\)\) return notFound\(\)/)
+      expect(block.indexOf('if (!published)'), kind).toBeLessThan(block.indexOf('readStored('))
+    }
+    // ولا قراءة قبل الفرعين
+    expect(route.slice(0, route.indexOf("if (kind === 'offer') {"))).not.toMatch(/readStored\(|sb\(\)/)
   })
 
   it('السلّتان خاصّتان، ولا رابط عمومي ولا رابط موقَّع يُعطى للمتصفّح', () => {

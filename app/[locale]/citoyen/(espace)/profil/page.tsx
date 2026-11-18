@@ -1,7 +1,7 @@
 import { Card, Field, Flash, PageHeader, btnPrimary, inputCls } from '@/components/ui'
-import { changeMyPasswordAction, saveMyFinanceAction, saveMyProfileAction } from '@/lib/actions/citizen-portal'
+import { changeMyPasswordAction, saveMyProfileAction } from '@/lib/actions/citizen-portal'
 import { requireCitizen } from '@/lib/auth'
-import { FAMILY_STATUSES, PASSWORD_MIN, displayPhone } from '@/lib/citizens'
+import { PASSWORD_MIN, displayPhone } from '@/lib/citizens'
 import { ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getGovernorates } from '@/lib/queries'
@@ -11,12 +11,11 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: getDict(toLocale((await params).locale)).nav.myProfile }
 }
 
-const decimal = (n: number | null | undefined): string => (n === null || n === undefined ? '' : String(Number(n)).replace('.', ','))
-
 /**
- * معطياتي (§9 «Données du citoyen»): الهويّة، الوضعية العائلية والمالية كما
- * يصرّح بها هو، وكلمة السرّ. رقم الهاتف لا يتبدّل من هنا: هو مفتاح الدخول.
- * ملاحظات الإدارة على ملفّه لا تُقرأ هنا أصلاً.
+ * معطياتي (§9 «Données du citoyen»): المختصر المفيد — الهويّة وكلمة السرّ.
+ * الوضعية العائلية والمالية ليست هنا: يطلبها الفريق لمطلبٍ صار جدّياً،
+ * فتُعمَّر في نموذجه التكميلي. رقم الهاتف لا يتبدّل من هنا: هو مفتاح
+ * الدخول. وملاحظات الإدارة على ملفّه لا تُقرأ هنا أصلاً.
  */
 export default async function MyProfilePage({
   params,
@@ -30,9 +29,8 @@ export default async function MyProfilePage({
   const t = getDict(locale)
   const session = await requireCitizen(locale)
 
-  const [{ data: citizen }, { data: profile }, governorates] = await Promise.all([
+  const [{ data: citizen }, governorates] = await Promise.all([
     sb().from('citizens').select('ref, full_name, phone, email, governorate_code, address').eq('id', session.citizenId).maybeSingle(),
-    sb().from('financial_profiles').select('family_status, dependents, income, spouse_income, charges, personal_contribution').eq('citizen_id', session.citizenId).maybeSingle(),
     getGovernorates(),
   ])
 
@@ -68,42 +66,6 @@ export default async function MyProfilePage({
             </Field>
           </div>
           <div className="sm:col-span-2">
-            <button type="submit" className={btnPrimary}>
-              {t.common.save}
-            </button>
-          </div>
-        </form>
-      </Card>
-
-      <Card title={t.space.financeTitle} hint={t.space.financeHint} className="mt-5">
-        <form id="finance" action={saveMyFinanceAction} className="grid scroll-mt-4 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <input type="hidden" name="locale" value={locale} />
-          <Field label={t.citizens.familyStatus} optional={t.common.optional}>
-            <select id="mf-family" name="family_status" defaultValue={profile?.family_status ?? ''} className={inputCls}>
-              <option value="">—</option>
-              {FAMILY_STATUSES.map((f) => (
-                <option key={f} value={f}>
-                  {t.citizens.family[f]}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label={t.citizens.dependents} optional={t.common.optional}>
-            <input id="mf-dependents" name="dependents" type="number" min={0} max={30} dir="ltr" defaultValue={profile?.dependents ?? ''} className={inputCls} />
-          </Field>
-          <Field label={t.citizens.contribution} optional={t.common.optional}>
-            <input id="mf-contribution" name="personal_contribution" inputMode="decimal" dir="ltr" defaultValue={decimal(profile?.personal_contribution)} className={inputCls} />
-          </Field>
-          <Field label={t.citizens.income} optional={t.common.optional}>
-            <input id="mf-income" name="income" inputMode="decimal" dir="ltr" defaultValue={decimal(profile?.income)} className={inputCls} />
-          </Field>
-          <Field label={t.citizens.spouseIncome} optional={t.common.optional}>
-            <input id="mf-spouse" name="spouse_income" inputMode="decimal" dir="ltr" defaultValue={decimal(profile?.spouse_income)} className={inputCls} />
-          </Field>
-          <Field label={t.citizens.charges} optional={t.common.optional}>
-            <input id="mf-charges" name="charges" inputMode="decimal" dir="ltr" defaultValue={decimal(profile?.charges)} className={inputCls} />
-          </Field>
-          <div className="sm:col-span-2 lg:col-span-3">
             <button type="submit" className={btnPrimary}>
               {t.common.save}
             </button>

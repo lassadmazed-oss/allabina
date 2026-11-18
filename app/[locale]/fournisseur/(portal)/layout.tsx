@@ -3,6 +3,7 @@ import { Banner } from '@/components/ui'
 import { requireSupplier } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
 import { sb } from '@/lib/supabase'
+import { countRfqsAwaiting } from '@/lib/supplier-rfq'
 
 export default async function SupplierLayout({
   children,
@@ -16,7 +17,11 @@ export default async function SupplierLayout({
   const session = await requireSupplier(locale)
   const base = `/${locale}/fournisseur`
 
-  const { data: supplier } = await sb().from('suppliers').select('company_name').eq('id', session.supplierId).maybeSingle()
+  const [{ data: supplier }, awaiting] = await Promise.all([
+    sb().from('suppliers').select('company_name').eq('id', session.supplierId).maybeSingle(),
+    // طلبات أسعار مفتوحة لم يُجب عنها: الرقم على القائمة
+    countRfqsAwaiting(session.supplierId),
+  ])
 
   return (
     <Shell
@@ -27,8 +32,10 @@ export default async function SupplierLayout({
       userRole={session.fullName}
       items={[
         { href: base, label: t.nav.dashboard },
-        { href: `${base}/entreprise`, label: t.nav.company },
+        { href: `${base}/demandes`, label: t.nav.rfq, badge: awaiting || undefined },
+        { href: `${base}/commandes`, label: t.nav.myOrders },
         { href: `${base}/produits`, label: t.nav.products },
+        { href: `${base}/entreprise`, label: t.nav.company },
       ]}
     >
       {session.supplierStatus === 'pending' && (
