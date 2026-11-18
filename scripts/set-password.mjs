@@ -43,16 +43,32 @@ const cancelled = () => {
   process.exit(130)
 }
 
-const first = await askHidden(`1) Tapez le NOUVEAU mot de passe (${MIN} caracteres au minimum ; rien ne s'affiche, c'est normal) puis Entree : `)
-if (first === null) cancelled()
-if (first.length < MIN) {
-  console.error(`Trop court : ${MIN} caracteres au minimum. Rien n'a ete change. Relancez la commande.`)
-  process.exit(1)
+// من أخطأ لا يُرمى خارج الأمر: يُقال له ما الخطأ (كم حرفاً كتب — العدد ليس سرّاً) ويُسأل من جديد.
+// صاحب المشروع كتب كلمة أقصر من 12 حرفاً يوم 18/11/2026، فخرج الأمر ولم يفهم ما يفعل.
+const TRIES = 6
+console.log(`Regle : ${MIN} caracteres au minimum (lettres, chiffres, espaces... tout est accepte).`)
+console.log('Astuce : une petite phrase de 3 ou 4 mots fait facilement plus de 12 caracteres.')
+console.log('')
+let first = null
+for (let attempt = 1; attempt <= TRIES && first === null; attempt++) {
+  const typed = await askHidden(`1) Tapez le NOUVEAU mot de passe puis Entree (rien ne s'affiche, c'est normal) : `)
+  if (typed === null) cancelled()
+  if (typed.length < MIN) {
+    console.log(`   -> Trop court : vous avez tape ${typed.length} caracteres, il en faut au moins ${MIN}. On recommence.`)
+    console.log('')
+    continue
+  }
+  const again = await askHidden('2) Retapez exactement le meme puis Entree : ')
+  if (again === null) cancelled()
+  if (typed !== again) {
+    console.log('   -> Les deux saisies sont differentes. On recommence depuis le debut.')
+    console.log('')
+    continue
+  }
+  first = typed
 }
-const second = await askHidden('2) Retapez-le puis Entree : ')
-if (second === null) cancelled()
-if (first !== second) {
-  console.error("Les deux saisies sont differentes. Rien n'a ete change. Relancez la commande.")
+if (first === null) {
+  console.error("Trop d'essais. Rien n'a ete change. Relancez la commande.")
   process.exit(1)
 }
 
