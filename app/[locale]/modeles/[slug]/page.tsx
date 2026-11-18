@@ -7,7 +7,7 @@ import { formatMoney, formatQuantity } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getPublishedModel } from '@/lib/model-queries'
 import { MODEL_SLUG } from '@/lib/models'
-import { getSimulatorConfig, runSimulation } from '@/lib/simulator-data'
+import { getSimulatorConfig, readyStages, runSimulation } from '@/lib/simulator-data'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale: rawLocale, slug } = await params
@@ -38,19 +38,12 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
   const views = rest.filter((i) => i.kind !== 'plan3d' && i.kind !== 'plan2d')
   const kinds = t.models.kinds as Record<string, string>
 
-  // التقدير الاسترشادي: نفس حساب المحاكي، لكلّ مستوى تشطيب له أسعار منشورة
-  const estimates = config.settings.published
-    ? (
-        await Promise.all(
-          config.levels.map(async (level) => {
-            const run = await runSimulation({ type: model.housing_type, level: level.code, area: model.area_m2, floors: model.floors, choices: {} })
-            return run.ok ? { level, low: run.result.low, high: run.result.high } : null
-          })
-        )
-      ).filter((e): e is NonNullable<typeof e> => e !== null)
-    : []
+  // التقدير الاسترشادي: نفس حساب المحاكي — المراحل الثلاث لهذا النموذج، كلٌّ شاملٌ اليد العاملة
+  const run = config.settings.published ? await runSimulation({ type: model.housing_type, stage: '', area: model.area_m2, floors: model.floors, choices: {} }) : null
+  const ready = readyStages(config, config.settings.published)
+  const estimates = run?.ok ? run.result.stages.filter((x) => ready.includes(x.stage)) : []
 
-  const simulator = `/${locale}/simulateur?type=${model.housing_type}&area=${model.area_m2}&floors=${model.floors}&level=standard`
+  const simulator = `/${locale}/simulateur?type=${model.housing_type}&area=${model.area_m2}&floors=${model.floors}`
   const deposit = `/${locale}/citoyen/demandes/nouvelle?modele=${model.id}`
   const interest = session?.kind === 'citizen' ? deposit : `/${locale}/citoyen/inscription?next=${encodeURIComponent(deposit)}`
 
@@ -124,8 +117,8 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
                 <h2 className="display text-base font-bold text-brand-deep">{t.models.budget}</h2>
                 <ul className="mt-3 grid gap-2 text-sm">
                   {estimates.map((e) => (
-                    <li key={e.level.code}>
-                      <span className="block font-semibold text-ink">{nameOf(locale, e.level)}</span>
+                    <li key={e.stage}>
+                      <span className="block font-semibold text-ink">{t.sim.stages[e.stage].name}</span>
                       <span className="text-ink-soft">
                         {t.sim.between} <span className="num font-bold text-brand">{formatMoney(e.low, locale)}</span> {t.sim.and}{' '}
                         <span className="num font-bold text-brand">{formatMoney(e.high, locale)}</span>
@@ -134,7 +127,7 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
                   ))}
                 </ul>
                 <p className="mt-3 text-xs leading-6 text-ink-soft">
-                  {config.settings.tax_mode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt}. {t.models.budgetNote}
+                  {t.sim.laborIncluded} {config.settings.tax_mode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt}. {t.models.budgetNote}
                 </p>
               </section>
             )}

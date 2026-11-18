@@ -1,23 +1,42 @@
 /**
- * المحاكي — كرّاس الشروط §6.
+ * المحاكي — كرّاس الشروط §6، بصيغة صاحب المشروع (18/11/2026).
  *
- * تقدير أوّلي لكلفة البناء من خمس خطوات: نوع السكن، المساحة والطوابق،
- * مستوى التشطيب، الخيارات، ثمّ النتيجة مفصَّلة (أشغال كبرى، ثانوية، تشطيبات،
- * يد عاملة، مصاريف تكميلية، المجموع).
+ * تقدير أوّلي لكلفة البناء: نوع السكن، المساحة والطوابق، ثمّ **إلى أين يصل
+ * البناء** — ثلاث مراحل تتراكم:
  *
- * «Le résultat du simulateur est indicatif» (§6.3): النتيجة تُعرض مدىً
- * («بين … و…») لا رقماً واحداً، وكلّ سطر فيها من رقم في إعدادات المحاكي —
- * لا معامل مخفيّ. والحساب بالملّيم بأعداد صحيحة، كالديفي.
+ *   الأشغال الكبرى  ·  نصف جاهز (+ الأشغال الثانوية)  ·  تشطيب كامل (+ التشطيبات)
+ *
+ * لا «اقتصادي / متوسّط / رفيع» بعد اليوم. ولكلّ قسم سعرٌ واحد للمتر المربّع
+ * **شاملٌ الموادّ واليد العاملة**: لا سطر لليد العاملة وحدها. والنتيجة تعرض
+ * المراحل الثلاث معاً، فيرى صاحب المشروع كم يلزمه إلى الأشغال الكبرى وحدها.
+ *
+ * «Le résultat du simulateur est indicatif» (§6.3): النتيجة مدىً («بين … و…»)،
+ * وكلّ رقم فيها من إعدادات المحاكي — لا معامل مخفيّ. والحساب بالملّيم.
  */
 
-export const HOUSING_TYPES = ['maison', 'appartement', 'autre'] as const
+export const HOUSING_TYPES = ['maison', 'villa', 'duplex', 'appartement', 'autre'] as const
 export type HousingType = (typeof HOUSING_TYPES)[number]
 
 export const AREA_MIN = 20
 export const AREA_MAX = 1000
 export const FLOORS_MAX = 5
 
-export type Bucket = 'gros_oeuvre' | 'second_oeuvre' | 'finitions' | 'extras'
+/** أقسام الأشغال: لكلٍّ سعر متر، ولكلّ خيار قسمٌ يُحسب فيه */
+export const PARTS = ['gros_oeuvre', 'second_oeuvre', 'finitions'] as const
+export type Part = (typeof PARTS)[number]
+export type Bucket = Part | 'extras'
+
+/** مراحل الإنجاز، من الأقلّ إلى الأتمّ */
+export const STAGES = ['gros_oeuvre', 'semi_fini', 'fini'] as const
+export type Stage = (typeof STAGES)[number]
+export const isStage = (v: string): v is Stage => (STAGES as readonly string[]).includes(v)
+
+/** ما يدخل في كلّ مرحلة — كلّ مرحلة تحمل ما قبلها */
+export const STAGE_PARTS: Record<Stage, readonly Part[]> = {
+  gros_oeuvre: ['gros_oeuvre'],
+  semi_fini: ['gros_oeuvre', 'second_oeuvre'],
+  fini: ['gros_oeuvre', 'second_oeuvre', 'finitions'],
+}
 
 export type SimOption = {
   code: string
@@ -31,9 +50,11 @@ export type SimOption = {
   max_count: number
 }
 
+/** سعر المتر المربّع لكلّ قسم — شاملٌ الموادّ واليد العاملة */
+export type SimRates = { gros_oeuvre_m2: number; second_oeuvre_m2: number; finitions_m2: number }
+
 export type SimParams = {
-  /** كلفة المتر المربّع لمستوى التشطيب المختار — خمسة سطور، مجموعها سعر المتر */
-  rates: { gros_oeuvre_m2: number; second_oeuvre_m2: number; finitions_m2: number; labor_m2: number; extras_m2: number }
+  rates: SimRates
   typeFactor: number
   floorExtraRate: number
   marginRate: number
@@ -43,23 +64,29 @@ export type SimParams = {
 export type SimInput = {
   area: number
   floors: number
+  stage: Stage
   /** رمز الخيار ← العدد (للعدّادات) أو 1 (للخانة المعلَّمة) */
   choices: Readonly<Record<string, number>>
 }
 
 export type SimOptionLine = { code: string; name_ar: string; name_fr: string; input: SimOption['input']; bucket: Bucket; quantity: number; amount: number }
 
+export type SimStageTotal = { stage: Stage; total: number; low: number; high: number; perM2: number }
+
 export type SimResult = {
+  stage: Stage
+  /** ما يدخل في المرحلة المختارة؛ القسم الذي لم تبلغه صفر */
   gros_oeuvre: number
   second_oeuvre: number
   finitions: number
-  labor: number
-  /** المصاريف التكميلية */
+  /** خيارات «تكميلية» اختارها صاحب المشروع — صفر إن لم يختر */
   extras: number
   total: number
   low: number
   high: number
   perM2: number
+  /** المراحل الثلاث لنفس المشروع، بنفس الخيارات */
+  stages: SimStageTotal[]
   optionLines: SimOptionLine[]
 }
 
@@ -68,7 +95,7 @@ const d = (millimes: number): number => Math.round(millimes) / 1000
 const pct = (base: number, rate: number): number => Math.round((base * Math.round(rate * 100)) / 10000)
 
 /** المدخلات كما تصل من نموذج أو عنوان: تُضبط في حدودها، ولا تُصدَّق */
-export function cleanInput(raw: { area: unknown; floors: unknown; choices: Record<string, unknown> }, options: readonly SimOption[]): SimInput | null {
+export function cleanInput(raw: { area: unknown; floors: unknown; choices: Record<string, unknown> }, options: readonly SimOption[]): Omit<SimInput, 'stage'> | null {
   const area = Number(String(raw.area ?? '').replace(',', '.'))
   const floors = Number.parseInt(String(raw.floors ?? '1'), 10)
   if (!Number.isFinite(area) || area < AREA_MIN || area > AREA_MAX) return null
@@ -89,54 +116,72 @@ export function cleanInput(raw: { area: unknown; floors: unknown; choices: Recor
 }
 
 export function simulate(input: SimInput, params: SimParams): SimResult {
-  const areaC = Math.round(input.area * 100) // سنتيمتر مربّع… أي جزء من مئة من المتر
+  const areaC = Math.round(input.area * 100) // جزء من مئة من المتر المربّع
   // مساحة × سعر المتر × معامل النوع — بالملّيم
   const base = (rate: number): number => Math.round((areaC * m(rate) * Math.round(params.typeFactor * 1000)) / 100000)
 
-  const bucket: Record<Bucket, number> = { gros_oeuvre: 0, second_oeuvre: 0, finitions: 0, extras: 0 }
   const structure = base(params.rates.gros_oeuvre_m2)
-  // كلّ طابق فوق الأرضي يزيد الأشغال الكبرى بالنسبة المعلَنة
-  bucket.gros_oeuvre = structure + pct(structure, params.floorExtraRate * (input.floors - 1))
-  bucket.second_oeuvre = base(params.rates.second_oeuvre_m2)
-  bucket.finitions = base(params.rates.finitions_m2)
-  const labor = base(params.rates.labor_m2)
+  const partBase: Record<Part, number> = {
+    // كلّ طابق فوق الأرضي يزيد الأشغال الكبرى بالنسبة المعلَنة
+    gros_oeuvre: structure + pct(structure, params.floorExtraRate * (input.floors - 1)),
+    second_oeuvre: base(params.rates.second_oeuvre_m2),
+    finitions: base(params.rates.finitions_m2),
+  }
 
-  const optionLines: SimOptionLine[] = []
+  // ثمن كلّ خيار مختار، مرّة واحدة: يدخل المرحلة إن دخلها قسمه
+  const chosen: SimOptionLine[] = []
   for (const option of params.options) {
-    const chosen = input.choices[option.code] ?? (option.input === 'count' ? option.included : 0)
+    const value = input.choices[option.code] ?? (option.input === 'count' ? option.included : 0)
     let quantity = 0
     let amount = 0
     if (option.input === 'count') {
-      quantity = Math.max(0, chosen - option.included)
+      quantity = Math.max(0, value - option.included)
       amount = quantity * m(option.amount)
-    } else if (chosen) {
+    } else if (value) {
       quantity = 1
       amount = option.mode === 'per_m2' ? Math.round((areaC * m(option.amount)) / 100) : m(option.amount)
     }
-    if (amount === 0) continue
-    bucket[option.bucket] += amount
-    optionLines.push({ code: option.code, name_ar: option.name_ar, name_fr: option.name_fr, input: option.input, bucket: option.bucket, quantity, amount: d(amount) })
+    if (amount > 0) chosen.push({ code: option.code, name_ar: option.name_ar, name_fr: option.name_fr, input: option.input, bucket: option.bucket, quantity, amount })
   }
 
-  // المصاريف التكميلية: مبلغها للمتر (دراسات، تحضير، تنظيف وتسليم)، زائد خيارات «تكميلية»
-  const works = bucket.gros_oeuvre + bucket.second_oeuvre + bucket.finitions + labor
-  const extras = base(params.rates.extras_m2) + bucket.extras
-  const total = works + extras
-
-  return {
-    gros_oeuvre: d(bucket.gros_oeuvre),
-    second_oeuvre: d(bucket.second_oeuvre),
-    finitions: d(bucket.finitions),
-    labor: d(labor),
-    extras: d(extras),
+  const compute = (stage: Stage) => {
+    const parts = STAGE_PARTS[stage]
+    const bucket: Record<Bucket, number> = { gros_oeuvre: 0, second_oeuvre: 0, finitions: 0, extras: 0 }
+    for (const part of parts) bucket[part] = partBase[part]
+    // خيارٌ «تكميلي» يُحسب في كلّ مرحلة؛ خيارُ قسمٍ لم تبلغه المرحلة لا يُحسب
+    const lines = chosen.filter((line) => line.bucket === 'extras' || (parts as readonly string[]).includes(line.bucket))
+    for (const line of lines) bucket[line.bucket] += line.amount
+    const total = bucket.gros_oeuvre + bucket.second_oeuvre + bucket.finitions + bucket.extras
+    return { bucket, lines, total }
+  }
+  const range = (stage: Stage, total: number): SimStageTotal => ({
+    stage,
     total: d(total),
     low: d(total - pct(total, params.marginRate)),
     high: d(total + pct(total, params.marginRate)),
     perM2: input.area > 0 ? d(Math.round((total * 100) / areaC)) : 0,
-    optionLines,
+  })
+
+  const mine = compute(input.stage)
+  const own = range(input.stage, mine.total)
+  return {
+    stage: input.stage,
+    gros_oeuvre: d(mine.bucket.gros_oeuvre),
+    second_oeuvre: d(mine.bucket.second_oeuvre),
+    finitions: d(mine.bucket.finitions),
+    extras: d(mine.bucket.extras),
+    total: own.total,
+    low: own.low,
+    high: own.high,
+    perM2: own.perM2,
+    stages: STAGES.map((stage) => range(stage, compute(stage).total)),
+    optionLines: mine.lines.map((line) => ({ ...line, amount: d(line.amount) })),
   }
 }
 
-/** هل الإعدادات صالحة لعرض نتيجة؟ منشورة، ولمستوى التشطيب أسعار */
-export const canSimulate = (published: boolean, rates: SimParams['rates'] | null): boolean =>
-  published && rates !== null && rates.gros_oeuvre_m2 > 0
+/** هل لهذه المرحلة أسعار؟ كلّ قسم يدخلها له سعر متر */
+export const stageReady = (stage: Stage, rates: SimRates | null): boolean =>
+  rates !== null && STAGE_PARTS[stage].every((part) => rates[`${part}_m2`] > 0)
+
+/** هل تُعرض نتيجة؟ منشور، وللأشغال الكبرى سعر — بلاه لا مرحلة تُحسب */
+export const canSimulate = (published: boolean, rates: SimRates | null): boolean => published && stageReady('gros_oeuvre', rates)

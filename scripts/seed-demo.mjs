@@ -311,9 +311,9 @@ await ensureOffer('draft', 'شقّة بغرفتين (تجربة، مسودّة)'
 
 // ── المحاكي: أرقامه من قائمة صاحب المشروع (ترحيل prix_reference) ──
 // هنا يُنشر محلّياً فقط، ليُجرَّب. في الإنتاج يبقى غير منشور حتّى تراجع الإدارة أرقامه وتنشره.
-const simRates = must(await sb.from('simulator_rates').select('gros_oeuvre_m2'), 'simulator rates')
-const simSettings = must(await sb.from('simulator_settings').select('published').single(), 'simulator settings')
-if (!simSettings.published && simRates.every((r) => Number(r.gros_oeuvre_m2) > 0)) {
+// منذ 18/11/2026: ثلاثة أسعار للمتر (أشغال كبرى، ثانوية، تشطيبات) في الإعدادات نفسها
+const simSettings = must(await sb.from('simulator_settings').select('published, gros_oeuvre_m2, second_oeuvre_m2, finitions_m2').single(), 'simulator settings')
+if (!simSettings.published && [simSettings.gros_oeuvre_m2, simSettings.second_oeuvre_m2, simSettings.finitions_m2].every((v) => Number(v) > 0)) {
   must(await sb.from('simulator_settings').update({ published: true, updated_at: new Date().toISOString() }).eq('id', true), 'publish simulator')
   console.log('المحاكي: منشور محلّياً')
 }

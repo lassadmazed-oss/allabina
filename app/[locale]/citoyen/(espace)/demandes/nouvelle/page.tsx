@@ -122,16 +122,8 @@ export default async function NewRequestPage({
               className={inputCls}
             />
           </Field>
-          <Field label={t.requests.level} optional={t.common.optional}>
-            <select id="nr-level" name="finishing_level_code" defaultValue={simulation?.finishing_level_code ?? offer?.finishing_level_code ?? ''} className={inputCls}>
-              <option value="">—</option>
-              {levels.map((l) => (
-                <option key={l.code} value={l.code}>
-                  {nameOf(locale, l)}
-                </option>
-              ))}
-            </select>
-          </Field>
+          {/* «اقتصادي / متوسّط / رفيع» لم يعد يُسأل عنه المواطن (18/11/2026). عرضٌ له مستوى يحمله إلى المطلب بلا سؤال */}
+          {offer?.finishing_level_code && <input type="hidden" name="finishing_level_code" value={offer.finishing_level_code} />}
           <div className="sm:col-span-2">
             <Field label={t.requests.description} optional={t.common.optional}>
               <textarea id="nr-description" name="description" rows={4} maxLength={1000} className={inputCls} />

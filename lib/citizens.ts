@@ -47,7 +47,8 @@ export const needsNote = (to: string): boolean => isDecision(to) || to === 'miss
 /** مطلب ما زال مفتوحاً (لم يُرفض ولم ينتهِ) */
 export const isOpenRequest = (status: string): boolean => status !== 'refused' && status !== 'completed'
 
-export const HOUSING_TYPES = ['maison', 'appartement', 'autre'] as const
+/** نفس قائمة المحاكي (lib/simulator.ts) وقيد القاعدة: منزل، فيلا، دوبلكس، شقّة، آخر */
+export const HOUSING_TYPES = ['maison', 'villa', 'duplex', 'appartement', 'autre'] as const
 export const isHousingType = (v: string): boolean => (HOUSING_TYPES as readonly string[]).includes(v)
 
 export const FAMILY_STATUSES = ['single', 'married', 'divorced', 'widowed'] as const

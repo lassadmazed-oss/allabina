@@ -7,16 +7,17 @@ import { requireStaff } from '@/lib/auth'
 import { parseDecimal } from '@/lib/format'
 import { str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
-import { HOUSING_TYPES, canSimulate, type SimParams } from '@/lib/simulator'
+import { HOUSING_TYPES, stageReady, type SimRates } from '@/lib/simulator'
 import { getSimulatorConfig } from '@/lib/simulator-data'
 import { sb } from '@/lib/supabase'
 
 /**
  * إعدادات المحاكي — كرّاس الشروط §6.
  *
- * كلّ رقم يراه المواطن يخرج من هنا: كلفة المتر لكلّ مستوى تشطيب في خمسة
- * سطور، معامل نوع السكن، وثمن كلّ خيار. لا رقم مكتوب في البرنامج.
- * والمحاكي لا يظهر للعموم إلّا بعد نشره، ولا يُنشر ومستوىً بلا أسعار.
+ * كلّ رقم يراه المواطن يخرج من هنا: سعر المتر لكلّ قسم (أشغال كبرى، ثانوية،
+ * تشطيبات — كلٌّ شاملٌ الموادّ واليد العاملة)، معامل نوع السكن، وثمن كلّ خيار.
+ * لا رقم مكتوب في البرنامج. والمحاكي لا يظهر للعموم إلّا بعد نشره، ولا يُنشر
+ * وقسمٌ بلا سعر.
  */
 
 const MAX_M2 = 100_000
@@ -38,30 +39,25 @@ export async function saveSimulatorRatesAction(form: FormData): Promise<void> {
   const taxMode = str(form, 'tax_mode') === 'ttc' ? 'ttc' : 'ht'
   if (floorExtra === null || margin === null) redirect(withFlash(page, 'err', 'rate_invalid'))
 
-  const rates = config.levels.map((level) => ({
-    finishing_level_code: level.code,
-    gros_oeuvre_m2: number(form, `go_${level.code}`, MAX_M2),
-    second_oeuvre_m2: number(form, `so_${level.code}`, MAX_M2),
-    finitions_m2: number(form, `fi_${level.code}`, MAX_M2),
-    labor_m2: number(form, `mo_${level.code}`, MAX_M2),
-    extras_m2: number(form, `fc_${level.code}`, MAX_M2),
-  }))
-  if (rates.some((r) => r.gros_oeuvre_m2 === null || r.second_oeuvre_m2 === null || r.finitions_m2 === null || r.labor_m2 === null || r.extras_m2 === null)) {
-    redirect(withFlash(page, 'err', 'amount_invalid'))
-  }
+  // ثلاثة أسعار للمتر، كلٌّ شاملٌ الموادّ واليد العاملة
+  const go = number(form, 'rate_go', MAX_M2)
+  const so = number(form, 'rate_so', MAX_M2)
+  const fi = number(form, 'rate_fi', MAX_M2)
+  if (go === null || so === null || fi === null) redirect(withFlash(page, 'err', 'amount_invalid'))
+  const rates: SimRates = { gros_oeuvre_m2: go, second_oeuvre_m2: so, finitions_m2: fi }
 
   const factors = HOUSING_TYPES.map((type) => ({ housing_type: type, factor: parseDecimal(str(form, `factor_${type}`) || '1') }))
   if (factors.some((f) => f.factor === null || f.factor <= 0 || f.factor > 5)) redirect(withFlash(page, 'err', 'factor_invalid'))
 
-  // منشور؟ لا يُحفظ ما يتركه بلا أسعار: المواطن يرى النتيجة في نفس اللحظة
-  if (config.settings.published && rates.some((r) => !canSimulate(true, r as SimParams['rates']))) {
-    redirect(withFlash(page, 'err', 'simulator_incomplete'))
-  }
+  // منشور؟ لا يُحفظ ما يترك قسماً بلا سعر: المواطن يرى المراحل الثلاث في نفس اللحظة
+  if (config.settings.published && !stageReady('fini', rates)) redirect(withFlash(page, 'err', 'simulator_incomplete'))
 
   const now = new Date().toISOString()
   const results = await Promise.all([
-    sb().from('simulator_settings').update({ floor_extra_rate: floorExtra, margin_rate: margin, tax_mode: taxMode, updated_by: actor.userId, updated_at: now }).eq('id', true),
-    sb().from('simulator_rates').upsert(rates.map((r) => ({ ...r, updated_by: actor.userId, updated_at: now })), { onConflict: 'finishing_level_code' }),
+    sb()
+      .from('simulator_settings')
+      .update({ ...rates, floor_extra_rate: floorExtra, margin_rate: margin, tax_mode: taxMode, updated_by: actor.userId, updated_at: now })
+      .eq('id', true),
     sb().from('simulator_type_factors').upsert(factors, { onConflict: 'housing_type' }),
   ])
   if (results.some((r) => r.error)) redirect(withFlash(page, 'err', 'generic'))
@@ -113,8 +109,7 @@ export async function publishSimulatorAction(form: FormData): Promise<void> {
 
   if (publish) {
     const config = await getSimulatorConfig()
-    const complete = config.levels.every((level) => canSimulate(true, config.rates.find((r) => r.finishing_level_code === level.code) ?? null))
-    if (!complete) redirect(withFlash(page, 'err', 'simulator_incomplete'))
+    if (!stageReady('fini', config.rates)) redirect(withFlash(page, 'err', 'simulator_incomplete'))
   }
 
   const { error } = await sb().from('simulator_settings').update({ published: publish, updated_by: actor.userId, updated_at: new Date().toISOString() }).eq('id', true)

@@ -5,8 +5,8 @@ import { saveSimulationAction } from '@/lib/actions/citizen-portal'
 import { getSession } from '@/lib/auth'
 import { formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { AREA_MAX, AREA_MIN, FLOORS_MAX, HOUSING_TYPES, canSimulate } from '@/lib/simulator'
-import { choicesFrom, getSimulatorConfig, runSimulation } from '@/lib/simulator-data'
+import { AREA_MAX, AREA_MIN, FLOORS_MAX, HOUSING_TYPES, STAGE_PARTS, isStage } from '@/lib/simulator'
+import { choicesFrom, getSimulatorConfig, readyStages, runSimulation } from '@/lib/simulator-data'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).sim.title }
@@ -17,11 +17,16 @@ const one = (v: string | string[] | undefined): string => (typeof v === 'string'
 const choiceCls =
   'flex cursor-pointer items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 py-3 text-sm font-semibold text-ink transition has-[:checked]:border-brand has-[:checked]:bg-brand-soft has-[:checked]:text-brand'
 
+/** اختيار صغير: عدّة اختيارات في سطر واحد (نوع السكن، الطوابق) */
+const chipCls =
+  'flex cursor-pointer items-center gap-2 rounded-full border border-line-strong bg-surface px-3.5 py-2 text-sm font-semibold text-ink transition has-[:checked]:border-brand has-[:checked]:bg-brand-soft has-[:checked]:text-brand'
+
 const AREA_PRESETS = [50, 80, 100, 120, 150, 200, 250, 300]
 
 /**
- * المحاكي (§6) — خمس خطوات على صفحة واحدة، والنتيجة تُحسب على الخادم من
- * إعدادات اليوم. النموذج يُرسَل في العنوان (GET): النتيجة تُقرأ، تُعاد،
+ * المحاكي (§6) — على صفحة واحدة: نوع السكن، المساحة والطوابق، ثمّ إلى أين يصل
+ * البناء (أشغال كبرى · نصف جاهز · تشطيب كامل). النتيجة تعرض المراحل الثلاث معاً،
+ * وكلّ سعر فيها شاملٌ الموادّ واليد العاملة. وتُحسب على الخادم من إعدادات اليوم. النموذج يُرسَل في العنوان (GET): النتيجة تُقرأ، تُعاد،
  * وتُشارَك، ولا شفرة في المتصفّح تحسب رقماً.
  *
  * «Le résultat du simulateur est indicatif» (§6.3): يُعرض مدىً، ومعه التنبيه.
@@ -41,17 +46,22 @@ export default async function SimulatorPage({
   // من يدير الإعدادات يعاين قبل النشر؛ غيره لا يرى رقماً قبله
   const preview = !config.settings.published && session?.kind === 'staff' && session.permissions.has('rates.manage')
   const open = config.settings.published || preview
-  const levels = config.levels.filter((level) => canSimulate(open, config.rates.find((r) => r.finishing_level_code === level.code) ?? null))
+  const stages = readyStages(config, open)
   const options = config.options.filter((o) => o.is_active && o.amount > 0)
   const path = `/${locale}/simulateur`
 
   const asked = one(sp.area) !== ''
-  const run = asked && levels.length > 0 ? await runSimulation({ type: sp.type, level: sp.level, area: sp.area, floors: sp.floors, choices: choicesFrom(sp) }, preview) : null
+  const run = asked && stages.length > 0 ? await runSimulation({ type: sp.type, stage: sp.stage, area: sp.area, floors: sp.floors, choices: choicesFrom(sp) }, preview) : null
 
   const type = (HOUSING_TYPES as readonly string[]).includes(one(sp.type)) ? one(sp.type) : 'maison'
-  const level = levels.some((l) => l.code === one(sp.level)) ? one(sp.level) : (levels.find((l) => l.code === 'standard') ?? levels[0])?.code
+  // بلا اختيار: أتمّ مرحلة — المجموع الكامل أوّل ما يُسأل عنه
+  const asking = one(sp.stage)
+  const stage = isStage(asking) && stages.includes(asking) ? asking : stages[stages.length - 1]
   const area = one(sp.area) || '120'
-  const floors = one(sp.floors) || '1'
+  // بعد الحساب نعرض ما حُسب فعلاً (الدوبلكس طابقان على الأقلّ)، لا ما كُتب في العنوان
+  const floors = run?.ok ? String(run.input.floors) : one(sp.floors) || '1'
+  // الخيارات لا تُعرض ما دامت بلا أثمان: النتيجة تأخذ رقم الخطوة التي تليها
+  const resultStep = options.length > 0 ? 5 : 4
 
   // نفس المدخلات، لتُحفظ أو ليرجع إليها بعد الدخول
   const query = new URLSearchParams()
@@ -59,11 +69,11 @@ export default async function SimulatorPage({
     query.set('type', run.type)
     query.set('area', String(run.input.area))
     query.set('floors', String(run.input.floors))
-    query.set('level', run.level)
+    query.set('stage', run.stage)
     for (const [code, value] of Object.entries(run.input.choices)) query.set(`opt_${code}`, String(value))
   }
   const back = `${path}?${query.toString()}`
-  const levelRow = run?.ok ? config.levels.find((l) => l.code === run.level) : null
+  const floorLabel = (n: number) => (n === 1 ? t.sim.floorGround : `${t.sim.floorPlus} ${n - 1}`)
 
   return (
     <div className="min-h-dvh bg-canvas">
@@ -79,7 +89,7 @@ export default async function SimulatorPage({
           </div>
         )}
 
-        {levels.length === 0 ? (
+        {stages.length === 0 ? (
           <Card title={t.sim.closedTitle}>
             <p className="text-sm text-muted">{t.sim.closedBody}</p>
             <div className="mt-4 flex flex-wrap gap-2">
@@ -92,9 +102,9 @@ export default async function SimulatorPage({
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
             <form method="get" action={path} className="grid gap-4">
               <Card title={`1 · ${t.sim.step1}`}>
-                <div className="grid gap-2 sm:grid-cols-3">
+                <div className="flex flex-wrap gap-2">
                   {HOUSING_TYPES.map((x) => (
-                    <label key={x} className={choiceCls}>
+                    <label key={x} className={chipCls}>
                       <input type="radio" name="type" value={x} defaultChecked={x === type} className="accent-brand" />
                       {t.requests.types[x]}
                     </label>
@@ -103,7 +113,7 @@ export default async function SimulatorPage({
               </Card>
 
               <Card title={`2 · ${t.sim.step2}`}>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4">
                   <Field label={t.sim.area} hint={t.sim.areaHint}>
                     <input id="sim-area" name="area" type="number" dir="ltr" required min={AREA_MIN} max={AREA_MAX} step="any" list="sim-area-presets" defaultValue={area} className={inputCls} />
                     <datalist id="sim-area-presets">
@@ -112,27 +122,34 @@ export default async function SimulatorPage({
                       ))}
                     </datalist>
                   </Field>
-                  <Field label={t.sim.floors} hint={t.sim.floorsHint}>
-                    <select id="sim-floors" name="floors" dir="ltr" defaultValue={floors} className={inputCls}>
+                  <fieldset id="sim-floors">
+                    <legend className="mb-1.5 text-sm font-semibold text-ink">{t.sim.floors}</legend>
+                    <div className="flex flex-wrap gap-2">
                       {Array.from({ length: FLOORS_MAX }, (_, i) => i + 1).map((n) => (
-                        <option key={n} value={n}>
-                          {n}
-                        </option>
+                        <label key={n} className={chipCls}>
+                          <input type="radio" name="floors" value={n} defaultChecked={String(n) === floors} className="accent-brand" />
+                          <span className="num">{floorLabel(n)}</span>
+                        </label>
                       ))}
-                    </select>
-                  </Field>
+                    </div>
+                    <p className="mt-1.5 text-xs text-muted">{t.sim.floorsHint}</p>
+                  </fieldset>
                 </div>
               </Card>
 
               <Card title={`3 · ${t.sim.step3}`}>
-                <div className="grid gap-2 sm:grid-cols-3">
-                  {levels.map((l) => (
-                    <label key={l.code} className={choiceCls}>
-                      <input type="radio" name="level" value={l.code} defaultChecked={l.code === level} className="accent-brand" />
-                      {nameOf(locale, l)}
+                <div className="grid gap-2">
+                  {stages.map((x) => (
+                    <label key={x} className={`${choiceCls} items-start`}>
+                      <input type="radio" name="stage" value={x} defaultChecked={x === stage} className="mt-1 accent-brand" />
+                      <span>
+                        <span className="block">{t.sim.stages[x].name}</span>
+                        <span className="mt-0.5 block text-xs font-normal text-muted">{t.sim.stages[x].hint}</span>
+                      </span>
                     </label>
                   ))}
                 </div>
+                <p className="mt-3 text-xs font-semibold text-ink-soft">{t.sim.laborIncluded}</p>
               </Card>
 
               {options.length > 0 && (
@@ -174,14 +191,14 @@ export default async function SimulatorPage({
             <div id="resultat" className="grid scroll-mt-4 gap-4">
               {run && !run.ok && <Banner tone="bad">{run.reason === 'unpublished' ? t.err.simulator_closed : t.err.simulator_invalid}</Banner>}
 
-              <Card title={`5 · ${t.sim.step5}`} className={run?.ok ? 'border-gold-light' : ''}>
+              <Card title={`${resultStep} · ${t.sim.step5}`} className={run?.ok ? 'border-gold-light' : ''}>
                 {!run?.ok ? (
                   <p className="text-sm text-muted">{t.sim.lede}</p>
                 ) : (
                   <>
                     <p className="text-sm text-ink-soft">
                       {t.sim.project}: {t.requests.types[run.type]} · <span className="num">{formatQuantity(run.input.area)}</span> {t.projects.squareMeters} ·{' '}
-                      {t.sim.floors}: <span className="num">{formatQuantity(run.input.floors)}</span> · {nameOf(locale, levelRow)}
+                      <span className="num">{floorLabel(run.input.floors)}</span> · {t.sim.stages[run.stage].name}
                     </p>
 
                     <p className="mt-4 text-xs font-semibold text-muted">{t.sim.total}</p>
@@ -193,16 +210,47 @@ export default async function SimulatorPage({
                       {config.settings.tax_mode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt} · {t.sim.perM2}: <span className="num font-semibold text-ink">{formatMoney(run.result.perM2, locale)}</span>
                     </p>
 
-                    <dl className="mt-4 grid gap-1.5 border-t border-line pt-4 text-sm">
+                    <p className="mt-1 text-xs font-semibold text-ink-soft">{t.sim.laborIncluded}</p>
+
+                    {/* «نجّم نشوف لحدّ الأشغال الكبرى قدّاش تتكلّف لي»: المراحل الثلاث لنفس المشروع */}
+                    <div className="mt-4 border-t border-line pt-4">
+                      <p className="text-xs font-semibold text-muted">{t.sim.ladderTitle}</p>
+                      <ol id="sim-stages" className="mt-2 grid gap-2">
+                        {run.result.stages
+                          .filter((x) => stages.includes(x.stage))
+                          .map((x) => (
+                            <li
+                              key={x.stage}
+                              className={`rounded-xl border px-3 py-2.5 ${x.stage === run.stage ? 'border-gold bg-gold-soft' : 'border-line bg-surface'}`}
+                            >
+                              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                                <span className="text-sm font-bold text-brand">
+                                  {t.sim.stages[x.stage].name}
+                                  {x.stage === run.stage && <span className="ms-2 rounded-full bg-brand px-2 py-0.5 text-[11px] font-semibold text-white">{t.sim.yourChoice}</span>}
+                                </span>
+                                <span className="text-sm font-semibold text-ink">
+                                  {t.sim.between} <span className="num">{formatMoney(x.low, locale)}</span> {t.sim.and} <span className="num">{formatMoney(x.high, locale)}</span>
+                                </span>
+                              </div>
+                              <p className="mt-0.5 text-xs text-muted">{t.sim.stages[x.stage].hint}</p>
+                            </li>
+                          ))}
+                      </ol>
+                    </div>
+
+                    <p className="mt-4 text-xs font-semibold text-muted">{t.sim.detailTitle}</p>
+                    <dl className="mt-2 grid gap-1.5 text-sm">
                       {(
                         [
-                          [t.sim.grosOeuvre, run.result.gros_oeuvre],
-                          [t.sim.secondOeuvre, run.result.second_oeuvre],
-                          [t.sim.finitions, run.result.finitions],
-                          [t.sim.labor, run.result.labor],
-                          [t.sim.extras, run.result.extras],
+                          ['gros_oeuvre', t.sim.grosOeuvre, run.result.gros_oeuvre],
+                          ['second_oeuvre', t.sim.secondOeuvre, run.result.second_oeuvre],
+                          ['finitions', t.sim.finitions, run.result.finitions],
+                          ['extras', t.sim.extras, run.result.extras],
                         ] as const
-                      ).map(([label, amount]) => (
+                      )
+                        // القسم الذي لم تبلغه المرحلة لا يُعرض؛ والخيارات التكميلية تُعرض إن اختير منها شيء
+                        .filter(([part, , amount]) => (part === 'extras' ? amount > 0 : (STAGE_PARTS[run.stage] as readonly string[]).includes(part)))
+                        .map(([, label, amount]) => (
                         <div key={label} className="flex items-baseline justify-between gap-4">
                           <dt className="text-ink-soft">{label}</dt>
                           <dd className="num font-semibold">{formatMoney(amount, locale)}</dd>

@@ -9,17 +9,20 @@
 //   متغيّر بيئة — فلا تبقى في سجلّ الطرفية ولا في ملفّ.
 // · حساب موظّف في هذه المنصّة وحده: بريد مواطن أو مزوّد أو بريد غير مسجَّل يُرفض.
 // · على مشروع يتقاسمه موقع آخر، الكلمة واحدة للبريد الواحد: تتبدّل هناك أيضاً.
+// · ما يُكتب على الشاشة بالفرنسية: طرفية Windows تقطّع الحروف العربية وتقلبها،
+//   وصاحب الحساب يجب أن يقرأ ما يُطلب منه.
 import { createClient } from '@supabase/supabase-js'
+import { askHidden } from './lib/ask-hidden.mjs'
 import { clientOptions, findAuthUser } from './lib/auth-user.mjs'
 
 const MIN = 12
 const [email, envFile = '.env.local'] = process.argv.slice(2)
 if (!email || !email.includes('@')) {
-  console.error('الاستعمال: node scripts/set-password.mjs <البريد> [ملفّ البيئة]')
+  console.error('Usage : node scripts/set-password.mjs <e-mail> [fichier .env]')
   process.exit(1)
 }
 if (!process.stdin.isTTY) {
-  console.error('يُشغَّل في طرفية حقيقية: كلمة السرّ تُكتب باليد، لا تُمرَّر من أمر آخر.')
+  console.error('A lancer dans un vrai terminal : le mot de passe se tape au clavier.')
   process.exit(1)
 }
 process.loadEnvFile(envFile)
@@ -29,57 +32,34 @@ const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KE
 const user = await findAuthUser(sb, email.trim().toLowerCase())
 const { data: profile } = user ? await sb.from('users').select('kind, status, full_name').eq('id', user.id).maybeSingle() : { data: null }
 if (!user || !profile || profile.kind !== 'staff') {
-  console.error(`${email}: ليس حساب موظّف في هذه المنصّة. (حساب المدير العامّ يُنشأ بـ create-admin.mjs.)`)
+  console.error(`${email} : ce n'est pas un compte du personnel sur cette plateforme.`)
   process.exit(1)
 }
-console.log(`الحساب: ${profile.full_name} — ${email}`)
+console.log(`Compte : ${email}`)
+console.log('')
 
-/** سطر يُكتب بلا أن يظهر */
-function ask(label) {
-  return new Promise((resolve) => {
-    process.stdout.write(label)
-    const chars = []
-    const stdin = process.stdin
-    stdin.setRawMode(true)
-    stdin.resume()
-    stdin.setEncoding('utf8')
-    const done = (value) => {
-      stdin.setRawMode(false)
-      stdin.pause()
-      stdin.off('data', onData)
-      process.stdout.write('\n')
-      resolve(value)
-    }
-    const onData = (chunk) => {
-      for (const ch of chunk) {
-        if (ch === '\r' || ch === '\n') return done(chars.join(''))
-        if (ch === '\u0003') {
-          stdin.setRawMode(false)
-          process.stdout.write('\nأُلغي. لم يتبدّل شيء.\n')
-          process.exit(130)
-        }
-        if (ch === '\u007f' || ch === '\b') chars.pop()
-        else if (ch >= ' ') chars.push(ch)
-      }
-    }
-    stdin.on('data', onData)
-  })
+const cancelled = () => {
+  console.error("Annule. Rien n'a ete change.")
+  process.exit(130)
 }
 
-const first = await ask(`كلمة السرّ الجديدة (${MIN} حرفاً على الأقلّ، لا تظهر وأنت تكتب): `)
+const first = await askHidden(`1) Tapez le NOUVEAU mot de passe (${MIN} caracteres au minimum ; rien ne s'affiche, c'est normal) puis Entree : `)
+if (first === null) cancelled()
 if (first.length < MIN) {
-  console.error(`قصيرة: ${MIN} حرفاً على الأقلّ. لم يتبدّل شيء.`)
+  console.error(`Trop court : ${MIN} caracteres au minimum. Rien n'a ete change. Relancez la commande.`)
   process.exit(1)
 }
-const second = await ask('أعد كتابتها: ')
+const second = await askHidden('2) Retapez-le puis Entree : ')
+if (second === null) cancelled()
 if (first !== second) {
-  console.error('الكلمتان مختلفتان. لم يتبدّل شيء.')
+  console.error("Les deux saisies sont differentes. Rien n'a ete change. Relancez la commande.")
   process.exit(1)
 }
 
 const { error } = await sb.auth.admin.updateUserById(user.id, { password: first })
 if (error) {
-  console.error(`فشل التبديل: ${error.message}`)
+  console.error(`Echec : ${error.message}`)
   process.exit(1)
 }
-console.log('تمّ. ادخل الآن بالبريد وكلمة السرّ الجديدة. (الجلسات المفتوحة بهذا الحساب أُغلقت.)')
+console.log('')
+console.log('OK. Mot de passe change. Connectez-vous maintenant sur le site avec cet e-mail et ce mot de passe.')

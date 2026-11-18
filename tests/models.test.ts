@@ -56,7 +56,8 @@ describe('النماذج في المستودع', () => {
       expect(m.title_fr.length, m.slug).toBeGreaterThan(3)
       expect(m.summary_ar.length, m.slug).toBeGreaterThan(20)
       expect(m.summary_fr.length, m.slug).toBeGreaterThan(20)
-      expect(['maison', 'appartement', 'autre'], m.slug).toContain(m.housing_type)
+      // نفس قائمة المحاكي وقيد القاعدة (ترحيل simulateur_etapes)
+      expect(['maison', 'villa', 'duplex', 'appartement', 'autre'], m.slug).toContain(m.housing_type)
       expect(m.floors, m.slug).toBeGreaterThanOrEqual(1)
       expect(m.bedrooms, m.slug).toBeGreaterThanOrEqual(1)
       expect(m.bathrooms, m.slug).toBeGreaterThanOrEqual(1)
@@ -128,7 +129,9 @@ describe('النموذج مثال توضيحي، ويُقال ذلك', () => {
 
   it('التقدير في صفحة النموذج من المحاكي نفسه، لا رقم مكتوب', () => {
     const page = read('app/[locale]/modeles/[slug]/page.tsx')
-    expect(page).toContain('runSimulation({ type: model.housing_type, level: level.code, area: model.area_m2, floors: model.floors, choices: {} })')
+    // المراحل الثلاث لهذا النموذج من حسابٍ واحد — لا مستويات تشطيب
+    expect(page).toContain("runSimulation({ type: model.housing_type, stage: '', area: model.area_m2, floors: model.floors, choices: {} })")
+    expect(page).toContain('run.result.stages')
     expect(page).toContain('config.settings.published')
     expect(page).not.toMatch(/\d{4,}/)
     expect(read('content/modeles/models.json')).not.toMatch(/price|prix|budget/i)

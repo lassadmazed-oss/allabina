@@ -7,6 +7,7 @@ import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getFinishingLevels } from '@/lib/project-queries'
 import { getGovernorates } from '@/lib/queries'
+import { isStage } from '@/lib/simulator'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -20,7 +21,9 @@ type SimulationRow = {
   housing_type: string
   area_m2: number
   floors: number
-  finishing_level_code: string
+  finishing_level_code: string | null
+  /** المحاكاة منذ 18/11/2026 تحمل مرحلة الإنجاز؛ ما قبلها مستوى التشطيب */
+  completion_stage: string | null
   result: { low?: number; high?: number }
   created_at: string
 }
@@ -47,7 +50,7 @@ export default async function CitizenHome({
     sb().from('notifications').select('id, kind, request_id, payload, read_at, created_at').eq('user_id', session.userId).order('created_at', { ascending: false }).limit(12),
     sb()
       .from('housing_simulations')
-      .select('id, housing_type, area_m2, floors, finishing_level_code, result, created_at')
+      .select('id, housing_type, area_m2, floors, finishing_level_code, completion_stage, result, created_at')
       .eq('citizen_id', session.citizenId)
       .order('created_at', { ascending: false })
       .limit(10),
@@ -141,7 +144,8 @@ export default async function CitizenHome({
                 <span className="min-w-0 text-sm">
                   <span className="font-semibold text-ink">{(t.requests.types as Record<string, string>)[s.housing_type] ?? s.housing_type}</span>
                   <span className="ms-2 text-ink-soft">
-                    <span className="num">{formatQuantity(Number(s.area_m2))}</span> {t.projects.squareMeters} · {nameOf(locale, levels.find((l) => l.code === s.finishing_level_code))}
+                    <span className="num">{formatQuantity(Number(s.area_m2))}</span> {t.projects.squareMeters} ·{' '}
+                    {s.completion_stage && isStage(s.completion_stage) ? t.sim.stages[s.completion_stage].name : nameOf(locale, levels.find((l) => l.code === s.finishing_level_code))}
                   </span>
                   <span className="mt-0.5 block text-ink-soft">
                     {t.sim.between} <span className="num font-semibold text-brand">{formatMoney(Number(s.result.low ?? 0), locale)}</span> {t.sim.and}{' '}

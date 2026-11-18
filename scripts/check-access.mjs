@@ -349,9 +349,9 @@ if (ownRequest) {
   await pageCheck('النموذج التكميلي: مواطن آخر لا يراه', complement, 'citoyen2', (o) => o === '404')
   await pageCheck('النموذج التكميلي: الموظّف لا يدخله', complement, 'commercial', (o) => o === 'forbidden')
 }
-await pageCheck('المحاكي: الزائر يرى النتيجة ولا يجد زرّ حفظ', '/ar/simulateur?type=maison&area=120&floors=1&level=standard', 'anonyme', (o, h) => o === 'ok' && h.includes('id="sim-total"') && !h.includes('name="then"'))
-await pageCheck('المحاكي: المواطن يحفظ ويبعث مشروعه', '/ar/simulateur?type=maison&area=120&floors=1&level=standard', 'citoyen', (o, h) => o === 'ok' && h.includes('name="then"'))
-await pageCheck('المحاكي: الموظّف يراه ولا يحفظ باسم مواطن', '/ar/simulateur?type=maison&area=120&floors=1&level=standard', 'commercial', (o, h) => o === 'ok' && !h.includes('name="then"'))
+await pageCheck('المحاكي: الزائر يرى النتيجة ولا يجد زرّ حفظ', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'anonyme', (o, h) => o === 'ok' && h.includes('id="sim-total"') && !h.includes('name="then"'))
+await pageCheck('المحاكي: المواطن يحفظ ويبعث مشروعه', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'citoyen', (o, h) => o === 'ok' && h.includes('name="then"'))
+await pageCheck('المحاكي: الموظّف يراه ولا يحفظ باسم مواطن', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'commercial', (o, h) => o === 'ok' && !h.includes('name="then"'))
 
 // ── المرحلة 4 — الشطر 2: المزوّد يرى طلبات الأسعار التي استُشير فيها، وطلبياته هو (§10.3) ──
 const { data: supplierA } = await admin.from('suppliers').select('id').eq('email', 'fournisseur@labina.test').maybeSingle()

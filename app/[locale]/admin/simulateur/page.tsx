@@ -4,7 +4,7 @@ import { publishSimulatorAction, saveSimulatorOptionsAction, saveSimulatorRatesA
 import { requireStaff } from '@/lib/auth'
 import { formatMoney } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { HOUSING_TYPES, canSimulate } from '@/lib/simulator'
+import { HOUSING_TYPES, STAGES, STAGE_PARTS, stageReady, type Stage } from '@/lib/simulator'
 import { getSimulatorConfig } from '@/lib/simulator-data'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -31,8 +31,11 @@ export default async function SimulatorSettingsPage({
   await requireStaff(locale, 'rates.manage')
   const config = await getSimulatorConfig()
   const { published } = config.settings
-  const rateOf = (code: string) => config.rates.find((r) => r.finishing_level_code === code)
-  const complete = config.levels.every((l) => canSimulate(true, rateOf(l.code) ?? null))
+  const { rates } = config
+  // لا يُنشر والأقسام الثلاثة ليست كلّها بأسعارها: المواطن يرى المراحل الثلاث
+  const complete = stageReady('fini', rates)
+  // سعر المتر إلى كلّ مرحلة: مجموع أقسامها
+  const upTo = (stage: Stage): number => Math.round(STAGE_PARTS[stage].reduce((sum, part) => sum + rates[`${part}_m2`], 0) * 1000) / 1000
 
   const buckets: Record<string, string> = {
     gros_oeuvre: t.sim.grosOeuvre,
@@ -71,56 +74,29 @@ export default async function SimulatorSettingsPage({
         <input type="hidden" name="locale" value={locale} />
 
         <Card title={t.sim.ratesTitle} hint={t.sim.ratesHint}>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th className={thCls}>{t.requests.level}</th>
-                  <th className={thCls}>{t.sim.grosOeuvre}</th>
-                  <th className={thCls}>{t.sim.secondOeuvre}</th>
-                  <th className={thCls}>{t.sim.finitions}</th>
-                  <th className={thCls}>{t.sim.labor}</th>
-                  <th className={thCls}>{t.sim.extras}</th>
-                  <th className={thCls}>{t.sim.perM2Total}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {config.levels.map((l) => {
-                  const r = rateOf(l.code)
-                  return (
-                    <tr key={l.code}>
-                      <td className={`${tdCls} font-semibold`}>{nameOf(locale, l)}</td>
-                      {(
-                        [
-                          ['go', r?.gros_oeuvre_m2, t.sim.grosOeuvre],
-                          ['so', r?.second_oeuvre_m2, t.sim.secondOeuvre],
-                          ['fi', r?.finitions_m2, t.sim.finitions],
-                          ['mo', r?.labor_m2, t.sim.labor],
-                          ['fc', r?.extras_m2, t.sim.extras],
-                        ] as const
-                      ).map(([prefix, value, label]) => (
-                        <td key={prefix} className={tdCls}>
-                          <input
-                            id={`${prefix}-${l.code}`}
-                            name={`${prefix}_${l.code}`}
-                            inputMode="decimal"
-                            dir="ltr"
-                            aria-label={`${label} — ${nameOf(locale, l)}`}
-                            defaultValue={decimal(value ?? 0)}
-                            className={cellInput}
-                          />
-                        </td>
-                      ))}
-                      {/* مجموع السطر = سعر المتر المعلَن لهذا المستوى (المحفوظ، لا ما يُكتب الآن) */}
-                      <td className={`${tdCls} num font-bold text-brand`}>
-                        {formatMoney(r ? Math.round((r.gros_oeuvre_m2 + r.second_oeuvre_m2 + r.finitions_m2 + r.labor_m2 + r.extras_m2) * 1000) / 1000 : 0, locale)}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {(
+              [
+                ['go', 'gros_oeuvre'],
+                ['so', 'second_oeuvre'],
+                ['fi', 'finitions'],
+              ] as const
+            ).map(([prefix, part]) => (
+              <Field key={part} label={buckets[part]}>
+                <input id={"rate-" + prefix} name={"rate_" + prefix} inputMode="decimal" dir="ltr" defaultValue={decimal(rates[(part + '_m2') as keyof typeof rates])} className={inputCls} />
+              </Field>
+            ))}
           </div>
+          {/* ما يراه المواطن: سعر المتر إلى كلّ مرحلة (المحفوظ، لا ما يُكتب الآن) */}
+          <p className="mt-4 border-t border-line pt-3 text-xs font-semibold text-muted">{t.sim.upToTitle}</p>
+          <dl className="mt-2 grid gap-3 text-sm sm:grid-cols-3">
+            {STAGES.map((stage) => (
+              <div key={stage}>
+                <dt className="text-ink-soft">{t.sim.stages[stage].name}</dt>
+                <dd className="num font-bold text-brand">{formatMoney(upTo(stage), locale)}</dd>
+              </div>
+            ))}
+          </dl>
         </Card>
 
         <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">

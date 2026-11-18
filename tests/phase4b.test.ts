@@ -116,14 +116,18 @@ describe('المحاكي: مرجع أسعار المتر المربّع من ك�
     ])
   })
 
-  it('120 م² متوسّط بطابق واحد = 168 000، والمدى بهامش 10 %', () => {
+  it('120 م² بتشطيب كامل وطابق واحد = 168 000، والمدى بهامش 10 % — أسعار المراحل من «المتوسّط»', () => {
+    // منذ 18/11/2026 المحاكي بمراحل الإنجاز: ثلاثة أقسام شاملة اليد العاملة، مجموعها سعر «المتوسّط»
+    const stages = read('supabase/migrations/20261121090000_simulateur_etapes.sql').match(/set gros_oeuvre_m2 = (\d+), second_oeuvre_m2 = (\d+), finitions_m2 = (\d+)/)
+    expect(stages).toBeTruthy()
+    const rates = { gros_oeuvre_m2: Number(stages![1]), second_oeuvre_m2: Number(stages![2]), finitions_m2: Number(stages![3]) }
     const standard = rows.find((r) => r.code === 'standard')
-    expect(standard).toBeTruthy()
-    const r = simulate({ area: 120, floors: 1, choices: {} }, { rates: standard!.rates, typeFactor: 1, floorExtraRate: 0, marginRate: 10, options: [] })
+    expect(rates.gros_oeuvre_m2 + rates.second_oeuvre_m2 + rates.finitions_m2).toBe(total(standard!.rates))
+    const r = simulate({ area: 120, floors: 1, stage: 'fini', choices: {} }, { rates, typeFactor: 1, floorExtraRate: 0, marginRate: 10, options: [] })
     expect(r.total).toBe(168000)
     expect(r.perM2).toBe(1400)
     expect([r.low, r.high]).toEqual([151200, 184800])
-    expect(Math.round((r.gros_oeuvre + r.second_oeuvre + r.finitions + r.labor + r.extras) * 1000) / 1000).toBe(r.total)
+    expect(r.stages.map((x) => x.perM2)).toEqual([650, 990, 1400])
   })
 
   it('الترحيل لا يدهس ما كتبته الإدارة، ولا ينشر المحاكي', () => {

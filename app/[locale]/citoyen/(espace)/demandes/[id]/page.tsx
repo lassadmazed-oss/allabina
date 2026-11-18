@@ -195,10 +195,13 @@ export default async function MyRequestPage({
                   )}
                 </dd>
               </div>
-              <div>
-                <dt className="text-xs text-muted">{t.requests.level}</dt>
-                <dd className="font-semibold">{request.finishing_level_code ? nameOf(locale, levels.find((l) => l.code === request.finishing_level_code)) : '—'}</dd>
-              </div>
+              {/* مستوى التشطيب لم يعد يُسأل عنه المواطن (18/11/2026): يُعرض إن كتبه الفريق */}
+              {request.finishing_level_code && (
+                <div>
+                  <dt className="text-xs text-muted">{t.requests.level}</dt>
+                  <dd className="font-semibold">{nameOf(locale, levels.find((l) => l.code === request.finishing_level_code))}</dd>
+                </div>
+              )}
               {request.description && (
                 <div className="sm:col-span-2">
                   <dt className="text-xs text-muted">{t.requests.description}</dt>

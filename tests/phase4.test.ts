@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { PASSWORD_MIN, citizenCanUpload, citizenVisibleHistory, isPhoneAlias, normalizePhone, phoneAlias, type HistoryRow } from '@/lib/citizens'
 import { citizenNext } from '@/lib/form'
 import { ar } from '@/lib/i18n/ar'
-import { AREA_MAX, AREA_MIN, FLOORS_MAX, canSimulate, cleanInput, simulate, type SimOption, type SimParams } from '@/lib/simulator'
+import { AREA_MAX, AREA_MIN, FLOORS_MAX, HOUSING_TYPES, STAGES, STAGE_PARTS, canSimulate, cleanInput, simulate, stageReady, type SimOption, type SimParams, type Stage } from '@/lib/simulator'
 
 /**
  * المرحلة 4 — بوّابة المواطن: كرّاس الشروط §2.1 · §6 · §9 والسيناريوهات
@@ -43,79 +43,117 @@ const OPTIONS: SimOption[] = [
 ]
 
 const PARAMS: SimParams = {
-  rates: { gros_oeuvre_m2: 400, second_oeuvre_m2: 250, finitions_m2: 200, labor_m2: 150, extras_m2: 50 },
+  // سعر المتر لكلّ قسم — شاملٌ الموادّ واليد العاملة
+  rates: { gros_oeuvre_m2: 600, second_oeuvre_m2: 300, finitions_m2: 400 },
   typeFactor: 1,
   floorExtraRate: 10,
   marginRate: 10,
   options: OPTIONS,
 }
+const run = (area: number, floors: number, stage: Stage, choices: Record<string, number> = {}, params: SimParams = PARAMS) => simulate({ area, floors, stage, choices }, params)
 
 describe('المحاكي: حسابٌ يُتحقَّق منه باليد (§6 · السيناريو 13)', () => {
-  it('120 م² بطابق واحد وبلا خيارات: مساحة × سعر المتر، سطراً سطراً', () => {
-    const r = simulate({ area: 120, floors: 1, choices: {} }, PARAMS)
-    expect(r.gros_oeuvre).toBe(48000)
-    expect(r.second_oeuvre).toBe(30000)
-    expect(r.finitions).toBe(24000)
-    expect(r.labor).toBe(18000)
-    // 50 د للمتر
-    expect(r.extras).toBe(6000)
-    expect(r.total).toBe(126000)
-    expect(r.perM2).toBe(1050)
+  it('120 م² بطابق واحد، تشطيب كامل، بلا خيارات: مساحة × سعر المتر، قسماً قسماً', () => {
+    const r = run(120, 1, 'fini')
+    expect(r.gros_oeuvre).toBe(72000)
+    expect(r.second_oeuvre).toBe(36000)
+    expect(r.finitions).toBe(48000)
+    expect(r.extras).toBe(0)
+    expect(r.total).toBe(156000)
+    expect(r.perM2).toBe(1300)
     expect(r.optionLines).toEqual([])
   })
 
-  it('المجموع = مجموع السطور الخمسة، دائماً', () => {
+  it('المراحل تتراكم: الأشغال الكبرى، ثمّ معها الثانوية، ثمّ معها التشطيبات', () => {
+    expect(STAGES).toEqual(['gros_oeuvre', 'semi_fini', 'fini'])
+    const go = run(120, 1, 'gros_oeuvre')
+    expect([go.gros_oeuvre, go.second_oeuvre, go.finitions, go.total]).toEqual([72000, 0, 0, 72000])
+    const semi = run(120, 1, 'semi_fini')
+    expect([semi.gros_oeuvre, semi.second_oeuvre, semi.finitions, semi.total]).toEqual([72000, 36000, 0, 108000])
+    expect(run(120, 1, 'fini').total).toBe(156000)
+    expect(STAGE_PARTS.fini).toEqual([...STAGE_PARTS.semi_fini, 'finitions'])
+  })
+
+  it('«نجّم نشوف لحدّ الأشغال الكبرى قدّاش»: النتيجة تحمل المراحل الثلاث، أيّاً كان الاختيار', () => {
+    for (const stage of STAGES) {
+      const r = run(120, 1, stage)
+      expect(r.stages.map((x) => [x.stage, x.total])).toEqual([
+        ['gros_oeuvre', 72000],
+        ['semi_fini', 108000],
+        ['fini', 156000],
+      ])
+      // المرحلة المختارة في السلّم = مجموع النتيجة نفسه
+      expect(r.stages.find((x) => x.stage === stage)).toMatchObject({ total: r.total, low: r.low, high: r.high, perM2: r.perM2 })
+    }
+  })
+
+  it('لا سطر لليد العاملة وحدها: الأسعار شاملة', () => {
+    const r = run(120, 1, 'fini')
+    expect('labor' in r).toBe(false)
+    expect(Object.keys(PARAMS.rates)).toEqual(['gros_oeuvre_m2', 'second_oeuvre_m2', 'finitions_m2'])
+    const page = readFileSync('app/[locale]/simulateur/page.tsx', 'utf8')
+    expect(page).not.toMatch(/t\.sim\.labor\b/)
+    expect(page).toContain('t.sim.laborIncluded')
+    expect(ar.sim.laborIncluded).toContain('اليد العاملة')
+  })
+
+  it('المجموع = مجموع ما يدخل المرحلة، دائماً', () => {
     for (const area of [20, 57.5, 120, 333.33, 1000]) {
       for (const floors of [1, 2, 5]) {
-        const r = simulate({ area, floors, choices: { chambres: 5, isolation: 1, 'chauffe-eau': 1 } }, PARAMS)
-        const sum = Math.round((r.gros_oeuvre + r.second_oeuvre + r.finitions + r.labor + r.extras) * 1000) / 1000
-        expect(r.total, `${area} م² × ${floors}`).toBe(sum)
+        for (const stage of STAGES) {
+          const r = run(area, floors, stage, { chambres: 5, isolation: 1, 'chauffe-eau': 1 })
+          const sum = Math.round((r.gros_oeuvre + r.second_oeuvre + r.finitions + r.extras) * 1000) / 1000
+          expect(r.total, `${area} م² × ${floors} · ${stage}`).toBe(sum)
+        }
       }
     }
   })
 
   it('النتيجة مدىً حول المجموع بهامش التقدير (§6.3: «indicatif»)', () => {
-    const r = simulate({ area: 120, floors: 1, choices: {} }, PARAMS)
-    expect(r.low).toBe(113400)
-    expect(r.high).toBe(138600)
-    expect(simulate({ area: 120, floors: 1, choices: {} }, { ...PARAMS, marginRate: 0 }).low).toBe(126000)
+    const r = run(120, 1, 'fini')
+    expect(r.low).toBe(140400)
+    expect(r.high).toBe(171600)
+    expect(run(120, 1, 'fini', {}, { ...PARAMS, marginRate: 0 }).low).toBe(156000)
   })
 
   it('كلّ طابق فوق الأرضي يزيد الأشغال الكبرى وحدها بالنسبة المعلَنة', () => {
-    const one = simulate({ area: 100, floors: 1, choices: {} }, PARAMS)
-    const three = simulate({ area: 100, floors: 3, choices: {} }, PARAMS)
-    expect(one.gros_oeuvre).toBe(40000)
-    expect(three.gros_oeuvre).toBe(48000)
+    const one = run(100, 1, 'fini')
+    const three = run(100, 3, 'fini')
+    expect(one.gros_oeuvre).toBe(60000)
+    expect(three.gros_oeuvre).toBe(72000)
     expect(three.second_oeuvre).toBe(one.second_oeuvre)
     expect(three.finitions).toBe(one.finitions)
   })
 
   it('العدّاد يحسب ما فوق المتضمَّن فقط؛ وأقلّ من المتضمَّن لا يُنقص شيئاً', () => {
-    const base = simulate({ area: 100, floors: 1, choices: { chambres: 2 } }, PARAMS)
-    const four = simulate({ area: 100, floors: 1, choices: { chambres: 4 } }, PARAMS)
-    const oneRoom = simulate({ area: 100, floors: 1, choices: { chambres: 1 } }, PARAMS)
+    const base = run(100, 1, 'fini', { chambres: 2 })
+    const four = run(100, 1, 'fini', { chambres: 4 })
+    const oneRoom = run(100, 1, 'fini', { chambres: 1 })
     expect(four.finitions - base.finitions).toBe(3000)
     expect(four.optionLines).toEqual([expect.objectContaining({ code: 'chambres', quantity: 2, amount: 3000 })])
     expect(oneRoom.finitions).toBe(base.finitions)
   })
 
-  it('الخانة: مبلغ عن المتر المربّع أو مبلغ ثابت، كلٌّ في سطره', () => {
-    const base = simulate({ area: 100, floors: 1, choices: {} }, PARAMS)
-    const r = simulate({ area: 100, floors: 1, choices: { isolation: 1, 'chauffe-eau': 1 } }, PARAMS)
-    expect(r.second_oeuvre - base.second_oeuvre).toBe(4000)
-    // السخّان في المصاريف التكميلية: مبلغه الثابت فوق مبلغ المتر
-    expect(r.extras).toBe(base.extras + 2500)
+  it('خيارُ قسمٍ لم تبلغه المرحلة لا يُحسب؛ والتكميلي يُحسب في كلّ مرحلة', () => {
+    // الغرف في التشطيبات، العزل في الأشغال الثانوية، السخّان تكميلي
+    const go = run(100, 1, 'gros_oeuvre', { chambres: 4, isolation: 1, 'chauffe-eau': 1 })
+    expect(go.optionLines.map((l) => l.code)).toEqual(['chauffe-eau'])
+    expect(go.total).toBe(60000 + 2500)
+    const semi = run(100, 1, 'semi_fini', { chambres: 4, isolation: 1, 'chauffe-eau': 1 })
+    expect(semi.optionLines.map((l) => l.code)).toEqual(['isolation', 'chauffe-eau'])
+    expect(semi.second_oeuvre).toBe(30000 + 4000)
+    expect(semi.extras).toBe(2500)
   })
 
   it('معامل نوع السكن يُضرب في كلفة المتر', () => {
-    const r = simulate({ area: 100, floors: 1, choices: {} }, { ...PARAMS, typeFactor: 1.1 })
-    expect(r.gros_oeuvre).toBe(44000)
-    expect(r.labor).toBe(16500)
+    const r = run(100, 1, 'fini', {}, { ...PARAMS, typeFactor: 1.1 })
+    expect(r.gros_oeuvre).toBe(66000)
+    expect(r.finitions).toBe(44000)
   })
 
   it('لا كسور عائمة: المبالغ بالملّيم', () => {
-    const r = simulate({ area: 33.33, floors: 2, choices: { isolation: 1 } }, { ...PARAMS, rates: { gros_oeuvre_m2: 412.345, second_oeuvre_m2: 251.1, finitions_m2: 199.999, labor_m2: 150.5, extras_m2: 61.7 } })
-    for (const v of [r.gros_oeuvre, r.second_oeuvre, r.finitions, r.labor, r.extras, r.total, r.low, r.high, r.perM2]) {
+    const r = run(33.33, 2, 'fini', { isolation: 1 }, { ...PARAMS, rates: { gros_oeuvre_m2: 412.345, second_oeuvre_m2: 251.1, finitions_m2: 199.999 } })
+    for (const v of [r.gros_oeuvre, r.second_oeuvre, r.finitions, r.extras, r.total, r.low, r.high, r.perM2, ...r.stages.flatMap((x) => [x.total, x.low, x.high, x.perM2])]) {
       expect(Math.abs(v * 1000 - Math.round(v * 1000)), String(v)).toBeLessThan(1e-6)
     }
   })
@@ -151,11 +189,32 @@ describe('المحاكي: المدخلات لا تُصدَّق', () => {
 })
 
 describe('المحاكي لا يُري المواطن رقماً قبل النشر', () => {
-  it('غير منشور، أو مستوىً بلا أسعار ← لا نتيجة', () => {
+  it('غير منشور، أو أشغال كبرى بلا سعر ← لا نتيجة', () => {
     expect(canSimulate(false, PARAMS.rates)).toBe(false)
     expect(canSimulate(true, null)).toBe(false)
     expect(canSimulate(true, { ...PARAMS.rates, gros_oeuvre_m2: 0 })).toBe(false)
     expect(canSimulate(true, PARAMS.rates)).toBe(true)
+  })
+
+  it('مرحلةٌ ينقصها سعر قسمٍ لا تُعرض، والنشر يطلب الأقسام الثلاثة', () => {
+    expect(stageReady('fini', PARAMS.rates)).toBe(true)
+    expect(stageReady('fini', { ...PARAMS.rates, finitions_m2: 0 })).toBe(false)
+    expect(stageReady('semi_fini', { ...PARAMS.rates, finitions_m2: 0 })).toBe(true)
+    expect(stageReady('semi_fini', { ...PARAMS.rates, second_oeuvre_m2: 0 })).toBe(false)
+    const actions = readFileSync('lib/actions/simulator.ts', 'utf8')
+    expect(bodyOf(actions, 'publishSimulatorAction')).toContain("stageReady('fini', config.rates)")
+  })
+
+  it('مراحل الإنجاز وأنواع السكن: نفس القوائم في الشفرة وفي قيود القاعدة', () => {
+    const stages = readFileSync('supabase/migrations/20261121090000_simulateur_etapes.sql', 'utf8')
+    expect(stages).toContain("check (completion_stage in ('gros_oeuvre', 'semi_fini', 'fini'))")
+    const list = "check (housing_type in ('maison', 'villa', 'duplex', 'appartement', 'autre'))"
+    expect(stages.split(list).length - 1).toBe(5)
+    expect([...HOUSING_TYPES]).toEqual(['maison', 'villa', 'duplex', 'appartement', 'autre'])
+    for (const type of HOUSING_TYPES) expect((ar.requests.types as Record<string, string>)[type], type).toBeTruthy()
+    // القسمة لا تبدّل المجموع الذي أكّده صاحب المشروع
+    expect(stages).toMatch(/set gros_oeuvre_m2 = 650, second_oeuvre_m2 = 340, finitions_m2 = 410/)
+    expect(650 + 340 + 410).toBe(1400)
   })
 
   it('الترحيل يزرع الهيكل بلا أرقام وغير منشور: لا رقم تجربة يصل الإنتاج', () => {
