@@ -118,6 +118,8 @@ export default async function OffersPage({ params }: { params: Promise<{ locale:
                       {o.price_from !== null ? (
                         <>
                           {t.offers.priceFrom} <span className="num display text-lg font-extrabold text-gold">{formatMoney(Number(o.price_from), locale)}</span>
+                          {/* «كلّ شيء أورتاكس» (صاحب المشروع، 18/11): كلّ رقم يراه الزائر يقول إنّه دون أداءات */}
+                          <span className="ms-2 text-xs text-muted">{t.sim.taxHt}</span>
                         </>
                       ) : (
                         <span className="text-muted">{t.offers.priceOnStudy}</span>

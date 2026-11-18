@@ -18,8 +18,11 @@ export const HOUSING_TYPES = ['maison', 'villa', 'duplex', 'appartement', 'autre
 export type HousingType = (typeof HOUSING_TYPES)[number]
 
 export const AREA_MIN = 20
-export const AREA_MAX = 1000
-export const FLOORS_MAX = 5
+// باعثٌ عقاري يكتب عمارته كلّها: «عندي 17 500 متر، قال لي لا» (صاحب المشروع، 18/11/2026).
+// التقدير يبقى أوّلياً مهما كبر المشروع — وهذا مكتوب تحت كلّ نتيجة.
+export const AREA_MAX = 30000
+// أرضي + 9. قيد القاعدة على المحاكاة المحفوظة: floors بين 1 و10.
+export const FLOORS_MAX = 10
 
 /** أقسام الأشغال: لكلٍّ سعر متر، ولكلّ خيار قسمٌ يُحسب فيه */
 export const PARTS = ['gros_oeuvre', 'second_oeuvre', 'finitions'] as const

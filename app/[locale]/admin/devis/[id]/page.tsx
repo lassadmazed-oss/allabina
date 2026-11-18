@@ -203,13 +203,9 @@ export default async function EstimatePage({
               <form action={saveEstimateParamsAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <input type="hidden" name="locale" value={locale} />
                 <input type="hidden" name="version_id" value={id} />
-                <Field label={t.estimates.taxMode}>
-                  <select id="p-tax" name="tax_mode" defaultValue={version.tax_mode} className={inputCls}>
-                    <option value="TTC">{t.prices.taxTTC}</option>
-                    <option value="HT">{t.prices.taxHT}</option>
-                  </select>
-                </Field>
-                <Field label={t.estimates.vatRate}>
+                {/* «ديما أورتاكس في الدوفيات» (18/11/2026): لا اختيار — أسعار الديفي دون أداءات */}
+                <input type="hidden" name="tax_mode" value="HT" />
+                <Field label={t.estimates.vatRate} hint={t.estimates.vatRateHint}>
                   <input id="p-vat" name="vat_rate" inputMode="decimal" dir="ltr" required defaultValue={String(version.vat_rate).replace('.', ',')} className={inputCls} />
                 </Field>
                 <Field label={t.estimates.indirectRate}>

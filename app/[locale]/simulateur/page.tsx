@@ -122,6 +122,10 @@ export default async function SimulatorPage({
                       ))}
                     </datalist>
                   </Field>
+                  {/* العمارات والمشاريع الكبرى: الحدّ الأقصى يُقال، فلا يكتشفه الباعث العقاري برسالة خطأ */}
+                  <p className="-mt-2 text-xs text-muted">
+                    {t.sim.areaBig} <span className="num font-semibold text-ink-soft">{formatQuantity(AREA_MAX)}</span> {t.projects.squareMeters}.
+                  </p>
                   <fieldset id="sim-floors">
                     <legend className="mb-1.5 text-sm font-semibold text-ink">{t.sim.floors}</legend>
                     <div className="flex flex-wrap gap-2">

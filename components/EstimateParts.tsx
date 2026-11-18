@@ -69,21 +69,33 @@ export function TotalsTable({
       {row(t.estimates.subtotal, totals.subtotal, 'border-t border-line')}
       {(indirectRate > 0 || totals.indirect > 0) && row(`${t.estimates.indirect} (${percent(indirectRate)})`, totals.indirect)}
       {(reserveRate > 0 || totals.reserve > 0) && row(`${t.estimates.reserve} (${percent(reserveRate)})`, totals.reserve)}
+      {/*
+        «ديما أورتاكس في الدوفيات … تعطيه السوم وتقول له أورتاكس وكاو، ما نزيدوش التاكس»
+        (صاحب المشروع، 18/11/2026): الديفي يعطي سعراً واحداً دون أداءات. لا سطر أداء
+        ولا مجموع بالأداء. إصدار قديم كُتبت أسعاره بالأداء يُعرض منه ما دون الأداء.
+      */}
       <div className="mt-1 border-t border-line-strong pt-2">
-        {row(t.estimates.totalHT, totals.ht)}
-        {row(`${t.estimates.vat} (${percent(vatRate)})`, totals.vat)}
         <div className="flex items-baseline justify-between gap-4 py-1">
-          <dt className="display text-base font-bold text-brand">{t.estimates.totalTTC}</dt>
-          <dd className="num display text-xl font-extrabold text-gold">{formatMoney(totals.ttc, locale)}</dd>
+          <dt className="display text-base font-bold text-brand">{t.estimates.totalHT}</dt>
+          <dd id="estimate-total" className="num display text-xl font-extrabold text-gold">
+            {formatMoney(totals.ht, locale)}
+          </dd>
         </div>
-        {areaM2 > 0 && totals.ttc > 0 && (
+        {areaM2 > 0 && totals.ht > 0 && (
           <p className="num text-end text-xs text-muted">
-            {formatMoney(Math.round((totals.ttc / areaM2) * 1000) / 1000, locale)} {t.estimates.perSquareMeter}
+            {formatMoney(Math.round((totals.ht / areaM2) * 1000) / 1000, locale)} {t.estimates.perSquareMeter}
           </p>
         )}
       </div>
       <p className="mt-2 text-xs text-faint">
-        {t.estimates.taxMode}: <span dir="ltr">{taxMode}</span>
+        {t.estimates.htNote}
+        {/* إصدار قديم بالأداء: نقول من أين جاء الرقم */}
+        {taxMode === 'TTC' && (
+          <>
+            {' '}
+            {t.estimates.htFromTtc} {percent(vatRate)}
+          </>
+        )}
       </p>
     </dl>
   )
