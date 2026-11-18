@@ -9,7 +9,7 @@ import { coverOf } from '@/lib/models'
 import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
 
 /** النماذج التي تُؤخذ صورها الداخلية أوّلاً لشريط الأفكار؛ وما نقص يُكمَّل من غيرها */
-const IDEA_SLUGS = ['maison-140-patio', 'maison-110', 'villa-280-etage', 'villa-220', 'maison-180-etage']
+const IDEA_SLUGS = ['maison-140-patio', 'maison-110-moderne', 'maison-120', 'maison-150-etage', 'villa-220']
 
 /**
  * الصفحة الأولى (§12.1 «Accueil»): ماذا تفعل اللَّبنة للمواطن، من أين يبدأ،
@@ -25,7 +25,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const heroImage = featured ? coverOf(featured.images) : null
   // ثلاثة أمثلة متباعدة المساحة
   const picks = models.length <= 3 ? models : [models[0], models[Math.floor(models.length / 2)], models[models.length - 1]]
-  // شريط «أفكار للديكور»: خمس صور من الداخل، متنوّعة الغرف (فناء، مطبخ، صالون، غرفة نوم)
+  // شريط «أفكار للديكور»: خمس صور من الداخل، متنوّعة الغرف (فناء، مطبخ، بيت استحمام، مكتب، غرفة نوم)
   const ideas = [...IDEA_SLUGS.map((slug) => models.find((m) => m.slug === slug)), ...models]
     .filter((m, index, list): m is (typeof models)[number] => !!m && list.indexOf(m) === index)
     .flatMap((model) => {

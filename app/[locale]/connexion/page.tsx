@@ -1,7 +1,9 @@
+import { headers } from 'next/headers'
 import Link from 'next/link'
-import { redirect } from 'next/navigation'
+import { AlreadyIn, DevLogin } from '@/components/AccountGate'
 import LoginForm from '@/components/LoginForm'
-import { getSession, homeOf } from '@/lib/auth'
+import { getSession } from '@/lib/auth'
+import { devLoginEnabled } from '@/lib/dev-login'
 import { getDict, toLocale } from '@/lib/i18n'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -13,14 +15,23 @@ export default async function LoginPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ next?: string }>
+  searchParams: Promise<{ next?: string; dev?: string }>
 }) {
   const locale = toLocale((await params).locale)
-  const next = (await searchParams).next
+  const { next, dev } = await searchParams
   const t = getDict(locale)
 
   const session = await getSession()
-  if (session) redirect(homeOf(session, locale))
+  // حسابات التجربة بضغطة — على جهاز التطوير وحده (lib/dev-login.ts)
+  const quick = devLoginEnabled((await headers()).get('host')) ? <DevLogin locale={locale} t={t} missing={dev === 'missing'} /> : null
+  // داخلٌ أصلاً: نقول له بأيّ حساب، بدل إرساله إلى فضائه بلا كلمة
+  if (session) {
+    return (
+      <AlreadyIn locale={locale} t={t} session={session} back="connexion">
+        {quick}
+      </AlreadyIn>
+    )
+  }
 
   return (
     <div className="grid min-h-dvh place-items-center bg-canvas px-4 py-10">
@@ -60,6 +71,7 @@ export default async function LoginPage({
             {t.auth.signup}
           </Link>
         </p>
+        {quick}
       </div>
     </div>
   )

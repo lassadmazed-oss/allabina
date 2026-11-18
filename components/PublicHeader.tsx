@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { logoutAction } from '@/lib/actions/auth'
 import { homeOf, type Session } from '@/lib/auth'
 import type { Dict, Locale } from '@/lib/i18n'
 import { btnPrimary } from '@/components/ui'
@@ -46,13 +47,27 @@ export default function PublicHeader({
             {t.common.otherLang}
           </Link>
           {session ? (
-            <Link href={homeOf(session, locale)} className={btnPrimary}>
-              {session.fullName}
-            </Link>
+            <>
+              <Link href={homeOf(session, locale)} className={btnPrimary}>
+                {session.fullName}
+              </Link>
+              {/* الخروج من هنا أيضاً: من يريد حساباً آخر لا يبحث عنه داخل فضائه */}
+              <form action={logoutAction}>
+                <input type="hidden" name="locale" value={locale} />
+                <button type="submit" className="cursor-pointer text-sm font-medium text-muted underline-offset-4 hover:text-brand hover:underline">
+                  {t.common.logout}
+                </button>
+              </form>
+            </>
           ) : (
-            <Link href={`/${locale}/connexion`} className={btnPrimary}>
-              {t.common.login}
-            </Link>
+            <>
+              <Link href={`/${locale}/citoyen/inscription`} className="hidden text-sm font-semibold text-brand underline-offset-4 hover:underline sm:inline">
+                {t.auth.citizenSignup}
+              </Link>
+              <Link href={`/${locale}/connexion`} className={btnPrimary}>
+                {t.common.login}
+              </Link>
+            </>
           )}
         </nav>
       </div>

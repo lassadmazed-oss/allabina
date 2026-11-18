@@ -1,0 +1,88 @@
+import Link from 'next/link'
+import { devLoginAction, logoutAction } from '@/lib/actions/auth'
+import { homeOf, type Session } from '@/lib/auth'
+import { DEV_ACCOUNTS } from '@/lib/dev-login'
+import type { Dict, Locale } from '@/lib/i18n'
+import { Banner, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
+
+/**
+ * صفحات الدخول والتسجيل لمن هو داخلٌ أصلاً.
+ *
+ * كانت ترسله إلى فضائه بلا كلمة: من دخل بحساب مزوّد ثمّ أراد حساب الإدارة أو
+ * حساب مواطن يضغط «دخول» فيجد نفسه في فضاء المزوّد، ولا يفهم لماذا. الآن تقول
+ * له بأيّ حساب هو داخل، وتعرض عليه فضاءه أو الخروج ليدخل بغيره.
+ */
+export function AlreadyIn({
+  locale,
+  t,
+  session,
+  back,
+  children,
+}: {
+  locale: Locale
+  t: Dict
+  session: Session
+  /** الصفحة التي يعود إليها بعد الخروج: connexion · citoyen/inscription · fournisseur/inscription */
+  back: string
+  children?: React.ReactNode
+}) {
+  return (
+    <div className="grid min-h-dvh place-items-center bg-canvas px-4 py-10">
+      <div className="w-full max-w-sm">
+        <Link href={`/${locale}`} className="display block text-center text-3xl font-extrabold text-brand">
+          {t.brand}
+        </Link>
+        <div className="mt-6 rounded-2xl border border-line bg-surface p-6">
+          <h1 className="display text-xl font-bold text-brand">{t.auth.alreadyTitle}</h1>
+          <p className="mt-3 rounded-lg bg-canvas px-3 py-2">
+            <span className="block font-semibold text-ink">{session.fullName}</span>
+            <span className="block text-xs text-muted">{t.auth.kinds[session.kind]}</span>
+          </p>
+          <p className="mt-3 text-sm text-muted">{t.auth.alreadyBody}</p>
+          <div className="mt-5 grid gap-2">
+            <Link href={homeOf(session, locale)} className={btnPrimary}>
+              {t.auth.goHome}
+            </Link>
+            <form action={logoutAction} className="grid">
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="back" value={back} />
+              <button type="submit" className={btnGhost}>
+                {t.auth.switchAccount}
+              </button>
+            </form>
+          </div>
+        </div>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * دخول سريع بحسابات التجربة. لا يُعرض إلّا إذا قالت الصفحة إنّنا على جهاز
+ * التطوير (devLoginEnabled)، والعملية تعيد الفحص نفسه على الخادم.
+ */
+export function DevLogin({ locale, t, missing }: { locale: Locale; t: Dict; missing?: boolean }) {
+  return (
+    <div className="mt-4 rounded-2xl border border-dashed border-gold bg-surface p-4">
+      <h2 className="text-sm font-bold text-brand">{t.auth.devTitle}</h2>
+      <p className="mt-1 text-xs text-muted">{t.auth.devLede}</p>
+      {missing && (
+        <div className="mt-3">
+          <Banner tone="warn">{t.auth.devMissing}</Banner>
+        </div>
+      )}
+      <div className="mt-3 flex flex-wrap gap-2">
+        {DEV_ACCOUNTS.map((account) => (
+          <form key={account.id} action={devLoginAction}>
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="account" value={account.id} />
+            <button type="submit" className={`${account.id === 'direction' ? btnPrimary : btnGhost} ${btnSmall}`}>
+              {locale === 'ar' ? account.ar : account.fr}
+            </button>
+          </form>
+        ))}
+      </div>
+    </div>
+  )
+}

@@ -13,3 +13,4 @@ supabase/.branches/
 
 # صور Gemini الأصلية (كبيرة): النسخ المحوَّلة في content/modeles/<slug>/ هي التي تُحفظ
 content/modeles/_raw/
+.next-v1/

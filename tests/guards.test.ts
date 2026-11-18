@@ -1,6 +1,8 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('server-only', () => ({}))
 
 /**
  * حُرّاس على الملفّات نفسها — كرّاس الشروط §10.3.
@@ -128,10 +130,18 @@ describe('المفاتيح والفضاءات', () => {
   })
 
   it('لا مفتاح سرّي مكتوب في ملفّ يُرفع', () => {
-    const tracked = walk('.').filter((f) => !f.includes('/.env.local') && !f.startsWith('.env.local'))
+    // ملفّات البيئة (.env · .env.local · .env.production.local …) لا تُرفع: لا إلى المستودع ولا إلى Vercel.
+    // .env.example وحده يُرفع، فيُفحص مع الباقي.
+    const isEnvFile = (f: string) => /(^|\/)\.env(\.(?!example$)[^/]+)?$/.test(f)
+    for (const ignore of ['.gitignore', '.vercelignore']) {
+      const rules = readFileSync(ignore, 'utf8').split(/\r?\n/)
+      for (const rule of ['.env', '.env.*', '!.env.example']) expect(rules, `${ignore}: ${rule}`).toContain(rule)
+    }
+    const tracked = walk('.').filter((f) => !isEnvFile(f))
     for (const f of tracked) {
-      if (/\.(png|jpg|ico|woff2?)$/.test(f) || f.endsWith('package-lock.json')) continue
-      expect(readFileSync(f, 'utf8'), f).not.toMatch(/sb_secret_[A-Za-z0-9]{8,}/)
+      if (/\.(png|jpg|webp|ico|woff2?)$/.test(f) || f.endsWith('package-lock.json')) continue
+      // نتيجة الفحص وحدها تُعرض عند الفشل، لا محتوى الملفّ: الحارس لا يطبع المفتاح الذي وجده
+      expect(/sb_secret_[A-Za-z0-9]{8,}/.test(readFileSync(f, 'utf8')), f).toBe(false)
     }
   })
 })
@@ -151,5 +161,70 @@ describe('القائمة لا تعرض رابطاً ميّتاً', () => {
     const supplierLinks = [...supplier.matchAll(/`\$\{base\}(\/[a-z-]+)`/g)].map((m) => m[1])
     expect(supplierLinks.length).toBeGreaterThan(1)
     for (const link of supplierLinks) expect(hasPage(link, 'fournisseur'), `fournisseur${link}`).toBe(true)
+  })
+})
+
+describe('الدخول السريع بحسابات التجربة لا يخرج من جهاز التطوير', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  const local = () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    vi.stubEnv('DEMO_PASSWORD', 'x'.repeat(12))
+    vi.stubEnv('SUPABASE_URL', 'http://127.0.0.1:56331')
+  }
+
+  it('يشتغل على حاسوب التطوير: وضع التطوير + قاعدة محلّية + طلب على localhost', async () => {
+    const { devLoginEnabled } = await import('@/lib/dev-login')
+    local()
+    expect(devLoginEnabled('localhost:3300')).toBe(true)
+    expect(devLoginEnabled('127.0.0.1:3300')).toBe(true)
+  })
+
+  it('كلّ قفل وحده يكفي ليُطفئه', async () => {
+    const { devLoginEnabled } = await import('@/lib/dev-login')
+    // الموقع المنشور: Vercel و next build يضعان NODE_ENV = production
+    local()
+    vi.stubEnv('NODE_ENV', 'production')
+    expect(devLoginEnabled('localhost:3300')).toBe(false)
+    // قاعدة مستضافة، ولو في وضع التطوير
+    local()
+    vi.stubEnv('SUPABASE_URL', 'https://abcdefghijklmnop.supabase.co')
+    expect(devLoginEnabled('localhost:3300')).toBe(false)
+    // جهاز آخر على الشبكة، أو اسم نطاق
+    local()
+    expect(devLoginEnabled('192.168.1.20:3300')).toBe(false)
+    expect(devLoginEnabled('localhost.evil.example')).toBe(false)
+    expect(devLoginEnabled(null)).toBe(false)
+    // بلا كلمة سرّ التجربة
+    local()
+    vi.stubEnv('DEMO_PASSWORD', '')
+    expect(devLoginEnabled('localhost:3300')).toBe(false)
+  })
+
+  it('العملية تفحص الأقفال قبل أيّ دخول، وكلمة السرّ لا تُكتب في مكوّن', () => {
+    const actions = readFileSync('lib/actions/auth.ts', 'utf8')
+    const body = actions.slice(actions.indexOf('export async function devLoginAction'))
+    expect(body.indexOf('devLoginEnabled(')).toBeGreaterThan(-1)
+    expect(body.indexOf('devLoginEnabled(')).toBeLessThan(body.indexOf('signInWithPassword'))
+    for (const f of [...walk('app'), ...walk('components')]) {
+      expect(/DEMO_PASSWORD/.test(readFileSync(f, 'utf8')), f).toBe(false)
+    }
+    // الصفحة لا تعرض الأزرار إلّا بنفس الفحص
+    expect(readFileSync('app/[locale]/connexion/page.tsx', 'utf8')).toMatch(/devLoginEnabled\(\(await headers\(\)\)\.get\('host'\)\) \? <DevLogin/)
+  })
+})
+
+describe('من هو داخلٌ لا يُرمى إلى فضائه بلا كلمة', () => {
+  it('صفحات الدخول والتسجيل تعرض الحساب الحالي والخروج', () => {
+    for (const f of ['app/[locale]/connexion/page.tsx', 'app/[locale]/citoyen/inscription/page.tsx', 'app/[locale]/fournisseur/inscription/page.tsx']) {
+      const src = readFileSync(f, 'utf8')
+      expect(src, f).toMatch(/<AlreadyIn /)
+      expect(src, f).not.toMatch(/redirect\(homeOf\(/)
+    }
+  })
+
+  it('الخروج لا يرسل إلّا إلى صفحة من صفحاتنا الثلاث', () => {
+    const actions = readFileSync('lib/actions/auth.ts', 'utf8')
+    expect(actions).toMatch(/AFTER_LOGOUT\.includes\(back\) \? back : 'connexion'/)
   })
 })

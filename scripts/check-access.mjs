@@ -7,6 +7,7 @@
 // محلّي فقط: يرفض أن يشتغل على عنوان غير 127.0.0.1 / localhost.
 import { createServerClient } from '@supabase/ssr'
 import { createClient } from '@supabase/supabase-js'
+import { clientOptions } from './lib/auth-user.mjs'
 
 process.loadEnvFile('.env.local')
 const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, DEMO_PASSWORD } = process.env
@@ -160,7 +161,7 @@ if (!id) {
 
 // ── الملفّات: لا تُقرأ بلا جلسة، ووثيقة مزوّدٍ لا يراها مزوّد آخر ──
 // المفتاح السرّي هنا للبحث عن ملفّ نجرّب به فقط؛ الطلبات نفسها تمرّ بالموقع.
-const admin = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
+const admin = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, clientOptions())
 const expectStatus = async (label, path, who, wanted) => {
   const res = await fetch(SITE + path, { redirect: 'manual', headers: sessions[who] ? { cookie: sessions[who] } : {} })
   const pass = res.status === wanted
@@ -327,7 +328,12 @@ if (ownRequest) {
   } else console.log('— لا وثيقة على مطلب مواطن التجربة: فحصها لم يُجرَ')
 } else console.log('— لا مطلب لمواطن التجربة: فحوص المرحلة 4 لم تُجرَ (شغّل seed:demo)')
 
-if (identityDoc) await expectStatus('وثيقة مواطن آخر: المواطن لا يفتحها', `/api/files/citizen/${identityDoc.id}`, 'citoyen', 404)
+// وثيقة مواطن آخر: تُطلب من القاعدة وثيقةٌ ليست لمواطن التجربة — على قاعدة جديدة لا توجد
+const { data: othersDoc } = citizenA
+  ? await admin.from('application_documents').select('id, housing_requests!inner(citizen_id)').neq('housing_requests.citizen_id', citizenA.id).limit(1).maybeSingle()
+  : { data: null }
+if (othersDoc) await expectStatus('وثيقة مواطن آخر: المواطن لا يفتحها', `/api/files/citizen/${othersDoc.id}`, 'citoyen', 404)
+else console.log('— لا وثيقة لمواطن آخر في القاعدة: فحصها لم يُجرَ')
 if (photo) await expectStatus('صورة مادّة من الكاتالوج: المواطن لا يفتحها', `/api/files/photo/${photo.id}`, 'citoyen', 404)
 if (projectDoc) await expectStatus('وثيقة مشروع: المواطن لا يفتحها', `/api/files/project/${projectDoc.id}`, 'citoyen', 404)
 

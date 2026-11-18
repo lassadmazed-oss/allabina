@@ -4,20 +4,23 @@
 //
 // يُعاد تشغيله بلا تكرار: النموذج الموجود (برمزه) تُحدَّث نصوصه ولا تُمسّ حالته، والصورة
 // الموجودة من نفس النوع تُترك. النماذج الجديدة تدخل «منشورة» على القاعدة المحلّية، و«مسودّة»
-// على غيرها: النشر هناك قرار يُؤخذ من اللوحة.
+// على غيرها: النشر هناك قرار يُؤخذ من اللوحة — أو يُطلب صراحةً بـ PUBLISH_MODELS=1
+// (يوم التبديل 18/11: صاحب المشروع قال «بدّل»، والموقع يُفتح بما رآه على حاسوبه).
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createClient } from '@supabase/supabase-js'
+import { clientOptions } from './lib/auth-user.mjs'
 
-process.loadEnvFile('.env.local')
+// ملفّ البيئة: .env.local افتراضاً، أو ما يُعطى (npm run seed:models -- .env.production.local)
+process.loadEnvFile(process.argv[2] ?? '.env.local')
 const url = process.env.SUPABASE_URL ?? ''
 const local = /127\.0\.0\.1|localhost/.test(url)
 if (!local && process.env.ALLOW_REMOTE_SEED !== '1') {
-  console.error('القاعدة ليست محلّية. للتحميل عليها عمداً: ALLOW_REMOTE_SEED=1 (النماذج تدخل مسودّات).')
+  console.error('القاعدة ليست محلّية. للتحميل عليها عمداً: ALLOW_REMOTE_SEED=1 (النماذج تدخل مسودّات؛ منشورةً مع PUBLISH_MODELS=1).')
   process.exit(1)
 }
 
-const sb = createClient(url, process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
+const sb = createClient(url, process.env.SUPABASE_SECRET_KEY, clientOptions())
 const must = ({ data, error }, what) => {
   if (error) throw new Error(`${what}: ${error.message}`)
   return data
@@ -36,7 +39,7 @@ for (const model of models) {
   if (existing) {
     must(await sb.from('house_models').update(model).eq('id', id), `update ${model.slug}`)
   } else {
-    const status = local ? 'published' : 'draft'
+    const status = local || process.env.PUBLISH_MODELS === '1' ? 'published' : 'draft'
     id = must(
       await sb
         .from('house_models')

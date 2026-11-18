@@ -13,6 +13,19 @@
     "sort": 10
   },
   {
+    "slug": "maison-80",
+    "title_ar": "منزل بغرفتين وفناء خلفي",
+    "title_fr": "Maison de deux chambres avec cour arrière",
+    "summary_ar": "غرفتا نوم، صالون مع طاولة أكل لأربعة، مطبخ مستقلّ، بيت استحمام، مدخل مغطّى، وفناء خلفي فيه شجرة قارص وركن جلوس.",
+    "summary_fr": "Deux chambres, un séjour avec table pour quatre, une cuisine indépendante, une salle d’eau, un porche d’entrée et une cour arrière avec un citronnier et un coin détente.",
+    "housing_type": "maison",
+    "area_m2": 80,
+    "floors": 1,
+    "bedrooms": 2,
+    "bathrooms": 1,
+    "sort": 15
+  },
+  {
     "slug": "maison-90",
     "title_ar": "منزل بغرفتين",
     "title_fr": "Maison de deux chambres",
@@ -52,6 +65,45 @@
     "sort": 40
   },
   {
+    "slug": "maison-110-moderne",
+    "title_ar": "منزل عصري بثلاث غرف",
+    "title_fr": "Maison contemporaine de trois chambres",
+    "summary_ar": "فضاء واحد مفتوح يجمع الصالون وطاولة أكل لستّة ومطبخاً بجزيرة، يفتح بأبواب زجاجية واسعة على تراس ببرقولة. جناح رئيسي ببيت استحمامه، غرفتان أخريان، بيتا استحمام آخران وبيت غسيل.",
+    "summary_fr": "Un seul grand espace ouvert réunit le séjour, une table pour six et une cuisine avec îlot ; il s’ouvre par de larges baies vitrées sur une terrasse sous pergola. Une suite parentale avec sa salle d’eau, deux autres chambres, deux autres salles d’eau et une buanderie.",
+    "housing_type": "maison",
+    "area_m2": 110,
+    "floors": 1,
+    "bedrooms": 3,
+    "bathrooms": 3,
+    "sort": 42
+  },
+  {
+    "slug": "maison-120",
+    "title_ar": "منزل بأربع غرف، مساحة مدروسة",
+    "title_fr": "Maison compacte de quatre chambres",
+    "summary_ar": "أربع غرف نوم مجموعة في جناح واحد، صالون بأريكة ركنية، طاولة أكل لستّة، مطبخ مستقلّ، بيت استحمام ومرحاض مستقلّ، وتراس مغطّى على الواجهة.",
+    "summary_fr": "Quatre chambres regroupées dans l’aile nuit, un séjour avec canapé d’angle, une table pour six, une cuisine indépendante, une salle d’eau avec douche à l’italienne, un WC séparé et une terrasse couverte en façade.",
+    "housing_type": "maison",
+    "area_m2": 120,
+    "floors": 1,
+    "bedrooms": 4,
+    "bathrooms": 1,
+    "sort": 45
+  },
+  {
+    "slug": "duplex-125",
+    "title_ar": "دوبلكس بأربع غرف",
+    "title_fr": "Duplex de quatre chambres",
+    "summary_ar": "الأرضي للنهار: صالون، طاولة أكل لستّة، مطبخ مفتوح بجزيرة، مرحاض للضيوف وتراس خلفي. الطابق للّيل: أربع غرف نوم، بيت استحمام بحوض، وشرفة.",
+    "summary_fr": "Le rez-de-chaussée pour le jour : séjour, table pour six, cuisine ouverte avec îlot, WC invités et terrasse arrière. L’étage pour la nuit : quatre chambres, une salle de bain avec baignoire et un balcon.",
+    "housing_type": "maison",
+    "area_m2": 125,
+    "floors": 2,
+    "bedrooms": 4,
+    "bathrooms": 1,
+    "sort": 47
+  },
+  {
     "slug": "maison-140-patio",
     "title_ar": "دار بوسط الدار",
     "title_fr": "Maison à patio central",
@@ -76,6 +128,19 @@
     "bedrooms": 4,
     "bathrooms": 2,
     "sort": 60
+  },
+  {
+    "slug": "maison-150-etage",
+    "title_ar": "دار بطابق على الطراز التونسي، أربع غرف",
+    "title_fr": "Maison à étage de style tunisien, quatre chambres",
+    "summary_ar": "الأرضي: صالون واسع، طاولة أكل لثمانية، مطبخ مستقلّ، مكتبان، مرحاض للضيوف وتراس بأقواس. الطابق: أربع غرف نوم منها واحدة ببيت استحمامها، بيت استحمام عائلي، وتراس على السطح.",
+    "summary_fr": "Au rez-de-chaussée : un grand séjour, une table pour huit, une cuisine indépendante, deux bureaux, un WC invités et une terrasse à arcades. À l’étage : quatre chambres dont une avec sa salle d’eau, une salle de bain familiale et une terrasse sur le toit.",
+    "housing_type": "maison",
+    "area_m2": 150,
+    "floors": 2,
+    "bedrooms": 4,
+    "bathrooms": 2,
+    "sort": 65
   },
   {
     "slug": "maison-170",

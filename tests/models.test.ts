@@ -34,9 +34,13 @@ const bodyOf = (source: string, name: string): string => {
   return source.slice(start, next === -1 ? undefined : next)
 }
 
-describe('النماذج العشرة في المستودع', () => {
-  it('عشرة أمثلة على الأقلّ، من المنزل الصغير إلى الفيلا، برموز فريدة', () => {
-    expect(CONTENT.length).toBeGreaterThanOrEqual(10)
+describe('النماذج في المستودع', () => {
+  // «10 ولا 15 اكزامبل»: عشرة يوم 17/11، ثمّ خمسة يوم 18/11 — مساحات بينية، نفس المساحة بتصميم آخر، ودوبلكس
+  it('خمسة عشر مثالاً على الأقلّ، من المنزل الصغير إلى الفيلا، برموز فريدة', () => {
+    expect(CONTENT.length).toBeGreaterThanOrEqual(15)
+    expect(CONTENT.some((m) => m.slug.startsWith('duplex-') && m.floors === 2)).toBe(true)
+    // نفس المساحة بتصميمين: أرضي وبطابق، تقليدي وعصري
+    for (const area of [110, 150]) expect(CONTENT.filter((m) => m.area_m2 === area).length, String(area)).toBeGreaterThanOrEqual(2)
     expect(new Set(CONTENT.map((m) => m.slug)).size).toBe(CONTENT.length)
     for (const m of CONTENT) expect(m.slug, m.slug).toMatch(MODEL_SLUG)
     const areas = CONTENT.map((m) => m.area_m2)
@@ -164,9 +168,10 @@ describe('النماذج تُدار من اللوحة، والمنشور وحد�
     expect(bodyOf(portal, 'depositRequestAction')).toMatch(/from\('house_models'\)\.select\('id'\)\.eq\('id', modelId\)\.eq\('status', 'published'\)/)
   })
 
-  it('التحميل من المستودع: منشور محلّياً، مسودّة على غير المحلّي، ولا يدهس حالة موجودة', () => {
+  it('التحميل من المستودع: منشور محلّياً، مسودّة على غير المحلّي إلّا بطلب صريح، ولا يدهس حالة موجودة', () => {
     const seed = read('scripts/seed-models.mjs')
-    expect(seed).toContain("const status = local ? 'published' : 'draft'")
+    // على غير المحلّي: مسودّة، والنشر يُطلب بـ PUBLISH_MODELS=1 لا يأتي وحده
+    expect(seed).toContain("const status = local || process.env.PUBLISH_MODELS === '1' ? 'published' : 'draft'")
     expect(seed).toContain("process.env.ALLOW_REMOTE_SEED !== '1'")
     // النموذج الموجود: نصوصه تُحدَّث من الملفّ، وحالته لا تُكتب
     expect(seed).toMatch(/update\(model\)\.eq\('id', id\)/)

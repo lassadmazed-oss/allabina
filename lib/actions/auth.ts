@@ -1,8 +1,10 @@
 'use server'
 
+import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { normalizePhone, phoneAlias } from '@/lib/citizens'
+import { DEV_ACCOUNTS, devLoginEnabled } from '@/lib/dev-login'
 import { citizenNext } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { authClient, sb } from '@/lib/supabase'
@@ -50,11 +52,38 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
   )
 }
 
+/** بعد الخروج: صفحة الدخول، أو صفحة التسجيل التي جاء منها — لا عنوان آخر */
+const AFTER_LOGOUT = ['connexion', 'citoyen/inscription', 'fournisseur/inscription']
+
 export async function logoutAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
+  const back = String(form.get('back') ?? '')
   const client = await authClient()
   await client.auth.signOut()
-  redirect(`/${locale}/connexion`)
+  redirect(`/${locale}/${AFTER_LOGOUT.includes(back) ? back : 'connexion'}`)
+}
+
+/**
+ * دخول سريع بحساب تجربة — جهاز التطوير وحده (lib/dev-login.ts: ثلاثة أقفال).
+ * خارج ذلك لا يفعل شيئاً: يرجع لصفحة الدخول.
+ */
+export async function devLoginAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const login = `/${locale}/connexion`
+  if (!devLoginEnabled((await headers()).get('host'))) redirect(login)
+  const account = DEV_ACCOUNTS.find((a) => a.id === String(form.get('account') ?? ''))
+  if (!account) redirect(login)
+
+  const phone = account.login.includes('@') ? null : normalizePhone(account.login)
+  const client = await authClient()
+  const { data, error } = await client.auth.signInWithPassword({
+    email: phone ? phoneAlias(phone) : account.login,
+    password: process.env.DEMO_PASSWORD ?? '',
+  })
+  if (error || !data.user) redirect(`${login}?dev=missing`)
+
+  const { data: profile } = await sb().from('users').select('kind').eq('id', data.user.id).maybeSingle()
+  redirect(profile?.kind === 'staff' ? `/${locale}/admin` : profile?.kind === 'supplier' ? `/${locale}/fournisseur` : `/${locale}/citoyen`)
 }
 
 // ───────────────────────────────────────── تسجيل مزوّد (§2.3)

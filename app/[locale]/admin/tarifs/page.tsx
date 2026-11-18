@@ -104,6 +104,8 @@ export default async function RatesPage({
                               <span className="text-xs text-muted">
                                 {govName(r.governorate_code)} · {t.rates.since} {formatDate(r.valid_from)}
                               </span>
+                              {/* الملاحظة تحمل المدى الذي أُخذ منه الرقم: «بين 80 و100» */}
+                              {r.note && <span className="basis-full text-xs text-faint">{r.note}</span>}
                             </li>
                           ))}
                         </ul>

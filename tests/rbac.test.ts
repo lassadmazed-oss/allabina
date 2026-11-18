@@ -107,7 +107,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
   })
 
   // ما قبل الهويّة: الدخول والخروج، التسجيل، وطلب استرجاع كلمة السرّ وتثبيتها برمز
-  const PUBLIC = ['loginAction', 'logoutAction', 'supplierSignupAction', 'citizenSignupAction', 'requestPasswordResetAction', 'redeemCodeAction']
+  // devLoginAction: دخول سريع على جهاز التطوير وحده — أقفاله الثلاثة محروسة في tests/guards.test.ts
+  const PUBLIC = ['loginAction', 'logoutAction', 'devLoginAction', 'supplierSignupAction', 'citizenSignupAction', 'requestPasswordResetAction', 'redeemCodeAction']
 
   it('كلّ عملية تطلب صلاحيتها هي، لا صلاحية أخفّ', () => {
     // الجدول مكتوب باليد عمداً: من يُرخي صلاحية عملية يجب أن يبدّل هذا السطر أيضاً

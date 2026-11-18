@@ -1,0 +1,13 @@
+# Vercel لا يقرأ .gitignore: بدون هذا الملفّ تُرفع ملفّات البيئة (مفاتيح الإنتاج) مع المصدر.
+.env
+.env.*
+!.env.example
+.next/**
+.next-check/**
+.next-v1/**
+supabase/.temp/**
+supabase/.branches/**
+# صور النماذج تُحمَّل إلى التخزين بـ seed:models؛ الموقع لا يقرؤها من المصدر
+content/modeles/**/*.webp
+content/modeles/_raw/**
+tests/**

@@ -3,6 +3,7 @@
 // يُعاد تشغيله بلا تكرار: الحساب أو المادّة الموجودة تُترك كما هي.
 // كلمة سرّ حسابات التجربة: DEMO_PASSWORD في .env.local (قيمتها الافتراضية في .env.example).
 import { createClient } from '@supabase/supabase-js'
+import { clientOptions, ensureAuthUser } from './lib/auth-user.mjs'
 
 process.loadEnvFile('.env.local')
 
@@ -17,9 +18,7 @@ if (password.length < 8) {
   process.exit(1)
 }
 
-const sb = createClient(url, process.env.SUPABASE_SECRET_KEY, {
-  auth: { persistSession: false, autoRefreshToken: false },
-})
+const sb = createClient(url, process.env.SUPABASE_SECRET_KEY, clientOptions())
 
 const must = ({ data, error }, what) => {
   if (error) throw new Error(`${what}: ${error.message}`)
@@ -43,8 +42,7 @@ async function ensureUser(email, fullName, kind, roleCodes) {
   const existing = must(await sb.from('users').select('id').eq('email', email).maybeSingle(), 'find user')
   if (existing) return existing.id
 
-  const created = must(await sb.auth.admin.createUser({ email, password, email_confirm: true }), `create ${email}`)
-  const id = created.user.id
+  const { id } = await ensureAuthUser(sb, email, password)
   must(await sb.from('users').insert({ id, kind, full_name: fullName, email }), `profile ${email}`)
   must(
     await sb.from('user_roles').insert(roleCodes.map((code) => ({ user_id: id, role_id: roles.get(code) }))),
@@ -181,10 +179,15 @@ for (const code of ['ciment', 'briques']) {
 const technique = staffIds['technique@labina.test']
 const laborIds = new Map(must(await sb.from('labor_categories').select('id, code'), 'labor categories').map((c) => [c.code, c.id]))
 
+// البنّاء والعامل: رقما صاحب المشروع يوم 18/11/2026 — «الخدّام ما بين 50 و70،
+// والأسطى ما بين 80 و100» في اليوم. الجدول يحمل رقماً واحداً: منتصف المدى،
+// والمدى نفسه في الملاحظة. («290 د/يوم» في الكرّاس القديم ليست أجرة بنّاء واحد.)
+const OWNER_NOTE = (min, max) => `بين ${min} و${max} دينار في اليوم حسب صاحب المشروع (18/11/2026)؛ المكتوب منتصف المدى`
+
 const LABOR_RATES = [
   ['chef-chantier', 'jour', 80],
-  ['macon', 'jour', 55],
-  ['manoeuvre', 'jour', 35],
+  ['macon', 'jour', 90, OWNER_NOTE(80, 100)],
+  ['manoeuvre', 'jour', 60, OWNER_NOTE(50, 70)],
   ['ferrailleur', 'jour', 55],
   ['coffreur', 'jour', 55],
   ['electricien', 'jour', 60],
@@ -197,7 +200,7 @@ const LABOR_RATES = [
 ]
 
 console.log('تعريفات اليد العاملة:')
-for (const [code, unit, amount] of LABOR_RATES) {
+for (const [code, unit, amount, note = 'تعريفة تجربة'] of LABOR_RATES) {
   const category = laborIds.get(code)
   const existing = must(
     await sb.from('labor_rates').select('id').eq('labor_category_id', category).eq('unit', unit).is('governorate_code', null).eq('is_current', true).maybeSingle(),
@@ -205,7 +208,7 @@ for (const [code, unit, amount] of LABOR_RATES) {
   )
   if (existing) continue
   must(
-    await sb.rpc('set_labor_rate', { p_category: category, p_unit: unit, p_gov: null, p_amount: amount, p_note: 'تعريفة تجربة', p_actor: technique }),
+    await sb.rpc('set_labor_rate', { p_category: category, p_unit: unit, p_gov: null, p_amount: amount, p_note: note, p_actor: technique }),
     `labor rate ${code}`
   )
   console.log('  +', code, unit)
@@ -235,8 +238,7 @@ for (const [code, nameAr, nameFr, unit, amount] of EQUIPMENT) {
 async function ensureCitizen(phone, fullName, governorate) {
   const existing = must(await sb.from('citizens').select('id, user_id').eq('phone', phone).maybeSingle(), 'find citizen')
   if (existing?.user_id) return existing.id
-  const created = must(await sb.auth.admin.createUser({ email: `tn${phone}@citoyen.labina.invalid`, password, email_confirm: true }), `create citizen ${phone}`)
-  const id = created.user.id
+  const { id } = await ensureAuthUser(sb, `tn${phone}@citoyen.labina.invalid`, password)
   must(await sb.from('users').insert({ id, kind: 'citizen', full_name: fullName, phone }), `profile ${phone}`)
   must(await sb.from('user_roles').insert({ user_id: id, role_id: roles.get('citoyen') }), `role ${phone}`)
   console.log('  +', phone)

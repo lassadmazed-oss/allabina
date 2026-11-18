@@ -21,10 +21,23 @@ function env(name: string): string {
   return v
 }
 
+/**
+ * المخطّط (schema) الذي تسكنه جداولنا. `public` افتراضاً. وعلى مشروع Supabase
+ * يحمل منصّة أخرى — الموقع القديم، وله جداول بنفس الأسماء — تسكن جداولنا
+ * مخطّطاً خاصّاً بها: SUPABASE_DB_SCHEMA=v1 (docs/PLAN.md «النشر»).
+ */
+export function dbSchema(): string {
+  const schema = process.env.SUPABASE_DB_SCHEMA?.trim() || 'public'
+  if (!/^[a-z][a-z0-9_]{0,30}$/.test(schema)) throw new Error('SUPABASE_DB_SCHEMA: اسم مخطّط غير صالح')
+  return schema
+}
+
 let admin: SupabaseClient | null = null
 
 export function sb(): SupabaseClient {
   admin ??= createClient(env('SUPABASE_URL'), env('SUPABASE_SECRET_KEY'), {
+    // الاسم يأتي من البيئة لا من الأنواع: العميل يُعامَل كعميل `public`
+    db: { schema: dbSchema() as 'public' },
     auth: { persistSession: false, autoRefreshToken: false },
   })
   return admin

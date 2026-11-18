@@ -1,7 +1,7 @@
 import Link from 'next/link'
-import { redirect } from 'next/navigation'
+import { AlreadyIn } from '@/components/AccountGate'
 import { CitizenSignupForm } from '@/components/CitizenForms'
-import { getSession, homeOf } from '@/lib/auth'
+import { getSession } from '@/lib/auth'
 import { citizenNext } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getGovernorates } from '@/lib/queries'
@@ -26,7 +26,7 @@ export default async function CitizenSignupPage({
   const t = getDict(locale)
 
   const session = await getSession()
-  if (session) redirect(homeOf(session, locale))
+  if (session) return <AlreadyIn locale={locale} t={t} session={session} back="citoyen/inscription" />
 
   const next = citizenNext(String((await searchParams).next ?? ''), locale)
   const governorates = await getGovernorates()
