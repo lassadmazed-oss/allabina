@@ -16,6 +16,9 @@ import { sizeLabel } from '@/lib/files'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import BoardView from '@/components/BoardView'
+import { boardToEstimateAction } from '@/lib/actions/board-admin'
+import { getBoardByRequest } from '@/lib/board-queries'
 import { getActiveStaff, getFinishingLevels } from '@/lib/project-queries'
 import { sb } from '@/lib/supabase'
 
@@ -90,6 +93,11 @@ export default async function HousingRequestPage({
   const documents = (documentData ?? []) as Doc[]
   const projects = (projectData ?? []) as { id: string; ref: string; name: string }[]
   const status = request.status as string
+  // المطلب جاء من «مشروعي»؟ لوحته كما رآها الحريف يوم بعثها
+  const board = await getBoardByRequest(id)
+  const { data: boardEstimate } = board?.project.estimate_id
+    ? await sb().from('estimate_versions').select('id, version_no').eq('estimate_id', board.project.estimate_id).order('version_no', { ascending: false }).limit(1).maybeSingle()
+    : { data: null }
   const canManage = has('citizens.manage')
   const canDecide = has('citizens.decide')
   const canFinance = has('citizens.finance')
@@ -238,6 +246,38 @@ export default async function HousingRequestPage({
           </Card>
 
           {/* ── الوثائق ── */}
+          {board && (
+            <div id="choix" className="scroll-mt-4">
+              <Card title={t.choices.adminBoard} hint={t.choices.adminBoardHint}>
+                {board.architect && (
+                  <p className="mb-3 text-sm text-ink-soft">
+                    {t.choices.architect}: <span className="font-semibold text-ink">{board.architect.company_name}</span>
+                  </p>
+                )}
+                <BoardView lines={board.lines} totals={board.totals} categories={board.categories} taxMode={board.tax_mode} locale={locale} t={t} />
+                <div className="mt-4 border-t border-line pt-4">
+                  {boardEstimate ? (
+                    <p className="text-sm">
+                      {t.choices.estimateMade}:{' '}
+                      <Link href={`/${locale}/admin/devis/${boardEstimate.id}`} className="font-bold text-brand underline underline-offset-4">
+                        {t.estimates.title}
+                      </Link>
+                    </p>
+                  ) : has('estimates.manage') && has('projects.manage') ? (
+                    <form action={boardToEstimateAction}>
+                      <input type="hidden" name="locale" value={locale} />
+                      <input type="hidden" name="request_id" value={id} />
+                      <p className="mb-2 text-xs leading-6 text-muted">{t.choices.toEstimateHint}</p>
+                      <button type="submit" className={btnPrimary}>
+                        {t.choices.toEstimate}
+                      </button>
+                    </form>
+                  ) : null}
+                </div>
+              </Card>
+            </div>
+          )}
+
           <Card title={t.requests.documents} hint={t.requests.documentsHint}>
             <div id="documents" className="scroll-mt-4">
               {documents.length === 0 ? (

@@ -1,0 +1,135 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { Banner, Card, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { removeArticlePhotoAction, saveArticleAction, uploadArticlePhotoAction } from '@/lib/actions/articles'
+import { requireSupplier } from '@/lib/auth'
+import { getArticleMedia, getChoiceCategories, getMyArticle } from '@/lib/choice-queries'
+import { MAX_ARTICLE_PHOTOS, articleSlug } from '@/lib/choices'
+import { formatQuantity, ltr } from '@/lib/format'
+import { isUuid } from '@/lib/form'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: getDict(toLocale((await params).locale)).choices.editTitle }
+}
+
+/** قطعة من كاتالوج الشريك: نصّها، ثمنها وصورها. قطعة شريكٍ آخر = غير موجودة. */
+export default async function MyArticlePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string; id: string }>
+  searchParams: Promise<{ ok?: string; err?: string }>
+}) {
+  const { locale: rawLocale, id } = await params
+  const locale = toLocale(rawLocale)
+  const sp = await searchParams
+  const t = getDict(locale)
+  const c = t.choices
+  const session = await requireSupplier(locale)
+  if (!isUuid(id)) notFound()
+
+  const [article, categories, media] = await Promise.all([getMyArticle(session.supplierId, id), getChoiceCategories(false), getArticleMedia(id)])
+  if (!article) notFound()
+  const tone = { pending: 'amber', published: 'green', refused: 'red', archived: 'gray' } as const
+
+  return (
+    <>
+      <PageHeader
+        title={article.name}
+        lede={ltr(article.ref)}
+        action={
+          <span className="flex flex-wrap gap-2">
+            {article.status === 'published' && (
+              <Link href={`/${locale}/choix/${articleSlug(article.ref)}`} className={btnGhost}>
+                {c.see}
+              </Link>
+            )}
+            <Link href={`/${locale}/fournisseur/articles`} className={btnGhost}>
+              {t.common.back}
+            </Link>
+          </span>
+        }
+      />
+      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <Pill tone={tone[article.status]}>{c.statuses[article.status]}</Pill>
+        {article.status === 'refused' && article.refuse_reason && (
+          <span className="text-sm text-bad">
+            {c.refusedBecause}: {article.refuse_reason}
+          </span>
+        )}
+      </div>
+
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2 lg:items-start">
+        <Card title={c.editTitle} hint={c.editNote}>
+          <form action={saveArticleAction} className="grid gap-3">
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="id" value={article.id} />
+            <Field label={c.name}>
+              <input id="a-name" name="name" required minLength={2} maxLength={120} defaultValue={article.name} className={inputCls} />
+            </Field>
+            <Field label={c.category}>
+              <select id="a-category" name="category_code" required defaultValue={article.category_code} className={inputCls}>
+                {categories
+                  .filter((x) => x.is_active || x.code === article.category_code)
+                  .map((x) => (
+                    <option key={x.code} value={x.code}>
+                      {`${nameOf(locale, x)} — ${c.unit[x.quantity_mode]}`}
+                    </option>
+                  ))}
+              </select>
+            </Field>
+            <Field label={c.price} hint={c.priceHint}>
+              <input id="a-price" name="price" inputMode="decimal" dir="ltr" required defaultValue={String(article.price).replace('.', ',')} className={inputCls} />
+            </Field>
+            <Field label={c.description} optional={t.common.optional} hint={c.descriptionHint}>
+              <textarea id="a-description" name="description" rows={5} maxLength={1200} defaultValue={article.description ?? ''} className={inputCls} />
+            </Field>
+            <div>
+              <button type="submit" className={btnPrimary}>
+                {t.common.save}
+              </button>
+            </div>
+          </form>
+        </Card>
+
+        <Card title={c.photos} hint={`${formatQuantity(media.length)} / ${formatQuantity(MAX_ARTICLE_PHOTOS)}`}>
+          {media.length > 0 && (
+            <ul id="article-photos" className="mb-4 grid grid-cols-2 gap-3">
+              {media.map((m) => (
+                <li key={m.id} className="overflow-hidden rounded-xl border border-line bg-surface">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- صورة صاحبها، تُقرأ من /api/files بعد فحص الجلسة */}
+                  <img src={`/api/files/partner/${m.id}`} alt="" loading="lazy" className="aspect-square w-full object-cover" />
+                  <form action={removeArticlePhotoAction} className="p-2">
+                    <input type="hidden" name="locale" value={locale} />
+                    <input type="hidden" name="media_id" value={m.id} />
+                    <button type="submit" className={`${btnDanger} ${btnSmall}`}>
+                      {t.partners.remove}
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+          {media.length < MAX_ARTICLE_PHOTOS ? (
+            <form action={uploadArticlePhotoAction} className="grid gap-3">
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="article_id" value={article.id} />
+              <Field label={t.partners.addPhoto} hint={t.materials.photosHint}>
+                <input id="a-photo" name="photo" type="file" required accept="image/jpeg,image/png,image/webp" className={inputCls} />
+              </Field>
+              <div>
+                <button type="submit" className={btnPrimary}>
+                  {t.partners.addPhoto}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <Banner tone="info">{t.err.photo_limit}</Banner>
+          )}
+        </Card>
+      </div>
+    </>
+  )
+}

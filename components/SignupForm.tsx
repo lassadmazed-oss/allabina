@@ -9,6 +9,7 @@ export default function SignupForm({
   labels,
   errors,
   governorates,
+  trades,
 }: {
   locale: string
   labels: {
@@ -21,9 +22,12 @@ export default function SignupForm({
     passwordHint: string
     optional: string
     submit: string
+    trade: string
   }
   errors: Record<string, string>
   governorates: { code: string; name: string }[]
+  /** المهن: معماري، نجارة، إنارة… — الشريك يختار مهنته من أوّل يوم */
+  trades: { code: string; name: string }[]
 }) {
   const [state, action, pending] = useActionState<SignupState, FormData>(supplierSignupAction, {})
   const v = state.values
@@ -34,6 +38,15 @@ export default function SignupForm({
       {state.error && <Banner tone="bad">{errors[state.error] ?? errors.generic}</Banner>}
       <Field label={labels.company}>
         <input id="su-company" name="company" required defaultValue={v?.company ?? ''} className={inputCls} />
+      </Field>
+      <Field label={labels.trade}>
+        <select id="su-trade" name="trade" required defaultValue={v?.trade ?? 'materiaux'} className={inputCls}>
+          {trades.map((x) => (
+            <option key={x.code} value={x.code}>
+              {x.name}
+            </option>
+          ))}
+        </select>
       </Field>
       <Field label={labels.contact}>
         <input id="su-contact" name="contact" required autoComplete="name" defaultValue={v?.contact ?? ''} className={inputCls} />

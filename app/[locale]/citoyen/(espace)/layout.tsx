@@ -29,6 +29,7 @@ export default async function CitizenLayout({
       userName={session.fullName}
       items={[
         { href: base, label: t.nav.myDossier, badge: unread || undefined },
+        { href: `${base}/projet`, label: t.nav.myProject },
         { href: `${base}/demandes/nouvelle`, label: t.nav.newRequest },
         { href: `/${locale}/simulateur`, label: t.nav.simulator },
         { href: `${base}/profil`, label: t.nav.myProfile },

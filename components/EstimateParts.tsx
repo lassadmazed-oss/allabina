@@ -20,6 +20,7 @@ import type { Unit } from '@/lib/queries'
  * صفحة التحضير وفي نسخة الطباعة.
  */
 
+/** «اختيار الحريف»: ثمن القطعة يوم بعث مشروعه */
 const ORIGIN_TONE: Record<string, Tone> = { reference: 'gold', indicative: 'gray', manual: 'blue' }
 
 const decimal = (n: number | null): string => (n === null ? '' : String(n).replace('.', ','))
@@ -108,7 +109,7 @@ function MaterialLineView({ m, ctx }: { m: MaterialRow; ctx: Ctx }) {
   return (
     <tr>
       <td className="border-b border-line px-2 py-1.5 text-sm">
-        {nameOf(locale, m.materials)}
+        {m.materials ? nameOf(locale, m.materials) : (m.label ?? '')}
         <span className="ms-2 text-xs text-faint">{m.materials ? ltr(m.materials.ref) : ''}</span>
       </td>
       <td className="num border-b border-line px-2 py-1.5 text-sm">
@@ -247,7 +248,7 @@ export function ItemEditor({
                 <input type="hidden" name="locale" value={locale} />
                 <input type="hidden" name="row_id" value={m.id} />
                 <span className="min-w-0 text-sm">
-                  <span className="font-semibold">{nameOf(locale, m.materials)}</span>
+                  <span className="font-semibold">{m.materials ? nameOf(locale, m.materials) : (m.label ?? '')}</span>
                   <span className="block text-xs text-muted">
                     {unitNameOf(ctx, m.unit_code)}
                     <span className="ms-2">

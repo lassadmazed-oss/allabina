@@ -1,0 +1,221 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+import { audit } from '@/lib/audit'
+import { requireStaff, requireSupplier } from '@/lib/auth'
+import { getMyArticle } from '@/lib/choice-queries'
+import { FREE_ARTICLES, MAX_ARTICLE_PHOTOS } from '@/lib/choices'
+import { parseDecimal } from '@/lib/format'
+import { isUuid, opt, str, withFlash } from '@/lib/form'
+import { toLocale } from '@/lib/i18n'
+import { getRunningPack } from '@/lib/partner-queries'
+import { fileOf, removeStored, storeUpload } from '@/lib/storage'
+import { sb } from '@/lib/supabase'
+
+/**
+ * كاتالوج الاختيارات — المرحلة 2 (وجهة صاحب المشروع، 18/11/2026).
+ *
+ *   · الشريك يكتب قطعه في حدود باكه. كلّ قطعة جديدة أو معدَّلة «تنتظر الفريق».
+ *   · الفريق يصادق أو يردّ بسبب: الحريف لا يرى ثمناً لم يمرّ على أحد.
+ *   · معرّف الشركة من الجلسة دائماً، وكلّ قطعة تُقرن بها في نفس الطلب.
+ */
+
+const PRICE_MAX = 100_000_000
+
+// ───────────────────────────────────────────────── الشريك: قطعه
+
+export async function saveArticleAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const base = `/${locale}/fournisseur/articles`
+
+  const id = str(form, 'id')
+  if (id && !isUuid(id)) redirect(withFlash(base, 'err', 'not_found'))
+  const page = id ? `${base}/${id}` : base
+
+  const name = str(form, 'name')
+  const category = str(form, 'category_code')
+  const price = parseDecimal(str(form, 'price'))
+  if (name.length < 2) redirect(withFlash(page, 'err', 'name_required'))
+  if (price === null || price <= 0 || price > PRICE_MAX) redirect(withFlash(page, 'err', 'amount_invalid'))
+
+  const { data: cat } = await sb().from('choice_categories').select('code').eq('code', category).eq('is_active', true).maybeSingle()
+  if (!cat) redirect(withFlash(page, 'err', 'category_required'))
+
+  const payload = { category_code: category, name: name.slice(0, 120), description: opt(form, 'description')?.slice(0, 1200) ?? null, price }
+
+  if (id) {
+    const mine = await getMyArticle(session.supplierId, id)
+    if (!mine) redirect(withFlash(base, 'err', 'not_found'))
+    // ما تبدّل يمرّ على الفريق من جديد: الحريف لا يرى ثمناً لم يُصادَق عليه
+    const { error } = await sb()
+      .from('partner_articles')
+      .update({ ...payload, status: 'pending', refuse_reason: null, decided_by: null, decided_at: null })
+      .eq('id', id)
+      .eq('supplier_id', session.supplierId)
+    if (error) redirect(withFlash(page, 'err', 'generic'))
+    await audit(session, 'article.update', 'partner_article', id, { before: { name: mine.name, price: mine.price, status: mine.status }, after: payload })
+    revalidatePath(base)
+    redirect(withFlash(page, 'ok', 'article_pending'))
+  }
+
+  // العدد محدود بالباك؛ المسحوبة لا تُحسب
+  const [pack, { count }] = await Promise.all([
+    getRunningPack(session.supplierId),
+    sb().from('partner_articles').select('id', { count: 'exact', head: true }).eq('supplier_id', session.supplierId).neq('status', 'archived'),
+  ])
+  if ((count ?? 0) >= (pack?.max_articles ?? FREE_ARTICLES)) redirect(withFlash(base, 'err', 'article_limit'))
+
+  const { data, error } = await sb().from('partner_articles').insert({ ...payload, supplier_id: session.supplierId }).select('id, ref').single()
+  if (error || !data) redirect(withFlash(base, 'err', 'generic'))
+  await audit(session, 'article.create', 'partner_article', data.id, { after: { ref: data.ref, ...payload } })
+  revalidatePath(base)
+  redirect(withFlash(`${base}/${data.id}`, 'ok', 'article_created'))
+}
+
+/** الشريك يسحب قطعته من الكاتالوج، أو يعيد عرضها (فتمرّ على الفريق من جديد) */
+export async function setArticleArchivedAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const base = `/${locale}/fournisseur/articles`
+  const id = str(form, 'id')
+  const archive = str(form, 'to') === 'archived'
+  if (!isUuid(id)) redirect(withFlash(base, 'err', 'not_found'))
+
+  const mine = await getMyArticle(session.supplierId, id)
+  if (!mine) redirect(withFlash(base, 'err', 'not_found'))
+
+  if (!archive) {
+    const [pack, { count }] = await Promise.all([
+      getRunningPack(session.supplierId),
+      sb().from('partner_articles').select('id', { count: 'exact', head: true }).eq('supplier_id', session.supplierId).neq('status', 'archived'),
+    ])
+    if ((count ?? 0) >= (pack?.max_articles ?? FREE_ARTICLES)) redirect(withFlash(base, 'err', 'article_limit'))
+  }
+  const { error } = await sb()
+    .from('partner_articles')
+    .update({ status: archive ? 'archived' : 'pending', refuse_reason: null })
+    .eq('id', id)
+    .eq('supplier_id', session.supplierId)
+  if (error) redirect(withFlash(base, 'err', 'generic'))
+
+  await audit(session, archive ? 'article.archive' : 'article.restore', 'partner_article', id)
+  revalidatePath(base)
+  redirect(withFlash(base, 'ok', archive ? 'article_archived' : 'article_pending'))
+}
+
+export async function uploadArticlePhotoAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const base = `/${locale}/fournisseur/articles`
+  const id = str(form, 'article_id')
+  if (!isUuid(id)) redirect(withFlash(base, 'err', 'not_found'))
+  const page = `${base}/${id}`
+
+  const mine = await getMyArticle(session.supplierId, id)
+  if (!mine) redirect(withFlash(base, 'err', 'not_found'))
+  const { count } = await sb().from('partner_media').select('id', { count: 'exact', head: true }).eq('article_id', id)
+  if ((count ?? 0) >= MAX_ARTICLE_PHOTOS) redirect(withFlash(page, 'err', 'photo_limit'))
+
+  const stored = await storeUpload('partner', fileOf(form, 'photo'))
+  if (!stored.ok) redirect(withFlash(page, 'err', stored.error))
+
+  const { error } = await sb().from('partner_media').insert({
+    supplier_id: session.supplierId,
+    article_id: id,
+    storage_path: stored.file.path,
+    mime: stored.file.mime,
+    size_bytes: stored.file.size,
+    sort: count ?? 0,
+  })
+  if (error) {
+    await removeStored('partner', stored.file.path)
+    redirect(withFlash(page, 'err', 'generic'))
+  }
+  revalidatePath(page)
+  redirect(withFlash(page, 'ok', 'photo_added'))
+}
+
+export async function removeArticlePhotoAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const base = `/${locale}/fournisseur/articles`
+  const id = str(form, 'media_id')
+  if (!isUuid(id)) redirect(withFlash(base, 'err', 'not_found'))
+
+  const { data: media } = await sb().from('partner_media').select('id, article_id, storage_path').eq('id', id).eq('supplier_id', session.supplierId).not('article_id', 'is', null).maybeSingle()
+  if (!media) redirect(withFlash(base, 'err', 'not_found'))
+  const page = `${base}/${media.article_id}`
+  const { error } = await sb().from('partner_media').delete().eq('id', id).eq('supplier_id', session.supplierId)
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+  await removeStored('partner', media.storage_path)
+  revalidatePath(page)
+  redirect(withFlash(page, 'ok', 'deleted'))
+}
+
+// ───────────────────────────────────────────────── الفريق: القرار والأصناف
+
+/** المصادقة تُظهر القطعة للعموم؛ الردّ بسببٍ يراه الشريك */
+export async function decideArticleAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.manage')
+  const page = `/${locale}/admin/choix`
+  const id = str(form, 'id')
+  const publish = str(form, 'to') === 'published'
+  const reason = str(form, 'reason')
+  if (!isUuid(id)) redirect(withFlash(page, 'err', 'not_found'))
+  if (!publish && reason.length < 3) redirect(withFlash(page, 'err', 'reason_required'))
+
+  const { data: article } = await sb().from('partner_articles').select('id, ref, status, supplier_id').eq('id', id).maybeSingle()
+  if (!article) redirect(withFlash(page, 'err', 'not_found'))
+  if (article.status !== 'pending') redirect(withFlash(page, 'err', 'article_decided'))
+
+  const { error } = await sb()
+    .from('partner_articles')
+    .update({ status: publish ? 'published' : 'refused', refuse_reason: publish ? null : reason.slice(0, 300), decided_by: actor.userId, decided_at: new Date().toISOString() })
+    .eq('id', id)
+    .eq('status', 'pending')
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+
+  await audit(actor, publish ? 'article.publish' : 'article.refuse', 'partner_article', id, { after: { ref: article.ref }, note: publish ? undefined : reason })
+  revalidatePath(page)
+  revalidatePath(`/${locale}/choix`)
+  redirect(withFlash(page, 'ok', publish ? 'article_published' : 'article_refused'))
+}
+
+/** أسماء الأصناف ومعاملات الكمّية: «كلّ شيء في الإدارة» */
+export async function saveChoiceCategoryAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.manage')
+  const page = `/${locale}/admin/choix`
+
+  const code = str(form, 'code')
+  const nameAr = str(form, 'name_ar')
+  const nameFr = str(form, 'name_fr')
+  const factor = parseDecimal(str(form, 'area_factor') || '1')
+  const per100 = parseDecimal(str(form, 'count_per_100m2') || '0')
+  if (nameAr.length < 2 || nameFr.length < 2) redirect(withFlash(page, 'err', 'name_required'))
+  if (factor === null || factor <= 0 || factor > 20) redirect(withFlash(page, 'err', 'factor_invalid'))
+  if (per100 === null || per100 < 0 || per100 > 200) redirect(withFlash(page, 'err', 'quantity_invalid'))
+
+  const { data: before } = await sb().from('choice_categories').select('code, area_factor, count_per_100m2, is_active').eq('code', code).maybeSingle()
+  if (!before) redirect(withFlash(page, 'err', 'not_found'))
+
+  const payload = {
+    name_ar: nameAr.slice(0, 60),
+    name_fr: nameFr.slice(0, 60),
+    area_factor: factor,
+    count_per_100m2: per100,
+    is_active: str(form, 'is_active') === 'on',
+    updated_by: actor.userId,
+    updated_at: new Date().toISOString(),
+  }
+  const { error } = await sb().from('choice_categories').update(payload).eq('code', code)
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+
+  await audit(actor, 'article.category', 'partner_article', null, { before, after: { code, ...payload } })
+  revalidatePath(page)
+  revalidatePath(`/${locale}/choix`)
+  redirect(withFlash(`${page}#categories`, 'ok', 'saved'))
+}

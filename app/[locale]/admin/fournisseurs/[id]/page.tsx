@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import PartnerPackCard from '@/components/PartnerPackCard'
 import { notFound } from 'next/navigation'
 import { PriceStatusPill, PriceTag } from '@/components/price'
 import SupplierFields from '@/components/SupplierFields'
@@ -159,6 +160,13 @@ export default async function SupplierPage({
           )}
         </form>
       </Card>
+
+      <PartnerPackCard
+        supplier={{ id, ref: supplier.ref, status: supplier.status, trade: supplier.trade ?? 'materiaux', requested_pack: supplier.requested_pack ?? null }}
+        editable={canManage}
+        locale={locale}
+        t={t}
+      />
 
       <SupplierScope
         locale={locale}

@@ -34,7 +34,13 @@ export default function PublicHeader({
           <Link href={`/${locale}/modeles`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
             {t.site.models}
           </Link>
-          <Link href={`/${locale}/offres`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
+          <Link href={`/${locale}/choix`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
+            {t.choices.nav}
+          </Link>
+          <Link href={`/${locale}/partenaires`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
+            {t.partners.nav}
+          </Link>
+          <Link href={`/${locale}/offres`} className="hidden text-sm font-semibold text-brand underline-offset-4 hover:underline sm:inline">
             {t.site.offers}
           </Link>
           <Link href={`/${locale}/comment-ca-marche`} className="hidden text-sm font-semibold text-brand underline-offset-4 hover:underline sm:inline">

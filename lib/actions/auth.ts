@@ -7,6 +7,7 @@ import { normalizePhone, phoneAlias } from '@/lib/citizens'
 import { DEV_ACCOUNTS, devLoginEnabled } from '@/lib/dev-login'
 import { citizenNext } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
+import { isTrade } from '@/lib/partners'
 import { authClient, sb } from '@/lib/supabase'
 
 /**
@@ -90,7 +91,7 @@ export async function devLoginAction(form: FormData): Promise<void> {
 
 export type SignupState = {
   error?: 'company_required' | 'name_required' | 'email_invalid' | 'email_taken' | 'password_short' | 'generic'
-  values?: { company: string; contact: string; email: string; phone: string; governorate: string }
+  values?: { company: string; contact: string; email: string; phone: string; governorate: string; trade: string }
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -103,6 +104,7 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
     email: String(form.get('email') ?? '').trim().toLowerCase(),
     phone: String(form.get('phone') ?? '').trim(),
     governorate: String(form.get('governorate') ?? '').trim(),
+    trade: String(form.get('trade') ?? '').trim(),
   }
   const password = String(form.get('password') ?? '')
 
@@ -153,6 +155,8 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
       phone: values.phone || null,
       email: values.email,
       governorate_code: values.governorate || null,
+      // مهنة الشريك (معماري، نجارة، إنارة…): ما لم يُختر شيء صالح فهو مزوّد موادّ
+      trade: isTrade(values.trade) ? values.trade : 'materiaux',
       status: 'pending',
     })
     .select('id, ref')

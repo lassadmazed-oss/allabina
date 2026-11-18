@@ -105,12 +105,21 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
     }
   })
 
-  it('الملفّات العمومية اثنان فقط: صورة عرض سكني وصورة نموذج مسكن، ومتى كانا منشورين', () => {
+  it('الملفّات العمومية ثلاثة فقط: صورة عرض سكني، صورة نموذج مسكن، وصورة شريك — ومتى كانت منشورة', () => {
     const route = readFileSync('app/api/files/[kind]/[id]/route.ts', 'utf8')
     const gate = route.indexOf('  const session = await getSession()')
     const before = route.slice(route.indexOf('export async function GET'), gate)
-    // قبل فحص الجلسة: هذان الفرعان، لا غير
-    expect([...before.matchAll(/if \(kind === '(\w+)'\)/g)].map((m) => m[1])).toEqual(['offer', 'model'])
+    // قبل فحص الجلسة: هذه الفروع الثلاثة، لا غير
+    expect([...before.matchAll(/if \(kind === '(\w+)'\)/g)].map((m) => m[1])).toEqual(['offer', 'model', 'partner'])
+
+    // صورة الشريك: للعموم متى كان في الدليل (حساب مفعَّل + باك جارٍ) والقطعة، إن وُجدت، منشورة؛
+    // وغير ذلك لصاحبها أو لمن يطّلع على الشركاء — ولا أحد غيرهما
+    const partner = route.slice(route.indexOf("if (kind === 'partner') {"), gate)
+    expect(partner).toContain("from('partner_directory')")
+    expect(partner).toContain("=== 'published'")
+    expect(partner).toContain('viewer.supplierId === media.supplier_id')
+    expect(partner).toContain("viewer.permissions.has('suppliers.read')")
+    expect(partner).toContain('if (!owner && !staff) return notFound()')
 
     for (const [kind, table] of [
       ['offer', 'housing_offers'],

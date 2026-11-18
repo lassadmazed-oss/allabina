@@ -1,0 +1,376 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+import { audit } from '@/lib/audit'
+import { getSession, requireStaff, requireSupplier } from '@/lib/auth'
+import { isPaymentMethod } from '@/lib/budget'
+import { normalizePhone } from '@/lib/citizens'
+import { parseDecimal } from '@/lib/format'
+import { isUuid, opt, str, todayIso, withFlash } from '@/lib/form'
+import { toLocale } from '@/lib/i18n'
+import { getRunningPack } from '@/lib/partner-queries'
+import { FREE_PHOTOS, isTrade, refFromSlug } from '@/lib/partners'
+import { fileOf, removeStored, storeUpload } from '@/lib/storage'
+import { sb } from '@/lib/supabase'
+
+/**
+ * الشركاء والباكات — المرحلة 1 (وجهة صاحب المشروع، 18/11/2026).
+ *
+ * ثلاثة أصحاب عمليات:
+ *   · الإدارة (suppliers.manage): الباكات وأثمانها، الاشتراك، الفاتورة وخلاصها باليد.
+ *   · الشريك: صفحته وصوره — ومعرّف شركته من الجلسة دائماً، لا من النموذج.
+ *   · الزائر: طلب اتّصال بشريكٍ ظاهر. لا هويّة تُطلب منه، فلا يُصدَّق منه إلّا ما يُفحص.
+ *
+ * لا دفع على المنصّة: الفاتورة تخرج مع الاشتراك، تُطبع، وخلاصها يُسجَّل هنا باليد.
+ */
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+const whole = (form: FormData, key: string, min: number, max: number): number | null => {
+  const n = Number.parseInt(str(form, key), 10)
+  return Number.isFinite(n) && n >= min && n <= max ? n : null
+}
+const rate = (form: FormData, key: string): number | null => {
+  const n = parseDecimal(str(form, key) || '0')
+  return n === null || n < 0 || n > 100 ? null : n
+}
+
+// ───────────────────────────────────────────────── الإدارة: الباكات
+
+export async function savePackAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.manage')
+  const page = `/${locale}/admin/packs`
+
+  const code = str(form, 'code')
+  const nameAr = str(form, 'name_ar')
+  const nameFr = str(form, 'name_fr')
+  const price = parseDecimal(str(form, 'monthly_price'))
+  const photos = whole(form, 'max_photos', 0, 500)
+  const articles = whole(form, 'max_articles', 0, 5000)
+  if (nameAr.length < 2 || nameFr.length < 2) redirect(withFlash(page, 'err', 'name_required'))
+  if (price === null || price < 0 || price > 100_000) redirect(withFlash(page, 'err', 'amount_invalid'))
+  if (photos === null || articles === null) redirect(withFlash(page, 'err', 'quantity_invalid'))
+
+  const { data: before } = await sb().from('packs').select('code, monthly_price, max_photos, max_articles').eq('code', code).maybeSingle()
+  if (!before) redirect(withFlash(page, 'err', 'not_found'))
+
+  const payload = {
+    name_ar: nameAr.slice(0, 60),
+    name_fr: nameFr.slice(0, 60),
+    monthly_price: price,
+    max_photos: photos,
+    max_articles: articles,
+    shows_phone: str(form, 'shows_phone') === 'on',
+    featured: str(form, 'featured') === 'on',
+    is_active: str(form, 'is_active') === 'on',
+    updated_by: actor.userId,
+    updated_at: new Date().toISOString(),
+  }
+  const { error } = await sb().from('packs').update(payload).eq('code', code)
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+
+  await audit(actor, 'pack.update', 'pack', null, { before, after: { code, ...payload } })
+  revalidatePath(page)
+  revalidatePath(`/${locale}/packs`)
+  redirect(withFlash(page, 'ok', 'saved'))
+}
+
+/** عرض الانطلاق، نسبة الأداء على الفاتورة، وما يُكتب عليها عن البائع */
+export async function savePackSettingsAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.manage')
+  const page = `/${locale}/admin/packs`
+
+  const slots = whole(form, 'launch_slots', 0, 100000)
+  const discount = rate(form, 'launch_discount_rate')
+  const months = whole(form, 'launch_months', 0, 36)
+  const vat = rate(form, 'vat_rate')
+  if (slots === null || months === null) redirect(withFlash(page, 'err', 'quantity_invalid'))
+  if (discount === null || vat === null) redirect(withFlash(page, 'err', 'rate_invalid'))
+
+  const payload = {
+    launch_slots: slots,
+    launch_discount_rate: discount,
+    launch_months: months,
+    vat_rate: vat,
+    seller_name: opt(form, 'seller_name'),
+    seller_tax_id: opt(form, 'seller_tax_id'),
+    seller_address: opt(form, 'seller_address'),
+    updated_by: actor.userId,
+    updated_at: new Date().toISOString(),
+  }
+  const { error } = await sb().from('pack_settings').update(payload).eq('id', true)
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+
+  await audit(actor, 'pack.settings', 'pack', null, { after: payload })
+  revalidatePath(page)
+  revalidatePath(`/${locale}/packs`)
+  redirect(withFlash(page, 'ok', 'saved'))
+}
+
+// ───────────────────────────────────────────────── الإدارة: الاشتراك والفاتورة
+
+/** اشتراكٌ وفاتورته في عملية واحدة (القاعدة: subscribe_partner). الفاتورة تُفتح بعدها لتُطبع. */
+export async function subscribePartnerAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.manage')
+  const supplierId = str(form, 'supplier_id')
+  if (!isUuid(supplierId)) redirect(withFlash(`/${locale}/admin/fournisseurs`, 'err', 'not_found'))
+  const page = `/${locale}/admin/fournisseurs/${supplierId}`
+
+  const pack = str(form, 'pack_code')
+  const start = str(form, 'starts_on') || todayIso()
+  const months = whole(form, 'months', 1, 36)
+  if (!pack) redirect(withFlash(page, 'err', 'pack_required'))
+  if (!DATE.test(start)) redirect(withFlash(page, 'err', 'date_bad'))
+  if (months === null) redirect(withFlash(page, 'err', 'quantity_invalid'))
+
+  const { data, error } = await sb().rpc('subscribe_partner', { p_supplier: supplierId, p_pack: pack, p_start: start, p_months: months, p_actor: actor.userId })
+  if (error || !data) {
+    const message = error?.message ?? ''
+    const code = /overlaps/.test(message) ? 'pack_overlap' : /must be active/.test(message) ? 'partner_inactive' : /pack not found/.test(message) ? 'pack_required' : 'generic'
+    redirect(withFlash(page, 'err', code))
+  }
+  // الطلب الذي كتبه الشريك من فضائه أُجيب
+  await sb().from('suppliers').update({ requested_pack: null, pack_requested_at: null }).eq('id', supplierId)
+
+  await audit(actor, 'pack.subscribe', 'supplier', supplierId, { after: { pack, starts_on: start, months, invoice: String(data) } })
+  revalidatePath(page)
+  revalidatePath(`/${locale}/partenaires`)
+  redirect(withFlash(`/${locale}/admin/packs/factures/${String(data)}`, 'ok', 'pack_subscribed'))
+}
+
+/** إيقاف اشتراك بسبب. فاتورته إن لم تُخلَّص تُلغى معه؛ المخلَّصة تبقى. */
+export async function cancelSubscriptionAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.manage')
+  const id = str(form, 'subscription_id')
+  const reason = str(form, 'reason')
+  if (!isUuid(id)) redirect(withFlash(`/${locale}/admin/fournisseurs`, 'err', 'not_found'))
+
+  const { data: sub } = await sb().from('partner_subscriptions').select('id, supplier_id, status').eq('id', id).maybeSingle()
+  if (!sub) redirect(withFlash(`/${locale}/admin/fournisseurs`, 'err', 'not_found'))
+  const page = `/${locale}/admin/fournisseurs/${sub.supplier_id}`
+  if (reason.length < 3) redirect(withFlash(page, 'err', 'reason_required'))
+  if (sub.status !== 'active') redirect(withFlash(page, 'err', 'generic'))
+
+  const now = new Date().toISOString()
+  const { error } = await sb().from('partner_subscriptions').update({ status: 'cancelled', cancelled_at: now, cancelled_by: actor.userId, cancel_reason: reason.slice(0, 300) }).eq('id', id)
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+  await sb().from('pack_invoices').update({ status: 'cancelled', cancelled_at: now, cancel_reason: reason.slice(0, 300) }).eq('subscription_id', id).eq('status', 'issued')
+
+  await audit(actor, 'pack.cancel', 'supplier', sub.supplier_id, { note: reason })
+  revalidatePath(page)
+  revalidatePath(`/${locale}/partenaires`)
+  redirect(withFlash(page, 'ok', 'cancelled'))
+}
+
+/** الخلاص يُسجَّل باليد: التاريخ والطريقة. لا مال يمرّ بالمنصّة. */
+export async function markPackInvoicePaidAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.manage')
+  const id = str(form, 'invoice_id')
+  if (!isUuid(id)) redirect(withFlash(`/${locale}/admin/packs`, 'err', 'not_found'))
+  const page = `/${locale}/admin/packs/factures/${id}`
+
+  const paidOn = str(form, 'paid_on') || todayIso()
+  const method = str(form, 'payment_method')
+  if (!DATE.test(paidOn) || paidOn > todayIso()) redirect(withFlash(page, 'err', 'date_bad'))
+  if (!isPaymentMethod(method)) redirect(withFlash(page, 'err', 'method_required'))
+
+  const { data: invoice } = await sb().from('pack_invoices').select('id, ref, status, supplier_id, amount_ttc').eq('id', id).maybeSingle()
+  if (!invoice) redirect(withFlash(`/${locale}/admin/packs`, 'err', 'not_found'))
+  if (invoice.status !== 'issued') redirect(withFlash(page, 'err', 'invoice_closed'))
+
+  const { error } = await sb()
+    .from('pack_invoices')
+    .update({ status: 'paid', paid_on: paidOn, payment_method: method, payment_note: opt(form, 'payment_note'), paid_by: actor.userId })
+    .eq('id', id)
+    .eq('status', 'issued')
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+
+  await audit(actor, 'pack.invoice_paid', 'supplier', invoice.supplier_id, { after: { ref: invoice.ref, paid_on: paidOn, method, amount_ttc: Number(invoice.amount_ttc) } })
+  revalidatePath(page)
+  revalidatePath(`/${locale}/admin/packs`)
+  redirect(withFlash(page, 'ok', 'invoice_paid'))
+}
+
+export async function cancelPackInvoiceAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.manage')
+  const id = str(form, 'invoice_id')
+  const reason = str(form, 'reason')
+  if (!isUuid(id)) redirect(withFlash(`/${locale}/admin/packs`, 'err', 'not_found'))
+  const page = `/${locale}/admin/packs/factures/${id}`
+  if (reason.length < 3) redirect(withFlash(page, 'err', 'reason_required'))
+
+  const { data: invoice } = await sb().from('pack_invoices').select('id, ref, status, supplier_id').eq('id', id).maybeSingle()
+  if (!invoice) redirect(withFlash(`/${locale}/admin/packs`, 'err', 'not_found'))
+  if (invoice.status !== 'issued') redirect(withFlash(page, 'err', 'invoice_closed'))
+
+  const { error } = await sb().from('pack_invoices').update({ status: 'cancelled', cancelled_at: new Date().toISOString(), cancel_reason: reason.slice(0, 300) }).eq('id', id).eq('status', 'issued')
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+
+  await audit(actor, 'pack.invoice_cancel', 'supplier', invoice.supplier_id, { after: { ref: invoice.ref }, note: reason })
+  revalidatePath(page)
+  redirect(withFlash(page, 'ok', 'cancelled'))
+}
+
+/** مهنة الشريك من لوحة الإدارة (هو يكتبها عند التسجيل ويبدّلها من فضائه) */
+export async function setPartnerTradeAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.manage')
+  const supplierId = str(form, 'supplier_id')
+  const trade = str(form, 'trade')
+  if (!isUuid(supplierId)) redirect(withFlash(`/${locale}/admin/fournisseurs`, 'err', 'not_found'))
+  const page = `/${locale}/admin/fournisseurs/${supplierId}`
+  if (!isTrade(trade)) redirect(withFlash(page, 'err', 'trade_required'))
+
+  const { error } = await sb().from('suppliers').update({ trade }).eq('id', supplierId)
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+  await audit(actor, 'partner.trade', 'supplier', supplierId, { after: { trade } })
+  revalidatePath(page)
+  redirect(withFlash(page, 'ok', 'saved'))
+}
+
+// ───────────────────────────────────────────────── الشريك: صفحته وصوره
+
+export async function savePartnerProfileAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const page = `/${locale}/fournisseur/vitrine`
+
+  const trade = str(form, 'trade')
+  const website = str(form, 'website')
+  if (!isTrade(trade)) redirect(withFlash(page, 'err', 'trade_required'))
+  if (website && !/^https?:\/\/\S{3,200}$/.test(website)) redirect(withFlash(page, 'err', 'website_invalid'))
+
+  const { error } = await sb()
+    .from('suppliers')
+    .update({ trade, website: website || null, presentation: opt(form, 'presentation')?.slice(0, 1500) ?? null })
+    .eq('id', session.supplierId)
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+
+  await audit(session, 'partner.profile', 'supplier', session.supplierId)
+  revalidatePath(page)
+  redirect(withFlash(page, 'ok', 'saved'))
+}
+
+/** صورة من أعمال الشريك. العدد محدود بباكه؛ بلا باك يحضّر صفحته بعدد قليل. */
+export async function uploadPartnerPhotoAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const page = `/${locale}/fournisseur/vitrine`
+
+  const [pack, { count }] = await Promise.all([
+    getRunningPack(session.supplierId),
+    sb().from('partner_media').select('id', { count: 'exact', head: true }).eq('supplier_id', session.supplierId).is('article_id', null),
+  ])
+  if ((count ?? 0) >= (pack?.max_photos ?? FREE_PHOTOS)) redirect(withFlash(page, 'err', 'photo_limit'))
+
+  const stored = await storeUpload('partner', fileOf(form, 'photo'))
+  if (!stored.ok) redirect(withFlash(page, 'err', stored.error))
+
+  const { error } = await sb().from('partner_media').insert({
+    supplier_id: session.supplierId,
+    storage_path: stored.file.path,
+    mime: stored.file.mime,
+    size_bytes: stored.file.size,
+    caption: opt(form, 'caption')?.slice(0, 120) ?? null,
+    sort: count ?? 0,
+  })
+  if (error) {
+    await removeStored('partner', stored.file.path)
+    redirect(withFlash(page, 'err', 'generic'))
+  }
+  revalidatePath(page)
+  redirect(withFlash(page, 'ok', 'photo_added'))
+}
+
+export async function removePartnerPhotoAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const page = `/${locale}/fournisseur/vitrine`
+  const id = str(form, 'media_id')
+  if (!isUuid(id)) redirect(withFlash(page, 'err', 'not_found'))
+
+  // صورته هو: المعرّف يُقرن بشركة الجلسة في نفس الطلب
+  const { data: media } = await sb().from('partner_media').select('id, storage_path').eq('id', id).eq('supplier_id', session.supplierId).maybeSingle()
+  if (!media) redirect(withFlash(page, 'err', 'not_found'))
+  const { error } = await sb().from('partner_media').delete().eq('id', id).eq('supplier_id', session.supplierId)
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+  await removeStored('partner', media.storage_path)
+  revalidatePath(page)
+  redirect(withFlash(page, 'ok', 'deleted'))
+}
+
+/** الشريك يطلب باكاً: الفريق يتّصل به، يفوتر، ثمّ يفعّل. لا دفع من هنا. */
+export async function requestPackAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const page = `/${locale}/fournisseur/abonnement`
+  const pack = str(form, 'pack_code')
+
+  const { data: row } = await sb().from('packs').select('code').eq('code', pack).eq('is_active', true).maybeSingle()
+  if (!row) redirect(withFlash(page, 'err', 'pack_required'))
+  const { error } = await sb().from('suppliers').update({ requested_pack: pack, pack_requested_at: new Date().toISOString() }).eq('id', session.supplierId)
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+
+  await audit(session, 'pack.request', 'supplier', session.supplierId, { after: { pack } })
+  revalidatePath(page)
+  redirect(withFlash(page, 'ok', 'pack_requested'))
+}
+
+export async function markLeadsSeenAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const page = `/${locale}/fournisseur/contacts`
+  await sb().from('partner_leads').update({ status: 'seen' }).eq('supplier_id', session.supplierId).eq('status', 'new')
+  revalidatePath(page)
+  redirect(page)
+}
+
+// ───────────────────────────────────────────────── الزائر: طلب اتّصال
+
+const LEADS_PER_HOUR = 3
+
+/**
+ * زائرٌ يطلب أن يتّصل به شريك. بلا حساب — فلا يُصدَّق منه شيء:
+ * الشريك يجب أن يكون ظاهراً للعموم، الرقم يُضبط، والنصّ يُقصّ. خانةٌ خفيّة
+ * يملؤها الروبوت لا الإنسان، وحدٌّ لما يُبعث من نفس الرقم في الساعة. من تجاوزه
+ * يرى نفس جواب النجاح: لا نقول للمزعج إنّنا عرفناه.
+ */
+export async function sendPartnerLeadAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const ref = refFromSlug(str(form, 'partner'))
+  if (!ref) redirect(`/${locale}/partenaires`)
+  const page = `/${locale}/partenaires/${ref.toLowerCase()}`
+  const done = `${withFlash(page, 'ok', 'lead_sent')}#contact`
+
+  const name = str(form, 'full_name')
+  const phone = normalizePhone(str(form, 'phone'))
+  if (name.length < 2) redirect(`${withFlash(page, 'err', 'citizen_name')}#contact`)
+  if (!phone) redirect(`${withFlash(page, 'err', 'phone_invalid')}#contact`)
+  if (str(form, 'company_url') !== '') redirect(done)
+
+  const { data: partner } = await sb().from('partner_directory').select('supplier_id').eq('ref', ref).maybeSingle()
+  if (!partner) redirect(`/${locale}/partenaires`)
+
+  const since = new Date(Date.now() - 3600_000).toISOString()
+  const { count } = await sb().from('partner_leads').select('id', { count: 'exact', head: true }).eq('phone', phone).gte('created_at', since)
+  if ((count ?? 0) >= LEADS_PER_HOUR) redirect(done)
+
+  const articleId = str(form, 'article_id')
+  const session = await getSession()
+  const { error } = await sb().from('partner_leads').insert({
+    supplier_id: partner.supplier_id,
+    citizen_id: session?.kind === 'citizen' ? session.citizenId : null,
+    article_id: isUuid(articleId) ? articleId : null,
+    full_name: name.slice(0, 120),
+    phone,
+    message: opt(form, 'message')?.slice(0, 600) ?? null,
+  })
+  if (error) redirect(`${withFlash(page, 'err', 'generic')}#contact`)
+  redirect(done)
+}

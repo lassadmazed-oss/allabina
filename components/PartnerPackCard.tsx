@@ -1,0 +1,198 @@
+import Link from 'next/link'
+import { Banner, Card, Empty, Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
+import { cancelSubscriptionAction, setPartnerTradeAction, subscribePartnerAction } from '@/lib/actions/partners'
+import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
+import { todayIso } from '@/lib/form'
+import { nameOf, type Dict, type Locale } from '@/lib/i18n'
+import { getInvoices, getLaunchOffer, getPacks, getSubscriptions } from '@/lib/partner-queries'
+import { SUBSCRIPTION_MONTHS, TRADES, isRunning, launchLeft, launchOpen, partnerSlug } from '@/lib/partners'
+
+/**
+ * بطاقة «الباك والاشتراك» في صفحة الشريك عند الإدارة.
+ *
+ * من هنا يُشترك للشريك: الباك، تاريخ البدء، المدّة. الاشتراك يُخرج فاتورته في نفس
+ * العملية، وتُفتح لتُطبع. «نفوترو باليد من الإدارة، والخلاص موش داخل المنصّة».
+ */
+export default async function PartnerPackCard({
+  supplier,
+  editable,
+  locale,
+  t,
+}: {
+  supplier: { id: string; ref: string; status: string; trade: string; requested_pack: string | null }
+  editable: boolean
+  locale: Locale
+  t: Dict
+}) {
+  const [packs, subscriptions, invoices, offer] = await Promise.all([getPacks(false), getSubscriptions(supplier.id), getInvoices({ supplierId: supplier.id }), getLaunchOffer()])
+  const p = t.partners
+  const today = todayIso()
+  const running = subscriptions.find((s) => isRunning(s, today)) ?? null
+  const packName = (code: string) => nameOf(locale, packs.find((x) => x.code === code)) || code
+  const active = packs.filter((x) => x.is_active)
+  const firstTime = subscriptions.length === 0
+  const invoiceOf = (subscriptionId: string) => invoices.find((i) => i.subscription_id === subscriptionId)
+  const tone = { issued: 'amber', paid: 'green', cancelled: 'red' } as const
+
+  return (
+    <div id="pack" className="mt-5 scroll-mt-4">
+      <Card title={p.subscribeTitle} hint={p.subscribeHint}>
+        <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+          <div className="grid gap-3">
+            <form action={setPartnerTradeAction} className="flex flex-wrap items-end gap-2">
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="supplier_id" value={supplier.id} />
+              <div className="min-w-48 flex-1">
+                <Field label={p.trade}>
+                  <select id="partner-trade" name="trade" defaultValue={supplier.trade} disabled={!editable} className={inputCls}>
+                    {TRADES.map((x) => (
+                      <option key={x} value={x}>
+                        {p.trades[x]}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
+              {editable && (
+                <button type="submit" className={btnGhost}>
+                  {t.common.save}
+                </button>
+              )}
+            </form>
+
+            <div className="rounded-lg bg-canvas px-3 py-2 text-sm">
+              <p className="text-xs text-muted">{p.currentPack}</p>
+              {running ? (
+                <p id="running-pack" className="font-semibold text-ink">
+                  {packName(running.pack_code)} · {p.until} <span className="num">{formatDate(running.ends_on)}</span>
+                </p>
+              ) : (
+                <p className="text-muted">{p.noPack}</p>
+              )}
+              {running && supplier.status === 'active' && (
+                <Link href={`/${locale}/partenaires/${partnerSlug(supplier.ref)}`} className="text-xs font-semibold text-brand underline underline-offset-4">
+                  {p.see}
+                </Link>
+              )}
+            </div>
+            {supplier.requested_pack && (
+              <Banner tone="info">
+                {p.wantsPack} «{packName(supplier.requested_pack)}»
+              </Banner>
+            )}
+          </div>
+
+          {editable &&
+            (supplier.status !== 'active' ? (
+              <Banner tone="warn">{t.err.partner_inactive}</Banner>
+            ) : (
+              <form action={subscribePartnerAction} className="grid gap-3 rounded-xl border border-line p-3 sm:grid-cols-3">
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="supplier_id" value={supplier.id} />
+                <div className="sm:col-span-3">
+                  <Field label={p.pack}>
+                    <select id="sub-pack" name="pack_code" required defaultValue={supplier.requested_pack ?? active[0]?.code} className={inputCls}>
+                      {active.map((x) => (
+                        <option key={x.code} value={x.code}>
+                          {`${nameOf(locale, x)} — ${formatMoney(x.monthly_price, locale)} / ${p.perMonth}`}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                </div>
+                <div className="sm:col-span-2">
+                  <Field label={p.startsOn}>
+                    <input id="sub-start" name="starts_on" type="date" dir="ltr" required defaultValue={running ? running.ends_on : today} className={inputCls} />
+                  </Field>
+                </div>
+                <Field label={p.months}>
+                  <select id="sub-months" name="months" defaultValue="12" dir="ltr" className={inputCls}>
+                    {SUBSCRIPTION_MONTHS.map((n) => (
+                      <option key={n} value={n}>
+                        {n}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                {firstTime && launchOpen(offer) && (
+                  <p className="text-xs font-semibold text-gold sm:col-span-3">
+                    {p.launchTitle}: {p.launchRate} <span className="num">{ltr(`${formatQuantity(offer.rate)} %`)}</span> {p.launchMonths} <span className="num">{formatQuantity(offer.months)}</span> · {p.launchLeft}:{' '}
+                    <span className="num">{formatQuantity(launchLeft(offer))}</span>
+                  </p>
+                )}
+                <div className="sm:col-span-3">
+                  <button type="submit" className={btnPrimary}>
+                    {p.subscribe}
+                  </button>
+                </div>
+              </form>
+            ))}
+        </div>
+
+        <h3 className="mt-5 mb-2 text-xs font-semibold text-muted">{p.history}</h3>
+        {subscriptions.length === 0 ? (
+          <Empty>{p.noPack}</Empty>
+        ) : (
+          <div className="table-wrap">
+            <table id="partner-subscriptions">
+              <thead>
+                <tr>
+                  <th className={thCls}>{p.pack}</th>
+                  <th className={thCls}>{p.period}</th>
+                  <th className={thCls}>{p.invoice}</th>
+                  <th className={thCls}>{t.common.status}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {subscriptions.map((s) => {
+                  const invoice = invoiceOf(s.id)
+                  return (
+                    <tr key={s.id} className={s.status === 'cancelled' ? 'text-muted' : ''}>
+                      <td className={`${tdCls} font-semibold`}>
+                        {packName(s.pack_code)}
+                        {s.launch_offer && <span className="ms-2 text-xs font-semibold text-gold">{p.launchTitle}</span>}
+                      </td>
+                      <td className={`${tdCls} num text-xs`}>
+                        {formatDate(s.starts_on)} {locale === 'ar' ? '←' : '→'} {formatDate(s.ends_on)}
+                      </td>
+                      <td className={tdCls}>
+                        {invoice ? (
+                          <>
+                            <Link href={`/${locale}/admin/packs/factures/${invoice.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
+                              {ltr(invoice.ref)}
+                            </Link>{' '}
+                            <span className="num text-xs text-muted">{formatMoney(invoice.amount_ttc, locale)}</span> <Pill tone={tone[invoice.status]}>{p.statuses[invoice.status]}</Pill>
+                          </>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td className={tdCls}>
+                        {s.status === 'cancelled' ? (
+                          <span title={s.cancel_reason ?? ''}>
+                            <Pill tone="red">{p.statuses.cancelled}</Pill>
+                          </span>
+                        ) : editable && s.ends_on > today ? (
+                          <form action={cancelSubscriptionAction} className="flex items-center gap-1.5">
+                            <input type="hidden" name="locale" value={locale} />
+                            <input type="hidden" name="subscription_id" value={s.id} />
+                            <input name="reason" required minLength={3} aria-label={t.expenses.cancelReason} placeholder={t.expenses.cancelReason} className={`${inputCls} w-40`} />
+                            <button type="submit" className={`${btnDanger} ${btnSmall}`}>
+                              {p.cancelSubscription}
+                            </button>
+                          </form>
+                        ) : (
+                          <Pill tone={isRunning(s, today) ? 'green' : 'gray'}>{isRunning(s, today) ? t.common.active : '—'}</Pill>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+    </div>
+  )
+}

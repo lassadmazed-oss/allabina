@@ -1,0 +1,143 @@
+import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
+import type { Dict, Locale } from '@/lib/i18n'
+import type { PackInvoice, PackSettings } from '@/lib/partner-queries'
+
+const cell = 'border-b border-line px-2 py-2 align-top text-sm'
+const head = 'border-b-2 border-brand/30 px-2 py-1.5 text-start text-xs font-semibold text-muted'
+
+/**
+ * فاتورة باك — الوثيقة التي تُطبع وتُسلَّم للشريك.
+ *
+ * «الفاكتير تخرج أوتوماتيك، نطبعوها، ونفوترو باليد» (صاحب المشروع، 18/11/2026).
+ * أرقامها محفوظة يوم صدورها (القاعدة تمنع تبديلها): دون أداء · الأداء · بالأداء.
+ * نفس المكوّن للإدارة وللشريك في فضائه.
+ */
+export default function PackInvoiceDoc({ invoice, settings, locale, t }: { invoice: PackInvoice; settings: PackSettings; locale: Locale; t: Dict }) {
+  const p = t.partners
+  const packName = locale === 'ar' ? invoice.pack_name_ar : invoice.pack_name_fr
+  const full = Math.round(invoice.monthly_price * invoice.months * 1000) / 1000
+  const sub = invoice.partner_subscriptions
+  const tone = invoice.status === 'paid' ? 'text-ok' : invoice.status === 'cancelled' ? 'text-bad' : 'text-warn'
+
+  return (
+    <article className="print-doc mx-auto max-w-3xl min-w-0 rounded-xl border border-line bg-white p-4 sm:p-10">
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-brand pb-4">
+        <div>
+          <p className="display text-2xl font-extrabold text-brand">{t.brand}</p>
+          <p className="text-xs text-muted">{t.tagline}</p>
+        </div>
+        <div className="text-end">
+          <h1 className="display text-xl font-bold text-brand">{p.invoice}</h1>
+          <p id="invoice-ref" className="num text-sm font-semibold">
+            {ltr(invoice.ref)}
+          </p>
+          <p className="text-xs text-muted">
+            {p.issuedOn}: {formatDate(invoice.issued_on)}
+          </p>
+          <p className={`mt-1 text-xs font-bold ${tone}`}>{p.statuses[invoice.status]}</p>
+        </div>
+      </header>
+
+      <div className="mt-5 grid gap-5 sm:grid-cols-2">
+        <section>
+          <h2 className="text-xs font-semibold text-muted">{p.seller}</h2>
+          <p className="mt-1 font-semibold text-ink">{settings.seller_name ?? t.brand}</p>
+          {settings.seller_tax_id && (
+            <p className="text-sm text-ink-soft">
+              {p.taxId}: <span className="num">{ltr(settings.seller_tax_id)}</span>
+            </p>
+          )}
+          {settings.seller_address && <p className="text-sm text-ink-soft">{settings.seller_address}</p>}
+        </section>
+        <section>
+          <h2 className="text-xs font-semibold text-muted">{p.client}</h2>
+          <p className="mt-1 font-semibold text-ink">{invoice.suppliers?.company_name ?? '—'}</p>
+          <p className="num text-sm text-ink-soft">{invoice.suppliers ? ltr(invoice.suppliers.ref) : ''}</p>
+          {invoice.suppliers?.tax_id && (
+            <p className="text-sm text-ink-soft">
+              {p.taxId}: <span className="num">{ltr(invoice.suppliers.tax_id)}</span>
+            </p>
+          )}
+          {invoice.suppliers?.address && <p className="text-sm text-ink-soft">{invoice.suppliers.address}</p>}
+        </section>
+      </div>
+
+      <table className="mt-6 w-full border-collapse">
+        <thead>
+          <tr>
+            <th className={head}>{p.designation}</th>
+            <th className={head}>{p.period}</th>
+            <th className={head}>{p.unitPrice}</th>
+            <th className={`${head} text-end`}>{p.totalHT}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td className={cell}>
+              <span className="font-semibold">
+                {p.lineLabel} «{packName}»
+              </span>
+              {sub && (
+                <span className="block text-xs text-muted">
+                  {formatDate(sub.starts_on)} {locale === 'ar' ? '←' : '→'} {formatDate(sub.ends_on)}
+                </span>
+              )}
+            </td>
+            <td className={`${cell} num`}>
+              {formatQuantity(invoice.months)} {p.monthsUnit}
+            </td>
+            <td className={`${cell} num`}>{formatMoney(invoice.monthly_price, locale)}</td>
+            <td className={`${cell} num text-end`}>{formatMoney(full, locale)}</td>
+          </tr>
+          {invoice.discount_amount > 0 && (
+            <tr>
+              <td className={cell} colSpan={3}>
+                {p.discount}
+                {sub && sub.discount_months > 0 && (
+                  <span className="num ms-2 text-xs text-muted">
+                    {ltr(`${formatQuantity(Number(sub.discount_rate))} %`)} × {formatQuantity(sub.discount_months)} {p.monthsUnit}
+                  </span>
+                )}
+              </td>
+              <td className={`${cell} num text-end`}>{ltr(`− ${formatMoney(invoice.discount_amount, locale)}`)}</td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+
+      {/* دون أداء · الأداء · بالأداء — «الوحدة وحدها» */}
+      <dl id="invoice-totals" className="ms-auto mt-4 grid w-full max-w-xs gap-1 text-sm">
+        <div className="flex items-baseline justify-between gap-4">
+          <dt className="text-muted">{p.totalHT}</dt>
+          <dd className="num font-semibold">{formatMoney(invoice.amount_ht, locale)}</dd>
+        </div>
+        <div className="flex items-baseline justify-between gap-4">
+          <dt className="text-muted">
+            {p.vat} <span className="num">{ltr(`(${formatQuantity(invoice.vat_rate)} %)`)}</span>
+          </dt>
+          <dd className="num font-semibold">{formatMoney(invoice.amount_vat, locale)}</dd>
+        </div>
+        <div className="mt-1 flex items-baseline justify-between gap-4 border-t-2 border-brand/30 pt-2">
+          <dt className="display font-bold text-brand">{p.totalTTC}</dt>
+          <dd className="num display text-lg font-extrabold text-brand">{formatMoney(invoice.amount_ttc, locale)}</dd>
+        </div>
+      </dl>
+
+      <footer className="mt-8 border-t border-line pt-3 text-xs leading-6 text-muted">
+        {invoice.status === 'paid' && invoice.paid_on ? (
+          <p className="font-semibold text-ok">
+            {p.paidOn} {formatDate(invoice.paid_on)}
+            {invoice.payment_method ? ` · ${(t.purchases.methods as Record<string, string>)[invoice.payment_method] ?? invoice.payment_method}` : ''}
+          </p>
+        ) : invoice.status === 'cancelled' ? (
+          <p className="font-semibold text-bad">
+            {p.statuses.cancelled}
+            {invoice.cancel_reason ? ` — ${invoice.cancel_reason}` : ''}
+          </p>
+        ) : (
+          <p>{p.offPlatform}</p>
+        )}
+      </footer>
+    </article>
+  )
+}

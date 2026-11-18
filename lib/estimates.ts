@@ -55,7 +55,10 @@ export type ProjectRow = {
 export type MaterialRow = {
   id: string
   item_id: string
-  material_id: string
+  /** null: قطعة اختارها الحريف من كاتالوج الشركاء — اسمها في `label` */
+  material_id: string | null
+  label: string | null
+  article_id: string | null
   unit_code: string
   quantity: number
   waste_rate: number
@@ -142,7 +145,7 @@ export async function loadVersion(versionId: string): Promise<LoadedVersion | nu
   const { data: materialData } = ids.length
     ? await sb()
         .from('estimate_item_materials')
-        .select('id, item_id, material_id, unit_code, quantity, waste_rate, unit_price, price_origin, materials(ref, name_ar, name_fr)')
+        .select('id, item_id, material_id, label, article_id, unit_code, quantity, waste_rate, unit_price, price_origin, materials(ref, name_ar, name_fr)')
         .in('item_id', ids)
         .order('sort')
         .order('created_at')

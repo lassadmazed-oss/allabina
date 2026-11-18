@@ -1,0 +1,224 @@
+import Link from 'next/link'
+import BoardView from '@/components/BoardView'
+import { Banner, Card, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { chooseArchitectAction, saveBoardAction, sendBoardAction } from '@/lib/actions/board'
+import { requireCitizen } from '@/lib/auth'
+import { getMyBoard } from '@/lib/board-queries'
+import { HOUSING_TYPES } from '@/lib/citizens'
+import { formatQuantity } from '@/lib/format'
+import { isUuid } from '@/lib/form'
+import { getDict, toLocale } from '@/lib/i18n'
+import { getDirectory } from '@/lib/partner-queries'
+import { partnerSlug } from '@/lib/partners'
+import { AREA_MAX, AREA_MIN, FLOORS_MAX } from '@/lib/simulator'
+import { sb } from '@/lib/supabase'
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: getDict(toLocale((await params).locale)).choices.boardTitle }
+}
+
+/**
+ * «مشروعي» — لوحة الحريف (المرحلة 3 من وجهة صاحب المشروع، 18/11/2026).
+ *
+ * «كلّ كليون عندو انترفاس ينجّم يقعد هو ومرتو يديفلوبي ويختار»: معطيات الدار، اختياراته
+ * من الكاتالوج، معماريه، والتقدير الذي يتبع — ثمّ «ابعث مشروعي للَّبنة».
+ * اللوحة تُقرأ من الجلسة: لا معرّف مشروع في العنوان.
+ */
+export default async function MyProjectPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>
+  searchParams: Promise<{ ok?: string; err?: string; modele?: string }>
+}) {
+  const locale = toLocale((await params).locale)
+  const sp = await searchParams
+  const t = getDict(locale)
+  const c = t.choices
+  const session = await requireCitizen(locale)
+
+  const board = await getMyBoard(session.citizenId)
+  const draft = board?.project.status === 'draft'
+  const sent = board?.project.status === 'sent'
+
+  // انطلاقٌ من نموذج: معطياته تُقترح في النموذج (والحريف يؤكّدها)
+  const { data: model } =
+    sp.modele && isUuid(sp.modele) && !sent
+      ? await sb().from('house_models').select('id, title_ar, title_fr, housing_type, area_m2, floors').eq('id', sp.modele).eq('status', 'published').maybeSingle()
+      : { data: null }
+  const architects = draft ? await getDirectory({ trade: 'architecte' }) : []
+
+  const house = model
+    ? { type: model.housing_type as string, area: Number(model.area_m2), floors: Number(model.floors) }
+    : board
+      ? { type: board.project.housing_type as string, area: board.project.area_m2, floors: board.project.floors }
+      : { type: 'maison', area: 120, floors: 1 }
+  const floorLabel = (n: number) => (n === 1 ? t.sim.floorGround : `${t.sim.floorPlus} ${n - 1}`)
+
+  const settingsForm = (submit: string) => (
+    <form action={saveBoardAction} className="grid gap-3 sm:grid-cols-3">
+      <input type="hidden" name="locale" value={locale} />
+      {model && <input type="hidden" name="model_id" value={model.id} />}
+      <Field label={t.sim.step1}>
+        <select id="b-type" name="housing_type" defaultValue={house.type} className={inputCls}>
+          {HOUSING_TYPES.map((x) => (
+            <option key={x} value={x}>
+              {t.requests.types[x]}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label={t.sim.area}>
+        <input id="b-area" name="area_m2" type="number" dir="ltr" required min={AREA_MIN} max={AREA_MAX} step="any" defaultValue={house.area} className={inputCls} />
+      </Field>
+      <Field label={t.sim.floors}>
+        <select id="b-floors" name="floors" defaultValue={house.floors} className={inputCls}>
+          {Array.from({ length: FLOORS_MAX }, (_, i) => i + 1).map((n) => (
+            <option key={n} value={n}>
+              {floorLabel(n)}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <div className="sm:col-span-3">
+        <button type="submit" className={btnPrimary}>
+          {submit}
+        </button>
+      </div>
+    </form>
+  )
+
+  return (
+    <>
+      <PageHeader
+        title={c.boardTitle}
+        lede={c.boardLede}
+        action={
+          <Link href={`/${locale}/choix`} className={btnGold}>
+            {c.title}
+          </Link>
+        }
+      />
+      <Flash ok={sp.ok} err={sp.err} t={t} />
+
+      {!board || (sent && model) ? (
+        <Card title={c.start}>
+          <p className="mb-4 text-sm text-muted">{model ? `${c.fromModel}: ${locale === 'ar' ? model.title_ar : model.title_fr}` : c.boardEmpty}</p>
+          {settingsForm(c.start)}
+        </Card>
+      ) : (
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
+          <div className="min-w-0">
+            {sent && (
+              <div className="mb-4">
+                <Banner tone="ok">
+                  {c.sentNote}{' '}
+                  {board.project.request_id && (
+                    <Link href={`/${locale}/citoyen/demandes/${board.project.request_id}`} className="font-bold underline underline-offset-4">
+                      {c.seeRequest}
+                    </Link>
+                  )}
+                </Banner>
+              </div>
+            )}
+            <BoardView lines={board.lines} totals={board.totals} categories={board.categories} taxMode={board.tax_mode} locale={locale} t={t} editable={draft} />
+          </div>
+
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
+            <Card title={c.settings}>
+              {board.model && (
+                <p className="mb-3 text-sm text-ink-soft">
+                  {c.fromModel}:{' '}
+                  <Link href={`/${locale}/modeles/${board.model.slug}`} className="font-semibold text-brand underline underline-offset-4">
+                    {locale === 'ar' ? board.model.title_ar : board.model.title_fr}
+                  </Link>
+                </p>
+              )}
+              {draft ? (
+                settingsForm(c.update)
+              ) : (
+                <p className="text-sm text-ink-soft">
+                  {t.requests.types[board.project.housing_type]} · <span className="num">{formatQuantity(board.project.area_m2)}</span> {t.projects.squareMeters} · <span className="num">{floorLabel(board.project.floors)}</span>
+                </p>
+              )}
+            </Card>
+
+            <div id="architecte" className="scroll-mt-4">
+              <Card title={c.architect} hint={c.architectHint}>
+                {board.architect ? (
+                  <p className="text-sm">
+                    <Link href={`/${locale}/partenaires/${partnerSlug(board.architect.ref)}`} className="font-bold text-brand underline underline-offset-4">
+                      {board.architect.company_name}
+                    </Link>
+                  </p>
+                ) : (
+                  <p className="text-sm text-muted">{c.noArchitect}</p>
+                )}
+                {draft && board.architect && (
+                  <form action={chooseArchitectAction} className="mt-2">
+                    <input type="hidden" name="locale" value={locale} />
+                    <input type="hidden" name="architect_id" value="" />
+                    <button type="submit" className={`${btnDanger} ${btnSmall}`}>
+                      {c.remove}
+                    </button>
+                  </form>
+                )}
+                {draft && architects.length > 0 && (
+                  <ul id="architects" className="mt-3 grid gap-2 border-t border-line pt-3">
+                    {architects
+                      .filter((a) => a.supplier_id !== board.project.architect_id)
+                      .map((a) => (
+                        <li key={a.supplier_id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                          <Link href={`/${locale}/partenaires/${partnerSlug(a.ref)}`} className="font-semibold text-ink underline-offset-4 hover:underline">
+                            {a.company_name}
+                          </Link>
+                          <form action={chooseArchitectAction}>
+                            <input type="hidden" name="locale" value={locale} />
+                            <input type="hidden" name="architect_id" value={a.supplier_id} />
+                            <button type="submit" className={`${btnGhost} ${btnSmall}`}>
+                              {c.chooseArchitect}
+                            </button>
+                          </form>
+                        </li>
+                      ))}
+                  </ul>
+                )}
+                {draft && architects.length === 0 && !board.architect && (
+                  <p className="mt-2">
+                    <Link href={`/${locale}/partenaires?metier=architecte`} className="text-sm font-semibold text-brand underline underline-offset-4">
+                      {c.architects}
+                    </Link>
+                  </p>
+                )}
+              </Card>
+            </div>
+
+            <Card title={c.share} hint={c.shareHint}>
+              {/* بلا صنف «num»: هو يمنع انكسار السطر، والرمز أطول من شاشة الهاتف */}
+              <p id="share-link" className="rounded-lg bg-canvas px-3 py-2 font-mono text-xs break-all text-ink-soft" dir="ltr">
+                {`/${locale}/projet/${board.project.share_token}`}
+              </p>
+              <p className="mt-2">
+                <Link href={`/${locale}/projet/${board.project.share_token}`} className={`${btnGhost} ${btnSmall}`}>
+                  {c.share}
+                </Link>
+              </p>
+            </Card>
+
+            {draft && (
+              <Card title={c.send} hint={c.sendHint}>
+                <form action={sendBoardAction}>
+                  <input type="hidden" name="locale" value={locale} />
+                  <button type="submit" disabled={!board.lines.some((l) => l.available)} className={btnGold}>
+                    {c.send}
+                  </button>
+                </form>
+                {!board.lines.some((l) => l.available) && <p className="mt-2 text-xs text-muted">{t.err.project_empty}</p>}
+              </Card>
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  )
+}

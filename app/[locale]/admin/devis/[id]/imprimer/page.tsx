@@ -143,7 +143,7 @@ export default async function EstimatePrintPage({ params }: { params: Promise<{ 
                       </tr>
                       {item.materials.map((m) => (
                         <tr key={m.id}>
-                          <td className={`${cell} ps-6`}>{nameOf(locale, m.materials)}</td>
+                          <td className={`${cell} ps-6`}>{m.materials ? nameOf(locale, m.materials) : (m.label ?? '')}</td>
                           <td className={`${cell} num`}>
                             {formatQuantity(orderedQuantity(m.quantity, m.waste_rate))} {unitName(m.unit_code)}
                             {m.waste_rate > 0 && (

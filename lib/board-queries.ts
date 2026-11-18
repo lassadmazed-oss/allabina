@@ -1,0 +1,134 @@
+import 'server-only'
+import { boardLineAmount, boardTotals, type BoardLine, type BoardSnapshot, type BoardTotals } from '@/lib/board'
+import { coversOf, getCatalogueByIds, getChoiceCategories } from '@/lib/choice-queries'
+import type { ChoiceCategory, QuantityMode } from '@/lib/choices'
+import { getSimulatorConfig } from '@/lib/simulator-data'
+import type { HousingType } from '@/lib/simulator'
+import { sb } from '@/lib/supabase'
+
+/**
+ * قراءة «مشروعي». اللوحة قيد التحضير تُحسب عند كلّ قراءة من أثمان اليوم؛ والتي بُعثت
+ * تُعرض كما كانت يوم بعثها (sent_snapshot). لا تقدير محفوظاً غيره.
+ */
+
+export type BoardProject = {
+  id: string
+  citizen_id: string
+  housing_type: HousingType
+  area_m2: number
+  floors: number
+  model_id: string | null
+  architect_id: string | null
+  share_token: string
+  status: 'draft' | 'sent'
+  sent_at: string | null
+  request_id: string | null
+  estimate_id: string | null
+  sent_snapshot: BoardSnapshot | null
+}
+
+export type Board = {
+  project: BoardProject
+  lines: BoardLine[]
+  totals: BoardTotals
+  categories: ChoiceCategory[]
+  architect: { ref: string; company_name: string } | null
+  model: { slug: string; title_ar: string; title_fr: string } | null
+  tax_mode: 'ht' | 'ttc'
+}
+
+const PROJECT = 'id, citizen_id, housing_type, area_m2, floors, model_id, architect_id, share_token, status, sent_at, request_id, estimate_id, sent_snapshot'
+
+const toProject = (r: BoardProject): BoardProject => ({ ...r, area_m2: Number(r.area_m2), floors: Number(r.floors) })
+
+async function build(project: BoardProject): Promise<Board> {
+  const categories = await getChoiceCategories(false)
+  // ما بُعث يُعرض كما رآه الحريف يومها
+  if (project.status === 'sent' && project.sent_snapshot) {
+    const snap = project.sent_snapshot
+    return { project, lines: snap.lines, totals: snap.totals, categories, architect: snap.architect, model: snap.model, tax_mode: snap.tax_mode }
+  }
+
+  const [{ data: choiceData }, config, { data: architect }, { data: model }] = await Promise.all([
+    sb().from('client_project_choices').select('article_id, quantity, created_at').eq('project_id', project.id).order('created_at'),
+    getSimulatorConfig(),
+    project.architect_id
+      ? sb().from('partner_directory').select('ref, company_name').eq('supplier_id', project.architect_id).eq('trade', 'architecte').maybeSingle()
+      : Promise.resolve({ data: null }),
+    project.model_id ? sb().from('house_models').select('slug, title_ar, title_fr').eq('id', project.model_id).eq('status', 'published').maybeSingle() : Promise.resolve({ data: null }),
+  ])
+  const choices = (choiceData ?? []) as { article_id: string; quantity: number }[]
+  const ids = choices.map((c) => c.article_id)
+  const listed = await getCatalogueByIds(ids)
+  const byId = new Map(listed.map((a) => [a.article_id, a]))
+
+  // قطعة لم تعد معروضة (سُحبت، أو انتهى باك صاحبها): تبقى في القائمة باسمها، بلا ثمن
+  const missing = ids.filter((id) => !byId.has(id))
+  const [{ data: goneData }, goneCovers] = await Promise.all([
+    missing.length ? sb().from('partner_articles').select('id, ref, name, category_code, suppliers(ref, company_name)').in('id', missing) : Promise.resolve({ data: [] }),
+    coversOf(missing),
+  ])
+  const gone = new Map(((goneData ?? []) as unknown as { id: string; ref: string; name: string; category_code: string; suppliers: { ref: string; company_name: string } | null }[]).map((g) => [g.id, g]))
+  const modeOf = (code: string): QuantityMode => categories.find((c) => c.code === code)?.quantity_mode ?? 'count'
+
+  const lines: BoardLine[] = choices.flatMap((c): BoardLine[] => {
+    const quantity = Number(c.quantity)
+    const a = byId.get(c.article_id)
+    if (a) {
+      return [{ article_id: a.article_id, ref: a.ref, name: a.name, category_code: a.category_code, quantity_mode: a.quantity_mode, price: a.price, quantity, amount: boardLineAmount(a.price, quantity), partner_ref: a.partner_ref, company_name: a.company_name, cover: a.cover, available: true }]
+    }
+    const g = gone.get(c.article_id)
+    if (!g) return []
+    return [{ article_id: g.id, ref: g.ref, name: g.name, category_code: g.category_code, quantity_mode: modeOf(g.category_code), price: 0, quantity, amount: 0, partner_ref: g.suppliers?.ref ?? '', company_name: g.suppliers?.company_name ?? '', cover: goneCovers.get(g.id) ?? null, available: false }]
+  })
+
+  const totals = boardTotals(
+    { housing_type: project.housing_type, area_m2: project.area_m2, floors: project.floors },
+    lines,
+    { rates: config.rates, typeFactor: config.factors.find((f) => f.housing_type === project.housing_type)?.factor ?? 1, floorExtraRate: config.settings.floor_extra_rate }
+  )
+  return {
+    project,
+    lines,
+    totals,
+    categories,
+    architect: (architect as { ref: string; company_name: string } | null) ?? null,
+    model: (model as { slug: string; title_ar: string; title_fr: string } | null) ?? null,
+    tax_mode: config.settings.tax_mode,
+  }
+}
+
+/** اللوحة التي يشتغل عليها الحريف الآن: التي قيد التحضير، وإلّا آخر ما بعث */
+export async function getMyBoard(citizenId: string): Promise<Board | null> {
+  const { data } = await sb().from('client_projects').select(PROJECT).eq('citizen_id', citizenId).order('status').order('created_at', { ascending: false }).limit(1).maybeSingle()
+  return data ? build(toProject(data as unknown as BoardProject)) : null
+}
+
+/** لوحته قيد التحضير وحدها — للعمليات: المعرّف من الجلسة، لا من النموذج */
+export async function getMyDraft(citizenId: string): Promise<BoardProject | null> {
+  const { data } = await sb().from('client_projects').select(PROJECT).eq('citizen_id', citizenId).eq('status', 'draft').maybeSingle()
+  return data ? toProject(data as unknown as BoardProject) : null
+}
+
+/** رابط المشاركة: من عنده الرمز يقرأ */
+export async function getBoardByToken(token: string): Promise<(Board & { owner: string }) | null> {
+  if (!/^[0-9a-f]{64}$/.test(token)) return null
+  const { data } = await sb().from('client_projects').select(`${PROJECT}, citizens(full_name)`).eq('share_token', token).maybeSingle()
+  if (!data) return null
+  const board = await build(toProject(data as unknown as BoardProject))
+  return { ...board, owner: (data as unknown as { citizens: { full_name: string } | null }).citizens?.full_name ?? '' }
+}
+
+/** اللوحة التي جاء منها مطلب — للإدارة */
+export async function getBoardByRequest(requestId: string): Promise<Board | null> {
+  const { data } = await sb().from('client_projects').select(PROJECT).eq('request_id', requestId).maybeSingle()
+  return data ? build(toProject(data as unknown as BoardProject)) : null
+}
+
+/** ما اختاره الحريف من هذه القطع (للكاتالوج: «في مشروعك») */
+export async function chosenIds(citizenId: string): Promise<Set<string>> {
+  const draft = await getMyDraft(citizenId)
+  if (!draft) return new Set()
+  const { data } = await sb().from('client_project_choices').select('article_id').eq('project_id', draft.id)
+  return new Set(((data ?? []) as { article_id: string }[]).map((r) => r.article_id))
+}

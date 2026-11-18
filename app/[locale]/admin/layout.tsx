@@ -1,6 +1,7 @@
 import Shell from '@/components/Shell'
 import type { NavItem } from '@/components/NavLinks'
 import { requireStaff } from '@/lib/auth'
+import { countArticlesToDecide } from '@/lib/choice-queries'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { countPendingEstimates, countPendingPrices, countPendingRequests, countPendingResets, countRequestsToDecide } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
@@ -37,7 +38,12 @@ export default async function AdminLayout({
     const pending = has('prices.validate') ? await countPendingPrices() : 0
     items.push({ href: `${base}/prix`, label: t.nav.prices, badge: pending || undefined })
   }
-  if (has('suppliers.read')) items.push({ href: `${base}/fournisseurs`, label: t.nav.suppliers })
+  if (has('suppliers.read')) {
+    items.push({ href: `${base}/fournisseurs`, label: t.nav.suppliers })
+    items.push({ href: `${base}/packs`, label: t.nav.packs })
+    const articles = has('suppliers.manage') ? await countArticlesToDecide() : 0
+    items.push({ href: `${base}/choix`, label: t.nav.choicesAdmin, badge: articles || undefined })
+  }
   if (has('projects.read')) items.push({ href: `${base}/projets`, label: t.nav.projects })
   if (has('estimates.read')) {
     const waiting = has('estimates.validate') ? await countPendingEstimates() : 0

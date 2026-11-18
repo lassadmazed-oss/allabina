@@ -1,0 +1,127 @@
+import 'server-only'
+import { cache } from 'react'
+import type { ArticleStatus, ChoiceCategory, QuantityMode } from '@/lib/choices'
+import { sb } from '@/lib/supabase'
+
+/**
+ * قراءات كاتالوج الاختيارات. ما يراه العموم يُقرأ من النظرة `choice_catalogue` وحدها:
+ * قطعة منشورة لشريكٍ ظاهر (حساب مفعَّل + باك جارٍ). لا صفحة تعيد كتابة هذا الشرط.
+ */
+
+const num = (v: unknown): number => Number(v ?? 0)
+
+export const getChoiceCategories = cache(async (activeOnly = true): Promise<ChoiceCategory[]> => {
+  let query = sb().from('choice_categories').select('code, name_ar, name_fr, quantity_mode, area_factor, count_per_100m2, sort, is_active').order('sort')
+  if (activeOnly) query = query.eq('is_active', true)
+  const { data } = await query
+  return ((data ?? []) as ChoiceCategory[]).map((c) => ({ ...c, area_factor: num(c.area_factor), count_per_100m2: num(c.count_per_100m2) }))
+})
+
+export type CatalogueArticle = {
+  article_id: string
+  ref: string
+  category_code: string
+  name: string
+  description: string | null
+  price: number
+  quantity_mode: QuantityMode
+  area_factor: number
+  count_per_100m2: number
+  supplier_id: string
+  partner_ref: string
+  company_name: string
+  trade: string
+  featured: boolean
+  /** أوّل صورة — واجهة البطاقة */
+  cover: string | null
+}
+
+const CATALOGUE = 'article_id, ref, category_code, name, description, price, quantity_mode, area_factor, count_per_100m2, category_sort, supplier_id, partner_ref, company_name, trade, featured, pack_sort'
+
+type Raw = Omit<CatalogueArticle, 'cover'>
+const toArticle = (r: Raw): Raw => ({ ...r, price: num(r.price), area_factor: num(r.area_factor), count_per_100m2: num(r.count_per_100m2) })
+
+/** أوّل صورة لكلّ قطعة */
+export async function coversOf(articleIds: readonly string[]): Promise<Map<string, string>> {
+  const first = new Map<string, string>()
+  if (articleIds.length === 0) return first
+  const { data } = await sb().from('partner_media').select('id, article_id').in('article_id', [...articleIds]).order('sort').order('created_at')
+  for (const row of (data ?? []) as { id: string; article_id: string }[]) if (!first.has(row.article_id)) first.set(row.article_id, row.id)
+  return first
+}
+
+async function withCovers(rows: Raw[]): Promise<CatalogueArticle[]> {
+  const covers = await coversOf(rows.map((r) => r.article_id))
+  return rows.map((r) => ({ ...r, cover: covers.get(r.article_id) ?? null }))
+}
+
+/** الكاتالوج العمومي: الشريك المميَّز أوّلاً، ثمّ الأرخص */
+export async function getCatalogue(filter: { category?: string; supplierId?: string } = {}): Promise<CatalogueArticle[]> {
+  let query = sb().from('choice_catalogue').select(CATALOGUE)
+  if (filter.category) query = query.eq('category_code', filter.category)
+  if (filter.supplierId) query = query.eq('supplier_id', filter.supplierId)
+  const { data } = await query.order('category_sort').order('featured', { ascending: false }).order('price').limit(400)
+  return withCovers(((data ?? []) as unknown as Raw[]).map(toArticle))
+}
+
+export type ArticleMedia = { id: string; caption: string | null }
+
+/** قطعة ظاهرة للعموم، بمرجعها. غير الظاهرة = غير موجودة */
+export async function getCatalogueArticle(ref: string): Promise<(CatalogueArticle & { media: ArticleMedia[] }) | null> {
+  const { data } = await sb().from('choice_catalogue').select(CATALOGUE).eq('ref', ref).maybeSingle()
+  if (!data) return null
+  const row = toArticle(data as unknown as Raw)
+  const media = await getArticleMedia(row.article_id)
+  return { ...row, cover: media[0]?.id ?? null, media }
+}
+
+/** قطعٌ ظاهرة للعموم، بمعرّفاتها — «مشروعي» لا يحسب بقطعة سُحبت أو انتهى باك صاحبها */
+export async function getCatalogueByIds(ids: readonly string[]): Promise<CatalogueArticle[]> {
+  if (ids.length === 0) return []
+  const { data } = await sb().from('choice_catalogue').select(CATALOGUE).in('article_id', [...ids])
+  return withCovers(((data ?? []) as unknown as Raw[]).map(toArticle))
+}
+
+export async function getArticleMedia(articleId: string): Promise<ArticleMedia[]> {
+  const { data } = await sb().from('partner_media').select('id, caption').eq('article_id', articleId).order('sort').order('created_at')
+  return (data ?? []) as ArticleMedia[]
+}
+
+export type MyArticle = {
+  id: string
+  ref: string
+  category_code: string
+  name: string
+  description: string | null
+  price: number
+  status: ArticleStatus
+  refuse_reason: string | null
+  created_at: string
+  supplier_id: string
+  suppliers?: { ref: string; company_name: string } | null
+}
+
+const ARTICLE = 'id, ref, category_code, name, description, price, status, refuse_reason, created_at, supplier_id'
+
+/** قطع شريكٍ كما يراها هو (كلّ الحالات) */
+export async function getMyArticles(supplierId: string): Promise<MyArticle[]> {
+  const { data } = await sb().from('partner_articles').select(ARTICLE).eq('supplier_id', supplierId).order('created_at', { ascending: false }).limit(1000)
+  return ((data ?? []) as MyArticle[]).map((a) => ({ ...a, price: num(a.price) }))
+}
+
+/** قطعة شريكٍ بمعرّفها — مقرونةً بشركته: قطعة غيره = غير موجودة */
+export async function getMyArticle(supplierId: string, id: string): Promise<MyArticle | null> {
+  const { data } = await sb().from('partner_articles').select(ARTICLE).eq('id', id).eq('supplier_id', supplierId).maybeSingle()
+  return data ? { ...(data as MyArticle), price: num((data as MyArticle).price) } : null
+}
+
+/** ما ينتظر قرار الفريق */
+export async function getArticlesToDecide(): Promise<MyArticle[]> {
+  const { data } = await sb().from('partner_articles').select(`${ARTICLE}, suppliers(ref, company_name)`).eq('status', 'pending').order('created_at').limit(200)
+  return ((data ?? []) as unknown as MyArticle[]).map((a) => ({ ...a, price: num(a.price) }))
+}
+
+export async function countArticlesToDecide(): Promise<number> {
+  const { count } = await sb().from('partner_articles').select('id', { count: 'exact', head: true }).eq('status', 'pending')
+  return count ?? 0
+}

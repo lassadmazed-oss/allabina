@@ -16,11 +16,11 @@ export function withFlash(path: string, kind: 'ok' | 'err', code: string): strin
 }
 
 /**
- * وجهة المواطن بعد الدخول أو التسجيل: فضاؤه أو المحاكي بلغته، لا غير.
+ * وجهة المواطن بعد الدخول أو التسجيل: فضاؤه، المحاكي أو كاتالوج الاختيارات بلغته، لا غير.
  * عنوان خارجي أو فضاء آخر ← بيت المواطن.
  */
 export function citizenNext(next: string, locale: string): string {
-  const inside = new RegExp(`^/${locale}/(citoyen|simulateur)(/|[?]|$)`).test(next)
+  const inside = new RegExp(`^/${locale}/(citoyen|simulateur|choix)(/|[?]|$)`).test(next)
   return inside && !next.includes('//') && !next.includes(String.fromCharCode(92)) ? next : `/${locale}/citoyen`
 }
 

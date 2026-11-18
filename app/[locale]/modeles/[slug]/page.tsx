@@ -46,6 +46,9 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
   const simulator = `/${locale}/simulateur?type=${model.housing_type}&area=${model.area_m2}&floors=${model.floors}`
   const deposit = `/${locale}/citoyen/demandes/nouvelle?modele=${model.id}`
   const interest = session?.kind === 'citizen' ? deposit : `/${locale}/citoyen/inscription?next=${encodeURIComponent(deposit)}`
+  // «عجبو البلان هذا يبدا يديفلوبي عليه»: لوحته تنطلق من معطيات هذا النموذج
+  const start = `/${locale}/citoyen/projet?modele=${model.id}`
+  const board = session?.kind === 'citizen' ? start : `/${locale}/citoyen/inscription?next=${encodeURIComponent(start)}`
 
   const facts: [string, React.ReactNode][] = [
     [t.models.area, <><span className="num">{formatQuantity(model.area_m2)}</span> {t.projects.squareMeters}</>],
@@ -138,7 +141,10 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
                   {t.models.interested}
                 </Link>
               )}
-              <Link href={simulator} className={`${btnPrimary} min-h-12 text-base`}>
+              <Link href={board} className={`${btnPrimary} min-h-12 text-base`}>
+                {t.choices.start}
+              </Link>
+              <Link href={simulator} className={`${btnGhost} min-h-12 text-base`}>
                 {t.models.simulate}
               </Link>
               <Link href={`/${locale}/modeles`} className={btnGhost}>

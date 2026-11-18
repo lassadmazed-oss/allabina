@@ -108,7 +108,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
 
   // ما قبل الهويّة: الدخول والخروج، التسجيل، وطلب استرجاع كلمة السرّ وتثبيتها برمز
   // devLoginAction: دخول سريع على جهاز التطوير وحده — أقفاله الثلاثة محروسة في tests/guards.test.ts
-  const PUBLIC = ['loginAction', 'logoutAction', 'devLoginAction', 'supplierSignupAction', 'citizenSignupAction', 'requestPasswordResetAction', 'redeemCodeAction']
+  const PUBLIC = ['loginAction', 'logoutAction', 'devLoginAction', 'sendPartnerLeadAction', 'supplierSignupAction', 'citizenSignupAction', 'requestPasswordResetAction', 'redeemCodeAction']
 
   it('كلّ عملية تطلب صلاحيتها هي، لا صلاحية أخفّ', () => {
     // الجدول مكتوب باليد عمداً: من يُرخي صلاحية عملية يجب أن يبدّل هذا السطر أيضاً
@@ -222,6 +222,34 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       deleteProductDocumentAction: 'requireSupplier(locale)',
       submitQuoteAction: 'requireSupplier(locale)',
       markSupplierNotificationsReadAction: 'requireSupplier(locale)',
+      // الشركاء والباكات (المرحلة 1 من وجهة 18/11/2026)
+      savePackAction: "requireStaff(locale, 'suppliers.manage')",
+      savePackSettingsAction: "requireStaff(locale, 'suppliers.manage')",
+      subscribePartnerAction: "requireStaff(locale, 'suppliers.manage')",
+      cancelSubscriptionAction: "requireStaff(locale, 'suppliers.manage')",
+      markPackInvoicePaidAction: "requireStaff(locale, 'suppliers.manage')",
+      cancelPackInvoiceAction: "requireStaff(locale, 'suppliers.manage')",
+      setPartnerTradeAction: "requireStaff(locale, 'suppliers.manage')",
+      savePartnerProfileAction: 'requireSupplier(locale)',
+      uploadPartnerPhotoAction: 'requireSupplier(locale)',
+      removePartnerPhotoAction: 'requireSupplier(locale)',
+      requestPackAction: 'requireSupplier(locale)',
+      markLeadsSeenAction: 'requireSupplier(locale)',
+      // كاتالوج الاختيارات (المرحلة 2)
+      saveArticleAction: 'requireSupplier(locale)',
+      setArticleArchivedAction: 'requireSupplier(locale)',
+      uploadArticlePhotoAction: 'requireSupplier(locale)',
+      removeArticlePhotoAction: 'requireSupplier(locale)',
+      decideArticleAction: "requireStaff(locale, 'suppliers.manage')",
+      saveChoiceCategoryAction: "requireStaff(locale, 'suppliers.manage')",
+      // «مشروعي» (المرحلة 3)
+      saveBoardAction: 'requireCitizen(locale)',
+      chooseArticleAction: 'requireCitizen(locale)',
+      removeChoiceAction: 'requireCitizen(locale)',
+      chooseArchitectAction: 'requireCitizen(locale)',
+      sendBoardAction: 'requireCitizen(locale)',
+      // من الاختيارات إلى الديفي (المرحلة 4)
+      boardToEstimateAction: "requireStaff(locale, 'estimates.manage')",
     }
     const seen: string[] = []
     for (const f of files.filter((p) => p.replace(/\\/g, '/').startsWith('lib/actions/'))) {

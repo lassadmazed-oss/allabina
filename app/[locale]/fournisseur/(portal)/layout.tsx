@@ -2,6 +2,7 @@ import Shell from '@/components/Shell'
 import { Banner } from '@/components/ui'
 import { requireSupplier } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
+import { countNewLeads } from '@/lib/partner-queries'
 import { sb } from '@/lib/supabase'
 import { countRfqsAwaiting } from '@/lib/supplier-rfq'
 
@@ -17,10 +18,11 @@ export default async function SupplierLayout({
   const session = await requireSupplier(locale)
   const base = `/${locale}/fournisseur`
 
-  const [{ data: supplier }, awaiting] = await Promise.all([
+  const [{ data: supplier }, awaiting, leads] = await Promise.all([
     sb().from('suppliers').select('company_name').eq('id', session.supplierId).maybeSingle(),
     // طلبات أسعار مفتوحة لم يُجب عنها: الرقم على القائمة
     countRfqsAwaiting(session.supplierId),
+    countNewLeads(session.supplierId),
   ])
 
   return (
@@ -36,6 +38,10 @@ export default async function SupplierLayout({
         { href: `${base}/commandes`, label: t.nav.myOrders },
         { href: `${base}/produits`, label: t.nav.products },
         { href: `${base}/entreprise`, label: t.nav.company },
+        { href: `${base}/vitrine`, label: t.nav.vitrine },
+        { href: `${base}/articles`, label: t.nav.myArticles },
+        { href: `${base}/abonnement`, label: t.nav.subscription },
+        { href: `${base}/contacts`, label: t.nav.leads, badge: leads || undefined },
       ]}
     >
       {session.supplierStatus === 'pending' && (

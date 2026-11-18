@@ -35,7 +35,7 @@ const ours = {
   types: names(/create\s+type\s+([a-z_][a-z0-9_]*)/gi),
   functions: names(/create\s+(?:or\s+replace\s+)?function\s+([a-z_][a-z0-9_]*)/gi),
 }
-const BUCKETS = ['citizen-docs', 'material-docs', 'material-photos', 'model-photos', 'offer-photos', 'project-docs'] // lib/storage.ts
+const BUCKETS = ['citizen-docs', 'material-docs', 'material-photos', 'model-photos', 'offer-photos', 'partner-photos', 'project-docs'] // lib/storage.ts
 
 const local = /@(127\.0\.0\.1|localhost)[:/]/.test(url)
 const client = new pg.Client({ connectionString: url, ssl: local ? false : { rejectUnauthorized: false } })

@@ -1,0 +1,138 @@
+import Link from 'next/link'
+import { Banner, Card, Field, Flash, PageHeader, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { removePartnerPhotoAction, savePartnerProfileAction, uploadPartnerPhotoAction } from '@/lib/actions/partners'
+import { requireSupplier } from '@/lib/auth'
+import { formatQuantity } from '@/lib/format'
+import { getDict, toLocale } from '@/lib/i18n'
+import { getPartnerMedia, getRunningPack } from '@/lib/partner-queries'
+import { FREE_PHOTOS, TRADES, partnerSlug } from '@/lib/partners'
+import { sb } from '@/lib/supabase'
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: getDict(toLocale((await params).locale)).partners.vitrineTitle }
+}
+
+/**
+ * «صفحتي للعموم» — الشريك يكتب مهنته وتعريفه ويرفع صور أعماله.
+ * الصفحة تظهر للحريف متى كان الحساب مفعَّلاً وله باك جارٍ؛ قبلها يحضّرها بعدد قليل من الصور.
+ */
+export default async function PartnerVitrinePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>
+  searchParams: Promise<{ ok?: string; err?: string }>
+}) {
+  const locale = toLocale((await params).locale)
+  const sp = await searchParams
+  const t = getDict(locale)
+  const p = t.partners
+  const session = await requireSupplier(locale)
+
+  const [{ data: supplier }, media, pack] = await Promise.all([
+    sb().from('suppliers').select('ref, company_name, trade, presentation, website, status').eq('id', session.supplierId).maybeSingle(),
+    getPartnerMedia(session.supplierId),
+    getRunningPack(session.supplierId),
+  ])
+  const allowed = pack?.max_photos ?? FREE_PHOTOS
+  const visible = !!pack
+
+  return (
+    <>
+      <PageHeader
+        title={p.vitrineTitle}
+        lede={p.vitrineLede}
+        action={
+          visible && supplier ? (
+            <Link href={`/${locale}/partenaires/${partnerSlug(supplier.ref)}`} className={btnGhost}>
+              {p.viewPage}
+            </Link>
+          ) : undefined
+        }
+      />
+      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <div className="mb-5">
+        <Banner tone={visible ? 'ok' : 'warn'}>{visible ? p.visible : p.notVisible}</Banner>
+        {!visible && (
+          <p className="mt-2">
+            <Link href={`/${locale}/fournisseur/abonnement`} className="text-sm font-semibold text-brand underline underline-offset-4">
+              {p.subscriptionTitle}
+            </Link>
+          </p>
+        )}
+      </div>
+
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2 lg:items-start">
+        <Card title={supplier?.company_name ?? p.vitrineTitle}>
+          <form action={savePartnerProfileAction} className="grid gap-3">
+            <input type="hidden" name="locale" value={locale} />
+            <Field label={p.trade}>
+              <select id="v-trade" name="trade" required defaultValue={supplier?.trade ?? 'materiaux'} className={inputCls}>
+                {TRADES.map((x) => (
+                  <option key={x} value={x}>
+                    {p.trades[x]}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={p.presentation} hint={p.presentationHint}>
+              <textarea id="v-presentation" name="presentation" rows={6} maxLength={1500} defaultValue={supplier?.presentation ?? ''} className={inputCls} />
+            </Field>
+            <Field label={p.website} optional={t.common.optional} hint={p.websiteHint}>
+              <input id="v-website" name="website" type="url" dir="ltr" maxLength={200} defaultValue={supplier?.website ?? ''} className={inputCls} />
+            </Field>
+            <div>
+              <button type="submit" className={btnPrimary}>
+                {t.common.save}
+              </button>
+            </div>
+          </form>
+        </Card>
+
+        <Card title={p.photos}>
+          <p className="mb-3 text-sm text-ink-soft">
+            {p.photosCount}: <span className="num font-bold">{formatQuantity(media.length)}</span> · {p.photosAllowed}: <span className="num font-bold">{formatQuantity(allowed)}</span>
+          </p>
+          {media.length > 0 && (
+            <ul id="my-photos" className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {media.map((m, index) => (
+                <li key={m.id} className={`overflow-hidden rounded-xl border bg-surface ${index >= allowed ? 'border-warn opacity-60' : 'border-line'}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- صورة صاحبها، تُقرأ من /api/files بعد فحص الجلسة */}
+                  <img src={`/api/files/partner/${m.id}`} alt={m.caption ?? ''} loading="lazy" className="aspect-square w-full object-cover" />
+                  <div className="flex items-center justify-between gap-2 px-2 py-1.5">
+                    <span className="min-w-0 truncate text-xs text-ink-soft">{m.caption ?? ''}</span>
+                    <form action={removePartnerPhotoAction}>
+                      <input type="hidden" name="locale" value={locale} />
+                      <input type="hidden" name="media_id" value={m.id} />
+                      <button type="submit" className={`${btnDanger} ${btnSmall}`}>
+                        {p.remove}
+                      </button>
+                    </form>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {media.length < allowed ? (
+            <form action={uploadPartnerPhotoAction} className="grid gap-3 border-t border-line pt-4">
+              <input type="hidden" name="locale" value={locale} />
+              <Field label={p.addPhoto} hint={t.materials.photosHint}>
+                <input id="v-photo" name="photo" type="file" required accept="image/jpeg,image/png,image/webp" className={inputCls} />
+              </Field>
+              <Field label={p.caption} optional={t.common.optional}>
+                <input id="v-caption" name="caption" maxLength={120} className={inputCls} />
+              </Field>
+              <div>
+                <button type="submit" className={btnPrimary}>
+                  {p.addPhoto}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <Banner tone="info">{t.err.photo_limit}</Banner>
+          )}
+        </Card>
+      </div>
+    </>
+  )
+}

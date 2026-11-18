@@ -50,7 +50,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               <Link href={`/${locale}/simulateur`} className={`${btnGold} min-h-12 px-6 text-base`}>
                 {t.site.heroCta}
               </Link>
-              <Link href={deposit} className={`${btnPrimary} min-h-12 px-6 text-base`}>
+              <Link href={`/${locale}/choix`} className={`${btnPrimary} min-h-12 px-6 text-base`}>
+                {t.site.heroChoices}
+              </Link>
+              <Link href={deposit} className={`${btnGhost} min-h-12 px-6 text-base`}>
                 {t.site.heroSecond}
               </Link>
               {session?.kind === 'citizen' && (

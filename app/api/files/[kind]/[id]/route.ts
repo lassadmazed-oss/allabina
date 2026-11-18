@@ -88,6 +88,29 @@ export async function GET(_request: Request, { params }: { params: Promise<{ kin
     return fileResponse(blob, mime, `modele-${image.id.slice(0, 8)}.${extensionOf(mime)}`, published ? 'public, max-age=604800, immutable' : 'private, no-store')
   }
 
+  // صورة شريك (أعماله أو قطعة من كاتالوجه): للعموم متى كان الشريك ظاهراً — حساب مفعَّل
+  // وباك جارٍ — وكانت القطعة، إن وُجدت، منشورة. غير ذلك: لصاحبها ولمن يدير الشركاء.
+  if (kind === 'partner') {
+    if (!isUuid(id)) return notFound()
+    const { data: media } = await sb().from('partner_media').select('id, supplier_id, article_id, storage_path, mime').eq('id', id).maybeSingle()
+    if (!media) return notFound()
+    const [{ data: listed }, { data: article }] = await Promise.all([
+      sb().from('partner_directory').select('supplier_id').eq('supplier_id', media.supplier_id).maybeSingle(),
+      media.article_id ? sb().from('partner_articles').select('status').eq('id', media.article_id).maybeSingle() : Promise.resolve({ data: null }),
+    ])
+    const published = !!listed && (!media.article_id || (article as { status: string } | null)?.status === 'published')
+    if (!published) {
+      const viewer = await getSession()
+      const owner = viewer?.kind === 'supplier' && viewer.supplierId === media.supplier_id
+      const staff = viewer?.kind === 'staff' && viewer.permissions.has('suppliers.read')
+      if (!owner && !staff) return notFound()
+    }
+    const blob = await readStored('partner', media.storage_path)
+    if (!blob) return notFound()
+    const mime = media.mime as FileMime
+    return fileResponse(blob, mime, `partenaire-${media.id.slice(0, 8)}.${extensionOf(mime)}`, published ? 'public, max-age=86400' : 'private, no-store')
+  }
+
   const session = await getSession()
   if (!session) return new Response(null, { status: 401 })
 
