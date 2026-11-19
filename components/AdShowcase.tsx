@@ -58,8 +58,9 @@ export default async function AdShowcase({ locale, t }: { locale: Locale; t: Dic
     )
   }
 
-  // تدور بلا انقطاع: القائمة تُكرَّر حتّى تملأ العرض، ثمّ تُنسخ مرّة ثانية للدوران
-  const times = Math.max(1, Math.ceil(6 / cards.length))
+  // تدور بلا انقطاع: القائمة تُكرَّر حتّى تملأ أعرض شاشة (اثنتا عشرة بطاقة ≈ 4000 بكسل)، ثمّ تُنسخ
+  // مرّة ثانية للدوران. أقلّ من ذلك يترك فراغاً في آخر الدورة على الشاشات العريضة.
+  const times = Math.max(1, Math.ceil(12 / cards.length))
   const loop = Array.from({ length: times }, () => cards).flat()
   const card = (c: Card, key: string, hidden: boolean) => {
     const body = (

@@ -82,6 +82,9 @@ describe('المساحات الإشهارية: مساحتان تبيعهما ا�
     expect(STRIP).toContain('...ads.map((x) => ({')
     // تدور، وتتوقّف عند المرور ولمن طلب تقليل الحركة
     expect(SHOWCASE).toContain('banner-track banner-track--big')
+    // وكلّ نصفٍ من الدورة يملأ أعرض شاشة: لا فراغ في آخرها (فُحص على الحيّ بشاشة 1920)
+    expect(SHOWCASE).toContain('const times = Math.max(1, Math.ceil(12 / cards.length))')
+    expect(STRIP).toContain('const times = Math.max(1, Math.ceil(14 / items.length))')
     const css = read('app/globals.css')
     expect(css).toContain('.banner-strip:hover .banner-track,')
     expect(css).toMatch(/prefers-reduced-motion: reduce\) \{[\s\S]*?\.banner-track \{\s+animation: none;/)
