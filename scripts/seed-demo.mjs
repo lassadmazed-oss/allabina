@@ -34,6 +34,10 @@ const STAFF = [
   ['finance@labina.test', 'مسؤول مالي (تجربة)', ['resp_financier']],
   ['ingenieur@labina.test', 'مهندس (تجربة)', ['ingenieur']],
   ['commercial@labina.test', 'عون تجاري (تجربة)', ['agent_commercial']],
+  // أدوار الميدان (متابعة الحضيرة): لا تدخل إلّا الحضائر التي هي في فريقها
+  ['chefprojet@labina.test', 'رئيس مشروع (تجربة)', ['chef_projet']],
+  ['chantier@labina.test', 'رئيس حضيرة (تجربة)', ['chef_chantier']],
+  ['architecte@labina.test', 'معمارية (تجربة)', ['architecte']],
 ]
 
 const roles = new Map(must(await sb.from('roles').select('id, code'), 'roles').map((r) => [r.code, r.id]))
@@ -316,6 +320,61 @@ const simSettings = must(await sb.from('simulator_settings').select('published, 
 if (!simSettings.published && [simSettings.gros_oeuvre_m2, simSettings.second_oeuvre_m2, simSettings.finitions_m2].every((v) => Number(v) > 0)) {
   must(await sb.from('simulator_settings').update({ published: true, updated_at: new Date().toISOString() }).eq('id', true), 'publish simulator')
   console.log('المحاكي: منشور محلّياً')
+}
+
+// ── شركاء للعرض: مكتب معماري وبنك (المعماري في الصدارة، البنوك شريكاً — 19/11/2026) ──
+// لكلٍّ باك جارٍ حتّى يظهر في الدليل. المعماري: اختصاصاته وخبرته، وتصميمٌ من النماذج المنشورة باسمه.
+const architectId = await ensureSupplier('cabinet@labina.test', 'مهندسة معمارية (تجربة)', 'مكتب العمارة المتوسّطية (تجربة)', '61', 'active')
+const bankId = await ensureSupplier('banque@labina.test', 'مكلَّف بالحرفاء (تجربة)', 'بنك السكن الأهلي (تجربة)', '11', 'active')
+must(
+  await sb
+    .from('suppliers')
+    .update({
+      trade: 'architecte',
+      specialties: ['villa', 'maison', 'interieur'],
+      experience_years: 12,
+      presentation: 'مكتب دراسات معمارية: ديار فردية وفيلات، من المخطّط إلى رخصة البناء، مع تصميم الداخل. (بيانات تجربة)',
+    })
+    .eq('id', architectId),
+  'architect profile'
+)
+must(
+  await sb
+    .from('suppliers')
+    .update({ trade: 'banque', presentation: 'قروض بناء السكن واقتنائه: دراسة الملفّ عند البنك، والجواب بعد استكمال الوثائق. (بيانات تجربة)' })
+    .eq('id', bankId),
+  'bank profile'
+)
+for (const [supplier, pack] of [
+  [architectId, 'pro'],
+  [bankId, 'premium'],
+]) {
+  const running = must(await sb.from('partner_directory').select('supplier_id').eq('supplier_id', supplier).maybeSingle(), 'directory')
+  if (!running) must(await sb.rpc('subscribe_partner', { p_supplier: supplier, p_pack: pack, p_start: new Date().toISOString().slice(0, 10), p_months: 12, p_actor: adminId }), `subscribe ${pack}`)
+}
+// تصميمان من النماذج المنشورة يُنسبان إلى المكتب: «هذا من تصميم المعماري فلان»
+const { data: unowned } = await sb.from('house_models').select('id').eq('status', 'published').is('architect_id', null).order('area_m2', { ascending: false }).limit(2)
+const { count: owned } = await sb.from('house_models').select('id', { count: 'exact', head: true }).eq('architect_id', architectId)
+if (!owned && unowned?.length) must(await sb.from('house_models').update({ architect_id: architectId }).in('id', unowned.map((m) => m.id)), 'model authors')
+console.log('شركاء العرض: مكتب معماري وبنك')
+
+// ── فريق الحضيرة: أوّل مشروع مفتوح يأخذ حسابات الميدان الثلاثة ──
+// المهندس (ingenieur@) يبقى خارج الفريق عمداً: به يُفحص أنّ من ليس في الفريق لا يرى الحضيرة.
+const { data: firstProject } = await sb.from('projects').select('id, ref').neq('status', 'archived').order('created_at').limit(1).maybeSingle()
+if (firstProject) {
+  const team = [
+    ['chefprojet@labina.test', 'chef_projet'],
+    ['chantier@labina.test', 'chef_chantier'],
+    ['architecte@labina.test', 'architecte'],
+  ]
+  must(
+    await sb.from('project_members').upsert(
+      team.map(([email, site_role]) => ({ project_id: firstProject.id, user_id: staffIds[email], site_role, added_by: adminId })),
+      { onConflict: 'project_id,user_id', ignoreDuplicates: true }
+    ),
+    'project members'
+  )
+  console.log('فريق الحضيرة:', firstProject.ref)
 }
 
 console.log('\nتمّ. حسابات التجربة تدخل بكلمة السرّ DEMO_PASSWORD (في .env.local).')

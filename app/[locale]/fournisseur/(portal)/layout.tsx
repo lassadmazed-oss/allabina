@@ -19,7 +19,7 @@ export default async function SupplierLayout({
   const base = `/${locale}/fournisseur`
 
   const [{ data: supplier }, awaiting, leads] = await Promise.all([
-    sb().from('suppliers').select('company_name').eq('id', session.supplierId).maybeSingle(),
+    sb().from('suppliers').select('company_name, trade').eq('id', session.supplierId).maybeSingle(),
     // طلبات أسعار مفتوحة لم يُجب عنها: الرقم على القائمة
     countRfqsAwaiting(session.supplierId),
     countNewLeads(session.supplierId),
@@ -39,6 +39,8 @@ export default async function SupplierLayout({
         { href: `${base}/produits`, label: t.nav.products },
         { href: `${base}/entreprise`, label: t.nav.company },
         { href: `${base}/vitrine`, label: t.nav.vitrine },
+        // تصاميم المعماري: نماذج مساكن تحمل اسمه وشعاره
+        ...(supplier?.trade === 'architecte' ? [{ href: `${base}/modeles`, label: t.nav.myDesigns }] : []),
         { href: `${base}/articles`, label: t.nav.myArticles },
         { href: `${base}/abonnement`, label: t.nav.subscription },
         { href: `${base}/contacts`, label: t.nav.leads, badge: leads || undefined },

@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import PartnerLogo from '@/components/PartnerLogo'
 import PublicHeader from '@/components/PublicHeader'
 import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
 import { getSession } from '@/lib/auth'
@@ -7,6 +8,8 @@ import { formatMoney, formatQuantity } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getPublishedModel } from '@/lib/model-queries'
 import { MODEL_SLUG } from '@/lib/models'
+import { getVisibleByIds } from '@/lib/partner-queries'
+import { partnerSlug } from '@/lib/partners'
 import { getSimulatorConfig, readyStages, runSimulation } from '@/lib/simulator-data'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }) {
@@ -28,6 +31,8 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
   if (!MODEL_SLUG.test(slug)) notFound()
   const [session, model, config] = await Promise.all([getSession(), getPublishedModel(slug), getSimulatorConfig()])
   if (!model) notFound()
+  // صاحب التصميم: اسمه يُعرض دائماً (التصميم تصميمه)؛ صفحته وشعاره متى كان ظاهراً في الدليل
+  const author = model.architect_id ? ((await getVisibleByIds([model.architect_id])).get(model.architect_id) ?? null) : null
 
   const title = locale === 'fr' ? model.title_fr : model.title_ar
   const summary = locale === 'fr' ? model.summary_fr : model.summary_ar
@@ -103,6 +108,25 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
           </div>
 
           <aside className="grid gap-4 lg:sticky lg:top-4">
+            {model.architect_name && (
+              <section id="model-author" className="rounded-2xl border border-gold-light bg-surface p-5">
+                <p className="text-xs font-semibold text-gold">{t.archi.designedBy}</p>
+                <div className="mt-2 flex items-center gap-3">
+                  <PartnerLogo id={author?.logo_media_id} name={model.architect_name} />
+                  <p className="display min-w-0 text-lg font-bold text-brand">{model.architect_name}</p>
+                </div>
+                {author && (
+                  <div className="mt-4 grid gap-2">
+                    <Link href={`/${locale}/partenaires/${partnerSlug(author.ref)}?modele=${model.slug}#contact`} className={btnGold}>
+                      {t.archi.askDesigner}
+                    </Link>
+                    <Link href={`/${locale}/partenaires/${partnerSlug(author.ref)}`} className={btnGhost}>
+                      {t.archi.see}
+                    </Link>
+                  </div>
+                )}
+              </section>
+            )}
             <section className="rounded-2xl border border-line bg-surface p-5">
               <dl className="grid gap-2 text-sm">
                 {facts.map(([label, value]) => (

@@ -31,6 +31,9 @@ export const PERMISSIONS = [
   'citizens.manage',
   'citizens.finance',
   'citizens.decide',
+  'sites.work',
+  'sites.manage',
+  'sites.validate',
   'users.manage',
   'audit.read',
   'supplier.self',
@@ -46,6 +49,10 @@ export const ROLES = [
   'ingenieur',
   'resp_achats',
   'agent_commercial',
+  'chef_projet',
+  'chef_chantier',
+  'architecte',
+  'architecte_interieur',
   'fournisseur',
   'citoyen',
 ] as const
@@ -60,7 +67,14 @@ export const STAFF_ROLES: readonly RoleCode[] = [
   'ingenieur',
   'resp_achats',
   'agent_commercial',
+  'chef_projet',
+  'chef_chantier',
+  'architecte',
+  'architecte_interieur',
 ]
+
+/** أدوار الميدان: تدخل فضاء الحضائر وحده (الترحيل 20261123090000) */
+export const FIELD_ROLES: readonly RoleCode[] = ['chef_projet', 'chef_chantier', 'architecte', 'architecte_interieur']
 
 export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
   super_admin: [
@@ -87,6 +101,9 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'citizens.manage',
     'citizens.finance',
     'citizens.decide',
+    'sites.work',
+    'sites.manage',
+    'sites.validate',
     'users.manage',
     'audit.read',
   ],
@@ -114,6 +131,9 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'citizens.manage',
     'citizens.finance',
     'citizens.decide',
+    'sites.work',
+    'sites.manage',
+    'sites.validate',
     'audit.read',
   ],
   resp_financier: [
@@ -147,6 +167,9 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'purchases.read',
     'purchases.manage',
     'citizens.read',
+    'sites.work',
+    'sites.manage',
+    'sites.validate',
   ],
   ingenieur: [
     'catalog.read',
@@ -158,6 +181,7 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'budgets.read',
     'purchases.read',
     'purchases.manage',
+    'sites.work',
   ],
   resp_achats: [
     'catalog.read',
@@ -173,6 +197,11 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'purchases.manage',
   ],
   agent_commercial: ['catalog.read', 'suppliers.read', 'projects.read', 'citizens.read', 'citizens.manage', 'citizens.finance'],
+  // الميدان: رئيس المشروع يدير الحضائر ويوزّع المهامّ؛ الباقي يشتغل في حضائره وحدها
+  chef_projet: ['sites.work', 'sites.manage'],
+  chef_chantier: ['sites.work'],
+  architecte: ['sites.work'],
+  architecte_interieur: ['sites.work'],
   fournisseur: ['supplier.self'],
   citoyen: [],
 }
@@ -216,6 +245,9 @@ const IMPLIES: Partial<Record<Permission, Permission | readonly Permission[]>> =
   'citizens.manage': 'citizens.read',
   'citizens.finance': 'citizens.read',
   'citizens.decide': 'citizens.read',
+  // من يدير الحضائر أو يصادق على تقاريرها يدخلها
+  'sites.manage': 'sites.work',
+  'sites.validate': 'sites.work',
 }
 
 /**

@@ -1,11 +1,11 @@
 import Link from 'next/link'
 import { Banner, Card, Field, Flash, PageHeader, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
-import { removePartnerPhotoAction, savePartnerProfileAction, uploadPartnerPhotoAction } from '@/lib/actions/partners'
+import { removePartnerLogoAction, removePartnerPhotoAction, savePartnerProfileAction, uploadPartnerLogoAction, uploadPartnerPhotoAction } from '@/lib/actions/partners'
 import { requireSupplier } from '@/lib/auth'
 import { formatQuantity } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
-import { getPartnerMedia, getRunningPack } from '@/lib/partner-queries'
-import { FREE_PHOTOS, TRADES, partnerSlug } from '@/lib/partners'
+import { getMyLogo, getPartnerMedia, getRunningPack } from '@/lib/partner-queries'
+import { FREE_PHOTOS, SPECIALTIES, TRADES, partnerSlug } from '@/lib/partners'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -29,11 +29,14 @@ export default async function PartnerVitrinePage({
   const p = t.partners
   const session = await requireSupplier(locale)
 
-  const [{ data: supplier }, media, pack] = await Promise.all([
-    sb().from('suppliers').select('ref, company_name, trade, presentation, website, status').eq('id', session.supplierId).maybeSingle(),
+  const [{ data: supplier }, media, pack, logo] = await Promise.all([
+    sb().from('suppliers').select('ref, company_name, trade, presentation, website, status, specialties, experience_years, order_number').eq('id', session.supplierId).maybeSingle(),
     getPartnerMedia(session.supplierId),
     getRunningPack(session.supplierId),
+    getMyLogo(session.supplierId),
   ])
+  const isArchitect = supplier?.trade === 'architecte'
+  const mySpecialties = new Set((supplier?.specialties as string[] | undefined) ?? [])
   const allowed = pack?.max_photos ?? FREE_PHOTOS
   const visible = !!pack
 
@@ -75,6 +78,32 @@ export default async function PartnerVitrinePage({
                 ))}
               </select>
             </Field>
+            {isArchitect && (
+              <>
+                <fieldset>
+                  <legend className="mb-1 block text-xs font-semibold text-ink-soft">{t.archi.specialtiesLabel}</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {SPECIALTIES.map((x) => (
+                      <label key={x} className="cursor-pointer">
+                        <input type="checkbox" name="specialties" value={x} defaultChecked={mySpecialties.has(x)} className="peer sr-only" />
+                        <span className="inline-flex min-h-9 items-center rounded-full border border-line-strong bg-surface px-3 text-sm font-medium text-ink transition peer-checked:border-brand peer-checked:bg-brand peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand">
+                          {t.archi.specialties[x]}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                  <span className="mt-1 block text-xs leading-5 text-faint">{t.archi.specialtiesHint}</span>
+                </fieldset>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label={t.archi.experience} optional={t.common.optional}>
+                    <input id="v-experience" name="experience_years" type="number" min={0} max={80} dir="ltr" defaultValue={supplier?.experience_years ?? ''} className={inputCls} />
+                  </Field>
+                  <Field label={t.archi.orderNumber} optional={t.common.optional} hint={t.archi.orderHint}>
+                    <input id="v-order" name="order_number" dir="ltr" maxLength={40} defaultValue={supplier?.order_number ?? ''} className={inputCls} />
+                  </Field>
+                </div>
+              </>
+            )}
             <Field label={p.presentation} hint={p.presentationHint}>
               <textarea id="v-presentation" name="presentation" rows={6} maxLength={1500} defaultValue={supplier?.presentation ?? ''} className={inputCls} />
             </Field>
@@ -87,6 +116,32 @@ export default async function PartnerVitrinePage({
               </button>
             </div>
           </form>
+        </Card>
+
+        <Card title={p.logo} hint={p.logoHint}>
+          <div id="logo" className="flex scroll-mt-4 flex-wrap items-center gap-4">
+            {logo ? (
+              // eslint-disable-next-line @next/next/no-img-element -- شعار صاحبه، يُقرأ من /api/files بعد فحص الجلسة
+              <img src={`/api/files/partner/${logo}`} alt={p.logo} className="size-20 rounded-xl border border-line bg-white object-contain p-1" />
+            ) : (
+              <span className="grid size-20 place-items-center rounded-xl border border-dashed border-line-strong bg-canvas text-xs text-faint">{p.logo}</span>
+            )}
+            <form action={uploadPartnerLogoAction} className="flex min-w-0 flex-1 flex-wrap items-end gap-2">
+              <input type="hidden" name="locale" value={locale} />
+              <input id="v-logo" name="logo" type="file" required accept="image/jpeg,image/png,image/webp" aria-label={p.logo} className={`${inputCls} min-w-0 flex-1 basis-48`} />
+              <button type="submit" className={btnPrimary}>
+                {p.addLogo}
+              </button>
+            </form>
+            {logo && (
+              <form action={removePartnerLogoAction}>
+                <input type="hidden" name="locale" value={locale} />
+                <button type="submit" className={`${btnDanger} ${btnSmall}`}>
+                  {p.removeLogo}
+                </button>
+              </form>
+            )}
+          </div>
         </Card>
 
         <Card title={p.photos}>

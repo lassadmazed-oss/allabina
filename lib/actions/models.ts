@@ -54,8 +54,16 @@ export async function saveModelAction(form: FormData): Promise<void> {
   if (floors === 'bad' || floors === null) redirect(withFlash(page, 'err', 'floors_invalid'))
   if (bedrooms === 'bad' || bathrooms === 'bad' || sort === 'bad') redirect(withFlash(page, 'err', 'quantity_invalid'))
 
+  // صاحب التصميم: شريكٌ مهنته «معماري»، أو لا أحد (نموذج من اللَّبنة)
+  const architectId = str(form, 'architect_id')
+  if (architectId) {
+    const { data: architect } = isUuid(architectId) ? await sb().from('suppliers').select('id').eq('id', architectId).eq('trade', 'architecte').maybeSingle() : { data: null }
+    if (!architect) redirect(withFlash(page, 'err', 'architect_gone'))
+  }
+
   const payload = {
     slug,
+    architect_id: architectId || null,
     title_ar: titleAr.slice(0, 160),
     title_fr: titleFr.slice(0, 160),
     summary_ar: opt(form, 'summary_ar'),
@@ -112,6 +120,28 @@ export async function setModelStatusAction(form: FormData): Promise<void> {
   revalidatePath(base)
   revalidatePath(`/${locale}/modeles`)
   redirect(withFlash(page, 'ok', to === 'published' ? 'model_published' : 'saved'))
+}
+
+/** تصميمٌ بعثه معماري يُردّ له بسبب: يرجع مسودّة عنده، يصحّحه ويبعثه من جديد */
+export async function refuseModelProposalAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'citizens.manage')
+  const base = `/${locale}/admin/modeles`
+  const id = str(form, 'id')
+  const reason = str(form, 'reason')
+  if (!isUuid(id)) redirect(withFlash(base, 'err', 'not_found'))
+  const page = `${base}/${id}`
+  if (reason.length < 3) redirect(withFlash(page, 'err', 'reason_required'))
+
+  const { data: model } = await sb().from('house_models').select('id, status, architect_id, submitted_at').eq('id', id).maybeSingle()
+  if (!model) redirect(withFlash(base, 'err', 'not_found'))
+  if (model.status !== 'draft' || !model.architect_id || !model.submitted_at) redirect(withFlash(page, 'err', 'generic'))
+
+  const { error } = await sb().from('house_models').update({ submitted_at: null, refuse_reason: reason.slice(0, 400) }).eq('id', id).eq('status', 'draft')
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+  await audit(actor, 'model.refuse', 'house_model', id, { note: reason })
+  revalidatePath(base)
+  redirect(withFlash(page, 'ok', 'design_refused'))
 }
 
 export async function uploadModelImageAction(form: FormData): Promise<void> {

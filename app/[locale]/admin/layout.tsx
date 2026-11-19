@@ -4,6 +4,8 @@ import { requireStaff } from '@/lib/auth'
 import { countArticlesToDecide } from '@/lib/choice-queries'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { countPendingEstimates, countPendingPrices, countPendingRequests, countPendingResets, countRequestsToDecide } from '@/lib/queries'
+import { countModelProposals } from '@/lib/model-queries'
+import { countReportsToValidate } from '@/lib/site-queries'
 import { sb } from '@/lib/supabase'
 
 export default async function AdminLayout({
@@ -20,14 +22,21 @@ export default async function AdminLayout({
   const base = `/${locale}/admin`
 
   // القائمة = ما بُني + ما يحقّ لصاحب الحساب. لا رابط لصفحة غير موجودة.
-  const items: NavItem[] = [{ href: base, label: t.nav.dashboard }]
+  // أدوار الميدان (رئيس حضيرة، معماري…) لا تدخل إلّا الحضائر: قائمتها سطر واحد
+  const fieldOnly = has('sites.work') && !has('catalog.read')
+  const items: NavItem[] = fieldOnly ? [] : [{ href: base, label: t.nav.dashboard }]
+  if (has('sites.work')) {
+    const reports = has('sites.validate') ? await countReportsToValidate() : 0
+    items.push({ href: `${base}/chantiers`, label: t.nav.sites, badge: reports || undefined })
+  }
   if (has('citizens.read')) {
     const toDecide = has('citizens.decide') ? await countRequestsToDecide() : 0
     const resets = has('citizens.manage') ? await countPendingResets() : 0
     items.push({ href: `${base}/citoyens`, label: t.nav.citizens, badge: resets || undefined })
     items.push({ href: `${base}/demandes`, label: t.nav.requests, badge: toDecide || undefined })
     items.push({ href: `${base}/offres`, label: t.nav.offers })
-    items.push({ href: `${base}/modeles`, label: t.nav.models })
+    const proposals = has('citizens.manage') ? await countModelProposals() : 0
+    items.push({ href: `${base}/modeles`, label: t.nav.models, badge: proposals || undefined })
   }
   if (has('catalog.read')) {
     items.push({ href: `${base}/categories`, label: t.nav.categories })

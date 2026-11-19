@@ -8,10 +8,32 @@
  * والباك لا يُدفع على المنصّة: فاتورته تخرج مع الاشتراك، تُطبع، وخلاصها يُسجَّل باليد.
  */
 
-/** نفس قائمة قيد القاعدة (ترحيل partenaires_packs) */
-export const TRADES = ['materiaux', 'architecte', 'menuiserie', 'peinture', 'revetement', 'eclairage', 'cuisine', 'sanitaire', 'mobilier', 'jardin', 'autre'] as const
+/** نفس قائمة قيد القاعدة (ترحيل partenaires_packs، ثمّ architectes_banques الذي زاد «بنك») */
+export const TRADES = ['materiaux', 'architecte', 'menuiserie', 'peinture', 'revetement', 'eclairage', 'cuisine', 'sanitaire', 'mobilier', 'jardin', 'banque', 'autre'] as const
 export type Trade = (typeof TRADES)[number]
 export const isTrade = (v: string): v is Trade => (TRADES as readonly string[]).includes(v)
+
+/**
+ * ما يتقنه المعماري — «فمّا اللي عندو خبرة نتاع مصحّات ونتاع عمارات، وفمّا اللي يخدم فيلات».
+ * نفس قائمة قيد القاعدة (ترحيل architectes_banques).
+ */
+export const SPECIALTIES = ['villa', 'maison', 'immeuble', 'sante', 'commerce', 'tourisme', 'renovation', 'interieur'] as const
+export type Specialty = (typeof SPECIALTIES)[number]
+export const isSpecialty = (v: string): v is Specialty => (SPECIALTIES as readonly string[]).includes(v)
+
+/** اختصاصات مختارة من نموذج: المعروفة وحدها، بلا تكرار، بترتيب القائمة */
+export const cleanSpecialties = (picked: readonly string[]): Specialty[] => SPECIALTIES.filter((s) => picked.includes(s))
+
+/**
+ * طلب الاتّصال ثلاثة أنواع: اتّصال عادي، استشارة معماري، أو طلب تمويل من بنك.
+ * النوع يتبع مهنة الشريك — لا يُصدَّق ما يقوله النموذج: بنكٌ لا يُستشار كمعماري.
+ */
+export const LEAD_KINDS = ['contact', 'consultation', 'financing'] as const
+export type LeadKind = (typeof LEAD_KINDS)[number]
+export const leadKindOf = (trade: string): LeadKind => (trade === 'architecte' ? 'consultation' : trade === 'banque' ? 'financing' : 'contact')
+
+/** مدّة القرض المعروضة في طلب التمويل (بالسنوات) */
+export const LOAN_YEARS = [5, 7, 10, 15, 20, 25] as const
 
 /** مدد الاشتراك المعروضة في الإدارة (بالأشهر) — القاعدة تقبل من 1 إلى 36 */
 export const SUBSCRIPTION_MONTHS = [1, 3, 6, 12] as const

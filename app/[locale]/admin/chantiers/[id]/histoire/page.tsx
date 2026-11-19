@@ -1,0 +1,221 @@
+import { headers } from 'next/headers'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { MediaTile, dayLabel } from '@/components/site'
+import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { publishStoryAction, removeSiteMediaAction, saveStoryAction, setStoryMediaAction } from '@/lib/actions/sites'
+import { requireStaff } from '@/lib/auth'
+import { formatNumber } from '@/lib/format'
+import { isUuid } from '@/lib/form'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { getMedia, getPhases, getSiteAccess, getSiteProject, getStory } from '@/lib/site-queries'
+import { byPhase, storyReady } from '@/lib/sites'
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: getDict(toLocale((await params).locale)).chantier.storyTitle }
+}
+
+/**
+ * قصّة النجاح — «كلّ بناء نعملوه قصّة نجاح». هنا تُحضَّر الصفحة العمومية:
+ * عنوانٌ وتقديم باللغتين، والصور التي تُعرض (المختارة وحدها). النشر قرار من يصادق.
+ * لا اسم حريف ولا عنوان ولا مبلغ يخرج للعموم: الصفحة العمومية تقرأ هذا الجدول وصوره المختارة.
+ */
+export default async function SiteStoryPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string; id: string }>
+  searchParams: Promise<{ ok?: string; err?: string }>
+}) {
+  const { locale: rawLocale, id } = await params
+  const locale = toLocale(rawLocale)
+  const sp = await searchParams
+  const t = getDict(locale)
+  const session = await requireStaff(locale, 'sites.manage')
+  if (!isUuid(id)) notFound()
+  const access = await getSiteAccess(session, id)
+  if (!access) notFound()
+
+  const site = `/${locale}/admin/chantiers/${id}`
+  const [project, story, media, phases, h] = await Promise.all([getSiteProject(id), getStory(id), getMedia(id), getPhases(), headers()])
+  if (!project) notFound()
+
+  const published = story?.status === 'published'
+  const locked = published && !access.validator
+  const chosen = media.filter((m) => m.in_story)
+  const chosenPhotos = chosen.filter((m) => m.kind === 'photo')
+  const ready = storyReady(story, chosenPhotos.length)
+  const mediaOf = byPhase(media)
+  const sections = [...phases.map((p) => ({ code: p.code, name: nameOf(locale, p) })), { code: '', name: t.chantier.noPhase }]
+
+  const publicPath = story ? `/${locale}/realisations/${story.slug}` : ''
+  const publicUrl = story ? `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('host') ?? ''}${publicPath}` : ''
+  const shareTitle = story ? (locale === 'fr' ? story.title_fr : story.title_ar) : ''
+
+  const hidden = (
+    <>
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="project_id" value={id} />
+    </>
+  )
+
+  return (
+    <>
+      <PageHeader
+        title={t.chantier.storyTitle}
+        lede={`${project.name} · ${project.ref}`}
+        action={
+          <Link href={site} className={btnGhost}>
+            {t.chantier.backToSite}
+          </Link>
+        }
+      />
+      <Flash ok={sp.ok} err={sp.err} t={t} />
+
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <Pill tone={published ? 'green' : 'gray'}>{t.chantier.storyStatus[published ? 'published' : 'draft']}</Pill>
+        <span className="text-sm text-muted">
+          {t.chantier.inStory}: <span className="num font-bold text-ink">{formatNumber(chosen.length)}</span>
+        </span>
+        {published && (
+          <Link href={publicPath} target="_blank" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
+            {t.chantier.publicLink}
+          </Link>
+        )}
+      </div>
+      {locked && (
+        <div className="mb-4">
+          <Banner tone="info">{t.err.story_published}</Banner>
+        </div>
+      )}
+
+      {/* ── العنوان والتقديم ── */}
+      <Card title={t.chantier.storyTitle} hint={t.chantier.storyLede}>
+        <form action={saveStoryAction} className="grid gap-4">
+          {hidden}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t.chantier.storyTitleAr} hint={t.chantier.storyTitleHint}>
+              <input id="story-title-ar" name="title_ar" dir="rtl" required minLength={2} maxLength={120} defaultValue={story?.title_ar ?? ''} disabled={locked} className={inputCls} />
+            </Field>
+            <Field label={t.chantier.storyTitleFr}>
+              <input id="story-title-fr" name="title_fr" dir="ltr" required minLength={2} maxLength={120} defaultValue={story?.title_fr ?? ''} disabled={locked} className={inputCls} />
+            </Field>
+            <Field label={t.chantier.storySummaryAr} optional={t.common.optional}>
+              <textarea id="story-summary-ar" name="summary_ar" dir="rtl" rows={5} maxLength={1500} defaultValue={story?.summary_ar ?? ''} disabled={locked} className={`${inputCls} leading-7`} />
+            </Field>
+            <Field label={t.chantier.storySummaryFr} optional={t.common.optional}>
+              <textarea id="story-summary-fr" name="summary_fr" dir="ltr" rows={5} maxLength={1500} defaultValue={story?.summary_fr ?? ''} disabled={locked} className={`${inputCls} leading-7`} />
+            </Field>
+          </div>
+
+          {chosenPhotos.length > 0 && (
+            <fieldset>
+              <legend className="mb-2 block text-xs font-semibold text-ink-soft">{t.chantier.cover}</legend>
+              <div className="flex flex-wrap gap-2">
+                <label className="cursor-pointer">
+                  <input type="radio" name="cover_media_id" value="" defaultChecked={!story?.cover_media_id} disabled={locked} className="peer sr-only" />
+                  <span className="grid h-20 w-28 place-items-center rounded-lg border-2 border-line-strong bg-canvas px-2 text-center text-xs font-medium text-muted peer-checked:border-gold peer-checked:text-brand">
+                    {t.chantier.coverAuto}
+                  </span>
+                </label>
+                {chosenPhotos.map((m) => (
+                  <label key={m.id} className="cursor-pointer">
+                    <input type="radio" name="cover_media_id" value={m.id} defaultChecked={story?.cover_media_id === m.id} disabled={locked} className="peer sr-only" />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`/api/files/site/${m.id}`} alt={m.caption ?? ''} loading="lazy" className="h-20 w-28 rounded-lg border-2 border-transparent object-cover peer-checked:border-gold" />
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+
+          {!locked && (
+            <div>
+              <button type="submit" className={btnPrimary}>
+                {t.common.save}
+              </button>
+            </div>
+          )}
+        </form>
+      </Card>
+
+      {/* ── النشر والمشاركة ── */}
+      <Card className="mt-5">
+        {!ready && <p className="text-sm text-muted">{t.err.story_incomplete}</p>}
+        {ready && !access.validator && !published && <p className="text-sm text-muted">{t.chantier.publishByDirection}</p>}
+        {story && access.validator && (ready || published) && (
+          <form action={publishStoryAction} className="flex flex-wrap items-center gap-3">
+            {hidden}
+            <input type="hidden" name="to" value={published ? 'draft' : 'published'} />
+            <button type="submit" className={published ? btnDanger : `${btnGold} min-h-12 px-6 text-base`}>
+              {published ? t.chantier.unpublish : t.chantier.publish}
+            </button>
+          </form>
+        )}
+        {published && (
+          <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
+            <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(publicUrl)}`} target="_blank" rel="noopener noreferrer" className={btnPrimary}>
+              {t.chantier.shareFacebook}
+            </a>
+            <a href={`https://wa.me/?text=${encodeURIComponent(`${shareTitle} ${publicUrl}`)}`} target="_blank" rel="noopener noreferrer" className={btnGhost}>
+              {t.chantier.shareWhatsapp}
+            </a>
+          </div>
+        )}
+        <p className="mt-4 text-xs leading-6 text-faint">{t.chantier.socialLater}</p>
+      </Card>
+
+      {/* ── صور القصّة ── */}
+      <Card title={t.chantier.pickTitle} hint={t.chantier.pickHint} className="mt-5">
+        {!story ? (
+          <Empty>{t.chantier.saveFirst}</Empty>
+        ) : media.length === 0 ? (
+          <Empty>{t.chantier.noPhotos}</Empty>
+        ) : (
+          <div className="grid gap-5">
+            {sections.map((section) => {
+              const list = mediaOf.get(section.code) ?? []
+              if (list.length === 0) return null
+              return (
+                <section key={section.code || 'none'}>
+                  <h3 className="mb-2 text-sm font-bold text-brand">{section.name}</h3>
+                  <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+                    {list.map((m) => (
+                      <li key={m.id} className={m.in_story ? 'rounded-xl ring-2 ring-gold' : ''}>
+                        <MediaTile media={m} t={t}>
+                          <span className="text-xs text-faint">{dayLabel(m.taken_on, locale)}</span>
+                          {!locked && (
+                            <div className="flex flex-wrap gap-2">
+                              <form action={setStoryMediaAction} className="min-w-0 flex-1">
+                                {hidden}
+                                <input type="hidden" name="media_id" value={m.id} />
+                                <input type="hidden" name="on" value={m.in_story ? '0' : '1'} />
+                                <button type="submit" className={`${m.in_story ? btnGhost : btnGold} ${btnSmall} w-full`}>
+                                  {m.in_story ? t.chantier.removeFromStory : t.chantier.addToStory}
+                                </button>
+                              </form>
+                              {!m.in_story && (
+                                <form action={removeSiteMediaAction}>
+                                  {hidden}
+                                  <input type="hidden" name="media_id" value={m.id} />
+                                  <input type="hidden" name="back" value="histoire" />
+                                  <button type="submit" className={`${btnDanger} ${btnSmall}`}>
+                                    {t.common.remove}
+                                  </button>
+                                </form>
+                              )}
+                            </div>
+                          )}
+                        </MediaTile>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )
+            })}
+          </div>
+        )}
+      </Card>
+    </>
+  )
+}

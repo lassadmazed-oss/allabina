@@ -43,7 +43,8 @@ export async function saveArticleAction(form: FormData): Promise<void> {
   const { data: cat } = await sb().from('choice_categories').select('code').eq('code', category).eq('is_active', true).maybeSingle()
   if (!cat) redirect(withFlash(page, 'err', 'category_required'))
 
-  const payload = { category_code: category, name: name.slice(0, 120), description: opt(form, 'description')?.slice(0, 1200) ?? null, price }
+  const family = str(form, 'family').slice(0, 60)
+  const payload = { category_code: category, name: name.slice(0, 120), description: opt(form, 'description')?.slice(0, 1200) ?? null, price, family: family.length >= 2 ? family : null }
 
   if (id) {
     const mine = await getMyArticle(session.supplierId, id)

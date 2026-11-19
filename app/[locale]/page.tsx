@@ -2,10 +2,15 @@ import Link from 'next/link'
 import PublicHeader from '@/components/PublicHeader'
 import Steps from '@/components/Steps'
 import ModelCard from '@/components/ModelCard'
+import PartnerLogo from '@/components/PartnerLogo'
+import StoryCard from '@/components/StoryCard'
 import { getSession } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getPublishedModels } from '@/lib/model-queries'
 import { coverOf } from '@/lib/models'
+import { getDirectory } from '@/lib/partner-queries'
+import { partnerSlug } from '@/lib/partners'
+import { getPublishedStories } from '@/lib/site-queries'
 import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
 
 /** النماذج التي تُؤخذ صورها الداخلية أوّلاً لشريط الأفكار؛ وما نقص يُكمَّل من غيرها */
@@ -19,7 +24,7 @@ const IDEA_SLUGS = ['maison-140-patio', 'maison-110-moderne', 'maison-120', 'mai
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
-  const [session, models] = await Promise.all([getSession(), getPublishedModels()])
+  const [session, models, stories, architects] = await Promise.all([getSession(), getPublishedModels(), getPublishedStories(3), getDirectory({ trade: 'architecte' })])
   // صورة الواجهة في الأعلى: نموذج منشور له واجهة — وبلا نماذج، الصفحة تبقى نصّاً
   const featured = models.find((m) => m.slug === 'maison-150') ?? models.find((m) => m.images.some((i) => i.kind === 'exterior')) ?? null
   const heroImage = featured ? coverOf(featured.images) : null
@@ -130,6 +135,53 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   )
                 })}
               </div>
+            </div>
+          </section>
+        )}
+
+        {/* المعماري في الصدارة (19/11/2026): من يبني يختار من يرسم له */}
+        <section id="architects" className="mx-auto max-w-6xl px-4 pt-12">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-gold-light bg-gold-soft px-5 py-6 sm:px-8">
+            <div className="min-w-0">
+              <h2 className="display text-xl font-bold text-brand-deep sm:text-2xl">{t.archi.homeTitle}</h2>
+              <p className="mt-1 max-w-2xl text-sm text-ink-soft">{t.archi.homeLede}</p>
+            </div>
+            <Link href={`/${locale}/architectes`} className={`${btnPrimary} min-h-12 px-6 text-base`}>
+              {t.archi.all}
+            </Link>
+          </div>
+          {architects.length > 0 && (
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {architects.slice(0, 3).map((x) => (
+                <li key={x.supplier_id}>
+                  <Link href={`/${locale}/partenaires/${partnerSlug(x.ref)}`} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4 transition hover:border-brand">
+                    <PartnerLogo id={x.logo_media_id} name={x.company_name} />
+                    <span className="min-w-0">
+                      <span className="display block truncate text-base font-bold text-brand">{x.company_name}</span>
+                      <span className="block truncate text-xs text-muted">{x.specialties.map((s) => (t.archi.specialties as Record<string, string>)[s] ?? s).join(' · ')}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {stories.length > 0 && (
+          <section id="stories" className="mx-auto max-w-6xl px-4 pt-12">
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="display text-xl font-bold text-brand sm:text-2xl">{t.stories.homeTitle}</h2>
+                <p className="mt-1 text-sm text-muted">{t.stories.homeLede}</p>
+              </div>
+              <Link href={`/${locale}/realisations`} className={btnGhost}>
+                {t.stories.all}
+              </Link>
+            </div>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {stories.map((s) => (
+                <StoryCard key={s.project_id} story={s} locale={locale} t={t} />
+              ))}
             </div>
           </section>
         )}

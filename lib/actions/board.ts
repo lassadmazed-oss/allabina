@@ -4,8 +4,8 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireCitizen } from '@/lib/auth'
-import type { BoardSnapshot } from '@/lib/board'
-import { getMyBoard, getMyDraft } from '@/lib/board-queries'
+import { BASKET_DEFAULTS, type BoardSnapshot } from '@/lib/board'
+import { getMyBoard, getMyDraft, type BoardProject } from '@/lib/board-queries'
 import { getCatalogueByIds } from '@/lib/choice-queries'
 import { cleanQuantity, defaultQuantity } from '@/lib/choices'
 import { isHousingType } from '@/lib/citizens'
@@ -25,8 +25,18 @@ import { sb } from '@/lib/supabase'
 /** أين يرجع بعد الاختيار: لوحته، أو صفحة الكاتالوج التي جاء منها — لا عنوان آخر */
 function backTo(form: FormData, locale: string): string {
   const back = str(form, 'back')
-  const inside = new RegExp(`^/${locale}/(citoyen/projet|choix|partenaires)(/[a-z0-9-]+)?([?][a-z0-9=&_-]*)?$`).test(back)
+  const inside = new RegExp(`^/${locale}/(citoyen/projet|choix|partenaires|architectes|modeles)(/[a-z0-9-]+)?([?][a-z0-9=&_-]*)?$`).test(back)
   return inside ? back : `/${locale}/citoyen/projet`
+}
+
+/** لوحته قيد التحضير؛ تُفتح بمعطيات مقترحة إن لم توجد — أوّل اختيار لا يسبقه نموذج يُملأ */
+async function ensureDraft(citizenId: string): Promise<BoardProject | null> {
+  const draft = await getMyDraft(citizenId)
+  if (draft) return draft
+  const { error } = await sb().from('client_projects').insert({ ...BASKET_DEFAULTS, citizen_id: citizenId, details_confirmed: false })
+  // طلبان في نفس اللحظة: الفهرس يقبل مسودّة واحدة، فنقرأ التي سبقت
+  if (error && error.code !== '23505') return null
+  return getMyDraft(citizenId)
 }
 
 /** يفتح اللوحة أو يحدّث معطيات الدار: النوع، المساحة، الطوابق، والنموذج الذي انطلق منه */
@@ -53,8 +63,16 @@ export async function saveBoardAction(form: FormData): Promise<void> {
     model = modelId
   }
 
-  const payload = { housing_type: type, area_m2: Math.round(area * 100) / 100, floors, ...(modelId ? { model_id: model } : {}) }
+  const payload = { housing_type: type, area_m2: Math.round(area * 100) / 100, floors, details_confirmed: true, ...(modelId ? { model_id: model } : {}) }
   const draft = await getMyDraft(session.citizenId)
+  // سلّة فُتحت بمساحة مقترحة: كمّيات اختياراته تُعاد على مساحة داره، مرّة واحدة
+  if (draft && !draft.details_confirmed) {
+    const { data: rows } = await sb().from('client_project_choices').select('article_id').eq('project_id', draft.id)
+    const ids = ((rows ?? []) as { article_id: string }[]).map((r) => r.article_id)
+    for (const article of await getCatalogueByIds(ids)) {
+      await sb().from('client_project_choices').update({ quantity: defaultQuantity(article, payload.area_m2) }).eq('project_id', draft.id).eq('article_id', article.article_id)
+    }
+  }
   const { error } = draft
     ? await sb().from('client_projects').update(payload).eq('id', draft.id).eq('citizen_id', session.citizenId).eq('status', 'draft')
     : await sb().from('client_projects').insert({ ...payload, citizen_id: session.citizenId })
@@ -73,8 +91,8 @@ export async function chooseArticleAction(form: FormData): Promise<void> {
 
   const articleId = str(form, 'article_id')
   if (!isUuid(articleId)) redirect(withFlash(back, 'err', 'not_found'))
-  const draft = await getMyDraft(session.citizenId)
-  if (!draft) redirect(withFlash(board, 'err', 'project_missing'))
+  const draft = await ensureDraft(session.citizenId)
+  if (!draft) redirect(withFlash(board, 'err', 'generic'))
 
   // الثمن والوحدة من الكاتالوج المنشور، لا من النموذج
   const [article] = await getCatalogueByIds([articleId])
@@ -109,8 +127,10 @@ export async function chooseArchitectAction(form: FormData): Promise<void> {
   const session = await requireCitizen(locale)
   const page = `/${locale}/citoyen/projet`
   const supplierId = str(form, 'architect_id')
-  const draft = await getMyDraft(session.citizenId)
-  if (!draft) redirect(withFlash(page, 'err', 'project_missing'))
+  // من صفحة المعماري يرجع إليها؛ من لوحته يبقى فيها
+  const back = str(form, 'back') ? backTo(form, locale) : null
+  const draft = await ensureDraft(session.citizenId)
+  if (!draft) redirect(withFlash(page, 'err', 'generic'))
 
   let architect: string | null = null
   if (supplierId) {
@@ -122,6 +142,7 @@ export async function chooseArchitectAction(form: FormData): Promise<void> {
   const { error } = await sb().from('client_projects').update({ architect_id: architect }).eq('id', draft.id).eq('citizen_id', session.citizenId).eq('status', 'draft')
   if (error) redirect(withFlash(page, 'err', 'generic'))
   revalidatePath(page)
+  if (back) redirect(withFlash(back, 'ok', 'architect_chosen'))
   redirect(`${withFlash(page, 'ok', 'project_saved')}#architecte`)
 }
 
@@ -137,6 +158,8 @@ export async function sendBoardAction(form: FormData): Promise<void> {
   const board = await getMyBoard(session.citizenId)
   if (!board || board.project.status !== 'draft') redirect(withFlash(page, 'err', board ? 'project_sent_already' : 'project_missing'))
   if (!board.lines.some((l) => l.available)) redirect(withFlash(page, 'err', 'project_empty'))
+  // الديفي يُبنى على دار صاحبها، لا على مساحة مقترحة
+  if (!board.project.details_confirmed) redirect(withFlash(page, 'err', 'details_required'))
 
   const { data: citizen } = await sb().from('citizens').select('governorate_code').eq('id', session.citizenId).maybeSingle()
   if (!citizen?.governorate_code) redirect(withFlash(`/${locale}/citoyen/profil`, 'err', 'zone_required'))

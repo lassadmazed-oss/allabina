@@ -143,6 +143,11 @@ export default async function MyArticlesPage({
               <input id="a-price" name="price" inputMode="decimal" dir="ltr" required placeholder="0,000" className={inputCls} />
             </Field>
             <div className="sm:col-span-2">
+              <Field label={c.family} optional={t.common.optional} hint={c.familyHint}>
+                <input id="a-family" name="family" maxLength={60} className={inputCls} />
+              </Field>
+            </div>
+            <div className="sm:col-span-2">
               <Field label={c.description} optional={t.common.optional} hint={c.descriptionHint}>
                 <textarea id="a-description" name="description" rows={3} maxLength={1200} className={inputCls} />
               </Field>

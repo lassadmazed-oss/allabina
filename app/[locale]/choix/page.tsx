@@ -1,14 +1,15 @@
 import Link from 'next/link'
+import PartnerLogo from '@/components/PartnerLogo'
 import PublicHeader from '@/components/PublicHeader'
 import { Empty, Flash, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
 import { chooseArticleAction } from '@/lib/actions/board'
 import { getSession } from '@/lib/auth'
 import { chosenIds } from '@/lib/board-queries'
-import { getCatalogue, getChoiceCategories } from '@/lib/choice-queries'
+import { brandsOf, byFamily, getCatalogue, getChoiceCategories, type CatalogueArticle } from '@/lib/choice-queries'
 import { articleSlug } from '@/lib/choices'
-import { formatMoney } from '@/lib/format'
+import { formatMoney, formatNumber } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { partnerSlug } from '@/lib/partners'
+import { partnerSlug, refFromSlug } from '@/lib/partners'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).choices.title }
@@ -17,18 +18,19 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 const chip = 'rounded-full border px-3.5 py-1.5 text-sm font-semibold transition'
 
 /**
- * كاتالوج الاختيارات (المرحلة 2 من وجهة صاحب المشروع، 18/11/2026).
+ * كاتالوج الاختيارات (المرحلة 2 من وجهة 18/11/2026، وترتيبه من طلب 19/11/2026).
  *
- * «يدخل ويختار نوع الدهن، نوع البيبان … يشوف السوم ويختار». لا يُعرض إلّا قطعة صادق
- * عليها الفريق، لشريكٍ له باك جارٍ. كلّ ثمن دون احتساب الأداءات، ووحدته مكتوبة بجانبه.
- * الحريف الداخل يضيف القطعة إلى «مشروعي» من هنا.
+ * «كي ننزل على الدهن يخرجولي الشركات الكلّ اللي عندنا … وأنا ندخل نلقى الكتالوج: لي تانت،
+ * الدهن، لي برودوي نتاعها، ولي بري»: الصنف يفتح على شركاته أوّلاً، والشركة تفتح على
+ * كاتالوجها بمجموعاته. لا يُعرض إلّا قطعة صادق عليها الفريق، لشريكٍ له باك جارٍ. كلّ ثمن دون
+ * احتساب الأداءات. وكلّ ما يختاره الحريف يمشي لسلّته — من هنا، بلا سؤال قبله.
  */
 export default async function ChoicesPage({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ categorie?: string; ok?: string; err?: string }>
+  searchParams: Promise<{ categorie?: string; partenaire?: string; ok?: string; err?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -36,10 +38,71 @@ export default async function ChoicesPage({
   const c = t.choices
   const [session, categories] = await Promise.all([getSession(), getChoiceCategories()])
   const category = categories.some((x) => x.code === sp.categorie) ? (sp.categorie as string) : ''
-  const [articles, mine] = await Promise.all([getCatalogue({ category }), session?.kind === 'citizen' && session.citizenId ? chosenIds(session.citizenId) : Promise.resolve(new Set<string>())])
+  const partnerRef = refFromSlug(sp.partenaire ?? '')
+  const [all, mine] = await Promise.all([getCatalogue({ category }), session?.kind === 'citizen' && session.citizenId ? chosenIds(session.citizenId) : Promise.resolve(new Set<string>())])
+  const brands = brandsOf(all)
+  // الشركة المفتوحة: من شركات هذا الصنف، وإلّا لا شيء
+  const brand = partnerRef ? (brands.find((b) => b.partner_ref === partnerRef) ?? null) : null
+  const articles = brand ? all.filter((a) => a.supplier_id === brand.supplier_id) : all
   const path = `/${locale}/choix`
-  const here = category ? `${path}?categorie=${category}` : path
+  const query = (cat: string, partner: string) => {
+    const parts = [cat ? `categorie=${cat}` : '', partner ? `partenaire=${partner}` : ''].filter(Boolean)
+    return parts.length ? `${path}?${parts.join('&')}` : path
+  }
+  const here = query(category, brand ? partnerSlug(brand.partner_ref) : '')
   const isCitizen = session?.kind === 'citizen'
+
+  const card = (a: CatalogueArticle) => (
+    <li key={a.article_id} className={`flex flex-col overflow-hidden rounded-2xl border bg-surface ${mine.has(a.article_id) ? 'border-gold' : 'border-line'}`}>
+      <Link href={`${path}/${articleSlug(a.ref)}`} className="block aspect-square bg-surface-2">
+        {a.cover && (
+          // eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور
+          <img src={`/api/files/partner/${a.cover}`} alt={a.name} loading="lazy" className="h-full w-full object-cover" />
+        )}
+      </Link>
+      <div className="flex flex-1 flex-col p-3">
+        <p className="text-xs text-muted">{nameOf(locale, categories.find((x) => x.code === a.category_code))}</p>
+        <h3 className="mt-0.5 text-sm font-bold text-ink">
+          <Link href={`${path}/${articleSlug(a.ref)}`} className="underline-offset-4 hover:underline">
+            {a.name}
+          </Link>
+        </h3>
+        {!brand && (
+          <p className="text-xs text-muted">
+            {c.by}{' '}
+            <Link href={query(a.category_code, partnerSlug(a.partner_ref))} className="font-semibold text-brand underline-offset-4 hover:underline">
+              {a.company_name}
+            </Link>
+          </p>
+        )}
+        <p className="mt-2">
+          <span className="num display text-lg font-extrabold text-gold">{formatMoney(a.price, locale)}</span> <span className="text-xs text-muted">{c.unit[a.quantity_mode]}</span>
+        </p>
+        <p className="text-[11px] text-faint">{t.sim.taxHt}</p>
+        <div className="mt-auto pt-3">
+          {mine.has(a.article_id) ? (
+            <Link href={`/${locale}/citoyen/projet`} className={`${btnGhost} ${btnSmall}`}>
+              {c.inProject}
+            </Link>
+          ) : isCitizen ? (
+            <form action={chooseArticleAction}>
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="article_id" value={a.article_id} />
+              <input type="hidden" name="back" value={here} />
+              <button type="submit" className={`${btnPrimary} ${btnSmall}`}>
+                {c.addToProject}
+              </button>
+            </form>
+          ) : (
+            <Link href={`${path}/${articleSlug(a.ref)}`} className={`${btnGhost} ${btnSmall}`}>
+              {c.see}
+            </Link>
+          )}
+        </div>
+      </div>
+    </li>
+  )
+  const grid = 'mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
 
   return (
     <div className="min-h-dvh bg-canvas">
@@ -53,7 +116,7 @@ export default async function ChoicesPage({
           </div>
           {isCitizen && (
             <Link href={`/${locale}/citoyen/projet`} className={btnGold}>
-              {c.boardTitle}
+              {t.nav.basket} <span className="num">{formatNumber(mine.size)}</span>
             </Link>
           )}
         </div>
@@ -66,80 +129,91 @@ export default async function ChoicesPage({
             {c.allCategories}
           </Link>
           {categories.map((x) => (
-            <Link key={x.code} href={`${path}?categorie=${x.code}`} className={`${chip} ${category === x.code ? 'border-brand bg-brand text-white' : 'border-line-strong bg-surface text-ink hover:border-brand'}`}>
+            <Link key={x.code} href={query(x.code, '')} className={`${chip} ${category === x.code ? 'border-brand bg-brand text-white' : 'border-line-strong bg-surface text-ink hover:border-brand'}`}>
               {nameOf(locale, x)}
             </Link>
           ))}
         </nav>
 
-        {!session && (
-          <p className="mt-4 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink-soft">
-            {c.loginToChoose}{' '}
-            <Link href={`/${locale}/citoyen/inscription?next=${encodeURIComponent(here)}`} className="font-semibold text-brand underline underline-offset-4">
-              {t.auth.citizenSignup}
-            </Link>{' '}
-            ·{' '}
-            <Link href={`/${locale}/connexion?next=${encodeURIComponent(here)}`} className="font-semibold text-brand underline underline-offset-4">
-              {t.common.login}
-            </Link>
-          </p>
+        {isCitizen ? (
+          <p className="mt-4 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink-soft">{c.basketHint}</p>
+        ) : (
+          !session && (
+            <p className="mt-4 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink-soft">
+              {c.loginToChoose}{' '}
+              <Link href={`/${locale}/citoyen/inscription?next=${encodeURIComponent(here)}`} className="font-semibold text-brand underline underline-offset-4">
+                {t.auth.citizenSignup}
+              </Link>{' '}
+              ·{' '}
+              <Link href={`/${locale}/connexion?next=${encodeURIComponent(here)}`} className="font-semibold text-brand underline underline-offset-4">
+                {t.common.login}
+              </Link>
+            </p>
+          )
         )}
 
-        {articles.length === 0 ? (
+        {all.length === 0 ? (
           <div className="mt-6">
             <Empty>{c.empty}</Empty>
           </div>
-        ) : (
-          <ul id="catalogue" className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {articles.map((a) => (
-              <li key={a.article_id} className={`flex flex-col overflow-hidden rounded-2xl border bg-surface ${mine.has(a.article_id) ? 'border-gold' : 'border-line'}`}>
-                <Link href={`${path}/${articleSlug(a.ref)}`} className="block aspect-square bg-surface-2">
-                  {a.cover && (
-                    // eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور
-                    <img src={`/api/files/partner/${a.cover}`} alt={a.name} loading="lazy" className="h-full w-full object-cover" />
-                  )}
-                </Link>
-                <div className="flex flex-1 flex-col p-3">
-                  <p className="text-xs text-muted">{nameOf(locale, categories.find((x) => x.code === a.category_code))}</p>
-                  <h2 className="mt-0.5 text-sm font-bold text-ink">
-                    <Link href={`${path}/${articleSlug(a.ref)}`} className="underline-offset-4 hover:underline">
-                      {a.name}
-                    </Link>
-                  </h2>
-                  <p className="text-xs text-muted">
-                    {c.by}{' '}
-                    <Link href={`/${locale}/partenaires/${partnerSlug(a.partner_ref)}`} className="font-semibold text-brand underline-offset-4 hover:underline">
-                      {a.company_name}
-                    </Link>
-                  </p>
-                  <p className="mt-2">
-                    <span className="num display text-lg font-extrabold text-gold">{formatMoney(a.price, locale)}</span> <span className="text-xs text-muted">{c.unit[a.quantity_mode]}</span>
-                  </p>
-                  <p className="text-[11px] text-faint">{t.sim.taxHt}</p>
-                  <div className="mt-auto pt-3">
-                    {mine.has(a.article_id) ? (
-                      <Link href={`/${locale}/citoyen/projet`} className={`${btnGhost} ${btnSmall}`}>
-                        {c.inProject}
-                      </Link>
-                    ) : isCitizen ? (
-                      <form action={chooseArticleAction}>
-                        <input type="hidden" name="locale" value={locale} />
-                        <input type="hidden" name="article_id" value={a.article_id} />
-                        <input type="hidden" name="back" value={here} />
-                        <button type="submit" className={`${btnPrimary} ${btnSmall}`}>
-                          {c.addToProject}
-                        </button>
-                      </form>
-                    ) : (
-                      <Link href={`${path}/${articleSlug(a.ref)}`} className={`${btnGhost} ${btnSmall}`}>
-                        {c.see}
-                      </Link>
-                    )}
-                  </div>
+        ) : brand ? (
+          /* ── كاتالوج شركة: مجموعاتها، ثمّ قطعها ── */
+          <section id="catalogue" className="mt-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <PartnerLogo id={brand.logo_media_id} name={brand.company_name} />
+                <div className="min-w-0">
+                  <p className="text-xs text-muted">{c.brandCatalogue}</p>
+                  <h2 className="display text-xl font-bold text-brand">{brand.company_name}</h2>
                 </div>
-              </li>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Link href={`/${locale}/partenaires/${partnerSlug(brand.partner_ref)}`} className={btnGhost}>
+                  {t.partners.see}
+                </Link>
+                <Link href={query(category, '')} className={btnGhost}>
+                  {c.allBrands}
+                </Link>
+              </div>
+            </div>
+            {byFamily(articles).map(([family, list], _, groups) => (
+              <div key={family || 'others'} className="mt-6">
+                {(family || groups.length > 1) && <h3 className="display text-base font-bold text-brand">{family || c.others}</h3>}
+                <ul className={grid}>{list.map(card)}</ul>
+              </div>
             ))}
-          </ul>
+          </section>
+        ) : (
+          <>
+            {/* ── الشركات أوّلاً ── */}
+            <section id="brands" className="mt-6">
+              <h2 className="display text-lg font-bold text-brand">{c.brands}</h2>
+              <p className="mt-0.5 text-sm text-muted">{c.brandsLede}</p>
+              <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {brands.map((b) => (
+                  <li key={b.supplier_id}>
+                    <Link
+                      href={query(category, partnerSlug(b.partner_ref))}
+                      className={`flex items-center gap-3 rounded-2xl border bg-surface p-4 transition hover:border-brand ${b.featured ? 'border-gold' : 'border-line'}`}
+                    >
+                      <PartnerLogo id={b.logo_media_id} name={b.company_name} />
+                      <span className="min-w-0">
+                        <span className="display block truncate text-base font-bold text-brand">{b.company_name}</span>
+                        <span className="block text-xs text-muted">
+                          <span className="num font-semibold text-ink">{formatNumber(b.articles)}</span> {c.brandArticles} · {c.fromPrice} <span className="num font-semibold text-gold">{formatMoney(b.from, locale)}</span>
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section id="catalogue" className="mt-8">
+              <h2 className="display text-lg font-bold text-brand">{c.allArticles}</h2>
+              <ul className={grid}>{articles.map(card)}</ul>
+            </section>
+          </>
         )}
       </main>
     </div>

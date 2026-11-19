@@ -10,7 +10,7 @@ import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, str, todayIso, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { getRunningPack } from '@/lib/partner-queries'
-import { FREE_PHOTOS, isTrade, refFromSlug } from '@/lib/partners'
+import { FREE_PHOTOS, LOAN_YEARS, cleanSpecialties, isTrade, leadKindOf, refFromSlug } from '@/lib/partners'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
 
@@ -246,9 +246,22 @@ export async function savePartnerProfileAction(form: FormData): Promise<void> {
   if (!isTrade(trade)) redirect(withFlash(page, 'err', 'trade_required'))
   if (website && !/^https?:\/\/\S{3,200}$/.test(website)) redirect(withFlash(page, 'err', 'website_invalid'))
 
+  // ما يخصّ المعماري: اختصاصاته، سنوات خبرته، ورقم ترسيمه. غيره لا تُكتب له.
+  let craft: Record<string, unknown> = {}
+  if (trade === 'architecte') {
+    const raw = str(form, 'experience_years')
+    const years = raw === '' ? null : Number.parseInt(raw, 10)
+    if (years !== null && (!Number.isFinite(years) || years < 0 || years > 80)) redirect(withFlash(page, 'err', 'experience_invalid'))
+    craft = {
+      specialties: cleanSpecialties(form.getAll('specialties').map((v) => String(v))),
+      experience_years: years,
+      order_number: opt(form, 'order_number')?.slice(0, 40) ?? null,
+    }
+  }
+
   const { error } = await sb()
     .from('suppliers')
-    .update({ trade, website: website || null, presentation: opt(form, 'presentation')?.slice(0, 1500) ?? null })
+    .update({ trade, website: website || null, presentation: opt(form, 'presentation')?.slice(0, 1500) ?? null, ...craft })
     .eq('id', session.supplierId)
   if (error) redirect(withFlash(page, 'err', 'generic'))
 
@@ -265,7 +278,7 @@ export async function uploadPartnerPhotoAction(form: FormData): Promise<void> {
 
   const [pack, { count }] = await Promise.all([
     getRunningPack(session.supplierId),
-    sb().from('partner_media').select('id', { count: 'exact', head: true }).eq('supplier_id', session.supplierId).is('article_id', null),
+    sb().from('partner_media').select('id', { count: 'exact', head: true }).eq('supplier_id', session.supplierId).is('article_id', null).eq('is_logo', false),
   ])
   if ((count ?? 0) >= (pack?.max_photos ?? FREE_PHOTOS)) redirect(withFlash(page, 'err', 'photo_limit'))
 
@@ -305,6 +318,43 @@ export async function removePartnerPhotoAction(form: FormData): Promise<void> {
   redirect(withFlash(page, 'ok', 'deleted'))
 }
 
+/** شعار الشريك: صورة واحدة، خارج معرض أعماله وخارج عدد صور باكه. الجديد يعوّض القديم. */
+export async function uploadPartnerLogoAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const page = `/${locale}/fournisseur/vitrine`
+
+  const stored = await storeUpload('partner', fileOf(form, 'logo'))
+  if (!stored.ok) redirect(`${withFlash(page, 'err', stored.error)}#logo`)
+  const { data: old } = await sb().from('partner_media').select('id, storage_path').eq('supplier_id', session.supplierId).eq('is_logo', true).maybeSingle()
+  if (old) await sb().from('partner_media').delete().eq('id', old.id).eq('supplier_id', session.supplierId)
+
+  const { error } = await sb().from('partner_media').insert({ supplier_id: session.supplierId, storage_path: stored.file.path, mime: stored.file.mime, size_bytes: stored.file.size, is_logo: true, sort: 0 })
+  if (error) {
+    await removeStored('partner', stored.file.path)
+    redirect(`${withFlash(page, 'err', 'generic')}#logo`)
+  }
+  if (old) await removeStored('partner', old.storage_path as string)
+
+  await audit(session, 'partner.logo', 'supplier', session.supplierId)
+  revalidatePath(page)
+  redirect(`${withFlash(page, 'ok', 'logo_saved')}#logo`)
+}
+
+export async function removePartnerLogoAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const page = `/${locale}/fournisseur/vitrine`
+
+  const { data: logo } = await sb().from('partner_media').select('id, storage_path').eq('supplier_id', session.supplierId).eq('is_logo', true).maybeSingle()
+  if (!logo) redirect(`${page}#logo`)
+  const { error } = await sb().from('partner_media').delete().eq('id', logo.id).eq('supplier_id', session.supplierId)
+  if (error) redirect(`${withFlash(page, 'err', 'generic')}#logo`)
+  await removeStored('partner', logo.storage_path as string)
+  revalidatePath(page)
+  redirect(`${withFlash(page, 'ok', 'deleted')}#logo`)
+}
+
 /** الشريك يطلب باكاً: الفريق يتّصل به، يفوتر، ثمّ يفعّل. لا دفع من هنا. */
 export async function requestPackAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
@@ -340,22 +390,45 @@ const LEADS_PER_HOUR = 3
  * الشريك يجب أن يكون ظاهراً للعموم، الرقم يُضبط، والنصّ يُقصّ. خانةٌ خفيّة
  * يملؤها الروبوت لا الإنسان، وحدٌّ لما يُبعث من نفس الرقم في الساعة. من تجاوزه
  * يرى نفس جواب النجاح: لا نقول للمزعج إنّنا عرفناه.
+ *
+ * نوع الطلب يتبع مهنة الشريك، لا ما يقوله النموذج: معماري ← استشارة (وقد تخصّ تصميماً من
+ * تصاميمه)، بنك ← طلب تمويل بمبلغ ومدّة. للبنك لا يُبعث إلّا ما كتبه صاحب الطلب هنا: لا شيء
+ * من ملفّه عندنا ولا من معطياته المالية.
  */
 export async function sendPartnerLeadAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const ref = refFromSlug(str(form, 'partner'))
   if (!ref) redirect(`/${locale}/partenaires`)
   const page = `/${locale}/partenaires/${ref.toLowerCase()}`
-  const done = `${withFlash(page, 'ok', 'lead_sent')}#contact`
+  const fail = (code: string): string => `${withFlash(page, 'err', code)}#contact`
 
   const name = str(form, 'full_name')
   const phone = normalizePhone(str(form, 'phone'))
-  if (name.length < 2) redirect(`${withFlash(page, 'err', 'citizen_name')}#contact`)
-  if (!phone) redirect(`${withFlash(page, 'err', 'phone_invalid')}#contact`)
+  if (name.length < 2) redirect(fail('citizen_name'))
+  if (!phone) redirect(fail('phone_invalid'))
+
+  const { data: partner } = await sb().from('partner_directory').select('supplier_id, trade').eq('ref', ref).maybeSingle()
+  if (!partner) redirect(`/${locale}/partenaires`)
+  const kind = leadKindOf(partner.trade as string)
+  const done = `${withFlash(page, 'ok', kind === 'consultation' ? 'consult_sent' : kind === 'financing' ? 'financing_sent' : 'lead_sent')}#contact`
   if (str(form, 'company_url') !== '') redirect(done)
 
-  const { data: partner } = await sb().from('partner_directory').select('supplier_id').eq('ref', ref).maybeSingle()
-  if (!partner) redirect(`/${locale}/partenaires`)
+  // طلب التمويل: المبلغ والمدّة كما يكتبهما صاحب الطلب
+  let amount: number | null = null
+  let years: number | null = null
+  if (kind === 'financing') {
+    amount = parseDecimal(str(form, 'amount'))
+    years = Number.parseInt(str(form, 'duration_years'), 10)
+    if (amount === null || amount <= 0 || amount > 100_000_000) redirect(fail('loan_amount'))
+    if (!(LOAN_YEARS as readonly number[]).includes(years)) redirect(fail('loan_duration'))
+  }
+  // الاستشارة قد تخصّ تصميماً منشوراً لهذا المعماري بالذات
+  let modelId: string | null = null
+  const modelSlug = str(form, 'model')
+  if (kind === 'consultation' && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(modelSlug)) {
+    const { data: model } = await sb().from('house_models').select('id').eq('slug', modelSlug).eq('status', 'published').eq('architect_id', partner.supplier_id).maybeSingle()
+    modelId = (model?.id as string | undefined) ?? null
+  }
 
   const since = new Date(Date.now() - 3600_000).toISOString()
   const { count } = await sb().from('partner_leads').select('id', { count: 'exact', head: true }).eq('phone', phone).gte('created_at', since)
@@ -370,7 +443,11 @@ export async function sendPartnerLeadAction(form: FormData): Promise<void> {
     full_name: name.slice(0, 120),
     phone,
     message: opt(form, 'message')?.slice(0, 600) ?? null,
+    kind,
+    amount,
+    duration_years: years,
+    model_id: modelId,
   })
-  if (error) redirect(`${withFlash(page, 'err', 'generic')}#contact`)
+  if (error) redirect(fail('generic'))
   redirect(done)
 }

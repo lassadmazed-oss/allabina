@@ -67,6 +67,12 @@ export function boardTotals(house: BoardHouse, lines: readonly Pick<BoardLine, '
 export const boardLineAmount = (price: number, quantity: number): number => lineAmount(price, quantity)
 
 /** ما يُنسخ يوم البعث: ما رآه الحريف، بأثمان يومها */
+/**
+ * «يختار برشا حوايج ومن بعد يمشي للانترفاس نتاعو»: السلّة تُفتح بأوّل اختيار، بلا سؤال قبله.
+ * هذه معطيات مقترحة تُحسب بها الكمّيات إلى أن يكتب معطيات داره؛ اللوحة تقول له ذلك، ولا تُبعث قبله.
+ */
+export const BASKET_DEFAULTS = { housing_type: 'maison', area_m2: 120, floors: 1 } as const
+
 export type BoardSnapshot = {
   house: BoardHouse
   lines: BoardLine[]

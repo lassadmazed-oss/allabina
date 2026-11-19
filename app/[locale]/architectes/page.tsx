@@ -1,0 +1,181 @@
+import Link from 'next/link'
+import PartnerLogo from '@/components/PartnerLogo'
+import PublicHeader from '@/components/PublicHeader'
+import { Empty, Pill, btnGhost, btnGold, inputCls } from '@/components/ui'
+import { getSession } from '@/lib/auth'
+import { formatNumber } from '@/lib/format'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { getDesignCounts } from '@/lib/model-queries'
+import { getDirectory } from '@/lib/partner-queries'
+import { SPECIALTIES, isSpecialty, partnerSlug } from '@/lib/partners'
+import { getGovernorates } from '@/lib/queries'
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const t = getDict(toLocale((await params).locale))
+  return { title: t.archi.title, description: t.archi.lede }
+}
+
+const chip = 'rounded-full border px-3.5 py-1.5 text-sm font-semibold transition'
+
+/**
+ * «اختر معماريك» — طلب صاحب المشروع (19/11/2026): «نحبّو نركّزو على المهنة هذه ونفالوريزيوها
+ * برشا … اللي باش يعمّر يبدا عندو يختار شكون المهندس اللي باش يخدملو».
+ *
+ * دليلٌ للمعماريين وحدهم: كلّ واحد باختصاصاته («مصحّات، عمارات، فيلات»)، خبرته وتصاميمه.
+ * يظهر من حسابه مفعَّل وله باك جارٍ — نفس شرط الدليل (النظرة partner_directory).
+ */
+export default async function ArchitectsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>
+  searchParams: Promise<{ specialite?: string; zone?: string }>
+}) {
+  const locale = toLocale((await params).locale)
+  const sp = await searchParams
+  const t = getDict(locale)
+  const a = t.archi
+  const specialty = sp.specialite && isSpecialty(sp.specialite) ? sp.specialite : ''
+  const [session, governorates] = await Promise.all([getSession(), getGovernorates()])
+  const zone = governorates.some((g) => g.code === sp.zone) ? (sp.zone as string) : ''
+  const architects = await getDirectory({ trade: 'architecte', specialty, governorate: zone })
+  const designs = await getDesignCounts(architects.map((x) => x.supplier_id))
+  const path = `/${locale}/architectes`
+  const link = (s: string) => `${path}${s || zone ? '?' : ''}${s ? `specialite=${s}` : ''}${s && zone ? '&' : ''}${zone ? `zone=${zone}` : ''}`
+
+  return (
+    <div className="min-h-dvh bg-canvas">
+      <PublicHeader locale={locale} t={t} session={session} path="/architectes" />
+
+      <main>
+        <section className="border-b border-line bg-surface">
+          <div className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
+            <h1 className="display text-3xl font-extrabold text-brand sm:text-4xl">{a.title}</h1>
+            <p className="mt-2 max-w-3xl leading-8 text-ink-soft">{a.lede}</p>
+            <ol className="mt-6 grid gap-3 sm:grid-cols-3">
+              {(
+                [
+                  [a.role1Title, a.role1Body],
+                  [a.role2Title, a.role2Body],
+                  [a.role3Title, a.role3Body],
+                ] as const
+              ).map(([title, body], i) => (
+                <li key={title} className="rounded-2xl border border-line bg-canvas p-4">
+                  <span className="num display grid size-8 place-items-center rounded-full bg-gold-soft text-sm font-extrabold text-gold">{i + 1}</span>
+                  <h2 className="display mt-2 text-base font-bold text-brand">{title}</h2>
+                  <p className="mt-1 text-sm leading-6 text-ink-soft">{body}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <div className="mx-auto max-w-6xl px-4 py-8">
+          <nav className="flex flex-wrap gap-2" aria-label={a.specialtiesLabel}>
+            <Link href={link('')} className={`${chip} ${specialty === '' ? 'border-brand bg-brand text-white' : 'border-line-strong bg-surface text-ink hover:border-brand'}`}>
+              {a.anySpecialty}
+            </Link>
+            {SPECIALTIES.map((x) => (
+              <Link key={x} href={link(x)} className={`${chip} ${specialty === x ? 'border-brand bg-brand text-white' : 'border-line-strong bg-surface text-ink hover:border-brand'}`}>
+                {a.specialties[x]}
+              </Link>
+            ))}
+          </nav>
+
+          <form method="get" action={path} className="mt-3 flex flex-wrap items-center gap-2">
+            {specialty && <input type="hidden" name="specialite" value={specialty} />}
+            <select name="zone" defaultValue={zone} aria-label={t.suppliers.governorate} className={`${inputCls} w-auto`}>
+              <option value="">{t.partners.anyZone}</option>
+              {governorates.map((g) => (
+                <option key={g.code} value={g.code}>
+                  {nameOf(locale, g)}
+                </option>
+              ))}
+            </select>
+            <button type="submit" className={btnGhost}>
+              {t.common.filter}
+            </button>
+          </form>
+
+          {architects.length === 0 ? (
+            <div className="mt-6">
+              <Empty>{a.empty}</Empty>
+            </div>
+          ) : (
+            <ul id="architects" className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {architects.map((x) => {
+                const summary = designs.get(x.supplier_id)
+                const count = summary?.count ?? 0
+                const zoneName = nameOf(locale, governorates.find((g) => g.code === x.governorate_code))
+                return (
+                  <li key={x.supplier_id} className={`flex flex-col overflow-hidden rounded-2xl border bg-surface ${x.featured ? 'border-gold' : 'border-line'}`}>
+                    <Link href={`/${locale}/partenaires/${partnerSlug(x.ref)}`} className="block aspect-[3/2] bg-brand-soft">
+                      {x.cover ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور
+                        <img src={`/api/files/partner/${x.cover}`} alt={x.company_name} loading="lazy" className="size-full object-cover" />
+                      ) : (
+                        summary?.cover && (
+                          // eslint-disable-next-line @next/next/no-img-element -- صورة تصميم منشور له
+                          <img src={`/api/files/model/${summary.cover}`} alt={x.company_name} loading="lazy" className="size-full object-cover" />
+                        )
+                      )}
+                    </Link>
+                    <div className="flex flex-1 flex-col gap-2 p-4">
+                      <div className="flex items-center gap-3">
+                        <PartnerLogo id={x.logo_media_id} name={x.company_name} />
+                        <div className="min-w-0">
+                          <h2 className="display text-lg font-bold text-brand">
+                            <Link href={`/${locale}/partenaires/${partnerSlug(x.ref)}`} className="underline-offset-4 hover:underline">
+                              {x.company_name}
+                            </Link>
+                          </h2>
+                          <p className="text-xs text-muted">
+                            {zoneName !== '—' && <span>{zoneName}</span>}
+                            {x.experience_years !== null && (
+                              <span>
+                                {zoneName !== '—' ? ' · ' : ''}
+                                <span className="num font-semibold text-ink">{formatNumber(x.experience_years)}</span> {a.years}
+                              </span>
+                            )}
+                          </p>
+                        </div>
+                      </div>
+                      {x.specialties.length > 0 && (
+                        <p className="flex flex-wrap gap-1.5">
+                          {x.specialties.map((s) => (
+                            <Pill key={s} tone="blue">
+                              {(a.specialties as Record<string, string>)[s] ?? s}
+                            </Pill>
+                          ))}
+                        </p>
+                      )}
+                      {x.presentation && <p className="line-clamp-3 text-sm leading-6 text-ink-soft">{x.presentation}</p>}
+                      <div className="mt-auto flex items-center justify-between gap-3 pt-2">
+                        <span className="text-xs text-muted">
+                          <span className="num font-bold text-ink">{formatNumber(count)}</span> {a.designsCount}
+                        </span>
+                        <Link href={`/${locale}/partenaires/${partnerSlug(x.ref)}`} className={btnGold}>
+                          {a.see}
+                        </Link>
+                      </div>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+
+          <section className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-brand-deep px-5 py-6 text-white sm:px-8">
+            <div className="min-w-0">
+              <h2 className="display text-lg font-bold">{a.joinTitle}</h2>
+              <p className="mt-1 text-sm text-white/80">{a.joinBody}</p>
+            </div>
+            <Link href={`/${locale}/packs`} className={btnGold}>
+              {t.partners.becomeCta}
+            </Link>
+          </section>
+        </div>
+      </main>
+    </div>
+  )
+}

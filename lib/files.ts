@@ -12,7 +12,7 @@
  */
 
 export type FileMime = 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf'
-export type UploadKind = 'photo' | 'document' | 'project' | 'citizen' | 'offer' | 'model' | 'partner'
+export type UploadKind = 'photo' | 'document' | 'project' | 'citizen' | 'offer' | 'model' | 'partner' | 'site'
 export type UploadError = 'file_missing' | 'file_too_big' | 'file_type'
 
 const MIB = 1024 * 1024
@@ -31,6 +31,9 @@ export const UPLOAD_RULES: Record<UploadKind, { maxBytes: number; accept: readon
   model: { maxBytes: 5 * MIB, accept: ['image/jpeg', 'image/png', 'image/webp'] },
   // صور الشريك: أعماله وقطعه — للعموم متى كان له باك جارٍ (والقطعة منشورة)
   partner: { maxBytes: 5 * MIB, accept: ['image/jpeg', 'image/png', 'image/webp'] },
+  // صور الحضيرة: تُصغَّر في المتصفّح قبل الرفع، وعدّة منها في طلب واحد تحت سقف الاستضافة
+  // (4,5 ميغا للطلب). للعموم متى اختيرت لقصّة نجاح منشورة.
+  site: { maxBytes: 4 * MIB, accept: ['image/jpeg', 'image/png', 'image/webp'] },
 }
 
 const EXTENSION: Record<FileMime, string> = {

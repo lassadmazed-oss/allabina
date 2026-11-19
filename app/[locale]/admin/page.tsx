@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { BudgetAlert, BudgetBar } from '@/components/gestion'
 import { Card, Empty, PageHeader, Stat, tdCls, thCls } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
@@ -31,8 +32,10 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loc
   const session = await requireStaff(locale)
   const has = (p: string) => session.permissions.has(p)
   const base = `/${locale}/admin`
+  // أدوار الميدان: بيتها الحضائر، لا أرقام الكاتالوج
+  if (has('sites.work') && !has('catalog.read')) redirect(`${base}/chantiers`)
 
-  const [materials, categories, suppliers, suppliersPending, pricesPending, materialsPending, withoutReference, projectsOpen, estimatesPending, requestsPending, money, housingOpen, housingToDecide, resetRequests] =
+  const [materials, categories, suppliers, suppliersPending, pricesPending, materialsPending, withoutReference, projectsOpen, estimatesPending, requestsPending, money, housingOpen, housingToDecide, resetRequests, reportsToValidate] =
     await Promise.all([
       count('materials', (q) => q.eq('status', 'validated')),
       count('material_categories', (q) => q.eq('is_active', true)),
@@ -48,6 +51,8 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loc
       count('housing_requests', (q) => q.not('status', 'in', '(refused,completed)')),
       count('housing_requests', (q) => q.eq('status', 'pending_decision')),
       count('password_reset_requests', (q) => q.eq('status', 'pending').not('citizen_id', 'is', null)),
+      // تقارير الحضائر المبعوثة: مصاريفها لا تدخل الدفتر حتّى يُصادَق عليها
+      has('sites.validate') ? count('site_reports', (q) => q.eq('status', 'submitted')) : Promise.resolve(0),
     ])
 
   // §12.2: الميزانية المتوقَّعة، المصاريف الحقيقية، مبلغ الالتزامات، الفوارق، التنبيهات
@@ -64,6 +69,12 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loc
       label: t.dashboard.resetRequests,
       href: `${base}/citoyens#resets`,
       show: has('citizens.manage'),
+    },
+    {
+      n: reportsToValidate,
+      label: t.chantier.toValidate,
+      href: `${base}/chantiers`,
+      show: has('sites.validate'),
     },
     {
       n: housingToDecide,

@@ -12,6 +12,20 @@ export const isModelImageKind = (v: string): v is ModelImageKind => (MODEL_IMAGE
 export const MODEL_SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
 export const MODEL_STATUSES = ['draft', 'published', 'archived'] as const
 
+/**
+ * حالة تصميمٍ بعثه معماري، كما يراها هو: مسودّة · ينتظر الفريق · منشور · مردود · مسحوب.
+ * في القاعدة يبقى «مسودّة» إلى أن ينشره الفريق؛ `submitted_at` و`refuse_reason` يميّزان الباقي.
+ */
+export const DESIGN_STATES = ['draft', 'pending', 'published', 'refused', 'archived'] as const
+export type DesignState = (typeof DESIGN_STATES)[number]
+
+export function designState(model: { status: string; submitted_at: string | null; refuse_reason: string | null }): DesignState {
+  if (model.status === 'published') return 'published'
+  if (model.status === 'archived') return 'archived'
+  if (model.submitted_at) return 'pending'
+  return model.refuse_reason ? 'refused' : 'draft'
+}
+
 /** فئات المساحة في صفحة النماذج: أقلّ من 100 · من 100 إلى 160 · أكثر من 160 */
 export const AREA_BANDS = ['small', 'medium', 'large'] as const
 export type AreaBand = (typeof AREA_BANDS)[number]

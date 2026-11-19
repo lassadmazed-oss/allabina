@@ -21,6 +21,8 @@ export type BoardProject = {
   architect_id: string | null
   share_token: string
   status: 'draft' | 'sent'
+  /** false: لوحة فُتحت باختيار قطعة، ومساحتها مقترحة إلى أن يكتب صاحبها معطيات داره */
+  details_confirmed: boolean
   sent_at: string | null
   request_id: string | null
   estimate_id: string | null
@@ -37,7 +39,7 @@ export type Board = {
   tax_mode: 'ht' | 'ttc'
 }
 
-const PROJECT = 'id, citizen_id, housing_type, area_m2, floors, model_id, architect_id, share_token, status, sent_at, request_id, estimate_id, sent_snapshot'
+const PROJECT = 'id, citizen_id, housing_type, area_m2, floors, model_id, architect_id, share_token, status, details_confirmed, sent_at, request_id, estimate_id, sent_snapshot'
 
 const toProject = (r: BoardProject): BoardProject => ({ ...r, area_m2: Number(r.area_m2), floors: Number(r.floors) })
 
@@ -131,4 +133,12 @@ export async function chosenIds(citizenId: string): Promise<Set<string>> {
   if (!draft) return new Set()
   const { data } = await sb().from('client_project_choices').select('article_id').eq('project_id', draft.id)
   return new Set(((data ?? []) as { article_id: string }[]).map((r) => r.article_id))
+}
+
+/** كم قطعة في سلّته — الرقم بجانب «سلّتي» في رأس الصفحات */
+export async function countMyChoices(citizenId: string): Promise<number> {
+  const draft = await getMyDraft(citizenId)
+  if (!draft) return 0
+  const { count } = await sb().from('client_project_choices').select('article_id', { count: 'exact', head: true }).eq('project_id', draft.id)
+  return count ?? 0
 }

@@ -32,11 +32,14 @@ export type CatalogueArticle = {
   company_name: string
   trade: string
   featured: boolean
+  /** مجموعتها داخل كاتالوج الشركة («الألوان»، «دهن داخلي»…) */
+  family: string | null
+  logo_media_id: string | null
   /** أوّل صورة — واجهة البطاقة */
   cover: string | null
 }
 
-const CATALOGUE = 'article_id, ref, category_code, name, description, price, quantity_mode, area_factor, count_per_100m2, category_sort, supplier_id, partner_ref, company_name, trade, featured, pack_sort'
+const CATALOGUE = 'article_id, ref, category_code, name, description, price, quantity_mode, area_factor, count_per_100m2, category_sort, supplier_id, partner_ref, company_name, trade, featured, pack_sort, family, logo_media_id'
 
 type Raw = Omit<CatalogueArticle, 'cover'>
 const toArticle = (r: Raw): Raw => ({ ...r, price: num(r.price), area_factor: num(r.area_factor), count_per_100m2: num(r.count_per_100m2) })
@@ -62,6 +65,39 @@ export async function getCatalogue(filter: { category?: string; supplierId?: str
   if (filter.supplierId) query = query.eq('supplier_id', filter.supplierId)
   const { data } = await query.order('category_sort').order('featured', { ascending: false }).order('price').limit(400)
   return withCovers(((data ?? []) as unknown as Raw[]).map(toArticle))
+}
+
+export type CatalogueBrand = { supplier_id: string; partner_ref: string; company_name: string; logo_media_id: string | null; featured: boolean; articles: number; from: number; cover: string | null }
+
+/**
+ * «كي ننزل على الدهن يخرجولي الشركات الكلّ»: شركات صنفٍ من قطعه المنشورة — المميَّزة أوّلاً.
+ * `from`: أرخص قطعة لها في هذا الصنف.
+ */
+export function brandsOf(articles: readonly CatalogueArticle[]): CatalogueBrand[] {
+  const out = new Map<string, CatalogueBrand>()
+  for (const a of articles) {
+    const b = out.get(a.supplier_id)
+    if (b) {
+      b.articles += 1
+      b.from = Math.min(b.from, a.price)
+      b.cover = b.cover ?? a.cover
+    } else {
+      out.set(a.supplier_id, { supplier_id: a.supplier_id, partner_ref: a.partner_ref, company_name: a.company_name, logo_media_id: a.logo_media_id, featured: a.featured, articles: 1, from: a.price, cover: a.cover })
+    }
+  }
+  return [...out.values()].sort((x, y) => Number(y.featured) - Number(x.featured) || x.company_name.localeCompare(y.company_name))
+}
+
+/** قطع شركةٍ تحت مجموعاتها، بترتيب ظهورها؛ ما لا مجموعة له تحت المفتاح الفارغ، في الآخر */
+export function byFamily<T extends { family: string | null }>(articles: readonly T[]): [string, T[]][] {
+  const out = new Map<string, T[]>()
+  for (const a of articles) {
+    const key = a.family?.trim() ?? ''
+    const list = out.get(key)
+    if (list) list.push(a)
+    else out.set(key, [a])
+  }
+  return [...out.entries()].sort(([x], [y]) => Number(x === '') - Number(y === ''))
 }
 
 export type ArticleMedia = { id: string; caption: string | null }
@@ -98,10 +134,11 @@ export type MyArticle = {
   refuse_reason: string | null
   created_at: string
   supplier_id: string
+  family: string | null
   suppliers?: { ref: string; company_name: string } | null
 }
 
-const ARTICLE = 'id, ref, category_code, name, description, price, status, refuse_reason, created_at, supplier_id'
+const ARTICLE = 'id, ref, category_code, name, description, price, status, refuse_reason, created_at, supplier_id, family'
 
 /** قطع شريكٍ كما يراها هو (كلّ الحالات) */
 export async function getMyArticles(supplierId: string): Promise<MyArticle[]> {

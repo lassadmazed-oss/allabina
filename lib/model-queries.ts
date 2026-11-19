@@ -1,6 +1,6 @@
 import 'server-only'
 import { cache } from 'react'
-import { galleryOrder } from '@/lib/models'
+import { coverOf, galleryOrder } from '@/lib/models'
 import { sb } from '@/lib/supabase'
 
 export type ModelImage = { id: string; kind: string; sort: number }
@@ -20,16 +20,22 @@ export type HouseModel = {
   bathrooms: number | null
   status: string
   sort: number
+  /** صاحب التصميم: معماري شريك — أو لا أحد (نموذج من اللَّبنة) */
+  architect_id: string | null
+  /** اسمه كما هو مسجَّل: يُعرض ولو انتهى باكه (التصميم تصميمه) */
+  architect_name: string | null
+  submitted_at: string | null
+  refuse_reason: string | null
   images: ModelImage[]
 }
 
-const FIELDS = 'id, ref, slug, title_ar, title_fr, summary_ar, summary_fr, housing_type, area_m2, floors, bedrooms, bathrooms, status, sort, house_model_images(id, kind, sort)'
+const FIELDS = 'id, ref, slug, title_ar, title_fr, summary_ar, summary_fr, housing_type, area_m2, floors, bedrooms, bathrooms, status, sort, architect_id, submitted_at, refuse_reason, suppliers(company_name), house_model_images(id, kind, sort)'
 
-type Raw = Omit<HouseModel, 'images'> & { house_model_images: ModelImage[] }
+type Raw = Omit<HouseModel, 'images' | 'architect_name'> & { house_model_images: ModelImage[]; suppliers: { company_name: string } | null }
 
 const shape = (row: Raw): HouseModel => {
-  const { house_model_images, ...model } = row
-  return { ...model, area_m2: Number(model.area_m2), images: galleryOrder(house_model_images ?? []) }
+  const { house_model_images, suppliers, ...model } = row
+  return { ...model, area_m2: Number(model.area_m2), architect_name: suppliers?.company_name ?? null, images: galleryOrder(house_model_images ?? []) }
 }
 
 /** ما يراه الزائر: المنشور فقط، من الأصغر إلى الأكبر */
@@ -50,7 +56,44 @@ export async function getAllModels(): Promise<HouseModel[]> {
   return ((data ?? []) as unknown as Raw[]).map(shape)
 }
 
+/** تصاميم معماريٍّ منشورة — في صفحته العمومية */
+export async function getPublishedModelsOf(architectId: string): Promise<HouseModel[]> {
+  const { data } = await sb().from('house_models').select(FIELDS).eq('status', 'published').eq('architect_id', architectId).order('sort').order('area_m2')
+  return ((data ?? []) as unknown as Raw[]).map(shape)
+}
+
+/** تصاميم معماريٍّ كما يراها هو في فضائه: كلّ الحالات */
+export async function getMyModels(architectId: string): Promise<HouseModel[]> {
+  const { data } = await sb().from('house_models').select(FIELDS).eq('architect_id', architectId).order('created_at', { ascending: false })
+  return ((data ?? []) as unknown as Raw[]).map(shape)
+}
+
+/** تصميمه هو بمعرّفه — تصميم غيره = غير موجود */
+export async function getMyModel(architectId: string, id: string): Promise<HouseModel | null> {
+  const { data } = await sb().from('house_models').select(FIELDS).eq('id', id).eq('architect_id', architectId).maybeSingle()
+  return data ? shape(data as unknown as Raw) : null
+}
+
+/** تصاميم بعثها معماريون وتنتظر قرار الفريق */
+export async function countModelProposals(): Promise<number> {
+  const { count } = await sb().from('house_models').select('id', { count: 'exact', head: true }).eq('status', 'draft').not('architect_id', 'is', null).not('submitted_at', 'is', null)
+  return count ?? 0
+}
+
 export async function getModelById(id: string): Promise<HouseModel | null> {
   const { data } = await sb().from('house_models').select(FIELDS).eq('id', id).maybeSingle()
   return data ? shape(data as unknown as Raw) : null
+}
+
+/** لكلّ معماري: كم تصميماً منشوراً له، وصورة أوّلها (واجهة بطاقته إن لم يرفع صور أعمال) */
+export async function getDesignCounts(architectIds: readonly string[]): Promise<Map<string, { count: number; cover: string | null }>> {
+  const out = new Map<string, { count: number; cover: string | null }>()
+  if (architectIds.length === 0) return out
+  const { data } = await sb().from('house_models').select('architect_id, house_model_images(id, kind, sort)').eq('status', 'published').in('architect_id', [...architectIds]).order('sort').order('area_m2')
+  for (const r of (data ?? []) as unknown as { architect_id: string; house_model_images: ModelImage[] }[]) {
+    const seen = out.get(r.architect_id)
+    const cover = coverOf(r.house_model_images ?? [])?.id ?? null
+    out.set(r.architect_id, { count: (seen?.count ?? 0) + 1, cover: seen?.cover ?? cover })
+  }
+  return out
 }

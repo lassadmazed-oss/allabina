@@ -62,6 +62,12 @@ export default async function ModelsAdminPage({
                       <OfferStatusPill status={m.status} t={t} />
                     </span>
                     <span className="font-semibold text-brand">{locale === 'fr' ? m.title_fr : m.title_ar}</span>
+                    {m.architect_name && (
+                      <span className="text-xs text-ink-soft">
+                        {t.archi.designedBy}: {m.architect_name}
+                        {m.status === 'draft' && m.submitted_at && <span className="ms-2 rounded-full bg-warn-soft px-2 py-0.5 font-semibold text-warn">{t.archi.status.pending}</span>}
+                      </span>
+                    )}
                     <span className="text-sm text-muted">
                       <span className="num">{formatQuantity(m.area_m2)}</span> {t.projects.squareMeters} · {t.models.images}: <span className="num">{formatQuantity(m.images.length)}</span>
                     </span>

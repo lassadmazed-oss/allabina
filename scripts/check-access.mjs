@@ -62,6 +62,9 @@ const inForm = (html, needle) => html.split('<form').slice(1).some((chunk) => ch
 const STAFF = ['direction', 'admin', 'technique', 'achats', 'finance', 'ingenieur', 'commercial']
 const ALL_STAFF = Object.fromEntries(STAFF.map((s) => [s, 'ok']))
 const only = (...who) => Object.fromEntries(STAFF.map((s) => [s, who.includes(s) ? 'ok' : 'forbidden']))
+// أدوار الميدان (متابعة الحضيرة): لا تدخل إلّا الحضائر
+const FIELD = ['chefprojet', 'chantier', 'architecte']
+const field = (outcome) => Object.fromEntries(FIELD.map((s) => [s, outcome]))
 
 // الصفحة ← ما ينتظر كلّ حساب. «fournisseur» و«anonyme» في كلّ سطر.
 const PAGES = [
@@ -107,12 +110,27 @@ const PAGES = [
   ['/ar/admin/modeles', { ...only('direction', 'admin', 'finance', 'technique', 'commercial'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
   ['/ar/presentation', { direction: 'ok', fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
   ['/ar/comment-ca-marche', { direction: 'ok', fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
+  // متابعة الحضيرة: قائمة الحضائر لمن له صلاحية العمل فيها؛ أدوار الميدان لا تدخل غيرها
+  ['/ar/admin/chantiers', { ...only('direction', 'admin', 'technique', 'ingenieur'), ...field('ok'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+  ['/ar/admin', field('→ /ar/admin/chantiers')],
+  ['/ar/admin/projets', field('forbidden')],
+  ['/ar/admin/materiaux', field('forbidden')],
+  ['/ar/admin/depenses', field('forbidden')],
+  ['/ar/admin/utilisateurs', field('forbidden')],
+  ['/ar/fournisseur', field('forbidden')],
+  ['/ar/citoyen', field('forbidden')],
+  // قصص النجاح عمومية
+  ['/ar/realisations', { ...ALL_STAFF, ...field('ok'), fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
+  // دليل المعماريين وصفحة التمويل عموميان؛ «تصاميمي» في فضاء الشريك وحده
+  ['/ar/architectes', { ...ALL_STAFF, fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
+  ['/ar/financement', { ...ALL_STAFF, fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
+  ['/ar/fournisseur/modeles', { ...only(), fournisseur: 'ok', citoyen: 'forbidden', anonyme: 'login' }],
   // المحاكي عمومي (§12.1): يفتحه الجميع، بحساب وبلا حساب
   ['/ar/simulateur', { ...ALL_STAFF, fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
 ]
 
 const sessions = { anonyme: '' }
-for (const who of [...STAFF, 'fournisseur', 'fournisseur2']) sessions[who] = await cookiesFor(`${who}@labina.test`)
+for (const who of [...STAFF, ...FIELD, 'fournisseur', 'fournisseur2']) sessions[who] = await cookiesFor(`${who}@labina.test`)
 // المواطن يدخل برقم هاتفه: العنوان الداخلي = lib/citizens.ts → phoneAlias
 sessions.citoyen = await cookiesFor('tn29000001@citoyen.labina.invalid')
 sessions.citoyen2 = await cookiesFor('tn29000002@citoyen.labina.invalid')
@@ -125,6 +143,38 @@ for (const [path, expected] of PAGES) {
   failures += wrong.length
   console.log(`${wrong.length ? '✗' : '✓'} ${path}`)
   for (const who of wrong) console.log(`    ${who}: انتظرنا ${expected[who]} فجاء ${got[who]}`)
+}
+
+// الحضيرة لفريقها: من في الفريق يدخلها، ومن له صلاحية العمل وليس في الفريق لا يجدها
+const sitesHtml = (await visit('/ar/admin/chantiers', sessions.chantier)).html
+const siteId = sitesHtml.match(/\/ar\/admin\/chantiers\/([0-9a-f-]{36})/)?.[1]
+if (!siteId) {
+  console.log('✗ رئيس الحضيرة لا يرى حضيرة — هل زُرع فريق الحضيرة (seed:demo بعد فتح مشروع)؟')
+  failures++
+} else {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Tunis', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+  const sitePages = [
+    [`/ar/admin/chantiers/${siteId}`, { chantier: 'ok', architecte: 'ok', chefprojet: 'ok', direction: 'ok', ingenieur: '404', achats: 'forbidden', fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+    [`/ar/admin/chantiers/${siteId}/rapport/${today}`, { chantier: 'ok', architecte: 'ok', ingenieur: '404', fournisseur: 'forbidden', anonyme: 'login' }],
+    [`/ar/admin/chantiers/${siteId}/dossier`, { chantier: 'ok', architecte: 'ok', ingenieur: '404', anonyme: 'login' }],
+    // قصّة النجاح يحضّرها من يدير الحضائر، لا كلّ عضو
+    [`/ar/admin/chantiers/${siteId}/histoire`, { chefprojet: 'ok', direction: 'ok', chantier: 'forbidden', architecte: 'forbidden', ingenieur: 'forbidden', anonyme: 'login' }],
+  ]
+  for (const [path, expected] of sitePages) {
+    const got = {}
+    for (const who of Object.keys(expected)) got[who] = (await visit(path, sessions[who])).outcome
+    const wrong = Object.keys(expected).filter((who) => got[who] !== expected[who])
+    failures += wrong.length
+    console.log(`${wrong.length ? '✗' : '✓'} ${path.replace(siteId, '<حضيرة>')}`)
+    for (const who of wrong) console.log(`    ${who}: انتظرنا ${expected[who]} فجاء ${got[who]}`)
+  }
+  // من لا يكتب المصاريف لا يرى خطوتيها، ولا مبلغاً في الدوسي
+  // الصفحة بلا خطوة في عنوانها: لا رابط للخطوتين؛ وبالخطوة في العنوان: لا خانة تُكتب
+  const architectReport = (await visit(`/ar/admin/chantiers/${siteId}/rapport/${today}`, sessions.architecte)).html
+  const forced = (await visit(`/ar/admin/chantiers/${siteId}/rapport/${today}?step=equipe`, sessions.architecte)).html
+  const hides = !architectReport.includes('step=equipe') && !architectReport.includes('step=frais') && !forced.includes('name="qty_') && !forced.includes('name="rate_')
+  console.log(`${hides ? '✓' : '✗'} المعمارية لا ترى خطوتي الخدّامة والمصاريف`)
+  if (!hides) failures++
 }
 
 // ما لا يكفيه رمز الحالة: ماذا في الصفحة نفسها؟

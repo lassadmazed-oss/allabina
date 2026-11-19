@@ -1,6 +1,6 @@
 import 'server-only'
 import { cache } from 'react'
-import { isTrade, type LaunchOffer, type Pack, type Trade } from '@/lib/partners'
+import { isSpecialty, isTrade, type LaunchOffer, type Pack, type Trade } from '@/lib/partners'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -62,11 +62,17 @@ export type PartnerCard = {
   max_photos: number
   max_articles: number
   ends_on: string
+  /** للمعماري: ما يتقنه، سنوات خبرته، ورقم ترسيمه بالهيئة */
+  specialties: string[]
+  experience_years: number | null
+  order_number: string | null
+  /** شعاره (صورة واحدة، خارج معرض أعماله) */
+  logo_media_id: string | null
   /** أوّل صورة — واجهة البطاقة */
   cover: string | null
 }
 
-const DIRECTORY = 'supplier_id, ref, company_name, trade, presentation, governorate_code, address, website, phone, pack_code, featured, max_photos, max_articles, pack_sort, ends_on'
+const DIRECTORY = 'supplier_id, ref, company_name, trade, presentation, governorate_code, address, website, phone, pack_code, featured, max_photos, max_articles, pack_sort, ends_on, specialties, experience_years, order_number, logo_media_id'
 
 async function withCovers(rows: Omit<PartnerCard, 'cover'>[]): Promise<PartnerCard[]> {
   if (rows.length === 0) return []
@@ -78,6 +84,7 @@ async function withCovers(rows: Omit<PartnerCard, 'cover'>[]): Promise<PartnerCa
       rows.map((r) => r.supplier_id)
     )
     .is('article_id', null)
+    .eq('is_logo', false)
     .order('sort')
     .order('created_at')
   const first = new Map<string, string>()
@@ -86,9 +93,10 @@ async function withCovers(rows: Omit<PartnerCard, 'cover'>[]): Promise<PartnerCa
 }
 
 /** الدليل العمومي: المميَّز أوّلاً، ثمّ الباك الأعلى، ثمّ الاسم */
-export async function getDirectory(filter: { trade?: string; governorate?: string } = {}): Promise<PartnerCard[]> {
+export async function getDirectory(filter: { trade?: string; governorate?: string; specialty?: string } = {}): Promise<PartnerCard[]> {
   let query = sb().from('partner_directory').select(DIRECTORY)
   if (filter.trade && isTrade(filter.trade)) query = query.eq('trade', filter.trade)
+  if (filter.specialty && isSpecialty(filter.specialty)) query = query.contains('specialties', [filter.specialty])
   if (filter.governorate) query = query.eq('governorate_code', filter.governorate)
   const { data } = await query.order('featured', { ascending: false }).order('pack_sort', { ascending: false }).order('company_name').limit(300)
   return withCovers((data ?? []) as unknown as Omit<PartnerCard, 'cover'>[])
@@ -107,7 +115,7 @@ export async function getVisiblePartner(ref: string): Promise<(PartnerCard & { m
 
 /** صور الشريك (غير صور القطع). `limit`: ما يسمح به باكه — الزائد محفوظ ولا يُعرض */
 export async function getPartnerMedia(supplierId: string, limit?: number): Promise<PartnerMedia[]> {
-  let query = sb().from('partner_media').select('id, caption, sort').eq('supplier_id', supplierId).is('article_id', null).order('sort').order('created_at')
+  let query = sb().from('partner_media').select('id, caption, sort').eq('supplier_id', supplierId).is('article_id', null).eq('is_logo', false).order('sort').order('created_at')
   if (limit !== undefined) query = query.limit(limit)
   const { data } = await query
   return (data ?? []) as PartnerMedia[]
@@ -191,11 +199,45 @@ export async function getInvoice(id: string): Promise<PackInvoice | null> {
   return data ? toInvoice(data as unknown as PackInvoice) : null
 }
 
-export type Lead = { id: string; full_name: string; phone: string; message: string | null; status: string; created_at: string; article_id?: string | null }
+export type Lead = {
+  id: string
+  full_name: string
+  phone: string
+  message: string | null
+  status: string
+  created_at: string
+  article_id?: string | null
+  kind: string
+  amount: number | null
+  duration_years: number | null
+  /** التصميم الذي سُئل عنه المعماري */
+  model: { slug: string; title_ar: string; title_fr: string } | null
+}
 
 export async function getLeads(supplierId: string): Promise<Lead[]> {
-  const { data } = await sb().from('partner_leads').select('id, full_name, phone, message, status, created_at').eq('supplier_id', supplierId).order('created_at', { ascending: false }).limit(200)
-  return (data ?? []) as Lead[]
+  const { data } = await sb()
+    .from('partner_leads')
+    .select('id, full_name, phone, message, status, created_at, kind, amount, duration_years, house_models(slug, title_ar, title_fr)')
+    .eq('supplier_id', supplierId)
+    .order('created_at', { ascending: false })
+    .limit(200)
+  type Row = Omit<Lead, 'model'> & { house_models: Lead['model'] }
+  return ((data ?? []) as unknown as Row[]).map(({ house_models, ...l }) => ({ ...l, amount: l.amount === null ? null : Number(l.amount), model: house_models ?? null }))
+}
+
+/** شعار شريكٍ كما يراه هو في فضائه (ظاهراً كان أو لا) */
+export async function getMyLogo(supplierId: string): Promise<string | null> {
+  const { data } = await sb().from('partner_media').select('id').eq('supplier_id', supplierId).eq('is_logo', true).maybeSingle()
+  return (data?.id as string | undefined) ?? null
+}
+
+/** شركاء ظاهرون بمعرّفاتهم — لنسبة تصميمٍ إلى صاحبه برابط صفحته وشعاره */
+export async function getVisibleByIds(ids: readonly string[]): Promise<Map<string, { ref: string; company_name: string; logo_media_id: string | null }>> {
+  const out = new Map<string, { ref: string; company_name: string; logo_media_id: string | null }>()
+  if (ids.length === 0) return out
+  const { data } = await sb().from('partner_directory').select('supplier_id, ref, company_name, logo_media_id').in('supplier_id', [...new Set(ids)])
+  for (const r of (data ?? []) as { supplier_id: string; ref: string; company_name: string; logo_media_id: string | null }[]) out.set(r.supplier_id, r)
+  return out
 }
 
 export async function countNewLeads(supplierId: string): Promise<number> {

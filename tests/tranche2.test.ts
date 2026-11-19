@@ -105,16 +105,22 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
     }
   })
 
-  it('الملفّات العمومية ثلاثة فقط: صورة عرض سكني، صورة نموذج مسكن، وصورة شريك — ومتى كانت منشورة', () => {
+  it('الملفّات العمومية أربعة فقط: صورة عرض سكني، صورة نموذج مسكن، صورة شريك، وصورة قصّة نجاح — ومتى كانت منشورة', () => {
     const route = readFileSync('app/api/files/[kind]/[id]/route.ts', 'utf8')
     const gate = route.indexOf('  const session = await getSession()')
     const before = route.slice(route.indexOf('export async function GET'), gate)
-    // قبل فحص الجلسة: هذه الفروع الثلاثة، لا غير
-    expect([...before.matchAll(/if \(kind === '(\w+)'\)/g)].map((m) => m[1])).toEqual(['offer', 'model', 'partner'])
+    // قبل فحص الجلسة: هذه الفروع الأربعة، لا غير
+    expect([...before.matchAll(/if \(kind === '(\w+)'\)/g)].map((m) => m[1])).toEqual(['offer', 'model', 'partner', 'site'])
+
+    // صورة الحضيرة: للعموم متى اختيرت للقصّة والقصّة منشورة؛ وغير ذلك لمن يمرّ بباب الحضيرة
+    const site = route.slice(route.indexOf("if (kind === 'site') {"), gate)
+    expect(site).toContain("const published = media.in_story === true && story?.status === 'published'")
+    expect(site).toContain('if (!viewer || !(await getSiteAccess(viewer, media.project_id))) return notFound()')
+    expect(site.indexOf('if (!published)')).toBeLessThan(site.indexOf('readStored('))
 
     // صورة الشريك: للعموم متى كان في الدليل (حساب مفعَّل + باك جارٍ) والقطعة، إن وُجدت، منشورة؛
     // وغير ذلك لصاحبها أو لمن يطّلع على الشركاء — ولا أحد غيرهما
-    const partner = route.slice(route.indexOf("if (kind === 'partner') {"), gate)
+    const partner = route.slice(route.indexOf("if (kind === 'partner') {"), route.indexOf("if (kind === 'site') {"))
     expect(partner).toContain("from('partner_directory')")
     expect(partner).toContain("=== 'published'")
     expect(partner).toContain('viewer.supplierId === media.supplier_id')
@@ -130,7 +136,14 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
       // لا يقرأ إلّا جدوله، وغير المنشور يطلب جلسة موظّف يدير المطالب
       expect(block.match(/from\('(\w+)'\)/g), kind).toEqual([`from('${table}')`])
       expect(block, kind).toMatch(/const published = .*status === 'published'/)
-      expect(block, kind).toMatch(/if \(!published\) \{\s+const viewer = await getSession\(\)\s+if \(!viewer \|\| viewer\.kind !== 'staff' \|\| !viewer\.permissions\.has\('citizens\.manage'\)\) return notFound\(\)/)
+      if (kind === 'offer') {
+        expect(block, kind).toMatch(/if \(!published\) \{\s+const viewer = await getSession\(\)\s+if \(!viewer \|\| viewer\.kind !== 'staff' \|\| !viewer\.permissions\.has\('citizens\.manage'\)\) return notFound\(\)/)
+      } else {
+        // تصميم لم يُنشر: من يدير النماذج، والمعماري صاحبه — ولا أحد غيرهما (19/11/2026)
+        expect(block, kind).toContain('viewer.supplierId === model?.architect_id')
+        expect(block, kind).toContain("viewer?.kind === 'staff' && viewer.permissions.has('citizens.manage')")
+        expect(block, kind).toContain('if (!owner && !staff) return notFound()')
+      }
       expect(block.indexOf('if (!published)'), kind).toBeLessThan(block.indexOf('readStored('))
     }
     // ولا قراءة قبل الفرعين

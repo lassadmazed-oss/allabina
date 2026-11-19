@@ -83,6 +83,9 @@ export default async function MyArticlePage({
             <Field label={c.price} hint={c.priceHint}>
               <input id="a-price" name="price" inputMode="decimal" dir="ltr" required defaultValue={String(article.price).replace('.', ',')} className={inputCls} />
             </Field>
+            <Field label={c.family} optional={t.common.optional} hint={c.familyHint}>
+              <input id="a-family" name="family" maxLength={60} defaultValue={article.family ?? ''} className={inputCls} />
+            </Field>
             <Field label={c.description} optional={t.common.optional} hint={c.descriptionHint}>
               <textarea id="a-description" name="description" rows={5} maxLength={1200} defaultValue={article.description ?? ''} className={inputCls} />
             </Field>

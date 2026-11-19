@@ -1,0 +1,414 @@
+import 'server-only'
+import { cache } from 'react'
+import type { Session } from '@/lib/auth'
+import { accessOf, currentPhase, lineAmount, overallProgress, type ReportStatus, type SiteAccess } from '@/lib/sites'
+import { sb } from '@/lib/supabase'
+
+/**
+ * متابعة الحضيرة — القراءة. كلّ صفحة تمرّ بـgetSiteAccess أوّلاً: عضوٌ في الفريق يرى
+ * حضيرته، ومن يدير الحضائر يراها كلّها. معرّف مشروعٍ في العنوان لا يفتح شيئاً وحده.
+ */
+
+export type Named = { name_ar: string; name_fr: string }
+export type Phase = Named & { code: string }
+export type PhaseRow = { phase_code: string; planned_date: string | null; actual_date: string | null; progress: number }
+
+export const getPhases = cache(async (): Promise<Phase[]> => {
+  const { data } = await sb().from('project_phases').select('code, name_ar, name_fr').order('sort')
+  return (data ?? []) as Phase[]
+})
+
+export async function getSiteAccess(session: Session, projectId: string): Promise<SiteAccess | null> {
+  if (session.kind !== 'staff') return null
+  const { data } = await sb().from('project_members').select('site_role').eq('project_id', projectId).eq('user_id', session.userId).maybeSingle()
+  return accessOf(session.permissions, (data?.site_role as string | undefined) ?? null)
+}
+
+// ───────────────────────────────────────────────── القائمة
+
+export type SiteCard = {
+  id: string
+  ref: string
+  name: string
+  status: string
+  progress: number
+  phase: Phase | null
+  todayStatus: ReportStatus | null
+  myTasks: number
+  toValidate: number
+}
+
+/** حضائر هذا الحساب: كلّها لمن يدير، وحضائر فريقه لغيره. المؤرشَف لا يظهر. */
+export async function getSites(session: Session, today: string): Promise<SiteCard[]> {
+  const manager = session.permissions.has('sites.manage')
+  let ids: string[] | null = null
+  if (!manager) {
+    const { data: mine } = await sb().from('project_members').select('project_id').eq('user_id', session.userId)
+    ids = (mine ?? []).map((m) => m.project_id as string)
+    if (ids.length === 0) return []
+  }
+
+  let query = sb().from('projects').select('id, ref, name, status').neq('status', 'archived')
+  if (ids) query = query.in('id', ids)
+  const { data: projects } = await query.order('created_at', { ascending: false }).limit(200)
+  const rows = (projects ?? []) as { id: string; ref: string; name: string; status: string }[]
+  if (rows.length === 0) return []
+  const projectIds = rows.map((p) => p.id)
+
+  const [phases, { data: progress }, { data: todays }, { data: tasks }, { data: waiting }] = await Promise.all([
+    getPhases(),
+    sb().from('project_phase_progress').select('project_id, phase_code, progress').in('project_id', projectIds),
+    sb().from('site_reports').select('project_id, status').in('project_id', projectIds).eq('report_date', today),
+    sb().from('site_tasks').select('project_id').in('project_id', projectIds).eq('assigned_to', session.userId).neq('status', 'done'),
+    sb().from('site_reports').select('project_id').in('project_id', projectIds).eq('status', 'submitted'),
+  ])
+
+  const count = (list: { project_id: string }[] | null, id: string) => (list ?? []).filter((x) => x.project_id === id).length
+  return rows.map((p) => {
+    const own = ((progress ?? []) as { project_id: string; phase_code: string; progress: number }[]).filter((r) => r.project_id === p.id)
+    return {
+      ...p,
+      progress: overallProgress(phases, own),
+      phase: currentPhase(phases, own),
+      todayStatus: (((todays ?? []) as { project_id: string; status: string }[]).find((r) => r.project_id === p.id)?.status as ReportStatus | undefined) ?? null,
+      myTasks: count(tasks as { project_id: string }[] | null, p.id),
+      toValidate: count(waiting as { project_id: string }[] | null, p.id),
+    }
+  })
+}
+
+/** تقارير مبعوثة تنتظر المصادقة — شارة القائمة ولوحة من يصادق */
+export async function countReportsToValidate(): Promise<number> {
+  const { count } = await sb().from('site_reports').select('id', { count: 'exact', head: true }).eq('status', 'submitted')
+  return count ?? 0
+}
+
+// ───────────────────────────────────────────────── الحضيرة
+
+export type SiteProject = {
+  id: string
+  ref: string
+  name: string
+  status: string
+  built_area_m2: number
+  floors: number
+  planned_start: string | null
+  planned_end: string | null
+  created_at: string
+  project_types: Named | null
+  governorates: Named | null
+}
+
+export async function getSiteProject(projectId: string): Promise<SiteProject | null> {
+  const { data } = await sb()
+    .from('projects')
+    .select('id, ref, name, status, built_area_m2, floors, planned_start, planned_end, created_at, project_types(name_ar, name_fr), governorates(name_ar, name_fr)')
+    .eq('id', projectId)
+    .maybeSingle()
+  if (!data) return null
+  const row = data as unknown as SiteProject
+  return { ...row, built_area_m2: Number(row.built_area_m2) }
+}
+
+export async function getPhaseRows(projectId: string): Promise<PhaseRow[]> {
+  const { data } = await sb().from('project_phase_progress').select('phase_code, planned_date, actual_date, progress').eq('project_id', projectId)
+  return (data ?? []) as PhaseRow[]
+}
+
+export type Member = { user_id: string; site_role: string; full_name: string; status: string }
+
+export async function getMembers(projectId: string): Promise<Member[]> {
+  const { data } = await sb()
+    .from('project_members')
+    .select('user_id, site_role, added_at, users!project_members_user_id_fkey(full_name, status)')
+    .eq('project_id', projectId)
+    .order('added_at')
+  return ((data ?? []) as unknown as { user_id: string; site_role: string; users: { full_name: string; status: string } | null }[]).map((m) => ({
+    user_id: m.user_id,
+    site_role: m.site_role,
+    full_name: m.users?.full_name ?? '—',
+    status: m.users?.status ?? 'active',
+  }))
+}
+
+/** موظّفون مفعَّلون يدخلون الحضائر — من يُختار منهم الفريق */
+export async function getSiteStaff(): Promise<{ id: string; full_name: string; roles: string[] }[]> {
+  const { data } = await sb()
+    .from('users')
+    .select('id, full_name, user_roles!user_roles_user_id_fkey(roles(code, role_permissions(permission_code)))')
+    .eq('kind', 'staff')
+    .eq('status', 'active')
+    .order('full_name')
+  type Row = { id: string; full_name: string; user_roles: { roles: { code: string; role_permissions: { permission_code: string }[] } | null }[] }
+  return ((data ?? []) as unknown as Row[])
+    .map((u) => ({
+      id: u.id,
+      full_name: u.full_name,
+      roles: u.user_roles.map((r) => r.roles?.code ?? '').filter(Boolean),
+      works: u.user_roles.some((r) => (r.roles?.role_permissions ?? []).some((p) => p.permission_code === 'sites.work')),
+    }))
+    .filter((u) => u.works)
+    .map(({ id, full_name, roles }) => ({ id, full_name, roles }))
+}
+
+export type Task = {
+  id: string
+  phase_code: string | null
+  title: string
+  details: string | null
+  assigned_to: string | null
+  assignee: string | null
+  due_date: string | null
+  status: string
+  done_at: string | null
+  done_note: string | null
+  template: Named | null
+}
+
+export async function getTasks(projectId: string): Promise<Task[]> {
+  const { data } = await sb()
+    .from('site_tasks')
+    .select('id, phase_code, title, details, assigned_to, due_date, status, done_at, done_note, created_at, users!site_tasks_assigned_to_fkey(full_name), site_task_templates(title_ar, title_fr)')
+    .eq('project_id', projectId)
+    .order('created_at')
+    .limit(500)
+  type Row = Omit<Task, 'assignee' | 'template'> & { users: { full_name: string } | null; site_task_templates: { title_ar: string; title_fr: string } | null }
+  return ((data ?? []) as unknown as Row[]).map((r) => ({
+    id: r.id,
+    phase_code: r.phase_code,
+    title: r.title,
+    details: r.details,
+    assigned_to: r.assigned_to,
+    assignee: r.users?.full_name ?? null,
+    due_date: r.due_date,
+    status: r.status,
+    done_at: r.done_at,
+    done_note: r.done_note,
+    template: r.site_task_templates ? { name_ar: r.site_task_templates.title_ar, name_fr: r.site_task_templates.title_fr } : null,
+  }))
+}
+
+export type TaskTemplate = { id: string; phase_code: string; title_ar: string; title_fr: string }
+
+export const getTaskTemplates = cache(async (): Promise<TaskTemplate[]> => {
+  const { data } = await sb().from('site_task_templates').select('id, phase_code, title_ar, title_fr').eq('is_active', true).order('sort')
+  return (data ?? []) as TaskTemplate[]
+})
+
+// ───────────────────────────────────────────────── تقرير اليوم
+
+export type Report = {
+  id: string
+  ref: string
+  project_id: string
+  report_date: string
+  phase_code: string | null
+  work_category_id: string | null
+  weather: string | null
+  status: ReportStatus
+  return_note: string | null
+  submitted_at: string | null
+  validated_at: string | null
+  submitter: string | null
+  validator: string | null
+}
+
+const REPORT_COLUMNS =
+  'id, ref, project_id, report_date, phase_code, work_category_id, weather, status, return_note, submitted_at, validated_at, submitter:users!site_reports_submitted_by_fkey(full_name), validator:users!site_reports_validated_by_fkey(full_name)'
+
+type ReportJoin = Omit<Report, 'submitter' | 'validator'> & { submitter: { full_name: string } | null; validator: { full_name: string } | null }
+const toReport = (r: ReportJoin): Report => ({ ...r, submitter: r.submitter?.full_name ?? null, validator: r.validator?.full_name ?? null })
+
+export async function getReport(projectId: string, date: string): Promise<Report | null> {
+  const { data } = await sb().from('site_reports').select(REPORT_COLUMNS).eq('project_id', projectId).eq('report_date', date).maybeSingle()
+  return data ? toReport(data as unknown as ReportJoin) : null
+}
+
+export async function getReports(projectId: string, limit = 400): Promise<Report[]> {
+  const { data } = await sb().from('site_reports').select(REPORT_COLUMNS).eq('project_id', projectId).order('report_date', { ascending: false }).limit(limit)
+  return ((data ?? []) as unknown as ReportJoin[]).map(toReport)
+}
+
+export type Entry = { id: string; report_id: string; author_id: string; author: string; site_role: string | null; body: string; issues: string | null }
+
+export async function getEntries(reportIds: readonly string[]): Promise<Entry[]> {
+  if (reportIds.length === 0) return []
+  const { data } = await sb()
+    .from('site_report_entries')
+    .select('id, report_id, author_id, site_role, body, issues, created_at, users!site_report_entries_author_id_fkey(full_name)')
+    .in('report_id', reportIds as string[])
+    .order('created_at')
+  type Row = Omit<Entry, 'author'> & { users: { full_name: string } | null }
+  return ((data ?? []) as unknown as Row[]).map((r) => ({ id: r.id, report_id: r.report_id, author_id: r.author_id, author: r.users?.full_name ?? '—', site_role: r.site_role, body: r.body, issues: r.issues }))
+}
+
+export type Cost = {
+  id: string
+  report_id: string
+  kind: string
+  labor_category_id: string | null
+  label: string
+  unit: string
+  quantity: number
+  unit_amount: number
+  vat_rate: number
+  amount: number
+  expense_id: string | null
+  /** اسم الاختصاص باللغتين، لسطور اليد العاملة */
+  trade: Named | null
+}
+
+export async function getCosts(reportIds: readonly string[]): Promise<Cost[]> {
+  if (reportIds.length === 0) return []
+  const { data } = await sb()
+    .from('site_report_costs')
+    .select('id, report_id, kind, labor_category_id, label, unit, quantity, unit_amount, vat_rate, expense_id, created_at, labor_categories(name_ar, name_fr)')
+    .in('report_id', reportIds as string[])
+    .order('created_at')
+  type Row = Omit<Cost, 'trade' | 'amount'> & { labor_categories: Named | null }
+  return ((data ?? []) as unknown as Row[]).map(({ labor_categories, ...c }) => {
+    const line = { ...c, quantity: Number(c.quantity), unit_amount: Number(c.unit_amount), vat_rate: Number(c.vat_rate) }
+    return { ...line, amount: lineAmount(line), trade: labor_categories ?? null }
+  })
+}
+
+export type LaborChoice = { id: string; code: string; name_ar: string; name_fr: string; unit: string; amount: number }
+
+/** اختصاصات اليد العاملة المفعَّلة وتعريفتها الجارية: تُقترح في خانة الأجر */
+export async function getLaborChoices(): Promise<LaborChoice[]> {
+  const [{ data: categories }, { data: rates }] = await Promise.all([
+    sb().from('labor_categories').select('id, code, name_ar, name_fr').eq('is_active', true).order('sort'),
+    sb().from('labor_rates').select('labor_category_id, unit, amount').eq('is_current', true).is('governorate_code', null),
+  ])
+  const rateOf = new Map(((rates ?? []) as { labor_category_id: string; unit: string; amount: number }[]).map((r) => [r.labor_category_id, r]))
+  return ((categories ?? []) as { id: string; code: string; name_ar: string; name_fr: string }[]).map((c) => {
+    const rate = rateOf.get(c.id)
+    return { ...c, unit: rate?.unit === 'm2' ? 'm2' : 'jour', amount: rate ? Number(rate.amount) : 0 }
+  })
+}
+
+// ───────────────────────────────────────────────── الصور والفيديو
+
+export type Media = {
+  id: string
+  project_id: string
+  report_id: string | null
+  phase_code: string | null
+  kind: 'photo' | 'video'
+  video_url: string | null
+  caption: string | null
+  taken_on: string
+  in_story: boolean
+  uploaded_by: string | null
+  uploader: string | null
+}
+
+const MEDIA_COLUMNS = 'id, project_id, report_id, phase_code, kind, video_url, caption, taken_on, in_story, uploaded_by, created_at, users!site_media_uploaded_by_fkey(full_name)'
+type MediaJoin = Omit<Media, 'uploader'> & { users: { full_name: string } | null }
+const toMedia = (m: MediaJoin): Media => ({
+  id: m.id,
+  project_id: m.project_id,
+  report_id: m.report_id,
+  phase_code: m.phase_code,
+  kind: m.kind,
+  video_url: m.video_url,
+  caption: m.caption,
+  taken_on: m.taken_on,
+  in_story: m.in_story,
+  uploaded_by: m.uploaded_by,
+  uploader: m.users?.full_name ?? null,
+})
+
+export async function getMedia(projectId: string, filter: { reportId?: string; storyOnly?: boolean } = {}): Promise<Media[]> {
+  let query = sb().from('site_media').select(MEDIA_COLUMNS).eq('project_id', projectId)
+  if (filter.reportId) query = query.eq('report_id', filter.reportId)
+  if (filter.storyOnly) query = query.eq('in_story', true)
+  const { data } = await query.order('taken_on').order('created_at').limit(2000)
+  return ((data ?? []) as unknown as MediaJoin[]).map(toMedia)
+}
+
+// ───────────────────────────────────────────────── قصّة النجاح
+
+export type StoryMedia = Pick<Media, 'id' | 'phase_code' | 'kind' | 'video_url' | 'caption' | 'taken_on'>
+
+/** صور القصّة وفيديوهاتها كما تُعرض للعموم: المختارة وحدها، وبلا اسم من رفعها */
+export async function getStoryMedia(projectId: string): Promise<StoryMedia[]> {
+  const { data } = await sb().from('site_media').select('id, phase_code, kind, video_url, caption, taken_on').eq('project_id', projectId).eq('in_story', true).order('taken_on').order('created_at').limit(500)
+  return (data ?? []) as StoryMedia[]
+}
+
+export type Story = {
+  project_id: string
+  slug: string
+  title_ar: string
+  title_fr: string
+  summary_ar: string | null
+  summary_fr: string | null
+  cover_media_id: string | null
+  status: 'draft' | 'published'
+  published_at: string | null
+}
+
+const STORY_COLUMNS = 'project_id, slug, title_ar, title_fr, summary_ar, summary_fr, cover_media_id, status, published_at'
+
+export async function getStory(projectId: string): Promise<Story | null> {
+  const { data } = await sb().from('success_stories').select(STORY_COLUMNS).eq('project_id', projectId).maybeSingle()
+  return (data as Story | null) ?? null
+}
+
+export type PublicStory = Story & { project: Pick<SiteProject, 'built_area_m2' | 'floors' | 'project_types' | 'governorates'>; cover: string | null; photos: number }
+
+type StoryJoin = Story & { projects: { built_area_m2: number; floors: number; project_types: Named | null; governorates: Named | null } | null }
+
+/**
+ * ما يُعرض للعموم من مشروعٍ منشورة قصّته: العنوان المكتوب للقصّة، نوع البناء، مساحته،
+ * طوابقه وولايته. اسم المشروع الداخلي، عنوانه، حريفه ومصاريفه لا تُقرأ هنا أصلاً.
+ */
+const STORY_PUBLIC = `${STORY_COLUMNS}, projects(built_area_m2, floors, project_types(name_ar, name_fr), governorates(name_ar, name_fr))`
+
+async function withCover(rows: StoryJoin[]): Promise<PublicStory[]> {
+  if (rows.length === 0) return []
+  const { data: media } = await sb()
+    .from('site_media')
+    .select('id, project_id')
+    .in('project_id', rows.map((r) => r.project_id))
+    .eq('in_story', true)
+    .eq('kind', 'photo')
+    .order('taken_on')
+    .order('created_at')
+  const photos = (media ?? []) as { id: string; project_id: string }[]
+  return rows.map((r) => {
+    const own = photos.filter((m) => m.project_id === r.project_id)
+    const cover = own.find((m) => m.id === r.cover_media_id) ?? own[own.length - 1] ?? null
+    return {
+      project_id: r.project_id,
+      slug: r.slug,
+      title_ar: r.title_ar,
+      title_fr: r.title_fr,
+      summary_ar: r.summary_ar,
+      summary_fr: r.summary_fr,
+      cover_media_id: r.cover_media_id,
+      status: r.status,
+      published_at: r.published_at,
+      project: {
+        built_area_m2: Number(r.projects?.built_area_m2 ?? 0),
+        floors: Number(r.projects?.floors ?? 1),
+        project_types: r.projects?.project_types ?? null,
+        governorates: r.projects?.governorates ?? null,
+      },
+      cover: cover?.id ?? null,
+      photos: own.length,
+    }
+  })
+}
+
+export async function getPublishedStories(limit = 60): Promise<PublicStory[]> {
+  const { data } = await sb().from('success_stories').select(STORY_PUBLIC).eq('status', 'published').order('published_at', { ascending: false }).limit(limit)
+  return withCover((data ?? []) as unknown as StoryJoin[])
+}
+
+export async function getPublishedStory(slug: string): Promise<PublicStory | null> {
+  const { data } = await sb().from('success_stories').select(STORY_PUBLIC).eq('slug', slug).eq('status', 'published').maybeSingle()
+  if (!data) return null
+  return (await withCover([data as unknown as StoryJoin]))[0] ?? null
+}

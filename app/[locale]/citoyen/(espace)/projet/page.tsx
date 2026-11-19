@@ -100,6 +100,11 @@ export default async function MyProjectPage({
         }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
+      {board && draft && !board.project.details_confirmed && (
+        <div id="area-suggested" className="mb-4">
+          <Banner tone="warn">{t.choices.areaSuggested}</Banner>
+        </div>
+      )}
 
       {!board || (sent && model) ? (
         <Card title={c.start}>
@@ -204,6 +209,12 @@ export default async function MyProjectPage({
                 </Link>
               </p>
             </Card>
+
+            <p>
+              <Link href={`/${locale}/financement`} className="text-sm font-semibold text-brand underline underline-offset-4">
+                {t.bank.boardCta}
+              </Link>
+            </p>
 
             {draft && (
               <Card title={c.send} hint={c.sendHint}>

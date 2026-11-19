@@ -26,6 +26,11 @@ export default function ModelCard({ model, locale, t }: { model: HouseModel; loc
       </div>
       <div className="flex flex-1 flex-col p-4">
         <h3 className="display text-lg font-bold text-brand">{title}</h3>
+        {model.architect_name && (
+          <p className="mt-0.5 text-xs font-semibold text-gold">
+            {t.archi.designedBy}: {model.architect_name}
+          </p>
+        )}
         <p className="mt-1 text-sm text-muted">
           {(t.requests.types as Record<string, string>)[model.housing_type] ?? model.housing_type}
           {model.bedrooms !== null && (

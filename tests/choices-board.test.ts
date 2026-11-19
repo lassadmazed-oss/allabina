@@ -154,7 +154,9 @@ describe('«مشروعي»: ما لا اختيار فيه + اختياراته',
       expect(body, name).not.toMatch(/str\(form, '(project_id|citizen_id|price|amount|total)'\)/)
     }
     const choose = bodyOf(actions, 'chooseArticleAction')
-    expect(choose).toContain('getMyDraft(session.citizenId)')
+    // السلّة تُفتح بأوّل اختيار (19/11/2026): تُقرأ من الجلسة أو تُنشأ لصاحب الجلسة — لا لغيره
+    expect(choose).toContain('ensureDraft(session.citizenId)')
+    expect(actions).toMatch(/async function ensureDraft\(citizenId: string\)[\s\S]*?getMyDraft\(citizenId\)[\s\S]*?citizen_id: citizenId, details_confirmed: false/)
     expect(choose).toContain('getCatalogueByIds([articleId])')
     expect(bodyOf(actions, 'chooseArchitectAction')).toContain("eq('trade', 'architecte')")
     // لا معرّف مشروع في عنوان صفحته

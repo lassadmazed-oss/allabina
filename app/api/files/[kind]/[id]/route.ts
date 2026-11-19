@@ -2,6 +2,7 @@ import { getSession, type Session } from '@/lib/auth'
 import { isFinancialDocument } from '@/lib/citizens'
 import { extensionOf, type FileMime } from '@/lib/files'
 import { isUuid } from '@/lib/form'
+import { getSiteAccess } from '@/lib/site-queries'
 import { readStored } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
 
@@ -19,6 +20,8 @@ import { sb } from '@/lib/supabase'
  * - وثائق المشاريع (/api/files/project/…): للموظّفين وحدهم.
  * - صورة عرض سكني منشور (/api/files/offer/…): للعموم — هي واجهة الموقع.
  * - صورة نموذج مسكن منشور (/api/files/model/…): للعموم كذلك.
+ * - صورة حضيرة (/api/files/site/…): لفريق الحضيرة ولمن يدير الحضائر؛ وللعموم متى
+ *   اختيرت لقصّة نجاح منشورة.
  */
 
 const notFound = () => new Response(null, { status: 404 })
@@ -75,12 +78,16 @@ export async function GET(_request: Request, { params }: { params: Promise<{ kin
   // والمسودّة والمؤرشَف لمن يدير النماذج. الصورة لا تتبدّل تحت نفس المعرّف.
   if (kind === 'model') {
     if (!isUuid(id)) return notFound()
-    const { data: image } = await sb().from('house_model_images').select('id, storage_path, mime, house_models(status)').eq('id', id).maybeSingle()
+    const { data: image } = await sb().from('house_model_images').select('id, storage_path, mime, house_models(status, architect_id)').eq('id', id).maybeSingle()
     if (!image) return notFound()
-    const published = (image.house_models as unknown as { status: string } | null)?.status === 'published'
+    const model = image.house_models as unknown as { status: string; architect_id: string | null } | null
+    const published = model?.status === 'published'
     if (!published) {
+      // قبل النشر: من يدير النماذج، والمعماري صاحب التصميم — ولا أحد غيرهما
       const viewer = await getSession()
-      if (!viewer || viewer.kind !== 'staff' || !viewer.permissions.has('citizens.manage')) return notFound()
+      const owner = viewer?.kind === 'supplier' && !!viewer.supplierId && viewer.supplierId === model?.architect_id
+      const staff = viewer?.kind === 'staff' && viewer.permissions.has('citizens.manage')
+      if (!owner && !staff) return notFound()
     }
     const blob = await readStored('model', image.storage_path)
     if (!blob) return notFound()
@@ -109,6 +116,24 @@ export async function GET(_request: Request, { params }: { params: Promise<{ kin
     if (!blob) return notFound()
     const mime = media.mime as FileMime
     return fileResponse(blob, mime, `partenaire-${media.id.slice(0, 8)}.${extensionOf(mime)}`, published ? 'public, max-age=86400' : 'private, no-store')
+  }
+
+  // صورة حضيرة: للعموم متى اختيرت لقصّة نجاح منشورة. غير ذلك: لفريق هذه الحضيرة ولمن يدير
+  // الحضائر — وصورة حضيرةِ غيره «غير موجودة».
+  if (kind === 'site') {
+    if (!isUuid(id)) return notFound()
+    const { data: media } = await sb().from('site_media').select('id, project_id, storage_path, mime, in_story').eq('id', id).eq('kind', 'photo').maybeSingle()
+    if (!media?.storage_path) return notFound()
+    const { data: story } = media.in_story ? await sb().from('success_stories').select('status').eq('project_id', media.project_id).maybeSingle() : { data: null }
+    const published = media.in_story === true && story?.status === 'published'
+    if (!published) {
+      const viewer = await getSession()
+      if (!viewer || !(await getSiteAccess(viewer, media.project_id))) return notFound()
+    }
+    const blob = await readStored('site', media.storage_path)
+    if (!blob) return notFound()
+    const mime = (media.mime ?? 'image/jpeg') as FileMime
+    return fileResponse(blob, mime, `chantier-${media.id.slice(0, 8)}.${extensionOf(mime)}`, published ? 'public, max-age=86400' : 'private, max-age=600')
   }
 
   const session = await getSession()

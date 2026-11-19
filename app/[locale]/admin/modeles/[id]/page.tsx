@@ -2,14 +2,15 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import ModelForm from '@/components/ModelForm'
 import { OfferStatusPill } from '@/components/status'
-import { Card, Empty, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnSmall, inputCls } from '@/components/ui'
-import { deleteModelImageAction, setModelStatusAction, uploadModelImageAction } from '@/lib/actions/models'
+import { Banner, Card, Empty, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnSmall, inputCls } from '@/components/ui'
+import { deleteModelImageAction, refuseModelProposalAction, setModelStatusAction, uploadModelImageAction } from '@/lib/actions/models'
 import { requireStaff } from '@/lib/auth'
 import { ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getModelById } from '@/lib/model-queries'
-import { MODEL_IMAGE_KINDS } from '@/lib/models'
+import { MODEL_IMAGE_KINDS, designState } from '@/lib/models'
+import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).models.adminTitle }
@@ -36,6 +37,11 @@ export default async function ModelAdminPage({
   const model = await getModelById(id)
   if (!model) notFound()
   const kinds = t.models.kinds as Record<string, string>
+  // من يُنسب إليه التصميم: شركاء مهنتهم «معماري»
+  const { data: architectRows } = await sb().from('suppliers').select('id, company_name').eq('trade', 'architecte').neq('status', 'suspended').order('company_name')
+  const architects = (architectRows ?? []) as { id: string; company_name: string }[]
+  // تصميمٌ بعثه معماري وينتظر: يُنشر من هنا، أو يُردّ له بسبب
+  const proposal = !!model.architect_id && designState(model) === 'pending'
 
   const Move = ({ to, label, cls }: { to: string; label: string; cls: string }) => (
     <form action={setModelStatusAction}>
@@ -73,6 +79,29 @@ export default async function ModelAdminPage({
           </Link>
         )}
       </div>
+
+      {model.architect_name && (
+        <p className="mb-4 text-sm text-ink-soft">
+          {t.archi.author}: <strong className="text-brand">{model.architect_name}</strong>
+        </p>
+      )}
+      {proposal && (
+        <div className="mb-5 grid gap-3 rounded-xl border border-warn/30 bg-warn-soft p-4">
+          <Banner tone="warn">{t.archi.proposals}</Banner>
+          {canManage && (
+            <form action={refuseModelProposalAction} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="id" value={id} />
+              <Field label={t.archi.refuseReason}>
+                <input id="refuse-reason" name="reason" required minLength={3} maxLength={400} className={inputCls} />
+              </Field>
+              <button type="submit" className={btnDanger}>
+                {t.archi.refuse}
+              </button>
+            </form>
+          )}
+        </div>
+      )}
 
       <Card title={t.models.images} hint={t.models.imagesHint}>
         <div id="images" className="scroll-mt-4">
@@ -129,7 +158,7 @@ export default async function ModelAdminPage({
 
       <Card title={t.common.edit} className="mt-5">
         <fieldset disabled={!canManage} className="min-w-0">
-          <ModelForm locale={locale} t={t} model={model} />
+          <ModelForm locale={locale} t={t} model={model} architects={architects} />
         </fieldset>
       </Card>
     </>

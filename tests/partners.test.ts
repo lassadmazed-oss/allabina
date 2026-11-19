@@ -124,15 +124,20 @@ describe('الظهور: حساب مفعَّل + باك جارٍ اليوم', () 
   })
 
   it('المهن: نفس القائمة في الشفرة وقيد القاعدة والنصوص', () => {
-    const list = SQL.match(/check \(trade in \(([\s\S]*?)\)\)/)
+    // القيد أُعيدت كتابته يوم زيدت مهنة «بنك» (19/11/2026): القائمة الجارية في ذاك الترحيل
+    const list = read('supabase/migrations/20261124090000_architectes_banques.sql').match(/check \(trade in \(([\s\S]*?)\)\)/)
     expect(list).toBeTruthy()
     expect([...list![1].matchAll(/'([a-z]+)'/g)].map((m) => m[1])).toEqual([...TRADES])
+    // ولا مهنة سُحبت: كلّ ما كان في القيد الأوّل باقٍ
+    const first = SQL.match(/check \(trade in \(([\s\S]*?)\)\)/)
+    for (const m of first![1].matchAll(/'([a-z]+)'/g)) expect(TRADES as readonly string[], m[1]).toContain(m[1])
     for (const trade of TRADES) {
       expect(ar.partners.trades[trade], trade).toBeTruthy()
       expect(fr.partners.trades[trade], trade).toBeTruthy()
     }
     expect(isTrade('architecte')).toBe(true)
-    expect(isTrade('banque')).toBe(false)
+    expect(isTrade('banque')).toBe(true)
+    expect(isTrade('notaire')).toBe(false)
   })
 
   it('رابط الشريك من مرجعه، ولا شيء آخر يُقبل في العنوان', () => {
@@ -171,7 +176,7 @@ describe('طلب الاتّصال من زائرٍ بلا حساب', () => {
   const body = bodyOf('sendPartnerLeadAction')
 
   it('لا يُكتب إلّا لشريكٍ ظاهر، برقمٍ مضبوط ونصٍّ مقصوص', () => {
-    expect(body).toContain("from('partner_directory').select('supplier_id').eq('ref', ref)")
+    expect(body).toContain("from('partner_directory').select('supplier_id, trade').eq('ref', ref)")
     expect(body).toContain('normalizePhone(')
     expect(body).toMatch(/slice\(0, 600\)/)
     expect(body).toMatch(/slice\(0, 120\)/)

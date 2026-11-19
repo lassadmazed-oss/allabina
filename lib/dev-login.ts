@@ -24,7 +24,12 @@ export const DEV_ACCOUNTS: readonly DevAccount[] = [
   { id: 'finance', login: 'finance@labina.test', ar: 'المالية', fr: 'Finance' },
   { id: 'ingenieur', login: 'ingenieur@labina.test', ar: 'المهندس', fr: 'Ingénieur' },
   { id: 'commercial', login: 'commercial@labina.test', ar: 'العون التجاري', fr: 'Commercial' },
+  { id: 'chefprojet', login: 'chefprojet@labina.test', ar: 'رئيس مشروع', fr: 'Chef de projet' },
+  { id: 'chantier', login: 'chantier@labina.test', ar: 'رئيس حضيرة', fr: 'Chef de chantier' },
+  { id: 'architecte', login: 'architecte@labina.test', ar: 'المعمارية', fr: 'Architecte' },
   { id: 'fournisseur', login: 'fournisseur@labina.test', ar: 'مزوّد', fr: 'Fournisseur' },
+  { id: 'cabinet', login: 'cabinet@labina.test', ar: 'مكتب معماري', fr: 'Cabinet d’architecte' },
+  { id: 'banque', login: 'banque@labina.test', ar: 'بنك', fr: 'Banque' },
   { id: 'citoyen', login: '29000001', ar: 'مواطن', fr: 'Citoyen' },
 ]
 

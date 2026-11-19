@@ -12,8 +12,8 @@ import { PERMISSIONS, ROLES, ROLE_MATRIX, STAFF_ROLES, isPermission, permissions
  * الفضاءات لا تتداخل.
  */
 
-// البذرة موزَّعة على ترحيلين: المرحلة 1 ثمّ صلاحيات المرحلة 2
-const seeds = ['20261117090200_reference_data.sql', '20261117110000_construction.sql', '20261118090000_gestion.sql', '20261118100000_citoyens.sql'].map((f) =>
+// البذرة موزَّعة على ترحيلات: المرحلة 1، صلاحيات المراحل 2–4، ثمّ أدوار الميدان وصلاحيات الحضائر
+const seeds = ['20261117090200_reference_data.sql', '20261117110000_construction.sql', '20261118090000_gestion.sql', '20261118100000_citoyens.sql', '20261123090000_chantiers.sql'].map((f) =>
   readFileSync(`supabase/migrations/${f}`, 'utf8')
 )
 
@@ -235,6 +235,14 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       removePartnerPhotoAction: 'requireSupplier(locale)',
       requestPackAction: 'requireSupplier(locale)',
       markLeadsSeenAction: 'requireSupplier(locale)',
+      // المعماري في الصدارة (19/11/2026): شعار الشريك، وتصاميم المعماري باسمه
+      uploadPartnerLogoAction: 'requireSupplier(locale)',
+      removePartnerLogoAction: 'requireSupplier(locale)',
+      saveMyModelAction: 'requireSupplier(locale)',
+      uploadMyModelImageAction: 'requireSupplier(locale)',
+      deleteMyModelImageAction: 'requireSupplier(locale)',
+      submitMyModelAction: 'requireSupplier(locale)',
+      refuseModelProposalAction: "requireStaff(locale, 'citizens.manage')",
       // كاتالوج الاختيارات (المرحلة 2)
       saveArticleAction: 'requireSupplier(locale)',
       setArticleArchivedAction: 'requireSupplier(locale)',
@@ -250,6 +258,29 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       sendBoardAction: 'requireCitizen(locale)',
       // من الاختيارات إلى الديفي (المرحلة 4)
       boardToEstimateAction: "requireStaff(locale, 'estimates.manage')",
+      // متابعة الحضيرة: الفريق والمهامّ والقصّة لمن يدير؛ تقرير اليوم وصوره لمن يعمل؛
+      // المصادقة (المصاريف تدخل الدفتر) والنشر لمن يصادق
+      addSiteMemberAction: "requireStaff(locale, 'sites.manage')",
+      removeSiteMemberAction: "requireStaff(locale, 'sites.manage')",
+      saveSiteTaskAction: "requireStaff(locale, 'sites.manage')",
+      assignSiteTaskAction: "requireStaff(locale, 'sites.manage')",
+      loadPhaseTasksAction: "requireStaff(locale, 'sites.manage')",
+      deleteSiteTaskAction: "requireStaff(locale, 'sites.manage')",
+      setSiteTaskStatusAction: "requireStaff(locale, 'sites.work')",
+      setPhaseProgressAction: "requireStaff(locale, 'sites.manage')",
+      saveReportDayAction: "requireStaff(locale, 'sites.work')",
+      saveReportCrewAction: "requireStaff(locale, 'sites.work')",
+      addReportCostAction: "requireStaff(locale, 'sites.work')",
+      removeReportCostAction: "requireStaff(locale, 'sites.work')",
+      uploadSitePhotosAction: "requireStaff(locale, 'sites.work')",
+      addSiteVideoAction: "requireStaff(locale, 'sites.work')",
+      removeSiteMediaAction: "requireStaff(locale, 'sites.work')",
+      submitSiteReportAction: "requireStaff(locale, 'sites.work')",
+      returnSiteReportAction: "requireStaff(locale, 'sites.validate')",
+      validateSiteReportAction: "requireStaff(locale, 'sites.validate')",
+      saveStoryAction: "requireStaff(locale, 'sites.manage')",
+      setStoryMediaAction: "requireStaff(locale, 'sites.manage')",
+      publishStoryAction: "requireStaff(locale, 'sites.validate')",
     }
     const seen: string[] = []
     for (const f of files.filter((p) => p.replace(/\\/g, '/').startsWith('lib/actions/'))) {

@@ -1,0 +1,186 @@
+import { headers } from 'next/headers'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import PublicHeader from '@/components/PublicHeader'
+import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
+import { getSession } from '@/lib/auth'
+import { formatDate, formatNumber } from '@/lib/format'
+import { CODE_PATTERN } from '@/lib/form'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { getPhases, getPublishedStory, getStoryMedia } from '@/lib/site-queries'
+import { byPhase } from '@/lib/sites'
+
+const origin = async (): Promise<string> => {
+  const h = await headers()
+  return `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('host') ?? ''}`
+}
+
+/** العنوان والصورة لمن يشارك الرابط على فيسبوك أو واتساب */
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }) {
+  const { locale: rawLocale, slug } = await params
+  const locale = toLocale(rawLocale)
+  const t = getDict(locale)
+  const story = CODE_PATTERN.test(slug) ? await getPublishedStory(slug) : null
+  if (!story) return { title: t.stories.title }
+  const title = locale === 'fr' ? story.title_fr : story.title_ar
+  const description = (locale === 'fr' ? story.summary_fr : story.summary_ar)?.slice(0, 200) ?? t.stories.lede
+  const base = await origin()
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: 'article',
+      url: `${base}/${locale}/realisations/${story.slug}`,
+      images: story.cover ? [{ url: `${base}/api/files/site/${story.cover}` }] : [],
+    },
+  }
+}
+
+/**
+ * قصّة نجاح منشورة: الدار من أوّل نهار، مرحلةً بمرحلة، بالصور التي اختارتها الإدارة.
+ * قصّة غير منشورة = صفحة غير موجودة. ما يُعرض: عنوان القصّة، نوع البناء، مساحته،
+ * طوابقه وولايته — لا اسم المشروع الداخلي، لا عنوانه، لا حريفه، لا مبلغ.
+ */
+export default async function StoryPage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
+  const { locale: rawLocale, slug } = await params
+  const locale = toLocale(rawLocale)
+  const t = getDict(locale)
+  if (!CODE_PATTERN.test(slug)) notFound()
+  const story = await getPublishedStory(slug)
+  if (!story) notFound()
+
+  const [session, media, phases, base] = await Promise.all([getSession(), getStoryMedia(story.project_id), getPhases(), origin()])
+  const title = locale === 'fr' ? story.title_fr : story.title_ar
+  const summary = locale === 'fr' ? story.summary_fr : story.summary_ar
+  const photos = media.filter((m) => m.kind === 'photo')
+  const videos = media.filter((m) => m.kind === 'video')
+  const photosOf = byPhase(photos)
+  const sections = [...phases.map((p) => ({ code: p.code, name: nameOf(locale, p) })), { code: '', name: '' }].filter((s) => (photosOf.get(s.code) ?? []).length > 0)
+  const area = story.project.built_area_m2
+  const url = `${base}/${locale}/realisations/${story.slug}`
+
+  const facts: [string, React.ReactNode][] = [
+    [t.stories.type, nameOf(locale, story.project.project_types)],
+    [
+      t.stories.area,
+      <>
+        <span className="num">{formatNumber(area, Number.isInteger(area) ? 0 : 2)}</span> {t.projects.squareMeters}
+      </>,
+    ],
+    [t.stories.floors, <span className="num">{formatNumber(story.project.floors)}</span>],
+    [t.stories.where, nameOf(locale, story.project.governorates)],
+  ]
+
+  return (
+    <div className="min-h-dvh bg-canvas">
+      <PublicHeader locale={locale} t={t} session={session} path={`/realisations/${story.slug}`} />
+
+      <main>
+        <section className="border-b border-line bg-surface">
+          <div className={`mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:py-10 ${story.cover ? 'lg:grid-cols-2 lg:items-center' : ''}`}>
+            <div className="min-w-0">
+              <Link href={`/${locale}/realisations`} className="text-sm font-semibold text-gold underline-offset-4 hover:underline">
+                {t.stories.title}
+              </Link>
+              <h1 className="display mt-2 text-3xl font-extrabold text-brand sm:text-4xl">{title}</h1>
+              {summary && <p className="mt-3 max-w-2xl leading-8 whitespace-pre-line text-ink-soft">{summary}</p>}
+              <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {facts.map(([label, value]) => (
+                  <div key={label} className="rounded-xl border border-line bg-canvas px-3 py-2.5">
+                    <dt className="text-xs text-muted">{label}</dt>
+                    <dd className="mt-0.5 text-sm font-bold text-brand">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+            {story.cover && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={`/api/files/site/${story.cover}`} alt={title} className="aspect-[4/3] w-full rounded-2xl border border-line bg-surface-2 object-cover" />
+            )}
+          </div>
+        </section>
+
+        <div className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
+          <h2 className="display text-xl font-bold text-brand sm:text-2xl">{t.stories.timeline}</h2>
+          <ol className="mt-5 grid gap-8">
+            {sections.map((section, i) => {
+              const list = photosOf.get(section.code) ?? []
+              return (
+                <li key={section.code || 'none'} className="border-s-2 border-gold-light ps-4 sm:ps-6">
+                  {section.name && (
+                    <h3 className="display flex items-center gap-3 text-lg font-bold text-brand">
+                      <span className="num grid size-8 shrink-0 place-items-center rounded-full bg-gold-soft text-sm font-extrabold text-gold">{i + 1}</span>
+                      {section.name}
+                    </h3>
+                  )}
+                  <ul className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3">
+                    {list.map((m) => (
+                      <li key={m.id}>
+                        <figure className="overflow-hidden rounded-xl border border-line bg-surface">
+                          <a href={`/api/files/site/${m.id}`} target="_blank" rel="noopener" className="block">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={`/api/files/site/${m.id}`} alt={m.caption ?? title} loading="lazy" decoding="async" className="aspect-[4/3] w-full bg-surface-2 object-cover" />
+                          </a>
+                          <figcaption className="flex flex-wrap items-baseline justify-between gap-x-3 px-3 py-2 text-xs text-muted">
+                            {m.caption && <span className="text-ink-soft">{m.caption}</span>}
+                            <span>{formatDate(m.taken_on)}</span>
+                          </figcaption>
+                        </figure>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              )
+            })}
+          </ol>
+
+          {videos.length > 0 && (
+            <section className="mt-10">
+              <h2 className="display text-xl font-bold text-brand sm:text-2xl">{t.stories.videos}</h2>
+              <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {videos.map((v) => (
+                  <li key={v.id}>
+                    <a
+                      href={v.video_url ?? '#'}
+                      target="_blank"
+                      rel="noopener noreferrer nofollow"
+                      className="flex items-center gap-3 rounded-xl bg-brand-deep px-4 py-4 text-white transition hover:brightness-110"
+                    >
+                      <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-gold-light text-lg text-brand-deep">
+                        ▶
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-sm font-bold">{v.caption ?? t.chantier.watchVideo}</span>
+                        <span className="text-xs text-white/70">{formatDate(v.taken_on)}</span>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <section className="mt-10 flex flex-wrap items-center gap-3 border-t border-line pt-6">
+            <span className="text-sm font-semibold text-ink-soft">{t.stories.share}</span>
+            <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`} target="_blank" rel="noopener noreferrer" className={btnPrimary}>
+              {t.chantier.shareFacebook}
+            </a>
+            <a href={`https://wa.me/?text=${encodeURIComponent(`${title} ${url}`)}`} target="_blank" rel="noopener noreferrer" className={btnGhost}>
+              {t.chantier.shareWhatsapp}
+            </a>
+          </section>
+
+          <section className="mt-8 rounded-2xl bg-brand-deep px-5 py-8 text-center text-white sm:px-8">
+            <h2 className="display text-xl font-bold sm:text-2xl">{t.stories.ctaTitle}</h2>
+            <p className="mx-auto mt-2 max-w-xl text-sm text-white/80">{t.stories.ctaLede}</p>
+            <Link href={`/${locale}/simulateur`} className={`${btnGold} mt-5 min-h-12 px-6 text-base`}>
+              {t.stories.cta}
+            </Link>
+          </section>
+        </div>
+      </main>
+    </div>
+  )
+}
