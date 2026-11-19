@@ -4,7 +4,9 @@ import PublicHeader from '@/components/PublicHeader'
 import { Pill, btnGhost, btnGold, tdCls, thCls } from '@/components/ui'
 import { getSession } from '@/lib/auth'
 import { dimensionsCm } from '@/lib/construction'
+import StoryCard from '@/components/StoryCard'
 import { getMethodDetail } from '@/lib/construction-queries'
+import { getStoriesByMethod } from '@/lib/site-queries'
 import { formatDate, formatNumber, formatPercent, formatQuantity, ltr } from '@/lib/format'
 import { CODE_PATTERN } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -28,7 +30,7 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
   const t = getDict(locale)
   const b = t.build
   if (!CODE_PATTERN.test(code)) notFound()
-  const [session, detail] = await Promise.all([getSession(), getMethodDetail(code)])
+  const [session, detail, stories] = await Promise.all([getSession(), getMethodDetail(code), getStoriesByMethod(code)])
   if (!detail) notFound()
   const { method, history, constraints, offerings } = detail
 
@@ -83,6 +85,21 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
             <p className="mt-2 max-w-3xl text-sm leading-8 whitespace-pre-line text-ink-soft">{principle}</p>
           </section>
         )}
+
+        {/* العرض الحقيقي: حضائر بُنيت بهذه الطريقة، بصورها مرحلةً مرحلة */}
+        <section id="demo" className="mt-8">
+          <h2 className="display text-xl font-bold text-brand">{b.storiesTitle}</h2>
+          <p className="mt-1 text-sm text-ink-soft">{b.storiesLede}</p>
+          {stories.length === 0 ? (
+            <p className="mt-3 rounded-xl border border-dashed border-line-strong bg-surface px-4 py-3 text-sm text-muted">{b.storiesEmpty}</p>
+          ) : (
+            <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {stories.map((s) => (
+                <StoryCard key={s.project_id} story={s} locale={locale} t={t} />
+              ))}
+            </div>
+          )}
+        </section>
 
         {/* ── من أين جاءت: كلّ محطّة بمرجعها ── */}
         {history.length > 0 && (

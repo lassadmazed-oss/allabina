@@ -37,8 +37,9 @@ const DATA: EmailData = {
 }
 
 describe('كلّ رسالة تحمل ملخّصها كاملاً، باللغتين', () => {
-  it('عشرة أنواع، ولكلٍّ اسمٌ عند الفريق باللغتين — ونفس القائمة في قيد القاعدة', () => {
-    const list = SQL.match(/check \(kind in \(([\s\S]*?)\)\)/)
+  it('أحد عشر نوعاً، ولكلٍّ اسمٌ عند الفريق باللغتين — ونفس القائمة في قيد القاعدة', () => {
+    // القيد أُعيدت كتابته يوم زيد تنبيه «طلب مهني»: القائمة الجارية في ذاك الترحيل
+    const list = read('supabase/migrations/20261128090000_pros_bannieres.sql').match(/check \(kind in \(([\s\S]*?)\)\)/)
     expect([...list![1].matchAll(/'([a-z_.]+)'/g)].map((m) => m[1]).sort()).toEqual([...EMAIL_KINDS].sort())
     for (const dict of [ar, fr]) for (const kind of EMAIL_KINDS) expect((dict.partners.emKinds as Record<string, string>)[kind], kind).toBeTruthy()
     expect(Object.keys(emailWords('ar')).sort()).toEqual(Object.keys(emailWords('fr')).sort())

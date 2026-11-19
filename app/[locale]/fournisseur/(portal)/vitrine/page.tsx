@@ -1,6 +1,6 @@
 import Link from 'next/link'
-import { Banner, Card, Field, Flash, PageHeader, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
-import { removePartnerLogoAction, removePartnerPhotoAction, savePartnerProfileAction, uploadPartnerLogoAction, uploadPartnerPhotoAction } from '@/lib/actions/partners'
+import { Banner, Card, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { removePartnerLogoAction, removePartnerPhotoAction, saveBannerSloganAction, savePartnerProfileAction, uploadPartnerLogoAction, uploadPartnerPhotoAction } from '@/lib/actions/partners'
 import { requireSupplier } from '@/lib/auth'
 import { formatQuantity } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -30,7 +30,7 @@ export default async function PartnerVitrinePage({
   const session = await requireSupplier(locale)
 
   const [{ data: supplier }, media, pack, logo] = await Promise.all([
-    sb().from('suppliers').select('ref, company_name, trade, presentation, website, status, specialties, experience_years, order_number').eq('id', session.supplierId).maybeSingle(),
+    sb().from('suppliers').select('ref, company_name, trade, presentation, website, status, specialties, experience_years, order_number, banner_text, banner_status, banner_refuse_reason').eq('id', session.supplierId).maybeSingle(),
     getPartnerMedia(session.supplierId),
     getRunningPack(session.supplierId),
     getMyLogo(session.supplierId),
@@ -38,6 +38,8 @@ export default async function PartnerVitrinePage({
   const isArchitect = supplier?.trade === 'architecte'
   const mySpecialties = new Set((supplier?.specialties as string[] | undefined) ?? [])
   const allowed = photoAllowance(pack)
+  const sloganStatus = (['none', 'pending', 'published', 'refused'] as const).find((x) => x === supplier?.banner_status) ?? 'none'
+  const sloganTone = { none: 'gray', pending: 'amber', published: 'green', refused: 'red' } as const
   const visible = !!pack
 
   return (
@@ -195,6 +197,26 @@ export default async function PartnerVitrinePage({
             <Banner tone="info">{t.err.photo_limit}</Banner>
           )}
         </Card>
+
+        {/* «بانيير إشهاري يعرّف بيه»: شعاره واسمه يدوران وحدهما؛ الجملة اختيارية وتنتظر المصادقة */}
+        <div id="banniere" className="scroll-mt-4">
+          <Card title={p.sloganTitle} hint={p.sloganHint}>
+            <p className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+              <Pill tone={sloganTone[sloganStatus]}>{p.sloganStatus[sloganStatus]}</Pill>
+              {sloganStatus === 'refused' && supplier?.banner_refuse_reason && <span className="text-xs text-ink-soft">{supplier.banner_refuse_reason as string}</span>}
+            </p>
+            <form action={saveBannerSloganAction} className="grid gap-3">
+              <input type="hidden" name="locale" value={locale} />
+              <input id="v-slogan" name="banner_text" maxLength={80} defaultValue={(supplier?.banner_text as string | null) ?? ''} aria-label={p.sloganTitle} className={inputCls} />
+              <div className="flex flex-wrap gap-2">
+                <button type="submit" className={btnPrimary}>
+                  {p.sloganSave}
+                </button>
+              </div>
+            </form>
+            {!pack || pack.is_free ? <p className="mt-3 text-xs text-muted">{p.sloganNoBanner}</p> : null}
+          </Card>
+        </div>
       </div>
     </>
   )

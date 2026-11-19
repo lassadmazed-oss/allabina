@@ -18,6 +18,7 @@ export const EMAIL_KINDS = [
   'pack.reminder',
   'team.partner_signup',
   'team.pack_request',
+  'team.pro_application',
   'team.test',
 ] as const
 export type EmailKind = (typeof EMAIL_KINDS)[number]
@@ -48,6 +49,9 @@ export type EmailData = {
   daysLeft?: number
   /** انتهى اشتراكه ونزل إلى المستوى المجّاني (لا يغيب) */
   onFree?: boolean
+  /** طلب مهني: ما كتبه عن نفسه */
+  about?: string
+  experience?: number | null
   /** لماذا يُذكَّر: لم يأخذ باكاً قطّ، انتهى اشتراكه، أو يقرب من نهايته */
   reminder?: 'never' | 'ended' | 'ending'
 }
@@ -124,6 +128,15 @@ const AR: Words = {
   teamRequestSubject: 'طلب باك',
   teamRequestIntro: 'شريك طلب باكاً من فضائه وينتظر اتّصالاً:',
   teamRequestNext: 'اتّصل به، أكّد المدّة، ثمّ اشترك له من ورقته: الفاتورة تخرج مع الاشتراك.',
+  teamProSubject: 'مهني يحبّ يخدم',
+  teamProIntro: 'مهني بعث ما يتقنه ليخدم مع اللَّبنة:',
+  teamProNext: 'ادرس طلبه، اتّصل به إن ناسب مشاريعكم، ثمّ سجّل القرار في لوحة الطلبات.',
+  name: 'الاسم',
+  mail: 'البريد',
+  craft: 'الحرفة',
+  experience: 'سنوات الخبرة',
+  about: 'ما كتبه',
+  linkPros: 'طلبات المهنيين',
   testSubject: 'رسالة تجربة من منصّة اللَّبنة',
   testIntro: 'هذه رسالة تجربة: إن وصلتك فالإيميل يخدم، والشركاء ستصلهم رسائل اللَّبنة.',
 }
@@ -197,6 +210,15 @@ const FR: Words = {
   teamRequestSubject: 'Demande de pack',
   teamRequestIntro: 'Un partenaire a demandé un pack depuis son espace et attend un appel :',
   teamRequestNext: 'Appelez-le, confirmez la durée, puis abonnez-le depuis sa fiche : la facture sort avec l’abonnement.',
+  teamProSubject: 'Candidature d’un professionnel',
+  teamProIntro: 'Un professionnel a envoyé son profil pour travailler avec AL LABINA :',
+  teamProNext: 'Étudiez sa demande, appelez-le si son profil convient à vos projets, puis enregistrez la décision dans le tableau des candidatures.',
+  name: 'Nom',
+  mail: 'E-mail',
+  craft: 'Métier',
+  experience: 'Années d’expérience',
+  about: 'Ce qu’il a écrit',
+  linkPros: 'Candidatures',
   testSubject: 'Message de test de la plateforme AL LABINA',
   testIntro: 'Ceci est un message de test : si vous le recevez, l’e-mail fonctionne et les partenaires recevront les messages d’AL LABINA.',
 }
@@ -297,6 +319,22 @@ function docOf(kind: EmailKind, locale: EmailLocale, d: EmailData, site: string)
         recap: [...identity, ...contact, ...pair(w.pack, d.pack)],
         next: [w.teamRequestNext],
         links: [d.supplierId ? [w.linkSheet, `${base}/admin/fournisseurs/${d.supplierId}#pack`] : [w.linkBoard, `${base}/admin/packs`]],
+      }
+    case 'team.pro_application':
+      return {
+        subject: `${w.teamProSubject}: ${d.company}${d.trade ? ` — ${d.trade}` : ''}`,
+        intro: [w.teamProIntro],
+        recap: [
+          ...pair(w.name, d.company),
+          ...pair(w.ref, d.ref),
+          ...pair(w.craft, d.trade),
+          ...(d.experience !== undefined && d.experience !== null ? ([[w.experience, formatQuantity(d.experience)]] as [string, string][]) : []),
+          ...pair(w.phone, d.phone),
+          ...pair(w.mail, d.email),
+          ...pair(w.about, d.about),
+        ],
+        next: [w.teamProNext],
+        links: [[w.linkPros, `${base}/admin/candidatures`]],
       }
     case 'team.test':
       return { subject: w.testSubject, intro: [w.testIntro], recap: [], next: [], links: [[w.linkBoard, `${base}/admin/packs`]] }

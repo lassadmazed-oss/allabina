@@ -90,10 +90,15 @@ describe('الدخول المجّاني: من يظهر، وبأيّ حدود', (
 })
 
 describe('الباك يحكي بلغة كلّ مهنة', () => {
-  it('ثلاثة جماهير: من له قطع في الكاتالوج، المعماري، والبنك', () => {
+  it('أربعة جماهير: المزوّد، المعماري، المعماري الداخلي، والبنك — ولا «مهني» بينها', () => {
+    expect([...PACK_AUDIENCES]).toEqual(['catalogue', 'architect', 'interior', 'bank'])
     expect(packAudience('architecte')).toBe('architect')
+    expect(packAudience('architecteinterieur')).toBe('interior')
     expect(packAudience('banque')).toBe('bank')
-    for (const trade of TRADES.filter((x) => x !== 'architecte' && x !== 'banque')) expect(packAudience(trade), trade).toBe('catalogue')
+    for (const trade of TRADES.filter((x) => x !== 'architecte' && x !== 'architecteinterieur' && x !== 'banque')) expect(packAudience(trade), trade).toBe('catalogue')
+    // «في ليزوفر ما فمّاش مهني»: المزوّد يُسمّى مزوّداً، لا «مزوّد أو حرفي»
+    expect(ar.partners.audiences.catalogue).toBe('مزوّد')
+    expect(JSON.stringify(ar.partners)).not.toContain('حرفي')
     expect(packAudience(null)).toBe('catalogue')
     for (const dict of [ar, fr]) {
       for (const a of PACK_AUDIENCES) {
@@ -107,7 +112,7 @@ describe('الباك يحكي بلغة كلّ مهنة', () => {
   it('المعماري لا يقرأ «قطعاً في الكاتالوج»، والبنك يقرأ طلبات التمويل', () => {
     const benefits = read('components/PackBenefits.tsx')
     expect(benefits).toContain("audience === 'catalogue' && pack.max_articles > 0 && (")
-    expect(benefits).toContain("audience === 'architect' ? p.bArchLeads : audience === 'bank' ? p.bBankLeads : p.bCatLeads")
+    expect(benefits).toContain("audience === 'architect' || audience === 'interior' ? p.bArchLeads : audience === 'bank' ? p.bBankLeads : p.bCatLeads")
     expect(ar.partners.bBankLeads).toContain('التمويل')
     expect(ar.partners.bArchLeads).toContain('الاستشارة')
     // نفس المكوّن في الصفحة العمومية وفي فضاء الشريك

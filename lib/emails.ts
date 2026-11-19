@@ -280,6 +280,23 @@ export async function emailPartnerReminder(supplierId: string, state: { kind: 'n
   })
 }
 
+/** مهني بعث طلبه («مهني تحبّ تخدم؟»): تنبيهٌ للفريق بملخّص ما كتب — صاحب الطلب نفسه لا يُراسَل */
+export async function emailProApplication(applicationId: string): Promise<void> {
+  const to = await teamAddress()
+  if (!to) return
+  const { data } = await sb().from('pro_applications').select('id, ref, full_name, phone, email, craft, craft_other, experience_years, about').eq('id', applicationId).maybeSingle()
+  if (!data) return
+  const row = data as { id: string; ref: string; full_name: string; phone: string; email: string | null; craft: string; craft_other: string | null; experience_years: number | null; about: string }
+  const crafts = ar.pros.crafts as Record<string, string>
+  await sendEmail({
+    kind: 'team.pro_application',
+    to,
+    locale: 'ar',
+    data: { company: row.full_name, ref: row.ref, trade: row.craft === 'autre' && row.craft_other ? row.craft_other : (crafts[row.craft] ?? row.craft), phone: row.phone, email: row.email ?? undefined, experience: row.experience_years, about: row.about.slice(0, 600) },
+    dedupeKey: `team.pro_application:${row.id}`,
+  })
+}
+
 /** رسالة تجربة إلى بريد الفريق: «هل الإيميل يخدم؟» */
 export async function emailTest(actorId: string): Promise<SendOutcome> {
   return sendEmail({ kind: 'team.test', to: await teamAddress(), locale: 'ar', data: { company: '' }, actorId })

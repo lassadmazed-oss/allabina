@@ -137,6 +137,22 @@ export default async function ModelPage({
                 )}
               </section>
             )}
+            {!model.architect_name && (
+              <section id="model-author-example" className="rounded-2xl border border-dashed border-gold-light bg-surface p-5">
+                <p className="flex items-center gap-2 text-xs font-semibold text-gold">
+                  {t.archi.designedBy}
+                  <span className="rounded-full bg-gold-soft px-2 py-0.5 text-[11px] font-bold">{t.archi.exampleTag}</span>
+                </p>
+                <div className="mt-2 flex items-center gap-3">
+                  <PartnerLogo id={null} name="X" />
+                  <p className="display min-w-0 text-lg font-bold text-brand">{t.archi.exampleName}</p>
+                </div>
+                <p className="mt-3 text-xs leading-6 text-ink-soft">{t.archi.exampleNote}</p>
+                <Link href={`/${locale}/packs?metier=architecte`} className="mt-2 inline-block text-sm font-semibold text-brand underline underline-offset-4">
+                  {t.archi.exampleCta}
+                </Link>
+              </section>
+            )}
             <section className="rounded-2xl border border-line bg-surface p-5">
               <dl className="grid gap-2 text-sm">
                 {facts.map(([label, value]) => (

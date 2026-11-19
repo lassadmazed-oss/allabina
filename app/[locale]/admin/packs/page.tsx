@@ -1,12 +1,12 @@
 import Link from 'next/link'
 import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
-import { addPartnerFollowupAction, createPackAction, savePackAction, savePackSettingsAction, sendPartnerReminderAction, sendTestEmailAction } from '@/lib/actions/partners'
+import { addPartnerFollowupAction, createPackAction, decideBannerSloganAction, savePackAction, savePackSettingsAction, sendPartnerReminderAction, sendTestEmailAction } from '@/lib/actions/partners'
 import { emailReady, getLastEmails, getOutbox } from '@/lib/emails'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { todayIso } from '@/lib/form'
 import { getDict, nameOf, toLocale, type Dict } from '@/lib/i18n'
-import { getInvoices, getLaunchOffer, getPackFollowup, getPackSettings, getPacks, type FollowupRow } from '@/lib/partner-queries'
+import { getInvoices, getLaunchOffer, getPackFollowup, getPackSettings, getPacks, getPendingSlogans, type FollowupRow } from '@/lib/partner-queries'
 import { FOLLOWUP_KINDS, INVOICE_STATUSES, TRADES, daysBetween, isTrade, launchOpen, phoneLabel, type Pack } from '@/lib/partners'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -59,7 +59,7 @@ export default async function PacksAdminPage({
   const status = (INVOICE_STATUSES as readonly string[]).includes(sp.statut ?? '') ? sp.statut : undefined
 
   const [packs, settings, offer, invoices] = await Promise.all([getPacks(false), getPackSettings(), getLaunchOffer(), getInvoices({ status })])
-  const [followup, outbox, lastEmails] = await Promise.all([getPackFollowup(settings.renewal_notice_days), getOutbox({ limit: 30 }), getLastEmails()])
+  const [followup, outbox, lastEmails, slogans] = await Promise.all([getPackFollowup(settings.renewal_notice_days), getOutbox({ limit: 30 }), getLastEmails(), getPendingSlogans()])
   // الإيميل: مهيّأ (مفتاح المزوّد في البيئة)؟ ومشغَّل من الإعدادات؟
   const mailConfig = emailReady()
   const mailState = !settings.emails_enabled ? 'off' : mailConfig ? 'ready' : 'missing'
@@ -132,7 +132,7 @@ export default async function PacksAdminPage({
         <Field label={p.maxPhotos}>
           <input id={`pk-photos-${pack.code}`} name="max_photos" inputMode="numeric" dir="ltr" required defaultValue={pack.max_photos} disabled={!canManage} className={inputCls} />
         </Field>
-        <Field label={p.maxArticles}>
+        <Field label={p.maxArticles} hint={p.unlimitedHint}>
           <input id={`pk-articles-${pack.code}`} name="max_articles" inputMode="numeric" dir="ltr" required defaultValue={pack.max_articles} disabled={!canManage} className={inputCls} />
         </Field>
       </div>
@@ -140,6 +140,7 @@ export default async function PacksAdminPage({
         [
           ['shows_phone', p.showsPhone, pack.shows_phone],
           ['featured', p.isFeatured, pack.featured],
+          ...(pack.is_free ? [] : ([['has_banner', p.bBanner, pack.has_banner]] as const)),
           ['is_active', t.common.active, pack.is_active],
         ] as const
       ).map(([name, label, on]) => (
@@ -263,6 +264,48 @@ export default async function PacksAdminPage({
           </Card>
         </div>
 
+        {/* جمل البانيير الإشهاري: لا تظهر في الشريط قبل مصادقة الفريق */}
+        {slogans.length > 0 && (
+          <div id="bannieres" className="scroll-mt-4">
+            <Card title={p.slogansTitle}>
+              <ul className="grid gap-2">
+                {slogans.map((x) => (
+                  <li key={x.id} className="grid gap-2 rounded-lg border border-line p-3 text-sm lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+                    <p className="min-w-0">
+                      <Link href={`/${locale}/admin/fournisseurs/${x.id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
+                        {x.company_name}
+                      </Link>{' '}
+                      <span className="num text-xs text-muted">{ltr(x.ref)}</span>
+                      <span className="mt-0.5 block text-ink">«{x.banner_text}»</span>
+                    </p>
+                    {canManage && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <form action={decideBannerSloganAction}>
+                          <input type="hidden" name="locale" value={locale} />
+                          <input type="hidden" name="supplier_id" value={x.id} />
+                          <input type="hidden" name="decision" value="publish" />
+                          <button type="submit" className={`${btnPrimary} ${btnSmall}`}>
+                            {p.sloganApprove}
+                          </button>
+                        </form>
+                        <form action={decideBannerSloganAction} className="flex items-center gap-1.5">
+                          <input type="hidden" name="locale" value={locale} />
+                          <input type="hidden" name="supplier_id" value={x.id} />
+                          <input type="hidden" name="decision" value="refuse" />
+                          <input name="reason" required minLength={3} maxLength={200} aria-label={p.sloganReason} placeholder={p.sloganReason} className={`${inputCls} w-40`} />
+                          <button type="submit" className={`${btnGhost} ${btnSmall}`}>
+                            {p.sloganRefuse}
+                          </button>
+                        </form>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          </div>
+        )}
+
         <div id="pack-levels" className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
           {packs.map(packForm)}
         </div>
@@ -293,6 +336,7 @@ export default async function PacksAdminPage({
                   [
                     ['shows_phone', p.showsPhone, false],
                     ['featured', p.isFeatured, false],
+                    ['has_banner', p.bBanner, true],
                     ['is_active', t.common.active, true],
                   ] as const
                 ).map(([name, label, on]) => (

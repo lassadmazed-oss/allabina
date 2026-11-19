@@ -7,7 +7,7 @@ import { formatNumber } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getDesignCounts } from '@/lib/model-queries'
 import { getDirectory } from '@/lib/partner-queries'
-import { SPECIALTIES, isSpecialty, partnerSlug } from '@/lib/partners'
+import { ARCHITECT_TRADES, SPECIALTIES, isSpecialty, partnerSlug } from '@/lib/partners'
 import { getGovernorates } from '@/lib/queries'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -29,19 +29,30 @@ export default async function ArchitectsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ specialite?: string; zone?: string }>
+  searchParams: Promise<{ specialite?: string; zone?: string; type?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
   const a = t.archi
-  const specialty = sp.specialite && isSpecialty(sp.specialite) ? sp.specialite : ''
+  // «عندنا المهندس المعماري، وعندنا الأرشيتاكت انتيريور: زادة يظهّر أعماله» — نوعان في نفس الصفحة
+  const kind = sp.type === 'interieur' ? 'architecteinterieur' : 'architecte'
+  // الاختصاصات (فيلات، عمارات، مصحّات…) تخصّ المعماري وحده
+  const specialty = kind === 'architecte' && sp.specialite && isSpecialty(sp.specialite) ? sp.specialite : ''
   const [session, governorates] = await Promise.all([getSession(), getGovernorates()])
   const zone = governorates.some((g) => g.code === sp.zone) ? (sp.zone as string) : ''
-  const architects = await getDirectory({ trade: 'architecte', specialty, governorate: zone })
+  const architects = await getDirectory({ trade: kind, specialty, governorate: zone })
   const designs = await getDesignCounts(architects.map((x) => x.supplier_id))
   const path = `/${locale}/architectes`
-  const link = (s: string) => `${path}${s || zone ? '?' : ''}${s ? `specialite=${s}` : ''}${s && zone ? '&' : ''}${zone ? `zone=${zone}` : ''}`
+  const href = (k: string, s: string) => {
+    const q = new URLSearchParams()
+    if (k === 'architecteinterieur') q.set('type', 'interieur')
+    if (s) q.set('specialite', s)
+    if (zone) q.set('zone', zone)
+    const text = q.toString()
+    return text ? `${path}?${text}` : path
+  }
+  const link = (s: string) => href(kind, s)
 
   return (
     <div className="min-h-dvh bg-canvas">
@@ -71,7 +82,15 @@ export default async function ArchitectsPage({
         </section>
 
         <div className="mx-auto max-w-6xl px-4 py-8">
-          <nav className="flex flex-wrap gap-2" aria-label={a.specialtiesLabel}>
+          <nav id="architect-kinds" className="mb-4 flex flex-wrap gap-2" aria-label={a.kindsLabel}>
+            {ARCHITECT_TRADES.map((k) => (
+              <Link key={k} href={href(k, '')} aria-current={k === kind ? 'true' : undefined} className={`${k === kind ? btnGold : btnGhost} min-h-11 px-5`}>
+                {a.kinds[k]}
+              </Link>
+            ))}
+          </nav>
+
+          <nav className={`flex flex-wrap gap-2 ${kind === 'architecte' ? '' : 'hidden'}`} aria-label={a.specialtiesLabel}>
             <Link href={link('')} className={`${chip} ${specialty === '' ? 'border-brand bg-brand text-white' : 'border-line-strong bg-surface text-ink hover:border-brand'}`}>
               {a.anySpecialty}
             </Link>
@@ -83,6 +102,7 @@ export default async function ArchitectsPage({
           </nav>
 
           <form method="get" action={path} className="mt-3 flex flex-wrap items-center gap-2">
+            {kind === 'architecteinterieur' && <input type="hidden" name="type" value="interieur" />}
             {specialty && <input type="hidden" name="specialite" value={specialty} />}
             <select name="zone" defaultValue={zone} aria-label={t.suppliers.governorate} className={`${inputCls} w-auto`}>
               <option value="">{t.partners.anyZone}</option>
@@ -99,7 +119,7 @@ export default async function ArchitectsPage({
 
           {architects.length === 0 ? (
             <div className="mt-6">
-              <Empty>{a.empty}</Empty>
+              <Empty>{kind === 'architecte' ? a.empty : a.emptyInterior}</Empty>
             </div>
           ) : (
             <ul id="architects" className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

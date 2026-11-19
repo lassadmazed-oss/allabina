@@ -71,6 +71,44 @@ h1, h2, h3, .display {
   border-collapse: collapse;
 }
 
+/* ── الشريط الإشهاري الدوّار (components/BannerStrip.tsx) ── */
+.banner-strip {
+  overflow: hidden;
+}
+.banner-track {
+  display: flex;
+  width: max-content;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  animation: banner-roll-ltr 60s linear infinite;
+}
+[dir='rtl'] .banner-track {
+  animation-name: banner-roll-rtl;
+}
+.banner-strip:hover .banner-track,
+.banner-strip:focus-within .banner-track {
+  animation-play-state: paused;
+}
+/* القائمة منسوخة مرّتين: نصف العرض = دورة كاملة */
+@keyframes banner-roll-ltr {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes banner-roll-rtl {
+  to {
+    transform: translateX(50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .banner-strip {
+    overflow-x: auto;
+  }
+  .banner-track {
+    animation: none;
+  }
+}
+
 /* ── الطباعة: الديفي وحده على الورقة (A4)، بلا قائمة ولا أزرار ── */
 @page {
   size: A4;

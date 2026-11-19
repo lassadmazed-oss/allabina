@@ -203,6 +203,19 @@ export async function GET(_request: Request, { params }: { params: Promise<{ kin
     return fileResponse(blob, mime, `piece-${doc.id.slice(0, 8)}.${extensionOf(mime)}`, 'private, no-store')
   }
 
+  // ملفّ طلب مهني («مهني تحبّ تخدم؟»): للفريق وحده. المزوّد والمواطن لا يصلانه أبداً،
+  // وصاحب الطلب نفسه بلا حساب: ما بعثه لا يُقرأ من الخارج.
+  if (kind === 'candidature') {
+    if (!isUuid(id)) return notFound()
+    if (session.kind !== 'staff' || !session.permissions.has('suppliers.read')) return notFound()
+    const { data: doc } = await sb().from('pro_applications').select('id, ref, cv_path, cv_mime').eq('id', id).maybeSingle()
+    if (!doc?.cv_path) return notFound()
+    const blob = await readStored('candidature', doc.cv_path as string)
+    if (!blob) return notFound()
+    const mime = doc.cv_mime as FileMime
+    return fileResponse(blob, mime, `candidature-${String(doc.ref).toLowerCase()}.${extensionOf(mime)}`, 'private, no-store')
+  }
+
   // وثائق المشروع وعملياته (فواتير، إثباتات دفع…): للموظّفين وحدهم، بصلاحية
   // الشراءات أو الميزانية. المزوّد والمواطن لا يصلانها أبداً (§10.3).
   if (kind === 'project') {

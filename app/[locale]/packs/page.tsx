@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 /** المهنة التي تمثّل كلّ جمهور في العنوان وفي نموذج التسجيل */
-const TRADE_OF: Record<PackAudience, Trade | null> = { catalogue: null, architect: 'architecte', bank: 'banque' }
+const TRADE_OF: Record<PackAudience, Trade | null> = { catalogue: null, architect: 'architecte', interior: 'architecteinterieur', bank: 'banque' }
 const COLUMNS: Record<number, string> = { 1: '', 2: 'md:grid-cols-2', 3: 'md:grid-cols-3', 4: 'md:grid-cols-2 xl:grid-cols-4' }
 
 /**
@@ -112,6 +112,14 @@ export default async function PacksPage({ params, searchParams }: { params: Prom
             </li>
           ))}
         </ul>
+
+        {/* «في ليزوفر ما فمّاش مهني»: من يبحث عن عمل لا يشري باكاً — يبعث طلبه للإدارة */}
+        <p id="packs-pros" className="mt-6 rounded-xl border border-dashed border-line-strong bg-surface px-4 py-3 text-sm text-ink-soft">
+          {t.pros.packsNote}{' '}
+          <Link href={`/${locale}/professionnels`} className="font-semibold text-brand underline underline-offset-4">
+            {t.pros.cta}
+          </Link>
+        </p>
 
         <section className="mt-8 rounded-2xl border border-line bg-surface p-5">
           <h2 className="display text-lg font-bold text-brand">{p.howTitle}</h2>

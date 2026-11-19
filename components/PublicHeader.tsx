@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import BannerStrip from '@/components/BannerStrip'
 import { logoutAction } from '@/lib/actions/auth'
 import { homeOf, type Session } from '@/lib/auth'
 import { countMyChoices } from '@/lib/board-queries'
@@ -26,6 +27,7 @@ export default async function PublicHeader({
   // «كلّ ما يختارو يمشيلو للباني نتاعو»: السلّة ظاهرة للحريف في كلّ صفحة، بعدد قطعها
   const basket = session?.kind === 'citizen' && session.citizenId ? await countMyChoices(session.citizenId) : null
   return (
+    <>
     <header className="border-b border-line bg-surface">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4">
         <Link href={`/${locale}`} className="display text-2xl font-extrabold text-brand">
@@ -96,5 +98,8 @@ export default async function PublicHeader({
         </nav>
       </div>
     </header>
+      {/* «بانيير إشهاري، ديما موجود، رولون»: تحت الرأس في كلّ صفحة عمومية. بلا بانيير بعد، الدعوة تظهر في الأولى والدليل والباكات */}
+      <BannerStrip locale={locale} t={t} invite={path === '' || path === '/partenaires' || path === '/packs'} />
+    </>
   )
 }

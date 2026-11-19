@@ -409,6 +409,18 @@ export async function getPublishedStories(limit = 60): Promise<PublicStory[]> {
   return withCover((data ?? []) as unknown as StoryJoin[])
 }
 
+/**
+ * قصص منشورة لحضائر بُنيت بطريقة معيّنة — «نعملو ديمونستراسيون حقيقية … يشوفها كيفاش يتبنى»
+ * (صاحب المشروع، 19/11/2026). الحضيرة الحقيقية هي العرض: صورها يوماً بيوم، من تقاريرها.
+ */
+export async function getStoriesByMethod(methodCode: string, limit = 6): Promise<PublicStory[]> {
+  const { data: projects } = await sb().from('projects').select('id').eq('construction_method', methodCode).limit(500)
+  const ids = ((projects ?? []) as { id: string }[]).map((p) => p.id)
+  if (ids.length === 0) return []
+  const { data } = await sb().from('success_stories').select(STORY_PUBLIC).eq('status', 'published').in('project_id', ids).order('published_at', { ascending: false }).limit(limit)
+  return withCover((data ?? []) as unknown as StoryJoin[])
+}
+
 export async function getPublishedStory(slug: string): Promise<PublicStory | null> {
   const { data } = await sb().from('success_stories').select(STORY_PUBLIC).eq('slug', slug).eq('status', 'published').maybeSingle()
   if (!data) return null

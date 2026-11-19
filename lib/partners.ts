@@ -8,8 +8,30 @@
  * والباك لا يُدفع على المنصّة: فاتورته تخرج مع الاشتراك، تُطبع، وخلاصها يُسجَّل باليد.
  */
 
-/** نفس قائمة قيد القاعدة (ترحيل partenaires_packs، ثمّ architectes_banques الذي زاد «بنك») */
-export const TRADES = ['materiaux', 'architecte', 'menuiserie', 'peinture', 'revetement', 'eclairage', 'cuisine', 'sanitaire', 'mobilier', 'jardin', 'banque', 'autre'] as const
+/**
+ * نفس قائمة قيد القاعدة (آخر كتابة له: ترحيل pros_bannieres، 19/11/2026).
+ *
+ * «في ليزوفر ما فمّاش مهني: فمّا مزوّد، ديزارشيتاكت، وبنوك … مزوّدين أنواع وأشكال: من اللي يبيع
+ * بروفيلي للّي يبيع البلّار» (صاحب المشروع). الشريك مزوّدٌ (أيّاً كان ما يبيع)، معماري، معماري
+ * داخلي، أو بنك. المهني الذي يبحث عن عمل ليس شريكاً: يبعث طلبه للإدارة (lib/pros.ts).
+ */
+export const TRADES = [
+  'materiaux',
+  'architecte',
+  'architecteinterieur',
+  'menuiserie',
+  'aluminium',
+  'vitrerie',
+  'peinture',
+  'revetement',
+  'eclairage',
+  'cuisine',
+  'sanitaire',
+  'mobilier',
+  'jardin',
+  'banque',
+  'autre',
+] as const
 export type Trade = (typeof TRADES)[number]
 export const isTrade = (v: string): v is Trade => (TRADES as readonly string[]).includes(v)
 
@@ -30,7 +52,7 @@ export const cleanSpecialties = (picked: readonly string[]): Specialty[] => SPEC
  */
 export const LEAD_KINDS = ['contact', 'consultation', 'financing'] as const
 export type LeadKind = (typeof LEAD_KINDS)[number]
-export const leadKindOf = (trade: string): LeadKind => (trade === 'architecte' ? 'consultation' : trade === 'banque' ? 'financing' : 'contact')
+export const leadKindOf = (trade: string): LeadKind => (trade === 'architecte' || trade === 'architecteinterieur' ? 'consultation' : trade === 'banque' ? 'financing' : 'contact')
 
 /** مدّة القرض المعروضة في طلب التمويل (بالسنوات) */
 export const LOAN_YEARS = [5, 7, 10, 15, 20, 25] as const
@@ -56,17 +78,30 @@ export type Pack = {
   is_free: boolean
   /** null = لكلّ المهن؛ وإلّا فالباك لهذه المهن وحدها */
   trades: string[] | null
+  /** «مساحة إشهارية للّي يشري باك»: صاحب هذا الباك يظهر في الشريط الدوّار */
+  has_banner: boolean
 }
+
+/**
+ * «الـ199 نخلّيو له إيليميتي — هو بطبيعته ليميتي»: كاتالوج بلا حدّ = أقصى ما يقبله قيد القاعدة.
+ * مزوّدٌ واحد لا يبلغه؛ والصفحات تكتب «بلا حدّ» بدل الرقم.
+ */
+export const UNLIMITED_ARTICLES = 5000
+export const isUnlimited = (maxArticles: number): boolean => maxArticles >= UNLIMITED_ARTICLES
 
 /**
  * «نزيدو نجتهدو أكثر في لي باك باش ما نضيّعو حدّ» (صاحب المشروع، 19/11/2026).
  *
  * الباك يحكي بلغة من يقرؤه: المعماري لا يبيع «قطعاً في الكاتالوج» والبنك لا يرفع «صور أعماله».
- * ثلاثة جماهير: من له قطع في الكاتالوج (كلّ المهن غير الاثنتين)، المعماري، والبنك.
+ * أربعة جماهير: المزوّد (كلّ من له قطع في الكاتالوج)، المعماري، المعماري الداخلي، والبنك.
  */
-export const PACK_AUDIENCES = ['catalogue', 'architect', 'bank'] as const
+export const PACK_AUDIENCES = ['catalogue', 'architect', 'interior', 'bank'] as const
 export type PackAudience = (typeof PACK_AUDIENCES)[number]
-export const packAudience = (trade: string | null | undefined): PackAudience => (trade === 'architecte' ? 'architect' : trade === 'banque' ? 'bank' : 'catalogue')
+export const packAudience = (trade: string | null | undefined): PackAudience =>
+  trade === 'architecte' ? 'architect' : trade === 'architecteinterieur' ? 'interior' : trade === 'banque' ? 'bank' : 'catalogue'
+
+/** من يظهر في «اختر معماريك»: المعماري، والمعماري الداخلي */
+export const ARCHITECT_TRADES = ['architecte', 'architecteinterieur'] as const
 
 /** الباك معروض لهذه المهنة؟ بلا قائمة = لكلّ المهن؛ وبلا مهنة معروفة (زائر لم يختر) يُعرض الكلّ */
 export const packFits = (pack: Pick<Pack, 'trades'>, trade: string | null | undefined): boolean =>

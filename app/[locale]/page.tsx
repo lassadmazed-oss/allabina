@@ -247,7 +247,17 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </section>
 
         <section className="border-t border-line bg-canvas">
-          <div className="mx-auto grid max-w-6xl gap-4 px-4 py-10 sm:grid-cols-2">
+          <div className="mx-auto grid max-w-6xl gap-4 px-4 py-10 sm:grid-cols-2 lg:grid-cols-3">
+            {/* «المهني اللي يحبّ يخدم يبعث لنا السي في نتاعو»: ليس شريكاً ولا يشري باكاً */}
+            <div id="home-pros" className="rounded-2xl border border-gold-light bg-surface p-5">
+              <h2 className="display text-lg font-bold text-brand">{t.pros.homeTitle}</h2>
+              <p className="mt-1 text-sm text-muted">{t.pros.homeBody}</p>
+              <div className="mt-4">
+                <Link href={`/${locale}/professionnels`} className={btnGhost}>
+                  {t.pros.cta}
+                </Link>
+              </div>
+            </div>
             <div className="rounded-2xl border border-line bg-surface p-5">
               <h2 className="display text-lg font-bold text-brand">{t.home.supplierTitle}</h2>
               <p className="mt-1 text-sm text-muted">{t.home.supplierBody}</p>

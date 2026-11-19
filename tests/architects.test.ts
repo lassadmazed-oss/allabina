@@ -92,10 +92,11 @@ describe('المعماري: اختصاصاته وتصاميمه', () => {
 })
 
 describe('طلب الاتّصال يتبع مهنة الشريك', () => {
-  it('معماري ← استشارة · بنك ← تمويل · غيرهما ← اتّصال', () => {
+  it('معماري ومعماري داخلي ← استشارة · بنك ← تمويل · غيرهم ← اتّصال', () => {
     expect(leadKindOf('architecte')).toBe('consultation')
+    expect(leadKindOf('architecteinterieur')).toBe('consultation')
     expect(leadKindOf('banque')).toBe('financing')
-    for (const trade of TRADES.filter((x) => x !== 'architecte' && x !== 'banque')) expect(leadKindOf(trade), trade).toBe('contact')
+    for (const trade of TRADES.filter((x) => x !== 'architecte' && x !== 'architecteinterieur' && x !== 'banque')) expect(leadKindOf(trade), trade).toBe('contact')
     const kinds = sql.match(/kind in \('contact', 'consultation', 'financing'\)/)
     expect(kinds).toBeTruthy()
     for (const k of LEAD_KINDS) {
@@ -189,11 +190,12 @@ describe('السلّة تُفتح بأوّل اختيار', () => {
 describe('الصفحات', () => {
   it('دليل المعماريين وصفحة التمويل يقرآن الدليل وحده', () => {
     for (const [page, trade] of [
-      ['app/[locale]/architectes/page.tsx', 'architecte'],
-      ['app/[locale]/financement/page.tsx', 'banque'],
+      // صفحة المعماريين تعرض نوعين (معماري، معماري داخلي): المهنة من متغيّر لا يأخذ غيرهما
+      ['app/[locale]/architectes/page.tsx', 'kind'],
+      ['app/[locale]/financement/page.tsx', "'banque'"],
     ] as const) {
       const src = read(page)
-      expect(src, page).toContain(`getDirectory({ trade: '${trade}'`)
+      expect(src, page).toContain(`getDirectory({ trade: ${trade}`)
       expect(src, page).not.toMatch(/from\('suppliers'\)/)
     }
   })

@@ -12,10 +12,10 @@ import { sb } from '@/lib/supabase'
 const num = (v: unknown): number => Number(v ?? 0)
 
 export const getPacks = cache(async (activeOnly = true): Promise<Pack[]> => {
-  let query = sb().from('packs').select('code, name_ar, name_fr, monthly_price, max_photos, max_articles, shows_phone, featured, sort, is_active, is_free, trades').order('sort')
+  let query = sb().from('packs').select('code, name_ar, name_fr, monthly_price, max_photos, max_articles, shows_phone, featured, sort, is_active, is_free, trades, has_banner').order('sort')
   if (activeOnly) query = query.eq('is_active', true)
   const { data } = await query
-  return ((data ?? []) as Pack[]).map((p) => ({ ...p, monthly_price: num(p.monthly_price), is_free: !!p.is_free, trades: p.trades && p.trades.length > 0 ? p.trades : null }))
+  return ((data ?? []) as Pack[]).map((p) => ({ ...p, monthly_price: num(p.monthly_price), is_free: !!p.is_free, trades: p.trades && p.trades.length > 0 ? p.trades : null, has_banner: !!p.has_banner }))
 })
 
 export type PackSettings = {
@@ -363,4 +363,28 @@ export async function countPackFollowup(): Promise<number> {
   const settings = await getPackSettings()
   const rows = await getPackFollowup(settings.renewal_notice_days)
   return rows.filter((r) => r.kind === 'requested' || r.kind === 'ending' || r.kind === 'pending').length
+}
+
+// ───────────────────────────────────────────────── البانيير الإشهاري
+
+export type Banner = { supplier_id: string; ref: string; company_name: string; trade: string; governorate_code: string | null; logo_media_id: string | null; slogan: string | null }
+
+/** من يدور في الشريط: من النظرة `partner_banners` وحدها — المميَّز أوّلاً، ثمّ الباك الأعلى */
+export const getBanners = cache(async (): Promise<Banner[]> => {
+  const { data } = await sb()
+    .from('partner_banners')
+    .select('supplier_id, ref, company_name, trade, governorate_code, logo_media_id, slogan')
+    .order('featured', { ascending: false })
+    .order('pack_sort', { ascending: false })
+    .order('company_name')
+    .limit(40)
+  return (data ?? []) as Banner[]
+})
+
+export type PendingSlogan = { id: string; ref: string; company_name: string; banner_text: string }
+
+/** جمل البانيير التي تنتظر مصادقة الفريق */
+export async function getPendingSlogans(): Promise<PendingSlogan[]> {
+  const { data } = await sb().from('suppliers').select('id, ref, company_name, banner_text').eq('banner_status', 'pending').order('updated_at', { ascending: false }).limit(100)
+  return (data ?? []) as PendingSlogan[]
 }

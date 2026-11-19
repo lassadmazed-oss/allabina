@@ -77,8 +77,9 @@ export async function savePackAction(form: FormData): Promise<void> {
   const payload = {
     name_ar: nameAr.slice(0, 60),
     name_fr: nameFr.slice(0, 60),
-    // المستوى المجّاني مجّاني: ثمنه لا يُكتب
+    // المستوى المجّاني مجّاني: ثمنه لا يُكتب، ولا بانيير له (البانيير ميزة من يشري باكاً)
     monthly_price: before.is_free ? 0 : price,
+    has_banner: before.is_free ? false : str(form, 'has_banner') === 'on',
     trades: cleanTrades(form.getAll('trades').map((v) => String(v))),
     max_photos: photos,
     max_articles: articles,
@@ -134,6 +135,7 @@ export async function createPackAction(form: FormData): Promise<void> {
     shows_phone: str(form, 'shows_phone') === 'on',
     featured: str(form, 'featured') === 'on',
     is_active: str(form, 'is_active') === 'on',
+    has_banner: str(form, 'has_banner') === 'on',
     trades: cleanTrades(form.getAll('trades').map((v) => String(v))),
     sort: rows.reduce((max, r) => Math.max(max, r.sort), 0) + 1,
     updated_by: actor.userId,
@@ -522,6 +524,57 @@ export async function removePartnerLogoAction(form: FormData): Promise<void> {
   await removeStored('partner', logo.storage_path as string)
   revalidatePath(page)
   redirect(`${withFlash(page, 'ok', 'deleted')}#logo`)
+}
+
+/**
+ * جملة البانيير الإشهاري: يكتبها الشريك، وتنتظر مصادقة الفريق قبل أن تظهر في الشريط الدوّار.
+ * فارغة = تُنزع. البانيير نفسه (الشعار، الاسم، المهنة) يتركّب وحده ولا ينتظر شيئاً.
+ */
+export async function saveBannerSloganAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const page = `/${locale}/fournisseur/vitrine`
+  const text = str(form, 'banner_text').replace(/\s+/g, ' ').trim()
+
+  if (text === '') {
+    const { error } = await sb().from('suppliers').update({ banner_text: null, banner_status: 'none', banner_refuse_reason: null }).eq('id', session.supplierId)
+    if (error) redirect(`${withFlash(page, 'err', 'generic')}#banniere`)
+    revalidatePath(page)
+    redirect(`${withFlash(page, 'ok', 'slogan_removed')}#banniere`)
+  }
+  if (text.length < 3 || text.length > 80) redirect(`${withFlash(page, 'err', 'slogan_invalid')}#banniere`)
+
+  const { error } = await sb().from('suppliers').update({ banner_text: text, banner_status: 'pending', banner_refuse_reason: null }).eq('id', session.supplierId)
+  if (error) redirect(`${withFlash(page, 'err', 'generic')}#banniere`)
+  await audit(session, 'partner.slogan', 'supplier', session.supplierId, { after: { banner_text: text } })
+  revalidatePath(page)
+  redirect(`${withFlash(page, 'ok', 'slogan_sent')}#banniere`)
+}
+
+/** الفريق يصادق على جملة بانيير أو يرفضها بسبب. لا شيء يظهر للعموم قبل المصادقة. */
+export async function decideBannerSloganAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.manage')
+  const page = `/${locale}/admin/packs`
+  const supplierId = str(form, 'supplier_id')
+  const publish = str(form, 'decision') === 'publish'
+  const reason = str(form, 'reason')
+  if (!isUuid(supplierId)) redirect(withFlash(page, 'err', 'not_found'))
+  if (!publish && reason.length < 3) redirect(`${withFlash(page, 'err', 'reason_required')}#bannieres`)
+
+  const { data: before } = await sb().from('suppliers').select('id, banner_text, banner_status').eq('id', supplierId).maybeSingle()
+  if (!before || before.banner_status !== 'pending') redirect(`${withFlash(page, 'err', 'not_found')}#bannieres`)
+
+  const { error } = await sb()
+    .from('suppliers')
+    .update({ banner_status: publish ? 'published' : 'refused', banner_refuse_reason: publish ? null : reason.slice(0, 200) })
+    .eq('id', supplierId)
+    .eq('banner_status', 'pending')
+  if (error) redirect(`${withFlash(page, 'err', 'generic')}#bannieres`)
+
+  await audit(actor, 'partner.slogan_decide', 'supplier', supplierId, { before: { banner_text: before.banner_text }, after: { status: publish ? 'published' : 'refused' }, note: publish ? undefined : reason })
+  revalidatePath(page)
+  redirect(`${withFlash(page, 'ok', 'slogan_decided')}#bannieres`)
 }
 
 /** الشريك يطلب باكاً: الفريق يتّصل به، يفوتر، ثمّ يفعّل. لا دفع من هنا. */

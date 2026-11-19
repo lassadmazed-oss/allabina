@@ -108,7 +108,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
 
   // ما قبل الهويّة: الدخول والخروج، التسجيل، وطلب استرجاع كلمة السرّ وتثبيتها برمز
   // devLoginAction: دخول سريع على جهاز التطوير وحده — أقفاله الثلاثة محروسة في tests/guards.test.ts
-  const PUBLIC = ['loginAction', 'logoutAction', 'devLoginAction', 'sendPartnerLeadAction', 'supplierSignupAction', 'citizenSignupAction', 'requestPasswordResetAction', 'redeemCodeAction']
+  const PUBLIC = ['loginAction', 'logoutAction', 'devLoginAction', 'sendPartnerLeadAction', 'supplierSignupAction', 'citizenSignupAction', 'requestPasswordResetAction', 'redeemCodeAction', 'submitProApplicationAction']
 
   it('كلّ عملية تطلب صلاحيتها هي، لا صلاحية أخفّ', () => {
     // الجدول مكتوب باليد عمداً: من يُرخي صلاحية عملية يجب أن يبدّل هذا السطر أيضاً
@@ -242,6 +242,10 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       // الإيميل للشركاء (19/11/2026): تذكير من لوحة المتابعة، ورسالة تجربة
       sendPartnerReminderAction: "requireStaff(locale, 'suppliers.manage')",
       sendTestEmailAction: "requireStaff(locale, 'suppliers.manage')",
+      // البانيير الإشهاري وطلبات المهنيين (19/11/2026، مساءً)
+      saveBannerSloganAction: 'requireSupplier(locale)',
+      decideBannerSloganAction: "requireStaff(locale, 'suppliers.manage')",
+      setProApplicationStatusAction: "requireStaff(locale, 'suppliers.manage')",
       // المعماري في الصدارة (19/11/2026): شعار الشريك، وتصاميم المعماري باسمه
       uploadPartnerLogoAction: 'requireSupplier(locale)',
       removePartnerLogoAction: 'requireSupplier(locale)',

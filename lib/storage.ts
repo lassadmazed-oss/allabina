@@ -20,6 +20,7 @@ const BUCKET: Record<UploadKind, string> = {
   model: 'model-photos',
   partner: 'partner-photos',
   site: 'site-photos',
+  candidature: 'pro-candidatures',
 }
 
 const ready = new Set<string>()
