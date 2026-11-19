@@ -14,6 +14,7 @@ import { getDirectory } from '@/lib/partner-queries'
 import { partnerSlug } from '@/lib/partners'
 import { AREA_MAX, AREA_MIN, FLOORS_MAX } from '@/lib/simulator'
 import { sb } from '@/lib/supabase'
+import { SPACE_KINDS, isSpaceKind, workLabel } from '@/lib/work-kinds'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).choices.boardTitle }
@@ -31,7 +32,7 @@ export default async function MyProjectPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ ok?: string; err?: string; modele?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; modele?: string; nature?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -58,11 +59,49 @@ export default async function MyProjectPage({
       ? { type: board.project.housing_type as string, area: board.project.area_m2, floors: board.project.floors }
       : { type: 'maison', area: 120, floors: 1 }
   const floorLabel = (n: number) => (n === 1 ? t.sim.floorGround : `${t.sim.floorPlus} ${n - 1}`)
+  // دار أو تهيئة محلّ: زرّ يبدّل النموذج (شاشة أخرى، لا خانات تختفي بشفرة في المتصفّح)
+  const nature: 'construction' | 'amenagement' = sp.nature === 'amenagement' || sp.nature === 'construction' ? sp.nature : model ? 'construction' : (board?.project.work_kind ?? 'construction')
+  const shop = nature === 'amenagement'
+  const space = board?.project.space_kind && isSpaceKind(board.project.space_kind) ? board.project.space_kind : SPACE_KINDS[0]
 
   const settingsForm = (submit: string) => (
     <form action={saveBoardAction} className="grid gap-3 sm:grid-cols-3">
       <input type="hidden" name="locale" value={locale} />
       {model && <input type="hidden" name="model_id" value={model.id} />}
+      <div id="b-nature" className="flex flex-wrap gap-2 sm:col-span-3">
+        {(['construction', 'amenagement'] as const).map((k) => (
+          <Link
+            key={k}
+            href={`/${locale}/citoyen/projet?nature=${k}${model ? `&modele=${model.id}` : ''}#b-nature`}
+            aria-current={k === nature ? 'true' : undefined}
+            className={`inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-semibold ${k === nature ? 'border-brand bg-brand text-white' : 'border-line-strong bg-surface text-ink hover:border-brand'}`}
+          >
+            {t.works.kinds[k]}
+          </Link>
+        ))}
+      </div>
+      {shop ? (
+        <>
+          <input type="hidden" name="work_kind" value="amenagement" />
+          <input type="hidden" name="housing_type" value="autre" />
+          <input type="hidden" name="floors" value="1" />
+          <Field label={t.works.space}>
+            <select id="b-space" name="space_kind" defaultValue={space} className={inputCls}>
+              {SPACE_KINDS.map((x) => (
+                <option key={x} value={x}>
+                  {t.works.spaces[x]}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <div className="sm:col-span-2">
+            <Field label={t.works.surface}>
+              <input id="b-area" name="area_m2" type="number" dir="ltr" required min={AREA_MIN} max={AREA_MAX} step="any" defaultValue={house.area} className={inputCls} />
+            </Field>
+          </div>
+        </>
+      ) : (
+        <>
       <Field label={t.sim.step1}>
         <select id="b-type" name="housing_type" defaultValue={house.type} className={inputCls}>
           {HOUSING_TYPES.map((x) => (
@@ -84,7 +123,7 @@ export default async function MyProjectPage({
           ))}
         </select>
       </Field>
-      {methods.length > 1 && (
+      {!shop && methods.length > 1 && (
         <fieldset id="b-methods" className="sm:col-span-3">
           <legend className="mb-1 block text-xs font-semibold text-ink-soft">{t.build.label}</legend>
           <div className="flex flex-wrap gap-2">
@@ -100,6 +139,8 @@ export default async function MyProjectPage({
           </div>
           <span className="mt-1 block text-xs leading-5 text-faint">{t.build.applies}</span>
         </fieldset>
+      )}
+        </>
       )}
       <div className="sm:col-span-3">
         <button type="submit" className={btnPrimary}>
@@ -147,7 +188,7 @@ export default async function MyProjectPage({
                 </Banner>
               </div>
             )}
-            <BoardView lines={board.lines} totals={board.totals} categories={board.categories} taxMode={board.tax_mode} locale={locale} t={t} editable={draft} />
+            <BoardView lines={board.lines} totals={board.totals} categories={board.categories} taxMode={board.tax_mode} locale={locale} t={t} editable={draft} amenagement={board.project.work_kind === 'amenagement'} />
           </div>
 
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
@@ -164,8 +205,16 @@ export default async function MyProjectPage({
                 settingsForm(c.update)
               ) : (
                 <p className="text-sm text-ink-soft">
-                  {t.requests.types[board.project.housing_type]} · <span className="num">{formatQuantity(board.project.area_m2)}</span> {t.projects.squareMeters} · <span className="num">{floorLabel(board.project.floors)}</span>
-                  {board.method && ` · ${nameOf(locale, board.method)}`}
+                  {board.project.work_kind === 'amenagement' ? (
+                    <>
+                      {workLabel(board.project, t)} · <span className="num">{formatQuantity(board.project.area_m2)}</span> {t.projects.squareMeters}
+                    </>
+                  ) : (
+                    <>
+                      {t.requests.types[board.project.housing_type]} · <span className="num">{formatQuantity(board.project.area_m2)}</span> {t.projects.squareMeters} · <span className="num">{floorLabel(board.project.floors)}</span>
+                      {board.method && ` · ${nameOf(locale, board.method)}`}
+                    </>
+                  )}
                 </p>
               )}
             </Card>

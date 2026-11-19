@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import PackInvoiceDoc from '@/components/PackInvoice'
 import PrintButton from '@/components/PrintButton'
-import { Banner, Field, Flash, btnDanger, btnGhost, btnGold, btnPrimary, inputCls } from '@/components/ui'
+import { Field, Flash, btnDanger, btnGhost, btnGold, btnPrimary, inputCls } from '@/components/ui'
 import { cancelPackInvoiceAction, markPackInvoicePaidAction } from '@/lib/actions/partners'
 import { requireStaff } from '@/lib/auth'
 import { PAYMENT_METHODS } from '@/lib/budget'
@@ -49,11 +49,6 @@ export default async function PackInvoicePage({
             {p.adminTitle}
           </Link>
         </div>
-        {!settings.seller_name && (
-          <div className="mb-4">
-            <Banner tone="warn">{p.sellerMissing}</Banner>
-          </div>
-        )}
       </div>
 
       <PackInvoiceDoc invoice={invoice} settings={settings} locale={locale} t={t} />

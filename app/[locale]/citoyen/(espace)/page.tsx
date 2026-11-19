@@ -9,6 +9,7 @@ import { getFinishingLevels } from '@/lib/project-queries'
 import { getGovernorates } from '@/lib/queries'
 import { isStage } from '@/lib/simulator'
 import { sb } from '@/lib/supabase'
+import { workLabel } from '@/lib/work-kinds'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).nav.myDossier }
@@ -46,7 +47,7 @@ export default async function CitizenHome({
   const base = `/${locale}/citoyen`
 
   const [{ data: requestData }, { data: notificationData }, { data: simulationData }, governorates, levels] = await Promise.all([
-    sb().from('housing_requests').select('id, ref, housing_type, governorate_code, status, created_at').eq('citizen_id', session.citizenId).order('created_at', { ascending: false }),
+    sb().from('housing_requests').select('id, ref, housing_type, work_kind, linear_meters, space_kind, governorate_code, status, created_at').eq('citizen_id', session.citizenId).order('created_at', { ascending: false }),
     sb().from('notifications').select('id, kind, request_id, payload, read_at, created_at').eq('user_id', session.userId).order('created_at', { ascending: false }).limit(12),
     sb()
       .from('housing_simulations')
@@ -88,7 +89,7 @@ export default async function CitizenHome({
                     <span className="min-w-0">
                       <span className="num font-bold text-brand">{ltr(r.ref)}</span>
                       <span className="ms-2 text-sm text-ink-soft">
-                        {(t.requests.types as Record<string, string>)[r.housing_type] ?? r.housing_type} · {nameOf(locale, governorates.find((g) => g.code === r.governorate_code))}
+                        {workLabel(r, t)} · {nameOf(locale, governorates.find((g) => g.code === r.governorate_code))}
                       </span>
                     </span>
                     <span className="flex items-center gap-2">

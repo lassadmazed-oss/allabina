@@ -101,6 +101,15 @@ export default async function SimulatorSettingsPage({
           </dl>
         </Card>
 
+        {/* «واحد يحبّ يعمل سور، نعطيوه التكلفة بالمتر لينيير» (20/11/2026) */}
+        <Card title={t.works.adminClotureTitle} hint={t.works.adminClotureHint}>
+          <div id="cloture-rate" className="grid gap-3 sm:grid-cols-2">
+            <Field label={t.works.perMl}>
+              <input id="rate-cloture" name="rate_cloture" inputMode="decimal" dir="ltr" defaultValue={decimal(config.cloture_ml_rate)} className={inputCls} />
+            </Field>
+          </div>
+        </Card>
+
         <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
           <Card title={t.sim.paramsTitle}>
             <div className="grid gap-3">

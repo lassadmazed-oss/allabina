@@ -21,6 +21,9 @@ export type BoardProject = {
   floors: number
   /** طريقة البناء: التقليدي أو البلوك… (construction_methods) */
   construction_method: string
+  /** دار، أو تهيئة محلّ (بلا أشغال كبرى) */
+  work_kind: 'construction' | 'amenagement'
+  space_kind: string | null
   model_id: string | null
   architect_id: string | null
   share_token: string
@@ -45,7 +48,7 @@ export type Board = {
   tax_mode: 'ht' | 'ttc'
 }
 
-const PROJECT = 'id, citizen_id, housing_type, area_m2, floors, construction_method, model_id, architect_id, share_token, status, details_confirmed, sent_at, request_id, estimate_id, sent_snapshot'
+const PROJECT = 'id, citizen_id, housing_type, area_m2, floors, construction_method, work_kind, space_kind, model_id, architect_id, share_token, status, details_confirmed, sent_at, request_id, estimate_id, sent_snapshot'
 
 const toProject = (r: BoardProject): BoardProject => ({ ...r, area_m2: Number(r.area_m2), floors: Number(r.floors) })
 
@@ -94,7 +97,7 @@ async function build(project: BoardProject): Promise<Board> {
   const chosen = pickMethod(await getConstructionMethods(), project.construction_method)
   const method = chosen ? { code: chosen.code, name_ar: chosen.name_ar, name_fr: chosen.name_fr, discount_rate: chosen.discount_rate } : null
   const totals = boardTotals(
-    { housing_type: project.housing_type, area_m2: project.area_m2, floors: project.floors },
+    { housing_type: project.housing_type, area_m2: project.area_m2, floors: project.floors, work_kind: project.work_kind, space_kind: project.space_kind },
     lines,
     {
       rates: config.rates,

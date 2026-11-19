@@ -9,6 +9,8 @@ import { sb } from '@/lib/supabase'
 
 export type SimulatorConfig = {
   settings: { published: boolean; tax_mode: 'ht' | 'ttc'; floor_extra_rate: number; margin_rate: number }
+  /** ثمن السور بالمتر الطولي — صفر: لا ثمن يُعرض (lib/work-kinds.ts) */
+  cloture_ml_rate: number
   /** سعر المتر المربّع لكلّ قسم — شاملٌ الموادّ واليد العاملة */
   rates: SimRates
   factors: { housing_type: string; factor: number }[]
@@ -17,7 +19,7 @@ export type SimulatorConfig = {
 
 export const getSimulatorConfig = cache(async (): Promise<SimulatorConfig> => {
   const [{ data: settings }, { data: factors }, { data: options }] = await Promise.all([
-    sb().from('simulator_settings').select('published, tax_mode, floor_extra_rate, margin_rate, gros_oeuvre_m2, second_oeuvre_m2, finitions_m2').maybeSingle(),
+    sb().from('simulator_settings').select('published, tax_mode, floor_extra_rate, margin_rate, gros_oeuvre_m2, second_oeuvre_m2, finitions_m2, cloture_ml_rate').maybeSingle(),
     sb().from('simulator_type_factors').select('housing_type, factor'),
     sb().from('simulator_options').select('id, code, name_ar, name_fr, input, mode, bucket, amount, included, max_count, sort, is_active').order('sort'),
   ])
@@ -28,6 +30,7 @@ export const getSimulatorConfig = cache(async (): Promise<SimulatorConfig> => {
       floor_extra_rate: Number(settings?.floor_extra_rate ?? 0),
       margin_rate: Number(settings?.margin_rate ?? 0),
     },
+    cloture_ml_rate: Number(settings?.cloture_ml_rate ?? 0),
     rates: {
       gros_oeuvre_m2: Number(settings?.gros_oeuvre_m2 ?? 0),
       second_oeuvre_m2: Number(settings?.second_oeuvre_m2 ?? 0),

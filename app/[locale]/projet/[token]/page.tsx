@@ -47,7 +47,7 @@ export default async function SharedProjectPage({ params }: { params: Promise<{ 
           </p>
         )}
         <div className="mt-5">
-          <BoardView lines={board.lines} totals={board.totals} categories={board.categories} taxMode={board.tax_mode} locale={locale} t={t} />
+          <BoardView lines={board.lines} totals={board.totals} categories={board.categories} taxMode={board.tax_mode} locale={locale} t={t} amenagement={board.project.work_kind === 'amenagement'} />
         </div>
         <div className="mt-5">
           <Link href={`/${locale}/choix`} className={btnGhost}>

@@ -12,6 +12,7 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getFinishingLevels } from '@/lib/project-queries'
 import { getGovernorates } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
+import { workLabel } from '@/lib/work-kinds'
 
 // عنوان القسم، لا اسم المواطن: العنوان يُحسب قبل فحص الصلاحية
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -49,7 +50,7 @@ export default async function CitizenPage({
     sb().from('citizens').select('*').eq('id', id).maybeSingle(),
     getGovernorates(),
     getFinishingLevels(),
-    sb().from('housing_requests').select('id, ref, housing_type, status, created_at').eq('citizen_id', id).order('created_at', { ascending: false }),
+    sb().from('housing_requests').select('id, ref, housing_type, work_kind, linear_meters, space_kind, status, created_at').eq('citizen_id', id).order('created_at', { ascending: false }),
     canFinance ? sb().from('financial_profiles').select('*').eq('citizen_id', id).maybeSingle() : Promise.resolve({ data: null }),
     sb().from('password_reset_requests').select('created_at').eq('citizen_id', id).eq('status', 'pending').order('created_at').limit(1).maybeSingle(),
   ])
@@ -214,7 +215,7 @@ export default async function CitizenPage({
                   <Link href={`/${locale}/admin/demandes/${r.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
                     {ltr(r.ref)}
                   </Link>
-                  <span className="ms-2 text-sm text-muted">{(t.requests.types as Record<string, string>)[r.housing_type] ?? r.housing_type}</span>
+                  <span className="ms-2 text-sm text-muted">{workLabel(r, t)}</span>
                 </span>
                 <span className="flex items-center gap-2">
                   <HousingStatusPill status={r.status} t={t} />

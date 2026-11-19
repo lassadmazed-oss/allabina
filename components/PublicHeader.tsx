@@ -69,6 +69,8 @@ export default async function PublicHeader({
         { href: to('/offres'), label: t.site.offers, icon: 'tag' },
         { href: to('/comment-ca-marche'), label: t.site.how, icon: 'help' },
         { href: to('/presentation'), label: t.site.about, icon: 'info' },
+        { href: to('/contact'), label: t.legal.contactTitle, icon: 'mail' },
+        { href: to('/confidentialite'), label: t.legal.privacyTitle, icon: 'shield' },
       ],
     },
     {

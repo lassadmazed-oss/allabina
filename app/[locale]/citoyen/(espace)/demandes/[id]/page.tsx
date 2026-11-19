@@ -12,6 +12,7 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getFinishingLevels } from '@/lib/project-queries'
 import { getGovernorates } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
+import { workLabel } from '@/lib/work-kinds'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).requests.one }
@@ -57,7 +58,7 @@ export default async function MyRequestPage({
 
   const { data: request } = await sb()
     .from('housing_requests')
-    .select('id, ref, housing_type, governorate_code, desired_area_m2, finishing_level_code, description, status, decision_note, decided_at, simulation_id, created_at, details_requested_at, details_note, details_submitted_at')
+    .select('id, ref, housing_type, work_kind, linear_meters, space_kind, governorate_code, desired_area_m2, finishing_level_code, description, status, decision_note, decided_at, simulation_id, created_at, details_requested_at, details_note, details_submitted_at')
     .eq('id', id)
     .eq('citizen_id', session.citizenId)
     .maybeSingle()
@@ -95,7 +96,7 @@ export default async function MyRequestPage({
     <>
       <PageHeader
         title={`${t.requests.one} ${ltr(request.ref)}`}
-        lede={`${(t.requests.types as Record<string, string>)[request.housing_type] ?? request.housing_type} · ${nameOf(locale, governorates.find((g) => g.code === request.governorate_code))} · ${formatDate(request.created_at)}`}
+        lede={`${workLabel(request, t)} · ${nameOf(locale, governorates.find((g) => g.code === request.governorate_code))} · ${formatDate(request.created_at)}`}
         action={
           <Link href={`/${locale}/citoyen`} className={btnGhost}>
             {t.common.back}
@@ -177,7 +178,7 @@ export default async function MyRequestPage({
             <dl className="grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
               <div>
                 <dt className="text-xs text-muted">{t.requests.housingType}</dt>
-                <dd className="font-semibold">{(t.requests.types as Record<string, string>)[request.housing_type] ?? request.housing_type}</dd>
+                <dd className="font-semibold">{workLabel(request, t)}</dd>
               </div>
               <div>
                 <dt className="text-xs text-muted">{t.requests.governorate}</dt>

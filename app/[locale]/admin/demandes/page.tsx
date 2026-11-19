@@ -6,6 +6,7 @@ import { REQUEST_STATUSES } from '@/lib/citizens'
 import { formatDate, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { sb } from '@/lib/supabase'
+import { workLabel } from '@/lib/work-kinds'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).requests.title }
@@ -39,7 +40,7 @@ export default async function HousingRequestsPage({
 
   let query = sb()
     .from('housing_requests')
-    .select('id, ref, housing_type, status, created_at, citizens(id, full_name, ref), governorates(name_ar, name_fr), assignee:users!housing_requests_assigned_to_fkey(full_name)')
+    .select('id, ref, housing_type, work_kind, linear_meters, space_kind, status, created_at, citizens(id, full_name, ref), governorates(name_ar, name_fr), assignee:users!housing_requests_assigned_to_fkey(full_name)')
   if (status) query = query.eq('status', status)
 
   const { data } = await query.order('created_at', { ascending: false }).limit(300)
@@ -100,7 +101,7 @@ export default async function HousingRequestsPage({
                         '—'
                       )}
                     </td>
-                    <td className={`${tdCls} text-muted`}>{(t.requests.types as Record<string, string>)[r.housing_type] ?? r.housing_type}</td>
+                    <td className={`${tdCls} text-muted`}>{workLabel(r, t)}</td>
                     <td className={`${tdCls} text-muted`}>{nameOf(locale, r.governorates)}</td>
                     <td className={`${tdCls} text-muted`}>{r.assignee?.full_name ?? '—'}</td>
                     <td className={tdCls}>

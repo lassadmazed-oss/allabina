@@ -21,6 +21,7 @@ export default function BoardView({
   locale,
   t,
   editable = false,
+  amenagement = false,
 }: {
   lines: BoardLine[]
   totals: BoardTotals
@@ -30,6 +31,8 @@ export default function BoardView({
   t: Dict
   /** صاحب اللوحة، وهي قيد التحضير: يبدّل الكمّية وينزع */
   editable?: boolean
+  /** تهيئة محلّ: لا أشغال كبرى ولا ثانوية — المجموع اختياراته */
+  amenagement?: boolean
 }) {
   const c = t.choices
   const shown = categories.filter((cat) => cat.is_active || lines.some((l) => l.category_code === cat.code))
@@ -43,14 +46,21 @@ export default function BoardView({
 
   return (
     <div className="grid gap-5">
-      <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
-        <h2 className="display text-base font-bold text-brand">{c.baseTitle}</h2>
-        <p className="mt-1 text-xs leading-6 text-muted">{c.baseNote}</p>
-        <dl className="mt-2">
-          {row(t.sim.grosOeuvre, totals.gros_oeuvre)}
-          {row(t.sim.secondOeuvre, totals.second_oeuvre)}
-        </dl>
-      </section>
+      {amenagement ? (
+        <section id="board-amenagement" className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+          <h2 className="display text-base font-bold text-brand">{t.works.boardAmenagementTitle}</h2>
+          <p className="mt-1 text-xs leading-6 text-muted">{t.works.boardAmenagementNote}</p>
+        </section>
+      ) : (
+        <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+          <h2 className="display text-base font-bold text-brand">{c.baseTitle}</h2>
+          <p className="mt-1 text-xs leading-6 text-muted">{c.baseNote}</p>
+          <dl className="mt-2">
+            {row(t.sim.grosOeuvre, totals.gros_oeuvre)}
+            {row(t.sim.secondOeuvre, totals.second_oeuvre)}
+          </dl>
+        </section>
+      )}
 
       <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -161,10 +171,10 @@ export default function BoardView({
 
       <section id="board-total" className="rounded-2xl border border-gold-light bg-gold-soft p-4 sm:p-5">
         <dl>
-          {row(c.baseTitle, totals.base)}
+          {!amenagement && row(c.baseTitle, totals.base)}
           {row(c.choicesTotal, totals.choices)}
           <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-gold-light pt-2">
-            <dt className="display text-base font-bold text-brand-deep">{c.grandTotal}</dt>
+            <dt className="display text-base font-bold text-brand-deep">{amenagement ? t.works.grandTotalShop : c.grandTotal}</dt>
             <dd id="board-grand-total" className="num display text-2xl font-extrabold text-brand">
               {formatMoney(totals.total, locale)}
             </dd>

@@ -15,7 +15,8 @@ import { simulate, type HousingType, type SimRates } from '@/lib/simulator'
  * بجانب المجموع للمقارنة فقط.
  */
 
-export type BoardHouse = { housing_type: HousingType; area_m2: number; floors: number; construction_method?: string }
+/** `work_kind`: دار (الأساس من المحاكي) أو تهيئة محلّ (لا أساس: المجموع = الاختيارات). لوحات قديمة بلا نوع = دار */
+export type BoardHouse = { housing_type: HousingType; area_m2: number; floors: number; construction_method?: string; work_kind?: 'construction' | 'amenagement'; space_kind?: string | null }
 
 export type BoardLine = {
   article_id: string
@@ -50,17 +51,19 @@ export function boardTotals(house: BoardHouse, lines: readonly Pick<BoardLine, '
   // طريقة البناء تنقص الأشغال الكبرى من الأساس؛ الثانوية والقطع التي اختارها الحريف لا تتبدّل
   const params = { rates: sim.rates, typeFactor: sim.typeFactor, floorExtraRate: sim.floorExtraRate, marginRate: 0, options: [], methodDiscountRate: sim.methodDiscountRate ?? 0 }
   const run = simulate({ area: house.area_m2, floors: house.floors, stage: 'semi_fini', choices: {} }, params)
-  const base = run.total
+  // «ما نخرّجوش عندنا جروز أوفر» (20/11/2026): التهيئة بلا أشغال كبرى ولا ثانوية — المجموع اختياراته
+  const shop = house.work_kind === 'amenagement'
+  const base = shop ? 0 : run.total
   const choices = sumAmounts(lines.filter((l) => l.available).map((l) => l.amount))
   const total = sumAmounts([base, choices])
   return {
-    gros_oeuvre: run.gros_oeuvre,
-    second_oeuvre: run.second_oeuvre,
+    gros_oeuvre: shop ? 0 : run.gros_oeuvre,
+    second_oeuvre: shop ? 0 : run.second_oeuvre,
     base,
     choices,
     total,
     perM2: house.area_m2 > 0 ? Math.round((total / house.area_m2) * 1000) / 1000 : 0,
-    standardFini: run.stages.find((s) => s.stage === 'fini')?.total ?? 0,
+    standardFini: shop ? 0 : (run.stages.find((s) => s.stage === 'fini')?.total ?? 0),
   }
 }
 

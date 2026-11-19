@@ -99,6 +99,9 @@ export async function saveSimulatorRatesAction(form: FormData): Promise<void> {
   const so = number(form, 'rate_so', MAX_M2)
   const fi = str(form, 'rate_fi') === '' ? config.rates.finitions_m2 : number(form, 'rate_fi', MAX_M2)
   if (go === null || so === null || fi === null) redirect(withFlash(page, 'err', 'amount_invalid'))
+  // السور بالمتر الطولي: صفر = لا ثمن يُعرض
+  const cloture = number(form, 'rate_cloture', MAX_M2)
+  if (cloture === null) redirect(`${withFlash(page, 'err', 'amount_invalid')}#cloture-rate`)
   const rates: SimRates = { gros_oeuvre_m2: go, second_oeuvre_m2: so, finitions_m2: fi }
 
   const factors = HOUSING_TYPES.map((type) => ({ housing_type: type, factor: parseDecimal(str(form, `factor_${type}`) || '1') }))
@@ -111,15 +114,15 @@ export async function saveSimulatorRatesAction(form: FormData): Promise<void> {
   const results = await Promise.all([
     sb()
       .from('simulator_settings')
-      .update({ ...rates, floor_extra_rate: floorExtra, margin_rate: margin, tax_mode: taxMode, updated_by: actor.userId, updated_at: now })
+      .update({ ...rates, cloture_ml_rate: cloture, floor_extra_rate: floorExtra, margin_rate: margin, tax_mode: taxMode, updated_by: actor.userId, updated_at: now })
       .eq('id', true),
     sb().from('simulator_type_factors').upsert(factors, { onConflict: 'housing_type' }),
   ])
   if (results.some((r) => r.error)) redirect(withFlash(page, 'err', 'generic'))
 
   await audit(actor, 'simulator.update', 'simulator', null, {
-    before: { settings: config.settings, rates: config.rates, factors: config.factors },
-    after: { settings: { floor_extra_rate: floorExtra, margin_rate: margin, tax_mode: taxMode }, rates, factors },
+    before: { settings: config.settings, rates: config.rates, cloture_ml_rate: config.cloture_ml_rate, factors: config.factors },
+    after: { settings: { floor_extra_rate: floorExtra, margin_rate: margin, tax_mode: taxMode }, rates, cloture_ml_rate: cloture, factors },
   })
   revalidatePath(page)
   revalidatePath(`/${locale}/simulateur`)

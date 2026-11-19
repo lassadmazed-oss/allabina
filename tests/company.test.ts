@@ -1,0 +1,136 @@
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { COMPANY, capitalLabel, sellerOf } from '@/lib/company'
+import { ar } from '@/lib/i18n/ar'
+import { fr } from '@/lib/i18n/fr'
+import { PUBLIC_SECTIONS, isPublicPath } from '@/lib/public-paths'
+
+/**
+ * صاحب المشروع بعث، بلا كلمة، صورتي مضمون السجلّ الوطني للمؤسسات (20/11/2026، ليلاً) — جواباً
+ * على ما قلناه له: صفحتا الخصوصية والاتّصال والفاتورة تلزمها الهوية القانونية للشركة.
+ */
+
+const read = (file: string) => readFileSync(file, 'utf8')
+const strip = (s: string) => s.replace(/[⁦-⁩]/g, '')
+function files(dir: string, ext: RegExp): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name)
+    return statSync(path).isDirectory() ? files(path, ext) : ext.test(path) ? [path] : []
+  })
+}
+
+describe('هوية الشركة كما في السجلّ', () => {
+  it('الاسم، الشكل، رأس المال، المعرّف، النشاط والمقرّ — حرفاً بحرف', () => {
+    expect(COMPANY.legalName.ar).toBe('اللبنة للبناء والإعمار')
+    expect(COMPANY.legalName.fr.toUpperCase()).toBe('LABINA POUR LA CONSTRUCTION ET LA RECONSTITUTION')
+    expect(COMPANY.form.ar).toBe('شركة ذات المسؤولية المحدودة')
+    expect(COMPANY.form.fr).toContain('SARL')
+    expect(COMPANY.capital).toBe(150000)
+    expect(COMPANY.rne).toBe('2005254J')
+    expect(COMPANY.activityCode).toBe('4521')
+    expect(strip(COMPANY.address.ar)).toBe('شارع الهادي نويرة، عمارة لكوران، الطابق 6، مكتب B02، 3027 صفاقس المدينة، صفاقس')
+    for (const part of ['Hédi Nouira', 'La Couronne', '6e étage', 'B02', '3027 Sfax Ville']) expect(COMPANY.address.fr).toContain(part)
+    // البريد الذي يرسل منه الموقع ويستقبل عليه الفريق
+    expect(COMPANY.email).toBe('contact@allabina.site')
+  })
+
+  it('في النصّ العربي: كلّ رقم ورمز لاتيني معزول، فلا يتبادل «B02» و«3027» مكانهما', () => {
+    const isolated = COMPANY.address.ar.match(/⁦[^⁩]*⁩/g)
+    expect(isolated?.map(strip)).toEqual(['6', 'B02', '3027'])
+    expect(strip(capitalLabel('ar'))).toBe('150 000 دينار')
+    expect(strip(capitalLabel('fr'))).toBe('150 000 dinars')
+  })
+
+  it('لا اسم الوكيل ولا هاتف السجلّ في الموقع: لا حاجة للأوّل، والثاني ليس هاتف الشركة', () => {
+    // الهوية خالية من أيّ شخص: اسم الوكيل في المضمون لا يُنقل إلى الشفرة (ولا إلى هذا الاختبار)
+    expect(Object.keys(COMPANY).sort()).toEqual(['activity', 'activityCode', 'address', 'capital', 'city', 'email', 'form', 'legalName', 'rne', 'website'])
+    for (const file of [...files('app', /\.tsx?$/), ...files('components', /\.tsx$/), ...files('lib', /\.ts$/)]) {
+      // +216 70 248 170 / 172: هاتف السجلّ الوطني للمؤسسات، مطبوع أسفل المضمون
+      expect(read(file), file).not.toMatch(/70\s?248\s?17[02]/)
+    }
+  })
+})
+
+describe('الفاتورة: الشركة بائعةً ما لم يُكتب غيرها', () => {
+  const empty = { seller_name: null, seller_tax_id: null, seller_address: null }
+
+  it('إعدادات فارغة ← الشركة كما في السجلّ؛ وما يُكتب في الإعدادات يغلب', () => {
+    expect(sellerOf(empty, 'ar')).toEqual({ name: COMPANY.legalName.ar, taxId: COMPANY.rne, address: COMPANY.address.ar })
+    expect(sellerOf(empty, 'fr').name).toBe(COMPANY.legalName.fr)
+    expect(sellerOf({ seller_name: 'X', seller_tax_id: '1234567A/A/M/000', seller_address: 'Y' }, 'ar')).toEqual({ name: 'X', taxId: '1234567A/A/M/000', address: 'Y' })
+  })
+
+  it('الفاتورة تقرأ البائع من هنا وحده، والتحذير «معطيات البائع ناقصة» راح', () => {
+    const doc = read('components/PackInvoice.tsx')
+    expect(doc).toContain('const seller = sellerOf(settings, locale)')
+    expect(doc).not.toMatch(/settings\.seller_(name|tax_id|address)/)
+    expect(read('app/[locale]/admin/packs/factures/[id]/page.tsx')).not.toContain('sellerMissing')
+    for (const dict of [ar, fr]) expect('sellerMissing' in dict.partners).toBe(false)
+    // والإدارة ترى في الخانات الفارغة ما سيُكتب
+    const admin = read('app/[locale]/admin/packs/page.tsx')
+    for (const ph of ['placeholder={COMPANY.legalName[locale]}', 'placeholder={COMPANY.rne}', 'placeholder={COMPANY.address[locale]}']) expect(admin, ph).toContain(ph)
+  })
+})
+
+describe('أسفل الصفحات العمومية', () => {
+  it('كلّ صفحة تحمل رأس الموقع تحمل أسفله — ولا صفحة غيرها', () => {
+    const withHeader = files('app/[locale]', /page\.tsx$/)
+      .map((p) => p.replace(/\\/g, '/'))
+      .filter((p) => read(p).includes('<PublicHeader '))
+      .map((p) => p.replace('app/[locale]/', '').split('/')[0].replace('page.tsx', ''))
+    expect([...new Set(withHeader)].sort()).toEqual([...PUBLIC_SECTIONS].sort())
+    for (const path of ['/ar', '/fr', '/ar/contact', '/ar/confidentialite', '/ar/modeles/maison-70', '/fr/projet/abc']) expect(isPublicPath(path), path).toBe(true)
+    for (const path of ['/ar/admin', '/ar/citoyen', '/ar/citoyen/inscription', '/ar/fournisseur', '/ar/fournisseur/inscription', '/ar/connexion', '/ar/interdit', '/api/files/ad/x', '/', '/en']) expect(isPublicPath(path), path).toBe(false)
+  })
+
+  it('في التخطيط مرّة واحدة، وفيه الشركة والاتّصال والخصوصية', () => {
+    const layout = read('app/[locale]/layout.tsx')
+    expect(layout).toMatch(/<PublicOnly>\s+<SiteFooter locale=\{locale\} t=\{getDict\(locale\)\} \/>\s+<\/PublicOnly>/)
+    const footer = read('components/SiteFooter.tsx')
+    for (const piece of ['COMPANY.legalName[locale]', 'COMPANY.form[locale]', 'ltr(COMPANY.rne)', 'COMPANY.address[locale]', 'mailto:${COMPANY.email}', "to('/contact')", "to('/confidentialite')"]) expect(footer, piece).toContain(piece)
+    expect(footer).toContain('className="no-print')
+  })
+})
+
+describe('«اتّصل بنا» و«سياسة الخصوصية»: الرابطان اللذان يطلبهما المتجران', () => {
+  const contact = read('app/[locale]/contact/page.tsx')
+  const privacy = read('app/[locale]/confidentialite/page.tsx')
+
+  it('مفتوحتان للجميع بلا دخول', () => {
+    for (const src of [contact, privacy]) expect(src).not.toMatch(/require(Staff|Supplier|Citizen)\(/)
+    const access = read('scripts/check-access.mjs')
+    for (const path of ['/ar/contact', '/ar/confidentialite']) expect(access).toContain(`['${path}', { direction: 'ok', fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }]`)
+  })
+
+  it('صفحة الاتّصال: البريد، العنوان، والمعطيات القانونية كلّها', () => {
+    expect(contact).toContain('href={`mailto:${COMPANY.email}`}')
+    for (const piece of ['COMPANY.legalName.ar', 'COMPANY.form[locale]', 'capitalLabel(locale)', 'ltr(COMPANY.rne)', 'COMPANY.activity[locale]', 'COMPANY.address[locale]']) expect(contact, piece).toContain(piece)
+    expect(contact).toContain('id="mentions"')
+  })
+
+  it('سياسة الخصوصية تقول ما تفعله المنصّة فعلاً', () => {
+    // المزوّدون التقنيون الثلاثة، كما في الشفرة والإعدادات
+    for (const dict of [ar, fr]) for (const name of ['Vercel', 'Supabase', 'Hostinger']) expect(JSON.stringify(dict.legal), name).toContain(name)
+    expect(read('lib/email-core.ts')).toMatch(/smtp/i)
+    // كعكة واحدة: كعكة الجلسة. لا مكتبة تتبّع ولا إشهار في المشروع
+    expect(read('lib/session-cookie.ts')).toContain('labina-session')
+    const pkg = read('package.json')
+    expect(pkg).not.toMatch(/analytics|gtag|tagmanager|plausible|posthog|mixpanel|hotjar|facebook/i)
+    for (const file of [...files('app', /\.tsx?$/), ...files('components', /\.tsx$/)]) expect(read(file), file).not.toMatch(/localStorage|document\.cookie/)
+    // المعطيات المالية والوثائق مذكورة: هي أحسّ ما يُطلب
+    expect(ar.legal.collect.join(' ')).toContain('مداخيلك')
+    expect(ar.legal.collect.join(' ')).toContain('بطاقة التعريف')
+    // الحقوق، والبريد لطلبها، وتاريخ آخر تحديث
+    expect(ar.legal.rights).toContain('عدد 63 لسنة 2004')
+    expect(privacy).toContain('href={`mailto:${COMPANY.email}`}')
+    expect(privacy).toMatch(/const PRIVACY_UPDATED = '\d{4}-\d{2}-\d{2}'/)
+    expect(privacy).not.toMatch(/export const PRIVACY_UPDATED/)
+  })
+
+  it('في ورقة القائمة على الهاتف وفي أسفل كلّ صفحة', () => {
+    const header = read('components/PublicHeader.tsx')
+    expect(header).toContain("{ href: to('/contact'), label: t.legal.contactTitle, icon: 'mail' },")
+    expect(header).toContain("{ href: to('/confidentialite'), label: t.legal.privacyTitle, icon: 'shield' },")
+  })
+})

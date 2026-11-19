@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { isSpaceKind } from '@/lib/work-kinds'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireCitizen } from '@/lib/auth'
@@ -47,10 +48,14 @@ export async function saveBoardAction(form: FormData): Promise<void> {
   const session = await requireCitizen(locale)
   const page = `/${locale}/citoyen/projet`
 
-  const type = str(form, 'housing_type')
+  // دار، أو تهيئة محلّ («ما نخرّجوش عندنا جروز أوفر»): نوعه 'autre'، طابق واحد، وما يحسب هو نوع المحلّ
+  const shop = str(form, 'work_kind') === 'amenagement'
+  const spaceKind = str(form, 'space_kind')
+  const type = shop ? 'autre' : str(form, 'housing_type')
   const area = Number(str(form, 'area_m2').replace(',', '.'))
-  const floorsRaw = Number.parseInt(str(form, 'floors') || '1', 10)
-  const modelId = str(form, 'model_id')
+  const floorsRaw = shop ? 1 : Number.parseInt(str(form, 'floors') || '1', 10)
+  const modelId = shop ? '' : str(form, 'model_id')
+  if (shop && !isSpaceKind(spaceKind)) redirect(withFlash(page, 'err', 'space_kind'))
   if (!isHousingType(type)) redirect(withFlash(page, 'err', 'housing_type'))
   if (!Number.isFinite(area) || area < AREA_MIN || area > AREA_MAX) redirect(withFlash(page, 'err', 'area_invalid'))
   if (!Number.isFinite(floorsRaw) || floorsRaw < 1 || floorsRaw > FLOORS_MAX) redirect(withFlash(page, 'err', 'quantity_invalid'))
@@ -71,6 +76,8 @@ export async function saveBoardAction(form: FormData): Promise<void> {
     housing_type: type,
     area_m2: Math.round(area * 100) / 100,
     floors,
+    work_kind: shop ? 'amenagement' : 'construction',
+    space_kind: shop ? spaceKind : null,
     details_confirmed: true,
     ...(method ? { construction_method: method.code } : {}),
     ...(modelId ? { model_id: model } : {}),
@@ -178,7 +185,7 @@ export async function sendBoardAction(form: FormData): Promise<void> {
 
   // ما رآه يوم البعث: القطع المعروضة وحدها، بأثمان اليوم
   const snapshot: BoardSnapshot = {
-    house: { housing_type: board.project.housing_type, area_m2: board.project.area_m2, floors: board.project.floors, construction_method: board.project.construction_method },
+    house: { housing_type: board.project.housing_type, area_m2: board.project.area_m2, floors: board.project.floors, construction_method: board.project.construction_method, work_kind: board.project.work_kind, space_kind: board.project.space_kind },
     method: board.method,
     lines: board.lines.filter((l) => l.available),
     totals: board.totals,
@@ -198,6 +205,8 @@ export async function sendBoardAction(form: FormData): Promise<void> {
   })
   if (error || !requestId) redirect(withFlash(page, 'err', 'generic'))
   if (board.project.model_id) await sb().from('housing_requests').update({ model_id: board.project.model_id }).eq('id', requestId).eq('citizen_id', session.citizenId)
+  // تهيئة محلّ: المطلب يقولها، بنوع المحلّ
+  if (board.project.work_kind === 'amenagement') await sb().from('housing_requests').update({ work_kind: 'amenagement', space_kind: board.project.space_kind }).eq('id', requestId).eq('citizen_id', session.citizenId)
 
   const { error: sendError } = await sb()
     .from('client_projects')

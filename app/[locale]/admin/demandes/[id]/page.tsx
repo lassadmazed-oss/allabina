@@ -21,6 +21,7 @@ import { boardToEstimateAction } from '@/lib/actions/board-admin'
 import { getBoardByRequest } from '@/lib/board-queries'
 import { getActiveStaff, getFinishingLevels } from '@/lib/project-queries'
 import { sb } from '@/lib/supabase'
+import { workLabel } from '@/lib/work-kinds'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).requests.title }
@@ -144,7 +145,7 @@ export default async function HousingRequestPage({
             <dl className="mb-4 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
               <div>
                 <dt className="text-xs text-muted">{t.requests.housingType}</dt>
-                <dd className="font-semibold">{(t.requests.types as Record<string, string>)[request.housing_type] ?? request.housing_type}</dd>
+                <dd className="font-semibold">{workLabel(request, t)}</dd>
               </div>
               <div>
                 <dt className="text-xs text-muted">{t.requests.governorate}</dt>
@@ -254,7 +255,7 @@ export default async function HousingRequestPage({
                     {t.choices.architect}: <span className="font-semibold text-ink">{board.architect.company_name}</span>
                   </p>
                 )}
-                <BoardView lines={board.lines} totals={board.totals} categories={board.categories} taxMode={board.tax_mode} locale={locale} t={t} />
+                <BoardView lines={board.lines} totals={board.totals} categories={board.categories} taxMode={board.tax_mode} locale={locale} t={t} amenagement={board.project.work_kind === 'amenagement'} />
                 <div className="mt-4 border-t border-line pt-4">
                   {boardEstimate ? (
                     <p className="text-sm">

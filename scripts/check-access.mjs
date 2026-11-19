@@ -128,6 +128,9 @@ const PAGES = [
   ['/ar/methodes/bloc', { direction: 'ok', fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
   // «أعلن معنا» عمومية؛ لوحة الإعلانات للفريق وحده
   ['/ar/publicite', { direction: 'ok', fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
+  // «اتّصل بنا» و«سياسة الخصوصية»: للجميع، بحساب وبلا حساب (المتجران يفتحانهما بلا دخول)
+  ['/ar/contact', { direction: 'ok', fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
+  ['/ar/confidentialite', { direction: 'ok', fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
   ['/ar/admin/publicite', { ...ALL_STAFF, fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
   // «مهني تحبّ تخدم؟» عمومية؛ طلباتها للفريق وحده
   ['/ar/professionnels', { direction: 'ok', fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
@@ -403,7 +406,15 @@ if (projectDoc) await expectStatus('وثيقة مشروع: المواطن لا �
 
 // المعطيات المالية لمواطن لا تظهر في فضاء مواطن آخر، ولا يحمل فضاؤه معرّف ملفّ غيره
 await pageCheck('معطياتي: المختصر فقط — بلا مداخيل، بلا ملاحظات الإدارة، بلا معرّف ملفّ', '/ar/citoyen/profil', 'citoyen', (o, h) => o === 'ok' && h.includes('name="full_name"') && !h.includes('name="income"') && !h.includes('name="notes"') && !h.includes('name="citizen_id"'))
-await pageCheck('إيداع المطلب: بلا أيّ سؤال عن المداخيل أو العائلة', '/ar/citoyen/demandes/nouvelle', 'citoyen', (o, h) => o === 'ok' && h.includes('name="housing_type"') && !h.includes('name="income"') && !h.includes('name="family_status"'))
+// المطلب: أوّلاً النوع (شاشة)، ثمّ نموذجه — ولا نموذج من الثلاثة يسأل عن المداخيل أو العائلة (20/11/2026)
+await pageCheck('إيداع المطلب: أوّلاً نوع الأشغال', '/ar/citoyen/demandes/nouvelle', 'citoyen', (o, h) => o === 'ok' && h.includes('id="nr-kinds"') && !h.includes('name="income"'))
+for (const [kind, field] of [
+  ['construction', 'name="housing_type"'],
+  ['cloture', 'name="linear_meters"'],
+  ['amenagement', 'name="space_kind"'],
+]) {
+  await pageCheck(`إيداع المطلب (${kind}): بلا أيّ سؤال عن المداخيل أو العائلة`, `/ar/citoyen/demandes/nouvelle?travaux=${kind}`, 'citoyen', (o, h) => o === 'ok' && h.includes(field) && !h.includes('name="income"') && !h.includes('name="family_status"'))
+}
 if (ownRequest) {
   const { data: asked } = await admin.from('housing_requests').select('details_requested_at').eq('id', ownRequest.id).maybeSingle()
   const complement = `/ar/citoyen/demandes/${ownRequest.id}/complement`

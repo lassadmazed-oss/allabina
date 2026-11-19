@@ -1,0 +1,166 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { boardTotals } from '@/lib/board'
+import { ar } from '@/lib/i18n/ar'
+import { fr } from '@/lib/i18n/fr'
+import { AMENAGEMENT_AREA, CLOTURE_LENGTH, SPACE_KINDS, WORK_KINDS, clotureCost, isSpaceKind, isWorkKind, workLabel } from '@/lib/work-kinds'
+
+/**
+ * وجهة صاحب المشروع، 20/11/2026 (كلام منطوق):
+ *   «هم حاجتين مهمّين برشا: السور والأميناجمون. واحد يحبّ يعمل سور، نعطيوه التكلفة بالمتر لينيير.
+ *   واحد يحبّ يعمل أميناجمون نتاع صالون دو تي … ما نخرّجوش عندنا جروز أوفر، أمّا نمشيو طول في
+ *   الاختيار، وفي علاقته بالأرشيتاكت والأرشيتاكت أنتيريور، وبالمشروع. كيف كيف ينجم يكون عنده مطلب.»
+ *   «كلّ بوطون نزلو عليه يهزّنا لانترفاس أخرى، مش لازمني نهبط لوطة … الكو يهزّني للريزلتا،
+ *   والريزلتا تهزّني لريزلتا أخرى.»
+ */
+
+const read = (file: string) => readFileSync(file, 'utf8')
+const strip = (s: string) => s.replace(/[⁦-⁩]/g, '')
+const SQL = read('supabase/migrations/20261130090000_travaux.sql')
+const SIM = read('app/[locale]/simulateur/page.tsx')
+const REQUEST = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx')
+const PORTAL = read('lib/actions/citizen-portal.ts')
+const bodyOf = (src: string, name: string) => {
+  const start = src.indexOf(`export async function ${name}(`)
+  const next = src.indexOf('\nexport async function ', start + 10)
+  return src.slice(start, next < 0 ? undefined : next)
+}
+
+describe('ثلاثة أنواع: دار، سور، تهيئة محلّ', () => {
+  it('نفس القوائم في الكود وفي القاعدة', () => {
+    expect([...WORK_KINDS]).toEqual(['construction', 'cloture', 'amenagement'])
+    expect(SQL).toContain("check (work_kind in ('construction', 'cloture', 'amenagement'))")
+    // اللوحة دارٌ أو محلّ: السور لا كاتالوج له
+    expect(SQL).toContain("check (work_kind in ('construction', 'amenagement'))")
+    const spaces = `(${SPACE_KINDS.map((s) => `'${s}'`).join(', ')})`
+    expect(SQL.split(spaces).length - 1).toBe(2)
+    expect(isWorkKind('renovation')).toBe(false)
+    expect(isSpaceKind('cafe')).toBe(true)
+    for (const dict of [ar, fr]) {
+      for (const k of WORK_KINDS) expect(dict.works.kinds[k], k).toBeTruthy()
+      for (const s of SPACE_KINDS) expect(dict.works.spaces[s], s).toBeTruthy()
+    }
+  })
+
+  it('سورٌ بلا طول، أو تهيئةٌ بلا نوع محلّ، لا تقبلهما القاعدة', () => {
+    expect(SQL).toContain("check (work_kind <> 'cloture' or linear_meters is not null)")
+    expect(SQL).toContain("check (work_kind <> 'amenagement' or space_kind is not null)")
+    expect(SQL.match(/check \(work_kind <> 'amenagement' or space_kind is not null\)/g)?.length).toBe(2)
+  })
+
+  it('في القوائم: «سور · 380 متر طولي»، «تهيئة محلّ · مقهى»، أو نوع السكن', () => {
+    expect(strip(workLabel({ work_kind: 'cloture', housing_type: 'autre', linear_meters: 380 }, ar))).toBe('سور · 380 متر طولي')
+    expect(workLabel({ work_kind: 'amenagement', housing_type: 'autre', space_kind: 'cafe' }, ar)).toBe('تهيئة محلّ · مقهى أو صالون شاي')
+    expect(workLabel({ work_kind: 'construction', housing_type: 'villa' }, ar)).toBe(ar.requests.types.villa)
+    // مطالب قديمة بلا نوع: دار
+    expect(workLabel({ housing_type: 'maison' }, fr)).toBe(fr.requests.types.maison)
+    for (const file of ['app/[locale]/admin/demandes/page.tsx', 'app/[locale]/admin/demandes/[id]/page.tsx', 'app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx', 'app/[locale]/citoyen/(espace)/page.tsx', 'app/[locale]/admin/citoyens/[id]/page.tsx']) {
+      const src = read(file)
+      expect(src, file).toMatch(/workLabel\((r|request), t\)/)
+      expect(src, file).not.toMatch(/types as Record<string, string>\)\[(r|request)\.housing_type\]/)
+    }
+  })
+})
+
+describe('السور: بالمتر الطولي', () => {
+  it('الطول × ثمن المتر؛ وثمن صفر لا يعطي رقماً', () => {
+    expect(clotureCost(380, 85)).toBe(32300)
+    expect(clotureCost(380, 0)).toBeNull()
+    expect(clotureCost(0, 85)).toBeNull()
+    expect(CLOTURE_LENGTH.min).toBeLessThanOrEqual(380)
+    expect(CLOTURE_LENGTH.max).toBeGreaterThanOrEqual(380)
+  })
+
+  it('لا ثمن مزروع: صفر حتّى يكتبه صاحب المشروع، ولا يُعرض قبل نشر المحاكي', () => {
+    expect(SQL).toContain('add column cloture_ml_rate numeric(12, 3) not null default 0')
+    expect(SQL).not.toMatch(/update simulator_settings set cloture_ml_rate/)
+    expect(SIM).toContain('const clotureRate = open ? config.cloture_ml_rate : 0')
+    expect(SIM).toContain('{w.clotureNoRate}')
+  })
+
+  it('الإدارة تكتبه مع أثمان المحاكي، ويدخل السجلّ', () => {
+    const action = read('lib/actions/simulator.ts')
+    expect(action).toContain("const cloture = number(form, 'rate_cloture', MAX_M2)")
+    expect(action).toContain('cloture_ml_rate: cloture,')
+    expect(action).toContain('after: { settings: { floor_extra_rate: floorExtra, margin_rate: margin, tax_mode: taxMode }, rates, cloture_ml_rate: cloture, factors }')
+    expect(read('app/[locale]/admin/simulateur/page.tsx')).toContain('<input id="rate-cloture" name="rate_cloture"')
+  })
+})
+
+describe('التهيئة: بلا أشغال كبرى، مباشرة إلى الاختيارات والمعماري الداخلي', () => {
+  const sim = { rates: { gros_oeuvre_m2: 500, second_oeuvre_m2: 300, finitions_m2: 0 }, typeFactor: 1, floorExtraRate: 0 }
+  const lines = [{ amount: 7200, available: true }]
+
+  it('في «مشروعي»: لا أساس، المجموع اختياراته', () => {
+    const house = boardTotals({ housing_type: 'maison', area_m2: 120, floors: 1 }, lines, sim)
+    expect(house.base).toBeGreaterThan(0)
+    expect(house.total).toBe(house.base + 7200)
+    const shop = boardTotals({ housing_type: 'autre', area_m2: 140, floors: 1, work_kind: 'amenagement', space_kind: 'cafe' }, lines, sim)
+    expect([shop.gros_oeuvre, shop.second_oeuvre, shop.base, shop.standardFini]).toEqual([0, 0, 0, 0])
+    expect(shop.total).toBe(7200)
+    // اللوحة تقول ذلك، في الأماكن الثلاثة التي تُعرض فيها
+    expect(read('components/BoardView.tsx')).toContain('{!amenagement && row(c.baseTitle, totals.base)}')
+    for (const file of ['app/[locale]/admin/demandes/[id]/page.tsx', 'app/[locale]/projet/[token]/page.tsx', 'app/[locale]/citoyen/(espace)/projet/page.tsx']) {
+      expect(read(file), file).toContain("amenagement={board.project.work_kind === 'amenagement'}")
+    }
+  })
+
+  it('في المحاكي: لا رقم، وأزرار إلى الاختيارات، المعماري الداخلي، المعماري والمطلب', () => {
+    const shop = SIM.slice(SIM.indexOf("{kind === 'amenagement' && space && surfaceOk && ("), SIM.indexOf('<Link href={editHref}'))
+    expect(shop).not.toContain('formatMoney')
+    expect(shop).toContain('<input type="hidden" name="work_kind" value="amenagement" />')
+    expect(shop).toContain('<input type="hidden" name="then" value="choix" />')
+    expect(shop).toContain('`/${locale}/architectes?type=interieur`')
+    expect(shop).toContain('`/${locale}/architectes`')
+    expect(shop).toContain('travaux=amenagement&espace=${space}&surface=${surfaceValue}')
+    expect(AMENAGEMENT_AREA.min).toBeGreaterThanOrEqual(20)
+  })
+
+  it('اللوحة تحفظ النوع، والمطلب الذي تبعثه يحمله', () => {
+    const board = read('lib/actions/board.ts')
+    expect(board).toContain("if (shop && !isSpaceKind(spaceKind)) redirect(withFlash(page, 'err', 'space_kind'))")
+    expect(board).toContain("work_kind: shop ? 'amenagement' : 'construction',")
+    expect(board).toContain("await sb().from('housing_requests').update({ work_kind: 'amenagement', space_kind: board.project.space_kind })")
+  })
+})
+
+describe('«كلّ بوطون يهزّك لانترفاس أخرى»', () => {
+  it('المحاكي ثلاث شاشات: النوع، المعطيات، النتيجة — والنموذج لا يُعرض مع النتيجة', () => {
+    expect(SIM).toContain("const view: 'kinds' | 'form' | 'result' = kind === null ? 'kinds' : done && !editing ? 'result' : 'form'")
+    expect(SIM).toContain("{view === 'kinds' && (")
+    expect(SIM).toContain("{view === 'form' && (")
+    expect(SIM).toContain("{view === 'result' && (")
+    // كلّ نموذج يفتح على الخطوات والنتيجة تحتها مباشرة، لا في أسفل الصفحة
+    expect(SIM.match(/<form method="get" action=\{`\$\{path\}#sim-steps`\}/g)?.length).toBe(3)
+    expect(SIM).toContain('<ol id="sim-steps" className="mt-3 flex scroll-mt-20')
+    // والنتيجة ترجع إلى معطياتها بضغطة
+    expect(SIM).toContain('const editHref = `${path}?${kindQuery}&edit=1#sim-steps`')
+  })
+
+  it('روابط قديمة (?type=…، ?method=bloc) تفتح الدار مباشرة', () => {
+    expect(SIM).toContain("const legacy = ['type', 'area', 'floors', 'stage', 'method'].some((k) => one(sp[k]) !== '')")
+    expect(read('app/[locale]/page.tsx')).toContain('href={`/${locale}/simulateur?method=${x.code}`}')
+  })
+
+  it('المطلب: النوع شاشة، ثمّ نموذجه — ومن المحاكي يصل بمعطياته', () => {
+    expect(REQUEST).toContain("{kind === null && (")
+    for (const k of WORK_KINDS) expect(REQUEST, k).toContain(`{kind === '${k}' && (`)
+    expect(REQUEST).toContain("simulationId || offerId || modelId ? 'construction'")
+    expect(SIM).toContain("requestHref(`travaux=cloture&ml=${lengthValue}`)")
+  })
+
+  it('خطأ في المطلب يرجع إلى نفس الشاشة بنوعها، لا إلى صفحة فارغة', () => {
+    const deposit = bodyOf(PORTAL, 'depositRequestAction')
+    expect(deposit).toContain("else if (isWorkKind(workKind)) again.set('travaux', workKind)")
+    expect(deposit).toContain("redirect(withFlash(page, 'err', 'cloture_length'))")
+    expect(deposit).toContain("...(workKind === 'cloture' ? { work_kind: 'cloture', linear_meters: linear } : {}),")
+    expect(deposit).toContain("...(workKind === 'amenagement' ? { work_kind: 'amenagement', space_kind: spaceKind } : {}),")
+    for (const dict of [ar, fr]) for (const code of ['cloture_length', 'space_kind']) expect((dict.err as Record<string, string>)[code], code).toBeTruthy()
+  })
+
+  it('حفظ المحاكاة: الخطأ يرجع إلى نفس النتيجة بمدخلاتها', () => {
+    const save = bodyOf(PORTAL, 'saveSimulationAction')
+    expect(save).toContain("const simulator = `/${locale}/simulateur?${inputs.toString()}`")
+    expect(save).toContain('#sim-steps`)')
+  })
+})

@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next'
 import { Cairo } from 'next/font/google'
 import { notFound } from 'next/navigation'
+import PublicOnly from '@/components/PublicOnly'
+import SiteFooter from '@/components/SiteFooter'
 import { dirOf, getDict, isLocale } from '@/lib/i18n'
 import '../globals.css'
 
@@ -47,7 +49,13 @@ export default async function RootLayout({
 
   return (
     <html lang={locale} dir={dirOf(locale)} className={cairo.variable}>
-      <body>{children}</body>
+      <body>
+        {children}
+        {/* أسفل الصفحات العمومية: الشركة، الاتّصال، الخصوصية. الفضاءات والدخول بلا أسفل */}
+        <PublicOnly>
+          <SiteFooter locale={locale} t={getDict(locale)} />
+        </PublicOnly>
+      </body>
     </html>
   )
 }

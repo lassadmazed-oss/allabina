@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { COMPANY } from '@/lib/company'
 import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
 import { addPartnerFollowupAction, createPackAction, decideBannerSloganAction, savePackAction, savePackSettingsAction, sendPartnerReminderAction, sendTestEmailAction } from '@/lib/actions/partners'
 import { emailReady, getLastEmails, getOutbox } from '@/lib/emails'
@@ -392,15 +393,15 @@ export default async function PacksAdminPage({
               <input id="ps-emails" type="checkbox" name="emails_enabled" defaultChecked={settings.emails_enabled} disabled={!canManage} className="accent-brand" />
               {p.emEnabled}
             </label>
-            <Field label={p.sellerName} optional={t.common.optional}>
-              <input id="ps-seller" name="seller_name" maxLength={120} defaultValue={settings.seller_name ?? ''} disabled={!canManage} className={inputCls} />
+            <Field label={p.sellerName} hint={p.sellerDefault} optional={t.common.optional}>
+              <input id="ps-seller" name="seller_name" maxLength={120} defaultValue={settings.seller_name ?? ''} placeholder={COMPANY.legalName[locale]} disabled={!canManage} className={inputCls} />
             </Field>
             <Field label={p.sellerTaxId} optional={t.common.optional}>
-              <input id="ps-taxid" name="seller_tax_id" dir="ltr" maxLength={40} defaultValue={settings.seller_tax_id ?? ''} disabled={!canManage} className={inputCls} />
+              <input id="ps-taxid" name="seller_tax_id" dir="ltr" maxLength={40} defaultValue={settings.seller_tax_id ?? ''} placeholder={COMPANY.rne} disabled={!canManage} className={inputCls} />
             </Field>
             <div className="sm:col-span-2">
               <Field label={p.sellerAddress} optional={t.common.optional}>
-                <input id="ps-address" name="seller_address" maxLength={200} defaultValue={settings.seller_address ?? ''} disabled={!canManage} className={inputCls} />
+                <input id="ps-address" name="seller_address" maxLength={200} defaultValue={settings.seller_address ?? ''} placeholder={COMPANY.address[locale]} disabled={!canManage} className={inputCls} />
               </Field>
             </div>
             {canManage && (

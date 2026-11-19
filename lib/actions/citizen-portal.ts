@@ -20,6 +20,7 @@ import { parseDecimal } from '@/lib/format'
 import { citizenNext, isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { choicesFrom, runSimulation } from '@/lib/simulator-data'
+import { AMENAGEMENT_AREA, CLOTURE_LENGTH, isSpaceKind, isWorkKind } from '@/lib/work-kinds'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
 import { authClient, sb } from '@/lib/supabase'
 
@@ -284,10 +285,12 @@ export async function changeMyPasswordAction(form: FormData): Promise<void> {
 export async function saveSimulationAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await requireCitizen(locale)
-  const simulator = `/${locale}/simulateur`
+  // الخطأ يرجع إلى نفس النتيجة بمدخلاتها، لا إلى محاكٍ فارغ
+  const inputs = new URLSearchParams([['kind', 'construction'], ...[...form.entries()].filter(([k, v]) => typeof v === 'string' && (['type', 'area', 'floors', 'stage', 'method'].includes(k) || k.startsWith('opt_'))).map(([k, v]) => [k, String(v)] as [string, string])])
+  const simulator = `/${locale}/simulateur?${inputs.toString()}`
 
   const run = await runSimulation({ type: form.get('type'), stage: form.get('stage'), area: form.get('area'), floors: form.get('floors'), choices: choicesFrom(form), method: form.get('method') })
-  if (!run.ok) redirect(withFlash(simulator, 'err', run.reason === 'unpublished' ? 'simulator_closed' : 'simulator_invalid'))
+  if (!run.ok) redirect(`${withFlash(simulator, 'err', run.reason === 'unpublished' ? 'simulator_closed' : 'simulator_invalid')}#sim-steps`)
 
   const { data, error } = await sb()
     .from('housing_simulations')
@@ -304,7 +307,7 @@ export async function saveSimulationAction(form: FormData): Promise<void> {
     })
     .select('id')
     .single()
-  if (error || !data) redirect(withFlash(simulator, 'err', 'generic'))
+  if (error || !data) redirect(`${withFlash(simulator, 'err', 'generic')}#sim-steps`)
 
   // «transmettre son projet à AL LABINA pour étude technique» (§6.3)
   if (str(form, 'then') === 'request') redirect(`/${locale}/citoyen/demandes/nouvelle?simulation=${data.id}`)
@@ -314,19 +317,35 @@ export async function saveSimulationAction(form: FormData): Promise<void> {
 export async function depositRequestAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await requireCitizen(locale)
-  const page = `/${locale}/citoyen/demandes/nouvelle`
-
-  const type = str(form, 'housing_type')
-  const governorate = str(form, 'governorate_code')
-  const areaRaw = str(form, 'desired_area_m2')
-  const area = areaRaw ? parseDecimal(areaRaw) : null
-  const level = str(form, 'finishing_level_code')
+  const workKind = str(form, 'work_kind') || 'construction'
   const simulationId = str(form, 'simulation_id')
   const offerId = str(form, 'offer_id')
   const modelId = str(form, 'model_id')
+  // الخطأ يرجع إلى نفس الشاشة: نفس النوع، ونفس المحاكاة أو العرض أو النموذج
+  const again = new URLSearchParams()
+  if (simulationId) again.set('simulation', simulationId)
+  else if (offerId) again.set('offre', offerId)
+  else if (modelId) again.set('modele', modelId)
+  else if (isWorkKind(workKind)) again.set('travaux', workKind)
+  const page = `/${locale}/citoyen/demandes/nouvelle${again.size ? `?${again.toString()}` : ''}`
+  if (!isWorkKind(workKind)) redirect(withFlash(page, 'err', 'generic'))
+
+  // «السور بالمتر لينيير»، و«الأميناجمون» بلا أشغال كبرى (20/11/2026): نوع السكن «آخر»
+  const shopOrFence = workKind !== 'construction'
+  const type = shopOrFence ? 'autre' : str(form, 'housing_type')
+  const governorate = str(form, 'governorate_code')
+  const areaRaw = workKind === 'cloture' ? '' : str(form, 'desired_area_m2')
+  const area = areaRaw ? parseDecimal(areaRaw) : null
+  const level = shopOrFence ? '' : str(form, 'finishing_level_code')
+  const linear = workKind === 'cloture' ? parseDecimal(str(form, 'linear_meters')) : null
+  const spaceKind = workKind === 'amenagement' ? str(form, 'space_kind') : ''
   if (!isHousingType(type)) redirect(withFlash(page, 'err', 'housing_type'))
   if (!governorate) redirect(withFlash(page, 'err', 'zone_required'))
   if (areaRaw && (area === null || area <= 0 || area > 100000)) redirect(withFlash(page, 'err', 'area_invalid'))
+  if (workKind === 'cloture' && (linear === null || linear < CLOTURE_LENGTH.min || linear > CLOTURE_LENGTH.max)) redirect(withFlash(page, 'err', 'cloture_length'))
+  if (workKind === 'amenagement' && !isSpaceKind(spaceKind)) redirect(withFlash(page, 'err', 'space_kind'))
+  if (workKind === 'amenagement' && (area === null || area < AMENAGEMENT_AREA.min || area > AMENAGEMENT_AREA.max)) redirect(withFlash(page, 'err', 'area_invalid'))
+  if (shopOrFence && (simulationId || offerId || modelId)) redirect(withFlash(page, 'err', 'generic'))
 
   // المحاكاة المرفقة: من محاكاته هو
   if (simulationId) {
@@ -359,10 +378,16 @@ export async function depositRequestAction(form: FormData): Promise<void> {
     p_actor: session.userId,
   })
   if (error || !data) redirect(withFlash(page, 'err', 'generic'))
-  if (simulationId || offerId || modelId) {
+  if (simulationId || offerId || modelId || shopOrFence) {
     await sb()
       .from('housing_requests')
-      .update({ ...(simulationId ? { simulation_id: simulationId } : {}), ...(offerId ? { offer_id: offerId } : {}), ...(modelId ? { model_id: modelId } : {}) })
+      .update({
+        ...(simulationId ? { simulation_id: simulationId } : {}),
+        ...(offerId ? { offer_id: offerId } : {}),
+        ...(modelId ? { model_id: modelId } : {}),
+        ...(workKind === 'cloture' ? { work_kind: 'cloture', linear_meters: linear } : {}),
+        ...(workKind === 'amenagement' ? { work_kind: 'amenagement', space_kind: spaceKind } : {}),
+      })
       .eq('id', data)
       .eq('citizen_id', session.citizenId)
   }

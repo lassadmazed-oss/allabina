@@ -1,0 +1,49 @@
+import { formatNumber, ltr } from '@/lib/format'
+import type { Locale } from '@/lib/i18n'
+
+/**
+ * هوية الشركة التي تشغّل المنصّة — كما في مضمون السجلّ الوطني للمؤسسات الذي بعثه صاحب المشروع
+ * (19/11/2026): عدد المضمون ER20260827687، تاريخ الاستخراج 30/10/2026.
+ *
+ * تُكتب في أسفل كلّ صفحة عمومية، في صفحتي «اتّصل بنا» و«سياسة الخصوصية»، وعلى الفواتير (ما لم
+ * يُكتب غيرها في إعدادات الباكات). اسم الوكيل لا يُنشر: لا حاجة له في الموقع.
+ *
+ * الأرقام والحروف اللاتينية داخل النصّ العربي معزولة (`ltr`): «مكتب B02» و«3027» لا يتبادلان مكانهما.
+ */
+export const COMPANY = {
+  /** الاسم الاجتماعي كما في السجلّ */
+  legalName: { ar: 'اللبنة للبناء والإعمار', fr: 'LABINA pour la Construction et la Reconstitution' },
+  form: { ar: 'شركة ذات المسؤولية المحدودة', fr: 'Société à responsabilité limitée (SARL)' },
+  /** رأس المال بالدينار */
+  capital: 150000,
+  /** المعرّف الوحيد في السجلّ الوطني للمؤسسات */
+  rne: '2005254J',
+  activity: { ar: 'أشغال البناء — مقاولات بناء', fr: 'Travaux de construction — entreprise de bâtiment' },
+  activityCode: '4521',
+  /** المقرّ الاجتماعي (وهو عنوان النشاط) */
+  address: {
+    ar: `شارع الهادي نويرة، عمارة لكوران، الطابق ${ltr('6')}، مكتب ${ltr('B02')}، ${ltr('3027')} صفاقس المدينة، صفاقس`,
+    fr: 'Avenue Hédi Nouira, Immeuble La Couronne, 6e étage, bureau B02, 3027 Sfax Ville, Sfax',
+  },
+  city: { ar: 'صفاقس', fr: 'Sfax' },
+  email: 'contact@allabina.site',
+  website: 'www.allabina.site',
+} as const
+
+/** رأس المال مكتوباً: «150 000 دينار» */
+export function capitalLabel(locale: Locale): string {
+  const n = formatNumber(COMPANY.capital)
+  return locale === 'fr' ? `${n} dinars` : `${n} دينار`
+}
+
+/**
+ * البائع على فاتورة الباك: ما كُتب في إعدادات الباكات، وإلّا هوية الشركة.
+ * «المعرّف الجبائي» = المعرّف الوحيد في السجلّ ما لم يُكتب المعرّف الجبائي الكامل.
+ */
+export function sellerOf(settings: { seller_name: string | null; seller_tax_id: string | null; seller_address: string | null }, locale: Locale) {
+  return {
+    name: settings.seller_name ?? COMPANY.legalName[locale],
+    taxId: settings.seller_tax_id ?? COMPANY.rne,
+    address: settings.seller_address ?? COMPANY.address[locale],
+  }
+}

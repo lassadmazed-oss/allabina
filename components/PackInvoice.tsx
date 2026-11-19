@@ -1,5 +1,6 @@
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { BrandLogo } from '@/components/Brand'
+import { sellerOf } from '@/lib/company'
 import type { Dict, Locale } from '@/lib/i18n'
 import type { PackInvoice, PackSettings } from '@/lib/partner-queries'
 
@@ -18,6 +19,8 @@ export default function PackInvoiceDoc({ invoice, settings, locale, t }: { invoi
   const packName = locale === 'ar' ? invoice.pack_name_ar : invoice.pack_name_fr
   const full = Math.round(invoice.monthly_price * invoice.months * 1000) / 1000
   const sub = invoice.partner_subscriptions
+  // ما كُتب في إعدادات الباكات، وإلّا الشركة كما في السجلّ الوطني للمؤسسات
+  const seller = sellerOf(settings, locale)
   const tone = invoice.status === 'paid' ? 'text-ok' : invoice.status === 'cancelled' ? 'text-bad' : 'text-warn'
 
   return (
@@ -42,13 +45,11 @@ export default function PackInvoiceDoc({ invoice, settings, locale, t }: { invoi
       <div className="mt-5 grid gap-5 sm:grid-cols-2">
         <section>
           <h2 className="text-xs font-semibold text-muted">{p.seller}</h2>
-          <p className="mt-1 font-semibold text-ink">{settings.seller_name ?? t.brand}</p>
-          {settings.seller_tax_id && (
-            <p className="text-sm text-ink-soft">
-              {p.taxId}: <span className="num">{ltr(settings.seller_tax_id)}</span>
-            </p>
-          )}
-          {settings.seller_address && <p className="text-sm text-ink-soft">{settings.seller_address}</p>}
+          <p className="mt-1 font-semibold text-ink">{seller.name}</p>
+          <p className="text-sm text-ink-soft">
+            {p.taxId}: <span className="num">{ltr(seller.taxId)}</span>
+          </p>
+          <p className="text-sm text-ink-soft">{seller.address}</p>
         </section>
         <section>
           <h2 className="text-xs font-semibold text-muted">{p.client}</h2>
