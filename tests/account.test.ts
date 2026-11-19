@@ -60,8 +60,9 @@ describe('السكربت: الكلمة المؤقّتة لصاحبها وحده'
     expect(script).not.toMatch(/Math\.random/)
     expect(script).not.toMatch(/process\.env\.[A-Z_]*PASSWORD/)
     expect(script).not.toMatch(/writeFileSync|appendFileSync/)
-    // حجّتان فقط: البريد وملفّ البيئة
-    expect(script).toContain("const [email, envFile = '.env.local'] = process.argv.slice(2)")
+    // حجّتان فقط: البريد وملفّ البيئة — والعلامات (--oui) لا تحمل قيمة
+    expect(script).toContain("const [email, envFile = '.env.local'] = process.argv.slice(2).filter((a) => !a.startsWith('--'))")
+    expect(script).toContain("if (terminal && !flags.includes('--oui')) {")
   })
 
   it('حساب موظّف وحده، ويُعلَّم «مؤقّتة» في نفس العملية التي تبدّل الكلمة', () => {

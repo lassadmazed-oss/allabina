@@ -19,9 +19,12 @@ import { createInterface } from 'node:readline/promises'
 import { createClient } from '@supabase/supabase-js'
 import { clientOptions, findAuthUser } from './lib/auth-user.mjs'
 
-const [email, envFile = '.env.local'] = process.argv.slice(2)
+// `--oui`: بلا سؤال التأكيد. صاحب المشروع لم يضغط «Entrée» في الطرفية يوم 19/11/2026 وجرّب
+// الدخول قبل أن تُولَّد الكلمة: من يكتب الأمر بهذه العلامة قد أكّد، فتظهر الكلمة حالاً.
+const flags = process.argv.slice(2).filter((a) => a.startsWith('--'))
+const [email, envFile = '.env.local'] = process.argv.slice(2).filter((a) => !a.startsWith('--'))
 if (!email || !email.includes('@')) {
-  console.error('Usage : node scripts/temp-password.mjs <e-mail> [fichier .env]')
+  console.error('Usage : node scripts/temp-password.mjs <e-mail> [fichier .env] [--oui]')
   process.exit(1)
 }
 process.loadEnvFile(envFile)
@@ -44,7 +47,7 @@ if (!user || !profile || profile.kind !== 'staff') {
 
 console.log(`Compte : ${email}`)
 console.log('Un mot de passe PROVISOIRE va remplacer le mot de passe actuel de ce compte.')
-if (terminal) {
+if (terminal && !flags.includes('--oui')) {
   const rl = createInterface({ input: process.stdin, output: process.stdout })
   const answer = await rl.question('Appuyez sur Entree pour continuer (ou tapez N puis Entree pour annuler) : ')
   rl.close()
