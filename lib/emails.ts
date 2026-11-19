@@ -1,5 +1,5 @@
 import 'server-only'
-import { buildRequest, emailConfig, failureText, isEmail, providerMessageId, type EmailConfig } from '@/lib/email-core'
+import { buildRequest, emailConfig, failureText, isEmail, providerMessageId, smtpFailure, smtpMail, smtpOptions, type ApiEmailConfig, type EmailConfig, type EmailMessage, type SmtpEmailConfig } from '@/lib/email-core'
 import { renderEmail, type EmailData, type EmailKind, type EmailLocale } from '@/lib/email-templates'
 import { todayIso } from '@/lib/form'
 import { ar } from '@/lib/i18n/ar'
@@ -26,8 +26,25 @@ export const emailReady = (): EmailConfig | null => emailConfig(process.env)
 export type SendOutcome = 'sent' | 'skipped' | 'failed' | 'duplicate' | 'no_address'
 
 const TIMEOUT_MS = 8000
+const RETRY_ATTEMPTS = 3
 
-async function deliver(config: EmailConfig, message: { to: { email: string; name?: string | null }; subject: string; text: string; html: string; replyTo: string | null }): Promise<{ ok: true; id: string | null } | { ok: false; error: string }> {
+/** `final`: لا تُعاد المحاولة وحدها — البعث قد يكون وصل (انقطاع بعد بدئه) */
+type Delivery = { ok: true; id: string | null } | { ok: false; error: string; final?: boolean }
+
+/** من صندوق البريد (SMTP): الدخول بكلمة سرّه، على اتّصال مشفَّر. المكتبة تُحمَّل عند أوّل بعث فقط */
+async function deliverSmtp(config: SmtpEmailConfig, message: EmailMessage): Promise<Delivery> {
+  try {
+    const { createTransport } = await import('nodemailer')
+    const info = await createTransport(smtpOptions(config)).sendMail(smtpMail(config, message))
+    const id = (info as { messageId?: unknown }).messageId
+    return { ok: true, id: typeof id === 'string' ? id.slice(0, 200) : null }
+  } catch (cause) {
+    return { ok: false, ...smtpFailure(cause) }
+  }
+}
+
+/** عبر واجهة مزوّد (Brevo أو Resend) */
+async function deliverApi(config: ApiEmailConfig, message: EmailMessage): Promise<Delivery> {
   const { url, init } = buildRequest(config, message)
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
@@ -49,6 +66,17 @@ async function deliver(config: EmailConfig, message: { to: { email: string; name
   }
 }
 
+const deliver = (config: EmailConfig, message: EmailMessage): Promise<Delivery> => (config.provider === 'smtp' ? deliverSmtp(config, message) : deliverApi(config, message))
+
+/**
+ * بريد الفريق: المكتوب في إعدادات الباكات، وإلّا عنوان المرسِل نفسه — الصندوق الذي تُبعث منه
+ * الرسائل هو صندوق الفريق ما لم يُقَل غير ذلك. غير مهيّأ وغير مكتوب = لا عنوان.
+ */
+export async function teamAddress(): Promise<string | null> {
+  const settings = await getPackSettings()
+  return settings.team_email ?? emailReady()?.from.email ?? null
+}
+
 type OutboxRow = { id: string; to_email: string; to_name: string | null; subject: string; body_text: string; body_html: string; attempts: number }
 
 /** يبعث سطراً مكتوباً ويحفظ ما صار له */
@@ -65,7 +93,8 @@ async function dispatch(row: OutboxRow): Promise<Exclude<SendOutcome, 'duplicate
     await sb().from('email_outbox').update({ status: 'sent', sent_at: new Date().toISOString(), provider: config.provider, provider_id: result.id, error: null, attempts: row.attempts + 1 }).eq('id', row.id)
     return 'sent'
   }
-  await sb().from('email_outbox').update({ status: 'failed', provider: config.provider, error: result.error, attempts: row.attempts + 1 }).eq('id', row.id)
+  // انقطاع بعد بدء البعث: الرسالة قد تكون وصلت — تُحسب محاولاتها كاملة فلا تُعاد وحدها
+  await sb().from('email_outbox').update({ status: 'failed', provider: config.provider, error: result.error, attempts: result.final ? RETRY_ATTEMPTS : row.attempts + 1 }).eq('id', row.id)
   return 'failed'
 }
 
@@ -149,9 +178,9 @@ const identity = (c: PartnerContact, locale: EmailLocale): EmailData => ({ compa
 
 /** للفريق: تنبيه بلغة واحدة (العربية)، إلى البريد المكتوب في إعدادات الباكات — إن كُتب */
 async function notifyTeam(kind: 'team.partner_signup' | 'team.pack_request', c: PartnerContact, extra: Partial<EmailData>, dedupeKey: string): Promise<void> {
-  const settings = await getPackSettings()
-  if (!settings.team_email) return
-  await sendEmail({ kind, to: settings.team_email, supplierId: c.supplierId, locale: 'ar', data: { ...identity(c, 'ar'), ...extra }, dedupeKey })
+  const to = await teamAddress()
+  if (!to) return
+  await sendEmail({ kind, to, supplierId: c.supplierId, locale: 'ar', data: { ...identity(c, 'ar'), ...extra }, dedupeKey })
 }
 
 // ───────────────────────────────────────────────── الأحداث
@@ -253,8 +282,7 @@ export async function emailPartnerReminder(supplierId: string, state: { kind: 'n
 
 /** رسالة تجربة إلى بريد الفريق: «هل الإيميل يخدم؟» */
 export async function emailTest(actorId: string): Promise<SendOutcome> {
-  const settings = await getPackSettings()
-  return sendEmail({ kind: 'team.test', to: settings.team_email, locale: 'ar', data: { company: '' }, actorId })
+  return sendEmail({ kind: 'team.test', to: await teamAddress(), locale: 'ar', data: { company: '' }, actorId })
 }
 
 // ───────────────────────────────────────────────── التذكير اليومي
@@ -263,7 +291,6 @@ export async function emailTest(actorId: string): Promise<SendOutcome> {
 export const ENDED_WINDOW_DAYS = 7
 const RUN_GAP_MINUTES = 30
 const RETRY_DAYS = 3
-const RETRY_ATTEMPTS = 3
 
 export type DailyRun = { ran: boolean; ending: number; ended: number; retried: number }
 

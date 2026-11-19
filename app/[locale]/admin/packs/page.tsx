@@ -61,7 +61,8 @@ export default async function PacksAdminPage({
   const [packs, settings, offer, invoices] = await Promise.all([getPacks(false), getPackSettings(), getLaunchOffer(), getInvoices({ status })])
   const [followup, outbox, lastEmails] = await Promise.all([getPackFollowup(settings.renewal_notice_days), getOutbox({ limit: 30 }), getLastEmails()])
   // الإيميل: مهيّأ (مفتاح المزوّد في البيئة)؟ ومشغَّل من الإعدادات؟
-  const mailState = !settings.emails_enabled ? 'off' : emailReady() ? 'ready' : 'missing'
+  const mailConfig = emailReady()
+  const mailState = !settings.emails_enabled ? 'off' : mailConfig ? 'ready' : 'missing'
   const emKinds = p.emKinds as Record<string, string>
   const emStatus = p.emStatus as Record<string, string>
   const emReasons = p.emReasons as Record<string, string>
@@ -373,6 +374,11 @@ export default async function PacksAdminPage({
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <Banner tone={mailState === 'ready' ? 'ok' : 'warn'}>{mailState === 'ready' ? p.emReady : mailState === 'off' ? p.emOff : p.emNotConfigured}</Banner>
+                {mailConfig && (
+                  <p id="email-from" className="mt-1.5 text-xs text-muted">
+                    {p.emFrom}: <span className="num font-semibold text-ink-soft">{ltr(mailConfig.from.email)}</span>
+                  </p>
+                )}
               </div>
               {canManage && (
                 <form action={sendTestEmailAction}>

@@ -8,7 +8,7 @@ import { isPaymentMethod } from '@/lib/budget'
 import { normalizePhone } from '@/lib/citizens'
 import { parseDecimal } from '@/lib/format'
 import { isEmail } from '@/lib/email-core'
-import { emailPackRequested, emailPackSubscribed, emailPartnerReminder, emailTest, type SendOutcome } from '@/lib/emails'
+import { emailPackRequested, emailPackSubscribed, emailPartnerReminder, emailTest, teamAddress, type SendOutcome } from '@/lib/emails'
 import { isUuid, opt, str, todayIso, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { getPackSettings, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
@@ -378,8 +378,7 @@ export async function sendTestEmailAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'suppliers.manage')
   const page = `/${locale}/admin/packs`
-  const settings = await getPackSettings()
-  if (!settings.team_email) redirect(`${withFlash(page, 'err', 'team_email_required')}#emails`)
+  if (!(await teamAddress())) redirect(`${withFlash(page, 'err', 'team_email_required')}#emails`)
 
   const outcome = await emailTest(actor.userId)
   await audit(actor, 'partner.email', 'pack', null, { after: { kind: 'team.test', outcome } })

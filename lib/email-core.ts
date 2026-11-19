@@ -2,24 +2,34 @@
  * الإيميل — النقل: من أين يُبعث، وبأيّ طلب. دوالّ صافية تُختبر بلا شبكة.
  *
  * «اعمل الايميل … مهمّ جدّاً: كلّهم نورمالمون عندهم لي ايميل خاطر نتعاملو مع البروفيسيونال»
- * (صاحب المشروع، 19/11/2026).
+ * (صاحب المشروع، 19/11/2026). ثمّ أعطى العنوان: contact@allabina.site — صندوق بريد النطاق نفسه.
  *
- * المزوّد يُختار بمتغيّرات البيئة، ومفتاحه لا يُكتب في الشفرة ولا في القاعدة:
- *   EMAIL_PROVIDER   brevo (الافتراضي) أو resend
- *   EMAIL_API_KEY    مفتاح المزوّد — يكتبه صاحب المشروع بنفسه
- *   EMAIL_FROM       «اللَّبنة <contact@allabina.site>» — عنوان من نطاق موثَّق عند المزوّد
- * ما دام أحدها ناقصاً فالإيميل «غير مهيّأ»: الرسائل تُسجَّل ولا تُبعث، ولا شيء ينكسر.
+ * ثلاث طرق، تُختار بمتغيّرات البيئة. السرّ (كلمة سرّ الصندوق أو مفتاح المزوّد) لا يُكتب في
+ * الشفرة ولا في القاعدة، ويكتبه صاحب المشروع بنفسه:
+ *
+ *   EMAIL_PROVIDER=smtp   البعث من صندوق بريد موجود (SMTP) — لا حساب جديد ولا سجلّات DNS:
+ *     SMTP_HOST · SMTP_PORT (465 افتراضياً) · SMTP_USER · SMTP_PASSWORD
+ *   EMAIL_PROVIDER=brevo | resend   مزوّد بعث عبر واجهته:
+ *     EMAIL_API_KEY
+ *   EMAIL_FROM   «اللَّبنة <contact@allabina.site>» — وفي SMTP، إن لم يُكتب فهو عنوان الصندوق
+ *
+ * ما دام شيء ناقصاً فالإيميل «غير مهيّأ»: الرسائل تُسجَّل ولا تُبعث، ولا شيء ينكسر.
  */
 
-export const EMAIL_PROVIDERS = ['brevo', 'resend'] as const
+export const EMAIL_PROVIDERS = ['smtp', 'brevo', 'resend'] as const
 export type EmailProvider = (typeof EMAIL_PROVIDERS)[number]
 
 export type EmailAddress = { name: string; email: string }
-export type EmailConfig = { provider: EmailProvider; apiKey: string; from: EmailAddress }
+export type ApiEmailConfig = { provider: 'brevo' | 'resend'; apiKey: string; from: EmailAddress }
+export type SmtpEmailConfig = { provider: 'smtp'; host: string; port: number; user: string; password: string; from: EmailAddress }
+export type EmailConfig = ApiEmailConfig | SmtpEmailConfig
 export type EmailMessage = { to: { email: string; name?: string | null }; subject: string; text: string; html: string; replyTo?: string | null }
 
 const ADDRESS = /^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$/
 export const isEmail = (v: string | null | undefined): v is string => typeof v === 'string' && v.length <= 254 && ADDRESS.test(v)
+
+/** الاسم الذي يراه الشريك بجانب العنوان حين لا يُكتب اسم في EMAIL_FROM: «الميل يجيه من اللَّبنة» */
+export const DEFAULT_SENDER_NAME = 'اللَّبنة — AL LABINA'
 
 /** «الاسم <عنوان>» أو العنوان وحده ← اسم وعنوان. غير الصالح = null */
 export function parseFrom(raw: string | null | undefined): EmailAddress | null {
@@ -28,22 +38,68 @@ export function parseFrom(raw: string | null | undefined): EmailAddress | null {
   const email = (named ? named[2] : text).trim()
   if (!isEmail(email)) return null
   const name = named ? named[1].trim().replace(/^"|"$/g, '') : ''
-  return { name: name || 'AL LABINA', email }
+  return { name: name || DEFAULT_SENDER_NAME, email }
 }
+
+const HOSTNAME = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i
+/** المنفذان المشفَّران وحدهما: 465 (TLS من أوّل لحظة) أو 587 (STARTTLS). لا بعث بلا تشفير */
+export const SMTP_PORTS = [465, 587] as const
 
 /** الإعداد من البيئة؛ null = غير مهيّأ */
 export function emailConfig(env: Record<string, string | undefined>): EmailConfig | null {
+  const provider = (env.EMAIL_PROVIDER ?? 'brevo').trim().toLowerCase()
+  if (provider === 'smtp') {
+    const host = (env.SMTP_HOST ?? '').trim()
+    const port = Number.parseInt((env.SMTP_PORT ?? '465').trim(), 10)
+    const user = (env.SMTP_USER ?? '').trim()
+    const password = env.SMTP_PASSWORD ?? ''
+    const from = parseFrom(env.EMAIL_FROM) ?? parseFrom(user)
+    if (!HOSTNAME.test(host) || !(SMTP_PORTS as readonly number[]).includes(port) || !user || !password || !from) return null
+    return { provider: 'smtp', host, port, user, password, from }
+  }
   const apiKey = (env.EMAIL_API_KEY ?? '').trim()
   const from = parseFrom(env.EMAIL_FROM)
-  const provider = (env.EMAIL_PROVIDER ?? 'brevo').trim().toLowerCase()
-  if (!apiKey || !from || !(EMAIL_PROVIDERS as readonly string[]).includes(provider)) return null
-  return { provider: provider as EmailProvider, apiKey, from }
+  if (!apiKey || !from || (provider !== 'brevo' && provider !== 'resend')) return null
+  return { provider, apiKey, from }
 }
+
+// ── SMTP: ما يُعطى لمكتبة البعث ──
+
+/** مهلة كلّ مرحلة من الاتّصال: الصفحة لا تنتظر صندوق بريد لا يجيب */
+export const SMTP_TIMEOUT_MS = 8000
+
+export function smtpOptions(config: SmtpEmailConfig) {
+  return {
+    host: config.host,
+    port: config.port,
+    // 465: مشفَّر من أوّل لحظة؛ 587: يبدأ عادياً ثمّ يُلزَم بالتشفير قبل أيّ دخول
+    secure: config.port === 465,
+    requireTLS: config.port !== 465,
+    auth: { user: config.user, pass: config.password },
+    connectionTimeout: SMTP_TIMEOUT_MS,
+    greetingTimeout: SMTP_TIMEOUT_MS,
+    socketTimeout: SMTP_TIMEOUT_MS,
+  }
+}
+
+export function smtpMail(config: SmtpEmailConfig, message: EmailMessage) {
+  const replyTo = isEmail(message.replyTo) ? message.replyTo : null
+  return {
+    from: { name: config.from.name, address: config.from.email },
+    to: message.to.name ? { name: message.to.name, address: message.to.email } : message.to.email,
+    subject: message.subject,
+    text: message.text,
+    html: message.html,
+    ...(replyTo ? { replyTo } : {}),
+  }
+}
+
+// ── المزوّدان بواجهتهما ──
 
 export type EmailRequest = { url: string; init: { method: 'POST'; headers: Record<string, string>; body: string } }
 
 /** الطلب كما يريده كلّ مزوّد. المفتاح في الرأس وحده: لا يُكتب في عنوان ولا في جسم */
-export function buildRequest(config: EmailConfig, message: EmailMessage): EmailRequest {
+export function buildRequest(config: ApiEmailConfig, message: EmailMessage): EmailRequest {
   const replyTo = isEmail(message.replyTo) ? message.replyTo : null
   if (config.provider === 'resend') {
     return {
@@ -80,7 +136,7 @@ export function buildRequest(config: EmailConfig, message: EmailMessage): EmailR
 }
 
 /** معرّف الرسالة في جواب المزوّد (للتتبّع عنده)، إن وُجد */
-export function providerMessageId(provider: EmailProvider, json: unknown): string | null {
+export function providerMessageId(provider: 'brevo' | 'resend', json: unknown): string | null {
   if (!json || typeof json !== 'object') return null
   const value = (json as Record<string, unknown>)[provider === 'resend' ? 'id' : 'messageId']
   return typeof value === 'string' && value ? value.slice(0, 200) : null
@@ -88,3 +144,17 @@ export function providerMessageId(provider: EmailProvider, json: unknown): strin
 
 /** سبب الفشل كما يُحفظ: رقم الحالة وأوّل الجواب، بلا مفتاح ولا رأس */
 export const failureText = (status: number, body: string): string => `HTTP ${status}: ${body.replace(/\s+/g, ' ').trim().slice(0, 240)}`
+
+/**
+ * سبب فشل SMTP كما يُحفظ: رمز الخطأ وجواب الخادم — لا الأمر الذي أُرسل (قد يحمل الدخول).
+ * `final`: انقطاع أو مهلة بعد بدء البعث — الخادم قد يكون قبل الرسالة، فلا تُعاد وحدها
+ * (إعادتها قد توصل نفس الرسالة مرّتين).
+ */
+export function smtpFailure(cause: unknown): { error: string; final: boolean } {
+  const e = (cause && typeof cause === 'object' ? cause : {}) as { code?: unknown; responseCode?: unknown; response?: unknown; name?: unknown }
+  const code = typeof e.code === 'string' ? e.code : typeof e.name === 'string' ? e.name : 'SMTP'
+  const status = typeof e.responseCode === 'number' ? ` ${e.responseCode}` : ''
+  const reply = typeof e.response === 'string' ? `: ${e.response.replace(/\s+/g, ' ').trim().slice(0, 200)}` : ''
+  const final = ['ETIMEDOUT', 'ESOCKET', 'ECONNECTION', 'ECONNRESET', 'AbortError', 'TimeoutError'].includes(code) && status === ''
+  return { error: `SMTP ${code}${status}${reply}`, final }
+}

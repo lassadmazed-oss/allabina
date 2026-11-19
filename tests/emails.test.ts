@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { buildRequest, emailConfig, failureText, isEmail, parseFrom, providerMessageId, type EmailConfig } from '@/lib/email-core'
+import { DEFAULT_SENDER_NAME, SMTP_PORTS, SMTP_TIMEOUT_MS, buildRequest, emailConfig, failureText, isEmail, parseFrom, providerMessageId, smtpFailure, smtpMail, smtpOptions, type ApiEmailConfig, type SmtpEmailConfig } from '@/lib/email-core'
 import { EMAIL_KINDS, emailWords, plainText, renderEmail, type EmailData } from '@/lib/email-templates'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
@@ -116,7 +116,7 @@ describe('كلّ رسالة تحمل ملخّصها كاملاً، باللغت�
 })
 
 describe('النقل: المزوّد من البيئة، والمفتاح في الرأس وحده', () => {
-  const config = (provider: 'brevo' | 'resend'): EmailConfig => ({ provider, apiKey: 'test-key-not-real', from: { name: 'AL LABINA', email: 'contact@allabina.site' } })
+  const config = (provider: 'brevo' | 'resend'): ApiEmailConfig => ({ provider, apiKey: 'test-key-not-real', from: { name: 'AL LABINA', email: 'contact@allabina.site' } })
   const message = { to: { email: 'a@b.tn', name: 'شركة' }, subject: 'موضوع', text: 'نصّ', html: '<p>نصّ</p>', replyTo: 'equipe@allabina.site' }
 
   it('غير مهيّأ ما دام المفتاح أو عنوان المرسِل ناقصاً أو المزوّد غير معروف', () => {
@@ -168,6 +168,84 @@ describe('النقل: المزوّد من البيئة، والمفتاح في �
     expect(EMAILS).toContain('emailConfig(process.env)')
     // الشريك يشير إلى «users» مرّتين: العلاقة باسم قيدها، وإلّا رجعت القراءة فارغة ولم يُراسَل أحد
     expect(EMAILS).toContain('users!suppliers_user_id_fkey(email, locale)')
+  })
+})
+
+/**
+ * صاحب المشروع أعطى العنوان: contact@allabina.site — صندوق بريد النطاق نفسه. البعث منه مباشرةً:
+ * لا حساب جديد ولا سجلّات DNS؛ السرّ الوحيد كلمة سرّ الصندوق، يكتبها هو في البيئة.
+ */
+describe('البعث من صندوق البريد (SMTP)', () => {
+  const ENV = { EMAIL_PROVIDER: 'smtp', SMTP_HOST: 'smtp.exemple.tn', SMTP_USER: 'contact@allabina.site', SMTP_PASSWORD: 'mot-de-passe-de-test' }
+  const smtp: SmtpEmailConfig = { provider: 'smtp', host: 'smtp.exemple.tn', port: 465, user: 'contact@allabina.site', password: 'mot-de-passe-de-test', from: { name: 'اللَّبنة', email: 'contact@allabina.site' } }
+  const message = { to: { email: 'a@b.tn', name: 'شركة' }, subject: 'موضوع', text: 'نصّ', html: '<p>نصّ</p>', replyTo: null }
+
+  it('مهيّأ بالخادم، المستعمل وكلمة السرّ؛ المرسِل = عنوان الصندوق ما لم يُكتب غيره', () => {
+    expect(emailConfig(ENV)).toEqual({ provider: 'smtp', host: 'smtp.exemple.tn', port: 465, user: 'contact@allabina.site', password: 'mot-de-passe-de-test', from: { name: DEFAULT_SENDER_NAME, email: 'contact@allabina.site' } })
+    expect(DEFAULT_SENDER_NAME).toContain('اللَّبنة')
+    expect(emailConfig({ ...ENV, EMAIL_FROM: 'اللَّبنة <contact@allabina.site>' })?.from).toEqual({ name: 'اللَّبنة', email: 'contact@allabina.site' })
+    expect((emailConfig({ ...ENV, SMTP_PORT: '587' }) as SmtpEmailConfig).port).toBe(587)
+    // ناقص = غير مهيّأ: لا كلمة سرّ، لا خادم، خادم غير صالح
+    expect(emailConfig({ ...ENV, SMTP_PASSWORD: '' })).toBeNull()
+    expect(emailConfig({ ...ENV, SMTP_HOST: '' })).toBeNull()
+    expect(emailConfig({ ...ENV, SMTP_HOST: 'pas un hôte' })).toBeNull()
+    expect(emailConfig({ ...ENV, SMTP_USER: '' })).toBeNull()
+  })
+
+  it('لا بعث بلا تشفير: المنفذان المشفَّران وحدهما', () => {
+    expect([...SMTP_PORTS]).toEqual([465, 587])
+    expect(emailConfig({ ...ENV, SMTP_PORT: '25' })).toBeNull()
+    expect(smtpOptions(smtp)).toMatchObject({ host: 'smtp.exemple.tn', port: 465, secure: true, requireTLS: false, auth: { user: 'contact@allabina.site', pass: 'mot-de-passe-de-test' } })
+    expect(smtpOptions({ ...smtp, port: 587 })).toMatchObject({ secure: false, requireTLS: true })
+    // الصفحة لا تنتظر صندوقاً لا يجيب
+    const options = smtpOptions(smtp)
+    for (const key of ['connectionTimeout', 'greetingTimeout', 'socketTimeout'] as const) expect(options[key]).toBe(SMTP_TIMEOUT_MS)
+    expect(SMTP_TIMEOUT_MS).toBeLessThanOrEqual(10_000)
+  })
+
+  it('الرسالة: من الصندوق باسمه، إلى صاحبها باسمه، بنصّيها — وكلمة السرّ ليست فيها', () => {
+    expect(smtpMail(smtp, message)).toEqual({ from: { name: 'اللَّبنة', address: 'contact@allabina.site' }, to: { name: 'شركة', address: 'a@b.tn' }, subject: 'موضوع', text: 'نصّ', html: '<p>نصّ</p>' })
+    expect(smtpMail(smtp, { ...message, to: { email: 'a@b.tn' }, replyTo: 'equipe@allabina.site' })).toMatchObject({ to: 'a@b.tn', replyTo: 'equipe@allabina.site' })
+    expect(JSON.stringify(smtpMail(smtp, message))).not.toContain('mot-de-passe-de-test')
+  })
+
+  it('المكتبة تقبل الرسالة كما نبنيها: عربية في الموضوع والاسم، ونصّان (خام و HTML) — بلا شبكة', async () => {
+    const { createTransport } = await import('nodemailer')
+    const mail = renderEmail('pack.ending', 'ar', DATA, SITE)
+    // ناقلٌ يكتب الرسالة في الذاكرة ولا يتّصل بشيء: نفس ما يُعطى لناقل SMTP الحقيقي
+    const info = await createTransport({ streamTransport: true, buffer: true }).sendMail(smtpMail(smtp, { to: { email: 'a@b.tn', name: 'شركة التجربة' }, subject: mail.subject, text: mail.text, html: mail.html, replyTo: 'contact@allabina.site' }))
+    const raw = String((info as { message: unknown }).message)
+    expect(raw).toMatch(/^From: .*<contact@allabina\.site>/m)
+    expect(raw).toMatch(/^To: .*<a@b\.tn>/m)
+    expect(raw).toMatch(/^Reply-To: contact@allabina\.site/m)
+    // الموضوع العربي مرمَّز (UTF-8) لا مكسور
+    expect(raw).toMatch(/^Subject: =\?UTF-8\?/m)
+    expect(raw).toContain('multipart/alternative')
+    expect(raw).toContain('text/plain; charset=utf-8')
+    expect(raw).toContain('text/html; charset=utf-8')
+    expect(typeof (info as { messageId: unknown }).messageId).toBe('string')
+    expect(raw).not.toContain('mot-de-passe-de-test')
+  })
+
+  it('سبب الفشل يُحفظ بلا سرّ؛ وانقطاعٌ بعد بدء البعث لا يُعاد وحده', () => {
+    // رفضٌ صريح من الخادم (كلمة سرّ خاطئة): يُحفظ جوابه، ويُعاد لاحقاً
+    expect(smtpFailure({ code: 'EAUTH', responseCode: 535, response: '535 5.7.8 Error: authentication failed', command: 'AUTH PLAIN c2VjcmV0' })).toEqual({ error: 'SMTP EAUTH 535: 535 5.7.8 Error: authentication failed', final: false })
+    // مهلة أو انقطاع: الخادم قد يكون قبل الرسالة
+    expect(smtpFailure({ code: 'ETIMEDOUT' })).toEqual({ error: 'SMTP ETIMEDOUT', final: true })
+    expect(smtpFailure({ code: 'ESOCKET' }).final).toBe(true)
+    expect(smtpFailure(null)).toEqual({ error: 'SMTP SMTP', final: false })
+    // الأمر المرسَل (قد يحمل الدخول) لا يُكتب أبداً
+    expect(smtpFailure({ code: 'EAUTH', command: 'AUTH PLAIN c2VjcmV0' }).error).not.toContain('c2VjcmV0')
+    expect(EMAILS).toContain('attempts: result.final ? RETRY_ATTEMPTS : row.attempts + 1')
+  })
+
+  it('المكتبة تُحمَّل عند البعث فقط، وبريد الفريق = عنوان المرسِل ما لم يُكتب غيره', () => {
+    expect(EMAILS).toContain("const { createTransport } = await import('nodemailer')")
+    expect(EMAILS).toContain('return settings.team_email ?? emailReady()?.from.email ?? null')
+    expect(JSON.parse(read('package.json')).dependencies.nodemailer).toBeTruthy()
+    // كلمة السرّ لا تُكتب في القاعدة ولا تظهر في لوحة الإدارة
+    expect(SQL).not.toMatch(/password/i)
+    expect(read('app/[locale]/admin/packs/page.tsx')).not.toMatch(/\.password|apiKey/)
   })
 })
 
@@ -239,6 +317,6 @@ describe('البعث: يُكتب قبل أن يُبعث، ولا يكسر عمل
   it('لا شيء في الاختبارات ولا في البذور يبعث رسالة حقيقية', () => {
     // المفتاح لا يُكتب في ملفّ مثال البيئة: الأسماء وحدها
     const example = read('.env.example')
-    for (const name of ['EMAIL_PROVIDER', 'EMAIL_API_KEY', 'EMAIL_FROM', 'CRON_SECRET']) expect(example, name).toMatch(new RegExp(`^${name}=\\s*$`, 'm'))
+    for (const name of ['EMAIL_PROVIDER', 'EMAIL_API_KEY', 'EMAIL_FROM', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASSWORD', 'CRON_SECRET']) expect(example, name).toMatch(new RegExp(`^${name}=\\s*$`, 'm'))
   })
 })
