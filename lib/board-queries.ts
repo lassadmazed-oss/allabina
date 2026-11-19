@@ -1,6 +1,8 @@
 import 'server-only'
 import { boardLineAmount, boardTotals, type BoardLine, type BoardSnapshot, type BoardTotals } from '@/lib/board'
 import { coversOf, getCatalogueByIds, getChoiceCategories } from '@/lib/choice-queries'
+import { pickMethod } from '@/lib/construction'
+import { getConstructionMethods } from '@/lib/construction-queries'
 import type { ChoiceCategory, QuantityMode } from '@/lib/choices'
 import { getSimulatorConfig } from '@/lib/simulator-data'
 import type { HousingType } from '@/lib/simulator'
@@ -17,6 +19,8 @@ export type BoardProject = {
   housing_type: HousingType
   area_m2: number
   floors: number
+  /** طريقة البناء: التقليدي أو البلوك… (construction_methods) */
+  construction_method: string
   model_id: string | null
   architect_id: string | null
   share_token: string
@@ -31,6 +35,8 @@ export type BoardProject = {
 
 export type Board = {
   project: BoardProject
+  /** طريقة البناء التي حُسب بها الأساس، ونسبتها اليوم */
+  method: { code: string; name_ar: string; name_fr: string; discount_rate: number } | null
   lines: BoardLine[]
   totals: BoardTotals
   categories: ChoiceCategory[]
@@ -39,7 +45,7 @@ export type Board = {
   tax_mode: 'ht' | 'ttc'
 }
 
-const PROJECT = 'id, citizen_id, housing_type, area_m2, floors, model_id, architect_id, share_token, status, details_confirmed, sent_at, request_id, estimate_id, sent_snapshot'
+const PROJECT = 'id, citizen_id, housing_type, area_m2, floors, construction_method, model_id, architect_id, share_token, status, details_confirmed, sent_at, request_id, estimate_id, sent_snapshot'
 
 const toProject = (r: BoardProject): BoardProject => ({ ...r, area_m2: Number(r.area_m2), floors: Number(r.floors) })
 
@@ -48,7 +54,7 @@ async function build(project: BoardProject): Promise<Board> {
   // ما بُعث يُعرض كما رآه الحريف يومها
   if (project.status === 'sent' && project.sent_snapshot) {
     const snap = project.sent_snapshot
-    return { project, lines: snap.lines, totals: snap.totals, categories, architect: snap.architect, model: snap.model, tax_mode: snap.tax_mode }
+    return { project, lines: snap.lines, totals: snap.totals, categories, architect: snap.architect, model: snap.model, tax_mode: snap.tax_mode, method: snap.method ?? null }
   }
 
   const [{ data: choiceData }, config, { data: architect }, { data: model }] = await Promise.all([
@@ -84,10 +90,18 @@ async function build(project: BoardProject): Promise<Board> {
     return [{ article_id: g.id, ref: g.ref, name: g.name, category_code: g.category_code, quantity_mode: modeOf(g.category_code), price: 0, quantity, amount: 0, partner_ref: g.suppliers?.ref ?? '', company_name: g.suppliers?.company_name ?? '', cover: goneCovers.get(g.id) ?? null, available: false }]
   })
 
+  // الطريقة المحفوظة إن كانت ما زالت مفعَّلة، وإلّا التقليدي: الأساس لا يُحسب بنسبة من خارج القاعدة
+  const chosen = pickMethod(await getConstructionMethods(), project.construction_method)
+  const method = chosen ? { code: chosen.code, name_ar: chosen.name_ar, name_fr: chosen.name_fr, discount_rate: chosen.discount_rate } : null
   const totals = boardTotals(
     { housing_type: project.housing_type, area_m2: project.area_m2, floors: project.floors },
     lines,
-    { rates: config.rates, typeFactor: config.factors.find((f) => f.housing_type === project.housing_type)?.factor ?? 1, floorExtraRate: config.settings.floor_extra_rate }
+    {
+      rates: config.rates,
+      typeFactor: config.factors.find((f) => f.housing_type === project.housing_type)?.factor ?? 1,
+      floorExtraRate: config.settings.floor_extra_rate,
+      methodDiscountRate: method?.discount_rate ?? 0,
+    }
   )
   return {
     project,
@@ -97,6 +111,7 @@ async function build(project: BoardProject): Promise<Board> {
     architect: (architect as { ref: string; company_name: string } | null) ?? null,
     model: (model as { slug: string; title_ar: string; title_fr: string } | null) ?? null,
     tax_mode: config.settings.tax_mode,
+    method,
   }
 }
 

@@ -16,6 +16,7 @@ export type ProjectValues = {
   floors?: number
   dwellings?: number
   finishing_level_code?: string
+  construction_method?: string
   technical_lead_id?: string
   notes?: string | null
   land_reference?: string | null
@@ -29,6 +30,7 @@ export default function ProjectForm({
   t,
   types,
   levels,
+  methods,
   governorates,
   staff,
   values = {},
@@ -38,6 +40,8 @@ export default function ProjectForm({
   t: Dict
   types: Named[]
   levels: Named[]
+  /** طرق البناء (التقليدي، البلوك…): تُعرض خانتها إن أُعطيت */
+  methods?: Named[]
   governorates: Governorate[]
   staff: StaffOption[]
   values?: ProjectValues
@@ -86,6 +90,17 @@ export default function ProjectForm({
           ))}
         </select>
       </Field>
+      {methods && methods.length > 0 && (
+        <Field label={t.build.label}>
+          <select id="prj-method" name="construction_method" defaultValue={values.construction_method ?? 'traditionnel'} className={inputCls}>
+            {methods.map((x) => (
+              <option key={x.code} value={x.code}>
+                {nameOf(locale, x)}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
       <Field label={t.projects.area} hint={t.projects.areaHint}>
         <input
           id="prj-area"

@@ -130,7 +130,8 @@ describe('النموذج مثال توضيحي، ويُقال ذلك', () => {
   it('التقدير في صفحة النموذج من المحاكي نفسه، لا رقم مكتوب', () => {
     const page = read('app/[locale]/modeles/[slug]/page.tsx')
     // المراحل الثلاث لهذا النموذج من حسابٍ واحد — لا مستويات تشطيب
-    expect(page).toContain("runSimulation({ type: model.housing_type, stage: '', area: model.area_m2, floors: model.floors, choices: {} })")
+    // بطريقة البناء المختارة في الصفحة (التقليدي إن لم يُختر شيء) — 19/11/2026
+    expect(page).toContain("runSimulation({ type: model.housing_type, stage: '', area: model.area_m2, floors: model.floors, choices: {}, method: sp.methode })")
     expect(page).toContain('run.result.stages')
     expect(page).toContain('config.settings.published')
     expect(page).not.toMatch(/\d{4,}/)

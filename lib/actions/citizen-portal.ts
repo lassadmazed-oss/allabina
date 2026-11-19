@@ -286,7 +286,7 @@ export async function saveSimulationAction(form: FormData): Promise<void> {
   const session = await requireCitizen(locale)
   const simulator = `/${locale}/simulateur`
 
-  const run = await runSimulation({ type: form.get('type'), stage: form.get('stage'), area: form.get('area'), floors: form.get('floors'), choices: choicesFrom(form) })
+  const run = await runSimulation({ type: form.get('type'), stage: form.get('stage'), area: form.get('area'), floors: form.get('floors'), choices: choicesFrom(form), method: form.get('method') })
   if (!run.ok) redirect(withFlash(simulator, 'err', run.reason === 'unpublished' ? 'simulator_closed' : 'simulator_invalid'))
 
   const { data, error } = await sb()
@@ -297,6 +297,7 @@ export async function saveSimulationAction(form: FormData): Promise<void> {
       area_m2: run.input.area,
       floors: run.input.floors,
       completion_stage: run.stage,
+      construction_method: run.method?.code ?? 'traditionnel',
       options: run.input.choices,
       result: run.result,
       total: run.result.total,

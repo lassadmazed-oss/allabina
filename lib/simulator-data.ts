@@ -1,5 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
+import { pickMethod, type ConstructionMethod } from '@/lib/construction'
+import { getConstructionMethods } from '@/lib/construction-queries'
 import { HOUSING_TYPES, STAGES, canSimulate, cleanInput, isStage, simulate, stageReady, type HousingType, type SimInput, type SimOption, type SimParams, type SimRates, type SimResult, type Stage } from '@/lib/simulator'
 import { sb } from '@/lib/supabase'
 
@@ -41,7 +43,18 @@ export const readyStages = (config: SimulatorConfig, open: boolean): Stage[] =>
   canSimulate(open, config.rates) ? STAGES.filter((stage) => stageReady(stage, config.rates)) : []
 
 export type SimulationRun =
-  | { ok: true; type: HousingType; stage: Stage; input: SimInput; result: SimResult; options: SimOption[] }
+  | {
+      ok: true
+      type: HousingType
+      stage: Stage
+      input: SimInput
+      result: SimResult
+      options: SimOption[]
+      /** طريقة البناء التي حُسب بها */
+      method: ConstructionMethod | null
+      /** ما تنقصه هذه الطريقة عن التقليدي، للمرحلة المختارة — صفر للتقليدي */
+      saving: number
+    }
   | { ok: false; reason: 'unpublished' | 'invalid' }
 
 /**
@@ -49,13 +62,15 @@ export type SimulationRun =
  * الخادم، من إعدادات اليوم: مجموعٌ يرسله المتصفّح لا يُصدَّق.
  */
 export async function runSimulation(
-  raw: { type: unknown; stage: unknown; area: unknown; floors: unknown; choices: Record<string, unknown> },
+  raw: { type: unknown; stage: unknown; area: unknown; floors: unknown; choices: Record<string, unknown>; method?: unknown },
   /** معاينة قبل النشر: لمن يدير الإعدادات وحده — الصفحة هي التي تقرّر */
   preview = false
 ): Promise<SimulationRun> {
-  const config = await getSimulatorConfig()
+  const [config, methods] = await Promise.all([getSimulatorConfig(), getConstructionMethods()])
   const type = String(raw.type ?? '')
   if (!(HOUSING_TYPES as readonly string[]).includes(type)) return { ok: false, reason: 'invalid' }
+  // طريقة غير معروفة في العنوان ← التقليدي: النتيجة لا تُحسب أبداً بنسبة من خارج القاعدة
+  const method = pickMethod(methods, raw.method)
 
   const ready = readyStages(config, config.settings.published || preview)
   if (ready.length === 0) return { ok: false, reason: 'unpublished' }
@@ -76,8 +91,12 @@ export async function runSimulation(
     floorExtraRate: config.settings.floor_extra_rate,
     marginRate: config.settings.margin_rate,
     options,
+    methodDiscountRate: method?.discount_rate ?? 0,
   }
-  return { ok: true, type: type as HousingType, stage, input, result: simulate(input, params), options }
+  const result = simulate(input, params)
+  // «قدّاش نربح بالبلوك»: نفس المشروع بالتقليدي، ناقص هذا
+  const saving = (params.methodDiscountRate ?? 0) > 0 ? Math.round((simulate(input, { ...params, methodDiscountRate: 0 }).total - result.total) * 1000) / 1000 : 0
+  return { ok: true, type: type as HousingType, stage, input, result, options, method, saving }
 }
 
 /** مدخلات المحاكي من عنوان الصفحة: `opt_<رمز>` لكلّ خيار */

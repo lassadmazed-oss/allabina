@@ -1,0 +1,99 @@
+/**
+ * طريقة البناء — طلب صاحب المشروع (19/11/2026): «عندنا زوز طرق في البناء: البناء التقليدي
+ * والبناء بالبلوك».
+ *
+ * الطريقة مرجعٌ في القاعدة (construction_methods)، ونسبة نقصانها عن التقليدي إعدادٌ يُبدَّل من
+ * لوحة المحاكي. وأين تُطبَّق قالها صاحب المشروع صريحةً بعد أن رأى النسخة الأولى: «الـ15%
+ * على الأشغال الكبرى، لي غروزوفر … الباقي الكلّ كيف كيف» — على **الأشغال الكبرى وحدها**.
+ * الأشغال الثانوية «ما تتبدّلش ياسر»، والتشطيبات لا تُعطى ثمناً قبل أن يختار صاحبها: «يختار
+ * باب بـ2500، نعطيه دفي في الباب نتاع 2500» — هي من الكاتالوج والسلّة، لا من طريقة بناء الجدار.
+ *
+ * والمعطيات الفنّية (المصنّعون، وثائقهم، عناصرهم، البحور القصوى) منقولة من الموقع القديم
+ * بقاعدته: كلّ رقم هو رقم مصنّع بعينه في وثيقة بعينها — المنصّة تعرضه، والمهندس يقرّر.
+ */
+
+export const DEFAULT_METHOD = 'traditionnel'
+
+export type ConstructionMethod = {
+  code: string
+  name_ar: string
+  name_fr: string
+  summary_ar: string
+  summary_fr: string
+  principle_ar: string | null
+  principle_fr: string | null
+  /** كم تنقص الأشغال الكبرى عن التقليدي، بالمئة */
+  discount_rate: number
+  /** «أسرع»: جملة تُعرض للمواطن */
+  time_note_ar: string | null
+  time_note_fr: string | null
+  /** كم يُربح من مدّة الإنجاز، بالمئة — فارغة إلى أن يُحدَّد الرقم */
+  duration_gain_rate: number | null
+  sort: number
+  is_active: boolean
+}
+
+/**
+ * الطريقة المطلوبة من بين المفعَّلة؛ رمزٌ غير معروف أو فارغ ← التقليدي، وإلّا أوّل المفعَّلة.
+ * لا يُصدَّق ما في العنوان أو النموذج إلّا إن كان رمز طريقة موجودة.
+ */
+export function pickMethod<M extends Pick<ConstructionMethod, 'code' | 'is_active'>>(methods: readonly M[], code: unknown): M | null {
+  const active = methods.filter((m) => m.is_active)
+  return active.find((m) => m.code === code) ?? active.find((m) => m.code === DEFAULT_METHOD) ?? active[0] ?? null
+}
+
+/** النسبة كما تُكتب في اللوحة: بين صفر وستّين (قيد القاعدة) */
+export const DISCOUNT_MAX = 60
+export const discountOk = (rate: number): boolean => Number.isFinite(rate) && rate >= 0 && rate <= DISCOUNT_MAX
+
+/** ربح الوقت كما يُكتب في اللوحة: فارغ (لم يُحدَّد)، أو بين واحد وتسعين */
+export const DURATION_GAIN_MAX = 90
+export const durationGainOk = (rate: number | null): boolean => rate === null || (Number.isFinite(rate) && rate > 0 && rate <= DURATION_GAIN_MAX)
+
+// ───────────────────────────────────────────────── المعطيات الفنّية
+
+export const ELEMENT_SCOPES = ['mur', 'plancher', 'cloture'] as const
+export type ElementScope = (typeof ELEMENT_SCOPES)[number]
+
+/** محطّة في تاريخ الطريقة. السنة نصّ: منها مجالات («1855–1864») وحقبات («الأصل»، «اليوم»). */
+export type HistoryEntry = { year: string; year_fr?: string | null; ar: string; fr?: string | null; src?: string | null }
+
+/** حدود تسري في الطريقة — من وثائق المصنّع */
+export type MethodConstraints = {
+  fire_resistance_hours?: number
+  fire_reaction_class?: string
+  load_bearing_series_cm?: number[]
+  partition_series_cm?: number[]
+  raidisseur_spacing_m?: number
+  enduit_exterieur_mm?: number
+  standards?: string[]
+  excluded_reason_ar?: string
+}
+
+export type MethodOffering = {
+  id: number
+  element_scope: ElementScope
+  label_ar: string
+  status: string
+  manufacturer: { code: string; name_ar: string; name_fr: string; address: string | null; website: string | null; governorates: { name_ar: string; name_fr: string } | null } | null
+  documents: { id: number; doc_kind: string; ref_code: string | null; title: string; version: string | null; issued_on: string | null; source_url: string | null; has_file: boolean }[]
+  components: { id: number; ref_fabricant: string; name_ar: string; length_mm: number | null; width_mm: number | null; height_mm: number | null; role_ar: string | null; is_load_bearing: boolean | null }[]
+  spans: { id: number; usage_code: string; usage_ar: string; load_kn_m2: number; assembly_code: string; span_max_m: number; reinforcement: string | null }[]
+  rules: { id: number; rule_key: string; variant: string | null; value: number; unit_ar: string; condition_ar: string | null }[]
+}
+
+export type MethodDetail = {
+  method: ConstructionMethod
+  history: HistoryEntry[]
+  constraints: MethodConstraints
+  offerings: MethodOffering[]
+}
+
+/** «50 × 20 × 20» بالصنتيمتر، من قياسات بالملّيمتر — ما لم يُكتب لا يُعرض */
+export function dimensionsCm(c: { length_mm: number | null; width_mm: number | null; height_mm: number | null }): string {
+  const cm = (mm: number): string => String(mm / 10).replace('.', ',')
+  return [c.length_mm, c.width_mm, c.height_mm]
+    .filter((v): v is number => typeof v === 'number' && v > 0)
+    .map(cm)
+    .join(' × ')
+}

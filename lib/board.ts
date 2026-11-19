@@ -15,7 +15,7 @@ import { simulate, type HousingType, type SimRates } from '@/lib/simulator'
  * بجانب المجموع للمقارنة فقط.
  */
 
-export type BoardHouse = { housing_type: HousingType; area_m2: number; floors: number }
+export type BoardHouse = { housing_type: HousingType; area_m2: number; floors: number; construction_method?: string }
 
 export type BoardLine = {
   article_id: string
@@ -44,10 +44,11 @@ export type BoardTotals = {
   standardFini: number
 }
 
-export type BoardSimParams = { rates: SimRates; typeFactor: number; floorExtraRate: number }
+export type BoardSimParams = { rates: SimRates; typeFactor: number; floorExtraRate: number; methodDiscountRate?: number }
 
 export function boardTotals(house: BoardHouse, lines: readonly Pick<BoardLine, 'amount' | 'available'>[], sim: BoardSimParams): BoardTotals {
-  const params = { rates: sim.rates, typeFactor: sim.typeFactor, floorExtraRate: sim.floorExtraRate, marginRate: 0, options: [] }
+  // طريقة البناء تنقص الأشغال الكبرى من الأساس؛ الثانوية والقطع التي اختارها الحريف لا تتبدّل
+  const params = { rates: sim.rates, typeFactor: sim.typeFactor, floorExtraRate: sim.floorExtraRate, marginRate: 0, options: [], methodDiscountRate: sim.methodDiscountRate ?? 0 }
   const run = simulate({ area: house.area_m2, floors: house.floors, stage: 'semi_fini', choices: {} }, params)
   const base = run.total
   const choices = sumAmounts(lines.filter((l) => l.available).map((l) => l.amount))
@@ -66,14 +67,16 @@ export function boardTotals(house: BoardHouse, lines: readonly Pick<BoardLine, '
 /** سطر اختيار من قطعة وكمّية */
 export const boardLineAmount = (price: number, quantity: number): number => lineAmount(price, quantity)
 
-/** ما يُنسخ يوم البعث: ما رآه الحريف، بأثمان يومها */
 /**
  * «يختار برشا حوايج ومن بعد يمشي للانترفاس نتاعو»: السلّة تُفتح بأوّل اختيار، بلا سؤال قبله.
  * هذه معطيات مقترحة تُحسب بها الكمّيات إلى أن يكتب معطيات داره؛ اللوحة تقول له ذلك، ولا تُبعث قبله.
  */
 export const BASKET_DEFAULTS = { housing_type: 'maison', area_m2: 120, floors: 1 } as const
 
+/** ما يُنسخ يوم البعث: ما رآه الحريف، بأثمان يومها */
 export type BoardSnapshot = {
+  /** طريقة البناء ونسبتها يوم البعث (لوحات قديمة لا تحملها: تقليدي) */
+  method?: { code: string; name_ar: string; name_fr: string; discount_rate: number } | null
   house: BoardHouse
   lines: BoardLine[]
   totals: BoardTotals

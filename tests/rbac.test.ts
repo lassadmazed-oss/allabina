@@ -199,6 +199,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       saveWorkItemPricesAction: "requireStaff(locale, 'rates.manage')",
       saveWorkItemAction: "requireStaff(locale, 'rates.manage')",
       saveSimulatorRatesAction: "requireStaff(locale, 'rates.manage')",
+      saveConstructionMethodAction: "requireStaff(locale, 'rates.manage')",
       saveSimulatorOptionsAction: "requireStaff(locale, 'rates.manage')",
       publishSimulatorAction: "requireStaff(locale, 'rates.manage')",
       saveMyProfileAction: 'requireCitizen(locale)',

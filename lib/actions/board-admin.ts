@@ -71,6 +71,8 @@ export async function boardToEstimateAction(form: FormData): Promise<void> {
         governorate_code: request.governorate_code,
         built_area_m2: board.project.area_m2,
         floors: board.project.floors,
+        // الطريقة التي اختارها الحريف في لوحته تتبع مشروعه
+        construction_method: board.method?.code ?? 'traditionnel',
         dwellings: 1,
         finishing_level_code: level,
         technical_lead_id: actor.userId,

@@ -7,6 +7,8 @@ import { requireCitizen } from '@/lib/auth'
 import { BASKET_DEFAULTS, type BoardSnapshot } from '@/lib/board'
 import { getMyBoard, getMyDraft, type BoardProject } from '@/lib/board-queries'
 import { getCatalogueByIds } from '@/lib/choice-queries'
+import { pickMethod } from '@/lib/construction'
+import { getConstructionMethods } from '@/lib/construction-queries'
 import { cleanQuantity, defaultQuantity } from '@/lib/choices'
 import { isHousingType } from '@/lib/citizens'
 import { isUuid, str, withFlash } from '@/lib/form'
@@ -63,7 +65,16 @@ export async function saveBoardAction(form: FormData): Promise<void> {
     model = modelId
   }
 
-  const payload = { housing_type: type, area_m2: Math.round(area * 100) / 100, floors, details_confirmed: true, ...(modelId ? { model_id: model } : {}) }
+  // طريقة البناء: رمز طريقة مفعَّلة، وإلّا التقليدي
+  const method = pickMethod(await getConstructionMethods(), str(form, 'construction_method'))
+  const payload = {
+    housing_type: type,
+    area_m2: Math.round(area * 100) / 100,
+    floors,
+    details_confirmed: true,
+    ...(method ? { construction_method: method.code } : {}),
+    ...(modelId ? { model_id: model } : {}),
+  }
   const draft = await getMyDraft(session.citizenId)
   // سلّة فُتحت بمساحة مقترحة: كمّيات اختياراته تُعاد على مساحة داره، مرّة واحدة
   if (draft && !draft.details_confirmed) {
@@ -166,7 +177,8 @@ export async function sendBoardAction(form: FormData): Promise<void> {
 
   // ما رآه يوم البعث: القطع المعروضة وحدها، بأثمان اليوم
   const snapshot: BoardSnapshot = {
-    house: { housing_type: board.project.housing_type, area_m2: board.project.area_m2, floors: board.project.floors },
+    house: { housing_type: board.project.housing_type, area_m2: board.project.area_m2, floors: board.project.floors, construction_method: board.project.construction_method },
+    method: board.method,
     lines: board.lines.filter((l) => l.available),
     totals: board.totals,
     architect: board.architect,

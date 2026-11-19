@@ -5,9 +5,11 @@ import { chooseArchitectAction, saveBoardAction, sendBoardAction } from '@/lib/a
 import { requireCitizen } from '@/lib/auth'
 import { getMyBoard } from '@/lib/board-queries'
 import { HOUSING_TYPES } from '@/lib/citizens'
-import { formatQuantity } from '@/lib/format'
+import { pickMethod } from '@/lib/construction'
+import { getConstructionMethods } from '@/lib/construction-queries'
+import { formatPercentDrop, formatQuantity } from '@/lib/format'
 import { isUuid } from '@/lib/form'
-import { getDict, toLocale } from '@/lib/i18n'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getDirectory } from '@/lib/partner-queries'
 import { partnerSlug } from '@/lib/partners'
 import { AREA_MAX, AREA_MIN, FLOORS_MAX } from '@/lib/simulator'
@@ -47,6 +49,8 @@ export default async function MyProjectPage({
       ? await sb().from('house_models').select('id, title_ar, title_fr, housing_type, area_m2, floors').eq('id', sp.modele).eq('status', 'published').maybeSingle()
       : { data: null }
   const architects = draft ? await getDirectory({ trade: 'architecte' }) : []
+  const methods = await getConstructionMethods()
+  const methodCode = board?.method?.code ?? pickMethod(methods, '')?.code ?? ''
 
   const house = model
     ? { type: model.housing_type as string, area: Number(model.area_m2), floors: Number(model.floors) }
@@ -80,6 +84,23 @@ export default async function MyProjectPage({
           ))}
         </select>
       </Field>
+      {methods.length > 1 && (
+        <fieldset id="b-methods" className="sm:col-span-3">
+          <legend className="mb-1 block text-xs font-semibold text-ink-soft">{t.build.label}</legend>
+          <div className="flex flex-wrap gap-2">
+            {methods.map((x) => (
+              <label key={x.code} className="cursor-pointer">
+                <input type="radio" name="construction_method" value={x.code} defaultChecked={x.code === methodCode} className="peer sr-only" />
+                <span className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-4 text-sm font-medium text-ink transition peer-checked:border-brand peer-checked:bg-brand peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand">
+                  {nameOf(locale, x)}
+                  {x.discount_rate > 0 && <span className="num text-xs font-bold">{formatPercentDrop(x.discount_rate)}</span>}
+                </span>
+              </label>
+            ))}
+          </div>
+          <span className="mt-1 block text-xs leading-5 text-faint">{t.build.applies}</span>
+        </fieldset>
+      )}
       <div className="sm:col-span-3">
         <button type="submit" className={btnPrimary}>
           {submit}
@@ -144,6 +165,7 @@ export default async function MyProjectPage({
               ) : (
                 <p className="text-sm text-ink-soft">
                   {t.requests.types[board.project.housing_type]} · <span className="num">{formatQuantity(board.project.area_m2)}</span> {t.projects.squareMeters} · <span className="num">{floorLabel(board.project.floors)}</span>
+                  {board.method && ` · ${nameOf(locale, board.method)}`}
                 </p>
               )}
             </Card>

@@ -62,6 +62,12 @@ export type SimParams = {
   floorExtraRate: number
   marginRate: number
   options: readonly SimOption[]
+  /**
+   * طريقة البناء: كم تنقص **الأشغال الكبرى** عن التقليدي، بالمئة (صفر للتقليدي). الأشغال
+   * الثانوية والتشطيبات لا تتبدّل بالطريقة — كلام صاحب المشروع: «الـ15% على لي غروزوفر …
+   * الباقي الكلّ كيف كيف».
+   */
+  methodDiscountRate?: number
 }
 
 export type SimInput = {
@@ -130,6 +136,9 @@ export function simulate(input: SimInput, params: SimParams): SimResult {
     second_oeuvre: base(params.rates.second_oeuvre_m2),
     finitions: base(params.rates.finitions_m2),
   }
+  // طريقة البناء: «لي غروزوفر بالنسبة للبلوك أقلّ من البناء العادي» بالنسبة المعلَنة — عليها وحدها
+  const methodRate = Math.min(Math.max(params.methodDiscountRate ?? 0, 0), 100)
+  if (methodRate > 0) partBase.gros_oeuvre -= pct(partBase.gros_oeuvre, methodRate)
 
   // ثمن كلّ خيار مختار، مرّة واحدة: يدخل المرحلة إن دخلها قسمه
   const chosen: SimOptionLine[] = []

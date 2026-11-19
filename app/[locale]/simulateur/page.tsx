@@ -3,7 +3,9 @@ import PublicHeader from '@/components/PublicHeader'
 import { Banner, Card, Field, Flash, btnGhost, btnGold, btnPrimary, inputCls } from '@/components/ui'
 import { saveSimulationAction } from '@/lib/actions/citizen-portal'
 import { getSession } from '@/lib/auth'
-import { formatMoney, formatQuantity, ltr } from '@/lib/format'
+import { pickMethod } from '@/lib/construction'
+import { getConstructionMethods } from '@/lib/construction-queries'
+import { formatMoney, formatPercent, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { AREA_MAX, AREA_MIN, FLOORS_MAX, HOUSING_TYPES, STAGE_PARTS, isStage } from '@/lib/simulator'
 import { choicesFrom, getSimulatorConfig, readyStages, runSimulation } from '@/lib/simulator-data'
@@ -41,7 +43,7 @@ export default async function SimulatorPage({
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
-  const [session, config] = await Promise.all([getSession(), getSimulatorConfig()])
+  const [session, config, methods] = await Promise.all([getSession(), getSimulatorConfig(), getConstructionMethods()])
 
   // من يدير الإعدادات يعاين قبل النشر؛ غيره لا يرى رقماً قبله
   const preview = !config.settings.published && session?.kind === 'staff' && session.permissions.has('rates.manage')
@@ -51,7 +53,9 @@ export default async function SimulatorPage({
   const path = `/${locale}/simulateur`
 
   const asked = one(sp.area) !== ''
-  const run = asked && stages.length > 0 ? await runSimulation({ type: sp.type, stage: sp.stage, area: sp.area, floors: sp.floors, choices: choicesFrom(sp) }, preview) : null
+  const run = asked && stages.length > 0 ? await runSimulation({ type: sp.type, stage: sp.stage, area: sp.area, floors: sp.floors, choices: choicesFrom(sp), method: one(sp.method) }, preview) : null
+  // الطريقة المعلَّمة في النموذج: ما حُسب به، أو ما في العنوان، أو التقليدي
+  const method = (run?.ok ? run.method : pickMethod(methods, one(sp.method)))?.code ?? ''
 
   const type = (HOUSING_TYPES as readonly string[]).includes(one(sp.type)) ? one(sp.type) : 'maison'
   // بلا اختيار: أتمّ مرحلة — المجموع الكامل أوّل ما يُسأل عنه
@@ -61,7 +65,7 @@ export default async function SimulatorPage({
   // بعد الحساب نعرض ما حُسب فعلاً (الدوبلكس طابقان على الأقلّ)، لا ما كُتب في العنوان
   const floors = run?.ok ? String(run.input.floors) : one(sp.floors) || '1'
   // الخيارات لا تُعرض ما دامت بلا أثمان: النتيجة تأخذ رقم الخطوة التي تليها
-  const resultStep = options.length > 0 ? 5 : 4
+  const resultStep = options.length > 0 ? 6 : 5
 
   // نفس المدخلات، لتُحفظ أو ليرجع إليها بعد الدخول
   const query = new URLSearchParams()
@@ -70,6 +74,7 @@ export default async function SimulatorPage({
     query.set('area', String(run.input.area))
     query.set('floors', String(run.input.floors))
     query.set('stage', run.stage)
+    if (run.method) query.set('method', run.method.code)
     for (const [code, value] of Object.entries(run.input.choices)) query.set(`opt_${code}`, String(value))
   }
   const back = `${path}?${query.toString()}`
@@ -141,7 +146,34 @@ export default async function SimulatorPage({
                 </div>
               </Card>
 
-              <Card title={`3 · ${t.sim.step3}`}>
+              {/* «عندنا زوز طرق في البناء»: التقليدي والبلوك — والبلوك أقلّ بالنسبة المكتوبة في اللوحة */}
+              <Card title={`3 · ${t.build.label}`}>
+                <div id="sim-methods" className="grid gap-2">
+                  {methods.map((x) => (
+                    <label key={x.code} className={`${choiceCls} items-start`}>
+                      <input type="radio" name="method" value={x.code} defaultChecked={x.code === method} className="mt-1 accent-brand" />
+                      <span>
+                        <span className="block">
+                          {nameOf(locale, x)}
+                          {x.discount_rate > 0 && (
+                            <span className="ms-2 rounded-full bg-gold-soft px-2 py-0.5 text-[11px] font-bold text-gold">
+                              {t.build.cheaper} <span className="num">{formatPercent(x.discount_rate)}</span>
+                            </span>
+                          )}
+                        </span>
+                        <span className="mt-0.5 block text-xs font-normal text-muted">{locale === 'fr' ? x.summary_fr : x.summary_ar}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                <p className="mt-3 text-xs">
+                  <Link href={`/${locale}/methodes`} className="font-semibold text-brand underline underline-offset-4">
+                    {t.build.compare}
+                  </Link>
+                </p>
+              </Card>
+
+              <Card title={`4 · ${t.sim.step3}`}>
                 <div className="grid gap-2">
                   {stages.map((x) => (
                     <label key={x} className={`${choiceCls} items-start`}>
@@ -157,7 +189,7 @@ export default async function SimulatorPage({
               </Card>
 
               {options.length > 0 && (
-                <Card title={`4 · ${t.sim.step4}`}>
+                <Card title={`5 · ${t.sim.step4}`}>
                   <div className="grid gap-3 sm:grid-cols-2">
                     {options.map((o) =>
                       o.input === 'count' ? (
@@ -203,6 +235,7 @@ export default async function SimulatorPage({
                     <p className="text-sm text-ink-soft">
                       {t.sim.project}: {t.requests.types[run.type]} · <span className="num">{formatQuantity(run.input.area)}</span> {t.projects.squareMeters} ·{' '}
                       <span className="num">{floorLabel(run.input.floors)}</span> · {t.sim.stages[run.stage].name}
+                      {run.method && ` · ${nameOf(locale, run.method)}`}
                     </p>
 
                     <p className="mt-4 text-xs font-semibold text-muted">{t.sim.total}</p>
@@ -215,6 +248,22 @@ export default async function SimulatorPage({
                     </p>
 
                     <p className="mt-1 text-xs font-semibold text-ink-soft">{t.sim.laborIncluded}</p>
+                    {run.method && run.saving > 0 && (
+                      <p id="sim-saving" className="mt-3 rounded-xl border border-gold-light bg-gold-soft px-3 py-2 text-sm text-brand-deep">
+                        <strong>{nameOf(locale, run.method)}</strong>: {t.build.cheaper} <span className="num font-bold">{formatPercent(run.method.discount_rate)}</span> — {t.build.saving}{' '}
+                        <span className="num font-bold">{formatMoney(run.saving, locale)}</span>
+                      </p>
+                    )}
+
+                    {/* «الفينيسيون ما نجّمو نعطيوها دفي إلّا ما يختار»: تقديرها متوسّط، وثمنها من اختياراته */}
+                    {run.stage === 'fini' && (
+                      <p id="sim-finish-note" className="mt-3 text-xs leading-6 text-ink-soft">
+                        {t.build.finishNote}{' '}
+                        <Link href={`/${locale}/choix`} className="font-semibold text-brand underline underline-offset-4">
+                          {t.build.chooseFinishes}
+                        </Link>
+                      </p>
+                    )}
 
                     {/* «نجّم نشوف لحدّ الأشغال الكبرى قدّاش تتكلّف لي»: المراحل الثلاث لنفس المشروع */}
                     <div className="mt-4 border-t border-line pt-4">

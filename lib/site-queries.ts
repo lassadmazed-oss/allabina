@@ -95,6 +95,8 @@ export type SiteProject = {
   planned_start: string | null
   planned_end: string | null
   created_at: string
+  /** طريقة البناء: التقليدي، البلوك… */
+  construction_methods: Named | null
   project_types: Named | null
   governorates: Named | null
 }
@@ -102,7 +104,7 @@ export type SiteProject = {
 export async function getSiteProject(projectId: string): Promise<SiteProject | null> {
   const { data } = await sb()
     .from('projects')
-    .select('id, ref, name, status, built_area_m2, floors, planned_start, planned_end, created_at, project_types(name_ar, name_fr), governorates(name_ar, name_fr)')
+    .select('id, ref, name, status, built_area_m2, floors, planned_start, planned_end, created_at, construction_methods(name_ar, name_fr), project_types(name_ar, name_fr), governorates(name_ar, name_fr)')
     .eq('id', projectId)
     .maybeSingle()
   if (!data) return null

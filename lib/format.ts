@@ -30,6 +30,18 @@ export function formatNumber(value: number, decimals = 0): string {
   return ltr(grouped(Number.isFinite(value) ? value : 0, decimals))
 }
 
+/** نسبة مئوية: «15 %» — بلا أصفار زائدة، معزولة اتّجاهياً كأيّ رقم */
+export function formatPercent(rate: number): string {
+  const v = Number.isFinite(rate) ? rate : 0
+  return ltr(`${grouped(v, Number.isInteger(v) ? 0 : 2)}${THIN_NBSP}%`)
+}
+
+/** نقصان بالمئة: «−15 %» — العلامة داخل العزل، وإلّا خرجت في جملة عربية على يمين الرقم */
+export function formatPercentDrop(rate: number): string {
+  const v = Number.isFinite(rate) ? Math.abs(rate) : 0
+  return ltr(`−${grouped(v, Number.isInteger(v) ? 0 : 2)}${THIN_NBSP}%`)
+}
+
 export const currencyLabel = (locale: Locale): string => (locale === 'fr' ? 'DT' : 'د.ت')
 
 /** مبلغ بالدينار — ثلاث منازل، والعملة خارج العزل حتّى تتبع اتّجاه الجملة */

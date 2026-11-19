@@ -13,6 +13,7 @@ import { formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getActiveStaff, getFinishingLevels, getProjectTypes } from '@/lib/project-queries'
+import { getConstructionMethods } from '@/lib/construction-queries'
 import { getGovernorates } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
 
@@ -133,6 +134,7 @@ export default async function ProjectPage({
           t={t}
           types={types}
           levels={levels}
+          methods={await getConstructionMethods(false)}
           governorates={governorates}
           staff={lead}
           values={{ ...project, built_area_m2: Number(project.built_area_m2) }}

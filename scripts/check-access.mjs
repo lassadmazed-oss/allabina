@@ -123,6 +123,9 @@ const PAGES = [
   ['/ar/realisations', { ...ALL_STAFF, ...field('ok'), fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
   // «حسابي»: كلّ موظّف، أدوار الميدان معهم — ولا أحد من الفضاءين الآخرين
   ['/ar/admin/compte', { ...ALL_STAFF, ...field('ok'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+  // «طريقتان للبناء» عمومية
+  ['/ar/methodes', { ...ALL_STAFF, fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
+  ['/ar/methodes/bloc', { direction: 'ok', fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
   // دليل المعماريين وصفحة التمويل عموميان؛ «تصاميمي» في فضاء الشريك وحده
   ['/ar/architectes', { ...ALL_STAFF, fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
   ['/ar/financement', { ...ALL_STAFF, fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],

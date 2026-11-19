@@ -5,7 +5,9 @@ import ModelCard from '@/components/ModelCard'
 import PartnerLogo from '@/components/PartnerLogo'
 import StoryCard from '@/components/StoryCard'
 import { getSession } from '@/lib/auth'
-import { getDict, toLocale } from '@/lib/i18n'
+import { getConstructionMethods } from '@/lib/construction-queries'
+import { formatPercent } from '@/lib/format'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getPublishedModels } from '@/lib/model-queries'
 import { coverOf } from '@/lib/models'
 import { getDirectory } from '@/lib/partner-queries'
@@ -24,7 +26,7 @@ const IDEA_SLUGS = ['maison-140-patio', 'maison-110-moderne', 'maison-120', 'mai
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
-  const [session, models, stories, architects] = await Promise.all([getSession(), getPublishedModels(), getPublishedStories(3), getDirectory({ trade: 'architecte' })])
+  const [session, models, stories, architects, methods] = await Promise.all([getSession(), getPublishedModels(), getPublishedStories(3), getDirectory({ trade: 'architecte' }), getConstructionMethods()])
   // صورة الواجهة في الأعلى: نموذج منشور له واجهة — وبلا نماذج، الصفحة تبقى نصّاً
   const featured = models.find((m) => m.slug === 'maison-150') ?? models.find((m) => m.images.some((i) => i.kind === 'exterior')) ?? null
   const heroImage = featured ? coverOf(featured.images) : null
@@ -136,6 +138,42 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 })}
               </div>
             </div>
+          </section>
+        )}
+
+        {/* «عندنا زوز طرق في البناء»: التقليدي والبلوك — والبلوك أقلّ بالنسبة المكتوبة في اللوحة */}
+        {methods.length > 1 && (
+          <section id="methods" className="mx-auto max-w-6xl px-4 pt-12">
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="display text-xl font-bold text-brand sm:text-2xl">{t.build.homeTitle}</h2>
+                <p className="mt-1 max-w-2xl text-sm text-muted">{t.build.homeLede}</p>
+              </div>
+              <Link href={`/${locale}/methodes`} className={btnGhost}>
+                {t.build.compare}
+              </Link>
+            </div>
+            <ul className="grid gap-4 sm:grid-cols-2">
+              {methods.map((x) => (
+                <li key={x.code}>
+                  <Link
+                    href={`/${locale}/simulateur?method=${x.code}`}
+                    className={`flex h-full flex-col gap-2 rounded-2xl border bg-surface p-5 transition hover:border-brand ${x.discount_rate > 0 ? 'border-gold' : 'border-line'}`}
+                  >
+                    <span className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="display text-lg font-bold text-brand">{nameOf(locale, x)}</span>
+                      {x.discount_rate > 0 && (
+                        <span className="rounded-full bg-gold-soft px-2.5 py-0.5 text-xs font-bold text-gold">
+                          {t.build.cheaper} <span className="num">{formatPercent(x.discount_rate)}</span>
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-sm leading-7 text-ink-soft">{locale === 'fr' ? x.summary_fr : x.summary_ar}</span>
+                    <span className="mt-auto pt-1 text-sm font-semibold text-gold">{t.build.simulate}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </section>
         )}
 

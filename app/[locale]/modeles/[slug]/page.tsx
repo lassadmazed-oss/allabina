@@ -4,7 +4,8 @@ import PartnerLogo from '@/components/PartnerLogo'
 import PublicHeader from '@/components/PublicHeader'
 import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
 import { getSession } from '@/lib/auth'
-import { formatMoney, formatQuantity } from '@/lib/format'
+import { getConstructionMethods } from '@/lib/construction-queries'
+import { formatMoney, formatPercentDrop, formatQuantity } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getPublishedModel } from '@/lib/model-queries'
 import { MODEL_SLUG } from '@/lib/models'
@@ -24,8 +25,15 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * وتقدير كلفته بالمستويات الثلاثة — محسوباً من إعدادات المحاكي نفسها، لا
  * رقماً مكتوباً هنا. ومنه: احسب بالتفصيل، أو «يهمّني».
  */
-export default async function ModelPage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
+export default async function ModelPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string; slug: string }>
+  searchParams: Promise<{ methode?: string }>
+}) {
   const { locale: rawLocale, slug } = await params
+  const sp = await searchParams
   const locale = toLocale(rawLocale)
   const t = getDict(locale)
   if (!MODEL_SLUG.test(slug)) notFound()
@@ -44,11 +52,13 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
   const kinds = t.models.kinds as Record<string, string>
 
   // التقدير الاسترشادي: نفس حساب المحاكي — المراحل الثلاث لهذا النموذج، كلٌّ شاملٌ اليد العاملة
-  const run = config.settings.published ? await runSimulation({ type: model.housing_type, stage: '', area: model.area_m2, floors: model.floors, choices: {} }) : null
+  const methods = await getConstructionMethods()
+  const run = config.settings.published ? await runSimulation({ type: model.housing_type, stage: '', area: model.area_m2, floors: model.floors, choices: {}, method: sp.methode }) : null
+  const usedMethod = run?.ok ? run.method : null
   const ready = readyStages(config, config.settings.published)
   const estimates = run?.ok ? run.result.stages.filter((x) => ready.includes(x.stage)) : []
 
-  const simulator = `/${locale}/simulateur?type=${model.housing_type}&area=${model.area_m2}&floors=${model.floors}`
+  const simulator = `/${locale}/simulateur?type=${model.housing_type}&area=${model.area_m2}&floors=${model.floors}${usedMethod ? `&method=${usedMethod.code}` : ''}`
   const deposit = `/${locale}/citoyen/demandes/nouvelle?modele=${model.id}`
   const interest = session?.kind === 'citizen' ? deposit : `/${locale}/citoyen/inscription?next=${encodeURIComponent(deposit)}`
   // «عجبو البلان هذا يبدا يديفلوبي عليه»: لوحته تنطلق من معطيات هذا النموذج
@@ -142,6 +152,21 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
             {estimates.length > 0 && (
               <section className="rounded-2xl border border-gold-light bg-gold-soft p-5">
                 <h2 className="display text-base font-bold text-brand-deep">{t.models.budget}</h2>
+                {methods.length > 1 && (
+                  <p id="model-methods" className="mt-2 flex flex-wrap gap-2">
+                    {methods.map((x) => (
+                      <Link
+                        key={x.code}
+                        href={`/${locale}/modeles/${model.slug}?methode=${x.code}`}
+                        scroll={false}
+                        className={`rounded-full border px-3 py-1 text-xs font-semibold ${x.code === usedMethod?.code ? 'border-brand bg-brand text-white' : 'border-line-strong bg-surface text-ink hover:border-brand'}`}
+                      >
+                        {nameOf(locale, x)}
+                        {x.discount_rate > 0 && <span className="num ms-1">{formatPercentDrop(x.discount_rate)}</span>}
+                      </Link>
+                    ))}
+                  </p>
+                )}
                 <ul className="mt-3 grid gap-2 text-sm">
                   {estimates.map((e) => (
                     <li key={e.stage}>

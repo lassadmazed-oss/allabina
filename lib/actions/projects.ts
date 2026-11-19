@@ -62,8 +62,16 @@ export async function saveProjectAction(form: FormData): Promise<void> {
   if (!lvl) redirect(withFlash(page, 'err', 'level_required'))
   if (!lead) redirect(withFlash(page, 'err', 'lead_required'))
 
+  // طريقة البناء: رمز طريقة موجودة؛ نموذج بلا هذه الخانة لا يبدّلها
+  const methodCode = str(form, 'construction_method')
+  if (methodCode) {
+    const { data: method } = await sb().from('construction_methods').select('code').eq('code', methodCode).maybeSingle()
+    if (!method) redirect(withFlash(page, 'err', 'not_found'))
+  }
+
   const payload = {
     name,
+    ...(methodCode ? { construction_method: methodCode } : {}),
     project_type_code: typeCode,
     governorate_code: governorate,
     address: opt(form, 'address'),

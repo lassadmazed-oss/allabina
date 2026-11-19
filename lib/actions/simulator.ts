@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
+import { DEFAULT_METHOD, discountOk, durationGainOk } from '@/lib/construction'
 import { parseDecimal } from '@/lib/format'
 import { str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
@@ -26,6 +27,59 @@ const MAX_AMOUNT = 10_000_000
 const number = (form: FormData, key: string, max: number): number | null => {
   const n = parseDecimal(str(form, key) || '0')
   return n === null || n < 0 || n > max ? null : n
+}
+
+/**
+ * طريقة بناء: اسمها، ما يراه المواطن، وكم تنقص عن التقليدي. التقليدي هو المرجع: نسبته صفر
+ * دائماً ولا يُعطَّل — بلا مرجع لا معنى لـ«أقلّ بـ15 %».
+ */
+export async function saveConstructionMethodAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'rates.manage')
+  const page = `/${locale}/admin/simulateur`
+
+  const code = str(form, 'code')
+  const nameAr = str(form, 'name_ar')
+  const nameFr = str(form, 'name_fr')
+  const summaryAr = str(form, 'summary_ar')
+  const summaryFr = str(form, 'summary_fr')
+  const reference = code === DEFAULT_METHOD
+  const rate = reference ? 0 : parseDecimal(str(form, 'discount_rate') || '0')
+  if (nameAr.length < 2 || nameFr.length < 2 || summaryAr.length < 2 || summaryFr.length < 2) redirect(`${withFlash(page, 'err', 'name_required')}#methodes`)
+  if (rate === null || !discountOk(rate)) redirect(`${withFlash(page, 'err', 'discount_invalid')}#methodes`)
+  // ربح الوقت: فارغ إلى أن يتحدّد الرقم — لا رقم مخترَع يُعرض للمواطن
+  const gainRaw = str(form, 'duration_gain_rate')
+  const gain = reference || gainRaw === '' ? null : parseDecimal(gainRaw)
+  if ((gainRaw !== '' && !reference && gain === null) || !durationGainOk(gain)) redirect(`${withFlash(page, 'err', 'duration_invalid')}#methodes`)
+
+  const { data: before } = await sb().from('construction_methods').select('code, discount_rate, is_active').eq('code', code).maybeSingle()
+  if (!before) redirect(`${withFlash(page, 'err', 'not_found')}#methodes`)
+
+  const payload = {
+    name_ar: nameAr.slice(0, 80),
+    name_fr: nameFr.slice(0, 80),
+    summary_ar: summaryAr.slice(0, 400),
+    summary_fr: summaryFr.slice(0, 400),
+    principle_ar: str(form, 'principle_ar').slice(0, 1500) || null,
+    principle_fr: str(form, 'principle_fr').slice(0, 1500) || null,
+    discount_rate: rate,
+    time_note_ar: reference ? null : str(form, 'time_note_ar').slice(0, 300) || null,
+    time_note_fr: reference ? null : str(form, 'time_note_fr').slice(0, 300) || null,
+    duration_gain_rate: gain,
+    is_active: reference || str(form, 'is_active') === 'on',
+    updated_by: actor.userId,
+    updated_at: new Date().toISOString(),
+  }
+  const { error } = await sb().from('construction_methods').update(payload).eq('code', code)
+  if (error) redirect(`${withFlash(page, 'err', 'generic')}#methodes`)
+
+  await audit(actor, 'simulator.method', 'simulator', null, { before, after: { code, discount_rate: rate, is_active: payload.is_active } })
+  revalidatePath(page)
+  for (const l of ['ar', 'fr']) {
+    revalidatePath(`/${l}/simulateur`)
+    revalidatePath(`/${l}/methodes`)
+  }
+  redirect(`${withFlash(page, 'ok', 'saved')}#methodes`)
 }
 
 export async function saveSimulatorRatesAction(form: FormData): Promise<void> {

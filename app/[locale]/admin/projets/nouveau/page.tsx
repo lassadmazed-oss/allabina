@@ -2,6 +2,7 @@ import Link from 'next/link'
 import ProjectForm from '@/components/ProjectForm'
 import { Card, Flash, PageHeader, btnGhost } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
+import { getConstructionMethods } from '@/lib/construction-queries'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getActiveStaff, getFinishingLevels, getProjectTypes } from '@/lib/project-queries'
 import { getGovernorates } from '@/lib/queries'
@@ -38,7 +39,7 @@ export default async function NewProjectPage({
       <Flash ok={sp.ok} err={sp.err} t={t} />
       <Card>
         {/* المسؤول التقني المقترَح: من يُنشئ المشروع */}
-        <ProjectForm locale={locale} t={t} types={types} levels={levels} governorates={governorates} staff={staff} values={{ technical_lead_id: session.userId }} />
+        <ProjectForm locale={locale} t={t} types={types} levels={levels} methods={await getConstructionMethods(false)} governorates={governorates} staff={staff} values={{ technical_lead_id: session.userId }} />
       </Card>
     </>
   )

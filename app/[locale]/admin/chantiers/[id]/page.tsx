@@ -179,7 +179,7 @@ export default async function SitePage({
     <>
       <PageHeader
         title={project.name}
-        lede={`${project.ref} · ${nameOf(locale, project.project_types)} · ${nameOf(locale, project.governorates)}`}
+        lede={`${project.ref} · ${nameOf(locale, project.project_types)} · ${nameOf(locale, project.governorates)}${project.construction_methods ? ` · ${nameOf(locale, project.construction_methods)}` : ''}`}
         action={
           <Link href={base} className={btnGhost}>
             {t.common.back}

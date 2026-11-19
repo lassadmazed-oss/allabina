@@ -1,10 +1,12 @@
 import Link from 'next/link'
 import { Banner, Card, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary, inputCls, tdCls, thCls } from '@/components/ui'
-import { publishSimulatorAction, saveSimulatorOptionsAction, saveSimulatorRatesAction } from '@/lib/actions/simulator'
+import { publishSimulatorAction, saveConstructionMethodAction, saveSimulatorOptionsAction, saveSimulatorRatesAction } from '@/lib/actions/simulator'
 import { requireStaff } from '@/lib/auth'
 import { formatMoney } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { HOUSING_TYPES, STAGES, STAGE_PARTS, stageReady, type Stage } from '@/lib/simulator'
+import { DEFAULT_METHOD, DISCOUNT_MAX } from '@/lib/construction'
+import { getConstructionMethods } from '@/lib/construction-queries'
 import { getSimulatorConfig } from '@/lib/simulator-data'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -30,6 +32,7 @@ export default async function SimulatorSettingsPage({
   const t = getDict(locale)
   await requireStaff(locale, 'rates.manage')
   const config = await getSimulatorConfig()
+  const methods = await getConstructionMethods(false)
   const { published } = config.settings
   const { rates } = config
   // لا يُنشر والأقسام الثلاثة ليست كلّها بأسعارها: المواطن يرى المراحل الثلاث
@@ -195,6 +198,75 @@ export default async function SimulatorSettingsPage({
             </button>
           </div>
         </form>
+      </Card>
+
+      {/* «البناء بالبلوك أقلّ من البناء العادي بـ15%»: الرقم يُكتب هنا، لا في الشفرة */}
+      <Card title={t.build.adminTitle} hint={t.build.adminHint} className="mt-5">
+        <div id="methodes" className="grid scroll-mt-4 gap-4 lg:grid-cols-2">
+          {methods.map((x) => {
+            const reference = x.code === DEFAULT_METHOD
+            return (
+              <form key={x.code} action={saveConstructionMethodAction} className="grid content-start gap-3 rounded-xl border border-line bg-canvas p-4">
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="code" value={x.code} />
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label={t.offers.titleAr}>
+                    <input id={`m-name-ar-${x.code}`} name="name_ar" dir="rtl" required minLength={2} maxLength={80} defaultValue={x.name_ar} className={inputCls} />
+                  </Field>
+                  <Field label={t.offers.titleFr}>
+                    <input id={`m-name-fr-${x.code}`} name="name_fr" dir="ltr" required minLength={2} maxLength={80} defaultValue={x.name_fr} className={inputCls} />
+                  </Field>
+                </div>
+                {reference ? (
+                  <p className="text-xs leading-6 text-muted">{t.build.reference}</p>
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:items-end">
+                    <Field label={t.build.discount}>
+                      <input id={`m-rate-${x.code}`} name="discount_rate" inputMode="decimal" dir="ltr" required defaultValue={decimal(x.discount_rate)} aria-describedby={`m-max-${x.code}`} className={`${inputCls} num`} />
+                    </Field>
+                    <label className="flex items-center gap-2 pb-2 text-sm">
+                      <input id={`m-active-${x.code}`} name="is_active" type="checkbox" defaultChecked={x.is_active} className="size-4 accent-brand" />
+                      {t.build.shown}
+                    </label>
+                    <span id={`m-max-${x.code}`} className="sr-only">
+                      {DISCOUNT_MAX}
+                    </span>
+                  </div>
+                )}
+                {!reference && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Field label={t.build.timeNoteAr} optional={t.common.optional}>
+                      <input id={`m-time-ar-${x.code}`} name="time_note_ar" dir="rtl" maxLength={300} defaultValue={x.time_note_ar ?? ''} className={inputCls} />
+                    </Field>
+                    <Field label={t.build.timeNoteFr} optional={t.common.optional}>
+                      <input id={`m-time-fr-${x.code}`} name="time_note_fr" dir="ltr" maxLength={300} defaultValue={x.time_note_fr ?? ''} className={inputCls} />
+                    </Field>
+                    <Field label={t.build.durationRate} optional={t.common.optional} hint={t.build.durationRateHint}>
+                      <input id={`m-gain-${x.code}`} name="duration_gain_rate" inputMode="decimal" dir="ltr" defaultValue={x.duration_gain_rate === null ? '' : decimal(x.duration_gain_rate)} className={`${inputCls} num`} />
+                    </Field>
+                  </div>
+                )}
+                <Field label={t.build.summaryAr}>
+                  <textarea id={`m-sum-ar-${x.code}`} name="summary_ar" dir="rtl" rows={2} required maxLength={400} defaultValue={x.summary_ar} className={inputCls} />
+                </Field>
+                <Field label={t.build.summaryFr}>
+                  <textarea id={`m-sum-fr-${x.code}`} name="summary_fr" dir="ltr" rows={2} required maxLength={400} defaultValue={x.summary_fr} className={inputCls} />
+                </Field>
+                <Field label={t.build.principleAr} optional={t.common.optional}>
+                  <textarea id={`m-pr-ar-${x.code}`} name="principle_ar" dir="rtl" rows={4} maxLength={1500} defaultValue={x.principle_ar ?? ''} className={inputCls} />
+                </Field>
+                <Field label={t.build.principleFr} optional={t.common.optional}>
+                  <textarea id={`m-pr-fr-${x.code}`} name="principle_fr" dir="ltr" rows={4} maxLength={1500} defaultValue={x.principle_fr ?? ''} className={inputCls} />
+                </Field>
+                <div>
+                  <button type="submit" className={btnPrimary}>
+                    {t.common.save}
+                  </button>
+                </div>
+              </form>
+            )
+          })}
+        </div>
       </Card>
     </>
   )
