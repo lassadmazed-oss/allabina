@@ -243,6 +243,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       deleteMyModelImageAction: 'requireSupplier(locale)',
       submitMyModelAction: 'requireSupplier(locale)',
       refuseModelProposalAction: "requireStaff(locale, 'citizens.manage')",
+      // «حسابي»: كلّ موظّف يبدّل كلمة سرّه — وهي العملية الوحيدة المفتوحة لمن دخل بكلمة مؤقّتة
+      changeStaffPasswordAction: 'requireStaff(locale, undefined, { allowTemporary: true })',
       // كاتالوج الاختيارات (المرحلة 2)
       saveArticleAction: 'requireSupplier(locale)',
       setArticleArchivedAction: 'requireSupplier(locale)',

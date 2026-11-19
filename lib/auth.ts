@@ -28,7 +28,12 @@ export type Session = {
   supplierStatus: 'pending' | 'active' | 'suspended' | null
   /** للمواطن وحده: ملفّه */
   citizenId: string | null
+  /** دخل بكلمة سرّ مؤقّتة (scripts/temp-password.mjs): لا يُفتح له إلّا تبديلها */
+  mustChangePassword: boolean
 }
+
+/** كلمة سرّ الموظّف: اثنا عشر حرفاً على الأقلّ — كما في سكربتات الطرفية */
+export const STAFF_PASSWORD_MIN = 12
 
 type RoleJoin = {
   roles: { code: string; role_permissions: { permission_code: string }[] } | null
@@ -85,6 +90,8 @@ export const getSession = cache(async (): Promise<Session | null> => {
     supplierId,
     supplierStatus,
     citizenId,
+    // من خادم التوثيق في كلّ طلب: تبديل الكلمة يرفع العلامة فوراً
+    mustChangePassword: user.app_metadata?.temp_password === true,
   }
 })
 
@@ -96,11 +103,17 @@ export function homeOf(session: Session, locale: Locale): string {
   return `/${locale}`
 }
 
-/** موظّف، وله هذه الصلاحية (إن طُلبت). غيره يُردّ: للدخول أو لصفحة المنع. */
-export async function requireStaff(locale: Locale, permission?: Permission): Promise<Session> {
+/**
+ * موظّف، وله هذه الصلاحية (إن طُلبت). غيره يُردّ: للدخول أو لصفحة المنع.
+ *
+ * من دخل بكلمة سرّ مؤقّتة يُحوَّل إلى «حسابي» من كلّ صفحة ومن كلّ عملية حتّى يختار كلمته.
+ * `allowTemporary` لصفحة «حسابي» وعمليتها وهيكل الإدارة وحدها.
+ */
+export async function requireStaff(locale: Locale, permission?: Permission, options: { allowTemporary?: boolean } = {}): Promise<Session> {
   const session = await getSession()
   if (!session) redirect(`/${locale}/connexion`)
   if (session.kind !== 'staff') redirect(`/${locale}/interdit`)
+  if (session.mustChangePassword && !options.allowTemporary) redirect(`/${locale}/admin/compte`)
   if (permission && !session.permissions.has(permission)) redirect(`/${locale}/interdit`)
   return session
 }

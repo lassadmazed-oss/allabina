@@ -121,6 +121,7 @@ export const fr: Dict = {
     financing: 'Financement',
     basket: 'Mon panier',
     myDesigns: 'Mes conceptions',
+    account: 'Mon compte',
   },
 
   dashboard: {
@@ -1229,6 +1230,7 @@ export const fr: Dict = {
       'user.roles': 'Changement des rôles d’un compte',
       'user.suspend': 'Suspension d’un compte',
       'user.reactivate': 'Réactivation d’un compte',
+      'user.password_change': 'Changement du mot de passe d’un compte du personnel',
       'material.photo_add': 'Ajout d’une photo',
       'material.photo_primary': 'Changement de la photo principale',
       'material.photo_remove': 'Suppression d’une photo',
@@ -1692,6 +1694,8 @@ export const fr: Dict = {
     housing_type: 'Choisissez le type de logement recherché.',
     password_mismatch: 'Les deux mots de passe ne correspondent pas.',
     password_wrong: 'Mot de passe actuel incorrect.',
+    password_short_staff: 'Mot de passe : 12 caractères au minimum. Une petite phrase de trois ou quatre mots suffit.',
+    password_same: 'Le nouveau mot de passe est identique à l’actuel : choisissez-en un autre.',
     phone_known: 'Ce numéro est déjà enregistré chez nous. Connectez-vous, ou demandez un code via « Mot de passe oublié ».',
     account_code_invalid: 'Code invalide ou expiré. Demandez un nouveau code à AL LABINA.',
     simulator_closed: 'Le simulateur n’est pas disponible pour le moment.',
@@ -2222,5 +2226,19 @@ export const fr: Dict = {
     boardCta: 'Besoin d’un financement ? Voir les banques partenaires',
     joinTitle: 'Banque ? Prenez votre place',
     joinBody: 'Les demandes de financement vous parviennent de la plateforme, dans votre espace.',
+  },
+
+  account: {
+    title: 'Mon compte',
+    lede: 'Votre e-mail sur la plateforme, et votre mot de passe que vous changez vous-même.',
+    email: 'E-mail',
+    changeTitle: 'Changer le mot de passe',
+    rule: 'Douze caractères au minimum : lettres, chiffres et espaces sont acceptés. Une petite phrase connue de vous seul vaut mieux qu’un mot court.',
+    tempBanner: 'Vous êtes entré avec un mot de passe provisoire. Choisissez le vôtre maintenant : la plateforme n’ouvre aucune autre page avant.',
+    current: 'Mot de passe actuel',
+    currentTemp: 'Le mot de passe provisoire utilisé pour entrer',
+    next: 'Nouveau mot de passe',
+    again: 'Retapez le nouveau mot de passe',
+    submit: 'Changer le mot de passe',
   },
 }

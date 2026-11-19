@@ -17,14 +17,15 @@ export default async function AdminLayout({
 }) {
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
-  const session = await requireStaff(locale)
-  const has = (p: string) => session.permissions.has(p)
+  // الهيكل يُرسم لمن دخل بكلمة مؤقّتة أيضاً — بقائمة فيها «حسابي» وحدها
+  const session = await requireStaff(locale, undefined, { allowTemporary: true })
+  const has = (p: string) => !session.mustChangePassword && session.permissions.has(p)
   const base = `/${locale}/admin`
 
   // القائمة = ما بُني + ما يحقّ لصاحب الحساب. لا رابط لصفحة غير موجودة.
   // أدوار الميدان (رئيس حضيرة، معماري…) لا تدخل إلّا الحضائر: قائمتها سطر واحد
   const fieldOnly = has('sites.work') && !has('catalog.read')
-  const items: NavItem[] = fieldOnly ? [] : [{ href: base, label: t.nav.dashboard }]
+  const items: NavItem[] = fieldOnly || session.mustChangePassword ? [] : [{ href: base, label: t.nav.dashboard }]
   if (has('sites.work')) {
     const reports = has('sites.validate') ? await countReportsToValidate() : 0
     items.push({ href: `${base}/chantiers`, label: t.nav.sites, badge: reports || undefined })
@@ -69,6 +70,7 @@ export default async function AdminLayout({
   if (has('budgets.read')) items.push({ href: `${base}/depenses`, label: t.nav.expenses })
   if (has('users.manage')) items.push({ href: `${base}/utilisateurs`, label: t.nav.users })
   if (has('audit.read')) items.push({ href: `${base}/journal`, label: t.nav.journal })
+  items.push({ href: `${base}/compte`, label: t.nav.account })
 
   const { data: roleRows } = session.roles.length
     ? await sb().from('roles').select('name_ar, name_fr, sort').in('code', session.roles).order('sort')
