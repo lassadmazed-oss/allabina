@@ -125,7 +125,7 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loc
     <>
       <PageHeader title={t.dashboard.title} lede={t.dashboard.lede} />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-5">
         <Stat value={formatNumber(materials)} label={t.dashboard.materials} href={`${base}/materiaux`} />
         <Stat value={formatNumber(categories)} label={t.dashboard.categories} href={`${base}/categories`} />
         <Stat value={formatNumber(suppliers)} label={t.dashboard.suppliers} href={`${base}/fournisseurs`} />

@@ -1,4 +1,5 @@
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
+import { BrandLogo } from '@/components/Brand'
 import type { Dict, Locale } from '@/lib/i18n'
 import type { PackInvoice, PackSettings } from '@/lib/partner-queries'
 
@@ -23,8 +24,8 @@ export default function PackInvoiceDoc({ invoice, settings, locale, t }: { invoi
     <article className="print-doc mx-auto max-w-3xl min-w-0 rounded-xl border border-line bg-white p-4 sm:p-10">
       <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-brand pb-4">
         <div>
-          <p className="display text-2xl font-extrabold text-brand">{t.brand}</p>
-          <p className="text-xs text-muted">{t.tagline}</p>
+          <BrandLogo alt={t.brand} className="h-14 w-auto" />
+          <p className="mt-1 text-xs text-muted">{t.tagline}</p>
         </div>
         <div className="text-end">
           <h1 className="display text-xl font-bold text-brand">{p.invoice}</h1>

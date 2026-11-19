@@ -28,16 +28,16 @@ export default async function AdminLayout({
   // القائمة = ما بُني + ما يحقّ لصاحب الحساب. لا رابط لصفحة غير موجودة.
   // أدوار الميدان (رئيس حضيرة، معماري…) لا تدخل إلّا الحضائر: قائمتها سطر واحد
   const fieldOnly = has('sites.work') && !has('catalog.read')
-  const items: NavItem[] = fieldOnly || session.mustChangePassword ? [] : [{ href: base, label: t.nav.dashboard }]
+  const items: NavItem[] = fieldOnly || session.mustChangePassword ? [] : [{ href: base, label: t.nav.dashboard, icon: 'grid', short: t.app.short.dashboard }]
   if (has('sites.work')) {
     const reports = has('sites.validate') ? await countReportsToValidate() : 0
-    items.push({ href: `${base}/chantiers`, label: t.nav.sites, badge: reports || undefined })
+    items.push({ href: `${base}/chantiers`, label: t.nav.sites, badge: reports || undefined, icon: 'helmet' })
   }
   if (has('citizens.read')) {
     const toDecide = has('citizens.decide') ? await countRequestsToDecide() : 0
     const resets = has('citizens.manage') ? await countPendingResets() : 0
-    items.push({ href: `${base}/citoyens`, label: t.nav.citizens, badge: resets || undefined })
-    items.push({ href: `${base}/demandes`, label: t.nav.requests, badge: toDecide || undefined })
+    items.push({ href: `${base}/citoyens`, label: t.nav.citizens, badge: resets || undefined, icon: 'users' })
+    items.push({ href: `${base}/demandes`, label: t.nav.requests, badge: toDecide || undefined, icon: 'file', short: t.app.short.requests })
     items.push({ href: `${base}/offres`, label: t.nav.offers })
     const proposals = has('citizens.manage') ? await countModelProposals() : 0
     items.push({ href: `${base}/modeles`, label: t.nav.models, badge: proposals || undefined })

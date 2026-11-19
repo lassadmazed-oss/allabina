@@ -170,13 +170,13 @@ export function Stat({
 }) {
   const body = (
     <>
-      <span className={`num display block text-3xl font-extrabold ${tone === 'gold' ? 'text-gold' : 'text-brand'}`}>
+      <span className={`num display block text-2xl font-extrabold sm:text-3xl ${tone === 'gold' ? 'text-gold' : 'text-brand'}`}>
         {value}
       </span>
-      <span className="mt-1 block text-sm text-muted">{label}</span>
+      <span className="mt-1 block text-xs leading-5 text-muted sm:text-sm">{label}</span>
     </>
   )
-  const cls = 'block rounded-xl border border-line bg-surface p-4 transition'
+  const cls = 'block h-full rounded-xl border border-line bg-surface p-3 transition sm:p-4'
   return href ? (
     <a href={href} className={`${cls} hover:border-brand`}>
       {body}

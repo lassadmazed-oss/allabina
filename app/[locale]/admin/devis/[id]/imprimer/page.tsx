@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { BrandLogo } from '@/components/Brand'
 import { notFound } from 'next/navigation'
 import { TotalsTable } from '@/components/EstimateParts'
 import PrintButton from '@/components/PrintButton'
@@ -85,8 +86,8 @@ export default async function EstimatePrintPage({ params }: { params: Promise<{ 
       <article className="print-doc mx-auto max-w-4xl min-w-0 rounded-xl border border-line bg-white p-4 sm:p-10">
         <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-brand pb-4">
           <div>
-            <p className="display text-2xl font-extrabold text-brand">{t.brand}</p>
-            <p className="text-xs text-muted">{t.tagline}</p>
+            <BrandLogo alt={t.brand} className="h-14 w-auto" />
+            <p className="mt-1 text-xs text-muted">{t.tagline}</p>
           </div>
           <div className="text-end">
             <h1 className="display text-xl font-bold text-brand">{t.estimates.documentTitle}</h1>

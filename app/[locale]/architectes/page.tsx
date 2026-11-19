@@ -60,10 +60,11 @@ export default async function ArchitectsPage({
 
       <main>
         <section className="border-b border-line bg-surface">
-          <div className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
-            <h1 className="display text-3xl font-extrabold text-brand sm:text-4xl">{a.title}</h1>
-            <p className="mt-2 max-w-3xl leading-8 text-ink-soft">{a.lede}</p>
-            <ol className="mt-6 grid gap-3 sm:grid-cols-3">
+          <div className="mx-auto max-w-6xl px-4 py-5 sm:py-10">
+            <h1 className="display text-2xl font-extrabold text-brand sm:text-4xl">{a.title}</h1>
+            <p className="mt-1 max-w-3xl text-sm leading-7 text-ink-soft sm:mt-2 sm:text-base sm:leading-8">{a.lede}</p>
+            {/* الهاتف: الأدوار الثلاثة في سطر واحد لكلٍّ (رقم وعنوان)؛ شرحها للشاشات الأوسع */}
+            <ol className="mt-4 grid gap-2 sm:mt-6 sm:grid-cols-3 sm:gap-3">
               {(
                 [
                   [a.role1Title, a.role1Body],
@@ -71,18 +72,18 @@ export default async function ArchitectsPage({
                   [a.role3Title, a.role3Body],
                 ] as const
               ).map(([title, body], i) => (
-                <li key={title} className="rounded-2xl border border-line bg-canvas p-4">
-                  <span className="num display grid size-8 place-items-center rounded-full bg-gold-soft text-sm font-extrabold text-gold">{i + 1}</span>
-                  <h2 className="display mt-2 text-base font-bold text-brand">{title}</h2>
-                  <p className="mt-1 text-sm leading-6 text-ink-soft">{body}</p>
+                <li key={title} className="flex items-center gap-2.5 rounded-2xl border border-line bg-canvas px-3 py-2 sm:block sm:p-4">
+                  <span className="num display grid size-8 shrink-0 place-items-center rounded-full bg-gold-soft text-sm font-extrabold text-gold">{i + 1}</span>
+                  <h2 className="display text-sm font-bold text-brand sm:mt-2 sm:text-base">{title}</h2>
+                  <p className="mt-1 hidden text-sm leading-6 text-ink-soft sm:block">{body}</p>
                 </li>
               ))}
             </ol>
           </div>
         </section>
 
-        <div className="mx-auto max-w-6xl px-4 py-8">
-          <nav id="architect-kinds" className="mb-4 flex flex-wrap gap-2" aria-label={a.kindsLabel}>
+        <div className="mx-auto max-w-6xl px-4 py-5 sm:py-8">
+          <nav id="architect-kinds" className="chips mb-3 sm:mb-4" aria-label={a.kindsLabel}>
             {ARCHITECT_TRADES.map((k) => (
               <Link key={k} href={href(k, '')} aria-current={k === kind ? 'true' : undefined} className={`${k === kind ? btnGold : btnGhost} min-h-11 px-5`}>
                 {a.kinds[k]}
@@ -90,7 +91,7 @@ export default async function ArchitectsPage({
             ))}
           </nav>
 
-          <nav className={`flex flex-wrap gap-2 ${kind === 'architecte' ? '' : 'hidden'}`} aria-label={a.specialtiesLabel}>
+          <nav className={kind === 'architecte' ? 'chips' : 'hidden'} aria-label={a.specialtiesLabel}>
             <Link href={link('')} className={`${chip} ${specialty === '' ? 'border-brand bg-brand text-white' : 'border-line-strong bg-surface text-ink hover:border-brand'}`}>
               {a.anySpecialty}
             </Link>

@@ -1,0 +1,273 @@
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import manifest, { APP_COLORS } from '@/app/manifest'
+import { ar } from '@/lib/i18n/ar'
+import { fr } from '@/lib/i18n/fr'
+
+/**
+ * وجهة صاحب المشروع، 19/11/2026 ليلاً (كلام منطوق):
+ *   «الواجهة متاع البلاتفورم على الآيفون، بصفة عامّة البورتابلوات، نحبّو نحسّنوها: برشا كتيبة،
+ *   ماهيش منظّمة … هاتو نبعثلك اللوجو … غدوة إذا كان نقلبوها أبليكاسيون، نحبّوها تبدا منظّمة من
+ *   الأوّل، معناها تتقبل عند البلاي ستور والآب ستور … باش ما نبداوش من الأوّل: نخدموها صحيح».
+ */
+
+const read = (file: string) => readFileSync(file, 'utf8')
+const HEADER = read('components/PublicHeader.tsx')
+const SHELL = read('components/Shell.tsx')
+const NAV = read('components/AppNav.tsx')
+const CSS = read('app/globals.css')
+const LAYOUT = read('app/[locale]/layout.tsx')
+const HOME = read('app/[locale]/page.tsx')
+// الأيقونات تُقرأ من المصدر: ملفّ JSX لا يُستورد في الاختبارات
+const ICON_NAMES = [...read('components/Icon.tsx').matchAll(/^ {2}(\w+): \[/gm)].map((m) => m[1])
+
+function tsxFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name)
+    return statSync(path).isDirectory() ? tsxFiles(path) : path.endsWith('.tsx') ? [path] : []
+  })
+}
+
+describe('بطاقة التطبيق: ما يأخذه الهاتف والمتجران', () => {
+  const m = manifest()
+
+  it('يُثبَّت ويُفتح بلا شريط المتصفّح، بالعربية ومن اليمين', () => {
+    expect(m.display).toBe('standalone')
+    expect(m.start_url).toBe('/ar')
+    expect(m.scope).toBe('/')
+    expect(m.lang).toBe('ar')
+    expect(m.dir).toBe('rtl')
+    expect(m.short_name).toBe('اللَّبنة')
+    expect(m.name).toContain('AL LABINA')
+    // نفس لون الهوية في البطاقة وفي رأس الصفحة
+    expect(m.theme_color).toBe(APP_COLORS.theme)
+    expect(LAYOUT).toContain(`themeColor: '${APP_COLORS.theme}'`)
+    expect(CSS).toContain(`--color-brand: ${APP_COLORS.theme};`)
+  })
+
+  it('الأيقونات كلّها موجودة، ومنها واحدة «maskable» لأندرويد', () => {
+    const icons = m.icons ?? []
+    expect(icons.map((i) => `${i.sizes} ${i.purpose}`)).toEqual(['192x192 any', '512x512 any', '512x512 maskable'])
+    for (const icon of icons) expect(existsSync(`public${icon.src}`), icon.src).toBe(true)
+    // التبويب، شاشة الآيفون، وأيقونة المتجرين (1024) — كلّها من سكريبت واحد ومصدر واحد
+    for (const file of ['app/icon.png', 'app/apple-icon.png', 'content/brand/store-icon-1024.png']) expect(existsSync(file), file).toBe(true)
+    const script = read('scripts/make-app-icons.mjs')
+    for (const file of ['app/icon.png', 'app/apple-icon.png', 'public/icons/icon-192.png', 'public/icons/icon-512.png', 'public/icons/icon-maskable-512.png', 'content/brand/store-icon-1024.png']) expect(script, file).toContain(`'${file}'`)
+    // بلا شفافية: الآيفون والمتجران يرفضانها
+    expect(script).toContain('.flatten({ background })')
+    expect(read('package.json')).toContain('"icons": "node scripts/make-app-icons.mjs"')
+  })
+
+  it('البطاقة والأيقونات لا يحوّلها الوسيط إلى «/ar/…»', () => {
+    const matcher = read('middleware.ts').match(/matcher: \['(.+)'\]/)![1].replace(/\\\\/g, '\\')
+    const guarded = new RegExp(`^${matcher}$`)
+    for (const path of ['/manifest.webmanifest', '/icon.png', '/apple-icon.png', '/icons/icon-192.png', '/icons/icon-maskable-512.png']) expect(guarded.test(path), path).toBe(false)
+    // والصفحات تبقى محروسة
+    for (const path of ['/', '/ar', '/admin', '/ar/citoyen']) expect(guarded.test(path), path).toBe(true)
+  })
+
+  it('رأس الصفحة: يمتدّ تحت نتوء الآيفون، يُثبَّت كتطبيق، والتكبير يبقى مفتوحاً', () => {
+    expect(LAYOUT).toContain("viewportFit: 'cover'")
+    expect(LAYOUT).toContain('appleWebApp: { capable: true')
+    // iOS لا يحوّل ثمناً أو مرجعاً إلى رابط هاتف
+    expect(LAYOUT).toContain('formatDetection: { telephone: false')
+    expect(LAYOUT).not.toMatch(/userScalable|maximumScale/)
+  })
+})
+
+describe('الحواف الآمنة واللمس', () => {
+  it('الرأس تحت النتوء، والأبواب فوق خطّ الآيفون السفلي', () => {
+    expect(CSS).toMatch(/\.app-bar \{\s+padding-top: env\(safe-area-inset-top\);/)
+    const bar = CSS.slice(CSS.indexOf('.app-tabbar {'), CSS.indexOf('}', CSS.indexOf('.app-tabbar {')))
+    expect(bar).toContain('position: fixed;')
+    expect(bar).toContain('padding-bottom: env(safe-area-inset-bottom);')
+    expect(CSS).toMatch(/\.app-sheet-panel \{[^}]*padding-bottom: env\(safe-area-inset-bottom\);/)
+  })
+
+  it('آخر الصفحة لا يختبئ تحت الأبواب، والكتابة في خانة لا تكبّر الصفحة', () => {
+    const phone = CSS.slice(CSS.indexOf('@media (max-width: 1023.98px) {'), CSS.indexOf('/* الورقة:'))
+    expect(phone).toContain('body:has([data-tabbar]) {')
+    expect(phone).toContain('padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));')
+    expect(phone).toMatch(/input,\s+select,\s+textarea \{\s+font-size: 16px;/)
+    // الشريط يختفي على الحاسوب، في نفس الملفّ الذي يُظهره: صنف `lg:hidden` كان سيخسر أمام `display: flex`
+    expect(CSS).toMatch(/@media \(min-width: 1024px\) \{\s+\.app-tabbar \{\s+display: none;/)
+    expect(NAV).toContain('data-tabbar className="app-tabbar"')
+    expect(NAV).not.toContain('app-tabbar lg:hidden')
+  })
+
+  it('الصفحة لا تتحرّك جانباً: شبكة بلا أعمدة مكتوبة عمودٌ واحد لا يتمدّد مع نصّه', () => {
+    // وُجد في الصفحة الأولى بالفرنسية: سطر اختصاصات طويل (مقصوص بـtruncate) كان يوسّع الشبكة والصفحة
+    expect(CSS).toMatch(/@layer base \{\s+\.grid \{\s+grid-template-columns: minmax\(0, 1fr\);/)
+    // في طبقة base لا خارجها: خارج الطبقات كانت ستغلب كلّ `grid-cols-*` في الموقع
+    const outside = CSS.replace(/@layer base \{[\s\S]*?\n\}\n/, '')
+    expect(outside).not.toMatch(/^\.grid \{/m)
+  })
+
+  it('الحركة تتوقّف لمن طلب تقليلها، والورقة والأشرطة لا تُطبع', () => {
+    expect(CSS).toMatch(/prefers-reduced-motion: reduce\) \{\s+\.app-sheet\[open\] \{\s+animation: none;/)
+    const print = CSS.slice(CSS.indexOf('@media print {'))
+    for (const cls of ['.app-bar,', '.app-tabbar,', '.app-sheet,']) expect(print, cls).toContain(cls)
+    expect(print).toContain('padding-bottom: 0 !important;')
+  })
+
+  it('زرٌّ يحمل `inline-flex` لا يُخفى بـ`hidden` في نفس القائمة: الإخفاء في غلافه', () => {
+    // في Tailwind 4 الصنفان يتنازعان `display` و`inline-flex` يغلب: الزرّ يبقى ظاهراً على الهاتف
+    const clash = /className=\{`[^`]*(\$\{btn\w+\}[^`]*(?<![:\w-])hidden(?![\w-])|(?<![:\w-])hidden(?![\w-])[^`]*\$\{btn\w+\})[^`]*`\}/
+    for (const file of [...tsxFiles('app'), ...tsxFiles('components')]) expect(read(file).match(clash)?.[0], file).toBeUndefined()
+    // ونفس الشيء لصفّ الأزرار: `.chips` يضع `display` من عنده
+    for (const file of tsxFiles('app')) expect(read(file), file).not.toMatch(/className="[^"]*\bchips\b[^"]*(?<![:\w-])hidden(?![\w-])/)
+  })
+})
+
+describe('الصفحات العمومية: رأس قصير، خمسة أبواب، وورقة للباقي', () => {
+  it('الهاتف له رأسه، والحاسوب قائمته كما كانت', () => {
+    expect(HEADER).toContain('<header className="app-bar sticky top-0 z-30 border-b border-line bg-surface lg:static">')
+    expect(HEADER).toContain('<div className="flex h-14 items-center justify-between gap-2 ps-4 pe-2 lg:hidden">')
+    expect(HEADER).toMatch(/<div className="mx-auto hidden max-w-6xl [^"]* lg:flex">/)
+    expect(HEADER).toContain('<SheetButton target={PUBLIC_MENU} label={a.menu}')
+    expect(HEADER).toContain('<Sheet id={PUBLIC_MENU} title={a.menu} closeLabel={a.close}>')
+    expect(HEADER).toContain('<TabBar tabs={tabs} label={a.tabs} />')
+  })
+
+  it('الأبواب خمسة: الرئيسية، الكلفة، الاختيارات، النماذج، وحسابه أو الدخول', () => {
+    const tabs = HEADER.slice(HEADER.indexOf('const tabs: Tab[] = ['), HEADER.indexOf('// الورقة:'))
+    expect(tabs.match(/icon: '\w+'/g)).toEqual(["icon: 'home'", "icon: 'calc'", "icon: 'choices'", "icon: 'plan'", "icon: 'user'", "icon: 'user'"])
+    expect(tabs).toContain("{ href: to(''), label: a.tabHome, icon: 'home', exact: true },")
+    expect(tabs).toContain("session ? { href: homeOf(session, locale), label: a.tabAccount, icon: 'user' } : { href: to('/connexion'), label: a.tabLogin, icon: 'user' },")
+  })
+
+  it('الورقة فيها كلّ الصفحات العمومية، في ثلاث مجموعات', () => {
+    const groups = HEADER.slice(HEADER.indexOf('const groups:'), HEADER.indexOf("const link = '"))
+    expect(groups.match(/title: a\.\w+/g)).toEqual(['title: a.groupBuild', 'title: a.groupDiscover', 'title: a.groupPros'])
+    const linked = [...groups.matchAll(/to\('(\/[a-z/-]+)'\)/g)].map((x) => x[1])
+    // كلّ صفحة عمومية لها مجلّد — ما عدا التتبّع (رابط خاصّ) — تُفتح من الورقة
+    const folders = readdirSync('app/[locale]').filter((name) => statSync(`app/[locale]/${name}`).isDirectory() && !['admin', 'citoyen', 'fournisseur', 'connexion', 'interdit', 'projet'].includes(name))
+    for (const folder of folders) expect(linked, folder).toContain(`/${folder}`)
+    expect(linked).toContain('/fournisseur/inscription')
+  })
+
+  it('كلّ صفحة عمومية تحمل هذا الرأس — فتحمل الأبواب والورقة', () => {
+    const pages = tsxFiles('app/[locale]')
+      .map((p) => p.replace(/\\/g, '/'))
+      .filter((p) => p.endsWith('/page.tsx') && !/\/(admin|citoyen|fournisseur|connexion|interdit)\//.test(p))
+    expect(pages.length).toBeGreaterThanOrEqual(20)
+    for (const page of pages) expect(read(page), page).toContain('<PublicHeader locale={locale} t={t} session={session}')
+  })
+
+  it('تسميات الأبواب قصيرة: خمسٌ في عرض هاتف صغير', () => {
+    for (const dict of [ar, fr]) {
+      const a = dict.app
+      for (const label of [a.tabHome, a.tabCost, a.tabChoices, a.tabModels, a.tabAccount, a.tabLogin, a.more, ...Object.values(a.short)]) expect(label.length, label).toBeLessThanOrEqual(11)
+    }
+    for (const icon of ['home', 'calc', 'choices', 'plan', 'user', 'more', 'menu', 'close'] as const) expect(ICON_NAMES).toContain(icon)
+  })
+})
+
+describe('الفضاءات (المواطن، المزوّد، الإدارة) على الهاتف', () => {
+  it('خمسة أبواب على الأكثر؛ وما زاد يدخل ورقة «المزيد» برقمه', () => {
+    expect(SHELL).toContain('const TABS_MAX = 5')
+    expect(SHELL).toContain('const all = items.length <= TABS_MAX')
+    expect(SHELL).toContain('items.slice(0, all ? TABS_MAX : TABS_MAX - 1)')
+    // رقمٌ ينتظر في صفحة خارج الشريط يظهر على «المزيد»
+    expect(SHELL).toContain('items.slice(TABS_MAX - 1).reduce((sum, item) => sum + (item.badge ?? 0), 0)')
+    expect(SHELL).toContain('more={all ? undefined : { target: SPACE_MENU, label: a.more, badge: hidden || undefined }}')
+    // والورقة فيها كلّ الصفحات، لا الباقي وحده
+    expect(SHELL).toMatch(/<ul id="space-menu-items"[^>]*>\s+\{items\.map\(/)
+  })
+
+  it('القائمة الجانبية للحاسوب وحده، والرأس القصير للهاتف وحده', () => {
+    expect(SHELL).toContain('<header className="app-bar sticky top-0 z-30 bg-brand text-white lg:hidden">')
+    expect(SHELL).toContain('<aside className="hidden bg-brand text-white lg:sticky lg:top-0 lg:flex')
+  })
+
+  it('فضاء المواطن: صفحاته الخمس هي الأبواب الخمسة، بأيقوناتها', () => {
+    const layout = read('app/[locale]/citoyen/(espace)/layout.tsx')
+    expect(layout.match(/icon: '(\w+)'/g)).toEqual(["icon: 'file'", "icon: 'home'", "icon: 'plus'", "icon: 'calc'", "icon: 'user'"])
+  })
+})
+
+describe('الورقة والشريط: ما يحتاج المتصفّح وحده', () => {
+  it('`<dialog>` الأصلي: يحبس التنقّل بالمفاتيح، ويُغلق بالخروج، بالضغط خارجه، وعند الانتقال', () => {
+    expect(NAV.startsWith("'use client'")).toBe(true)
+    expect(NAV).toContain('<dialog')
+    expect(NAV).toContain('?.showModal()')
+    expect(NAV).toMatch(/useEffect\(\(\) => \{\s+ref\.current\?\.close\(\)\s+\}, \[pathname\]\)/)
+    expect(NAV).toContain("if (target === ref.current || target.closest('a')) ref.current?.close()")
+    expect(CSS).toMatch(/html:has\(dialog\[open\]\) \{\s+overflow: hidden;/)
+  })
+
+  it('الباب المفتوح معلَّم للعين وللقارئ الآلي؛ والرئيسية لا تبتلع غيرها', () => {
+    expect(NAV).toContain("aria-current={on ? 'page' : undefined}")
+    expect(NAV).toContain('const on = exact ? pathname === path : pathname === path || pathname.startsWith(`${path}/`)')
+  })
+})
+
+describe('«برشا كتيبة»: الصفحة الأولى على الهاتف', () => {
+  it('جملة واحدة بدل الفقرة، وثلاثة أفعال', () => {
+    expect(HOME).toContain('<p className="mt-2 text-[0.95rem] leading-7 text-ink-soft sm:hidden">{t.app.heroShort}</p>')
+    expect(HOME).toContain('<p className="mt-4 hidden max-w-2xl text-ink-soft sm:block sm:text-lg">{t.site.heroLede}</p>')
+    for (const dict of [ar, fr]) expect(dict.app.heroShort.length).toBeLessThan(dict.site.heroLede.length)
+  })
+
+  it('أبواب بالأيقونات، صفوف تُسحب، وشرح الأقسام للشاشات الأوسع', () => {
+    expect(HOME).toContain('<section id="home-quick" aria-label={t.app.quickTitle} className="mx-auto max-w-6xl px-4 pt-6 sm:hidden">')
+    expect(HOME.match(/<div className="rail">/g)?.length).toBe(2)
+    expect(CSS).toMatch(/\.rail \{[^}]*scroll-snap-type: x mandatory;/)
+    expect(HOME).toContain('{lede && <p className={`mt-1 hidden max-w-2xl text-sm sm:block')
+    expect(HOME).toContain('<Steps t={t} compact />')
+  })
+
+  it('المعرض: صفّ قصير لكلّ نموذج على الهاتف، و«مثال» تبقى ظاهرة', () => {
+    expect(read('app/[locale]/modeles/page.tsx')).toContain('<ModelCard key={m.id} model={m} locale={locale} t={t} row />')
+    const card = read('components/ModelCard.tsx')
+    expect(card).toContain("row ? 'grid grid-cols-[42%_minmax(0,1fr)] grid-rows-[auto_1fr] sm:flex sm:flex-col' : 'flex flex-col'")
+    // شارة «مثال» لا تُخفى في أيّ مقاس
+    expect(card).toContain('{!model.architect_name && <span className="shrink-0 rounded-full bg-gold-soft px-2 py-0.5 text-[11px] font-bold text-gold">{t.archi.exampleTag}</span>}')
+  })
+})
+
+describe('الشعار: «هاتو نبعثلك اللوجو» — وصل نفس الليلة', () => {
+  const BRAND = read('components/Brand.tsx')
+
+  it('ملفّه الأصلي محفوظ كما هو، وكلّ قطعة تُولَّد منه بسكريبت', () => {
+    expect(existsSync('content/brand/logo-original.webp')).toBe(true)
+    const extract = read('scripts/extract-logo.mjs')
+    expect(extract).toContain("const SOURCE = 'content/brand/logo-original.webp'")
+    for (const out of ['content/brand/logo-mark.png', 'content/brand/logo-full.png', 'public/brand/mark.webp', 'public/brand/logo.webp']) {
+      expect(extract, out).toContain(`'${out}'`)
+      expect(existsSync(out), out).toBe(true)
+    }
+    // والأيقونة المؤقّتة راحت: الأيقونات كلّها من رمز الشعار، على أبيض
+    expect(existsSync('content/brand/icone-provisoire.svg')).toBe(false)
+    const icons = read('scripts/make-app-icons.mjs')
+    expect(icons).toContain("?? 'content/brand/logo-mark.png'")
+    expect(icons).toContain("?? '#ffffff'")
+  })
+
+  it('أبعاد الصورتين مكتوبة كما هي في الملفّين: المتصفّح يحجز مكانهما فلا تقفز الصفحة', async () => {
+    const sharp = (await import('sharp')).default
+    for (const [name, file] of [['MARK', 'public/brand/mark.webp'], ['LOGO', 'public/brand/logo.webp']] as const) {
+      const meta = await sharp(file).metadata()
+      expect(BRAND, name).toContain(`const ${name} = { src: '/${file.slice('public/'.length)}', width: ${meta.width}, height: ${meta.height} }`)
+      expect(meta.hasAlpha, file).toBe(true)
+    }
+  })
+
+  it('في رأس كلّ صفحة: الرمز بجانب الاسم؛ وعلى الأزرق في مربّع أبيض', () => {
+    expect(HEADER.match(/<BrandMark className="h-(8|10) w-auto" \/>/g)?.length).toBe(2)
+    expect(SHELL.match(/<BrandMark tile className="size-(9|11)" \/>/g)?.length).toBe(2)
+    expect(BRAND).toContain('rounded-lg bg-white p-1')
+    // الرمز زينة: الاسم المكتوب بجانبه هو الذي يُقرأ
+    expect(BRAND).toContain('alt="" aria-hidden="true"')
+  })
+
+  it('الشعار كاملاً في الدخول والتسجيل وفي الوثائق المطبوعة، باسم المنصّة لمن لا يرى الصورة', () => {
+    for (const file of ['app/[locale]/connexion/page.tsx', 'app/[locale]/citoyen/inscription/page.tsx', 'app/[locale]/citoyen/mot-de-passe/page.tsx', 'app/[locale]/fournisseur/inscription/page.tsx', 'components/AccountGate.tsx']) {
+      expect(read(file), file).toContain('<BrandLogo alt={t.brand} className="h-16 w-auto sm:h-20" />')
+    }
+    for (const file of ['components/PackInvoice.tsx', 'app/[locale]/admin/commandes/[id]/imprimer/page.tsx', 'app/[locale]/admin/devis/[id]/imprimer/page.tsx']) {
+      expect(read(file), file).toContain('<BrandLogo alt={t.brand} className="h-14 w-auto" />')
+    }
+  })
+})

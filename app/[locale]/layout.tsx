@@ -18,10 +18,22 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params
   const t = getDict(isLocale(locale) ? locale : 'ar')
-  return { title: { default: t.brand, template: `%s — ${t.brand}` }, description: t.tagline }
+  return {
+    title: { default: t.brand, template: `%s — ${t.brand}` },
+    description: t.tagline,
+    applicationName: t.brand,
+    // مثبَّتاً على شاشة الآيفون: يُفتح بلا شريط المتصفّح، باسمه
+    appleWebApp: { capable: true, title: t.brand, statusBarStyle: 'default' },
+    // iOS يحوّل أيّ رقم يشبه هاتفاً إلى رابط ويعيد تلوينه: الأثمان والمراجع تبقى كما كُتبت
+    formatDetection: { telephone: false, date: false, address: false, email: false },
+  }
 }
 
-export const viewport: Viewport = { themeColor: '#0e3a5b' }
+/**
+ * `viewportFit: 'cover'`: الصفحة تمتدّ تحت نتوء الآيفون وخطّه السفلي، والأشرطة تبتعد عنهما
+ * بـ`env(safe-area-inset-*)` (app/globals.css). التكبير بالإصبعين يبقى مفتوحاً.
+ */
+export const viewport: Viewport = { themeColor: '#0e3a5b', width: 'device-width', initialScale: 1, viewportFit: 'cover' }
 
 export default async function RootLayout({
   children,

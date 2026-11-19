@@ -1,15 +1,25 @@
 import Link from 'next/link'
+import { Sheet, SheetButton, TabBar, type Tab } from '@/components/AppNav'
 import BannerStrip from '@/components/BannerStrip'
+import { BrandMark } from '@/components/Brand'
+import Icon, { type IconName } from '@/components/Icon'
 import { logoutAction } from '@/lib/actions/auth'
 import { homeOf, type Session } from '@/lib/auth'
 import { countMyChoices } from '@/lib/board-queries'
 import { formatNumber } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
-import { btnPrimary } from '@/components/ui'
+import { btnGhost, btnPrimary } from '@/components/ui'
+
+/** ورقة القائمة على الهاتف */
+export const PUBLIC_MENU = 'app-menu'
 
 /**
  * رأس الصفحات العمومية (§12.1): العلامة، المحاكي، اللغة الأخرى، والدخول —
  * أو اسم صاحب الحساب ورابط فضائه إن كان داخلاً.
+ *
+ * على الهاتف واللوحة (19/11/2026، «كتيبة برشا وماهيش منظّمة … نحبّوها تتقبل عند المتاجر»): شكل
+ * تطبيق — رأس قصير ثابت (العلامة، السلّة، اللغة، القائمة)، شريط أبواب من تحت، والباقي في ورقة
+ * مرتَّبة بالأيقونات. على الحاسوب القائمة العادية كما كانت.
  */
 export default async function PublicHeader({
   locale,
@@ -24,82 +34,215 @@ export default async function PublicHeader({
   path?: string
 }) {
   const other = locale === 'ar' ? 'fr' : 'ar'
+  const a = t.app
   // «كلّ ما يختارو يمشيلو للباني نتاعو»: السلّة ظاهرة للحريف في كلّ صفحة، بعدد قطعها
   const basket = session?.kind === 'citizen' && session.citizenId ? await countMyChoices(session.citizenId) : null
+  const to = (p: string) => `/${locale}${p}`
+
+  // الأبواب الخمسة: ما يفعله الزائر أكثر. الباب الأخير فضاؤه إن دخل، وإلّا الدخول
+  const tabs: Tab[] = [
+    { href: to(''), label: a.tabHome, icon: 'home', exact: true },
+    { href: to('/simulateur'), label: a.tabCost, icon: 'calc' },
+    { href: to('/choix'), label: a.tabChoices, icon: 'choices' },
+    { href: to('/modeles'), label: a.tabModels, icon: 'plan' },
+    session ? { href: homeOf(session, locale), label: a.tabAccount, icon: 'user' } : { href: to('/connexion'), label: a.tabLogin, icon: 'user' },
+  ]
+
+  // الورقة: كلّ الصفحات، في ثلاث مجموعات
+  const groups: { title: string; links: { href: string; label: string; icon: IconName }[] }[] = [
+    {
+      title: a.groupBuild,
+      links: [
+        { href: to('/simulateur'), label: t.nav.simulator, icon: 'calc' },
+        { href: to('/choix'), label: t.choices.nav, icon: 'choices' },
+        { href: to('/modeles'), label: t.site.models, icon: 'plan' },
+        { href: to('/architectes'), label: t.nav.architects, icon: 'architect' },
+        { href: to('/methodes'), label: a.methods, icon: 'bricks' },
+        { href: to('/financement'), label: t.nav.financing, icon: 'bank' },
+      ],
+    },
+    {
+      title: a.groupDiscover,
+      links: [
+        { href: to('/partenaires'), label: t.partners.nav, icon: 'store' },
+        { href: to('/realisations'), label: t.nav.stories, icon: 'star' },
+        { href: to('/offres'), label: t.site.offers, icon: 'tag' },
+        { href: to('/comment-ca-marche'), label: t.site.how, icon: 'help' },
+        { href: to('/presentation'), label: t.site.about, icon: 'info' },
+      ],
+    },
+    {
+      title: a.groupPros,
+      links: [
+        { href: to('/packs'), label: a.packs, icon: 'box' },
+        { href: to('/fournisseur/inscription'), label: a.registerCompany, icon: 'building' },
+        { href: to('/professionnels'), label: a.pros, icon: 'briefcase' },
+        { href: to('/publicite'), label: a.advertise, icon: 'megaphone' },
+      ],
+    },
+  ]
+
+  const link = 'text-sm font-semibold text-brand underline-offset-4 hover:underline'
+  const barButton = 'grid size-11 cursor-pointer place-items-center rounded-full text-brand hover:bg-surface-2'
+
   return (
     <>
-    <header className="border-b border-line bg-surface">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4">
-        <Link href={`/${locale}`} className="display text-2xl font-extrabold text-brand">
-          {t.brand}
-        </Link>
-        <nav className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Link href={`/${locale}/simulateur`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
-            {t.nav.simulator}
+      <header className="app-bar sticky top-0 z-30 border-b border-line bg-surface lg:static">
+        {/* الهاتف واللوحة: رأس تطبيق */}
+        <div className="flex h-14 items-center justify-between gap-2 ps-4 pe-2 lg:hidden">
+          <Link href={to('')} className="flex min-w-0 items-center gap-2">
+            <BrandMark className="h-8 w-auto" />
+            <span className="display truncate text-xl font-extrabold text-brand">{t.brand}</span>
           </Link>
-          <Link href={`/${locale}/architectes`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
-            {t.nav.architects}
-          </Link>
-          <Link href={`/${locale}/modeles`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
-            {t.site.models}
-          </Link>
-          <Link href={`/${locale}/choix`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
-            {t.choices.nav}
-          </Link>
-          <Link href={`/${locale}/partenaires`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
-            {t.partners.nav}
-          </Link>
-          <Link href={`/${locale}/realisations`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
-            {t.nav.stories}
-          </Link>
-          <Link href={`/${locale}/financement`} className="hidden text-sm font-semibold text-brand underline-offset-4 hover:underline sm:inline">
-            {t.nav.financing}
-          </Link>
-          <Link href={`/${locale}/offres`} className="hidden text-sm font-semibold text-brand underline-offset-4 hover:underline sm:inline">
-            {t.site.offers}
-          </Link>
-          <Link href={`/${locale}/comment-ca-marche`} className="hidden text-sm font-semibold text-brand underline-offset-4 hover:underline sm:inline">
-            {t.site.how}
-          </Link>
-          <Link href={`/${locale}/presentation`} className="hidden text-sm font-semibold text-brand underline-offset-4 hover:underline sm:inline">
-            {t.site.about}
-          </Link>
-          <Link href={`/${other}${path}`} className="text-sm font-medium text-muted hover:text-brand">
-            {t.common.otherLang}
-          </Link>
-          {basket !== null && (
-            <Link href={`/${locale}/citoyen/projet`} className="inline-flex items-center gap-1.5 rounded-full border border-gold bg-gold-soft px-3 py-1 text-sm font-bold text-brand-deep">
-              {t.nav.basket} <span className="num">{formatNumber(basket)}</span>
-            </Link>
-          )}
-          {session ? (
-            <>
-              <Link href={homeOf(session, locale)} className={btnPrimary}>
-                {session.fullName}
+          <div className="flex items-center gap-0.5">
+            {basket !== null && (
+              <Link href={to('/citoyen/projet')} aria-label={t.nav.basket} className="me-1 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-gold bg-gold-soft px-3 text-sm font-bold text-brand-deep">
+                <Icon name="basket" className="size-5" />
+                <span className="num">{formatNumber(basket)}</span>
               </Link>
-              {/* الخروج من هنا أيضاً: من يريد حساباً آخر لا يبحث عنه داخل فضائه */}
+            )}
+            <Link href={`/${other}${path}`} lang={other} className="grid min-h-11 min-w-11 place-items-center rounded-full px-2 text-xs font-bold text-muted hover:bg-surface-2 hover:text-brand">
+              {a.langShort}
+            </Link>
+            <SheetButton target={PUBLIC_MENU} label={a.menu} className={barButton}>
+              <Icon name="menu" />
+            </SheetButton>
+          </div>
+        </div>
+
+        {/* الحاسوب: القائمة العادية */}
+        <div className="mx-auto hidden max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4 lg:flex">
+          <Link href={to('')} className="flex items-center gap-2.5">
+            <BrandMark className="h-10 w-auto" />
+            <span className="display text-2xl font-extrabold text-brand">{t.brand}</span>
+          </Link>
+          <nav className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Link href={to('/simulateur')} className={link}>
+              {t.nav.simulator}
+            </Link>
+            <Link href={to('/architectes')} className={link}>
+              {t.nav.architects}
+            </Link>
+            <Link href={to('/modeles')} className={link}>
+              {t.site.models}
+            </Link>
+            <Link href={to('/choix')} className={link}>
+              {t.choices.nav}
+            </Link>
+            <Link href={to('/partenaires')} className={link}>
+              {t.partners.nav}
+            </Link>
+            <Link href={to('/realisations')} className={link}>
+              {t.nav.stories}
+            </Link>
+            <Link href={to('/financement')} className={link}>
+              {t.nav.financing}
+            </Link>
+            <Link href={to('/offres')} className={link}>
+              {t.site.offers}
+            </Link>
+            <Link href={to('/comment-ca-marche')} className={link}>
+              {t.site.how}
+            </Link>
+            <Link href={to('/presentation')} className={link}>
+              {t.site.about}
+            </Link>
+            <Link href={`/${other}${path}`} className="text-sm font-medium text-muted hover:text-brand">
+              {t.common.otherLang}
+            </Link>
+            {basket !== null && (
+              <Link href={to('/citoyen/projet')} className="inline-flex items-center gap-1.5 rounded-full border border-gold bg-gold-soft px-3 py-1 text-sm font-bold text-brand-deep">
+                {t.nav.basket} <span className="num">{formatNumber(basket)}</span>
+              </Link>
+            )}
+            {session ? (
+              <>
+                <Link href={homeOf(session, locale)} className={btnPrimary}>
+                  {session.fullName}
+                </Link>
+                {/* الخروج من هنا أيضاً: من يريد حساباً آخر لا يبحث عنه داخل فضائه */}
+                <form action={logoutAction}>
+                  <input type="hidden" name="locale" value={locale} />
+                  <button type="submit" className="cursor-pointer text-sm font-medium text-muted underline-offset-4 hover:text-brand hover:underline">
+                    {t.common.logout}
+                  </button>
+                </form>
+              </>
+            ) : (
+              <>
+                <Link href={to('/citoyen/inscription')} className={link}>
+                  {t.auth.citizenSignup}
+                </Link>
+                <Link href={to('/connexion')} className={btnPrimary}>
+                  {t.common.login}
+                </Link>
+              </>
+            )}
+          </nav>
+        </div>
+      </header>
+
+      {/* «بانيير إشهاري، ديما موجود، رولون»: تحت الرأس في كلّ صفحة عمومية. بلا بانيير بعد، الدعوة تظهر في الأولى والدليل والباكات */}
+      <BannerStrip locale={locale} t={t} invite={path === '' || path === '/partenaires' || path === '/packs' || path === '/publicite'} />
+
+      {/* ورقة القائمة: من دخل يجد فضاءه وخروجه، ومن لم يدخل يجد الدخول والتسجيل — ثمّ كلّ الصفحات */}
+      <Sheet id={PUBLIC_MENU} title={a.menu} closeLabel={a.close}>
+        {session ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-canvas p-3">
+            <span className="flex min-w-0 items-center gap-2.5">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand text-white">
+                <Icon name="user" className="size-5" />
+              </span>
+              <span className="display min-w-0 truncate text-sm font-bold text-brand">{session.fullName}</span>
+            </span>
+            <span className="flex items-center gap-2">
+              <Link href={homeOf(session, locale)} className={btnPrimary}>
+                {a.mySpace}
+              </Link>
               <form action={logoutAction}>
                 <input type="hidden" name="locale" value={locale} />
-                <button type="submit" className="cursor-pointer text-sm font-medium text-muted underline-offset-4 hover:text-brand hover:underline">
+                <button type="submit" className={btnGhost}>
                   {t.common.logout}
                 </button>
               </form>
-            </>
-          ) : (
-            <>
-              <Link href={`/${locale}/citoyen/inscription`} className="hidden text-sm font-semibold text-brand underline-offset-4 hover:underline sm:inline">
-                {t.auth.citizenSignup}
-              </Link>
-              <Link href={`/${locale}/connexion`} className={btnPrimary}>
-                {t.common.login}
-              </Link>
-            </>
-          )}
-        </nav>
-      </div>
-    </header>
-      {/* «بانيير إشهاري، ديما موجود، رولون»: تحت الرأس في كلّ صفحة عمومية. بلا بانيير بعد، الدعوة تظهر في الأولى والدليل والباكات */}
-      <BannerStrip locale={locale} t={t} invite={path === '' || path === '/partenaires' || path === '/packs' || path === '/publicite'} />
+            </span>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
+            <Link href={to('/connexion')} className={`${btnPrimary} min-h-12`}>
+              {t.common.login}
+            </Link>
+            <Link href={to('/citoyen/inscription')} className={`${btnGhost} min-h-12`}>
+              {t.auth.citizenSignup}
+            </Link>
+          </div>
+        )}
+
+        {groups.map((group) => (
+          <section key={group.title} className="mt-5">
+            <h3 className="mb-2 text-xs font-bold text-muted">{group.title}</h3>
+            <ul className="grid grid-cols-3 gap-2">
+              {group.links.map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href} className="flex h-full flex-col items-center gap-1.5 rounded-2xl border border-line bg-surface px-1.5 py-3 text-center text-xs leading-5 font-semibold text-ink active:bg-surface-2">
+                    <span className="grid size-11 place-items-center rounded-xl bg-brand-soft text-brand">
+                      <Icon name={item.icon} />
+                    </span>
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+
+        <Link href={`/${other}${path}`} lang={other} className="mt-5 flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line text-sm font-semibold text-ink-soft">
+          <Icon name="globe" className="size-5" />
+          {t.common.otherLang}
+        </Link>
+      </Sheet>
+
+      <TabBar tabs={tabs} label={a.tabs} />
     </>
   )
 }

@@ -33,10 +33,10 @@ export default async function AdShowcase({ locale, t }: { locale: Locale; t: Dic
   ]
 
   const head = (
-    <div className="mx-auto mb-4 flex max-w-6xl flex-wrap items-end justify-between gap-3 px-4">
+    <div className="mx-auto mb-3 flex max-w-6xl items-end justify-between gap-3 px-4 sm:mb-4">
       <div>
-        <h2 className="display text-xl font-bold text-brand sm:text-2xl">{a.showcaseTitle}</h2>
-        <p className="mt-1 text-sm text-muted">{a.showcaseLede}</p>
+        <h2 className="display text-lg font-bold text-brand sm:text-2xl">{a.showcaseTitle}</h2>
+        <p className="mt-1 hidden text-sm text-muted sm:block">{a.showcaseLede}</p>
       </div>
       <Link href={`/${locale}/publicite`} className="text-sm font-semibold text-brand underline underline-offset-4">
         {a.advertise}
@@ -46,7 +46,7 @@ export default async function AdShowcase({ locale, t }: { locale: Locale; t: Dic
 
   if (cards.length === 0) {
     return (
-      <section id="ad-showcase" className="pt-12">
+      <section id="ad-showcase" className="pt-8 sm:pt-12">
         {head}
         <div className="mx-auto max-w-6xl px-4">
           <Link href={`/${locale}/publicite`} className="block rounded-2xl border border-dashed border-gold bg-gold-soft px-5 py-8 text-center transition hover:border-brand">
@@ -100,7 +100,7 @@ export default async function AdShowcase({ locale, t }: { locale: Locale; t: Dic
   }
 
   return (
-    <section id="ad-showcase" aria-label={a.showcaseTitle} className="pt-12">
+    <section id="ad-showcase" aria-label={a.showcaseTitle} className="pt-8 sm:pt-12">
       {head}
       <div className="banner-strip">
         <ul className="banner-track banner-track--big" style={{ animationDuration: `${loop.length * 9}s` }}>

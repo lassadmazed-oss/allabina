@@ -1,12 +1,23 @@
 import Link from 'next/link'
+import { Sheet, SheetButton, TabBar, type Tab } from '@/components/AppNav'
+import { BrandMark } from '@/components/Brand'
+import Icon from '@/components/Icon'
 import NavLinks, { LangSwitch, type NavItem } from '@/components/NavLinks'
 import { logoutAction } from '@/lib/actions/auth'
 import type { Dict, Locale } from '@/lib/i18n'
 
+/** ورقة قائمة الفضاء على الهاتف */
+export const SPACE_MENU = 'space-menu'
+/** كم باباً في الشريط السفلي: خمسة على الأكثر، والخامس «المزيد» إن بقي شيء */
+const TABS_MAX = 5
+
 /**
- * هيكل الفضاءين (الإدارة والمزوّد): قائمة زرقاء، أرضية بيضاء، وعلامة ذهبية
- * على العنصر المفتوح. على الهاتف القائمة شريطٌ أفقي يُسحب — بلا زرّ ولا
- * قائمة منسدلة تحتاج شفرة في المتصفّح.
+ * هيكل الفضاءات (الإدارة، المزوّد، المواطن): قائمة زرقاء، أرضية بيضاء، وعلامة ذهبية
+ * على العنصر المفتوح.
+ *
+ * على الحاسوب: قائمة جانبية. على الهاتف واللوحة (19/11/2026، «نحبّوها منظّمة … تتقبل عند
+ * المتاجر»): شكل تطبيق — رأس قصير ثابت، شريط أبواب من تحت لأوّل الصفحات، وورقة «المزيد» فيها
+ * كلّ الصفحات وصاحب الحساب وخروجه. الشريط الأفقي الذي يُسحب راح: خمس وعشرون صفحة لا تُسحب.
  *
  * والقائمة لا تعرض إلّا ما بُني فعلاً وما يحقّ لصاحب الحساب: لا رابط ميّت.
  */
@@ -27,17 +38,45 @@ export default function Shell({
   items: NavItem[]
   children: React.ReactNode
 }) {
+  const a = t.app
+  // كلّ الصفحات تدخل الشريط إن كانت خمساً أو أقلّ؛ وإلّا الأربع الأولى ثمّ «المزيد»
+  const all = items.length <= TABS_MAX
+  const tabs: Tab[] = items.slice(0, all ? TABS_MAX : TABS_MAX - 1).map((item) => ({ href: item.href, label: item.short ?? item.label, icon: item.icon ?? 'file', badge: item.badge }))
+  // رقمٌ ينتظر في صفحةٍ ليست في الشريط: يظهر على «المزيد» حتّى لا يُنسى
+  const hidden = all ? 0 : items.slice(TABS_MAX - 1).reduce((sum, item) => sum + (item.badge ?? 0), 0)
+
   return (
     <div className="min-h-dvh bg-canvas lg:flex">
-      <aside className="bg-brand text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-60 lg:shrink-0 lg:flex-col">
-        <div className="flex items-center justify-between gap-3 px-5 py-4">
-          <Link href={`/${locale}`} className="block">
-            <span className="display block text-xl font-extrabold">{t.brand}</span>
-            <span className="block text-xs font-medium text-gold-light">{spaceLabel}</span>
+      {/* الهاتف واللوحة: رأس تطبيق */}
+      <header className="app-bar sticky top-0 z-30 bg-brand text-white lg:hidden">
+        <div className="flex h-14 items-center justify-between gap-2 ps-4 pe-2">
+          <Link href={`/${locale}`} className="flex min-w-0 items-center gap-2">
+            <BrandMark tile className="size-9" />
+            <span className="display text-xl font-extrabold">{t.brand}</span>
+            <span className="truncate text-xs font-medium text-gold-light">{spaceLabel}</span>
           </Link>
-          <div className="lg:hidden">
-            <LangSwitch locale={locale} label={t.common.otherLang} />
+          <div className="flex shrink-0 items-center gap-1">
+            <span className="grid min-h-11 place-items-center px-2">
+              <LangSwitch locale={locale} label={a.langShort} />
+            </span>
+            <SheetButton target={SPACE_MENU} label={a.menu} className="relative grid size-11 cursor-pointer place-items-center rounded-full hover:bg-white/10">
+              <Icon name="menu" />
+              {hidden > 0 && <span className="absolute end-1.5 top-1.5 size-2.5 rounded-full bg-gold-light" aria-hidden="true" />}
+            </SheetButton>
           </div>
+        </div>
+      </header>
+
+      {/* الحاسوب: القائمة الجانبية */}
+      <aside className="hidden bg-brand text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-60 lg:shrink-0 lg:flex-col">
+        <div className="flex items-center justify-between gap-3 px-5 py-4">
+          <Link href={`/${locale}`} className="flex items-center gap-3">
+            <BrandMark tile className="size-11" />
+            <span className="min-w-0">
+              <span className="display block text-xl font-extrabold">{t.brand}</span>
+              <span className="block text-xs font-medium text-gold-light">{spaceLabel}</span>
+            </span>
+          </Link>
         </div>
 
         <div className="lg:flex-1 lg:overflow-y-auto">
@@ -50,15 +89,10 @@ export default function Shell({
             {userRole && <span className="block truncate text-xs text-white/60">{userRole}</span>}
           </div>
           <div className="flex shrink-0 items-center gap-3">
-            <span className="hidden lg:inline">
-              <LangSwitch locale={locale} label={t.common.otherLang} />
-            </span>
+            <LangSwitch locale={locale} label={t.common.otherLang} />
             <form action={logoutAction}>
               <input type="hidden" name="locale" value={locale} />
-              <button
-                type="submit"
-                className="cursor-pointer rounded-md border border-white/20 px-2.5 py-1 text-xs font-medium text-white/85 hover:bg-white/10"
-              >
+              <button type="submit" className="cursor-pointer rounded-md border border-white/20 px-2.5 py-1 text-xs font-medium text-white/85 hover:bg-white/10">
                 {t.common.logout}
               </button>
             </form>
@@ -66,9 +100,52 @@ export default function Shell({
         </div>
       </aside>
 
-      <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
         <div className="mx-auto max-w-6xl">{children}</div>
       </main>
+
+      {/* ورقة الفضاء: صاحب الحساب، كلّ الصفحات بأرقامها، الموقع العمومي، والخروج */}
+      <Sheet id={SPACE_MENU} title={spaceLabel} closeLabel={a.close}>
+        <div className="flex items-center gap-2.5 rounded-2xl border border-line bg-canvas p-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand text-white">
+            <Icon name="user" className="size-5" />
+          </span>
+          <span className="min-w-0">
+            <span className="display block truncate text-sm font-bold text-brand">{userName}</span>
+            {userRole && <span className="block truncate text-xs text-muted">{userRole}</span>}
+          </span>
+        </div>
+
+        <ul id="space-menu-items" className="mt-4 grid grid-cols-2 gap-2">
+          {items.map((item) => (
+            <li key={item.href}>
+              <Link href={item.href} className="flex h-full min-h-12 items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm leading-5 font-semibold text-ink active:bg-surface-2">
+                <span className="flex min-w-0 items-center gap-2">
+                  {item.icon && <Icon name={item.icon} className="size-5 text-brand" />}
+                  <span className="min-w-0">{item.label}</span>
+                </span>
+                {item.badge ? <span className="num shrink-0 rounded-full bg-gold-light px-2 text-xs font-bold text-brand-deep">{item.badge}</span> : null}
+              </Link>
+            </li>
+          ))}
+        </ul>
+
+        <div className="mt-5 grid grid-cols-2 gap-2">
+          <Link href={`/${locale}`} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line text-sm font-semibold text-ink-soft">
+            <Icon name="home" className="size-5" />
+            {a.publicSite}
+          </Link>
+          <form action={logoutAction}>
+            <input type="hidden" name="locale" value={locale} />
+            <button type="submit" className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-line text-sm font-semibold text-ink-soft">
+              <Icon name="logout" className="size-5" />
+              {t.common.logout}
+            </button>
+          </form>
+        </div>
+      </Sheet>
+
+      <TabBar tabs={tabs} label={a.tabs} more={all ? undefined : { target: SPACE_MENU, label: a.more, badge: hidden || undefined }} />
     </div>
   )
 }

@@ -124,7 +124,7 @@ export default async function ChoicesPage({
           <Flash ok={sp.ok} err={sp.err} t={t} />
         </div>
 
-        <nav className="flex flex-wrap gap-2" aria-label={c.category}>
+        <nav className="chips" aria-label={c.category}>
           <Link href={path} className={`${chip} ${category === '' ? 'border-brand bg-brand text-white' : 'border-line-strong bg-surface text-ink hover:border-brand'}`}>
             {c.allCategories}
           </Link>

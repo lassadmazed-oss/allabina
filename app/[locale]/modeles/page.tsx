@@ -39,13 +39,14 @@ export default async function ModelsPage({
   return (
     <div className="min-h-dvh bg-canvas">
       <PublicHeader locale={locale} t={t} session={session} path="/modeles" />
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
-        <p className="text-sm font-semibold text-gold">{t.models.eyebrow}</p>
-        <h1 className="display mt-1 text-3xl font-extrabold text-brand sm:text-4xl">{t.models.title}</h1>
-        <p className="mt-2 max-w-2xl text-ink-soft">{t.models.lede}</p>
+      <main className="mx-auto max-w-6xl px-4 py-5 sm:py-12">
+        {/* الهاتف: العنوان ثمّ الأزرار؛ الشرح للشاشات الأوسع */}
+        <p className="hidden text-sm font-semibold text-gold sm:block">{t.models.eyebrow}</p>
+        <h1 className="display text-2xl font-extrabold text-brand sm:mt-1 sm:text-4xl">{t.models.title}</h1>
+        <p className="mt-2 hidden max-w-2xl text-ink-soft sm:block">{t.models.lede}</p>
 
         {all.length > 0 && (
-          <nav className="mt-6 flex flex-wrap gap-2" aria-label={t.models.filter}>
+          <nav className="chips mt-3 sm:mt-6" aria-label={t.models.filter}>
             <Link href={base} className={chip(!band)}>
               {t.common.all}
             </Link>
@@ -57,25 +58,25 @@ export default async function ModelsPage({
           </nav>
         )}
 
-        <div className="mt-6">
+        <div className="mt-4 sm:mt-6">
           {models.length === 0 ? (
             <Empty>{t.models.empty}</Empty>
           ) : (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div id="models-list" className="grid gap-3 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
               {models.map((m) => (
-                <ModelCard key={m.id} model={m} locale={locale} t={t} />
+                <ModelCard key={m.id} model={m} locale={locale} t={t} row />
               ))}
             </div>
           )}
         </div>
 
         {interiors.length > 0 && (
-          <section className="mt-12" aria-labelledby="ideas">
-            <h2 id="ideas" className="display text-2xl font-extrabold text-brand sm:text-3xl">
+          <section className="mt-8 sm:mt-12" aria-labelledby="ideas">
+            <h2 id="ideas" className="display text-lg font-extrabold text-brand sm:text-3xl">
               {t.models.ideasTitle}
             </h2>
-            <p className="mt-1 max-w-2xl text-sm text-ink-soft">{t.models.ideasLede}</p>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <p className="mt-1 hidden max-w-2xl text-sm text-ink-soft sm:block">{t.models.ideasLede}</p>
+            <div className="mt-3 grid grid-cols-2 gap-2.5 sm:mt-5 sm:gap-4 lg:grid-cols-3">
               {interiors.map(({ image, model }) => {
                 const title = locale === 'fr' ? model.title_fr : model.title_ar
                 return (
@@ -91,7 +92,7 @@ export default async function ModelsPage({
                       loading="lazy"
                       className="aspect-[3/2] w-full object-cover transition duration-500 group-hover:scale-[1.03]"
                     />
-                    <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-4 pb-3 pt-12 text-sm font-semibold text-white">
+                    <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-2.5 pt-8 pb-2 text-xs font-semibold text-white sm:px-4 sm:pt-12 sm:pb-3 sm:text-sm">
                       {title} · <span className="num">{formatQuantity(model.area_m2)}</span> {t.projects.squareMeters}
                     </span>
                   </Link>

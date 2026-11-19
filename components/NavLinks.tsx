@@ -2,8 +2,10 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import type { IconName } from '@/components/Icon'
 
-export type NavItem = { href: string; label: string; badge?: number }
+/** `icon` و`short`: للشريط السفلي على الهاتف (components/Shell.tsx) — الأيقونة، وتسمية تدخل في خانة ضيّقة */
+export type NavItem = { href: string; label: string; badge?: number; icon?: IconName; short?: string }
 
 /** أطول بادئة مطابقة هي المفتوحة: «/admin» لا يبتلع «/admin/materiaux» */
 function activeHref(pathname: string, items: NavItem[]): string | null {

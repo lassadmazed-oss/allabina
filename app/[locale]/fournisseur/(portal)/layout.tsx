@@ -33,10 +33,10 @@ export default async function SupplierLayout({
       userName={supplier?.company_name ?? session.fullName}
       userRole={session.fullName}
       items={[
-        { href: base, label: t.nav.dashboard },
-        { href: `${base}/demandes`, label: t.nav.rfq, badge: awaiting || undefined },
-        { href: `${base}/commandes`, label: t.nav.myOrders },
-        { href: `${base}/produits`, label: t.nav.products },
+        { href: base, label: t.nav.dashboard, icon: 'grid', short: t.app.short.dashboard },
+        { href: `${base}/demandes`, label: t.nav.rfq, badge: awaiting || undefined, icon: 'file', short: t.app.short.rfq },
+        { href: `${base}/commandes`, label: t.nav.myOrders, icon: 'box', short: t.app.short.orders },
+        { href: `${base}/produits`, label: t.nav.products, icon: 'tag', short: t.app.short.products },
         { href: `${base}/entreprise`, label: t.nav.company },
         { href: `${base}/vitrine`, label: t.nav.vitrine },
         // تصاميم المعماري: نماذج مساكن تحمل اسمه وشعاره

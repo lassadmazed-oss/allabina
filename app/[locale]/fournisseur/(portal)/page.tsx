@@ -57,7 +57,7 @@ export default async function SupplierDashboard({ params }: { params: Promise<{ 
       <PageHeader title={`${t.portal.dashboardTitle} — ${session.fullName}`} />
       <RenewalNotice state={renewal} locale={locale} t={t} />
       <PartnerSteps supplierId={session.supplierId} status={session.supplierStatus} locale={locale} t={t} />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
         <Stat value={formatNumber(awaiting)} label={t.portal.rfqAwaiting} tone="gold" href={`${base}/demandes`} />
         <Stat value={formatNumber(ordersOpen)} label={t.portal.ordersOpen} href={`${base}/commandes`} />
         <Stat value={formatNumber(products ?? 0)} label={t.portal.myProducts} href={`${base}/produits`} />

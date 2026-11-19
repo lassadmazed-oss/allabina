@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { BrandLogo, BrandMark } from '@/components/Brand'
 import { redirect } from 'next/navigation'
 import { RedeemCodeForm } from '@/components/CitizenForms'
 import { Banner, Field, Flash, btnGhost, inputCls } from '@/components/ui'
@@ -32,8 +33,8 @@ export default async function ForgotPasswordPage({
   return (
     <div className="grid min-h-dvh place-items-center bg-canvas px-4 py-10">
       <div className="w-full max-w-lg">
-        <Link href={`/${locale}`} className="display block text-center text-3xl font-extrabold text-brand">
-          {t.brand}
+        <Link href={`/${locale}`} className="mx-auto block w-fit">
+          <BrandLogo alt={t.brand} className="h-16 w-auto sm:h-20" />
         </Link>
 
         <div className="mt-6 rounded-2xl border border-line bg-surface p-6">

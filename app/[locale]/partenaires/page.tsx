@@ -44,7 +44,7 @@ export default async function PartnersPage({
         <h1 className="display text-2xl font-extrabold text-brand sm:text-3xl">{p.title}</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted">{p.lede}</p>
 
-        <nav className="mt-5 flex flex-wrap gap-2" aria-label={p.trade}>
+        <nav className="chips mt-4 sm:mt-5" aria-label={p.trade}>
           <Link href={link('')} className={`${chip} ${trade === '' ? 'border-brand bg-brand text-white' : 'border-line-strong bg-surface text-ink hover:border-brand'}`}>
             {p.allTrades}
           </Link>

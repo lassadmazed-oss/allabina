@@ -1,0 +1,35 @@
+import type { MetadataRoute } from 'next'
+
+/**
+ * بطاقة التطبيق (/manifest.webmanifest) — «نحبّوها منظّمة من الأوّل، تتقبل عند البلاي ستور والآب
+ * ستور» (صاحب المشروع، 19/11/2026).
+ *
+ * بها يُثبَّت الموقع على شاشة الهاتف ويُفتح بلا شريط المتصفّح، ومنها يأخذ غلاف المتجر (TWA على
+ * أندرويد، أو Capacitor) اسمه وألوانه وأيقوناته. الأيقونات تُولَّد كلّها من مصدر واحد:
+ * `npm run icons -- <الشعار>` (scripts/make-app-icons.mjs).
+ */
+export const APP_COLORS = { theme: '#0e3a5b', background: '#ffffff' } as const
+
+export default function manifest(): MetadataRoute.Manifest {
+  return {
+    id: '/ar',
+    name: 'اللَّبنة — AL LABINA',
+    short_name: 'اللَّبنة',
+    description: 'ابنِ دارك وأنت تعرف كلفتها: محاكي الكلفة، الاختيارات، النماذج، والمعماريون.',
+    // العربية هي الافتراضية (middleware.ts)؛ الفرنسية من داخل التطبيق
+    start_url: '/ar',
+    scope: '/',
+    display: 'standalone',
+    orientation: 'portrait',
+    lang: 'ar',
+    dir: 'rtl',
+    background_color: APP_COLORS.background,
+    theme_color: APP_COLORS.theme,
+    categories: ['lifestyle', 'business'],
+    icons: [
+      { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
+  }
+}

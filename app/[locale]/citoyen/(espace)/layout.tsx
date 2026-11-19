@@ -28,11 +28,11 @@ export default async function CitizenLayout({
       spaceLabel={t.nav.citizenSpace}
       userName={session.fullName}
       items={[
-        { href: base, label: t.nav.myDossier, badge: unread || undefined },
-        { href: `${base}/projet`, label: t.nav.myProject },
-        { href: `${base}/demandes/nouvelle`, label: t.nav.newRequest },
-        { href: `/${locale}/simulateur`, label: t.nav.simulator },
-        { href: `${base}/profil`, label: t.nav.myProfile },
+        { href: base, label: t.nav.myDossier, badge: unread || undefined, icon: 'file' },
+        { href: `${base}/projet`, label: t.nav.myProject, icon: 'home' },
+        { href: `${base}/demandes/nouvelle`, label: t.nav.newRequest, icon: 'plus', short: t.app.short.newRequest },
+        { href: `/${locale}/simulateur`, label: t.nav.simulator, icon: 'calc', short: t.app.short.simulator },
+        { href: `${base}/profil`, label: t.nav.myProfile, icon: 'user', short: t.app.short.profile },
       ]}
     >
       {children}
