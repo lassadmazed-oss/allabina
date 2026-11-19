@@ -51,8 +51,9 @@ describe('السكربت: الكلمة المؤقّتة لصاحبها وحده'
 
   it('على قاعدة حقيقية لا يشتغل إلّا في طرفية: مخرَجه لا يُلتقط ولا يُحوَّل إلى ملفّ', () => {
     expect(script).toContain('const terminal = process.stdin.isTTY && process.stdout.isTTY')
-    expect(script).toContain('if (!local && !terminal) {')
-    expect(script.indexOf('if (!local && !terminal)')).toBeLessThan(script.indexOf('createClient('))
+    // النافذة (--fenetre) لا تكتب الكلمة في المخرَج أصلاً: هي وحدها تعفي من شرط الطرفية
+    expect(script).toContain('if (!local && !terminal && !windowed) {')
+    expect(script.indexOf('if (!local && !terminal && !windowed)')).toBeLessThan(script.indexOf('createClient('))
   })
 
   it('الكلمة عشوائية من مولّد التشفير، ولا تُقرأ من سطر الأوامر ولا من متغيّر بيئة ولا تُحفظ', () => {
@@ -63,6 +64,26 @@ describe('السكربت: الكلمة المؤقّتة لصاحبها وحده'
     // حجّتان فقط: البريد وملفّ البيئة — والعلامات (--oui) لا تحمل قيمة
     expect(script).toContain("const [email, envFile = '.env.local'] = process.argv.slice(2).filter((a) => !a.startsWith('--'))")
     expect(script).toContain("if (terminal && !flags.includes('--oui')) {")
+  })
+
+  it('النافذة: الكلمة لا تدخل سطر الأوامر ولا المخرَج، وتُجرَّب قبل أن يتبدّل شيء', () => {
+    const win = read('scripts/lib/password-window.mjs')
+    // نصّ الأمر يُبنى من البريد وحده؛ الكلمة تمرّ في بيئة العملية الفرعية
+    expect(win).toContain('export function windowScript(email) {')
+    expect(win).toContain("'$p = $env:LABINA_TEMP'")
+    expect(win).toContain('LABINA_TEMP: password')
+    expect(win).not.toMatch(/console.log/)
+    expect(win).toContain("stdio: ['ignore', 'pipe', 'pipe']")
+    // الكلمة والبريد معزولان اتّجاهياً داخل النصّ العربي: لا تنقلب المجموعات
+    expect(win).toContain('[char]0x202A')
+    expect(win).toContain('[char]0x202C')
+    // في السكربت: تجربة النافذة قبل تبديل الكلمة، ولا سطر يكتب الكلمة حين تُعرض في النافذة
+    expect(script.indexOf('dry: true')).toBeGreaterThan(-1)
+    expect(script.indexOf('dry: true')).toBeLessThan(script.indexOf('auth.admin.updateUserById'))
+    const windowedBranch = script.slice(script.indexOf('if (windowed) {'), script.indexOf("console.log('  Mot de passe provisoire :')"))
+    expect(windowedBranch).not.toContain('${password}')
+    // والكلمة تبدأ بحرف: مجموعة أولى كلّها أرقام قد تُعرض في غير مكانها وسط نصّ عربي
+    expect(script).toContain('const first = LETTERS[randomInt(LETTERS.length)] + group().slice(1)')
   })
 
   it('حساب موظّف وحده، ويُعلَّم «مؤقّتة» في نفس العملية التي تبدّل الكلمة', () => {
