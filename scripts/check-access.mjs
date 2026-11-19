@@ -126,6 +126,9 @@ const PAGES = [
   // «طريقتان للبناء» عمومية
   ['/ar/methodes', { ...ALL_STAFF, fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
   ['/ar/methodes/bloc', { direction: 'ok', fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
+  // «أعلن معنا» عمومية؛ لوحة الإعلانات للفريق وحده
+  ['/ar/publicite', { direction: 'ok', fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
+  ['/ar/admin/publicite', { ...ALL_STAFF, fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
   // «مهني تحبّ تخدم؟» عمومية؛ طلباتها للفريق وحده
   ['/ar/professionnels', { direction: 'ok', fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
   ['/ar/admin/candidatures', { ...ALL_STAFF, fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],

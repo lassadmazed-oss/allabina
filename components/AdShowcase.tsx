@@ -1,0 +1,113 @@
+import Link from 'next/link'
+import { getShowcaseProducts, getShownAds } from '@/lib/ad-queries'
+import { adHref } from '@/lib/ads'
+import { articleSlug } from '@/lib/choices'
+import { formatMoney } from '@/lib/format'
+import type { Dict, Locale } from '@/lib/i18n'
+
+/**
+ * الواجهة الإشهارية الكبيرة — «المساحة الإشهارية بالكلّية نعملوها كبيرة ومحترمة، وفيها لي برودوي:
+ * اللي عندو برودوي زادة يبدا يدور» (صاحب المشروع، 19/11/2026).
+ *
+ * بطاقات كبيرة تدور: إعلانات «الواجهة الكبيرة» (ما تبيعه اللَّبنة)، ثمّ قطع الكاتالوج المنشورة
+ * للشركاء الذين باكُهم يحمل البانيير — بصورها وأثمانها كما في الكاتالوج. بطاقة التجربة مكتوب
+ * عليها «تجربة» فوق صورتها: «تيست واضح، اكتب عليهم تيست». من يظهر يُقرأ من النظرات وحدها.
+ */
+export default async function AdShowcase({ locale, t }: { locale: Locale; t: Dict }) {
+  const [ads, products] = await Promise.all([getShownAds(), getShowcaseProducts()])
+  const a = t.ads
+  const big = ads.filter((x) => x.space_code === 'vitrine')
+
+  type Card = { key: string; image: string | null; title: string; by: string; sub: string | null; test: boolean; link: { href: string; external: boolean } | null }
+  const cards: Card[] = [
+    ...big.map((x) => ({ key: `ad-${x.id}`, image: `/api/files/ad/${x.id}`, title: x.title, by: x.advertiser_name, sub: x.subtitle, test: x.is_test, link: adHref(x, locale) })),
+    ...products.map((x) => ({
+      key: `art-${x.article_id}`,
+      image: x.cover ? `/api/files/partner/${x.cover}` : null,
+      title: x.name,
+      by: x.company_name,
+      sub: formatMoney(x.price, locale),
+      test: false,
+      link: { href: `/${locale}/choix/${articleSlug(x.ref)}`, external: false },
+    })),
+  ]
+
+  const head = (
+    <div className="mx-auto mb-4 flex max-w-6xl flex-wrap items-end justify-between gap-3 px-4">
+      <div>
+        <h2 className="display text-xl font-bold text-brand sm:text-2xl">{a.showcaseTitle}</h2>
+        <p className="mt-1 text-sm text-muted">{a.showcaseLede}</p>
+      </div>
+      <Link href={`/${locale}/publicite`} className="text-sm font-semibold text-brand underline underline-offset-4">
+        {a.advertise}
+      </Link>
+    </div>
+  )
+
+  if (cards.length === 0) {
+    return (
+      <section id="ad-showcase" className="pt-12">
+        {head}
+        <div className="mx-auto max-w-6xl px-4">
+          <Link href={`/${locale}/publicite`} className="block rounded-2xl border border-dashed border-gold bg-gold-soft px-5 py-8 text-center transition hover:border-brand">
+            <span className="display block text-xl font-extrabold text-brand-deep">{a.inviteTitle}</span>
+            <span className="mt-1 block text-sm text-ink-soft">{a.inviteBody}</span>
+          </Link>
+        </div>
+      </section>
+    )
+  }
+
+  // تدور بلا انقطاع: القائمة تُكرَّر حتّى تملأ العرض، ثمّ تُنسخ مرّة ثانية للدوران
+  const times = Math.max(1, Math.ceil(6 / cards.length))
+  const loop = Array.from({ length: times }, () => cards).flat()
+  const card = (c: Card, key: string, hidden: boolean) => {
+    const body = (
+      <>
+        <span className="relative block aspect-[4/3] overflow-hidden bg-brand-soft">
+          {c.image && (
+            // eslint-disable-next-line @next/next/no-img-element -- تُقرأ من /api/files بعد فحص أنّ الإعلان ظاهر
+            <img src={c.image} alt={hidden ? '' : c.title} loading="lazy" className="size-full object-cover" />
+          )}
+          {c.test && <span className="ad-test absolute start-0 top-3 rounded-e-full bg-warn px-3 py-1 text-xs font-extrabold tracking-wide text-white shadow">{a.testTag} · TEST</span>}
+        </span>
+        <span className="block p-3">
+          <span className="display block truncate text-base font-bold text-brand">{c.title}</span>
+          <span className="mt-0.5 block truncate text-xs font-semibold text-gold">{c.by}</span>
+          {c.sub && <span className="num mt-1 block truncate text-sm text-ink-soft">{c.sub}</span>}
+        </span>
+      </>
+    )
+    const box = 'block w-64 overflow-hidden rounded-2xl border border-line bg-surface shadow-sm transition hover:border-gold sm:w-72 lg:w-80'
+    return (
+      <li key={key} aria-hidden={hidden || undefined} className="shrink-0">
+        {c.link ? (
+          c.link.external ? (
+            <a href={c.link.href} target="_blank" rel="noopener sponsored" tabIndex={hidden ? -1 : undefined} className={box}>
+              {body}
+            </a>
+          ) : (
+            <Link href={c.link.href} tabIndex={hidden ? -1 : undefined} className={box}>
+              {body}
+            </Link>
+          )
+        ) : (
+          <span className={box}>{body}</span>
+        )}
+      </li>
+    )
+  }
+
+  return (
+    <section id="ad-showcase" aria-label={a.showcaseTitle} className="pt-12">
+      {head}
+      <div className="banner-strip">
+        <ul className="banner-track banner-track--big" style={{ animationDuration: `${loop.length * 9}s` }}>
+          {loop.map((c, i) => card(c, `a-${i}`, i >= cards.length))}
+          {loop.map((c, i) => card(c, `b-${i}`, true))}
+        </ul>
+      </div>
+      {big.some((x) => x.is_test) && <p className="mx-auto mt-2 max-w-6xl px-4 text-xs text-muted">{a.testNote}</p>}
+    </section>
+  )
+}

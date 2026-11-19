@@ -20,6 +20,7 @@ import { sb } from '@/lib/supabase'
  * - وثائق المشاريع (/api/files/project/…): للموظّفين وحدهم.
  * - صورة عرض سكني منشور (/api/files/offer/…): للعموم — هي واجهة الموقع.
  * - صورة نموذج مسكن منشور (/api/files/model/…): للعموم كذلك.
+ * - صورة إعلان ظاهر اليوم (/api/files/ad/…): للعموم؛ المخفيّ والمنتهي لمن يطّلع على الشركاء.
  * - صورة حضيرة (/api/files/site/…): لفريق الحضيرة ولمن يدير الحضائر؛ وللعموم متى
  *   اختيرت لقصّة نجاح منشورة.
  */
@@ -116,6 +117,23 @@ export async function GET(_request: Request, { params }: { params: Promise<{ kin
     if (!blob) return notFound()
     const mime = media.mime as FileMime
     return fileResponse(blob, mime, `partenaire-${media.id.slice(0, 8)}.${extensionOf(mime)}`, published ? 'public, max-age=86400' : 'private, no-store')
+  }
+
+  // صورة إعلان (المساحات الإشهارية): للعموم متى كان الإعلان ظاهراً اليوم — مفعَّل، في مدّته، في
+  // مساحة مفعَّلة (النظرة ad_showcase). المخفيّ أو المنتهي يراه الفريق وحده في لوحته.
+  if (kind === 'ad') {
+    if (!isUuid(id)) return notFound()
+    const { data: shown } = await sb().from('ad_showcase').select('id').eq('id', id).maybeSingle()
+    if (!shown) {
+      const viewer = await getSession()
+      if (!(viewer?.kind === 'staff' && viewer.permissions.has('suppliers.read'))) return notFound()
+    }
+    const { data: ad } = await sb().from('ads').select('id, storage_path, mime').eq('id', id).maybeSingle()
+    if (!ad) return notFound()
+    const blob = await readStored('ad', ad.storage_path as string)
+    if (!blob) return notFound()
+    const mime = ad.mime as FileMime
+    return fileResponse(blob, mime, `pub-${ad.id.slice(0, 8)}.${extensionOf(mime)}`, shown ? 'public, max-age=3600' : 'private, no-store')
   }
 
   // صورة حضيرة: للعموم متى اختيرت لقصّة نجاح منشورة. غير ذلك: لفريق هذه الحضيرة ولمن يدير

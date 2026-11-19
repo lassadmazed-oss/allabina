@@ -82,6 +82,11 @@ h1, h2, h3, .display {
   padding: 0.5rem 0.75rem;
   animation: banner-roll-ltr 60s linear infinite;
 }
+/* الواجهة الكبيرة (components/AdShowcase.tsx): بطاقات أكبر، مسافة أوسع */
+.banner-track--big {
+  gap: 1rem;
+  padding: 0.25rem 1rem 1rem;
+}
 [dir='rtl'] .banner-track {
   animation-name: banner-roll-rtl;
 }

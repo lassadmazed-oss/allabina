@@ -99,7 +99,7 @@ export default async function PublicHeader({
       </div>
     </header>
       {/* «بانيير إشهاري، ديما موجود، رولون»: تحت الرأس في كلّ صفحة عمومية. بلا بانيير بعد، الدعوة تظهر في الأولى والدليل والباكات */}
-      <BannerStrip locale={locale} t={t} invite={path === '' || path === '/partenaires' || path === '/packs'} />
+      <BannerStrip locale={locale} t={t} invite={path === '' || path === '/partenaires' || path === '/packs' || path === '/publicite'} />
     </>
   )
 }

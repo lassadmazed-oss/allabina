@@ -127,12 +127,22 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
     }
   })
 
-  it('الملفّات العمومية أربعة فقط: صورة عرض سكني، صورة نموذج مسكن، صورة شريك، وصورة قصّة نجاح — ومتى كانت منشورة', () => {
+  it('الملفّات العمومية خمسة فقط: صورة عرض سكني، صورة نموذج مسكن، صورة شريك، صورة إعلان، وصورة قصّة نجاح — ومتى كانت منشورة', () => {
     const route = readFileSync('app/api/files/[kind]/[id]/route.ts', 'utf8')
     const gate = route.indexOf('  const session = await getSession()')
     const before = route.slice(route.indexOf('export async function GET'), gate)
-    // قبل فحص الجلسة: هذه الفروع الأربعة، لا غير
-    expect([...before.matchAll(/if \(kind === '(\w+)'\)/g)].map((m) => m[1])).toEqual(['offer', 'model', 'partner', 'site'])
+    // قبل فحص الجلسة: هذه الفروع الخمسة، لا غير
+    expect([...before.matchAll(/if \(kind === '(\w+)'\)/g)].map((m) => m[1])).toEqual(['offer', 'model', 'partner', 'ad', 'site'])
+
+    // صورة الإعلان: للعموم متى كان ظاهراً اليوم (النظرة ad_showcase وحدها تقرّر)؛ المخفيّ والمنتهي
+    // لمن يطّلع على الشركاء — والجواب «غير موجود» لغيره، قبل أيّ قراءة من التخزين
+    const ad = route.slice(route.indexOf("if (kind === 'ad') {"), route.indexOf("if (kind === 'site') {"))
+    expect(ad.match(/from\('(\w+)'\)/g)).toEqual(["from('ad_showcase')", "from('ads')"])
+    expect(ad).toContain("if (!(viewer?.kind === 'staff' && viewer.permissions.has('suppliers.read'))) return notFound()")
+    expect(ad.indexOf('if (!shown)')).toBeGreaterThan(-1)
+    expect(ad.indexOf('if (!shown)')).toBeLessThan(ad.indexOf("from('ads')"))
+    expect(ad.indexOf("from('ads')")).toBeLessThan(ad.indexOf('readStored('))
+    expect(ad).toContain("shown ? 'public, max-age=3600' : 'private, no-store'")
 
     // صورة الحضيرة: للعموم متى اختيرت للقصّة والقصّة منشورة؛ وغير ذلك لمن يمرّ بباب الحضيرة
     const site = route.slice(route.indexOf("if (kind === 'site') {"), gate)
@@ -142,7 +152,7 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
 
     // صورة الشريك: للعموم متى كان في الدليل (حساب مفعَّل + باك جارٍ) والقطعة، إن وُجدت، منشورة؛
     // وغير ذلك لصاحبها أو لمن يطّلع على الشركاء — ولا أحد غيرهما
-    const partner = route.slice(route.indexOf("if (kind === 'partner') {"), route.indexOf("if (kind === 'site') {"))
+    const partner = route.slice(route.indexOf("if (kind === 'partner') {"), route.indexOf("if (kind === 'ad') {"))
     expect(partner).toContain("from('partner_directory')")
     expect(partner).toContain("=== 'published'")
     expect(partner).toContain('viewer.supplierId === media.supplier_id')

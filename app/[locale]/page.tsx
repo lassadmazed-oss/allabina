@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import AdShowcase from '@/components/AdShowcase'
 import PublicHeader from '@/components/PublicHeader'
 import Steps from '@/components/Steps'
 import ModelCard from '@/components/ModelCard'
@@ -81,6 +82,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             )}
           </div>
         </section>
+
+        {/* «المساحة الإشهارية بالكلّية نعملوها كبيرة ومحترمة، وفيها لي برودوي» */}
+        <AdShowcase locale={locale} t={t} />
 
         {picks.length > 0 && (
           <section className="mx-auto max-w-6xl px-4 pt-12">

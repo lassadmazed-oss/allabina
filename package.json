@@ -17,6 +17,7 @@
     "admin:create": "node scripts/create-admin.mjs",
     "seed:demo": "node scripts/seed-demo.mjs",
     "seed:models": "node scripts/seed-models.mjs",
+    "seed:ads-test": "node scripts/seed-ads-test.mjs",
     "check:access": "node scripts/check-access.mjs"
   },
   "dependencies": {

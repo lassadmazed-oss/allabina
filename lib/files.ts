@@ -12,7 +12,7 @@
  */
 
 export type FileMime = 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf'
-export type UploadKind = 'photo' | 'document' | 'project' | 'citizen' | 'offer' | 'model' | 'partner' | 'site' | 'candidature'
+export type UploadKind = 'photo' | 'document' | 'project' | 'citizen' | 'offer' | 'model' | 'partner' | 'site' | 'candidature' | 'ad'
 export type UploadError = 'file_missing' | 'file_too_big' | 'file_type'
 
 const MIB = 1024 * 1024
@@ -36,6 +36,8 @@ export const UPLOAD_RULES: Record<UploadKind, { maxBytes: number; accept: readon
   site: { maxBytes: 4 * MIB, accept: ['image/jpeg', 'image/png', 'image/webp'] },
   // طلب مهني («مهني تحبّ تخدم؟»): سيرته الذاتية أو صورة من عمله — من زائر بلا حساب، فالحدّ أصغر
   candidature: { maxBytes: 4 * MIB, accept: ['application/pdf', 'image/jpeg', 'image/png'] },
+  // صورة إعلان (المساحات الإشهارية): أربعة ميغا — حدّ طلبٍ واحد على Vercel
+  ad: { maxBytes: 4 * MIB, accept: ['image/jpeg', 'image/png', 'image/webp'] },
 }
 
 const EXTENSION: Record<FileMime, string> = {

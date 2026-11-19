@@ -10,4 +10,5 @@ supabase/.branches/**
 # صور النماذج تُحمَّل إلى التخزين بـ seed:models؛ الموقع لا يقرؤها من المصدر
 content/modeles/**/*.webp
 content/modeles/_raw/**
+content/publicite/**
 tests/**

@@ -108,7 +108,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
 
   // ما قبل الهويّة: الدخول والخروج، التسجيل، وطلب استرجاع كلمة السرّ وتثبيتها برمز
   // devLoginAction: دخول سريع على جهاز التطوير وحده — أقفاله الثلاثة محروسة في tests/guards.test.ts
-  const PUBLIC = ['loginAction', 'logoutAction', 'devLoginAction', 'sendPartnerLeadAction', 'supplierSignupAction', 'citizenSignupAction', 'requestPasswordResetAction', 'redeemCodeAction', 'submitProApplicationAction']
+  const PUBLIC = ['loginAction', 'logoutAction', 'devLoginAction', 'sendPartnerLeadAction', 'supplierSignupAction', 'citizenSignupAction', 'requestPasswordResetAction', 'redeemCodeAction', 'submitProApplicationAction', 'submitAdRequestAction']
 
   it('كلّ عملية تطلب صلاحيتها هي، لا صلاحية أخفّ', () => {
     // الجدول مكتوب باليد عمداً: من يُرخي صلاحية عملية يجب أن يبدّل هذا السطر أيضاً
@@ -246,6 +246,11 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       saveBannerSloganAction: 'requireSupplier(locale)',
       decideBannerSloganAction: "requireStaff(locale, 'suppliers.manage')",
       setProApplicationStatusAction: "requireStaff(locale, 'suppliers.manage')",
+      // المساحات الإشهارية (19/11/2026، ليلاً): الإعلانات، أثمان المساحتين، وطلبات المعلنين
+      createAdAction: "requireStaff(locale, 'suppliers.manage')",
+      setAdActiveAction: "requireStaff(locale, 'suppliers.manage')",
+      saveAdSpaceAction: "requireStaff(locale, 'suppliers.manage')",
+      setAdRequestStatusAction: "requireStaff(locale, 'suppliers.manage')",
       // المعماري في الصدارة (19/11/2026): شعار الشريك، وتصاميم المعماري باسمه
       uploadPartnerLogoAction: 'requireSupplier(locale)',
       removePartnerLogoAction: 'requireSupplier(locale)',

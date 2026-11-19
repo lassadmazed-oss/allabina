@@ -1,0 +1,132 @@
+import Link from 'next/link'
+import AdShowcase from '@/components/AdShowcase'
+import PublicHeader from '@/components/PublicHeader'
+import { Field, Flash, btnGhost, btnPrimary, inputCls } from '@/components/ui'
+import { submitAdRequestAction } from '@/lib/actions/ads'
+import { getAdSpaces } from '@/lib/ad-queries'
+import { getSession } from '@/lib/auth'
+import { formatMoney } from '@/lib/format'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const t = getDict(toLocale((await params).locale))
+  return { title: t.ads.title, description: t.ads.lede }
+}
+
+/**
+ * «أعلن معنا» — «خلّق لنا مساحات إشهارية، على خاطر مش نبيعوها للعباد احنا زادة» (صاحب المشروع،
+ * 19/11/2026). المساحتان كما هما في القاعدة؛ الثمن يُكتب إن كتبه صاحب المشروع، وإلّا «اتّصل بنا».
+ * الطلب بلا حساب: يصل الفريق، والباقي بالهاتف. لا دفع على المنصّة.
+ */
+export default async function AdvertisePage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ ok?: string; err?: string; envoye?: string }> }) {
+  const locale = toLocale((await params).locale)
+  const sp = await searchParams
+  const t = getDict(locale)
+  const a = t.ads
+  const [session, spaces] = await Promise.all([getSession(), getAdSpaces()])
+  const sent = sp.envoye === '1'
+
+  return (
+    <div className="min-h-dvh bg-canvas">
+      <PublicHeader locale={locale} t={t} session={session} path="/publicite" />
+
+      <main>
+        <div className="mx-auto max-w-6xl px-4 pt-8 sm:pt-10">
+          <h1 className="display text-2xl font-extrabold text-brand sm:text-3xl">{a.title}</h1>
+          <p className="mt-2 max-w-3xl leading-8 text-ink-soft">{a.lede}</p>
+
+          <h2 className="display mt-8 text-lg font-bold text-brand">{a.spacesTitle}</h2>
+          <ul id="ad-spaces" className="mt-3 grid gap-4 sm:grid-cols-2">
+            {spaces.map((s) => (
+              <li key={s.code} className="rounded-2xl border border-line bg-surface p-5">
+                <h3 className="display text-lg font-bold text-brand">{nameOf(locale, s)}</h3>
+                <p className="mt-1 text-sm leading-7 text-ink-soft">{locale === 'fr' ? s.summary_fr : s.summary_ar}</p>
+                <p className="mt-3 text-sm">
+                  {s.monthly_price > 0 ? (
+                    <>
+                      <span className="num display text-xl font-extrabold text-gold">{formatMoney(s.monthly_price, locale)}</span> <span className="text-xs text-muted">{a.perMonth}</span>
+                    </>
+                  ) : (
+                    <span className="font-semibold text-ink">{a.askPrice}</span>
+                  )}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-sm text-ink-soft">
+            {a.packNote}{' '}
+            <Link href={`/${locale}/packs`} className="font-semibold text-brand underline underline-offset-4">
+              {a.seePacks}
+            </Link>
+          </p>
+        </div>
+
+        {/* الواجهة كما يراها الزائر في الصفحة الأولى: ما يشتريه المعلن */}
+        <AdShowcase locale={locale} t={t} />
+
+        <div className="mx-auto grid max-w-6xl gap-5 px-4 py-10 lg:grid-cols-2 lg:items-start">
+          <section className="rounded-2xl border border-line bg-surface p-5">
+            <h2 className="display text-lg font-bold text-brand">{a.howTitle}</h2>
+            <p className="mt-2 text-sm leading-8 text-ink-soft">{a.howBody}</p>
+          </section>
+
+          {sent ? (
+            <section id="recu" className="scroll-mt-4 rounded-2xl border border-ok bg-ok-soft p-5">
+              <h2 className="display text-lg font-bold text-ok">{a.sentTitle}</h2>
+              <p className="mt-1 text-sm leading-7 text-ink">{a.sentBody}</p>
+              <div className="mt-4">
+                <Link href={`/${locale}`} className={btnGhost}>
+                  {t.brand}
+                </Link>
+              </div>
+            </section>
+          ) : (
+            <section id="demande" className="scroll-mt-4 rounded-2xl border border-line bg-surface p-5">
+              <h2 className="display mb-3 text-lg font-bold text-brand">{a.formTitle}</h2>
+              <Flash ok={sp.ok} err={sp.err} t={t} />
+              <form action={submitAdRequestAction} className="grid gap-4">
+                <input type="hidden" name="locale" value={locale} />
+                {/* خانة لا يراها الإنسان: من يملؤها روبوت */}
+                <div aria-hidden="true" className="absolute -start-[9999px] size-px overflow-hidden">
+                  <label>
+                    Site
+                    <input name="company_url" tabIndex={-1} autoComplete="off" />
+                  </label>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label={a.fullName}>
+                    <input id="ad-name" name="full_name" required minLength={2} maxLength={120} autoComplete="name" className={inputCls} />
+                  </Field>
+                  <Field label={a.phone} hint={t.citizens.phoneHint}>
+                    <input id="ad-phone" name="phone" type="tel" dir="ltr" required inputMode="numeric" autoComplete="tel" className={inputCls} />
+                  </Field>
+                  <Field label={a.company} optional={t.common.optional}>
+                    <input id="ad-company" name="company" maxLength={120} autoComplete="organization" className={inputCls} />
+                  </Field>
+                  <Field label={a.space}>
+                    <select id="ad-space" name="space_code" defaultValue="" className={inputCls}>
+                      <option value="">{a.anySpace}</option>
+                      {spaces.map((s) => (
+                        <option key={s.code} value={s.code}>
+                          {nameOf(locale, s)}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                </div>
+                <Field label={a.message} optional={t.common.optional}>
+                  <textarea id="ad-message" name="message" maxLength={600} rows={4} className={inputCls} />
+                </Field>
+                <div>
+                  <button type="submit" className={btnPrimary}>
+                    {a.submit}
+                  </button>
+                </div>
+              </form>
+            </section>
+          )}
+        </div>
+      </main>
+    </div>
+  )
+}
