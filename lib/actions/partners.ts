@@ -10,7 +10,7 @@ import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, str, todayIso, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { getRunningPack } from '@/lib/partner-queries'
-import { FREE_PHOTOS, LOAN_YEARS, cleanSpecialties, isTrade, leadKindOf, refFromSlug } from '@/lib/partners'
+import { LOAN_YEARS, cleanSpecialties, cleanTrades, isTrade, leadKindOf, packCodeOf, packFits, photoAllowance, refFromSlug } from '@/lib/partners'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
 
@@ -37,6 +37,23 @@ const rate = (form: FormData, key: string): number | null => {
 
 // ───────────────────────────────────────────────── الإدارة: الباكات
 
+/**
+ * ترتيب الباكات يتبع أثمانها: المجّاني أوّلاً ثمّ من الأرخص إلى الأغلى. الترتيب ليس للعرض وحده —
+ * الدليل يقدّم صاحب الباك الأعلى (`pack_sort`)، فباكٌ جديد رخيص لا يجب أن يسبق الأغلى منه.
+ * يُعاد بعد كلّ إضافة أو تبديل ثمن.
+ */
+async function resortPacks(): Promise<void> {
+  const { data } = await sb().from('packs').select('code, monthly_price, is_free, sort')
+  const rows = ((data ?? []) as { code: string; monthly_price: number | string; is_free: boolean; sort: number }[])
+    .map((r) => ({ ...r, monthly_price: Number(r.monthly_price) }))
+    .sort((a, b) => Number(b.is_free) - Number(a.is_free) || a.monthly_price - b.monthly_price || a.sort - b.sort)
+  let next = 0
+  for (const row of rows) {
+    const sort = row.is_free ? 0 : ++next
+    if (sort !== row.sort) await sb().from('packs').update({ sort }).eq('code', row.code)
+  }
+}
+
 export async function savePackAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'suppliers.manage')
@@ -52,13 +69,15 @@ export async function savePackAction(form: FormData): Promise<void> {
   if (price === null || price < 0 || price > 100_000) redirect(withFlash(page, 'err', 'amount_invalid'))
   if (photos === null || articles === null) redirect(withFlash(page, 'err', 'quantity_invalid'))
 
-  const { data: before } = await sb().from('packs').select('code, monthly_price, max_photos, max_articles').eq('code', code).maybeSingle()
+  const { data: before } = await sb().from('packs').select('code, monthly_price, max_photos, max_articles, is_free, is_active, trades').eq('code', code).maybeSingle()
   if (!before) redirect(withFlash(page, 'err', 'not_found'))
 
   const payload = {
     name_ar: nameAr.slice(0, 60),
     name_fr: nameFr.slice(0, 60),
-    monthly_price: price,
+    // المستوى المجّاني مجّاني: ثمنه لا يُكتب
+    monthly_price: before.is_free ? 0 : price,
+    trades: cleanTrades(form.getAll('trades').map((v) => String(v))),
     max_photos: photos,
     max_articles: articles,
     shows_phone: str(form, 'shows_phone') === 'on',
@@ -70,10 +89,61 @@ export async function savePackAction(form: FormData): Promise<void> {
   const { error } = await sb().from('packs').update(payload).eq('code', code)
   if (error) redirect(withFlash(page, 'err', 'generic'))
 
+  await resortPacks()
   await audit(actor, 'pack.update', 'pack', null, { before, after: { code, ...payload } })
   revalidatePath(page)
   revalidatePath(`/${locale}/packs`)
+  revalidatePath(`/${locale}/partenaires`)
   redirect(withFlash(page, 'ok', 'saved'))
+}
+
+/**
+ * مستوى جديد — «باك أرخص للحرفي الصغير، أو أكبر للشركات الكبيرة»: اسمه، ثمنه وحدوده يكتبها
+ * صاحب المشروع هنا. رمزه من اسمه الفرنسي، ويُرتَّب بعد الموجود. لا مستوى مجّاني ثانٍ من هنا.
+ */
+export async function createPackAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.manage')
+  const page = `/${locale}/admin/packs`
+  const fail = (code: string): string => `${withFlash(page, 'err', code)}#nouveau-pack`
+
+  const nameAr = str(form, 'name_ar')
+  const nameFr = str(form, 'name_fr')
+  const price = parseDecimal(str(form, 'monthly_price'))
+  const photos = whole(form, 'max_photos', 0, 500)
+  const articles = whole(form, 'max_articles', 0, 5000)
+  if (nameAr.length < 2 || nameFr.length < 2) redirect(fail('name_required'))
+  if (price === null || price <= 0 || price > 100_000) redirect(fail('amount_invalid'))
+  if (photos === null || articles === null) redirect(fail('quantity_invalid'))
+  const code = packCodeOf(nameFr)
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(code)) redirect(fail('name_required'))
+
+  const { data: existing } = await sb().from('packs').select('code, sort')
+  const rows = (existing ?? []) as { code: string; sort: number }[]
+  if (rows.some((r) => r.code === code)) redirect(fail('pack_exists'))
+
+  const payload = {
+    code,
+    name_ar: nameAr.slice(0, 60),
+    name_fr: nameFr.slice(0, 60),
+    monthly_price: price,
+    max_photos: photos,
+    max_articles: articles,
+    shows_phone: str(form, 'shows_phone') === 'on',
+    featured: str(form, 'featured') === 'on',
+    is_active: str(form, 'is_active') === 'on',
+    trades: cleanTrades(form.getAll('trades').map((v) => String(v))),
+    sort: rows.reduce((max, r) => Math.max(max, r.sort), 0) + 1,
+    updated_by: actor.userId,
+  }
+  const { error } = await sb().from('packs').insert(payload)
+  if (error) redirect(fail('generic'))
+
+  await resortPacks()
+  await audit(actor, 'pack.create', 'pack', null, { after: payload })
+  revalidatePath(page)
+  revalidatePath(`/${locale}/packs`)
+  redirect(withFlash(page, 'ok', 'pack_created'))
 }
 
 /** عرض الانطلاق، نسبة الأداء على الفاتورة، وما يُكتب عليها عن البائع */
@@ -86,14 +156,18 @@ export async function savePackSettingsAction(form: FormData): Promise<void> {
   const discount = rate(form, 'launch_discount_rate')
   const months = whole(form, 'launch_months', 0, 36)
   const vat = rate(form, 'vat_rate')
-  if (slots === null || months === null) redirect(withFlash(page, 'err', 'quantity_invalid'))
-  if (discount === null || vat === null) redirect(withFlash(page, 'err', 'rate_invalid'))
+  const annual = rate(form, 'annual_discount_rate')
+  const notice = whole(form, 'renewal_notice_days', 1, 120)
+  if (slots === null || months === null || notice === null) redirect(withFlash(page, 'err', 'quantity_invalid'))
+  if (discount === null || vat === null || annual === null) redirect(withFlash(page, 'err', 'rate_invalid'))
 
   const payload = {
     launch_slots: slots,
     launch_discount_rate: discount,
     launch_months: months,
     vat_rate: vat,
+    annual_discount_rate: annual,
+    renewal_notice_days: notice,
     seller_name: opt(form, 'seller_name'),
     seller_tax_id: opt(form, 'seller_tax_id'),
     seller_address: opt(form, 'seller_address'),
@@ -129,7 +203,15 @@ export async function subscribePartnerAction(form: FormData): Promise<void> {
   const { data, error } = await sb().rpc('subscribe_partner', { p_supplier: supplierId, p_pack: pack, p_start: start, p_months: months, p_actor: actor.userId })
   if (error || !data) {
     const message = error?.message ?? ''
-    const code = /overlaps/.test(message) ? 'pack_overlap' : /must be active/.test(message) ? 'partner_inactive' : /pack not found/.test(message) ? 'pack_required' : 'generic'
+    const code = /overlaps/.test(message)
+      ? 'pack_overlap'
+      : /must be active/.test(message)
+        ? 'partner_inactive'
+        : /not offered to this trade/.test(message)
+          ? 'pack_trade'
+          : /pack not found|free level/.test(message)
+            ? 'pack_required'
+            : 'generic'
     redirect(withFlash(page, 'err', code))
   }
   // الطلب الذي كتبه الشريك من فضائه أُجيب
@@ -217,6 +299,34 @@ export async function cancelPackInvoiceAction(form: FormData): Promise<void> {
   redirect(withFlash(page, 'ok', 'cancelled'))
 }
 
+/**
+ * المتابعة — «باش ما نضيّعو حدّ»: الفريق يكتب ما صار بعد كلّ اتّصال بشريك (ردّ، وعد، رفض…)،
+ * فيعرف من يأتي بعده من كُلّم ومتى. سطرٌ يُضاف ولا يُمحى.
+ */
+export async function addPartnerFollowupAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.manage')
+  const supplierId = str(form, 'supplier_id')
+  if (!isUuid(supplierId)) redirect(withFlash(`/${locale}/admin/packs`, 'err', 'not_found'))
+  // من أين كُتبت: لوحة المتابعة أو ورقة الشريك — لا عنوان آخر يُقبل
+  const fromBoard = str(form, 'from') === 'packs'
+  const page = fromBoard ? `/${locale}/admin/packs` : `/${locale}/admin/fournisseurs/${supplierId}`
+  const anchor = fromBoard ? '#suivi' : '#pack'
+
+  const note = str(form, 'note')
+  if (note.length < 2) redirect(`${withFlash(page, 'err', 'followup_note')}${anchor}`)
+  const { data: supplier } = await sb().from('suppliers').select('id').eq('id', supplierId).maybeSingle()
+  if (!supplier) redirect(withFlash(`/${locale}/admin/packs`, 'err', 'not_found'))
+
+  const { error } = await sb().from('partner_followups').insert({ supplier_id: supplierId, note: note.slice(0, 500), created_by: actor.userId })
+  if (error) redirect(`${withFlash(page, 'err', 'generic')}${anchor}`)
+
+  await audit(actor, 'partner.followup', 'supplier', supplierId, { note: note.slice(0, 500) })
+  revalidatePath(`/${locale}/admin/packs`)
+  revalidatePath(`/${locale}/admin/fournisseurs/${supplierId}`)
+  redirect(`${withFlash(page, 'ok', 'followup_saved')}${anchor}`)
+}
+
 /** مهنة الشريك من لوحة الإدارة (هو يكتبها عند التسجيل ويبدّلها من فضائه) */
 export async function setPartnerTradeAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
@@ -280,7 +390,7 @@ export async function uploadPartnerPhotoAction(form: FormData): Promise<void> {
     getRunningPack(session.supplierId),
     sb().from('partner_media').select('id', { count: 'exact', head: true }).eq('supplier_id', session.supplierId).is('article_id', null).eq('is_logo', false),
   ])
-  if ((count ?? 0) >= (pack?.max_photos ?? FREE_PHOTOS)) redirect(withFlash(page, 'err', 'photo_limit'))
+  if ((count ?? 0) >= photoAllowance(pack)) redirect(withFlash(page, 'err', 'photo_limit'))
 
   const stored = await storeUpload('partner', fileOf(form, 'photo'))
   if (!stored.ok) redirect(withFlash(page, 'err', stored.error))
@@ -362,8 +472,13 @@ export async function requestPackAction(form: FormData): Promise<void> {
   const page = `/${locale}/fournisseur/abonnement`
   const pack = str(form, 'pack_code')
 
-  const { data: row } = await sb().from('packs').select('code').eq('code', pack).eq('is_active', true).maybeSingle()
-  if (!row) redirect(withFlash(page, 'err', 'pack_required'))
+  const [{ data: row }, { data: me }] = await Promise.all([
+    sb().from('packs').select('code, is_free, trades').eq('code', pack).eq('is_active', true).maybeSingle(),
+    sb().from('suppliers').select('trade').eq('id', session.supplierId).maybeSingle(),
+  ])
+  // المجّاني لا يُطلب: يُعطى بلا طلب متى كان مشغَّلاً
+  if (!row || row.is_free) redirect(withFlash(page, 'err', 'pack_required'))
+  if (!packFits({ trades: (row.trades as string[] | null) ?? null }, (me?.trade as string | undefined) ?? null)) redirect(withFlash(page, 'err', 'pack_trade'))
   const { error } = await sb().from('suppliers').update({ requested_pack: pack, pack_requested_at: new Date().toISOString() }).eq('id', session.supplierId)
   if (error) redirect(withFlash(page, 'err', 'generic'))
 

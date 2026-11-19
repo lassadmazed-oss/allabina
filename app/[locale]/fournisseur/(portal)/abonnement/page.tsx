@@ -1,20 +1,25 @@
 import Link from 'next/link'
+import PackBenefits from '@/components/PackBenefits'
+import RenewalNotice from '@/components/RenewalNotice'
 import { Banner, Card, Empty, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, tdCls, thCls } from '@/components/ui'
 import { requestPackAction } from '@/lib/actions/partners'
 import { requireSupplier } from '@/lib/auth'
-import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
+import { formatDate, formatMoney, formatPercent, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getInvoices, getLaunchOffer, getPacks, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
-import { launchLeft, launchOpen } from '@/lib/partners'
+import { getInvoices, getLaunchOffer, getPackSettings, getPacks, getRenewalState, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
+import { isTrade, launchLeft, launchOpen, packAudience, packFits } from '@/lib/partners'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).partners.subscriptionTitle }
 }
 
+const COLUMNS: Record<number, string> = { 1: '', 2: 'md:grid-cols-2', 3: 'md:grid-cols-3', 4: 'md:grid-cols-2 xl:grid-cols-4' }
+
 /**
- * «اشتراكي وفواتيري» — الشريك يرى باكه الجاري، يطلب باكاً، ويفتح فواتيره ليطبعها.
- * لا دفع من هنا: الطلب يصل الفريق، فيتّصل، يفوتر، ويفعّل.
+ * «اشتراكي وفواتيري» — الشريك يرى مستواه الجاري، يطلب باكاً أو تجديداً، ويفتح فواتيره ليطبعها.
+ * الباكات المعروضة هي المعروضة لمهنته، ومكتوبة بلغتها. لا دفع من هنا: الطلب يصل الفريق،
+ * فيتّصل، يفوتر، ويفعّل.
  */
 export default async function PartnerSubscriptionPage({
   params,
@@ -29,15 +34,20 @@ export default async function PartnerSubscriptionPage({
   const p = t.partners
   const session = await requireSupplier(locale)
 
-  const [packs, running, subscriptions, invoices, offer, { data: supplier }] = await Promise.all([
+  const [allPacks, running, subscriptions, invoices, offer, settings, renewal, { data: supplier }] = await Promise.all([
     getPacks(),
     getRunningPack(session.supplierId),
     getSubscriptions(session.supplierId),
     getInvoices({ supplierId: session.supplierId }),
     getLaunchOffer(),
-    sb().from('suppliers').select('requested_pack, status').eq('id', session.supplierId).maybeSingle(),
+    getPackSettings(),
+    getRenewalState(session.supplierId),
+    sb().from('suppliers').select('requested_pack, status, trade').eq('id', session.supplierId).maybeSingle(),
   ])
-  const packName = (code: string) => nameOf(locale, packs.find((x) => x.code === code)) || code
+  const trade = (supplier?.trade as string | undefined) ?? null
+  const audience = packAudience(trade)
+  const packs = allPacks.filter((x) => packFits(x, trade))
+  const packName = (code: string) => nameOf(locale, allPacks.find((x) => x.code === code)) || code
   const tone = { issued: 'amber', paid: 'green', cancelled: 'red' } as const
   const firstTime = subscriptions.length === 0
 
@@ -45,12 +55,17 @@ export default async function PartnerSubscriptionPage({
     <>
       <PageHeader title={p.subscriptionTitle} lede={p.subscriptionLede} />
       <Flash ok={sp.ok} err={sp.err} t={t} />
+      <RenewalNotice state={renewal} locale={locale} t={t} />
 
       <div className="mb-5 rounded-xl border border-line bg-surface p-4">
         <p className="text-xs text-muted">{p.currentPack}</p>
-        {running ? (
+        {running && !running.is_free ? (
           <p id="my-pack" className="display text-lg font-bold text-brand">
             {packName(running.pack_code)} <span className="text-sm font-medium text-ink-soft">· {p.until}</span> <span className="num text-sm text-ink-soft">{formatDate(running.ends_on)}</span>
+          </p>
+        ) : running ? (
+          <p id="my-pack" className="text-sm text-ink">
+            <span className="display text-lg font-bold text-ok">{packName(running.pack_code)}</span> <span className="ms-2">{p.freeYours}</span> <span className="text-ink-soft">{p.freeUpgrade}</span>
           </p>
         ) : (
           <p className="text-sm text-muted">{p.noPack}</p>
@@ -65,27 +80,41 @@ export default async function PartnerSubscriptionPage({
           </Banner>
         </div>
       )}
+      {settings.annual_discount_rate > 0 && (
+        <p id="annual-offer" className="mb-5 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink">
+          {p.annualOffer} <span className="num font-bold text-gold">{formatPercent(settings.annual_discount_rate)}</span>
+        </p>
+      )}
 
-      <ul id="pack-choices" className="grid gap-4 md:grid-cols-3">
+      <ul id="pack-choices" className={`grid gap-4 ${COLUMNS[packs.length] ?? 'md:grid-cols-3'}`}>
         {packs.map((pack) => (
           <li key={pack.code} className={`flex flex-col rounded-2xl border bg-surface p-4 ${running?.pack_code === pack.code ? 'border-brand' : pack.featured ? 'border-gold' : 'border-line'}`}>
             <h2 className="display text-lg font-bold text-brand">{nameOf(locale, pack)}</h2>
-            <p className="mt-1">
-              <span className="num display text-2xl font-extrabold text-gold">{formatMoney(pack.monthly_price, locale)}</span> <span className="text-xs text-muted">{p.perMonth}</span>
-            </p>
-            <p className="text-xs text-muted">{t.sim.taxHt}</p>
-            <ul className="mt-3 grid gap-1.5 text-sm text-ink">
-              <li>
-                {p.photosUpTo} <span className="num font-bold">{formatQuantity(pack.max_photos)}</span>
-              </li>
-              <li>
-                {p.articlesUpTo} <span className="num font-bold">{formatQuantity(pack.max_articles)}</span>
-              </li>
-              <li>{pack.shows_phone ? p.showsPhone : p.leadsOnly}</li>
-              {pack.featured && <li className="font-semibold text-gold">{p.isFeatured}</li>}
-            </ul>
+            {pack.is_free ? (
+              <>
+                <p className="mt-1">
+                  <span className="display text-2xl font-extrabold text-ok">{p.freeTag}</span>
+                </p>
+                <p className="text-xs text-muted">{p.freeNote}</p>
+              </>
+            ) : (
+              <>
+                <p className="mt-1">
+                  <span className="num display text-2xl font-extrabold text-gold">{formatMoney(pack.monthly_price, locale)}</span> <span className="text-xs text-muted">{p.perMonth}</span>
+                </p>
+                <p className="text-xs text-muted">{t.sim.taxHt}</p>
+              </>
+            )}
+            {pack.trades && (
+              <p className="mt-2 text-xs font-semibold text-brand">
+                {p.onlyFor} {pack.trades.map((x) => (isTrade(x) ? p.trades[x] : x)).join(' · ')}
+              </p>
+            )}
+            <div className="mt-3">
+              <PackBenefits pack={pack} audience={audience} t={t} dense />
+            </div>
             <div className="mt-auto pt-4">
-              {supplier?.requested_pack === pack.code ? (
+              {pack.is_free ? null : supplier?.requested_pack === pack.code ? (
                 <p className="text-sm font-semibold text-ok">{p.requested}</p>
               ) : (
                 <form action={requestPackAction}>

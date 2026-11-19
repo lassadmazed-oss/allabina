@@ -1,12 +1,12 @@
 import Link from 'next/link'
 import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
-import { savePackAction, savePackSettingsAction } from '@/lib/actions/partners'
+import { addPartnerFollowupAction, createPackAction, savePackAction, savePackSettingsAction } from '@/lib/actions/partners'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
-import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getInvoices, getLaunchOffer, getPackSettings, getPacks } from '@/lib/partner-queries'
-import { INVOICE_STATUSES, launchOpen } from '@/lib/partners'
-import { sb } from '@/lib/supabase'
+import { todayIso } from '@/lib/form'
+import { getDict, nameOf, toLocale, type Dict } from '@/lib/i18n'
+import { getInvoices, getLaunchOffer, getPackFollowup, getPackSettings, getPacks, type FollowupRow } from '@/lib/partner-queries'
+import { FOLLOWUP_KINDS, INVOICE_STATUSES, TRADES, daysBetween, isTrade, launchOpen, phoneLabel, type Pack } from '@/lib/partners'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).partners.adminTitle }
@@ -14,9 +14,33 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 const decimal = (n: number) => String(n).replace('.', ',')
 
+/** المهن التي يُعرض لها الباك: بلا اختيار = الكلّ */
+function TradePicker({ id, picked, disabled, t }: { id: string; picked: readonly string[] | null; disabled: boolean; t: Dict }) {
+  const p = t.partners
+  return (
+    <details className="rounded-lg border border-line px-3 py-2 text-sm">
+      <summary className="cursor-pointer font-medium text-ink">
+        {p.packTrades}
+        <span className="ms-2 text-xs font-normal text-muted">{picked ? picked.map((x) => (isTrade(x) ? p.trades[x] : x)).join(' · ') : p.allTrades}</span>
+      </summary>
+      <p className="mt-2 text-xs text-muted">{p.packTradesHint}</p>
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5">
+        {TRADES.map((x) => (
+          <label key={x} className="flex items-center gap-1.5 text-sm text-ink">
+            <input id={`${id}-${x}`} type="checkbox" name="trades" value={x} defaultChecked={picked?.includes(x) ?? false} disabled={disabled} className="accent-brand" />
+            {p.trades[x]}
+          </label>
+        ))}
+      </div>
+    </details>
+  )
+}
+
 /**
  * الباكات والفواتير — «3 مستويات … من 59 حتّى لـ200 دينار كلّ شهر» و«أوّل 100 شركة عندهم أوفر»
- * (صاحب المشروع، 18/11/2026). كلّ ثمن وكلّ حدّ يُكتب هنا، لا في البرنامج.
+ * (صاحب المشروع، 18/11/2026)، ثمّ «نزيدو نجتهدو أكثر في لي باك باش ما نضيّعو حدّ» (19/11/2026):
+ * المتابعة في أوّل الصفحة، المستوى المجّاني، باكٌ لمهنة، مستوى جديد، وتخفيض الاشتراك السنوي.
+ * كلّ ثمن وكلّ حدّ يُكتب هنا، لا في البرنامج.
  */
 export default async function PacksAdminPage({
   params,
@@ -33,16 +57,97 @@ export default async function PacksAdminPage({
   const p = t.partners
   const status = (INVOICE_STATUSES as readonly string[]).includes(sp.statut ?? '') ? sp.statut : undefined
 
-  const [packs, settings, offer, invoices, { data: requestData }] = await Promise.all([
-    getPacks(false),
-    getPackSettings(),
-    getLaunchOffer(),
-    getInvoices({ status }),
-    sb().from('suppliers').select('id, ref, company_name, requested_pack, pack_requested_at').not('requested_pack', 'is', null).order('pack_requested_at', { ascending: false }).limit(100),
-  ])
-  const requests = (requestData ?? []) as { id: string; ref: string; company_name: string; requested_pack: string; pack_requested_at: string }[]
-  const packName = (code: string) => nameOf(locale, packs.find((x) => x.code === code)) || code
+  const [packs, settings, offer, invoices] = await Promise.all([getPacks(false), getPackSettings(), getLaunchOffer(), getInvoices({ status })])
+  const followup = await getPackFollowup(settings.renewal_notice_days)
+  const packName = (code: string | null) => (code ? nameOf(locale, packs.find((x) => x.code === code)) || code : '')
   const tone = { issued: 'amber', paid: 'green', cancelled: 'red' } as const
+  const today = todayIso()
+  const since = (iso: string | null) => {
+    const days = iso ? daysBetween(iso.slice(0, 10), today) : 0
+    return days <= 0 ? (
+      p.fuToday
+    ) : (
+      <>
+        {p.fuSince}: <span className="num font-bold">{formatQuantity(days)}</span>
+      </>
+    )
+  }
+  const detail = (r: FollowupRow) => {
+    if (r.kind === 'requested')
+      return (
+        <>
+          {p.wantsPack} «{packName(r.requested_pack)}» · {since(r.pack_requested_at)}
+        </>
+      )
+    if (r.kind === 'ending')
+      return (
+        <>
+          {packName(r.pack_code)} · {p.fuEndsOn} <span className="num">{formatDate(r.date)}</span> · {p.renewDaysLeft}: <span className="num font-bold">{formatQuantity(r.date ? Math.max(0, daysBetween(today, r.date)) : 0)}</span>
+        </>
+      )
+    if (r.kind === 'ended')
+      return (
+        <>
+          {p.fuEndedOn} <span className="num">{formatDate(r.date)}</span>
+        </>
+      )
+    return since(r.created_at)
+  }
+  const kindTone = { requested: 'gold', ending: 'amber', pending: 'blue', ended: 'red', never: 'gray' } as const
+
+  const packForm = (pack: Pack) => (
+    <form key={pack.code} action={savePackAction} className={`grid content-start gap-3 rounded-xl border bg-surface p-4 ${pack.is_free ? 'border-ok' : 'border-line'}`}>
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="code" value={pack.code} />
+      <h2 className="display flex flex-wrap items-center gap-2 text-base font-bold text-brand">
+        {nameOf(locale, pack)}
+        {pack.is_free && <Pill tone="green">{p.freeTag}</Pill>}
+        {!pack.is_active && <Pill tone="gray">{t.common.inactive}</Pill>}
+      </h2>
+      {pack.is_free && <p className="text-xs leading-6 text-ink-soft">{p.freeLevelHint}</p>}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={t.categories.nameAr}>
+          <input id={`pk-ar-${pack.code}`} name="name_ar" required defaultValue={pack.name_ar} disabled={!canManage} className={inputCls} />
+        </Field>
+        <Field label={t.categories.nameFr}>
+          <input id={`pk-fr-${pack.code}`} name="name_fr" dir="ltr" required defaultValue={pack.name_fr} disabled={!canManage} className={inputCls} />
+        </Field>
+      </div>
+      {pack.is_free ? (
+        <input type="hidden" name="monthly_price" value="0" />
+      ) : (
+        <Field label={p.monthlyPrice}>
+          <input id={`pk-price-${pack.code}`} name="monthly_price" inputMode="decimal" dir="ltr" required defaultValue={decimal(pack.monthly_price)} disabled={!canManage} className={inputCls} />
+        </Field>
+      )}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={p.maxPhotos}>
+          <input id={`pk-photos-${pack.code}`} name="max_photos" inputMode="numeric" dir="ltr" required defaultValue={pack.max_photos} disabled={!canManage} className={inputCls} />
+        </Field>
+        <Field label={p.maxArticles}>
+          <input id={`pk-articles-${pack.code}`} name="max_articles" inputMode="numeric" dir="ltr" required defaultValue={pack.max_articles} disabled={!canManage} className={inputCls} />
+        </Field>
+      </div>
+      {(
+        [
+          ['shows_phone', p.showsPhone, pack.shows_phone],
+          ['featured', p.isFeatured, pack.featured],
+          ['is_active', t.common.active, pack.is_active],
+        ] as const
+      ).map(([name, label, on]) => (
+        <label key={name} className="flex items-center gap-2 text-sm text-ink">
+          <input id={`pk-${name}-${pack.code}`} type="checkbox" name={name} defaultChecked={on} disabled={!canManage} className="accent-brand" />
+          {label}
+        </label>
+      ))}
+      <TradePicker id={`pk-trade-${pack.code}`} picked={pack.trades} disabled={!canManage} t={t} />
+      {canManage && (
+        <button type="submit" className={btnPrimary}>
+          {t.common.save}
+        </button>
+      )}
+    </form>
+  )
 
   return (
     <>
@@ -58,51 +163,130 @@ export default async function PacksAdminPage({
       <Flash ok={sp.ok} err={sp.err} t={t} />
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3">
-          {packs.map((pack) => (
-            <form key={pack.code} action={savePackAction} className="grid content-start gap-3 rounded-xl border border-line bg-surface p-4">
-              <input type="hidden" name="locale" value={locale} />
-              <input type="hidden" name="code" value={pack.code} />
-              <h2 className="display text-base font-bold text-brand">{nameOf(locale, pack)}</h2>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-                <Field label={t.categories.nameAr}>
-                  <input id={`pk-ar-${pack.code}`} name="name_ar" required defaultValue={pack.name_ar} disabled={!canManage} className={inputCls} />
-                </Field>
-                <Field label={t.categories.nameFr}>
-                  <input id={`pk-fr-${pack.code}`} name="name_fr" dir="ltr" required defaultValue={pack.name_fr} disabled={!canManage} className={inputCls} />
-                </Field>
-              </div>
-              <Field label={p.monthlyPrice}>
-                <input id={`pk-price-${pack.code}`} name="monthly_price" inputMode="decimal" dir="ltr" required defaultValue={decimal(pack.monthly_price)} disabled={!canManage} className={inputCls} />
-              </Field>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field label={p.maxPhotos}>
-                  <input id={`pk-photos-${pack.code}`} name="max_photos" inputMode="numeric" dir="ltr" required defaultValue={pack.max_photos} disabled={!canManage} className={inputCls} />
-                </Field>
-                <Field label={p.maxArticles}>
-                  <input id={`pk-articles-${pack.code}`} name="max_articles" inputMode="numeric" dir="ltr" required defaultValue={pack.max_articles} disabled={!canManage} className={inputCls} />
-                </Field>
-              </div>
-              {(
-                [
-                  ['shows_phone', p.showsPhone, pack.shows_phone],
-                  ['featured', p.isFeatured, pack.featured],
-                  ['is_active', t.common.active, pack.is_active],
-                ] as const
-              ).map(([name, label, on]) => (
-                <label key={name} className="flex items-center gap-2 text-sm text-ink">
-                  <input type="checkbox" name={name} defaultChecked={on} disabled={!canManage} className="accent-brand" />
-                  {label}
-                </label>
-              ))}
-              {canManage && (
-                <button type="submit" className={btnPrimary}>
-                  {t.common.save}
-                </button>
-              )}
-            </form>
-          ))}
+        <div id="suivi" className="scroll-mt-4">
+          <Card title={p.fuTitle} hint={p.fuHint}>
+            {followup.length === 0 ? (
+              <Empty>{p.fuEmpty}</Empty>
+            ) : (
+              <>
+                <div className="mb-4 flex flex-wrap gap-2">
+                  {FOLLOWUP_KINDS.map((kind) => {
+                    const count = followup.filter((r) => r.kind === kind).length
+                    return count === 0 ? null : (
+                      <a key={kind} href={`#suivi-${kind}`} className={`${btnGhost} ${btnSmall}`}>
+                        {p.fuKinds[kind]} <span className="num ms-1.5 font-bold">{formatQuantity(count)}</span>
+                      </a>
+                    )
+                  })}
+                </div>
+                {FOLLOWUP_KINDS.map((kind) => {
+                  const rows = followup.filter((r) => r.kind === kind)
+                  if (rows.length === 0) return null
+                  return (
+                    <section key={kind} id={`suivi-${kind}`} className="mb-5 scroll-mt-4 last:mb-0">
+                      <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-ink">
+                        <Pill tone={kindTone[kind]}>{p.fuKinds[kind]}</Pill>
+                        <span className="num text-xs text-muted">{formatQuantity(rows.length)}</span>
+                      </h3>
+                      <ul id={kind === 'requested' ? 'pack-requests' : undefined} className="grid gap-2">
+                        {rows.map((r) => (
+                          <li key={r.id} className="grid gap-2 rounded-lg border border-line p-3 text-sm lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-center">
+                            <div className="min-w-0">
+                              <p>
+                                <Link href={`/${locale}/admin/fournisseurs/${r.id}#pack`} className="font-semibold text-brand underline-offset-4 hover:underline">
+                                  {r.company_name}
+                                </Link>{' '}
+                                <span className="num text-xs text-muted">{ltr(r.ref)}</span>
+                                <span className="ms-2 text-xs text-ink-soft">{isTrade(r.trade) ? p.trades[r.trade] : r.trade}</span>
+                                {r.phone && (
+                                  <a href={`tel:${r.phone}`} className="num ms-2 text-xs font-semibold text-brand underline underline-offset-4">
+                                    {ltr(phoneLabel(r.phone))}
+                                  </a>
+                                )}
+                              </p>
+                              <p className="mt-0.5 text-ink-soft">{detail(r)}</p>
+                              <p className="mt-0.5 text-xs text-muted">
+                                {r.lastNote ? (
+                                  <>
+                                    {p.fuLast}: <span className="num">{formatDate(r.lastNote.created_at)}</span> — <span className="text-ink-soft">{r.lastNote.note}</span>
+                                  </>
+                                ) : (
+                                  p.fuNone
+                                )}
+                              </p>
+                            </div>
+                            {canManage && (
+                              <form action={addPartnerFollowupAction} className="flex items-center gap-1.5">
+                                <input type="hidden" name="locale" value={locale} />
+                                <input type="hidden" name="supplier_id" value={r.id} />
+                                <input type="hidden" name="from" value="packs" />
+                                <input name="note" required minLength={2} maxLength={500} aria-label={p.fuNote} placeholder={p.fuNote} className={`${inputCls} min-w-0 flex-1`} />
+                                <button type="submit" className={`${btnPrimary} ${btnSmall} shrink-0`}>
+                                  {p.fuSave}
+                                </button>
+                              </form>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )
+                })}
+              </>
+            )}
+          </Card>
         </div>
+
+        <div id="pack-levels" className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
+          {packs.map(packForm)}
+        </div>
+
+        {canManage && (
+          <details id="nouveau-pack" className="scroll-mt-4 rounded-xl border border-dashed border-line-strong bg-surface p-4">
+            <summary className="display cursor-pointer text-base font-bold text-brand">{p.newPackTitle}</summary>
+            <p className="mt-1 text-xs leading-6 text-muted">{p.newPackHint}</p>
+            <form action={createPackAction} className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <input type="hidden" name="locale" value={locale} />
+              <Field label={t.categories.nameAr}>
+                <input id="np-ar" name="name_ar" required minLength={2} maxLength={60} className={inputCls} />
+              </Field>
+              <Field label={t.categories.nameFr}>
+                <input id="np-fr" name="name_fr" dir="ltr" required minLength={2} maxLength={60} className={inputCls} />
+              </Field>
+              <Field label={p.monthlyPrice}>
+                <input id="np-price" name="monthly_price" inputMode="decimal" dir="ltr" required className={inputCls} />
+              </Field>
+              <Field label={p.maxPhotos}>
+                <input id="np-photos" name="max_photos" inputMode="numeric" dir="ltr" required className={inputCls} />
+              </Field>
+              <Field label={p.maxArticles}>
+                <input id="np-articles" name="max_articles" inputMode="numeric" dir="ltr" required className={inputCls} />
+              </Field>
+              <div className="flex flex-wrap gap-x-5 gap-y-2 sm:col-span-2 lg:col-span-5">
+                {(
+                  [
+                    ['shows_phone', p.showsPhone, false],
+                    ['featured', p.isFeatured, false],
+                    ['is_active', t.common.active, true],
+                  ] as const
+                ).map(([name, label, on]) => (
+                  <label key={name} className="flex items-center gap-2 text-sm text-ink">
+                    <input id={`np-${name}`} type="checkbox" name={name} defaultChecked={on} className="accent-brand" />
+                    {label}
+                  </label>
+                ))}
+              </div>
+              <div className="sm:col-span-2 lg:col-span-5">
+                <TradePicker id="np-trade" picked={null} disabled={false} t={t} />
+              </div>
+              <div className="sm:col-span-2 lg:col-span-5">
+                <button type="submit" className={btnPrimary}>
+                  {p.addPack}
+                </button>
+              </div>
+            </form>
+          </details>
+        )}
 
         <Card title={p.settingsTitle} hint={p.launchHint}>
           <div className="mb-4">
@@ -124,6 +308,13 @@ export default async function PacksAdminPage({
             <Field label={p.vatRate}>
               <input id="ps-vat" name="vat_rate" inputMode="decimal" dir="ltr" required defaultValue={decimal(settings.vat_rate)} disabled={!canManage} className={inputCls} />
             </Field>
+            <Field label={p.annualDiscount}>
+              <input id="ps-annual" name="annual_discount_rate" inputMode="decimal" dir="ltr" required defaultValue={decimal(settings.annual_discount_rate)} disabled={!canManage} className={inputCls} />
+            </Field>
+            <Field label={p.noticeDays}>
+              <input id="ps-notice" name="renewal_notice_days" inputMode="numeric" dir="ltr" required defaultValue={settings.renewal_notice_days} disabled={!canManage} className={inputCls} />
+            </Field>
+            <p className="self-end text-xs leading-6 text-muted sm:col-span-2">{p.annualHint}</p>
             <Field label={p.sellerName} optional={t.common.optional}>
               <input id="ps-seller" name="seller_name" maxLength={120} defaultValue={settings.seller_name ?? ''} disabled={!canManage} className={inputCls} />
             </Field>
@@ -143,28 +334,6 @@ export default async function PacksAdminPage({
               </div>
             )}
           </form>
-        </Card>
-
-        <Card title={p.requestsTitle}>
-          {requests.length === 0 ? (
-            <Empty>{p.noRequests}</Empty>
-          ) : (
-            <ul id="pack-requests" className="grid gap-2">
-              {requests.map((r) => (
-                <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-2 text-sm">
-                  <span>
-                    <span className="font-semibold text-ink">{r.company_name}</span> <span className="num text-xs text-muted">{ltr(r.ref)}</span>
-                    <span className="ms-2 text-ink-soft">
-                      {p.wantsPack} «{packName(r.requested_pack)}» · {formatDate(r.pack_requested_at)}
-                    </span>
-                  </span>
-                  <Link href={`/${locale}/admin/fournisseurs/${r.id}#pack`} className={`${btnPrimary} ${btnSmall}`}>
-                    {p.subscribeTitle}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
         </Card>
 
         <Card title={p.invoices}>

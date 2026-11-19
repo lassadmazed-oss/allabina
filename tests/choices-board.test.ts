@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { boardTotals } from '@/lib/board'
-import { FREE_ARTICLES, MAX_ARTICLE_PHOTOS, articleSlug, cleanQuantity, defaultQuantity, lineAmount, refFromArticleSlug, sumAmounts } from '@/lib/choices'
+import { FREE_ARTICLES, MAX_ARTICLE_PHOTOS, articleAllowance, articleSlug, cleanQuantity, defaultQuantity, lineAmount, refFromArticleSlug, sumAmounts } from '@/lib/choices'
 import { citizenNext } from '@/lib/form'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
@@ -61,7 +61,11 @@ describe('كاتالوج الاختيارات: ما يراه الحريف مرّ
       expect(body, name).not.toMatch(/str\(form, 'supplier_id'\)/)
     }
     expect(read('lib/choice-queries.ts')).toContain(".eq('id', id).eq('supplier_id', supplierId)")
-    expect(bodyOf(ARTICLES, 'saveArticleAction')).toContain('(pack?.max_articles ?? FREE_ARTICLES)')
+    // الحدّ من دالّة واحدة: باك مدفوع ← حدّه؛ بلا باك أو على المجّاني ← ما يحضّر به كاتالوجه
+    expect(bodyOf(ARTICLES, 'saveArticleAction')).toContain('articleAllowance(pack)')
+    expect(articleAllowance(null)).toBe(FREE_ARTICLES)
+    expect(articleAllowance({ max_articles: 60 })).toBe(60)
+    expect(articleAllowance({ max_articles: 0, is_free: true })).toBe(FREE_ARTICLES)
     expect(bodyOf(ARTICLES, 'uploadArticlePhotoAction')).toContain('MAX_ARTICLE_PHOTOS')
     expect(FREE_ARTICLES).toBeGreaterThan(0)
     expect(MAX_ARTICLE_PHOTOS).toBeGreaterThan(0)

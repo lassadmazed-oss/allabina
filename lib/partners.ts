@@ -52,7 +52,46 @@ export type Pack = {
   featured: boolean
   sort: number
   is_active: boolean
+  /** المستوى المجّاني: يظهر به الشريك المفعَّل بلا اشتراك — متى شغّله صاحب المشروع */
+  is_free: boolean
+  /** null = لكلّ المهن؛ وإلّا فالباك لهذه المهن وحدها */
+  trades: string[] | null
 }
+
+/**
+ * «نزيدو نجتهدو أكثر في لي باك باش ما نضيّعو حدّ» (صاحب المشروع، 19/11/2026).
+ *
+ * الباك يحكي بلغة من يقرؤه: المعماري لا يبيع «قطعاً في الكاتالوج» والبنك لا يرفع «صور أعماله».
+ * ثلاثة جماهير: من له قطع في الكاتالوج (كلّ المهن غير الاثنتين)، المعماري، والبنك.
+ */
+export const PACK_AUDIENCES = ['catalogue', 'architect', 'bank'] as const
+export type PackAudience = (typeof PACK_AUDIENCES)[number]
+export const packAudience = (trade: string | null | undefined): PackAudience => (trade === 'architecte' ? 'architect' : trade === 'banque' ? 'bank' : 'catalogue')
+
+/** الباك معروض لهذه المهنة؟ بلا قائمة = لكلّ المهن؛ وبلا مهنة معروفة (زائر لم يختر) يُعرض الكلّ */
+export const packFits = (pack: Pick<Pack, 'trades'>, trade: string | null | undefined): boolean =>
+  !pack.trades || pack.trades.length === 0 || !trade || pack.trades.includes(trade)
+
+/** الباك معروض لهذا الجمهور؟ (صفحة الباكات العمومية: الزائر يختار جمهوره لا مهنته بالتدقيق) */
+export const packFitsAudience = (pack: Pick<Pack, 'trades'>, audience: PackAudience): boolean =>
+  !pack.trades || pack.trades.length === 0 || pack.trades.some((x) => packAudience(x) === audience)
+
+/** مهنٌ مختارة من نموذج: المعروفة وحدها، بترتيب القائمة. لا شيء أو الكلّ = لكلّ المهن (null) */
+export const cleanTrades = (picked: readonly string[]): Trade[] | null => {
+  const kept = TRADES.filter((x) => picked.includes(x))
+  return kept.length === 0 || kept.length === TRADES.length ? null : kept
+}
+
+/** رمز باكٍ جديد من اسمه الفرنسي: «Artisan Plus» ← «artisan-plus» (نفس قيد القاعدة) */
+export const packCodeOf = (nameFr: string): string =>
+  nameFr
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 30)
+    .replace(/-+$/g, '')
 
 export type LaunchOffer = { slots: number; used: number; rate: number; months: number }
 
@@ -64,19 +103,33 @@ const m = (n: number): number => Math.round((Number.isFinite(n) ? n : 0) * 1000)
 const d = (millimes: number): number => millimes / 1000
 const pct = (base: number, rate: number): number => Math.round((base * Math.round(rate * 100)) / 10000)
 
-export type SubscriptionQuote = { full: number; discount: number; ht: number; vat: number; ttc: number; discountMonths: number }
+/** الاشتراك «السنوي»: من هذا العدد من الأشهر فما فوق يُطبَّق تخفيضه (إن كُتبت نسبته في الإعدادات) */
+export const ANNUAL_MONTHS = 12
+
+export type DiscountKind = 'launch' | 'annual'
+export type SubscriptionQuote = { full: number; discount: number; ht: number; vat: number; ttc: number; discountMonths: number; kind: DiscountKind | null }
 
 /**
  * ما ستحمله الفاتورة — نفس حساب `subscribe_partner` في القاعدة، للعرض قبل التأكيد.
- * التخفيض على الأشهر الأولى وحدها؛ والأداء يُحسب على ما بعد التخفيض.
+ * عرض الانطلاق على الأشهر الأولى وحدها؛ التخفيض السنوي على المدّة كلّها. لا يُجمعان:
+ * الأكبر وحده. والأداء يُحسب على ما بعد التخفيض.
  */
-export function quoteSubscription(monthlyPrice: number, months: number, vatRate: number, launch: { rate: number; months: number } | null): SubscriptionQuote {
+export function quoteSubscription(monthlyPrice: number, months: number, vatRate: number, launch: { rate: number; months: number } | null, annualRate = 0): SubscriptionQuote {
   const full = m(monthlyPrice) * months
-  const discountMonths = launch ? Math.min(months, launch.months) : 0
-  const discount = launch ? pct(m(monthlyPrice) * discountMonths, launch.rate) : 0
+  let discountMonths = launch ? Math.min(months, launch.months) : 0
+  let discount = launch ? pct(m(monthlyPrice) * discountMonths, launch.rate) : 0
+  let kind: DiscountKind | null = launch ? 'launch' : null
+  if (months >= ANNUAL_MONTHS && annualRate > 0) {
+    const annual = pct(full, annualRate)
+    if (annual > discount) {
+      discount = annual
+      discountMonths = months
+      kind = 'annual'
+    }
+  }
   const ht = full - discount
   const vat = pct(ht, vatRate)
-  return { full: d(full), discount: d(discount), ht: d(ht), vat: d(vat), ttc: d(ht + vat), discountMonths }
+  return { full: d(full), discount: d(discount), ht: d(ht), vat: d(vat), ttc: d(ht + vat), discountMonths, kind }
 }
 
 /** صفحة الشريك العمومية: مرجعه بحروف صغيرة («frn-0003») */
@@ -92,3 +145,66 @@ export const phoneLabel = (phone: string): string => (/^\d{8}$/.test(phone) ? `$
 
 /** بلا باك جارٍ يحضّر الشريك صفحته بهذا العدد من الصور؛ الباك يرفعه */
 export const FREE_PHOTOS = 3
+
+/**
+ * كم صورة يرفع الشريك اليوم. بباكٍ مدفوع: حدّ باكه. بلا باك أو على المستوى المجّاني:
+ * ما يحضّر به صفحته على الأقلّ — المجّاني قد يُظهر أقلّ، لكنّه لا يمنع التحضير.
+ */
+export const photoAllowance = (pack: { max_photos: number; is_free?: boolean } | null): number =>
+  pack && !pack.is_free ? pack.max_photos : Math.max(FREE_PHOTOS, pack?.max_photos ?? 0)
+
+// ───────────────────────────────────────────────── المتابعة: حتّى لا يُنسى أحد
+
+/** عدد الأيّام من `from` إلى `to` (تاريخان ISO)؛ سالب إن كان `to` قبل `from` */
+export const daysBetween = (from: string, to: string): number => {
+  const day = (iso: string) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)))
+  return Math.round((day(to) - day(from)) / 86_400_000)
+}
+
+/**
+ * أين يقف الشريك من الباك — وما الذي ينتظره من الفريق:
+ *   pending   حسابه ينتظر التفعيل: لا يظهر ولا يُشترك له قبله
+ *   requested طلب باكاً (أو تجديداً) من فضائه وينتظر اتّصالاً
+ *   ending    اشتراكه ينتهي داخل مهلة التنبيه، ولا اشتراك بعده
+ *   ended     كان له اشتراك وانتهى (أو أُوقف) ولا شيء جارٍ
+ *   never     مفعَّل، ولم يأخذ باكاً قطّ
+ * من له اشتراك جارٍ بعيد النهاية، أو اشتراك مبرمج بعد الجاري، لا يُتابَع: null.
+ */
+export const FOLLOWUP_KINDS = ['requested', 'ending', 'pending', 'ended', 'never'] as const
+export type FollowupKind = (typeof FOLLOWUP_KINDS)[number]
+
+export function followupOf(
+  partner: { status: string; requested_pack: string | null },
+  subscriptions: readonly { status: string; starts_on: string; ends_on: string }[],
+  today: string,
+  noticeDays: number
+): { kind: FollowupKind; date: string | null } | null {
+  if (partner.status === 'pending') return { kind: 'pending', date: null }
+  if (partner.status !== 'active') return null
+  const live = subscriptions.filter((s) => s.status === 'active')
+  // آخر يوم مغطّى باشتراك جارٍ أو مبرمج
+  const coveredUntil = live.filter((s) => s.ends_on > today).reduce<string | null>((max, s) => (max === null || s.ends_on > max ? s.ends_on : max), null)
+  if (partner.requested_pack) return { kind: 'requested', date: coveredUntil }
+  if (coveredUntil) return daysBetween(today, coveredUntil) <= noticeDays ? { kind: 'ending', date: coveredUntil } : null
+  if (subscriptions.length === 0) return { kind: 'never', date: null }
+  const lastEnd = subscriptions.reduce<string | null>((max, s) => (max === null || s.ends_on > max ? s.ends_on : max), null)
+  return { kind: 'ended', date: lastEnd }
+}
+
+/**
+ * ما يُقال للشريك نفسه عن اشتراكه: يقرب من نهايته (داخل المهلة، ولا اشتراك مبرمج بعده)،
+ * أو انتهى ولا شيء جارٍ. اشتراكٌ أوقفته الإدارة بسبب لا يُعرض عليه «انتهى»: السبب قيل له.
+ */
+export type Renewal = { kind: 'soon'; date: string; daysLeft: number; pack_code: string } | { kind: 'ended'; date: string; pack_code: string }
+
+export function renewalOf(subscriptions: readonly { status: string; pack_code: string; starts_on: string; ends_on: string }[], today: string, noticeDays: number): Renewal | null {
+  const live = subscriptions.filter((s) => s.status === 'active')
+  const latest = (rows: typeof live) => rows.reduce<(typeof live)[number] | null>((max, s) => (max === null || s.ends_on > max.ends_on ? s : max), null)
+  const covering = latest(live.filter((s) => s.ends_on > today))
+  if (covering) {
+    const daysLeft = daysBetween(today, covering.ends_on)
+    return daysLeft <= noticeDays ? { kind: 'soon', date: covering.ends_on, daysLeft, pack_code: covering.pack_code } : null
+  }
+  const last = latest(live)
+  return last ? { kind: 'ended', date: last.ends_on, pack_code: last.pack_code } : null
+}

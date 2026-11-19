@@ -2,6 +2,7 @@ import Shell from '@/components/Shell'
 import type { NavItem } from '@/components/NavLinks'
 import { requireStaff } from '@/lib/auth'
 import { countArticlesToDecide } from '@/lib/choice-queries'
+import { countPackFollowup } from '@/lib/partner-queries'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { countPendingEstimates, countPendingPrices, countPendingRequests, countPendingResets, countRequestsToDecide } from '@/lib/queries'
 import { countModelProposals } from '@/lib/model-queries'
@@ -50,7 +51,9 @@ export default async function AdminLayout({
   }
   if (has('suppliers.read')) {
     items.push({ href: `${base}/fournisseurs`, label: t.nav.suppliers })
-    items.push({ href: `${base}/packs`, label: t.nav.packs })
+    // من ينتظر اتّصالاً بخصوص باكه (طلب، نهاية قريبة، حساب ينتظر التفعيل): الرقم على القائمة
+    const followup = await countPackFollowup()
+    items.push({ href: `${base}/packs`, label: t.nav.packs, badge: followup || undefined })
     const articles = has('suppliers.manage') ? await countArticlesToDecide() : 0
     items.push({ href: `${base}/choix`, label: t.nav.choicesAdmin, badge: articles || undefined })
   }

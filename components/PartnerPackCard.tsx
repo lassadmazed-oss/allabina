@@ -1,11 +1,11 @@
 import Link from 'next/link'
 import { Banner, Card, Empty, Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
-import { cancelSubscriptionAction, setPartnerTradeAction, subscribePartnerAction } from '@/lib/actions/partners'
-import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
+import { addPartnerFollowupAction, cancelSubscriptionAction, setPartnerTradeAction, subscribePartnerAction } from '@/lib/actions/partners'
+import { formatDate, formatMoney, formatPercent, formatQuantity, ltr } from '@/lib/format'
 import { todayIso } from '@/lib/form'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
-import { getInvoices, getLaunchOffer, getPacks, getSubscriptions } from '@/lib/partner-queries'
-import { SUBSCRIPTION_MONTHS, TRADES, isRunning, launchLeft, launchOpen, partnerSlug } from '@/lib/partners'
+import { getFollowups, getInvoices, getLaunchOffer, getPackSettings, getPacks, getSubscriptions } from '@/lib/partner-queries'
+import { SUBSCRIPTION_MONTHS, TRADES, isRunning, launchLeft, launchOpen, packFits, partnerSlug } from '@/lib/partners'
 
 /**
  * بطاقة «الباك والاشتراك» في صفحة الشريك عند الإدارة.
@@ -24,12 +24,20 @@ export default async function PartnerPackCard({
   locale: Locale
   t: Dict
 }) {
-  const [packs, subscriptions, invoices, offer] = await Promise.all([getPacks(false), getSubscriptions(supplier.id), getInvoices({ supplierId: supplier.id }), getLaunchOffer()])
+  const [packs, subscriptions, invoices, offer, settings, followups] = await Promise.all([
+    getPacks(false),
+    getSubscriptions(supplier.id),
+    getInvoices({ supplierId: supplier.id }),
+    getLaunchOffer(),
+    getPackSettings(),
+    getFollowups(supplier.id),
+  ])
   const p = t.partners
   const today = todayIso()
   const running = subscriptions.find((s) => isRunning(s, today)) ?? null
   const packName = (code: string) => nameOf(locale, packs.find((x) => x.code === code)) || code
-  const active = packs.filter((x) => x.is_active)
+  // يُشترك في باكٍ مدفوع، معروضٍ لمهنة هذا الشريك. المجّاني لا اشتراك فيه: يُعطى بلا طلب.
+  const active = packs.filter((x) => x.is_active && !x.is_free && packFits(x, supplier.trade))
   const firstTime = subscriptions.length === 0
   const invoiceOf = (subscriptionId: string) => invoices.find((i) => i.subscription_id === subscriptionId)
   const tone = { issued: 'amber', paid: 'green', cancelled: 'red' } as const
@@ -120,6 +128,11 @@ export default async function PartnerPackCard({
                     <span className="num">{formatQuantity(launchLeft(offer))}</span>
                   </p>
                 )}
+                {settings.annual_discount_rate > 0 && (
+                  <p id="annual-hint" className="text-xs text-ink-soft sm:col-span-3">
+                    {p.annualOffer} <span className="num font-bold">{formatPercent(settings.annual_discount_rate)}</span>
+                  </p>
+                )}
                 <div className="sm:col-span-3">
                   <button type="submit" className={btnPrimary}>
                     {p.subscribe}
@@ -127,6 +140,33 @@ export default async function PartnerPackCard({
                 </div>
               </form>
             ))}
+        </div>
+
+        <div id="followups" className="mt-5">
+          <h3 className="mb-2 text-xs font-semibold text-muted">{p.fuHistory}</h3>
+          {editable && (
+            <form action={addPartnerFollowupAction} className="mb-2 flex items-center gap-1.5">
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="supplier_id" value={supplier.id} />
+              <input name="note" required minLength={2} maxLength={500} aria-label={p.fuNote} placeholder={p.fuNote} className={`${inputCls} min-w-0 flex-1`} />
+              <button type="submit" className={`${btnPrimary} ${btnSmall} shrink-0`}>
+                {p.fuSave}
+              </button>
+            </form>
+          )}
+          {followups.length === 0 ? (
+            <p className="text-sm text-muted">{p.fuNone}</p>
+          ) : (
+            <ul className="grid gap-1.5">
+              {followups.map((f) => (
+                <li key={f.id} className="rounded-lg bg-canvas px-3 py-2 text-sm text-ink">
+                  <span className="num text-xs text-muted">{formatDate(f.created_at)}</span>
+                  {f.author && <span className="ms-2 text-xs text-muted">{f.author}</span>}
+                  <span className="mt-0.5 block">{f.note}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         <h3 className="mt-5 mb-2 text-xs font-semibold text-muted">{p.history}</h3>

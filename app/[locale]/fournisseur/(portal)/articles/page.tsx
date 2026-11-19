@@ -3,7 +3,7 @@ import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhos
 import { saveArticleAction, setArticleArchivedAction } from '@/lib/actions/articles'
 import { requireSupplier } from '@/lib/auth'
 import { coversOf, getChoiceCategories, getMyArticles } from '@/lib/choice-queries'
-import { FREE_ARTICLES } from '@/lib/choices'
+import { articleAllowance } from '@/lib/choices'
 import { formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getRunningPack } from '@/lib/partner-queries'
@@ -32,7 +32,7 @@ export default async function MyArticlesPage({
 
   const [articles, categories, pack] = await Promise.all([getMyArticles(session.supplierId), getChoiceCategories(false), getRunningPack(session.supplierId)])
   const covers = await coversOf(articles.map((a) => a.id))
-  const allowed = pack?.max_articles ?? FREE_ARTICLES
+  const allowed = articleAllowance(pack)
   const shown = articles.filter((a) => a.status !== 'archived').length
   const category = (code: string) => categories.find((x) => x.code === code)
   const tone = { pending: 'amber', published: 'green', refused: 'red', archived: 'gray' } as const

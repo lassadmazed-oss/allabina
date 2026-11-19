@@ -5,7 +5,7 @@ import { requireSupplier } from '@/lib/auth'
 import { formatQuantity } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getMyLogo, getPartnerMedia, getRunningPack } from '@/lib/partner-queries'
-import { FREE_PHOTOS, SPECIALTIES, TRADES, partnerSlug } from '@/lib/partners'
+import { SPECIALTIES, TRADES, partnerSlug, photoAllowance } from '@/lib/partners'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -37,7 +37,7 @@ export default async function PartnerVitrinePage({
   ])
   const isArchitect = supplier?.trade === 'architecte'
   const mySpecialties = new Set((supplier?.specialties as string[] | undefined) ?? [])
-  const allowed = pack?.max_photos ?? FREE_PHOTOS
+  const allowed = photoAllowance(pack)
   const visible = !!pack
 
   return (
@@ -56,6 +56,14 @@ export default async function PartnerVitrinePage({
       <Flash ok={sp.ok} err={sp.err} t={t} />
       <div className="mb-5">
         <Banner tone={visible ? 'ok' : 'warn'}>{visible ? p.visible : p.notVisible}</Banner>
+        {pack?.is_free && (
+          <p id="free-level" className="mt-2 text-sm text-ink-soft">
+            {p.freeYours}{' '}
+            <Link href={`/${locale}/fournisseur/abonnement`} className="font-semibold text-brand underline underline-offset-4">
+              {p.freeUpgrade}
+            </Link>
+          </p>
+        )}
         {!visible && (
           <p className="mt-2">
             <Link href={`/${locale}/fournisseur/abonnement`} className="text-sm font-semibold text-brand underline underline-offset-4">

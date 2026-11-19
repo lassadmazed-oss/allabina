@@ -1,9 +1,12 @@
 import Link from 'next/link'
+import PartnerSteps from '@/components/PartnerSteps'
+import RenewalNotice from '@/components/RenewalNotice'
 import { Card, Empty, PageHeader, Stat, btnGhost, btnSmall } from '@/components/ui'
 import { markSupplierNotificationsReadAction } from '@/lib/actions/portal'
 import { requireSupplier } from '@/lib/auth'
 import { formatDate, formatNumber, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
+import { getRenewalState } from '@/lib/partner-queries'
 import { sb } from '@/lib/supabase'
 import { getOrdersFor, getRfqsFor, isRfqOpen } from '@/lib/supplier-rfq'
 
@@ -29,7 +32,7 @@ export default async function SupplierDashboard({ params }: { params: Promise<{ 
     return count ?? 0
   }
 
-  const [{ count: products }, pending, validated, refused, rfqs, orders, { data: notificationData }] = await Promise.all([
+  const [{ count: products }, pending, validated, refused, rfqs, orders, { data: notificationData }, renewal] = await Promise.all([
     sb().from('supplier_products').select('id', { count: 'exact', head: true }).eq('supplier_id', session.supplierId),
     priceCount('pending'),
     priceCount('validated'),
@@ -37,6 +40,7 @@ export default async function SupplierDashboard({ params }: { params: Promise<{ 
     getRfqsFor(session.supplierId),
     getOrdersFor(session.supplierId),
     sb().from('notifications').select('id, kind, payload, read_at, created_at').eq('user_id', session.userId).order('created_at', { ascending: false }).limit(10),
+    getRenewalState(session.supplierId),
   ])
   const awaiting = rfqs.filter((r) => isRfqOpen(r.status) && !r.quote).length
   const ordersOpen = orders.filter((o) => o.status === 'sent' || o.status === 'partially_received').length
@@ -51,6 +55,8 @@ export default async function SupplierDashboard({ params }: { params: Promise<{ 
   return (
     <>
       <PageHeader title={`${t.portal.dashboardTitle} — ${session.fullName}`} />
+      <RenewalNotice state={renewal} locale={locale} t={t} />
+      <PartnerSteps supplierId={session.supplierId} status={session.supplierStatus} locale={locale} t={t} />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Stat value={formatNumber(awaiting)} label={t.portal.rfqAwaiting} tone="gold" href={`${base}/demandes`} />
         <Stat value={formatNumber(ordersOpen)} label={t.portal.ordersOpen} href={`${base}/commandes`} />

@@ -10,6 +10,7 @@ export default function SignupForm({
   errors,
   governorates,
   trades,
+  defaultTrade = 'materiaux',
 }: {
   locale: string
   labels: {
@@ -28,6 +29,8 @@ export default function SignupForm({
   governorates: { code: string; name: string }[]
   /** المهن: معماري، نجارة، إنارة… — الشريك يختار مهنته من أوّل يوم */
   trades: { code: string; name: string }[]
+  /** المهنة المقترحة: من جاء من باكات المعماريين يجد «معماري» مختارة */
+  defaultTrade?: string
 }) {
   const [state, action, pending] = useActionState<SignupState, FormData>(supplierSignupAction, {})
   const v = state.values
@@ -40,7 +43,7 @@ export default function SignupForm({
         <input id="su-company" name="company" required defaultValue={v?.company ?? ''} className={inputCls} />
       </Field>
       <Field label={labels.trade}>
-        <select id="su-trade" name="trade" required defaultValue={v?.trade ?? 'materiaux'} className={inputCls}>
+        <select id="su-trade" name="trade" required defaultValue={v?.trade ?? defaultTrade} className={inputCls}>
           {trades.map((x) => (
             <option key={x.code} value={x.code}>
               {x.name}

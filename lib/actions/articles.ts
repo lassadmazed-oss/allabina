@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireStaff, requireSupplier } from '@/lib/auth'
 import { getMyArticle } from '@/lib/choice-queries'
-import { FREE_ARTICLES, MAX_ARTICLE_PHOTOS } from '@/lib/choices'
+import { MAX_ARTICLE_PHOTOS, articleAllowance } from '@/lib/choices'
 import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
@@ -66,7 +66,7 @@ export async function saveArticleAction(form: FormData): Promise<void> {
     getRunningPack(session.supplierId),
     sb().from('partner_articles').select('id', { count: 'exact', head: true }).eq('supplier_id', session.supplierId).neq('status', 'archived'),
   ])
-  if ((count ?? 0) >= (pack?.max_articles ?? FREE_ARTICLES)) redirect(withFlash(base, 'err', 'article_limit'))
+  if ((count ?? 0) >= articleAllowance(pack)) redirect(withFlash(base, 'err', 'article_limit'))
 
   const { data, error } = await sb().from('partner_articles').insert({ ...payload, supplier_id: session.supplierId }).select('id, ref').single()
   if (error || !data) redirect(withFlash(base, 'err', 'generic'))
@@ -92,7 +92,7 @@ export async function setArticleArchivedAction(form: FormData): Promise<void> {
       getRunningPack(session.supplierId),
       sb().from('partner_articles').select('id', { count: 'exact', head: true }).eq('supplier_id', session.supplierId).neq('status', 'archived'),
     ])
-    if ((count ?? 0) >= (pack?.max_articles ?? FREE_ARTICLES)) redirect(withFlash(base, 'err', 'article_limit'))
+    if ((count ?? 0) >= articleAllowance(pack)) redirect(withFlash(base, 'err', 'article_limit'))
   }
   const { error } = await sb()
     .from('partner_articles')

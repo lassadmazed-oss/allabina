@@ -1,6 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
-import { isSpecialty, isTrade, type LaunchOffer, type Pack, type Trade } from '@/lib/partners'
+import { todayIso } from '@/lib/form'
+import { followupOf, isRunning, isSpecialty, isTrade, packFits, renewalOf, type FollowupKind, type LaunchOffer, type Pack, type Renewal, type Trade } from '@/lib/partners'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -11,10 +12,10 @@ import { sb } from '@/lib/supabase'
 const num = (v: unknown): number => Number(v ?? 0)
 
 export const getPacks = cache(async (activeOnly = true): Promise<Pack[]> => {
-  let query = sb().from('packs').select('code, name_ar, name_fr, monthly_price, max_photos, max_articles, shows_phone, featured, sort, is_active').order('sort')
+  let query = sb().from('packs').select('code, name_ar, name_fr, monthly_price, max_photos, max_articles, shows_phone, featured, sort, is_active, is_free, trades').order('sort')
   if (activeOnly) query = query.eq('is_active', true)
   const { data } = await query
-  return ((data ?? []) as Pack[]).map((p) => ({ ...p, monthly_price: num(p.monthly_price) }))
+  return ((data ?? []) as Pack[]).map((p) => ({ ...p, monthly_price: num(p.monthly_price), is_free: !!p.is_free, trades: p.trades && p.trades.length > 0 ? p.trades : null }))
 })
 
 export type PackSettings = {
@@ -25,10 +26,14 @@ export type PackSettings = {
   seller_name: string | null
   seller_tax_id: string | null
   seller_address: string | null
+  /** تخفيض الاشتراك السنوي (%): صفر = لا تخفيض ولا إعلان */
+  annual_discount_rate: number
+  /** كم يوماً قبل نهاية الاشتراك يُنبَّه الشريك والفريق */
+  renewal_notice_days: number
 }
 
 export const getPackSettings = cache(async (): Promise<PackSettings> => {
-  const { data } = await sb().from('pack_settings').select('launch_slots, launch_discount_rate, launch_months, vat_rate, seller_name, seller_tax_id, seller_address').maybeSingle()
+  const { data } = await sb().from('pack_settings').select('launch_slots, launch_discount_rate, launch_months, vat_rate, seller_name, seller_tax_id, seller_address, annual_discount_rate, renewal_notice_days').maybeSingle()
   return {
     launch_slots: num(data?.launch_slots ?? 100),
     launch_discount_rate: num(data?.launch_discount_rate),
@@ -37,6 +42,8 @@ export const getPackSettings = cache(async (): Promise<PackSettings> => {
     seller_name: (data?.seller_name as string | null) ?? null,
     seller_tax_id: (data?.seller_tax_id as string | null) ?? null,
     seller_address: (data?.seller_address as string | null) ?? null,
+    annual_discount_rate: num(data?.annual_discount_rate),
+    renewal_notice_days: num(data?.renewal_notice_days ?? 30),
   }
 })
 
@@ -61,7 +68,9 @@ export type PartnerCard = {
   featured: boolean
   max_photos: number
   max_articles: number
-  ends_on: string
+  /** null على المستوى المجّاني: لا اشتراك، فلا نهاية */
+  ends_on: string | null
+  is_free: boolean
   /** للمعماري: ما يتقنه، سنوات خبرته، ورقم ترسيمه بالهيئة */
   specialties: string[]
   experience_years: number | null
@@ -72,7 +81,7 @@ export type PartnerCard = {
   cover: string | null
 }
 
-const DIRECTORY = 'supplier_id, ref, company_name, trade, presentation, governorate_code, address, website, phone, pack_code, featured, max_photos, max_articles, pack_sort, ends_on, specialties, experience_years, order_number, logo_media_id'
+const DIRECTORY = 'supplier_id, ref, company_name, trade, presentation, governorate_code, address, website, phone, pack_code, featured, max_photos, max_articles, pack_sort, ends_on, is_free, specialties, experience_years, order_number, logo_media_id'
 
 async function withCovers(rows: Omit<PartnerCard, 'cover'>[]): Promise<PartnerCard[]> {
   if (rows.length === 0) return []
@@ -245,8 +254,107 @@ export async function countNewLeads(supplierId: string): Promise<number> {
   return count ?? 0
 }
 
-/** الباك الجاري لشريك، أو null — من النظرة نفسها التي تقرّر الظهور */
-export async function getRunningPack(supplierId: string): Promise<{ pack_code: string; max_photos: number; max_articles: number; ends_on: string } | null> {
-  const { data } = await sb().from('partner_directory').select('pack_code, max_photos, max_articles, ends_on').eq('supplier_id', supplierId).maybeSingle()
-  return (data as { pack_code: string; max_photos: number; max_articles: number; ends_on: string } | null) ?? null
+export type RunningPack = { pack_code: string; max_photos: number; max_articles: number; ends_on: string | null; is_free: boolean }
+
+/**
+ * المستوى الذي يظهر به شريك اليوم، أو null إن كان لا يظهر — من النظرة نفسها التي تقرّر الظهور.
+ * باكٌ مدفوع جارٍ، أو المستوى المجّاني إن كان مشغَّلاً (وعندها `ends_on` فارغ).
+ */
+export async function getRunningPack(supplierId: string): Promise<RunningPack | null> {
+  const { data } = await sb().from('partner_directory').select('pack_code, max_photos, max_articles, ends_on, is_free').eq('supplier_id', supplierId).maybeSingle()
+  return (data as RunningPack | null) ?? null
+}
+
+// ───────────────────────────────────────────────── المتابعة: حتّى لا يُنسى أحد
+
+export type Followup = { id: string; note: string; created_at: string; author: string | null }
+
+/** ما كتبه الفريق عن اتّصالاته بشريك، الأحدث أوّلاً */
+export async function getFollowups(supplierId: string): Promise<Followup[]> {
+  const { data } = await sb().from('partner_followups').select('id, note, created_at, users(full_name)').eq('supplier_id', supplierId).order('created_at', { ascending: false }).limit(30)
+  type Row = { id: string; note: string; created_at: string; users: { full_name: string } | null }
+  return ((data ?? []) as unknown as Row[]).map((r) => ({ id: r.id, note: r.note, created_at: r.created_at, author: r.users?.full_name ?? null }))
+}
+
+export type FollowupRow = {
+  id: string
+  ref: string
+  company_name: string
+  trade: string
+  phone: string | null
+  created_at: string
+  requested_pack: string | null
+  pack_requested_at: string | null
+  kind: FollowupKind
+  /** نهاية ما يغطّيه اشتراكه (ending / requested) أو آخر نهاية (ended) */
+  date: string | null
+  /** الباك الجاري اليوم، إن وُجد */
+  pack_code: string | null
+  lastNote: { note: string; created_at: string } | null
+}
+
+/**
+ * من ينتظر شيئاً من الفريق — القاعدة في `followupOf`، وهنا القراءة وحدها.
+ * الحسابات الموقوفة خارج المتابعة.
+ */
+export async function getPackFollowup(noticeDays: number): Promise<FollowupRow[]> {
+  const [{ data: supplierData }, { data: subData }, { data: noteData }] = await Promise.all([
+    sb().from('suppliers').select('id, ref, company_name, trade, phone, status, created_at, requested_pack, pack_requested_at').in('status', ['pending', 'active']).order('created_at', { ascending: false }).limit(1000),
+    sb().from('partner_subscriptions').select('supplier_id, pack_code, status, starts_on, ends_on').limit(5000),
+    sb().from('partner_followups').select('supplier_id, note, created_at').order('created_at', { ascending: false }).limit(2000),
+  ])
+  type Sub = { supplier_id: string; pack_code: string; status: string; starts_on: string; ends_on: string }
+  const subs = new Map<string, Sub[]>()
+  for (const x of (subData ?? []) as Sub[]) subs.set(x.supplier_id, [...(subs.get(x.supplier_id) ?? []), x])
+  const notes = new Map<string, { note: string; created_at: string }>()
+  for (const n of (noteData ?? []) as { supplier_id: string; note: string; created_at: string }[]) if (!notes.has(n.supplier_id)) notes.set(n.supplier_id, { note: n.note, created_at: n.created_at })
+
+  const today = todayIso()
+  type Supplier = Omit<FollowupRow, 'kind' | 'date' | 'pack_code' | 'lastNote'> & { status: string }
+  const rows: FollowupRow[] = []
+  for (const sup of (supplierData ?? []) as Supplier[]) {
+    const mine = subs.get(sup.id) ?? []
+    const state = followupOf(sup, mine, today, noticeDays)
+    if (!state) continue
+    const { status: _status, ...rest } = sup
+    void _status
+    rows.push({ ...rest, kind: state.kind, date: state.date, pack_code: mine.find((x) => isRunning(x, today))?.pack_code ?? null, lastNote: notes.get(sup.id) ?? null })
+  }
+  return rows
+}
+
+export type RenewalState = {
+  renewal: Renewal | null
+  /** طلب باكاً (أو تجديداً) وينتظر اتّصال الفريق */
+  requested: boolean
+  /** الباك الذي يُجدَّد ما زال معروضاً لمهنته: الزرّ يطلبه مباشرةً */
+  canRenew: boolean
+  /** يظهر اليوم بالمستوى المجّاني */
+  onFree: boolean
+}
+
+/** ما يُقال للشريك عن اشتراكه في فضائه (لوحته وصفحة اشتراكه) — القاعدة في `renewalOf` */
+export async function getRenewalState(supplierId: string): Promise<RenewalState> {
+  const [subscriptions, settings, packs, running, { data: supplier }] = await Promise.all([
+    getSubscriptions(supplierId),
+    getPackSettings(),
+    getPacks(),
+    getRunningPack(supplierId),
+    sb().from('suppliers').select('requested_pack, trade').eq('id', supplierId).maybeSingle(),
+  ])
+  const renewal = renewalOf(subscriptions, todayIso(), settings.renewal_notice_days)
+  const pack = renewal ? packs.find((x) => x.code === renewal.pack_code) : undefined
+  return {
+    renewal,
+    requested: !!supplier?.requested_pack,
+    canRenew: !!pack && !pack.is_free && packFits(pack, (supplier?.trade as string | undefined) ?? null),
+    onFree: !!running?.is_free,
+  }
+}
+
+/** كم شريكاً ينتظر الفريقَ اليوم: طلب باكاً، يقرب اشتراكه من نهايته، أو حسابه ينتظر التفعيل */
+export async function countPackFollowup(): Promise<number> {
+  const settings = await getPackSettings()
+  const rows = await getPackFollowup(settings.renewal_notice_days)
+  return rows.filter((r) => r.kind === 'requested' || r.kind === 'ending' || r.kind === 'pending').length
 }

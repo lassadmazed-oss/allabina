@@ -3,7 +3,7 @@ import { AlreadyIn } from '@/components/AccountGate'
 import SignupForm from '@/components/SignupForm'
 import { getSession } from '@/lib/auth'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { TRADES } from '@/lib/partners'
+import { TRADES, isTrade } from '@/lib/partners'
 import { getGovernorates } from '@/lib/queries'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -11,8 +11,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 /** تسجيل مزوّد (§2.3): الحساب يُنشأ «ينتظر التفعيل»، والإدارة تفعّله بعد التثبّت */
-export default async function SupplierSignupPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function SupplierSignupPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ metier?: string }> }) {
   const locale = toLocale((await params).locale)
+  const metier = (await searchParams).metier
   const t = getDict(locale)
 
   const session = await getSession()
@@ -44,6 +45,7 @@ export default async function SupplierSignupPage({ params }: { params: Promise<{
               trade: t.partners.trade,
             }}
             trades={TRADES.map((x) => ({ code: x, name: t.partners.trades[x] }))}
+            defaultTrade={metier && isTrade(metier) ? metier : undefined}
             errors={t.err}
             governorates={governorates.map((g) => ({ code: g.code, name: nameOf(locale, g) }))}
           />

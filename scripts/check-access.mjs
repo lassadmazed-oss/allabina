@@ -126,6 +126,9 @@ const PAGES = [
   // «طريقتان للبناء» عمومية
   ['/ar/methodes', { ...ALL_STAFF, fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
   ['/ar/methodes/bloc', { direction: 'ok', fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
+  // الباكات عمومية؛ «اشتراكي وفواتيري» في فضاء الشريك وحده
+  ['/ar/packs', { direction: 'ok', fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
+  ['/ar/fournisseur/abonnement', { ...only(), fournisseur: 'ok', citoyen: 'forbidden', anonyme: 'login' }],
   // دليل المعماريين وصفحة التمويل عموميان؛ «تصاميمي» في فضاء الشريك وحده
   ['/ar/architectes', { ...ALL_STAFF, fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
   ['/ar/financement', { ...ALL_STAFF, fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],

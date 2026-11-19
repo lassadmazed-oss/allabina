@@ -92,7 +92,7 @@ export default function PackInvoiceDoc({ invoice, settings, locale, t }: { invoi
           {invoice.discount_amount > 0 && (
             <tr>
               <td className={cell} colSpan={3}>
-                {p.discount}
+                {sub && !sub.launch_offer ? p.discountAnnual : p.discount}
                 {sub && sub.discount_months > 0 && (
                   <span className="num ms-2 text-xs text-muted">
                     {ltr(`${formatQuantity(Number(sub.discount_rate))} %`)} × {formatQuantity(sub.discount_months)} {p.monthsUnit}
