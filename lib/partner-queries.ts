@@ -30,10 +30,14 @@ export type PackSettings = {
   annual_discount_rate: number
   /** كم يوماً قبل نهاية الاشتراك يُنبَّه الشريك والفريق */
   renewal_notice_days: number
+  /** زرّ إيقاف الإيميل: مطفأً تُسجَّل الرسائل ولا تُبعث */
+  emails_enabled: boolean
+  /** بريد الفريق: تصله التنبيهات، وإليه يجيب الشريك */
+  team_email: string | null
 }
 
 export const getPackSettings = cache(async (): Promise<PackSettings> => {
-  const { data } = await sb().from('pack_settings').select('launch_slots, launch_discount_rate, launch_months, vat_rate, seller_name, seller_tax_id, seller_address, annual_discount_rate, renewal_notice_days').maybeSingle()
+  const { data } = await sb().from('pack_settings').select('launch_slots, launch_discount_rate, launch_months, vat_rate, seller_name, seller_tax_id, seller_address, annual_discount_rate, renewal_notice_days, emails_enabled, team_email').maybeSingle()
   return {
     launch_slots: num(data?.launch_slots ?? 100),
     launch_discount_rate: num(data?.launch_discount_rate),
@@ -44,6 +48,8 @@ export const getPackSettings = cache(async (): Promise<PackSettings> => {
     seller_address: (data?.seller_address as string | null) ?? null,
     annual_discount_rate: num(data?.annual_discount_rate),
     renewal_notice_days: num(data?.renewal_notice_days ?? 30),
+    emails_enabled: data?.emails_enabled !== false,
+    team_email: (data?.team_email as string | null) ?? null,
   }
 })
 

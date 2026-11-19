@@ -2,7 +2,7 @@ import 'server-only'
 import { cache } from 'react'
 import { pickMethod, type ConstructionMethod } from '@/lib/construction'
 import { getConstructionMethods } from '@/lib/construction-queries'
-import { HOUSING_TYPES, STAGES, canSimulate, cleanInput, isStage, simulate, stageReady, type HousingType, type SimInput, type SimOption, type SimParams, type SimRates, type SimResult, type Stage } from '@/lib/simulator'
+import { HOUSING_TYPES, PUBLIC_STAGES, canSimulate, cleanInput, isStage, simulate, stageReady, type HousingType, type SimInput, type SimOption, type SimParams, type SimRates, type SimResult, type Stage } from '@/lib/simulator'
 import { sb } from '@/lib/supabase'
 
 /** إعدادات المحاكي من القاعدة — نفس القراءة للصفحة العمومية، للحفظ، وللوحة الإدارة */
@@ -38,9 +38,12 @@ export const getSimulatorConfig = cache(async (): Promise<SimulatorConfig> => {
   }
 })
 
-/** المراحل التي لها أسعار، بترتيبها. `open`: منشور، أو معاينة لمن يدير الإعدادات */
+/**
+ * المراحل المعروضة التي لها أسعار، بترتيبها. `open`: منشور، أو معاينة لمن يدير الإعدادات.
+ * «تشطيب كامل» ليس منها: ثمن التشطيبات من اختيارات صاحب الدار (PUBLIC_STAGES).
+ */
 export const readyStages = (config: SimulatorConfig, open: boolean): Stage[] =>
-  canSimulate(open, config.rates) ? STAGES.filter((stage) => stageReady(stage, config.rates)) : []
+  canSimulate(open, config.rates) ? PUBLIC_STAGES.filter((stage) => stageReady(stage, config.rates)) : []
 
 export type SimulationRun =
   | {
@@ -74,9 +77,9 @@ export async function runSimulation(
 
   const ready = readyStages(config, config.settings.published || preview)
   if (ready.length === 0) return { ok: false, reason: 'unpublished' }
-  // رابط قديم بلا مرحلة (كان يحمل مستوى التشطيب): أتمّ مرحلة لها أسعار
+  // رابط قديم بلا مرحلة، أو يحمل «تشطيب كامل» الذي لم يعد يُعرض: أتمّ مرحلة معروضة لها أسعار
   const asked = String(raw.stage ?? '')
-  const stage = asked === '' ? ready[ready.length - 1] : isStage(asked) && ready.includes(asked) ? asked : null
+  const stage = asked === '' || asked === 'fini' ? ready[ready.length - 1] : isStage(asked) && ready.includes(asked) ? asked : null
   if (!stage) return { ok: false, reason: 'invalid' }
 
   const options = config.options.filter((o) => o.is_active)

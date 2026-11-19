@@ -8,6 +8,7 @@ import { isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { removeZone, replaceCategories, saveZone } from '@/lib/supplier-scope'
 import { sb } from '@/lib/supabase'
+import { emailPartnerActivated } from '@/lib/emails'
 
 /** المزوّدون من جهة الإدارة — كرّاس الشروط §4.1 */
 
@@ -79,6 +80,8 @@ export async function setSupplierStatusAction(form: FormData): Promise<void> {
     before: { status: before.status },
     after: { status: to },
   })
+  // أوّل تفعيل: ميلٌ يقول له ما الباقي ليظهر. إعادة تفعيل بعد إيقاف لا تُراسَل (مرّة واحدة لكلّ شريك)
+  if (to === 'active' && before.status === 'pending') await emailPartnerActivated(id, actor.userId)
   revalidatePath(base)
   redirect(withFlash(`${base}/${id}`, 'ok', to === 'active' ? 'supplier_activated' : 'supplier_suspended'))
 }

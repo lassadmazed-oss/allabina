@@ -93,18 +93,19 @@ export async function saveSimulatorRatesAction(form: FormData): Promise<void> {
   const taxMode = str(form, 'tax_mode') === 'ttc' ? 'ttc' : 'ht'
   if (floorExtra === null || margin === null) redirect(withFlash(page, 'err', 'rate_invalid'))
 
-  // ثلاثة أسعار للمتر، كلٌّ شاملٌ الموادّ واليد العاملة
+  // سعران للمتر، كلٌّ شاملٌ الموادّ واليد العاملة. سعر التشطيبات لم يعد يُكتب (ثمنها من اختيارات
+  // الحريف): النموذج لا يرسله، فيبقى المحفوظ كما هو — لا يُمحى رقم سبق أن كُتب
   const go = number(form, 'rate_go', MAX_M2)
   const so = number(form, 'rate_so', MAX_M2)
-  const fi = number(form, 'rate_fi', MAX_M2)
+  const fi = str(form, 'rate_fi') === '' ? config.rates.finitions_m2 : number(form, 'rate_fi', MAX_M2)
   if (go === null || so === null || fi === null) redirect(withFlash(page, 'err', 'amount_invalid'))
   const rates: SimRates = { gros_oeuvre_m2: go, second_oeuvre_m2: so, finitions_m2: fi }
 
   const factors = HOUSING_TYPES.map((type) => ({ housing_type: type, factor: parseDecimal(str(form, `factor_${type}`) || '1') }))
   if (factors.some((f) => f.factor === null || f.factor <= 0 || f.factor > 5)) redirect(withFlash(page, 'err', 'factor_invalid'))
 
-  // منشور؟ لا يُحفظ ما يترك قسماً بلا سعر: المواطن يرى المراحل الثلاث في نفس اللحظة
-  if (config.settings.published && !stageReady('fini', rates)) redirect(withFlash(page, 'err', 'simulator_incomplete'))
+  // منشور؟ لا يُحفظ ما يترك قسماً معروضاً بلا سعر: المواطن يرى المرحلتين في نفس اللحظة
+  if (config.settings.published && !stageReady('semi_fini', rates)) redirect(withFlash(page, 'err', 'simulator_incomplete'))
 
   const now = new Date().toISOString()
   const results = await Promise.all([
@@ -163,7 +164,7 @@ export async function publishSimulatorAction(form: FormData): Promise<void> {
 
   if (publish) {
     const config = await getSimulatorConfig()
-    if (!stageReady('fini', config.rates)) redirect(withFlash(page, 'err', 'simulator_incomplete'))
+    if (!stageReady('semi_fini', config.rates)) redirect(withFlash(page, 'err', 'simulator_incomplete'))
   }
 
   const { error } = await sb().from('simulator_settings').update({ published: publish, updated_by: actor.userId, updated_at: new Date().toISOString() }).eq('id', true)

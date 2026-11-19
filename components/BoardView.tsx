@@ -173,9 +173,6 @@ export default function BoardView({
         <p className="mt-1 text-xs text-ink-soft">
           {taxMode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt} · {t.sim.perM2}: <span className="num font-semibold">{formatMoney(totals.perM2, locale)}</span>
         </p>
-        <p className="mt-2 text-xs text-ink-soft">
-          {c.standardNote} <span className="num font-semibold">{formatMoney(totals.standardFini, locale)}</span>
-        </p>
         <p className="mt-3 rounded-lg bg-surface px-3 py-2 text-xs leading-6 text-ink-soft">{c.disclaimer}</p>
       </section>
     </div>

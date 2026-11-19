@@ -1,0 +1,380 @@
+import { formatDate, formatMoney, formatQuantity } from '@/lib/format'
+
+/**
+ * الإيميل — النصوص. كلّ رسالة تحمل ملخّصاً كاملاً لما تتحدّث عنه (الشركة، الباك، التواريخ،
+ * المبالغ…): من يقرؤها لا يحتاج أن يدخل المنصّة ليفهم. دوالّ صافية: لا قاعدة ولا شبكة.
+ *
+ * الأرقام لاتينية كما في الموقع. ولا رقم تجاري مكتوب هنا: كلّ ثمن وتاريخ يأتي من المعطيات.
+ * ولا رابط خلاص في أيّ رسالة: «الخلاص موش داخل المنصّة».
+ */
+
+export const EMAIL_KINDS = [
+  'partner.welcome',
+  'partner.activated',
+  'pack.requested',
+  'pack.subscribed',
+  'pack.ending',
+  'pack.ended',
+  'pack.reminder',
+  'team.partner_signup',
+  'team.pack_request',
+  'team.test',
+] as const
+export type EmailKind = (typeof EMAIL_KINDS)[number]
+export const isEmailKind = (v: string): v is EmailKind => (EMAIL_KINDS as readonly string[]).includes(v)
+
+export type EmailLocale = 'ar' | 'fr'
+
+export type EmailData = {
+  company: string
+  /** معرّف الشريك في القاعدة: لرابط ورقته عند الفريق */
+  supplierId?: string
+  ref?: string
+  /** اسم المهنة بلغة الرسالة */
+  trade?: string
+  email?: string
+  phone?: string | null
+  /** اسم الباك بلغة الرسالة */
+  pack?: string
+  monthlyPrice?: number
+  startsOn?: string
+  endsOn?: string
+  months?: number
+  invoiceRef?: string
+  discount?: number
+  amountHt?: number
+  amountVat?: number
+  amountTtc?: number
+  daysLeft?: number
+  /** انتهى اشتراكه ونزل إلى المستوى المجّاني (لا يغيب) */
+  onFree?: boolean
+  /** لماذا يُذكَّر: لم يأخذ باكاً قطّ، انتهى اشتراكه، أو يقرب من نهايته */
+  reminder?: 'never' | 'ended' | 'ending'
+}
+
+type Doc = { subject: string; intro: string[]; recap: [string, string][]; next: string[]; links: [string, string][] }
+type Words = Record<string, string>
+
+const AR: Words = {
+  brand: 'اللَّبنة',
+  hello: 'مرحباً',
+  team: 'فريق اللَّبنة',
+  footer: 'هذه رسالة من منصّة اللَّبنة. للاستفسار، أجب على هذه الرسالة أو اتّصل بفريق اللَّبنة.',
+  offPlatform: 'الخلاص خارج المنصّة: نقداً، بشيك أو بتحويل.',
+  company: 'الشركة',
+  ref: 'المرجع',
+  trade: 'المهنة',
+  login: 'البريد (اسم الدخول)',
+  phone: 'الهاتف',
+  account: 'حالة الحساب',
+  pending: 'ينتظر التفعيل',
+  active: 'مفعَّل',
+  pack: 'الباك',
+  monthly: 'الثمن للشهر (دون أداء)',
+  period: 'المدّة',
+  from: 'من',
+  to: 'إلى',
+  months: 'عدد الأشهر',
+  invoice: 'الفاتورة',
+  discount: 'التخفيض',
+  ht: 'المجموع دون أداء',
+  vat: 'الأداء على القيمة المضافة',
+  ttc: 'المجموع بالأداء',
+  endsOn: 'ينتهي يوم',
+  endedOn: 'انتهى يوم',
+  daysLeft: 'الأيّام الباقية',
+  linkSpace: 'ادخل لفضائك',
+  linkPacks: 'شوف الباكات',
+  linkPage: 'صفحتي للعموم',
+  linkSubscription: 'اشتراكي وفواتيري',
+  linkRenew: 'اطلب التجديد',
+  linkSheet: 'افتح ورقة الشريك',
+  linkBoard: 'لوحة المتابعة',
+  welcomeSubject: 'وصل تسجيلك في اللَّبنة — حسابك ينتظر التفعيل',
+  welcomeIntro: 'شكراً على تسجيل شركتك في منصّة اللَّبنة. هذا ملخّص ما سجّلناه:',
+  welcomeNext: 'فريق اللَّبنة يتثبّت من معطياتك ويتّصل بك. في الأثناء، تنجّم تحضّر صفحتك: تعريف بنشاطك وصور من أعمالك.',
+  activatedSubject: 'حسابك في اللَّبنة تفعّل',
+  activatedIntro: 'حساب شركتك تفعّل. باقي خطوتان لتظهر صفحتك للحرفاء:',
+  activatedStep1: '1. أكمل صفحتك: تعريف بنشاطك وصورة على الأقلّ.',
+  activatedStep2: '2. اختر باكاً من فضائك: فريق اللَّبنة يتّصل بك، والفاتورة تُسلَّم لك.',
+  requestedSubject: 'وصل طلبك: باك',
+  requestedIntro: 'وصلنا طلبك. هذا ملخّصه:',
+  requestedNext: 'فريق اللَّبنة يتّصل بك لتأكيد المدّة، ثمّ تُسلَّم لك الفاتورة.',
+  subscribedSubject: 'اشتراكك بدأ — باك',
+  subscribedIntro: 'سُجّل اشتراكك في منصّة اللَّبنة. هذا ملخّصه:',
+  subscribedNext: 'تنجّم تطبع فاتورتك من فضائك في أيّ وقت.',
+  endingSubject: 'اشتراكك في اللَّبنة ينتهي يوم',
+  endingIntro: 'اشتراكك يقرب من نهايته:',
+  endingNext: 'لتبقى صفحتك وقطعك ظاهرة للحرفاء، اطلب التجديد من فضائك: فريق اللَّبنة يتّصل بك.',
+  endedSubject: 'اشتراكك في اللَّبنة انتهى يوم',
+  endedIntro: 'اشتراكك انتهى:',
+  endedHidden: 'صفحتك وقطعك لم تعد ظاهرة للعموم. كلّ ما رفعته محفوظ.',
+  endedFree: 'رجعت صفحتك إلى المستوى المجّاني: ما زاد على حدوده محفوظ ولا يُعرض.',
+  endedNext: 'اطلب التجديد من فضائك ليرجع كلّه: فريق اللَّبنة يتّصل بك.',
+  reminderSubject: 'تذكير من اللَّبنة: صفحتك تنتظر باكاً',
+  reminderSubjectEnding: 'تذكير من اللَّبنة: اشتراكك يقرب من نهايته',
+  reminderSubjectEnded: 'تذكير من اللَّبنة: اشتراكك انتهى',
+  reminderNever: 'حساب شركتك مفعَّل في منصّة اللَّبنة، لكنّ صفحتك لا تظهر للحرفاء كما يجب: ينقصها باك.',
+  reminderEnded: 'اشتراكك انتهى، وصفحتك لم تعد تظهر للحرفاء كما كانت.',
+  reminderEnding: 'اشتراكك يقرب من نهايته.',
+  reminderNext: 'اختر الباك الذي يناسب نشاطك من فضائك، وفريق اللَّبنة يتّصل بك.',
+  teamSignupSubject: 'تسجيل جديد',
+  teamSignupIntro: 'شركة جديدة سجّلت في المنصّة وحسابها ينتظر التفعيل:',
+  teamSignupNext: 'تثبّت من معطياتها، اتّصل بها، ثمّ فعّل حسابها من ورقتها.',
+  teamRequestSubject: 'طلب باك',
+  teamRequestIntro: 'شريك طلب باكاً من فضائه وينتظر اتّصالاً:',
+  teamRequestNext: 'اتّصل به، أكّد المدّة، ثمّ اشترك له من ورقته: الفاتورة تخرج مع الاشتراك.',
+  testSubject: 'رسالة تجربة من منصّة اللَّبنة',
+  testIntro: 'هذه رسالة تجربة: إن وصلتك فالإيميل يخدم، والشركاء ستصلهم رسائل اللَّبنة.',
+}
+
+const FR: Words = {
+  brand: 'AL LABINA',
+  hello: 'Bonjour',
+  team: 'L’équipe AL LABINA',
+  footer: 'Ce message vous est envoyé par la plateforme AL LABINA. Pour toute question, répondez à ce message ou contactez l’équipe AL LABINA.',
+  offPlatform: 'Paiement hors plateforme : espèces, chèque ou virement.',
+  company: 'Entreprise',
+  ref: 'Référence',
+  trade: 'Métier',
+  login: 'E-mail (identifiant)',
+  phone: 'Téléphone',
+  account: 'État du compte',
+  pending: 'en attente d’activation',
+  active: 'activé',
+  pack: 'Pack',
+  monthly: 'Prix par mois (HT)',
+  period: 'Période',
+  from: 'du',
+  to: 'au',
+  months: 'Nombre de mois',
+  invoice: 'Facture',
+  discount: 'Remise',
+  ht: 'Total HT',
+  vat: 'TVA',
+  ttc: 'Total TTC',
+  endsOn: 'Se termine le',
+  endedOn: 'Terminé le',
+  daysLeft: 'Jours restants',
+  linkSpace: 'Ouvrir mon espace',
+  linkPacks: 'Voir les packs',
+  linkPage: 'Ma page publique',
+  linkSubscription: 'Mon abonnement et mes factures',
+  linkRenew: 'Demander le renouvellement',
+  linkSheet: 'Ouvrir la fiche du partenaire',
+  linkBoard: 'Tableau de suivi',
+  welcomeSubject: 'Votre inscription sur AL LABINA est enregistrée — compte en attente d’activation',
+  welcomeIntro: 'Merci d’avoir inscrit votre entreprise sur la plateforme AL LABINA. Voici le récapitulatif :',
+  welcomeNext: 'L’équipe AL LABINA vérifie vos informations et vous contacte. En attendant, vous pouvez préparer votre page : présentation de votre activité et photos de vos réalisations.',
+  activatedSubject: 'Votre compte AL LABINA est activé',
+  activatedIntro: 'Le compte de votre entreprise est activé. Il reste deux étapes pour que votre page soit visible des clients :',
+  activatedStep1: '1. Complétez votre page : présentation de votre activité et au moins une photo.',
+  activatedStep2: '2. Choisissez un pack depuis votre espace : l’équipe AL LABINA vous contacte et vous remet la facture.',
+  requestedSubject: 'Demande reçue : pack',
+  requestedIntro: 'Nous avons bien reçu votre demande. En voici le récapitulatif :',
+  requestedNext: 'L’équipe AL LABINA vous contacte pour confirmer la durée, puis vous remet la facture.',
+  subscribedSubject: 'Votre abonnement a commencé — pack',
+  subscribedIntro: 'Votre abonnement à la plateforme AL LABINA est enregistré. En voici le récapitulatif :',
+  subscribedNext: 'Vous pouvez imprimer votre facture depuis votre espace à tout moment.',
+  endingSubject: 'Votre abonnement AL LABINA se termine le',
+  endingIntro: 'Votre abonnement arrive à son terme :',
+  endingNext: 'Pour que votre page et vos articles restent visibles, demandez le renouvellement depuis votre espace : l’équipe AL LABINA vous contacte.',
+  endedSubject: 'Votre abonnement AL LABINA s’est terminé le',
+  endedIntro: 'Votre abonnement est terminé :',
+  endedHidden: 'Votre page et vos articles ne sont plus publics. Tout ce que vous avez déposé est conservé.',
+  endedFree: 'Votre page est revenue au niveau gratuit : ce qui dépasse ses limites est conservé mais n’est plus affiché.',
+  endedNext: 'Demandez le renouvellement depuis votre espace pour tout retrouver : l’équipe AL LABINA vous contacte.',
+  reminderSubject: 'Rappel AL LABINA : votre page attend un pack',
+  reminderSubjectEnding: 'Rappel AL LABINA : votre abonnement arrive à son terme',
+  reminderSubjectEnded: 'Rappel AL LABINA : votre abonnement est terminé',
+  reminderNever: 'Le compte de votre entreprise est activé sur la plateforme AL LABINA, mais votre page n’est pas visible comme elle le devrait : il lui manque un pack.',
+  reminderEnded: 'Votre abonnement est terminé et votre page n’est plus visible comme avant.',
+  reminderEnding: 'Votre abonnement arrive à son terme.',
+  reminderNext: 'Choisissez depuis votre espace le pack adapté à votre activité : l’équipe AL LABINA vous contacte.',
+  teamSignupSubject: 'Nouvelle inscription',
+  teamSignupIntro: 'Une nouvelle entreprise s’est inscrite ; son compte attend l’activation :',
+  teamSignupNext: 'Vérifiez ses informations, appelez-la, puis activez son compte depuis sa fiche.',
+  teamRequestSubject: 'Demande de pack',
+  teamRequestIntro: 'Un partenaire a demandé un pack depuis son espace et attend un appel :',
+  teamRequestNext: 'Appelez-le, confirmez la durée, puis abonnez-le depuis sa fiche : la facture sort avec l’abonnement.',
+  testSubject: 'Message de test de la plateforme AL LABINA',
+  testIntro: 'Ceci est un message de test : si vous le recevez, l’e-mail fonctionne et les partenaires recevront les messages d’AL LABINA.',
+}
+
+const WORDS: Record<EmailLocale, Words> = { ar: AR, fr: FR }
+export const emailWords = (locale: EmailLocale): Words => WORDS[locale]
+
+const money = (value: number | undefined, locale: EmailLocale): string => formatMoney(value ?? 0, locale)
+const pair = (label: string, value: string | null | undefined): [string, string][] => (value ? [[label, value]] : [])
+
+function docOf(kind: EmailKind, locale: EmailLocale, d: EmailData, site: string): Doc {
+  const w = WORDS[locale]
+  const base = `${site}/${locale}`
+  const space: [string, string] = [w.linkSpace, `${base}/connexion`]
+  const subscription: [string, string] = [w.linkSubscription, `${base}/fournisseur/abonnement`]
+  const identity: [string, string][] = [...pair(w.company, d.company), ...pair(w.ref, d.ref)]
+  const contact: [string, string][] = [...pair(w.trade, d.trade), ...pair(w.login, d.email), ...pair(w.phone, d.phone)]
+
+  switch (kind) {
+    case 'partner.welcome':
+      return {
+        subject: w.welcomeSubject,
+        intro: [w.welcomeIntro],
+        recap: [...identity, ...contact, [w.account, w.pending]],
+        next: [w.welcomeNext],
+        links: [space, [w.linkPacks, `${base}/packs`]],
+      }
+    case 'partner.activated':
+      return {
+        subject: w.activatedSubject,
+        intro: [w.activatedIntro],
+        recap: [...identity, [w.account, w.active]],
+        next: [w.activatedStep1, w.activatedStep2, w.offPlatform],
+        links: [[w.linkPage, `${base}/fournisseur/vitrine`], subscription],
+      }
+    case 'pack.requested':
+      return {
+        subject: `${w.requestedSubject} «${d.pack ?? ''}»`,
+        intro: [w.requestedIntro],
+        recap: [...identity, ...pair(w.pack, d.pack), ...(d.monthlyPrice !== undefined ? ([[w.monthly, money(d.monthlyPrice, locale)]] as [string, string][]) : [])],
+        next: [w.requestedNext, w.offPlatform],
+        links: [subscription],
+      }
+    case 'pack.subscribed':
+      return {
+        subject: `${w.subscribedSubject} «${d.pack ?? ''}»${d.invoiceRef ? ` · ${d.invoiceRef}` : ''}`,
+        intro: [w.subscribedIntro],
+        recap: [
+          ...identity,
+          ...pair(w.pack, d.pack),
+          ...(d.startsOn && d.endsOn ? ([[w.period, `${w.from} ${formatDate(d.startsOn)} ${w.to} ${formatDate(d.endsOn)}`]] as [string, string][]) : []),
+          ...(d.months !== undefined ? ([[w.months, formatQuantity(d.months)]] as [string, string][]) : []),
+          ...pair(w.invoice, d.invoiceRef),
+          ...(d.discount ? ([[w.discount, money(d.discount, locale)]] as [string, string][]) : []),
+          [w.ht, money(d.amountHt, locale)],
+          [w.vat, money(d.amountVat, locale)],
+          [w.ttc, money(d.amountTtc, locale)],
+        ],
+        next: [w.offPlatform, w.subscribedNext],
+        links: [subscription],
+      }
+    case 'pack.ending':
+      return {
+        subject: `${w.endingSubject} ${d.endsOn ? formatDate(d.endsOn) : ''}`.trim(),
+        intro: [w.endingIntro],
+        recap: [...identity, ...pair(w.pack, d.pack), ...pair(w.endsOn, d.endsOn ? formatDate(d.endsOn) : null), ...(d.daysLeft !== undefined ? ([[w.daysLeft, formatQuantity(d.daysLeft)]] as [string, string][]) : [])],
+        next: [w.endingNext, w.offPlatform],
+        links: [[w.linkRenew, `${base}/fournisseur/abonnement`]],
+      }
+    case 'pack.ended':
+      return {
+        subject: `${w.endedSubject} ${d.endsOn ? formatDate(d.endsOn) : ''}`.trim(),
+        intro: [w.endedIntro],
+        recap: [...identity, ...pair(w.pack, d.pack), ...pair(w.endedOn, d.endsOn ? formatDate(d.endsOn) : null)],
+        next: [d.onFree ? w.endedFree : w.endedHidden, w.endedNext, w.offPlatform],
+        links: [[w.linkRenew, `${base}/fournisseur/abonnement`]],
+      }
+    case 'pack.reminder':
+      return {
+        subject: d.reminder === 'ended' ? w.reminderSubjectEnded : d.reminder === 'ending' ? w.reminderSubjectEnding : w.reminderSubject,
+        intro: [d.reminder === 'ended' ? w.reminderEnded : d.reminder === 'ending' ? w.reminderEnding : w.reminderNever],
+        recap: [...identity, ...pair(w.pack, d.pack), ...pair(d.reminder === 'ended' ? w.endedOn : w.endsOn, d.endsOn ? formatDate(d.endsOn) : null)],
+        next: [w.reminderNext, w.offPlatform],
+        links: [[w.linkPacks, `${base}/packs`], subscription],
+      }
+    case 'team.partner_signup':
+      return {
+        subject: `${w.teamSignupSubject}: ${d.company}`,
+        intro: [w.teamSignupIntro],
+        recap: [...identity, ...contact],
+        next: [w.teamSignupNext],
+        links: [d.supplierId ? [w.linkSheet, `${base}/admin/fournisseurs/${d.supplierId}`] : [w.linkBoard, `${base}/admin/packs`]],
+      }
+    case 'team.pack_request':
+      return {
+        subject: `${w.teamRequestSubject}: ${d.company}${d.pack ? ` — «${d.pack}»` : ''}`,
+        intro: [w.teamRequestIntro],
+        recap: [...identity, ...contact, ...pair(w.pack, d.pack)],
+        next: [w.teamRequestNext],
+        links: [d.supplierId ? [w.linkSheet, `${base}/admin/fournisseurs/${d.supplierId}#pack`] : [w.linkBoard, `${base}/admin/packs`]],
+      }
+    case 'team.test':
+      return { subject: w.testSubject, intro: [w.testIntro], recap: [], next: [], links: [[w.linkBoard, `${base}/admin/packs`]] }
+  }
+}
+
+// ── العرض: نصّ خام ونسخة HTML من نفس الوثيقة ──
+
+const LRI = '⁦'
+const PDI = '⁩'
+/** نصّ خام: بلا علامات العزل الاتّجاهي، وبمسافات عادية (بعض برامج البريد تعرضها مربّعات) */
+export const plainText = (s: string): string => s.replaceAll(LRI, '').replaceAll(PDI, '').replace(/[  ]/g, ' ')
+const escapeHtml = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+/** HTML: الرقم المعزول يصير عنصراً باتّجاهه — لا رقم مقلوب في جملة عربية */
+const richText = (s: string): string =>
+  escapeHtml(s)
+    .replaceAll(LRI, '<span dir="ltr" style="unicode-bidi:isolate;white-space:nowrap">')
+    .replaceAll(PDI, '</span>')
+    .replace(/ /g, '&nbsp;')
+
+export type RenderedEmail = { subject: string; text: string; html: string }
+
+export function renderEmail(kind: EmailKind, locale: EmailLocale, data: EmailData, site: string): RenderedEmail {
+  const w = WORDS[locale]
+  const doc = docOf(kind, locale, data, site.replace(/\/+$/, ''))
+  const rtl = locale === 'ar'
+  const toTeam = kind.startsWith('team.')
+  const hello = toTeam ? `${w.hello}،` : `${w.hello} ${data.company}،`
+  const greeting = rtl ? hello : hello.replace('،', ',')
+
+  const text = [
+    `${AR.brand} — ${FR.brand}`,
+    '',
+    greeting,
+    '',
+    ...doc.intro,
+    ...(doc.recap.length > 0 ? ['', ...doc.recap.map(([label, value]) => `${label}: ${value}`)] : []),
+    ...(doc.next.length > 0 ? ['', ...doc.next] : []),
+    ...(doc.links.length > 0 ? ['', ...doc.links.map(([label, url]) => `${label}: ${url}`)] : []),
+    '',
+    w.team,
+    '',
+    w.footer,
+  ]
+    .map(plainText)
+    .join('\n')
+
+  const end = rtl ? 'left' : 'right'
+  const p = (s: string, style = '') => `<p style="margin:0 0 12px;line-height:1.7;${style}">${richText(s)}</p>`
+  const rows = doc.recap
+    .map(
+      ([label, value]) =>
+        `<tr><td style="padding:7px 0;border-bottom:1px solid #e2e8f0;color:#5a6b7b;font-size:13px">${richText(label)}</td><td style="padding:7px 0;border-bottom:1px solid #e2e8f0;font-weight:bold;text-align:${end}">${richText(value)}</td></tr>`
+    )
+    .join('')
+  const links = doc.links
+    .map(([label, url], index) =>
+      index === 0
+        ? `<p style="margin:16px 0 8px"><a href="${escapeHtml(url)}" style="display:inline-block;background:#0e3a5b;color:#ffffff;padding:11px 20px;border-radius:8px;text-decoration:none;font-weight:bold">${richText(label)}</a></p>`
+        : `<p style="margin:0 0 8px;font-size:13px"><a href="${escapeHtml(url)}" style="color:#0e3a5b">${richText(label)}</a></p>`
+    )
+    .join('')
+
+  const html =
+    `<!doctype html><html lang="${locale}" dir="${rtl ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>` +
+    `<body style="margin:0;background:#f5f8fc;font-family:Tahoma,Arial,sans-serif;color:#10222f;font-size:15px">` +
+    `<div style="max-width:560px;margin:0 auto;padding:24px 16px" dir="${rtl ? 'rtl' : 'ltr'}">` +
+    `<p style="margin:0 0 16px;font-size:24px;font-weight:bold;color:#0e3a5b">${richText(w.brand)}</p>` +
+    `<div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:20px">` +
+    p(greeting, 'font-weight:bold') +
+    doc.intro.map((s) => p(s)).join('') +
+    (rows ? `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:4px 0 16px">${rows}</table>` : '') +
+    doc.next.map((s) => p(s)).join('') +
+    links +
+    p(w.team, 'margin-top:16px;color:#5a6b7b') +
+    `</div>` +
+    `<p style="margin:14px 4px 0;font-size:12px;line-height:1.7;color:#5a6b7b">${richText(w.footer)}</p>` +
+    `</div></body></html>`
+
+  return { subject: plainText(doc.subject), text, html }
+}

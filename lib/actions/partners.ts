@@ -7,10 +7,12 @@ import { getSession, requireStaff, requireSupplier } from '@/lib/auth'
 import { isPaymentMethod } from '@/lib/budget'
 import { normalizePhone } from '@/lib/citizens'
 import { parseDecimal } from '@/lib/format'
+import { isEmail } from '@/lib/email-core'
+import { emailPackRequested, emailPackSubscribed, emailPartnerReminder, emailTest, type SendOutcome } from '@/lib/emails'
 import { isUuid, opt, str, todayIso, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
-import { getRunningPack } from '@/lib/partner-queries'
-import { LOAN_YEARS, cleanSpecialties, cleanTrades, isTrade, leadKindOf, packCodeOf, packFits, photoAllowance, refFromSlug } from '@/lib/partners'
+import { getPackSettings, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
+import { LOAN_YEARS, cleanSpecialties, cleanTrades, isTrade, leadKindOf, packCodeOf, packFits, photoAllowance, refFromSlug, renewalOf } from '@/lib/partners'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
 
@@ -160,6 +162,9 @@ export async function savePackSettingsAction(form: FormData): Promise<void> {
   const notice = whole(form, 'renewal_notice_days', 1, 120)
   if (slots === null || months === null || notice === null) redirect(withFlash(page, 'err', 'quantity_invalid'))
   if (discount === null || vat === null || annual === null) redirect(withFlash(page, 'err', 'rate_invalid'))
+  // بريد الفريق: فارغ أو عنوان صالح
+  const teamEmail = str(form, 'team_email').toLowerCase()
+  if (teamEmail && !isEmail(teamEmail)) redirect(withFlash(page, 'err', 'email_invalid'))
 
   const payload = {
     launch_slots: slots,
@@ -168,6 +173,8 @@ export async function savePackSettingsAction(form: FormData): Promise<void> {
     vat_rate: vat,
     annual_discount_rate: annual,
     renewal_notice_days: notice,
+    emails_enabled: str(form, 'emails_enabled') === 'on',
+    team_email: teamEmail || null,
     seller_name: opt(form, 'seller_name'),
     seller_tax_id: opt(form, 'seller_tax_id'),
     seller_address: opt(form, 'seller_address'),
@@ -218,6 +225,8 @@ export async function subscribePartnerAction(form: FormData): Promise<void> {
   await sb().from('suppliers').update({ requested_pack: null, pack_requested_at: null }).eq('id', supplierId)
 
   await audit(actor, 'pack.subscribe', 'supplier', supplierId, { after: { pack, starts_on: start, months, invoice: String(data) } })
+  // ملخّص الاشتراك وفاتورته بالإيميل: الباك، المدّة، المبالغ الثلاثة، و«الخلاص خارج المنصّة»
+  await emailPackSubscribed(String(data), actor.userId)
   revalidatePath(page)
   revalidatePath(`/${locale}/partenaires`)
   redirect(withFlash(`/${locale}/admin/packs/factures/${String(data)}`, 'ok', 'pack_subscribed'))
@@ -325,6 +334,57 @@ export async function addPartnerFollowupAction(form: FormData): Promise<void> {
   revalidatePath(`/${locale}/admin/packs`)
   revalidatePath(`/${locale}/admin/fournisseurs/${supplierId}`)
   redirect(`${withFlash(page, 'ok', 'followup_saved')}${anchor}`)
+}
+
+/** ما صار للرسالة ← ما يُقال للفريق: «بُعثت» وحدها نجاح؛ غيرها يُقال بصراحة ليتّصل بالهاتف */
+const emailFlash = (page: string, outcome: SendOutcome, anchor: string): string =>
+  outcome === 'sent'
+    ? `${withFlash(page, 'ok', 'email_sent')}${anchor}`
+    : `${withFlash(page, 'err', outcome === 'skipped' ? 'email_logged' : outcome === 'duplicate' ? 'email_already' : outcome === 'no_address' ? 'email_none' : 'email_failed')}${anchor}`
+
+/**
+ * «ابعث له ميل» من لوحة المتابعة: تذكيرٌ لمن سجّل وما أخذ باكاً، لمن انتهى اشتراكه، أو لمن يقرب
+ * من نهايته. الحالة تُحسب هنا من القاعدة (لا من النموذج)، والتذكير مرّة في اليوم لكلّ شريك.
+ */
+export async function sendPartnerReminderAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.manage')
+  const page = `/${locale}/admin/packs`
+  const supplierId = str(form, 'supplier_id')
+  if (!isUuid(supplierId)) redirect(withFlash(page, 'err', 'not_found'))
+
+  const [{ data: supplier }, subscriptions, settings] = await Promise.all([
+    sb().from('suppliers').select('id, status').eq('id', supplierId).maybeSingle(),
+    getSubscriptions(supplierId),
+    getPackSettings(),
+  ])
+  if (!supplier) redirect(withFlash(page, 'err', 'not_found'))
+  const renewal = renewalOf(subscriptions, todayIso(), settings.renewal_notice_days)
+  const state = renewal
+    ? { kind: renewal.kind === 'soon' ? ('ending' as const) : ('ended' as const), date: renewal.date, packCode: renewal.pack_code }
+    : supplier.status === 'active' && subscriptions.length === 0
+      ? { kind: 'never' as const, date: null, packCode: null }
+      : null
+  if (!state) redirect(`${withFlash(page, 'err', 'email_state')}#suivi`)
+
+  const outcome = await emailPartnerReminder(supplierId, state, actor.userId)
+  await audit(actor, 'partner.email', 'supplier', supplierId, { after: { kind: `pack.reminder:${state.kind}`, outcome } })
+  revalidatePath(page)
+  redirect(emailFlash(page, outcome, '#suivi'))
+}
+
+/** رسالة تجربة إلى بريد الفريق: بعد تهيئة المزوّد، «هل الإيميل يخدم؟» بضغطة */
+export async function sendTestEmailAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.manage')
+  const page = `/${locale}/admin/packs`
+  const settings = await getPackSettings()
+  if (!settings.team_email) redirect(`${withFlash(page, 'err', 'team_email_required')}#emails`)
+
+  const outcome = await emailTest(actor.userId)
+  await audit(actor, 'partner.email', 'pack', null, { after: { kind: 'team.test', outcome } })
+  revalidatePath(page)
+  redirect(emailFlash(page, outcome, '#emails'))
 }
 
 /** مهنة الشريك من لوحة الإدارة (هو يكتبها عند التسجيل ويبدّلها من فضائه) */
@@ -483,6 +543,8 @@ export async function requestPackAction(form: FormData): Promise<void> {
   if (error) redirect(withFlash(page, 'err', 'generic'))
 
   await audit(session, 'pack.request', 'supplier', session.supplierId, { after: { pack } })
+  // وصلٌ للشريك بملخّص طلبه، وتنبيهٌ للفريق ليتّصل به
+  await emailPackRequested(session.supplierId, pack)
   revalidatePath(page)
   redirect(withFlash(page, 'ok', 'pack_requested'))
 }

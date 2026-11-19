@@ -51,7 +51,7 @@ export default async function ModelPage({
   const views = rest.filter((i) => i.kind !== 'plan3d' && i.kind !== 'plan2d')
   const kinds = t.models.kinds as Record<string, string>
 
-  // التقدير الاسترشادي: نفس حساب المحاكي — المراحل الثلاث لهذا النموذج، كلٌّ شاملٌ اليد العاملة
+  // التقدير الاسترشادي: نفس حساب المحاكي — المرحلتان المعروضتان لهذا النموذج، كلٌّ شاملٌ اليد العاملة
   const methods = await getConstructionMethods()
   const run = config.settings.published ? await runSimulation({ type: model.housing_type, stage: '', area: model.area_m2, floors: model.floors, choices: {}, method: sp.methode }) : null
   const usedMethod = run?.ok ? run.method : null
@@ -180,6 +180,13 @@ export default async function ModelPage({
                 </ul>
                 <p className="mt-3 text-xs leading-6 text-ink-soft">
                   {t.sim.laborIncluded} {config.settings.tax_mode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt}. {t.models.budgetNote}
+                </p>
+                {/* التشطيبات ليست في هذا التقدير: ثمنها من اختياراته، ولوحته تنطلق من هذا النموذج */}
+                <p id="model-finish" className="mt-2 text-xs leading-6 text-ink-soft">
+                  {t.sim.finishShort}{' '}
+                  <Link href={board} className="font-semibold text-brand underline underline-offset-4">
+                    {t.build.chooseFinishes}
+                  </Link>
                 </p>
               </section>
             )}

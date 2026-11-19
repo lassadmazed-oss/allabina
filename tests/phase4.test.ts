@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest'
 import { PASSWORD_MIN, citizenCanUpload, citizenVisibleHistory, isPhoneAlias, normalizePhone, phoneAlias, type HistoryRow } from '@/lib/citizens'
 import { citizenNext } from '@/lib/form'
 import { ar } from '@/lib/i18n/ar'
-import { AREA_MAX, AREA_MIN, FLOORS_MAX, HOUSING_TYPES, STAGES, STAGE_PARTS, canSimulate, cleanInput, simulate, stageReady, type SimOption, type SimParams, type Stage } from '@/lib/simulator'
+import { fr } from '@/lib/i18n/fr'
+import { AREA_MAX, AREA_MIN, FLOORS_MAX, HOUSING_TYPES, PUBLIC_STAGES, STAGES, STAGE_PARTS, canSimulate, cleanInput, simulate, stageReady, type SimOption, type SimParams, type Stage } from '@/lib/simulator'
 
 /**
  * المرحلة 4 — بوّابة المواطن: كرّاس الشروط §2.1 · §6 · §9 والسيناريوهات
@@ -196,13 +197,55 @@ describe('المحاكي لا يُري المواطن رقماً قبل النش
     expect(canSimulate(true, PARAMS.rates)).toBe(true)
   })
 
-  it('مرحلةٌ ينقصها سعر قسمٍ لا تُعرض، والنشر يطلب الأقسام الثلاثة', () => {
+  it('مرحلةٌ ينقصها سعر قسمٍ لا تُعرض، والنشر يطلب القسمين المعروضين', () => {
     expect(stageReady('fini', PARAMS.rates)).toBe(true)
     expect(stageReady('fini', { ...PARAMS.rates, finitions_m2: 0 })).toBe(false)
     expect(stageReady('semi_fini', { ...PARAMS.rates, finitions_m2: 0 })).toBe(true)
     expect(stageReady('semi_fini', { ...PARAMS.rates, second_oeuvre_m2: 0 })).toBe(false)
     const actions = readFileSync('lib/actions/simulator.ts', 'utf8')
-    expect(bodyOf(actions, 'publishSimulatorAction')).toContain("stageReady('fini', config.rates)")
+    // سعر التشطيبات لم يعد شرطاً للنشر: التشطيبات لا تُسعَّر للعموم
+    expect(bodyOf(actions, 'publishSimulatorAction')).toContain("stageReady('semi_fini', config.rates)")
+    expect(actions).not.toContain("stageReady('fini'")
+    // ولا يُمحى الرقم المحفوظ حين لا يرسله النموذج
+    expect(bodyOf(actions, 'saveSimulatorRatesAction')).toContain("str(form, 'rate_fi') === '' ? config.rates.finitions_m2")
+  })
+
+  /**
+   * «تشطيب كامل ما نظهرهولوش، على خاطر مربوط بالشوا اللي مش يعملو … قبل ما يختار شنوّة اللي مش
+   * يدخل لدارو ما نجّموش نحسبو له الكو الكلّي» (صاحب المشروع، 19/11/2026).
+   */
+  it('المواطن يرى مرحلتين: الأشغال الكبرى ونصف جاهز — «تشطيب كامل» لا يُعرض ولا يُطلب', () => {
+    expect([...PUBLIC_STAGES]).toEqual(['gros_oeuvre', 'semi_fini'])
+    const data = readFileSync('lib/simulator-data.ts', 'utf8')
+    expect(data).toContain('PUBLIC_STAGES.filter((stage) => stageReady(stage, config.rates))')
+    // رابط قديم يحمل «fini» لا ينكسر: يُحسب إلى أتمّ مرحلة معروضة
+    expect(data).toContain("asked === '' || asked === 'fini' ? ready[ready.length - 1]")
+    // الصفحات تقرأ المراحل من نفس الدالّة، ولا واحدة تكتب «fini»
+    for (const page of ['app/[locale]/simulateur/page.tsx', 'app/[locale]/modeles/[slug]/page.tsx', 'app/[locale]/methodes/page.tsx', 'app/[locale]/admin/simulateur/page.tsx']) {
+      expect(readFileSync(page, 'utf8'), page).not.toMatch(/['"]fini['"]/)
+    }
+    // ولوحة الحريف لا تعرض تقديراً قياسياً للتشطيب بجانب اختياراته
+    const board = readFileSync('components/BoardView.tsx', 'utf8')
+    expect(board).not.toContain('standardFini')
+    expect((ar as unknown as { choices: Record<string, string> }).choices.standardNote).toBeUndefined()
+  })
+
+  it('المحاكي والاختيارات مربوطان: النتيجة تأخذه إلى «اختر ما يدخل دارك» بمعطيات داره', () => {
+    const page = readFileSync('app/[locale]/simulateur/page.tsx', 'utf8')
+    expect(page).toContain('id="sim-finish"')
+    expect(page).toContain('<form action={saveBoardAction}>')
+    for (const field of ['housing_type', 'area_m2', 'floors', 'construction_method']) expect(page, field).toContain(`name="${field}"`)
+    expect(page).toContain('<input type="hidden" name="then" value="choix" />')
+    // العودة بعد الحفظ: الكاتالوج أو اللوحة — لا عنوان من النموذج
+    const boardActions = readFileSync('lib/actions/board.ts', 'utf8')
+    expect(boardActions).toContain("str(form, 'then') === 'choix' ? `/${locale}/choix` : page")
+    for (const dict of [ar, fr]) {
+      expect(dict.sim.finishTitle).toBeTruthy()
+      expect(dict.sim.finishBody).toBeTruthy()
+      expect(dict.sim.finishWhy).toBeTruthy()
+    }
+    // ما يُعرض مجموعاً في المحاكي هو تقدير المرحلة، لا الكلفة الكلّية للدار
+    expect(ar.sim.total).toContain('المرحلة')
   })
 
   it('مراحل الإنجاز وأنواع السكن: نفس القوائم في الشفرة وفي قيود القاعدة', () => {

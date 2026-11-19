@@ -9,6 +9,7 @@ import { citizenNext } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { isTrade } from '@/lib/partners'
 import { authClient, sb } from '@/lib/supabase'
+import { emailPartnerSignup } from '@/lib/emails'
 
 /**
  * الدخول والخروج وتسجيل المزوّد.
@@ -166,6 +167,8 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
   await audit({ userId, fullName: values.contact }, 'supplier.signup', 'supplier', supplier.id, {
     after: { ref: supplier.ref, company_name: values.company },
   })
+  // «الميل يجيه من اللَّبنة»: ملخّص تسجيله، وتنبيه للفريق ليتّصل به. لا يوقف التسجيل إن لم يُبعث
+  await emailPartnerSignup(supplier.id)
 
   const client = await authClient()
   await client.auth.signInWithPassword({ email: values.email, password })

@@ -4,7 +4,7 @@ import { publishSimulatorAction, saveConstructionMethodAction, saveSimulatorOpti
 import { requireStaff } from '@/lib/auth'
 import { formatMoney } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { HOUSING_TYPES, STAGES, STAGE_PARTS, stageReady, type Stage } from '@/lib/simulator'
+import { HOUSING_TYPES, PUBLIC_STAGES, STAGE_PARTS, stageReady, type Stage } from '@/lib/simulator'
 import { DEFAULT_METHOD, DISCOUNT_MAX } from '@/lib/construction'
 import { getConstructionMethods } from '@/lib/construction-queries'
 import { getSimulatorConfig } from '@/lib/simulator-data'
@@ -35,8 +35,8 @@ export default async function SimulatorSettingsPage({
   const methods = await getConstructionMethods(false)
   const { published } = config.settings
   const { rates } = config
-  // لا يُنشر والأقسام الثلاثة ليست كلّها بأسعارها: المواطن يرى المراحل الثلاث
-  const complete = stageReady('fini', rates)
+  // لا يُنشر وأحد القسمين بلا سعر: المواطن يرى المرحلتين. التشطيبات لا تُسعَّر هنا (من اختياراته)
+  const complete = stageReady('semi_fini', rates)
   // سعر المتر إلى كلّ مرحلة: مجموع أقسامها
   const upTo = (stage: Stage): number => Math.round(STAGE_PARTS[stage].reduce((sum, part) => sum + rates[`${part}_m2`], 0) * 1000) / 1000
 
@@ -77,12 +77,11 @@ export default async function SimulatorSettingsPage({
         <input type="hidden" name="locale" value={locale} />
 
         <Card title={t.sim.ratesTitle} hint={t.sim.ratesHint}>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             {(
               [
                 ['go', 'gros_oeuvre'],
                 ['so', 'second_oeuvre'],
-                ['fi', 'finitions'],
               ] as const
             ).map(([prefix, part]) => (
               <Field key={part} label={buckets[part]}>
@@ -92,8 +91,8 @@ export default async function SimulatorSettingsPage({
           </div>
           {/* ما يراه المواطن: سعر المتر إلى كلّ مرحلة (المحفوظ، لا ما يُكتب الآن) */}
           <p className="mt-4 border-t border-line pt-3 text-xs font-semibold text-muted">{t.sim.upToTitle}</p>
-          <dl className="mt-2 grid gap-3 text-sm sm:grid-cols-3">
-            {STAGES.map((stage) => (
+          <dl className="mt-2 grid gap-3 text-sm sm:grid-cols-2">
+            {PUBLIC_STAGES.map((stage) => (
               <div key={stage}>
                 <dt className="text-ink-soft">{t.sim.stages[stage].name}</dt>
                 <dd className="num font-bold text-brand">{formatMoney(upTo(stage), locale)}</dd>

@@ -31,7 +31,7 @@ export default async function MethodsPage({ params }: { params: Promise<{ locale
   const [session, methods] = await Promise.all([getSession(), getConstructionMethods()])
 
   // نفس الدار بكلّ طريقة، بحساب المحاكي — إن كان منشوراً
-  const runs = await Promise.all(methods.map((m) => runSimulation({ type: 'maison', stage: 'fini', area: EXAMPLE_AREA, floors: 1, choices: {}, method: m.code })))
+  const runs = await Promise.all(methods.map((m) => runSimulation({ type: 'maison', stage: 'semi_fini', area: EXAMPLE_AREA, floors: 1, choices: {}, method: m.code })))
   const example = methods.map((m, i) => ({ method: m, run: runs[i] })).filter((x): x is { method: ConstructionMethod; run: Extract<(typeof runs)[number], { ok: true }> } => x.run.ok)
   const timeNote = (m: ConstructionMethod) => (locale === 'fr' ? m.time_note_fr : m.time_note_ar)
   const isFaster = (m: ConstructionMethod) => m.duration_gain_rate !== null || !!timeNote(m)

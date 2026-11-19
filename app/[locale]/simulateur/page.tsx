@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import PublicHeader from '@/components/PublicHeader'
 import { Banner, Card, Field, Flash, btnGhost, btnGold, btnPrimary, inputCls } from '@/components/ui'
+import { saveBoardAction } from '@/lib/actions/board'
 import { saveSimulationAction } from '@/lib/actions/citizen-portal'
 import { getSession } from '@/lib/auth'
 import { pickMethod } from '@/lib/construction'
@@ -26,9 +27,10 @@ const chipCls =
 const AREA_PRESETS = [50, 80, 100, 120, 150, 200, 250, 300]
 
 /**
- * المحاكي (§6) — على صفحة واحدة: نوع السكن، المساحة والطوابق، ثمّ إلى أين يصل
- * البناء (أشغال كبرى · نصف جاهز · تشطيب كامل). النتيجة تعرض المراحل الثلاث معاً،
- * وكلّ سعر فيها شاملٌ الموادّ واليد العاملة. وتُحسب على الخادم من إعدادات اليوم. النموذج يُرسَل في العنوان (GET): النتيجة تُقرأ، تُعاد،
+ * المحاكي (§6) — على صفحة واحدة: نوع السكن، المساحة والطوابق، طريقة البناء، ثمّ إلى أين
+ * يصل البناء (أشغال كبرى · نصف جاهز). النتيجة تعرض المرحلتين معاً، وكلّ سعر فيها شاملٌ
+ * الموادّ واليد العاملة. «تشطيب كامل» لا يُعرض: التشطيبات ثمنها من اختيارات صاحب الدار،
+ * والنتيجة تأخذه إليها («اختر ما يدخل دارك») بمعطيات داره — المحاكي والاختيارات مربوطان. وتُحسب على الخادم من إعدادات اليوم. النموذج يُرسَل في العنوان (GET): النتيجة تُقرأ، تُعاد،
  * وتُشارَك، ولا شفرة في المتصفّح تحسب رقماً.
  *
  * «Le résultat du simulateur est indicatif» (§6.3): يُعرض مدىً، ومعه التنبيه.
@@ -255,15 +257,32 @@ export default async function SimulatorPage({
                       </p>
                     )}
 
-                    {/* «الفينيسيون ما نجّمو نعطيوها دفي إلّا ما يختار»: تقديرها متوسّط، وثمنها من اختياراته */}
-                    {run.stage === 'fini' && (
-                      <p id="sim-finish-note" className="mt-3 text-xs leading-6 text-ink-soft">
-                        {t.build.finishNote}{' '}
-                        <Link href={`/${locale}/choix`} className="font-semibold text-brand underline underline-offset-4">
-                          {t.build.chooseFinishes}
-                        </Link>
-                      </p>
-                    )}
+                    {/* «قبل ما يختار … ما نجّموش نحسبو له الكو الكلّي»: التشطيبات من اختياراته، والمجموع في «مشروعي» */}
+                    <div id="sim-finish" className="mt-4 rounded-xl border border-brand bg-brand-soft p-4">
+                      <p className="display text-sm font-bold text-brand">{t.sim.finishTitle}</p>
+                      <p className="mt-1 text-xs leading-6 text-ink-soft">{t.sim.finishBody}</p>
+                      <p className="mt-1 text-xs leading-6 text-ink-soft">{t.sim.finishWhy}</p>
+                      <div className="mt-3">
+                        {session?.kind === 'citizen' ? (
+                          // داره كما حسبها هنا تُكتب في لوحته، ثمّ يُفتح الكاتالوج: لا يعيد كتابة شيء
+                          <form action={saveBoardAction}>
+                            <input type="hidden" name="locale" value={locale} />
+                            <input type="hidden" name="housing_type" value={run.type} />
+                            <input type="hidden" name="area_m2" value={String(run.input.area)} />
+                            <input type="hidden" name="floors" value={String(run.input.floors)} />
+                            {run.method && <input type="hidden" name="construction_method" value={run.method.code} />}
+                            <input type="hidden" name="then" value="choix" />
+                            <button type="submit" className={btnGold}>
+                              {t.build.chooseFinishes}
+                            </button>
+                          </form>
+                        ) : (
+                          <Link href={`/${locale}/choix`} className={btnGold}>
+                            {t.build.chooseFinishes}
+                          </Link>
+                        )}
+                      </div>
+                    </div>
 
                     {/* «نجّم نشوف لحدّ الأشغال الكبرى قدّاش تتكلّف لي»: المراحل الثلاث لنفس المشروع */}
                     <div className="mt-4 border-t border-line pt-4">

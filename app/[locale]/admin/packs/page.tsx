@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
-import { addPartnerFollowupAction, createPackAction, savePackAction, savePackSettingsAction } from '@/lib/actions/partners'
+import { addPartnerFollowupAction, createPackAction, savePackAction, savePackSettingsAction, sendPartnerReminderAction, sendTestEmailAction } from '@/lib/actions/partners'
+import { emailReady, getLastEmails, getOutbox } from '@/lib/emails'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { todayIso } from '@/lib/form'
@@ -58,7 +59,13 @@ export default async function PacksAdminPage({
   const status = (INVOICE_STATUSES as readonly string[]).includes(sp.statut ?? '') ? sp.statut : undefined
 
   const [packs, settings, offer, invoices] = await Promise.all([getPacks(false), getPackSettings(), getLaunchOffer(), getInvoices({ status })])
-  const followup = await getPackFollowup(settings.renewal_notice_days)
+  const [followup, outbox, lastEmails] = await Promise.all([getPackFollowup(settings.renewal_notice_days), getOutbox({ limit: 30 }), getLastEmails()])
+  // الإيميل: مهيّأ (مفتاح المزوّد في البيئة)؟ ومشغَّل من الإعدادات؟
+  const mailState = !settings.emails_enabled ? 'off' : emailReady() ? 'ready' : 'missing'
+  const emKinds = p.emKinds as Record<string, string>
+  const emStatus = p.emStatus as Record<string, string>
+  const emReasons = p.emReasons as Record<string, string>
+  const mailTone = { queued: 'amber', sent: 'green', failed: 'red', skipped: 'gray' } as const
   const packName = (code: string | null) => (code ? nameOf(locale, packs.find((x) => x.code === code)) || code : '')
   const tone = { issued: 'amber', paid: 'green', cancelled: 'red' } as const
   const today = todayIso()
@@ -214,17 +221,35 @@ export default async function PacksAdminPage({
                                   p.fuNone
                                 )}
                               </p>
+                              {lastEmails.get(r.id) && (
+                                <p className="mt-0.5 text-xs text-muted">
+                                  {p.emLast}: <span className="num">{formatDate(lastEmails.get(r.id)!.created_at)}</span> — {emKinds[lastEmails.get(r.id)!.kind] ?? lastEmails.get(r.id)!.kind} ·{' '}
+                                  {emStatus[lastEmails.get(r.id)!.status] ?? lastEmails.get(r.id)!.status}
+                                </p>
+                              )}
                             </div>
                             {canManage && (
-                              <form action={addPartnerFollowupAction} className="flex items-center gap-1.5">
-                                <input type="hidden" name="locale" value={locale} />
-                                <input type="hidden" name="supplier_id" value={r.id} />
-                                <input type="hidden" name="from" value="packs" />
-                                <input name="note" required minLength={2} maxLength={500} aria-label={p.fuNote} placeholder={p.fuNote} className={`${inputCls} min-w-0 flex-1`} />
-                                <button type="submit" className={`${btnPrimary} ${btnSmall} shrink-0`}>
-                                  {p.fuSave}
-                                </button>
-                              </form>
+                              <div className="grid gap-1.5">
+                                <form action={addPartnerFollowupAction} className="flex items-center gap-1.5">
+                                  <input type="hidden" name="locale" value={locale} />
+                                  <input type="hidden" name="supplier_id" value={r.id} />
+                                  <input type="hidden" name="from" value="packs" />
+                                  <input name="note" required minLength={2} maxLength={500} aria-label={p.fuNote} placeholder={p.fuNote} className={`${inputCls} min-w-0 flex-1`} />
+                                  <button type="submit" className={`${btnPrimary} ${btnSmall} shrink-0`}>
+                                    {p.fuSave}
+                                  </button>
+                                </form>
+                                {/* الميل مع الهاتف: لمن سجّل وما أخذ باكاً، لمن انتهى، ولمن يقرب من نهايته */}
+                                {(r.kind === 'never' || r.kind === 'ended' || r.kind === 'ending') && (
+                                  <form action={sendPartnerReminderAction}>
+                                    <input type="hidden" name="locale" value={locale} />
+                                    <input type="hidden" name="supplier_id" value={r.id} />
+                                    <button type="submit" className={`${btnGhost} ${btnSmall}`}>
+                                      {p.emSend}
+                                    </button>
+                                  </form>
+                                )}
+                              </div>
                             )}
                           </li>
                         ))}
@@ -315,6 +340,13 @@ export default async function PacksAdminPage({
               <input id="ps-notice" name="renewal_notice_days" inputMode="numeric" dir="ltr" required defaultValue={settings.renewal_notice_days} disabled={!canManage} className={inputCls} />
             </Field>
             <p className="self-end text-xs leading-6 text-muted sm:col-span-2">{p.annualHint}</p>
+            <Field label={p.emTeam} hint={p.emTeamHint} optional={t.common.optional}>
+              <input id="ps-team-email" name="team_email" type="email" dir="ltr" maxLength={200} defaultValue={settings.team_email ?? ''} disabled={!canManage} className={inputCls} />
+            </Field>
+            <label className="flex items-center gap-2 self-end pb-2 text-sm text-ink">
+              <input id="ps-emails" type="checkbox" name="emails_enabled" defaultChecked={settings.emails_enabled} disabled={!canManage} className="accent-brand" />
+              {p.emEnabled}
+            </label>
             <Field label={p.sellerName} optional={t.common.optional}>
               <input id="ps-seller" name="seller_name" maxLength={120} defaultValue={settings.seller_name ?? ''} disabled={!canManage} className={inputCls} />
             </Field>
@@ -335,6 +367,59 @@ export default async function PacksAdminPage({
             )}
           </form>
         </Card>
+
+        <div id="emails" className="scroll-mt-4">
+          <Card title={p.emTitle} hint={p.emHint}>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <Banner tone={mailState === 'ready' ? 'ok' : 'warn'}>{mailState === 'ready' ? p.emReady : mailState === 'off' ? p.emOff : p.emNotConfigured}</Banner>
+              </div>
+              {canManage && (
+                <form action={sendTestEmailAction}>
+                  <input type="hidden" name="locale" value={locale} />
+                  <button type="submit" className={`${btnGhost} ${btnSmall}`}>
+                    {p.emTest}
+                  </button>
+                </form>
+              )}
+            </div>
+            {outbox.length === 0 ? (
+              <Empty>{p.emEmpty}</Empty>
+            ) : (
+              <div className="table-wrap">
+                <table id="email-outbox">
+                  <thead>
+                    <tr>
+                      <th className={thCls}>{t.common.date}</th>
+                      <th className={thCls}>{p.emTo}</th>
+                      <th className={thCls}>{p.designation}</th>
+                      <th className={thCls}>{t.common.status}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {outbox.map((m) => (
+                      <tr key={m.id}>
+                        <td className={`${tdCls} num text-xs`}>{formatDate(m.created_at)}</td>
+                        <td className={tdCls}>
+                          {m.company_name ?? '—'}
+                          <span className="num block text-xs text-muted">{ltr(m.to_email)}</span>
+                        </td>
+                        <td className={tdCls}>
+                          {emKinds[m.kind] ?? m.kind}
+                          <span className="block text-xs text-muted">{m.subject}</span>
+                        </td>
+                        <td className={tdCls}>
+                          <Pill tone={mailTone[m.status as keyof typeof mailTone] ?? 'gray'}>{emStatus[m.status] ?? m.status}</Pill>
+                          {m.status !== 'sent' && m.error && <span className="mt-0.5 block text-xs text-muted">{emReasons[m.error] ?? m.error}</span>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        </div>
 
         <Card title={p.invoices}>
           <div className="mb-3 flex flex-wrap gap-2">

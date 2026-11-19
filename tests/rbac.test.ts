@@ -239,6 +239,9 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       // «باش ما نضيّعو حدّ» (19/11/2026): مستوى جديد، ومتابعة الشركاء
       createPackAction: "requireStaff(locale, 'suppliers.manage')",
       addPartnerFollowupAction: "requireStaff(locale, 'suppliers.manage')",
+      // الإيميل للشركاء (19/11/2026): تذكير من لوحة المتابعة، ورسالة تجربة
+      sendPartnerReminderAction: "requireStaff(locale, 'suppliers.manage')",
+      sendTestEmailAction: "requireStaff(locale, 'suppliers.manage')",
       // المعماري في الصدارة (19/11/2026): شعار الشريك، وتصاميم المعماري باسمه
       uploadPartnerLogoAction: 'requireSupplier(locale)',
       removePartnerLogoAction: 'requireSupplier(locale)',

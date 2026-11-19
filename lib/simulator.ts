@@ -34,6 +34,16 @@ export const STAGES = ['gros_oeuvre', 'semi_fini', 'fini'] as const
 export type Stage = (typeof STAGES)[number]
 export const isStage = (v: string): v is Stage => (STAGES as readonly string[]).includes(v)
 
+/**
+ * ما يُعرض على المواطن: الأشغال الكبرى، ثمّ معها الثانوية («نصف جاهز»).
+ *
+ * «تشطيب كامل ما نظهرهولوش، على خاطر مربوط بالشوا اللي مش يعملو … قبل ما يختار شنوّة اللي
+ * مش يدخل لدارو ما نجّموش نحسبو له الكو الكلّي» (صاحب المشروع، 19/11/2026): ثمن التشطيبات
+ * يُحسب من اختياراته في الكاتالوج («مشروعي»)، لا بسعر متوسّط للمتر. المرحلة الثالثة باقية
+ * في الحساب وفي المحاكاات المحفوظة قبل هذا اليوم، لكنّها لا تُعرض ولا تُطلب.
+ */
+export const PUBLIC_STAGES = ['gros_oeuvre', 'semi_fini'] as const satisfies readonly Stage[]
+
 /** ما يدخل في كلّ مرحلة — كلّ مرحلة تحمل ما قبلها */
 export const STAGE_PARTS: Record<Stage, readonly Part[]> = {
   gros_oeuvre: ['gros_oeuvre'],

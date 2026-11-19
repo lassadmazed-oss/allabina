@@ -90,7 +90,8 @@ export async function saveBoardAction(form: FormData): Promise<void> {
   if (error) redirect(withFlash(page, 'err', 'generic'))
 
   revalidatePath(page)
-  redirect(withFlash(page, 'ok', 'project_saved'))
+  // من المحاكي («اختر تشطيباتك»): داره كُتبت، فيُفتح الكاتالوج مباشرةً — لا عنوان آخر يُقبل
+  redirect(withFlash(str(form, 'then') === 'choix' ? `/${locale}/choix` : page, 'ok', 'project_saved'))
 }
 
 /** يضيف قطعة من الكاتالوج المنشور إلى لوحته، أو يبدّل كمّيتها */

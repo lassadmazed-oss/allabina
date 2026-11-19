@@ -86,7 +86,11 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
     }
     return out
   }
-  const routes = walk('app/api').filter((f) => f.endsWith('/route.ts'))
+  const all = walk('app/api').filter((f) => f.endsWith('/route.ts'))
+  // المهامّ المجدولة (app/api/cron) يناديها Vercel Cron بلا جلسة: حارسها في الاختبار الذي يليه
+  const isCron = (f: string) => f.replace(/\\/g, '/').startsWith('app/api/cron/')
+  const routes = all.filter((f) => !isCron(f))
+  const crons = all.filter(isCron)
 
   it('كلّ مسار API يفحص الجلسة قبل أيّ قراءة', () => {
     expect(routes.length).toBeGreaterThan(0)
@@ -102,6 +106,24 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
       expect(session, `${f}: بلا getSession`).toBeGreaterThan(-1)
       expect(session, `${f}: يقرأ قبل فحص الجلسة`).toBeLessThan(firstRead)
       expect(src, f).toMatch(/if \(!session\) return new Response\(null, \{ status: 401 \}\)/)
+    }
+  })
+
+  it('مسار المهمّة المجدولة: لا يقرأ من الطلب إلّا سرّه، لا يُرجع إلّا أعداداً، ولا يمسّ القاعدة بنفسه', () => {
+    expect(crons.map((f) => f.replace(/\\/g, '/'))).toEqual(['app/api/cron/emails/route.ts'])
+    for (const f of crons) {
+      const src = readFileSync(f, 'utf8')
+      // GET وحده
+      expect(src.match(/export async function (\w+)/g), f).toEqual(['export async function GET'])
+      // السرّ إن كُتب يُفحص قبل أيّ عمل
+      const guard = src.indexOf("request.headers.get('authorization')")
+      expect(guard, f).toBeGreaterThan(-1)
+      expect(guard, f).toBeLessThan(src.indexOf('await runDailyEmails()'))
+      // لا شيء آخر يُقرأ من الطلب: لا جسم، لا عنوان، لا كعكات
+      expect(src, f).not.toMatch(/request\.(json|text|formData|url|nextUrl|cookies)|searchParams|cookies\(/)
+      // والقاعدة لا تُمسّ هنا: دالّة واحدة تعمل، محدودة بمرّة في نصف ساعة ورسالة لكلّ حدث
+      expect(src, f).not.toMatch(/\bsb\(\)|readStored\(/)
+      expect(src, f).toContain('return Response.json(result')
     }
   })
 
