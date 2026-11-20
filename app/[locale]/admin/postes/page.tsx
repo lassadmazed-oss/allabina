@@ -23,6 +23,7 @@ type Row = {
   labor_rate: number | null
   is_active: boolean
   sort: number
+  source: string | null
 }
 
 const decimal = (n: number | null): string => (n === null ? '' : String(Number(n)).replace('.', ','))
@@ -47,7 +48,7 @@ export default async function WorkItemsPage({
 
   const [lots, { data }] = await Promise.all([
     getLots(),
-    sb().from('work_items').select('id, code, work_category_id, name_ar, name_fr, unit, labor_min, labor_max, labor_rate, is_active, sort').order('sort'),
+    sb().from('work_items').select('id, code, work_category_id, name_ar, name_fr, unit, labor_min, labor_max, labor_rate, is_active, sort, source').order('sort'),
   ])
   const rows = ((data ?? []) as Row[]).map((r) => ({
     ...r,
@@ -96,7 +97,15 @@ export default async function WorkItemsPage({
                             {ltr(r.code)}
                             <input type="hidden" name={`seen_${r.id}`} value="1" />
                           </td>
-                          <td className={`${tdCls} min-w-56`}>{name}</td>
+                          <td className={`${tdCls} min-w-56`}>
+                            {name}
+                            {/* مصدر غير بوردرو 15/11 (مثلاً أسوام من الويب غير مؤكَّدة): يُقرأ تحت البند */}
+                            {r.source && !r.source.startsWith('Bordereau') && (
+                              <span dir="auto" className="mt-1 block text-xs text-muted">
+                                {r.source}
+                              </span>
+                            )}
+                          </td>
                           <td className={`${tdCls} whitespace-nowrap text-muted`}>{units[r.unit] ?? r.unit}</td>
                           {canManage ? (
                             <>
