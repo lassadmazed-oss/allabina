@@ -67,7 +67,11 @@ export default async function AdminLayout({
     // شركات مصنّعة نتّصل بها ونعرض عليها باكاً (ملفّ صاحب المشروع، 20/11/2026) — بلا رقم: قائمة عمل لا تنبيه
     items.push({ href: `${base}/prospection`, label: t.nav.prospects })
   }
-  if (has('projects.read')) items.push({ href: `${base}/projets`, label: t.nav.projects })
+  if (has('projects.read')) {
+    items.push({ href: `${base}/projets`, label: t.nav.projects })
+    // مخابر التربة ومكاتب المراقبة لمشاريع الشركة (20/11/2026)
+    items.push({ href: `${base}/prestataires`, label: t.nav.providers })
+  }
   if (has('estimates.read')) {
     const waiting = has('estimates.validate') ? await countPendingEstimates() : 0
     items.push({ href: `${base}/devis`, label: t.nav.estimates, badge: waiting || undefined })

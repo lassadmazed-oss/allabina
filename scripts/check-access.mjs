@@ -114,6 +114,7 @@ const PAGES = [
   ['/ar/admin/chantiers', { ...only('direction', 'admin', 'technique', 'ingenieur'), ...field('ok'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
   ['/ar/admin', field('→ /ar/admin/chantiers')],
   ['/ar/admin/projets', field('forbidden')],
+  ['/ar/admin/prestataires', field('forbidden')],
   ['/ar/admin/materiaux', field('forbidden')],
   ['/ar/admin/depenses', field('forbidden')],
   ['/ar/admin/utilisateurs', field('forbidden')],
@@ -137,6 +138,8 @@ const PAGES = [
   ['/ar/admin/candidatures', { ...ALL_STAFF, fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
   // «شركات نتّصل بها»: قائمة عمل للفريق وحده، لا تُنشر
   ['/ar/admin/prospection', { ...ALL_STAFF, fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+  // «مخابر ومكاتب مراقبة»: لمشاريع الشركة، للفريق وحده
+  ['/ar/admin/prestataires', { ...ALL_STAFF, fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
   // الباكات عمومية؛ «اشتراكي وفواتيري» في فضاء الشريك وحده
   ['/ar/packs', { direction: 'ok', fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
   ['/ar/fournisseur/abonnement', { ...only(), fournisseur: 'ok', citoyen: 'forbidden', anonyme: 'login' }],
