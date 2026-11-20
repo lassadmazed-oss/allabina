@@ -314,6 +314,7 @@ export const fr: Dict = {
       volume: 'Volume',
       package: 'Conditionnement',
       lump: 'Forfait',
+      time: 'Durée',
     },
     generalTitle: 'Conversions générales',
     generalHint: 'Valables pour tous les matériaux, entre deux unités de même grandeur uniquement (tonne ↔ kg). Sac ↔ kg dépend du matériau : à définir dans sa fiche.',

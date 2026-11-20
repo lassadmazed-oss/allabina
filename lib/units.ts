@@ -51,7 +51,8 @@ export function convertQuantity(
   return { ok: false, reason: 'no_conversion' }
 }
 
-export const DIMENSIONS = ['count', 'mass', 'length', 'area', 'volume', 'package', 'lump'] as const
+// time: كراء المعدّات بالساعة أو اليوم (المرجع الشامل للموادّ، 20/11/2026) — لا تحويل عامّ بينهما
+export const DIMENSIONS = ['count', 'mass', 'length', 'area', 'volume', 'package', 'lump', 'time'] as const
 export type Dimension = (typeof DIMENSIONS)[number]
 
 export const isDimension = (v: string): v is Dimension => (DIMENSIONS as readonly string[]).includes(v)
