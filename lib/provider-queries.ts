@@ -27,7 +27,7 @@ export async function getServiceProviders(filter: { kind?: string; status?: stri
   if (filter.kind && isProviderKind(filter.kind)) query = query.eq('kind', filter.kind)
   if (filter.status && isProviderStatus(filter.status)) query = query.eq('status', filter.status)
   const { data } = await query.order('ref').limit(1000)
-  // بترتيب الأنواع (المخابر، المراقبة، الدراسات، الطوبوغرافيا)، ثمّ بترتيب الإضافة
+  // المخابر أوّلاً ثمّ المراقبة (ترتيب PROVIDER_KINDS)، ثمّ بترتيب الإضافة
   const rank = (k: string) => {
     const i = (PROVIDER_KINDS as readonly string[]).indexOf(k)
     return i < 0 ? PROVIDER_KINDS.length : i

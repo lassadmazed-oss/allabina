@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
 import { TRADES } from '@/lib/partners'
-import { PROSPECT_STATUSES, contactSegments, isProspectStatus } from '@/lib/prospects'
+import { GROUP_TRADE, PROSPECT_EXTRA_TRADES, PROSPECT_GROUPS, PROSPECT_STATUSES, contactSegments, isProspectStatus, isProspectTrade, prospectGroup } from '@/lib/prospects'
 
 /**
  * «شركات نتّصل بها» — صاحب المشروع (20/11/2026) اختار للشركات التي في ملفّه «Repertoire et Prix
@@ -78,6 +78,35 @@ describe('شركات نتّصل بها', () => {
     expect(bodyOf(ACTIONS, 'setProspectStatusAction')).toContain('!isProspectStatus(status)')
     expect(isProspectStatus('signed')).toBe(true)
     expect(isProspectStatus('partner')).toBe(false)
+  })
+
+  it('مبوّبة كما طلب (20/11/2026): الشركات، المعماريون، الداخليون، الهندسة المدنية، الطوبوغرافيون — كلٌّ وحده', () => {
+    expect(PROSPECT_GROUPS).toEqual(['societes', 'architectes', 'interieur', 'genie_civil', 'topographes'])
+    expect(prospectGroup('architecte')).toBe('architectes')
+    expect(prospectGroup('architecteinterieur')).toBe('interieur')
+    expect(prospectGroup('genie_civil')).toBe('genie_civil')
+    expect(prospectGroup('topographe')).toBe('topographes')
+    for (const trade of [null, 'materiaux', 'menuiserie', 'banque', 'autre']) expect(prospectGroup(trade)).toBe('societes')
+    for (const g of PROSPECT_GROUPS) {
+      expect(ar.prospects.groups[g] && fr.prospects.groups[g], g).toBeTruthy()
+      // ما يُزاد من بابٍ يبقى في نفس الباب
+      expect(prospectGroup(GROUP_TRADE[g] || null), g).toBe(g)
+    }
+    // المهنتان في هذه القائمة وحدها: لا في دليل الشركاء ولا في التسجيل
+    for (const x of PROSPECT_EXTRA_TRADES) {
+      expect(TRADES as readonly string[]).not.toContain(x)
+      expect(isProspectTrade(x)).toBe(true)
+      expect(ar.prospects.extraTrades[x] && fr.prospects.extraTrades[x]).toBeTruthy()
+    }
+    expect(isProspectTrade('plombier')).toBe(false)
+    const ABWAB = read('supabase/migrations/20261209090000_prospection_abwab.sql')
+    expect(ABWAB).toContain([...TRADES, ...PROSPECT_EXTRA_TRADES].map((x) => `'${x}'`).slice(-2).join(', '))
+    for (const x of [...TRADES, ...PROSPECT_EXTRA_TRADES]) expect(ABWAB.split('partner_prospects_trade_check check')[1], x).toContain(`'${x}'`)
+    // لا شيء كتبه الفريق يضيع في النقل
+    expect(ABWAB).toContain("and (status <> 'new' or phone is not null or email is not null or note is not null or created_by is not null)")
+    expect(PAGE).toContain('PROSPECT_GROUPS.map((g) =>')
+    expect(PAGE).toContain('defaultValue={GROUP_TRADE[group]}')
+    expect(bodyOf(ACTIONS, 'addProspectAction')).toContain('!isProspectTrade(trade)')
   })
 
   it('كلّ حالة لها اسمها بالعربية والفرنسية، ونفس القائمة في القاعدة', () => {

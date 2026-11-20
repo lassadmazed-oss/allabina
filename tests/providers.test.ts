@@ -12,6 +12,7 @@ import { PROVIDER_KINDS, PROVIDER_STATUSES, isProviderKind, isProviderStatus } f
 const read = (file: string) => readFileSync(file, 'utf8')
 const SQL = read('supabase/migrations/20261205090000_prestataires.sql')
 const ANNUAIRES = read('supabase/migrations/20261208090000_annuaires.sql')
+const ABWAB = read('supabase/migrations/20261209090000_prospection_abwab.sql')
 const PAGE = read('app/[locale]/admin/prestataires/page.tsx')
 const ACTIONS = read('lib/actions/providers.ts')
 const bodyOf = (source: string, name: string) => {
@@ -36,8 +37,8 @@ describe('مخابر ومكاتب مراقبة', () => {
     expect(SQL).toContain('insert into service_providers (kind, name, speciality, source)')
   })
 
-  it('القيود في القاعدة هي نفس القوائم في الشفرة (الأنواع: آخر قيدٍ كتبه ترحيل الدليلين)', () => {
-    expect(ANNUAIRES).toContain(`check (kind in (${PROVIDER_KINDS.map((k) => `'${k}'`).join(', ')}))`)
+  it('القيود في القاعدة هي نفس القوائم في الشفرة (الأنواع: آخر قيدٍ كتبه ترحيل الأبواب)', () => {
+    expect(ABWAB).toContain(`check (kind in (${PROVIDER_KINDS.map((k) => `'${k}'`).join(', ')}))`)
     expect(SQL).toContain(`check (status in (${PROVIDER_STATUSES.map((s) => `'${s}'`).join(', ')}))`)
     for (const s of PROVIDER_STATUSES) {
       expect(ar.providers.statuses[s]).toBeTruthy()
@@ -58,7 +59,8 @@ describe('مخابر ومكاتب مراقبة', () => {
     expect(archi.filter((r) => r[3] === 'architecteinterieur').length).toBe(20)
     const prov = [...providerPart.matchAll(/^ {2}\((\d+), '([a-z_]+)', '((?:[^']|'')+)', /gm)]
     expect(prov.map((r) => Number(r[1]))).toEqual(Array.from({ length: 58 }, (_, i) => i + 1))
-    for (const r of prov) expect(isProviderKind(r[2]), r[3]).toBe(true)
+    // يومها: مخبران ومكاتب دراسات وطوبوغرافيون (انتقل هذان النوعان بعدُ إلى «من نتّصل بهم»)
+    for (const r of prov) expect(['labo_sol', 'etudes', 'topographe'], r[3]).toContain(r[2])
     // ما تكرّر بين الملفّين سطرٌ واحد
     const names = prov.map((r) => r[3].toLowerCase())
     expect(new Set(names).size).toBe(names.length)
@@ -68,6 +70,15 @@ describe('مخابر ومكاتب مراقبة', () => {
     expect(ANNUAIRES).toContain('insert into partner_prospects (company_name, trade, speciality, address, source_contact, source)')
     expect(ANNUAIRES).toContain('insert into service_providers (kind, name, speciality, address, source_contact, source)')
     expect(PAGE).toContain('{p.sourceContact}')
+  })
+
+  it('ترجع مخابر ومكاتب مراقبة وحدها: مكاتب الدراسات والطوبوغرافيون انتقلوا بعد النسخ', () => {
+    expect(PROVIDER_KINDS).toEqual(['labo_sol', 'controle'])
+    expect(ar.nav.providers).toBe('مخابر ومكاتب مراقبة')
+    const copy = ABWAB.indexOf('insert into partner_prospects')
+    const del = ABWAB.indexOf("delete from service_providers where kind in ('etudes', 'topographe');")
+    expect(copy).toBeGreaterThan(0)
+    expect(del).toBeGreaterThan(copy)
   })
 
   it('الفريق وحده: القراءة بصلاحية المشاريع، والكتابة بإدارتها، وكلّ تغيير في سجلّ التدقيق', () => {

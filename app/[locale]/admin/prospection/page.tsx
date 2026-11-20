@@ -5,32 +5,56 @@ import { requireStaff } from '@/lib/auth'
 import { formatDate, formatQuantity, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { TRADES, isTrade, phoneLabel } from '@/lib/partners'
-import { countProspectsByStatus, getProspects } from '@/lib/prospect-queries'
-import { PROSPECT_LIMITS, PROSPECT_STATUSES, contactSegments, isProspectStatus } from '@/lib/prospects'
+import { getProspects } from '@/lib/prospect-queries'
+import {
+  GROUP_TRADE,
+  PROSPECT_EXTRA_TRADES,
+  PROSPECT_GROUPS,
+  PROSPECT_LIMITS,
+  PROSPECT_STATUSES,
+  contactSegments,
+  isProspectExtraTrade,
+  isProspectGroup,
+  isProspectStatus,
+  prospectGroup,
+} from '@/lib/prospects'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).prospects.title }
 }
 
 /**
- * «شركات نتّصل بها» — اختيار صاحب المشروع (20/11/2026) للشركات المصنّعة التي في ملفّه: قائمة عمل
- * للفريق، نتّصل بها ونعرض عليها باكاً. للفريق وحده: لا شيء من هذه الصفحة يُنشر، ولا تُسمّى شركة
- * «شريكاً» قبل أن تسجّل.
+ * «من نتّصل بهم» (البروسبكسيون) — قائمة عمل للفريق، مبوّبة كما طلب صاحب المشروع (20/11/2026): الشركات
+ * وحدها، المعماريون وحدهم، المعماريون الداخليون وحدهم، مهندسو الهندسة المدنية وحدهم، والطوبوغرافيون
+ * وحدهم. للفريق وحده: لا شيء من هذه الصفحة يُنشر، ولا يُسمّى أحدٌ «شريكاً» قبل أن يسجّل.
  */
-export default async function ProspectsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ ok?: string; err?: string; statut?: string }> }) {
+export default async function ProspectsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>
+  searchParams: Promise<{ ok?: string; err?: string; groupe?: string; statut?: string }>
+}) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
   const p = t.prospects
   const session = await requireStaff(locale, 'suppliers.read')
   const canManage = session.permissions.has('suppliers.manage')
+  const group = sp.groupe && isProspectGroup(sp.groupe) ? sp.groupe : 'societes'
   const status = sp.statut && isProspectStatus(sp.statut) ? sp.statut : undefined
-  const [prospects, counts] = await Promise.all([getProspects({ status }), countProspectsByStatus()])
-  const total = Object.values(counts).reduce((a, b) => a + b, 0)
+  const everyone = await getProspects()
+  const groupCounts: Record<string, number> = {}
+  for (const x of everyone) groupCounts[prospectGroup(x.trade)] = (groupCounts[prospectGroup(x.trade)] ?? 0) + 1
+  const inGroup = everyone.filter((x) => prospectGroup(x.trade) === group)
+  const counts: Record<string, number> = {}
+  for (const x of inGroup) counts[x.status] = (counts[x.status] ?? 0) + 1
+  const prospects = status ? inGroup.filter((x) => x.status === status) : inGroup
   const path = `/${locale}/admin/prospection`
-  const here = status ? `${path}?statut=${status}` : path
+  const groupPath = `${path}?groupe=${group}`
+  const here = status ? `${groupPath}&statut=${status}` : groupPath
   const tone = { new: 'gold', contacted: 'blue', interested: 'amber', refused: 'gray', signed: 'green' } as const
-  const tradeName = (code: string | null) => (code && isTrade(code) ? t.partners.trades[code] : p.noTrade)
+  const tradeName = (code: string | null) => (code && isTrade(code) ? t.partners.trades[code] : code && isProspectExtraTrade(code) ? p.extraTrades[code] : p.noTrade)
   const count = (n: number) => <span className="num ms-1 opacity-75">{formatQuantity(n)}</span>
 
   return (
@@ -49,13 +73,22 @@ export default async function ProspectsPage({ params, searchParams }: { params: 
         <Banner tone="warn">{p.notPartners}</Banner>
       </div>
 
-      <nav className="mb-4 flex flex-wrap gap-2">
-        <Link href={path} className={`${status ? btnGhost : btnPrimary} ${btnSmall}`}>
-          {p.all}
-          {count(total)}
+      <nav id="prospect-groups" aria-label={p.groupsLabel} className="mb-3 flex flex-wrap gap-2">
+        {PROSPECT_GROUPS.map((g) => (
+          <Link key={g} href={`${path}?groupe=${g}`} aria-current={g === group ? 'page' : undefined} className={`${g === group ? btnPrimary : btnGhost} ${btnSmall}`}>
+            {p.groups[g]}
+            {count(groupCounts[g] ?? 0)}
+          </Link>
+        ))}
+      </nav>
+
+      <nav id="prospect-statuses" aria-label={t.common.status} className="mb-4 flex flex-wrap gap-1.5 border-t border-line pt-3 text-sm">
+        <Link href={groupPath} className={`rounded-full px-3 py-1 ${status ? 'text-ink-soft hover:bg-surface-2' : 'bg-brand-soft font-semibold text-brand'}`}>
+          {p.allStatuses}
+          {count(inGroup.length)}
         </Link>
         {PROSPECT_STATUSES.map((s) => (
-          <Link key={s} href={`${path}?statut=${s}`} className={`${s === status ? btnPrimary : btnGhost} ${btnSmall}`}>
+          <Link key={s} href={`${groupPath}&statut=${s}`} className={`rounded-full px-3 py-1 ${s === status ? 'bg-brand-soft font-semibold text-brand' : 'text-ink-soft hover:bg-surface-2'}`}>
             {p.statuses[s]}
             {count(counts[s] ?? 0)}
           </Link>
@@ -195,11 +228,16 @@ export default async function ProspectsPage({ params, searchParams }: { params: 
                 <input name="company_name" required minLength={2} maxLength={PROSPECT_LIMITS.name} className={inputCls} />
               </Field>
               <Field label={p.trade} optional={t.common.optional}>
-                <select name="trade" defaultValue="" className={inputCls}>
+                <select name="trade" defaultValue={GROUP_TRADE[group]} className={inputCls}>
                   <option value="">—</option>
                   {TRADES.map((code) => (
                     <option key={code} value={code}>
                       {t.partners.trades[code]}
+                    </option>
+                  ))}
+                  {PROSPECT_EXTRA_TRADES.map((code) => (
+                    <option key={code} value={code}>
+                      {p.extraTrades[code]}
                     </option>
                   ))}
                 </select>
