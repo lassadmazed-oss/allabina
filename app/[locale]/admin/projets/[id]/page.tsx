@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import MetresCard from '@/components/MetresCard'
 import ProjectForm from '@/components/ProjectForm'
 import { ProjectPhases, ProjectPurchases, type Phase, type PhaseProgress, type RequestLine } from '@/components/ProjectTracking'
 import { EstimateStatusPill, ProjectStatusPill } from '@/components/status'
@@ -212,6 +213,17 @@ export default async function ProjectPage({
             </form>
           )}
         </Card>
+      )}
+
+      {/* من البلان إلى الديفي (20/11/2026): بلانات المشروع وميترياته */}
+      {canSeeEstimates && (
+        <MetresCard
+          projectId={id}
+          locale={locale}
+          t={t}
+          canManage={has('estimates.manage') && status !== 'archived'}
+          canUpload={has('estimates.manage') && has('purchases.read') && status !== 'archived'}
+        />
       )}
     </>
   )

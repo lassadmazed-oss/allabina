@@ -157,6 +157,15 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       newVersionAction: "requireStaff(locale, 'estimates.manage')",
       // نسبة ربح الشركة: يكتبها من يدير الأسعار
       saveEstimateSettingsAction: "requireStaff(locale, 'rates.manage')",
+      // الميتري: يكتبه من يحضّر الديفيات، ويصادق عليه من يصادق عليها (المسؤول التقني)
+      createMetreAction: "requireStaff(locale, 'estimates.manage')",
+      saveMetreAction: "requireStaff(locale, 'estimates.manage')",
+      addMetreLineAction: "requireStaff(locale, 'estimates.manage')",
+      saveMetreLineAction: "requireStaff(locale, 'estimates.manage')",
+      deleteMetreLineAction: "requireStaff(locale, 'estimates.manage')",
+      importMetreAction: "requireStaff(locale, 'estimates.manage')",
+      validateMetreAction: "requireStaff(locale, 'estimates.validate')",
+      generateDevisAction: "requireStaff(locale, 'estimates.manage')",
       decideEstimateAction: "requireStaff(locale, 'estimates.validate')",
       saveLaborCategoryAction: "requireStaff(locale, 'rates.manage')",
       toggleLaborCategoryAction: "requireStaff(locale, 'rates.manage')",
