@@ -64,6 +64,8 @@ export default async function AdminLayout({
     // «مهني تحبّ تخدم؟»: الطلبات الجديدة التي لم تُدرَس بعد
     const pros = await countNewProApplications()
     items.push({ href: `${base}/candidatures`, label: t.nav.proApplications, badge: pros || undefined })
+    // شركات مصنّعة نتّصل بها ونعرض عليها باكاً (ملفّ صاحب المشروع، 20/11/2026) — بلا رقم: قائمة عمل لا تنبيه
+    items.push({ href: `${base}/prospection`, label: t.nav.prospects })
   }
   if (has('projects.read')) items.push({ href: `${base}/projets`, label: t.nav.projects })
   if (has('estimates.read')) {

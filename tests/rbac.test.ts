@@ -246,6 +246,9 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       saveBannerSloganAction: 'requireSupplier(locale)',
       decideBannerSloganAction: "requireStaff(locale, 'suppliers.manage')",
       setProApplicationStatusAction: "requireStaff(locale, 'suppliers.manage')",
+      // «شركات نتّصل بها» (20/11/2026): قائمة عمل للفريق
+      setProspectStatusAction: "requireStaff(locale, 'suppliers.manage')",
+      addProspectAction: "requireStaff(locale, 'suppliers.manage')",
       // المساحات الإشهارية (19/11/2026، ليلاً): الإعلانات، أثمان المساحتين، وطلبات المعلنين
       createAdAction: "requireStaff(locale, 'suppliers.manage')",
       setAdActiveAction: "requireStaff(locale, 'suppliers.manage')",
