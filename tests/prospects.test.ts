@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
 import { TRADES } from '@/lib/partners'
-import { PROSPECT_STATUSES, isProspectStatus } from '@/lib/prospects'
+import { PROSPECT_STATUSES, contactSegments, isProspectStatus } from '@/lib/prospects'
 
 /**
  * «شركات نتّصل بها» — صاحب المشروع (20/11/2026) اختار للشركات التي في ملفّه «Repertoire et Prix
@@ -38,6 +38,27 @@ describe('شركات نتّصل بها', () => {
     expect(MORE).toContain('where not exists (select 1 from partner_prospects p where lower(p.company_name) = lower(v.company_name))\norder by v.n;')
     for (const absent of ['Veritas', 'APAVE', 'Bouzguenda', 'Soroubat', 'Hydrosol', 'LABINA']) expect(MORE.split('\n').filter((l) => l.startsWith('  (')).join('\n'), absent).not.toContain(absent)
     expect(MORE).not.toMatch(/\(\+216\)|phone/)
+  })
+
+  it('أرقام v4: في «التواصل حسب المصدر» غير مؤكَّدة، لا في خانة الهاتف، ولا «اللَّبنة» ولا مقاولات', () => {
+    const V4 = read('supabase/migrations/20261206090000_prospection_contacts.sql')
+    expect(V4).toContain('add column source_contact text')
+    expect(V4).not.toMatch(/\bphone\s*=|, phone[,)]/)
+    const rows = [...V4.matchAll(/^ {2}\((\d+), +'((?:[^']|'')+)', '([a-z]+)',/gm)]
+    expect(rows.map((r) => Number(r[1]))).toEqual(Array.from({ length: 25 }, (_, i) => i + 1))
+    for (const r of rows) expect(TRADES as readonly string[], r[2]).toContain(r[3])
+    const inserted = rows.map((r) => r[2]).join('\n')
+    for (const absent of ['LABINA', 'اللَّبنة', 'SOROUBAT', 'SBF', 'Ben Mohamed', 'SIRP', 'Sotuca', 'GTI']) expect(inserted, absent).not.toContain(absent)
+    expect(V4).toContain('where not exists (select 1 from partner_prospects p where lower(p.company_name) = lower(v.company_name))\norder by v.n;')
+    expect(PAGE).toContain('{p.sourceContact}')
+  })
+
+  it('كلّ رقم تونسي في نصّ المصدر يصير رابط اتّصال، والباقي يبقى كما هو', () => {
+    const parts = contactSegments('Tél : 74 468 900 · SAV : 97 700 000')
+    expect(parts.filter((s) => s.tel).map((s) => s.tel)).toEqual(['+21674468900', '+21697700000'])
+    expect(parts.map((s) => s.text).join('')).toBe('Tél : 74 468 900 · SAV : 97 700 000')
+    expect(contactSegments('Route de Gabès Km 1.5, 3003 Sfax').some((s) => s.tel)).toBe(false)
+    expect(contactSegments('GSM : 29982003')[1]).toEqual({ text: '29982003', tel: '+21629982003' })
   })
 
   it('لا شيء منها للعموم: لا نظرة ولا صفحة عمومية تقرأ الجدول، ولا تصير مزوّداً ولا شريكاً', () => {

@@ -2746,6 +2746,8 @@ export const fr: Dict = {
     phoneMissing: 'Pas de téléphone : à chercher puis à noter ici.',
     phoneNone: 'Pas encore de numéro',
     marketNote: 'Prix dans la source (pour information)',
+    sourceContact: 'Contacts selon la source (non vérifiés)',
+    sourceContactHint: 'Touchez un numéro pour appeler. S’il est juste, notez-le dans le champ Téléphone.',
     source: 'Source',
     note: 'Note : qui nous avons eu, ce qu’il a dit, quand rappeler',
     save: 'Enregistrer',

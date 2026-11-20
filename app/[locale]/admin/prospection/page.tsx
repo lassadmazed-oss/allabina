@@ -6,7 +6,7 @@ import { formatDate, formatQuantity, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { TRADES, isTrade, phoneLabel } from '@/lib/partners'
 import { countProspectsByStatus, getProspects } from '@/lib/prospect-queries'
-import { PROSPECT_LIMITS, PROSPECT_STATUSES, isProspectStatus } from '@/lib/prospects'
+import { PROSPECT_LIMITS, PROSPECT_STATUSES, contactSegments, isProspectStatus } from '@/lib/prospects'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).prospects.title }
@@ -110,6 +110,24 @@ export default async function ProspectsPage({ params, searchParams }: { params: 
                       <dd className="text-faint">—</dd>
                     )}
                   </div>
+                  {x.source_contact && (
+                    <div className="sm:col-span-2">
+                      <dt className="text-xs text-muted" title={p.sourceContactHint}>
+                        {p.sourceContact}
+                      </dt>
+                      <dd dir="ltr" className="text-start text-ink">
+                        {contactSegments(x.source_contact).map((s, i) =>
+                          s.tel ? (
+                            <a key={i} href={`tel:${s.tel}`} className="num font-semibold whitespace-nowrap text-brand underline underline-offset-4">
+                              {s.text}
+                            </a>
+                          ) : (
+                            <span key={i}>{s.text}</span>
+                          )
+                        )}
+                      </dd>
+                    </div>
+                  )}
                   {x.market_note && (
                     <div className="sm:col-span-2">
                       <dt className="text-xs text-muted">{p.marketNote}</dt>

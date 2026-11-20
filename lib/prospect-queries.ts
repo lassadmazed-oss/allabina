@@ -14,6 +14,8 @@ export type Prospect = {
   website: string | null
   phone: string | null
   market_note: string | null
+  /** أرقام وعناوين كما جاءت في المصدر — غير مؤكَّدة؛ الهاتف المؤكَّد في `phone` */
+  source_contact: string | null
   source: string | null
   status: string
   note: string | null
@@ -21,7 +23,7 @@ export type Prospect = {
 }
 
 export async function getProspects(filter: { status?: string } = {}): Promise<Prospect[]> {
-  let query = sb().from('partner_prospects').select('id, ref, company_name, trade, speciality, address, website, phone, market_note, source, status, note, updated_at')
+  let query = sb().from('partner_prospects').select('id, ref, company_name, trade, speciality, address, website, phone, market_note, source_contact, source, status, note, updated_at')
   if (filter.status && isProspectStatus(filter.status)) query = query.eq('status', filter.status)
   const { data } = await query.order('created_at').order('ref').limit(500)
   return (data ?? []) as Prospect[]
