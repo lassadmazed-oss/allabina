@@ -29,6 +29,17 @@ describe('شركات نتّصل بها', () => {
     expect(SQL).not.toMatch(/\(\+216\)|Tél/)
   })
 
+  it('الدفعة الثانية: تسع عشرة شركة جديدة، لا تكرار لما في القائمة، ولا مقاولات ولا مكاتب مراقبة', () => {
+    const MORE = read('supabase/migrations/20261204090000_prospection_suite.sql')
+    const rows = [...MORE.matchAll(/^ {2}\((\d+), '([^']+)',\s+'([a-z]+)',/gm)].map((m) => [m[1], m[2], m[3]])
+    expect(rows.map((r) => Number(r[0]))).toEqual(Array.from({ length: 19 }, (_, i) => i + 1))
+    expect(MORE).toContain('order by v.n;')
+    for (const r of rows) expect(TRADES as readonly string[], r[1]).toContain(r[2])
+    expect(MORE).toContain('where not exists (select 1 from partner_prospects p where lower(p.company_name) = lower(v.company_name))\norder by v.n;')
+    for (const absent of ['Veritas', 'APAVE', 'Bouzguenda', 'Soroubat', 'Hydrosol', 'LABINA']) expect(MORE.split('\n').filter((l) => l.startsWith('  (')).join('\n'), absent).not.toContain(absent)
+    expect(MORE).not.toMatch(/\(\+216\)|phone/)
+  })
+
   it('لا شيء منها للعموم: لا نظرة ولا صفحة عمومية تقرأ الجدول، ولا تصير مزوّداً ولا شريكاً', () => {
     expect(SQL).not.toMatch(/create view|insert into suppliers|partner_directory/)
     expect(SQL).toContain('alter table partner_prospects enable row level security;')
