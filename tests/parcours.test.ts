@@ -1,0 +1,98 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { ar } from '@/lib/i18n/ar'
+import { fr } from '@/lib/i18n/fr'
+import { PUBLIC_SECTIONS } from '@/lib/public-paths'
+import { PLAN_WORK_KINDS, REQUEST_WORK_KINDS, WORK_KINDS, asksFloors, isPlanWorkKind, isRequestWorkKind } from '@/lib/work-kinds'
+
+/**
+ * مسار الحريف — الشطر الأوّل (صاحب المشروع، 20/11/2026: «ابدا ابني المسار متاع الحريف»): «ابدأ مشروعك»،
+ * أشغال على البلان بلا سعر متر، «قدّاش عندك» قبل الحساب، الحساب وقت «ابعثلنا»، والمحاكي كما هو.
+ */
+
+const read = (file: string) => readFileSync(file, 'utf8')
+const SQL = read('supabase/migrations/20261213090000_parcours.sql')
+const START = read('app/[locale]/commencer/page.tsx')
+const FORM = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx')
+const ACTIONS = read('lib/actions/citizen-portal.ts')
+const deposit = ACTIONS.slice(ACTIONS.indexOf('export async function depositRequestAction('), ACTIONS.indexOf('export async function uploadMyDocumentAction('))
+
+describe('الأنواع', () => {
+  it('المحاكي يبقى بأنواعه الثلاثة؛ عمارة، مصنع، توسعة، وبناء موجود على البلان', () => {
+    expect(WORK_KINDS).toEqual(['construction', 'cloture', 'amenagement'])
+    expect(PLAN_WORK_KINDS).toEqual(['immeuble', 'usine', 'extension', 'existant'])
+    expect(REQUEST_WORK_KINDS).toEqual([...WORK_KINDS, ...PLAN_WORK_KINDS])
+    expect(isPlanWorkKind('construction')).toBe(false)
+    expect(isRequestWorkKind('usine')).toBe(true)
+    expect(asksFloors('immeuble') && asksFloors('extension') && asksFloors('existant')).toBe(true)
+    expect(asksFloors('usine')).toBe(false)
+    const simulator = read('app/[locale]/simulateur/page.tsx')
+    expect(simulator).not.toMatch(/PLAN_WORK_KINDS|planKinds/)
+  })
+
+  it('القاعدة: نفس القائمة، و«عندك بلان؟» واجب على البلان', () => {
+    expect(SQL).toContain(`check (work_kind in (${REQUEST_WORK_KINDS.map((k) => `'${k}'`).join(', ')}))`)
+    expect(SQL).toContain("check (work_kind not in ('immeuble', 'usine', 'extension', 'existant') or has_plan is not null)")
+    for (const col of ['budget_amount numeric(14, 3)', 'city text', 'floors smallint', 'has_plan boolean', 'architect_id uuid references suppliers (id) on delete set null']) {
+      expect(SQL, col).toContain(col)
+    }
+  })
+
+  it('كلّ نوع له اسمه وشرحه بالعربية والفرنسية', () => {
+    for (const k of PLAN_WORK_KINDS) {
+      expect(ar.works.planKinds[k] && ar.works.planKindHints[k], k).toBeTruthy()
+      expect(fr.works.planKinds[k] && fr.works.planKindHints[k], k).toBeTruthy()
+    }
+    expect(ar.journey.how.length).toBe(7)
+    expect(fr.journey.how.length).toBe(7)
+    expect(ar.journey.how[6].body).toContain('ضمان عشر سنين')
+  })
+})
+
+describe('«ابدأ مشروعك» — عمومية، بلا حساب', () => {
+  it('صفحة عمومية بالرأس والأسفل، في الورقة، وفي الصفحة الأولى', () => {
+    expect(PUBLIC_SECTIONS as readonly string[]).toContain('commencer')
+    expect(read('components/PublicHeader.tsx')).toContain("{ href: to('/commencer'), label: t.journey.title, icon: 'home' },")
+    const home = read('app/[locale]/page.tsx')
+    expect(home).toContain('const deposit = `/${locale}/commencer`')
+    expect(home).toContain('id="hero-start"')
+    expect(START).not.toMatch(/requireCitizen|requireStaff|from\('housing_requests'\)/)
+  })
+
+  it('المحسوب إلى المحاكي كما هو؛ على البلان: وين، قدّاش عندك، عندك بلان؟ ثمّ الملخّص', () => {
+    expect(START).toContain('`/${locale}/simulateur?kind=${k}`')
+    for (const field of ['name="gov"', 'name="ville"', 'name="surface"', 'name="etages"', 'name="budget"', 'name="plan"']) expect(START, field).toContain(field)
+    expect(START).toContain('<form method="get" action={path}')
+  })
+
+  it('«ابعثلنا»: الحساب وقته — التسجيل ثمّ النموذج معمّراً في فضاء الحريف', () => {
+    expect(START).toContain('const sendHref = citizen ? target : `/${locale}/citoyen/inscription?next=${encodeURIComponent(target)}`')
+    expect(START).toContain("const target = `/${locale}/citoyen/demandes/nouvelle?${carry.toString()}`")
+    expect(read('lib/form.ts')).toContain('(citoyen|simulateur|choix)')
+  })
+})
+
+describe('النموذج والإرسال', () => {
+  it('النموذج في فضاء الحريف: البلان، المعماري، عندك بلان؟، و«قدّاش عندك» لكلّ نوع', () => {
+    expect(FORM).toContain('await requireCitizen(locale)')
+    for (const field of ['name="plan_file"', 'name="architect_id"', 'name="has_plan"', 'name="city"', 'name="floors"']) expect(FORM, field).toContain(field)
+    expect(FORM.match(/\{budgetField\}/g)?.length).toBe(4)
+    expect(FORM).toContain("getDirectory({ trade: 'architecte' })")
+  })
+
+  it('الإرسال: المعماري من الدليل، البلان وثيقة «plan» في المطلب، لا يُخمَّن شيء', () => {
+    expect(deposit).toContain("if (onPlan && planAnswer !== 'oui' && planAnswer !== 'non') redirect(withFlash(page, 'err', 'plan_required'))")
+    expect(deposit).toContain(".from('partner_directory').select('supplier_id').eq('supplier_id', architectId).eq('trade', 'architecte')")
+    expect(deposit).toContain("await storeUpload('citizen', planFile)")
+    expect(deposit).toContain(".insert({ request_id: data, kind: 'plan',")
+    expect(deposit).toContain('budget > BUDGET_MAX')
+    expect(ar.err.plan_required && fr.err.plan_required).toBeTruthy()
+  })
+
+  it('الإدارة وفضاء الحريف يعرضان ما قاله: المدينة، الطوابق، قدّاش عنده، البلان، المعماري', () => {
+    const admin = read('app/[locale]/admin/demandes/[id]/page.tsx')
+    for (const piece of ['request.budget_amount', 'request.has_plan', 'request.city', 'architect:suppliers!housing_requests_architect_id_fkey']) expect(admin, piece).toContain(piece)
+    const mine = read('app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx')
+    expect(mine).toContain('budget_amount, city, floors, has_plan')
+  })
+})

@@ -53,6 +53,7 @@ export default async function PublicHeader({
     {
       title: a.groupBuild,
       links: [
+        { href: to('/commencer'), label: t.journey.title, icon: 'home' },
         { href: to('/simulateur'), label: t.nav.simulator, icon: 'calc' },
         { href: to('/choix'), label: t.choices.nav, icon: 'choices' },
         { href: to('/modeles'), label: t.site.models, icon: 'plan' },

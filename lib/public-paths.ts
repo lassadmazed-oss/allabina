@@ -9,6 +9,8 @@ export const PUBLIC_SECTIONS = [
   'architectes',
   'choix',
   'comment-ca-marche',
+  // «ابدأ مشروعك» (مسار الحريف، 20/11/2026)
+  'commencer',
   'confidentialite',
   'contact',
   'financement',

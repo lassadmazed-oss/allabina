@@ -19,6 +19,26 @@ export const WORK_KINDS = ['construction', 'cloture', 'amenagement'] as const
 export type WorkKind = (typeof WORK_KINDS)[number]
 export const isWorkKind = (v: string): v is WorkKind => (WORK_KINDS as readonly string[]).includes(v)
 
+/**
+ * أشغال على البلان (مسار الحريف، 20/11/2026): «عمارة، مصنع، توسعة … ما نجموش نعطيوه ميترو هكاكا …
+ * يبعثلنا البلان ونعطيوه ديفي»، وبناء موجود يكمّله أو يجدّده. لا سعر متر ولا محاكي — مطلب وديفي.
+ * المحاكي يبقى بالأنواع الثلاثة أعلاه وحدها.
+ */
+export const PLAN_WORK_KINDS = ['immeuble', 'usine', 'extension', 'existant'] as const
+export type PlanWorkKind = (typeof PLAN_WORK_KINDS)[number]
+export const isPlanWorkKind = (v: string): v is PlanWorkKind => (PLAN_WORK_KINDS as readonly string[]).includes(v)
+
+/** كلّ أنواع المطلب: المحسوبة ثمّ التي على البلان */
+export const REQUEST_WORK_KINDS = [...WORK_KINDS, ...PLAN_WORK_KINDS] as const
+export type RequestWorkKind = (typeof REQUEST_WORK_KINDS)[number]
+export const isRequestWorkKind = (v: string): v is RequestWorkKind => (REQUEST_WORK_KINDS as readonly string[]).includes(v)
+
+/** عدد الطوابق يُسأل عنه للعمارة والتوسعة والبناء الموجود */
+export const asksFloors = (k: string): boolean => k === 'immeuble' || k === 'extension' || k === 'existant'
+
+/** «قدّاش عندك للبداية؟» — حدّ معقول بالدينار */
+export const BUDGET_MAX = 1_000_000_000
+
 /** نوع المحلّ في التهيئة */
 export const SPACE_KINDS = ['cafe', 'restaurant', 'commerce', 'showroom', 'bureau', 'logement', 'autre'] as const
 export type SpaceKind = (typeof SPACE_KINDS)[number]
@@ -47,5 +67,6 @@ export function workLabel(r: WorkRow, t: Dict): string {
     return length > 0 ? `${t.works.kinds.cloture} · ${formatQuantity(length)} ${t.works.mlUnit}` : t.works.kinds.cloture
   }
   if (r.work_kind === 'amenagement') return r.space_kind && isSpaceKind(r.space_kind) ? `${t.works.kinds.amenagement} · ${t.works.spaces[r.space_kind]}` : t.works.kinds.amenagement
+  if (r.work_kind && isPlanWorkKind(r.work_kind)) return t.works.planKinds[r.work_kind]
   return (t.requests.types as Record<string, string>)[r.housing_type] ?? r.housing_type
 }

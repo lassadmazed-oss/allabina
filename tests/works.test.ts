@@ -151,7 +151,7 @@ describe('«كلّ بوطون يهزّك لانترفاس أخرى»', () => {
 
   it('خطأ في المطلب يرجع إلى نفس الشاشة بنوعها، لا إلى صفحة فارغة', () => {
     const deposit = bodyOf(PORTAL, 'depositRequestAction')
-    expect(deposit).toContain("else if (isWorkKind(workKind)) again.set('travaux', workKind)")
+    expect(deposit).toContain("else if (isRequestWorkKind(workKind)) again.set('travaux', workKind)")
     expect(deposit).toContain("redirect(withFlash(page, 'err', 'cloture_length'))")
     expect(deposit).toContain("...(workKind === 'cloture' ? { work_kind: 'cloture', linear_meters: linear } : {}),")
     expect(deposit).toContain("...(workKind === 'amenagement' ? { work_kind: 'amenagement', space_kind: spaceKind } : {}),")

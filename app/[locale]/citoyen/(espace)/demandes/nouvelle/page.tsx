@@ -5,11 +5,26 @@ import { depositRequestAction } from '@/lib/actions/citizen-portal'
 import { requireCitizen } from '@/lib/auth'
 import { HOUSING_TYPES } from '@/lib/citizens'
 import { formatMoney, parseDecimal } from '@/lib/format'
+import { getDirectory } from '@/lib/partner-queries'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getGovernorates } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
-import { AMENAGEMENT_AREA, CLOTURE_LENGTH, SPACE_KINDS, WORK_KINDS, isSpaceKind, isWorkKind, type WorkKind } from '@/lib/work-kinds'
+import {
+  AMENAGEMENT_AREA,
+  BUDGET_MAX,
+  CLOTURE_LENGTH,
+  PLAN_WORK_KINDS,
+  SPACE_KINDS,
+  WORK_KINDS,
+  asksFloors,
+  isPlanWorkKind,
+  isRequestWorkKind,
+  isSpaceKind,
+  type PlanWorkKind,
+  type RequestWorkKind,
+  type WorkKind,
+} from '@/lib/work-kinds'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).citizens.newRequest }
@@ -18,6 +33,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 type Simulation = { id: string; housing_type: string; area_m2: number; finishing_level_code: string; result: { low?: number; high?: number } }
 
 const KIND_ICONS: Record<WorkKind, IconName> = { construction: 'home', cloture: 'bricks', amenagement: 'store' }
+const PLAN_ICONS: Record<PlanWorkKind, IconName> = { immeuble: 'building', usine: 'box', extension: 'plus', existant: 'helmet' }
 const decimal = (n: number | null | undefined) => (n ? String(Number(n)).replace('.', ',') : '')
 
 /**
@@ -26,13 +42,31 @@ const decimal = (n: number | null | undefined) => (n ? String(Number(n)).replace
  *
  * من المحاكي: المعطيات تصل في العنوان (?travaux=cloture&ml=380، ?travaux=amenagement&espace=cafe&surface=120)
  * أو محاكاة محفوظة (?simulation=…)، فلا يعيد كتابة شيء. ومن عرضٍ أو نموذجٍ: دار.
+ *
+ * مسار الحريف (20/11/2026): ومن «ابدأ مشروعك» (?travaux=immeuble&gov=…&budget=…&plan=oui) — أشغال على
+ * البلان: عمارة، مصنع، توسعة، بناء موجود. يرفع البلان أو يختار معمارياً. و«قدّاش عندك للبداية؟» لكلّ نوع.
  */
 export default async function NewRequestPage({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ simulation?: string; offre?: string; modele?: string; travaux?: string; ml?: string; espace?: string; surface?: string; ok?: string; err?: string }>
+  searchParams: Promise<{
+    simulation?: string
+    offre?: string
+    modele?: string
+    travaux?: string
+    ml?: string
+    espace?: string
+    surface?: string
+    gov?: string
+    ville?: string
+    etages?: string
+    budget?: string
+    plan?: string
+    ok?: string
+    err?: string
+  }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -46,9 +80,10 @@ export default async function NewRequestPage({
   const offerId = sp.offre && isUuid(sp.offre) ? sp.offre : null
   const modelId = sp.modele && isUuid(sp.modele) ? sp.modele : null
   // من محاكاة دار، عرض أو نموذج: دار، بلا سؤال
-  const kind: WorkKind | null = simulationId || offerId || modelId ? 'construction' : sp.travaux && isWorkKind(sp.travaux) ? sp.travaux : null
+  const kind: RequestWorkKind | null = simulationId || offerId || modelId ? 'construction' : sp.travaux && isRequestWorkKind(sp.travaux) ? sp.travaux : null
+  const planKind = kind && isPlanWorkKind(kind) ? kind : null
 
-  const [{ data: citizen }, governorates, { data: simulationData }, { data: offerData }, { data: modelData }] = await Promise.all([
+  const [{ data: citizen }, governorates, { data: simulationData }, { data: offerData }, { data: modelData }, architects] = await Promise.all([
     sb().from('citizens').select('governorate_code').eq('id', session.citizenId).maybeSingle(),
     getGovernorates(),
     simulationId
@@ -59,6 +94,8 @@ export default async function NewRequestPage({
       ? sb().from('housing_offers').select('id, title_ar, title_fr, housing_type, governorate_code, area_m2, finishing_level_code').eq('id', offerId).eq('status', 'published').maybeSingle()
       : Promise.resolve({ data: null }),
     modelId ? sb().from('house_models').select('id, title_ar, title_fr, housing_type, area_m2').eq('id', modelId).eq('status', 'published').maybeSingle() : Promise.resolve({ data: null }),
+    // على البلان: معماري من الدليل يعمل البلان والتصوّر
+    planKind ? getDirectory({ trade: 'architecte' }) : Promise.resolve([]),
   ])
   const model = modelData as { id: string; title_ar: string; title_fr: string; housing_type: string; area_m2: number } | null
   const simulation = simulationData as Simulation | null
@@ -68,10 +105,15 @@ export default async function NewRequestPage({
   const ml = sp.ml ? parseDecimal(sp.ml) : null
   const surface = sp.surface ? parseDecimal(sp.surface) : null
   const space = sp.espace && isSpaceKind(sp.espace) ? sp.espace : SPACE_KINDS[0]
+  // ما جاء من «ابدأ مشروعك»
+  const budgetIn = sp.budget ? parseDecimal(sp.budget) : null
+  const budget = budgetIn !== null && budgetIn >= 0 && budgetIn <= BUDGET_MAX ? budgetIn : null
+  const floorsIn = sp.etages ? Number.parseInt(sp.etages, 10) : NaN
+  const planAnswer = sp.plan === 'oui' || sp.plan === 'non' ? sp.plan : ''
 
   const governorateField = (
     <Field label={t.requests.governorate}>
-      <select id="nr-gov" name="governorate_code" required defaultValue={offer?.governorate_code ?? citizen?.governorate_code ?? ''} className={inputCls}>
+      <select id="nr-gov" name="governorate_code" required defaultValue={offer?.governorate_code ?? (sp.gov && governorates.some((g) => g.code === sp.gov) ? sp.gov : null) ?? citizen?.governorate_code ?? ''} className={inputCls}>
         {governorates.map((g) => (
           <option key={g.code} value={g.code}>
             {nameOf(locale, g)}
@@ -87,6 +129,14 @@ export default async function NewRequestPage({
       </Field>
     </div>
   )
+  // «قدّاش عندك للبداية؟» — لكلّ نوع («مهمّة برشا»، 20/11/2026)
+  const budgetField = (
+    <div className="sm:col-span-2">
+      <Field label={w.budget} hint={w.budgetHint} optional={t.common.optional}>
+        <input id="nr-budget" name="budget_amount" inputMode="decimal" dir="ltr" defaultValue={budget !== null ? decimal(budget) : ''} className={`${inputCls} num`} />
+      </Field>
+    </div>
+  )
   const submit = (label: string) => (
     <div className="sm:col-span-2">
       <button type="submit" className={`${btnGold} min-h-12 w-full sm:w-auto`}>
@@ -99,7 +149,15 @@ export default async function NewRequestPage({
     <>
       <PageHeader
         // «مطلب سكن» للدار؛ السور والتهيئة «مطلب جديد»
-        title={kind === null ? t.nav.newRequest : kind === 'construction' ? `${t.citizens.newRequest} · ${w.kinds[kind]}` : `${t.nav.newRequest} · ${w.kinds[kind]}`}
+        title={
+          kind === null
+            ? t.nav.newRequest
+            : planKind
+              ? `${t.nav.newRequest} · ${w.planKinds[planKind]}`
+              : kind === 'construction'
+                ? `${t.citizens.newRequest} · ${w.kinds[kind as WorkKind]}`
+                : `${t.nav.newRequest} · ${w.kinds[kind as WorkKind]}`
+        }
         lede={t.space.requestNewLede}
         action={
           <Link href={kind && !simulationId && !offerId && !modelId ? page : base} className={btnGhost}>
@@ -123,6 +181,23 @@ export default async function NewRequestPage({
                   <span className="min-w-0 flex-1">
                     <span className="display block text-lg font-bold text-brand">{w.kinds[k]}</span>
                     <span className="mt-0.5 block text-sm leading-6 text-ink-soft">{w.kindHints[k]}</span>
+                  </span>
+                  <Icon name="chevron" className="size-5 shrink-0 text-faint rtl:-scale-x-100" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <h2 className="display mt-6 text-lg font-bold text-brand">{t.journey.groupPlan}</h2>
+          <ul className="mt-3 grid gap-3">
+            {PLAN_WORK_KINDS.map((k) => (
+              <li key={k}>
+                <Link href={`${page}?travaux=${k}`} className="flex items-center gap-4 rounded-2xl border border-line bg-surface p-4 transition hover:border-brand sm:p-5">
+                  <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand">
+                    <Icon name={PLAN_ICONS[k]} className="size-7" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="display block text-lg font-bold text-brand">{w.planKinds[k]}</span>
+                    <span className="mt-0.5 block text-sm leading-6 text-ink-soft">{w.planKindHints[k]}</span>
                   </span>
                   <Icon name="chevron" className="size-5 shrink-0 text-faint rtl:-scale-x-100" />
                 </Link>
@@ -185,6 +260,7 @@ export default async function NewRequestPage({
             </Field>
             {/* «اقتصادي / متوسّط / رفيع» لم يعد يُسأل عنه المواطن (18/11/2026). عرضٌ له مستوى يحمله إلى المطلب بلا سؤال */}
             {offer?.finishing_level_code && <input type="hidden" name="finishing_level_code" value={offer.finishing_level_code} />}
+            {budgetField}
             {descriptionField}
             {submit(w.depositConstruction)}
           </form>
@@ -200,6 +276,7 @@ export default async function NewRequestPage({
               <input id="nr-ml" name="linear_meters" type="number" dir="ltr" required min={CLOTURE_LENGTH.min} max={CLOTURE_LENGTH.max} step="any" defaultValue={ml ? String(ml) : ''} className={inputCls} />
             </Field>
             {governorateField}
+            {budgetField}
             {descriptionField}
             {submit(w.depositCloture)}
           </form>
@@ -224,8 +301,64 @@ export default async function NewRequestPage({
               <input id="nr-surface" name="desired_area_m2" type="number" dir="ltr" required min={AMENAGEMENT_AREA.min} max={AMENAGEMENT_AREA.max} step="any" defaultValue={surface ? String(surface) : ''} className={inputCls} />
             </Field>
             {governorateField}
+            {budgetField}
             {descriptionField}
             {submit(w.depositAmenagement)}
+          </form>
+        </Card>
+      )}
+
+      {/* ── على البلان: عمارة، مصنع، توسعة، بناء موجود ── */}
+      {planKind && (
+        <Card>
+          <form action={depositRequestAction} className="grid gap-4 sm:grid-cols-2">
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="work_kind" value={planKind} />
+            <p className="text-sm leading-6 text-ink-soft sm:col-span-2">{w.planKindHints[planKind]}</p>
+            {governorateField}
+            <Field label={w.city} hint={w.cityHint} optional={t.common.optional}>
+              <input id="nr-city" name="city" maxLength={120} defaultValue={sp.ville ?? ''} className={inputCls} />
+            </Field>
+            <Field label={w.areaApprox} optional={t.common.optional}>
+              <input id="nr-area" name="desired_area_m2" inputMode="decimal" dir="ltr" defaultValue={surface ? decimal(surface) : ''} className={`${inputCls} num`} />
+            </Field>
+            {asksFloors(planKind) && (
+              <Field label={w.floors} hint={w.floorsHint} optional={t.common.optional}>
+                <input id="nr-floors" name="floors" type="number" min={1} max={50} dir="ltr" defaultValue={Number.isFinite(floorsIn) ? String(floorsIn) : ''} className={`${inputCls} num`} />
+              </Field>
+            )}
+            {budgetField}
+            <fieldset className="sm:col-span-2">
+              <legend className="mb-2 text-sm font-semibold text-ink">{w.hasPlan}</legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {(['oui', 'non'] as const).map((v) => (
+                  <label key={v} className="flex items-center gap-3 rounded-xl border border-line p-3 has-[:checked]:border-brand has-[:checked]:bg-brand-soft">
+                    <input type="radio" name="has_plan" value={v} required defaultChecked={planAnswer === v} className="accent-brand" />
+                    <span className="text-sm font-semibold">{v === 'oui' ? w.planYes : w.planNo}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <Field label={w.planFile} hint={w.planFileHint} optional={t.common.optional}>
+              <input id="nr-plan" name="plan_file" type="file" accept="application/pdf,image/jpeg,image/png" className={inputCls} />
+            </Field>
+            <Field label={w.chooseArchitect} hint={w.chooseArchitectHint} optional={t.common.optional}>
+              <select id="nr-architect" name="architect_id" defaultValue="" className={inputCls}>
+                <option value="">{w.noArchitect}</option>
+                {architects.map((a) => (
+                  <option key={a.supplier_id} value={a.supplier_id}>
+                    {a.company_name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <p className="text-sm sm:col-span-2">
+              <Link href={`/${locale}/architectes`} target="_blank" className="font-semibold text-brand underline underline-offset-4">
+                {w.seeArchitects}
+              </Link>
+            </p>
+            {descriptionField}
+            {submit(w.depositPlan)}
           </form>
         </Card>
       )}

@@ -67,7 +67,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       return image ? [{ model, image }] : []
     })
     .slice(0, 5)
-  const deposit = session?.kind === 'citizen' ? `/${locale}/citoyen/demandes/nouvelle` : `/${locale}/citoyen/inscription`
+  // «ابدأ مشروعك» (مسار الحريف، 20/11/2026): كلّ أنواع المشاريع، والحساب وقت «ابعثلنا» لا قبل
+  const deposit = `/${locale}/commencer`
   // آخر الصفحة: المهني، الشركة، وفريق اللَّبنة. «المهني اللي يحبّ يخدم يبعث لنا السي في نتاعو»: ليس شريكاً ولا يشري باكاً
   const doors: { id?: string; href: string; title: string; body: string; cta: string; icon: IconName; gold?: boolean }[] = [
     { id: 'home-pros', href: `/${locale}/professionnels`, title: t.pros.homeTitle, body: t.pros.homeBody, cta: t.pros.cta, icon: 'briefcase', gold: true },
@@ -107,8 +108,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               <Link href={`/${locale}/choix`} className={`${btnPrimary} min-h-12 px-3 text-sm sm:px-6 sm:text-base`}>
                 {t.site.heroChoices}
               </Link>
-              <Link href={deposit} className={`${btnGhost} min-h-12 px-3 text-sm sm:px-6 sm:text-base`}>
-                {t.site.heroSecond}
+              <Link id="hero-start" href={deposit} className={`${btnGhost} min-h-12 px-3 text-sm sm:px-6 sm:text-base`}>
+                {t.journey.title}
               </Link>
               {/* على الهاتف «ملفّي» هو باب «حسابي» في الشريط السفلي */}
               {session?.kind === 'citizen' && (

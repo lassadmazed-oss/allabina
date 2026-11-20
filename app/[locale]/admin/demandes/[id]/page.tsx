@@ -65,7 +65,7 @@ export default async function HousingRequestPage({
     sb()
       .from('housing_requests')
       .select(
-        '*, citizens(id, ref, full_name, phone, user_id), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), decider:users!housing_requests_decided_by_fkey(full_name), projects(id, ref, name), housing_simulations(area_m2, floors, result), housing_offers(id, ref, title_ar, title_fr), house_models(id, ref, title_ar, title_fr)'
+        '*, citizens(id, ref, full_name, phone, user_id), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), decider:users!housing_requests_decided_by_fkey(full_name), projects(id, ref, name), housing_simulations(area_m2, floors, result), housing_offers(id, ref, title_ar, title_fr), house_models(id, ref, title_ar, title_fr), architect:suppliers!housing_requests_architect_id_fkey(ref, company_name)'
       )
       .eq('id', id)
       .maybeSingle(),
@@ -151,6 +151,40 @@ export default async function HousingRequestPage({
                 <dt className="text-xs text-muted">{t.requests.governorate}</dt>
                 <dd className="font-semibold">{nameOf(locale, request.governorates as { name_ar: string; name_fr: string } | null)}</dd>
               </div>
+              {/* مسار الحريف (20/11/2026): المدينة، الطوابق، قدّاش عنده، البلان والمعماري */}
+              {request.city && (
+                <div>
+                  <dt className="text-xs text-muted">{t.works.city}</dt>
+                  <dd className="font-semibold">{request.city}</dd>
+                </div>
+              )}
+              {request.floors !== null && request.floors !== undefined && (
+                <div>
+                  <dt className="text-xs text-muted">{t.works.floors}</dt>
+                  <dd className="num font-semibold">{formatQuantity(Number(request.floors))}</dd>
+                </div>
+              )}
+              {request.budget_amount !== null && request.budget_amount !== undefined && (
+                <div>
+                  <dt className="text-xs text-muted">{t.works.budget}</dt>
+                  <dd className="num font-semibold text-brand">{formatMoney(Number(request.budget_amount), locale)}</dd>
+                </div>
+              )}
+              {request.has_plan !== null && request.has_plan !== undefined && (
+                <div>
+                  <dt className="text-xs text-muted">{t.works.hasPlan}</dt>
+                  <dd className="font-semibold">{request.has_plan ? t.works.planYes : t.works.planNo}</dd>
+                </div>
+              )}
+              {request.architect && (
+                <div>
+                  <dt className="text-xs text-muted">{t.works.chooseArchitect}</dt>
+                  <dd className="font-semibold">
+                    {(request.architect as { company_name: string }).company_name}{' '}
+                    <span className="text-xs text-faint">{ltr((request.architect as { ref: string }).ref)}</span>
+                  </dd>
+                </div>
+              )}
               {model && (
                 <div className="col-span-2 sm:col-span-3">
                   <dt className="text-xs text-muted">{t.models.attached}</dt>

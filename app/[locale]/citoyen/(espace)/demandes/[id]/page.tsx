@@ -58,7 +58,7 @@ export default async function MyRequestPage({
 
   const { data: request } = await sb()
     .from('housing_requests')
-    .select('id, ref, housing_type, work_kind, linear_meters, space_kind, governorate_code, desired_area_m2, finishing_level_code, description, status, decision_note, decided_at, simulation_id, created_at, details_requested_at, details_note, details_submitted_at')
+    .select('id, ref, housing_type, work_kind, linear_meters, space_kind, governorate_code, desired_area_m2, finishing_level_code, description, status, decision_note, decided_at, simulation_id, created_at, details_requested_at, details_note, details_submitted_at, budget_amount, city, floors, has_plan')
     .eq('id', id)
     .eq('citizen_id', session.citizenId)
     .maybeSingle()
@@ -196,6 +196,31 @@ export default async function MyRequestPage({
                   )}
                 </dd>
               </div>
+              {/* مسار الحريف (20/11/2026): ما قاله في «ابدأ مشروعك» */}
+              {request.city && (
+                <div>
+                  <dt className="text-xs text-muted">{t.works.city}</dt>
+                  <dd className="font-semibold">{request.city}</dd>
+                </div>
+              )}
+              {request.floors !== null && (
+                <div>
+                  <dt className="text-xs text-muted">{t.works.floors}</dt>
+                  <dd className="num font-semibold">{formatQuantity(Number(request.floors))}</dd>
+                </div>
+              )}
+              {request.budget_amount !== null && (
+                <div>
+                  <dt className="text-xs text-muted">{t.works.budget}</dt>
+                  <dd className="num font-semibold">{formatMoney(Number(request.budget_amount), locale)}</dd>
+                </div>
+              )}
+              {request.has_plan !== null && (
+                <div>
+                  <dt className="text-xs text-muted">{t.works.hasPlan}</dt>
+                  <dd className="font-semibold">{request.has_plan ? t.works.planYes : t.works.planNo}</dd>
+                </div>
+              )}
               {/* مستوى التشطيب لم يعد يُسأل عنه المواطن (18/11/2026): يُعرض إن كتبه الفريق */}
               {request.finishing_level_code && (
                 <div>
