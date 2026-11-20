@@ -228,6 +228,13 @@ describe('من الاختيارات إلى الديفي', () => {
     expect(body).toContain('if (board.project.estimate_id)')
   })
 
+  it('الفايونس (20/11/2026): صنفٌ وحده بعد الأرضيات، للمتر المربّع، في لوط التغطية', () => {
+    const FAIENCE = read('supabase/migrations/20261201090000_faience.sql')
+    expect(FAIENCE).toContain("('faience', 'الفايونس', 'Faïence', 'area', 0.4, 0, 3, true, 'revetements')")
+    expect(FAIENCE).toContain("update choice_categories set sort = sort + 1 where sort >= 3 and code <> 'faience';")
+    expect(read('supabase/migrations/20261117110000_construction.sql')).toContain("('revetements',")
+  })
+
   it('كلّ صنف اختيارات له لوط أشغال موجود في الزرع', () => {
     const lots = [...ESTIMATE.matchAll(/when '([a-z-]+)' then '([a-z]+)'/g)].map((m) => m[2])
     expect(lots.length).toBe(9)

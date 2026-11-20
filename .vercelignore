@@ -14,3 +14,5 @@ content/publicite/**
 tests/**
 # الشعار الأصلي ومصادر الأيقونات: الموقع يقرأ app/icon.png وpublic/ وحدهما
 content/brand/**
+# فيديوهات الديمو وأدواتها (أكثر من 150 م.ب): لا شيء منها في الموقع
+demo-videos/**

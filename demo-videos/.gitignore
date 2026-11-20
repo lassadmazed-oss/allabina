@@ -1,0 +1,8 @@
+# فيديوهات الديمو: المصادر الكبيرة لا تُرفع
+assets/
+out/
+frames/
+shots/
+.local-state.json
+.local-state-articles.json
+.local-state-ads.json
