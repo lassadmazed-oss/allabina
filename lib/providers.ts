@@ -3,8 +3,8 @@
  * المراقبة تخدم مشاريع الشركة: ليست شركاء ولا باكات، ولا يظهر منها شيء للعموم.
  */
 
-/** مخبر تربة · مكتب مراقبة */
-export const PROVIDER_KINDS = ['labo_sol', 'controle'] as const
+/** مخبر تربة · مكتب مراقبة · مكتب دراسات (هندسة مدنية) · مهندس طوبوغرافي — بهذا الترتيب في الصفحة */
+export const PROVIDER_KINDS = ['labo_sol', 'controle', 'etudes', 'topographe'] as const
 export type ProviderKind = (typeof PROVIDER_KINDS)[number]
 export const isProviderKind = (v: string): v is ProviderKind => (PROVIDER_KINDS as readonly string[]).includes(v)
 

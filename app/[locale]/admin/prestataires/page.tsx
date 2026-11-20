@@ -5,6 +5,7 @@ import { requireStaff } from '@/lib/auth'
 import { formatDate, formatQuantity, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { phoneLabel } from '@/lib/partners'
+import { contactSegments } from '@/lib/prospects'
 import { countServiceProvidersByKind, getServiceProviders } from '@/lib/provider-queries'
 import { PROVIDER_KINDS, PROVIDER_LIMITS, PROVIDER_STATUSES, isProviderKind, isProviderStatus } from '@/lib/providers'
 
@@ -89,6 +90,24 @@ export default async function ServiceProvidersPage({ params, searchParams }: { p
                     <div>
                       <dt className="text-xs text-muted">{p.address}</dt>
                       <dd dir="auto" className="text-ink">{x.address}</dd>
+                    </div>
+                  )}
+                  {x.source_contact && (
+                    <div className="sm:col-span-2">
+                      <dt className="text-xs text-muted" title={p.sourceContactHint}>
+                        {p.sourceContact}
+                      </dt>
+                      <dd dir="ltr" className="text-start text-ink">
+                        {contactSegments(x.source_contact).map((s, i) =>
+                          s.tel ? (
+                            <a key={i} href={`tel:${s.tel}`} className="num font-semibold whitespace-nowrap text-brand underline underline-offset-4">
+                              {s.text}
+                            </a>
+                          ) : (
+                            <span key={i}>{s.text}</span>
+                          )
+                        )}
+                      </dd>
                     </div>
                   )}
                   {x.website && (

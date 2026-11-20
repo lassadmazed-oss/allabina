@@ -1,5 +1,5 @@
 import 'server-only'
-import { isProviderKind, isProviderStatus } from '@/lib/providers'
+import { PROVIDER_KINDS, isProviderKind, isProviderStatus } from '@/lib/providers'
 import { sb } from '@/lib/supabase'
 
 /** «مخابر ومكاتب مراقبة» — للفريق وحده. لا صفحة عمومية تقرأ من هذا الجدول */
@@ -14,6 +14,8 @@ export type ServiceProvider = {
   website: string | null
   phone: string | null
   email: string | null
+  /** أرقام كما جاءت في المصدر — غير مؤكَّدة؛ الهاتف المؤكَّد في `phone` */
+  source_contact: string | null
   source: string | null
   status: string
   note: string | null
@@ -21,12 +23,16 @@ export type ServiceProvider = {
 }
 
 export async function getServiceProviders(filter: { kind?: string; status?: string } = {}): Promise<ServiceProvider[]> {
-  let query = sb().from('service_providers').select('id, ref, kind, name, speciality, address, website, phone, email, source, status, note, updated_at')
+  let query = sb().from('service_providers').select('id, ref, kind, name, speciality, address, website, phone, email, source_contact, source, status, note, updated_at')
   if (filter.kind && isProviderKind(filter.kind)) query = query.eq('kind', filter.kind)
   if (filter.status && isProviderStatus(filter.status)) query = query.eq('status', filter.status)
-  // المخابر أوّلاً (labo_sol بعد controle في الأبجدية)، ثمّ بترتيب الإضافة
-  const { data } = await query.order('kind', { ascending: false }).order('ref').limit(500)
-  return (data ?? []) as ServiceProvider[]
+  const { data } = await query.order('ref').limit(1000)
+  // بترتيب الأنواع (المخابر، المراقبة، الدراسات، الطوبوغرافيا)، ثمّ بترتيب الإضافة
+  const rank = (k: string) => {
+    const i = (PROVIDER_KINDS as readonly string[]).indexOf(k)
+    return i < 0 ? PROVIDER_KINDS.length : i
+  }
+  return ((data ?? []) as ServiceProvider[]).sort((a, b) => rank(a.kind) - rank(b.kind))
 }
 
 /** عدد كلّ نوع: للأزرار فوق القائمة */

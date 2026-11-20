@@ -11,6 +11,7 @@ import { PROVIDER_KINDS, PROVIDER_STATUSES, isProviderKind, isProviderStatus } f
 
 const read = (file: string) => readFileSync(file, 'utf8')
 const SQL = read('supabase/migrations/20261205090000_prestataires.sql')
+const ANNUAIRES = read('supabase/migrations/20261208090000_annuaires.sql')
 const PAGE = read('app/[locale]/admin/prestataires/page.tsx')
 const ACTIONS = read('lib/actions/providers.ts')
 const bodyOf = (source: string, name: string) => {
@@ -35,8 +36,8 @@ describe('مخابر ومكاتب مراقبة', () => {
     expect(SQL).toContain('insert into service_providers (kind, name, speciality, source)')
   })
 
-  it('القيود في القاعدة هي نفس القوائم في الشفرة', () => {
-    expect(SQL).toContain(`check (kind in (${PROVIDER_KINDS.map((k) => `'${k}'`).join(', ')}))`)
+  it('القيود في القاعدة هي نفس القوائم في الشفرة (الأنواع: آخر قيدٍ كتبه ترحيل الدليلين)', () => {
+    expect(ANNUAIRES).toContain(`check (kind in (${PROVIDER_KINDS.map((k) => `'${k}'`).join(', ')}))`)
     expect(SQL).toContain(`check (status in (${PROVIDER_STATUSES.map((s) => `'${s}'`).join(', ')}))`)
     for (const s of PROVIDER_STATUSES) {
       expect(ar.providers.statuses[s]).toBeTruthy()
@@ -47,6 +48,26 @@ describe('مخابر ومكاتب مراقبة', () => {
       expect(fr.providers.kinds[k] && fr.providers.kindOne[k]).toBeTruthy()
     }
     expect(isProviderStatus('signed')).toBe(false)
+  })
+
+  it('الدليلان (20/11/2026): 71 معمارياً إلى «شركات نتّصل بها»، و58 مكتباً فنّياً إلى هذه القائمة، بلا هيئات رسمية', () => {
+    const [archiPart, providerPart] = ANNUAIRES.split('alter table service_providers drop constraint')
+    const archi = [...archiPart.matchAll(/^ {2}\((\d+), '((?:[^']|'')+)', '([a-z]+)', /gm)]
+    expect(archi.map((r) => Number(r[1]))).toEqual(Array.from({ length: 71 }, (_, i) => i + 1))
+    for (const r of archi) expect(['architecte', 'architecteinterieur'], r[2]).toContain(r[3])
+    expect(archi.filter((r) => r[3] === 'architecteinterieur').length).toBe(20)
+    const prov = [...providerPart.matchAll(/^ {2}\((\d+), '([a-z_]+)', '((?:[^']|'')+)', /gm)]
+    expect(prov.map((r) => Number(r[1]))).toEqual(Array.from({ length: 58 }, (_, i) => i + 1))
+    for (const r of prov) expect(isProviderKind(r[2]), r[3]).toBe(true)
+    // ما تكرّر بين الملفّين سطرٌ واحد
+    const names = prov.map((r) => r[3].toLowerCase())
+    expect(new Set(names).size).toBe(names.length)
+    const rows = [...archi.map((r) => r[2]), ...prov.map((r) => r[3])].join('\n')
+    for (const official of ['Ordre des Architectes', 'MEHAT', 'عمادة المهندسين', 'ديوان قيس الأراضي']) expect(rows, official).not.toContain(official)
+    // الأرقام في «التواصل حسب المصدر» وحده، لا في خانة الهاتف
+    expect(ANNUAIRES).toContain('insert into partner_prospects (company_name, trade, speciality, address, source_contact, source)')
+    expect(ANNUAIRES).toContain('insert into service_providers (kind, name, speciality, address, source_contact, source)')
+    expect(PAGE).toContain('{p.sourceContact}')
   })
 
   it('الفريق وحده: القراءة بصلاحية المشاريع، والكتابة بإدارتها، وكلّ تغيير في سجلّ التدقيق', () => {
