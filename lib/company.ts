@@ -26,9 +26,15 @@ export const COMPANY = {
     fr: 'Avenue Hédi Nouira, Immeuble La Couronne, 6e étage, bureau B02, 3027 Sfax Ville, Sfax',
   },
   city: { ar: 'صفاقس', fr: 'Sfax' },
+  /** هاتف الشركة — أعطاه صاحب المشروع (20/11/2026): «98124111» */
+  phone: '98124111',
   email: 'contact@allabina.site',
   website: 'www.allabina.site',
 } as const
+
+/** الهاتف كما يُقرأ: «98 124 111»، ورابط الاتّصال به من الخارج */
+export const companyPhoneLabel = (): string => `${COMPANY.phone.slice(0, 2)} ${COMPANY.phone.slice(2, 5)} ${COMPANY.phone.slice(5)}`
+export const companyPhoneHref = (): string => `tel:+216${COMPANY.phone}`
 
 /** رأس المال مكتوباً: «150 000 دينار» */
 export function capitalLabel(locale: Locale): string {

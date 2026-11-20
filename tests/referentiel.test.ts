@@ -38,6 +38,26 @@ describe('المرجع الشامل للموادّ في الكاتالوج', () 
     expect(VALUES).toContain('250-300 كغ/م³')
   })
 
+  it('أسوام الملفّ v4 (20/11/2026): استرشادية بالأداء، بوحدة المادّة نفسها، والمرجعي لا يُلمس', () => {
+    const PRICES = read('supabase/migrations/20261207090000_prix_indicatifs.sql')
+    const rows = [...PRICES.matchAll(/^ {6}\((\d+), +'([A-Z0-9]+)', +([\d.]+), +([\d.]+), +'/gm)].map((m) => ({ n: Number(m[1]), unit: m[2], lo: Number(m[3]), hi: Number(m[4]) }))
+    expect(rows.length).toBe(27)
+    const unitOf = new Map(ROWS.map((r) => [r.n, r.unit]))
+    for (const r of rows) {
+      // نفس وحدة المادّة في المرجع: price_unit_ok يقبلها بلا تحويل
+      expect(r.unit, String(r.n)).toBe(unitOf.get(r.n))
+      expect(r.lo, String(r.n)).toBeGreaterThan(0)
+      expect(r.hi, String(r.n)).toBeGreaterThanOrEqual(r.lo)
+    }
+    expect(PRICES).toContain("perform set_indicative_price(")
+    expect(PRICES).toContain("round((r.lo + r.hi) / 2, 3), r.lo, r.hi, r.unit, 'TTC', v_src,")
+    expect(PRICES).not.toMatch(/set_reference_price|is_reference|'verifie'/)
+    // الملاحظات لاتينية: لا حرف عربي فيها يقلب المدى
+    const notes = [...PRICES.matchAll(/^ {6}\(\d+,[^\n]*'([^']*)'\),?$/gm)].map((m) => m[1])
+    expect(notes.length).toBe(27)
+    for (const note of notes) expect(note).not.toMatch(/[؀-ۿ]/)
+  })
+
   it('المعدّات تُكرى بالساعة أو اليوم: بُعد «مدّة»، بلا تحويل عامّ', () => {
     expect(SQL).toContain("check (dimension in ('count', 'mass', 'length', 'area', 'volume', 'package', 'lump', 'time'))")
     expect(DIMENSIONS).toContain('time')

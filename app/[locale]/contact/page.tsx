@@ -3,7 +3,7 @@ import Icon from '@/components/Icon'
 import PublicHeader from '@/components/PublicHeader'
 import { btnGhost, btnGold } from '@/components/ui'
 import { getSession } from '@/lib/auth'
-import { COMPANY, capitalLabel } from '@/lib/company'
+import { COMPANY, capitalLabel, companyPhoneHref, companyPhoneLabel } from '@/lib/company'
 import { ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 
@@ -52,7 +52,18 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
               </span>
             </span>
           </a>
-          <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4">
+          <a id="contact-phone" href={companyPhoneHref()} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4 transition hover:border-brand">
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
+              <Icon name="phone" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-xs text-muted">{l.phoneLabel}</span>
+              <span dir="ltr" className="num block text-base font-bold text-brand">
+                {companyPhoneLabel()}
+              </span>
+            </span>
+          </a>
+          <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4 sm:col-span-2">
             <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
               <Icon name="pin" />
             </span>

@@ -2173,6 +2173,7 @@ export const fr: Dict = {
     contactTitle: 'Contact',
     contactLede: 'Une question, un problème de compte ou une demande concernant vos données : écrivez-nous, l’équipe AL LABINA vous répond.',
     emailLabel: 'E-mail',
+    phoneLabel: 'Téléphone',
     addressLabel: 'Adresse',
     writeUs: 'Nous écrire',
     buildTitle: 'Vous voulez construire ?',

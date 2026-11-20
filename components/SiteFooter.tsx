@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { BrandMark } from '@/components/Brand'
-import { COMPANY } from '@/lib/company'
+import { COMPANY, companyPhoneHref, companyPhoneLabel } from '@/lib/company'
 import { ltr } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 
@@ -31,9 +31,14 @@ export default function SiteFooter({ locale, t }: { locale: Locale; t: Dict }) {
             {COMPANY.form[locale]} · {l.rneShort} <span className="num">{ltr(COMPANY.rne)}</span>
           </p>
           <p className="text-xs leading-6 text-muted">{COMPANY.address[locale]}</p>
-          <a href={`mailto:${COMPANY.email}`} dir="ltr" className="mt-1 inline-block text-sm font-semibold text-brand underline-offset-4 hover:underline">
-            {COMPANY.email}
-          </a>
+          <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+            <a href={companyPhoneHref()} dir="ltr" className="num inline-block text-sm font-semibold text-brand underline-offset-4 hover:underline">
+              {companyPhoneLabel()}
+            </a>
+            <a href={`mailto:${COMPANY.email}`} dir="ltr" className="inline-block text-sm font-semibold text-brand underline-offset-4 hover:underline">
+              {COMPANY.email}
+            </a>
+          </p>
         </div>
         <nav aria-label={l.companyTitle} className="flex flex-wrap gap-x-4 gap-y-1 sm:max-w-xs sm:flex-col sm:items-start">
           {links.map((x) => (

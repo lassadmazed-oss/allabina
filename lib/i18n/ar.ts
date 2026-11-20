@@ -2178,6 +2178,7 @@ export const ar = {
     contactTitle: 'اتّصل بنا',
     contactLede: 'سؤال، مشكلة في حسابك، أو طلب يخصّ معطياتك: اكتب لنا، وفريق اللَّبنة يجاوبك.',
     emailLabel: 'البريد الإلكتروني',
+    phoneLabel: 'الهاتف',
     addressLabel: 'العنوان',
     writeUs: 'اكتب لنا',
     buildTitle: 'تحبّ تبني؟',

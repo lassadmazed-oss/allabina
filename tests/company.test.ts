@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { COMPANY, capitalLabel, sellerOf } from '@/lib/company'
+import { COMPANY, capitalLabel, companyPhoneHref, companyPhoneLabel, sellerOf } from '@/lib/company'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
 import { PUBLIC_SECTIONS, isPublicPath } from '@/lib/public-paths'
@@ -44,10 +44,21 @@ describe('هوية الشركة كما في السجلّ', () => {
 
   it('لا اسم الوكيل ولا هاتف السجلّ في الموقع: لا حاجة للأوّل، والثاني ليس هاتف الشركة', () => {
     // الهوية خالية من أيّ شخص: اسم الوكيل في المضمون لا يُنقل إلى الشفرة (ولا إلى هذا الاختبار)
-    expect(Object.keys(COMPANY).sort()).toEqual(['activity', 'activityCode', 'address', 'capital', 'city', 'email', 'form', 'legalName', 'rne', 'website'])
+    expect(Object.keys(COMPANY).sort()).toEqual(['activity', 'activityCode', 'address', 'capital', 'city', 'email', 'form', 'legalName', 'phone', 'rne', 'website'])
     for (const file of [...files('app', /\.tsx?$/), ...files('components', /\.tsx$/), ...files('lib', /\.ts$/)]) {
       // +216 70 248 170 / 172: هاتف السجلّ الوطني للمؤسسات، مطبوع أسفل المضمون
       expect(read(file), file).not.toMatch(/70\s?248\s?17[02]/)
+    }
+  })
+
+  it('هاتف الشركة كما أعطاه (20/11/2026): في «اتّصل بنا» وأسفل كلّ صفحة، رقمٌ واحد معزول الاتّجاه', () => {
+    expect(COMPANY.phone).toBe('98124111')
+    expect(companyPhoneLabel()).toBe('98 124 111')
+    expect(companyPhoneHref()).toBe('tel:+21698124111')
+    for (const file of ['app/[locale]/contact/page.tsx', 'components/SiteFooter.tsx']) {
+      const src = read(file)
+      expect(src, file).toContain('href={companyPhoneHref()}')
+      expect(src, file).toMatch(/dir="ltr" className="num[^"]*"[^>]*>\s*\{companyPhoneLabel\(\)\}/)
     }
   })
 })
