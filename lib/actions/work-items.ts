@@ -8,10 +8,10 @@ import { parseDecimal } from '@/lib/format'
 import { isUuid, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { sb } from '@/lib/supabase'
-import { WORK_ITEM_CODE, isWorkItemUnit, validPrice } from '@/lib/work-items'
+import { WORK_ITEM_CODE, isWorkItemUnit, supplyAsPrice, validPrice } from '@/lib/work-items'
 
 /**
- * مكتبة البنود — أسعار اليد العاملة لكلّ بند شغل (§5.3).
+ * مكتبة البنود — سعر اليد العاملة وسعر السلعة لكلّ بند شغل (§5.3؛ «كل فصل فيه سلعة ويد عاملة»، 20/11/2026).
  *
  * القائمة جاءت من صاحب المشروع، وتبقى بيده: يبدّل المدى، يكتب السعر
  * المعتمَد، يعطّل بنداً أو يضيف آخر — بلا مطوّر. تعديلها لا يمسّ ديفي
@@ -28,36 +28,42 @@ const price = (form: FormData, key: string): number | null | 'bad' => {
   return n === null || n < 0 || n > MAX ? 'bad' : n
 }
 
-/** كلّ أسعار الصفحة دفعةً واحدة: المدى، المعتمَد، ومفعَّل أم لا */
+const PRICE_KEYS = ['labor_min', 'labor_max', 'labor_rate', 'supply_min', 'supply_max', 'supply_rate'] as const
+type Prices = Record<(typeof PRICE_KEYS)[number], number | null>
+/** اسم الخانة في النموذج لكلّ سعر */
+const FIELD: Record<(typeof PRICE_KEYS)[number], string> = {
+  labor_min: 'min',
+  labor_max: 'max',
+  labor_rate: 'rate',
+  supply_min: 'smin',
+  supply_max: 'smax',
+  supply_rate: 'srate',
+}
+
+/** كلّ أسعار الصفحة دفعةً واحدة: مدى اليد ومعتمدها، مدى السلعة ومعتمدها، ومفعَّل أم لا */
 export async function saveWorkItemPricesAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'rates.manage')
   const page = `/${locale}/admin/postes`
 
-  const { data } = await sb().from('work_items').select('id, labor_min, labor_max, labor_rate, is_active')
-  const rows = (data ?? []) as { id: string; labor_min: number | null; labor_max: number | null; labor_rate: number | null; is_active: boolean }[]
+  const { data } = await sb().from('work_items').select(`id, ${PRICE_KEYS.join(', ')}, is_active`)
+  const rows = (data ?? []) as unknown as (Prices & { id: string; is_active: boolean })[]
 
-  const changes: { id: string; labor_min: number | null; labor_max: number | null; labor_rate: number | null; is_active: boolean }[] = []
+  const changes: (Prices & { id: string; is_active: boolean })[] = []
   for (const row of rows) {
     // سطرٌ ليس في النموذج (أُضيف من نافذة أخرى) يُترك كما هو
     if (form.get(`seen_${row.id}`) === null) continue
-    const next = { labor_min: price(form, `min_${row.id}`), labor_max: price(form, `max_${row.id}`), labor_rate: price(form, `rate_${row.id}`) }
-    if (next.labor_min === 'bad' || next.labor_max === 'bad' || next.labor_rate === 'bad') redirect(withFlash(page, 'err', 'amount_invalid'))
-    const clean = next as { labor_min: number | null; labor_max: number | null; labor_rate: number | null }
-    if (!validPrice(clean)) redirect(withFlash(page, 'err', 'range_invalid'))
+    const next = Object.fromEntries(PRICE_KEYS.map((k) => [k, price(form, `${FIELD[k]}_${row.id}`)])) as Record<(typeof PRICE_KEYS)[number], number | null | 'bad'>
+    if (PRICE_KEYS.some((k) => next[k] === 'bad')) redirect(withFlash(page, 'err', 'amount_invalid'))
+    const clean = next as Prices
+    if (!validPrice(clean) || !validPrice(supplyAsPrice(clean))) redirect(withFlash(page, 'err', 'range_invalid'))
     const isActive = form.get(`active_${row.id}`) === 'on'
-    const same =
-      Number(row.labor_min ?? -1) === Number(clean.labor_min ?? -1) &&
-      Number(row.labor_max ?? -1) === Number(clean.labor_max ?? -1) &&
-      Number(row.labor_rate ?? -1) === Number(clean.labor_rate ?? -1) &&
-      row.is_active === isActive
+    const same = PRICE_KEYS.every((k) => Number(row[k] ?? -1) === Number(clean[k] ?? -1)) && row.is_active === isActive
     if (!same) changes.push({ id: row.id, ...clean, is_active: isActive })
   }
 
   const results = await Promise.all(
-    changes.map((c) =>
-      sb().from('work_items').update({ labor_min: c.labor_min, labor_max: c.labor_max, labor_rate: c.labor_rate, is_active: c.is_active, updated_by: actor.userId }).eq('id', c.id)
-    )
+    changes.map(({ id, ...c }) => sb().from('work_items').update({ ...c, updated_by: actor.userId }).eq('id', id))
   )
   if (results.some((r) => r.error)) redirect(withFlash(page, 'err', 'generic'))
 

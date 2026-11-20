@@ -155,6 +155,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       deleteItemMaterialAction: "requireStaff(locale, 'estimates.manage')",
       moveEstimateAction: "requireStaff(locale, 'estimates.manage')",
       newVersionAction: "requireStaff(locale, 'estimates.manage')",
+      // نسبة ربح الشركة: يكتبها من يدير الأسعار
+      saveEstimateSettingsAction: "requireStaff(locale, 'rates.manage')",
       decideEstimateAction: "requireStaff(locale, 'estimates.validate')",
       saveLaborCategoryAction: "requireStaff(locale, 'rates.manage')",
       toggleLaborCategoryAction: "requireStaff(locale, 'rates.manage')",

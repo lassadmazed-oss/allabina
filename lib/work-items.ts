@@ -27,6 +27,10 @@ export function suggestedRate(item: WorkItemPrice): { rate: number; origin: 'ret
   return mid === null ? null : { rate: mid, origin: 'mid' }
 }
 
+/** السلعة في المكتبة بنفس القواعد: مدى ومعتمد، وما دام المعتمد فارغاً يُقترح منتصف المدى */
+export type WorkItemSupply = { supply_min: number | null; supply_max: number | null; supply_rate: number | null }
+export const supplyAsPrice = (item: WorkItemSupply): WorkItemPrice => ({ labor_min: item.supply_min, labor_max: item.supply_max, labor_rate: item.supply_rate })
+
 /** المدى متناسق؟ الأدنى ≤ الأقصى، والمعتمَد — إن كُتب — موجب */
 export function validPrice(item: WorkItemPrice): boolean {
   const ok = (n: number | null) => n === null || (Number.isFinite(n) && n >= 0)

@@ -18,6 +18,9 @@ export type VersionRow = {
   vat_rate: number
   indirect_rate: number
   reserve_rate: number
+  /** ربح الشركة ٪ (على كلّ السطور) و٪ على قطع اختارها الحريف */
+  margin_rate: number
+  choice_margin_rate: number
   notes: string | null
   project_snapshot: Record<string, string | number | null> | null
   total_materials: number | null
@@ -27,6 +30,7 @@ export type VersionRow = {
   subtotal: number | null
   indirect_amount: number | null
   reserve_amount: number | null
+  margin_amount: number | null
   total: number | null
   created_at: string
   submitted_at: string | null
@@ -77,6 +81,8 @@ export type ItemRow = {
   labor_unit: string | null
   labor_quantity: number | null
   labor_rate: number | null
+  /** سوم السلعة لوحدة الشغل */
+  supply_rate: number | null
   equipment_rate_id: string | null
   equipment_label: string | null
   equipment_quantity: number | null
@@ -161,6 +167,7 @@ export async function loadVersion(versionId: string): Promise<LoadedVersion | nu
     ...(i as unknown as ItemRow),
     labor_quantity: numOrNull(i.labor_quantity),
     labor_rate: numOrNull(i.labor_rate),
+    supply_rate: numOrNull(i.supply_rate),
     equipment_quantity: numOrNull(i.equipment_quantity),
     equipment_rate: numOrNull(i.equipment_rate),
     transport_cost: num(i.transport_cost),
@@ -175,6 +182,8 @@ export async function loadVersion(versionId: string): Promise<LoadedVersion | nu
       vat_rate: num(v.vat_rate),
       indirect_rate: num(v.indirect_rate),
       reserve_rate: num(v.reserve_rate),
+      margin_rate: num(v.margin_rate),
+      choice_margin_rate: num(v.choice_margin_rate),
       total_materials: numOrNull(v.total_materials),
       total_labor: numOrNull(v.total_labor),
       total_equipment: numOrNull(v.total_equipment),
@@ -182,6 +191,7 @@ export async function loadVersion(versionId: string): Promise<LoadedVersion | nu
       subtotal: numOrNull(v.subtotal),
       indirect_amount: numOrNull(v.indirect_amount),
       reserve_amount: numOrNull(v.reserve_amount),
+      margin_amount: numOrNull(v.margin_amount),
       total: numOrNull(v.total),
     },
     estimate,

@@ -5,7 +5,7 @@ import { TotalsTable } from '@/components/EstimateParts'
 import PrintButton from '@/components/PrintButton'
 import { Banner, btnGhost, btnGold } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
-import { itemTotals, lineAmount, orderedQuantity, versionTotals } from '@/lib/calc'
+import { itemSaleTotals, lineAmount, lineMarginRate, orderedQuantity, saleUnit, supplyAmount, versionTotals } from '@/lib/calc'
 import { loadVersion } from '@/lib/estimates'
 import { formatDate, formatMoney, formatNumber, formatQuantity, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
@@ -25,6 +25,9 @@ const head = 'border-b-2 border-brand/30 px-2 py-1.5 text-start text-xs font-sem
  * صفحة تُطبع، لا ملفّ يُولَّد: المتصفّح يرسم العربية كما هي ويحفظها PDF من
  * نافذة الطباعة. ونفس القراءة ونفس الحساب كصفحة التحضير — ما يُطبع هو ما
  * حُضِّر. للإصدار المصادَق عليه تُعرض معطيات المشروع كما كانت يوم المصادقة.
+ *
+ * ربح الشركة داخل أسعار السطور (صاحب المشروع، 20/11/2026: «داخل أسوام السطور»): كلّ سعر فردي
+ * يُطبع بسعر البيع (saleUnit)، والمجاميع مجاميع البيع — الحريف لا يرى النسبة، والمجموع هو نفسه.
  */
 export default async function EstimatePrintPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale: rawLocale, id } = await params
@@ -119,7 +122,7 @@ export default async function EstimatePrintPage({ params }: { params: Promise<{ 
                 <span>
                   {formatNumber(lotIndex + 1)}. {nameOf(locale, lot)}
                 </span>
-                <span className="num">{formatMoney(totals.byLot[lot.id]?.total ?? 0, locale)}</span>
+                <span className="num">{formatMoney(totals.saleByLot[lot.id]?.total ?? 0, locale)}</span>
               </h3>
               <div className="table-wrap">
               <table className="w-full">
@@ -132,7 +135,8 @@ export default async function EstimatePrintPage({ params }: { params: Promise<{ 
                   </tr>
                 </thead>
                 {lotItems.map((item, itemIndex) => {
-                  const parts = itemTotals(item)
+                  const parts = itemSaleTotals(item, version)
+                  const sellRate = (price: number | null) => saleUnit(price, version.margin_rate)
                   return (
                     <tbody key={item.id} className="avoid-break">
                       <tr>
@@ -154,10 +158,20 @@ export default async function EstimatePrintPage({ params }: { params: Promise<{ 
                               </span>
                             )}
                           </td>
-                          <td className={`${cell} num`}>{formatMoney(m.unit_price, locale)}</td>
-                          <td className={`${cell} num text-end`}>{formatMoney(lineAmount(m), locale)}</td>
+                          <td className={`${cell} num`}>{formatMoney(saleUnit(m.unit_price, lineMarginRate(m, version)), locale)}</td>
+                          <td className={`${cell} num text-end`}>{formatMoney(lineAmount({ ...m, unit_price: saleUnit(m.unit_price, lineMarginRate(m, version)) }), locale)}</td>
                         </tr>
                       ))}
+                      {item.labor_quantity !== null && item.supply_rate !== null && (
+                        <tr>
+                          <td className={`${cell} ps-6`}>{t.estimates.supply}</td>
+                          <td className={`${cell} num`}>
+                            {formatQuantity(item.labor_quantity)} {laborUnit(item.labor_unit)}
+                          </td>
+                          <td className={`${cell} num`}>{formatMoney(sellRate(item.supply_rate), locale)}</td>
+                          <td className={`${cell} num text-end`}>{formatMoney(supplyAmount(item.labor_quantity, sellRate(item.supply_rate)), locale)}</td>
+                        </tr>
+                      )}
                       {item.labor_quantity !== null && (
                         <tr>
                           <td className={`${cell} ps-6`}>
@@ -167,7 +181,7 @@ export default async function EstimatePrintPage({ params }: { params: Promise<{ 
                           <td className={`${cell} num`}>
                             {formatQuantity(item.labor_quantity)} {laborUnit(item.labor_unit)}
                           </td>
-                          <td className={`${cell} num`}>{formatMoney(item.labor_rate ?? 0, locale)}</td>
+                          <td className={`${cell} num`}>{formatMoney(sellRate(item.labor_rate), locale)}</td>
                           <td className={`${cell} num text-end`}>{formatMoney(parts.labor, locale)}</td>
                         </tr>
                       )}
@@ -178,7 +192,7 @@ export default async function EstimatePrintPage({ params }: { params: Promise<{ 
                             {item.equipment_label ? ` — ${item.equipment_label}` : ''}
                           </td>
                           <td className={`${cell} num`}>{formatQuantity(item.equipment_quantity)}</td>
-                          <td className={`${cell} num`}>{formatMoney(item.equipment_rate ?? 0, locale)}</td>
+                          <td className={`${cell} num`}>{formatMoney(sellRate(item.equipment_rate), locale)}</td>
                           <td className={`${cell} num text-end`}>{formatMoney(parts.equipment, locale)}</td>
                         </tr>
                       )}
@@ -209,7 +223,7 @@ export default async function EstimatePrintPage({ params }: { params: Promise<{ 
                     <td className={cell}>
                       {formatNumber(i + 1)}. {nameOf(locale, lot)}
                     </td>
-                    <td className={`${cell} num text-end`}>{formatMoney(totals.byLot[lot.id]?.total ?? 0, locale)}</td>
+                    <td className={`${cell} num text-end`}>{formatMoney(totals.saleByLot[lot.id]?.total ?? 0, locale)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -223,6 +237,7 @@ export default async function EstimatePrintPage({ params }: { params: Promise<{ 
               vatRate={version.vat_rate}
               indirectRate={version.indirect_rate}
               reserveRate={version.reserve_rate}
+              sale
               areaM2={area}
               locale={locale}
               t={t}

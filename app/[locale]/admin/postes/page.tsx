@@ -5,7 +5,7 @@ import { getLots } from '@/lib/estimates'
 import { formatMoney, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { sb } from '@/lib/supabase'
-import { WORK_ITEM_UNITS, midRange } from '@/lib/work-items'
+import { WORK_ITEM_UNITS, midRange, supplyAsPrice } from '@/lib/work-items'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).postes.title }
@@ -21,6 +21,9 @@ type Row = {
   labor_min: number | null
   labor_max: number | null
   labor_rate: number | null
+  supply_min: number | null
+  supply_max: number | null
+  supply_rate: number | null
   is_active: boolean
   sort: number
   source: string | null
@@ -48,13 +51,16 @@ export default async function WorkItemsPage({
 
   const [lots, { data }] = await Promise.all([
     getLots(),
-    sb().from('work_items').select('id, code, work_category_id, name_ar, name_fr, unit, labor_min, labor_max, labor_rate, is_active, sort, source').order('sort'),
+    sb().from('work_items').select('id, code, work_category_id, name_ar, name_fr, unit, labor_min, labor_max, labor_rate, supply_min, supply_max, supply_rate, is_active, sort, source').order('sort'),
   ])
   const rows = ((data ?? []) as Row[]).map((r) => ({
     ...r,
     labor_min: r.labor_min === null ? null : Number(r.labor_min),
     labor_max: r.labor_max === null ? null : Number(r.labor_max),
     labor_rate: r.labor_rate === null ? null : Number(r.labor_rate),
+    supply_min: r.supply_min === null ? null : Number(r.supply_min),
+    supply_max: r.supply_max === null ? null : Number(r.supply_max),
+    supply_rate: r.supply_rate === null ? null : Number(r.supply_rate),
   }))
   const units = t.rates.units as Record<string, string>
   const groups = lots.map((lot) => ({ lot, items: rows.filter((r) => r.work_category_id === lot.id) })).filter((g) => g.items.length > 0)
@@ -77,11 +83,25 @@ export default async function WorkItemsPage({
               <div className="table-wrap">
                 <table>
                   <thead>
+                    {/* «كل فصل فيه سلعة ويد عاملة» (20/11/2026): مجموعتا خانات */}
+                    <tr>
+                      <th className={thCls} colSpan={3} />
+                      <th className={`${thCls} border-s border-line text-center`} colSpan={3}>
+                        {t.postes.laborHead}
+                      </th>
+                      <th className={`${thCls} border-s border-line text-center`} colSpan={3}>
+                        {t.postes.supplyHead}
+                      </th>
+                      <th className={thCls} />
+                    </tr>
                     <tr>
                       <th className={thCls}>{t.postes.code}</th>
                       <th className={`${thCls} w-full`}>{t.postes.item}</th>
                       <th className={thCls}>{t.postes.unit}</th>
                       <th className={thCls}>{t.postes.min}</th>
+                      <th className={thCls}>{t.postes.max}</th>
+                      <th className={thCls}>{t.postes.retained}</th>
+                      <th className={`${thCls} border-s border-line`}>{t.postes.min}</th>
                       <th className={thCls}>{t.postes.max}</th>
                       <th className={thCls}>{t.postes.retained}</th>
                       <th className={thCls}>{t.common.active}</th>
@@ -90,6 +110,7 @@ export default async function WorkItemsPage({
                   <tbody>
                     {items.map((r) => {
                       const mid = midRange(r)
+                      const supplyMid = midRange(supplyAsPrice(r))
                       const name = nameOf(locale, r)
                       return (
                         <tr key={r.id} className={r.is_active ? '' : 'opacity-60'}>
@@ -127,6 +148,24 @@ export default async function WorkItemsPage({
                                   className={`${cell} ${r.labor_rate !== null ? 'border-gold-light font-semibold' : ''}`}
                                 />
                               </td>
+                              <td className={`${tdCls} border-s border-line`}>
+                                <input id={`smin-${r.code}`} name={`smin_${r.id}`} inputMode="decimal" dir="ltr" aria-label={`${t.postes.supplyHead} — ${t.postes.min} — ${name}`} defaultValue={decimal(r.supply_min)} className={cell} />
+                              </td>
+                              <td className={tdCls}>
+                                <input id={`smax-${r.code}`} name={`smax_${r.id}`} inputMode="decimal" dir="ltr" aria-label={`${t.postes.supplyHead} — ${t.postes.max} — ${name}`} defaultValue={decimal(r.supply_max)} className={cell} />
+                              </td>
+                              <td className={tdCls}>
+                                <input
+                                  id={`srate-${r.code}`}
+                                  name={`srate_${r.id}`}
+                                  inputMode="decimal"
+                                  dir="ltr"
+                                  aria-label={`${t.postes.supplyHead} — ${t.postes.retained} — ${name}`}
+                                  defaultValue={decimal(r.supply_rate)}
+                                  placeholder={supplyMid === null ? '' : decimal(supplyMid)}
+                                  className={`${cell} ${r.supply_rate !== null ? 'border-gold-light font-semibold' : ''}`}
+                                />
+                              </td>
                               <td className={tdCls}>
                                 <input id={`active-${r.code}`} name={`active_${r.id}`} type="checkbox" defaultChecked={r.is_active} aria-label={`${t.common.active} — ${name}`} className="size-4 accent-brand" />
                               </td>
@@ -137,6 +176,11 @@ export default async function WorkItemsPage({
                               <td className={`${tdCls} num`}>{r.labor_max === null ? '—' : formatMoney(r.labor_max, locale)}</td>
                               <td className={`${tdCls} num font-semibold`}>
                                 {r.labor_rate !== null ? formatMoney(r.labor_rate, locale) : mid !== null ? <span className="font-normal text-muted">{formatMoney(mid, locale)}</span> : '—'}
+                              </td>
+                              <td className={`${tdCls} num border-s border-line`}>{r.supply_min === null ? '—' : formatMoney(r.supply_min, locale)}</td>
+                              <td className={`${tdCls} num`}>{r.supply_max === null ? '—' : formatMoney(r.supply_max, locale)}</td>
+                              <td className={`${tdCls} num font-semibold`}>
+                                {r.supply_rate !== null ? formatMoney(r.supply_rate, locale) : supplyMid !== null ? <span className="font-normal text-muted">{formatMoney(supplyMid, locale)}</span> : '—'}
                               </td>
                               <td className={`${tdCls} text-muted`}>{r.is_active ? t.common.yes : t.common.no}</td>
                             </>

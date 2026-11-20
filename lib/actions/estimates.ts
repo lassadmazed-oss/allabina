@@ -11,7 +11,7 @@ import { isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { isTaxMode } from '@/lib/prices'
 import { sb } from '@/lib/supabase'
-import { suggestedRate } from '@/lib/work-items'
+import { suggestedRate, supplyAsPrice, type WorkItemSupply } from '@/lib/work-items'
 
 /**
  * الديفي: بنوده، موادّه، وحالاته — كرّاس الشروط §5.4 إلى §5.6.
@@ -89,12 +89,23 @@ export async function saveEstimateParamsAction(form: FormData): Promise<void> {
   const vat = parseDecimal(str(form, 'vat_rate'))
   const indirect = parseDecimal(str(form, 'indirect_rate') || '0')
   const reserve = parseDecimal(str(form, 'reserve_rate') || '0')
+  // ربح الشركة: نسبة الديفي كلّه، ونسبة على قطع اختارها الحريف
+  const margin = parseDecimal(str(form, 'margin_rate') || '0')
+  const choiceMargin = parseDecimal(str(form, 'choice_margin_rate') || '0')
   if (!isTaxMode(taxMode)) redirect(withFlash(page, 'err', 'tax_required'))
-  if (!isRate(vat) || !isRate(indirect) || !isRate(reserve)) redirect(withFlash(page, 'err', 'rate_invalid'))
+  if (!isRate(vat) || !isRate(indirect) || !isRate(reserve) || !isRate(margin) || !isRate(choiceMargin)) redirect(withFlash(page, 'err', 'rate_invalid'))
 
   const { error } = await sb()
     .from('estimate_versions')
-    .update({ tax_mode: taxMode, vat_rate: vat, indirect_rate: indirect, reserve_rate: reserve, notes: opt(form, 'notes') })
+    .update({
+      tax_mode: taxMode,
+      vat_rate: vat,
+      indirect_rate: indirect,
+      reserve_rate: reserve,
+      margin_rate: margin,
+      choice_margin_rate: choiceMargin,
+      notes: opt(form, 'notes'),
+    })
     .eq('id', version.id)
   if (error) redirect(withFlash(page, 'err', 'generic'))
 
@@ -112,14 +123,16 @@ export async function addItemAction(form: FormData): Promise<void> {
   const page = pageOf(locale, version.id)
   if (!isEditable(version.status)) redirect(withFlash(page, 'err', 'estimate_frozen'))
 
-  // بند من المكتبة: تسميته ولوطه ووحدته وسعر يده العاملة تُنسخ منها، ثمّ تُعدَّل في الديفي كأيّ بند
+  // بند من المكتبة: تسميته ولوطه ووحدته وسعر يده العاملة وسعر سلعته تُنسخ منها، ثمّ تُعدَّل في الديفي كأيّ بند
   const libraryId = str(form, 'work_item_id')
-  let library: { work_category_id: string; name_ar: string; name_fr: string; unit: string; labor_min: number | null; labor_max: number | null; labor_rate: number | null } | null = null
+  let library:
+    | (WorkItemSupply & { work_category_id: string; name_ar: string; name_fr: string; unit: string; labor_min: number | null; labor_max: number | null; labor_rate: number | null })
+    | null = null
   if (libraryId) {
     if (!isUuid(libraryId)) redirect(withFlash(page, 'err', 'not_found'))
     const { data: found } = await sb()
       .from('work_items')
-      .select('work_category_id, name_ar, name_fr, unit, labor_min, labor_max, labor_rate')
+      .select('work_category_id, name_ar, name_fr, unit, labor_min, labor_max, labor_rate, supply_min, supply_max, supply_rate')
       .eq('id', libraryId)
       .eq('is_active', true)
       .maybeSingle()
@@ -131,7 +144,9 @@ export async function addItemAction(form: FormData): Promise<void> {
   const designation = library ? (locale === 'fr' ? library.name_fr : library.name_ar) : str(form, 'designation')
   if (!isUuid(lotId)) redirect(withFlash(page, 'err', 'lot_required'))
   if (designation.length < 2) redirect(withFlash(page, 'err', 'designation_required'))
-  const fromLibrary = library ? { labor_unit: library.unit, labor_rate: suggestedRate(library)?.rate ?? null } : {}
+  const fromLibrary = library
+    ? { labor_unit: library.unit, labor_rate: suggestedRate(library)?.rate ?? null, supply_rate: suggestedRate(supplyAsPrice(library))?.rate ?? null }
+    : {}
 
   const { data: lot } = await sb().from('work_categories').select('id').eq('id', lotId).eq('is_active', true).maybeSingle()
   if (!lot) redirect(withFlash(page, 'err', 'lot_required'))
@@ -176,8 +191,10 @@ export async function saveItemAction(form: FormData): Promise<void> {
   const laborUnit = str(form, 'labor_unit')
   const laborQuantity = optionalNumber(form, 'labor_quantity', MAX_QUANTITY)
   let laborRate = optionalNumber(form, 'labor_rate', MAX_AMOUNT)
-  if (laborQuantity === 'bad' || laborRate === 'bad') redirect(withFlash(page, 'err', 'quantity_invalid') + `#item-${item.id}`)
-  const hasLabor = !!laborCategory || laborQuantity !== null || laborRate !== null
+  // السلعة: سوم للوحدة، يُضرب في كمّية الشغل نفسها
+  const supplyRate = optionalNumber(form, 'supply_rate', MAX_AMOUNT)
+  if (laborQuantity === 'bad' || laborRate === 'bad' || supplyRate === 'bad') redirect(withFlash(page, 'err', 'quantity_invalid') + `#item-${item.id}`)
+  const hasLabor = !!laborCategory || laborQuantity !== null || laborRate !== null || supplyRate !== null
   if (hasLabor) {
     if (laborCategory && !isUuid(laborCategory)) redirect(withFlash(page, 'err', 'not_found'))
     if (laborQuantity === null || !isLaborUnit(laborUnit)) redirect(withFlash(page, 'err', 'labor_incomplete') + `#item-${item.id}`)
@@ -219,6 +236,7 @@ export async function saveItemAction(form: FormData): Promise<void> {
     labor_unit: hasLabor ? laborUnit : null,
     labor_quantity: hasLabor ? laborQuantity : null,
     labor_rate: hasLabor ? laborRate : null,
+    supply_rate: hasLabor ? supplyRate : null,
     equipment_rate_id: equipmentId || null,
     equipment_label: equipmentLabel,
     equipment_quantity: equipmentQuantity,
@@ -457,4 +475,32 @@ export async function newVersionAction(form: FormData): Promise<void> {
   await audit(actor, 'estimate.new_version', 'estimate_version', String(data), { before: { from: version.id } })
   revalidatePath(page)
   redirect(withFlash(pageOf(locale, String(data)), 'ok', 'version_created'))
+}
+
+// ───────────────────────────────────────────────── ربح الشركة (إعدادات الديفي)
+
+/**
+ * «نسبة ربح الشركة 35%، وخلّي لي زادة خانة في الإدارة نكتبها أنا» (صاحب المشروع، 20/11/2026).
+ * النسبتان تُنسخان في كلّ ديفي جديد (الإصدار الأوّل)؛ ديفي موجود لا يتبدّل — يبدّله التقني في إعداداته.
+ */
+export async function saveEstimateSettingsAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'rates.manage')
+  const page = `/${locale}/admin/devis`
+  const margin = parseDecimal(str(form, 'margin_rate'))
+  const choiceMargin = parseDecimal(str(form, 'choice_margin_rate'))
+  if (!isRate(margin) || !isRate(choiceMargin)) redirect(`${withFlash(page, 'err', 'rate_invalid')}#estimate-settings`)
+
+  const { data: before } = await sb().from('estimate_settings').select('margin_rate, choice_margin_rate').eq('id', true).maybeSingle()
+  const { error } = await sb()
+    .from('estimate_settings')
+    .upsert({ id: true, margin_rate: margin, choice_margin_rate: choiceMargin, updated_by: actor.userId })
+  if (error) redirect(`${withFlash(page, 'err', 'generic')}#estimate-settings`)
+
+  await audit(actor, 'estimate.settings', 'estimate_settings', null, {
+    before: before ? { margin_rate: Number(before.margin_rate), choice_margin_rate: Number(before.choice_margin_rate) } : null,
+    after: { margin_rate: margin, choice_margin_rate: choiceMargin },
+  })
+  revalidatePath(page)
+  redirect(`${withFlash(page, 'ok', 'estimate_settings_saved')}#estimate-settings`)
 }

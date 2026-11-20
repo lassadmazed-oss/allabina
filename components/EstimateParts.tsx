@@ -6,7 +6,7 @@ import {
   saveItemAction,
   saveItemMaterialAction,
 } from '@/lib/actions/estimates'
-import { itemTotals, laborAmount, lineAmount, orderedQuantity, type VersionTotals } from '@/lib/calc'
+import { itemTotals, laborAmount, lineAmount, orderedQuantity, supplyAmount, type VersionTotals } from '@/lib/calc'
 import { LABOR_UNITS } from '@/lib/estimate-rules'
 import type { ItemRow, Lot, MaterialRow } from '@/lib/estimates'
 import { formatMoney, formatQuantity, ltr } from '@/lib/format'
@@ -40,6 +40,9 @@ export function TotalsTable({
   vatRate,
   indirectRate,
   reserveRate,
+  marginRate = 0,
+  choiceMarginRate = 0,
+  sale = false,
   areaM2,
   locale,
   t,
@@ -49,6 +52,11 @@ export function TotalsTable({
   vatRate: number
   indirectRate: number
   reserveRate: number
+  /** ربح الشركة ٪، و٪ على قطع اختارها الحريف */
+  marginRate?: number
+  choiceMarginRate?: number
+  /** للحريف (الطباعة): البنود بأسعار البيع، والربح داخلها لا سطر وحده */
+  sale?: boolean
   areaM2: number
   locale: Locale
   t: Dict
@@ -60,16 +68,21 @@ export function TotalsTable({
     </div>
   )
   const percent = (rate: number) => ltr(`${decimal(rate)} %`)
+  // للحريف: كلّ مبلغ بأسعار البيع. للفريق: الكلفة، ثمّ الربح سطراً وحده
+  const parts = sale ? totals.sale : { ...totals, total: totals.subtotal }
 
   return (
     <dl>
-      {row(t.estimates.totalMaterials, totals.materials)}
-      {row(t.estimates.totalLabor, totals.labor)}
-      {row(t.estimates.totalEquipment, totals.equipment)}
-      {row(t.estimates.totalTransport, totals.transport)}
-      {row(t.estimates.subtotal, totals.subtotal, 'border-t border-line')}
+      {row(t.estimates.totalMaterials, parts.materials)}
+      {row(t.estimates.totalLabor, parts.labor)}
+      {row(t.estimates.totalEquipment, parts.equipment)}
+      {row(t.estimates.totalTransport, parts.transport)}
+      {row(sale ? t.estimates.subtotal : t.estimates.subtotalCost, parts.total, 'border-t border-line')}
       {(indirectRate > 0 || totals.indirect > 0) && row(`${t.estimates.indirect} (${percent(indirectRate)})`, totals.indirect)}
       {(reserveRate > 0 || totals.reserve > 0) && row(`${t.estimates.reserve} (${percent(reserveRate)})`, totals.reserve)}
+      {!sale &&
+        (marginRate > 0 || choiceMarginRate > 0 || totals.margin > 0) &&
+        row(`${t.estimates.margin} (${percent(marginRate)} · ${t.estimates.marginChoices} ${percent(choiceMarginRate)})`, totals.margin)}
       {/*
         «ديما أورتاكس في الدوفيات … تعطيه السوم وتقول له أورتاكس وكاو، ما نزيدوش التاكس»
         (صاحب المشروع، 18/11/2026): الديفي يعطي سعراً واحداً دون أداءات. لا سطر أداء
@@ -157,6 +170,15 @@ function CostLines({ item, ctx }: { item: ItemRow; ctx: Ctx }) {
             </span>
           </>,
           parts.labor
+        )}
+      {item.labor_quantity !== null &&
+        item.supply_rate !== null &&
+        line(
+          t.estimates.supply,
+          <span className="num">
+            {formatQuantity(item.labor_quantity)} {unit(item.labor_unit)} × {formatMoney(item.supply_rate, locale)}
+          </span>,
+          supplyAmount(item.labor_quantity, item.supply_rate)
         )}
       {item.equipment_quantity !== null &&
         line(
@@ -396,6 +418,24 @@ export function ItemEditor({
             />
           </Field>
           <span className="num pb-2 text-end text-sm font-semibold">{formatMoney(laborAmount(item.labor_quantity, item.labor_rate), locale)}</span>
+        </fieldset>
+
+        {/* «كل فصل فيه سلعة ويد عاملة» (20/11/2026): سوم السلعة للوحدة × نفس كمّية الشغل */}
+        <fieldset className="grid min-w-0 gap-3 sm:grid-cols-[12rem_1fr] sm:items-end">
+          <legend className="mb-1 text-xs font-semibold text-ink-soft">{t.estimates.supply}</legend>
+          <Field label={t.estimates.supplyRate}>
+            <input
+              id={`${p}-sr`}
+              name="supply_rate"
+              inputMode="decimal"
+              dir="ltr"
+              title={t.estimates.supplyRateHint}
+              placeholder="—"
+              defaultValue={decimal(item.supply_rate)}
+              className={inputCls}
+            />
+          </Field>
+          <span className="num pb-2 text-end text-sm font-semibold">{formatMoney(supplyAmount(item.labor_quantity, item.supply_rate), locale)}</span>
         </fieldset>
 
         <fieldset className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem_8rem_8rem] xl:items-end">

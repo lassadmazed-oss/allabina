@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { EstimateStatusPill } from '@/components/status'
-import { Card, Empty, Flash, PageHeader, btnGhost, inputCls, tdCls, thCls } from '@/components/ui'
+import { Card, Empty, Field, Flash, PageHeader, btnGhost, inputCls, tdCls, thCls } from '@/components/ui'
+import { saveEstimateSettingsAction } from '@/lib/actions/estimates'
 import { requireStaff } from '@/lib/auth'
 import { ESTIMATE_STATUSES } from '@/lib/estimate-rules'
 import { formatDate, formatMoney, ltr } from '@/lib/format'
@@ -37,7 +38,8 @@ export default async function EstimatesPage({
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
-  await requireStaff(locale, 'estimates.read')
+  const session = await requireStaff(locale, 'estimates.read')
+  const canSet = session.permissions.has('rates.manage')
   const base = `/${locale}/admin`
 
   const q = safeSearch(sp.q ?? '')
@@ -50,13 +52,43 @@ export default async function EstimatesPage({
   if (status) query = query.eq('status', status)
   else query = query.neq('status', 'archived')
 
-  const { data } = await query.order('created_at', { ascending: false }).limit(200)
+  const [{ data }, { data: settings }] = await Promise.all([
+    query.order('created_at', { ascending: false }).limit(200),
+    sb().from('estimate_settings').select('margin_rate, choice_margin_rate').eq('id', true).maybeSingle(),
+  ])
   const rows = (data ?? []) as Row[]
+  const comma = (v: unknown) => String(Number(v ?? 0)).replace('.', ',')
 
   return (
     <>
       <PageHeader title={t.estimates.title} lede={t.estimates.lede} />
       <Flash ok={sp.ok} err={sp.err} t={t} />
+
+      {/* «نسبة ربح الشركة 35%، وخلّي لي زادة خانة في الإدارة نكتبها أنا» (صاحب المشروع، 20/11/2026) */}
+      <section id="estimate-settings" className="mb-4">
+        <Card title={t.estimates.settingsTitle} hint={t.estimates.settingsHint}>
+          {canSet ? (
+            <form action={saveEstimateSettingsAction} className="grid gap-3 sm:grid-cols-[12rem_12rem_auto] sm:items-end">
+              <input type="hidden" name="locale" value={locale} />
+              <Field label={t.estimates.marginRate}>
+                <input id="s-margin" name="margin_rate" inputMode="decimal" dir="ltr" required defaultValue={comma(settings?.margin_rate)} className={`${inputCls} num`} />
+              </Field>
+              <Field label={t.estimates.choiceMarginRate}>
+                <input id="s-choice-margin" name="choice_margin_rate" inputMode="decimal" dir="ltr" required defaultValue={comma(settings?.choice_margin_rate)} className={`${inputCls} num`} />
+              </Field>
+              <div>
+                <button type="submit" className={btnGhost}>
+                  {t.common.save}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <p className="num text-sm font-semibold">
+              {t.estimates.marginRate} {comma(settings?.margin_rate)} · {t.estimates.choiceMarginRate} {comma(settings?.choice_margin_rate)}
+            </p>
+          )}
+        </Card>
+      </section>
 
       <Card className="mb-4">
         <form className="grid gap-3 sm:grid-cols-[1fr_14rem_auto]">

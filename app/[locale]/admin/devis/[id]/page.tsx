@@ -214,6 +214,13 @@ export default async function EstimatePage({
                 <Field label={t.estimates.reserveRate}>
                   <input id="p-reserve" name="reserve_rate" inputMode="decimal" dir="ltr" defaultValue={String(version.reserve_rate).replace('.', ',')} className={inputCls} />
                 </Field>
+                {/* ربح الشركة: نسبة الديفي كلّه، ونسبة على ما اختاره الحريف بنفسه */}
+                <Field label={t.estimates.marginRate}>
+                  <input id="p-margin" name="margin_rate" inputMode="decimal" dir="ltr" defaultValue={String(version.margin_rate).replace('.', ',')} className={inputCls} />
+                </Field>
+                <Field label={t.estimates.choiceMarginRate}>
+                  <input id="p-choice-margin" name="choice_margin_rate" inputMode="decimal" dir="ltr" defaultValue={String(version.choice_margin_rate).replace('.', ',')} className={inputCls} />
+                </Field>
                 <div className="sm:col-span-2 lg:col-span-4">
                   <Field label={t.projects.notes} optional={t.common.optional}>
                     <input id="p-notes" name="notes" maxLength={500} defaultValue={version.notes ?? ''} className={inputCls} />
@@ -237,6 +244,8 @@ export default async function EstimatePage({
             vatRate={version.vat_rate}
             indirectRate={version.indirect_rate}
             reserveRate={version.reserve_rate}
+            marginRate={version.margin_rate}
+            choiceMarginRate={version.choice_margin_rate}
             areaM2={project.built_area_m2}
             locale={locale}
             t={t}
