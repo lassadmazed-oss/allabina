@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import { Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
 import { saveLaborCategoryAction, setEquipmentRateAction, setLaborRateAction, toggleLaborCategoryAction } from '@/lib/actions/rates'
 import { requireStaff } from '@/lib/auth'
@@ -105,6 +106,9 @@ export default async function RatesPage({
                                 {govName(r.governorate_code)} · {t.rates.since} {formatDate(r.valid_from)}
                               </span>
                               {/* الملاحظة تحمل المدى الذي أُخذ منه الرقم: «بين 80 و100» */}
+                              <span className="basis-full">
+                                <AmountWords amount={Number(r.amount)} locale={locale} />
+                              </span>
                               {r.note && <span className="basis-full text-xs text-faint">{r.note}</span>}
                             </li>
                           ))}
@@ -206,6 +210,7 @@ export default async function RatesPage({
                   <span className="font-bold text-brand">{nameOf(locale, e)}</span>
                   <span className="ms-2 num font-semibold">{formatMoney(e.amount, locale)}</span>
                   <span className="text-muted"> / {unitName(e.unit)}</span>
+                  <AmountWords amount={e.amount} locale={locale} />
                 </span>
                 {canManage && (
                   <form action={setEquipmentRateAction} className="flex items-center gap-1.5">
@@ -288,6 +293,7 @@ export default async function RatesPage({
                     <td className={tdCls}>{categoryName(r.labor_category_id)}</td>
                     <td className={`${tdCls} num`}>
                       {formatMoney(Number(r.amount), locale)} / {unitName(r.unit)}
+                      <AmountWords amount={Number(r.amount)} locale={locale} />
                     </td>
                     <td className={tdCls}>{govName(r.governorate_code)}</td>
                     <td className={`${tdCls} text-xs`}>{formatDate(r.valid_from)}</td>
@@ -299,6 +305,7 @@ export default async function RatesPage({
                     <td className={tdCls}>{nameOf(locale, e)}</td>
                     <td className={`${tdCls} num`}>
                       {formatMoney(Number(e.amount), locale)} / {unitName(e.unit)}
+                      <AmountWords amount={Number(e.amount)} locale={locale} />
                     </td>
                     <td className={tdCls}>—</td>
                     <td className={`${tdCls} text-xs`}>{formatDate(e.valid_from)}</td>

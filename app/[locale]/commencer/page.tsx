@@ -1,10 +1,13 @@
 import Link from 'next/link'
+import AmountWords from '@/components/AmountWords'
 import Icon, { type IconName } from '@/components/Icon'
+import JourneySteps from '@/components/JourneySteps'
 import PublicHeader from '@/components/PublicHeader'
 import { Field, btnGhost, btnGold, btnPrimary, inputCls } from '@/components/ui'
 import { getSession } from '@/lib/auth'
 import { formatMoney, formatQuantity, parseDecimal } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { journeySteps } from '@/lib/journey'
 import { getGovernorates } from '@/lib/queries'
 import { BUDGET_MAX, PLAN_WORK_KINDS, WORK_KINDS, asksFloors, isPlanWorkKind, type PlanWorkKind, type WorkKind } from '@/lib/work-kinds'
 
@@ -20,6 +23,9 @@ const one = (v: string | string[] | undefined): string => (Array.isArray(v) ? (v
 /**
  * «ابدأ مشروعك» — مسار الحريف (صاحب المشروع، 20/11/2026): «تحبّ تبني، تكمّل ولا تجدّد؟ مع اللَّبنة تبدأ
  * تتصوّر مشروعك وتعرف الخطوات اللي تستنّاك».
+ *
+ * مسار واحد (21/11/2026): هذه بابه الوحيد — «تحبّ تبني، تكمّل ولا تجدّد؟ وبعد تظهر عنده هذه الكلّها:
+ * بناء، سور، تهيئة، عمارة، مصنع». كلّ الأنواع في شبكة واحدة، وشريط الخطوات نفسه إلى «ابعثلنا».
  *
  * - المحسوب (دار، سور، تهيئة): إلى المحاكي كما هو («المحاكي هذاك يقعد»).
  * - على البلان (عمارة، مصنع، توسعة، بناء موجود): وين، قدّاش عندك، عندك بلان؟ ← الملخّص ← «ابعثلنا».
@@ -68,55 +74,51 @@ export default async function StartPage({
   // «بدّل»: نفس المعطيات في نموذج الخطوة 2 (travaux ← type)
   const editHref = `${path}?${new URLSearchParams([...carry.entries()].map(([k, v]) => [k === 'travaux' ? 'type' : k, v])).toString()}`
 
-  const card = (href: string, icon: IconName, title: string, hint: string) => (
-    <Link href={href} className="flex items-center gap-4 rounded-2xl border border-line bg-surface p-4 transition hover:border-brand sm:p-5">
-      <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand">
-        <Icon name={icon} className="size-7" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="display block text-lg font-bold text-brand">{title}</span>
-        <span className="mt-0.5 block text-sm leading-6 text-ink-soft">{hint}</span>
-      </span>
-      <Icon name="chevron" className="size-5 shrink-0 text-faint rtl:-scale-x-100" />
-    </Link>
-  )
+  // كلّ الأنواع في شبكة واحدة: المحسوبة تمشي للمحاكي، والتي على البلان للخطوة الثانية هنا
+  const kinds: { key: string; href: string; icon: IconName; title: string; hint: string; calc: boolean }[] = [
+    ...WORK_KINDS.map((k) => ({ key: k, href: `/${locale}/simulateur?kind=${k}`, icon: CALC_ICONS[k], title: w.kinds[k], hint: w.kindHints[k], calc: true })),
+    ...PLAN_WORK_KINDS.map((k) => ({ key: k, href: `${path}?type=${k}`, icon: PLAN_ICONS[k], title: w.planKinds[k], hint: w.planKindHints[k], calc: false })),
+  ]
+  const steps = journeySteps(kind)
 
   return (
     <div className="min-h-dvh bg-canvas">
       <PublicHeader locale={locale} t={t} session={session} path="/commencer" />
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:py-12">
+      <main className="mx-auto max-w-5xl px-4 py-5 sm:py-12">
         {kind === null ? (
           <>
             {/* ── 1. اختار مشروعك ── */}
-            <h1 className="display text-3xl font-extrabold text-brand sm:text-4xl">{j.headline}</h1>
-            <p className="mt-2 max-w-3xl leading-7 text-ink-soft">{j.lede}</p>
+            <h1 className="display text-2xl font-extrabold text-brand sm:text-4xl">{j.headline}</h1>
+            <p className="mt-2 hidden max-w-3xl leading-7 text-ink-soft sm:block">{j.lede}</p>
+            <JourneySteps t={t} steps={steps} current="project" />
 
-            <div className="mt-8 grid gap-8 lg:grid-cols-2">
-              <section id="calc-kinds">
-                <h2 className="display text-xl font-bold text-brand">{j.groupCalc}</h2>
-                <p className="mt-1 text-sm text-muted">{j.groupCalcHint}</p>
-                <ul className="mt-3 grid gap-3">
-                  {WORK_KINDS.map((k) => (
-                    <li key={k}>{card(`/${locale}/simulateur?kind=${k}`, CALC_ICONS[k], w.kinds[k], w.kindHints[k])}</li>
-                  ))}
-                </ul>
-              </section>
-              <section id="plan-kinds">
-                <h2 className="display text-xl font-bold text-brand">{j.groupPlan}</h2>
-                <p className="mt-1 text-sm text-muted">{j.groupPlanHint}</p>
-                <ul className="mt-3 grid gap-3">
-                  {PLAN_WORK_KINDS.map((k) => (
-                    <li key={k}>{card(`${path}?type=${k}`, PLAN_ICONS[k], w.planKinds[k], w.planKindHints[k])}</li>
-                  ))}
-                </ul>
-              </section>
-            </div>
+            {/* الهاتف: بلاطات بعمودين (الأيقونة، الاسم، وكيف يُحسب)؛ الشرح من اللوحة فما فوق */}
+            <ul id="project-kinds" className="mt-5 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
+              {kinds.map((x) => (
+                <li key={x.key}>
+                  <Link
+                    href={x.href}
+                    className="flex h-full flex-col items-center gap-2 rounded-2xl border border-line bg-surface p-3.5 text-center transition hover:border-brand sm:flex-row sm:items-start sm:gap-4 sm:p-5 sm:text-start"
+                  >
+                    <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand">
+                      <Icon name={x.icon} className="size-7" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="display block text-base font-bold text-brand sm:text-lg">{x.title}</span>
+                      <span className="mt-0.5 hidden text-sm leading-6 text-ink-soft sm:block">{x.hint}</span>
+                      <span className={`mt-1.5 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${x.calc ? 'bg-gold-soft text-gold' : 'bg-brand-soft text-brand'}`}>{x.calc ? j.tagCalc : j.tagPlan}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </>
         ) : recap ? (
           <>
             {/* ── 3. الملخّص ثمّ «ابعثلنا» ── */}
             <h1 className="display text-3xl font-extrabold text-brand">{j.recapTitle}</h1>
             <p className="mt-2 max-w-3xl leading-7 text-ink-soft">{j.recapLede}</p>
+            <JourneySteps t={t} steps={steps} current="recap" hrefs={{ project: path, data: editHref }} />
             <section id="recap" className="mt-6 rounded-2xl border border-gold-light bg-surface p-5">
               <dl className="grid gap-3 text-sm sm:grid-cols-2">
                 {(
@@ -133,6 +135,12 @@ export default async function StartPage({
                   <div key={label}>
                     <dt className="text-xs text-muted">{label}</dt>
                     <dd className="font-semibold text-ink">{value}</dd>
+                    {/* «أيّ رقم، تحت منه … بلسان القلم» (21/11/2026) */}
+                    {label === w.budget && budget !== null && (
+                      <dd>
+                        <AmountWords amount={budget} locale={locale} />
+                      </dd>
+                    )}
                   </div>
                 ))}
               </dl>
@@ -165,6 +173,7 @@ export default async function StartPage({
             <p className="text-sm font-semibold text-gold">{w.planKinds[kind]}</p>
             <h1 className="display mt-1 text-3xl font-extrabold text-brand">{j.detailsTitle}</h1>
             <p className="mt-2 max-w-3xl leading-7 text-ink-soft">{w.planKindHints[kind]}</p>
+            <JourneySteps t={t} steps={steps} current="data" hrefs={{ project: path }} />
             <form method="get" action={path} className="mt-6 grid gap-4 rounded-2xl border border-line bg-surface p-5 sm:grid-cols-2">
               <input type="hidden" name="type" value={kind} />
               <input type="hidden" name="etape" value="recap" />

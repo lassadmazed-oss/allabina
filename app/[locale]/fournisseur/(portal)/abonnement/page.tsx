@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import PackBenefits from '@/components/PackBenefits'
 import PackPrice from '@/components/PackPrice'
@@ -125,7 +126,8 @@ export default async function PartnerSubscriptionPage({
                         <label key={period} className="flex cursor-pointer items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm has-[:checked]:border-brand has-[:checked]:bg-canvas">
                           <input id={`period-${pack.code}-${period}`} type="radio" name="period" value={period} defaultChecked={index === 0} className="accent-brand" />
                           <span className="min-w-0 flex-1 font-semibold text-ink">{period === 'year' ? s.byYear : s.byMonth}</span>
-                          <span className="num shrink-0 text-ink-soft">{formatMoney(periodPrice(pack, period, settings.annual_discount_rate), locale)}</span>
+                          <span className="num shrink-0 text-ink-soft">{formatMoney(periodPrice(pack, period, settings.annual_discount_rate), locale)}
+                          <AmountWords amount={periodPrice(pack, period, settings.annual_discount_rate)} locale={locale} /></span>
                         </label>
                       ))}
                     </fieldset>
@@ -174,9 +176,12 @@ export default async function PartnerSubscriptionPage({
                         {formatQuantity(i.months)} {p.monthsUnit}
                       </span>
                     </td>
-                    <td className={`${tdCls} num`}>{formatMoney(i.amount_ht, locale)}</td>
-                    <td className={`${tdCls} num text-muted`}>{formatMoney(i.amount_vat, locale)}</td>
-                    <td className={`${tdCls} num font-semibold`}>{formatMoney(i.amount_ttc, locale)}</td>
+                    <td className={`${tdCls} num`}>{formatMoney(i.amount_ht, locale)}
+                    <AmountWords amount={i.amount_ht} locale={locale} /></td>
+                    <td className={`${tdCls} num text-muted`}>{formatMoney(i.amount_vat, locale)}
+                    <AmountWords amount={i.amount_vat} locale={locale} /></td>
+                    <td className={`${tdCls} num font-semibold`}>{formatMoney(i.amount_ttc, locale)}
+                    <AmountWords amount={i.amount_ttc} locale={locale} /></td>
                     <td className={tdCls}>
                       <Pill tone={tone[i.status]}>{p.statuses[i.status]}</Pill>
                       <Link href={`/${locale}/fournisseur/abonnement/facture/${i.id}`} className={`${btnGhost} ${btnSmall} ms-2`}>

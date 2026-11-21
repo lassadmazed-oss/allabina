@@ -1,5 +1,6 @@
 'use client'
 
+import AmountWords from '@/components/AmountWords'
 import { useState } from 'react'
 import { btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { formatMoney, formatQuantity, ltr } from '@/lib/format'
@@ -102,7 +103,7 @@ export default function ApproveRequestForm({
           <div className="rounded-lg bg-canvas px-3 py-2.5 text-sm" aria-live="polite">
             <p className="mb-1.5 text-xs font-semibold text-muted">{w.quoteTitle}</p>
             <dl className="grid gap-1">
-              <div className="flex items-baseline justify-between gap-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                 <dt className="min-w-0 text-ink-soft">
                   {w.quoteFull}{' '}
                   <span className="num text-xs text-muted">
@@ -110,26 +111,41 @@ export default function ApproveRequestForm({
                   </span>
                 </dt>
                 <dd className="num shrink-0">{money(quote.full)}</dd>
+                <dd className="basis-full text-end">
+                  <AmountWords amount={quote.full} locale={locale} />
+                </dd>
               </div>
               {quote.discount > 0 && (
-                <div className="flex items-baseline justify-between gap-3 text-ok">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-ok">
                   <dt className="min-w-0">{quote.kind === 'launch' ? w.quoteLaunch : w.quoteAnnual}</dt>
                   <dd className="num shrink-0">{ltr(`− ${money(quote.discount)}`)}</dd>
+                <dd className="basis-full text-end">
+                  <AmountWords amount={quote.discount} locale={locale} />
+                </dd>
                 </div>
               )}
-              <div className="flex items-baseline justify-between gap-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                 <dt className="text-ink-soft">{w.totalHT}</dt>
                 <dd className="num shrink-0 font-semibold">{money(quote.ht)}</dd>
+                <dd className="basis-full text-end">
+                  <AmountWords amount={quote.ht} locale={locale} />
+                </dd>
               </div>
-              <div className="flex items-baseline justify-between gap-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                 <dt className="text-ink-soft">
                   {w.vat} <span className="num text-xs text-muted">{ltr(`(${formatQuantity(vatRate)} %)`)}</span>
                 </dt>
                 <dd className="num shrink-0">{money(quote.vat)}</dd>
+                <dd className="basis-full text-end">
+                  <AmountWords amount={quote.vat} locale={locale} />
+                </dd>
               </div>
               <div className="mt-1 flex items-baseline justify-between gap-3 border-t border-line pt-1.5">
                 <dt className="display font-bold text-brand">{w.totalTTC}</dt>
                 <dd className="num display shrink-0 text-lg font-extrabold text-brand">{money(quote.ttc)}</dd>
+                <dd className="basis-full text-end">
+                  <AmountWords amount={quote.ttc} locale={locale} />
+                </dd>
               </div>
             </dl>
           </div>

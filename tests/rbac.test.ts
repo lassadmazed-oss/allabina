@@ -108,7 +108,9 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
 
   // ما قبل الهويّة: الدخول والخروج، التسجيل، وطلب استرجاع كلمة السرّ وتثبيتها برمز
   // devLoginAction: دخول سريع على جهاز التطوير وحده — أقفاله الثلاثة محروسة في tests/guards.test.ts
-  const PUBLIC = ['loginAction', 'logoutAction', 'devLoginAction', 'sendPartnerLeadAction', 'supplierSignupAction', 'citizenSignupAction', 'requestPasswordResetAction', 'redeemCodeAction', 'submitProApplicationAction', 'submitAdRequestAction']
+  // startChoicesAction («الخطوة الجاية» بعد التقدير، 21/11/2026): الزائر لا يكتب في القاعدة شيئاً — داره في كعكة
+  // متصفّحه هو؛ والحريف يُحال إلى saveBoardAction المحروسة. محروس في tests/parcours-unique.test.ts
+  const PUBLIC = ['loginAction', 'logoutAction', 'devLoginAction', 'sendPartnerLeadAction', 'supplierSignupAction', 'citizenSignupAction', 'requestPasswordResetAction', 'redeemCodeAction', 'submitProApplicationAction', 'submitAdRequestAction', 'startChoicesAction']
 
   it('كلّ عملية تطلب صلاحيتها هي، لا صلاحية أخفّ', () => {
     // الجدول مكتوب باليد عمداً: من يُرخي صلاحية عملية يجب أن يبدّل هذا السطر أيضاً

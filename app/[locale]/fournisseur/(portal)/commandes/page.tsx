@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { OrderStatusPill } from '@/components/gestion'
 import { Card, Empty, PageHeader, tdCls, thCls } from '@/components/ui'
@@ -48,7 +49,8 @@ export default async function SupplierOrdersPage({ params }: { params: Promise<{
                     </td>
                     <td className={`${tdCls} text-muted`}>{formatDate(o.sent_at)}</td>
                     <td className={`${tdCls} text-muted`}>{formatDate(o.expected_date)}</td>
-                    <td className={`${tdCls} num font-semibold`}>{formatMoney(o.total_ttc, locale)}</td>
+                    <td className={`${tdCls} num font-semibold`}>{formatMoney(o.total_ttc, locale)}
+                    <AmountWords amount={o.total_ttc} locale={locale} /></td>
                   </tr>
                 ))}
               </tbody>

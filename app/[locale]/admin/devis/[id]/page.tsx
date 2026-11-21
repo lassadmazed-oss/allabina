@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import ClientOffersList from '@/components/ClientOffersList'
@@ -329,7 +330,8 @@ export default async function EstimatePage({
               <h3 className="display text-lg font-bold text-brand">{nameOf(locale, lot)}</h3>
               <span className="num text-sm">
                 <span className="text-muted">{t.estimates.lotTotal}: </span>
-                <span className="font-bold">{formatMoney(totals.byLot[lot.id]?.total ?? 0, locale)}</span>
+                <span className="font-bold">{formatMoney(totals.byLot[lot.id]?.total ?? 0, locale)}
+                <AmountWords amount={totals.byLot[lot.id]?.total ?? 0} locale={locale} /></span>
               </span>
             </div>
             <ul className="grid min-w-0 gap-3">
@@ -422,7 +424,8 @@ export default async function EstimatePage({
                 )}
                 <EstimateStatusPill status={s.status} t={t} />
                 <span className="text-xs text-muted">{formatDate(s.created_at)}</span>
-                {s.total !== null && <span className="num text-xs text-muted">{formatMoney(s.total, locale)}</span>}
+                {s.total !== null && <span className="num text-xs text-muted">{formatMoney(s.total, locale)}
+                <AmountWords amount={s.total} locale={locale} /></span>}
               </li>
             ))}
           </ul>

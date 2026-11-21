@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import ClientOffersList from '@/components/ClientOffersList'
@@ -172,6 +173,9 @@ export default async function HousingRequestPage({
                 <div>
                   <dt className="text-xs text-muted">{t.works.budget}</dt>
                   <dd className="num font-semibold text-brand">{formatMoney(Number(request.budget_amount), locale)}</dd>
+                  <dd className="basis-full text-end">
+                    <AmountWords amount={Number(request.budget_amount)} locale={locale} />
+                  </dd>
                 </div>
               )}
               {request.has_plan !== null && request.has_plan !== undefined && (
@@ -216,8 +220,10 @@ export default async function HousingRequestPage({
                   <dt className="text-xs text-muted">{t.space.attachedSimulation}</dt>
                   <dd>
                     <span className="num">{formatQuantity(Number(simulation.area_m2))}</span> {t.projects.squareMeters} · {t.sim.between}{' '}
-                    <span className="num font-semibold text-brand">{formatMoney(Number(simulation.result.low ?? 0), locale)}</span> {t.sim.and}{' '}
-                    <span className="num font-semibold text-brand">{formatMoney(Number(simulation.result.high ?? 0), locale)}</span>
+                    <span className="num font-semibold text-brand">{formatMoney(Number(simulation.result.low ?? 0), locale)}
+                    <AmountWords amount={Number(simulation.result.low ?? 0)} locale={locale} /></span> {t.sim.and}{' '}
+                    <span className="num font-semibold text-brand">{formatMoney(Number(simulation.result.high ?? 0), locale)}
+                    <AmountWords amount={Number(simulation.result.high ?? 0)} locale={locale} /></span>
                   </dd>
                 </div>
               )}

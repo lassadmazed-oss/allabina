@@ -33,7 +33,8 @@ export default async function CitizenLayout({
         { href: base, label: t.nav.myDossier, badge: unread || undefined, icon: 'file' },
         { href: `${base}/projet`, label: t.nav.myProject, icon: 'home' },
         { href: `${base}/demandes/nouvelle`, label: t.nav.newRequest, icon: 'plus', short: t.app.short.newRequest },
-        { href: `/${locale}/simulateur`, label: t.nav.simulator, icon: 'calc', short: t.app.short.simulator },
+        // مسار واحد (21/11/2026): الكلفة والاختيارات داخل «ابدأ مشروعك»
+        { href: `/${locale}/commencer`, label: t.journey.title, icon: 'helmet', short: t.app.tabStart },
         { href: `${base}/profil`, label: t.nav.myProfile, icon: 'user', short: t.app.short.profile },
       ]}
     >

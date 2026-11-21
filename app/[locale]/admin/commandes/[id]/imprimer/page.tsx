@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { BrandLogo } from '@/components/Brand'
 import { notFound } from 'next/navigation'
@@ -118,8 +119,10 @@ export default async function PurchaseOrderPrintPage({ params }: { params: Promi
                   <td className={`${cell} num`}>
                     {formatQuantity(i.quantity)} {unitName(i.unit_code)}
                   </td>
-                  <td className={`${cell} num`}>{formatMoney(i.unit_price, locale)}</td>
-                  <td className={`${cell} num text-end`}>{formatMoney(orderLineAmount(i), locale)}</td>
+                  <td className={`${cell} num`}>{formatMoney(i.unit_price, locale)}
+                  <AmountWords amount={i.unit_price} locale={locale} /></td>
+                  <td className={`${cell} num text-end`}>{formatMoney(orderLineAmount(i), locale)}
+                  <AmountWords amount={orderLineAmount(i)} locale={locale} /></td>
                 </tr>
               ))}
             </tbody>
@@ -127,19 +130,28 @@ export default async function PurchaseOrderPrintPage({ params }: { params: Promi
         </div>
 
         <dl className="avoid-break mt-4 ms-auto grid max-w-sm gap-1 text-sm">
-          <div className="flex justify-between gap-4">
+          <div className="flex flex-wrap justify-between gap-4">
             <dt className="text-muted">{t.estimates.totalHT}</dt>
             <dd className="num font-semibold">{formatMoney(totals.ht, locale)}</dd>
+            <dd className="basis-full text-end">
+              <AmountWords amount={totals.ht} locale={locale} />
+            </dd>
           </div>
-          <div className="flex justify-between gap-4">
+          <div className="flex flex-wrap justify-between gap-4">
             <dt className="text-muted">
               {t.estimates.vat} ({ltr(`${String(order.vat_rate).replace('.', ',')} %`)})
             </dt>
             <dd className="num font-semibold">{formatMoney(totals.vat, locale)}</dd>
+            <dd className="basis-full text-end">
+              <AmountWords amount={totals.vat} locale={locale} />
+            </dd>
           </div>
-          <div className="flex justify-between gap-4 border-t border-line-strong pt-1">
+          <div className="flex flex-wrap justify-between gap-4 border-t border-line-strong pt-1">
             <dt className="display font-bold text-brand">{t.estimates.totalTTC}</dt>
             <dd className="num display text-lg font-extrabold">{formatMoney(totals.ttc, locale)}</dd>
+            <dd className="basis-full text-end">
+              <AmountWords amount={totals.ttc} locale={locale} />
+            </dd>
           </div>
         </dl>
 

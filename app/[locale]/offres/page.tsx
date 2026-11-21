@@ -70,8 +70,8 @@ export default async function OffersPage({ params }: { params: Promise<{ locale:
           <>
             <Empty>{t.offers.empty}</Empty>
             <div className="mt-4 flex flex-wrap gap-2">
-              <Link href={`/${locale}/simulateur`} className={btnPrimary}>
-                {t.site.heroCta}
+              <Link href={`/${locale}/commencer`} className={btnPrimary}>
+                {t.journey.title}
               </Link>
               <Link href={session?.kind === 'citizen' ? `/${locale}/citoyen/demandes/nouvelle` : `/${locale}/citoyen/inscription`} className={btnGhost}>
                 {t.site.heroSecond}

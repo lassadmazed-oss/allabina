@@ -14,7 +14,7 @@ import { btnGhost, btnPrimary } from '@/components/ui'
 export const PUBLIC_MENU = 'app-menu'
 
 /**
- * رأس الصفحات العمومية (§12.1): العلامة، المحاكي، اللغة الأخرى، والدخول —
+ * رأس الصفحات العمومية (§12.1): العلامة، «ابدأ مشروعك»، اللغة الأخرى، والدخول —
  * أو اسم صاحب الحساب ورابط فضائه إن كان داخلاً.
  *
  * على الهاتف واللوحة (19/11/2026، «كتيبة برشا وماهيش منظّمة … نحبّوها تتقبل عند المتاجر»): شكل
@@ -39,11 +39,11 @@ export default async function PublicHeader({
   const basket = session?.kind === 'citizen' && session.citizenId ? await countMyChoices(session.citizenId) : null
   const to = (p: string) => `/${locale}${p}`
 
-  // الأبواب الخمسة: ما يفعله الزائر أكثر. الباب الأخير فضاؤه إن دخل، وإلّا الدخول
+  // الأبواب: ما يفعله الزائر أكثر. الباب الأخير فضاؤه إن دخل، وإلّا الدخول.
+  // مسار واحد (21/11/2026): «مشروعك» باب واحد — الكلفة والاختيارات خطوتان داخله، فيبقى معلَّماً فيهما
   const tabs: Tab[] = [
     { href: to(''), label: a.tabHome, icon: 'home', exact: true },
-    { href: to('/simulateur'), label: a.tabCost, icon: 'calc' },
-    { href: to('/choix'), label: a.tabChoices, icon: 'choices' },
+    { href: to('/commencer'), label: a.tabStart, icon: 'helmet', also: [to('/simulateur'), to('/choix')] },
     { href: to('/modeles'), label: a.tabModels, icon: 'plan' },
     session ? { href: homeOf(session, locale), label: a.tabAccount, icon: 'user' } : { href: to('/connexion'), label: a.tabLogin, icon: 'user' },
   ]
@@ -54,8 +54,6 @@ export default async function PublicHeader({
       title: a.groupBuild,
       links: [
         { href: to('/commencer'), label: t.journey.title, icon: 'home' },
-        { href: to('/simulateur'), label: t.nav.simulator, icon: 'calc' },
-        { href: to('/choix'), label: t.choices.nav, icon: 'choices' },
         { href: to('/modeles'), label: t.site.models, icon: 'plan' },
         { href: to('/architectes'), label: t.nav.architects, icon: 'architect' },
         { href: to('/methodes'), label: a.methods, icon: 'bricks' },
@@ -119,17 +117,15 @@ export default async function PublicHeader({
             <span className="display text-2xl font-extrabold text-brand">{t.brand}</span>
           </Link>
           <nav className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <Link href={to('/simulateur')} className={link}>
-              {t.nav.simulator}
+            {/* مسار واحد (21/11/2026): الكلفة والاختيارات داخل «ابدأ مشروعك» */}
+            <Link href={to('/commencer')} className="rounded-full border border-gold bg-gold-soft px-3 py-1 text-sm font-bold text-brand-deep hover:border-brand">
+              {t.journey.title}
             </Link>
             <Link href={to('/architectes')} className={link}>
               {t.nav.architects}
             </Link>
             <Link href={to('/modeles')} className={link}>
               {t.site.models}
-            </Link>
-            <Link href={to('/choix')} className={link}>
-              {t.choices.nav}
             </Link>
             <Link href={to('/partenaires')} className={link}>
               {t.partners.nav}

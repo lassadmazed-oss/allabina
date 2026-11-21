@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import ExpenseForm from '@/components/ExpenseForm'
@@ -176,9 +177,12 @@ export default async function ProjectBudgetPage({
                 ).map(([label, x]) => (
                   <tr key={label}>
                     <td className={`${tdCls} font-semibold`}>{label}</td>
-                    <td className={`${tdCls} num`}>{formatMoney(x.ht, locale)}</td>
-                    <td className={`${tdCls} num text-muted`}>{formatMoney(x.vat, locale)}</td>
-                    <td className={`${tdCls} num font-bold text-brand`}>{formatMoney(x.ttc, locale)}</td>
+                    <td className={`${tdCls} num`}>{formatMoney(x.ht, locale)}
+                    <AmountWords amount={x.ht} locale={locale} /></td>
+                    <td className={`${tdCls} num text-muted`}>{formatMoney(x.vat, locale)}
+                    <AmountWords amount={x.vat} locale={locale} /></td>
+                    <td className={`${tdCls} num font-bold text-brand`}>{formatMoney(x.ttc, locale)}
+                    <AmountWords amount={x.ttc} locale={locale} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -235,8 +239,10 @@ export default async function ProjectBudgetPage({
                     <td className={`${tdCls} text-xs`}>{formatDate(r.created_at)}</td>
                     <td className={tdCls}>{lotName(r.project_budgets?.work_category_id ?? null)}</td>
                     <td className={`${tdCls} num`}>
-                      <span className="text-muted">{formatMoney(Number(r.previous_amount), locale)}</span> {locale === 'ar' ? '←' : '→'}{' '}
-                      <span className="font-semibold">{formatMoney(Number(r.new_amount), locale)}</span>
+                      <span className="text-muted">{formatMoney(Number(r.previous_amount), locale)}
+                      <AmountWords amount={Number(r.previous_amount)} locale={locale} /></span> {locale === 'ar' ? '←' : '→'}{' '}
+                      <span className="font-semibold">{formatMoney(Number(r.new_amount), locale)}
+                      <AmountWords amount={Number(r.new_amount)} locale={locale} /></span>
                     </td>
                     <td className={`${tdCls} text-sm`}>
                       {r.reason}
@@ -283,9 +289,12 @@ export default async function ProjectBudgetPage({
                       </span>
                     </td>
                     <td className={`${tdCls} text-muted`}>{lotName(e.work_category_id)}</td>
-                    <td className={`${tdCls} num`}>{formatMoney(amounts.get(e.id)?.ht ?? 0, locale)}</td>
-                    <td className={`${tdCls} num text-muted`}>{formatMoney(amounts.get(e.id)?.vat ?? 0, locale)}</td>
-                    <td className={`${tdCls} num font-semibold`}>{formatMoney(Number(e.amount), locale)}</td>
+                    <td className={`${tdCls} num`}>{formatMoney(amounts.get(e.id)?.ht ?? 0, locale)}
+                    <AmountWords amount={amounts.get(e.id)?.ht ?? 0} locale={locale} /></td>
+                    <td className={`${tdCls} num text-muted`}>{formatMoney(amounts.get(e.id)?.vat ?? 0, locale)}
+                    <AmountWords amount={amounts.get(e.id)?.vat ?? 0} locale={locale} /></td>
+                    <td className={`${tdCls} num font-semibold`}>{formatMoney(Number(e.amount), locale)}
+                    <AmountWords amount={Number(e.amount)} locale={locale} /></td>
                     <td className={`${tdCls} no-underline`}>
                       {e.cancelled_at ? (
                         <span title={e.cancel_reason ?? ''}>

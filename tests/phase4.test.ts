@@ -233,14 +233,16 @@ describe('المحاكي لا يُري المواطن رقماً قبل النش
   it('المحاكي والاختيارات مربوطان: النتيجة تأخذه إلى «اختر ما يدخل دارك» بمعطيات داره', () => {
     const page = readFileSync('app/[locale]/simulateur/page.tsx', 'utf8')
     expect(page).toContain('id="sim-finish"')
-    expect(page).toContain('<form action={saveBoardAction}>')
-    for (const field of ['housing_type', 'area_m2', 'floors', 'construction_method']) expect(page, field).toContain(`name="${field}"`)
+    // مسار واحد (21/11/2026): نفس الزرّ للحريف (لوحته) وللزائر (متصفّحه إلى أن يعمل حسابه)
+    expect(page).toContain('<form action={startChoicesAction} className="grid sm:block">')
+    expect(page).toContain('{ housing_type: run.type, area_m2: String(run.input.area), floors: String(run.input.floors), ...(run.method ? { construction_method: run.method.code } : {}) }')
     expect(page).toContain('<input type="hidden" name="then" value="choix" />')
     // العودة بعد الحفظ: الكاتالوج أو اللوحة — لا عنوان من النموذج
     const boardActions = readFileSync('lib/actions/board.ts', 'utf8')
     expect(boardActions).toContain("str(form, 'then') === 'choix' ? `/${locale}/choix` : page")
+    expect(boardActions).toContain("if (session?.kind === 'citizen') return saveBoardAction(form)")
     for (const dict of [ar, fr]) {
-      expect(dict.sim.finishTitle).toBeTruthy()
+      expect(dict.journey.nextLabel && dict.journey.nextChoices).toBeTruthy()
       expect(dict.sim.finishBody).toBeTruthy()
       expect(dict.sim.finishWhy).toBeTruthy()
     }

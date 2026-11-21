@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import AmountWords from '@/components/AmountWords'
 import { btnDanger, btnGhost, btnSmall, inputCls } from '@/components/ui'
 import { chooseArticleAction, removeChoiceAction } from '@/lib/actions/board'
 import type { BoardLine, BoardTotals } from '@/lib/board'
@@ -38,9 +39,13 @@ export default function BoardView({
   const shown = categories.filter((cat) => cat.is_active || lines.some((l) => l.category_code === cat.code))
   const chosen = shown.filter((cat) => lines.some((l) => l.category_code === cat.code && l.available)).length
   const row = (label: string, value: number, cls = '') => (
-    <div className={`flex items-baseline justify-between gap-4 py-1 ${cls}`}>
+    // «أيّ رقم، تحت منه … بلسان القلم» (21/11/2026): الحروف في سطر تحت المبلغ، خارج `.num`
+    <div className={`flex flex-wrap items-baseline justify-between gap-x-4 py-1 ${cls}`}>
       <dt className="text-sm text-ink-soft">{label}</dt>
       <dd className="num text-sm font-semibold">{formatMoney(value, locale)}</dd>
+      <dd className="basis-full text-end">
+        <AmountWords amount={value} locale={locale} />
+      </dd>
     </div>
   )
 
@@ -120,6 +125,7 @@ export default function BoardView({
                           ) : (
                             <p className="mt-1 text-sm text-ink-soft">
                               <span className="num">{formatMoney(l.price, locale)}</span> <span className="text-xs text-muted">{c.unit[l.quantity_mode]}</span>
+                              <AmountWords amount={l.price} locale={locale} />
                               {l.quantity_mode !== 'fixed' && (
                                 <>
                                   {' '}
@@ -127,6 +133,7 @@ export default function BoardView({
                                 </>
                               )}{' '}
                               = <span className="num font-bold text-brand">{formatMoney(l.amount, locale)}</span>
+                              <AmountWords amount={l.amount} locale={locale} />
                             </p>
                           )}
                           {editable && (
@@ -178,10 +185,14 @@ export default function BoardView({
             <dd id="board-grand-total" className="num display text-2xl font-extrabold text-brand">
               {formatMoney(totals.total, locale)}
             </dd>
+            <dd className="basis-full text-end">
+              <AmountWords amount={totals.total} locale={locale} className="text-sm text-ink-soft" />
+            </dd>
           </div>
         </dl>
         <p className="mt-1 text-xs text-ink-soft">
           {taxMode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt} · {t.sim.perM2}: <span className="num font-semibold">{formatMoney(totals.perM2, locale)}</span>
+          <AmountWords amount={totals.perM2} locale={locale} />
         </p>
         <p className="mt-3 rounded-lg bg-surface px-3 py-2 text-xs leading-6 text-ink-soft">{c.disclaimer}</p>
       </section>

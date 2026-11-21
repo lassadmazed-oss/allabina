@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import AmountWords from '@/components/AmountWords'
 import Icon, { type IconName } from '@/components/Icon'
 import { Card, Field, Flash, PageHeader, btnGhost, btnGold, inputCls } from '@/components/ui'
 import { depositRequestAction } from '@/lib/actions/citizen-portal'
@@ -232,8 +233,10 @@ export default async function NewRequestPage({
             {simulation && (
               <p className="rounded-lg border border-gold-light bg-gold-soft px-3 py-2 text-sm text-ink sm:col-span-2">
                 <span className="font-semibold">{t.space.attachedSimulation}:</span> {t.sim.between}{' '}
-                <span className="num font-semibold">{formatMoney(Number(simulation.result.low ?? 0), locale)}</span> {t.sim.and}{' '}
-                <span className="num font-semibold">{formatMoney(Number(simulation.result.high ?? 0), locale)}</span>
+                <span className="num font-semibold">{formatMoney(Number(simulation.result.low ?? 0), locale)}</span>
+                <AmountWords amount={Number(simulation.result.low ?? 0)} locale={locale} className="mb-1 text-ink-soft" />
+                {t.sim.and} <span className="num font-semibold">{formatMoney(Number(simulation.result.high ?? 0), locale)}</span>
+                <AmountWords amount={Number(simulation.result.high ?? 0)} locale={locale} className="text-ink-soft" />
               </p>
             )}
 

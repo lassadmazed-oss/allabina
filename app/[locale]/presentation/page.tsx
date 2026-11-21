@@ -40,8 +40,8 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
         <p className="mt-6 rounded-lg bg-surface-2 px-4 py-3 text-xs leading-6 text-ink-soft">{t.site.aboutNote}</p>
 
         <div className="mt-8 flex flex-wrap gap-2">
-          <Link href={`/${locale}/simulateur`} className={btnPrimary}>
-            {t.site.heroCta}
+          <Link href={`/${locale}/commencer`} className={btnPrimary}>
+            {t.journey.title}
           </Link>
           <Link href={`/${locale}/comment-ca-marche`} className={btnGhost}>
             {t.site.how}

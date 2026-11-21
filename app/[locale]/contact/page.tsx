@@ -80,8 +80,8 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
             <p className="mt-1 text-sm text-ink-soft">{l.buildBody}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href={`/${locale}/simulateur`} className={btnGold}>
-              {t.site.heroCta}
+            <Link href={`/${locale}/commencer`} className={btnGold}>
+              {t.journey.title}
             </Link>
             <Link href={deposit} className={btnGhost}>
               {t.site.heroSecond}

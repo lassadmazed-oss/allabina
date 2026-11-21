@@ -1,17 +1,21 @@
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
+import AmountWords from '@/components/AmountWords'
 import Icon, { type IconName } from '@/components/Icon'
+import JourneySteps from '@/components/JourneySteps'
 import PublicHeader from '@/components/PublicHeader'
 import { Banner, Card, Field, Flash, btnGhost, btnGold, btnPrimary, inputCls } from '@/components/ui'
-import { saveBoardAction } from '@/lib/actions/board'
+import { startChoicesAction } from '@/lib/actions/board'
 import { saveSimulationAction } from '@/lib/actions/citizen-portal'
 import { getSession } from '@/lib/auth'
 import { pickMethod } from '@/lib/construction'
 import { getConstructionMethods } from '@/lib/construction-queries'
 import { formatMoney, formatPercent, formatQuantity, ltr, parseDecimal } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { journeySteps } from '@/lib/journey'
 import { AREA_MAX, AREA_MIN, FLOORS_MAX, HOUSING_TYPES, STAGE_PARTS, isStage } from '@/lib/simulator'
 import { choicesFrom, getSimulatorConfig, readyStages, runSimulation } from '@/lib/simulator-data'
-import { AMENAGEMENT_AREA, CLOTURE_LENGTH, SPACE_KINDS, WORK_KINDS, clotureCost, isSpaceKind, isWorkKind, type WorkKind } from '@/lib/work-kinds'
+import { AMENAGEMENT_AREA, CLOTURE_LENGTH, SPACE_KINDS, clotureCost, isSpaceKind, isWorkKind, type WorkKind } from '@/lib/work-kinds'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).sim.title }
@@ -35,10 +39,12 @@ const LENGTH_PRESETS = [20, 40, 60, 100, 150, 200, 380]
  * المحاكي (§6) — شاشة بشاشة: «كلّ بوطون نزلو عليه يهزّنا لانترفاس أخرى، مش لازمني نهبط لوطة باش
  * نفهم شنوّة اللي صار … الكو يهزّني للريزلتا، والريزلتا تهزّني لريزلتا أخرى» (صاحب المشروع، 20/11/2026).
  *
- *   1. النوع: بناء دار · سور · تهيئة محلّ («هم حاجتين مهمّين برشا: السور والأميناجمون»).
+ *   1. النوع: في «ابدأ مشروعك» — شاشة الأنواع واحدة (مسار واحد، 21/11/2026: «مش احسب الكلفة وحدها،
+ *      واختار ما يدخل لدارك وحدها، وابدأ مشروعك وحدها»). المحاكي بلا نوع يرجع إليها.
  *   2. المعطيات: نموذج النوع وحده.
- *   3. النتيجة: في أعلى الشاشة، والنموذج لا يُعاد عرضه («عدّل المعطيات» يرجع إليه).
- *   4. ما بعدها: الاختيارات، المعماري، أو المطلب.
+ *   3. التقدير: في أعلى الشاشة، والنموذج لا يُعاد عرضه («عدّل المعطيات» يرجع إليه).
+ *   4. الخطوة الجاية: زرّها تحت الرقم مباشرة وفي آخر الشاشة («كيفاش باش يدخل في الأكسيون؟») —
+ *      الاختيارات للدار والمحلّ، و«ابعثلنا» للسور.
  *
  * الدار كما كانت: أشغال كبرى ونصف جاهز، و«تشطيب كامل» من اختيارات صاحبها. السور بالمتر الطولي
  * (ثمنه من الإدارة؛ صفر = لا رقم). التهيئة بلا أشغال كبرى: كلفتها اختياراته، ومعه المعماري الداخلي.
@@ -69,7 +75,11 @@ export default async function SimulatorPage({
 
   // النوع: ما في العنوان؛ وروابط قديمة (?type=…، ?method=bloc) تعني الدار
   const legacy = ['type', 'area', 'floors', 'stage', 'method'].some((k) => one(sp[k]) !== '')
-  const kind: WorkKind | null = isWorkKind(one(sp.kind)) ? (one(sp.kind) as WorkKind) : legacy ? 'construction' : null
+  const asked0: WorkKind | null = isWorkKind(one(sp.kind)) ? (one(sp.kind) as WorkKind) : legacy ? 'construction' : null
+  // شاشة الأنواع واحدة: «ابدأ مشروعك». المحاكي خطوته الثانية والثالثة، لا باب وحده
+  const start = `/${locale}/commencer`
+  if (asked0 === null) redirect(start)
+  const kind: WorkKind = asked0
   const editing = one(sp.edit) === '1'
 
   // ── الدار
@@ -113,7 +123,7 @@ export default async function SimulatorPage({
   const surfaceOk = surfaceValue !== null && surfaceValue >= AMENAGEMENT_AREA.min && surfaceValue <= AMENAGEMENT_AREA.max
 
   const done = (kind === 'construction' && !!run?.ok) || (kind === 'cloture' && lengthOk) || (kind === 'amenagement' && !!space && surfaceOk)
-  const view: 'kinds' | 'form' | 'result' = kind === null ? 'kinds' : done && !editing ? 'result' : 'form'
+  const view: 'form' | 'result' = done && !editing ? 'result' : 'form'
   // مدخلات غير صالحة: الرجوع إلى النموذج بتنبيه، لا نتيجة فارغة
   const invalid = !editing && ((kind === 'cloture' && lengthRaw !== '' && !lengthOk) || (kind === 'amenagement' && (surfaceRaw !== '' || one(sp.espace) !== '') && !(space && surfaceOk)))
 
@@ -124,14 +134,32 @@ export default async function SimulatorPage({
         ? `kind=amenagement&espace=${space}&surface=${surfaceValue}`
         : kind === 'construction'
           ? query.toString()
-          : `kind=${kind ?? ''}`
+          : `kind=${kind}`
   const editHref = `${path}?${kindQuery}&edit=1#sim-steps`
   // المطلب بنفس المعطيات؛ ومن لم يدخل يمرّ بالتسجيل ثمّ يصل إليه
   const requestHref = (q: string) => `/${locale}/citoyen/demandes/nouvelle?${q}`
   const viaSignup = (target: string) => `/${locale}/citoyen/inscription?next=${encodeURIComponent(target)}`
 
-  const steps = kind === 'cloture' ? (['kind', 'data', 'result'] as const) : (['kind', 'data', 'result', 'next'] as const)
-  const currentStep = view === 'kinds' ? 'kind' : view === 'form' ? 'data' : 'result'
+  // زرّ «الخطوة الجاية»: داره (أو محلّه) كما حسبها هنا تمشي معه للكاتالوج — الحريف في لوحته، والزائر
+  // في متصفّحه حتّى يعمل حسابه. نفس الزرّ تحت الرقم وفي آخر الشاشة
+  const choicesButton = (fields: Record<string, string>, label: string, id: string) => (
+    <form action={startChoicesAction} className="grid sm:block">
+      <input type="hidden" name="locale" value={locale} />
+      {Object.entries(fields).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
+      <input type="hidden" name="then" value="choix" />
+      <button id={id} type="submit" className={`${btnGold} min-h-13 w-full gap-2 px-6 text-base sm:w-auto`}>
+        {label}
+        <Icon name="chevron" className="size-5 rtl:-scale-x-100" />
+      </button>
+    </form>
+  )
+  const houseFields: Record<string, string> = run?.ok
+    ? { housing_type: run.type, area_m2: String(run.input.area), floors: String(run.input.floors), ...(run.method ? { construction_method: run.method.code } : {}) }
+    : {}
+  const shopFields: Record<string, string> = { work_kind: 'amenagement', space_kind: space, housing_type: 'autre', area_m2: String(surfaceValue ?? ''), floors: '1' }
+  const clotureRequest = requestHref(`travaux=cloture&ml=${lengthValue}`)
 
   return (
     <div className="min-h-dvh bg-canvas">
@@ -146,56 +174,8 @@ export default async function SimulatorPage({
           </div>
         )}
 
-        {/* أين هو: النوع › المعطيات › النتيجة › الاختيارات — وما سبق يُرجع إليه بضغطة */}
-        {kind !== null && (
-          <ol id="sim-steps" className="mt-3 flex scroll-mt-20 flex-wrap items-center gap-1.5 text-xs font-semibold">
-            {steps.map((s, i) => {
-              const on = s === currentStep
-              const href = s === 'kind' ? path : s === 'data' && view === 'result' ? editHref : null
-              const body = (
-                <>
-                  <span className="num">{ltr(String(i + 1))}</span> {w.steps[s]}
-                </>
-              )
-              const cls = `inline-flex min-h-8 items-center gap-1 rounded-full border px-3 ${on ? 'border-brand bg-brand text-white' : 'border-line bg-surface text-muted'}`
-              return (
-                <li key={s} aria-current={on ? 'step' : undefined}>
-                  {href ? (
-                    <Link href={href} className={`${cls} hover:border-brand hover:text-brand`}>
-                      {body}
-                    </Link>
-                  ) : (
-                    <span className={cls}>{body}</span>
-                  )}
-                </li>
-              )
-            })}
-          </ol>
-        )}
-
-        {/* ── 1. النوع ── */}
-        {view === 'kinds' && (
-          <section id="sim-kinds" className="mt-4">
-            <h2 className="display text-lg font-bold text-brand">{w.chooseTitle}</h2>
-            <p className="mt-1 text-sm text-muted">{w.chooseLede}</p>
-            <ul className="mt-4 grid gap-3">
-              {WORK_KINDS.map((k) => (
-                <li key={k}>
-                  <Link href={`${path}?kind=${k}#sim-steps`} className="flex items-center gap-4 rounded-2xl border border-line bg-surface p-4 transition hover:border-brand sm:p-5">
-                    <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand">
-                      <Icon name={KIND_ICONS[k]} className="size-7" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="display block text-lg font-bold text-brand">{w.kinds[k]}</span>
-                      <span className="mt-0.5 block text-sm leading-6 text-ink-soft">{w.kindHints[k]}</span>
-                    </span>
-                    <Icon name="chevron" className="size-5 shrink-0 text-faint rtl:-scale-x-100" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        {/* أين هو: مشروعك › المعطيات › التقدير › الاختيارات › ابعثلنا — نفس شريط «ابدأ مشروعك»، وما سبق يُرجع إليه بضغطة */}
+        <JourneySteps id="sim-steps" t={t} steps={journeySteps(kind)} current={view === 'form' ? 'data' : 'estimate'} hrefs={{ project: start, data: view === 'result' ? editHref : null }} />
 
         {/* ── 2. المعطيات ── */}
         {view === 'form' && (
@@ -419,12 +399,16 @@ export default async function SimulatorPage({
                 </p>
 
                 <p className="mt-4 text-xs font-semibold text-muted">{t.sim.total}</p>
+                {/* «أيّ رقم، تحت منه … بلسان القلم» (21/11/2026): كلّ مبلغ وتحته حروفه — 106 920,000 مائة وستّة آلاف، لا ملايين */}
                 <p id="sim-range" className="display mt-1 text-xl font-extrabold text-brand sm:text-2xl">
-                  {t.sim.between} <span className="num">{formatMoney(run.result.low, locale)}</span> {t.sim.and}{' '}
-                  <span className="num">{formatMoney(run.result.high, locale)}</span>
+                  {t.sim.between} <span className="num">{formatMoney(run.result.low, locale)}</span>
+                  <AmountWords amount={run.result.low} locale={locale} className="mb-1.5 text-sm" />
+                  {t.sim.and} <span className="num">{formatMoney(run.result.high, locale)}</span>
+                  <AmountWords amount={run.result.high} locale={locale} className="text-sm" />
                 </p>
                 <p className="mt-1 text-xs text-muted">
                   {config.settings.tax_mode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt} · {t.sim.perM2}: <span className="num font-semibold text-ink">{formatMoney(run.result.perM2, locale)}</span>
+                  <AmountWords amount={run.result.perM2} locale={locale} />
                 </p>
 
                 <p className="mt-1 text-xs font-semibold text-ink-soft">{t.sim.laborIncluded}</p>
@@ -432,34 +416,20 @@ export default async function SimulatorPage({
                   <p id="sim-saving" className="mt-3 rounded-xl border border-gold-light bg-gold-soft px-3 py-2 text-sm text-brand-deep">
                     <strong>{nameOf(locale, run.method)}</strong>: {t.build.cheaper} <span className="num font-bold">{formatPercent(run.method.discount_rate)}</span> — {t.build.saving}{' '}
                     <span className="num font-bold">{formatMoney(run.saving, locale)}</span>
+                    <AmountWords amount={run.saving} locale={locale} className="text-ink-soft" />
                   </p>
                 )}
 
-                {/* «قبل ما يختار … ما نجّموش نحسبو له الكو الكلّي»: التشطيبات من اختياراته، والمجموع في «مشروعي» */}
-                <div id="sim-finish" className="mt-4 rounded-xl border border-brand bg-brand-soft p-4">
-                  <p className="display text-sm font-bold text-brand">{t.sim.finishTitle}</p>
-                  <p className="mt-1 text-xs leading-6 text-ink-soft">{t.sim.finishBody}</p>
-                  <p className="mt-1 text-xs leading-6 text-ink-soft">{t.sim.finishWhy}</p>
-                  <div className="mt-3">
-                    {citizen ? (
-                      // داره كما حسبها هنا تُكتب في لوحته، ثمّ يُفتح الكاتالوج: لا يعيد كتابة شيء
-                      <form action={saveBoardAction}>
-                        <input type="hidden" name="locale" value={locale} />
-                        <input type="hidden" name="housing_type" value={run.type} />
-                        <input type="hidden" name="area_m2" value={String(run.input.area)} />
-                        <input type="hidden" name="floors" value={String(run.input.floors)} />
-                        {run.method && <input type="hidden" name="construction_method" value={run.method.code} />}
-                        <input type="hidden" name="then" value="choix" />
-                        <button type="submit" className={`${btnGold} min-h-12 w-full sm:w-auto`}>
-                          {t.build.chooseFinishes}
-                        </button>
-                      </form>
-                    ) : (
-                      <Link href={`/${locale}/choix`} className={`${btnGold} min-h-12 w-full sm:w-auto`}>
-                        {t.build.chooseFinishes}
-                      </Link>
-                    )}
-                  </div>
+                {/*
+                  «كيفاش باش يدخل في الأكسيون؟» (21/11/2026): الخطوة الجاية تحت الرقم مباشرة، باسم ما يفعله.
+                  «قبل ما يختار … ما نجّموش نحسبو له الكو الكلّي»: التشطيبات من اختياراته، والمجموع في «مشروعي»
+                */}
+                <div id="sim-finish" className="mt-4 rounded-2xl border-2 border-gold bg-gold-soft p-4 sm:p-5">
+                  <p className="text-xs font-bold text-gold">{t.journey.nextLabel}</p>
+                  <p className="display mt-0.5 text-lg font-extrabold text-brand-deep sm:text-xl">{t.journey.nextChoices}</p>
+                  <p className="mt-1 text-sm leading-7 text-ink-soft">{t.sim.finishBody}</p>
+                  <div className="mt-3">{choicesButton(houseFields, t.journey.nextChoices, 'sim-next')}</div>
+                  <p className="mt-2 text-xs leading-6 text-ink-soft">{t.sim.finishWhy}</p>
                 </div>
 
                 {/* «نجّم نشوف لحدّ الأشغال الكبرى قدّاش تتكلّف لي»: المراحل الثلاث لنفس المشروع */}
@@ -476,7 +446,10 @@ export default async function SimulatorPage({
                               {x.stage === run.stage && <span className="ms-2 rounded-full bg-brand px-2 py-0.5 text-[11px] font-semibold text-white">{t.sim.yourChoice}</span>}
                             </span>
                             <span className="text-sm font-semibold text-ink">
-                              {t.sim.between} <span className="num">{formatMoney(x.low, locale)}</span> {t.sim.and} <span className="num">{formatMoney(x.high, locale)}</span>
+                              {t.sim.between} <span className="num">{formatMoney(x.low, locale)}</span>
+                              <AmountWords amount={x.low} locale={locale} className="mb-1" />
+                              {t.sim.and} <span className="num">{formatMoney(x.high, locale)}</span>
+                              <AmountWords amount={x.high} locale={locale} />
                             </span>
                           </div>
                           <p className="mt-0.5 text-xs text-muted">{t.sim.stages[x.stage].hint}</p>
@@ -498,15 +471,22 @@ export default async function SimulatorPage({
                     // القسم الذي لم تبلغه المرحلة لا يُعرض؛ والخيارات التكميلية تُعرض إن اختير منها شيء
                     .filter(([part, , amount]) => (part === 'extras' ? amount > 0 : (STAGE_PARTS[run.stage] as readonly string[]).includes(part)))
                     .map(([, label, amount]) => (
-                      <div key={label} className="flex items-baseline justify-between gap-4">
+                      // الحروف في سطر وحدها تحت السطر (خارج `.num`: لا ينكسر الرقم، والحروف ترجع للسطر)
+                      <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-4">
                         <dt className="text-ink-soft">{label}</dt>
                         <dd className="num font-semibold">{formatMoney(amount, locale)}</dd>
+                        <dd className="basis-full text-end">
+                          <AmountWords amount={amount} locale={locale} />
+                        </dd>
                       </div>
                     ))}
-                  <div className="mt-1 flex items-baseline justify-between gap-4 border-t border-line pt-2">
+                  <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-4 border-t border-line pt-2">
                     <dt className="font-bold text-brand">{t.sim.total}</dt>
                     <dd id="sim-total" className="num font-extrabold text-brand">
                       {formatMoney(run.result.total, locale)}
+                    </dd>
+                    <dd className="basis-full text-end">
+                      <AmountWords amount={run.result.total} locale={locale} />
                     </dd>
                   </div>
                 </dl>
@@ -516,13 +496,16 @@ export default async function SimulatorPage({
                     <p className="text-xs font-semibold text-muted">{t.sim.optionsDetail}</p>
                     <ul className="mt-1 grid gap-1 text-sm">
                       {run.result.optionLines.map((line) => (
-                        <li key={line.code} className="flex items-baseline justify-between gap-4">
+                        <li key={line.code} className="flex flex-wrap items-baseline justify-between gap-x-4">
                           <span className="text-ink-soft">
                             {nameOf(locale, line)}
                             {/* العدّاد: كم وحدة فوق المتضمَّنة */}
                             {line.input === 'count' && <span className="num ms-1 text-xs text-faint">{ltr(`+${line.quantity}`)}</span>}
                           </span>
                           <span className="num">{formatMoney(line.amount, locale)}</span>
+                          <span className="basis-full text-end">
+                            <AmountWords amount={line.amount} locale={locale} />
+                          </span>
                         </li>
                       ))}
                     </ul>
@@ -574,9 +557,11 @@ export default async function SimulatorPage({
                   <>
                     <p id="sim-cloture-total" className="display mt-3 text-2xl font-extrabold text-brand">
                       <span className="num">{formatMoney(clotureTotal, locale)}</span>
+                      <AmountWords amount={clotureTotal} locale={locale} className="text-sm" />
                     </p>
                     <p className="mt-1 text-xs text-muted">
                       {config.settings.tax_mode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt} · {w.perMl}: <span className="num font-semibold text-ink">{formatMoney(clotureRate, locale)}</span>
+                      <AmountWords amount={clotureRate} locale={locale} />
                     </p>
                     <p className="mt-3 rounded-lg bg-surface-2 px-3 py-2 text-xs leading-6 text-ink-soft">{w.clotureNote}</p>
                   </>
@@ -585,17 +570,20 @@ export default async function SimulatorPage({
                     {w.clotureNoRate}
                   </p>
                 )}
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {session && !citizen ? (
-                    <p className="text-xs text-muted">{t.sim.staffNote}</p>
-                  ) : (
-                    <Link
-                      href={citizen ? requestHref(`travaux=cloture&ml=${lengthValue}`) : viaSignup(requestHref(`travaux=cloture&ml=${lengthValue}`))}
-                      className={`${btnGold} min-h-12 w-full sm:w-auto`}
-                    >
-                      {w.depositCloture}
-                    </Link>
-                  )}
+                <div id="sim-finish" className="mt-4 rounded-2xl border-2 border-gold bg-gold-soft p-4 sm:p-5">
+                  <p className="text-xs font-bold text-gold">{t.journey.nextLabel}</p>
+                  <p className="display mt-0.5 text-lg font-extrabold text-brand-deep sm:text-xl">{t.journey.send}</p>
+                  <p className="mt-1 text-sm leading-7 text-ink-soft">{t.journey.recapLede}</p>
+                  <div className="mt-3 grid sm:block">
+                    {session && !citizen ? (
+                      <p className="text-xs text-muted">{t.sim.staffNote}</p>
+                    ) : (
+                      <Link id="sim-next" href={citizen ? clotureRequest : viaSignup(clotureRequest)} className={`${btnGold} min-h-13 w-full gap-2 px-6 text-base sm:w-auto`}>
+                        {w.depositCloture}
+                        <Icon name="chevron" className="size-5 rtl:-scale-x-100" />
+                      </Link>
+                    )}
+                  </div>
                 </div>
               </Card>
             )}
@@ -608,26 +596,13 @@ export default async function SimulatorPage({
                 <p id="sim-amenagement" className="mt-3 rounded-xl border border-brand bg-brand-soft px-3 py-2.5 text-sm leading-7 text-ink">
                   {w.noStructure}
                 </p>
+                {/* المحلّ يمشي معه (تهيئة، بلا أشغال كبرى): لوحته إن دخل، ومتصفّحه إن لم يدخل */}
+                <div id="sim-finish" className="mt-4 rounded-2xl border-2 border-gold bg-gold-soft p-4 sm:p-5">
+                  <p className="text-xs font-bold text-gold">{t.journey.nextLabel}</p>
+                  <p className="display mt-0.5 text-lg font-extrabold text-brand-deep sm:text-xl">{t.journey.nextChoicesShop}</p>
+                  <div className="mt-3">{choicesButton(shopFields, t.journey.nextChoicesShop, 'sim-next')}</div>
+                </div>
                 <div className="mt-4 grid gap-2 sm:flex sm:flex-wrap">
-                  {citizen ? (
-                    // المحلّ يُكتب في لوحته (تهيئة، بلا أشغال كبرى)، ثمّ يُفتح الكاتالوج
-                    <form action={saveBoardAction} className="grid sm:block">
-                      <input type="hidden" name="locale" value={locale} />
-                      <input type="hidden" name="work_kind" value="amenagement" />
-                      <input type="hidden" name="space_kind" value={space} />
-                      <input type="hidden" name="housing_type" value="autre" />
-                      <input type="hidden" name="area_m2" value={String(surfaceValue)} />
-                      <input type="hidden" name="floors" value="1" />
-                      <input type="hidden" name="then" value="choix" />
-                      <button type="submit" className={`${btnGold} min-h-12 w-full sm:w-auto`}>
-                        {w.chooseForShop}
-                      </button>
-                    </form>
-                  ) : (
-                    <Link href={`/${locale}/choix`} className={`${btnGold} min-h-12`}>
-                      {w.chooseForShop}
-                    </Link>
-                  )}
                   <Link href={`/${locale}/architectes?type=interieur`} className={`${btnPrimary} min-h-12`}>
                     {w.interiorArchitect}
                   </Link>
@@ -650,11 +625,16 @@ export default async function SimulatorPage({
               </Card>
             )}
 
-            <div className="flex flex-wrap gap-2">
-              <Link href={editHref} className={btnGhost}>
+            {/*
+              آخر الشاشة: الخطوة الجاية أوّلاً — من نزل إلى هنا لا يلقى «عدّل» و«نوع آخر» وحدهما.
+              للدار وحدها: شاشتها طويلة (المراحل، التفصيل). السور والمحلّ بطاقتهما قصيرة والزرّ فيها ظاهر
+            */}
+            <div id="sim-actions" className="grid gap-2 sm:flex sm:flex-wrap sm:items-center">
+              {kind === 'construction' && run?.ok && choicesButton(houseFields, t.journey.nextChoices, 'sim-next-bottom')}
+              <Link href={editHref} className={`${btnGhost} min-h-12`}>
                 {w.edit}
               </Link>
-              <Link href={path} className={btnGhost}>
+              <Link href={start} className={`${btnGhost} min-h-12`}>
                 {w.otherKind}
               </Link>
             </div>

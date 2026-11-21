@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import AmountWords from '@/components/AmountWords'
 import { HousingStatusPill } from '@/components/status'
 import { Card, Empty, Flash, PageHeader, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
 import { markNotificationsReadAction } from '@/lib/actions/citizen-portal'
@@ -149,8 +150,10 @@ export default async function CitizenHome({
                     {s.completion_stage && isStage(s.completion_stage) ? t.sim.stages[s.completion_stage].name : nameOf(locale, levels.find((l) => l.code === s.finishing_level_code))}
                   </span>
                   <span className="mt-0.5 block text-ink-soft">
-                    {t.sim.between} <span className="num font-semibold text-brand">{formatMoney(Number(s.result.low ?? 0), locale)}</span> {t.sim.and}{' '}
-                    <span className="num font-semibold text-brand">{formatMoney(Number(s.result.high ?? 0), locale)}</span>
+                    {t.sim.between} <span className="num font-semibold text-brand">{formatMoney(Number(s.result.low ?? 0), locale)}</span>
+                    <AmountWords amount={Number(s.result.low ?? 0)} locale={locale} className="mb-1" />
+                    {t.sim.and} <span className="num font-semibold text-brand">{formatMoney(Number(s.result.high ?? 0), locale)}</span>
+                    <AmountWords amount={Number(s.result.high ?? 0)} locale={locale} />
                   </span>
                 </span>
                 <span className="flex items-center gap-3">

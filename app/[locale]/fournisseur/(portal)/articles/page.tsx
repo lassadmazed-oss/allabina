@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
 import { saveArticleAction, setArticleArchivedAction } from '@/lib/actions/articles'
@@ -88,6 +89,7 @@ export default async function MyArticlesPage({
                       <td className={tdCls}>{nameOf(locale, cat)}</td>
                       <td className={`${tdCls} num`}>
                         {formatMoney(a.price, locale)} <span className="text-xs text-muted">{cat ? c.unit[cat.quantity_mode] : ''}</span>
+                        <AmountWords amount={a.price} locale={locale} />
                       </td>
                       <td className={tdCls}>
                         <Pill tone={tone[a.status]}>{c.statuses[a.status]}</Pill>

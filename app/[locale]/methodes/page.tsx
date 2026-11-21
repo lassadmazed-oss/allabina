@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import AmountWords from '@/components/AmountWords'
 import PublicHeader from '@/components/PublicHeader'
 import { Empty, Pill, btnGhost, btnGold, tdCls, thCls } from '@/components/ui'
 import { getSession } from '@/lib/auth'
@@ -107,6 +108,7 @@ export default async function MethodsPage({ params }: { params: Promise<{ locale
                     {example.map(({ method, run }) => (
                       <td key={method.code} className={`${tdCls} num ${method.discount_rate > 0 ? 'font-extrabold text-gold' : 'font-bold'}`}>
                         {formatMoney(run.result.gros_oeuvre, locale)}
+                        <AmountWords amount={run.result.gros_oeuvre} locale={locale} className="mt-0.5 whitespace-normal" />
                         {method.discount_rate > 0 && <span className="mt-0.5 block text-xs font-bold">{formatPercentDrop(method.discount_rate)}</span>}
                       </td>
                     ))}
@@ -118,6 +120,7 @@ export default async function MethodsPage({ params }: { params: Promise<{ locale
                     {example.map(({ method, run }, i) => (
                       <td key={method.code} className={`${tdCls} num`}>
                         {formatMoney(run.result.second_oeuvre, locale)}
+                        <AmountWords amount={run.result.second_oeuvre} locale={locale} className="mt-0.5 whitespace-normal" />
                         {i > 0 && <span className="mt-0.5 block whitespace-normal text-xs font-normal text-muted">{b.same}</span>}
                       </td>
                     ))}

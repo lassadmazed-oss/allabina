@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { Banner, Card, Empty, Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
 import { addPartnerFollowupAction, cancelSubscriptionAction, setPartnerTradeAction, subscribePartnerAction } from '@/lib/actions/partners'
@@ -204,7 +205,8 @@ export default async function PartnerPackCard({
                             <Link href={`/${locale}/admin/factures/${invoice.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
                               {ltr(invoice.ref)}
                             </Link>{' '}
-                            <span className="num text-xs text-muted">{formatMoney(invoice.amount_ttc, locale)}</span> <Pill tone={tone[invoice.status]}>{p.statuses[invoice.status]}</Pill>
+                            <span className="num text-xs text-muted">{formatMoney(invoice.amount_ttc, locale)}
+                            <AmountWords amount={invoice.amount_ttc} locale={locale} /></span> <Pill tone={tone[invoice.status]}>{p.statuses[invoice.status]}</Pill>
                           </>
                         ) : (
                           '—'

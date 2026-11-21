@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import AmountWords from '@/components/AmountWords'
 import { notFound } from 'next/navigation'
 import PublicHeader from '@/components/PublicHeader'
 import { Flash, Pill, btnGhost, btnPrimary } from '@/components/ui'
@@ -82,6 +83,7 @@ export default async function ArticlePage({
                 {formatMoney(article.price, locale)}
               </span>{' '}
               <span className="text-sm text-muted">{c.unit[article.quantity_mode]}</span>
+              <AmountWords amount={article.price} locale={locale} className="text-sm" />
             </p>
             <p className="text-xs text-muted">{t.sim.taxHt}</p>
             {article.description && <p className="mt-4 text-sm leading-7 whitespace-pre-line text-ink-soft">{article.description}</p>}

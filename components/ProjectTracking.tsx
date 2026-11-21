@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { RequestStatusPill } from '@/components/gestion'
 import { Card, Empty, Field, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
@@ -154,7 +155,8 @@ export function ProjectPurchases({
                 <span className="ms-2 text-sm text-muted">{r.reason}</span>
               </span>
               <span className="flex flex-wrap items-center gap-2">
-                {r.estimated_amount !== null && <span className="num text-sm">{formatMoney(Number(r.estimated_amount), locale)}</span>}
+                {r.estimated_amount !== null && <span className="num text-sm">{formatMoney(Number(r.estimated_amount), locale)}
+                <AmountWords amount={Number(r.estimated_amount)} locale={locale} /></span>}
                 <RequestStatusPill status={r.status} t={t} />
                 <span className="text-xs text-faint">{formatDate(r.created_at)}</span>
               </span>

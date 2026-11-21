@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { EstimateStatusPill } from '@/components/status'
 import { Card, Empty, Field, Flash, PageHeader, btnGhost, inputCls, tdCls, thCls } from '@/components/ui'
@@ -146,6 +147,7 @@ export default async function EstimatesPage({
                       <span dir="ltr" className="text-xs text-muted">
                         {v.tax_mode}
                       </span>
+                      <AmountWords amount={Number(v.total ?? 0)} locale={locale} />
                     </td>
                     <td className={`${tdCls} text-xs text-muted`}>{formatDate(v.created_at)}</td>
                   </tr>

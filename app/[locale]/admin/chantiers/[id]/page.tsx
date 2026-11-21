@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { ProgressBar, ReportStatusPill, TaskStatusPill, dayLabel } from '@/components/site'
@@ -459,7 +460,8 @@ export default async function SitePage({
                         </span>
                       </span>
                       <span className="flex items-center gap-3">
-                        {access.costs && total > 0 && <span className="num text-sm font-bold">{formatMoney(total, locale)}</span>}
+                        {access.costs && total > 0 && <span className="num text-sm font-bold">{formatMoney(total, locale)}
+                        <AmountWords amount={total} locale={locale} /></span>}
                         <ReportStatusPill status={r.status} t={t} />
                       </span>
                     </Link>

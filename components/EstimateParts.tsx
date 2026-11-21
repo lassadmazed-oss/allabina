@@ -1,4 +1,5 @@
 import { Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, type Tone } from '@/components/ui'
+import AmountWords from '@/components/AmountWords'
 import {
   addItemMaterialAction,
   deleteItemAction,
@@ -62,9 +63,12 @@ export function TotalsTable({
   t: Dict
 }) {
   const row = (label: string, value: number, cls = '') => (
-    <div className={`flex items-baseline justify-between gap-4 py-1 ${cls}`}>
+    <div className={`flex flex-wrap items-baseline justify-between gap-4 py-1 ${cls}`}>
       <dt className="text-sm text-muted">{label}</dt>
       <dd className="num text-sm font-semibold">{formatMoney(value, locale)}</dd>
+      <dd className="basis-full text-end">
+        <AmountWords amount={value} locale={locale} />
+      </dd>
     </div>
   )
   const percent = (rate: number) => ltr(`${decimal(rate)} %`)
@@ -95,9 +99,14 @@ export function TotalsTable({
             {formatMoney(totals.ht, locale)}
           </dd>
         </div>
+        {/* «اكتب تحت منه بلسان القلم» (21/11/2026): مجموع الديفي بالحروف، على الشاشة وفي ورقة الطباعة */}
+        <p id="estimate-words" className="text-end">
+          <AmountWords amount={totals.ht} locale={locale} label className="text-ink-soft" />
+        </p>
         {areaM2 > 0 && totals.ht > 0 && (
           <p className="num text-end text-xs text-muted">
             {formatMoney(Math.round((totals.ht / areaM2) * 1000) / 1000, locale)} {t.estimates.perSquareMeter}
+            <AmountWords amount={Math.round((totals.ht / areaM2) * 1000) / 1000} locale={locale} />
           </p>
         )}
       </div>
@@ -135,11 +144,13 @@ function MaterialLineView({ m, ctx }: { m: MaterialRow; ctx: Ctx }) {
       </td>
       <td className="num border-b border-line px-2 py-1.5 text-sm">
         {formatMoney(m.unit_price, locale)}
+        <AmountWords amount={m.unit_price} locale={locale} />
         <span className="ms-1.5">
           <Pill tone={ORIGIN_TONE[m.price_origin] ?? 'gray'}>{(t.estimates.origin as Record<string, string>)[m.price_origin] ?? m.price_origin}</Pill>
         </span>
       </td>
-      <td className="num border-b border-line px-2 py-1.5 text-end text-sm font-semibold">{formatMoney(lineAmount(m), locale)}</td>
+      <td className="num border-b border-line px-2 py-1.5 text-end text-sm font-semibold">{formatMoney(lineAmount(m), locale)}
+      <AmountWords amount={lineAmount(m)} locale={locale} /></td>
     </tr>
   )
 }
@@ -155,7 +166,8 @@ function CostLines({ item, ctx }: { item: ItemRow; ctx: Ctx }) {
         <span className="font-semibold text-ink-soft">{label}</span>
         <span className="ms-2 text-muted">{detail}</span>
       </span>
-      <span className="num font-semibold">{formatMoney(amount, locale)}</span>
+      <span className="num font-semibold">{formatMoney(amount, locale)}
+      <AmountWords amount={amount} locale={locale} /></span>
     </div>
   )
   return (
@@ -167,6 +179,7 @@ function CostLines({ item, ctx }: { item: ItemRow; ctx: Ctx }) {
             {item.labor_categories ? `${nameOf(locale, item.labor_categories)} · ` : ''}
             <span className="num">
               {formatQuantity(item.labor_quantity)} {unit(item.labor_unit)} × {formatMoney(item.labor_rate ?? 0, locale)}
+              <AmountWords amount={item.labor_rate ?? 0} locale={locale} />
             </span>
           </>,
           parts.labor
@@ -177,6 +190,7 @@ function CostLines({ item, ctx }: { item: ItemRow; ctx: Ctx }) {
           t.estimates.supply,
           <span className="num">
             {formatQuantity(item.labor_quantity)} {unit(item.labor_unit)} × {formatMoney(item.supply_rate, locale)}
+            <AmountWords amount={item.supply_rate} locale={locale} />
           </span>,
           supplyAmount(item.labor_quantity, item.supply_rate)
         )}
@@ -187,6 +201,7 @@ function CostLines({ item, ctx }: { item: ItemRow; ctx: Ctx }) {
             {item.equipment_label ? `${item.equipment_label} · ` : ''}
             <span className="num">
               {formatQuantity(item.equipment_quantity)} × {formatMoney(item.equipment_rate ?? 0, locale)}
+              <AmountWords amount={item.equipment_rate ?? 0} locale={locale} />
             </span>
           </>,
           parts.equipment
@@ -203,7 +218,8 @@ export function ItemView({ item, ctx }: { item: ItemRow; ctx: Ctx }) {
     <li id={`item-${item.id}`} className="min-w-0 scroll-mt-4 rounded-lg border border-line p-3 sm:p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h4 className="font-bold text-brand">{item.designation}</h4>
-        <span className="num font-bold">{formatMoney(parts.total, locale)}</span>
+        <span className="num font-bold">{formatMoney(parts.total, locale)}
+        <AmountWords amount={parts.total} locale={locale} /></span>
       </div>
       {item.materials.length > 0 && (
         <div className="table-wrap mt-2">
@@ -255,7 +271,8 @@ export function ItemEditor({
         <h4 className="font-bold text-brand">{item.designation}</h4>
         <span className="num text-sm">
           <span className="text-muted">{t.estimates.itemTotal}: </span>
-          <span className="font-bold">{formatMoney(parts.total, locale)}</span>
+          <span className="font-bold">{formatMoney(parts.total, locale)}
+          <AmountWords amount={parts.total} locale={locale} /></span>
         </span>
       </div>
 
@@ -310,7 +327,8 @@ export function ItemEditor({
                   title={t.estimates.unitPrice}
                   className={inputCls}
                 />
-                <span className="num text-sm font-semibold sm:col-span-2 xl:col-span-1 xl:text-end">{formatMoney(lineAmount(m), locale)}</span>
+                <span className="num text-sm font-semibold sm:col-span-2 xl:col-span-1 xl:text-end">{formatMoney(lineAmount(m), locale)}
+                <AmountWords amount={lineAmount(m)} locale={locale} /></span>
                 <span className="flex justify-end gap-1.5 sm:col-span-2 xl:col-span-1">
                   <button type="submit" formAction={saveItemMaterialAction} className={`${btnGhost} ${btnSmall}`}>
                     {t.common.save}
@@ -417,7 +435,8 @@ export function ItemEditor({
               className={inputCls}
             />
           </Field>
-          <span className="num pb-2 text-end text-sm font-semibold">{formatMoney(laborAmount(item.labor_quantity, item.labor_rate), locale)}</span>
+          <span className="num pb-2 text-end text-sm font-semibold">{formatMoney(laborAmount(item.labor_quantity, item.labor_rate), locale)}
+          <AmountWords amount={laborAmount(item.labor_quantity, item.labor_rate)} locale={locale} /></span>
         </fieldset>
 
         {/* «كل فصل فيه سلعة ويد عاملة» (20/11/2026): سوم السلعة للوحدة × نفس كمّية الشغل */}
@@ -435,7 +454,8 @@ export function ItemEditor({
               className={inputCls}
             />
           </Field>
-          <span className="num pb-2 text-end text-sm font-semibold">{formatMoney(supplyAmount(item.labor_quantity, item.supply_rate), locale)}</span>
+          <span className="num pb-2 text-end text-sm font-semibold">{formatMoney(supplyAmount(item.labor_quantity, item.supply_rate), locale)}
+          <AmountWords amount={supplyAmount(item.labor_quantity, item.supply_rate)} locale={locale} /></span>
         </fieldset>
 
         <fieldset className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem_8rem_8rem] xl:items-end">
@@ -465,7 +485,8 @@ export function ItemEditor({
           <Field label={t.estimates.equipmentRate}>
             <input id={`${p}-eqr`} name="equipment_rate" inputMode="decimal" dir="ltr" placeholder="—" defaultValue={decimal(item.equipment_rate)} className={inputCls} />
           </Field>
-          <span className="num pb-2 text-end text-sm font-semibold">{formatMoney(parts.equipment, locale)}</span>
+          <span className="num pb-2 text-end text-sm font-semibold">{formatMoney(parts.equipment, locale)}
+          <AmountWords amount={parts.equipment} locale={locale} /></span>
         </fieldset>
 
         <div className="grid gap-3 @md:grid-cols-[10rem_1fr]">

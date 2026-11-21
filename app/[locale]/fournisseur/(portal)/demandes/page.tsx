@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { Card, Empty, Flash, PageHeader, Pill, tdCls, thCls, type Tone } from '@/components/ui'
 import { requireSupplier } from '@/lib/auth'
@@ -73,7 +74,8 @@ export default async function SupplierRfqsPage({
                         {r.quote ? (
                           <span className="flex flex-wrap items-center gap-2">
                             <Pill tone={QUOTE_TONE[r.quote.status] ?? 'gray'}>{(t.portal.quoteStatus as Record<string, string>)[r.quote.status] ?? r.quote.status}</Pill>
-                            <span className="num text-sm font-semibold">{formatMoney(r.quote.total, locale)}</span>
+                            <span className="num text-sm font-semibold">{formatMoney(r.quote.total, locale)}
+                            <AmountWords amount={r.quote.total} locale={locale} /></span>
                           </span>
                         ) : open ? (
                           <Link href={`${base}/${r.id}`} className="text-sm font-semibold text-gold underline underline-offset-4">

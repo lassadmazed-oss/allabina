@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import AmountWords from '@/components/AmountWords'
 import { notFound } from 'next/navigation'
 import { ClientOfferPill, HousingStatusPill } from '@/components/status'
 import { Banner, Card, Empty, Field, Flash, PageHeader, btnGhost, btnPrimary, inputCls } from '@/components/ui'
@@ -189,6 +190,7 @@ export default async function MyRequestPage({
                 <p id="offer-amount" className="num display text-2xl font-extrabold text-gold">
                   {formatMoney(latest.amount_ht, locale)}
                 </p>
+                <AmountWords amount={latest.amount_ht} locale={locale} className="text-sm text-ink-soft" />
               </div>
               <ClientOfferPill status={latest.status} t={t} client />
             </div>
@@ -221,6 +223,7 @@ export default async function MyRequestPage({
                       </Link>
                       <ClientOfferPill status={x.status} t={t} client />
                       <span className="num text-xs text-muted">{formatMoney(x.amount_ht, locale)}</span>
+                      <AmountWords amount={x.amount_ht} locale={locale} block={false} />
                       <span className="text-xs text-faint">{formatDate(x.sent_at)}</span>
                     </li>
                   ))}
@@ -272,6 +275,9 @@ export default async function MyRequestPage({
                 <div>
                   <dt className="text-xs text-muted">{t.works.budget}</dt>
                   <dd className="num font-semibold">{formatMoney(Number(request.budget_amount), locale)}</dd>
+                  <dd>
+                    <AmountWords amount={Number(request.budget_amount)} locale={locale} />
+                  </dd>
                 </div>
               )}
               {request.has_plan !== null && (
@@ -297,8 +303,10 @@ export default async function MyRequestPage({
                 <div className="sm:col-span-2">
                   <dt className="text-xs text-muted">{t.space.attachedSimulation}</dt>
                   <dd>
-                    {t.sim.between} <span className="num font-semibold text-brand">{formatMoney(Number(result.low ?? 0), locale)}</span> {t.sim.and}{' '}
-                    <span className="num font-semibold text-brand">{formatMoney(Number(result.high ?? 0), locale)}</span>
+                    {t.sim.between} <span className="num font-semibold text-brand">{formatMoney(Number(result.low ?? 0), locale)}</span>
+                    <AmountWords amount={Number(result.low ?? 0)} locale={locale} className="mb-1" />
+                    {t.sim.and} <span className="num font-semibold text-brand">{formatMoney(Number(result.high ?? 0), locale)}</span>
+                    <AmountWords amount={Number(result.high ?? 0)} locale={locale} />
                   </dd>
                 </div>
               )}

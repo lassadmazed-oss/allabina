@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import OfferForm from '@/components/OfferForm'
 import { OfferStatusPill } from '@/components/status'
@@ -87,7 +88,9 @@ export default async function OffersAdminPage({
                       <span className="block text-xs text-muted">{(t.requests.types as Record<string, string>)[o.housing_type] ?? o.housing_type}</span>
                     </td>
                     <td className={`${tdCls} text-muted`}>{nameOf(locale, governorates.find((g) => g.code === o.governorate_code))}</td>
-                    <td className={`${tdCls} num`}>{o.price_from !== null ? formatMoney(Number(o.price_from), locale) : '—'}</td>
+                    <td className={`${tdCls} num`}>{o.price_from !== null ? formatMoney(Number(o.price_from), locale) : '—'}
+                      {o.price_from !== null && <AmountWords amount={Number(o.price_from)} locale={locale} />}
+                    </td>
                     <td className={`${tdCls} num`}>{formatNumber(o.housing_requests.length)}</td>
                     <td className={tdCls}>
                       <OfferStatusPill status={o.status} t={t} />

@@ -48,7 +48,7 @@ function SectionHead({ title, lede, href, all, seeAll, dark = false }: { title: 
 /**
  * الصفحة الأولى (§12.1 «Accueil»): ماذا تفعل اللَّبنة للمواطن، من أين يبدأ،
  * والطريق في أربع خطوات. المزوّد وفريق اللَّبنة لهما بابان أسفل الصفحة.
- * «واضحة لغير التقنيّين»: فعلان فقط في الأعلى — احسب، أو أودع مطلبك.
+ * «واضحة لغير التقنيّين»: فعلٌ واحد في الأعلى — «ابدأ مشروعك» (مسار واحد، 21/11/2026).
  */
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
@@ -99,26 +99,32 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             {/* الهاتف: جملة واحدة. من اللوحة فما فوق: الفقرة كاملة */}
             <p className="mt-2 text-[0.95rem] leading-7 text-ink-soft sm:hidden">{t.app.heroShort}</p>
             <p className="mt-4 hidden max-w-2xl text-ink-soft sm:block sm:text-lg">{t.site.heroLede}</p>
-            {/* الهاتف: الفعل الأوّل بعرض الشاشة، والآخران جنباً لجنب */}
-            <div id="hero-actions" className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-8 sm:flex sm:flex-wrap sm:gap-3">
-              <Link href={`/${locale}/simulateur`} className={`${btnGold} col-span-2 min-h-12 px-6 text-base`}>
-                {t.site.heroCta}
-              </Link>
-              <Link href={`/${locale}/choix`} className={`${btnPrimary} min-h-12 px-3 text-sm sm:px-6 sm:text-base`}>
-                {t.site.heroChoices}
-              </Link>
-              <Link id="hero-start" href={deposit} className={`${btnGhost} min-h-12 px-3 text-sm sm:px-6 sm:text-base`}>
+            {/*
+              مسار واحد (صاحب المشروع، 21/11/2026): «مش احسب الكلفة وحدها، واختار ما يدخل لدارك وحدها،
+              وابدأ مشروعك وحدها. لا، مسار واحد». فعلٌ واحد في الأعلى، وتحته الطريق: الكلفة والاختيارات خطوتان داخله.
+            */}
+            <div id="hero-actions" className="mt-4 grid gap-2.5 sm:mt-8 sm:flex sm:flex-wrap sm:gap-3">
+              <Link id="hero-start" href={deposit} className={`${btnGold} min-h-14 gap-2 px-8 text-lg`}>
                 {t.journey.title}
+                <Icon name="chevron" className="size-5 rtl:-scale-x-100" />
               </Link>
               {/* على الهاتف «ملفّي» هو باب «حسابي» في الشريط السفلي */}
               {session?.kind === 'citizen' && (
                 <span className="hidden sm:block">
-                  <Link href={`/${locale}/citoyen`} className={`${btnGhost} min-h-12 px-6 text-base`}>
+                  <Link href={`/${locale}/citoyen`} className={`${btnGhost} min-h-14 px-6 text-base`}>
                     {t.nav.myDossier}
                   </Link>
                 </span>
               )}
             </div>
+            <ol id="hero-trail" className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs font-semibold text-ink-soft sm:mt-4 sm:text-sm">
+              {t.journey.trail.map((step, i) => (
+                <li key={step} className="inline-flex items-center gap-1.5">
+                  <span className="num grid size-5 place-items-center rounded-full bg-gold-soft text-[11px] font-bold text-gold">{i + 1}</span>
+                  {step}
+                </li>
+              ))}
+            </ol>
             </div>
             {heroImage && featured && (
               <Link href={`/${locale}/modeles/${featured.slug}`} className="group relative block overflow-hidden rounded-2xl border border-line shadow-lg sm:rounded-3xl sm:shadow-xl">

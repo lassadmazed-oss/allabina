@@ -160,7 +160,8 @@ describe('«مشروعي»: ما لا اختيار فيه + اختياراته',
     const choose = bodyOf(actions, 'chooseArticleAction')
     // السلّة تُفتح بأوّل اختيار (19/11/2026): تُقرأ من الجلسة أو تُنشأ لصاحب الجلسة — لا لغيره
     expect(choose).toContain('ensureDraft(session.citizenId)')
-    expect(actions).toMatch(/async function ensureDraft\(citizenId: string\)[\s\S]*?getMyDraft\(citizenId\)[\s\S]*?citizen_id: citizenId, details_confirmed: false/)
+    // بمعطيات مقترحة غير مؤكَّدة — أو بداره هو إن حملها من التقدير (مسار واحد، 21/11/2026)
+    expect(actions).toMatch(/async function ensureDraft\(citizenId: string\)[\s\S]*?getMyDraft\(citizenId\)[\s\S]*?\{ \.\.\.BASKET_DEFAULTS, details_confirmed: false \}[\s\S]*?insert\(\{ \.\.\.start, citizen_id: citizenId \}\)/)
     expect(choose).toContain('getCatalogueByIds([articleId])')
     expect(bodyOf(actions, 'chooseArchitectAction')).toContain("eq('trade', 'architecte')")
     // لا معرّف مشروع في عنوان صفحته

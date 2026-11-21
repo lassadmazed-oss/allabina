@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { ClientOfferPill } from '@/components/status'
 import { btnDanger, btnSmall } from '@/components/ui'
@@ -34,7 +35,8 @@ export default function ClientOffersList({
               <span className="num font-bold text-brand">{ltr(x.ref)}</span>
               <ClientOfferPill status={x.status} t={t} />
             </span>
-            <span className="num font-bold text-gold">{formatMoney(x.amount_ht, locale)}</span>
+            <span className="num font-bold text-gold">{formatMoney(x.amount_ht, locale)}
+            <AmountWords amount={x.amount_ht} locale={locale} /></span>
           </div>
           <p className="mt-1 text-xs text-muted">
             {show === 'estimate' && x.version ? (

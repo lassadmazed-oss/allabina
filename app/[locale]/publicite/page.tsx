@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import AmountWords from '@/components/AmountWords'
 import AdPlacement from '@/components/AdPlacement'
 import AdShowcase from '@/components/AdShowcase'
 import PublicHeader from '@/components/PublicHeader'
@@ -50,6 +51,7 @@ export default async function AdvertisePage({ params, searchParams }: { params: 
                   {s.monthly_price > 0 ? (
                     <>
                       <span className="num display text-xl font-extrabold text-gold">{formatMoney(s.monthly_price, locale)}</span> <span className="text-xs text-muted">{a.perMonth}</span>
+                      <AmountWords amount={s.monthly_price} locale={locale} />
                     </>
                   ) : (
                     <span className="font-semibold text-ink">{a.askPrice}</span>

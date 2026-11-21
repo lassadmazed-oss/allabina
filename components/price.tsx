@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import { Field, Pill, inputCls, type Tone } from '@/components/ui'
 import { formatMoney } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
@@ -29,6 +30,8 @@ export function PriceTag({
         {' · '}
         <span dir="ltr">{tax}</span>
       </span>
+      {/* «أيّ رقم، تحت منه … بلسان القلم» (21/11/2026) */}
+      <AmountWords amount={Number(amount)} locale={locale} />
     </span>
   )
 }

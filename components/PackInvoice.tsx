@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { BrandLogo } from '@/components/Brand'
 import { sellerOf } from '@/lib/company'
@@ -88,8 +89,10 @@ export default function PackInvoiceDoc({ invoice, settings, locale, t }: { invoi
             <td className={`${cell} num`}>
               {formatQuantity(invoice.months)} {p.monthsUnit}
             </td>
-            <td className={`${cell} num`}>{formatMoney(invoice.monthly_price, locale)}</td>
-            <td className={`${cell} num text-end`}>{formatMoney(full, locale)}</td>
+            <td className={`${cell} num`}>{formatMoney(invoice.monthly_price, locale)}
+            <AmountWords amount={invoice.monthly_price} locale={locale} /></td>
+            <td className={`${cell} num text-end`}>{formatMoney(full, locale)}
+            <AmountWords amount={full} locale={locale} /></td>
           </tr>
           {invoice.discount_amount > 0 && (
             <tr>
@@ -98,7 +101,8 @@ export default function PackInvoiceDoc({ invoice, settings, locale, t }: { invoi
                 {/* اشتراك بالعام بثمنه المكتوب: الفاتورة تقول ثمن العام، لا نسبة مدوَّرة */}
                 {sub && sub.annual_price !== null && sub.annual_price !== undefined ? (
                   <span className="ms-2 text-xs text-muted">
-                    {t.subs.yearPrice}: <span className="num">{formatMoney(Number(sub.annual_price), locale)}</span>
+                    {t.subs.yearPrice}: <span className="num">{formatMoney(Number(sub.annual_price), locale)}
+                    <AmountWords amount={Number(sub.annual_price)} locale={locale} /></span>
                   </span>
                 ) : (
                   sub &&
@@ -109,7 +113,9 @@ export default function PackInvoiceDoc({ invoice, settings, locale, t }: { invoi
                   )
                 )}
               </td>
-              <td className={`${cell} num text-end`}>{ltr(`− ${formatMoney(invoice.discount_amount, locale)}`)}</td>
+              <td className={`${cell} num text-end`}>{ltr(`− ${formatMoney(invoice.discount_amount, locale)}`)}
+                <AmountWords amount={invoice.discount_amount} locale={locale} />
+              </td>
             </tr>
           )}
         </tbody>
@@ -117,19 +123,29 @@ export default function PackInvoiceDoc({ invoice, settings, locale, t }: { invoi
 
       {/* دون أداء · الأداء · بالأداء — «الوحدة وحدها» */}
       <dl id="invoice-totals" className="ms-auto mt-4 grid w-full max-w-xs gap-1 text-sm">
-        <div className="flex items-baseline justify-between gap-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-4">
           <dt className="text-muted">{p.totalHT}</dt>
           <dd className="num font-semibold">{formatMoney(invoice.amount_ht, locale)}</dd>
+          <dd className="basis-full text-end">
+            <AmountWords amount={invoice.amount_ht} locale={locale} />
+          </dd>
         </div>
-        <div className="flex items-baseline justify-between gap-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-4">
           <dt className="text-muted">
             {p.vat} <span className="num">{ltr(`(${formatQuantity(invoice.vat_rate)} %)`)}</span>
           </dt>
           <dd className="num font-semibold">{formatMoney(invoice.amount_vat, locale)}</dd>
+          <dd className="basis-full text-end">
+            <AmountWords amount={invoice.amount_vat} locale={locale} />
+          </dd>
         </div>
-        <div className="mt-1 flex items-baseline justify-between gap-4 border-t-2 border-brand/30 pt-2">
+        <div className="mt-1 flex flex-wrap items-baseline justify-between gap-4 border-t-2 border-brand/30 pt-2">
           <dt className="display font-bold text-brand">{p.totalTTC}</dt>
           <dd className="num display text-lg font-extrabold text-brand">{formatMoney(invoice.amount_ttc, locale)}</dd>
+          <dd className="basis-full text-end">
+            {/* «اكتب تحت منه بلسان القلم» (21/11/2026): مبلغ الفاتورة بالحروف، كما في كلّ فاتورة */}
+            <AmountWords amount={invoice.amount_ttc} locale={locale} label className="text-ink" />
+          </dd>
         </div>
       </dl>
 

@@ -164,17 +164,21 @@ export function Stat({
   label,
   tone = 'blue',
   href,
+  sub,
 }: {
   value: string
   label: string
   tone?: 'blue' | 'gold'
   href?: string
+  /** تحت الرقم، خارج `.num`: المبلغ بالحروف («بلسان القلم»، 21/11/2026) */
+  sub?: React.ReactNode
 }) {
   const body = (
     <>
       <span className={`num display block text-2xl font-extrabold sm:text-3xl ${tone === 'gold' ? 'text-gold' : 'text-brand'}`}>
         {value}
       </span>
+      {sub}
       <span className="mt-1 block text-xs leading-5 text-muted sm:text-sm">{label}</span>
     </>
   )

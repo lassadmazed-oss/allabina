@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { Card, Empty, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
 import { decideArticleAction, saveChoiceCategoryAction } from '@/lib/actions/articles'
@@ -68,6 +69,7 @@ export default async function ChoicesAdminPage({
                     </p>
                     <p className="text-sm text-ink-soft">
                       {nameOf(locale, cat)} · <span className="num font-bold text-brand">{formatMoney(a.price, locale)}</span> {cat ? c.unit[cat.quantity_mode] : ''}
+                      <AmountWords amount={a.price} locale={locale} />
                     </p>
                     <p className="text-xs text-muted">
                       <Link href={`/${locale}/admin/fournisseurs/${a.supplier_id}`} className="font-semibold text-brand underline-offset-4 hover:underline">

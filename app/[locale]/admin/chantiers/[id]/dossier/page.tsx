@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import PrintButton from '@/components/PrintButton'
@@ -84,7 +85,8 @@ export default async function SiteDossierPage({ params }: { params: Promise<{ lo
         {seesMoney && costs.length > 0 && (
           <p className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-canvas px-4 py-3 text-sm">
             <span className="font-semibold">{t.chantier.totalSite}</span>
-            <span className="num display text-lg font-extrabold text-brand">{formatMoney(costTotals(costs).total, locale)}</span>
+            <span className="num display text-lg font-extrabold text-brand">{formatMoney(costTotals(costs).total, locale)}
+            <AmountWords amount={costTotals(costs).total} locale={locale} /></span>
           </p>
         )}
       </Card>
@@ -135,7 +137,8 @@ export default async function SiteDossierPage({ params }: { params: Promise<{ lo
               )}
               {seesMoney && spend > 0 && (
                 <span>
-                  {t.chantier.phaseSpend}: <span className="num font-bold text-ink">{formatMoney(spend, locale)}</span>
+                  {t.chantier.phaseSpend}: <span className="num font-bold text-ink">{formatMoney(spend, locale)}
+                  <AmountWords amount={spend} locale={locale} /></span>
                 </span>
               )}
             </p>
@@ -158,7 +161,8 @@ export default async function SiteDossierPage({ params }: { params: Promise<{ lo
                         </Link>
                         <ReportStatusPill status={r.status} t={t} />
                         {r.weather && <span className="text-xs text-muted">{(t.chantier.weathers as Record<string, string>)[r.weather]}</span>}
-                        {dayCosts.length > 0 && <span className="num ms-auto text-xs font-bold text-ink">{formatMoney(costTotals(dayCosts).total, locale)}</span>}
+                        {dayCosts.length > 0 && <span className="num ms-auto text-xs font-bold text-ink">{formatMoney(costTotals(dayCosts).total, locale)}
+                        <AmountWords amount={costTotals(dayCosts).total} locale={locale} /></span>}
                       </div>
                       {dayEntries.map((e) => (
                         <div key={e.id} className="mt-2">

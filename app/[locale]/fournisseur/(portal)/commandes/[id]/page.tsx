@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { OrderStatusPill } from '@/components/gestion'
@@ -76,15 +77,18 @@ export default async function SupplierOrderPage({ params }: { params: Promise<{ 
                     <span className="num font-semibold">{formatQuantity(i.quantity)}</span> <span className="text-xs text-muted">{unitName(i.unit_code)}</span>
                   </td>
                   <td className={`${tdCls} num ${i.received >= i.quantity ? 'font-semibold text-ok' : ''}`}>{formatQuantity(i.received)}</td>
-                  <td className={`${tdCls} num`}>{formatMoney(i.unit_price, locale)}</td>
-                  <td className={`${tdCls} num font-semibold`}>{formatMoney(orderLineAmount(i), locale)}</td>
+                  <td className={`${tdCls} num`}>{formatMoney(i.unit_price, locale)}
+                  <AmountWords amount={i.unit_price} locale={locale} /></td>
+                  <td className={`${tdCls} num font-semibold`}>{formatMoney(orderLineAmount(i), locale)}
+                  <AmountWords amount={orderLineAmount(i)} locale={locale} /></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
         <p className="mt-4 text-sm">
-          {t.purchases.amountTTC}: <span className="num font-extrabold text-brand">{formatMoney(totals.ttc, locale)}</span>
+          {t.purchases.amountTTC}: <span className="num font-extrabold text-brand">{formatMoney(totals.ttc, locale)}
+          <AmountWords amount={totals.ttc} locale={locale} /></span>
         </p>
       </Card>
 

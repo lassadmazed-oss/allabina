@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { Banner, Card, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary, inputCls, tdCls, thCls } from '@/components/ui'
 import { publishSimulatorAction, saveConstructionMethodAction, saveSimulatorOptionsAction, saveSimulatorRatesAction } from '@/lib/actions/simulator'
@@ -96,6 +97,9 @@ export default async function SimulatorSettingsPage({
               <div key={stage}>
                 <dt className="text-ink-soft">{t.sim.stages[stage].name}</dt>
                 <dd className="num font-bold text-brand">{formatMoney(upTo(stage), locale)}</dd>
+                <dd className="basis-full text-end">
+                  <AmountWords amount={upTo(stage)} locale={locale} />
+                </dd>
               </div>
             ))}
           </dl>

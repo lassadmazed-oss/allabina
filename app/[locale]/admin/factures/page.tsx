@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { Card, Empty, Flash, PageHeader, Pill, btnGhost, btnGold, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
@@ -45,13 +46,14 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
   if (month) exportQs.set('mois', month)
   if (q) exportQs.set('q', q)
   const methods = t.purchases.methods as Record<string, string>
-  const sums: [string, string, 'ink' | 'ok' | 'warn'][] = [
-    [s.count, formatQuantity(totals.count), 'ink'],
-    [s.sumHT, formatMoney(totals.ht, locale), 'ink'],
-    [s.sumVAT, formatMoney(totals.vat, locale), 'ink'],
-    [s.sumTTC, formatMoney(totals.ttc, locale), 'ink'],
-    [s.sumPaid, formatMoney(totals.paid, locale), 'ok'],
-    [s.sumDue, formatMoney(totals.due, locale), 'warn'],
+  // آخر خانة: المبلغ نفسه، ليُكتب تحته بالحروف («بلسان القلم»، 21/11/2026)؛ العدد بلا حروف
+  const sums: [string, string, 'ink' | 'ok' | 'warn', number | null][] = [
+    [s.count, formatQuantity(totals.count), 'ink', null],
+    [s.sumHT, formatMoney(totals.ht, locale), 'ink', totals.ht],
+    [s.sumVAT, formatMoney(totals.vat, locale), 'ink', totals.vat],
+    [s.sumTTC, formatMoney(totals.ttc, locale), 'ink', totals.ttc],
+    [s.sumPaid, formatMoney(totals.paid, locale), 'ok', totals.paid],
+    [s.sumDue, formatMoney(totals.due, locale), 'warn', totals.due],
   ]
 
   return (
@@ -68,10 +70,13 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
       <Flash ok={sp.ok} err={sp.err} t={t} />
 
       <dl id="invoice-sums" className="mb-5 grid grid-cols-2 gap-2.5 @2xl:grid-cols-3 @5xl:grid-cols-6">
-        {sums.map(([label, value, color]) => (
+        {sums.map(([label, value, color, amount]) => (
           <div key={label} className="rounded-xl border border-line bg-surface p-3">
             <dt className="text-xs leading-5 text-muted">{label}</dt>
             <dd className={`num display mt-0.5 text-lg font-extrabold break-words ${color === 'ok' ? 'text-ok' : color === 'warn' ? 'text-warn' : 'text-brand'}`}>{value}</dd>
+            <dd>
+              <AmountWords amount={amount} locale={locale} />
+            </dd>
           </div>
         ))}
       </dl>
@@ -159,9 +164,12 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
                           )}
                         </span>
                       </td>
-                      <td className={`${tdCls} num whitespace-nowrap`}>{formatMoney(i.amount_ht, locale)}</td>
-                      <td className={`${tdCls} num whitespace-nowrap text-muted`}>{formatMoney(i.amount_vat, locale)}</td>
-                      <td className={`${tdCls} num font-semibold whitespace-nowrap`}>{formatMoney(i.amount_ttc, locale)}</td>
+                      <td className={`${tdCls} num whitespace-nowrap`}>{formatMoney(i.amount_ht, locale)}
+                      <AmountWords amount={i.amount_ht} locale={locale} /></td>
+                      <td className={`${tdCls} num whitespace-nowrap text-muted`}>{formatMoney(i.amount_vat, locale)}
+                      <AmountWords amount={i.amount_vat} locale={locale} /></td>
+                      <td className={`${tdCls} num font-semibold whitespace-nowrap`}>{formatMoney(i.amount_ttc, locale)}
+                      <AmountWords amount={i.amount_ttc} locale={locale} /></td>
                       <td className={tdCls}>
                         <Pill tone={tone[i.status]}>{p.statuses[i.status]}</Pill>
                         {i.status === 'paid' && i.paid_on && (

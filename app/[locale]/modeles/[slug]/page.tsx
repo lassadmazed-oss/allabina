@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import AmountWords from '@/components/AmountWords'
 import { notFound } from 'next/navigation'
 import PartnerLogo from '@/components/PartnerLogo'
 import PublicHeader from '@/components/PublicHeader'
@@ -188,8 +189,10 @@ export default async function ModelPage({
                     <li key={e.stage}>
                       <span className="block font-semibold text-ink">{t.sim.stages[e.stage].name}</span>
                       <span className="text-ink-soft">
-                        {t.sim.between} <span className="num font-bold text-brand">{formatMoney(e.low, locale)}</span> {t.sim.and}{' '}
-                        <span className="num font-bold text-brand">{formatMoney(e.high, locale)}</span>
+                        {t.sim.between} <span className="num font-bold text-brand">{formatMoney(e.low, locale)}</span>
+                        <AmountWords amount={e.low} locale={locale} className="mb-1" />
+                        {t.sim.and} <span className="num font-bold text-brand">{formatMoney(e.high, locale)}</span>
+                        <AmountWords amount={e.high} locale={locale} />
                       </span>
                     </li>
                   ))}

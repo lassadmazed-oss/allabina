@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import AmountWords from '@/components/AmountWords'
 import { notFound } from 'next/navigation'
 import EstimateDocument from '@/components/EstimateDocument'
 import PrintButton from '@/components/PrintButton'
@@ -89,6 +90,8 @@ export default async function MyOfferPage({
               <p id="offer-amount" className="num display text-3xl font-extrabold text-gold">
                 {formatMoney(offer.amount_ht, locale)}
               </p>
+              {/* «أيّ رقم، تحت منه … بلسان القلم» (21/11/2026) */}
+              <AmountWords amount={offer.amount_ht} locale={locale} label className="text-sm text-ink-soft" />
             </div>
             <ClientOfferPill status={offer.status} t={t} client />
           </div>
@@ -155,6 +158,9 @@ export default async function MyOfferPage({
               <div>
                 <dt className="text-xs text-muted">{o.amount}</dt>
                 <dd className="num font-bold text-gold">{formatMoney(offer.amount_ht, locale)}</dd>
+                <dd>
+                  <AmountWords amount={offer.amount_ht} locale={locale} />
+                </dd>
               </div>
               {offer.valid_until && (
                 <div>

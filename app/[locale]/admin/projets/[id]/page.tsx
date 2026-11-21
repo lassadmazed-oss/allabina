@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import MetresCard from '@/components/MetresCard'
@@ -186,6 +187,7 @@ export default async function ProjectPage({
                           {v.total !== null ? (
                             <>
                               {formatMoney(Number(v.total), locale)} <span dir="ltr" className="text-xs text-muted">{v.tax_mode}</span>
+                              <AmountWords amount={Number(v.total)} locale={locale} />
                             </>
                           ) : (
                             <span className="text-faint">—</span>

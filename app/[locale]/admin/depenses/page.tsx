@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import ExpenseForm from '@/components/ExpenseForm'
 import { Card, Empty, Flash, PageHeader, Pill, btnGhost, inputCls, tdCls, thCls } from '@/components/ui'
@@ -104,6 +105,9 @@ export default async function ExpensesPage({
                 {t.expenses.total} · {label}
               </dt>
               <dd className={`num ${cls}`}>{formatMoney(value, locale)}</dd>
+              <dd className="basis-full text-end">
+                <AmountWords amount={value} locale={locale} />
+              </dd>
             </div>
           ))}
         </dl>
@@ -141,9 +145,12 @@ export default async function ExpensesPage({
                       </Link>
                     </td>
                     <td className={`${tdCls} text-muted`}>{lotName(e.work_category_id)}</td>
-                    <td className={`${tdCls} num`}>{formatMoney(amounts.get(e.id)?.ht ?? 0, locale)}</td>
-                    <td className={`${tdCls} num text-muted`}>{formatMoney(amounts.get(e.id)?.vat ?? 0, locale)}</td>
-                    <td className={`${tdCls} num font-semibold`}>{formatMoney(Number(e.amount), locale)}</td>
+                    <td className={`${tdCls} num`}>{formatMoney(amounts.get(e.id)?.ht ?? 0, locale)}
+                    <AmountWords amount={amounts.get(e.id)?.ht ?? 0} locale={locale} /></td>
+                    <td className={`${tdCls} num text-muted`}>{formatMoney(amounts.get(e.id)?.vat ?? 0, locale)}
+                    <AmountWords amount={amounts.get(e.id)?.vat ?? 0} locale={locale} /></td>
+                    <td className={`${tdCls} num font-semibold`}>{formatMoney(Number(e.amount), locale)}
+                    <AmountWords amount={Number(e.amount)} locale={locale} /></td>
                     <td className={tdCls}>
                       {e.cancelled_at ? (
                         <span title={e.cancel_reason ?? ''}>

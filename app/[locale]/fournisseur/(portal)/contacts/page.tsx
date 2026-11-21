@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import { Card, Empty, PageHeader, Pill, btnGhost } from '@/components/ui'
 import { markLeadsSeenAction } from '@/lib/actions/partners'
 import { requireSupplier } from '@/lib/auth'
@@ -62,7 +63,8 @@ export default async function PartnerLeadsPage({ params }: { params: Promise<{ l
                 )}
                 {l.amount !== null && (
                   <p className="mt-1 text-sm text-ink">
-                    {t.bank.amount}: <span className="num font-bold">{formatMoney(l.amount, locale)}</span>
+                    {t.bank.amount}: <span className="num font-bold">{formatMoney(l.amount, locale)}
+                    <AmountWords amount={l.amount} locale={locale} /></span>
                     {l.duration_years !== null && (
                       <>
                         {' · '}

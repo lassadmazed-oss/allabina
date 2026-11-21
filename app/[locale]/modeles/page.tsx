@@ -104,8 +104,8 @@ export default async function ModelsPage({
 
         <p className="mt-8 rounded-lg bg-surface-2 px-4 py-3 text-xs leading-6 text-ink-soft">{t.models.disclaimer}</p>
         <div className="mt-6">
-          <Link href={`/${locale}/simulateur`} className={btnPrimary}>
-            {t.site.heroCta}
+          <Link href={`/${locale}/commencer`} className={btnPrimary}>
+            {t.journey.title}
           </Link>
         </div>
       </main>

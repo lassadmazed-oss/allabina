@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import { Banner, Card, Empty, Field, Flash, PageHeader, btnPrimary, inputCls, tdCls, thCls } from '@/components/ui'
 import { saveWorkItemAction, saveWorkItemPricesAction } from '@/lib/actions/work-items'
 import { requireStaff } from '@/lib/auth'
@@ -172,15 +173,27 @@ export default async function WorkItemsPage({
                             </>
                           ) : (
                             <>
-                              <td className={`${tdCls} num`}>{r.labor_min === null ? '—' : formatMoney(r.labor_min, locale)}</td>
-                              <td className={`${tdCls} num`}>{r.labor_max === null ? '—' : formatMoney(r.labor_max, locale)}</td>
-                              <td className={`${tdCls} num font-semibold`}>
-                                {r.labor_rate !== null ? formatMoney(r.labor_rate, locale) : mid !== null ? <span className="font-normal text-muted">{formatMoney(mid, locale)}</span> : '—'}
+                              <td className={`${tdCls} num`}>{r.labor_min === null ? '—' : formatMoney(r.labor_min, locale)}
+                                <AmountWords amount={r.labor_min} locale={locale} />
                               </td>
-                              <td className={`${tdCls} num border-s border-line`}>{r.supply_min === null ? '—' : formatMoney(r.supply_min, locale)}</td>
-                              <td className={`${tdCls} num`}>{r.supply_max === null ? '—' : formatMoney(r.supply_max, locale)}</td>
+                              <td className={`${tdCls} num`}>{r.labor_max === null ? '—' : formatMoney(r.labor_max, locale)}
+                                <AmountWords amount={r.labor_max} locale={locale} />
+                              </td>
                               <td className={`${tdCls} num font-semibold`}>
-                                {r.supply_rate !== null ? formatMoney(r.supply_rate, locale) : supplyMid !== null ? <span className="font-normal text-muted">{formatMoney(supplyMid, locale)}</span> : '—'}
+                                {r.labor_rate !== null ? formatMoney(r.labor_rate, locale) : mid !== null ? <span className="font-normal text-muted">{formatMoney(mid, locale)}
+                                <AmountWords amount={mid} locale={locale} /></span> : '—'}
+                                <AmountWords amount={r.labor_rate} locale={locale} />
+                              </td>
+                              <td className={`${tdCls} num border-s border-line`}>{r.supply_min === null ? '—' : formatMoney(r.supply_min, locale)}
+                                <AmountWords amount={r.supply_min} locale={locale} />
+                              </td>
+                              <td className={`${tdCls} num`}>{r.supply_max === null ? '—' : formatMoney(r.supply_max, locale)}
+                                <AmountWords amount={r.supply_max} locale={locale} />
+                              </td>
+                              <td className={`${tdCls} num font-semibold`}>
+                                {r.supply_rate !== null ? formatMoney(r.supply_rate, locale) : supplyMid !== null ? <span className="font-normal text-muted">{formatMoney(supplyMid, locale)}
+                                <AmountWords amount={supplyMid} locale={locale} /></span> : '—'}
+                                <AmountWords amount={r.supply_rate} locale={locale} />
                               </td>
                               <td className={`${tdCls} text-muted`}>{r.is_active ? t.common.yes : t.common.no}</td>
                             </>

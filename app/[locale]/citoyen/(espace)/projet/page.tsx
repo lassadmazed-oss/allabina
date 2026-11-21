@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import BoardView from '@/components/BoardView'
+import JourneySteps from '@/components/JourneySteps'
 import { Banner, Card, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { chooseArchitectAction, saveBoardAction, sendBoardAction } from '@/lib/actions/board'
 import { requireCitizen } from '@/lib/auth'
@@ -10,6 +11,8 @@ import { getConstructionMethods } from '@/lib/construction-queries'
 import { formatPercentDrop, formatQuantity } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { journeySteps, simulatorQuery } from '@/lib/journey'
+import { readCarried } from '@/lib/journey-carry'
 import { getDirectory } from '@/lib/partner-queries'
 import { partnerSlug } from '@/lib/partners'
 import { AREA_MAX, AREA_MIN, FLOORS_MAX } from '@/lib/simulator'
@@ -51,18 +54,25 @@ export default async function MyProjectPage({
       : { data: null }
   const architects = draft ? await getDirectory({ trade: 'architecte' }) : []
   const methods = await getConstructionMethods()
-  const methodCode = board?.method?.code ?? pickMethod(methods, '')?.code ?? ''
+  // مسار واحد (21/11/2026): من حسب داره زائراً ثمّ عمل حسابه ولا لوحة له بعد، نموذجه يُقترح بما حمله من التقدير
+  const carried = !board && !model ? await readCarried() : null
+  const methodCode = board?.method?.code ?? pickMethod(methods, carried?.construction_method ?? '')?.code ?? ''
 
   const house = model
     ? { type: model.housing_type as string, area: Number(model.area_m2), floors: Number(model.floors) }
     : board
       ? { type: board.project.housing_type as string, area: board.project.area_m2, floors: board.project.floors }
-      : { type: 'maison', area: 120, floors: 1 }
+      : carried
+        ? { type: carried.housing_type, area: carried.area_m2, floors: carried.floors }
+        : { type: 'maison', area: 120, floors: 1 }
   const floorLabel = (n: number) => (n === 1 ? t.sim.floorGround : `${t.sim.floorPlus} ${n - 1}`)
   // دار أو تهيئة محلّ: زرّ يبدّل النموذج (شاشة أخرى، لا خانات تختفي بشفرة في المتصفّح)
-  const nature: 'construction' | 'amenagement' = sp.nature === 'amenagement' || sp.nature === 'construction' ? sp.nature : model ? 'construction' : (board?.project.work_kind ?? 'construction')
+  const nature: 'construction' | 'amenagement' = sp.nature === 'amenagement' || sp.nature === 'construction' ? sp.nature : model ? 'construction' : (board?.project.work_kind ?? carried?.work_kind ?? 'construction')
   const shop = nature === 'amenagement'
-  const space = board?.project.space_kind && isSpaceKind(board.project.space_kind) ? board.project.space_kind : SPACE_KINDS[0]
+  const spaceFrom = board?.project.space_kind ?? carried?.space_kind ?? ''
+  const space = isSpaceKind(spaceFrom) ? spaceFrom : SPACE_KINDS[0]
+  // آخر خطوة في «ابدأ مشروعك»: الشريط نفسه، وما سبق يُرجع إليه بضغطة
+  const simulator = board && draft && board.project.details_confirmed ? `/${locale}/simulateur?${simulatorQuery(board.project)}` : null
 
   const settingsForm = (submit: string) => (
     <form action={saveBoardAction} className="grid gap-3 sm:grid-cols-3">
@@ -161,6 +171,15 @@ export default async function MyProjectPage({
           </Link>
         }
       />
+      {draft && board && (
+        <JourneySteps
+          t={t}
+          className="mb-4"
+          steps={journeySteps(board.project.work_kind)}
+          current="send"
+          hrefs={{ project: `/${locale}/commencer`, data: simulator && `${simulator}&edit=1#sim-steps`, estimate: simulator && `${simulator}#sim-steps`, choices: `/${locale}/choix` }}
+        />
+      )}
       <Flash ok={sp.ok} err={sp.err} t={t} />
       {board && draft && !board.project.details_confirmed && (
         <div id="area-suggested" className="mb-4">

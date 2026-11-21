@@ -108,8 +108,9 @@ describe('التهيئة: بلا أشغال كبرى، مباشرة إلى ال�
   it('في المحاكي: لا رقم، وأزرار إلى الاختيارات، المعماري الداخلي، المعماري والمطلب', () => {
     const shop = SIM.slice(SIM.indexOf("{kind === 'amenagement' && space && surfaceOk && ("), SIM.indexOf('<Link href={editHref}'))
     expect(shop).not.toContain('formatMoney')
-    expect(shop).toContain('<input type="hidden" name="work_kind" value="amenagement" />')
-    expect(shop).toContain('<input type="hidden" name="then" value="choix" />')
+    expect(SIM).toContain("const shopFields: Record<string, string> = { work_kind: 'amenagement', space_kind: space, housing_type: 'autre', area_m2: String(surfaceValue ?? ''), floors: '1' }")
+    expect(shop).toContain("{choicesButton(shopFields, t.journey.nextChoicesShop, 'sim-next')}")
+    expect(SIM).toContain('<input type="hidden" name="then" value="choix" />')
     expect(shop).toContain('`/${locale}/architectes?type=interieur`')
     expect(shop).toContain('`/${locale}/architectes`')
     expect(shop).toContain('travaux=amenagement&espace=${space}&surface=${surfaceValue}')
@@ -125,14 +126,17 @@ describe('التهيئة: بلا أشغال كبرى، مباشرة إلى ال�
 })
 
 describe('«كلّ بوطون يهزّك لانترفاس أخرى»', () => {
-  it('المحاكي ثلاث شاشات: النوع، المعطيات، النتيجة — والنموذج لا يُعرض مع النتيجة', () => {
-    expect(SIM).toContain("const view: 'kinds' | 'form' | 'result' = kind === null ? 'kinds' : done && !editing ? 'result' : 'form'")
-    expect(SIM).toContain("{view === 'kinds' && (")
+  it('النوع في «ابدأ مشروعك» (مسار واحد، 21/11/2026)، ثمّ المعطيات والتقدير هنا — والنموذج لا يُعرض مع النتيجة', () => {
+    // شاشة الأنواع واحدة: المحاكي بلا نوع يرجع إلى «ابدأ مشروعك»
+    expect(SIM).toContain('if (asked0 === null) redirect(start)')
+    expect(SIM).not.toContain("{view === 'kinds' && (")
+    expect(SIM).toContain("const view: 'form' | 'result' = done && !editing ? 'result' : 'form'")
     expect(SIM).toContain("{view === 'form' && (")
     expect(SIM).toContain("{view === 'result' && (")
     // كلّ نموذج يفتح على الخطوات والنتيجة تحتها مباشرة، لا في أسفل الصفحة
     expect(SIM.match(/<form method="get" action=\{`\$\{path\}#sim-steps`\}/g)?.length).toBe(3)
-    expect(SIM).toContain('<ol id="sim-steps" className="mt-3 flex scroll-mt-20')
+    expect(SIM).toContain('<JourneySteps id="sim-steps" t={t} steps={journeySteps(kind)}')
+    expect(read('components/JourneySteps.tsx')).toContain('flex scroll-mt-20 flex-wrap')
     // والنتيجة ترجع إلى معطياتها بضغطة
     expect(SIM).toContain('const editHref = `${path}?${kindQuery}&edit=1#sim-steps`')
   })

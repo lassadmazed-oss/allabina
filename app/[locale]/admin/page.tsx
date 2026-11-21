@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { BudgetAlert, BudgetBar } from '@/components/gestion'
@@ -217,9 +218,9 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loc
           ) : (
             <>
               <div className="mb-4 grid gap-3 @2xl:grid-cols-3">
-                <Stat value={formatMoney(budgetTotal, locale)} label={t.dashboard.budgetTotal} />
-                <Stat value={formatMoney(committedTotal, locale)} label={t.dashboard.committedTotal} />
-                <Stat value={formatMoney(paidTotal, locale)} label={t.dashboard.paidTotal} tone="gold" />
+                <Stat value={formatMoney(budgetTotal, locale)} sub={<AmountWords amount={budgetTotal} locale={locale} />} label={t.dashboard.budgetTotal} />
+                <Stat value={formatMoney(committedTotal, locale)} sub={<AmountWords amount={committedTotal} locale={locale} />} label={t.dashboard.committedTotal} />
+                <Stat value={formatMoney(paidTotal, locale)} sub={<AmountWords amount={paidTotal} locale={locale} />} label={t.dashboard.paidTotal} tone="gold" />
               </div>
               <div className="table-wrap">
                 <table>
@@ -250,10 +251,14 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loc
                               <BudgetBar status={p.totals} />
                             </span>
                           </td>
-                          <td className={`${tdCls} num`}>{formatMoney(p.totals.current, locale)}</td>
-                          <td className={`${tdCls} num`}>{formatMoney(p.totals.committed, locale)}</td>
-                          <td className={`${tdCls} num`}>{formatMoney(p.totals.paid, locale)}</td>
-                          <td className={`${tdCls} num ${gap > 0 ? 'font-bold text-bad' : 'text-muted'}`}>{formatMoney(gap, locale)}</td>
+                          <td className={`${tdCls} num`}>{formatMoney(p.totals.current, locale)}
+                          <AmountWords amount={p.totals.current} locale={locale} /></td>
+                          <td className={`${tdCls} num`}>{formatMoney(p.totals.committed, locale)}
+                          <AmountWords amount={p.totals.committed} locale={locale} /></td>
+                          <td className={`${tdCls} num`}>{formatMoney(p.totals.paid, locale)}
+                          <AmountWords amount={p.totals.paid} locale={locale} /></td>
+                          <td className={`${tdCls} num ${gap > 0 ? 'font-bold text-bad' : 'text-muted'}`}>{formatMoney(gap, locale)}
+                          <AmountWords amount={gap} locale={locale} /></td>
                         </tr>
                       )
                     })}

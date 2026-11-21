@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Banner, Card, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, inputCls, tdCls, thCls, type Tone } from '@/components/ui'
@@ -113,12 +114,13 @@ export default async function SupplierRfqPage({
                             className={`${inputCls} w-28`}
                           />
                         ) : price !== undefined ? (
-                          <span className="num">{formatMoney(price, locale)}</span>
+                          <span className="num">{formatMoney(price, locale)}
+                          <AmountWords amount={price} locale={locale} /></span>
                         ) : (
                           '—'
                         )}
                       </td>
-                      {!editable && <td className={`${tdCls} num font-semibold`}>{price !== undefined ? formatMoney(Math.round(i.quantity * price * 1000) / 1000, locale) : '—'}</td>}
+                      {!editable && <td className={`${tdCls} num font-semibold`}>{price !== undefined ? formatMoney(Math.round(i.quantity * price * 1000) / 1000, locale) : '—'}{price !== undefined && <AmountWords amount={Math.round(i.quantity * price * 1000) / 1000} locale={locale} />}</td>}
                     </tr>
                   )
                 })}
@@ -128,7 +130,8 @@ export default async function SupplierRfqPage({
 
           {total && total.covered > 0 && (
             <p className="text-sm">
-              {t.portal.quoteTotal}: <span id="quote-total" className="num font-extrabold text-brand">{formatMoney(total.total, locale)}</span>
+              {t.portal.quoteTotal}: <span id="quote-total" className="num font-extrabold text-brand">{formatMoney(total.total, locale)}
+              <AmountWords amount={total.total} locale={locale} /></span>
             </p>
           )}
 

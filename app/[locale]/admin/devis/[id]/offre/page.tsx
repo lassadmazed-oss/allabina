@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ClientOfferPill } from '@/components/status'
@@ -79,6 +80,7 @@ export default async function SendOfferPage({
             <p className="text-xs font-semibold text-muted">{o.amount}</p>
             <p id="offer-amount" className="num display text-2xl font-extrabold text-gold">
               {formatMoney(totals.ht, locale)}
+              <AmountWords amount={totals.ht} locale={locale} />
             </p>
           </div>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">

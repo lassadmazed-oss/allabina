@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import AccountCodeIssuer from '@/components/AccountCodeIssuer'
@@ -187,10 +188,16 @@ export default async function CitizenPage({
                 <div>
                   <dt className="text-xs text-muted">{t.citizens.household}</dt>
                   <dd className="num font-bold text-brand">{formatMoney(summary.household, locale)}</dd>
+                  <dd className="basis-full text-end">
+                    <AmountWords amount={summary.household} locale={locale} />
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-xs text-muted">{t.citizens.available}</dt>
                   <dd className="num font-bold">{formatMoney(summary.available, locale)}</dd>
+                  <dd className="basis-full text-end">
+                    <AmountWords amount={summary.available} locale={locale} />
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-xs text-muted">{t.citizens.chargeRatio}</dt>

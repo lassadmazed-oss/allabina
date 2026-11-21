@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import Counter from '@/components/Counter'
@@ -235,7 +236,8 @@ export default async function SiteReportPage({
               {laborLines.length > 0 && (
                 <p className="flex items-center justify-between gap-3 rounded-lg bg-canvas px-4 py-3 text-sm">
                   <span className="font-semibold">{t.chantier.crewTotal}</span>
-                  <span className="num display text-lg font-extrabold text-brand">{formatMoney(totals.labor, locale)}</span>
+                  <span className="num display text-lg font-extrabold text-brand">{formatMoney(totals.labor, locale)}
+                  <AmountWords amount={totals.labor} locale={locale} /></span>
                 </p>
               )}
               <div>
@@ -262,7 +264,8 @@ export default async function SiteReportPage({
                     <span className="text-xs text-muted">{(t.chantier.costKinds as Record<string, string>)[c.kind] ?? c.kind}</span>
                   </span>
                   <div className="flex items-center gap-3">
-                    <span className="num text-sm font-bold">{formatMoney(c.amount, locale)}</span>
+                    <span className="num text-sm font-bold">{formatMoney(c.amount, locale)}
+                    <AmountWords amount={c.amount} locale={locale} /></span>
                     {draft && (
                       <form action={removeReportCostAction}>
                         {hidden}
@@ -410,9 +413,12 @@ export default async function SiteReportPage({
               <dd className="num font-semibold">{formatQuantity(photos.length)}</dd>
             </div>
             {access.costs && (
-              <div className="flex justify-between gap-3 border-b border-line py-1.5">
+              <div className="flex flex-wrap justify-between gap-3 border-b border-line py-1.5">
                 <dt className="text-muted">{t.chantier.totalDay}</dt>
                 <dd className="num font-bold text-brand">{formatMoney(totals.total, locale)}</dd>
+                <dd className="basis-full text-end">
+                  <AmountWords amount={totals.total} locale={locale} />
+                </dd>
               </div>
             )}
           </dl>
@@ -502,8 +508,10 @@ export default async function SiteReportPage({
                               <td className={`${tdCls} num`}>
                                 {formatQuantity(c.quantity)} {(t.chantier.units as Record<string, string>)[c.unit] ?? ''}
                               </td>
-                              <td className={`${tdCls} num`}>{formatMoney(c.unit_amount, locale)}</td>
-                              <td className={`${tdCls} num font-bold`}>{formatMoney(c.amount, locale)}</td>
+                              <td className={`${tdCls} num`}>{formatMoney(c.unit_amount, locale)}
+                              <AmountWords amount={c.unit_amount} locale={locale} /></td>
+                              <td className={`${tdCls} num font-bold`}>{formatMoney(c.amount, locale)}
+                              <AmountWords amount={c.amount} locale={locale} /></td>
                               <td className={tdCls}>
                                 <select id={`vat-${c.id}`} name={`vat_${c.id}`} defaultValue={String(c.vat_rate)} dir="ltr" aria-label={`${t.chantier.vat} — ${costLabel(c, locale)}`} className={`${inputCls} num w-24`}>
                                   {VAT_CHOICES.map((v) => (
@@ -605,10 +613,14 @@ function CostTable({ lines, t, locale, taxed = false }: { lines: Line[]; t: Retu
                 <td className={`${tdCls} num`}>
                   {formatQuantity(c.quantity)} {(t.chantier.units as Record<string, string>)[c.unit] ?? ''}
                 </td>
-                <td className={`${tdCls} num`}>{formatMoney(c.unit_amount, locale)}</td>
-                {taxed && <td className={`${tdCls} num`}>{formatMoney(ht, locale)}</td>}
-                {taxed && <td className={`${tdCls} num`}>{formatMoney(Math.round((c.amount - ht) * 1000) / 1000, locale)}</td>}
-                <td className={`${tdCls} num font-bold`}>{formatMoney(c.amount, locale)}</td>
+                <td className={`${tdCls} num`}>{formatMoney(c.unit_amount, locale)}
+                <AmountWords amount={c.unit_amount} locale={locale} /></td>
+                {taxed && <td className={`${tdCls} num`}>{formatMoney(ht, locale)}
+                <AmountWords amount={ht} locale={locale} /></td>}
+                {taxed && <td className={`${tdCls} num`}>{formatMoney(Math.round((c.amount - ht) * 1000) / 1000, locale)}
+                <AmountWords amount={Math.round((c.amount - ht) * 1000) / 1000} locale={locale} /></td>}
+                <td className={`${tdCls} num font-bold`}>{formatMoney(c.amount, locale)}
+                <AmountWords amount={c.amount} locale={locale} /></td>
               </tr>
             )
           })}
@@ -618,9 +630,12 @@ function CostTable({ lines, t, locale, taxed = false }: { lines: Line[]; t: Retu
             <td className={`${tdCls} font-bold`} colSpan={3}>
               {t.chantier.totalDay}
             </td>
-            {taxed && <td className={`${tdCls} num font-bold`}>{formatMoney(totals.ht, locale)}</td>}
-            {taxed && <td className={`${tdCls} num font-bold`}>{formatMoney(totals.vat, locale)}</td>}
-            <td className={`${tdCls} num font-extrabold text-brand`}>{formatMoney(totals.total, locale)}</td>
+            {taxed && <td className={`${tdCls} num font-bold`}>{formatMoney(totals.ht, locale)}
+            <AmountWords amount={totals.ht} locale={locale} /></td>}
+            {taxed && <td className={`${tdCls} num font-bold`}>{formatMoney(totals.vat, locale)}
+            <AmountWords amount={totals.vat} locale={locale} /></td>}
+            <td className={`${tdCls} num font-extrabold text-brand`}>{formatMoney(totals.total, locale)}
+            <AmountWords amount={totals.total} locale={locale} /></td>
           </tr>
         </tfoot>
       </table>

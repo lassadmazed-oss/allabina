@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { isSpaceKind } from '@/lib/work-kinds'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
-import { requireCitizen } from '@/lib/auth'
+import { getSession, requireCitizen } from '@/lib/auth'
 import { BASKET_DEFAULTS, type BoardSnapshot } from '@/lib/board'
 import { getMyBoard, getMyDraft, type BoardProject } from '@/lib/board-queries'
 import { getCatalogueByIds } from '@/lib/choice-queries'
@@ -15,6 +15,8 @@ import { cleanQuantity, defaultQuantity } from '@/lib/choices'
 import { isHousingType } from '@/lib/citizens'
 import { isUuid, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
+import { cleanCarried } from '@/lib/journey'
+import { clearCarried, readCarried, writeCarried } from '@/lib/journey-carry'
 import { AREA_MAX, AREA_MIN, FLOORS_MAX } from '@/lib/simulator'
 import { sb } from '@/lib/supabase'
 import { flushNotificationEmails } from '@/lib/notify-emails'
@@ -34,14 +36,55 @@ function backTo(form: FormData, locale: string): string {
   return inside ? back : `/${locale}/citoyen/projet`
 }
 
-/** لوحته قيد التحضير؛ تُفتح بمعطيات مقترحة إن لم توجد — أوّل اختيار لا يسبقه نموذج يُملأ */
+/**
+ * لوحته قيد التحضير؛ تُفتح إن لم توجد — أوّل اختيار لا يسبقه نموذج يُملأ.
+ * مسار واحد (21/11/2026): من حسب داره زائراً ثمّ عمل حسابه، تُفتح لوحته بداره هو (ما حمله من التقدير)،
+ * مؤكَّدةً؛ وغيره بمعطيات مقترحة يؤكّدها من بعد.
+ */
 async function ensureDraft(citizenId: string): Promise<BoardProject | null> {
   const draft = await getMyDraft(citizenId)
   if (draft) return draft
-  const { error } = await sb().from('client_projects').insert({ ...BASKET_DEFAULTS, citizen_id: citizenId, details_confirmed: false })
+  const carried = await readCarried()
+  const method = carried?.construction_method ? pickMethod(await getConstructionMethods(), carried.construction_method) : null
+  const start = carried
+    ? {
+        housing_type: carried.housing_type,
+        area_m2: carried.area_m2,
+        floors: carried.floors,
+        work_kind: carried.work_kind,
+        space_kind: carried.space_kind,
+        details_confirmed: true,
+        ...(method ? { construction_method: method.code } : {}),
+      }
+    : { ...BASKET_DEFAULTS, details_confirmed: false }
+  const { error } = await sb().from('client_projects').insert({ ...start, citizen_id: citizenId })
   // طلبان في نفس اللحظة: الفهرس يقبل مسودّة واحدة، فنقرأ التي سبقت
   if (error && error.code !== '23505') return null
+  if (carried) await clearCarried()
   return getMyDraft(citizenId)
+}
+
+/**
+ * «الخطوة الجاية» بعد التقدير — مسار واحد (صاحب المشروع، 21/11/2026: «كيفاش باش يدخل في الأكسيون؟»).
+ * الحريف: داره تُكتب في لوحته ويُفتح الكاتالوج (saveBoardAction، كما كان). الزائر: داره تُحفظ في متصفّحه
+ * إلى أن يعمل حسابه («الحساب وقت ابعثلنا») — فلا تضيع بين التقدير والاختيارات. غيرهما يشوف الكاتالوج وحده.
+ */
+export async function startChoicesAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await getSession()
+  if (session?.kind === 'citizen') return saveBoardAction(form)
+  if (!session) {
+    const project = cleanCarried({
+      work_kind: str(form, 'work_kind'),
+      space_kind: str(form, 'space_kind'),
+      housing_type: str(form, 'housing_type'),
+      area_m2: str(form, 'area_m2'),
+      floors: str(form, 'floors'),
+      construction_method: str(form, 'construction_method'),
+    })
+    if (project) await writeCarried(project)
+  }
+  redirect(`/${locale}/choix`)
 }
 
 /** يفتح اللوحة أو يحدّث معطيات الدار: النوع، المساحة، الطوابق، والنموذج الذي انطلق منه */

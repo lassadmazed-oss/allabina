@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { OrderStatusPill, ProjectDocuments } from '@/components/gestion'
@@ -167,10 +168,12 @@ export default async function PurchaseOrderPage({
                     ) : (
                       <>
                         <td className={`${tdCls} num`}>{formatQuantity(i.quantity)}</td>
-                        <td className={`${tdCls} num`}>{formatMoney(i.unit_price, locale)}</td>
+                        <td className={`${tdCls} num`}>{formatMoney(i.unit_price, locale)}
+                        <AmountWords amount={i.unit_price} locale={locale} /></td>
                       </>
                     )}
-                    <td className={`${tdCls} num font-semibold`}>{formatMoney(orderLineAmount(i), locale)}</td>
+                    <td className={`${tdCls} num font-semibold`}>{formatMoney(orderLineAmount(i), locale)}
+                    <AmountWords amount={orderLineAmount(i)} locale={locale} /></td>
                     <td className={`${tdCls} num`}>
                       {formatQuantity(i.received)}
                       {cmp.toReceive > 0 && status !== 'draft' && <span className="block text-xs text-muted">{ltr(`− ${decimal(cmp.toReceive)}`)}</span>}
@@ -190,19 +193,28 @@ export default async function PurchaseOrderPage({
           </table>
         </div>
         <dl className="mt-3 ms-auto grid max-w-sm gap-1 text-sm">
-          <div className="flex justify-between gap-4">
+          <div className="flex flex-wrap justify-between gap-4">
             <dt className="text-muted">{t.estimates.totalHT}</dt>
             <dd className="num font-semibold">{formatMoney(totals.ht, locale)}</dd>
+            <dd className="basis-full text-end">
+              <AmountWords amount={totals.ht} locale={locale} />
+            </dd>
           </div>
-          <div className="flex justify-between gap-4">
+          <div className="flex flex-wrap justify-between gap-4">
             <dt className="text-muted">
               {t.estimates.vat} ({ltr(`${decimal(order.vat_rate)} %`)})
             </dt>
             <dd className="num font-semibold">{formatMoney(totals.vat, locale)}</dd>
+            <dd className="basis-full text-end">
+              <AmountWords amount={totals.vat} locale={locale} />
+            </dd>
           </div>
-          <div className="flex justify-between gap-4 border-t border-line pt-1">
+          <div className="flex flex-wrap justify-between gap-4 border-t border-line pt-1">
             <dt className="display font-bold text-brand">{t.estimates.totalTTC}</dt>
             <dd className="num display text-lg font-extrabold text-gold">{formatMoney(totals.ttc, locale)}</dd>
+            <dd className="basis-full text-end">
+              <AmountWords amount={totals.ttc} locale={locale} />
+            </dd>
           </div>
         </dl>
       </Card>
@@ -331,9 +343,11 @@ export default async function PurchaseOrderPage({
                         </span>
                       </span>
                       <span className="num text-sm">
-                        <span className="font-bold">{formatMoney(v.amount_ttc, locale)}</span>
+                        <span className="font-bold">{formatMoney(v.amount_ttc, locale)}
+                        <AmountWords amount={v.amount_ttc} locale={locale} /></span>
                         <span className="ms-3 text-muted">
                           {t.purchases.remainingToPay}: {remaining > 0 ? formatMoney(remaining, locale) : ''}
+                          {remaining > 0 && <AmountWords amount={remaining} locale={locale} />}
                         </span>
                         {remaining <= 0 && <Pill tone="green">{t.purchases.paidFull}</Pill>}
                       </span>
@@ -349,7 +363,8 @@ export default async function PurchaseOrderPage({
                               {p.reference ? ltr(p.reference) : ''}
                             </span>
                             <span className="flex flex-wrap items-center gap-2 no-underline">
-                              <span className="num font-semibold">{formatMoney(p.amount, locale)}</span>
+                              <span className="num font-semibold">{formatMoney(p.amount, locale)}
+                              <AmountWords amount={p.amount} locale={locale} /></span>
                               {p.cancelled_at ? (
                                 <span title={p.cancel_reason ?? ''}>
                                   <Pill tone="red">{t.expenses.cancelled}</Pill>

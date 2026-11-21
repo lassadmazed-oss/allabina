@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { OrderStatusPill, RequestStatusPill } from '@/components/gestion'
 import { Card, Empty, Flash, PageHeader, btnGhost, inputCls, tdCls, thCls } from '@/components/ui'
@@ -118,7 +119,9 @@ export default async function PurchasesPage({
                     </td>
                     <td className={`${tdCls} text-muted`}>{r.reason}</td>
                     <td className={`${tdCls} text-xs text-muted`}>{formatDate(r.needed_by)}</td>
-                    <td className={`${tdCls} num`}>{r.estimated_amount !== null ? formatMoney(Number(r.estimated_amount), locale) : <span className="text-faint">—</span>}</td>
+                    <td className={`${tdCls} num`}>{r.estimated_amount !== null ? formatMoney(Number(r.estimated_amount), locale) : <span className="text-faint">—</span>}
+                        {r.estimated_amount !== null && <AmountWords amount={Number(r.estimated_amount)} locale={locale} />}
+                      </td>
                     <td className={tdCls}>
                       <RequestStatusPill status={r.status} t={t} />
                     </td>
@@ -158,9 +161,12 @@ export default async function PurchasesPage({
                     </td>
                     <td className={tdCls}>{o.supplier_name}</td>
                     <td className={`${tdCls} text-muted`}>{o.project_name}</td>
-                    <td className={`${tdCls} num font-semibold`}>{formatMoney(Number(o.total_ttc), locale)}</td>
-                    <td className={`${tdCls} num text-muted`}>{formatMoney(Number(o.invoiced_ttc), locale)}</td>
-                    <td className={`${tdCls} num text-muted`}>{formatMoney(Number(o.paid), locale)}</td>
+                    <td className={`${tdCls} num font-semibold`}>{formatMoney(Number(o.total_ttc), locale)}
+                    <AmountWords amount={Number(o.total_ttc)} locale={locale} /></td>
+                    <td className={`${tdCls} num text-muted`}>{formatMoney(Number(o.invoiced_ttc), locale)}
+                    <AmountWords amount={Number(o.invoiced_ttc)} locale={locale} /></td>
+                    <td className={`${tdCls} num text-muted`}>{formatMoney(Number(o.paid), locale)}
+                    <AmountWords amount={Number(o.paid)} locale={locale} /></td>
                     <td className={tdCls}>
                       <OrderStatusPill status={o.status} t={t} />
                     </td>

@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import { Empty, Field, Pill, btnGhost, inputCls, tdCls, thCls, type Tone } from '@/components/ui'
 import { uploadProjectDocumentAction } from '@/lib/actions/expenses'
 import { DOCUMENT_KINDS, type BudgetStatus } from '@/lib/budget'
@@ -41,7 +42,8 @@ export function BudgetBar({ status }: { status: BudgetStatus }) {
 export type BudgetTableRow = { key: string; label: string; status: BudgetStatus; action?: React.ReactNode }
 
 export function BudgetTable({ rows, total, locale, t }: { rows: BudgetTableRow[]; total: BudgetStatus; locale: Locale; t: Dict }) {
-  const money = (n: number, cls = '') => <td className={`${tdCls} num ${cls}`}>{formatMoney(n, locale)}</td>
+  const money = (n: number, cls = '') => <td className={`${tdCls} num ${cls}`}>{formatMoney(n, locale)}
+  <AmountWords amount={n} locale={locale} /></td>
   const line = (label: React.ReactNode, s: BudgetStatus, key: string, strong = false, action?: React.ReactNode) => (
     <tr key={key} className={strong ? 'bg-canvas font-bold' : ''}>
       <td className={tdCls}>

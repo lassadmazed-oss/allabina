@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import PublicHeader from '@/components/PublicHeader'
 import Steps from '@/components/Steps'
-import { btnGhost, btnPrimary } from '@/components/ui'
+import { btnPrimary } from '@/components/ui'
 import { getSession } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
 
@@ -36,11 +36,8 @@ export default async function HowItWorksPage({ params }: { params: Promise<{ loc
         </div>
 
         <div className="mt-8 flex flex-wrap gap-2">
-          <Link href={`/${locale}/simulateur`} className={btnPrimary}>
-            {t.site.heroCta}
-          </Link>
-          {/* الحساب وقت «ابعثلنا» (20/11/2026): الطريق يبدا من «ابدأ مشروعك»، لا من التسجيل */}
-          <Link href={`/${locale}/commencer`} className={btnGhost}>
+          {/* مسار واحد (21/11/2026): الكلفة والاختيارات خطوتان داخل «ابدأ مشروعك»؛ والحساب وقت «ابعثلنا» */}
+          <Link href={`/${locale}/commencer`} className={btnPrimary}>
             {t.journey.title}
           </Link>
         </div>

@@ -1,0 +1,175 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { ar } from '@/lib/i18n/ar'
+import { fr } from '@/lib/i18n/fr'
+import { JOURNEY_STEPS, cleanCarried, decodeCarried, encodeCarried, journeySteps, simulatorQuery } from '@/lib/journey'
+import { AREA_MAX, FLOORS_MAX } from '@/lib/simulator'
+import { PLAN_WORK_KINDS } from '@/lib/work-kinds'
+
+/**
+ * مسار واحد — صاحب المشروع، 21/11/2026: «المسار اللي عندنا موجود توّا نحبّ نرجّعو مسار واحد … مش احسب
+ * الكلفة وحدها، واختار ما يدخل لدارك وحدها، وابدأ مشروعك وحدها. لا، مسار واحد: ابدأ مشروعك». وبعد
+ * التقدير: «نلقاو هنا عدّل المعطيات ولا نوع آخر. كيفاش باش يدخل في الأكسيون؟».
+ */
+
+const read = (file: string) => readFileSync(file, 'utf8')
+const HOME = read('app/[locale]/page.tsx')
+const HEADER = read('components/PublicHeader.tsx')
+const START = read('app/[locale]/commencer/page.tsx')
+const SIM = read('app/[locale]/simulateur/page.tsx')
+const CATALOGUE = read('app/[locale]/choix/page.tsx')
+const BOARD_ACTIONS = read('lib/actions/board.ts')
+
+describe('باب واحد: «ابدأ مشروعك»', () => {
+  it('الصفحة الأولى: فعلٌ واحد في الأعلى، وتحته الطريق', () => {
+    const hero = HOME.slice(HOME.indexOf('<div id="hero-actions"'), HOME.indexOf('{heroImage && featured && ('))
+    expect(hero).toContain('<Link id="hero-start" href={deposit}')
+    expect(hero).not.toContain('/simulateur')
+    expect(hero).not.toContain('/choix')
+    expect(hero).toContain('{t.journey.trail.map((step, i) => (')
+    for (const dict of [ar, fr]) expect(dict.journey.trail.length).toBe(4)
+  })
+
+  it('الرأس والورقة والشريط السفلي: لا «المحاكي» ولا «الاختيارات» وحدهما', () => {
+    expect(HEADER).not.toContain("href={to('/simulateur')}")
+    expect(HEADER).not.toContain("href={to('/choix')}")
+    expect(HEADER).not.toMatch(/\{ href: to\('\/(simulateur|choix)'\)/)
+    expect(HEADER).toContain("<Link href={to('/commencer')}")
+    // الباب يبقى معلَّماً في خطوتيه
+    expect(read('components/AppNav.tsx')).toContain('for (const path of [href.split(\'?\')[0], ...also]) {')
+    expect(read('app/[locale]/citoyen/(espace)/layout.tsx')).toContain("{ href: `/${locale}/commencer`, label: t.journey.title, icon: 'helmet', short: t.app.tabStart },")
+  })
+
+  it('الصفحات الجانبية تبعث إلى «ابدأ مشروعك»، لا إلى محاكٍ بلا نوع', () => {
+    for (const page of ['comment-ca-marche', 'contact', 'modeles', 'offres', 'partenaires/[ref]', 'presentation', 'realisations', 'realisations/[slug]']) {
+      const src = read(`app/[locale]/${page}/page.tsx`)
+      expect(src, page).not.toContain('href={`/${locale}/simulateur`}')
+      expect(src, page).toContain('href={`/${locale}/commencer`}')
+    }
+  })
+
+  it('كلّ الأنواع في شبكة واحدة: بناء، سور، تهيئة، عمارة، مصنع، توسعة، بناء موجود', () => {
+    expect(START).toContain('<ul id="project-kinds"')
+    expect(START).toContain('...WORK_KINDS.map((k) => ({ key: k, href: `/${locale}/simulateur?kind=${k}`')
+    expect(START).toContain('...PLAN_WORK_KINDS.map((k) => ({ key: k, href: `${path}?type=${k}`')
+    expect(START).not.toMatch(/groupCalc|id="calc-kinds"|id="plan-kinds"/)
+    expect(START).toContain('{x.calc ? j.tagCalc : j.tagPlan}')
+  })
+})
+
+describe('شريط الخطوات نفسه في المسار كلّه', () => {
+  it('خطوات كلّ نوع', () => {
+    expect(journeySteps(null)).toEqual(['project', 'data', 'estimate', 'choices', 'send'])
+    expect(journeySteps('construction')).toEqual(['project', 'data', 'estimate', 'choices', 'send'])
+    expect(journeySteps('amenagement')).toEqual(['project', 'data', 'estimate', 'choices', 'send'])
+    // السور بلا اختيارات؛ وما على البلان ملخّص ثمّ «ابعثلنا»
+    expect(journeySteps('cloture')).toEqual(['project', 'data', 'estimate', 'send'])
+    for (const k of PLAN_WORK_KINDS) expect(journeySteps(k), k).toEqual(['project', 'data', 'recap', 'send'])
+  })
+
+  it('لكلّ خطوة اسمها بالعربية والفرنسية', () => {
+    for (const dict of [ar, fr]) for (const step of JOURNEY_STEPS) expect(dict.journey.steps[step], step).toBeTruthy()
+    for (const dict of [ar, fr]) expect(dict.app.tabStart.length).toBeLessThanOrEqual(11)
+  })
+
+  it('«ابدأ مشروعك»، المحاكي، الكاتالوج و«مشروعي»: نفس المكوّن', () => {
+    expect(START).toContain('<JourneySteps t={t} steps={steps} current="project" />')
+    expect(START).toContain('<JourneySteps t={t} steps={steps} current="data" hrefs={{ project: path }} />')
+    expect(START).toContain('<JourneySteps t={t} steps={steps} current="recap" hrefs={{ project: path, data: editHref }} />')
+    expect(SIM).toContain("current={view === 'form' ? 'data' : 'estimate'} hrefs={{ project: start, data: view === 'result' ? editHref : null }} />")
+    expect(CATALOGUE).toContain('current="choices"')
+    expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).toContain('current="send"')
+    // المحاكي لم يعد يحمل قاموس خطواته
+    expect('steps' in (ar.works as Record<string, unknown>)).toBe(false)
+  })
+})
+
+describe('«كيفاش باش يدخل في الأكسيون؟» — الخطوة الجاية بعد التقدير', () => {
+  it('الزرّ تحت الرقم مباشرة وفي آخر الشاشة، باسم ما يفعله', () => {
+    const house = SIM.slice(SIM.indexOf('<p id="sim-range"'), SIM.indexOf('<ol id="sim-stages"'))
+    expect(house).toContain("{choicesButton(houseFields, t.journey.nextChoices, 'sim-next')}")
+    expect(house).toContain('{t.journey.nextLabel}')
+    const bottom = SIM.slice(SIM.indexOf('<div id="sim-actions"'))
+    // الخطوة الجاية قبل «عدّل المعطيات» و«نوع آخر»
+    expect(bottom.indexOf("'sim-next-bottom'")).toBeGreaterThan(0)
+    expect(bottom.indexOf("'sim-next-bottom'")).toBeLessThan(bottom.indexOf('{w.edit}'))
+    expect(bottom).toContain('<Link href={start} className={`${btnGhost} min-h-12`}>')
+    // الكلمة اختارها صاحب المشروع (21/11/2026): «اختار التشطيبات» — على الزرّ، في الشريط، وفي طريق الصفحة الأولى
+    expect(ar.journey.nextChoices).toBe('اختار التشطيبات')
+    expect(ar.journey.steps.choices).toBe('التشطيبات')
+    for (const dict of [ar, fr]) {
+      expect(dict.journey.nextChoicesShop).toBe(dict.journey.nextChoices)
+      expect(dict.journey.trail[2]).toContain(dict.journey.steps.choices.toLowerCase())
+    }
+  })
+
+  it('السور: الخطوة الجاية «ابعثلنا»؛ والمحلّ: اختياراته', () => {
+    const fence = SIM.slice(SIM.indexOf("{kind === 'cloture' && lengthOk && ("), SIM.indexOf("{kind === 'amenagement' && space && surfaceOk && ("))
+    expect(fence).toContain('<Link id="sim-next" href={citizen ? clotureRequest : viaSignup(clotureRequest)}')
+    const shop = SIM.slice(SIM.indexOf("{kind === 'amenagement' && space && surfaceOk && ("), SIM.indexOf('<div id="sim-actions"'))
+    expect(shop).toContain("{choicesButton(shopFields, t.journey.nextChoicesShop, 'sim-next')}")
+  })
+})
+
+describe('دار الزائر لا تضيع بين التقدير والاختيارات', () => {
+  it('ما يُحمل: نفس حدود لوحة «مشروعي»', () => {
+    expect(cleanCarried({ housing_type: 'maison', area_m2: '120', floors: '1', construction_method: 'bloc' })).toEqual({ work_kind: 'construction', housing_type: 'maison', area_m2: 120, floors: 1, construction_method: 'bloc', space_kind: null })
+    // الدوبلكس طابقان على الأقلّ
+    expect(cleanCarried({ housing_type: 'duplex', area_m2: '180', floors: '1' })?.floors).toBe(2)
+    // تهيئة محلّ: نوعه 'autre'، طابق واحد، ونوع المحلّ واجب
+    expect(cleanCarried({ work_kind: 'amenagement', space_kind: 'cafe', housing_type: 'villa', area_m2: '90', floors: '4' })).toEqual({ work_kind: 'amenagement', housing_type: 'autre', area_m2: 90, floors: 1, construction_method: '', space_kind: 'cafe' })
+    expect(cleanCarried({ work_kind: 'amenagement', space_kind: 'x', area_m2: '90' })).toBeNull()
+    // ما لا يصلح لا يُحمل
+    expect(cleanCarried({ housing_type: 'chateau', area_m2: '120', floors: '1' })).toBeNull()
+    expect(cleanCarried({ housing_type: 'maison', area_m2: String(AREA_MAX + 1), floors: '1' })).toBeNull()
+    expect(cleanCarried({ housing_type: 'maison', area_m2: '120', floors: String(FLOORS_MAX + 1) })).toBeNull()
+    expect(cleanCarried({ housing_type: 'maison', area_m2: '120', floors: '1', construction_method: '<script>' })?.construction_method).toBe('')
+  })
+
+  it('الكعكة تُقرأ بنفس الفحص: لا ثمن فيها، وما عُبث به يُرمى', () => {
+    const project = cleanCarried({ housing_type: 'villa', area_m2: '220', floors: '2', construction_method: 'traditionnel' })
+    expect(project).not.toBeNull()
+    expect(decodeCarried(encodeCarried(project!))).toEqual(project)
+    expect(Object.keys(project!).sort()).toEqual(['area_m2', 'construction_method', 'floors', 'housing_type', 'space_kind', 'work_kind'])
+    for (const junk of [undefined, '', 'x', '[]', '{"housing_type":"maison","area_m2":-5,"floors":1}', 'a'.repeat(500)]) expect(decodeCarried(junk), String(junk)).toBeNull()
+    const carry = read('lib/journey-carry.ts')
+    expect(carry).toContain("{ httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: THIRTY_DAYS }")
+  })
+
+  it('رابط التقدير يُبنى من المشروع', () => {
+    expect(simulatorQuery({ work_kind: 'construction', housing_type: 'maison', area_m2: 120, floors: 1, construction_method: 'bloc', space_kind: null })).toBe('kind=construction&type=maison&area=120&floors=1&method=bloc')
+    expect(simulatorQuery({ work_kind: 'amenagement', housing_type: 'autre', area_m2: 90, floors: 1, space_kind: 'cafe' })).toBe('kind=amenagement&espace=cafe&surface=90')
+  })
+
+  it('العملية: الزائر لا يكتب في القاعدة، والحريف يُحال إلى العملية المحروسة', () => {
+    const body = BOARD_ACTIONS.slice(BOARD_ACTIONS.indexOf('export async function startChoicesAction('), BOARD_ACTIONS.indexOf('/** يفتح اللوحة أو يحدّث معطيات الدار'))
+    expect(body).toContain("if (session?.kind === 'citizen') return saveBoardAction(form)")
+    expect(body).toContain('if (project) await writeCarried(project)')
+    expect(body).not.toMatch(/sb\(\)|audit\(/)
+    // لا عنوان من النموذج: الوجهة الكاتالوج وحده
+    expect(body).toContain('redirect(`/${locale}/choix`)')
+    expect(body).not.toMatch(/str\(form, '(next|back|then)'\)/)
+  })
+
+  it('لوحته تُفتح بداره هو حين يعمل حسابه، والكعكة تُمحى', () => {
+    const ensure = BOARD_ACTIONS.slice(BOARD_ACTIONS.indexOf('async function ensureDraft('), BOARD_ACTIONS.indexOf('export async function startChoicesAction('))
+    expect(ensure).toContain('const carried = await readCarried()')
+    expect(ensure).toContain('details_confirmed: true,')
+    expect(ensure).toContain('if (carried) await clearCarried()')
+    // طريقة البناء: رمز طريقة مفعَّلة، لا ما كُتب في الكعكة كما هو
+    expect(ensure).toContain('pickMethod(await getConstructionMethods(), carried.construction_method)')
+  })
+
+  it('الكاتالوج يعرض مشروعه فوق — ومن وصل بلا مشروع يُدعى إلى «ابدأ مشروعك»', () => {
+    expect(CATALOGUE).toContain('const project = draft ? draft.project : !session || (isCitizen && !board) ? await readCarried() : null')
+    expect(CATALOGUE).toContain('<section id="journey-project"')
+    expect(CATALOGUE).toContain('<p id="journey-start"')
+    // الكلفة الكلّية من لوحته المحسوبة في الخادم، لا من الكعكة
+    expect(CATALOGUE).toContain('formatMoney(draft.totals.total, locale)')
+  })
+
+  it('سياسة الخصوصية تذكر الكعكة الثانية', () => {
+    expect(ar.legal.cookies).toContain('كعكتان')
+    expect(fr.legal.cookies).toContain('Deux cookies')
+  })
+})

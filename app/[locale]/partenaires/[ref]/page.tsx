@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import AmountWords from '@/components/AmountWords'
 import { notFound } from 'next/navigation'
 import ModelCard from '@/components/ModelCard'
 import PartnerLogo from '@/components/PartnerLogo'
@@ -172,6 +173,7 @@ export default async function PartnerPage({
                             <span className="block px-2 text-sm font-semibold text-ink">{a.name}</span>
                             <span className="block px-2 pb-2 text-sm">
                               <span className="num font-bold text-gold">{formatMoney(a.price, locale)}</span> <span className="text-xs text-muted">{t.choices.unit[a.quantity_mode]}</span>
+                              <AmountWords amount={a.price} locale={locale} />
                             </span>
                           </Link>
                           <div className="mt-auto px-2 pb-2">
@@ -298,8 +300,8 @@ export default async function PartnerPage({
             </form>
             {kind === 'financing' && <p className="mt-3 text-xs leading-6 text-faint">{t.bank.notAdvice}</p>}
             <div className="mt-4 border-t border-line pt-3">
-              <Link href={`/${locale}/simulateur`} className={btnGhost}>
-                {t.site.heroCta}
+              <Link href={`/${locale}/commencer`} className={btnGhost}>
+                {t.journey.title}
               </Link>
             </div>
           </aside>

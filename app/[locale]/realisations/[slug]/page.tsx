@@ -175,7 +175,7 @@ export default async function StoryPage({ params }: { params: Promise<{ locale: 
           <section className="mt-8 rounded-2xl bg-brand-deep px-5 py-8 text-center text-white sm:px-8">
             <h2 className="display text-xl font-bold sm:text-2xl">{t.stories.ctaTitle}</h2>
             <p className="mx-auto mt-2 max-w-xl text-sm text-white/80">{t.stories.ctaLede}</p>
-            <Link href={`/${locale}/simulateur`} className={`${btnGold} mt-5 min-h-12 px-6 text-base`}>
+            <Link href={`/${locale}/commencer`} className={`${btnGold} mt-5 min-h-12 px-6 text-base`}>
               {t.stories.cta}
             </Link>
           </section>

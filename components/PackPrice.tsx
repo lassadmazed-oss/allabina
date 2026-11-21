@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import { formatMoney } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 import { periodPrice, type Pack } from '@/lib/partners'
@@ -21,6 +22,8 @@ export default function PackPrice({ pack, annualRate, locale, t, large = false }
         <>
           <p className={large ? 'mt-2' : 'mt-1'}>
             <span className={big}>{formatMoney(pack.monthly_price, locale)}</span> <span className={unit}>{p.perMonth}</span>
+            {/* «أيّ رقم، تحت منه … بلسان القلم» (21/11/2026) */}
+            <AmountWords amount={pack.monthly_price} locale={locale} />
           </p>
           {year !== null && (
             <p className="pack-year text-sm text-ink">
@@ -30,6 +33,7 @@ export default function PackPrice({ pack, annualRate, locale, t, large = false }
                   {s.insteadOf} <span className="num line-through">{formatMoney(twelve, locale)}</span>
                 </span>
               )}
+              <AmountWords amount={year} locale={locale} />
             </p>
           )}
         </>
@@ -37,6 +41,7 @@ export default function PackPrice({ pack, annualRate, locale, t, large = false }
         year !== null && (
           <p className={large ? 'mt-2' : 'mt-1'}>
             <span className={big}>{formatMoney(year, locale)}</span> <span className={unit}>{s.perYear}</span>
+            <AmountWords amount={year} locale={locale} />
           </p>
         )
       )}

@@ -64,15 +64,29 @@ export function Sheet({ id, title, closeLabel, children }: { id: string; title: 
   )
 }
 
-export type Tab = { href: string; label: string; icon: IconName; badge?: number; /** الباب مفتوح على هذا المسار وحده، لا على ما تحته (الصفحة الأولى) */ exact?: boolean }
+export type Tab = {
+  href: string
+  label: string
+  icon: IconName
+  badge?: number
+  /** الباب مفتوح على هذا المسار وحده، لا على ما تحته (الصفحة الأولى) */
+  exact?: boolean
+  /** مسارات أخرى تُعلِّم هذا الباب: خطوات «ابدأ مشروعك» (المحاكي، الكاتالوج) */
+  also?: string[]
+}
 
 /** أطول مسار مطابق هو المفتوح: «/ar» لا يبتلع «/ar/choix» */
 function activeTab(pathname: string, tabs: Tab[]): string | null {
   let best: string | null = null
-  for (const { href, exact } of tabs) {
-    const path = href.split('?')[0]
-    const on = exact ? pathname === path : pathname === path || pathname.startsWith(`${path}/`)
-    if (on && (!best || path.length > best.split('?')[0].length)) best = href
+  let length = 0
+  for (const { href, exact, also = [] } of tabs) {
+    for (const path of [href.split('?')[0], ...also]) {
+      const on = exact ? pathname === path : pathname === path || pathname.startsWith(`${path}/`)
+      if (on && path.length > length) {
+        best = href
+        length = path.length
+      }
+    }
   }
   return best
 }

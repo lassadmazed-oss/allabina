@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ProjectDocuments, RequestStatusPill } from '@/components/gestion'
@@ -222,6 +223,9 @@ export default async function PurchaseRequestPage({
           <div>
             <dt className="text-xs text-muted">{t.purchases.estimated}</dt>
             <dd className="num text-lg font-bold text-brand">{formatMoney(estimated, locale)}</dd>
+            <dd className="basis-full text-end">
+              <AmountWords amount={estimated} locale={locale} />
+            </dd>
             {pricing.unpriced > 0 && (
               <dd className="text-xs text-warn">
                 {formatNumber(pricing.unpriced)} {t.purchases.unpriced}
@@ -232,6 +236,9 @@ export default async function PurchaseRequestPage({
             <div>
               <dt className="text-xs text-muted">{t.purchases.lotRemaining}</dt>
               <dd className={`num text-lg font-bold ${budget.status.remaining < 0 ? 'text-bad' : ''}`}>{formatMoney(budget.status.remaining, locale)}</dd>
+              <dd className="basis-full text-end">
+                <AmountWords amount={budget.status.remaining} locale={locale} />
+              </dd>
             </div>
           )}
         </dl>
@@ -327,12 +334,15 @@ export default async function PurchaseRequestPage({
                           <>
                             {formatMoney(price.price, locale)}{' '}
                             <Pill tone={price.origin === 'reference' ? 'gold' : 'gray'}>{(t.estimates.origin as Record<string, string>)[price.origin]}</Pill>
+                            <AmountWords amount={price.price} locale={locale} />
                           </>
                         ) : (
                           <Pill tone="amber">{t.materials.noReference}</Pill>
                         )}
                       </td>
-                      <td className={`${tdCls} num font-semibold`}>{price ? formatMoney(price.amount, locale) : '—'}</td>
+                      <td className={`${tdCls} num font-semibold`}>{price ? formatMoney(price.amount, locale) : '—'}
+                        {price && <AmountWords amount={price.amount} locale={locale} />}
+                      </td>
                       {editable && (
                         <td className={tdCls}>
                           <form action={deleteRequestItemAction}>
@@ -454,7 +464,8 @@ export default async function PurchaseRequestPage({
                     </td>
                     {quote ? (
                       <>
-                        <td className={`${tdCls} num font-bold text-brand`}>{formatMoney(total, locale)}</td>
+                        <td className={`${tdCls} num font-bold text-brand`}>{formatMoney(total, locale)}
+                        <AmountWords amount={total} locale={locale} /></td>
                         <td className={`${tdCls} num ${covered < items.length ? 'font-semibold text-warn' : ''}`}>{ltr(`${covered} / ${items.length}`)}</td>
                         <td className={`${tdCls} whitespace-nowrap`}>
                           {quote.delivery_days !== null ? (

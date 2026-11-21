@@ -130,9 +130,11 @@ describe('الصفحات العمومية: رأس قصير، خمسة أبواب
     expect(HEADER).toContain('<TabBar tabs={tabs} label={a.tabs} />')
   })
 
-  it('الأبواب خمسة: الرئيسية، الكلفة، الاختيارات، النماذج، وحسابه أو الدخول', () => {
+  it('الأبواب أربعة: الرئيسية، مشروعك (مسار واحد، 21/11/2026)، النماذج، وحسابه أو الدخول', () => {
     const tabs = HEADER.slice(HEADER.indexOf('const tabs: Tab[] = ['), HEADER.indexOf('// الورقة:'))
-    expect(tabs.match(/icon: '\w+'/g)).toEqual(["icon: 'home'", "icon: 'calc'", "icon: 'choices'", "icon: 'plan'", "icon: 'user'", "icon: 'user'"])
+    expect(tabs.match(/icon: '\w+'/g)).toEqual(["icon: 'home'", "icon: 'helmet'", "icon: 'plan'", "icon: 'user'", "icon: 'user'"])
+    // الكلفة والاختيارات خطوتان داخل «ابدأ مشروعك»: لا باب لكلّ واحدة، والباب يبقى معلَّماً فيهما
+    expect(tabs).toContain("{ href: to('/commencer'), label: a.tabStart, icon: 'helmet', also: [to('/simulateur'), to('/choix')] },")
     expect(tabs).toContain("{ href: to(''), label: a.tabHome, icon: 'home', exact: true },")
     expect(tabs).toContain("session ? { href: homeOf(session, locale), label: a.tabAccount, icon: 'user' } : { href: to('/connexion'), label: a.tabLogin, icon: 'user' },")
   })
@@ -141,9 +143,13 @@ describe('الصفحات العمومية: رأس قصير، خمسة أبواب
     const groups = HEADER.slice(HEADER.indexOf('const groups:'), HEADER.indexOf("const link = '"))
     expect(groups.match(/title: a\.\w+/g)).toEqual(['title: a.groupBuild', 'title: a.groupDiscover', 'title: a.groupPros'])
     const linked = [...groups.matchAll(/to\('(\/[a-z/-]+)'\)/g)].map((x) => x[1])
-    // كلّ صفحة عمومية لها مجلّد — ما عدا التتبّع (رابط خاصّ) والعروض السكنية (مخبّاة بكلمته، 21/11/2026) — تُفتح من الورقة
-    const folders = readdirSync('app/[locale]').filter((name) => statSync(`app/[locale]/${name}`).isDirectory() && !['admin', 'citoyen', 'fournisseur', 'connexion', 'interdit', 'projet', 'offres'].includes(name))
+    // كلّ صفحة عمومية لها مجلّد — ما عدا التتبّع (رابط خاصّ)، العروض السكنية (مخبّاة بكلمته، 21/11/2026)،
+    // والمحاكي والكاتالوج (خطوتان داخل «ابدأ مشروعك»: «مسار واحد»، 21/11/2026) — تُفتح من الورقة
+    const folders = readdirSync('app/[locale]').filter((name) => statSync(`app/[locale]/${name}`).isDirectory() && !['admin', 'citoyen', 'fournisseur', 'connexion', 'interdit', 'projet', 'offres', 'simulateur', 'choix'].includes(name))
     expect(linked).not.toContain('/offres')
+    expect(linked).not.toContain('/simulateur')
+    expect(linked).not.toContain('/choix')
+    expect(linked).toContain('/commencer')
     for (const folder of folders) expect(linked, folder).toContain(`/${folder}`)
     expect(linked).toContain('/fournisseur/inscription')
   })
@@ -159,9 +165,9 @@ describe('الصفحات العمومية: رأس قصير، خمسة أبواب
   it('تسميات الأبواب قصيرة: خمسٌ في عرض هاتف صغير', () => {
     for (const dict of [ar, fr]) {
       const a = dict.app
-      for (const label of [a.tabHome, a.tabCost, a.tabChoices, a.tabModels, a.tabAccount, a.tabLogin, a.more, ...Object.values(a.short)]) expect(label.length, label).toBeLessThanOrEqual(11)
+      for (const label of [a.tabHome, a.tabStart, a.tabModels, a.tabAccount, a.tabLogin, a.more, ...Object.values(a.short)]) expect(label.length, label).toBeLessThanOrEqual(11)
     }
-    for (const icon of ['home', 'calc', 'choices', 'plan', 'user', 'more', 'menu', 'close'] as const) expect(ICON_NAMES).toContain(icon)
+    for (const icon of ['home', 'helmet', 'calc', 'choices', 'plan', 'user', 'more', 'menu', 'close'] as const) expect(ICON_NAMES).toContain(icon)
   })
 })
 
@@ -185,7 +191,7 @@ describe('الفضاءات (المواطن، المزوّد، الإدارة) ع
 
   it('فضاء المواطن: صفحاته الخمس هي الأبواب الخمسة، بأيقوناتها', () => {
     const layout = read('app/[locale]/citoyen/(espace)/layout.tsx')
-    expect(layout.match(/icon: '(\w+)'/g)).toEqual(["icon: 'file'", "icon: 'home'", "icon: 'plus'", "icon: 'calc'", "icon: 'user'"])
+    expect(layout.match(/icon: '(\w+)'/g)).toEqual(["icon: 'file'", "icon: 'home'", "icon: 'plus'", "icon: 'helmet'", "icon: 'user'"])
   })
 })
 
