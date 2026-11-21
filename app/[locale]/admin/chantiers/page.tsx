@@ -46,7 +46,7 @@ export default async function SitesPage({
             {waiting.map((s) => (
               <li key={s.id}>
                 <Link href={`${base}/${s.id}#rapports`} className="flex items-center justify-between gap-3 rounded-lg border border-line px-4 py-3 transition hover:border-brand">
-                  <span className="min-w-0 truncate text-sm font-medium">{s.name}</span>
+                  <span className="min-w-0 text-sm font-medium break-words">{s.name}</span>
                   <span className="num display text-xl font-extrabold text-gold">{formatNumber(s.toValidate)}</span>
                 </Link>
               </li>

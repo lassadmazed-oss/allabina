@@ -118,7 +118,7 @@ export default async function MaterialsPage({
       <Flash ok={sp.ok} err={sp.err} t={t} />
 
       <Card className="mb-4">
-        <form className="grid gap-3 sm:grid-cols-[1fr_14rem_12rem_auto]">
+        <form className="grid gap-3 @2xl:grid-cols-[1fr_14rem_12rem_auto]">
           <input id="f-q" name="q" defaultValue={q} placeholder={t.materials.searchPlaceholder} className={inputCls} />
           <select id="f-cat" name="cat" defaultValue={cat} className={inputCls}>
             <option value="">{t.materials.anyCategory}</option>

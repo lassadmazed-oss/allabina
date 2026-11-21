@@ -198,9 +198,10 @@ export default async function PacksAdminPage({
                         <Pill tone={kindTone[kind]}>{p.fuKinds[kind]}</Pill>
                         <span className="num text-xs text-muted">{formatQuantity(rows.length)}</span>
                       </h3>
-                      <ul id={kind === 'requested' ? 'pack-requests' : undefined} className="grid gap-2">
+                      {/* حسب عرض الصفحة لا عرض الشاشة: القائمة تتكبّر وتتصغّر (21/11/2026) */}
+                      <ul id={kind === 'requested' ? 'pack-requests' : undefined} className="@container grid gap-2">
                         {rows.map((r) => (
-                          <li key={r.id} className="grid gap-2 rounded-lg border border-line p-3 text-sm lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-center">
+                          <li key={r.id} className="grid gap-2 rounded-lg border border-line p-3 text-sm @2xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] @2xl:items-center">
                             <div className="min-w-0">
                               <p>
                                 <Link href={`/${locale}/admin/fournisseurs/${r.id}#pack`} className="font-semibold text-brand underline-offset-4 hover:underline">
@@ -426,14 +427,22 @@ export default async function PacksAdminPage({
                   </p>
                 )}
               </div>
-              {canManage && (
-                <form action={sendTestEmailAction}>
-                  <input type="hidden" name="locale" value={locale} />
-                  <button type="submit" className={`${btnGhost} ${btnSmall}`}>
-                    {p.emTest}
-                  </button>
-                </form>
-              )}
+              <div className="flex flex-wrap gap-2">
+                {/* الإيميلات عندها شاشتها: كلّ دور وإيميلو، وتجربة لأيّ عنوان (21/11/2026) */}
+                {session.permissions.has('users.manage') && (
+                  <Link href={`/${locale}/admin/emails`} className={`${btnGhost} ${btnSmall}`}>
+                    {t.mailbox.title}
+                  </Link>
+                )}
+                {canManage && (
+                  <form action={sendTestEmailAction}>
+                    <input type="hidden" name="locale" value={locale} />
+                    <button type="submit" className={`${btnGhost} ${btnSmall}`}>
+                      {p.emTest}
+                    </button>
+                  </form>
+                )}
+              </div>
             </div>
             {outbox.length === 0 ? (
               <Empty>{p.emEmpty}</Empty>

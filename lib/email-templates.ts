@@ -24,6 +24,9 @@ export const EMAIL_KINDS = [
   'notify.team',
   'notify.client',
   'notify.partner',
+  // مكتوب باليد من الإدارة (21/11/2026): الفريق يكتب للحريف أو للشريك من عنوان دوره
+  'direct.client',
+  'direct.partner',
 ] as const
 export type EmailKind = (typeof EMAIL_KINDS)[number]
 export const isEmailKind = (v: string): v is EmailKind => (EMAIL_KINDS as readonly string[]).includes(v)
@@ -60,6 +63,11 @@ export type EmailData = {
   reminder?: 'never' | 'ended' | 'ending'
   /** إشعار: الموضوع، المقدّمة، الملخّص كاملاً، الخطوة الجاية، والرابط */
   notice?: { subject: string; intro: string[]; recap: [string, string][]; next: string[]; link: [string, string] | null }
+  /** الإمضاء تحت الرسالة حين يبعث دور بعينه: «العون التجاري — فريق اللَّبنة». غائب = «فريق اللَّبنة» */
+  signature?: string
+  /** رسالة التجربة: من أنا عنوان خرجت، وإلى من */
+  sentFrom?: string
+  sentTo?: string
 }
 
 type Doc = { subject: string; intro: string[]; recap: [string, string][]; next: string[]; links: [string, string][] }
@@ -145,6 +153,9 @@ const AR: Words = {
   linkPros: 'طلبات المهنيين',
   testSubject: 'رسالة تجربة من منصّة اللَّبنة',
   testIntro: 'هذه رسالة تجربة: إن وصلتك فالإيميل يخدم، والشركاء ستصلهم رسائل اللَّبنة.',
+  sentFrom: 'بُعثت من',
+  sentTo: 'إلى',
+  linkEmails: 'شاشة الإيميلات',
 }
 
 const FR: Words = {
@@ -227,6 +238,9 @@ const FR: Words = {
   linkPros: 'Candidatures',
   testSubject: 'Message de test de la plateforme AL LABINA',
   testIntro: 'Ceci est un message de test : si vous le recevez, l’e-mail fonctionne et les partenaires recevront les messages d’AL LABINA.',
+  sentFrom: 'Envoyé depuis',
+  sentTo: 'À',
+  linkEmails: 'Écran des e-mails',
 }
 
 const WORDS: Record<EmailLocale, Words> = { ar: AR, fr: FR }
@@ -343,10 +357,18 @@ function docOf(kind: EmailKind, locale: EmailLocale, d: EmailData, site: string)
         links: [[w.linkPros, `${base}/admin/candidatures`]],
       }
     case 'team.test':
-      return { subject: w.testSubject, intro: [w.testIntro], recap: [], next: [], links: [[w.linkBoard, `${base}/admin/packs`]] }
+      return {
+        subject: d.sentFrom ? `${w.testSubject} — ${d.sentFrom}` : w.testSubject,
+        intro: [w.testIntro],
+        recap: [...pair(w.sentFrom, d.sentFrom), ...pair(w.sentTo, d.sentTo)],
+        next: [],
+        links: [[w.linkEmails, `${base}/admin/emails`]],
+      }
     case 'notify.team':
     case 'notify.client':
-    case 'notify.partner': {
+    case 'notify.partner':
+    case 'direct.client':
+    case 'direct.partner': {
       const n = d.notice ?? { subject: w.testSubject, intro: [], recap: [], next: [], link: null }
       return { subject: n.subject, intro: n.intro, recap: n.recap, next: n.next, links: n.link ? [n.link] : [] }
     }
@@ -376,6 +398,7 @@ export function renderEmail(kind: EmailKind, locale: EmailLocale, data: EmailDat
   const toTeam = kind.startsWith('team.') || kind === 'notify.team'
   const hello = toTeam ? `${w.hello}،` : `${w.hello} ${data.company}،`
   const greeting = rtl ? hello : hello.replace('،', ',')
+  const signature = data.signature?.trim() || w.team
 
   const text = [
     `${AR.brand} — ${FR.brand}`,
@@ -387,7 +410,7 @@ export function renderEmail(kind: EmailKind, locale: EmailLocale, data: EmailDat
     ...(doc.next.length > 0 ? ['', ...doc.next] : []),
     ...(doc.links.length > 0 ? ['', ...doc.links.map(([label, url]) => `${label}: ${url}`)] : []),
     '',
-    w.team,
+    signature,
     '',
     w.footer,
   ]
@@ -421,7 +444,7 @@ export function renderEmail(kind: EmailKind, locale: EmailLocale, data: EmailDat
     (rows ? `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:4px 0 16px">${rows}</table>` : '') +
     doc.next.map((s) => p(s)).join('') +
     links +
-    p(w.team, 'margin-top:16px;color:#5a6b7b') +
+    p(signature, 'margin-top:16px;color:#5a6b7b') +
     `</div>` +
     `<p style="margin:14px 4px 0;font-size:12px;line-height:1.7;color:#5a6b7b">${richText(w.footer)}</p>` +
     `</div></body></html>`

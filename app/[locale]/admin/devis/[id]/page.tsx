@@ -380,7 +380,7 @@ export default async function EstimatePage({
               </button>
             </form>
           )}
-          <form action={addItemAction} className="grid gap-3 sm:grid-cols-[16rem_1fr_auto] sm:items-end">
+          <form action={addItemAction} className="grid gap-3 @lg:grid-cols-[16rem_1fr_auto] sm:items-end">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="version_id" value={id} />
             <Field label={t.estimates.lot}>

@@ -71,7 +71,7 @@ export default async function CategoriesPage({
       <PageHeader title={t.categories.title} lede={t.categories.lede} />
       <Flash ok={sp.ok} err={sp.err} t={t} />
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_22rem]">
+      <div className="grid gap-5 @3xl:grid-cols-[minmax(0,1fr)_22rem]">
         <Card>
           {tree.length === 0 ? (
             <Empty>{t.categories.empty}</Empty>

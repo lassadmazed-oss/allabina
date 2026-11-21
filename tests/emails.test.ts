@@ -38,8 +38,8 @@ const DATA: EmailData = {
 
 describe('كلّ رسالة تحمل ملخّصها كاملاً، باللغتين', () => {
   it('أحد عشر نوعاً، ولكلٍّ اسمٌ عند الفريق باللغتين — ونفس القائمة في قيد القاعدة', () => {
-    // القيد أُعيدت كتابته يوم زيدت إيميلات الإشعار (21/11/2026): القائمة الجارية في ذاك الترحيل
-    const list = read('supabase/migrations/20261215090000_notifications.sql').match(/email_outbox_kind_check check \(kind in \(([\s\S]*?)\)\)/)
+    // القيد أُعيدت كتابته يوم زيد الإيميل المكتوب باليد (21/11/2026): القائمة الجارية في ذاك الترحيل
+    const list = read('supabase/migrations/20261216090000_emails_roles.sql').match(/email_outbox_kind_check check \(kind in \(([\s\S]*?)\)\)/)
     expect([...list![1].matchAll(/'([a-z_.]+)'/g)].map((m) => m[1]).sort()).toEqual([...EMAIL_KINDS].sort())
     for (const dict of [ar, fr]) for (const kind of EMAIL_KINDS) expect((dict.partners.emKinds as Record<string, string>)[kind], kind).toBeTruthy()
     expect(Object.keys(emailWords('ar')).sort()).toEqual(Object.keys(emailWords('fr')).sort())
@@ -256,11 +256,11 @@ describe('البعث: يُكتب قبل أن يُبعث، ولا يكسر عمل
     expect(SQL).toContain('dedupe_key text unique')
     expect(SQL).toContain('alter table email_outbox enable row level security;')
     // يُكتب أوّلاً، ثمّ يُحاوَل البعث
-    const send = EMAILS.slice(EMAILS.indexOf('export async function sendEmail('), EMAILS.indexOf('// ───────────────────────────────────────────────── من يُراسَل'))
+    const send = EMAILS.slice(EMAILS.indexOf('export async function sendEmailRow('), EMAILS.indexOf('// ───────────────────────────────────────────────── من يُراسَل'))
     expect(send.indexOf(".from('email_outbox')")).toBeLessThan(send.indexOf('await dispatch('))
     expect(send).toContain("error.code === '23505' ? 'duplicate' : 'failed'")
     // لا يرمي خطأً: كلّ شيء داخل try
-    expect(send).toMatch(/try \{[\s\S]*\} catch \{\s*return 'failed'\s*\}/)
+    expect(send).toMatch(/try \{[\s\S]*\} catch \{\s*return \{ outcome: 'failed', id: null \}\s*\}/)
   })
 
   it('غير مهيّأ أو موقوف: «لم تُبعث» بسببها — ولا تُعاد لاحقاً', () => {

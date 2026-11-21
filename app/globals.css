@@ -36,6 +36,35 @@ html {
   scroll-behavior: smooth;
 }
 
+/* حجم الكتابة في الفضاءات (lib/display.ts): كلّ شيء بالـrem فيكبر ويصغر مع بعضو. الدرجة على .space-shell */
+html:has(.space-shell[data-scale='0.85']) {
+  font-size: 85%;
+}
+html:has(.space-shell[data-scale='0.9']) {
+  font-size: 90%;
+}
+html:has(.space-shell[data-scale='0.95']) {
+  font-size: 95%;
+}
+html:has(.space-shell[data-scale='1.05']) {
+  font-size: 105%;
+}
+html:has(.space-shell[data-scale='1.1']) {
+  font-size: 110%;
+}
+html:has(.space-shell[data-scale='1.15']) {
+  font-size: 115%;
+}
+html:has(.space-shell[data-scale='1.2']) {
+  font-size: 120%;
+}
+html:has(.space-shell[data-scale='1.25']) {
+  font-size: 125%;
+}
+html:has(.space-shell[data-scale='1.3']) {
+  font-size: 130%;
+}
+
 body {
   background: var(--color-ground);
   color: var(--color-ink);

@@ -11,6 +11,7 @@ import { countModelProposals } from '@/lib/model-queries'
 import { countReportsToValidate } from '@/lib/site-queries'
 import { getBell } from '@/lib/notification-queries'
 import { countByStage } from '@/lib/pipeline-queries'
+import { cleanDisplay } from '@/lib/display'
 import { sb } from '@/lib/supabase'
 
 export default async function AdminLayout({
@@ -102,6 +103,8 @@ export default async function AdminLayout({
   // ── الإعدادات ──
   const settings = fieldOnly || session.mustChangePassword ? undefined : g.settings
   if (has('users.manage')) items.push({ href: `${base}/utilisateurs`, label: t.nav.users, icon: 'users', group: settings })
+  // كلّ دور وإيميلو، وتجربة لأيّ عنوان (21/11/2026)
+  if (has('users.manage')) items.push({ href: `${base}/emails`, label: t.nav.emails, icon: 'mail', group: settings })
   if (has('audit.read')) items.push({ href: `${base}/journal`, label: t.nav.journal, icon: 'file', group: settings })
   items.push({ href: `${base}/compte`, label: t.nav.account, icon: 'user', group: settings })
 
@@ -111,6 +114,9 @@ export default async function AdminLayout({
   const roleLabel = (roleRows ?? []).map((r) => nameOf(locale, r)).join(' · ')
   // الإشعارات: الجرس والنافذة (21/11/2026)
   const bell = session.mustChangePassword ? null : await getBell(session.userId, t, locale)
+  // «العرض» (21/11/2026): حجم الكتابة وعرض القائمة والصفحة، من حساب صاحبها
+  const { data: prefs } = await sb().from('users').select('display_prefs').eq('id', session.userId).maybeSingle()
+  const display = cleanDisplay(prefs?.display_prefs)
 
   return (
     <Shell
@@ -121,6 +127,7 @@ export default async function AdminLayout({
       userRole={roleLabel}
       items={items}
       bell={bell ? { data: bell, allHref: `${base}/notifications` } : undefined}
+      display={display}
     >
       {children}
     </Shell>

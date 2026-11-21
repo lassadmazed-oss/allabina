@@ -374,7 +374,7 @@ export default async function PurchaseOrderPage({
                     )}
 
                     {canExpense && remaining > 0 && (
-                      <form action={recordPaymentAction} className="mt-3 grid gap-2 border-t border-line pt-3 sm:grid-cols-2 lg:grid-cols-[9rem_8rem_10rem_1fr_auto] lg:items-end">
+                      <form action={recordPaymentAction} className="mt-3 grid gap-2 border-t border-line pt-3 sm:grid-cols-2 @3xl:grid-cols-[9rem_8rem_10rem_1fr_auto] lg:items-end">
                         <input type="hidden" name="locale" value={locale} />
                         <input type="hidden" name="back" value={here} />
                         <input type="hidden" name="invoice_id" value={v.id} />

@@ -179,7 +179,8 @@ describe('الفضاءات (المواطن، المزوّد، الإدارة) ع
 
   it('القائمة الجانبية للحاسوب وحده، والرأس القصير للهاتف وحده', () => {
     expect(SHELL).toContain('<header className="app-bar sticky top-0 z-30 bg-brand text-white lg:hidden">')
-    expect(SHELL).toContain('<aside className="hidden bg-brand text-white lg:sticky lg:top-0 lg:flex')
+    // القائمة تتكبّر وتتصغّر (21/11/2026): عرضها متغيّر، وحاشيتها تتسحب
+    expect(SHELL).toContain('<aside className="relative hidden bg-brand text-white lg:sticky lg:top-0 lg:flex')
   })
 
   it('فضاء المواطن: صفحاته الخمس هي الأبواب الخمسة، بأيقوناتها', () => {
@@ -257,7 +258,7 @@ describe('الشعار: «هاتو نبعثلك اللوجو» — وصل نفس
 
   it('في رأس كلّ صفحة: الرمز بجانب الاسم؛ وعلى الأزرق في مربّع أبيض', () => {
     expect(HEADER.match(/<BrandMark className="h-(8|10) w-auto" \/>/g)?.length).toBe(2)
-    expect(SHELL.match(/<BrandMark tile className="size-(9|11)" \/>/g)?.length).toBe(2)
+    expect(SHELL.match(/<BrandMark tile className="size-(9|11)( shrink-0)?" \/>/g)?.length).toBe(2)
     expect(BRAND).toContain('rounded-lg bg-white p-1')
     // الرمز زينة: الاسم المكتوب بجانبه هو الذي يُقرأ
     expect(BRAND).toContain('alt="" aria-hidden="true"')

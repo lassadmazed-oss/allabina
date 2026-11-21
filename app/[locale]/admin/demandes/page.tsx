@@ -52,7 +52,7 @@ export default async function HousingRequestsPage({
       <Flash ok={sp.ok} err={sp.err} t={t} />
 
       <Card className="mb-4">
-        <form className="grid gap-3 sm:grid-cols-[16rem_auto] sm:justify-start">
+        <form className="grid gap-3 @md:grid-cols-[16rem_auto] sm:justify-start">
           <select id="f-status" name="status" defaultValue={status} aria-label={t.common.status} className={inputCls}>
             <option value="">{t.requests.anyStatus}</option>
             {REQUEST_STATUSES.map((s) => (

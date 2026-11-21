@@ -164,7 +164,7 @@ export function ProjectPurchases({
       )}
 
       {canCreate && (
-        <form action={createRequestAction} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2 lg:grid-cols-[14rem_10rem_1fr_auto] lg:items-end">
+        <form action={createRequestAction} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2 @2xl:grid-cols-[14rem_10rem_1fr_auto] lg:items-end">
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="project_id" value={projectId} />
           <Field label={t.purchases.lot} hint={t.purchases.lotHint}>

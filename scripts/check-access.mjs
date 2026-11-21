@@ -100,6 +100,8 @@ const PAGES = [
   ['/ar/admin/achats', { ...only('direction', 'admin', 'technique', 'achats', 'finance', 'ingenieur'), fournisseur: 'forbidden', anonyme: 'login' }],
   ['/ar/admin/depenses', { ...only('direction', 'admin', 'technique', 'achats', 'finance', 'ingenieur'), fournisseur: 'forbidden', anonyme: 'login' }],
   ['/ar/admin/utilisateurs', { ...only('direction'), fournisseur: 'forbidden', anonyme: 'login' }],
+  // الإيميلات (21/11/2026): كلّ دور وإيميلو والتجربة — لمن يسيّر الحسابات
+  ['/ar/admin/emails', { ...only('direction'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
   ['/ar/admin/journal', { ...only('direction', 'admin', 'finance'), fournisseur: 'forbidden', anonyme: 'login' }],
   ['/ar/fournisseur', { ...only(), fournisseur: 'ok', anonyme: 'login' }],
   ['/ar/fournisseur/produits', { ...only(), fournisseur: 'ok', anonyme: 'login' }],
@@ -134,6 +136,7 @@ const PAGES = [
   ['/ar/admin/materiaux', field('forbidden')],
   ['/ar/admin/depenses', field('forbidden')],
   ['/ar/admin/utilisateurs', field('forbidden')],
+  ['/ar/admin/emails', field('forbidden')],
   ['/ar/fournisseur', field('forbidden')],
   ['/ar/citoyen', field('forbidden')],
   // قصص النجاح عمومية

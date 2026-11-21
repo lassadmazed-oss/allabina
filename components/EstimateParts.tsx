@@ -362,7 +362,7 @@ export function ItemEditor({
       <form className="grid gap-3">
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="item_id" value={item.id} />
-        <div className="grid gap-3 sm:grid-cols-[1fr_16rem]">
+        <div className="grid gap-3 @md:grid-cols-[1fr_16rem]">
           <Field label={t.estimates.designation}>
             <input id={`${p}-designation`} name="designation" required minLength={2} maxLength={200} defaultValue={item.designation} className={inputCls} />
           </Field>
@@ -421,7 +421,7 @@ export function ItemEditor({
         </fieldset>
 
         {/* «كل فصل فيه سلعة ويد عاملة» (20/11/2026): سوم السلعة للوحدة × نفس كمّية الشغل */}
-        <fieldset className="grid min-w-0 gap-3 sm:grid-cols-[12rem_1fr] sm:items-end">
+        <fieldset className="grid min-w-0 gap-3 @md:grid-cols-[12rem_1fr] sm:items-end">
           <legend className="mb-1 text-xs font-semibold text-ink-soft">{t.estimates.supply}</legend>
           <Field label={t.estimates.supplyRate}>
             <input
@@ -468,7 +468,7 @@ export function ItemEditor({
           <span className="num pb-2 text-end text-sm font-semibold">{formatMoney(parts.equipment, locale)}</span>
         </fieldset>
 
-        <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
+        <div className="grid gap-3 @md:grid-cols-[10rem_1fr]">
           <Field label={t.estimates.transport}>
             <input id={`${p}-tr`} name="transport_cost" inputMode="decimal" dir="ltr" defaultValue={item.transport_cost ? decimal(item.transport_cost) : ''} className={inputCls} />
           </Field>

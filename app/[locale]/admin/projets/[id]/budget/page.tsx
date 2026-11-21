@@ -189,7 +189,7 @@ export default async function ProjectBudgetPage({
 
       {canBudget && adopted && (
         <Card title={t.budget.reviseTitle} hint={t.budget.reviseHint} className="mt-5">
-          <form action={reviseBudgetAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[16rem_10rem_1fr_auto] lg:items-end">
+          <form action={reviseBudgetAction} className="grid gap-3 sm:grid-cols-2 @2xl:grid-cols-[16rem_10rem_1fr_auto] lg:items-end">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="project_id" value={id} />
             <Field label={t.estimates.lot}>

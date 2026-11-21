@@ -398,7 +398,7 @@ export default async function SitePage({
               {members.map((m) => (
                 <li key={m.user_id} className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2.5">
                   <div className="min-w-0">
-                    <span className="block truncate text-sm font-semibold">{m.full_name}</span>
+                    <span className="block text-sm font-semibold break-words">{m.full_name}</span>
                     <span className="text-xs text-muted">{(t.chantier.siteRoles as Record<string, string>)[m.site_role] ?? m.site_role}</span>
                   </div>
                   {access.manager && (
@@ -422,7 +422,7 @@ export default async function SitePage({
               <form key={u.id} action={addSiteMemberAction} className="grid items-center gap-2 rounded-lg bg-canvas p-2.5 sm:grid-cols-[minmax(0,1fr)_14rem_auto]">
                 {hidden}
                 <input type="hidden" name="user_id" value={u.id} />
-                <span className="truncate text-sm font-semibold">{u.full_name}</span>
+                <span className="min-w-0 text-sm font-semibold break-words">{u.full_name}</span>
                 <select id={`role-${u.id}`} name="site_role" defaultValue={defaultSiteRole(u.roles)} aria-label={t.chantier.siteRole} className={inputCls}>
                   {SITE_ROLES.map((r) => (
                     <option key={r} value={r}>

@@ -70,7 +70,7 @@ export default async function PurchasesPage({
       <Flash ok={sp.ok} err={sp.err} t={t} />
 
       <Card title={t.purchases.requests} hint={t.purchases.newRequestHint}>
-        <form className="mb-4 grid gap-3 sm:grid-cols-[14rem_auto] sm:justify-start">
+        <form className="mb-4 grid gap-3 @md:grid-cols-[14rem_auto] sm:justify-start">
           <select id="f-status" name="status" defaultValue={status} aria-label={t.common.status} className={inputCls}>
             <option value="">{t.common.all}</option>
             {REQUEST_STATUSES.map((s) => (

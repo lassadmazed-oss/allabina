@@ -155,7 +155,7 @@ export default async function UnitsPage({
         )}
 
         {canManage && pairs.length > 0 && (
-          <form action={saveConversionAction} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-[auto_1fr_auto_8rem_auto] sm:items-end">
+          <form action={saveConversionAction} className="mt-4 grid gap-3 border-t border-line pt-4 @xl:grid-cols-[auto_1fr_auto_8rem_auto] sm:items-end">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="back" value={here} />
             <span className="num pb-2 text-sm font-semibold">{formatNumber(1)}</span>

@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import PartnerPackCard from '@/components/PartnerPackCard'
+import { MailHistory, SheetActions, SheetMailResult } from '@/components/MailHistory'
 import { notFound } from 'next/navigation'
 import { PriceStatusPill, PriceTag } from '@/components/price'
 import SupplierFields from '@/components/SupplierFields'
@@ -55,7 +56,7 @@ export default async function SupplierPage({
   searchParams,
 }: {
   params: Promise<{ locale: string; id: string }>
-  searchParams: Promise<{ ok?: string; err?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; mail?: string }>
 }) {
   const { locale: rawLocale, id } = await params
   const locale = toLocale(rawLocale)
@@ -112,12 +113,9 @@ export default async function SupplierPage({
       <PageHeader
         title={supplier.company_name}
         lede={supplier.ref}
-        action={
-          <Link href={base} className={btnGhost}>
-            {t.common.back}
-          </Link>
-        }
+        action={<SheetActions composeHref={`${base}/${id}/email`} backHref={base} canWrite={canManage} t={t} />}
       />
+      <SheetMailResult mail={sp.mail} t={t} />
       <Flash ok={sp.ok} err={sp.err} t={t} />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -261,6 +259,7 @@ export default async function SupplierPage({
           )}
         </Card>
       )}
+      <MailHistory supplierId={id} t={t} />
     </>
   )
 }

@@ -184,8 +184,14 @@ describe('لا معطى لمواطن يصل مزوّداً (§10.3)', () => {
 
   it('صفحات المواطنين كلّها خلف صلاحية المواطنين', () => {
     const pages = [...walk('app/[locale]/admin/citoyens'), ...walk('app/[locale]/admin/demandes')].filter((f) => f.endsWith('page.tsx'))
-    expect(pages.length).toBe(4)
-    for (const f of pages) expect(readFileSync(f, 'utf8'), f).toMatch(/requireStaff\(locale, 'citizens\.read'\)/)
+    expect(pages.length).toBe(5)
+    for (const f of pages) {
+      const src = readFileSync(f, 'utf8')
+      // «ابعث إيميل» (21/11/2026): الشاشة مشتركة مع الشريك، وتطلب صلاحية تسيير الحرفاء
+      if (f.replace(/\\/g, '/').endsWith('/email/page.tsx')) expect(src).toContain('<DirectEmailPage {...props} audience="client" />')
+      else expect(src, f).toMatch(/requireStaff\(locale, 'citizens\.read'\)/)
+    }
+    expect(readFileSync('components/DirectEmailPage.tsx', 'utf8')).toContain("await requireStaff(locale, audience === 'client' ? 'citizens.manage' : 'suppliers.manage')")
   })
 })
 

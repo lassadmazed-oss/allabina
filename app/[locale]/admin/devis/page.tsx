@@ -68,7 +68,7 @@ export default async function EstimatesPage({
       <section id="estimate-settings" className="mb-4">
         <Card title={t.estimates.settingsTitle} hint={t.estimates.settingsHint}>
           {canSet ? (
-            <form action={saveEstimateSettingsAction} className="grid gap-3 sm:grid-cols-[12rem_12rem_auto] sm:items-end">
+            <form action={saveEstimateSettingsAction} className="grid gap-3 @lg:grid-cols-[12rem_12rem_auto] sm:items-end">
               <input type="hidden" name="locale" value={locale} />
               <Field label={t.estimates.marginRate}>
                 <input id="s-margin" name="margin_rate" inputMode="decimal" dir="ltr" required defaultValue={comma(settings?.margin_rate)} className={`${inputCls} num`} />
@@ -91,7 +91,7 @@ export default async function EstimatesPage({
       </section>
 
       <Card className="mb-4">
-        <form className="grid gap-3 sm:grid-cols-[1fr_14rem_auto]">
+        <form className="grid gap-3 @lg:grid-cols-[1fr_14rem_auto]">
           <input id="f-q" name="q" defaultValue={q} placeholder={t.common.search} className={inputCls} />
           <select id="f-status" name="status" defaultValue={status} aria-label={t.common.status} className={inputCls}>
             <option value="">{t.estimates.anyStatus}</option>

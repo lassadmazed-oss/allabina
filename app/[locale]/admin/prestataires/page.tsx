@@ -125,7 +125,7 @@ export default async function ServiceProvidersPage({ params, searchParams }: { p
                 </dl>
 
                 {canManage ? (
-                  <form action={setProviderStatusAction} className="mt-3 grid gap-2 border-t border-line pt-3 sm:grid-cols-[9rem_12rem_1fr_auto_auto] sm:items-end">
+                  <form action={setProviderStatusAction} className="mt-3 grid gap-2 border-t border-line pt-3 @2xl:grid-cols-[9rem_12rem_1fr_auto_auto] sm:items-end">
                     <input type="hidden" name="locale" value={locale} />
                     <input type="hidden" name="id" value={x.id} />
                     <input type="hidden" name="back" value={here} />

@@ -131,7 +131,7 @@ export function ProjectDocuments({
         </ul>
       )}
       {canAdd && (
-        <form action={uploadProjectDocumentAction} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2 lg:grid-cols-[12rem_1fr_1fr_auto] lg:items-end">
+        <form action={uploadProjectDocumentAction} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2 @xl:grid-cols-[12rem_1fr_1fr_auto] lg:items-end">
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="back" value={back} />
           <input type="hidden" name="project_id" value={projectId} />

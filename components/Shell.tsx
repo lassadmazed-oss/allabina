@@ -1,12 +1,14 @@
 import Link from 'next/link'
 import { Sheet, SheetButton, TabBar, type Tab } from '@/components/AppNav'
 import { BrandMark } from '@/components/Brand'
+import DisplaySettings, { SideResizer } from '@/components/DisplaySettings'
 import Icon from '@/components/Icon'
 import NavLinks, { LangSwitch, type NavItem } from '@/components/NavLinks'
 import { BellButton, NotificationCenter } from '@/components/NotificationCenter'
 import { markMyNotificationsReadAction } from '@/lib/actions/notifications'
 import type { BellData } from '@/lib/notification-queries'
 import { logoutAction } from '@/lib/actions/auth'
+import { shellVars, type Display } from '@/lib/display'
 import type { Dict, Locale } from '@/lib/i18n'
 
 /** ورقة قائمة الفضاء على الهاتف */
@@ -32,6 +34,7 @@ export default function Shell({
   userRole,
   items,
   bell,
+  display,
   children,
 }: {
   locale: Locale
@@ -42,6 +45,8 @@ export default function Shell({
   items: NavItem[]
   /** الإشعارات: الجرس في الرأس، والنافذة تطلع وحدها لما لم يُقرأ (21/11/2026) */
   bell?: { data: BellData; allHref: string | null }
+  /** «العرض»: حجم الكتابة، عرض القائمة وعرض الصفحة، من حساب صاحبها (فضاء الإدارة، 21/11/2026) */
+  display?: Display
   children: React.ReactNode
 }) {
   const a = t.app
@@ -50,9 +55,11 @@ export default function Shell({
   const tabs: Tab[] = items.slice(0, all ? TABS_MAX : TABS_MAX - 1).map((item) => ({ href: item.href, label: item.short ?? item.label, icon: item.icon ?? 'file', badge: item.badge }))
   // رقمٌ ينتظر في صفحةٍ ليست في الشريط: يظهر على «المزيد» حتّى لا يُنسى
   const hidden = all ? 0 : items.slice(TABS_MAX - 1).reduce((sum, item) => sum + (item.badge ?? 0), 0)
+  const d = t.display
+  const displayWords = { button: d.button, title: d.title, text: d.text, smaller: d.smaller, larger: d.larger, side: d.side, sideHint: d.sideHint, page: d.page, pageNormal: d.pageNormal, pageWide: d.pageWide, pageFull: d.pageFull, reset: d.reset, close: a.close }
 
   return (
-    <div className="min-h-dvh bg-canvas lg:flex">
+    <div className="space-shell min-h-dvh bg-canvas lg:flex" data-scale={display ? String(display.scale) : undefined} style={display ? (shellVars(display) as React.CSSProperties) : undefined}>
       {/* الهاتف واللوحة: رأس تطبيق */}
       <header className="app-bar sticky top-0 z-30 bg-brand text-white lg:hidden">
         <div className="flex h-14 items-center justify-between gap-2 ps-4 pe-2">
@@ -75,28 +82,31 @@ export default function Shell({
       </header>
 
       {/* الحاسوب: القائمة الجانبية */}
-      <aside className="hidden bg-brand text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-60 lg:shrink-0 lg:flex-col">
-        <div className="flex items-center justify-between gap-3 px-5 py-4">
-          <Link href={`/${locale}`} className="flex items-center gap-3">
-            <BrandMark tile className="size-11" />
-            <span className="min-w-0">
-              <span className="display block text-xl font-extrabold">{t.brand}</span>
-              <span className="block text-xs font-medium text-gold-light">{spaceLabel}</span>
-            </span>
-          </Link>
-          {bell && <BellButton unread={bell.data.unread} label={t.notify.title} className="shrink-0" />}
+      <aside className="relative hidden bg-brand text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-(--side-w,15rem) lg:shrink-0 lg:flex-col">
+        {display && <SideResizer label={d.resize} />}
+        {/* اسم الفضاء في سطرو تحت الشعار: يقعد كامل مهما كان عرض القائمة وحجم الكتابة */}
+        <div className="grid gap-1.5 px-5 py-4">
+          <div className="flex items-center justify-between gap-3">
+            <Link href={`/${locale}`} className="flex min-w-0 items-center gap-3">
+              <BrandMark tile className="size-11 shrink-0" />
+              <span className="display min-w-0 text-xl leading-7 font-extrabold">{t.brand}</span>
+            </Link>
+            {bell && <BellButton unread={bell.data.unread} label={t.notify.title} className="shrink-0" />}
+          </div>
+          <span className="block text-xs leading-5 font-medium text-gold-light">{spaceLabel}</span>
         </div>
 
-        <div className="lg:flex-1 lg:overflow-y-auto">
+        <div className="lg:flex-1 lg:overflow-x-hidden lg:overflow-y-auto">
           <NavLinks items={items} />
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-white/10 px-5 py-3">
+        <div className="grid gap-2.5 border-t border-white/10 px-5 py-3">
           <div className="min-w-0">
-            <span className="block truncate text-sm font-semibold">{userName}</span>
-            {userRole && <span className="block truncate text-xs text-white/60">{userRole}</span>}
+            <span className="block text-sm leading-6 font-semibold break-words">{userName}</span>
+            {userRole && <span className="block text-xs leading-5 break-words text-white/60">{userRole}</span>}
           </div>
-          <div className="flex shrink-0 items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {display && <DisplaySettings initial={display} locale={locale} w={displayWords} />}
             <LangSwitch locale={locale} label={t.common.otherLang} />
             <form action={logoutAction}>
               <input type="hidden" name="locale" value={locale} />
@@ -109,7 +119,8 @@ export default function Shell({
       </aside>
 
       <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
-        <div className="mx-auto max-w-6xl">{children}</div>
+        {/* @container: الأسطر ذات الأعمدة الثابتة تتبدّل حسب عرض الصفحة لا الشاشة (القائمة تتكبّر وتتصغّر) */}
+        <div className="@container mx-auto max-w-(--page-max,72rem)">{children}</div>
       </main>
 
       {/* ورقة الفضاء: صاحب الحساب، كلّ الصفحات بأرقامها، الموقع العمومي، والخروج */}
@@ -119,8 +130,8 @@ export default function Shell({
             <Icon name="user" className="size-5" />
           </span>
           <span className="min-w-0">
-            <span className="display block truncate text-sm font-bold text-brand">{userName}</span>
-            {userRole && <span className="block truncate text-xs text-muted">{userRole}</span>}
+            <span className="display block text-sm font-bold break-words text-brand">{userName}</span>
+            {userRole && <span className="block text-xs break-words text-muted">{userRole}</span>}
           </span>
         </div>
 

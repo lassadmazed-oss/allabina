@@ -30,21 +30,21 @@ export default function NavLinks({ items }: { items: NavItem[] }) {
         const heading = item.group && item.group !== items[index - 1]?.group ? item.group : null
         return (
           <div key={item.href} className="contents">
-          {heading && <span className="hidden px-3 pt-4 pb-1 text-[11px] font-bold tracking-wide text-gold-light/80 lg:block">{heading}</span>}
+          {heading && <span className="hidden px-3 pt-4 pb-1 text-[0.7rem] leading-4 font-bold tracking-wide break-words text-gold-light/80 lg:block">{heading}</span>}
           <Link
             href={item.href}
             aria-current={on ? 'page' : undefined}
-            className={`flex shrink-0 items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm whitespace-nowrap transition ${
+            className={`flex shrink-0 items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm whitespace-nowrap transition lg:whitespace-normal ${
               on ? 'bg-white/12 font-bold text-white' : 'text-white/75 hover:bg-white/8 hover:text-white'
             }`}
           >
-            <span className="flex items-center gap-2">
-              <span className={`h-4 w-1 rounded-full ${on ? 'bg-gold-light' : 'bg-transparent'}`} aria-hidden="true" />
+            <span className="flex min-w-0 items-center gap-2">
+              <span className={`h-4 w-1 shrink-0 rounded-full ${on ? 'bg-gold-light' : 'bg-transparent'}`} aria-hidden="true" />
               {item.icon && <Icon name={item.icon} className="size-4 shrink-0 opacity-80" />}
-              {item.label}
+              <span className="min-w-0 leading-5 break-words">{item.label}</span>
             </span>
             {item.badge ? (
-              <span className="num rounded-full bg-gold-light px-2 text-xs font-bold text-brand-deep">{item.badge}</span>
+              <span className="num shrink-0 rounded-full bg-gold-light px-2 text-xs font-bold text-brand-deep">{item.badge}</span>
             ) : null}
           </Link>
           </div>

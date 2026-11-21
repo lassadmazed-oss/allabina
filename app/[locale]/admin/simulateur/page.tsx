@@ -210,11 +210,11 @@ export default async function SimulatorSettingsPage({
 
       {/* «البناء بالبلوك أقلّ من البناء العادي بـ15%»: الرقم يُكتب هنا، لا في الشفرة */}
       <Card title={t.build.adminTitle} hint={t.build.adminHint} className="mt-5">
-        <div id="methodes" className="grid scroll-mt-4 gap-4 lg:grid-cols-2">
+        <div id="methodes" className="grid scroll-mt-4 gap-4 @4xl:grid-cols-2">
           {methods.map((x) => {
             const reference = x.code === DEFAULT_METHOD
             return (
-              <form key={x.code} action={saveConstructionMethodAction} className="grid content-start gap-3 rounded-xl border border-line bg-canvas p-4">
+              <form key={x.code} action={saveConstructionMethodAction} className="@container grid content-start gap-3 rounded-xl border border-line bg-canvas p-4">
                 <input type="hidden" name="locale" value={locale} />
                 <input type="hidden" name="code" value={x.code} />
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -228,7 +228,7 @@ export default async function SimulatorSettingsPage({
                 {reference ? (
                   <p className="text-xs leading-6 text-muted">{t.build.reference}</p>
                 ) : (
-                  <div className="grid gap-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:items-end">
+                  <div className="grid gap-3 @sm:grid-cols-[12rem_minmax(0,1fr)] @sm:items-end">
                     <Field label={t.build.discount}>
                       <input id={`m-rate-${x.code}`} name="discount_rate" inputMode="decimal" dir="ltr" required defaultValue={decimal(x.discount_rate)} aria-describedby={`m-max-${x.code}`} className={`${inputCls} num`} />
                     </Field>

@@ -124,7 +124,7 @@ export default async function MetrePage({
         {canEdit && (
           <details className="mt-3">
             <summary className="cursor-pointer text-sm font-semibold text-brand">{m.settings}</summary>
-            <form action={saveMetreAction} className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_10rem_14rem]">
+            <form action={saveMetreAction} className="mt-3 grid gap-3 sm:grid-cols-2 @xl:grid-cols-[1fr_10rem_14rem]">
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="metre_id" value={metre.id} />
               <Field label={m.titleLabel}>
@@ -197,7 +197,7 @@ export default async function MetrePage({
                                 <span className="ms-1 text-xs text-muted">({units[x.unit] ?? x.unit})</span>
                               </td>
                               <td className={tdCls} colSpan={4}>
-                                <form className="grid gap-2 sm:grid-cols-[7rem_minmax(10rem,1fr)_10rem_auto_auto] sm:items-center">
+                                <form className="grid gap-2 @2xl:grid-cols-[7rem_minmax(10rem,1fr)_10rem_auto_auto] sm:items-center">
                                   <input type="hidden" name="locale" value={locale} />
                                   <input type="hidden" name="line_id" value={x.id} />
                                   <input name="quantity" inputMode="decimal" dir="ltr" aria-label={`${m.quantity} — ${x.designation}`} defaultValue={decimal(x.quantity)} className={`${inputCls} num`} />
@@ -270,7 +270,7 @@ export default async function MetrePage({
                     })}
                   </select>
                 </Field>
-                <div className="grid gap-3 sm:grid-cols-[8rem_1fr_11rem]">
+                <div className="grid gap-3 @lg:grid-cols-[8rem_1fr_11rem]">
                   <Field label={m.quantity}>
                     <input id="add-qty" name="quantity" required inputMode="decimal" dir="ltr" className={`${inputCls} num`} />
                   </Field>

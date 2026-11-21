@@ -133,7 +133,7 @@ export default async function ModelAdminPage({
           )}
 
           {canManage && (
-            <form action={uploadModelImageAction} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-[14rem_1fr_auto] sm:items-end">
+            <form action={uploadModelImageAction} className="mt-4 grid gap-3 border-t border-line pt-4 @lg:grid-cols-[14rem_1fr_auto] sm:items-end">
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="model_id" value={id} />
               <Field label={t.models.imageKind}>

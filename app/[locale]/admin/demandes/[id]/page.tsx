@@ -358,7 +358,7 @@ export default async function HousingRequestPage({
                 </ul>
               )}
               {canManage && open && (
-                <form action={uploadApplicationDocumentAction} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2 lg:grid-cols-[12rem_1fr_1fr_auto] lg:items-end">
+                <form action={uploadApplicationDocumentAction} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2 @xl:grid-cols-[12rem_1fr_1fr_auto] lg:items-end">
                   <input type="hidden" name="locale" value={locale} />
                   <input type="hidden" name="request_id" value={id} />
                   <Field label={t.purchases.documentKind}>

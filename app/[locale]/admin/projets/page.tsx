@@ -73,7 +73,7 @@ export default async function ProjectsPage({
       <Flash ok={sp.ok} err={sp.err} t={t} />
 
       <Card className="mb-4">
-        <form className="grid gap-3 sm:grid-cols-[1fr_14rem_auto]">
+        <form className="grid gap-3 @lg:grid-cols-[1fr_14rem_auto]">
           <input id="f-q" name="q" defaultValue={q} placeholder={t.projects.searchPlaceholder} className={inputCls} />
           <select id="f-status" name="status" defaultValue={status} aria-label={t.common.status} className={inputCls}>
             <option value="">{t.projects.anyStatus}</option>

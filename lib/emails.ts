@@ -1,5 +1,7 @@
 import 'server-only'
 import { buildRequest, emailConfig, failureText, isEmail, providerMessageId, smtpFailure, smtpMail, smtpOptions, type ApiEmailConfig, type EmailConfig, type EmailMessage, type SmtpEmailConfig } from '@/lib/email-core'
+import { resolveSender } from '@/lib/email-sender-queries'
+import { topicOfKind, type SenderTopic } from '@/lib/email-senders'
 import { renderEmail, type EmailData, type EmailKind, type EmailLocale } from '@/lib/email-templates'
 import { todayIso } from '@/lib/form'
 import { ar } from '@/lib/i18n/ar'
@@ -77,7 +79,8 @@ export async function teamAddress(): Promise<string | null> {
   return settings.team_email ?? emailReady()?.from.email ?? null
 }
 
-type OutboxRow = { id: string; to_email: string; to_name: string | null; subject: string; body_text: string; body_html: string; attempts: number }
+type OutboxRow = { id: string; to_email: string; to_name: string | null; subject: string; body_text: string; body_html: string; attempts: number; from_email: string | null; from_name: string | null }
+const OUTBOX_ROW = 'id, to_email, to_name, subject, body_text, body_html, attempts, from_email, from_name'
 
 /** يبعث سطراً مكتوباً ويحفظ ما صار له */
 async function dispatch(row: OutboxRow): Promise<Exclude<SendOutcome, 'duplicate' | 'no_address'>> {
@@ -88,7 +91,9 @@ async function dispatch(row: OutboxRow): Promise<Exclude<SendOutcome, 'duplicate
     await sb().from('email_outbox').update({ status: 'skipped', error: reason }).eq('id', row.id)
     return 'skipped'
   }
-  const result = await deliver(config, { to: { email: row.to_email, name: row.to_name }, subject: row.subject, text: row.body_text, html: row.body_html, replyTo: settings.team_email })
+  // من دور بعينه: يخرج من عنوانه، والجواب يرجع لنفس العنوان. وإلّا: عنوان الصندوق، والجواب لبريد الفريق
+  const from = row.from_email ? { name: row.from_name ?? config.from.name, email: row.from_email } : null
+  const result = await deliver(config, { to: { email: row.to_email, name: row.to_name }, subject: row.subject, text: row.body_text, html: row.body_html, from, replyTo: row.from_email ?? settings.team_email })
   if (result.ok) {
     await sb().from('email_outbox').update({ status: 'sent', sent_at: new Date().toISOString(), provider: config.provider, provider_id: result.id, error: null, attempts: row.attempts + 1 }).eq('id', row.id)
     return 'sent'
@@ -108,14 +113,27 @@ export type EmailInput = {
   /** نفس المفتاح لا يُكتب مرّتين: الحدث الواحد رسالة واحدة */
   dedupeKey?: string | null
   actorId?: string | null
+  /** الحريف المعني (الإيميل المكتوب باليد وإشعارات الحريف): لتاريخ ملفّه */
+  citizenId?: string | null
+  /** الحالة (من أنا دور تخرج). غائبة = حسب النوع */
+  topic?: SenderTopic | null
+  /** دور مختار باليد: يغلب الحالة */
+  role?: string | null
 }
 
 /** يكتب الرسالة ثمّ يحاول بعثها. لا يرمي خطأً أبداً: ما صار يرجع قيمةً ويُحفظ في السطر */
 export async function sendEmail(input: EmailInput): Promise<SendOutcome> {
+  return (await sendEmailRow(input)).outcome
+}
+
+/** نفس الشيء، ومعرّف السطر: للشاشة اللي تورّي «شنوّة صار» فوق، بالتفاصيل */
+export async function sendEmailRow(input: EmailInput): Promise<{ outcome: SendOutcome; id: string | null }> {
   try {
     const to = (input.to ?? '').trim().toLowerCase()
-    if (!isEmail(to)) return 'no_address'
-    const rendered = renderEmail(input.kind, input.locale, input.data, siteUrl())
+    if (!isEmail(to)) return { outcome: 'no_address', id: null }
+    const sender = await resolveSender({ role: input.role, topic: input.topic ?? topicOfKind(input.kind) }, input.locale)
+    const content: EmailData = sender && !input.data.signature ? { ...input.data, signature: sender.signature } : input.data
+    const rendered = renderEmail(input.kind, input.locale, content, siteUrl())
     const { data, error } = await sb()
       .from('email_outbox')
       .insert({
@@ -123,6 +141,9 @@ export async function sendEmail(input: EmailInput): Promise<SendOutcome> {
         to_email: to,
         to_name: input.toName?.slice(0, 120) ?? null,
         supplier_id: input.supplierId ?? null,
+        citizen_id: input.citizenId ?? null,
+        from_email: sender?.email ?? null,
+        from_name: sender?.name ?? null,
         locale: input.locale,
         subject: rendered.subject.slice(0, 200),
         body_text: rendered.text,
@@ -130,12 +151,13 @@ export async function sendEmail(input: EmailInput): Promise<SendOutcome> {
         dedupe_key: input.dedupeKey ?? null,
         created_by: input.actorId ?? null,
       })
-      .select('id, to_email, to_name, subject, body_text, body_html, attempts')
+      .select(OUTBOX_ROW)
       .single()
-    if (error) return error.code === '23505' ? 'duplicate' : 'failed'
-    return await dispatch(data as OutboxRow)
+    if (error) return { outcome: error.code === '23505' ? 'duplicate' : 'failed', id: null }
+    const row = data as unknown as OutboxRow
+    return { outcome: await dispatch(row), id: row.id }
   } catch {
-    return 'failed'
+    return { outcome: 'failed', id: null }
   }
 }
 
@@ -302,6 +324,17 @@ export async function emailTest(actorId: string): Promise<SendOutcome> {
   return sendEmail({ kind: 'team.test', to: await teamAddress(), locale: 'ar', data: { company: '' }, actorId })
 }
 
+/**
+ * تجربة من شاشة «الإيميلات»: لأيّ عنوان يكتبو (الـGmail متاعو مثلاً)، ومن عنوان الدور اللي يختارو.
+ * الرسالة نفسها تقول من أنا عنوان خرجت وإلى من.
+ */
+export async function emailTestTo(input: { to: string; role: string | null; locale: EmailLocale; actorId: string }): Promise<{ outcome: SendOutcome; id: string | null }> {
+  const sender = await resolveSender({ role: input.role }, input.locale)
+  const config = emailReady()
+  const fromEmail = sender?.email ?? config?.from.email ?? null
+  return sendEmailRow({ kind: 'team.test', to: input.to, locale: input.locale, role: input.role, data: { company: '', sentFrom: fromEmail ?? undefined, sentTo: input.to }, actorId: input.actorId })
+}
+
 // ───────────────────────────────────────────────── التذكير اليومي
 
 /** كم يوماً بعد النهاية يُبعث «انتهى اشتراكك»: من فاتته الأيّام الأولى لا يُراسَل بعد شهر */
@@ -358,7 +391,7 @@ export async function runDailyEmails(): Promise<DailyRun> {
 
   // ما فشل بعثه في الأيّام الأخيرة: محاولة أخرى
   const since = new Date(now.getTime() - RETRY_DAYS * 86_400_000).toISOString()
-  const { data: failed } = await sb().from('email_outbox').select('id, to_email, to_name, subject, body_text, body_html, attempts').eq('status', 'failed').lt('attempts', RETRY_ATTEMPTS).gte('created_at', since).order('created_at').limit(50)
+  const { data: failed } = await sb().from('email_outbox').select(OUTBOX_ROW).eq('status', 'failed').lt('attempts', RETRY_ATTEMPTS).gte('created_at', since).order('created_at').limit(50)
   let retried = 0
   for (const row of (failed ?? []) as OutboxRow[]) {
     await dispatch(row)
@@ -369,14 +402,23 @@ export async function runDailyEmails(): Promise<DailyRun> {
 
 // ───────────────────────────────────────────────── ما يراه الفريق
 
-export type OutboxLine = { id: string; kind: string; to_email: string; subject: string; status: string; error: string | null; created_at: string; supplier_id: string | null; company_name: string | null }
+export type OutboxLine = { id: string; kind: string; to_email: string; to_name: string | null; subject: string; status: string; error: string | null; created_at: string; sent_at: string | null; supplier_id: string | null; citizen_id: string | null; from_email: string | null; company_name: string | null }
 
-export async function getOutbox(filter: { supplierId?: string; limit?: number } = {}): Promise<OutboxLine[]> {
-  let query = sb().from('email_outbox').select('id, kind, to_email, subject, status, error, created_at, supplier_id, suppliers(company_name)')
+export async function getOutbox(filter: { supplierId?: string; citizenId?: string; limit?: number } = {}): Promise<OutboxLine[]> {
+  let query = sb().from('email_outbox').select('id, kind, to_email, to_name, subject, status, error, created_at, sent_at, supplier_id, citizen_id, from_email, suppliers(company_name)')
   if (filter.supplierId) query = query.eq('supplier_id', filter.supplierId)
+  if (filter.citizenId) query = query.eq('citizen_id', filter.citizenId)
   const { data } = await query.order('created_at', { ascending: false }).limit(filter.limit ?? 30)
   type Row = Omit<OutboxLine, 'company_name'> & { suppliers: { company_name: string } | null }
   return ((data ?? []) as unknown as Row[]).map(({ suppliers, ...r }) => ({ ...r, company_name: suppliers?.company_name ?? null }))
+}
+
+/** سطر واحد بالتفاصيل: «شنوّة صار» فوق الشاشة بعد البعث */
+export async function getOutboxLine(id: string): Promise<OutboxLine | null> {
+  const { data } = await sb().from('email_outbox').select('id, kind, to_email, to_name, subject, status, error, created_at, sent_at, supplier_id, citizen_id, from_email, suppliers(company_name)').eq('id', id).maybeSingle()
+  if (!data) return null
+  const { suppliers, ...r } = data as unknown as Omit<OutboxLine, 'company_name'> & { suppliers: { company_name: string } | null }
+  return { ...r, company_name: suppliers?.company_name ?? null }
 }
 
 /** آخر رسالة لكلّ شريك — لسطره في لوحة المتابعة */

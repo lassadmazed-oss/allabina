@@ -80,10 +80,10 @@ export default async function PipelinePage({
                       <li key={c.id}>
                         <Link href={`${base}/demandes/${c.id}${s === 'offer_sent' || s === 'accepted' || s === 'remarks' ? '#offre' : ''}`} className="block rounded-lg border border-line px-3 py-2 transition hover:border-brand">
                           <span className="flex items-center justify-between gap-2">
-                            <span className="truncate text-sm font-semibold text-ink">{c.citizen}</span>
+                            <span className="min-w-0 text-sm font-semibold break-words text-ink">{c.citizen}</span>
                             <span className="num shrink-0 text-xs font-semibold text-brand">{ltr(c.ref)}</span>
                           </span>
-                          <span className="mt-0.5 block truncate text-xs text-ink-soft">
+                          <span className="mt-0.5 block text-xs break-words text-ink-soft">
                             {workLabel(c, t)}
                             {place(c) ? ` · ${place(c)}` : ''}
                           </span>

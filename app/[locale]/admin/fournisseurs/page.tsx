@@ -77,7 +77,7 @@ export default async function SuppliersPage({
       <Flash ok={sp.ok} err={sp.err} t={t} />
 
       <Card className="mb-4">
-        <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_12rem_12rem_12rem_auto]">
+        <form className="grid gap-3 sm:grid-cols-2 @4xl:grid-cols-[1fr_12rem_12rem_12rem_auto]">
           <input id="f-q" name="q" defaultValue={q} placeholder={t.common.search} className={inputCls} />
           <select id="f-status" name="status" defaultValue={status} className={inputCls}>
             <option value="">{t.common.all}</option>

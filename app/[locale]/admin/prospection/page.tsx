@@ -176,7 +176,7 @@ export default async function ProspectsPage({
                 </dl>
 
                 {canManage ? (
-                  <form action={setProspectStatusAction} className="mt-3 grid gap-2 border-t border-line pt-3 sm:grid-cols-[10rem_1fr_auto_auto] sm:items-end">
+                  <form action={setProspectStatusAction} className="mt-3 grid gap-2 border-t border-line pt-3 @lg:grid-cols-[10rem_1fr_auto_auto] sm:items-end">
                     <input type="hidden" name="locale" value={locale} />
                     <input type="hidden" name="id" value={x.id} />
                     <input type="hidden" name="back" value={here} />

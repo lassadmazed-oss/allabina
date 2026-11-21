@@ -1,4 +1,5 @@
 import 'server-only'
+import { topicOfKind } from '@/lib/email-senders'
 import { sendEmail, siteUrl, teamAddress } from '@/lib/emails'
 import { getDict, type Locale } from '@/lib/i18n'
 import { buildNotice, type QueueRow } from '@/lib/notify-email-text'
@@ -76,6 +77,9 @@ async function deliver(
     to,
     toName: name,
     supplierId,
+    citizenId: q.audience === 'citizen' ? q.citizen_id : null,
+    // للحريف: العرض يخرج من دور «العرض»، والباقي من دور «متابعة المطلب»؛ للشريك: من دور «الحرفاء»
+    topic: topicOfKind(kind, q.kind),
     locale,
     data: { company: name ?? '', notice: { subject: notice.subject, intro: notice.intro, recap: notice.recap, next: notice.next, link: notice.link } },
     dedupeKey: `notify:${q.id}`,

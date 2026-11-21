@@ -216,7 +216,7 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loc
             <Empty>{t.dashboard.noBudget}</Empty>
           ) : (
             <>
-              <div className="mb-4 grid gap-3 sm:grid-cols-3">
+              <div className="mb-4 grid gap-3 @2xl:grid-cols-3">
                 <Stat value={formatMoney(budgetTotal, locale)} label={t.dashboard.budgetTotal} />
                 <Stat value={formatMoney(committedTotal, locale)} label={t.dashboard.committedTotal} />
                 <Stat value={formatMoney(paidTotal, locale)} label={t.dashboard.paidTotal} tone="gold" />

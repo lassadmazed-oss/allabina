@@ -366,7 +366,7 @@ export function MaterialConversions({
       )}
 
       {canManage && candidates.length > 0 && (
-        <form action={saveConversionAction} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-[auto_12rem_auto_8rem_auto_auto] sm:items-end">
+        <form action={saveConversionAction} className="mt-4 grid gap-3 border-t border-line pt-4 @3xl:grid-cols-[auto_12rem_auto_8rem_auto_auto] sm:items-end">
           <Hidden locale={locale} materialId={materialId} />
           <input type="hidden" name="back" value={back} />
           <input type="hidden" name="to_unit" value={materialUnit} />

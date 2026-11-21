@@ -226,6 +226,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       markNotificationsReadAction: 'requireCitizen(locale)',
       // الجرس في كلّ الفضاءات (21/11/2026): إشعارات صاحب الجلسة، أيّاً كان
       markMyNotificationsReadAction: 'requireSession(locale)',
+      // «العرض» (21/11/2026): كلّ واحد يسجّل اختياراتو في حسابو هو
+      saveDisplayAction: 'requireSession(locale)',
       setRolePermissionsAction: "requireStaff(locale, 'users.manage')",
       resetRolePermissionsAction: "requireStaff(locale, 'users.manage')",
       saveCompanyAction: 'requireSupplier(locale)',
@@ -259,6 +261,10 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       // الإيميل للشركاء (19/11/2026): تذكير من لوحة المتابعة، ورسالة تجربة
       sendPartnerReminderAction: "requireStaff(locale, 'suppliers.manage')",
       sendTestEmailAction: "requireStaff(locale, 'suppliers.manage')",
+      // الإيميلات (21/11/2026): الأدوار والتجربة لمن يسيّر الحسابات، والمكتوب باليد حسب لمن
+      saveEmailSettingsAction: "requireStaff(locale, 'users.manage')",
+      sendTestToAction: "requireStaff(locale, 'users.manage')",
+      sendDirectEmailAction: "requireStaff(locale, audience === 'client' ? 'citizens.manage' : 'suppliers.manage')",
       // البانيير الإشهاري وطلبات المهنيين (19/11/2026، مساءً)
       saveBannerSloganAction: 'requireSupplier(locale)',
       decideBannerSloganAction: "requireStaff(locale, 'suppliers.manage')",

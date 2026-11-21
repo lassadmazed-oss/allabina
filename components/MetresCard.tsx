@@ -80,7 +80,7 @@ export default async function MetresCard({
         )}
 
         {canManage && (
-          <form action={createMetreAction} className="mt-5 grid gap-3 border-t border-line pt-4 sm:grid-cols-2 lg:grid-cols-[1fr_10rem_14rem_auto] lg:items-end">
+          <form action={createMetreAction} className="mt-5 grid gap-3 border-t border-line pt-4 sm:grid-cols-2 @2xl:grid-cols-[1fr_10rem_14rem_auto] lg:items-end">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="project_id" value={projectId} />
             <Field label={m.titleLabel}>

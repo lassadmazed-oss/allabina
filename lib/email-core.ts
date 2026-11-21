@@ -23,10 +23,25 @@ export type EmailAddress = { name: string; email: string }
 export type ApiEmailConfig = { provider: 'brevo' | 'resend'; apiKey: string; from: EmailAddress }
 export type SmtpEmailConfig = { provider: 'smtp'; host: string; port: number; user: string; password: string; from: EmailAddress }
 export type EmailConfig = ApiEmailConfig | SmtpEmailConfig
-export type EmailMessage = { to: { email: string; name?: string | null }; subject: string; text: string; html: string; replyTo?: string | null }
+/** `from`: عنوان الدور الذي يبعث (commercial@، finance@…)؛ غائب = عنوان الصندوق نفسه */
+export type EmailMessage = { to: { email: string; name?: string | null }; subject: string; text: string; html: string; replyTo?: string | null; from?: EmailAddress | null }
 
 const ADDRESS = /^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$/
 export const isEmail = (v: string | null | undefined): v is string => typeof v === 'string' && v.length <= 254 && ADDRESS.test(v)
+
+const domainOf = (email: string): string => email.slice(email.lastIndexOf('@') + 1).toLowerCase()
+
+/**
+ * المرسِل الفعلي: عنوان الدور إن كان من نفس نطاق الصندوق، وإلّا عنوان الصندوق. عنوان من نطاق آخر
+ * يُرفض عند المزوّد أو يطيح في الـspam، فلا يُجرَّب أصلاً.
+ */
+export function senderOf(config: { from: EmailAddress }, message: Pick<EmailMessage, 'from'>): EmailAddress {
+  const from = message.from
+  return from && isEmail(from.email) && domainOf(from.email) === domainOf(config.from.email) ? { name: from.name || config.from.name, email: from.email } : config.from
+}
+
+/** نفس نطاق عنوان الصندوق؟ للشاشة: تنبّه قبل ما يُحفظ عنوان ما يخرجش */
+export const sameDomain = (a: string, b: string): boolean => isEmail(a) && isEmail(b) && domainOf(a) === domainOf(b)
 
 /** الاسم الذي يراه الشريك بجانب العنوان حين لا يُكتب اسم في EMAIL_FROM: «الميل يجيه من اللَّبنة» */
 export const DEFAULT_SENDER_NAME = 'اللَّبنة — AL LABINA'
@@ -84,8 +99,9 @@ export function smtpOptions(config: SmtpEmailConfig) {
 
 export function smtpMail(config: SmtpEmailConfig, message: EmailMessage) {
   const replyTo = isEmail(message.replyTo) ? message.replyTo : null
+  const from = senderOf(config, message)
   return {
-    from: { name: config.from.name, address: config.from.email },
+    from: { name: from.name, address: from.email },
     to: message.to.name ? { name: message.to.name, address: message.to.email } : message.to.email,
     subject: message.subject,
     text: message.text,
@@ -101,6 +117,7 @@ export type EmailRequest = { url: string; init: { method: 'POST'; headers: Recor
 /** الطلب كما يريده كلّ مزوّد. المفتاح في الرأس وحده: لا يُكتب في عنوان ولا في جسم */
 export function buildRequest(config: ApiEmailConfig, message: EmailMessage): EmailRequest {
   const replyTo = isEmail(message.replyTo) ? message.replyTo : null
+  const sender = senderOf(config, message)
   if (config.provider === 'resend') {
     return {
       url: 'https://api.resend.com/emails',
@@ -108,7 +125,7 @@ export function buildRequest(config: ApiEmailConfig, message: EmailMessage): Ema
         method: 'POST',
         headers: { Authorization: `Bearer ${config.apiKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          from: `${config.from.name} <${config.from.email}>`,
+          from: `${sender.name} <${sender.email}>`,
           to: [message.to.email],
           subject: message.subject,
           html: message.html,
@@ -124,7 +141,7 @@ export function buildRequest(config: ApiEmailConfig, message: EmailMessage): Ema
       method: 'POST',
       headers: { 'api-key': config.apiKey, 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({
-        sender: { name: config.from.name, email: config.from.email },
+        sender: { name: sender.name, email: sender.email },
         to: [{ email: message.to.email, ...(message.to.name ? { name: message.to.name } : {}) }],
         subject: message.subject,
         htmlContent: message.html,
