@@ -1,11 +1,19 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { BudgetAlert, BudgetBar } from '@/components/gestion'
+import Icon, { type IconName } from '@/components/Icon'
 import { Card, Empty, PageHeader, Stat, tdCls, thCls } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { formatMoney, formatNumber, ltr } from '@/lib/format'
 import { getOpenProjectsMoney } from '@/lib/gestion'
 import { getDict, toLocale } from '@/lib/i18n'
+import { countNewAdRequests } from '@/lib/ad-queries'
+import { countArticlesToDecide } from '@/lib/choice-queries'
+import { countModelProposals } from '@/lib/model-queries'
+import { countPackFollowup } from '@/lib/partner-queries'
+import { PIPELINE_STAGES } from '@/lib/pipeline'
+import { countByStage } from '@/lib/pipeline-queries'
+import { countNewProApplications } from '@/lib/pro-queries'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -22,7 +30,9 @@ const count = async (table: string, filter: (q: Filter) => Filter): Promise<numb
 }
 
 /**
- * لوحة القيادة — المرحلة 1: الكاتالوج والأسعار والمزوّدون.
+ * لوحة القيادة. المرحلة 3 (21/11/2026: «تجربة توصّلهم للنتيجة»): فوق «شنوّة لازم تعمل توّا» — كلّ ما
+ * يستنّى الفريق، بإيكونته ورقمه ورابطه — ثمّ الحرفاء مرحلة بمرحلة، ثمّ الأرقام والميزانيات.
+ * أوّلاً: الكاتالوج والأسعار والمزوّدون.
  * مؤشّرات المشاريع والميزانيات والمصاريف (§12.2) تدخل مع وحداتها؛ لا
  * تُعرض هنا خاناتٌ لأرقام لا مصدر لها بعد.
  */
@@ -54,6 +64,15 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loc
       // تقارير الحضائر المبعوثة: مصاريفها لا تدخل الدفتر حتّى يُصادَق عليها
       has('sites.validate') ? count('site_reports', (q) => q.eq('status', 'submitted')) : Promise.resolve(0),
     ])
+  // الحرفاء والشركاء: نفس الأرقام اللي على القائمة
+  const [stages, packFollowup, proApplications, adRequests, articlesToDecide, modelProposals] = await Promise.all([
+    has('citizens.read') ? countByStage() : Promise.resolve(null),
+    has('suppliers.read') ? countPackFollowup() : Promise.resolve(0),
+    has('suppliers.read') ? countNewProApplications() : Promise.resolve(0),
+    has('suppliers.read') ? countNewAdRequests() : Promise.resolve(0),
+    has('suppliers.manage') ? countArticlesToDecide() : Promise.resolve(0),
+    has('citizens.manage') ? countModelProposals() : Promise.resolve(0),
+  ])
 
   // §12.2: الميزانية المتوقَّعة، المصاريف الحقيقية، مبلغ الالتزامات، الفوارق، التنبيهات
   const budgeted = money.filter((p) => p.hasBudget)
@@ -63,67 +82,124 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loc
   const paidTotal = sumOf((p) => p.totals.paid)
   const overLots = money.reduce((sum, p) => sum + p.totals.overLines, 0)
 
-  const todo: { n: number; label: string; href: string; show: boolean }[] = [
+  const todoAll: { n: number; label: string; href: string; show: boolean; icon?: IconName }[] = [
+    // الحرفاء أوّلاً: مطلب جديد، جواب على عرض
+    { n: stages?.new ?? 0, label: t.dashboard.todoNew, href: `${base}/suivi#stage-new`, show: !!stages, icon: 'file' },
+    { n: stages?.accepted ?? 0, label: t.dashboard.todoAccepted, href: `${base}/reponses?f=accepted`, show: !!stages, icon: 'chat' },
+    { n: stages?.remarks ?? 0, label: t.dashboard.todoRemarks, href: `${base}/reponses?f=declined`, show: !!stages, icon: 'chat' },
+    // الشركاء
+    { n: packFollowup, label: t.dashboard.todoPacks, href: `${base}/packs`, show: has('suppliers.read'), icon: 'star' },
+    { n: proApplications, label: t.dashboard.todoPros, href: `${base}/candidatures`, show: has('suppliers.read'), icon: 'helmet' },
+    { n: adRequests, label: t.dashboard.todoAds, href: `${base}/publicite`, show: has('suppliers.read'), icon: 'megaphone' },
+    { n: articlesToDecide, label: t.dashboard.todoArticles, href: `${base}/choix`, show: has('suppliers.manage'), icon: 'choices' },
+    { n: modelProposals, label: t.dashboard.todoModels, href: `${base}/modeles`, show: has('citizens.manage'), icon: 'home' },
     {
       n: resetRequests,
       label: t.dashboard.resetRequests,
+      icon: 'user',
       href: `${base}/citoyens#resets`,
       show: has('citizens.manage'),
     },
     {
       n: reportsToValidate,
       label: t.chantier.toValidate,
+      icon: 'helmet',
       href: `${base}/chantiers`,
       show: has('sites.validate'),
     },
     {
       n: housingToDecide,
       label: t.dashboard.requestsToDecide,
+      icon: 'file',
       href: `${base}/demandes?status=pending_decision`,
       show: has('citizens.decide'),
     },
     {
       n: requestsPending,
       label: t.dashboard.requestsPending,
+      icon: 'basket',
       href: `${base}/achats?status=submitted`,
       show: has('purchases.validate'),
     },
     {
       n: overLots,
       label: t.dashboard.overLots,
+      icon: 'coins',
       href: `${base}/projets`,
       show: has('budgets.read'),
     },
     {
       n: estimatesPending,
       label: t.dashboard.estimatesPending,
+      icon: 'calc',
       href: `${base}/devis?status=pending_validation`,
       show: has('estimates.validate'),
     },
-    { n: pricesPending, label: t.dashboard.pricesPending, href: `${base}/prix`, show: has('prices.validate') },
+    { n: pricesPending, label: t.dashboard.pricesPending, href: `${base}/prix`, show: has('prices.validate'), icon: 'coins' },
     {
       n: suppliersPending,
       label: t.dashboard.suppliersPending,
+      icon: 'store',
       href: `${base}/fournisseurs?status=pending`,
       show: has('suppliers.manage'),
     },
     {
       n: materialsPending,
       label: t.dashboard.materialsPending,
+      icon: 'box',
       href: `${base}/materiaux?status=pending`,
       show: has('catalog.manage'),
     },
     {
       n: withoutReference,
       label: t.dashboard.withoutReference,
+      icon: 'tag',
       href: `${base}/materiaux?ref=none`,
       show: has('prices.read'),
     },
-  ].filter((x) => x.show && x.n > 0)
+  ]
+  const todo = todoAll.filter((x) => x.show && x.n > 0)
 
   return (
     <>
       <PageHeader title={t.dashboard.title} lede={t.dashboard.lede} />
+
+      {/* ── شنوّة لازم تعمل توّا: النتيجة فوق ── */}
+      <Card title={t.dashboard.todo} className="mb-6 border-gold-light/60">
+        {todo.length === 0 ? (
+          <p className="text-sm text-muted">{t.dashboard.nothingTodo}</p>
+        ) : (
+          <ul id="dashboard-todo" className="grid gap-2 md:grid-cols-2">
+            {todo.map((x) => (
+              <li key={x.href}>
+                <Link href={x.href} className="flex items-center justify-between gap-3 rounded-lg border border-line px-4 py-3 transition hover:border-brand">
+                  <span className="flex min-w-0 items-center gap-2.5 text-sm font-medium">
+                    <Icon name={x.icon ?? 'info'} className="size-5 text-brand" />
+                    {x.label}
+                  </span>
+                  <span className="num display text-xl font-extrabold text-gold">{formatNumber(x.n)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      {/* ── الحرفاء مرحلة بمرحلة ── */}
+      {stages && (
+        <Card title={t.nav.pipeline} className="mb-6">
+          <ol id="dashboard-pipeline" className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8">
+            {PIPELINE_STAGES.map((s) => (
+              <li key={s}>
+                <Link href={`${base}/suivi#stage-${s}`} className="flex h-full flex-col rounded-lg border border-line px-3 py-2 transition hover:border-brand">
+                  <span className="text-xs text-muted">{t.pipeline.stages[s]}</span>
+                  <span className="num display text-xl font-extrabold text-brand">{formatNumber(stages[s])}</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </Card>
+      )}
 
       <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-5">
         <Stat value={formatNumber(materials)} label={t.dashboard.materials} href={`${base}/materiaux`} />
@@ -132,26 +208,6 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loc
         {has('projects.read') && <Stat value={formatNumber(projectsOpen)} label={t.dashboard.projectsActive} href={`${base}/projets`} tone="gold" />}
         {has('citizens.read') && <Stat value={formatNumber(housingOpen)} label={t.dashboard.housingRequests} href={`${base}/demandes`} tone="gold" />}
       </div>
-
-      <Card title={t.dashboard.todo} className="mt-6">
-        {todo.length === 0 ? (
-          <p className="text-sm text-muted">{t.dashboard.nothingTodo}</p>
-        ) : (
-          <ul className="grid gap-2">
-            {todo.map((x) => (
-              <li key={x.href}>
-                <Link
-                  href={x.href}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-line px-4 py-3 transition hover:border-brand"
-                >
-                  <span className="text-sm font-medium">{x.label}</span>
-                  <span className="num display text-xl font-extrabold text-gold">{formatNumber(x.n)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
 
       {/* ── الميزانية والمصاريف (§12.2 · السيناريو 12) ── */}
       {has('budgets.read') && (

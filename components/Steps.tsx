@@ -5,12 +5,8 @@ import type { Dict } from '@/lib/i18n'
  * `compact` (الصفحة الأولى): على الهاتف رقم وعنوان في شبكة من عمودين؛ الشرح في صفحة «كيف تشتغل».
  */
 export default function Steps({ t, compact = false }: { t: Dict; compact?: boolean }) {
-  const steps = [
-    [t.site.step1Title, t.site.step1Body],
-    [t.site.step2Title, t.site.step2Body],
-    [t.site.step3Title, t.site.step3Body],
-    [t.site.step4Title, t.site.step4Body],
-  ] as const
+  // الخطوات السبع متاع «ابدأ مشروعك» (21/11/2026): نفس الطريق في الصفحة الأولى، «كيف تشتغل» و«ابدأ مشروعك»
+  const steps = t.journey.how.map((s) => [s.title, s.body] as const)
   return (
     <ol className={`grid sm:grid-cols-2 sm:gap-4 lg:grid-cols-4 ${compact ? 'grid-cols-2 gap-2.5' : 'gap-4'}`}>
       {steps.map(([title, body], i) => (

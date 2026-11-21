@@ -3,6 +3,7 @@ import { Banner } from '@/components/ui'
 import { requireSupplier } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
 import { countNewLeads } from '@/lib/partner-queries'
+import { partnerSpaceOf } from '@/lib/partners'
 import { sb } from '@/lib/supabase'
 import { countRfqsAwaiting } from '@/lib/supplier-rfq'
 import { getBell } from '@/lib/notification-queries'
@@ -27,27 +28,37 @@ export default async function SupplierLayout({
     getBell(session.userId, t, locale),
   ])
 
+  // المزوّد، المعماري، أو البنك: كلّ واحد قائمته (21/11/2026)
+  const space = partnerSpaceOf(supplier?.trade as string | null)
+  const n = t.nav
+  const items = [
+    { href: base, label: n.dashboard, icon: 'grid' as const, short: t.app.short.dashboard },
+    ...(space === 'supplier'
+      ? [
+          { href: `${base}/demandes`, label: n.rfq, badge: awaiting || undefined, icon: 'file' as const, short: t.app.short.rfq },
+          { href: `${base}/commandes`, label: n.myOrders, icon: 'box' as const, short: t.app.short.orders },
+          { href: `${base}/produits`, label: n.products, icon: 'tag' as const, short: t.app.short.products },
+        ]
+      : []),
+    // طلبات الاتّصال: للمعماري «الحرفاء اللي يطلبوك»، للبنك «طلبات التمويل»
+    { href: `${base}/contacts`, label: space === 'bank' ? n.leadsBank : space === 'architect' ? n.leadsArchitect : n.leads, badge: leads || undefined, icon: 'users' as const, short: space === 'supplier' ? undefined : t.app.short.leads },
+    // تصاميم المعماري: نماذج مساكن تحمل اسمه وشعاره
+    ...(supplier?.trade === 'architecte' ? [{ href: `${base}/modeles`, label: n.myDesigns, icon: 'home' as const }] : []),
+    { href: `${base}/entreprise`, label: n.company, icon: 'building' as const },
+    { href: `${base}/vitrine`, label: n.vitrine, icon: 'store' as const },
+    ...(space === 'supplier' ? [{ href: `${base}/articles`, label: n.myArticles, icon: 'choices' as const }] : []),
+    { href: `${base}/abonnement`, label: n.subscription, icon: 'star' as const },
+  ]
+
   return (
     <Shell
       locale={locale}
       t={t}
-      spaceLabel={t.nav.supplierSpace}
+      spaceLabel={space === 'bank' ? n.bankSpace : space === 'architect' ? n.architectSpace : n.supplierSpace}
       userName={supplier?.company_name ?? session.fullName}
       userRole={session.fullName}
       bell={{ data: bell, allHref: base }}
-      items={[
-        { href: base, label: t.nav.dashboard, icon: 'grid', short: t.app.short.dashboard },
-        { href: `${base}/demandes`, label: t.nav.rfq, badge: awaiting || undefined, icon: 'file', short: t.app.short.rfq },
-        { href: `${base}/commandes`, label: t.nav.myOrders, icon: 'box', short: t.app.short.orders },
-        { href: `${base}/produits`, label: t.nav.products, icon: 'tag', short: t.app.short.products },
-        { href: `${base}/entreprise`, label: t.nav.company },
-        { href: `${base}/vitrine`, label: t.nav.vitrine },
-        // تصاميم المعماري: نماذج مساكن تحمل اسمه وشعاره
-        ...(supplier?.trade === 'architecte' ? [{ href: `${base}/modeles`, label: t.nav.myDesigns }] : []),
-        { href: `${base}/articles`, label: t.nav.myArticles },
-        { href: `${base}/abonnement`, label: t.nav.subscription },
-        { href: `${base}/contacts`, label: t.nav.leads, badge: leads || undefined },
-      ]}
+      items={items}
     >
       {session.supplierStatus === 'pending' && (
         <div className="mb-5">

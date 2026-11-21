@@ -81,9 +81,14 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
     case 'rfq':
     case 'quote_accepted':
     case 'quote_declined':
-    case 'order_sent':
-      link ??= n.kind === 'order_sent' ? '/fournisseur/commandes' : '/fournisseur/demandes'
+    case 'order_sent': {
+      // الإشعار يحلّ ما يتحدّث عنه: طلب السعر أو الطلبية
+      const order = str(p.order)
+      const request = str(p.request)
+      link ??= n.kind === 'order_sent' ? (order ? `/fournisseur/commandes/${order}` : '/fournisseur/commandes') : request ? `/fournisseur/demandes/${request}` : '/fournisseur/demandes'
+      if (n.kind === 'quote_accepted' || n.kind === 'quote_declined') ref = str(p.request_ref) ?? ref
       break
+    }
   }
   return { id: n.id, text, ref, href: localizedLink(link, locale), read: n.read_at !== null, at: n.created_at }
 }

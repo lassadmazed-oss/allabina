@@ -9,7 +9,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: getDict(toLocale((await params).locale)).site.how }
 }
 
-/** «Comment ça marche» (§12.1): الطريق في أربع خطوات، وماذا يُطلب من المواطن ومتى */
+/** «Comment ça marche» (§12.1): نفس الطريق متاع «ابدأ مشروعك» في سبع خطوات، وماذا يُطلب من الحريف ومتى */
 export default async function HowItWorksPage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
@@ -39,8 +39,9 @@ export default async function HowItWorksPage({ params }: { params: Promise<{ loc
           <Link href={`/${locale}/simulateur`} className={btnPrimary}>
             {t.site.heroCta}
           </Link>
-          <Link href={session?.kind === 'citizen' ? `/${locale}/citoyen/demandes/nouvelle` : `/${locale}/citoyen/inscription`} className={btnGhost}>
-            {t.site.heroSecond}
+          {/* الحساب وقت «ابعثلنا» (20/11/2026): الطريق يبدا من «ابدأ مشروعك»، لا من التسجيل */}
+          <Link href={`/${locale}/commencer`} className={btnGhost}>
+            {t.journey.title}
           </Link>
         </div>
       </main>

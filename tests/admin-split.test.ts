@@ -1,0 +1,107 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { ar } from '@/lib/i18n/ar'
+import { fr } from '@/lib/i18n/fr'
+import { partnerSpaceOf } from '@/lib/partners'
+import { PIPELINE_STAGES, TEAM_ACTION_STAGES, pipelineStage } from '@/lib/pipeline'
+
+/**
+ * المرحلة 3 من خطّة 21/11/2026: «كلّ فونكسيون وحدها … المطالب وحدهم، الديفيات وحدهم، الردود على الديفيات
+ * وحدهم»، لوحة تتبّع الحريف، إدارة «توصّلهم للنتيجة»، فضاء الشريك حسب مهنته، ولغة شركة تبني لا ملفّ سكن.
+ */
+
+const read = (file: string) => readFileSync(file, 'utf8')
+const LAYOUT = read('app/[locale]/admin/layout.tsx')
+
+describe('مرحلة الحريف تُقرأ ممّا هو موجود', () => {
+  const at = (status: string, hasEstimate = false, lastOffer: string | null = null) => pipelineStage({ status, hasEstimate, lastOffer })
+
+  it('الأسبقية: الورشة، ثمّ جواب الحريف، ثمّ العرض، ثمّ الديفي، ثمّ الدراسة', () => {
+    expect(at('new')).toBe('new')
+    expect(at('under_study')).toBe('study')
+    expect(at('pending_decision', true)).toBe('devis')
+    expect(at('under_study', true, 'sent')).toBe('offer_sent')
+    expect(at('under_study', true, 'accepted')).toBe('accepted')
+    expect(at('under_study', true, 'declined')).toBe('remarks')
+    expect(at('in_progress', true, 'accepted')).toBe('site')
+    expect(at('completed', true, 'accepted')).toBe('done')
+    expect(at('refused', true, 'declined')).toBe('closed')
+    // عرض مسحوب ولّا معوَّض: يرجع للديفي
+    expect(at('under_study', true, 'withdrawn')).toBe('devis')
+  })
+
+  it('المراحل اللي تستنّى الفريق: مطلب جديد، قبل العرض، عندو ملاحظات', () => {
+    expect([...TEAM_ACTION_STAGES]).toEqual(['new', 'accepted', 'remarks'])
+    for (const s of [...PIPELINE_STAGES, 'closed'] as const) {
+      expect(ar.pipeline.stages[s], s).toBeTruthy()
+      expect(fr.pipeline.stages[s], s).toBeTruthy()
+      expect(ar.pipeline.todo[s], s).toBeTruthy()
+    }
+  })
+})
+
+describe('الإدارة مقسومة', () => {
+  it('القائمة ستّ مجموعات بعناوينها، والحرفاء أوّلاً: المتابعة، المطالب، العروض وأجوبتها', () => {
+    for (const g of ['clients', 'study', 'works', 'partners', 'catalog', 'settings'] as const) {
+      expect(ar.nav.groups[g]).toBeTruthy()
+      expect(fr.nav.groups[g]).toBeTruthy()
+    }
+    const order = ['/suivi`', '/demandes`', '/reponses`', '/citoyens`', '/devis`', '/projets`', '/fournisseurs`', '/materiaux`', '/utilisateurs`'].map((p) => LAYOUT.indexOf(p))
+    for (const i of order) expect(i).toBeGreaterThan(0)
+    expect([...order].sort((a, b) => a - b)).toEqual(order)
+    expect(LAYOUT).toContain('group: g.clients')
+    expect(read('components/NavLinks.tsx')).toContain('const heading = item.group && item.group !== items[index - 1]?.group ? item.group : null')
+  })
+
+  it('الصفحتان الجديدتان: متابعة الحرفاء والعروض وأجوبتها، بصلاحية الحرفاء', () => {
+    expect(read('app/[locale]/admin/suivi/page.tsx')).toContain("await requireStaff(locale, 'citizens.read')")
+    expect(read('app/[locale]/admin/reponses/page.tsx')).toContain("await requireStaff(locale, 'citizens.read')")
+  })
+
+  it('لوحة القيادة: «شنوّة لازم تعمل توّا» فوق، والحرفاء والشركاء فيها', () => {
+    const page = read('app/[locale]/admin/page.tsx')
+    expect(page.indexOf('id="dashboard-todo"')).toBeLessThan(page.indexOf('grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-5'))
+    for (const k of ['todoNew', 'todoAccepted', 'todoRemarks', 'todoPacks', 'todoPros', 'todoAds', 'todoArticles', 'todoModels']) {
+      expect(page, k).toContain(`t.dashboard.${k}`)
+      expect((ar.dashboard as Record<string, string>)[k], k).toBeTruthy()
+      expect((fr.dashboard as Record<string, string>)[k], k).toBeTruthy()
+    }
+  })
+})
+
+describe('فضاء الشريك حسب مهنته', () => {
+  it('المزوّد، المعماري، البنك', () => {
+    expect(partnerSpaceOf('materiaux')).toBe('supplier')
+    expect(partnerSpaceOf('architecte')).toBe('architect')
+    expect(partnerSpaceOf('architecteinterieur')).toBe('architect')
+    expect(partnerSpaceOf('banque')).toBe('bank')
+    expect(partnerSpaceOf(null)).toBe('supplier')
+  })
+
+  it('طلبات الأسعار والطلبيات والمنتجات للمزوّد وحده', () => {
+    const layout = read('app/[locale]/fournisseur/(portal)/layout.tsx')
+    expect(layout).toMatch(/space === 'supplier'\s+\? \[\s+\{ href: `\$\{base\}\/demandes`/)
+    expect(layout).toContain("spaceLabel={space === 'bank' ? n.bankSpace : space === 'architect' ? n.architectSpace : n.supplierSpace}")
+    expect(read('app/[locale]/fournisseur/(portal)/page.tsx')).toContain("{space === 'supplier' ? (")
+  })
+})
+
+describe('لغة شركة تبني', () => {
+  it('لا «مطلب سكن» ولا «مواطن» في القاموس العربي، ولا «citoyen» في الفرنسي', () => {
+    const arSrc = read('lib/i18n/ar.ts')
+    expect(arSrc).not.toMatch(/مطلب سكن|مطالب السكن|مواطن/)
+    expect(read('lib/i18n/fr.ts')).not.toMatch(/[Cc]itoyen|demande de logement/i)
+    expect(ar.tagline).toBe('ابنِ دارك وعلى كيفك')
+  })
+
+  it('«كيف تشتغل» نفس الخطوات السبع متاع «ابدأ مشروعك»', () => {
+    expect(read('components/Steps.tsx')).toContain('t.journey.how.map(')
+    expect(ar.journey.how).toHaveLength(7)
+  })
+
+  it('حالات المطلب بأسمائها الجديدة، والقاعدة ما تبدّلتش', () => {
+    expect(ar.requests.status.accepted_conditional).toBe('مقبول')
+    expect(ar.requests.status.refused).toBe('ما تمّش')
+    expect(ar.requests.status.completed).toBe('تسلّم')
+  })
+})

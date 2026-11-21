@@ -43,8 +43,23 @@ async function cookiesFor(email) {
   return [...jar].map(([name, value]) => `${name}=${value}`).join('; ')
 }
 
+/**
+ * خادم التطوير يقطع الاتّصال أحياناً وهو يجمّع صفحة (ECONNRESET): نعاود حتّى ثلاث مرّات قبل ما نحكم.
+ * القطع موش جواب: لا صفحة تُحسب «مفتوحة» ولا «مغلقة» بسببه.
+ */
+async function get(url, init) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fetch(url, init)
+    } catch (e) {
+      if (attempt >= 4) throw e
+      await new Promise((r) => setTimeout(r, 3000 * attempt))
+    }
+  }
+}
+
 async function visit(path, cookie) {
-  const res = await fetch(SITE + path, { redirect: 'manual', headers: cookie ? { cookie } : {} })
+  const res = await get(SITE + path, { redirect: 'manual', headers: cookie ? { cookie } : {} })
   if (res.status >= 300 && res.status < 400) {
     const to = new URL(res.headers.get('location'), SITE).pathname
     return { outcome: to.endsWith('/connexion') ? 'login' : to.endsWith('/interdit') ? 'forbidden' : `→ ${to}`, html: '' }
@@ -104,7 +119,8 @@ const PAGES = [
   ['/ar/fournisseur/demandes', { ...only(), fournisseur: 'ok', citoyen: 'forbidden', anonyme: 'login' }],
   ['/ar/fournisseur/commandes', { ...only(), fournisseur: 'ok', citoyen: 'forbidden', anonyme: 'login' }],
   // الصفحات العمومية (§12.1)
-  ['/ar/offres', { ...ALL_STAFF, fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
+  // «العروض السكنية» مخبّاة بكلمة صاحب المشروع (21/11/2026): غير موجودة للجميع
+  ['/ar/offres', { ...Object.fromEntries(STAFF.map((s) => [s, '404'])), fournisseur: '404', citoyen: '404', anonyme: '404' }],
   // نماذج المساكن: المعرض للجميع، وإدارته لمن يعالج المطالب
   ['/ar/modeles', { ...ALL_STAFF, fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
   ['/ar/admin/modeles', { ...only('direction', 'admin', 'finance', 'technique', 'commercial'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
@@ -235,7 +251,7 @@ if (!id) {
 // المفتاح السرّي هنا للبحث عن ملفّ نجرّب به فقط؛ الطلبات نفسها تمرّ بالموقع.
 const admin = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, clientOptions())
 const expectStatus = async (label, path, who, wanted) => {
-  const res = await fetch(SITE + path, { redirect: 'manual', headers: sessions[who] ? { cookie: sessions[who] } : {} })
+  const res = await get(SITE + path, { redirect: 'manual', headers: sessions[who] ? { cookie: sessions[who] } : {} })
   const pass = res.status === wanted
   if (!pass) failures++
   console.log(`${pass ? '✓' : '✗'} ${label}${pass ? '' : ` — انتظرنا ${wanted} فجاء ${res.status}`}`)
@@ -352,9 +368,10 @@ if (projectDoc) {
 const { data: withProfile } = await admin.from('financial_profiles').select('citizen_id').limit(1).maybeSingle()
 if (withProfile) {
   const path = `/ar/admin/citoyens/${withProfile.citizen_id}`
-  await pageCheck('ملفّ مواطن: العون التجاري يرى المعطيات المالية ويفتح مطلباً', path, 'commercial', (o, h) => o === 'ok' && h.includes('name="income"') && h.includes('name="housing_type"'))
+  // الملفّ العائلي والمالي مخبّى على الكلّ (صاحب المشروع، 21/11/2026: «طلب التمويل بركة»)
+  await pageCheck('ملفّ حريف: العون التجاري يفتح مطلباً، والمعطيات المالية مخبّاة', path, 'commercial', (o, h) => o === 'ok' && !h.includes('name="income"') && h.includes('name="housing_type"'))
   await pageCheck('ملفّ مواطن: المسؤول التقني يراه بلا أيّ معطى مالي', path, 'technique', (o, h) => o === 'ok' && !h.includes('name="income"') && !h.includes('id="finance"') && !h.includes('name="housing_type"'))
-  await pageCheck('ملفّ مواطن: المسؤول المالي يرى المالية ولا يفتح مطلباً', path, 'finance', (o, h) => o === 'ok' && h.includes('name="income"') && !h.includes('name="housing_type"'))
+  await pageCheck('ملفّ حريف: المسؤول المالي يراه بلا معطى مالي ولا يفتح مطلباً', path, 'finance', (o, h) => o === 'ok' && !h.includes('name="income"') && !h.includes('name="housing_type"'))
   await pageCheck('ملفّ مواطن: مسؤول الشراءات لا يدخله', path, 'achats', (o) => o === 'forbidden')
   await pageCheck('ملفّ مواطن: المهندس لا يدخله', path, 'ingenieur', (o) => o === 'forbidden')
   await pageCheck('ملفّ مواطن: المزوّد لا يدخله', path, 'fournisseur', (o) => o === 'forbidden')
@@ -391,7 +408,7 @@ if (ownRequest) {
   await pageCheck('مطلب مواطن في الإدارة: المواطن لا يدخله ولو كان مطلبه', `/ar/admin/demandes/${ownRequest.id}`, 'citoyen', (o) => o === 'forbidden')
   await pageCheck('ملفّ مواطن في الإدارة: المواطن لا يدخله ولو كان ملفّه', `/ar/admin/citoyens/${citizenA.id}`, 'citoyen', (o) => o === 'forbidden')
   // صفحة المتابعة لا تحمل ملاحظات الإدارة ولا اسم من كتبها
-  await pageCheck('متابعة المطلب: بلا ملاحظات داخلية ولا أسماء الموظّفين', path, 'citoyen', (o, h) => o === 'ok' && !h.includes('ملاحظة داخلية') && !h.includes('اتّصال بالمواطن') && !h.includes('عون تجاري') && !h.includes('مدير ('))
+  await pageCheck('متابعة المطلب: بلا ملاحظات داخلية ولا أسماء الموظّفين', path, 'citoyen', (o, h) => o === 'ok' && !h.includes('ملاحظة داخلية') && !h.includes('اتّصال بالحريف') && !h.includes('عون تجاري') && !h.includes('مدير ('))
 
   const { data: ownDoc } = await admin.from('application_documents').select('id').eq('request_id', ownRequest.id).limit(1).maybeSingle()
   if (ownDoc) {
@@ -424,7 +441,8 @@ if (ownRequest) {
   const { data: asked } = await admin.from('housing_requests').select('details_requested_at').eq('id', ownRequest.id).maybeSingle()
   const complement = `/ar/citoyen/demandes/${ownRequest.id}/complement`
   if (asked && !asked.details_requested_at) {
-    await pageCheck('النموذج التكميلي: لا يُفتح لمطلبٍ لم تُطلب له التكملة', complement, 'citoyen', (o) => o === `→ /ar/citoyen/demandes/${ownRequest.id}`)
+    // الملفّ العائلي والمالي مخبّى (21/11/2026): النموذج «غير موجود» للحريف نفسه
+    await pageCheck('النموذج التكميلي: مخبّى، حتّى لصاحب المطلب', complement, 'citoyen', (o) => o === '404')
   }
   await pageCheck('النموذج التكميلي: مواطن آخر لا يراه', complement, 'citoyen2', (o) => o === '404')
   await pageCheck('النموذج التكميلي: الموظّف لا يدخله', complement, 'commercial', (o) => o === 'forbidden')

@@ -2,10 +2,10 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import type { IconName } from '@/components/Icon'
+import Icon, { type IconName } from '@/components/Icon'
 
 /** `icon` و`short`: للشريط السفلي على الهاتف (components/Shell.tsx) — الأيقونة، وتسمية تدخل في خانة ضيّقة */
-export type NavItem = { href: string; label: string; badge?: number; icon?: IconName; short?: string }
+export type NavItem = { href: string; label: string; badge?: number; icon?: IconName; short?: string; group?: string }
 
 /** أطول بادئة مطابقة هي المفتوحة: «/admin» لا يبتلع «/admin/materiaux» */
 function activeHref(pathname: string, items: NavItem[]): string | null {
@@ -24,11 +24,14 @@ export default function NavLinks({ items }: { items: NavItem[] }) {
 
   return (
     <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:overflow-visible lg:pb-0">
-      {items.map((item) => {
+      {items.map((item, index) => {
         const on = item.href === active
+        // المجموعة (المرحلة 3، 21/11/2026: «كلّ فونكسيون وحدها»): عنوانها فوق أوّل باب فيها
+        const heading = item.group && item.group !== items[index - 1]?.group ? item.group : null
         return (
+          <div key={item.href} className="contents">
+          {heading && <span className="hidden px-3 pt-4 pb-1 text-[11px] font-bold tracking-wide text-gold-light/80 lg:block">{heading}</span>}
           <Link
-            key={item.href}
             href={item.href}
             aria-current={on ? 'page' : undefined}
             className={`flex shrink-0 items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm whitespace-nowrap transition ${
@@ -37,12 +40,14 @@ export default function NavLinks({ items }: { items: NavItem[] }) {
           >
             <span className="flex items-center gap-2">
               <span className={`h-4 w-1 rounded-full ${on ? 'bg-gold-light' : 'bg-transparent'}`} aria-hidden="true" />
+              {item.icon && <Icon name={item.icon} className="size-4 shrink-0 opacity-80" />}
               {item.label}
             </span>
             {item.badge ? (
               <span className="num rounded-full bg-gold-light px-2 text-xs font-bold text-brand-deep">{item.badge}</span>
             ) : null}
           </Link>
+          </div>
         )
       })}
     </nav>

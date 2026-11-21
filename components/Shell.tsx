@@ -125,8 +125,10 @@ export default function Shell({
         </div>
 
         <ul id="space-menu-items" className="mt-4 grid grid-cols-2 gap-2">
-          {items.map((item) => (
-            <li key={item.href}>
+          {items.map((item, index) => (
+            <li key={item.href} className={item.group && item.group !== items[index - 1]?.group ? 'contents' : undefined}>
+              {/* عنوان المجموعة على الهاتف أيضاً (21/11/2026): سطر كامل فوق أوّل باب فيها */}
+              {item.group && item.group !== items[index - 1]?.group && <span className="col-span-2 mt-2 block text-xs font-bold text-muted">{item.group}</span>}
               <Link href={item.href} className="flex h-full min-h-12 items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm leading-5 font-semibold text-ink active:bg-surface-2">
                 <span className="flex min-w-0 items-center gap-2">
                   {item.icon && <Icon name={item.icon} className="size-5 text-brand" />}

@@ -107,6 +107,14 @@ export const ARCHITECT_TRADES = ['architecte', 'architecteinterieur'] as const
  * من يصله تليفون الحريف في طلب الاتّصال (صاحب المشروع، 21/11/2026: «يوصل التليفون الحريف للبنكة وللمعماري
  * … المزود لا»). المزوّد يرى الاسم والرسالة، واللَّبنة تتّصل بالحريف. نفس القائمة في trigger القاعدة.
  */
+/**
+ * نوع فضاء الشريك (المرحلة 3، 21/11/2026): المزوّد يبيع موادّ ويجاوب على طلبات الأسعار؛ المعماري يعرض
+ * تصاميمه ويستقبل الحرفاء اللي يختاروه؛ البنك يستقبل طلبات التمويل. كلّ واحد يشوف ما يخصّه وحده.
+ */
+export type PartnerSpace = 'supplier' | 'architect' | 'bank'
+export const partnerSpaceOf = (trade: string | null | undefined): PartnerSpace =>
+  trade === 'banque' ? 'bank' : (ARCHITECT_TRADES as readonly string[]).includes(trade ?? '') ? 'architect' : 'supplier'
+
 export const DIRECT_CONTACT_TRADES = ['architecte', 'architecteinterieur', 'banque'] as const
 export const getsClientPhone = (trade: string | null | undefined): boolean => (DIRECT_CONTACT_TRADES as readonly string[]).includes(trade ?? '')
 

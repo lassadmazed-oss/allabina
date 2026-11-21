@@ -46,3 +46,11 @@ export async function getOfferForCitizen(offerId: string, requestId: string, cit
   if (!offer || offer.request?.citizen_id !== citizenId) return null
   return offer
 }
+
+/** كلّ العروض، الأحدث أوّلاً — «الردود على الديفيات وحدهم» (المرحلة 3، 21/11/2026). `statuses` فارغة = الكلّ */
+export async function getOffers(statuses: readonly string[] = [], limit = 300): Promise<OfferRow[]> {
+  let q = sb().from('client_offers').select(SELECT).order('sent_at', { ascending: false }).limit(limit)
+  if (statuses.length > 0) q = q.in('status', [...statuses])
+  const { data } = await q
+  return rows(data)
+}
