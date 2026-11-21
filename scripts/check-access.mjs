@@ -162,6 +162,11 @@ const PAGES = [
   // الباكات عمومية؛ «اشتراكي وفواتيري» في فضاء الشريك وحده
   ['/ar/packs', { direction: 'ok', fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
   ['/ar/fournisseur/abonnement', { ...only(), fournisseur: 'ok', citoyen: 'forbidden', anonyme: 'login' }],
+  // طلبات الباكات، الفواتير وتنزيلها للمحاسب، والأثمان (21/11/2026): لمن يشوف الشركاء؛ لا لأدوار الميدان ولا لغير الفريق
+  ['/ar/admin/abonnements', { ...ALL_STAFF, ...field('forbidden'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+  ['/ar/admin/factures', { ...ALL_STAFF, ...field('forbidden'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+  ['/ar/admin/factures/export', { direction: 'ok', finance: 'ok', ...field('forbidden'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+  ['/ar/admin/packs', { ...ALL_STAFF, ...field('forbidden'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
   // دليل المعماريين وصفحة التمويل عموميان؛ «تصاميمي» في فضاء الشريك وحده
   ['/ar/architectes', { ...ALL_STAFF, fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
   ['/ar/financement', { ...ALL_STAFF, fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],

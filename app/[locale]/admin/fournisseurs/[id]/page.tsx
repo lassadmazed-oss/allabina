@@ -160,7 +160,7 @@ export default async function SupplierPage({
       </Card>
 
       <PartnerPackCard
-        supplier={{ id, ref: supplier.ref, status: supplier.status, trade: supplier.trade ?? 'materiaux', requested_pack: supplier.requested_pack ?? null }}
+        supplier={{ id, ref: supplier.ref, status: supplier.status, trade: supplier.trade ?? 'materiaux', requested_pack: supplier.requested_pack ?? null, requested_period: supplier.requested_period ?? null }}
         editable={canManage}
         locale={locale}
         t={t}

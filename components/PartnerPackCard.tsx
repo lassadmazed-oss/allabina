@@ -5,7 +5,7 @@ import { formatDate, formatMoney, formatPercent, formatQuantity, ltr } from '@/l
 import { todayIso } from '@/lib/form'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { getFollowups, getInvoices, getLaunchOffer, getPackSettings, getPacks, getSubscriptions } from '@/lib/partner-queries'
-import { SUBSCRIPTION_MONTHS, TRADES, isRunning, launchLeft, launchOpen, packFits, partnerSlug } from '@/lib/partners'
+import { SUBSCRIPTION_MONTHS, TRADES, isPeriod, isRunning, launchLeft, launchOpen, packFits, partnerSlug, periodMonths } from '@/lib/partners'
 
 /**
  * بطاقة «الباك والاشتراك» في صفحة الشريك عند الإدارة.
@@ -19,7 +19,7 @@ export default async function PartnerPackCard({
   locale,
   t,
 }: {
-  supplier: { id: string; ref: string; status: string; trade: string; requested_pack: string | null }
+  supplier: { id: string; ref: string; status: string; trade: string; requested_pack: string | null; requested_period?: string | null }
   editable: boolean
   locale: Locale
   t: Dict
@@ -85,7 +85,10 @@ export default async function PartnerPackCard({
             </div>
             {supplier.requested_pack && (
               <Banner tone="info">
-                {p.wantsPack} «{packName(supplier.requested_pack)}»
+                {p.wantsPack} «{packName(supplier.requested_pack)}»{isPeriod(supplier.requested_period) ? ` · ${supplier.requested_period === 'year' ? t.subs.byYear : t.subs.byMonth}` : ''}{' '}
+                <Link href={`/${locale}/admin/abonnements#demande-${supplier.id}`} className="font-semibold underline underline-offset-4">
+                  {t.subs.title}
+                </Link>
               </Banner>
             )}
           </div>
@@ -102,7 +105,7 @@ export default async function PartnerPackCard({
                     <select id="sub-pack" name="pack_code" required defaultValue={supplier.requested_pack ?? active[0]?.code} className={inputCls}>
                       {active.map((x) => (
                         <option key={x.code} value={x.code}>
-                          {`${nameOf(locale, x)} — ${formatMoney(x.monthly_price, locale)} / ${p.perMonth}`}
+                          {`${nameOf(locale, x)} — ${formatMoney(x.monthly_price, locale)} / ${p.perMonth}${x.sells_annual && x.annual_price !== null ? ` · ${formatMoney(x.annual_price, locale)} / ${t.subs.perYear}` : ''}`}
                         </option>
                       ))}
                     </select>
@@ -114,7 +117,7 @@ export default async function PartnerPackCard({
                   </Field>
                 </div>
                 <Field label={p.months}>
-                  <select id="sub-months" name="months" defaultValue="12" dir="ltr" className={inputCls}>
+                  <select id="sub-months" name="months" defaultValue={String(isPeriod(supplier.requested_period) ? periodMonths(supplier.requested_period) : 12)} dir="ltr" className={inputCls}>
                     {SUBSCRIPTION_MONTHS.map((n) => (
                       <option key={n} value={n}>
                         {n}
@@ -198,7 +201,7 @@ export default async function PartnerPackCard({
                       <td className={tdCls}>
                         {invoice ? (
                           <>
-                            <Link href={`/${locale}/admin/packs/factures/${invoice.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
+                            <Link href={`/${locale}/admin/factures/${invoice.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
                               {ltr(invoice.ref)}
                             </Link>{' '}
                             <span className="num text-xs text-muted">{formatMoney(invoice.amount_ttc, locale)}</span> <Pill tone={tone[invoice.status]}>{p.statuses[invoice.status]}</Pill>

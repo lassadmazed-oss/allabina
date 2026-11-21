@@ -76,7 +76,7 @@ describe('الفاتورة: الشركة بائعةً ما لم يُكتب غي�
     const doc = read('components/PackInvoice.tsx')
     expect(doc).toContain('const seller = sellerOf(settings, locale)')
     expect(doc).not.toMatch(/settings\.seller_(name|tax_id|address)/)
-    expect(read('app/[locale]/admin/packs/factures/[id]/page.tsx')).not.toContain('sellerMissing')
+    expect(read('app/[locale]/admin/factures/[id]/page.tsx')).not.toContain('sellerMissing')
     for (const dict of [ar, fr]) expect('sellerMissing' in dict.partners).toBe(false)
     // والإدارة ترى في الخانات الفارغة ما سيُكتب
     const admin = read('app/[locale]/admin/packs/page.tsx')

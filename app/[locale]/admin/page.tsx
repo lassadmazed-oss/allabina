@@ -88,7 +88,7 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loc
     { n: stages?.accepted ?? 0, label: t.dashboard.todoAccepted, href: `${base}/reponses?f=accepted`, show: !!stages, icon: 'chat' },
     { n: stages?.remarks ?? 0, label: t.dashboard.todoRemarks, href: `${base}/reponses?f=declined`, show: !!stages, icon: 'chat' },
     // الشركاء
-    { n: packFollowup, label: t.dashboard.todoPacks, href: `${base}/packs`, show: has('suppliers.read'), icon: 'star' },
+    { n: packFollowup, label: t.dashboard.todoPacks, href: `${base}/abonnements`, show: has('suppliers.read'), icon: 'star' },
     { n: proApplications, label: t.dashboard.todoPros, href: `${base}/candidatures`, show: has('suppliers.read'), icon: 'helmet' },
     { n: adRequests, label: t.dashboard.todoAds, href: `${base}/publicite`, show: has('suppliers.read'), icon: 'megaphone' },
     { n: articlesToDecide, label: t.dashboard.todoArticles, href: `${base}/choix`, show: has('suppliers.manage'), icon: 'choices' },

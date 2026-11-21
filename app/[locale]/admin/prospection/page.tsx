@@ -63,7 +63,7 @@ export default async function ProspectsPage({
         title={p.title}
         lede={p.lede}
         action={
-          <Link href={`/${locale}/admin/packs`} className={btnGhost}>
+          <Link href={`/${locale}/admin/abonnements`} className={btnGhost}>
             {t.nav.packs}
           </Link>
         }

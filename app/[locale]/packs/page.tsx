@@ -1,9 +1,10 @@
 import Link from 'next/link'
 import PackBenefits from '@/components/PackBenefits'
+import PackPrice from '@/components/PackPrice'
 import PublicHeader from '@/components/PublicHeader'
 import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
 import { getSession } from '@/lib/auth'
-import { formatMoney, formatPercent, formatQuantity, ltr } from '@/lib/format'
+import { formatPercent, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getLaunchOffer, getPackSettings, getPacks } from '@/lib/partner-queries'
 import { PACK_AUDIENCES, isTrade, launchLeft, launchOpen, packAudience, packFitsAudience, type PackAudience, type Trade } from '@/lib/partners'
@@ -88,13 +89,7 @@ export default async function PacksPage({ params, searchParams }: { params: Prom
                   <p className="text-xs text-muted">{p.freeNote}</p>
                 </>
               ) : (
-                <>
-                  <p className="mt-2">
-                    <span className="num display text-3xl font-extrabold text-gold">{formatMoney(pack.monthly_price, locale)}</span>
-                    <span className="ms-2 text-sm text-muted">{p.perMonth}</span>
-                  </p>
-                  <p className="text-xs text-muted">{t.sim.taxHt}</p>
-                </>
+                <PackPrice pack={pack} annualRate={settings.annual_discount_rate} locale={locale} t={t} large />
               )}
               {pack.trades && (
                 <p className="mt-2 text-xs font-semibold text-brand">

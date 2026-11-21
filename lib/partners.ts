@@ -80,6 +80,11 @@ export type Pack = {
   trades: string[] | null
   /** «مساحة إشهارية للّي يشري باك»: صاحب هذا الباك يظهر في الشريط الدوّار */
   has_banner: boolean
+  /** ثمن العام دون أداء، يكتبه صاحب المشروع؛ null = 12 شهراً بثمن الشهر (ناقص التخفيض السنوي العامّ إن كُتب) */
+  annual_price: number | null
+  /** الطرق اللي يتباع بيها: بالشهر، بالعام — «هو يختار» (21/11/2026) */
+  sells_monthly: boolean
+  sells_annual: boolean
 }
 
 /**
@@ -143,6 +148,19 @@ export const packCodeOf = (nameFr: string): string =>
     .slice(0, 30)
     .replace(/-+$/g, '')
 
+/**
+ * «نصنع له باك نتاع شهر وباك نتاع عام وهو يختار» (صاحب المشروع، 21/11/2026). الشريك يختار في طلبه،
+ * والفريق يثبّت المدّة عند القبول: بالشهر = شهر (يتجدّد)، بالعام = 12 شهراً.
+ */
+export const PERIODS = ['month', 'year'] as const
+export type Period = (typeof PERIODS)[number]
+export const isPeriod = (v: string | null | undefined): v is Period => (PERIODS as readonly string[]).includes(v ?? '')
+export const periodMonths = (period: Period | null | undefined): number => (period === 'year' ? 12 : 1)
+
+/** كيفاش يتباع الباك: المجّاني لا يتباع؛ المدفوع بالشهر، بالعام، أو الاثنين */
+export const packPeriods = (pack: Pick<Pack, 'is_free' | 'sells_monthly' | 'sells_annual'>): Period[] =>
+  pack.is_free ? [] : PERIODS.filter((x) => (x === 'month' ? pack.sells_monthly : pack.sells_annual))
+
 export type LaunchOffer = { slots: number; used: number; rate: number; months: number }
 
 /** عرض الانطلاق معلَن؟ شروطه مكتوبة، وبقيت أماكن */
@@ -164,22 +182,41 @@ export type SubscriptionQuote = { full: number; discount: number; ht: number; va
  * عرض الانطلاق على الأشهر الأولى وحدها؛ التخفيض السنوي على المدّة كلّها. لا يُجمعان:
  * الأكبر وحده. والأداء يُحسب على ما بعد التخفيض.
  */
-export function quoteSubscription(monthlyPrice: number, months: number, vatRate: number, launch: { rate: number; months: number } | null, annualRate = 0): SubscriptionQuote {
+export function quoteSubscription(
+  monthlyPrice: number,
+  months: number,
+  vatRate: number,
+  launch: { rate: number; months: number } | null,
+  annualRate = 0,
+  /** ثمن العام المكتوب للباك (وهو يتباع بالعام): يُطبَّق على السنين الكاملة، ويغلب النسبة العامّة */
+  annualPrice: number | null = null
+): SubscriptionQuote {
   const full = m(monthlyPrice) * months
   let discountMonths = launch ? Math.min(months, launch.months) : 0
   let discount = launch ? pct(m(monthlyPrice) * discountMonths, launch.rate) : 0
   let kind: DiscountKind | null = launch ? 'launch' : null
-  if (months >= ANNUAL_MONTHS && annualRate > 0) {
-    const annual = pct(full, annualRate)
-    if (annual > discount) {
-      discount = annual
-      discountMonths = months
-      kind = 'annual'
-    }
+  const annual =
+    annualPrice !== null && months % 12 === 0 ? Math.max(0, full - m(annualPrice) * (months / 12)) : months >= ANNUAL_MONTHS && annualRate > 0 ? pct(full, annualRate) : 0
+  if (annual > discount) {
+    discount = annual
+    discountMonths = months
+    kind = 'annual'
   }
   const ht = full - discount
   const vat = pct(ht, vatRate)
   return { full: d(full), discount: d(discount), ht: d(ht), vat: d(vat), ttc: d(ht + vat), discountMonths, kind }
+}
+
+/** ثمن العام المكتوب للباك إن كان يتباع بالعام؛ وإلّا null (الحساب يرجع للنسبة العامّة) */
+export const annualPriceFor = (pack: Pick<Pack, 'annual_price' | 'sells_annual'>): number | null => (pack.sells_annual ? pack.annual_price : null)
+
+/**
+ * ما يدفعه الشريك دون أداء حسب اختياره، قبل عرض الانطلاق: شهر واحد، أو عام كامل (ثمن العام المكتوب،
+ * وإلّا 12 شهراً ناقص التخفيض السنوي العامّ).
+ */
+export function periodPrice(pack: Pick<Pack, 'monthly_price' | 'annual_price' | 'sells_annual'>, period: Period, annualRate = 0): number {
+  if (period === 'month') return pack.monthly_price
+  return quoteSubscription(pack.monthly_price, 12, 0, null, annualRate, annualPriceFor(pack)).ht
 }
 
 /** صفحة الشريك العمومية: مرجعه بحروف صغيرة («frn-0003») */
@@ -229,7 +266,8 @@ export function followupOf(
   today: string,
   noticeDays: number
 ): { kind: FollowupKind; date: string | null } | null {
-  if (partner.status === 'pending') return { kind: 'pending', date: null }
+  // حسابٌ ينتظر التفعيل وطلب باكاً: مكانه «الطلبات» — القبول يفعّله ويشترك له في نقرة (21/11/2026)
+  if (partner.status === 'pending') return { kind: partner.requested_pack ? 'requested' : 'pending', date: null }
   if (partner.status !== 'active') return null
   const live = subscriptions.filter((s) => s.status === 'active')
   // آخر يوم مغطّى باشتراك جارٍ أو مبرمج

@@ -45,6 +45,9 @@ export type EmailData = {
   /** اسم الباك بلغة الرسالة */
   pack?: string
   monthlyPrice?: number
+  /** اختياره في الطلب: بالشهر ولّا بالعام، وثمن العام دون أداء إذا اختار العام */
+  period?: 'month' | 'year'
+  annualPrice?: number
   startsOn?: string
   endsOn?: string
   months?: number
@@ -89,6 +92,10 @@ const AR: Words = {
   active: 'مفعَّل',
   pack: 'الباك',
   monthly: 'الثمن للشهر (دون أداء)',
+  yearly: 'الثمن للعام (دون أداء)',
+  choice: 'الاختيار',
+  byMonth: 'بالشهر',
+  byYear: 'بالعام',
   period: 'المدّة',
   from: 'من',
   to: 'إلى',
@@ -108,6 +115,7 @@ const AR: Words = {
   linkRenew: 'اطلب التجديد',
   linkSheet: 'افتح ورقة الشريك',
   linkBoard: 'لوحة المتابعة',
+  linkRequests: 'افتح طلبات الباكات',
   welcomeSubject: 'وصل تسجيلك في اللَّبنة — حسابك ينتظر التفعيل',
   welcomeIntro: 'شكراً على تسجيل شركتك في منصّة اللَّبنة. هذا ملخّص ما سجّلناه:',
   welcomeNext: 'فريق اللَّبنة يتثبّت من معطياتك ويتّصل بك. في الأثناء، تنجّم تحضّر صفحتك: تعريف بنشاطك وصور من أعمالك.',
@@ -141,7 +149,7 @@ const AR: Words = {
   teamSignupNext: 'تثبّت من معطياتها، اتّصل بها، ثمّ فعّل حسابها من ورقتها.',
   teamRequestSubject: 'طلب باك',
   teamRequestIntro: 'شريك طلب باكاً من فضائه وينتظر اتّصالاً:',
-  teamRequestNext: 'اتّصل به، أكّد المدّة، ثمّ اشترك له من ورقته: الفاتورة تخرج مع الاشتراك.',
+  teamRequestNext: 'اتّصل به، أكّد المدّة، ثمّ اقبل طلبه من «طلبات الباكات»: الفاتورة تخرج مع القبول.',
   teamProSubject: 'مهني يحبّ يخدم',
   teamProIntro: 'مهني بعث ما يتقنه ليخدم مع اللَّبنة:',
   teamProNext: 'ادرس طلبه، اتّصل به إن ناسب مشاريعكم، ثمّ سجّل القرار في لوحة الطلبات.',
@@ -174,6 +182,10 @@ const FR: Words = {
   active: 'activé',
   pack: 'Pack',
   monthly: 'Prix par mois (HT)',
+  yearly: 'Prix par an (HT)',
+  choice: 'Formule',
+  byMonth: 'Au mois',
+  byYear: 'À l’année',
   period: 'Période',
   from: 'du',
   to: 'au',
@@ -193,6 +205,7 @@ const FR: Words = {
   linkRenew: 'Demander le renouvellement',
   linkSheet: 'Ouvrir la fiche du partenaire',
   linkBoard: 'Tableau de suivi',
+  linkRequests: 'Ouvrir les demandes de pack',
   welcomeSubject: 'Votre inscription sur AL LABINA est enregistrée — compte en attente d’activation',
   welcomeIntro: 'Merci d’avoir inscrit votre entreprise sur la plateforme AL LABINA. Voici le récapitulatif :',
   welcomeNext: 'L’équipe AL LABINA vérifie vos informations et vous contacte. En attendant, vous pouvez préparer votre page : présentation de votre activité et photos de vos réalisations.',
@@ -226,7 +239,7 @@ const FR: Words = {
   teamSignupNext: 'Vérifiez ses informations, appelez-la, puis activez son compte depuis sa fiche.',
   teamRequestSubject: 'Demande de pack',
   teamRequestIntro: 'Un partenaire a demandé un pack depuis son espace et attend un appel :',
-  teamRequestNext: 'Appelez-le, confirmez la durée, puis abonnez-le depuis sa fiche : la facture sort avec l’abonnement.',
+  teamRequestNext: 'Appelez-le, confirmez la durée, puis acceptez sa demande dans « Demandes de pack » : la facture sort avec l’acceptation.',
   teamProSubject: 'Candidature d’un professionnel',
   teamProIntro: 'Un professionnel a envoyé son profil pour travailler avec AL LABINA :',
   teamProNext: 'Étudiez sa demande, appelez-le si son profil convient à vos projets, puis enregistrez la décision dans le tableau des candidatures.',
@@ -278,7 +291,13 @@ function docOf(kind: EmailKind, locale: EmailLocale, d: EmailData, site: string)
       return {
         subject: `${w.requestedSubject} «${d.pack ?? ''}»`,
         intro: [w.requestedIntro],
-        recap: [...identity, ...pair(w.pack, d.pack), ...(d.monthlyPrice !== undefined ? ([[w.monthly, money(d.monthlyPrice, locale)]] as [string, string][]) : [])],
+        recap: [
+          ...identity,
+          ...pair(w.pack, d.pack),
+          ...pair(w.choice, d.period ? (d.period === 'year' ? w.byYear : w.byMonth) : null),
+          ...(d.monthlyPrice !== undefined ? ([[w.monthly, money(d.monthlyPrice, locale)]] as [string, string][]) : []),
+          ...(d.annualPrice !== undefined ? ([[w.yearly, money(d.annualPrice, locale)]] as [string, string][]) : []),
+        ],
         next: [w.requestedNext, w.offPlatform],
         links: [subscription],
       }
@@ -330,15 +349,16 @@ function docOf(kind: EmailKind, locale: EmailLocale, d: EmailData, site: string)
         intro: [w.teamSignupIntro],
         recap: [...identity, ...contact],
         next: [w.teamSignupNext],
-        links: [d.supplierId ? [w.linkSheet, `${base}/admin/fournisseurs/${d.supplierId}`] : [w.linkBoard, `${base}/admin/packs`]],
+        links: [d.supplierId ? [w.linkSheet, `${base}/admin/fournisseurs/${d.supplierId}`] : [w.linkBoard, `${base}/admin/abonnements`]],
       }
     case 'team.pack_request':
       return {
         subject: `${w.teamRequestSubject}: ${d.company}${d.pack ? ` — «${d.pack}»` : ''}`,
         intro: [w.teamRequestIntro],
-        recap: [...identity, ...contact, ...pair(w.pack, d.pack)],
+        recap: [...identity, ...contact, ...pair(w.pack, d.pack), ...pair(w.choice, d.period ? (d.period === 'year' ? w.byYear : w.byMonth) : null)],
         next: [w.teamRequestNext],
-        links: [d.supplierId ? [w.linkSheet, `${base}/admin/fournisseurs/${d.supplierId}#pack`] : [w.linkBoard, `${base}/admin/packs`]],
+        // الطلب يتقبل من شاشة «طلبات الباكات» (21/11/2026)
+        links: [[w.linkRequests, `${base}/admin/abonnements`]],
       }
     case 'team.pro_application':
       return {

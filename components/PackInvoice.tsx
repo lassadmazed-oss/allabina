@@ -95,10 +95,18 @@ export default function PackInvoiceDoc({ invoice, settings, locale, t }: { invoi
             <tr>
               <td className={cell} colSpan={3}>
                 {sub && !sub.launch_offer ? p.discountAnnual : p.discount}
-                {sub && sub.discount_months > 0 && (
-                  <span className="num ms-2 text-xs text-muted">
-                    {ltr(`${formatQuantity(Number(sub.discount_rate))} %`)} × {formatQuantity(sub.discount_months)} {p.monthsUnit}
+                {/* اشتراك بالعام بثمنه المكتوب: الفاتورة تقول ثمن العام، لا نسبة مدوَّرة */}
+                {sub && sub.annual_price !== null && sub.annual_price !== undefined ? (
+                  <span className="ms-2 text-xs text-muted">
+                    {t.subs.yearPrice}: <span className="num">{formatMoney(Number(sub.annual_price), locale)}</span>
                   </span>
+                ) : (
+                  sub &&
+                  sub.discount_months > 0 && (
+                    <span className="num ms-2 text-xs text-muted">
+                      {ltr(`${formatQuantity(Number(sub.discount_rate))} %`)} × {formatQuantity(sub.discount_months)} {p.monthsUnit}
+                    </span>
+                  )
                 )}
               </td>
               <td className={`${cell} num text-end`}>{ltr(`− ${formatMoney(invoice.discount_amount, locale)}`)}</td>

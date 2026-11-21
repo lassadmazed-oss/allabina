@@ -79,7 +79,9 @@ describe('الفاتورة: تخرج مع الاشتراك، بثلاثة أرق
   })
 
   it('اشتراكٌ وفاتورته في عملية واحدة، والفاتورة تحفظ أرقامها', () => {
-    expect(bodyOf('subscribePartnerAction')).toContain("rpc('subscribe_partner'")
+    // دالّة وحدة للاشتراك: من ورقة الشريك ومن قبول الطلب (21/11/2026)
+    expect(read('lib/actions/partners.ts')).toContain("const { data, error } = await sb().rpc('subscribe_partner', { p_supplier: supplierId, p_pack: pack, p_start: start, p_months: months, p_actor: actorId })")
+    expect(bodyOf('subscribePartnerAction')).toContain('await subscribe(supplierId, pack, start, months, actor.userId)')
     expect(SQL).toContain("raise exception 'pack_invoices: an issued invoice keeps its figures'")
     expect(SQL).toContain("raise exception 'pack_invoices: no delete — cancel it with a reason'")
     expect(SQL).toContain('before update or delete on pack_invoices')

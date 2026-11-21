@@ -81,7 +81,10 @@ export default async function AdminLayout({
     const adRequests = await countNewAdRequests()
     const pros = await countNewProApplications()
     items.push({ href: `${base}/fournisseurs`, label: t.nav.suppliers, icon: 'store', group: g.partners })
-    items.push({ href: `${base}/packs`, label: t.nav.packs, badge: followup || undefined, icon: 'star', group: g.partners })
+    // «الباك وحدها … والفاكتيراسيون وحدها» (21/11/2026): الطلبات، الفواتير، ثمّ الأثمان
+    items.push({ href: `${base}/abonnements`, label: t.nav.packRequests, badge: followup || undefined, icon: 'star', group: g.partners })
+    items.push({ href: `${base}/factures`, label: t.nav.invoices, icon: 'coins', group: g.partners })
+    items.push({ href: `${base}/packs`, label: t.nav.packs, icon: 'settings', group: g.partners })
     items.push({ href: `${base}/choix`, label: t.nav.choicesAdmin, badge: articles || undefined, icon: 'choices', group: g.partners })
     items.push({ href: `${base}/publicite`, label: t.nav.ads, badge: adRequests || undefined, icon: 'megaphone', group: g.partners })
     items.push({ href: `${base}/candidatures`, label: t.nav.proApplications, badge: pros || undefined, icon: 'helmet', group: g.partners })

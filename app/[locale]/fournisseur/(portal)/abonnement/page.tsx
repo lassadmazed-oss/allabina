@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import PackBenefits from '@/components/PackBenefits'
+import PackPrice from '@/components/PackPrice'
 import RenewalNotice from '@/components/RenewalNotice'
 import { Banner, Card, Empty, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, tdCls, thCls } from '@/components/ui'
 import { requestPackAction } from '@/lib/actions/partners'
@@ -7,7 +8,7 @@ import { requireSupplier } from '@/lib/auth'
 import { formatDate, formatMoney, formatPercent, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getInvoices, getLaunchOffer, getPackSettings, getPacks, getRenewalState, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
-import { isTrade, launchLeft, launchOpen, packAudience, packFits } from '@/lib/partners'
+import { isTrade, launchLeft, launchOpen, packAudience, packFits, packPeriods, periodPrice } from '@/lib/partners'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -32,6 +33,7 @@ export default async function PartnerSubscriptionPage({
   const sp = await searchParams
   const t = getDict(locale)
   const p = t.partners
+  const s = t.subs
   const session = await requireSupplier(locale)
 
   const [allPacks, running, subscriptions, invoices, offer, settings, renewal, { data: supplier }] = await Promise.all([
@@ -42,7 +44,7 @@ export default async function PartnerSubscriptionPage({
     getLaunchOffer(),
     getPackSettings(),
     getRenewalState(session.supplierId),
-    sb().from('suppliers').select('requested_pack, status, trade').eq('id', session.supplierId).maybeSingle(),
+    sb().from('suppliers').select('requested_pack, requested_period, status, trade').eq('id', session.supplierId).maybeSingle(),
   ])
   const trade = (supplier?.trade as string | undefined) ?? null
   const audience = packAudience(trade)
@@ -98,12 +100,7 @@ export default async function PartnerSubscriptionPage({
                 <p className="text-xs text-muted">{p.freeNote}</p>
               </>
             ) : (
-              <>
-                <p className="mt-1">
-                  <span className="num display text-2xl font-extrabold text-gold">{formatMoney(pack.monthly_price, locale)}</span> <span className="text-xs text-muted">{p.perMonth}</span>
-                </p>
-                <p className="text-xs text-muted">{t.sim.taxHt}</p>
-              </>
+              <PackPrice pack={pack} annualRate={settings.annual_discount_rate} locale={locale} t={t} />
             )}
             {pack.trades && (
               <p className="mt-2 text-xs font-semibold text-brand">
@@ -115,14 +112,31 @@ export default async function PartnerSubscriptionPage({
             </div>
             <div className="mt-auto pt-4">
               {pack.is_free ? null : supplier?.requested_pack === pack.code ? (
-                <p className="text-sm font-semibold text-ok">{p.requested}</p>
+                <p className="text-sm font-semibold text-ok">{supplier.requested_period === 'year' ? s.askedYear : supplier.requested_period === 'month' ? s.askedMonth : p.requested}</p>
               ) : (
-                <form action={requestPackAction}>
+                <form action={requestPackAction} className="grid gap-2.5">
                   <input type="hidden" name="locale" value={locale} />
                   <input type="hidden" name="pack_code" value={pack.code} />
-                  <button type="submit" className={`${btnPrimary} ${btnSmall}`}>
-                    {p.requestPack}
-                  </button>
+                  {/* «هو يختار»: بالشهر ولّا بالعام — كان الباك يتباع بالاثنين */}
+                  {packPeriods(pack).length > 1 ? (
+                    <fieldset className="grid gap-1.5">
+                      <legend className="mb-1 text-xs font-semibold text-muted">{s.choose}</legend>
+                      {packPeriods(pack).map((period, index) => (
+                        <label key={period} className="flex cursor-pointer items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm has-[:checked]:border-brand has-[:checked]:bg-canvas">
+                          <input id={`period-${pack.code}-${period}`} type="radio" name="period" value={period} defaultChecked={index === 0} className="accent-brand" />
+                          <span className="min-w-0 flex-1 font-semibold text-ink">{period === 'year' ? s.byYear : s.byMonth}</span>
+                          <span className="num shrink-0 text-ink-soft">{formatMoney(periodPrice(pack, period, settings.annual_discount_rate), locale)}</span>
+                        </label>
+                      ))}
+                    </fieldset>
+                  ) : (
+                    <input type="hidden" name="period" value={packPeriods(pack)[0] ?? 'month'} />
+                  )}
+                  <div>
+                    <button type="submit" className={`${btnPrimary} ${btnSmall}`}>
+                      {p.requestPack}
+                    </button>
+                  </div>
                 </form>
               )}
             </div>

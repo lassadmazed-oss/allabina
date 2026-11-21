@@ -84,7 +84,8 @@ describe('كلّ رسالة تحمل ملخّصها كاملاً، باللغت�
     expect(requested.subject).toContain('«المهني»')
     expect(requested.text).toContain('119,000')
     // رسالة الفريق تفتح ورقة الشريك
-    expect(renderEmail('team.pack_request', 'ar', DATA, SITE).text).toContain(`${SITE}/ar/admin/fournisseurs/${DATA.supplierId}#pack`)
+    // الطلب يتقبل من شاشة «طلبات الباكات» (21/11/2026)
+    expect(renderEmail('team.pack_request', 'ar', DATA, SITE).text).toContain(`${SITE}/ar/admin/abonnements`)
   })
 
   it('أرقام لاتينية، لا رقم مقلوب، ولا علامة عزل في النصّ الخام', () => {
@@ -280,8 +281,8 @@ describe('البعث: يُكتب قبل أن يُبعث، ولا يكسر عمل
     expect(read('lib/actions/auth.ts')).toContain('await emailPartnerSignup(supplier.id)')
     expect(read('lib/actions/suppliers.ts')).toContain("if (to === 'active' && before.status === 'pending') await emailPartnerActivated(id, actor.userId)")
     const partners = read('lib/actions/partners.ts')
-    expect(partners).toContain('await emailPackRequested(session.supplierId, pack)')
-    expect(partners).toContain('await emailPackSubscribed(String(data), actor.userId)')
+    expect(partners).toContain('await emailPackRequested(session.supplierId, pack, period)')
+    expect(partners).toContain('await emailPackSubscribed(result.invoice, actor.userId)')
     // رسالة واحدة لكلّ حدث
     for (const key of ['`partner.welcome:${supplierId}`', '`partner.activated:${supplierId}`', '`pack.subscribed:${invoice.id}`', '`pack.ending:${c.supplierId}:${renewal.date}`', '`pack.ended:${c.supplierId}:${renewal.date}`', '`pack.reminder:${supplierId}:${todayIso()}`']) {
       expect(EMAILS, key).toContain(key)

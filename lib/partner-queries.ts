@@ -12,10 +12,19 @@ import { sb } from '@/lib/supabase'
 const num = (v: unknown): number => Number(v ?? 0)
 
 export const getPacks = cache(async (activeOnly = true): Promise<Pack[]> => {
-  let query = sb().from('packs').select('code, name_ar, name_fr, monthly_price, max_photos, max_articles, shows_phone, featured, sort, is_active, is_free, trades, has_banner').order('sort')
+  let query = sb().from('packs').select('code, name_ar, name_fr, monthly_price, annual_price, sells_monthly, sells_annual, max_photos, max_articles, shows_phone, featured, sort, is_active, is_free, trades, has_banner').order('sort')
   if (activeOnly) query = query.eq('is_active', true)
   const { data } = await query
-  return ((data ?? []) as Pack[]).map((p) => ({ ...p, monthly_price: num(p.monthly_price), is_free: !!p.is_free, trades: p.trades && p.trades.length > 0 ? p.trades : null, has_banner: !!p.has_banner }))
+  return ((data ?? []) as Pack[]).map((p) => ({
+    ...p,
+    monthly_price: num(p.monthly_price),
+    annual_price: p.annual_price === null || p.annual_price === undefined ? null : num(p.annual_price),
+    sells_monthly: p.sells_monthly !== false,
+    sells_annual: p.sells_annual !== false,
+    is_free: !!p.is_free,
+    trades: p.trades && p.trades.length > 0 ? p.trades : null,
+    has_banner: !!p.has_banner,
+  }))
 })
 
 export type PackSettings = {
@@ -146,6 +155,8 @@ export type Subscription = {
   launch_offer: boolean
   discount_rate: number
   discount_months: number
+  /** ثمن العام اللي تطبّق (اشتراك بالعام بثمنه المكتوب)؛ null غير ذلك */
+  annual_price: number | null
   status: string
   cancel_reason: string | null
   created_at: string
@@ -154,10 +165,10 @@ export type Subscription = {
 export async function getSubscriptions(supplierId: string): Promise<Subscription[]> {
   const { data } = await sb()
     .from('partner_subscriptions')
-    .select('id, pack_code, starts_on, ends_on, months, monthly_price, launch_offer, discount_rate, discount_months, status, cancel_reason, created_at')
+    .select('id, pack_code, starts_on, ends_on, months, monthly_price, launch_offer, discount_rate, discount_months, annual_price, status, cancel_reason, created_at')
     .eq('supplier_id', supplierId)
     .order('starts_on', { ascending: false })
-  return ((data ?? []) as Subscription[]).map((s) => ({ ...s, monthly_price: num(s.monthly_price), discount_rate: num(s.discount_rate) }))
+  return ((data ?? []) as Subscription[]).map((s) => ({ ...s, monthly_price: num(s.monthly_price), discount_rate: num(s.discount_rate), annual_price: s.annual_price === null ? null : num(s.annual_price) }))
 }
 
 export type PackInvoice = {
@@ -181,7 +192,7 @@ export type PackInvoice = {
   payment_note: string | null
   cancel_reason: string | null
   suppliers?: { ref: string; company_name: string; tax_id: string | null; address: string | null; governorate_code: string | null } | null
-  partner_subscriptions?: { starts_on: string; ends_on: string; launch_offer: boolean; discount_rate: number; discount_months: number } | null
+  partner_subscriptions?: { starts_on: string; ends_on: string; launch_offer: boolean; discount_rate: number; discount_months: number; annual_price: number | null } | null
 }
 
 const INVOICE =
@@ -197,18 +208,39 @@ const toInvoice = (r: PackInvoice): PackInvoice => ({
   amount_ttc: num(r.amount_ttc),
 })
 
-export async function getInvoices(filter: { supplierId?: string; status?: string } = {}): Promise<PackInvoice[]> {
-  let query = sb().from('pack_invoices').select(`${INVOICE}, suppliers(ref, company_name, tax_id, address, governorate_code)`)
+/** أوّل يوم من الشهر الموالي لـ«YYYY-MM» */
+const nextMonth = (month: string): string => {
+  const y = Number(month.slice(0, 4))
+  const mo = Number(month.slice(5, 7))
+  return mo === 12 ? `${y + 1}-01-01` : `${y}-${String(mo + 1).padStart(2, '0')}-01`
+}
+export const isMonth = (v: string | null | undefined): v is string => /^\d{4}-(0[1-9]|1[0-2])$/.test(v ?? '')
+
+/**
+ * الفواتير: لشريك، بحالة، لشهر إصدار («YYYY-MM»)، وببحث في رقم الفاتورة واسم الشريك ومرجعه.
+ * مع كلّ فاتورة مدّة اشتراكها (للمحاسب: من … إلى).
+ */
+export async function getInvoices(filter: { supplierId?: string; status?: string; month?: string; q?: string; limit?: number } = {}): Promise<PackInvoice[]> {
+  let query = sb().from('pack_invoices').select(`${INVOICE}, suppliers(ref, company_name, tax_id, address, governorate_code), partner_subscriptions(starts_on, ends_on, launch_offer, discount_rate, discount_months, annual_price)`)
   if (filter.supplierId) query = query.eq('supplier_id', filter.supplierId)
   if (filter.status) query = query.eq('status', filter.status)
-  const { data } = await query.order('created_at', { ascending: false }).limit(300)
-  return ((data ?? []) as unknown as PackInvoice[]).map(toInvoice)
+  if (isMonth(filter.month)) query = query.gte('issued_on', `${filter.month}-01`).lt('issued_on', nextMonth(filter.month))
+  const { data } = await query.order('issued_on', { ascending: false }).order('created_at', { ascending: false }).limit(filter.limit ?? 300)
+  const rows = ((data ?? []) as unknown as PackInvoice[]).map(toInvoice)
+  const q = (filter.q ?? '').trim().toLowerCase()
+  return q ? rows.filter((i) => [i.ref, i.suppliers?.company_name, i.suppliers?.ref, i.suppliers?.tax_id].some((v) => (v ?? '').toLowerCase().includes(q))) : rows
+}
+
+/** الأشهر اللي فيها فواتير، الأحدث أوّلاً — لقائمة الترشيح */
+export async function getInvoiceMonths(): Promise<string[]> {
+  const { data } = await sb().from('pack_invoices').select('issued_on').order('issued_on', { ascending: false }).limit(5000)
+  return [...new Set(((data ?? []) as { issued_on: string }[]).map((r) => r.issued_on.slice(0, 7)))]
 }
 
 export async function getInvoice(id: string): Promise<PackInvoice | null> {
   const { data } = await sb()
     .from('pack_invoices')
-    .select(`${INVOICE}, suppliers(ref, company_name, tax_id, address, governorate_code), partner_subscriptions(starts_on, ends_on, launch_offer, discount_rate, discount_months)`)
+    .select(`${INVOICE}, suppliers(ref, company_name, tax_id, address, governorate_code), partner_subscriptions(starts_on, ends_on, launch_offer, discount_rate, discount_months, annual_price)`)
     .eq('id', id)
     .maybeSingle()
   return data ? toInvoice(data as unknown as PackInvoice) : null
@@ -294,6 +326,12 @@ export type FollowupRow = {
   created_at: string
   requested_pack: string | null
   pack_requested_at: string | null
+  /** اختياره في الطلب: بالشهر ولّا بالعام */
+  requested_period: string | null
+  /** حالة حسابه: «pending» = القبول يفعّله أوّلاً */
+  status: string
+  /** ما عندو حتى اشتراك قبل: عرض الانطلاق يخصّو */
+  firstTime: boolean
   kind: FollowupKind
   /** نهاية ما يغطّيه اشتراكه (ending / requested) أو آخر نهاية (ended) */
   date: string | null
@@ -308,7 +346,7 @@ export type FollowupRow = {
  */
 export async function getPackFollowup(noticeDays: number): Promise<FollowupRow[]> {
   const [{ data: supplierData }, { data: subData }, { data: noteData }] = await Promise.all([
-    sb().from('suppliers').select('id, ref, company_name, trade, phone, status, created_at, requested_pack, pack_requested_at').in('status', ['pending', 'active']).order('created_at', { ascending: false }).limit(1000),
+    sb().from('suppliers').select('id, ref, company_name, trade, phone, status, created_at, requested_pack, pack_requested_at, requested_period').in('status', ['pending', 'active']).order('created_at', { ascending: false }).limit(1000),
     sb().from('partner_subscriptions').select('supplier_id, pack_code, status, starts_on, ends_on').limit(5000),
     sb().from('partner_followups').select('supplier_id, note, created_at').order('created_at', { ascending: false }).limit(2000),
   ])
@@ -319,17 +357,35 @@ export async function getPackFollowup(noticeDays: number): Promise<FollowupRow[]
   for (const n of (noteData ?? []) as { supplier_id: string; note: string; created_at: string }[]) if (!notes.has(n.supplier_id)) notes.set(n.supplier_id, { note: n.note, created_at: n.created_at })
 
   const today = todayIso()
-  type Supplier = Omit<FollowupRow, 'kind' | 'date' | 'pack_code' | 'lastNote'> & { status: string }
+  type Supplier = Omit<FollowupRow, 'kind' | 'date' | 'pack_code' | 'lastNote' | 'firstTime'>
   const rows: FollowupRow[] = []
   for (const sup of (supplierData ?? []) as Supplier[]) {
     const mine = subs.get(sup.id) ?? []
     const state = followupOf(sup, mine, today, noticeDays)
     if (!state) continue
-    const { status: _status, ...rest } = sup
-    void _status
-    rows.push({ ...rest, kind: state.kind, date: state.date, pack_code: mine.find((x) => isRunning(x, today))?.pack_code ?? null, lastNote: notes.get(sup.id) ?? null })
+    rows.push({ ...sup, firstTime: mine.length === 0, kind: state.kind, date: state.date, pack_code: mine.find((x) => isRunning(x, today))?.pack_code ?? null, lastNote: notes.get(sup.id) ?? null })
   }
   return rows
+}
+
+export type RunningSubscription = { id: string; supplier_id: string; company_name: string; ref: string; pack_code: string; starts_on: string; ends_on: string; months: number; invoice: { id: string; ref: string; status: string; amount_ttc: number } | null }
+
+/** الاشتراكات الجارية اليوم: شكون عندو أنا باك، وحتى لوقتاش، وفاتورتو تخلّصت ولّا لا */
+export async function getRunningSubscriptions(): Promise<RunningSubscription[]> {
+  const today = todayIso()
+  const { data } = await sb()
+    .from('partner_subscriptions')
+    .select('id, supplier_id, pack_code, starts_on, ends_on, months, suppliers(company_name, ref), pack_invoices(id, ref, status, amount_ttc)')
+    .eq('status', 'active')
+    .lte('starts_on', today)
+    .gt('ends_on', today)
+    .order('ends_on')
+    .limit(500)
+  type Row = Omit<RunningSubscription, 'company_name' | 'ref' | 'invoice'> & { suppliers: { company_name: string; ref: string } | null; pack_invoices: { id: string; ref: string; status: string; amount_ttc: number | string } | { id: string; ref: string; status: string; amount_ttc: number | string }[] | null }
+  return ((data ?? []) as unknown as Row[]).map(({ suppliers, pack_invoices, ...r }) => {
+    const inv = Array.isArray(pack_invoices) ? (pack_invoices[0] ?? null) : pack_invoices
+    return { ...r, company_name: suppliers?.company_name ?? '—', ref: suppliers?.ref ?? '', invoice: inv ? { id: inv.id, ref: inv.ref, status: inv.status, amount_ttc: num(inv.amount_ttc) } : null }
+  })
 }
 
 export type RenewalState = {

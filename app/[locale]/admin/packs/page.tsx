@@ -1,14 +1,13 @@
 import Link from 'next/link'
 import { COMPANY } from '@/lib/company'
 import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
-import { addPartnerFollowupAction, createPackAction, decideBannerSloganAction, savePackAction, savePackSettingsAction, sendPartnerReminderAction, sendTestEmailAction } from '@/lib/actions/partners'
-import { emailReady, getLastEmails, getOutbox } from '@/lib/emails'
+import { createPackAction, decideBannerSloganAction, savePackAction, savePackSettingsAction, sendTestEmailAction } from '@/lib/actions/partners'
+import { emailReady, getOutbox } from '@/lib/emails'
 import { requireStaff } from '@/lib/auth'
-import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
-import { todayIso } from '@/lib/form'
+import { formatDate, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale, type Dict } from '@/lib/i18n'
-import { getInvoices, getLaunchOffer, getPackFollowup, getPackSettings, getPacks, getPendingSlogans, type FollowupRow } from '@/lib/partner-queries'
-import { FOLLOWUP_KINDS, INVOICE_STATUSES, TRADES, daysBetween, isTrade, launchOpen, phoneLabel, type Pack } from '@/lib/partners'
+import { getLaunchOffer, getPackSettings, getPacks, getPendingSlogans } from '@/lib/partner-queries'
+import { TRADES, isTrade, launchOpen, type Pack } from '@/lib/partners'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).partners.adminTitle }
@@ -39,17 +38,18 @@ function TradePicker({ id, picked, disabled, t }: { id: string; picked: readonly
 }
 
 /**
- * الباكات والفواتير — «3 مستويات … من 59 حتّى لـ200 دينار كلّ شهر» و«أوّل 100 شركة عندهم أوفر»
- * (صاحب المشروع، 18/11/2026)، ثمّ «نزيدو نجتهدو أكثر في لي باك باش ما نضيّعو حدّ» (19/11/2026):
- * المتابعة في أوّل الصفحة، المستوى المجّاني، باكٌ لمهنة، مستوى جديد، وتخفيض الاشتراك السنوي.
- * كلّ ثمن وكلّ حدّ يُكتب هنا، لا في البرنامج.
+ * الباكات والأثمان — «3 مستويات … من 59 حتّى لـ200 دينار كلّ شهر» و«أوّل 100 شركة عندهم أوفر»
+ * (صاحب المشروع، 18/11/2026)، ثمّ المستوى المجّاني، باكٌ لمهنة ومستوى جديد (19/11/2026)، ثمّ «باك نتاع
+ * شهر وباك نتاع عام وهو يختار … كلّ شيء بارامترابل» (21/11/2026): لكلّ باك ثمن الشهر، ثمن العام، وبأيّ
+ * طريقة يتباع. كلّ ثمن وكلّ حدّ يُكتب هنا، لا في البرنامج.
+ * الطلبات والمتابعة في «طلبات الباكات» (`/admin/abonnements`)، والفواتير في شاشتها (`/admin/factures`).
  */
 export default async function PacksAdminPage({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ ok?: string; err?: string; statut?: string }>
+  searchParams: Promise<{ ok?: string; err?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -57,10 +57,9 @@ export default async function PacksAdminPage({
   const session = await requireStaff(locale, 'suppliers.read')
   const canManage = session.permissions.has('suppliers.manage')
   const p = t.partners
-  const status = (INVOICE_STATUSES as readonly string[]).includes(sp.statut ?? '') ? sp.statut : undefined
+  const s = t.subs
 
-  const [packs, settings, offer, invoices] = await Promise.all([getPacks(false), getPackSettings(), getLaunchOffer(), getInvoices({ status })])
-  const [followup, outbox, lastEmails, slogans] = await Promise.all([getPackFollowup(settings.renewal_notice_days), getOutbox({ limit: 30 }), getLastEmails(), getPendingSlogans()])
+  const [packs, settings, offer, outbox, slogans] = await Promise.all([getPacks(false), getPackSettings(), getLaunchOffer(), getOutbox({ limit: 30 }), getPendingSlogans()])
   // الإيميل: مهيّأ (مفتاح المزوّد في البيئة)؟ ومشغَّل من الإعدادات؟
   const mailConfig = emailReady()
   const mailState = !settings.emails_enabled ? 'off' : mailConfig ? 'ready' : 'missing'
@@ -68,42 +67,6 @@ export default async function PacksAdminPage({
   const emStatus = p.emStatus as Record<string, string>
   const emReasons = p.emReasons as Record<string, string>
   const mailTone = { queued: 'amber', sent: 'green', failed: 'red', skipped: 'gray' } as const
-  const packName = (code: string | null) => (code ? nameOf(locale, packs.find((x) => x.code === code)) || code : '')
-  const tone = { issued: 'amber', paid: 'green', cancelled: 'red' } as const
-  const today = todayIso()
-  const since = (iso: string | null) => {
-    const days = iso ? daysBetween(iso.slice(0, 10), today) : 0
-    return days <= 0 ? (
-      p.fuToday
-    ) : (
-      <>
-        {p.fuSince}: <span className="num font-bold">{formatQuantity(days)}</span>
-      </>
-    )
-  }
-  const detail = (r: FollowupRow) => {
-    if (r.kind === 'requested')
-      return (
-        <>
-          {p.wantsPack} «{packName(r.requested_pack)}» · {since(r.pack_requested_at)}
-        </>
-      )
-    if (r.kind === 'ending')
-      return (
-        <>
-          {packName(r.pack_code)} · {p.fuEndsOn} <span className="num">{formatDate(r.date)}</span> · {p.renewDaysLeft}: <span className="num font-bold">{formatQuantity(r.date ? Math.max(0, daysBetween(today, r.date)) : 0)}</span>
-        </>
-      )
-    if (r.kind === 'ended')
-      return (
-        <>
-          {p.fuEndedOn} <span className="num">{formatDate(r.date)}</span>
-        </>
-      )
-    return since(r.created_at)
-  }
-  const kindTone = { requested: 'gold', ending: 'amber', pending: 'blue', ended: 'red', never: 'gray' } as const
-
   const packForm = (pack: Pack) => (
     <form key={pack.code} action={savePackAction} className={`grid content-start gap-3 rounded-xl border bg-surface p-4 ${pack.is_free ? 'border-ok' : 'border-line'}`}>
       <input type="hidden" name="locale" value={locale} />
@@ -125,9 +88,29 @@ export default async function PacksAdminPage({
       {pack.is_free ? (
         <input type="hidden" name="monthly_price" value="0" />
       ) : (
-        <Field label={p.monthlyPrice}>
-          <input id={`pk-price-${pack.code}`} name="monthly_price" inputMode="decimal" dir="ltr" required defaultValue={decimal(pack.monthly_price)} disabled={!canManage} className={inputCls} />
-        </Field>
+        <>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label={p.monthlyPrice}>
+              <input id={`pk-price-${pack.code}`} name="monthly_price" inputMode="decimal" dir="ltr" required defaultValue={decimal(pack.monthly_price)} disabled={!canManage} className={inputCls} />
+            </Field>
+            <Field label={s.annualPrice} hint={s.annualPriceHint} optional={t.common.optional}>
+              <input id={`pk-annual-${pack.code}`} name="annual_price" inputMode="decimal" dir="ltr" defaultValue={pack.annual_price === null ? '' : decimal(pack.annual_price)} disabled={!canManage} className={inputCls} />
+            </Field>
+          </div>
+          <div className="flex flex-wrap gap-x-5 gap-y-2">
+            {(
+              [
+                ['sells_monthly', s.sellsMonthly, pack.sells_monthly],
+                ['sells_annual', s.sellsAnnual, pack.sells_annual],
+              ] as const
+            ).map(([name, label, on]) => (
+              <label key={name} className="flex items-center gap-2 text-sm font-semibold text-ink">
+                <input id={`pk-${name}-${pack.code}`} type="checkbox" name={name} defaultChecked={on} disabled={!canManage} className="accent-brand" />
+                {label}
+              </label>
+            ))}
+          </div>
+        </>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={p.maxPhotos}>
@@ -165,107 +148,22 @@ export default async function PacksAdminPage({
         title={p.adminTitle}
         lede={p.adminLede}
         action={
-          <Link href={`/${locale}/packs`} className={btnGhost}>
-            {p.packsTitle}
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/${locale}/admin/abonnements`} className={btnGhost}>
+              {s.title}
+            </Link>
+            <Link href={`/${locale}/admin/factures`} className={btnGhost}>
+              {s.invTitle}
+            </Link>
+            <Link href={`/${locale}/packs`} className={btnGhost}>
+              {p.packsTitle}
+            </Link>
+          </div>
         }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
-        <div id="suivi" className="scroll-mt-4">
-          <Card title={p.fuTitle} hint={p.fuHint}>
-            {followup.length === 0 ? (
-              <Empty>{p.fuEmpty}</Empty>
-            ) : (
-              <>
-                <div className="mb-4 flex flex-wrap gap-2">
-                  {FOLLOWUP_KINDS.map((kind) => {
-                    const count = followup.filter((r) => r.kind === kind).length
-                    return count === 0 ? null : (
-                      <a key={kind} href={`#suivi-${kind}`} className={`${btnGhost} ${btnSmall}`}>
-                        {p.fuKinds[kind]} <span className="num ms-1.5 font-bold">{formatQuantity(count)}</span>
-                      </a>
-                    )
-                  })}
-                </div>
-                {FOLLOWUP_KINDS.map((kind) => {
-                  const rows = followup.filter((r) => r.kind === kind)
-                  if (rows.length === 0) return null
-                  return (
-                    <section key={kind} id={`suivi-${kind}`} className="mb-5 scroll-mt-4 last:mb-0">
-                      <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-ink">
-                        <Pill tone={kindTone[kind]}>{p.fuKinds[kind]}</Pill>
-                        <span className="num text-xs text-muted">{formatQuantity(rows.length)}</span>
-                      </h3>
-                      {/* حسب عرض الصفحة لا عرض الشاشة: القائمة تتكبّر وتتصغّر (21/11/2026) */}
-                      <ul id={kind === 'requested' ? 'pack-requests' : undefined} className="@container grid gap-2">
-                        {rows.map((r) => (
-                          <li key={r.id} className="grid gap-2 rounded-lg border border-line p-3 text-sm @2xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] @2xl:items-center">
-                            <div className="min-w-0">
-                              <p>
-                                <Link href={`/${locale}/admin/fournisseurs/${r.id}#pack`} className="font-semibold text-brand underline-offset-4 hover:underline">
-                                  {r.company_name}
-                                </Link>{' '}
-                                <span className="num text-xs text-muted">{ltr(r.ref)}</span>
-                                <span className="ms-2 text-xs text-ink-soft">{isTrade(r.trade) ? p.trades[r.trade] : r.trade}</span>
-                                {r.phone && (
-                                  <a href={`tel:${r.phone}`} className="num ms-2 text-xs font-semibold text-brand underline underline-offset-4">
-                                    {ltr(phoneLabel(r.phone))}
-                                  </a>
-                                )}
-                              </p>
-                              <p className="mt-0.5 text-ink-soft">{detail(r)}</p>
-                              <p className="mt-0.5 text-xs text-muted">
-                                {r.lastNote ? (
-                                  <>
-                                    {p.fuLast}: <span className="num">{formatDate(r.lastNote.created_at)}</span> — <span className="text-ink-soft">{r.lastNote.note}</span>
-                                  </>
-                                ) : (
-                                  p.fuNone
-                                )}
-                              </p>
-                              {lastEmails.get(r.id) && (
-                                <p className="mt-0.5 text-xs text-muted">
-                                  {p.emLast}: <span className="num">{formatDate(lastEmails.get(r.id)!.created_at)}</span> — {emKinds[lastEmails.get(r.id)!.kind] ?? lastEmails.get(r.id)!.kind} ·{' '}
-                                  {emStatus[lastEmails.get(r.id)!.status] ?? lastEmails.get(r.id)!.status}
-                                </p>
-                              )}
-                            </div>
-                            {canManage && (
-                              <div className="grid gap-1.5">
-                                <form action={addPartnerFollowupAction} className="flex items-center gap-1.5">
-                                  <input type="hidden" name="locale" value={locale} />
-                                  <input type="hidden" name="supplier_id" value={r.id} />
-                                  <input type="hidden" name="from" value="packs" />
-                                  <input name="note" required minLength={2} maxLength={500} aria-label={p.fuNote} placeholder={p.fuNote} className={`${inputCls} min-w-0 flex-1`} />
-                                  <button type="submit" className={`${btnPrimary} ${btnSmall} shrink-0`}>
-                                    {p.fuSave}
-                                  </button>
-                                </form>
-                                {/* الميل مع الهاتف: لمن سجّل وما أخذ باكاً، لمن انتهى، ولمن يقرب من نهايته */}
-                                {(r.kind === 'never' || r.kind === 'ended' || r.kind === 'ending') && (
-                                  <form action={sendPartnerReminderAction}>
-                                    <input type="hidden" name="locale" value={locale} />
-                                    <input type="hidden" name="supplier_id" value={r.id} />
-                                    <button type="submit" className={`${btnGhost} ${btnSmall}`}>
-                                      {p.emSend}
-                                    </button>
-                                  </form>
-                                )}
-                              </div>
-                            )}
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
-                  )
-                })}
-              </>
-            )}
-          </Card>
-        </div>
-
         {/* جمل البانيير الإشهاري: لا تظهر في الشريط قبل مصادقة الفريق */}
         {slogans.length > 0 && (
           <div id="bannieres" className="scroll-mt-4">
@@ -316,7 +214,7 @@ export default async function PacksAdminPage({
           <details id="nouveau-pack" className="scroll-mt-4 rounded-xl border border-dashed border-line-strong bg-surface p-4">
             <summary className="display cursor-pointer text-base font-bold text-brand">{p.newPackTitle}</summary>
             <p className="mt-1 text-xs leading-6 text-muted">{p.newPackHint}</p>
-            <form action={createPackAction} className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <form action={createPackAction} className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <input type="hidden" name="locale" value={locale} />
               <Field label={t.categories.nameAr}>
                 <input id="np-ar" name="name_ar" required minLength={2} maxLength={60} className={inputCls} />
@@ -327,15 +225,20 @@ export default async function PacksAdminPage({
               <Field label={p.monthlyPrice}>
                 <input id="np-price" name="monthly_price" inputMode="decimal" dir="ltr" required className={inputCls} />
               </Field>
+              <Field label={s.annualPrice} optional={t.common.optional}>
+                <input id="np-annual" name="annual_price" inputMode="decimal" dir="ltr" className={inputCls} />
+              </Field>
               <Field label={p.maxPhotos}>
                 <input id="np-photos" name="max_photos" inputMode="numeric" dir="ltr" required className={inputCls} />
               </Field>
               <Field label={p.maxArticles}>
                 <input id="np-articles" name="max_articles" inputMode="numeric" dir="ltr" required className={inputCls} />
               </Field>
-              <div className="flex flex-wrap gap-x-5 gap-y-2 sm:col-span-2 lg:col-span-5">
+              <div className="flex flex-wrap gap-x-5 gap-y-2 sm:col-span-2 lg:col-span-3">
                 {(
                   [
+                    ['sells_monthly', s.sellsMonthly, true],
+                    ['sells_annual', s.sellsAnnual, true],
                     // تليفون الشريك يبان في الباكات الكلّ (صاحب المشروع، 21/11/2026: «خليه للباكيت الكل»)
                     ['shows_phone', p.showsPhone, true],
                     ['featured', p.isFeatured, false],
@@ -349,10 +252,10 @@ export default async function PacksAdminPage({
                   </label>
                 ))}
               </div>
-              <div className="sm:col-span-2 lg:col-span-5">
+              <div className="sm:col-span-2 lg:col-span-3">
                 <TradePicker id="np-trade" picked={null} disabled={false} t={t} />
               </div>
-              <div className="sm:col-span-2 lg:col-span-5">
+              <div className="sm:col-span-2 lg:col-span-3">
                 <button type="submit" className={btnPrimary}>
                   {p.addPack}
                 </button>
@@ -482,60 +385,6 @@ export default async function PacksAdminPage({
           </Card>
         </div>
 
-        <Card title={p.invoices}>
-          <div className="mb-3 flex flex-wrap gap-2">
-            <Link href={`/${locale}/admin/packs`} className={`${btnGhost} ${btnSmall}`}>
-              {t.estimates.anyStatus}
-            </Link>
-            {INVOICE_STATUSES.map((s) => (
-              <Link key={s} href={`/${locale}/admin/packs?statut=${s}`} className={`${s === status ? btnPrimary : btnGhost} ${btnSmall}`}>
-                {p.statuses[s]}
-              </Link>
-            ))}
-          </div>
-          {invoices.length === 0 ? (
-            <Empty>{p.noInvoices}</Empty>
-          ) : (
-            <div className="table-wrap">
-              <table id="pack-invoices">
-                <thead>
-                  <tr>
-                    <th className={thCls}>{p.invoice}</th>
-                    <th className={thCls}>{p.client}</th>
-                    <th className={thCls}>{p.pack}</th>
-                    <th className={thCls}>{p.totalHT}</th>
-                    <th className={thCls}>{p.totalTTC}</th>
-                    <th className={thCls}>{t.common.status}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {invoices.map((i) => (
-                    <tr key={i.id}>
-                      <td className={tdCls}>
-                        <Link href={`/${locale}/admin/packs/factures/${i.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
-                          {ltr(i.ref)}
-                        </Link>
-                        <span className="block text-xs text-muted">{formatDate(i.issued_on)}</span>
-                      </td>
-                      <td className={tdCls}>{i.suppliers?.company_name ?? '—'}</td>
-                      <td className={tdCls}>
-                        {locale === 'ar' ? i.pack_name_ar : i.pack_name_fr}
-                        <span className="num block text-xs text-muted">
-                          {formatQuantity(i.months)} {p.monthsUnit}
-                        </span>
-                      </td>
-                      <td className={`${tdCls} num`}>{formatMoney(i.amount_ht, locale)}</td>
-                      <td className={`${tdCls} num font-semibold`}>{formatMoney(i.amount_ttc, locale)}</td>
-                      <td className={tdCls}>
-                        <Pill tone={tone[i.status]}>{p.statuses[i.status]}</Pill>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Card>
       </div>
     </>
   )

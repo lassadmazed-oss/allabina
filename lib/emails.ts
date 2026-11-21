@@ -7,7 +7,7 @@ import { todayIso } from '@/lib/form'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
 import { getPackSettings, getPacks, getRunningPack } from '@/lib/partner-queries'
-import { daysBetween, isTrade, packFits, renewalOf } from '@/lib/partners'
+import { daysBetween, isTrade, packFits, periodPrice, renewalOf, type Period } from '@/lib/partners'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -223,21 +223,23 @@ export async function emailPartnerActivated(supplierId: string, actorId: string)
 }
 
 /** طلب باكاً (أو تجديداً) من فضائه: وصلٌ له، وتنبيهٌ للفريق — مرّة في اليوم لكلّ باك */
-export async function emailPackRequested(supplierId: string, packCode: string): Promise<void> {
-  const [c, packs] = await Promise.all([getPartnerContact(supplierId), getPacks(false)])
+export async function emailPackRequested(supplierId: string, packCode: string, period: Period = 'month'): Promise<void> {
+  const [c, packs, settings] = await Promise.all([getPartnerContact(supplierId), getPacks(false), getPackSettings()])
   if (!c) return
   const pack = packs.find((x) => x.code === packCode)
-  const key = `${supplierId}:${packCode}:${todayIso()}`
+  // بالعام: الثمن اللي باش يدفعو للعام دون أداء، قبل عرض الانطلاق
+  const yearly = pack && period === 'year' ? periodPrice(pack, 'year', settings.annual_discount_rate) : undefined
+  const key = `${supplierId}:${packCode}:${period}:${todayIso()}`
   await sendEmail({
     kind: 'pack.requested',
     to: c.email,
     toName: c.company,
     supplierId,
     locale: c.locale,
-    data: { ...identity(c, c.locale), pack: packLabel(pack, c.locale), monthlyPrice: pack?.monthly_price },
+    data: { ...identity(c, c.locale), pack: packLabel(pack, c.locale), period, ...(yearly !== undefined ? { annualPrice: yearly } : { monthlyPrice: pack?.monthly_price }) },
     dedupeKey: `pack.requested:${key}`,
   })
-  await notifyTeam('team.pack_request', c, { pack: packLabel(pack, 'ar') }, `team.pack_request:${key}`)
+  await notifyTeam('team.pack_request', c, { pack: packLabel(pack, 'ar'), period }, `team.pack_request:${key}`)
 }
 
 /** اشتُرك له وخرجت فاتورته: الملخّص الكامل — الباك، المدّة، الفاتورة، والمبالغ الثلاثة */

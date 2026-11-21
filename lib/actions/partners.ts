@@ -11,9 +11,9 @@ import { parseDecimal } from '@/lib/format'
 import { isEmail } from '@/lib/email-core'
 import { emailPackRequested, emailPackSubscribed, emailPartnerReminder, emailTest, teamAddress, type SendOutcome } from '@/lib/emails'
 import { isUuid, opt, str, todayIso, withFlash } from '@/lib/form'
-import { toLocale } from '@/lib/i18n'
+import { getDict, toLocale } from '@/lib/i18n'
 import { getPackSettings, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
-import { LOAN_YEARS, cleanSpecialties, cleanTrades, isTrade, leadKindOf, packCodeOf, packFits, photoAllowance, refFromSlug, renewalOf } from '@/lib/partners'
+import { LOAN_YEARS, cleanSpecialties, cleanTrades, isPeriod, isTrade, leadKindOf, packCodeOf, packFits, packPeriods, photoAllowance, refFromSlug, renewalOf } from '@/lib/partners'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
 import { flushNotificationEmails } from '@/lib/notify-emails'
@@ -40,6 +40,22 @@ const rate = (form: FormData, key: string): number | null => {
 }
 
 // ───────────────────────────────────────────────── الإدارة: الباكات
+
+/**
+ * بالشهر ولّا بالعام (21/11/2026: «نصنع له باك نتاع شهر وباك نتاع عام وهو يختار … كلّ شيء بارامترابل»).
+ * ثمن العام يكتبو هو: فارغ = 12 شهراً بثمن الشهر. ما يفوتش 12 شهراً (ثمن العام تخفيض، موش زيادة).
+ * باك مدفوع لازمو طريقة بيع على الأقلّ.
+ */
+function periodFields(form: FormData, monthly: number, free: boolean): { annual_price: number | null; sells_monthly: boolean; sells_annual: boolean } | { error: string } {
+  if (free) return { annual_price: null, sells_monthly: true, sells_annual: true }
+  const raw = str(form, 'annual_price')
+  const annual = raw === '' ? null : parseDecimal(raw)
+  if (raw !== '' && (annual === null || annual < 0 || annual > Math.round(monthly * 12 * 1000) / 1000)) return { error: 'annual_price_invalid' }
+  const sellsMonthly = str(form, 'sells_monthly') === 'on'
+  const sellsAnnual = str(form, 'sells_annual') === 'on'
+  if (!sellsMonthly && !sellsAnnual) return { error: 'pack_period_required' }
+  return { annual_price: annual, sells_monthly: sellsMonthly, sells_annual: sellsAnnual }
+}
 
 /**
  * ترتيب الباكات يتبع أثمانها: المجّاني أوّلاً ثمّ من الأرخص إلى الأغلى. الترتيب ليس للعرض وحده —
@@ -73,14 +89,17 @@ export async function savePackAction(form: FormData): Promise<void> {
   if (price === null || price < 0 || price > 100_000) redirect(withFlash(page, 'err', 'amount_invalid'))
   if (photos === null || articles === null) redirect(withFlash(page, 'err', 'quantity_invalid'))
 
-  const { data: before } = await sb().from('packs').select('code, monthly_price, max_photos, max_articles, is_free, is_active, trades').eq('code', code).maybeSingle()
+  const { data: before } = await sb().from('packs').select('code, monthly_price, annual_price, sells_monthly, sells_annual, max_photos, max_articles, is_free, is_active, trades').eq('code', code).maybeSingle()
   if (!before) redirect(withFlash(page, 'err', 'not_found'))
+  const periods = periodFields(form, price, !!before.is_free)
+  if ('error' in periods) redirect(withFlash(page, 'err', periods.error))
 
   const payload = {
     name_ar: nameAr.slice(0, 60),
     name_fr: nameFr.slice(0, 60),
     // المستوى المجّاني مجّاني: ثمنه لا يُكتب، ولا بانيير له (البانيير ميزة من يشري باكاً)
     monthly_price: before.is_free ? 0 : price,
+    ...periods,
     has_banner: before.is_free ? false : str(form, 'has_banner') === 'on',
     trades: cleanTrades(form.getAll('trades').map((v) => String(v))),
     max_photos: photos,
@@ -122,6 +141,8 @@ export async function createPackAction(form: FormData): Promise<void> {
   if (photos === null || articles === null) redirect(fail('quantity_invalid'))
   const code = packCodeOf(nameFr)
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(code)) redirect(fail('name_required'))
+  const periods = periodFields(form, price, false)
+  if ('error' in periods) redirect(fail(periods.error))
 
   const { data: existing } = await sb().from('packs').select('code, sort')
   const rows = (existing ?? []) as { code: string; sort: number }[]
@@ -132,6 +153,7 @@ export async function createPackAction(form: FormData): Promise<void> {
     name_ar: nameAr.slice(0, 60),
     name_fr: nameFr.slice(0, 60),
     monthly_price: price,
+    ...periods,
     max_photos: photos,
     max_articles: articles,
     shows_phone: str(form, 'shows_phone') === 'on',
@@ -196,6 +218,29 @@ export async function savePackSettingsAction(form: FormData): Promise<void> {
 
 // ───────────────────────────────────────────────── الإدارة: الاشتراك والفاتورة
 
+/** الاشتراك وفاتورته (القاعدة: subscribe_partner): معرّف الفاتورة، أو رمز الخطأ اللي يتقال للفريق. الطلب المكتوب يتجاوب. */
+async function subscribe(supplierId: string, pack: string, start: string, months: number, actorId: string): Promise<{ invoice: string } | { error: string }> {
+  const { data, error } = await sb().rpc('subscribe_partner', { p_supplier: supplierId, p_pack: pack, p_start: start, p_months: months, p_actor: actorId })
+  if (error || !data) {
+    const message = error?.message ?? ''
+    return {
+      error: /overlaps/.test(message)
+        ? 'pack_overlap'
+        : /must be active/.test(message)
+          ? 'partner_inactive'
+          : /not offered to this trade/.test(message)
+            ? 'pack_trade'
+            : /by the year only/.test(message)
+              ? 'pack_year_only'
+              : /pack not found|free level/.test(message)
+                ? 'pack_required'
+                : 'generic',
+    }
+  }
+  await sb().from('suppliers').update({ requested_pack: null, pack_requested_at: null, requested_period: null }).eq('id', supplierId)
+  return { invoice: String(data) }
+}
+
 /** اشتراكٌ وفاتورته في عملية واحدة (القاعدة: subscribe_partner). الفاتورة تُفتح بعدها لتُطبع. */
 export async function subscribePartnerAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
@@ -211,29 +256,85 @@ export async function subscribePartnerAction(form: FormData): Promise<void> {
   if (!DATE.test(start)) redirect(withFlash(page, 'err', 'date_bad'))
   if (months === null) redirect(withFlash(page, 'err', 'quantity_invalid'))
 
-  const { data, error } = await sb().rpc('subscribe_partner', { p_supplier: supplierId, p_pack: pack, p_start: start, p_months: months, p_actor: actor.userId })
-  if (error || !data) {
-    const message = error?.message ?? ''
-    const code = /overlaps/.test(message)
-      ? 'pack_overlap'
-      : /must be active/.test(message)
-        ? 'partner_inactive'
-        : /not offered to this trade/.test(message)
-          ? 'pack_trade'
-          : /pack not found|free level/.test(message)
-            ? 'pack_required'
-            : 'generic'
-    redirect(withFlash(page, 'err', code))
-  }
-  // الطلب الذي كتبه الشريك من فضائه أُجيب
-  await sb().from('suppliers').update({ requested_pack: null, pack_requested_at: null }).eq('id', supplierId)
+  const result = await subscribe(supplierId, pack, start, months, actor.userId)
+  if ('error' in result) redirect(withFlash(page, 'err', result.error))
 
-  await audit(actor, 'pack.subscribe', 'supplier', supplierId, { after: { pack, starts_on: start, months, invoice: String(data) } })
+  await audit(actor, 'pack.subscribe', 'supplier', supplierId, { after: { pack, starts_on: start, months, invoice: result.invoice } })
   // ملخّص الاشتراك وفاتورته بالإيميل: الباك، المدّة، المبالغ الثلاثة، و«الخلاص خارج المنصّة»
-  await emailPackSubscribed(String(data), actor.userId)
+  await emailPackSubscribed(result.invoice, actor.userId)
   revalidatePath(page)
+  revalidatePath(`/${locale}/admin/abonnements`)
   revalidatePath(`/${locale}/partenaires`)
-  redirect(withFlash(`/${locale}/admin/packs/factures/${String(data)}`, 'ok', 'pack_subscribed'))
+  redirect(withFlash(`/${locale}/admin/factures/${result.invoice}`, 'ok', 'pack_subscribed'))
+}
+
+/**
+ * «كيفاش نقول له اوكي هذايا؟» (21/11/2026) — القبول في نقرة من شاشة «طلبات الباكات»: يفعّل الحساب إذا
+ * مازال ينتظر، يبدا الاشتراك، يخرّج الفاتورة، ويبعثلو ملخّصها. الفاتورة تتحلّ بعدها باش تتطبع.
+ */
+export async function approvePackRequestAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.manage')
+  const board = `/${locale}/admin/abonnements`
+  const supplierId = str(form, 'supplier_id')
+  if (!isUuid(supplierId)) redirect(withFlash(board, 'err', 'not_found'))
+  const fail = (code: string): string => `${withFlash(board, 'err', code)}#demande-${supplierId}`
+
+  const pack = str(form, 'pack_code')
+  const start = str(form, 'starts_on') || todayIso()
+  const months = whole(form, 'months', 1, 36)
+  if (!pack) redirect(fail('pack_required'))
+  if (!DATE.test(start)) redirect(fail('date_bad'))
+  if (months === null) redirect(fail('quantity_invalid'))
+
+  const [{ data: supplier }, { data: row }] = await Promise.all([
+    sb().from('suppliers').select('id, status, trade').eq('id', supplierId).maybeSingle(),
+    sb().from('packs').select('code, is_free, trades, sells_monthly').eq('code', pack).eq('is_active', true).maybeSingle(),
+  ])
+  if (!supplier) redirect(withFlash(board, 'err', 'not_found'))
+  if (supplier.status !== 'pending' && supplier.status !== 'active') redirect(fail('partner_inactive'))
+  // كلّ شيء يتثبّت قبل التفعيل: حساب ما يتفعّلش على طلب ما ينجّمش يتقبل
+  if (!row || row.is_free) redirect(fail('pack_required'))
+  if (!packFits({ trades: (row.trades as string[] | null) ?? null }, supplier.trade as string)) redirect(fail('pack_trade'))
+  if (row.sells_monthly === false && months % 12 !== 0) redirect(fail('pack_year_only'))
+
+  const activated = supplier.status === 'pending'
+  if (activated) {
+    const { error } = await sb().from('suppliers').update({ status: 'active' }).eq('id', supplierId).eq('status', 'pending')
+    if (error) redirect(fail('generic'))
+    await audit(actor, 'supplier.activate', 'supplier', supplierId, { before: { status: 'pending' }, after: { status: 'active' } })
+  }
+  const result = await subscribe(supplierId, pack, start, months, actor.userId)
+  if ('error' in result) redirect(fail(result.error))
+
+  await audit(actor, 'pack.approve', 'supplier', supplierId, { after: { pack, starts_on: start, months, invoice: result.invoice, activated } })
+  await emailPackSubscribed(result.invoice, actor.userId)
+  revalidatePath(board)
+  revalidatePath(`/${locale}/admin/fournisseurs/${supplierId}`)
+  revalidatePath(`/${locale}/partenaires`)
+  redirect(withFlash(`/${locale}/admin/factures/${result.invoice}`, 'ok', 'pack_approved'))
+}
+
+/** طلبٌ ما يتقبلش (غلطة، مكرَّر، بدّل رايو): يتنحّى بسبب، والسبب يتكتب في متابعة الشريك */
+export async function dismissPackRequestAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.manage')
+  const board = `/${locale}/admin/abonnements`
+  const supplierId = str(form, 'supplier_id')
+  if (!isUuid(supplierId)) redirect(withFlash(board, 'err', 'not_found'))
+  const reason = str(form, 'reason')
+  if (reason.length < 3) redirect(`${withFlash(board, 'err', 'reason_required')}#demande-${supplierId}`)
+
+  const { data: supplier } = await sb().from('suppliers').select('id, requested_pack').eq('id', supplierId).maybeSingle()
+  if (!supplier?.requested_pack) redirect(withFlash(board, 'err', 'not_found'))
+  const { error } = await sb().from('suppliers').update({ requested_pack: null, pack_requested_at: null, requested_period: null }).eq('id', supplierId)
+  if (error) redirect(withFlash(board, 'err', 'generic'))
+
+  const note = `${getDict(locale).subs.dismissedNote}: ${reason}`.slice(0, 500)
+  await sb().from('partner_followups').insert({ supplier_id: supplierId, note, created_by: actor.userId })
+  await audit(actor, 'pack.request_dismiss', 'supplier', supplierId, { before: { pack: supplier.requested_pack }, note: reason.slice(0, 300) })
+  revalidatePath(board)
+  redirect(withFlash(board, 'ok', 'pack_request_dismissed'))
 }
 
 /** إيقاف اشتراك بسبب. فاتورته إن لم تُخلَّص تُلغى معه؛ المخلَّصة تبقى. */
@@ -266,8 +367,8 @@ export async function markPackInvoicePaidAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'suppliers.manage')
   const id = str(form, 'invoice_id')
-  if (!isUuid(id)) redirect(withFlash(`/${locale}/admin/packs`, 'err', 'not_found'))
-  const page = `/${locale}/admin/packs/factures/${id}`
+  if (!isUuid(id)) redirect(withFlash(`/${locale}/admin/factures`, 'err', 'not_found'))
+  const page = `/${locale}/admin/factures/${id}`
 
   const paidOn = str(form, 'paid_on') || todayIso()
   const method = str(form, 'payment_method')
@@ -275,7 +376,7 @@ export async function markPackInvoicePaidAction(form: FormData): Promise<void> {
   if (!isPaymentMethod(method)) redirect(withFlash(page, 'err', 'method_required'))
 
   const { data: invoice } = await sb().from('pack_invoices').select('id, ref, status, supplier_id, amount_ttc').eq('id', id).maybeSingle()
-  if (!invoice) redirect(withFlash(`/${locale}/admin/packs`, 'err', 'not_found'))
+  if (!invoice) redirect(withFlash(`/${locale}/admin/factures`, 'err', 'not_found'))
   if (invoice.status !== 'issued') redirect(withFlash(page, 'err', 'invoice_closed'))
 
   const { error } = await sb()
@@ -287,7 +388,7 @@ export async function markPackInvoicePaidAction(form: FormData): Promise<void> {
 
   await audit(actor, 'pack.invoice_paid', 'supplier', invoice.supplier_id, { after: { ref: invoice.ref, paid_on: paidOn, method, amount_ttc: Number(invoice.amount_ttc) } })
   revalidatePath(page)
-  revalidatePath(`/${locale}/admin/packs`)
+  revalidatePath(`/${locale}/admin/factures`)
   redirect(withFlash(page, 'ok', 'invoice_paid'))
 }
 
@@ -296,12 +397,12 @@ export async function cancelPackInvoiceAction(form: FormData): Promise<void> {
   const actor = await requireStaff(locale, 'suppliers.manage')
   const id = str(form, 'invoice_id')
   const reason = str(form, 'reason')
-  if (!isUuid(id)) redirect(withFlash(`/${locale}/admin/packs`, 'err', 'not_found'))
-  const page = `/${locale}/admin/packs/factures/${id}`
+  if (!isUuid(id)) redirect(withFlash(`/${locale}/admin/factures`, 'err', 'not_found'))
+  const page = `/${locale}/admin/factures/${id}`
   if (reason.length < 3) redirect(withFlash(page, 'err', 'reason_required'))
 
   const { data: invoice } = await sb().from('pack_invoices').select('id, ref, status, supplier_id').eq('id', id).maybeSingle()
-  if (!invoice) redirect(withFlash(`/${locale}/admin/packs`, 'err', 'not_found'))
+  if (!invoice) redirect(withFlash(`/${locale}/admin/factures`, 'err', 'not_found'))
   if (invoice.status !== 'issued') redirect(withFlash(page, 'err', 'invoice_closed'))
 
   const { error } = await sb().from('pack_invoices').update({ status: 'cancelled', cancelled_at: new Date().toISOString(), cancel_reason: reason.slice(0, 300) }).eq('id', id).eq('status', 'issued')
@@ -309,6 +410,7 @@ export async function cancelPackInvoiceAction(form: FormData): Promise<void> {
 
   await audit(actor, 'pack.invoice_cancel', 'supplier', invoice.supplier_id, { after: { ref: invoice.ref }, note: reason })
   revalidatePath(page)
+  revalidatePath(`/${locale}/admin/factures`)
   redirect(withFlash(page, 'ok', 'cancelled'))
 }
 
@@ -320,22 +422,22 @@ export async function addPartnerFollowupAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'suppliers.manage')
   const supplierId = str(form, 'supplier_id')
-  if (!isUuid(supplierId)) redirect(withFlash(`/${locale}/admin/packs`, 'err', 'not_found'))
+  if (!isUuid(supplierId)) redirect(withFlash(`/${locale}/admin/abonnements`, 'err', 'not_found'))
   // من أين كُتبت: لوحة المتابعة أو ورقة الشريك — لا عنوان آخر يُقبل
   const fromBoard = str(form, 'from') === 'packs'
-  const page = fromBoard ? `/${locale}/admin/packs` : `/${locale}/admin/fournisseurs/${supplierId}`
+  const page = fromBoard ? `/${locale}/admin/abonnements` : `/${locale}/admin/fournisseurs/${supplierId}`
   const anchor = fromBoard ? '#suivi' : '#pack'
 
   const note = str(form, 'note')
   if (note.length < 2) redirect(`${withFlash(page, 'err', 'followup_note')}${anchor}`)
   const { data: supplier } = await sb().from('suppliers').select('id').eq('id', supplierId).maybeSingle()
-  if (!supplier) redirect(withFlash(`/${locale}/admin/packs`, 'err', 'not_found'))
+  if (!supplier) redirect(withFlash(`/${locale}/admin/abonnements`, 'err', 'not_found'))
 
   const { error } = await sb().from('partner_followups').insert({ supplier_id: supplierId, note: note.slice(0, 500), created_by: actor.userId })
   if (error) redirect(`${withFlash(page, 'err', 'generic')}${anchor}`)
 
   await audit(actor, 'partner.followup', 'supplier', supplierId, { note: note.slice(0, 500) })
-  revalidatePath(`/${locale}/admin/packs`)
+  revalidatePath(`/${locale}/admin/abonnements`)
   revalidatePath(`/${locale}/admin/fournisseurs/${supplierId}`)
   redirect(`${withFlash(page, 'ok', 'followup_saved')}${anchor}`)
 }
@@ -353,7 +455,7 @@ const emailFlash = (page: string, outcome: SendOutcome, anchor: string): string 
 export async function sendPartnerReminderAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'suppliers.manage')
-  const page = `/${locale}/admin/packs`
+  const page = `/${locale}/admin/abonnements`
   const supplierId = str(form, 'supplier_id')
   if (!isUuid(supplierId)) redirect(withFlash(page, 'err', 'not_found'))
 
@@ -587,18 +689,23 @@ export async function requestPackAction(form: FormData): Promise<void> {
   const pack = str(form, 'pack_code')
 
   const [{ data: row }, { data: me }] = await Promise.all([
-    sb().from('packs').select('code, is_free, trades').eq('code', pack).eq('is_active', true).maybeSingle(),
+    sb().from('packs').select('code, is_free, trades, sells_monthly, sells_annual').eq('code', pack).eq('is_active', true).maybeSingle(),
     sb().from('suppliers').select('trade').eq('id', session.supplierId).maybeSingle(),
   ])
   // المجّاني لا يُطلب: يُعطى بلا طلب متى كان مشغَّلاً
   if (!row || row.is_free) redirect(withFlash(page, 'err', 'pack_required'))
   if (!packFits({ trades: (row.trades as string[] | null) ?? null }, (me?.trade as string | undefined) ?? null)) redirect(withFlash(page, 'err', 'pack_trade'))
-  const { error } = await sb().from('suppliers').update({ requested_pack: pack, pack_requested_at: new Date().toISOString() }).eq('id', session.supplierId)
+  // «هو يختار»: بالشهر ولّا بالعام — من الطرق اللي يتباع بيها هذا الباك وحدها
+  const offered = packPeriods({ is_free: false, sells_monthly: row.sells_monthly !== false, sells_annual: row.sells_annual !== false })
+  const asked = str(form, 'period')
+  const period = isPeriod(asked) && offered.includes(asked) ? asked : offered[0]
+  if (!period) redirect(withFlash(page, 'err', 'pack_required'))
+  const { error } = await sb().from('suppliers').update({ requested_pack: pack, requested_period: period, pack_requested_at: new Date().toISOString() }).eq('id', session.supplierId)
   if (error) redirect(withFlash(page, 'err', 'generic'))
 
-  await audit(session, 'pack.request', 'supplier', session.supplierId, { after: { pack } })
+  await audit(session, 'pack.request', 'supplier', session.supplierId, { after: { pack, period } })
   // وصلٌ للشريك بملخّص طلبه، وتنبيهٌ للفريق ليتّصل به
-  await emailPackRequested(session.supplierId, pack)
+  await emailPackRequested(session.supplierId, pack, period)
   revalidatePath(page)
   redirect(withFlash(page, 'ok', 'pack_requested'))
 }

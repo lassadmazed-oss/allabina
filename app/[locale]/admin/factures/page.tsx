@@ -1,0 +1,196 @@
+import Link from 'next/link'
+import { Card, Empty, Flash, PageHeader, Pill, btnGhost, btnGold, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
+import { requireStaff } from '@/lib/auth'
+import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
+import { getDict, toLocale } from '@/lib/i18n'
+import { invoiceTotals } from '@/lib/invoices'
+import { getInvoiceMonths, getInvoices, isMonth } from '@/lib/partner-queries'
+import { INVOICE_STATUSES } from '@/lib/partners'
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: getDict(toLocale((await params).locale)).subs.invTitle }
+}
+
+/**
+ * الفواتير (صاحب المشروع، 21/11/2026): «الفاكتيراسيون وحدها … نجم نتبعها … نعطي للكونتابل من بعد، الفاكتيراسيون
+ * تبدا مريقله». كلّ فواتير الباكات في بلاصة وحدة: بالحالة، بالشهر، بالبحث؛ المجاميع فوق؛ والجدول ينزل
+ * للمحاسب بنفس الترشيح. الخلاص يتسجّل من ورقة الفاتورة.
+ */
+export default async function InvoicesPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ ok?: string; err?: string; statut?: string; mois?: string; q?: string }> }) {
+  const locale = toLocale((await params).locale)
+  const sp = await searchParams
+  const t = getDict(locale)
+  await requireStaff(locale, 'suppliers.read')
+  const p = t.partners
+  const s = t.subs
+
+  const status = (INVOICE_STATUSES as readonly string[]).includes(sp.statut ?? '') ? sp.statut : undefined
+  const month = isMonth(sp.mois) ? sp.mois : undefined
+  const q = (sp.q ?? '').trim().slice(0, 80)
+  const [invoices, months] = await Promise.all([getInvoices({ status, month, q, limit: 2000 }), getInvoiceMonths()])
+  const totals = invoiceTotals(invoices)
+  const tone = { issued: 'amber', paid: 'green', cancelled: 'red' } as const
+  const base = `/${locale}/admin/factures`
+  /** نفس الترشيح في كلّ رابط: الحالة تتبدّل، الشهر والبحث يقعدو */
+  const href = (next: { statut?: string }) => {
+    const qs = new URLSearchParams()
+    if (next.statut) qs.set('statut', next.statut)
+    if (month) qs.set('mois', month)
+    if (q) qs.set('q', q)
+    const text = qs.toString()
+    return text ? `${base}?${text}` : base
+  }
+  const exportQs = new URLSearchParams()
+  if (status) exportQs.set('statut', status)
+  if (month) exportQs.set('mois', month)
+  if (q) exportQs.set('q', q)
+  const methods = t.purchases.methods as Record<string, string>
+  const sums: [string, string, 'ink' | 'ok' | 'warn'][] = [
+    [s.count, formatQuantity(totals.count), 'ink'],
+    [s.sumHT, formatMoney(totals.ht, locale), 'ink'],
+    [s.sumVAT, formatMoney(totals.vat, locale), 'ink'],
+    [s.sumTTC, formatMoney(totals.ttc, locale), 'ink'],
+    [s.sumPaid, formatMoney(totals.paid, locale), 'ok'],
+    [s.sumDue, formatMoney(totals.due, locale), 'warn'],
+  ]
+
+  return (
+    <>
+      <PageHeader
+        title={s.invTitle}
+        lede={s.invLede}
+        action={
+          <Link href={`/${locale}/admin/abonnements`} className={btnGhost}>
+            {s.title}
+          </Link>
+        }
+      />
+      <Flash ok={sp.ok} err={sp.err} t={t} />
+
+      <dl id="invoice-sums" className="mb-5 grid grid-cols-2 gap-2.5 @2xl:grid-cols-3 @5xl:grid-cols-6">
+        {sums.map(([label, value, color]) => (
+          <div key={label} className="rounded-xl border border-line bg-surface p-3">
+            <dt className="text-xs leading-5 text-muted">{label}</dt>
+            <dd className={`num display mt-0.5 text-lg font-extrabold break-words ${color === 'ok' ? 'text-ok' : color === 'warn' ? 'text-warn' : 'text-brand'}`}>{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <Card>
+        <div className="mb-3 flex flex-wrap gap-2">
+          <Link href={href({})} className={`${status ? btnGhost : btnPrimary} ${btnSmall}`}>
+            {t.estimates.anyStatus}
+          </Link>
+          {INVOICE_STATUSES.map((x) => (
+            <Link key={x} href={href({ statut: x })} className={`${x === status ? btnPrimary : btnGhost} ${btnSmall}`}>
+              {p.statuses[x]}
+            </Link>
+          ))}
+        </div>
+        <form id="invoice-filter" className="mb-4 grid gap-2 @xl:grid-cols-[12rem_minmax(0,1fr)_auto_auto] @xl:items-end">
+          {status && <input type="hidden" name="statut" value={status} />}
+          <label className="grid gap-1 text-xs font-semibold text-muted">
+            {s.month}
+            <select id="inv-month" name="mois" defaultValue={month ?? ''} dir="ltr" className={inputCls}>
+              <option value="">{s.allMonths}</option>
+              {months.map((m) => (
+                <option key={m} value={m}>
+                  {`${m.slice(5, 7)}/${m.slice(0, 4)}`}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted">
+            {t.common.search}
+            <input id="inv-q" name="q" defaultValue={q} maxLength={80} placeholder={s.search} className={inputCls} />
+          </label>
+          <button type="submit" className={btnPrimary}>
+            {s.filter}
+          </button>
+          {(month || q) && (
+            <Link href={status ? `${base}?statut=${status}` : base} className={btnGhost}>
+              {s.reset}
+            </Link>
+          )}
+        </form>
+
+        {invoices.length === 0 ? (
+          <Empty>{p.noInvoices}</Empty>
+        ) : (
+          <>
+            <div className="table-wrap">
+              <table id="pack-invoices">
+                <thead>
+                  <tr>
+                    <th className={thCls}>{p.invoice}</th>
+                    <th className={thCls}>{s.partner}</th>
+                    <th className={thCls}>{p.pack}</th>
+                    <th className={thCls}>{p.totalHT}</th>
+                    <th className={thCls}>{p.vat}</th>
+                    <th className={thCls}>{p.totalTTC}</th>
+                    <th className={thCls}>{t.common.status}</th>
+                    <th className={thCls} />
+                  </tr>
+                </thead>
+                <tbody>
+                  {invoices.map((i) => (
+                    <tr key={i.id} className={i.status === 'cancelled' ? 'text-muted' : ''}>
+                      <td className={tdCls}>
+                        <Link href={`${base}/${i.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
+                          {ltr(i.ref)}
+                        </Link>
+                        <span className="num block text-xs text-muted">{formatDate(i.issued_on)}</span>
+                      </td>
+                      <td className={tdCls}>
+                        <Link href={`/${locale}/admin/fournisseurs/${i.supplier_id}#pack`} className="underline-offset-4 hover:underline">
+                          {i.suppliers?.company_name ?? '—'}
+                        </Link>
+                        {i.suppliers && <span className="num block text-xs text-muted">{ltr(i.suppliers.ref)}</span>}
+                      </td>
+                      <td className={tdCls}>
+                        {locale === 'ar' ? i.pack_name_ar : i.pack_name_fr}
+                        <span className="num block text-xs text-muted">
+                          {formatQuantity(i.months)} {p.monthsUnit}
+                          {i.partner_subscriptions && (
+                            <>
+                              {' · '}
+                              {formatDate(i.partner_subscriptions.starts_on)} {locale === 'ar' ? '←' : '→'} {formatDate(i.partner_subscriptions.ends_on)}
+                            </>
+                          )}
+                        </span>
+                      </td>
+                      <td className={`${tdCls} num whitespace-nowrap`}>{formatMoney(i.amount_ht, locale)}</td>
+                      <td className={`${tdCls} num whitespace-nowrap text-muted`}>{formatMoney(i.amount_vat, locale)}</td>
+                      <td className={`${tdCls} num font-semibold whitespace-nowrap`}>{formatMoney(i.amount_ttc, locale)}</td>
+                      <td className={tdCls}>
+                        <Pill tone={tone[i.status]}>{p.statuses[i.status]}</Pill>
+                        {i.status === 'paid' && i.paid_on && (
+                          <span className="mt-0.5 block text-xs text-muted">
+                            <span className="num">{formatDate(i.paid_on)}</span>
+                            {i.payment_method ? ` · ${methods[i.payment_method] ?? i.payment_method}` : ''}
+                          </span>
+                        )}
+                      </td>
+                      <td className={tdCls}>
+                        <Link href={`${base}/${i.id}`} className={`${i.status === 'issued' ? btnPrimary : btnGhost} ${btnSmall} whitespace-nowrap`}>
+                          {i.status === 'issued' ? p.markPaid : s.open}
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-3 text-xs text-muted">{s.cancelledNote}</p>
+            <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
+              <a id="invoice-export" href={`${base}/export${exportQs.toString() ? `?${exportQs.toString()}` : ''}`} className={btnGold}>
+                {s.exportCsv}
+              </a>
+              <span className="text-xs text-muted">{s.exportHint}</span>
+            </div>
+          </>
+        )}
+      </Card>
+    </>
+  )
+}
