@@ -1,7 +1,7 @@
 import Shell from '@/components/Shell'
 import { requireCitizen } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
-import { sb } from '@/lib/supabase'
+import { getBell } from '@/lib/notification-queries'
 
 /**
  * فضاء المواطن (§2.1 · §12.1 «Espace personnel»). نفس الهيكل، وقائمة قصيرة:
@@ -19,7 +19,8 @@ export default async function CitizenLayout({
   const session = await requireCitizen(locale)
   const base = `/${locale}/citoyen`
 
-  const { count: unread } = await sb().from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', session.userId).is('read_at', null)
+  const bell = await getBell(session.userId, t, locale)
+  const unread = bell.unread
 
   return (
     <Shell
@@ -27,6 +28,7 @@ export default async function CitizenLayout({
       t={t}
       spaceLabel={t.nav.citizenSpace}
       userName={session.fullName}
+      bell={{ data: bell, allHref: base }}
       items={[
         { href: base, label: t.nav.myDossier, badge: unread || undefined, icon: 'file' },
         { href: `${base}/projet`, label: t.nav.myProject, icon: 'home' },

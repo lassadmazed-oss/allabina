@@ -1,0 +1,141 @@
+import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
+import type { Dict, Locale } from '@/lib/i18n'
+import { workLabel } from '@/lib/work-kinds'
+
+/**
+ * نصّ إيميلات الإشعار (المرحلة الثانية، 21/11/2026): «قبل ما تبعث حاجة، ملخّص بكلّ التفاصيل» — كلّ
+ * إيميل يحمل كلّ ما يلزم ليُفهم بلا دخول للمنصّة، والرابط للصفحة التي يُعالَج فيها.
+ * دوالّ صافية: المعطيات من طابور القاعدة، والكلمات من القاموس. الأرقام معزولة الاتّجاه.
+ */
+
+export type Notice = { subject: string; greet: string | null; intro: string[]; recap: [string, string][]; next: string[]; link: [string, string] | null }
+
+export type QueueRow = {
+  audience: 'team' | 'citizen' | 'partner'
+  kind: string
+  payload: Record<string, unknown>
+  link: string | null
+}
+
+type Ctx = { t: Dict; locale: Locale; site: string; governorate: (code: string) => string | null; name: string | null }
+
+const s = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null)
+const n = (v: unknown): number | null => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v))
+const row = (label: string, value: string | null): [string, string][] => (value ? [[label, value]] : [])
+
+/** ملخّص مشروع الحريف: كلّ ما قاله في مطلبه */
+function projectRows(p: Record<string, unknown>, c: Ctx): [string, string][] {
+  const { t } = c
+  const e = t.notify.email
+  const kind = s(p.work_kind) || s(p.housing_type) ? workLabel({ work_kind: s(p.work_kind) ?? 'construction', housing_type: s(p.housing_type) ?? 'maison', linear_meters: n(p.linear_meters), space_kind: s(p.space_kind) }, t) : null
+  const area = n(p.area)
+  const floors = n(p.floors)
+  const budget = n(p.budget)
+  const gov = s(p.governorate) ? c.governorate(String(p.governorate)) : null
+  return [
+    ...row(e.kind, kind),
+    ...row(e.governorate, gov),
+    ...row(e.city, s(p.city)),
+    ...row(e.area, area !== null ? `${ltr(formatQuantity(area))} ${t.projects.squareMeters}` : null),
+    ...row(e.floors, floors !== null ? ltr(formatQuantity(floors)) : null),
+    ...row(e.budget, budget !== null ? formatMoney(budget, c.locale) : null),
+    ...row(e.plan, typeof p.has_plan === 'boolean' ? (p.has_plan ? e.planYes : e.planNo) : null),
+    ...row(e.architect, s(p.architect)),
+    ...row(e.description, s(p.description)),
+  ]
+}
+
+export function buildNotice(q: QueueRow, c: Ctx): Notice | null {
+  const { t, locale, site } = c
+  const e = t.notify.email
+  const p = q.payload ?? {}
+  const href = q.link ? `${site}/${locale}${q.link}` : null
+  const ref = s(p.ref) ? ltr(String(p.ref)) : null
+  const client: [string, string][] = [...row(e.client, s(p.client)), ...row(e.phone, s(p.phone) ? ltr(String(p.phone).replace(/(\d{2})(\d{3})(\d{3})/, '$1 $2 $3')) : null)]
+
+  switch (`${q.audience}:${q.kind}`) {
+    case 'team:request_new':
+      return { subject: e.requestNewSubject, greet: null, intro: [e.requestNewIntro], recap: [...row(e.request, ref), ...client, ...projectRows(p, c)], next: [e.requestNewNext], link: href ? [e.open, href] : null }
+    case 'team:complement':
+      return { subject: e.complementSubject, greet: null, intro: [e.complementIntro], recap: [...row(e.request, ref), ...client], next: [], link: href ? [e.open, href] : null }
+    case 'team:offer_answered': {
+      const accepted = p.status === 'accepted'
+      const amount = n(p.amount)
+      return {
+        subject: accepted ? e.offerAcceptedSubject : e.offerDeclinedSubject,
+        greet: null,
+        intro: [accepted ? e.offerAcceptedIntro : e.offerDeclinedIntro],
+        recap: [...row(e.request, ref), ...row(e.offer, s(p.offer) ? ltr(String(p.offer)) : null), ...client, ...row(e.amount, amount !== null ? formatMoney(amount, locale) : null), ...row(e.clientNote, s(p.note))],
+        next: [accepted ? e.offerAcceptedNext : e.offerDeclinedNext],
+        link: href ? [e.open, href] : null,
+      }
+    }
+    case 'team:ad_request':
+      return {
+        subject: e.adSubject,
+        greet: null,
+        intro: [e.adIntro],
+        recap: [...row(e.name, s(p.name)), ...row(e.company, s(p.company)), ...row(e.phone, s(p.phone) ? ltr(String(p.phone)) : null), ...row(e.message, s(p.message))],
+        next: [e.adNext],
+        link: href ? [e.open, href] : null,
+      }
+    case 'team:partner_lead':
+      return {
+        subject: e.partnerLeadSubject,
+        greet: null,
+        intro: [e.partnerLeadIntro],
+        recap: [...row(e.company, s(p.company)), ...row(e.client, s(p.name)), ...row(e.phone, s(p.phone) ? ltr(String(p.phone).replace(/(\d{2})(\d{3})(\d{3})/, '$1 $2 $3')) : null), ...row(e.message, s(p.message))],
+        next: [e.partnerLeadNext],
+        link: href ? [e.open, href] : null,
+      }
+    case 'citizen:offer_sent': {
+      const amount = n(p.amount)
+      return {
+        subject: e.offerSentSubject,
+        greet: c.name,
+        intro: [e.offerSentIntro],
+        recap: [
+          ...row(e.request, ref),
+          ...row(e.offer, s(p.offer) ? ltr(String(p.offer)) : null),
+          ...row(e.amountHt, amount !== null ? formatMoney(amount, locale) : null),
+          ...row(e.validUntil, s(p.valid_until) ? formatDate(String(p.valid_until)) : null),
+          ...row(e.teamMessage, s(p.message)),
+        ],
+        next: [e.offerSentNext],
+        link: href ? [e.seeOffer, href] : null,
+      }
+    }
+    case 'citizen:details_request':
+      return { subject: e.detailsSubject, greet: c.name, intro: [e.detailsIntro], recap: [...row(e.request, ref), ...row(e.teamMessage, s(p.note))], next: [e.detailsNext], link: href ? [e.complete, href] : null }
+    case 'citizen:request_status': {
+      const status = s(p.status)
+      return {
+        subject: e.statusSubject,
+        greet: c.name,
+        intro: [e.statusIntro],
+        recap: [...row(e.request, ref), ...row(e.status, status ? ((t.requests.status as Record<string, string>)[status] ?? status) : null), ...row(e.teamMessage, s(p.note))],
+        next: [],
+        link: href ? [e.open, href] : null,
+      }
+    }
+    case 'partner:lead':
+      return {
+        subject: e.leadSubject,
+        greet: c.name,
+        intro: [e.leadIntro],
+        recap: [...row(e.name, s(p.name)), ...row(e.phone, s(p.phone) ? ltr(String(p.phone).replace(/(\d{2})(\d{3})(\d{3})/, '$1 $2 $3')) : null), ...row(e.message, s(p.message))],
+        next: [p.via_team ? e.leadViaTeam : e.leadNext],
+        link: href ? [e.open, href] : null,
+      }
+    case 'partner:chosen':
+      return {
+        subject: e.chosenSubject,
+        greet: c.name,
+        intro: [e.chosenIntro],
+        recap: [...row(e.client, s(p.name)), ...row(e.phone, s(p.phone) ? ltr(String(p.phone).replace(/(\d{2})(\d{3})(\d{3})/, '$1 $2 $3')) : null), ...projectRows({ ...p, description: p.message }, c)],
+        next: [e.chosenNext],
+        link: href ? [e.open, href] : null,
+      }
+  }
+  return null
+}

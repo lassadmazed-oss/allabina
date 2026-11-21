@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { notFound } from 'next/navigation'
 import PublicHeader from '@/components/PublicHeader'
 import { Empty, Pill, btnGhost, btnPrimary } from '@/components/ui'
 import { getSession } from '@/lib/auth'
@@ -6,6 +7,7 @@ import { formatMoney, formatQuantity } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getFinishingLevels } from '@/lib/project-queries'
 import { getGovernorates } from '@/lib/queries'
+import { HOUSING_OFFERS_VISIBLE } from '@/lib/public-paths'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -34,6 +36,8 @@ type Offer = {
  * مطلباً مربوطاً بالعرض — بعد الدخول أو التسجيل، ثمّ يرجع إلى نفس الخطوة.
  */
 export default async function OffersPage({ params }: { params: Promise<{ locale: string }> }) {
+  // مخبّاة (21/11/2026): «غير موجودة» للعموم، والمعطيات باقية في القاعدة
+  if (!HOUSING_OFFERS_VISIBLE) notFound()
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
   const [session, { data }, governorates, levels] = await Promise.all([

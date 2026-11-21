@@ -224,6 +224,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       depositRequestAction: 'requireCitizen(locale)',
       uploadMyDocumentAction: 'requireCitizen(locale)',
       markNotificationsReadAction: 'requireCitizen(locale)',
+      // الجرس في كلّ الفضاءات (21/11/2026): إشعارات صاحب الجلسة، أيّاً كان
+      markMyNotificationsReadAction: 'requireSession(locale)',
       setRolePermissionsAction: "requireStaff(locale, 'users.manage')",
       resetRolePermissionsAction: "requireStaff(locale, 'users.manage')",
       saveCompanyAction: 'requireSupplier(locale)',
@@ -345,7 +347,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
         if (PUBLIC.includes(name)) continue
         const body = src.slice(src.indexOf(`export async function ${name}(`))
         const head = body.slice(0, 600)
-        expect(/await require(Staff|Supplier|Citizen)\(/.test(head), `${f}: ${name} بلا فحص هويّة`).toBe(true)
+        expect(/await require(Staff|Supplier|Citizen|Session)\(/.test(head), `${f}: ${name} بلا فحص هويّة`).toBe(true)
       }
     }
   })

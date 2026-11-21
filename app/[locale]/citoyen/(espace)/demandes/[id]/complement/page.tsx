@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 import { Banner, Card, Field, Flash, PageHeader, btnGhost, btnPrimary, inputCls } from '@/components/ui'
 import { submitComplementAction } from '@/lib/actions/citizen-portal'
 import { requireCitizen } from '@/lib/auth'
-import { FAMILY_STATUSES, isOpenRequest } from '@/lib/citizens'
+import { FAMILY_FINANCE_FILE, FAMILY_STATUSES, isOpenRequest } from '@/lib/citizens'
 import { ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -32,7 +32,8 @@ export default async function ComplementPage({
   const sp = await searchParams
   const t = getDict(locale)
   const session = await requireCitizen(locale)
-  if (!isUuid(id)) notFound()
+  // مخبّاة (21/11/2026): الملفّ العائلي والمالي في طلب التمويل وحده
+  if (!FAMILY_FINANCE_FILE || !isUuid(id)) notFound()
   const tracking = `/${locale}/citoyen/demandes/${id}`
 
   const { data: request } = await sb()

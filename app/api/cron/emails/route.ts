@@ -1,4 +1,5 @@
 import { runDailyEmails } from '@/lib/emails'
+import { flushNotificationEmails } from '@/lib/notify-emails'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -19,5 +20,7 @@ export async function GET(request: Request): Promise<Response> {
     return Response.json({ error: 'unauthorized' }, { status: 401 })
   }
   const result = await runDailyEmails()
-  return Response.json(result, { headers: { 'Cache-Control': 'no-store' } })
+  // ما بقي في طابور إيميلات الإشعار (21/11/2026): عادةً يُبعث بعد كلّ عملية، وهذا احتياط
+  const notifications = await flushNotificationEmails(200)
+  return Response.json({ ...result, notifications }, { headers: { 'Cache-Control': 'no-store' } })
 }

@@ -5,6 +5,7 @@ import { getDict, toLocale } from '@/lib/i18n'
 import { countNewLeads } from '@/lib/partner-queries'
 import { sb } from '@/lib/supabase'
 import { countRfqsAwaiting } from '@/lib/supplier-rfq'
+import { getBell } from '@/lib/notification-queries'
 
 export default async function SupplierLayout({
   children,
@@ -18,11 +19,12 @@ export default async function SupplierLayout({
   const session = await requireSupplier(locale)
   const base = `/${locale}/fournisseur`
 
-  const [{ data: supplier }, awaiting, leads] = await Promise.all([
+  const [{ data: supplier }, awaiting, leads, bell] = await Promise.all([
     sb().from('suppliers').select('company_name, trade').eq('id', session.supplierId).maybeSingle(),
     // طلبات أسعار مفتوحة لم يُجب عنها: الرقم على القائمة
     countRfqsAwaiting(session.supplierId),
     countNewLeads(session.supplierId),
+    getBell(session.userId, t, locale),
   ])
 
   return (
@@ -32,6 +34,7 @@ export default async function SupplierLayout({
       spaceLabel={t.nav.supplierSpace}
       userName={supplier?.company_name ?? session.fullName}
       userRole={session.fullName}
+      bell={{ data: bell, allHref: base }}
       items={[
         { href: base, label: t.nav.dashboard, icon: 'grid', short: t.app.short.dashboard },
         { href: `${base}/demandes`, label: t.nav.rfq, badge: awaiting || undefined, icon: 'file', short: t.app.short.rfq },

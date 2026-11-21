@@ -82,7 +82,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     { href: `/${locale}/methodes`, label: t.app.methods, icon: 'bricks' },
     { href: `/${locale}/financement`, label: t.nav.financing, icon: 'bank' },
     { href: `/${locale}/realisations`, label: t.nav.stories, icon: 'star' },
-    { href: `/${locale}/offres`, label: t.site.offers, icon: 'tag' },
     { href: `/${locale}/comment-ca-marche`, label: t.site.how, icon: 'help' },
     { href: `/${locale}/presentation`, label: t.site.about, icon: 'info' },
   ]
@@ -276,10 +275,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             <span className="mx-2 text-faint">·</span>
             <Link href={`/${locale}/modeles`} className="font-semibold text-brand underline underline-offset-4">
               {t.models.title}
-            </Link>
-            <span className="mx-2 text-faint">·</span>
-            <Link href={`/${locale}/offres`} className="font-semibold text-brand underline underline-offset-4">
-              {t.offers.title}
             </Link>
             <span className="mx-2 text-faint">·</span>
             <Link href={`/${locale}/presentation`} className="font-semibold text-brand underline underline-offset-4">

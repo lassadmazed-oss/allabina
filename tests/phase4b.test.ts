@@ -159,7 +159,9 @@ describe('ملفّ المواطن: «المختصر المفيد» عند الإ
     const form = read('components/CitizenForms.tsx')
     const signup = form.slice(form.indexOf('export function CitizenSignupForm'), form.indexOf('export function RedeemCodeForm'))
     const names = [...signup.matchAll(/name="(\w+)"/g)].map((m) => m[1]).sort()
-    expect(names).toEqual(['full_name', 'governorate_code', 'locale', 'next', 'password', 'password2', 'phone'])
+    // والإيميل اختياري (صاحب المشروع، 21/11/2026: «إيميل الحريف: خانة اختيارية وقت التسجيل»)
+    expect(names).toEqual(['email', 'full_name', 'governorate_code', 'locale', 'next', 'password', 'password2', 'phone'])
+    expect(signup).not.toMatch(/name="email"[^>]*required/)
   })
 
   it('إيداع المطلب ومعطياتي: بلا أيّ سؤال عن المداخيل أو العائلة', () => {

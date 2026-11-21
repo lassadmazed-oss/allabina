@@ -9,6 +9,7 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { countPendingEstimates, countPendingPrices, countPendingRequests, countPendingResets, countRequestsToDecide } from '@/lib/queries'
 import { countModelProposals } from '@/lib/model-queries'
 import { countReportsToValidate } from '@/lib/site-queries'
+import { getBell } from '@/lib/notification-queries'
 import { sb } from '@/lib/supabase'
 
 export default async function AdminLayout({
@@ -38,7 +39,6 @@ export default async function AdminLayout({
     const resets = has('citizens.manage') ? await countPendingResets() : 0
     items.push({ href: `${base}/citoyens`, label: t.nav.citizens, badge: resets || undefined, icon: 'users' })
     items.push({ href: `${base}/demandes`, label: t.nav.requests, badge: toDecide || undefined, icon: 'file', short: t.app.short.requests })
-    items.push({ href: `${base}/offres`, label: t.nav.offers })
     const proposals = has('citizens.manage') ? await countModelProposals() : 0
     items.push({ href: `${base}/modeles`, label: t.nav.models, badge: proposals || undefined })
   }
@@ -93,6 +93,8 @@ export default async function AdminLayout({
     ? await sb().from('roles').select('name_ar, name_fr, sort').in('code', session.roles).order('sort')
     : { data: [] }
   const roleLabel = (roleRows ?? []).map((r) => nameOf(locale, r)).join(' · ')
+  // الإشعارات: الجرس والنافذة (21/11/2026)
+  const bell = session.mustChangePassword ? null : await getBell(session.userId, t, locale)
 
   return (
     <Shell
@@ -102,6 +104,7 @@ export default async function AdminLayout({
       userName={session.fullName}
       userRole={roleLabel}
       items={items}
+      bell={bell ? { data: bell, allHref: `${base}/notifications` } : undefined}
     >
       {children}
     </Shell>

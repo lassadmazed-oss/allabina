@@ -27,6 +27,12 @@ export const PUBLIC_SECTIONS = [
   'simulateur',
 ] as const
 
+/**
+ * «العروض السكنية» (ديار للبيع من الكرّاس القديم) مخبّاة بكلمة صاحب المشروع (21/11/2026: «العروض السكنية
+ * نخبيوها»): لا تُمحى ولا يُمحى شيء منها، أمّا صفحتها العمومية «غير موجودة» ولا رابط يؤدّي لها.
+ */
+export const HOUSING_OFFERS_VISIBLE = false
+
 /** «/ar/modeles/maison-70» ← عمومية؛ «/ar/admin» ← لا */
 export function isPublicPath(pathname: string): boolean {
   const parts = pathname.split('/').filter(Boolean)

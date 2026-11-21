@@ -12,7 +12,7 @@ import {
   uploadApplicationDocumentAction,
 } from '@/lib/actions/citizens'
 import { requireStaff } from '@/lib/auth'
-import { APPLICATION_DOCUMENT_KINDS, displayPhone, isDecision, isFinancialDocument, isOpenRequest, needsNote, nextStatuses } from '@/lib/citizens'
+import { APPLICATION_DOCUMENT_KINDS, FAMILY_FINANCE_FILE, displayPhone, isDecision, isFinancialDocument, isOpenRequest, needsNote, nextStatuses } from '@/lib/citizens'
 import { sizeLabel } from '@/lib/files'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
@@ -432,7 +432,8 @@ export default async function HousingRequestPage({
             </Card>
           )}
 
-          {/* ── تكملة المعطيات: تُطلب حين يصير الملفّ جدّياً، لا عند الإيداع ── */}
+          {/* ── تكملة المعطيات: مخبّاة (21/11/2026 — الملفّ العائلي والمالي في طلب التمويل وحده) ── */}
+          {FAMILY_FINANCE_FILE && (
           <Card title={t.requests.complement} hint={t.requests.complementHint}>
             <div id="complement" className="scroll-mt-4">
               {!request.details_requested_at ? (
@@ -472,6 +473,7 @@ export default async function HousingRequestPage({
               )}
             </div>
           </Card>
+          )}
 
           {/* ── التاريخ ── */}
           <Card title={t.requests.history}>

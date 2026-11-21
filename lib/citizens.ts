@@ -121,6 +121,12 @@ export type HistoryRow = {
  * الداخلية وسجلّ الاتّصالات للإدارة وحدها. وملاحظة تبديل الحالة لا تُعرض
  * له إلّا حين كُتبت لتُبلَّغ إليه: وثائق ناقصة، أو قرار.
  */
+/**
+ * ملفّ المعطيات العائلية والمالية (الكرّاس القديم، ملفّ السكن): بكلمة صاحب المشروع (21/11/2026) يُطلب في
+ * طلب التمويل وحده. مخبّى من مسار المطلب — البطاقة، الطلب، الصفحة — والمعطيات المكتوبة قبلُ باقية.
+ */
+export const FAMILY_FINANCE_FILE = false
+
 export function citizenVisibleHistory<T extends HistoryRow>(rows: readonly T[]): T[] {
   return rows
     .filter((r) => CITIZEN_HISTORY_KINDS.includes(r.kind))

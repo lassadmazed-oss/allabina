@@ -118,6 +118,13 @@ export async function requireStaff(locale: Locale, permission?: Permission, opti
   return session
 }
 
+/** أيّ صاحب حساب، مهما كان فضاؤه (الإشعارات، 21/11/2026): ما يخصّه يُقرأ بمعرّف جلسته وحده */
+export async function requireSession(locale: Locale): Promise<Session> {
+  const session = await getSession()
+  if (!session) redirect(`/${locale}/connexion`)
+  return session
+}
+
 /** مزوّد له شركة. حالة الشركة (معلَّقة/موقوفة) تفحصها كلّ عملية بحسبها. */
 export async function requireSupplier(locale: Locale): Promise<Session & { supplierId: string }> {
   const session = await getSession()

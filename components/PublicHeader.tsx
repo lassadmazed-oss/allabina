@@ -67,7 +67,6 @@ export default async function PublicHeader({
       links: [
         { href: to('/partenaires'), label: t.partners.nav, icon: 'store' },
         { href: to('/realisations'), label: t.nav.stories, icon: 'star' },
-        { href: to('/offres'), label: t.site.offers, icon: 'tag' },
         { href: to('/comment-ca-marche'), label: t.site.how, icon: 'help' },
         { href: to('/presentation'), label: t.site.about, icon: 'info' },
         { href: to('/contact'), label: t.legal.contactTitle, icon: 'mail' },
@@ -140,9 +139,6 @@ export default async function PublicHeader({
             </Link>
             <Link href={to('/financement')} className={link}>
               {t.nav.financing}
-            </Link>
-            <Link href={to('/offres')} className={link}>
-              {t.site.offers}
             </Link>
             <Link href={to('/comment-ca-marche')} className={link}>
               {t.site.how}

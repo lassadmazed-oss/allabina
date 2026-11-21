@@ -5,7 +5,7 @@ import { HousingStatusPill } from '@/components/status'
 import { Banner, Card, Empty, Field, Flash, PageHeader, btnGhost, btnPrimary, inputCls } from '@/components/ui'
 import { createHousingRequestAction, saveCitizenAction, saveFinancialProfileAction } from '@/lib/actions/citizens'
 import { requireStaff } from '@/lib/auth'
-import { FAMILY_STATUSES, HOUSING_TYPES, displayPhone, financialSummary } from '@/lib/citizens'
+import { FAMILY_FINANCE_FILE, FAMILY_STATUSES, HOUSING_TYPES, displayPhone, financialSummary } from '@/lib/citizens'
 import { formatDate, formatMoney, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -44,7 +44,8 @@ export default async function CitizenPage({
 
   const base = `/${locale}/admin/citoyens`
   const canManage = has('citizens.manage')
-  const canFinance = has('citizens.finance')
+  // الملفّ العائلي والمالي مخبّى (21/11/2026): يُطلب في طلب التمويل وحده
+  const canFinance = FAMILY_FINANCE_FILE && has('citizens.finance')
 
   const [{ data: citizen }, governorates, levels, { data: requestData }, { data: profile }, { data: pendingReset }] = await Promise.all([
     sb().from('citizens').select('*').eq('id', id).maybeSingle(),

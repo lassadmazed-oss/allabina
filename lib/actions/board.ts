@@ -1,5 +1,6 @@
 'use server'
 
+import { after } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { isSpaceKind } from '@/lib/work-kinds'
 import { redirect } from 'next/navigation'
@@ -16,6 +17,7 @@ import { isUuid, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { AREA_MAX, AREA_MIN, FLOORS_MAX } from '@/lib/simulator'
 import { sb } from '@/lib/supabase'
+import { flushNotificationEmails } from '@/lib/notify-emails'
 
 /**
  * «مشروعي» — لوحة الحريف (المرحلة 3 من وجهة صاحب المشروع، 18/11/2026).
@@ -171,6 +173,8 @@ export async function chooseArchitectAction(form: FormData): Promise<void> {
  */
 export async function sendBoardAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
+  // الإشعارات (21/11/2026): الإيميلات التي كتبتها القاعدة لهذا الحدث تُبعث بعد الردّ
+  after(() => flushNotificationEmails())
   const session = await requireCitizen(locale)
   const page = `/${locale}/citoyen/projet`
 

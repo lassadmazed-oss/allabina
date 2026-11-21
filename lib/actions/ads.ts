@@ -1,5 +1,6 @@
 'use server'
 
+import { after } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { AD_REQUESTS_PER_DAY, cleanAdLink, isAdRequestStatus, isAdSpace } from '@/lib/ads'
@@ -11,6 +12,7 @@ import { isUuid, opt, str, todayIso, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
+import { flushNotificationEmails } from '@/lib/notify-emails'
 
 /**
  * المساحات الإشهارية (lib/ads.ts) — «خلّق لنا مساحات إشهارية، مش نبيعوها للعباد احنا زادة».
@@ -112,6 +114,8 @@ export async function saveAdSpaceAction(form: FormData): Promise<void> {
  */
 export async function submitAdRequestAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
+  // الإشعارات (21/11/2026): الإيميلات التي كتبتها القاعدة لهذا الحدث تُبعث بعد الردّ
+  after(() => flushNotificationEmails())
   const page = `/${locale}/publicite`
   const fail = (code: string): string => `${withFlash(page, 'err', code)}#demande`
   const done = `${page}?envoye=1#recu`

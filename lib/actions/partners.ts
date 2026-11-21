@@ -1,5 +1,6 @@
 'use server'
 
+import { after } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
@@ -15,6 +16,7 @@ import { getPackSettings, getRunningPack, getSubscriptions } from '@/lib/partner
 import { LOAN_YEARS, cleanSpecialties, cleanTrades, isTrade, leadKindOf, packCodeOf, packFits, photoAllowance, refFromSlug, renewalOf } from '@/lib/partners'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
+import { flushNotificationEmails } from '@/lib/notify-emails'
 
 /**
  * الشركاء والباكات — المرحلة 1 (وجهة صاحب المشروع، 18/11/2026).
@@ -626,6 +628,8 @@ const LEADS_PER_HOUR = 3
  */
 export async function sendPartnerLeadAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
+  // الإشعارات (21/11/2026): الإيميلات التي كتبتها القاعدة لهذا الحدث تُبعث بعد الردّ
+  after(() => flushNotificationEmails())
   const ref = refFromSlug(str(form, 'partner'))
   if (!ref) redirect(`/${locale}/partenaires`)
   const page = `/${locale}/partenaires/${ref.toLowerCase()}`

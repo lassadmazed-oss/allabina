@@ -335,7 +335,8 @@ export default async function PacksAdminPage({
               <div className="flex flex-wrap gap-x-5 gap-y-2 sm:col-span-2 lg:col-span-5">
                 {(
                   [
-                    ['shows_phone', p.showsPhone, false],
+                    // تليفون الشريك يبان في الباكات الكلّ (صاحب المشروع، 21/11/2026: «خليه للباكيت الكل»)
+                    ['shows_phone', p.showsPhone, true],
                     ['featured', p.isFeatured, false],
                     ['has_banner', p.bBanner, true],
                     ['is_active', t.common.active, true],

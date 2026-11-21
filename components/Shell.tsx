@@ -3,6 +3,9 @@ import { Sheet, SheetButton, TabBar, type Tab } from '@/components/AppNav'
 import { BrandMark } from '@/components/Brand'
 import Icon from '@/components/Icon'
 import NavLinks, { LangSwitch, type NavItem } from '@/components/NavLinks'
+import { BellButton, NotificationCenter } from '@/components/NotificationCenter'
+import { markMyNotificationsReadAction } from '@/lib/actions/notifications'
+import type { BellData } from '@/lib/notification-queries'
 import { logoutAction } from '@/lib/actions/auth'
 import type { Dict, Locale } from '@/lib/i18n'
 
@@ -28,6 +31,7 @@ export default function Shell({
   userName,
   userRole,
   items,
+  bell,
   children,
 }: {
   locale: Locale
@@ -36,6 +40,8 @@ export default function Shell({
   userName: string
   userRole?: string
   items: NavItem[]
+  /** الإشعارات: الجرس في الرأس، والنافذة تطلع وحدها لما لم يُقرأ (21/11/2026) */
+  bell?: { data: BellData; allHref: string | null }
   children: React.ReactNode
 }) {
   const a = t.app
@@ -56,6 +62,7 @@ export default function Shell({
             <span className="truncate text-xs font-medium text-gold-light">{spaceLabel}</span>
           </Link>
           <div className="flex shrink-0 items-center gap-1">
+            {bell && <BellButton unread={bell.data.unread} label={t.notify.title} />}
             <span className="grid min-h-11 place-items-center px-2">
               <LangSwitch locale={locale} label={a.langShort} />
             </span>
@@ -77,6 +84,7 @@ export default function Shell({
               <span className="block text-xs font-medium text-gold-light">{spaceLabel}</span>
             </span>
           </Link>
+          {bell && <BellButton unread={bell.data.unread} label={t.notify.title} className="shrink-0" />}
         </div>
 
         <div className="lg:flex-1 lg:overflow-y-auto">
@@ -144,6 +152,17 @@ export default function Shell({
           </form>
         </div>
       </Sheet>
+
+      {bell && (
+        <NotificationCenter
+          items={bell.data.items}
+          unread={bell.data.unread}
+          locale={locale}
+          allHref={bell.allHref}
+          labels={{ title: t.notify.title, open: t.notify.open, empty: t.notify.empty, all: t.notify.all, markRead: t.notify.markRead, close: t.app.close, unread: t.notify.unread }}
+          markRead={markMyNotificationsReadAction}
+        />
+      )}
 
       <TabBar tabs={tabs} label={a.tabs} more={all ? undefined : { target: SPACE_MENU, label: a.more, badge: hidden || undefined }} />
     </div>

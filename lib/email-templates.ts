@@ -20,6 +20,10 @@ export const EMAIL_KINDS = [
   'team.pack_request',
   'team.pro_application',
   'team.test',
+  // الإشعارات (21/11/2026): نصّها يُبنى في lib/notify-email-text.ts ويصل هنا جاهزاً في data.notice
+  'notify.team',
+  'notify.client',
+  'notify.partner',
 ] as const
 export type EmailKind = (typeof EMAIL_KINDS)[number]
 export const isEmailKind = (v: string): v is EmailKind => (EMAIL_KINDS as readonly string[]).includes(v)
@@ -54,6 +58,8 @@ export type EmailData = {
   experience?: number | null
   /** لماذا يُذكَّر: لم يأخذ باكاً قطّ، انتهى اشتراكه، أو يقرب من نهايته */
   reminder?: 'never' | 'ended' | 'ending'
+  /** إشعار: الموضوع، المقدّمة، الملخّص كاملاً، الخطوة الجاية، والرابط */
+  notice?: { subject: string; intro: string[]; recap: [string, string][]; next: string[]; link: [string, string] | null }
 }
 
 type Doc = { subject: string; intro: string[]; recap: [string, string][]; next: string[]; links: [string, string][] }
@@ -338,6 +344,12 @@ function docOf(kind: EmailKind, locale: EmailLocale, d: EmailData, site: string)
       }
     case 'team.test':
       return { subject: w.testSubject, intro: [w.testIntro], recap: [], next: [], links: [[w.linkBoard, `${base}/admin/packs`]] }
+    case 'notify.team':
+    case 'notify.client':
+    case 'notify.partner': {
+      const n = d.notice ?? { subject: w.testSubject, intro: [], recap: [], next: [], link: null }
+      return { subject: n.subject, intro: n.intro, recap: n.recap, next: n.next, links: n.link ? [n.link] : [] }
+    }
   }
 }
 
@@ -361,7 +373,7 @@ export function renderEmail(kind: EmailKind, locale: EmailLocale, data: EmailDat
   const w = WORDS[locale]
   const doc = docOf(kind, locale, data, site.replace(/\/+$/, ''))
   const rtl = locale === 'ar'
-  const toTeam = kind.startsWith('team.')
+  const toTeam = kind.startsWith('team.') || kind === 'notify.team'
   const hello = toTeam ? `${w.hello}،` : `${w.hello} ${data.company}،`
   const greeting = rtl ? hello : hello.replace('،', ',')
 

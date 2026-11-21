@@ -1,0 +1,89 @@
+import type { Dict } from '@/lib/i18n'
+
+/**
+ * الإشعارات داخل المنصّة — نصّها ورابطها (المرحلة الثانية من خطّة 21/11/2026: «بوب اب بتاع
+ * النوتيفيكاسيون … يحلّ هو البلاتفورم يلقاها»).
+ *
+ * الإشعار يُكتب في القاعدة بنوعه ومعطياته (المرجع، الاسم…) ورابطه بلا لغة؛ وهنا تُكتب الجملة
+ * بلغة القارئ. المراجع تُعرض وحدها معزولة (`ref`)، لا داخل الجملة: لا رقم ينقلب.
+ */
+
+export const STAFF_NOTIFICATION_KINDS = [
+  'staff.request_new',
+  'staff.offer_answered',
+  'staff.complement',
+  'staff.pro_application',
+  'staff.ad_request',
+  'staff.report_submitted',
+  'staff.estimate_submitted',
+  'staff.partner_signup',
+  'staff.pack_request',
+  'staff.partner_lead',
+] as const
+
+export const PARTNER_NOTIFICATION_KINDS = ['partner.lead', 'partner.chosen'] as const
+
+export type NotificationRow = {
+  id: number
+  kind: string
+  request_id: string | null
+  payload: Record<string, string | number | null | undefined>
+  link: string | null
+  read_at: string | null
+  created_at: string
+}
+
+/** سطر جاهز للعرض: الجملة، المرجع وحده، والرابط بلغة القارئ */
+export type NotificationLine = { id: number; text: string; ref: string | null; href: string | null; read: boolean; at: string }
+
+/** رابط بلا لغة ← بلغة القارئ. لا رابط خارجي، ولا رابط لا يبدأ بـ/ */
+export function localizedLink(link: string | null, locale: string): string | null {
+  if (!link || !/^\/[a-z]/.test(link) || link.includes('//')) return null
+  return `/${locale}${link}`
+}
+
+export function notificationLine(n: NotificationRow, t: Dict, locale: string): NotificationLine {
+  const k = t.notify.kinds as Record<string, string>
+  const p = n.payload ?? {}
+  const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v : null)
+  let text = k[n.kind] ?? k.generic
+  let ref: string | null = str(p.ref)
+  // الإشعارات القديمة (قبل هذه المرحلة) بلا رابط: نفس روابطها في فضاءاتها
+  let link = n.link
+  switch (n.kind) {
+    case 'request_status': {
+      const status = str(p.status)
+      text = `${k.request_status}: ${status ? ((t.requests.status as Record<string, string>)[status] ?? status) : ''}`
+      link ??= n.request_id ? `/citoyen/demandes/${n.request_id}` : null
+      break
+    }
+    case 'details_request':
+      link ??= n.request_id ? `/citoyen/demandes/${n.request_id}#complement` : null
+      break
+    case 'client_offer':
+      link ??= n.request_id ? `/citoyen/demandes/${n.request_id}#offre` : null
+      break
+    case 'staff.offer_answered':
+      text = p.status === 'accepted' ? k.offer_accepted : k.offer_declined
+      break
+    case 'staff.partner_signup':
+    case 'staff.pack_request':
+    case 'staff.pro_application':
+    case 'staff.ad_request':
+    case 'staff.partner_lead':
+    case 'partner.lead':
+    case 'partner.chosen': {
+      const who = str(p.name) ?? str(p.company)
+      if (who) text = `${text}: ${who}`
+      if (n.kind !== 'staff.partner_signup' && n.kind !== 'staff.pack_request') ref = null
+      break
+    }
+    case 'rfq':
+    case 'quote_accepted':
+    case 'quote_declined':
+    case 'order_sent':
+      link ??= n.kind === 'order_sent' ? '/fournisseur/commandes' : '/fournisseur/demandes'
+      break
+  }
+  return { id: n.id, text, ref, href: localizedLink(link, locale), read: n.read_at !== null, at: n.created_at }
+}

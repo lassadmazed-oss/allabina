@@ -141,8 +141,9 @@ describe('الصفحات العمومية: رأس قصير، خمسة أبواب
     const groups = HEADER.slice(HEADER.indexOf('const groups:'), HEADER.indexOf("const link = '"))
     expect(groups.match(/title: a\.\w+/g)).toEqual(['title: a.groupBuild', 'title: a.groupDiscover', 'title: a.groupPros'])
     const linked = [...groups.matchAll(/to\('(\/[a-z/-]+)'\)/g)].map((x) => x[1])
-    // كلّ صفحة عمومية لها مجلّد — ما عدا التتبّع (رابط خاصّ) — تُفتح من الورقة
-    const folders = readdirSync('app/[locale]').filter((name) => statSync(`app/[locale]/${name}`).isDirectory() && !['admin', 'citoyen', 'fournisseur', 'connexion', 'interdit', 'projet'].includes(name))
+    // كلّ صفحة عمومية لها مجلّد — ما عدا التتبّع (رابط خاصّ) والعروض السكنية (مخبّاة بكلمته، 21/11/2026) — تُفتح من الورقة
+    const folders = readdirSync('app/[locale]').filter((name) => statSync(`app/[locale]/${name}`).isDirectory() && !['admin', 'citoyen', 'fournisseur', 'connexion', 'interdit', 'projet', 'offres'].includes(name))
+    expect(linked).not.toContain('/offres')
     for (const folder of folders) expect(linked, folder).toContain(`/${folder}`)
     expect(linked).toContain('/fournisseur/inscription')
   })

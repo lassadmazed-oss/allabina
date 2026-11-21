@@ -1,5 +1,6 @@
 'use server'
 
+import { after } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
@@ -23,6 +24,7 @@ import { choicesFrom, runSimulation } from '@/lib/simulator-data'
 import { AMENAGEMENT_AREA, BUDGET_MAX, CLOTURE_LENGTH, isPlanWorkKind, isRequestWorkKind, isSpaceKind, isWorkKind } from '@/lib/work-kinds'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
 import { authClient, sb } from '@/lib/supabase'
+import { flushNotificationEmails } from '@/lib/notify-emails'
 
 /**
  * بوّابة المواطن — كرّاس الشروط §2.1 و§9.
@@ -68,19 +70,21 @@ async function passwordMatches(phone: string, password: string): Promise<boolean
 // ───────────────────────────────────────────────── التسجيل
 
 export type CitizenSignupState = {
-  error?: 'citizen_name' | 'phone_invalid' | 'zone_required' | 'password_short' | 'password_mismatch' | 'phone_known' | 'generic'
-  values?: { fullName: string; phone: string; governorate: string }
+  error?: 'citizen_name' | 'phone_invalid' | 'zone_required' | 'email_invalid' | 'password_short' | 'password_mismatch' | 'phone_known' | 'generic'
+  values?: { fullName: string; phone: string; governorate: string; email: string }
 }
 
 export async function citizenSignupAction(_prev: CitizenSignupState, form: FormData): Promise<CitizenSignupState> {
   const locale = toLocale(form.get('locale'))
-  const values = { fullName: str(form, 'full_name'), phone: str(form, 'phone'), governorate: str(form, 'governorate_code') }
+  const values = { fullName: str(form, 'full_name'), phone: str(form, 'phone'), governorate: str(form, 'governorate_code'), email: str(form, 'email').toLowerCase() }
   const password = String(form.get('password') ?? '')
   const phone = normalizePhone(values.phone)
 
   if (values.fullName.length < 2) return { error: 'citizen_name', values }
   if (!phone) return { error: 'phone_invalid', values }
   if (!values.governorate) return { error: 'zone_required', values }
+  // الإيميل اختياري: فارغ مقبول، ومكتوب لازم يكون صالح
+  if (values.email && (values.email.length > 254 || !EMAIL.test(values.email))) return { error: 'email_invalid', values }
   if (password.length < PASSWORD_MIN) return { error: 'password_short', values }
   if (password !== String(form.get('password2') ?? '')) return { error: 'password_mismatch', values }
 
@@ -97,7 +101,7 @@ export async function citizenSignupAction(_prev: CitizenSignupState, form: FormD
 
   const { data: citizen, error } = await sb()
     .from('citizens')
-    .insert({ user_id: userId, full_name: values.fullName.slice(0, 120), phone, governorate_code: values.governorate, created_by: userId })
+    .insert({ user_id: userId, full_name: values.fullName.slice(0, 120), phone, email: values.email || null, governorate_code: values.governorate, created_by: userId })
     .select('id, ref')
     .single()
   if (error || !citizen) {
@@ -214,6 +218,8 @@ export async function saveMyProfileAction(form: FormData): Promise<void> {
  */
 export async function submitComplementAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
+  // الإشعارات (21/11/2026): الإيميلات التي كتبتها القاعدة لهذا الحدث تُبعث بعد الردّ
+  after(() => flushNotificationEmails())
   const session = await requireCitizen(locale)
   const requestId = str(form, 'request_id')
   if (!isUuid(requestId)) redirect(withFlash(`/${locale}/citoyen`, 'err', 'not_found'))
@@ -316,6 +322,8 @@ export async function saveSimulationAction(form: FormData): Promise<void> {
 
 export async function depositRequestAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
+  // الإشعارات (21/11/2026): الإيميلات التي كتبتها القاعدة لهذا الحدث تُبعث بعد الردّ
+  after(() => flushNotificationEmails())
   const session = await requireCitizen(locale)
   const workKind = str(form, 'work_kind') || 'construction'
   const simulationId = str(form, 'simulation_id')

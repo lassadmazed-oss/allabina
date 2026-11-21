@@ -15,7 +15,7 @@ export function CitizenSignupForm({
 }: {
   locale: string
   next: string
-  labels: { fullName: string; phone: string; phoneHint: string; governorate: string; password: string; passwordHint: string; password2: string; submit: string }
+  labels: { fullName: string; phone: string; phoneHint: string; governorate: string; email: string; emailHint: string; optional: string; password: string; passwordHint: string; password2: string; submit: string }
   errors: Record<string, string>
   governorates: { code: string; name: string }[]
 }) {
@@ -45,6 +45,10 @@ export function CitizenSignupForm({
           </select>
         </Field>
       </div>
+      {/* اختياري (21/11/2026): بيه يوصلو إيميل كي يجيه عرض ولّا يتبدّل مطلبه */}
+      <Field label={labels.email} optional={labels.optional} hint={labels.emailHint}>
+        <input id="cs-email" name="email" type="email" dir="ltr" maxLength={254} autoComplete="email" defaultValue={v?.email ?? ''} className={inputCls} />
+      </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={labels.password} hint={labels.passwordHint}>
           <input id="cs-password" name="password" type="password" dir="ltr" required minLength={8} autoComplete="new-password" className={inputCls} />

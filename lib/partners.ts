@@ -103,6 +103,13 @@ export const packAudience = (trade: string | null | undefined): PackAudience =>
 /** من يظهر في «اختر معماريك»: المعماري، والمعماري الداخلي */
 export const ARCHITECT_TRADES = ['architecte', 'architecteinterieur'] as const
 
+/**
+ * من يصله تليفون الحريف في طلب الاتّصال (صاحب المشروع، 21/11/2026: «يوصل التليفون الحريف للبنكة وللمعماري
+ * … المزود لا»). المزوّد يرى الاسم والرسالة، واللَّبنة تتّصل بالحريف. نفس القائمة في trigger القاعدة.
+ */
+export const DIRECT_CONTACT_TRADES = ['architecte', 'architecteinterieur', 'banque'] as const
+export const getsClientPhone = (trade: string | null | undefined): boolean => (DIRECT_CONTACT_TRADES as readonly string[]).includes(trade ?? '')
+
 /** الباك معروض لهذه المهنة؟ بلا قائمة = لكلّ المهن؛ وبلا مهنة معروفة (زائر لم يختر) يُعرض الكلّ */
 export const packFits = (pack: Pick<Pack, 'trades'>, trade: string | null | undefined): boolean =>
   !pack.trades || pack.trades.length === 0 || !trade || pack.trades.includes(trade)

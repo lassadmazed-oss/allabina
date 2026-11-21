@@ -4,7 +4,7 @@ import { ClientOfferPill, HousingStatusPill } from '@/components/status'
 import { Banner, Card, Empty, Field, Flash, PageHeader, btnGhost, btnPrimary, inputCls } from '@/components/ui'
 import { uploadMyDocumentAction } from '@/lib/actions/citizen-portal'
 import { requireCitizen } from '@/lib/auth'
-import { APPLICATION_DOCUMENT_KINDS, citizenCanUpload, citizenVisibleHistory, type HistoryRow } from '@/lib/citizens'
+import { APPLICATION_DOCUMENT_KINDS, FAMILY_FINANCE_FILE, citizenCanUpload, citizenVisibleHistory, type HistoryRow } from '@/lib/citizens'
 import { getOffersByRequest } from '@/lib/client-offer-queries'
 import { OFFER_HISTORY_KINDS } from '@/lib/client-offers'
 import { sizeLabel } from '@/lib/files'
@@ -148,7 +148,7 @@ export default async function MyRequestPage({
         </ol>
 
         {/* ── الفريق يطلب تكملة المعطيات: النموذج التكميلي ── */}
-        {request.details_requested_at && citizenCanUpload(status) && (
+        {FAMILY_FINANCE_FILE && request.details_requested_at && citizenCanUpload(status) && (
           <div id="complement" className="mt-4 scroll-mt-4 rounded-lg border border-gold-light bg-gold-soft px-4 py-3">
             {request.details_submitted_at ? (
               <p className="flex flex-wrap items-center justify-between gap-3 text-sm text-ink">

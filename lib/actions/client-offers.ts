@@ -1,5 +1,6 @@
 'use server'
 
+import { after } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
@@ -8,6 +9,7 @@ import { OFFER_NOTE_MIN, OFFER_TEXT_MAX, offerError, parseValidUntil } from '@/l
 import { isUuid, opt, str, todayIso, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { sb } from '@/lib/supabase'
+import { flushNotificationEmails } from '@/lib/notify-emails'
 
 /**
  * عرض الأشغال للحريف (صاحب المشروع، 21/11/2026).
@@ -19,6 +21,8 @@ import { sb } from '@/lib/supabase'
 
 export async function sendClientOfferAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
+  // الإشعارات (21/11/2026): الإيميلات التي كتبتها القاعدة لهذا الحدث تُبعث بعد الردّ
+  after(() => flushNotificationEmails())
   const actor = await requireStaff(locale, 'citizens.decide')
   const versionId = str(form, 'version_id')
   const requestId = str(form, 'request_id')
@@ -68,6 +72,8 @@ export async function withdrawClientOfferAction(form: FormData): Promise<void> {
 /** الحريف يقبل العرض، أو يبعث ملاحظاته (واجبة) */
 export async function respondClientOfferAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
+  // الإشعارات (21/11/2026): الإيميلات التي كتبتها القاعدة لهذا الحدث تُبعث بعد الردّ
+  after(() => flushNotificationEmails())
   const session = await requireCitizen(locale)
   const offerId = str(form, 'offer_id')
   const requestId = str(form, 'request_id')

@@ -3,6 +3,7 @@ import { Cairo } from 'next/font/google'
 import { notFound } from 'next/navigation'
 import PublicOnly from '@/components/PublicOnly'
 import SiteFooter from '@/components/SiteFooter'
+import UploadLimit from '@/components/UploadLimit'
 import { dirOf, getDict, isLocale } from '@/lib/i18n'
 import '../globals.css'
 
@@ -51,6 +52,7 @@ export default async function RootLayout({
     <html lang={locale} dir={dirOf(locale)} className={cairo.variable}>
       <body>
         {children}
+        <UploadLimit message={getDict(locale).notify.uploadTooBig} />
         {/* أسفل الصفحات العمومية: الشركة، الاتّصال، الخصوصية. الفضاءات والدخول بلا أسفل */}
         <PublicOnly>
           <SiteFooter locale={locale} t={getDict(locale)} />

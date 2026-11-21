@@ -227,17 +227,20 @@ export type Lead = {
   duration_years: number | null
   /** التصميم الذي سُئل عنه المعماري */
   model: { slug: string; title_ar: string; title_fr: string } | null
+  /** حريف اختاره معمارياً في مطلبه (21/11/2026): ملخّص المشروع، بلا قدّاش عنده */
+  project?: { work_kind: string; housing_type: string; city: string | null; desired_area_m2: number | null; floors: number | null; has_plan: boolean | null; linear_meters: number | null; space_kind: string | null; governorates: { name_ar: string; name_fr: string } | null } | null
 }
 
-export async function getLeads(supplierId: string): Promise<Lead[]> {
+/** طلبات الاتّصال لشريك. المزوّد لا يأخذ تليفون الحريف (21/11/2026): يُرجَع فارغاً من الخادم، لا يُخبّى في الصفحة */
+export async function getLeads(supplierId: string, withPhone = true): Promise<Lead[]> {
   const { data } = await sb()
     .from('partner_leads')
-    .select('id, full_name, phone, message, status, created_at, kind, amount, duration_years, house_models(slug, title_ar, title_fr)')
+    .select('id, full_name, phone, message, status, created_at, kind, amount, duration_years, house_models(slug, title_ar, title_fr), project:housing_requests(work_kind, housing_type, city, desired_area_m2, floors, has_plan, linear_meters, space_kind, governorates(name_ar, name_fr))')
     .eq('supplier_id', supplierId)
     .order('created_at', { ascending: false })
     .limit(200)
   type Row = Omit<Lead, 'model'> & { house_models: Lead['model'] }
-  return ((data ?? []) as unknown as Row[]).map(({ house_models, ...l }) => ({ ...l, amount: l.amount === null ? null : Number(l.amount), model: house_models ?? null }))
+  return ((data ?? []) as unknown as Row[]).map(({ house_models, ...l }) => ({ ...l, phone: withPhone ? l.phone : '', amount: l.amount === null ? null : Number(l.amount), model: house_models ?? null }))
 }
 
 /** شعار شريكٍ كما يراه هو في فضائه (ظاهراً كان أو لا) */

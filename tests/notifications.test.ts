@@ -1,0 +1,203 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { ar } from '@/lib/i18n/ar'
+import { fr } from '@/lib/i18n/fr'
+import { localizedLink, notificationLine, PARTNER_NOTIFICATION_KINDS, STAFF_NOTIFICATION_KINDS } from '@/lib/notifications'
+import { buildNotice } from '@/lib/notify-email-text'
+
+/**
+ * الإشعارات — المرحلة الثانية من خطّة 21/11/2026: «ميل لينا احنا وميل للحريف، وفما بوب اب بتاع
+ * النوتيفيكاسيون … يحلّ هو البلاتفورم يلقاها». لا SMS.
+ */
+
+const read = (file: string) => readFileSync(file, 'utf8')
+const SQL = read('supabase/migrations/20261215090000_notifications.sql')
+const LRI = '⁦'
+
+describe('القاعدة', () => {
+  it('الفريق يُبلَّغ حسب صلاحيته: موظّف مفعَّل عنده الصلاحية، لا غير', () => {
+    const fn = SQL.slice(SQL.indexOf('create function notify_staff('), SQL.indexOf('create function queue_email('))
+    expect(fn).toContain("where u.kind = 'staff' and u.status = 'active' and rp.permission_code = p_permission")
+  })
+
+  it('كلّ حدث مكتوب بـtrigger: لا عملية تنساه مهما كان طريقها', () => {
+    for (const trg of [
+      'housing_requests_notify_trg after insert on housing_requests',
+      'housing_requests_architect_trg after insert or update of architect_id on housing_requests',
+      'partner_leads_notify_trg after insert on partner_leads',
+      'client_offers_sent_trg after insert on client_offers',
+      'client_offers_answered_trg after update of status on client_offers',
+      'application_history_notify_trg after insert on application_history',
+      'pro_applications_notify_trg after insert on pro_applications',
+      'ad_requests_notify_trg after insert on ad_requests',
+      'suppliers_notify_trg after insert or update of requested_pack on suppliers',
+      'site_reports_notify_trg after update of status on site_reports',
+      'estimate_versions_notify_trg after update of status on estimate_versions',
+    ]) {
+      expect(SQL, trg).toContain(`create trigger ${trg}`)
+    }
+  })
+
+  it('من يُبلَّغ بماذا: المطالب لمن يعالجها، الأجوبة على العروض لمن يقرّر، التقارير والديفيات لمن يصادق', () => {
+    expect(SQL).toContain("notify_staff('citizens.manage', 'staff.request_new'")
+    expect(SQL).toContain("notify_staff('citizens.decide', 'staff.offer_answered'")
+    expect(SQL).toContain("notify_staff('sites.validate', 'staff.report_submitted'")
+    expect(SQL).toContain("notify_staff('estimates.validate', 'staff.estimate_submitted'")
+  })
+
+  it('أنواع الإشعار القديمة تبقى، والجديدة نفس القائمة في الكود', () => {
+    for (const k of ['request_status', 'account', 'details_request', 'rfq', 'quote_accepted', 'quote_declined', 'order_sent', 'client_offer', ...STAFF_NOTIFICATION_KINDS, ...PARTNER_NOTIFICATION_KINDS]) {
+      expect(SQL, k).toContain(`'${k}'`)
+    }
+  })
+
+  it('المعماري المختار: طلب اتّصال مربوط بالمطلب، بلا رقم ملصوق في جملة', () => {
+    const fn = SQL.slice(SQL.indexOf('create function on_request_architect()'), SQL.indexOf('create trigger housing_requests_architect_trg'))
+    expect(fn).toContain("values (new.architect_id, c.id, new.id, 'chosen', c.full_name, c.phone, left(new.description, 1000))")
+    expect(fn).not.toMatch(/\|\| new\.ref|desired_area_m2::text/)
+    expect(SQL).toContain("check (kind in ('contact', 'consultation', 'financing', 'chosen'))")
+  })
+
+  it('الإيميل: طابور يُكتب في القاعدة، وثلاثة أنواع جديدة في الصندوق', () => {
+    expect(SQL).toContain("audience text not null check (audience in ('team', 'citizen', 'partner'))")
+    expect(SQL).toContain("'notify.team', 'notify.client', 'notify.partner'")
+    expect(SQL).toContain('create index notification_emails_pending_idx')
+  })
+})
+
+describe('النصّ والرابط', () => {
+  const base = { id: 1, request_id: null, read_at: null, created_at: '2026-11-21T10:00:00Z' }
+
+  it('الرابط بلا لغة ← بلغة القارئ؛ رابط خارجي أو غريب يُرمى', () => {
+    expect(localizedLink('/admin/demandes/x', 'ar')).toBe('/ar/admin/demandes/x')
+    expect(localizedLink('//evil.example', 'ar')).toBeNull()
+    expect(localizedLink('https://evil.example', 'fr')).toBeNull()
+    expect(localizedLink(null, 'ar')).toBeNull()
+  })
+
+  it('المرجع وحده، والجملة بلغة القارئ', () => {
+    const line = notificationLine({ ...base, kind: 'staff.request_new', payload: { ref: 'DEM-00012' }, link: '/admin/demandes/x' }, ar, 'ar')
+    expect(line.text).toBe(ar.notify.kinds['staff.request_new'])
+    expect(line.ref).toBe('DEM-00012')
+    expect(line.href).toBe('/ar/admin/demandes/x')
+    const answered = notificationLine({ ...base, kind: 'staff.offer_answered', payload: { ref: 'DEM-1', status: 'declined' }, link: null }, fr, 'fr')
+    expect(answered.text).toBe(fr.notify.kinds.offer_declined)
+  })
+
+  it('الإشعارات القديمة بلا رابط تلقى رابطها', () => {
+    const old = notificationLine({ ...base, request_id: 'r1', kind: 'client_offer', payload: { ref: 'DEM-1' }, link: null }, ar, 'ar')
+    expect(old.href).toBe('/ar/citoyen/demandes/r1#offre')
+  })
+
+  it('كلّ نوع له جملة باللغتين، ولا رقم في الجمل العربية', () => {
+    expect(Object.keys(ar.notify.kinds).sort()).toEqual(Object.keys(fr.notify.kinds).sort())
+    expect(Object.keys(ar.notify.email).sort()).toEqual(Object.keys(fr.notify.email).sort())
+    for (const k of [...STAFF_NOTIFICATION_KINDS, ...PARTNER_NOTIFICATION_KINDS]) expect((ar.notify.kinds as Record<string, string>)[k], k).toBeTruthy()
+    const walk = (v: unknown): string[] => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(walk) : [])
+    for (const s of walk(ar.notify)) expect(s, s).not.toMatch(/[0-9]/)
+  })
+})
+
+describe('الإيميل: ملخّص كامل قبل أيّ بعث', () => {
+  const ctx = { t: ar, locale: 'ar' as const, site: 'https://www.allabina.site', governorate: (c: string) => (c === '61' ? 'صفاقس' : null), name: 'حريف' }
+
+  it('للفريق: المطلب، الحريف وهاتفه، وكلّ ما قاله — والأرقام معزولة', () => {
+    const n = buildNotice({ audience: 'team', kind: 'request_new', link: '/admin/demandes/x', payload: { ref: 'DEM-00012', work_kind: 'immeuble', governorate: '61', area: 480, floors: 4, budget: 200000, has_plan: false, client: 'حريف', phone: '29000001' } }, ctx)!
+    const labels = n.recap.map(([l]) => l)
+    for (const l of [ar.notify.email.request, ar.notify.email.client, ar.notify.email.phone, ar.notify.email.kind, ar.notify.email.governorate, ar.notify.email.area, ar.notify.email.floors, ar.notify.email.budget, ar.notify.email.plan]) expect(labels, l).toContain(l)
+    expect(n.recap.find(([l]) => l === ar.notify.email.request)![1].startsWith(LRI)).toBe(true)
+    expect(n.link).toEqual([ar.notify.email.open, 'https://www.allabina.site/ar/admin/demandes/x'])
+  })
+
+  it('للحريف: العرض بمبلغه وتاريخه ورابطه', () => {
+    const n = buildNotice({ audience: 'citizen', kind: 'offer_sent', link: '/citoyen/demandes/r/offre/o', payload: { ref: 'DEM-1', offer: 'OFT-1', amount: 1000, valid_until: '2026-12-31' } }, ctx)!
+    expect(n.recap.map(([l]) => l)).toEqual([ar.notify.email.request, ar.notify.email.offer, ar.notify.email.amountHt, ar.notify.email.validUntil])
+    expect(n.link?.[1]).toBe('https://www.allabina.site/ar/citoyen/demandes/r/offre/o')
+  })
+
+  it('نوع مجهول لا يُبعث', () => {
+    expect(buildNotice({ audience: 'team', kind: 'nothing', link: null, payload: {} }, ctx)).toBeNull()
+  })
+})
+
+describe('الشاشات', () => {
+  it('الجرس والنافذة في الفضاءات الثلاثة', () => {
+    expect(read('components/Shell.tsx')).toContain('<NotificationCenter')
+    for (const f of ['app/[locale]/admin/layout.tsx', 'app/[locale]/citoyen/(espace)/layout.tsx', 'app/[locale]/fournisseur/(portal)/layout.tsx']) {
+      expect(read(f), f).toContain('getBell(session.userId, t, locale)')
+    }
+  })
+
+  it('النافذة تطلع وحدها مرّة لكلّ إشعار جديد، والتذكّر في المتصفّح محروس', () => {
+    const c = read('components/NotificationCenter.tsx')
+    expect(c).toContain('ref.current.showModal()')
+    expect(c).toContain("sessionStorage.getItem(SEEN_KEY)")
+    expect(c).toMatch(/try \{\s+seen = sessionStorage/)
+  })
+
+  it('الإيميلات تُبعث بعد كلّ عملية فيها حدث، وبعد الصفحة، ومن الـcron', () => {
+    const after = 'after(() => flushNotificationEmails())'
+    for (const [f, fns] of Object.entries({
+      'lib/actions/citizen-portal.ts': ['depositRequestAction', 'submitComplementAction'],
+      'lib/actions/client-offers.ts': ['sendClientOfferAction', 'respondClientOfferAction'],
+      'lib/actions/citizens.ts': ['requestCitizenDetailsAction', 'moveHousingRequestAction', 'decideHousingRequestAction'],
+      'lib/actions/partners.ts': ['sendPartnerLeadAction'],
+      'lib/actions/ads.ts': ['submitAdRequestAction'],
+      'lib/actions/board.ts': ['sendBoardAction'],
+    })) {
+      const src = read(f)
+      for (const fn of fns) {
+        const start = src.indexOf(`export async function ${fn}(`)
+        expect(src.slice(start, start + 500), `${f}: ${fn}`).toContain(after)
+      }
+    }
+    expect(read('lib/notification-queries.ts')).toContain(after)
+    expect(read('app/api/cron/emails/route.ts')).toContain('flushNotificationEmails(200)')
+  })
+
+  it('حجم الملفّات: حارس واحد في كلّ صفحة، تحت سقف الاستضافة', () => {
+    expect(read('components/UploadLimit.tsx')).toContain('export const UPLOAD_FORM_MAX_BYTES = 4 * 1024 * 1024')
+    expect(read('app/[locale]/layout.tsx')).toContain('<UploadLimit message={getDict(locale).notify.uploadTooBig} />')
+  })
+
+  it('الحريف: الإيميل اختياري عند التسجيل، وصالح إن كُتب', () => {
+    const src = read('lib/actions/citizen-portal.ts')
+    expect(src).toContain("if (values.email && (values.email.length > 254 || !EMAIL.test(values.email))) return { error: 'email_invalid', values }")
+    expect(src).toContain('email: values.email || null')
+  })
+})
+
+describe('قرارات 21/11/2026 بعد المراجعة', () => {
+  it('«العروض السكنية نخبيوها»: الصفحة غير موجودة، ولا رابط لها، والمعطيات باقية', () => {
+    expect(read('lib/public-paths.ts')).toContain('export const HOUSING_OFFERS_VISIBLE = false')
+    expect(read('app/[locale]/offres/page.tsx')).toContain('if (!HOUSING_OFFERS_VISIBLE) notFound()')
+    for (const f of ['app/[locale]/page.tsx', 'components/PublicHeader.tsx', 'app/[locale]/admin/layout.tsx']) {
+      expect(read(f), f).not.toMatch(/\/offres[`'"]/)
+    }
+  })
+
+  it('الملفّ العائلي والمالي في طلب التمويل وحده: مخبّى من مسار المطلب', () => {
+    expect(read('lib/citizens.ts')).toContain('export const FAMILY_FINANCE_FILE = false')
+    expect(read('app/[locale]/admin/demandes/[id]/page.tsx')).toContain('{FAMILY_FINANCE_FILE && (')
+    expect(read('app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx')).toContain('{FAMILY_FINANCE_FILE && request.details_requested_at')
+    expect(read('app/[locale]/citoyen/(espace)/demandes/[id]/complement/page.tsx')).toContain('if (!FAMILY_FINANCE_FILE || !isUuid(id)) notFound()')
+    expect(read('app/[locale]/admin/citoyens/[id]/page.tsx')).toContain("const canFinance = FAMILY_FINANCE_FILE && has('citizens.finance')")
+  })
+
+  it('تليفون الحريف للبنك والمعماري، لا للمزوّد: نفس القائمة في القاعدة والكود، والفريق يتّصل', () => {
+    expect(SQL).toContain("v_direct := s.trade in ('architecte', 'architecteinterieur', 'banque');")
+    expect(read('lib/partners.ts')).toContain("export const DIRECT_CONTACT_TRADES = ['architecte', 'architecteinterieur', 'banque'] as const")
+    expect(SQL).toContain("'phone', case when v_direct then new.phone end")
+    expect(SQL).toContain("perform notify_staff('suppliers.manage', 'staff.partner_lead'")
+    // التليفون لا يصل صفحة المزوّد أصلاً: يُفرَّغ في الخادم
+    expect(read('lib/partner-queries.ts')).toContain("phone: withPhone ? l.phone : ''")
+    expect(read('app/[locale]/fournisseur/(portal)/contacts/page.tsx')).toContain('const leads = await getLeads(session.supplierId, direct)')
+  })
+
+  it('تليفون الشريك للعموم في الباكات الكلّ («خليه للباكيت الكل»)، والخانة تقعد في الإدارة', () => {
+    const sql = read('supabase/migrations/20261215100000_telephone_partenaires.sql')
+    expect(sql).toContain('update packs set shows_phone = true where not shows_phone;')
+    expect(sql).toContain('alter table packs alter column shows_phone set default true;')
+    expect(read('app/[locale]/admin/packs/page.tsx')).toContain("['shows_phone', p.showsPhone, true],")
+  })
+})

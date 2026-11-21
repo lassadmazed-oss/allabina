@@ -121,9 +121,10 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
       expect(guard, f).toBeLessThan(src.indexOf('await runDailyEmails()'))
       // لا شيء آخر يُقرأ من الطلب: لا جسم، لا عنوان، لا كعكات
       expect(src, f).not.toMatch(/request\.(json|text|formData|url|nextUrl|cookies)|searchParams|cookies\(/)
-      // والقاعدة لا تُمسّ هنا: دالّة واحدة تعمل، محدودة بمرّة في نصف ساعة ورسالة لكلّ حدث
+      // والقاعدة لا تُمسّ هنا: التذكير اليومي، ثمّ ما بقي في طابور إيميلات الإشعار — رسالة لكلّ حدث
       expect(src, f).not.toMatch(/\bsb\(\)|readStored\(/)
-      expect(src, f).toContain('return Response.json(result')
+      expect(src, f).toContain('await flushNotificationEmails(200)')
+      expect(src, f).toContain('return Response.json({ ...result, notifications }')
     }
   })
 

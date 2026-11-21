@@ -1,10 +1,12 @@
 import { Card, Empty, PageHeader, Pill, btnGhost } from '@/components/ui'
 import { markLeadsSeenAction } from '@/lib/actions/partners'
 import { requireSupplier } from '@/lib/auth'
-import { formatDate, formatMoney, ltr } from '@/lib/format'
-import { getDict, toLocale } from '@/lib/i18n'
+import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getLeads } from '@/lib/partner-queries'
-import { phoneLabel } from '@/lib/partners'
+import { getsClientPhone, phoneLabel } from '@/lib/partners'
+import { sb } from '@/lib/supabase'
+import { workLabel } from '@/lib/work-kinds'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).partners.leadsTitle }
@@ -16,7 +18,10 @@ export default async function PartnerLeadsPage({ params }: { params: Promise<{ l
   const t = getDict(locale)
   const p = t.partners
   const session = await requireSupplier(locale)
-  const leads = await getLeads(session.supplierId)
+  // تليفون الحريف للبنك والمعماري وحدهما (21/11/2026): المزوّد يرى الاسم والرسالة، واللَّبنة تتّصل
+  const { data: me } = await sb().from('suppliers').select('trade').eq('id', session.supplierId).maybeSingle()
+  const direct = getsClientPhone(me?.trade as string | null)
+  const leads = await getLeads(session.supplierId, direct)
   const fresh = leads.some((l) => l.status === 'new')
 
   return (
@@ -48,9 +53,13 @@ export default async function PartnerLeadsPage({ params }: { params: Promise<{ l
                   </span>
                   <span className="text-xs text-muted">{formatDate(l.created_at)}</span>
                 </div>
-                <a href={`tel:+216${l.phone}`} className="num mt-1 inline-block font-bold text-brand">
-                  {ltr(phoneLabel(l.phone))}
-                </a>
+                {direct && l.phone ? (
+                  <a href={`tel:+216${l.phone}`} className="num mt-1 inline-block font-bold text-brand">
+                    {ltr(phoneLabel(l.phone))}
+                  </a>
+                ) : (
+                  <p className="mt-1 text-xs text-muted">{p.leadViaTeam}</p>
+                )}
                 {l.amount !== null && (
                   <p className="mt-1 text-sm text-ink">
                     {t.bank.amount}: <span className="num font-bold">{formatMoney(l.amount, locale)}</span>
@@ -60,6 +69,25 @@ export default async function PartnerLeadsPage({ params }: { params: Promise<{ l
                         {t.bank.duration}: <span className="num font-bold">{ltr(String(l.duration_years))}</span> {t.bank.years}
                       </>
                     )}
+                  </p>
+                )}
+                {/* اختاره الحريف معمارياً في مطلبه: ملخّص المشروع، والأرقام معزولة */}
+                {l.project && (
+                  <p id={`lead-project-${l.id}`} className="mt-1 text-sm text-ink">
+                    {workLabel(l.project, t)} · {[l.project.city, nameOf(locale, l.project.governorates)].filter(Boolean).join('، ')}
+                    {l.project.desired_area_m2 !== null && (
+                      <>
+                        {' · '}
+                        <span className="num font-semibold">{ltr(formatQuantity(Number(l.project.desired_area_m2)))}</span> {t.projects.squareMeters}
+                      </>
+                    )}
+                    {l.project.floors !== null && (
+                      <>
+                        {' · '}
+                        {t.works.floors}: <span className="num font-semibold">{ltr(formatQuantity(Number(l.project.floors)))}</span>
+                      </>
+                    )}
+                    {l.project.has_plan !== null && <> · {l.project.has_plan ? t.works.planYes : t.works.planNo}</>}
                   </p>
                 )}
                 {l.model && (

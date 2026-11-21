@@ -1,5 +1,6 @@
 'use server'
 
+import { after } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { issueCode } from '@/lib/account-codes'
@@ -22,6 +23,7 @@ import { isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
+import { flushNotificationEmails } from '@/lib/notify-emails'
 
 /**
  * المواطنون ومطالب السكن، من جهة الإدارة — كرّاس الشروط §9.
@@ -191,6 +193,8 @@ export async function issueAccountCodeAction(_prev: IssueCodeState, form: FormDa
 
 export async function createHousingRequestAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
+  // الإشعارات (21/11/2026): الإيميلات التي كتبتها القاعدة لهذا الحدث تُبعث بعد الردّ
+  after(() => flushNotificationEmails())
   const actor = await requireStaff(locale, 'citizens.manage')
   const base = `/${locale}/admin/citoyens`
   const citizenId = str(form, 'citizen_id')
@@ -236,6 +240,8 @@ const moveError = (message: string): string =>
 /** تقدّم المطلب في دراسته — كلّ ما ليس قراراً */
 export async function moveHousingRequestAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
+  // الإشعارات (21/11/2026): الإيميلات التي كتبتها القاعدة لهذا الحدث تُبعث بعد الردّ
+  after(() => flushNotificationEmails())
   const actor = await requireStaff(locale, 'citizens.manage')
   const request = await housingRequestOf(str(form, 'request_id'))
   if (!request) redirect(withFlash(`/${locale}/admin/demandes`, 'err', 'not_found'))
@@ -266,6 +272,8 @@ export async function moveHousingRequestAction(form: FormData): Promise<void> {
 /** القبول المشروط أو الرفض: بيد إنسان، وبملاحظة تُبلَّغ للمواطن */
 export async function decideHousingRequestAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
+  // الإشعارات (21/11/2026): الإيميلات التي كتبتها القاعدة لهذا الحدث تُبعث بعد الردّ
+  after(() => flushNotificationEmails())
   const actor = await requireStaff(locale, 'citizens.decide')
   const request = await housingRequestOf(str(form, 'request_id'))
   if (!request) redirect(withFlash(`/${locale}/admin/demandes`, 'err', 'not_found'))
@@ -300,6 +308,8 @@ export async function decideHousingRequestAction(form: FormData): Promise<void> 
  */
 export async function requestCitizenDetailsAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
+  // الإشعارات (21/11/2026): الإيميلات التي كتبتها القاعدة لهذا الحدث تُبعث بعد الردّ
+  after(() => flushNotificationEmails())
   const actor = await requireStaff(locale, 'citizens.manage')
   const request = await housingRequestOf(str(form, 'request_id'))
   if (!request) redirect(withFlash(`/${locale}/admin/demandes`, 'err', 'not_found'))
@@ -316,6 +326,8 @@ export async function requestCitizenDetailsAction(form: FormData): Promise<void>
 /** معطيات المطلب: الوصف، المساحة، من يتابعه، والمشروع المرتبط به */
 export async function saveHousingRequestAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
+  // الإشعارات (21/11/2026): الإيميلات التي كتبتها القاعدة لهذا الحدث تُبعث بعد الردّ
+  after(() => flushNotificationEmails())
   await requireStaff(locale, 'citizens.manage')
   const request = await housingRequestOf(str(form, 'request_id'))
   if (!request) redirect(withFlash(`/${locale}/admin/demandes`, 'err', 'not_found'))
