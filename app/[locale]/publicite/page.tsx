@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import AdPlacement from '@/components/AdPlacement'
 import AdShowcase from '@/components/AdShowcase'
 import PublicHeader from '@/components/PublicHeader'
 import { Field, Flash, btnGhost, btnPrimary, inputCls } from '@/components/ui'
@@ -17,6 +18,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * «أعلن معنا» — «خلّق لنا مساحات إشهارية، على خاطر مش نبيعوها للعباد احنا زادة» (صاحب المشروع،
  * 19/11/2026). المساحتان كما هما في القاعدة؛ الثمن يُكتب إن كتبه صاحب المشروع، وإلّا «اتّصل بنا».
  * الطلب بلا حساب: يصل الفريق، والباقي بالهاتف. لا دفع على المنصّة.
+ *
+ * العرض (21/11/2026، «بريزونتاسيون مزيانة، مفهومة لينا وللشركاء»): كلّ مساحة ببطاقتها — اسمها،
+ * وصفها، ثمنها، وبجانبها مصغَّر الصفحة والمكان معلَّم بالذهبي (components/AdPlacement.tsx).
  */
 export default async function AdvertisePage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ ok?: string; err?: string; envoye?: string }> }) {
   const locale = toLocale((await params).locale)
@@ -31,17 +35,18 @@ export default async function AdvertisePage({ params, searchParams }: { params: 
       <PublicHeader locale={locale} t={t} session={session} path="/publicite" />
 
       <main>
-        <div className="mx-auto max-w-6xl px-4 pt-8 sm:pt-10">
-          <h1 className="display text-2xl font-extrabold text-brand sm:text-3xl">{a.title}</h1>
-          <p className="mt-2 max-w-3xl leading-8 text-ink-soft">{a.lede}</p>
+        <div className="mx-auto max-w-6xl px-4 pt-8 sm:pt-14">
+          <h1 className="section-title display text-2xl font-extrabold text-ink sm:text-4xl">{a.title}</h1>
+          <p className="mt-3 max-w-3xl leading-8 text-ink-soft sm:text-lg">{a.lede}</p>
 
-          <h2 className="display mt-8 text-lg font-bold text-brand">{a.spacesTitle}</h2>
-          <ul id="ad-spaces" className="mt-3 grid gap-4 sm:grid-cols-2">
+          <h2 className="display mt-9 text-lg font-bold text-brand sm:mt-12">{a.spacesTitle}</h2>
+          <ul id="ad-spaces" className="mt-4 grid gap-4 lg:grid-cols-2 lg:gap-5">
             {spaces.map((s) => (
-              <li key={s.code} className="rounded-2xl border border-line bg-surface p-5">
+              <li key={s.code} className="grid gap-5 rounded-xl border border-line bg-surface p-5 sm:grid-cols-[minmax(0,1fr)_13rem] sm:items-center sm:p-6">
+                <div className="min-w-0">
                 <h3 className="display text-lg font-bold text-brand">{nameOf(locale, s)}</h3>
                 <p className="mt-1 text-sm leading-7 text-ink-soft">{locale === 'fr' ? s.summary_fr : s.summary_ar}</p>
-                <p className="mt-3 text-sm">
+                <p className="mt-4 border-t border-line pt-3 text-sm">
                   {s.monthly_price > 0 ? (
                     <>
                       <span className="num display text-xl font-extrabold text-gold">{formatMoney(s.monthly_price, locale)}</span> <span className="text-xs text-muted">{a.perMonth}</span>
@@ -50,6 +55,9 @@ export default async function AdvertisePage({ params, searchParams }: { params: 
                     <span className="font-semibold text-ink">{a.askPrice}</span>
                   )}
                 </p>
+                </div>
+                {/* أين تظهر: مصغَّر الصفحة، والمساحة معلَّمة بالذهبي */}
+                <AdPlacement code={s.code} />
               </li>
             ))}
           </ul>

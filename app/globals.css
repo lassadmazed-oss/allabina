@@ -6,30 +6,51 @@
      الأبيض للأرضية والبطاقات، الأزرق للنصّ القويّ والأفعال والقائمة،
      والذهبي للتمييز وحده: رقم مهمّ، عنصر مفعَّل، سعر مرجعي.
      --------------------------------------------------------------- */
-  --color-ink: #10222f;
-  --color-ink-soft: #2b3f50;
-  --color-muted: #5a6b7b;
-  --color-faint: #8b98a6;
+  /* الأسلوب الأوروبي (21/11/2026): نفس الهوية — أبيض · أزرق · ذهبي — بأرضية ورقٍ دافئة بدل الأزرق
+     الباهت، حبرٍ أعمق، خطوطٍ رفيعة دافئة، وذهبيٍّ نحاسي يُقرأ على الأبيض (تباين 5 على 1). */
+  --color-ink: #0b1b28;
+  --color-ink-soft: #2a3b4b;
+  --color-muted: #5c6873;
+  --color-faint: #8e979f;
   --color-ground: #ffffff;
-  --color-canvas: #f5f8fc;
+  --color-canvas: #f6f4ef;
   --color-surface: #ffffff;
-  --color-surface-2: #eef3f9;
-  --color-line: #e2e8f0;
-  --color-line-strong: #c8d3df;
+  --color-surface-2: #efece4;
+  --color-line: #e7e3d9;
+  --color-line-strong: #d1cbbd;
   --color-brand: #0e3a5b;
-  --color-brand-deep: #0a2a44;
-  --color-brand-soft: #e8f0f8;
-  --color-gold: #a97a1f;
-  --color-gold-light: #d4a94e;
-  --color-gold-soft: #fbf4e2;
-  --color-ok: #1b7a4b;
-  --color-ok-soft: #e5f4ec;
-  --color-warn: #8f5e00;
-  --color-warn-soft: #fdf2d8;
-  --color-bad: #b3261e;
-  --color-bad-soft: #fbe9e7;
-  --font-display: var(--font-cairo), "Noto Sans Arabic", sans-serif;
-  --font-body: var(--font-cairo), "Noto Sans Arabic", "Segoe UI", system-ui, sans-serif;
+  --color-brand-deep: #08263d;
+  --color-brand-soft: #e8eef3;
+  --color-gold: #8f6718;
+  --color-gold-light: #c9a24b;
+  --color-gold-soft: #f7f1e1;
+  --color-ok: #1b6b47;
+  --color-ok-soft: #e6f1ea;
+  --color-warn: #8a5a00;
+  --color-warn-soft: #fbf0d6;
+  --color-bad: #a8261f;
+  --color-bad-soft: #f9e8e5;
+  --font-display: var(--font-alexandria), var(--font-plex), "Noto Sans Arabic", sans-serif;
+  --font-body: var(--font-plex), "Noto Sans Arabic", "Segoe UI", system-ui, sans-serif;
+
+  /* الزوايا: أحدّ. كلّ `rounded-*` في الصفحات يتبدّل من هنا، بلا لمس صفحة واحدة */
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 5px;
+  --radius-xl: 8px;
+  --radius-2xl: 10px;
+  --radius-3xl: 14px;
+  --radius-4xl: 18px;
+
+  /* الظلال: واسعة وخفيفة، بلون الحبر لا بالأسود */
+  --shadow-2xs: 0 1px 0 rgb(11 27 40 / 0.03);
+  --shadow-xs: 0 1px 2px rgb(11 27 40 / 0.04);
+  --shadow-sm: 0 1px 2px rgb(11 27 40 / 0.04), 0 2px 8px -4px rgb(11 27 40 / 0.06);
+  --shadow-md: 0 8px 24px -14px rgb(11 27 40 / 0.2);
+  --shadow-lg: 0 18px 40px -22px rgb(11 27 40 / 0.28);
+  --shadow-xl: 0 30px 60px -32px rgb(8 38 61 / 0.4);
+  --shadow-2xl: 0 40px 80px -36px rgb(8 38 61 / 0.45);
 }
 
 html {
@@ -308,6 +329,372 @@ html:has(dialog[open]) {
   .rail {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════════════════════
+   الأسلوب الأوروبي (21/11/2026) — «نبدّلو الديزاين ونرجّعوها أوروبيان، فينو، بروفيسيونيل … ستيل
+   حلو أوريجينال، مقبول للحريف وللشركاء» (صاحب المشروع).
+
+   كيف بُني: الهوية نفسها (أبيض · أزرق · ذهبي) في `@theme` فوق — ألوان، زوايا، ظلال، خطّان — فتتبدّل
+   كلّ الصفحات دفعةً واحدة. وهنا ما لا يكفيه لون: الرأس، الواجهة الأولى، عناوين الأقسام، الإشهارات،
+   وقائمة الفضاءات. هذا الملفّ خارج طبقات Tailwind فيغلب أصنافها: الصفحات نفسها لا تُلمس.
+
+   الإمضاء: خطّ ذهبي قصير فوق كلّ عنوان قسم، وشبكة مخطَّط معماري خفيفة خلف الواجهة الأولى.
+   ══════════════════════════════════════════════════════════════════════════════════════════════ */
+::selection {
+  background: rgb(201 162 75 / 0.32);
+  color: var(--color-ink);
+}
+body {
+  text-rendering: optimizeLegibility;
+  font-synthesis-weight: none;
+}
+
+/* العناوين: «Alexandria» بوزن هادئ — الثقيل منه يصيح. الأصناف `font-bold`/`font-extrabold` في الصفحات تبقى
+   كما هي، وهذه القاعدة تغلبها. */
+h1,
+h2,
+h3,
+.display {
+  font-weight: 600;
+}
+h1,
+h1.display {
+  font-weight: 700;
+}
+html[lang='fr'] :is(h1, h2, h3, .display) {
+  letter-spacing: -0.012em;
+}
+/* الفضاءات (إدارة، شريك، حريف): شاشات عمل — العناوين الصغيرة بخطّ النصّ، أضيق وأوضح في الجداول */
+.space-shell :is(h2, h3, .display) {
+  font-family: var(--font-body);
+  font-weight: 700;
+}
+.space-shell h1,
+.space-shell h1.display,
+.space-shell > :is(aside, header) .display {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+/* الخانات: حلقة زرقاء خفيفة عند الكتابة بدل الإطار الذهبي */
+:is(input, select, textarea):focus-visible {
+  outline: none;
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 3px rgb(14 58 91 / 0.12);
+}
+input[type='checkbox'],
+input[type='radio'],
+input[type='range'] {
+  accent-color: var(--color-brand);
+}
+
+/* القائمة المنسدلة: سهم مرسوم بدل سهم المتصفّح، في آخر الخانة حسب اتّجاه الكتابة */
+select:not([multiple], [size]) {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c6873' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 1rem;
+  background-position: right 0.7rem center;
+  padding-inline-end: 2.2rem;
+}
+[dir='rtl'] select:not([multiple], [size]) {
+  background-position: left 0.7rem center;
+}
+/* اختيار ملفّ: زرّ المتصفّح بشكل أزرار المنصّة */
+input[type='file']::file-selector-button {
+  margin-inline-end: 0.75rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-canvas);
+  padding: 0.35rem 0.85rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-ink);
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+input[type='file']::file-selector-button:hover {
+  border-color: var(--color-ink);
+}
+/* «اقترح سعراً»، «البطاقات التقنية»…: السهم الصغير بالذهبي */
+summary {
+  cursor: pointer;
+}
+summary::marker {
+  color: var(--color-gold-light);
+}
+/* جداول الفضاءات: السطر يتلوّن عند المرور */
+.space-shell .table-wrap tbody tr {
+  transition: background-color 0.15s;
+}
+.space-shell .table-wrap tbody tr:hover {
+  background: rgb(246 244 239 / 0.75);
+}
+
+/* ── رأس الصفحات العمومية: أبيض نصف شفّاف يبقى فوق عند النزول، وروابط هادئة بخطّ ذهبي عند المرور ── */
+:not(.space-shell) > header.app-bar {
+  background: rgb(255 255 255 / 0.92);
+  backdrop-filter: saturate(1.5) blur(14px);
+  -webkit-backdrop-filter: saturate(1.5) blur(14px);
+}
+@media (min-width: 1024px) {
+  :not(.space-shell) > header.app-bar {
+    position: sticky;
+    top: 0;
+  }
+  /* الروابط إلى أقسام الصفحة لا تختبئ تحت الرأس */
+  html:not(:has(.space-shell)) {
+    scroll-padding-top: 5.5rem;
+  }
+  /* القائمة في سطر واحد ما أمكن: الإطار أوسع قليلاً من الصفحة، والفرنسية (أطول) بحرف أصغر درجة */
+  :not(.space-shell) > header.app-bar > div {
+    max-width: 82rem;
+    flex-wrap: nowrap;
+    padding-block: 0.8rem;
+  }
+  :not(.space-shell) > header.app-bar nav {
+    column-gap: 1.05rem;
+    justify-content: flex-end;
+  }
+  :not(.space-shell) > header.app-bar > div > a:first-child {
+    flex: none;
+    white-space: nowrap;
+  }
+  html[lang='fr'] :not(.space-shell) > header.app-bar nav {
+    column-gap: 0.8rem;
+  }
+  html[lang='fr'] :not(.space-shell) > header.app-bar nav > a:not([class*='bg-']),
+  html[lang='fr'] :not(.space-shell) > header.app-bar nav button {
+    font-size: 0.8125rem;
+  }
+  :not(.space-shell) > header.app-bar nav > a:not([class*='bg-']) {
+    position: relative;
+    padding-block: 0.4rem;
+    font-weight: 500;
+    color: var(--color-ink-soft);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  :not(.space-shell) > header.app-bar nav > a:not([class*='bg-'])::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 1.5px;
+    background: var(--color-gold-light);
+    transform: scaleX(0);
+    transition: transform 0.25s ease;
+  }
+  :not(.space-shell) > header.app-bar nav > a:not([class*='bg-']):hover {
+    color: var(--color-brand);
+  }
+  :not(.space-shell) > header.app-bar nav > a:not([class*='bg-']):hover::after {
+    transform: scaleX(1);
+  }
+}
+
+/* ── الواجهة الأولى: ورق دافئ، شبكة مخطَّط خفيفة تذوب، عنوان بالحبر، وصورة بإطار ذهبي منزاح ── */
+section:has(#hero-actions) {
+  position: relative;
+  isolation: isolate;
+}
+section:has(#hero-actions)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: linear-gradient(rgb(14 58 91 / 0.07) 1px, transparent 1px), linear-gradient(90deg, rgb(14 58 91 / 0.07) 1px, transparent 1px);
+  background-size: 3.5rem 3.5rem;
+  background-position: center top;
+  -webkit-mask-image: radial-gradient(ellipse 75% 100% at 50% 0%, #000 10%, transparent 78%);
+  mask-image: radial-gradient(ellipse 75% 100% at 50% 0%, #000 10%, transparent 78%);
+  pointer-events: none;
+}
+section:has(#hero-actions) h1 {
+  color: var(--color-ink);
+  line-height: 1.4;
+}
+/* السطر الصغير فوق العنوان: خطّ ذهبي ثمّ الشعار */
+section:has(#hero-actions) p:has(+ h1) {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+section:has(#hero-actions) p:has(+ h1)::before {
+  content: '';
+  flex: none;
+  width: 2.25rem;
+  height: 1.5px;
+  background: var(--color-gold-light);
+}
+section:has(#hero-actions) p + h1 {
+  margin-top: 0.75rem;
+}
+section:has(#hero-actions) a.group:has(> img) {
+  overflow: visible;
+  border: 0;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xl);
+}
+section:has(#hero-actions) a.group:has(> img) > img {
+  border-radius: inherit;
+}
+section:has(#hero-actions) a.group:has(> img) > span {
+  border-end-start-radius: var(--radius-md);
+  border-end-end-radius: var(--radius-md);
+}
+/* الإطار الذهبي المنزاح: من اللوحة فما فوق — على الهاتف الصورة بعرض الشاشة ولا مكان له */
+@media (min-width: 640px) {
+  section:has(#hero-actions) a.group:has(> img)::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border: 1.5px solid var(--color-gold-light);
+    border-radius: inherit;
+    transform: translate(0.9rem, 0.9rem);
+    transition: transform 0.5s ease;
+  }
+  [dir='rtl'] section:has(#hero-actions) a.group:has(> img)::before {
+    transform: translate(-0.9rem, 0.9rem);
+  }
+  section:has(#hero-actions) a.group:has(> img):hover::before {
+    transform: translate(0.5rem, 0.5rem);
+  }
+  [dir='rtl'] section:has(#hero-actions) a.group:has(> img):hover::before {
+    transform: translate(-0.5rem, 0.5rem);
+  }
+  /* الصورة لا تكبر عند المرور: الإطار هو الذي يتحرّك */
+  section:has(#hero-actions) a.group:has(> img):hover > img {
+    transform: none;
+    scale: none;
+  }
+}
+
+/* ── عناوين الأقسام: الخطّ الذهبي القصير (الإمضاء) ── */
+.section-title::before,
+body > div:not(.space-shell) > main h1.display:first-child:not(.section-title)::before,
+:is(#home-models, #methods, #stories, #home-quick) h2::before,
+main > section.bg-brand-deep h2::before,
+main > section:has(> ol.steps) > h2::before {
+  content: '';
+  display: block;
+  width: 2rem;
+  height: 2px;
+  margin-bottom: 0.7rem;
+  background: var(--color-gold-light);
+}
+@media (min-width: 640px) {
+  :is(#ad-showcase, #home-models, #methods, #architects, #stories) {
+    padding-top: 4.5rem;
+  }
+  .section-title,
+  :is(#home-models, #methods, #stories) h2,
+  main > section.bg-brand-deep h2,
+  main > section:has(> ol.steps) > h2 {
+    font-size: 1.75rem;
+  }
+}
+
+/* ── الإشهارات ──
+   «نخلّيوهم لكن نعملو فيهم ديزاين أحلى وبريزونتاسيون مزيانة» (21/11/2026).
+   الشريط: سطر واحد رفيع على أبيض — اسم المساحة ثابت في أوّله، والحافّتان تذوبان.
+   الواجهة الكبيرة: صور كبيرة بلا إطار، كصفحة مجلّة. */
+.ad-strip {
+  display: flex;
+  align-items: stretch;
+}
+.ad-strip-label {
+  display: none;
+}
+@media (min-width: 640px) {
+  .ad-strip-label {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex: none;
+    align-items: center;
+    padding-inline: 1.25rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-gold);
+    background: var(--color-surface);
+    border-inline-end: 1px solid var(--color-line);
+    white-space: nowrap;
+    transition: color 0.2s;
+  }
+  .ad-strip-label:hover {
+    color: var(--color-brand);
+  }
+}
+.ad-strip .banner-strip {
+  flex: 1;
+  min-width: 0;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
+}
+.ad-strip .banner-track {
+  gap: 0;
+  padding: 0.3rem 0;
+}
+.ad-strip .banner-track > li + li {
+  border-inline-start: 1px solid var(--color-line);
+}
+.ad-chip {
+  transition: background-color 0.2s;
+}
+a.ad-chip:hover {
+  background: var(--color-canvas);
+}
+#ad-showcase .banner-strip {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+}
+#ad-showcase .banner-track--big {
+  gap: 1.5rem;
+  padding: 0.25rem 1.5rem 1.75rem;
+}
+.ad-card-photo {
+  box-shadow: var(--shadow-md);
+  transition: box-shadow 0.4s ease;
+}
+.ad-card:hover .ad-card-photo {
+  box-shadow: var(--shadow-lg);
+}
+
+/* ── أسفل الصفحات العمومية: خطّ ذهبي رفيع فوق الأزرق العميق ── */
+.site-footer {
+  border-top: 2px solid var(--color-gold-light);
+}
+
+/* ── الفضاءات: قائمة جانبية بأزرق يتدرّج نحو العميق، وحافّة ذهبية خفيفة ── */
+@media (min-width: 1024px) {
+  .space-shell > aside {
+    background-image: linear-gradient(180deg, var(--color-brand) 0%, var(--color-brand-deep) 100%);
+    box-shadow: inset -1px 0 0 rgb(201 162 75 / 0.28);
+  }
+  [dir='rtl'] .space-shell > aside {
+    box-shadow: inset 1px 0 0 rgb(201 162 75 / 0.28);
+  }
+}
+
+/* أشرطة التمرير: رفيعة وبلون الخطوط — وفي القائمة الزرقاء بأبيض خفيف */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+.space-shell > aside * {
+  scrollbar-color: rgb(255 255 255 / 0.22) transparent;
+}
+
+/* ── الشريط السفلي على الهاتف: أبيض نصف شفّاف كالرأس ── */
+.app-tabbar {
+  background: rgb(255 255 255 / 0.94);
+  backdrop-filter: saturate(1.5) blur(14px);
+  -webkit-backdrop-filter: saturate(1.5) blur(14px);
 }
 
 /* ── الطباعة: الديفي وحده على الورقة (A4)، بلا قائمة ولا أزرار ── */

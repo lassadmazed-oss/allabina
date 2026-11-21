@@ -1,5 +1,5 @@
 /**
- * أيقونات الواجهة — خطوط بسيطة مرسومة هنا (لا مكتبة): نفس السُّمك ونفس الزوايا في كلّ مكان،
+ * أيقونات الواجهة — خطوط بسيطة مرسومة هنا (لا مكتبة): نفس السُّمك (رفيع، 1.5 — الأسلوب الأوروبي) ونفس الزوايا في كلّ مكان،
  * وتأخذ لون النصّ الذي حولها. تُستعمل في شريط الهاتف السفلي، في القائمة، وفي بطاقات الأفعال.
  *
  * الأيقونة زينة بجانب تسميتها: `aria-hidden` دائماً، والتسمية هي التي تُقرأ.
@@ -53,7 +53,7 @@ export default function Icon({ name, className = 'size-6' }: { name: IconName; c
   // النقط (h.01) تحتاج خطّاً أسمك حتّى تُرى
   const dots = name === 'more'
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={dots ? 2.6 : 1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" className={`shrink-0 ${className}`}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={dots ? 2.6 : 1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" className={`shrink-0 ${className}`}>
       {PATHS[name].map((d) => (
         <path key={d} d={d} />
       ))}

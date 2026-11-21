@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import Icon from '@/components/Icon'
 import { getShowcaseProducts, getShownAds } from '@/lib/ad-queries'
 import { adHref } from '@/lib/ads'
 import { articleSlug } from '@/lib/choices'
@@ -12,6 +13,9 @@ import type { Dict, Locale } from '@/lib/i18n'
  * بطاقات كبيرة تدور: إعلانات «الواجهة الكبيرة» (ما تبيعه اللَّبنة)، ثمّ قطع الكاتالوج المنشورة
  * للشركاء الذين باكُهم يحمل البانيير — بصورها وأثمانها كما في الكاتالوج. بطاقة التجربة مكتوب
  * عليها «تجربة» فوق صورتها: «تيست واضح، اكتب عليهم تيست». من يظهر يُقرأ من النظرات وحدها.
+ *
+ * الشكل (21/11/2026، «نخلّيوهم لكن بديزاين أحلى وبريزونتاسيون مزيانة»): صفحة مجلّة — صورة كبيرة
+ * بلا إطار، تحتها اسم المعلن بالذهبي ثمّ العنوان؛ وزرّ «أعلن هنا» ظاهر لمن يحبّ مكاناً فيها.
  */
 export default async function AdShowcase({ locale, t }: { locale: Locale; t: Dict }) {
   const [ads, products] = await Promise.all([getShownAds(), getShowcaseProducts()])
@@ -33,12 +37,13 @@ export default async function AdShowcase({ locale, t }: { locale: Locale; t: Dic
   ]
 
   const head = (
-    <div className="mx-auto mb-3 flex max-w-6xl items-end justify-between gap-3 px-4 sm:mb-4">
-      <div>
-        <h2 className="display text-lg font-bold text-brand sm:text-2xl">{a.showcaseTitle}</h2>
+    <div className="mx-auto mb-4 flex max-w-6xl items-end justify-between gap-3 px-4 sm:mb-7">
+      <div className="min-w-0">
+        <h2 className="section-title display text-lg font-bold text-brand sm:text-2xl">{a.showcaseTitle}</h2>
         <p className="mt-1 hidden text-sm text-muted sm:block">{a.showcaseLede}</p>
       </div>
-      <Link href={`/${locale}/publicite`} className="text-sm font-semibold text-brand underline underline-offset-4">
+      <Link href={`/${locale}/publicite`} className="ad-cta inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border border-gold-light px-3.5 text-sm font-semibold text-gold transition hover:bg-gold-soft">
+        <Icon name="megaphone" className="size-4" />
         {a.advertise}
       </Link>
     </div>
@@ -49,7 +54,7 @@ export default async function AdShowcase({ locale, t }: { locale: Locale; t: Dic
       <section id="ad-showcase" className="pt-8 sm:pt-12">
         {head}
         <div className="mx-auto max-w-6xl px-4">
-          <Link href={`/${locale}/publicite`} className="block rounded-2xl border border-dashed border-gold bg-gold-soft px-5 py-8 text-center transition hover:border-brand">
+          <Link href={`/${locale}/publicite`} className="ad-empty block rounded-xl border border-dashed border-gold-light bg-gold-soft px-5 py-10 text-center transition hover:border-gold">
             <span className="display block text-xl font-extrabold text-brand-deep">{a.inviteTitle}</span>
             <span className="mt-1 block text-sm text-ink-soft">{a.inviteBody}</span>
           </Link>
@@ -65,21 +70,21 @@ export default async function AdShowcase({ locale, t }: { locale: Locale; t: Dic
   const card = (c: Card, key: string, hidden: boolean) => {
     const body = (
       <>
-        <span className="relative block aspect-[4/3] overflow-hidden bg-brand-soft">
+        <span className="ad-card-photo relative block aspect-[4/3] overflow-hidden rounded-xl bg-brand-soft">
           {c.image && (
             // eslint-disable-next-line @next/next/no-img-element -- تُقرأ من /api/files بعد فحص أنّ الإعلان ظاهر
-            <img src={c.image} alt={hidden ? '' : c.title} loading="lazy" className="size-full object-cover" />
+            <img src={c.image} alt={hidden ? '' : c.title} loading="lazy" className="size-full object-cover transition duration-700 group-hover:scale-[1.04]" />
           )}
-          {c.test && <span className="ad-test absolute start-0 top-3 rounded-e-full bg-warn px-3 py-1 text-xs font-extrabold tracking-wide text-white shadow">{a.testTag} · TEST</span>}
+          {c.test && <span className="ad-test absolute start-3 top-3 rounded-sm bg-warn px-2 py-1 text-[11px] leading-4 font-bold text-white shadow-sm">{a.testTag} · TEST</span>}
         </span>
-        <span className="block p-3">
-          <span className="display block truncate text-base font-bold text-brand">{c.title}</span>
-          <span className="mt-0.5 block truncate text-xs font-semibold text-gold">{c.by}</span>
-          {c.sub && <span className="num mt-1 block truncate text-sm text-ink-soft">{c.sub}</span>}
+        <span className="block pt-3">
+          <span className="block truncate text-xs font-semibold text-gold">{c.by}</span>
+          <span className="display mt-0.5 block truncate text-base font-bold text-ink">{c.title}</span>
+          {c.sub && <span className="num mt-0.5 block truncate text-sm text-ink-soft">{c.sub}</span>}
         </span>
       </>
     )
-    const box = 'block w-64 overflow-hidden rounded-2xl border border-line bg-surface shadow-sm transition hover:border-gold sm:w-72 lg:w-80'
+    const box = 'ad-card group block w-64 sm:w-72 lg:w-[22rem]'
     return (
       <li key={key} aria-hidden={hidden || undefined} className="shrink-0">
         {c.link ? (
@@ -108,7 +113,7 @@ export default async function AdShowcase({ locale, t }: { locale: Locale; t: Dic
           {loop.map((c, i) => card(c, `b-${i}`, true))}
         </ul>
       </div>
-      {big.some((x) => x.is_test) && <p className="mx-auto mt-2 max-w-6xl px-4 text-xs text-muted">{a.testNote}</p>}
+      {big.some((x) => x.is_test) && <p className="mx-auto mt-3 max-w-6xl px-4 text-xs text-muted">{a.testNote}</p>}
     </section>
   )
 }

@@ -3,19 +3,21 @@ import type { Dict } from '@/lib/i18n'
 /**
  * قطع الواجهة المشتركة — مكتوبة مرّة واحدة حتّى لا تصير كلّ صفحة بشكل.
  * أبيض للأرضية، أزرق للأفعال، ذهبي للتمييز.
+ *
+ * الأسلوب الأوروبي (21/11/2026): زوايا أحدّ، خطوط رفيعة، أزرار مسطّحة، وشارات مستطيلة هادئة.
  */
 
 export const inputCls =
-  'w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-faint focus:border-brand focus:outline-none'
+  'w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-faint transition focus:border-brand focus:outline-none'
 
 export const btnPrimary =
-  'inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand-deep disabled:opacity-50'
+  'inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-white transition duration-200 hover:bg-brand-deep active:translate-y-px disabled:opacity-50'
 
 export const btnGhost =
-  'inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface px-4 text-sm font-medium text-ink transition hover:border-brand hover:text-brand'
+  'inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface px-4 text-sm font-medium text-ink transition duration-200 hover:border-ink hover:bg-canvas active:translate-y-px'
 
 export const btnGold =
-  'inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg bg-gold-light px-4 text-sm font-semibold text-brand-deep transition hover:brightness-95'
+  'inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg bg-gold-light px-4 text-sm font-semibold text-brand-deep transition duration-200 hover:bg-[#bd953c] active:translate-y-px'
 
 export const btnDanger =
   'inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-bad/30 bg-surface px-4 text-sm font-medium text-bad transition hover:bg-bad-soft'
@@ -32,9 +34,9 @@ export function PageHeader({
   action?: React.ReactNode
 }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <header className="page-head mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
       <div className="min-w-0">
-        <h1 className="display text-2xl font-bold text-brand">{title}</h1>
+        <h1 className="display text-2xl font-bold text-ink">{title}</h1>
         {lede && <p className="mt-1 max-w-2xl text-sm text-muted">{lede}</p>}
       </div>
       {action}
@@ -104,7 +106,7 @@ const TONES: Record<Tone, string> = {
 export function Pill({ tone = 'gray', children }: { tone?: Tone; children: React.ReactNode }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${TONES[tone]}`}
+      className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${TONES[tone]}`}
     >
       {children}
     </span>
@@ -186,5 +188,5 @@ export function Stat({
   )
 }
 
-export const thCls = 'border-b border-line px-3 py-2 text-start text-xs font-semibold text-muted whitespace-nowrap'
+export const thCls = 'border-b border-line-strong px-3 py-2 text-start text-xs font-semibold text-muted whitespace-nowrap'
 export const tdCls = 'border-b border-line px-3 py-2.5 align-top text-sm'

@@ -442,7 +442,7 @@ export function renderEmail(kind: EmailKind, locale: EmailLocale, data: EmailDat
   const rows = doc.recap
     .map(
       ([label, value]) =>
-        `<tr><td style="padding:7px 0;border-bottom:1px solid #e2e8f0;color:#5a6b7b;font-size:13px">${richText(label)}</td><td style="padding:7px 0;border-bottom:1px solid #e2e8f0;font-weight:bold;text-align:${end}">${richText(value)}</td></tr>`
+        `<tr><td style="padding:7px 0;border-bottom:1px solid #e7e3d9;color:#5c6873;font-size:13px">${richText(label)}</td><td style="padding:7px 0;border-bottom:1px solid #e7e3d9;font-weight:bold;text-align:${end}">${richText(value)}</td></tr>`
     )
     .join('')
   const links = doc.links
@@ -455,18 +455,18 @@ export function renderEmail(kind: EmailKind, locale: EmailLocale, data: EmailDat
 
   const html =
     `<!doctype html><html lang="${locale}" dir="${rtl ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>` +
-    `<body style="margin:0;background:#f5f8fc;font-family:Tahoma,Arial,sans-serif;color:#10222f;font-size:15px">` +
+    `<body style="margin:0;background:#f6f4ef;font-family:Tahoma,Arial,sans-serif;color:#0b1b28;font-size:15px">` +
     `<div style="max-width:560px;margin:0 auto;padding:24px 16px" dir="${rtl ? 'rtl' : 'ltr'}">` +
     `<p style="margin:0 0 16px;font-size:24px;font-weight:bold;color:#0e3a5b">${richText(w.brand)}</p>` +
-    `<div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:20px">` +
+    `<div style="background:#ffffff;border:1px solid #e7e3d9;border-top:2px solid #c9a24b;border-radius:8px;padding:20px">` +
     p(greeting, 'font-weight:bold') +
     doc.intro.map((s) => p(s)).join('') +
     (rows ? `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:4px 0 16px">${rows}</table>` : '') +
     doc.next.map((s) => p(s)).join('') +
     links +
-    p(signature, 'margin-top:16px;color:#5a6b7b') +
+    p(signature, 'margin-top:16px;color:#5c6873') +
     `</div>` +
-    `<p style="margin:14px 4px 0;font-size:12px;line-height:1.7;color:#5a6b7b">${richText(w.footer)}</p>` +
+    `<p style="margin:14px 4px 0;font-size:12px;line-height:1.7;color:#5c6873">${richText(w.footer)}</p>` +
     `</div></body></html>`
 
   return { subject: plainText(doc.subject), text, html }
