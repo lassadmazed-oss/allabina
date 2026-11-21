@@ -171,8 +171,11 @@ const PAGES = [
   ['/ar/architectes', { ...ALL_STAFF, fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
   ['/ar/financement', { ...ALL_STAFF, fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
   ['/ar/fournisseur/modeles', { ...only(), fournisseur: 'ok', citoyen: 'forbidden', anonyme: 'login' }],
-  // المحاكي عمومي (§12.1): يفتحه الجميع، بحساب وبلا حساب
-  ['/ar/simulateur', { ...ALL_STAFF, fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
+  // مسار واحد (21/11/2026): «ابدأ مشروعك» عمومي، يفتحه الجميع بحساب وبلا حساب؛ والمحاكي خطوة داخله —
+  // بنوعه يُفتح (§12.1: عمومي)، وبلا نوع يرجع إلى «ابدأ مشروعك»
+  ['/ar/commencer', { ...ALL_STAFF, fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
+  ['/ar/simulateur?kind=construction', { ...ALL_STAFF, fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
+  ['/ar/simulateur', { ...Object.fromEntries(STAFF.map((s) => [s, '→ /ar/commencer'])), fournisseur: '→ /ar/commencer', citoyen: '→ /ar/commencer', anonyme: '→ /ar/commencer' }],
 ]
 
 const sessions = { anonyme: '' }
@@ -455,9 +458,11 @@ if (ownRequest) {
   await pageCheck('النموذج التكميلي: مواطن آخر لا يراه', complement, 'citoyen2', (o) => o === '404')
   await pageCheck('النموذج التكميلي: الموظّف لا يدخله', complement, 'commercial', (o) => o === 'forbidden')
 }
-await pageCheck('المحاكي: الزائر يرى النتيجة ولا يجد زرّ حفظ', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'anonyme', (o, h) => o === 'ok' && h.includes('id="sim-total"') && !h.includes('name="then"'))
-await pageCheck('المحاكي: المواطن يحفظ ويبعث مشروعه', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'citoyen', (o, h) => o === 'ok' && h.includes('name="then"'))
-await pageCheck('المحاكي: الموظّف يراه ولا يحفظ باسم مواطن', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'commercial', (o, h) => o === 'ok' && !h.includes('name="then"'))
+// زرّ الحفظ والبعث للحريف وحده. «الخطوة الجاية» (اختار التشطيبات) للجميع: الزائر تُحفظ داره في متصفّحه، لا في القاعدة
+const SAVE = 'value="request"'
+await pageCheck('المحاكي: الزائر يرى النتيجة ولا يجد زرّ حفظ', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'anonyme', (o, h) => o === 'ok' && h.includes('id="sim-total"') && h.includes('id="sim-next"') && !h.includes(SAVE))
+await pageCheck('المحاكي: المواطن يحفظ ويبعث مشروعه', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'citoyen', (o, h) => o === 'ok' && h.includes(SAVE))
+await pageCheck('المحاكي: الموظّف يراه ولا يحفظ باسم مواطن', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'commercial', (o, h) => o === 'ok' && !h.includes(SAVE))
 
 // ── المرحلة 4 — الشطر 2: المزوّد يرى طلبات الأسعار التي استُشير فيها، وطلبياته هو (§10.3) ──
 const { data: supplierA } = await admin.from('suppliers').select('id').eq('email', 'fournisseur@labina.test').maybeSingle()
