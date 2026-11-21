@@ -60,7 +60,7 @@ describe('الديفي يعطي سعراً واحداً دون أداءات', ()
     expect(table).not.toMatch(/t\.estimates\.(vat|totalTTC)\b/)
     expect(table).toContain('t.estimates.htNote')
     // ورقة الطباعة تعرض نفس الجدول
-    expect(read('app/[locale]/admin/devis/[id]/imprimer/page.tsx')).toContain('<TotalsTable')
+    expect(read('components/EstimateDocument.tsx')).toContain('<TotalsTable')
   })
 
   it('لا اختيار لصيغة الأسعار: كلّ ديفي دون أداءات', () => {

@@ -112,8 +112,8 @@ export default async function CitizenHome({
                 {notifications.map((n) => (
                   <li key={n.id} className={`rounded-lg border px-3 py-2 text-sm ${n.read_at ? 'border-line text-ink-soft' : 'border-gold-light bg-gold-soft font-semibold text-ink'}`}>
                     {n.request_id ? (
-                      <Link href={`${base}/demandes/${n.request_id}${n.kind === 'details_request' ? '#complement' : ''}`} className="underline-offset-4 hover:underline">
-                        {t.space.notifRequest} <span className="num">{ltr(n.payload.ref ?? '')}</span>: {n.kind === 'details_request' ? t.space.notifDetails : statusLabel(n.payload.status)}
+                      <Link href={`${base}/demandes/${n.request_id}${n.kind === 'details_request' ? '#complement' : n.kind === 'client_offer' ? '#offre' : ''}`} className="underline-offset-4 hover:underline">
+                        {t.space.notifRequest} <span className="num">{ltr(n.payload.ref ?? '')}</span>: {n.kind === 'details_request' ? t.space.notifDetails : n.kind === 'client_offer' ? t.clientOffer.notif : statusLabel(n.payload.status)}
                       </Link>
                     ) : (
                       statusLabel(n.payload.status)

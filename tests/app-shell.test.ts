@@ -266,7 +266,7 @@ describe('الشعار: «هاتو نبعثلك اللوجو» — وصل نفس
     for (const file of ['app/[locale]/connexion/page.tsx', 'app/[locale]/citoyen/inscription/page.tsx', 'app/[locale]/citoyen/mot-de-passe/page.tsx', 'app/[locale]/fournisseur/inscription/page.tsx', 'components/AccountGate.tsx']) {
       expect(read(file), file).toContain('<BrandLogo alt={t.brand} className="h-16 w-auto sm:h-20" />')
     }
-    for (const file of ['components/PackInvoice.tsx', 'app/[locale]/admin/commandes/[id]/imprimer/page.tsx', 'app/[locale]/admin/devis/[id]/imprimer/page.tsx']) {
+    for (const file of ['components/PackInvoice.tsx', 'app/[locale]/admin/commandes/[id]/imprimer/page.tsx', 'components/EstimateDocument.tsx']) {
       expect(read(file), file).toContain('<BrandLogo alt={t.brand} className="h-14 w-auto" />')
     }
   })

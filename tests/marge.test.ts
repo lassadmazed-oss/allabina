@@ -105,7 +105,8 @@ describe('القاعدة: نفس القاعدة ونفس التجميد', () => 
 
 describe('الشاشات', () => {
   it('للحريف: أسعار البيع في السطور، بلا سطر ربح', () => {
-    const print = read('app/[locale]/admin/devis/[id]/imprimer/page.tsx')
+    const print = read('components/EstimateDocument.tsx')
+    expect(read('app/[locale]/admin/devis/[id]/imprimer/page.tsx')).toContain('<EstimateDocument loaded={loaded}')
     expect(print).toContain('itemSaleTotals(item, version)')
     expect(print).toContain('saleUnit(m.unit_price, lineMarginRate(m, version))')
     expect(print).toContain('totals.saleByLot[lot.id]')

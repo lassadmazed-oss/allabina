@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import ClientOffersList from '@/components/ClientOffersList'
 import { HousingStatusPill } from '@/components/status'
 import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, inputCls } from '@/components/ui'
 import {
@@ -19,6 +20,7 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import BoardView from '@/components/BoardView'
 import { boardToEstimateAction } from '@/lib/actions/board-admin'
 import { getBoardByRequest } from '@/lib/board-queries'
+import { getOffersByRequest } from '@/lib/client-offer-queries'
 import { getActiveStaff, getFinishingLevels } from '@/lib/project-queries'
 import { sb } from '@/lib/supabase'
 import { workLabel } from '@/lib/work-kinds'
@@ -99,6 +101,8 @@ export default async function HousingRequestPage({
   const { data: boardEstimate } = board?.project.estimate_id
     ? await sb().from('estimate_versions').select('id, version_no').eq('estimate_id', board.project.estimate_id).order('version_no', { ascending: false }).limit(1).maybeSingle()
     : { data: null }
+  // عرض الأشغال (21/11/2026): ما بُعث للحريف من ديفي مشروعه، وجوابه
+  const offers = await getOffersByRequest(id)
   const canManage = has('citizens.manage')
   const canDecide = has('citizens.decide')
   const canFinance = has('citizens.finance')
@@ -279,6 +283,19 @@ export default async function HousingRequestPage({
               )}
             </form>
           </Card>
+
+          {/* ── عرض الأشغال: يُبعث من صفحة الديفي المصادَق عليه، والجواب هنا ── */}
+          {(offers.length > 0 || project) && (
+            <div id="offre" className="scroll-mt-4">
+              <Card title={t.clientOffer.title} hint={t.clientOffer.fromEstimate} className="border-gold-light/60">
+                {offers.length === 0 ? (
+                  <Empty>{t.clientOffer.none}</Empty>
+                ) : (
+                  <ClientOffersList offers={offers} locale={locale} t={t} canWithdraw={canDecide} show="estimate" />
+                )}
+              </Card>
+            </div>
+          )}
 
           {/* ── الوثائق ── */}
           {board && (

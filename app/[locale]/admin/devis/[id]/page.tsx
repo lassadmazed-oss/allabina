@@ -1,11 +1,13 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import ClientOffersList from '@/components/ClientOffersList'
 import { ItemEditor, ItemView, TotalsTable } from '@/components/EstimateParts'
 import { EstimateStatusPill } from '@/components/status'
 import { Banner, Card, Empty, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary, inputCls } from '@/components/ui'
 import { addItemAction, decideEstimateAction, moveEstimateAction, newVersionAction, saveEstimateParamsAction } from '@/lib/actions/estimates'
 import { requireStaff } from '@/lib/auth'
 import { versionTotals } from '@/lib/calc'
+import { getOffersByVersion } from '@/lib/client-offer-queries'
 import { isDecided, isEditable, isOpen } from '@/lib/estimate-rules'
 import { loadVersion } from '@/lib/estimates'
 import { formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
@@ -76,6 +78,17 @@ export default async function EstimatePage({
   ])
   const catalogue = (catalogueData ?? []) as CatalogueItem[]
   const library = (libraryData ?? []) as LibraryItem[]
+
+  // عرض الأشغال للحريف (21/11/2026): مطالب الحرفاء المربوطة بمشروع هذا الديفي، وما بُعث لهم منه
+  const seeOffers = has('citizens.read')
+  const canSendOffer = has('citizens.decide')
+  const [{ data: linkedData }, offers] = seeOffers
+    ? await Promise.all([
+        sb().from('housing_requests').select('id, ref, status, citizens(full_name)').eq('project_id', project.id).order('created_at', { ascending: false }),
+        getOffersByVersion(id),
+      ])
+    : [{ data: [] }, []]
+  const linked = (linkedData ?? []) as unknown as { id: string; ref: string; status: string; citizens: { full_name: string } | null }[]
   const ctx = { locale, t, units }
 
   const totals = versionTotals(items, version)
@@ -257,6 +270,41 @@ export default async function EstimatePage({
           )}
         </Card>
       </div>
+
+      {/* ── عرض الأشغال للحريف: من إصدار مصادَق عليه، بعد شاشة ملخّص ── */}
+      {seeOffers && (version.status === 'validated' || offers.length > 0) && (
+        <div id="offre" className="mt-4 scroll-mt-4">
+          <Card title={t.clientOffer.title} hint={t.clientOffer.cardHint} className="border-gold-light/60">
+            {offers.length > 0 && (
+              <div className="mb-4">
+                <ClientOffersList offers={offers} locale={locale} t={t} canWithdraw={canSendOffer} show="request" />
+              </div>
+            )}
+            {version.status === 'validated' &&
+              (linked.length === 0 ? (
+                <p className="text-sm text-muted">{t.clientOffer.noRequest}</p>
+              ) : (
+                <ul className="grid gap-2">
+                  {linked
+                    .filter((r) => r.status !== 'refused' && r.status !== 'completed')
+                    .map((r) => (
+                      <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                        <span>
+                          <span className="num font-semibold">{ltr(r.ref)}</span>
+                          {r.citizens ? <span className="ms-2 text-ink-soft">{r.citizens.full_name}</span> : null}
+                        </span>
+                        {canSendOffer && (
+                          <Link href={`${here}/offre?demande=${r.id}`} className={btnGold}>
+                            {t.clientOffer.prepare}
+                          </Link>
+                        )}
+                      </li>
+                    ))}
+                </ul>
+              ))}
+          </Card>
+        </div>
+      )}
 
       {/* ── البنود حسب اللوط ── */}
       {editable && (

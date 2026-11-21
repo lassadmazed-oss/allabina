@@ -42,3 +42,11 @@ const OFFER_TONE: Record<string, Tone> = { draft: 'gray', published: 'green', ar
 export function OfferStatusPill({ status, t }: { status: string; t: Dict }) {
   return <Pill tone={OFFER_TONE[status] ?? 'gray'}>{(t.offers.status as Record<string, string>)[status] ?? status}</Pill>
 }
+
+const CLIENT_OFFER_TONE: Record<string, Tone> = { sent: 'gold', accepted: 'green', declined: 'amber', replaced: 'gray', withdrawn: 'gray' }
+
+/** عرض الأشغال للحريف: صياغة الفريق، أو صياغة الحريف في حسابه */
+export function ClientOfferPill({ status, t, client = false }: { status: string; t: Dict; client?: boolean }) {
+  const labels = (client ? t.clientOffer.statusClient : t.clientOffer.status) as Record<string, string>
+  return <Pill tone={CLIENT_OFFER_TONE[status] ?? 'gray'}>{labels[status] ?? status}</Pill>
+}

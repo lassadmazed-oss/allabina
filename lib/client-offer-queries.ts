@@ -1,0 +1,48 @@
+import 'server-only'
+import { sb } from '@/lib/supabase'
+
+/** عرض أشغال كما تقرؤه الشاشات: مرجعه، ديفيه وإصداره، مبلغه وجوابه */
+export type OfferRow = {
+  id: string
+  ref: string
+  request_id: string
+  version_id: string
+  status: string
+  amount_ht: number
+  valid_until: string | null
+  message: string | null
+  sent_at: string
+  responded_at: string | null
+  response_note: string | null
+  closed_at: string | null
+  version: { id: string; version_no: number; status: string; estimate: { ref: string; title: string } | null } | null
+  request: { id: string; ref: string; citizen_id: string; citizen: { full_name: string } | null } | null
+}
+
+const SELECT =
+  'id, ref, request_id, version_id, status, amount_ht, valid_until, message, sent_at, responded_at, response_note, closed_at, version:estimate_versions(id, version_no, status, estimate:cost_estimates(ref, title)), request:housing_requests(id, ref, citizen_id, citizen:citizens(full_name))'
+
+const rows = (data: unknown): OfferRow[] => ((data ?? []) as OfferRow[]).map((o) => ({ ...o, amount_ht: Number(o.amount_ht) }))
+
+/** عروض مطلب، الأحدث أوّلاً */
+export async function getOffersByRequest(requestId: string): Promise<OfferRow[]> {
+  const { data } = await sb().from('client_offers').select(SELECT).eq('request_id', requestId).order('sent_at', { ascending: false })
+  return rows(data)
+}
+
+/** عروض إصدار ديفي (لأيّ مطلب كانت) */
+export async function getOffersByVersion(versionId: string): Promise<OfferRow[]> {
+  const { data } = await sb().from('client_offers').select(SELECT).eq('version_id', versionId).order('sent_at', { ascending: false })
+  return rows(data)
+}
+
+/**
+ * عرضٌ يقرؤه الحريف: بمعرّفه **وبمعرّف مطلبه وملفّه معاً** — عرض مطلب آخر أو حريف آخر
+ * «غير موجود».
+ */
+export async function getOfferForCitizen(offerId: string, requestId: string, citizenId: string): Promise<OfferRow | null> {
+  const { data } = await sb().from('client_offers').select(SELECT).eq('id', offerId).eq('request_id', requestId).maybeSingle()
+  const offer = data ? rows([data])[0] : null
+  if (!offer || offer.request?.citizen_id !== citizenId) return null
+  return offer
+}

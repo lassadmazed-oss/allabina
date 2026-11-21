@@ -1,10 +1,12 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { HousingStatusPill } from '@/components/status'
+import { ClientOfferPill, HousingStatusPill } from '@/components/status'
 import { Banner, Card, Empty, Field, Flash, PageHeader, btnGhost, btnPrimary, inputCls } from '@/components/ui'
 import { uploadMyDocumentAction } from '@/lib/actions/citizen-portal'
 import { requireCitizen } from '@/lib/auth'
 import { APPLICATION_DOCUMENT_KINDS, citizenCanUpload, citizenVisibleHistory, type HistoryRow } from '@/lib/citizens'
+import { getOffersByRequest } from '@/lib/client-offer-queries'
+import { OFFER_HISTORY_KINDS } from '@/lib/client-offers'
 import { sizeLabel } from '@/lib/files'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
@@ -79,6 +81,11 @@ export default async function MyRequestPage({
   const statusLabels = t.requests.status as Record<string, string>
   const current = STEP_OF[status] ?? 0
   const result = (simulation?.result ?? null) as { low?: number; high?: number } | null
+  // عرض الأشغال (21/11/2026): المطلب مطلبُه (فُحص أعلاه)، فعروضه عروضُه — الأحدث أوّلاً
+  const offers = await getOffersByRequest(id)
+  const latest = offers[0] ?? null
+  const offerPage = (offerId: string) => `/${locale}/citoyen/demandes/${id}/offre/${offerId}`
+  const offerKinds = OFFER_HISTORY_KINDS as readonly string[]
 
   // ما كُتب ليُبلَّغ إليه: القرار، أو الوثائق الناقصة
   const teamNote = request.decision_note ?? (status === 'missing_documents' ? (history.find((h) => h.to_status === 'missing_documents')?.note ?? null) : null)
@@ -172,6 +179,58 @@ export default async function MyRequestPage({
         )}
       </Card>
 
+      {latest && (
+        <div id="offre" className="mt-5 scroll-mt-4">
+          <Card title={t.clientOffer.title} className="border-gold-light/60">
+            {latest.status === 'sent' && <p className="mb-2 text-sm font-bold text-brand-deep">{t.clientOffer.newOffer}</p>}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold text-muted">{t.clientOffer.amount}</p>
+                <p id="offer-amount" className="num display text-2xl font-extrabold text-gold">
+                  {formatMoney(latest.amount_ht, locale)}
+                </p>
+              </div>
+              <ClientOfferPill status={latest.status} t={t} client />
+            </div>
+            <p className="mt-2 text-xs text-muted">
+              <span className="num">{ltr(latest.ref)}</span> · {t.clientOffer.sentOn} {formatDate(latest.sent_at)}
+              {latest.valid_until && (
+                <>
+                  {' · '}
+                  {t.clientOffer.validUntil} {formatDate(latest.valid_until)}
+                </>
+              )}
+            </p>
+            {latest.message && (
+              <div className="mt-3">
+                <p className="mb-1 text-xs font-semibold text-muted">{t.clientOffer.teamMessage}</p>
+                <Banner tone="info">{latest.message}</Banner>
+              </div>
+            )}
+            <Link id="offer-see" href={offerPage(latest.id)} className={`${btnPrimary} mt-4`}>
+              {t.clientOffer.see}
+            </Link>
+            {offers.length > 1 && (
+              <div className="mt-4 border-t border-line pt-3">
+                <p className="mb-2 text-xs font-semibold text-muted">{t.clientOffer.previous}</p>
+                <ul className="grid gap-1.5">
+                  {offers.slice(1).map((x) => (
+                    <li key={x.id} className="flex flex-wrap items-center gap-2 text-sm">
+                      <Link href={offerPage(x.id)} className="num font-semibold text-brand underline-offset-4 hover:underline">
+                        {ltr(x.ref)}
+                      </Link>
+                      <ClientOfferPill status={x.status} t={t} client />
+                      <span className="num text-xs text-muted">{formatMoney(x.amount_ht, locale)}</span>
+                      <span className="text-xs text-faint">{formatDate(x.sent_at)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </Card>
+        </div>
+      )}
+
       <div className="mt-5 grid gap-5 lg:grid-cols-2 lg:items-start">
         <div className="grid gap-5">
           <Card title={t.requests.details}>
@@ -261,7 +320,9 @@ export default async function MyRequestPage({
                           ? `${t.requests.historyKinds.document}: ${h.note ?? ''}`
                           : h.kind === 'details_request'
                             ? t.space.historyDetailsRequest
-                            : t.space.historyDetailsSubmitted}
+                            : offerKinds.includes(h.kind)
+                              ? (t.clientOffer.history as Record<string, string>)[h.kind]
+                              : t.space.historyDetailsSubmitted}
                     </span>
                     {(h.kind === 'status' || h.kind === 'details_request') && h.note && <span className="mt-0.5 block text-ink-soft">{h.note}</span>}
                   </li>

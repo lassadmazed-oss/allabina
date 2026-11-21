@@ -201,6 +201,10 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       uploadApplicationDocumentAction: "requireStaff(locale, 'citizens.manage')",
       issueAccountCodeAction: "requireStaff(locale, 'citizens.manage')",
       requestCitizenDetailsAction: "requireStaff(locale, 'citizens.manage')",
+      // عرض الأشغال للحريف: يبعثه ويسحبه من له قرار المطالب، ويجاوب عنه الحريف
+      sendClientOfferAction: "requireStaff(locale, 'citizens.decide')",
+      withdrawClientOfferAction: "requireStaff(locale, 'citizens.decide')",
+      respondClientOfferAction: 'requireCitizen(locale)',
       saveOfferAction: "requireStaff(locale, 'citizens.manage')",
       setOfferStatusAction: "requireStaff(locale, 'citizens.manage')",
       saveModelAction: "requireStaff(locale, 'citizens.manage')",

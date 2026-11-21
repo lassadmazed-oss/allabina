@@ -205,7 +205,7 @@ describe('من الاختيارات إلى الديفي', () => {
     expect(fr.estimates.origin.choice).toBeTruthy()
     // الشاشة وورقة الطباعة تعرضان الاسم المكتوب
     expect(read('components/EstimateParts.tsx')).toContain("m.materials ? nameOf(locale, m.materials) : (m.label ?? '')")
-    expect(read('app/[locale]/admin/devis/[id]/imprimer/page.tsx')).toContain("m.materials ? nameOf(locale, m.materials) : (m.label ?? '')")
+    expect(read('components/EstimateDocument.tsx')).toContain("m.materials ? nameOf(locale, m.materials) : (m.label ?? '')")
   })
 
   it('الإصدار الجديد ينسخ الاسم والقطعة: لا سطر يضيع بين الإصدارات', () => {

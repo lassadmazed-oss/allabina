@@ -131,7 +131,17 @@ export function citizenVisibleHistory<T extends HistoryRow>(rows: readonly T[]):
  * سطور التاريخ التي تخصّ المواطن: حالة مطلبه، وثائقه، وطلب تكملة معطياته
  * وجوابه عنه. ملاحظة طلب التكملة كُتبت له، فتصله.
  */
-export const CITIZEN_HISTORY_KINDS: readonly string[] = ['status', 'document', 'details_request', 'details_submitted']
+export const CITIZEN_HISTORY_KINDS: readonly string[] = [
+  'status',
+  'document',
+  'details_request',
+  'details_submitted',
+  // عرض الأشغال (21/11/2026): بُعث له، قبله، بعث ملاحظاته، أو سُحب
+  'offer_sent',
+  'offer_accepted',
+  'offer_declined',
+  'offer_withdrawn',
+]
 
 /** هل ينتظر الفريق تكملة المعطيات من المواطن؟ */
 export const awaitsDetails = (r: { details_requested_at: string | null; details_submitted_at: string | null; status: string }): boolean =>
