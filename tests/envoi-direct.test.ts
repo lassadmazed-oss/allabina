@@ -69,7 +69,8 @@ describe('«ما تخلّينيش ندور في سيركل فيسيو»: بعد 
 
   it('من الكاتالوج زادة: «ابعث مطلبك» ديما موجودة، للحريف وللزائر', () => {
     expect(CATALOGUE).toContain('<Link id="journey-send" href={sendHref}')
-    expect(CATALOGUE).toContain(': `/${locale}/citoyen/inscription?next=${encodeURIComponent(sendTarget)}`')
+    // الزائر: بداره كما حسبها، أو بلوحته إن اختار قطعاً بلا حساب (23/11/2026)
+    expect(CATALOGUE).toContain('`/${locale}/citoyen/inscription?next=${encodeURIComponent(mine.size > 0 ? boardSend : sendTarget)}`')
     expect(CATALOGUE).toContain('{j.choicesOptional}')
     // من عنده حساب لا يضيّع مشروعه في صفحة التسجيل
     expect(read('app/[locale]/citoyen/inscription/page.tsx')).toContain('href={`/${locale}/connexion?next=${encodeURIComponent(next)}`}')
