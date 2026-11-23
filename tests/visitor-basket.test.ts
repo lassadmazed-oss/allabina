@@ -112,6 +112,14 @@ describe('الواجهة', () => {
     expect(list.includes("const canPick = !session || session.kind === 'citizen'")).toBe(true)
   })
 
+  it('«ابعث مطلبك» في شريط الكاتالوج: زائرٌ اختار قطعاً يصل بلوحته، لا بشاشة التقدير التي تتجاهلها', () => {
+    const list = read('app/[locale]/choix/page.tsx')
+    expect(list.includes("const boardSend = project?.work_kind === 'amenagement' ? `/${locale}/citoyen/projet` : `/${locale}/citoyen/demandes/nouvelle?travaux=construction&projet=1`")).toBe(true)
+    expect(list.includes('`/${locale}/citoyen/inscription?next=${encodeURIComponent(mine.size > 0 ? boardSend : sendTarget)}`')).toBe(true)
+    // والحريف الذي له لوحة: نفس الطريق
+    expect(/: draft\n\s+\? boardSend\n\s+: isCitizen/.test(list)).toBe(true)
+  })
+
   it('«مشروعك» للزائر: الحريف يُرسَل إلى لوحته، والحساب يُطلب عند البعث وحده', () => {
     const page = read('app/[locale]/projet/page.tsx')
     expect(page.includes("if (session?.kind === 'citizen') redirect(`/${locale}/citoyen/projet`)")).toBe(true)

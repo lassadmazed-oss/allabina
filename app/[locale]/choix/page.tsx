@@ -116,15 +116,17 @@ export default async function ChoicesPage({
   // الحريف بلوحته: «ابعثلنا» من «مشروعي» (المحلّ)، أو شاشة «ابعثلنا» مباشرة (الدار، ولو بلا اختيارات).
   // والزائر: يعمل حسابه ثمّ يصل لشاشة «ابعثلنا» بداره كما حسبها.
   const sendTarget = project ? `/${locale}/citoyen/demandes/nouvelle?${sendQuery(project)}` : ''
+  // البعث بلوحته: المحلّ من «مشروعي»، والدار من شاشة «ابعثلنا» بلوحتها
+  const boardSend = project?.work_kind === 'amenagement' ? `/${locale}/citoyen/projet` : `/${locale}/citoyen/demandes/nouvelle?travaux=construction&projet=1`
   const sendHref = !project
     ? null
     : draft
-      ? draft.project.work_kind === 'amenagement'
-        ? `/${locale}/citoyen/projet`
-        : `/${locale}/citoyen/demandes/nouvelle?travaux=construction&projet=1`
+      ? boardSend
       : isCitizen
         ? sendTarget
-        : `/${locale}/citoyen/inscription?next=${encodeURIComponent(sendTarget)}`
+        : // الزائر: بلا اختيارات يصل بداره كما حسبها؛ وإن اختار قطعاً (بانيه في متصفّحه) يصل بلوحته —
+          // اختياراته تدخلها عند التسجيل (adoptVisitorBasket)، وشاشة «ابعثلنا» من التقدير لا تمرّ باللوحة
+          `/${locale}/citoyen/inscription?next=${encodeURIComponent(mine.size > 0 ? boardSend : sendTarget)}`
   const floorLabel = (n: number) => (n === 1 ? t.sim.floorGround : `${t.sim.floorPlus} ${n - 1}`)
 
   const verifiedBadge = (
