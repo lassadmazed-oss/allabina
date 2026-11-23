@@ -108,7 +108,7 @@ describe('«كيفاش باش يدخل في الأكسيون؟» — الخطو�
 
   it('السور: الخطوة الجاية «ابعثلنا»؛ والمحلّ: اختياراته', () => {
     const fence = SIM.slice(SIM.indexOf("{kind === 'cloture' && lengthOk && ("), SIM.indexOf("{kind === 'amenagement' && space && surfaceOk && ("))
-    expect(fence).toContain('<Link id="sim-next" href={citizen ? clotureRequest : viaSignup(clotureRequest)}')
+    expect(fence).toContain('<Link id="sim-next" href={asClient(clotureRequest)}')
     const shop = SIM.slice(SIM.indexOf("{kind === 'amenagement' && space && surfaceOk && ("), SIM.indexOf('<div id="sim-actions"'))
     expect(shop).toContain("{choicesButton(shopFields, t.journey.nextChoicesShop, 'sim-next')}")
   })

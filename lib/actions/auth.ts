@@ -67,9 +67,13 @@ const AFTER_LOGOUT = ['connexion', 'citoyen/inscription', 'fournisseur/inscripti
 export async function logoutAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const back = String(form.get('back') ?? '')
+  // الشاشة التي كان يقصدها (مثلاً «ابعثلنا» من التقدير، وهو داخل بحساب الفريق) تبقى معه بعد الخروج:
+  // يدخل بحساب حريف ويصل إليها. وجهة حريف من الموقع وحدها — عنوان آخر يُرمى
+  const next = String(form.get('next') ?? '')
+  const keep = next !== '' && citizenNext(next, locale) === next ? `?next=${encodeURIComponent(next)}` : ''
   const client = await authClient()
   await client.auth.signOut()
-  redirect(`/${locale}/${AFTER_LOGOUT.includes(back) ? back : 'connexion'}`)
+  redirect(`/${locale}/${AFTER_LOGOUT.includes(back) ? back : 'connexion'}${keep}`)
 }
 
 /**

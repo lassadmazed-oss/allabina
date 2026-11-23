@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
+import { citizenNext } from '@/lib/form'
 import { cleanCarried, decodeCarried, encodeCarried, publicStage, sendQuery, simulatorQuery } from '@/lib/journey'
 import { PUBLIC_STAGES } from '@/lib/simulator'
 
@@ -58,10 +59,14 @@ describe('«ما تخلّينيش ندور في سيركل فيسيو»: بعد 
 
   it('الحريف يمشي مباشرة لشاشة «ابعثلنا»، والزائر يعمل حسابه ثمّ يصل إليها — بنفس مدخلات التقدير', () => {
     expect(SIM).toContain("const houseSend = requestHref(`travaux=construction&${new URLSearchParams([...query].filter(([key]) => key !== 'kind')).toString()}`)")
-    expect(SIM).toContain('<Link id={id} href={citizen ? houseSend : viaSignup(houseSend)}')
-    // الموظّف يشوف المحاكي كما يراه الحريف: لا يبعث باسم حريف
-    expect(SIM).toContain("{session && !citizen ? <p className=\"text-xs text-muted\">{t.sim.staffNote}</p> : sendButton('sim-send')}")
-    expect(SIM).toContain("{!(session && !citizen) && sendButton('sim-send-bottom')}")
+    expect(SIM).toContain('<Link id={id} href={asClient(houseSend)}')
+    // الزرّ يبان لأيّ حساب (صاحب المشروع جرّب بحساب الفريق وما لقاهش، 23/11/2026): حساب غير حساب حريف
+    // يتعدّى على «أنت داخل بهذا الحساب» ويرجع لنفس الشاشة — ولا يبعث باسم حريف (الشاشة نفسها للحريف وحده)
+    expect(SIM).toContain('const asClient = (target: string) => (citizen ? target : otherAccount ? `/${locale}/connexion?next=${encodeURIComponent(target)}` : viaSignup(target))')
+    expect(SIM).toContain("<div className=\"mt-3 grid sm:block\">{sendButton('sim-send')}</div>")
+    expect(SIM).toContain("{sendButton('sim-send-bottom')}")
+    expect(SIM).not.toContain("&& sendButton(")
+    expect(SIM).toContain('{j.sendOtherAccount}')
     // لا اسم ولا رقم في العنوان: مدخلات المحاكي وحدها
     expect(sendQuery({ work_kind: 'construction', housing_type: 'maison', area_m2: 120, floors: 1, construction_method: 'bloc', space_kind: null, stage: 'gros_oeuvre' })).toBe('travaux=construction&type=maison&area=120&floors=1&method=bloc&stage=gros_oeuvre')
     expect(sendQuery({ work_kind: 'amenagement', housing_type: 'autre', area_m2: 90, floors: 1, space_kind: 'cafe' })).toBe('travaux=amenagement&espace=cafe&surface=90')
@@ -73,6 +78,30 @@ describe('«ما تخلّينيش ندور في سيركل فيسيو»: بعد 
     expect(CATALOGUE).toContain('{j.choicesOptional}')
     // من عنده حساب لا يضيّع مشروعه في صفحة التسجيل
     expect(read('app/[locale]/citoyen/inscription/page.tsx')).toContain('href={`/${locale}/connexion?next=${encodeURIComponent(next)}`}')
+  })
+})
+
+describe('حساب الفريق أو الشريك: يبدّل الحساب ويرجع لنفس الشاشة', () => {
+  it('الخروج يحفظ الوجهة إن كانت وجهة حريف من الموقع، وإلّا يرميها', () => {
+    const auth = read('lib/actions/auth.ts')
+    const logout = auth.slice(auth.indexOf('export async function logoutAction('), auth.indexOf('export async function devLoginAction('))
+    expect(logout).toContain("const keep = next !== '' && citizenNext(next, locale) === next ? `?next=${encodeURIComponent(next)}` : ''")
+    expect(logout).toContain("redirect(`/${locale}/${AFTER_LOGOUT.includes(back) ? back : 'connexion'}${keep}`)")
+    // نفس الفحص الذي تمرّ به وجهة الدخول: فضاء الحريف، المحاكي أو الكاتالوج بلغته — لا عنوان خارجي
+    expect(citizenNext('/ar/citoyen/demandes/nouvelle?travaux=construction&type=maison&area=120', 'ar')).toBe('/ar/citoyen/demandes/nouvelle?travaux=construction&type=maison&area=120')
+    for (const bad of ['https://evil.example/ar/citoyen', '//evil.example', '/ar/admin', '/fr/citoyen', '/ar/citoyen//x']) expect(citizenNext(bad, 'ar'), bad).toBe('/ar/citoyen')
+  })
+
+  it('«أنت داخل بهذا الحساب» تقول علاش، وتحمل الوجهة في زرّ الخروج', () => {
+    const gate = read('components/AccountGate.tsx')
+    expect(gate).toContain("{next && session.kind !== 'citizen' ? t.auth.alreadyClient : t.auth.alreadyBody}")
+    expect(gate).toContain('{next && <input type="hidden" name="next" value={next} />}')
+    expect(read('app/[locale]/connexion/page.tsx')).toContain("back=\"connexion\" next={typeof next === 'string' ? next : undefined}>")
+    expect(read('app/[locale]/citoyen/inscription/page.tsx')).toContain('back="citoyen/inscription" next={asked || undefined} />')
+    for (const dict of [ar, fr]) {
+      expect(dict.auth.alreadyClient).toBeTruthy()
+      expect(dict.journey.sendOtherAccount).toBeTruthy()
+    }
   })
 })
 

@@ -468,10 +468,13 @@ if (ownRequest) {
 // «اختار التشطيبات قبل» للجميع: الزائر تُحفظ داره في متصفّحه، لا في القاعدة. وسلّم المراحل لا يُعرض: المرحلة المختارة وحدها
 const SAVE = 'id="sim-save"'
 const SEND = 'id="sim-send"'
+const SEND_TARGET = '/ar/citoyen/demandes/nouvelle?travaux=construction&type=maison&area=120&floors=1&stage=gros_oeuvre'
 const ESTIMATE = '/ar/simulateur?type=maison&area=120&floors=1&stage=gros_oeuvre'
 await pageCheck('المحاكي: الزائر يرى النتيجة، يبعث عبر التسجيل، ولا يجد زرّ حفظ', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'anonyme', (o, h) => o === 'ok' && h.includes('id="sim-total"') && h.includes('id="sim-next"') && h.includes(SEND) && h.includes('/ar/citoyen/inscription?next=') && !h.includes(SAVE))
 await pageCheck('المحاكي: المواطن يحفظ، ويبعث مطلبه مباشرة', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'citoyen', (o, h) => o === 'ok' && h.includes(SAVE) && h.includes(SEND) && h.includes('href="/ar/citoyen/demandes/nouvelle?travaux=construction&amp;type=maison'))
-await pageCheck('المحاكي: الموظّف يراه ولا يحفظ ولا يبعث باسم مواطن', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'commercial', (o, h) => o === 'ok' && !h.includes(SAVE) && !h.includes(SEND))
+// الزرّ يبان للموظّف كذلك (23/11/2026)، لكنّه لا يفتح «ابعثلنا»: يتعدّى على «أنت داخل بهذا الحساب» ليدخل بحساب حريف
+await pageCheck('المحاكي: الموظّف يراه ولا يحفظ؛ زرّ البعث يطلب منه حساب حريف', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'commercial', (o, h) => o === 'ok' && !h.includes(SAVE) && h.includes(SEND) && h.includes('href="/ar/connexion?next=') && h.includes('id="sim-send-other"') && !h.includes('href="/ar/citoyen/demandes/nouvelle?travaux=construction&amp;type=maison'))
+await pageCheck('«أنت داخل بهذا الحساب»: الوجهة تبقى في زرّ الخروج', `/ar/connexion?next=${encodeURIComponent(SEND_TARGET)}`, 'commercial', (o, h) => o === 'ok' && h.includes('id="already-body"') && h.includes('name="next"'))
 await pageCheck('المحاكي: المرحلة المختارة وحدها — الأخرى رابط، لا سلّم مراحل', ESTIMATE, 'anonyme', (o, h) => o === 'ok' && !h.includes('id="sim-stages"') && h.includes('id="sim-other-stage"') && h.includes('stage=semi_fini'))
 // شاشة «ابعثلنا»: مشروعه ملخَّص فوق، والتقدير يُعاد حسابه؛ نوع الدار ومساحتها لا يُسأل عنهما مرّتين
 const SEND_SCREEN = '/ar/citoyen/demandes/nouvelle?travaux=construction&type=maison&area=120&floors=1&stage=gros_oeuvre'

@@ -143,6 +143,11 @@ export default async function SimulatorPage({
   // المطلب بنفس المعطيات؛ ومن لم يدخل يمرّ بالتسجيل ثمّ يصل إليه
   const requestHref = (q: string) => `/${locale}/citoyen/demandes/nouvelle?${q}`
   const viaSignup = (target: string) => `/${locale}/citoyen/inscription?next=${encodeURIComponent(target)}`
+  // المطلب يتبعث بحساب حريف. الزرّ يبان لأيّ واحد (صاحب المشروع جرّب بحساب الفريق وما لقاهش، 23/11/2026):
+  // الحريف يمشي مباشرة، الزائر يعمل حسابه، وحساب آخر (الفريق، شريك) يتعدّى على «أنت داخل بهذا الحساب» —
+  // يخرج، يدخل بحساب حريف، ويرجع لنفس الشاشة (الوجهة تبقى معه: logoutAction)
+  const otherAccount = !!session && !citizen
+  const asClient = (target: string) => (citizen ? target : otherAccount ? `/${locale}/connexion?next=${encodeURIComponent(target)}` : viaSignup(target))
 
   // زرّ «الخطوة الجاية»: داره (أو محلّه) كما حسبها هنا تمشي معه للكاتالوج — الحريف في لوحته، والزائر
   // في متصفّحه حتّى يعمل حسابه. نفس الزرّ تحت الرقم وفي آخر الشاشة
@@ -168,7 +173,7 @@ export default async function SimulatorPage({
   // والزائر يعمل حسابه ثمّ يصل إليها. لا اسم ولا رقم في العنوان: نوع الدار، مساحتها، طوابقها، المرحلة والطريقة
   const houseSend = requestHref(`travaux=construction&${new URLSearchParams([...query].filter(([key]) => key !== 'kind')).toString()}`)
   const sendButton = (id: string) => (
-    <Link id={id} href={citizen ? houseSend : viaSignup(houseSend)} className={`${btnGold} min-h-13 w-full gap-2 px-6 text-base sm:w-auto`}>
+    <Link id={id} href={asClient(houseSend)} className={`${btnGold} min-h-13 w-full gap-2 px-6 text-base sm:w-auto`}>
       {j.sendNow}
       <Icon name="chevron" className="size-5 rtl:-scale-x-100" />
     </Link>
@@ -215,7 +220,7 @@ export default async function SimulatorPage({
                 <Card title={t.sim.closedTitle}>
                   <p className="text-sm text-muted">{t.sim.closedBody}</p>
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <Link href={citizen ? requestHref('travaux=construction') : viaSignup(requestHref('travaux=construction'))} className={btnPrimary}>
+                    <Link href={asClient(requestHref('travaux=construction'))} className={btnPrimary}>
                       {t.space.deposit}
                     </Link>
                   </div>
@@ -449,8 +454,13 @@ export default async function SimulatorPage({
                   <div className="mt-3 grid gap-3 sm:grid-cols-2">
                     <div id="sim-send-box" className="flex flex-col rounded-xl border border-gold bg-surface p-3.5">
                       <p className="flex-1 text-sm leading-7 text-ink">{j.sendNowBody}</p>
-                      <div className="mt-3 grid sm:block">{session && !citizen ? <p className="text-xs text-muted">{t.sim.staffNote}</p> : sendButton('sim-send')}</div>
+                      <div className="mt-3 grid sm:block">{sendButton('sim-send')}</div>
                       {!session && <p className="mt-2 text-xs leading-6 text-muted">{j.recapLede}</p>}
+                      {otherAccount && (
+                        <p id="sim-send-other" className="mt-2 text-xs leading-6 text-muted">
+                          {j.sendOtherAccount}
+                        </p>
+                      )}
                     </div>
                     <div id="sim-choices-box" className="flex flex-col rounded-xl border border-line bg-surface p-3.5">
                       <p className="flex-1 text-sm leading-7 text-ink-soft">
@@ -581,15 +591,12 @@ export default async function SimulatorPage({
                   <p className="display mt-0.5 text-lg font-extrabold text-brand-deep sm:text-xl">{t.journey.send}</p>
                   <p className="mt-1 text-sm leading-7 text-ink-soft">{t.journey.recapLede}</p>
                   <div className="mt-3 grid sm:block">
-                    {session && !citizen ? (
-                      <p className="text-xs text-muted">{t.sim.staffNote}</p>
-                    ) : (
-                      <Link id="sim-next" href={citizen ? clotureRequest : viaSignup(clotureRequest)} className={`${btnGold} min-h-13 w-full gap-2 px-6 text-base sm:w-auto`}>
-                        {w.depositCloture}
-                        <Icon name="chevron" className="size-5 rtl:-scale-x-100" />
-                      </Link>
-                    )}
+                    <Link id="sim-next" href={asClient(clotureRequest)} className={`${btnGold} min-h-13 w-full gap-2 px-6 text-base sm:w-auto`}>
+                      {w.depositCloture}
+                      <Icon name="chevron" className="size-5 rtl:-scale-x-100" />
+                    </Link>
                   </div>
+                  {otherAccount && <p className="mt-2 text-xs leading-6 text-muted">{j.sendOtherAccount}</p>}
                 </div>
               </Card>
             )}
@@ -615,18 +622,9 @@ export default async function SimulatorPage({
                   <Link href={`/${locale}/architectes`} className={`${btnGhost} min-h-12`}>
                     {w.architect}
                   </Link>
-                  {!(session && !citizen) && (
-                    <Link
-                      href={
-                        citizen
-                          ? requestHref(`travaux=amenagement&espace=${space}&surface=${surfaceValue}`)
-                          : viaSignup(requestHref(`travaux=amenagement&espace=${space}&surface=${surfaceValue}`))
-                      }
-                      className={`${btnGhost} min-h-12`}
-                    >
-                      {w.depositAmenagement}
-                    </Link>
-                  )}
+                  <Link href={asClient(requestHref(`travaux=amenagement&espace=${space}&surface=${surfaceValue}`))} className={`${btnGhost} min-h-12`}>
+                    {w.depositAmenagement}
+                  </Link>
                 </div>
               </Card>
             )}
@@ -639,7 +637,7 @@ export default async function SimulatorPage({
             <div id="sim-actions" className="grid gap-3">
               {kind === 'construction' && run?.ok && (
                 <div className="grid gap-2 sm:flex sm:flex-wrap sm:items-center">
-                  {!(session && !citizen) && sendButton('sim-send-bottom')}
+                  {sendButton('sim-send-bottom')}
                   {choicesButton(houseFields, j.choicesFirst, 'sim-next-bottom', 'quiet')}
                 </div>
               )}

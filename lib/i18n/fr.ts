@@ -85,6 +85,7 @@ export const fr: Dict = {
     suspended: 'Ce compte est suspendu. Contactez l’administration AL LABINA.',
     alreadyTitle: 'Vous êtes connecté avec ce compte',
     alreadyBody: 'Pour utiliser un autre compte ou en créer un nouveau, déconnectez-vous d’abord.',
+    alreadyClient: 'L’écran demandé s’ouvre avec un compte client. Déconnectez-vous, puis connectez-vous avec un compte client ou créez-en un : vous reviendrez au même écran, avec votre projet tel quel.',
     switchAccount: 'Se déconnecter et changer de compte',
     kinds: { staff: 'Équipe AL LABINA', supplier: 'Fournisseur', citizen: 'Client' },
     devTitle: 'Connexion rapide — comptes de démonstration',
@@ -2520,6 +2521,7 @@ export const fr: Dict = {
     // « Envoyer ma demande » (23/11/2026) : après l’estimation, la demande part sans passer par les finitions — facultatives.
     whatNow: 'Que voulez-vous faire maintenant ?',
     sendNow: 'Envoyer ma demande',
+    sendOtherAccount: 'Vous êtes connecté avec un compte qui n’est pas un compte client. La demande s’envoie avec un compte client : le bouton vous propose de changer de compte, puis vous ramène ici.',
     sendNowBody: 'L’équipe AL LABINA étudie votre projet, vous appelle et vous prépare un devis détaillé. Les finitions peuvent se choisir plus tard.',
     choicesFirst: 'Choisir les finitions d’abord',
     choicesFirstBody: 'Peinture, sols, portes, sanitaire et cuisine : vous choisissez, vous voyez le coût total, puis vous envoyez.',
