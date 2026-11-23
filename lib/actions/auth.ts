@@ -1,5 +1,6 @@
 'use server'
 
+import { rememberDevice } from '@/lib/citizen-devices'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
@@ -50,6 +51,8 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
   if (profile.kind === 'citizen') {
     const { data: citizen } = await sb().from('citizens').select('id').eq('user_id', data.user.id).maybeSingle()
     if (citizen) await adoptVisitorBasket(citizen.id as string)
+    // الجهاز المعروف (23/11/2026): الحريف اللي دخل بتليفونو من هذا المتصفّح يرجّع كلمة سرّو منّو بلا ما يستنّى العون
+    if (citizen && phone) await rememberDevice(citizen.id as string)
   }
 
   redirect(

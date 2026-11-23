@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import AmountWords from '@/components/AmountWords'
 import Icon, { type IconName } from '@/components/Icon'
 import JourneySteps from '@/components/JourneySteps'
+import PhoneDoor from '@/components/PhoneDoor'
 import PublicHeader from '@/components/PublicHeader'
 import { Banner, Card, Field, Flash, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { startChoicesAction } from '@/lib/actions/board'
@@ -13,8 +14,10 @@ import { getConstructionMethods } from '@/lib/construction-queries'
 import { formatMoney, formatPercent, formatQuantity, ltr, parseDecimal } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { journeySteps } from '@/lib/journey'
+import { codeFlow, getSmsSettings } from '@/lib/phone-codes'
 import { AREA_MAX, AREA_MIN, FLOORS_MAX, HOUSING_TYPES, STAGE_PARTS, isStage } from '@/lib/simulator'
 import { choicesFrom, getSimulatorConfig, readyStages, runSimulation } from '@/lib/simulator-data'
+import { clientDoor } from '@/lib/sms'
 import { AMENAGEMENT_AREA, CLOTURE_LENGTH, SPACE_KINDS, clotureCost, isSpaceKind, isWorkKind, type WorkKind } from '@/lib/work-kinds'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -140,6 +143,12 @@ export default async function SimulatorPage({
           ? query.toString()
           : `kind=${kind}`
   const editHref = `${path}?${kindQuery}&edit=1#sim-steps`
+  // «نطلبو منه اسمه ورقم التليفون … نتبعوه من أوّل لحظة» (23/11/2026): إن فتحت الإدارة الباب، الزائر يكتب
+  // داره ثمّ اسمه ورقمه، ويشوف التقدير بعد الكود. الحساب يُعاد هنا بعد الدخول: لا رقم يُعرض قبله.
+  // من هو داخل (حريف، فريق، شريك) معروف: يشوف مباشرة. والمحلّ بلا رقم: لا باب عليه.
+  const [smsSettings, flow] = await Promise.all([getSmsSettings(), codeFlow()])
+  const resultHref = `${path}?${kindQuery}#sim-steps`
+  const gated = view === 'result' && smsSettings.gate_estimate && !session && (kind === 'construction' || (kind === 'cloture' && clotureTotal !== null))
   // المطلب بنفس المعطيات؛ ومن لم يدخل يمرّ بالتسجيل ثمّ يصل إليه
   const requestHref = (q: string) => `/${locale}/citoyen/demandes/nouvelle?${q}`
   const viaSignup = (target: string) => `/${locale}/citoyen/inscription?next=${encodeURIComponent(target)}`
@@ -413,7 +422,45 @@ export default async function SimulatorPage({
         )}
 
         {/* ── 3. النتيجة: في أعلى الشاشة ── */}
-        {view === 'result' && (
+        {/* ── الباب قبل التقدير: مشروعه كما كتبه (بلا رقم)، ثمّ الاسم والرقم ── */}
+        {gated && (
+          <section id="sim-gate" className="mt-4 scroll-mt-20">
+            <Card title={t.sms.gateTitle} className="border-gold-light">
+              <p className="text-sm text-ink-soft">
+                {t.sim.project}:{' '}
+                {kind === 'construction' && run?.ok ? (
+                  <>
+                    {t.requests.types[run.type]} · <span className="num">{formatQuantity(run.input.area)}</span> {t.projects.squareMeters} · <span className="num">{floorLabel(run.input.floors)}</span> ·{' '}
+                    {t.sim.stages[run.stage].name}
+                    {run.method && ` · ${nameOf(locale, run.method)}`}
+                  </>
+                ) : (
+                  <>
+                    {w.kinds.cloture} · <span className="num">{formatQuantity(lengthValue ?? 0)}</span> {w.mlUnit}
+                  </>
+                )}
+              </p>
+              <p className="mt-2 mb-4 text-sm leading-7 text-ink">{t.sms.gateBody}</p>
+              {flow ? (
+                <PhoneDoor locale={locale} t={t} next={resultHref} idPrefix="gate" submit={t.sms.gateSubmit} />
+              ) : (
+                <Link id="gate-signup" href={clientDoor(locale, resultHref, false)} className={`${btnGold} min-h-12 w-full text-base sm:w-auto`}>
+                  {t.sms.gatePassword}
+                </Link>
+              )}
+              <p className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                <Link href={`/${locale}/connexion?next=${encodeURIComponent(resultHref)}`} className="font-semibold text-brand underline underline-offset-4">
+                  {j.haveAccount}
+                </Link>
+                <Link id="gate-edit" href={editHref} className="font-semibold text-brand underline underline-offset-4">
+                  {w.edit}
+                </Link>
+              </p>
+            </Card>
+          </section>
+        )}
+
+        {view === 'result' && !gated && (
           <section id="resultat" className="mt-4 grid scroll-mt-20 gap-4">
             {kind === 'construction' && run?.ok && (
               <Card title={t.sim.step5} className="border-gold-light">

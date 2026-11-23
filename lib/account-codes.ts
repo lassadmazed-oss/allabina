@@ -24,11 +24,14 @@ const sameHash = (a: string, b: string): boolean => {
   return x.length === y.length && timingSafeEqual(x, y)
 }
 
-/** يولّد رمزاً لمواطن ويُبطل رموزه السابقة. يرجع الرمز مرّة واحدة: للعون يمليه. */
-export async function issueCode(citizenId: string, purpose: 'activation' | 'reset', actorId: string): Promise<{ code: string; expiresAt: string } | null> {
+/**
+ * يولّد رمزاً لمواطن ويُبطل رموزه السابقة. يرجع الرمز مرّة واحدة: للعون يمليه، أو للإيميل يحمله.
+ * `actorId` فارغ: الحريف طلبه لإيميله المسجّل (23/11/2026). `ttlMinutes`: يوم للعون، ساعة للإيميل.
+ */
+export async function issueCode(citizenId: string, purpose: 'activation' | 'reset', actorId: string | null, ttlMinutes: number = CODE_TTL_HOURS * 60): Promise<{ code: string; expiresAt: string } | null> {
   const code = String(randomInt(0, 100_000_000)).padStart(8, '0')
   const now = new Date()
-  const expiresAt = new Date(now.getTime() + CODE_TTL_HOURS * 3600_000).toISOString()
+  const expiresAt = new Date(now.getTime() + ttlMinutes * 60_000).toISOString()
 
   // رمز جديد يُبطل كلّ ما قبله
   await sb().from('account_codes').update({ used_at: now.toISOString() }).eq('citizen_id', citizenId).is('used_at', null)
@@ -38,6 +41,11 @@ export async function issueCode(citizenId: string, purpose: 'activation' | 'rese
     .insert({ citizen_id: citizenId, purpose, code_hash: hashOf(citizenId, code), expires_at: expiresAt, created_by: actorId })
   if (error) return null
   return { code, expiresAt }
+}
+
+/** يُبطل ما لم يُستعمل من رموز مواطن: رمزٌ وُلّد لإيميل لم يخرج لا يبقى صالحاً */
+export async function cancelCodes(citizenId: string): Promise<void> {
+  await sb().from('account_codes').update({ used_at: new Date().toISOString() }).eq('citizen_id', citizenId).is('used_at', null)
 }
 
 /**
@@ -75,4 +83,72 @@ export async function consumeCode(citizenId: string, code: string): Promise<{ ok
     .maybeSingle()
   if (!used) return { ok: false }
   return { ok: true, purpose: row.purpose as 'activation' | 'reset' }
+}
+
+// ───────────────────────────────────────────────── حسابات الشركاء والفريق (23/11/2026)
+//
+// «إيه، زيدهم»: الشريك وعضو الفريق يدخلو بإيميلهم، والرمز يمشيلهم على إيميل الدخول نفسه. نفس القواعد
+// (بصمة فقط، مرّة واحدة، خمس محاولات)، ورمز جديد يُبطل ما قبله. البصمة مفصولة عن بصمة الحريف ببادئة.
+
+const userHashOf = (userId: string, code: string): string => createHash('sha256').update(`user:${userId}:${code}`).digest('hex')
+
+/** رمز لحساب شريك أو عضو فريق، صالح `ttlMinutes`. يرجع الرمز مرّة واحدة: للإيميل يحمله */
+export async function issueUserCode(userId: string, ttlMinutes: number): Promise<{ code: string; expiresAt: string } | null> {
+  const code = String(randomInt(0, 100_000_000)).padStart(8, '0')
+  const now = new Date()
+  const expiresAt = new Date(now.getTime() + ttlMinutes * 60_000).toISOString()
+  await sb().from('account_codes').update({ used_at: now.toISOString() }).eq('user_id', userId).is('used_at', null)
+  const { error } = await sb().from('account_codes').insert({ user_id: userId, purpose: 'reset', code_hash: userHashOf(userId, code), expires_at: expiresAt, created_by: null })
+  if (error) return null
+  return { code, expiresAt }
+}
+
+/** يُبطل ما لم يُستعمل: رمزٌ وُلّد لإيميل لم يخرج لا يبقى صالحاً */
+export async function cancelUserCodes(userId: string): Promise<void> {
+  await sb().from('account_codes').update({ used_at: new Date().toISOString() }).eq('user_id', userId).is('used_at', null)
+}
+
+/** كم رمزاً تولّد لهذا الحساب في الساعة الأخيرة، ووقتاش آخرهم — حدّ على الإعادة */
+export async function recentUserCodes(userId: string): Promise<{ count: number; last: string | null }> {
+  const since = new Date(Date.now() - 60 * 60_000).toISOString()
+  const { data } = await sb().from('account_codes').select('created_at').eq('user_id', userId).gte('created_at', since).order('created_at', { ascending: false })
+  const rows = (data ?? []) as { created_at: string }[]
+  return { count: rows.length, last: rows[0]?.created_at ?? null }
+}
+
+/**
+ * يتثبّت من رمز حساب **بلا ما يستهلكه** (المحاولة الخاطئة تُحسب). يرجع معرّف السطر، يُستهلك بـ
+ * `spendUserCode` بعد ما تتقبل كلمة السرّ الجديدة — رمز صحيح وكلمة قصيرة: الرمز يبقى صالح.
+ */
+export async function checkUserCode(userId: string, code: string): Promise<string | null> {
+  const { data: row } = await sb()
+    .from('account_codes')
+    .select('id, code_hash, expires_at, attempts')
+    .eq('user_id', userId)
+    .is('used_at', null)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (!row) return null
+  if (new Date(row.expires_at as string).getTime() < Date.now() || (row.attempts as number) >= CODE_MAX_ATTEMPTS) return null
+  if (!/^\d{8}$/.test(code) || !sameHash(row.code_hash as string, userHashOf(userId, code))) {
+    await sb()
+      .from('account_codes')
+      .update({ attempts: (row.attempts as number) + 1 })
+      .eq('id', row.id)
+    return null
+  }
+  return row.id as string
+}
+
+/** يستهلك رمز حساب مرّة واحدة: التحديث مشروط بأنّه لم يُستعمل بعد */
+export async function spendUserCode(rowId: string): Promise<boolean> {
+  const { data: used } = await sb()
+    .from('account_codes')
+    .update({ used_at: new Date().toISOString() })
+    .eq('id', rowId)
+    .is('used_at', null)
+    .select('id')
+    .maybeSingle()
+  return Boolean(used)
 }

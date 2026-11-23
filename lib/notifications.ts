@@ -19,6 +19,9 @@ export const STAFF_NOTIFICATION_KINDS = [
   'staff.partner_signup',
   'staff.pack_request',
   'staff.partner_lead',
+  'staff.password_reset',
+  // حريف فتح حسابه بنفسه (كود SMS، 23/11/2026): الفريق يعرف بيه من أوّل لحظة
+  'staff.citizen_new',
 ] as const
 
 export const PARTNER_NOTIFICATION_KINDS = ['partner.lead', 'partner.chosen'] as const
@@ -71,11 +74,13 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
     case 'staff.pro_application':
     case 'staff.ad_request':
     case 'staff.partner_lead':
+    case 'staff.password_reset':
+    case 'staff.citizen_new':
     case 'partner.lead':
     case 'partner.chosen': {
       const who = str(p.name) ?? str(p.company)
       if (who) text = `${text}: ${who}`
-      if (n.kind !== 'staff.partner_signup' && n.kind !== 'staff.pack_request') ref = null
+      if (n.kind !== 'staff.partner_signup' && n.kind !== 'staff.pack_request' && n.kind !== 'staff.citizen_new') ref = null
       break
     }
     case 'rfq':

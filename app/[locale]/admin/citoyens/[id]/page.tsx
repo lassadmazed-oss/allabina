@@ -5,12 +5,14 @@ import AccountCodeIssuer from '@/components/AccountCodeIssuer'
 import { MailHistory, SheetActions, SheetMailResult } from '@/components/MailHistory'
 import { HousingStatusPill } from '@/components/status'
 import { Banner, Card, Empty, Field, Flash, PageHeader, btnPrimary, inputCls } from '@/components/ui'
-import { createHousingRequestAction, saveCitizenAction, saveFinancialProfileAction } from '@/lib/actions/citizens'
+import { createHousingRequestAction, emailResetCodeAction, saveCitizenAction, saveFinancialProfileAction } from '@/lib/actions/citizens'
 import { requireStaff } from '@/lib/auth'
+import { getConstructionMethods } from '@/lib/construction-queries'
 import { FAMILY_FINANCE_FILE, FAMILY_STATUSES, HOUSING_TYPES, displayPhone, financialSummary } from '@/lib/citizens'
-import { formatDate, formatMoney, ltr } from '@/lib/format'
+import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { sameEmail } from '@/lib/password-reset'
 import { getFinishingLevels } from '@/lib/project-queries'
 import { getGovernorates } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
@@ -22,6 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 type RequestLine = { id: string; ref: string; housing_type: string; status: string; created_at: string }
+type SimulationLine = { id: string; housing_type: string; area_m2: number; floors: number | null; completion_stage: string | null; construction_method: string | null; result: { low?: number; high?: number }; created_at: string }
 
 const decimal = (n: number | null | undefined): string => (n === null || n === undefined ? '' : String(Number(n)).replace('.', ','))
 
@@ -49,16 +52,20 @@ export default async function CitizenPage({
   // الملفّ العائلي والمالي مخبّى (21/11/2026): يُطلب في طلب التمويل وحده
   const canFinance = FAMILY_FINANCE_FILE && has('citizens.finance')
 
-  const [{ data: citizen }, governorates, levels, { data: requestData }, { data: profile }, { data: pendingReset }] = await Promise.all([
+  const [{ data: citizen }, governorates, levels, { data: requestData }, { data: profile }, { data: pendingReset }, { data: simulationData }, methods] = await Promise.all([
     sb().from('citizens').select('*').eq('id', id).maybeSingle(),
     getGovernorates(),
     getFinishingLevels(),
     sb().from('housing_requests').select('id, ref, housing_type, work_kind, linear_meters, space_kind, status, created_at').eq('citizen_id', id).order('created_at', { ascending: false }),
     canFinance ? sb().from('financial_profiles').select('*').eq('citizen_id', id).maybeSingle() : Promise.resolve({ data: null }),
-    sb().from('password_reset_requests').select('created_at').eq('citizen_id', id).eq('status', 'pending').order('created_at').limit(1).maybeSingle(),
+    sb().from('password_reset_requests').select('created_at, channel, email, code_sent_at').eq('citizen_id', id).eq('status', 'pending').order('created_at').limit(1).maybeSingle(),
+    // ما حسبه في المحاكي: يُحفظ في ملفّه حين يدخل بالكود (وحين يحفظ أو يبعث) — الفريق يلقاه قبل ما يكلّمه
+    sb().from('housing_simulations').select('id, housing_type, area_m2, floors, completion_stage, construction_method, result, created_at').eq('citizen_id', id).order('created_at', { ascending: false }).limit(5),
+    getConstructionMethods(false),
   ])
   if (!citizen) notFound()
   const requests = (requestData ?? []) as RequestLine[]
+  const simulations = (simulationData ?? []) as SimulationLine[]
   const summary = profile ? financialSummary({ income: Number(profile.income ?? 0), spouse_income: Number(profile.spouse_income ?? 0), charges: Number(profile.charges ?? 0) }) : null
 
   return (
@@ -83,7 +90,11 @@ export default async function CitizenPage({
               <input id="cit-phone" name="phone" type="tel" dir="ltr" required defaultValue={displayPhone(citizen.phone)} className={inputCls} />
             </Field>
             <Field label={t.citizens.governorate}>
-              <select id="cit-gov" name="governorate_code" required defaultValue={citizen.governorate_code} className={inputCls}>
+              <select id="cit-gov" name="governorate_code" required defaultValue={citizen.governorate_code ?? ''} className={inputCls}>
+                {/* ملفّ فُتح بالاسم والرقم: لا ولاية بعد — تُختار، ولا تُكتب وحدها */}
+                <option value="" disabled>
+                  —
+                </option>
                 {governorates.map((g) => (
                   <option key={g.code} value={g.code}>
                     {nameOf(locale, g)}
@@ -124,6 +135,39 @@ export default async function CitizenPage({
               <Banner tone="warn">
                 {t.citizens.resetRequested} {formatDate(pendingReset.created_at)}
               </Banner>
+            </div>
+          )}
+          {/*
+            استرجاع بالإيميل (23/11/2026): الإيميل اللي كتبو الحريف في طلبو. كان هو المسجّل، الرمز مشالو وحدو؛
+            كان جديد، العون يكلّمو على رقمو المسجّل، يتأكّد منّو، ثمّ يبعثلو الرمز بضغطة — الرمز ما يراهوش العون.
+          */}
+          {pendingReset?.email && (
+            <div id="reset-email" className="mt-3 rounded-xl border border-line bg-surface-2 p-3 text-sm">
+              <p>
+                <span className="text-muted">{t.citizens.resetEmailTyped}:</span>{' '}
+                <span dir="ltr" className="font-semibold break-all">
+                  {pendingReset.email}
+                </span>
+              </p>
+              <p className={`mt-1 text-xs leading-6 ${pendingReset.code_sent_at || sameEmail(citizen.email, pendingReset.email) ? 'text-ink-soft' : 'font-semibold text-warn'}`}>
+                {pendingReset.code_sent_at
+                  ? sameEmail(citizen.email, pendingReset.email)
+                    ? t.citizens.resetCodeSent
+                    : t.citizens.resetCodeSentDevice
+                  : sameEmail(citizen.email, pendingReset.email)
+                    ? t.citizens.resetEmailSame
+                    : t.citizens.resetEmailNew}
+              </p>
+              {canManage && citizen.user_id && (
+                <form action={emailResetCodeAction} className="mt-3">
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="citizen_id" value={id} />
+                  <button id="reset-send-email" type="submit" className={btnPrimary}>
+                    {t.citizens.resetSendByEmail}
+                  </button>
+                  <p className="mt-2 max-w-2xl text-xs leading-6 text-muted">{t.citizens.resetSendByEmailHint}</p>
+                </form>
+              )}
             </div>
           )}
           {canManage && (
@@ -210,6 +254,33 @@ export default async function CitizenPage({
         </Card>
       )}
 
+      {simulations.length > 0 && (
+        <Card title={t.sms.computedTitle} hint={t.sms.computedHint} className="mt-5">
+          <ul id="citizen-simulations" className="grid gap-2">
+            {simulations.map((x) => {
+              const method = methods.find((m) => m.code === x.construction_method)
+              const stage = x.completion_stage ? (t.sim.stages as Record<string, { name: string }>)[x.completion_stage]?.name : null
+              return (
+                <li key={x.id} className="rounded-xl border border-line px-3 py-2 text-sm">
+                  <p className="font-semibold text-ink">
+                    {(t.requests.types as Record<string, string>)[x.housing_type] ?? x.housing_type} · <span className="num">{formatQuantity(Number(x.area_m2))}</span> {t.projects.squareMeters}
+                    {stage && ` · ${stage}`}
+                    {method && ` · ${nameOf(locale, method)}`}
+                  </p>
+                  <p className="mt-1 text-ink-soft">
+                    {t.sim.between} <span className="num font-semibold text-brand">{formatMoney(Number(x.result?.low ?? 0), locale)}</span>
+                    <AmountWords amount={Number(x.result?.low ?? 0)} locale={locale} className="mb-1" />
+                    {t.sim.and} <span className="num font-semibold text-brand">{formatMoney(Number(x.result?.high ?? 0), locale)}</span>
+                    <AmountWords amount={Number(x.result?.high ?? 0)} locale={locale} />
+                  </p>
+                  <p className="mt-1 text-xs text-faint">{formatDate(x.created_at)}</p>
+                </li>
+              )
+            })}
+          </ul>
+        </Card>
+      )}
+
       <Card title={t.citizens.requests} className="mt-5">
         {requests.length === 0 ? (
           <Empty>{t.citizens.noRequests}</Empty>
@@ -246,7 +317,11 @@ export default async function CitizenPage({
               </select>
             </Field>
             <Field label={t.requests.governorate}>
-              <select id="hr-gov" name="governorate_code" required defaultValue={citizen.governorate_code} className={inputCls}>
+              <select id="hr-gov" name="governorate_code" required defaultValue={citizen.governorate_code ?? ''} className={inputCls}>
+                {/* ملفّ فُتح بالاسم والرقم: لا ولاية بعد — تُختار، ولا تُكتب وحدها */}
+                <option value="" disabled>
+                  —
+                </option>
                 {governorates.map((g) => (
                   <option key={g.code} value={g.code}>
                     {nameOf(locale, g)}

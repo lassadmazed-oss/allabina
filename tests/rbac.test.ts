@@ -112,7 +112,11 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
   // متصفّحه هو؛ والحريف يُحال إلى saveBoardAction المحروسة. محروس في tests/parcours-unique.test.ts
   // requestQuoteAction («اطلب ديفي من اللَّبنة»، المرحلة 5، 21/11/2026): عمومية كيما sendPartnerLeadAction — الزائر يكتب
   // اسمو ورقمو بلا حساب؛ خانة للروبوتات وحدّ بالساعة لكلّ رقم. محروسة في tests/catalogue.test.ts
-  const PUBLIC = ['loginAction', 'logoutAction', 'devLoginAction', 'sendPartnerLeadAction', 'supplierSignupAction', 'citizenSignupAction', 'requestPasswordResetAction', 'redeemCodeAction', 'submitProApplicationAction', 'submitAdRequestAction', 'startChoicesAction', 'requestQuoteAction', 'pickArticleAction', 'unpickArticleAction']
+  // الدخول بكود SMS (23/11/2026): طلب الكود، «عاود ابعث» والتثبّت عمومية — الزائر ما عندوش حساب بعد. محروسة
+  // بخانة للروبوتات وبحدود الأكواد (tests/sms-code.test.ts)
+  // resetByEmailAction · resetByAgentAction (استرجاع كلمة السرّ، 23/11/2026): قبل الهويّة كطلب الاسترجاع نفسه؛ الرمز
+  // يمشي وحده للإيميل المسجّل في الحساب فقط — محروستان في tests/recuperation.test.ts
+  const PUBLIC = ['requestPhoneCodeAction', 'resendPhoneCodeAction', 'verifyPhoneCodeAction', 'loginAction', 'logoutAction', 'devLoginAction', 'sendPartnerLeadAction', 'supplierSignupAction', 'citizenSignupAction', 'requestPasswordResetAction', 'redeemCodeAction', 'submitProApplicationAction', 'submitAdRequestAction', 'startChoicesAction', 'requestQuoteAction', 'pickArticleAction', 'unpickArticleAction', 'resetByEmailAction', 'resetByAgentAction']
 
   it('كلّ عملية تطلب صلاحيتها هي، لا صلاحية أخفّ', () => {
     // الجدول مكتوب باليد عمداً: من يُرخي صلاحية عملية يجب أن يبدّل هذا السطر أيضاً
@@ -204,6 +208,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       addHistoryNoteAction: "requireStaff(locale, 'citizens.manage')",
       uploadApplicationDocumentAction: "requireStaff(locale, 'citizens.manage')",
       issueAccountCodeAction: "requireStaff(locale, 'citizens.manage')",
+      emailResetCodeAction: "requireStaff(locale, 'citizens.manage')",
       requestCitizenDetailsAction: "requireStaff(locale, 'citizens.manage')",
       // عرض الأشغال للحريف: يبعثه ويسحبه من له قرار المطالب، ويجاوب عنه الحريف
       sendClientOfferAction: "requireStaff(locale, 'citizens.decide')",
@@ -273,6 +278,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       // الإيميلات (21/11/2026): الأدوار والتجربة لمن يسيّر الحسابات، والمكتوب باليد حسب لمن
       saveEmailSettingsAction: "requireStaff(locale, 'users.manage')",
       sendTestToAction: "requireStaff(locale, 'users.manage')",
+      // الرسائل القصيرة (23/11/2026): مفتوح أو مسكّر، اسم المرسل، الحدود — لمن يسيّر الحسابات
+      saveSmsSettingsAction: "requireStaff(locale, 'users.manage')",
       sendDirectEmailAction: "requireStaff(locale, audience === 'client' ? 'citizens.manage' : 'suppliers.manage')",
       // البانيير الإشهاري وطلبات المهنيين (19/11/2026، مساءً)
       saveBannerSloganAction: 'requireSupplier(locale)',

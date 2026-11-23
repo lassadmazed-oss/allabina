@@ -108,6 +108,8 @@ export default async function AdminLayout({
   if (has('users.manage')) items.push({ href: `${base}/utilisateurs`, label: t.nav.users, icon: 'users', group: settings })
   // كلّ دور وإيميلو، وتجربة لأيّ عنوان (21/11/2026)
   if (has('users.manage')) items.push({ href: `${base}/emails`, label: t.nav.emails, icon: 'mail', group: settings })
+  // الدخول بكود SMS: مفتوح أو مسكّر، اسم المرسل، الحدود وما خرج (23/11/2026)
+  if (has('users.manage')) items.push({ href: `${base}/sms`, label: t.nav.sms, icon: 'phone', group: settings })
   if (has('audit.read')) items.push({ href: `${base}/journal`, label: t.nav.journal, icon: 'file', group: settings })
   items.push({ href: `${base}/compte`, label: t.nav.account, icon: 'user', group: settings })
 

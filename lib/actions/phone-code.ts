@@ -1,0 +1,137 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+import { audit } from '@/lib/audit'
+import { requireStaff } from '@/lib/auth'
+import { adoptVisitorBasket } from '@/lib/board-draft'
+import { normalizePhone } from '@/lib/citizens'
+import { citizenNext, isUuid, str, withFlash } from '@/lib/form'
+import { toLocale } from '@/lib/i18n'
+import { codeFlow, getPendingCode, requestCode, verifyCode } from '@/lib/phone-codes'
+import { signInByPhone } from '@/lib/phone-login'
+import { choicesFrom, runSimulation, storeSimulation } from '@/lib/simulator-data'
+import { SENDER_PATTERN, clientDoor } from '@/lib/sms'
+import { sb } from '@/lib/supabase'
+
+/**
+ * «ادخل برقمك» — الاسم والرقم، ثمّ كود SMS (صاحب المشروع، 23/11/2026: «نطلبو منه اسمه ورقم التليفون،
+ * والميل اختياري … يولّي عنده كونت وينجّم يختار … نتبعوه من أوّل لحظة»).
+ *
+ * العمليات الثلاث الأولى عمومية (الزائر ما عندوش حساب بعد): محروسة بخانة للروبوتات، بحدود الأكواد
+ * (lib/phone-codes.ts) وبأنّ الرقم والاسم لا يمشيان في أيّ عنوان — معرّف طلب الكود وحدو.
+ */
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+
+/** الوجهة كما وصلت، إن كانت وجهة حريف من الموقع؛ وإلّا فارغ */
+const safeNext = (next: string, locale: string): string => (next !== '' && next.length <= 600 && citizenNext(next, locale) === next ? next : '')
+
+export async function requestPhoneCodeAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const next = safeNext(str(form, 'next'), locale)
+  const door = clientDoor(locale, next, true)
+  // بلا كود (الإدارة سكّرته، أو المفتاح ناقص): الباب القديم — التسجيل بكلمة السرّ
+  if (!(await codeFlow())) redirect(clientDoor(locale, next, false))
+  // خانة لا يراها الناس: من ملأها روبوت — نفس الجواب بلا كود ولا رسالة
+  if (str(form, 'company_url') !== '') redirect(door)
+
+  const fullName = str(form, 'full_name').slice(0, 120)
+  const phone = normalizePhone(str(form, 'phone'))
+  const email = str(form, 'email').toLowerCase()
+  if (fullName.length < 2) redirect(withFlash(door, 'err', 'your_name_required'))
+  if (!phone) redirect(withFlash(door, 'err', 'phone_invalid'))
+  if (email && (email.length > 254 || !EMAIL.test(email))) redirect(withFlash(door, 'err', 'email_invalid'))
+
+  const asked = await requestCode({ phone, fullName, email: email || null, next: next || null, locale })
+  if (!asked.ok) redirect(withFlash(door, 'err', asked.error))
+  redirect(`/${locale}/citoyen/entrer/code?c=${asked.id}`)
+}
+
+/** «عاود ابعث»: نفس الرقم والاسم والوجهة، بكود جديد — وبنفس الحدود */
+export async function resendPhoneCodeAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const id = str(form, 'code_id')
+  const pending = isUuid(id) ? await getPendingCode(id) : null
+  if (!pending) redirect(clientDoor(locale, '', true))
+  const page = `/${locale}/citoyen/entrer/code?c=${pending.id}`
+  const asked = await requestCode({ phone: pending.phone, fullName: pending.full_name, email: pending.email, next: pending.next, locale })
+  if (!asked.ok) redirect(withFlash(page, 'err', asked.error))
+  redirect(withFlash(`/${locale}/citoyen/entrer/code?c=${asked.id}`, 'ok', 'code_resent'))
+}
+
+export async function verifyPhoneCodeAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const id = str(form, 'code_id')
+  if (!isUuid(id)) redirect(clientDoor(locale, '', true))
+  const page = `/${locale}/citoyen/entrer/code?c=${id}`
+  const code = str(form, 'code').replace(/\s/g, '')
+
+  const pending = await verifyCode(id, code)
+  if (!pending) redirect(withFlash(page, 'err', 'sms_code_invalid'))
+
+  const login = await signInByPhone({ phone: pending.phone, fullName: pending.full_name, email: pending.email, locale: pending.locale })
+  if (!login.ok) redirect(withFlash(clientDoor(locale, '', true), 'err', login.error === 'suspended' ? 'account_suspended' : 'generic'))
+
+  // ما اختاره زائراً يدخل لوحته (الاختيار بلا حساب)، وما حسبه يُحفظ في ملفّه: الفريق يلقاه من أوّل لحظة
+  await adoptVisitorBasket(login.citizenId)
+  const next = safeNext(pending.next ?? '', locale)
+  await keepEstimate(login.citizenId, next, locale)
+
+  redirect(flashed(next || `/${locale}/citoyen`, 'welcome'))
+}
+
+/** الرسالة في العنوان قبل «#…»: ما يُكتب بعده لا يصل الخادم */
+function flashed(target: string, code: string): string {
+  const at = target.indexOf('#')
+  return at < 0 ? withFlash(target, 'ok', code) : `${withFlash(target.slice(0, at), 'ok', code)}${target.slice(at)}`
+}
+
+/**
+ * الوجهة تقدير دار في المحاكي (أو «ابعثلنا» بمدخلاته)؟ يُعاد حسابه هنا ويُحفظ في ملفّه — لا رقم من العنوان
+ * يُصدَّق. بهذا يلقى الفريق ما حسبه الحريف، ولو ما بعثش مطلبه.
+ */
+async function keepEstimate(citizenId: string, next: string, locale: string): Promise<void> {
+  if (!next.startsWith(`/${locale}/simulateur?`) && !next.startsWith(`/${locale}/citoyen/demandes/nouvelle?`)) return
+  const params = new URLSearchParams(next.slice(next.indexOf('?') + 1))
+  const house = params.get('kind') === 'construction' || params.get('travaux') === 'construction'
+  if (!house || !params.get('area')) return
+  const run = await runSimulation({ type: params.get('type'), stage: params.get('stage'), area: params.get('area'), floors: params.get('floors'), choices: choicesFrom(Object.fromEntries(params)), method: params.get('method') })
+  if (run.ok) await storeSimulation(citizenId, run)
+}
+
+/** إعدادات الرسائل: مفتوح أو مسكّر، الباب قبل التقدير، اسم المرسل، والحدود — «كلّ شيء بارامترابل» */
+export async function saveSmsSettingsAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'users.manage')
+  const page = `/${locale}/admin/sms`
+
+  const sender = str(form, 'sender')
+  if (!SENDER_PATTERN.test(sender)) redirect(withFlash(page, 'err', 'sms_sender'))
+  const int = (name: string, min: number, max: number): number | null => {
+    const n = Number.parseInt(str(form, name), 10)
+    return Number.isFinite(n) && n >= min && n <= max ? n : null
+  }
+  const values = {
+    enabled: form.get('enabled') === 'on',
+    gate_estimate: form.get('gate_estimate') === 'on',
+    sender,
+    code_ttl_minutes: int('code_ttl_minutes', 2, 60),
+    per_phone_hour: int('per_phone_hour', 1, 20),
+    per_phone_day: int('per_phone_day', 1, 50),
+    per_ip_hour: int('per_ip_hour', 1, 200),
+    daily_cap: int('daily_cap', 0, 100000),
+  }
+  if (Object.values(values).some((v) => v === null)) redirect(withFlash(page, 'err', 'quantity_invalid'))
+
+  const { data: before } = await sb().from('sms_settings').select('enabled, gate_estimate, sender, daily_cap').eq('id', true).maybeSingle()
+  const { error } = await sb()
+    .from('sms_settings')
+    .update({ ...values, updated_by: actor.userId, updated_at: new Date().toISOString() })
+    .eq('id', true)
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+
+  await audit(actor, 'sms.settings', 'sms_settings', null, { before, after: { enabled: values.enabled, gate_estimate: values.gate_estimate, sender: values.sender, daily_cap: values.daily_cap } })
+  revalidatePath(page)
+  redirect(withFlash(page, 'ok', 'saved'))
+}

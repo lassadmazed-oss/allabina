@@ -1,0 +1,74 @@
+import 'server-only'
+import { randomBytes } from 'node:crypto'
+import { audit } from '@/lib/audit'
+import { phoneAlias } from '@/lib/citizens'
+import { authClient, sb } from '@/lib/supabase'
+
+/**
+ * الدخول بالرقم بعد التثبّت بالكود — «يولّي عنده كونت … من أوّل لحظة» (23/11/2026).
+ *
+ * الكود أثبت أنّ الكاتب صاحب الرقم، فـ:
+ *   - رقم جديد: يُفتح حسابه وملفّه باسمه (بلا كلمة سرّ يختارها: الرقم والكود هما المفتاح).
+ *   - رقم له ملفّ فتحته الإدارة بلا حساب: يُفتح حسابه ويُربط بملفّه — ما كان يلزمه رمز يمليه عون.
+ *   - رقم له حساب: يدخل. اسمه وملفّه لا يُمسّان بما كتبه الآن.
+ * الجلسة تُفتح على عميل الجلسة (authClient) برمز دخول يولّده الخادم لحسابه هو — لا كلمة سرّ تتبدّل،
+ * فمن عنده كلمة سرّ يبقى يدخل بها كذلك.
+ */
+
+export type PhoneLogin = { ok: true; citizenId: string; created: boolean } | { ok: false; error: 'suspended' | 'generic' }
+
+export async function signInByPhone(input: { phone: string; fullName: string | null; email: string | null; locale: string }): Promise<PhoneLogin> {
+  const { data: existing } = await sb().from('citizens').select('id, user_id, full_name').eq('phone', input.phone).maybeSingle()
+  let citizenId = (existing?.id as string | undefined) ?? null
+  let userId = (existing?.user_id as string | null | undefined) ?? null
+  let created = false
+
+  if (userId) {
+    const { data: profile } = await sb().from('users').select('kind, status').eq('id', userId).maybeSingle()
+    if (!profile || profile.kind !== 'citizen' || profile.status !== 'active') return { ok: false, error: 'suspended' }
+  } else {
+    const fullName = ((existing?.full_name as string | undefined) ?? input.fullName ?? '').trim().slice(0, 120)
+    if (fullName.length < 2) return { ok: false, error: 'generic' }
+    // كلمة سرّ عشوائية لا يراها أحد: الحساب يُفتح بالكود، وصاحبه يختار كلمة من «معطياتي» إن أحبّ
+    const { data: made, error } = await sb().auth.admin.createUser({ email: phoneAlias(input.phone), password: randomBytes(32).toString('base64url'), email_confirm: true })
+    if (error || !made.user) return { ok: false, error: 'generic' }
+    userId = made.user.id
+    const { error: profileError } = await sb().from('users').insert({ id: userId, kind: 'citizen', full_name: fullName, phone: input.phone, locale: input.locale === 'fr' ? 'fr' : 'ar' })
+    const { data: role } = profileError ? { data: null } : await sb().from('roles').select('id').eq('code', 'citoyen').maybeSingle()
+    const { error: roleError } = role ? await sb().from('user_roles').insert({ user_id: userId, role_id: role.id }) : { error: new Error('no role') }
+    if (profileError || roleError) {
+      await sb().auth.admin.deleteUser(userId)
+      return { ok: false, error: 'generic' }
+    }
+    if (citizenId) {
+      // ملفّ فتحته الإدارة: يُربط بحسابه — إن لم يسبقنا إليه طلب آخر
+      const { data: linked } = await sb().from('citizens').update({ user_id: userId }).eq('id', citizenId).is('user_id', null).select('id').maybeSingle()
+      if (!linked) {
+        await sb().auth.admin.deleteUser(userId)
+        return { ok: false, error: 'generic' }
+      }
+    } else {
+      const { data: citizen, error: citizenError } = await sb()
+        .from('citizens')
+        .insert({ user_id: userId, full_name: fullName, phone: input.phone, email: input.email, created_by: userId })
+        .select('id, ref')
+        .single()
+      if (citizenError || !citizen) {
+        await sb().auth.admin.deleteUser(userId)
+        return { ok: false, error: 'generic' }
+      }
+      citizenId = citizen.id as string
+      created = true
+      await audit({ userId, fullName }, 'citizen.signup', 'citizen', citizenId, { after: { ref: citizen.ref, by: 'sms' } })
+    }
+  }
+
+  // الجلسة: رمز دخول لمرّة واحدة يولّده الخادم لحسابه، ويُستهلك حالاً على عميل الجلسة (الكعكات)
+  const { data: link, error: linkError } = await sb().auth.admin.generateLink({ type: 'magiclink', email: phoneAlias(input.phone) })
+  const token = link?.properties?.hashed_token
+  if (linkError || !token) return { ok: false, error: 'generic' }
+  const client = await authClient()
+  const { error: sessionError } = await client.auth.verifyOtp({ token_hash: token, type: 'magiclink' })
+  if (sessionError || !citizenId) return { ok: false, error: 'generic' }
+  return { ok: true, citizenId, created }
+}

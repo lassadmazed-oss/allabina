@@ -56,6 +56,15 @@ export function buildNotice(q: QueueRow, c: Ctx): Notice | null {
   switch (`${q.audience}:${q.kind}`) {
     case 'team:request_new':
       return { subject: e.requestNewSubject, greet: null, intro: [e.requestNewIntro], recap: [...row(e.request, ref), ...client, ...projectRows(p, c)], next: [e.requestNewNext], link: href ? [e.open, href] : null }
+    case 'team:password_reset':
+      return {
+        subject: e.resetSubject,
+        greet: null,
+        intro: [e.resetIntro],
+        recap: [...client, ...row(e.resetEmail, s(p.email) ? ltr(String(p.email)) : null)],
+        next: [s(p.email) ? e.resetNextEmail : e.resetNext],
+        link: href ? [e.open, href] : null,
+      }
     case 'team:complement':
       return { subject: e.complementSubject, greet: null, intro: [e.complementIntro], recap: [...row(e.request, ref), ...client], next: [], link: href ? [e.open, href] : null }
     case 'team:offer_answered': {

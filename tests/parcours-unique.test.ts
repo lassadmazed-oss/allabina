@@ -174,7 +174,11 @@ describe('دار الزائر لا تضيع بين التقدير والاختي
   })
 
   it('سياسة الخصوصية تذكر الكعكة الثانية', () => {
-    expect(ar.legal.cookies).toContain('كعكتان')
-    expect(fr.legal.cookies).toContain('Deux cookies')
+    // والثالثة: الجهاز المعروف لاسترجاع كلمة السرّ (23/11/2026)
+    // والرابعة: باني الزائر (labina-panier، 30 يوماً) — دمج 23/11/2026
+    expect(ar.legal.cookies).toContain('أربع كعكات')
+    expect(ar.legal.cookies).toContain('تحفظ مشروعك')
+    expect(ar.legal.cookies).toContain('تحفظ القطع التي تختارها')
+    expect(fr.legal.cookies).toContain('Quatre cookies')
   })
 })

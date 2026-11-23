@@ -50,6 +50,9 @@ export default async function MyProfilePage({
           </Field>
           <Field label={t.citizens.governorate}>
             <select id="me-gov" name="governorate_code" required defaultValue={citizen?.governorate_code ?? ''} className={inputCls}>
+              <option value="" disabled>
+                —
+              </option>
               {governorates.map((g) => (
                 <option key={g.code} value={g.code}>
                   {nameOf(locale, g)}

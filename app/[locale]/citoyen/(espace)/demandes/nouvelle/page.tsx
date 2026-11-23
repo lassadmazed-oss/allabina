@@ -154,6 +154,9 @@ export default async function NewRequestPage({
   const governorateField = (
     <Field label={t.requests.governorate}>
       <select id="nr-gov" name="governorate_code" required defaultValue={offer?.governorate_code ?? (sp.gov && governorates.some((g) => g.code === sp.gov) ? sp.gov : null) ?? citizen?.governorate_code ?? ''} className={inputCls}>
+        <option value="" disabled>
+          —
+        </option>
         {governorates.map((g) => (
           <option key={g.code} value={g.code}>
             {nameOf(locale, g)}

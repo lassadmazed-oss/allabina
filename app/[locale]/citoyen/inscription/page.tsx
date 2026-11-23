@@ -2,10 +2,13 @@ import Link from 'next/link'
 import { BrandLogo, BrandMark } from '@/components/Brand'
 import { AlreadyIn } from '@/components/AccountGate'
 import { CitizenSignupForm } from '@/components/CitizenForms'
+import { redirect } from 'next/navigation'
 import { getSession } from '@/lib/auth'
 import { citizenNext } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { codeFlow } from '@/lib/phone-codes'
 import { getGovernorates } from '@/lib/queries'
+import { clientDoor } from '@/lib/sms'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).space.signupTitle }
@@ -29,6 +32,10 @@ export default async function CitizenSignupPage({
   const asked = String((await searchParams).next ?? '')
   const session = await getSession()
   if (session) return <AlreadyIn locale={locale} t={t} session={session} back="citoyen/inscription" next={asked || undefined} />
+
+  // الدخول بكود SMS مفتوح (23/11/2026): الباب هو «ادخل برقمك» — الاسم والرقم والكود، بلا كلمة سرّ.
+  // مسكّر (الإدارة، المفتاح، أو السقف اليومي): هذه الصفحة كما كانت
+  if (await codeFlow()) redirect(clientDoor(locale, asked !== '' && citizenNext(asked, locale) === asked ? asked : '', true))
 
   const next = citizenNext(asked, locale)
   const governorates = await getGovernorates()

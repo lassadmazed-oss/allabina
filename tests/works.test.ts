@@ -132,7 +132,8 @@ describe('«كلّ بوطون يهزّك لانترفاس أخرى»', () => {
     expect(SIM).not.toContain("{view === 'kinds' && (")
     expect(SIM).toContain("const view: 'form' | 'result' = done && !editing ? 'result' : 'form'")
     expect(SIM).toContain("{view === 'form' && (")
-    expect(SIM).toContain("{view === 'result' && (")
+    // 23/11/2026: النتيجة تُعرض ما لم يكن الباب قبل التقدير مفتوحاً على زائر (tests/sms-code.test.ts)
+    expect(SIM).toContain("{view === 'result' && !gated && (")
     // كلّ نموذج يفتح على الخطوات والنتيجة تحتها مباشرة، لا في أسفل الصفحة
     expect(SIM.match(/<form method="get" action=\{`\$\{path\}#sim-steps`\}/g)?.length).toBe(3)
     expect(SIM).toContain('<JourneySteps id="sim-steps" t={t} steps={journeySteps(kind)}')
