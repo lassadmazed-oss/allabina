@@ -1,10 +1,12 @@
 import Link from 'next/link'
 import { Banner, Card, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
-import { removePartnerLogoAction, removePartnerPhotoAction, saveBannerSloganAction, savePartnerProfileAction, uploadPartnerLogoAction, uploadPartnerPhotoAction } from '@/lib/actions/partners'
+import { addPartnerBranchAction, removePartnerBranchAction, removePartnerLogoAction, removePartnerPhotoAction, saveBannerSloganAction, savePartnerProfileAction, uploadPartnerLogoAction, uploadPartnerPhotoAction } from '@/lib/actions/partners'
 import { requireSupplier } from '@/lib/auth'
 import { formatQuantity } from '@/lib/format'
-import { getDict, toLocale } from '@/lib/i18n'
-import { getMyLogo, getPartnerMedia, getRunningPack } from '@/lib/partner-queries'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX, HOURS_MAX, TAGLINE_MAX } from '@/lib/partner-profile'
+import { getMyLogo, getPartnerBranches, getPartnerMedia, getRunningPack } from '@/lib/partner-queries'
+import { getGovernorates } from '@/lib/queries'
 import { SPECIALTIES, TRADES, partnerSlug, photoAllowance } from '@/lib/partners'
 import { sb } from '@/lib/supabase'
 
@@ -30,11 +32,14 @@ export default async function PartnerVitrinePage({
   const session = await requireSupplier(locale)
 
   const [{ data: supplier }, media, pack, logo] = await Promise.all([
-    sb().from('suppliers').select('ref, company_name, trade, presentation, website, status, specialties, experience_years, order_number, banner_text, banner_status, banner_refuse_reason').eq('id', session.supplierId).maybeSingle(),
+    sb().from('suppliers').select('ref, company_name, trade, presentation, website, status, specialties, experience_years, order_number, banner_text, banner_status, banner_refuse_reason, tagline, tags, opening_hours, maps_url').eq('id', session.supplierId).maybeSingle(),
     getPartnerMedia(session.supplierId),
     getRunningPack(session.supplierId),
     getMyLogo(session.supplierId),
   ])
+  // صفحة الشركة (23/11/2026): فروعه، والولايات لاختيار ولاية الفرع
+  const [branches, governorates] = await Promise.all([getPartnerBranches(session.supplierId), getGovernorates()])
+  const f = t.fiche
   const isArchitect = supplier?.trade === 'architecte'
   const mySpecialties = new Set((supplier?.specialties as string[] | undefined) ?? [])
   const allowed = photoAllowance(pack)
@@ -117,6 +122,22 @@ export default async function PartnerVitrinePage({
             <Field label={p.presentation} hint={p.presentationHint}>
               <textarea id="v-presentation" name="presentation" rows={6} maxLength={1500} defaultValue={supplier?.presentation ?? ''} className={inputCls} />
             </Field>
+            <div id="fiche" className="grid scroll-mt-4 gap-3 rounded-xl border border-gold-light bg-gold-soft/40 p-3">
+              <p className="text-sm font-bold text-brand">{f.cardTitle}</p>
+              <p className="-mt-2 text-xs leading-6 text-ink-soft">{f.cardLede}</p>
+              <Field label={f.tagline} optional={t.common.optional} hint={f.taglineHint}>
+                <input id="v-tagline" name="tagline" maxLength={TAGLINE_MAX} defaultValue={(supplier?.tagline as string | null) ?? ''} className={inputCls} />
+              </Field>
+              <Field label={f.tags} optional={t.common.optional} hint={f.tagsHint}>
+                <input id="v-tags" name="tags" maxLength={300} defaultValue={((supplier?.tags as string[] | null) ?? []).join('، ')} className={inputCls} />
+              </Field>
+              <Field label={f.openingHours} optional={t.common.optional} hint={f.openingHoursHint}>
+                <input id="v-hours" name="opening_hours" maxLength={HOURS_MAX} defaultValue={(supplier?.opening_hours as string | null) ?? ''} className={inputCls} />
+              </Field>
+              <Field label={f.mapsUrl} optional={t.common.optional} hint={f.mapsUrlHint}>
+                <input id="v-maps" name="maps_url" type="url" dir="ltr" maxLength={300} defaultValue={(supplier?.maps_url as string | null) ?? ''} className={inputCls} />
+              </Field>
+            </div>
             <Field label={p.website} optional={t.common.optional} hint={p.websiteHint}>
               <input id="v-website" name="website" type="url" dir="ltr" maxLength={200} defaultValue={supplier?.website ?? ''} className={inputCls} />
             </Field>
@@ -127,6 +148,73 @@ export default async function PartnerVitrinePage({
             </div>
           </form>
         </Card>
+
+        <div id="branches" className="scroll-mt-4">
+          <Card title={f.branchesTitle} hint={f.branchesLede}>
+            {branches.length === 0 ? (
+              <p className="text-sm text-muted">{f.noBranches}</p>
+            ) : (
+              <ul className="grid gap-2">
+                {branches.map((b) => (
+                  <li key={b.id} className="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-line p-3">
+                    <div className="min-w-0 text-sm">
+                      <p className="font-bold text-ink">{b.label}</p>
+                      <p className="text-xs leading-6 text-ink-soft">
+                        {[b.address, nameOf(locale, governorates.find((g) => g.code === b.governorate_code)), b.phone, b.opening_hours].filter((x) => x && x !== '—').join(' · ')}
+                      </p>
+                    </div>
+                    <form action={removePartnerBranchAction}>
+                      <input type="hidden" name="locale" value={locale} />
+                      <input type="hidden" name="branch_id" value={b.id} />
+                      <button type="submit" className={`${btnDanger} ${btnSmall}`}>
+                        {f.branchRemove}
+                      </button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {branches.length < BRANCHES_MAX && (
+              <form action={addPartnerBranchAction} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
+                <input type="hidden" name="locale" value={locale} />
+                <Field label={f.branchLabel} hint={f.branchLabelHint}>
+                  <input id="b-label" name="label" required minLength={2} maxLength={BRANCH_LABEL_MAX} className={inputCls} />
+                </Field>
+                <Field label={t.suppliers.governorate} optional={t.common.optional}>
+                  <select id="b-gov" name="governorate_code" defaultValue="" className={inputCls}>
+                    <option value="">—</option>
+                    {governorates.map((g) => (
+                      <option key={g.code} value={g.code}>
+                        {nameOf(locale, g)}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <div className="sm:col-span-2">
+                  <Field label={f.address} optional={t.common.optional}>
+                    <input id="b-address" name="address" maxLength={BRANCH_ADDRESS_MAX} className={inputCls} />
+                  </Field>
+                </div>
+                <Field label={f.phone} optional={t.common.optional}>
+                  <input id="b-phone" name="phone" type="tel" dir="ltr" maxLength={30} className={inputCls} />
+                </Field>
+                <Field label={f.openingHours} optional={t.common.optional}>
+                  <input id="b-hours" name="opening_hours" maxLength={HOURS_MAX} className={inputCls} />
+                </Field>
+                <div className="sm:col-span-2">
+                  <Field label={f.mapsUrl} optional={t.common.optional} hint={f.mapsUrlHint}>
+                    <input id="b-maps" name="maps_url" type="url" dir="ltr" maxLength={300} className={inputCls} />
+                  </Field>
+                </div>
+                <div className="sm:col-span-2">
+                  <button type="submit" className={btnPrimary}>
+                    {f.branchAdd}
+                  </button>
+                </div>
+              </form>
+            )}
+          </Card>
+        </div>
 
         <Card title={p.logo} hint={p.logoHint}>
           <div id="logo" className="flex scroll-mt-4 flex-wrap items-center gap-4">

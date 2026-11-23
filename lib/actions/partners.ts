@@ -14,6 +14,7 @@ import { isUuid, opt, str, todayIso, withFlash } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getPackSettings, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
 import { LOAN_YEARS, cleanSpecialties, cleanTrades, isPeriod, isTrade, leadKindOf, packCodeOf, packFits, packPeriods, photoAllowance, refFromSlug, renewalOf } from '@/lib/partners'
+import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX, HOURS_MAX, TAGLINE_MAX, cleanLine, cleanMapsUrl, cleanTags } from '@/lib/partner-profile'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
 import { flushNotificationEmails } from '@/lib/notify-emails'
@@ -534,15 +535,81 @@ export async function savePartnerProfileAction(form: FormData): Promise<void> {
     }
   }
 
+  // صفحة الشركة (23/11/2026): سطر تحت الاسم، كلمات تعرّفها، أوقات العمل، ورابط خريطتها
+  const maps = cleanMapsUrl(form.get('maps_url'))
+  if (maps === 'invalid') redirect(withFlash(page, 'err', 'maps_invalid'))
+  const card = {
+    tagline: cleanLine(form.get('tagline'), TAGLINE_MAX),
+    tags: cleanTags(form.get('tags')),
+    opening_hours: cleanLine(form.get('opening_hours'), HOURS_MAX),
+    maps_url: maps,
+  }
+
   const { error } = await sb()
     .from('suppliers')
-    .update({ trade, website: website || null, presentation: opt(form, 'presentation')?.slice(0, 1500) ?? null, ...craft })
+    .update({ trade, website: website || null, presentation: opt(form, 'presentation')?.slice(0, 1500) ?? null, ...craft, ...card })
     .eq('id', session.supplierId)
   if (error) redirect(withFlash(page, 'err', 'generic'))
 
   await audit(session, 'partner.profile', 'supplier', session.supplierId)
   revalidatePath(page)
   redirect(withFlash(page, 'ok', 'saved'))
+}
+
+/**
+ * فرعٌ من فروع الشريك (صفحة الشركة، 23/11/2026): مقرّ ثانٍ، معرض، مخزن… بعنوانه وولايته وهاتفه
+ * وأوقاته ورابط خريطته. خمسة على الأكثر. الفرع يُكتب لشركة الجلسة وحدها.
+ */
+export async function addPartnerBranchAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const page = `/${locale}/fournisseur/vitrine`
+  const at = (url: string) => `${url}#branches`
+
+  const label = cleanLine(form.get('label'), BRANCH_LABEL_MAX)
+  if (!label || label.length < 2) redirect(at(withFlash(page, 'err', 'branch_label')))
+  const maps = cleanMapsUrl(form.get('maps_url'))
+  if (maps === 'invalid') redirect(at(withFlash(page, 'err', 'maps_invalid')))
+  const gov = str(form, 'governorate_code')
+  if (gov) {
+    const { data } = await sb().from('governorates').select('code').eq('code', gov).maybeSingle()
+    if (!data) redirect(at(withFlash(page, 'err', 'zone_required')))
+  }
+  const { count } = await sb().from('partner_branches').select('id', { count: 'exact', head: true }).eq('supplier_id', session.supplierId)
+  if ((count ?? 0) >= BRANCHES_MAX) redirect(at(withFlash(page, 'err', 'branches_full')))
+
+  const { error } = await sb()
+    .from('partner_branches')
+    .insert({
+      supplier_id: session.supplierId,
+      label,
+      address: cleanLine(form.get('address'), BRANCH_ADDRESS_MAX),
+      governorate_code: gov || null,
+      phone: cleanLine(form.get('phone'), 30),
+      opening_hours: cleanLine(form.get('opening_hours'), HOURS_MAX),
+      maps_url: maps,
+      sort: count ?? 0,
+    })
+  if (error) redirect(at(withFlash(page, 'err', 'generic')))
+  await audit(session, 'partner.branch_add', 'supplier', session.supplierId, { after: { label } })
+  revalidatePath(page)
+  redirect(at(withFlash(page, 'ok', 'saved')))
+}
+
+export async function removePartnerBranchAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const page = `/${locale}/fournisseur/vitrine`
+  const at = (url: string) => `${url}#branches`
+  const id = str(form, 'branch_id')
+  if (!isUuid(id)) redirect(at(withFlash(page, 'err', 'not_found')))
+  // فرعه هو: المعرّف يُقرن بشركة الجلسة في نفس الطلب
+  const { data, error } = await sb().from('partner_branches').delete().eq('id', id).eq('supplier_id', session.supplierId).select('label')
+  if (error) redirect(at(withFlash(page, 'err', 'generic')))
+  if (!data || data.length === 0) redirect(at(withFlash(page, 'err', 'not_found')))
+  await audit(session, 'partner.branch_remove', 'supplier', session.supplierId, { before: { label: data[0].label } })
+  revalidatePath(page)
+  redirect(at(withFlash(page, 'ok', 'deleted')))
 }
 
 /** صورة من أعمال الشريك. العدد محدود بباكه؛ بلا باك يحضّر صفحته بعدد قليل. */

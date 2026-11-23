@@ -105,6 +105,11 @@ for (const c of companies) {
     // المعماري والمعماري الداخلي: اختصاصاته وسنوات خبرته (رقم التسجيل في الهيئة لا يُختلق)
     specialties: c.specialties ?? [],
     experience_years: c.experience ?? null,
+    // صفحة الشركة (23/11/2026): سطرها، كلماتها، أوقاتها، وعنوان «(مثال)» — لا شارع حقيقي لشركة غير موجودة
+    tagline: c.tagline ?? null,
+    tags: c.tags ?? [],
+    opening_hours: c.opening_hours ?? null,
+    address: c.address ?? null,
   }
   // حريفٌ حقيقي قد يطلب معمارياً مثالاً. طلب المعماري يذهب إليه مباشرة باسم الحريف ورقمه، والفريق
   // لا يُشعَر به (on_partner_lead): على قاعدة حقيقية بريد المكتب المثال هو صندوق الفريق، فيصل
@@ -162,6 +167,16 @@ for (const c of companies) {
     if (!media.some((m) => m.article_id === art.id)) {
       const file = await upload(join(ROOT, c.slug, `${a.img}.webp`))
       must(await sb.from('partner_media').insert({ supplier_id: row.id, article_id: art.id, ...file, caption: a.name, sort: i }), `photo ${a.name}`)
+    }
+  }
+
+  // فروعها (صفحة الشركة): تُضاف بالاسم، ولا يُمحى فرعٌ موجود
+  if (c.branches?.length) {
+    const have = new Set(must(await sb.from('partner_branches').select('label').eq('supplier_id', row.id), `branches ${c.slug}`).map((b) => b.label))
+    for (const [i, b] of c.branches.entries()) {
+      if (!b.label.endsWith(MARK)) throw new Error(`${c.slug}: فرع بلا علامة المثال`)
+      if (have.has(b.label)) continue
+      must(await sb.from('partner_branches').insert({ supplier_id: row.id, label: b.label, governorate_code: b.gov ?? null, address: b.address ?? null, opening_hours: b.opening_hours ?? null, sort: i }), `branch ${c.slug}`)
     }
   }
 

@@ -260,6 +260,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       savePartnerProfileAction: 'requireSupplier(locale)',
       uploadPartnerPhotoAction: 'requireSupplier(locale)',
       removePartnerPhotoAction: 'requireSupplier(locale)',
+      addPartnerBranchAction: 'requireSupplier(locale)',
+      removePartnerBranchAction: 'requireSupplier(locale)',
       requestPackAction: 'requireSupplier(locale)',
       markLeadsSeenAction: 'requireSupplier(locale)',
       // «باش ما نضيّعو حدّ» (19/11/2026): مستوى جديد، ومتابعة الشركاء

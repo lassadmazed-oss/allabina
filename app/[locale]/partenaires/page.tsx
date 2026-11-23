@@ -3,14 +3,15 @@ import CatalogueFilters, { type FilterItem } from '@/components/CatalogueFilters
 import Icon from '@/components/Icon'
 import PartnerLogo from '@/components/PartnerLogo'
 import PublicHeader from '@/components/PublicHeader'
-import { Empty, Pill, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
+import { Empty, Pill, btnGold, btnPrimary } from '@/components/ui'
 import { getSession } from '@/lib/auth'
 import { PAGE_SIZE, TRADE_ICONS, listHref, matchesSearch, toPage } from '@/lib/catalogue'
 import { getPartnerMeta } from '@/lib/choice-queries'
 import { formatNumber } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { taglineOf, visibleTags } from '@/lib/partner-profile'
 import { getDirectory } from '@/lib/partner-queries'
-import { TRADES, isTrade, leadKindOf, partnerSlug } from '@/lib/partners'
+import { TRADES, isTrade, partnerSlug } from '@/lib/partners'
 import { getGovernorates } from '@/lib/queries'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -49,7 +50,7 @@ export default async function PartnersPage({
   const page = toPage(sp.p)
 
   // الولاية والبحث أوّلاً: أعداد المهن في العمود تتبعهم
-  const base = everyone.filter((x) => (!zone || x.governorate_code === zone) && (!q || matchesSearch([x.company_name, x.presentation, p.trades[x.trade]], q)))
+  const base = everyone.filter((x) => (!zone || x.governorate_code === zone) && (!q || matchesSearch([x.company_name, x.tagline, x.presentation, p.trades[x.trade], ...x.tags], q)))
   const list = trade ? base.filter((x) => x.trade === trade) : base
   const shown = list.slice(0, page * PAGE_SIZE)
 
@@ -124,52 +125,59 @@ export default async function PartnersPage({
                   const where = zoneName(x.governorate_code)
                   const href = `${path}/${partnerSlug(x.ref)}`
                   return (
-                    <li key={x.supplier_id} id={page > 1 && index === (page - 1) * PAGE_SIZE ? 'suite' : undefined} className={`flex scroll-mt-24 flex-col overflow-hidden rounded-2xl border bg-surface ${x.featured ? 'border-gold' : 'border-line'}`}>
-                      {/* بلا صورة أعمال: البطاقة تبدا بالشعار والاسم، لا بمربّع فارغ */}
-                      {x.cover && (
-                        <Link href={href} className="relative block aspect-[16/10] bg-surface-2">
-                          {/* eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور */}
-                          <img src={`/api/files/partner/${x.cover}`} alt={x.company_name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-                        </Link>
-                      )}
-                      <div className="flex flex-1 flex-col p-4">
-                        <div className="flex items-start gap-3">
-                          <PartnerLogo id={x.logo_media_id} name={x.company_name} />
-                          <div className="min-w-0">
-                            <h2 className="display text-base leading-6 font-bold break-words text-brand">
-                              <Link href={href} className="underline-offset-4 hover:underline">
-                                {x.company_name}
-                              </Link>
-                            </h2>
-                            <p className="mt-1 flex flex-wrap gap-1.5 text-xs">
-                              <Pill tone="blue">{p.trades[x.trade]}</Pill>
-                              {x.featured && <Pill tone="gold">{p.featured}</Pill>}
-                              {meta.get(x.supplier_id)?.verified && (
-                                <span title={k.verifiedHint} className="inline-flex items-center gap-1 rounded-full bg-ok-soft px-2 py-0.5 font-bold text-ok">
-                                  <Icon name="shield" className="size-3.5" />
-                                  {k.verified}
-                                </span>
-                              )}
-                              {where && (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 font-semibold text-ink-soft">
-                                  <Icon name="pin" className="size-3" />
-                                  {where}
-                                </span>
-                              )}
-                            </p>
-                          </div>
-                        </div>
-                        {x.presentation && <p className="mt-3 line-clamp-2 text-sm leading-6 text-ink-soft">{x.presentation}</p>}
-                        <div className="mt-auto flex flex-wrap gap-2 pt-4">
-                          <Link href={href} className={`${btnPrimary} ${btnSmall}`}>
-                            {p.see}
-                          </Link>
-                          {leadKindOf(x.trade) === 'contact' && (
-                            <Link href={`${href}#contact`} className={`${btnGhost} ${btnSmall}`}>
-                              {k.quote}
-                            </Link>
+                    <li key={x.supplier_id} id={page > 1 && index === (page - 1) * PAGE_SIZE ? 'suite' : undefined} className={`flex scroll-mt-24 flex-col rounded-2xl border bg-surface p-4 transition hover:border-brand ${x.featured ? 'border-gold' : 'border-line'}`}>
+                      {/* صفحة الشركة (23/11/2026، على الصور اللي بعثها): صورة مربّعة بشارة «موثّق»، المهنة، الاسم، سطرها، كلماتها، والولاية */}
+                      <div className="flex items-start gap-3">
+                        <Link href={href} className="relative block shrink-0" aria-hidden="true" tabIndex={-1}>
+                          {x.cover ? (
+                            // eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور
+                            <img src={`/api/files/partner/${x.cover}`} alt="" loading="lazy" className="size-16 rounded-xl border border-line object-cover" />
+                          ) : (
+                            <PartnerLogo id={x.logo_media_id} name={x.company_name} size="lg" />
                           )}
+                          {meta.get(x.supplier_id)?.verified && (
+                            <span title={k.verifiedHint} className="absolute -bottom-1 grid size-5 place-items-center rounded-full border-2 border-surface bg-ok text-white ltr:-right-1 rtl:-left-1">
+                              <Icon name="check" className="size-3" />
+                            </span>
+                          )}
+                        </Link>
+                        <div className="min-w-0 flex-1">
+                          <p className="flex flex-wrap items-center gap-1.5">
+                            <span className="rounded-md bg-gold-soft px-1.5 py-0.5 text-[11px] font-bold text-gold">{p.trades[x.trade]}</span>
+                            {x.featured && <Pill tone="gold">{p.featured}</Pill>}
+                          </p>
+                          <h2 className="display mt-1 text-base leading-6 font-bold break-words text-brand">
+                            <Link href={href} className="underline-offset-4 hover:underline">
+                              {x.company_name}
+                            </Link>
+                          </h2>
                         </div>
+                      </div>
+                      {taglineOf(x) && <p className="mt-3 line-clamp-2 text-sm leading-6 text-ink-soft">{taglineOf(x)}</p>}
+                      {x.tags.length > 0 && (
+                        <p className="mt-3 flex flex-wrap items-center gap-1.5">
+                          {visibleTags(x.tags).shown.map((tag) => (
+                            <span key={tag} className="rounded-md border border-line px-2 py-0.5 text-[11px] font-semibold text-ink-soft">
+                              {tag}
+                            </span>
+                          ))}
+                          {visibleTags(x.tags).more > 0 && <span className="num text-[11px] font-semibold text-muted">+{formatNumber(visibleTags(x.tags).more)}</span>}
+                        </p>
+                      )}
+                      <div className="min-h-4 flex-1" aria-hidden="true" />
+                      <div className="flex items-center justify-between gap-2 border-t border-line pt-3">
+                        <span className="inline-flex min-w-0 items-center gap-1 text-sm text-muted">
+                          {where && (
+                            <>
+                              <Icon name="pin" className="size-4 shrink-0" />
+                              <span className="truncate">{where}</span>
+                            </>
+                          )}
+                        </span>
+                        <Link href={href} className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-brand underline-offset-4 hover:underline">
+                          {t.fiche.more}
+                          <Icon name="chevron" className="size-4 rtl:-scale-x-100" />
+                        </Link>
                       </div>
                     </li>
                   )

@@ -94,9 +94,17 @@ export type PartnerCard = {
   logo_media_id: string | null
   /** أوّل صورة — واجهة البطاقة */
   cover: string | null
+  /** صفحة الشركة (23/11/2026): سطر تحت الاسم، كلمات تعرّفها، أوقات العمل، ورابط خريطتها */
+  tagline: string | null
+  tags: string[]
+  opening_hours: string | null
+  maps_url: string | null
 }
 
-const DIRECTORY = 'supplier_id, ref, company_name, trade, presentation, governorate_code, address, website, phone, pack_code, featured, max_photos, max_articles, pack_sort, ends_on, is_free, specialties, experience_years, order_number, logo_media_id'
+/** فرعٌ من فروع الشريك: مقرّ ثانٍ، معرض، مخزن… */
+export type PartnerBranch = { id: string; label: string; address: string | null; governorate_code: string | null; phone: string | null; opening_hours: string | null; maps_url: string | null; sort: number }
+
+const DIRECTORY = 'supplier_id, ref, company_name, trade, presentation, governorate_code, address, website, phone, pack_code, featured, max_photos, max_articles, pack_sort, ends_on, is_free, specialties, experience_years, order_number, logo_media_id, tagline, tags, opening_hours, maps_url'
 
 async function withCovers(rows: Omit<PartnerCard, 'cover'>[]): Promise<PartnerCard[]> {
   if (rows.length === 0) return []
@@ -113,7 +121,7 @@ async function withCovers(rows: Omit<PartnerCard, 'cover'>[]): Promise<PartnerCa
     .order('created_at')
   const first = new Map<string, string>()
   for (const m of (data ?? []) as { id: string; supplier_id: string }[]) if (!first.has(m.supplier_id)) first.set(m.supplier_id, m.id)
-  return rows.map((r) => ({ ...r, cover: first.get(r.supplier_id) ?? null }))
+  return rows.map((r) => ({ ...r, tags: r.tags ?? [], cover: first.get(r.supplier_id) ?? null }))
 }
 
 /** الدليل العمومي: المميَّز أوّلاً، ثمّ الباك الأعلى، ثمّ الاسم */
@@ -129,12 +137,20 @@ export async function getDirectory(filter: { trade?: string; governorate?: strin
 export type PartnerMedia = { id: string; caption: string | null; sort: number }
 
 /** شريكٌ ظاهر للعموم، بمرجعه. غير الظاهر = غير موجود */
-export async function getVisiblePartner(ref: string): Promise<(PartnerCard & { media: PartnerMedia[] }) | null> {
+export async function getVisiblePartner(ref: string): Promise<(PartnerCard & { media: PartnerMedia[]; branches: PartnerBranch[] }) | null> {
   const { data } = await sb().from('partner_directory').select(DIRECTORY).eq('ref', ref).maybeSingle()
   if (!data) return null
   const row = data as unknown as Omit<PartnerCard, 'cover'>
-  const media = await getPartnerMedia(row.supplier_id, row.max_photos)
-  return { ...row, cover: media[0]?.id ?? null, media }
+  const [media, branches] = await Promise.all([getPartnerMedia(row.supplier_id, row.max_photos), getPartnerBranches(row.supplier_id)])
+  // هاتف الفرع يتبع هاتف الشريك: الباك الذي لا يُظهر رقمه لا يُظهر أرقام فروعه
+  const shown = row.phone ? branches : branches.map((b) => ({ ...b, phone: null }))
+  return { ...row, tags: row.tags ?? [], cover: media[0]?.id ?? null, media, branches: shown }
+}
+
+/** فروع الشريك، بترتيبها. للصفحة العمومية (بعد فحص الظهور) ولفضائه هو */
+export async function getPartnerBranches(supplierId: string): Promise<PartnerBranch[]> {
+  const { data } = await sb().from('partner_branches').select('id, label, address, governorate_code, phone, opening_hours, maps_url, sort').eq('supplier_id', supplierId).order('sort').order('created_at')
+  return (data ?? []) as PartnerBranch[]
 }
 
 /** صور الشريك (غير صور القطع). `limit`: ما يسمح به باكه — الزائد محفوظ ولا يُعرض */
