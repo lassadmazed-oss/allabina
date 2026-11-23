@@ -1,0 +1,171 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import AmountWords from '@/components/AmountWords'
+import PublicHeader from '@/components/PublicHeader'
+import { Banner, Field, Flash, btnGhost, btnGold, btnPrimary, inputCls } from '@/components/ui'
+import { requestQuoteAction } from '@/lib/actions/quotes'
+import { getSession } from '@/lib/auth'
+import { getCatalogueArticle } from '@/lib/choice-queries'
+import { articleSlug, refFromArticleSlug } from '@/lib/choices'
+import { formatMoney, ltr } from '@/lib/format'
+import { isUuid } from '@/lib/form'
+import { getDict, toLocale } from '@/lib/i18n'
+import { sb } from '@/lib/supabase'
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: getDict(toLocale((await params).locale)).cat.quote }
+}
+
+/** الرقم في الملخّص: أوّلو وآخرو برك — الرابط ينجم يتبعث لغير صاحبو */
+const maskPhone = (phone: string): string => (/^\d{8}$/.test(phone) ? `${phone.slice(0, 2)} ••• ${phone.slice(5)}` : '•••')
+
+/**
+ * «اطلب ديفي من اللَّبنة» على قطعة (المرحلة 5 من خطّة 21/11/2026). شاشة وحدها (قاعدتو: كلّ زرّ يحلّ شاشة،
+ * والنتيجة فوق): القطعة اللي يسأل عليها، اسمو ورقمو وشنوّة يحبّ. بعد البعث: «وصلنا طلبك» فوق وملخّص
+ * الطلب كاملاً. بلا حساب؛ رقمو يقعد عند اللَّبنة.
+ */
+export default async function QuotePage({ params, searchParams }: { params: Promise<{ locale: string; ref: string }>; searchParams: Promise<{ ok?: string; err?: string; demande?: string }> }) {
+  const { locale: rawLocale, ref: slug } = await params
+  const locale = toLocale(rawLocale)
+  const sp = await searchParams
+  const t = getDict(locale)
+  const k = t.cat
+  const ref = refFromArticleSlug(slug)
+  if (!ref) notFound()
+  const [session, article] = await Promise.all([getSession(), getCatalogueArticle(ref)])
+  if (!article) notFound()
+  const back = `/${locale}/choix/${articleSlug(article.ref)}`
+
+  // الطلب اللي تبعث توّا (نصف ساعة): ملخّصو يبان فوق. بلا معرّف صالح: «وصلنا» بلا تفاصيل
+  const sent = !!sp.demande
+  type Lead = { full_name: string; phone: string; message: string | null }
+  const readLead = async (id: string): Promise<Lead | null> => {
+    const since = new Date(Date.now() - 30 * 60_000).toISOString()
+    const { data } = await sb().from('partner_leads').select('full_name, phone, message').eq('id', id).eq('article_id', article.article_id).gte('created_at', since).maybeSingle()
+    return (data as Lead | null) ?? null
+  }
+  const lead = sp.demande && isUuid(sp.demande) ? await readLead(sp.demande) : null
+
+  const product = (
+    <div id="quote-product" className="flex items-start gap-3 rounded-2xl border border-line bg-surface p-3.5">
+      <span className="block size-20 shrink-0 overflow-hidden rounded-xl bg-surface-2">
+        {article.cover && (
+          // eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور
+          <img src={`/api/files/partner/${article.cover}`} alt={article.name} className="size-full object-cover" />
+        )}
+      </span>
+      <div className="min-w-0">
+        <p className="text-xs text-muted">{k.quoteAbout}</p>
+        <p className="display text-base leading-6 font-bold break-words text-brand">{article.name}</p>
+        <p className="text-xs text-ink-soft">
+          {t.choices.by} {article.company_name}
+        </p>
+        <p className="mt-1 text-sm">
+          <span className="num font-bold text-gold">{formatMoney(article.price, locale)}</span> <span className="text-xs text-muted">{t.choices.unit[article.quantity_mode]}</span>
+          <AmountWords amount={article.price} locale={locale} />
+        </p>
+      </div>
+    </div>
+  )
+
+  return (
+    <div className="min-h-dvh bg-canvas">
+      <PublicHeader locale={locale} t={t} session={session} path={`/choix/${articleSlug(article.ref)}/devis`} />
+
+      <main className="mx-auto max-w-2xl px-4 py-8 sm:py-10">
+        <Link href={back} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
+          {locale === 'ar' ? '→' : '←'} {article.name}
+        </Link>
+        <h1 className="display mt-3 text-2xl font-extrabold text-brand sm:text-3xl">{k.quote}</h1>
+
+        {sent ? (
+          <>
+            {/* ── النتيجة فوق، ثمّ الملخّص بكلّ التفاصيل ── */}
+            <div id="quote-result" className="mt-4">
+              <Banner tone="ok">
+                <span className="font-bold">{k.quoteSent}.</span> {k.quoteSentBody}
+              </Banner>
+            </div>
+            <section className="mt-4 rounded-2xl border border-line bg-surface p-4">
+              <h2 className="text-xs font-semibold text-muted">{k.quoteRecap}</h2>
+              <dl id="quote-recap" className="mt-2 grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[max-content_minmax(0,1fr)]">
+                <dt className="text-muted">{k.quoteProduct}</dt>
+                <dd className="min-w-0 font-semibold break-words text-ink">
+                  {article.name} <span className="num text-xs font-normal text-muted">{ltr(article.ref)}</span>
+                </dd>
+                <dt className="text-muted">{k.quoteCompany}</dt>
+                <dd className="min-w-0 break-words text-ink">{article.company_name}</dd>
+                <dt className="text-muted">{k.quotePrice}</dt>
+                <dd className="text-ink">
+                  <span className="num font-semibold">{formatMoney(article.price, locale)}</span> <span className="text-xs text-muted">{t.choices.unit[article.quantity_mode]}</span>
+                  <AmountWords amount={article.price} locale={locale} />
+                </dd>
+                {lead && (
+                  <>
+                    <dt className="text-muted">{k.quoteName}</dt>
+                    <dd className="min-w-0 break-words text-ink">{lead.full_name}</dd>
+                    <dt className="text-muted">{k.quotePhone}</dt>
+                    <dd className="num text-ink">{ltr(maskPhone(lead.phone))}</dd>
+                    {lead.message && lead.message.includes('\n') && (
+                      <>
+                        <dt className="text-muted">{k.quoteNote}</dt>
+                        <dd className="min-w-0 break-words whitespace-pre-line text-ink">{lead.message.slice(lead.message.indexOf('\n') + 1)}</dd>
+                      </>
+                    )}
+                  </>
+                )}
+              </dl>
+            </section>
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <Link href={`/${locale}/choix`} className={btnPrimary}>
+                {k.backToCatalogue}
+              </Link>
+              <span className="text-sm text-ink-soft">{k.wholeProject}</span>
+              <Link href={`/${locale}/commencer`} className={btnGold}>
+                {t.journey.title}
+              </Link>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="mt-1 text-sm leading-7 text-ink-soft">{k.quoteLede}</p>
+            <div className="mt-4">
+              <Flash ok={sp.ok} err={sp.err} t={t} />
+            </div>
+            {product}
+            <form action={requestQuoteAction} className="mt-4 grid gap-3 rounded-2xl border border-line bg-surface p-4">
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="article" value={articleSlug(article.ref)} />
+              {/* خانة لا يراها الإنسان: من ملأها روبوت */}
+              <div aria-hidden="true" className="hidden">
+                <label>
+                  Company URL
+                  <input name="company_url" tabIndex={-1} autoComplete="off" />
+                </label>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label={t.citizens.fullName}>
+                  <input id="quote-name" name="full_name" required minLength={2} maxLength={120} autoComplete="name" defaultValue={session?.kind === 'citizen' ? session.fullName : ''} className={inputCls} />
+                </Field>
+                <Field label={t.citizens.phone} hint={t.citizens.phoneHint}>
+                  <input id="quote-phone" name="phone" type="tel" dir="ltr" required inputMode="numeric" autoComplete="tel" className={inputCls} />
+                </Field>
+              </div>
+              <Field label={k.quoteMessage} optional={t.common.optional}>
+                <textarea id="quote-message" name="message" rows={4} maxLength={480} className={inputCls} />
+              </Field>
+              <div className="flex flex-wrap gap-2">
+                <button type="submit" className={`${btnPrimary} min-h-12 text-base`}>
+                  {k.quoteSend}
+                </button>
+                <Link href={back} className={btnGhost}>
+                  {t.common.back}
+                </Link>
+              </div>
+            </form>
+          </>
+        )}
+      </main>
+    </div>
+  )
+}

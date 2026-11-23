@@ -9,11 +9,12 @@ import { chooseArchitectAction, chooseArticleAction } from '@/lib/actions/board'
 import { sendPartnerLeadAction } from '@/lib/actions/partners'
 import { getSession } from '@/lib/auth'
 import { chosenIds, getMyDraft } from '@/lib/board-queries'
-import { byFamily, getCatalogue, getChoiceCategories } from '@/lib/choice-queries'
+import { byFamily, getCatalogue, getChoiceCategories, getPartnerMeta } from '@/lib/choice-queries'
 import { articleSlug } from '@/lib/choices'
 import { displayPhone } from '@/lib/citizens'
 import { formatMoney, formatNumber, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import Icon from '@/components/Icon'
 import { getPublishedModelsOf } from '@/lib/model-queries'
 import { getVisiblePartner } from '@/lib/partner-queries'
 import { LOAN_YEARS, leadKindOf, partnerSlug, refFromSlug } from '@/lib/partners'
@@ -61,6 +62,7 @@ export default async function PartnerPage({
     isCitizen && isArchitect ? getMyDraft(session.citizenId as string) : Promise.resolve(null),
   ])
   const articles = catalogue.slice(0, partner.max_articles)
+  const verified = (await getPartnerMeta([partner.supplier_id])).get(partner.supplier_id)?.verified ?? false
   const zone = nameOf(locale, governorates.find((g) => g.code === partner.governorate_code))
   const here = `/${locale}/partenaires/${partnerSlug(partner.ref)}`
   const about = designs.find((m) => m.slug === sp.modele) ?? null
@@ -85,8 +87,14 @@ export default async function PartnerPage({
                 <div className="flex flex-wrap items-center gap-2">
                   <Pill tone="blue">{p.trades[partner.trade]}</Pill>
                   {partner.featured && <Pill tone="gold">{p.featured}</Pill>}
+                  {verified && (
+                    <span id="partner-verified" title={t.cat.verifiedHint} className="inline-flex items-center gap-1 rounded-full bg-ok-soft px-2 py-0.5 text-xs font-bold text-ok">
+                      <Icon name="shield" className="size-3.5" />
+                      {t.cat.verified}
+                    </span>
+                  )}
                 </div>
-                <h1 className="display mt-1 text-2xl font-extrabold text-brand sm:text-3xl">{partner.company_name}</h1>
+                <h1 className="display mt-1 text-2xl font-extrabold break-words text-brand sm:text-3xl">{partner.company_name}</h1>
                 {zone !== '—' && <p className="mt-0.5 text-sm text-muted">{zone}</p>}
               </div>
             </div>
@@ -154,7 +162,12 @@ export default async function PartnerPage({
 
             {articles.length > 0 && (
               <section id="partner-articles" className="scroll-mt-4">
-                <h2 className="display mt-8 text-lg font-bold text-brand">{p.catalogue}</h2>
+                <div className="mt-8 flex flex-wrap items-end justify-between gap-2">
+                  <h2 className="display text-lg font-bold text-brand">{p.catalogue}</h2>
+                  <Link id="partner-catalogue-link" href={`/${locale}/choix?partenaire=${partnerSlug(partner.ref)}`} className="text-sm font-semibold text-brand underline underline-offset-4">
+                    {t.cat.itsCatalogue}
+                  </Link>
+                </div>
                 <p className="mt-1 text-xs text-muted">{t.sim.taxHt}</p>
                 {byFamily(articles).map(([family, list]) => (
                   <div key={family || 'others'} className="mt-4">
@@ -202,8 +215,9 @@ export default async function PartnerPage({
           </div>
 
           <aside id="contact" className="scroll-mt-4 rounded-2xl border border-line bg-surface p-5">
-            <h2 className="display text-lg font-bold text-brand">{kind === 'consultation' ? t.archi.consultTitle : kind === 'financing' ? t.bank.requestTitle : p.contactTitle}</h2>
-            <p className="mt-1 mb-4 text-xs leading-6 text-muted">{kind === 'consultation' ? t.archi.consultLede : kind === 'financing' ? t.bank.requestLede : p.contactLede}</p>
+            {/* المزوّد: «اطلب ديفي من اللَّبنة» (المرحلة 5، 21/11/2026) — الاتّصال يتعدّى من اللَّبنة */}
+            <h2 className="display text-lg font-bold text-brand">{kind === 'consultation' ? t.archi.consultTitle : kind === 'financing' ? t.bank.requestTitle : t.cat.quote}</h2>
+            <p className="mt-1 mb-4 text-xs leading-6 text-muted">{kind === 'consultation' ? t.archi.consultLede : kind === 'financing' ? t.bank.requestLede : t.cat.quoteLede}</p>
             <Flash ok={sp.ok} err={sp.err} t={t} />
 
             {isArchitect && (
@@ -295,7 +309,7 @@ export default async function PartnerPage({
                 <textarea id="lead-message" name="message" rows={3} maxLength={600} className={inputCls} />
               </Field>
               <button type="submit" className={btnPrimary}>
-                {kind === 'consultation' ? t.archi.consultSend : kind === 'financing' ? t.bank.send : p.send}
+                {kind === 'consultation' ? t.archi.consultSend : kind === 'financing' ? t.bank.send : t.cat.quoteSend}
               </button>
             </form>
             {kind === 'financing' && <p className="mt-3 text-xs leading-6 text-faint">{t.bank.notAdvice}</p>}

@@ -127,6 +127,12 @@ const PAGES = [
   ['/ar/modeles', { ...ALL_STAFF, fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
   ['/ar/admin/modeles', { ...only('direction', 'admin', 'finance', 'technique', 'commercial'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
   ['/ar/presentation', { direction: 'ok', fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
+  // الكاتالوج الجديد (المرحلة 5، 21/11/2026): الكاتالوج بترشيحه، الدليل، و«اطلب ديفي من اللَّبنة» — عمومية للجميع
+  ['/ar/choix', { direction: 'ok', fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
+  ['/ar/choix?categorie=peinture&tri=prix-asc&q=x', { direction: 'ok', anonyme: 'ok' }],
+  ['/ar/partenaires', { direction: 'ok', fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
+  ['/ar/partenaires?metier=peinture&zone=11', { direction: 'ok', anonyme: 'ok' }],
+  ['/ar/choix/art-99999/devis', { direction: '404', anonyme: '404' }],
   ['/ar/comment-ca-marche', { direction: 'ok', fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
   // متابعة الحضيرة: قائمة الحضائر لمن له صلاحية العمل فيها؛ أدوار الميدان لا تدخل غيرها
   ['/ar/admin/chantiers', { ...only('direction', 'admin', 'technique', 'ingenieur'), ...field('ok'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
