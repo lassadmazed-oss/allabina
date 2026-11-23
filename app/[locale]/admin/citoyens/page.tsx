@@ -17,7 +17,7 @@ type Row = {
   ref: string
   full_name: string
   phone: string
-  governorate_code: string
+  governorate_code: string | null
   created_at: string
   housing_requests: { id: string }[]
 }

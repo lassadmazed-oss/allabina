@@ -102,6 +102,8 @@ const PAGES = [
   ['/ar/admin/utilisateurs', { ...only('direction'), fournisseur: 'forbidden', anonyme: 'login' }],
   // الإيميلات (21/11/2026): كلّ دور وإيميلو والتجربة — لمن يسيّر الحسابات
   ['/ar/admin/emails', { ...only('direction'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+  // الرسائل القصيرة (23/11/2026): الدخول بكود SMS وإعداداته — لمن يسيّر الحسابات
+  ['/ar/admin/sms', { ...only('direction'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
   ['/ar/admin/journal', { ...only('direction', 'admin', 'finance'), fournisseur: 'forbidden', anonyme: 'login' }],
   ['/ar/fournisseur', { ...only(), fournisseur: 'ok', anonyme: 'login' }],
   ['/ar/fournisseur/produits', { ...only(), fournisseur: 'ok', anonyme: 'login' }],
@@ -143,6 +145,7 @@ const PAGES = [
   ['/ar/admin/depenses', field('forbidden')],
   ['/ar/admin/utilisateurs', field('forbidden')],
   ['/ar/admin/emails', field('forbidden')],
+  ['/ar/admin/sms', field('forbidden')],
   ['/ar/fournisseur', field('forbidden')],
   ['/ar/citoyen', field('forbidden')],
   // قصص النجاح عمومية

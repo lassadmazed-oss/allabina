@@ -5,6 +5,8 @@ import { AlreadyIn, DevLogin } from '@/components/AccountGate'
 import LoginForm from '@/components/LoginForm'
 import { getSession } from '@/lib/auth'
 import { devLoginEnabled } from '@/lib/dev-login'
+import { codeFlow } from '@/lib/phone-codes'
+import { clientDoor } from '@/lib/sms'
 import { getDict, toLocale } from '@/lib/i18n'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -34,6 +36,8 @@ export default async function LoginPage({
     )
   }
 
+  const withCode = (await codeFlow()) !== null
+
   return (
     <div className="grid min-h-dvh place-items-center bg-canvas px-4 py-10">
       <div className="w-full max-w-sm">
@@ -60,6 +64,13 @@ export default async function LoginPage({
             {t.auth.forgot}
           </Link>
         </p>
+        {withCode && (
+          <p className="mt-3 text-center text-sm">
+            <Link id="login-code" href={clientDoor(locale, typeof next === 'string' ? next : '', true)} className="font-semibold text-brand underline underline-offset-4">
+              {t.sms.withCode}
+            </Link>
+          </p>
+        )}
         <p className="mt-3 text-center text-sm text-muted">
           {t.auth.citizenNoAccount}{' '}
           <Link href={`/${locale}/citoyen/inscription${typeof next === 'string' ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-semibold text-brand underline underline-offset-4">

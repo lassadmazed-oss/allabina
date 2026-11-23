@@ -306,10 +306,18 @@ describe('دخول المواطن: رقم هاتف وكلمة سرّ، بلا SM
     }
   })
 
-  it('لا مكتبة رسائل ولا مزوّد SMS في المشروع', () => {
+  it('كود SMS (قرار 23/11/2026) يمرّ من وحدتنا وحدها: لا مكتبة رسائل، ولا كود يبعثه Supabase', () => {
+    // صاحب المشروع رجع للـSMS: «حتّى أنا نمشي في الـSMS … يخدم على WinSMS». الإرسال طلب HTTP من
+    // lib/phone-codes.ts (بحدوده وسجلّه)، لا مكتبة تُضاف؛ وكلمة السرّ تبقى باباً ثانياً لمن عنده واحدة
     const pkg = readFileSync('package.json', 'utf8')
     expect(pkg).not.toMatch(/twilio|winsms|vonage|messagebird|sms/i)
-    for (const f of walk('lib')) expect(readFileSync(f, 'utf8'), f).not.toMatch(/signInWithOtp|verifyOtp/)
+    for (const f of walk('lib')) {
+      const src = readFileSync(f, 'utf8')
+      // Supabase لا يبعث أكواداً بنفسه: لا مزوّد عنده، ولا حدود ولا سجلّ لنا عليه
+      expect(src, f).not.toMatch(/signInWithOtp/)
+      // والجلسة بعد التثبّت من كودنا تُفتح في مكان واحد
+      if (!f.replace(/\\/g, '/').endsWith('lib/phone-login.ts')) expect(src, f).not.toMatch(/verifyOtp/)
+    }
   })
 
   it('بعد الدخول: المواطن إلى فضائه أو المحاكي، لا إلى عنوان يُملى عليه', () => {
