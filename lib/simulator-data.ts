@@ -105,6 +105,29 @@ export async function runSimulation(
   return { ok: true, type: type as HousingType, stage, input, result, options, method, saving }
 }
 
+/**
+ * يحفظ في ملفّ صاحبها محاكاةً حُسبت هنا (runSimulation) — لا رقم من المتصفّح. يرجع معرّفها.
+ * بها يحمل المطلب ما حسبه صاحبه: المرحلة، الطريقة، الطوابق والتقدير («يوصللنا، نلقى أنا عامل رسمك وكذا»).
+ */
+export async function storeSimulation(citizenId: string, run: Extract<SimulationRun, { ok: true }>): Promise<string | null> {
+  const { data, error } = await sb()
+    .from('housing_simulations')
+    .insert({
+      citizen_id: citizenId,
+      housing_type: run.type,
+      area_m2: run.input.area,
+      floors: run.input.floors,
+      completion_stage: run.stage,
+      construction_method: run.method?.code ?? 'traditionnel',
+      options: run.input.choices,
+      result: run.result,
+      total: run.result.total,
+    })
+    .select('id')
+    .single()
+  return error || !data ? null : (data.id as string)
+}
+
 /** مدخلات المحاكي من عنوان الصفحة: `opt_<رمز>` لكلّ خيار */
 export function choicesFrom(source: Record<string, string | string[] | undefined> | FormData): Record<string, unknown> {
   const out: Record<string, unknown> = {}

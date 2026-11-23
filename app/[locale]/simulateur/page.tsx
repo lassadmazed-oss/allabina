@@ -4,7 +4,7 @@ import AmountWords from '@/components/AmountWords'
 import Icon, { type IconName } from '@/components/Icon'
 import JourneySteps from '@/components/JourneySteps'
 import PublicHeader from '@/components/PublicHeader'
-import { Banner, Card, Field, Flash, btnGhost, btnGold, btnPrimary, inputCls } from '@/components/ui'
+import { Banner, Card, Field, Flash, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { startChoicesAction } from '@/lib/actions/board'
 import { saveSimulationAction } from '@/lib/actions/citizen-portal'
 import { getSession } from '@/lib/auth'
@@ -44,7 +44,10 @@ const LENGTH_PRESETS = [20, 40, 60, 100, 150, 200, 380]
  *   2. المعطيات: نموذج النوع وحده.
  *   3. التقدير: في أعلى الشاشة، والنموذج لا يُعاد عرضه («عدّل المعطيات» يرجع إليه).
  *   4. الخطوة الجاية: زرّها تحت الرقم مباشرة وفي آخر الشاشة («كيفاش باش يدخل في الأكسيون؟») —
- *      الاختيارات للدار والمحلّ، و«ابعثلنا» للسور.
+ *      الاختيارات للمحلّ، و«ابعثلنا» للسور. والدار (23/11/2026): «شنوّة تحبّ تعمل توّا؟» — «ابعث مطلبك
+ *      توّا» أوّلاً، و«اختار التشطيبات قبل» اختيارية («ما نحبّش نختار تشطيبات، هي أوبسيون … ما
+ *      تخلّينيش ندور في سيركل فيسيو»). والتقدير للمرحلة اللي اختارها وحدها («طلبت الأشغال الكبرى،
+ *      تعطيني كان الأشغال الكبرى»)؛ المرحلة الأخرى رابط صغير لمن يحبّ يقارن.
  *
  * الدار كما كانت: أشغال كبرى ونصف جاهز، و«تشطيب كامل» من اختيارات صاحبها. السور بالمتر الطولي
  * (ثمنه من الإدارة؛ صفر = لا رقم). التهيئة بلا أشغال كبرى: كلفتها اختياراته، ومعه المعماري الداخلي.
@@ -63,6 +66,7 @@ export default async function SimulatorPage({
   const sp = await searchParams
   const t = getDict(locale)
   const w = t.works
+  const j = t.journey
   const [session, config, methods] = await Promise.all([getSession(), getSimulatorConfig(), getConstructionMethods()])
 
   // من يدير الإعدادات يعاين قبل النشر؛ غيره لا يرى رقماً قبله
@@ -142,24 +146,40 @@ export default async function SimulatorPage({
 
   // زرّ «الخطوة الجاية»: داره (أو محلّه) كما حسبها هنا تمشي معه للكاتالوج — الحريف في لوحته، والزائر
   // في متصفّحه حتّى يعمل حسابه. نفس الزرّ تحت الرقم وفي آخر الشاشة
-  const choicesButton = (fields: Record<string, string>, label: string, id: string) => (
+  const choicesButton = (fields: Record<string, string>, label: string, id: string, tone: 'gold' | 'quiet' = 'gold') => (
     <form action={startChoicesAction} className="grid sm:block">
       <input type="hidden" name="locale" value={locale} />
       {Object.entries(fields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
       <input type="hidden" name="then" value="choix" />
-      <button id={id} type="submit" className={`${btnGold} min-h-13 w-full gap-2 px-6 text-base sm:w-auto`}>
+      <button id={id} type="submit" className={`${tone === 'gold' ? btnGold : btnGhost} min-h-13 w-full gap-2 px-6 text-base sm:w-auto`}>
         {label}
         <Icon name="chevron" className="size-5 rtl:-scale-x-100" />
       </button>
     </form>
   )
   const houseFields: Record<string, string> = run?.ok
-    ? { housing_type: run.type, area_m2: String(run.input.area), floors: String(run.input.floors), ...(run.method ? { construction_method: run.method.code } : {}) }
+    ? { housing_type: run.type, area_m2: String(run.input.area), floors: String(run.input.floors), stage: run.stage, ...(run.method ? { construction_method: run.method.code } : {}) }
     : {}
   const shopFields: Record<string, string> = { work_kind: 'amenagement', space_kind: space, housing_type: 'autre', area_m2: String(surfaceValue ?? ''), floors: '1' }
   const clotureRequest = requestHref(`travaux=cloture&ml=${lengthValue}`)
+  // «ابعث مطلبك توّا» (23/11/2026): داره بمدخلات التقدير نفسها تمشي لشاشة «ابعثلنا» — الحريف مباشرة،
+  // والزائر يعمل حسابه ثمّ يصل إليها. لا اسم ولا رقم في العنوان: نوع الدار، مساحتها، طوابقها، المرحلة والطريقة
+  const houseSend = requestHref(`travaux=construction&${new URLSearchParams([...query].filter(([key]) => key !== 'kind')).toString()}`)
+  const sendButton = (id: string) => (
+    <Link id={id} href={citizen ? houseSend : viaSignup(houseSend)} className={`${btnGold} min-h-13 w-full gap-2 px-6 text-base sm:w-auto`}>
+      {j.sendNow}
+      <Icon name="chevron" className="size-5 rtl:-scale-x-100" />
+    </Link>
+  )
+  // المرحلة الأخرى لنفس الدار: رابط، لا رقم يُعرض بلا طلب
+  const otherStages = run?.ok ? stages.filter((x) => x !== run.stage) : []
+  const stageHref = (x: string) => {
+    const other = new URLSearchParams(query)
+    other.set('stage', x)
+    return `${path}?${other.toString()}#sim-steps`
+  }
 
   return (
     <div className="min-h-dvh bg-canvas">
@@ -421,42 +441,37 @@ export default async function SimulatorPage({
                 )}
 
                 {/*
-                  «كيفاش باش يدخل في الأكسيون؟» (21/11/2026): الخطوة الجاية تحت الرقم مباشرة، باسم ما يفعله.
-                  «قبل ما يختار … ما نجّموش نحسبو له الكو الكلّي»: التشطيبات من اختياراته، والمجموع في «مشروعي»
+                  «شنوّة تحبّ تعمل توّا؟» (23/11/2026) — تحت الرقم مباشرة. «ابعث مطلبك توّا» هي الخطوة الجاية:
+                  من حاجتو بالأشغال هذي وحدها يبعث ويتعدّى. «اختار التشطيبات قبل» اختيارية، ومنها زادة يوصل لـ«ابعثلنا».
                 */}
                 <div id="sim-finish" className="mt-4 rounded-2xl border-2 border-gold bg-gold-soft p-4 sm:p-5">
-                  <p className="text-xs font-bold text-gold">{t.journey.nextLabel}</p>
-                  <p className="display mt-0.5 text-lg font-extrabold text-brand-deep sm:text-xl">{t.journey.nextChoices}</p>
-                  <p className="mt-1 text-sm leading-7 text-ink-soft">{t.sim.finishBody}</p>
-                  <div className="mt-3">{choicesButton(houseFields, t.journey.nextChoices, 'sim-next')}</div>
-                  <p className="mt-2 text-xs leading-6 text-ink-soft">{t.sim.finishWhy}</p>
+                  <p className="display text-lg font-extrabold text-brand-deep sm:text-xl">{j.whatNow}</p>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <div id="sim-send-box" className="flex flex-col rounded-xl border border-gold bg-surface p-3.5">
+                      <p className="flex-1 text-sm leading-7 text-ink">{j.sendNowBody}</p>
+                      <div className="mt-3 grid sm:block">{session && !citizen ? <p className="text-xs text-muted">{t.sim.staffNote}</p> : sendButton('sim-send')}</div>
+                      {!session && <p className="mt-2 text-xs leading-6 text-muted">{j.recapLede}</p>}
+                    </div>
+                    <div id="sim-choices-box" className="flex flex-col rounded-xl border border-line bg-surface p-3.5">
+                      <p className="flex-1 text-sm leading-7 text-ink-soft">
+                        <span className="me-1.5 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-bold text-ink-soft">{t.common.optional}</span>
+                        {j.choicesFirstBody}
+                      </p>
+                      <div className="mt-3">{choicesButton(houseFields, j.choicesFirst, 'sim-next', 'quiet')}</div>
+                    </div>
+                  </div>
                 </div>
 
-                {/* «نجّم نشوف لحدّ الأشغال الكبرى قدّاش تتكلّف لي»: المراحل الثلاث لنفس المشروع */}
-                <div className="mt-4 border-t border-line pt-4">
-                  <p className="text-xs font-semibold text-muted">{t.sim.ladderTitle}</p>
-                  <ol id="sim-stages" className="mt-2 grid gap-2">
-                    {run.result.stages
-                      .filter((x) => stages.includes(x.stage))
-                      .map((x) => (
-                        <li key={x.stage} className={`rounded-xl border px-3 py-2.5 ${x.stage === run.stage ? 'border-gold bg-gold-soft' : 'border-line bg-surface'}`}>
-                          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                            <span className="text-sm font-bold text-brand">
-                              {t.sim.stages[x.stage].name}
-                              {x.stage === run.stage && <span className="ms-2 rounded-full bg-brand px-2 py-0.5 text-[11px] font-semibold text-white">{t.sim.yourChoice}</span>}
-                            </span>
-                            <span className="text-sm font-semibold text-ink">
-                              {t.sim.between} <span className="num">{formatMoney(x.low, locale)}</span>
-                              <AmountWords amount={x.low} locale={locale} className="mb-1" />
-                              {t.sim.and} <span className="num">{formatMoney(x.high, locale)}</span>
-                              <AmountWords amount={x.high} locale={locale} />
-                            </span>
-                          </div>
-                          <p className="mt-0.5 text-xs text-muted">{t.sim.stages[x.stage].hint}</p>
-                        </li>
-                      ))}
-                  </ol>
-                </div>
+                {/* «طلبت الأشغال الكبرى، تعطيني كان الأشغال الكبرى»: المرحلة الأخرى لا تُعرض؛ من يحبّ يقارن يفتحها */}
+                {otherStages.length > 0 && (
+                  <p id="sim-other-stage" className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                    {otherStages.map((x) => (
+                      <Link key={x} href={stageHref(x)} className="font-semibold text-brand underline underline-offset-4">
+                        {(j.otherStage as Record<string, string>)[x]}
+                      </Link>
+                    ))}
+                  </p>
+                )}
 
                 <p className="mt-4 text-xs font-semibold text-muted">{t.sim.detailTitle}</p>
                 <dl className="mt-2 grid gap-1.5 text-sm">
@@ -514,7 +529,7 @@ export default async function SimulatorPage({
 
                 <p className="mt-4 rounded-lg bg-surface-2 px-3 py-2 text-xs leading-6 text-ink-soft">{t.sim.disclaimer}</p>
 
-                {/* ── «transmettre son projet à AL LABINA pour étude technique» (§6.3) ── */}
+                {/* ── الحفظ في ملفّه: للحريف وحده. البعث («ابعث مطلبك توّا») زرّه فوق وفي آخر الشاشة ── */}
                 <div className="mt-4">
                   {citizen ? (
                     <form action={saveSimulationAction} className="flex flex-wrap gap-2">
@@ -522,27 +537,18 @@ export default async function SimulatorPage({
                       {[...query.entries()].map(([key, value]) => (
                         <input key={key} type="hidden" name={key} value={value} />
                       ))}
-                      <button type="submit" name="then" value="request" className={btnPrimary}>
-                        {t.sim.sendProject}
-                      </button>
-                      <button type="submit" name="then" value="" className={btnGhost}>
+                      <button id="sim-save" type="submit" name="then" value="" className={`${btnGhost} ${btnSmall}`}>
                         {t.sim.save}
                       </button>
                     </form>
                   ) : session ? (
                     <p className="text-xs text-muted">{t.sim.staffNote}</p>
                   ) : (
-                    <>
-                      <p className="mb-2 text-xs text-muted">{t.sim.loginToSave}</p>
-                      <div className="flex flex-wrap gap-2">
-                        <Link href={`/${locale}/citoyen/inscription?next=${encodeURIComponent(back)}`} className={btnPrimary}>
-                          {t.home.citizenSignup}
-                        </Link>
-                        <Link href={`/${locale}/connexion?next=${encodeURIComponent(back)}`} className={btnGhost}>
-                          {t.common.login}
-                        </Link>
-                      </div>
-                    </>
+                    <p className="text-xs">
+                      <Link id="sim-login" href={`/${locale}/connexion?next=${encodeURIComponent(back)}`} className="font-semibold text-brand underline underline-offset-4">
+                        {j.haveAccount}
+                      </Link>
+                    </p>
                   )}
                 </div>
               </Card>
@@ -626,17 +632,25 @@ export default async function SimulatorPage({
             )}
 
             {/*
-              آخر الشاشة: الخطوة الجاية أوّلاً — من نزل إلى هنا لا يلقى «عدّل» و«نوع آخر» وحدهما.
-              للدار وحدها: شاشتها طويلة (المراحل، التفصيل). السور والمحلّ بطاقتهما قصيرة والزرّ فيها ظاهر
+              آخر الشاشة: من نزل إلى هنا يلقى الخطوة الجاية — «ابعث مطلبك توّا»، ثمّ «اختار التشطيبات قبل» —
+              و«عدّل المعطيات» و«نوع آخر» رابطان صغيران تحتهما، لا زرّان يردّانه للوراء وحدهما.
+              للدار وحدها: شاشتها طويلة (التفصيل). السور والمحلّ بطاقتهما قصيرة والزرّ فيها ظاهر
             */}
-            <div id="sim-actions" className="grid gap-2 sm:flex sm:flex-wrap sm:items-center">
-              {kind === 'construction' && run?.ok && choicesButton(houseFields, t.journey.nextChoices, 'sim-next-bottom')}
-              <Link href={editHref} className={`${btnGhost} min-h-12`}>
-                {w.edit}
-              </Link>
-              <Link href={start} className={`${btnGhost} min-h-12`}>
-                {w.otherKind}
-              </Link>
+            <div id="sim-actions" className="grid gap-3">
+              {kind === 'construction' && run?.ok && (
+                <div className="grid gap-2 sm:flex sm:flex-wrap sm:items-center">
+                  {!(session && !citizen) && sendButton('sim-send-bottom')}
+                  {choicesButton(houseFields, j.choicesFirst, 'sim-next-bottom', 'quiet')}
+                </div>
+              )}
+              <p className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                <Link id="sim-edit" href={editHref} className="font-semibold text-brand underline underline-offset-4">
+                  {w.edit}
+                </Link>
+                <Link id="sim-other-kind" href={start} className="font-semibold text-brand underline underline-offset-4">
+                  {w.otherKind}
+                </Link>
+              </p>
             </div>
           </section>
         )}

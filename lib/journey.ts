@@ -12,7 +12,7 @@
  */
 
 import { isHousingType } from '@/lib/citizens'
-import { AREA_MAX, AREA_MIN, FLOORS_MAX } from '@/lib/simulator'
+import { AREA_MAX, AREA_MIN, FLOORS_MAX, PUBLIC_STAGES } from '@/lib/simulator'
 import { isPlanWorkKind, isSpaceKind } from '@/lib/work-kinds'
 
 export const JOURNEY_STEPS = ['project', 'data', 'estimate', 'recap', 'choices', 'send'] as const
@@ -34,7 +34,15 @@ export type CarriedProject = {
   /** رمز طريقة البناء كما كُتب؛ صلاحيته تُفحص عند الاستعمال (pickMethod) */
   construction_method: string
   space_kind: string | null
+  /**
+   * المرحلة اللي اختارها في التقدير (الأشغال الكبرى، نصف جاهز) — «طلبت الأشغال الكبرى، تعطيني كان الأشغال
+   * الكبرى» (23/11/2026): تمشي معاه حتّى «ابعثلنا». فارغة لمن لم يمرّ بالتقدير، وللمحلّ.
+   */
+  stage: string
 }
+
+/** مرحلة معروضة في المحاكي، وإلّا فارغ: «تشطيب كامل» وما لا يُعرف لا يُحمل */
+export const publicStage = (v: unknown): string => (typeof v === 'string' && (PUBLIC_STAGES as readonly string[]).includes(v) ? v : '')
 
 const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '')
 
@@ -58,6 +66,7 @@ export function cleanCarried(input: Record<string, unknown>): CarriedProject | n
     floors: type === 'duplex' ? Math.max(2, floorsRaw) : floorsRaw,
     construction_method: /^[a-z0-9_-]{1,40}$/.test(method) ? method : '',
     space_kind: shop ? space : null,
+    stage: shop ? '' : publicStage(text(input.stage)),
   }
 }
 
@@ -74,9 +83,25 @@ export function decodeCarried(raw: string | undefined | null): CarriedProject | 
 }
 
 /** عنوان تقدير هذا المشروع في المحاكي (بعد «/simulateur?») — يرجع إليه من الكاتالوج */
-export function simulatorQuery(project: Pick<CarriedProject, 'work_kind' | 'housing_type' | 'area_m2' | 'floors' | 'space_kind'> & { construction_method?: string | null }): string {
+export function simulatorQuery(
+  project: Pick<CarriedProject, 'work_kind' | 'housing_type' | 'area_m2' | 'floors' | 'space_kind'> & { construction_method?: string | null; stage?: string | null; completion_stage?: string | null }
+): string {
   if (project.work_kind === 'amenagement') return new URLSearchParams({ kind: 'amenagement', espace: project.space_kind ?? '', surface: String(project.area_m2) }).toString()
   const query = new URLSearchParams({ kind: 'construction', type: project.housing_type, area: String(project.area_m2), floors: String(project.floors) })
   if (project.construction_method) query.set('method', project.construction_method)
+  // المرحلة اللي اختارها: من الكعكة (stage) أو من لوحته (completion_stage). بلاها المحاكي يحسب أتمّ مرحلة
+  const stage = publicStage(project.stage ?? project.completion_stage)
+  if (stage) query.set('stage', stage)
   return query.toString()
+}
+
+/**
+ * عنوان «ابعثلنا» بنفس المشروع (بعد «/citoyen/demandes/nouvelle?») — بلا ما يتعدّى على التشطيبات
+ * (23/11/2026). نفس أسماء المحاكي: شاشة «ابعثلنا» تعيد الحساب على الخادم وتعرض نفس التقدير.
+ */
+export function sendQuery(project: Parameters<typeof simulatorQuery>[0]): string {
+  if (project.work_kind === 'amenagement') return new URLSearchParams({ travaux: 'amenagement', espace: project.space_kind ?? '', surface: String(project.area_m2) }).toString()
+  const query = new URLSearchParams(simulatorQuery(project))
+  query.delete('kind')
+  return `travaux=construction&${query.toString()}`
 }

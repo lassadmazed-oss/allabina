@@ -86,14 +86,17 @@ describe('شريط الخطوات نفسه في المسار كلّه', () => {
 
 describe('«كيفاش باش يدخل في الأكسيون؟» — الخطوة الجاية بعد التقدير', () => {
   it('الزرّ تحت الرقم مباشرة وفي آخر الشاشة، باسم ما يفعله', () => {
-    const house = SIM.slice(SIM.indexOf('<p id="sim-range"'), SIM.indexOf('<ol id="sim-stages"'))
-    expect(house).toContain("{choicesButton(houseFields, t.journey.nextChoices, 'sim-next')}")
-    expect(house).toContain('{t.journey.nextLabel}')
+    // 23/11/2026: «ابعث مطلبك توّا» هي الخطوة الجاية، و«اختار التشطيبات قبل» اختيارية (tests/envoi-direct.test.ts)
+    const house = SIM.slice(SIM.indexOf('<p id="sim-range"'), SIM.indexOf('{t.sim.detailTitle}'))
+    expect(house).toContain("sendButton('sim-send')")
+    expect(house).toContain("{choicesButton(houseFields, j.choicesFirst, 'sim-next', 'quiet')}")
+    expect(house.indexOf("sendButton('sim-send')")).toBeLessThan(house.indexOf("'sim-next'"))
     const bottom = SIM.slice(SIM.indexOf('<div id="sim-actions"'))
-    // الخطوة الجاية قبل «عدّل المعطيات» و«نوع آخر»
-    expect(bottom.indexOf("'sim-next-bottom'")).toBeGreaterThan(0)
+    // الخطوة الجاية قبل «عدّل المعطيات» و«نوع آخر» — وهما رابطان صغيران، لا زرّان يردّانه للوراء وحدهما
+    expect(bottom.indexOf("'sim-send-bottom'")).toBeGreaterThan(0)
+    expect(bottom.indexOf("'sim-send-bottom'")).toBeLessThan(bottom.indexOf("'sim-next-bottom'"))
     expect(bottom.indexOf("'sim-next-bottom'")).toBeLessThan(bottom.indexOf('{w.edit}'))
-    expect(bottom).toContain('<Link href={start} className={`${btnGhost} min-h-12`}>')
+    expect(bottom).toContain('<Link id="sim-other-kind" href={start} className="font-semibold text-brand underline underline-offset-4">')
     // الكلمة اختارها صاحب المشروع (21/11/2026): «اختار التشطيبات» — على الزرّ، في الشريط، وفي طريق الصفحة الأولى
     expect(ar.journey.nextChoices).toBe('اختار التشطيبات')
     expect(ar.journey.steps.choices).toBe('التشطيبات')
@@ -113,11 +116,11 @@ describe('«كيفاش باش يدخل في الأكسيون؟» — الخطو�
 
 describe('دار الزائر لا تضيع بين التقدير والاختيارات', () => {
   it('ما يُحمل: نفس حدود لوحة «مشروعي»', () => {
-    expect(cleanCarried({ housing_type: 'maison', area_m2: '120', floors: '1', construction_method: 'bloc' })).toEqual({ work_kind: 'construction', housing_type: 'maison', area_m2: 120, floors: 1, construction_method: 'bloc', space_kind: null })
+    expect(cleanCarried({ housing_type: 'maison', area_m2: '120', floors: '1', construction_method: 'bloc' })).toEqual({ work_kind: 'construction', housing_type: 'maison', area_m2: 120, floors: 1, construction_method: 'bloc', space_kind: null, stage: '' })
     // الدوبلكس طابقان على الأقلّ
     expect(cleanCarried({ housing_type: 'duplex', area_m2: '180', floors: '1' })?.floors).toBe(2)
     // تهيئة محلّ: نوعه 'autre'، طابق واحد، ونوع المحلّ واجب
-    expect(cleanCarried({ work_kind: 'amenagement', space_kind: 'cafe', housing_type: 'villa', area_m2: '90', floors: '4' })).toEqual({ work_kind: 'amenagement', housing_type: 'autre', area_m2: 90, floors: 1, construction_method: '', space_kind: 'cafe' })
+    expect(cleanCarried({ work_kind: 'amenagement', space_kind: 'cafe', housing_type: 'villa', area_m2: '90', floors: '4' })).toEqual({ work_kind: 'amenagement', housing_type: 'autre', area_m2: 90, floors: 1, construction_method: '', space_kind: 'cafe', stage: '' })
     expect(cleanCarried({ work_kind: 'amenagement', space_kind: 'x', area_m2: '90' })).toBeNull()
     // ما لا يصلح لا يُحمل
     expect(cleanCarried({ housing_type: 'chateau', area_m2: '120', floors: '1' })).toBeNull()
@@ -130,7 +133,7 @@ describe('دار الزائر لا تضيع بين التقدير والاختي
     const project = cleanCarried({ housing_type: 'villa', area_m2: '220', floors: '2', construction_method: 'traditionnel' })
     expect(project).not.toBeNull()
     expect(decodeCarried(encodeCarried(project!))).toEqual(project)
-    expect(Object.keys(project!).sort()).toEqual(['area_m2', 'construction_method', 'floors', 'housing_type', 'space_kind', 'work_kind'])
+    expect(Object.keys(project!).sort()).toEqual(['area_m2', 'construction_method', 'floors', 'housing_type', 'space_kind', 'stage', 'work_kind'])
     for (const junk of [undefined, '', 'x', '[]', '{"housing_type":"maison","area_m2":-5,"floors":1}', 'a'.repeat(500)]) expect(decodeCarried(junk), String(junk)).toBeNull()
     const carry = read('lib/journey-carry.ts')
     expect(carry).toContain("{ httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: THIRTY_DAYS }")

@@ -17,6 +17,7 @@ import { APPLICATION_DOCUMENT_KINDS, FAMILY_FINANCE_FILE, displayPhone, isDecisi
 import { sizeLabel } from '@/lib/files'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
+import { getConstructionMethods } from '@/lib/construction-queries'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import BoardView from '@/components/BoardView'
 import { boardToEstimateAction } from '@/lib/actions/board-admin'
@@ -68,7 +69,7 @@ export default async function HousingRequestPage({
     sb()
       .from('housing_requests')
       .select(
-        '*, citizens(id, ref, full_name, phone, user_id), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), decider:users!housing_requests_decided_by_fkey(full_name), projects(id, ref, name), housing_simulations(area_m2, floors, result), housing_offers(id, ref, title_ar, title_fr), house_models(id, ref, title_ar, title_fr), architect:suppliers!housing_requests_architect_id_fkey(ref, company_name)'
+        '*, citizens(id, ref, full_name, phone, user_id), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), decider:users!housing_requests_decided_by_fkey(full_name), projects(id, ref, name), housing_simulations(area_m2, floors, result, completion_stage, construction_method), housing_offers(id, ref, title_ar, title_fr), house_models(id, ref, title_ar, title_fr), architect:suppliers!housing_requests_architect_id_fkey(ref, company_name)'
       )
       .eq('id', id)
       .maybeSingle(),
@@ -90,7 +91,10 @@ export default async function HousingRequestPage({
   const citizen = request.citizens as unknown as { id: string; ref: string; full_name: string; phone: string; user_id: string | null }
   const project = request.projects as unknown as { id: string; ref: string; name: string } | null
   // محاكاة أرفقها المواطن بمطلبه (§6.3): ما حسبه هو — تقدير، لا ديفي
-  const simulation = request.housing_simulations as unknown as { area_m2: number; floors: number; result: { low?: number; high?: number } } | null
+  const simulation = request.housing_simulations as unknown as { area_m2: number; floors: number; result: { low?: number; high?: number }; completion_stage: string | null; construction_method: string | null } | null
+  // ما طلبه في التقدير (23/11/2026: «يوصللنا، نلقى أنا عامل رسمك وكذا»): المرحلة والطريقة — محاكاة قديمة بلا مرحلة لا تعرضهما
+  const stageName = simulation?.completion_stage ? ((t.sim.stages as Record<string, { name: string }>)[simulation.completion_stage]?.name ?? '') : ''
+  const simulationMethod = simulation?.completion_stage ? ((await getConstructionMethods(false)).find((m) => m.code === simulation.construction_method) ?? null) : null
   const offer = request.housing_offers as unknown as { id: string; ref: string; title_ar: string; title_fr: string } | null
   const model = request.house_models as unknown as { id: string; ref: string; title_ar: string; title_fr: string } | null
   const history = (historyData ?? []) as unknown as History[]
@@ -182,6 +186,24 @@ export default async function HousingRequestPage({
                 <div>
                   <dt className="text-xs text-muted">{t.works.hasPlan}</dt>
                   <dd className="font-semibold">{request.has_plan ? t.works.planYes : t.works.planNo}</dd>
+                </div>
+              )}
+              {request.has_architect !== null && request.has_architect !== undefined && (
+                <div>
+                  <dt className="text-xs text-muted">{t.journey.hasArchitect}</dt>
+                  <dd className="font-semibold">{request.has_architect ? t.journey.architectYes : t.journey.architectNo}</dd>
+                </div>
+              )}
+              {stageName && (
+                <div>
+                  <dt className="text-xs text-muted">{t.journey.stageWanted}</dt>
+                  <dd className="font-semibold text-brand">{stageName}</dd>
+                </div>
+              )}
+              {simulationMethod && (
+                <div>
+                  <dt className="text-xs text-muted">{t.build.label}</dt>
+                  <dd className="font-semibold">{nameOf(locale, simulationMethod)}</dd>
                 </div>
               )}
               {request.architect && (

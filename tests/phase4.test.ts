@@ -235,7 +235,7 @@ describe('المحاكي لا يُري المواطن رقماً قبل النش
     expect(page).toContain('id="sim-finish"')
     // مسار واحد (21/11/2026): نفس الزرّ للحريف (لوحته) وللزائر (متصفّحه إلى أن يعمل حسابه)
     expect(page).toContain('<form action={startChoicesAction} className="grid sm:block">')
-    expect(page).toContain('{ housing_type: run.type, area_m2: String(run.input.area), floors: String(run.input.floors), ...(run.method ? { construction_method: run.method.code } : {}) }')
+    expect(page).toContain('{ housing_type: run.type, area_m2: String(run.input.area), floors: String(run.input.floors), stage: run.stage, ...(run.method ? { construction_method: run.method.code } : {}) }')
     expect(page).toContain('<input type="hidden" name="then" value="choix" />')
     // العودة بعد الحفظ: الكاتالوج أو اللوحة — لا عنوان من النموذج
     const boardActions = readFileSync('lib/actions/board.ts', 'utf8')
@@ -243,8 +243,8 @@ describe('المحاكي لا يُري المواطن رقماً قبل النش
     expect(boardActions).toContain("if (session?.kind === 'citizen') return saveBoardAction(form)")
     for (const dict of [ar, fr]) {
       expect(dict.journey.nextLabel && dict.journey.nextChoices).toBeTruthy()
-      expect(dict.sim.finishBody).toBeTruthy()
-      expect(dict.sim.finishWhy).toBeTruthy()
+      // 23/11/2026: «ابعث مطلبك توّا» أوّلاً، و«اختار التشطيبات قبل» اختيارية — كلّ واحدة بشرحها
+      expect(dict.journey.sendNowBody && dict.journey.choicesFirstBody).toBeTruthy()
     }
     // ما يُعرض مجموعاً في المحاكي هو تقدير المرحلة، لا الكلفة الكلّية للدار
     expect(ar.sim.total).toContain('المرحلة')

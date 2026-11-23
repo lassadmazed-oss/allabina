@@ -13,12 +13,16 @@ import { pickMethod } from '@/lib/construction'
 import { getConstructionMethods } from '@/lib/construction-queries'
 import { cleanQuantity, defaultQuantity } from '@/lib/choices'
 import { isHousingType } from '@/lib/citizens'
-import { isUuid, str, withFlash } from '@/lib/form'
+import { parseDecimal } from '@/lib/format'
+import { isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
-import { cleanCarried } from '@/lib/journey'
+import { cleanCarried, publicStage } from '@/lib/journey'
 import { clearCarried, readCarried, writeCarried } from '@/lib/journey-carry'
 import { AREA_MAX, AREA_MIN, FLOORS_MAX } from '@/lib/simulator'
+import { answerColumns, attachPlan, readPlanAnswers } from '@/lib/request-answers'
+import { runSimulation, storeSimulation } from '@/lib/simulator-data'
 import { sb } from '@/lib/supabase'
+import { BUDGET_MAX } from '@/lib/work-kinds'
 import { flushNotificationEmails } from '@/lib/notify-emails'
 
 /**
@@ -55,6 +59,7 @@ async function ensureDraft(citizenId: string): Promise<BoardProject | null> {
         space_kind: carried.space_kind,
         details_confirmed: true,
         ...(method ? { construction_method: method.code } : {}),
+        ...(carried.stage ? { completion_stage: carried.stage } : {}),
       }
     : { ...BASKET_DEFAULTS, details_confirmed: false }
   const { error } = await sb().from('client_projects').insert({ ...start, citizen_id: citizenId })
@@ -81,6 +86,7 @@ export async function startChoicesAction(form: FormData): Promise<void> {
       area_m2: str(form, 'area_m2'),
       floors: str(form, 'floors'),
       construction_method: str(form, 'construction_method'),
+      stage: str(form, 'stage'),
     })
     if (project) await writeCarried(project)
   }
@@ -117,6 +123,8 @@ export async function saveBoardAction(form: FormData): Promise<void> {
 
   // طريقة البناء: رمز طريقة مفعَّلة، وإلّا التقليدي
   const method = pickMethod(await getConstructionMethods(), str(form, 'construction_method'))
+  // المرحلة اللي اختارها في التقدير (23/11/2026): تُكتب كي تصل من المحاكي؛ نموذج اللوحة لا يحملها، فلا يمحوها
+  const stage = shop ? '' : publicStage(str(form, 'stage'))
   const payload = {
     housing_type: type,
     area_m2: Math.round(area * 100) / 100,
@@ -125,6 +133,7 @@ export async function saveBoardAction(form: FormData): Promise<void> {
     space_kind: shop ? spaceKind : null,
     details_confirmed: true,
     ...(method ? { construction_method: method.code } : {}),
+    ...(stage ? { completion_stage: stage } : {}),
     ...(modelId ? { model_id: model } : {}),
   }
   const draft = await getMyDraft(session.citizenId)
@@ -213,6 +222,10 @@ export async function chooseArchitectAction(form: FormData): Promise<void> {
 /**
  * «ابعث مشروعي للَّبنة»: يُفتح مطلبٌ عادي (نفس دالّة القاعدة التي يفتح بها أيّ مطلب)،
  * تُنسخ اللوحة كما رآها الحريف، وتتجمّد. «اللَّبنة هي اللي تعمل الإكزيكيسيون».
+ *
+ * الدار (23/11/2026) تُبعث من شاشة «ابعثلنا»: وين الأرض، «عندك بلان؟ عندك معماري؟»، وقدّاش عنده —
+ * وتُبعث ولو بلا تشطيبات («ما نحبّش نختار تشطيبات، هي أوبسيون»). والمرحلة اللي اختارها في التقدير
+ * تمشي مع المطلب بتقديرها. المحلّ كما كان: من لوحته، وبقطعة واحدة على الأقلّ (كلفته اختياراته).
  */
 export async function sendBoardAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
@@ -223,12 +236,32 @@ export async function sendBoardAction(form: FormData): Promise<void> {
 
   const board = await getMyBoard(session.citizenId)
   if (!board || board.project.status !== 'draft') redirect(withFlash(page, 'err', board ? 'project_sent_already' : 'project_missing'))
-  if (!board.lines.some((l) => l.available)) redirect(withFlash(page, 'err', 'project_empty'))
+  const house = board.project.work_kind !== 'amenagement'
+  // التهيئة كلفتها اختياراته: بلا قطعة لا شيء يُبعث. الدار تُبعث ولو بلا تشطيبات
+  if (!house) {
+    if (!board.lines.some((l) => l.available)) redirect(withFlash(page, 'err', 'project_empty'))
+  }
   // الديفي يُبنى على دار صاحبها، لا على مساحة مقترحة
   if (!board.project.details_confirmed) redirect(withFlash(page, 'err', 'details_required'))
 
+  // الدار: أجوبته من شاشة «ابعثلنا» — والخطأ يرجع إليها
+  const sendPage = `/${locale}/citoyen/demandes/nouvelle?travaux=construction&projet=1`
+  const asked = house ? await readPlanAnswers(form, { architect: true }) : null
+  if (asked && !asked.ok) redirect(withFlash(sendPage, 'err', asked.error))
+  const answers = asked ? asked.answers : null
+  const budgetRaw = house ? str(form, 'budget_amount') : ''
+  const budget = budgetRaw ? parseDecimal(budgetRaw) : null
+  if (budgetRaw && (budget === null || budget < 0 || budget > BUDGET_MAX)) redirect(withFlash(sendPage, 'err', 'amount_invalid'))
+
+  // الولاية: ما كتبه في «ابعثلنا»، وإلّا ولاية ملفّه
   const { data: citizen } = await sb().from('citizens').select('governorate_code').eq('id', session.citizenId).maybeSingle()
-  if (!citizen?.governorate_code) redirect(withFlash(`/${locale}/citoyen/profil`, 'err', 'zone_required'))
+  const governorate = (house ? str(form, 'governorate_code') : '') || citizen?.governorate_code || ''
+  if (!governorate) redirect(withFlash(house ? sendPage : `/${locale}/citoyen/profil`, 'err', 'zone_required'))
+
+  // المرحلة اللي اختارها في التقدير: تقديرها يُعاد حسابه هنا ويُرفق بالمطلب. بلاها (لوحة فُتحت من الكاتالوج): لا تقدير يُخمَّن
+  const stage = house ? publicStage(board.project.completion_stage) : ''
+  const run = stage ? await runSimulation({ type: board.project.housing_type, stage, area: board.project.area_m2, floors: board.project.floors, choices: {}, method: board.project.construction_method }) : null
+  const estimateId = run?.ok ? await storeSimulation(session.citizenId, run) : null
 
   // ما رآه يوم البعث: القطع المعروضة وحدها، بأثمان اليوم
   const snapshot: BoardSnapshot = {
@@ -244,13 +277,26 @@ export async function sendBoardAction(form: FormData): Promise<void> {
   const { data: requestId, error } = await sb().rpc('create_housing_request', {
     p_citizen: session.citizenId,
     p_type: board.project.housing_type,
-    p_gov: citizen.governorate_code,
+    p_gov: governorate,
     p_area: board.project.area_m2,
     p_level: null,
-    p_description: null,
+    p_description: house ? opt(form, 'description') : null,
     p_actor: session.userId,
   })
-  if (error || !requestId) redirect(withFlash(page, 'err', 'generic'))
+  if (error || !requestId) redirect(withFlash(house ? sendPage : page, 'err', 'generic'))
+  if (house) {
+    await sb()
+      .from('housing_requests')
+      .update({
+        floors: board.project.floors,
+        ...(answers ? answerColumns(answers) : {}),
+        ...(budget !== null ? { budget_amount: budget } : {}),
+        ...(estimateId ? { simulation_id: estimateId } : {}),
+      })
+      .eq('id', requestId)
+      .eq('citizen_id', session.citizenId)
+    await attachPlan(String(requestId), answers?.plan ?? null, session.userId)
+  }
   if (board.project.model_id) await sb().from('housing_requests').update({ model_id: board.project.model_id }).eq('id', requestId).eq('citizen_id', session.citizenId)
   // تهيئة محلّ: المطلب يقولها، بنوع المحلّ
   if (board.project.work_kind === 'amenagement') await sb().from('housing_requests').update({ work_kind: 'amenagement', space_kind: board.project.space_kind }).eq('id', requestId).eq('citizen_id', session.citizenId)

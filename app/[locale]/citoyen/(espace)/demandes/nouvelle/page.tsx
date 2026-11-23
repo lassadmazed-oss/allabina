@@ -1,15 +1,20 @@
 import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
 import Icon, { type IconName } from '@/components/Icon'
+import JourneySteps from '@/components/JourneySteps'
 import { Card, Field, Flash, PageHeader, btnGhost, btnGold, inputCls } from '@/components/ui'
+import { sendBoardAction } from '@/lib/actions/board'
 import { depositRequestAction } from '@/lib/actions/citizen-portal'
 import { requireCitizen } from '@/lib/auth'
+import { getMyBoard } from '@/lib/board-queries'
 import { HOUSING_TYPES } from '@/lib/citizens'
-import { formatMoney, parseDecimal } from '@/lib/format'
+import { formatMoney, formatNumber, formatQuantity, parseDecimal } from '@/lib/format'
 import { getDirectory } from '@/lib/partner-queries'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { journeySteps, publicStage, simulatorQuery } from '@/lib/journey'
 import { getGovernorates } from '@/lib/queries'
+import { choicesFrom, runSimulation } from '@/lib/simulator-data'
 import { sb } from '@/lib/supabase'
 import {
   AMENAGEMENT_AREA,
@@ -46,33 +51,26 @@ const decimal = (n: number | null | undefined) => (n ? String(Number(n)).replace
  *
  * مسار الحريف (20/11/2026): ومن «ابدأ مشروعك» (?travaux=immeuble&gov=…&budget=…&plan=oui) — أشغال على
  * البلان: عمارة، مصنع، توسعة، بناء موجود. يرفع البلان أو يختار معمارياً. و«قدّاش عندك للبداية؟» لكلّ نوع.
+ *
+ * «ابعثلنا» للدار (23/11/2026): «يبعثلنا المطلب هذاك يوصللنا، نلقى أنا عامل رسمك وكذا … قولولو: عندك بلان؟
+ * عندك أرشيتكت؟». من التقدير مباشرة (?travaux=construction&type=…&area=…&floors=…&stage=…&method=… — نفس
+ * أسماء المحاكي، ويُعاد الحساب هنا) أو من «مشروعي» (?projet=1، باختياراته أو بلاها): مشروعه ملخَّص فوق،
+ * وتحته وين الأرض، البلان، المعماري، وقدّاش عنده. بناء الدار من أيّ باب يُسأل نفس السؤالين.
  */
 export default async function NewRequestPage({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{
-    simulation?: string
-    offre?: string
-    modele?: string
-    travaux?: string
-    ml?: string
-    espace?: string
-    surface?: string
-    gov?: string
-    ville?: string
-    etages?: string
-    budget?: string
-    plan?: string
-    ok?: string
-    err?: string
-  }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const locale = toLocale((await params).locale)
-  const sp = await searchParams
+  // simulation، offre، modele، travaux، ml، espace، surface، gov، ville، etages، budget، plan، projet —
+  // ومن التقدير: type، area، floors، stage، method و`opt_<رمز>`. قيمة مكرّرة في العنوان لا تُقرأ
+  const sp: Record<string, string | undefined> = Object.fromEntries(Object.entries(await searchParams).map(([key, value]) => [key, typeof value === 'string' ? value : undefined]))
   const t = getDict(locale)
   const w = t.works
+  const j = t.journey
   const session = await requireCitizen(locale)
   const base = `/${locale}/citoyen`
   const page = `${base}/demandes/nouvelle`
@@ -95,12 +93,53 @@ export default async function NewRequestPage({
       ? sb().from('housing_offers').select('id, title_ar, title_fr, housing_type, governorate_code, area_m2, finishing_level_code').eq('id', offerId).eq('status', 'published').maybeSingle()
       : Promise.resolve({ data: null }),
     modelId ? sb().from('house_models').select('id, title_ar, title_fr, housing_type, area_m2').eq('id', modelId).eq('status', 'published').maybeSingle() : Promise.resolve({ data: null }),
-    // على البلان: معماري من الدليل يعمل البلان والتصوّر
-    planKind ? getDirectory({ trade: 'architecte' }) : Promise.resolve([]),
+    // على البلان، ولبناء الدار: معماري من الدليل يعمل البلان والتصوّر
+    planKind || kind === 'construction' ? getDirectory({ trade: 'architecte' }) : Promise.resolve([]),
   ])
   const model = modelData as { id: string; title_ar: string; title_fr: string; housing_type: string; area_m2: number } | null
   const simulation = simulationData as Simulation | null
   const offer = offerData as { id: string; title_ar: string; title_fr: string; housing_type: string; governorate_code: string; area_m2: number | null; finishing_level_code: string | null } | null
+
+  // ── «ابعثلنا» للدار: من «مشروعي» (لوحته قيد التحضير، بداره المؤكَّدة) أو من التقدير مباشرة
+  const plain = kind === 'construction' && !simulationId && !offerId && !modelId
+  const board = plain && sp.projet === '1' ? await getMyBoard(session.citizenId) : null
+  const draft = board && board.project.status === 'draft' && board.project.details_confirmed && board.project.work_kind === 'construction' ? board : null
+  // التقدير يُعاد حسابه هنا من إعدادات اليوم: لوحته بالمرحلة اللي اختارها، أو مدخلات المحاكي كما وصلت في العنوان
+  const boardStage = draft ? publicStage(draft.project.completion_stage) : ''
+  const run = draft
+    ? boardStage
+      ? await runSimulation({ type: draft.project.housing_type, stage: boardStage, area: draft.project.area_m2, floors: draft.project.floors, choices: {}, method: draft.project.construction_method })
+      : null
+    : plain && sp.area
+      ? await runSimulation({ type: sp.type, stage: sp.stage, area: sp.area, floors: sp.floors, choices: choicesFrom(sp), method: sp.method })
+      : null
+  const estimate = run?.ok ? run : null
+  // مسار «ابدأ مشروعك»: مشروعه ملخَّص فوق، ونوعه ومساحته لا يُسأل عنهما مرّة أخرى
+  const guided = !!draft || !!estimate
+  const house = draft
+    ? { type: draft.project.housing_type as string, area: draft.project.area_m2, floors: draft.project.floors, method: draft.method, stage: boardStage }
+    : estimate
+      ? { type: estimate.type as string, area: estimate.input.area, floors: estimate.input.floors, method: estimate.method, stage: estimate.stage as string }
+      : null
+  // مدخلات التقدير كما حُسبت: تمشي في النموذج (ويُعاد الحساب عند البعث)، وبها يرجع للمحاكي
+  const estimateFields: [string, string][] =
+    estimate && !draft
+      ? [
+          ['type', estimate.type],
+          ['area', String(estimate.input.area)],
+          ['floors', String(estimate.input.floors)],
+          ['stage', estimate.stage],
+          ...(estimate.method ? ([['method', estimate.method.code]] as [string, string][]) : []),
+          ...Object.entries(estimate.input.choices).map(([code, value]): [string, string] => [`opt_${code}`, String(value)]),
+        ]
+      : []
+  const simulator = draft
+    ? `/${locale}/simulateur?${simulatorQuery(draft.project)}`
+    : estimate
+      ? `/${locale}/simulateur?${new URLSearchParams([['kind', 'construction'], ...estimateFields]).toString()}`
+      : ''
+  const lines = draft ? draft.lines.filter((l) => l.available) : []
+  const floorLabel = (n: number) => (n === 1 ? t.sim.floorGround : `${t.sim.floorPlus} ${n - 1}`)
 
   // ما جاء من المحاكي، إن كان صالحاً
   const ml = sp.ml ? parseDecimal(sp.ml) : null
@@ -138,6 +177,59 @@ export default async function NewRequestPage({
       </Field>
     </div>
   )
+  const radioCls = 'flex items-center gap-3 rounded-xl border border-line p-3 has-[:checked]:border-brand has-[:checked]:bg-brand-soft'
+  // المعماري اللي اختارو في لوحته يبقى مختاراً في القائمة؛ يبدّلو ولّا يخلّيها للفريق
+  const chosenArchitect = draft?.project.architect_id && architects.some((a) => a.supplier_id === draft.project.architect_id) ? draft.project.architect_id : ''
+  // «عندك بلان؟ عندك معماري؟» (23/11/2026) — لكلّ مطلب بناء دار، قبل ما يبعث
+  const houseQuestions = (
+    <>
+      <h2 id="nr-plan-title" className="display border-t border-line pt-4 text-base font-bold text-brand sm:col-span-2">{j.planTitle}</h2>
+      <fieldset id="nr-has-plan" className="sm:col-span-2">
+        <legend className="mb-2 text-sm font-semibold text-ink">{w.hasPlan}</legend>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {(['oui', 'non'] as const).map((v) => (
+            <label key={v} className={radioCls}>
+              <input type="radio" name="has_plan" value={v} required defaultChecked={planAnswer === v} className="accent-brand" />
+              <span className="text-sm font-semibold">{v === 'oui' ? w.planYes : w.planNo}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className="sm:col-span-2">
+        <Field label={w.planFile} hint={w.planFileHint} optional={t.common.optional}>
+          <input id="nr-plan" name="plan_file" type="file" accept="application/pdf,image/jpeg,image/png" className={inputCls} />
+        </Field>
+      </div>
+      <fieldset id="nr-has-architect" className="sm:col-span-2">
+        <legend className="mb-2 text-sm font-semibold text-ink">{j.hasArchitect}</legend>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {(['oui', 'non'] as const).map((v) => (
+            <label key={v} className={radioCls}>
+              <input type="radio" name="has_architect" value={v} required defaultChecked={v === 'non' && chosenArchitect !== ''} className="accent-brand" />
+              <span className="text-sm font-semibold">{v === 'oui' ? j.architectYes : j.architectNo}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className="sm:col-span-2">
+        <Field label={j.pickArchitect} hint={j.pickArchitectHint} optional={t.common.optional}>
+          <select id="nr-architect" name="architect_id" defaultValue={chosenArchitect} className={inputCls}>
+            <option value="">{j.teamProposes}</option>
+            {architects.map((a) => (
+              <option key={a.supplier_id} value={a.supplier_id}>
+                {a.company_name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <p className="mt-2 text-sm">
+          <Link href={`/${locale}/architectes`} target="_blank" className="font-semibold text-brand underline underline-offset-4">
+            {w.seeArchitects}
+          </Link>
+        </p>
+      </div>
+    </>
+  )
   const submit = (label: string) => (
     <div className="sm:col-span-2">
       <button type="submit" className={`${btnGold} min-h-12 w-full sm:w-auto`}>
@@ -155,18 +247,66 @@ export default async function NewRequestPage({
             ? t.nav.newRequest
             : planKind
               ? `${t.nav.newRequest} · ${w.planKinds[planKind]}`
-              : kind === 'construction'
+              : guided
+                ? j.sendTitle
+                : kind === 'construction'
                 ? `${t.citizens.newRequest} · ${w.kinds[kind as WorkKind]}`
                 : `${t.nav.newRequest} · ${w.kinds[kind as WorkKind]}`
         }
-        lede={t.space.requestNewLede}
+        lede={guided ? j.sendLede : t.space.requestNewLede}
         action={
-          <Link href={kind && !simulationId && !offerId && !modelId ? page : base} className={btnGhost}>
+          <Link href={draft ? `${base}/projet` : estimate ? `${simulator}#sim-steps` : kind && !simulationId && !offerId && !modelId ? page : base} className={btnGhost}>
             {t.common.back}
           </Link>
         }
       />
+      {/* آخر خطوة في «ابدأ مشروعك»: نفس الشريط، وما سبق يُرجع إليه بضغطة */}
+      {guided && (
+        <JourneySteps
+          t={t}
+          className="mb-4"
+          steps={journeySteps('construction')}
+          current="send"
+          hrefs={{ project: `/${locale}/commencer`, data: `${simulator}&edit=1#sim-steps`, estimate: `${simulator}#sim-steps`, choices: draft ? `/${locale}/choix` : null }}
+        />
+      )}
       <Flash ok={sp.ok} err={sp.err} t={t} />
+
+      {/* ── مشروعه كما حسبه: في أعلى الشاشة، قبل الأسئلة ── */}
+      {guided && house && (
+        <div id="send-recap" className="mb-4">
+          <Card title={j.yourProject} className="border-gold-light">
+            <p className="text-sm leading-7 font-semibold text-ink">
+              {(t.requests.types as Record<string, string>)[house.type]} · <span className="num">{formatQuantity(house.area)}</span> {t.projects.squareMeters} · <span className="num">{floorLabel(house.floors)}</span>
+              {house.method && ` · ${nameOf(locale, house.method)}`}
+              {house.stage && ` · ${(t.sim.stages as Record<string, { name: string }>)[house.stage].name}`}
+            </p>
+            {estimate && (
+              <p id="send-estimate" className="mt-2 text-sm text-ink-soft">
+                {t.sim.total}: {t.sim.between} <span className="num font-semibold text-brand">{formatMoney(estimate.result.low, locale)}</span>
+                <AmountWords amount={estimate.result.low} locale={locale} className="mb-1" />
+                {t.sim.and} <span className="num font-semibold text-brand">{formatMoney(estimate.result.high, locale)}</span>
+                <AmountWords amount={estimate.result.high} locale={locale} />
+              </p>
+            )}
+            {lines.length > 0 && draft ? (
+              <p id="send-choices" className="mt-2 text-sm text-ink-soft">
+                {j.withChoices}: <span className="num font-semibold text-ink">{formatNumber(lines.length)}</span> {j.pieces} · <span className="num font-semibold text-brand">{formatMoney(draft.totals.choices, locale)}</span>
+                <AmountWords amount={draft.totals.choices} locale={locale} />
+              </p>
+            ) : (
+              <p id="send-no-finishes" className="mt-2 text-sm text-ink-soft">
+                {j.noFinishes}
+              </p>
+            )}
+            <p className="mt-3 text-sm">
+              <Link href={draft ? `${base}/projet` : `${simulator}&edit=1#sim-steps`} className="font-semibold text-brand underline underline-offset-4">
+                {j.change}
+              </Link>
+            </p>
+          </Card>
+        </div>
+      )}
 
       {/* ── 1. النوع ── */}
       {kind === null && (
@@ -211,9 +351,14 @@ export default async function NewRequestPage({
       {/* ── 2. نموذج النوع ── */}
       {kind === 'construction' && (
         <Card>
-          <form action={depositRequestAction} className="grid gap-4 sm:grid-cols-2">
+          <form id="nr-house" action={draft ? sendBoardAction : depositRequestAction} className="grid gap-4 sm:grid-cols-2">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="work_kind" value="construction" />
+            {/* من التقدير: مدخلاته تمشي معه، والخادم يعيد الحساب ويرفق تقديره بالمطلب */}
+            {estimateFields.length > 0 && <input type="hidden" name="from_estimate" value="1" />}
+            {estimateFields.map(([name, value]) => (
+              <input key={name} type="hidden" name={name} value={value} />
+            ))}
             {simulation && <input type="hidden" name="simulation_id" value={simulation.id} />}
             {offer && <input type="hidden" name="offer_id" value={offer.id} />}
             {model && <input type="hidden" name="model_id" value={model.id} />}
@@ -240,32 +385,42 @@ export default async function NewRequestPage({
               </p>
             )}
 
-            <Field label={t.requests.housingType}>
-              <select id="nr-type" name="housing_type" required defaultValue={simulation?.housing_type ?? offer?.housing_type ?? model?.housing_type ?? 'maison'} className={inputCls}>
-                {HOUSING_TYPES.map((x) => (
-                  <option key={x} value={x}>
-                    {t.requests.types[x]}
-                  </option>
-                ))}
-              </select>
-            </Field>
+            {/* من «ابدأ مشروعك» نوعه ومساحته فوق في الملخّص: لا يُسأل عنهما مرّتين */}
+            {!guided && (
+              <>
+                <Field label={t.requests.housingType}>
+                  <select id="nr-type" name="housing_type" required defaultValue={simulation?.housing_type ?? offer?.housing_type ?? model?.housing_type ?? 'maison'} className={inputCls}>
+                    {HOUSING_TYPES.map((x) => (
+                      <option key={x} value={x}>
+                        {t.requests.types[x]}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label={t.requests.area} optional={t.common.optional} hint={t.projects.areaHint}>
+                  <input
+                    id="nr-area"
+                    name="desired_area_m2"
+                    inputMode="decimal"
+                    dir="ltr"
+                    placeholder="120"
+                    defaultValue={simulation ? decimal(simulation.area_m2) : offer?.area_m2 ? decimal(offer.area_m2) : model ? decimal(model.area_m2) : ''}
+                    className={inputCls}
+                  />
+                </Field>
+              </>
+            )}
+            {guided && <h2 className="display text-base font-bold text-brand sm:col-span-2">{j.whereTitle}</h2>}
             {governorateField}
-            <Field label={t.requests.area} optional={t.common.optional} hint={t.projects.areaHint}>
-              <input
-                id="nr-area"
-                name="desired_area_m2"
-                inputMode="decimal"
-                dir="ltr"
-                placeholder="120"
-                defaultValue={simulation ? decimal(simulation.area_m2) : offer?.area_m2 ? decimal(offer.area_m2) : model ? decimal(model.area_m2) : ''}
-                className={inputCls}
-              />
+            <Field label={w.city} hint={w.cityHint} optional={t.common.optional}>
+              <input id="nr-city" name="city" maxLength={120} defaultValue={sp.ville ?? ''} className={inputCls} />
             </Field>
+            {houseQuestions}
             {/* «اقتصادي / متوسّط / رفيع» لم يعد يُسأل عنه المواطن (18/11/2026). عرضٌ له مستوى يحمله إلى المطلب بلا سؤال */}
             {offer?.finishing_level_code && <input type="hidden" name="finishing_level_code" value={offer.finishing_level_code} />}
             {budgetField}
             {descriptionField}
-            {submit(w.depositConstruction)}
+            {submit(guided ? j.sendSubmit : w.depositConstruction)}
           </form>
         </Card>
       )}

@@ -63,7 +63,7 @@ export default async function CitizenSignupPage({
         </div>
         <p className="mt-4 text-center text-sm text-muted">
           {t.space.haveAccount}{' '}
-          <Link href={`/${locale}/connexion`} className="font-semibold text-brand underline underline-offset-4">
+          <Link href={`/${locale}/connexion?next=${encodeURIComponent(next)}`} className="font-semibold text-brand underline underline-offset-4">
             {t.common.login}
           </Link>
           {' · '}

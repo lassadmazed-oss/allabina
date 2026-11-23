@@ -1,0 +1,202 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { ar } from '@/lib/i18n/ar'
+import { fr } from '@/lib/i18n/fr'
+import { cleanCarried, decodeCarried, encodeCarried, publicStage, sendQuery, simulatorQuery } from '@/lib/journey'
+import { PUBLIC_STAGES } from '@/lib/simulator'
+
+/**
+ * «ابعث مطلبك توّا» — صاحب المشروع، 23/11/2026، بعد ما جرّب المسار بنفسو:
+ *
+ * «اخترت الأشغال الكبرى … خرجلي معها زيادة نصّ جاهز. ما فهمتش علاش وأنا ما طلبتش نصّ جاهز … طلبت الأشغال
+ * الكبرى، تعطيني كان الأشغال الكبرى» · «نلقى لوطة: اختار التشطيبات، عدّل المعطيات ولا نوع آخر … أنا حاجتي
+ * كان باش نبني جروزيفر، ما نحبّش نختار تشطيبات، هي أوبسيون … ما فمّاش ليتاب اللي من بعدها، ترجّعني برّا،
+ * تخلّيني ندور في سيركل فيسيو» · «يبعثلنا المطلب هذاك يوصللنا، نلقى أنا عامل رسمك وكذا … قولولو: عندك
+ * بلان؟ عندك أرشيتكت؟».
+ */
+
+const read = (file: string) => readFileSync(file, 'utf8')
+const SIM = read('app/[locale]/simulateur/page.tsx')
+const FORM = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx')
+const PORTAL = read('lib/actions/citizen-portal.ts')
+const BOARD = read('lib/actions/board.ts')
+const ANSWERS = read('lib/request-answers.ts')
+const MINE = read('app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx')
+const ADMIN = read('app/[locale]/admin/demandes/[id]/page.tsx')
+const PROJECT = read('app/[locale]/citoyen/(espace)/projet/page.tsx')
+const CATALOGUE = read('app/[locale]/choix/page.tsx')
+const SQL = read('supabase/migrations/20261218090000_envoi_direct.sql')
+
+const deposit = PORTAL.slice(PORTAL.indexOf('export async function depositRequestAction('), PORTAL.indexOf('export async function uploadMyDocumentAction('))
+const send = BOARD.slice(BOARD.indexOf('export async function sendBoardAction('))
+
+describe('«طلبت الأشغال الكبرى، تعطيني كان الأشغال الكبرى»', () => {
+  it('شاشة التقدير لا تعرض سلّم المراحل: المرحلة الأخرى رابط لمن يحبّ يقارن', () => {
+    expect(SIM).not.toContain('id="sim-stages"')
+    expect(SIM).not.toContain('t.sim.ladderTitle')
+    expect(SIM).not.toContain('t.sim.yourChoice')
+    expect(SIM).toContain('const otherStages = run?.ok ? stages.filter((x) => x !== run.stage) : []')
+    expect(SIM).toContain('<p id="sim-other-stage"')
+    // الرابط يحمل نفس الدار بالمرحلة الأخرى، ولا رقم يُكتب فيه
+    expect(SIM).toContain("other.set('stage', x)")
+    const link = SIM.slice(SIM.indexOf('<p id="sim-other-stage"'), SIM.indexOf('{t.sim.detailTitle}'))
+    expect(link).not.toContain('formatMoney(')
+    for (const dict of [ar, fr]) for (const stage of PUBLIC_STAGES) expect(dict.journey.otherStage[stage], stage).toBeTruthy()
+  })
+})
+
+describe('«ما تخلّينيش ندور في سيركل فيسيو»: بعد التقدير يبعث ويتعدّى', () => {
+  it('«ابعث مطلبك توّا» أوّلاً، و«اختار التشطيبات قبل» اختيارية', () => {
+    const next = SIM.slice(SIM.indexOf('<div id="sim-finish"'), SIM.indexOf('<p id="sim-other-stage"'))
+    expect(next).toContain('{j.whatNow}')
+    expect(next.indexOf('id="sim-send-box"')).toBeLessThan(next.indexOf('id="sim-choices-box"'))
+    expect(next).toContain('{t.common.optional}')
+    expect(ar.journey.sendNow).toBe('ابعث مطلبك توّا')
+    expect(ar.journey.choicesFirst).toBe('اختار التشطيبات قبل')
+    expect(ar.journey.whatNow).toBe('شنوّة تحبّ تعمل توّا؟')
+  })
+
+  it('الحريف يمشي مباشرة لشاشة «ابعثلنا»، والزائر يعمل حسابه ثمّ يصل إليها — بنفس مدخلات التقدير', () => {
+    expect(SIM).toContain("const houseSend = requestHref(`travaux=construction&${new URLSearchParams([...query].filter(([key]) => key !== 'kind')).toString()}`)")
+    expect(SIM).toContain('<Link id={id} href={citizen ? houseSend : viaSignup(houseSend)}')
+    // الموظّف يشوف المحاكي كما يراه الحريف: لا يبعث باسم حريف
+    expect(SIM).toContain("{session && !citizen ? <p className=\"text-xs text-muted\">{t.sim.staffNote}</p> : sendButton('sim-send')}")
+    expect(SIM).toContain("{!(session && !citizen) && sendButton('sim-send-bottom')}")
+    // لا اسم ولا رقم في العنوان: مدخلات المحاكي وحدها
+    expect(sendQuery({ work_kind: 'construction', housing_type: 'maison', area_m2: 120, floors: 1, construction_method: 'bloc', space_kind: null, stage: 'gros_oeuvre' })).toBe('travaux=construction&type=maison&area=120&floors=1&method=bloc&stage=gros_oeuvre')
+    expect(sendQuery({ work_kind: 'amenagement', housing_type: 'autre', area_m2: 90, floors: 1, space_kind: 'cafe' })).toBe('travaux=amenagement&espace=cafe&surface=90')
+  })
+
+  it('من الكاتالوج زادة: «ابعث مطلبك» ديما موجودة، للحريف وللزائر', () => {
+    expect(CATALOGUE).toContain('<Link id="journey-send" href={sendHref}')
+    expect(CATALOGUE).toContain(': `/${locale}/citoyen/inscription?next=${encodeURIComponent(sendTarget)}`')
+    expect(CATALOGUE).toContain('{j.choicesOptional}')
+    // من عنده حساب لا يضيّع مشروعه في صفحة التسجيل
+    expect(read('app/[locale]/citoyen/inscription/page.tsx')).toContain('href={`/${locale}/connexion?next=${encodeURIComponent(next)}`}')
+  })
+})
+
+describe('المرحلة اللي اختارها تمشي معاه حتّى «ابعثلنا»', () => {
+  it('الكعكة واللوحة يحملانها — وما لا يُعرض في المحاكي لا يُحمل', () => {
+    expect(publicStage('gros_oeuvre')).toBe('gros_oeuvre')
+    expect(publicStage('semi_fini')).toBe('semi_fini')
+    for (const junk of ['fini', '', 'x', null, undefined, 3]) expect(publicStage(junk), String(junk)).toBe('')
+    const carried = cleanCarried({ housing_type: 'maison', area_m2: '120', floors: '1', construction_method: 'bloc', stage: 'gros_oeuvre' })
+    expect(carried?.stage).toBe('gros_oeuvre')
+    expect(decodeCarried(encodeCarried(carried!))).toEqual(carried)
+    expect(cleanCarried({ housing_type: 'maison', area_m2: '120', floors: '1', stage: 'fini' })?.stage).toBe('')
+    // المحلّ بلا أشغال كبرى: لا مرحلة
+    expect(cleanCarried({ work_kind: 'amenagement', space_kind: 'cafe', area_m2: '90', stage: 'gros_oeuvre' })?.stage).toBe('')
+    // كعكة قديمة بلا مرحلة تبقى صالحة
+    expect(decodeCarried('{"work_kind":"construction","housing_type":"maison","area_m2":120,"floors":1,"construction_method":"","space_kind":null}')?.stage).toBe('')
+  })
+
+  it('رابط التقدير يرجّعه لنفس المرحلة: من الكعكة أو من لوحته', () => {
+    const house = { work_kind: 'construction' as const, housing_type: 'maison', area_m2: 120, floors: 1, space_kind: null }
+    expect(simulatorQuery({ ...house, stage: 'gros_oeuvre' })).toBe('kind=construction&type=maison&area=120&floors=1&stage=gros_oeuvre')
+    expect(simulatorQuery({ ...house, completion_stage: 'semi_fini' })).toBe('kind=construction&type=maison&area=120&floors=1&stage=semi_fini')
+    expect(simulatorQuery({ ...house, completion_stage: null })).toBe('kind=construction&type=maison&area=120&floors=1')
+  })
+
+  it('من المحاكي للوحة: الزرّ يحملها، والعمليات تكتبها بعد الفحص', () => {
+    expect(SIM).toContain('stage: run.stage,')
+    expect(BOARD).toContain("stage: str(form, 'stage'),")
+    expect(BOARD).toContain("const stage = shop ? '' : publicStage(str(form, 'stage'))")
+    expect(BOARD).toContain('...(stage ? { completion_stage: stage } : {}),')
+    expect(BOARD).toContain('...(carried.stage ? { completion_stage: carried.stage } : {}),')
+    expect(read('lib/board-queries.ts')).toContain('work_kind, space_kind, completion_stage, model_id,')
+  })
+})
+
+describe('شاشة «ابعثلنا»: مشروعه فوق، ثمّ «عندك بلان؟ عندك معماري؟»', () => {
+  it('مشروعه ملخَّص في أعلى الشاشة قبل الأسئلة، والتقدير يُعاد حسابه على الخادم', () => {
+    expect(FORM.indexOf('<div id="send-recap"')).toBeGreaterThan(0)
+    expect(FORM.indexOf('<div id="send-recap"')).toBeLessThan(FORM.indexOf('<form id="nr-house"'))
+    expect(FORM).toContain('await runSimulation({ type: sp.type, stage: sp.stage, area: sp.area, floors: sp.floors, choices: choicesFrom(sp), method: sp.method })')
+    expect(FORM).toContain('current="send"')
+    // نوع الدار ومساحتها لا يُسأل عنهما مرّتين
+    expect(FORM).toContain('{!guided && (')
+    expect(FORM).toContain('{j.noFinishes}')
+  })
+
+  it('السؤالان واجبان، والبلان والمعماري من القائمة اختياريان', () => {
+    const questions = FORM.slice(FORM.indexOf('const houseQuestions = ('), FORM.indexOf('const submit = (label: string) => ('))
+    expect(questions).toContain('<input type="radio" name="has_plan" value={v} required')
+    expect(questions).toContain('<input type="radio" name="has_architect" value={v} required')
+    expect(questions).toContain('name="plan_file"')
+    expect(questions).toContain('<option value="">{j.teamProposes}</option>')
+    expect(questions).not.toMatch(/name="architect_id"[^>]*required/)
+    expect(ar.journey.hasArchitect).toBe('عندك معماري؟')
+    expect(ar.journey.architectNo).toBe('لا، نحبّ معماري من اللَّبنة')
+    for (const dict of [ar, fr]) expect(dict.err.architect_required).toBeTruthy()
+  })
+
+  it('نموذج واحد للدار: من «مشروعي» يبعث اللوحة، وغيره يودع المطلب', () => {
+    expect(FORM).toContain('<form id="nr-house" action={draft ? sendBoardAction : depositRequestAction}')
+    expect(FORM).toContain("const board = plain && sp.projet === '1' ? await getMyBoard(session.citizenId) : null")
+    // لوحته تُقرأ من الجلسة: لا معرّف مشروع في العنوان ولا في النموذج
+    expect(FORM).not.toMatch(/name="(project_id|citizen_id)"/)
+  })
+})
+
+describe('البعث: ما يوصل للفريق هو ما حسبه الخادم', () => {
+  it('من التقدير: الحساب يُعاد، والتقدير يُحفظ ويُرفق بالمطلب — لا مجموع من النموذج', () => {
+    expect(deposit).toContain("const fromEstimate = workKind === 'construction' && str(form, 'from_estimate') === '1' && !simulationId && !offerId && !modelId")
+    expect(deposit).toContain('const run = fromEstimate ? await runSimulation(')
+    expect(deposit).toContain('const estimateId = run ? await storeSimulation(session.citizenId, run) : null')
+    expect(deposit).toContain('...(simulationId || estimateId ? { simulation_id: simulationId || estimateId } : {}),')
+    expect(deposit).not.toMatch(/(form\.get|str\(form, )'(total|result|low|high)'/)
+    // الخطأ يرجّعه لنفس الشاشة بنفس التقدير
+    expect(deposit).toContain("ESTIMATE_INPUTS.includes(key) || key.startsWith('opt_')")
+    // النوع والمساحة من الحساب، لا من خانة
+    expect(deposit).toContain("const type = shopOrFence ? 'autre' : run ? run.type : str(form, 'housing_type')")
+  })
+
+  it('من عنده معماريه: ما بقي مختاراً في القائمة لا يُربط، فلا يوصل طلب اتّصال لمعماري ما طلبوش', () => {
+    expect(ANSWERS).toContain("const architectId = architectAnswer === 'oui' ? '' : str(form, 'architect_id')")
+    expect(ANSWERS).toContain("if (ask.architect && architectAnswer !== 'oui' && architectAnswer !== 'non') return { ok: false, error: 'architect_required' }")
+    expect(ANSWERS).toContain("import 'server-only'")
+  })
+
+  it('«مشروعي»: الدار تُبعث ولو بلا تشطيبات، بنفس الأسئلة؛ والمحلّ بقطعة على الأقلّ', () => {
+    expect(send).toContain("const house = board.project.work_kind !== 'amenagement'")
+    expect(send).toMatch(/if \(!house\) \{\s*if \(!board\.lines\.some\(\(l\) => l\.available\)\) redirect\(withFlash\(page, 'err', 'project_empty'\)\)/)
+    expect(send).toContain('const asked = house ? await readPlanAnswers(form, { architect: true }) : null')
+    // المرحلة من لوحته هو، والتقدير يُعاد حسابه — لا شيء من النموذج
+    expect(send).toContain("const stage = house ? publicStage(board.project.completion_stage) : ''")
+    expect(send).not.toMatch(/str\(form, '(stage|housing_type|area_m2|floors)'\)/)
+    // الصفحة: زرّ الدار يفتح «ابعثلنا»، ولا يتعطّل بسلّة فارغة
+    expect(PROJECT).toContain('<Link id="board-send" href={`/${locale}/citoyen/demandes/nouvelle?travaux=construction&projet=1`}')
+    expect(PROJECT).toContain('{t.journey.emptyBasketOk}')
+  })
+})
+
+describe('«وصلنا مطلبك»: النتيجة في أعلى الشاشة، والفريق يلقى كلّ شيء', () => {
+  it('صفحة مطلبه: الرقم والملخّص الكامل فوق ما دام جديداً، وقائمة واحدة لا اثنتان', () => {
+    expect(MINE.indexOf('<div id="request-received"')).toBeGreaterThan(0)
+    expect(MINE.indexOf('<div id="request-received"')).toBeLessThan(MINE.indexOf('<Card title={t.space.steps}>'))
+    expect(MINE).toContain('{!fresh && <Card title={t.requests.details}>{details}</Card>}')
+    expect(MINE.match(/\{details\}/g)).toHaveLength(2)
+    for (const piece of ['{t.journey.stageWanted}', '{t.journey.hasArchitect}', '{t.build.label}', '{t.works.hasPlan}', '{t.space.attachedSimulation}']) expect(MINE, piece).toContain(piece)
+    expect(ar.journey.receivedTitle).toBe('وصلنا مطلبك')
+  })
+
+  it('ورقة المطلب عند الفريق: المرحلة المطلوبة، الطريقة، و«عندك معماري؟»', () => {
+    expect(ADMIN).toContain('housing_simulations(area_m2, floors, result, completion_stage, construction_method)')
+    for (const piece of ['{t.journey.stageWanted}', '{t.journey.hasArchitect}', 'request.has_architect ? t.journey.architectYes : t.journey.architectNo']) expect(ADMIN, piece).toContain(piece)
+  })
+
+  it('القاعدة: عمودان اختياريان، وما سبق يبقى كما هو', () => {
+    expect(SQL).toContain('alter table housing_requests add column if not exists has_architect boolean;')
+    expect(SQL).toContain("add column if not exists completion_stage text check (completion_stage is null or completion_stage in ('gros_oeuvre', 'semi_fini', 'fini'));")
+    expect(SQL).not.toMatch(/not null|drop |delete |update /i)
+  })
+
+  it('الكلمات بالعربي والفرنسي، بنفس المفاتيح', () => {
+    expect(Object.keys(fr.journey).sort()).toEqual(Object.keys(ar.journey).sort())
+    for (const key of ['whatNow', 'sendNow', 'sendNowBody', 'choicesFirst', 'choicesFirstBody', 'sendTitle', 'sendLede', 'noFinishes', 'withChoices', 'whereTitle', 'planTitle', 'pickArchitect', 'teamProposes', 'sendSubmit', 'receivedBody', 'requestNumber', 'stageWanted', 'emptyBasketOk', 'sendShort', 'choicesOptional'] as const) {
+      expect(ar.journey[key], key).toBeTruthy()
+      expect(fr.journey[key], key).toBeTruthy()
+    }
+  })
+})

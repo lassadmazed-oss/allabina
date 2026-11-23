@@ -458,11 +458,20 @@ if (ownRequest) {
   await pageCheck('النموذج التكميلي: مواطن آخر لا يراه', complement, 'citoyen2', (o) => o === '404')
   await pageCheck('النموذج التكميلي: الموظّف لا يدخله', complement, 'commercial', (o) => o === 'forbidden')
 }
-// زرّ الحفظ والبعث للحريف وحده. «الخطوة الجاية» (اختار التشطيبات) للجميع: الزائر تُحفظ داره في متصفّحه، لا في القاعدة
-const SAVE = 'value="request"'
-await pageCheck('المحاكي: الزائر يرى النتيجة ولا يجد زرّ حفظ', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'anonyme', (o, h) => o === 'ok' && h.includes('id="sim-total"') && h.includes('id="sim-next"') && !h.includes(SAVE))
-await pageCheck('المحاكي: المواطن يحفظ ويبعث مشروعه', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'citoyen', (o, h) => o === 'ok' && h.includes(SAVE))
-await pageCheck('المحاكي: الموظّف يراه ولا يحفظ باسم مواطن', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'commercial', (o, h) => o === 'ok' && !h.includes(SAVE))
+// زرّ الحفظ للحريف وحده. «ابعث مطلبك توّا» (23/11/2026) للحريف مباشرة وللزائر عبر التسجيل؛ الموظّف لا يبعث باسم حريف.
+// «اختار التشطيبات قبل» للجميع: الزائر تُحفظ داره في متصفّحه، لا في القاعدة. وسلّم المراحل لا يُعرض: المرحلة المختارة وحدها
+const SAVE = 'id="sim-save"'
+const SEND = 'id="sim-send"'
+const ESTIMATE = '/ar/simulateur?type=maison&area=120&floors=1&stage=gros_oeuvre'
+await pageCheck('المحاكي: الزائر يرى النتيجة، يبعث عبر التسجيل، ولا يجد زرّ حفظ', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'anonyme', (o, h) => o === 'ok' && h.includes('id="sim-total"') && h.includes('id="sim-next"') && h.includes(SEND) && h.includes('/ar/citoyen/inscription?next=') && !h.includes(SAVE))
+await pageCheck('المحاكي: المواطن يحفظ، ويبعث مطلبه مباشرة', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'citoyen', (o, h) => o === 'ok' && h.includes(SAVE) && h.includes(SEND) && h.includes('href="/ar/citoyen/demandes/nouvelle?travaux=construction&amp;type=maison'))
+await pageCheck('المحاكي: الموظّف يراه ولا يحفظ ولا يبعث باسم مواطن', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'commercial', (o, h) => o === 'ok' && !h.includes(SAVE) && !h.includes(SEND))
+await pageCheck('المحاكي: المرحلة المختارة وحدها — الأخرى رابط، لا سلّم مراحل', ESTIMATE, 'anonyme', (o, h) => o === 'ok' && !h.includes('id="sim-stages"') && h.includes('id="sim-other-stage"') && h.includes('stage=semi_fini'))
+// شاشة «ابعثلنا»: مشروعه ملخَّص فوق، والتقدير يُعاد حسابه؛ نوع الدار ومساحتها لا يُسأل عنهما مرّتين
+const SEND_SCREEN = '/ar/citoyen/demandes/nouvelle?travaux=construction&type=maison&area=120&floors=1&stage=gros_oeuvre'
+await pageCheck('«ابعثلنا» من التقدير: الملخّص فوق، ثمّ «عندك بلان؟ عندك معماري؟»', SEND_SCREEN, 'citoyen', (o, h) => o === 'ok' && h.includes('id="send-recap"') && h.includes('id="send-estimate"') && h.includes('name="from_estimate"') && h.includes('name="has_plan"') && h.includes('name="has_architect"') && !h.includes('name="housing_type"') && !h.includes('name="income"'))
+await pageCheck('«ابعثلنا» من التقدير: الزائر يُحال إلى الدخول', SEND_SCREEN, 'anonyme', (o) => o === 'login')
+await pageCheck('«ابعثلنا» من التقدير: الموظّف لا يدخلها', SEND_SCREEN, 'commercial', (o) => o === 'forbidden')
 
 // ── المرحلة 4 — الشطر 2: المزوّد يرى طلبات الأسعار التي استُشير فيها، وطلبياته هو (§10.3) ──
 const { data: supplierA } = await admin.from('suppliers').select('id').eq('email', 'fournisseur@labina.test').maybeSingle()

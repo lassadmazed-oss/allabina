@@ -11,7 +11,7 @@ import { brandsOf, byFamily, getCatalogue, getChoiceCategories, type CatalogueAr
 import { articleSlug } from '@/lib/choices'
 import { formatMoney, formatNumber, formatQuantity } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { journeySteps, simulatorQuery } from '@/lib/journey'
+import { journeySteps, sendQuery, simulatorQuery } from '@/lib/journey'
 import { readCarried } from '@/lib/journey-carry'
 import { partnerSlug, refFromSlug } from '@/lib/partners'
 
@@ -66,6 +66,19 @@ export default async function ChoicesPage({
   const project = draft ? draft.project : !session || (isCitizen && !board) ? await readCarried() : null
   const j = t.journey
   const simulator = project ? `/${locale}/simulateur?${simulatorQuery(project)}` : ''
+  // «ابعث مطلبك» ديما موجودة (23/11/2026: «ما تخلّينيش ندور في سيركل فيسيو»): التشطيبات اختيارية.
+  // الحريف بلوحته: «ابعثلنا» من «مشروعي» (المحلّ)، أو شاشة «ابعثلنا» مباشرة (الدار، ولو بلا اختيارات).
+  // والزائر: يعمل حسابه ثمّ يصل لشاشة «ابعثلنا» بداره كما حسبها.
+  const sendTarget = project ? `/${locale}/citoyen/demandes/nouvelle?${sendQuery(project)}` : ''
+  const sendHref = !project
+    ? null
+    : draft
+      ? draft.project.work_kind === 'amenagement'
+        ? `/${locale}/citoyen/projet`
+        : `/${locale}/citoyen/demandes/nouvelle?travaux=construction&projet=1`
+      : isCitizen
+        ? sendTarget
+        : `/${locale}/citoyen/inscription?next=${encodeURIComponent(sendTarget)}`
   const floorLabel = (n: number) => (n === 1 ? t.sim.floorGround : `${t.sim.floorPlus} ${n - 1}`)
 
   const card = (a: CatalogueArticle) => (
@@ -151,7 +164,7 @@ export default async function ChoicesPage({
               className="mb-2.5"
               steps={journeySteps(project.work_kind)}
               current="choices"
-              hrefs={{ project: `/${locale}/commencer`, data: `${simulator}&edit=1#sim-steps`, estimate: `${simulator}#sim-steps`, send: draft ? `/${locale}/citoyen/projet` : null }}
+              hrefs={{ project: `/${locale}/commencer`, data: `${simulator}&edit=1#sim-steps`, estimate: `${simulator}#sim-steps`, send: sendHref }}
             />
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-2xl border border-gold-light bg-surface px-4 py-3">
               <p className="text-sm text-ink">
@@ -183,7 +196,15 @@ export default async function ChoicesPage({
                   </Link>
                 )}
               </p>
+              {sendHref && (
+                <Link id="journey-send" href={sendHref} className={`${btnGold} ${btnSmall}`}>
+                  {j.sendShort}
+                </Link>
+              )}
             </div>
+            <p id="journey-optional" className="mt-1.5 px-1 text-xs text-muted">
+              {j.choicesOptional}
+            </p>
             {!session && <p className="mt-1.5 px-1 text-xs text-muted">{j.keepHint}</p>}
           </section>
         ) : (

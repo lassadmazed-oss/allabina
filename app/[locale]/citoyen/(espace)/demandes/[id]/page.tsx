@@ -8,8 +8,9 @@ import { requireCitizen } from '@/lib/auth'
 import { APPLICATION_DOCUMENT_KINDS, FAMILY_FINANCE_FILE, citizenCanUpload, citizenVisibleHistory, type HistoryRow } from '@/lib/citizens'
 import { getOffersByRequest } from '@/lib/client-offer-queries'
 import { OFFER_HISTORY_KINDS } from '@/lib/client-offers'
+import { getConstructionMethods } from '@/lib/construction-queries'
 import { sizeLabel } from '@/lib/files'
-import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
+import { formatDate, formatMoney, formatNumber, formatQuantity, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getFinishingLevels } from '@/lib/project-queries'
@@ -61,20 +62,24 @@ export default async function MyRequestPage({
 
   const { data: request } = await sb()
     .from('housing_requests')
-    .select('id, ref, housing_type, work_kind, linear_meters, space_kind, governorate_code, desired_area_m2, finishing_level_code, description, status, decision_note, decided_at, simulation_id, created_at, details_requested_at, details_note, details_submitted_at, budget_amount, city, floors, has_plan')
+    .select('id, ref, housing_type, work_kind, linear_meters, space_kind, governorate_code, desired_area_m2, finishing_level_code, description, status, decision_note, decided_at, simulation_id, created_at, details_requested_at, details_note, details_submitted_at, budget_amount, city, floors, has_plan, has_architect, architect_id')
     .eq('id', id)
     .eq('citizen_id', session.citizenId)
     .maybeSingle()
   if (!request) notFound()
 
-  const [{ data: historyData }, { data: documentData }, governorates, levels, { data: simulation }] = await Promise.all([
+  const [{ data: historyData }, { data: documentData }, governorates, levels, { data: simulation }, methods, { data: architect }, { data: sentBoard }] = await Promise.all([
     sb().from('application_history').select('id, kind, from_status, to_status, note, created_at').eq('request_id', id).order('created_at', { ascending: false }),
     sb().from('application_documents').select('id, kind, title, mime, size_bytes, created_at').eq('request_id', id).order('created_at', { ascending: false }),
     getGovernorates(),
     getFinishingLevels(),
     request.simulation_id
-      ? sb().from('housing_simulations').select('result').eq('id', request.simulation_id).eq('citizen_id', session.citizenId).maybeSingle()
+      ? sb().from('housing_simulations').select('result, completion_stage, construction_method').eq('id', request.simulation_id).eq('citizen_id', session.citizenId).maybeSingle()
       : Promise.resolve({ data: null }),
+    // «وصلنا مطلبك» (23/11/2026): ملخّصه الكامل — الطريقة، المعماري اللي اختارو، واختياراته إن بعث من «مشروعي»
+    getConstructionMethods(false),
+    request.architect_id ? sb().from('suppliers').select('company_name').eq('id', request.architect_id).maybeSingle() : Promise.resolve({ data: null }),
+    sb().from('client_projects').select('sent_snapshot').eq('request_id', id).eq('citizen_id', session.citizenId).maybeSingle(),
   ])
   const history = citizenVisibleHistory((historyData ?? []) as HistoryRow[])
   const documents = (documentData ?? []) as Doc[]
@@ -82,6 +87,14 @@ export default async function MyRequestPage({
   const statusLabels = t.requests.status as Record<string, string>
   const current = STEP_OF[status] ?? 0
   const result = (simulation?.result ?? null) as { low?: number; high?: number } | null
+  // ما حسبه في التقدير: المرحلة اللي طلبها والطريقة (محاكاة قديمة بلا مرحلة لا تعرض شيئاً)
+  const stageName = simulation?.completion_stage ? ((t.sim.stages as Record<string, { name: string }>)[simulation.completion_stage as string]?.name ?? '') : ''
+  const method = simulation?.completion_stage ? (methods.find((m) => m.code === simulation.construction_method) ?? null) : null
+  const architectName = (architect as { company_name: string } | null)?.company_name ?? ''
+  const choicesCount = ((sentBoard?.sent_snapshot as { lines?: unknown[] } | null)?.lines ?? []).length
+  // أوّل ما يوصل: «وصلنا مطلبك» برقمه وملخّصه في أعلى الشاشة — والرسالة العابرة لا تتكرّر فوقها
+  const fresh = status === 'new'
+  const flashOk = fresh && (sp.ok === 'request_deposited' || sp.ok === 'project_sent') ? undefined : sp.ok
   // عرض الأشغال (21/11/2026): المطلب مطلبُه (فُحص أعلاه)، فعروضه عروضُه — الأحدث أوّلاً
   const offers = await getOffersByRequest(id)
   const latest = offers[0] ?? null
@@ -100,6 +113,116 @@ export default async function MyRequestPage({
     statusLabels.completed,
   ]
 
+  // تفاصيل المطلب: ما قاله وما حسبه — نفس القائمة فوق («وصلنا مطلبك») وفي بطاقتها
+  const details = (
+    <dl className="grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
+      <div>
+        <dt className="text-xs text-muted">{t.requests.housingType}</dt>
+        <dd className="font-semibold">{workLabel(request, t)}</dd>
+      </div>
+      <div>
+        <dt className="text-xs text-muted">{t.requests.governorate}</dt>
+        <dd className="font-semibold">{nameOf(locale, governorates.find((g) => g.code === request.governorate_code))}</dd>
+      </div>
+      <div>
+        <dt className="text-xs text-muted">{t.requests.area}</dt>
+        <dd className="font-semibold">
+          {request.desired_area_m2 ? (
+            <>
+              <span className="num">{formatQuantity(Number(request.desired_area_m2))}</span> {t.projects.squareMeters}
+            </>
+          ) : (
+            '—'
+          )}
+        </dd>
+      </div>
+      {/* مسار الحريف (20/11/2026): ما قاله في «ابدأ مشروعك» */}
+      {request.city && (
+        <div>
+          <dt className="text-xs text-muted">{t.works.city}</dt>
+          <dd className="font-semibold">{request.city}</dd>
+        </div>
+      )}
+      {request.floors !== null && (
+        <div>
+          <dt className="text-xs text-muted">{t.works.floors}</dt>
+          <dd className="num font-semibold">{formatQuantity(Number(request.floors))}</dd>
+        </div>
+      )}
+      {request.budget_amount !== null && (
+        <div>
+          <dt className="text-xs text-muted">{t.works.budget}</dt>
+          <dd className="num font-semibold">{formatMoney(Number(request.budget_amount), locale)}</dd>
+          <dd>
+            <AmountWords amount={Number(request.budget_amount)} locale={locale} />
+          </dd>
+        </div>
+      )}
+      {request.has_plan !== null && (
+        <div>
+          <dt className="text-xs text-muted">{t.works.hasPlan}</dt>
+          <dd className="font-semibold">{request.has_plan ? t.works.planYes : t.works.planNo}</dd>
+        </div>
+      )}
+      {request.has_architect !== null && (
+        <div>
+          <dt className="text-xs text-muted">{t.journey.hasArchitect}</dt>
+          <dd className="font-semibold">{request.has_architect ? t.journey.architectYes : t.journey.architectNo}</dd>
+        </div>
+      )}
+      {architectName && (
+        <div>
+          <dt className="text-xs text-muted">{t.journey.pickArchitect}</dt>
+          <dd className="font-semibold">{architectName}</dd>
+        </div>
+      )}
+      {stageName && (
+        <div>
+          <dt className="text-xs text-muted">{t.journey.stageWanted}</dt>
+          <dd className="font-semibold">{stageName}</dd>
+        </div>
+      )}
+      {method && (
+        <div>
+          <dt className="text-xs text-muted">{t.build.label}</dt>
+          <dd className="font-semibold">{nameOf(locale, method)}</dd>
+        </div>
+      )}
+      {choicesCount > 0 && (
+        <div>
+          <dt className="text-xs text-muted">{t.journey.withChoices}</dt>
+          <dd className="font-semibold">
+            <span className="num">{formatNumber(choicesCount)}</span> {t.journey.pieces}
+          </dd>
+        </div>
+      )}
+      {/* مستوى التشطيب لم يعد يُسأل عنه المواطن (18/11/2026): يُعرض إن كتبه الفريق */}
+      {request.finishing_level_code && (
+        <div>
+          <dt className="text-xs text-muted">{t.requests.level}</dt>
+          <dd className="font-semibold">{nameOf(locale, levels.find((l) => l.code === request.finishing_level_code))}</dd>
+        </div>
+      )}
+      {request.description && (
+        <div className="sm:col-span-2">
+          <dt className="text-xs text-muted">{t.requests.description}</dt>
+          <dd className="whitespace-pre-line">{request.description}</dd>
+        </div>
+      )}
+      {result && (
+        <div className="sm:col-span-2">
+          <dt className="text-xs text-muted">{t.space.attachedSimulation}</dt>
+          <dd>
+            {t.sim.between} <span className="num font-semibold text-brand">{formatMoney(Number(result.low ?? 0), locale)}</span>
+            <AmountWords amount={Number(result.low ?? 0)} locale={locale} className="mb-1" />
+            {t.sim.and} <span className="num font-semibold text-brand">{formatMoney(Number(result.high ?? 0), locale)}</span>
+            <AmountWords amount={Number(result.high ?? 0)} locale={locale} />
+          </dd>
+        </div>
+      )}
+    </dl>
+  )
+
   return (
     <>
       <PageHeader
@@ -111,7 +234,21 @@ export default async function MyRequestPage({
           </Link>
         }
       />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <Flash ok={flashOk} err={sp.err} t={t} />
+
+      {fresh && (
+        <div id="request-received" className="mb-5">
+          <Card title={t.journey.receivedTitle} className="border-gold">
+            <p className="text-sm leading-7 text-ink">{t.journey.receivedBody}</p>
+            <p className="mt-2 text-sm text-ink-soft">
+              {t.journey.requestNumber}: <span className="num display text-lg font-extrabold text-brand">{ltr(request.ref)}</span>
+            </p>
+            <div id="request-recap" className="mt-4 border-t border-line pt-4">
+              {details}
+            </div>
+          </Card>
+        </div>
+      )}
 
       <Card title={t.space.steps}>
         <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -236,82 +373,7 @@ export default async function MyRequestPage({
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2 lg:items-start">
         <div className="grid gap-5">
-          <Card title={t.requests.details}>
-            <dl className="grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="text-xs text-muted">{t.requests.housingType}</dt>
-                <dd className="font-semibold">{workLabel(request, t)}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted">{t.requests.governorate}</dt>
-                <dd className="font-semibold">{nameOf(locale, governorates.find((g) => g.code === request.governorate_code))}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted">{t.requests.area}</dt>
-                <dd className="font-semibold">
-                  {request.desired_area_m2 ? (
-                    <>
-                      <span className="num">{formatQuantity(Number(request.desired_area_m2))}</span> {t.projects.squareMeters}
-                    </>
-                  ) : (
-                    '—'
-                  )}
-                </dd>
-              </div>
-              {/* مسار الحريف (20/11/2026): ما قاله في «ابدأ مشروعك» */}
-              {request.city && (
-                <div>
-                  <dt className="text-xs text-muted">{t.works.city}</dt>
-                  <dd className="font-semibold">{request.city}</dd>
-                </div>
-              )}
-              {request.floors !== null && (
-                <div>
-                  <dt className="text-xs text-muted">{t.works.floors}</dt>
-                  <dd className="num font-semibold">{formatQuantity(Number(request.floors))}</dd>
-                </div>
-              )}
-              {request.budget_amount !== null && (
-                <div>
-                  <dt className="text-xs text-muted">{t.works.budget}</dt>
-                  <dd className="num font-semibold">{formatMoney(Number(request.budget_amount), locale)}</dd>
-                  <dd>
-                    <AmountWords amount={Number(request.budget_amount)} locale={locale} />
-                  </dd>
-                </div>
-              )}
-              {request.has_plan !== null && (
-                <div>
-                  <dt className="text-xs text-muted">{t.works.hasPlan}</dt>
-                  <dd className="font-semibold">{request.has_plan ? t.works.planYes : t.works.planNo}</dd>
-                </div>
-              )}
-              {/* مستوى التشطيب لم يعد يُسأل عنه المواطن (18/11/2026): يُعرض إن كتبه الفريق */}
-              {request.finishing_level_code && (
-                <div>
-                  <dt className="text-xs text-muted">{t.requests.level}</dt>
-                  <dd className="font-semibold">{nameOf(locale, levels.find((l) => l.code === request.finishing_level_code))}</dd>
-                </div>
-              )}
-              {request.description && (
-                <div className="sm:col-span-2">
-                  <dt className="text-xs text-muted">{t.requests.description}</dt>
-                  <dd className="whitespace-pre-line">{request.description}</dd>
-                </div>
-              )}
-              {result && (
-                <div className="sm:col-span-2">
-                  <dt className="text-xs text-muted">{t.space.attachedSimulation}</dt>
-                  <dd>
-                    {t.sim.between} <span className="num font-semibold text-brand">{formatMoney(Number(result.low ?? 0), locale)}</span>
-                    <AmountWords amount={Number(result.low ?? 0)} locale={locale} className="mb-1" />
-                    {t.sim.and} <span className="num font-semibold text-brand">{formatMoney(Number(result.high ?? 0), locale)}</span>
-                    <AmountWords amount={Number(result.high ?? 0)} locale={locale} />
-                  </dd>
-                </div>
-              )}
-            </dl>
-          </Card>
+          {!fresh && <Card title={t.requests.details}>{details}</Card>}
 
           <Card title={t.requests.history}>
             {history.length === 0 ? (

@@ -306,7 +306,28 @@ export default async function MyProjectPage({
               </Link>
             </p>
 
-            {draft && (
+            {/*
+              الدار (23/11/2026): «ابعث» يفتح شاشة «ابعثلنا» (وين الأرض، عندك بلان؟ عندك معماري؟) — وتُبعث ولو
+              بلا تشطيبات: «ما نحبّش نختار تشطيبات، هي أوبسيون … ما تخلّينيش ندور في سيركل فيسيو».
+              المحلّ كلفته اختياراته: يُبعث من هنا، وبقطعة واحدة على الأقلّ.
+            */}
+            {draft && board.project.work_kind !== 'amenagement' && (
+              <Card title={c.send} hint={c.sendHint}>
+                {board.project.details_confirmed ? (
+                  <Link id="board-send" href={`/${locale}/citoyen/demandes/nouvelle?travaux=construction&projet=1`} className={btnGold}>
+                    {c.send}
+                  </Link>
+                ) : (
+                  <p className="text-xs text-muted">{t.err.details_required}</p>
+                )}
+                {board.project.details_confirmed && !board.lines.some((l) => l.available) && (
+                  <p id="board-send-empty" className="mt-2 text-xs leading-6 text-muted">
+                    {t.journey.emptyBasketOk}
+                  </p>
+                )}
+              </Card>
+            )}
+            {draft && board.project.work_kind === 'amenagement' && (
               <Card title={c.send} hint={c.sendHint}>
                 <form action={sendBoardAction}>
                   <input type="hidden" name="locale" value={locale} />

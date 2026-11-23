@@ -81,10 +81,15 @@ describe('النموذج والإرسال', () => {
   })
 
   it('الإرسال: المعماري من الدليل، البلان وثيقة «plan» في المطلب، لا يُخمَّن شيء', () => {
-    expect(deposit).toContain("if (onPlan && planAnswer !== 'oui' && planAnswer !== 'non') redirect(withFlash(page, 'err', 'plan_required'))")
-    expect(deposit).toContain(".from('partner_directory').select('supplier_id').eq('supplier_id', architectId).eq('trade', 'architecte')")
-    expect(deposit).toContain("await storeUpload('citizen', planFile)")
-    expect(deposit).toContain(".insert({ request_id: data, kind: 'plan',")
+    // منذ 23/11/2026 نفس الأسئلة لبناء الدار: الفحص في مكان واحد (lib/request-answers.ts)، والإيداع يمرّ به
+    const answers = read('lib/request-answers.ts')
+    expect(deposit).toContain('const asked = onPlan || house ? await readPlanAnswers(form, { architect: house }) : null')
+    expect(deposit).toContain("if (asked && !asked.ok) redirect(withFlash(page, 'err', asked.error))")
+    expect(answers).toContain("if (planAnswer !== 'oui' && planAnswer !== 'non') return { ok: false, error: 'plan_required' }")
+    expect(answers).toContain(".from('partner_directory').select('supplier_id').eq('supplier_id', architectId).eq('trade', 'architecte')")
+    expect(answers).toContain("await storeUpload('citizen', planFile)")
+    expect(answers).toContain(".insert({ request_id: requestId, kind: 'plan',")
+    expect(deposit).toContain('await attachPlan(String(data), answers?.plan ?? null, session.userId)')
     expect(deposit).toContain('budget > BUDGET_MAX')
     expect(ar.err.plan_required && fr.err.plan_required).toBeTruthy()
   })

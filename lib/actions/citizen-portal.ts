@@ -20,8 +20,9 @@ import { titleFromFilename } from '@/lib/files'
 import { parseDecimal } from '@/lib/format'
 import { citizenNext, isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
-import { choicesFrom, runSimulation } from '@/lib/simulator-data'
+import { choicesFrom, runSimulation, storeSimulation } from '@/lib/simulator-data'
 import { AMENAGEMENT_AREA, BUDGET_MAX, CLOTURE_LENGTH, isPlanWorkKind, isRequestWorkKind, isSpaceKind, isWorkKind } from '@/lib/work-kinds'
+import { answerColumns, attachPlan, readPlanAnswers } from '@/lib/request-answers'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
 import { authClient, sb } from '@/lib/supabase'
 import { flushNotificationEmails } from '@/lib/notify-emails'
@@ -298,27 +299,16 @@ export async function saveSimulationAction(form: FormData): Promise<void> {
   const run = await runSimulation({ type: form.get('type'), stage: form.get('stage'), area: form.get('area'), floors: form.get('floors'), choices: choicesFrom(form), method: form.get('method') })
   if (!run.ok) redirect(`${withFlash(simulator, 'err', run.reason === 'unpublished' ? 'simulator_closed' : 'simulator_invalid')}#sim-steps`)
 
-  const { data, error } = await sb()
-    .from('housing_simulations')
-    .insert({
-      citizen_id: session.citizenId,
-      housing_type: run.type,
-      area_m2: run.input.area,
-      floors: run.input.floors,
-      completion_stage: run.stage,
-      construction_method: run.method?.code ?? 'traditionnel',
-      options: run.input.choices,
-      result: run.result,
-      total: run.result.total,
-    })
-    .select('id')
-    .single()
-  if (error || !data) redirect(`${withFlash(simulator, 'err', 'generic')}#sim-steps`)
+  const id = await storeSimulation(session.citizenId, run)
+  if (!id) redirect(`${withFlash(simulator, 'err', 'generic')}#sim-steps`)
 
   // «transmettre son projet à AL LABINA pour étude technique» (§6.3)
-  if (str(form, 'then') === 'request') redirect(`/${locale}/citoyen/demandes/nouvelle?simulation=${data.id}`)
+  if (str(form, 'then') === 'request') redirect(`/${locale}/citoyen/demandes/nouvelle?simulation=${id}`)
   redirect(withFlash(`/${locale}/citoyen`, 'ok', 'simulation_saved'))
 }
+
+/** مدخلات التقدير كما يكتبها المحاكي في عنوانه — ومعها `opt_<رمز>` لكلّ خيار */
+const ESTIMATE_INPUTS = ['type', 'area', 'floors', 'stage', 'method']
 
 export async function depositRequestAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
@@ -329,28 +319,36 @@ export async function depositRequestAction(form: FormData): Promise<void> {
   const simulationId = str(form, 'simulation_id')
   const offerId = str(form, 'offer_id')
   const modelId = str(form, 'model_id')
-  // الخطأ يرجع إلى نفس الشاشة: نفس النوع، ونفس المحاكاة أو العرض أو النموذج
+  // من التقدير مباشرة («ابعث مطلبك توّا»، 23/11/2026): داره كما حسبها تصل في النموذج بأسماء المحاكي،
+  // ويُعاد الحساب هنا — لا مجموع يُقرأ من المتصفّح
+  const fromEstimate = workKind === 'construction' && str(form, 'from_estimate') === '1' && !simulationId && !offerId && !modelId
+  // الخطأ يرجع إلى نفس الشاشة: نفس النوع، ونفس المحاكاة أو العرض أو النموذج — أو نفس التقدير بمدخلاته
   const again = new URLSearchParams()
   if (simulationId) again.set('simulation', simulationId)
   else if (offerId) again.set('offre', offerId)
   else if (modelId) again.set('modele', modelId)
   else if (isRequestWorkKind(workKind)) again.set('travaux', workKind)
+  if (fromEstimate) for (const [key, value] of form.entries()) if (typeof value === 'string' && (ESTIMATE_INPUTS.includes(key) || key.startsWith('opt_'))) again.set(key, value)
   const page = `/${locale}/citoyen/demandes/nouvelle${again.size ? `?${again.toString()}` : ''}`
   if (!isRequestWorkKind(workKind)) redirect(withFlash(page, 'err', 'generic'))
   const onPlan = isPlanWorkKind(workKind)
+  const house = workKind === 'construction'
+
+  const run = fromEstimate ? await runSimulation({ type: form.get('type'), stage: form.get('stage'), area: form.get('area'), floors: form.get('floors'), choices: choicesFrom(form), method: form.get('method') }) : null
+  if (run && !run.ok) redirect(withFlash(page, 'err', run.reason === 'unpublished' ? 'simulator_closed' : 'simulator_invalid'))
 
   // «السور بالمتر لينيير»، و«الأميناجمون» بلا أشغال كبرى (20/11/2026): نوع السكن «آخر»
   const shopOrFence = workKind !== 'construction'
-  const type = shopOrFence ? 'autre' : str(form, 'housing_type')
+  const type = shopOrFence ? 'autre' : run ? run.type : str(form, 'housing_type')
   const governorate = str(form, 'governorate_code')
   const areaRaw = workKind === 'cloture' ? '' : str(form, 'desired_area_m2')
-  const area = areaRaw ? parseDecimal(areaRaw) : null
+  const area = run ? run.input.area : areaRaw ? parseDecimal(areaRaw) : null
   const level = shopOrFence ? '' : str(form, 'finishing_level_code')
   const linear = workKind === 'cloture' ? parseDecimal(str(form, 'linear_meters')) : null
   const spaceKind = workKind === 'amenagement' ? str(form, 'space_kind') : ''
   if (!isHousingType(type)) redirect(withFlash(page, 'err', 'housing_type'))
   if (!governorate) redirect(withFlash(page, 'err', 'zone_required'))
-  if (areaRaw && (area === null || area <= 0 || area > 100000)) redirect(withFlash(page, 'err', 'area_invalid'))
+  if (!run && areaRaw && (area === null || area <= 0 || area > 100000)) redirect(withFlash(page, 'err', 'area_invalid'))
   if (workKind === 'cloture' && (linear === null || linear < CLOTURE_LENGTH.min || linear > CLOTURE_LENGTH.max)) redirect(withFlash(page, 'err', 'cloture_length'))
   if (workKind === 'amenagement' && !isSpaceKind(spaceKind)) redirect(withFlash(page, 'err', 'space_kind'))
   if (workKind === 'amenagement' && (area === null || area < AMENAGEMENT_AREA.min || area > AMENAGEMENT_AREA.max)) redirect(withFlash(page, 'err', 'area_invalid'))
@@ -361,23 +359,15 @@ export async function depositRequestAction(form: FormData): Promise<void> {
   const budget = budgetRaw ? parseDecimal(budgetRaw) : null
   if (budgetRaw && (budget === null || budget < 0 || budget > BUDGET_MAX)) redirect(withFlash(page, 'err', 'amount_invalid'))
 
-  // على البلان: المدينة، الطوابق، عنده بلان أم لا، والمعماري الذي اختاره
-  const city = onPlan ? (opt(form, 'city')?.slice(0, 120) ?? null) : null
+  // على البلان: الطوابق كما كتبها. ودار من التقدير: طوابقها كما حُسبت
   const floorsRaw = onPlan ? str(form, 'floors') : ''
-  const floors = floorsRaw ? Number.parseInt(floorsRaw, 10) : null
+  const floors = run ? run.input.floors : floorsRaw ? Number.parseInt(floorsRaw, 10) : null
   if (floorsRaw && (floors === null || !Number.isFinite(floors) || floors < 1 || floors > 50)) redirect(withFlash(page, 'err', 'quantity_invalid'))
-  const planAnswer = str(form, 'has_plan')
-  if (onPlan && planAnswer !== 'oui' && planAnswer !== 'non') redirect(withFlash(page, 'err', 'plan_required'))
-  const architectId = onPlan ? str(form, 'architect_id') : ''
-  if (architectId) {
-    if (!isUuid(architectId)) redirect(withFlash(page, 'err', 'not_found'))
-    const { data: architect } = await sb().from('partner_directory').select('supplier_id').eq('supplier_id', architectId).eq('trade', 'architecte').maybeSingle()
-    if (!architect) redirect(withFlash(page, 'err', 'architect_gone'))
-  }
-  // البلان: يُفحص قبل فتح المطلب، ويُخزَّن بعده
-  const planFile = onPlan ? fileOf(form, 'plan_file') : null
-  const planStored = planFile && planFile.size > 0 ? await storeUpload('citizen', planFile) : null
-  if (planStored && !planStored.ok) redirect(withFlash(page, 'err', planStored.error))
+  // «عندك بلان؟ عندك معماري؟» — على البلان، ولكلّ مطلب بناء دار منذ 23/11/2026 (lib/request-answers.ts):
+  // المدينة، البلان (يُخزَّن هنا ويُربط بالمطلب بعد فتحه)، والمعماري من الدليل الظاهر وحده
+  const asked = onPlan || house ? await readPlanAnswers(form, { architect: house }) : null
+  if (asked && !asked.ok) redirect(withFlash(page, 'err', asked.error))
+  const answers = asked ? asked.answers : null
 
   // المحاكاة المرفقة: من محاكاته هو
   if (simulationId) {
@@ -400,6 +390,10 @@ export async function depositRequestAction(form: FormData): Promise<void> {
     if (!model) redirect(withFlash(page, 'err', 'not_found'))
   }
 
+  // تقديره هو يُحفظ في ملفّه ويُرفق بالمطلب: المرحلة، الطريقة، الطوابق والمدى
+  const estimateId = run ? await storeSimulation(session.citizenId, run) : null
+  if (run && !estimateId) redirect(withFlash(page, 'err', 'generic'))
+
   const { data, error } = await sb().rpc('create_housing_request', {
     p_citizen: session.citizenId,
     p_type: type,
@@ -410,16 +404,18 @@ export async function depositRequestAction(form: FormData): Promise<void> {
     p_actor: session.userId,
   })
   if (error || !data) redirect(withFlash(page, 'err', 'generic'))
-  if (simulationId || offerId || modelId || shopOrFence || budget !== null) {
+  if (simulationId || estimateId || offerId || modelId || shopOrFence || budget !== null || answers || floors !== null) {
     await sb()
       .from('housing_requests')
       .update({
-        ...(simulationId ? { simulation_id: simulationId } : {}),
+        ...(simulationId || estimateId ? { simulation_id: simulationId || estimateId } : {}),
         ...(offerId ? { offer_id: offerId } : {}),
         ...(modelId ? { model_id: modelId } : {}),
         ...(workKind === 'cloture' ? { work_kind: 'cloture', linear_meters: linear } : {}),
         ...(workKind === 'amenagement' ? { work_kind: 'amenagement', space_kind: spaceKind } : {}),
-        ...(onPlan ? { work_kind: workKind, city, floors, has_plan: planAnswer === 'oui', architect_id: architectId || null } : {}),
+        ...(onPlan ? { work_kind: workKind } : {}),
+        ...(floors !== null ? { floors } : {}),
+        ...(answers ? answerColumns(answers) : {}),
         ...(budget !== null ? { budget_amount: budget } : {}),
       })
       .eq('id', data)
@@ -427,14 +423,7 @@ export async function depositRequestAction(form: FormData): Promise<void> {
   }
 
   // البلان المرفوع: وثيقة «بلان» في مطلبه، كما يرفعها من صفحة المطلب
-  if (planStored?.ok) {
-    const title = titleFromFilename(planFile?.name ?? '') || 'plan'
-    const { error: docError } = await sb()
-      .from('application_documents')
-      .insert({ request_id: data, kind: 'plan', title, storage_path: planStored.file.path, mime: planStored.file.mime, size_bytes: planStored.file.size, uploaded_by: session.userId })
-    if (docError) await removeStored('citizen', planStored.file.path)
-    else await sb().from('application_history').insert({ request_id: data, kind: 'document', note: title, created_by: session.userId })
-  }
+  await attachPlan(String(data), answers?.plan ?? null, session.userId)
 
   await audit(session, 'request.deposit', 'housing_request', String(data))
   redirect(withFlash(`/${locale}/citoyen/demandes/${data}`, 'ok', 'request_deposited'))
