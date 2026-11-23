@@ -11,6 +11,8 @@ supabase/.branches/**
 content/modeles/**/*.webp
 content/modeles/_raw/**
 content/publicite/**
+# شركات المثال وصورها تُحمَّل إلى التخزين بـ scripts/seed-examples.mjs
+content/exemples/**
 tests/**
 # الشعار الأصلي ومصادر الأيقونات: الموقع يقرأ app/icon.png وpublic/ وحدهما
 content/brand/**

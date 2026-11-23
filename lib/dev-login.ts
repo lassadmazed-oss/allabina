@@ -29,6 +29,13 @@ export const DEV_ACCOUNTS: readonly DevAccount[] = [
   { id: 'architecte', login: 'architecte@labina.test', ar: 'المعمارية', fr: 'Architecte' },
   { id: 'fournisseur', login: 'fournisseur@labina.test', ar: 'مزوّد', fr: 'Fournisseur' },
   { id: 'cabinet', login: 'cabinet@labina.test', ar: 'مكتب معماري', fr: 'Cabinet d’architecte' },
+  // المعماريون «المثال» (scripts/seed-examples.mjs): حساب تجربة لكلّ واحد، ليُرى فضاؤه وأعماله
+  { id: 'archi1', login: 'archi1@labina.test', ar: 'معماري مثال: فيلات', fr: 'Archi exemple : villas' },
+  { id: 'archi2', login: 'archi2@labina.test', ar: 'معماري مثال: عمارات', fr: 'Archi exemple : immeubles' },
+  { id: 'archi3', login: 'archi3@labina.test', ar: 'معماري مثال: ترميم', fr: 'Archi exemple : rénovation' },
+  { id: 'interieur1', login: 'interieur1@labina.test', ar: 'داخلي مثال: ديار', fr: 'Intérieur exemple : maisons' },
+  { id: 'interieur2', login: 'interieur2@labina.test', ar: 'داخلي مثال: محلّات', fr: 'Intérieur exemple : commerces' },
+  { id: 'interieur3', login: 'interieur3@labina.test', ar: 'داخلي مثال: ترميم', fr: 'Intérieur exemple : rénovation' },
   { id: 'banque', login: 'banque@labina.test', ar: 'بنك', fr: 'Banque' },
   { id: 'citoyen', login: '29000001', ar: 'مواطن', fr: 'Citoyen' },
 ]
