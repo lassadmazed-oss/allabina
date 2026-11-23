@@ -18,6 +18,7 @@ export function AlreadyIn({
   t,
   session,
   back,
+  next,
   children,
 }: {
   locale: Locale
@@ -25,6 +26,8 @@ export function AlreadyIn({
   session: Session
   /** الصفحة التي يعود إليها بعد الخروج: connexion · citoyen/inscription · fournisseur/inscription */
   back: string
+  /** الشاشة التي كان يقصدها: تبقى معه بعد الخروج (logoutAction يفحصها) */
+  next?: string
   children?: React.ReactNode
 }) {
   return (
@@ -39,7 +42,10 @@ export function AlreadyIn({
             <span className="block font-semibold text-ink">{session.fullName}</span>
             <span className="block text-xs text-muted">{t.auth.kinds[session.kind]}</span>
           </p>
-          <p className="mt-3 text-sm text-muted">{t.auth.alreadyBody}</p>
+          {/* جاء من زرّ يطلب حساب حريف («ابعث مطلبك توّا») وهو داخل بحساب آخر: نقول له علاش، وشنوّة يعمل */}
+          <p id="already-body" className="mt-3 text-sm leading-7 text-muted">
+            {next && session.kind !== 'citizen' ? t.auth.alreadyClient : t.auth.alreadyBody}
+          </p>
           <div className="mt-5 grid gap-2">
             <Link href={homeOf(session, locale)} className={btnPrimary}>
               {t.auth.goHome}
@@ -47,6 +53,7 @@ export function AlreadyIn({
             <form action={logoutAction} className="grid">
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="back" value={back} />
+              {next && <input type="hidden" name="next" value={next} />}
               <button type="submit" className={btnGhost}>
                 {t.auth.switchAccount}
               </button>

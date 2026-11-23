@@ -28,7 +28,7 @@ export default async function LoginPage({
   // داخلٌ أصلاً: نقول له بأيّ حساب، بدل إرساله إلى فضائه بلا كلمة
   if (session) {
     return (
-      <AlreadyIn locale={locale} t={t} session={session} back="connexion">
+      <AlreadyIn locale={locale} t={t} session={session} back="connexion" next={typeof next === 'string' ? next : undefined}>
         {quick}
       </AlreadyIn>
     )

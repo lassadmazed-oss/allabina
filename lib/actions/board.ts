@@ -6,8 +6,9 @@ import { isSpaceKind } from '@/lib/work-kinds'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { getSession, requireCitizen } from '@/lib/auth'
-import { BASKET_DEFAULTS, type BoardSnapshot } from '@/lib/board'
-import { getMyBoard, getMyDraft, type BoardProject } from '@/lib/board-queries'
+import type { BoardSnapshot } from '@/lib/board'
+import { ensureDraft } from '@/lib/board-draft'
+import { getMyBoard, getMyDraft } from '@/lib/board-queries'
 import { getCatalogueByIds } from '@/lib/choice-queries'
 import { pickMethod } from '@/lib/construction'
 import { getConstructionMethods } from '@/lib/construction-queries'
@@ -17,7 +18,7 @@ import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { cleanCarried, publicStage } from '@/lib/journey'
-import { clearCarried, readCarried, writeCarried } from '@/lib/journey-carry'
+import { writeCarried } from '@/lib/journey-carry'
 import { AREA_MAX, AREA_MIN, FLOORS_MAX } from '@/lib/simulator'
 import { answerColumns, attachPlan, readPlanAnswers } from '@/lib/request-answers'
 import { runSimulation, storeSimulation } from '@/lib/simulator-data'
@@ -38,35 +39,6 @@ function backTo(form: FormData, locale: string): string {
   const back = str(form, 'back')
   const inside = new RegExp(`^/${locale}/(citoyen/projet|choix|partenaires|architectes|modeles)(/[a-z0-9-]+)?([?][a-z0-9=&_-]*)?$`).test(back)
   return inside ? back : `/${locale}/citoyen/projet`
-}
-
-/**
- * لوحته قيد التحضير؛ تُفتح إن لم توجد — أوّل اختيار لا يسبقه نموذج يُملأ.
- * مسار واحد (21/11/2026): من حسب داره زائراً ثمّ عمل حسابه، تُفتح لوحته بداره هو (ما حمله من التقدير)،
- * مؤكَّدةً؛ وغيره بمعطيات مقترحة يؤكّدها من بعد.
- */
-async function ensureDraft(citizenId: string): Promise<BoardProject | null> {
-  const draft = await getMyDraft(citizenId)
-  if (draft) return draft
-  const carried = await readCarried()
-  const method = carried?.construction_method ? pickMethod(await getConstructionMethods(), carried.construction_method) : null
-  const start = carried
-    ? {
-        housing_type: carried.housing_type,
-        area_m2: carried.area_m2,
-        floors: carried.floors,
-        work_kind: carried.work_kind,
-        space_kind: carried.space_kind,
-        details_confirmed: true,
-        ...(method ? { construction_method: method.code } : {}),
-        ...(carried.stage ? { completion_stage: carried.stage } : {}),
-      }
-    : { ...BASKET_DEFAULTS, details_confirmed: false }
-  const { error } = await sb().from('client_projects').insert({ ...start, citizen_id: citizenId })
-  // طلبان في نفس اللحظة: الفهرس يقبل مسودّة واحدة، فنقرأ التي سبقت
-  if (error && error.code !== '23505') return null
-  if (carried) await clearCarried()
-  return getMyDraft(citizenId)
 }
 
 /**

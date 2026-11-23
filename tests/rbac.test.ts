@@ -114,7 +114,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
   // اسمو ورقمو بلا حساب؛ خانة للروبوتات وحدّ بالساعة لكلّ رقم. محروسة في tests/catalogue.test.ts
   // resetByEmailAction · resetByAgentAction (استرجاع كلمة السرّ، 23/11/2026): قبل الهويّة كطلب الاسترجاع نفسه؛ الرمز
   // يمشي وحده للإيميل المسجّل في الحساب فقط — محروستان في tests/recuperation.test.ts
-  const PUBLIC = ['loginAction', 'logoutAction', 'devLoginAction', 'sendPartnerLeadAction', 'supplierSignupAction', 'citizenSignupAction', 'requestPasswordResetAction', 'redeemCodeAction', 'submitProApplicationAction', 'submitAdRequestAction', 'startChoicesAction', 'requestQuoteAction', 'resetByEmailAction', 'resetByAgentAction']
+  const PUBLIC = ['loginAction', 'logoutAction', 'devLoginAction', 'sendPartnerLeadAction', 'supplierSignupAction', 'citizenSignupAction', 'requestPasswordResetAction', 'redeemCodeAction', 'submitProApplicationAction', 'submitAdRequestAction', 'startChoicesAction', 'requestQuoteAction', 'pickArticleAction', 'unpickArticleAction', 'resetByEmailAction', 'resetByAgentAction']
 
   it('كلّ عملية تطلب صلاحيتها هي، لا صلاحية أخفّ', () => {
     // الجدول مكتوب باليد عمداً: من يُرخي صلاحية عملية يجب أن يبدّل هذا السطر أيضاً

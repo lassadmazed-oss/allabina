@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
 import { btnDanger, btnGhost, btnSmall, inputCls } from '@/components/ui'
+import { unpickArticleAction } from '@/lib/actions/basket'
 import { chooseArticleAction, removeChoiceAction } from '@/lib/actions/board'
 import type { BoardLine, BoardTotals } from '@/lib/board'
 import { articleSlug, type ChoiceCategory } from '@/lib/choices'
@@ -22,6 +23,7 @@ export default function BoardView({
   locale,
   t,
   editable = false,
+  visitor = false,
   amenagement = false,
 }: {
   lines: BoardLine[]
@@ -32,6 +34,8 @@ export default function BoardView({
   t: Dict
   /** صاحب اللوحة، وهي قيد التحضير: يبدّل الكمّية وينزع */
   editable?: boolean
+  /** الزائر بلا حساب (23/11/2026): ينزع ويختار، والكمّيات تُحسب على داره إلى أن يعمل حسابه */
+  visitor?: boolean
   /** تهيئة محلّ: لا أشغال كبرى ولا ثانوية — المجموع اختياراته */
   amenagement?: boolean
 }) {
@@ -82,7 +86,7 @@ export default function BoardView({
               <li key={cat.code} className="border-t border-line pt-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-bold text-ink">{nameOf(locale, cat)}</h3>
-                  {editable && (
+                  {(editable || visitor) && (
                     <Link href={`/${locale}/choix?categorie=${cat.code}`} className={`${btnGhost} ${btnSmall}`}>
                       {mine.length > 0 ? c.change : c.choose}
                     </Link>
@@ -135,6 +139,15 @@ export default function BoardView({
                               = <span className="num font-bold text-brand">{formatMoney(l.amount, locale)}</span>
                               <AmountWords amount={l.amount} locale={locale} />
                             </p>
+                          )}
+                          {visitor && (
+                            <form action={unpickArticleAction} className="mt-2">
+                              <input type="hidden" name="locale" value={locale} />
+                              <input type="hidden" name="article_id" value={l.article_id} />
+                              <button type="submit" className={`${btnDanger} ${btnSmall}`}>
+                                {c.remove}
+                              </button>
+                            </form>
                           )}
                           {editable && (
                             <div className="mt-2 flex flex-wrap items-center gap-2">

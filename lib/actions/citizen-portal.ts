@@ -11,6 +11,7 @@ import { decideEmail, isAccountIdentifier, normalizeEmail } from '@/lib/password
 import { askAgent, emailAccountCode, emailResetCode, getResetRequest } from '@/lib/reset-flow'
 import { deviceToken, isKnownDevice, rememberDevice } from '@/lib/citizen-devices'
 import { audit } from '@/lib/audit'
+import { adoptVisitorBasket } from '@/lib/board-draft'
 import { STAFF_PASSWORD_MIN, requireCitizen } from '@/lib/auth'
 import {
   PASSWORD_MIN,
@@ -119,6 +120,8 @@ export async function citizenSignupAction(_prev: CitizenSignupState, form: FormD
   const client = await authClient()
   await client.auth.signInWithPassword({ email: phoneAlias(phone), password })
   await rememberDevice(citizen.id as string)
+  // الاختيار بلا حساب (23/11/2026): ما اختاره زائراً يدخل لوحته الآن
+  await adoptVisitorBasket(citizen.id)
   redirect(withFlash(citizenNext(str(form, 'next'), locale), 'ok', 'welcome'))
 }
 

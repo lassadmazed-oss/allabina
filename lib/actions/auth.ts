@@ -4,6 +4,7 @@ import { rememberDevice } from '@/lib/citizen-devices'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
+import { adoptVisitorBasket } from '@/lib/board-draft'
 import { normalizePhone, phoneAlias } from '@/lib/citizens'
 import { DEV_ACCOUNTS, devLoginEnabled } from '@/lib/dev-login'
 import { citizenNext } from '@/lib/form'
@@ -46,10 +47,12 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
     return { error: 'suspended', email }
   }
 
-  // الجهاز المعروف (23/11/2026): الحريف اللي دخل من هذا المتصفّح يرجّع كلمة سرّو منّو بلا ما يستنّى العون
-  if (phone && profile.kind === 'citizen') {
-    const { data: me } = await sb().from('citizens').select('id').eq('user_id', data.user.id).maybeSingle()
-    if (me) await rememberDevice(me.id as string)
+  // الاختيار بلا حساب (23/11/2026): حريفٌ اختار زائراً ثمّ دخل بحسابه — ما اختاره يدخل لوحته
+  if (profile.kind === 'citizen') {
+    const { data: citizen } = await sb().from('citizens').select('id').eq('user_id', data.user.id).maybeSingle()
+    if (citizen) await adoptVisitorBasket(citizen.id as string)
+    // الجهاز المعروف (23/11/2026): الحريف اللي دخل بتليفونو من هذا المتصفّح يرجّع كلمة سرّو منّو بلا ما يستنّى العون
+    if (citizen && phone) await rememberDevice(citizen.id as string)
   }
 
   redirect(
@@ -67,9 +70,13 @@ const AFTER_LOGOUT = ['connexion', 'citoyen/inscription', 'fournisseur/inscripti
 export async function logoutAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const back = String(form.get('back') ?? '')
+  // الشاشة التي كان يقصدها (مثلاً «ابعثلنا» من التقدير، وهو داخل بحساب الفريق) تبقى معه بعد الخروج:
+  // يدخل بحساب حريف ويصل إليها. وجهة حريف من الموقع وحدها — عنوان آخر يُرمى
+  const next = String(form.get('next') ?? '')
+  const keep = next !== '' && citizenNext(next, locale) === next ? `?next=${encodeURIComponent(next)}` : ''
   const client = await authClient()
   await client.auth.signOut()
-  redirect(`/${locale}/${AFTER_LOGOUT.includes(back) ? back : 'connexion'}`)
+  redirect(`/${locale}/${AFTER_LOGOUT.includes(back) ? back : 'connexion'}${keep}`)
 }
 
 /**

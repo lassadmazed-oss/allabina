@@ -26,10 +26,11 @@ export default async function CitizenSignupPage({
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
 
+  const asked = String((await searchParams).next ?? '')
   const session = await getSession()
-  if (session) return <AlreadyIn locale={locale} t={t} session={session} back="citoyen/inscription" />
+  if (session) return <AlreadyIn locale={locale} t={t} session={session} back="citoyen/inscription" next={asked || undefined} />
 
-  const next = citizenNext(String((await searchParams).next ?? ''), locale)
+  const next = citizenNext(asked, locale)
   const governorates = await getGovernorates()
 
   return (

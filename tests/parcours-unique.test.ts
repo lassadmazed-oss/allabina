@@ -108,7 +108,7 @@ describe('«كيفاش باش يدخل في الأكسيون؟» — الخطو�
 
   it('السور: الخطوة الجاية «ابعثلنا»؛ والمحلّ: اختياراته', () => {
     const fence = SIM.slice(SIM.indexOf("{kind === 'cloture' && lengthOk && ("), SIM.indexOf("{kind === 'amenagement' && space && surfaceOk && ("))
-    expect(fence).toContain('<Link id="sim-next" href={citizen ? clotureRequest : viaSignup(clotureRequest)}')
+    expect(fence).toContain('<Link id="sim-next" href={asClient(clotureRequest)}')
     const shop = SIM.slice(SIM.indexOf("{kind === 'amenagement' && space && surfaceOk && ("), SIM.indexOf('<div id="sim-actions"'))
     expect(shop).toContain("{choicesButton(shopFields, t.journey.nextChoicesShop, 'sim-next')}")
   })
@@ -155,7 +155,9 @@ describe('دار الزائر لا تضيع بين التقدير والاختي
   })
 
   it('لوحته تُفتح بداره هو حين يعمل حسابه، والكعكة تُمحى', () => {
-    const ensure = BOARD_ACTIONS.slice(BOARD_ACTIONS.indexOf('async function ensureDraft('), BOARD_ACTIONS.indexOf('export async function startChoicesAction('))
+    // فتح اللوحة خارج ملفّ العمليات منذ 23/11/2026 (lib/board-draft.ts)
+    const DRAFT = readFileSync('lib/board-draft.ts', 'utf8')
+    const ensure = DRAFT.slice(DRAFT.indexOf('async function ensureDraft('), DRAFT.indexOf('export async function adoptVisitorBasket('))
     expect(ensure).toContain('const carried = await readCarried()')
     expect(ensure).toContain('details_confirmed: true,')
     expect(ensure).toContain('if (carried) await clearCarried()')
@@ -173,8 +175,10 @@ describe('دار الزائر لا تضيع بين التقدير والاختي
 
   it('سياسة الخصوصية تذكر الكعكة الثانية', () => {
     // والثالثة: الجهاز المعروف لاسترجاع كلمة السرّ (23/11/2026)
-    expect(ar.legal.cookies).toContain('ثلاث كعكات')
+    // والرابعة: باني الزائر (labina-panier، 30 يوماً) — دمج 23/11/2026
+    expect(ar.legal.cookies).toContain('أربع كعكات')
     expect(ar.legal.cookies).toContain('تحفظ مشروعك')
-    expect(fr.legal.cookies).toContain('Trois cookies')
+    expect(ar.legal.cookies).toContain('تحفظ القطع التي تختارها')
+    expect(fr.legal.cookies).toContain('Quatre cookies')
   })
 })
