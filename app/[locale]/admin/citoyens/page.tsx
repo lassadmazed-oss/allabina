@@ -46,11 +46,11 @@ export default async function CitizensPage({
     getGovernorates(),
     // «نسيت كلمة السرّ»: من ينتظر اتّصال عون — لمن يعالج الملفّات وحده
     canManage
-      ? sb().from('password_reset_requests').select('id, created_at, citizens(id, full_name, phone)').eq('status', 'pending').not('citizen_id', 'is', null).order('created_at').limit(50)
+      ? sb().from('password_reset_requests').select('id, created_at, channel, email, code_sent_at, citizens(id, full_name, phone)').eq('status', 'pending').not('citizen_id', 'is', null).order('created_at').limit(50)
       : Promise.resolve({ data: [] }),
   ])
   const rows = (data ?? []) as unknown as Row[]
-  const resets = (resetData ?? []) as unknown as { id: string; created_at: string; citizens: { id: string; full_name: string; phone: string } | null }[]
+  const resets = (resetData ?? []) as unknown as { id: string; created_at: string; channel: string; email: string | null; code_sent_at: string | null; citizens: { id: string; full_name: string; phone: string } | null }[]
 
   return (
     <>
@@ -69,6 +69,10 @@ export default async function CitizensPage({
                   <span className="flex items-center gap-3">
                     <span className="num">{ltr(displayPhone(r.citizens.phone))}</span>
                     <span className="text-xs text-faint">{formatDate(r.created_at)}</span>
+                    {/* كيفاش اختار (23/11/2026): وصلو رمز على إيميلو، كتب إيميل جديد، ولّا يستنّى اتّصال */}
+                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${r.code_sent_at ? 'bg-surface-2 text-muted' : 'bg-gold-soft text-gold'}`}>
+                      {r.code_sent_at ? t.citizens.resetCodeSent : r.channel === 'email' ? t.citizens.resetChannelEmail : t.citizens.resetChannelAgent}
+                    </span>
                   </span>
                 </li>
               ) : null

@@ -5,12 +5,13 @@ import AccountCodeIssuer from '@/components/AccountCodeIssuer'
 import { MailHistory, SheetActions, SheetMailResult } from '@/components/MailHistory'
 import { HousingStatusPill } from '@/components/status'
 import { Banner, Card, Empty, Field, Flash, PageHeader, btnPrimary, inputCls } from '@/components/ui'
-import { createHousingRequestAction, saveCitizenAction, saveFinancialProfileAction } from '@/lib/actions/citizens'
+import { createHousingRequestAction, emailResetCodeAction, saveCitizenAction, saveFinancialProfileAction } from '@/lib/actions/citizens'
 import { requireStaff } from '@/lib/auth'
 import { FAMILY_FINANCE_FILE, FAMILY_STATUSES, HOUSING_TYPES, displayPhone, financialSummary } from '@/lib/citizens'
 import { formatDate, formatMoney, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { sameEmail } from '@/lib/password-reset'
 import { getFinishingLevels } from '@/lib/project-queries'
 import { getGovernorates } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
@@ -55,7 +56,7 @@ export default async function CitizenPage({
     getFinishingLevels(),
     sb().from('housing_requests').select('id, ref, housing_type, work_kind, linear_meters, space_kind, status, created_at').eq('citizen_id', id).order('created_at', { ascending: false }),
     canFinance ? sb().from('financial_profiles').select('*').eq('citizen_id', id).maybeSingle() : Promise.resolve({ data: null }),
-    sb().from('password_reset_requests').select('created_at').eq('citizen_id', id).eq('status', 'pending').order('created_at').limit(1).maybeSingle(),
+    sb().from('password_reset_requests').select('created_at, channel, email, code_sent_at').eq('citizen_id', id).eq('status', 'pending').order('created_at').limit(1).maybeSingle(),
   ])
   if (!citizen) notFound()
   const requests = (requestData ?? []) as RequestLine[]
@@ -124,6 +125,39 @@ export default async function CitizenPage({
               <Banner tone="warn">
                 {t.citizens.resetRequested} {formatDate(pendingReset.created_at)}
               </Banner>
+            </div>
+          )}
+          {/*
+            استرجاع بالإيميل (23/11/2026): الإيميل اللي كتبو الحريف في طلبو. كان هو المسجّل، الرمز مشالو وحدو؛
+            كان جديد، العون يكلّمو على رقمو المسجّل، يتأكّد منّو، ثمّ يبعثلو الرمز بضغطة — الرمز ما يراهوش العون.
+          */}
+          {pendingReset?.email && (
+            <div id="reset-email" className="mt-3 rounded-xl border border-line bg-surface-2 p-3 text-sm">
+              <p>
+                <span className="text-muted">{t.citizens.resetEmailTyped}:</span>{' '}
+                <span dir="ltr" className="font-semibold break-all">
+                  {pendingReset.email}
+                </span>
+              </p>
+              <p className={`mt-1 text-xs leading-6 ${pendingReset.code_sent_at || sameEmail(citizen.email, pendingReset.email) ? 'text-ink-soft' : 'font-semibold text-warn'}`}>
+                {pendingReset.code_sent_at
+                  ? sameEmail(citizen.email, pendingReset.email)
+                    ? t.citizens.resetCodeSent
+                    : t.citizens.resetCodeSentDevice
+                  : sameEmail(citizen.email, pendingReset.email)
+                    ? t.citizens.resetEmailSame
+                    : t.citizens.resetEmailNew}
+              </p>
+              {canManage && citizen.user_id && (
+                <form action={emailResetCodeAction} className="mt-3">
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="citizen_id" value={id} />
+                  <button id="reset-send-email" type="submit" className={btnPrimary}>
+                    {t.citizens.resetSendByEmail}
+                  </button>
+                  <p className="mt-2 max-w-2xl text-xs leading-6 text-muted">{t.citizens.resetSendByEmailHint}</p>
+                </form>
+              )}
             </div>
           )}
           {canManage && (

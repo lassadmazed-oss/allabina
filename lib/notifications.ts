@@ -19,6 +19,7 @@ export const STAFF_NOTIFICATION_KINDS = [
   'staff.partner_signup',
   'staff.pack_request',
   'staff.partner_lead',
+  'staff.password_reset',
 ] as const
 
 export const PARTNER_NOTIFICATION_KINDS = ['partner.lead', 'partner.chosen'] as const
@@ -71,6 +72,7 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
     case 'staff.pro_application':
     case 'staff.ad_request':
     case 'staff.partner_lead':
+    case 'staff.password_reset':
     case 'partner.lead':
     case 'partner.chosen': {
       const who = str(p.name) ?? str(p.company)

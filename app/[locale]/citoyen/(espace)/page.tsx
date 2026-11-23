@@ -47,7 +47,8 @@ export default async function CitizenHome({
   const session = await requireCitizen(locale)
   const base = `/${locale}/citoyen`
 
-  const [{ data: requestData }, { data: notificationData }, { data: simulationData }, governorates, levels] = await Promise.all([
+  const [{ data: me }, { data: requestData }, { data: notificationData }, { data: simulationData }, governorates, levels] = await Promise.all([
+    sb().from('citizens').select('email').eq('id', session.citizenId).maybeSingle(),
     sb().from('housing_requests').select('id, ref, housing_type, work_kind, linear_meters, space_kind, governorate_code, status, created_at').eq('citizen_id', session.citizenId).order('created_at', { ascending: false }),
     sb().from('notifications').select('id, kind, request_id, payload, read_at, created_at').eq('user_id', session.userId).order('created_at', { ascending: false }).limit(12),
     sb()
@@ -77,6 +78,17 @@ export default async function CitizenHome({
         }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
+      {/* استرجاع كلمة السرّ بالإيميل (23/11/2026): من ما كتبش إيميله نذكّروه — بيه يرجّع حسابو وحدو */}
+      {me && !me.email && (
+        <div id="add-email" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold-light bg-gold-soft px-4 py-3">
+          <p className="min-w-0 text-sm leading-6 text-ink">
+            <span className="display font-bold text-brand-deep">{t.space.addEmailTitle}:</span> {t.space.addEmailBody}
+          </p>
+          <Link href={`${base}/profil`} className={`${btnPrimary} ${btnSmall}`}>
+            {t.space.addEmailCta}
+          </Link>
+        </div>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
         <Card title={t.space.myRequests}>

@@ -1,5 +1,6 @@
 'use server'
 
+import { rememberDevice } from '@/lib/citizen-devices'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
@@ -43,6 +44,12 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
   if (!profile || profile.status !== 'active') {
     await client.auth.signOut()
     return { error: 'suspended', email }
+  }
+
+  // الجهاز المعروف (23/11/2026): الحريف اللي دخل من هذا المتصفّح يرجّع كلمة سرّو منّو بلا ما يستنّى العون
+  if (phone && profile.kind === 'citizen') {
+    const { data: me } = await sb().from('citizens').select('id').eq('user_id', data.user.id).maybeSingle()
+    if (me) await rememberDevice(me.id as string)
   }
 
   redirect(

@@ -161,6 +161,60 @@ export async function sendEmailRow(input: EmailInput): Promise<{ outcome: SendOu
   }
 }
 
+/**
+ * رسالة تحمل سرّاً (رمز استرجاع كلمة السرّ، 23/11/2026): ما يُحفظ في سجلّ الإيميلات نسخة **بلا** السرّ
+ * (`data`) — من يقرأ «الإيميلات» في الإدارة أو تاريخ ملفّ الحريف لا يقرأ الرمز — وما يُبعث هو النسخة
+ * الكاملة (`secretData`). لا تُعاد وحدها أبداً (محاولاتها تُكتب كاملة): الرمز قصير الأجل، والمحفوظ بلا رمز.
+ */
+export async function sendSecretEmail(input: EmailInput & { secretData: EmailData }): Promise<SendOutcome> {
+  try {
+    const to = (input.to ?? '').trim().toLowerCase()
+    if (!isEmail(to)) return 'no_address'
+    const sender = await resolveSender({ role: input.role, topic: input.topic ?? topicOfKind(input.kind) }, input.locale)
+    const signed = (d: EmailData): EmailData => (sender && !d.signature ? { ...d, signature: sender.signature } : d)
+    const stored = renderEmail(input.kind, input.locale, signed(input.data), siteUrl())
+    const real = renderEmail(input.kind, input.locale, signed(input.secretData), siteUrl())
+    const { data, error } = await sb()
+      .from('email_outbox')
+      .insert({
+        kind: input.kind,
+        to_email: to,
+        to_name: input.toName?.slice(0, 120) ?? null,
+        supplier_id: input.supplierId ?? null,
+        citizen_id: input.citizenId ?? null,
+        from_email: sender?.email ?? null,
+        from_name: sender?.name ?? null,
+        locale: input.locale,
+        subject: stored.subject.slice(0, 200),
+        body_text: stored.text,
+        body_html: stored.html,
+        attempts: RETRY_ATTEMPTS,
+        created_by: input.actorId ?? null,
+      })
+      .select('id')
+      .single()
+    if (error || !data) return 'failed'
+    const id = (data as { id: string }).id
+    const settings = await getPackSettings()
+    const config = emailReady()
+    const reason = !settings.emails_enabled ? 'disabled' : !config ? 'not_configured' : null
+    if (reason || !config) {
+      await sb().from('email_outbox').update({ status: 'skipped', error: reason }).eq('id', id)
+      return 'skipped'
+    }
+    const from = sender?.email ? { name: sender.name ?? config.from.name, email: sender.email } : null
+    const result = await deliver(config, { to: { email: to, name: input.toName ?? null }, subject: real.subject, text: real.text, html: real.html, from, replyTo: sender?.email ?? settings.team_email })
+    if (result.ok) {
+      await sb().from('email_outbox').update({ status: 'sent', sent_at: new Date().toISOString(), provider: config.provider, provider_id: result.id, error: null }).eq('id', id)
+      return 'sent'
+    }
+    await sb().from('email_outbox').update({ status: 'failed', provider: config.provider, error: result.error }).eq('id', id)
+    return 'failed'
+  } catch {
+    return 'failed'
+  }
+}
+
 // ───────────────────────────────────────────────── من يُراسَل، وبأيّ لغة
 
 export type PartnerContact = {

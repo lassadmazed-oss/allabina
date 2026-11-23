@@ -4,6 +4,9 @@ import { after } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { issueCode } from '@/lib/account-codes'
+import { isEmail } from '@/lib/email-core'
+import { maskEmail, normalizeEmail, sameEmail } from '@/lib/password-reset'
+import { emailResetCode } from '@/lib/reset-flow'
 import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
 import {
@@ -187,6 +190,39 @@ export async function issueAccountCodeAction(_prev: IssueCodeState, form: FormDa
   await audit(actor, 'citizen.account_code', 'citizen', citizenId, { after: { purpose } })
   revalidatePath(`/${locale}/admin/citoyens`)
   return { code: issued.code, expiresAt: issued.expiresAt, purpose }
+}
+
+/**
+ * العون تأكّد من الحريف بالتليفون (23/11/2026): الرمز يمشي للإيميل اللي كتبو في طلب الاسترجاع — أو المسجّل
+ * في ملفّو — والإيميل يتسجّل في ملفّو، باش المرّة الجاية يرجّع كلمة سرّو وحدو. الرمز لا يراه العون، لا
+ * يُكتب في سجلّ الإيميلات (نسخة بلا أرقام)، ولا في سجلّ التدقيق (الإيميل مخفيّ الوسط).
+ */
+export async function emailResetCodeAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'citizens.manage')
+  const citizenId = str(form, 'citizen_id')
+  if (!isUuid(citizenId)) redirect(withFlash(`/${locale}/admin/citoyens`, 'err', 'not_found'))
+  const page = `/${locale}/admin/citoyens/${citizenId}`
+
+  const { data: citizen } = await sb().from('citizens').select('id, full_name, email, user_id, users!citizens_user_id_fkey(locale)').eq('id', citizenId).maybeSingle()
+  if (!citizen) redirect(withFlash(`/${locale}/admin/citoyens`, 'err', 'not_found'))
+  // ملفّ بلا حساب: يُفعَّل برمز يمليه العون، لا بالإيميل
+  if (!citizen.user_id) redirect(`${withFlash(page, 'err', 'no_account')}#account`)
+
+  const { data: request } = await sb().from('password_reset_requests').select('id, email').eq('citizen_id', citizenId).eq('status', 'pending').order('created_at', { ascending: false }).limit(1).maybeSingle()
+  const to = normalizeEmail((request?.email as string | null) ?? (citizen.email as string | null))
+  if (!isEmail(to)) redirect(`${withFlash(page, 'err', 'email_invalid')}#account`)
+
+  const clientLocale = (citizen.users as { locale?: string } | null)?.locale === 'fr' ? 'fr' : 'ar'
+  const outcome = await emailResetCode({ id: citizenId, full_name: citizen.full_name as string }, to, clientLocale, actor.userId)
+  if (outcome !== 'sent') redirect(`${withFlash(page, 'err', 'email_not_sent')}#account`)
+
+  const now = new Date().toISOString()
+  if (!sameEmail(citizen.email as string | null, to)) await sb().from('citizens').update({ email: to }).eq('id', citizenId)
+  if (request) await sb().from('password_reset_requests').update({ status: 'handled', handled_by: actor.userId, handled_at: now, code_sent_at: now }).eq('id', request.id)
+  await audit(actor, 'citizen.reset_code_emailed', 'citizen', citizenId, { after: { email: maskEmail(to) } })
+  revalidatePath(`/${locale}/admin/citoyens`)
+  redirect(`${withFlash(page, 'ok', 'reset_code_emailed')}#account`)
 }
 
 // ───────────────────────────────────────────────── مطلب السكن

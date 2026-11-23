@@ -46,7 +46,10 @@ describe('القاعدة', () => {
   })
 
   it('أنواع الإشعار القديمة تبقى، والجديدة نفس القائمة في الكود', () => {
-    for (const k of ['request_status', 'account', 'details_request', 'rfq', 'quote_accepted', 'quote_declined', 'order_sent', 'client_offer', ...STAFF_NOTIFICATION_KINDS, ...PARTNER_NOTIFICATION_KINDS]) {
+    // النوع المضاف بعدها (استرجاع كلمة السرّ، 23/11/2026) يعيد كتابة القيد كاملاً في ترحيله
+    const RESET = readFileSync('supabase/migrations/20261219090000_recuperation_email.sql', 'utf8')
+    for (const k of ['request_status', 'client_offer', ...STAFF_NOTIFICATION_KINDS, ...PARTNER_NOTIFICATION_KINDS]) expect(RESET, k).toContain(`'${k}'`)
+    for (const k of ['request_status', 'account', 'details_request', 'rfq', 'quote_accepted', 'quote_declined', 'order_sent', 'client_offer', ...STAFF_NOTIFICATION_KINDS.filter((x) => x !== 'staff.password_reset'), ...PARTNER_NOTIFICATION_KINDS]) {
       expect(SQL, k).toContain(`'${k}'`)
     }
   })

@@ -172,7 +172,9 @@ describe('دار الزائر لا تضيع بين التقدير والاختي
   })
 
   it('سياسة الخصوصية تذكر الكعكة الثانية', () => {
-    expect(ar.legal.cookies).toContain('كعكتان')
-    expect(fr.legal.cookies).toContain('Deux cookies')
+    // والثالثة: الجهاز المعروف لاسترجاع كلمة السرّ (23/11/2026)
+    expect(ar.legal.cookies).toContain('ثلاث كعكات')
+    expect(ar.legal.cookies).toContain('تحفظ مشروعك')
+    expect(fr.legal.cookies).toContain('Trois cookies')
   })
 })

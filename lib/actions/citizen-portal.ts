@@ -1,12 +1,17 @@
 'use server'
 
+import { randomUUID } from 'node:crypto'
 import { after } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { consumeCode } from '@/lib/account-codes'
+import { checkUserCode, consumeCode, spendUserCode } from '@/lib/account-codes'
+import { isEmail } from '@/lib/email-core'
+import { decideEmail, isAccountIdentifier, normalizeEmail } from '@/lib/password-reset'
+import { askAgent, emailAccountCode, emailResetCode, getResetRequest } from '@/lib/reset-flow'
+import { deviceToken, isKnownDevice, rememberDevice } from '@/lib/citizen-devices'
 import { audit } from '@/lib/audit'
-import { requireCitizen } from '@/lib/auth'
+import { STAFF_PASSWORD_MIN, requireCitizen } from '@/lib/auth'
 import {
   PASSWORD_MIN,
   citizenCanUpload,
@@ -19,7 +24,7 @@ import {
 import { titleFromFilename } from '@/lib/files'
 import { parseDecimal } from '@/lib/format'
 import { citizenNext, isUuid, opt, str, withFlash } from '@/lib/form'
-import { toLocale } from '@/lib/i18n'
+import { toLocale, type Locale } from '@/lib/i18n'
 import { choicesFrom, runSimulation, storeSimulation } from '@/lib/simulator-data'
 import { AMENAGEMENT_AREA, BUDGET_MAX, CLOTURE_LENGTH, isPlanWorkKind, isRequestWorkKind, isSpaceKind, isWorkKind } from '@/lib/work-kinds'
 import { answerColumns, attachPlan, readPlanAnswers } from '@/lib/request-answers'
@@ -113,31 +118,156 @@ export async function citizenSignupAction(_prev: CitizenSignupState, form: FormD
   await audit({ userId, fullName: values.fullName }, 'citizen.signup', 'citizen', citizen.id, { after: { ref: citizen.ref } })
   const client = await authClient()
   await client.auth.signInWithPassword({ email: phoneAlias(phone), password })
+  await rememberDevice(citizen.id as string)
   redirect(withFlash(citizenNext(str(form, 'next'), locale), 'ok', 'welcome'))
 }
 
 // ───────────────────────────────────────────────── كلمة السرّ المنسيّة
 
 /**
- * «نسيت كلمة السرّ»: يُسجَّل الطلب ليتّصل عون بصاحب الرقم. الجواب واحد سواء
- * كان الرقم معروفاً أم لا — الصفحة لا تكشف من له ملفّ.
+ * «نسيت كلمة السرّ» — الخطوة الأولى: الرقم. يُفتح طلب (واحد معلَّق لكلّ رقم) ويُحوَّل صاحبه إلى شاشة
+ * «كيفاش تحبّ ترجّع حسابك؟»: رمز على إيميله، أو عون من اللَّبنة يكلّمه (صاحب المشروع، 23/11/2026).
+ * الجواب واحد سواء كان للرقم ملفّ أم لا — الصفحة لا تكشف من له ملفّ: رقم بلا ملفّ يأخذ معرّفاً
+ * عشوائياً لا طلب وراءه، يمشي في نفس الشاشات، ولا يوصله شيء.
  */
 export async function requestPasswordResetAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const done = `/${locale}/citoyen/mot-de-passe?sent=1`
+  const page = `/${locale}/citoyen/mot-de-passe`
+  // شريك ولّا عضو فريق: يدخل بإيميلو، والرمز يمشيلو على إيميل الدخول (resetAccountByEmail، أسفله)
+  if (isAccountIdentifier(str(form, 'phone'))) return resetAccountByEmail(page, str(form, 'phone'))
   const phone = normalizePhone(str(form, 'phone'))
-  if (!phone) redirect(withFlash(`/${locale}/citoyen/mot-de-passe`, 'err', 'phone_invalid'))
+  if (!phone) redirect(withFlash(page, 'err', 'phone_invalid'))
 
+  let id: string = randomUUID()
   const { data: citizen } = await sb().from('citizens').select('id').eq('phone', phone).maybeSingle()
   if (citizen) {
     // طلبٌ معلَّق واحد لكلّ رقم: إعادة الإرسال لا تملأ القائمة
-    const { count } = await sb().from('password_reset_requests').select('id', { count: 'exact', head: true }).eq('phone', phone).eq('status', 'pending')
-    if ((count ?? 0) === 0) await sb().from('password_reset_requests').insert({ phone, citizen_id: citizen.id })
+    const { data: pending } = await sb().from('password_reset_requests').select('id').eq('phone', phone).eq('status', 'pending').order('created_at', { ascending: false }).limit(1).maybeSingle()
+    const { data: created } = pending ? { data: pending } : await sb().from('password_reset_requests').insert({ phone, citizen_id: citizen.id }).select('id').single()
+    if (created?.id) id = created.id as string
   }
+  const done = `${page}?demande=${id}`
   redirect(done)
 }
 
-export type RedeemState = { error?: 'phone_invalid' | 'password_short' | 'password_mismatch' | 'account_code_invalid' | 'generic'; phone?: string }
+/**
+ * «رمز على إيميلي»: الرمز يمشي وحده للإيميل المسجَّل في الحساب فقط (lib/password-reset.ts). إيميل آخر،
+ * أو بلا إيميل مسجّل: يُحفظ في الطلب والفريق يُبلَّغ — عون يتأكّد منه بالتليفون ثمّ يبعثه بضغطة.
+ * كلّ شيء بعد الردّ (`after`): نفس الشاشة ونفس الوقت في كلّ الحالات، فلا يُعرف من الجواب أيّ إيميل مسجّل.
+ */
+export async function resetByEmailAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const page = `/${locale}/citoyen/mot-de-passe`
+  const id = str(form, 'demande')
+  if (!isUuid(id)) redirect(page)
+  const email = normalizeEmail(str(form, 'email'))
+  if (!isEmail(email)) redirect(withFlash(`${page}?demande=${id}&etape=email`, 'err', 'email_invalid'))
+  // «نحبّ حلّ أسرع»: هل هذا المتصفّح دخل لهذا الحساب قبل؟ الكعكة تُقرأ هنا، قبل الردّ
+  const token = await deviceToken()
+
+  after(async () => {
+    try {
+      const request = await getResetRequest(id)
+      // طلب غير موجود أو عولج (ورقم بلا ملفّ لا طلب له): لا شيء يُبعث
+      if (!request || request.status !== 'pending' || !request.citizen) return
+      const knownDevice = await isKnownDevice(request.citizen.id, token)
+      const decision = decideEmail({ accountEmail: request.citizen.email, typedEmail: email, knownDevice, sends: request.code_sends, lastSentAt: request.code_sent_at, now: Date.now() })
+      if (decision === 'wait') return
+      let sent = false
+      if (decision === 'send' || decision === 'send_new') {
+        // المسجّل يأخذ رمزه على عنوان الحساب؛ والجديد — من جهاز معروف، لحساب بلا إيميل — على ما كتبه
+        const to = decision === 'send' ? (request.citizen.email as string) : email
+        sent = (await emailResetCode(request.citizen, to, request.citizen.locale, null)) === 'sent'
+        if (sent) await sb().from('password_reset_requests').update({ channel: 'email', email, code_sent_at: new Date().toISOString(), code_sends: request.code_sends + 1 }).eq('id', id).eq('status', 'pending')
+      }
+      // ما مشاش وحده (إيميل آخر، بلا إيميل مسجّل، الإيميل ما خرجش، أو استُنفدت الإعادات): عون يتأكّد ويكمّل
+      if (!sent) {
+        await sb().from('password_reset_requests').update({ channel: 'email', email }).eq('id', id).eq('status', 'pending')
+        await askAgent({ ...request, email })
+        await flushNotificationEmails()
+      }
+    } catch {
+      // الإيميل لا يكسر الصفحة: الطلب مسجَّل، والفريق يراه في قائمته
+    }
+  })
+  const done = `${page}?demande=${id}&etape=code&via=email`
+  redirect(done)
+}
+
+/** «عون من اللَّبنة يكلّمني»: الفريق يُبلَّغ (إشعار وإيميل)، مرّة واحدة لكلّ طلب */
+export async function resetByAgentAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const page = `/${locale}/citoyen/mot-de-passe`
+  const id = str(form, 'demande')
+  if (!isUuid(id)) redirect(page)
+
+  after(async () => {
+    try {
+      const request = await getResetRequest(id)
+      if (!request || request.status !== 'pending' || !request.citizen) return
+      await askAgent(request)
+      await flushNotificationEmails()
+    } catch {
+      // الطلب مسجَّل في قائمة الفريق على كلّ حال
+    }
+  })
+  const done = `${page}?demande=${id}&etape=agent`
+  redirect(done)
+}
+
+export type RedeemState = {
+  error?: 'phone_invalid' | 'email_invalid' | 'password_short' | 'password_short_staff' | 'password_mismatch' | 'account_code_invalid' | 'generic'
+  phone?: string
+}
+
+// ───────────────────────────────────────────────── حسابات الشركاء والفريق («إيه، زيدهم»، 23/11/2026)
+
+/**
+ * الشريك وعضو الفريق يدخلو بإيميلهم: الرمز يمشي لإيميل الدخول نفسه (lib/reset-flow.ts)، لا عنوان آخر.
+ * نفس الشاشة لإيميل بحساب ولّا بلاش، والبعث بعد الردّ: الصفحة لا تكشف أيّ إيميل عندو حساب.
+ */
+async function resetAccountByEmail(page: string, typed: string): Promise<never> {
+  const email = normalizeEmail(typed)
+  if (!isEmail(email)) redirect(withFlash(page, 'err', 'email_invalid'))
+  after(async () => {
+    try {
+      await emailAccountCode(email)
+    } catch {
+      // نفس الجواب على كلّ حال؛ رقم الشركة تحت النتيجة
+    }
+  })
+  redirect(`${page}?etape=code&via=compte`)
+}
+
+/**
+ * رمز الإيميل + كلمة سرّ جديدة لحساب شريك ولّا فريق. الرمز يتثبّت منه قبل قاعدة الطول (12 حرف للفريق):
+ * الطول ما يكشفش من هو عضو فريق، ورمز صحيح مع كلمة قصيرة يبقى صالح. يُستهلك قبل التبديل، مرّة واحدة.
+ */
+async function redeemAccountCode(locale: Locale, rawEmail: string, code: string, password: string, password2: string): Promise<RedeemState> {
+  const email = normalizeEmail(rawEmail)
+  if (!isEmail(email)) return { error: 'email_invalid', phone: rawEmail }
+  if (password.length < PASSWORD_MIN) return { error: 'password_short', phone: rawEmail }
+  if (password !== password2) return { error: 'password_mismatch', phone: rawEmail }
+
+  // إيميل بلا حساب، حساب موقوف، ورمز خاطئ: نفس الجواب
+  const { data } = await sb().from('users').select('id, kind, full_name').eq('email', email).in('kind', ['staff', 'supplier']).eq('status', 'active').limit(2)
+  const rows = (data ?? []) as { id: string; kind: 'staff' | 'supplier'; full_name: string }[]
+  if (rows.length !== 1) return { error: 'account_code_invalid', phone: rawEmail }
+  const user = rows[0]
+  const codeRow = await checkUserCode(user.id, code)
+  if (!codeRow) return { error: 'account_code_invalid', phone: rawEmail }
+  if (user.kind === 'staff' && password.length < STAFF_PASSWORD_MIN) return { error: 'password_short_staff', phone: rawEmail }
+  if (!(await spendUserCode(codeRow))) return { error: 'account_code_invalid', phone: rawEmail }
+
+  // كلمة اختارها هو: تُنهي صفة «مؤقّتة» إن كانت
+  const { error } = await sb().auth.admin.updateUserById(user.id, { password, app_metadata: { temp_password: false } })
+  if (error) return { error: 'generic', phone: rawEmail }
+  await audit({ userId: user.id, fullName: user.full_name }, 'user.password_reset', 'user', user.id)
+
+  const client = await authClient()
+  await client.auth.signInWithPassword({ email, password })
+  redirect(withFlash(user.kind === 'staff' ? `/${locale}/admin/compte` : `/${locale}/fournisseur/entreprise`, 'ok', 'password_set'))
+}
 
 /** الرمز الذي أملاه العون + كلمة سرّ جديدة. به يُفعَّل حساب ملفٍّ فتحته الإدارة، أو تُسترجَع كلمة منسيّة. */
 export async function redeemCodeAction(_prev: RedeemState, form: FormData): Promise<RedeemState> {
@@ -147,12 +277,14 @@ export async function redeemCodeAction(_prev: RedeemState, form: FormData): Prom
   const code = str(form, 'code').replace(/\s/g, '')
   const password = String(form.get('password') ?? '')
 
+  // شريك ولّا عضو فريق: الرمز وصلو على إيميل دخوله
+  if (isAccountIdentifier(rawPhone)) return redeemAccountCode(locale, rawPhone, code, password, String(form.get('password2') ?? ''))
   if (!phone) return { error: 'phone_invalid', phone: rawPhone }
   if (password.length < PASSWORD_MIN) return { error: 'password_short', phone: rawPhone }
   if (password !== String(form.get('password2') ?? '')) return { error: 'password_mismatch', phone: rawPhone }
 
   // رقم غير معروف ورمز خاطئ: نفس الجواب
-  const { data: citizen } = await sb().from('citizens').select('id, user_id, full_name').eq('phone', phone).maybeSingle()
+  const { data: citizen } = await sb().from('citizens').select('id, user_id, full_name, email').eq('phone', phone).maybeSingle()
   if (!citizen) return { error: 'account_code_invalid', phone: rawPhone }
   const checked = await consumeCode(citizen.id as string, code)
   if (!checked.ok) return { error: 'account_code_invalid', phone: rawPhone }
@@ -172,6 +304,12 @@ export async function redeemCodeAction(_prev: RedeemState, form: FormData): Prom
     }
   }
 
+  // الرمز وصلو على إيميل كتبو من جهاز معروف واستعملو: الصندوق صندوقو — يتسجّل في ملفّو (ملفّ بلا إيميل وحدو)
+  if (!citizen.email) {
+    const { data: mailed } = await sb().from('password_reset_requests').select('email').eq('phone', phone).eq('status', 'pending').eq('channel', 'email').not('code_sent_at', 'is', null).not('email', 'is', null).order('created_at', { ascending: false }).limit(1).maybeSingle()
+    if (mailed?.email) await sb().from('citizens').update({ email: mailed.email as string }).eq('id', citizen.id).is('email', null)
+  }
+
   await sb()
     .from('password_reset_requests')
     .update({ status: 'handled', handled_at: new Date().toISOString() })
@@ -181,6 +319,7 @@ export async function redeemCodeAction(_prev: RedeemState, form: FormData): Prom
 
   const client = await authClient()
   await client.auth.signInWithPassword({ email: phoneAlias(phone), password })
+  await rememberDevice(citizen.id as string)
   redirect(withFlash(`/${locale}/citoyen`, 'ok', 'password_set'))
 }
 

@@ -365,7 +365,8 @@ describe('استرجاع كلمة السرّ: رمزٌ يمليه عون، لا 
     const request = bodyOf(PORTAL, 'requestPasswordResetAction')
     // تحويل واحد بعد الفحص، خارج شرط وجود الملفّ
     expect(request.match(/redirect\(done\)/g)?.length).toBe(1)
-    expect(request.trimEnd().endsWith('redirect(done)\n}')).toBe(true)
+    // (بعدها شرح العملية الموالية: نقطع عنده)
+    expect(request.slice(0, request.indexOf('\n/**')).trimEnd().endsWith('redirect(done)\n}')).toBe(true)
     const redeem = bodyOf(PORTAL, 'redeemCodeAction')
     expect(redeem).toMatch(/if \(!citizen\) return \{ error: 'account_code_invalid'/)
     expect(redeem).toMatch(/if \(!checked\.ok\) return \{ error: 'account_code_invalid'/)
