@@ -3,6 +3,7 @@
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
+import { adoptVisitorBasket } from '@/lib/board-draft'
 import { normalizePhone, phoneAlias } from '@/lib/citizens'
 import { DEV_ACCOUNTS, devLoginEnabled } from '@/lib/dev-login'
 import { citizenNext } from '@/lib/form'
@@ -43,6 +44,12 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
   if (!profile || profile.status !== 'active') {
     await client.auth.signOut()
     return { error: 'suspended', email }
+  }
+
+  // الاختيار بلا حساب (23/11/2026): حريفٌ اختار زائراً ثمّ دخل بحسابه — ما اختاره يدخل لوحته
+  if (profile.kind === 'citizen') {
+    const { data: citizen } = await sb().from('citizens').select('id').eq('user_id', data.user.id).maybeSingle()
+    if (citizen) await adoptVisitorBasket(citizen.id as string)
   }
 
   redirect(

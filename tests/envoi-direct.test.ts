@@ -103,7 +103,7 @@ describe('المرحلة اللي اختارها تمشي معاه حتّى «ا
     expect(BOARD).toContain("stage: str(form, 'stage'),")
     expect(BOARD).toContain("const stage = shop ? '' : publicStage(str(form, 'stage'))")
     expect(BOARD).toContain('...(stage ? { completion_stage: stage } : {}),')
-    expect(BOARD).toContain('...(carried.stage ? { completion_stage: carried.stage } : {}),')
+    expect(readFileSync('lib/board-draft.ts', 'utf8')).toContain('...(carried.stage ? { completion_stage: carried.stage } : {}),')
     expect(read('lib/board-queries.ts')).toContain('work_kind, space_kind, completion_stage, model_id,')
   })
 })

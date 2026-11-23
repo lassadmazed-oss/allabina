@@ -161,7 +161,8 @@ describe('«مشروعي»: ما لا اختيار فيه + اختياراته',
     // السلّة تُفتح بأوّل اختيار (19/11/2026): تُقرأ من الجلسة أو تُنشأ لصاحب الجلسة — لا لغيره
     expect(choose).toContain('ensureDraft(session.citizenId)')
     // بمعطيات مقترحة غير مؤكَّدة — أو بداره هو إن حملها من التقدير (مسار واحد، 21/11/2026)
-    expect(actions).toMatch(/async function ensureDraft\(citizenId: string\)[\s\S]*?getMyDraft\(citizenId\)[\s\S]*?\{ \.\.\.BASKET_DEFAULTS, details_confirmed: false \}[\s\S]*?insert\(\{ \.\.\.start, citizen_id: citizenId \}\)/)
+    // فتح اللوحة خارج ملفّ العمليات منذ 23/11/2026 (lib/board-draft.ts): لا يُصدَّر من ملفّ 'use server'
+    expect(readFileSync('lib/board-draft.ts', 'utf8')).toMatch(/async function ensureDraft\(citizenId: string\)[\s\S]*?getMyDraft\(citizenId\)[\s\S]*?\{ \.\.\.BASKET_DEFAULTS, details_confirmed: false \}[\s\S]*?insert\(\{ \.\.\.start, citizen_id: citizenId \}\)/)
     expect(choose).toContain('getCatalogueByIds([articleId])')
     expect(bodyOf(actions, 'chooseArchitectAction')).toContain("eq('trade', 'architecte')")
     // لا معرّف مشروع في عنوان صفحته

@@ -51,6 +51,25 @@ export const fr: Dict = {
     version: 'Version 1 — en construction',
   },
 
+  // Choisir sans compte (23/11/2026) : « Votre projet » vu par le visiteur
+  basket: {
+    title: 'Votre projet',
+    lede: 'Vos choix sont gardés dans votre navigateur. Le compte n’est demandé qu’au moment de nous envoyer le projet.',
+    empty: 'Vous n’avez encore rien choisi.',
+    emptyCta: 'Ouvrir le catalogue et choisir',
+    more: 'Choisir d’autres articles',
+    house: 'Votre maison',
+    edit: 'Modifier les données',
+    suggested: 'Le coût est calculé sur une surface proposée. Calculez votre maison pour que les quantités la suivent.',
+    startCta: 'Démarrer mon projet',
+    sendTitle: 'Vous voulez nous envoyer votre projet ?',
+    sendBody: 'Créez votre compte en une minute : vos choix vous suivent, rien n’est perdu.',
+    signup: 'Créer mon compte et continuer',
+    haveAccount: 'J’ai un compte',
+    noAccountNote: 'Sans compte : gardé dans votre navigateur.',
+    staffNote: 'Le choix est réservé aux clients. Vous êtes connecté avec un compte d’administration ou de partenaire : déconnectez-vous et entrez avec un compte client pour essayer.',
+  },
+
   auth: {
     title: 'Connexion',
     lede: 'Personnel et fournisseurs : votre e-mail. Clients : votre numéro de téléphone.',
@@ -1724,6 +1743,8 @@ export const fr: Dict = {
     article_limit: 'Vous avez atteint le nombre d’articles de votre pack.',
     article_decided: 'Cet article a déjà fait l’objet d’une décision.',
     article_gone: 'Cet article n’est plus proposé.',
+    choice_client_only: 'Le choix est réservé aux clients. Déconnectez-vous et entrez avec un compte client.',
+    basket_full: 'Votre panier est plein. Retirez un article, ou créez votre compte pour continuer.',
     project_missing: 'Commencez d’abord votre projet : indiquez la surface et les étages.',
     project_sent_already: 'Ce projet a déjà été transmis à AL LABINA.',
     project_empty: 'Choisissez au moins un article avant de transmettre votre projet.',

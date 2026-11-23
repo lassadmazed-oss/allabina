@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { consumeCode } from '@/lib/account-codes'
 import { audit } from '@/lib/audit'
+import { adoptVisitorBasket } from '@/lib/board-draft'
 import { requireCitizen } from '@/lib/auth'
 import {
   PASSWORD_MIN,
@@ -113,6 +114,8 @@ export async function citizenSignupAction(_prev: CitizenSignupState, form: FormD
   await audit({ userId, fullName: values.fullName }, 'citizen.signup', 'citizen', citizen.id, { after: { ref: citizen.ref } })
   const client = await authClient()
   await client.auth.signInWithPassword({ email: phoneAlias(phone), password })
+  // الاختيار بلا حساب (23/11/2026): ما اختاره زائراً يدخل لوحته الآن
+  await adoptVisitorBasket(citizen.id)
   redirect(withFlash(citizenNext(str(form, 'next'), locale), 'ok', 'welcome'))
 }
 

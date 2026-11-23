@@ -6,7 +6,8 @@ import JourneySteps from '@/components/JourneySteps'
 import PartnerLogo from '@/components/PartnerLogo'
 import PublicHeader from '@/components/PublicHeader'
 import { Empty, Flash, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
-import { chooseArticleAction } from '@/lib/actions/board'
+import { pickArticleAction } from '@/lib/actions/basket'
+import { readBasket } from '@/lib/visitor-basket'
 import { getSession } from '@/lib/auth'
 import { chosenIds, getMyBoard } from '@/lib/board-queries'
 import { CATALOGUE_SORTS, CATEGORY_ICONS, PAGE_SIZE, categoryCounts, filterCatalogue, listHref, sortCatalogue, toPage, toSort } from '@/lib/catalogue'
@@ -60,8 +61,11 @@ export default async function ChoicesPage({
   const [session, categories, everything, governorates] = await Promise.all([getSession(), getChoiceCategories(), getCatalogue({}), getGovernorates()])
   const [meta, mine] = await Promise.all([
     getPartnerMeta(everything.map((a) => a.supplier_id)),
-    session?.kind === 'citizen' && session.citizenId ? chosenIds(session.citizenId) : Promise.resolve(new Set<string>()),
+    // الحريف: لوحته. الزائر: بانيه في متصفّحه (23/11/2026). غيرهما لا يختار
+    session?.kind === 'citizen' && session.citizenId ? chosenIds(session.citizenId) : session ? Promise.resolve(new Set<string>()) : readBasket().then((ids) => new Set(ids)),
   ])
+  const canPick = !session || session.kind === 'citizen'
+  const myProject = `/${locale}/${session?.kind === 'citizen' ? 'citoyen/projet' : 'projet'}`
   const category = categories.some((x) => x.code === sp.categorie) ? (sp.categorie as string) : ''
   const zone = governorates.some((g) => g.code === sp.zone) ? (sp.zone as string) : ''
   const q = (sp.q ?? '').trim().slice(0, 60)
@@ -181,11 +185,11 @@ export default async function ChoicesPage({
           <p className="text-[11px] text-faint">{t.sim.taxHt}</p>
           <div className="mt-auto flex flex-wrap gap-2 pt-3">
             {mine.has(a.article_id) ? (
-              <Link href={`/${locale}/citoyen/projet`} className={`${btnGhost} ${btnSmall}`}>
+              <Link href={myProject} className={`${btnGhost} ${btnSmall}`}>
                 {k.inProject}
               </Link>
-            ) : isCitizen ? (
-              <form action={chooseArticleAction}>
+            ) : canPick ? (
+              <form action={pickArticleAction}>
                 <input type="hidden" name="locale" value={locale} />
                 <input type="hidden" name="article_id" value={a.article_id} />
                 <input type="hidden" name="back" value={here} />
@@ -216,8 +220,8 @@ export default async function ChoicesPage({
             <h1 className="display text-2xl font-extrabold text-brand sm:text-3xl">{c.title}</h1>
             <p className="mt-1 max-w-2xl text-sm text-muted">{c.lede}</p>
           </div>
-          {isCitizen && (
-            <Link href={`/${locale}/citoyen/projet`} className={btnGold}>
+          {(isCitizen || (!session && mine.size > 0)) && (
+            <Link id="catalogue-basket" href={myProject} className={btnGold}>
               {t.nav.basket} <span className="num">{formatNumber(mine.size)}</span>
             </Link>
           )}
@@ -293,14 +297,11 @@ export default async function ChoicesPage({
           <p className="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink-soft">{c.basketHint}</p>
         ) : (
           !session && (
-            <p className="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink-soft">
-              {c.loginToChoose}{' '}
-              <Link href={`/${locale}/citoyen/inscription?next=${encodeURIComponent(here)}`} className="font-semibold text-brand underline underline-offset-4">
-                {t.auth.citizenSignup}
-              </Link>{' '}
-              ·{' '}
+            // الاختيار بلا حساب (23/11/2026): يختار توّا، والحساب وقت «ابعثلنا». من عنده حساب يدخل به
+            <p id="catalogue-visitor-hint" className="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink-soft">
+              {t.basket.lede}{' '}
               <Link href={`/${locale}/connexion?next=${encodeURIComponent(here)}`} className="font-semibold text-brand underline underline-offset-4">
-                {t.common.login}
+                {t.basket.haveAccount}
               </Link>
             </p>
           )

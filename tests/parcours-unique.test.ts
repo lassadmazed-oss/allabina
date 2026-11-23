@@ -155,7 +155,9 @@ describe('دار الزائر لا تضيع بين التقدير والاختي
   })
 
   it('لوحته تُفتح بداره هو حين يعمل حسابه، والكعكة تُمحى', () => {
-    const ensure = BOARD_ACTIONS.slice(BOARD_ACTIONS.indexOf('async function ensureDraft('), BOARD_ACTIONS.indexOf('export async function startChoicesAction('))
+    // فتح اللوحة خارج ملفّ العمليات منذ 23/11/2026 (lib/board-draft.ts)
+    const DRAFT = readFileSync('lib/board-draft.ts', 'utf8')
+    const ensure = DRAFT.slice(DRAFT.indexOf('async function ensureDraft('), DRAFT.indexOf('export async function adoptVisitorBasket('))
     expect(ensure).toContain('const carried = await readCarried()')
     expect(ensure).toContain('details_confirmed: true,')
     expect(ensure).toContain('if (carried) await clearCarried()')

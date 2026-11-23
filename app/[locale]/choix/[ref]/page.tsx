@@ -5,7 +5,8 @@ import Icon from '@/components/Icon'
 import PartnerLogo from '@/components/PartnerLogo'
 import PublicHeader from '@/components/PublicHeader'
 import { Flash, Pill, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
-import { chooseArticleAction } from '@/lib/actions/board'
+import { pickArticleAction } from '@/lib/actions/basket'
+import { readBasket } from '@/lib/visitor-basket'
 import { getSession } from '@/lib/auth'
 import { chosenIds } from '@/lib/board-queries'
 import { getCatalogue, getCatalogueArticle, getChoiceCategories, getPartnerMeta } from '@/lib/choice-queries'
@@ -48,7 +49,8 @@ export default async function ArticlePage({
   if (!article) notFound()
   const isCitizen = session?.kind === 'citizen'
   const [mine, siblings, meta, governorates] = await Promise.all([
-    isCitizen && session.citizenId ? chosenIds(session.citizenId) : Promise.resolve(new Set<string>()),
+    // الحريف: لوحته. الزائر: بانيه في متصفّحه (23/11/2026). غيرهما لا يختار
+    isCitizen && session.citizenId ? chosenIds(session.citizenId) : session ? Promise.resolve(new Set<string>()) : readBasket().then((ids) => new Set(ids)),
     getCatalogue({ supplierId: article.supplier_id }),
     getPartnerMeta([article.supplier_id]),
     getGovernorates(),
@@ -145,31 +147,24 @@ export default async function ArticlePage({
               {/* ── الزرّان: «زيد لمشروعي» و«اطلب ديفي من اللَّبنة» ── */}
               <div id="article-actions" className="mt-5 grid gap-2.5 border-t border-line pt-4">
                 {mine.has(article.article_id) ? (
-                  <Link href={`/${locale}/citoyen/projet`} className={`${btnGhost} min-h-12 text-base`}>
+                  <Link href={`/${locale}/${isCitizen ? 'citoyen/projet' : 'projet'}`} className={`${btnGhost} min-h-12 text-base`}>
                     {k.inProject}
                   </Link>
-                ) : isCitizen ? (
-                  <form action={chooseArticleAction}>
+                ) : isCitizen || !session ? (
+                  <form action={pickArticleAction} className="grid gap-1.5">
                     <input type="hidden" name="locale" value={locale} />
                     <input type="hidden" name="article_id" value={article.article_id} />
                     <input type="hidden" name="back" value={here} />
-                    <button type="submit" className={`${btnPrimary} min-h-12 w-full text-base`}>
+                    <button id="article-add" type="submit" className={`${btnPrimary} min-h-12 w-full text-base`}>
                       {k.add}
                     </button>
+                    {!session && <p className="text-xs leading-6 text-muted">{t.basket.noAccountNote}</p>}
                   </form>
-                ) : !session ? (
-                  <>
-                    <Link href={`/${locale}/citoyen/inscription?next=${encodeURIComponent(here)}`} className={`${btnPrimary} min-h-12 text-base`}>
-                      {k.add}
-                    </Link>
-                    <p className="text-xs leading-6 text-muted">
-                      {c.loginToChoose}{' '}
-                      <Link href={`/${locale}/connexion?next=${encodeURIComponent(here)}`} className="font-semibold text-brand underline underline-offset-4">
-                        {t.common.login}
-                      </Link>
-                    </p>
-                  </>
-                ) : null}
+                ) : (
+                  <p id="article-staff-note" className="rounded-lg bg-surface-2 px-3 py-2 text-xs leading-6 text-ink-soft">
+                    {t.basket.staffNote}
+                  </p>
+                )}
                 <Link id="article-quote" href={`${here}/devis`} className={`${btnGold} min-h-12 text-base`}>
                   {k.quote}
                 </Link>

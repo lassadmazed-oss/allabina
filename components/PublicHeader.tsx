@@ -6,6 +6,7 @@ import Icon, { type IconName } from '@/components/Icon'
 import { logoutAction } from '@/lib/actions/auth'
 import { homeOf, type Session } from '@/lib/auth'
 import { countMyChoices } from '@/lib/board-queries'
+import { readBasket } from '@/lib/visitor-basket'
 import { formatNumber } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 import { btnGhost, btnPrimary } from '@/components/ui'
@@ -36,7 +37,10 @@ export default async function PublicHeader({
   const other = locale === 'ar' ? 'fr' : 'ar'
   const a = t.app
   // «كلّ ما يختارو يمشيلو للباني نتاعو»: السلّة ظاهرة للحريف في كلّ صفحة، بعدد قطعها
-  const basket = session?.kind === 'citizen' && session.citizenId ? await countMyChoices(session.citizenId) : null
+  // والزائر كذلك (23/11/2026، الاختيار بلا حساب): بانيه في متصفّحه، ويظهر متى اختار قطعة
+  const visitorBasket = session ? 0 : (await readBasket()).length
+  const basket = session?.kind === 'citizen' && session.citizenId ? await countMyChoices(session.citizenId) : visitorBasket > 0 ? visitorBasket : null
+  const basketHref = session ? '/citoyen/projet' : '/projet'
   const to = (p: string) => `/${locale}${p}`
 
   // الأبواب: ما يفعله الزائر أكثر. الباب الأخير فضاؤه إن دخل، وإلّا الدخول.
@@ -96,7 +100,7 @@ export default async function PublicHeader({
           </Link>
           <div className="flex items-center gap-0.5">
             {basket !== null && (
-              <Link href={to('/citoyen/projet')} aria-label={t.nav.basket} className="me-1 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-gold bg-gold-soft px-3 text-sm font-bold text-brand-deep">
+              <Link href={to(basketHref)} aria-label={t.nav.basket} className="me-1 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-gold bg-gold-soft px-3 text-sm font-bold text-brand-deep">
                 <Icon name="basket" className="size-5" />
                 <span className="num">{formatNumber(basket)}</span>
               </Link>
@@ -146,7 +150,7 @@ export default async function PublicHeader({
               {t.common.otherLang}
             </Link>
             {basket !== null && (
-              <Link href={to('/citoyen/projet')} className="inline-flex items-center gap-1.5 rounded-full border border-gold bg-gold-soft px-3 py-1 text-sm font-bold text-brand-deep">
+              <Link href={to(basketHref)} className="inline-flex items-center gap-1.5 rounded-full border border-gold bg-gold-soft px-3 py-1 text-sm font-bold text-brand-deep">
                 {t.nav.basket} <span className="num">{formatNumber(basket)}</span>
               </Link>
             )}
