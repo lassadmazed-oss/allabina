@@ -1,5 +1,6 @@
 import 'server-only'
 import { cache } from 'react'
+import type { PartnerMeta } from '@/lib/catalogue'
 import type { ArticleStatus, ChoiceCategory, QuantityMode } from '@/lib/choices'
 import { sb } from '@/lib/supabase'
 
@@ -35,11 +36,13 @@ export type CatalogueArticle = {
   /** مجموعتها داخل كاتالوج الشركة («الألوان»، «دهن داخلي»…) */
   family: string | null
   logo_media_id: string | null
+  /** متى كُتبت القطعة: للترتيب «الأحدث» */
+  created_at: string
   /** أوّل صورة — واجهة البطاقة */
   cover: string | null
 }
 
-const CATALOGUE = 'article_id, ref, category_code, name, description, price, quantity_mode, area_factor, count_per_100m2, category_sort, supplier_id, partner_ref, company_name, trade, featured, pack_sort, family, logo_media_id'
+const CATALOGUE = 'article_id, ref, category_code, name, description, price, created_at, quantity_mode, area_factor, count_per_100m2, category_sort, supplier_id, partner_ref, company_name, trade, featured, pack_sort, family, logo_media_id'
 
 type Raw = Omit<CatalogueArticle, 'cover'>
 const toArticle = (r: Raw): Raw => ({ ...r, price: num(r.price), area_factor: num(r.area_factor), count_per_100m2: num(r.count_per_100m2) })
@@ -63,8 +66,21 @@ export async function getCatalogue(filter: { category?: string; supplierId?: str
   let query = sb().from('choice_catalogue').select(CATALOGUE)
   if (filter.category) query = query.eq('category_code', filter.category)
   if (filter.supplierId) query = query.eq('supplier_id', filter.supplierId)
-  const { data } = await query.order('category_sort').order('featured', { ascending: false }).order('price').limit(400)
+  const { data } = await query.order('category_sort').order('featured', { ascending: false }).order('price').limit(1000)
   return withCovers(((data ?? []) as unknown as Raw[]).map(toArticle))
+}
+
+/**
+ * ما يُعرف عن الشركاء خارج نظرة الكاتالوج: ولاية كلّ واحد، وهل تثبّت الفريق من معطياته («موثّق»).
+ * يُرجَع للصفحة بوليان وحده: لا تاريخ التثبّت ولا من تثبّت.
+ */
+export async function getPartnerMeta(supplierIds: readonly string[]): Promise<Map<string, PartnerMeta>> {
+  const out = new Map<string, PartnerMeta>()
+  const ids = [...new Set(supplierIds)]
+  if (ids.length === 0) return out
+  const { data } = await sb().from('suppliers').select('id, governorate_code, coordinates_verified_at').in('id', ids)
+  for (const r of (data ?? []) as { id: string; governorate_code: string | null; coordinates_verified_at: string | null }[]) out.set(r.id, { governorate_code: r.governorate_code, verified: !!r.coordinates_verified_at })
+  return out
 }
 
 export type CatalogueBrand = { supplier_id: string; partner_ref: string; company_name: string; logo_media_id: string | null; featured: boolean; articles: number; from: number; cover: string | null }

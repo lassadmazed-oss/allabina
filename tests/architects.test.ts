@@ -149,8 +149,9 @@ describe('الشعار ومجموعات الكاتالوج', () => {
 
   it('الصنف يفتح على شركاته، والشركة على كاتالوجها بمجموعاته', () => {
     const page = read('app/[locale]/choix/page.tsx')
-    expect(page).toContain('brandsOf(all)')
-    expect(page).toContain('byFamily(articles)')
+    // العرض الجديد (المرحلة 5، 21/11/2026): الشركات من الترشيح الجاري، ومجموعات الشركة من قطعها المعروضة
+    expect(page).toContain('brandsOf(inCategory)')
+    expect(page).toContain('byFamily(shown)')
     // الشركة المفتوحة من شركات الصنف المعروض، لا أيّ مرجع في العنوان
     expect(page).toContain('brands.find((b) => b.partner_ref === partnerRef)')
     expect(page).toContain('refFromSlug(sp.partenaire')
