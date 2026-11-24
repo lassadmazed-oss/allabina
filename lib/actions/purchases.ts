@@ -53,7 +53,7 @@ async function orderOf(id: string): Promise<Order | null> {
 
 export async function createRequestAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'purchases.manage')
+  const actor = await requireStaff(locale, 'purchases.request')
   const projectId = str(form, 'project_id')
   const back = isUuid(projectId) ? `/${locale}/admin/projets/${projectId}` : `/${locale}/admin/achats`
 
@@ -86,7 +86,7 @@ export async function createRequestAction(form: FormData): Promise<void> {
 
 export async function addRequestItemAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  await requireStaff(locale, 'purchases.manage')
+  await requireStaff(locale, 'purchases.request')
   const request = await requestOf(str(form, 'request_id'))
   if (!request) redirect(withFlash(`/${locale}/admin/achats`, 'err', 'not_found'))
   const page = requestPage(locale, request.id)
@@ -115,7 +115,7 @@ export async function addRequestItemAction(form: FormData): Promise<void> {
 
 export async function deleteRequestItemAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  await requireStaff(locale, 'purchases.manage')
+  await requireStaff(locale, 'purchases.request')
   const request = await requestOf(str(form, 'request_id'))
   if (!request) redirect(withFlash(`/${locale}/admin/achats`, 'err', 'not_found'))
   const page = requestPage(locale, request.id)
@@ -133,7 +133,7 @@ export async function deleteRequestItemAction(form: FormData): Promise<void> {
 /** «Fournisseurs consultés» — القائمة كاملة في كلّ حفظ */
 export async function setRequestSuppliersAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  await requireStaff(locale, 'purchases.manage')
+  await requireStaff(locale, 'purchases.request')
   const request = await requestOf(str(form, 'request_id'))
   if (!request) redirect(withFlash(`/${locale}/admin/achats`, 'err', 'not_found'))
   const page = requestPage(locale, request.id)
@@ -164,7 +164,7 @@ async function estimateRequest(requestId: string): Promise<number> {
 /** من يُعدّ المطلب: يرسله، يسحبه، أو يلغيه */
 export async function moveRequestAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'purchases.manage')
+  const actor = await requireStaff(locale, 'purchases.request')
   const request = await requestOf(str(form, 'request_id'))
   if (!request) redirect(withFlash(`/${locale}/admin/achats`, 'err', 'not_found'))
   const page = requestPage(locale, request.id)
@@ -225,7 +225,7 @@ export async function decideRequestAction(form: FormData): Promise<void> {
 
 export async function createOrderAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'purchases.manage')
+  const actor = await requireStaff(locale, 'purchases.order')
   const request = await requestOf(str(form, 'request_id'))
   if (!request) redirect(withFlash(`/${locale}/admin/achats`, 'err', 'not_found'))
   const page = requestPage(locale, request.id)
@@ -246,7 +246,7 @@ export async function createOrderAction(form: FormData): Promise<void> {
 
 export async function saveOrderAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  await requireStaff(locale, 'purchases.manage')
+  await requireStaff(locale, 'purchases.order')
   const order = await orderOf(str(form, 'order_id'))
   if (!order) redirect(withFlash(`/${locale}/admin/achats`, 'err', 'not_found'))
   const page = orderPage(locale, order.id)
@@ -271,7 +271,7 @@ export async function saveOrderAction(form: FormData): Promise<void> {
 
 export async function saveOrderItemAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  await requireStaff(locale, 'purchases.manage')
+  await requireStaff(locale, 'purchases.order')
   const order = await orderOf(str(form, 'order_id'))
   if (!order) redirect(withFlash(`/${locale}/admin/achats`, 'err', 'not_found'))
   const page = orderPage(locale, order.id)
@@ -303,7 +303,7 @@ export async function saveOrderItemAction(form: FormData): Promise<void> {
 /** إرسال الطلبية (تصير التزاماً على الميزانية) أو إلغاؤها */
 export async function moveOrderAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'purchases.manage')
+  const actor = await requireStaff(locale, 'purchases.order')
   const order = await orderOf(str(form, 'order_id'))
   if (!order) redirect(withFlash(`/${locale}/admin/achats`, 'err', 'not_found'))
   const page = orderPage(locale, order.id)
@@ -342,7 +342,7 @@ export async function moveOrderAction(form: FormData): Promise<void> {
 /** استلام: الكمّيات المستلَمة لكلّ سطر (§8.2 — 6) */
 export async function recordDeliveryAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'purchases.manage')
+  const actor = await requireStaff(locale, 'purchases.receive')
   const order = await orderOf(str(form, 'order_id'))
   if (!order) redirect(withFlash(`/${locale}/admin/achats`, 'err', 'not_found'))
   const page = orderPage(locale, order.id)

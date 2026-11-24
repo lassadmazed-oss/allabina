@@ -12,8 +12,9 @@ import { sb } from '@/lib/supabase'
 
 /**
  * مال الحضيرة الذي يقرّره المكتب، لا الميدان (24/11/2026):
- * - القرار في طلب سلعة: «يبعث البزوان والادريس … ويصادق عليها المدير» — لمن يصادق على الشراءات.
- * - العهدة: «نعطيوه رئيس المشروع فلوس يدفعهم يوميا» — يسجّلها من يسجّل المصاريف في الدفتر.
+ * - القرار في طلب سلعة: «يبعث البزوان والادريس … ويصادق عليها المدير» — صلاحية وحدها (purchases.needs).
+ * - العهدة: «نعطيوه رئيس المشروع فلوس يدفعهم يوميا» — تسجيلها صلاحية (expenses.advance)، وإلغاؤها
+ *   مع إلغاء كلّ سطر مال (expenses.cancel).
  * هذه العمليات لا تمرّ بباب الحضيرة: صاحبها قد لا يكون في فريقها. صلاحيته هي الباب.
  */
 
@@ -22,7 +23,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
 /** موافقة أو رفض (بسبب) لطلب سلعة ما زال ينتظر. القرار لا يُعاد: طلبٌ رُفض يُبعث من جديد. */
 export async function decideSiteNeedAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'purchases.validate')
+  const actor = await requireStaff(locale, 'purchases.needs')
   const page = `/${locale}/admin/achats`
   const back = (kind: 'ok' | 'err', code: string) => `${withFlash(page, kind, code)}#besoins`
   const id = str(form, 'need_id')
@@ -55,7 +56,7 @@ export async function decideSiteNeedAction(form: FormData): Promise<void> {
 /** مالٌ سُلّم لعضوٍ في فريق الحضيرة: المبلغ، اليوم (لا في المستقبل)، والطريقة */
 export async function addSiteAdvanceAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'expenses.manage')
+  const actor = await requireStaff(locale, 'expenses.advance')
   const projectId = str(form, 'project_id')
   if (!isUuid(projectId)) redirect(withFlash(`/${locale}/admin/projets`, 'err', 'not_found'))
   const page = `/${locale}/admin/projets/${projectId}/budget`
@@ -90,7 +91,7 @@ export async function addSiteAdvanceAction(form: FormData): Promise<void> {
 /** عهدةٌ سُجّلت خطأً تُلغى بسبب (لا تُمحى: كأيّ سطر مال) */
 export async function cancelSiteAdvanceAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'expenses.manage')
+  const actor = await requireStaff(locale, 'expenses.cancel')
   const projectId = str(form, 'project_id')
   if (!isUuid(projectId)) redirect(withFlash(`/${locale}/admin/projets`, 'err', 'not_found'))
   const page = `/${locale}/admin/projets/${projectId}/budget`

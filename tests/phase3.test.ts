@@ -154,7 +154,7 @@ describe('دورة الشراء (§8.2)', () => {
     expect(decide).toMatch(/requireStaff\(locale, 'purchases\.validate'\)/)
     const move = src.slice(src.indexOf('export async function moveRequestAction'), src.indexOf('export async function decideRequestAction'))
     expect(move).toMatch(/\['submitted', 'draft', 'cancelled'\]\.includes\(to\)/)
-    expect(ROLE_MATRIX.resp_achats).toContain('purchases.manage')
+    expect(ROLE_MATRIX.resp_achats).toContain('purchases.request')
     expect(ROLE_MATRIX.resp_achats).not.toContain('purchases.validate')
     expect(ROLE_MATRIX.ingenieur).not.toContain('purchases.validate')
   })
@@ -229,14 +229,14 @@ describe('المال لا يُمحى (§18)', () => {
 
 describe('صلاحيات المرحلة 3', () => {
   it('المسؤول المالي يسجّل المال ويصادق على الشراء، ولا يُعدّ الطلبيات', () => {
-    expect(ROLE_MATRIX.resp_financier).toEqual(expect.arrayContaining(['budgets.manage', 'expenses.manage', 'purchases.validate']))
-    expect(ROLE_MATRIX.resp_financier).not.toContain('purchases.manage')
+    expect(ROLE_MATRIX.resp_financier).toEqual(expect.arrayContaining(['budgets.manage', 'expenses.invoice', 'expenses.pay', 'expenses.direct', 'expenses.advance', 'expenses.cancel', 'purchases.validate', 'purchases.needs']))
+    for (const p of ['purchases.request', 'purchases.order', 'purchases.receive'] as const) expect(ROLE_MATRIX.resp_financier, p).not.toContain(p)
   })
 
   it('المسؤول التقني والمهندس يطلبان الشراء ولا يسجّلان مصروفاً', () => {
     for (const role of ['resp_technique', 'ingenieur', 'resp_achats'] as const) {
-      expect(ROLE_MATRIX[role], role).toContain('purchases.manage')
-      expect(ROLE_MATRIX[role], role).not.toContain('expenses.manage')
+      for (const p of ['purchases.request', 'purchases.order', 'purchases.receive'] as const) expect(ROLE_MATRIX[role], `${role}: ${p}`).toContain(p)
+      expect(ROLE_MATRIX[role].some((p) => p.startsWith('expenses.')), role).toBe(false)
       expect(ROLE_MATRIX[role], role).not.toContain('budgets.manage')
     }
   })
@@ -247,8 +247,12 @@ describe('صلاحيات المرحلة 3', () => {
     }
   })
 
-  it('تسجيل المصاريف يجرّ الاطّلاع على الميزانية والشراءات والمشاريع', () => {
-    expect(normalizeGrant('agent_commercial', ['expenses.manage'])).toEqual(['projects.read', 'budgets.read', 'purchases.read', 'expenses.manage'])
+  it('كلّ عملية مال تجرّ الاطّلاع على الشاشة التي تُسجَّل فيها: الطلبية للفاتورة ودفعتها، والميزانية للمصروف والعهدة', () => {
+    expect(normalizeGrant('agent_commercial', ['expenses.invoice'])).toEqual(['projects.read', 'purchases.read', 'expenses.invoice'])
+    expect(normalizeGrant('agent_commercial', ['expenses.pay'])).toEqual(['projects.read', 'purchases.read', 'expenses.pay'])
+    expect(normalizeGrant('agent_commercial', ['expenses.direct'])).toEqual(['projects.read', 'budgets.read', 'expenses.direct'])
+    expect(normalizeGrant('agent_commercial', ['expenses.advance'])).toEqual(['projects.read', 'budgets.read', 'expenses.advance'])
+    expect(normalizeGrant('agent_commercial', ['expenses.cancel'])).toEqual(['projects.read', 'budgets.read', 'purchases.read', 'expenses.cancel'])
   })
 
   it('وثائق المشاريع لا تصل المزوّد', () => {

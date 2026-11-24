@@ -47,7 +47,7 @@ export default async function ExpensesPage({
   const sp = await searchParams
   const t = getDict(locale)
   const session = await requireStaff(locale, 'budgets.read')
-  const canExpense = session.permissions.has('expenses.manage')
+  const canExpense = session.permissions.has('expenses.direct')
   const here = `/${locale}/admin/depenses`
   const projectId = sp.project && isUuid(sp.project) ? sp.project : ''
 

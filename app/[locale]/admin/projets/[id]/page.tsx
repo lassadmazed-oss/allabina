@@ -202,7 +202,7 @@ export default async function ProjectPage({
       <ProjectPhases locale={locale} t={t} projectId={id} phases={phases} rows={progress} staff={lead} canManage={canManage} />
 
       {has('purchases.read') && (
-        <ProjectPurchases locale={locale} t={t} projectId={id} requests={requests} lots={lots} canCreate={has('purchases.manage') && status !== 'archived'} />
+        <ProjectPurchases locale={locale} t={t} projectId={id} requests={requests} lots={lots} canCreate={has('purchases.request') && status !== 'archived'} />
       )}
 
       {canSeeEstimates && (

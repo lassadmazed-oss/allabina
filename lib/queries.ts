@@ -104,6 +104,12 @@ export const countPendingRequests = cache(async (): Promise<number> => {
   return count ?? 0
 })
 
+/** طلبات سلعة من الحضائر تنتظر القرار — شارة القائمة */
+export const countPendingNeeds = cache(async (): Promise<number> => {
+  const { count } = await sb().from('site_needs').select('id', { count: 'exact', head: true }).eq('status', 'sent')
+  return count ?? 0
+})
+
 /** مطالب سكن تنتظر قرار القبول أو الرفض — شارة القائمة */
 export const countRequestsToDecide = cache(async (): Promise<number> => {
   const { count } = await sb().from('housing_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending_decision')

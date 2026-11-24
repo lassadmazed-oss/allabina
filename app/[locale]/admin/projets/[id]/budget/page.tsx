@@ -96,7 +96,8 @@ export default async function ProjectBudgetPage({
   const expenses = (expenseData ?? []) as Expense[]
   const adopted = rows.some((r) => r.budget_id !== null)
   const canBudget = has('budgets.manage')
-  const canExpense = has('expenses.manage')
+  const canExpense = has('expenses.direct')
+  const canCancelMoney = has('expenses.cancel')
   // العهدة (24/11/2026): ما سُلّم لمن يسيّر الحضيرة وما صرفه منه
   const [advances, floats, team] = await Promise.all([getAdvances(id), getFloats(id), getMembers(id)])
 
@@ -302,7 +303,7 @@ export default async function ProjectBudgetPage({
                         </span>
                       ) : e.payment_id ? (
                         <Pill tone="blue">{t.expenses.fromPayment}</Pill>
-                      ) : canExpense ? (
+                      ) : canCancelMoney ? (
                         <form action={cancelExpenseAction} className="flex items-center gap-1.5">
                           <input type="hidden" name="locale" value={locale} />
                           <input type="hidden" name="back" value={here} />
@@ -331,7 +332,7 @@ export default async function ProjectBudgetPage({
           </details>
         )}
       </Card>
-      <AdvancesCard projectId={id} advances={advances} floats={floats} members={team.filter((m) => m.status === 'active')} canGive={canExpense} today={tunisToday()} locale={locale} t={t} />
+      <AdvancesCard projectId={id} advances={advances} floats={floats} members={team.filter((m) => m.status === 'active')} canGive={has('expenses.advance')} canCancel={canCancelMoney} today={tunisToday()} locale={locale} t={t} />
     </>
   )
 }

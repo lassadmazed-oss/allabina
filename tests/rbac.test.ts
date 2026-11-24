@@ -18,8 +18,13 @@ const seeds = ['20261117090200_reference_data.sql', '20261117110000_construction
   readFileSync(`supabase/migrations/${f}`, 'utf8')
 )
 
-const block = (startMarker: string, endMarker: string) => {
-  const parts = seeds
+// تقسيم صلاحيات المال والشراءات (24/11/2026): الترحيل لا يزرع إسناداً باسم الدور — يعطي كلّ من يحمل الصلاحية
+// القديمة أقسامها. فنقرأ منه الصلاحيات الجديدة، ونشتقّ الإسناد من جدول التقسيم فيه.
+const SPLIT = readFileSync('supabase/migrations/20270104093000_droits_finances.sql', 'utf8')
+const splits = [...SPLIT.slice(SPLIT.indexOf('insert into permission_splits'), SPLIT.indexOf('insert into role_permissions')).matchAll(/\('([a-z]+\.[a-z_]+)',\s*'([a-z]+\.[a-z_]+)'\)/g)].map((m) => ({ from: m[1], to: m[2] }))
+
+const block = (startMarker: string, endMarker: string, sources: string[] = seeds) => {
+  const parts = sources
     .filter((sql) => sql.includes(startMarker))
     .map((sql) => {
       const start = sql.indexOf(startMarker)
@@ -39,14 +44,18 @@ describe('البذرة في الترحيل = المصفوفة في الشفرة'
   })
 
   it('نفس الصلاحيات', () => {
-    const sql = block('insert into permissions', 'on conflict (code) do nothing')
+    const sql = block('insert into permissions', 'on conflict (code) do nothing', [...seeds, SPLIT])
     const codes = [...sql.matchAll(/\(\s*'([a-z]+\.[a-z_]+)'\s*,/g)].map((m) => m[1]).filter((code) => !RETIRED_PERMISSIONS.includes(code))
     expect(codes.sort()).toEqual([...PERMISSIONS].sort())
   })
 
   it('نفس الإسناد: دور ← صلاحية', () => {
     const sql = block('insert into role_permissions', 'as m (role_code, permission_code)')
-    const seeded = [...sql.matchAll(/\('([a-z_]+)',\s*'([a-z]+\.[a-z_]+)'\)/g)].filter((m) => !RETIRED_PERMISSIONS.includes(m[2])).map((m) => `${m[1]}:${m[2]}`)
+    const pairs = [...sql.matchAll(/\('([a-z_]+)',\s*'([a-z]+\.[a-z_]+)'\)/g)].map((m) => ({ role: m[1], code: m[2] }))
+    expect(splits.length).toBe(9)
+    // من يحمل القديمة يحمل أقسامها — والقديمة المقسَّمة نفسها لا تُحسب
+    const derived = pairs.flatMap((p) => splits.filter((s) => s.from === p.code).map((s) => ({ role: p.role, code: s.to })))
+    const seeded = [...new Set([...pairs, ...derived].filter((p) => !RETIRED_PERMISSIONS.includes(p.code)).map((p) => `${p.role}:${p.code}`))]
     const coded = ROLES.flatMap((role) => ROLE_MATRIX[role].map((p) => `${role}:${p}`))
     expect(seeded.sort()).toEqual(coded.sort())
   })
@@ -199,23 +208,25 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       savePhaseAction: "requireStaff(locale, 'projects.manage')",
       adoptBudgetAction: "requireStaff(locale, 'budgets.manage')",
       reviseBudgetAction: "requireStaff(locale, 'budgets.manage')",
-      recordInvoiceAction: "requireStaff(locale, 'expenses.manage')",
-      recordPaymentAction: "requireStaff(locale, 'expenses.manage')",
-      cancelPaymentAction: "requireStaff(locale, 'expenses.manage')",
-      recordExpenseAction: "requireStaff(locale, 'expenses.manage')",
-      cancelExpenseAction: "requireStaff(locale, 'expenses.manage')",
+      // المال مفصّل (24/11/2026): فاتورة · دفعة · مصروف مباشر · إلغاء
+      recordInvoiceAction: "requireStaff(locale, 'expenses.invoice')",
+      recordPaymentAction: "requireStaff(locale, 'expenses.pay')",
+      cancelPaymentAction: "requireStaff(locale, 'expenses.cancel')",
+      recordExpenseAction: "requireStaff(locale, 'expenses.direct')",
+      cancelExpenseAction: "requireStaff(locale, 'expenses.cancel')",
       uploadProjectDocumentAction: "requireStaff(locale, 'purchases.read')",
-      createRequestAction: "requireStaff(locale, 'purchases.manage')",
-      addRequestItemAction: "requireStaff(locale, 'purchases.manage')",
-      deleteRequestItemAction: "requireStaff(locale, 'purchases.manage')",
-      setRequestSuppliersAction: "requireStaff(locale, 'purchases.manage')",
-      moveRequestAction: "requireStaff(locale, 'purchases.manage')",
+      // الشراءات مفصّلة (24/11/2026): مطلب · مصادقة · طلبية · استلام
+      createRequestAction: "requireStaff(locale, 'purchases.request')",
+      addRequestItemAction: "requireStaff(locale, 'purchases.request')",
+      deleteRequestItemAction: "requireStaff(locale, 'purchases.request')",
+      setRequestSuppliersAction: "requireStaff(locale, 'purchases.request')",
+      moveRequestAction: "requireStaff(locale, 'purchases.request')",
       decideRequestAction: "requireStaff(locale, 'purchases.validate')",
-      createOrderAction: "requireStaff(locale, 'purchases.manage')",
-      saveOrderAction: "requireStaff(locale, 'purchases.manage')",
-      saveOrderItemAction: "requireStaff(locale, 'purchases.manage')",
-      moveOrderAction: "requireStaff(locale, 'purchases.manage')",
-      recordDeliveryAction: "requireStaff(locale, 'purchases.manage')",
+      createOrderAction: "requireStaff(locale, 'purchases.order')",
+      saveOrderAction: "requireStaff(locale, 'purchases.order')",
+      saveOrderItemAction: "requireStaff(locale, 'purchases.order')",
+      moveOrderAction: "requireStaff(locale, 'purchases.order')",
+      recordDeliveryAction: "requireStaff(locale, 'purchases.receive')",
       saveCitizenAction: "requireStaff(locale, 'citizens.manage')",
       saveFinancialProfileAction: "requireStaff(locale, 'citizens.finance')",
       createHousingRequestAction: "requireStaff(locale, 'citizens.manage')",
@@ -353,9 +364,9 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       addReportWorkerAction: "requireStaff(locale, 'sites.work')",
       copyLastCrewAction: "requireStaff(locale, 'sites.work')",
       sendSiteNeedAction: "requireStaff(locale, 'sites.supply')",
-      decideSiteNeedAction: "requireStaff(locale, 'purchases.validate')",
-      addSiteAdvanceAction: "requireStaff(locale, 'expenses.manage')",
-      cancelSiteAdvanceAction: "requireStaff(locale, 'expenses.manage')",
+      decideSiteNeedAction: "requireStaff(locale, 'purchases.needs')",
+      addSiteAdvanceAction: "requireStaff(locale, 'expenses.advance')",
+      cancelSiteAdvanceAction: "requireStaff(locale, 'expenses.cancel')",
       addReportCostAction: "requireStaff(locale, 'sites.work')",
       removeReportCostAction: "requireStaff(locale, 'sites.work')",
       uploadSitePhotosAction: "requireStaff(locale, 'sites.work')",

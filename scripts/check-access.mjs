@@ -388,6 +388,10 @@ if (anyOrder) {
   await pageCheck('الميزانية: المسؤول المالي يحيّنها ويسجّل مصروفاً', budget, 'finance', (o, h) => o === 'ok' && h.includes('name="reason"') && h.includes('name="expense_date"'))
   await pageCheck('الميزانية: المسؤول التقني يراها ولا يحيّن ولا يسجّل مصروفاً', budget, 'technique', (o, h) => o === 'ok' && !h.includes('name="expense_date"') && !h.includes('id="rev-amount"'))
   await pageCheck('الميزانية: العون التجاري لا يدخلها', budget, 'commercial', (o) => o === 'forbidden')
+  // المال والشراءات مفصّلة (24/11/2026): من يرى الميزانية بلا عملية مال لا يجد نموذج عهدة ولا إلغاء، والميدان لا يدخل الطلبية
+  await pageCheck('الميزانية: المسؤول التقني لا يسلّم عهدة ولا يلغي سطر مال', budget, 'technique', (o, h) => o === 'ok' && !h.includes('name="given_on"') && !h.includes('name="advance_id"') && !h.includes('name="expense_id"'))
+  await pageCheck('طلبية: المهندس يحرّرها ويستلم، ولا فاتورة ولا دفعة ولا إلغاء دفعة', order, 'ingenieur', (o, h) => o === 'ok' && !h.includes('name="supplier_invoice_no"') && !h.includes('name="paid_on"') && !h.includes('name="payment_id"'))
+  await pageCheck('طلبية: رئيس المشروع لا يدخلها', order, 'chefprojet', (o) => o === 'forbidden')
   if (anyOrder.request_id) {
     const request = `/ar/admin/achats/${anyOrder.request_id}`
     await pageCheck('مطلب شراء: المهندس يراه؛ العون التجاري لا', request, 'ingenieur', (o) => o === 'ok')

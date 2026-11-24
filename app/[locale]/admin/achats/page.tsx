@@ -73,7 +73,7 @@ export default async function PurchasesPage({
     <>
       <PageHeader title={t.purchases.title} lede={t.purchases.lede} />
       <Flash ok={sp.ok} err={sp.err} t={t} />
-      {pendingNeeds.length > 0 && <PendingNeedsCard needs={pendingNeeds} canDecide={session.permissions.has('purchases.validate')} locale={locale} t={t} />}
+      {pendingNeeds.length > 0 && <PendingNeedsCard needs={pendingNeeds} canDecide={session.permissions.has('purchases.needs')} locale={locale} t={t} />}
 
       <Card title={t.purchases.requests} hint={t.purchases.newRequestHint}>
         <form className="mb-4 grid gap-3 @md:grid-cols-[14rem_auto] sm:justify-start">

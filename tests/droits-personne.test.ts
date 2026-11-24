@@ -95,9 +95,9 @@ describe('القاعدة: الأقفال فيها، لا في الواجهة و�
   })
 
   it('الصلاحية المقسَّمة تبقى في القاعدة (الكود المنشور قبلها يقرؤها) ولا تُمحى هنا', () => {
-    expect([...RETIRED_PERMISSIONS]).toEqual(['sites.manage'])
+    expect([...RETIRED_PERMISSIONS]).toEqual(['sites.manage', 'expenses.manage', 'purchases.manage'])
     expect(SQL).not.toMatch(/delete from (role_)?permissions/)
-    expect(PERMISSIONS as readonly string[]).not.toContain('sites.manage')
+    for (const code of RETIRED_PERMISSIONS) expect(PERMISSIONS as readonly string[], code).not.toContain(code)
   })
 
   it('«ما نقصدش بالأسعار نقصد بالمصروف»: الاسم يقول ما هي', () => {
@@ -105,7 +105,8 @@ describe('القاعدة: الأقفال فيها، لا في الواجهة و�
     expect(SQL).toContain("('expenses.manage', 'يسجّل الفواتير والدفوعات والمصاريف في الدفتر'")
     // كلّ صلاحية للموظّفين لها اسمها الواضح: المقسومة الجديدة في الإدراج، والباقي في التحيين
     // «يطلب سلعة» أُضيفت في ترحيل نهار رئيس المشروع، باسمها الواضح هي كذلك
-    const labels = SQL + read('supabase/migrations/20270103093000_chef_jour.sql')
+    // وعمليات المال والشراءات المفصّلة في ترحيلها
+    const labels = SQL + read('supabase/migrations/20270103093000_chef_jour.sql') + read('supabase/migrations/20270104093000_droits_finances.sql')
     for (const code of PERMISSIONS.filter((p) => p !== 'supplier.self')) expect(labels, code).toContain(`('${code}', `)
   })
 })

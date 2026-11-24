@@ -27,10 +27,18 @@ export const PERMISSIONS = [
   'rates.manage',
   'budgets.read',
   'budgets.manage',
+  // المال والشراءات مفصّلة (24/11/2026): «برشا مديرين ماليين اما كل واحد نعطيه حاجه»
   'purchases.read',
-  'purchases.manage',
+  'purchases.request',
   'purchases.validate',
-  'expenses.manage',
+  'purchases.needs',
+  'purchases.order',
+  'purchases.receive',
+  'expenses.invoice',
+  'expenses.pay',
+  'expenses.direct',
+  'expenses.advance',
+  'expenses.cancel',
   'citizens.read',
   'citizens.manage',
   'citizens.finance',
@@ -57,7 +65,7 @@ export type Permission = (typeof PERMISSIONS)[number]
  * صلاحيات قُسّمت: باقية في القاعدة (الكود المنشور قبل تقسيمها يقرؤها) لكنّ هذا الكود لا يفحصها ولا
  * يعرضها ولا يحملها في الجلسة.
  */
-export const RETIRED_PERMISSIONS: readonly string[] = ['sites.manage']
+export const RETIRED_PERMISSIONS: readonly string[] = ['sites.manage', 'expenses.manage', 'purchases.manage']
 
 export const ROLES = [
   'super_admin',
@@ -94,6 +102,11 @@ export const STAFF_ROLES: readonly RoleCode[] = [
 /** أدوار الميدان: تدخل فضاء الحضائر وحده (الترحيل 20261123090000) */
 export const FIELD_ROLES: readonly RoleCode[] = ['chef_projet', 'chef_chantier', 'architecte', 'architecte_interieur']
 
+/** دفتر المال كلّه: فاتورة، دفعة، مصروف مباشر، عهدة، وإلغاء */
+const LEDGER_FULL: readonly Permission[] = ['expenses.invoice', 'expenses.pay', 'expenses.direct', 'expenses.advance', 'expenses.cancel']
+/** دورة الشراء لمن يحضّرها: المطلب، الطلبية، والاستلام */
+const BUYING_FULL: readonly Permission[] = ['purchases.request', 'purchases.order', 'purchases.receive']
+
 /** من يسيّر الحضائر كلّها: كلّ ما في الحضيرة */
 const SITES_FULL: readonly Permission[] = ['sites.work', 'sites.all', 'sites.team', 'sites.tasks', 'sites.pay', 'sites.costs', 'sites.supply', 'sites.story', 'sites.validate']
 
@@ -115,9 +128,10 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'budgets.read',
     'budgets.manage',
     'purchases.read',
-    'purchases.manage',
+    ...BUYING_FULL,
     'purchases.validate',
-    'expenses.manage',
+    'purchases.needs',
+    ...LEDGER_FULL,
     'citizens.read',
     'citizens.manage',
     'citizens.finance',
@@ -143,9 +157,10 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'budgets.read',
     'budgets.manage',
     'purchases.read',
-    'purchases.manage',
+    ...BUYING_FULL,
     'purchases.validate',
-    'expenses.manage',
+    'purchases.needs',
+    ...LEDGER_FULL,
     'citizens.read',
     'citizens.manage',
     'citizens.finance',
@@ -163,7 +178,8 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'budgets.manage',
     'purchases.read',
     'purchases.validate',
-    'expenses.manage',
+    'purchases.needs',
+    ...LEDGER_FULL,
     'citizens.read',
     'citizens.finance',
     'audit.read',
@@ -182,7 +198,7 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'rates.manage',
     'budgets.read',
     'purchases.read',
-    'purchases.manage',
+    ...BUYING_FULL,
     'citizens.read',
     ...SITES_FULL,
   ],
@@ -195,7 +211,7 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'estimates.manage',
     'budgets.read',
     'purchases.read',
-    'purchases.manage',
+    ...BUYING_FULL,
     'sites.work',
   ],
   resp_achats: [
@@ -209,7 +225,7 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'estimates.read',
     'budgets.read',
     'purchases.read',
-    'purchases.manage',
+    ...BUYING_FULL,
   ],
   agent_commercial: ['catalog.read', 'suppliers.read', 'projects.read', 'citizens.read', 'citizens.manage', 'citizens.finance'],
   // الميدان. رئيس المشروع: مهامّ حضائره وخدّامتها ومصاريفها — حضائره وحدها، ولا يكوّن الفريق
@@ -254,10 +270,17 @@ const IMPLIES: Partial<Record<Permission, Permission | readonly Permission[]>> =
   'budgets.read': 'projects.read',
   'budgets.manage': 'budgets.read',
   'purchases.read': 'projects.read',
-  'purchases.manage': 'purchases.read',
+  'purchases.request': 'purchases.read',
   'purchases.validate': 'purchases.read',
-  // الفاتورة تُسجَّل على طلبية، والمصروف يُقرأ في الميزانية
-  'expenses.manage': ['budgets.read', 'purchases.read'],
+  'purchases.needs': 'purchases.read',
+  'purchases.order': 'purchases.read',
+  'purchases.receive': 'purchases.read',
+  // الفاتورة ودفعتها تُسجَّلان على الطلبية؛ المصروف المباشر والعهدة في ميزانية المشروع؛ والإلغاء في الاثنين
+  'expenses.invoice': 'purchases.read',
+  'expenses.pay': 'purchases.read',
+  'expenses.direct': 'budgets.read',
+  'expenses.advance': 'budgets.read',
+  'expenses.cancel': ['budgets.read', 'purchases.read'],
   'citizens.manage': 'citizens.read',
   'citizens.finance': 'citizens.read',
   'citizens.decide': 'citizens.read',

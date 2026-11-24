@@ -333,13 +333,14 @@ export function MyFloatCard({ state, locale, t }: { state: FloatState; locale: L
   )
 }
 
-/** «العهدة» في صفحة الميزانية: من سُلّم له، كم صرف، وما بقي عنده — ونموذج التسليم لمن يسجّل المصاريف */
+/** «العهدة» في صفحة الميزانية: من سُلّم له، كم صرف، وما بقي عنده — ونموذج التسليم لمن يسجّل العهدة، والإلغاء لمن يلغي سطور المال */
 export function AdvancesCard({
   projectId,
   advances,
   floats,
   members,
   canGive,
+  canCancel,
   today,
   locale,
   t,
@@ -349,6 +350,7 @@ export function AdvancesCard({
   floats: Map<string, FloatState>
   members: { user_id: string; full_name: string }[]
   canGive: boolean
+  canCancel: boolean
   today: string
   locale: Locale
   t: Dict
@@ -394,7 +396,7 @@ export function AdvancesCard({
                   <span className={`num text-base font-bold ${a.cancelled_at ? 'text-muted line-through' : 'text-ink'}`}>{formatMoney(a.amount, locale)}</span>
                   {!a.cancelled_at && <AmountWords amount={a.amount} locale={locale} />}
                 </div>
-                {canGive && !a.cancelled_at && (
+                {canCancel && !a.cancelled_at && (
                   <form action={cancelSiteAdvanceAction} className="grid gap-2 sm:col-span-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
                     <input type="hidden" name="locale" value={locale} />
                     <input type="hidden" name="project_id" value={projectId} />

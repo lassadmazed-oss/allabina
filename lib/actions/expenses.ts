@@ -90,7 +90,7 @@ export async function reviseBudgetAction(form: FormData): Promise<void> {
 
 export async function recordInvoiceAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'expenses.manage')
+  const actor = await requireStaff(locale, 'expenses.invoice')
   const orderId = str(form, 'order_id')
   if (!isUuid(orderId)) redirect(withFlash(`/${locale}/admin/achats`, 'err', 'not_found'))
   const page = `/${locale}/admin/commandes/${orderId}`
@@ -140,7 +140,7 @@ export async function recordInvoiceAction(form: FormData): Promise<void> {
 
 export async function recordPaymentAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'expenses.manage')
+  const actor = await requireStaff(locale, 'expenses.pay')
   const page = backPath(form, locale, `/${locale}/admin/depenses`)
 
   const invoiceId = str(form, 'invoice_id')
@@ -170,7 +170,7 @@ export async function recordPaymentAction(form: FormData): Promise<void> {
 
 export async function cancelPaymentAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'expenses.manage')
+  const actor = await requireStaff(locale, 'expenses.cancel')
   const page = backPath(form, locale, `/${locale}/admin/depenses`)
   const paymentId = str(form, 'payment_id')
   const reason = str(form, 'reason')
@@ -190,7 +190,7 @@ export async function cancelPaymentAction(form: FormData): Promise<void> {
 /** مصروف مباشر: أجور، رخص، كراء معدّة… — ما لا يمرّ بطلبية */
 export async function recordExpenseAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'expenses.manage')
+  const actor = await requireStaff(locale, 'expenses.direct')
   const page = backPath(form, locale, `/${locale}/admin/depenses`)
 
   const projectId = str(form, 'project_id')
@@ -237,7 +237,7 @@ export async function recordExpenseAction(form: FormData): Promise<void> {
 /** إلغاء مصروف مباشر بسبب. مصروف دفعة فاتورة يُلغى بإلغاء الدفعة نفسها. */
 export async function cancelExpenseAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'expenses.manage')
+  const actor = await requireStaff(locale, 'expenses.cancel')
   const page = backPath(form, locale, `/${locale}/admin/depenses`)
   const expenseId = str(form, 'expense_id')
   const reason = str(form, 'reason')

@@ -91,7 +91,7 @@ export default async function PurchaseRequestPage({
   if (!request) notFound()
   const project = request.projects as unknown as { id: string; ref: string; name: string; governorate_code: string }
   const status = request.status as string
-  const canManage = has('purchases.manage')
+  const canManage = has('purchases.request')
   const editable = canManage && status === 'draft'
 
   const [{ data: itemData }, { data: consultedData }, { data: supplierData }, lots, units, governorates, { data: orderData }, docs, { data: catalogueData }] =
@@ -273,7 +273,7 @@ export default async function PurchaseRequestPage({
       )}
 
       {/* ── 5. الطلبية ── */}
-      {status === 'validated' && canManage && !order && (
+      {status === 'validated' && has('purchases.order') && !order && (
         <Card title={t.purchases.createOrder} hint={t.purchases.createOrderHint} className="mb-5 border-gold-light/60">
           <form action={createOrderAction} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
             <input type="hidden" name="locale" value={locale} />

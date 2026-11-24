@@ -105,7 +105,8 @@ describe('طلب السلعة: رئيس المشروع يبعث، ومن يصا�
 
   it('القرار: مرّة واحدة، والرفض بسبب — في العملية وفي القاعدة', () => {
     const decide = body(MONEY, 'decideSiteNeedAction')
-    expect(decide).toContain("await requireStaff(locale, 'purchases.validate')")
+    // القرار في طلب سلعة الحضيرة صار صلاحية وحدها (تفصيل الشراءات، 24/11/2026)
+    expect(decide).toContain("await requireStaff(locale, 'purchases.needs')")
     expect(decide).toContain("if (to === 'refused' && note.length < 3) redirect(back('err', 'reason_required'))")
     expect(decide).toContain(".eq('status', 'sent')")
     expect(SQL).toContain("check ((status = 'sent') = (decided_at is null)),")
@@ -140,7 +141,9 @@ describe('العهدة: ما سُلّم له، ما صرفه، وما بقي ع�
 
   it('يسجّلها من يسجّل المصاريف، لعضوٍ في فريق الحضيرة، ولا تُمحى (تُلغى بسبب)', () => {
     const give = body(MONEY, 'addSiteAdvanceAction')
-    expect(give).toContain("await requireStaff(locale, 'expenses.manage')")
+    // التسليم صلاحية، والإلغاء مع إلغاء كلّ سطر مال (تفصيل المال، 24/11/2026)
+    expect(give).toContain("await requireStaff(locale, 'expenses.advance')")
+    expect(body(MONEY, 'cancelSiteAdvanceAction')).toContain("await requireStaff(locale, 'expenses.cancel')")
     expect(give).toContain("sb().from('project_members').select('user_id').eq('project_id', projectId).eq('user_id', userId).maybeSingle()")
     expect(give).toContain("if (!DATE.test(givenOn) || givenOn > todayIso()) redirect(back('err', 'date_bad'))")
     expect(body(MONEY, 'cancelSiteAdvanceAction')).toContain("if (reason.length < 3) redirect(back('err', 'reason_required'))")

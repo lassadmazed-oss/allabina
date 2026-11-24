@@ -46,9 +46,13 @@ export default async function PurchaseOrderPage({
   const { order, supplier, project, request, items, deliveries, invoices, totals } = loaded
 
   const status = order.status
-  const canManage = has('purchases.manage')
-  const canExpense = has('expenses.manage')
-  const draft = canManage && status === 'draft'
+  // كلّ عملية صلاحية وحدها (24/11/2026): من يحرّر الطلبية ليس بالضرورة من يستلم السلعة ولا من يسجّل فاتورتها
+  const canOrder = has('purchases.order')
+  const canReceive = has('purchases.receive')
+  const canInvoice = has('expenses.invoice')
+  const canPay = has('expenses.pay')
+  const canCancelMoney = has('expenses.cancel')
+  const draft = canOrder && status === 'draft'
   const awaiting = status === 'sent' || status === 'partially_received'
   const invoiceable = status !== 'draft' && status !== 'cancelled'
 
@@ -104,7 +108,7 @@ export default async function PurchaseOrderPage({
         )}
         <div className="ms-auto flex flex-wrap gap-2">
           {draft && <Move to="sent" label={t.purchases.send} cls={btnPrimary} title={t.purchases.sendHint} />}
-          {canManage && (status === 'draft' || status === 'sent') && deliveries.length === 0 && invoices.length === 0 && (
+          {canOrder && (status === 'draft' || status === 'sent') && deliveries.length === 0 && invoices.length === 0 && (
             <Move to="cancelled" label={t.purchases.cancelOrder} cls={btnDanger} />
           )}
         </div>
@@ -282,7 +286,7 @@ export default async function PurchaseOrderPage({
             </ul>
           )}
 
-          {canManage && awaiting && (
+          {canReceive && awaiting && (
             <form action={recordDeliveryAction} className="mt-4 grid gap-3 border-t border-line pt-4">
               <Hidden />
               <div className="grid gap-3 sm:grid-cols-3">
@@ -370,7 +374,7 @@ export default async function PurchaseOrderPage({
                                   <Pill tone="red">{t.expenses.cancelled}</Pill>
                                 </span>
                               ) : (
-                                canExpense && (
+                                canCancelMoney && (
                                   <form action={cancelPaymentAction} className="flex items-center gap-1.5">
                                     <input type="hidden" name="locale" value={locale} />
                                     <input type="hidden" name="back" value={here} />
@@ -388,7 +392,7 @@ export default async function PurchaseOrderPage({
                       </ul>
                     )}
 
-                    {canExpense && remaining > 0 && (
+                    {canPay && remaining > 0 && (
                       <form action={recordPaymentAction} className="mt-3 grid gap-2 border-t border-line pt-3 sm:grid-cols-2 @3xl:grid-cols-[9rem_8rem_10rem_1fr_auto] lg:items-end">
                         <input type="hidden" name="locale" value={locale} />
                         <input type="hidden" name="back" value={here} />
@@ -422,7 +426,7 @@ export default async function PurchaseOrderPage({
             </ul>
           )}
 
-          {canExpense && (
+          {canInvoice && (
             <details className="mt-4 border-t border-line pt-4" open={invoices.length === 0}>
               <summary className="cursor-pointer text-sm font-semibold text-brand">{t.purchases.recordInvoice}</summary>
               <form action={recordInvoiceAction} className="mt-3 grid gap-3">
