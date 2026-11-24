@@ -100,8 +100,10 @@ describe('شركات نتّصل بها', () => {
     }
     expect(isProspectTrade('plombier')).toBe(false)
     const ABWAB = read('supabase/migrations/20261209090000_prospection_abwab.sql')
-    expect(ABWAB).toContain([...TRADES, ...PROSPECT_EXTRA_TRADES].map((x) => `'${x}'`).slice(-2).join(', '))
-    for (const x of [...TRADES, ...PROSPECT_EXTRA_TRADES]) expect(ABWAB.split('partner_prospects_trade_check check')[1], x).toContain(`'${x}'`)
+    // آخر كتابة للقيد: المهن الجديدة (24/11/2026)
+    const METIERS = read('supabase/migrations/20261228090000_metiers.sql')
+    expect(METIERS).toContain([...TRADES, ...PROSPECT_EXTRA_TRADES].map((x) => `'${x}'`).slice(-2).join(', '))
+    for (const x of [...TRADES, ...PROSPECT_EXTRA_TRADES]) expect(METIERS.split('partner_prospects_trade_check check')[1], x).toContain(`'${x}'`)
     // لا شيء كتبه الفريق يضيع في النقل
     expect(ABWAB).toContain("and (status <> 'new' or phone is not null or email is not null or note is not null or created_by is not null)")
     expect(PAGE).toContain('PROSPECT_GROUPS.map((g) =>')

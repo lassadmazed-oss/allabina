@@ -33,7 +33,8 @@ describe('الشركاء: مزوّدون بكلّ أنواعهم، معماري�
     }
     const before = read('supabase/migrations/20261124090000_architectes_banques.sql').match(/check \(trade in \(([\s\S]*?)\)\)/)
     for (const m of before![1].matchAll(/'([a-z]+)'/g)) expect(TRADES as readonly string[], m[1]).toContain(m[1])
-    expect(TRADES.length).toBe(15)
+    // خمسة عشر، ثمّ ثلاثون من قائمة صاحب المشروع (24/11/2026)
+    expect(TRADES.length).toBe(45)
   })
 
   it('المعماري الداخلي مهنة قائمة بذاتها، تظهر في «اختر معماريك»', () => {
