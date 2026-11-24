@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import AdShowcase from '@/components/AdShowcase'
+import { HomeAbout, HomeContact, HomeJoin, HomePartners, HomePhases, HomeToTop, HomeWorks } from '@/components/HomeDesk'
 import Icon, { type IconName } from '@/components/Icon'
 import PublicHeader from '@/components/PublicHeader'
 import Steps from '@/components/Steps'
@@ -12,7 +13,7 @@ import { formatPercent } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getPublishedModels } from '@/lib/model-queries'
 import { coverOf } from '@/lib/models'
-import { getDirectory } from '@/lib/partner-queries'
+import { getBanners, getDirectory } from '@/lib/partner-queries'
 import { partnerSlug } from '@/lib/partners'
 import { getPublishedStories } from '@/lib/site-queries'
 import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
@@ -49,11 +50,15 @@ function SectionHead({ title, lede, href, all, seeAll, dark = false }: { title: 
  * الصفحة الأولى (§12.1 «Accueil»): ماذا تفعل اللَّبنة للمواطن، من أين يبدأ،
  * والطريق في أربع خطوات. المزوّد وفريق اللَّبنة لهما بابان أسفل الصفحة.
  * «واضحة لغير التقنيّين»: فعلٌ واحد في الأعلى — «ابدأ مشروعك» (مسار واحد، 21/11/2026).
+ *
+ * على الحاسوب (24/11/2026، «نحبّها قريبة» من موقع شركة بناء أوروبية بعثو صاحب المشروع): الواجهة
+ * صورة على كامل العرض والرأس فوقها، ثمّ المراحل الثلاث، «من نحن؟»، المشاريع بالصور، المهنيين،
+ * الشركاء و«اتّصل بنا» (components/HomeDesk.tsx). الهاتف واللوحة ما تبدّلوش.
  */
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
-  const [session, models, stories, architects, methods] = await Promise.all([getSession(), getPublishedModels(), getPublishedStories(3), getDirectory({ trade: 'architecte' }), getConstructionMethods()])
+  const [session, models, stories, architects, methods, banners] = await Promise.all([getSession(), getPublishedModels(), getPublishedStories(3), getDirectory({ trade: 'architecte' }), getConstructionMethods(), getBanners()])
   // صورة الواجهة في الأعلى: نموذج منشور له واجهة — وبلا نماذج، الصفحة تبقى نصّاً
   const featured = models.find((m) => m.slug === 'maison-150') ?? models.find((m) => m.images.some((i) => i.kind === 'exterior')) ?? null
   const heroImage = featured ? coverOf(featured.images) : null
@@ -87,11 +92,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   ]
 
   return (
-    <div className="min-h-dvh bg-ground">
-      <PublicHeader locale={locale} t={t} session={session} />
+    <div id="top" className="min-h-dvh bg-ground">
+      {/* على الحاسوب: الشريط الإشهاري فوق، والرأس شفّاف فوق صورة الواجهة (app/globals.css، «.home-over») */}
+      <div className="home-over">
+        <PublicHeader locale={locale} t={t} session={session} />
+      </div>
 
       <main>
-        <section className="border-b border-line bg-canvas">
+        <section className="home-hero border-b border-line bg-canvas">
           <div className={`mx-auto grid max-w-6xl gap-5 px-4 py-6 sm:gap-8 sm:py-16 ${heroImage ? 'lg:grid-cols-2 lg:items-center' : ''}`}>
             <div className="min-w-0">
             <p className="text-xs font-semibold text-gold sm:text-sm">{t.tagline}</p>
@@ -138,6 +146,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </div>
         </section>
 
+        {/* الحاسوب: المراحل الثلاث تحت الواجهة، ثمّ «من نحن؟» */}
+        <HomePhases locale={locale} t={t} />
+        <HomeAbout locale={locale} t={t} />
+
         {/* الهاتف: الأبواب بالأيقونات — كلّ ما في الموقع على بعد ضغطة، بلا فقرات */}
         <section id="home-quick" aria-label={t.app.quickTitle} className="mx-auto max-w-6xl px-4 pt-6 sm:hidden">
           <h2 className="display mb-3 text-lg font-bold text-brand">{t.app.quickTitle}</h2>
@@ -157,6 +169,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
         {/* «المساحة الإشهارية بالكلّية نعملوها كبيرة ومحترمة، وفيها لي برودوي» */}
         <AdShowcase locale={locale} t={t} />
+
+        {/* الحاسوب: المشاريع بالصور (دار، عمارة، تهيئة محلّ) */}
+        <HomeWorks locale={locale} t={t} />
 
         {picks.length > 0 && (
           <section id="home-models" className="mx-auto max-w-6xl px-4 pt-8 sm:pt-12">
@@ -289,7 +304,12 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </p>
         </section>
 
-        <section className="border-t border-line bg-canvas">
+        {/* الحاسوب: المهنيين، الشركاء بشعاراتهم، و«اتّصل بنا» — في بلاصة الأبواب الثلاثة */}
+        <HomeJoin locale={locale} t={t} />
+        <HomePartners locale={locale} t={t} partners={banners} />
+        <HomeContact locale={locale} t={t} />
+
+        <section className="border-t border-line bg-canvas lg:hidden">
           <div className="mx-auto grid max-w-6xl gap-2.5 px-4 py-6 sm:grid-cols-2 sm:gap-4 sm:py-10 lg:grid-cols-3">
             {/* «المهني اللي يحبّ يخدم يبعث لنا السي في نتاعو»: ليس شريكاً ولا يشري باكاً */}
             {doors.map((door) => (
@@ -319,6 +339,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </div>
         </section>
       </main>
+      <HomeToTop t={t} />
     </div>
   )
 }
