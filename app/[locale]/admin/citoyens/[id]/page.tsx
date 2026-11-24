@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import AccountCodeIssuer from '@/components/AccountCodeIssuer'
 import { MailHistory, SheetActions, SheetMailResult } from '@/components/MailHistory'
+import PaymentPlanTable from '@/components/PaymentPlanTable'
 import { HousingStatusPill } from '@/components/status'
 import { Banner, Card, Empty, Field, Flash, PageHeader, btnPrimary, inputCls } from '@/components/ui'
 import { createHousingRequestAction, emailResetCodeAction, saveCitizenAction, saveFinancialProfileAction } from '@/lib/actions/citizens'
@@ -15,6 +16,7 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { sameEmail } from '@/lib/password-reset'
 import { getFinishingLevels } from '@/lib/project-queries'
 import { getGovernorates } from '@/lib/queries'
+import { getSimulatorConfig } from '@/lib/simulator-data'
 import { sb } from '@/lib/supabase'
 import { workLabel } from '@/lib/work-kinds'
 
@@ -66,6 +68,8 @@ export default async function CitizenPage({
   if (!citizen) notFound()
   const requests = (requestData ?? []) as RequestLine[]
   const simulations = (simulationData ?? []) as SimulationLine[]
+  // «كيفاش نخلّص؟» عند الفريق (24/11/2026): نسبة التسبقة متاع اليوم
+  const advancePercent = simulations.length > 0 ? (await getSimulatorConfig()).settings.advance_percent : 0
   const summary = profile ? financialSummary({ income: Number(profile.income ?? 0), spouse_income: Number(profile.spouse_income ?? 0), charges: Number(profile.charges ?? 0) }) : null
 
   return (
@@ -265,7 +269,7 @@ export default async function CitizenPage({
       {simulations.length > 0 && (
         <Card title={t.sms.computedTitle} hint={t.sms.computedHint} className="mt-5">
           <ul id="citizen-simulations" className="grid gap-2">
-            {simulations.map((x) => {
+            {simulations.map((x, index) => {
               const method = methods.find((m) => m.code === x.construction_method)
               const stage = x.completion_stage ? (t.sim.stages as Record<string, { name: string }>)[x.completion_stage]?.name : null
               return (
@@ -282,6 +286,8 @@ export default async function CitizenPage({
                     <AmountWords amount={Number(x.result?.high ?? 0)} locale={locale} />
                   </p>
                   <p className="mt-1 text-xs text-faint">{formatDate(x.created_at)}</p>
+                  {/* جدول الخلاص متاع التقدير هذا — الأخير مفتوح */}
+                  <PaymentPlanTable id={`citizen-pay-${x.id}`} result={x.result} percent={advancePercent} open={index === 0} locale={locale} t={t} />
                 </li>
               )
             })}

@@ -45,3 +45,15 @@ export function budgetVerdict(budget: number, advance: number): BudgetVerdict {
   const missing = m(advance) - m(budget)
   return missing <= 0 ? { enough: true } : { enough: false, missing: d(missing) }
 }
+
+/**
+ * أقسام التقدير من محاكاة محفوظة (housing_simulations.result) — للفريق في ملفّ الحريف والمطلب (24/11/2026).
+ * محاكاة قديمة بلا أقسام (قبل محرّك المراحل) ولّا معطى خربان: لا جدول.
+ */
+export function partsOf(result: unknown): PlanParts | null {
+  if (!result || typeof result !== 'object') return null
+  const r = result as Record<string, unknown>
+  if (r.gros_oeuvre === undefined || r.gros_oeuvre === null) return null
+  const parts = Object.fromEntries(PAY_PARTS.map((p) => [p, Number(r[p] ?? 0)])) as PlanParts
+  return PAY_PARTS.every((p) => Number.isFinite(parts[p]) && parts[p] >= 0) ? parts : null
+}

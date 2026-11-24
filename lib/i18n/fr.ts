@@ -4045,5 +4045,9 @@ export const fr: Dict = {
     talkToUs: 'Ou envoyer votre demande : l’équipe trouve une solution avec vous.',
     adminAdvance: 'Acompte à la signature (%)',
     adminAdvanceHint: 'Affiché au client sous l’estimation et dans « Comment je paie ? ». Le reste se répartit sur les phases de l’estimation.',
+    teamTitle: 'Échéancier',
+    teamHint: 'Calculé à partir de cette estimation avec le taux d’acompte du jour (écran du simulateur). Le même tableau que le client voit dans « Comment je paie ? ». Estimation, pas un devis.',
+    teamBudgetOk: 'Dans sa demande, il dispose au départ de l’acompte ou plus.',
+    teamBudgetShort: 'Dans sa demande, il dispose au départ de moins que l’acompte ; il lui manque :',
   },
 }

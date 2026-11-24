@@ -2,6 +2,7 @@ import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import ClientOffersList from '@/components/ClientOffersList'
+import PaymentPlanTable from '@/components/PaymentPlanTable'
 import { HousingStatusPill } from '@/components/status'
 import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, inputCls } from '@/components/ui'
 import {
@@ -24,6 +25,7 @@ import { boardToEstimateAction } from '@/lib/actions/board-admin'
 import { getBoardByRequest } from '@/lib/board-queries'
 import { getOffersByRequest } from '@/lib/client-offer-queries'
 import { getActiveStaff, getFinishingLevels } from '@/lib/project-queries'
+import { getSimulatorConfig } from '@/lib/simulator-data'
 import { sb } from '@/lib/supabase'
 import { workLabel } from '@/lib/work-kinds'
 
@@ -95,6 +97,8 @@ export default async function HousingRequestPage({
   // ما طلبه في التقدير (23/11/2026: «يوصللنا، نلقى أنا عامل رسمك وكذا»): المرحلة والطريقة — محاكاة قديمة بلا مرحلة لا تعرضهما
   const stageName = simulation?.completion_stage ? ((t.sim.stages as Record<string, { name: string }>)[simulation.completion_stage]?.name ?? '') : ''
   const simulationMethod = simulation?.completion_stage ? ((await getConstructionMethods(false)).find((m) => m.code === simulation.construction_method) ?? null) : null
+  // «كيفاش نخلّص؟» عند الفريق (24/11/2026): نسبة التسبقة متاع اليوم
+  const advancePercent = simulation ? (await getSimulatorConfig()).settings.advance_percent : 0
   const offer = request.housing_offers as unknown as { id: string; ref: string; title_ar: string; title_fr: string } | null
   const model = request.house_models as unknown as { id: string; ref: string; title_ar: string; title_fr: string } | null
   const history = (historyData ?? []) as unknown as History[]
@@ -246,6 +250,16 @@ export default async function HousingRequestPage({
                     <AmountWords amount={Number(simulation.result.low ?? 0)} locale={locale} /></span> {t.sim.and}{' '}
                     <span className="num font-semibold text-brand">{formatMoney(Number(simulation.result.high ?? 0), locale)}
                     <AmountWords amount={Number(simulation.result.high ?? 0)} locale={locale} /></span>
+                    {/* جدول الخلاص، ومعاه «قدّاش عندك للبداية؟» اللي كتبو في المطلب مقابل التسبقة */}
+                    <PaymentPlanTable
+                      id="request-pay"
+                      result={simulation.result}
+                      percent={advancePercent}
+                      budget={request.budget_amount !== null && request.budget_amount !== undefined ? Number(request.budget_amount) : null}
+                      open
+                      locale={locale}
+                      t={t}
+                    />
                   </dd>
                 </div>
               )}

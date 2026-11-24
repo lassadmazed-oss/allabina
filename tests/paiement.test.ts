@@ -2,7 +2,35 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
-import { PAY_PARTS, budgetVerdict, cleanPercent, paymentPlan } from '@/lib/payment-plan'
+import { PAY_PARTS, budgetVerdict, cleanPercent, partsOf, paymentPlan } from '@/lib/payment-plan'
+
+describe('عند الفريق (24/11/2026، «زيد الجدول في ملفّ الحريف عند الفريق»)', () => {
+  const read2 = (p: string) => readFileSync(p, 'utf8')
+  const TABLE = read2('components/PaymentPlanTable.tsx')
+
+  it('الأقسام من التقدير المحفوظ — والقديم بلا أقسام ما يعطي حتّى جدول', () => {
+    expect(partsOf({ gros_oeuvre: 78000, second_oeuvre: 40800, finitions: 0, extras: 0, total: 118800 })).toEqual({ gros_oeuvre: 78000, second_oeuvre: 40800, finitions: 0, extras: 0 })
+    expect(partsOf({ gros_oeuvre: '78000.000', second_oeuvre: '0' })).toEqual({ gros_oeuvre: 78000, second_oeuvre: 0, finitions: 0, extras: 0 })
+    for (const old of [null, undefined, 'x', {}, { low: 1, high: 2 }, { gros_oeuvre: 'abc' }, { gros_oeuvre: -5 }]) expect(partsOf(old), JSON.stringify(old)).toBeNull()
+  })
+
+  it('نفس الحساب متاع الحريف، بنسبة اليوم، وكلّ مبلغ بحروفه', () => {
+    expect(TABLE).toContain('const plan = paymentPlan(parts, percent)')
+    expect(TABLE).toContain('if (!parts) return null')
+    for (const amount of ['plan.advance', 'step.amount', 'plan.total', 'verdict.missing']) expect(TABLE, amount).toContain(`<AmountWords amount={${amount}}`)
+  })
+
+  it('في ملفّ الحريف (كلّ تقدير، الأخير مفتوح) وفي المطلب (مع «قدّاش عندك للبداية؟»)', () => {
+    const file = read2('app/[locale]/admin/citoyens/[id]/page.tsx')
+    expect(file).toContain('<PaymentPlanTable id={`citizen-pay-${x.id}`} result={x.result} percent={advancePercent} open={index === 0} locale={locale} t={t} />')
+    expect(file).toContain('(await getSimulatorConfig()).settings.advance_percent')
+    const req = read2('app/[locale]/admin/demandes/[id]/page.tsx')
+    expect(req).toContain('id="request-pay"')
+    expect(req).toContain('budget={request.budget_amount !== null && request.budget_amount !== undefined ? Number(request.budget_amount) : null}')
+    // الصفحتين للفريق وحدو (فحص الهويّة كيما قبل)
+    for (const src of [file, req]) expect(src).toContain('await requireStaff(locale')
+  })
+})
 
 /**
  * «كيفاش نخلّص؟» (24/11/2026): «نحبّو نقولولو راه تدفع 30% افونس وباقي الخلاص يكون سويفون لافونسمون …
