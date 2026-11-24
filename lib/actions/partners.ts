@@ -19,6 +19,7 @@ import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX, HOURS_MAX, TAGLINE_
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
 import { flushNotificationEmails } from '@/lib/notify-emails'
+import { humanCheck } from '@/lib/turnstile'
 
 /**
  * الشركاء والباكات — المرحلة 1 (وجهة صاحب المشروع، 18/11/2026).
@@ -847,6 +848,8 @@ export async function sendPartnerLeadAction(form: FormData): Promise<void> {
   const { count } = await sb().from('partner_leads').select('id', { count: 'exact', head: true }).eq('phone', phone).gte('created_at', since)
   if ((count ?? 0) >= LEADS_PER_HOUR) redirect(done)
   // حدّ لكلّ جهاز وسقف للنهار (السبام، 24/11/2026) — هذا يتقال: اللي يبدّل الرقم في كلّ طلب يتحبس هنا
+  // Cloudflare Turnstile (24/11/2026): إنسان موش روبوت — يتقبل وحدو ما دام المفاتيح موش موجودين
+  if (!(await humanCheck(form))) redirect(fail('human_check'))
   const slot = await takeFormSlot('partner_lead')
   if (slot !== 'ok') redirect(fail(slot === 'busy' ? 'form_busy' : 'form_too_many'))
 

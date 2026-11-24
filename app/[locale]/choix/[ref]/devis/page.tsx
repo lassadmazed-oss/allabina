@@ -11,6 +11,7 @@ import { formatMoney, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
 import { sb } from '@/lib/supabase'
+import Turnstile from '@/components/Turnstile'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).cat.quote }
@@ -162,6 +163,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
                   {t.common.back}
                 </Link>
               </div>
+              <Turnstile />
             </form>
           </>
         )}

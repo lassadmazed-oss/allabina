@@ -36,6 +36,7 @@ import { answerColumns, attachPlan, readPlanAnswers } from '@/lib/request-answer
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
 import { authClient, sb } from '@/lib/supabase'
 import { flushNotificationEmails } from '@/lib/notify-emails'
+import { humanCheck } from '@/lib/turnstile'
 
 /**
  * بوّابة المواطن — كرّاس الشروط §2.1 و§9.
@@ -80,7 +81,7 @@ async function passwordMatches(phone: string, password: string): Promise<boolean
 // ───────────────────────────────────────────────── التسجيل
 
 export type CitizenSignupState = {
-  error?: 'citizen_name' | 'phone_invalid' | 'zone_required' | 'email_invalid' | 'password_short' | 'password_mismatch' | 'phone_known' | 'form_too_many' | 'form_busy' | 'generic'
+  error?: 'citizen_name' | 'phone_invalid' | 'zone_required' | 'email_invalid' | 'password_short' | 'password_mismatch' | 'phone_known' | 'form_too_many' | 'form_busy' | 'human_check' | 'generic'
   values?: { fullName: string; phone: string; governorate: string; email: string }
 }
 
@@ -109,6 +110,8 @@ export async function citizenSignupAction(_prev: CitizenSignupState, form: FormD
 
   // السبام (24/11/2026): روبوت عمّر الخانة المخبّية ما يتسجّلش، وحدّ لكلّ جهاز وسقف للنهار
   if (str(form, 'company_url') !== '') return { error: 'generic', values }
+  // Cloudflare Turnstile (24/11/2026): إنسان موش روبوت — يتقبل وحدو ما دام المفاتيح موش موجودين
+  if (!(await humanCheck(form))) return { error: 'human_check', values }
   const slot = await takeFormSlot('citizen_signup')
   if (slot !== 'ok') return { error: slot === 'busy' ? 'form_busy' : 'form_too_many', values }
 
@@ -150,6 +153,8 @@ export async function citizenSignupAction(_prev: CitizenSignupState, form: FormD
 export async function requestPasswordResetAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const page = `/${locale}/citoyen/mot-de-passe`
+  // Cloudflare Turnstile (24/11/2026): إنسان موش روبوت — يتقبل وحدو ما دام المفاتيح موش موجودين
+  if (!(await humanCheck(form))) redirect(withFlash(page, 'err', 'human_check'))
   // السبام (24/11/2026): حدّ لكلّ جهاز وسقف للنهار، قبل أيّ قراءة — نفس الجواب لكلّ رقم، معروف ولّا لا
   const slot = await takeFormSlot('password_reset')
   if (slot !== 'ok') redirect(withFlash(page, 'err', slot === 'busy' ? 'form_busy' : 'form_too_many'))
@@ -183,6 +188,8 @@ export async function resetByEmailAction(form: FormData): Promise<void> {
   const email = normalizeEmail(str(form, 'email'))
   if (!isEmail(email)) redirect(withFlash(`${page}?demande=${id}&etape=email`, 'err', 'email_invalid'))
   // السبام (24/11/2026): كلّ ضغطة هنا تنجّم تبعث إيميل ولّا تنبّه الفريق — نفس حدّ «نسيت كلمة السرّ»
+  // Cloudflare Turnstile (24/11/2026): إنسان موش روبوت — يتقبل وحدو ما دام المفاتيح موش موجودين
+  if (!(await humanCheck(form))) redirect(withFlash(`${page}?demande=${id}&etape=email`, 'err', 'human_check'))
   const slot = await takeFormSlot('password_reset')
   if (slot !== 'ok') redirect(withFlash(`${page}?demande=${id}&etape=email`, 'err', slot === 'busy' ? 'form_busy' : 'form_too_many'))
   // «نحبّ حلّ أسرع»: هل هذا المتصفّح دخل لهذا الحساب قبل؟ الكعكة تُقرأ هنا، قبل الردّ
@@ -223,6 +230,8 @@ export async function resetByAgentAction(form: FormData): Promise<void> {
   const page = `/${locale}/citoyen/mot-de-passe`
   const id = str(form, 'demande')
   if (!isUuid(id)) redirect(page)
+  // Cloudflare Turnstile (24/11/2026): إنسان موش روبوت — يتقبل وحدو ما دام المفاتيح موش موجودين
+  if (!(await humanCheck(form))) redirect(withFlash(`${page}?demande=${id}`, 'err', 'human_check'))
 
   after(async () => {
     try {

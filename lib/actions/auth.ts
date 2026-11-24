@@ -13,6 +13,7 @@ import { toLocale } from '@/lib/i18n'
 import { isTrade } from '@/lib/partners'
 import { confirmPage, sendPartnerConfirmation, unconfirmedPartnerByEmail, verifyPage } from '@/lib/partner-confirm'
 import { authClient, sb } from '@/lib/supabase'
+import { humanCheck } from '@/lib/turnstile'
 
 /**
  * الدخول والخروج وتسجيل المزوّد.
@@ -121,7 +122,7 @@ export async function devLoginAction(form: FormData): Promise<void> {
 // ───────────────────────────────────────── تسجيل مزوّد (§2.3)
 
 export type SignupState = {
-  error?: 'company_required' | 'name_required' | 'email_invalid' | 'email_taken' | 'password_short' | 'form_too_many' | 'form_busy' | 'generic'
+  error?: 'company_required' | 'name_required' | 'email_invalid' | 'email_taken' | 'password_short' | 'form_too_many' | 'form_busy' | 'human_check' | 'generic'
   values?: { company: string; contact: string; email: string; phone: string; governorate: string; trade: string }
 }
 
@@ -148,6 +149,8 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
   // السبام (24/11/2026): كلّ تسجيل يفتح حساب ويبعث إيميل ترحيب للعنوان المكتوب — روبوت عمّر الخانة
   // المخبّية ما يتسجّلش، وحدّ لكلّ جهاز وسقف صغير للنهار يحبسو الموقع ما يولّيش يبعث لناس ما طلبوش
   if (String(form.get('company_url') ?? '') !== '') return { error: 'generic', values }
+  // Cloudflare Turnstile (24/11/2026): إنسان موش روبوت — يتقبل وحدو ما دام المفاتيح موش موجودين
+  if (!(await humanCheck(form))) return { error: 'human_check', values }
   const slot = await takeFormSlot('partner_signup')
   if (slot !== 'ok') return { error: slot === 'busy' ? 'form_busy' : 'form_too_many', values }
 

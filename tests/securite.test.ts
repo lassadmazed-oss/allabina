@@ -115,7 +115,9 @@ describe('4. الكوكي وحماية الصفحات', () => {
     expect(config).toContain("source: '/((?!api/).*)'")
     expect(config).toContain("{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }")
     expect(config).toContain("{ key: 'X-Content-Type-Options', value: 'nosniff' }")
-    expect(config).not.toMatch(/https?:\/\/(?!localhost)/)
+    // عنوان واحد من برّا وبركة: Cloudflare Turnstile، وكان مفتاح الموقع موجود وقت البناء (24/11/2026)
+    expect(config.match(/https?:\/\/(?!localhost)[^\s'"`]+/g)).toEqual(['https://challenges.cloudflare.com'])
+    expect(config).toContain("const turnstile = (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '').trim() ? ' https://challenges.cloudflare.com' : ''")
   })
 })
 

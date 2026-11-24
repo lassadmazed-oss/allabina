@@ -13,6 +13,7 @@ import { toLocale } from '@/lib/i18n'
 import { ABOUT_MAX, ABOUT_MIN, APPLICATIONS_PER_DAY, cleanExperience, isCraft, isProStatus } from '@/lib/pros'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
+import { humanCheck } from '@/lib/turnstile'
 
 /**
  * «مهني تحبّ تخدم؟» — طلبٌ بلا حساب يصل الإدارة وحدها (lib/pros.ts).
@@ -47,6 +48,8 @@ export async function submitProApplicationAction(form: FormData): Promise<void> 
   const { count } = await sb().from('pro_applications').select('id', { count: 'exact', head: true }).eq('phone', phone).gte('created_at', since)
   if ((count ?? 0) >= APPLICATIONS_PER_DAY) redirect(done)
   // حدّ لكلّ جهاز وسقف للنهار (السبام، 24/11/2026) — هذا يتقال: اللي يبدّل الرقم في كلّ طلب يتحبس هنا
+  // Cloudflare Turnstile (24/11/2026): إنسان موش روبوت — يتقبل وحدو ما دام المفاتيح موش موجودين
+  if (!(await humanCheck(form))) redirect(fail('human_check'))
   const slot = await takeFormSlot('pro_application')
   if (slot !== 'ok') redirect(fail(slot === 'busy' ? 'form_busy' : 'form_too_many'))
 

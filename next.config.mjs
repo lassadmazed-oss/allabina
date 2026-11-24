@@ -10,14 +10,18 @@ import { fileURLToPath } from 'node:url'
  * - nosniff، والعنوان الكامل ما يمشيش للمواقع الأخرى (Referrer-Policy)، ولا كاميرا ولا ميكرو ولا موقع.
  */
 const dev = process.env.NODE_ENV !== 'production'
+// Cloudflare Turnstile (24/11/2026): سكريبتو وإطارو من challenges.cloudflare.com — كان مفتاح الموقع موجود
+// وقت البناء وحدو (lib/turnstile-core.ts)
+const turnstile = (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '').trim() ? ' https://challenges.cloudflare.com' : ''
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}`,
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}${turnstile}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
   `connect-src 'self'${dev ? ' ws: wss:' : ''}`,
   "media-src 'self' blob:",
+  ...(turnstile ? [`frame-src${turnstile}`] : []),
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

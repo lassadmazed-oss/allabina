@@ -10,6 +10,7 @@ import { takeFormSlot } from '@/lib/form-limits'
 import { getDict, toLocale } from '@/lib/i18n'
 import { flushNotificationEmails } from '@/lib/notify-emails'
 import { sb } from '@/lib/supabase'
+import { humanCheck } from '@/lib/turnstile'
 
 /** نفس حدّ طلبات الاتّصال: رقم واحد لا يغرق الفريق */
 const QUOTES_PER_HOUR = 3
@@ -46,6 +47,8 @@ export async function requestQuoteAction(form: FormData): Promise<void> {
   const { count } = await sb().from('partner_leads').select('id', { count: 'exact', head: true }).eq('phone', phone).gte('created_at', since)
   if ((count ?? 0) >= QUOTES_PER_HOUR) redirect(`${page}?demande=recu`)
   // حدّ لكلّ جهاز وسقف للنهار (السبام، 24/11/2026) — هذا يتقال: اللي يبدّل الرقم في كلّ طلب يتحبس هنا
+  // Cloudflare Turnstile (24/11/2026): إنسان موش روبوت — يتقبل وحدو ما دام المفاتيح موش موجودين
+  if (!(await humanCheck(form))) redirect(withFlash(page, 'err', 'human_check'))
   const slot = await takeFormSlot('quote_request')
   if (slot !== 'ok') redirect(withFlash(page, 'err', slot === 'busy' ? 'form_busy' : 'form_too_many'))
 

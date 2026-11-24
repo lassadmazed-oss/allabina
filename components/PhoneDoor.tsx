@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Field, btnGold, inputCls } from '@/components/ui'
 import { requestPhoneCodeAction } from '@/lib/actions/phone-code'
 import type { Dict, Locale } from '@/lib/i18n'
+import Turnstile from '@/components/Turnstile'
 
 /**
  * «ادخل برقمك» — الاسم والرقم (والإيميل اختياري)، ثمّ كود SMS (23/11/2026: «نطلبو منه اسمه ورقم التليفون،
@@ -40,6 +41,7 @@ export default function PhoneDoor({ locale, t, next, idPrefix = 'door', submit }
         </Link>
         .
       </p>
+      <Turnstile />
     </form>
   )
 }

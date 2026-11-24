@@ -22,6 +22,7 @@ import { getVisiblePartner } from '@/lib/partner-queries'
 import { LOAN_YEARS, leadKindOf, partnerSlug, refFromSlug } from '@/lib/partners'
 import { getGovernorates } from '@/lib/queries'
 import { readBasket } from '@/lib/visitor-basket'
+import Turnstile from '@/components/Turnstile'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; ref: string }> }) {
   const { locale, ref } = await params
@@ -441,6 +442,7 @@ export default async function PartnerPage({
                 <button type="submit" className={btnPrimary}>
                   {kind === 'consultation' ? t.archi.consultSend : kind === 'financing' ? t.bank.send : t.cat.quoteSend}
                 </button>
+                <Turnstile />
               </form>
               {kind === 'financing' && <p className="mt-3 text-xs leading-6 text-faint">{t.bank.notAdvice}</p>}
               <div className="mt-4 border-t border-line pt-3">

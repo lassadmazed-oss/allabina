@@ -9,6 +9,7 @@ import { getAdSpaces } from '@/lib/ad-queries'
 import { getSession } from '@/lib/auth'
 import { formatMoney } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import Turnstile from '@/components/Turnstile'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = getDict(toLocale((await params).locale))
@@ -132,6 +133,7 @@ export default async function AdvertisePage({ params, searchParams }: { params: 
                     {a.submit}
                   </button>
                 </div>
+                <Turnstile />
               </form>
             </section>
           )}

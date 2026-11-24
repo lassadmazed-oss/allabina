@@ -9,6 +9,7 @@ import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
 import { devCodeFor, getPendingCode } from '@/lib/phone-codes'
 import { CODE_DIGITS, clientDoor, maskPhone } from '@/lib/sms'
+import Turnstile from '@/components/Turnstile'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).sms.codeTitle, robots: { index: false, follow: false } }
@@ -85,6 +86,7 @@ export default async function CodePage({ params, searchParams }: { params: Promi
             <button id="code-resend" type="submit" className={`${btnGhost} w-full`}>
               {s.resend}
             </button>
+            <Turnstile />
           </form>
         </div>
         <p className="mt-4 text-center text-sm">

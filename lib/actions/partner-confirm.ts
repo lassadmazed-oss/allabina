@@ -10,6 +10,7 @@ import { confirmPage, confirmPartnerAccount, consumeConfirmation, onDevMachine, 
 import { normalizeEmail, sameEmail } from '@/lib/password-reset'
 import { openSessionFor } from '@/lib/phone-login'
 import { sb } from '@/lib/supabase'
+import { humanCheck } from '@/lib/turnstile'
 
 /**
  * تأكيد إيميل الشريك (24/11/2026، «إيه، ابدا بتأكيد الإيميل للشريك») — الضغطة على «أكّد إيميلي»،
@@ -46,6 +47,8 @@ export async function resendPartnerConfirmAction(form: FormData): Promise<void> 
   const page = verifyPage(locale)
   const email = normalizeEmail(str(form, 'email'))
   if (!isEmailAddress(email)) redirect(withFlash(page, 'err', 'email_invalid'))
+  // Cloudflare Turnstile (24/11/2026): إنسان موش روبوت — يتقبل وحدو ما دام المفاتيح موش موجودين
+  if (!(await humanCheck(form))) redirect(withFlash(page, 'err', 'human_check'))
   const slot = await takeFormSlot('partner_confirm')
   if (slot !== 'ok') redirect(withFlash(page, 'err', slot === 'busy' ? 'form_busy' : 'form_too_many'))
 

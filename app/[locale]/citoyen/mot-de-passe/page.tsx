@@ -11,6 +11,7 @@ import { ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
 import { isResetStep, type ResetStep } from '@/lib/password-reset'
+import Turnstile from '@/components/Turnstile'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).space.forgotTitle }
@@ -117,6 +118,7 @@ export default async function ForgotPasswordPage({
                 <button type="submit" className={`${btnGold} min-h-12 px-6`}>
                   {s.forgotSubmit}
                 </button>
+                <Turnstile />
               </form>
             </div>
             <div className="mt-4 rounded-2xl border border-line bg-surface p-6">
@@ -145,6 +147,7 @@ export default async function ForgotPasswordPage({
                   <button id="reset-by-agent" type="submit" className={choiceCls}>
                     {choice('phone', s.resetByAgent, s.resetByAgentHint)}
                   </button>
+                  <Turnstile />
                 </form>
               </li>
             </ul>
@@ -171,6 +174,7 @@ export default async function ForgotPasswordPage({
               <button type="submit" className={`${btnGold} min-h-12 px-6`}>
                 {s.resetEmailSubmit}
               </button>
+              <Turnstile />
             </form>
             <p className="mt-4 text-sm">
               <Link href={`${page}?demande=${id}`} className={textLink}>
@@ -221,6 +225,7 @@ export default async function ForgotPasswordPage({
                   <button type="submit" className={`cursor-pointer ${textLink}`}>
                     {s.resetByAgent}
                   </button>
+                  <Turnstile />
                 </form>
               )}
             </div>

@@ -1864,6 +1864,7 @@ export const fr: Dict = {
     code_cap: 'La connexion par code n’est pas disponible pour le moment. Réessayez plus tard.',
     form_too_many: 'Trop de demandes depuis le même appareil. Réessayez dans une heure, ou contactez-nous depuis la page « Contact ».',
     form_busy: 'Trop de demandes aujourd’hui. Réessayez demain, ou contactez-nous depuis la page « Contact ».',
+    human_check: 'Nous n’avons pas pu vérifier que vous n’êtes pas un robot. Actualisez la page et réessayez, ou contactez-nous depuis la page « Contact ».',
     confirm_not_sent: 'Votre compte est enregistré, mais le lien n’a pas pu partir vers votre e-mail. Demandez un nouveau lien dans un instant, ou appelez-nous.',
     confirm_invalid: 'Ce lien n’est plus valable : déjà utilisé, ou expiré. Demandez un nouveau lien.',
     code_unavailable: 'La connexion par code n’est pas disponible pour le moment.',

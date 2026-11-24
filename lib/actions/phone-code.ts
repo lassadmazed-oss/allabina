@@ -13,6 +13,7 @@ import { signInByPhone } from '@/lib/phone-login'
 import { choicesFrom, runSimulation, storeSimulation } from '@/lib/simulator-data'
 import { SENDER_PATTERN, clientDoor } from '@/lib/sms'
 import { sb } from '@/lib/supabase'
+import { humanCheck } from '@/lib/turnstile'
 
 /**
  * «ادخل برقمك» — الاسم والرقم، ثمّ كود SMS (صاحب المشروع، 23/11/2026: «نطلبو منه اسمه ورقم التليفون،
@@ -42,6 +43,8 @@ export async function requestPhoneCodeAction(form: FormData): Promise<void> {
   if (!phone) redirect(withFlash(door, 'err', 'phone_invalid'))
   if (email && !isEmailAddress(email)) redirect(withFlash(door, 'err', 'email_invalid'))
 
+  // Cloudflare Turnstile (24/11/2026): إنسان موش روبوت — يتقبل وحدو ما دام المفاتيح موش موجودين
+  if (!(await humanCheck(form))) redirect(withFlash(door, 'err', 'human_check'))
   const asked = await requestCode({ phone, fullName, email: email || null, next: next || null, locale })
   if (!asked.ok) redirect(withFlash(door, 'err', asked.error))
   redirect(`/${locale}/citoyen/entrer/code?c=${asked.id}`)
@@ -54,6 +57,8 @@ export async function resendPhoneCodeAction(form: FormData): Promise<void> {
   const pending = isUuid(id) ? await getPendingCode(id) : null
   if (!pending) redirect(clientDoor(locale, '', true))
   const page = `/${locale}/citoyen/entrer/code?c=${pending.id}`
+  // Cloudflare Turnstile (24/11/2026): إنسان موش روبوت — يتقبل وحدو ما دام المفاتيح موش موجودين
+  if (!(await humanCheck(form))) redirect(withFlash(page, 'err', 'human_check'))
   const asked = await requestCode({ phone: pending.phone, fullName: pending.full_name, email: pending.email, next: pending.next, locale })
   if (!asked.ok) redirect(withFlash(page, 'err', asked.error))
   redirect(withFlash(`/${locale}/citoyen/entrer/code?c=${asked.id}`, 'ok', 'code_resent'))

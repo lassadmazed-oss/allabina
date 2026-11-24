@@ -5,6 +5,7 @@ import { resendPartnerConfirmAction } from '@/lib/actions/partner-confirm'
 import { companyPhoneHref, companyPhoneLabel } from '@/lib/company'
 import { ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
+import Turnstile from '@/components/Turnstile'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).confirm.verifyTitle, robots: { index: false } }
@@ -52,6 +53,7 @@ export default async function VerifyPartnerEmailPage({ params, searchParams }: {
             <button type="submit" className={`${btnGold} min-h-12 px-6`}>
               {c.resendSubmit}
             </button>
+            <Turnstile />
           </form>
         </div>
 

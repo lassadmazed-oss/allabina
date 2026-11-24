@@ -3,6 +3,7 @@
 import { useActionState } from 'react'
 import { citizenSignupAction, redeemCodeAction, type CitizenSignupState, type RedeemState } from '@/lib/actions/citizen-portal'
 import { Banner, Field, btnPrimary, inputCls } from '@/components/ui'
+import Turnstile from '@/components/Turnstile'
 
 /** نماذج حساب المواطن: التسجيل، والرمز الذي يمليه العون */
 
@@ -67,6 +68,7 @@ export function CitizenSignupForm({
       <button type="submit" disabled={pending} className={btnPrimary}>
         {labels.submit}
       </button>
+      <Turnstile />
     </form>
   )
 }

@@ -3,6 +3,7 @@
 import { useActionState } from 'react'
 import { supplierSignupAction, type SignupState } from '@/lib/actions/auth'
 import { Banner, Field, btnPrimary, inputCls } from '@/components/ui'
+import Turnstile from '@/components/Turnstile'
 
 export default function SignupForm({
   locale,
@@ -85,6 +86,7 @@ export default function SignupForm({
       <button type="submit" disabled={pending} className={btnPrimary}>
         {labels.submit}
       </button>
+      <Turnstile />
     </form>
   )
 }

@@ -6,6 +6,7 @@ import { getSession } from '@/lib/auth'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { ABOUT_MAX, ABOUT_MIN, CRAFTS, EXPERIENCE_MAX } from '@/lib/pros'
 import { getGovernorates } from '@/lib/queries'
+import Turnstile from '@/components/Turnstile'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = getDict(toLocale((await params).locale))
@@ -110,6 +111,7 @@ export default async function ProsPage({ params, searchParams }: { params: Promi
                   {p.submit}
                 </button>
               </div>
+              <Turnstile />
             </form>
           </section>
         )}
