@@ -10,12 +10,14 @@ export const maxDuration = 60
  * «الميل يجيه من اللَّبنة» (صاحب المشروع، 19/11/2026): «اشتراكك يقرب من نهايته» و«انتهى» يخرجان
  * بلا يدٍ من الفريق، ثمّ الفريق يتّصل من لوحة المتابعة.
  *
- * الحماية: إن كُتب `CRON_SECRET` في البيئة فالطلب بلا «Bearer» مطابق يُرفض (Vercel يرسله وحده).
- * وإن لم يُكتب فالعنوان مفتوح، لكنّه لا يضرّ: يشتغل مرّة في نصف ساعة على الأكثر، وكلّ رسالة
- * تُبعث مرّة واحدة لكلّ حدث. لا شيء يُقرأ من الطلب ولا يُرجَع منه إلّا أعداد.
+ * الحماية: الطلب بلا «Bearer» مطابق لـ`CRON_SECRET` يُرفض (Vercel يرسله وحده). السرّ ناقص في الإنتاج: يُرفض
+ * زادة — العنوان ما يقعدش مفتوح لأيّ واحد (السيكيوريتي، 24/11/2026). على حاسوب التطوير بلا سرّ: مفتوح للتجربة.
  */
 export async function GET(request: Request): Promise<Response> {
   const secret = process.env.CRON_SECRET
+  if (!secret && process.env.NODE_ENV === 'production') {
+    return Response.json({ error: 'unauthorized' }, { status: 401 })
+  }
   if (secret && request.headers.get('authorization') !== `Bearer ${secret}`) {
     return Response.json({ error: 'unauthorized' }, { status: 401 })
   }

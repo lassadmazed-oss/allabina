@@ -7,7 +7,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { checkUserCode, consumeCode, spendUserCode } from '@/lib/account-codes'
 import { isEmail } from '@/lib/email-core'
-import { decideEmail, isAccountIdentifier, normalizeEmail } from '@/lib/password-reset'
+import { decideEmail, isAccountIdentifier, normalizeEmail, sameEmail } from '@/lib/password-reset'
 import { askAgent, emailAccountCode, emailResetCode, getResetRequest } from '@/lib/reset-flow'
 import { deviceToken, isKnownDevice, rememberDevice } from '@/lib/citizen-devices'
 import { audit } from '@/lib/audit'
@@ -24,7 +24,7 @@ import {
 } from '@/lib/citizens'
 import { titleFromFilename } from '@/lib/files'
 import { parseDecimal } from '@/lib/format'
-import { citizenNext, isUuid, opt, str, withFlash } from '@/lib/form'
+import { citizenNext, isEmailAddress, isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale, type Locale } from '@/lib/i18n'
 import { choicesFrom, runSimulation, storeSimulation } from '@/lib/simulator-data'
 import { AMENAGEMENT_AREA, BUDGET_MAX, CLOTURE_LENGTH, isPlanWorkKind, isRequestWorkKind, isSpaceKind, isWorkKind } from '@/lib/work-kinds'
@@ -43,7 +43,6 @@ import { flushNotificationEmails } from '@/lib/notify-emails'
  * الجلسة دائماً، وكلّ مطلب أو وثيقة يُفحص أنّه له قبل أيّ قراءة أو كتابة.
  */
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 /** حساب توثيق + ملفّ مستخدم + دور «مواطن». يرجع معرّف المستخدم، أو null ويمحو ما بدأه. */
 async function createCitizenUser(fullName: string, phone: string, password: string, locale: string): Promise<string | null> {
@@ -91,7 +90,7 @@ export async function citizenSignupAction(_prev: CitizenSignupState, form: FormD
   if (!phone) return { error: 'phone_invalid', values }
   if (!values.governorate) return { error: 'zone_required', values }
   // الإيميل اختياري: فارغ مقبول، ومكتوب لازم يكون صالح
-  if (values.email && (values.email.length > 254 || !EMAIL.test(values.email))) return { error: 'email_invalid', values }
+  if (values.email && !isEmailAddress(values.email)) return { error: 'email_invalid', values }
   if (password.length < PASSWORD_MIN) return { error: 'password_short', values }
   if (password !== String(form.get('password2') ?? '')) return { error: 'password_mismatch', values }
 
@@ -307,10 +306,11 @@ export async function redeemCodeAction(_prev: RedeemState, form: FormData): Prom
     }
   }
 
-  // الرمز وصلو على إيميل كتبو من جهاز معروف واستعملو: الصندوق صندوقو — يتسجّل في ملفّو (ملفّ بلا إيميل وحدو)
-  if (!citizen.email) {
-    const { data: mailed } = await sb().from('password_reset_requests').select('email').eq('phone', phone).eq('status', 'pending').eq('channel', 'email').not('code_sent_at', 'is', null).not('email', 'is', null).order('created_at', { ascending: false }).limit(1).maybeSingle()
-    if (mailed?.email) await sb().from('citizens').update({ email: mailed.email as string }).eq('id', citizen.id).is('email', null)
+  // الرمز وصلو على إيميل واستعملو: الصندوق صندوقو — يتسجّل في ملفّو. العنوان هو اللي تحفظ مع الرمز وقت
+  // مشى (من جهاز معروف لحساب بلا إيميل، ولّا عون تأكّد بالتليفون)، موش اللي مكتوب في الطلب توّا: الطلب ينجم
+  // يكتب فيه أيّ واحد يعرف الرقم (السيكيوريتي، 24/11/2026).
+  if (checked.sentTo && !sameEmail(citizen.email as string | null, checked.sentTo)) {
+    await sb().from('citizens').update({ email: checked.sentTo }).eq('id', citizen.id)
   }
 
   await sb()
@@ -337,7 +337,7 @@ export async function saveMyProfileAction(form: FormData): Promise<void> {
   const email = str(form, 'email').toLowerCase()
   const governorate = str(form, 'governorate_code')
   if (fullName.length < 2) redirect(withFlash(page, 'err', 'citizen_name'))
-  if (email && !EMAIL.test(email)) redirect(withFlash(page, 'err', 'email_invalid'))
+  if (email && !isEmailAddress(email)) redirect(withFlash(page, 'err', 'email_invalid'))
   const { data: gov } = await sb().from('governorates').select('code').eq('code', governorate).maybeSingle()
   if (!gov) redirect(withFlash(page, 'err', 'zone_required'))
 

@@ -2,7 +2,7 @@ import 'server-only'
 import { createServerClient } from '@supabase/ssr'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
-import { SESSION_COOKIE } from './session-cookie'
+import { SESSION_COOKIE_OPTIONS } from './session-cookie'
 
 /**
  * عميلان، ولكلٍّ شغله:
@@ -46,7 +46,7 @@ export function sb(): SupabaseClient {
 export async function authClient() {
   const store = await cookies()
   return createServerClient(env('SUPABASE_URL'), env('SUPABASE_PUBLISHABLE_KEY'), {
-    cookieOptions: { name: SESSION_COOKIE },
+    cookieOptions: SESSION_COOKIE_OPTIONS,
     cookies: {
       getAll: () => store.getAll(),
       setAll: (list) => {

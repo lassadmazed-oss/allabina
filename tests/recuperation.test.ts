@@ -85,12 +85,15 @@ describe('القاعدة: الرمز يمشي وحده للإيميل المسج
     expect(body).toContain('await askAgent({ ...request, email })')
   })
 
-  it('الإيميل الجديد يمشي له الرمز بيد عون له صلاحيته، بعد ما يتأكّد — ويتسجّل في الملفّ', () => {
+  it('الإيميل الجديد يمشي له الرمز بيد عون له صلاحيته، بعد ما يتأكّد — ويتسجّل في الملفّ كي يستعمل الرمز', () => {
     const body = bodyOf(STAFF, 'emailResetCodeAction')
     expect(body).toContain("await requireStaff(locale, 'citizens.manage')")
     expect(body.indexOf('await requireStaff(')).toBeLessThan(body.indexOf('emailResetCode('))
     expect(body).toContain("if (outcome !== 'sent') redirect(")
-    expect(body).toContain("await sb().from('citizens').update({ email: to }).eq('id', citizenId)")
+    // السيكيوريتي (24/11/2026): العنوان اللي شافو العون، وتأكيد المكالمة للجديد، والتسجيل في الملفّ عند الاستعمال
+    expect(body).toContain("const to = normalizeEmail(str(form, 'email'))")
+    expect(body.indexOf("form.get('confirmed') !== 'on'")).toBeLessThan(body.indexOf('emailResetCode('))
+    expect(body).not.toContain("from('citizens').update({ email")
     // ملفّ بلا حساب يُفعَّل برمز العون، لا بالإيميل
     expect(body).toContain("if (!citizen.user_id) redirect(")
     // لا رمز ولا إيميل كامل في سجلّ التدقيق ولا في العنوان
@@ -147,14 +150,16 @@ describe('«نحبّ حلّ أسرع»: الجهاز المعروف', () => {
     expect(SQL).toContain('alter table citizen_devices enable row level security;')
   })
 
-  it('الإيميل يتسجّل في الملفّ كي يستعمل الرمز — ملفّ بلا إيميل وحده، والرمز وصل بالإيميل', () => {
+  it('الإيميل يتسجّل في الملفّ كي يستعمل الرمز — العنوان اللي تحفظ مع الرمز، موش اللي في الطلب', () => {
     const redeem = bodyOf(PORTAL, 'redeemCodeAction')
-    expect(redeem).toContain('if (!citizen.email) {')
-    expect(redeem).toContain(".eq('channel', 'email').not('code_sent_at', 'is', null).not('email', 'is', null)")
-    expect(redeem).toContain(".update({ email: mailed.email as string }).eq('id', citizen.id).is('email', null)")
+    const adopt = 'if (checked.sentTo && !sameEmail(citizen.email as string | null, checked.sentTo)) {'
+    expect(redeem).toContain(adopt)
+    expect(redeem).toContain(".update({ email: checked.sentTo }).eq('id', citizen.id)")
+    // الطلب ينجم يكتب فيه أيّ واحد يعرف الرقم: ما يُقرأش منه الإيميل (السيكيوريتي، 24/11/2026)
+    expect(redeem).not.toContain(".eq('channel', 'email')")
     // بعد التثبّت من الرمز، وقبل ما يتسكّر الطلب
-    expect(redeem.indexOf('consumeCode(')).toBeLessThan(redeem.indexOf('if (!citizen.email) {'))
-    expect(redeem.indexOf('if (!citizen.email) {')).toBeLessThan(redeem.indexOf(".update({ status: 'handled'"))
+    expect(redeem.indexOf('consumeCode(')).toBeLessThan(redeem.indexOf(adopt))
+    expect(redeem.indexOf(adopt)).toBeLessThan(redeem.indexOf(".update({ status: 'handled'"))
   })
 
   it('سياسة الخصوصية تذكر الكعكة، والصفحة تقولها للحريف', () => {
@@ -219,7 +224,7 @@ describe('الرمز لا يُكتب في أيّ مكان يُقرأ', () => {
     expect(FLOW).toContain('data: { company: citizen.full_name, notice: notice(HIDDEN_CODE) },')
     expect(FLOW).toContain('secretData: { company: citizen.full_name, notice: notice(spacedCode(issued.code)) },')
     expect(FLOW).toContain("if (outcome !== 'sent') await cancelCodes(citizen.id)")
-    expect(FLOW).toContain("issueCode(citizen.id, 'reset', actorId, EMAIL_CODE_TTL_MINUTES)")
+    expect(FLOW).toContain("issueCode(citizen.id, 'reset', actorId, EMAIL_CODE_TTL_MINUTES, to)")
     expect(HIDDEN_CODE).not.toMatch(/\d/)
     expect(spacedCode('12345678')).toBe('1234 5678')
     expect(maskEmail('mohamed@gmail.com')).toBe('m•••@gmail.com')

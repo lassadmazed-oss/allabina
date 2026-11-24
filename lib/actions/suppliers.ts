@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
-import { isUuid, opt, str, withFlash } from '@/lib/form'
+import { isEmailAddress, isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { removeZone, replaceCategories, saveZone } from '@/lib/supplier-scope'
 import { sb } from '@/lib/supabase'
@@ -12,7 +12,6 @@ import { emailPartnerActivated } from '@/lib/emails'
 
 /** المزوّدون من جهة الإدارة — كرّاس الشروط §4.1 */
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 export async function saveSupplierAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
@@ -24,7 +23,7 @@ export async function saveSupplierAction(form: FormData): Promise<void> {
   const company = str(form, 'company_name')
   const email = str(form, 'email').toLowerCase()
   if (company.length < 2) redirect(withFlash(page, 'err', 'company_required'))
-  if (email && !EMAIL.test(email)) redirect(withFlash(page, 'err', 'email_invalid'))
+  if (email && !isEmailAddress(email)) redirect(withFlash(page, 'err', 'email_invalid'))
 
   const payload = {
     company_name: company,

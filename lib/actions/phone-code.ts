@@ -6,7 +6,7 @@ import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
 import { adoptVisitorBasket } from '@/lib/board-draft'
 import { normalizePhone } from '@/lib/citizens'
-import { citizenNext, isUuid, str, withFlash } from '@/lib/form'
+import { citizenNext, isEmailAddress, isUuid, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { codeFlow, getPendingCode, requestCode, verifyCode } from '@/lib/phone-codes'
 import { signInByPhone } from '@/lib/phone-login'
@@ -22,7 +22,6 @@ import { sb } from '@/lib/supabase'
  * (lib/phone-codes.ts) وبأنّ الرقم والاسم لا يمشيان في أيّ عنوان — معرّف طلب الكود وحدو.
  */
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 /** الوجهة كما وصلت، إن كانت وجهة حريف من الموقع؛ وإلّا فارغ */
 const safeNext = (next: string, locale: string): string => (next !== '' && next.length <= 600 && citizenNext(next, locale) === next ? next : '')
@@ -41,7 +40,7 @@ export async function requestPhoneCodeAction(form: FormData): Promise<void> {
   const email = str(form, 'email').toLowerCase()
   if (fullName.length < 2) redirect(withFlash(door, 'err', 'your_name_required'))
   if (!phone) redirect(withFlash(door, 'err', 'phone_invalid'))
-  if (email && (email.length > 254 || !EMAIL.test(email))) redirect(withFlash(door, 'err', 'email_invalid'))
+  if (email && !isEmailAddress(email)) redirect(withFlash(door, 'err', 'email_invalid'))
 
   const asked = await requestCode({ phone, fullName, email: email || null, next: next || null, locale })
   if (!asked.ok) redirect(withFlash(door, 'err', asked.error))

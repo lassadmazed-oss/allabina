@@ -7,7 +7,7 @@ import { audit } from '@/lib/audit'
 import { adoptVisitorBasket } from '@/lib/board-draft'
 import { normalizePhone, phoneAlias } from '@/lib/citizens'
 import { DEV_ACCOUNTS, devLoginEnabled } from '@/lib/dev-login'
-import { citizenNext } from '@/lib/form'
+import { citizenNext, EMAIL_MAX, isEmailAddress } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { isTrade } from '@/lib/partners'
 import { authClient, sb } from '@/lib/supabase'
@@ -109,23 +109,24 @@ export type SignupState = {
   values?: { company: string; contact: string; email: string; phone: string; governorate: string; trade: string }
 }
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 export async function supplierSignupAction(_prev: SignupState, form: FormData): Promise<SignupState> {
   const locale = toLocale(form.get('locale'))
+  // كلّ خانة بحدّها: نصّ بلا حدّ يتسجّل في القاعدة، يرجع في الصفحة، ويمشي في إيميل الترحيب (السيكيوريتي، 24/11/2026)
+  const field = (key: string, max: number) => String(form.get(key) ?? '').trim().slice(0, max)
   const values = {
-    company: String(form.get('company') ?? '').trim(),
-    contact: String(form.get('contact') ?? '').trim(),
-    email: String(form.get('email') ?? '').trim().toLowerCase(),
-    phone: String(form.get('phone') ?? '').trim(),
-    governorate: String(form.get('governorate') ?? '').trim(),
-    trade: String(form.get('trade') ?? '').trim(),
+    company: field('company', 120),
+    contact: field('contact', 80),
+    email: field('email', EMAIL_MAX + 1).toLowerCase(),
+    phone: field('phone', 30),
+    governorate: field('governorate', 10),
+    trade: field('trade', 30),
   }
   const password = String(form.get('password') ?? '')
 
   if (values.company.length < 2) return { error: 'company_required', values }
   if (values.contact.length < 2) return { error: 'name_required', values }
-  if (!EMAIL.test(values.email)) return { error: 'email_invalid', values }
+  if (!isEmailAddress(values.email)) return { error: 'email_invalid', values }
   if (password.length < 8) return { error: 'password_short', values }
 
   const { data: created, error: createError } = await sb().auth.admin.createUser({

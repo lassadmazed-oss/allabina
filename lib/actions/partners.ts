@@ -13,7 +13,7 @@ import { emailPackRequested, emailPackSubscribed, emailPartnerReminder, emailTes
 import { isUuid, opt, str, todayIso, withFlash } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getPackSettings, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
-import { LOAN_YEARS, cleanSpecialties, cleanTrades, isPeriod, isTrade, leadKindOf, packCodeOf, packFits, packPeriods, photoAllowance, refFromSlug, renewalOf } from '@/lib/partners'
+import { LOAN_YEARS, cleanSpecialties, cleanTrades, isPeriod, isTrade, leadKindOf, packCodeOf, packFits, packPeriods, photoAllowance, refFromSlug, renewalOf, tradeLocked } from '@/lib/partners'
 import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX, HOURS_MAX, TAGLINE_MAX, cleanLine, cleanMapsUrl, cleanTags } from '@/lib/partner-profile'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
@@ -517,7 +517,12 @@ export async function savePartnerProfileAction(form: FormData): Promise<void> {
   const session = await requireSupplier(locale)
   const page = `/${locale}/fournisseur/vitrine`
 
-  const trade = str(form, 'trade')
+  // المهنة يختارها الشريك ما دام حسابه في الانتظار؛ بعد القبول يبدّلها الفريق وحده (setPartnerTradeAction).
+  // بلا هذا القفل، مزوّد يختار «معماري» ولّا «بنك» يشوف تليفونات الحرفاء، والطلبات تتعدّى الفريق
+  // (قاعدة 21/11/2026: تليفون الحريف للبنك والمعماري وحدهما) — السيكيوريتي، 24/11/2026.
+  const { data: current } = await sb().from('suppliers').select('trade, status').eq('id', session.supplierId).maybeSingle()
+  if (!current) redirect(withFlash(page, 'err', 'not_found'))
+  const trade = tradeLocked(current.status as string) ? (current.trade as string) : str(form, 'trade')
   const website = str(form, 'website')
   if (!isTrade(trade)) redirect(withFlash(page, 'err', 'trade_required'))
   if (website && !/^https?:\/\/\S{3,200}$/.test(website)) redirect(withFlash(page, 'err', 'website_invalid'))

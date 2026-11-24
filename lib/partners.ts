@@ -123,6 +123,12 @@ export const partnerSpaceOf = (trade: string | null | undefined): PartnerSpace =
 export const DIRECT_CONTACT_TRADES = ['architecte', 'architecteinterieur', 'banque'] as const
 export const getsClientPhone = (trade: string | null | undefined): boolean => (DIRECT_CONTACT_TRADES as readonly string[]).includes(trade ?? '')
 
+/**
+ * المهنة يبدّلها الشريك ما دام حسابه في الانتظار فقط. بعد القبول (ولّا الإيقاف) يبدّلها الفريق وحده: المهنة
+ * تقرّر شكون ياخذ تليفون الحريف وشكون يتعدّى الفريق (السيكيوريتي، 24/11/2026).
+ */
+export const tradeLocked = (status: string | null | undefined): boolean => status !== 'pending'
+
 /** الباك معروض لهذه المهنة؟ بلا قائمة = لكلّ المهن؛ وبلا مهنة معروفة (زائر لم يختر) يُعرض الكلّ */
 export const packFits = (pack: Pick<Pack, 'trades'>, trade: string | null | undefined): boolean =>
   !pack.trades || pack.trades.length === 0 || !trade || pack.trades.includes(trade)

@@ -6,7 +6,7 @@ import { audit } from '@/lib/audit'
 import { requireSupplier } from '@/lib/auth'
 import { titleFromFilename } from '@/lib/files'
 import { parseDecimal } from '@/lib/format'
-import { isUuid, opt, str, todayIso, withFlash } from '@/lib/form'
+import { isEmailAddress, isUuid, opt, str, todayIso, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { readPriceForm } from '@/lib/prices'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
@@ -21,7 +21,6 @@ import { sb } from '@/lib/supabase'
  * ولا يمسّ السعر المرجعي: لا عملية هنا تكتب is_reference.
  */
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const AVAILABILITY = ['in_stock', 'on_order', 'unavailable']
 
 export async function saveCompanyAction(form: FormData): Promise<void> {
@@ -32,7 +31,7 @@ export async function saveCompanyAction(form: FormData): Promise<void> {
   const company = str(form, 'company_name')
   const email = str(form, 'email').toLowerCase()
   if (company.length < 2) redirect(withFlash(page, 'err', 'company_required'))
-  if (email && !EMAIL.test(email)) redirect(withFlash(page, 'err', 'email_invalid'))
+  if (email && !isEmailAddress(email)) redirect(withFlash(page, 'err', 'email_invalid'))
 
   const { data: before } = await sb().from('suppliers').select('*').eq('id', session.supplierId).maybeSingle()
   if (!before) redirect(withFlash(page, 'err', 'not_found'))

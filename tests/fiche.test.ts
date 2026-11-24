@@ -100,7 +100,8 @@ describe('الفروع: شركة الجلسة وحدها', () => {
   it('رابط خريطة غير Google يُرفض قبل الكتابة', () => {
     const save = bodyOf('savePartnerProfileAction')
     expect(save.indexOf("maps === 'invalid'")).toBeGreaterThan(-1)
-    expect(save.indexOf("maps === 'invalid'")).toBeLessThan(save.indexOf(".from('suppliers')"))
+    // قبل الكتابة (القراءة الأولى للمهنة والحالة تجي قبلها — السيكيوريتي، 24/11/2026)
+    expect(save.indexOf("maps === 'invalid'")).toBeLessThan(save.indexOf('.update({ trade'))
   })
 })
 

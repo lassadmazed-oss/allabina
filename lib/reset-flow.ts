@@ -50,10 +50,11 @@ export async function getResetRequest(id: string): Promise<ResetRequest | null> 
 
 /**
  * يولّد رمزاً قصير الأجل ويبعثه بالإيميل. الرمز لا يُكتب في سجلّ الإيميلات (نسخة بلا أرقام)، وإن لم
- * يخرج الإيميل يُبطَل الرمز: لا رمز صالح بلا رسالة وصلت.
+ * يخرج الإيميل يُبطَل الرمز: لا رمز صالح بلا رسالة وصلت. العنوان يُحفظ مع الرمز: هو وحدو اللي يتسجّل في
+ * ملفّ الحريف كي يستعمل الرمز (السيكيوريتي، 24/11/2026).
  */
 export async function emailResetCode(citizen: { id: string; full_name: string }, to: string, locale: Locale, actorId: string | null): Promise<SendOutcome> {
-  const issued = await issueCode(citizen.id, 'reset', actorId, EMAIL_CODE_TTL_MINUTES)
+  const issued = await issueCode(citizen.id, 'reset', actorId, EMAIL_CODE_TTL_MINUTES, to)
   if (!issued) return 'failed'
   const t = getDict(locale)
   const s = t.space

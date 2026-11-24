@@ -162,6 +162,14 @@ export default async function CitizenPage({
                 <form action={emailResetCodeAction} className="mt-3">
                   <input type="hidden" name="locale" value={locale} />
                   <input type="hidden" name="citizen_id" value={id} />
+                  {/* العنوان اللي يشوفو العون هو اللي يمشيلو الرمز، لا غيره (السيكيوريتي، 24/11/2026) */}
+                  <input type="hidden" name="email" value={pendingReset.email} />
+                  {!sameEmail(citizen.email, pendingReset.email) && (
+                    <label className="mb-3 flex max-w-2xl items-start gap-2 text-xs leading-6">
+                      <input id="reset-confirm-call" type="checkbox" name="confirmed" required className="mt-1" />
+                      <span className="font-semibold">{t.citizens.resetConfirmCall}</span>
+                    </label>
+                  )}
                   <button id="reset-send-email" type="submit" className={btnPrimary}>
                     {t.citizens.resetSendByEmail}
                   </button>

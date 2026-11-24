@@ -168,7 +168,8 @@ describe('الشاشات', () => {
 
   it('الحريف: الإيميل اختياري عند التسجيل، وصالح إن كُتب', () => {
     const src = read('lib/actions/citizen-portal.ts')
-    expect(src).toContain("if (values.email && (values.email.length > 254 || !EMAIL.test(values.email))) return { error: 'email_invalid', values }")
+    // isEmailAddress: 254 حرف على الأكثر قبل النمط (السيكيوريتي، 24/11/2026)
+    expect(src).toContain("if (values.email && !isEmailAddress(values.email)) return { error: 'email_invalid', values }")
     expect(src).toContain('email: values.email || null')
   })
 })

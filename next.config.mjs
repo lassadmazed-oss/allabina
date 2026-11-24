@@ -1,6 +1,29 @@
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+/**
+ * حماية الصفحات في المتصفّح (السيكيوريتي، 24/11/2026). قبلها ما كان يخرج كان HSTS متاع Vercel.
+ * - CSP: السكريبتات والصور والخطوط من الموقع وحده (ما فمّا حتّى سكريبت ولا صورة من برّا؛ الخطوط تتحمّل مع
+ *   البناء). 'unsafe-inline' للسكريبتات: Next يكتب سكريبتات صغيرة في الصفحة. في التطوير زادة eval وws (HMR).
+ *   ما تمسّش /api/files: عارض PDF في Chrome يطيح بـobject-src، والمسار يحطّ حمايته وحدو للصور.
+ * - صفحاتنا ما تتحطّش داخل موقع آخر (frame-ancestors + X-Frame-Options).
+ * - nosniff، والعنوان الكامل ما يمشيش للمواقع الأخرى (Referrer-Policy)، ولا كاميرا ولا ميكرو ولا موقع.
+ */
+const dev = process.env.NODE_ENV !== 'production'
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  `connect-src 'self'${dev ? ' ws: wss:' : ''}`,
+  "media-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+].join('; ')
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
@@ -10,6 +33,20 @@ const nextConfig = {
   distDir: process.env.NEXT_DIST_DIR || '.next',
   // رفع الملفّات يمرّ بالعمليات (server actions): صورة 5 ميغا، وثيقة 8 (lib/files.ts)
   experimental: { serverActions: { bodySizeLimit: '10mb' } },
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
+        ],
+      },
+      { source: '/((?!api/).*)', headers: [{ key: 'Content-Security-Policy', value: csp }] },
+    ]
+  },
 }
 
 export default nextConfig

@@ -27,8 +27,10 @@ const sameHash = (a: string, b: string): boolean => {
 /**
  * يولّد رمزاً لمواطن ويُبطل رموزه السابقة. يرجع الرمز مرّة واحدة: للعون يمليه، أو للإيميل يحمله.
  * `actorId` فارغ: الحريف طلبه لإيميله المسجّل (23/11/2026). `ttlMinutes`: يوم للعون، ساعة للإيميل.
+ * `sentTo`: الإيميل اللي باش يمشيلو الرمز — يُحفظ مع الرمز، وهو وحدو اللي يتسجّل في الملفّ كي يُستعمل
+ * (السيكيوريتي، 24/11/2026). رمز يمليه العون بالتليفون: بلاش.
  */
-export async function issueCode(citizenId: string, purpose: 'activation' | 'reset', actorId: string | null, ttlMinutes: number = CODE_TTL_HOURS * 60): Promise<{ code: string; expiresAt: string } | null> {
+export async function issueCode(citizenId: string, purpose: 'activation' | 'reset', actorId: string | null, ttlMinutes: number = CODE_TTL_HOURS * 60, sentTo: string | null = null): Promise<{ code: string; expiresAt: string } | null> {
   const code = String(randomInt(0, 100_000_000)).padStart(8, '0')
   const now = new Date()
   const expiresAt = new Date(now.getTime() + ttlMinutes * 60_000).toISOString()
@@ -38,7 +40,7 @@ export async function issueCode(citizenId: string, purpose: 'activation' | 'rese
 
   const { error } = await sb()
     .from('account_codes')
-    .insert({ citizen_id: citizenId, purpose, code_hash: hashOf(citizenId, code), expires_at: expiresAt, created_by: actorId })
+    .insert({ citizen_id: citizenId, purpose, code_hash: hashOf(citizenId, code), expires_at: expiresAt, created_by: actorId, sent_to: sentTo })
   if (error) return null
   return { code, expiresAt }
 }
@@ -52,10 +54,10 @@ export async function cancelCodes(citizenId: string): Promise<void> {
  * يتثبّت من رمز ويستهلكه. نفس الجواب («غير صالح») لرقم غير معروف، لرمز
  * خاطئ، لرمز منتهٍ، ولرمز استُنفدت محاولاته: الصفحة لا تقول أيّها.
  */
-export async function consumeCode(citizenId: string, code: string): Promise<{ ok: true; purpose: 'activation' | 'reset' } | { ok: false }> {
+export async function consumeCode(citizenId: string, code: string): Promise<{ ok: true; purpose: 'activation' | 'reset'; sentTo: string | null } | { ok: false }> {
   const { data: row } = await sb()
     .from('account_codes')
-    .select('id, purpose, code_hash, expires_at, attempts')
+    .select('id, purpose, code_hash, expires_at, attempts, sent_to')
     .eq('citizen_id', citizenId)
     .is('used_at', null)
     .order('created_at', { ascending: false })
@@ -82,7 +84,7 @@ export async function consumeCode(citizenId: string, code: string): Promise<{ ok
     .select('id')
     .maybeSingle()
   if (!used) return { ok: false }
-  return { ok: true, purpose: row.purpose as 'activation' | 'reset' }
+  return { ok: true, purpose: row.purpose as 'activation' | 'reset', sentTo: (row.sent_to as string | null) ?? null }
 }
 
 // ───────────────────────────────────────────────── حسابات الشركاء والفريق (23/11/2026)

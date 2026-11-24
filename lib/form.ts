@@ -7,6 +7,14 @@ export const str = (form: FormData, key: string): string => {
 
 export const opt = (form: FormData, key: string): string | null => str(form, key) || null
 
+/**
+ * إيميل صالح: 254 حرف على الأكثر (حدّ العناوين)، ثمّ الشكل. الحدّ قبل النمط: النمط يبطى برشا على نصّ طويل
+ * (عشرات آلاف الحروف تشدّ الخادم ثواني)، والحدّ يقصّه قبل ما يوصل (السيكيوريتي، 24/11/2026).
+ */
+export const EMAIL_MAX = 254
+const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+export const isEmailAddress = (v: string): boolean => v.length <= EMAIL_MAX && EMAIL_SHAPE.test(v)
+
 export const isUuid = (v: string): boolean =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
 

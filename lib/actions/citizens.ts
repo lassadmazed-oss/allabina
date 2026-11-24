@@ -22,7 +22,7 @@ import {
 } from '@/lib/citizens'
 import { titleFromFilename } from '@/lib/files'
 import { parseDecimal } from '@/lib/format'
-import { isUuid, opt, str, withFlash } from '@/lib/form'
+import { isEmailAddress, isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
@@ -35,7 +35,6 @@ import { flushNotificationEmails } from '@/lib/notify-emails'
  * أنّها عُدِّلت، لا بماذا. والقرار في مطلب بيد صاحب صلاحية القرار وحده.
  */
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const MAX = 1_000_000_000
 
 /** مبلغ اختياري: فارغ ← null، غير صالح ← 'bad' */
@@ -61,7 +60,7 @@ export async function saveCitizenAction(form: FormData): Promise<void> {
   const governorate = str(form, 'governorate_code')
   if (fullName.length < 2) redirect(withFlash(page, 'err', 'citizen_name'))
   if (!phone) redirect(withFlash(page, 'err', 'phone_invalid'))
-  if (email && !EMAIL.test(email)) redirect(withFlash(page, 'err', 'email_invalid'))
+  if (email && !isEmailAddress(email)) redirect(withFlash(page, 'err', 'email_invalid'))
   if (!governorate) redirect(withFlash(page, 'err', 'zone_required'))
 
   const { data: gov } = await sb().from('governorates').select('code').eq('code', governorate).maybeSingle()
@@ -194,8 +193,12 @@ export async function issueAccountCodeAction(_prev: IssueCodeState, form: FormDa
 
 /**
  * العون تأكّد من الحريف بالتليفون (23/11/2026): الرمز يمشي للإيميل اللي كتبو في طلب الاسترجاع — أو المسجّل
- * في ملفّو — والإيميل يتسجّل في ملفّو، باش المرّة الجاية يرجّع كلمة سرّو وحدو. الرمز لا يراه العون، لا
- * يُكتب في سجلّ الإيميلات (نسخة بلا أرقام)، ولا في سجلّ التدقيق (الإيميل مخفيّ الوسط).
+ * في ملفّو — والإيميل يتسجّل في ملفّو كي يستعمل الرمز، باش المرّة الجاية يرجّع كلمة سرّو وحدو. الرمز لا
+ * يراه العون، لا يُكتب في سجلّ الإيميلات (نسخة بلا أرقام)، ولا في سجلّ التدقيق (الإيميل مخفيّ الوسط).
+ *
+ * السيكيوريتي (24/11/2026): الرمز يمشي للعنوان اللي شافو العون على الشاشة (يجي مع الضغطة)، لا للي مكتوب في
+ * الطلب وقت الضغطة — الطلب ينجم يكتب فيه أيّ واحد يعرف الرقم. عنوان موش المسجّل: العون يأكّد إنّو كلّم
+ * الحريف على رقمو. والعنوان ما يتسجّلش في الملفّ وقت البعث: يتسجّل كي يُستعمل الرمز (redeemCodeAction).
  */
 export async function emailResetCodeAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
@@ -210,15 +213,18 @@ export async function emailResetCodeAction(form: FormData): Promise<void> {
   if (!citizen.user_id) redirect(`${withFlash(page, 'err', 'no_account')}#account`)
 
   const { data: request } = await sb().from('password_reset_requests').select('id, email').eq('citizen_id', citizenId).eq('status', 'pending').order('created_at', { ascending: false }).limit(1).maybeSingle()
-  const to = normalizeEmail((request?.email as string | null) ?? (citizen.email as string | null))
+  const to = normalizeEmail(str(form, 'email'))
   if (!isEmail(to)) redirect(`${withFlash(page, 'err', 'email_invalid')}#account`)
+  // العنوان تبدّل بين الشاشة والضغطة: العون يعاود يشوف قبل ما يبعث
+  const known = [request?.email, citizen.email].map((e) => normalizeEmail(e as string | null)).filter(Boolean)
+  if (!known.includes(to)) redirect(`${withFlash(page, 'err', 'reset_email_changed')}#account`)
+  if (!sameEmail(citizen.email as string | null, to) && form.get('confirmed') !== 'on') redirect(`${withFlash(page, 'err', 'reset_confirm_call')}#account`)
 
   const clientLocale = (citizen.users as { locale?: string } | null)?.locale === 'fr' ? 'fr' : 'ar'
   const outcome = await emailResetCode({ id: citizenId, full_name: citizen.full_name as string }, to, clientLocale, actor.userId)
   if (outcome !== 'sent') redirect(`${withFlash(page, 'err', 'email_not_sent')}#account`)
 
   const now = new Date().toISOString()
-  if (!sameEmail(citizen.email as string | null, to)) await sb().from('citizens').update({ email: to }).eq('id', citizenId)
   if (request) await sb().from('password_reset_requests').update({ status: 'handled', handled_by: actor.userId, handled_at: now, code_sent_at: now }).eq('id', request.id)
   await audit(actor, 'citizen.reset_code_emailed', 'citizen', citizenId, { after: { email: maskEmail(to) } })
   revalidatePath(`/${locale}/admin/citoyens`)

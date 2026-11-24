@@ -1,6 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import { SESSION_COOKIE } from './lib/session-cookie'
+import { SESSION_COOKIE_OPTIONS } from './lib/session-cookie'
 
 /**
  * شغلان فقط:
@@ -32,7 +32,7 @@ export async function middleware(request: NextRequest) {
   if (!url || !key) return response
 
   const supabase = createServerClient(url, key, {
-    cookieOptions: { name: SESSION_COOKIE },
+    cookieOptions: SESSION_COOKIE_OPTIONS,
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (list) => {

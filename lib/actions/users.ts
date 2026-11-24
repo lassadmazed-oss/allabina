@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
-import { isUuid, str, withFlash } from '@/lib/form'
+import { isEmailAddress, isUuid, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { EDITABLE_ROLES, ROLE_MATRIX, STAFF_ROLES, normalizeGrant } from '@/lib/rbac'
 import { sb } from '@/lib/supabase'
@@ -15,7 +15,6 @@ import { sb } from '@/lib/supabase'
  * يجد من يرجعها له.
  */
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 /** الأدوار المختارة في النموذج — أدوار الموظّفين وحدها */
 function pickedRoles(form: FormData): string[] {
@@ -39,7 +38,7 @@ export async function createStaffAction(form: FormData): Promise<void> {
   const roles = pickedRoles(form)
 
   if (fullName.length < 2) redirect(withFlash(page, 'err', 'name_required'))
-  if (!EMAIL.test(email)) redirect(withFlash(page, 'err', 'email_invalid'))
+  if (!isEmailAddress(email)) redirect(withFlash(page, 'err', 'email_invalid'))
   if (password.length < 8) redirect(withFlash(page, 'err', 'password_short'))
   if (roles.length === 0) redirect(withFlash(page, 'err', 'role_required'))
 
