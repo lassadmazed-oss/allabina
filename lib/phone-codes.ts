@@ -3,6 +3,7 @@ import { createHash, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
 import { cache } from 'react'
 import { headers } from 'next/headers'
 import { devLoginEnabled } from '@/lib/dev-login'
+import { clientIpHash } from '@/lib/form-limits'
 import { CODE_DIGITS, CODE_MAX_ATTEMPTS, RESEND_SECONDS, SMS_DEFAULTS, codeText, isCodeRefusal, parseWinSmsReply, segmentCount, smsEnvAllows, smsNumber, type SmsSettings } from '@/lib/sms'
 import { sb } from '@/lib/supabase'
 
@@ -53,12 +54,8 @@ const sameHash = (a: string, b: string): boolean => {
   return x.length === y.length && timingSafeEqual(x, y)
 }
 
-/** بصمة عنوان الشبكة: للحدّ، لا للتعرّف — العنوان نفسه لا يُخزَّن */
-async function ipHash(): Promise<string | null> {
-  const forwarded = (await headers()).get('x-forwarded-for') ?? ''
-  const ip = forwarded.split(',')[0]?.trim()
-  return ip ? createHash('sha256').update(`${ip}:${process.env.SUPABASE_SECRET_KEY ?? ''}`).digest('hex') : null
-}
+/** بصمة عنوان الشبكة: للحدّ، لا للتعرّف — العنوان نفسه لا يُخزَّن (نفس البصمة متاع حدود الفورمات) */
+const ipHash = clientIpHash
 
 const scrub = (text: string, key: string): string => (key ? text.split(key).join('[api_key]') : text)
 

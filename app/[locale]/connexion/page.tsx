@@ -56,6 +56,7 @@ export default async function LoginPage({
               submit: t.auth.submit,
               wrong: t.auth.wrong,
               suspended: t.auth.suspended,
+              tooMany: t.auth.tooMany,
             }}
           />
         </div>

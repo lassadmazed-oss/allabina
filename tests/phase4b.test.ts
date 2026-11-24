@@ -158,7 +158,8 @@ describe('ملفّ المواطن: «المختصر المفيد» عند الإ
   it('التسجيل: اسم، هاتف، ولاية، كلمة سرّ — لا غير', () => {
     const form = read('components/CitizenForms.tsx')
     const signup = form.slice(form.indexOf('export function CitizenSignupForm'), form.indexOf('export function RedeemCodeForm'))
-    const names = [...signup.matchAll(/name="(\w+)"/g)].map((m) => m[1]).sort()
+    // company_url: الخانة المخبّية للروبوت (السبام، 24/11/2026) — ما يشوفهاش الحريف، موش سؤال
+    const names = [...signup.matchAll(/name="(\w+)"/g)].map((m) => m[1]).filter((n) => n !== 'company_url').sort()
     // والإيميل اختياري (صاحب المشروع، 21/11/2026: «إيميل الحريف: خانة اختيارية وقت التسجيل»)
     expect(names).toEqual(['email', 'full_name', 'governorate_code', 'locale', 'next', 'password', 'password2', 'phone'])
     expect(signup).not.toMatch(/name="email"[^>]*required/)

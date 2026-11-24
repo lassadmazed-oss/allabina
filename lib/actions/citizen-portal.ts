@@ -25,6 +25,7 @@ import {
 import { titleFromFilename } from '@/lib/files'
 import { parseDecimal } from '@/lib/format'
 import { citizenNext, isEmailAddress, isUuid, opt, str, withFlash } from '@/lib/form'
+import { takeFormSlot } from '@/lib/form-limits'
 import { toLocale, type Locale } from '@/lib/i18n'
 import { codeFlow } from '@/lib/phone-codes'
 import { choicesFrom, runSimulation, storeSimulation } from '@/lib/simulator-data'
@@ -78,7 +79,7 @@ async function passwordMatches(phone: string, password: string): Promise<boolean
 // ───────────────────────────────────────────────── التسجيل
 
 export type CitizenSignupState = {
-  error?: 'citizen_name' | 'phone_invalid' | 'zone_required' | 'email_invalid' | 'password_short' | 'password_mismatch' | 'phone_known' | 'generic'
+  error?: 'citizen_name' | 'phone_invalid' | 'zone_required' | 'email_invalid' | 'password_short' | 'password_mismatch' | 'phone_known' | 'form_too_many' | 'form_busy' | 'generic'
   values?: { fullName: string; phone: string; governorate: string; email: string }
 }
 
@@ -104,6 +105,11 @@ export async function citizenSignupAction(_prev: CitizenSignupState, form: FormD
 
   const { data: gov } = await sb().from('governorates').select('code').eq('code', values.governorate).maybeSingle()
   if (!gov) return { error: 'zone_required', values }
+
+  // السبام (24/11/2026): روبوت عمّر الخانة المخبّية ما يتسجّلش، وحدّ لكلّ جهاز وسقف للنهار
+  if (str(form, 'company_url') !== '') return { error: 'generic', values }
+  const slot = await takeFormSlot('citizen_signup')
+  if (slot !== 'ok') return { error: slot === 'busy' ? 'form_busy' : 'form_too_many', values }
 
   // رقمٌ له ملفّ (بحساب أو بلا حساب): نفس الجواب — الدخول، أو رمزٌ من اللَّبنة.
   // بلا SMS لا شيء يثبت أنّ الكاتب صاحب الرقم، فلا يُربط ملفّ موجود من هنا.
@@ -143,6 +149,9 @@ export async function citizenSignupAction(_prev: CitizenSignupState, form: FormD
 export async function requestPasswordResetAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const page = `/${locale}/citoyen/mot-de-passe`
+  // السبام (24/11/2026): حدّ لكلّ جهاز وسقف للنهار، قبل أيّ قراءة — نفس الجواب لكلّ رقم، معروف ولّا لا
+  const slot = await takeFormSlot('password_reset')
+  if (slot !== 'ok') redirect(withFlash(page, 'err', slot === 'busy' ? 'form_busy' : 'form_too_many'))
   // شريك ولّا عضو فريق: يدخل بإيميلو، والرمز يمشيلو على إيميل الدخول (resetAccountByEmail، أسفله)
   if (isAccountIdentifier(str(form, 'phone'))) return resetAccountByEmail(page, str(form, 'phone'))
   const phone = normalizePhone(str(form, 'phone'))
@@ -172,6 +181,9 @@ export async function resetByEmailAction(form: FormData): Promise<void> {
   if (!isUuid(id)) redirect(page)
   const email = normalizeEmail(str(form, 'email'))
   if (!isEmail(email)) redirect(withFlash(`${page}?demande=${id}&etape=email`, 'err', 'email_invalid'))
+  // السبام (24/11/2026): كلّ ضغطة هنا تنجّم تبعث إيميل ولّا تنبّه الفريق — نفس حدّ «نسيت كلمة السرّ»
+  const slot = await takeFormSlot('password_reset')
+  if (slot !== 'ok') redirect(withFlash(`${page}?demande=${id}&etape=email`, 'err', slot === 'busy' ? 'form_busy' : 'form_too_many'))
   // «نحبّ حلّ أسرع»: هل هذا المتصفّح دخل لهذا الحساب قبل؟ الكعكة تُقرأ هنا، قبل الردّ
   const token = await deviceToken()
 

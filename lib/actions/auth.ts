@@ -8,6 +8,7 @@ import { adoptVisitorBasket } from '@/lib/board-draft'
 import { normalizePhone, phoneAlias } from '@/lib/citizens'
 import { DEV_ACCOUNTS, devLoginEnabled } from '@/lib/dev-login'
 import { citizenNext, EMAIL_MAX, isEmailAddress } from '@/lib/form'
+import { keyHash, takeFormSlot } from '@/lib/form-limits'
 import { toLocale } from '@/lib/i18n'
 import { isTrade } from '@/lib/partners'
 import { authClient, sb } from '@/lib/supabase'
@@ -21,16 +22,20 @@ import { emailPartnerSignup } from '@/lib/emails'
  * بصلاحيات ذلك المستخدم لا بالمفتاح السرّي.
  */
 
-export type LoginState = { error?: 'wrong' | 'suspended'; email?: string }
+export type LoginState = { error?: 'wrong' | 'suspended' | 'too_many'; email?: string }
 
 export async function loginAction(_prev: LoginState, form: FormData): Promise<LoginState> {
   const locale = toLocale(form.get('locale'))
   // الموظّف والمزوّد يدخلان ببريدهما؛ المواطن برقم هاتفه (بلا SMS)
-  const email = String(form.get('email') ?? '').trim().toLowerCase()
+  const email = String(form.get('email') ?? '').trim().toLowerCase().slice(0, EMAIL_MAX + 1)
   const password = String(form.get('password') ?? '')
   if (!email || !password) return { error: 'wrong', email }
   const phone = email.includes('@') ? null : normalizePhone(email)
   if (!email.includes('@') && !phone) return { error: 'wrong', email }
+
+  // تخمين كلمات السرّ (السبام، 24/11/2026): حدّ لكلّ جهاز، وحدّ لكلّ حساب (رقم ولّا إيميل) — كلّ محاولة
+  // تُحسب قبل ما نسألو خادم التوثيق. اللي تعدّى يستنّى ربع ساعة
+  if ((await takeFormSlot('login_ip')) !== 'ok' || (await takeFormSlot('login_id', keyHash(`login:${phone ?? email}`))) !== 'ok') return { error: 'too_many', email }
 
   const client = await authClient()
   const { data, error } = await client.auth.signInWithPassword({ email: phone ? phoneAlias(phone) : email, password })
@@ -105,7 +110,7 @@ export async function devLoginAction(form: FormData): Promise<void> {
 // ───────────────────────────────────────── تسجيل مزوّد (§2.3)
 
 export type SignupState = {
-  error?: 'company_required' | 'name_required' | 'email_invalid' | 'email_taken' | 'password_short' | 'generic'
+  error?: 'company_required' | 'name_required' | 'email_invalid' | 'email_taken' | 'password_short' | 'form_too_many' | 'form_busy' | 'generic'
   values?: { company: string; contact: string; email: string; phone: string; governorate: string; trade: string }
 }
 
@@ -128,6 +133,12 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
   if (values.contact.length < 2) return { error: 'name_required', values }
   if (!isEmailAddress(values.email)) return { error: 'email_invalid', values }
   if (password.length < 8) return { error: 'password_short', values }
+
+  // السبام (24/11/2026): كلّ تسجيل يفتح حساب ويبعث إيميل ترحيب للعنوان المكتوب — روبوت عمّر الخانة
+  // المخبّية ما يتسجّلش، وحدّ لكلّ جهاز وسقف صغير للنهار يحبسو الموقع ما يولّيش يبعث لناس ما طلبوش
+  if (String(form.get('company_url') ?? '') !== '') return { error: 'generic', values }
+  const slot = await takeFormSlot('partner_signup')
+  if (slot !== 'ok') return { error: slot === 'busy' ? 'form_busy' : 'form_too_many', values }
 
   const { data: created, error: createError } = await sb().auth.admin.createUser({
     email: values.email,

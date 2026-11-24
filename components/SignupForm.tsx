@@ -38,6 +38,13 @@ export default function SignupForm({
   return (
     <form action={action} className="grid gap-4">
       <input type="hidden" name="locale" value={locale} />
+      {/* خانة لا يراها الناس: من ملأها روبوت (السبام، 24/11/2026) */}
+      <div aria-hidden="true" className="hidden">
+        <label>
+          Company URL
+          <input name="company_url" tabIndex={-1} autoComplete="off" />
+        </label>
+      </div>
       {state.error && <Banner tone="bad">{errors[state.error] ?? errors.generic}</Banner>}
       <Field label={labels.company}>
         <input id="su-company" name="company" required defaultValue={v?.company ?? ''} className={inputCls} />

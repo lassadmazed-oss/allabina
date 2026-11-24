@@ -9,6 +9,7 @@ import { requireStaff } from '@/lib/auth'
 import { normalizePhone } from '@/lib/citizens'
 import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, str, todayIso, withFlash } from '@/lib/form'
+import { takeFormSlot } from '@/lib/form-limits'
 import { toLocale } from '@/lib/i18n'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
@@ -130,6 +131,9 @@ export async function submitAdRequestAction(form: FormData): Promise<void> {
   const since = new Date(Date.now() - 86_400_000).toISOString()
   const { count } = await sb().from('ad_requests').select('id', { count: 'exact', head: true }).eq('phone', phone).gte('created_at', since)
   if ((count ?? 0) >= AD_REQUESTS_PER_DAY) redirect(done)
+  // حدّ لكلّ جهاز وسقف للنهار (السبام، 24/11/2026) — هذا يتقال: اللي يبدّل الرقم في كلّ طلب يتحبس هنا
+  const slot = await takeFormSlot('ad_request')
+  if (slot !== 'ok') redirect(fail(slot === 'busy' ? 'form_busy' : 'form_too_many'))
 
   const { error } = await sb()
     .from('ad_requests')

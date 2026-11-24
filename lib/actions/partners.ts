@@ -11,6 +11,7 @@ import { parseDecimal } from '@/lib/format'
 import { isEmail } from '@/lib/email-core'
 import { emailPackRequested, emailPackSubscribed, emailPartnerReminder, emailTest, teamAddress, type SendOutcome } from '@/lib/emails'
 import { isUuid, opt, str, todayIso, withFlash } from '@/lib/form'
+import { takeFormSlot } from '@/lib/form-limits'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getPackSettings, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
 import { LOAN_YEARS, cleanSpecialties, cleanTrades, isPeriod, isTrade, leadKindOf, packCodeOf, packFits, packPeriods, photoAllowance, refFromSlug, renewalOf, tradeLocked } from '@/lib/partners'
@@ -845,6 +846,9 @@ export async function sendPartnerLeadAction(form: FormData): Promise<void> {
   const since = new Date(Date.now() - 3600_000).toISOString()
   const { count } = await sb().from('partner_leads').select('id', { count: 'exact', head: true }).eq('phone', phone).gte('created_at', since)
   if ((count ?? 0) >= LEADS_PER_HOUR) redirect(done)
+  // حدّ لكلّ جهاز وسقف للنهار (السبام، 24/11/2026) — هذا يتقال: اللي يبدّل الرقم في كلّ طلب يتحبس هنا
+  const slot = await takeFormSlot('partner_lead')
+  if (slot !== 'ok') redirect(fail(slot === 'busy' ? 'form_busy' : 'form_too_many'))
 
   const articleId = str(form, 'article_id')
   const session = await getSession()

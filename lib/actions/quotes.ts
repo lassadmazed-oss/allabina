@@ -6,6 +6,7 @@ import { getSession } from '@/lib/auth'
 import { normalizePhone } from '@/lib/citizens'
 import { refFromArticleSlug } from '@/lib/choices'
 import { opt, str, withFlash } from '@/lib/form'
+import { takeFormSlot } from '@/lib/form-limits'
 import { getDict, toLocale } from '@/lib/i18n'
 import { flushNotificationEmails } from '@/lib/notify-emails'
 import { sb } from '@/lib/supabase'
@@ -44,6 +45,9 @@ export async function requestQuoteAction(form: FormData): Promise<void> {
   const since = new Date(Date.now() - 3600_000).toISOString()
   const { count } = await sb().from('partner_leads').select('id', { count: 'exact', head: true }).eq('phone', phone).gte('created_at', since)
   if ((count ?? 0) >= QUOTES_PER_HOUR) redirect(`${page}?demande=recu`)
+  // حدّ لكلّ جهاز وسقف للنهار (السبام، 24/11/2026) — هذا يتقال: اللي يبدّل الرقم في كلّ طلب يتحبس هنا
+  const slot = await takeFormSlot('quote_request')
+  if (slot !== 'ok') redirect(withFlash(page, 'err', slot === 'busy' ? 'form_busy' : 'form_too_many'))
 
   const note = opt(form, 'message')?.slice(0, 480) ?? null
   // الرسالة تبدا بالقطعة: الفريق والشركة يعرفو على شنوّة الديفي بلا ما يحلّو شيء
