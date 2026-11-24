@@ -31,6 +31,10 @@ describe('الثلاثين مهنة تنحّات', () => {
   })
 
   it('الترحيل: شريك ولّا شركة بمهنة من الثلاثين يولّي «مزوّد»، والقيود ترجع للقائمة', () => {
+    // قبل أيّ تبديل: نسخة من المهن ومن قوائم الباكات، في القاعدة نفسها
+    expect(SQL.indexOf('create table sauvegarde_metiers_20261124 as')).toBeGreaterThan(-1)
+    expect(SQL.indexOf('create table sauvegarde_packs_20261124 as select code, trades from packs;')).toBeLessThan(SQL.indexOf('update suppliers'))
+    expect(SQL.indexOf('create table sauvegarde_metiers_20261124 as')).toBeLessThan(SQL.indexOf('update suppliers'))
     expect(SQL).toContain("update suppliers set trade = 'fournisseur' where trade = any (array[")
     expect(SQL).toContain("update partner_prospects set trade = 'fournisseur' where trade = any (array[")
     for (const t of REMOVED) expect(SQL.split(`'${t}'`).length - 1, t).toBe(2)

@@ -4,6 +4,15 @@
 -- لا شيء يُمحى: شريكٌ ولّا شركة تسجّلت بمهنة من الثلاثين تولّي «مزوّد» (fournisseur)، وعمود
 -- packs.trades يقعد فارغ.
 
+-- ── 0. نسخة من اللي يتبدّل، قبل ما يتبدّل ──
+-- النشر تمّ بلا نسخة احتياطية كاملة (مفاتيح تشفير النسخ ما تولّدوش بعد): المهنة متاع كلّ شريك وكلّ شركة،
+-- وقائمة المهن متاع كلّ باك، تتحفظ هنا كيما كانت. الرجوع سطر بسطر من الجدولين هاذوما.
+create table sauvegarde_metiers_20261124 as
+  select 'suppliers'::text as table_name, id::text as row_id, trade from suppliers
+  union all
+  select 'partner_prospects'::text, id::text, trade from partner_prospects;
+create table sauvegarde_packs_20261124 as select code, trades from packs;
+
 -- ── 1. الشريك: القائمة اللي قبل، ومعها «مزوّد» للّي يسجّل من غير ما يختار صنف ──
 update suppliers set trade = 'fournisseur' where trade = any (array[
   'entreprise', 'promotion', 'bureauetudes', 'maconnerie', 'terrassement', 'demolition', 'beton', 'metallique',
