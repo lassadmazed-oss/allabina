@@ -57,6 +57,8 @@ export default async function LoginPage({
               wrong: t.auth.wrong,
               suspended: t.auth.suspended,
               tooMany: t.auth.tooMany,
+              unconfirmed: t.auth.unconfirmed,
+              unconfirmedLink: t.auth.unconfirmedLink,
             }}
           />
         </div>

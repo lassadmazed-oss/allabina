@@ -7,12 +7,12 @@ import { audit } from '@/lib/audit'
 import { adoptVisitorBasket } from '@/lib/board-draft'
 import { normalizePhone, phoneAlias } from '@/lib/citizens'
 import { DEV_ACCOUNTS, devLoginEnabled } from '@/lib/dev-login'
-import { citizenNext, EMAIL_MAX, isEmailAddress } from '@/lib/form'
+import { citizenNext, EMAIL_MAX, isEmailAddress, withFlash } from '@/lib/form'
 import { keyHash, takeFormSlot } from '@/lib/form-limits'
 import { toLocale } from '@/lib/i18n'
 import { isTrade } from '@/lib/partners'
+import { confirmPage, sendPartnerConfirmation, unconfirmedPartnerByEmail, verifyPage } from '@/lib/partner-confirm'
 import { authClient, sb } from '@/lib/supabase'
-import { emailPartnerSignup } from '@/lib/emails'
 
 /**
  * الدخول والخروج وتسجيل المزوّد.
@@ -22,7 +22,7 @@ import { emailPartnerSignup } from '@/lib/emails'
  * بصلاحيات ذلك المستخدم لا بالمفتاح السرّي.
  */
 
-export type LoginState = { error?: 'wrong' | 'suspended' | 'too_many'; email?: string }
+export type LoginState = { error?: 'wrong' | 'suspended' | 'too_many' | 'unconfirmed'; email?: string }
 
 export async function loginAction(_prev: LoginState, form: FormData): Promise<LoginState> {
   const locale = toLocale(form.get('locale'))
@@ -39,6 +39,8 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
 
   const client = await authClient()
   const { data, error } = await client.auth.signInWithPassword({ email: phone ? phoneAlias(phone) : email, password })
+  // شريك ما أكّدش إيميلو (24/11/2026): خادم التوثيق يقولها كان كلمة السرّ صحيحة — يتقالو يحلّ الرابط
+  if (error?.code === 'email_not_confirmed') return { error: 'unconfirmed', email }
   if (error || !data.user) return { error: 'wrong', email }
 
   const { data: profile } = await sb()
@@ -50,6 +52,15 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
   if (!profile || profile.status !== 'active') {
     await client.auth.signOut()
     return { error: 'suspended', email }
+  }
+
+  // شريك ما أكّدش إيميلو ما يدخلش، مهما كان إعداد خادم التوثيق (تأكيد الإيميل، 24/11/2026)
+  if (profile.kind === 'supplier') {
+    const { data: partner } = await sb().from('suppliers').select('email_confirmed_at').eq('user_id', data.user.id).maybeSingle()
+    if (partner && !partner.email_confirmed_at) {
+      await client.auth.signOut({ scope: 'local' })
+      return { error: 'unconfirmed', email }
+    }
   }
 
   // الاختيار بلا حساب (23/11/2026): حريفٌ اختار زائراً ثمّ دخل بحسابه — ما اختاره يدخل لوحته
@@ -140,14 +151,21 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
   const slot = await takeFormSlot('partner_signup')
   if (slot !== 'ok') return { error: slot === 'busy' ? 'form_busy' : 'form_too_many', values }
 
+  // تأكيد الإيميل (24/11/2026): الحساب يتفتح «يستنّى تأكيد الإيميل» — ما يدخل بيه حدّ حتّى يضغط على
+  // الرابط اللي يوصلو على هذا الإيميل
   const { data: created, error: createError } = await sb().auth.admin.createUser({
     email: values.email,
     password,
-    email_confirm: true,
+    email_confirm: false,
   })
   if (createError || !created.user) {
     const taken = /already|registered|exists/i.test(createError?.message ?? '')
-    return { error: taken ? 'email_taken' : 'generic', values }
+    if (!taken) return { error: 'generic', values }
+    // إيميل عندو حساب شريك ما تأكّدش (تسجيل قبل ما كمّلش، ولّا واحد كتب إيميل موش متاعو): التسجيل الجديد
+    // ياخذ بلاصتو — كلمة السرّ والمعطيات تتبدّل، والروابط القديمة تبطل. صاحب الإيميل وحدو يأكّد
+    const stale = await unconfirmedPartnerByEmail(values.email)
+    if (!stale) return { error: 'email_taken', values }
+    return signupAgain(stale, values, password, locale)
   }
   const userId = created.user.id
 
@@ -185,6 +203,8 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
       // مهنة الشريك (معماري، نجارة، إنارة…): ما لم يُختر شيء صالح فهو مزوّد موادّ
       trade: isTrade(values.trade) ? values.trade : 'materiaux',
       status: 'pending',
+      // ما تأكّدش: الفريق ما يتنبّهش والترحيب ما يتبعثش حتّى يأكّد (lib/partner-confirm.ts)
+      email_confirmed_at: null,
     })
     .select('id, ref')
     .single()
@@ -193,10 +213,41 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
   await audit({ userId, fullName: values.contact }, 'supplier.signup', 'supplier', supplier.id, {
     after: { ref: supplier.ref, company_name: values.company },
   })
-  // «الميل يجيه من اللَّبنة»: ملخّص تسجيله، وتنبيه للفريق ليتّصل به. لا يوقف التسجيل إن لم يُبعث
-  await emailPartnerSignup(supplier.id)
+  return afterSignup({ userId, supplierId: supplier.id as string, email: values.email, locale })
+}
 
-  const client = await authClient()
-  await client.auth.signInWithPassword({ email: values.email, password })
-  redirect(`/${locale}/fournisseur`)
+type SignupValues = NonNullable<SignupState['values']>
+
+/** نفس التسجيل على حساب شريك ما تأكّدش بنفس الإيميل: كلمة السرّ والمعطيات الجديدة، ورابط جديد */
+async function signupAgain(stale: { userId: string; supplierId: string }, values: SignupValues, password: string, locale: ReturnType<typeof toLocale>): Promise<SignupState> {
+  const { error } = await sb().auth.admin.updateUserById(stale.userId, { password })
+  if (error) return { error: 'generic', values }
+  await sb().from('users').update({ full_name: values.contact, phone: values.phone || null, locale }).eq('id', stale.userId)
+  const { data: supplier } = await sb()
+    .from('suppliers')
+    .update({
+      company_name: values.company,
+      contact_name: values.contact,
+      phone: values.phone || null,
+      governorate_code: values.governorate || null,
+      trade: isTrade(values.trade) ? values.trade : 'materiaux',
+    })
+    .eq('id', stale.supplierId)
+    .is('email_confirmed_at', null)
+    .select('id, ref')
+    .maybeSingle()
+  if (!supplier) return { error: 'email_taken', values }
+  await audit({ userId: stale.userId, fullName: values.contact }, 'supplier.signup', 'supplier', stale.supplierId, { after: { ref: supplier.ref, company_name: values.company, again: true } })
+  return afterSignup({ userId: stale.userId, supplierId: stale.supplierId, email: values.email, locale })
+}
+
+/**
+ * بعد التسجيل: رابط التأكيد للإيميل اللي كتبو، مع ملخّص تسجيلو — والشريك يمشي لصفحة «تثبّت من إيميلك»،
+ * بلا ما يدخل. الإيميل ما خرجش: نفس الصفحة تقولّو، ويطلب رابط جديد من غادي.
+ */
+async function afterSignup(account: { userId: string; supplierId: string; email: string; locale: ReturnType<typeof toLocale> }): Promise<never> {
+  const sent = await sendPartnerConfirmation(account)
+  // جهاز التطوير وحدو يرجّع رابط ما خرجش: يتحلّ على الشاشة
+  if (sent.token && sent.outcome !== 'sent') redirect(withFlash(confirmPage(account.locale, sent.token), 'ok', 'confirm_dev'))
+  redirect(sent.outcome === 'sent' ? withFlash(verifyPage(account.locale), 'ok', 'confirm_sent') : withFlash(verifyPage(account.locale), 'err', 'confirm_not_sent'))
 }

@@ -123,6 +123,11 @@ export default async function SupplierPage({
         <Pill tone={supplier.coordinates_verified_at ? 'blue' : 'gray'}>
           {supplier.coordinates_verified_at ? t.suppliers.verified : t.suppliers.notVerified}
         </Pill>
+        {supplier.user_id && !supplier.email_confirmed_at && (
+          <Pill tone="amber">
+            <span id="supplier-email-unconfirmed">{t.suppliers.emailUnconfirmed}</span>
+          </Pill>
+        )}
         <span className="text-xs text-muted">{supplier.user_id ? t.suppliers.hasAccount : t.suppliers.noAccount}</span>
 
         {canManage && (

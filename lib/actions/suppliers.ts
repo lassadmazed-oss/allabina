@@ -6,6 +6,7 @@ import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
 import { isEmailAddress, isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
+import { confirmPartnerAccount } from '@/lib/partner-confirm'
 import { removeZone, replaceCategories, saveZone } from '@/lib/supplier-scope'
 import { sb } from '@/lib/supabase'
 import { emailPartnerActivated } from '@/lib/emails'
@@ -79,6 +80,8 @@ export async function setSupplierStatusAction(form: FormData): Promise<void> {
     before: { status: before.status },
     after: { status: to },
   })
+  // الفريق يفعّل بعد ما كلّمو: إيميلو يتأكّد زادة، وإلّا حساب مفعَّل ما يدخلش (تأكيد الإيميل، 24/11/2026)
+  if (to === 'active') await confirmPartnerAccount(id, { welcome: false })
   // أوّل تفعيل: ميلٌ يقول له ما الباقي ليظهر. إعادة تفعيل بعد إيقاف لا تُراسَل (مرّة واحدة لكلّ شريك)
   if (to === 'active' && before.status === 'pending') await emailPartnerActivated(id, actor.userId)
   revalidatePath(base)

@@ -116,7 +116,10 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
   // بخانة للروبوتات وبحدود الأكواد (tests/sms-code.test.ts)
   // resetByEmailAction · resetByAgentAction (استرجاع كلمة السرّ، 23/11/2026): قبل الهويّة كطلب الاسترجاع نفسه؛ الرمز
   // يمشي وحده للإيميل المسجّل في الحساب فقط — محروستان في tests/recuperation.test.ts
-  const PUBLIC = ['requestPhoneCodeAction', 'resendPhoneCodeAction', 'verifyPhoneCodeAction', 'loginAction', 'logoutAction', 'devLoginAction', 'sendPartnerLeadAction', 'supplierSignupAction', 'citizenSignupAction', 'requestPasswordResetAction', 'redeemCodeAction', 'submitProApplicationAction', 'submitAdRequestAction', 'startChoicesAction', 'requestQuoteAction', 'pickArticleAction', 'unpickArticleAction', 'resetByEmailAction', 'resetByAgentAction']
+  // confirmPartnerEmailAction · resendPartnerConfirmAction (تأكيد إيميل الشريك، 24/11/2026): قبل الهويّة — الشريك ما
+  // يدخل حتّى يأكّد. الأولى مفتاحها الرابط (32 بايت، بصمة، مرّة، يومين)، والثانية محدودة ونفس الجواب لكلّ إيميل —
+  // محروستان في tests/confirmation-email.test.ts
+  const PUBLIC = ['requestPhoneCodeAction', 'resendPhoneCodeAction', 'verifyPhoneCodeAction', 'loginAction', 'logoutAction', 'devLoginAction', 'sendPartnerLeadAction', 'supplierSignupAction', 'citizenSignupAction', 'requestPasswordResetAction', 'redeemCodeAction', 'submitProApplicationAction', 'submitAdRequestAction', 'startChoicesAction', 'requestQuoteAction', 'pickArticleAction', 'unpickArticleAction', 'resetByEmailAction', 'resetByAgentAction', 'confirmPartnerEmailAction', 'resendPartnerConfirmAction']
 
   it('كلّ عملية تطلب صلاحيتها هي، لا صلاحية أخفّ', () => {
     // الجدول مكتوب باليد عمداً: من يُرخي صلاحية عملية يجب أن يبدّل هذا السطر أيضاً

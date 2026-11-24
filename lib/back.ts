@@ -24,7 +24,7 @@ export const FLASH_PARAMS = ['ok', 'err', 'envoye', 'mail', 'unknown', 'noqty'] 
 const SUCCESS_PARAMS = ['ok', 'envoye', 'mail']
 
 /** صفحات الدخول والتسجيل: بلا رأس، ولا يُرجَع إليها بعد الدخول */
-export const AUTH_PATHS = ['/connexion', '/citoyen/entrer', '/citoyen/entrer/code', '/citoyen/inscription', '/citoyen/mot-de-passe', '/fournisseur/inscription']
+export const AUTH_PATHS = ['/connexion', '/citoyen/entrer', '/citoyen/entrer/code', '/citoyen/inscription', '/citoyen/mot-de-passe', '/fournisseur/inscription', '/fournisseur/inscription/verifier', '/fournisseur/confirmer']
 /** «ممنوع»: لا يُرجَع إليها أبداً */
 const NEVER_PATHS = ['/interdit']
 /** صفحات بلا رأس ولا هيكل: فلاشها يُرسم فوقها وحده (components/BackArrow.tsx، `BareBack`) */
@@ -58,6 +58,8 @@ const PARENTS: [pattern: string, parent: string][] = [
   ['/citoyen/entrer', ''],
   ['/citoyen/inscription', ''],
   ['/fournisseur/inscription', ''],
+  // تأكيد إيميل الشريك (24/11/2026): الرابط من الإيميل يرجّع لـ«تثبّت من إيميلك»، وهذي للتسجيل
+  ['/fournisseur/confirmer', '/fournisseur/inscription/verifier'],
   ['/projet/*', ''],
 ]
 

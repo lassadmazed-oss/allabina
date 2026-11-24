@@ -27,6 +27,7 @@ import { parseDecimal } from '@/lib/format'
 import { citizenNext, isEmailAddress, isUuid, opt, str, withFlash } from '@/lib/form'
 import { takeFormSlot } from '@/lib/form-limits'
 import { toLocale, type Locale } from '@/lib/i18n'
+import { confirmPartnerAccount } from '@/lib/partner-confirm'
 import { codeFlow } from '@/lib/phone-codes'
 import { choicesFrom, runSimulation, storeSimulation } from '@/lib/simulator-data'
 import { clientDoor } from '@/lib/sms'
@@ -280,6 +281,13 @@ async function redeemAccountCode(locale: Locale, rawEmail: string, code: string,
   if (!codeRow) return { error: 'account_code_invalid', phone: rawEmail }
   if (user.kind === 'staff' && password.length < STAFF_PASSWORD_MIN) return { error: 'password_short_staff', phone: rawEmail }
   if (!(await spendUserCode(codeRow))) return { error: 'account_code_invalid', phone: rawEmail }
+
+  // شريك ما أكّدش إيميلو: الرمز وصلو على نفس إيميل الدخول — هذا تأكيد، والكلمة الجديدة تعوّض اللي
+  // تكتبت وقت التسجيل (تأكيد الإيميل، 24/11/2026)
+  if (user.kind === 'supplier') {
+    const { data: partner } = await sb().from('suppliers').select('id').eq('user_id', user.id).maybeSingle()
+    if (partner) await confirmPartnerAccount(partner.id as string, { welcome: true })
+  }
 
   // كلمة اختارها هو: تُنهي صفة «مؤقّتة» إن كانت
   const { error } = await sb().auth.admin.updateUserById(user.id, { password, app_metadata: { temp_password: false } })

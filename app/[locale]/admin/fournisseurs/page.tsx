@@ -26,6 +26,7 @@ type Row = {
   status: string
   user_id: string | null
   coordinates_verified_at: string | null
+  email_confirmed_at: string | null
 }
 
 export default async function SuppliersPage({
@@ -47,7 +48,7 @@ export default async function SuppliersPage({
 
   let query = sb()
     .from('suppliers')
-    .select('id, ref, company_name, contact_name, phone, governorate_code, status, user_id, coordinates_verified_at')
+    .select('id, ref, company_name, contact_name, phone, governorate_code, status, user_id, coordinates_verified_at, email_confirmed_at')
   if (q) query = query.or(`company_name.ilike.%${q}%,ref.ilike.%${q}%,contact_name.ilike.%${q}%`)
   if (status) query = query.eq('status', status)
 
@@ -144,6 +145,8 @@ export default async function SuppliersPage({
                       <span className="flex flex-wrap gap-1.5">
                         <Pill tone={STATUS_TONE[s.status] ?? 'gray'}>{(t.suppliers.status as Record<string, string>)[s.status] ?? s.status}</Pill>
                         {s.coordinates_verified_at && <Pill tone="blue">{t.suppliers.verified}</Pill>}
+                        {/* تسجيل ما تأكّدش إيميلو (24/11/2026): ما تكلّمش قبل ما تتثبّت */}
+                        {s.user_id && !s.email_confirmed_at && <Pill tone="amber">{t.suppliers.emailUnconfirmed}</Pill>}
                       </span>
                     </td>
                   </tr>

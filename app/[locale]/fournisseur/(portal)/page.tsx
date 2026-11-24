@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import PartnerSteps from '@/components/PartnerSteps'
 import RenewalNotice from '@/components/RenewalNotice'
-import { Card, Empty, PageHeader, Stat, btnGhost, btnSmall } from '@/components/ui'
+import { Card, Empty, Flash, PageHeader, Stat, btnGhost, btnSmall } from '@/components/ui'
 import { requireSupplier } from '@/lib/auth'
 import { formatDate, formatNumber, ltr } from '@/lib/format'
 import { markMyNotificationsReadAction } from '@/lib/actions/notifications'
@@ -17,8 +17,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 /** لوحة المزوّد (§12.3): ما ينتظر منه جواباً، طلبياته الجارية، أسعاره، وإشعاراته */
-export default async function SupplierDashboard({ params }: { params: Promise<{ locale: string }> }) {
+export default async function SupplierDashboard({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ ok?: string; err?: string }> }) {
   const locale = toLocale((await params).locale)
+  // «إيميلك تأكّد» بعد الرابط (تأكيد الإيميل، 24/11/2026)، وكلّ رسالة توصل لهنا
+  const sp = await searchParams
   const t = getDict(locale)
   const session = await requireSupplier(locale)
   const base = `/${locale}/fournisseur`
@@ -55,6 +57,7 @@ export default async function SupplierDashboard({ params }: { params: Promise<{ 
   return (
     <>
       <PageHeader title={`${t.portal.dashboardTitle} — ${session.fullName}`} />
+      <Flash ok={sp.ok} err={sp.err} t={t} />
       <RenewalNotice state={renewal} locale={locale} t={t} />
       <PartnerSteps supplierId={session.supplierId} status={session.supplierStatus} locale={locale} t={t} />
       {space === 'supplier' ? (

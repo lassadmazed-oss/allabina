@@ -12,7 +12,7 @@ export default function LoginForm({
   locale: string
   /** وجهة المواطن بعد الدخول (المحاكي مثلاً) — تُفحص على الخادم */
   next?: string
-  labels: { email: string; password: string; submit: string; wrong: string; suspended: string; tooMany: string }
+  labels: { email: string; password: string; submit: string; wrong: string; suspended: string; tooMany: string; unconfirmed: string; unconfirmedLink: string }
 }) {
   const [state, action, pending] = useActionState<LoginState, FormData>(loginAction, {})
 
@@ -20,7 +20,17 @@ export default function LoginForm({
     <form action={action} className="grid gap-4">
       <input type="hidden" name="locale" value={locale} />
       {next && <input type="hidden" name="next" value={next} />}
-      {state.error && <Banner tone="bad">{state.error === 'suspended' ? labels.suspended : state.error === 'too_many' ? labels.tooMany : labels.wrong}</Banner>}
+      {state.error === 'unconfirmed' ? (
+        // شريك ما أكّدش إيميلو (24/11/2026): يتقالو، ويلقى منين يطلب رابط جديد
+        <Banner tone="warn">
+          {labels.unconfirmed}{' '}
+          <a id="login-unconfirmed" href={`/${locale}/fournisseur/inscription/verifier#resend`} className="font-semibold underline underline-offset-4">
+            {labels.unconfirmedLink}
+          </a>
+        </Banner>
+      ) : (
+        state.error && <Banner tone="bad">{state.error === 'suspended' ? labels.suspended : state.error === 'too_many' ? labels.tooMany : labels.wrong}</Banner>
+      )}
       <Field label={labels.email}>
         <input
           id="login-email"

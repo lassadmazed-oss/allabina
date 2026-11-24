@@ -103,3 +103,17 @@ export async function signInByPhone(input: { phone: string; fullName: string | n
   if (sessionError || !citizenId) return { ok: false, error: 'generic' }
   return { ok: true, citizenId, created, emailRemoved }
 }
+
+/**
+ * نفس الجلسة لشريك ضغط على رابط تأكيد إيميلو (24/11/2026): الرابط أثبت إنّو صاحب الإيميل، فرمز دخول
+ * لمرّة واحدة يولّدو الخادم لحسابو هو — بلا ما يكتب كلمة السرّ. هنا، في نفس المكان اللي تتحلّ فيه جلسة
+ * الكود، باش يبقى الباب واحد.
+ */
+export async function openSessionFor(loginEmail: string): Promise<boolean> {
+  const { data: link, error } = await sb().auth.admin.generateLink({ type: 'magiclink', email: loginEmail })
+  const token = link?.properties?.hashed_token
+  if (error || !token) return false
+  const client = await authClient()
+  const { error: sessionError } = await client.auth.verifyOtp({ token_hash: token, type: 'magiclink' })
+  return !sessionError
+}
