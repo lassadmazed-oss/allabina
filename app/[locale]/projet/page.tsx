@@ -35,7 +35,7 @@ export default async function VisitorProjectPage({ params, searchParams }: { par
   if (session?.kind === 'citizen') redirect(`/${locale}/citoyen/projet`)
 
   const sp = await searchParams
-  const needAccount = !session && (await getSmsSettings()).gate_choices
+  const needAccount = !session && (await getSmsSettings()).gate_estimate
   if (needAccount && (await readBasket()).length > 0) redirect(clientDoor(locale, `/${locale}/citoyen/projet`, (await codeFlow()) !== null))
   const board = await getVisitorBoard()
   const house = board.carried

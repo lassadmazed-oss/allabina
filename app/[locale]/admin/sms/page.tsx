@@ -72,13 +72,6 @@ export default async function SmsPage({ params, searchParams }: { params: Promis
                 <span className="mt-0.5 block text-xs leading-6 text-muted">{s.gateHint}</span>
               </span>
             </label>
-            <label className="flex items-start gap-3 rounded-xl border border-line p-3 has-[:checked]:border-brand has-[:checked]:bg-brand-soft sm:col-span-2">
-              <input id="sms-gate-choices" type="checkbox" name="gate_choices" defaultChecked={settings.gate_choices} className="mt-1 accent-brand" />
-              <span>
-                <span className="block text-sm font-bold text-ink">{s.gateChoices}</span>
-                <span className="mt-0.5 block text-xs leading-6 text-muted">{s.gateChoicesHint}</span>
-              </span>
-            </label>
             <Field label={s.sender} hint={s.senderHint}>
               <input id="sms-sender" name="sender" dir="ltr" required minLength={3} maxLength={11} pattern="[A-Za-z0-9 ]{3,11}" defaultValue={settings.sender} className={inputCls} />
             </Field>

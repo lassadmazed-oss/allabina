@@ -69,9 +69,12 @@ export const maskPhone = (phone: string): string => (/^\d{8}$/.test(phone) ? `${
 
 export type SmsSettings = {
   enabled: boolean
+  /**
+   * الاسم والرقم قبل التقدير **وقبل الاختيار من الكاتالوج** — مفتاح واحد. الاختيار دخل أوّلاً بمفتاح وحده
+   * (gate_choices، 23/11/2026) ثمّ قال صاحب المشروع «اربطو بمفتاح التقدير» (24/11/2026): العمود باقٍ في
+   * القاعدة بلا قارئ (النسخة السابقة تقرؤه عند الرجوع إليها).
+   */
   gate_estimate: boolean
-  /** الاسم والرقم قبل الاختيار من الكاتالوج («الاختيار زادة يطلب الاسم والرقم قبل»، 23/11/2026) */
-  gate_choices: boolean
   sender: string
   code_ttl_minutes: number
   per_phone_hour: number
@@ -80,7 +83,7 @@ export type SmsSettings = {
   daily_cap: number
 }
 
-export const SMS_DEFAULTS: SmsSettings = { enabled: false, gate_estimate: false, gate_choices: false, sender: 'MAZED', code_ttl_minutes: 10, per_phone_hour: 3, per_phone_day: 6, per_ip_hour: 10, daily_cap: 100 }
+export const SMS_DEFAULTS: SmsSettings = { enabled: false, gate_estimate: false, sender: 'MAZED', code_ttl_minutes: 10, per_phone_hour: 3, per_phone_day: 6, per_ip_hour: 10, daily_cap: 100 }
 
 export const SENDER_PATTERN = /^[A-Za-z0-9 ]{3,11}$/
 

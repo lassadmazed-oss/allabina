@@ -67,7 +67,7 @@ export default async function ChoicesPage({
   ])
   const canPick = !session || session.kind === 'citizen'
   // «الاختيار زادة يطلب الاسم والرقم قبل» (23/11/2026): ما ضغط عليه الزائر يستنّى اسمه ورقمه — لا يُسمّى «في مشروعك»
-  const needAccount = !session && (await getSmsSettings()).gate_choices
+  const needAccount = !session && (await getSmsSettings()).gate_estimate
   const myProject = `/${locale}/${session?.kind === 'citizen' ? 'citoyen/projet' : 'projet'}`
   const category = categories.some((x) => x.code === sp.categorie) ? (sp.categorie as string) : ''
   const zone = governorates.some((g) => g.code === sp.zone) ? (sp.zone as string) : ''

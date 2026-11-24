@@ -115,7 +115,6 @@ export async function saveSmsSettingsAction(form: FormData): Promise<void> {
   const values = {
     enabled: form.get('enabled') === 'on',
     gate_estimate: form.get('gate_estimate') === 'on',
-    gate_choices: form.get('gate_choices') === 'on',
     sender,
     code_ttl_minutes: int('code_ttl_minutes', 2, 60),
     per_phone_hour: int('per_phone_hour', 1, 20),
@@ -125,14 +124,14 @@ export async function saveSmsSettingsAction(form: FormData): Promise<void> {
   }
   if (Object.values(values).some((v) => v === null)) redirect(withFlash(page, 'err', 'quantity_invalid'))
 
-  const { data: before } = await sb().from('sms_settings').select('enabled, gate_estimate, gate_choices, sender, daily_cap').eq('id', true).maybeSingle()
+  const { data: before } = await sb().from('sms_settings').select('enabled, gate_estimate, sender, daily_cap').eq('id', true).maybeSingle()
   const { error } = await sb()
     .from('sms_settings')
     .update({ ...values, updated_by: actor.userId, updated_at: new Date().toISOString() })
     .eq('id', true)
   if (error) redirect(withFlash(page, 'err', 'generic'))
 
-  await audit(actor, 'sms.settings', 'sms_settings', null, { before, after: { enabled: values.enabled, gate_estimate: values.gate_estimate, gate_choices: values.gate_choices, sender: values.sender, daily_cap: values.daily_cap } })
+  await audit(actor, 'sms.settings', 'sms_settings', null, { before, after: { enabled: values.enabled, gate_estimate: values.gate_estimate, sender: values.sender, daily_cap: values.daily_cap } })
   revalidatePath(page)
   redirect(withFlash(page, 'ok', 'saved'))
 }

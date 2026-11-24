@@ -17,7 +17,7 @@ import { sb } from '@/lib/supabase'
 const API = 'https://www.winsmspro.com/sms/sms/api'
 
 export const getSmsSettings = cache(async (): Promise<SmsSettings> => {
-  const { data } = await sb().from('sms_settings').select('enabled, gate_estimate, gate_choices, sender, code_ttl_minutes, per_phone_hour, per_phone_day, per_ip_hour, daily_cap').eq('id', true).maybeSingle()
+  const { data } = await sb().from('sms_settings').select('enabled, gate_estimate, sender, code_ttl_minutes, per_phone_hour, per_phone_day, per_ip_hour, daily_cap').eq('id', true).maybeSingle()
   return data ? (data as SmsSettings) : SMS_DEFAULTS
 })
 

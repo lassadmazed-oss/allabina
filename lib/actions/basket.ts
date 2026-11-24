@@ -47,7 +47,7 @@ export async function pickArticleAction(form: FormData): Promise<void> {
   if (full) redirect(withFlash(back, 'err', 'basket_full'))
   await writeBasket(ids)
   // الاسم والرقم قبل الاختيار: الباب بالكود إن كان مفتوحاً، وإلّا التسجيل بكلمة السرّ — ويرجع لنفس الصفحة
-  if ((await getSmsSettings()).gate_choices) redirect(clientDoor(locale, citizenNext(back, locale) === back ? back : `/${locale}/citoyen/projet`, (await codeFlow()) !== null))
+  if ((await getSmsSettings()).gate_estimate) redirect(clientDoor(locale, citizenNext(back, locale) === back ? back : `/${locale}/citoyen/projet`, (await codeFlow()) !== null))
   redirect(withFlash(back, 'ok', 'choice_saved'))
 }
 

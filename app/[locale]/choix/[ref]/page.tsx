@@ -50,7 +50,7 @@ export default async function ArticlePage({
   if (!article) notFound()
   const isCitizen = session?.kind === 'citizen'
   // «الاختيار زادة يطلب الاسم والرقم قبل» (23/11/2026): الزائر يُقال له قبل ما يضغط
-  const needAccount = !session && (await getSmsSettings()).gate_choices
+  const needAccount = !session && (await getSmsSettings()).gate_estimate
   const [mine, siblings, meta, governorates] = await Promise.all([
     // الحريف: لوحته. الزائر: بانيه في متصفّحه (23/11/2026). غيرهما لا يختار
     isCitizen && session.citizenId ? chosenIds(session.citizenId) : session ? Promise.resolve(new Set<string>()) : readBasket().then((ids) => new Set(ids)),

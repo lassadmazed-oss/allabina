@@ -7,7 +7,8 @@ import { SMS_DEFAULTS } from '@/lib/sms'
 /**
  * «الاختيار زادة يطلب الاسم والرقم قبل» — صاحب المشروع، 23/11/2026، بعد ما نُشر الدخول بكود SMS وسُئل:
  * «الاختيار من الكاتالوج يبقى بلا حساب، ولّا يطلب الاسم والرقم قبل؟». يعكس «الاختيار بلا حساب» (نفس
- * اليوم) بكلمته — بإعداد تفتحه الإدارة: مسكّراً، كلّ شيء كما كان (tests/visitor-basket.test.ts).
+ * اليوم) بكلمته — بإعداد تفتحه الإدارة (مفتاح التقدير نفسه منذ 24/11): مسكّراً، كلّ شيء كما كان
+ * (tests/visitor-basket.test.ts).
  *
  * مفتوحاً: الزائر يضغط «زيد لمشروعي»، القطعة تُحفظ في متصفّحه، يمشي لباب الحريف (يعرضها له)، وبعد
  * اسمه ورقمه تدخل مشروعه. هذه الاختبارات تحرس الترتيب (الفحص، الحفظ، ثمّ الباب) وأنّ العنوان لا يحمل
@@ -22,20 +23,31 @@ const PROJECT = read('app/[locale]/projet/page.tsx')
 const PICKS = read('components/PendingPicks.tsx')
 const ACTIONS = read('lib/actions/phone-code.ts')
 const ADMIN = read('app/[locale]/admin/sms/page.tsx')
-const GATE = 'if ((await getSmsSettings()).gate_choices) redirect(clientDoor(locale, citizenNext(back, locale) === back ? back : `/${locale}/citoyen/projet`, (await codeFlow()) !== null))'
+const GATE = 'if ((await getSmsSettings()).gate_estimate) redirect(clientDoor(locale, citizenNext(back, locale) === back ? back : `/${locale}/citoyen/projet`, (await codeFlow()) !== null))'
 
-describe('إعداد ثالث عند الإدارة، مسكّر افتراضاً', () => {
-  it('النشر لا يبدّل شيئاً: العمود يولد مسكّراً، والإعدادات الناقصة مسكّرة', () => {
-    expect(SMS_DEFAULTS.gate_choices).toBe(false)
-    expect(SQL).toContain('alter table sms_settings add column if not exists gate_choices boolean not null default false;')
-    expect(read('lib/phone-codes.ts')).toContain(".select('enabled, gate_estimate, gate_choices, sender, code_ttl_minutes, per_phone_hour, per_phone_day, per_ip_hour, daily_cap')")
+/**
+ * «اربطو بمفتاح التقدير» — صاحب المشروع، 24/11/2026، جواباً على «يبقى مفتاح ثالث وحدو ولّا نربطو بمفتاح
+ * التقدير؟». الاختيار دخل بمفتاح وحده (gate_choices) ثمّ صار يتبع مفتاح «الاسم والرقم قبل التقدير»:
+ * مفتاح واحد يفتح الاثنين. العمود باقٍ في القاعدة (الترحيل لا يُمحى، والنسخة السابقة تقرؤه) بلا قارئ.
+ */
+describe('مفتاح واحد مع التقدير', () => {
+  it('الإعدادات الناقصة مسكّرة، ولا حقل ثالث يُقرأ أو يُكتب', () => {
+    expect(SMS_DEFAULTS.gate_estimate).toBe(false)
+    expect('gate_choices' in SMS_DEFAULTS).toBe(false)
+    expect(read('lib/phone-codes.ts')).toContain(".select('enabled, gate_estimate, sender, code_ttl_minutes, per_phone_hour, per_phone_day, per_ip_hour, daily_cap')")
+    for (const source of [BASKET, PROJECT, ACTIONS, ADMIN, read('lib/phone-codes.ts'), read('app/[locale]/choix/page.tsx'), read('app/[locale]/choix/[ref]/page.tsx')]) expect(source).not.toMatch(/gate_choices|gateChoices/)
   })
 
-  it('يُفتح من «الرسائل القصيرة» مع أخويه، ويُكتب في السجلّ', () => {
-    expect(ADMIN).toContain('<input id="sms-gate-choices" type="checkbox" name="gate_choices" defaultChecked={settings.gate_choices}')
-    const save = ACTIONS.slice(ACTIONS.indexOf('export async function saveSmsSettingsAction('))
-    expect(save).toContain("gate_choices: form.get('gate_choices') === 'on',")
-    expect(save).toContain('gate_choices: values.gate_choices,')
+  it('شاشة «الرسائل القصيرة»: مربّعان لا ثلاثة، وكلمة المفتاح تذكر الاختيار', () => {
+    expect(ADMIN).toContain('<input id="sms-gate" type="checkbox" name="gate_estimate" defaultChecked={settings.gate_estimate}')
+    expect(ADMIN.match(/type="checkbox"/g)).toHaveLength(2)
+    expect(ar.sms.gate).toBe('الاسم والرقم قبل التقدير وقبل الاختيار')
+    expect(ar.sms.gateHint).toContain('«زيد لمشروعي»')
+    expect(fr.sms.gate).toContain('avant de choisir')
+  })
+
+  it('العمود القديم باقٍ في ترحيله (لا يُمحى ترحيل طُبّق على الإنتاج)', () => {
+    expect(SQL).toContain('alter table sms_settings add column if not exists gate_choices boolean not null default false;')
   })
 })
 
@@ -67,7 +79,7 @@ describe('«زيد لمشروعي» للزائر: القطعة تُحفظ، ثم
 describe('«مشروعك» للزائر', () => {
   it('عنده قطع تستنّى: الباب، ومشروعه يُفتح في حسابه — قبل أيّ حساب للّوحة', () => {
     const door = 'if (needAccount && (await readBasket()).length > 0) redirect(clientDoor(locale, `/${locale}/citoyen/projet`, (await codeFlow()) !== null))'
-    expect(PROJECT).toContain('const needAccount = !session && (await getSmsSettings()).gate_choices')
+    expect(PROJECT).toContain('const needAccount = !session && (await getSmsSettings()).gate_estimate')
     expect(PROJECT).toContain(door)
     expect(PROJECT.indexOf(door)).toBeLessThan(PROJECT.indexOf('const board = await getVisitorBoard()'))
     // الحريف الداخل يمشي للوحته قبل كلّ هذا
@@ -104,12 +116,12 @@ describe('الباب يعرض ما اختاره، وبعد الكود يُقال
 
   it('صفحة القطعة تقول للزائر قبل ما يضغط', () => {
     const article = read('app/[locale]/choix/[ref]/page.tsx')
-    expect(article).toContain('const needAccount = !session && (await getSmsSettings()).gate_choices')
+    expect(article).toContain('const needAccount = !session && (await getSmsSettings()).gate_estimate')
     expect(article).toContain('{needAccount ? t.basket.needAccountNote : t.basket.noAccountNote}')
     // وما ضغط عليه ثمّ رجع بلا ما يكتب اسمه: يستنّى، ولا يُسمّى «في مشروعك» — في صفحة القطعة وفي القائمة
     expect(article).toContain('{needAccount ? t.basket.pendingPick : k.inProject}')
     const list = read('app/[locale]/choix/page.tsx')
-    expect(list).toContain('const needAccount = !session && (await getSmsSettings()).gate_choices')
+    expect(list).toContain('const needAccount = !session && (await getSmsSettings()).gate_estimate')
     expect(list).toContain('{needAccount ? t.basket.pendingPick : k.inProject}')
   })
 })
@@ -117,7 +129,7 @@ describe('الباب يعرض ما اختاره، وبعد الكود يُقال
 describe('الكلمات بالعربي والفرنسي', () => {
   it('نفس المفاتيح، ولا واحدة فارغة', () => {
     for (const dict of [ar, fr]) {
-      for (const key of ['gateChoices', 'gateChoicesHint', 'picksTitle', 'picksBody', 'picksMore'] as const) expect(dict.sms[key], key).toBeTruthy()
+      for (const key of ['gate', 'gateHint', 'picksTitle', 'picksBody', 'picksMore'] as const) expect(dict.sms[key], key).toBeTruthy()
       for (const key of ['needAccountNote', 'ledeAccount', 'pendingPick'] as const) expect(dict.basket[key], key).toBeTruthy()
       expect((dict.msg as Record<string, string>).welcome_choices).toBeTruthy()
     }
