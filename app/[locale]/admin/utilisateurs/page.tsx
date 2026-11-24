@@ -1,3 +1,4 @@
+import TeamOpen, { type FoundAccount } from '@/components/TeamOpen'
 import { Card, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
 import {
   createStaffAction,
@@ -6,7 +7,9 @@ import {
   setUserRolesAction,
   setUserStatusAction,
 } from '@/lib/actions/users'
+import { closeAdminAction } from '@/lib/actions/team'
 import { requireStaff } from '@/lib/auth'
+import { displayPhone, normalizePhone } from '@/lib/citizens'
 import { ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { LOCKED_PERMISSIONS, isEditableRole } from '@/lib/rbac'
@@ -18,14 +21,22 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 type Role = { id: number; code: string; name_ar: string; name_fr: string; kind: string; role_permissions: { permission_code: string }[] }
 type Permission = { code: string; label_ar: string; label_fr: string; module: string }
-type StaffUser = { id: string; full_name: string; email: string | null; status: string; user_roles: { role_id: number }[] }
+type StaffUser = {
+  id: string
+  full_name: string
+  email: string | null
+  status: string
+  user_roles: { role_id: number }[]
+  /** عضو جاء من حساب عادي (24/11/2026): عندو ملفّ حريف بالتليفون */
+  citizens: { id: string; phone: string } | { id: string; phone: string }[] | null
+}
 
 export default async function UsersPage({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ ok?: string; err?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; tel?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -37,7 +48,7 @@ export default async function UsersPage({
     sb().from('permissions').select('code, label_ar, label_fr, module').order('module').order('code'),
     sb()
       .from('users')
-      .select('id, full_name, email, status, user_roles!user_roles_user_id_fkey(role_id)')
+      .select('id, full_name, email, status, user_roles!user_roles_user_id_fkey(role_id), citizens!citizens_user_id_fkey(id, phone)')
       .eq('kind', 'staff')
       .order('created_at'),
   ])
@@ -46,11 +57,38 @@ export default async function UsersPage({
   const permissions = (permData ?? []) as Permission[]
   const users = (userData ?? []) as unknown as StaffUser[]
   const label = (p: Permission) => (locale === 'fr' ? p.label_fr : p.label_ar)
+  const fileOf = (u: StaffUser) => (Array.isArray(u.citizens) ? (u.citizens[0] ?? null) : u.citizens)
+
+  // «زيد عضو للفريق»: الحساب العادي بنومرو التليفون (أيّ كتيبة: +216، فراغات)
+  const typed = (sp.tel ?? '').slice(0, 30)
+  const tel = normalizePhone(typed)
+  let found: FoundAccount | null = null
+  if (tel) {
+    const { data: file } = await sb().from('citizens').select('user_id, phone, email, phone_verified_at').eq('phone', tel).maybeSingle()
+    if (file?.user_id) {
+      const { data: account } = await sb().from('users').select('id, full_name, kind, status, created_at').eq('id', file.user_id).maybeSingle()
+      if (account && (account.kind === 'citizen' || account.kind === 'staff')) {
+        found = {
+          userId: account.id as string,
+          fullName: account.full_name as string,
+          phone: file.phone as string,
+          email: (file.email as string | null) ?? null,
+          createdAt: account.created_at as string,
+          phoneProven: Boolean(file.phone_verified_at),
+          kind: account.kind as string,
+          status: account.status as string,
+        }
+      }
+    }
+  }
 
   return (
     <>
       <PageHeader title={t.users.title} lede={t.users.lede} />
       <Flash ok={sp.ok} err={sp.err} t={t} />
+
+      {/* «يعمل كونت نتاعو عادي … وأنا نلوّج على النمرو هذاك … وقت نحبّ نفتحو، وقت نحبّ نحّي» (24/11/2026) */}
+      <TeamOpen locale={locale} t={t} typed={typed} tel={tel} found={found} roles={staffRoles} />
 
       <Card>
         <div className="table-wrap">
@@ -72,6 +110,7 @@ export default async function UsersPage({
                       <span className="font-semibold">{u.full_name}</span>
                       {self && <span className="ms-2 text-xs text-gold">({t.users.you})</span>}
                       {u.email && <span className="block text-xs text-muted">{ltr(u.email)}</span>}
+                      {fileOf(u) && <span className="num block text-xs text-muted">{ltr(displayPhone(fileOf(u)?.phone ?? ''))}</span>}
                     </td>
                     <td className={tdCls}>
                       {self ? (
@@ -114,6 +153,16 @@ export default async function UsersPage({
                             <input type="hidden" name="to" value={u.status === 'active' ? 'suspended' : 'active'} />
                             <button type="submit" className={`${u.status === 'active' ? btnDanger : btnGhost} ${btnSmall}`}>
                               {u.status === 'active' ? t.users.suspend : t.users.reactivate}
+                            </button>
+                          </form>
+                        )}
+                        {/* جاء من حساب عادي: «وقت نحبّ نحّي» — يرجع حساب عادي، وملفّو يرجعلو */}
+                        {!self && fileOf(u) && (
+                          <form action={closeAdminAction}>
+                            <input type="hidden" name="locale" value={locale} />
+                            <input type="hidden" name="user_id" value={u.id} />
+                            <button id={`team-close-${u.id}`} type="submit" className={`${btnGhost} ${btnSmall}`} title={t.team.closeHint}>
+                              {t.team.close}
                             </button>
                           </form>
                         )}

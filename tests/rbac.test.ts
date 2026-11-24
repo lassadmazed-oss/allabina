@@ -149,6 +149,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       saveSupplierZoneAction: "requireStaff(locale, 'suppliers.manage')",
       removeSupplierZoneAction: "requireStaff(locale, 'suppliers.manage')",
       createStaffAction: "requireStaff(locale, 'users.manage')",
+      openAdminAction: "requireStaff(locale, 'users.manage')",
+      closeAdminAction: "requireStaff(locale, 'users.manage')",
       setUserRolesAction: "requireStaff(locale, 'users.manage')",
       setUserStatusAction: "requireStaff(locale, 'users.manage')",
       saveProjectAction: "requireStaff(locale, 'projects.manage')",

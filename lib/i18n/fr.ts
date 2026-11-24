@@ -1336,6 +1336,25 @@ export const fr: Dict = {
     you: 'vous',
   },
 
+  // L’équipe à partir d’un compte normal : il crée son compte comme tout client, le responsable le retrouve par téléphone et lui ouvre ou ferme l’administration (24/11/2026)
+  team: {
+    addTitle: 'Ajouter un membre à l’équipe',
+    addShort: 'Il crée un compte normal comme tout client (page de connexion : « Créer votre compte »). Saisissez son téléphone, retrouvez son compte, choisissez son rôle et ouvrez-lui l’administration.',
+    searchLabel: 'Son téléphone',
+    search: 'Rechercher',
+    notFound: 'Aucun compte avec ce numéro. Demandez-lui de créer un compte normal depuis la page de connexion (« Créer votre compte »), puis retrouvez-le ici.',
+    signedUp: 'Compte créé le',
+    phoneProven: 'Numéro confirmé (connexion par code SMS).',
+    phoneNotProven: 'Numéro non confirmé par code : vérifiez par téléphone que c’est bien lui avant de lui ouvrir l’administration.',
+    roleLabel: 'Son rôle dans l’équipe',
+    roleChoose: 'Choisir le rôle',
+    open: 'Ouvrir l’administration',
+    alreadyTeam: 'Ce compte a déjà l’administration : il est dans le tableau ci-dessous.',
+    accountSuspended: 'Ce compte est suspendu.',
+    close: 'Fermer l’administration',
+    closeHint: 'Il redevient un compte normal, avec son dossier client.',
+  },
+
   journal: {
     title: 'Journal des actions',
     lede: 'Les dernières opérations sensibles. Le journal s’écrit et ne se modifie pas.',
@@ -1375,6 +1394,8 @@ export const fr: Dict = {
       'user.reactivate': 'Réactivation d’un compte',
       'user.password_change': 'Changement du mot de passe d’un compte du personnel',
       'user.password_reset': 'Mot de passe d’un compte (partenaire ou équipe) récupéré par code e-mail',
+      'user.team_add': 'Administration ouverte à un compte normal (par son téléphone)',
+      'user.team_remove': 'Administration fermée : redevenu compte normal',
       'material.photo_add': 'Ajout d’une photo',
       'material.photo_primary': 'Changement de la photo principale',
       'material.photo_remove': 'Suppression d’une photo',
@@ -1712,6 +1733,8 @@ export const fr: Dict = {
     supplier_suspended: 'Compte fournisseur suspendu.',
     supplier_verified: 'Vérification des coordonnées enregistrée.',
     user_created: 'Compte créé.',
+    team_added: 'Administration ouverte. Il se connecte avec le même téléphone et son mot de passe.',
+    team_removed: 'Administration fermée. C’est de nouveau un compte normal.',
     roles_updated: 'Rôles mis à jour.',
     user_suspended: 'Compte suspendu.',
     user_reactivated: 'Compte réactivé.',
