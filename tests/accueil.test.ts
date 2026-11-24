@@ -47,9 +47,15 @@ describe('الصفحة الأولى على الحاسوب', () => {
     expect(DESK).toContain("href: `/${locale}/simulateur?kind=construction`")
     expect(DESK).toContain("href: `/${locale}/commencer?type=immeuble`")
     expect(DESK).toContain("href: `/${locale}/simulateur?kind=amenagement`")
-    for (const name of ['maison', 'immeuble', 'amenagement', 'apropos', 'chantier-1', 'chantier-2', 'chantier-3', 'chantier-4']) {
+    for (const name of ['maison', 'immeuble', 'amenagement', 'apropos', 'chantier-hero', 'chantier-1', 'chantier-2', 'chantier-3', 'chantier-4']) {
       expect(existsSync(`public/accueil/${name}.webp`), name).toBe(true)
     }
+  })
+
+  it('الواجهة على الحاسوب: صورة الحضيرة، وصورة النموذج تبقى للهاتف واللوحة', () => {
+    const block = CSS.slice(CSS.indexOf('الصفحة الأولى على الحاسوب'), CSS.indexOf('/* ── الطباعة:'))
+    expect(block).toContain("url('/accueil/chantier-hero.webp') center / cover no-repeat")
+    expect(block).toMatch(/section\.home-hero:has\(#hero-actions\) a\.group:has\(> img\) \{\s+display: none;/)
   })
 
   it('ما ينكتبش اللي ما عندناش: لا شهادات، لا فروع، لا فريق، ولا «يثقوا فينا»', () => {
