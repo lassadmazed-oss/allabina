@@ -14,7 +14,7 @@ import { isUuid, opt, str, todayIso, withFlash } from '@/lib/form'
 import { takeFormSlot } from '@/lib/form-limits'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getPackSettings, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
-import { LOAN_YEARS, cleanSpecialties, cleanTrades, isPeriod, isTrade, leadKindOf, packCodeOf, packFits, packPeriods, photoAllowance, refFromSlug, renewalOf, tradeLocked } from '@/lib/partners'
+import { LOAN_YEARS, cleanSpecialties, isPeriod, isTrade, leadKindOf, packCodeOf, packFits, packPeriods, photoAllowance, refFromSlug, renewalOf, tradeForKind, tradeLocked } from '@/lib/partners'
 import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX, HOURS_MAX, TAGLINE_MAX, cleanLine, cleanMapsUrl, cleanTags } from '@/lib/partner-profile'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
@@ -104,7 +104,8 @@ export async function savePackAction(form: FormData): Promise<void> {
     monthly_price: before.is_free ? 0 : price,
     ...periods,
     has_banner: before.is_free ? false : str(form, 'has_banner') === 'on',
-    trades: cleanTrades(form.getAll('trades').map((v) => String(v))),
+    // الباكات بلا مهنة (24/11/2026): لكلّ المهن ديما
+    trades: null,
     max_photos: photos,
     max_articles: articles,
     shows_phone: str(form, 'shows_phone') === 'on',
@@ -163,7 +164,8 @@ export async function createPackAction(form: FormData): Promise<void> {
     featured: str(form, 'featured') === 'on',
     is_active: str(form, 'is_active') === 'on',
     has_banner: str(form, 'has_banner') === 'on',
-    trades: cleanTrades(form.getAll('trades').map((v) => String(v))),
+    // الباكات بلا مهنة (24/11/2026): لكلّ المهن ديما
+    trades: null,
     sort: rows.reduce((max, r) => Math.max(max, r.sort), 0) + 1,
     updated_by: actor.userId,
   }
@@ -524,7 +526,8 @@ export async function savePartnerProfileAction(form: FormData): Promise<void> {
   // (قاعدة 21/11/2026: تليفون الحريف للبنك والمعماري وحدهما) — السيكيوريتي، 24/11/2026.
   const { data: current } = await sb().from('suppliers').select('trade, status').eq('id', session.supplierId).maybeSingle()
   if (!current) redirect(withFlash(page, 'err', 'not_found'))
-  const trade = tradeLocked(current.status as string) ? (current.trade as string) : str(form, 'trade')
+  // التسجيل بلا مهنة (24/11/2026): الشريك يختار نوعه (مزوّد، معماري، بنك…)، والمزوّد يحافظ على صنفه
+  const trade = tradeLocked(current.status as string) ? (current.trade as string) : tradeForKind(str(form, 'trade'), current.trade as string)
   const website = str(form, 'website')
   if (!isTrade(trade)) redirect(withFlash(page, 'err', 'trade_required'))
   if (website && !/^https?:\/\/\S{3,200}$/.test(website)) redirect(withFlash(page, 'err', 'website_invalid'))

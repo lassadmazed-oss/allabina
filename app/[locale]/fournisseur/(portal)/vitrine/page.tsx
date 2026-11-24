@@ -8,7 +8,7 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX, HOURS_MAX, TAGLINE_MAX } from '@/lib/partner-profile'
 import { getMyLogo, getPartnerBranches, getPartnerMedia, getRunningPack } from '@/lib/partner-queries'
 import { getGovernorates } from '@/lib/queries'
-import { SPECIALTIES, TRADES, partnerSlug, photoAllowance, tradeLocked } from '@/lib/partners'
+import { SIGNUP_KINDS, SPECIALTIES, partnerSlug, photoAllowance, signupKindOf, tradeLocked } from '@/lib/partners'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -85,17 +85,17 @@ export default async function PartnerVitrinePage({
         <Card title={supplier?.company_name ?? p.vitrineTitle}>
           <form action={savePartnerProfileAction} className="grid gap-3">
             <input type="hidden" name="locale" value={locale} />
-            {/* بعد قبول الحساب، المهنة يبدّلها الفريق وحده (lib/partners.ts tradeLocked) */}
+            {/* نوع الحساب لا المهنة (24/11/2026)؛ بعد القبول يبدّلو الفريق وحده (lib/partners.ts tradeLocked) */}
             {tradeLocked(supplier?.status as string | undefined) ? (
-              <Field label={p.trade} hint={p.tradeLockedHint}>
+              <Field label={p.kind} hint={p.tradeLockedHint}>
                 <p id="v-trade-locked" className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm font-semibold">
-                  {p.trades[(supplier?.trade as keyof typeof p.trades) ?? 'materiaux'] ?? supplier?.trade}
+                  {p.trades[signupKindOf(supplier?.trade as string | undefined)]}
                 </p>
               </Field>
             ) : (
-              <Field label={p.trade}>
-                <select id="v-trade" name="trade" required defaultValue={supplier?.trade ?? 'materiaux'} className={inputCls}>
-                  {TRADES.map((x) => (
+              <Field label={p.kind}>
+                <select id="v-trade" name="trade" required defaultValue={signupKindOf(supplier?.trade as string | undefined)} className={inputCls}>
+                  {SIGNUP_KINDS.map((x) => (
                     <option key={x} value={x}>
                       {p.trades[x]}
                     </option>

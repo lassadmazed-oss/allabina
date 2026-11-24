@@ -9,7 +9,7 @@ import { requireSupplier } from '@/lib/auth'
 import { formatDate, formatMoney, formatPercent, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getInvoices, getLaunchOffer, getPackSettings, getPacks, getRenewalState, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
-import { isTrade, launchLeft, launchOpen, packAudience, packFits, packPeriods, periodPrice } from '@/lib/partners'
+import { launchLeft, launchOpen, packAudience, packFits, packPeriods, periodPrice } from '@/lib/partners'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -102,11 +102,6 @@ export default async function PartnerSubscriptionPage({
               </>
             ) : (
               <PackPrice pack={pack} annualRate={settings.annual_discount_rate} locale={locale} t={t} />
-            )}
-            {pack.trades && (
-              <p className="mt-2 text-xs font-semibold text-brand">
-                {p.onlyFor} {pack.trades.map((x) => (isTrade(x) ? p.trades[x] : x)).join(' · ')}
-              </p>
             )}
             <div className="mt-3">
               <PackBenefits pack={pack} audience={audience} t={t} dense />

@@ -9,13 +9,15 @@
  */
 
 /**
- * نفس قائمة قيد القاعدة (آخر كتابة له: ترحيل pros_bannieres، 19/11/2026).
+ * نفس قائمة قيد القاعدة (آخر كتابة له: ترحيل sans_metiers، 24/11/2026).
  *
  * «في ليزوفر ما فمّاش مهني: فمّا مزوّد، ديزارشيتاكت، وبنوك … مزوّدين أنواع وأشكال: من اللي يبيع
  * بروفيلي للّي يبيع البلّار» (صاحب المشروع). الشريك مزوّدٌ (أيّاً كان ما يبيع)، معماري، معماري
  * داخلي، أو بنك. المهني الذي يبحث عن عمل ليس شريكاً: يبعث طلبه للإدارة (lib/pros.ts).
+ * الثلاثون مهنة اللي تزادت نهار 24/11 تنحّات نفس الليلة بكلمته: «كانك زدت حاجة في المهن نحيها».
  */
 export const TRADES = [
+  'fournisseur',
   'materiaux',
   'architecte',
   'architecteinterieur',
@@ -29,43 +31,30 @@ export const TRADES = [
   'sanitaire',
   'mobilier',
   'jardin',
-  // قائمة صاحب المشروع (24/11/2026، «زيد لي زارتيكل هكوما … وكيما دي زارتيكل اخرين زيدهم»): شركات
-  // تخدم وتبيع في البناء. المهني وحدو (بنّاء، كهربائي…) يبقى يبعث طلبو من «مهني تحبّ تخدم؟».
-  'entreprise',
-  'promotion',
-  'bureauetudes',
-  'maconnerie',
-  'terrassement',
-  'demolition',
-  'beton',
-  'metallique',
-  'charpente',
-  'couverture',
-  'etancheite',
-  'isolation',
-  'acoustique',
-  'fauxplafond',
-  'plomberie',
-  'electricite',
-  'climatisation',
-  'solaire',
-  'alarme',
-  'ascenseur',
-  'assainissement',
-  'debouchage',
-  'ferronnerie',
-  'serrurerie',
-  'ebenisterie',
-  'piscine',
-  'echafaudage',
-  'signalisation',
-  'literie',
-  'renovation',
   'banque',
   'autre',
 ] as const
 export type Trade = (typeof TRADES)[number]
 export const isTrade = (v: string): v is Trade => (TRADES as readonly string[]).includes(v)
+
+/**
+ * التسجيل بلا مهنة (صاحب المشروع، 24/11/2026: «نحي المهنة، خلي كاين مزود»). الشريك يقول شنوّة هو،
+ * لا شنوّة يبيع: مزوّد، معماري، معماري داخلي، أو بنك. صنف المزوّد في الدليل (نجارة، إنارة…) يحطّو
+ * الفريق من الإدارة كان يحبّ؛ وإلّا يبقى «مزوّد» (fournisseur).
+ */
+export const SIGNUP_KINDS = ['fournisseur', 'architecte', 'architecteinterieur', 'banque'] as const
+export type SignupKind = (typeof SIGNUP_KINDS)[number]
+export const isSignupKind = (v: string): v is SignupKind => (SIGNUP_KINDS as readonly string[]).includes(v)
+
+/** نوع الحساب لمهنة موجودة: كلّ صنف مزوّد (نجارة، موادّ، مهنة أخرى…) يقرا «مزوّد» */
+export const signupKindOf = (trade: string | null | undefined): SignupKind =>
+  trade === 'architecte' || trade === 'architecteinterieur' || trade === 'banque' ? trade : 'fournisseur'
+
+/** المهنة اللي تتسجّل من النوع المختار: المزوّد يحافظ على صنفه إذا كان عندو واحد، وإلّا «مزوّد» */
+export const tradeForKind = (kind: string, current?: string | null): Trade => {
+  if (isSignupKind(kind) && kind !== 'fournisseur') return kind
+  return current && isTrade(current) && signupKindOf(current) === 'fournisseur' ? current : 'fournisseur'
+}
 
 /**
  * ما يتقنه المعماري — «فمّا اللي عندو خبرة نتاع مصحّات ونتاع عمارات، وفمّا اللي يخدم فيلات».
@@ -161,19 +150,16 @@ export const getsClientPhone = (trade: string | null | undefined): boolean => (D
  */
 export const tradeLocked = (status: string | null | undefined): boolean => status !== 'pending'
 
-/** الباك معروض لهذه المهنة؟ بلا قائمة = لكلّ المهن؛ وبلا مهنة معروفة (زائر لم يختر) يُعرض الكلّ */
+/**
+ * الباكات بلا مهنة (صاحب المشروع، 24/11/2026): الإدارة ما عادش تخصّص باك لمهنة، والقاعدة تقبل
+ * `trades` فارغة برك (ترحيل sans_metiers). الفحصان يقعدو للاحتياط: بلا قائمة = لكلّ المهن.
+ */
 export const packFits = (pack: Pick<Pack, 'trades'>, trade: string | null | undefined): boolean =>
   !pack.trades || pack.trades.length === 0 || !trade || pack.trades.includes(trade)
 
 /** الباك معروض لهذا الجمهور؟ (صفحة الباكات العمومية: الزائر يختار جمهوره لا مهنته بالتدقيق) */
 export const packFitsAudience = (pack: Pick<Pack, 'trades'>, audience: PackAudience): boolean =>
   !pack.trades || pack.trades.length === 0 || pack.trades.some((x) => packAudience(x) === audience)
-
-/** مهنٌ مختارة من نموذج: المعروفة وحدها، بترتيب القائمة. لا شيء أو الكلّ = لكلّ المهن (null) */
-export const cleanTrades = (picked: readonly string[]): Trade[] | null => {
-  const kept = TRADES.filter((x) => picked.includes(x))
-  return kept.length === 0 || kept.length === TRADES.length ? null : kept
-}
 
 /** رمز باكٍ جديد من اسمه الفرنسي: «Artisan Plus» ← «artisan-plus» (نفس قيد القاعدة) */
 export const packCodeOf = (nameFr: string): string =>

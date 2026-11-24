@@ -6,37 +6,15 @@ import { BANNER_STRIP_VISIBLE } from '@/lib/ads'
 import { emailReady, getOutbox } from '@/lib/emails'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatQuantity, ltr } from '@/lib/format'
-import { getDict, nameOf, toLocale, type Dict } from '@/lib/i18n'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getLaunchOffer, getPackSettings, getPacks, getPendingSlogans } from '@/lib/partner-queries'
-import { TRADES, isTrade, launchOpen, type Pack } from '@/lib/partners'
+import { launchOpen, type Pack } from '@/lib/partners'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).partners.adminTitle }
 }
 
 const decimal = (n: number) => String(n).replace('.', ',')
-
-/** المهن التي يُعرض لها الباك: بلا اختيار = الكلّ */
-function TradePicker({ id, picked, disabled, t }: { id: string; picked: readonly string[] | null; disabled: boolean; t: Dict }) {
-  const p = t.partners
-  return (
-    <details className="rounded-lg border border-line px-3 py-2 text-sm">
-      <summary className="cursor-pointer font-medium text-ink">
-        {p.packTrades}
-        <span className="ms-2 text-xs font-normal text-muted">{picked ? picked.map((x) => (isTrade(x) ? p.trades[x] : x)).join(' · ') : p.allTrades}</span>
-      </summary>
-      <p className="mt-2 text-xs text-muted">{p.packTradesHint}</p>
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5">
-        {TRADES.map((x) => (
-          <label key={x} className="flex items-center gap-1.5 text-sm text-ink">
-            <input id={`${id}-${x}`} type="checkbox" name="trades" value={x} defaultChecked={picked?.includes(x) ?? false} disabled={disabled} className="accent-brand" />
-            {p.trades[x]}
-          </label>
-        ))}
-      </div>
-    </details>
-  )
-}
 
 /**
  * الباكات والأثمان — «3 مستويات … من 59 حتّى لـ200 دينار كلّ شهر» و«أوّل 100 شركة عندهم أوفر»
@@ -134,7 +112,6 @@ export default async function PacksAdminPage({
           {label}
         </label>
       ))}
-      <TradePicker id={`pk-trade-${pack.code}`} picked={pack.trades} disabled={!canManage} t={t} />
       {canManage && (
         <button type="submit" className={btnPrimary}>
           {t.common.save}
@@ -252,9 +229,6 @@ export default async function PacksAdminPage({
                     {label}
                   </label>
                 ))}
-              </div>
-              <div className="sm:col-span-2 lg:col-span-3">
-                <TradePicker id="np-trade" picked={null} disabled={false} t={t} />
               </div>
               <div className="sm:col-span-2 lg:col-span-3">
                 <button type="submit" className={btnPrimary}>

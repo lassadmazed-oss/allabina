@@ -11,7 +11,7 @@ export default function SignupForm({
   errors,
   governorates,
   trades,
-  defaultTrade = 'materiaux',
+  defaultTrade = 'fournisseur',
 }: {
   locale: string
   labels: {
@@ -28,9 +28,9 @@ export default function SignupForm({
   }
   errors: Record<string, string>
   governorates: { code: string; name: string }[]
-  /** المهن: معماري، نجارة، إنارة… — الشريك يختار مهنته من أوّل يوم */
+  /** نوع الحساب، لا المهنة (24/11/2026، «نحي المهنة، خلي كاين مزود»): مزوّد، معماري، معماري داخلي، بنك */
   trades: { code: string; name: string }[]
-  /** المهنة المقترحة: من جاء من باكات المعماريين يجد «معماري» مختارة */
+  /** النوع المقترح: من جاء من باكات المعماريين يجد «معماري» مختار */
   defaultTrade?: string
 }) {
   const [state, action, pending] = useActionState<SignupState, FormData>(supplierSignupAction, {})

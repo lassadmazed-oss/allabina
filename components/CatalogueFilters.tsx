@@ -79,8 +79,7 @@ export default function CatalogueFilters({
 
       <nav aria-label={w.itemsTitle}>
         <p className="mb-1.5 px-2.5 text-xs font-semibold text-muted">{w.itemsTitle}</p>
-        {/* قائمة طويلة (مهن الدليل): تتسحب وحدها في الحاسوب، والعمود يقعد قصير */}
-        <ul className="grid gap-0.5 lg:max-h-[30rem] lg:overflow-y-auto lg:overscroll-contain lg:pe-1">
+        <ul className="grid gap-0.5">
           <li>
             <Link href={listHref(path, state, { [itemParam]: '', partenaire: '' })} aria-current={current === '' ? 'true' : undefined} className={row(current === '')}>
               <Icon name="grid" className="size-5" />

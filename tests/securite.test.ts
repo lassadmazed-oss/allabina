@@ -65,7 +65,7 @@ describe('2. المهنة: الشريك يبدّلها ما دام حسابه ف
   it('«واجهتي» تقرا المهنة من القاعدة قبل ما تكتب', () => {
     const save = bodyOf('lib/actions/partners.ts', 'savePartnerProfileAction')
     expect(save).toContain("select('trade, status').eq('id', session.supplierId)")
-    expect(save).toContain("tradeLocked(current.status as string) ? (current.trade as string) : str(form, 'trade')")
+    expect(save).toContain("tradeLocked(current.status as string) ? (current.trade as string) : tradeForKind(str(form, 'trade'), current.trade as string)")
     expect(read('app/[locale]/fournisseur/(portal)/vitrine/page.tsx')).toContain('tradeLocked(supplier?.status as string | undefined) ?')
   })
 })

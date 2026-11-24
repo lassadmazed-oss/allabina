@@ -4,7 +4,7 @@ import { AlreadyIn } from '@/components/AccountGate'
 import SignupForm from '@/components/SignupForm'
 import { getSession } from '@/lib/auth'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { TRADES, isTrade } from '@/lib/partners'
+import { SIGNUP_KINDS, isTrade, signupKindOf } from '@/lib/partners'
 import { getGovernorates } from '@/lib/queries'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -43,10 +43,10 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
               passwordHint: t.err.password_short,
               optional: t.common.optional,
               submit: t.portal.signupSubmit,
-              trade: t.partners.trade,
+              trade: t.partners.kind,
             }}
-            trades={TRADES.map((x) => ({ code: x, name: t.partners.trades[x] }))}
-            defaultTrade={metier && isTrade(metier) ? metier : undefined}
+            trades={SIGNUP_KINDS.map((x) => ({ code: x, name: t.partners.trades[x] }))}
+            defaultTrade={metier && isTrade(metier) ? signupKindOf(metier) : undefined}
             errors={t.err}
             governorates={governorates.map((g) => ({ code: g.code, name: nameOf(locale, g) }))}
           />

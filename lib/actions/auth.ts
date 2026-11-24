@@ -10,7 +10,7 @@ import { DEV_ACCOUNTS, devLoginEnabled } from '@/lib/dev-login'
 import { citizenNext, EMAIL_MAX, isEmailAddress, withFlash } from '@/lib/form'
 import { keyHash, takeFormSlot } from '@/lib/form-limits'
 import { toLocale } from '@/lib/i18n'
-import { isTrade } from '@/lib/partners'
+import { tradeForKind } from '@/lib/partners'
 import { confirmPage, sendPartnerConfirmation, unconfirmedPartnerByEmail, verifyPage } from '@/lib/partner-confirm'
 import { authClient, sb } from '@/lib/supabase'
 import { humanCheck } from '@/lib/turnstile'
@@ -203,8 +203,8 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
       phone: values.phone || null,
       email: values.email,
       governorate_code: values.governorate || null,
-      // مهنة الشريك (معماري، نجارة، إنارة…): ما لم يُختر شيء صالح فهو مزوّد موادّ
-      trade: isTrade(values.trade) ? values.trade : 'materiaux',
+      // نوع الشريك، لا مهنته (24/11/2026، «نحي المهنة، خلي كاين مزود»): مزوّد، معماري، معماري داخلي، أو بنك
+      trade: tradeForKind(values.trade),
       status: 'pending',
       // ما تأكّدش: الفريق ما يتنبّهش والترحيب ما يتبعثش حتّى يأكّد (lib/partner-confirm.ts)
       email_confirmed_at: null,
@@ -233,7 +233,7 @@ async function signupAgain(stale: { userId: string; supplierId: string }, values
       contact_name: values.contact,
       phone: values.phone || null,
       governorate_code: values.governorate || null,
-      trade: isTrade(values.trade) ? values.trade : 'materiaux',
+      trade: tradeForKind(values.trade),
     })
     .eq('id', stale.supplierId)
     .is('email_confirmed_at', null)

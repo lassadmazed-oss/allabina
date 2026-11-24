@@ -7,7 +7,6 @@ import {
   FOLLOWUP_KINDS,
   PACK_AUDIENCES,
   TRADES,
-  cleanTrades,
   daysBetween,
   followupOf,
   packAudience,
@@ -132,11 +131,15 @@ describe('الباك يحكي بلغة كلّ مهنة', () => {
     expect(bodyOf('requestPackAction')).toContain("redirect(withFlash(page, 'err', 'pack_trade'))")
   })
 
-  it('المهن المختارة: المعروفة وحدها؛ لا شيء أو الكلّ = لكلّ المهن', () => {
-    expect(cleanTrades([])).toBeNull()
-    expect(cleanTrades([...TRADES])).toBeNull()
-    expect(cleanTrades(['banque', 'notaire', 'architecte'])).toEqual(['architecte', 'banque'])
-    expect(cleanTrades(['notaire'])).toBeNull()
+  it('الباكات بلا مهنة (24/11/2026): الإدارة ما تخصّصش، والحفظ يكتب لكلّ المهن', () => {
+    const admin = read('app/[locale]/admin/packs/page.tsx')
+    expect(admin).not.toContain('TradePicker')
+    expect(admin).not.toContain('name="trades"')
+    expect(read('lib/actions/partners.ts').match(/    trades: null,/g)).toHaveLength(2)
+    const sql = read('supabase/migrations/20261230090000_sans_metiers.sql')
+    expect(sql).toContain('update packs set trades = null where trades is not null;')
+    expect(sql).toContain('add constraint packs_trades_check check (trades is null);')
+    for (const page of ['app/[locale]/packs/page.tsx', 'app/[locale]/fournisseur/(portal)/abonnement/page.tsx']) expect(read(page), page).not.toContain('p.onlyFor')
   })
 })
 

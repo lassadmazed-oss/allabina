@@ -91,11 +91,6 @@ export default async function PacksPage({ params, searchParams }: { params: Prom
               ) : (
                 <PackPrice pack={pack} annualRate={settings.annual_discount_rate} locale={locale} t={t} large />
               )}
-              {pack.trades && (
-                <p className="mt-2 text-xs font-semibold text-brand">
-                  {p.onlyFor} {pack.trades.map((x) => (isTrade(x) ? p.trades[x] : x)).join(' · ')}
-                </p>
-              )}
               <div className="mt-4">
                 <PackBenefits pack={pack} audience={audience} t={t} />
               </div>
