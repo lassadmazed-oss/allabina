@@ -360,7 +360,9 @@ export async function redeemCodeAction(_prev: RedeemState, form: FormData): Prom
   const client = await authClient()
   await client.auth.signInWithPassword({ email: phoneAlias(phone), password })
   await rememberDevice(citizen.id as string)
-  redirect(withFlash(`/${locale}/citoyen`, 'ok', 'password_set'))
+  // عضو فريق جاء من حساب عادي (24/11/2026): يرجع لـ«حسابي» في الإدارة، موش لفضاء الحريف
+  const { data: owner } = await sb().from('users').select('kind').eq('id', userId).maybeSingle()
+  redirect(withFlash(owner?.kind === 'staff' ? `/${locale}/admin/compte` : `/${locale}/citoyen`, 'ok', 'password_set'))
 }
 
 // ───────────────────────────────────────────────── معطياتي

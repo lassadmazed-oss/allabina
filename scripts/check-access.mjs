@@ -100,6 +100,8 @@ const PAGES = [
   ['/ar/admin/achats', { ...only('direction', 'admin', 'technique', 'achats', 'finance', 'ingenieur'), fournisseur: 'forbidden', anonyme: 'login' }],
   ['/ar/admin/depenses', { ...only('direction', 'admin', 'technique', 'achats', 'finance', 'ingenieur'), fournisseur: 'forbidden', anonyme: 'login' }],
   ['/ar/admin/utilisateurs', { ...only('direction'), fournisseur: 'forbidden', anonyme: 'login' }],
+  // «زيد عضو للفريق» (24/11/2026): الحساب العادي بنومرو التليفون — لمن يسيّر الحسابات وحده
+  ['/ar/admin/utilisateurs?tel=20111222', { ...only('direction'), fournisseur: 'forbidden', anonyme: 'login' }],
   // الإيميلات (21/11/2026): كلّ دور وإيميلو والتجربة — لمن يسيّر الحسابات
   ['/ar/admin/emails', { ...only('direction'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
   // الرسائل القصيرة (23/11/2026): الدخول بكود SMS وإعداداته — لمن يسيّر الحسابات
