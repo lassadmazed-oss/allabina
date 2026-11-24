@@ -94,11 +94,6 @@ export default async function ProjectPage({
       <PageHeader
         title={project.name}
         lede={`${project.ref} · ${t.projects.createdAt}: ${formatDate(project.created_at)}`}
-        action={
-          <Link href={base} className={btnGhost}>
-            {t.common.back}
-          </Link>
-        }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
 

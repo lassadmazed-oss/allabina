@@ -2,7 +2,7 @@ import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
 import { notFound } from 'next/navigation'
 import { ClientOfferPill, HousingStatusPill } from '@/components/status'
-import { Banner, Card, Empty, Field, Flash, PageHeader, btnGhost, btnPrimary, inputCls } from '@/components/ui'
+import { Banner, Card, Empty, Field, Flash, PageHeader, btnPrimary, inputCls } from '@/components/ui'
 import { uploadMyDocumentAction } from '@/lib/actions/citizen-portal'
 import { requireCitizen } from '@/lib/auth'
 import { APPLICATION_DOCUMENT_KINDS, FAMILY_FINANCE_FILE, citizenCanUpload, citizenVisibleHistory, type HistoryRow } from '@/lib/citizens'
@@ -228,11 +228,6 @@ export default async function MyRequestPage({
       <PageHeader
         title={`${t.requests.one} ${ltr(request.ref)}`}
         lede={`${workLabel(request, t)} · ${nameOf(locale, governorates.find((g) => g.code === request.governorate_code))} · ${formatDate(request.created_at)}`}
-        action={
-          <Link href={`/${locale}/citoyen`} className={btnGhost}>
-            {t.common.back}
-          </Link>
-        }
       />
       <Flash ok={flashOk} err={sp.err} t={t} />
 

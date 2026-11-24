@@ -1,7 +1,6 @@
 import AmountWords from '@/components/AmountWords'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Banner, Card, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, inputCls, tdCls, thCls, type Tone } from '@/components/ui'
+import { Banner, Card, Field, Flash, PageHeader, Pill, btnPrimary, inputCls, tdCls, thCls, type Tone } from '@/components/ui'
 import { submitQuoteAction } from '@/lib/actions/portal'
 import { requireSupplier } from '@/lib/auth'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
@@ -52,11 +51,6 @@ export default async function SupplierRfqPage({
       <PageHeader
         title={`${t.portal.rfqOne} ${ltr(request.ref)}`}
         lede={`${t.portal.deliveryTo} ${request.governorate_code ? nameOf(locale, governorates.find((g) => g.code === request.governorate_code)) : '—'}${request.needed_by ? ` · ${t.portal.neededBy} ${formatDate(request.needed_by)}` : ''}`}
-        action={
-          <Link href={`/${locale}/fournisseur/demandes`} className={btnGhost}>
-            {t.common.back}
-          </Link>
-        }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
 

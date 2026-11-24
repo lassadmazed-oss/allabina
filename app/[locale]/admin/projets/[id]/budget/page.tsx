@@ -1,9 +1,8 @@
 import AmountWords from '@/components/AmountWords'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import ExpenseForm from '@/components/ExpenseForm'
 import { BudgetTable, type BudgetTableRow } from '@/components/gestion'
-import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
+import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
 import { adoptBudgetAction, cancelExpenseAction, reviseBudgetAction } from '@/lib/actions/expenses'
 import { requireStaff } from '@/lib/auth'
 import { budgetTotals, taxTotals } from '@/lib/budget'
@@ -110,11 +109,6 @@ export default async function ProjectBudgetPage({
       <PageHeader
         title={t.budget.title}
         lede={`${project.ref} · ${project.name}`}
-        action={
-          <Link href={`/${locale}/admin/projets/${id}`} className={btnGhost}>
-            {t.common.back}
-          </Link>
-        }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
 

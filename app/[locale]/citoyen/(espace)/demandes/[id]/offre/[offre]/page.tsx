@@ -74,11 +74,6 @@ export default async function MyOfferPage({
         <PageHeader
           title={`${o.title} ${ltr(offer.ref)}`}
           lede={offer.status === 'sent' ? o.clientLede : undefined}
-          action={
-            <Link href={`/${locale}/citoyen/demandes/${id}#offre`} className={btnGhost}>
-              {t.common.back}
-            </Link>
-          }
         />
         <Flash ok={sp.ok} err={sp.err} t={t} />
 

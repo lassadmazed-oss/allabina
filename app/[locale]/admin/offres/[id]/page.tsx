@@ -60,11 +60,6 @@ export default async function OfferAdminPage({
       <PageHeader
         title={locale === 'fr' ? offer.title_fr : offer.title_ar}
         lede={ltr(offer.ref)}
-        action={
-          <Link href={`/${locale}/admin/offres`} className={btnGhost}>
-            {t.common.back}
-          </Link>
-        }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
 

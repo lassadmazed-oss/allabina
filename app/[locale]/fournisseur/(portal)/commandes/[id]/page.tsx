@@ -1,8 +1,7 @@
 import AmountWords from '@/components/AmountWords'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { OrderStatusPill } from '@/components/gestion'
-import { Card, PageHeader, btnGhost, tdCls, thCls } from '@/components/ui'
+import { Card, PageHeader, tdCls, thCls } from '@/components/ui'
 import { requireSupplier } from '@/lib/auth'
 import { orderLineAmount } from '@/lib/calc'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
@@ -39,11 +38,6 @@ export default async function SupplierOrderPage({ params }: { params: Promise<{ 
       <PageHeader
         title={`${t.portal.orderOne} ${ltr(order.ref)}`}
         lede={`${t.portal.sentOn} ${formatDate(order.sent_at)}${order.expected_date ? ` · ${t.portal.expectedOn} ${formatDate(order.expected_date)}` : ''}`}
-        action={
-          <Link href={`/${locale}/fournisseur/commandes`} className={btnGhost}>
-            {t.common.back}
-          </Link>
-        }
       />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <OrderStatusPill status={order.status} t={t} />

@@ -1,6 +1,5 @@
-import Link from 'next/link'
 import MaterialForm from '@/components/MaterialForm'
-import { Card, Flash, PageHeader, btnGhost } from '@/components/ui'
+import { Card, Flash, PageHeader } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getCategories, getUnits } from '@/lib/queries'
@@ -26,11 +25,6 @@ export default async function NewMaterialPage({
     <>
       <PageHeader
         title={t.materials.newTitle}
-        action={
-          <Link href={`/${locale}/admin/materiaux`} className={btnGhost}>
-            {t.common.back}
-          </Link>
-        }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
       <Card title={t.materials.identity}>

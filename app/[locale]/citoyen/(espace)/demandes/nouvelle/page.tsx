@@ -2,7 +2,7 @@ import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
 import Icon, { type IconName } from '@/components/Icon'
 import JourneySteps from '@/components/JourneySteps'
-import { Card, Field, Flash, PageHeader, btnGhost, btnGold, inputCls } from '@/components/ui'
+import { Card, Field, Flash, PageHeader, btnGold, inputCls } from '@/components/ui'
 import { sendBoardAction } from '@/lib/actions/board'
 import { depositRequestAction } from '@/lib/actions/citizen-portal'
 import { requireCitizen } from '@/lib/auth'
@@ -257,11 +257,6 @@ export default async function NewRequestPage({
                 : `${t.nav.newRequest} · ${w.kinds[kind as WorkKind]}`
         }
         lede={guided ? j.sendLede : t.space.requestNewLede}
-        action={
-          <Link href={draft ? `${base}/projet` : estimate ? `${simulator}#sim-steps` : kind && !simulationId && !offerId && !modelId ? page : base} className={btnGhost}>
-            {t.common.back}
-          </Link>
-        }
       />
       {/* آخر خطوة في «ابدأ مشروعك»: نفس الشريط، وما سبق يُرجع إليه بضغطة */}
       {guided && (

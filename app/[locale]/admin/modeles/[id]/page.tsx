@@ -59,11 +59,6 @@ export default async function ModelAdminPage({
       <PageHeader
         title={locale === 'fr' ? model.title_fr : model.title_ar}
         lede={ltr(model.ref)}
-        action={
-          <Link href={`/${locale}/admin/modeles`} className={btnGhost}>
-            {t.common.back}
-          </Link>
-        }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
 

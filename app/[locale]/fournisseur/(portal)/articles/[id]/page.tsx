@@ -45,9 +45,6 @@ export default async function MyArticlePage({
                 {c.see}
               </Link>
             )}
-            <Link href={`/${locale}/fournisseur/articles`} className={btnGhost}>
-              {t.common.back}
-            </Link>
           </span>
         }
       />
