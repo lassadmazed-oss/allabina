@@ -1,5 +1,6 @@
 import 'server-only'
 import { randomBytes } from 'node:crypto'
+import { cancelCodes } from '@/lib/account-codes'
 import { audit } from '@/lib/audit'
 import { phoneAlias } from '@/lib/citizens'
 import { authClient, sb } from '@/lib/supabase'
@@ -10,22 +11,52 @@ import { authClient, sb } from '@/lib/supabase'
  * الكود أثبت أنّ الكاتب صاحب الرقم، فـ:
  *   - رقم جديد: يُفتح حسابه وملفّه باسمه (بلا كلمة سرّ يختارها: الرقم والكود هما المفتاح).
  *   - رقم له ملفّ فتحته الإدارة بلا حساب: يُفتح حسابه ويُربط بملفّه — ما كان يلزمه رمز يمليه عون.
- *   - رقم له حساب: يدخل. اسمه وملفّه لا يُمسّان بما كتبه الآن.
- * الجلسة تُفتح على عميل الجلسة (authClient) برمز دخول يولّده الخادم لحسابه هو — لا كلمة سرّ تتبدّل،
- * فمن عنده كلمة سرّ يبقى يدخل بها كذلك.
+ *   - رقم له حساب ثبت رقمه قبل بكود: يدخل. اسمه وملفّه لا يُمسّان بما كتبه الآن.
+ *   - رقم له حساب **ما ثبتش رقمه قبل** (تفتح بكلمة سرّ، ولّا الفريق بدّل الرقم): هذا أوّل دليل إنّو
+ *     الرقم متاعه، والحساب يرجعلو هو وحدو — `takeBack` أسفله (السيكيوريتي، 24/11/2026).
+ * الجلسة تُفتح على عميل الجلسة (authClient) برمز دخول يولّده الخادم لحسابه هو.
  */
 
-export type PhoneLogin = { ok: true; citizenId: string; created: boolean } | { ok: false; error: 'suspended' | 'generic' }
+export type PhoneLogin = { ok: true; citizenId: string; created: boolean; emailRemoved: boolean } | { ok: false; error: 'suspended' | 'generic' }
+
+/**
+ * أوّل مرّة يثبت فيها الرقم بكود على حساب موجود. أيّ واحد ينجّم يفتح حساب بكلمة سرّ برقم موش متاعو؛
+ * كي يدخل صاحب الرقم بالكود، كلّ ما خلّاه الأوّل يتسكّر قبل ما تتحلّ الجلسة:
+ *   - كلمة السرّ تتبدّل بكلمة عشوائية ما يعرفها حدّ — وهذا يُسقط كلّ الجلسات المفتوحة على الحساب
+ *     (جُرّب على القاعدة المحلّية: الجلسة القديمة وتجديدها وكلمة السرّ القديمة يترفضو)؛
+ *   - الأجهزة المعروفة تتنسى (ما عادش «جهاز دخل قبل» يبعث رمز لإيميل جديد)، والرموز اللي ما تستعملتش تبطل؛
+ *   - الإيميل المكتوب قبل ما يثبت الرقم يتنحّى: رمز الاسترجاع يمشيلو وحدو، فما يتخلّاش لغيره. صاحبه يزيدو من «معطياتي».
+ * والرقم يتسجّل ثابت. `emailRemoved`: الإيميل تنحّى، ويتقالو. أيّ خطأ يوقف الدخول.
+ */
+async function takeBack(userId: string, citizenId: string): Promise<{ ok: boolean; emailRemoved: boolean }> {
+  const { error } = await sb().auth.admin.updateUserById(userId, { password: randomBytes(32).toString('base64url') })
+  if (error) return { ok: false, emailRemoved: false }
+  await sb().from('citizen_devices').delete().eq('citizen_id', citizenId)
+  await cancelCodes(citizenId)
+  const { data: before } = await sb().from('citizens').select('email, full_name').eq('id', citizenId).maybeSingle()
+  const emailRemoved = Boolean(before?.email)
+  const { error: saveError } = await sb().from('citizens').update({ phone_verified_at: new Date().toISOString(), ...(emailRemoved ? { email: null } : {}) }).eq('id', citizenId)
+  if (saveError) return { ok: false, emailRemoved: false }
+  // السجلّ يشهد بما صار، بلا الإيميل نفسه
+  await audit({ userId, fullName: (before?.full_name as string | undefined) ?? '' }, 'citizen.phone_proven', 'citizen', citizenId, { after: { password_reset: true, devices_forgotten: true, email_removed: emailRemoved } })
+  return { ok: true, emailRemoved }
+}
 
 export async function signInByPhone(input: { phone: string; fullName: string | null; email: string | null; locale: string }): Promise<PhoneLogin> {
-  const { data: existing } = await sb().from('citizens').select('id, user_id, full_name').eq('phone', input.phone).maybeSingle()
+  const { data: existing } = await sb().from('citizens').select('id, user_id, full_name, phone_verified_at').eq('phone', input.phone).maybeSingle()
   let citizenId = (existing?.id as string | undefined) ?? null
   let userId = (existing?.user_id as string | null | undefined) ?? null
   let created = false
+  let emailRemoved = false
 
   if (userId) {
     const { data: profile } = await sb().from('users').select('kind, status').eq('id', userId).maybeSingle()
     if (!profile || profile.kind !== 'citizen' || profile.status !== 'active') return { ok: false, error: 'suspended' }
+    if (!existing?.phone_verified_at && citizenId) {
+      const back = await takeBack(userId, citizenId)
+      if (!back.ok) return { ok: false, error: 'generic' }
+      emailRemoved = back.emailRemoved
+    }
   } else {
     const fullName = ((existing?.full_name as string | undefined) ?? input.fullName ?? '').trim().slice(0, 120)
     if (fullName.length < 2) return { ok: false, error: 'generic' }
@@ -42,7 +73,7 @@ export async function signInByPhone(input: { phone: string; fullName: string | n
     }
     if (citizenId) {
       // ملفّ فتحته الإدارة: يُربط بحسابه — إن لم يسبقنا إليه طلب آخر
-      const { data: linked } = await sb().from('citizens').update({ user_id: userId }).eq('id', citizenId).is('user_id', null).select('id').maybeSingle()
+      const { data: linked } = await sb().from('citizens').update({ user_id: userId, phone_verified_at: new Date().toISOString() }).eq('id', citizenId).is('user_id', null).select('id').maybeSingle()
       if (!linked) {
         await sb().auth.admin.deleteUser(userId)
         return { ok: false, error: 'generic' }
@@ -50,7 +81,7 @@ export async function signInByPhone(input: { phone: string; fullName: string | n
     } else {
       const { data: citizen, error: citizenError } = await sb()
         .from('citizens')
-        .insert({ user_id: userId, full_name: fullName, phone: input.phone, email: input.email, created_by: userId })
+        .insert({ user_id: userId, full_name: fullName, phone: input.phone, email: input.email, created_by: userId, phone_verified_at: new Date().toISOString() })
         .select('id, ref')
         .single()
       if (citizenError || !citizen) {
@@ -70,5 +101,5 @@ export async function signInByPhone(input: { phone: string; fullName: string | n
   const client = await authClient()
   const { error: sessionError } = await client.auth.verifyOtp({ token_hash: token, type: 'magiclink' })
   if (sessionError || !citizenId) return { ok: false, error: 'generic' }
-  return { ok: true, citizenId, created }
+  return { ok: true, citizenId, created, emailRemoved }
 }

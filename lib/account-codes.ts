@@ -10,7 +10,7 @@ import { sb } from '@/lib/supabase'
  * عليه. بالرمز يختار المواطن كلمة سرّ جديدة — والعون لا يعرفها أبداً.
  *
  * الرمز نفسه لا يُخزَّن: بصمته فقط. أجله يوم، يُستعمل مرّة، وخمس محاولات
- * خاطئة تُبطله.
+ * تُبطله — كلّ محاولة تُحسب في القاعدة قبل المقارنة.
  */
 
 export const CODE_TTL_HOURS = 24
@@ -50,41 +50,43 @@ export async function cancelCodes(citizenId: string): Promise<void> {
   await sb().from('account_codes').update({ used_at: new Date().toISOString() }).eq('citizen_id', citizenId).is('used_at', null)
 }
 
+type Claimed = { claimed_id: string; claimed_purpose: string; claimed_hash: string; claimed_sent_to: string | null }
+
+/**
+ * آخر رمز صالح لحريف أو لحساب، **ومحاولة تُحسب عليه قبل المقارنة** (القاعدة: claim_account_code_attempt،
+ * السيكيوريتي 24/11/2026) — طلبات في نفس الثانية ما تتعدّاش الخمس محاولات. لا شيء: ما فمّاش رمز، منتهٍ،
+ * ولّا استُنفدت محاولاته.
+ */
+async function claimAttempt(owner: { citizenId: string } | { userId: string }): Promise<Claimed | null> {
+  const { data } = await sb().rpc('claim_account_code_attempt', {
+    p_citizen: 'citizenId' in owner ? owner.citizenId : null,
+    p_user: 'userId' in owner ? owner.userId : null,
+    p_max: CODE_MAX_ATTEMPTS,
+  })
+  const row = Array.isArray(data) ? (data[0] as Claimed | undefined) : undefined
+  return row ?? null
+}
+
 /**
  * يتثبّت من رمز ويستهلكه. نفس الجواب («غير صالح») لرقم غير معروف، لرمز
  * خاطئ، لرمز منتهٍ، ولرمز استُنفدت محاولاته: الصفحة لا تقول أيّها.
  */
 export async function consumeCode(citizenId: string, code: string): Promise<{ ok: true; purpose: 'activation' | 'reset'; sentTo: string | null } | { ok: false }> {
-  const { data: row } = await sb()
-    .from('account_codes')
-    .select('id, purpose, code_hash, expires_at, attempts, sent_to')
-    .eq('citizen_id', citizenId)
-    .is('used_at', null)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle()
+  // كلّ محاولة تُحسب قبل المقارنة؛ الخامسة آخرهم
+  const row = await claimAttempt({ citizenId })
   if (!row) return { ok: false }
-  if (new Date(row.expires_at as string).getTime() < Date.now() || (row.attempts as number) >= CODE_MAX_ATTEMPTS) return { ok: false }
-
-  if (!/^\d{8}$/.test(code) || !sameHash(row.code_hash as string, hashOf(citizenId, code))) {
-    // المحاولة الخاطئة تُحسب؛ الخامسة تُبطل الرمز
-    await sb()
-      .from('account_codes')
-      .update({ attempts: (row.attempts as number) + 1 })
-      .eq('id', row.id)
-    return { ok: false }
-  }
+  if (!/^\d{8}$/.test(code) || !sameHash(row.claimed_hash, hashOf(citizenId, code))) return { ok: false }
 
   // يُستهلك مرّة واحدة: التحديث مشروط بأنّه لم يُستعمل بعد
   const { data: used } = await sb()
     .from('account_codes')
     .update({ used_at: new Date().toISOString() })
-    .eq('id', row.id)
+    .eq('id', row.claimed_id)
     .is('used_at', null)
     .select('id')
     .maybeSingle()
   if (!used) return { ok: false }
-  return { ok: true, purpose: row.purpose as 'activation' | 'reset', sentTo: (row.sent_to as string | null) ?? null }
+  return { ok: true, purpose: row.claimed_purpose as 'activation' | 'reset', sentTo: row.claimed_sent_to ?? null }
 }
 
 // ───────────────────────────────────────────────── حسابات الشركاء والفريق (23/11/2026)
@@ -119,28 +121,14 @@ export async function recentUserCodes(userId: string): Promise<{ count: number; 
 }
 
 /**
- * يتثبّت من رمز حساب **بلا ما يستهلكه** (المحاولة الخاطئة تُحسب). يرجع معرّف السطر، يُستهلك بـ
- * `spendUserCode` بعد ما تتقبل كلمة السرّ الجديدة — رمز صحيح وكلمة قصيرة: الرمز يبقى صالح.
+ * يتثبّت من رمز حساب **بلا ما يستهلكه** (كلّ محاولة تُحسب، قبل المقارنة). يرجع معرّف السطر، يُستهلك بـ
+ * `spendUserCode` بعد ما تتقبل كلمة السرّ الجديدة — رمز صحيح وكلمة قصيرة: الرمز يبقى صالح لما بقي من محاولاته.
  */
 export async function checkUserCode(userId: string, code: string): Promise<string | null> {
-  const { data: row } = await sb()
-    .from('account_codes')
-    .select('id, code_hash, expires_at, attempts')
-    .eq('user_id', userId)
-    .is('used_at', null)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle()
+  const row = await claimAttempt({ userId })
   if (!row) return null
-  if (new Date(row.expires_at as string).getTime() < Date.now() || (row.attempts as number) >= CODE_MAX_ATTEMPTS) return null
-  if (!/^\d{8}$/.test(code) || !sameHash(row.code_hash as string, userHashOf(userId, code))) {
-    await sb()
-      .from('account_codes')
-      .update({ attempts: (row.attempts as number) + 1 })
-      .eq('id', row.id)
-    return null
-  }
-  return row.id as string
+  if (!/^\d{8}$/.test(code) || !sameHash(row.claimed_hash, userHashOf(userId, code))) return null
+  return row.claimed_id
 }
 
 /** يستهلك رمز حساب مرّة واحدة: التحديث مشروط بأنّه لم يُستعمل بعد */

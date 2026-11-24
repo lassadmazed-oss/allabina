@@ -77,7 +77,8 @@ export async function verifyPhoneCodeAction(form: FormData): Promise<void> {
   const next = safeNext(pending.next ?? '', locale)
   await keepEstimate(login.citizenId, next, locale)
 
-  redirect(flashed(next || `/${locale}/citoyen`, adopted > 0 ? 'welcome_choices' : 'welcome'))
+  // أوّل مرّة يثبت فيها رقمه على حساب تفتح قبل، والإيميل المكتوب قبل تنحّى (lib/phone-login.ts): يتقالو
+  redirect(flashed(next || `/${locale}/citoyen`, login.emailRemoved ? 'welcome_email_removed' : adopted > 0 ? 'welcome_choices' : 'welcome'))
 }
 
 /** الرسالة في العنوان قبل «#…»: ما يُكتب بعده لا يصل الخادم */

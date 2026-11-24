@@ -351,7 +351,7 @@ describe('«إيه، زيدهم»: الشركاء والفريق برمز على
     const spend = CODES.slice(CODES.indexOf('export async function spendUserCode('))
     expect(spend).toMatch(/\.update\(\{ used_at:[^}]+\}\)\s*\.eq\('id', rowId\)\s*\.is\('used_at', null\)/)
     const check = CODES.slice(CODES.indexOf('export async function checkUserCode('), CODES.indexOf('export async function spendUserCode('))
-    expect(check).toContain('(row.attempts as number) >= CODE_MAX_ATTEMPTS')
+    expect(check).toContain('await claimAttempt({ userId })')
     expect(check).not.toContain('used_at:')
     const redeem = helperOf('redeemAccountCode')
     expect(redeem.indexOf('checkUserCode(user.id, code)')).toBeLessThan(redeem.indexOf('STAFF_PASSWORD_MIN'))

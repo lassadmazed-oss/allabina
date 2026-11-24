@@ -26,7 +26,9 @@ import { titleFromFilename } from '@/lib/files'
 import { parseDecimal } from '@/lib/format'
 import { citizenNext, isEmailAddress, isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale, type Locale } from '@/lib/i18n'
+import { codeFlow } from '@/lib/phone-codes'
 import { choicesFrom, runSimulation, storeSimulation } from '@/lib/simulator-data'
+import { clientDoor } from '@/lib/sms'
 import { AMENAGEMENT_AREA, BUDGET_MAX, CLOTURE_LENGTH, isPlanWorkKind, isRequestWorkKind, isSpaceKind, isWorkKind } from '@/lib/work-kinds'
 import { answerColumns, attachPlan, readPlanAnswers } from '@/lib/request-answers'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
@@ -82,6 +84,12 @@ export type CitizenSignupState = {
 
 export async function citizenSignupAction(_prev: CitizenSignupState, form: FormData): Promise<CitizenSignupState> {
   const locale = toLocale(form.get('locale'))
+  // الكود محلول: الحساب يتفتح بالرقم والكود وحدهم، موش بكلمة سرّ (الصفحة تحوّل، والفعل زادة — طلب مباشر
+  // ما يفتحش حساب برقم ما ثبتش. السيكيوريتي، 24/11/2026)
+  if (await codeFlow()) {
+    const asked = str(form, 'next')
+    redirect(clientDoor(locale, asked !== '' && citizenNext(asked, locale) === asked ? asked : '', true))
+  }
   const values = { fullName: str(form, 'full_name'), phone: str(form, 'phone'), governorate: str(form, 'governorate_code'), email: str(form, 'email').toLowerCase() }
   const password = String(form.get('password') ?? '')
   const phone = normalizePhone(values.phone)

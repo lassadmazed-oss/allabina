@@ -3,14 +3,16 @@ import { createHash, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
 import { cache } from 'react'
 import { headers } from 'next/headers'
 import { devLoginEnabled } from '@/lib/dev-login'
-import { CODE_DIGITS, CODE_MAX_ATTEMPTS, SMS_DEFAULTS, codeRefusal, codeText, parseWinSmsReply, segmentCount, smsEnvAllows, smsNumber, type SmsSettings } from '@/lib/sms'
+import { CODE_DIGITS, CODE_MAX_ATTEMPTS, RESEND_SECONDS, SMS_DEFAULTS, codeText, isCodeRefusal, parseWinSmsReply, segmentCount, smsEnvAllows, smsNumber, type SmsSettings } from '@/lib/sms'
 import { sb } from '@/lib/supabase'
 
 /**
  * كود SMS — الخادم: الإعدادات، الإرسال عبر WinSMS، الحدود، والتثبّت.
  *
- * الكود نفسه لا يُخزَّن: بصمته فقط. أجله دقائق، يُستعمل مرّة، وخمس محاولات خاطئة تُبطله. وكلّ رسالة
- * بالفلوس: قبل ما يخرج كود نحسبو ما خرج لهذا الرقم، لهذا العنوان، وللموقع الكلّ في النهار.
+ * الكود نفسه لا يُخزَّن: بصمته فقط. أجله دقائق، يُستعمل مرّة، وخمس محاولات تُبطله. وكلّ رسالة
+ * بالفلوس: قبل ما يخرج كود نحسبو ما تحجز لهذا الرقم، لهذا العنوان، وللموقع الكلّ في النهار.
+ * العدّ والكتابة في القاعدة في نفس اللحظة (السيكيوريتي، 24/11/2026): طلبات في نفس الثانية — لكود جديد
+ * ولّا لتخمين كود — ما تتعدّاش الحدّ.
  * المفتاح في WINSMS_API_KEY: لا يُطبع ولا يُسجَّل ولا يظهر في أيّ خطأ.
  */
 
@@ -35,8 +37,9 @@ export const codeFlow = cache(async (): Promise<'live' | 'dev' | null> => {
   const settings = await getSmsSettings()
   if (!settings.enabled) return null
   if (smsEnvAllows(process.env)) {
-    // السقف اليومي توصّل: الباب يرجع لكلمة السرّ — لا شاشة تطلب كوداً لن يخرج
-    const { count } = await sb().from('sms_log').select('id', { count: 'exact', head: true }).eq('status', 'sent').gte('created_at', new Date(Date.now() - 24 * 3600_000).toISOString())
+    // السقف اليومي توصّل: الباب يرجع لكلمة السرّ — لا شاشة تطلب كوداً لن يخرج. نفس العدّ اللي يحجز بيه
+    // الكود (reserve_phone_code): الأكواد المحجوزة في 24 ساعة
+    const { count } = await sb().from('phone_codes').select('id', { count: 'exact', head: true }).gte('created_at', new Date(Date.now() - 24 * 3600_000).toISOString())
     return (count ?? 0) < settings.daily_cap ? 'live' : null
   }
   return (await onDevMachine()) ? 'dev' : null
@@ -86,39 +89,30 @@ export async function requestCode(input: CodeRequest): Promise<{ ok: true; id: s
   const flow = await codeFlow()
   if (!flow) return { ok: false, error: 'code_unavailable' }
   const settings = await getSmsSettings()
-  const now = Date.now()
-  const hourAgo = new Date(now - 3600_000).toISOString()
-  const dayAgo = new Date(now - 24 * 3600_000).toISOString()
   const ip = await ipHash()
-
-  const [{ data: mine }, { count: ipHour }, { count: today }] = await Promise.all([
-    sb().from('phone_codes').select('created_at').eq('phone', input.phone).gte('created_at', dayAgo).order('created_at', { ascending: false }),
-    ip ? sb().from('phone_codes').select('id', { count: 'exact', head: true }).eq('ip_hash', ip).gte('created_at', hourAgo) : Promise.resolve({ count: 0 }),
-    sb().from('sms_log').select('id', { count: 'exact', head: true }).eq('status', 'sent').gte('created_at', dayAgo),
-  ])
-  const stamps = ((mine ?? []) as { created_at: string }[]).map((r) => new Date(r.created_at).getTime())
-  const refusal = codeRefusal(
-    { phoneLastSeconds: stamps.length ? Math.floor((now - stamps[0]) / 1000) : null, phoneHour: stamps.filter((s) => s >= now - 3600_000).length, phoneDay: stamps.length, ipHour: ipHour ?? 0, today: today ?? 0 },
-    settings
-  )
-  if (refusal) return { ok: false, error: refusal }
-
   const id = randomUUID()
   const code = String(randomInt(0, 10 ** CODE_DIGITS)).padStart(CODE_DIGITS, '0')
-  // كود جديد يُبطل ما قبله لنفس الرقم
-  await sb().from('phone_codes').update({ used_at: new Date(now).toISOString() }).eq('phone', input.phone).is('used_at', null)
-  const { error } = await sb().from('phone_codes').insert({
-    id,
-    phone: input.phone,
-    full_name: input.fullName,
-    email: input.email,
-    code_hash: hashOf(id, code),
-    expires_at: new Date(now + settings.code_ttl_minutes * 60_000).toISOString(),
-    ip_hash: ip,
-    next: input.next,
-    locale: input.locale === 'fr' ? 'fr' : 'ar',
+
+  // الحدود تُعدّ والكود يُكتب في نفس اللحظة، طلب بعد طلب (القاعدة: reserve_phone_code). والكود الجديد
+  // يُبطل ما قبله لنفس الرقم. يرجع رمز الرفض، أو لا شيء إن تحجز
+  const { data: refusal, error } = await sb().rpc('reserve_phone_code', {
+    p_id: id,
+    p_phone: input.phone,
+    p_full_name: input.fullName,
+    p_email: input.email,
+    p_code_hash: hashOf(id, code),
+    p_ttl_minutes: settings.code_ttl_minutes,
+    p_ip_hash: ip,
+    p_next: input.next,
+    p_locale: input.locale === 'fr' ? 'fr' : 'ar',
+    p_resend_seconds: RESEND_SECONDS,
+    p_per_phone_hour: settings.per_phone_hour,
+    p_per_phone_day: settings.per_phone_day,
+    p_per_ip_hour: settings.per_ip_hour,
+    p_daily_cap: settings.daily_cap,
   })
   if (error) return { ok: false, error: 'code_send_failed' }
+  if (refusal !== null) return { ok: false, error: isCodeRefusal(refusal) ? refusal : 'code_send_failed' }
 
   // نفس عنوان الموقع الذي تكتبه الإيميلات (lib/emails.ts → siteUrl)، بلا بروتوكول
   const host = (process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL || 'https://www.allabina.site').replace(/^https?:\/\//, '').replace(/\/+$/, '')
@@ -160,16 +154,14 @@ export async function devCodeFor(pending: PendingCode): Promise<string | null> {
 /**
  * يتثبّت من كود ويستهلكه. نفس الجواب («غير صالح») لطلب غير معروف، لكود خاطئ، لكود منتهٍ، ولكود
  * استُنفدت محاولاته: الشاشة لا تقول أيّها.
+ *
+ * المحاولة تُحسب في القاعدة **قبل** المقارنة (claim_phone_code_attempt): ألف تخمين في نفس الثانية تاكل
+ * خمس محاولات، موش وحدة.
  */
 export async function verifyCode(id: string, code: string): Promise<PendingCode | null> {
-  const pending = await getPendingCode(id)
-  if (!pending || pending.used_at || new Date(pending.expires_at).getTime() < Date.now() || pending.attempts >= CODE_MAX_ATTEMPTS) return null
-  const { data: secret } = await sb().from('phone_codes').select('code_hash').eq('id', id).maybeSingle()
-  if (!secret || !/^\d+$/.test(code) || !sameHash(secret.code_hash as string, hashOf(id, code))) {
-    await sb().from('phone_codes').update({ attempts: pending.attempts + 1 }).eq('id', id)
-    return null
-  }
+  const { data: hash } = await sb().rpc('claim_phone_code_attempt', { p_id: id, p_max: CODE_MAX_ATTEMPTS })
+  if (typeof hash !== 'string' || !/^\d+$/.test(code) || !sameHash(hash, hashOf(id, code))) return null
   // مرّة واحدة: طلبان في نفس اللحظة، واحد وحده يستهلكه
-  const { data: used } = await sb().from('phone_codes').update({ used_at: new Date().toISOString() }).eq('id', id).is('used_at', null).select('id').maybeSingle()
-  return used ? pending : null
+  const { data: used } = await sb().from('phone_codes').update({ used_at: new Date().toISOString() }).eq('id', id).is('used_at', null).select(PENDING).maybeSingle()
+  return (used as PendingCode | null) ?? null
 }

@@ -87,19 +87,14 @@ export const SMS_DEFAULTS: SmsSettings = { enabled: false, gate_estimate: false,
 
 export const SENDER_PATTERN = /^[A-Za-z0-9 ]{3,11}$/
 
-export type LimitCounts = { phoneLastSeconds: number | null; phoneHour: number; phoneDay: number; ipHour: number; today: number }
-
 /**
- * هل يخرج كود جديد؟ يرجع رمز الرفض، أو null. الترتيب: الانتظار بين كودين، ثمّ حدود الرقم، ثمّ عنوان
- * الشبكة، ثمّ السقف اليومي للموقع — الأخصّ أوّلاً، حتّى يقرأ صاحبه الجواب الذي يخصّه.
+ * أجوبة الرفض لكود جديد. الحساب نفسه في القاعدة (`reserve_phone_code`، السيكيوريتي 24/11/2026): الحدود
+ * تُعدّ والكود يُكتب في نفس اللحظة، فطلبات في نفس الثانية ما تتعدّاش الحدّ. الترتيب: الانتظار بين كودين،
+ * ثمّ حدود الرقم، ثمّ عنوان الشبكة، ثمّ السقف اليومي للموقع — الأخصّ أوّلاً، حتّى يقرأ صاحبه الجواب الذي يخصّه.
  */
-export function codeRefusal(counts: LimitCounts, s: SmsSettings): 'code_wait' | 'code_too_many' | 'code_cap' | null {
-  if (counts.phoneLastSeconds !== null && counts.phoneLastSeconds < RESEND_SECONDS) return 'code_wait'
-  if (counts.phoneHour >= s.per_phone_hour || counts.phoneDay >= s.per_phone_day) return 'code_too_many'
-  if (counts.ipHour >= s.per_ip_hour) return 'code_too_many'
-  if (counts.today >= s.daily_cap) return 'code_cap'
-  return null
-}
+export const CODE_REFUSALS = ['code_wait', 'code_too_many', 'code_cap'] as const
+export type CodeRefusal = (typeof CODE_REFUSALS)[number]
+export const isCodeRefusal = (v: unknown): v is CodeRefusal => typeof v === 'string' && (CODE_REFUSALS as readonly string[]).includes(v)
 
 /**
  * باب الحريف: مع الكود «ادخل برقمك»، وبلاه التسجيل بكلمة السرّ كما كان. الوجهة تمشي معه.

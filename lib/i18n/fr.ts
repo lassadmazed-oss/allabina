@@ -1767,6 +1767,7 @@ export const fr: Dict = {
     request_accepted: 'Demande acceptée sous réserve.',
     welcome: 'Bienvenue. Votre compte est prêt.',
     welcome_choices: 'Bienvenue. Votre compte est prêt, et vos choix sont gardés dans votre projet.',
+    welcome_email_removed: 'Bienvenue. Votre numéro est confirmé et le compte n’est plus qu’à vous : l’e-mail inscrit auparavant a été retiré. S’il est bien le vôtre, ajoutez-le dans « Mes informations ».',
     password_set: 'Mot de passe enregistré.',
     reset_code_emailed: 'Le code est parti à l’e-mail du client. L’e-mail sera enregistré dans son dossier quand il utilisera le code.',
     simulation_saved: 'Simulation enregistrée dans votre dossier.',

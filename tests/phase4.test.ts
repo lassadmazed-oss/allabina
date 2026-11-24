@@ -356,7 +356,7 @@ describe('استرجاع كلمة السرّ: رمزٌ يمليه عون، لا 
 
   it('يُستهلك مرّة واحدة: التحديث مشروط بأنّه لم يُستعمل', () => {
     const consume = CODES.slice(CODES.indexOf('export async function consumeCode'))
-    expect(consume).toMatch(/\.update\(\{ used_at:[^}]+\}\)\s*\.eq\('id', row\.id\)\s*\.is\('used_at', null\)/)
+    expect(consume).toMatch(/\.update\(\{ used_at:[^}]+\}\)\s*\.eq\('id', row\.claimed_id\)\s*\.is\('used_at', null\)/)
   })
 
   it('العون يولّده بصلاحيته، وسجلّ التدقيق لا يحمل الرمز', () => {

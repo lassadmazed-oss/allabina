@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
 import { STAFF_NOTIFICATION_KINDS } from '@/lib/notifications'
-import { CODE_DIGITS, CODE_MAX_ATTEMPTS, RESEND_SECONDS, SENDER_PATTERN, SMS_DEFAULTS, clientDoor, codeRefusal, codeText, isPlain, maskPhone, parseWinSmsReply, segmentCount, smsEnvAllows, smsNumber } from '@/lib/sms'
+import { CODE_DIGITS, CODE_MAX_ATTEMPTS, CODE_REFUSALS, RESEND_SECONDS, SENDER_PATTERN, SMS_DEFAULTS, clientDoor, codeText, isCodeRefusal, isPlain, maskPhone, parseWinSmsReply, segmentCount, smsEnvAllows, smsNumber } from '@/lib/sms'
 
 /**
  * الدخول بكود SMS — صاحب المشروع، 23/11/2026: «يدخل باش يبدأ المشروع متاعو ونطلبو منه اسمه ورقم التليفون،
@@ -16,6 +16,7 @@ import { CODE_DIGITS, CODE_MAX_ATTEMPTS, RESEND_SECONDS, SENDER_PATTERN, SMS_DEF
 
 const read = (file: string) => readFileSync(file, 'utf8')
 const SQL = read('supabase/migrations/20261220090000_code_sms.sql')
+const SECU = read('supabase/migrations/20261224090000_securite_sms.sql')
 const CODES = read('lib/phone-codes.ts')
 const LOGIN = read('lib/phone-login.ts')
 const ACTIONS = read('lib/actions/phone-code.ts')
@@ -56,21 +57,23 @@ describe('كلّ رسالة بالفلوس', () => {
     expect(CODES).toContain('if (!settings.enabled) return null')
   })
 
-  it('الحدود: دقيقة بين كودين، ثمّ الرقم، ثمّ الجهاز، ثمّ السقف اليومي', () => {
-    const none = { phoneLastSeconds: null, phoneHour: 0, phoneDay: 0, ipHour: 0, today: 0 }
-    expect(codeRefusal(none, SMS_DEFAULTS)).toBeNull()
-    expect(codeRefusal({ ...none, phoneLastSeconds: RESEND_SECONDS - 1, phoneHour: 1, phoneDay: 1 }, SMS_DEFAULTS)).toBe('code_wait')
-    expect(codeRefusal({ ...none, phoneLastSeconds: RESEND_SECONDS, phoneHour: 1, phoneDay: 1 }, SMS_DEFAULTS)).toBeNull()
-    expect(codeRefusal({ ...none, phoneLastSeconds: 600, phoneHour: SMS_DEFAULTS.per_phone_hour, phoneDay: 3 }, SMS_DEFAULTS)).toBe('code_too_many')
-    expect(codeRefusal({ ...none, phoneDay: SMS_DEFAULTS.per_phone_day }, SMS_DEFAULTS)).toBe('code_too_many')
-    expect(codeRefusal({ ...none, ipHour: SMS_DEFAULTS.per_ip_hour }, SMS_DEFAULTS)).toBe('code_too_many')
-    expect(codeRefusal({ ...none, today: SMS_DEFAULTS.daily_cap }, SMS_DEFAULTS)).toBe('code_cap')
-    // صفر في السقف: ما تخرج حتّى رسالة
-    expect(codeRefusal(none, { ...SMS_DEFAULTS, daily_cap: 0 })).toBe('code_cap')
-    // والسقف يسكّر الباب قبل ما يُطلب كود لن يخرج
+  it('الحدود: دقيقة بين كودين، ثمّ الرقم، ثمّ الجهاز، ثمّ السقف اليومي — في القاعدة، في نفس اللحظة', () => {
+    // الحساب في reserve_phone_code (السيكيوريتي، 24/11/2026)؛ هنا أجوبته وحدها
+    expect([...CODE_REFUSALS]).toEqual(['code_wait', 'code_too_many', 'code_cap'])
+    for (const r of CODE_REFUSALS) expect(isCodeRefusal(r)).toBe(true)
+    for (const bad of [null, '', 'code_send_failed', 'x']) expect(isCodeRefusal(bad)).toBe(false)
+    const reserve = SECU.slice(SECU.indexOf('create or replace function reserve_phone_code('), SECU.indexOf('create index if not exists phone_codes_created_idx'))
+    const order = ["return 'code_wait'", 'v_phone_hour >= p_per_phone_hour or v_phone_day >= p_per_phone_day', 'v_ip_hour >= p_per_ip_hour', "return 'code_cap'"].map((s) => reserve.indexOf(s))
+    expect(order.every((i) => i > 0)).toBe(true)
+    expect([...order].sort((a, b) => a - b)).toEqual(order)
+    expect(CODES).toContain('p_resend_seconds: RESEND_SECONDS,')
+    expect(RESEND_SECONDS).toBe(60)
+    // صفر في السقف: ما تخرج حتّى رسالة (count >= 0)
+    expect(reserve).toContain('if v_today >= p_daily_cap then')
+    // والسقف يسكّر الباب قبل ما يُطلب كود لن يخرج — بنفس العدّ: الأكواد المحجوزة في 24 ساعة
     expect(CODES).toContain("return (count ?? 0) < settings.daily_cap ? 'live' : null")
-    // الفاشلة لا تُحسب: ما خرج وحده
-    expect(CODES).toContain(".eq('status', 'sent').gte('created_at', dayAgo)")
+    expect(CODES).toContain("sb().from('phone_codes').select('id', { count: 'exact', head: true }).gte('created_at'")
+    expect(reserve).toContain("select count(*) into v_today from phone_codes where created_at >= now() - interval '1 day';")
   })
 
   it('اسم المرسل من الإعدادات: «MAZED» اليوم، واسم اللَّبنة كي يصادق عليه المزوّد', () => {
@@ -99,10 +102,11 @@ describe('الكود مفتاح حساب', () => {
     expect(SQL).not.toMatch(/\bcode text\b/)
     expect(CODES).toContain('code_hash: hashOf(id, code),')
     expect(CODES).toContain('timingSafeEqual(x, y)')
-    expect(CODES).toContain('pending.attempts >= CODE_MAX_ATTEMPTS')
+    expect(CODES).toContain("sb().rpc('claim_phone_code_attempt', { p_id: id, p_max: CODE_MAX_ATTEMPTS })")
+    expect(SECU).toContain('where id = p_id and used_at is null and expires_at > now() and attempts < p_max')
     expect(CODES).toContain(".update({ used_at: new Date().toISOString() }).eq('id', id).is('used_at', null)")
     // كود جديد يُبطل ما قبله لنفس الرقم
-    expect(CODES).toContain(".eq('phone', input.phone).is('used_at', null)")
+    expect(SECU).toContain('update phone_codes set used_at = now() where phone = p_phone and used_at is null;')
     // الجواب واحد: الشاشة لا تقول هل الكود خاطئ، منتهٍ، أو مستنفَد
     expect(ACTIONS.match(/'sms_code_invalid'/g)).toHaveLength(1)
   })
@@ -147,15 +151,17 @@ describe('الحساب من أوّل لحظة', () => {
     expect(FORM).toContain('{s.consent}')
   })
 
-  it('رقم جديد يُفتح له حساب وملفّ؛ ملفّ فتحته الإدارة يُربط؛ حساب موجود يدخل — ولا كلمة سرّ تتبدّل', () => {
+  it('رقم جديد يُفتح له حساب وملفّ؛ ملفّ فتحته الإدارة يُربط؛ حساب ثبت رقمه يدخل — وكلمة السرّ ما تتبدّل كان أوّل مرّة', () => {
     expect(LOGIN).toContain("password: randomBytes(32).toString('base64url')")
-    expect(LOGIN).toContain(".update({ user_id: userId }).eq('id', citizenId).is('user_id', null)")
-    expect(LOGIN).toContain(".insert({ user_id: userId, full_name: fullName, phone: input.phone, email: input.email, created_by: userId })")
+    expect(LOGIN).toContain(".update({ user_id: userId, phone_verified_at: new Date().toISOString() }).eq('id', citizenId).is('user_id', null)")
+    expect(LOGIN).toContain(".insert({ user_id: userId, full_name: fullName, phone: input.phone, email: input.email, created_by: userId, phone_verified_at: new Date().toISOString() })")
     expect(LOGIN).toContain("if (!profile || profile.kind !== 'citizen' || profile.status !== 'active') return { ok: false, error: 'suspended' }")
     // الجلسة على عميل الجلسة، برمز يولّده الخادم لحسابه هو
     expect(LOGIN).toContain("sb().auth.admin.generateLink({ type: 'magiclink', email: phoneAlias(input.phone) })")
     expect(LOGIN).toContain('const client = await authClient()')
-    expect(LOGIN).not.toContain('updateUserById')
+    // كلمة السرّ تتبدّل في موضع واحد: أوّل مرّة يثبت الرقم على حساب موجود (tests/securite-sms.test.ts)
+    expect(LOGIN.match(/updateUserById/g)).toHaveLength(1)
+    expect(LOGIN).toContain('if (!existing?.phone_verified_at && citizenId) {')
     // الولاية ما عادش واجبة عند فتح الملفّ: تُسأل وقت «ابعثلنا»
     expect(SQL).toContain('alter table citizens alter column governorate_code drop not null;')
   })

@@ -25,7 +25,7 @@ describe('1. استرجاع كلمة السرّ: الإيميل اللي يتس�
     expect(SQL).toContain('alter table account_codes add column if not exists sent_to text')
     expect(SQL).toContain('char_length(sent_to) <= 254')
     expect(CODES).toContain('created_by: actorId, sent_to: sentTo')
-    expect(CODES).toContain("sentTo: (row.sent_to as string | null) ?? null")
+    expect(CODES).toContain('sentTo: row.claimed_sent_to ?? null')
     expect(read('lib/reset-flow.ts')).toContain("issueCode(citizen.id, 'reset', actorId, EMAIL_CODE_TTL_MINUTES, to)")
   })
 
