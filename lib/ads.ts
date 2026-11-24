@@ -3,7 +3,8 @@
  * وخلّق لنا مساحات إشهارية، على خاطر مش نبيعوها للعباد احنا زادة» (صاحب المشروع، 19/11/2026).
  *
  * مساحتان: «الواجهة الكبيرة» (بطاقات كبيرة بصور المنتجات في الصفحة الأولى) و«الشريط الدوّار»
- * (تحت الرأس في كلّ صفحة عمومية). ما يظهر يُقرأ من النظرة `ad_showcase` وحدها.
+ * (تحت الرأس في كلّ صفحة عمومية — مخبّى منذ 24/11/2026، `BANNER_STRIP_VISIBLE`). ما يظهر يُقرأ من النظرة
+ * `ad_showcase` وحدها.
  * إعلان التجربة يحمل علامته ويُكتب عليه «تجربة» أينما ظهر: «تيست واضح، اكتب عليهم تيست».
  */
 
@@ -11,6 +12,17 @@
 export const AD_SPACES = ['vitrine', 'bandeau'] as const
 export type AdSpaceCode = (typeof AD_SPACES)[number]
 export const isAdSpace = (v: string): v is AdSpaceCode => (AD_SPACES as readonly string[]).includes(v)
+
+/**
+ * الشريط الدوّار تحت الرأس مخبّى بكلمة صاحب المشروع (24/11/2026: «البانيير ببليسيتير نحّيوه، في بالي ماهوش
+ * حلو، مش مزيان»). لا يُمحى شيء: المكوّن (`components/BannerStrip.tsx`)، المساحة `bandeau` وإعلاناتها، وجمل
+ * الشركاء باقية كما هي في القاعدة؛ هذا المفتاح وحده يُخفي الشريط من الصفحات، مساحتَه من «أعلن معنا» ومن الإدارة،
+ * وجملة البانيير من فضاء الشريك. «الواجهة الكبيرة» في الصفحة الأولى لم يُمسّ بها.
+ */
+export const BANNER_STRIP_VISIBLE: boolean = false
+
+/** المساحة تُعرض وتُباع؟ «الشريط الدوّار» لا، ما دام مخبّى */
+export const isSpaceShown = (code: string): boolean => code !== 'bandeau' || BANNER_STRIP_VISIBLE
 
 export const AD_REQUEST_STATUSES = ['new', 'contacted', 'closed'] as const
 export type AdRequestStatus = (typeof AD_REQUEST_STATUSES)[number]

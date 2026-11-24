@@ -1,4 +1,4 @@
-import type { AdSpaceCode } from '@/lib/ads'
+import { BANNER_STRIP_VISIBLE, type AdSpaceCode } from '@/lib/ads'
 
 /**
  * «أين يظهر إعلانك» — مصغَّر للصفحة الأولى (رأس، شريط، واجهة، بطاقات، أسفل) والمساحة المعنيّة
@@ -30,10 +30,12 @@ export default function AdPlacement({ code }: { code: AdSpaceCode | string }) {
             <span className="h-1 w-4 rounded-full bg-line-strong" />
           </span>
         </div>
-        {/* الشريط الدوّار: تحت الرأس، في كلّ الصفحات */}
-        <div className={`flex h-3 items-center gap-1 rounded-sm px-1 ${strip ? on : off}`}>
-          {strip && [0, 1, 2, 3, 4].map((i) => <span key={i} className="h-1 flex-1 rounded-full bg-white/80" />)}
-        </div>
+        {/* الشريط الدوّار: تحت الرأس، في كلّ الصفحات — يُرسم ما دام ظاهراً في الموقع */}
+        {BANNER_STRIP_VISIBLE && (
+          <div className={`flex h-3 items-center gap-1 rounded-sm px-1 ${strip ? on : off}`}>
+            {strip && [0, 1, 2, 3, 4].map((i) => <span key={i} className="h-1 flex-1 rounded-full bg-white/80" />)}
+          </div>
+        )}
         {/* الواجهة الأولى: عنوان وصورة */}
         <div className="grid grid-cols-2 gap-1.5 py-0.5">
           <div className="grid content-center gap-1">

@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { createAdAction, saveAdSpaceAction, setAdActiveAction, setAdRequestStatusAction } from '@/lib/actions/ads'
 import { getAdRequests, getAdSpaces, getAds, getShownAds } from '@/lib/ad-queries'
-import { AD_REQUEST_STATUSES, isAdRequestStatus, isAdSpace } from '@/lib/ads'
+import { AD_REQUEST_STATUSES, isAdRequestStatus, isAdSpace, isSpaceShown } from '@/lib/ads'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, ltr } from '@/lib/format'
 import { todayIso } from '@/lib/form'
@@ -29,6 +29,8 @@ export default async function AdsAdminPage({ params, searchParams }: { params: P
   const canManage = session.permissions.has('suppliers.manage')
   const [spaces, ads, shown, requests] = await Promise.all([getAdSpaces(false), getAds(), getShownAds(), getAdRequests()])
   const shownIds = new Set(shown.map((x) => x.id))
+  // ما يُعرض للإنشاء وللتسعير: المساحات الظاهرة في الموقع (الشريط الدوّار مخبّى منذ 24/11/2026)
+  const offered = spaces.filter((s) => isSpaceShown(s.code))
   const spaceName = (code: string | null) => (code && isAdSpace(code) ? nameOf(locale, spaces.find((s) => s.code === code)) : '—')
   const tone = { new: 'gold', contacted: 'blue', closed: 'gray' } as const
 
@@ -142,7 +144,7 @@ export default async function AdsAdminPage({ params, searchParams }: { params: P
                   <input type="hidden" name="locale" value={locale} />
                   <Field label={a.space}>
                     <select id="na-space" name="space_code" required defaultValue="vitrine" className={inputCls}>
-                      {spaces.map((s) => (
+                      {offered.map((s) => (
                         <option key={s.code} value={s.code}>
                           {nameOf(locale, s)}
                         </option>
@@ -188,7 +190,7 @@ export default async function AdsAdminPage({ params, searchParams }: { params: P
         <div id="espaces" className="scroll-mt-4">
           <Card title={a.spacesTitle} hint={a.priceHint}>
             <div className="grid gap-4 lg:grid-cols-2">
-              {spaces.map((s) => (
+              {offered.map((s) => (
                 <form key={s.code} action={saveAdSpaceAction} className="grid content-start gap-3 rounded-xl border border-line p-4">
                   <input type="hidden" name="locale" value={locale} />
                   <input type="hidden" name="code" value={s.code} />

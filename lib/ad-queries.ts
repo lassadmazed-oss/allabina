@@ -1,6 +1,6 @@
 import 'server-only'
 import { cache } from 'react'
-import { isAdSpace, type AdSpace, type ShownAd } from '@/lib/ads'
+import { isAdSpace, isSpaceShown, type AdSpace, type ShownAd } from '@/lib/ads'
 import { coversOf } from '@/lib/choice-queries'
 import { getBanners } from '@/lib/partner-queries'
 import { sb } from '@/lib/supabase'
@@ -16,13 +16,15 @@ export const getAdSpaces = cache(async (activeOnly = true): Promise<AdSpace[]> =
   let query = sb().from('ad_spaces').select('code, name_ar, name_fr, summary_ar, summary_fr, monthly_price, is_active, sort').order('sort')
   if (activeOnly) query = query.eq('is_active', true)
   const { data } = await query
-  return ((data ?? []) as AdSpace[]).filter((s) => isAdSpace(s.code)).map((s) => ({ ...s, monthly_price: num(s.monthly_price) }))
+  // للعموم: المساحة المخبّاة (الشريط الدوّار، 24/11/2026) كغير المفعَّلة. للإدارة: الكلّ، لتُسمّى إعلاناتها القديمة
+  return ((data ?? []) as AdSpace[]).filter((s) => isAdSpace(s.code) && (!activeOnly || isSpaceShown(s.code))).map((s) => ({ ...s, monthly_price: num(s.monthly_price) }))
 })
 
 /** كلّ الإعلانات الظاهرة اليوم، بترتيبها */
 export const getShownAds = cache(async (): Promise<ShownAd[]> => {
   const { data } = await sb().from('ad_showcase').select('id, ref, space_code, advertiser_name, title, subtitle, link_url, is_test, partner_ref').order('sort').order('created_at').limit(60)
-  return (data ?? []) as ShownAd[]
+  // إعلان في مساحة مخبّاة لا يظهر في مكان: لا يُحسب ظاهراً (لوحة الإشهار تقول الحقيقة)
+  return ((data ?? []) as ShownAd[]).filter((x) => isSpaceShown(x.space_code))
 })
 
 /** منتَج شريك يدور في الواجهة: «اللي عندو برودوي زادة يبدا يدور» */

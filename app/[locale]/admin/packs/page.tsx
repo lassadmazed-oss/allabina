@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { COMPANY } from '@/lib/company'
 import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
 import { createPackAction, decideBannerSloganAction, savePackAction, savePackSettingsAction, sendTestEmailAction } from '@/lib/actions/partners'
+import { BANNER_STRIP_VISIBLE } from '@/lib/ads'
 import { emailReady, getOutbox } from '@/lib/emails'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatQuantity, ltr } from '@/lib/format'
@@ -164,8 +165,8 @@ export default async function PacksAdminPage({
       <Flash ok={sp.ok} err={sp.err} t={t} />
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
-        {/* جمل البانيير الإشهاري: لا تظهر في الشريط قبل مصادقة الفريق */}
-        {slogans.length > 0 && (
+        {/* جمل البانيير الإشهاري: لا تظهر في الشريط قبل مصادقة الفريق. والشريط مخبّى (24/11/2026): لا شيء يُصادَق عليه */}
+        {BANNER_STRIP_VISIBLE && slogans.length > 0 && (
           <div id="bannieres" className="scroll-mt-4">
             <Card title={p.slogansTitle}>
               <ul className="grid gap-2">

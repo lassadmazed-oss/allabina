@@ -5,6 +5,7 @@ import BannerStrip from '@/components/BannerStrip'
 import { BrandMark } from '@/components/Brand'
 import Icon, { type IconName } from '@/components/Icon'
 import { logoutAction } from '@/lib/actions/auth'
+import { BANNER_STRIP_VISIBLE } from '@/lib/ads'
 import { homeOf, type Session } from '@/lib/auth'
 import { countMyChoices } from '@/lib/board-queries'
 import { readBasket } from '@/lib/visitor-basket'
@@ -189,8 +190,9 @@ export default async function PublicHeader({
         </div>
       </header>
 
-      {/* «بانيير إشهاري، ديما موجود، رولون»: تحت الرأس في كلّ صفحة عمومية. بلا بانيير بعد، الدعوة تظهر في الأولى والدليل والباكات */}
-      <BannerStrip locale={locale} t={t} invite={path === '' || path === '/partenaires' || path === '/packs' || path === '/publicite'} />
+      {/* «بانيير إشهاري، ديما موجود، رولون» (19/11) — ثمّ «نحّيوه، ماهوش حلو» (24/11/2026): مخبّى بمفتاحه، لا يُمحى.
+          كان تحت الرأس في كلّ صفحة عمومية؛ وبلا بانيير، الدعوة تظهر في الأولى والدليل والباكات */}
+      {BANNER_STRIP_VISIBLE && <BannerStrip locale={locale} t={t} invite={path === '' || path === '/partenaires' || path === '/packs' || path === '/publicite'} />}
 
       {/* ورقة القائمة: من دخل يجد فضاءه وخروجه، ومن لم يدخل يجد الدخول والتسجيل — ثمّ كلّ الصفحات */}
       <Sheet id={PUBLIC_MENU} title={a.menu} closeLabel={a.close}>
