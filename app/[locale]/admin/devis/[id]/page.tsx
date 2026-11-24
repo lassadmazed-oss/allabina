@@ -196,11 +196,12 @@ export default async function EstimatePage({
                 [
                   [t.projects.type, nameOf(locale, project.project_types)],
                   [t.projects.governorate, nameOf(locale, project.governorates)],
-                  [t.projects.level, nameOf(locale, project.finishing_levels)],
-                  [t.projects.area, `${formatNumber(project.built_area_m2, Number.isInteger(project.built_area_m2) ? 0 : 2)} ${t.projects.squareMeters}`],
-                  [t.projects.floors, formatNumber(project.floors)],
-                  [t.projects.dwellings, formatNumber(project.dwellings)],
-                ] as const
+                  // تفاصيل البناء تُكتب متى وُجدت: ديفي سورٍ لا «طوابق» فيه
+                  ...(project.finishing_levels ? [[t.projects.level, nameOf(locale, project.finishing_levels)]] : []),
+                  ...(project.built_area_m2 !== null ? [[t.projects.area, `${formatNumber(project.built_area_m2, Number.isInteger(project.built_area_m2) ? 0 : 2)} ${t.projects.squareMeters}`]] : []),
+                  ...(project.floors !== null ? [[t.projects.floors, formatNumber(project.floors)]] : []),
+                  ...(project.dwellings !== null ? [[t.projects.dwellings, formatNumber(project.dwellings)]] : []),
+                ] as string[][]
               ).map(([label, value]) => (
                 <div key={label}>
                   <dt className="text-xs text-muted">{label}</dt>
@@ -260,7 +261,7 @@ export default async function EstimatePage({
             reserveRate={version.reserve_rate}
             marginRate={version.margin_rate}
             choiceMarginRate={version.choice_margin_rate}
-            areaM2={project.built_area_m2}
+            areaM2={project.built_area_m2 ?? 0}
             locale={locale}
             t={t}
           />

@@ -17,14 +17,12 @@ type Row = {
   id: string
   ref: string
   name: string
-  built_area_m2: number
-  floors: number
-  dwellings: number
+  client_name: string | null
+  built_area_m2: number | null
   status: string
   created_at: string
   project_types: Named | null
   governorates: Named | null
-  finishing_levels: Named | null
   lead: { full_name: string } | null
 }
 
@@ -48,9 +46,9 @@ export default async function ProjectsPage({
   let query = sb()
     .from('projects')
     .select(
-      'id, ref, name, built_area_m2, floors, dwellings, status, created_at, project_types(name_ar, name_fr), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), lead:users!projects_technical_lead_id_fkey(full_name)'
+      'id, ref, name, client_name, built_area_m2, status, created_at, project_types(name_ar, name_fr), governorates(name_ar, name_fr), lead:users!projects_technical_lead_id_fkey(full_name)'
     )
-  if (q) query = query.or(`name.ilike.%${q}%,ref.ilike.%${q}%`)
+  if (q) query = query.or(`name.ilike.%${q}%,ref.ilike.%${q}%,client_name.ilike.%${q}%`)
   if (status) query = query.eq('status', status)
   else query = query.neq('status', 'archived')
 
@@ -102,7 +100,6 @@ export default async function ProjectsPage({
                   <th className={thCls}>{t.projects.type}</th>
                   <th className={thCls}>{t.projects.governorate}</th>
                   <th className={thCls}>{t.projects.area}</th>
-                  <th className={thCls}>{t.projects.level}</th>
                   <th className={thCls}>{t.projects.lead}</th>
                   <th className={thCls}>{t.common.status}</th>
                   <th className={thCls}>{t.projects.createdAt}</th>
@@ -116,13 +113,14 @@ export default async function ProjectsPage({
                       <Link href={`${base}/${p.id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
                         {p.name}
                       </Link>
+                      {/* الحريف تحت اسم المشروع، متى لم يكن الاسمُ اسمَه */}
+                      {p.client_name && !p.name.includes(p.client_name) && <span className="block text-xs text-muted">{p.client_name}</span>}
                     </td>
                     <td className={`${tdCls} text-muted`}>{nameOf(locale, p.project_types)}</td>
                     <td className={`${tdCls} text-muted`}>{nameOf(locale, p.governorates)}</td>
                     <td className={`${tdCls} num`}>
-                      {formatNumber(Number(p.built_area_m2), Number.isInteger(Number(p.built_area_m2)) ? 0 : 2)} {t.projects.squareMeters}
+                      {p.built_area_m2 === null ? <span className="text-faint">—</span> : <>{formatNumber(Number(p.built_area_m2), Number.isInteger(Number(p.built_area_m2)) ? 0 : 2)} {t.projects.squareMeters}</>}
                     </td>
-                    <td className={`${tdCls} text-muted`}>{nameOf(locale, p.finishing_levels)}</td>
                     <td className={`${tdCls} text-muted`}>{p.lead?.full_name ?? '—'}</td>
                     <td className={tdCls}>
                       <ProjectStatusPill status={p.status} t={t} />

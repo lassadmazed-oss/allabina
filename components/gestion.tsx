@@ -102,6 +102,7 @@ export function ProjectDocuments({
   back,
   link = {},
   kinds = DOCUMENT_KINDS,
+  idPrefix = 'pdoc',
 }: {
   docs: ProjectDoc[]
   locale: Locale
@@ -111,6 +112,8 @@ export function ProjectDocuments({
   back: string
   link?: { request_id?: string; order_id?: string }
   kinds?: readonly string[]
+  /** بادئة معرّفات الخانات: صفحةٌ فيها نموذجان (وثائق البطاقة، والبلانات) لا تكرّر معرّفاً */
+  idPrefix?: string
 }) {
   const kindName = (k: string) => (t.purchases.documentKinds as Record<string, string>)[k] ?? k
   return (
@@ -140,7 +143,7 @@ export function ProjectDocuments({
           {link.request_id && <input type="hidden" name="request_id" value={link.request_id} />}
           {link.order_id && <input type="hidden" name="order_id" value={link.order_id} />}
           <Field label={t.purchases.documentKind}>
-            <select id="pdoc-kind" name="kind" defaultValue={kinds[0]} className={inputCls}>
+            <select id={`${idPrefix}-kind`} name="kind" defaultValue={kinds[0]} className={inputCls}>
               {kinds.map((k) => (
                 <option key={k} value={k}>
                   {kindName(k)}
@@ -149,10 +152,10 @@ export function ProjectDocuments({
             </select>
           </Field>
           <Field label={t.materials.documentTitle} optional={t.common.optional}>
-            <input id="pdoc-title" name="title" maxLength={120} className={inputCls} />
+            <input id={`${idPrefix}-title`} name="title" maxLength={120} className={inputCls} />
           </Field>
           <Field label={t.common.file}>
-            <input id="pdoc-file" type="file" name="file" required accept="application/pdf,image/jpeg,image/png" className={fileCls} />
+            <input id={`${idPrefix}-file`} type="file" name="file" required accept="application/pdf,image/jpeg,image/png" className={fileCls} />
           </Field>
           <button type="submit" className={btnGhost}>
             {t.purchases.addDocument}

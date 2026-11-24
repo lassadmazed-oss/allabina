@@ -30,8 +30,8 @@ const NEVER_PATHS = ['/interdit']
 /** صفحات بلا رأس ولا هيكل: فلاشها يُرسم فوقها وحده (components/BackArrow.tsx، `BareBack`) */
 export const BARE_PATHS = [...AUTH_PATHS, ...NEVER_PATHS]
 
-/** نماذج تنتهي بصفحة أخرى: «مطلب جديد»، «مشروع جديد»، «كمّل ملفّك» … بعد نجاحها لا يُرجَع إليها */
-const FORM_ENDINGS = ['nouveau', 'nouvelle', 'complement']
+/** نماذج تنتهي بصفحة أخرى: «مطلب جديد»، «مشروع جديد»، «كمّل ملفّك»، «عدّل البطاقة» … بعد نجاحها لا يُرجَع إليها */
+const FORM_ENDINGS = ['nouveau', 'nouvelle', 'complement', 'modifier']
 
 /**
  * مسارات ليست صفحات (مجلّد بلا صفحة): «/citoyen/demandes» مثلاً. الصعود إلى الأمّ يتخطّاها.

@@ -90,8 +90,9 @@ export type SiteProject = {
   ref: string
   name: string
   status: string
-  built_area_m2: number
-  floors: number
+  /** اختياريان: سورٌ لا مساحة مبنية له ولا طوابق */
+  built_area_m2: number | null
+  floors: number | null
   planned_start: string | null
   planned_end: string | null
   created_at: string
@@ -109,7 +110,7 @@ export async function getSiteProject(projectId: string): Promise<SiteProject | n
     .maybeSingle()
   if (!data) return null
   const row = data as unknown as SiteProject
-  return { ...row, built_area_m2: Number(row.built_area_m2) }
+  return { ...row, built_area_m2: row.built_area_m2 === null ? null : Number(row.built_area_m2) }
 }
 
 export async function getPhaseRows(projectId: string): Promise<PhaseRow[]> {
@@ -360,7 +361,7 @@ export async function getStory(projectId: string): Promise<Story | null> {
 
 export type PublicStory = Story & { project: Pick<SiteProject, 'built_area_m2' | 'floors' | 'project_types' | 'governorates'>; cover: string | null; photos: number }
 
-type StoryJoin = Story & { projects: { built_area_m2: number; floors: number; project_types: Named | null; governorates: Named | null } | null }
+type StoryJoin = Story & { projects: { built_area_m2: number | null; floors: number | null; project_types: Named | null; governorates: Named | null } | null }
 
 /**
  * ما يُعرض للعموم من مشروعٍ منشورة قصّته: العنوان المكتوب للقصّة، نوع البناء، مساحته،
@@ -393,8 +394,9 @@ async function withCover(rows: StoryJoin[]): Promise<PublicStory[]> {
       status: r.status,
       published_at: r.published_at,
       project: {
-        built_area_m2: Number(r.projects?.built_area_m2 ?? 0),
-        floors: Number(r.projects?.floors ?? 1),
+        // ما لم يُكتب لا يُخترع: لا «صفر متر» ولا «طابق واحد» لسور
+        built_area_m2: r.projects?.built_area_m2 == null ? null : Number(r.projects.built_area_m2),
+        floors: r.projects?.floors == null ? null : Number(r.projects.floors),
         project_types: r.projects?.project_types ?? null,
         governorates: r.projects?.governorates ?? null,
       },

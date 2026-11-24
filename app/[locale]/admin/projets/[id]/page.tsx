@@ -1,8 +1,9 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { ProjectDocuments } from '@/components/gestion'
 import MetresCard from '@/components/MetresCard'
-import ProjectForm from '@/components/ProjectForm'
+import { ContractCard, InstallmentsCard, ProjectFacts } from '@/components/ProjectCard'
 import { ProjectPhases, ProjectPurchases, type Phase, type PhaseProgress, type RequestLine } from '@/components/ProjectTracking'
 import { EstimateStatusPill, ProjectStatusPill } from '@/components/status'
 import { Card, Empty, Field, Flash, PageHeader, btnGhost, btnPrimary, inputCls, tdCls, thCls } from '@/components/ui'
@@ -11,18 +12,21 @@ import { setProjectStatusAction } from '@/lib/actions/projects'
 import { requireStaff } from '@/lib/auth'
 import { PROJECT_STATUSES } from '@/lib/estimate-rules'
 import { getLots } from '@/lib/estimates'
-import { formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
+import { formatDate, formatMoney, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
+import { getProjectDocuments } from '@/lib/gestion'
 import { getDict, toLocale } from '@/lib/i18n'
-import { getActiveStaff, getFinishingLevels, getProjectTypes } from '@/lib/project-queries'
-import { getConstructionMethods } from '@/lib/construction-queries'
-import { getGovernorates } from '@/lib/queries'
+import { PROJECT_CARD_DOCUMENTS, contractAmounts } from '@/lib/project-card'
+import { getActiveStaff, getInstallments, getProjectClient } from '@/lib/project-queries'
+import { getSiteAccess } from '@/lib/site-queries'
 import { sb } from '@/lib/supabase'
 
 // عنوان القسم، لا اسم المشروع: العنوان يُحسب قبل فحص الصلاحية
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).projects.title }
 }
+
+type Named = { name_ar: string; name_fr: string }
 
 type VersionLine = {
   id: string
@@ -36,6 +40,10 @@ type VersionLine = {
   created_at: string
 }
 
+/**
+ * صفحة المشروع = بطاقته (24/11/2026): ما هو، لمن، أين ومتى؛ ثمّ عقده وأقساطه ووثائقه، ثمّ متابعته
+ * وشراءاته وديفياته. التعديل في شاشته («عدّل البطاقة»)، لا في هذه الصفحة.
+ */
 export default async function ProjectPage({
   params,
   searchParams,
@@ -53,15 +61,17 @@ export default async function ProjectPage({
 
   const base = `/${locale}/admin/projets`
   const canManage = has('projects.manage')
-  // الديفيات ومبالغها لمن يحقّ له الاطّلاع عليها وحده
+  // الديفيات ومبالغها — ومعها مبلغ العقد وأقساطه — لمن يحقّ له الاطّلاع عليها وحده
   const canSeeEstimates = has('estimates.read')
+  // وثائق المشروع تُفتح بصلاحية الشراءات أو الميزانية (app/api/files)
+  const canSeeDocuments = has('purchases.read') || has('budgets.read')
 
-  const [{ data: project }, types, levels, governorates, staff, { data: estimateData }, { data: phaseData }, { data: progressData }, { data: requestData }, lots] = await Promise.all([
-    sb().from('projects').select('*').eq('id', id).maybeSingle(),
-    getProjectTypes(),
-    getFinishingLevels(),
-    getGovernorates(),
-    getActiveStaff(),
+  const [{ data: project }, { data: estimateData }, { data: phaseData }, { data: progressData }, { data: requestData }, lots, staff] = await Promise.all([
+    sb()
+      .from('projects')
+      .select('*, project_types(name_ar, name_fr), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), construction_methods(name_ar, name_fr), lead:users!projects_technical_lead_id_fkey(full_name)')
+      .eq('id', id)
+      .maybeSingle(),
     canSeeEstimates
       ? sb()
           .from('estimate_version_overview')
@@ -76,6 +86,7 @@ export default async function ProjectPage({
       ? sb().from('purchase_requests').select('id, ref, reason, status, estimated_amount, created_at').eq('project_id', id).order('created_at', { ascending: false }).limit(50)
       : Promise.resolve({ data: [] }),
     getLots(),
+    getActiveStaff(),
   ])
   if (!project) notFound()
   const phases = (phaseData ?? []) as Phase[]
@@ -85,30 +96,32 @@ export default async function ProjectPage({
   const versions = (estimateData ?? []) as VersionLine[]
   const status = project.status as string
   // المسؤول التقني الحالي يبقى في القائمة ولو أُوقف حسابه
-  const lead = staff.some((u) => u.id === project.technical_lead_id)
-    ? staff
-    : [...staff, { id: project.technical_lead_id as string, full_name: '—' }]
+  const lead = staff.some((u) => u.id === project.technical_lead_id) ? staff : [...staff, { id: project.technical_lead_id as string, full_name: '—' }]
+
+  const contract = canSeeEstimates
+    ? contractAmounts({ amount: project.contract_amount === null ? null : Number(project.contract_amount), mode: project.contract_tax_mode as string, vatRate: Number(project.contract_vat_rate) })
+    : null
+  const [client, installments, documents, siteAccess] = await Promise.all([
+    getProjectClient({ id, client_name: project.client_name as string | null, client_phone: project.client_phone as string | null }, has('citizens.read')),
+    canSeeEstimates ? getInstallments(id) : Promise.resolve([]),
+    canSeeDocuments ? getProjectDocuments({ project_id: id }) : Promise.resolve([]),
+    getSiteAccess(session, id),
+  ])
+  // وثائق البطاقة: ما عُلّق على المشروع نفسه (العقد، ديفي الحريف…)، لا على مطلب شراء أو طلبية أو مصروف.
+  // البلانات في بطاقتها أسفل الصفحة («من البلان إلى الديفي»).
+  const cardDocuments = documents.filter((d) => !d.request_id && !d.order_id && !d.expense_id && d.kind !== 'plan')
+  const canPlanPayments = (canManage || has('budgets.manage')) && status !== 'archived'
+  const area = project.built_area_m2 === null ? null : Number(project.built_area_m2)
 
   return (
     <>
-      <PageHeader
-        title={project.name}
-        lede={`${project.ref} · ${t.projects.createdAt}: ${formatDate(project.created_at)}`}
-      />
+      <PageHeader title={project.name} lede={`${project.ref} · ${t.projects.createdAt}: ${formatDate(project.created_at)}`} />
       <Flash ok={sp.ok} err={sp.err} t={t} />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <ProjectStatusPill status={status} t={t} />
-        <span className="num text-sm text-muted">
-          {formatNumber(Number(project.built_area_m2), Number.isInteger(Number(project.built_area_m2)) ? 0 : 2)} {t.projects.squareMeters}
-        </span>
-        {has('budgets.read') && (
-          <Link href={`${base}/${id}/budget`} className={`${btnPrimary} ms-auto`}>
-            {t.projects.budgetLink}
-          </Link>
-        )}
         {canManage && (
-          <form action={setProjectStatusAction} className="flex flex-wrap items-center gap-2">
+          <form action={setProjectStatusAction} className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:flex-nowrap">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="id" value={id} />
             <select id="prj-status" name="to" defaultValue={status} aria-label={t.common.status} className={`${inputCls} w-44`}>
@@ -123,21 +136,68 @@ export default async function ProjectPage({
             </button>
           </form>
         )}
+        <div id="project-links" className="ms-auto flex flex-wrap items-center gap-2">
+          {canManage && (
+            <Link href={`${base}/${id}/modifier`} className={btnGhost}>
+              {t.projects.editCard}
+            </Link>
+          )}
+          {siteAccess && status !== 'archived' && (
+            <Link href={`/${locale}/admin/chantiers/${id}`} className={btnGhost}>
+              {t.projects.siteLink}
+            </Link>
+          )}
+          {has('budgets.read') && (
+            <Link href={`${base}/${id}/budget`} className={btnPrimary}>
+              {t.projects.budgetLink}
+            </Link>
+          )}
+        </div>
       </div>
 
-      <Card title={t.projects.identity}>
-        <ProjectForm
-          locale={locale}
-          t={t}
-          types={types}
-          levels={levels}
-          methods={await getConstructionMethods(false)}
-          governorates={governorates}
-          staff={lead}
-          values={{ ...project, built_area_m2: Number(project.built_area_m2) }}
-          readOnly={!canManage}
-        />
-      </Card>
+      <ProjectFacts
+        project={{
+          address: project.address as string | null,
+          built_area_m2: area,
+          floors: project.floors as number | null,
+          dwellings: project.dwellings as number | null,
+          land_reference: project.land_reference as string | null,
+          planned_start: project.planned_start as string | null,
+          planned_end: project.planned_end as string | null,
+          notes: project.notes as string | null,
+        }}
+        type={project.project_types as unknown as Named | null}
+        governorate={project.governorates as unknown as Named | null}
+        level={project.finishing_levels as unknown as Named | null}
+        method={project.construction_methods as unknown as Named | null}
+        lead={(project.lead as unknown as { full_name: string } | null)?.full_name ?? '—'}
+        client={client}
+        locale={locale}
+        t={t}
+      />
+
+      {canSeeEstimates && (
+        <>
+          <ContractCard
+            contract={contract}
+            vatRate={Number(project.contract_vat_rate)}
+            signedOn={project.contract_signed_on as string | null}
+            contractRef={project.contract_ref as string | null}
+            editHref={canManage ? `${base}/${id}/modifier` : null}
+            locale={locale}
+            t={t}
+          />
+          <InstallmentsCard projectId={id} rows={installments} contractTtc={contract?.ttc ?? null} phases={phases} canManage={canPlanPayments} locale={locale} t={t} />
+        </>
+      )}
+
+      {canSeeDocuments && (
+        <Card title={t.projects.documents} hint={t.projects.documentsHint} className="mt-5">
+          <div id="documents" className="scroll-mt-4">
+            <ProjectDocuments docs={cardDocuments} locale={locale} t={t} canAdd={has('purchases.read') && status !== 'archived'} projectId={id} back={`${base}/${id}#documents`} kinds={PROJECT_CARD_DOCUMENTS} idPrefix="cdoc" />
+          </div>
+        </Card>
+      )}
 
       <ProjectPhases locale={locale} t={t} projectId={id} phases={phases} rows={progress} staff={lead} canManage={canManage} />
 

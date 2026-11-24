@@ -19,7 +19,7 @@ export default function StoryCard({ story, locale, t }: { story: PublicStory; lo
         <span className="display text-lg font-bold text-brand group-hover:underline">{title}</span>
         <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
           <span>{nameOf(locale, story.project.project_types)}</span>
-          {area > 0 && (
+          {area !== null && area > 0 && (
             <span>
               <span className="num">{formatNumber(area, Number.isInteger(area) ? 0 : 2)}</span> {t.projects.squareMeters}
             </span>

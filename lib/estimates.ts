@@ -46,9 +46,10 @@ export type ProjectRow = {
   name: string
   address: string | null
   governorate_code: string
-  built_area_m2: number
-  floors: number
-  dwellings: number
+  /** تفاصيل البناء اختيارية (بطاقة المشروع، 24/11/2026): سورٌ لا مساحة مبنية له ولا طوابق */
+  built_area_m2: number | null
+  floors: number | null
+  dwellings: number | null
   status: string
   project_types: { name_ar: string; name_fr: string } | null
   governorates: { name_ar: string; name_fr: string } | null
@@ -195,7 +196,7 @@ export async function loadVersion(versionId: string): Promise<LoadedVersion | nu
       total: numOrNull(v.total),
     },
     estimate,
-    project: { ...project, built_area_m2: num(project.built_area_m2) },
+    project: { ...project, built_area_m2: numOrNull(project.built_area_m2) },
     items,
     lots,
     siblings: ((siblingData ?? []) as LoadedVersion['siblings']).map((s) => ({ ...s, total: numOrNull(s.total) })),

@@ -41,17 +41,22 @@ export default function EstimateDocument({
   const pick = (ar: string, fr: string) => String((locale === 'fr' ? snap?.[fr] : snap?.[ar]) ?? '')
 
   // المصادَق عليه: المشروع كما كان يوم المصادقة. غيره: المشروع كما هو اليوم.
-  const area = snap ? Number(snap.built_area_m2) : project.built_area_m2
+  // تفاصيل البناء اختيارية (بطاقة المشروع، 24/11/2026): ما لم يُكتب لا يُعرض — ديفي سورٍ لا «طوابق» فيه
+  const snapNumber = (key: string): number | null => (snap?.[key] === null || snap?.[key] === undefined ? null : Number(snap[key]))
+  const area = snap ? snapNumber('built_area_m2') : project.built_area_m2
+  const floors = snap ? snapNumber('floors') : project.floors
+  const dwellings = snap ? snapNumber('dwellings') : project.dwellings
+  const level = snap ? pick('level_ar', 'level_fr') : project.finishing_levels ? nameOf(locale, project.finishing_levels) : ''
   const info: [string, string][] = [
     [t.projects.name, snap ? String(snap.name) : project.name],
     [t.projects.ref, ltr(snap ? String(snap.ref) : project.ref)],
     [t.projects.type, snap ? pick('type_ar', 'type_fr') : nameOf(locale, project.project_types)],
     [t.projects.governorate, snap ? pick('governorate_ar', 'governorate_fr') : nameOf(locale, project.governorates)],
-    [t.projects.area, `${formatNumber(area, Number.isInteger(area) ? 0 : 2)} ${t.projects.squareMeters}`],
-    [t.projects.floors, formatNumber(snap ? Number(snap.floors) : project.floors)],
-    [t.projects.dwellings, formatNumber(snap ? Number(snap.dwellings) : project.dwellings)],
-    [t.projects.level, snap ? pick('level_ar', 'level_fr') : nameOf(locale, project.finishing_levels)],
   ]
+  if (area !== null) info.push([t.projects.area, `${formatNumber(area, Number.isInteger(area) ? 0 : 2)} ${t.projects.squareMeters}`])
+  if (floors !== null) info.push([t.projects.floors, formatNumber(floors)])
+  if (dwellings !== null) info.push([t.projects.dwellings, formatNumber(dwellings)])
+  if (level) info.push([t.projects.level, level])
   if (team) info.push([t.projects.lead, snap ? String(snap.technical_lead ?? '—') : (project.lead?.full_name ?? '—')])
   const address = snap ? snap.address : project.address
   if (address) info.push([t.projects.address, String(address)])
@@ -216,7 +221,7 @@ export default function EstimateDocument({
             indirectRate={version.indirect_rate}
             reserveRate={version.reserve_rate}
             sale
-            areaM2={area}
+            areaM2={area ?? 0}
             locale={locale}
             t={t}
           />

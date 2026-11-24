@@ -91,7 +91,9 @@ export const PAYMENT_METHODS = ['virement', 'cheque', 'especes', 'traite', 'autr
 export const isPaymentMethod = (v: string): boolean => (PAYMENT_METHODS as readonly string[]).includes(v)
 
 export const DOCUMENT_KINDS = ['plan', 'devis_fournisseur', 'bon_commande', 'bon_livraison', 'facture', 'justificatif_paiement', 'autre'] as const
-export const isDocumentKind = (v: string): boolean => (DOCUMENT_KINDS as readonly string[]).includes(v)
+/** وثائق بطاقة المشروع (24/11/2026): تُعلَّق على المشروع نفسه، لا على مطلب شراء أو طلبية */
+export const CARD_DOCUMENT_KINDS = ['contrat', 'devis_client'] as const
+export const isDocumentKind = (v: string): boolean => (DOCUMENT_KINDS as readonly string[]).includes(v) || (CARD_DOCUMENT_KINDS as readonly string[]).includes(v)
 
 // ── مطالب الشراء والطلبيات (§8.2) ────────────────────────────
 

@@ -155,6 +155,10 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       setUserStatusAction: "requireStaff(locale, 'users.manage')",
       saveProjectAction: "requireStaff(locale, 'projects.manage')",
       setProjectStatusAction: "requireStaff(locale, 'projects.manage')",
+      // الأقساط (بطاقة المشروع، 24/11/2026): الباب للموظّف الذي يرى المشاريع، ثمّ في السطر الذي بعده
+      // «يدير المشاريع أو الميزانية» — الفحص نفسه محروس في tests/fiche-projet.test.ts
+      addInstallmentAction: "requireStaff(locale, 'projects.read')",
+      removeInstallmentAction: "requireStaff(locale, 'projects.read')",
       saveLotAction: "requireStaff(locale, 'projects.manage')",
       toggleLotAction: "requireStaff(locale, 'projects.manage')",
       deleteLotAction: "requireStaff(locale, 'projects.manage')",

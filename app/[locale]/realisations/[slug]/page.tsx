@@ -61,17 +61,19 @@ export default async function StoryPage({ params }: { params: Promise<{ locale: 
   const area = story.project.built_area_m2
   const url = `${base}/${locale}/realisations/${story.slug}`
 
-  const facts: [string, React.ReactNode][] = [
-    [t.stories.type, nameOf(locale, story.project.project_types)],
-    [
+  const floors = story.project.floors
+  // المساحة والطوابق تُكتب متى وُجدت: قصّة سورٍ لا «طابق واحد» فيها
+  const facts: [string, React.ReactNode][] = [[t.stories.type, nameOf(locale, story.project.project_types)]]
+  if (area !== null && area > 0) {
+    facts.push([
       t.stories.area,
       <>
         <span className="num">{formatNumber(area, Number.isInteger(area) ? 0 : 2)}</span> {t.projects.squareMeters}
       </>,
-    ],
-    [t.stories.floors, <span className="num">{formatNumber(story.project.floors)}</span>],
-    [t.stories.where, nameOf(locale, story.project.governorates)],
-  ]
+    ])
+  }
+  if (floors !== null) facts.push([t.stories.floors, <span className="num">{formatNumber(floors)}</span>])
+  facts.push([t.stories.where, nameOf(locale, story.project.governorates)])
 
   return (
     <div className="min-h-dvh bg-canvas">

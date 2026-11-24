@@ -342,8 +342,12 @@ if (frozenVersion) {
   await pageCheck('ديفي مصادَق عليه: نسخة الطباعة تُفتح', `${path}/imprimer`, 'finance', (o, h) => o === 'ok' && h.includes('print-doc'))
   const { data: project } = await admin.from('cost_estimates').select('project_id').eq('id', frozenVersion.estimate_id).maybeSingle()
   if (project) {
-    await pageCheck('المشروع: العون التجاري يراه بلا ديفيات ولا مبالغ', `/ar/admin/projets/${project.project_id}`, 'commercial', (o, h) => o === 'ok' && !h.includes('/admin/devis/') && !h.includes('name="title"'))
-    await pageCheck('المشروع: المهندس يرى الديفيات ولا يعدّل معطيات المشروع', `/ar/admin/projets/${project.project_id}`, 'ingenieur', (o, h) => o === 'ok' && h.includes('/admin/devis/') && !inForm(h, 'name="built_area_m2"'))
+    // بطاقة المشروع (24/11/2026): مبلغ العقد وأقساطه مع مبالغ الديفيات — لمن يراها وحده
+    await pageCheck('المشروع: العون التجاري يراه بلا ديفيات ولا مبالغ، ولا عقد ولا أقساط', `/ar/admin/projets/${project.project_id}`, 'commercial', (o, h) => o === 'ok' && h.includes('id="project-facts"') && !h.includes('/admin/devis/') && !h.includes('name="title"') && !h.includes('id="echeancier"') && !h.includes('id="contract-amounts"') && !h.includes('/modifier'))
+    await pageCheck('المشروع: المهندس يرى الديفيات والعقد ولا يعدّل البطاقة ولا الأقساط', `/ar/admin/projets/${project.project_id}`, 'ingenieur', (o, h) => o === 'ok' && h.includes('/admin/devis/') && h.includes('id="echeancier"') && !h.includes('/modifier') && !inForm(h, 'name="built_area_m2"') && !inForm(h, 'name="value"'))
+    await pageCheck('«عدّل البطاقة»: المدير يفتحها', `/ar/admin/projets/${project.project_id}/modifier`, 'direction', (o, h) => o === 'ok' && inForm(h, 'name="client_name"') && inForm(h, 'name="contract_amount"'))
+    await pageCheck('«عدّل البطاقة»: المهندس لا يدخلها', `/ar/admin/projets/${project.project_id}/modifier`, 'ingenieur', (o) => o === 'forbidden')
+    await pageCheck('«عدّل البطاقة»: العون التجاري لا يدخلها', `/ar/admin/projets/${project.project_id}/modifier`, 'commercial', (o) => o === 'forbidden')
   }
 } else console.log('— لا ديفي مصادَق عليه في القاعدة: فحصه لم يُجرَ')
 

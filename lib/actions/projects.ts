@@ -4,10 +4,12 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
+import { normalizePhone } from '@/lib/citizens'
 import { isProjectStatus } from '@/lib/estimate-rules'
 import { parseDecimal } from '@/lib/format'
 import { CODE_PATTERN, isUuid, opt, slugify, str, withFlash } from '@/lib/form'
-import { toLocale } from '@/lib/i18n'
+import { nameOf, toLocale } from '@/lib/i18n'
+import { DEFAULT_CONTRACT_VAT, MAX_CONTRACT, contractAmounts, defaultProjectName, fitsContract, installmentAmount, isContractMode, isInstallmentUnit } from '@/lib/project-card'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -17,49 +19,75 @@ import { sb } from '@/lib/supabase'
 
 // ───────────────────────────────────────────────── المشاريع
 
+const isDate = (v: string | null) => v === null || /^\d{4}-\d{2}-\d{2}$/.test(v)
+
+/**
+ * بطاقة المشروع (24/11/2026): نوع الخدمة، الحريف، المكان، العقد، الرزنامة والمسؤول. تفاصيل البناء
+ * (المساحة، الطوابق، المساكن، مستوى التشطيب) اختيارية: سورٌ أو تهيئة محلّ لا طوابق له.
+ * الخطأ يرجّع للنموذج؛ النجاح يفتح البطاقة.
+ */
 export async function saveProjectAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'projects.manage')
   const base = `/${locale}/admin/projets`
 
   const id = str(form, 'id')
-  const page = id ? `${base}/${id}` : `${base}/nouveau`
-  const name = str(form, 'name')
+  if (id && !isUuid(id)) redirect(withFlash(base, 'err', 'not_found'))
+  const page = id ? `${base}/${id}/modifier` : `${base}/nouveau`
   const typeCode = str(form, 'project_type_code')
   const governorate = str(form, 'governorate_code')
-  const level = str(form, 'finishing_level_code')
   const leadId = str(form, 'technical_lead_id')
-  const area = parseDecimal(str(form, 'built_area_m2'))
-  const floors = Number.parseInt(str(form, 'floors'), 10)
-  const dwellings = Number.parseInt(str(form, 'dwellings'), 10)
 
-  // الحقول التسعة إجبارية (§5.2) — التاريخ يكتبه النظام
-  if (name.length < 2) redirect(withFlash(page, 'err', 'project_name'))
   if (!typeCode) redirect(withFlash(page, 'err', 'type_required'))
   if (!governorate) redirect(withFlash(page, 'err', 'zone_required'))
-  if (area === null || area <= 0 || area > 1_000_000) redirect(withFlash(page, 'err', 'area_invalid'))
-  if (!Number.isFinite(floors) || floors < 1 || floors > 60) redirect(withFlash(page, 'err', 'floors_invalid'))
-  if (!Number.isFinite(dwellings) || dwellings < 1 || dwellings > 5000) redirect(withFlash(page, 'err', 'dwellings_invalid'))
-  if (!level) redirect(withFlash(page, 'err', 'level_required'))
   if (!isUuid(leadId)) redirect(withFlash(page, 'err', 'lead_required'))
+
+  // الحريف: مشروع جديد يُكتب بحريفه. مشروعٌ قديم جاء من مطلب، حريفُه في مطلبه: لا نفرضه عند التعديل.
+  const clientName = str(form, 'client_name')
+  const phoneRaw = str(form, 'client_phone')
+  const clientPhone = phoneRaw ? normalizePhone(phoneRaw) : null
+  if ((!id && !clientName) || (clientName && (clientName.length < 2 || clientName.length > 120))) redirect(withFlash(page, 'err', 'client_required'))
+  if (phoneRaw && !clientPhone) redirect(withFlash(page, 'err', 'phone_invalid'))
+
+  // العقد: المبلغ اختياري (مشروع قيد الدراسة لم يُمضَ عقده)، وإن كُتب فرقمٌ موجب واضح
+  const amountRaw = str(form, 'contract_amount')
+  const contractAmount = amountRaw ? parseDecimal(amountRaw) : null
+  if (amountRaw && (contractAmount === null || contractAmount <= 0 || contractAmount > MAX_CONTRACT)) redirect(withFlash(page, 'err', 'contract_amount'))
+  const taxMode = str(form, 'contract_tax_mode') || 'HT'
+  if (!isContractMode(taxMode)) redirect(withFlash(page, 'err', 'tax_required'))
+  const rateRaw = str(form, 'contract_vat_rate')
+  const vatRate = rateRaw ? parseDecimal(rateRaw) : DEFAULT_CONTRACT_VAT
+  if (vatRate === null || vatRate < 0 || vatRate > 100) redirect(withFlash(page, 'err', 'rate_invalid'))
+  const signedOn = str(form, 'contract_signed_on') || null
 
   // الرزنامة (§7.1) اختيارية، لكن نهايتها لا تسبق بدايتها
   const plannedStart = str(form, 'planned_start') || null
   const plannedEnd = str(form, 'planned_end') || null
-  const isDate = (v: string | null) => v === null || /^\d{4}-\d{2}-\d{2}$/.test(v)
-  if (!isDate(plannedStart) || !isDate(plannedEnd) || (plannedStart && plannedEnd && plannedEnd < plannedStart)) {
+  if (!isDate(plannedStart) || !isDate(plannedEnd) || !isDate(signedOn) || (plannedStart && plannedEnd && plannedEnd < plannedStart)) {
     redirect(withFlash(page, 'err', 'date_bad'))
   }
 
+  // تفاصيل البناء: كلّ خانة فارغة تبقى فارغة (لا صفر ولا «طابق واحد» مفترَض)
+  const areaRaw = str(form, 'built_area_m2')
+  const area = areaRaw ? parseDecimal(areaRaw) : null
+  if (areaRaw && (area === null || area <= 0 || area > 1_000_000)) redirect(withFlash(page, 'err', 'area_invalid'))
+  const floorsRaw = str(form, 'floors')
+  const floors = floorsRaw ? Number.parseInt(floorsRaw, 10) : null
+  if (floors !== null && (!Number.isFinite(floors) || floors < 1 || floors > 60)) redirect(withFlash(page, 'err', 'floors_invalid'))
+  const dwellingsRaw = str(form, 'dwellings')
+  const dwellings = dwellingsRaw ? Number.parseInt(dwellingsRaw, 10) : null
+  if (dwellings !== null && (!Number.isFinite(dwellings) || dwellings < 1 || dwellings > 5000)) redirect(withFlash(page, 'err', 'dwellings_invalid'))
+  const level = str(form, 'finishing_level_code')
+
   const [{ data: type }, { data: gov }, { data: lvl }, { data: lead }] = await Promise.all([
-    sb().from('project_types').select('code').eq('code', typeCode).eq('is_active', true).maybeSingle(),
+    sb().from('project_types').select('code, name_ar, name_fr').eq('code', typeCode).eq('is_active', true).maybeSingle(),
     sb().from('governorates').select('code').eq('code', governorate).maybeSingle(),
-    sb().from('finishing_levels').select('code').eq('code', level).maybeSingle(),
+    level ? sb().from('finishing_levels').select('code').eq('code', level).maybeSingle() : Promise.resolve({ data: null }),
     sb().from('users').select('id').eq('id', leadId).eq('kind', 'staff').eq('status', 'active').maybeSingle(),
   ])
   if (!type) redirect(withFlash(page, 'err', 'type_required'))
   if (!gov) redirect(withFlash(page, 'err', 'zone_required'))
-  if (!lvl) redirect(withFlash(page, 'err', 'level_required'))
+  if (level && !lvl) redirect(withFlash(page, 'err', 'level_required'))
   if (!lead) redirect(withFlash(page, 'err', 'lead_required'))
 
   // طريقة البناء: رمز طريقة موجودة؛ نموذج بلا هذه الخانة لا يبدّلها
@@ -68,6 +96,10 @@ export async function saveProjectAction(form: FormData): Promise<void> {
     const { data: method } = await sb().from('construction_methods').select('code').eq('code', methodCode).maybeSingle()
     if (!method) redirect(withFlash(page, 'err', 'not_found'))
   }
+
+  // الاسم إن تُرك فارغاً: «اسم الحريف — نوع الخدمة»
+  const name = (str(form, 'name') || defaultProjectName(clientName, nameOf(locale, type as { name_ar: string; name_fr: string }))).slice(0, 160)
+  if (name.length < 2) redirect(withFlash(page, 'err', 'project_name'))
 
   const payload = {
     name,
@@ -78,23 +110,29 @@ export async function saveProjectAction(form: FormData): Promise<void> {
     built_area_m2: area,
     floors,
     dwellings,
-    finishing_level_code: level,
+    finishing_level_code: level || null,
     technical_lead_id: leadId,
     notes: opt(form, 'notes'),
     land_reference: opt(form, 'land_reference'),
     planned_start: plannedStart,
     planned_end: plannedEnd,
+    client_name: clientName || null,
+    client_phone: clientPhone,
+    contract_amount: contractAmount === null ? null : Math.round(contractAmount * 1000) / 1000,
+    contract_tax_mode: taxMode,
+    contract_vat_rate: vatRate,
+    contract_signed_on: signedOn,
+    contract_ref: opt(form, 'contract_ref')?.slice(0, 60) ?? null,
   }
 
   if (id) {
-    if (!isUuid(id)) redirect(withFlash(base, 'err', 'not_found'))
     const { data: before } = await sb().from('projects').select('*').eq('id', id).maybeSingle()
     if (!before) redirect(withFlash(base, 'err', 'not_found'))
     const { error } = await sb().from('projects').update(payload).eq('id', id)
     if (error) redirect(withFlash(page, 'err', 'generic'))
     await audit(actor, 'project.update', 'project', id, { before, after: payload })
     revalidatePath(base)
-    redirect(withFlash(page, 'ok', 'saved'))
+    redirect(withFlash(`${base}/${id}`, 'ok', 'saved'))
   }
 
   const { data, error } = await sb()
@@ -126,6 +164,92 @@ export async function setProjectStatusAction(form: FormData): Promise<void> {
   await audit(actor, 'project.status', 'project', id, { before: { status: before.status }, after: { status: to } })
   revalidatePath(base)
   redirect(withFlash(`${base}/${id}`, 'ok', 'saved'))
+}
+
+// ───────────────────────────────────────────────── الأقساط (بطاقة المشروع)
+
+/**
+ * قسطٌ من أقساط العقد: كم يدفع الحريف ومتى. رزنامة متّفق عليها، لا مال دخل (ما قُبض يُسجَّل في القطعة
+ * التالية). يكتبها من يدير المشاريع أو الميزانية. القسط يُكتب مبلغاً أو نسبةً من العقد بالأداء، ولا يدخل
+ * إن تجاوز به المجموعُ مبلغَ العقد.
+ */
+export async function addInstallmentAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'projects.read')
+  if (!actor.permissions.has('projects.manage') && !actor.permissions.has('budgets.manage')) redirect(`/${locale}/interdit`)
+  const base = `/${locale}/admin/projets`
+  const projectId = str(form, 'project_id')
+  if (!isUuid(projectId)) redirect(withFlash(base, 'err', 'not_found'))
+  const page = `${base}/${projectId}`
+  const back = (kind: 'ok' | 'err', code: string) => `${withFlash(page, kind, code)}#echeancier`
+
+  const label = str(form, 'label')
+  const unit = str(form, 'unit') || 'amount'
+  const value = parseDecimal(str(form, 'value'))
+  const dueDate = str(form, 'due_date') || null
+  const phase = str(form, 'phase_code')
+  if (label.length < 2 || label.length > 120) redirect(back('err', 'installment_label'))
+  if (!isInstallmentUnit(unit)) redirect(back('err', 'installment_amount'))
+  if (!isDate(dueDate)) redirect(back('err', 'date_bad'))
+
+  const [{ data: project }, { data: rows }, { data: phaseRow }] = await Promise.all([
+    sb().from('projects').select('id, status, contract_amount, contract_tax_mode, contract_vat_rate').eq('id', projectId).maybeSingle(),
+    sb().from('project_installments').select('amount, sort').eq('project_id', projectId),
+    phase ? sb().from('project_phases').select('code').eq('code', phase).maybeSingle() : Promise.resolve({ data: null }),
+  ])
+  if (!project || project.status === 'archived') redirect(withFlash(base, 'err', 'not_found'))
+  if (phase && !phaseRow) redirect(back('err', 'not_found'))
+
+  const contract = contractAmounts({
+    amount: project.contract_amount === null ? null : Number(project.contract_amount),
+    mode: project.contract_tax_mode as string,
+    vatRate: Number(project.contract_vat_rate),
+  })
+  if (!contract) redirect(back('err', 'contract_first'))
+  const amount = installmentAmount(value, unit, contract.ttc)
+  if (amount === null) redirect(back('err', 'installment_amount'))
+  const existing = (rows ?? []) as { amount: number; sort: number }[]
+  if (!fitsContract(contract.ttc, existing.map((r) => Number(r.amount)), amount)) redirect(back('err', 'installment_over'))
+
+  const row = {
+    project_id: projectId,
+    sort: existing.reduce((max, r) => Math.max(max, r.sort), 0) + 10,
+    label,
+    amount,
+    percent: unit === 'percent' ? value : null,
+    due_date: dueDate,
+    phase_code: phase || null,
+    created_by: actor.userId,
+  }
+  const { data, error } = await sb().from('project_installments').insert(row).select('id').single()
+  if (error || !data) redirect(back('err', 'generic'))
+
+  await audit(actor, 'project.installment_add', 'project', projectId, { after: { installment: data.id, label, amount, percent: row.percent, due_date: dueDate, phase_code: row.phase_code } })
+  revalidatePath(page)
+  redirect(back('ok', 'installment_added'))
+}
+
+/** قسطٌ كُتب خطأً يُنزع (وما كان فيه يبقى في سجلّ التدقيق). */
+export async function removeInstallmentAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'projects.read')
+  if (!actor.permissions.has('projects.manage') && !actor.permissions.has('budgets.manage')) redirect(`/${locale}/interdit`)
+  const base = `/${locale}/admin/projets`
+  const projectId = str(form, 'project_id')
+  const id = str(form, 'id')
+  if (!isUuid(projectId) || !isUuid(id)) redirect(withFlash(base, 'err', 'not_found'))
+  const page = `${base}/${projectId}`
+  const back = (kind: 'ok' | 'err', code: string) => `${withFlash(page, kind, code)}#echeancier`
+
+  const { data: before } = await sb().from('project_installments').select('id, label, amount, percent, due_date, phase_code').eq('id', id).eq('project_id', projectId).maybeSingle()
+  if (!before) redirect(back('err', 'not_found'))
+
+  const { error } = await sb().from('project_installments').delete().eq('id', id).eq('project_id', projectId)
+  if (error) redirect(back('err', 'generic'))
+
+  await audit(actor, 'project.installment_remove', 'project', projectId, { before })
+  revalidatePath(page)
+  redirect(back('ok', 'installment_removed'))
 }
 
 // ───────────────────────────────────────────────── اللوطات
@@ -222,7 +346,6 @@ export async function savePhaseAction(form: FormData): Promise<void> {
   const actual = str(form, 'actual_date') || null
   const responsible = str(form, 'responsible_id')
   const progress = Number.parseInt(str(form, 'progress') || '0', 10)
-  const isDate = (v: string | null) => v === null || /^\d{4}-\d{2}-\d{2}$/.test(v)
   if (!isDate(planned) || !isDate(actual)) redirect(withFlash(page, 'err', 'date_bad'))
   if (!Number.isFinite(progress) || progress < 0 || progress > 100) redirect(withFlash(page, 'err', 'rate_invalid'))
   if (responsible && !isUuid(responsible)) redirect(withFlash(page, 'err', 'not_found'))

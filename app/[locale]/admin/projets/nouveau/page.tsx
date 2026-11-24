@@ -10,6 +10,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: getDict(toLocale((await params).locale)).projects.new }
 }
 
+/**
+ * «مشروع جديد» = بطاقة مشروع خذيناه نحنا (24/11/2026): الخدمة، الحريف، العقد، الرزنامة. بعد الحفظ تُفتح
+ * البطاقة: أقساطها ووثائقها وحضيرتها من هناك.
+ */
 export default async function NewProjectPage({
   params,
   searchParams,
