@@ -771,16 +771,30 @@ a.ad-chip:hover {
     color: var(--color-brand-deep);
   }
 
-  /* ── الواجهة: الصورة على كامل العرض، ظلّ من جهة النصّ، وخطّ ذهبي عريض تحت ── */
+  /* ── الواجهة: صورة حضيرة على كامل العرض، ظلّ من جهة النصّ، وخطّ ذهبي عريض تحت ──
+     الصورة من Gemini (24/11/2026، «خصّنا نصوّرو مع الجيميناي»): حضيرة دار في صفاقس. على الهاتف
+     واللوحة تبقى صورة النموذج كيف ما كانت. */
   section.home-hero:has(#hero-actions) {
     display: flex;
     align-items: center;
     min-height: min(86vh, 52rem);
     border-bottom: 0.7rem solid var(--color-gold-light);
-    background: var(--color-brand-deep);
+    background: var(--color-brand-deep) url('/accueil/chantier-hero.webp') center / cover no-repeat;
   }
   section.home-hero:has(#hero-actions)::before {
-    display: none;
+    z-index: 0;
+    background-image:
+      linear-gradient(to right, rgb(6 18 30 / 0.9) 0%, rgb(6 18 30 / 0.7) 42%, rgb(6 18 30 / 0.3) 100%),
+      linear-gradient(to top, rgb(6 18 30 / 0.5), transparent 45%);
+    background-size: auto;
+    background-position: 0 0;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  [dir='rtl'] section.home-hero:has(#hero-actions)::before {
+    background-image:
+      linear-gradient(to left, rgb(6 18 30 / 0.9) 0%, rgb(6 18 30 / 0.7) 42%, rgb(6 18 30 / 0.3) 100%),
+      linear-gradient(to top, rgb(6 18 30 / 0.5), transparent 45%);
   }
   section.home-hero:has(#hero-actions) > div {
     width: 100%;
@@ -828,57 +842,11 @@ a.ad-chip:hover {
     background: transparent;
     color: #fff;
   }
-  /* الصورة: خلف النصّ، على كامل القسم. تبقى رابطاً للنموذج من سطرها الصغير في الركن */
+  /* صورة النموذج ورابطها: للهاتف واللوحة وحدهم */
   section.home-hero:has(#hero-actions) a.group:has(> img) {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    overflow: hidden;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-    pointer-events: none;
-  }
-  section.home-hero:has(#hero-actions) a.group:has(> img)::before {
     display: none;
   }
-  section.home-hero:has(#hero-actions) a.group:has(> img)::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background:
-      linear-gradient(to right, rgb(6 18 30 / 0.92) 0%, rgb(6 18 30 / 0.74) 40%, rgb(6 18 30 / 0.38) 100%),
-      linear-gradient(to top, rgb(6 18 30 / 0.45), transparent 40%);
-  }
-  [dir='rtl'] section.home-hero:has(#hero-actions) a.group:has(> img)::after {
-    background:
-      linear-gradient(to left, rgb(6 18 30 / 0.92) 0%, rgb(6 18 30 / 0.74) 40%, rgb(6 18 30 / 0.38) 100%),
-      linear-gradient(to top, rgb(6 18 30 / 0.45), transparent 40%);
-  }
-  section.home-hero:has(#hero-actions) a.group:has(> img) > img {
-    width: 100%;
-    height: 100%;
-    aspect-ratio: auto;
-    object-fit: cover;
-    border-radius: 0;
-  }
-  section.home-hero:has(#hero-actions) a.group:has(> img) > span {
-    z-index: 1;
-    inset-inline: auto 2.5rem;
-    bottom: 1.75rem;
-    width: auto;
-    padding: 0;
-    background: none;
-    border-radius: 0;
-    color: rgb(255 255 255 / 0.78);
-    font-size: 0.8rem;
-    pointer-events: auto;
-  }
-  section.home-hero:has(#hero-actions) a.group:has(> img) > span:hover {
-    color: #fff;
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
+
 
   /* الأقسام اللي كانت قبل (الواجهة الإشهارية، النماذج، الأفكار، الطريقتين، المعماري، القصص، الخطوات):
      نفس العنوان الثقيل متاع الأقسام الجديدة، بلونها */

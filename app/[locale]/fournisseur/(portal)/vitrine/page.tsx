@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Banner, Card, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { addPartnerBranchAction, removePartnerBranchAction, removePartnerLogoAction, removePartnerPhotoAction, saveBannerSloganAction, savePartnerProfileAction, uploadPartnerLogoAction, uploadPartnerPhotoAction } from '@/lib/actions/partners'
+import { BANNER_STRIP_VISIBLE } from '@/lib/ads'
 import { requireSupplier } from '@/lib/auth'
 import { formatQuantity } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -295,7 +296,9 @@ export default async function PartnerVitrinePage({
           )}
         </Card>
 
-        {/* «بانيير إشهاري يعرّف بيه»: شعاره واسمه يدوران وحدهما؛ الجملة اختيارية وتنتظر المصادقة */}
+        {/* «بانيير إشهاري يعرّف بيه»: شعاره واسمه يدوران وحدهما؛ الجملة اختيارية وتنتظر المصادقة.
+            الشريط مخبّى (24/11/2026) والجملة لا تظهر إلّا فيه: لا نطلبها من الشريك ما دام كذلك */}
+        {BANNER_STRIP_VISIBLE && (
         <div id="banniere" className="scroll-mt-4">
           <Card title={p.sloganTitle} hint={p.sloganHint}>
             <p className="mb-3 flex flex-wrap items-center gap-2 text-sm">
@@ -314,6 +317,7 @@ export default async function PartnerVitrinePage({
             {!pack || pack.is_free ? <p className="mt-3 text-xs text-muted">{p.sloganNoBanner}</p> : null}
           </Card>
         </div>
+        )}
       </div>
     </>
   )

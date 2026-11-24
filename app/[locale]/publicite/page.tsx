@@ -41,7 +41,7 @@ export default async function AdvertisePage({ params, searchParams }: { params: 
           <p className="mt-3 max-w-3xl leading-8 text-ink-soft sm:text-lg">{a.lede}</p>
 
           <h2 className="display mt-9 text-lg font-bold text-brand sm:mt-12">{a.spacesTitle}</h2>
-          <ul id="ad-spaces" className="mt-4 grid gap-4 lg:grid-cols-2 lg:gap-5">
+          <ul id="ad-spaces" className={`mt-4 grid gap-4 lg:gap-5 ${spaces.length > 1 ? 'lg:grid-cols-2' : 'max-w-3xl'}`}>
             {spaces.map((s) => (
               <li key={s.code} className="grid gap-5 rounded-xl border border-line bg-surface p-5 sm:grid-cols-[minmax(0,1fr)_13rem] sm:items-center sm:p-6">
                 <div className="min-w-0">
