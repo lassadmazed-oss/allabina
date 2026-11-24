@@ -123,7 +123,7 @@ export async function devLoginAction(form: FormData): Promise<void> {
 
 export type SignupState = {
   error?: 'company_required' | 'name_required' | 'email_invalid' | 'email_taken' | 'password_short' | 'form_too_many' | 'form_busy' | 'human_check' | 'generic'
-  values?: { company: string; contact: string; email: string; phone: string; governorate: string; trade: string }
+  values?: { company: string; contact: string; email: string; phone: string; governorate: string; trade: string; category: string }
 }
 
 
@@ -138,6 +138,8 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
     phone: field('phone', 30),
     governorate: field('governorate', 10),
     trade: field('trade', 30),
+    // صنف المزوّد: يختارو هو (24/11/2026)
+    category: field('category', 30),
   }
   const password = String(form.get('password') ?? '')
 
@@ -204,7 +206,7 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
       email: values.email,
       governorate_code: values.governorate || null,
       // نوع الشريك، لا مهنته (24/11/2026، «نحي المهنة، خلي كاين مزود»): مزوّد، معماري، معماري داخلي، أو بنك
-      trade: tradeForKind(values.trade),
+      trade: tradeForKind(values.trade, values.category),
       status: 'pending',
       // ما تأكّدش: الفريق ما يتنبّهش والترحيب ما يتبعثش حتّى يأكّد (lib/partner-confirm.ts)
       email_confirmed_at: null,
@@ -233,7 +235,7 @@ async function signupAgain(stale: { userId: string; supplierId: string }, values
       contact_name: values.contact,
       phone: values.phone || null,
       governorate_code: values.governorate || null,
-      trade: tradeForKind(values.trade),
+      trade: tradeForKind(values.trade, values.category),
     })
     .eq('id', stale.supplierId)
     .is('email_confirmed_at', null)

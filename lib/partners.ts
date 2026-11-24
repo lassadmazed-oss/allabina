@@ -90,10 +90,21 @@ export const isSignupKind = (v: string): v is SignupKind => (SIGNUP_KINDS as rea
 export const signupKindOf = (trade: string | null | undefined): SignupKind =>
   trade === 'architecte' || trade === 'architecteinterieur' || trade === 'banque' ? trade : 'fournisseur'
 
-/** المهنة اللي تتسجّل من النوع المختار: المزوّد يحافظ على صنفه إذا كان عندو واحد، وإلّا «مزوّد» */
-export const tradeForKind = (kind: string, current?: string | null): Trade => {
+/**
+ * أصناف المزوّد اللي يختار منها هو بيدّو وقت التسجيل (صاحب المشروع، 24/11/2026: «يختارو هو»): كلّ صنف
+ * مزوّد بترتيب القائمة، و«صنف آخر» في الآخر. «مزوّد» بلا صنف ما يتختارش: هو للّي ما اختارش.
+ */
+export const SUPPLIER_CATEGORIES = TRADES.filter((x) => x !== 'fournisseur' && signupKindOf(x) === 'fournisseur')
+export const isSupplierCategory = (v: string | null | undefined): v is Trade => (SUPPLIER_CATEGORIES as readonly string[]).includes(v ?? '')
+
+/**
+ * المهنة اللي تتسجّل: النوع المختار (معماري، بنك…)؛ والمزوّد بالصنف اللي اختارو، وإلّا صنفو القديم، وإلّا
+ * «مزوّد». ما يُصدَّق من النموذج كان اللي في القوائم.
+ */
+export const tradeForKind = (kind: string, category?: string | null, current?: string | null): Trade => {
   if (isSignupKind(kind) && kind !== 'fournisseur') return kind
-  return current && isTrade(current) && signupKindOf(current) === 'fournisseur' ? current : 'fournisseur'
+  if (isSupplierCategory(category)) return category
+  return isSupplierCategory(current) ? current : 'fournisseur'
 }
 
 /**

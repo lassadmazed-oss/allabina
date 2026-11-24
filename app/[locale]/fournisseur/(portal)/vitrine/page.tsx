@@ -8,7 +8,7 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX, HOURS_MAX, TAGLINE_MAX } from '@/lib/partner-profile'
 import { getMyLogo, getPartnerBranches, getPartnerMedia, getRunningPack } from '@/lib/partner-queries'
 import { getGovernorates } from '@/lib/queries'
-import { SIGNUP_KINDS, SPECIALTIES, partnerSlug, photoAllowance, signupKindOf, tradeLocked } from '@/lib/partners'
+import { SIGNUP_KINDS, SPECIALTIES, SUPPLIER_CATEGORIES, isSupplierCategory, partnerSlug, photoAllowance, signupKindOf, tradeLocked } from '@/lib/partners'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -90,12 +90,26 @@ export default async function PartnerVitrinePage({
               <Field label={p.kind} hint={p.tradeLockedHint}>
                 <p id="v-trade-locked" className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm font-semibold">
                   {p.trades[signupKindOf(supplier?.trade as string | undefined)]}
+                  {isSupplierCategory(supplier?.trade as string | undefined) && ` · ${p.trades[supplier?.trade as keyof typeof p.trades]}`}
                 </p>
               </Field>
             ) : (
               <Field label={p.kind}>
                 <select id="v-trade" name="trade" required defaultValue={signupKindOf(supplier?.trade as string | undefined)} className={inputCls}>
                   {SIGNUP_KINDS.map((x) => (
+                    <option key={x} value={x}>
+                      {p.trades[x]}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
+            {/* صنف المزوّد: يختارو هو ما دام حسابه في الانتظار (24/11/2026، «يختارو هو») */}
+            {!tradeLocked(supplier?.status as string | undefined) && signupKindOf(supplier?.trade as string | undefined) === 'fournisseur' && (
+              <Field label={p.trade}>
+                <select id="v-category" name="category" required defaultValue={isSupplierCategory(supplier?.trade as string | undefined) ? (supplier?.trade as string) : ''} className={inputCls}>
+                  <option value="">—</option>
+                  {SUPPLIER_CATEGORIES.map((x) => (
                     <option key={x} value={x}>
                       {p.trades[x]}
                     </option>

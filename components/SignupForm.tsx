@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useState } from 'react'
 import { supplierSignupAction, type SignupState } from '@/lib/actions/auth'
 import { Banner, Field, btnPrimary, inputCls } from '@/components/ui'
 import Turnstile from '@/components/Turnstile'
@@ -12,6 +12,8 @@ export default function SignupForm({
   governorates,
   trades,
   defaultTrade = 'fournisseur',
+  categories,
+  defaultCategory = '',
 }: {
   locale: string
   labels: {
@@ -25,6 +27,7 @@ export default function SignupForm({
     optional: string
     submit: string
     trade: string
+    category: string
   }
   errors: Record<string, string>
   governorates: { code: string; name: string }[]
@@ -32,9 +35,13 @@ export default function SignupForm({
   trades: { code: string; name: string }[]
   /** النوع المقترح: من جاء من باكات المعماريين يجد «معماري» مختار */
   defaultTrade?: string
+  /** أصناف المزوّد (24/11/2026، «يختارو هو»): تبان كان كي يكون النوع «مزوّد» */
+  categories: { code: string; name: string }[]
+  defaultCategory?: string
 }) {
   const [state, action, pending] = useActionState<SignupState, FormData>(supplierSignupAction, {})
   const v = state.values
+  const [kind, setKind] = useState(v?.trade ?? defaultTrade)
 
   return (
     <form action={action} className="grid gap-4">
@@ -51,7 +58,7 @@ export default function SignupForm({
         <input id="su-company" name="company" required defaultValue={v?.company ?? ''} className={inputCls} />
       </Field>
       <Field label={labels.trade}>
-        <select id="su-trade" name="trade" required defaultValue={v?.trade ?? defaultTrade} className={inputCls}>
+        <select id="su-trade" name="trade" required value={kind} onChange={(e) => setKind(e.target.value)} className={inputCls}>
           {trades.map((x) => (
             <option key={x.code} value={x.code}>
               {x.name}
@@ -59,6 +66,18 @@ export default function SignupForm({
           ))}
         </select>
       </Field>
+      {kind === 'fournisseur' && (
+        <Field label={labels.category}>
+          <select id="su-category" name="category" required defaultValue={v?.category ?? defaultCategory} className={inputCls}>
+            <option value="">—</option>
+            {categories.map((x) => (
+              <option key={x.code} value={x.code}>
+                {x.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
       <Field label={labels.contact}>
         <input id="su-contact" name="contact" required autoComplete="name" defaultValue={v?.contact ?? ''} className={inputCls} />
       </Field>

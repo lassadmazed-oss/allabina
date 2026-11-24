@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { TRADES, getsClientPhone, packAudience, partnerSpaceOf, signupKindOf } from '@/lib/partners'
+import { SUPPLIER_CATEGORIES, TRADES, getsClientPhone, isSupplierCategory, packAudience, partnerSpaceOf, signupKindOf, tradeForKind } from '@/lib/partners'
 import { TRADE_ICONS } from '@/lib/catalogue'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
@@ -83,5 +83,36 @@ describe('القاعدة والدليل', () => {
     expect(page).toContain("const last = (code: string) => (code === 'autre' ? 2 : code === 'fournisseur' ? 1 : 0)")
     expect(read('components/CatalogueFilters.tsx')).toContain('lg:max-h-[30rem] lg:overflow-y-auto')
     expect(ar.cat.trades).toBe('الأصناف')
+  })
+})
+
+describe('المزوّد يختار صنفه وقت التسجيل («يختارو هو»)', () => {
+  it('الأصناف اللي يختار منها: كلّ صنف مزوّد، و«صنف آخر» في الآخر؛ لا «مزوّد» فارغ، لا معماري، لا بنك', () => {
+    expect(SUPPLIER_CATEGORIES[0]).toBe('materiaux')
+    expect(SUPPLIER_CATEGORIES.at(-1)).toBe('autre')
+    for (const c of CATEGORIES) expect(SUPPLIER_CATEGORIES as readonly string[], c).toContain(c)
+    for (const x of ['fournisseur', 'architecte', 'architecteinterieur', 'banque']) expect(isSupplierCategory(x), x).toBe(false)
+    expect(SUPPLIER_CATEGORIES).toHaveLength(TRADES.length - 4)
+  })
+
+  it('المهنة اللي تتسجّل: الصنف المختار، وإلّا القديم، وإلّا «مزوّد»؛ ما يُصدَّق كان اللي في القائمة', () => {
+    expect(tradeForKind('fournisseur', 'climatisation')).toBe('climatisation')
+    expect(tradeForKind('fournisseur', 'climatisation', 'menuiserie')).toBe('climatisation')
+    expect(tradeForKind('fournisseur', '', 'menuiserie')).toBe('menuiserie')
+    expect(tradeForKind('fournisseur', 'banque')).toBe('fournisseur')
+    expect(tradeForKind('fournisseur', 'echafaudage')).toBe('fournisseur')
+    expect(tradeForKind('architecte', 'climatisation')).toBe('architecte')
+    expect(tradeForKind('banque', 'resine', 'resine')).toBe('banque')
+  })
+
+  it('الاستمارة: «الصنف» يبان كان للمزوّد، ولازم يتختار؛ و?metier=صنف يجي مختار', () => {
+    const form = read('components/SignupForm.tsx')
+    expect(form).toContain("{kind === 'fournisseur' && (")
+    expect(form).toContain('<select id="su-category" name="category" required')
+    const page = read('app/[locale]/fournisseur/inscription/page.tsx')
+    expect(page).toContain('categories={SUPPLIER_CATEGORIES.map(')
+    expect(page).toContain('defaultCategory={isSupplierCategory(metier) ? metier : undefined}')
+    expect(read('lib/actions/auth.ts')).toContain("category: field('category', 30),")
+    expect(read('app/[locale]/fournisseur/(portal)/vitrine/page.tsx')).toContain('<select id="v-category" name="category" required')
   })
 })

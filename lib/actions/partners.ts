@@ -526,8 +526,8 @@ export async function savePartnerProfileAction(form: FormData): Promise<void> {
   // (قاعدة 21/11/2026: تليفون الحريف للبنك والمعماري وحدهما) — السيكيوريتي، 24/11/2026.
   const { data: current } = await sb().from('suppliers').select('trade, status').eq('id', session.supplierId).maybeSingle()
   if (!current) redirect(withFlash(page, 'err', 'not_found'))
-  // التسجيل بلا مهنة (24/11/2026): الشريك يختار نوعه (مزوّد، معماري، بنك…)، والمزوّد يحافظ على صنفه
-  const trade = tradeLocked(current.status as string) ? (current.trade as string) : tradeForKind(str(form, 'trade'), current.trade as string)
+  // التسجيل بلا مهنة (24/11/2026): الشريك يختار نوعه (مزوّد، معماري، بنك…)، والمزوّد صنفه
+  const trade = tradeLocked(current.status as string) ? (current.trade as string) : tradeForKind(str(form, 'trade'), str(form, 'category'), current.trade as string)
   const website = str(form, 'website')
   if (!isTrade(trade)) redirect(withFlash(page, 'err', 'trade_required'))
   if (website && !/^https?:\/\/\S{3,200}$/.test(website)) redirect(withFlash(page, 'err', 'website_invalid'))
