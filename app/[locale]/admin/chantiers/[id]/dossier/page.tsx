@@ -8,7 +8,8 @@ import { requireStaff } from '@/lib/auth'
 import { formatDate, formatMoney, formatNumber, formatQuantity, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getCosts, getEntries, getMedia, getPhaseRows, getPhases, getReports, getSiteAccess, getSiteProject, getTasks } from '@/lib/site-queries'
+import { getCosts, getEntries, getMedia, getPhaseRows, getPhases, getReports, getSiteAccess, getSiteProject, getTasks, isVideoFile } from '@/lib/site-queries'
+import { videoLinks } from '@/lib/site-video'
 import { byPhase, costTotals, overallProgress } from '@/lib/sites'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -32,6 +33,8 @@ export default async function SiteDossierPage({ params }: { params: Promise<{ lo
   const site = `/${locale}/admin/chantiers/${id}`
   const [project, phases, phaseRows, reports, media, tasks] = await Promise.all([getSiteProject(id), getPhases(), getPhaseRows(id), getReports(id), getMedia(id), getTasks(id)])
   if (!project) notFound()
+  // الفيديو المرفوع (قصّة النجاح) يتشاف برابط موقّع قصير الأجل
+  const links = await videoLinks(media.filter(isVideoFile).map((m) => m.storage_path as string))
   const seesMoney = access.costs || access.validator
   const reportIds = reports.map((r) => r.id)
   const [entries, costs] = await Promise.all([getEntries(reportIds), seesMoney ? getCosts(reportIds) : Promise.resolve([])])
@@ -183,7 +186,7 @@ export default async function SiteDossierPage({ params }: { params: Promise<{ lo
                         <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
                           {dayMedia.map((m) => (
                             <li key={m.id}>
-                              <MediaTile media={m} t={t} />
+                              <MediaTile media={m} t={t} src={m.storage_path ? links.get(m.storage_path) : undefined} />
                             </li>
                           ))}
                         </ul>
@@ -199,7 +202,7 @@ export default async function SiteDossierPage({ params }: { params: Promise<{ lo
                         .filter((m) => !m.report_id || !ids.has(m.report_id))
                         .map((m) => (
                           <li key={m.id}>
-                            <MediaTile media={m} t={t} />
+                            <MediaTile media={m} t={t} src={m.storage_path ? links.get(m.storage_path) : undefined} />
                           </li>
                         ))}
                     </ul>

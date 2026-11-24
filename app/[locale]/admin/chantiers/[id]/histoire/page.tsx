@@ -8,7 +8,8 @@ import { requireStaff } from '@/lib/auth'
 import { formatNumber } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getMedia, getPhases, getSiteAccess, getSiteProject, getStory } from '@/lib/site-queries'
+import { getMedia, getPhases, getSiteAccess, getSiteProject, getStory, isVideoFile } from '@/lib/site-queries'
+import { videoLinks } from '@/lib/site-video'
 import { byPhase, storyReady } from '@/lib/sites'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -39,6 +40,8 @@ export default async function SiteStoryPage({
   const site = `/${locale}/admin/chantiers/${id}`
   const [project, story, media, phases, h] = await Promise.all([getSiteProject(id), getStory(id), getMedia(id), getPhases(), headers()])
   if (!project) notFound()
+  // الفيديو المرفوع يتشاف برابط موقّع قصير الأجل
+  const links = await videoLinks(media.filter(isVideoFile).map((m) => m.storage_path as string))
 
   const published = story?.status === 'published'
   const locked = published && !access.validator
@@ -58,6 +61,7 @@ export default async function SiteStoryPage({
       <input type="hidden" name="project_id" value={id} />
     </>
   )
+  const addTile = 'flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-line bg-surface px-4 py-5 text-center transition hover:border-brand'
 
   return (
     <>
@@ -86,6 +90,26 @@ export default async function SiteStoryPage({
       {locked && (
         <div className="mb-4">
           <Banner tone="info">{t.err.story_published}</Banner>
+        </div>
+      )}
+
+      {/* ── زيد للقصّة: تصاور (كاميرا ولّا تليفون) وفيديو لقاء — كلّ بوطون شاشتو (24/11/2026) ── */}
+      {!locked && (
+        <div id="story-add" className="mb-5 grid gap-3 sm:grid-cols-2">
+          <Link id="story-add-photos" href={`${site}/histoire/photos`} className={addTile}>
+            <span aria-hidden="true" className="text-3xl">
+              📷
+            </span>
+            <span className="display text-lg font-bold text-brand">{t.chantier.storyAddPhotos}</span>
+            <span className="text-xs text-muted">{t.chantier.storyAddPhotosHint}</span>
+          </Link>
+          <Link id="story-add-video" href={`${site}/histoire/video`} className={addTile}>
+            <span aria-hidden="true" className="text-3xl">
+              🎥
+            </span>
+            <span className="display text-lg font-bold text-brand">{t.chantier.storyAddVideo}</span>
+            <span className="text-xs text-muted">{t.chantier.storyAddVideoHint}</span>
+          </Link>
         </div>
       )}
 
@@ -182,7 +206,7 @@ export default async function SiteStoryPage({
                   <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
                     {list.map((m) => (
                       <li key={m.id} className={m.in_story ? 'rounded-xl ring-2 ring-gold' : ''}>
-                        <MediaTile media={m} t={t}>
+                        <MediaTile media={m} t={t} src={m.storage_path ? links.get(m.storage_path) : undefined}>
                           <span className="text-xs text-faint">{dayLabel(m.taken_on, locale)}</span>
                           {!locked && (
                             <div className="flex flex-wrap gap-2">

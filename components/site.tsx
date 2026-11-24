@@ -2,6 +2,7 @@ import { Pill, type Tone } from '@/components/ui'
 import { formatDate, ltr } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 import type { Media } from '@/lib/site-queries'
+import { stars } from '@/lib/story-media'
 
 /** قطع متابعة الحضيرة — نفس اللون ونفس الكلمة في كلّ صفحة */
 
@@ -42,8 +43,27 @@ export function dayLabel(date: string, locale: Locale): string {
   return `${weekday} ${formatDate(date)}`
 }
 
-/** صورة أو فيديو من الحضيرة. الصورة تُحمَّل متى اقتربت من الشاشة: الدوسي فيه مئات. */
-export function MediaTile({ media, t, children }: { media: Media; t: Dict; children?: React.ReactNode }) {
+/** شكون يحكي، ورضا الحريف بالنجوم — على فيديو لقاء (24/11/2026) */
+export function SpeakerLine({ speaker, rating, t }: { speaker: Media['speaker']; rating: number | null; t: Dict }) {
+  if (!speaker) return null
+  return (
+    <span className="flex flex-wrap items-center gap-2 text-xs">
+      <Pill tone={speaker === 'client' ? 'green' : speaker === 'owner' ? 'amber' : 'blue'}>{t.chantier.speakers[speaker]}</Pill>
+      {rating != null && (
+        <span className="font-bold text-gold" aria-label={`${t.chantier.satisfaction} ${rating}/5`}>
+          {stars(rating)}
+        </span>
+      )}
+    </span>
+  )
+}
+
+/**
+ * صورة أو فيديو من الحضيرة. الصورة تُحمَّل متى اقتربت من الشاشة: الدوسي فيه مئات.
+ * الفيديو المرفوع (24/11/2026) يتشاف في بلاصتو برابط موقّع قصير الأجل (`src`، من lib/site-video.ts)؛ والفيديو الرابط
+ * يحلّ في بلاصتو (يوتيوب، فيسبوك…).
+ */
+export function MediaTile({ media, t, src, children }: { media: Media; t: Dict; src?: string; children?: React.ReactNode }) {
   return (
     <figure id={`m-${media.id}`} className="scroll-mt-4 overflow-hidden rounded-xl border border-line bg-surface">
       {media.kind === 'photo' ? (
@@ -51,6 +71,17 @@ export function MediaTile({ media, t, children }: { media: Media; t: Dict; child
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`/api/files/site/${media.id}`} alt={media.caption ?? ''} loading="lazy" decoding="async" className="aspect-[4/3] w-full bg-surface-2 object-cover" />
         </a>
+      ) : media.storage_path ? (
+        src ? (
+          <video src={src} controls playsInline preload="metadata" className="aspect-[4/3] w-full bg-black object-contain" />
+        ) : (
+          <span className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 bg-brand-deep text-white">
+            <span aria-hidden="true" className="grid size-12 place-items-center rounded-full bg-gold-light text-xl text-brand-deep">
+              ▶
+            </span>
+            <span className="text-sm font-semibold">{t.chantier.videoFile}</span>
+          </span>
+        )
       ) : (
         <a
           href={media.video_url ?? '#'}
@@ -64,8 +95,9 @@ export function MediaTile({ media, t, children }: { media: Media; t: Dict; child
           <span className="text-sm font-semibold">{t.chantier.watchVideo}</span>
         </a>
       )}
-      {(media.caption || children) && (
+      {(media.caption || media.speaker || children) && (
         <figcaption className="grid gap-2 p-2.5">
+          <SpeakerLine speaker={media.speaker} rating={media.rating} t={t} />
           {media.caption && <span className="text-xs leading-5 text-ink-soft">{media.caption}</span>}
           {children}
         </figcaption>

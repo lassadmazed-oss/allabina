@@ -7,8 +7,11 @@ import { getSession } from '@/lib/auth'
 import { formatDate, formatNumber } from '@/lib/format'
 import { CODE_PATTERN } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { SpeakerLine } from '@/components/site'
 import { getPhases, getPublishedStory, getStoryMedia } from '@/lib/site-queries'
+import { videoLinks } from '@/lib/site-video'
 import { byPhase } from '@/lib/sites'
+import { averageRating, stars } from '@/lib/story-media'
 
 const origin = async (): Promise<string> => {
   const h = await headers()
@@ -55,9 +58,18 @@ export default async function StoryPage({ params }: { params: Promise<{ locale: 
   const title = locale === 'fr' ? story.title_fr : story.title_ar
   const summary = locale === 'fr' ? story.summary_fr : story.summary_ar
   const photos = media.filter((m) => m.kind === 'photo')
-  const videos = media.filter((m) => m.kind === 'video')
+  // الفيديو المرفوع (لقاء مع الحريف ولّا مول المحلّ، 24/11/2026) يتعرض في مرحلتو، برابط موقّع قصير الأجل؛
+  // والفيديو الرابط (يوتيوب، فيسبوك…) يبقى في «بالفيديو» تحت كيما قبل
+  const fileVideos = media.filter((m) => m.kind === 'video' && m.storage_path)
+  const videos = media.filter((m) => m.kind === 'video' && !m.storage_path)
+  const links = await videoLinks(fileVideos.map((v) => v.storage_path as string))
   const photosOf = byPhase(photos)
-  const sections = [...phases.map((p) => ({ code: p.code, name: nameOf(locale, p) })), { code: '', name: '' }].filter((s) => (photosOf.get(s.code) ?? []).length > 0)
+  const videosOf = byPhase(fileVideos.filter((v) => v.storage_path && links.has(v.storage_path)))
+  const sections = [...phases.map((p) => ({ code: p.code, name: nameOf(locale, p) })), { code: '', name: '' }].filter(
+    (s) => (photosOf.get(s.code) ?? []).length + (videosOf.get(s.code) ?? []).length > 0
+  )
+  // رضا الحريف: معدّل النجوم في فيديوهات الحريف المختارة
+  const satisfaction = averageRating(fileVideos.filter((v) => v.speaker === 'client').map((v) => v.rating))
   const area = story.project.built_area_m2
   const url = `${base}/${locale}/realisations/${story.slug}`
 
@@ -74,6 +86,19 @@ export default async function StoryPage({ params }: { params: Promise<{ locale: 
   }
   if (floors !== null) facts.push([t.stories.floors, <span className="num">{formatNumber(floors)}</span>])
   facts.push([t.stories.where, nameOf(locale, story.project.governorates)])
+  if (satisfaction !== null) {
+    facts.push([
+      t.stories.satisfaction,
+      <span className="flex items-center gap-1.5">
+        <span className="text-gold" aria-hidden="true">
+          {stars(Math.round(satisfaction))}
+        </span>
+        <span className="num" dir="ltr">
+          {formatNumber(satisfaction, Number.isInteger(satisfaction) ? 0 : 1)}/5
+        </span>
+      </span>,
+    ])
+  }
 
   return (
     <div className="min-h-dvh bg-canvas">
@@ -109,6 +134,7 @@ export default async function StoryPage({ params }: { params: Promise<{ locale: 
           <ol className="mt-5 grid gap-8">
             {sections.map((section, i) => {
               const list = photosOf.get(section.code) ?? []
+              const talks = videosOf.get(section.code) ?? []
               return (
                 <li key={section.code || 'none'} className="border-s-2 border-gold-light ps-4 sm:ps-6">
                   {section.name && (
@@ -116,6 +142,22 @@ export default async function StoryPage({ params }: { params: Promise<{ locale: 
                       <span className="num grid size-8 shrink-0 place-items-center rounded-full bg-gold-soft text-sm font-extrabold text-gold">{i + 1}</span>
                       {section.name}
                     </h3>
+                  )}
+                  {talks.length > 0 && (
+                    <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                      {talks.map((v) => (
+                        <li key={v.id}>
+                          <figure className="overflow-hidden rounded-xl border border-line bg-surface">
+                            <video src={links.get(v.storage_path as string)} controls playsInline preload="metadata" className="aspect-video w-full bg-black object-contain" />
+                            <figcaption className="grid gap-1.5 px-3 py-2.5 text-xs text-muted">
+                              <SpeakerLine speaker={v.speaker} rating={v.rating} t={t} />
+                              {v.caption && <span className="text-sm text-ink-soft">{v.caption}</span>}
+                              <span>{formatDate(v.taken_on)}</span>
+                            </figcaption>
+                          </figure>
+                        </li>
+                      ))}
+                    </ul>
                   )}
                   <ul className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3">
                     {list.map((m) => (

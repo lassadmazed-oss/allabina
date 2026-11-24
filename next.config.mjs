@@ -13,14 +13,22 @@ const dev = process.env.NODE_ENV !== 'production'
 // Cloudflare Turnstile (24/11/2026): سكريبتو وإطارو من challenges.cloudflare.com — كان مفتاح الموقع موجود
 // وقت البناء وحدو (lib/turnstile-core.ts)
 const turnstile = (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '').trim() ? ' https://challenges.cloudflare.com' : ''
+// فيديو قصّة النجاح (24/11/2026): يطلع مباشرة للتخزين (عنوان رفع موقّع) ويتشاف منّو (رابط موقّع) — أصل Supabase وحدو
+const storageOrigin = (() => {
+  try {
+    return process.env.SUPABASE_URL ? ` ${new URL(process.env.SUPABASE_URL).origin}` : ''
+  } catch {
+    return ''
+  }
+})()
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}${turnstile}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  `connect-src 'self'${dev ? ' ws: wss:' : ''}`,
-  "media-src 'self' blob:",
+  `connect-src 'self'${storageOrigin}${dev ? ' ws: wss:' : ''}`,
+  `media-src 'self' blob:${storageOrigin}`,
   ...(turnstile ? [`frame-src${turnstile}`] : []),
   "object-src 'none'",
   "base-uri 'self'",
@@ -49,6 +57,11 @@ const nextConfig = {
         ],
       },
       { source: '/((?!api/).*)', headers: [{ key: 'Content-Security-Policy', value: csp }] },
+      // «زيد فيديو» لقصّة النجاح (24/11/2026): الصفحة هذي وحدها تنجم تطلب الكاميرا والميكرو (والمتصفّح يسأل صاحبو)
+      {
+        source: '/:locale/admin/chantiers/:id/histoire/video',
+        headers: [{ key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()' }],
+      },
     ]
   },
 }

@@ -1,0 +1,68 @@
+import { notFound } from 'next/navigation'
+import StoryPhotoInput from '@/components/StoryPhotoInput'
+import { Banner, Card, PageHeader } from '@/components/ui'
+import { requireStaff } from '@/lib/auth'
+import { isUuid } from '@/lib/form'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { getPhaseRows, getPhases, getSiteAccess, getSiteProject, getStory } from '@/lib/site-queries'
+import { PHOTOS_PER_UPLOAD, currentPhase } from '@/lib/sites'
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: getDict(toLocale((await params).locale)).chantier.storyPhotosTitle }
+}
+
+/**
+ * «زيد تصاور» لقصّة النجاح — «ما عندوش لا تحمل صور ولا عنده الكاميرا» (صاحب المشروع، 24/11/2026).
+ * شاشة وحدها (كلّ بوطون يهزّ لانترفاس أخرى): الطور، الكاميرا ولّا التليفون، وبعد الإرسال يرجع للقصّة والنتيجة فوق.
+ * التصاور تدخل القصّة طول.
+ */
+export default async function StoryPhotosPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
+  const { locale: rawLocale, id } = await params
+  const locale = toLocale(rawLocale)
+  const t = getDict(locale)
+  const c = t.chantier
+  const session = await requireStaff(locale, 'sites.story')
+  if (!isUuid(id)) notFound()
+  const access = await getSiteAccess(session, id)
+  if (!access?.story) notFound()
+
+  const [project, story, phases, phaseRows] = await Promise.all([getSiteProject(id), getStory(id), getPhases(), getPhaseRows(id)])
+  if (!project) notFound()
+  const locked = story?.status === 'published' && !access.validator
+
+  return (
+    <>
+      <PageHeader title={c.storyPhotosTitle} lede={`${project.name} · ${project.ref}`} />
+      <Card>
+        <p className="mb-4 text-sm leading-7 text-muted">{c.storyPhotosHint}</p>
+        {locked ? (
+          <Banner tone="info">{t.err.story_published}</Banner>
+        ) : (
+          <StoryPhotoInput
+            locale={locale}
+            projectId={id}
+            phases={phases.map((p) => ({ code: p.code, name: nameOf(locale, p) }))}
+            defaultPhase={currentPhase(phases, phaseRows)?.code ?? ''}
+            perUpload={PHOTOS_PER_UPLOAD}
+            donePath={`/${locale}/admin/chantiers/${id}/histoire?ok=story_photos_added`}
+            labels={{
+              phase: c.mediaPhase,
+              noPhase: c.noPhase,
+              take: c.takePhoto,
+              takeHint: c.takePhotoHint,
+              pick: c.storyPickPhotos,
+              pickHint: c.storyPickPhotosHint,
+              chosen: c.storyPhotosChosen,
+              clear: c.clearChosen,
+              caption: c.photoCaption,
+              send: c.sendToStory,
+              preparing: c.preparing,
+              sending: c.sending,
+            }}
+            errors={t.err}
+          />
+        )}
+      </Card>
+    </>
+  )
+}

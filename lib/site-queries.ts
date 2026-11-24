@@ -300,6 +300,11 @@ export type Media = {
   phase_code: string | null
   kind: 'photo' | 'video'
   video_url: string | null
+  /** فيديو مرفوع (موش رابط): مسارو في السلّة الخاصّة — يتعرض برابط موقّع (lib/site-video.ts) */
+  storage_path: string | null
+  /** شكون يحكي في الفيديو، ورضا الحريف (24/11/2026) */
+  speaker: 'client' | 'owner' | 'team' | null
+  rating: number | null
   caption: string | null
   taken_on: string
   in_story: boolean
@@ -307,7 +312,7 @@ export type Media = {
   uploader: string | null
 }
 
-const MEDIA_COLUMNS = 'id, project_id, report_id, phase_code, kind, video_url, caption, taken_on, in_story, uploaded_by, created_at, users!site_media_uploaded_by_fkey(full_name)'
+const MEDIA_COLUMNS = 'id, project_id, report_id, phase_code, kind, video_url, storage_path, speaker, rating, caption, taken_on, in_story, uploaded_by, created_at, users!site_media_uploaded_by_fkey(full_name)'
 type MediaJoin = Omit<Media, 'uploader'> & { users: { full_name: string } | null }
 const toMedia = (m: MediaJoin): Media => ({
   id: m.id,
@@ -316,12 +321,18 @@ const toMedia = (m: MediaJoin): Media => ({
   phase_code: m.phase_code,
   kind: m.kind,
   video_url: m.video_url,
+  storage_path: m.storage_path,
+  speaker: m.speaker,
+  rating: m.rating == null ? null : Number(m.rating),
   caption: m.caption,
   taken_on: m.taken_on,
   in_story: m.in_story,
   uploaded_by: m.uploaded_by,
   uploader: m.users?.full_name ?? null,
 })
+
+/** فيديو مرفوع = ملفّ (موش رابط يوتيوب/فيسبوك) */
+export const isVideoFile = (m: Pick<Media, 'kind' | 'storage_path'>): boolean => m.kind === 'video' && Boolean(m.storage_path)
 
 export async function getMedia(projectId: string, filter: { reportId?: string; storyOnly?: boolean } = {}): Promise<Media[]> {
   let query = sb().from('site_media').select(MEDIA_COLUMNS).eq('project_id', projectId)
@@ -333,12 +344,19 @@ export async function getMedia(projectId: string, filter: { reportId?: string; s
 
 // ───────────────────────────────────────────────── قصّة النجاح
 
-export type StoryMedia = Pick<Media, 'id' | 'phase_code' | 'kind' | 'video_url' | 'caption' | 'taken_on'>
+export type StoryMedia = Pick<Media, 'id' | 'phase_code' | 'kind' | 'video_url' | 'storage_path' | 'speaker' | 'rating' | 'caption' | 'taken_on'>
 
 /** صور القصّة وفيديوهاتها كما تُعرض للعموم: المختارة وحدها، وبلا اسم من رفعها */
 export async function getStoryMedia(projectId: string): Promise<StoryMedia[]> {
-  const { data } = await sb().from('site_media').select('id, phase_code, kind, video_url, caption, taken_on').eq('project_id', projectId).eq('in_story', true).order('taken_on').order('created_at').limit(500)
-  return (data ?? []) as StoryMedia[]
+  const { data } = await sb()
+    .from('site_media')
+    .select('id, phase_code, kind, video_url, storage_path, speaker, rating, caption, taken_on')
+    .eq('project_id', projectId)
+    .eq('in_story', true)
+    .order('taken_on')
+    .order('created_at')
+    .limit(500)
+  return ((data ?? []) as StoryMedia[]).map((m) => ({ ...m, rating: m.rating == null ? null : Number(m.rating) }))
 }
 
 export type Story = {

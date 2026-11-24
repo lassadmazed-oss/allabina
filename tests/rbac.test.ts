@@ -151,6 +151,10 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       removeSupplierZoneAction: "requireStaff(locale, 'suppliers.manage')",
       createStaffAction: "requireStaff(locale, 'users.manage')",
       openAdminAction: "requireStaff(locale, 'users.manage')",
+      // قصّة النجاح: تصاور بالكاميرا وفيديو لقاء (24/11/2026) — من يحضّر القصّة
+      uploadStoryPhotosAction: "requireStaff(locale, 'sites.story')",
+      prepareStoryVideoAction: "requireStaff(locale, 'sites.story')",
+      saveStoryVideoAction: "requireStaff(locale, 'sites.story')",
       closeAdminAction: "requireStaff(locale, 'users.manage')",
       setUserRolesAction: "requireStaff(locale, 'users.manage')",
       setUserStatusAction: "requireStaff(locale, 'users.manage')",

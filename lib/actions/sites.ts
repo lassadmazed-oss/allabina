@@ -29,6 +29,7 @@ import {
   type SiteAccess,
 } from '@/lib/sites'
 import { removeStored, storeUpload } from '@/lib/storage'
+import { removeVideo } from '@/lib/site-video'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -566,7 +567,11 @@ export async function removeSiteMediaAction(form: FormData): Promise<void> {
 
   const { error } = await sb().from('site_media').delete().eq('id', id).eq('project_id', projectId)
   if (error) redirect(withFlash(page, 'err', 'generic'))
-  if (media.storage_path) await removeStored('site', media.storage_path as string)
+  // الفيديو المرفوع في سلّتو هو (lib/site-video.ts)، والصورة في سلّة الصور
+  if (media.storage_path) {
+    if (media.kind === 'video') await removeVideo(media.storage_path as string)
+    else await removeStored('site', media.storage_path as string)
+  }
   revalidatePath(page)
   redirect(withFlash(page, 'ok', 'deleted'))
 }
