@@ -34,8 +34,11 @@ import { sb } from '@/lib/supabase'
 /**
  * متابعة الحضيرة وقصّة النجاح — العمليات (طلب صاحب المشروع، 18/11/2026).
  *
- * كلّ عملية: هويّة موظّف بصلاحيتها ← ثمّ باب الحضيرة (gate): عضوٌ في فريقها أو من يدير
- * الحضائر. معرّف المشروع يأتي من النموذج فلا يُصدَّق حتّى يمرّ بالباب.
+ * كلّ عملية: هويّة موظّف بصلاحيتها ← ثمّ باب الحضيرة (gate): عضوٌ في فريقها أو من له
+ * «الحضائر كلّها». معرّف المشروع يأتي من النموذج فلا يُصدَّق حتّى يمرّ بالباب.
+ *
+ * الصلاحية للشخص (24/11/2026): «يوزّع المهامّ» لا تفتح له إلّا حضائر فريقه، و«يكتب الخدّامة»
+ * و«يسجّل المصاريف» علامتان منفصلتان — واحد نعطيه وواحد ما نعطيهش.
  *
  * المال: خدّامة اليوم ومصاريفه تُكتب في التقرير ولا تدخل دفتر المصاريف إلّا بالمصادقة
  * (القاعدة: validate_site_report). بعدها التقرير مجمَّد كأيّ سطر مال.
@@ -61,7 +64,7 @@ const findReport = async (projectId: string, date: string): Promise<ReportRef | 
 async function ensureReport(session: Session, access: SiteAccess, projectId: string, date: string): Promise<ReportRef | 'date' | 'closed' | 'error'> {
   const existing = await findReport(projectId, date)
   if (existing) return existing
-  if (!reportDateOk(date, tunisToday(), access.manager)) return 'date'
+  if (!reportDateOk(date, tunisToday(), access.all)) return 'date'
   const [{ data: project }, phases, rows] = await Promise.all([
     sb().from('projects').select('status').eq('id', projectId).maybeSingle(),
     getPhases(),
@@ -81,11 +84,11 @@ async function ensureReport(session: Session, access: SiteAccess, projectId: str
 
 const REPORT_ERRORS: Record<'date' | 'closed' | 'error', string> = { date: 'report_date', closed: 'site_closed', error: 'generic' }
 
-// ───────────────────────────────────────────────── الفريق (من يدير الحضائر)
+// ───────────────────────────────────────────────── الفريق (من يكوّن فرق الحضائر)
 
 export async function addSiteMemberAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'sites.manage')
+  const actor = await requireStaff(locale, 'sites.team')
   const projectId = str(form, 'project_id')
   await gate(actor, locale, projectId)
   const page = `${base(locale)}/${projectId}`
@@ -109,7 +112,7 @@ export async function addSiteMemberAction(form: FormData): Promise<void> {
 
 export async function removeSiteMemberAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'sites.manage')
+  const actor = await requireStaff(locale, 'sites.team')
   const projectId = str(form, 'project_id')
   await gate(actor, locale, projectId)
   const page = `${base(locale)}/${projectId}`
@@ -136,7 +139,7 @@ async function assigneeOf(form: FormData, projectId: string): Promise<string | n
 
 export async function saveSiteTaskAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'sites.manage')
+  const actor = await requireStaff(locale, 'sites.tasks')
   const projectId = str(form, 'project_id')
   await gate(actor, locale, projectId)
   const page = `${base(locale)}/${projectId}`
@@ -168,7 +171,7 @@ export async function saveSiteTaskAction(form: FormData): Promise<void> {
 /** المكلَّف والأجل لمهمّة موجودة — ما يُبدَّل بعد تحميل المهامّ الجاهزة */
 export async function assignSiteTaskAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'sites.manage')
+  const actor = await requireStaff(locale, 'sites.tasks')
   const projectId = str(form, 'project_id')
   await gate(actor, locale, projectId)
   const page = `${base(locale)}/${projectId}`
@@ -188,7 +191,7 @@ export async function assignSiteTaskAction(form: FormData): Promise<void> {
 /** مهامّ المرحلة الجاهزة تُحمَّل بضغطة. ما حُمّل من قبل لا يتكرّر. */
 export async function loadPhaseTasksAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'sites.manage')
+  const actor = await requireStaff(locale, 'sites.tasks')
   const projectId = str(form, 'project_id')
   await gate(actor, locale, projectId)
   const page = `${base(locale)}/${projectId}`
@@ -221,7 +224,7 @@ export async function loadPhaseTasksAction(form: FormData): Promise<void> {
 
 export async function deleteSiteTaskAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'sites.manage')
+  const actor = await requireStaff(locale, 'sites.tasks')
   const projectId = str(form, 'project_id')
   await gate(actor, locale, projectId)
   const page = `${base(locale)}/${projectId}`
@@ -248,7 +251,7 @@ export async function setSiteTaskStatusAction(form: FormData): Promise<void> {
   const { data: task } = await sb().from('site_tasks').select('id, assigned_to, status').eq('id', id).eq('project_id', projectId).maybeSingle()
   if (!task) redirect(`${withFlash(page, 'err', 'not_found')}#taches`)
   const mine = task.assigned_to === session.userId || task.assigned_to === null
-  if (!access.costs && !mine) redirect(`${withFlash(page, 'err', 'forbidden')}#taches`)
+  if (!access.costs && !access.tasks && !mine) redirect(`${withFlash(page, 'err', 'forbidden')}#taches`)
 
   const done = to === 'done'
   const { error } = await sb()
@@ -270,7 +273,7 @@ export async function setSiteTaskStatusAction(form: FormData): Promise<void> {
 /** نسبة تقدّم مرحلة، من صفحة الحضيرة. مرحلةٌ بلغت المئة تأخذ تاريخ اليوم إن لم يُكتب لها تاريخ. */
 export async function setPhaseProgressAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'sites.manage')
+  const actor = await requireStaff(locale, 'sites.tasks')
   const projectId = str(form, 'project_id')
   await gate(actor, locale, projectId)
   const page = `${base(locale)}/${projectId}`
@@ -344,16 +347,19 @@ export async function saveReportDayAction(form: FormData): Promise<void> {
   if (error) redirect(withFlash(page, 'err', 'generic'))
 
   revalidatePath(reportPage(locale, projectId, date))
-  redirect(reportPage(locale, projectId, date, nextStep('jour', access.costs)))
+  redirect(reportPage(locale, projectId, date, nextStep('jour', access)))
 }
 
-/** مسودّة يكتب فيها من يسيّر الحضيرة؛ المبعوث لا يُعدَّل حتّى يُردّ للتصحيح */
+/**
+ * مسودّة يكتب فيها من أُعطي ذلك: خطوة الخدّامة لمن «يكتب خدّامة اليوم وأجورهم»، وخطوة المصاريف لمن
+ * «يسجّل مصاريف اليوم الأخرى». المبعوث لا يُعدَّل حتّى يُردّ للتصحيح.
+ */
 async function costsGate(session: Session, locale: Locale, projectId: string, date: string, step: 'equipe' | 'frais'): Promise<{ access: SiteAccess; report: ReportRef; page: string }> {
   const access = await gate(session, locale, projectId)
   const site = `${base(locale)}/${projectId}`
   if (!isIsoDate(date)) redirect(withFlash(site, 'err', 'date_bad'))
   const page = reportPage(locale, projectId, date, step)
-  if (!access.costs) redirect(withFlash(site, 'err', 'forbidden'))
+  if (!(step === 'equipe' ? access.pay : access.expenses)) redirect(withFlash(site, 'err', 'forbidden'))
   const report = await ensureReport(session, access, projectId, date)
   if (typeof report === 'string') redirect(withFlash(site, 'err', REPORT_ERRORS[report]))
   if (report.status !== 'draft') redirect(withFlash(page, 'err', 'report_locked'))
@@ -411,7 +417,7 @@ export async function saveReportCrewAction(form: FormData): Promise<void> {
   }
 
   revalidatePath(reportPage(locale, projectId, date))
-  redirect(reportPage(locale, projectId, date, nextStep('equipe', access.costs)))
+  redirect(reportPage(locale, projectId, date, nextStep('equipe', access)))
 }
 
 /** الخطوة 3 — مصروفٌ آخر من اليوم: شراء صغير، كراء معدّة، نقل… المبلغ كما دُفع. */
@@ -539,7 +545,7 @@ export async function addSiteVideoAction(form: FormData): Promise<void> {
   redirect(withFlash(page, 'ok', 'video_added'))
 }
 
-/** صاحب الصورة يحذفها؛ صورةٌ اختيرت للقصّة يحذفها من يدير الحضائر، والمنشورة من ينشر */
+/** صاحب الصورة يحذفها؛ صورة غيره أو صورةٌ اختيرت للقصّة يحذفها من يحضّر القصّة، والمنشورة من ينشر */
 export async function removeSiteMediaAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await requireStaff(locale, 'sites.work')
@@ -552,7 +558,7 @@ export async function removeSiteMediaAction(form: FormData): Promise<void> {
   const { data: media } = await sb().from('site_media').select('id, kind, storage_path, uploaded_by, in_story, taken_on').eq('id', id).eq('project_id', projectId).maybeSingle()
   if (!media) redirect(withFlash(site, 'err', 'not_found'))
   const page = str(form, 'back') === 'histoire' ? `${site}/histoire` : reportPage(locale, projectId, media.taken_on as string, 'photos')
-  if (!access.manager && (media.uploaded_by !== session.userId || media.in_story)) redirect(withFlash(page, 'err', 'forbidden'))
+  if (!access.story && (media.uploaded_by !== session.userId || media.in_story)) redirect(withFlash(page, 'err', 'forbidden'))
   if (media.in_story && !access.validator) {
     const story = await getStory(projectId)
     if (story?.status === 'published') redirect(withFlash(page, 'err', 'story_published'))
@@ -679,7 +685,7 @@ const storyPage = (locale: Locale, projectId: string): string => `${base(locale)
  */
 export async function saveStoryAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'sites.manage')
+  const actor = await requireStaff(locale, 'sites.story')
   const projectId = str(form, 'project_id')
   const access = await gate(actor, locale, projectId)
   const page = storyPage(locale, projectId)
@@ -727,7 +733,7 @@ export async function saveStoryAction(form: FormData): Promise<void> {
 /** صورةٌ (أو فيديو) تدخل القصّة أو تخرج منها. في قصّة منشورة: لمن ينشر وحده. */
 export async function setStoryMediaAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'sites.manage')
+  const actor = await requireStaff(locale, 'sites.story')
   const projectId = str(form, 'project_id')
   const access = await gate(actor, locale, projectId)
   const page = storyPage(locale, projectId)

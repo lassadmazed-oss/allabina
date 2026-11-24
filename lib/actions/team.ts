@@ -94,6 +94,8 @@ export async function closeAdminAction(form: FormData): Promise<void> {
   const { data: switched } = await sb().from('users').update({ kind: 'citizen' }).eq('id', userId).eq('kind', 'staff').select('id').maybeSingle()
   if (!switched) redirect(withFlash(page, 'err', 'generic'))
   await sb().from('user_roles').delete().eq('user_id', userId).neq('role_id', clientRole)
+  // ما زِيد له وما نُزع منه يُمحى مع أدواره: من أُعيد للفريق لاحقاً يبدأ من دوره الجديد، لا من بطاقة قديمة
+  await sb().from('user_permissions').delete().eq('user_id', userId)
 
   await audit(actor, 'user.team_remove', 'user', userId, { before: { roles: before }, after: { full_name: profile.full_name, phone: file.phone } })
   revalidatePath(page)

@@ -15,7 +15,6 @@ import {
   currentPhase,
   defaultSiteRole,
   defaultVat,
-  handlesCosts,
   isLate,
   lineAmount,
   nextStep,
@@ -49,17 +48,25 @@ describe('من يدخل الحضيرة', () => {
     expect(accessOf(perms('sites.work'), 'directeur')).toBeNull()
   })
 
-  it('عضو الفريق يدخل بصفته؛ من يدير الحضائر يدخلها كلّها', () => {
-    expect(accessOf(perms('sites.work'), 'architecte')).toEqual({ member: true, role: 'architecte', manager: false, validator: false, costs: false })
-    expect(accessOf(perms('sites.work', 'sites.manage'), null)).toEqual({ member: false, role: null, manager: true, validator: false, costs: true })
-    expect(accessOf(perms('sites.work', 'sites.manage', 'sites.validate'), null)?.validator).toBe(true)
+  it('عضو الفريق يدخل بصفته؛ من له «الحضائر كلّها» يدخلها كلّها', () => {
+    const none = { all: false, team: false, tasks: false, pay: false, expenses: false, costs: false, story: false, validator: false }
+    expect(accessOf(perms('sites.work'), 'architecte')).toEqual({ member: true, role: 'architecte', ...none })
+    expect(accessOf(perms('sites.work', 'sites.all'), null)).toEqual({ member: false, role: null, ...none, all: true })
+    expect(accessOf(perms('sites.work', 'sites.all', 'sites.validate'), null)?.validator).toBe(true)
+    // الصلاحية القديمة المقسَّمة لا تفتح شيئاً: لا الحضائر كلّها ولا غيرها
+    expect(accessOf(perms('sites.work', 'sites.manage'), null)).toBeNull()
   })
 
-  it('المصاريف يكتبها من يسيّر الحضيرة، لا المعماري ولا المهندس', () => {
-    expect(handlesCosts('chef_chantier', false)).toBe(true)
-    expect(handlesCosts('chef_projet', false)).toBe(true)
-    for (const role of ['architecte', 'architecte_interieur', 'ingenieur', 'autre'] as const) expect(handlesCosts(role, false), role).toBe(false)
-    expect(handlesCosts(null, true)).toBe(true)
+  it('ما يفعله في حضيرته هو ما أُعطي له هو، لا صفته في الفريق (24/11/2026)', () => {
+    // رئيس مشروع بقالبه: مهامّ حضائره وخدّامتها ومصاريفها — في حضائر فريقه وحدها
+    const chef = perms(...ROLE_MATRIX.chef_projet)
+    expect(accessOf(chef, null)).toBeNull()
+    expect(accessOf(chef, 'chef_projet')).toMatchObject({ member: true, all: false, team: false, tasks: true, pay: true, expenses: true, costs: true, story: false, validator: false })
+    // «نجم نعطيه صلاحية باش يخلص خدام ولا ما يخلصش»: الخدّامة والمصاريف علامتان
+    expect(accessOf(perms('sites.work', 'sites.pay'), 'chef_chantier')).toMatchObject({ pay: true, expenses: false, costs: true })
+    expect(accessOf(perms('sites.work', 'sites.costs'), 'chef_chantier')).toMatchObject({ pay: false, expenses: true, costs: true })
+    // صفة «رئيس حضيرة» بلا العلامتين لا تكتب مالاً
+    expect(accessOf(perms('sites.work'), 'chef_chantier')).toMatchObject({ pay: false, expenses: false, costs: false })
   })
 
   it('الصفة المقترحة من دور الحساب', () => {
@@ -78,14 +85,19 @@ describe('أدوار الميدان في مصفوفة الصلاحيات', () =>
     }
   })
 
-  it('رئيس المشروع يدير ولا يصادق: المصاريف تدخل الدفتر بقرار الإدارة', () => {
-    expect(ROLE_MATRIX.chef_projet).toEqual(['sites.work', 'sites.manage'])
+  it('رئيس المشروع يسيّر حضائره ولا يصادق: المصاريف تدخل الدفتر بقرار الإدارة', () => {
+    expect(ROLE_MATRIX.chef_projet).toEqual(['sites.work', 'sites.tasks', 'sites.pay', 'sites.costs'])
+    // «يظهروا له كان المشاريع اللي عطيناهم له … لا ما يزيدش عباد»
+    expect(ROLE_MATRIX.chef_projet).not.toContain('sites.all')
+    expect(ROLE_MATRIX.chef_projet).not.toContain('sites.team')
     const validators = (Object.keys(ROLE_MATRIX) as (keyof typeof ROLE_MATRIX)[]).filter((r) => ROLE_MATRIX[r].includes('sites.validate'))
     expect(validators.sort()).toEqual(['admin', 'resp_technique', 'super_admin'])
   })
 
   it('من يدير أو يصادق يدخل الحضائر (السلسلة في تعديل الصلاحيات من اللوحة)', () => {
-    expect(normalizeGrant('chef_chantier', ['sites.manage'])).toEqual(['sites.work', 'sites.manage'])
+    expect(normalizeGrant('chef_chantier', ['sites.tasks'])).toEqual(['sites.work', 'sites.tasks'])
+    // الصلاحية المقسَّمة لا تُكتب من اللوحة
+    expect(normalizeGrant('chef_chantier', ['sites.manage'])).toEqual([])
     expect(normalizeGrant('resp_financier', ['sites.validate'])).toEqual(['sites.work', 'sites.validate'])
   })
 })
@@ -108,17 +120,24 @@ describe('تقرير اليوم', () => {
     expect(reportDateOk('18/11/2026', today, true)).toBe(false)
   })
 
-  it('الخطوات: خمس لمن يسيّر الحضيرة، ثلاث لغيره — وكلّ واحدة تفتح التي بعدها', () => {
-    expect(stepsFor(true)).toEqual(REPORT_STEPS)
-    expect(stepsFor(false)).toEqual(['jour', 'photos', 'envoi'])
-    expect(nextStep('jour', true)).toBe('equipe')
-    expect(nextStep('equipe', true)).toBe('frais')
-    expect(nextStep('jour', false)).toBe('photos')
-    expect(nextStep('envoi', true)).toBe('envoi')
+  it('الخطوات: خمس لمن يكتب الخدّامة والمصاريف، ثلاث لغيره — وكلّ واحدة تفتح التي بعدها', () => {
+    const both = { pay: true, expenses: true }
+    const neither = { pay: false, expenses: false }
+    expect(stepsFor(both)).toEqual(REPORT_STEPS)
+    expect(stepsFor(neither)).toEqual(['jour', 'photos', 'envoi'])
+    // من يكتب الخدّامة وحدها لا يرى خطوة المصاريف، والعكس
+    expect(stepsFor({ pay: true, expenses: false })).toEqual(['jour', 'equipe', 'photos', 'envoi'])
+    expect(stepsFor({ pay: false, expenses: true })).toEqual(['jour', 'frais', 'photos', 'envoi'])
+    expect(nextStep('jour', both)).toBe('equipe')
+    expect(nextStep('equipe', both)).toBe('frais')
+    expect(nextStep('equipe', { pay: true, expenses: false })).toBe('photos')
+    expect(nextStep('jour', neither)).toBe('photos')
+    expect(nextStep('envoi', both)).toBe('envoi')
     // خطوة لا تحقّ له، أو كلمة أيّاً كانت في العنوان ← الأولى
-    expect(stepOf('equipe', false)).toBe('jour')
-    expect(stepOf('<script>', true)).toBe('jour')
-    expect(stepOf('photos', false)).toBe('photos')
+    expect(stepOf('equipe', neither)).toBe('jour')
+    expect(stepOf('frais', { pay: true, expenses: false })).toBe('jour')
+    expect(stepOf('<script>', both)).toBe('jour')
+    expect(stepOf('photos', neither)).toBe('photos')
   })
 
   it('مصروف اليوم بالملّيم: الكمّية × ثمن الوحدة، بلا كسور عائمة', () => {
@@ -285,9 +304,12 @@ describe('العمليات: من يكتب المصاريف، ومتى', () => {
     return actions.slice(start, next === -1 ? undefined : next)
   }
 
-  it('الخدّامة والمصاريف: من يسيّر الحضيرة، وفي المسودّة وحدها', () => {
+  it('الخدّامة لمن أُعطي الخدّامة، والمصاريف لمن أُعطي المصاريف — وفي المسودّة وحدها', () => {
     const gate = actions.slice(actions.indexOf('async function costsGate('), actions.indexOf('const amountOf'))
-    expect(gate).toContain("if (!access.costs) redirect(")
+    // «نجم نعطيه صلاحية باش يخلص خدام ولا ما يخلصش» (24/11/2026): كلّ خطوة بعلامتها
+    expect(gate).toContain("if (!(step === 'equipe' ? access.pay : access.expenses)) redirect(")
+    expect(body('saveReportCrewAction')).toContain("await costsGate(session, locale, projectId, date, 'equipe')")
+    for (const name of ['addReportCostAction', 'removeReportCostAction']) expect(body(name), name).toContain("await costsGate(session, locale, projectId, date, 'frais')")
     expect(gate).toContain("if (report.status !== 'draft') redirect(")
     for (const name of ['saveReportCrewAction', 'addReportCostAction', 'removeReportCostAction']) expect(body(name), name).toContain('await costsGate(')
   })

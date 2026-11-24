@@ -1,0 +1,19 @@
+import type { Permission } from '@/lib/rbac'
+
+/**
+ * بطاقة صلاحيات الشخص: العمليات مجمّعة حسب الخدمة، بترتيب ما يُسأل عنه أوّلاً — الحضيرة والمال قبل
+ * الكاتالوج. أسماء العمليات نفسها في القاعدة (permissions.label_ar / label_fr)، مكتوبة أفعالاً.
+ * اختبار tests/droits-personne.test.ts يحرس أنّ كلّ صلاحية للموظّفين في مجموعة واحدة بالضبط.
+ */
+export const RIGHTS_GROUPS = [
+  { key: 'sites', codes: ['sites.work', 'sites.all', 'sites.team', 'sites.tasks', 'sites.pay', 'sites.costs', 'sites.story', 'sites.validate'] },
+  { key: 'money', codes: ['budgets.read', 'budgets.manage', 'expenses.manage'] },
+  { key: 'purchases', codes: ['purchases.read', 'purchases.manage', 'purchases.validate'] },
+  { key: 'projects', codes: ['projects.read', 'projects.manage', 'estimates.read', 'estimates.manage', 'estimates.validate', 'rates.manage'] },
+  { key: 'clients', codes: ['citizens.read', 'citizens.manage', 'citizens.finance', 'citizens.decide'] },
+  { key: 'catalogue', codes: ['catalog.read', 'catalog.manage', 'prices.read', 'prices.manage', 'prices.validate'] },
+  { key: 'partners', codes: ['suppliers.read', 'suppliers.manage'] },
+  { key: 'access', codes: ['audit.read', 'users.manage'] },
+] as const satisfies readonly { key: string; codes: readonly Permission[] }[]
+
+export type RightsGroupKey = (typeof RIGHTS_GROUPS)[number]['key']

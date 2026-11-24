@@ -56,20 +56,20 @@ export default async function SiteReportPage({
   const [project, report, phases, phaseRows] = await Promise.all([getSiteProject(id), getReport(id, date), getPhases(), getPhaseRows(id)])
   if (!project) notFound()
   // يومٌ بلا تقرير لا يُفتح إلّا إن كان يُكتب له واحد
-  if (!report && !reportDateOk(date, tunisToday(), access.manager)) notFound()
+  if (!report && !reportDateOk(date, tunisToday(), access.all)) notFound()
 
   const [entries, costs, media, labor, lots] = await Promise.all([
     report ? getEntries([report.id]) : Promise.resolve([]),
     report && (access.costs || access.validator) ? getCosts([report.id]) : Promise.resolve([]),
     report ? getMedia(id, { reportId: report.id }) : Promise.resolve([]),
-    access.costs ? getLaborChoices() : Promise.resolve([]),
+    access.pay ? getLaborChoices() : Promise.resolve([]),
     access.validator ? getLots() : Promise.resolve([]),
   ])
 
   const status = report?.status ?? 'draft'
   const draft = status === 'draft'
-  const steps = stepsFor(access.costs)
-  const step = stepOf(sp.step, access.costs)
+  const steps = stepsFor(access)
+  const step = stepOf(sp.step, access)
   const stepHref = (s: string) => `${page}?step=${s}`
   const mine = entries.find((e) => e.author_id === session.userId) ?? null
   const others = entries.filter((e) => e.author_id !== session.userId)
@@ -192,7 +192,7 @@ export default async function SiteReportPage({
       )}
 
       {/* ── 2. الخدّامة ── */}
-      {step === 'equipe' && access.costs && (
+      {step === 'equipe' && access.pay && (
         <Card title={t.chantier.crewTitle} hint={t.chantier.crewHint}>
           {!draft ? (
             <CostTable lines={laborLines} t={t} locale={locale} />
@@ -251,7 +251,7 @@ export default async function SiteReportPage({
       )}
 
       {/* ── 3. مصاريف أخرى ── */}
-      {step === 'frais' && access.costs && (
+      {step === 'frais' && access.expenses && (
         <Card title={t.chantier.costsTitle} hint={t.chantier.costsHint}>
           {otherLines.length === 0 ? (
             <Empty>{t.chantier.noCosts}</Empty>
@@ -356,7 +356,7 @@ export default async function SiteReportPage({
                 {media.map((m) => (
                   <li key={m.id}>
                     <MediaTile media={m} t={t}>
-                      {(access.manager || (m.uploaded_by === session.userId && !m.in_story)) && (
+                      {(access.story || (m.uploaded_by === session.userId && !m.in_story)) && (
                         <form action={removeSiteMediaAction}>
                           {hidden}
                           <input type="hidden" name="media_id" value={m.id} />

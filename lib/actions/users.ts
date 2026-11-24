@@ -6,7 +6,7 @@ import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
 import { isEmailAddress, isUuid, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
-import { EDITABLE_ROLES, ROLE_MATRIX, STAFF_ROLES, normalizeGrant } from '@/lib/rbac'
+import { EDITABLE_ROLES, ROLE_MATRIX, STAFF_ROLES, normalizeGrant, overridesFor } from '@/lib/rbac'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -184,6 +184,78 @@ export async function setRolePermissionsAction(form: FormData): Promise<void> {
 
   revalidatePath(`/${locale}/admin`, 'layout')
   redirect(withFlash(page, 'ok', 'permissions_saved'))
+}
+
+// ───────────────────────────────────────────────── بطاقة صلاحيات الشخص (24/11/2026)
+
+type Overrides = { grants: string[]; revokes: string[] }
+
+/** ما تعطيه أدوار هذا الحساب اليوم، وأسماء أدواره */
+async function rolePermissionsOf(userId: string): Promise<{ roles: string[]; permissions: Set<string> }> {
+  const { data } = await sb().from('user_roles').select('roles(code, role_permissions(permission_code))').eq('user_id', userId)
+  const rows = (data ?? []) as unknown as { roles: { code: string; role_permissions: { permission_code: string }[] } | null }[]
+  const permissions = new Set<string>()
+  for (const row of rows) for (const p of row.roles?.role_permissions ?? []) permissions.add(p.permission_code)
+  return { roles: rows.map((r) => r.roles?.code ?? '').filter(Boolean), permissions }
+}
+
+async function overridesOf(userId: string): Promise<Overrides> {
+  const { data } = await sb().from('user_permissions').select('permission_code, granted').eq('user_id', userId)
+  const rows = (data ?? []) as { permission_code: string; granted: boolean }[]
+  return { grants: rows.filter((r) => r.granted).map((r) => r.permission_code).sort(), revokes: rows.filter((r) => !r.granted).map((r) => r.permission_code).sort() }
+}
+
+/** من تُفتح بطاقته: موظّف، غير صاحب الجلسة، وغير مدير عامّ (صلاحياته كاملة ولا تُنقَص) */
+async function sheetTarget(actor: { userId: string }, locale: string, userId: string): Promise<{ page: string; fromRoles: Set<string> }> {
+  const list = `/${locale}/admin/utilisateurs`
+  if (!isUuid(userId)) redirect(withFlash(list, 'err', 'not_found'))
+  const page = `${list}/${userId}`
+  if (userId === actor.userId) redirect(withFlash(page, 'err', 'self_change'))
+  const { data: target } = await sb().from('users').select('id, kind').eq('id', userId).maybeSingle()
+  if (!target || target.kind !== 'staff') redirect(withFlash(list, 'err', 'not_found'))
+  const { roles, permissions } = await rolePermissionsOf(userId)
+  if (roles.includes('super_admin')) redirect(withFlash(page, 'err', 'rights_locked'))
+  return { page, fromRoles: permissions }
+}
+
+async function writeOverrides(actor: { userId: string; fullName: string }, userId: string, next: Overrides, action: string): Promise<boolean> {
+  const before = await overridesOf(userId)
+  if (before.grants.join('|') === next.grants.join('|') && before.revokes.join('|') === next.revokes.join('|')) return true
+  const { error } = await sb().rpc('set_user_permissions', { p_user: userId, p_grants: next.grants, p_revokes: next.revokes, p_actor: actor.userId })
+  if (error) return false
+  await audit(actor, action, 'user', userId, { before, after: next })
+  return true
+}
+
+/**
+ * «كل تاس تخرج لنا ويخرج لنا قدامها واش نعطيوها واش ما نعطيوهاش»: البطاقة كلّها في نموذج واحد، علامة لكلّ
+ * عملية. ما يُحفظ هو الفرق مع أدواره (ما زِيد له وما نُزع منه)، فتبديل دوره لاحقاً لا يمحو ما خُصّ به.
+ */
+export async function setUserPermissionsAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'users.manage')
+  const userId = str(form, 'user_id')
+  const { page, fromRoles } = await sheetTarget(actor, locale, userId)
+
+  const picked = form.getAll('grant').map((v) => String(v))
+  const { grants, revokes } = overridesFor(fromRoles, picked)
+  if (!(await writeOverrides(actor, userId, { grants: [...grants].sort(), revokes: [...revokes].sort() }, 'user.permissions'))) redirect(withFlash(page, 'err', 'generic'))
+
+  revalidatePath(`/${locale}/admin`, 'layout')
+  redirect(withFlash(page, 'ok', 'rights_saved'))
+}
+
+/** «كما في دوره»: يُمحى ما زِيد له وما نُزع منه */
+export async function resetUserPermissionsAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'users.manage')
+  const userId = str(form, 'user_id')
+  const { page } = await sheetTarget(actor, locale, userId)
+
+  if (!(await writeOverrides(actor, userId, { grants: [], revokes: [] }, 'user.permissions_reset'))) redirect(withFlash(page, 'err', 'generic'))
+
+  revalidatePath(`/${locale}/admin`, 'layout')
+  redirect(withFlash(page, 'ok', 'rights_reset'))
 }
 
 /** الرجوع للإعدادات الأصلية (lib/rbac.ts) — لمن بدّل ثمّ ندم */

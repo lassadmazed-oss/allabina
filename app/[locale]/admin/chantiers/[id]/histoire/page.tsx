@@ -31,7 +31,7 @@ export default async function SiteStoryPage({
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
-  const session = await requireStaff(locale, 'sites.manage')
+  const session = await requireStaff(locale, 'sites.story')
   if (!isUuid(id)) notFound()
   const access = await getSiteAccess(session, id)
   if (!access) notFound()

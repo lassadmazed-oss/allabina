@@ -10,7 +10,9 @@ import { slugify } from '@/lib/form'
  *
  * من يرى ماذا:
  *   · sites.work    — يدخل الحضائر التي هو في فريقها، ولا يرى غيرها.
- *   · sites.manage  — يرى الحضائر كلّها، يكوّن الفريق ويوزّع المهامّ.
+ *   · sites.all     — يدخل الحضائر كلّها.
+ *   · sites.team · sites.tasks · sites.pay · sites.costs · sites.story — ما يفعله في حضائره: يكوّن
+ *     الفريق، يوزّع المهامّ، يكتب الخدّامة، يسجّل المصاريف، يحضّر القصّة. كلّ واحدة تُعطى للشخص وحدها.
  *   · sites.validate — يصادق على تقرير اليوم (مصاريفه تدخل دفتر المال) وينشر القصّة.
  */
 
@@ -30,27 +32,49 @@ export type SiteAccess = {
   /** في فريق هذه الحضيرة */
   member: boolean
   role: SiteRole | null
-  /** يدير الحضائر (الفريق، المهامّ، القصّة) */
-  manager: boolean
+  /** يدخل الحضائر كلّها، لا حضائر فريقه وحدها (ويكتب تقرير يوم قديم) */
+  all: boolean
+  /** يكوّن فريق الحضيرة */
+  team: boolean
+  /** يوزّع المهامّ ويحدّث تقدّم المراحل */
+  tasks: boolean
+  /** يكتب خدّامة اليوم وأجورهم */
+  pay: boolean
+  /** يسجّل مصاريف اليوم الأخرى: موادّ، معدّات، نقل */
+  expenses: boolean
+  /** يسيّر تقرير اليوم (مرحلته، طقسه، إرساله): من يكتب الخدّامة أو المصاريف */
+  costs: boolean
+  /** يحضّر قصّة النجاح */
+  story: boolean
   /** يصادق على التقارير وينشر القصّة */
   validator: boolean
-  /** يكتب خدّامة اليوم ومصاريفه ويبعث التقرير */
-  costs: boolean
 }
 
 /**
- * خدّامة اليوم ومصاريفه يكتبها من يسيّر الحضيرة: رئيسها، رئيس المشروع، ومن يدير
- * الحضائر. المعماري والمهندس يكتبان ما عملاه ويرفعان صورهما، لا المصاريف.
+ * باب الحضيرة (24/11/2026): الصلاحية للشخص، والحضيرة لفريقها. من له «الحضائر كلّها» يدخل أيّ حضيرة؛
+ * غيره يدخل الحضائر التي وُضع في فريقها وحدها («يظهروا له كان المشاريع اللي عطيناهم له») — وما يفعله
+ * فيها هو ما أُعطي له هو: يوزّع المهامّ أو لا، يكتب الخدّامة أو لا، يسجّل المصاريف أو لا.
+ * صفته في الفريق (رئيس حضيرة، معماري…) تُعرض ولا تفتح باباً.
  */
-export const handlesCosts = (role: SiteRole | null, manager: boolean): boolean =>
-  manager || role === 'chef_projet' || role === 'chef_chantier'
-
 export function accessOf(permissions: ReadonlySet<string>, memberRole: string | null): SiteAccess | null {
   if (!permissions.has('sites.work')) return null
-  const manager = permissions.has('sites.manage')
+  const all = permissions.has('sites.all')
   const role = memberRole && isSiteRole(memberRole) ? memberRole : null
-  if (!manager && !role) return null
-  return { member: role !== null, role, manager, validator: permissions.has('sites.validate'), costs: handlesCosts(role, manager) }
+  if (!all && !role) return null
+  const pay = permissions.has('sites.pay')
+  const expenses = permissions.has('sites.costs')
+  return {
+    member: role !== null,
+    role,
+    all,
+    team: permissions.has('sites.team'),
+    tasks: permissions.has('sites.tasks'),
+    pay,
+    expenses,
+    costs: pay || expenses,
+    story: permissions.has('sites.story'),
+    validator: permissions.has('sites.validate'),
+  }
 }
 
 // ───────────────────────────────────────────────── تقرير اليوم
@@ -101,20 +125,22 @@ export function reportDateOk(date: string, today: string, manager: boolean): boo
   return manager || age <= BACKFILL_DAYS
 }
 
-/** الخطوات: «هذه تعدّيني لهذه». من لا يكتب المصاريف لا يرى خطوتيها. */
+/** الخطوات: «هذه تعدّيني لهذه». من لا يكتب الخدّامة لا يرى خطوتها، ومن لا يسجّل المصاريف لا يرى خطوتها. */
 export const REPORT_STEPS = ['jour', 'equipe', 'frais', 'photos', 'envoi'] as const
 export type ReportStep = (typeof REPORT_STEPS)[number]
 
-export const stepsFor = (costs: boolean): readonly ReportStep[] =>
-  costs ? REPORT_STEPS : REPORT_STEPS.filter((s) => s !== 'equipe' && s !== 'frais')
+export type CostRights = Pick<SiteAccess, 'pay' | 'expenses'>
 
-export function stepOf(raw: string | undefined, costs: boolean): ReportStep {
-  const steps = stepsFor(costs)
+export const stepsFor = (who: CostRights): readonly ReportStep[] =>
+  REPORT_STEPS.filter((s) => (s !== 'equipe' || who.pay) && (s !== 'frais' || who.expenses))
+
+export function stepOf(raw: string | undefined, who: CostRights): ReportStep {
+  const steps = stepsFor(who)
   return steps.find((s) => s === raw) ?? steps[0]
 }
 
-export function nextStep(step: ReportStep, costs: boolean): ReportStep {
-  const steps = stepsFor(costs)
+export function nextStep(step: ReportStep, who: CostRights): ReportStep {
+  const steps = stepsFor(who)
   const i = steps.indexOf(step)
   return steps[Math.min(i + 1, steps.length - 1)]
 }

@@ -58,7 +58,7 @@ export default async function SitePage({
     getMembers(id),
     getTasks(id),
     getReports(id, 30),
-    access.manager ? getSiteStaff() : Promise.resolve([]),
+    access.team ? getSiteStaff() : Promise.resolve([]),
   ])
   if (!project) notFound()
   const costs = access.costs ? await getCosts(reports.map((r) => r.id)) : []
@@ -73,7 +73,7 @@ export default async function SitePage({
   const others = open.filter((x) => x.assigned_to !== session.userId)
   const done = tasks.filter((x) => x.status === 'done')
   const candidates = staff.filter((u) => !members.some((m) => m.user_id === u.id))
-  const canAct = (task: Task) => access.costs || task.assigned_to === session.userId || task.assigned_to === null
+  const canAct = (task: Task) => access.costs || access.tasks || task.assigned_to === session.userId || task.assigned_to === null
 
   const hidden = (
     <>
@@ -105,7 +105,7 @@ export default async function SitePage({
         <TaskStatusPill status={task.status} t={t} />
       </div>
 
-      {(canAct(task) || access.manager) && (
+      {(canAct(task) || access.tasks) && (
         <div className="mt-3 flex flex-wrap items-end gap-2">
           {canAct(task) && task.status === 'todo' && (
             <form action={setSiteTaskStatusAction}>
@@ -138,7 +138,7 @@ export default async function SitePage({
               </button>
             </form>
           )}
-          {access.manager && (
+          {access.tasks && (
             <form action={deleteSiteTaskAction}>
               {hidden}
               <input type="hidden" name="task_id" value={task.id} />
@@ -150,7 +150,7 @@ export default async function SitePage({
         </div>
       )}
 
-      {access.manager && task.status !== 'done' && (
+      {access.tasks && task.status !== 'done' && (
         <details className="mt-2">
           <summary className="cursor-pointer text-xs font-semibold text-brand">
             {t.chantier.assignee} · {t.chantier.due}
@@ -200,7 +200,7 @@ export default async function SitePage({
         <Link href={`${page}/dossier`} className="shrink-0 rounded-full border border-line-strong bg-surface px-3 py-1.5 font-medium text-brand hover:border-brand">
           {t.chantier.dossier}
         </Link>
-        {access.manager && (
+        {access.story && (
           <Link href={`${page}/histoire`} className="shrink-0 rounded-full border border-gold/40 bg-gold-soft px-3 py-1.5 font-semibold text-gold hover:border-gold">
             {t.chantier.story}
           </Link>
@@ -270,7 +270,7 @@ export default async function SitePage({
           )}
         </div>
 
-        {access.manager && (
+        {access.tasks && (
           <div className="mt-5 grid gap-4 border-t border-line pt-4 lg:grid-cols-2">
             <form action={loadPhaseTasksAction} className="grid content-start gap-3 rounded-lg bg-canvas p-3">
               {hidden}
@@ -357,7 +357,7 @@ export default async function SitePage({
               <li key={p.code} className={`grid items-center gap-2 rounded-lg p-2.5 sm:grid-cols-[12rem_minmax(0,1fr)_auto] ${p.code === phase?.code ? 'bg-gold-soft' : 'bg-canvas'}`}>
                 <span className="text-sm font-bold text-brand">{nameOf(locale, p)}</span>
                 <ProgressBar value={value} label={nameOf(locale, p)} />
-                {access.manager && (
+                {access.tasks && (
                   <form action={setPhaseProgressAction} className="flex items-center gap-2">
                     {hidden}
                     <input type="hidden" name="phase_code" value={p.code} />
@@ -397,7 +397,7 @@ export default async function SitePage({
                     <span className="block text-sm font-semibold break-words">{m.full_name}</span>
                     <span className="text-xs text-muted">{(t.chantier.siteRoles as Record<string, string>)[m.site_role] ?? m.site_role}</span>
                   </div>
-                  {access.manager && (
+                  {access.team && (
                     <form action={removeSiteMemberAction}>
                       {hidden}
                       <input type="hidden" name="user_id" value={m.user_id} />
@@ -412,7 +412,7 @@ export default async function SitePage({
           )}
         </div>
 
-        {access.manager && candidates.length > 0 && (
+        {access.team && candidates.length > 0 && (
           <div className="mt-4 grid gap-2 border-t border-line pt-4">
             {candidates.map((u) => (
               <form key={u.id} action={addSiteMemberAction} className="grid items-center gap-2 rounded-lg bg-canvas p-2.5 sm:grid-cols-[minmax(0,1fr)_14rem_auto]">
@@ -470,7 +470,7 @@ export default async function SitePage({
           <Link href={`${page}/dossier`} className={btnGhost}>
             {t.chantier.dossier}
           </Link>
-          {access.manager && (
+          {access.story && (
             <Link href={`${page}/histoire`} className={btnGold}>
               {t.chantier.story}
             </Link>

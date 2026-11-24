@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { PERMISSIONS, ROLES, ROLE_MATRIX, STAFF_ROLES, isPermission, permissionsOfRoles } from '@/lib/rbac'
+import { PERMISSIONS, RETIRED_PERMISSIONS, ROLES, ROLE_MATRIX, STAFF_ROLES, isPermission, permissionsOfRoles } from '@/lib/rbac'
 
 /**
  * الأدوار والصلاحيات — كرّاس الشروط §11.1 والسيناريو 15 («Les droits d'accès
@@ -12,8 +12,9 @@ import { PERMISSIONS, ROLES, ROLE_MATRIX, STAFF_ROLES, isPermission, permissions
  * الفضاءات لا تتداخل.
  */
 
-// البذرة موزَّعة على ترحيلات: المرحلة 1، صلاحيات المراحل 2–4، ثمّ أدوار الميدان وصلاحيات الحضائر
-const seeds = ['20261117090200_reference_data.sql', '20261117110000_construction.sql', '20261118090000_gestion.sql', '20261118100000_citoyens.sql', '20261123090000_chantiers.sql'].map((f) =>
+// البذرة موزَّعة على ترحيلات: المرحلة 1، صلاحيات المراحل 2–4، أدوار الميدان وصلاحيات الحضائر، ثمّ تقسيم
+// صلاحيات الحضيرة (24/11/2026). الصلاحية المقسَّمة (`sites.manage`) تبقى في البذرة القديمة ولا تُحسب.
+const seeds = ['20261117090200_reference_data.sql', '20261117110000_construction.sql', '20261118090000_gestion.sql', '20261118100000_citoyens.sql', '20261123090000_chantiers.sql', '20270102093000_droits_personne.sql'].map((f) =>
   readFileSync(`supabase/migrations/${f}`, 'utf8')
 )
 
@@ -39,13 +40,13 @@ describe('البذرة في الترحيل = المصفوفة في الشفرة'
 
   it('نفس الصلاحيات', () => {
     const sql = block('insert into permissions', 'on conflict (code) do nothing')
-    const codes = [...sql.matchAll(/\(\s*'([a-z]+\.[a-z_]+)'\s*,/g)].map((m) => m[1])
+    const codes = [...sql.matchAll(/\(\s*'([a-z]+\.[a-z_]+)'\s*,/g)].map((m) => m[1]).filter((code) => !RETIRED_PERMISSIONS.includes(code))
     expect(codes.sort()).toEqual([...PERMISSIONS].sort())
   })
 
   it('نفس الإسناد: دور ← صلاحية', () => {
     const sql = block('insert into role_permissions', 'as m (role_code, permission_code)')
-    const seeded = [...sql.matchAll(/\('([a-z_]+)',\s*'([a-z]+\.[a-z_]+)'\)/g)].map((m) => `${m[1]}:${m[2]}`)
+    const seeded = [...sql.matchAll(/\('([a-z_]+)',\s*'([a-z]+\.[a-z_]+)'\)/g)].filter((m) => !RETIRED_PERMISSIONS.includes(m[2])).map((m) => `${m[1]}:${m[2]}`)
     const coded = ROLES.flatMap((role) => ROLE_MATRIX[role].map((p) => `${role}:${p}`))
     expect(seeded.sort()).toEqual(coded.sort())
   })
@@ -153,6 +154,9 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       closeAdminAction: "requireStaff(locale, 'users.manage')",
       setUserRolesAction: "requireStaff(locale, 'users.manage')",
       setUserStatusAction: "requireStaff(locale, 'users.manage')",
+      // بطاقة صلاحيات الشخص (24/11/2026)
+      setUserPermissionsAction: "requireStaff(locale, 'users.manage')",
+      resetUserPermissionsAction: "requireStaff(locale, 'users.manage')",
       saveProjectAction: "requireStaff(locale, 'projects.manage')",
       setProjectStatusAction: "requireStaff(locale, 'projects.manage')",
       // الأقساط (بطاقة المشروع، 24/11/2026): الباب للموظّف الذي يرى المشاريع، ثمّ في السطر الذي بعده
@@ -332,14 +336,14 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       boardToEstimateAction: "requireStaff(locale, 'estimates.manage')",
       // متابعة الحضيرة: الفريق والمهامّ والقصّة لمن يدير؛ تقرير اليوم وصوره لمن يعمل؛
       // المصادقة (المصاريف تدخل الدفتر) والنشر لمن يصادق
-      addSiteMemberAction: "requireStaff(locale, 'sites.manage')",
-      removeSiteMemberAction: "requireStaff(locale, 'sites.manage')",
-      saveSiteTaskAction: "requireStaff(locale, 'sites.manage')",
-      assignSiteTaskAction: "requireStaff(locale, 'sites.manage')",
-      loadPhaseTasksAction: "requireStaff(locale, 'sites.manage')",
-      deleteSiteTaskAction: "requireStaff(locale, 'sites.manage')",
+      addSiteMemberAction: "requireStaff(locale, 'sites.team')",
+      removeSiteMemberAction: "requireStaff(locale, 'sites.team')",
+      saveSiteTaskAction: "requireStaff(locale, 'sites.tasks')",
+      assignSiteTaskAction: "requireStaff(locale, 'sites.tasks')",
+      loadPhaseTasksAction: "requireStaff(locale, 'sites.tasks')",
+      deleteSiteTaskAction: "requireStaff(locale, 'sites.tasks')",
       setSiteTaskStatusAction: "requireStaff(locale, 'sites.work')",
-      setPhaseProgressAction: "requireStaff(locale, 'sites.manage')",
+      setPhaseProgressAction: "requireStaff(locale, 'sites.tasks')",
       saveReportDayAction: "requireStaff(locale, 'sites.work')",
       saveReportCrewAction: "requireStaff(locale, 'sites.work')",
       addReportCostAction: "requireStaff(locale, 'sites.work')",
@@ -350,8 +354,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       submitSiteReportAction: "requireStaff(locale, 'sites.work')",
       returnSiteReportAction: "requireStaff(locale, 'sites.validate')",
       validateSiteReportAction: "requireStaff(locale, 'sites.validate')",
-      saveStoryAction: "requireStaff(locale, 'sites.manage')",
-      setStoryMediaAction: "requireStaff(locale, 'sites.manage')",
+      saveStoryAction: "requireStaff(locale, 'sites.story')",
+      setStoryMediaAction: "requireStaff(locale, 'sites.story')",
       publishStoryAction: "requireStaff(locale, 'sites.validate')",
     }
     const seen: string[] = []

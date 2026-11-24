@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import TeamOpen, { type FoundAccount } from '@/components/TeamOpen'
 import { Card, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
 import {
@@ -12,7 +13,7 @@ import { requireStaff } from '@/lib/auth'
 import { displayPhone, normalizePhone } from '@/lib/citizens'
 import { ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { LOCKED_PERMISSIONS, isEditableRole } from '@/lib/rbac'
+import { LOCKED_PERMISSIONS, RETIRED_PERMISSIONS, isEditableRole } from '@/lib/rbac'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -43,7 +44,7 @@ export default async function UsersPage({
   const t = getDict(locale)
   const session = await requireStaff(locale, 'users.manage')
 
-  const [{ data: roleData }, { data: permData }, { data: userData }] = await Promise.all([
+  const [{ data: roleData }, { data: permData }, { data: userData }, { data: overrideData }] = await Promise.all([
     sb().from('roles').select('id, code, name_ar, name_fr, kind, role_permissions(permission_code)').order('sort'),
     sb().from('permissions').select('code, label_ar, label_fr, module').order('module').order('code'),
     sb()
@@ -51,7 +52,10 @@ export default async function UsersPage({
       .select('id, full_name, email, status, user_roles!user_roles_user_id_fkey(role_id), citizens!citizens_user_id_fkey(id, phone)')
       .eq('kind', 'staff')
       .order('created_at'),
+    sb().from('user_permissions').select('user_id'),
   ])
+  // من زِيد له شيء على دوره أو نُزع منه: يُعلَّم في القائمة
+  const adjusted = new Set(((overrideData ?? []) as { user_id: string }[]).map((o) => o.user_id))
   const roles = (roleData ?? []) as unknown as Role[]
   const staffRoles = roles.filter((r) => r.kind === 'staff')
   const permissions = (permData ?? []) as Permission[]
@@ -111,6 +115,13 @@ export default async function UsersPage({
                       {self && <span className="ms-2 text-xs text-gold">({t.users.you})</span>}
                       {u.email && <span className="block text-xs text-muted">{ltr(u.email)}</span>}
                       {fileOf(u) && <span className="num block text-xs text-muted">{ltr(displayPhone(fileOf(u)?.phone ?? ''))}</span>}
+                      {/* الصلاحية للشخص (24/11/2026): بطاقته تُفتح من هنا */}
+                      <span className="mt-2 flex flex-wrap items-center gap-2">
+                        <Link id={`rights-${u.id}`} href={`/${locale}/admin/utilisateurs/${u.id}`} className={`${btnGhost} ${btnSmall}`}>
+                          {t.rights.open}
+                        </Link>
+                        {adjusted.has(u.id) && <Pill tone="gold">{t.rights.changed}</Pill>}
+                      </span>
                     </td>
                     <td className={tdCls}>
                       {self ? (
@@ -227,7 +238,7 @@ export default async function UsersPage({
               </thead>
               <tbody>
                 {permissions
-                  .filter((p) => p.module !== 'supplier')
+                  .filter((p) => p.module !== 'supplier' && !RETIRED_PERMISSIONS.includes(p.code))
                   .map((p) => (
                     <tr key={p.code}>
                       <td className={tdCls}>{label(p)}</td>

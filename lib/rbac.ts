@@ -5,6 +5,10 @@
  * للتعديل من اللوحة. وهذه المصفوفة هي **البذرة**: ما يزرعه الترحيل
  * 20261117090200. واختبار tests/rbac.test.ts يحرس أنّ الاثنين متطابقان،
  * وأنّ كلّ صلاحية تُفحص في الشفرة موجودة فعلاً في القاعدة.
+ *
+ * 24/11/2026 — «نحب ندقق أكثر في الصلاحيات … كل تاس تخرج لنا ويخرج لنا قدامها واش نعطيوها واش ما
+ * نعطيوهاش»: الدور نقطة بداية، والصلاحية تُعطى وتُنزع **للشخص** (user_permissions). ما يحقّ لحسابٍ
+ * فعلاً يُقرأ من النظرة user_effective_permissions، في الموقع وفي إشعارات الفريق.
  */
 
 export const PERMISSIONS = [
@@ -31,8 +35,14 @@ export const PERMISSIONS = [
   'citizens.manage',
   'citizens.finance',
   'citizens.decide',
+  // الحضيرة مفصّلة (24/11/2026): كانت «إدارة الحضائر كلّها» تحمل ستّة أشياء في علامة واحدة
   'sites.work',
-  'sites.manage',
+  'sites.all',
+  'sites.team',
+  'sites.tasks',
+  'sites.pay',
+  'sites.costs',
+  'sites.story',
   'sites.validate',
   'users.manage',
   'audit.read',
@@ -40,6 +50,12 @@ export const PERMISSIONS = [
 ] as const
 
 export type Permission = (typeof PERMISSIONS)[number]
+
+/**
+ * صلاحيات قُسّمت: باقية في القاعدة (الكود المنشور قبل تقسيمها يقرؤها) لكنّ هذا الكود لا يفحصها ولا
+ * يعرضها ولا يحملها في الجلسة.
+ */
+export const RETIRED_PERMISSIONS: readonly string[] = ['sites.manage']
 
 export const ROLES = [
   'super_admin',
@@ -76,6 +92,9 @@ export const STAFF_ROLES: readonly RoleCode[] = [
 /** أدوار الميدان: تدخل فضاء الحضائر وحده (الترحيل 20261123090000) */
 export const FIELD_ROLES: readonly RoleCode[] = ['chef_projet', 'chef_chantier', 'architecte', 'architecte_interieur']
 
+/** من يسيّر الحضائر كلّها: كلّ ما في الحضيرة */
+const SITES_FULL: readonly Permission[] = ['sites.work', 'sites.all', 'sites.team', 'sites.tasks', 'sites.pay', 'sites.costs', 'sites.story', 'sites.validate']
+
 export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
   super_admin: [
     'catalog.read',
@@ -101,9 +120,7 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'citizens.manage',
     'citizens.finance',
     'citizens.decide',
-    'sites.work',
-    'sites.manage',
-    'sites.validate',
+    ...SITES_FULL,
     'users.manage',
     'audit.read',
   ],
@@ -131,9 +148,7 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'citizens.manage',
     'citizens.finance',
     'citizens.decide',
-    'sites.work',
-    'sites.manage',
-    'sites.validate',
+    ...SITES_FULL,
     'audit.read',
   ],
   resp_financier: [
@@ -167,9 +182,7 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'purchases.read',
     'purchases.manage',
     'citizens.read',
-    'sites.work',
-    'sites.manage',
-    'sites.validate',
+    ...SITES_FULL,
   ],
   ingenieur: [
     'catalog.read',
@@ -197,9 +210,10 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'purchases.manage',
   ],
   agent_commercial: ['catalog.read', 'suppliers.read', 'projects.read', 'citizens.read', 'citizens.manage', 'citizens.finance'],
-  // الميدان: رئيس المشروع يدير الحضائر ويوزّع المهامّ؛ الباقي يشتغل في حضائره وحدها
-  chef_projet: ['sites.work', 'sites.manage'],
-  chef_chantier: ['sites.work'],
+  // الميدان. رئيس المشروع: مهامّ حضائره وخدّامتها ومصاريفها — حضائره وحدها، ولا يكوّن الفريق
+  // («يظهروا له كان المشاريع اللي عطيناهم له … لا ما يزيدش عباد»). رئيس الحضيرة: خدّامة يومه ومصاريفه.
+  chef_projet: ['sites.work', 'sites.tasks', 'sites.pay', 'sites.costs'],
+  chef_chantier: ['sites.work', 'sites.pay', 'sites.costs'],
   architecte: ['sites.work'],
   architecte_interieur: ['sites.work'],
   fournisseur: ['supplier.self'],
@@ -245,21 +259,24 @@ const IMPLIES: Partial<Record<Permission, Permission | readonly Permission[]>> =
   'citizens.manage': 'citizens.read',
   'citizens.finance': 'citizens.read',
   'citizens.decide': 'citizens.read',
-  // من يدير الحضائر أو يصادق على تقاريرها يدخلها
-  'sites.manage': 'sites.work',
+  // كلّ ما يُفعل في الحضيرة يبدأ بدخولها
+  'sites.all': 'sites.work',
+  'sites.team': 'sites.work',
+  'sites.tasks': 'sites.work',
+  'sites.pay': 'sites.work',
+  'sites.costs': 'sites.work',
+  'sites.story': 'sites.work',
   'sites.validate': 'sites.work',
 }
 
 /**
- * ما يُكتب فعلاً لدورٍ من اختيارات النموذج: الرموز المعروفة وحدها، بلا
- * المقفولة، ومع صلاحيات الاطّلاع التي يستلزمها الباقي. null لدور مقفول.
+ * الاختيارات كما تُحفظ: الرموز المعروفة وحدها، بلا المقفولة، ومع صلاحيات الاطّلاع التي يستلزمها
+ * الباقي. السلسلة كاملة: «يحضّر الديفي» ← «يطّلع عليه» ← «يطّلع على المشاريع».
  */
-export function normalizeGrant(role: string, picked: readonly string[]): Permission[] | null {
-  if (!isEditableRole(role)) return null
+function closure(picked: readonly string[]): Set<Permission> {
   const out = new Set<Permission>()
   for (const code of picked) {
     if (!isPermission(code) || LOCKED_PERMISSIONS.includes(code)) continue
-    // السلسلة كاملة: «يحضّر الديفي» ← «يطّلع عليه» ← «يطّلع على المشاريع»
     const queue: Permission[] = [code]
     while (queue.length) {
       const p = queue.pop() as Permission
@@ -269,6 +286,16 @@ export function normalizeGrant(role: string, picked: readonly string[]): Permiss
       if (implied) queue.push(...(typeof implied === 'string' ? [implied] : implied))
     }
   }
+  return out
+}
+
+/**
+ * ما يُكتب فعلاً لدورٍ من اختيارات النموذج: الرموز المعروفة وحدها، بلا
+ * المقفولة، ومع صلاحيات الاطّلاع التي يستلزمها الباقي. null لدور مقفول.
+ */
+export function normalizeGrant(role: string, picked: readonly string[]): Permission[] | null {
+  if (!isEditableRole(role)) return null
+  const out = closure(picked)
   return PERMISSIONS.filter((p) => out.has(p))
 }
 
@@ -280,4 +307,33 @@ export function permissionsOfRoles(roles: readonly RoleCode[]): Set<Permission> 
   const out = new Set<Permission>()
   for (const r of roles) for (const p of ROLE_MATRIX[r] ?? []) out.add(p)
   return out
+}
+
+// ── بطاقة الشخص: ما زِيد له على أدواره وما نُزع منه ──────────
+
+export type PermissionOverride = { permission_code: string; granted: boolean }
+
+/** صلاحيات شخص = صلاحيات أدواره، ناقص ما نُزع منه، زائد ما زِيد له (نفس قاعدة النظرة في القاعدة) */
+export function effectivePermissions(fromRoles: Iterable<string>, overrides: readonly PermissionOverride[]): Set<string> {
+  const out = new Set(fromRoles)
+  for (const o of overrides) {
+    if (o.granted) out.add(o.permission_code)
+    else out.delete(o.permission_code)
+  }
+  return out
+}
+
+/**
+ * من اختيارات البطاقة إلى ما يُحفظ: الفرق بين ما اختير وما تعطيه الأدوار.
+ * - ما اختير وليس في الأدوار ← يُزاد له. ما في الأدوار ولم يُختر ← يُنزع منه.
+ * - ما يستلزمه اختيارٌ يبقى: من يكتب الخدّامة يدخل الحضيرة، ولو أُزيلت علامتها.
+ * - المقفولة (إدارة الحسابات، فضاء المزوّد) والمقسَّمة لا تُمسّ: تبقى كما في الدور.
+ */
+export function overridesFor(fromRoles: ReadonlySet<string>, picked: readonly string[]): { grants: Permission[]; revokes: Permission[] } {
+  const wanted = closure(picked)
+  const touchable = PERMISSIONS.filter((p) => !LOCKED_PERMISSIONS.includes(p))
+  return {
+    grants: touchable.filter((p) => wanted.has(p) && !fromRoles.has(p)),
+    revokes: touchable.filter((p) => !wanted.has(p) && fromRoles.has(p)),
+  }
 }

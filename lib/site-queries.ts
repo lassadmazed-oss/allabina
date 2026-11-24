@@ -38,11 +38,11 @@ export type SiteCard = {
   toValidate: number
 }
 
-/** حضائر هذا الحساب: كلّها لمن يدير، وحضائر فريقه لغيره. المؤرشَف لا يظهر. */
+/** حضائر هذا الحساب: كلّها لمن له «الحضائر كلّها»، وحضائر فريقه لغيره. المؤرشَف لا يظهر. */
 export async function getSites(session: Session, today: string): Promise<SiteCard[]> {
-  const manager = session.permissions.has('sites.manage')
+  const all = session.permissions.has('sites.all')
   let ids: string[] | null = null
-  if (!manager) {
+  if (!all) {
     const { data: mine } = await sb().from('project_members').select('project_id').eq('user_id', session.userId)
     ids = (mine ?? []).map((m) => m.project_id as string)
     if (ids.length === 0) return []
@@ -136,22 +136,23 @@ export async function getMembers(projectId: string): Promise<Member[]> {
 
 /** موظّفون مفعَّلون يدخلون الحضائر — من يُختار منهم الفريق */
 export async function getSiteStaff(): Promise<{ id: string; full_name: string; roles: string[] }[]> {
+  // من يدخل الحضائر فعلاً: بدوره، أو بما زِيد له هو (النظرة تحسب الاثنين)
+  const { data: workers } = await sb().from('user_effective_permissions').select('user_id').eq('permission_code', 'sites.work')
+  const ids = [...new Set((workers ?? []).map((w) => w.user_id as string))]
+  if (ids.length === 0) return []
   const { data } = await sb()
     .from('users')
-    .select('id, full_name, user_roles!user_roles_user_id_fkey(roles(code, role_permissions(permission_code)))')
+    .select('id, full_name, user_roles!user_roles_user_id_fkey(roles(code))')
     .eq('kind', 'staff')
     .eq('status', 'active')
+    .in('id', ids)
     .order('full_name')
-  type Row = { id: string; full_name: string; user_roles: { roles: { code: string; role_permissions: { permission_code: string }[] } | null }[] }
-  return ((data ?? []) as unknown as Row[])
-    .map((u) => ({
-      id: u.id,
-      full_name: u.full_name,
-      roles: u.user_roles.map((r) => r.roles?.code ?? '').filter(Boolean),
-      works: u.user_roles.some((r) => (r.roles?.role_permissions ?? []).some((p) => p.permission_code === 'sites.work')),
-    }))
-    .filter((u) => u.works)
-    .map(({ id, full_name, roles }) => ({ id, full_name, roles }))
+  type Row = { id: string; full_name: string; user_roles: { roles: { code: string } | null }[] }
+  return ((data ?? []) as unknown as Row[]).map((u) => ({
+    id: u.id,
+    full_name: u.full_name,
+    roles: u.user_roles.map((r) => r.roles?.code ?? '').filter(Boolean),
+  }))
 }
 
 export type Task = {

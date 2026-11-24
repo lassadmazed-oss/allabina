@@ -217,8 +217,8 @@ if (!siteId) {
     [`/ar/admin/chantiers/${siteId}`, { chantier: 'ok', architecte: 'ok', chefprojet: 'ok', direction: 'ok', ingenieur: '404', achats: 'forbidden', fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
     [`/ar/admin/chantiers/${siteId}/rapport/${today}`, { chantier: 'ok', architecte: 'ok', ingenieur: '404', fournisseur: 'forbidden', anonyme: 'login' }],
     [`/ar/admin/chantiers/${siteId}/dossier`, { chantier: 'ok', architecte: 'ok', ingenieur: '404', anonyme: 'login' }],
-    // قصّة النجاح يحضّرها من يدير الحضائر، لا كلّ عضو
-    [`/ar/admin/chantiers/${siteId}/histoire`, { chefprojet: 'ok', direction: 'ok', chantier: 'forbidden', architecte: 'forbidden', ingenieur: 'forbidden', anonyme: 'login' }],
+    // قصّة النجاح يحضّرها من أُعطي تحضيرها (الإدارة)، لا كلّ عضو — ولا رئيس المشروع بقالبه (24/11/2026)
+    [`/ar/admin/chantiers/${siteId}/histoire`, { direction: 'ok', chefprojet: 'forbidden', chantier: 'forbidden', architecte: 'forbidden', ingenieur: 'forbidden', anonyme: 'login' }],
   ]
   for (const [path, expected] of sitePages) {
     const got = {}
@@ -350,6 +350,25 @@ if (frozenVersion) {
     await pageCheck('«عدّل البطاقة»: العون التجاري لا يدخلها', `/ar/admin/projets/${project.project_id}/modifier`, 'commercial', (o) => o === 'forbidden')
   }
 } else console.log('— لا ديفي مصادَق عليه في القاعدة: فحصه لم يُجرَ')
+
+// الصلاحية للشخص (24/11/2026): رئيس المشروع يدخل حضائر فريقه وحدها، وبطاقة الصلاحيات لمن يدير الحسابات
+{
+  const { data: chef } = await admin.from('users').select('id').eq('email', 'chefprojet@labina.test').maybeSingle()
+  const { data: mine } = chef ? await admin.from('project_members').select('project_id').eq('user_id', chef.id) : { data: [] }
+  const memberOf = new Set((mine ?? []).map((m) => m.project_id))
+  const { data: all } = await admin.from('projects').select('id').neq('status', 'archived').limit(50)
+  const other = (all ?? []).find((p) => !memberOf.has(p.id))
+  if (chef && other) {
+    await pageCheck('رئيس المشروع: حضيرة ليس في فريقها لا يجدها', `/ar/admin/chantiers/${other.id}`, 'chefprojet', (o) => o === '404')
+    await pageCheck('المدير العامّ يدخل الحضائر كلّها', `/ar/admin/chantiers/${other.id}`, 'direction', (o) => o === 'ok')
+  } else console.log('— لا مشروع خارج فريق رئيس المشروع: فحصه لم يُجرَ')
+  if (chef) {
+    const sheet = `/ar/admin/utilisateurs/${chef.id}`
+    await pageCheck('بطاقة الصلاحيات: المدير العامّ يفتحها بعلاماتها، بلا المقفولة ولا المقسَّمة', sheet, 'direction', (o, h) => o === 'ok' && inForm(h, 'name="grant"') && h.includes('value="sites.pay"') && !h.includes('value="sites.manage"') && !h.includes('value="users.manage"'))
+    await pageCheck('بطاقة الصلاحيات: المدير (بلا إدارة الحسابات) لا يدخلها', sheet, 'admin', (o) => o === 'forbidden')
+    await pageCheck('بطاقة الصلاحيات: صاحبها لا يدخلها', sheet, 'chefprojet', (o) => o === 'forbidden')
+  }
+}
 
 await pageCheck('التعريفات: المهندس يراها ولا يبدّلها', '/ar/admin/tarifs', 'ingenieur', (o, h) => o === 'ok' && !h.includes('name="amount"'))
 await pageCheck('التعريفات: المسؤول التقني يسجّل تعريفة', '/ar/admin/tarifs', 'technique', (o, h) => o === 'ok' && h.includes('name="amount"'))

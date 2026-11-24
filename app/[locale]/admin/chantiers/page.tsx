@@ -27,7 +27,7 @@ export default async function SitesPage({
   const sp = await searchParams
   const t = getDict(locale)
   const session = await requireStaff(locale, 'sites.work')
-  const manager = session.permissions.has('sites.manage')
+  const manager = session.permissions.has('sites.all')
   const validator = session.permissions.has('sites.validate')
   const today = tunisToday()
   const base = `/${locale}/admin/chantiers`

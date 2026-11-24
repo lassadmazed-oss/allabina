@@ -3,7 +3,7 @@ import { cache } from 'react'
 import { redirect } from 'next/navigation'
 import { authClient, sb } from '@/lib/supabase'
 import type { Locale } from '@/lib/i18n'
-import type { Permission } from '@/lib/rbac'
+import { RETIRED_PERMISSIONS, type Permission } from '@/lib/rbac'
 
 /**
  * من أنا، وماذا يحقّ لي — كرّاس الشروط §10.3.
@@ -11,6 +11,9 @@ import type { Permission } from '@/lib/rbac'
  * الهويّة يشهد بها خادم التوثيق (getUser يتحقّق من الرمز عنده، لا من
  * الكعكة وحدها). والصلاحيات تُقرأ من القاعدة في كلّ طلب: دورٌ سُحب
  * ينتهي أثره فوراً، لا بعد انتهاء الجلسة.
+ *
+ * الصلاحيات للشخص (24/11/2026): ما تعطيه أدواره، ناقص ما نُزع منه، زائد ما زِيد له — تُقرأ من
+ * النظرة user_effective_permissions، فلا يُحسب الفرق في مكانين.
  *
  * والفضاءات الثلاثة مفصولة هنا: موظّف، مزوّد، مواطن. مزوّدٌ لا يدخل
  * الإدارة ولو كتب عنوانها، وموظّف لا يتصرّف باسم مزوّد.
@@ -35,9 +38,7 @@ export type Session = {
 /** كلمة سرّ الموظّف: اثنا عشر حرفاً على الأقلّ — كما في سكربتات الطرفية */
 export const STAFF_PASSWORD_MIN = 12
 
-type RoleJoin = {
-  roles: { code: string; role_permissions: { permission_code: string }[] } | null
-}
+type RoleJoin = { roles: { code: string } | null }
 
 export const getSession = cache(async (): Promise<Session | null> => {
   const client = await authClient()
@@ -45,21 +46,21 @@ export const getSession = cache(async (): Promise<Session | null> => {
   const user = data.user
   if (!user) return null
 
-  const [{ data: profile }, { data: roleRows }] = await Promise.all([
+  const [{ data: profile }, { data: roleRows }, { data: permissionRows }] = await Promise.all([
     sb().from('users').select('id, kind, full_name, email, status').eq('id', user.id).maybeSingle(),
-    sb()
-      .from('user_roles')
-      .select('roles(code, role_permissions(permission_code))')
-      .eq('user_id', user.id),
+    sb().from('user_roles').select('roles(code)').eq('user_id', user.id),
+    sb().from('user_effective_permissions').select('permission_code').eq('user_id', user.id),
   ])
   if (!profile || profile.status !== 'active') return null
 
   const roles: string[] = []
-  const permissions = new Set<string>()
   for (const row of (roleRows ?? []) as unknown as RoleJoin[]) {
-    if (!row.roles) continue
-    roles.push(row.roles.code)
-    for (const p of row.roles.role_permissions ?? []) permissions.add(p.permission_code)
+    if (row.roles) roles.push(row.roles.code)
+  }
+  // صلاحية قُسّمت لا تُحمل في الجلسة: لا مسار في الكود يفتح بها باباً
+  const permissions = new Set<string>()
+  for (const row of (permissionRows ?? []) as { permission_code: string }[]) {
+    if (!RETIRED_PERMISSIONS.includes(row.permission_code)) permissions.add(row.permission_code)
   }
 
   let supplierId: string | null = null
