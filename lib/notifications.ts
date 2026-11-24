@@ -22,6 +22,8 @@ export const STAFF_NOTIFICATION_KINDS = [
   'staff.password_reset',
   // حريف فتح حسابه بنفسه (كود SMS، 23/11/2026): الفريق يعرف بيه من أوّل لحظة
   'staff.citizen_new',
+  // طلب سلعة من حضيرة ينتظر من يصادق على الشراءات (24/11/2026)
+  'staff.site_need',
 ] as const
 
 export const PARTNER_NOTIFICATION_KINDS = ['partner.lead', 'partner.chosen'] as const
@@ -68,6 +70,10 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       break
     case 'staff.offer_answered':
       text = p.status === 'accepted' ? k.offer_accepted : k.offer_declined
+      break
+    // القرار في طلب سلعة: لصاحب الطلب
+    case 'site_need_decided':
+      text = p.status === 'approved' ? k.site_need_approved : k.site_need_refused
       break
     case 'staff.partner_signup':
     case 'staff.pack_request':

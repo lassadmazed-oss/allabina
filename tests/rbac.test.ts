@@ -14,7 +14,7 @@ import { PERMISSIONS, RETIRED_PERMISSIONS, ROLES, ROLE_MATRIX, STAFF_ROLES, isPe
 
 // البذرة موزَّعة على ترحيلات: المرحلة 1، صلاحيات المراحل 2–4، أدوار الميدان وصلاحيات الحضائر، ثمّ تقسيم
 // صلاحيات الحضيرة (24/11/2026). الصلاحية المقسَّمة (`sites.manage`) تبقى في البذرة القديمة ولا تُحسب.
-const seeds = ['20261117090200_reference_data.sql', '20261117110000_construction.sql', '20261118090000_gestion.sql', '20261118100000_citoyens.sql', '20261123090000_chantiers.sql', '20270102093000_droits_personne.sql'].map((f) =>
+const seeds = ['20261117090200_reference_data.sql', '20261117110000_construction.sql', '20261118090000_gestion.sql', '20261118100000_citoyens.sql', '20261123090000_chantiers.sql', '20270102093000_droits_personne.sql', '20270103093000_chef_jour.sql'].map((f) =>
   readFileSync(`supabase/migrations/${f}`, 'utf8')
 )
 
@@ -349,7 +349,13 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       setSiteTaskStatusAction: "requireStaff(locale, 'sites.work')",
       setPhaseProgressAction: "requireStaff(locale, 'sites.tasks')",
       saveReportDayAction: "requireStaff(locale, 'sites.work')",
-      saveReportCrewAction: "requireStaff(locale, 'sites.work')",
+      // الخدّامة بأسمائهم (24/11/2026): الباب للداخل إلى الحضيرة، ثمّ costsGate يطلب «يكتب خدّامة اليوم»
+      addReportWorkerAction: "requireStaff(locale, 'sites.work')",
+      copyLastCrewAction: "requireStaff(locale, 'sites.work')",
+      sendSiteNeedAction: "requireStaff(locale, 'sites.supply')",
+      decideSiteNeedAction: "requireStaff(locale, 'purchases.validate')",
+      addSiteAdvanceAction: "requireStaff(locale, 'expenses.manage')",
+      cancelSiteAdvanceAction: "requireStaff(locale, 'expenses.manage')",
       addReportCostAction: "requireStaff(locale, 'sites.work')",
       removeReportCostAction: "requireStaff(locale, 'sites.work')",
       uploadSitePhotosAction: "requireStaff(locale, 'sites.work')",

@@ -2,6 +2,7 @@ import AmountWords from '@/components/AmountWords'
 import { notFound } from 'next/navigation'
 import ExpenseForm from '@/components/ExpenseForm'
 import { BudgetTable, type BudgetTableRow } from '@/components/gestion'
+import { AdvancesCard } from '@/components/SiteDay'
 import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
 import { adoptBudgetAction, cancelExpenseAction, reviseBudgetAction } from '@/lib/actions/expenses'
 import { requireStaff } from '@/lib/auth'
@@ -11,6 +12,9 @@ import { formatDate, formatMoney, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getBudgetRows, getExpenseAmounts } from '@/lib/gestion'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { getAdvances, getFloats } from '@/lib/site-day-queries'
+import { getMembers } from '@/lib/site-queries'
+import { tunisToday } from '@/lib/sites'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -93,6 +97,8 @@ export default async function ProjectBudgetPage({
   const adopted = rows.some((r) => r.budget_id !== null)
   const canBudget = has('budgets.manage')
   const canExpense = has('expenses.manage')
+  // العهدة (24/11/2026): ما سُلّم لمن يسيّر الحضيرة وما صرفه منه
+  const [advances, floats, team] = await Promise.all([getAdvances(id), getFloats(id), getMembers(id)])
 
   const lotName = (lotId: string | null) => (lotId ? nameOf(locale, lots.find((l) => l.id === lotId)) : t.budget.general)
   const sortOf = (lotId: string | null) => (lotId ? (lots.find((l) => l.id === lotId)?.sort ?? 9999) : 99999)
@@ -325,6 +331,7 @@ export default async function ProjectBudgetPage({
           </details>
         )}
       </Card>
+      <AdvancesCard projectId={id} advances={advances} floats={floats} members={team.filter((m) => m.status === 'active')} canGive={canExpense} today={tunisToday()} locale={locale} t={t} />
     </>
   )
 }

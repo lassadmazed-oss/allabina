@@ -7,10 +7,12 @@ import { requireStaff, type Session } from '@/lib/auth'
 import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale, type Locale } from '@/lib/i18n'
+import { getLastCrew, getNeedSuppliers, getSiteWorkers } from '@/lib/site-day-queries'
 import { getCosts, getLaborChoices, getMembers, getPhaseRows, getPhases, getSiteAccess, getSiteStaff, getStory, getTaskTemplates } from '@/lib/site-queries'
 import {
   PHOTOS_PER_REPORT,
   PHOTOS_PER_UPLOAD,
+  cleanWorkerName,
   costTotals,
   currentPhase,
   defaultVat,
@@ -26,6 +28,7 @@ import {
   storySlug,
   tunisToday,
   videoHost,
+  workerKey,
   type SiteAccess,
 } from '@/lib/sites'
 import { removeStored, storeUpload } from '@/lib/storage'
@@ -373,52 +376,88 @@ const amountOf = (raw: string): number | null => {
   return n === null || n < 0 || n > 10_000_000 ? null : n
 }
 
-/** الخطوة 2 — خدّامة اليوم: لكلّ اختصاص العدد (أو الأمتار المنجَزة) وأجره. الصفر يمحو السطر. */
-export async function saveReportCrewAction(form: FormData): Promise<void> {
+/**
+ * الخطوة 2 — خدّامة اليوم بأسمائهم (24/11/2026): «خلص خدام كذا، شو اسمه الخدام اللي خذا فلوس».
+ * سطرٌ لكلّ خدّام: اسمه، اختصاصه، كم يوماً (أو كم متراً) وأجره. ما لم يُكتب يُعمَّر: الاختصاص والأجر
+ * من آخر مرّة خدم فيها في هذه الحضيرة، وإلّا من تعريفة الاختصاص. الاسم لا يتكرّر في نفس اليوم.
+ */
+export async function addReportWorkerAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await requireStaff(locale, 'sites.work')
   const projectId = str(form, 'project_id')
   const date = str(form, 'date')
-  const { access, report, page } = await costsGate(session, locale, projectId, date, 'equipe')
+  const { report, page } = await costsGate(session, locale, projectId, date, 'equipe')
 
-  const choices = await getLaborChoices()
-  const upserts: Record<string, unknown>[] = []
-  const removals: string[] = []
-  for (const c of choices) {
-    const quantity = amountOf(str(form, `qty_${c.id}`))
-    const rate = amountOf(str(form, `rate_${c.id}`))
-    if (quantity === null || quantity > 100_000) redirect(withFlash(page, 'err', 'quantity_invalid'))
-    if (rate === null) redirect(withFlash(page, 'err', 'amount_invalid'))
-    if (quantity === 0) {
-      removals.push(c.id)
-      continue
-    }
-    upserts.push({
+  const name = cleanWorkerName(str(form, 'worker_name'))
+  if (name.length < 2) redirect(withFlash(page, 'err', 'worker_name'))
+  const [choices, known, todays] = await Promise.all([getLaborChoices(), getSiteWorkers(projectId), getCosts([report.id])])
+  if (todays.some((c) => c.kind === 'labor' && c.payee && workerKey(c.payee) === workerKey(name))) redirect(withFlash(page, 'err', 'worker_twice'))
+
+  const before = known.find((w) => workerKey(w.name) === workerKey(name))
+  const tradeId = str(form, 'labor_category_id') || before?.labor_category_id || ''
+  const trade = choices.find((c) => c.id === tradeId)
+  if (!trade) redirect(withFlash(page, 'err', 'worker_trade'))
+  const quantityRaw = str(form, 'quantity')
+  const quantity = quantityRaw === '' ? 1 : parseDecimal(quantityRaw)
+  if (quantity === null || quantity <= 0 || quantity > 100_000) redirect(withFlash(page, 'err', 'quantity_invalid'))
+  const rateRaw = str(form, 'rate')
+  const rate = rateRaw === '' ? (before && before.labor_category_id === trade.id ? before.unit_amount : trade.amount) : amountOf(rateRaw)
+  if (rate === null) redirect(withFlash(page, 'err', 'amount_invalid'))
+
+  const { error } = await sb().from('site_report_costs').insert({
+    report_id: report.id,
+    kind: 'labor',
+    labor_category_id: trade.id,
+    label: locale === 'fr' ? trade.name_fr : trade.name_ar,
+    payee: name,
+    unit: trade.unit,
+    quantity,
+    unit_amount: rate,
+    vat_rate: defaultVat('labor'),
+    created_by: session.userId,
+  })
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+  revalidatePath(reportPage(locale, projectId, date))
+  redirect(withFlash(page, 'ok', 'worker_added'))
+}
+
+/** «كيما آخر نهار»: خدّامة آخر تقرير يُنسخون لليوم بأسمائهم واختصاصاتهم وأجورهم. من كُتب اليوم لا يتكرّر. */
+export async function copyLastCrewAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireStaff(locale, 'sites.work')
+  const projectId = str(form, 'project_id')
+  const date = str(form, 'date')
+  const { report, page } = await costsGate(session, locale, projectId, date, 'equipe')
+
+  const [last, choices, todays] = await Promise.all([getLastCrew(projectId, date), getLaborChoices(), getCosts([report.id])])
+  if (!last) redirect(withFlash(page, 'err', 'crew_none'))
+  const have = new Set(todays.filter((c) => c.kind === 'labor' && c.payee).map((c) => workerKey(c.payee as string)))
+  const rows = []
+  for (const line of last.lines) {
+    const name = cleanWorkerName(line.payee ?? '')
+    const trade = choices.find((c) => c.id === line.labor_category_id)
+    if (name.length < 2 || !trade || have.has(workerKey(name))) continue
+    have.add(workerKey(name))
+    rows.push({
       report_id: report.id,
       kind: 'labor',
-      labor_category_id: c.id,
-      label: locale === 'fr' ? c.name_fr : c.name_ar,
-      unit: c.unit,
-      quantity,
-      unit_amount: rate,
+      labor_category_id: trade.id,
+      label: locale === 'fr' ? trade.name_fr : trade.name_ar,
+      payee: name,
+      unit: trade.unit,
+      // خدّام اليوم: يوم واحد. من يخلص بالمتر: أمتاره تتبدّل كلّ يوم، فتُنسخ كما كانت ليصحّحها
+      quantity: trade.unit === 'jour' ? 1 : line.quantity,
+      unit_amount: line.unit_amount,
       vat_rate: defaultVat('labor'),
       created_by: session.userId,
     })
   }
-  if (removals.length > 0) {
-    const { error } = await sb().from('site_report_costs').delete().eq('report_id', report.id).in('labor_category_id', removals)
+  if (rows.length > 0) {
+    const { error } = await sb().from('site_report_costs').insert(rows)
     if (error) redirect(withFlash(page, 'err', 'generic'))
   }
-  for (const row of upserts) {
-    const { data: existing } = await sb().from('site_report_costs').select('id').eq('report_id', report.id).eq('labor_category_id', row.labor_category_id as string).maybeSingle()
-    const { error } = existing
-      ? await sb().from('site_report_costs').update({ quantity: row.quantity, unit_amount: row.unit_amount, label: row.label, unit: row.unit }).eq('id', existing.id)
-      : await sb().from('site_report_costs').insert(row)
-    if (error) redirect(withFlash(page, 'err', 'generic'))
-  }
-
   revalidatePath(reportPage(locale, projectId, date))
-  redirect(reportPage(locale, projectId, date, nextStep('equipe', access)))
+  redirect(withFlash(page, 'ok', rows.length > 0 ? 'crew_copied' : 'crew_already'))
 }
 
 /** الخطوة 3 — مصروفٌ آخر من اليوم: شراء صغير، كراء معدّة، نقل… المبلغ كما دُفع. */
@@ -432,6 +471,9 @@ export async function addReportCostAction(form: FormData): Promise<void> {
   const kind = str(form, 'kind')
   const label = str(form, 'label')
   const amount = parseDecimal(str(form, 'amount'))
+  // «يطلب نقلة وتسجيل مصروف»: لمن دُفع — الناقل، الدكّان. اختياري، ويدخل الدفتر مع المصروف.
+  const payee = cleanWorkerName(str(form, 'payee'))
+  if (payee.length === 1) redirect(withFlash(page, 'err', 'payee_short'))
   if (!isCostKind(kind)) redirect(withFlash(page, 'err', 'kind_required'))
   if (label.length < 2) redirect(withFlash(page, 'err', 'label_required'))
   if (amount === null || amount <= 0 || amount > 10_000_000) redirect(withFlash(page, 'err', 'amount_invalid'))
@@ -440,6 +482,7 @@ export async function addReportCostAction(form: FormData): Promise<void> {
     report_id: report.id,
     kind,
     label: label.slice(0, 160),
+    payee: payee || null,
     unit: 'forfait',
     quantity: 1,
     unit_amount: amount,
@@ -456,9 +499,11 @@ export async function removeReportCostAction(form: FormData): Promise<void> {
   const session = await requireStaff(locale, 'sites.work')
   const projectId = str(form, 'project_id')
   const date = str(form, 'date')
-  const { report, page } = await costsGate(session, locale, projectId, date, 'frais')
   const id = str(form, 'cost_id')
-  if (!isUuid(id)) redirect(withFlash(page, 'err', 'not_found'))
+  // أيّ خطوة؟ من السطر نفسه في القاعدة: خدّام ← خطوة الخدّامة، غيره ← خطوة المصاريف
+  const { data: line } = isUuid(id) ? await sb().from('site_report_costs').select('id, kind').eq('id', id).maybeSingle() : { data: null }
+  const { report, page } = await costsGate(session, locale, projectId, date, line?.kind === 'labor' ? 'equipe' : 'frais')
+  if (!line) redirect(withFlash(page, 'err', 'not_found'))
 
   const { error } = await sb().from('site_report_costs').delete().eq('id', id).eq('report_id', report.id)
   if (error) redirect(withFlash(page, 'err', 'generic'))
@@ -678,6 +723,52 @@ export async function validateSiteReportAction(form: FormData): Promise<void> {
   revalidatePath(site)
   revalidatePath(`/${locale}/admin/depenses`)
   redirect(withFlash(page, 'ok', 'report_validated'))
+}
+
+// ───────────────────────────────────────────────── طلب السلعة (24/11/2026)
+
+/**
+ * «يعمل كوموند نتاع سلع … يخرجوا له اسامي لي كونتوار باش يبعث البزوان نتاعو، يبعث البزوان والادريس،
+ * ويصادق عليها المدير»: الحاجة بكلماته، المزوّد إن عرفه، عنوان التسليم (معمَّر بعنوان الحضيرة)،
+ * ومتى يحتاجها. تُبعث لمن يصادق على الشراءات (lib/actions/site-money.ts).
+ */
+export async function sendSiteNeedAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireStaff(locale, 'sites.supply')
+  const projectId = str(form, 'project_id')
+  await gate(session, locale, projectId)
+  const site = `${base(locale)}/${projectId}`
+  const page = `${site}/besoin`
+
+  const need = str(form, 'need')
+  if (need.length < 3) redirect(withFlash(page, 'err', 'need_required'))
+  const neededOn = str(form, 'needed_on')
+  if (neededOn && !isIsoDate(neededOn)) redirect(withFlash(page, 'err', 'date_bad'))
+  const supplierId = str(form, 'supplier_id')
+  if (supplierId) {
+    const suppliers = await getNeedSuppliers()
+    if (!suppliers.some((s) => s.id === supplierId)) redirect(withFlash(page, 'err', 'not_found'))
+  }
+  const { data: project } = await sb().from('projects').select('status').eq('id', projectId).maybeSingle()
+  if (!project || project.status === 'archived') redirect(withFlash(site, 'err', 'site_closed'))
+
+  const { data, error } = await sb()
+    .from('site_needs')
+    .insert({
+      project_id: projectId,
+      supplier_id: supplierId || null,
+      need: need.slice(0, 1000),
+      delivery_address: opt(form, 'delivery_address')?.slice(0, 300) ?? null,
+      needed_on: neededOn || null,
+      requested_by: session.userId,
+    })
+    .select('id, ref')
+    .single()
+  if (error || !data) redirect(withFlash(page, 'err', 'generic'))
+
+  await audit(session, 'site.need_send', 'project', projectId, { after: { ref: data.ref, supplier_id: supplierId || null, needed_on: neededOn || null } })
+  revalidatePath(site)
+  redirect(`${withFlash(site, 'ok', 'need_sent')}#besoins`)
 }
 
 // ───────────────────────────────────────────────── قصّة النجاح

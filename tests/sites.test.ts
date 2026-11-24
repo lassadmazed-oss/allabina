@@ -49,7 +49,7 @@ describe('من يدخل الحضيرة', () => {
   })
 
   it('عضو الفريق يدخل بصفته؛ من له «الحضائر كلّها» يدخلها كلّها', () => {
-    const none = { all: false, team: false, tasks: false, pay: false, expenses: false, costs: false, story: false, validator: false }
+    const none = { all: false, team: false, tasks: false, pay: false, expenses: false, costs: false, supply: false, story: false, validator: false }
     expect(accessOf(perms('sites.work'), 'architecte')).toEqual({ member: true, role: 'architecte', ...none })
     expect(accessOf(perms('sites.work', 'sites.all'), null)).toEqual({ member: false, role: null, ...none, all: true })
     expect(accessOf(perms('sites.work', 'sites.all', 'sites.validate'), null)?.validator).toBe(true)
@@ -86,7 +86,7 @@ describe('أدوار الميدان في مصفوفة الصلاحيات', () =>
   })
 
   it('رئيس المشروع يسيّر حضائره ولا يصادق: المصاريف تدخل الدفتر بقرار الإدارة', () => {
-    expect(ROLE_MATRIX.chef_projet).toEqual(['sites.work', 'sites.tasks', 'sites.pay', 'sites.costs'])
+    expect(ROLE_MATRIX.chef_projet).toEqual(['sites.work', 'sites.tasks', 'sites.pay', 'sites.costs', 'sites.supply'])
     // «يظهروا له كان المشاريع اللي عطيناهم له … لا ما يزيدش عباد»
     expect(ROLE_MATRIX.chef_projet).not.toContain('sites.all')
     expect(ROLE_MATRIX.chef_projet).not.toContain('sites.team')
@@ -308,10 +308,12 @@ describe('العمليات: من يكتب المصاريف، ومتى', () => {
     const gate = actions.slice(actions.indexOf('async function costsGate('), actions.indexOf('const amountOf'))
     // «نجم نعطيه صلاحية باش يخلص خدام ولا ما يخلصش» (24/11/2026): كلّ خطوة بعلامتها
     expect(gate).toContain("if (!(step === 'equipe' ? access.pay : access.expenses)) redirect(")
-    expect(body('saveReportCrewAction')).toContain("await costsGate(session, locale, projectId, date, 'equipe')")
-    for (const name of ['addReportCostAction', 'removeReportCostAction']) expect(body(name), name).toContain("await costsGate(session, locale, projectId, date, 'frais')")
+    for (const name of ['addReportWorkerAction', 'copyLastCrewAction']) expect(body(name), name).toContain("await costsGate(session, locale, projectId, date, 'equipe')")
+    expect(body('addReportCostAction')).toContain("await costsGate(session, locale, projectId, date, 'frais')")
+    // نزع سطر: الخطوة تُحسم من السطر نفسه في القاعدة، لا من النموذج
+    expect(body('removeReportCostAction')).toContain("await costsGate(session, locale, projectId, date, line?.kind === 'labor' ? 'equipe' : 'frais')")
     expect(gate).toContain("if (report.status !== 'draft') redirect(")
-    for (const name of ['saveReportCrewAction', 'addReportCostAction', 'removeReportCostAction']) expect(body(name), name).toContain('await costsGate(')
+    for (const name of ['addReportWorkerAction', 'copyLastCrewAction', 'addReportCostAction', 'removeReportCostAction']) expect(body(name), name).toContain('await costsGate(')
   })
 
   it('كلّ عملية تمرّ بباب الحضيرة بعد الهويّة', () => {

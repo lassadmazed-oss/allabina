@@ -2,6 +2,7 @@ import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { ProgressBar, ReportStatusPill, TaskStatusPill, dayLabel } from '@/components/site'
+import { MyFloatCard, SiteNeedsCard } from '@/components/SiteDay'
 import { ProjectStatusPill } from '@/components/status'
 import { Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import {
@@ -18,6 +19,7 @@ import { requireStaff } from '@/lib/auth'
 import { formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { getFloats, getSiteNeeds } from '@/lib/site-day-queries'
 import { getCosts, getMembers, getPhaseRows, getPhases, getReports, getSiteAccess, getSiteProject, getSiteStaff, getTasks, type Task } from '@/lib/site-queries'
 import { costTotals, currentPhase, defaultSiteRole, isIsoDate, isLate, overallProgress, SITE_ROLES, tunisToday } from '@/lib/sites'
 
@@ -62,6 +64,10 @@ export default async function SitePage({
   ])
   if (!project) notFound()
   const costs = access.costs ? await getCosts(reports.map((r) => r.id)) : []
+  // طلبات السلعة لمن يطلبها أو يسيّر الحضائر؛ والعهدة لمن يكتب خدّامتها أو مصاريفها (24/11/2026)
+  const seesNeeds = access.supply || access.all || access.validator
+  const [needs, floats] = await Promise.all([seesNeeds ? getSiteNeeds(id) : Promise.resolve([]), access.costs ? getFloats(id) : Promise.resolve(new Map())])
+  const myFloat = floats.get(session.userId) ?? null
 
   const phase = currentPhase(phases, phaseRows)
   const todayReport = reports.find((r) => r.report_date === today) ?? null
@@ -197,6 +203,11 @@ export default async function SitePage({
             {label}
           </a>
         ))}
+        {seesNeeds && (
+          <a href="#besoins" className="shrink-0 rounded-full border border-line-strong bg-surface px-3 py-1.5 font-medium text-brand hover:border-brand">
+            {t.chantier.sections.needs}
+          </a>
+        )}
         <Link href={`${page}/dossier`} className="shrink-0 rounded-full border border-line-strong bg-surface px-3 py-1.5 font-medium text-brand hover:border-brand">
           {t.chantier.dossier}
         </Link>
@@ -434,6 +445,10 @@ export default async function SitePage({
           </div>
         )}
       </Card>
+
+      {/* ── العهدة وطلبات السلعة ── */}
+      {myFloat && (myFloat.given > 0 || myFloat.spent > 0 || myFloat.pending > 0) && <MyFloatCard state={myFloat} locale={locale} t={t} />}
+      {seesNeeds && <SiteNeedsCard needs={needs} canAsk={access.supply && project.status !== 'archived'} askHref={`${page}/besoin`} locale={locale} t={t} />}
 
       {/* ── التقارير ── */}
       <Card title={t.chantier.reportsTitle} className="mt-5">

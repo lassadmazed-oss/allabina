@@ -42,6 +42,8 @@ export const PERMISSIONS = [
   'sites.tasks',
   'sites.pay',
   'sites.costs',
+  // يطلب سلعة لحضيرته (24/11/2026): المزوّد، الحاجة، عنوان التسليم — والقرار لمن يصادق على الشراءات
+  'sites.supply',
   'sites.story',
   'sites.validate',
   'users.manage',
@@ -93,7 +95,7 @@ export const STAFF_ROLES: readonly RoleCode[] = [
 export const FIELD_ROLES: readonly RoleCode[] = ['chef_projet', 'chef_chantier', 'architecte', 'architecte_interieur']
 
 /** من يسيّر الحضائر كلّها: كلّ ما في الحضيرة */
-const SITES_FULL: readonly Permission[] = ['sites.work', 'sites.all', 'sites.team', 'sites.tasks', 'sites.pay', 'sites.costs', 'sites.story', 'sites.validate']
+const SITES_FULL: readonly Permission[] = ['sites.work', 'sites.all', 'sites.team', 'sites.tasks', 'sites.pay', 'sites.costs', 'sites.supply', 'sites.story', 'sites.validate']
 
 export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
   super_admin: [
@@ -212,7 +214,7 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
   agent_commercial: ['catalog.read', 'suppliers.read', 'projects.read', 'citizens.read', 'citizens.manage', 'citizens.finance'],
   // الميدان. رئيس المشروع: مهامّ حضائره وخدّامتها ومصاريفها — حضائره وحدها، ولا يكوّن الفريق
   // («يظهروا له كان المشاريع اللي عطيناهم له … لا ما يزيدش عباد»). رئيس الحضيرة: خدّامة يومه ومصاريفه.
-  chef_projet: ['sites.work', 'sites.tasks', 'sites.pay', 'sites.costs'],
+  chef_projet: ['sites.work', 'sites.tasks', 'sites.pay', 'sites.costs', 'sites.supply'],
   chef_chantier: ['sites.work', 'sites.pay', 'sites.costs'],
   architecte: ['sites.work'],
   architecte_interieur: ['sites.work'],
@@ -265,6 +267,7 @@ const IMPLIES: Partial<Record<Permission, Permission | readonly Permission[]>> =
   'sites.tasks': 'sites.work',
   'sites.pay': 'sites.work',
   'sites.costs': 'sites.work',
+  'sites.supply': 'sites.work',
   'sites.story': 'sites.work',
   'sites.validate': 'sites.work',
 }

@@ -32,8 +32,11 @@ export function ProgressBar({ value, label }: { value: number; label?: string })
 }
 
 /** بيان سطر مصروف: اسم الاختصاص بلغة الواجهة لليد العاملة، والمكتوب لغيرها */
-export const costLabel = (cost: { label: string; trade: { name_ar: string; name_fr: string } | null }, locale: Locale): string =>
-  cost.trade ? (locale === 'fr' ? cost.trade.name_fr : cost.trade.name_ar) : cost.label
+export const costLabel = (cost: { label: string; payee?: string | null; trade: { name_ar: string; name_fr: string } | null }, locale: Locale): string => {
+  const what = cost.trade ? (locale === 'fr' ? cost.trade.name_fr : cost.trade.name_ar) : cost.label
+  // «خلص خدام كذا، شو اسمه» (24/11/2026): الاسم أوّلاً، ثمّ اختصاصه أو ما دُفع عليه
+  return cost.payee ? `${cost.payee} — ${what}` : what
+}
 
 /** «الأربعاء 18/11/2026» — اسم اليوم بلغة الواجهة، والتاريخ بأرقام لاتينية معزولة */
 export function dayLabel(date: string, locale: Locale): string {

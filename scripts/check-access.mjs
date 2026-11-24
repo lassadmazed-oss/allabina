@@ -219,6 +219,8 @@ if (!siteId) {
     [`/ar/admin/chantiers/${siteId}/dossier`, { chantier: 'ok', architecte: 'ok', ingenieur: '404', anonyme: 'login' }],
     // قصّة النجاح يحضّرها من أُعطي تحضيرها (الإدارة)، لا كلّ عضو — ولا رئيس المشروع بقالبه (24/11/2026)
     [`/ar/admin/chantiers/${siteId}/histoire`, { direction: 'ok', chefprojet: 'forbidden', chantier: 'forbidden', architecte: 'forbidden', ingenieur: 'forbidden', anonyme: 'login' }],
+    // «اطلب سلعة» (24/11/2026): لمن أُعطي ذلك — رئيس المشروع بقالبه، لا رئيس الحضيرة ولا المعمارية
+    [`/ar/admin/chantiers/${siteId}/besoin`, { direction: 'ok', chefprojet: 'ok', chantier: 'forbidden', architecte: 'forbidden', ingenieur: 'forbidden', fournisseur: 'forbidden', anonyme: 'login' }],
   ]
   for (const [path, expected] of sitePages) {
     const got = {}
@@ -232,7 +234,7 @@ if (!siteId) {
   // الصفحة بلا خطوة في عنوانها: لا رابط للخطوتين؛ وبالخطوة في العنوان: لا خانة تُكتب
   const architectReport = (await visit(`/ar/admin/chantiers/${siteId}/rapport/${today}`, sessions.architecte)).html
   const forced = (await visit(`/ar/admin/chantiers/${siteId}/rapport/${today}?step=equipe`, sessions.architecte)).html
-  const hides = !architectReport.includes('step=equipe') && !architectReport.includes('step=frais') && !forced.includes('name="qty_') && !forced.includes('name="rate_')
+  const hides = !architectReport.includes('step=equipe') && !architectReport.includes('step=frais') && !forced.includes('name="worker_name"') && !forced.includes('id="crew-copy"') && !forced.includes('name="rate"')
   console.log(`${hides ? '✓' : '✗'} المعمارية لا ترى خطوتي الخدّامة والمصاريف`)
   if (!hides) failures++
 }

@@ -48,11 +48,16 @@ describe('القاعدة', () => {
   it('أنواع الإشعار القديمة تبقى، والجديدة نفس القائمة في الكود', () => {
     // النوع المضاف بعدها (استرجاع كلمة السرّ، 23/11/2026) يعيد كتابة القيد كاملاً في ترحيله
     const RESET = readFileSync('supabase/migrations/20261219090000_recuperation_email.sql', 'utf8')
-    for (const k of ['request_status', 'client_offer', ...STAFF_NOTIFICATION_KINDS.filter((x) => x !== 'staff.citizen_new'), ...PARTNER_NOTIFICATION_KINDS]) expect(RESET, k).toContain(`'${k}'`)
+    // طلب سلعة من حضيرة (24/11/2026) أُضيف بعد الاثنين: قيده في ترحيله
+    const before = (x: string) => x !== 'staff.site_need'
+    for (const k of ['request_status', 'client_offer', ...STAFF_NOTIFICATION_KINDS.filter((x) => x !== 'staff.citizen_new' && before(x)), ...PARTNER_NOTIFICATION_KINDS]) expect(RESET, k).toContain(`'${k}'`)
     // وبعده كود SMS (23/11/2026): قائمته تحمل الكلّ، ومنها نوع الاسترجاع — لا ترحيل يرفض ما كتبه الآخر
     const CODE = readFileSync('supabase/migrations/20261220090000_code_sms.sql', 'utf8')
-    for (const k of ['request_status', 'client_offer', ...STAFF_NOTIFICATION_KINDS, ...PARTNER_NOTIFICATION_KINDS]) expect(CODE, k).toContain(`'${k}'`)
-    for (const k of ['request_status', 'account', 'details_request', 'rfq', 'quote_accepted', 'quote_declined', 'order_sent', 'client_offer', ...STAFF_NOTIFICATION_KINDS.filter((x) => x !== 'staff.password_reset' && x !== 'staff.citizen_new'), ...PARTNER_NOTIFICATION_KINDS]) {
+    for (const k of ['request_status', 'client_offer', ...STAFF_NOTIFICATION_KINDS.filter(before), ...PARTNER_NOTIFICATION_KINDS]) expect(CODE, k).toContain(`'${k}'`)
+    // والأخير يحمل الكلّ: لا ترحيل يرفض ما كتبه الذي قبله
+    const NEED = readFileSync('supabase/migrations/20270103093000_chef_jour.sql', 'utf8')
+    for (const k of ['request_status', 'account', 'details_request', 'rfq', 'quote_accepted', 'quote_declined', 'order_sent', 'client_offer', 'site_need_decided', ...STAFF_NOTIFICATION_KINDS, ...PARTNER_NOTIFICATION_KINDS]) expect(NEED, k).toContain(`'${k}'`)
+    for (const k of ['request_status', 'account', 'details_request', 'rfq', 'quote_accepted', 'quote_declined', 'order_sent', 'client_offer', ...STAFF_NOTIFICATION_KINDS.filter((x) => x !== 'staff.password_reset' && x !== 'staff.citizen_new' && before(x)), ...PARTNER_NOTIFICATION_KINDS]) {
       expect(SQL, k).toContain(`'${k}'`)
     }
   })

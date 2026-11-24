@@ -50,7 +50,7 @@ describe('صلاحيات شخص = أدواره، ناقص ما نُزع منه،
   it('ما يستلزمه اختيارٌ يبقى: من يكتب الخدّامة يدخل الحضيرة ولو أُزيلت علامتها', () => {
     const picked = ['sites.pay']
     const { grants, revokes } = overridesFor(chef, picked)
-    expect(revokes).toEqual(['sites.tasks', 'sites.costs'])
+    expect(revokes).toEqual(['sites.tasks', 'sites.costs', 'sites.supply'])
     expect(revokes).not.toContain('sites.work')
     expect(grants).toEqual([])
   })
@@ -104,7 +104,9 @@ describe('القاعدة: الأقفال فيها، لا في الواجهة و�
     expect(SQL).toContain("('prices.manage', 'يسجّل أسعار الموادّ (لا المصاريف)'")
     expect(SQL).toContain("('expenses.manage', 'يسجّل الفواتير والدفوعات والمصاريف في الدفتر'")
     // كلّ صلاحية للموظّفين لها اسمها الواضح: المقسومة الجديدة في الإدراج، والباقي في التحيين
-    for (const code of PERMISSIONS.filter((p) => p !== 'supplier.self')) expect(SQL, code).toContain(`('${code}', `)
+    // «يطلب سلعة» أُضيفت في ترحيل نهار رئيس المشروع، باسمها الواضح هي كذلك
+    const labels = SQL + read('supabase/migrations/20270103093000_chef_jour.sql')
+    for (const code of PERMISSIONS.filter((p) => p !== 'supplier.self')) expect(labels, code).toContain(`('${code}', `)
   })
 })
 

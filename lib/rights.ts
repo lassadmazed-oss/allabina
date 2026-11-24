@@ -6,7 +6,7 @@ import type { Permission } from '@/lib/rbac'
  * اختبار tests/droits-personne.test.ts يحرس أنّ كلّ صلاحية للموظّفين في مجموعة واحدة بالضبط.
  */
 export const RIGHTS_GROUPS = [
-  { key: 'sites', codes: ['sites.work', 'sites.all', 'sites.team', 'sites.tasks', 'sites.pay', 'sites.costs', 'sites.story', 'sites.validate'] },
+  { key: 'sites', codes: ['sites.work', 'sites.all', 'sites.team', 'sites.tasks', 'sites.pay', 'sites.costs', 'sites.supply', 'sites.story', 'sites.validate'] },
   { key: 'money', codes: ['budgets.read', 'budgets.manage', 'expenses.manage'] },
   { key: 'purchases', codes: ['purchases.read', 'purchases.manage', 'purchases.validate'] },
   { key: 'projects', codes: ['projects.read', 'projects.manage', 'estimates.read', 'estimates.manage', 'estimates.validate', 'rates.manage'] },

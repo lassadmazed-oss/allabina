@@ -44,6 +44,8 @@ export type SiteAccess = {
   expenses: boolean
   /** يسيّر تقرير اليوم (مرحلته، طقسه، إرساله): من يكتب الخدّامة أو المصاريف */
   costs: boolean
+  /** يطلب سلعة لحضيرته */
+  supply: boolean
   /** يحضّر قصّة النجاح */
   story: boolean
   /** يصادق على التقارير وينشر القصّة */
@@ -72,6 +74,7 @@ export function accessOf(permissions: ReadonlySet<string>, memberRole: string | 
     pay,
     expenses,
     costs: pay || expenses,
+    supply: permissions.has('sites.supply'),
     story: permissions.has('sites.story'),
     validator: permissions.has('sites.validate'),
   }
@@ -151,6 +154,54 @@ const millimes = (v: number): number => Math.round(v * 1000)
 const dinars = (m: number): number => m / 1000
 
 export type CostLine = { kind: string; quantity: number; unit_amount: number; vat_rate: number }
+
+// ───────────────────────────────────────────────── الخدّامة بأسمائهم (24/11/2026)
+
+/** الاسم كما يُحفظ: بلا فراغات زائدة. و`workerKey` للمقارنة: «محمّد  علي» و«محمّد علي» خدّامٌ واحد. */
+export const cleanWorkerName = (raw: string): string => raw.replace(/\s+/g, ' ').trim().slice(0, 80)
+export const workerKey = (name: string): string => cleanWorkerName(name).toLocaleLowerCase()
+
+export type WorkerLine = { payee: string | null; labor_category_id: string | null; unit: string; quantity: number; unit_amount: number }
+export type KnownWorker = { name: string; labor_category_id: string | null; unit: string; unit_amount: number }
+
+/**
+ * خدّامة الحضيرة كما عُرفوا في تقاريرها: لكلّ اسم آخر اختصاص وآخر أجر. السطور تأتي الأحدث أوّلاً.
+ * «حاجة معمّرة … ما ياخذش برشا وقت»: من خدم مرّة يُزاد بعدها بضغطة، بلا كتابة.
+ */
+export function knownWorkers(lines: readonly WorkerLine[]): KnownWorker[] {
+  const seen = new Set<string>()
+  const out: KnownWorker[] = []
+  for (const line of lines) {
+    const name = cleanWorkerName(line.payee ?? '')
+    if (name.length < 2) continue
+    const key = workerKey(name)
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push({ name, labor_category_id: line.labor_category_id, unit: line.unit, unit_amount: line.unit_amount })
+  }
+  return out
+}
+
+// ───────────────────────────────────────────────── طلب السلعة والعهدة
+
+export const NEED_STATUSES = ['sent', 'approved', 'refused'] as const
+export type NeedStatus = (typeof NEED_STATUSES)[number]
+
+export const ADVANCE_METHODS = ['especes', 'virement', 'cheque'] as const
+export const isAdvanceMethod = (v: string): boolean => (ADVANCE_METHODS as readonly string[]).includes(v)
+
+export type FloatState = { given: number; spent: number; pending: number; left: number }
+
+/**
+ * العهدة: ما سُلّم له، ما صرفه (سطوره في تقارير مبعوثة أو مصادَق عليها)، ما كتبه في مسودّة ولم يُبعث
+ * بعد، وما بقي عنده. السالب يُعرض كما هو: صرف من جيبه أكثر ممّا سُلّم له.
+ */
+export function floatState(given: readonly number[], spent: readonly number[], pending: readonly number[]): FloatState {
+  const sum = (xs: readonly number[]) => xs.reduce((s, x) => s + millimes(x), 0)
+  const g = sum(given)
+  const s = sum(spent)
+  return { given: dinars(g), spent: dinars(s), pending: dinars(sum(pending)), left: dinars(g - s) }
+}
 
 /** مبلغ السطر كما دُفع: الكمّية × ثمن الوحدة، بالملّيم */
 export const lineAmount = (line: Pick<CostLine, 'quantity' | 'unit_amount'>): number =>

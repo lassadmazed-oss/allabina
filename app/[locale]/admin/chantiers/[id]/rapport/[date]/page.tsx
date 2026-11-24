@@ -1,9 +1,9 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import Counter from '@/components/Counter'
 import SitePhotoInput from '@/components/SitePhotoInput'
 import { MediaTile, ReportStatusPill, costLabel, dayLabel } from '@/components/site'
+import { WorkersStep } from '@/components/SiteDay'
 import { Banner, Card, Empty, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
 import {
   addReportCostAction,
@@ -11,7 +11,6 @@ import {
   removeReportCostAction,
   removeSiteMediaAction,
   returnSiteReportAction,
-  saveReportCrewAction,
   saveReportDayAction,
   submitSiteReportAction,
   validateSiteReportAction,
@@ -22,8 +21,9 @@ import { getLots } from '@/lib/estimates'
 import { formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { isUuid, withFlash } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { getCostHints, getLastCrew, getSiteWorkers } from '@/lib/site-day-queries'
 import { getCosts, getEntries, getLaborChoices, getMedia, getPhaseRows, getPhases, getReport, getSiteAccess, getSiteProject } from '@/lib/site-queries'
-import { COST_KINDS, PHOTOS_PER_UPLOAD, VAT_CHOICES, WEATHERS, costTotals, currentPhase, isIsoDate, reportDateOk, stepOf, stepsFor, tunisToday } from '@/lib/sites'
+import { COST_KINDS, PHOTOS_PER_UPLOAD, VAT_CHOICES, WEATHERS, costTotals, currentPhase, isIsoDate, nextStep, reportDateOk, stepOf, stepsFor, tunisToday } from '@/lib/sites'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.reportTitle }
@@ -78,6 +78,12 @@ export default async function SiteReportPage({
   const totals = costTotals(costs)
   const phaseCode = report?.phase_code ?? currentPhase(phases, phaseRows)?.code ?? ''
   const photos = media.filter((m) => m.kind === 'photo')
+  // «حاجة معمّرة» (24/11/2026): الخدّامة من تقارير الحضيرة السابقة، والمصاريف تقترح ما كُتب من قبل
+  const [known, lastCrew, hints] = await Promise.all([
+    access.pay ? getSiteWorkers(id) : Promise.resolve([]),
+    access.pay ? getLastCrew(id, date) : Promise.resolve(null),
+    access.expenses ? getCostHints(id) : Promise.resolve({ labels: [], payees: [] }),
+  ])
 
   const hidden = (
     <>
@@ -191,63 +197,9 @@ export default async function SiteReportPage({
         </Card>
       )}
 
-      {/* ── 2. الخدّامة ── */}
+      {/* ── 2. الخدّامة بأسمائهم ── */}
       {step === 'equipe' && access.pay && (
-        <Card title={t.chantier.crewTitle} hint={t.chantier.crewHint}>
-          {!draft ? (
-            <CostTable lines={laborLines} t={t} locale={locale} />
-          ) : (
-            <form action={saveReportCrewAction} className="grid gap-3">
-              {hidden}
-              <ul className="grid gap-2">
-                {labor.map((c) => {
-                  const line = laborLines.find((l) => l.labor_category_id === c.id)
-                  const perMeter = c.unit === 'm2'
-                  return (
-                    <li key={c.id} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-lg border p-3 sm:grid-cols-[minmax(0,1fr)_auto_11rem] ${line ? 'border-brand/40 bg-brand-soft' : 'border-line bg-surface'}`}>
-                      <span className="min-w-0">
-                        <span className="block text-base font-bold text-brand">{nameOf(locale, c)}</span>
-                        <span className="text-xs text-muted">{perMeter ? t.chantier.meters : t.chantier.workers}</span>
-                      </span>
-                      <Counter
-                        id={`qty-${c.id}`}
-                        name={`qty_${c.id}`}
-                        defaultValue={line ? String(line.quantity).replace('.', ',') : ''}
-                        step={perMeter ? 5 : 1}
-                        minusLabel={t.chantier.less}
-                        plusLabel={t.chantier.more}
-                        ariaLabel={`${perMeter ? t.chantier.meters : t.chantier.workers} — ${nameOf(locale, c)}`}
-                      />
-                      <label className="col-span-2 flex items-center gap-2 sm:col-span-1 sm:block">
-                        <span className="shrink-0 text-xs font-semibold text-ink-soft sm:mb-1 sm:block">{perMeter ? t.chantier.meterRate : t.chantier.dayRate}</span>
-                        <input
-                          id={`rate-${c.id}`}
-                          name={`rate_${c.id}`}
-                          inputMode="decimal"
-                          dir="ltr"
-                          defaultValue={String(line ? line.unit_amount : c.amount).replace('.', ',')}
-                          className={`${inputCls} num min-h-10`}
-                        />
-                      </label>
-                    </li>
-                  )
-                })}
-              </ul>
-              {laborLines.length > 0 && (
-                <p className="flex items-center justify-between gap-3 rounded-lg bg-canvas px-4 py-3 text-sm">
-                  <span className="font-semibold">{t.chantier.crewTotal}</span>
-                  <span className="num display text-lg font-extrabold text-brand">{formatMoney(totals.labor, locale)}
-                  <AmountWords amount={totals.labor} locale={locale} /></span>
-                </p>
-              )}
-              <div>
-                <button type="submit" className={`${btnPrimary} ${big}`}>
-                  {t.chantier.saveNext}
-                </button>
-              </div>
-            </form>
-          )}
-        </Card>
+        <WorkersStep lines={laborLines} labor={labor} known={known} last={lastCrew} draft={draft} total={totals.labor} hidden={hidden} nextHref={stepHref(nextStep('equipe', access))} locale={locale} t={t} />
       )}
 
       {/* ── 3. مصاريف أخرى ── */}
@@ -261,7 +213,10 @@ export default async function SiteReportPage({
                 <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line px-3 py-2.5">
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold">{c.label}</span>
-                    <span className="text-xs text-muted">{(t.chantier.costKinds as Record<string, string>)[c.kind] ?? c.kind}</span>
+                    <span className="text-xs text-muted">
+                      {(t.chantier.costKinds as Record<string, string>)[c.kind] ?? c.kind}
+                      {c.payee ? ` · ${c.payee}` : ''}
+                    </span>
                   </span>
                   <div className="flex items-center gap-3">
                     <span className="num text-sm font-bold">{formatMoney(c.amount, locale)}
@@ -297,9 +252,23 @@ export default async function SiteReportPage({
                   ))}
                 </div>
               </fieldset>
+              {/* «يطلب نقلة وتسجيل مصروف»: لمن دُفع — الناقل، الدكّان. يدخل الدفتر مع المصروف. */}
+              <Field label={t.chantier.payee} optional={t.common.optional} hint={t.chantier.payeeHint}>
+                <input id="cost-payee" name="payee" maxLength={80} list="cost-payees" autoComplete="off" className={`${inputCls} min-h-11`} />
+                <datalist id="cost-payees">
+                  {hints.payees.map((payee) => (
+                    <option key={payee} value={payee} />
+                  ))}
+                </datalist>
+              </Field>
               <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-end">
                 <Field label={t.chantier.costLabel}>
-                  <input id="cost-label" name="label" required minLength={2} maxLength={160} className={`${inputCls} min-h-11`} />
+                  <input id="cost-label" name="label" required minLength={2} maxLength={160} list="cost-labels" autoComplete="off" className={`${inputCls} min-h-11`} />
+                  <datalist id="cost-labels">
+                    {hints.labels.map((label) => (
+                      <option key={label} value={label} />
+                    ))}
+                  </datalist>
                 </Field>
                 <Field label={t.chantier.costAmount}>
                   <input id="cost-amount" name="amount" required inputMode="decimal" dir="ltr" className={`${inputCls} num min-h-11`} />
@@ -582,7 +551,7 @@ function EntryItem({ author, role, body, issues, issuesLabel }: { author: string
   )
 }
 
-type Line = { id: string; kind: string; label: string; unit: string; quantity: number; unit_amount: number; vat_rate: number; amount: number; trade: { name_ar: string; name_fr: string } | null }
+type Line = { id: string; kind: string; label: string; payee?: string | null; unit: string; quantity: number; unit_amount: number; vat_rate: number; amount: number; trade: { name_ar: string; name_fr: string } | null }
 
 /** سطور المصاريف للقراءة. بعد المصادقة: دون أداء · الأداء · بالأداء، كما في دفتر المصاريف. */
 function CostTable({ lines, t, locale, taxed = false }: { lines: Line[]; t: ReturnType<typeof getDict>; locale: ReturnType<typeof toLocale>; taxed?: boolean }) {
