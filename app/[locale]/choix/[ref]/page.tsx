@@ -6,6 +6,7 @@ import PartnerLogo from '@/components/PartnerLogo'
 import PublicHeader from '@/components/PublicHeader'
 import { Flash, Pill, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
 import { pickArticleAction } from '@/lib/actions/basket'
+import { getSmsSettings } from '@/lib/phone-codes'
 import { readBasket } from '@/lib/visitor-basket'
 import { getSession } from '@/lib/auth'
 import { chosenIds } from '@/lib/board-queries'
@@ -48,6 +49,8 @@ export default async function ArticlePage({
   const [session, article, categories] = await Promise.all([getSession(), getCatalogueArticle(ref), getChoiceCategories(false)])
   if (!article) notFound()
   const isCitizen = session?.kind === 'citizen'
+  // «الاختيار زادة يطلب الاسم والرقم قبل» (23/11/2026): الزائر يُقال له قبل ما يضغط
+  const needAccount = !session && (await getSmsSettings()).gate_choices
   const [mine, siblings, meta, governorates] = await Promise.all([
     // الحريف: لوحته. الزائر: بانيه في متصفّحه (23/11/2026). غيرهما لا يختار
     isCitizen && session.citizenId ? chosenIds(session.citizenId) : session ? Promise.resolve(new Set<string>()) : readBasket().then((ids) => new Set(ids)),
@@ -147,8 +150,8 @@ export default async function ArticlePage({
               {/* ── الزرّان: «زيد لمشروعي» و«اطلب ديفي من اللَّبنة» ── */}
               <div id="article-actions" className="mt-5 grid gap-2.5 border-t border-line pt-4">
                 {mine.has(article.article_id) ? (
-                  <Link href={`/${locale}/${isCitizen ? 'citoyen/projet' : 'projet'}`} className={`${btnGhost} min-h-12 text-base`}>
-                    {k.inProject}
+                  <Link id="article-in-project" href={`/${locale}/${isCitizen ? 'citoyen/projet' : 'projet'}`} className={`${btnGhost} min-h-12 text-base`}>
+                    {needAccount ? t.basket.pendingPick : k.inProject}
                   </Link>
                 ) : isCitizen || !session ? (
                   <form action={pickArticleAction} className="grid gap-1.5">
@@ -158,7 +161,11 @@ export default async function ArticlePage({
                     <button id="article-add" type="submit" className={`${btnPrimary} min-h-12 w-full text-base`}>
                       {k.add}
                     </button>
-                    {!session && <p className="text-xs leading-6 text-muted">{t.basket.noAccountNote}</p>}
+                    {!session && (
+                      <p id="article-add-note" className="text-xs leading-6 text-muted">
+                        {needAccount ? t.basket.needAccountNote : t.basket.noAccountNote}
+                      </p>
+                    )}
                   </form>
                 ) : (
                   <p id="article-staff-note" className="rounded-lg bg-surface-2 px-3 py-2 text-xs leading-6 text-ink-soft">

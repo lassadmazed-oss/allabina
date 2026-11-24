@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { BrandLogo, BrandMark } from '@/components/Brand'
 import { AlreadyIn } from '@/components/AccountGate'
+import PendingPicks from '@/components/PendingPicks'
 import { CitizenSignupForm } from '@/components/CitizenForms'
 import { redirect } from 'next/navigation'
 import { getSession } from '@/lib/auth'
@@ -49,6 +50,7 @@ export default async function CitizenSignupPage({
         <div className="mt-6 rounded-2xl border border-line bg-surface p-6">
           <h1 className="display text-xl font-bold text-brand">{t.space.signupTitle}</h1>
           <p className="mt-1 mb-5 text-sm text-muted">{t.space.signupLede}</p>
+          <PendingPicks locale={locale} t={t} />
           <CitizenSignupForm
             locale={locale}
             next={next}

@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 type LogRow = { id: number; phone: string; status: string; segments: number; sender: string | null; error: string | null; created_at: string }
 
 /**
- * الرسائل القصيرة — «كلّ شيء بارامترابل»: الدخول بالكود مفتوح أو مسكّر، الباب قبل التقدير، اسم المرسل
+ * الرسائل القصيرة — «كلّ شيء بارامترابل»: الدخول بالكود مفتوح أو مسكّر، الباب قبل التقدير وقبل الاختيار، اسم المرسل
  * (اليوم «MAZED»، ومن بعد اسم اللَّبنة كي يصادق عليه المزوّد)، الحدود، والسقف اليومي. فوق: الحالة وكم
  * خرج. تحت: آخر الرسائل. كلّ رسالة بالفلوس، فالأرقام هنا هي ما يتحاسب عليه.
  */
@@ -70,6 +70,13 @@ export default async function SmsPage({ params, searchParams }: { params: Promis
               <span>
                 <span className="block text-sm font-bold text-ink">{s.gate}</span>
                 <span className="mt-0.5 block text-xs leading-6 text-muted">{s.gateHint}</span>
+              </span>
+            </label>
+            <label className="flex items-start gap-3 rounded-xl border border-line p-3 has-[:checked]:border-brand has-[:checked]:bg-brand-soft sm:col-span-2">
+              <input id="sms-gate-choices" type="checkbox" name="gate_choices" defaultChecked={settings.gate_choices} className="mt-1 accent-brand" />
+              <span>
+                <span className="block text-sm font-bold text-ink">{s.gateChoices}</span>
+                <span className="mt-0.5 block text-xs leading-6 text-muted">{s.gateChoicesHint}</span>
               </span>
             </label>
             <Field label={s.sender} hint={s.senderHint}>

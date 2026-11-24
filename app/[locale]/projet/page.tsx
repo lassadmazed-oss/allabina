@@ -7,7 +7,9 @@ import { getSession } from '@/lib/auth'
 import { formatQuantity } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { simulatorQuery } from '@/lib/journey'
-import { getVisitorBoard } from '@/lib/visitor-basket'
+import { codeFlow, getSmsSettings } from '@/lib/phone-codes'
+import { clientDoor } from '@/lib/sms'
+import { getVisitorBoard, readBasket } from '@/lib/visitor-basket'
 import { workLabel } from '@/lib/work-kinds'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -21,6 +23,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * ما اختاره محفوظ في متصفّحه (lib/basket.ts)، ويُحسب هنا كما تُحسب لوحة الحريف: الأساس + اختياراته،
  * بأثمان اليوم. لا شيء يُكتب في القاعدة قبل أن يعمل حسابه — «الحساب وقت ابعثلنا» — وحينها تدخل
  * اختياراته لوحته (adoptVisitorBasket). الحريف الداخل يُرسَل إلى لوحته هو.
+ *
+ * «الاختيار زادة يطلب الاسم والرقم قبل» (نفس اليوم، بعد كود SMS) — إن فتحته الإدارة: زائرٌ عنده قطع
+ * تستنّى يُرسَل لباب الحريف (يعرضها له)، ومشروعه يُفتح في حسابه. بلا قطع: الصفحة تدعوه للكاتالوج.
  */
 export default async function VisitorProjectPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ ok?: string; err?: string }> }) {
   const locale = toLocale((await params).locale)
@@ -30,6 +35,8 @@ export default async function VisitorProjectPage({ params, searchParams }: { par
   if (session?.kind === 'citizen') redirect(`/${locale}/citoyen/projet`)
 
   const sp = await searchParams
+  const needAccount = !session && (await getSmsSettings()).gate_choices
+  if (needAccount && (await readBasket()).length > 0) redirect(clientDoor(locale, `/${locale}/citoyen/projet`, (await codeFlow()) !== null))
   const board = await getVisitorBoard()
   const house = board.carried
   const shop = board.house.work_kind === 'amenagement'
@@ -43,7 +50,7 @@ export default async function VisitorProjectPage({ params, searchParams }: { par
 
       <main className="mx-auto max-w-3xl px-4 py-8 sm:py-10">
         <h1 className="display text-2xl font-extrabold text-brand sm:text-3xl">{b.title}</h1>
-        <p className="mt-1 text-sm text-muted">{b.lede}</p>
+        <p className="mt-1 text-sm text-muted">{needAccount ? b.ledeAccount : b.lede}</p>
         <div className="mt-4">
           <Flash ok={sp.ok} err={sp.err} t={t} />
         </div>

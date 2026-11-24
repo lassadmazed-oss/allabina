@@ -5,15 +5,19 @@ import { chooseArticleAction, removeChoiceAction } from '@/lib/actions/board'
 import { getSession } from '@/lib/auth'
 import { addToBasket, removeFromBasket } from '@/lib/basket'
 import { getCatalogueByIds } from '@/lib/choice-queries'
-import { isUuid, str, withFlash } from '@/lib/form'
+import { citizenNext, isUuid, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
+import { codeFlow, getSmsSettings } from '@/lib/phone-codes'
+import { clientDoor } from '@/lib/sms'
 import { readBasket, writeBasket } from '@/lib/visitor-basket'
 
 /**
  * «اختار» بلا حساب (صاحب المشروع، 23/11/2026) — زرّ واحد في الكاتالوج لكلّ من يدخل:
  *
  *   حريف داخل      ← لوحته (chooseArticleAction، كما كان)
- *   زائر بلا حساب  ← بانيه في متصفّحه (lib/basket.ts)، إلى أن يعمل حسابه
+ *   زائر بلا حساب  ← بانيه في متصفّحه (lib/basket.ts)، إلى أن يعمل حسابه. والإدارة فتحت «الاسم والرقم
+ *                    قبل الاختيار» («الاختيار زادة يطلب الاسم والرقم قبل»، نفس اليوم)؟ القطعة تُحفظ
+ *                    كما هي، ويمشي حالاً لباب الحريف — يعرضها له، وبعد اسمه ورقمه تدخل مشروعه
  *   إدارة أو شريك  ← يُقال له لماذا لا يختار — كان الزرّ يغيب بلا كلمة
  *
  * عمليتان عموميتان بلا هويّة: لا تكتبان إلّا كعكة صاحب الطلب، والقطعة تُفحص في الكاتالوج المنشور
@@ -42,6 +46,8 @@ export async function pickArticleAction(form: FormData): Promise<void> {
   const { ids, full } = addToBasket(await readBasket(), article.article_id)
   if (full) redirect(withFlash(back, 'err', 'basket_full'))
   await writeBasket(ids)
+  // الاسم والرقم قبل الاختيار: الباب بالكود إن كان مفتوحاً، وإلّا التسجيل بكلمة السرّ — ويرجع لنفس الصفحة
+  if ((await getSmsSettings()).gate_choices) redirect(clientDoor(locale, citizenNext(back, locale) === back ? back : `/${locale}/citoyen/projet`, (await codeFlow()) !== null))
   redirect(withFlash(back, 'ok', 'choice_saved'))
 }
 

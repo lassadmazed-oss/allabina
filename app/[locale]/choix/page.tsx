@@ -7,6 +7,7 @@ import PartnerLogo from '@/components/PartnerLogo'
 import PublicHeader from '@/components/PublicHeader'
 import { Empty, Flash, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
 import { pickArticleAction } from '@/lib/actions/basket'
+import { getSmsSettings } from '@/lib/phone-codes'
 import { readBasket } from '@/lib/visitor-basket'
 import { getSession } from '@/lib/auth'
 import { chosenIds, getMyBoard } from '@/lib/board-queries'
@@ -65,6 +66,8 @@ export default async function ChoicesPage({
     session?.kind === 'citizen' && session.citizenId ? chosenIds(session.citizenId) : session ? Promise.resolve(new Set<string>()) : readBasket().then((ids) => new Set(ids)),
   ])
   const canPick = !session || session.kind === 'citizen'
+  // «الاختيار زادة يطلب الاسم والرقم قبل» (23/11/2026): ما ضغط عليه الزائر يستنّى اسمه ورقمه — لا يُسمّى «في مشروعك»
+  const needAccount = !session && (await getSmsSettings()).gate_choices
   const myProject = `/${locale}/${session?.kind === 'citizen' ? 'citoyen/projet' : 'projet'}`
   const category = categories.some((x) => x.code === sp.categorie) ? (sp.categorie as string) : ''
   const zone = governorates.some((g) => g.code === sp.zone) ? (sp.zone as string) : ''
@@ -188,7 +191,7 @@ export default async function ChoicesPage({
           <div className="mt-auto flex flex-wrap gap-2 pt-3">
             {mine.has(a.article_id) ? (
               <Link href={myProject} className={`${btnGhost} ${btnSmall}`}>
-                {k.inProject}
+                {needAccount ? t.basket.pendingPick : k.inProject}
               </Link>
             ) : canPick ? (
               <form action={pickArticleAction}>

@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { AlreadyIn } from '@/components/AccountGate'
+import PendingPicks from '@/components/PendingPicks'
 import { BrandLogo } from '@/components/Brand'
 import PhoneDoor from '@/components/PhoneDoor'
 import { Flash } from '@/components/ui'
@@ -43,6 +44,7 @@ export default async function EnterPage({ params, searchParams }: { params: Prom
           <h1 className="display text-xl font-bold text-brand">{s.title}</h1>
           <p className="mt-1 mb-5 text-sm leading-7 text-muted">{s.lede}</p>
           <Flash ok={sp.ok} err={sp.err} t={t} />
+          <PendingPicks locale={locale} t={t} />
           <PhoneDoor locale={locale} t={t} next={next} />
         </div>
         <p className="mt-4 text-center text-sm text-muted">
