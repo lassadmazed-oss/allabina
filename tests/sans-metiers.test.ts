@@ -11,14 +11,14 @@ import { fr } from '@/lib/i18n/fr'
 
 const read = (file: string) => readFileSync(file, 'utf8')
 const SQL = read('supabase/migrations/20261230090000_sans_metiers.sql')
-const REMOVED = ['entreprise', 'promotion', 'bureauetudes', 'maconnerie', 'plomberie', 'electricite', 'acoustique', 'echafaudage', 'literie', 'renovation']
+// اللي ما رجعش مع أصناف المزوّدين (نفس الليلة): مهن ومعدّات، مش حوايج تدخل في الدار
+const REMOVED = ['entreprise', 'promotion', 'bureauetudes', 'maconnerie', 'plomberie', 'acoustique', 'echafaudage', 'literie', 'renovation', 'debouchage']
+const OLD = ['fournisseur', 'materiaux', 'architecte', 'architecteinterieur', 'menuiserie', 'aluminium', 'vitrerie', 'peinture', 'revetement', 'eclairage', 'cuisine', 'sanitaire', 'mobilier', 'jardin', 'banque', 'autre']
 
 describe('الثلاثين مهنة تنحّات', () => {
-  it('القائمة هي اللي قبل، ومعها «مزوّد» برك', () => {
-    expect([...TRADES]).toEqual([
-      'fournisseur', 'materiaux', 'architecte', 'architecteinterieur', 'menuiserie', 'aluminium', 'vitrerie',
-      'peinture', 'revetement', 'eclairage', 'cuisine', 'sanitaire', 'mobilier', 'jardin', 'banque', 'autre',
-    ])
+  it('القائمة اللي قبل، ومعها «مزوّد» (والأصناف تتزاد من بعد: tests/fournisseurs.test.ts)', () => {
+    expect(TRADES[0]).toBe('fournisseur')
+    for (const t of OLD) expect(TRADES as readonly string[], t).toContain(t)
     for (const t of REMOVED) expect(TRADES as readonly string[], t).not.toContain(t)
     expect(ar.partners.trades.fournisseur).toBe('مزوّد')
     expect(fr.partners.trades.fournisseur).toBe('Fournisseur')
@@ -35,7 +35,7 @@ describe('الثلاثين مهنة تنحّات', () => {
     expect(SQL).toContain("update partner_prospects set trade = 'fournisseur' where trade = any (array[")
     for (const t of REMOVED) expect(SQL.split(`'${t}'`).length - 1, t).toBe(2)
     const check = SQL.slice(SQL.indexOf('add constraint suppliers_trade_check'), SQL.indexOf('-- ── 2.'))
-    for (const t of TRADES) expect(check, t).toContain(`'${t}'`)
+    for (const t of OLD) expect(check, t).toContain(`'${t}'`)
     for (const t of REMOVED) expect(check, t).not.toContain(`'${t}'`)
     expect(SQL).not.toMatch(/\bdelete\b|\bdrop table\b|\bdrop column\b/i)
   })

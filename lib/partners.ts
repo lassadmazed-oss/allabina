@@ -15,6 +15,8 @@
  * بروفيلي للّي يبيع البلّار» (صاحب المشروع). الشريك مزوّدٌ (أيّاً كان ما يبيع)، معماري، معماري
  * داخلي، أو بنك. المهني الذي يبحث عن عمل ليس شريكاً: يبعث طلبه للإدارة (lib/pros.ts).
  * الثلاثون مهنة اللي تزادت نهار 24/11 تنحّات نفس الليلة بكلمته: «كانك زدت حاجة في المهن نحيها».
+ * ثمّ أصناف المزوّدين، نفس الليلة: «مزودين كمزودين مش كمهنيين … اللي ما عندناش نزيدوهم، كلّ واحد لوحدو»
+ * — ثمانية وثلاثون صنفاً لشركات تبيع ما يدخل في الدار، بترتيب مراحلها (ترحيل categories_fournisseurs).
  */
 export const TRADES = [
   'fournisseur',
@@ -31,6 +33,44 @@ export const TRADES = [
   'sanitaire',
   'mobilier',
   'jardin',
+  'fer',
+  'briques',
+  'ciment',
+  'carriere',
+  'beton',
+  'prefabrique',
+  'adjuvants',
+  'etancheite',
+  'isolation',
+  'fauxplafond',
+  'couverture',
+  'tuyauterie',
+  'pompes',
+  'assainissement',
+  'electricite',
+  'climatisation',
+  'chauffage',
+  'chauffeeau',
+  'solaire',
+  'ventilation',
+  'pvc',
+  'volets',
+  'blindees',
+  'portails',
+  'gardecorps',
+  'securite',
+  'domotique',
+  'ascenseur',
+  'incendie',
+  'marbre',
+  'parquet',
+  'resine',
+  'decoration',
+  'dressing',
+  'salledebain',
+  'electromenager',
+  'piscine',
+  'clotures',
   'banque',
   'autre',
 ] as const

@@ -1,0 +1,87 @@
+/**
+ * أصناف المزوّدين (صاحب المشروع، 24/11/2026): «مزودين كمزودين مش كمهنيين»، ثمّ «الحوايج اللي نخدمو بيهم …
+ * ماش مزودين … اللي ما عندناش نزيدوهم، كلّ واحد لوحدو».
+ */
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { TRADES, getsClientPhone, packAudience, partnerSpaceOf, signupKindOf } from '@/lib/partners'
+import { TRADE_ICONS } from '@/lib/catalogue'
+import { ar } from '@/lib/i18n/ar'
+import { fr } from '@/lib/i18n/fr'
+
+const read = (file: string) => readFileSync(file, 'utf8')
+const SQL = read('supabase/migrations/20261231090000_categories_fournisseurs.sql')
+const ICONS = [...read('components/Icon.tsx').matchAll(/^ {2}(\w+): \[/gm)].map((m) => m[1])
+
+const CATEGORIES = [
+  'fer', 'briques', 'ciment', 'carriere', 'beton', 'prefabrique', 'adjuvants',
+  'etancheite', 'isolation', 'fauxplafond', 'couverture',
+  'tuyauterie', 'pompes', 'assainissement', 'electricite',
+  'climatisation', 'chauffage', 'chauffeeau', 'solaire', 'ventilation',
+  'pvc', 'volets', 'blindees', 'portails', 'gardecorps',
+  'securite', 'domotique', 'ascenseur', 'incendie',
+  'marbre', 'parquet', 'resine', 'decoration',
+  'dressing', 'salledebain', 'electromenager',
+  'piscine', 'clotures',
+]
+
+describe('ثمانية وثلاثون صنف مزوّد، كلّ واحد لوحدو', () => {
+  it('في القائمة، بعد اللي عندنا وقبل «بنك» و«صنف آخر»', () => {
+    expect(CATEGORIES).toHaveLength(38)
+    expect(new Set(CATEGORIES).size).toBe(38)
+    const at = TRADES.indexOf('jardin')
+    expect(TRADES.slice(at + 1, at + 1 + CATEGORIES.length)).toEqual(CATEGORIES)
+    expect(TRADES.slice(-2)).toEqual(['banque', 'autre'])
+    expect(TRADES).toHaveLength(54)
+  })
+
+  it('اسم بالعربي وبالفرنسي، وإيكونة موجودة', () => {
+    for (const c of CATEGORIES) {
+      expect((ar.partners.trades as Record<string, string>)[c], c).toBeTruthy()
+      expect((fr.partners.trades as Record<string, string>)[c], c).toBeTruthy()
+      expect(ICONS, c).toContain(TRADE_ICONS[c])
+    }
+    for (const t of TRADES) expect(ICONS, t).toContain(TRADE_ICONS[t] ?? 'box')
+    expect(ar.partners.trades.climatisation).toBe('كليماتيزور')
+    expect(fr.partners.trades.solaire).toBe('Photovoltaïque')
+    expect(fr.partners.trades.resine).toBe('Résine')
+  })
+
+  it('مزوّدون، مش مهنيين: باكات الكاتالوج، فضاء المزوّد، بلا تليفون الحريف، ونوعهم «مزوّد»', () => {
+    for (const c of CATEGORIES) {
+      expect(partnerSpaceOf(c), c).toBe('supplier')
+      expect(packAudience(c), c).toBe('catalogue')
+      expect(getsClientPhone(c), c).toBe(false)
+      expect(signupKindOf(c), c).toBe('fournisseur')
+    }
+  })
+
+  it('معدّات الحضيرة ماش مزوّدين: لا سقالات، لا كراء، لا عدّة', () => {
+    for (const x of ['echafaudage', 'coffrage', 'location', 'outillage', 'quincaillerie']) expect(TRADES as readonly string[], x).not.toContain(x)
+  })
+
+  it('حتّى كلمة «مهنة» في الأصناف: «صنف آخر» و«الأصناف»', () => {
+    expect(ar.partners.trades.autre).toBe('صنف آخر')
+    expect(fr.partners.trades.autre).toBe('Autre catégorie')
+    expect(ar.partners.trade).toBe('الصنف')
+    for (const t of TRADES) expect((ar.partners.trades as Record<string, string>)[t], t).not.toContain('مهنة')
+  })
+})
+
+describe('القاعدة والدليل', () => {
+  it('الترحيل يقبل القائمة بالضبط، ولا يمحي شيء', () => {
+    const suppliers = SQL.slice(SQL.indexOf('add constraint suppliers_trade_check'), SQL.indexOf('-- ── 2.'))
+    expect([...suppliers.matchAll(/'([a-z]+)'/g)].map((m) => m[1])).toEqual([...TRADES])
+    const prospects = SQL.slice(SQL.indexOf('add constraint partner_prospects_trade_check'))
+    expect([...prospects.matchAll(/'([a-z_]+)'/g)].map((m) => m[1])).toEqual([...TRADES, 'genie_civil', 'topographe'])
+    expect(SQL).not.toMatch(/\bdelete\b|\bupdate\b|\bdrop table\b|\bdrop column\b/i)
+  })
+
+  it('الدليل يعرض الأصناف الكلّ حتّى بلا شريك، والقائمة تتسحب', () => {
+    const page = read('app/[locale]/partenaires/page.tsx')
+    expect(page).not.toContain('.filter((x) => x.count > 0 || x.code === trade)')
+    expect(page).toContain("const last = (code: string) => (code === 'autre' ? 2 : code === 'fournisseur' ? 1 : 0)")
+    expect(read('components/CatalogueFilters.tsx')).toContain('lg:max-h-[30rem] lg:overflow-y-auto')
+    expect(ar.cat.trades).toBe('الأصناف')
+  })
+})

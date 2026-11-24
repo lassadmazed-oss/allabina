@@ -62,8 +62,13 @@ export default async function PartnersPage({
   }
   const present = new Set(everyone.map((x) => x.governorate_code))
   const zones = governorates.filter((g) => g.code === zone || present.has(g.code)).map((g) => ({ code: g.code, label: nameOf(locale, g) }))
-  // المهن اللي فيها شريك (والمختارة ولو فرغت): قائمة بلا أصفار
-  const items: FilterItem[] = TRADES.map((x) => ({ code: x, label: p.trades[x], icon: TRADE_ICONS[x] ?? 'box', count: base.filter((b) => b.trade === x).length })).filter((x) => x.count > 0 || x.code === trade)
+  // كلّ الأصناف، حتّى اللي ما فيهاش شريك بعد (24/11/2026، «اللي ما عندناش نزيدوهم، كلّ واحد لوحدو»): الأكثر
+  // شركاء فوق، ثمّ بالحروف؛ «مزوّد» بلا صنف و«صنف آخر» ديما في الآخر
+  const collator = new Intl.Collator(locale)
+  const last = (code: string) => (code === 'autre' ? 2 : code === 'fournisseur' ? 1 : 0)
+  const items: FilterItem[] = TRADES.map((x) => ({ code: x, label: p.trades[x], icon: TRADE_ICONS[x] ?? 'box', count: base.filter((b) => b.trade === x).length })).sort(
+    (a, b) => last(a.code) - last(b.code) || b.count - a.count || collator.compare(a.label, b.label),
+  )
   const filterWords = { searchLabel: k.searchLabel, searchPlaceholder: k.searchPartners, zone: k.zone, anyZone: k.anyZone, apply: k.apply, itemsTitle: k.trades, all: k.all }
   const active: { key: string; label: string }[] = [...(trade ? [{ key: 'metier', label: p.trades[trade] }] : []), ...(zone ? [{ key: 'zone', label: zoneName(zone) }] : []), ...(q ? [{ key: 'q', label: `«${q}»` }] : [])]
   const filters = (idPrefix: string) => <CatalogueFilters path={path} state={state} itemParam="metier" items={items} total={base.length} zones={zones} idPrefix={idPrefix} w={filterWords} />

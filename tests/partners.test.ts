@@ -127,7 +127,7 @@ describe('الظهور: حساب مفعَّل + باك جارٍ اليوم', () 
 
   it('المهن: نفس القائمة في الشفرة وقيد القاعدة والنصوص', () => {
     // القيد أُعيدت كتابته عدّة مرّات (بنك، المعماري الداخلي…، ثمّ «مزوّد» بلا مهنة نهار 24/11): القائمة الجارية في آخر ترحيل
-    const list = read('supabase/migrations/20261230090000_sans_metiers.sql').match(/check \(trade in \(([\s\S]*?)\)\)/)
+    const list = read('supabase/migrations/20261231090000_categories_fournisseurs.sql').match(/check \(trade in \(([\s\S]*?)\)\)/)
     expect(list).toBeTruthy()
     expect([...list![1].matchAll(/'([a-z]+)'/g)].map((m) => m[1])).toEqual([...TRADES])
     // ولا مهنة سُحبت: كلّ ما كان في القيد الأوّل باقٍ
