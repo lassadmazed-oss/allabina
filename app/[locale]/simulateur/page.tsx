@@ -18,7 +18,8 @@ import { codeFlow, getSmsSettings } from '@/lib/phone-codes'
 import { AREA_MAX, AREA_MIN, FLOORS_MAX, HOUSING_TYPES, STAGE_PARTS, isStage } from '@/lib/simulator'
 import { choicesFrom, getSimulatorConfig, readyStages, runSimulation } from '@/lib/simulator-data'
 import { clientDoor } from '@/lib/sms'
-import { AMENAGEMENT_AREA, CLOTURE_LENGTH, SPACE_KINDS, clotureCost, isSpaceKind, isWorkKind, type WorkKind } from '@/lib/work-kinds'
+import { AMENAGEMENT_AREA, BUDGET_MAX, CLOTURE_LENGTH, SPACE_KINDS, clotureCost, isSpaceKind, isWorkKind, type WorkKind } from '@/lib/work-kinds'
+import { budgetVerdict, paymentPlan } from '@/lib/payment-plan'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).sim.title }
@@ -130,7 +131,9 @@ export default async function SimulatorPage({
   const surfaceOk = surfaceValue !== null && surfaceValue >= AMENAGEMENT_AREA.min && surfaceValue <= AMENAGEMENT_AREA.max
 
   const done = (kind === 'construction' && !!run?.ok) || (kind === 'cloture' && lengthOk) || (kind === 'amenagement' && !!space && surfaceOk)
-  const view: 'form' | 'result' = done && !editing ? 'result' : 'form'
+  // «كيفاش نخلّص؟» (24/11/2026): شاشة وحدها بعد التقدير (?pay=1) — «كلّ بوطون … لانترفاس أخرى»
+  const paying = one(sp.pay) === '1' && kind === 'construction'
+  const view: 'form' | 'result' | 'pay' = done && !editing ? (paying ? 'pay' : 'result') : 'form'
   // مدخلات غير صالحة: الرجوع إلى النموذج بتنبيه، لا نتيجة فارغة
   const invalid = !editing && ((kind === 'cloture' && lengthRaw !== '' && !lengthOk) || (kind === 'amenagement' && (surfaceRaw !== '' || one(sp.espace) !== '') && !(space && surfaceOk)))
 
@@ -148,7 +151,24 @@ export default async function SimulatorPage({
   // من هو داخل (حريف، فريق، شريك) معروف: يشوف مباشرة. والمحلّ بلا رقم: لا باب عليه.
   const [smsSettings, flow] = await Promise.all([getSmsSettings(), codeFlow()])
   const resultHref = `${path}?${kindQuery}#sim-steps`
-  const gated = view === 'result' && smsSettings.gate_estimate && !session && (kind === 'construction' || (kind === 'cloture' && clotureTotal !== null))
+  // نفس الباب على «كيفاش نخلّص؟»: فيها أرقام التقدير
+  const gated = (view === 'result' || view === 'pay') && smsSettings.gate_estimate && !session && (kind === 'construction' || (kind === 'cloture' && clotureTotal !== null))
+
+  // «30% تسبقة، والباقي حسب كلّ مرحلة تكمل» (24/11/2026): الجدول من التقدير نفسو (lib/payment-plan.ts)
+  const plan = run?.ok ? paymentPlan({ gros_oeuvre: run.result.gros_oeuvre, second_oeuvre: run.result.second_oeuvre, finitions: run.result.finitions, extras: run.result.extras }, config.settings.advance_percent) : null
+  const payHref = `${path}?${query.toString()}&pay=1#sim-pay`
+  // «قدّاش عندك توّا؟»: يكتبو في الشاشة (رقم في العنوان، لا اسم ولا تليفون)
+  const budgetRaw = one(sp.budget)
+  const budgetParsed = budgetRaw ? parseDecimal(budgetRaw) : null
+  const budget = budgetParsed !== null && budgetParsed >= 0 && budgetParsed <= BUDGET_MAX ? budgetParsed : null
+  const verdict = plan && budget !== null ? budgetVerdict(budget, plan.advance) : null
+  // ما عندوش التسبقة ونصف جاهز: نفس الدار بالأشغال الكبرى وحدها، تسبقتها أصغر
+  const smallerStage = run?.ok && run.stage !== 'gros_oeuvre' && stages.includes('gros_oeuvre') ? (() => {
+    const q = new URLSearchParams(query)
+    q.set('stage', 'gros_oeuvre')
+    if (budget !== null) q.set('budget', String(budget))
+    return `${path}?${q.toString()}&pay=1#sim-pay`
+  })() : null
   // المطلب بنفس المعطيات؛ ومن لم يدخل يمرّ بالتسجيل ثمّ يصل إليه
   const requestHref = (q: string) => `/${locale}/citoyen/demandes/nouvelle?${q}`
   const viaSignup = (target: string) => `/${locale}/citoyen/inscription?next=${encodeURIComponent(target)}`
@@ -209,7 +229,7 @@ export default async function SimulatorPage({
         )}
 
         {/* أين هو: مشروعك › المعطيات › التقدير › الاختيارات › ابعثلنا — نفس شريط «ابدأ مشروعك»، وما سبق يُرجع إليه بضغطة */}
-        <JourneySteps id="sim-steps" t={t} steps={journeySteps(kind)} current={view === 'form' ? 'data' : 'estimate'} hrefs={{ project: start, data: view === 'result' ? editHref : null }} />
+        <JourneySteps id="sim-steps" t={t} steps={journeySteps(kind)} current={view === 'form' ? 'data' : 'estimate'} hrefs={{ project: start, data: view !== 'form' ? editHref : null }} />
 
         {/* ── 2. المعطيات ── */}
         {view === 'form' && (
@@ -492,6 +512,22 @@ export default async function SimulatorPage({
                   </p>
                 )}
 
+                {/* «كيفاش نخلّص؟» (24/11/2026): سطر قصير تحت الرقم، والجدول الكامل في شاشتو */}
+                {plan && plan.total > 0 && (
+                  <div id="sim-pay-summary" className="mt-3 rounded-xl border border-line bg-surface px-3.5 py-3 text-sm leading-7 text-ink">
+                    <p>
+                      {t.pay.summaryStart} <span className="num font-bold">{formatPercent(plan.percent)}</span> {t.pay.summarySign}:{' '}
+                      <span className="num font-bold text-brand">{formatMoney(plan.advance, locale)}</span>
+                    </p>
+                    <AmountWords amount={plan.advance} locale={locale} className="text-ink-soft" />
+                    <p className="mt-1 text-ink-soft">{t.pay.summaryRest}</p>
+                    <Link id="sim-pay-link" href={payHref} className={`${btnGhost} ${btnSmall} mt-2 gap-1.5`}>
+                      {t.pay.howToPay}
+                      <Icon name="chevron" className="size-4 rtl:-scale-x-100" />
+                    </Link>
+                  </div>
+                )}
+
                 {/*
                   «شنوّة تحبّ تعمل توّا؟» (23/11/2026) — تحت الرقم مباشرة. «ابعث مطلبك توّا» هي الخطوة الجاية:
                   من حاجتو بالأشغال هذي وحدها يبعث ويتعدّى. «اختار التشطيبات قبل» اختيارية، ومنها زادة يوصل لـ«ابعثلنا».
@@ -696,6 +732,120 @@ export default async function SimulatorPage({
                   {w.otherKind}
                 </Link>
               </p>
+            </div>
+          </section>
+        )}
+
+        {/*
+          «كيفاش نخلّص؟» (24/11/2026) — «يعرف هو الحاجة شنو باش يدفع فيها»: التسبقة كي يمضي العقد، ثمّ كلّ
+          مرحلة كي تكمل (من التقدير نفسو)، ثمّ «قدّاش عندك توّا؟» مقابل التسبقة، ثمّ نفس الزرّين. تقدير برك:
+          الديفي والعقد يحدّدو، وما يتخلّص حتّى شيء على الموقع.
+        */}
+        {view === 'pay' && !gated && run?.ok && plan && (
+          <section id="sim-pay" className="mt-4 grid scroll-mt-20 gap-4">
+            <Card title={t.pay.title} className="border-gold-light">
+              <p className="text-sm leading-7 text-ink-soft">{t.pay.lede}</p>
+              <p className="mt-3 text-sm text-ink-soft">
+                {t.sim.project}: {t.requests.types[run.type]} · <span className="num">{formatQuantity(run.input.area)}</span> {t.projects.squareMeters} ·{' '}
+                <span className="num">{floorLabel(run.input.floors)}</span> · {t.sim.stages[run.stage].name}
+              </p>
+
+              <ol id="sim-pay-plan" className="mt-4 grid gap-3">
+                <li id="sim-pay-advance" className="rounded-xl border-2 border-gold bg-gold-soft px-4 py-3">
+                  <p className="text-xs font-semibold text-brand-deep">
+                    <span className="num">1</span> · {t.pay.advanceWhen}
+                  </p>
+                  <p className="mt-1 text-sm text-ink">
+                    {t.pay.advanceLabel} <span className="num font-bold">{formatPercent(plan.percent)}</span>
+                  </p>
+                  <p className="display mt-1 text-xl font-extrabold text-brand">
+                    <span className="num">{formatMoney(plan.advance, locale)}</span>
+                  </p>
+                  <AmountWords amount={plan.advance} locale={locale} className="text-sm text-ink-soft" />
+                </li>
+                {plan.steps.map((step, i) => (
+                  <li key={step.part} id={`sim-pay-${step.part}`} className="rounded-xl border border-line bg-surface px-4 py-3">
+                    <p className="text-xs font-semibold text-muted">
+                      <span className="num">{i + 2}</span> · {t.pay.when[step.part]}
+                    </p>
+                    {step.part !== 'extras' && <p className="mt-1 text-xs leading-6 text-ink-soft">{t.pay.hints[step.part]}</p>}
+                    <p className="display mt-1 text-lg font-extrabold text-brand">
+                      <span className="num">{formatMoney(step.amount, locale)}</span>
+                    </p>
+                    <AmountWords amount={step.amount} locale={locale} className="text-sm text-ink-soft" />
+                  </li>
+                ))}
+              </ol>
+
+              <dl className="mt-4 flex items-baseline justify-between gap-3 border-t border-line pt-3 text-sm">
+                <dt className="font-semibold text-ink">{t.pay.total}</dt>
+                <dd id="sim-pay-total" className="text-end">
+                  <span className="num font-extrabold text-brand">{formatMoney(plan.total, locale)}</span>
+                  <AmountWords amount={plan.total} locale={locale} />
+                </dd>
+              </dl>
+              <p className="mt-1 text-xs text-muted">
+                {config.settings.tax_mode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt} · {t.pay.middle}
+              </p>
+
+              <p id="sim-pay-note" className="mt-4 rounded-xl border border-brand bg-brand-soft px-3.5 py-2.5 text-sm leading-7 text-ink">
+                {t.pay.note}
+              </p>
+            </Card>
+
+            {/* «قدّاش عندك توّا؟»: يكتب الرقم، ويشوف واش يكفي للتسبقة */}
+            <Card title={t.pay.budgetTitle}>
+              <form id="sim-pay-budget" action={`${path}#sim-pay`} method="get" className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+                {[...query.entries()].map(([name, value]) => (
+                  <input key={name} type="hidden" name={name} value={value} />
+                ))}
+                <input type="hidden" name="pay" value="1" />
+                <Field label={t.pay.budgetLabel} hint={t.pay.budgetHint}>
+                  <input id="sim-pay-budget-input" name="budget" inputMode="decimal" dir="ltr" defaultValue={budget ?? ''} className={`${inputCls} num`} />
+                </Field>
+                <button type="submit" className={`${btnPrimary} min-h-12 px-6`}>
+                  {t.pay.budgetSubmit}
+                </button>
+              </form>
+              {verdict?.enough && (
+                <div id="sim-pay-enough" className="mt-3">
+                  <Banner tone="ok">{t.pay.enough}</Banner>
+                </div>
+              )}
+              {verdict && !verdict.enough && (
+                <div id="sim-pay-short" className="mt-3 grid gap-2 text-sm leading-7">
+                  <Banner tone="warn">
+                    {t.pay.short} <span className="num font-bold">{formatMoney(verdict.missing, locale)}</span>
+                    <AmountWords amount={verdict.missing} locale={locale} />
+                  </Banner>
+                  <p className="font-semibold text-ink">{t.pay.shortWhat}</p>
+                  <ul className="grid gap-1.5 ps-5 [list-style:disc]">
+                    {smallerStage && (
+                      <li>
+                        <Link id="sim-pay-smaller" href={smallerStage} className="font-semibold text-brand underline underline-offset-4">
+                          {t.pay.startSmaller}
+                        </Link>
+                      </li>
+                    )}
+                    <li>
+                      <Link id="sim-pay-financing" href={`/${locale}/financement`} className="font-semibold text-brand underline underline-offset-4">
+                        {t.pay.financing}
+                      </Link>
+                    </li>
+                    <li className="text-ink-soft">{t.pay.talkToUs}</li>
+                  </ul>
+                </div>
+              )}
+            </Card>
+
+            {/* نفس الخطوة الجاية متاع التقدير */}
+            <div id="sim-pay-next" className="rounded-2xl border-2 border-gold bg-gold-soft p-4 sm:p-5">
+              <p className="display text-lg font-extrabold text-brand-deep sm:text-xl">{j.whatNow}</p>
+              <div className="mt-3 grid gap-2 sm:flex sm:flex-wrap sm:items-center">
+                {sendButton('sim-pay-send')}
+                {choicesButton(houseFields, j.choicesFirst, 'sim-pay-choices', 'quiet')}
+              </div>
+              {otherAccount && <p className="mt-2 text-xs leading-6 text-muted">{j.sendOtherAccount}</p>}
             </div>
           </section>
         )}

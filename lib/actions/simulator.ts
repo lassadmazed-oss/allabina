@@ -91,7 +91,9 @@ export async function saveSimulatorRatesAction(form: FormData): Promise<void> {
   const floorExtra = number(form, 'floor_extra_rate', 100)
   const margin = number(form, 'margin_rate', 50)
   const taxMode = str(form, 'tax_mode') === 'ttc' ? 'ttc' : 'ht'
-  if (floorExtra === null || margin === null) redirect(withFlash(page, 'err', 'rate_invalid'))
+  // التسبقة كي يمضي العقد («30% تسبقة، والباقي حسب كلّ مرحلة تكمل»، 24/11/2026)
+  const advance = number(form, 'advance_percent', 100)
+  if (floorExtra === null || margin === null || advance === null) redirect(withFlash(page, 'err', 'rate_invalid'))
 
   // سعران للمتر، كلٌّ شاملٌ الموادّ واليد العاملة. سعر التشطيبات لم يعد يُكتب (ثمنها من اختيارات
   // الحريف): النموذج لا يرسله، فيبقى المحفوظ كما هو — لا يُمحى رقم سبق أن كُتب
@@ -114,7 +116,7 @@ export async function saveSimulatorRatesAction(form: FormData): Promise<void> {
   const results = await Promise.all([
     sb()
       .from('simulator_settings')
-      .update({ ...rates, cloture_ml_rate: cloture, floor_extra_rate: floorExtra, margin_rate: margin, tax_mode: taxMode, updated_by: actor.userId, updated_at: now })
+      .update({ ...rates, cloture_ml_rate: cloture, floor_extra_rate: floorExtra, margin_rate: margin, tax_mode: taxMode, advance_percent: advance, updated_by: actor.userId, updated_at: now })
       .eq('id', true),
     sb().from('simulator_type_factors').upsert(factors, { onConflict: 'housing_type' }),
   ])
@@ -122,7 +124,7 @@ export async function saveSimulatorRatesAction(form: FormData): Promise<void> {
 
   await audit(actor, 'simulator.update', 'simulator', null, {
     before: { settings: config.settings, rates: config.rates, cloture_ml_rate: config.cloture_ml_rate, factors: config.factors },
-    after: { settings: { floor_extra_rate: floorExtra, margin_rate: margin, tax_mode: taxMode }, rates, cloture_ml_rate: cloture, factors },
+    after: { settings: { floor_extra_rate: floorExtra, margin_rate: margin, tax_mode: taxMode, advance_percent: advance }, rates, cloture_ml_rate: cloture, factors },
   })
   revalidatePath(page)
   revalidatePath(`/${locale}/simulateur`)

@@ -1,0 +1,117 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { ar } from '@/lib/i18n/ar'
+import { fr } from '@/lib/i18n/fr'
+import { PAY_PARTS, budgetVerdict, cleanPercent, paymentPlan } from '@/lib/payment-plan'
+
+/**
+ * «كيفاش نخلّص؟» (24/11/2026): «نحبّو نقولولو راه تدفع 30% افونس وباقي الخلاص يكون سويفون لافونسمون …
+ * باش يعرف هو الحاجة شنو باش يدفع فيها»، وجوابه: «30% تسبقة، والباقي حسب كلّ مرحلة تكمل».
+ */
+
+const read = (p: string) => readFileSync(p, 'utf8')
+const SIM = read('app/[locale]/simulateur/page.tsx')
+const SQL = read('supabase/migrations/20270104090000_tasbiqa.sql')
+const sum = (xs: number[]) => Math.round(xs.reduce((a, b) => a + b * 1000, 0)) / 1000
+
+describe('الجدول', () => {
+  it('30% كي يمضي العقد، وكلّ مرحلة 70% من قيمتها كي تكمل — والمجموع هو بالضبط', () => {
+    const plan = paymentPlan({ gros_oeuvre: 100_000, second_oeuvre: 50_000, finitions: 0, extras: 0 }, 30)
+    expect(plan.total).toBe(150_000)
+    expect(plan.advance).toBe(45_000)
+    expect(plan.steps).toEqual([
+      { part: 'gros_oeuvre', value: 100_000, amount: 70_000 },
+      { part: 'second_oeuvre', value: 50_000, amount: 35_000 },
+    ])
+    expect(sum([plan.advance, ...plan.steps.map((s) => s.amount)])).toBe(plan.total)
+  })
+
+  it('الملّيمات: المجموع يرجع بالضبط حتّى بأرقام عرجاء (آخر مرحلة تاخذ الملّيم الأخير)', () => {
+    const plan = paymentPlan({ gros_oeuvre: 123_456.789, second_oeuvre: 7_654.321, finitions: 0, extras: 1_111.111 }, 30)
+    expect(sum([plan.advance, ...plan.steps.map((s) => s.amount)])).toBe(plan.total)
+    expect(plan.steps.map((s) => s.part)).toEqual(['gros_oeuvre', 'second_oeuvre', 'extras'])
+  })
+
+  it('الأشغال الكبرى وحدها: تسبقة ومرحلة وحدة', () => {
+    const plan = paymentPlan({ gros_oeuvre: 80_000, second_oeuvre: 0, finitions: 0, extras: 0 }, 30)
+    expect(plan.advance).toBe(24_000)
+    expect(plan.steps).toEqual([{ part: 'gros_oeuvre', value: 80_000, amount: 56_000 }])
+  })
+
+  it('النسبة بين 0 و100، والترتيب ترتيب الإنجاز', () => {
+    expect(cleanPercent(150)).toBe(100)
+    expect(cleanPercent(-5)).toBe(0)
+    expect(cleanPercent(Number.NaN)).toBe(0)
+    expect(paymentPlan({ gros_oeuvre: 10_000, second_oeuvre: 0, finitions: 0, extras: 0 }, 0).advance).toBe(0)
+    expect(paymentPlan({ gros_oeuvre: 10_000, second_oeuvre: 0, finitions: 0, extras: 0 }, 100).steps[0].amount).toBe(0)
+    expect([...PAY_PARTS]).toEqual(['gros_oeuvre', 'second_oeuvre', 'finitions', 'extras'])
+  })
+
+  it('«قدّاش عندك توّا؟»: يكفي، ولّا قدّاش باقي', () => {
+    expect(budgetVerdict(50_000, 45_000)).toEqual({ enough: true })
+    expect(budgetVerdict(45_000, 45_000)).toEqual({ enough: true })
+    expect(budgetVerdict(30_000, 45_000)).toEqual({ enough: false, missing: 15_000 })
+  })
+})
+
+describe('الإعداد', () => {
+  it('30 افتراضاً، من الإدارة، بين 0 و100', () => {
+    expect(SQL).toContain('add column if not exists advance_percent numeric(5, 2) not null default 30')
+    expect(SQL).toContain('check (advance_percent >= 0 and advance_percent <= 100)')
+    expect(read('lib/simulator-data.ts')).toContain('advance_percent: Number(settings?.advance_percent ?? 30),')
+    const action = read('lib/actions/simulator.ts')
+    expect(action).toContain("const advance = number(form, 'advance_percent', 100)")
+    expect(action).toContain('advance_percent: advance, updated_by: actor.userId')
+    expect(read('app/[locale]/admin/simulateur/page.tsx')).toContain('name="advance_percent"')
+  })
+})
+
+describe('الشاشات', () => {
+  it('سطر تحت التقدير، والجدول في شاشة وحدها (?pay=1)', () => {
+    expect(SIM).toContain("const paying = one(sp.pay) === '1' && kind === 'construction'")
+    expect(SIM).toContain("const view: 'form' | 'result' | 'pay' = done && !editing ? (paying ? 'pay' : 'result') : 'form'")
+    expect(SIM).toContain('<div id="sim-pay-summary"')
+    expect(SIM).toContain('<Link id="sim-pay-link" href={payHref}')
+    expect(SIM).toContain("{view === 'pay' && !gated && run?.ok && plan && (")
+  })
+
+  it('نفس الباب (الاسم والرقم) على شاشة الخلاص — فيها أرقام التقدير', () => {
+    expect(SIM).toContain("const gated = (view === 'result' || view === 'pay') && smsSettings.gate_estimate && !session")
+  })
+
+  it('الجدول من التقدير نفسو، والنسبة من الإعداد — لا رقم من العنوان', () => {
+    expect(SIM).toContain('paymentPlan({ gros_oeuvre: run.result.gros_oeuvre, second_oeuvre: run.result.second_oeuvre, finitions: run.result.finitions, extras: run.result.extras }, config.settings.advance_percent)')
+  })
+
+  it('كلّ مبلغ بحروفه، والنسبة معزولة', () => {
+    const pay = SIM.slice(SIM.indexOf('<section id="sim-pay"'))
+    for (const amount of ['plan.advance', 'step.amount', 'plan.total', 'verdict.missing']) expect(pay, amount).toContain(`<AmountWords amount={${amount}}`)
+    expect(SIM).toContain('{formatPercent(plan.percent)}')
+  })
+
+  it('«قدّاش عندك»: فورم GET (رقم في العنوان برك)، ما يتسجّل في حتّى بلاصة', () => {
+    expect(SIM).toContain('<form id="sim-pay-budget" action={`${path}#sim-pay`} method="get"')
+    expect(SIM).toMatch(/const budget = budgetParsed !== null && budgetParsed >= 0 && budgetParsed <= BUDGET_MAX/)
+  })
+
+  it('تقدير برك، وما يتخلّص حتّى شيء على الموقع', () => {
+    expect(ar.pay.note).toContain('ما تخلّص حتّى شيء على الموقع')
+    expect(fr.pay.note).toContain('Vous ne payez rien sur le site')
+    expect(SIM.slice(SIM.indexOf('<section id="sim-pay"'))).not.toMatch(/action=\{[a-zA-Z]+Action\}/)
+  })
+
+  it('ما عندوش التسبقة: الأشغال الكبرى وحدها، تمويل من بنك، ولّا يبعث مطلبو', () => {
+    expect(SIM).toContain('id="sim-pay-smaller"')
+    expect(SIM).toContain('id="sim-pay-financing" href={`/${locale}/financement`}')
+    expect(SIM).toContain("{sendButton('sim-pay-send')}")
+  })
+})
+
+describe('الكلمات', () => {
+  it('بالعربي والفرنسي، بنفس المفاتيح', () => {
+    const keys = (o: object): string[] => Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' && v ? keys(v).map((x) => `${k}.${x}`) : [k])).sort()
+    expect(keys(fr.pay)).toEqual(keys(ar.pay))
+    for (const v of keys(ar.pay)) expect(v).toBeTruthy()
+    expect(ar.pay.howToPay).toBe('كيفاش نخلّص؟')
+  })
+})

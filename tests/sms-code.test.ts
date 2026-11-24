@@ -196,7 +196,8 @@ describe('الأبواب', () => {
   })
 
   it('قبل التقدير: الزائر وحده، بإعداد من الإدارة — ولا رقم يُعرض قبل الدخول', () => {
-    expect(SIM).toContain("const gated = view === 'result' && smsSettings.gate_estimate && !session && (kind === 'construction' || (kind === 'cloture' && clotureTotal !== null))")
+    // ونفس الباب على «كيفاش نخلّص؟» (24/11/2026): فيها أرقام التقدير
+    expect(SIM).toContain("const gated = (view === 'result' || view === 'pay') && smsSettings.gate_estimate && !session && (kind === 'construction' || (kind === 'cloture' && clotureTotal !== null))")
     expect(SIM).toContain("{view === 'result' && !gated && (")
     const gate = SIM.slice(SIM.indexOf('<section id="sim-gate"'), SIM.indexOf("{view === 'result' && !gated && ("))
     expect(gate).not.toContain('formatMoney(')

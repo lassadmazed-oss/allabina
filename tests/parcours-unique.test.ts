@@ -82,7 +82,7 @@ describe('شريط الخطوات نفسه في المسار كلّه', () => {
     expect(START).toContain('<JourneySteps t={t} steps={steps} current="project" />')
     expect(START).toContain('<JourneySteps t={t} steps={steps} current="data" hrefs={{ project: path }} />')
     expect(START).toContain('<JourneySteps t={t} steps={steps} current="recap" hrefs={{ project: path, data: editHref }} />')
-    expect(SIM).toContain("current={view === 'form' ? 'data' : 'estimate'} hrefs={{ project: start, data: view === 'result' ? editHref : null }} />")
+    expect(SIM).toContain("current={view === 'form' ? 'data' : 'estimate'} hrefs={{ project: start, data: view !== 'form' ? editHref : null }} />")
     expect(CATALOGUE).toContain('current="choices"')
     expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).toContain('current="send"')
     // المحاكي لم يعد يحمل قاموس خطواته

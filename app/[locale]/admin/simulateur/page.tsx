@@ -129,6 +129,10 @@ export default async function SimulatorSettingsPage({
               <Field label={t.sim.marginRate} hint={t.sim.marginHint}>
                 <input id="p-margin" name="margin_rate" inputMode="decimal" dir="ltr" defaultValue={decimal(config.settings.margin_rate)} className={inputCls} />
               </Field>
+              {/* «كيفاش نخلّص؟» (24/11/2026): التسبقة كي يمضي العقد، والباقي حسب كلّ مرحلة تكمل */}
+              <Field label={t.pay.adminAdvance} hint={t.pay.adminAdvanceHint}>
+                <input id="p-advance" name="advance_percent" inputMode="decimal" dir="ltr" defaultValue={decimal(config.settings.advance_percent)} className={inputCls} />
+              </Field>
             </div>
           </Card>
 

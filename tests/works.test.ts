@@ -82,7 +82,7 @@ describe('السور: بالمتر الطولي', () => {
     const action = read('lib/actions/simulator.ts')
     expect(action).toContain("const cloture = number(form, 'rate_cloture', MAX_M2)")
     expect(action).toContain('cloture_ml_rate: cloture,')
-    expect(action).toContain('after: { settings: { floor_extra_rate: floorExtra, margin_rate: margin, tax_mode: taxMode }, rates, cloture_ml_rate: cloture, factors }')
+    expect(action).toContain('after: { settings: { floor_extra_rate: floorExtra, margin_rate: margin, tax_mode: taxMode, advance_percent: advance }, rates, cloture_ml_rate: cloture, factors }')
     expect(read('app/[locale]/admin/simulateur/page.tsx')).toContain('<input id="rate-cloture" name="rate_cloture"')
   })
 })
@@ -106,7 +106,8 @@ describe('التهيئة: بلا أشغال كبرى، مباشرة إلى ال�
   })
 
   it('في المحاكي: لا رقم، وأزرار إلى الاختيارات، المعماري الداخلي، المعماري والمطلب', () => {
-    const shop = SIM.slice(SIM.indexOf("{kind === 'amenagement' && space && surfaceOk && ("), SIM.indexOf('<Link href={editHref}'))
+    // حتّى آخر بطاقة النتيجة (قبل «الخطوة الجاية» وشاشة «كيفاش نخلّص؟» متاع الدار)
+    const shop = SIM.slice(SIM.indexOf("{kind === 'amenagement' && space && surfaceOk && ("), SIM.indexOf('<div id="sim-actions"'))
     expect(shop).not.toContain('formatMoney')
     expect(SIM).toContain("const shopFields: Record<string, string> = { work_kind: 'amenagement', space_kind: space, housing_type: 'autre', area_m2: String(surfaceValue ?? ''), floors: '1' }")
     expect(shop).toContain("{choicesButton(shopFields, t.journey.nextChoicesShop, 'sim-next')}")
@@ -130,7 +131,8 @@ describe('«كلّ بوطون يهزّك لانترفاس أخرى»', () => {
     // شاشة الأنواع واحدة: المحاكي بلا نوع يرجع إلى «ابدأ مشروعك»
     expect(SIM).toContain('if (asked0 === null) redirect(start)')
     expect(SIM).not.toContain("{view === 'kinds' && (")
-    expect(SIM).toContain("const view: 'form' | 'result' = done && !editing ? 'result' : 'form'")
+    // و«كيفاش نخلّص؟» شاشة ثالثة للدار (?pay=1، 24/11/2026 — tests/paiement.test.ts)
+    expect(SIM).toContain("const view: 'form' | 'result' | 'pay' = done && !editing ? (paying ? 'pay' : 'result') : 'form'")
     expect(SIM).toContain("{view === 'form' && (")
     // 23/11/2026: النتيجة تُعرض ما لم يكن الباب قبل التقدير مفتوحاً على زائر (tests/sms-code.test.ts)
     expect(SIM).toContain("{view === 'result' && !gated && (")
