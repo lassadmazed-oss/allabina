@@ -26,7 +26,8 @@ describe('الصفحة الأولى على الحاسوب', () => {
   })
 
   it('الأقسام في الصفحة، بالترتيب: الواجهة، المراحل، «من نحن؟»، … «اتّصل بنا»', () => {
-    const order = ['<section className="home-hero', '<HomePhases ', '<HomeAbout ', '<AdShowcase ', '<HomeWorks ', '<HomeJoin ', '<HomePartners ', '<HomeContact ', '<HomeToTop ']
+    // 24/11/2026: «واجهة الشركاء والإعلانات تجي بعد تقديم الفريق وأعماله» — الواجهة الإشهارية بعد المشاريع والقصص
+    const order = ['<section className="home-hero', '<HomePhases ', '<HomeAbout ', '<HomeWorks ', '<AdShowcase ', '<HomeJoin ', '<HomePartners ', '<HomeContact ', '<HomeToTop ']
     const at = order.map((x) => HOME.indexOf(x))
     for (const [i, x] of order.entries()) expect(at[i], x).toBeGreaterThan(-1)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
@@ -52,10 +53,10 @@ describe('الصفحة الأولى على الحاسوب', () => {
     }
   })
 
-  it('الواجهة على الحاسوب: صورة الحضيرة، وصورة النموذج تبقى للهاتف واللوحة', () => {
+  it('الواجهة على الحاسوب: التصويرة خلفية على كامل العرض، ونسختها تحت النصّ للهاتف واللوحة وحدهم', () => {
     const block = CSS.slice(CSS.indexOf('الصفحة الأولى على الحاسوب'), CSS.indexOf('/* ── الطباعة:'))
     expect(block).toContain("url('/accueil/chantier-hero.webp') center / cover no-repeat")
-    expect(block).toMatch(/section\.home-hero:has\(#hero-actions\) a\.group:has\(> img\) \{\s+display: none;/)
+    expect(block).toMatch(/section\.home-hero:has\(#hero-actions\) \.home-hero-team > img \{\s+display: none;/)
   })
 
   it('ما ينكتبش اللي ما عندناش: لا شهادات، لا فروع، لا فريق، ولا «يثقوا فينا»', () => {

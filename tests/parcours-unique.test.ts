@@ -21,12 +21,18 @@ const CATALOGUE = read('app/[locale]/choix/page.tsx')
 const BOARD_ACTIONS = read('lib/actions/board.ts')
 
 describe('باب واحد: «ابدأ مشروعك»', () => {
-  it('الصفحة الأولى: فعلٌ واحد في الأعلى، وتحته الطريق', () => {
-    const hero = HOME.slice(HOME.indexOf('<div id="hero-actions"'), HOME.indexOf('{heroImage && featured && ('))
+  it('الصفحة الأولى: فعلٌ واحد للمشروع في الأعلى، والطريق في أربع خطوات تحت', () => {
+    // 24/11/2026: الواجهة تقدّم الفريق؛ الفعل الأوّل يبقى واحداً («احكيلنا على مشروعك» ← «ابدأ مشروعك»)،
+    // والثاني يعرّف بالفريق ولا يفتح باباً آخر للمشروع
+    const hero = HOME.slice(HOME.indexOf('<div id="hero-actions"'), HOME.indexOf('<figure id="hero-team"'))
+    expect(hero.length).toBeGreaterThan(100)
     expect(hero).toContain('<Link id="hero-start" href={deposit}')
+    expect(hero.split('<Link ').length - 1).toBe(2)
+    expect(hero).toContain('href={`/${locale}/presentation#equipe`}')
     expect(hero).not.toContain('/simulateur')
     expect(hero).not.toContain('/choix')
-    expect(hero).toContain('{t.journey.trail.map((step, i) => (')
+    // الطريق في أربع خطوات: في قسمه تحت، وفي «ابدأ مشروعك»
+    expect(HOME).toContain('<Steps t={t} compact />')
     for (const dict of [ar, fr]) expect(dict.journey.trail.length).toBe(4)
   })
 

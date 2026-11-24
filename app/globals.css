@@ -772,8 +772,9 @@ a.ad-chip:hover {
   }
 
   /* ── الواجهة: صورة حضيرة على كامل العرض، ظلّ من جهة النصّ، وخطّ ذهبي عريض تحت ──
-     الصورة من Gemini (24/11/2026، «خصّنا نصوّرو مع الجيميناي»): حضيرة دار في صفاقس. على الهاتف
-     واللوحة تبقى صورة النموذج كيف ما كانت. */
+     الصورة من Gemini (24/11/2026، «خصّنا نصوّرو مع الجيميناي»): حضيرة دار في صفاقس — في انتظار
+     التصويرة الحقيقية لفريق اللَّبنة في الورشة (lib/company.ts، TEAM_PHOTO). على الهاتف واللوحة نفس
+     التصويرة تحت النصّ، والبطاقة «مع شكون تتعامل؟» فوق طرفها. */
   section.home-hero:has(#hero-actions) {
     display: flex;
     align-items: center;
@@ -798,7 +799,9 @@ a.ad-chip:hover {
   }
   section.home-hero:has(#hero-actions) > div {
     width: 100%;
-    grid-template-columns: minmax(0, 46rem);
+    grid-template-columns: minmax(0, 44rem) minmax(0, 21rem);
+    justify-content: space-between;
+    align-items: end;
     padding-top: 9.5rem;
     padding-bottom: 6rem;
   }
@@ -806,16 +809,18 @@ a.ad-chip:hover {
     position: relative;
     z-index: 2;
   }
+  /* العنوان الجديد أطول («تتعاقد مع اللَّبنة، وتعرف شكون يتابع مشروعك»): حرف أصغر درجة، وسطران أو ثلاثة */
   section.home-hero:has(#hero-actions) h1 {
-    max-width: 17ch;
+    max-width: 21ch;
     color: #fff;
-    font-size: 3.75rem;
-    line-height: 1.22;
+    font-size: 3.25rem;
+    line-height: 1.28;
     font-weight: 700;
   }
   html[lang='fr'] section.home-hero:has(#hero-actions) h1 {
-    font-size: 3.5rem;
-    line-height: 1.12;
+    max-width: 24ch;
+    font-size: 3rem;
+    line-height: 1.14;
     letter-spacing: -0.02em;
   }
   section.home-hero:has(#hero-actions) p {
@@ -825,26 +830,31 @@ a.ad-chip:hover {
     color: var(--color-gold-light);
     font-size: 1rem;
   }
-  section.home-hero:has(#hero-actions) #hero-trail li {
-    color: rgb(255 255 255 / 0.82);
-  }
-  section.home-hero:has(#hero-actions) #hero-trail .num {
-    background: rgb(255 255 255 / 0.14);
-    color: var(--color-gold-light);
-  }
   section.home-hero:has(#hero-actions) #hero-start {
     border-radius: var(--radius-sm);
   }
-  /* «ملفّي» (للحريف الداخل): إطار أبيض على الصورة */
+  /* «تعرّف على فريقنا»: إطار أبيض على الصورة */
   section.home-hero:has(#hero-actions) #hero-actions a:not(#hero-start) {
     border-color: rgb(255 255 255 / 0.6);
     border-radius: var(--radius-sm);
     background: transparent;
     color: #fff;
   }
-  /* صورة النموذج ورابطها: للهاتف واللوحة وحدهم */
-  section.home-hero:has(#hero-actions) a.group:has(> img) {
+  /* التصويرة هي خلفية الواجهة كلّها على الحاسوب: نسختها تحت النصّ للهاتف واللوحة وحدهم */
+  section.home-hero:has(#hero-actions) .home-hero-team > img {
     display: none;
+  }
+  /* «مع شكون تتعامل؟»: بطاقة بيضاء بخطّ ذهبي فوقها، في آخر الواجهة بجنب النصّ */
+  section.home-hero:has(#hero-actions) .home-hero-team {
+    position: relative;
+    z-index: 2;
+  }
+  section.home-hero:has(#hero-actions) .home-who {
+    margin: 0;
+    border: 0;
+    border-top: 0.3rem solid var(--color-gold-light);
+    border-radius: var(--radius-sm);
+    padding: 1.4rem 1.5rem 1.5rem;
   }
 
 

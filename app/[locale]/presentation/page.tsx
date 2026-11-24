@@ -1,7 +1,9 @@
 import Link from 'next/link'
 import PublicHeader from '@/components/PublicHeader'
+import TeamWho from '@/components/TeamWho'
 import { btnGhost, btnPrimary } from '@/components/ui'
 import { getSession } from '@/lib/auth'
+import { TEAM_PHOTO } from '@/lib/company'
 import { getDict, toLocale } from '@/lib/i18n'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -27,6 +29,23 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
         <h1 className="display text-3xl font-extrabold text-brand sm:text-4xl">{t.site.aboutTitle}</h1>
         <p className="mt-1 text-lg font-semibold text-gold">{t.tagline}</p>
         <p className="mt-4 text-ink-soft">{t.site.aboutLede}</p>
+
+        {/*
+          «تعرّف على فريقنا» (24/11/2026) يفتح هنا: التصويرة، من يتعاقد معك ومن يتابع ورشتك — بكلام صاحب المشروع.
+          لا اسم ولا وجه لم يعطه هو: يوم يبعث التصويرة الحقيقية والأسماء، مكانها هذا القسم.
+        */}
+        <section id="equipe" className="mt-8 scroll-mt-24 overflow-hidden rounded-2xl border border-line bg-surface">
+          {/* التصويرة تحت عنوان «فريق اللَّبنة» تُقرأ «هذا فريقنا»: لا تُعرض هنا إلّا تصويرة الفريق الحقيقية (lib/company.ts) */}
+          {TEAM_PHOTO.isTeam && (
+            // eslint-disable-next-line @next/next/no-img-element -- صورة ثابتة في public/accueil
+            <img src={TEAM_PHOTO.src} alt={t.accueil.teamPhotoAlt} width={1600} height={1000} className="aspect-[16/9] w-full object-cover" />
+          )}
+          <div className="p-5">
+            <h2 className="display text-xl font-bold text-brand">{t.accueil.teamTitle}</h2>
+            <p className="mt-2 text-sm leading-7 text-ink-soft">{t.accueil.heroBody}</p>
+            <TeamWho t={t} as="h3" className="mt-5 border-t border-line pt-4" />
+          </div>
+        </section>
 
         <div className="mt-8 grid gap-4">
           {blocks.map(([title, body]) => (

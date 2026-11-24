@@ -212,10 +212,11 @@ describe('الورقة والشريط: ما يحتاج المتصفّح وحده
 })
 
 describe('«برشا كتيبة»: الصفحة الأولى على الهاتف', () => {
-  it('جملة واحدة بدل الفقرة، وثلاثة أفعال', () => {
-    expect(HOME).toContain('<p className="mt-2 text-[0.95rem] leading-7 text-ink-soft sm:hidden">{t.app.heroShort}</p>')
-    expect(HOME).toContain('<p className="mt-4 hidden max-w-2xl text-ink-soft sm:block sm:text-lg">{t.site.heroLede}</p>')
-    for (const dict of [ar, fr]) expect(dict.app.heroShort.length).toBeLessThan(dict.site.heroLede.length)
+  it('أوّل شاشة: سطر صغير، عنوان، فقرة واحدة، وفعلان', () => {
+    // 24/11/2026: نصّ الواجهة كتبه صاحب المشروع (فقرة واحدة لكلّ الشاشات) — tests/accueil-equipe.test.ts
+    expect(HOME).toContain('<h1 className="display mt-1 max-w-3xl text-[1.7rem] font-extrabold text-brand sm:mt-2 sm:text-5xl">{a.heroTitle}</h1>')
+    expect(HOME).toContain('<p className="mt-3 max-w-2xl text-[0.95rem] leading-7 text-ink-soft sm:mt-4 sm:text-lg sm:leading-8">{a.heroBody}</p>')
+    for (const dict of [ar, fr]) expect(dict.accueil.heroBody.length).toBeLessThan(260)
   })
 
   it('أبواب بالأيقونات، صفوف تُسحب، وشرح الأقسام للشاشات الأوسع', () => {

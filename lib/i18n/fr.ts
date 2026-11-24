@@ -2842,6 +2842,16 @@ export const fr: Dict = {
     partnerHint: 'Fournisseur, architecte ou banque : présentez votre offre aux clients.',
     adsHint: 'Votre espace sur la page d’accueil, avec la photo de votre produit et votre nom.',
     toTop: 'Remonter en haut',
+    // Premier écran (24/11/2026) : AL LABINA présentée comme l’équipe responsable du projet — ses mots, traduits
+    heroKind: 'Entreprise de bâtiment',
+    heroTitle: 'Vous signez avec AL LABINA, et vous savez qui suit votre projet',
+    heroBody: 'Le contrat est avec AL LABINA. Nous convenons avec vous des travaux et du coût ; dès que le chantier démarre, le responsable de projet de notre équipe suit l’exécution et vous dit où nous en sommes, jusqu’à la livraison.',
+    heroTalk: 'Parlez-nous de votre projet',
+    heroTeam: 'Découvrir notre équipe',
+    whoTitle: 'Avec qui traitez-vous ?',
+    whoLines: ['L’équipe AL LABINA prépare votre devis et votre contrat.', 'Le responsable du chantier suit les travaux et répond à vos questions.'],
+    teamTitle: 'L’équipe AL LABINA',
+    teamPhotoAlt: 'L’équipe AL LABINA sur le chantier',
   },
   legal: {
     contactTitle: 'Contact',

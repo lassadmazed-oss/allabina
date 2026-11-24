@@ -10,6 +10,15 @@ import type { Locale } from '@/lib/i18n'
  *
  * الأرقام والحروف اللاتينية داخل النصّ العربي معزولة (`ltr`): «مكتب B02» و«3027» لا يتبادلان مكانهما.
  */
+/**
+ * تصويرة أوّل شاشة و«من نحن؟» — «نحطّو تصويرة حقيقية لفريق اللبنة في الورشة» (صاحب المشروع، 24/11/2026).
+ *
+ * التصويرة الحقيقية لم تصل بعد. ما في مكانها اليوم صورة حضيرة مصنوعة بـGemini (نفس صورة الواجهة
+ * على الحاسوب): `isTeam: false` ← لا يُكتب تحتها ولا في وصفها أنّها فريق اللَّبنة، فلا نقدّم صورة مصنوعة
+ * على أنّها ناس حقيقيين. يوم توصل: الملفّ في public/accueil، المسار هنا، و`isTeam: true`.
+ */
+export const TEAM_PHOTO: { src: string; isTeam: boolean } = { src: '/accueil/chantier-hero.webp', isTeam: false }
+
 export const COMPANY = {
   /** الاسم الاجتماعي كما في السجلّ */
   legalName: { ar: 'اللبنة للبناء والإعمار', fr: 'LABINA pour la Construction et la Reconstitution' },

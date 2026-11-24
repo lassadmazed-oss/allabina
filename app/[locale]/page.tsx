@@ -7,12 +7,13 @@ import Steps from '@/components/Steps'
 import ModelCard from '@/components/ModelCard'
 import PartnerLogo from '@/components/PartnerLogo'
 import StoryCard from '@/components/StoryCard'
+import TeamWho from '@/components/TeamWho'
 import { getSession } from '@/lib/auth'
+import { COMPANY, TEAM_PHOTO } from '@/lib/company'
 import { getConstructionMethods } from '@/lib/construction-queries'
 import { formatPercent } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getPublishedModels } from '@/lib/model-queries'
-import { coverOf } from '@/lib/models'
 import { getBanners, getDirectory } from '@/lib/partner-queries'
 import { partnerSlug } from '@/lib/partners'
 import { getPublishedStories } from '@/lib/site-queries'
@@ -51,6 +52,12 @@ function SectionHead({ title, lede, href, all, seeAll, dark = false }: { title: 
  * والطريق في أربع خطوات. المزوّد وفريق اللَّبنة لهما بابان أسفل الصفحة.
  * «واضحة لغير التقنيّين»: فعلٌ واحد في الأعلى — «ابدأ مشروعك» (مسار واحد، 21/11/2026).
  *
+ * أوّل شاشة (24/11/2026): «نقدّمو اللبنة من أوّل شاشة كفريق مسؤول على مشروعك. عوض ما نحطّو المورّدين في
+ * الواجهة، نحطّو تصويرة حقيقية لفريق اللبنة في الورشة، ومعاها توضيح شكون يتابع الحريف … الكاتالوج يبقى ظاهر
+ * في القائمة، وواجهة الشركاء والإعلانات تجي بعد تقديم الفريق وأعماله. هكّا الحريف يتعرّف على الناس اللي باش
+ * تخدم معاه قبل ما يشوف شكون يزوّد المواد». النصوص نصوصه. الفعل الأوّل يبقى واحداً («احكيلنا على مشروعك»
+ * ← «ابدأ مشروعك»)، والثاني يفتح «من نحن؟» على الفريق.
+ *
  * على الحاسوب (24/11/2026، «نحبّها قريبة» من موقع شركة بناء أوروبية بعثو صاحب المشروع): الواجهة
  * صورة على كامل العرض والرأس فوقها، ثمّ المراحل الثلاث، «من نحن؟»، المشاريع بالصور، المهنيين،
  * الشركاء و«اتّصل بنا» (components/HomeDesk.tsx). الهاتف واللوحة ما تبدّلوش.
@@ -59,9 +66,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
   const [session, models, stories, architects, methods, banners] = await Promise.all([getSession(), getPublishedModels(), getPublishedStories(3), getDirectory({ trade: 'architecte' }), getConstructionMethods(), getBanners()])
-  // صورة الواجهة في الأعلى: نموذج منشور له واجهة — وبلا نماذج، الصفحة تبقى نصّاً
-  const featured = models.find((m) => m.slug === 'maison-150') ?? models.find((m) => m.images.some((i) => i.kind === 'exterior')) ?? null
-  const heroImage = featured ? coverOf(featured.images) : null
+  const a = t.accueil
   // ثلاثة أمثلة متباعدة المساحة
   const picks = models.length <= 3 ? models : [models[0], models[Math.floor(models.length / 2)], models[models.length - 1]]
   // شريط «أفكار للديكور»: خمس صور من الداخل، متنوّعة الغرف (فناء، مطبخ، بيت استحمام، مكتب، غرفة نوم)
@@ -100,49 +105,36 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
       <main>
         <section className="home-hero border-b border-line bg-canvas">
-          <div className={`mx-auto grid max-w-6xl gap-5 px-4 py-6 sm:gap-8 sm:py-16 ${heroImage ? 'lg:grid-cols-2 lg:items-center' : ''}`}>
+          <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:gap-8 sm:py-16 lg:grid-cols-2 lg:items-center">
             <div className="min-w-0">
-            <p className="text-xs font-semibold text-gold sm:text-sm">{t.tagline}</p>
-            <h1 className="display mt-1 max-w-3xl text-[1.7rem] font-extrabold text-brand sm:mt-2 sm:text-5xl">{t.site.heroTitle}</h1>
-            {/* الهاتف: جملة واحدة. من اللوحة فما فوق: الفقرة كاملة */}
-            <p className="mt-2 text-[0.95rem] leading-7 text-ink-soft sm:hidden">{t.app.heroShort}</p>
-            <p className="mt-4 hidden max-w-2xl text-ink-soft sm:block sm:text-lg">{t.site.heroLede}</p>
-            {/*
-              مسار واحد (صاحب المشروع، 21/11/2026): «مش احسب الكلفة وحدها، واختار ما يدخل لدارك وحدها،
-              وابدأ مشروعك وحدها. لا، مسار واحد». فعلٌ واحد في الأعلى، وتحته الطريق: الكلفة والاختيارات خطوتان داخله.
-            */}
-            <div id="hero-actions" className="mt-4 grid gap-2.5 sm:mt-8 sm:flex sm:flex-wrap sm:gap-3">
-              <Link id="hero-start" href={deposit} className={`${btnGold} min-h-14 gap-2 px-8 text-lg`}>
-                {t.journey.title}
-                <Icon name="chevron" className="size-5 rtl:-scale-x-100" />
-              </Link>
-              {/* على الهاتف «ملفّي» هو باب «حسابي» في الشريط السفلي */}
-              {session?.kind === 'citizen' && (
-                <span className="hidden sm:block">
-                  <Link href={`/${locale}/citoyen`} className={`${btnGhost} min-h-14 px-6 text-base`}>
-                    {t.nav.myDossier}
-                  </Link>
-                </span>
-              )}
+              {/* «اللبنة للبناء والإعمار · مقاولة بناء»: الاسم الاجتماعي كما في السجلّ، ثمّ ما نحن */}
+              <p className="text-xs font-semibold text-gold sm:text-sm">
+                {COMPANY.legalName[locale]} · {a.heroKind}
+              </p>
+              <h1 className="display mt-1 max-w-3xl text-[1.7rem] font-extrabold text-brand sm:mt-2 sm:text-5xl">{a.heroTitle}</h1>
+              <p className="mt-3 max-w-2xl text-[0.95rem] leading-7 text-ink-soft sm:mt-4 sm:text-lg sm:leading-8">{a.heroBody}</p>
+              {/*
+                الفعل الأوّل واحد (مسار واحد، 21/11/2026): «احكيلنا على مشروعك» يفتح «ابدأ مشروعك» — الكلفة
+                والاختيارات خطوتان داخله. والثاني يعرّف بالفريق: شاشة جديدة («من نحن؟»)، لا نزول في نفس الصفحة.
+              */}
+              <div id="hero-actions" className="mt-5 grid gap-2.5 sm:mt-8 sm:flex sm:flex-wrap sm:gap-3">
+                <Link id="hero-start" href={deposit} className={`${btnGold} min-h-14 gap-2 px-8 text-lg`}>
+                  {a.heroTalk}
+                  <Icon name="chevron" className="size-5 rtl:-scale-x-100" />
+                </Link>
+                <Link id="hero-team-link" href={`/${locale}/presentation#equipe`} className={`${btnGhost} min-h-14 px-6 text-base`}>
+                  {a.heroTeam}
+                </Link>
+              </div>
             </div>
-            <ol id="hero-trail" className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs font-semibold text-ink-soft sm:mt-4 sm:text-sm">
-              {t.journey.trail.map((step, i) => (
-                <li key={step} className="inline-flex items-center gap-1.5">
-                  <span className="num grid size-5 place-items-center rounded-full bg-gold-soft text-[11px] font-bold text-gold">{i + 1}</span>
-                  {step}
-                </li>
-              ))}
-            </ol>
-            </div>
-            {heroImage && featured && (
-              <Link href={`/${locale}/modeles/${featured.slug}`} className="group relative block overflow-hidden rounded-2xl border border-line shadow-lg sm:rounded-3xl sm:shadow-xl">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/api/files/model/${heroImage.id}`} alt={locale === 'fr' ? featured.title_fr : featured.title_ar} className="aspect-[16/9] w-full object-cover transition duration-700 group-hover:scale-[1.03] sm:aspect-[3/2]" />
-                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-brand-deep/85 to-transparent px-5 pt-12 pb-4 text-sm font-semibold text-white">
-                  {locale === 'fr' ? featured.title_fr : featured.title_ar} · {t.models.see}
-                </span>
-              </Link>
-            )}
+            {/* التصويرة، وبجنبها «مع شكون تتعامل؟». على الحاسوب التصويرة هي خلفية الواجهة كلّها، والبطاقة فوقها */}
+            <figure id="hero-team" className="home-hero-team min-w-0">
+              {/* eslint-disable-next-line @next/next/no-img-element -- صورة ثابتة في public/accueil */}
+              <img src={TEAM_PHOTO.src} alt={TEAM_PHOTO.isTeam ? a.teamPhotoAlt : ''} width={1600} height={1000} className="aspect-[16/10] w-full rounded-2xl border border-line object-cover shadow-lg sm:rounded-3xl" />
+              <figcaption className="home-who relative mx-3 -mt-10 rounded-2xl border border-line bg-surface p-4 shadow-lg sm:mx-6 sm:p-5">
+                <TeamWho t={t} />
+              </figcaption>
+            </figure>
           </div>
         </section>
 
@@ -166,9 +158,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             ))}
           </ul>
         </section>
-
-        {/* «المساحة الإشهارية بالكلّية نعملوها كبيرة ومحترمة، وفيها لي برودوي» */}
-        <AdShowcase locale={locale} t={t} />
 
         {/* الحاسوب: المشاريع بالصور (دار، عمارة، تهيئة محلّ) */}
         <HomeWorks locale={locale} t={t} />
@@ -284,6 +273,12 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             </div>
           </section>
         )}
+
+        {/*
+          «المساحة الإشهارية بالكلّية نعملوها كبيرة ومحترمة، وفيها لي برودوي» (19/11) — ومكانها منذ 24/11/2026:
+          «واجهة الشركاء والإعلانات تجي بعد تقديم الفريق وأعماله»: الحريف يتعرّف على من يخدم معه قبل من يزوّد الموادّ.
+        */}
+        <AdShowcase locale={locale} t={t} />
 
         <section className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
           <h2 className="display mb-3 text-lg font-bold text-brand sm:mb-5 sm:text-2xl">{t.site.stepsTitle}</h2>
