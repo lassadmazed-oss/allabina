@@ -2,6 +2,7 @@ import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { ProgressBar, ReportStatusPill, TaskStatusPill, dayLabel } from '@/components/site'
+import { StoryMissionLanding } from '@/components/StoryTeam'
 import { MyFloatCard, SiteNeedsCard } from '@/components/SiteDay'
 import { ProjectStatusPill } from '@/components/status'
 import { Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
@@ -20,7 +21,7 @@ import { formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getFloats, getSiteNeeds } from '@/lib/site-day-queries'
-import { getCosts, getMembers, getPhaseRows, getPhases, getReports, getSiteAccess, getSiteProject, getSiteStaff, getTasks, type Task } from '@/lib/site-queries'
+import { getCosts, getMembers, getPhaseRows, getPhases, getReports, getSiteAccess, getSiteProject, getSiteStaff, getStoryMission, getTasks, type Task } from '@/lib/site-queries'
 import { costTotals, currentPhase, defaultSiteRole, isIsoDate, isLate, overallProgress, SITE_ROLES, tunisToday } from '@/lib/sites'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -44,8 +45,16 @@ export default async function SitePage({
   const t = getDict(locale)
   const session = await requireStaff(locale, 'sites.work')
   if (!isUuid(id)) notFound()
-  const access = await getSiteAccess(session, id)
-  if (!access) notFound()
+  const [access, mission] = await Promise.all([getSiteAccess(session, id), getStoryMission(session.userId, id)])
+  if (!access) {
+    // قصّة النجاح مهمّة وحدها (25/11/2026): من كُلّف بها وليس في فريق الأشغال لا يرى من الحضيرة غير مهمّته
+    if (!mission) notFound()
+    const assigned = await getSiteProject(id)
+    if (!assigned) notFound()
+    return <StoryMissionLanding project={{ name: assigned.name, ref: assigned.ref }} shift={mission} site={`/${locale}/admin/chantiers/${id}`} t={t} />
+  }
+  // يحضّر القصّة: بعلامته، أو لأنّه كُلّف بقصّة هذه الحضيرة
+  const canStory = access.story || mission !== null
 
   const base = `/${locale}/admin/chantiers`
   const page = `${base}/${id}`
@@ -211,7 +220,7 @@ export default async function SitePage({
         <Link href={`${page}/dossier`} className="shrink-0 rounded-full border border-line-strong bg-surface px-3 py-1.5 font-medium text-brand hover:border-brand">
           {t.chantier.dossier}
         </Link>
-        {access.story && (
+        {canStory && (
           <Link href={`${page}/histoire`} className="shrink-0 rounded-full border border-gold/40 bg-gold-soft px-3 py-1.5 font-semibold text-gold hover:border-gold">
             {t.chantier.story}
           </Link>
@@ -485,7 +494,7 @@ export default async function SitePage({
           <Link href={`${page}/dossier`} className={btnGhost}>
             {t.chantier.dossier}
           </Link>
-          {access.story && (
+          {canStory && (
             <Link href={`${page}/histoire`} className={btnGold}>
               {t.chantier.story}
             </Link>

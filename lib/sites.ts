@@ -310,3 +310,41 @@ export function storySlug(titleFr: string, projectId: string): string {
 export function storyReady(story: { title_ar: string; title_fr: string } | null, storyPhotos: number): boolean {
   return !!story && story.title_ar.trim().length >= 2 && story.title_fr.trim().length >= 2 && storyPhotos >= 1
 }
+
+// ───────────────────────────────────────────────── فريق القصّة
+
+/**
+ * قصّة النجاح مهمّة وحدها (25/11/2026): «نعطيها لزوز ولا ثلاثة من الناس، اللي يمشي الصباح واللي يمشي
+ * العشية … للاركتيكت اللي ماشي يصور وللانجينير اللي ماشي يصور … مش مربوطة بحاجتين».
+ * التكليف هو الباب: من كُلّف بقصّة حضيرة يحضّرها ولو لم يكن في فريق أشغالها — ولا يرى منها غير قصّتها.
+ */
+export const STORY_SHIFTS = ['morning', 'evening', 'any'] as const
+export type StoryShift = (typeof STORY_SHIFTS)[number]
+export const isStoryShift = (v: string): v is StoryShift => (STORY_SHIFTS as readonly string[]).includes(v)
+
+export type StoryAccess = {
+  /** دخل من باب الحضيرة: في فريق أشغالها، أو له «الحضائر كلّها» */
+  site: SiteAccess | null
+  /** مكلَّف بقصّة هذه الحضيرة، ووقته */
+  mission: StoryShift | null
+  /** يحضّر القصّة: مكلَّف بها، أو يحمل «يحضّر قصّة النجاح» في حضيرة يدخلها */
+  prepare: boolean
+  /** ينشر القصّة ويعدّل المنشورة: من يصادق، في حضيرة يدخلها */
+  validator: boolean
+  /** يكلّف الناس بالقصّة: من يكوّن الفريق، في حضيرة يدخلها */
+  manage: boolean
+}
+
+/**
+ * باب القصّة. لا يفتح شيئاً من الحضيرة نفسها: تقاريرها ومهامّها ومصاريفها تبقى وراء باب الحضيرة
+ * (accessOf). من لا يحضّر ولا ينشر ولا يكلّف لا يدخل.
+ */
+export function storyAccessOf(permissions: ReadonlySet<string>, site: SiteAccess | null, mission: string | null): StoryAccess | null {
+  if (!permissions.has('sites.work')) return null
+  const shift = mission && isStoryShift(mission) ? mission : null
+  const prepare = shift !== null || (site !== null && site.story)
+  const validator = site !== null && site.validator
+  const manage = site !== null && site.team
+  if (!prepare && !validator && !manage) return null
+  return { site, mission: shift, prepare, validator, manage }
+}

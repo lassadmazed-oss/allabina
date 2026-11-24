@@ -79,6 +79,8 @@ export const ROLES = [
   'chef_chantier',
   'architecte',
   'architecte_interieur',
+  // التصوير وحده (25/11/2026): «تصوير بروفيسيونيل وإكيب وحدها» — يدخل ما كُلّف بقصّته، لا غير
+  'photographe',
   'fournisseur',
   'citoyen',
 ] as const
@@ -97,10 +99,11 @@ export const STAFF_ROLES: readonly RoleCode[] = [
   'chef_chantier',
   'architecte',
   'architecte_interieur',
+  'photographe',
 ]
 
 /** أدوار الميدان: تدخل فضاء الحضائر وحده (الترحيل 20261123090000) */
-export const FIELD_ROLES: readonly RoleCode[] = ['chef_projet', 'chef_chantier', 'architecte', 'architecte_interieur']
+export const FIELD_ROLES: readonly RoleCode[] = ['chef_projet', 'chef_chantier', 'architecte', 'architecte_interieur', 'photographe']
 
 /** دفتر المال كلّه: فاتورة، دفعة، مصروف مباشر، عهدة، وإلغاء */
 const LEDGER_FULL: readonly Permission[] = ['expenses.invoice', 'expenses.pay', 'expenses.direct', 'expenses.advance', 'expenses.cancel']
@@ -234,6 +237,7 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
   chef_chantier: ['sites.work', 'sites.pay', 'sites.costs'],
   architecte: ['sites.work'],
   architecte_interieur: ['sites.work'],
+  photographe: ['sites.work'],
   fournisseur: ['supplier.self'],
   citoyen: [],
 }

@@ -218,7 +218,11 @@ if (!siteId) {
     [`/ar/admin/chantiers/${siteId}/rapport/${today}`, { chantier: 'ok', architecte: 'ok', ingenieur: '404', fournisseur: 'forbidden', anonyme: 'login' }],
     [`/ar/admin/chantiers/${siteId}/dossier`, { chantier: 'ok', architecte: 'ok', ingenieur: '404', anonyme: 'login' }],
     // قصّة النجاح يحضّرها من أُعطي تحضيرها (الإدارة)، لا كلّ عضو — ولا رئيس المشروع بقالبه (24/11/2026)
-    [`/ar/admin/chantiers/${siteId}/histoire`, { direction: 'ok', chefprojet: 'forbidden', chantier: 'forbidden', architecte: 'forbidden', ingenieur: 'forbidden', anonyme: 'login' }],
+    // القصّة مهمّة وحدها (25/11/2026): بابها التكليف بها — عضوٌ في فريق الأشغال لم يُكلَّف بها لا يجدها (404)،
+    // كحضيرة ليس في فريقها؛ وشاشتا التصوير مثلها
+    [`/ar/admin/chantiers/${siteId}/histoire`, { direction: 'ok', chefprojet: '404', chantier: '404', architecte: '404', ingenieur: '404', fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+    [`/ar/admin/chantiers/${siteId}/histoire/photos`, { direction: 'ok', chefprojet: '404', architecte: '404', ingenieur: '404', anonyme: 'login' }],
+    [`/ar/admin/chantiers/${siteId}/histoire/video`, { direction: 'ok', chantier: '404', architecte: '404', anonyme: 'login' }],
     // «اطلب سلعة» (24/11/2026): لمن أُعطي ذلك — رئيس المشروع بقالبه، لا رئيس الحضيرة ولا المعمارية
     [`/ar/admin/chantiers/${siteId}/besoin`, { direction: 'ok', chefprojet: 'ok', chantier: 'forbidden', architecte: 'forbidden', ingenieur: 'forbidden', fournisseur: 'forbidden', anonyme: 'login' }],
   ]

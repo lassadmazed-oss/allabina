@@ -2,13 +2,14 @@ import { headers } from 'next/headers'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { MediaTile, dayLabel } from '@/components/site'
+import { StoryTeamCard } from '@/components/StoryTeam'
 import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { publishStoryAction, removeSiteMediaAction, saveStoryAction, setStoryMediaAction } from '@/lib/actions/sites'
 import { requireStaff } from '@/lib/auth'
 import { formatNumber } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getMedia, getPhases, getSiteAccess, getSiteProject, getStory, isVideoFile } from '@/lib/site-queries'
+import { getMedia, getPhases, getSiteProject, getSiteStaff, getStory, getStoryAccess, getStoryMembers, isVideoFile } from '@/lib/site-queries'
 import { videoLinks } from '@/lib/site-video'
 import { byPhase, storyReady } from '@/lib/sites'
 
@@ -20,6 +21,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * قصّة النجاح — «كلّ بناء نعملوه قصّة نجاح». هنا تُحضَّر الصفحة العمومية:
  * عنوانٌ وتقديم باللغتين، والصور التي تُعرض (المختارة وحدها). النشر قرار من يصادق.
  * لا اسم حريف ولا عنوان ولا مبلغ يخرج للعموم: الصفحة العمومية تقرأ هذا الجدول وصوره المختارة.
+ *
+ * القصّة مهمّة وحدها (25/11/2026): يدخلها من كُلّف بها ولو لم يكن في فريق أشغال الحضيرة، ومن يحضّر القصص
+ * في حضيرة يدخلها، ومن ينشر، ومن يكلّف. من لا يحضّر يرى ولا يبدّل.
  */
 export default async function SiteStoryPage({
   params,
@@ -32,19 +36,29 @@ export default async function SiteStoryPage({
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
-  const session = await requireStaff(locale, 'sites.story')
+  const session = await requireStaff(locale, 'sites.work')
   if (!isUuid(id)) notFound()
-  const access = await getSiteAccess(session, id)
+  const access = await getStoryAccess(session, id)
   if (!access) notFound()
 
   const site = `/${locale}/admin/chantiers/${id}`
-  const [project, story, media, phases, h] = await Promise.all([getSiteProject(id), getStory(id), getMedia(id), getPhases(), headers()])
+  const [project, story, media, phases, h, team, staff] = await Promise.all([
+    getSiteProject(id),
+    getStory(id),
+    getMedia(id),
+    getPhases(),
+    headers(),
+    getStoryMembers(id),
+    access.manage ? getSiteStaff() : Promise.resolve([]),
+  ])
   if (!project) notFound()
   // الفيديو المرفوع يتشاف برابط موقّع قصير الأجل
   const links = await videoLinks(media.filter(isVideoFile).map((m) => m.storage_path as string))
 
   const published = story?.status === 'published'
   const locked = published && !access.validator
+  // من لا يحضّر (ينشر أو يكلّف فقط) يرى ولا يبدّل
+  const closed = locked || !access.prepare
   const chosen = media.filter((m) => m.in_story)
   const chosenPhotos = chosen.filter((m) => m.kind === 'photo')
   const ready = storyReady(story, chosenPhotos.length)
@@ -94,7 +108,9 @@ export default async function SiteStoryPage({
       )}
 
       {/* ── زيد للقصّة: تصاور (كاميرا ولّا تليفون) وفيديو لقاء — كلّ بوطون شاشتو (24/11/2026) ── */}
-      {!locked && (
+      <StoryTeamCard projectId={id} members={team} candidates={staff} canManage={access.manage} me={session.userId} locale={locale} t={t} />
+
+      {!closed && (
         <div id="story-add" className="mb-5 grid gap-3 sm:grid-cols-2">
           <Link id="story-add-photos" href={`${site}/histoire/photos`} className={addTile}>
             <span aria-hidden="true" className="text-3xl">
@@ -119,16 +135,16 @@ export default async function SiteStoryPage({
           {hidden}
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t.chantier.storyTitleAr} hint={t.chantier.storyTitleHint}>
-              <input id="story-title-ar" name="title_ar" dir="rtl" required minLength={2} maxLength={120} defaultValue={story?.title_ar ?? ''} disabled={locked} className={inputCls} />
+              <input id="story-title-ar" name="title_ar" dir="rtl" required minLength={2} maxLength={120} defaultValue={story?.title_ar ?? ''} disabled={closed} className={inputCls} />
             </Field>
             <Field label={t.chantier.storyTitleFr}>
-              <input id="story-title-fr" name="title_fr" dir="ltr" required minLength={2} maxLength={120} defaultValue={story?.title_fr ?? ''} disabled={locked} className={inputCls} />
+              <input id="story-title-fr" name="title_fr" dir="ltr" required minLength={2} maxLength={120} defaultValue={story?.title_fr ?? ''} disabled={closed} className={inputCls} />
             </Field>
             <Field label={t.chantier.storySummaryAr} optional={t.common.optional}>
-              <textarea id="story-summary-ar" name="summary_ar" dir="rtl" rows={5} maxLength={1500} defaultValue={story?.summary_ar ?? ''} disabled={locked} className={`${inputCls} leading-7`} />
+              <textarea id="story-summary-ar" name="summary_ar" dir="rtl" rows={5} maxLength={1500} defaultValue={story?.summary_ar ?? ''} disabled={closed} className={`${inputCls} leading-7`} />
             </Field>
             <Field label={t.chantier.storySummaryFr} optional={t.common.optional}>
-              <textarea id="story-summary-fr" name="summary_fr" dir="ltr" rows={5} maxLength={1500} defaultValue={story?.summary_fr ?? ''} disabled={locked} className={`${inputCls} leading-7`} />
+              <textarea id="story-summary-fr" name="summary_fr" dir="ltr" rows={5} maxLength={1500} defaultValue={story?.summary_fr ?? ''} disabled={closed} className={`${inputCls} leading-7`} />
             </Field>
           </div>
 
@@ -137,14 +153,14 @@ export default async function SiteStoryPage({
               <legend className="mb-2 block text-xs font-semibold text-ink-soft">{t.chantier.cover}</legend>
               <div className="flex flex-wrap gap-2">
                 <label className="cursor-pointer">
-                  <input type="radio" name="cover_media_id" value="" defaultChecked={!story?.cover_media_id} disabled={locked} className="peer sr-only" />
+                  <input type="radio" name="cover_media_id" value="" defaultChecked={!story?.cover_media_id} disabled={closed} className="peer sr-only" />
                   <span className="grid h-20 w-28 place-items-center rounded-lg border-2 border-line-strong bg-canvas px-2 text-center text-xs font-medium text-muted peer-checked:border-gold peer-checked:text-brand">
                     {t.chantier.coverAuto}
                   </span>
                 </label>
                 {chosenPhotos.map((m) => (
                   <label key={m.id} className="cursor-pointer">
-                    <input type="radio" name="cover_media_id" value={m.id} defaultChecked={story?.cover_media_id === m.id} disabled={locked} className="peer sr-only" />
+                    <input type="radio" name="cover_media_id" value={m.id} defaultChecked={story?.cover_media_id === m.id} disabled={closed} className="peer sr-only" />
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={`/api/files/site/${m.id}`} alt={m.caption ?? ''} loading="lazy" className="h-20 w-28 rounded-lg border-2 border-transparent object-cover peer-checked:border-gold" />
                   </label>
@@ -153,7 +169,7 @@ export default async function SiteStoryPage({
             </fieldset>
           )}
 
-          {!locked && (
+          {!closed && (
             <div>
               <button type="submit" className={btnPrimary}>
                 {t.common.save}
@@ -208,7 +224,7 @@ export default async function SiteStoryPage({
                       <li key={m.id} className={m.in_story ? 'rounded-xl ring-2 ring-gold' : ''}>
                         <MediaTile media={m} t={t} src={m.storage_path ? links.get(m.storage_path) : undefined}>
                           <span className="text-xs text-faint">{dayLabel(m.taken_on, locale)}</span>
-                          {!locked && (
+                          {!closed && (
                             <div className="flex flex-wrap gap-2">
                               <form action={setStoryMediaAction} className="min-w-0 flex-1">
                                 {hidden}
@@ -218,7 +234,7 @@ export default async function SiteStoryPage({
                                   {m.in_story ? t.chantier.removeFromStory : t.chantier.addToStory}
                                 </button>
                               </form>
-                              {!m.in_story && (
+                              {!m.in_story && (access.site !== null || m.uploaded_by === session.userId) && (
                                 <form action={removeSiteMediaAction}>
                                   {hidden}
                                   <input type="hidden" name="media_id" value={m.id} />

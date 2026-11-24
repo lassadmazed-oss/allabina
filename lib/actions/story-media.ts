@@ -5,9 +5,9 @@ import { audit } from '@/lib/audit'
 import { requireStaff, type Session } from '@/lib/auth'
 import { isUuid, opt, str } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
-import { getPhases, getSiteAccess, getStory } from '@/lib/site-queries'
+import { getPhases, getStory, getStoryAccess } from '@/lib/site-queries'
 import { checkUploadedVideo, prepareVideoUpload, removeVideo } from '@/lib/site-video'
-import { PHOTOS_PER_UPLOAD, tunisToday, type SiteAccess } from '@/lib/sites'
+import { PHOTOS_PER_UPLOAD, tunisToday, type StoryAccess } from '@/lib/sites'
 import { removeStored, storeUpload } from '@/lib/storage'
 import { VIDEO_MAX_BYTES, isSpeaker, isVideoPath, ratingOf, videoMime } from '@/lib/story-media'
 import { sb } from '@/lib/supabase'
@@ -23,11 +23,14 @@ import { sb } from '@/lib/supabase'
 
 type Result = { ok: boolean; error?: string }
 
-/** المدخل: حضيرة يحضّر قصّتها، وقصّة موش مقفولة عليه */
-async function storyGate(session: Session, projectId: string): Promise<{ access: SiteAccess } | { error: string }> {
+/**
+ * المدخل: قصّة يحضّرها — مكلَّف بيها، ولّا عندو «يحضّر قصّة النجاح» في حضيرة يدخلها — وموش مقفولة عليه.
+ * القصّة مهمّة وحدها (25/11/2026): التكليف هو الباب، موش فريق الأشغال.
+ */
+async function storyGate(session: Session, projectId: string): Promise<{ access: StoryAccess } | { error: string }> {
   if (!isUuid(projectId)) return { error: 'not_found' }
-  const access = await getSiteAccess(session, projectId)
-  if (!access?.story) return { error: 'forbidden' }
+  const access = await getStoryAccess(session, projectId)
+  if (!access?.prepare) return { error: 'forbidden' }
   const story = await getStory(projectId)
   if (story?.status === 'published' && !access.validator) return { error: 'story_published' }
   return { access }
@@ -49,7 +52,7 @@ const touch = (locale: string, projectId: string) => {
 /** تصاور للقصّة (كاميرا ولّا من التليفون): مصغّرة في المتصفّح، والخادم يفحص كلّ وحدة كأيّ ملفّ */
 export async function uploadStoryPhotosAction(form: FormData): Promise<Result> {
   const locale = toLocale(form.get('locale'))
-  const session = await requireStaff(locale, 'sites.story')
+  const session = await requireStaff(locale, 'sites.work')
   const projectId = str(form, 'project_id')
   const gate = await storyGate(session, projectId)
   if ('error' in gate) return { ok: false, error: gate.error }
@@ -88,7 +91,7 @@ export async function uploadStoryPhotosAction(form: FormData): Promise<Result> {
 /** الفيديو، المرحلة 1: عنوان رفع موقّع لملفّ واحد — المتصفّح يبعث الفيديو مباشرة للتخزين */
 export async function prepareStoryVideoAction(form: FormData): Promise<Result & { url?: string; path?: string; apikey?: string }> {
   const locale = toLocale(form.get('locale'))
-  const session = await requireStaff(locale, 'sites.story')
+  const session = await requireStaff(locale, 'sites.work')
   const gate = await storyGate(session, str(form, 'project_id'))
   if ('error' in gate) return { ok: false, error: gate.error }
 
@@ -110,7 +113,7 @@ export async function prepareStoryVideoAction(form: FormData): Promise<Result & 
  */
 export async function saveStoryVideoAction(form: FormData): Promise<Result> {
   const locale = toLocale(form.get('locale'))
-  const session = await requireStaff(locale, 'sites.story')
+  const session = await requireStaff(locale, 'sites.work')
   const projectId = str(form, 'project_id')
   const path = str(form, 'path')
   if (!isVideoPath(path)) return { ok: false, error: 'not_found' }

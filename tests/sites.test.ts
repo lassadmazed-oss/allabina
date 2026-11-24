@@ -319,7 +319,8 @@ describe('العمليات: من يكتب المصاريف، ومتى', () => {
   it('كلّ عملية تمرّ بباب الحضيرة بعد الهويّة', () => {
     const names = [...actions.matchAll(/export async function (\w+)\(/g)].map((m) => m[1])
     expect(names.length).toBeGreaterThanOrEqual(20)
-    for (const name of names) expect(/await (gate|costsGate)\(/.test(body(name)), name).toBe(true)
+    // القصّة لها بابها (25/11/2026): storyDoor — التكليف بها، أو علامتها في حضيرة يدخلها
+    for (const name of names) expect(/await (gate|costsGate|storyDoor)\(/.test(body(name)), name).toBe(true)
   })
 
   it('الإرسال لمن يسيّر الحضيرة، وتقرير بلا سطر لا يُبعث', () => {

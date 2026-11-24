@@ -106,11 +106,13 @@ describe('الفيديو: مباشرة للتخزين، ويتفحص قبل ما
   it('العمليات: من يحضّر القصّة، في حضيرة يدخلها، وقصّة منشورة لمن ينشر', () => {
     for (const name of ['uploadStoryPhotosAction', 'prepareStoryVideoAction', 'saveStoryVideoAction']) {
       const body = bodyOf(name)
-      expect(body, name).toContain("requireStaff(locale, 'sites.story')")
+      // القصّة مهمّة وحدها (25/11/2026): الهويّة لمن يدخل فضاء الحضائر، والباب storyGate
+      expect(body, name).toContain("requireStaff(locale, 'sites.work')")
       expect(body, name).toContain('storyGate(session,')
     }
     const gate = ACTIONS.slice(ACTIONS.indexOf('async function storyGate('), ACTIONS.indexOf('async function phaseOf('))
-    expect(gate).toContain('if (!access?.story) return')
+    expect(gate).toContain('const access = await getStoryAccess(session, projectId)')
+    expect(gate).toContain('if (!access?.prepare) return')
     expect(gate).toContain("if (story?.status === 'published' && !access.validator) return { error: 'story_published' }")
     expect(bodyOf('prepareStoryVideoAction')).toContain("if (size > VIDEO_MAX_BYTES) return { ok: false, error: 'video_too_big' }")
   })

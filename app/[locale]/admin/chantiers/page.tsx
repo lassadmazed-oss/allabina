@@ -61,6 +61,33 @@ export default async function SitesPage({
         <ul className="grid gap-4 md:grid-cols-2">
           {sites.map((s) => {
             const reportHref = `${base}/${s.id}/rapport/${today}`
+            // قصّة النجاح مهمّة وحدها (25/11/2026): من كُلّف بها وحدها يرى بطاقة القصّة، لا بطاقة الحضيرة
+            if (s.storyOnly)
+              return (
+                <li key={s.id} className="flex flex-col gap-3 rounded-xl border border-gold/40 bg-surface p-4 sm:p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <Link href={`${base}/${s.id}`} className="display block text-lg font-bold text-brand underline-offset-4 hover:underline">
+                        {s.name}
+                      </Link>
+                      <span className="text-xs text-faint">{ltr(s.ref)}</span>
+                    </div>
+                    <span className="rounded-full border border-gold/40 bg-gold-soft px-3 py-1 text-xs font-semibold text-gold">{t.chantier.story}</span>
+                  </div>
+                  <p className="text-sm text-muted">
+                    {t.chantier.storyTeam.onStory}
+                    {s.mission ? ` · ${t.chantier.storyTeam.shifts[s.mission]}` : ''}
+                  </p>
+                  <div className="mt-auto grid gap-2 sm:grid-cols-2">
+                    <Link href={`${base}/${s.id}/histoire`} className={`${btnGold} min-h-12 text-base`}>
+                      {t.chantier.storyTeam.open}
+                    </Link>
+                    <Link href={`${base}/${s.id}/histoire/photos`} className={`${btnGhost} min-h-12 text-base`}>
+                      {t.chantier.storyAddPhotos}
+                    </Link>
+                  </div>
+                </li>
+              )
             return (
               <li key={s.id} className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -87,6 +114,11 @@ export default async function SitesPage({
                     <span className="text-muted">{t.chantier.todayReport}</span>
                     <ReportStatusPill status={s.todayStatus} t={t} />
                   </span>
+                  {s.mission && (
+                    <Link href={`${base}/${s.id}/histoire`} className="font-semibold text-gold underline-offset-4 hover:underline">
+                      {t.chantier.storyTeam.onStory}
+                    </Link>
+                  )}
                   {s.myTasks > 0 && (
                     <Link href={`${base}/${s.id}#taches`} className="text-brand underline-offset-4 hover:underline">
                       {t.chantier.myTasks}: <span className="num font-bold">{formatNumber(s.myTasks)}</span>

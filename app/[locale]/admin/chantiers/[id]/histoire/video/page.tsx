@@ -4,7 +4,7 @@ import { Banner, Card, PageHeader } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getPhaseRows, getPhases, getSiteAccess, getSiteProject, getStory } from '@/lib/site-queries'
+import { getPhaseRows, getPhases, getSiteProject, getStory, getStoryAccess } from '@/lib/site-queries'
 import { currentPhase } from '@/lib/sites'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -21,10 +21,11 @@ export default async function StoryVideoPage({ params }: { params: Promise<{ loc
   const locale = toLocale(rawLocale)
   const t = getDict(locale)
   const c = t.chantier
-  const session = await requireStaff(locale, 'sites.story')
+  // باب القصّة (25/11/2026): مكلَّف بها، أو يحضّر القصص في حضيرة يدخلها
+  const session = await requireStaff(locale, 'sites.work')
   if (!isUuid(id)) notFound()
-  const access = await getSiteAccess(session, id)
-  if (!access?.story) notFound()
+  const access = await getStoryAccess(session, id)
+  if (!access?.prepare) notFound()
 
   const [project, story, phases, phaseRows] = await Promise.all([getSiteProject(id), getStory(id), getPhases(), getPhaseRows(id)])
   if (!project) notFound()

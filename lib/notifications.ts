@@ -71,6 +71,13 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
     case 'staff.offer_answered':
       text = p.status === 'accepted' ? k.offer_accepted : k.offer_declined
       break
+    // تكليف بقصّة نجاح (25/11/2026): بوقته إن حُدّد
+    case 'story_mission': {
+      const shift = str(p.shift)
+      const shifts = t.chantier.storyTeam.shifts as Record<string, string>
+      if (shift && shift !== 'any' && shifts[shift]) text = `${text} — ${shifts[shift]}`
+      break
+    }
     // القرار في طلب سلعة: لصاحب الطلب
     case 'site_need_decided':
       text = p.status === 'approved' ? k.site_need_approved : k.site_need_refused

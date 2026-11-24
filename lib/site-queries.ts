@@ -1,7 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
 import type { Session } from '@/lib/auth'
-import { accessOf, currentPhase, lineAmount, overallProgress, type ReportStatus, type SiteAccess } from '@/lib/sites'
+import { accessOf, currentPhase, lineAmount, overallProgress, storyAccessOf, type ReportStatus, type SiteAccess, type StoryAccess, type StoryShift } from '@/lib/sites'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -24,6 +24,38 @@ export async function getSiteAccess(session: Session, projectId: string): Promis
   return accessOf(session.permissions, (data?.site_role as string | undefined) ?? null)
 }
 
+/** وقت هذا الحساب في قصّة هذه الحضيرة، إن كُلّف بها (25/11/2026) */
+export async function getStoryMission(userId: string, projectId: string): Promise<string | null> {
+  const { data } = await sb().from('site_story_members').select('shift').eq('project_id', projectId).eq('user_id', userId).maybeSingle()
+  return (data?.shift as string | undefined) ?? null
+}
+
+/** باب القصّة: باب الحضيرة، أو التكليف بقصّتها (lib/sites.ts · storyAccessOf) */
+export async function getStoryAccess(session: Session, projectId: string): Promise<StoryAccess | null> {
+  if (session.kind !== 'staff') return null
+  const [site, mission] = await Promise.all([getSiteAccess(session, projectId), getStoryMission(session.userId, projectId)])
+  return storyAccessOf(session.permissions, site, mission)
+}
+
+export type StoryMember = { user_id: string; shift: StoryShift; full_name: string; status: string; roles: Named[] }
+
+/** المكلَّفون بقصّة هذه الحضيرة، بأدوارهم في المنصّة (معماري، مهندس، مصوّر…) */
+export async function getStoryMembers(projectId: string): Promise<StoryMember[]> {
+  const { data } = await sb()
+    .from('site_story_members')
+    .select('user_id, shift, added_at, users!site_story_members_user_id_fkey(full_name, status, user_roles!user_roles_user_id_fkey(roles(name_ar, name_fr)))')
+    .eq('project_id', projectId)
+    .order('added_at')
+  type Row = { user_id: string; shift: StoryShift; users: { full_name: string; status: string; user_roles: { roles: Named | null }[] } | null }
+  return ((data ?? []) as unknown as Row[]).map((m) => ({
+    user_id: m.user_id,
+    shift: m.shift,
+    full_name: m.users?.full_name ?? '—',
+    status: m.users?.status ?? 'active',
+    roles: (m.users?.user_roles ?? []).map((r) => r.roles).filter((r): r is Named => r !== null),
+  }))
+}
+
 // ───────────────────────────────────────────────── القائمة
 
 export type SiteCard = {
@@ -36,15 +68,26 @@ export type SiteCard = {
   todayStatus: ReportStatus | null
   myTasks: number
   toValidate: number
+  /** مكلَّف بقصّة هذه الحضيرة، ووقته */
+  mission: StoryShift | null
+  /** دخلها من باب القصّة وحده: لا يرى منها غير قصّتها */
+  storyOnly: boolean
 }
 
-/** حضائر هذا الحساب: كلّها لمن له «الحضائر كلّها»، وحضائر فريقه لغيره. المؤرشَف لا يظهر. */
+/**
+ * حضائر هذا الحساب: كلّها لمن له «الحضائر كلّها»، وحضائر فريقه لغيره — ومعها الحضائر التي كُلّف بقصّتها
+ * (25/11/2026)، ومن هذه لا يرى غير القصّة. المؤرشَف لا يظهر.
+ */
 export async function getSites(session: Session, today: string): Promise<SiteCard[]> {
   const all = session.permissions.has('sites.all')
+  const { data: storyRows } = await sb().from('site_story_members').select('project_id, shift').eq('user_id', session.userId)
+  const missions = new Map(((storyRows ?? []) as { project_id: string; shift: StoryShift }[]).map((m) => [m.project_id, m.shift]))
   let ids: string[] | null = null
+  let memberOf = new Set<string>()
   if (!all) {
     const { data: mine } = await sb().from('project_members').select('project_id').eq('user_id', session.userId)
-    ids = (mine ?? []).map((m) => m.project_id as string)
+    memberOf = new Set((mine ?? []).map((m) => m.project_id as string))
+    ids = [...new Set([...memberOf, ...missions.keys()])]
     if (ids.length === 0) return []
   }
 
@@ -66,13 +109,17 @@ export async function getSites(session: Session, today: string): Promise<SiteCar
   const count = (list: { project_id: string }[] | null, id: string) => (list ?? []).filter((x) => x.project_id === id).length
   return rows.map((p) => {
     const own = ((progress ?? []) as { project_id: string; phase_code: string; progress: number }[]).filter((r) => r.project_id === p.id)
+    // من دخل من باب القصّة وحده: لا تقرير ولا مهامّ ولا مصادقة تُحسب له
+    const storyOnly = !all && !memberOf.has(p.id)
     return {
       ...p,
       progress: overallProgress(phases, own),
       phase: currentPhase(phases, own),
-      todayStatus: (((todays ?? []) as { project_id: string; status: string }[]).find((r) => r.project_id === p.id)?.status as ReportStatus | undefined) ?? null,
-      myTasks: count(tasks as { project_id: string }[] | null, p.id),
-      toValidate: count(waiting as { project_id: string }[] | null, p.id),
+      todayStatus: storyOnly ? null : ((((todays ?? []) as { project_id: string; status: string }[]).find((r) => r.project_id === p.id)?.status as ReportStatus | undefined) ?? null),
+      myTasks: storyOnly ? 0 : count(tasks as { project_id: string }[] | null, p.id),
+      toValidate: storyOnly ? 0 : count(waiting as { project_id: string }[] | null, p.id),
+      mission: missions.get(p.id) ?? null,
+      storyOnly,
     }
   })
 }

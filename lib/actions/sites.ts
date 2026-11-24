@@ -8,7 +8,7 @@ import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale, type Locale } from '@/lib/i18n'
 import { getLastCrew, getNeedSuppliers, getSiteWorkers } from '@/lib/site-day-queries'
-import { getCosts, getLaborChoices, getMembers, getPhaseRows, getPhases, getSiteAccess, getSiteStaff, getStory, getTaskTemplates } from '@/lib/site-queries'
+import { getCosts, getLaborChoices, getMembers, getPhaseRows, getPhases, getSiteAccess, getSiteStaff, getStory, getStoryAccess, getTaskTemplates } from '@/lib/site-queries'
 import {
   PHOTOS_PER_REPORT,
   PHOTOS_PER_UPLOAD,
@@ -19,6 +19,7 @@ import {
   isCostKind,
   isIsoDate,
   isSiteRole,
+  isStoryShift,
   isTaskStatus,
   isVatChoice,
   isWeather,
@@ -30,6 +31,7 @@ import {
   videoHost,
   workerKey,
   type SiteAccess,
+  type StoryAccess,
 } from '@/lib/sites'
 import { removeStored, storeUpload } from '@/lib/storage'
 import { removeVideo } from '@/lib/site-video'
@@ -55,6 +57,17 @@ async function gate(session: Session, locale: Locale, projectId: string): Promis
   const access = await getSiteAccess(session, projectId)
   if (!access) redirect(withFlash(base(locale), 'err', 'not_found'))
   return access
+}
+
+/**
+ * باب القصّة (25/11/2026): مكلَّف بقصّة هذه الحضيرة، أو يحمل «يحضّر قصّة النجاح» في حضيرة يدخلها.
+ * لا يفتح شيئاً آخر من الحضيرة: التقارير والمهامّ والمصاريف تمرّ بـgate.
+ */
+async function storyDoor(session: Session, locale: Locale, projectId: string): Promise<StoryAccess> {
+  if (!isUuid(projectId)) redirect(withFlash(base(locale), 'err', 'not_found'))
+  const story = await getStoryAccess(session, projectId)
+  if (!story?.prepare) redirect(withFlash(base(locale), 'err', 'not_found'))
+  return story
 }
 
 type ReportRef = { id: string; ref: string; status: string; phase_code: string | null }
@@ -596,16 +609,22 @@ export async function removeSiteMediaAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await requireStaff(locale, 'sites.work')
   const projectId = str(form, 'project_id')
-  const access = await gate(session, locale, projectId)
+  // بابان (25/11/2026): باب القصّة لمن كُلّف بها وحدها، وباب الحضيرة لغيره
+  const story = isUuid(projectId) ? await getStoryAccess(session, projectId) : null
+  const access = story?.site ?? (story?.prepare ? null : await gate(session, locale, projectId))
+  const canStory = story?.prepare ?? false
   const site = `${base(locale)}/${projectId}`
   const id = str(form, 'media_id')
   if (!isUuid(id)) redirect(withFlash(site, 'err', 'not_found'))
 
   const { data: media } = await sb().from('site_media').select('id, kind, storage_path, uploaded_by, in_story, taken_on').eq('id', id).eq('project_id', projectId).maybeSingle()
   if (!media) redirect(withFlash(site, 'err', 'not_found'))
-  const page = str(form, 'back') === 'histoire' ? `${site}/histoire` : reportPage(locale, projectId, media.taken_on as string, 'photos')
-  if (!access.story && (media.uploaded_by !== session.userId || media.in_story)) redirect(withFlash(page, 'err', 'forbidden'))
-  if (media.in_story && !access.validator) {
+  // من دخل من باب القصّة وحده يرجع لصفحتها: تقرير اليوم ليس له
+  const page = str(form, 'back') === 'histoire' || !access ? `${site}/histoire` : reportPage(locale, projectId, media.taken_on as string, 'photos')
+  if (!canStory && (media.uploaded_by !== session.userId || media.in_story)) redirect(withFlash(page, 'err', 'forbidden'))
+  // مكلَّف بالقصّة وحدها: يحذف ما في القصّة وما رفعه هو، لا صور تقارير غيره
+  if (!access && !media.in_story && media.uploaded_by !== session.userId) redirect(withFlash(page, 'err', 'forbidden'))
+  if (media.in_story && !access?.validator) {
     const story = await getStory(projectId)
     if (story?.status === 'published') redirect(withFlash(page, 'err', 'story_published'))
   }
@@ -781,9 +800,9 @@ const storyPage = (locale: Locale, projectId: string): string => `${base(locale)
  */
 export async function saveStoryAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'sites.story')
+  const actor = await requireStaff(locale, 'sites.work')
   const projectId = str(form, 'project_id')
-  const access = await gate(actor, locale, projectId)
+  const access = await storyDoor(actor, locale, projectId)
   const page = storyPage(locale, projectId)
 
   const titleAr = str(form, 'title_ar')
@@ -829,9 +848,9 @@ export async function saveStoryAction(form: FormData): Promise<void> {
 /** صورةٌ (أو فيديو) تدخل القصّة أو تخرج منها. في قصّة منشورة: لمن ينشر وحده. */
 export async function setStoryMediaAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'sites.story')
+  const actor = await requireStaff(locale, 'sites.work')
   const projectId = str(form, 'project_id')
-  const access = await gate(actor, locale, projectId)
+  const access = await storyDoor(actor, locale, projectId)
   const page = storyPage(locale, projectId)
   const id = str(form, 'media_id')
   const on = str(form, 'on') === '1'
@@ -876,4 +895,54 @@ export async function publishStoryAction(form: FormData): Promise<void> {
     revalidatePath(`/${l}/realisations/${story.slug}`)
   }
   redirect(withFlash(page, 'ok', publish ? 'story_published' : 'story_unpublished'))
+}
+
+// ───────────────────────────────────────────────── فريق القصّة (من يكوّن فرق الحضائر)
+
+/**
+ * قصّة النجاح مهمّة وحدها (25/11/2026): تُعطى لشخصين أو ثلاثة، كلٌّ بوقته — «اللي يمشي الصباح واللي يمشي
+ * العشية». من كُلّف يحضّر قصّة هذه الحضيرة ولو لم يكن في فريق أشغالها. التكليف قرار من يكوّن الفريق، في
+ * حضيرة يدخلها هو. من كُلّف يُشعَر (القاعدة: on_story_member_added).
+ */
+export async function addStoryMemberAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'sites.team')
+  const projectId = str(form, 'project_id')
+  await gate(actor, locale, projectId)
+  const page = storyPage(locale, projectId)
+  const back = (kind: 'ok' | 'err', code: string) => `${withFlash(page, kind, code)}#equipe-histoire`
+
+  const userId = str(form, 'user_id')
+  const shift = str(form, 'shift') || 'any'
+  if (!isUuid(userId) || !isStoryShift(shift)) redirect(back('err', 'member_invalid'))
+  // حسابٌ مفعَّل يدخل فضاء الحضائر، لا أيّ معرّف
+  const staff = await getSiteStaff()
+  if (!staff.some((u) => u.id === userId)) redirect(back('err', 'member_invalid'))
+
+  const { data: existing } = await sb().from('site_story_members').select('shift').eq('project_id', projectId).eq('user_id', userId).maybeSingle()
+  const { error } = existing
+    ? await sb().from('site_story_members').update({ shift }).eq('project_id', projectId).eq('user_id', userId)
+    : await sb().from('site_story_members').insert({ project_id: projectId, user_id: userId, shift, added_by: actor.userId })
+  if (error) redirect(back('err', 'generic'))
+
+  await audit(actor, 'story.member_add', 'project', projectId, { after: { user_id: userId, shift } })
+  revalidatePath(page)
+  redirect(back('ok', 'story_member_added'))
+}
+
+export async function removeStoryMemberAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'sites.team')
+  const projectId = str(form, 'project_id')
+  await gate(actor, locale, projectId)
+  const page = storyPage(locale, projectId)
+  const back = (kind: 'ok' | 'err', code: string) => `${withFlash(page, kind, code)}#equipe-histoire`
+  const userId = str(form, 'user_id')
+  if (!isUuid(userId)) redirect(back('err', 'not_found'))
+
+  const { error } = await sb().from('site_story_members').delete().eq('project_id', projectId).eq('user_id', userId)
+  if (error) redirect(back('err', 'generic'))
+  await audit(actor, 'story.member_remove', 'project', projectId, { before: { user_id: userId } })
+  revalidatePath(page)
+  redirect(back('ok', 'deleted'))
 }

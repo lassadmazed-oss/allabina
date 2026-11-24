@@ -14,7 +14,7 @@ import { PERMISSIONS, RETIRED_PERMISSIONS, ROLES, ROLE_MATRIX, STAFF_ROLES, isPe
 
 // البذرة موزَّعة على ترحيلات: المرحلة 1، صلاحيات المراحل 2–4، أدوار الميدان وصلاحيات الحضائر، ثمّ تقسيم
 // صلاحيات الحضيرة (24/11/2026). الصلاحية المقسَّمة (`sites.manage`) تبقى في البذرة القديمة ولا تُحسب.
-const seeds = ['20261117090200_reference_data.sql', '20261117110000_construction.sql', '20261118090000_gestion.sql', '20261118100000_citoyens.sql', '20261123090000_chantiers.sql', '20270102093000_droits_personne.sql', '20270103093000_chef_jour.sql'].map((f) =>
+const seeds = ['20261117090200_reference_data.sql', '20261117110000_construction.sql', '20261118090000_gestion.sql', '20261118100000_citoyens.sql', '20261123090000_chantiers.sql', '20270102093000_droits_personne.sql', '20270103093000_chef_jour.sql', '20270105090000_equipe_histoire.sql'].map((f) =>
   readFileSync(`supabase/migrations/${f}`, 'utf8')
 )
 
@@ -161,9 +161,11 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       createStaffAction: "requireStaff(locale, 'users.manage')",
       openAdminAction: "requireStaff(locale, 'users.manage')",
       // قصّة النجاح: تصاور بالكاميرا وفيديو لقاء (24/11/2026) — من يحضّر القصّة
-      uploadStoryPhotosAction: "requireStaff(locale, 'sites.story')",
-      prepareStoryVideoAction: "requireStaff(locale, 'sites.story')",
-      saveStoryVideoAction: "requireStaff(locale, 'sites.story')",
+      // القصّة مهمّة وحدها (25/11/2026): الهويّة لمن يدخل فضاء الحضائر، والباب بعدها storyGate — مكلَّف بقصّة هذه
+      // الحضيرة، أو يحمل «يحضّر قصّة النجاح» في حضيرة يدخلها. محروس في tests/histoire-equipe.test.ts
+      uploadStoryPhotosAction: "requireStaff(locale, 'sites.work')",
+      prepareStoryVideoAction: "requireStaff(locale, 'sites.work')",
+      saveStoryVideoAction: "requireStaff(locale, 'sites.work')",
       closeAdminAction: "requireStaff(locale, 'users.manage')",
       setUserRolesAction: "requireStaff(locale, 'users.manage')",
       setUserStatusAction: "requireStaff(locale, 'users.manage')",
@@ -375,8 +377,11 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       submitSiteReportAction: "requireStaff(locale, 'sites.work')",
       returnSiteReportAction: "requireStaff(locale, 'sites.validate')",
       validateSiteReportAction: "requireStaff(locale, 'sites.validate')",
-      saveStoryAction: "requireStaff(locale, 'sites.story')",
-      setStoryMediaAction: "requireStaff(locale, 'sites.story')",
+      // نفس الباب (storyDoor): التكليف بالقصّة، أو علامتها في حضيرة يدخلها
+      saveStoryAction: "requireStaff(locale, 'sites.work')",
+      setStoryMediaAction: "requireStaff(locale, 'sites.work')",
+      addStoryMemberAction: "requireStaff(locale, 'sites.team')",
+      removeStoryMemberAction: "requireStaff(locale, 'sites.team')",
       publishStoryAction: "requireStaff(locale, 'sites.validate')",
     }
     const seen: string[] = []
