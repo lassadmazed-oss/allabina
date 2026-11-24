@@ -459,7 +459,8 @@ summary::marker {
     column-gap: 1.05rem;
     justify-content: flex-end;
   }
-  :not(.space-shell) > header.app-bar > div > a:first-child {
+  /* أوّل ما في الرأس: الفلاش «رجوع» والشعار معاً (24/11/2026) */
+  :not(.space-shell) > header.app-bar > div > :first-child {
     flex: none;
     white-space: nowrap;
   }

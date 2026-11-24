@@ -170,11 +170,6 @@ export default async function MaterialPage({
       <PageHeader
         title={nameOf(locale, material)}
         lede={`${material.ref} · ${locale === 'fr' ? material.name_ar : material.name_fr}`}
-        action={
-          <Link href={base} className={btnGhost}>
-            {t.common.back}
-          </Link>
-        }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
 

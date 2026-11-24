@@ -1,7 +1,6 @@
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import DirectEmailForm from '@/components/DirectEmailForm'
-import { Banner, Card, Flash, PageHeader, btnGhost } from '@/components/ui'
+import { Banner, Card, Flash, PageHeader } from '@/components/ui'
 import { sendDirectEmailAction } from '@/lib/actions/emails'
 import { requireStaff } from '@/lib/auth'
 import { clientTarget, partnerTarget } from '@/lib/direct-email'
@@ -33,7 +32,6 @@ export default async function DirectEmailPage({
 
   const [target, roles, senders] = await Promise.all([audience === 'client' ? clientTarget(id) : partnerTarget(id), getStaffRoleEmails(), getEmailSenders()])
   if (!target) notFound()
-  const sheet = audience === 'client' ? `/${locale}/admin/citoyens/${id}` : `/${locale}/admin/fournisseurs/${id}`
   const defaultRole = audience === 'client' ? senders['client.request'] : senders['partner.account']
 
   return (
@@ -41,11 +39,6 @@ export default async function DirectEmailPage({
       <PageHeader
         title={`${m.composeTitle} ${target.name}`}
         lede={m.composeLede}
-        action={
-          <Link href={sheet} className={btnGhost}>
-            {t.common.back}
-          </Link>
-        }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
       <Card>

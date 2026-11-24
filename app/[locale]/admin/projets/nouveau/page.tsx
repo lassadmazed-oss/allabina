@@ -1,6 +1,5 @@
-import Link from 'next/link'
 import ProjectForm from '@/components/ProjectForm'
-import { Card, Flash, PageHeader, btnGhost } from '@/components/ui'
+import { Card, Flash, PageHeader } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { getConstructionMethods } from '@/lib/construction-queries'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -30,11 +29,6 @@ export default async function NewProjectPage({
       <PageHeader
         title={t.projects.new}
         lede={t.projects.newLede}
-        action={
-          <Link href={`/${locale}/admin/projets`} className={btnGhost}>
-            {t.common.back}
-          </Link>
-        }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
       <Card>

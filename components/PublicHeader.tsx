@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Sheet, SheetButton, TabBar, type Tab } from '@/components/AppNav'
+import BackArrow from '@/components/BackArrow'
 import BannerStrip from '@/components/BannerStrip'
 import { BrandMark } from '@/components/Brand'
 import Icon, { type IconName } from '@/components/Icon'
@@ -94,10 +95,14 @@ export default async function PublicHeader({
       <header className="app-bar sticky top-0 z-30 border-b border-line bg-surface lg:static">
         {/* الهاتف واللوحة: رأس تطبيق */}
         <div className="flex h-14 items-center justify-between gap-2 ps-4 pe-2 lg:hidden">
-          <Link href={to('')} className="flex min-w-0 items-center gap-2">
-            <BrandMark className="h-8 w-auto" />
-            <span className="display truncate text-xl font-extrabold text-brand">{t.brand}</span>
-          </Link>
+          {/* «ديما ثمّ فلاش يرجّعني» (24/11/2026): أوّل ما في الرأس، في كلّ صفحة ما عدا الأولى */}
+          <div className="flex min-w-0 items-center">
+            <BackArrow label={t.common.back} signedIn={session !== null} className={`-ms-2.5 shrink-0 ${barButton}`} />
+            <Link href={to('')} className="flex min-w-0 items-center gap-2">
+              <BrandMark className="h-8 w-auto" />
+              <span className="display truncate text-xl font-extrabold text-brand">{t.brand}</span>
+            </Link>
+          </div>
           <div className="flex items-center gap-0.5">
             {basket !== null && (
               <Link href={to(basketHref)} aria-label={t.nav.basket} className="me-1 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-gold bg-gold-soft px-3 text-sm font-bold text-brand-deep">
@@ -116,10 +121,13 @@ export default async function PublicHeader({
 
         {/* الحاسوب: القائمة العادية */}
         <div className="mx-auto hidden max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4 lg:flex">
-          <Link href={to('')} className="flex items-center gap-2.5">
-            <BrandMark className="h-10 w-auto" />
-            <span className="display text-2xl font-extrabold text-brand">{t.brand}</span>
-          </Link>
+          <div className="flex items-center gap-1">
+            <BackArrow label={t.common.back} signedIn={session !== null} className={`-ms-2.5 shrink-0 ${barButton}`} />
+            <Link href={to('')} className="flex items-center gap-2.5">
+              <BrandMark className="h-10 w-auto" />
+              <span className="display text-2xl font-extrabold text-brand">{t.brand}</span>
+            </Link>
+          </div>
           <nav className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {/* مسار واحد (21/11/2026): الكلفة والاختيارات داخل «ابدأ مشروعك» */}
             <Link href={to('/commencer')} className="rounded-full border border-gold bg-gold-soft px-3 py-1 text-sm font-bold text-brand-deep hover:border-brand">

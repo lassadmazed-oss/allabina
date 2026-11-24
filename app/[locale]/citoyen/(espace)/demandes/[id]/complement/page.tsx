@@ -1,6 +1,5 @@
-import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { Banner, Card, Field, Flash, PageHeader, btnGhost, btnPrimary, inputCls } from '@/components/ui'
+import { Banner, Card, Field, Flash, PageHeader, btnPrimary, inputCls } from '@/components/ui'
 import { submitComplementAction } from '@/lib/actions/citizen-portal'
 import { requireCitizen } from '@/lib/auth'
 import { FAMILY_FINANCE_FILE, FAMILY_STATUSES, isOpenRequest } from '@/lib/citizens'
@@ -57,11 +56,6 @@ export default async function ComplementPage({
       <PageHeader
         title={t.space.complementTitle}
         lede={`${t.requests.one} ${ltr(request.ref)} — ${t.space.complementLede}`}
-        action={
-          <Link href={tracking} className={btnGhost}>
-            {t.common.back}
-          </Link>
-        }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
       {request.details_note && (

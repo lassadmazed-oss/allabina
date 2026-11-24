@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Alexandria, IBM_Plex_Sans_Arabic } from 'next/font/google'
 import { notFound } from 'next/navigation'
+import { BareBack } from '@/components/BackArrow'
 import PublicOnly from '@/components/PublicOnly'
 import SiteFooter from '@/components/SiteFooter'
 import UploadLimit from '@/components/UploadLimit'
@@ -61,6 +62,8 @@ export default async function RootLayout({
   return (
     <html lang={locale} dir={dirOf(locale)} className={`${display.variable} ${body.variable}`}>
       <body>
+        {/* «ديما ثمّ فلاش يرجّعني» (24/11/2026): صفحات الدخول بلا رأس، ففلاشها من هنا — ومعه سجلّ الصفحات لكلّ الموقع */}
+        <BareBack label={getDict(locale).common.back} />
         {children}
         <UploadLimit message={getDict(locale).notify.uploadTooBig} />
         {/* أسفل الصفحات العمومية: الشركة، الاتّصال، الخصوصية. الفضاءات والدخول بلا أسفل */}

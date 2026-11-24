@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Sheet, SheetButton, TabBar, type Tab } from '@/components/AppNav'
+import BackArrow from '@/components/BackArrow'
 import { BrandMark } from '@/components/Brand'
 import DisplaySettings, { SideResizer } from '@/components/DisplaySettings'
 import Icon from '@/components/Icon'
@@ -63,11 +64,15 @@ export default function Shell({
       {/* الهاتف واللوحة: رأس تطبيق */}
       <header className="app-bar sticky top-0 z-30 bg-brand text-white lg:hidden">
         <div className="flex h-14 items-center justify-between gap-2 ps-4 pe-2">
-          <Link href={`/${locale}`} className="flex min-w-0 items-center gap-2">
-            <BrandMark tile className="size-9" />
-            <span className="display text-xl font-extrabold">{t.brand}</span>
-            <span className="truncate text-xs font-medium text-gold-light">{spaceLabel}</span>
-          </Link>
+          {/* «ديما ثمّ فلاش يرجّعني» (24/11/2026): أوّل ما في الرأس، في كلّ صفحة من الفضاء */}
+          <div className="flex min-w-0 items-center">
+            <BackArrow label={t.common.back} signedIn className="-ms-2.5 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-white/10" />
+            <Link href={`/${locale}`} className="flex min-w-0 items-center gap-2">
+              <BrandMark tile className="size-9" />
+              <span className="display text-xl font-extrabold">{t.brand}</span>
+              <span className="truncate text-xs font-medium text-gold-light">{spaceLabel}</span>
+            </Link>
+          </div>
           <div className="flex shrink-0 items-center gap-1">
             {bell && <BellButton unread={bell.data.unread} label={t.notify.title} />}
             <span className="grid min-h-11 place-items-center px-2">
@@ -120,7 +125,13 @@ export default function Shell({
 
       <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
         {/* @container: الأسطر ذات الأعمدة الثابتة تتبدّل حسب عرض الصفحة لا الشاشة (القائمة تتكبّر وتتصغّر) */}
-        <div className="@container mx-auto max-w-(--page-max,72rem)">{children}</div>
+        <div className="@container mx-auto max-w-(--page-max,72rem)">
+          {/* الحاسوب: الفلاش فوق عنوان الصفحة (على الهاتف هو في الرأس). الإخفاء على الغلاف: `inline-flex` يغلب `hidden` */}
+          <div className="no-print mb-3 hidden lg:block">
+            <BackArrow label={t.common.back} signedIn text className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface ps-2 pe-3.5 text-sm font-semibold text-ink-soft hover:border-brand hover:text-brand" />
+          </div>
+          {children}
+        </div>
       </main>
 
       {/* ورقة الفضاء: صاحب الحساب، كلّ الصفحات بأرقامها، الموقع العمومي، والخروج */}
