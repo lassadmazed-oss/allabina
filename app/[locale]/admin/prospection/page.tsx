@@ -19,6 +19,7 @@ import {
   isProspectExtraTrade,
   isProspectGroup,
   isProspectStatus,
+  newestFirst,
   prospectGroup,
   weekStart,
 } from '@/lib/prospects'
@@ -93,7 +94,8 @@ export default async function ProspectsPage({
   const inGroup = everyone.filter((x) => prospectGroup(x.trade) === group && filtered(x) && (!mine || x.owner_id === session.userId) && (!late || isOverdue(x, today)))
   const counts: Record<string, number> = {}
   for (const x of inGroup) counts[x.status] = (counts[x.status] ?? 0) + 1
-  const prospects = status ? inGroup.filter((x) => x.status === status) : inGroup
+  // الجدد في الأوّل (25/11/2026: «خلّي الجدد يطلعو الأوّلين»)؛ نفس الملفّ يقعد بترتيبه
+  const prospects = newestFirst(status ? inGroup.filter((x) => x.status === status) : inGroup)
   // صفحات (25/11/2026: «قسّم الشركاء المحتملين لصفحات»): خمسين في الصفحة. الأرقام فوق (الأسبوع، المسار، الأبواب،
   // الحالات) تقعد على الكلّ؛ الفلاتر تقعد، وكلّ تبديل فيها يرجّع للصفحة الأولى.
   const pageCount = Math.max(1, Math.ceil(prospects.length / PAGE_SIZE))

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
 import { TRADES } from '@/lib/partners'
-import { GROUP_TRADE, PROSPECT_EXTRA_TRADES, PROSPECT_GROUPS, PROSPECT_STATUSES, contactSegments, isProspectStatus, isProspectTrade, prospectGroup } from '@/lib/prospects'
+import { GROUP_TRADE, PROSPECT_EXTRA_TRADES, PROSPECT_GROUPS, PROSPECT_STATUSES, contactSegments, isProspectStatus, isProspectTrade, newestFirst, prospectGroup } from '@/lib/prospects'
 
 /**
  * «شركات نتّصل بها» — صاحب المشروع (20/11/2026) اختار للشركات التي في ملفّه «Repertoire et Prix
@@ -159,5 +159,31 @@ describe('القائمة في صفحات (25/11/2026: «قسّم الشركاء 
     for (const dict of [ar, fr]) {
       for (const key of ['label', 'prev', 'next', 'showing', 'of'] as const) expect(dict.prospects.pages[key].length).toBeGreaterThan(1)
     }
+  })
+})
+
+describe('الجدد في الأوّل (25/11/2026: «خلّي الجدد يطلعو الأوّلين»)', () => {
+  const row = (ref: string, created_at: string) => ({ ref, created_at })
+
+  it('الأحدث إضافةً يطلع في الأوّل', () => {
+    const list = [row('PRS-0001', '2026-11-20T10:00:00.000+00:00'), row('PRS-0002', '2026-11-21T10:00:00.000+00:00'), row('PRS-0003', '2026-11-25T09:30:00.123456+00:00')]
+    expect(newestFirst(list).map((x) => x.ref)).toEqual(['PRS-0003', 'PRS-0002', 'PRS-0001'])
+  })
+
+  it('نفس ملفّ الإكسيل (نفس الوقت) يقعد بترتيب الملفّ، والرقم يتقرا كرقم', () => {
+    const at = '2026-11-25T22:00:00.000+00:00'
+    const list = [row('PRS-10000', at), row('PRS-9999', at), row('PRS-0050', '2026-11-20T10:00:00.000+00:00'), row('PRS-9998', at)]
+    expect(newestFirst(list).map((x) => x.ref)).toEqual(['PRS-9998', 'PRS-9999', 'PRS-10000', 'PRS-0050'])
+  })
+
+  it('ما يبدّلش القائمة الأصلية', () => {
+    const list = [row('PRS-0001', '2026-11-20T10:00:00.000+00:00'), row('PRS-0002', '2026-11-21T10:00:00.000+00:00')]
+    newestFirst(list)
+    expect(list.map((x) => x.ref)).toEqual(['PRS-0001', 'PRS-0002'])
+  })
+
+  it('الصفحة ترتّب القائمة قبل ما تقسّمها لصفحات', () => {
+    expect(PAGE).toContain('const prospects = newestFirst(status ? inGroup.filter((x) => x.status === status) : inGroup)')
+    expect(PAGE.indexOf('const prospects = newestFirst(')).toBeLessThan(PAGE.indexOf('const shown = prospects.slice('))
   })
 })

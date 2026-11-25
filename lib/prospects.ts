@@ -230,6 +230,17 @@ export function prospectGroup(trade: string | null): ProspectGroup {
   }
 }
 
+/**
+ * ترتيب القائمة في الصفحة (25/11/2026، قوله «خلّي الجدد يطلعو الأوّلين»): الأحدث إضافةً في الأوّل. الجهات اللي
+ * تزادو مع بعضهم (نفس ملفّ الإكسيل، نفس الوقت) تقعد بترتيب الملفّ، أي برقمها PRS من الصغير للكبير.
+ */
+export function newestFirst<T extends { created_at: string; ref: string }>(list: readonly T[]): T[] {
+  return [...list].sort((a, b) => {
+    const at = Date.parse(b.created_at) - Date.parse(a.created_at)
+    return at !== 0 ? at : a.ref.localeCompare(b.ref, 'en', { numeric: true })
+  })
+}
+
 /** المهنة المقترحة في استمارة الإضافة لكلّ باب (الشركات: يختارها الفريق) */
 export const GROUP_TRADE: Record<ProspectGroup, string> = {
   societes: '',
