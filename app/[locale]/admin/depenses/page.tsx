@@ -1,7 +1,7 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import ExpenseForm from '@/components/ExpenseForm'
-import { Card, Empty, Flash, PageHeader, Pill, btnGhost, inputCls, tdCls, thCls } from '@/components/ui'
+import { Card, Empty, Flash, PageHeader, Pill, btnGhost, tdCls } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { getLots } from '@/lib/estimates'
 import { sumTax } from '@/lib/budget'
@@ -76,7 +76,7 @@ export default async function ExpensesPage({
 
       <Card className="mb-4">
         <form className="grid gap-3 sm:grid-cols-[1fr_auto]">
-          <select id="f-project" name="project" defaultValue={projectId} aria-label={t.estimates.project} className={inputCls}>
+          <select id="f-project" name="project" defaultValue={projectId} aria-label={t.estimates.project} className="ui-input">
             <option value="">{t.expenses.anyProject}</option>
             {projects.map((p) => (
               <option key={p.id} value={p.id}>
@@ -118,28 +118,28 @@ export default async function ExpensesPage({
             <table>
               <thead>
                 <tr>
-                  <th className={thCls}>{t.common.date}</th>
-                  <th className={thCls}>{t.expenses.label}</th>
-                  <th className={thCls}>{t.estimates.project}</th>
-                  <th className={thCls}>{t.estimates.lot}</th>
-                  <th className={thCls}>{t.expenses.colHt}</th>
-                  <th className={thCls}>{t.expenses.colVat}</th>
-                  <th className={thCls}>{t.expenses.colTtc}</th>
-                  <th className={thCls}>{t.common.status}</th>
+                  <th className="ui-th">{t.common.date}</th>
+                  <th className="ui-th">{t.expenses.label}</th>
+                  <th className="ui-th">{t.estimates.project}</th>
+                  <th className="ui-th">{t.estimates.lot}</th>
+                  <th className="ui-th">{t.expenses.colHt}</th>
+                  <th className="ui-th">{t.expenses.colVat}</th>
+                  <th className="ui-th">{t.expenses.colTtc}</th>
+                  <th className="ui-th">{t.common.status}</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((e) => (
                   <tr key={e.id} className={e.cancelled_at ? 'text-muted line-through decoration-bad/40' : ''}>
                     <td className={`${tdCls} text-xs`}>{formatDate(e.expense_date)}</td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <span className="font-semibold">{e.label}</span>
                       <span className="block text-xs text-muted">
                         {ltr(e.ref)} · {(t.expenses.kinds as Record<string, string>)[e.kind] ?? e.kind}
                         {e.payee ? ` · ${e.payee}` : ''}
                       </span>
                     </td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <Link href={`/${locale}/admin/projets/${e.project_id}/budget`} className="text-brand underline-offset-4 hover:underline">
                         {e.projects?.name ?? '—'}
                       </Link>
@@ -151,7 +151,7 @@ export default async function ExpensesPage({
                     <AmountWords amount={amounts.get(e.id)?.vat ?? 0} locale={locale} /></td>
                     <td className={`${tdCls} num font-semibold`}>{formatMoney(Number(e.amount), locale)}
                     <AmountWords amount={Number(e.amount)} locale={locale} /></td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       {e.cancelled_at ? (
                         <span title={e.cancel_reason ?? ''}>
                           <Pill tone="red">{t.expenses.cancelled}</Pill>

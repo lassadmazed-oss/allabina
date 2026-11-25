@@ -76,7 +76,7 @@ export default function ImportProspectsForm({
       <fieldset className="grid gap-3 rounded-xl border border-line p-3 sm:grid-cols-2">
         <legend className="px-1 text-xs font-semibold text-ink-soft">{w.defaults}</legend>
         <Field label={w.trade}>
-          <select id="import-trade" name="trade" defaultValue={v?.trade ?? ''} className={inputCls}>
+          <select id="import-trade" name="trade" defaultValue={v?.trade ?? ''} className="ui-input">
             <option value="">—</option>
             {trades.map((x) => (
               <option key={x.code} value={x.code}>
@@ -86,7 +86,7 @@ export default function ImportProspectsForm({
           </select>
         </Field>
         <Field label={w.governorate}>
-          <select id="import-governorate" name="governorate" defaultValue={v?.governorate ?? ''} className={inputCls}>
+          <select id="import-governorate" name="governorate" defaultValue={v?.governorate ?? ''} className="ui-input">
             <option value="">—</option>
             {governorates.map((g) => (
               <option key={g.code} value={g.code}>
@@ -96,10 +96,10 @@ export default function ImportProspectsForm({
           </select>
         </Field>
         <Field label={w.batch} hint={w.batchHint}>
-          <input id="import-batch" name="source" maxLength={160} defaultValue={v?.source ?? defaultBatch} className={inputCls} />
+          <input id="import-batch" name="source" maxLength={160} defaultValue={v?.source ?? defaultBatch} className="ui-input" />
         </Field>
         <Field label={w.owner}>
-          <select id="import-owner" name="owner_id" defaultValue={v?.owner_id ?? defaultOwner} className={inputCls}>
+          <select id="import-owner" name="owner_id" defaultValue={v?.owner_id ?? defaultOwner} className="ui-input">
             <option value="">{w.noOwner}</option>
             {owners.map((o) => (
               <option key={o.id} value={o.id}>

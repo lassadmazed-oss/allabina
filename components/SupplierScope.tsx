@@ -1,4 +1,4 @@
-import { Card, Empty, Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { Card, Empty, Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
 import { formatNumber } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import type { Category, Governorate } from '@/lib/queries'
@@ -117,7 +117,7 @@ export default function SupplierScope({
           <form action={actions.saveZone} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
             <Hidden />
             <Field label={t.suppliers.governorate}>
-              <select id="zone-gov" name="governorate_code" required defaultValue="" className={inputCls}>
+              <select id="zone-gov" name="governorate_code" required defaultValue="" className="ui-input">
                 <option value="" disabled>
                   —
                 </option>
@@ -129,11 +129,11 @@ export default function SupplierScope({
               </select>
             </Field>
             <Field label={t.suppliers.deliveryDays} optional={t.common.optional}>
-              <input id="zone-days" name="delivery_days" type="number" min={0} max={365} dir="ltr" className={inputCls} />
+              <input id="zone-days" name="delivery_days" type="number" min={0} max={365} dir="ltr" className="ui-input" />
             </Field>
             <div className="sm:col-span-2">
               <Field label={t.suppliers.transportNote} optional={t.common.optional}>
-                <input id="zone-note" name="transport_note" maxLength={160} className={inputCls} />
+                <input id="zone-note" name="transport_note" maxLength={160} className="ui-input" />
               </Field>
             </div>
             <div>

@@ -43,13 +43,13 @@ export default async function MyProfilePage({
         <form action={saveMyProfileAction} className="grid gap-3 sm:grid-cols-2">
           <input type="hidden" name="locale" value={locale} />
           <Field label={t.citizens.fullName}>
-            <input id="me-name" name="full_name" required minLength={2} maxLength={120} autoComplete="name" defaultValue={citizen?.full_name ?? ''} className={inputCls} />
+            <input id="me-name" name="full_name" required minLength={2} maxLength={120} autoComplete="name" defaultValue={citizen?.full_name ?? ''} className="ui-input" />
           </Field>
           <Field label={t.citizens.phone} hint={t.space.phoneLocked}>
             <input id="me-phone" dir="ltr" readOnly disabled value={displayPhone(citizen?.phone ?? '')} className={`${inputCls} bg-surface-2 text-muted`} />
           </Field>
           <Field label={t.citizens.governorate}>
-            <select id="me-gov" name="governorate_code" required defaultValue={citizen?.governorate_code ?? ''} className={inputCls}>
+            <select id="me-gov" name="governorate_code" required defaultValue={citizen?.governorate_code ?? ''} className="ui-input">
               <option value="" disabled>
                 —
               </option>
@@ -61,11 +61,11 @@ export default async function MyProfilePage({
             </select>
           </Field>
           <Field label={t.citizens.email} optional={t.common.optional}>
-            <input id="me-email" name="email" type="email" dir="ltr" autoComplete="email" defaultValue={citizen?.email ?? ''} className={inputCls} />
+            <input id="me-email" name="email" type="email" dir="ltr" autoComplete="email" defaultValue={citizen?.email ?? ''} className="ui-input" />
           </Field>
           <div className="sm:col-span-2">
             <Field label={t.citizens.address} optional={t.common.optional}>
-              <input id="me-address" name="address" maxLength={200} autoComplete="street-address" defaultValue={citizen?.address ?? ''} className={inputCls} />
+              <input id="me-address" name="address" maxLength={200} autoComplete="street-address" defaultValue={citizen?.address ?? ''} className="ui-input" />
             </Field>
           </div>
           <div className="sm:col-span-2">
@@ -81,14 +81,14 @@ export default async function MyProfilePage({
           <input type="hidden" name="locale" value={locale} />
           <div className="sm:col-span-2 sm:max-w-sm">
             <Field label={t.space.currentPassword}>
-              <input id="mp-current" name="current" type="password" dir="ltr" required autoComplete="current-password" className={inputCls} />
+              <input id="mp-current" name="current" type="password" dir="ltr" required autoComplete="current-password" className="ui-input" />
             </Field>
           </div>
           <Field label={t.space.newPassword}>
-            <input id="mp-password" name="password" type="password" dir="ltr" required minLength={PASSWORD_MIN} autoComplete="new-password" className={inputCls} />
+            <input id="mp-password" name="password" type="password" dir="ltr" required minLength={PASSWORD_MIN} autoComplete="new-password" className="ui-input" />
           </Field>
           <Field label={t.space.password2}>
-            <input id="mp-password2" name="password2" type="password" dir="ltr" required minLength={PASSWORD_MIN} autoComplete="new-password" className={inputCls} />
+            <input id="mp-password2" name="password2" type="password" dir="ltr" required minLength={PASSWORD_MIN} autoComplete="new-password" className="ui-input" />
           </Field>
           <div className="sm:col-span-2">
             <button type="submit" className={btnPrimary}>

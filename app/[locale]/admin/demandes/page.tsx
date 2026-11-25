@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { HousingStatusPill } from '@/components/status'
-import { Card, Empty, Flash, PageHeader, btnGhost, inputCls, tdCls, thCls } from '@/components/ui'
+import { Card, Empty, Flash, PageHeader, btnGhost, tdCls } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { REQUEST_STATUSES } from '@/lib/citizens'
 import { formatDate, ltr } from '@/lib/format'
@@ -53,7 +53,7 @@ export default async function HousingRequestsPage({
 
       <Card className="mb-4">
         <form className="grid gap-3 @md:grid-cols-[16rem_auto] sm:justify-start">
-          <select id="f-status" name="status" defaultValue={status} aria-label={t.common.status} className={inputCls}>
+          <select id="f-status" name="status" defaultValue={status} aria-label={t.common.status} className="ui-input">
             <option value="">{t.requests.anyStatus}</option>
             {REQUEST_STATUSES.map((s) => (
               <option key={s} value={s}>
@@ -75,24 +75,24 @@ export default async function HousingRequestsPage({
             <table>
               <thead>
                 <tr>
-                  <th className={thCls}>{t.requests.ref}</th>
-                  <th className={thCls}>{t.requests.citizen}</th>
-                  <th className={thCls}>{t.requests.housingType}</th>
-                  <th className={thCls}>{t.requests.governorate}</th>
-                  <th className={thCls}>{t.requests.assignedTo}</th>
-                  <th className={thCls}>{t.common.status}</th>
-                  <th className={thCls}>{t.common.date}</th>
+                  <th className="ui-th">{t.requests.ref}</th>
+                  <th className="ui-th">{t.requests.citizen}</th>
+                  <th className="ui-th">{t.requests.housingType}</th>
+                  <th className="ui-th">{t.requests.governorate}</th>
+                  <th className="ui-th">{t.requests.assignedTo}</th>
+                  <th className="ui-th">{t.common.status}</th>
+                  <th className="ui-th">{t.common.date}</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id}>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <Link href={`${base}/demandes/${r.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
                         {ltr(r.ref)}
                       </Link>
                     </td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       {r.citizens ? (
                         <Link href={`${base}/citoyens/${r.citizens.id}`} className="text-brand underline-offset-4 hover:underline">
                           {r.citizens.full_name}
@@ -104,7 +104,7 @@ export default async function HousingRequestsPage({
                     <td className={`${tdCls} text-muted`}>{workLabel(r, t)}</td>
                     <td className={`${tdCls} text-muted`}>{nameOf(locale, r.governorates)}</td>
                     <td className={`${tdCls} text-muted`}>{r.assignee?.full_name ?? '—'}</td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <HousingStatusPill status={r.status} t={t} />
                     </td>
                     <td className={`${tdCls} text-xs text-muted`}>{formatDate(r.created_at)}</td>

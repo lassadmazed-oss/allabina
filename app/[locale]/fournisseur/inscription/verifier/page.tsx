@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { BrandLogo } from '@/components/Brand'
-import { Banner, Field, Flash, btnGold, inputCls } from '@/components/ui'
+import { Banner, Field, Flash, btnGold } from '@/components/ui'
 import { resendPartnerConfirmAction } from '@/lib/actions/partner-confirm'
 import { companyPhoneHref, companyPhoneLabel } from '@/lib/company'
 import { ltr } from '@/lib/format'
@@ -48,7 +48,7 @@ export default async function VerifyPartnerEmailPage({ params, searchParams }: {
           <form action={resendPartnerConfirmAction} className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
             <input type="hidden" name="locale" value={locale} />
             <Field label={c.resendEmail}>
-              <input id="cf-email" name="email" type="email" dir="ltr" required maxLength={254} autoComplete="email" className={inputCls} />
+              <input id="cf-email" name="email" type="email" dir="ltr" required maxLength={254} autoComplete="email" className="ui-input" />
             </Field>
             <button type="submit" className={`${btnGold} min-h-12 px-6`}>
               {c.resendSubmit}

@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import AmountWords from '@/components/AmountWords'
-import { Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
 import { decideMissionAction, shareMissionDocumentsAction } from '@/lib/actions/missions'
 import { requireStaff } from '@/lib/auth'
 import { sizeLabel } from '@/lib/files'
@@ -168,7 +168,7 @@ export default async function MissionPage({
                   <input type="hidden" name="locale" value={locale} />
                   <input type="hidden" name="ref" value={mission.ref} />
                   <Field label={m.decide.note} optional={t.common.optional}>
-                    <input name="note" maxLength={1000} className={inputCls} />
+                    <input name="note" maxLength={1000} className="ui-input" />
                   </Field>
                   <div className="flex flex-wrap gap-2">
                     {teamCan(mission.status, 'accept') && decide('accept', m.decide.accept, true)}

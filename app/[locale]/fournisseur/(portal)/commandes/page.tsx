@@ -1,7 +1,7 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { OrderStatusPill } from '@/components/gestion'
-import { Card, Empty, PageHeader, tdCls, thCls } from '@/components/ui'
+import { Card, Empty, PageHeader, tdCls } from '@/components/ui'
 import { requireSupplier } from '@/lib/auth'
 import { formatDate, formatMoney, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -29,22 +29,22 @@ export default async function SupplierOrdersPage({ params }: { params: Promise<{
             <table>
               <thead>
                 <tr>
-                  <th className={thCls}>{t.portal.orderOne}</th>
-                  <th className={thCls}>{t.common.status}</th>
-                  <th className={thCls}>{t.portal.sentOn}</th>
-                  <th className={thCls}>{t.portal.expectedOn}</th>
-                  <th className={thCls}>{t.purchases.amountTTC}</th>
+                  <th className="ui-th">{t.portal.orderOne}</th>
+                  <th className="ui-th">{t.common.status}</th>
+                  <th className="ui-th">{t.portal.sentOn}</th>
+                  <th className="ui-th">{t.portal.expectedOn}</th>
+                  <th className="ui-th">{t.purchases.amountTTC}</th>
                 </tr>
               </thead>
               <tbody>
                 {orders.map((o) => (
                   <tr key={o.id}>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <Link href={`/${locale}/fournisseur/commandes/${o.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
                         {ltr(o.ref)}
                       </Link>
                     </td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <OrderStatusPill status={o.status} t={t} />
                     </td>
                     <td className={`${tdCls} text-muted`}>{formatDate(o.sent_at)}</td>

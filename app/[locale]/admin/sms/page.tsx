@@ -1,4 +1,4 @@
-import { Banner, Card, Empty, Field, Flash, PageHeader, btnPrimary, inputCls, tdCls, thCls } from '@/components/ui'
+import { Banner, Card, Empty, Field, Flash, PageHeader, btnPrimary, inputCls, tdCls } from '@/components/ui'
 import { saveSmsSettingsAction } from '@/lib/actions/phone-code'
 import { requireStaff } from '@/lib/auth'
 import { displayPhone } from '@/lib/citizens'
@@ -73,7 +73,7 @@ export default async function SmsPage({ params, searchParams }: { params: Promis
               </span>
             </label>
             <Field label={s.sender} hint={s.senderHint}>
-              <input id="sms-sender" name="sender" dir="ltr" required minLength={3} maxLength={11} pattern="[A-Za-z0-9 ]{3,11}" defaultValue={settings.sender} className={inputCls} />
+              <input id="sms-sender" name="sender" dir="ltr" required minLength={3} maxLength={11} pattern="[A-Za-z0-9 ]{3,11}" defaultValue={settings.sender} className="ui-input" />
             </Field>
             {numberField('code_ttl_minutes', s.ttl, s.ttlHint, 2, 60)}
             {numberField('per_phone_hour', s.perPhoneHour, s.perPhoneHint, 1, 20)}
@@ -123,11 +123,11 @@ export default async function SmsPage({ params, searchParams }: { params: Promis
               <table id="sms-log" className="w-full text-sm">
                 <thead>
                   <tr>
-                    <th className={thCls}>{s.logWhen}</th>
-                    <th className={thCls}>{s.phone}</th>
-                    <th className={thCls}>{s.logStatus}</th>
-                    <th className={thCls}>{s.sender}</th>
-                    <th className={thCls}>{s.logNote}</th>
+                    <th className="ui-th">{s.logWhen}</th>
+                    <th className="ui-th">{s.phone}</th>
+                    <th className="ui-th">{s.logStatus}</th>
+                    <th className="ui-th">{s.sender}</th>
+                    <th className="ui-th">{s.logNote}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -135,7 +135,7 @@ export default async function SmsPage({ params, searchParams }: { params: Promis
                     <tr key={row.id}>
                       <td className={`${tdCls} text-muted`}>{formatDate(row.created_at)}</td>
                       <td className={`${tdCls} num`}>{ltr(displayPhone(row.phone))}</td>
-                      <td className={tdCls}>{(s.statuses as Record<string, string>)[row.status] ?? row.status}</td>
+                      <td className="ui-td">{(s.statuses as Record<string, string>)[row.status] ?? row.status}</td>
                       <td className={`${tdCls} text-muted`}>{row.sender ?? ''}</td>
                       <td className={`${tdCls} text-xs text-muted`}>{row.status === 'failed' ? (row.error ?? '') : ''}</td>
                     </tr>

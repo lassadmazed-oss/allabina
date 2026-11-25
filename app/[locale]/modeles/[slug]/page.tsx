@@ -7,18 +7,16 @@ import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
 import { getSession } from '@/lib/auth'
 import { formatMoney, formatPercentDrop, formatQuantity } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getPublishedModel } from '@/lib/model-queries'
 import { MODEL_SLUG } from '@/lib/models'
-import { getVisibleByIds } from '@/lib/partner-queries'
 import { partnerSlug } from '@/lib/partners'
 import { getSimulatorConfig, readyStages, runSimulation } from '@/lib/simulator-data'
-import { publicMethods } from '@/lib/public-cache'
 import { fileImage } from '@/lib/file-image'
+import { publicMethods, publicModel, publicVisibleByIds } from '@/lib/public-cache'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale: rawLocale, slug } = await params
   const locale = toLocale(rawLocale)
-  const model = MODEL_SLUG.test(slug) ? await getPublishedModel(slug) : null
+  const model = MODEL_SLUG.test(slug) ? await publicModel(slug) : null
   return { title: model ? (locale === 'fr' ? model.title_fr : model.title_ar) : getDict(locale).models.title }
 }
 
@@ -39,10 +37,15 @@ export default async function ModelPage({
   const locale = toLocale(rawLocale)
   const t = getDict(locale)
   if (!MODEL_SLUG.test(slug)) notFound()
-  const [session, model, config] = await Promise.all([getSession(), getPublishedModel(slug), getSimulatorConfig()])
+  // السرعة (25/11): النموذج والإعدادات والطرق مع بعضهم، وصاحب التصميم والتقدير مع بعضهم — كانت خمس رحلات متتابعة
+  const [session, model, config, methods] = await Promise.all([getSession(), publicModel(slug), getSimulatorConfig(), publicMethods()])
   if (!model) notFound()
-  // صاحب التصميم: اسمه يُعرض دائماً (التصميم تصميمه)؛ صفحته وشعاره متى كان ظاهراً في الدليل
-  const author = model.architect_id ? ((await getVisibleByIds([model.architect_id])).get(model.architect_id) ?? null) : null
+  const [author, run] = await Promise.all([
+    // صاحب التصميم: اسمه يُعرض دائماً (التصميم تصميمه)؛ صفحته وشعاره متى كان ظاهراً في الدليل
+    model.architect_id ? publicVisibleByIds([model.architect_id]).then((m) => m.get(model.architect_id as string) ?? null) : Promise.resolve(null),
+    // التقدير الاسترشادي: نفس حساب المحاكي — المرحلتان المعروضتان لهذا النموذج، كلٌّ شاملٌ اليد العاملة
+    config.settings.published ? runSimulation({ type: model.housing_type, stage: '', area: model.area_m2, floors: model.floors, choices: {}, method: sp.methode }) : Promise.resolve(null),
+  ])
 
   const title = locale === 'fr' ? model.title_fr : model.title_ar
   const summary = locale === 'fr' ? model.summary_fr : model.summary_ar
@@ -53,9 +56,6 @@ export default async function ModelPage({
   const views = rest.filter((i) => i.kind !== 'plan3d' && i.kind !== 'plan2d')
   const kinds = t.models.kinds as Record<string, string>
 
-  // التقدير الاسترشادي: نفس حساب المحاكي — المرحلتان المعروضتان لهذا النموذج، كلٌّ شاملٌ اليد العاملة
-  const methods = await publicMethods()
-  const run = config.settings.published ? await runSimulation({ type: model.housing_type, stage: '', area: model.area_m2, floors: model.floors, choices: {}, method: sp.methode }) : null
   const usedMethod = run?.ok ? run.method : null
   const ready = readyStages(config, config.settings.published)
   const estimates = run?.ok ? run.result.stages.filter((x) => ready.includes(x.stage)) : []

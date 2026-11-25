@@ -1,6 +1,6 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
-import { Card, Empty, Flash, PageHeader, Pill, tdCls, thCls, type Tone } from '@/components/ui'
+import { Card, Empty, Flash, PageHeader, Pill, tdCls, type Tone } from '@/components/ui'
 import { requireSupplier } from '@/lib/auth'
 import { formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -45,12 +45,12 @@ export default async function SupplierRfqsPage({
             <table>
               <thead>
                 <tr>
-                  <th className={thCls}>{t.portal.rfqOne}</th>
-                  <th className={thCls}>{t.common.status}</th>
-                  <th className={thCls}>{t.portal.deliveryTo}</th>
-                  <th className={thCls}>{t.portal.neededBy}</th>
-                  <th className={thCls}>{t.portal.itemsCount}</th>
-                  <th className={thCls}>{t.portal.quoteTitle}</th>
+                  <th className="ui-th">{t.portal.rfqOne}</th>
+                  <th className="ui-th">{t.common.status}</th>
+                  <th className="ui-th">{t.portal.deliveryTo}</th>
+                  <th className="ui-th">{t.portal.neededBy}</th>
+                  <th className="ui-th">{t.portal.itemsCount}</th>
+                  <th className="ui-th">{t.portal.quoteTitle}</th>
                 </tr>
               </thead>
               <tbody>
@@ -58,19 +58,19 @@ export default async function SupplierRfqsPage({
                   const open = isRfqOpen(r.status)
                   return (
                     <tr key={r.id}>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         <Link href={`${base}/${r.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
                           {ltr(r.ref)}
                         </Link>
                         <span className="block text-xs text-faint">{formatDate(r.submitted_at)}</span>
                       </td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         <Pill tone={open ? 'amber' : 'gray'}>{open ? t.portal.rfqStateOpen : t.portal.rfqStateClosed}</Pill>
                       </td>
                       <td className={`${tdCls} text-muted`}>{r.governorate_code ? nameOf(locale, governorates.find((g) => g.code === r.governorate_code)) : '—'}</td>
                       <td className={`${tdCls} text-muted`}>{formatDate(r.needed_by)}</td>
                       <td className={`${tdCls} num`}>{formatNumber(r.items)}</td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         {r.quote ? (
                           <span className="flex flex-wrap items-center gap-2">
                             <Pill tone={QUOTE_TONE[r.quote.status] ?? 'gray'}>{(t.portal.quoteStatus as Record<string, string>)[r.quote.status] ?? r.quote.status}</Pill>

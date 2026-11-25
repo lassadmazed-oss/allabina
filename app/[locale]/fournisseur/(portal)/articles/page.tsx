@@ -1,6 +1,6 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
-import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
+import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, tdCls } from '@/components/ui'
 import { saveArticleAction, setArticleArchivedAction } from '@/lib/actions/articles'
 import { requireSupplier } from '@/lib/auth'
 import { coversOf, getChoiceCategories, getMyArticles } from '@/lib/choice-queries'
@@ -59,11 +59,11 @@ export default async function MyArticlesPage({
             <table id="my-articles">
               <thead>
                 <tr>
-                  <th className={thCls}>{c.name}</th>
-                  <th className={thCls}>{c.category}</th>
-                  <th className={thCls}>{c.price}</th>
-                  <th className={thCls}>{t.common.status}</th>
-                  <th className={thCls}></th>
+                  <th className="ui-th">{c.name}</th>
+                  <th className="ui-th">{c.category}</th>
+                  <th className="ui-th">{c.price}</th>
+                  <th className="ui-th">{t.common.status}</th>
+                  <th className="ui-th"></th>
                 </tr>
               </thead>
               <tbody>
@@ -71,7 +71,7 @@ export default async function MyArticlesPage({
                   const cat = category(a.category_code)
                   return (
                     <tr key={a.id} className={a.status === 'archived' ? 'text-muted' : ''}>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         <span className="flex items-center gap-3">
                           <span className="block h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-surface-2">
                             {covers.get(a.id) && (
@@ -87,12 +87,12 @@ export default async function MyArticlesPage({
                           </span>
                         </span>
                       </td>
-                      <td className={tdCls}>{nameOf(locale, cat)}</td>
+                      <td className="ui-td">{nameOf(locale, cat)}</td>
                       <td className={`${tdCls} num`}>
                         {formatMoney(a.price, locale)} <span className="text-xs text-muted">{cat ? c.unit[cat.quantity_mode] : ''}</span>
                         <AmountWords amount={a.price} locale={locale} />
                       </td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         <Pill tone={tone[a.status]}>{c.statuses[a.status]}</Pill>
                         {a.status === 'refused' && a.refuse_reason && (
                           <span className="mt-1 block text-xs text-bad">
@@ -100,7 +100,7 @@ export default async function MyArticlesPage({
                           </span>
                         )}
                       </td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         <form action={setArticleArchivedAction}>
                           <input type="hidden" name="locale" value={locale} />
                           <input type="hidden" name="id" value={a.id} />
@@ -126,10 +126,10 @@ export default async function MyArticlesPage({
           <form action={saveArticleAction} className="grid gap-3 sm:grid-cols-2">
             <input type="hidden" name="locale" value={locale} />
             <Field label={c.name}>
-              <input id="a-name" name="name" required minLength={2} maxLength={120} className={inputCls} />
+              <input id="a-name" name="name" required minLength={2} maxLength={120} className="ui-input" />
             </Field>
             <Field label={c.category}>
-              <select id="a-category" name="category_code" required defaultValue="" className={inputCls}>
+              <select id="a-category" name="category_code" required defaultValue="" className="ui-input">
                 <option value="" disabled>
                   —
                 </option>
@@ -143,16 +143,16 @@ export default async function MyArticlesPage({
               </select>
             </Field>
             <Field label={c.price} hint={c.priceHint}>
-              <input id="a-price" name="price" inputMode="decimal" dir="ltr" required placeholder="0,000" className={inputCls} />
+              <input id="a-price" name="price" inputMode="decimal" dir="ltr" required placeholder="0,000" className="ui-input" />
             </Field>
             <div className="sm:col-span-2">
               <Field label={c.family} optional={t.common.optional} hint={c.familyHint}>
-                <input id="a-family" name="family" maxLength={60} className={inputCls} />
+                <input id="a-family" name="family" maxLength={60} className="ui-input" />
               </Field>
             </div>
             <div className="sm:col-span-2">
               <Field label={c.description} optional={t.common.optional} hint={c.descriptionHint}>
-                <textarea id="a-description" name="description" rows={3} maxLength={1200} className={inputCls} />
+                <textarea id="a-description" name="description" rows={3} maxLength={1200} className="ui-input" />
               </Field>
             </div>
             <div className="sm:col-span-2">

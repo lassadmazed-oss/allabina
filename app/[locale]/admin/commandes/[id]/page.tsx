@@ -2,7 +2,7 @@ import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { OrderStatusPill, ProjectDocuments } from '@/components/gestion'
-import { Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
+import { Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
 import { cancelPaymentAction, recordInvoiceAction, recordPaymentAction } from '@/lib/actions/expenses'
 import { moveOrderAction, recordDeliveryAction, saveOrderAction, saveOrderItemAction } from '@/lib/actions/purchases'
 import { requireStaff } from '@/lib/auth'
@@ -120,12 +120,12 @@ export default async function PurchaseOrderPage({
           <table>
             <thead>
               <tr>
-                <th className={thCls}>{t.estimates.material}</th>
-                <th className={thCls}>{t.purchases.ordered}</th>
-                <th className={thCls}>{t.estimates.unitPrice}</th>
-                <th className={thCls}>{t.estimates.amount}</th>
-                <th className={thCls}>{t.purchases.received}</th>
-                <th className={thCls}>{t.purchases.invoiced}</th>
+                <th className="ui-th">{t.estimates.material}</th>
+                <th className="ui-th">{t.purchases.ordered}</th>
+                <th className="ui-th">{t.estimates.unitPrice}</th>
+                <th className="ui-th">{t.estimates.amount}</th>
+                <th className="ui-th">{t.purchases.received}</th>
+                <th className="ui-th">{t.purchases.invoiced}</th>
               </tr>
             </thead>
             <tbody>
@@ -133,12 +133,12 @@ export default async function PurchaseOrderPage({
                 const cmp = threeWay(i.quantity, i.received, i.invoiced)
                 return (
                   <tr key={i.id}>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <span className="font-semibold">{nameOf(locale, i.materials)}</span>
                       <span className="block text-xs text-muted">{unitName(i.unit_code)}</span>
                     </td>
                     {draft ? (
-                      <td className={tdCls} colSpan={2}>
+                      <td className="ui-td" colSpan={2}>
                         <form action={saveOrderItemAction} className="flex flex-wrap items-center gap-1.5">
                           <Hidden />
                           <input type="hidden" name="row_id" value={i.id} />
@@ -229,23 +229,23 @@ export default async function PurchaseOrderPage({
           <form action={saveOrderAction} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Hidden />
             <Field label={t.estimates.taxMode}>
-              <select id="o-tax" name="tax_mode" defaultValue={order.tax_mode} className={inputCls}>
+              <select id="o-tax" name="tax_mode" defaultValue={order.tax_mode} className="ui-input">
                 <option value="TTC">{t.prices.taxTTC}</option>
                 <option value="HT">{t.prices.taxHT}</option>
               </select>
             </Field>
             <Field label={t.estimates.vatRate}>
-              <input id="o-vat" name="vat_rate" inputMode="decimal" dir="ltr" required defaultValue={decimal(order.vat_rate)} className={inputCls} />
+              <input id="o-vat" name="vat_rate" inputMode="decimal" dir="ltr" required defaultValue={decimal(order.vat_rate)} className="ui-input" />
             </Field>
             <Field label={t.purchases.expectedDate} optional={t.common.optional}>
-              <input id="o-date" name="expected_date" type="date" dir="ltr" defaultValue={order.expected_date ?? ''} className={inputCls} />
+              <input id="o-date" name="expected_date" type="date" dir="ltr" defaultValue={order.expected_date ?? ''} className="ui-input" />
             </Field>
             <Field label={t.suppliers.paymentTerms} optional={t.common.optional}>
-              <input id="o-terms" name="payment_terms" maxLength={200} defaultValue={order.payment_terms ?? ''} className={inputCls} />
+              <input id="o-terms" name="payment_terms" maxLength={200} defaultValue={order.payment_terms ?? ''} className="ui-input" />
             </Field>
             <div className="sm:col-span-2 lg:col-span-4">
               <Field label={t.projects.notes} optional={t.common.optional}>
-                <input id="o-notes" name="notes" maxLength={500} defaultValue={order.notes ?? ''} className={inputCls} />
+                <input id="o-notes" name="notes" maxLength={500} defaultValue={order.notes ?? ''} className="ui-input" />
               </Field>
             </div>
             <div>
@@ -291,13 +291,13 @@ export default async function PurchaseOrderPage({
               <Hidden />
               <div className="grid gap-3 sm:grid-cols-3">
                 <Field label={t.purchases.receivedOn}>
-                  <input id="d-date" name="received_on" type="date" dir="ltr" required max={todayIso()} defaultValue={todayIso()} className={inputCls} />
+                  <input id="d-date" name="received_on" type="date" dir="ltr" required max={todayIso()} defaultValue={todayIso()} className="ui-input" />
                 </Field>
                 <Field label={t.purchases.deliveryNoteNo} optional={t.common.optional}>
-                  <input id="d-no" name="delivery_note_no" dir="ltr" maxLength={60} className={inputCls} />
+                  <input id="d-no" name="delivery_note_no" dir="ltr" maxLength={60} className="ui-input" />
                 </Field>
                 <Field label={t.common.note} optional={t.common.optional}>
-                  <input id="d-note" name="note" maxLength={300} className={inputCls} />
+                  <input id="d-note" name="note" maxLength={300} className="ui-input" />
                 </Field>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -311,7 +311,7 @@ export default async function PurchaseOrderPage({
                         inputMode="decimal"
                         dir="ltr"
                         defaultValue={decimal(threeWay(i.quantity, i.received, i.invoiced).toReceive)}
-                        className={inputCls}
+                        className="ui-input"
                       />
                     </Field>
                   ))}
@@ -398,13 +398,13 @@ export default async function PurchaseOrderPage({
                         <input type="hidden" name="back" value={here} />
                         <input type="hidden" name="invoice_id" value={v.id} />
                         <Field label={t.purchases.paidOn}>
-                          <input id={`pay-${v.id}-date`} name="paid_on" type="date" dir="ltr" required max={todayIso()} defaultValue={todayIso()} className={inputCls} />
+                          <input id={`pay-${v.id}-date`} name="paid_on" type="date" dir="ltr" required max={todayIso()} defaultValue={todayIso()} className="ui-input" />
                         </Field>
                         <Field label={t.estimates.amount}>
-                          <input id={`pay-${v.id}-amount`} name="amount" inputMode="decimal" dir="ltr" required defaultValue={decimal(remaining)} className={inputCls} />
+                          <input id={`pay-${v.id}-amount`} name="amount" inputMode="decimal" dir="ltr" required defaultValue={decimal(remaining)} className="ui-input" />
                         </Field>
                         <Field label={t.purchases.method}>
-                          <select id={`pay-${v.id}-method`} name="method" defaultValue="virement" className={inputCls}>
+                          <select id={`pay-${v.id}-method`} name="method" defaultValue="virement" className="ui-input">
                             {PAYMENT_METHODS.map((m) => (
                               <option key={m} value={m}>
                                 {t.purchases.methods[m]}
@@ -413,7 +413,7 @@ export default async function PurchaseOrderPage({
                           </select>
                         </Field>
                         <Field label={t.purchases.reference} optional={t.common.optional}>
-                          <input id={`pay-${v.id}-ref`} name="reference" dir="ltr" maxLength={80} className={inputCls} />
+                          <input id={`pay-${v.id}-ref`} name="reference" dir="ltr" maxLength={80} className="ui-input" />
                         </Field>
                         <button type="submit" className={`${btnPrimary} ${btnSmall}`}>
                           {t.purchases.recordPayment}
@@ -433,19 +433,19 @@ export default async function PurchaseOrderPage({
                 <Hidden />
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                   <Field label={t.purchases.invoiceNo}>
-                    <input id="inv-no" name="supplier_invoice_no" dir="ltr" required maxLength={60} className={inputCls} />
+                    <input id="inv-no" name="supplier_invoice_no" dir="ltr" required maxLength={60} className="ui-input" />
                   </Field>
                   <Field label={t.purchases.invoiceDate}>
-                    <input id="inv-date" name="invoice_date" type="date" dir="ltr" required max={todayIso()} defaultValue={todayIso()} className={inputCls} />
+                    <input id="inv-date" name="invoice_date" type="date" dir="ltr" required max={todayIso()} defaultValue={todayIso()} className="ui-input" />
                   </Field>
                   <Field label={t.purchases.dueDate} optional={t.common.optional}>
-                    <input id="inv-due" name="due_date" type="date" dir="ltr" className={inputCls} />
+                    <input id="inv-due" name="due_date" type="date" dir="ltr" className="ui-input" />
                   </Field>
                   <Field label={t.purchases.amountHT} optional={t.common.optional}>
-                    <input id="inv-ht" name="amount_ht" inputMode="decimal" dir="ltr" className={inputCls} />
+                    <input id="inv-ht" name="amount_ht" inputMode="decimal" dir="ltr" className="ui-input" />
                   </Field>
                   <Field label={t.purchases.amountTTC}>
-                    <input id="inv-ttc" name="amount_ttc" inputMode="decimal" dir="ltr" required className={inputCls} />
+                    <input id="inv-ttc" name="amount_ttc" inputMode="decimal" dir="ltr" required className="ui-input" />
                   </Field>
                 </div>
                 <p className="text-xs font-semibold text-ink-soft">{t.purchases.invoiced}</p>
@@ -460,7 +460,7 @@ export default async function PurchaseOrderPage({
                           inputMode="decimal"
                           dir="ltr"
                           defaultValue={decimal(threeWay(i.quantity, i.received, i.invoiced).toInvoice)}
-                          className={inputCls}
+                          className="ui-input"
                         />
                       </Field>
                     ))}

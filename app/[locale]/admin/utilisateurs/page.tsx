@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import TeamOpen, { type FoundAccount } from '@/components/TeamOpen'
-import { Card, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
+import RoleMatrix from '@/components/RoleMatrix'
+import { Card, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, thCls } from '@/components/ui'
 import {
   createStaffAction,
   resetRolePermissionsAction,
@@ -99,9 +100,9 @@ export default async function UsersPage({
           <table>
             <thead>
               <tr>
-                <th className={thCls}>{t.users.fullName}</th>
-                <th className={thCls}>{t.users.roles}</th>
-                <th className={thCls}>{t.common.status}</th>
+                <th className="ui-th">{t.users.fullName}</th>
+                <th className="ui-th">{t.users.roles}</th>
+                <th className="ui-th">{t.common.status}</th>
               </tr>
             </thead>
             <tbody>
@@ -110,7 +111,7 @@ export default async function UsersPage({
                 const self = u.id === session.userId
                 return (
                   <tr key={u.id}>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <span className="font-semibold">{u.full_name}</span>
                       {self && <span className="ms-2 text-xs text-gold">({t.users.you})</span>}
                       {u.email && <span className="block text-xs text-muted">{ltr(u.email)}</span>}
@@ -123,7 +124,7 @@ export default async function UsersPage({
                         {adjusted.has(u.id) && <Pill tone="gold">{t.rights.changed}</Pill>}
                       </span>
                     </td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       {self ? (
                         <span className="flex flex-wrap gap-1.5">
                           {staffRoles
@@ -154,7 +155,7 @@ export default async function UsersPage({
                         </form>
                       )}
                     </td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <div className="flex flex-wrap items-center gap-2">
                         <Pill tone={u.status === 'active' ? 'green' : 'red'}>{u.status === 'active' ? t.common.active : t.suppliers.status.suspended}</Pill>
                         {!self && (
@@ -192,13 +193,13 @@ export default async function UsersPage({
           <input type="hidden" name="locale" value={locale} />
           <div className="grid gap-3 sm:grid-cols-3">
             <Field label={t.users.fullName}>
-              <input id="u-name" name="full_name" required className={inputCls} />
+              <input id="u-name" name="full_name" required className="ui-input" />
             </Field>
             <Field label={t.users.email}>
-              <input id="u-email" name="email" type="email" dir="ltr" required autoComplete="off" className={inputCls} />
+              <input id="u-email" name="email" type="email" dir="ltr" required autoComplete="off" className="ui-input" />
             </Field>
             <Field label={t.users.password} hint={t.users.passwordHint}>
-              <input id="u-password" name="password" type="password" dir="ltr" required minLength={8} autoComplete="new-password" className={inputCls} />
+              <input id="u-password" name="password" type="password" dir="ltr" required minLength={8} autoComplete="new-password" className="ui-input" />
             </Field>
           </div>
           <fieldset>
@@ -228,7 +229,7 @@ export default async function UsersPage({
             <table>
               <thead>
                 <tr>
-                  <th className={thCls} />
+                  <th className="ui-th" />
                   {staffRoles.map((r) => (
                     <th key={r.id} className={`${thCls} text-center`}>
                       {nameOf(locale, r)}
@@ -236,43 +237,15 @@ export default async function UsersPage({
                   ))}
                 </tr>
               </thead>
-              <tbody>
-                {permissions
+              {/* الخانات يرسمها المتصفّح من القائمتين وشكون عندو شنوّا (السرعة، 25/11/2026) — components/RoleMatrix.tsx */}
+              <RoleMatrix
+                roles={staffRoles.map((r) => ({ id: r.id, code: r.code, name: nameOf(locale, r), editable: isEditableRole(r.code) }))}
+                permissions={permissions
                   .filter((p) => p.module !== 'supplier' && !RETIRED_PERMISSIONS.includes(p.code))
-                  .map((p) => (
-                    <tr key={p.code}>
-                      <td className={tdCls}>{label(p)}</td>
-                      {staffRoles.map((r) => {
-                        const granted = r.role_permissions.some((x) => x.permission_code === p.code)
-                        const locked = !isEditableRole(r.code) || (LOCKED_PERMISSIONS as readonly string[]).includes(p.code)
-                        return (
-                          <td key={r.id} className={`${tdCls} text-center`}>
-                            {locked ? (
-                              granted ? (
-                                <span className="font-bold text-ok" title={t.users.locked} aria-label={`${t.common.yes} — ${t.users.locked}`}>
-                                  ✓
-                                </span>
-                              ) : (
-                                <span className="text-line-strong" title={t.users.locked} aria-label={`${t.common.no} — ${t.users.locked}`}>
-                                  ·
-                                </span>
-                              )
-                            ) : (
-                              <input
-                                type="checkbox"
-                                name={`grant:${r.code}`}
-                                value={p.code}
-                                defaultChecked={granted}
-                                aria-label={`${nameOf(locale, r)} — ${label(p)}`}
-                                className="size-4 accent-[#0e3a5b]"
-                              />
-                            )}
-                          </td>
-                        )
-                      })}
-                    </tr>
-                  ))}
-              </tbody>
+                  .map((p) => ({ code: p.code, label: label(p), locked: (LOCKED_PERMISSIONS as readonly string[]).includes(p.code) }))}
+                granted={staffRoles.flatMap((r) => r.role_permissions.map((x) => `${r.code}:${x.permission_code}`))}
+                labels={{ yes: t.common.yes, no: t.common.no, locked: t.users.locked }}
+              />
             </table>
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-2">

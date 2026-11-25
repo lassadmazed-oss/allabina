@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { BudgetAlert, BudgetBar } from '@/components/gestion'
 import Icon, { type IconName } from '@/components/Icon'
-import { Card, Empty, PageHeader, Stat, tdCls, thCls } from '@/components/ui'
+import { Card, Empty, PageHeader, Stat, tdCls } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { formatMoney, formatNumber, ltr } from '@/lib/format'
 import { getOpenProjectsMoney } from '@/lib/gestion'
@@ -225,11 +225,11 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loc
                 <table>
                   <thead>
                     <tr>
-                      <th className={thCls}>{t.estimates.project}</th>
-                      <th className={thCls}>{t.budget.current}</th>
-                      <th className={thCls}>{t.budget.committed}</th>
-                      <th className={thCls}>{t.budget.paid}</th>
-                      <th className={thCls}>{t.dashboard.gap}</th>
+                      <th className="ui-th">{t.estimates.project}</th>
+                      <th className="ui-th">{t.budget.current}</th>
+                      <th className="ui-th">{t.budget.committed}</th>
+                      <th className="ui-th">{t.budget.paid}</th>
+                      <th className="ui-th">{t.dashboard.gap}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -238,7 +238,7 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loc
                       const gap = Math.round((p.totals.finalEstimate - p.totals.current) * 1000) / 1000
                       return (
                         <tr key={p.id}>
-                          <td className={tdCls}>
+                          <td className="ui-td">
                             <span className="flex flex-wrap items-center gap-2">
                               <Link href={`${base}/projets/${p.id}/budget`} className="font-semibold text-brand underline-offset-4 hover:underline">
                                 {p.name}

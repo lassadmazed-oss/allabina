@@ -16,18 +16,16 @@ import { articleSlug } from '@/lib/choices'
 import { displayPhone } from '@/lib/citizens'
 import { formatMoney, formatNumber, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getPublishedModelsOf } from '@/lib/model-queries'
 import { taglineOf } from '@/lib/partner-profile'
-import { getVisiblePartner } from '@/lib/partner-queries'
 import { LOAN_YEARS, leadKindOf, partnerSlug, refFromSlug } from '@/lib/partners'
 import { readBasket } from '@/lib/visitor-basket'
 import Turnstile from '@/components/Turnstile'
-import { publicCatalogue, publicChoiceCategories, publicGovernorates, publicPartnerMeta } from '@/lib/public-cache'
 import { fileImage } from '@/lib/file-image'
+import { publicCatalogue, publicChoiceCategories, publicGovernorates, publicModelsOf, publicPartner, publicPartnerMeta } from '@/lib/public-cache'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; ref: string }> }) {
   const { locale, ref } = await params
-  const partner = refFromSlug(ref) ? await getVisiblePartner(refFromSlug(ref) as string) : null
+  const partner = refFromSlug(ref) ? await publicPartner(refFromSlug(ref) as string) : null
   return { title: partner?.company_name ?? getDict(toLocale(locale)).partners.title }
 }
 
@@ -61,21 +59,22 @@ export default async function PartnerPage({
   const ref = refFromSlug(slug)
   if (!ref) notFound()
 
-  const [session, partner, governorates, categories] = await Promise.all([getSession(), getVisiblePartner(ref), publicGovernorates(), publicChoiceCategories()])
+  const [session, partner, governorates, categories] = await Promise.all([getSession(), publicPartner(ref), publicGovernorates(), publicChoiceCategories()])
   if (!partner) notFound()
   const isCitizen = session?.kind === 'citizen' && !!session.citizenId
   // الاختيار من الكاتالوج: الحريف في لوحته، والزائر في بانيه (23/11/2026). غيرهما لا يختار
   const canPick = isCitizen || !session
   const kind = leadKindOf(partner.trade)
   const isArchitect = partner.trade === 'architecte'
-  const [catalogue, designs, mine, draft] = await Promise.all([
+  const [catalogue, designs, mine, draft, meta] = await Promise.all([
     publicCatalogue(undefined, partner.supplier_id),
-    isArchitect ? getPublishedModelsOf(partner.supplier_id) : Promise.resolve([]),
+    isArchitect ? publicModelsOf(partner.supplier_id) : Promise.resolve([]),
     isCitizen ? chosenIds(session.citizenId as string) : session ? Promise.resolve(new Set<string>()) : readBasket().then((ids) => new Set(ids)),
     isCitizen && isArchitect ? getMyDraft(session.citizenId as string) : Promise.resolve(null),
+    publicPartnerMeta([partner.supplier_id]),
   ])
   const articles = catalogue.slice(0, partner.max_articles)
-  const verified = (await publicPartnerMeta([partner.supplier_id])).get(partner.supplier_id)?.verified ?? false
+  const verified = meta.get(partner.supplier_id)?.verified ?? false
   const zoneOf = (code: string | null) => {
     const name = nameOf(locale, governorates.find((g) => g.code === code))
     return name === '—' ? '' : name
@@ -416,10 +415,10 @@ export default async function PartnerPage({
                   </p>
                 )}
                 <Field label={t.citizens.fullName}>
-                  <input id="lead-name" name="full_name" required minLength={2} maxLength={120} autoComplete="name" defaultValue={session?.kind === 'citizen' ? session.fullName : ''} className={inputCls} />
+                  <input id="lead-name" name="full_name" required minLength={2} maxLength={120} autoComplete="name" defaultValue={session?.kind === 'citizen' ? session.fullName : ''} className="ui-input" />
                 </Field>
                 <Field label={t.citizens.phone} hint={t.citizens.phoneHint}>
-                  <input id="lead-phone" name="phone" type="tel" dir="ltr" required inputMode="numeric" autoComplete="tel" className={inputCls} />
+                  <input id="lead-phone" name="phone" type="tel" dir="ltr" required inputMode="numeric" autoComplete="tel" className="ui-input" />
                 </Field>
                 {kind === 'financing' && (
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
@@ -438,7 +437,7 @@ export default async function PartnerPage({
                   </div>
                 )}
                 <Field label={p.message} optional={t.common.optional}>
-                  <textarea id="lead-message" name="message" rows={3} maxLength={600} className={inputCls} />
+                  <textarea id="lead-message" name="message" rows={3} maxLength={600} className="ui-input" />
                 </Field>
                 <button type="submit" className={btnPrimary}>
                   {kind === 'consultation' ? t.archi.consultSend : kind === 'financing' ? t.bank.send : t.cat.quoteSend}

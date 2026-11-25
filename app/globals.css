@@ -164,6 +164,21 @@ h1, h2, h3, .display {
   }
 }
 
+/* السرعة (25/11/2026): الأنماط اللي تتعاود في كلّ خانة جدول وكلّ حقل — اسم قصير هنا مرّة وحدة، عوض نفس
+   الكلمات الطويلة في كلّ خانة (كانت قرابة نصّ الصفحات الثقيلة، وتتعاود مرّة ثانية في معطيات الصفحة). نفس الشكل
+   بالضبط (@apply). في طبقة components: أيّ نمط مكتوب حذاها (text-center، w-28…) يغلبها. components/ui.tsx */
+@layer components {
+  .ui-th {
+    @apply border-b border-line-strong px-3 py-2 text-start text-xs font-semibold whitespace-nowrap text-muted;
+  }
+  .ui-td {
+    @apply border-b border-line px-3 py-2.5 align-top text-sm;
+  }
+  .ui-input {
+    @apply w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink transition placeholder:text-faint focus:border-brand focus:outline-none;
+  }
+}
+
 /* شبكة بلا أعمدة مكتوبة = عمود واحد لا يتمدّد مع محتواه. بدونها العمود يأخذ عرض أطول سطر لا ينكسر
    (اسم مقصوص بـ`truncate`، رقم طويل) ويدفع الصفحة كلّها جانباً على الهاتف — وُجد في الصفحة الأولى
    بالفرنسية. في طبقة `base`: أيّ `grid-cols-*` مكتوب يغلبها. */
@@ -1251,4 +1266,12 @@ a.ad-chip:hover {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+}
+
+/* «حفظ» تبعث (components/NavProgress.tsx، السرعة 25/11/2026): الزرّ يضعف وما يتضغطش مرّة ثانية حتّى يجي الجواب.
+   برّا الطبقات عمداً: يغلب أيّ نمط على الزرّ (opacity، hover…) طول الإرسال برك. */
+[data-pending='true'] {
+  opacity: 0.6;
+  cursor: progress;
+  pointer-events: none;
 }

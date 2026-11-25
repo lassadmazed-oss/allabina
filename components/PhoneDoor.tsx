@@ -23,13 +23,13 @@ export default function PhoneDoor({ locale, t, next, idPrefix = 'door', submit }
         </label>
       </div>
       <Field label={s.name}>
-        <input id={`${idPrefix}-name`} name="full_name" required minLength={2} maxLength={120} autoComplete="name" className={inputCls} />
+        <input id={`${idPrefix}-name`} name="full_name" required minLength={2} maxLength={120} autoComplete="name" className="ui-input" />
       </Field>
       <Field label={s.phone} hint={s.phoneHint}>
         <input id={`${idPrefix}-phone`} name="phone" type="tel" inputMode="numeric" dir="ltr" required autoComplete="tel-national" className={`${inputCls} num`} />
       </Field>
       <Field label={s.email} hint={s.emailHint} optional={t.common.optional}>
-        <input id={`${idPrefix}-email`} name="email" type="email" dir="ltr" maxLength={254} autoComplete="email" className={inputCls} />
+        <input id={`${idPrefix}-email`} name="email" type="email" dir="ltr" maxLength={254} autoComplete="email" className="ui-input" />
       </Field>
       <button id={`${idPrefix}-submit`} type="submit" className={`${btnGold} min-h-12 w-full text-base`}>
         {submit ?? s.sendCode}

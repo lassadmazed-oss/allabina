@@ -201,7 +201,9 @@ describe('العرض الحقيقي: حضائر بُنيت بالطريقة، ف
     expect(fn).toContain(".eq('construction_method', methodCode)")
     expect(fn).toContain(".eq('status', 'published')")
     const page = read('app/[locale]/methodes/[code]/page.tsx')
-    expect(page).toContain('getStoriesByMethod(code)')
+    // من حافظة الواجهة (السرعة، 25/11/2026)، اللي تقرا getStoriesByMethod نفسها
+    expect(page).toContain('publicStoriesByMethod(code)')
+    expect(read('lib/public-cache.ts')).toContain("kept('stories-by-method', (code: string) => getStoriesByMethod(code))")
     expect(page).toContain('{b.storiesEmpty}')
     for (const dict of [ar, fr]) expect(dict.build.storiesTitle).toBeTruthy()
   })

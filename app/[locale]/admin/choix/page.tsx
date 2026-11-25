@@ -1,6 +1,6 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
-import { Card, Empty, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
+import { Card, Empty, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
 import { decideArticleAction, saveChoiceCategoryAction } from '@/lib/actions/articles'
 import { requireStaff } from '@/lib/auth'
 import { coversOf, getArticlesToDecide, getChoiceCategories } from '@/lib/choice-queries'
@@ -116,13 +116,13 @@ export default async function ChoicesAdminPage({
             <table>
               <thead>
                 <tr>
-                  <th className={thCls}>{t.categories.nameAr}</th>
-                  <th className={thCls}>{t.categories.nameFr}</th>
-                  <th className={thCls}>{c.mode}</th>
-                  <th className={thCls}>{c.areaFactor}</th>
-                  <th className={thCls}>{c.perHundred}</th>
-                  <th className={thCls}>{t.common.active}</th>
-                  <th className={thCls}></th>
+                  <th className="ui-th">{t.categories.nameAr}</th>
+                  <th className="ui-th">{t.categories.nameFr}</th>
+                  <th className="ui-th">{c.mode}</th>
+                  <th className="ui-th">{c.areaFactor}</th>
+                  <th className="ui-th">{c.perHundred}</th>
+                  <th className="ui-th">{t.common.active}</th>
+                  <th className="ui-th"></th>
                 </tr>
               </thead>
               <tbody>
@@ -130,35 +130,35 @@ export default async function ChoicesAdminPage({
                   const form = `cat-${x.code}`
                   return (
                     <tr key={x.code}>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         <form id={form} action={saveChoiceCategoryAction}>
                           <input type="hidden" name="locale" value={locale} />
                           <input type="hidden" name="code" value={x.code} />
                         </form>
                         <input form={form} name="name_ar" required defaultValue={x.name_ar} aria-label={t.categories.nameAr} disabled={!canManage} className={`${inputCls} min-w-28`} />
                       </td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         <input form={form} name="name_fr" dir="ltr" required defaultValue={x.name_fr} aria-label={t.categories.nameFr} disabled={!canManage} className={`${inputCls} min-w-28`} />
                       </td>
                       <td className={`${tdCls} text-muted`}>{c.unit[x.quantity_mode]}</td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         {x.quantity_mode === 'area' ? (
                           <input form={form} name="area_factor" inputMode="decimal" dir="ltr" defaultValue={decimal(x.area_factor)} aria-label={c.areaFactor} disabled={!canManage} className={`${inputCls} w-24`} />
                         ) : (
                           <input form={form} type="hidden" name="area_factor" value={decimal(x.area_factor)} />
                         )}
                       </td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         {x.quantity_mode === 'count' ? (
                           <input form={form} name="count_per_100m2" inputMode="decimal" dir="ltr" defaultValue={decimal(x.count_per_100m2)} aria-label={c.perHundred} disabled={!canManage} className={`${inputCls} w-24`} />
                         ) : (
                           <input form={form} type="hidden" name="count_per_100m2" value={decimal(x.count_per_100m2)} />
                         )}
                       </td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         <input form={form} type="checkbox" name="is_active" defaultChecked={x.is_active} aria-label={t.common.active} disabled={!canManage} className="accent-brand" />
                       </td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         {canManage && (
                           <button form={form} type="submit" className={`${btnPrimary} ${btnSmall}`}>
                             {t.common.save}

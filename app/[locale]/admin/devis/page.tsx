@@ -1,7 +1,7 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { EstimateStatusPill } from '@/components/status'
-import { Card, Empty, Field, Flash, PageHeader, btnGhost, inputCls, tdCls, thCls } from '@/components/ui'
+import { Card, Empty, Field, Flash, PageHeader, btnGhost, inputCls, tdCls } from '@/components/ui'
 import { saveEstimateSettingsAction } from '@/lib/actions/estimates'
 import { requireStaff } from '@/lib/auth'
 import { ESTIMATE_STATUSES } from '@/lib/estimate-rules'
@@ -93,8 +93,8 @@ export default async function EstimatesPage({
 
       <Card className="mb-4">
         <form className="grid gap-3 @lg:grid-cols-[1fr_14rem_auto]">
-          <input id="f-q" name="q" defaultValue={q} placeholder={t.common.search} className={inputCls} />
-          <select id="f-status" name="status" defaultValue={status} aria-label={t.common.status} className={inputCls}>
+          <input id="f-q" name="q" defaultValue={q} placeholder={t.common.search} className="ui-input" />
+          <select id="f-status" name="status" defaultValue={status} aria-label={t.common.status} className="ui-input">
             <option value="">{t.estimates.anyStatus}</option>
             {ESTIMATE_STATUSES.map((s) => (
               <option key={s} value={s}>
@@ -116,30 +116,30 @@ export default async function EstimatesPage({
             <table>
               <thead>
                 <tr>
-                  <th className={thCls}>{t.estimates.ref}</th>
-                  <th className={thCls}>{t.projects.estimateTitle}</th>
-                  <th className={thCls}>{t.estimates.project}</th>
-                  <th className={thCls}>{t.common.status}</th>
-                  <th className={thCls}>{t.estimates.grandTotal}</th>
-                  <th className={thCls}>{t.common.date}</th>
+                  <th className="ui-th">{t.estimates.ref}</th>
+                  <th className="ui-th">{t.projects.estimateTitle}</th>
+                  <th className="ui-th">{t.estimates.project}</th>
+                  <th className="ui-th">{t.common.status}</th>
+                  <th className="ui-th">{t.estimates.grandTotal}</th>
+                  <th className="ui-th">{t.common.date}</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((v) => (
                   <tr key={v.id}>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <Link href={`${base}/devis/${v.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
                         {ltr(`${v.ref} · v${v.version_no}`)}
                       </Link>
                     </td>
-                    <td className={tdCls}>{v.title}</td>
-                    <td className={tdCls}>
+                    <td className="ui-td">{v.title}</td>
+                    <td className="ui-td">
                       <Link href={`${base}/projets/${v.project_id}`} className="text-brand underline-offset-4 hover:underline">
                         {v.project_name}
                       </Link>
                       <span className="block text-xs text-faint">{ltr(v.project_ref)}</span>
                     </td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <EstimateStatusPill status={v.status} t={t} />
                     </td>
                     <td className={`${tdCls} num`}>

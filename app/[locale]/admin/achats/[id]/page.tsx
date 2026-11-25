@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ProjectDocuments, RequestStatusPill } from '@/components/gestion'
 import { PriceTag } from '@/components/price'
-import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
+import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, tdCls } from '@/components/ui'
 import {
   addRequestItemAction,
   createOrderAction,
@@ -260,7 +260,7 @@ export default async function PurchaseRequestPage({
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="request_id" value={id} />
             <Field label={t.estimates.decisionNote} hint={t.prices.decisionNoteHint}>
-              <input id="decide-note" name="note" maxLength={500} className={inputCls} />
+              <input id="decide-note" name="note" maxLength={500} className="ui-input" />
             </Field>
             <button type="submit" name="decision" value="validate" className={`${btnPrimary} sm:mb-6`}>
               {t.purchases.validate}
@@ -279,7 +279,7 @@ export default async function PurchaseRequestPage({
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="request_id" value={id} />
             <Field label={t.purchases.supplier}>
-              <select id="order-supplier" name="supplier_id" required defaultValue="" className={inputCls}>
+              <select id="order-supplier" name="supplier_id" required defaultValue="" className="ui-input">
                 <option value="" disabled>
                   —
                 </option>
@@ -309,11 +309,11 @@ export default async function PurchaseRequestPage({
             <table>
               <thead>
                 <tr>
-                  <th className={thCls}>{t.estimates.material}</th>
-                  <th className={thCls}>{t.estimates.quantity}</th>
-                  <th className={thCls}>{t.materials.referencePrice}</th>
-                  <th className={thCls}>{t.estimates.amount}</th>
-                  {editable && <th className={thCls} />}
+                  <th className="ui-th">{t.estimates.material}</th>
+                  <th className="ui-th">{t.estimates.quantity}</th>
+                  <th className="ui-th">{t.materials.referencePrice}</th>
+                  <th className="ui-th">{t.estimates.amount}</th>
+                  {editable && <th className="ui-th" />}
                 </tr>
               </thead>
               <tbody>
@@ -321,7 +321,7 @@ export default async function PurchaseRequestPage({
                   const price = pricing.byItem.get(i.id)
                   return (
                     <tr key={i.id}>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         <span className="font-semibold">{nameOf(locale, i.materials)}</span>
                         <span className="ms-2 text-xs text-faint">{i.materials ? ltr(i.materials.ref) : ''}</span>
                         {i.note && <span className="block text-xs text-muted">{i.note}</span>}
@@ -344,7 +344,7 @@ export default async function PurchaseRequestPage({
                         {price && <AmountWords amount={price.amount} locale={locale} />}
                       </td>
                       {editable && (
-                        <td className={tdCls}>
+                        <td className="ui-td">
                           <form action={deleteRequestItemAction}>
                             <input type="hidden" name="locale" value={locale} />
                             <input type="hidden" name="request_id" value={id} />
@@ -374,13 +374,13 @@ export default async function PurchaseRequestPage({
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="request_id" value={id} />
               <Field label={t.estimates.material}>
-                <input id="ri-pick" name="material_pick" list="catalogue" required autoComplete="off" placeholder={t.estimates.materialPick} className={inputCls} />
+                <input id="ri-pick" name="material_pick" list="catalogue" required autoComplete="off" placeholder={t.estimates.materialPick} className="ui-input" />
               </Field>
               <Field label={t.estimates.quantity}>
-                <input id="ri-quantity" name="quantity" inputMode="decimal" dir="ltr" required className={inputCls} />
+                <input id="ri-quantity" name="quantity" inputMode="decimal" dir="ltr" required className="ui-input" />
               </Field>
               <Field label={t.estimates.unit}>
-                <select id="ri-unit" name="unit" defaultValue="" className={inputCls}>
+                <select id="ri-unit" name="unit" defaultValue="" className="ui-input">
                   <option value="">{t.estimates.materialUnit}</option>
                   {units
                     .filter((u) => u.is_active)
@@ -441,18 +441,18 @@ export default async function PurchaseRequestPage({
             <table>
               <thead>
                 <tr>
-                  <th className={thCls}>{t.purchases.supplier}</th>
-                  <th className={thCls}>{t.portal.quoteTotal}</th>
-                  <th className={thCls}>{t.purchases.coverage}</th>
-                  <th className={thCls}>{t.purchases.quoteDelivery}</th>
-                  <th className={thCls}>{t.portal.validUntil}</th>
-                  <th className={thCls}>{t.suppliers.paymentTerms}</th>
+                  <th className="ui-th">{t.purchases.supplier}</th>
+                  <th className="ui-th">{t.portal.quoteTotal}</th>
+                  <th className="ui-th">{t.purchases.coverage}</th>
+                  <th className="ui-th">{t.purchases.quoteDelivery}</th>
+                  <th className="ui-th">{t.portal.validUntil}</th>
+                  <th className="ui-th">{t.suppliers.paymentTerms}</th>
                 </tr>
               </thead>
               <tbody>
                 {quoteRows.map(({ supplier, quote, total, covered }) => (
                   <tr key={supplier.id}>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <span className="font-semibold">{supplier.company_name}</span>
                       {quote && <span className="ms-2 text-xs text-faint">{ltr(quote.ref)}</span>}
                       {quote?.status === 'accepted' && (
@@ -508,17 +508,17 @@ export default async function PurchaseRequestPage({
                       <table>
                         <thead>
                           <tr>
-                            <th className={thCls}>{t.purchases.supplier}</th>
-                            <th className={thCls}>{t.prices.amount}</th>
-                            <th className={thCls}>{t.prices.zone}</th>
-                            <th className={thCls}>{t.prices.transport}</th>
-                            <th className={thCls}>{t.suppliers.paymentTerms}</th>
+                            <th className="ui-th">{t.purchases.supplier}</th>
+                            <th className="ui-th">{t.prices.amount}</th>
+                            <th className="ui-th">{t.prices.zone}</th>
+                            <th className="ui-th">{t.prices.transport}</th>
+                            <th className="ui-th">{t.suppliers.paymentTerms}</th>
                           </tr>
                         </thead>
                         <tbody>
                           {mine.map((o) => (
                             <tr key={o.id}>
-                              <td className={tdCls}>
+                              <td className="ui-td">
                                 {o.suppliers?.company_name ?? '—'}
                                 {consulted.has(o.supplier_id) && (
                                   <span className="ms-2">
@@ -526,7 +526,7 @@ export default async function PurchaseRequestPage({
                                   </span>
                                 )}
                               </td>
-                              <td className={tdCls}>
+                              <td className="ui-td">
                                 <PriceTag amount={Number(o.amount)} unit={o.unit_code} tax={o.tax_mode} locale={locale} units={units} />
                               </td>
                               <td className={`${tdCls} text-muted`}>{govName(o.governorate_code)}</td>

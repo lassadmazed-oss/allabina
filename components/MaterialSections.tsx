@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import DocumentLink from '@/components/DocumentLink'
-import { Card, Empty, Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
+import { Card, Empty, Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
 import { deleteSpecAction, saveSpecAction } from '@/lib/actions/catalog'
 import {
   deleteMaterialDocumentAction,
@@ -105,7 +105,7 @@ export function MaterialSpecs({ locale, t, materialId, canManage, specs }: Commo
         defaultValue={spec?.label_ar ?? ''}
         aria-label={t.materials.specLabelAr}
         placeholder={t.materials.specLabelAr}
-        className={inputCls}
+        className="ui-input"
       />
       <input
         id={`${prefix}-fr`}
@@ -116,7 +116,7 @@ export function MaterialSpecs({ locale, t, materialId, canManage, specs }: Commo
         defaultValue={spec?.label_fr ?? ''}
         aria-label={t.materials.specLabelFr}
         placeholder={t.materials.specLabelFr}
-        className={inputCls}
+        className="ui-input"
       />
       <input
         id={`${prefix}-value`}
@@ -128,7 +128,7 @@ export function MaterialSpecs({ locale, t, materialId, canManage, specs }: Commo
         defaultValue={spec?.value ?? ''}
         aria-label={t.materials.specValue}
         placeholder={t.materials.specValue}
-        className={inputCls}
+        className="ui-input"
       />
     </>
   )
@@ -228,7 +228,7 @@ export function MaterialDocuments({ locale, t, materialId, canManage, documents 
         <form action={uploadMaterialDocumentAction} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <Hidden locale={locale} materialId={materialId} />
           <Field label={t.materials.documentTitle} optional={t.common.optional}>
-            <input id="doc-title" name="title" maxLength={120} className={inputCls} />
+            <input id="doc-title" name="title" maxLength={120} className="ui-input" />
           </Field>
           <Field label={t.common.file}>
             <input id="doc-file" type="file" name="file" required accept="application/pdf,image/jpeg,image/png" className={fileCls} />
@@ -373,7 +373,7 @@ export function MaterialConversions({
           <input type="hidden" name="to_unit" value={materialUnit} />
           <span className="num pb-2 text-sm font-semibold">{formatNumber(1)}</span>
           <Field label={t.units.from}>
-            <select id="mconv-from" name="from_unit" required defaultValue="" className={inputCls}>
+            <select id="mconv-from" name="from_unit" required defaultValue="" className="ui-input">
               <option value="" disabled>
                 —
               </option>
@@ -386,7 +386,7 @@ export function MaterialConversions({
           </Field>
           <span className="pb-2 text-sm font-semibold">=</span>
           <Field label={t.units.factor}>
-            <input id="mconv-factor" name="factor" inputMode="decimal" dir="ltr" required placeholder="50" className={inputCls} />
+            <input id="mconv-factor" name="factor" inputMode="decimal" dir="ltr" required placeholder="50" className="ui-input" />
           </Field>
           <span className="pb-2 text-sm font-semibold">{unitName}</span>
           <button type="submit" className={btnPrimary}>
@@ -427,17 +427,17 @@ export function MaterialSuppliers({
           <table>
             <thead>
               <tr>
-                <th className={thCls}>{t.prices.supplier}</th>
-                <th className={thCls}>{t.suppliers.governorate}</th>
-                <th className={thCls}>{t.portal.availability}</th>
-                <th className={thCls}>{t.prices.leadTime}</th>
-                <th className={thCls}>{t.common.status}</th>
+                <th className="ui-th">{t.prices.supplier}</th>
+                <th className="ui-th">{t.suppliers.governorate}</th>
+                <th className="ui-th">{t.portal.availability}</th>
+                <th className="ui-th">{t.prices.leadTime}</th>
+                <th className="ui-th">{t.common.status}</th>
               </tr>
             </thead>
             <tbody>
               {sellers.map((s) => (
                 <tr key={s.supplier_id}>
-                  <td className={tdCls}>
+                  <td className="ui-td">
                     <Link href={`/${locale}/admin/fournisseurs/${s.supplier_id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
                       {s.suppliers?.company_name ?? '—'}
                     </Link>
@@ -446,7 +446,7 @@ export function MaterialSuppliers({
                   <td className={`${tdCls} text-muted`}>{s.suppliers?.governorate_code ? governorateName(s.suppliers.governorate_code) : '—'}</td>
                   <td className={`${tdCls} text-muted`}>{(t.prices.availability as Record<string, string>)[s.availability] ?? s.availability}</td>
                   <td className={`${tdCls} num text-muted`}>{s.lead_time_days !== null ? formatNumber(s.lead_time_days) : '—'}</td>
-                  <td className={tdCls}>
+                  <td className="ui-td">
                     <Pill tone={s.suppliers?.status === 'active' ? 'green' : s.suppliers?.status === 'suspended' ? 'red' : 'amber'}>
                       {(t.suppliers.status as Record<string, string>)[s.suppliers?.status ?? ''] ?? '—'}
                     </Pill>

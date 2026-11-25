@@ -51,7 +51,7 @@ describe('الضغطة تبان فوراً، بلا كلفة على الخادم
 
 describe('صفحة تحلّت من شويّة ترجع فوراً', () => {
   it('Next يحفظ الصفحة 30 ثانية في المتصفّح (كيما Next 14)', () => {
-    expect(read('next.config.mjs')).toContain('staleTimes: { dynamic: 30 },')
+    expect(read('next.config.mjs')).toContain('staleTimes: { dynamic: 30, static: 30 },')
   })
 })
 
@@ -101,14 +101,58 @@ describe('حافظة الواجهة العمومية', () => {
     expect(CACHE).toContain("const KEEP = { tags: [PUBLIC_TAG], revalidate: 300 }")
   })
 
-  it('كلّ عملية تفرّغها: revalidatePath يجي من lib/revalidate.ts، موش من next/cache', () => {
+  it('العمليات تاخو revalidatePath/revalidatePublic من lib/revalidate.ts، موش من next/cache', () => {
     const files = ['app', 'lib', 'components'].flatMap((d) => walk(d)).filter((f) => /\.tsx?$/.test(f))
     const direct = files.filter((f) => !f.endsWith(join('lib', 'revalidate.ts')) && !f.endsWith(join('lib', 'public-cache.ts')) && /from 'next\/cache'/.test(read(f)))
     expect(direct).toEqual([])
-    const users = files.filter((f) => read(f).includes("import { revalidatePath } from '@/lib/revalidate'"))
+    const users = files.filter((f) => /import \{ [^}]*revalidate(Path|Public)[^}]* \} from '@\/lib\/revalidate'/.test(read(f)))
     expect(users.length).toBeGreaterThan(30)
+  })
+
+  it('«حفظ» يرسم الصفحة مرّة: revalidatePath ما يعمل شيء، والعمليات العمومية وحدها تفرّغ الحافظة', () => {
     const wrapper = read('lib/revalidate.ts')
-    expect(wrapper).toContain('nextRevalidatePath(path, type)\n  revalidateTag(PUBLIC_TAG)')
+    // كلّ صفحات الموقع تترسم في كلّ طلب، وNext ينظّف ذاكرة المتصفّح وحدو بعد كلّ عملية
+    expect(wrapper).toContain("export function revalidatePath(_path: string, _type?: 'layout' | 'page'): void {}")
+    expect(wrapper).toContain('export function revalidatePublic(_path?: string, _type?: \'layout\' | \'page\'): void {\n  revalidateTag(PUBLIC_TAG)\n}')
+    for (const name of ['ads', 'architect-models', 'articles', 'models', 'partners', 'simulator', 'story-media', 'suppliers', 'montage']) {
+      const src = read(`lib/actions/${name}.ts`)
+      expect(src, name).toContain("import { revalidatePublic } from '@/lib/revalidate'")
+      expect(src, name).not.toContain('revalidatePath(')
+    }
+    const sites = read('lib/actions/sites.ts')
+    for (const fn of ['saveStoryAction', 'setStoryMediaAction', 'publishStoryAction', 'removeSiteMediaAction']) {
+      const body = sites.slice(sites.indexOf(`export async function ${fn}(`), sites.indexOf('\n}\n', sites.indexOf(`export async function ${fn}(`)))
+      expect(body, fn).toContain('revalidatePublic(')
+    }
+    const portal = read('lib/actions/portal.ts')
+    const company = portal.slice(portal.indexOf('export async function saveCompanyAction('), portal.indexOf('\n}\n', portal.indexOf('export async function saveCompanyAction(')))
+    expect(company).toContain('revalidatePublic(')
+  })
+
+  it('جواب العملية يتحفظ بعنوانو كامل (x-nextjs-prerender على POST العمليات برك)', () => {
+    const mw = read('middleware.ts')
+    expect(mw).toContain("const action = request.method === 'POST' && request.headers.has('next-action')")
+    expect(mw).toContain("if (action) response.headers.set('x-nextjs-prerender', '1')")
+    // الجلسة تتجدّد زادة في الصفحات العمومية لمن عندو حساب (الزائر بلا حساب ما يدفع شيء)
+    expect(mw).toContain('if (!PROTECTED.test(pathname) && !signedIn) return afterAction(NextResponse.next(), action)')
+  })
+
+  it('صفحات التفصيل العمومية من الحافظة: طريقة، نموذج، شريك، قصّة، قطعة', () => {
+    expect(read('app/[locale]/methodes/[code]/page.tsx')).toContain('publicMethodDetail(code), publicStoriesByMethod(code)')
+    expect(read('app/[locale]/modeles/[slug]/page.tsx')).toContain('publicModel(slug), getSimulatorConfig(), publicMethods()')
+    expect(read('app/[locale]/partenaires/[ref]/page.tsx')).toContain('publicPartner(ref)')
+    expect(read('app/[locale]/realisations/[slug]/page.tsx')).toContain('publicStoryMedia(story.project_id)')
+    expect(read('app/[locale]/choix/[ref]/page.tsx')).toContain('publicArticle(ref), publicAllChoiceCategories(), getSmsSettings()')
+  })
+
+  it('الصفحة تتحضّر قبل الضغطة، و«حفظ» يبان', () => {
+    const bar = read('components/NavProgress.tsx')
+    expect(bar).toContain('router.prefetch(href, { kind: PrefetchKind.FULL })')
+    expect(bar).toContain("document.addEventListener('pointerover', onOver, { passive: true })")
+    expect(bar).toContain("document.addEventListener('touchstart', onTouch, { passive: true })")
+    expect(bar).toContain("button.setAttribute('data-pending', 'true')")
+    expect(bar).toContain("if (headers.has('next-action')) promise.finally(() => window.setTimeout(finish, 400))")
+    expect(read('app/globals.css')).toContain("[data-pending='true'] {")
   })
 
   it('الصفحات العمومية الثقيلة تقرا من الحافظة', () => {
@@ -153,5 +197,44 @@ describe('الصور بالمقاس اللي تتعرض بيه', () => {
     const files = ['app', 'components'].flatMap((d) => walk(d)).filter((f) => f.endsWith('.tsx'))
     const raw = files.filter((f) => /<img[^>]*\ssrc=\{`\/api\/files\//.test(read(f)) || /^\s*src=\{`\/api\/files\//m.test(read(f)))
     expect(raw).toEqual([])
+  })
+})
+
+describe('الأنماط اللي تتعاود: اسم قصير، نفس الشكل (الدفعة الثالثة)', () => {
+  const CSS = read('app/globals.css')
+  const UI = read('components/ui.tsx')
+  const applied = (name: string) => new Set((new RegExp(`\\.${name} \\{\\s*@apply ([^;]+);`).exec(CSS)?.[1] ?? '').split(/\s+/))
+  const constant = (name: string) => {
+    const m = new RegExp(`export const ${name} =\\s*'([^']+)'`).exec(UI)
+    return new Set((m?.[1] ?? '').split(/\s+/))
+  }
+
+  it('ui-td / ui-th / ui-input = نفس أنماط tdCls / thCls / inputCls بالضبط', () => {
+    for (const [cls, name] of [['ui-td', 'tdCls'], ['ui-th', 'thCls'], ['ui-input', 'inputCls']] as const) {
+      const a = applied(cls)
+      const b = constant(name)
+      expect(b.size, name).toBeGreaterThan(4)
+      expect([...a].sort(), cls).toEqual([...b].sort())
+    }
+    // في طبقة components: نمط مكتوب حذاها يغلبها، كيما قبل في أيّ استعمال وحدها
+    expect(CSS).toMatch(/@layer components \{\s*\.ui-th/)
+  })
+
+  it('وحدها تاخو الاسم القصير؛ مع نمط زايد تقعد كيما هي (الترتيب بينهم يقرّر الشكل)', () => {
+    const files = ['app', 'components'].flatMap((d) => walk(d)).filter((f) => f.endsWith('.tsx'))
+    const alone = files.filter((f) => /className=\{(tdCls|thCls|inputCls)\}/.test(read(f)))
+    expect(alone).toEqual([])
+    expect(files.filter((f) => read(f).includes('className="ui-input"')).length).toBeGreaterThan(50)
+  })
+
+  it('مصفوفة صلاحيات الأدوار يرسمها المتصفّح من معطيات قصيرة، بنفس الأسماء', () => {
+    const page = read('app/[locale]/admin/utilisateurs/page.tsx')
+    expect(page).toContain('<RoleMatrix')
+    expect(page).not.toContain('name={`grant:${r.code}`}')
+    const matrix = read('components/RoleMatrix.tsx')
+    expect(matrix).toContain("'use client'")
+    expect(matrix).toContain('name={`grant:${r.code}`}')
+    expect(matrix).toContain('value={p.code}')
+    expect(matrix).toContain('{!r.editable || p.locked ? (')
   })
 })

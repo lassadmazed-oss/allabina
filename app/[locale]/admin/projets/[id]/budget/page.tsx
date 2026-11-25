@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import ExpenseForm from '@/components/ExpenseForm'
 import { BudgetTable, type BudgetTableRow } from '@/components/gestion'
 import { AdvancesCard } from '@/components/SiteDay'
-import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
+import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
 import { adoptBudgetAction, cancelExpenseAction, reviseBudgetAction } from '@/lib/actions/expenses'
 import { requireStaff } from '@/lib/auth'
 import { budgetTotals, taxTotals } from '@/lib/budget'
@@ -142,7 +142,7 @@ export default async function ProjectBudgetPage({
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="project_id" value={id} />
               <Field label={t.estimates.title}>
-                <select id="adopt-version" name="version_id" required defaultValue={versions[0].id} className={inputCls}>
+                <select id="adopt-version" name="version_id" required defaultValue={versions[0].id} className="ui-input">
                   {versions.map((v) => (
                     <option key={v.id} value={v.id}>
                       {`${v.ref} · v${v.version_no} — ${v.title}`}
@@ -170,10 +170,10 @@ export default async function ProjectBudgetPage({
             <table id="budget-tax">
               <thead>
                 <tr>
-                  <th className={thCls}></th>
-                  <th className={thCls}>{t.expenses.colHt}</th>
-                  <th className={thCls}>{t.expenses.colVat}</th>
-                  <th className={thCls}>{t.expenses.colTtc}</th>
+                  <th className="ui-th"></th>
+                  <th className="ui-th">{t.expenses.colHt}</th>
+                  <th className="ui-th">{t.expenses.colVat}</th>
+                  <th className="ui-th">{t.expenses.colTtc}</th>
                 </tr>
               </thead>
               <tbody>
@@ -206,7 +206,7 @@ export default async function ProjectBudgetPage({
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="project_id" value={id} />
             <Field label={t.estimates.lot}>
-              <select id="rev-lot" name="work_category_id" defaultValue="" className={inputCls}>
+              <select id="rev-lot" name="work_category_id" defaultValue="" className="ui-input">
                 <option value="">{t.budget.general}</option>
                 {lots
                   .filter((l) => l.is_active || rows.some((r) => r.work_category_id === l.id))
@@ -218,10 +218,10 @@ export default async function ProjectBudgetPage({
               </select>
             </Field>
             <Field label={t.budget.newAmount}>
-              <input id="rev-amount" name="amount" inputMode="decimal" dir="ltr" required placeholder="0,000" className={inputCls} />
+              <input id="rev-amount" name="amount" inputMode="decimal" dir="ltr" required placeholder="0,000" className="ui-input" />
             </Field>
             <Field label={t.budget.reason}>
-              <input id="rev-reason" name="reason" required minLength={3} maxLength={300} className={inputCls} />
+              <input id="rev-reason" name="reason" required minLength={3} maxLength={300} className="ui-input" />
             </Field>
             <button type="submit" className={btnPrimary}>
               {t.budget.revise}
@@ -236,17 +236,17 @@ export default async function ProjectBudgetPage({
             <table>
               <thead>
                 <tr>
-                  <th className={thCls}>{t.common.date}</th>
-                  <th className={thCls}>{t.estimates.lot}</th>
-                  <th className={thCls}>{t.budget.current}</th>
-                  <th className={thCls}>{t.budget.reason}</th>
+                  <th className="ui-th">{t.common.date}</th>
+                  <th className="ui-th">{t.estimates.lot}</th>
+                  <th className="ui-th">{t.budget.current}</th>
+                  <th className="ui-th">{t.budget.reason}</th>
                 </tr>
               </thead>
               <tbody>
                 {revisions.map((r) => (
                   <tr key={r.id}>
                     <td className={`${tdCls} text-xs`}>{formatDate(r.created_at)}</td>
-                    <td className={tdCls}>{lotName(r.project_budgets?.work_category_id ?? null)}</td>
+                    <td className="ui-td">{lotName(r.project_budgets?.work_category_id ?? null)}</td>
                     <td className={`${tdCls} num`}>
                       <span className="text-muted">{formatMoney(Number(r.previous_amount), locale)}
                       <AmountWords amount={Number(r.previous_amount)} locale={locale} /></span> {locale === 'ar' ? '←' : '→'}{' '}
@@ -277,20 +277,20 @@ export default async function ProjectBudgetPage({
             <table>
               <thead>
                 <tr>
-                  <th className={thCls}>{t.common.date}</th>
-                  <th className={thCls}>{t.expenses.label}</th>
-                  <th className={thCls}>{t.estimates.lot}</th>
-                  <th className={thCls}>{t.expenses.colHt}</th>
-                  <th className={thCls}>{t.expenses.colVat}</th>
-                  <th className={thCls}>{t.expenses.colTtc}</th>
-                  <th className={thCls}>{t.common.status}</th>
+                  <th className="ui-th">{t.common.date}</th>
+                  <th className="ui-th">{t.expenses.label}</th>
+                  <th className="ui-th">{t.estimates.lot}</th>
+                  <th className="ui-th">{t.expenses.colHt}</th>
+                  <th className="ui-th">{t.expenses.colVat}</th>
+                  <th className="ui-th">{t.expenses.colTtc}</th>
+                  <th className="ui-th">{t.common.status}</th>
                 </tr>
               </thead>
               <tbody>
                 {expenses.map((e) => (
                   <tr key={e.id} className={e.cancelled_at ? 'text-muted line-through decoration-bad/40' : ''}>
                     <td className={`${tdCls} text-xs`}>{formatDate(e.expense_date)}</td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <span className="font-semibold">{e.label}</span>
                       <span className="block text-xs text-muted">
                         {ltr(e.ref)} · {(t.expenses.kinds as Record<string, string>)[e.kind] ?? e.kind}

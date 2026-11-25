@@ -81,10 +81,10 @@ export default function AddProspectForm({
         </div>
       )}
       <Field label={w.name}>
-        <input id="np-name" name="company_name" required minLength={2} maxLength={160} defaultValue={v?.company_name ?? ''} className={inputCls} />
+        <input id="np-name" name="company_name" required minLength={2} maxLength={160} defaultValue={v?.company_name ?? ''} className="ui-input" />
       </Field>
       <Field label={w.trade} optional={w.optional}>
-        <select name="trade" defaultValue={v?.trade ?? defaultTrade} className={inputCls}>
+        <select name="trade" defaultValue={v?.trade ?? defaultTrade} className="ui-input">
           <option value="">—</option>
           {trades.map((x) => (
             <option key={x.code} value={x.code}>
@@ -94,16 +94,16 @@ export default function AddProspectForm({
         </select>
       </Field>
       <Field label={w.contactName} optional={w.optional}>
-        <input name="contact_name" maxLength={120} defaultValue={v?.contact_name ?? ''} className={inputCls} />
+        <input name="contact_name" maxLength={120} defaultValue={v?.contact_name ?? ''} className="ui-input" />
       </Field>
       <Field label={w.phone} optional={w.optional}>
         <input id="np-phone" name="phone" inputMode="tel" dir="ltr" defaultValue={v?.phone ?? ''} className={`${inputCls} num`} />
       </Field>
       <Field label={w.email} optional={w.optional}>
-        <input name="email" type="email" dir="ltr" defaultValue={v?.email ?? ''} className={inputCls} />
+        <input name="email" type="email" dir="ltr" defaultValue={v?.email ?? ''} className="ui-input" />
       </Field>
       <Field label={w.governorate} optional={w.optional}>
-        <select name="governorate" defaultValue={v?.governorate ?? ''} className={inputCls}>
+        <select name="governorate" defaultValue={v?.governorate ?? ''} className="ui-input">
           <option value="">—</option>
           {governorates.map((g) => (
             <option key={g.code} value={g.code}>
@@ -113,14 +113,14 @@ export default function AddProspectForm({
         </select>
       </Field>
       <Field label={w.source} optional={w.optional}>
-        <input name="source" maxLength={160} defaultValue={v?.source ?? ''} className={inputCls} />
+        <input name="source" maxLength={160} defaultValue={v?.source ?? ''} className="ui-input" />
       </Field>
       <Field label={w.speciality} optional={w.optional}>
-        <input name="speciality" dir="auto" maxLength={600} defaultValue={v?.speciality ?? ''} className={inputCls} />
+        <input name="speciality" dir="auto" maxLength={600} defaultValue={v?.speciality ?? ''} className="ui-input" />
       </Field>
       <div className="sm:col-span-2">
         <Field label={w.note} optional={w.optional}>
-          <input name="note" maxLength={500} defaultValue={v?.note ?? ''} className={inputCls} />
+          <input name="note" maxLength={500} defaultValue={v?.note ?? ''} className="ui-input" />
         </Field>
       </div>
       <div className="flex flex-wrap gap-2 sm:col-span-2">

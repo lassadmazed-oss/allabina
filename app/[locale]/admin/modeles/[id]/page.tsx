@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import ModelForm from '@/components/ModelForm'
 import { OfferStatusPill } from '@/components/status'
-import { Banner, Card, Empty, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnSmall, inputCls } from '@/components/ui'
+import { Banner, Card, Empty, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnSmall } from '@/components/ui'
 import { deleteModelImageAction, refuseModelProposalAction, setModelStatusAction, uploadModelImageAction } from '@/lib/actions/models'
 import { requireStaff } from '@/lib/auth'
 import { ltr } from '@/lib/format'
@@ -89,7 +89,7 @@ export default async function ModelAdminPage({
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="id" value={id} />
               <Field label={t.archi.refuseReason}>
-                <input id="refuse-reason" name="reason" required minLength={3} maxLength={400} className={inputCls} />
+                <input id="refuse-reason" name="reason" required minLength={3} maxLength={400} className="ui-input" />
               </Field>
               <button type="submit" className={btnDanger}>
                 {t.archi.refuse}
@@ -133,7 +133,7 @@ export default async function ModelAdminPage({
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="model_id" value={id} />
               <Field label={t.models.imageKind}>
-                <select id="mi-kind" name="kind" required defaultValue="exterior" className={inputCls}>
+                <select id="mi-kind" name="kind" required defaultValue="exterior" className="ui-input">
                   {MODEL_IMAGE_KINDS.map((k) => (
                     <option key={k} value={k}>
                       {kinds[k]}

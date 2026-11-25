@@ -2,7 +2,7 @@ import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ClientOfferPill } from '@/components/status'
-import { Banner, Card, Field, Flash, PageHeader, btnGhost, btnGold, inputCls } from '@/components/ui'
+import { Banner, Card, Field, Flash, PageHeader, btnGhost, btnGold } from '@/components/ui'
 import { sendClientOfferAction } from '@/lib/actions/client-offers'
 import { requireStaff } from '@/lib/auth'
 import { versionTotals } from '@/lib/calc'
@@ -133,10 +133,10 @@ export default async function SendOfferPage({
             <input type="hidden" name="version_id" value={id} />
             <input type="hidden" name="request_id" value={request.id} />
             <Field label={o.validUntil} optional={t.common.optional} hint={o.validUntilHint}>
-              <input id="offer-valid" name="valid_until" type="date" dir="ltr" min={todayIso()} className={inputCls} />
+              <input id="offer-valid" name="valid_until" type="date" dir="ltr" min={todayIso()} className="ui-input" />
             </Field>
             <Field label={o.message} optional={t.common.optional} hint={o.messageHint}>
-              <textarea id="offer-message" name="message" rows={3} maxLength={OFFER_TEXT_MAX} className={inputCls} />
+              <textarea id="offer-message" name="message" rows={3} maxLength={OFFER_TEXT_MAX} className="ui-input" />
             </Field>
             <div>
               <button id="offer-send" type="submit" disabled={!validated} className={btnGold}>

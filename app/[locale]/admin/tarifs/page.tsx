@@ -1,5 +1,5 @@
 import AmountWords from '@/components/AmountWords'
-import { Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
+import { Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
 import { saveLaborCategoryAction, setEquipmentRateAction, setLaborRateAction, toggleLaborCategoryAction } from '@/lib/actions/rates'
 import { requireStaff } from '@/lib/auth'
 import { EQUIPMENT_UNITS, LABOR_UNITS } from '@/lib/estimate-rules'
@@ -79,9 +79,9 @@ export default async function RatesPage({
           <table>
             <thead>
               <tr>
-                <th className={thCls}>{t.rates.specialty}</th>
-                <th className={thCls}>{t.rates.rate}</th>
-                {canManage && <th className={thCls}>{t.common.actions}</th>}
+                <th className="ui-th">{t.rates.specialty}</th>
+                <th className="ui-th">{t.rates.rate}</th>
+                {canManage && <th className="ui-th">{t.common.actions}</th>}
               </tr>
             </thead>
             <tbody>
@@ -89,11 +89,11 @@ export default async function RatesPage({
                 const mine = current.filter((r) => r.labor_category_id === c.id)
                 return (
                   <tr key={c.id} className={c.is_active ? '' : 'opacity-55'}>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <span className="font-bold text-brand">{nameOf(locale, c)}</span>
                       <span className="block text-xs text-faint">{locale === 'fr' ? c.name_ar : c.name_fr}</span>
                     </td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       {mine.length === 0 ? (
                         <Pill tone="amber">{t.rates.noRate}</Pill>
                       ) : (
@@ -116,7 +116,7 @@ export default async function RatesPage({
                       )}
                     </td>
                     {canManage && (
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         <form action={toggleLaborCategoryAction}>
                           <input type="hidden" name="locale" value={locale} />
                           <input type="hidden" name="id" value={c.id} />
@@ -138,7 +138,7 @@ export default async function RatesPage({
             <form action={setLaborRateAction} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
               <input type="hidden" name="locale" value={locale} />
               <Field label={t.rates.specialty}>
-                <select id="lr-category" name="labor_category_id" required defaultValue="" className={inputCls}>
+                <select id="lr-category" name="labor_category_id" required defaultValue="" className="ui-input">
                   <option value="" disabled>
                     —
                   </option>
@@ -152,7 +152,7 @@ export default async function RatesPage({
                 </select>
               </Field>
               <Field label={t.rates.unit}>
-                <select id="lr-unit" name="unit" defaultValue="jour" className={inputCls}>
+                <select id="lr-unit" name="unit" defaultValue="jour" className="ui-input">
                   {LABOR_UNITS.map((u) => (
                     <option key={u} value={u}>
                       {unitName(u)}
@@ -161,10 +161,10 @@ export default async function RatesPage({
                 </select>
               </Field>
               <Field label={t.rates.rate}>
-                <input id="lr-amount" name="amount" inputMode="decimal" dir="ltr" required placeholder="0,000" className={inputCls} />
+                <input id="lr-amount" name="amount" inputMode="decimal" dir="ltr" required placeholder="0,000" className="ui-input" />
               </Field>
               <Field label={t.rates.zone}>
-                <select id="lr-gov" name="governorate" defaultValue="" className={inputCls}>
+                <select id="lr-gov" name="governorate" defaultValue="" className="ui-input">
                   <option value="">{t.common.national}</option>
                   {governorates.map((g) => (
                     <option key={g.code} value={g.code}>
@@ -185,10 +185,10 @@ export default async function RatesPage({
               <form action={saveLaborCategoryAction} className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                 <input type="hidden" name="locale" value={locale} />
                 <Field label={t.categories.nameAr}>
-                  <input id="lc-name-ar" name="name_ar" dir="rtl" required className={inputCls} />
+                  <input id="lc-name-ar" name="name_ar" dir="rtl" required className="ui-input" />
                 </Field>
                 <Field label={t.categories.nameFr}>
-                  <input id="lc-name-fr" name="name_fr" dir="ltr" required className={inputCls} />
+                  <input id="lc-name-fr" name="name_fr" dir="ltr" required className="ui-input" />
                 </Field>
                 <button type="submit" className={btnGhost}>
                   {t.common.add}
@@ -245,13 +245,13 @@ export default async function RatesPage({
             <form action={setEquipmentRateAction} className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
               <input type="hidden" name="locale" value={locale} />
               <Field label={t.categories.nameAr}>
-                <input id="eq-name-ar" name="name_ar" dir="rtl" required className={inputCls} />
+                <input id="eq-name-ar" name="name_ar" dir="rtl" required className="ui-input" />
               </Field>
               <Field label={t.categories.nameFr}>
-                <input id="eq-name-fr" name="name_fr" dir="ltr" required className={inputCls} />
+                <input id="eq-name-fr" name="name_fr" dir="ltr" required className="ui-input" />
               </Field>
               <Field label={t.estimates.unit}>
-                <select id="eq-unit" name="unit" defaultValue="jour" className={inputCls}>
+                <select id="eq-unit" name="unit" defaultValue="jour" className="ui-input">
                   {EQUIPMENT_UNITS.map((u) => (
                     <option key={u} value={u}>
                       {unitName(u)}
@@ -260,7 +260,7 @@ export default async function RatesPage({
                 </select>
               </Field>
               <Field label={t.rates.rate}>
-                <input id="eq-amount" name="amount" inputMode="decimal" dir="ltr" required placeholder="0,000" className={inputCls} />
+                <input id="eq-amount" name="amount" inputMode="decimal" dir="ltr" required placeholder="0,000" className="ui-input" />
               </Field>
               <div>
                 <button type="submit" className={btnPrimary}>
@@ -280,34 +280,34 @@ export default async function RatesPage({
             <table>
               <thead>
                 <tr>
-                  <th className={thCls}>{t.rates.specialty}</th>
-                  <th className={thCls}>{t.rates.rate}</th>
-                  <th className={thCls}>{t.rates.zone}</th>
-                  <th className={thCls}>{t.rates.since}</th>
-                  <th className={thCls}>{t.rates.until}</th>
+                  <th className="ui-th">{t.rates.specialty}</th>
+                  <th className="ui-th">{t.rates.rate}</th>
+                  <th className="ui-th">{t.rates.zone}</th>
+                  <th className="ui-th">{t.rates.since}</th>
+                  <th className="ui-th">{t.rates.until}</th>
                 </tr>
               </thead>
               <tbody>
                 {past.map((r) => (
                   <tr key={r.id} className="text-muted">
-                    <td className={tdCls}>{categoryName(r.labor_category_id)}</td>
+                    <td className="ui-td">{categoryName(r.labor_category_id)}</td>
                     <td className={`${tdCls} num`}>
                       {formatMoney(Number(r.amount), locale)} / {unitName(r.unit)}
                       <AmountWords amount={Number(r.amount)} locale={locale} />
                     </td>
-                    <td className={tdCls}>{govName(r.governorate_code)}</td>
+                    <td className="ui-td">{govName(r.governorate_code)}</td>
                     <td className={`${tdCls} text-xs`}>{formatDate(r.valid_from)}</td>
                     <td className={`${tdCls} text-xs`}>{formatDate(r.valid_to)}</td>
                   </tr>
                 ))}
                 {oldEquipment.map((e) => (
                   <tr key={e.id} className="text-muted">
-                    <td className={tdCls}>{nameOf(locale, e)}</td>
+                    <td className="ui-td">{nameOf(locale, e)}</td>
                     <td className={`${tdCls} num`}>
                       {formatMoney(Number(e.amount), locale)} / {unitName(e.unit)}
                       <AmountWords amount={Number(e.amount)} locale={locale} />
                     </td>
-                    <td className={tdCls}>—</td>
+                    <td className="ui-td">—</td>
                     <td className={`${tdCls} text-xs`}>{formatDate(e.valid_from)}</td>
                     <td className={`${tdCls} text-xs`}>{formatDate(e.valid_to)}</td>
                   </tr>

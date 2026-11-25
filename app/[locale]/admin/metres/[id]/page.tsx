@@ -129,10 +129,10 @@ export default async function MetrePage({
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="metre_id" value={metre.id} />
               <Field label={m.titleLabel}>
-                <input id="m-title" name="title" required minLength={2} maxLength={METRE_LIMITS.title} defaultValue={metre.title} className={inputCls} />
+                <input id="m-title" name="title" required minLength={2} maxLength={METRE_LIMITS.title} defaultValue={metre.title} className="ui-input" />
               </Field>
               <Field label={m.kind} hint={m.kindHints[metre.kind as keyof typeof m.kindHints]}>
-                <select id="m-kind" name="kind" defaultValue={metre.kind} className={inputCls}>
+                <select id="m-kind" name="kind" defaultValue={metre.kind} className="ui-input">
                   {METRE_KINDS.map((k) => (
                     <option key={k} value={k}>
                       {m.kinds[k]}
@@ -141,7 +141,7 @@ export default async function MetrePage({
                 </select>
               </Field>
               <Field label={m.plan}>
-                <select id="m-plan" name="plan_document_id" defaultValue={metre.plan_document_id ?? ''} className={inputCls}>
+                <select id="m-plan" name="plan_document_id" defaultValue={metre.plan_document_id ?? ''} className="ui-input">
                   <option value="">{m.noPlan}</option>
                   {plans.map((d) => (
                     <option key={d.id} value={d.id}>
@@ -152,7 +152,7 @@ export default async function MetrePage({
               </Field>
               <div className="sm:col-span-2 lg:col-span-3">
                 <Field label={m.notes} optional={t.common.optional}>
-                  <input id="m-notes" name="notes" maxLength={METRE_LIMITS.notes} defaultValue={metre.notes ?? ''} className={inputCls} />
+                  <input id="m-notes" name="notes" maxLength={METRE_LIMITS.notes} defaultValue={metre.notes ?? ''} className="ui-input" />
                 </Field>
               </div>
               <div>
@@ -178,12 +178,12 @@ export default async function MetrePage({
                   <table>
                     <thead>
                       <tr>
-                        <th className={thCls}>{m.code}</th>
+                        <th className="ui-th">{m.code}</th>
                         <th className={`${thCls} w-full`}>{m.item}</th>
-                        <th className={thCls}>{m.quantity}</th>
-                        <th className={thCls}>{m.detail}</th>
-                        <th className={thCls}>{m.source}</th>
-                        {canEdit && <th className={thCls} />}
+                        <th className="ui-th">{m.quantity}</th>
+                        <th className="ui-th">{m.detail}</th>
+                        <th className="ui-th">{m.source}</th>
+                        {canEdit && <th className="ui-th" />}
                       </tr>
                     </thead>
                     <tbody>
@@ -197,13 +197,13 @@ export default async function MetrePage({
                                 {x.designation}
                                 <span className="ms-1 text-xs text-muted">({units[x.unit] ?? x.unit})</span>
                               </td>
-                              <td className={tdCls} colSpan={4}>
+                              <td className="ui-td" colSpan={4}>
                                 <form className="grid gap-2 @2xl:grid-cols-[7rem_minmax(10rem,1fr)_10rem_auto_auto] sm:items-center">
                                   <input type="hidden" name="locale" value={locale} />
                                   <input type="hidden" name="line_id" value={x.id} />
                                   <input name="quantity" inputMode="decimal" dir="ltr" aria-label={`${m.quantity} — ${x.designation}`} defaultValue={decimal(x.quantity)} className={`${inputCls} num`} />
-                                  <input name="detail" maxLength={METRE_LIMITS.detail} aria-label={`${m.detail} — ${x.designation}`} defaultValue={x.detail ?? ''} dir="auto" className={inputCls} />
-                                  <select name="source" aria-label={`${m.source} — ${x.designation}`} defaultValue={x.source} className={inputCls}>
+                                  <input name="detail" maxLength={METRE_LIMITS.detail} aria-label={`${m.detail} — ${x.designation}`} defaultValue={x.detail ?? ''} dir="auto" className="ui-input" />
+                                  <select name="source" aria-label={`${m.source} — ${x.designation}`} defaultValue={x.source} className="ui-input">
                                     {METRE_SOURCES.map((s) => (
                                       <option key={s} value={s}>
                                         {m.sources[s]}
@@ -222,14 +222,14 @@ export default async function MetrePage({
                           ) : (
                             <tr key={x.id}>
                               <td className={`${tdCls} num text-xs text-muted`}>{x.code ? ltr(x.code) : ''}</td>
-                              <td className={tdCls}>{x.designation}</td>
+                              <td className="ui-td">{x.designation}</td>
                               <td className={`${tdCls} num whitespace-nowrap font-semibold`}>
                                 {formatQuantity(x.quantity)} {units[x.unit] ?? x.unit}
                               </td>
                               <td className={`${tdCls} text-xs text-ink-soft`} dir="auto">
                                 {x.detail ?? ''}
                               </td>
-                              <td className={tdCls}>
+                              <td className="ui-td">
                                 <Pill tone={SOURCE_TONE[x.source as keyof typeof SOURCE_TONE] ?? 'gray'}>{(m.sources as Record<string, string>)[x.source] ?? x.source}</Pill>
                               </td>
                             </tr>
@@ -253,7 +253,7 @@ export default async function MetrePage({
                 <input type="hidden" name="locale" value={locale} />
                 <input type="hidden" name="metre_id" value={metre.id} />
                 <Field label={m.pickItem}>
-                  <select id="add-item" name="work_item_id" required defaultValue="" className={inputCls}>
+                  <select id="add-item" name="work_item_id" required defaultValue="" className="ui-input">
                     <option value="" disabled>
                       —
                     </option>
@@ -276,10 +276,10 @@ export default async function MetrePage({
                     <input id="add-qty" name="quantity" required inputMode="decimal" dir="ltr" className={`${inputCls} num`} />
                   </Field>
                   <Field label={m.detail} optional={t.common.optional}>
-                    <input id="add-detail" name="detail" maxLength={METRE_LIMITS.detail} dir="auto" className={inputCls} />
+                    <input id="add-detail" name="detail" maxLength={METRE_LIMITS.detail} dir="auto" className="ui-input" />
                   </Field>
                   <Field label={m.source}>
-                    <select id="add-source" name="source" defaultValue="mesure" className={inputCls}>
+                    <select id="add-source" name="source" defaultValue="mesure" className="ui-input">
                       {METRE_SOURCES.map((s) => (
                         <option key={s} value={s}>
                           {m.sources[s]}

@@ -2,7 +2,7 @@ import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
 import { notFound } from 'next/navigation'
 import { ClientOfferPill, HousingStatusPill } from '@/components/status'
-import { Banner, Card, Empty, Field, Flash, PageHeader, btnPrimary, inputCls } from '@/components/ui'
+import { Banner, Card, Empty, Field, Flash, PageHeader, btnPrimary } from '@/components/ui'
 import { uploadMyDocumentAction } from '@/lib/actions/citizen-portal'
 import { requireCitizen } from '@/lib/auth'
 import { APPLICATION_DOCUMENT_KINDS, FAMILY_FINANCE_FILE, citizenCanUpload, citizenVisibleHistory, type HistoryRow } from '@/lib/citizens'
@@ -423,7 +423,7 @@ export default async function MyRequestPage({
                 <input type="hidden" name="locale" value={locale} />
                 <input type="hidden" name="request_id" value={id} />
                 <Field label={t.purchases.documentKind}>
-                  <select id="md-kind" name="kind" required defaultValue="identite" className={inputCls}>
+                  <select id="md-kind" name="kind" required defaultValue="identite" className="ui-input">
                     {APPLICATION_DOCUMENT_KINDS.map((k) => (
                       <option key={k} value={k}>
                         {t.requests.documentKinds[k]}
@@ -432,7 +432,7 @@ export default async function MyRequestPage({
                   </select>
                 </Field>
                 <Field label={t.space.docTitle} optional={t.common.optional}>
-                  <input id="md-title" name="title" maxLength={120} className={inputCls} />
+                  <input id="md-title" name="title" maxLength={120} className="ui-input" />
                 </Field>
                 <div className="sm:col-span-2">
                   <Field label={t.common.file}>

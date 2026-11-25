@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Banner, Card, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { Banner, Card, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
 import { removeArticlePhotoAction, saveArticleAction, uploadArticlePhotoAction } from '@/lib/actions/articles'
 import { requireSupplier } from '@/lib/auth'
 import { getArticleMedia, getChoiceCategories, getMyArticle } from '@/lib/choice-queries'
@@ -65,10 +65,10 @@ export default async function MyArticlePage({
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="id" value={article.id} />
             <Field label={c.name}>
-              <input id="a-name" name="name" required minLength={2} maxLength={120} defaultValue={article.name} className={inputCls} />
+              <input id="a-name" name="name" required minLength={2} maxLength={120} defaultValue={article.name} className="ui-input" />
             </Field>
             <Field label={c.category}>
-              <select id="a-category" name="category_code" required defaultValue={article.category_code} className={inputCls}>
+              <select id="a-category" name="category_code" required defaultValue={article.category_code} className="ui-input">
                 {categories
                   .filter((x) => x.is_active || x.code === article.category_code)
                   .map((x) => (
@@ -79,13 +79,13 @@ export default async function MyArticlePage({
               </select>
             </Field>
             <Field label={c.price} hint={c.priceHint}>
-              <input id="a-price" name="price" inputMode="decimal" dir="ltr" required defaultValue={String(article.price).replace('.', ',')} className={inputCls} />
+              <input id="a-price" name="price" inputMode="decimal" dir="ltr" required defaultValue={String(article.price).replace('.', ',')} className="ui-input" />
             </Field>
             <Field label={c.family} optional={t.common.optional} hint={c.familyHint}>
-              <input id="a-family" name="family" maxLength={60} defaultValue={article.family ?? ''} className={inputCls} />
+              <input id="a-family" name="family" maxLength={60} defaultValue={article.family ?? ''} className="ui-input" />
             </Field>
             <Field label={c.description} optional={t.common.optional} hint={c.descriptionHint}>
-              <textarea id="a-description" name="description" rows={5} maxLength={1200} defaultValue={article.description ?? ''} className={inputCls} />
+              <textarea id="a-description" name="description" rows={5} maxLength={1200} defaultValue={article.description ?? ''} className="ui-input" />
             </Field>
             <div>
               <button type="submit" className={btnPrimary}>
@@ -118,7 +118,7 @@ export default async function MyArticlePage({
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="article_id" value={article.id} />
               <Field label={t.partners.addPhoto} hint={t.materials.photosHint}>
-                <input id="a-photo" name="photo" type="file" required accept="image/jpeg,image/png,image/webp" className={inputCls} />
+                <input id="a-photo" name="photo" type="file" required accept="image/jpeg,image/png,image/webp" className="ui-input" />
               </Field>
               <div>
                 <button type="submit" className={btnPrimary}>

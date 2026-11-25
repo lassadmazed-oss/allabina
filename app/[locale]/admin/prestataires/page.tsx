@@ -133,10 +133,10 @@ export default async function ServiceProvidersPage({ params, searchParams }: { p
                       <input name="phone" inputMode="tel" dir="ltr" defaultValue={x.phone ?? ''} placeholder={x.phone ? undefined : p.phoneNone} className={`${inputCls} num`} />
                     </Field>
                     <Field label={p.email}>
-                      <input name="email" type="email" dir="ltr" defaultValue={x.email ?? ''} className={inputCls} />
+                      <input name="email" type="email" dir="ltr" defaultValue={x.email ?? ''} className="ui-input" />
                     </Field>
                     <Field label={p.note}>
-                      <input name="note" maxLength={PROVIDER_LIMITS.note} defaultValue={x.note ?? ''} placeholder={p.notePlaceholder} className={inputCls} />
+                      <input name="note" maxLength={PROVIDER_LIMITS.note} defaultValue={x.note ?? ''} placeholder={p.notePlaceholder} className="ui-input" />
                     </Field>
                     <Field label={t.common.status}>
                       <select name="status" defaultValue={state} className={`${inputCls} w-auto`}>
@@ -170,10 +170,10 @@ export default async function ServiceProvidersPage({ params, searchParams }: { p
             <form action={addProviderAction} className="grid gap-3 sm:grid-cols-2">
               <input type="hidden" name="locale" value={locale} />
               <Field label={p.name}>
-                <input name="name" required minLength={2} maxLength={PROVIDER_LIMITS.name} dir="auto" className={inputCls} />
+                <input name="name" required minLength={2} maxLength={PROVIDER_LIMITS.name} dir="auto" className="ui-input" />
               </Field>
               <Field label={p.kind}>
-                <select name="kind" defaultValue={kind ?? 'labo_sol'} className={inputCls}>
+                <select name="kind" defaultValue={kind ?? 'labo_sol'} className="ui-input">
                   {PROVIDER_KINDS.map((k) => (
                     <option key={k} value={k}>
                       {p.kindOne[k]}
@@ -185,19 +185,19 @@ export default async function ServiceProvidersPage({ params, searchParams }: { p
                 <input name="phone" inputMode="tel" dir="ltr" className={`${inputCls} num`} />
               </Field>
               <Field label={p.email} optional={t.common.optional}>
-                <input name="email" type="email" dir="ltr" className={inputCls} />
+                <input name="email" type="email" dir="ltr" className="ui-input" />
               </Field>
               <Field label={p.speciality} optional={t.common.optional}>
-                <input name="speciality" dir="auto" maxLength={PROVIDER_LIMITS.speciality} className={inputCls} />
+                <input name="speciality" dir="auto" maxLength={PROVIDER_LIMITS.speciality} className="ui-input" />
               </Field>
               <Field label={p.address} optional={t.common.optional}>
-                <input name="address" dir="auto" maxLength={PROVIDER_LIMITS.address} className={inputCls} />
+                <input name="address" dir="auto" maxLength={PROVIDER_LIMITS.address} className="ui-input" />
               </Field>
               <Field label={p.website} optional={t.common.optional}>
-                <input name="website" dir="ltr" maxLength={PROVIDER_LIMITS.website} className={inputCls} />
+                <input name="website" dir="ltr" maxLength={PROVIDER_LIMITS.website} className="ui-input" />
               </Field>
               <Field label={p.note} optional={t.common.optional}>
-                <input name="note" maxLength={PROVIDER_LIMITS.note} className={inputCls} />
+                <input name="note" maxLength={PROVIDER_LIMITS.note} className="ui-input" />
               </Field>
               <div className="sm:col-span-2">
                 <button type="submit" className={btnPrimary}>

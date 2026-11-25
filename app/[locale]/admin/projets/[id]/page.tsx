@@ -6,7 +6,7 @@ import MetresCard from '@/components/MetresCard'
 import { ContractCard, InstallmentsCard, ProjectFacts } from '@/components/ProjectCard'
 import { ProjectPhases, ProjectPurchases, type Phase, type PhaseProgress, type RequestLine } from '@/components/ProjectTracking'
 import { EstimateStatusPill, ProjectStatusPill } from '@/components/status'
-import { Card, Empty, Field, Flash, PageHeader, btnGhost, btnPrimary, inputCls, tdCls, thCls } from '@/components/ui'
+import { Card, Empty, Field, Flash, PageHeader, btnGhost, btnPrimary, inputCls, tdCls } from '@/components/ui'
 import { createEstimateAction } from '@/lib/actions/estimates'
 import { setProjectStatusAction } from '@/lib/actions/projects'
 import { requireStaff } from '@/lib/auth'
@@ -67,12 +67,16 @@ export default async function ProjectPage({
   // وثائق المشروع تُفتح بصلاحية الشراءات أو الميزانية (app/api/files)
   const canSeeDocuments = has('purchases.read') || has('budgets.read')
 
-  const [{ data: project }, { data: estimateData }, { data: phaseData }, { data: progressData }, { data: requestData }, lots, staff] = await Promise.all([
+  // السرعة (25/11/2026): كلّ ما يلزمو المعرّف برك مع بعضو، والحريف (يلزمو اسم المشروع ورقمو) كيف يوصل المشروع
+  const projectRead = Promise.resolve(
     sb()
       .from('projects')
       .select('*, project_types(name_ar, name_fr), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), construction_methods(name_ar, name_fr), lead:users!projects_technical_lead_id_fkey(full_name)')
       .eq('id', id)
-      .maybeSingle(),
+      .maybeSingle()
+  )
+  const [{ data: project }, { data: estimateData }, { data: phaseData }, { data: progressData }, { data: requestData }, lots, staff, client, installments, documents, siteAccess] = await Promise.all([
+    projectRead,
     canSeeEstimates
       ? sb()
           .from('estimate_version_overview')
@@ -88,6 +92,12 @@ export default async function ProjectPage({
       : Promise.resolve({ data: [] }),
     getLots(),
     getActiveStaff(),
+    projectRead.then(({ data: p }) =>
+      p ? getProjectClient({ id, client_name: p.client_name as string | null, client_phone: p.client_phone as string | null }, has('citizens.read')) : null
+    ),
+    canSeeEstimates ? getInstallments(id) : Promise.resolve([]),
+    canSeeDocuments ? getProjectDocuments({ project_id: id }) : Promise.resolve([]),
+    getSiteAccess(session, id),
   ])
   if (!project) notFound()
   const phases = (phaseData ?? []) as Phase[]
@@ -102,12 +112,6 @@ export default async function ProjectPage({
   const contract = canSeeEstimates
     ? contractAmounts({ amount: project.contract_amount === null ? null : Number(project.contract_amount), mode: project.contract_tax_mode as string, vatRate: Number(project.contract_vat_rate) })
     : null
-  const [client, installments, documents, siteAccess] = await Promise.all([
-    getProjectClient({ id, client_name: project.client_name as string | null, client_phone: project.client_phone as string | null }, has('citizens.read')),
-    canSeeEstimates ? getInstallments(id) : Promise.resolve([]),
-    canSeeDocuments ? getProjectDocuments({ project_id: id }) : Promise.resolve([]),
-    getSiteAccess(session, id),
-  ])
   // وثائق البطاقة: ما عُلّق على المشروع نفسه (العقد، ديفي الحريف…)، لا على مطلب شراء أو طلبية أو مصروف.
   // البلانات في بطاقتها أسفل الصفحة («من البلان إلى الديفي»).
   const cardDocuments = documents.filter((d) => !d.request_id && !d.order_id && !d.expense_id && d.kind !== 'plan')
@@ -215,12 +219,12 @@ export default async function ProjectPage({
               <table>
                 <thead>
                   <tr>
-                    <th className={thCls}>{t.estimates.ref}</th>
-                    <th className={thCls}>{t.projects.estimateTitle}</th>
-                    <th className={thCls}>{t.estimates.version}</th>
-                    <th className={thCls}>{t.common.status}</th>
-                    <th className={thCls}>{t.estimates.grandTotal}</th>
-                    <th className={thCls}>{t.common.date}</th>
+                    <th className="ui-th">{t.estimates.ref}</th>
+                    <th className="ui-th">{t.projects.estimateTitle}</th>
+                    <th className="ui-th">{t.estimates.version}</th>
+                    <th className="ui-th">{t.common.status}</th>
+                    <th className="ui-th">{t.estimates.grandTotal}</th>
+                    <th className="ui-th">{t.common.date}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -230,13 +234,13 @@ export default async function ProjectPage({
                     return (
                       <tr key={v.id} className={v.status === 'archived' ? 'text-muted' : ''}>
                         <td className={`${tdCls} text-xs text-muted`}>{first ? ltr(v.ref) : ''}</td>
-                        <td className={tdCls}>{first ? v.title : ''}</td>
-                        <td className={tdCls}>
+                        <td className="ui-td">{first ? v.title : ''}</td>
+                        <td className="ui-td">
                           <Link href={`/${locale}/admin/devis/${v.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
                             {ltr(`v${v.version_no}`)}
                           </Link>
                         </td>
-                        <td className={tdCls}>
+                        <td className="ui-td">
                           <EstimateStatusPill status={v.status} t={t} />
                         </td>
                         <td className={`${tdCls} num`}>
@@ -263,7 +267,7 @@ export default async function ProjectPage({
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="project_id" value={id} />
               <Field label={t.projects.estimateTitle} hint={t.projects.estimateTitleHint}>
-                <input id="est-title" name="title" required minLength={2} maxLength={160} className={inputCls} />
+                <input id="est-title" name="title" required minLength={2} maxLength={160} className="ui-input" />
               </Field>
               <button type="submit" className={`${btnPrimary} sm:mb-6`}>
                 {t.projects.newEstimate}

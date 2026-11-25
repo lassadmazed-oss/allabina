@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import PrintButton from '@/components/PrintButton'
-import { Card, Empty, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { Card, Empty, PageHeader, Pill, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -101,7 +101,7 @@ export default async function ProspectReportPage({
           {monday !== current && <input type="hidden" name="semaine" value={monday} />}
           <label className="grid gap-1 text-xs text-muted">
             {r.governorate}
-            <select id="report-wilaya" name="wilaya" defaultValue={wilaya ?? ''} className={inputCls}>
+            <select id="report-wilaya" name="wilaya" defaultValue={wilaya ?? ''} className="ui-input">
               <option value="">{r.allGovernorates}</option>
               {governorates.map((g) => (
                 <option key={g.code} value={g.code}>

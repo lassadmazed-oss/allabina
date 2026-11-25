@@ -1,5 +1,5 @@
 import AmountWords from '@/components/AmountWords'
-import { Field, Pill, inputCls, type Tone } from '@/components/ui'
+import { Field, Pill, type Tone } from '@/components/ui'
 import { formatMoney } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import type { Governorate, PriceSource, Unit } from '@/lib/queries'
@@ -93,11 +93,11 @@ export function PriceFields({
           dir="ltr"
           required
           placeholder="0,000"
-          className={inputCls}
+          className="ui-input"
         />
       </Field>
       <Field label={t.prices.unit}>
-        <select id={`${idPrefix}-unit`} name="unit" defaultValue={defaultUnit} className={inputCls}>
+        <select id={`${idPrefix}-unit`} name="unit" defaultValue={defaultUnit} className="ui-input">
           {units.map((u) => (
             <option key={u.code} value={u.code}>
               {nameOf(locale, u)}
@@ -106,7 +106,7 @@ export function PriceFields({
         </select>
       </Field>
       <Field label={t.prices.tax}>
-        <select id={`${idPrefix}-tax`} name="tax" defaultValue="TTC" className={inputCls}>
+        <select id={`${idPrefix}-tax`} name="tax" defaultValue="TTC" className="ui-input">
           <option value="TTC">{t.prices.taxTTC}</option>
           <option value="HT">{t.prices.taxHT}</option>
         </select>
@@ -115,16 +115,16 @@ export function PriceFields({
       {withRange && (
         <>
           <Field label={t.prices.amountMin} optional={t.common.optional}>
-            <input id={`${idPrefix}-min`} name="amount_min" inputMode="decimal" dir="ltr" className={inputCls} />
+            <input id={`${idPrefix}-min`} name="amount_min" inputMode="decimal" dir="ltr" className="ui-input" />
           </Field>
           <Field label={t.prices.amountMax} optional={t.common.optional}>
-            <input id={`${idPrefix}-max`} name="amount_max" inputMode="decimal" dir="ltr" className={inputCls} />
+            <input id={`${idPrefix}-max`} name="amount_max" inputMode="decimal" dir="ltr" className="ui-input" />
           </Field>
         </>
       )}
 
       <Field label={t.prices.zone}>
-        <select id={`${idPrefix}-gov`} name="governorate" defaultValue="" className={inputCls}>
+        <select id={`${idPrefix}-gov`} name="governorate" defaultValue="" className="ui-input">
           <option value="">{t.common.national}</option>
           {governorates.map((g) => (
             <option key={g.code} value={g.code}>
@@ -136,7 +136,7 @@ export function PriceFields({
 
       {sources && (
         <Field label={t.prices.source}>
-          <select id={`${idPrefix}-source`} name="source_id" defaultValue={sources[0]?.id ?? ''} className={inputCls}>
+          <select id={`${idPrefix}-source`} name="source_id" defaultValue={sources[0]?.id ?? ''} className="ui-input">
             {sources.map((s) => (
               <option key={s.id} value={s.id}>
                 {nameOf(locale, s)}
@@ -163,7 +163,7 @@ export function PriceFields({
               name="transport_cost"
               inputMode="decimal"
               dir="ltr"
-              className={inputCls}
+              className="ui-input"
             />
           </Field>
         </>
@@ -171,13 +171,13 @@ export function PriceFields({
 
       {withValidTo && (
         <Field label={t.prices.validTo} optional={t.common.optional}>
-          <input id={`${idPrefix}-valid-to`} name="valid_to" type="date" dir="ltr" className={inputCls} />
+          <input id={`${idPrefix}-valid-to`} name="valid_to" type="date" dir="ltr" className="ui-input" />
         </Field>
       )}
 
       <div className="sm:col-span-2 lg:col-span-3">
         <Field label={t.common.note} optional={t.common.optional}>
-          <input id={`${idPrefix}-note`} name="note" className={inputCls} />
+          <input id={`${idPrefix}-note`} name="note" className="ui-input" />
         </Field>
       </div>
     </div>

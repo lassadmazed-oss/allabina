@@ -1,20 +1,19 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import PublicHeader from '@/components/PublicHeader'
-import { Pill, btnGhost, btnGold, tdCls, thCls } from '@/components/ui'
+import { Pill, btnGhost, btnGold, tdCls } from '@/components/ui'
 import { getSession } from '@/lib/auth'
 import { dimensionsCm } from '@/lib/construction'
 import StoryCard from '@/components/StoryCard'
-import { getMethodDetail } from '@/lib/construction-queries'
-import { getStoriesByMethod } from '@/lib/site-queries'
 import { formatDate, formatNumber, formatPercent, formatQuantity, ltr } from '@/lib/format'
 import { CODE_PATTERN } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { publicMethodDetail, publicStoriesByMethod } from '@/lib/public-cache'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; code: string }> }) {
   const { locale: rawLocale, code } = await params
   const locale = toLocale(rawLocale)
-  const detail = CODE_PATTERN.test(code) ? await getMethodDetail(code) : null
+  const detail = CODE_PATTERN.test(code) ? await publicMethodDetail(code) : null
   return { title: detail ? nameOf(locale, detail.method) : getDict(locale).build.title }
 }
 
@@ -30,7 +29,7 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
   const t = getDict(locale)
   const b = t.build
   if (!CODE_PATTERN.test(code)) notFound()
-  const [session, detail, stories] = await Promise.all([getSession(), getMethodDetail(code), getStoriesByMethod(code)])
+  const [session, detail, stories] = await Promise.all([getSession(), publicMethodDetail(code), publicStoriesByMethod(code)])
   if (!detail) notFound()
   const { method, history, constraints, offerings } = detail
 
@@ -193,10 +192,10 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
                         <table>
                           <thead>
                             <tr>
-                              <th className={thCls}>{b.ref}</th>
-                              <th className={thCls}>{b.element}</th>
-                              <th className={thCls}>{b.dims}</th>
-                              <th className={thCls}>{b.role}</th>
+                              <th className="ui-th">{b.ref}</th>
+                              <th className="ui-th">{b.element}</th>
+                              <th className="ui-th">{b.dims}</th>
+                              <th className="ui-th">{b.role}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -205,7 +204,7 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
                                 <td className={`${tdCls} font-mono text-xs`} dir="ltr">
                                   {c.ref_fabricant}
                                 </td>
-                                <td className={tdCls}>
+                                <td className="ui-td">
                                   {c.name_ar}
                                   {c.is_load_bearing && <span className="ms-2 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand">{b.bearingYes}</span>}
                                 </td>
@@ -226,17 +225,17 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
                         <table>
                           <thead>
                             <tr>
-                              <th className={thCls}>{b.usage}</th>
-                              <th className={thCls}>{b.load}</th>
-                              <th className={thCls}>{b.assembly}</th>
-                              <th className={thCls}>{b.span}</th>
-                              <th className={thCls}>{b.reinforcement}</th>
+                              <th className="ui-th">{b.usage}</th>
+                              <th className="ui-th">{b.load}</th>
+                              <th className="ui-th">{b.assembly}</th>
+                              <th className="ui-th">{b.span}</th>
+                              <th className="ui-th">{b.reinforcement}</th>
                             </tr>
                           </thead>
                           <tbody>
                             {o.spans.map((s) => (
                               <tr key={s.id}>
-                                <td className={tdCls}>{s.usage_ar}</td>
+                                <td className="ui-td">{s.usage_ar}</td>
                                 <td className={`${tdCls} num`}>{ltr(`${formatQuantityPlain(s.load_kn_m2)} kN/m²`)}</td>
                                 <td className={`${tdCls} num`}>{ltr(s.assembly_code)}</td>
                                 <td className={`${tdCls} num font-bold`}>

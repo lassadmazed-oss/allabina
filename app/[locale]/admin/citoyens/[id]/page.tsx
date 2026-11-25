@@ -5,7 +5,7 @@ import AccountCodeIssuer from '@/components/AccountCodeIssuer'
 import { MailHistory, SheetActions, SheetMailResult } from '@/components/MailHistory'
 import PaymentPlanTable from '@/components/PaymentPlanTable'
 import { HousingStatusPill } from '@/components/status'
-import { Banner, Card, Empty, Field, Flash, PageHeader, btnPrimary, inputCls } from '@/components/ui'
+import { Banner, Card, Empty, Field, Flash, PageHeader, btnPrimary } from '@/components/ui'
 import { createHousingRequestAction, emailResetCodeAction, saveCitizenAction, saveFinancialProfileAction } from '@/lib/actions/citizens'
 import { requireStaff } from '@/lib/auth'
 import { getConstructionMethods } from '@/lib/construction-queries'
@@ -91,13 +91,13 @@ export default async function CitizenPage({
           <input type="hidden" name="id" value={id} />
           <fieldset disabled={!canManage} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Field label={t.citizens.fullName}>
-              <input id="cit-name" name="full_name" required minLength={2} maxLength={120} defaultValue={citizen.full_name} className={inputCls} />
+              <input id="cit-name" name="full_name" required minLength={2} maxLength={120} defaultValue={citizen.full_name} className="ui-input" />
             </Field>
             <Field label={t.citizens.phone} hint={t.citizens.phoneHint}>
-              <input id="cit-phone" name="phone" type="tel" dir="ltr" required defaultValue={displayPhone(citizen.phone)} className={inputCls} />
+              <input id="cit-phone" name="phone" type="tel" dir="ltr" required defaultValue={displayPhone(citizen.phone)} className="ui-input" />
             </Field>
             <Field label={t.citizens.governorate}>
-              <select id="cit-gov" name="governorate_code" required defaultValue={citizen.governorate_code ?? ''} className={inputCls}>
+              <select id="cit-gov" name="governorate_code" required defaultValue={citizen.governorate_code ?? ''} className="ui-input">
                 {/* ملفّ فُتح بالاسم والرقم: لا ولاية بعد — تُختار، ولا تُكتب وحدها */}
                 <option value="" disabled>
                   —
@@ -110,16 +110,16 @@ export default async function CitizenPage({
               </select>
             </Field>
             <Field label={t.citizens.email} optional={t.common.optional}>
-              <input id="cit-email" name="email" type="email" dir="ltr" defaultValue={citizen.email ?? ''} className={inputCls} />
+              <input id="cit-email" name="email" type="email" dir="ltr" defaultValue={citizen.email ?? ''} className="ui-input" />
             </Field>
             <div className="sm:col-span-2">
               <Field label={t.citizens.address} optional={t.common.optional}>
-                <input id="cit-address" name="address" maxLength={200} defaultValue={citizen.address ?? ''} className={inputCls} />
+                <input id="cit-address" name="address" maxLength={200} defaultValue={citizen.address ?? ''} className="ui-input" />
               </Field>
             </div>
             <div className="sm:col-span-2">
               <Field label={t.citizens.notes} optional={t.common.optional}>
-                <input id="cit-notes" name="notes" maxLength={500} defaultValue={citizen.notes ?? ''} className={inputCls} />
+                <input id="cit-notes" name="notes" maxLength={500} defaultValue={citizen.notes ?? ''} className="ui-input" />
               </Field>
             </div>
           </fieldset>
@@ -209,7 +209,7 @@ export default async function CitizenPage({
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="citizen_id" value={id} />
             <Field label={t.citizens.familyStatus} optional={t.common.optional}>
-              <select id="fin-family" name="family_status" defaultValue={profile?.family_status ?? ''} className={inputCls}>
+              <select id="fin-family" name="family_status" defaultValue={profile?.family_status ?? ''} className="ui-input">
                 <option value="">—</option>
                 {FAMILY_STATUSES.map((f) => (
                   <option key={f} value={f}>
@@ -219,19 +219,19 @@ export default async function CitizenPage({
               </select>
             </Field>
             <Field label={t.citizens.dependents} optional={t.common.optional}>
-              <input id="fin-dependents" name="dependents" type="number" min={0} max={30} dir="ltr" defaultValue={profile?.dependents ?? ''} className={inputCls} />
+              <input id="fin-dependents" name="dependents" type="number" min={0} max={30} dir="ltr" defaultValue={profile?.dependents ?? ''} className="ui-input" />
             </Field>
             <Field label={t.citizens.contribution} optional={t.common.optional}>
-              <input id="fin-contribution" name="personal_contribution" inputMode="decimal" dir="ltr" defaultValue={decimal(profile?.personal_contribution)} className={inputCls} />
+              <input id="fin-contribution" name="personal_contribution" inputMode="decimal" dir="ltr" defaultValue={decimal(profile?.personal_contribution)} className="ui-input" />
             </Field>
             <Field label={t.citizens.income} optional={t.common.optional}>
-              <input id="fin-income" name="income" inputMode="decimal" dir="ltr" defaultValue={decimal(profile?.income)} className={inputCls} />
+              <input id="fin-income" name="income" inputMode="decimal" dir="ltr" defaultValue={decimal(profile?.income)} className="ui-input" />
             </Field>
             <Field label={t.citizens.spouseIncome} optional={t.common.optional}>
-              <input id="fin-spouse" name="spouse_income" inputMode="decimal" dir="ltr" defaultValue={decimal(profile?.spouse_income)} className={inputCls} />
+              <input id="fin-spouse" name="spouse_income" inputMode="decimal" dir="ltr" defaultValue={decimal(profile?.spouse_income)} className="ui-input" />
             </Field>
             <Field label={t.citizens.charges} optional={t.common.optional}>
-              <input id="fin-charges" name="charges" inputMode="decimal" dir="ltr" defaultValue={decimal(profile?.charges)} className={inputCls} />
+              <input id="fin-charges" name="charges" inputMode="decimal" dir="ltr" defaultValue={decimal(profile?.charges)} className="ui-input" />
             </Field>
             <div className="sm:col-span-2 lg:col-span-3">
               <button type="submit" className={btnPrimary}>
@@ -325,7 +325,7 @@ export default async function CitizenPage({
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="citizen_id" value={id} />
             <Field label={t.requests.housingType}>
-              <select id="hr-type" name="housing_type" required defaultValue="maison" className={inputCls}>
+              <select id="hr-type" name="housing_type" required defaultValue="maison" className="ui-input">
                 {HOUSING_TYPES.map((x) => (
                   <option key={x} value={x}>
                     {t.requests.types[x]}
@@ -334,7 +334,7 @@ export default async function CitizenPage({
               </select>
             </Field>
             <Field label={t.requests.governorate}>
-              <select id="hr-gov" name="governorate_code" required defaultValue={citizen.governorate_code ?? ''} className={inputCls}>
+              <select id="hr-gov" name="governorate_code" required defaultValue={citizen.governorate_code ?? ''} className="ui-input">
                 {/* ملفّ فُتح بالاسم والرقم: لا ولاية بعد — تُختار، ولا تُكتب وحدها */}
                 <option value="" disabled>
                   —
@@ -347,10 +347,10 @@ export default async function CitizenPage({
               </select>
             </Field>
             <Field label={t.requests.area} optional={t.common.optional} hint={t.projects.areaHint}>
-              <input id="hr-area" name="desired_area_m2" inputMode="decimal" dir="ltr" placeholder="120" className={inputCls} />
+              <input id="hr-area" name="desired_area_m2" inputMode="decimal" dir="ltr" placeholder="120" className="ui-input" />
             </Field>
             <Field label={t.requests.level} optional={t.common.optional}>
-              <select id="hr-level" name="finishing_level_code" defaultValue="" className={inputCls}>
+              <select id="hr-level" name="finishing_level_code" defaultValue="" className="ui-input">
                 <option value="">—</option>
                 {levels.map((l) => (
                   <option key={l.code} value={l.code}>
@@ -361,7 +361,7 @@ export default async function CitizenPage({
             </Field>
             <div className="sm:col-span-2 lg:col-span-4">
               <Field label={t.requests.description} optional={t.common.optional}>
-                <input id="hr-description" name="description" maxLength={1000} className={inputCls} />
+                <input id="hr-description" name="description" maxLength={1000} className="ui-input" />
               </Field>
             </div>
             <div>

@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import BoardView from '@/components/BoardView'
 import JourneySteps from '@/components/JourneySteps'
-import { Banner, Card, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { Banner, Card, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
 import { chooseArchitectAction, saveBoardAction, sendBoardAction } from '@/lib/actions/board'
 import { requireCitizen } from '@/lib/auth'
 import { getMyBoard } from '@/lib/board-queries'
@@ -100,7 +100,7 @@ export default async function MyProjectPage({
           <input type="hidden" name="housing_type" value="autre" />
           <input type="hidden" name="floors" value="1" />
           <Field label={t.works.space}>
-            <select id="b-space" name="space_kind" defaultValue={space} className={inputCls}>
+            <select id="b-space" name="space_kind" defaultValue={space} className="ui-input">
               {SPACE_KINDS.map((x) => (
                 <option key={x} value={x}>
                   {t.works.spaces[x]}
@@ -110,14 +110,14 @@ export default async function MyProjectPage({
           </Field>
           <div className="sm:col-span-2">
             <Field label={t.works.surface}>
-              <input id="b-area" name="area_m2" type="number" dir="ltr" required min={AREA_MIN} max={AREA_MAX} step="any" defaultValue={house.area} className={inputCls} />
+              <input id="b-area" name="area_m2" type="number" dir="ltr" required min={AREA_MIN} max={AREA_MAX} step="any" defaultValue={house.area} className="ui-input" />
             </Field>
           </div>
         </>
       ) : (
         <>
       <Field label={t.sim.step1}>
-        <select id="b-type" name="housing_type" defaultValue={house.type} className={inputCls}>
+        <select id="b-type" name="housing_type" defaultValue={house.type} className="ui-input">
           {HOUSING_TYPES.map((x) => (
             <option key={x} value={x}>
               {t.requests.types[x]}
@@ -126,10 +126,10 @@ export default async function MyProjectPage({
         </select>
       </Field>
       <Field label={t.sim.area}>
-        <input id="b-area" name="area_m2" type="number" dir="ltr" required min={AREA_MIN} max={AREA_MAX} step="any" defaultValue={house.area} className={inputCls} />
+        <input id="b-area" name="area_m2" type="number" dir="ltr" required min={AREA_MIN} max={AREA_MAX} step="any" defaultValue={house.area} className="ui-input" />
       </Field>
       <Field label={t.sim.floors}>
-        <select id="b-floors" name="floors" defaultValue={house.floors} className={inputCls}>
+        <select id="b-floors" name="floors" defaultValue={house.floors} className="ui-input">
           {Array.from({ length: FLOORS_MAX }, (_, i) => i + 1).map((n) => (
             <option key={n} value={n}>
               {floorLabel(n)}

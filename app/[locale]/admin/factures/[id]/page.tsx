@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import PackInvoiceDoc from '@/components/PackInvoice'
 import PrintButton from '@/components/PrintButton'
-import { Field, Flash, btnDanger, btnGhost, btnGold, btnPrimary, inputCls } from '@/components/ui'
+import { Field, Flash, btnDanger, btnGhost, btnGold, btnPrimary } from '@/components/ui'
 import { cancelPackInvoiceAction, markPackInvoicePaidAction } from '@/lib/actions/partners'
 import { requireStaff } from '@/lib/auth'
 import { PAYMENT_METHODS } from '@/lib/budget'
@@ -62,10 +62,10 @@ export default async function PackInvoicePage({
             <h2 className="display text-base font-bold text-brand">{p.markPaid}</h2>
             <p className="text-xs text-muted">{p.offPlatform}</p>
             <Field label={t.common.date}>
-              <input id="pay-date" name="paid_on" type="date" dir="ltr" required defaultValue={todayIso()} max={todayIso()} className={inputCls} />
+              <input id="pay-date" name="paid_on" type="date" dir="ltr" required defaultValue={todayIso()} max={todayIso()} className="ui-input" />
             </Field>
             <Field label={p.payment}>
-              <select id="pay-method" name="payment_method" required defaultValue="virement" className={inputCls}>
+              <select id="pay-method" name="payment_method" required defaultValue="virement" className="ui-input">
                 {PAYMENT_METHODS.map((m) => (
                   <option key={m} value={m}>
                     {t.purchases.methods[m]}
@@ -74,7 +74,7 @@ export default async function PackInvoicePage({
               </select>
             </Field>
             <Field label={p.paymentNote} optional={t.common.optional}>
-              <input id="pay-note" name="payment_note" maxLength={160} className={inputCls} />
+              <input id="pay-note" name="payment_note" maxLength={160} className="ui-input" />
             </Field>
             <button type="submit" className={btnPrimary}>
               {p.markPaid}
@@ -86,7 +86,7 @@ export default async function PackInvoicePage({
             <input type="hidden" name="invoice_id" value={invoice.id} />
             <h2 className="display text-base font-bold text-brand">{p.cancelInvoice}</h2>
             <Field label={t.expenses.cancelReason}>
-              <input id="cancel-reason" name="reason" required minLength={3} maxLength={300} className={inputCls} />
+              <input id="cancel-reason" name="reason" required minLength={3} maxLength={300} className="ui-input" />
             </Field>
             <button type="submit" className={btnDanger}>
               {p.cancelInvoice}

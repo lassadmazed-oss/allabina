@@ -3,7 +3,7 @@ import Link from 'next/link'
 import PackBenefits from '@/components/PackBenefits'
 import PackPrice from '@/components/PackPrice'
 import RenewalNotice from '@/components/RenewalNotice'
-import { Banner, Card, Empty, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, tdCls, thCls } from '@/components/ui'
+import { Banner, Card, Empty, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, tdCls } from '@/components/ui'
 import { requestPackAction } from '@/lib/actions/partners'
 import { requireSupplier } from '@/lib/auth'
 import { formatDate, formatMoney, formatPercent, formatQuantity, ltr } from '@/lib/format'
@@ -150,22 +150,22 @@ export default async function PartnerSubscriptionPage({
             <table id="my-invoices">
               <thead>
                 <tr>
-                  <th className={thCls}>{p.invoice}</th>
-                  <th className={thCls}>{p.pack}</th>
-                  <th className={thCls}>{p.totalHT}</th>
-                  <th className={thCls}>{p.vat}</th>
-                  <th className={thCls}>{p.totalTTC}</th>
-                  <th className={thCls}>{t.common.status}</th>
+                  <th className="ui-th">{p.invoice}</th>
+                  <th className="ui-th">{p.pack}</th>
+                  <th className="ui-th">{p.totalHT}</th>
+                  <th className="ui-th">{p.vat}</th>
+                  <th className="ui-th">{p.totalTTC}</th>
+                  <th className="ui-th">{t.common.status}</th>
                 </tr>
               </thead>
               <tbody>
                 {invoices.map((i) => (
                   <tr key={i.id}>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <span className="num font-semibold">{ltr(i.ref)}</span>
                       <span className="block text-xs text-muted">{formatDate(i.issued_on)}</span>
                     </td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       {locale === 'ar' ? i.pack_name_ar : i.pack_name_fr}
                       <span className="num block text-xs text-muted">
                         {formatQuantity(i.months)} {p.monthsUnit}
@@ -177,7 +177,7 @@ export default async function PartnerSubscriptionPage({
                     <AmountWords amount={i.amount_vat} locale={locale} /></td>
                     <td className={`${tdCls} num font-semibold`}>{formatMoney(i.amount_ttc, locale)}
                     <AmountWords amount={i.amount_ttc} locale={locale} /></td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <Pill tone={tone[i.status]}>{p.statuses[i.status]}</Pill>
                       <Link href={`/${locale}/fournisseur/abonnement/facture/${i.id}`} className={`${btnGhost} ${btnSmall} ms-2`}>
                         {p.print}

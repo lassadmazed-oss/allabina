@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { PriceStatusPill, PriceTag } from '@/components/price'
-import { Card, Empty, Flash, PageHeader, btnDanger, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
+import { Card, Empty, Flash, PageHeader, btnDanger, btnPrimary, btnSmall, tdCls } from '@/components/ui'
 import { decidePriceAction } from '@/lib/actions/prices'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatNumber, ltr } from '@/lib/format'
@@ -109,14 +109,14 @@ export default async function PricesPage({
             <table>
               <thead>
                 <tr>
-                  <th className={thCls}>{t.common.date}</th>
-                  <th className={thCls}>{t.prices.material}</th>
-                  <th className={thCls}>{t.prices.supplier}</th>
-                  <th className={thCls}>{t.prices.amount}</th>
-                  <th className={thCls}>{t.prices.currentReference}</th>
-                  <th className={thCls}>{t.prices.zone}</th>
-                  <th className={thCls}>{t.prices.transport}</th>
-                  {canDecide && <th className={thCls}>{t.common.actions}</th>}
+                  <th className="ui-th">{t.common.date}</th>
+                  <th className="ui-th">{t.prices.material}</th>
+                  <th className="ui-th">{t.prices.supplier}</th>
+                  <th className="ui-th">{t.prices.amount}</th>
+                  <th className="ui-th">{t.prices.currentReference}</th>
+                  <th className="ui-th">{t.prices.zone}</th>
+                  <th className="ui-th">{t.prices.transport}</th>
+                  {canDecide && <th className="ui-th">{t.common.actions}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -126,13 +126,13 @@ export default async function PricesPage({
                   return (
                     <tr key={o.id}>
                       <td className={`${tdCls} text-xs text-muted`}>{formatDate(o.proposed_at)}</td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         <Link href={`/${locale}/admin/materiaux/${o.material_id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
                           {nameOf(locale, o.materials)}
                         </Link>
                         <span className="block text-xs text-faint">{o.materials ? ltr(o.materials.ref) : ''}</span>
                       </td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         {o.supplier_id ? (
                           <Link href={`/${locale}/admin/fournisseurs/${o.supplier_id}`} className="underline-offset-4 hover:underline">
                             {o.suppliers?.company_name ?? '—'}
@@ -142,7 +142,7 @@ export default async function PricesPage({
                         )}
                         {o.note && <span className="block text-xs text-muted">{o.note}</span>}
                       </td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         <PriceTag amount={o.amount} unit={o.unit_code} tax={o.tax_mode} locale={locale} units={units} strong />
                         {o.valid_to && (
                           <span className="block text-xs text-muted">
@@ -150,7 +150,7 @@ export default async function PricesPage({
                           </span>
                         )}
                       </td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         {ref ? (
                           <>
                             <PriceTag amount={ref.amount} unit={ref.unit_code} tax={ref.tax_mode} locale={locale} units={units} />
@@ -173,12 +173,12 @@ export default async function PricesPage({
                             : t.prices.transportExtra}
                       </td>
                       {canDecide && (
-                        <td className={tdCls}>
+                        <td className="ui-td">
                           <form action={decidePriceAction} className="grid min-w-52 gap-2">
                             <input type="hidden" name="locale" value={locale} />
                             <input type="hidden" name="price_id" value={o.id} />
                             <input type="hidden" name="back" value={here} />
-                            <input name="note" aria-label={t.prices.decisionNote} placeholder={t.prices.decisionNote} className={inputCls} />
+                            <input name="note" aria-label={t.prices.decisionNote} placeholder={t.prices.decisionNote} className="ui-input" />
                             <div className="flex gap-2">
                               <button type="submit" name="decision" value="validate" className={`${btnPrimary} ${btnSmall}`}>
                                 {t.prices.validate}
@@ -208,28 +208,28 @@ export default async function PricesPage({
             <table>
               <thead>
                 <tr>
-                  <th className={thCls}>{t.common.date}</th>
-                  <th className={thCls}>{t.prices.material}</th>
-                  <th className={thCls}>{t.prices.supplier}</th>
-                  <th className={thCls}>{t.prices.amount}</th>
-                  <th className={thCls}>{t.common.status}</th>
-                  <th className={thCls}>{t.prices.decisionNote}</th>
+                  <th className="ui-th">{t.common.date}</th>
+                  <th className="ui-th">{t.prices.material}</th>
+                  <th className="ui-th">{t.prices.supplier}</th>
+                  <th className="ui-th">{t.prices.amount}</th>
+                  <th className="ui-th">{t.common.status}</th>
+                  <th className="ui-th">{t.prices.decisionNote}</th>
                 </tr>
               </thead>
               <tbody>
                 {recent.map((o) => (
                   <tr key={o.id}>
                     <td className={`${tdCls} text-xs text-muted`}>{formatDate(o.decided_at)}</td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <Link href={`/${locale}/admin/materiaux/${o.material_id}`} className="text-brand underline-offset-4 hover:underline">
                         {nameOf(locale, o.materials)}
                       </Link>
                     </td>
-                    <td className={tdCls}>{o.suppliers?.company_name ?? '—'}</td>
-                    <td className={tdCls}>
+                    <td className="ui-td">{o.suppliers?.company_name ?? '—'}</td>
+                    <td className="ui-td">
                       <PriceTag amount={o.amount} unit={o.unit_code} tax={o.tax_mode} locale={locale} units={units} />
                     </td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <PriceStatusPill status={o.status} t={t} />
                       {o.decider && (
                         <span className="mt-0.5 block text-xs text-faint">

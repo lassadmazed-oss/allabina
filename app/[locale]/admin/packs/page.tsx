@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { COMPANY } from '@/lib/company'
-import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
+import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
 import { createPackAction, decideBannerSloganAction, savePackAction, savePackSettingsAction, sendTestEmailAction } from '@/lib/actions/partners'
 import { BANNER_STRIP_VISIBLE } from '@/lib/ads'
 import { emailReady, getOutbox } from '@/lib/emails'
@@ -61,10 +61,10 @@ export default async function PacksAdminPage({
       {pack.is_free && <p className="text-xs leading-6 text-ink-soft">{p.freeLevelHint}</p>}
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t.categories.nameAr}>
-          <input id={`pk-ar-${pack.code}`} name="name_ar" required defaultValue={pack.name_ar} disabled={!canManage} className={inputCls} />
+          <input id={`pk-ar-${pack.code}`} name="name_ar" required defaultValue={pack.name_ar} disabled={!canManage} className="ui-input" />
         </Field>
         <Field label={t.categories.nameFr}>
-          <input id={`pk-fr-${pack.code}`} name="name_fr" dir="ltr" required defaultValue={pack.name_fr} disabled={!canManage} className={inputCls} />
+          <input id={`pk-fr-${pack.code}`} name="name_fr" dir="ltr" required defaultValue={pack.name_fr} disabled={!canManage} className="ui-input" />
         </Field>
       </div>
       {pack.is_free ? (
@@ -73,10 +73,10 @@ export default async function PacksAdminPage({
         <>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label={p.monthlyPrice}>
-              <input id={`pk-price-${pack.code}`} name="monthly_price" inputMode="decimal" dir="ltr" required defaultValue={decimal(pack.monthly_price)} disabled={!canManage} className={inputCls} />
+              <input id={`pk-price-${pack.code}`} name="monthly_price" inputMode="decimal" dir="ltr" required defaultValue={decimal(pack.monthly_price)} disabled={!canManage} className="ui-input" />
             </Field>
             <Field label={s.annualPrice} hint={s.annualPriceHint} optional={t.common.optional}>
-              <input id={`pk-annual-${pack.code}`} name="annual_price" inputMode="decimal" dir="ltr" defaultValue={pack.annual_price === null ? '' : decimal(pack.annual_price)} disabled={!canManage} className={inputCls} />
+              <input id={`pk-annual-${pack.code}`} name="annual_price" inputMode="decimal" dir="ltr" defaultValue={pack.annual_price === null ? '' : decimal(pack.annual_price)} disabled={!canManage} className="ui-input" />
             </Field>
           </div>
           <div className="flex flex-wrap gap-x-5 gap-y-2">
@@ -96,10 +96,10 @@ export default async function PacksAdminPage({
       )}
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={p.maxPhotos}>
-          <input id={`pk-photos-${pack.code}`} name="max_photos" inputMode="numeric" dir="ltr" required defaultValue={pack.max_photos} disabled={!canManage} className={inputCls} />
+          <input id={`pk-photos-${pack.code}`} name="max_photos" inputMode="numeric" dir="ltr" required defaultValue={pack.max_photos} disabled={!canManage} className="ui-input" />
         </Field>
         <Field label={p.maxArticles} hint={p.unlimitedHint}>
-          <input id={`pk-articles-${pack.code}`} name="max_articles" inputMode="numeric" dir="ltr" required defaultValue={pack.max_articles} disabled={!canManage} className={inputCls} />
+          <input id={`pk-articles-${pack.code}`} name="max_articles" inputMode="numeric" dir="ltr" required defaultValue={pack.max_articles} disabled={!canManage} className="ui-input" />
         </Field>
       </div>
       {(
@@ -198,22 +198,22 @@ export default async function PacksAdminPage({
             <form action={createPackAction} className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <input type="hidden" name="locale" value={locale} />
               <Field label={t.categories.nameAr}>
-                <input id="np-ar" name="name_ar" required minLength={2} maxLength={60} className={inputCls} />
+                <input id="np-ar" name="name_ar" required minLength={2} maxLength={60} className="ui-input" />
               </Field>
               <Field label={t.categories.nameFr}>
-                <input id="np-fr" name="name_fr" dir="ltr" required minLength={2} maxLength={60} className={inputCls} />
+                <input id="np-fr" name="name_fr" dir="ltr" required minLength={2} maxLength={60} className="ui-input" />
               </Field>
               <Field label={p.monthlyPrice}>
-                <input id="np-price" name="monthly_price" inputMode="decimal" dir="ltr" required className={inputCls} />
+                <input id="np-price" name="monthly_price" inputMode="decimal" dir="ltr" required className="ui-input" />
               </Field>
               <Field label={s.annualPrice} optional={t.common.optional}>
-                <input id="np-annual" name="annual_price" inputMode="decimal" dir="ltr" className={inputCls} />
+                <input id="np-annual" name="annual_price" inputMode="decimal" dir="ltr" className="ui-input" />
               </Field>
               <Field label={p.maxPhotos}>
-                <input id="np-photos" name="max_photos" inputMode="numeric" dir="ltr" required className={inputCls} />
+                <input id="np-photos" name="max_photos" inputMode="numeric" dir="ltr" required className="ui-input" />
               </Field>
               <Field label={p.maxArticles}>
-                <input id="np-articles" name="max_articles" inputMode="numeric" dir="ltr" required className={inputCls} />
+                <input id="np-articles" name="max_articles" inputMode="numeric" dir="ltr" required className="ui-input" />
               </Field>
               <div className="flex flex-wrap gap-x-5 gap-y-2 sm:col-span-2 lg:col-span-3">
                 {(
@@ -251,40 +251,40 @@ export default async function PacksAdminPage({
           <form action={savePackSettingsAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <input type="hidden" name="locale" value={locale} />
             <Field label={p.launchSlots}>
-              <input id="ps-slots" name="launch_slots" inputMode="numeric" dir="ltr" required defaultValue={settings.launch_slots} disabled={!canManage} className={inputCls} />
+              <input id="ps-slots" name="launch_slots" inputMode="numeric" dir="ltr" required defaultValue={settings.launch_slots} disabled={!canManage} className="ui-input" />
             </Field>
             <Field label={p.launchDiscount}>
-              <input id="ps-discount" name="launch_discount_rate" inputMode="decimal" dir="ltr" required defaultValue={decimal(settings.launch_discount_rate)} disabled={!canManage} className={inputCls} />
+              <input id="ps-discount" name="launch_discount_rate" inputMode="decimal" dir="ltr" required defaultValue={decimal(settings.launch_discount_rate)} disabled={!canManage} className="ui-input" />
             </Field>
             <Field label={p.launchDuration}>
-              <input id="ps-months" name="launch_months" inputMode="numeric" dir="ltr" required defaultValue={settings.launch_months} disabled={!canManage} className={inputCls} />
+              <input id="ps-months" name="launch_months" inputMode="numeric" dir="ltr" required defaultValue={settings.launch_months} disabled={!canManage} className="ui-input" />
             </Field>
             <Field label={p.vatRate}>
-              <input id="ps-vat" name="vat_rate" inputMode="decimal" dir="ltr" required defaultValue={decimal(settings.vat_rate)} disabled={!canManage} className={inputCls} />
+              <input id="ps-vat" name="vat_rate" inputMode="decimal" dir="ltr" required defaultValue={decimal(settings.vat_rate)} disabled={!canManage} className="ui-input" />
             </Field>
             <Field label={p.annualDiscount}>
-              <input id="ps-annual" name="annual_discount_rate" inputMode="decimal" dir="ltr" required defaultValue={decimal(settings.annual_discount_rate)} disabled={!canManage} className={inputCls} />
+              <input id="ps-annual" name="annual_discount_rate" inputMode="decimal" dir="ltr" required defaultValue={decimal(settings.annual_discount_rate)} disabled={!canManage} className="ui-input" />
             </Field>
             <Field label={p.noticeDays}>
-              <input id="ps-notice" name="renewal_notice_days" inputMode="numeric" dir="ltr" required defaultValue={settings.renewal_notice_days} disabled={!canManage} className={inputCls} />
+              <input id="ps-notice" name="renewal_notice_days" inputMode="numeric" dir="ltr" required defaultValue={settings.renewal_notice_days} disabled={!canManage} className="ui-input" />
             </Field>
             <p className="self-end text-xs leading-6 text-muted sm:col-span-2">{p.annualHint}</p>
             <Field label={p.emTeam} hint={p.emTeamHint} optional={t.common.optional}>
-              <input id="ps-team-email" name="team_email" type="email" dir="ltr" maxLength={200} defaultValue={settings.team_email ?? ''} disabled={!canManage} className={inputCls} />
+              <input id="ps-team-email" name="team_email" type="email" dir="ltr" maxLength={200} defaultValue={settings.team_email ?? ''} disabled={!canManage} className="ui-input" />
             </Field>
             <label className="flex items-center gap-2 self-end pb-2 text-sm text-ink">
               <input id="ps-emails" type="checkbox" name="emails_enabled" defaultChecked={settings.emails_enabled} disabled={!canManage} className="accent-brand" />
               {p.emEnabled}
             </label>
             <Field label={p.sellerName} hint={p.sellerDefault} optional={t.common.optional}>
-              <input id="ps-seller" name="seller_name" maxLength={120} defaultValue={settings.seller_name ?? ''} placeholder={COMPANY.legalName[locale]} disabled={!canManage} className={inputCls} />
+              <input id="ps-seller" name="seller_name" maxLength={120} defaultValue={settings.seller_name ?? ''} placeholder={COMPANY.legalName[locale]} disabled={!canManage} className="ui-input" />
             </Field>
             <Field label={p.sellerTaxId} optional={t.common.optional}>
-              <input id="ps-taxid" name="seller_tax_id" dir="ltr" maxLength={40} defaultValue={settings.seller_tax_id ?? ''} placeholder={COMPANY.rne} disabled={!canManage} className={inputCls} />
+              <input id="ps-taxid" name="seller_tax_id" dir="ltr" maxLength={40} defaultValue={settings.seller_tax_id ?? ''} placeholder={COMPANY.rne} disabled={!canManage} className="ui-input" />
             </Field>
             <div className="sm:col-span-2">
               <Field label={p.sellerAddress} optional={t.common.optional}>
-                <input id="ps-address" name="seller_address" maxLength={200} defaultValue={settings.seller_address ?? ''} placeholder={COMPANY.address[locale]} disabled={!canManage} className={inputCls} />
+                <input id="ps-address" name="seller_address" maxLength={200} defaultValue={settings.seller_address ?? ''} placeholder={COMPANY.address[locale]} disabled={!canManage} className="ui-input" />
               </Field>
             </div>
             {canManage && (
@@ -332,25 +332,25 @@ export default async function PacksAdminPage({
                 <table id="email-outbox">
                   <thead>
                     <tr>
-                      <th className={thCls}>{t.common.date}</th>
-                      <th className={thCls}>{p.emTo}</th>
-                      <th className={thCls}>{p.designation}</th>
-                      <th className={thCls}>{t.common.status}</th>
+                      <th className="ui-th">{t.common.date}</th>
+                      <th className="ui-th">{p.emTo}</th>
+                      <th className="ui-th">{p.designation}</th>
+                      <th className="ui-th">{t.common.status}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {outbox.map((m) => (
                       <tr key={m.id}>
                         <td className={`${tdCls} num text-xs`}>{formatDate(m.created_at)}</td>
-                        <td className={tdCls}>
+                        <td className="ui-td">
                           {m.company_name ?? '—'}
                           <span className="num block text-xs text-muted">{ltr(m.to_email)}</span>
                         </td>
-                        <td className={tdCls}>
+                        <td className="ui-td">
                           {emKinds[m.kind] ?? m.kind}
                           <span className="block text-xs text-muted">{m.subject}</span>
                         </td>
-                        <td className={tdCls}>
+                        <td className="ui-td">
                           <Pill tone={mailTone[m.status as keyof typeof mailTone] ?? 'gray'}>{emStatus[m.status] ?? m.status}</Pill>
                           {m.status !== 'sent' && m.error && <span className="mt-0.5 block text-xs text-muted">{emReasons[m.error] ?? m.error}</span>}
                         </td>

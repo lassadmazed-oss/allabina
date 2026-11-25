@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { ProjectDocuments } from '@/components/gestion'
-import { Card, Empty, Field, Pill, btnPrimary, inputCls, tdCls, thCls } from '@/components/ui'
+import { Card, Empty, Field, Pill, btnPrimary, tdCls } from '@/components/ui'
 import { createMetreAction } from '@/lib/actions/metres'
 import { formatDate, formatQuantity, ltr } from '@/lib/format'
 import { getProjectDocuments } from '@/lib/gestion'
@@ -42,25 +42,25 @@ export default async function MetresCard({
             <table>
               <thead>
                 <tr>
-                  <th className={thCls}>{m.code}</th>
-                  <th className={thCls}>{m.titleLabel}</th>
-                  <th className={thCls}>{m.kind}</th>
-                  <th className={thCls}>{t.common.status}</th>
-                  <th className={thCls}>{m.lines}</th>
-                  <th className={thCls}>{t.common.date}</th>
+                  <th className="ui-th">{m.code}</th>
+                  <th className="ui-th">{m.titleLabel}</th>
+                  <th className="ui-th">{m.kind}</th>
+                  <th className="ui-th">{t.common.status}</th>
+                  <th className="ui-th">{m.lines}</th>
+                  <th className="ui-th">{t.common.date}</th>
                 </tr>
               </thead>
               <tbody>
                 {metres.map((x) => (
                   <tr key={x.id}>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <Link href={`/${locale}/admin/metres/${x.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
                         {ltr(x.ref)}
                       </Link>
                     </td>
-                    <td className={tdCls}>{x.title}</td>
-                    <td className={tdCls}>{(m.kinds as Record<string, string>)[x.kind] ?? x.kind}</td>
-                    <td className={tdCls}>
+                    <td className="ui-td">{x.title}</td>
+                    <td className="ui-td">{(m.kinds as Record<string, string>)[x.kind] ?? x.kind}</td>
+                    <td className="ui-td">
                       <Pill tone={METRE_TONE[x.status as keyof typeof METRE_TONE] ?? 'gray'}>{(m.statuses as Record<string, string>)[x.status] ?? x.status}</Pill>
                     </td>
                     <td className={`${tdCls} num`}>{formatQuantity(x.lines)}</td>
@@ -84,10 +84,10 @@ export default async function MetresCard({
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="project_id" value={projectId} />
             <Field label={m.titleLabel}>
-              <input id="metre-title" name="title" required minLength={2} maxLength={160} placeholder={m.titlePlaceholder} className={inputCls} />
+              <input id="metre-title" name="title" required minLength={2} maxLength={160} placeholder={m.titlePlaceholder} className="ui-input" />
             </Field>
             <Field label={m.kind}>
-              <select id="metre-kind" name="kind" defaultValue="approximatif" className={inputCls}>
+              <select id="metre-kind" name="kind" defaultValue="approximatif" className="ui-input">
                 {METRE_KINDS.map((k) => (
                   <option key={k} value={k}>
                     {m.kinds[k]}
@@ -96,7 +96,7 @@ export default async function MetresCard({
               </select>
             </Field>
             <Field label={m.plan}>
-              <select id="metre-plan" name="plan_document_id" defaultValue={plans[0]?.id ?? ''} className={inputCls}>
+              <select id="metre-plan" name="plan_document_id" defaultValue={plans[0]?.id ?? ''} className="ui-input">
                 <option value="">{m.noPlan}</option>
                 {plans.map((d) => (
                   <option key={d.id} value={d.id}>

@@ -2,7 +2,7 @@
 
 import { useActionState } from 'react'
 import { loginAction, type LoginState } from '@/lib/actions/auth'
-import { Banner, Field, btnPrimary, inputCls } from '@/components/ui'
+import { Banner, Field, btnPrimary } from '@/components/ui'
 
 export default function LoginForm({
   locale,
@@ -43,7 +43,7 @@ export default function LoginForm({
           autoComplete="username"
           required
           defaultValue={state.email ?? ''}
-          className={inputCls}
+          className="ui-input"
         />
       </Field>
       <Field label={labels.password}>
@@ -54,7 +54,7 @@ export default function LoginForm({
           dir="ltr"
           autoComplete="current-password"
           required
-          className={inputCls}
+          className="ui-input"
         />
       </Field>
       <button type="submit" disabled={pending} className={btnPrimary}>

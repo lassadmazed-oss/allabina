@@ -101,7 +101,7 @@ export default async function PartnerVitrinePage({
               </Field>
             ) : (
               <Field label={p.kind}>
-                <select id="v-trade" name="trade" required defaultValue={signupKindOf(supplier?.trade as string | undefined)} className={inputCls}>
+                <select id="v-trade" name="trade" required defaultValue={signupKindOf(supplier?.trade as string | undefined)} className="ui-input">
                   {SIGNUP_KINDS.map((x) => (
                     <option key={x} value={x}>
                       {p.trades[x]}
@@ -113,7 +113,7 @@ export default async function PartnerVitrinePage({
             {/* صنف المزوّد: يختارو هو ما دام حسابه في الانتظار (24/11/2026، «يختارو هو») */}
             {!tradeLocked(supplier?.status as string | undefined) && signupKindOf(supplier?.trade as string | undefined) === 'fournisseur' && (
               <Field label={p.trade}>
-                <select id="v-category" name="category" required defaultValue={isSupplierCategory(supplier?.trade as string | undefined) ? (supplier?.trade as string) : ''} className={inputCls}>
+                <select id="v-category" name="category" required defaultValue={isSupplierCategory(supplier?.trade as string | undefined) ? (supplier?.trade as string) : ''} className="ui-input">
                   <option value="">—</option>
                   {SUPPLIER_CATEGORIES.map((x) => (
                     <option key={x} value={x}>
@@ -141,10 +141,10 @@ export default async function PartnerVitrinePage({
                 </fieldset>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field label={t.archi.experience} optional={t.common.optional}>
-                    <input id="v-experience" name="experience_years" type="number" min={0} max={80} dir="ltr" defaultValue={supplier?.experience_years ?? ''} className={inputCls} />
+                    <input id="v-experience" name="experience_years" type="number" min={0} max={80} dir="ltr" defaultValue={supplier?.experience_years ?? ''} className="ui-input" />
                   </Field>
                   <Field label={t.archi.orderNumber} optional={t.common.optional} hint={t.archi.orderHint}>
-                    <input id="v-order" name="order_number" dir="ltr" maxLength={40} defaultValue={supplier?.order_number ?? ''} className={inputCls} />
+                    <input id="v-order" name="order_number" dir="ltr" maxLength={40} defaultValue={supplier?.order_number ?? ''} className="ui-input" />
                   </Field>
                 </div>
               </>
@@ -174,7 +174,7 @@ export default async function PartnerVitrinePage({
                   </div>
                 </fieldset>
                 <Field label={t.archi.availabilityLabel}>
-                  <select id="v-availability" name="availability" defaultValue={(supplier?.availability as string | null) ?? ''} className={inputCls}>
+                  <select id="v-availability" name="availability" defaultValue={(supplier?.availability as string | null) ?? ''} className="ui-input">
                     <option value="">—</option>
                     {AVAILABILITY.map((a) => (
                       <option key={a} value={a}>
@@ -186,26 +186,26 @@ export default async function PartnerVitrinePage({
               </div>
             )}
             <Field label={p.presentation} hint={p.presentationHint}>
-              <textarea id="v-presentation" name="presentation" rows={6} maxLength={1500} defaultValue={supplier?.presentation ?? ''} className={inputCls} />
+              <textarea id="v-presentation" name="presentation" rows={6} maxLength={1500} defaultValue={supplier?.presentation ?? ''} className="ui-input" />
             </Field>
             <div id="fiche" className="grid scroll-mt-4 gap-3 rounded-xl border border-gold-light bg-gold-soft/40 p-3">
               <p className="text-sm font-bold text-brand">{f.cardTitle}</p>
               <p className="-mt-2 text-xs leading-6 text-ink-soft">{f.cardLede}</p>
               <Field label={f.tagline} optional={t.common.optional} hint={f.taglineHint}>
-                <input id="v-tagline" name="tagline" maxLength={TAGLINE_MAX} defaultValue={(supplier?.tagline as string | null) ?? ''} className={inputCls} />
+                <input id="v-tagline" name="tagline" maxLength={TAGLINE_MAX} defaultValue={(supplier?.tagline as string | null) ?? ''} className="ui-input" />
               </Field>
               <Field label={f.tags} optional={t.common.optional} hint={f.tagsHint}>
-                <input id="v-tags" name="tags" maxLength={300} defaultValue={((supplier?.tags as string[] | null) ?? []).join('، ')} className={inputCls} />
+                <input id="v-tags" name="tags" maxLength={300} defaultValue={((supplier?.tags as string[] | null) ?? []).join('، ')} className="ui-input" />
               </Field>
               <Field label={f.openingHours} optional={t.common.optional} hint={f.openingHoursHint}>
-                <input id="v-hours" name="opening_hours" maxLength={HOURS_MAX} defaultValue={(supplier?.opening_hours as string | null) ?? ''} className={inputCls} />
+                <input id="v-hours" name="opening_hours" maxLength={HOURS_MAX} defaultValue={(supplier?.opening_hours as string | null) ?? ''} className="ui-input" />
               </Field>
               <Field label={f.mapsUrl} optional={t.common.optional} hint={f.mapsUrlHint}>
-                <input id="v-maps" name="maps_url" type="url" dir="ltr" maxLength={300} defaultValue={(supplier?.maps_url as string | null) ?? ''} className={inputCls} />
+                <input id="v-maps" name="maps_url" type="url" dir="ltr" maxLength={300} defaultValue={(supplier?.maps_url as string | null) ?? ''} className="ui-input" />
               </Field>
             </div>
             <Field label={p.website} optional={t.common.optional} hint={p.websiteHint}>
-              <input id="v-website" name="website" type="url" dir="ltr" maxLength={200} defaultValue={supplier?.website ?? ''} className={inputCls} />
+              <input id="v-website" name="website" type="url" dir="ltr" maxLength={200} defaultValue={supplier?.website ?? ''} className="ui-input" />
             </Field>
             <div>
               <button type="submit" className={btnPrimary}>
@@ -244,10 +244,10 @@ export default async function PartnerVitrinePage({
               <form action={addPartnerBranchAction} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
                 <input type="hidden" name="locale" value={locale} />
                 <Field label={f.branchLabel} hint={f.branchLabelHint}>
-                  <input id="b-label" name="label" required minLength={2} maxLength={BRANCH_LABEL_MAX} className={inputCls} />
+                  <input id="b-label" name="label" required minLength={2} maxLength={BRANCH_LABEL_MAX} className="ui-input" />
                 </Field>
                 <Field label={t.suppliers.governorate} optional={t.common.optional}>
-                  <select id="b-gov" name="governorate_code" defaultValue="" className={inputCls}>
+                  <select id="b-gov" name="governorate_code" defaultValue="" className="ui-input">
                     <option value="">—</option>
                     {governorates.map((g) => (
                       <option key={g.code} value={g.code}>
@@ -258,18 +258,18 @@ export default async function PartnerVitrinePage({
                 </Field>
                 <div className="sm:col-span-2">
                   <Field label={f.address} optional={t.common.optional}>
-                    <input id="b-address" name="address" maxLength={BRANCH_ADDRESS_MAX} className={inputCls} />
+                    <input id="b-address" name="address" maxLength={BRANCH_ADDRESS_MAX} className="ui-input" />
                   </Field>
                 </div>
                 <Field label={f.phone} optional={t.common.optional}>
-                  <input id="b-phone" name="phone" type="tel" dir="ltr" maxLength={30} className={inputCls} />
+                  <input id="b-phone" name="phone" type="tel" dir="ltr" maxLength={30} className="ui-input" />
                 </Field>
                 <Field label={f.openingHours} optional={t.common.optional}>
-                  <input id="b-hours" name="opening_hours" maxLength={HOURS_MAX} className={inputCls} />
+                  <input id="b-hours" name="opening_hours" maxLength={HOURS_MAX} className="ui-input" />
                 </Field>
                 <div className="sm:col-span-2">
                   <Field label={f.mapsUrl} optional={t.common.optional} hint={f.mapsUrlHint}>
-                    <input id="b-maps" name="maps_url" type="url" dir="ltr" maxLength={300} className={inputCls} />
+                    <input id="b-maps" name="maps_url" type="url" dir="ltr" maxLength={300} className="ui-input" />
                   </Field>
                 </div>
                 <div className="sm:col-span-2">
@@ -336,10 +336,10 @@ export default async function PartnerVitrinePage({
             <form action={uploadPartnerPhotoAction} className="grid gap-3 border-t border-line pt-4">
               <input type="hidden" name="locale" value={locale} />
               <Field label={p.addPhoto} hint={t.materials.photosHint}>
-                <input id="v-photo" name="photo" type="file" required accept="image/jpeg,image/png,image/webp" className={inputCls} />
+                <input id="v-photo" name="photo" type="file" required accept="image/jpeg,image/png,image/webp" className="ui-input" />
               </Field>
               <Field label={p.caption} optional={t.common.optional}>
-                <input id="v-caption" name="caption" maxLength={120} className={inputCls} />
+                <input id="v-caption" name="caption" maxLength={120} className="ui-input" />
               </Field>
               <div>
                 <button type="submit" className={btnPrimary}>
@@ -363,7 +363,7 @@ export default async function PartnerVitrinePage({
             </p>
             <form action={saveBannerSloganAction} className="grid gap-3">
               <input type="hidden" name="locale" value={locale} />
-              <input id="v-slogan" name="banner_text" maxLength={80} defaultValue={(supplier?.banner_text as string | null) ?? ''} aria-label={p.sloganTitle} className={inputCls} />
+              <input id="v-slogan" name="banner_text" maxLength={80} defaultValue={(supplier?.banner_text as string | null) ?? ''} aria-label={p.sloganTitle} className="ui-input" />
               <div className="flex flex-wrap gap-2">
                 <button type="submit" className={btnPrimary}>
                   {p.sloganSave}

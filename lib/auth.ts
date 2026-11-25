@@ -43,6 +43,18 @@ type RoleJoin = { roles: { code: string } | null }
 
 type SessionState = { alive: boolean; temp_password: boolean }
 
+/**
+ * نوع إمضاء الرمز، مرّة في كلّ نسخة من الخادم (السرعة، 25/11/2026). ES256: getClaims يتثبّت هنا بلا رحلة. HS256
+ * (المفتاح القديم): getClaims يسأل خادم التوثيق في كلّ طلب (قرابة 100 ms) — كان هكّا، تبديل المفتاح في لوحة
+ * Supabase (JWT Keys) يربّح الرحلة. اسم الخوارزمية برك يتكتب، حتّى معطى آخر.
+ */
+let signingNoted = false
+function noteSigning(alg: unknown): void {
+  if (signingNoted || typeof alg !== 'string') return
+  signingNoted = true
+  console.info(`[auth] jwt alg ${alg}`)
+}
+
 export const getSession = cache(async (): Promise<Session | null> => {
   // السرعة (25/11/2026): الإمضاء يتثبّت هنا بالمفتاح العمومي (getClaims)، بلا رحلة لخادم التوثيق. اللي كان
   // يثبّتو getUser زيادة على الإمضاء — الجلسة مازالت حيّة (ما خرجش منها، ما تسكّرتش)، الحساب موش ممسوح ولا
@@ -50,6 +62,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
   // وأدوارو وصلاحياتو ومزوّدو ومواطنو. قبل كانت ثلاث رحلات متتابعة، توّا وحدة.
   const client = await authClient()
   const { data: verified } = await client.auth.getClaims()
+  noteSigning(verified?.header?.alg)
   const claims = verified?.claims
   const userId = typeof claims?.sub === 'string' ? claims.sub : null
   const sessionId = typeof claims?.session_id === 'string' ? claims.session_id : null

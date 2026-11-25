@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import ClientOffersList from '@/components/ClientOffersList'
 import PaymentPlanTable from '@/components/PaymentPlanTable'
 import { HousingStatusPill } from '@/components/status'
-import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, inputCls } from '@/components/ui'
+import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary } from '@/components/ui'
 import {
   addHistoryNoteAction,
   decideHousingRequestAction,
@@ -282,11 +282,11 @@ export default async function HousingRequestPage({
                     inputMode="decimal"
                     dir="ltr"
                     defaultValue={request.desired_area_m2 !== null ? String(Number(request.desired_area_m2)).replace('.', ',') : ''}
-                    className={inputCls}
+                    className="ui-input"
                   />
                 </Field>
                 <Field label={t.requests.level} optional={t.common.optional}>
-                  <select id="hr-level" name="finishing_level_code" defaultValue={request.finishing_level_code ?? ''} className={inputCls}>
+                  <select id="hr-level" name="finishing_level_code" defaultValue={request.finishing_level_code ?? ''} className="ui-input">
                     <option value="">—</option>
                     {levels.map((l) => (
                       <option key={l.code} value={l.code}>
@@ -296,7 +296,7 @@ export default async function HousingRequestPage({
                   </select>
                 </Field>
                 <Field label={t.requests.assignedTo} optional={t.common.optional}>
-                  <select id="hr-assigned" name="assigned_to" defaultValue={request.assigned_to ?? ''} className={inputCls}>
+                  <select id="hr-assigned" name="assigned_to" defaultValue={request.assigned_to ?? ''} className="ui-input">
                     <option value="">—</option>
                     {staff.map((u) => (
                       <option key={u.id} value={u.id}>
@@ -307,7 +307,7 @@ export default async function HousingRequestPage({
                 </Field>
                 {has('projects.read') && (
                   <Field label={t.requests.project} optional={t.common.optional}>
-                    <select id="hr-project" name="project_id" defaultValue={request.project_id ?? ''} className={inputCls}>
+                    <select id="hr-project" name="project_id" defaultValue={request.project_id ?? ''} className="ui-input">
                       <option value="">{t.requests.noProject}</option>
                       {projects.map((p) => (
                         <option key={p.id} value={p.id}>
@@ -319,7 +319,7 @@ export default async function HousingRequestPage({
                 )}
                 <div className="sm:col-span-2">
                   <Field label={t.requests.description} optional={t.common.optional}>
-                    <textarea id="hr-description" name="description" rows={2} maxLength={1000} defaultValue={request.description ?? ''} className={inputCls} />
+                    <textarea id="hr-description" name="description" rows={2} maxLength={1000} defaultValue={request.description ?? ''} className="ui-input" />
                   </Field>
                 </div>
               </fieldset>
@@ -411,7 +411,7 @@ export default async function HousingRequestPage({
                   <input type="hidden" name="locale" value={locale} />
                   <input type="hidden" name="request_id" value={id} />
                   <Field label={t.purchases.documentKind}>
-                    <select id="adoc-kind" name="kind" defaultValue="identite" className={inputCls}>
+                    <select id="adoc-kind" name="kind" defaultValue="identite" className="ui-input">
                       {APPLICATION_DOCUMENT_KINDS.filter((k) => canFinance || !isFinancialDocument(k)).map((k) => (
                         <option key={k} value={k}>
                           {t.requests.documentKinds[k]}
@@ -420,7 +420,7 @@ export default async function HousingRequestPage({
                     </select>
                   </Field>
                   <Field label={t.materials.documentTitle} optional={t.common.optional}>
-                    <input id="adoc-title" name="title" maxLength={120} className={inputCls} />
+                    <input id="adoc-title" name="title" maxLength={120} className="ui-input" />
                   </Field>
                   <Field label={t.common.file}>
                     <input id="adoc-file" type="file" name="file" required accept="application/pdf,image/jpeg,image/png" className={fileCls} />
@@ -442,7 +442,7 @@ export default async function HousingRequestPage({
                 <input type="hidden" name="locale" value={locale} />
                 <input type="hidden" name="request_id" value={id} />
                 <Field label={t.common.status}>
-                  <select id="mv-to" name="to" defaultValue={steps[0]} className={inputCls}>
+                  <select id="mv-to" name="to" defaultValue={steps[0]} className="ui-input">
                     {steps.map((s) => (
                       <option key={s} value={s}>
                         {statusName(s)}
@@ -451,7 +451,7 @@ export default async function HousingRequestPage({
                   </select>
                 </Field>
                 <Field label={t.requests.moveNote} optional={steps.some(needsNote) ? undefined : t.common.optional} hint={steps.some(needsNote) ? t.requests.moveNoteHint : undefined}>
-                  <input id="mv-note" name="note" maxLength={1000} className={inputCls} />
+                  <input id="mv-note" name="note" maxLength={1000} className="ui-input" />
                 </Field>
                 <div>
                   <button type="submit" className={btnPrimary}>
@@ -468,7 +468,7 @@ export default async function HousingRequestPage({
               <form action={decideHousingRequestAction} className="grid gap-3">
                 <input type="hidden" name="locale" value={locale} />
                 <input type="hidden" name="request_id" value={id} />
-                <textarea id="dec-note" name="note" rows={3} required minLength={3} maxLength={1000} aria-label={t.requests.moveNote} className={inputCls} />
+                <textarea id="dec-note" name="note" rows={3} required minLength={3} maxLength={1000} aria-label={t.requests.moveNote} className="ui-input" />
                 <div className="flex flex-wrap gap-2">
                   <button type="submit" name="decision" value="accept" className={btnPrimary}>
                     {t.requests.accept}
@@ -510,7 +510,7 @@ export default async function HousingRequestPage({
                   <input type="hidden" name="locale" value={locale} />
                   <input type="hidden" name="request_id" value={id} />
                   <Field label={t.requests.complementNote} optional={t.common.optional}>
-                    <textarea id="cd-note" name="note" rows={2} maxLength={500} defaultValue={request.details_note ?? ''} className={inputCls} />
+                    <textarea id="cd-note" name="note" rows={2} maxLength={500} defaultValue={request.details_note ?? ''} className="ui-input" />
                   </Field>
                   {!citizen.user_id && <p className="text-xs leading-6 text-warn">{t.requests.noAccountHint}</p>}
                   <div>
@@ -531,11 +531,11 @@ export default async function HousingRequestPage({
                 <form action={addHistoryNoteAction} className="mb-4 grid gap-2 border-b border-line pb-4">
                   <input type="hidden" name="locale" value={locale} />
                   <input type="hidden" name="request_id" value={id} />
-                  <select id="hist-kind" name="kind" defaultValue="note" aria-label={t.common.note} className={inputCls}>
+                  <select id="hist-kind" name="kind" defaultValue="note" aria-label={t.common.note} className="ui-input">
                     <option value="note">{t.requests.historyKinds.note}</option>
                     <option value="contact">{t.requests.historyKinds.contact}</option>
                   </select>
-                  <textarea id="hist-note" name="note" rows={2} required minLength={3} maxLength={1000} aria-label={t.common.note} className={inputCls} />
+                  <textarea id="hist-note" name="note" rows={2} required minLength={3} maxLength={1000} aria-label={t.common.note} className="ui-input" />
                   <div>
                     <button type="submit" className={btnGhost}>
                       {t.requests.addNote}

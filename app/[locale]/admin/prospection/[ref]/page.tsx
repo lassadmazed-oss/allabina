@@ -174,7 +174,7 @@ export default async function ProspectCardPage({
                   <input type="hidden" name="id" value={prospect.id} />
                   <div className="sm:col-span-2">
                     <Field label={t.common.status}>
-                      <select id="prospect-stage" name="status" defaultValue={stage} className={inputCls}>
+                      <select id="prospect-stage" name="status" defaultValue={stage} className="ui-input">
                         <optgroup label={p.pipelineLabel}>
                           {PIPELINE.map((s) => (
                             <option key={s} value={s}>
@@ -193,16 +193,16 @@ export default async function ProspectCardPage({
                     </Field>
                   </div>
                   <Field label={p.nextStep} optional={t.common.optional}>
-                    <input name="next_step" maxLength={200} defaultValue={prospect.next_step ?? ''} className={inputCls} />
+                    <input name="next_step" maxLength={200} defaultValue={prospect.next_step ?? ''} className="ui-input" />
                   </Field>
                   <Field label={p.nextStepOn} optional={t.common.optional}>
-                    <input name="next_step_on" type="date" dir="ltr" defaultValue={prospect.next_step_on ?? ''} className={inputCls} />
+                    <input name="next_step_on" type="date" dir="ltr" defaultValue={prospect.next_step_on ?? ''} className="ui-input" />
                   </Field>
                   <Field label={p.stage.postponedUntil} hint={p.statuses.postponed}>
-                    <input name="postponed_until" type="date" dir="ltr" min={today} defaultValue={prospect.postponed_until ?? ''} className={inputCls} />
+                    <input name="postponed_until" type="date" dir="ltr" min={today} defaultValue={prospect.postponed_until ?? ''} className="ui-input" />
                   </Field>
                   <Field label={p.stage.refusalReason} hint={p.statuses.refused}>
-                    <input name="refusal_reason" maxLength={300} defaultValue={prospect.refusal_reason ?? ''} className={inputCls} />
+                    <input name="refusal_reason" maxLength={300} defaultValue={prospect.refusal_reason ?? ''} className="ui-input" />
                   </Field>
                   <div className="sm:col-span-2">
                     <button type="submit" className={btnPrimary}>
@@ -238,7 +238,7 @@ export default async function ProspectCardPage({
                   <input type="hidden" name="locale" value={locale} />
                   <input type="hidden" name="id" value={prospect.id} />
                   <Field label={p.contacts.kind}>
-                    <select name="kind" defaultValue="call" className={inputCls}>
+                    <select name="kind" defaultValue="call" className="ui-input">
                       {CONTACT_KINDS.map((k) => (
                         <option key={k} value={k}>
                           {p.contacts.kinds[k]}
@@ -259,14 +259,14 @@ export default async function ProspectCardPage({
                   </fieldset>
                   <div className="sm:col-span-2">
                     <Field label={p.contacts.note} optional={t.common.optional}>
-                      <input name="note" maxLength={500} className={inputCls} />
+                      <input name="note" maxLength={500} className="ui-input" />
                     </Field>
                   </div>
                   <Field label={p.nextStep} optional={t.common.optional}>
-                    <input name="next_step" maxLength={200} className={inputCls} />
+                    <input name="next_step" maxLength={200} className="ui-input" />
                   </Field>
                   <Field label={p.nextStepOn} optional={t.common.optional}>
-                    <input name="next_step_on" type="date" dir="ltr" min={today} className={inputCls} />
+                    <input name="next_step_on" type="date" dir="ltr" min={today} className="ui-input" />
                   </Field>
                   <div className="sm:col-span-2">
                     <button type="submit" className={btnPrimary}>
@@ -455,23 +455,23 @@ export default async function ProspectCardPage({
                   <input type="hidden" name="id" value={prospect.id} />
                   <div className="sm:col-span-2">
                     <Field label={p.name}>
-                      <input name="company_name" required minLength={2} maxLength={PROSPECT_LIMITS.name} defaultValue={prospect.company_name} className={inputCls} />
+                      <input name="company_name" required minLength={2} maxLength={PROSPECT_LIMITS.name} defaultValue={prospect.company_name} className="ui-input" />
                     </Field>
                   </div>
                   <Field label={p.card.contactName} optional={t.common.optional}>
-                    <input name="contact_name" maxLength={120} defaultValue={prospect.contact_name ?? ''} className={inputCls} />
+                    <input name="contact_name" maxLength={120} defaultValue={prospect.contact_name ?? ''} className="ui-input" />
                   </Field>
                   <Field label={p.card.contactRole} optional={t.common.optional}>
-                    <input name="contact_role" maxLength={80} defaultValue={prospect.contact_role ?? ''} className={inputCls} />
+                    <input name="contact_role" maxLength={80} defaultValue={prospect.contact_role ?? ''} className="ui-input" />
                   </Field>
                   <Field label={p.phone} optional={t.common.optional}>
                     <input name="phone" inputMode="tel" dir="ltr" defaultValue={prospect.phone ?? ''} className={`${inputCls} num`} />
                   </Field>
                   <Field label={p.card.email} optional={t.common.optional}>
-                    <input name="email" type="email" dir="ltr" defaultValue={prospect.email ?? ''} className={inputCls} />
+                    <input name="email" type="email" dir="ltr" defaultValue={prospect.email ?? ''} className="ui-input" />
                   </Field>
                   <Field label={p.trade} optional={t.common.optional}>
-                    <select name="trade" defaultValue={prospect.trade ?? ''} className={inputCls}>
+                    <select name="trade" defaultValue={prospect.trade ?? ''} className="ui-input">
                       <option value="">—</option>
                       {TRADES.map((code) => (
                         <option key={code} value={code}>
@@ -486,7 +486,7 @@ export default async function ProspectCardPage({
                     </select>
                   </Field>
                   <Field label={p.owner}>
-                    <select name="owner_id" defaultValue={prospect.owner_id ?? ''} className={inputCls}>
+                    <select name="owner_id" defaultValue={prospect.owner_id ?? ''} className="ui-input">
                       <option value="">{p.noOwner}</option>
                       {owners.map((o) => (
                         <option key={o.id} value={o.id}>
@@ -496,7 +496,7 @@ export default async function ProspectCardPage({
                     </select>
                   </Field>
                   <Field label={p.card.governorate} optional={t.common.optional}>
-                    <select name="governorate" defaultValue={prospect.governorate_code ?? ''} className={inputCls}>
+                    <select name="governorate" defaultValue={prospect.governorate_code ?? ''} className="ui-input">
                       <option value="">—</option>
                       {governorates.map((g) => (
                         <option key={g.code} value={g.code}>
@@ -506,7 +506,7 @@ export default async function ProspectCardPage({
                     </select>
                   </Field>
                   <Field label={p.source} optional={t.common.optional}>
-                    <input name="source" maxLength={160} defaultValue={prospect.source ?? ''} className={inputCls} />
+                    <input name="source" maxLength={160} defaultValue={prospect.source ?? ''} className="ui-input" />
                   </Field>
                   <fieldset className="sm:col-span-2">
                     <legend className="mb-1 block text-xs font-semibold text-ink-soft">{p.card.coverage}</legend>
@@ -521,18 +521,18 @@ export default async function ProspectCardPage({
                   </fieldset>
                   <div className="sm:col-span-2">
                     <Field label={p.speciality} optional={t.common.optional}>
-                      <input name="speciality" maxLength={PROSPECT_LIMITS.speciality} defaultValue={prospect.speciality ?? ''} className={inputCls} />
+                      <input name="speciality" maxLength={PROSPECT_LIMITS.speciality} defaultValue={prospect.speciality ?? ''} className="ui-input" />
                     </Field>
                   </div>
                   <Field label={p.address} optional={t.common.optional}>
-                    <input name="address" maxLength={PROSPECT_LIMITS.address} defaultValue={prospect.address ?? ''} className={inputCls} />
+                    <input name="address" maxLength={PROSPECT_LIMITS.address} defaultValue={prospect.address ?? ''} className="ui-input" />
                   </Field>
                   <Field label={p.website} optional={t.common.optional}>
-                    <input name="website" dir="ltr" maxLength={PROSPECT_LIMITS.website} defaultValue={prospect.website ?? ''} className={inputCls} />
+                    <input name="website" dir="ltr" maxLength={PROSPECT_LIMITS.website} defaultValue={prospect.website ?? ''} className="ui-input" />
                   </Field>
                   <div className="sm:col-span-2">
                     <Field label={p.note} optional={t.common.optional}>
-                      <input name="note" maxLength={PROSPECT_LIMITS.note} defaultValue={prospect.note ?? ''} className={inputCls} />
+                      <input name="note" maxLength={PROSPECT_LIMITS.note} defaultValue={prospect.note ?? ''} className="ui-input" />
                     </Field>
                   </div>
                   <div className="sm:col-span-2">

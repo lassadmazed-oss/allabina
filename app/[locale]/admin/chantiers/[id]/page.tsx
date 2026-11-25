@@ -193,7 +193,7 @@ export default async function SitePage({
           <form action={assignSiteTaskAction} className="mt-2 grid gap-2 rounded-lg bg-canvas p-2.5 sm:grid-cols-[minmax(0,1fr)_11rem_auto] sm:items-end">
             {hidden}
             <input type="hidden" name="task_id" value={task.id} />
-            <select id={`assign-${task.id}`} name="assigned_to" defaultValue={task.assigned_to ?? ''} aria-label={t.chantier.assignee} className={inputCls}>
+            <select id={`assign-${task.id}`} name="assigned_to" defaultValue={task.assigned_to ?? ''} aria-label={t.chantier.assignee} className="ui-input">
               <option value="">{t.chantier.unassigned}</option>
               {members.map((m) => (
                 <option key={m.user_id} value={m.user_id}>
@@ -201,7 +201,7 @@ export default async function SitePage({
                 </option>
               ))}
             </select>
-            <input id={`due-${task.id}`} name="due_date" type="date" dir="ltr" defaultValue={task.due_date ?? ''} aria-label={t.chantier.due} className={inputCls} />
+            <input id={`due-${task.id}`} name="due_date" type="date" dir="ltr" defaultValue={task.due_date ?? ''} aria-label={t.chantier.due} className="ui-input" />
             <button type="submit" className={`${btnGhost} ${btnSmall}`}>
               {t.chantier.record}
             </button>
@@ -343,7 +343,7 @@ export default async function SitePage({
                 <p className="mt-0.5 text-xs leading-5 text-muted">{t.chantier.loadHint}</p>
               </div>
               <Field label={t.chantier.phase}>
-                <select id="load-phase" name="phase_code" defaultValue={phase?.code ?? ''} required className={inputCls}>
+                <select id="load-phase" name="phase_code" defaultValue={phase?.code ?? ''} required className="ui-input">
                   {phases.map((p) => (
                     <option key={p.code} value={p.code}>
                       {nameOf(locale, p)}
@@ -352,7 +352,7 @@ export default async function SitePage({
                 </select>
               </Field>
               <Field label={t.chantier.assignee} optional={t.common.optional}>
-                <select id="load-assignee" name="assigned_to" defaultValue="" className={inputCls}>
+                <select id="load-assignee" name="assigned_to" defaultValue="" className="ui-input">
                   <option value="">{t.chantier.unassigned}</option>
                   {members.map((m) => (
                     <option key={m.user_id} value={m.user_id}>
@@ -370,11 +370,11 @@ export default async function SitePage({
               {hidden}
               <h3 className="text-sm font-bold text-brand">{t.chantier.newTask}</h3>
               <Field label={t.chantier.taskTitle}>
-                <input id="task-title" name="title" required minLength={2} maxLength={160} className={inputCls} />
+                <input id="task-title" name="title" required minLength={2} maxLength={160} className="ui-input" />
               </Field>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label={t.chantier.phase}>
-                  <select id="task-phase" name="phase_code" defaultValue={phase?.code ?? ''} className={inputCls}>
+                  <select id="task-phase" name="phase_code" defaultValue={phase?.code ?? ''} className="ui-input">
                     <option value="">{t.chantier.anyPhase}</option>
                     {phases.map((p) => (
                       <option key={p.code} value={p.code}>
@@ -384,11 +384,11 @@ export default async function SitePage({
                   </select>
                 </Field>
                 <Field label={t.chantier.due} optional={t.common.optional}>
-                  <input id="task-due" name="due_date" type="date" dir="ltr" className={inputCls} />
+                  <input id="task-due" name="due_date" type="date" dir="ltr" className="ui-input" />
                 </Field>
               </div>
               <Field label={t.chantier.assignee} optional={t.common.optional}>
-                <select id="task-assignee" name="assigned_to" defaultValue="" className={inputCls}>
+                <select id="task-assignee" name="assigned_to" defaultValue="" className="ui-input">
                   <option value="">{t.chantier.unassigned}</option>
                   {members.map((m) => (
                     <option key={m.user_id} value={m.user_id}>
@@ -398,7 +398,7 @@ export default async function SitePage({
                 </select>
               </Field>
               <Field label={t.chantier.taskDetails} optional={t.common.optional}>
-                <input id="task-details" name="details" maxLength={600} className={inputCls} />
+                <input id="task-details" name="details" maxLength={600} className="ui-input" />
               </Field>
               <button type="submit" className={btnPrimary}>
                 {t.chantier.addTask}
@@ -483,7 +483,7 @@ export default async function SitePage({
                 {hidden}
                 <input type="hidden" name="user_id" value={u.id} />
                 <span className="min-w-0 text-sm font-semibold break-words">{u.full_name}</span>
-                <select id={`role-${u.id}`} name="site_role" defaultValue={defaultSiteRole(u.roles)} aria-label={t.chantier.siteRole} className={inputCls}>
+                <select id={`role-${u.id}`} name="site_role" defaultValue={defaultSiteRole(u.roles)} aria-label={t.chantier.siteRole} className="ui-input">
                   {SITE_ROLES.map((r) => (
                     <option key={r} value={r}>
                       {t.chantier.siteRoles[r]}

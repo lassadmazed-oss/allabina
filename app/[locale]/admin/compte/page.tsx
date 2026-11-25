@@ -1,4 +1,4 @@
-import { Banner, Card, Field, Flash, PageHeader, btnPrimary, inputCls } from '@/components/ui'
+import { Banner, Card, Field, Flash, PageHeader, btnPrimary } from '@/components/ui'
 import { changeStaffPasswordAction } from '@/lib/actions/account'
 import { STAFF_PASSWORD_MIN, requireStaff } from '@/lib/auth'
 import { ltr } from '@/lib/format'
@@ -49,13 +49,13 @@ export default async function AccountPage({
           <form action={changeStaffPasswordAction} className="grid gap-3">
             <input type="hidden" name="locale" value={locale} />
             <Field label={session.mustChangePassword ? a.currentTemp : a.current}>
-              <input id="acc-current" name="current" type="password" required autoComplete="current-password" dir="ltr" className={inputCls} />
+              <input id="acc-current" name="current" type="password" required autoComplete="current-password" dir="ltr" className="ui-input" />
             </Field>
             <Field label={a.next}>
-              <input id="acc-password" name="password" type="password" required minLength={STAFF_PASSWORD_MIN} autoComplete="new-password" dir="ltr" className={inputCls} />
+              <input id="acc-password" name="password" type="password" required minLength={STAFF_PASSWORD_MIN} autoComplete="new-password" dir="ltr" className="ui-input" />
             </Field>
             <Field label={a.again}>
-              <input id="acc-password2" name="password2" type="password" required minLength={STAFF_PASSWORD_MIN} autoComplete="new-password" dir="ltr" className={inputCls} />
+              <input id="acc-password2" name="password2" type="password" required minLength={STAFF_PASSWORD_MIN} autoComplete="new-password" dir="ltr" className="ui-input" />
             </Field>
             <div>
               <button type="submit" className={`${btnPrimary} min-h-12 px-6 text-base`}>

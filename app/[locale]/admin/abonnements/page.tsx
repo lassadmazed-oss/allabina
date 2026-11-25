@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import ApproveRequestForm, { type ApprovePack } from '@/components/ApproveRequestForm'
-import { Banner, Card, Empty, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
+import { Banner, Card, Empty, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
 import { addPartnerFollowupAction, approvePackRequestAction, dismissPackRequestAction, sendPartnerReminderAction } from '@/lib/actions/partners'
 import { requireStaff } from '@/lib/auth'
 import { getLastEmails } from '@/lib/emails'
@@ -282,22 +282,22 @@ export default async function PackRequestsPage({ params, searchParams }: { param
               <table id="running-subscriptions">
                 <thead>
                   <tr>
-                    <th className={thCls}>{s.partner}</th>
-                    <th className={thCls}>{p.pack}</th>
-                    <th className={thCls}>{p.period}</th>
-                    <th className={thCls}>{p.invoice}</th>
+                    <th className="ui-th">{s.partner}</th>
+                    <th className="ui-th">{p.pack}</th>
+                    <th className="ui-th">{p.period}</th>
+                    <th className="ui-th">{p.invoice}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {running.map((x) => (
                     <tr key={x.id}>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         <Link href={`/${locale}/admin/fournisseurs/${x.supplier_id}#pack`} className="font-semibold text-brand underline-offset-4 hover:underline">
                           {x.company_name}
                         </Link>
                         <span className="num block text-xs text-muted">{ltr(x.ref)}</span>
                       </td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         {packName(x.pack_code)}
                         <span className="num block text-xs text-muted">
                           {formatQuantity(x.months)} {p.monthsUnit}
@@ -306,7 +306,7 @@ export default async function PackRequestsPage({ params, searchParams }: { param
                       <td className={`${tdCls} num text-xs`}>
                         {formatDate(x.starts_on)} {locale === 'ar' ? '←' : '→'} {formatDate(x.ends_on)}
                       </td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         {x.invoice ? (
                           <>
                             <Link href={`/${locale}/admin/factures/${x.invoice.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">

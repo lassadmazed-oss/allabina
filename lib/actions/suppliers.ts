@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from '@/lib/revalidate'
+import { revalidatePublic } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
@@ -45,7 +45,7 @@ export async function saveSupplierAction(form: FormData): Promise<void> {
     const { error } = await sb().from('suppliers').update(payload).eq('id', id)
     if (error) redirect(withFlash(page, 'err', 'generic'))
     await audit(actor, 'supplier.update', 'supplier', id, { before, after: payload })
-    revalidatePath(base)
+    revalidatePublic(base)
     redirect(withFlash(page, 'ok', 'saved'))
   }
 
@@ -58,7 +58,7 @@ export async function saveSupplierAction(form: FormData): Promise<void> {
   if (error || !data) redirect(withFlash(base, 'err', 'generic'))
 
   await audit(actor, 'supplier.create', 'supplier', data.id, { after: { ref: data.ref, ...payload } })
-  revalidatePath(base)
+  revalidatePublic(base)
   redirect(withFlash(`${base}/${data.id}`, 'ok', 'created'))
 }
 
@@ -84,7 +84,7 @@ export async function setSupplierStatusAction(form: FormData): Promise<void> {
   if (to === 'active') await confirmPartnerAccount(id, { welcome: false })
   // أوّل تفعيل: ميلٌ يقول له ما الباقي ليظهر. إعادة تفعيل بعد إيقاف لا تُراسَل (مرّة واحدة لكلّ شريك)
   if (to === 'active' && before.status === 'pending') await emailPartnerActivated(id, actor.userId)
-  revalidatePath(base)
+  revalidatePublic(base)
   redirect(withFlash(`${base}/${id}`, 'ok', to === 'active' ? 'supplier_activated' : 'supplier_suspended'))
 }
 
@@ -102,7 +102,7 @@ export async function verifySupplierAction(form: FormData): Promise<void> {
   if (error) redirect(withFlash(`${base}/${id}`, 'err', 'generic'))
 
   await audit(actor, 'supplier.verify', 'supplier', id)
-  revalidatePath(base)
+  revalidatePublic(base)
   redirect(withFlash(`${base}/${id}`, 'ok', 'supplier_verified'))
 }
 
@@ -126,7 +126,7 @@ export async function setSupplierCategoriesAction(form: FormData): Promise<void>
   if (!result.ok) redirect(withFlash(page, 'err', result.error))
 
   await audit(actor, 'supplier.categories', 'supplier', id, { after: result.detail })
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(withFlash(page, 'ok', 'saved'))
 }
 
@@ -140,7 +140,7 @@ export async function saveSupplierZoneAction(form: FormData): Promise<void> {
   if (!result.ok) redirect(withFlash(page, 'err', result.error))
 
   await audit(actor, 'supplier.zone_save', 'supplier', id, { after: result.detail })
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(withFlash(page, 'ok', 'zone_saved'))
 }
 
@@ -154,6 +154,6 @@ export async function removeSupplierZoneAction(form: FormData): Promise<void> {
   if (!result.ok) redirect(withFlash(page, 'err', result.error))
 
   await audit(actor, 'supplier.zone_remove', 'supplier', id, { before: result.detail })
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(withFlash(page, 'ok', 'removed'))
 }

@@ -2,7 +2,7 @@ import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { OrderStatusPill, RequestStatusPill } from '@/components/gestion'
 import { PendingNeedsCard, PendingTransportsCard } from '@/components/SiteDay'
-import { Card, Empty, Flash, PageHeader, btnGhost, inputCls, tdCls, thCls } from '@/components/ui'
+import { Card, Empty, Flash, PageHeader, btnGhost, tdCls } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { REQUEST_STATUSES } from '@/lib/budget'
 import { formatDate, formatMoney, ltr } from '@/lib/format'
@@ -78,7 +78,7 @@ export default async function PurchasesPage({
 
       <Card title={t.purchases.requests} hint={t.purchases.newRequestHint}>
         <form className="mb-4 grid gap-3 @md:grid-cols-[14rem_auto] sm:justify-start">
-          <select id="f-status" name="status" defaultValue={status} aria-label={t.common.status} className={inputCls}>
+          <select id="f-status" name="status" defaultValue={status} aria-label={t.common.status} className="ui-input">
             <option value="">{t.common.all}</option>
             {REQUEST_STATUSES.map((s) => (
               <option key={s} value={s}>
@@ -97,24 +97,24 @@ export default async function PurchasesPage({
             <table>
               <thead>
                 <tr>
-                  <th className={thCls}>{t.estimates.ref}</th>
-                  <th className={thCls}>{t.estimates.project}</th>
-                  <th className={thCls}>{t.purchases.reason}</th>
-                  <th className={thCls}>{t.purchases.neededBy}</th>
-                  <th className={thCls}>{t.purchases.estimated}</th>
-                  <th className={thCls}>{t.common.status}</th>
+                  <th className="ui-th">{t.estimates.ref}</th>
+                  <th className="ui-th">{t.estimates.project}</th>
+                  <th className="ui-th">{t.purchases.reason}</th>
+                  <th className="ui-th">{t.purchases.neededBy}</th>
+                  <th className="ui-th">{t.purchases.estimated}</th>
+                  <th className="ui-th">{t.common.status}</th>
                 </tr>
               </thead>
               <tbody>
                 {requests.map((r) => (
                   <tr key={r.id}>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <Link href={`${base}/achats/${r.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
                         {ltr(r.ref)}
                       </Link>
                       <span className="block text-xs text-faint">{formatDate(r.created_at)}</span>
                     </td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       {r.projects ? (
                         <Link href={`${base}/projets/${r.projects.id}`} className="text-brand underline-offset-4 hover:underline">
                           {r.projects.name}
@@ -128,7 +128,7 @@ export default async function PurchasesPage({
                     <td className={`${tdCls} num`}>{r.estimated_amount !== null ? formatMoney(Number(r.estimated_amount), locale) : <span className="text-faint">—</span>}
                         {r.estimated_amount !== null && <AmountWords amount={Number(r.estimated_amount)} locale={locale} />}
                       </td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <RequestStatusPill status={r.status} t={t} />
                     </td>
                   </tr>
@@ -147,25 +147,25 @@ export default async function PurchasesPage({
             <table>
               <thead>
                 <tr>
-                  <th className={thCls}>{t.estimates.ref}</th>
-                  <th className={thCls}>{t.purchases.supplier}</th>
-                  <th className={thCls}>{t.estimates.project}</th>
-                  <th className={thCls}>{t.estimates.totalTTC}</th>
-                  <th className={thCls}>{t.purchases.invoiced}</th>
-                  <th className={thCls}>{t.budget.paid}</th>
-                  <th className={thCls}>{t.common.status}</th>
+                  <th className="ui-th">{t.estimates.ref}</th>
+                  <th className="ui-th">{t.purchases.supplier}</th>
+                  <th className="ui-th">{t.estimates.project}</th>
+                  <th className="ui-th">{t.estimates.totalTTC}</th>
+                  <th className="ui-th">{t.purchases.invoiced}</th>
+                  <th className="ui-th">{t.budget.paid}</th>
+                  <th className="ui-th">{t.common.status}</th>
                 </tr>
               </thead>
               <tbody>
                 {orders.map((o) => (
                   <tr key={o.id}>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <Link href={`${base}/commandes/${o.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
                         {ltr(o.ref)}
                       </Link>
                       <span className="block text-xs text-faint">{formatDate(o.created_at)}</span>
                     </td>
-                    <td className={tdCls}>{o.supplier_name}</td>
+                    <td className="ui-td">{o.supplier_name}</td>
                     <td className={`${tdCls} text-muted`}>{o.project_name}</td>
                     <td className={`${tdCls} num font-semibold`}>{formatMoney(Number(o.total_ttc), locale)}
                     <AmountWords amount={Number(o.total_ttc)} locale={locale} /></td>
@@ -173,7 +173,7 @@ export default async function PurchasesPage({
                     <AmountWords amount={Number(o.invoiced_ttc)} locale={locale} /></td>
                     <td className={`${tdCls} num text-muted`}>{formatMoney(Number(o.paid), locale)}
                     <AmountWords amount={Number(o.paid)} locale={locale} /></td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <OrderStatusPill status={o.status} t={t} />
                     </td>
                   </tr>

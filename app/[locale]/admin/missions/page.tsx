@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Card, Empty, Field, Flash, PageHeader, Pill, btnPrimary, inputCls } from '@/components/ui'
+import { Card, Empty, Field, Flash, PageHeader, Pill, btnPrimary } from '@/components/ui'
 import { createMissionAction } from '@/lib/actions/missions'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatQuantity, ltr } from '@/lib/format'
@@ -120,7 +120,7 @@ export default async function MissionsPage({
               <form action={createMissionAction} className="grid gap-3 sm:grid-cols-2">
                 <input type="hidden" name="locale" value={locale} />
                 <Field label={m.project}>
-                  <select id="mission-project" name="project_id" required defaultValue={project ?? ''} className={inputCls}>
+                  <select id="mission-project" name="project_id" required defaultValue={project ?? ''} className="ui-input">
                     <option value="">—</option>
                     {openProjects.map((x) => (
                       <option key={x.id} value={x.id}>
@@ -130,7 +130,7 @@ export default async function MissionsPage({
                   </select>
                 </Field>
                 <Field label={m.architect}>
-                  <select id="mission-architect" name="supplier_id" required defaultValue={architect ?? ''} className={inputCls}>
+                  <select id="mission-architect" name="supplier_id" required defaultValue={architect ?? ''} className="ui-input">
                     <option value="">—</option>
                     {architects.map((x) => (
                       <option key={x.id} value={x.id}>
@@ -140,7 +140,7 @@ export default async function MissionsPage({
                   </select>
                 </Field>
                 <Field label={m.kind}>
-                  <select id="mission-kind" name="kind" required defaultValue="etude" className={inputCls}>
+                  <select id="mission-kind" name="kind" required defaultValue="etude" className="ui-input">
                     {MISSION_KINDS.map((k) => (
                       <option key={k} value={k}>
                         {m.kinds[k]}
@@ -149,16 +149,16 @@ export default async function MissionsPage({
                   </select>
                 </Field>
                 <Field label={m.wantedBy} optional={t.common.optional}>
-                  <input id="mission-wanted" name="wanted_by" type="date" dir="ltr" min={tunisToday()} className={inputCls} />
+                  <input id="mission-wanted" name="wanted_by" type="date" dir="ltr" min={tunisToday()} className="ui-input" />
                 </Field>
                 <div className="sm:col-span-2">
                   <Field label={m.titleLabel}>
-                    <input id="mission-title" name="title" required minLength={3} maxLength={160} className={inputCls} />
+                    <input id="mission-title" name="title" required minLength={3} maxLength={160} className="ui-input" />
                   </Field>
                 </div>
                 <div className="sm:col-span-2">
                   <Field label={m.scope}>
-                    <textarea id="mission-scope" name="scope" required minLength={3} maxLength={2000} rows={4} dir="auto" className={inputCls} />
+                    <textarea id="mission-scope" name="scope" required minLength={3} maxLength={2000} rows={4} dir="auto" className="ui-input" />
                   </Field>
                 </div>
                 <p className="text-xs text-muted sm:col-span-2">{m.privacy}</p>
