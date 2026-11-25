@@ -71,7 +71,7 @@ export async function recordIndicativeAction(form: FormData): Promise<void> {
  */
 export async function setReferenceAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'prices.validate')
+  const actor = await requireStaff(locale, 'prices.reference')
   const materialId = str(form, 'material_id')
   const page = `/${locale}/admin/materiaux/${materialId}`
   if (!isUuid(materialId)) redirect(withFlash(`/${locale}/admin/materiaux`, 'err', 'not_found'))

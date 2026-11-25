@@ -189,7 +189,7 @@ describe('ملفّ المواطن: «المختصر المفيد» عند الإ
 
   it('الفريق يطلب التكملة بصلاحيته، والمواطن يُبلَّغ داخل المنصّة — لا SMS', () => {
     const body = bodyOf(read('lib/actions/citizens.ts'), 'requestCitizenDetailsAction')
-    expect(body).toContain("await requireStaff(locale, 'citizens.manage')")
+    expect(body).toContain("await requireStaff(locale, 'citizens.requests')")
     const fn = COMPLEMENT.slice(COMPLEMENT.indexOf('create function request_citizen_details'), COMPLEMENT.indexOf('create function submit_citizen_details'))
     expect(fn).toContain("values (v_user, 'details_request', p_request, jsonb_build_object('ref', r.ref))")
     // طلبٌ جديد يعيد الانتظار: الجواب السابق لا يُحسب جواباً عنه
@@ -322,7 +322,7 @@ describe('العروض السكنية (§12.1)', () => {
 
   it('إدارتها بصلاحية معالجة المطالب، والنشر قرار ظاهر', () => {
     const src = read('lib/actions/offers.ts')
-    for (const name of ['saveOfferAction', 'setOfferStatusAction']) expect(bodyOf(src, name), name).toContain("await requireStaff(locale, 'citizens.manage')")
+    for (const name of ['saveOfferAction', 'setOfferStatusAction']) expect(bodyOf(src, name), name).toContain("await requireStaff(locale, 'citizens.models')")
     // الحفظ لا ينشر: الحالة تتبدّل من عمليتها وحدها
     expect(bodyOf(src, 'saveOfferAction')).not.toMatch(/status:/)
   })

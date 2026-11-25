@@ -94,7 +94,7 @@ describe('البانيير الإشهاري: ميزة من يشري باكاً،
     expect(save).toContain(".eq('id', session.supplierId)")
     expect(save).not.toMatch(/str\(form, 'supplier_id'\)/)
     const decide = bodyOf(PARTNERS, 'decideBannerSloganAction')
-    expect(decide).toContain("await requireStaff(locale, 'suppliers.manage')")
+    expect(decide).toContain("await requireStaff(locale, 'suppliers.content')")
     expect(decide).toContain(".eq('banner_status', 'pending')")
     expect(decide).toContain("if (!publish && reason.length < 3)")
     for (const dict of [ar, fr]) {
@@ -159,7 +159,7 @@ describe('«مهني تحبّ تخدم؟»: طلبٌ للإدارة، لا با�
     // بعد فحص الجلسة، لا قبله: ليس من الملفّات العمومية
     expect(route.indexOf("if (kind === 'candidature') {")).toBeGreaterThan(route.indexOf('if (!session) return new Response(null, { status: 401 })'))
     const status = bodyOf(PROS, 'setProApplicationStatusAction')
-    expect(status).toContain("await requireStaff(locale, 'suppliers.manage')")
+    expect(status).toContain("await requireStaff(locale, 'suppliers.followup')")
     expect(status).toContain("audit(actor, 'pro.status', 'pro_application'")
     expect(read('app/[locale]/admin/candidatures/page.tsx')).toContain("await requireStaff(locale, 'suppliers.read')")
     // ولا صفحة عمومية تقرأ الطلبات

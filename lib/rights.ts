@@ -10,9 +10,12 @@ export const RIGHTS_GROUPS = [
   { key: 'money', codes: ['budgets.read', 'budgets.manage', 'expenses.invoice', 'expenses.pay', 'expenses.direct', 'expenses.advance', 'expenses.cancel'] },
   { key: 'purchases', codes: ['purchases.read', 'purchases.request', 'purchases.validate', 'purchases.needs', 'purchases.order', 'purchases.receive'] },
   { key: 'projects', codes: ['projects.read', 'projects.manage', 'estimates.read', 'estimates.manage', 'estimates.validate', 'rates.manage'] },
-  { key: 'clients', codes: ['citizens.read', 'citizens.manage', 'citizens.finance', 'citizens.decide'] },
-  { key: 'catalogue', codes: ['catalog.read', 'catalog.manage', 'prices.read', 'prices.manage', 'prices.validate'] },
-  { key: 'partners', codes: ['suppliers.read', 'suppliers.manage'] },
+  { key: 'clients', codes: ['citizens.read', 'citizens.register', 'citizens.requests', 'citizens.access', 'citizens.email', 'citizens.models', 'citizens.finance', 'citizens.decide', 'citizens.offer'] },
+  { key: 'catalogue', codes: ['catalog.read', 'catalog.materials', 'catalog.validate', 'catalog.structure', 'prices.read', 'prices.manage', 'prices.validate', 'prices.reference'] },
+  {
+    key: 'partners',
+    codes: ['suppliers.read', 'suppliers.file', 'suppliers.approve', 'suppliers.packs', 'suppliers.subscribe', 'suppliers.invoices', 'suppliers.followup', 'suppliers.email', 'suppliers.content', 'suppliers.choices', 'suppliers.ads'],
+  },
   { key: 'access', codes: ['audit.read', 'users.manage'] },
 ] as const satisfies readonly { key: string; codes: readonly Permission[] }[]
 

@@ -85,7 +85,7 @@ describe('المعماري: اختصاصاته وتصاميمه', () => {
   it('في الإدارة: صاحب التصميم شريكٌ مهنته «معماري»، والردّ بسبب', () => {
     expect(bodyOf('lib/actions/models.ts', 'saveModelAction')).toContain("eq('trade', 'architecte')")
     const refuse = bodyOf('lib/actions/models.ts', 'refuseModelProposalAction')
-    expect(refuse).toContain("await requireStaff(locale, 'citizens.manage')")
+    expect(refuse).toContain("await requireStaff(locale, 'citizens.models')")
     expect(refuse).toContain("'reason_required'")
     expect(refuse).toContain('submitted_at: null')
   })

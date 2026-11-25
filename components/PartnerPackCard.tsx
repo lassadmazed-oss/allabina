@@ -16,12 +16,13 @@ import { SUBSCRIPTION_MONTHS, TRADES, isPeriod, isRunning, launchLeft, launchOpe
  */
 export default async function PartnerPackCard({
   supplier,
-  editable,
+  rights,
   locale,
   t,
 }: {
   supplier: { id: string; ref: string; status: string; trade: string; requested_pack: string | null; requested_period?: string | null }
-  editable: boolean
+  /** كلّ عملية بعلامتها (25/11/2026): يبدّل نوع الشريك من يفعّل الحسابات، يشترك له من يسيّر الاشتراكات، ويكتب المتابعة من يتابع */
+  rights: { trade: boolean; subscribe: boolean; followup: boolean }
   locale: Locale
   t: Dict
 }) {
@@ -53,7 +54,7 @@ export default async function PartnerPackCard({
               <input type="hidden" name="supplier_id" value={supplier.id} />
               <div className="min-w-48 flex-1">
                 <Field label={p.trade}>
-                  <select id="partner-trade" name="trade" defaultValue={supplier.trade} disabled={!editable} className={inputCls}>
+                  <select id="partner-trade" name="trade" defaultValue={supplier.trade} disabled={!rights.trade} className={inputCls}>
                     {TRADES.map((x) => (
                       <option key={x} value={x}>
                         {p.trades[x]}
@@ -62,7 +63,7 @@ export default async function PartnerPackCard({
                   </select>
                 </Field>
               </div>
-              {editable && (
+              {rights.trade && (
                 <button type="submit" className={btnGhost}>
                   {t.common.save}
                 </button>
@@ -94,7 +95,7 @@ export default async function PartnerPackCard({
             )}
           </div>
 
-          {editable &&
+          {rights.subscribe &&
             (supplier.status !== 'active' ? (
               <Banner tone="warn">{t.err.partner_inactive}</Banner>
             ) : (
@@ -148,7 +149,7 @@ export default async function PartnerPackCard({
 
         <div id="followups" className="mt-5">
           <h3 className="mb-2 text-xs font-semibold text-muted">{p.fuHistory}</h3>
-          {editable && (
+          {rights.followup && (
             <form action={addPartnerFollowupAction} className="mb-2 flex items-center gap-1.5">
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="supplier_id" value={supplier.id} />
@@ -217,7 +218,7 @@ export default async function PartnerPackCard({
                           <span title={s.cancel_reason ?? ''}>
                             <Pill tone="red">{p.statuses.cancelled}</Pill>
                           </span>
-                        ) : editable && s.ends_on > today ? (
+                        ) : rights.subscribe && s.ends_on > today ? (
                           <form action={cancelSubscriptionAction} className="flex items-center gap-1.5">
                             <input type="hidden" name="locale" value={locale} />
                             <input type="hidden" name="subscription_id" value={s.id} />

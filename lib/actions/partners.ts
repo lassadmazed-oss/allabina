@@ -25,7 +25,8 @@ import { humanCheck } from '@/lib/turnstile'
  * الشركاء والباكات — المرحلة 1 (وجهة صاحب المشروع، 18/11/2026).
  *
  * ثلاثة أصحاب عمليات:
- *   · الإدارة (suppliers.manage): الباكات وأثمانها، الاشتراك، الفاتورة وخلاصها باليد.
+ *   · الإدارة، كلّ عملية بعلامتها (25/11/2026): الباكات وأثمانها (suppliers.packs)، الاشتراك (suppliers.subscribe)،
+ *     الفاتورة وخلاصها باليد (suppliers.invoices)، المتابعة (suppliers.followup)، والإيميل (suppliers.email).
  *   · الشريك: صفحته وصوره — ومعرّف شركته من الجلسة دائماً، لا من النموذج.
  *   · الزائر: طلب اتّصال بشريكٍ ظاهر. لا هويّة تُطلب منه، فلا يُصدَّق منه إلّا ما يُفحص.
  *
@@ -79,7 +80,7 @@ async function resortPacks(): Promise<void> {
 
 export async function savePackAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.packs')
   const page = `/${locale}/admin/packs`
 
   const code = str(form, 'code')
@@ -131,7 +132,7 @@ export async function savePackAction(form: FormData): Promise<void> {
  */
 export async function createPackAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.packs')
   const page = `/${locale}/admin/packs`
   const fail = (code: string): string => `${withFlash(page, 'err', code)}#nouveau-pack`
 
@@ -182,7 +183,7 @@ export async function createPackAction(form: FormData): Promise<void> {
 /** عرض الانطلاق، نسبة الأداء على الفاتورة، وما يُكتب عليها عن البائع */
 export async function savePackSettingsAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.packs')
   const page = `/${locale}/admin/packs`
 
   const slots = whole(form, 'launch_slots', 0, 100000)
@@ -249,7 +250,7 @@ async function subscribe(supplierId: string, pack: string, start: string, months
 /** اشتراكٌ وفاتورته في عملية واحدة (القاعدة: subscribe_partner). الفاتورة تُفتح بعدها لتُطبع. */
 export async function subscribePartnerAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.subscribe')
   const supplierId = str(form, 'supplier_id')
   if (!isUuid(supplierId)) redirect(withFlash(`/${locale}/admin/fournisseurs`, 'err', 'not_found'))
   const page = `/${locale}/admin/fournisseurs/${supplierId}`
@@ -279,7 +280,7 @@ export async function subscribePartnerAction(form: FormData): Promise<void> {
  */
 export async function approvePackRequestAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.subscribe')
   const board = `/${locale}/admin/abonnements`
   const supplierId = str(form, 'supplier_id')
   if (!isUuid(supplierId)) redirect(withFlash(board, 'err', 'not_found'))
@@ -298,6 +299,9 @@ export async function approvePackRequestAction(form: FormData): Promise<void> {
   ])
   if (!supplier) redirect(withFlash(board, 'err', 'not_found'))
   if (supplier.status !== 'pending' && supplier.status !== 'active') redirect(fail('partner_inactive'))
+  // القبول يفعّل حساباً ما زال ينتظر، والتفعيل علامة وحدها (25/11/2026): من يشترك للشركاء دون «يفعّل حساب الشريك»
+  // يقبل طلب شريكٍ مفعَّل؛ ولحسابٍ ينتظر يُقال له أن يُفعَّل أوّلاً.
+  if (supplier.status === 'pending' && !actor.permissions.has('suppliers.approve')) redirect(fail('partner_inactive'))
   // كلّ شيء يتثبّت قبل التفعيل: حساب ما يتفعّلش على طلب ما ينجّمش يتقبل
   if (!row || row.is_free) redirect(fail('pack_required'))
   if (!packFits({ trades: (row.trades as string[] | null) ?? null }, supplier.trade as string)) redirect(fail('pack_trade'))
@@ -323,7 +327,7 @@ export async function approvePackRequestAction(form: FormData): Promise<void> {
 /** طلبٌ ما يتقبلش (غلطة، مكرَّر، بدّل رايو): يتنحّى بسبب، والسبب يتكتب في متابعة الشريك */
 export async function dismissPackRequestAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.subscribe')
   const board = `/${locale}/admin/abonnements`
   const supplierId = str(form, 'supplier_id')
   if (!isUuid(supplierId)) redirect(withFlash(board, 'err', 'not_found'))
@@ -345,7 +349,7 @@ export async function dismissPackRequestAction(form: FormData): Promise<void> {
 /** إيقاف اشتراك بسبب. فاتورته إن لم تُخلَّص تُلغى معه؛ المخلَّصة تبقى. */
 export async function cancelSubscriptionAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.subscribe')
   const id = str(form, 'subscription_id')
   const reason = str(form, 'reason')
   if (!isUuid(id)) redirect(withFlash(`/${locale}/admin/fournisseurs`, 'err', 'not_found'))
@@ -370,7 +374,7 @@ export async function cancelSubscriptionAction(form: FormData): Promise<void> {
 /** الخلاص يُسجَّل باليد: التاريخ والطريقة. لا مال يمرّ بالمنصّة. */
 export async function markPackInvoicePaidAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.invoices')
   const id = str(form, 'invoice_id')
   if (!isUuid(id)) redirect(withFlash(`/${locale}/admin/factures`, 'err', 'not_found'))
   const page = `/${locale}/admin/factures/${id}`
@@ -399,7 +403,7 @@ export async function markPackInvoicePaidAction(form: FormData): Promise<void> {
 
 export async function cancelPackInvoiceAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.invoices')
   const id = str(form, 'invoice_id')
   const reason = str(form, 'reason')
   if (!isUuid(id)) redirect(withFlash(`/${locale}/admin/factures`, 'err', 'not_found'))
@@ -425,7 +429,7 @@ export async function cancelPackInvoiceAction(form: FormData): Promise<void> {
  */
 export async function addPartnerFollowupAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.followup')
   const supplierId = str(form, 'supplier_id')
   if (!isUuid(supplierId)) redirect(withFlash(`/${locale}/admin/abonnements`, 'err', 'not_found'))
   // من أين كُتبت: لوحة المتابعة أو ورقة الشريك — لا عنوان آخر يُقبل
@@ -459,7 +463,7 @@ const emailFlash = (page: string, outcome: SendOutcome, anchor: string): string 
  */
 export async function sendPartnerReminderAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.email')
   const page = `/${locale}/admin/abonnements`
   const supplierId = str(form, 'supplier_id')
   if (!isUuid(supplierId)) redirect(withFlash(page, 'err', 'not_found'))
@@ -487,7 +491,7 @@ export async function sendPartnerReminderAction(form: FormData): Promise<void> {
 /** رسالة تجربة إلى بريد الفريق: بعد تهيئة المزوّد، «هل الإيميل يخدم؟» بضغطة */
 export async function sendTestEmailAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.email')
   const page = `/${locale}/admin/packs`
   if (!(await teamAddress())) redirect(`${withFlash(page, 'err', 'team_email_required')}#emails`)
 
@@ -500,7 +504,7 @@ export async function sendTestEmailAction(form: FormData): Promise<void> {
 /** مهنة الشريك من لوحة الإدارة (هو يكتبها عند التسجيل ويبدّلها من فضائه) */
 export async function setPartnerTradeAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.approve')
   const supplierId = str(form, 'supplier_id')
   const trade = str(form, 'trade')
   if (!isUuid(supplierId)) redirect(withFlash(`/${locale}/admin/fournisseurs`, 'err', 'not_found'))
@@ -735,7 +739,7 @@ export async function saveBannerSloganAction(form: FormData): Promise<void> {
 /** الفريق يصادق على جملة بانيير أو يرفضها بسبب. لا شيء يظهر للعموم قبل المصادقة. */
 export async function decideBannerSloganAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.content')
   const page = `/${locale}/admin/packs`
   const supplierId = str(form, 'supplier_id')
   const publish = str(form, 'decision') === 'publish'

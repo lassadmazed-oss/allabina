@@ -29,7 +29,9 @@ export default async function ChoicesAdminPage({
   const t = getDict(locale)
   const c = t.choices
   const session = await requireStaff(locale, 'suppliers.read')
-  const canManage = session.permissions.has('suppliers.manage')
+  // قبول ما ينشره الشريك علامة، وأصناف كاتالوج الاختيارات علامة (25/11/2026)
+  const canDecide = session.permissions.has('suppliers.content')
+  const canManage = session.permissions.has('suppliers.choices')
 
   const [pending, categories] = await Promise.all([getArticlesToDecide(), getChoiceCategories(false)])
   const covers = await coversOf(pending.map((a) => a.id))
@@ -79,7 +81,7 @@ export default async function ChoicesAdminPage({
                     </p>
                     {a.description && <p className="mt-1 text-sm leading-6 whitespace-pre-line text-ink-soft">{a.description}</p>}
                   </div>
-                  {canManage && (
+                  {canDecide && (
                     <div className="grid gap-2">
                       <form action={decideArticleAction}>
                         <input type="hidden" name="locale" value={locale} />

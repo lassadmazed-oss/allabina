@@ -87,7 +87,7 @@ describe('القاعدة: الرمز يمشي وحده للإيميل المسج
 
   it('الإيميل الجديد يمشي له الرمز بيد عون له صلاحيته، بعد ما يتأكّد — ويتسجّل في الملفّ كي يستعمل الرمز', () => {
     const body = bodyOf(STAFF, 'emailResetCodeAction')
-    expect(body).toContain("await requireStaff(locale, 'citizens.manage')")
+    expect(body).toContain("await requireStaff(locale, 'citizens.access')")
     expect(body.indexOf('await requireStaff(')).toBeLessThan(body.indexOf('emailResetCode('))
     expect(body).toContain("if (outcome !== 'sent') redirect(")
     // السيكيوريتي (24/11/2026): العنوان اللي شافو العون، وتأكيد المكالمة للجديد، والتسجيل في الملفّ عند الاستعمال
@@ -253,7 +253,7 @@ describe('الفريق يُبلَّغ: إشعار وإيميل، مرّة واح
     const ask = FLOW.slice(FLOW.indexOf('export async function askAgent('))
     expect(ask).toContain('if (!request.citizen || request.agent_asked_at) return')
     expect(ask).toContain(".is('agent_asked_at', null)")
-    expect(ask).toContain("p_permission: 'citizens.manage', p_kind: 'staff.password_reset'")
+    expect(ask).toContain("p_permission: 'citizens.access', p_kind: 'staff.password_reset'")
     expect(ask.indexOf('if (!claimed) return')).toBeLessThan(ask.indexOf("rpc('notify_staff'"))
   })
 

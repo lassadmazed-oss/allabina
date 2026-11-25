@@ -112,7 +112,10 @@ describe('طلبات الباكات: «اوكي هذايا» في نقرة', () 
 
   it('القبول: يتثبّت، يفعّل الحساب إذا مازال، يشترك ويخرّج الفاتورة، ويحلّها', () => {
     const approve = bodyOf('approvePackRequestAction')
-    expect(approve).toContain("await requireStaff(locale, 'suppliers.manage')")
+    expect(approve).toContain("await requireStaff(locale, 'suppliers.subscribe')")
+    // والتفعيل علامة وحدها (25/11/2026): حسابٌ ينتظر لا يفعّله من لا يحمل «يفعّل حساب الشريك»
+    expect(approve).toContain("if (supplier.status === 'pending' && !actor.permissions.has('suppliers.approve')) redirect(fail('partner_inactive'))")
+    expect(approve.indexOf("!actor.permissions.has('suppliers.approve')")).toBeLessThan(approve.indexOf("update({ status: 'active' })"))
     // كلّ شيء يتثبّت قبل التفعيل
     expect(approve.indexOf("redirect(fail('pack_trade'))")).toBeLessThan(approve.indexOf("update({ status: 'active' })"))
     expect(approve).toContain("const activated = supplier.status === 'pending'")

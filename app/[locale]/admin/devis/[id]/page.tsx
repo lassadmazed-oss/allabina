@@ -82,7 +82,7 @@ export default async function EstimatePage({
 
   // عرض الأشغال للحريف (21/11/2026): مطالب الحرفاء المربوطة بمشروع هذا الديفي، وما بُعث لهم منه
   const seeOffers = has('citizens.read')
-  const canSendOffer = has('citizens.decide')
+  const canSendOffer = has('citizens.offer')
   const [{ data: linkedData }, offers] = seeOffers
     ? await Promise.all([
         sb().from('housing_requests').select('id, ref, status, citizens(full_name)').eq('project_id', project.id).order('created_at', { ascending: false }),

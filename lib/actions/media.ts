@@ -27,7 +27,7 @@ async function materialOf(id: string): Promise<{ id: string } | null> {
 
 export async function uploadMaterialPhotoAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'catalog.manage')
+  const actor = await requireStaff(locale, 'catalog.materials')
   const base = `/${locale}/admin/materiaux`
   const materialId = str(form, 'material_id')
   const page = `${base}/${materialId}`
@@ -66,7 +66,7 @@ export async function uploadMaterialPhotoAction(form: FormData): Promise<void> {
 
 export async function setPrimaryPhotoAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'catalog.manage')
+  const actor = await requireStaff(locale, 'catalog.materials')
   const base = `/${locale}/admin/materiaux`
   const materialId = str(form, 'material_id')
   const page = `${base}/${materialId}`
@@ -87,7 +87,7 @@ export async function setPrimaryPhotoAction(form: FormData): Promise<void> {
 
 export async function deleteMaterialPhotoAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'catalog.manage')
+  const actor = await requireStaff(locale, 'catalog.materials')
   const base = `/${locale}/admin/materiaux`
   const materialId = str(form, 'material_id')
   const page = `${base}/${materialId}`
@@ -126,7 +126,7 @@ export async function deleteMaterialPhotoAction(form: FormData): Promise<void> {
 
 export async function uploadMaterialDocumentAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'catalog.manage')
+  const actor = await requireStaff(locale, 'catalog.materials')
   const base = `/${locale}/admin/materiaux`
   const materialId = str(form, 'material_id')
   const page = `${base}/${materialId}`
@@ -171,7 +171,7 @@ export async function uploadMaterialDocumentAction(form: FormData): Promise<void
 /** الإدارة تحذف أيّ وثيقة على المادّة — وثيقتها أو وثيقة مزوّد */
 export async function deleteMaterialDocumentAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'catalog.manage')
+  const actor = await requireStaff(locale, 'catalog.materials')
   const base = `/${locale}/admin/materiaux`
   const materialId = str(form, 'material_id')
   const page = `${base}/${materialId}`

@@ -136,6 +136,6 @@ export async function askAgent(request: ResetRequest): Promise<void> {
   if (!claimed) return
   const payload = { name: request.citizen.full_name, client: request.citizen.full_name, phone: request.phone, ...(request.email ? { email: request.email } : {}) }
   const link = `/admin/citoyens/${request.citizen.id}#account`
-  await sb().rpc('notify_staff', { p_permission: 'citizens.manage', p_kind: 'staff.password_reset', p_payload: payload, p_link: link })
+  await sb().rpc('notify_staff', { p_permission: 'citizens.access', p_kind: 'staff.password_reset', p_payload: payload, p_link: link })
   await sb().rpc('queue_email', { p_audience: 'team', p_kind: 'password_reset', p_citizen: null, p_supplier: null, p_payload: payload, p_link: link })
 }

@@ -129,12 +129,12 @@ describe('القواعد في الكود', () => {
 
 describe('الشاشات والعمليات', () => {
   it('يبعثه ويسحبه من له قرار المطالب، ويجاوب عنه الحريف من جلسته', () => {
-    expect(bodyOf(ACTIONS, 'sendClientOfferAction')).toContain("await requireStaff(locale, 'citizens.decide')")
-    expect(bodyOf(ACTIONS, 'withdrawClientOfferAction')).toContain("await requireStaff(locale, 'citizens.decide')")
+    expect(bodyOf(ACTIONS, 'sendClientOfferAction')).toContain("await requireStaff(locale, 'citizens.offer')")
+    expect(bodyOf(ACTIONS, 'withdrawClientOfferAction')).toContain("await requireStaff(locale, 'citizens.offer')")
     const respond = bodyOf(ACTIONS, 'respondClientOfferAction')
     expect(respond).toContain('await requireCitizen(locale)')
     expect(respond).toContain('p_citizen: session.citizenId')
-    expect(SEND).toContain("await requireStaff(locale, 'citizens.decide')")
+    expect(SEND).toContain("await requireStaff(locale, 'citizens.offer')")
   })
 
   it('ملخّص قبل الإرسال: الحريف، المطلب، الديفي، المبلغ، وما سيراه — والمطلب مطلب مشروع الديفي', () => {

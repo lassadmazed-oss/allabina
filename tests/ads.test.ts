@@ -220,7 +220,7 @@ describe('«أعلن معنا»: طلبٌ بلا حساب يصل الفريق', 
 
   it('الإدارة: القراءة لمن يطّلع على الشركاء، والتبديل لمن يديرهم — وكلّ تبديل في السجلّ', () => {
     expect(ADMIN_PAGE).toContain("const session = await requireStaff(locale, 'suppliers.read')")
-    expect(ADMIN_PAGE).toContain("const canManage = session.permissions.has('suppliers.manage')")
+    expect(ADMIN_PAGE).toContain("const canManage = session.permissions.has('suppliers.ads')")
     for (const [name, action] of [
       ['createAdAction', 'ad.create'],
       ['setAdActiveAction', 'ad.toggle'],
@@ -228,7 +228,7 @@ describe('«أعلن معنا»: طلبٌ بلا حساب يصل الفريق', 
       ['setAdRequestStatusAction', 'ad.request_status'],
     ] as const) {
       const body = bodyOf(ACTIONS, name)
-      expect(body, name).toContain("const actor = await requireStaff(locale, 'suppliers.manage')")
+      expect(body, name).toContain("const actor = await requireStaff(locale, 'suppliers.ads')")
       expect(body, name).toContain(`await audit(actor, '${action}',`)
       expect((ar.journal.actions as Record<string, string>)[action], action).toBeTruthy()
       expect((fr.journal.actions as Record<string, string>)[action], action).toBeTruthy()

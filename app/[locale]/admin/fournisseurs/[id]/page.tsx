@@ -63,7 +63,9 @@ export default async function SupplierPage({
   const sp = await searchParams
   const t = getDict(locale)
   const session = await requireStaff(locale, 'suppliers.read')
-  const canManage = session.permissions.has('suppliers.manage')
+  // بطاقة الشريك مفصّلة (25/11/2026): من يعدّل البطاقة ليس من يفعّل الحساب، ولا من يشترك له، ولا من يراسله
+  const canManage = session.permissions.has('suppliers.file')
+  const canApprove = session.permissions.has('suppliers.approve')
   const canPrices = session.permissions.has('prices.read')
   if (!isUuid(id)) notFound()
 
@@ -113,7 +115,7 @@ export default async function SupplierPage({
       <PageHeader
         title={supplier.company_name}
         lede={supplier.ref}
-        action={<SheetActions composeHref={`${base}/${id}/email`} backHref={base} canWrite={canManage} t={t} />}
+        action={<SheetActions composeHref={`${base}/${id}/email`} backHref={base} canWrite={session.permissions.has('suppliers.email')} t={t} />}
       />
       <SheetMailResult mail={sp.mail} t={t} />
       <Flash ok={sp.ok} err={sp.err} t={t} />
@@ -130,7 +132,7 @@ export default async function SupplierPage({
         )}
         <span className="text-xs text-muted">{supplier.user_id ? t.suppliers.hasAccount : t.suppliers.noAccount}</span>
 
-        {canManage && (
+        {canApprove && (
           <div className="ms-auto flex flex-wrap gap-2">
             {!supplier.coordinates_verified_at && (
               <form action={verifySupplierAction}>
@@ -166,7 +168,7 @@ export default async function SupplierPage({
 
       <PartnerPackCard
         supplier={{ id, ref: supplier.ref, status: supplier.status, trade: supplier.trade ?? 'materiaux', requested_pack: supplier.requested_pack ?? null, requested_period: supplier.requested_period ?? null }}
-        editable={canManage}
+        rights={{ trade: canApprove, subscribe: session.permissions.has('suppliers.subscribe'), followup: session.permissions.has('suppliers.followup') }}
         locale={locale}
         t={t}
       />

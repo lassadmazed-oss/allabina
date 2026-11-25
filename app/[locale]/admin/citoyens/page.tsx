@@ -34,7 +34,9 @@ export default async function CitizensPage({
   const sp = await searchParams
   const t = getDict(locale)
   const session = await requireStaff(locale, 'citizens.read')
-  const canManage = session.permissions.has('citizens.manage')
+  const canManage = session.permissions.has('citizens.register')
+  // «نسيت كلمة السرّ»: لمن يولّد الرموز (25/11/2026)
+  const canAccess = session.permissions.has('citizens.access')
   const base = `/${locale}/admin/citoyens`
   const q = safeSearch(sp.q ?? '')
 
@@ -45,7 +47,7 @@ export default async function CitizensPage({
     query.order('created_at', { ascending: false }).limit(200),
     getGovernorates(),
     // «نسيت كلمة السرّ»: من ينتظر اتّصال عون — لمن يعالج الملفّات وحده
-    canManage
+    canAccess
       ? sb().from('password_reset_requests').select('id, created_at, channel, email, code_sent_at, citizens(id, full_name, phone)').eq('status', 'pending').not('citizen_id', 'is', null).order('created_at').limit(50)
       : Promise.resolve({ data: [] }),
   ])

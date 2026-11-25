@@ -32,7 +32,7 @@ export default async function ModelAdminPage({
   const sp = await searchParams
   const t = getDict(locale)
   const session = await requireStaff(locale, 'citizens.read')
-  const canManage = session.permissions.has('citizens.manage')
+  const canManage = session.permissions.has('citizens.models')
   if (!isUuid(id)) notFound()
   const model = await getModelById(id)
   if (!model) notFound()

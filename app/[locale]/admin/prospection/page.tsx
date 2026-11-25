@@ -40,7 +40,7 @@ export default async function ProspectsPage({
   const t = getDict(locale)
   const p = t.prospects
   const session = await requireStaff(locale, 'suppliers.read')
-  const canManage = session.permissions.has('suppliers.manage')
+  const canManage = session.permissions.has('suppliers.followup')
   const group = sp.groupe && isProspectGroup(sp.groupe) ? sp.groupe : 'societes'
   const status = sp.statut && isProspectStatus(sp.statut) ? sp.statut : undefined
   const everyone = await getProspects()

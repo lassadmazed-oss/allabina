@@ -38,7 +38,7 @@ export default async function OffersAdminPage({
   const sp = await searchParams
   const t = getDict(locale)
   const session = await requireStaff(locale, 'citizens.read')
-  const canManage = session.permissions.has('citizens.manage')
+  const canManage = session.permissions.has('citizens.models')
   const base = `/${locale}/admin/offres`
 
   const [{ data }, governorates, levels] = await Promise.all([

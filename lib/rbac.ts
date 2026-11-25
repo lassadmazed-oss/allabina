@@ -12,13 +12,27 @@
  */
 
 export const PERMISSIONS = [
+  // الكاتالوج والأسعار مفصّلة (25/11/2026): «كل تاس تخرج لنا ويخرج لنا قدامها واش نعطيوها واش ما نعطيوهاش»
   'catalog.read',
-  'catalog.manage',
+  'catalog.materials',
+  'catalog.validate',
+  'catalog.structure',
   'prices.read',
   'prices.manage',
   'prices.validate',
+  'prices.reference',
+  // الشركاء مفصّلون: من يعدّل البطاقة ليس من يفعّل الحساب، ولا من يسجّل خلاص الفاتورة
   'suppliers.read',
-  'suppliers.manage',
+  'suppliers.file',
+  'suppliers.approve',
+  'suppliers.packs',
+  'suppliers.subscribe',
+  'suppliers.invoices',
+  'suppliers.followup',
+  'suppliers.email',
+  'suppliers.content',
+  'suppliers.choices',
+  'suppliers.ads',
   'projects.read',
   'projects.manage',
   'estimates.read',
@@ -39,10 +53,16 @@ export const PERMISSIONS = [
   'expenses.direct',
   'expenses.advance',
   'expenses.cancel',
+  // الحرفاء مفصّلون: من يسجّل الحريف ليس من يولّد رمز دخوله، ولا من يبعث له عرض الأشغال
   'citizens.read',
-  'citizens.manage',
+  'citizens.register',
+  'citizens.requests',
+  'citizens.access',
+  'citizens.email',
+  'citizens.models',
   'citizens.finance',
   'citizens.decide',
+  'citizens.offer',
   // الحضيرة مفصّلة (24/11/2026): كانت «إدارة الحضائر كلّها» تحمل ستّة أشياء في علامة واحدة
   'sites.work',
   'sites.all',
@@ -67,7 +87,7 @@ export type Permission = (typeof PERMISSIONS)[number]
  * صلاحيات قُسّمت: باقية في القاعدة (الكود المنشور قبل تقسيمها يقرؤها) لكنّ هذا الكود لا يفحصها ولا
  * يعرضها ولا يحملها في الجلسة.
  */
-export const RETIRED_PERMISSIONS: readonly string[] = ['sites.manage', 'expenses.manage', 'purchases.manage']
+export const RETIRED_PERMISSIONS: readonly string[] = ['sites.manage', 'expenses.manage', 'purchases.manage', 'citizens.manage', 'suppliers.manage', 'catalog.manage']
 
 export const ROLES = [
   'super_admin',
@@ -112,18 +132,37 @@ const LEDGER_FULL: readonly Permission[] = ['expenses.invoice', 'expenses.pay', 
 /** دورة الشراء لمن يحضّرها: المطلب، الطلبية، والاستلام */
 const BUYING_FULL: readonly Permission[] = ['purchases.request', 'purchases.order', 'purchases.receive']
 
+/** الكاتالوج كلّه: بطاقة المادّة، المصادقة عليها، والأصناف والوحدات — ما كان في «يضيف ويعدّل الأصناف والموادّ والوحدات» */
+const CATALOG_FULL: readonly Permission[] = ['catalog.materials', 'catalog.validate', 'catalog.structure']
+/** الشركاء: كلّ ما كان في «يدير المزوّدين والشركاء ويفعّل حساباتهم» */
+const PARTNERS_FULL: readonly Permission[] = [
+  'suppliers.file',
+  'suppliers.approve',
+  'suppliers.packs',
+  'suppliers.subscribe',
+  'suppliers.invoices',
+  'suppliers.followup',
+  'suppliers.email',
+  'suppliers.content',
+  'suppliers.choices',
+  'suppliers.ads',
+]
+/** الحرفاء: كلّ ما كان في «يسجّل الحرفاء ويعالج مطالبهم» */
+const CLIENTS_FULL: readonly Permission[] = ['citizens.register', 'citizens.requests', 'citizens.access', 'citizens.email', 'citizens.models']
+
 /** من يسيّر الحضائر كلّها: كلّ ما في الحضيرة */
 const SITES_FULL: readonly Permission[] = ['sites.work', 'sites.all', 'sites.team', 'sites.tasks', 'sites.pay', 'sites.costs', 'sites.supply', 'sites.receive', 'sites.story', 'sites.validate']
 
 export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
   super_admin: [
     'catalog.read',
-    'catalog.manage',
+    ...CATALOG_FULL,
     'prices.read',
     'prices.manage',
     'prices.validate',
+    'prices.reference',
     'suppliers.read',
-    'suppliers.manage',
+    ...PARTNERS_FULL,
     'projects.read',
     'projects.manage',
     'estimates.read',
@@ -138,21 +177,23 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'purchases.needs',
     ...LEDGER_FULL,
     'citizens.read',
-    'citizens.manage',
+    ...CLIENTS_FULL,
     'citizens.finance',
     'citizens.decide',
+    'citizens.offer',
     ...SITES_FULL,
     'users.manage',
     'audit.read',
   ],
   admin: [
     'catalog.read',
-    'catalog.manage',
+    ...CATALOG_FULL,
     'prices.read',
     'prices.manage',
     'prices.validate',
+    'prices.reference',
     'suppliers.read',
-    'suppliers.manage',
+    ...PARTNERS_FULL,
     'projects.read',
     'projects.manage',
     'estimates.read',
@@ -167,9 +208,10 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'purchases.needs',
     ...LEDGER_FULL,
     'citizens.read',
-    'citizens.manage',
+    ...CLIENTS_FULL,
     'citizens.finance',
     'citizens.decide',
+    'citizens.offer',
     ...SITES_FULL,
     'audit.read',
   ],
@@ -191,7 +233,7 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
   ],
   resp_technique: [
     'catalog.read',
-    'catalog.manage',
+    ...CATALOG_FULL,
     'prices.read',
     'prices.manage',
     'suppliers.read',
@@ -224,15 +266,16 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'prices.read',
     'prices.manage',
     'prices.validate',
+    'prices.reference',
     'suppliers.read',
-    'suppliers.manage',
+    ...PARTNERS_FULL,
     'projects.read',
     'estimates.read',
     'budgets.read',
     'purchases.read',
     ...BUYING_FULL,
   ],
-  agent_commercial: ['catalog.read', 'suppliers.read', 'projects.read', 'citizens.read', 'citizens.manage', 'citizens.finance'],
+  agent_commercial: ['catalog.read', 'suppliers.read', 'projects.read', 'citizens.read', ...CLIENTS_FULL, 'citizens.finance'],
   // الميدان. رئيس المشروع: مهامّ حضائره وخدّامتها ومصاريفها — حضائره وحدها، ولا يكوّن الفريق
   // («يظهروا له كان المشاريع اللي عطيناهم له … لا ما يزيدش عباد»). رئيس الحضيرة: خدّامة يومه ومصاريفه.
   chef_projet: ['sites.work', 'sites.tasks', 'sites.pay', 'sites.costs', 'sites.supply', 'sites.receive'],
@@ -262,10 +305,22 @@ export const isEditableRole = (v: string): v is RoleCode => (EDITABLE_ROLES as r
 
 /** من يدير أو يصادق يقرأ: صلاحية الفعل تجرّ معها صلاحية الاطّلاع */
 const IMPLIES: Partial<Record<Permission, Permission | readonly Permission[]>> = {
-  'catalog.manage': 'catalog.read',
+  'catalog.materials': 'catalog.read',
+  'catalog.validate': 'catalog.read',
+  'catalog.structure': 'catalog.read',
   'prices.manage': 'prices.read',
   'prices.validate': 'prices.read',
-  'suppliers.manage': 'suppliers.read',
+  'prices.reference': 'prices.read',
+  'suppliers.file': 'suppliers.read',
+  'suppliers.approve': 'suppliers.read',
+  'suppliers.packs': 'suppliers.read',
+  'suppliers.subscribe': 'suppliers.read',
+  'suppliers.invoices': 'suppliers.read',
+  'suppliers.followup': 'suppliers.read',
+  'suppliers.email': 'suppliers.read',
+  'suppliers.content': 'suppliers.read',
+  'suppliers.choices': 'suppliers.read',
+  'suppliers.ads': 'suppliers.read',
   'projects.manage': 'projects.read',
   // الديفي يُفتح من مشروعه
   'estimates.read': 'projects.read',
@@ -287,9 +342,14 @@ const IMPLIES: Partial<Record<Permission, Permission | readonly Permission[]>> =
   'expenses.direct': 'budgets.read',
   'expenses.advance': 'budgets.read',
   'expenses.cancel': ['budgets.read', 'purchases.read'],
-  'citizens.manage': 'citizens.read',
+  'citizens.register': 'citizens.read',
+  'citizens.requests': 'citizens.read',
+  'citizens.access': 'citizens.read',
+  'citizens.email': 'citizens.read',
+  'citizens.models': 'citizens.read',
   'citizens.finance': 'citizens.read',
   'citizens.decide': 'citizens.read',
+  'citizens.offer': 'citizens.read',
   // كلّ ما يُفعل في الحضيرة يبدأ بدخولها
   'sites.all': 'sites.work',
   'sites.team': 'sites.work',

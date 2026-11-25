@@ -30,7 +30,7 @@ const whole = (form: FormData, key: string, min: number, max: number): number | 
 
 export async function saveModelAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'citizens.manage')
+  const actor = await requireStaff(locale, 'citizens.models')
   const base = `/${locale}/admin/modeles`
 
   const id = str(form, 'id')
@@ -98,7 +98,7 @@ export async function saveModelAction(form: FormData): Promise<void> {
 /** النشر، إيقافه، والأرشفة. نموذج بلا صورة لا يُنشر: الصفحة قائمة على الصور. */
 export async function setModelStatusAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'citizens.manage')
+  const actor = await requireStaff(locale, 'citizens.models')
   const base = `/${locale}/admin/modeles`
   const id = str(form, 'id')
   const to = str(form, 'to')
@@ -125,7 +125,7 @@ export async function setModelStatusAction(form: FormData): Promise<void> {
 /** تصميمٌ بعثه معماري يُردّ له بسبب: يرجع مسودّة عنده، يصحّحه ويبعثه من جديد */
 export async function refuseModelProposalAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'citizens.manage')
+  const actor = await requireStaff(locale, 'citizens.models')
   const base = `/${locale}/admin/modeles`
   const id = str(form, 'id')
   const reason = str(form, 'reason')
@@ -146,7 +146,7 @@ export async function refuseModelProposalAction(form: FormData): Promise<void> {
 
 export async function uploadModelImageAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'citizens.manage')
+  const actor = await requireStaff(locale, 'citizens.models')
   const base = `/${locale}/admin/modeles`
   const modelId = str(form, 'model_id')
   if (!isUuid(modelId)) redirect(withFlash(base, 'err', 'not_found'))
@@ -177,7 +177,7 @@ export async function uploadModelImageAction(form: FormData): Promise<void> {
 
 export async function deleteModelImageAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'citizens.manage')
+  const actor = await requireStaff(locale, 'citizens.models')
   const base = `/${locale}/admin/modeles`
   const imageId = str(form, 'image_id')
   if (!isUuid(imageId)) redirect(withFlash(base, 'err', 'not_found'))

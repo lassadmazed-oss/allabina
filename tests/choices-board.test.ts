@@ -49,7 +49,7 @@ describe('كاتالوج الاختيارات: ما يراه الحريف مرّ
     expect(save).toContain("status: 'pending', refuse_reason: null, decided_by: null, decided_at: null")
     expect(save).not.toContain("status: 'published'")
     const decide = bodyOf(ARTICLES, 'decideArticleAction')
-    expect(decide).toContain("requireStaff(locale, 'suppliers.manage')")
+    expect(decide).toContain("requireStaff(locale, 'suppliers.content')")
     expect(decide).toContain("if (!publish && reason.length < 3)")
     expect(decide).toContain(".eq('status', 'pending')")
   })

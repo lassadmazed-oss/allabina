@@ -160,7 +160,7 @@ export async function removeArticlePhotoAction(form: FormData): Promise<void> {
 /** المصادقة تُظهر القطعة للعموم؛ الردّ بسببٍ يراه الشريك */
 export async function decideArticleAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.content')
   const page = `/${locale}/admin/choix`
   const id = str(form, 'id')
   const publish = str(form, 'to') === 'published'
@@ -188,7 +188,7 @@ export async function decideArticleAction(form: FormData): Promise<void> {
 /** أسماء الأصناف ومعاملات الكمّية: «كلّ شيء في الإدارة» */
 export async function saveChoiceCategoryAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.choices')
   const page = `/${locale}/admin/choix`
 
   const code = str(form, 'code')

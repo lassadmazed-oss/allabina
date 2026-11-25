@@ -18,7 +18,7 @@ export default async function NewMaterialPage({
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
-  await requireStaff(locale, 'catalog.manage')
+  await requireStaff(locale, 'catalog.materials')
   const [categories, units] = await Promise.all([getCategories(), getUnits()])
 
   return (

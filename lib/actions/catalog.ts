@@ -17,7 +17,7 @@ import { sb } from '@/lib/supabase'
 
 export async function saveCategoryAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'catalog.manage')
+  const actor = await requireStaff(locale, 'catalog.structure')
   const base = `/${locale}/admin/categories`
 
   const id = str(form, 'id')
@@ -79,7 +79,7 @@ export async function saveCategoryAction(form: FormData): Promise<void> {
 
 export async function toggleCategoryAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'catalog.manage')
+  const actor = await requireStaff(locale, 'catalog.structure')
   const base = `/${locale}/admin/categories`
   const id = str(form, 'id')
   if (!isUuid(id)) redirect(withFlash(base, 'err', 'not_found'))
@@ -100,7 +100,7 @@ export async function toggleCategoryAction(form: FormData): Promise<void> {
 
 export async function saveMaterialAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'catalog.manage')
+  const actor = await requireStaff(locale, 'catalog.materials')
   const base = `/${locale}/admin/materiaux`
 
   const id = str(form, 'id')
@@ -164,7 +164,7 @@ const MATERIAL_TRANSITIONS: Record<string, { from: string[]; msg: string }> = {
 
 export async function setMaterialStatusAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'catalog.manage')
+  const actor = await requireStaff(locale, 'catalog.validate')
   const base = `/${locale}/admin/materiaux`
   const id = str(form, 'id')
   const to = str(form, 'to')
@@ -194,7 +194,7 @@ const SPEC_MAX = 40
 
 export async function saveSpecAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'catalog.manage')
+  const actor = await requireStaff(locale, 'catalog.materials')
   const base = `/${locale}/admin/materiaux`
   const materialId = str(form, 'material_id')
   const page = `${base}/${materialId}`
@@ -238,7 +238,7 @@ export async function saveSpecAction(form: FormData): Promise<void> {
 
 export async function deleteSpecAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'catalog.manage')
+  const actor = await requireStaff(locale, 'catalog.materials')
   const base = `/${locale}/admin/materiaux`
   const materialId = str(form, 'material_id')
   const page = `${base}/${materialId}`

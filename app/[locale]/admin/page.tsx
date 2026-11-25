@@ -71,8 +71,8 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loc
     has('suppliers.read') ? countPackFollowup() : Promise.resolve(0),
     has('suppliers.read') ? countNewProApplications() : Promise.resolve(0),
     has('suppliers.read') ? countNewAdRequests() : Promise.resolve(0),
-    has('suppliers.manage') ? countArticlesToDecide() : Promise.resolve(0),
-    has('citizens.manage') ? countModelProposals() : Promise.resolve(0),
+    has('suppliers.content') ? countArticlesToDecide() : Promise.resolve(0),
+    has('citizens.models') ? countModelProposals() : Promise.resolve(0),
   ])
 
   // §12.2: الميزانية المتوقَّعة، المصاريف الحقيقية، مبلغ الالتزامات، الفوارق، التنبيهات
@@ -92,14 +92,14 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loc
     { n: packFollowup, label: t.dashboard.todoPacks, href: `${base}/abonnements`, show: has('suppliers.read'), icon: 'star' },
     { n: proApplications, label: t.dashboard.todoPros, href: `${base}/candidatures`, show: has('suppliers.read'), icon: 'helmet' },
     { n: adRequests, label: t.dashboard.todoAds, href: `${base}/publicite`, show: has('suppliers.read'), icon: 'megaphone' },
-    { n: articlesToDecide, label: t.dashboard.todoArticles, href: `${base}/choix`, show: has('suppliers.manage'), icon: 'choices' },
-    { n: modelProposals, label: t.dashboard.todoModels, href: `${base}/modeles`, show: has('citizens.manage'), icon: 'home' },
+    { n: articlesToDecide, label: t.dashboard.todoArticles, href: `${base}/choix`, show: has('suppliers.content'), icon: 'choices' },
+    { n: modelProposals, label: t.dashboard.todoModels, href: `${base}/modeles`, show: has('citizens.models'), icon: 'home' },
     {
       n: resetRequests,
       label: t.dashboard.resetRequests,
       icon: 'user',
       href: `${base}/citoyens#resets`,
-      show: has('citizens.manage'),
+      show: has('citizens.access'),
     },
     {
       n: reportsToValidate,
@@ -142,14 +142,14 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loc
       label: t.dashboard.suppliersPending,
       icon: 'store',
       href: `${base}/fournisseurs?status=pending`,
-      show: has('suppliers.manage'),
+      show: has('suppliers.approve'),
     },
     {
       n: materialsPending,
       label: t.dashboard.materialsPending,
       icon: 'box',
       href: `${base}/materiaux?status=pending`,
-      show: has('catalog.manage'),
+      show: has('catalog.validate'),
     },
     {
       n: withoutReference,

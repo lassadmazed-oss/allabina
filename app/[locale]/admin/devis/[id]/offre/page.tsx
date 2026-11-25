@@ -35,7 +35,7 @@ export default async function SendOfferPage({
   const sp = await searchParams
   const t = getDict(locale)
   const o = t.clientOffer
-  await requireStaff(locale, 'citizens.decide')
+  await requireStaff(locale, 'citizens.offer')
   if (!isUuid(id) || !sp.demande || !isUuid(sp.demande)) notFound()
 
   const loaded = await loadVersion(id)

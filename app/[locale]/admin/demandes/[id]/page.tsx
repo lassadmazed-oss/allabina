@@ -112,7 +112,8 @@ export default async function HousingRequestPage({
     : { data: null }
   // عرض الأشغال (21/11/2026): ما بُعث للحريف من ديفي مشروعه، وجوابه
   const offers = await getOffersByRequest(id)
-  const canManage = has('citizens.manage')
+  // معالجة المطلب علامة، قراره علامة، وعرض الأشغال علامة (25/11/2026)
+  const canManage = has('citizens.requests')
   const canDecide = has('citizens.decide')
   const canFinance = has('citizens.finance')
   const open = isOpenRequest(status)
@@ -333,7 +334,7 @@ export default async function HousingRequestPage({
                 {offers.length === 0 ? (
                   <Empty>{t.clientOffer.none}</Empty>
                 ) : (
-                  <ClientOffersList offers={offers} locale={locale} t={t} canWithdraw={canDecide} show="estimate" />
+                  <ClientOffersList offers={offers} locale={locale} t={t} canWithdraw={has('citizens.offer')} show="estimate" />
                 )}
               </Card>
             </div>

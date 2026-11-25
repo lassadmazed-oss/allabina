@@ -95,7 +95,7 @@ export async function submitProApplicationAction(form: FormData): Promise<void> 
 /** الإدارة تسجّل أين وصل الطلب: اتّصلنا به، مقبول، أو غير مناسب — مع ملاحظتها */
 export async function setProApplicationStatusAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.followup')
   const page = `/${locale}/admin/candidatures`
   const id = str(form, 'id')
   const status = str(form, 'status')

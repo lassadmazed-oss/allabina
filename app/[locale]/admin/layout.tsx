@@ -40,8 +40,8 @@ export default async function AdminLayout({
   if (has('citizens.read')) {
     const stages = await countByStage()
     const toAct = stages.new + stages.accepted + stages.remarks
-    const resets = has('citizens.manage') ? await countPendingResets() : 0
-    const proposals = has('citizens.manage') ? await countModelProposals() : 0
+    const resets = has('citizens.access') ? await countPendingResets() : 0
+    const proposals = has('citizens.models') ? await countModelProposals() : 0
     items.push({ href: `${base}/suivi`, label: t.nav.pipeline, badge: toAct || undefined, icon: 'kanban', short: t.app.short.pipeline, group: g.clients })
     items.push({ href: `${base}/demandes`, label: t.nav.requests, badge: stages.new || undefined, icon: 'file', short: t.app.short.requests, group: g.clients })
     items.push({ href: `${base}/reponses`, label: t.nav.offerAnswers, badge: stages.accepted + stages.remarks || undefined, icon: 'chat', group: g.clients })
@@ -78,7 +78,7 @@ export default async function AdminLayout({
   if (has('suppliers.read')) {
     // من ينتظر اتّصالاً بخصوص باكه (طلب، نهاية قريبة، حساب ينتظر التفعيل): الرقم على القائمة
     const followup = await countPackFollowup()
-    const articles = has('suppliers.manage') ? await countArticlesToDecide() : 0
+    const articles = has('suppliers.content') ? await countArticlesToDecide() : 0
     const adRequests = await countNewAdRequests()
     const pros = await countNewProApplications()
     items.push({ href: `${base}/fournisseurs`, label: t.nav.suppliers, icon: 'store', group: g.partners })

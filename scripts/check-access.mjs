@@ -427,6 +427,26 @@ if (anyOrder) {
   } else console.log('— لا طلبية مبعوثة في حضائر رئيس المشروع: فحص الاستلام لم يُجرَ')
 }
 
+// تفصيل صلاحيات الحرفاء والشركاء والكاتالوج (25/11/2026): من يحمل الأقسام يجد نماذجها، ومن يطّلع فقط لا يجد واحداً
+{
+  const { data: partner } = await admin.from('suppliers').select('id').limit(1).maybeSingle()
+  if (partner) {
+    const sheet = `/ar/admin/fournisseurs/${partner.id}`
+    const tradeLocked = (h) => /id="partner-trade"[^>]*disabled/.test(h)
+    await pageCheck('بطاقة الشريك: مسؤول الشراءات يبدّل نوعه', sheet, 'achats', (o, h) => o === 'ok' && h.includes('id="partner-trade"') && !tradeLocked(h))
+    await pageCheck('بطاقة الشريك: المسؤول المالي يراها، ولا يبدّل نوعه ولا يفعّل ولا يوقف', sheet, 'finance', (o, h) => o === 'ok' && tradeLocked(h) && !h.includes('name="to" value="suspended"') && !h.includes('name="to" value="active"'))
+    await pageCheck('إيميل للشريك: مسؤول الشراءات يفتح الشاشة', `${sheet}/email`, 'achats', (o) => o === 'ok')
+    await pageCheck('إيميل للشريك: المسؤول المالي (يطّلع فقط) ممنوع', `${sheet}/email`, 'finance', (o) => o === 'forbidden')
+  } else console.log('— لا شريك في القاعدة: فحص بطاقته لم يُجرَ')
+  const { data: client } = await admin.from('citizens').select('id').limit(1).maybeSingle()
+  if (client) {
+    await pageCheck('إيميل للحريف: العون التجاري يفتح الشاشة', `/ar/admin/citoyens/${client.id}/email`, 'commercial', (o) => o === 'ok')
+    await pageCheck('إيميل للحريف: المسؤول التقني (يطّلع فقط) ممنوع', `/ar/admin/citoyens/${client.id}/email`, 'technique', (o) => o === 'forbidden')
+  } else console.log('— لا حريف في القاعدة: فحص شاشة الإيميل لم يُجرَ')
+  await pageCheck('مادّة جديدة: المسؤول التقني يفتح الشاشة؛ مسؤول الشراءات لا', '/ar/admin/materiaux/nouveau', 'technique', (o) => o === 'ok')
+  await pageCheck('مادّة جديدة: مسؤول الشراءات (يطّلع فقط) ممنوع', '/ar/admin/materiaux/nouveau', 'achats', (o) => o === 'forbidden')
+}
+
 const { data: pendingRequest } = await admin.from('purchase_requests').select('id').eq('status', 'submitted').limit(1).maybeSingle()
 if (pendingRequest) {
   const path = `/ar/admin/achats/${pendingRequest.id}`

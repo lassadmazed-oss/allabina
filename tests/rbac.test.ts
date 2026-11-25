@@ -18,10 +18,13 @@ const seeds = ['20261117090200_reference_data.sql', '20261117110000_construction
   readFileSync(`supabase/migrations/${f}`, 'utf8')
 )
 
-// تقسيم صلاحيات المال والشراءات (24/11/2026): الترحيل لا يزرع إسناداً باسم الدور — يعطي كلّ من يحمل الصلاحية
-// القديمة أقسامها. فنقرأ منه الصلاحيات الجديدة، ونشتقّ الإسناد من جدول التقسيم فيه.
-const SPLIT = readFileSync('supabase/migrations/20270104093000_droits_finances.sql', 'utf8')
-const splits = [...SPLIT.slice(SPLIT.indexOf('insert into permission_splits'), SPLIT.indexOf('insert into role_permissions')).matchAll(/\('([a-z]+\.[a-z_]+)',\s*'([a-z]+\.[a-z_]+)'\)/g)].map((m) => ({ from: m[1], to: m[2] }))
+// تقسيم صلاحيات المال والشراءات (24/11/2026)، ثمّ الحرفاء والشركاء والكاتالوج (25/11/2026): الترحيل لا يزرع إسناداً
+// باسم الدور — يعطي كلّ من يحمل الصلاحية القديمة أقسامها. فنقرأ منهما الصلاحيات الجديدة، ونشتقّ الإسناد من جدول
+// التقسيم في كلٍّ منهما.
+const SPLITS = ['20270104093000_droits_finances.sql', '20270107090000_droits_fins.sql'].map((f) => readFileSync(`supabase/migrations/${f}`, 'utf8'))
+const splits = SPLITS.flatMap((sql) =>
+  [...sql.slice(sql.indexOf('insert into permission_splits'), sql.indexOf('insert into role_permissions')).matchAll(/\('([a-z]+\.[a-z_]+)',\s*'([a-z]+\.[a-z_]+)'\)/g)].map((m) => ({ from: m[1], to: m[2] }))
+)
 
 const block = (startMarker: string, endMarker: string, sources: string[] = seeds) => {
   const parts = sources
@@ -44,7 +47,7 @@ describe('البذرة في الترحيل = المصفوفة في الشفرة'
   })
 
   it('نفس الصلاحيات', () => {
-    const sql = block('insert into permissions', 'on conflict (code) do nothing', [...seeds, SPLIT])
+    const sql = block('insert into permissions', 'on conflict (code) do nothing', [...seeds, ...SPLITS])
     const codes = [...sql.matchAll(/\(\s*'([a-z]+\.[a-z_]+)'\s*,/g)].map((m) => m[1]).filter((code) => !RETIRED_PERMISSIONS.includes(code))
     expect(codes.sort()).toEqual([...PERMISSIONS].sort())
   })
@@ -52,7 +55,7 @@ describe('البذرة في الترحيل = المصفوفة في الشفرة'
   it('نفس الإسناد: دور ← صلاحية', () => {
     const sql = block('insert into role_permissions', 'as m (role_code, permission_code)')
     const pairs = [...sql.matchAll(/\('([a-z_]+)',\s*'([a-z]+\.[a-z_]+)'\)/g)].map((m) => ({ role: m[1], code: m[2] }))
-    expect(splits.length).toBe(9)
+    expect(splits.length).toBe(29)
     // من يحمل القديمة يحمل أقسامها — والقديمة المقسَّمة نفسها لا تُحسب
     const derived = pairs.flatMap((p) => splits.filter((s) => s.from === p.code).map((s) => ({ role: p.role, code: s.to })))
     const seeded = [...new Set([...pairs, ...derived].filter((p) => !RETIRED_PERMISSIONS.includes(p.code)).map((p) => `${p.role}:${p.code}`))]
@@ -134,30 +137,30 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
   it('كلّ عملية تطلب صلاحيتها هي، لا صلاحية أخفّ', () => {
     // الجدول مكتوب باليد عمداً: من يُرخي صلاحية عملية يجب أن يبدّل هذا السطر أيضاً
     const REQUIRED: Record<string, string> = {
-      saveCategoryAction: "requireStaff(locale, 'catalog.manage')",
-      toggleCategoryAction: "requireStaff(locale, 'catalog.manage')",
-      saveMaterialAction: "requireStaff(locale, 'catalog.manage')",
-      setMaterialStatusAction: "requireStaff(locale, 'catalog.manage')",
-      saveSpecAction: "requireStaff(locale, 'catalog.manage')",
-      deleteSpecAction: "requireStaff(locale, 'catalog.manage')",
-      uploadMaterialPhotoAction: "requireStaff(locale, 'catalog.manage')",
-      setPrimaryPhotoAction: "requireStaff(locale, 'catalog.manage')",
-      deleteMaterialPhotoAction: "requireStaff(locale, 'catalog.manage')",
-      uploadMaterialDocumentAction: "requireStaff(locale, 'catalog.manage')",
-      deleteMaterialDocumentAction: "requireStaff(locale, 'catalog.manage')",
-      saveUnitAction: "requireStaff(locale, 'catalog.manage')",
-      toggleUnitAction: "requireStaff(locale, 'catalog.manage')",
-      saveConversionAction: "requireStaff(locale, 'catalog.manage')",
-      setConversionStatusAction: "requireStaff(locale, 'catalog.manage')",
+      saveCategoryAction: "requireStaff(locale, 'catalog.structure')",
+      toggleCategoryAction: "requireStaff(locale, 'catalog.structure')",
+      saveMaterialAction: "requireStaff(locale, 'catalog.materials')",
+      setMaterialStatusAction: "requireStaff(locale, 'catalog.validate')",
+      saveSpecAction: "requireStaff(locale, 'catalog.materials')",
+      deleteSpecAction: "requireStaff(locale, 'catalog.materials')",
+      uploadMaterialPhotoAction: "requireStaff(locale, 'catalog.materials')",
+      setPrimaryPhotoAction: "requireStaff(locale, 'catalog.materials')",
+      deleteMaterialPhotoAction: "requireStaff(locale, 'catalog.materials')",
+      uploadMaterialDocumentAction: "requireStaff(locale, 'catalog.materials')",
+      deleteMaterialDocumentAction: "requireStaff(locale, 'catalog.materials')",
+      saveUnitAction: "requireStaff(locale, 'catalog.structure')",
+      toggleUnitAction: "requireStaff(locale, 'catalog.structure')",
+      saveConversionAction: "requireStaff(locale, 'catalog.structure')",
+      setConversionStatusAction: "requireStaff(locale, 'catalog.structure')",
       recordIndicativeAction: "requireStaff(locale, 'prices.manage')",
-      setReferenceAction: "requireStaff(locale, 'prices.validate')",
+      setReferenceAction: "requireStaff(locale, 'prices.reference')",
       decidePriceAction: "requireStaff(locale, 'prices.validate')",
-      saveSupplierAction: "requireStaff(locale, 'suppliers.manage')",
-      setSupplierStatusAction: "requireStaff(locale, 'suppliers.manage')",
-      verifySupplierAction: "requireStaff(locale, 'suppliers.manage')",
-      setSupplierCategoriesAction: "requireStaff(locale, 'suppliers.manage')",
-      saveSupplierZoneAction: "requireStaff(locale, 'suppliers.manage')",
-      removeSupplierZoneAction: "requireStaff(locale, 'suppliers.manage')",
+      saveSupplierAction: "requireStaff(locale, 'suppliers.file')",
+      setSupplierStatusAction: "requireStaff(locale, 'suppliers.approve')",
+      verifySupplierAction: "requireStaff(locale, 'suppliers.approve')",
+      setSupplierCategoriesAction: "requireStaff(locale, 'suppliers.file')",
+      saveSupplierZoneAction: "requireStaff(locale, 'suppliers.file')",
+      removeSupplierZoneAction: "requireStaff(locale, 'suppliers.file')",
       createStaffAction: "requireStaff(locale, 'users.manage')",
       openAdminAction: "requireStaff(locale, 'users.manage')",
       // قصّة النجاح: تصاور بالكاميرا وفيديو لقاء (24/11/2026) — من يحضّر القصّة
@@ -229,27 +232,27 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       saveOrderItemAction: "requireStaff(locale, 'purchases.order')",
       moveOrderAction: "requireStaff(locale, 'purchases.order')",
       recordDeliveryAction: "requireStaff(locale, 'purchases.receive')",
-      saveCitizenAction: "requireStaff(locale, 'citizens.manage')",
+      saveCitizenAction: "requireStaff(locale, 'citizens.register')",
       saveFinancialProfileAction: "requireStaff(locale, 'citizens.finance')",
-      createHousingRequestAction: "requireStaff(locale, 'citizens.manage')",
-      moveHousingRequestAction: "requireStaff(locale, 'citizens.manage')",
+      createHousingRequestAction: "requireStaff(locale, 'citizens.requests')",
+      moveHousingRequestAction: "requireStaff(locale, 'citizens.requests')",
       decideHousingRequestAction: "requireStaff(locale, 'citizens.decide')",
-      saveHousingRequestAction: "requireStaff(locale, 'citizens.manage')",
-      addHistoryNoteAction: "requireStaff(locale, 'citizens.manage')",
-      uploadApplicationDocumentAction: "requireStaff(locale, 'citizens.manage')",
-      issueAccountCodeAction: "requireStaff(locale, 'citizens.manage')",
-      emailResetCodeAction: "requireStaff(locale, 'citizens.manage')",
-      requestCitizenDetailsAction: "requireStaff(locale, 'citizens.manage')",
+      saveHousingRequestAction: "requireStaff(locale, 'citizens.requests')",
+      addHistoryNoteAction: "requireStaff(locale, 'citizens.requests')",
+      uploadApplicationDocumentAction: "requireStaff(locale, 'citizens.requests')",
+      issueAccountCodeAction: "requireStaff(locale, 'citizens.access')",
+      emailResetCodeAction: "requireStaff(locale, 'citizens.access')",
+      requestCitizenDetailsAction: "requireStaff(locale, 'citizens.requests')",
       // عرض الأشغال للحريف: يبعثه ويسحبه من له قرار المطالب، ويجاوب عنه الحريف
-      sendClientOfferAction: "requireStaff(locale, 'citizens.decide')",
-      withdrawClientOfferAction: "requireStaff(locale, 'citizens.decide')",
+      sendClientOfferAction: "requireStaff(locale, 'citizens.offer')",
+      withdrawClientOfferAction: "requireStaff(locale, 'citizens.offer')",
       respondClientOfferAction: 'requireCitizen(locale)',
-      saveOfferAction: "requireStaff(locale, 'citizens.manage')",
-      setOfferStatusAction: "requireStaff(locale, 'citizens.manage')",
-      saveModelAction: "requireStaff(locale, 'citizens.manage')",
-      setModelStatusAction: "requireStaff(locale, 'citizens.manage')",
-      uploadModelImageAction: "requireStaff(locale, 'citizens.manage')",
-      deleteModelImageAction: "requireStaff(locale, 'citizens.manage')",
+      saveOfferAction: "requireStaff(locale, 'citizens.models')",
+      setOfferStatusAction: "requireStaff(locale, 'citizens.models')",
+      saveModelAction: "requireStaff(locale, 'citizens.models')",
+      setModelStatusAction: "requireStaff(locale, 'citizens.models')",
+      uploadModelImageAction: "requireStaff(locale, 'citizens.models')",
+      deleteModelImageAction: "requireStaff(locale, 'citizens.models')",
       saveWorkItemPricesAction: "requireStaff(locale, 'rates.manage')",
       saveWorkItemAction: "requireStaff(locale, 'rates.manage')",
       saveSimulatorRatesAction: "requireStaff(locale, 'rates.manage')",
@@ -282,16 +285,16 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       submitQuoteAction: 'requireSupplier(locale)',
       markSupplierNotificationsReadAction: 'requireSupplier(locale)',
       // الشركاء والباكات (المرحلة 1 من وجهة 18/11/2026)
-      savePackAction: "requireStaff(locale, 'suppliers.manage')",
-      savePackSettingsAction: "requireStaff(locale, 'suppliers.manage')",
-      subscribePartnerAction: "requireStaff(locale, 'suppliers.manage')",
+      savePackAction: "requireStaff(locale, 'suppliers.packs')",
+      savePackSettingsAction: "requireStaff(locale, 'suppliers.packs')",
+      subscribePartnerAction: "requireStaff(locale, 'suppliers.subscribe')",
       // طلبات الباكات (21/11/2026): القبول والتنحية لمن يسيّر الشركاء
-      approvePackRequestAction: "requireStaff(locale, 'suppliers.manage')",
-      dismissPackRequestAction: "requireStaff(locale, 'suppliers.manage')",
-      cancelSubscriptionAction: "requireStaff(locale, 'suppliers.manage')",
-      markPackInvoicePaidAction: "requireStaff(locale, 'suppliers.manage')",
-      cancelPackInvoiceAction: "requireStaff(locale, 'suppliers.manage')",
-      setPartnerTradeAction: "requireStaff(locale, 'suppliers.manage')",
+      approvePackRequestAction: "requireStaff(locale, 'suppliers.subscribe')",
+      dismissPackRequestAction: "requireStaff(locale, 'suppliers.subscribe')",
+      cancelSubscriptionAction: "requireStaff(locale, 'suppliers.subscribe')",
+      markPackInvoicePaidAction: "requireStaff(locale, 'suppliers.invoices')",
+      cancelPackInvoiceAction: "requireStaff(locale, 'suppliers.invoices')",
+      setPartnerTradeAction: "requireStaff(locale, 'suppliers.approve')",
       savePartnerProfileAction: 'requireSupplier(locale)',
       uploadPartnerPhotoAction: 'requireSupplier(locale)',
       removePartnerPhotoAction: 'requireSupplier(locale)',
@@ -300,32 +303,32 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       requestPackAction: 'requireSupplier(locale)',
       markLeadsSeenAction: 'requireSupplier(locale)',
       // «باش ما نضيّعو حدّ» (19/11/2026): مستوى جديد، ومتابعة الشركاء
-      createPackAction: "requireStaff(locale, 'suppliers.manage')",
-      addPartnerFollowupAction: "requireStaff(locale, 'suppliers.manage')",
+      createPackAction: "requireStaff(locale, 'suppliers.packs')",
+      addPartnerFollowupAction: "requireStaff(locale, 'suppliers.followup')",
       // الإيميل للشركاء (19/11/2026): تذكير من لوحة المتابعة، ورسالة تجربة
-      sendPartnerReminderAction: "requireStaff(locale, 'suppliers.manage')",
-      sendTestEmailAction: "requireStaff(locale, 'suppliers.manage')",
+      sendPartnerReminderAction: "requireStaff(locale, 'suppliers.email')",
+      sendTestEmailAction: "requireStaff(locale, 'suppliers.email')",
       // الإيميلات (21/11/2026): الأدوار والتجربة لمن يسيّر الحسابات، والمكتوب باليد حسب لمن
       saveEmailSettingsAction: "requireStaff(locale, 'users.manage')",
       sendTestToAction: "requireStaff(locale, 'users.manage')",
       // الرسائل القصيرة (23/11/2026): مفتوح أو مسكّر، اسم المرسل، الحدود — لمن يسيّر الحسابات
       saveSmsSettingsAction: "requireStaff(locale, 'users.manage')",
-      sendDirectEmailAction: "requireStaff(locale, audience === 'client' ? 'citizens.manage' : 'suppliers.manage')",
+      sendDirectEmailAction: "requireStaff(locale, audience === 'client' ? 'citizens.email' : 'suppliers.email')",
       // البانيير الإشهاري وطلبات المهنيين (19/11/2026، مساءً)
       saveBannerSloganAction: 'requireSupplier(locale)',
-      decideBannerSloganAction: "requireStaff(locale, 'suppliers.manage')",
-      setProApplicationStatusAction: "requireStaff(locale, 'suppliers.manage')",
+      decideBannerSloganAction: "requireStaff(locale, 'suppliers.content')",
+      setProApplicationStatusAction: "requireStaff(locale, 'suppliers.followup')",
       // «شركات نتّصل بها» (20/11/2026): قائمة عمل للفريق
-      setProspectStatusAction: "requireStaff(locale, 'suppliers.manage')",
-      addProspectAction: "requireStaff(locale, 'suppliers.manage')",
+      setProspectStatusAction: "requireStaff(locale, 'suppliers.followup')",
+      addProspectAction: "requireStaff(locale, 'suppliers.followup')",
       // «مخابر ومكاتب مراقبة» (20/11/2026): لمشاريع الشركة
       setProviderStatusAction: "requireStaff(locale, 'projects.manage')",
       addProviderAction: "requireStaff(locale, 'projects.manage')",
       // المساحات الإشهارية (19/11/2026، ليلاً): الإعلانات، أثمان المساحتين، وطلبات المعلنين
-      createAdAction: "requireStaff(locale, 'suppliers.manage')",
-      setAdActiveAction: "requireStaff(locale, 'suppliers.manage')",
-      saveAdSpaceAction: "requireStaff(locale, 'suppliers.manage')",
-      setAdRequestStatusAction: "requireStaff(locale, 'suppliers.manage')",
+      createAdAction: "requireStaff(locale, 'suppliers.ads')",
+      setAdActiveAction: "requireStaff(locale, 'suppliers.ads')",
+      saveAdSpaceAction: "requireStaff(locale, 'suppliers.ads')",
+      setAdRequestStatusAction: "requireStaff(locale, 'suppliers.ads')",
       // المعماري في الصدارة (19/11/2026): شعار الشريك، وتصاميم المعماري باسمه
       uploadPartnerLogoAction: 'requireSupplier(locale)',
       removePartnerLogoAction: 'requireSupplier(locale)',
@@ -333,7 +336,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       uploadMyModelImageAction: 'requireSupplier(locale)',
       deleteMyModelImageAction: 'requireSupplier(locale)',
       submitMyModelAction: 'requireSupplier(locale)',
-      refuseModelProposalAction: "requireStaff(locale, 'citizens.manage')",
+      refuseModelProposalAction: "requireStaff(locale, 'citizens.models')",
       // «حسابي»: كلّ موظّف يبدّل كلمة سرّه — وهي العملية الوحيدة المفتوحة لمن دخل بكلمة مؤقّتة
       changeStaffPasswordAction: 'requireStaff(locale, undefined, { allowTemporary: true })',
       // كاتالوج الاختيارات (المرحلة 2)
@@ -341,8 +344,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       setArticleArchivedAction: 'requireSupplier(locale)',
       uploadArticlePhotoAction: 'requireSupplier(locale)',
       removeArticlePhotoAction: 'requireSupplier(locale)',
-      decideArticleAction: "requireStaff(locale, 'suppliers.manage')",
-      saveChoiceCategoryAction: "requireStaff(locale, 'suppliers.manage')",
+      decideArticleAction: "requireStaff(locale, 'suppliers.content')",
+      saveChoiceCategoryAction: "requireStaff(locale, 'suppliers.choices')",
       // «مشروعي» (المرحلة 3)
       saveBoardAction: 'requireCitizen(locale)',
       chooseArticleAction: 'requireCitizen(locale)',

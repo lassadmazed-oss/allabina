@@ -16,7 +16,7 @@ import { emailPartnerActivated } from '@/lib/emails'
 
 export async function saveSupplierAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.file')
   const base = `/${locale}/admin/fournisseurs`
 
   const id = str(form, 'id')
@@ -64,7 +64,7 @@ export async function saveSupplierAction(form: FormData): Promise<void> {
 
 export async function setSupplierStatusAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.approve')
   const base = `/${locale}/admin/fournisseurs`
   const id = str(form, 'id')
   const to = str(form, 'to')
@@ -90,7 +90,7 @@ export async function setSupplierStatusAction(form: FormData): Promise<void> {
 
 export async function verifySupplierAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.approve')
   const base = `/${locale}/admin/fournisseurs`
   const id = str(form, 'id')
   if (!isUuid(id)) redirect(withFlash(base, 'err', 'not_found'))
@@ -118,7 +118,7 @@ async function supplierPage(locale: string, id: string): Promise<string> {
 
 export async function setSupplierCategoriesAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.file')
   const id = str(form, 'id')
   const page = await supplierPage(locale, id)
 
@@ -132,7 +132,7 @@ export async function setSupplierCategoriesAction(form: FormData): Promise<void>
 
 export async function saveSupplierZoneAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.file')
   const id = str(form, 'id')
   const page = await supplierPage(locale, id)
 
@@ -146,7 +146,7 @@ export async function saveSupplierZoneAction(form: FormData): Promise<void> {
 
 export async function removeSupplierZoneAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.file')
   const id = str(form, 'id')
   const page = await supplierPage(locale, id)
 

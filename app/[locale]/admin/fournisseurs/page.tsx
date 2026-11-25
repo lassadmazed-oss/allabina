@@ -40,7 +40,7 @@ export default async function SuppliersPage({
   const sp = await searchParams
   const t = getDict(locale)
   const session = await requireStaff(locale, 'suppliers.read')
-  const canManage = session.permissions.has('suppliers.manage')
+  const canManage = session.permissions.has('suppliers.file')
   const base = `/${locale}/admin/fournisseurs`
 
   const q = safeSearch(sp.q ?? '')

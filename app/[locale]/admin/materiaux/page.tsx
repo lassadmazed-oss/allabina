@@ -44,7 +44,7 @@ export default async function MaterialsPage({
   const sp = await searchParams
   const t = getDict(locale)
   const session = await requireStaff(locale, 'catalog.read')
-  const canManage = session.permissions.has('catalog.manage')
+  const canManage = session.permissions.has('catalog.materials')
   const canSeePrices = session.permissions.has('prices.read')
   const base = `/${locale}/admin/materiaux`
 

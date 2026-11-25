@@ -81,7 +81,7 @@ export async function sendTestToAction(form: FormData): Promise<void> {
 export async function sendDirectEmailAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const audience = str(form, 'audience') === 'partner' ? 'partner' : 'client'
-  const actor = await requireStaff(locale, audience === 'client' ? 'citizens.manage' : 'suppliers.manage')
+  const actor = await requireStaff(locale, audience === 'client' ? 'citizens.email' : 'suppliers.email')
   const id = str(form, 'id')
   if (!isUuid(id)) redirect(withFlash(`/${locale}/admin`, 'err', 'not_found'))
   const sheet = audience === 'client' ? `/${locale}/admin/citoyens/${id}` : `/${locale}/admin/fournisseurs/${id}`

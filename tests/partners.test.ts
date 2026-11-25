@@ -37,7 +37,7 @@ describe('الباكات: ثلاثة مستويات، بين 59 و200 دينار
     for (const file of ['app/[locale]/packs/page.tsx', 'app/[locale]/fournisseur/(portal)/abonnement/page.tsx', 'components/PartnerPackCard.tsx']) {
       expect(read(file), file).not.toMatch(/\b(59|119|199)\b/)
     }
-    expect(bodyOf('savePackAction')).toContain("requireStaff(locale, 'suppliers.manage')")
+    expect(bodyOf('savePackAction')).toContain("requireStaff(locale, 'suppliers.packs')")
   })
 })
 
@@ -91,7 +91,7 @@ describe('الفاتورة: تخرج مع الاشتراك، بثلاثة أرق
 
   it('الخلاص يُسجَّل باليد: لا دفع على المنصّة', () => {
     const pay = bodyOf('markPackInvoicePaidAction')
-    expect(pay).toContain("requireStaff(locale, 'suppliers.manage')")
+    expect(pay).toContain("requireStaff(locale, 'suppliers.invoices')")
     expect(pay).toContain("status: 'paid'")
     expect(pay).toContain("eq('status', 'issued')")
     // لا مزوّد دفع، ولا بطاقة، ولا رابط خلاص في أيّ ملفّ من ملفّات الباكات

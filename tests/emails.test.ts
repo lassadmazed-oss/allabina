@@ -307,7 +307,7 @@ describe('البعث: يُكتب قبل أن يُبعث، ولا يكسر عمل
     for (const name of ['sendPartnerReminderAction', 'sendTestEmailAction']) {
       const start = partners.indexOf(`export async function ${name}(`)
       const body = partners.slice(start, partners.indexOf('\nexport async function ', start + 10))
-      expect(body, name).toContain("await requireStaff(locale, 'suppliers.manage')")
+      expect(body, name).toContain("await requireStaff(locale, 'suppliers.email')")
       expect(body, name).toContain("audit(actor, 'partner.email'")
     }
     // الحالة تُحسب من القاعدة، لا من النموذج

@@ -23,7 +23,7 @@ export default async function ProApplicationsPage({ params, searchParams }: { pa
   const t = getDict(locale)
   const p = t.pros
   const session = await requireStaff(locale, 'suppliers.read')
-  const canManage = session.permissions.has('suppliers.manage')
+  const canManage = session.permissions.has('suppliers.followup')
   const status = sp.statut && isProStatus(sp.statut) ? sp.statut : undefined
   const [applications, governorates] = await Promise.all([getProApplications({ status }), getGovernorates()])
   const path = `/${locale}/admin/candidatures`

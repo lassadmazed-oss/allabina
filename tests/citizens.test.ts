@@ -74,7 +74,7 @@ describe('القرار بيد إنسان له صلاحيته (§9)', () => {
   it('عملية الدراسة ترفض أن تكتب قراراً', () => {
     const move = src.slice(src.indexOf('export async function moveHousingRequestAction'), src.indexOf('export async function decideHousingRequestAction'))
     expect(move).toMatch(/if \(isDecision\(to\) \|\| !canMove\(request\.status, to\)\)/)
-    expect(move).toMatch(/requireStaff\(locale, 'citizens\.manage'\)/)
+    expect(move).toMatch(/requireStaff\(locale, 'citizens\.requests'\)/)
   })
 
   it('والقرار بصلاحية القرار وبملاحظة', () => {
@@ -84,7 +84,9 @@ describe('القرار بيد إنسان له صلاحيته (§9)', () => {
   })
 
   it('العون التجاري يسجّل ويدرس ولا يقرّر؛ القرار عند المدير', () => {
-    expect(ROLE_MATRIX.agent_commercial).toContain('citizens.manage')
+    // «يسجّل ويدرس» صارا علامتين (25/11/2026)، والعون يحملهما معاً
+    expect(ROLE_MATRIX.agent_commercial).toContain('citizens.register')
+    expect(ROLE_MATRIX.agent_commercial).toContain('citizens.requests')
     expect(ROLE_MATRIX.agent_commercial).not.toContain('citizens.decide')
     const deciders = (Object.keys(ROLE_MATRIX) as (keyof typeof ROLE_MATRIX)[]).filter((r) => ROLE_MATRIX[r].includes('citizens.decide'))
     expect(deciders).toEqual(['super_admin', 'admin'])
@@ -191,7 +193,7 @@ describe('لا معطى لمواطن يصل مزوّداً (§10.3)', () => {
       if (f.replace(/\\/g, '/').endsWith('/email/page.tsx')) expect(src).toContain('<DirectEmailPage {...props} audience="client" />')
       else expect(src, f).toMatch(/requireStaff\(locale, 'citizens\.read'\)/)
     }
-    expect(readFileSync('components/DirectEmailPage.tsx', 'utf8')).toContain("await requireStaff(locale, audience === 'client' ? 'citizens.manage' : 'suppliers.manage')")
+    expect(readFileSync('components/DirectEmailPage.tsx', 'utf8')).toContain("await requireStaff(locale, audience === 'client' ? 'citizens.email' : 'suppliers.email')")
   })
 })
 

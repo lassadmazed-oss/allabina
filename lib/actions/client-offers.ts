@@ -23,7 +23,7 @@ export async function sendClientOfferAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   // الإشعارات (21/11/2026): الإيميلات التي كتبتها القاعدة لهذا الحدث تُبعث بعد الردّ
   after(() => flushNotificationEmails())
-  const actor = await requireStaff(locale, 'citizens.decide')
+  const actor = await requireStaff(locale, 'citizens.offer')
   const versionId = str(form, 'version_id')
   const requestId = str(form, 'request_id')
   if (!isUuid(versionId) || !isUuid(requestId)) redirect(withFlash(`/${locale}/admin/devis`, 'err', 'not_found'))
@@ -53,7 +53,7 @@ export async function sendClientOfferAction(form: FormData): Promise<void> {
 
 export async function withdrawClientOfferAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'citizens.decide')
+  const actor = await requireStaff(locale, 'citizens.offer')
   const offerId = str(form, 'offer_id')
   if (!isUuid(offerId)) redirect(withFlash(`/${locale}/admin/demandes`, 'err', 'not_found'))
 

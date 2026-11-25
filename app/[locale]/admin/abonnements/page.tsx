@@ -27,7 +27,10 @@ export default async function PackRequestsPage({ params, searchParams }: { param
   const sp = await searchParams
   const t = getDict(locale)
   const session = await requireStaff(locale, 'suppliers.read')
-  const canManage = session.permissions.has('suppliers.manage')
+  // طلبات الباكات مفصّلة (25/11/2026): ملاحظة المتابعة، قبول الطلب، والتذكير بالإيميل — كلٌّ بعلامته
+  const canFollow = session.permissions.has('suppliers.followup')
+  const canSubscribe = session.permissions.has('suppliers.subscribe')
+  const canEmail = session.permissions.has('suppliers.email')
   const p = t.partners
   const s = t.subs
 
@@ -169,9 +172,9 @@ export default async function PackRequestsPage({ params, searchParams }: { param
                           </p>
                         )}
                         <div className="mt-2">{trail(r)}</div>
-                        {canManage && <div className="mt-3">{noteForm(r)}</div>}
+                        {canFollow && <div className="mt-3">{noteForm(r)}</div>}
                       </div>
-                      {canManage &&
+                      {canSubscribe &&
                         (choices.length === 0 ? (
                           <Banner tone="warn">{t.err.pack_trade}</Banner>
                         ) : (
@@ -244,11 +247,11 @@ export default async function PackRequestsPage({ params, searchParams }: { param
                               <p className="mt-0.5 text-ink-soft">{detail(r)}</p>
                               {trail(r)}
                             </div>
-                            {canManage && (
+                            {(canFollow || canEmail) && (
                               <div className="grid gap-1.5">
-                                {noteForm(r)}
+                                {canFollow && noteForm(r)}
                                 {/* الميل مع الهاتف: لمن سجّل وما أخذ باكاً، لمن انتهى، ولمن يقرب من نهايته */}
-                                {(r.kind === 'never' || r.kind === 'ended' || r.kind === 'ending') && (
+                                {canEmail && (r.kind === 'never' || r.kind === 'ended' || r.kind === 'ending') && (
                                   <form action={sendPartnerReminderAction}>
                                     <input type="hidden" name="locale" value={locale} />
                                     <input type="hidden" name="supplier_id" value={r.id} />

@@ -30,7 +30,7 @@ function backPath(form: FormData, locale: string, fallback: string): string {
 
 export async function saveUnitAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'catalog.manage')
+  const actor = await requireStaff(locale, 'catalog.structure')
   const page = `/${locale}/admin/unites`
 
   const code = str(form, 'code').toUpperCase()
@@ -56,7 +56,7 @@ export async function saveUnitAction(form: FormData): Promise<void> {
 
 export async function toggleUnitAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'catalog.manage')
+  const actor = await requireStaff(locale, 'catalog.structure')
   const page = `/${locale}/admin/unites`
   const code = str(form, 'code')
 
@@ -82,7 +82,7 @@ export async function toggleUnitAction(form: FormData): Promise<void> {
 
 export async function saveConversionAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'catalog.manage')
+  const actor = await requireStaff(locale, 'catalog.structure')
   const page = backPath(form, locale, `/${locale}/admin/unites`)
 
   const id = Number.parseInt(str(form, 'id'), 10)
@@ -145,7 +145,7 @@ export async function saveConversionAction(form: FormData): Promise<void> {
 /** إيقاف معامل أو إرجاعه — لا حذف: أسعارٌ سابقة كُتبت به */
 export async function setConversionStatusAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'catalog.manage')
+  const actor = await requireStaff(locale, 'catalog.structure')
   const page = backPath(form, locale, `/${locale}/admin/unites`)
   const id = Number.parseInt(str(form, 'id'), 10)
   const to = str(form, 'to')

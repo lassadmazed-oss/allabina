@@ -34,7 +34,7 @@ export default async function PackInvoicePage({
 
   const [invoice, settings] = await Promise.all([getInvoice(id), getPackSettings()])
   if (!invoice) notFound()
-  const canManage = session.permissions.has('suppliers.manage')
+  const canManage = session.permissions.has('suppliers.invoices')
   const p = t.partners
 
   return (

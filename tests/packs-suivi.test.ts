@@ -149,7 +149,7 @@ describe('مستويات وأثمان جديدة: يكتبها صاحب المش
     expect(packCodeOf('  Très Grand — Société  ')).toBe('tres-grand-societe')
     expect(packCodeOf('باك')).toBe('')
     const create = bodyOf('createPackAction')
-    expect(create).toContain("await requireStaff(locale, 'suppliers.manage')")
+    expect(create).toContain("await requireStaff(locale, 'suppliers.packs')")
     expect(create).toContain('if (price === null || price <= 0 || price > 100_000) redirect(')
     expect(create).toContain("if (rows.some((r) => r.code === code)) redirect(fail('pack_exists'))")
     // لا مستوى مجّاني ثانٍ من النموذج
@@ -221,7 +221,7 @@ describe('المتابعة: حتّى لا يُنسى أحد', () => {
 
   it('الاتّصال يُكتب ولا يُمحى، بصلاحية إدارة الشركاء، ويُسجَّل في التدقيق', () => {
     const body = bodyOf('addPartnerFollowupAction')
-    expect(body).toContain("await requireStaff(locale, 'suppliers.manage')")
+    expect(body).toContain("await requireStaff(locale, 'suppliers.followup')")
     expect(body).toContain("from('partner_followups').insert(")
     expect(body).toContain("audit(actor, 'partner.followup'")
     expect(ACTIONS).not.toMatch(/from\('partner_followups'\)\.(delete|update)/)

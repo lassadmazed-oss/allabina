@@ -67,7 +67,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ kin
     const published = offer.status === 'published'
     if (!published) {
       const viewer = await getSession()
-      if (!viewer || viewer.kind !== 'staff' || !viewer.permissions.has('citizens.manage')) return notFound()
+      if (!viewer || viewer.kind !== 'staff' || !viewer.permissions.has('citizens.models')) return notFound()
     }
     const blob = await readStored('offer', offer.photo_path)
     if (!blob) return notFound()
@@ -87,7 +87,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ kin
       // قبل النشر: من يدير النماذج، والمعماري صاحب التصميم — ولا أحد غيرهما
       const viewer = await getSession()
       const owner = viewer?.kind === 'supplier' && !!viewer.supplierId && viewer.supplierId === model?.architect_id
-      const staff = viewer?.kind === 'staff' && viewer.permissions.has('citizens.manage')
+      const staff = viewer?.kind === 'staff' && viewer.permissions.has('citizens.models')
       if (!owner && !staff) return notFound()
     }
     const blob = await readStored('model', image.storage_path)

@@ -31,7 +31,7 @@ export default async function UnitsPage({
   const sp = await searchParams
   const t = getDict(locale)
   const session = await requireStaff(locale, 'catalog.read')
-  const canManage = session.permissions.has('catalog.manage')
+  const canManage = session.permissions.has('catalog.structure')
   const here = `/${locale}/admin/unites`
 
   const [units, { data: conversionData }] = await Promise.all([

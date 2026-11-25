@@ -20,7 +20,7 @@ const PAGE = (locale: string) => `/${locale}/admin/prospection`
 /** أين وصلنا مع الشركة، مع ملاحظة (من كلّمنا، ماذا قالت، متى نعاود) */
 export async function setProspectStatusAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.followup')
   const page = PAGE(locale)
   const back = str(form, 'back').startsWith(page) ? str(form, 'back') : page
   const id = str(form, 'id')
@@ -50,7 +50,7 @@ export async function setProspectStatusAction(form: FormData): Promise<void> {
 /** واحد جديد نتّصل به (شركة، معماري، مهندس، طوبوغرافي)، في بابه */
 export async function addProspectAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.followup')
   const trade = str(form, 'trade')
   // نرجع إلى باب من زيد: المعماري مع المعماريين، الطوبوغرافي مع الطوبوغرافيين
   const page = `${PAGE(locale)}?groupe=${prospectGroup(trade || null)}`

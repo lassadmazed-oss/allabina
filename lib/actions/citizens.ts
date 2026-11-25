@@ -49,7 +49,7 @@ function money(form: FormData, key: string): number | null | 'bad' {
 
 export async function saveCitizenAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'citizens.manage')
+  const actor = await requireStaff(locale, 'citizens.register')
   const base = `/${locale}/admin/citoyens`
 
   const id = str(form, 'id')
@@ -168,7 +168,7 @@ export type IssueCodeState = { code?: string; expiresAt?: string; purpose?: 'act
  */
 export async function issueAccountCodeAction(_prev: IssueCodeState, form: FormData): Promise<IssueCodeState> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'citizens.manage')
+  const actor = await requireStaff(locale, 'citizens.access')
   const citizenId = str(form, 'citizen_id')
   if (!isUuid(citizenId)) return { error: 'not_found' }
 
@@ -202,7 +202,7 @@ export async function issueAccountCodeAction(_prev: IssueCodeState, form: FormDa
  */
 export async function emailResetCodeAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'citizens.manage')
+  const actor = await requireStaff(locale, 'citizens.access')
   const citizenId = str(form, 'citizen_id')
   if (!isUuid(citizenId)) redirect(withFlash(`/${locale}/admin/citoyens`, 'err', 'not_found'))
   const page = `/${locale}/admin/citoyens/${citizenId}`
@@ -237,7 +237,7 @@ export async function createHousingRequestAction(form: FormData): Promise<void> 
   const locale = toLocale(form.get('locale'))
   // الإشعارات (21/11/2026): الإيميلات التي كتبتها القاعدة لهذا الحدث تُبعث بعد الردّ
   after(() => flushNotificationEmails())
-  const actor = await requireStaff(locale, 'citizens.manage')
+  const actor = await requireStaff(locale, 'citizens.requests')
   const base = `/${locale}/admin/citoyens`
   const citizenId = str(form, 'citizen_id')
   if (!isUuid(citizenId)) redirect(withFlash(base, 'err', 'not_found'))
@@ -284,7 +284,7 @@ export async function moveHousingRequestAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   // الإشعارات (21/11/2026): الإيميلات التي كتبتها القاعدة لهذا الحدث تُبعث بعد الردّ
   after(() => flushNotificationEmails())
-  const actor = await requireStaff(locale, 'citizens.manage')
+  const actor = await requireStaff(locale, 'citizens.requests')
   const request = await housingRequestOf(str(form, 'request_id'))
   if (!request) redirect(withFlash(`/${locale}/admin/demandes`, 'err', 'not_found'))
   const page = `/${locale}/admin/demandes/${request.id}`
@@ -352,7 +352,7 @@ export async function requestCitizenDetailsAction(form: FormData): Promise<void>
   const locale = toLocale(form.get('locale'))
   // الإشعارات (21/11/2026): الإيميلات التي كتبتها القاعدة لهذا الحدث تُبعث بعد الردّ
   after(() => flushNotificationEmails())
-  const actor = await requireStaff(locale, 'citizens.manage')
+  const actor = await requireStaff(locale, 'citizens.requests')
   const request = await housingRequestOf(str(form, 'request_id'))
   if (!request) redirect(withFlash(`/${locale}/admin/demandes`, 'err', 'not_found'))
   const page = `/${locale}/admin/demandes/${request.id}`
@@ -370,7 +370,7 @@ export async function saveHousingRequestAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   // الإشعارات (21/11/2026): الإيميلات التي كتبتها القاعدة لهذا الحدث تُبعث بعد الردّ
   after(() => flushNotificationEmails())
-  await requireStaff(locale, 'citizens.manage')
+  await requireStaff(locale, 'citizens.requests')
   const request = await housingRequestOf(str(form, 'request_id'))
   if (!request) redirect(withFlash(`/${locale}/admin/demandes`, 'err', 'not_found'))
   const page = `/${locale}/admin/demandes/${request.id}`
@@ -402,7 +402,7 @@ export async function saveHousingRequestAction(form: FormData): Promise<void> {
 /** ملاحظة أو اتّصال بالمواطن: سطر في تاريخ المطلب (§9 «Historique des échanges») */
 export async function addHistoryNoteAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'citizens.manage')
+  const actor = await requireStaff(locale, 'citizens.requests')
   const request = await housingRequestOf(str(form, 'request_id'))
   if (!request) redirect(withFlash(`/${locale}/admin/demandes`, 'err', 'not_found'))
   const page = `/${locale}/admin/demandes/${request.id}`
@@ -421,7 +421,7 @@ export async function addHistoryNoteAction(form: FormData): Promise<void> {
 /** وثيقة على المطلب. وثيقة المداخيل يرفعها من يحقّ له رؤية المعطيات المالية. */
 export async function uploadApplicationDocumentAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'citizens.manage')
+  const actor = await requireStaff(locale, 'citizens.requests')
   const request = await housingRequestOf(str(form, 'request_id'))
   if (!request) redirect(withFlash(`/${locale}/admin/demandes`, 'err', 'not_found'))
   const page = `/${locale}/admin/demandes/${request.id}`

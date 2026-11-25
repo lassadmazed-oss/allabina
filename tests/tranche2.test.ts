@@ -170,11 +170,11 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
       expect(block.match(/from\('(\w+)'\)/g), kind).toEqual([`from('${table}')`])
       expect(block, kind).toMatch(/const published = .*status === 'published'/)
       if (kind === 'offer') {
-        expect(block, kind).toMatch(/if \(!published\) \{\s+const viewer = await getSession\(\)\s+if \(!viewer \|\| viewer\.kind !== 'staff' \|\| !viewer\.permissions\.has\('citizens\.manage'\)\) return notFound\(\)/)
+        expect(block, kind).toMatch(/if \(!published\) \{\s+const viewer = await getSession\(\)\s+if \(!viewer \|\| viewer\.kind !== 'staff' \|\| !viewer\.permissions\.has\('citizens\.models'\)\) return notFound\(\)/)
       } else {
         // تصميم لم يُنشر: من يدير النماذج، والمعماري صاحبه — ولا أحد غيرهما (19/11/2026)
         expect(block, kind).toContain('viewer.supplierId === model?.architect_id')
-        expect(block, kind).toContain("viewer?.kind === 'staff' && viewer.permissions.has('citizens.manage')")
+        expect(block, kind).toContain("viewer?.kind === 'staff' && viewer.permissions.has('citizens.models')")
         expect(block, kind).toContain('if (!owner && !staff) return notFound()')
       }
       expect(block.indexOf('if (!published)'), kind).toBeLessThan(block.indexOf('readStored('))
@@ -253,12 +253,14 @@ describe('تعديل الصلاحيات من اللوحة لا يفتح بابا
 
   it('من يدير أو يصادق يطّلع: صلاحية الاطّلاع تُضاف وحدها', () => {
     expect(normalizeGrant('ingenieur', ['prices.validate'])).toEqual(['prices.read', 'prices.validate'])
-    expect(normalizeGrant('ingenieur', ['catalog.manage', 'suppliers.manage'])).toEqual([
+    expect(normalizeGrant('ingenieur', ['catalog.materials', 'suppliers.file'])).toEqual([
       'catalog.read',
-      'catalog.manage',
+      'catalog.materials',
       'suppliers.read',
-      'suppliers.manage',
+      'suppliers.file',
     ])
+    // الثلاث المقسَّمة (25/11/2026) لا تُكتب من اللوحة
+    expect(normalizeGrant('ingenieur', ['catalog.manage', 'suppliers.manage', 'citizens.manage'])).toEqual([])
   })
 
   it('الرموز المجهولة تسقط، والنتيجة بلا تكرار وبترتيب ثابت', () => {

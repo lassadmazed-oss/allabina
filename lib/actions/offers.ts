@@ -22,7 +22,7 @@ const STATUSES = ['draft', 'published', 'archived'] as const
 
 export async function saveOfferAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'citizens.manage')
+  const actor = await requireStaff(locale, 'citizens.models')
   const base = `/${locale}/admin/offres`
 
   const id = str(form, 'id')
@@ -107,7 +107,7 @@ export async function saveOfferAction(form: FormData): Promise<void> {
 /** النشر، إيقافه، والأرشفة: قرارٌ ظاهر — العرض المنشور يراه الجميع */
 export async function setOfferStatusAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'citizens.manage')
+  const actor = await requireStaff(locale, 'citizens.models')
   const base = `/${locale}/admin/offres`
   const id = str(form, 'id')
   const to = str(form, 'to')

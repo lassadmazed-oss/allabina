@@ -19,7 +19,7 @@ import { humanCheck } from '@/lib/turnstile'
 /**
  * المساحات الإشهارية (lib/ads.ts) — «خلّق لنا مساحات إشهارية، مش نبيعوها للعباد احنا زادة».
  *
- * الفريق (suppliers.manage): يضيف الإعلان بصورته، يظهره أو يخفيه، ويكتب ثمن كلّ مساحة.
+ * الفريق (suppliers.ads): يضيف الإعلان بصورته، يظهره أو يخفيه، ويكتب ثمن كلّ مساحة.
  * الزائر: يطلب مساحة بلا حساب — يصل طلبه الفريق، والباقي بالهاتف. لا دفع على المنصّة.
  */
 
@@ -29,7 +29,7 @@ const publicPages = (locale: string): string[] => [`/${locale}`, `/${locale}/pub
 /** إعلان جديد: صورته تُفحص ثمّ تُخزَّن، وما كُتب عنه يُقصّ. يظهر فوراً إن كان في مدّته. */
 export async function createAdAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.ads')
   const page = `/${locale}/admin/publicite`
   const fail = (code: string): string => `${withFlash(page, 'err', code)}#nouvelle`
 
@@ -75,7 +75,7 @@ export async function createAdAction(form: FormData): Promise<void> {
 /** إظهار إعلان أو إخفاؤه. لا يُمحى: المخفيّ يبقى في القائمة بتاريخه. */
 export async function setAdActiveAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.ads')
   const page = `/${locale}/admin/publicite`
   const id = str(form, 'id')
   const active = str(form, 'active') === '1'
@@ -94,7 +94,7 @@ export async function setAdActiveAction(form: FormData): Promise<void> {
 /** ثمن المساحة للشهر (صفر = «اتّصل بنا») وعرضها */
 export async function saveAdSpaceAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.ads')
   const page = `/${locale}/admin/publicite`
   const code = str(form, 'code')
   const price = parseDecimal(str(form, 'monthly_price') || '0')
@@ -155,7 +155,7 @@ export async function submitAdRequestAction(form: FormData): Promise<void> {
 /** الفريق يسجّل أين وصل طلب المعلن: اتّصلنا به، أو أُغلق — مع ملاحظته */
 export async function setAdRequestStatusAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'suppliers.manage')
+  const actor = await requireStaff(locale, 'suppliers.ads')
   const page = `/${locale}/admin/publicite`
   const id = str(form, 'id')
   const status = str(form, 'status')

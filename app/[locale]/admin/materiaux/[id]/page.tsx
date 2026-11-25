@@ -122,7 +122,9 @@ export default async function MaterialPage({
       : Promise.resolve({ data: [] }),
   ])
   if (!material) notFound()
-  const canManage = has('catalog.manage')
+  // بطاقة المادّة مفصّلة (25/11/2026): من يعدّل البطاقة ليس من يصادق عليها، ولا من يكتب معاملات التحويل
+  const canManage = has('catalog.materials')
+  const canValidate = has('catalog.validate')
   const photos = (photoData ?? []) as Photo[]
   const specs = (specData ?? []) as Spec[]
   const documents = (documentData ?? []) as unknown as Doc[]
@@ -180,7 +182,7 @@ export default async function MaterialPage({
             {t.materials.proposedBy}: <b className="text-ink">{proposer.company_name}</b>
           </span>
         )}
-        {canManage && (
+        {canValidate && (
           <div className="ms-auto flex flex-wrap gap-2">
             {status === 'pending' && (
               <>
@@ -238,7 +240,7 @@ export default async function MaterialPage({
         locale={locale}
         t={t}
         materialId={id}
-        canManage={canManage}
+        canManage={has('catalog.structure')}
         conversions={ownConversions}
         units={allUnits}
         materialUnit={material.unit_code}
@@ -292,7 +294,7 @@ export default async function MaterialPage({
           </div>
 
           {/* ── تسجيل سعر ── */}
-          {status === 'validated' && (has('prices.manage') || has('prices.validate')) && (
+          {status === 'validated' && (has('prices.manage') || has('prices.reference')) && (
             <div className="mt-4 grid gap-4">
               {has('prices.manage') && (
                 <details className="rounded-xl border border-line bg-surface p-4 sm:p-5">
@@ -310,7 +312,7 @@ export default async function MaterialPage({
                   </form>
                 </details>
               )}
-              {has('prices.validate') && (
+              {has('prices.reference') && (
                 <details className="rounded-xl border border-gold-light/60 bg-surface p-4 sm:p-5">
                   <summary className="display cursor-pointer text-base font-bold text-brand">{t.prices.setReference}</summary>
                   <p className="mt-1 mb-4 text-xs leading-6 text-muted">{t.prices.setReferenceHint}</p>
@@ -346,7 +348,7 @@ export default async function MaterialPage({
                       <th className={thCls}>{t.portal.availability}</th>
                       <th className={thCls}>{t.suppliers.paymentTerms}</th>
                       <th className={thCls}>{t.common.status}</th>
-                      {has('prices.validate') && <th className={thCls}>{t.common.actions}</th>}
+                      {(has('prices.validate') || has('prices.reference')) && <th className={thCls}>{t.common.actions}</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -396,9 +398,9 @@ export default async function MaterialPage({
                           <td className={tdCls}>
                             <PriceStatusPill status={p.status} t={t} />
                           </td>
-                          {has('prices.validate') && (
+                          {(has('prices.validate') || has('prices.reference')) && (
                             <td className={tdCls}>
-                              {isDecidable(p) ? (
+                              {isDecidable(p) ? (has('prices.validate') && (
                                 <form action={decidePriceAction} className="grid min-w-52 gap-2">
                                   <input type="hidden" name="locale" value={locale} />
                                   <input type="hidden" name="price_id" value={p.id} />
@@ -413,8 +415,8 @@ export default async function MaterialPage({
                                     </button>
                                   </div>
                                 </form>
-                              ) : (
-                                status === 'validated' && (
+                              )) : (
+                                status === 'validated' && has('prices.reference') && (
                                   <form action={setReferenceAction}>
                                     <input type="hidden" name="locale" value={locale} />
                                     <input type="hidden" name="material_id" value={id} />

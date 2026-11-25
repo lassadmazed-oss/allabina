@@ -24,7 +24,7 @@ export default async function ModelsAdminPage({
   const sp = await searchParams
   const t = getDict(locale)
   const session = await requireStaff(locale, 'citizens.read')
-  const canManage = session.permissions.has('citizens.manage')
+  const canManage = session.permissions.has('citizens.models')
   const base = `/${locale}/admin/modeles`
   const models = await getAllModels()
 

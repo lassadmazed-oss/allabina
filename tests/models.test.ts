@@ -160,7 +160,7 @@ describe('النماذج تُدار من اللوحة، والمنشور وحد�
 
   it('كلّ عملية بصلاحية معالجة المطالب؛ ونموذج بلا صورة لا يُنشر', () => {
     for (const name of ['saveModelAction', 'setModelStatusAction', 'uploadModelImageAction', 'deleteModelImageAction']) {
-      expect(bodyOf(ACTIONS, name), name).toContain("await requireStaff(locale, 'citizens.manage')")
+      expect(bodyOf(ACTIONS, name), name).toContain("await requireStaff(locale, 'citizens.models')")
     }
     expect(bodyOf(ACTIONS, 'setModelStatusAction')).toContain("redirect(withFlash(page, 'err', 'model_no_image'))")
     // الحفظ لا ينشر

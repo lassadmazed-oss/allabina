@@ -27,7 +27,7 @@ export default async function DirectEmailPage({
   const sp = await searchParams
   const t = getDict(locale)
   const m = t.mailbox
-  await requireStaff(locale, audience === 'client' ? 'citizens.manage' : 'suppliers.manage')
+  await requireStaff(locale, audience === 'client' ? 'citizens.email' : 'suppliers.email')
   if (!isUuid(id)) notFound()
 
   const [target, roles, senders] = await Promise.all([audience === 'client' ? clientTarget(id) : partnerTarget(id), getStaffRoleEmails(), getEmailSenders()])

@@ -361,7 +361,7 @@ describe('استرجاع كلمة السرّ: رمزٌ يمليه عون، لا 
 
   it('العون يولّده بصلاحيته، وسجلّ التدقيق لا يحمل الرمز', () => {
     const body = bodyOf(STAFF, 'issueAccountCodeAction')
-    expect(body).toContain("await requireStaff(locale, 'citizens.manage')")
+    expect(body).toContain("await requireStaff(locale, 'citizens.access')")
     const auditCall = body.slice(body.indexOf('await audit('), body.indexOf('revalidatePath'))
     expect(auditCall).toContain('after: { purpose }')
     expect(auditCall).not.toMatch(/issued|\.code/)

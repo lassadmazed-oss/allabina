@@ -34,7 +34,10 @@ export default async function PacksAdminPage({
   const sp = await searchParams
   const t = getDict(locale)
   const session = await requireStaff(locale, 'suppliers.read')
-  const canManage = session.permissions.has('suppliers.manage')
+  // الباكات وأثمانها علامة؛ قرار شعار الشريك علامة؛ رسالة التجربة علامة (25/11/2026)
+  const canManage = session.permissions.has('suppliers.packs')
+  const canContent = session.permissions.has('suppliers.content')
+  const canEmail = session.permissions.has('suppliers.email')
   const p = t.partners
   const s = t.subs
 
@@ -156,7 +159,7 @@ export default async function PacksAdminPage({
                       <span className="num text-xs text-muted">{ltr(x.ref)}</span>
                       <span className="mt-0.5 block text-ink">«{x.banner_text}»</span>
                     </p>
-                    {canManage && (
+                    {canContent && (
                       <div className="flex flex-wrap items-center gap-1.5">
                         <form action={decideBannerSloganAction}>
                           <input type="hidden" name="locale" value={locale} />
@@ -312,7 +315,7 @@ export default async function PacksAdminPage({
                     {t.mailbox.title}
                   </Link>
                 )}
-                {canManage && (
+                {canEmail && (
                   <form action={sendTestEmailAction}>
                     <input type="hidden" name="locale" value={locale} />
                     <button type="submit" className={`${btnGhost} ${btnSmall}`}>

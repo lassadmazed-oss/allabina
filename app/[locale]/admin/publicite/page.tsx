@@ -26,7 +26,7 @@ export default async function AdsAdminPage({ params, searchParams }: { params: P
   const t = getDict(locale)
   const a = t.ads
   const session = await requireStaff(locale, 'suppliers.read')
-  const canManage = session.permissions.has('suppliers.manage')
+  const canManage = session.permissions.has('suppliers.ads')
   const [spaces, ads, shown, requests] = await Promise.all([getAdSpaces(false), getAds(), getShownAds(), getAdRequests()])
   const shownIds = new Set(shown.map((x) => x.id))
   // ما يُعرض للإنشاء وللتسعير: المساحات الظاهرة في الموقع (الشريط الدوّار مخبّى منذ 24/11/2026)

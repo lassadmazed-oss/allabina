@@ -23,7 +23,7 @@ export default async function CategoriesPage({
   const sp = await searchParams
   const t = getDict(locale)
   const session = await requireStaff(locale, 'catalog.read')
-  const canManage = session.permissions.has('catalog.manage')
+  const canManage = session.permissions.has('catalog.structure')
   const base = `/${locale}/admin/categories`
 
   const [categories, { data: countRows }] = await Promise.all([

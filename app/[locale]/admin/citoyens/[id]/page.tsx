@@ -50,7 +50,10 @@ export default async function CitizenPage({
   if (!isUuid(id)) notFound()
 
   const base = `/${locale}/admin/citoyens`
-  const canManage = has('citizens.manage')
+  // بطاقة الحريف مفصّلة (25/11/2026): من يعدّل البطاقة ليس من يولّد رمز الدخول، ولا من يفتح المطلب، ولا من يراسله
+  const canManage = has('citizens.register')
+  const canAccess = has('citizens.access')
+  const canRequests = has('citizens.requests')
   // الملفّ العائلي والمالي مخبّى (21/11/2026): يُطلب في طلب التمويل وحده
   const canFinance = FAMILY_FINANCE_FILE && has('citizens.finance')
 
@@ -77,7 +80,7 @@ export default async function CitizenPage({
       <PageHeader
         title={citizen.full_name}
         lede={`${citizen.ref} · ${ltr(displayPhone(citizen.phone))}`}
-        action={<SheetActions composeHref={`${base}/${id}/email`} backHref={base} canWrite={canManage} t={t} />}
+        action={<SheetActions composeHref={`${base}/${id}/email`} backHref={base} canWrite={has('citizens.email')} t={t} />}
       />
       <SheetMailResult mail={sp.mail} t={t} />
       <Flash ok={sp.ok} err={sp.err} t={t} />
@@ -162,7 +165,7 @@ export default async function CitizenPage({
                     ? t.citizens.resetEmailSame
                     : t.citizens.resetEmailNew}
               </p>
-              {canManage && citizen.user_id && (
+              {canAccess && citizen.user_id && (
                 <form action={emailResetCodeAction} className="mt-3">
                   <input type="hidden" name="locale" value={locale} />
                   <input type="hidden" name="citizen_id" value={id} />
@@ -182,7 +185,7 @@ export default async function CitizenPage({
               )}
             </div>
           )}
-          {canManage && (
+          {canAccess && (
             <div className="mt-4 border-t border-line pt-4">
               <p className="mb-3 max-w-2xl text-xs leading-6 text-muted">{t.citizens.issueHint}</p>
               <AccountCodeIssuer
@@ -317,7 +320,7 @@ export default async function CitizenPage({
           </ul>
         )}
 
-        {canManage && (
+        {canRequests && (
           <form action={createHousingRequestAction} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2 lg:grid-cols-4">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="citizen_id" value={id} />

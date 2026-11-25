@@ -71,7 +71,7 @@ describe('شركات نتّصل بها', () => {
   it('الفريق وحده يكتب: من الجلسة، والحالة من القائمة، وكلّ تغيير في سجلّ التدقيق', () => {
     for (const name of ['setProspectStatusAction', 'addProspectAction']) {
       const body = bodyOf(ACTIONS, name)
-      expect(body, name).toContain("await requireStaff(locale, 'suppliers.manage')")
+      expect(body, name).toContain("await requireStaff(locale, 'suppliers.followup')")
       expect(body, name).toContain('await audit(actor, ')
       expect(body, name).not.toContain("from('suppliers')")
     }

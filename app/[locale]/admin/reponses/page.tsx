@@ -68,7 +68,7 @@ export default async function OfferAnswersPage({
         {offers.length === 0 ? (
           <Empty>{o.none}</Empty>
         ) : (
-          <ClientOffersList offers={offers} locale={locale} t={t} canWithdraw={session.permissions.has('citizens.decide')} show="request" />
+          <ClientOffersList offers={offers} locale={locale} t={t} canWithdraw={session.permissions.has('citizens.offer')} show="request" />
         )}
       </Card>
     </>
