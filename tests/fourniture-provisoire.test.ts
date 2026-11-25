@@ -29,6 +29,8 @@ describe('الترحيل', () => {
     expect(sql).toContain('and w.supply_rate is null')
     // الستّة متاع 20/11: كان ما تبدّلش المدى برك
     expect(sql).toContain('and w.supply_min = v.smin and w.supply_max = v.smax')
+    // الجداد (26/11): كان على بند ما عندو حتّى سوم سلعة
+    expect(sql).toContain('and w.supply_min is null and w.supply_max is null and w.supply_rate is null;')
   })
 
   it('الإصدار الجديد ينسخ العلامة', () => {
@@ -39,11 +41,22 @@ describe('الترحيل', () => {
 
   it('كلّ سوم جديد عندو مصدر مكتوب، والمدى صحيح', () => {
     const rows = [...sql.matchAll(/\('(\d+\.\d+)', ([\d.]+), ([\d.]+), '([^']+)'\)/g)]
-    expect(rows.length).toBeGreaterThanOrEqual(6)
+    // 6 متاع 20/11 + 38 جداد؛ 4 ما لقيناش سومهم يقعدو فارغين
+    expect(rows.length).toBe(44)
+    const codes = rows.map((r) => r[1])
+    expect(new Set(codes).size).toBe(44)
+    for (const missing of ['3.4', '5.3', '7.2', '9.2']) expect(codes, missing).not.toContain(missing)
     for (const [, code, min, max, note] of rows) {
       expect(Number(max), code).toBeGreaterThanOrEqual(Number(min))
-      expect(note, code).toMatch(/web|réf\./)
+      expect(note, code).toMatch(/^web \d\d\/11\/2026, non vérifié — /)
     }
+  })
+
+  it('البيتون المسلّح: السلعة في مدى معقول (دون أداءات)', () => {
+    const row = (code: string) => sql.match(new RegExp(`\\('${code.replace('.', '\\.')}', ([\\d.]+), ([\\d.]+),`))
+    const ba = row('1.8')
+    expect(Number(ba?.[1])).toBeGreaterThan(300)
+    expect(Number(ba?.[2])).toBeLessThan(900)
   })
 
   it('يسحب تنفيذ الدوالّ من برّا، كيف الترحيلات الأخرى', () => {
