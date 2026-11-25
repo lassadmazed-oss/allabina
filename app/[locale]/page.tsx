@@ -1,3 +1,4 @@
+import { organizationJsonLd } from '@/lib/seo'
 import Link from 'next/link'
 import AdShowcase from '@/components/AdShowcase'
 import { HomeAbout, HomeContact, HomeJoin, HomePartners, HomePhases, HomeToTop, HomeWorks } from '@/components/HomeDesk'
@@ -96,6 +97,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
   return (
     <div id="top" className="min-h-dvh bg-ground">
+      {/* البحث (25/11/2026): بطاقة الشركة لجوجل وبينغ ومحرّكات الذكاء الاصطناعي — lib/seo.ts */}
+      <script id="seo-organization" type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd(locale, t)) }} />
       {/* على الحاسوب: الشريط الإشهاري فوق، والرأس شفّاف فوق صورة الواجهة (app/globals.css، «.home-over») */}
       <div className="home-over">
         <PublicHeader locale={locale} t={t} session={session} />

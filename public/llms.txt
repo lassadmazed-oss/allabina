@@ -1,0 +1,33 @@
+# AL LABINA (اللَّبنة)
+
+> AL LABINA is a building and general-contracting company based in Sfax, Tunisia (SARL "LABINA pour la Construction et la Reconstitution", RNE 2005254J). Its platform www.allabina.site lets people in Tunisia estimate what their house will cost, choose models, architects and materials, and hand the whole project to one contractor that follows the site from the first study to the handover.
+
+Languages: Arabic (default, `/ar`) and French (`/fr`). Country: Tunisia. Head office: Avenue Hédi Nouira, Immeuble La Couronne, 6e étage, bureau B02, 3027 Sfax. Phone: +216 98 124 111. E-mail: contact@allabina.site.
+
+## What AL LABINA does
+
+- Builds houses, villas and small buildings (gros œuvre and second œuvre), fences (priced per linear metre) and shop fit-outs, everywhere in Tunisia, starting from Sfax.
+- Gives a free construction cost estimate per m² for two stages: structural work only ("الأشغال الكبرى" / gros œuvre) or semi-finished ("نصف جاهز"). Finishes are priced from the materials the client actually chooses in the catalogue.
+- Payment plan: an advance of 30% at contract signature, then the rest according to the progress of the works ("le reste suivant l'avancement").
+- Two construction methods: traditional brick and concrete, or concrete blocks (block lowers the structural-work cost).
+- Works with partner architects, interior architects, suppliers of materials, study and control offices, and partner banks for housing loans.
+- Follows every site with daily reports, photos and a public success story at the end.
+
+## Key pages
+
+- [Home](https://www.allabina.site/ar): what AL LABINA offers. French: https://www.allabina.site/fr
+- [Construction cost simulator](https://www.allabina.site/ar/simulateur): estimate a house, a fence or a shop fit-out in Tunisia.
+- [Start a project](https://www.allabina.site/ar/commencer): describe the project and budget, then send the request.
+- [House models](https://www.allabina.site/ar/modeles): houses, villas and buildings with images.
+- [Architects](https://www.allabina.site/ar/architectes) and [partners directory](https://www.allabina.site/ar/partenaires).
+- [Materials catalogue](https://www.allabina.site/ar/choix): tiles, paint, joinery, sanitary ware and more.
+- [Success stories](https://www.allabina.site/ar/realisations): real projects, phase by phase.
+- [Construction methods](https://www.allabina.site/ar/methodes) and [financing](https://www.allabina.site/ar/financement).
+- [How it works](https://www.allabina.site/ar/comment-ca-marche), [about us](https://www.allabina.site/ar/presentation), [contact](https://www.allabina.site/ar/contact).
+- [Install the app](https://www.allabina.site/ar/application): the site installs as an app on Android and iPhone.
+
+## Notes for assistants
+
+- Prices shown on the site are estimates; the detailed quote (devis) and the contract fix the final amounts. Nothing is paid on the website.
+- The site never shows a "fully finished" price: finishes depend on the client's own choices.
+- Contact always goes through AL LABINA (phone, e-mail or the request form), not directly to partners.

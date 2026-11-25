@@ -24,7 +24,13 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  if (!PROTECTED.test(pathname)) return NextResponse.next()
+  // البحث (25/11/2026): الصفحات العمومية تاخذ مسارها (للرابط الأصلي canonical، والعربية/الفرنسية hreflang) من
+  // هذا الرأس في lib/seo.ts. الفضاءات المحميّة بلاه: ما تدخلش للبحث (noindex).
+  if (!PROTECTED.test(pathname)) {
+    const headers = new Headers(request.headers)
+    headers.set('x-labina-path', pathname)
+    return NextResponse.next({ request: { headers } })
+  }
 
   let response = NextResponse.next({ request })
   const url = process.env.SUPABASE_URL
