@@ -175,6 +175,9 @@ const PAGES = [
   ['/ar/admin/prospection/import', { ...only('direction', 'admin', 'achats'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
   // «مخابر ومكاتب مراقبة»: لمشاريع الشركة، للفريق وحده
   ['/ar/admin/prestataires', { ...ALL_STAFF, fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+  // مهام المعماريين (25/11/2026): للفريق اللي يشوف المشاريع؛ «مهامي» في فضاء الشريك وحده
+  ['/ar/admin/missions', { ...ALL_STAFF, ...field('forbidden'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+  ['/ar/fournisseur/missions', { ...only(), fournisseur: 'ok', citoyen: 'forbidden', anonyme: 'login' }],
   // الباكات عمومية؛ «اشتراكي وفواتيري» في فضاء الشريك وحده
   ['/ar/packs', { direction: 'ok', fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
   ['/ar/fournisseur/abonnement', { ...only(), fournisseur: 'ok', citoyen: 'forbidden', anonyme: 'login' }],

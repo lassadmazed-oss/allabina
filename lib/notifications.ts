@@ -26,9 +26,11 @@ export const STAFF_NOTIFICATION_KINDS = [
   'staff.site_need',
   // سلعة سُجّل استلامها في الحضيرة: لمن يحرّر الطلبيات (25/11/2026)
   'staff.site_delivery',
+  // مهام المعماريين (25/11/2026): عرض وصل، اعتذار، خدمة تسلّمت — لمن يكلّف المعماريين
+  'staff.mission',
 ] as const
 
-export const PARTNER_NOTIFICATION_KINDS = ['partner.lead', 'partner.chosen'] as const
+export const PARTNER_NOTIFICATION_KINDS = ['partner.lead', 'partner.chosen', 'partner.mission'] as const
 
 export type NotificationRow = {
   id: number
@@ -100,6 +102,14 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       const who = str(p.name) ?? str(p.company)
       if (who) text = `${text}: ${who}`
       if (n.kind !== 'staff.partner_signup' && n.kind !== 'staff.pack_request' && n.kind !== 'staff.citizen_new') ref = null
+      break
+    }
+    // مهام المعماريين: الحدث يختار الجملة (بُعثت، قُبل العرض، رُفض، تسلّمت، رجعت، تلغات / عرض، اعتذار، تسليم)
+    case 'partner.mission':
+    case 'staff.mission': {
+      const event = str(p.event)
+      const key = event ? `mission_${n.kind === 'staff.mission' ? 'staff_' : ''}${event}` : null
+      if (key && k[key]) text = k[key]
       break
     }
     case 'rfq':

@@ -21,7 +21,7 @@ const seeds = ['20261117090200_reference_data.sql', '20261117110000_construction
 // تقسيم صلاحيات المال والشراءات (24/11/2026)، ثمّ الحرفاء والشركاء والكاتالوج (25/11/2026): الترحيل لا يزرع إسناداً
 // باسم الدور — يعطي كلّ من يحمل الصلاحية القديمة أقسامها. فنقرأ منهما الصلاحيات الجديدة، ونشتقّ الإسناد من جدول
 // التقسيم في كلٍّ منهما.
-const SPLITS = ['20270104093000_droits_finances.sql', '20270107090000_droits_fins.sql', '20270108090000_droits_etude.sql', '20270109090000_droits_budget.sql'].map((f) => readFileSync(`supabase/migrations/${f}`, 'utf8'))
+const SPLITS = ['20270104093000_droits_finances.sql', '20270107090000_droits_fins.sql', '20270108090000_droits_etude.sql', '20270109090000_droits_budget.sql', '20270112090000_missions_architectes.sql'].map((f) => readFileSync(`supabase/migrations/${f}`, 'utf8'))
 const splits = SPLITS.flatMap((sql) =>
   [...sql.slice(sql.indexOf('insert into permission_splits'), sql.indexOf('insert into role_permissions')).matchAll(/\('([a-z]+\.[a-z_]+)',\s*'([a-z]+\.[a-z_]+)'\)/g)].map((m) => ({ from: m[1], to: m[2] }))
 )
@@ -55,9 +55,11 @@ describe('البذرة في الترحيل = المصفوفة في الشفرة'
   it('نفس الإسناد: دور ← صلاحية', () => {
     const sql = block('insert into role_permissions', 'as m (role_code, permission_code)')
     const pairs = [...sql.matchAll(/\('([a-z_]+)',\s*'([a-z]+\.[a-z_]+)'\)/g)].map((m) => ({ role: m[1], code: m[2] }))
-    expect(splits.length).toBe(45)
+    expect(splits.length).toBe(46)
     // من يحمل القديمة يحمل أقسامها — والقديمة المقسَّمة نفسها لا تُحسب
-    const derived = pairs.flatMap((p) => splits.filter((s) => s.from === p.code).map((s) => ({ role: p.role, code: s.to })))
+    const once = pairs.flatMap((p) => splits.filter((s) => s.from === p.code).map((s) => ({ role: p.role, code: s.to })))
+    // ومهام المعماريين (25/11/2026) تُنسخ من «يفتح مشروعاً» اللي هي بدورها قسم من القديمة: دورة ثانية
+    const derived = [...once, ...once.flatMap((p) => splits.filter((s) => s.from === p.code).map((s) => ({ role: p.role, code: s.to })))]
     const seeded = [...new Set([...pairs, ...derived].filter((p) => !RETIRED_PERMISSIONS.includes(p.code)).map((p) => `${p.role}:${p.code}`))]
     const coded = ROLES.flatMap((role) => ROLE_MATRIX[role].map((p) => `${role}:${p}`))
     expect(seeded.sort()).toEqual(coded.sort())
@@ -328,6 +330,14 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       assignProspectsAction: "requireStaff(locale, 'suppliers.followup')",
       importProspectsAction: "requireStaff(locale, 'suppliers.followup')",
       inviteProspectAction: "requireStaff(locale, 'suppliers.followup')",
+      // مهام المعماريين (25/11/2026): الفريق يكلّف ويقرّر، والمعماري يجاوب على مهامو هو
+      createMissionAction: "requireStaff(locale, 'projects.missions')",
+      shareMissionDocumentsAction: "requireStaff(locale, 'projects.missions')",
+      decideMissionAction: "requireStaff(locale, 'projects.missions')",
+      offerMissionAction: 'requireSupplier(locale)',
+      declineMissionAction: 'requireSupplier(locale)',
+      uploadMissionDocumentAction: 'requireSupplier(locale)',
+      deliverMissionAction: 'requireSupplier(locale)',
       // «مخابر ومكاتب مراقبة» (20/11/2026): لمشاريع الشركة
       setProviderStatusAction: "requireStaff(locale, 'projects.providers')",
       addProviderAction: "requireStaff(locale, 'projects.providers')",

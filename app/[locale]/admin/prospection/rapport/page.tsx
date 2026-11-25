@@ -8,6 +8,8 @@ import { SUPPLIER_CATEGORIES } from '@/lib/partners'
 import { getLinkedPartners, getProspects, getReportLogs, getStaffNames } from '@/lib/prospect-queries'
 import { ALTERNATES, PLAN_GOALS, REPORT_STAGES, inGovernorate, nextWeek, previousWeek, weekBounds, weekReport } from '@/lib/prospect-report'
 import { STAGE_TONE, activationOf, isProspectStatus, weekStart, type ActivationItem } from '@/lib/prospects'
+import { getPartnerActivity } from '@/lib/mission-queries'
+import { activeReason } from '@/lib/missions'
 import { getGovernorates } from '@/lib/queries'
 import { isIsoDate, tunisToday } from '@/lib/sites'
 
@@ -46,6 +48,10 @@ export default async function ProspectReportPage({
   const activation = new Map<string, ActivationItem[]>([...partners].map(([id, partner]) => [id, activationOf(partner)]))
   const report = weekReport({ prospects, logs, activation, categories: SUPPLIER_CATEGORIES, today })
   const names = await getStaffNames([...report.agents.keys()])
+  // «النشط جاوب على طلب سعر أو تعامل مع مهمة فعلية»: من المفعّلين
+  const activeLinked = prospects.filter((x) => x.status === 'active' && x.supplier_id)
+  const activity = await getPartnerActivity(activeLinked.map((x) => x.supplier_id as string))
+  const activeCount = activeLinked.filter((x) => activeReason(x.trade, activity.get(x.supplier_id as string) ?? { quotes: 0, missions: 0 })).length
 
   const path = `/${locale}/admin/prospection`
   const self = (over: { semaine?: string; wilaya?: string | null }) => {
@@ -149,6 +155,7 @@ export default async function ProspectReportPage({
               </p>
             </li>
             {tile('ra-interior', r.activated.interior, report.active.interior)}
+            {tile('ra-active', r.activated.active, activeCount, 'text-ok')}
           </ul>
         </Card>
 

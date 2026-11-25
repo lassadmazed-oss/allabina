@@ -22,6 +22,8 @@ import {
   prospectGroup,
   weekStart,
 } from '@/lib/prospects'
+import { getPartnerActivity } from '@/lib/mission-queries'
+import { activeReason } from '@/lib/missions'
 import { getGovernorates } from '@/lib/queries'
 import { tunisToday } from '@/lib/sites'
 
@@ -67,6 +69,9 @@ export default async function ProspectsPage({
 
   const [everyone, owners, governorates, week] = await Promise.all([getProspects(), getProspectOwners(), getGovernorates(), getWeekActivity(since)])
   const ownerName = new Map(owners.map((o) => [o.id, o.full_name]))
+  // «نشط»: شريك مفعّل جاوب على طلب سعر ولّا تعامل مع مهمة (الدفعة الثالثة)
+  const activity = await getPartnerActivity(everyone.filter((x) => x.status === 'active' && x.supplier_id).map((x) => x.supplier_id as string))
+  const isActive = (x: (typeof everyone)[number]) => x.status === 'active' && !!x.supplier_id && !!activeReason(x.trade, activity.get(x.supplier_id) ?? { quotes: 0, missions: 0 })
 
   // أرقام الكلّ (كلّ الأبواب): المسار والأسبوع
   const stageCounts: Record<string, number> = {}
@@ -308,6 +313,11 @@ export default async function ProspectsPage({
                   </div>
                   <div className="text-end">
                     <Pill tone={STAGE_TONE[state]}>{p.statuses[state]}</Pill>
+                    {isActive(x) && (
+                      <span className="ms-1">
+                        <Pill tone="green">{p.activity.active}</Pill>
+                      </span>
+                    )}
                     <p className="mt-1 text-xs text-muted">{x.owner_id ? (ownerName.get(x.owner_id) ?? p.noOwner) : p.noOwner}</p>
                   </div>
                 </div>

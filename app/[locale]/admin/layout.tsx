@@ -73,6 +73,8 @@ export default async function AdminLayout({
   if (has('budgets.read')) items.push({ href: `${base}/depenses`, label: t.nav.expenses, icon: 'coins', group: g.works })
   // مخابر التربة ومكاتب المراقبة لمشاريع الشركة (20/11/2026)
   if (has('projects.read')) items.push({ href: `${base}/prestataires`, label: t.nav.providers, icon: 'shield', group: g.works })
+  // مهام المعماريين (الـCRM، 25/11/2026): من الإسناد حتى الردّ واعتماد اللَّبنة
+  if (has('projects.read')) items.push({ href: `${base}/missions`, label: t.nav.missions, icon: 'architect', group: g.works })
 
   // ── الشركاء ──
   if (has('suppliers.read')) {

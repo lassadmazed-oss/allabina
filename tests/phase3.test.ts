@@ -258,6 +258,9 @@ describe('صلاحيات المرحلة 3', () => {
   it('وثائق المشاريع لا تصل المزوّد', () => {
     const route = readFileSync('app/api/files/[kind]/[id]/route.ts', 'utf8')
     const branch = route.slice(route.indexOf("if (kind === 'project')"))
-    expect(branch).toMatch(/session\.kind !== 'staff'/)
+    // إلّا المعماري: وثائق مهامو هو برك (25/11/2026، tests/missions.test.ts)
+    expect(branch).toContain("const staff = session.kind === 'staff' && (")
+    expect(branch).toContain("session.kind === 'supplier' && !!session.supplierId && (await partnerMaySeeDocument(session.supplierId, id))")
+    expect(branch).toContain('if (!staff && !architect) return notFound()')
   })
 })

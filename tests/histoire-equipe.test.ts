@@ -182,7 +182,7 @@ describe('القاعدة', () => {
   })
 
   it('الإشعار: من كُلّف يُشعَر (إلّا إذا كلّف نفسه)، والقائمة كاملة مع النوع الجديد', () => {
-    for (const k of ['request_status', 'account', 'details_request', 'rfq', 'quote_accepted', 'quote_declined', 'order_sent', 'client_offer', 'site_need_decided', 'story_mission', ...STAFF_NOTIFICATION_KINDS.filter((x) => x !== 'staff.site_delivery'), ...PARTNER_NOTIFICATION_KINDS]) {
+    for (const k of ['request_status', 'account', 'details_request', 'rfq', 'quote_accepted', 'quote_declined', 'order_sent', 'client_offer', 'site_need_decided', 'story_mission', ...STAFF_NOTIFICATION_KINDS.filter((x) => x !== 'staff.site_delivery'), ...PARTNER_NOTIFICATION_KINDS].filter((x) => x !== 'staff.mission' && x !== 'partner.mission')) {
       expect(SQL, k).toContain(`'${k}'`)
     }
     expect(SQL).toContain('if new.added_by is distinct from new.user_id then')

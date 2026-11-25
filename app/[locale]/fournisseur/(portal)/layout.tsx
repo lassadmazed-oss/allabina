@@ -7,6 +7,7 @@ import { partnerSpaceOf } from '@/lib/partners'
 import { sb } from '@/lib/supabase'
 import { countRfqsAwaiting } from '@/lib/supplier-rfq'
 import { getBell } from '@/lib/notification-queries'
+import { countMissionsAwaiting } from '@/lib/mission-queries'
 
 export default async function SupplierLayout({
   children,
@@ -20,12 +21,14 @@ export default async function SupplierLayout({
   const session = await requireSupplier(locale)
   const base = `/${locale}/fournisseur`
 
-  const [{ data: supplier }, awaiting, leads, bell] = await Promise.all([
+  const [{ data: supplier }, awaiting, leads, bell, missions] = await Promise.all([
     sb().from('suppliers').select('company_name, trade').eq('id', session.supplierId).maybeSingle(),
     // طلبات أسعار مفتوحة لم يُجب عنها: الرقم على القائمة
     countRfqsAwaiting(session.supplierId),
     countNewLeads(session.supplierId),
     getBell(session.userId, t, locale),
+    // مهام بعثها الفريق وما جاوبش عليها (الـCRM، 25/11/2026)
+    countMissionsAwaiting(session.supplierId),
   ])
 
   // المزوّد، المعماري، أو البنك: كلّ واحد قائمته (21/11/2026)
@@ -42,6 +45,8 @@ export default async function SupplierLayout({
       : []),
     // طلبات الاتّصال: للمعماري «الحرفاء اللي يطلبوك»، للبنك «طلبات التمويل»
     { href: `${base}/contacts`, label: space === 'bank' ? n.leadsBank : space === 'architect' ? n.leadsArchitect : n.leads, badge: leads || undefined, icon: 'users' as const, short: space === 'supplier' ? undefined : t.app.short.leads },
+    // «المهام المسندة» (خطّة الشركاء، 25/11/2026): للمعماري والمعماري الداخلي
+    ...(space === 'architect' ? [{ href: `${base}/missions`, label: n.myMissions, badge: missions || undefined, icon: 'file' as const }] : []),
     // تصاميم المعماري: نماذج مساكن تحمل اسمه وشعاره
     ...(supplier?.trade === 'architecte' ? [{ href: `${base}/modeles`, label: n.myDesigns, icon: 'home' as const }] : []),
     { href: `${base}/entreprise`, label: n.company, icon: 'building' as const },

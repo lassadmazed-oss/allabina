@@ -2,6 +2,7 @@ import { getSession, type Session } from '@/lib/auth'
 import { isFinancialDocument } from '@/lib/citizens'
 import { extensionOf, type FileMime } from '@/lib/files'
 import { isUuid } from '@/lib/form'
+import { partnerMaySeeDocument } from '@/lib/mission-queries'
 import { getSiteAccess } from '@/lib/site-queries'
 import { readStored } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
@@ -17,7 +18,8 @@ import { sb } from '@/lib/supabase'
  *   ووثائقه. وثيقة مزوّدٍ آخر لا تصله — والجواب «غير موجود»، لا «ممنوع»،
  *   حتّى لا يُعرف وجودها.
  * - المواطن: وثائق مطالبه هو (/api/files/citizen/…)، ولا شيء غيرها.
- * - وثائق المشاريع (/api/files/project/…): للموظّفين وحدهم.
+ * - وثائق المشاريع (/api/files/project/…): للموظّفين؛ والمعماري يشوف وثائق مهامو هو برك (اللي اختارها الفريق
+ *   واللي رفعها هو) — مهام المعماريين، 25/11/2026.
  * - صورة عرض سكني منشور (/api/files/offer/…): للعموم — هي واجهة الموقع.
  * - صورة نموذج مسكن منشور (/api/files/model/…): للعموم كذلك.
  * - صورة إعلان ظاهر اليوم (/api/files/ad/…): للعموم؛ المخفيّ والمنتهي لمن يطّلع على الشركاء.
@@ -238,7 +240,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ kin
   // الشراءات أو الميزانية. المزوّد والمواطن لا يصلانها أبداً (§10.3).
   if (kind === 'project') {
     if (!isUuid(id)) return notFound()
-    if (session.kind !== 'staff' || !(session.permissions.has('purchases.read') || session.permissions.has('budgets.read'))) return notFound()
+    const staff = session.kind === 'staff' && (session.permissions.has('purchases.read') || session.permissions.has('budgets.read') || session.permissions.has('projects.missions'))
+    // المعماري: وثيقة اختارها الفريق لمهمة متاعو، ولّا رفعها هو في مهمة متاعو — وما ثمّاش غيرها
+    const architect = session.kind === 'supplier' && !!session.supplierId && (await partnerMaySeeDocument(session.supplierId, id))
+    if (!staff && !architect) return notFound()
     const { data: doc } = await sb().from('project_documents').select('id, storage_path, mime').eq('id', id).maybeSingle()
     if (!doc) return notFound()
     const blob = await readStored('project', doc.storage_path)

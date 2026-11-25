@@ -29,6 +29,8 @@ import {
   prospectGroup,
   whatsappNumber,
 } from '@/lib/prospects'
+import { getPartnerActivity } from '@/lib/mission-queries'
+import { activeReason } from '@/lib/missions'
 import { getGovernorates } from '@/lib/queries'
 import { tunisToday } from '@/lib/sites'
 
@@ -70,6 +72,10 @@ export default async function ProspectCardPage({
   const stage = isProspectStatus(prospect.status) ? prospect.status : 'new'
   const items = partner ? activationOf(partner) : []
   const activated = isActivated(items)
+  // «نفرّقو بين شريك مفعّل وشريك نشط» (الدفعة الثالثة): جاوب على طلب سعر، ولّا تعامل مع مهمة فعلية
+  const activity = partner ? (await getPartnerActivity([partner.id])).get(partner.id) : undefined
+  const reason = partner && activity ? activeReason(partner.trade, activity) : null
+  const isArchitect = partner?.trade === 'architecte' || partner?.trade === 'architecteinterieur'
   const duplicates = findDuplicates({ name: prospect.company_name, phone: prospect.phone, email: prospect.email }, candidates, prospect.id).filter(
     (d) => d.id !== prospect.supplier_id
   )
@@ -398,6 +404,27 @@ export default async function ProspectCardPage({
                     ))}
                   </ul>
                   {activated && <p className="mt-3 text-sm font-semibold text-ok">{p.activation.done}</p>}
+                  {reason ? (
+                    <p id="partner-active" className="mt-2 text-sm font-semibold text-ok">
+                      ✓ {p.activity.active}: {reason === 'quote' ? p.activity.quote : p.activity.mission}
+                    </p>
+                  ) : (
+                    activated && <p id="partner-not-active" className="mt-2 text-sm text-warn">{p.activity.notYet}</p>
+                  )}
+                  {isArchitect && (
+                    <p className="mt-3 flex flex-wrap gap-2">
+                      {session.permissions.has('projects.missions') && partner.status === 'active' && (
+                        <Link id="assign-mission" href={`/${locale}/admin/missions?architecte=${partner.id}#new-mission`} className={`${btnGhost} ${btnSmall}`}>
+                          {p.activity.assign}
+                        </Link>
+                      )}
+                      {session.permissions.has('projects.read') && (
+                        <Link href={`/${locale}/admin/missions?architecte=${partner.id}`} className={`${btnGhost} ${btnSmall}`}>
+                          {p.activity.missions}
+                        </Link>
+                      )}
+                    </p>
+                  )}
                 </>
               ) : (
                 <p className="text-sm text-ink-soft">{p.activation.noPartner}</p>
