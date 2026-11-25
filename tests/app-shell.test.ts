@@ -144,8 +144,9 @@ describe('الصفحات العمومية: رأس قصير، خمسة أبواب
     expect(groups.match(/title: a\.\w+/g)).toEqual(['title: a.groupBuild', 'title: a.groupDiscover', 'title: a.groupPros'])
     const linked = [...groups.matchAll(/to\('(\/[a-z/-]+)'\)/g)].map((x) => x[1])
     // كلّ صفحة عمومية لها مجلّد — ما عدا التتبّع (رابط خاصّ)، العروض السكنية (مخبّاة بكلمته، 21/11/2026)،
-    // والمحاكي والكاتالوج (خطوتان داخل «ابدأ مشروعك»: «مسار واحد»، 21/11/2026) — تُفتح من الورقة
-    const folders = readdirSync('app/[locale]').filter((name) => statSync(`app/[locale]/${name}`).isDirectory() && !['admin', 'citoyen', 'fournisseur', 'connexion', 'interdit', 'projet', 'offres', 'simulateur', 'choix'].includes(name))
+    // والمحاكي والكاتالوج (خطوتان داخل «ابدأ مشروعك»: «مسار واحد»، 21/11/2026) — تُفتح من الورقة.
+    // و«[...introuvable]» موش صفحة: يلقف العناوين المكسورة لـ«ما لقيناهاش» (25/11/2026)
+    const folders = readdirSync('app/[locale]').filter((name) => statSync(`app/[locale]/${name}`).isDirectory() && !['admin', 'citoyen', 'fournisseur', 'connexion', 'interdit', 'projet', 'offres', 'simulateur', 'choix', '[...introuvable]'].includes(name))
     expect(linked).not.toContain('/offres')
     expect(linked).not.toContain('/simulateur')
     expect(linked).not.toContain('/choix')
@@ -157,7 +158,7 @@ describe('الصفحات العمومية: رأس قصير، خمسة أبواب
   it('كلّ صفحة عمومية تحمل هذا الرأس — فتحمل الأبواب والورقة', () => {
     const pages = tsxFiles('app/[locale]')
       .map((p) => p.replace(/\\/g, '/'))
-      .filter((p) => p.endsWith('/page.tsx') && !/\/(admin|citoyen|fournisseur|connexion|interdit)\//.test(p))
+      .filter((p) => p.endsWith('/page.tsx') && !/\/(admin|citoyen|fournisseur|connexion|interdit|\[\.\.\.introuvable\])\//.test(p))
     expect(pages.length).toBeGreaterThanOrEqual(20)
     for (const page of pages) expect(read(page), page).toContain('<PublicHeader locale={locale} t={t} session={session}')
   })
