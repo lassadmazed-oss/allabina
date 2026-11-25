@@ -322,9 +322,8 @@ describe('القاعدة', () => {
 })
 
 describe('القائمة كاملة', () => {
-  it('الصلاحيات ستّون بلا المقسَّمة، ولا واحدة مكرَّرة', () => {
+  it('الصلاحيات بلا المقسَّمة، ولا واحدة مكرَّرة (العدد في tests/droits-etude.test.ts)', () => {
     for (const code of RETIRED_PERMISSIONS) expect(PERMISSIONS as readonly string[], code).not.toContain(code)
     expect(new Set(PERMISSIONS).size).toBe(PERMISSIONS.length)
-    expect(PERMISSIONS.length).toBe(60)
   })
 })

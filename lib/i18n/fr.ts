@@ -1397,7 +1397,7 @@ export const fr: Dict = {
     sitesAll: 'Il a « tous les chantiers » : il entre partout. Voici ceux dont il fait partie.',
     sitesEmpty: 'Il ne fait partie d’aucun chantier pour le moment.',
     others: 'Autres',
-    groups: { sites: 'Chantier', money: 'Argent', purchases: 'Achats', projects: 'Projets et devis', clients: 'Clients', catalogue: 'Catalogue et prix des matériaux', partners: 'Fournisseurs et partenaires', access: 'Administration' },
+    groups: { sites: 'Chantier', money: 'Argent', purchases: 'Achats', projects: 'Projets', study: 'Devis, prix et simulateur', clients: 'Clients', catalogue: 'Catalogue et prix des matériaux', partners: 'Fournisseurs et partenaires', access: 'Administration' },
   },
 
   // L’équipe à partir d’un compte normal : il crée son compte comme tout client, le responsable le retrouve par téléphone et lui ouvre ou ferme l’administration (24/11/2026)

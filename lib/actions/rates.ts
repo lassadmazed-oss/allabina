@@ -20,7 +20,7 @@ const MAX_AMOUNT = 100_000_000
 
 export async function saveLaborCategoryAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'rates.manage')
+  const actor = await requireStaff(locale, 'rates.labor')
   const page = `/${locale}/admin/tarifs`
 
   const nameAr = str(form, 'name_ar')
@@ -41,7 +41,7 @@ export async function saveLaborCategoryAction(form: FormData): Promise<void> {
 
 export async function toggleLaborCategoryAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'rates.manage')
+  const actor = await requireStaff(locale, 'rates.labor')
   const page = `/${locale}/admin/tarifs`
   const id = str(form, 'id')
   if (!isUuid(id)) redirect(withFlash(page, 'err', 'not_found'))
@@ -60,7 +60,7 @@ export async function toggleLaborCategoryAction(form: FormData): Promise<void> {
 
 export async function setLaborRateAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'rates.manage')
+  const actor = await requireStaff(locale, 'rates.labor')
   const page = `/${locale}/admin/tarifs`
 
   const categoryId = str(form, 'labor_category_id')
@@ -94,7 +94,7 @@ export async function setLaborRateAction(form: FormData): Promise<void> {
 /** معدّة جديدة، أو تعريفة جديدة لمعدّة موجودة (نفس الرمز) */
 export async function setEquipmentRateAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'rates.manage')
+  const actor = await requireStaff(locale, 'rates.labor')
   const page = `/${locale}/admin/tarifs`
 
   const nameAr = str(form, 'name_ar')

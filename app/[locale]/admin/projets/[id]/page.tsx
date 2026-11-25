@@ -60,7 +60,8 @@ export default async function ProjectPage({
   if (!isUuid(id)) notFound()
 
   const base = `/${locale}/admin/projets`
-  const canManage = has('projects.manage')
+  // بطاقة المشروع مفصّلة (25/11/2026): البطاقة، العقد، الحالة، والمراحل — كلٌّ بعلامته
+  const canManage = has('projects.file')
   // الديفيات ومبالغها — ومعها مبلغ العقد وأقساطه — لمن يحقّ له الاطّلاع عليها وحده
   const canSeeEstimates = has('estimates.read')
   // وثائق المشروع تُفتح بصلاحية الشراءات أو الميزانية (app/api/files)
@@ -110,7 +111,7 @@ export default async function ProjectPage({
   // وثائق البطاقة: ما عُلّق على المشروع نفسه (العقد، ديفي الحريف…)، لا على مطلب شراء أو طلبية أو مصروف.
   // البلانات في بطاقتها أسفل الصفحة («من البلان إلى الديفي»).
   const cardDocuments = documents.filter((d) => !d.request_id && !d.order_id && !d.expense_id && d.kind !== 'plan')
-  const canPlanPayments = (canManage || has('budgets.manage')) && status !== 'archived'
+  const canPlanPayments = (has('projects.contract') || has('budgets.manage')) && status !== 'archived'
   const area = project.built_area_m2 === null ? null : Number(project.built_area_m2)
 
   return (
@@ -120,7 +121,7 @@ export default async function ProjectPage({
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <ProjectStatusPill status={status} t={t} />
-        {canManage && (
+        {has('projects.status') && (
           <form action={setProjectStatusAction} className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:flex-nowrap">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="id" value={id} />
@@ -199,7 +200,7 @@ export default async function ProjectPage({
         </Card>
       )}
 
-      <ProjectPhases locale={locale} t={t} projectId={id} phases={phases} rows={progress} staff={lead} canManage={canManage} />
+      <ProjectPhases locale={locale} t={t} projectId={id} phases={phases} rows={progress} staff={lead} canManage={has('projects.phases')} />
 
       {has('purchases.read') && (
         <ProjectPurchases locale={locale} t={t} projectId={id} requests={requests} lots={lots} canCreate={has('purchases.request') && status !== 'archived'} />
@@ -257,7 +258,7 @@ export default async function ProjectPage({
             </div>
           )}
 
-          {has('estimates.manage') && status !== 'archived' && (
+          {has('estimates.prepare') && status !== 'archived' && (
             <form action={createEstimateAction} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-[1fr_auto] sm:items-end">
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="project_id" value={id} />
@@ -278,8 +279,8 @@ export default async function ProjectPage({
           projectId={id}
           locale={locale}
           t={t}
-          canManage={has('estimates.manage') && status !== 'archived'}
-          canUpload={has('estimates.manage') && has('purchases.read') && status !== 'archived'}
+          canManage={has('estimates.metre') && status !== 'archived'}
+          canUpload={has('estimates.metre') && has('purchases.read') && status !== 'archived'}
         />
       )}
     </>

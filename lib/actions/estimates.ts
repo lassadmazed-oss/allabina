@@ -60,7 +60,7 @@ function optionalNumber(form: FormData, key: string, max: number): number | null
 
 export async function createEstimateAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'estimates.manage')
+  const actor = await requireStaff(locale, 'estimates.prepare')
   const projectId = str(form, 'project_id')
   const projects = `/${locale}/admin/projets`
   if (!isUuid(projectId)) redirect(withFlash(projects, 'err', 'not_found'))
@@ -79,7 +79,7 @@ export async function createEstimateAction(form: FormData): Promise<void> {
 
 export async function saveEstimateParamsAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  await requireStaff(locale, 'estimates.manage')
+  await requireStaff(locale, 'estimates.prepare')
   const version = await versionOf(str(form, 'version_id'))
   if (!version) redirect(withFlash(`/${locale}/admin/devis`, 'err', 'not_found'))
   const page = pageOf(locale, version.id)
@@ -117,7 +117,7 @@ export async function saveEstimateParamsAction(form: FormData): Promise<void> {
 
 export async function addItemAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'estimates.manage')
+  const actor = await requireStaff(locale, 'estimates.prepare')
   const version = await versionOf(str(form, 'version_id'))
   if (!version) redirect(withFlash(`/${locale}/admin/devis`, 'err', 'not_found'))
   const page = pageOf(locale, version.id)
@@ -177,7 +177,7 @@ export async function addItemAction(form: FormData): Promise<void> {
 
 export async function saveItemAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  await requireStaff(locale, 'estimates.manage')
+  await requireStaff(locale, 'estimates.prepare')
   const item = await itemOf(str(form, 'item_id'))
   if (!item) redirect(withFlash(`/${locale}/admin/devis`, 'err', 'not_found'))
   const page = pageOf(locale, item.version.id)
@@ -255,7 +255,7 @@ export async function saveItemAction(form: FormData): Promise<void> {
 
 export async function deleteItemAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  await requireStaff(locale, 'estimates.manage')
+  await requireStaff(locale, 'estimates.prepare')
   const item = await itemOf(str(form, 'item_id'))
   if (!item) redirect(withFlash(`/${locale}/admin/devis`, 'err', 'not_found'))
   const page = pageOf(locale, item.version.id)
@@ -282,7 +282,7 @@ async function pickMaterial(form: FormData): Promise<{ id: string; unit_code: st
 
 export async function addItemMaterialAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  await requireStaff(locale, 'estimates.manage')
+  await requireStaff(locale, 'estimates.prepare')
   const item = await itemOf(str(form, 'item_id'))
   if (!item) redirect(withFlash(`/${locale}/admin/devis`, 'err', 'not_found'))
   const page = pageOf(locale, item.version.id)
@@ -341,7 +341,7 @@ export async function addItemMaterialAction(form: FormData): Promise<void> {
 
 export async function saveItemMaterialAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  await requireStaff(locale, 'estimates.manage')
+  await requireStaff(locale, 'estimates.prepare')
   const rowId = str(form, 'row_id')
   const fallback = `/${locale}/admin/devis`
   if (!isUuid(rowId)) redirect(withFlash(fallback, 'err', 'not_found'))
@@ -380,7 +380,7 @@ export async function saveItemMaterialAction(form: FormData): Promise<void> {
 
 export async function deleteItemMaterialAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  await requireStaff(locale, 'estimates.manage')
+  await requireStaff(locale, 'estimates.prepare')
   const rowId = str(form, 'row_id')
   const fallback = `/${locale}/admin/devis`
   if (!isUuid(rowId)) redirect(withFlash(fallback, 'err', 'not_found'))
@@ -412,7 +412,7 @@ const statusError = (message: string): string => STATUS_ERRORS.find(([needle]) =
 /** من يحضّر الديفي: يرسله للمصادقة، يرجعه للتحضير، أو يؤرشفه */
 export async function moveEstimateAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'estimates.manage')
+  const actor = await requireStaff(locale, 'estimates.prepare')
   const version = await versionOf(str(form, 'version_id'))
   if (!version) redirect(withFlash(`/${locale}/admin/devis`, 'err', 'not_found'))
   const page = pageOf(locale, version.id)
@@ -462,7 +462,7 @@ export async function decideEstimateAction(form: FormData): Promise<void> {
 /** «Toute modification ultérieure doit créer une nouvelle version» */
 export async function newVersionAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'estimates.manage')
+  const actor = await requireStaff(locale, 'estimates.prepare')
   const version = await versionOf(str(form, 'version_id'))
   if (!version) redirect(withFlash(`/${locale}/admin/devis`, 'err', 'not_found'))
   const page = pageOf(locale, version.id)
@@ -485,7 +485,7 @@ export async function newVersionAction(form: FormData): Promise<void> {
  */
 export async function saveEstimateSettingsAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'rates.manage')
+  const actor = await requireStaff(locale, 'rates.margin')
   const page = `/${locale}/admin/devis`
   const margin = parseDecimal(str(form, 'margin_rate'))
   const choiceMargin = parseDecimal(str(form, 'choice_margin_rate'))

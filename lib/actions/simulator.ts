@@ -35,7 +35,7 @@ const number = (form: FormData, key: string, max: number): number | null => {
  */
 export async function saveConstructionMethodAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'rates.manage')
+  const actor = await requireStaff(locale, 'rates.simulator')
   const page = `/${locale}/admin/simulateur`
 
   const code = str(form, 'code')
@@ -84,7 +84,7 @@ export async function saveConstructionMethodAction(form: FormData): Promise<void
 
 export async function saveSimulatorRatesAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'rates.manage')
+  const actor = await requireStaff(locale, 'rates.simulator')
   const page = `/${locale}/admin/simulateur`
   const config = await getSimulatorConfig()
 
@@ -134,7 +134,7 @@ export async function saveSimulatorRatesAction(form: FormData): Promise<void> {
 /** أثمان الخيارات (§6.2 — الخطوة 4): مبلغ، وحدات متضمَّنة، حدّ أقصى، ومفعَّل أم لا */
 export async function saveSimulatorOptionsAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'rates.manage')
+  const actor = await requireStaff(locale, 'rates.simulator')
   const page = `/${locale}/admin/simulateur`
   const config = await getSimulatorConfig()
 
@@ -163,7 +163,7 @@ export async function saveSimulatorOptionsAction(form: FormData): Promise<void> 
 /** النشر قرار: قبله لا يرى المواطن رقماً، وبعده كلّ رقم في اللوحة يصله */
 export async function publishSimulatorAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'rates.manage')
+  const actor = await requireStaff(locale, 'rates.publish')
   const page = `/${locale}/admin/simulateur`
   const publish = str(form, 'publish') === '1'
 

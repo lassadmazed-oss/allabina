@@ -48,7 +48,7 @@ export default async function WorkItemsPage({
   const sp = await searchParams
   const t = getDict(locale)
   const session = await requireStaff(locale, 'estimates.read')
-  const canManage = session.permissions.has('rates.manage')
+  const canManage = session.permissions.has('rates.workitems')
 
   const [lots, { data }] = await Promise.all([
     getLots(),

@@ -105,9 +105,11 @@ describe('الأفعال', () => {
   })
 
   it('كلّ فعل يطلب صلاحيته، وكلّ نصّ له عربيّه وفرنسيّه', () => {
-    for (const name of ['createMetreAction', 'saveMetreAction', 'addMetreLineAction', 'saveMetreLineAction', 'deleteMetreLineAction', 'importMetreAction', 'generateDevisAction']) {
-      expect(bodyOf(ACTIONS, name), name).toContain("await requireStaff(locale, 'estimates.manage')")
+    for (const name of ['createMetreAction', 'saveMetreAction', 'addMetreLineAction', 'saveMetreLineAction', 'deleteMetreLineAction', 'importMetreAction']) {
+      expect(bodyOf(ACTIONS, name), name).toContain("await requireStaff(locale, 'estimates.metre')")
     }
+    // الديفي من المتري فتحُ ديفي: لمن يحضّر الديفيات (25/11/2026)
+    expect(bodyOf(ACTIONS, 'generateDevisAction')).toContain("await requireStaff(locale, 'estimates.prepare')")
     for (const k of METRE_KINDS) expect(ar.metres.kinds[k] && fr.metres.kinds[k]).toBeTruthy()
     for (const s of METRE_SOURCES) expect(ar.metres.sources[s] && fr.metres.sources[s]).toBeTruthy()
     for (const code of ['metre_frozen', 'metre_empty', 'metre_not_validated', 'metre_has_devis', 'metre_paste_empty', 'metre_item_required', 'metre_title_required'] as const) {

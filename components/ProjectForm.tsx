@@ -52,6 +52,7 @@ export default function ProjectForm({
   governorates,
   staff,
   values = {},
+  contract = true,
 }: {
   locale: Locale
   t: Dict
@@ -62,6 +63,8 @@ export default function ProjectForm({
   governorates: Governorate[]
   staff: StaffOption[]
   values?: ProjectValues
+  /** خانات العقد لمن يكتب العقد (projects.contract، 25/11/2026). بدونها لا تُعرض، والخادم لا يقرؤها ولو بُعثت */
+  contract?: boolean
 }) {
   const p = t.projects
   // مشروعٌ كُتبت تفاصيل بنائه تُفتح له مطويّتها
@@ -123,7 +126,8 @@ export default function ProjectForm({
         </div>
       </section>
 
-      <section>
+      {contract && (
+      <section id="prj-contract">
         <h2 className={legend}>{p.cardContract}</h2>
         <div className={group}>
           <Field label={p.contractAmount} optional={t.common.optional} hint={p.contractAmountHint}>
@@ -149,6 +153,7 @@ export default function ProjectForm({
           </Field>
         </div>
       </section>
+      )}
 
       <section>
         <h2 className={legend}>{p.cardCalendar}</h2>

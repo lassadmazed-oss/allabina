@@ -83,10 +83,10 @@ describe('مخابر ومكاتب مراقبة', () => {
 
   it('الفريق وحده: القراءة بصلاحية المشاريع، والكتابة بإدارتها، وكلّ تغيير في سجلّ التدقيق', () => {
     expect(PAGE).toContain("await requireStaff(locale, 'projects.read')")
-    expect(PAGE).toContain("session.permissions.has('projects.manage')")
+    expect(PAGE).toContain("session.permissions.has('projects.providers')")
     for (const name of ['setProviderStatusAction', 'addProviderAction']) {
       const body = bodyOf(ACTIONS, name)
-      expect(body, name).toContain("await requireStaff(locale, 'projects.manage')")
+      expect(body, name).toContain("await requireStaff(locale, 'projects.providers')")
       expect(body, name).toContain('await audit(actor, ')
     }
     const access = read('scripts/check-access.mjs')

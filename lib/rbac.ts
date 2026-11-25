@@ -33,12 +33,23 @@ export const PERMISSIONS = [
   'suppliers.content',
   'suppliers.choices',
   'suppliers.ads',
+  // المشاريع والديفيات مفصّلة (25/11/2026): من يفتح المشروع ليس من يكتب عقده، ولا من يحرّكه، ولا من ينشر المحاكي
   'projects.read',
-  'projects.manage',
+  'projects.file',
+  'projects.contract',
+  'projects.status',
+  'projects.phases',
+  'projects.lots',
+  'projects.providers',
   'estimates.read',
-  'estimates.manage',
+  'estimates.prepare',
+  'estimates.metre',
   'estimates.validate',
-  'rates.manage',
+  'rates.labor',
+  'rates.workitems',
+  'rates.margin',
+  'rates.simulator',
+  'rates.publish',
   'budgets.read',
   'budgets.manage',
   // المال والشراءات مفصّلة (24/11/2026): «برشا مديرين ماليين اما كل واحد نعطيه حاجه»
@@ -87,7 +98,7 @@ export type Permission = (typeof PERMISSIONS)[number]
  * صلاحيات قُسّمت: باقية في القاعدة (الكود المنشور قبل تقسيمها يقرؤها) لكنّ هذا الكود لا يفحصها ولا
  * يعرضها ولا يحملها في الجلسة.
  */
-export const RETIRED_PERMISSIONS: readonly string[] = ['sites.manage', 'expenses.manage', 'purchases.manage', 'citizens.manage', 'suppliers.manage', 'catalog.manage']
+export const RETIRED_PERMISSIONS: readonly string[] = ['sites.manage', 'expenses.manage', 'purchases.manage', 'citizens.manage', 'suppliers.manage', 'catalog.manage', 'projects.manage', 'estimates.manage', 'rates.manage']
 
 export const ROLES = [
   'super_admin',
@@ -150,6 +161,13 @@ const PARTNERS_FULL: readonly Permission[] = [
 /** الحرفاء: كلّ ما كان في «يسجّل الحرفاء ويعالج مطالبهم» */
 const CLIENTS_FULL: readonly Permission[] = ['citizens.register', 'citizens.requests', 'citizens.access', 'citizens.email', 'citizens.models']
 
+/** المشاريع: كلّ ما كان في «ينشئ المشاريع ويعدّل بطاقاتها وأقساطها» */
+const PROJECTS_FULL: readonly Permission[] = ['projects.file', 'projects.contract', 'projects.status', 'projects.phases', 'projects.lots', 'projects.providers']
+/** الديفي والمتري: ما كان في «يحضّر الديفي» */
+const ESTIMATES_FULL: readonly Permission[] = ['estimates.prepare', 'estimates.metre']
+/** الأسعار والمحاكي: ما كان في «يبدّل أجور اليد العاملة وكراء المعدّات» */
+const RATES_FULL: readonly Permission[] = ['rates.labor', 'rates.workitems', 'rates.margin', 'rates.simulator', 'rates.publish']
+
 /** من يسيّر الحضائر كلّها: كلّ ما في الحضيرة */
 const SITES_FULL: readonly Permission[] = ['sites.work', 'sites.all', 'sites.team', 'sites.tasks', 'sites.pay', 'sites.costs', 'sites.supply', 'sites.receive', 'sites.story', 'sites.validate']
 
@@ -164,11 +182,11 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'suppliers.read',
     ...PARTNERS_FULL,
     'projects.read',
-    'projects.manage',
+    ...PROJECTS_FULL,
     'estimates.read',
-    'estimates.manage',
+    ...ESTIMATES_FULL,
     'estimates.validate',
-    'rates.manage',
+    ...RATES_FULL,
     'budgets.read',
     'budgets.manage',
     'purchases.read',
@@ -195,11 +213,11 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'suppliers.read',
     ...PARTNERS_FULL,
     'projects.read',
-    'projects.manage',
+    ...PROJECTS_FULL,
     'estimates.read',
-    'estimates.manage',
+    ...ESTIMATES_FULL,
     'estimates.validate',
-    'rates.manage',
+    ...RATES_FULL,
     'budgets.read',
     'budgets.manage',
     'purchases.read',
@@ -238,11 +256,11 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'prices.manage',
     'suppliers.read',
     'projects.read',
-    'projects.manage',
+    ...PROJECTS_FULL,
     'estimates.read',
-    'estimates.manage',
+    ...ESTIMATES_FULL,
     'estimates.validate',
-    'rates.manage',
+    ...RATES_FULL,
     'budgets.read',
     'purchases.read',
     ...BUYING_FULL,
@@ -255,7 +273,7 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'suppliers.read',
     'projects.read',
     'estimates.read',
-    'estimates.manage',
+    ...ESTIMATES_FULL,
     'budgets.read',
     'purchases.read',
     ...BUYING_FULL,
@@ -321,12 +339,23 @@ const IMPLIES: Partial<Record<Permission, Permission | readonly Permission[]>> =
   'suppliers.content': 'suppliers.read',
   'suppliers.choices': 'suppliers.read',
   'suppliers.ads': 'suppliers.read',
-  'projects.manage': 'projects.read',
+  'projects.file': 'projects.read',
+  // مبلغ العقد وأقساطه يُرى ممّن يرى الديفيات ومبالغها: من يكتبه يراه
+  'projects.contract': 'estimates.read',
+  'projects.status': 'projects.read',
+  'projects.phases': 'projects.read',
+  'projects.lots': 'projects.read',
+  'projects.providers': 'projects.read',
   // الديفي يُفتح من مشروعه
   'estimates.read': 'projects.read',
-  'estimates.manage': 'estimates.read',
+  'estimates.prepare': 'estimates.read',
+  'estimates.metre': 'estimates.read',
   'estimates.validate': 'estimates.read',
-  'rates.manage': 'estimates.read',
+  'rates.labor': 'estimates.read',
+  'rates.workitems': 'estimates.read',
+  'rates.margin': 'estimates.read',
+  'rates.simulator': 'estimates.read',
+  'rates.publish': 'estimates.read',
   // الميزانية والشراءات تُفتح من المشروع
   'budgets.read': 'projects.read',
   'budgets.manage': 'budgets.read',

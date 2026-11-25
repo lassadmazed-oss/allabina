@@ -57,7 +57,7 @@ export default async function AdminLayout({
     items.push({ href: `${base}/tarifs`, label: t.nav.rates, icon: 'briefcase', group: g.study })
   }
   if (has('projects.read')) items.push({ href: `${base}/lots`, label: t.nav.lots, icon: 'box', group: g.study })
-  if (has('estimates.read') && has('rates.manage')) items.push({ href: `${base}/simulateur`, label: t.nav.simulatorAdmin, icon: 'calc', group: g.study })
+  if (has('rates.simulator') || has('rates.publish')) items.push({ href: `${base}/simulateur`, label: t.nav.simulatorAdmin, icon: 'calc', group: g.study })
 
   // ── الإنجاز ──
   if (has('projects.read')) items.push({ href: `${base}/projets`, label: t.nav.projects, icon: 'building', group: g.works })

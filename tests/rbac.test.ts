@@ -21,7 +21,7 @@ const seeds = ['20261117090200_reference_data.sql', '20261117110000_construction
 // تقسيم صلاحيات المال والشراءات (24/11/2026)، ثمّ الحرفاء والشركاء والكاتالوج (25/11/2026): الترحيل لا يزرع إسناداً
 // باسم الدور — يعطي كلّ من يحمل الصلاحية القديمة أقسامها. فنقرأ منهما الصلاحيات الجديدة، ونشتقّ الإسناد من جدول
 // التقسيم في كلٍّ منهما.
-const SPLITS = ['20270104093000_droits_finances.sql', '20270107090000_droits_fins.sql'].map((f) => readFileSync(`supabase/migrations/${f}`, 'utf8'))
+const SPLITS = ['20270104093000_droits_finances.sql', '20270107090000_droits_fins.sql', '20270108090000_droits_etude.sql'].map((f) => readFileSync(`supabase/migrations/${f}`, 'utf8'))
 const splits = SPLITS.flatMap((sql) =>
   [...sql.slice(sql.indexOf('insert into permission_splits'), sql.indexOf('insert into role_permissions')).matchAll(/\('([a-z]+\.[a-z_]+)',\s*'([a-z]+\.[a-z_]+)'\)/g)].map((m) => ({ from: m[1], to: m[2] }))
 )
@@ -55,7 +55,7 @@ describe('البذرة في الترحيل = المصفوفة في الشفرة'
   it('نفس الإسناد: دور ← صلاحية', () => {
     const sql = block('insert into role_permissions', 'as m (role_code, permission_code)')
     const pairs = [...sql.matchAll(/\('([a-z_]+)',\s*'([a-z]+\.[a-z_]+)'\)/g)].map((m) => ({ role: m[1], code: m[2] }))
-    expect(splits.length).toBe(29)
+    expect(splits.length).toBe(42)
     // من يحمل القديمة يحمل أقسامها — والقديمة المقسَّمة نفسها لا تُحسب
     const derived = pairs.flatMap((p) => splits.filter((s) => s.from === p.code).map((s) => ({ role: p.role, code: s.to })))
     const seeded = [...new Set([...pairs, ...derived].filter((p) => !RETIRED_PERMISSIONS.includes(p.code)).map((p) => `${p.role}:${p.code}`))]
@@ -175,42 +175,42 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       // بطاقة صلاحيات الشخص (24/11/2026)
       setUserPermissionsAction: "requireStaff(locale, 'users.manage')",
       resetUserPermissionsAction: "requireStaff(locale, 'users.manage')",
-      saveProjectAction: "requireStaff(locale, 'projects.manage')",
-      setProjectStatusAction: "requireStaff(locale, 'projects.manage')",
+      saveProjectAction: "requireStaff(locale, 'projects.file')",
+      setProjectStatusAction: "requireStaff(locale, 'projects.status')",
       // الأقساط (بطاقة المشروع، 24/11/2026): الباب للموظّف الذي يرى المشاريع، ثمّ في السطر الذي بعده
       // «يدير المشاريع أو الميزانية» — الفحص نفسه محروس في tests/fiche-projet.test.ts
       addInstallmentAction: "requireStaff(locale, 'projects.read')",
       removeInstallmentAction: "requireStaff(locale, 'projects.read')",
-      saveLotAction: "requireStaff(locale, 'projects.manage')",
-      toggleLotAction: "requireStaff(locale, 'projects.manage')",
-      deleteLotAction: "requireStaff(locale, 'projects.manage')",
-      createEstimateAction: "requireStaff(locale, 'estimates.manage')",
-      saveEstimateParamsAction: "requireStaff(locale, 'estimates.manage')",
-      addItemAction: "requireStaff(locale, 'estimates.manage')",
-      saveItemAction: "requireStaff(locale, 'estimates.manage')",
-      deleteItemAction: "requireStaff(locale, 'estimates.manage')",
-      addItemMaterialAction: "requireStaff(locale, 'estimates.manage')",
-      saveItemMaterialAction: "requireStaff(locale, 'estimates.manage')",
-      deleteItemMaterialAction: "requireStaff(locale, 'estimates.manage')",
-      moveEstimateAction: "requireStaff(locale, 'estimates.manage')",
-      newVersionAction: "requireStaff(locale, 'estimates.manage')",
+      saveLotAction: "requireStaff(locale, 'projects.lots')",
+      toggleLotAction: "requireStaff(locale, 'projects.lots')",
+      deleteLotAction: "requireStaff(locale, 'projects.lots')",
+      createEstimateAction: "requireStaff(locale, 'estimates.prepare')",
+      saveEstimateParamsAction: "requireStaff(locale, 'estimates.prepare')",
+      addItemAction: "requireStaff(locale, 'estimates.prepare')",
+      saveItemAction: "requireStaff(locale, 'estimates.prepare')",
+      deleteItemAction: "requireStaff(locale, 'estimates.prepare')",
+      addItemMaterialAction: "requireStaff(locale, 'estimates.prepare')",
+      saveItemMaterialAction: "requireStaff(locale, 'estimates.prepare')",
+      deleteItemMaterialAction: "requireStaff(locale, 'estimates.prepare')",
+      moveEstimateAction: "requireStaff(locale, 'estimates.prepare')",
+      newVersionAction: "requireStaff(locale, 'estimates.prepare')",
       // نسبة ربح الشركة: يكتبها من يدير الأسعار
-      saveEstimateSettingsAction: "requireStaff(locale, 'rates.manage')",
+      saveEstimateSettingsAction: "requireStaff(locale, 'rates.margin')",
       // الميتري: يكتبه من يحضّر الديفيات، ويصادق عليه من يصادق عليها (المسؤول التقني)
-      createMetreAction: "requireStaff(locale, 'estimates.manage')",
-      saveMetreAction: "requireStaff(locale, 'estimates.manage')",
-      addMetreLineAction: "requireStaff(locale, 'estimates.manage')",
-      saveMetreLineAction: "requireStaff(locale, 'estimates.manage')",
-      deleteMetreLineAction: "requireStaff(locale, 'estimates.manage')",
-      importMetreAction: "requireStaff(locale, 'estimates.manage')",
+      createMetreAction: "requireStaff(locale, 'estimates.metre')",
+      saveMetreAction: "requireStaff(locale, 'estimates.metre')",
+      addMetreLineAction: "requireStaff(locale, 'estimates.metre')",
+      saveMetreLineAction: "requireStaff(locale, 'estimates.metre')",
+      deleteMetreLineAction: "requireStaff(locale, 'estimates.metre')",
+      importMetreAction: "requireStaff(locale, 'estimates.metre')",
       validateMetreAction: "requireStaff(locale, 'estimates.validate')",
-      generateDevisAction: "requireStaff(locale, 'estimates.manage')",
+      generateDevisAction: "requireStaff(locale, 'estimates.prepare')",
       decideEstimateAction: "requireStaff(locale, 'estimates.validate')",
-      saveLaborCategoryAction: "requireStaff(locale, 'rates.manage')",
-      toggleLaborCategoryAction: "requireStaff(locale, 'rates.manage')",
-      setLaborRateAction: "requireStaff(locale, 'rates.manage')",
-      setEquipmentRateAction: "requireStaff(locale, 'rates.manage')",
-      savePhaseAction: "requireStaff(locale, 'projects.manage')",
+      saveLaborCategoryAction: "requireStaff(locale, 'rates.labor')",
+      toggleLaborCategoryAction: "requireStaff(locale, 'rates.labor')",
+      setLaborRateAction: "requireStaff(locale, 'rates.labor')",
+      setEquipmentRateAction: "requireStaff(locale, 'rates.labor')",
+      savePhaseAction: "requireStaff(locale, 'projects.phases')",
       adoptBudgetAction: "requireStaff(locale, 'budgets.manage')",
       reviseBudgetAction: "requireStaff(locale, 'budgets.manage')",
       // المال مفصّل (24/11/2026): فاتورة · دفعة · مصروف مباشر · إلغاء
@@ -253,12 +253,12 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       setModelStatusAction: "requireStaff(locale, 'citizens.models')",
       uploadModelImageAction: "requireStaff(locale, 'citizens.models')",
       deleteModelImageAction: "requireStaff(locale, 'citizens.models')",
-      saveWorkItemPricesAction: "requireStaff(locale, 'rates.manage')",
-      saveWorkItemAction: "requireStaff(locale, 'rates.manage')",
-      saveSimulatorRatesAction: "requireStaff(locale, 'rates.manage')",
-      saveConstructionMethodAction: "requireStaff(locale, 'rates.manage')",
-      saveSimulatorOptionsAction: "requireStaff(locale, 'rates.manage')",
-      publishSimulatorAction: "requireStaff(locale, 'rates.manage')",
+      saveWorkItemPricesAction: "requireStaff(locale, 'rates.workitems')",
+      saveWorkItemAction: "requireStaff(locale, 'rates.workitems')",
+      saveSimulatorRatesAction: "requireStaff(locale, 'rates.simulator')",
+      saveConstructionMethodAction: "requireStaff(locale, 'rates.simulator')",
+      saveSimulatorOptionsAction: "requireStaff(locale, 'rates.simulator')",
+      publishSimulatorAction: "requireStaff(locale, 'rates.publish')",
       saveMyProfileAction: 'requireCitizen(locale)',
       submitComplementAction: 'requireCitizen(locale)',
       changeMyPasswordAction: 'requireCitizen(locale)',
@@ -322,8 +322,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       setProspectStatusAction: "requireStaff(locale, 'suppliers.followup')",
       addProspectAction: "requireStaff(locale, 'suppliers.followup')",
       // «مخابر ومكاتب مراقبة» (20/11/2026): لمشاريع الشركة
-      setProviderStatusAction: "requireStaff(locale, 'projects.manage')",
-      addProviderAction: "requireStaff(locale, 'projects.manage')",
+      setProviderStatusAction: "requireStaff(locale, 'projects.providers')",
+      addProviderAction: "requireStaff(locale, 'projects.providers')",
       // المساحات الإشهارية (19/11/2026، ليلاً): الإعلانات، أثمان المساحتين، وطلبات المعلنين
       createAdAction: "requireStaff(locale, 'suppliers.ads')",
       setAdActiveAction: "requireStaff(locale, 'suppliers.ads')",
@@ -353,7 +353,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       chooseArchitectAction: 'requireCitizen(locale)',
       sendBoardAction: 'requireCitizen(locale)',
       // من الاختيارات إلى الديفي (المرحلة 4)
-      boardToEstimateAction: "requireStaff(locale, 'estimates.manage')",
+      boardToEstimateAction: "requireStaff(locale, 'estimates.prepare')",
       // متابعة الحضيرة: الفريق والمهامّ والقصّة لمن يدير؛ تقرير اليوم وصوره لمن يعمل؛
       // المصادقة (المصاريف تدخل الدفتر) والنشر لمن يصادق
       addSiteMemberAction: "requireStaff(locale, 'sites.team')",

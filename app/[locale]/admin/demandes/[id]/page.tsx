@@ -358,7 +358,7 @@ export default async function HousingRequestPage({
                         {t.estimates.title}
                       </Link>
                     </p>
-                  ) : has('estimates.manage') && has('projects.manage') ? (
+                  ) : has('estimates.prepare') && has('projects.file') ? (
                     <form action={boardToEstimateAction}>
                       <input type="hidden" name="locale" value={locale} />
                       <input type="hidden" name="request_id" value={id} />

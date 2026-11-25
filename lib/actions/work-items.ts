@@ -43,7 +43,7 @@ const FIELD: Record<(typeof PRICE_KEYS)[number], string> = {
 /** كلّ أسعار الصفحة دفعةً واحدة: مدى اليد ومعتمدها، مدى السلعة ومعتمدها، ومفعَّل أم لا */
 export async function saveWorkItemPricesAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'rates.manage')
+  const actor = await requireStaff(locale, 'rates.workitems')
   const page = `/${locale}/admin/postes`
 
   const { data } = await sb().from('work_items').select(`id, ${PRICE_KEYS.join(', ')}, is_active`)
@@ -75,7 +75,7 @@ export async function saveWorkItemPricesAction(form: FormData): Promise<void> {
 /** بند جديد في المكتبة، أو تعديل تسميته ولوطه ووحدته */
 export async function saveWorkItemAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'rates.manage')
+  const actor = await requireStaff(locale, 'rates.workitems')
   const page = `/${locale}/admin/postes`
 
   const id = str(form, 'id')

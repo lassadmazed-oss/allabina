@@ -52,7 +52,8 @@ export default async function MetrePage({
   if (!loaded) notFound()
   const { metre, lines, project } = loaded
   const draft = metre.status === 'draft'
-  const canEdit = draft && has('estimates.manage')
+  // المتري علامة، والديفي منه علامة أخرى (25/11/2026)
+  const canEdit = draft && has('estimates.metre')
   const [lots, library, docs, { data: devisVersion }] = await Promise.all([
     getLots(),
     canEdit ? getActiveWorkItems() : Promise.resolve([]),
@@ -334,7 +335,7 @@ export default async function MetrePage({
                 {m.devisOpen}
               </Link>
             ) : (
-              has('estimates.manage') && (
+              has('estimates.prepare') && (
                 <form action={generateDevisAction}>
                   <input type="hidden" name="locale" value={locale} />
                   <input type="hidden" name="metre_id" value={metre.id} />

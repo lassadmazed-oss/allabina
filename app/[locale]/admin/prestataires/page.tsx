@@ -23,7 +23,7 @@ export default async function ServiceProvidersPage({ params, searchParams }: { p
   const t = getDict(locale)
   const p = t.providers
   const session = await requireStaff(locale, 'projects.read')
-  const canManage = session.permissions.has('projects.manage')
+  const canManage = session.permissions.has('projects.providers')
   const kind = sp.type && isProviderKind(sp.type) ? sp.type : undefined
   const [providers, counts] = await Promise.all([getServiceProviders({ kind }), countServiceProvidersByKind()])
   const total = Object.values(counts).reduce((a, b) => a + b, 0)

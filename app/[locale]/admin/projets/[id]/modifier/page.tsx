@@ -28,7 +28,8 @@ export default async function EditProjectPage({
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
-  await requireStaff(locale, 'projects.manage')
+  // البطاقة لمن يفتح المشاريع؛ خانات العقد لمن يكتب العقد (25/11/2026)
+  const session = await requireStaff(locale, 'projects.file')
   if (!isUuid(id)) notFound()
 
   const [{ data: project }, types, levels, governorates, staff, methods] = await Promise.all([
@@ -56,6 +57,7 @@ export default async function EditProjectPage({
           methods={methods}
           governorates={governorates}
           staff={lead}
+          contract={session.permissions.has('projects.contract')}
           values={{
             ...project,
             built_area_m2: project.built_area_m2 === null ? null : Number(project.built_area_m2),

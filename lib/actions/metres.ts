@@ -52,7 +52,7 @@ async function nextSort(metreId: string): Promise<number> {
 
 export async function createMetreAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'estimates.manage')
+  const actor = await requireStaff(locale, 'estimates.metre')
   const projectId = str(form, 'project_id')
   if (!isUuid(projectId)) redirect(withFlash(`/${locale}/admin/projets`, 'err', 'not_found'))
   const back = `/${locale}/admin/projets/${projectId}#metres`
@@ -80,7 +80,7 @@ export async function createMetreAction(form: FormData): Promise<void> {
 
 export async function saveMetreAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  await requireStaff(locale, 'estimates.manage')
+  await requireStaff(locale, 'estimates.metre')
   const metre = await metreOf(str(form, 'metre_id'))
   if (!metre) redirect(withFlash(`/${locale}/admin/projets`, 'err', 'not_found'))
   const page = pageOf(locale, metre.id)
@@ -107,7 +107,7 @@ export async function saveMetreAction(form: FormData): Promise<void> {
 /** بند من المكتبة بكمّيته؛ إن كان في الميتري من قبل تُبدَّل كمّيته */
 export async function addMetreLineAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  await requireStaff(locale, 'estimates.manage')
+  await requireStaff(locale, 'estimates.metre')
   const metre = await metreOf(str(form, 'metre_id'))
   if (!metre) redirect(withFlash(`/${locale}/admin/projets`, 'err', 'not_found'))
   const page = pageOf(locale, metre.id)
@@ -134,7 +134,7 @@ export async function addMetreLineAction(form: FormData): Promise<void> {
 
 export async function saveMetreLineAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  await requireStaff(locale, 'estimates.manage')
+  await requireStaff(locale, 'estimates.metre')
   const lineId = str(form, 'line_id')
   if (!isUuid(lineId)) redirect(withFlash(`/${locale}/admin/projets`, 'err', 'not_found'))
   const { data: line } = await sb().from('metre_lines').select('id, metre_id').eq('id', lineId).maybeSingle()
@@ -156,7 +156,7 @@ export async function saveMetreLineAction(form: FormData): Promise<void> {
 
 export async function deleteMetreLineAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  await requireStaff(locale, 'estimates.manage')
+  await requireStaff(locale, 'estimates.metre')
   const lineId = str(form, 'line_id')
   if (!isUuid(lineId)) redirect(withFlash(`/${locale}/admin/projets`, 'err', 'not_found'))
   const { data: line } = await sb().from('metre_lines').select('id, metre_id').eq('id', lineId).maybeSingle()
@@ -174,7 +174,7 @@ export async function deleteMetreLineAction(form: FormData): Promise<void> {
  */
 export async function importMetreAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'estimates.manage')
+  const actor = await requireStaff(locale, 'estimates.metre')
   const metre = await metreOf(str(form, 'metre_id'))
   if (!metre) redirect(withFlash(`/${locale}/admin/projets`, 'err', 'not_found'))
   const page = pageOf(locale, metre.id)
@@ -243,7 +243,7 @@ export async function validateMetreAction(form: FormData): Promise<void> {
  */
 export async function generateDevisAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'estimates.manage')
+  const actor = await requireStaff(locale, 'estimates.prepare')
   const metre = await metreOf(str(form, 'metre_id'))
   if (!metre) redirect(withFlash(`/${locale}/admin/projets`, 'err', 'not_found'))
   const page = pageOf(locale, metre.id)

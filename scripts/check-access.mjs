@@ -447,6 +447,12 @@ if (anyOrder) {
   await pageCheck('مادّة جديدة: مسؤول الشراءات (يطّلع فقط) ممنوع', '/ar/admin/materiaux/nouveau', 'achats', (o) => o === 'forbidden')
 }
 
+// تفصيل صلاحيات المشاريع والديفيات (25/11/2026): خانات العقد لمن يكتب العقد، والمحاكي لمن يبدّل أثمانه أو ينشره
+await pageCheck('مشروع جديد: المسؤول التقني يرى خانات العقد', '/ar/admin/projets/nouveau', 'technique', (o, h) => o === 'ok' && h.includes('id="prj-contract"') && h.includes('name="contract_amount"'))
+await pageCheck('المحاكي في الإدارة: المسؤول التقني يبدّل الأثمان وينشر', '/ar/admin/simulateur', 'technique', (o, h) => o === 'ok' && h.includes('name="publish"') && h.includes('id="sim-edit"') && !/id="sim-edit"[^>]*disabled/.test(h))
+await pageCheck('المحاكي في الإدارة: المهندس (يرى الديفيات، بلا الأسعار) ممنوع', '/ar/admin/simulateur', 'ingenieur', (o) => o === 'forbidden')
+await pageCheck('المتري: المهندس يرى شاشة المشاريع بلا «عدّل البطاقة»', '/ar/admin/projets', 'ingenieur', (o, h) => o === 'ok' && !h.includes('/admin/projets/nouveau'))
+
 const { data: pendingRequest } = await admin.from('purchase_requests').select('id').eq('status', 'submitted').limit(1).maybeSingle()
 if (pendingRequest) {
   const path = `/ar/admin/achats/${pendingRequest.id}`

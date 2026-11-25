@@ -28,7 +28,7 @@ const isDate = (v: string | null) => v === null || /^\d{4}-\d{2}-\d{2}$/.test(v)
  */
 export async function saveProjectAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'projects.manage')
+  const actor = await requireStaff(locale, 'projects.file')
   const base = `/${locale}/admin/projets`
 
   const id = str(form, 'id')
@@ -50,15 +50,17 @@ export async function saveProjectAction(form: FormData): Promise<void> {
   if (phoneRaw && !clientPhone) redirect(withFlash(page, 'err', 'phone_invalid'))
 
   // العقد: المبلغ اختياري (مشروع قيد الدراسة لم يُمضَ عقده)، وإن كُتب فرقمٌ موجب واضح
-  const amountRaw = str(form, 'contract_amount')
+  // العقد علامة وحدها (25/11/2026): من لا يحملها لا تُقرأ خاناته ولا تُكتب — مشروعٌ قائم يبقى عقده كما هو
+  const canContract = actor.permissions.has('projects.contract')
+  const amountRaw = canContract ? str(form, 'contract_amount') : ''
   const contractAmount = amountRaw ? parseDecimal(amountRaw) : null
   if (amountRaw && (contractAmount === null || contractAmount <= 0 || contractAmount > MAX_CONTRACT)) redirect(withFlash(page, 'err', 'contract_amount'))
-  const taxMode = str(form, 'contract_tax_mode') || 'HT'
+  const taxMode = (canContract && str(form, 'contract_tax_mode')) || 'HT'
   if (!isContractMode(taxMode)) redirect(withFlash(page, 'err', 'tax_required'))
-  const rateRaw = str(form, 'contract_vat_rate')
+  const rateRaw = canContract ? str(form, 'contract_vat_rate') : ''
   const vatRate = rateRaw ? parseDecimal(rateRaw) : DEFAULT_CONTRACT_VAT
   if (vatRate === null || vatRate < 0 || vatRate > 100) redirect(withFlash(page, 'err', 'rate_invalid'))
-  const signedOn = str(form, 'contract_signed_on') || null
+  const signedOn = (canContract && str(form, 'contract_signed_on')) || null
 
   // الرزنامة (§7.1) اختيارية، لكن نهايتها لا تسبق بدايتها
   const plannedStart = str(form, 'planned_start') || null
@@ -118,11 +120,15 @@ export async function saveProjectAction(form: FormData): Promise<void> {
     planned_end: plannedEnd,
     client_name: clientName || null,
     client_phone: clientPhone,
-    contract_amount: contractAmount === null ? null : Math.round(contractAmount * 1000) / 1000,
-    contract_tax_mode: taxMode,
-    contract_vat_rate: vatRate,
-    contract_signed_on: signedOn,
-    contract_ref: opt(form, 'contract_ref')?.slice(0, 60) ?? null,
+    ...(canContract
+      ? {
+          contract_amount: contractAmount === null ? null : Math.round(contractAmount * 1000) / 1000,
+          contract_tax_mode: taxMode,
+          contract_vat_rate: vatRate,
+          contract_signed_on: signedOn,
+          contract_ref: opt(form, 'contract_ref')?.slice(0, 60) ?? null,
+        }
+      : {}),
   }
 
   if (id) {
@@ -149,7 +155,7 @@ export async function saveProjectAction(form: FormData): Promise<void> {
 
 export async function setProjectStatusAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'projects.manage')
+  const actor = await requireStaff(locale, 'projects.status')
   const base = `/${locale}/admin/projets`
   const id = str(form, 'id')
   const to = str(form, 'to')
@@ -176,7 +182,7 @@ export async function setProjectStatusAction(form: FormData): Promise<void> {
 export async function addInstallmentAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'projects.read')
-  if (!actor.permissions.has('projects.manage') && !actor.permissions.has('budgets.manage')) redirect(`/${locale}/interdit`)
+  if (!actor.permissions.has('projects.contract') && !actor.permissions.has('budgets.manage')) redirect(`/${locale}/interdit`)
   const base = `/${locale}/admin/projets`
   const projectId = str(form, 'project_id')
   if (!isUuid(projectId)) redirect(withFlash(base, 'err', 'not_found'))
@@ -233,7 +239,7 @@ export async function addInstallmentAction(form: FormData): Promise<void> {
 export async function removeInstallmentAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'projects.read')
-  if (!actor.permissions.has('projects.manage') && !actor.permissions.has('budgets.manage')) redirect(`/${locale}/interdit`)
+  if (!actor.permissions.has('projects.contract') && !actor.permissions.has('budgets.manage')) redirect(`/${locale}/interdit`)
   const base = `/${locale}/admin/projets`
   const projectId = str(form, 'project_id')
   const id = str(form, 'id')
@@ -256,7 +262,7 @@ export async function removeInstallmentAction(form: FormData): Promise<void> {
 
 export async function saveLotAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'projects.manage')
+  const actor = await requireStaff(locale, 'projects.lots')
   const base = `/${locale}/admin/lots`
 
   const id = str(form, 'id')
@@ -294,7 +300,7 @@ export async function saveLotAction(form: FormData): Promise<void> {
 
 export async function toggleLotAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'projects.manage')
+  const actor = await requireStaff(locale, 'projects.lots')
   const base = `/${locale}/admin/lots`
   const id = str(form, 'id')
   if (!isUuid(id)) redirect(withFlash(base, 'err', 'not_found'))
@@ -314,7 +320,7 @@ export async function toggleLotAction(form: FormData): Promise<void> {
 /** لوطٌ لم يُستعمل في أيّ ديفي يُحذف؛ المستعمل تحميه القاعدة، فيُعطَّل */
 export async function deleteLotAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'projects.manage')
+  const actor = await requireStaff(locale, 'projects.lots')
   const base = `/${locale}/admin/lots`
   const id = str(form, 'id')
   if (!isUuid(id)) redirect(withFlash(base, 'err', 'not_found'))
@@ -335,7 +341,7 @@ export async function deleteLotAction(form: FormData): Promise<void> {
 /** مرحلة من مراحل المشروع: تاريخها المتوقَّع والفعلي، مسؤولها، ونسبة تقدّمها */
 export async function savePhaseAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'projects.manage')
+  const actor = await requireStaff(locale, 'projects.phases')
   const base = `/${locale}/admin/projets`
   const projectId = str(form, 'project_id')
   if (!isUuid(projectId)) redirect(withFlash(base, 'err', 'not_found'))

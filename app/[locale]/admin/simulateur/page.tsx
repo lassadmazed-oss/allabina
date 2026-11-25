@@ -1,5 +1,6 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { Banner, Card, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary, inputCls, tdCls, thCls } from '@/components/ui'
 import { publishSimulatorAction, saveConstructionMethodAction, saveSimulatorOptionsAction, saveSimulatorRatesAction } from '@/lib/actions/simulator'
 import { requireStaff } from '@/lib/auth'
@@ -31,7 +32,11 @@ export default async function SimulatorSettingsPage({
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
-  await requireStaff(locale, 'rates.manage')
+  // الأثمان علامة، والنشر للعموم علامة أخرى (25/11/2026): من يحمل واحدة يفتح الشاشة، ويبدّل ما أُعطي له وحده
+  const session = await requireStaff(locale, 'estimates.read')
+  const canEdit = session.permissions.has('rates.simulator')
+  const canPublish = session.permissions.has('rates.publish')
+  if (!canEdit && !canPublish) redirect(`/${locale}/interdit`)
   const config = await getSimulatorConfig()
   const methods = await getConstructionMethods(false)
   const { published } = config.settings
@@ -65,6 +70,7 @@ export default async function SimulatorSettingsPage({
         <div className="min-w-0 flex-1">
           <Banner tone={published ? 'ok' : 'warn'}>{published ? t.sim.published : t.sim.unpublished}</Banner>
         </div>
+        {canPublish && (
         <form action={publishSimulatorAction}>
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="publish" value={published ? '0' : '1'} />
@@ -72,8 +78,11 @@ export default async function SimulatorSettingsPage({
             {published ? t.sim.unpublish : t.sim.publish}
           </button>
         </form>
+        )}
       </div>
 
+      {/* من ينشر ولا يبدّل الأثمان يرى ولا يكتب: كلّ خانة وزرّ تحت هذا مقفول */}
+      <fieldset id="sim-edit" disabled={!canEdit} className="m-0 min-w-0 border-0 p-0">
       <form action={saveSimulatorRatesAction} className="grid grid-cols-[minmax(0,1fr)] gap-5">
         <input type="hidden" name="locale" value={locale} />
 
@@ -284,6 +293,7 @@ export default async function SimulatorSettingsPage({
           })}
         </div>
       </Card>
+      </fieldset>
     </>
   )
 }

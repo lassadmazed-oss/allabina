@@ -28,12 +28,12 @@ const UNIT: Record<QuantityMode, string> = { area: 'M2', count: 'U', fixed: 'FOR
 
 export async function boardToEstimateAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'estimates.manage')
+  const actor = await requireStaff(locale, 'estimates.prepare')
   const requestId = str(form, 'request_id')
   if (!isUuid(requestId)) redirect(withFlash(`/${locale}/admin/demandes`, 'err', 'not_found'))
   const page = `/${locale}/admin/demandes/${requestId}`
-  // فتح مشروع يلزمه حقّ إدارة المشاريع أيضاً
-  if (!actor.permissions.has('projects.manage')) redirect(`/${locale}/interdit`)
+  // فتح مشروع يلزمه «يفتح مشروعاً» أيضاً
+  if (!actor.permissions.has('projects.file')) redirect(`/${locale}/interdit`)
 
   const [board, { data: request }] = await Promise.all([
     getBoardByRequest(requestId),

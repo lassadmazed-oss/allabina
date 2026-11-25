@@ -40,7 +40,7 @@ export default async function EstimatesPage({
   const sp = await searchParams
   const t = getDict(locale)
   const session = await requireStaff(locale, 'estimates.read')
-  const canSet = session.permissions.has('rates.manage')
+  const canSet = session.permissions.has('rates.margin')
   const base = `/${locale}/admin`
 
   const q = safeSearch(sp.q ?? '')

@@ -24,7 +24,7 @@ export default async function LotsPage({
   const sp = await searchParams
   const t = getDict(locale)
   const session = await requireStaff(locale, 'projects.read')
-  const canManage = session.permissions.has('projects.manage')
+  const canManage = session.permissions.has('projects.lots')
   const base = `/${locale}/admin/lots`
 
   const [lots, { data: usage }] = await Promise.all([getLots(), sb().from('estimate_items').select('work_category_id')])

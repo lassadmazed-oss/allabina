@@ -21,7 +21,7 @@ const PAGE = (locale: string) => `/${locale}/admin/prestataires`
 /** أين وصلنا مع المخبر أو المكتب، مع هاتفه وإيميله وملاحظة */
 export async function setProviderStatusAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'projects.manage')
+  const actor = await requireStaff(locale, 'projects.providers')
   const page = PAGE(locale)
   const back = str(form, 'back').startsWith(page) ? str(form, 'back') : page
   const id = str(form, 'id')
@@ -53,7 +53,7 @@ export async function setProviderStatusAction(form: FormData): Promise<void> {
 /** مخبر أو مكتب جديد */
 export async function addProviderAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'projects.manage')
+  const actor = await requireStaff(locale, 'projects.providers')
   const page = PAGE(locale)
   const fail = (code: string): string => `${withFlash(page, 'err', code)}#new-provider`
 

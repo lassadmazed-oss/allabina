@@ -74,7 +74,7 @@ export default async function SimulatorPage({
   const [session, config, methods] = await Promise.all([getSession(), getSimulatorConfig(), getConstructionMethods()])
 
   // من يدير الإعدادات يعاين قبل النشر؛ غيره لا يرى رقماً قبله
-  const preview = !config.settings.published && session?.kind === 'staff' && session.permissions.has('rates.manage')
+  const preview = !config.settings.published && session?.kind === 'staff' && (session.permissions.has('rates.simulator') || session.permissions.has('rates.publish'))
   const open = config.settings.published || preview
   const stages = readyStages(config, open)
   const options = config.options.filter((o) => o.is_active && o.amount > 0)

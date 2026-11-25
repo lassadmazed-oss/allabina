@@ -83,12 +83,12 @@ describe('الأقساط: بالأداء، ولا تفوت مبلغ العقد',
 
   it('في العملية: العقد قبل الأقساط، والتجاوز مرفوض، ولمن يدير المشاريع أو الميزانية', () => {
     const add = ACTIONS.slice(ACTIONS.indexOf('export async function addInstallmentAction'), ACTIONS.indexOf('export async function removeInstallmentAction'))
-    expect(add).toContain("if (!actor.permissions.has('projects.manage') && !actor.permissions.has('budgets.manage')) redirect(`/${locale}/interdit`)")
+    expect(add).toContain("if (!actor.permissions.has('projects.contract') && !actor.permissions.has('budgets.manage')) redirect(`/${locale}/interdit`)")
     expect(add).toContain("if (!contract) redirect(back('err', 'contract_first'))")
     expect(add).toContain("if (!fitsContract(contract.ttc, existing.map((r) => Number(r.amount)), amount)) redirect(back('err', 'installment_over'))")
     expect(add).toContain("if (!project || project.status === 'archived')")
     const remove = ACTIONS.slice(ACTIONS.indexOf('export async function removeInstallmentAction'), ACTIONS.indexOf('// ───────────────────────────────────────────────── اللوطات'))
-    expect(remove).toContain("if (!actor.permissions.has('projects.manage') && !actor.permissions.has('budgets.manage')) redirect(`/${locale}/interdit`)")
+    expect(remove).toContain("if (!actor.permissions.has('projects.contract') && !actor.permissions.has('budgets.manage')) redirect(`/${locale}/interdit`)")
     // القسط المنزوع يبقى في سجلّ التدقيق
     expect(remove).toContain("await audit(actor, 'project.installment_remove', 'project', projectId, { before })")
   })
@@ -165,7 +165,7 @@ describe('النموذج: الأشغال، الحريف، العقد، الرز�
 
 describe('الصفحة: البطاقة للقراءة، والتعديل في شاشته', () => {
   it('«عدّل البطاقة» شاشة وحدها، لمن يدير المشاريع؛ بعد الحفظ لا يُرجَع إلى النموذج', () => {
-    expect(EDIT).toContain("await requireStaff(locale, 'projects.manage')")
+    expect(EDIT).toContain("const session = await requireStaff(locale, 'projects.file')")
     expect(PAGE).not.toContain('<ProjectForm')
     expect(PAGE).toContain('{canManage && (\n            <Link href={`${base}/${id}/modifier`} className={btnGhost}>')
     expect(ACTIONS).toContain('const page = id ? `${base}/${id}/modifier` : `${base}/nouveau`')

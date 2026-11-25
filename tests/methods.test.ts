@@ -174,7 +174,7 @@ describe('القاعدة: طريقتان، والتقليدي مرجع', () => {
   it('اللوحة: بصلاحية تعريفات الأسعار؛ التقليدي نسبته صفر ولا يُعطَّل', () => {
     const actions = read('lib/actions/simulator.ts')
     const body = actions.slice(actions.indexOf('export async function saveConstructionMethodAction('), actions.indexOf('export async function saveSimulatorRatesAction('))
-    expect(body).toContain("await requireStaff(locale, 'rates.manage')")
+    expect(body).toContain("await requireStaff(locale, 'rates.simulator')")
     expect(body).toContain('const reference = code === DEFAULT_METHOD')
     expect(body).toContain('const rate = reference ? 0 :')
     expect(body).toContain("is_active: reference || str(form, 'is_active') === 'on'")

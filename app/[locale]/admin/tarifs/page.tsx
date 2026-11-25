@@ -42,7 +42,7 @@ export default async function RatesPage({
   const sp = await searchParams
   const t = getDict(locale)
   const session = await requireStaff(locale, 'estimates.read')
-  const canManage = session.permissions.has('rates.manage')
+  const canManage = session.permissions.has('rates.labor')
 
   const [categories, equipment, governorates, { data: rateData }, { data: oldEquipmentData }] = await Promise.all([
     getLaborCategories(),

@@ -37,7 +37,7 @@ export default async function ProjectsPage({
   const sp = await searchParams
   const t = getDict(locale)
   const session = await requireStaff(locale, 'projects.read')
-  const canManage = session.permissions.has('projects.manage')
+  const canManage = session.permissions.has('projects.file')
   const base = `/${locale}/admin/projets`
 
   const q = safeSearch(sp.q ?? '')

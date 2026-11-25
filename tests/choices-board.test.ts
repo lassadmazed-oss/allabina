@@ -218,8 +218,8 @@ describe('من الاختيارات إلى الديفي', () => {
 
   it('التحويل من اللقطة المحفوظة يوم البعث، بصلاحيتي الديفي والمشروع', () => {
     const body = bodyOf(read('lib/actions/board-admin.ts'), 'boardToEstimateAction')
-    expect(body).toContain("await requireStaff(locale, 'estimates.manage')")
-    expect(body).toContain("actor.permissions.has('projects.manage')")
+    expect(body).toContain("await requireStaff(locale, 'estimates.prepare')")
+    expect(body).toContain("actor.permissions.has('projects.file')")
     expect(body).toContain("board.project.status !== 'sent'")
     expect(body).toContain("rpc('create_estimate'")
     expect(body).toContain("price_origin: 'choice'")

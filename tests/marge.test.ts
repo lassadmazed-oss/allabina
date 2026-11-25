@@ -120,7 +120,7 @@ describe('الشاشات', () => {
     expect(read('app/[locale]/admin/devis/[id]/page.tsx')).toContain('name="choice_margin_rate"')
     const list = read('app/[locale]/admin/devis/page.tsx')
     expect(list).toContain('action={saveEstimateSettingsAction}')
-    expect(list).toContain("session.permissions.has('rates.manage')")
+    expect(list).toContain("session.permissions.has('rates.margin')")
     expect(read('app/[locale]/admin/postes/page.tsx')).toContain('name={`srate_${r.id}`}')
   })
 })

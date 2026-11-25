@@ -213,7 +213,8 @@ describe('حالات الديفي الستّ (§5.6)', () => {
     const decide = src.slice(src.indexOf('export async function decideEstimateAction'), src.indexOf('export async function newVersionAction'))
     expect(decide).toMatch(/requireStaff\(locale, 'estimates\.validate'\)/)
     // المهندس يحضّر ولا يصادق
-    expect(ROLE_MATRIX.ingenieur).toContain('estimates.manage')
+    expect(ROLE_MATRIX.ingenieur).toContain('estimates.prepare')
+    expect(ROLE_MATRIX.ingenieur).toContain('estimates.metre')
     expect(ROLE_MATRIX.ingenieur).not.toContain('estimates.validate')
   })
 
@@ -302,8 +303,10 @@ describe('التعريفات', () => {
 
 describe('صلاحيات المرحلة 2', () => {
   it('من يحضّر ديفي يطّلع عليه وعلى المشاريع: السلسلة كاملة', () => {
-    expect(normalizeGrant('agent_commercial', ['estimates.manage'])).toEqual(['projects.read', 'estimates.read', 'estimates.manage'])
-    expect(normalizeGrant('agent_commercial', ['rates.manage'])).toEqual(['projects.read', 'estimates.read', 'rates.manage'])
+    expect(normalizeGrant('agent_commercial', ['estimates.prepare'])).toEqual(['projects.read', 'estimates.read', 'estimates.prepare'])
+    expect(normalizeGrant('agent_commercial', ['rates.labor'])).toEqual(['projects.read', 'estimates.read', 'rates.labor'])
+    // المقسَّمة (25/11/2026) لا تُكتب من اللوحة
+    expect(normalizeGrant('agent_commercial', ['estimates.manage', 'rates.manage', 'projects.manage'])).toEqual([])
   })
 
   it('العون التجاري يرى المشاريع ولا يرى مبالغ الديفيات', () => {

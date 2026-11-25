@@ -24,7 +24,7 @@ export default async function NewProjectPage({
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
-  const session = await requireStaff(locale, 'projects.manage')
+  const session = await requireStaff(locale, 'projects.file')
 
   const [types, levels, governorates, staff] = await Promise.all([getProjectTypes(), getFinishingLevels(), getGovernorates(), getActiveStaff()])
 
@@ -37,7 +37,7 @@ export default async function NewProjectPage({
       <Flash ok={sp.ok} err={sp.err} t={t} />
       <Card>
         {/* المسؤول التقني المقترَح: من يُنشئ المشروع */}
-        <ProjectForm locale={locale} t={t} types={types} levels={levels} methods={await getConstructionMethods(false)} governorates={governorates} staff={staff} values={{ technical_lead_id: session.userId }} />
+        <ProjectForm locale={locale} t={t} types={types} levels={levels} methods={await getConstructionMethods(false)} governorates={governorates} staff={staff} values={{ technical_lead_id: session.userId }} contract={session.permissions.has('projects.contract')} />
       </Card>
     </>
   )

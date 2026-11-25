@@ -60,7 +60,7 @@ export default async function EstimatePage({
   if (!loaded) notFound()
   const { version, estimate, project, items, lots, siblings } = loaded
 
-  const canManage = has('estimates.manage')
+  const canManage = has('estimates.prepare')
   const canValidate = has('estimates.validate')
   const editable = canManage && isEditable(version.status)
   const here = `/${locale}/admin/devis/${id}`
