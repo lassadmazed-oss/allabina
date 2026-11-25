@@ -299,7 +299,11 @@ describe('البعث: يُكتب قبل أن يُبعث، ولا يكسر عمل
     const route = read('app/api/cron/emails/route.ts')
     expect(route).toContain('if (secret && request.headers.get(\'authorization\') !== `Bearer ${secret}`)')
     expect(route).toContain('status: 401')
-    expect(JSON.parse(read('vercel.json')).crons).toEqual([{ path: '/api/cron/emails', schedule: '0 7 * * *' }])
+    // وتقرير الجمعة للمدير العامّ (25/11/2026): الجمعة على 16:00 UTC (الخامسة العشيّة بتونس)
+    expect(JSON.parse(read('vercel.json')).crons).toEqual([
+      { path: '/api/cron/emails', schedule: '0 7 * * *' },
+      { path: '/api/cron/weekly-report', schedule: '0 16 * * 5' },
+    ])
   })
 
   it('زرّا الفريق: تذكير من لوحة المتابعة، ورسالة تجربة — بصلاحية إدارة الشركاء، وفي التدقيق', () => {

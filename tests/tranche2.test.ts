@@ -110,7 +110,8 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
   })
 
   it('مسار المهمّة المجدولة: لا يقرأ من الطلب إلّا سرّه، لا يُرجع إلّا أعداداً، ولا يمسّ القاعدة بنفسه', () => {
-    expect(crons.map((f) => f.replace(/\\/g, '/'))).toEqual(['app/api/cron/emails/route.ts'])
+    // وتقرير الجمعة للمدير العامّ (25/11/2026)
+    expect(crons.map((f) => f.replace(/\\/g, '/')).sort()).toEqual(['app/api/cron/emails/route.ts', 'app/api/cron/weekly-report/route.ts'])
     for (const f of crons) {
       const src = readFileSync(f, 'utf8')
       // GET وحده
@@ -118,11 +119,15 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
       // السرّ إن كُتب يُفحص قبل أيّ عمل
       const guard = src.indexOf("request.headers.get('authorization')")
       expect(guard, f).toBeGreaterThan(-1)
-      expect(guard, f).toBeLessThan(src.indexOf('await runDailyEmails()'))
+      expect(guard, f).toBeLessThan(src.search(/await (runDailyEmails|sendWeeklyReport)\(\)/))
       // لا شيء آخر يُقرأ من الطلب: لا جسم، لا عنوان، لا كعكات
       expect(src, f).not.toMatch(/request\.(json|text|formData|url|nextUrl|cookies)|searchParams|cookies\(/)
       // والقاعدة لا تُمسّ هنا: التذكير اليومي، ثمّ ما بقي في طابور إيميلات الإشعار — رسالة لكلّ حدث
       expect(src, f).not.toMatch(/\bsb\(\)|readStored\(/)
+      if (f.includes('weekly-report')) {
+        expect(src, f).toContain('return Response.json(result,')
+        continue
+      }
       expect(src, f).toContain('await flushNotificationEmails(200)')
       expect(src, f).toContain('return Response.json({ ...result, notifications }')
     }
