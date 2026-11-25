@@ -6,13 +6,12 @@ import PublicHeader from '@/components/PublicHeader'
 import { Empty, Pill, btnGold, btnPrimary } from '@/components/ui'
 import { getSession } from '@/lib/auth'
 import { PAGE_SIZE, TRADE_ICONS, listHref, matchesSearch, toPage } from '@/lib/catalogue'
-import { getPartnerMeta } from '@/lib/choice-queries'
 import { formatNumber } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { taglineOf, visibleTags } from '@/lib/partner-profile'
-import { getDirectory } from '@/lib/partner-queries'
 import { TRADES, isTrade, partnerSlug } from '@/lib/partners'
-import { getGovernorates } from '@/lib/queries'
+import { publicDirectory, publicGovernorates, publicPartnerMeta } from '@/lib/public-cache'
+import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).partners.title }
@@ -42,8 +41,8 @@ export default async function PartnersPage({
   const t = getDict(locale)
   const p = t.partners
   const k = t.cat
-  const [session, everyone, governorates] = await Promise.all([getSession(), getDirectory({}), getGovernorates()])
-  const meta = await getPartnerMeta(everyone.map((x) => x.supplier_id))
+  const [session, everyone, governorates] = await Promise.all([getSession(), publicDirectory(undefined, undefined, undefined), publicGovernorates()])
+  const meta = await publicPartnerMeta(everyone.map((x) => x.supplier_id))
   const trade = sp.metier && isTrade(sp.metier) ? sp.metier : ''
   const zone = governorates.some((g) => g.code === sp.zone) ? (sp.zone as string) : ''
   const q = (sp.q ?? '').trim().slice(0, 60)
@@ -136,7 +135,7 @@ export default async function PartnersPage({
                         <Link href={href} className="relative block shrink-0" aria-hidden="true" tabIndex={-1}>
                           {x.cover ? (
                             // eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور
-                            <img src={`/api/files/partner/${x.cover}`} alt="" loading="lazy" className="size-16 rounded-xl border border-line object-cover" />
+                            <img {...fileImage(`/api/files/partner/${x.cover}`, 'thumb')} alt="" loading="lazy" className="size-16 rounded-xl border border-line object-cover" />
                           ) : (
                             <PartnerLogo id={x.logo_media_id} name={x.company_name} size="lg" />
                           )}

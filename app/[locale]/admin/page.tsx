@@ -46,7 +46,8 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loc
   // أدوار الميدان: بيتها الحضائر، لا أرقام الكاتالوج
   if (has('sites.work') && !has('catalog.read')) redirect(`${base}/chantiers`)
 
-  const [materials, categories, suppliers, suppliersPending, pricesPending, materialsPending, withoutReference, projectsOpen, estimatesPending, requestsPending, money, housingOpen, housingToDecide, resetRequests, reportsToValidate] =
+  // السرعة (25/11/2026): الأرقام الكلّ في رحلة وحدة؛ أرقام الحرفاء والشركاء هي نفسها متاع القائمة (تتحسب مرّة)
+  const [materials, categories, suppliers, suppliersPending, pricesPending, materialsPending, withoutReference, projectsOpen, estimatesPending, requestsPending, money, housingOpen, housingToDecide, resetRequests, reportsToValidate, stages, packFollowup, proApplications, adRequests, articlesToDecide, modelProposals] =
     await Promise.all([
       count('materials', (q) => q.eq('status', 'validated')),
       count('material_categories', (q) => q.eq('is_active', true)),
@@ -64,16 +65,14 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loc
       count('password_reset_requests', (q) => q.eq('status', 'pending').not('citizen_id', 'is', null)),
       // تقارير الحضائر المبعوثة: مصاريفها لا تدخل الدفتر حتّى يُصادَق عليها
       has('sites.validate') ? count('site_reports', (q) => q.eq('status', 'submitted')) : Promise.resolve(0),
+      // الحرفاء والشركاء: نفس الأرقام اللي على القائمة
+      has('citizens.read') ? countByStage() : Promise.resolve(null),
+      has('suppliers.read') ? countPackFollowup() : Promise.resolve(0),
+      has('suppliers.read') ? countNewProApplications() : Promise.resolve(0),
+      has('suppliers.read') ? countNewAdRequests() : Promise.resolve(0),
+      has('suppliers.content') ? countArticlesToDecide() : Promise.resolve(0),
+      has('citizens.models') ? countModelProposals() : Promise.resolve(0),
     ])
-  // الحرفاء والشركاء: نفس الأرقام اللي على القائمة
-  const [stages, packFollowup, proApplications, adRequests, articlesToDecide, modelProposals] = await Promise.all([
-    has('citizens.read') ? countByStage() : Promise.resolve(null),
-    has('suppliers.read') ? countPackFollowup() : Promise.resolve(0),
-    has('suppliers.read') ? countNewProApplications() : Promise.resolve(0),
-    has('suppliers.read') ? countNewAdRequests() : Promise.resolve(0),
-    has('suppliers.content') ? countArticlesToDecide() : Promise.resolve(0),
-    has('citizens.models') ? countModelProposals() : Promise.resolve(0),
-  ])
 
   // §12.2: الميزانية المتوقَّعة، المصاريف الحقيقية، مبلغ الالتزامات، الفوارق، التنبيهات
   const budgeted = money.filter((p) => p.hasBudget)

@@ -67,7 +67,10 @@ export default async function HousingRequestPage({
   const has = (p: string) => session.permissions.has(p)
   if (!isUuid(id)) notFound()
 
-  const [{ data: request }, { data: historyData }, { data: documentData }, staff, levels, { data: projectData }] = await Promise.all([
+  // السرعة (25/11/2026): كلّ ما يلزمو المعرّف برك يتقرا مع بعضو — كانت سبعة رحلات متتابعة.
+  // المطلب جاء من «مشروعي»؟ لوحته كما رآها الحريف يوم بعثها، وآخر نسخة من ديفيها تبدا كيف توصل اللوحة.
+  const boardRead = getBoardByRequest(id)
+  const [{ data: request }, { data: historyData }, { data: documentData }, staff, levels, { data: projectData }, methods, simulatorConfig, board, boardEstimate, offers] = await Promise.all([
     sb()
       .from('housing_requests')
       .select(
@@ -87,6 +90,16 @@ export default async function HousingRequestPage({
     has('projects.read')
       ? sb().from('projects').select('id, ref, name').neq('status', 'archived').order('created_at', { ascending: false }).limit(200)
       : Promise.resolve({ data: [] }),
+    getConstructionMethods(false),
+    getSimulatorConfig(),
+    boardRead,
+    boardRead.then(async (b) =>
+      b?.project.estimate_id
+        ? (await sb().from('estimate_versions').select('id, version_no').eq('estimate_id', b.project.estimate_id).order('version_no', { ascending: false }).limit(1).maybeSingle()).data
+        : null
+    ),
+    // عرض الأشغال (21/11/2026): ما بُعث للحريف من ديفي مشروعه، وجوابه
+    getOffersByRequest(id),
   ])
   if (!request) notFound()
 
@@ -96,22 +109,15 @@ export default async function HousingRequestPage({
   const simulation = request.housing_simulations as unknown as { area_m2: number; floors: number; result: { low?: number; high?: number }; completion_stage: string | null; construction_method: string | null } | null
   // ما طلبه في التقدير (23/11/2026: «يوصللنا، نلقى أنا عامل رسمك وكذا»): المرحلة والطريقة — محاكاة قديمة بلا مرحلة لا تعرضهما
   const stageName = simulation?.completion_stage ? ((t.sim.stages as Record<string, { name: string }>)[simulation.completion_stage]?.name ?? '') : ''
-  const simulationMethod = simulation?.completion_stage ? ((await getConstructionMethods(false)).find((m) => m.code === simulation.construction_method) ?? null) : null
+  const simulationMethod = simulation?.completion_stage ? (methods.find((m) => m.code === simulation.construction_method) ?? null) : null
   // «كيفاش نخلّص؟» عند الفريق (24/11/2026): نسبة التسبقة متاع اليوم
-  const advancePercent = simulation ? (await getSimulatorConfig()).settings.advance_percent : 0
+  const advancePercent = simulation ? simulatorConfig.settings.advance_percent : 0
   const offer = request.housing_offers as unknown as { id: string; ref: string; title_ar: string; title_fr: string } | null
   const model = request.house_models as unknown as { id: string; ref: string; title_ar: string; title_fr: string } | null
   const history = (historyData ?? []) as unknown as History[]
   const documents = (documentData ?? []) as Doc[]
   const projects = (projectData ?? []) as { id: string; ref: string; name: string }[]
   const status = request.status as string
-  // المطلب جاء من «مشروعي»؟ لوحته كما رآها الحريف يوم بعثها
-  const board = await getBoardByRequest(id)
-  const { data: boardEstimate } = board?.project.estimate_id
-    ? await sb().from('estimate_versions').select('id, version_no').eq('estimate_id', board.project.estimate_id).order('version_no', { ascending: false }).limit(1).maybeSingle()
-    : { data: null }
-  // عرض الأشغال (21/11/2026): ما بُعث للحريف من ديفي مشروعه، وجوابه
-  const offers = await getOffersByRequest(id)
   // معالجة المطلب علامة، قراره علامة، وعرض الأشغال علامة (25/11/2026)
   const canManage = has('citizens.requests')
   const canDecide = has('citizens.decide')

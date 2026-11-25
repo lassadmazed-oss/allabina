@@ -11,6 +11,7 @@ import { getGovernorates } from '@/lib/queries'
 import { MISSION_TYPES, AVAILABILITY } from '@/lib/prospects'
 import { SIGNUP_KINDS, SPECIALTIES, SUPPLIER_CATEGORIES, isSupplierCategory, partnerSlug, photoAllowance, signupKindOf, tradeLocked } from '@/lib/partners'
 import { sb } from '@/lib/supabase'
+import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).partners.vitrineTitle }
@@ -285,7 +286,7 @@ export default async function PartnerVitrinePage({
           <div id="logo" className="flex scroll-mt-4 flex-wrap items-center gap-4">
             {logo ? (
               // eslint-disable-next-line @next/next/no-img-element -- شعار صاحبه، يُقرأ من /api/files بعد فحص الجلسة
-              <img src={`/api/files/partner/${logo}`} alt={p.logo} className="size-20 rounded-xl border border-line bg-white object-contain p-1" />
+              <img {...fileImage(`/api/files/partner/${logo}`, 'thumb')} alt={p.logo} className="size-20 rounded-xl border border-line bg-white object-contain p-1" />
             ) : (
               <span className="grid size-20 place-items-center rounded-xl border border-dashed border-line-strong bg-canvas text-xs text-faint">{p.logo}</span>
             )}
@@ -316,7 +317,7 @@ export default async function PartnerVitrinePage({
               {media.map((m, index) => (
                 <li key={m.id} className={`overflow-hidden rounded-xl border bg-surface ${index >= allowed ? 'border-warn opacity-60' : 'border-line'}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- صورة صاحبها، تُقرأ من /api/files بعد فحص الجلسة */}
-                  <img src={`/api/files/partner/${m.id}`} alt={m.caption ?? ''} loading="lazy" className="aspect-square w-full object-cover" />
+                  <img {...fileImage(`/api/files/partner/${m.id}`, 'card')} alt={m.caption ?? ''} loading="lazy" className="aspect-square w-full object-cover" />
                   <div className="flex items-center justify-between gap-2 px-2 py-1.5">
                     <span className="min-w-0 truncate text-xs text-ink-soft">{m.caption ?? ''}</span>
                     <form action={removePartnerPhotoAction}>

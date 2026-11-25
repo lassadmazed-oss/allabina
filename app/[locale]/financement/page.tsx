@@ -4,9 +4,8 @@ import PublicHeader from '@/components/PublicHeader'
 import { Empty, btnGold } from '@/components/ui'
 import { getSession } from '@/lib/auth'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getDirectory } from '@/lib/partner-queries'
 import { partnerSlug } from '@/lib/partners'
-import { getGovernorates } from '@/lib/queries'
+import { publicDirectory, publicGovernorates } from '@/lib/public-cache'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = getDict(toLocale((await params).locale))
@@ -24,7 +23,7 @@ export default async function FinancingPage({ params }: { params: Promise<{ loca
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
   const b = t.bank
-  const [session, banks, governorates] = await Promise.all([getSession(), getDirectory({ trade: 'banque' }), getGovernorates()])
+  const [session, banks, governorates] = await Promise.all([getSession(), publicDirectory('banque', undefined, undefined), publicGovernorates()])
 
   return (
     <div className="min-h-dvh bg-canvas">

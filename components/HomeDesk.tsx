@@ -4,6 +4,7 @@ import { COMPANY, companyPhoneHref, companyPhoneLabel } from '@/lib/company'
 import type { Dict, Locale } from '@/lib/i18n'
 import type { Banner } from '@/lib/partner-queries'
 import { partnerSlug } from '@/lib/partners'
+import { fileImage } from '@/lib/file-image'
 
 /**
  * أقسام الصفحة الأولى على الحاسوب (24/11/2026) — «شفت الانترفاس نتاع البلاتفورم اللي على الاورديناتور،
@@ -176,7 +177,7 @@ export function HomePartners({ locale, t, partners }: { locale: Locale; t: Dict;
             <li key={p.supplier_id} className="min-w-0">
               <Link href={`/${locale}/partenaires/${partnerSlug(p.ref)}`} className="home-logo">
                 {/* eslint-disable-next-line @next/next/no-img-element -- الشعار يُقرأ من /api/files بعد فحص الظهور */}
-                <img src={`/api/files/partner/${p.logo_media_id}`} alt="" loading="lazy" />
+                <img {...fileImage(`/api/files/partner/${p.logo_media_id}`, 'thumb')} alt="" loading="lazy" />
                 <span>{p.company_name}</span>
               </Link>
             </li>

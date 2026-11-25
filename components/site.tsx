@@ -3,6 +3,7 @@ import { formatDate, ltr } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 import type { Media } from '@/lib/site-queries'
 import { stars } from '@/lib/story-media'
+import { fileImage } from '@/lib/file-image'
 
 /** قطع متابعة الحضيرة — نفس اللون ونفس الكلمة في كلّ صفحة */
 
@@ -72,7 +73,7 @@ export function MediaTile({ media, t, src, children }: { media: Media; t: Dict; 
       {media.kind === 'photo' ? (
         <a href={`/api/files/site/${media.id}`} target="_blank" rel="noopener" className="block">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/api/files/site/${media.id}`} alt={media.caption ?? ''} loading="lazy" decoding="async" className="aspect-[4/3] w-full bg-surface-2 object-cover" />
+          <img {...fileImage(`/api/files/site/${media.id}`, 'card')} alt={media.caption ?? ''} loading="lazy" decoding="async" className="aspect-[4/3] w-full bg-surface-2 object-cover" />
         </a>
       ) : media.storage_path ? (
         src ? (

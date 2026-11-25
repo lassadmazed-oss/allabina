@@ -116,7 +116,9 @@ describe('الباب يعرض ما اختاره، وبعد الكود يُقال
 
   it('صفحة القطعة تقول للزائر قبل ما يضغط', () => {
     const article = read('app/[locale]/choix/[ref]/page.tsx')
-    expect(article).toContain('const needAccount = !session && (await getSmsSettings()).gate_estimate')
+    // الإعدادات تتقرا مع القطعة في رحلة وحدة (السرعة، 25/11/2026)
+    expect(article).toContain('getChoiceCategories(false), getSmsSettings()])')
+    expect(article).toContain('const needAccount = !session && sms.gate_estimate')
     expect(article).toContain('{needAccount ? t.basket.needAccountNote : t.basket.noAccountNote}')
     // وما ضغط عليه ثمّ رجع بلا ما يكتب اسمه: يستنّى، ولا يُسمّى «في مشروعك» — في صفحة القطعة وفي القائمة
     expect(article).toContain('{needAccount ? t.basket.pendingPick : k.inProject}')

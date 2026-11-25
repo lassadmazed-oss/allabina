@@ -12,6 +12,7 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getMedia, getPhases, getSiteProject, getSiteStaff, getStory, getStoryAccess, getStoryMembers, isVideoFile } from '@/lib/site-queries'
 import { videoLinks } from '@/lib/site-video'
 import { byPhase, storyReady } from '@/lib/sites'
+import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.storyTitle }
@@ -168,7 +169,7 @@ export default async function SiteStoryPage({
                   <label key={m.id} className="cursor-pointer">
                     <input type="radio" name="cover_media_id" value={m.id} defaultChecked={story?.cover_media_id === m.id} disabled={closed} className="peer sr-only" />
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={`/api/files/site/${m.id}`} alt={m.caption ?? ''} loading="lazy" className="h-20 w-28 rounded-lg border-2 border-transparent object-cover peer-checked:border-gold" />
+                    <img {...fileImage(`/api/files/site/${m.id}`, 'small')} alt={m.caption ?? ''} loading="lazy" className="h-20 w-28 rounded-lg border-2 border-transparent object-cover peer-checked:border-gold" />
                   </label>
                 ))}
               </div>

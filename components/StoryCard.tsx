@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { formatNumber } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
+import { fileImage } from '@/lib/file-image'
 import type { PublicStory } from '@/lib/site-queries'
 
 /** بطاقة قصّة نجاح — نفسها في الصفحة الأولى وفي قائمة القصص */
@@ -11,7 +12,7 @@ export default function StoryCard({ story, locale, t }: { story: PublicStory; lo
     <Link href={`/${locale}/realisations/${story.slug}`} className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface transition hover:border-brand">
       {story.cover ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={`/api/files/site/${story.cover}`} alt={title} loading="lazy" decoding="async" className="aspect-[4/3] w-full bg-surface-2 object-cover" />
+        <img {...fileImage(`/api/files/site/${story.cover}`, 'card')} alt={title} loading="lazy" decoding="async" className="aspect-[4/3] w-full bg-surface-2 object-cover" />
       ) : (
         <span className="aspect-[4/3] w-full bg-surface-2" aria-hidden="true" />
       )}

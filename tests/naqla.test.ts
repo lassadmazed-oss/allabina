@@ -143,9 +143,11 @@ describe('الشاشات', () => {
     const purchases = read(`${A}/achats/page.tsx`)
     expect(purchases).toContain("canDecide={session.permissions.has('purchases.transport')}")
     const report = read(`${A}/chantiers/[id]/rapport/[date]/page.tsx`)
-    expect(report).toContain("step === 'frais' && access.expenses && draft ? getApprovedTransports(id) : Promise.resolve([])")
+    // تتقرا مع الباقي في رحلة وحدة، وتتعرض في المسودّة برك (السرعة، 25/11/2026)
+    expect(report).toContain("step === 'frais' && access.expenses ? getApprovedTransports(id) : Promise.resolve([])")
+    expect(report).toContain('const approvedTransports = draft ? approvedAll : []')
     expect(report).toContain('{draft && <TransportCostsBox transports={approvedTransports} hidden={hidden} locale={locale} t={t} />}')
-    expect(read(`${A}/layout.tsx`)).toContain("has('purchases.transport') ? countPendingTransports() : 0")
+    expect(read(`${A}/layout.tsx`)).toContain("when(has('purchases.read') && has('purchases.transport'), () => countPendingTransports(), 0)")
   })
 
   it('الإشعار يُقرأ بلغة القارئ: الطلب، الموافقة والرفض', () => {

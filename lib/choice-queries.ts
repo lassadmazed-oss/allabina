@@ -129,9 +129,18 @@ export async function getCatalogueArticle(ref: string): Promise<(CatalogueArticl
 
 /** قطعٌ ظاهرة للعموم، بمعرّفاتها — «مشروعي» لا يحسب بقطعة سُحبت أو انتهى باك صاحبها */
 export async function getCatalogueByIds(ids: readonly string[]): Promise<CatalogueArticle[]> {
-  if (ids.length === 0) return []
-  const { data } = await sb().from('choice_catalogue').select(CATALOGUE).in('article_id', [...ids])
-  return withCovers(((data ?? []) as unknown as Raw[]).map(toArticle))
+  return (await getCatalogueWithCovers(ids)).listed
+}
+
+/**
+ * القطع الظاهرة بمعرّفاتها، وصور المعرّفات الكلّ (حتّى اللي سُحبت من الكاتالوج: «مشروعي» يعرضها باسمها وصورتها).
+ * المعرّفات معروفة من قبل: الصور تتقرا مع القطع، موش بعدها (السرعة، 25/11/2026).
+ */
+export async function getCatalogueWithCovers(ids: readonly string[]): Promise<{ listed: CatalogueArticle[]; covers: Map<string, string> }> {
+  if (ids.length === 0) return { listed: [], covers: new Map() }
+  const [{ data }, covers] = await Promise.all([sb().from('choice_catalogue').select(CATALOGUE).in('article_id', [...ids]), coversOf(ids)])
+  const listed = ((data ?? []) as unknown as Raw[]).map(toArticle).map((r) => ({ ...r, cover: covers.get(r.article_id) ?? null }))
+  return { listed, covers }
 }
 
 export async function getArticleMedia(articleId: string): Promise<ArticleMedia[]> {
@@ -174,7 +183,8 @@ export async function getArticlesToDecide(): Promise<MyArticle[]> {
   return ((data ?? []) as unknown as MyArticle[]).map((a) => ({ ...a, price: num(a.price) }))
 }
 
-export async function countArticlesToDecide(): Promise<number> {
+// القائمة ولوحة القيادة تحسبوه في نفس الطلب: مرّة وحدة (السرعة، 25/11/2026)
+export const countArticlesToDecide = cache(async (): Promise<number> => {
   const { count } = await sb().from('partner_articles').select('id', { count: 'exact', head: true }).eq('status', 'pending')
   return count ?? 0
-}
+})

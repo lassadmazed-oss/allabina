@@ -56,39 +56,41 @@ export default async function EstimatePage({
   const has = (p: string) => session.permissions.has(p)
   if (!isUuid(id)) notFound()
 
-  const loaded = await loadVersion(id)
-  if (!loaded) notFound()
-  const { version, estimate, project, items, lots, siblings } = loaded
-
   const canManage = has('estimates.prepare')
   const canValidate = has('estimates.validate')
-  const editable = canManage && isEditable(version.status)
   const here = `/${locale}/admin/devis/${id}`
-
-  const [units, laborCategories, equipment, { data: catalogueData }, { data: libraryData }] = await Promise.all([
-    getAllUnits(),
-    getLaborCategories(),
-    getCurrentEquipment(),
-    editable
-      ? sb().from('materials').select('ref, name_ar, name_fr').eq('status', 'validated').order('name_fr').limit(3000)
-      : Promise.resolve({ data: [] }),
-    // مكتبة البنود: تسمية ووحدة وسعر يد عاملة جاهزة (قائمة صاحب المشروع)
-    editable
-      ? sb().from('work_items').select('id, code, work_category_id, name_ar, name_fr, unit, labor_min, labor_max, labor_rate').eq('is_active', true).order('sort')
-      : Promise.resolve({ data: [] }),
-  ])
-  const catalogue = (catalogueData ?? []) as CatalogueItem[]
-  const library = (libraryData ?? []) as LibraryItem[]
-
   // عرض الأشغال للحريف (21/11/2026): مطالب الحرفاء المربوطة بمشروع هذا الديفي، وما بُعث لهم منه
   const seeOffers = has('citizens.read')
   const canSendOffer = has('citizens.offer')
-  const [{ data: linkedData }, offers] = seeOffers
-    ? await Promise.all([
-        sb().from('housing_requests').select('id, ref, status, citizens(full_name)').eq('project_id', project.id).order('created_at', { ascending: false }),
-        getOffersByVersion(id),
-      ])
-    : [{ data: [] }, []]
+
+  // السرعة (25/11/2026): اللي ما يلزموش الديفي يبدا معاه؛ الكاتالوج والمكتبة (كان الديفي يتبدّل) ومطالب مشروعو
+  // يبداو كيف يوصل — كانت ثلاث رحلات متتابعة بعد الصلاحيات.
+  const loadedRead = loadVersion(id)
+  const editableOf = (l: Awaited<typeof loadedRead>) => !!l && canManage && isEditable(l.version.status)
+  const [loaded, units, laborCategories, equipment, offers, { data: catalogueData }, { data: libraryData }, { data: linkedData }] = await Promise.all([
+    loadedRead,
+    getAllUnits(),
+    getLaborCategories(),
+    getCurrentEquipment(),
+    seeOffers ? getOffersByVersion(id) : Promise.resolve([]),
+    loadedRead.then(async (l) =>
+      editableOf(l) ? await sb().from('materials').select('ref, name_ar, name_fr').eq('status', 'validated').order('name_fr').limit(3000) : { data: [] }
+    ),
+    // مكتبة البنود: تسمية ووحدة وسعر يد عاملة جاهزة (قائمة صاحب المشروع)
+    loadedRead.then(async (l) =>
+      editableOf(l)
+        ? await sb().from('work_items').select('id, code, work_category_id, name_ar, name_fr, unit, labor_min, labor_max, labor_rate').eq('is_active', true).order('sort')
+        : { data: [] }
+    ),
+    loadedRead.then(async (l) =>
+      l && seeOffers ? await sb().from('housing_requests').select('id, ref, status, citizens(full_name)').eq('project_id', l.project.id).order('created_at', { ascending: false }) : { data: [] }
+    ),
+  ])
+  if (!loaded) notFound()
+  const { version, estimate, project, items, lots, siblings } = loaded
+  const editable = editableOf(loaded)
+  const catalogue = (catalogueData ?? []) as CatalogueItem[]
+  const library = (libraryData ?? []) as LibraryItem[]
   const linked = (linkedData ?? []) as unknown as { id: string; ref: string; status: string; citizens: { full_name: string } | null }[]
   const ctx = { locale, t, units }
 

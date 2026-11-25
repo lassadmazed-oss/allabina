@@ -9,6 +9,7 @@ import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getMyModel } from '@/lib/model-queries'
 import { MODEL_IMAGE_KINDS, designState } from '@/lib/models'
+import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).archi.myTitle }
@@ -89,7 +90,7 @@ export default async function MyDesignPage({
                 <li key={image.id} className="overflow-hidden rounded-xl border border-line bg-white">
                   <a href={`/api/files/model/${image.id}`} target="_blank" rel="noopener">
                     {/* eslint-disable-next-line @next/next/no-img-element -- صورة صاحبها، تُقرأ من /api/files بعد فحص الجلسة */}
-                    <img src={`/api/files/model/${image.id}`} alt={kinds[image.kind] ?? image.kind} loading="lazy" className="aspect-[3/2] w-full object-contain" />
+                    <img {...fileImage(`/api/files/model/${image.id}`, 'half')} alt={kinds[image.kind] ?? image.kind} loading="lazy" className="aspect-[3/2] w-full object-contain" />
                   </a>
                   <div className="flex items-center justify-between gap-2 border-t border-line bg-surface px-3 py-2">
                     <span className="text-xs font-semibold text-muted">{kinds[image.kind] ?? image.kind}</span>

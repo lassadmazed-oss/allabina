@@ -258,9 +258,9 @@ describe('الصفحات: كلّ نموذج يظهر لمن يحمل علامت�
     expect(home).toContain("href: `${base}/fournisseurs?status=pending`,\n      show: has('suppliers.approve'),")
     expect(home).toContain("href: `${base}/materiaux?status=pending`,\n      show: has('catalog.validate'),")
     const menu = read(`${A}/layout.tsx`)
-    expect(menu).toContain("const resets = has('citizens.access') ? await countPendingResets() : 0")
-    expect(menu).toContain("const proposals = has('citizens.models') ? await countModelProposals() : 0")
-    expect(menu).toContain("const articles = has('suppliers.content') ? await countArticlesToDecide() : 0")
+    expect(menu).toContain("when(has('citizens.read') && has('citizens.access'), () => countPendingResets(), 0),")
+    expect(menu).toContain("when(has('citizens.read') && has('citizens.models'), () => countModelProposals(), 0),")
+    expect(menu).toContain("when(has('suppliers.read') && has('suppliers.content'), () => countArticlesToDecide(), 0),")
   })
 })
 

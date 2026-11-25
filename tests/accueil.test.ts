@@ -67,7 +67,8 @@ describe('الصفحة الأولى على الحاسوب', () => {
     // الشريك يبان باسمه تحت شعارو: «(مثال)» ما يتخبّاش
     expect(DESK).toContain('<span>{p.company_name}</span>')
     // ونفس النظرة متاع الشريط الدوّار، لا جدول آخر
-    expect(HOME).toContain('getBanners()')
+    expect(HOME).toContain('publicBanners()')
+    expect(read('lib/public-cache.ts')).toContain("kept('banners', () => getBanners())")
     expect(DESK).not.toMatch(/from\('|sb\(\)/)
   })
 

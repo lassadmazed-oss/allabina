@@ -43,8 +43,13 @@ const nextConfig = {
   outputFileTracingRoot: dirname(fileURLToPath(import.meta.url)),
   // بناء تجريبي في مجلّد آخر (NEXT_DIST_DIR=.next-check) لا يكسر خادم التطوير الشغّال
   distDir: process.env.NEXT_DIST_DIR || '.next',
-  // رفع الملفّات يمرّ بالعمليات (server actions): صورة 5 ميغا، وثيقة 8 (lib/files.ts)
-  experimental: { serverActions: { bodySizeLimit: '10mb' } },
+  experimental: {
+    // رفع الملفّات يمرّ بالعمليات (server actions): صورة 5 ميغا، وثيقة 8 (lib/files.ts)
+    serverActions: { bodySizeLimit: '10mb' },
+    // السرعة (25/11/2026): صفحة تحلّت من قلّ من 30 ثانية ترجع فوراً من المتصفّح، بلا ما تتعاود في الخادم.
+    // أيّ عملية (revalidatePath) تفرّغها، فاللي بدّل حاجة يشوفها في بلاصتها.
+    staleTimes: { dynamic: 30 },
+  },
   async headers() {
     return [
       {

@@ -83,7 +83,10 @@ describe('الشاشة', () => {
 
   it('الصفحة: الاختيارات من مهامّ الحضيرة، قوالب المراحل، وما كتبه هو — لمن يكتب، لا لتقرير مصادَق عليه', () => {
     expect(PAGE).toContain("const writing = step === 'jour' && status !== 'validated'")
-    expect(PAGE).toContain('writing ? getMyPastEntries(id, session.userId, date)')
+    // تتقرا مع الباقي في رحلة وحدة، وتتعرض لمن يكتب برك (السرعة، 25/11/2026)
+    expect(PAGE).toContain("step === 'jour' ? getMyPastEntries(id, session.userId, date)")
+    expect(PAGE).toContain('const myPast = writing ? myPastAll : { last: null, bodies: [] }')
+    expect(PAGE).toContain('const templates = writing ? templatesAll : []')
     expect(PAGE).toContain("x.status !== 'done' && (access.costs || access.tasks || x.assigned_to === session.userId || x.assigned_to === null)")
     expect(PAGE).toContain('<DayEntryFields')
     expect(PAGE).not.toContain('defaultValue={mine?.body')

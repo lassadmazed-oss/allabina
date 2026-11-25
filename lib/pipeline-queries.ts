@@ -61,9 +61,10 @@ export const getPipeline = cache(async (): Promise<PipelineCard[]> => {
   })
 })
 
-export async function countByStage(): Promise<Record<PipelineStage, number>> {
+// القائمة ولوحة القيادة تحسبوه في نفس الطلب: مرّة وحدة (السرعة، 25/11/2026)
+export const countByStage = cache(async (): Promise<Record<PipelineStage, number>> => {
   const cards = await getPipeline()
   const out = { new: 0, study: 0, devis: 0, offer_sent: 0, accepted: 0, remarks: 0, site: 0, done: 0, closed: 0 } as Record<PipelineStage, number>
   for (const c of cards) out[c.stage]++
   return out
-}
+})

@@ -4,10 +4,10 @@ import PublicHeader from '@/components/PublicHeader'
 import { Empty, Pill, btnGhost, btnGold, tdCls, thCls } from '@/components/ui'
 import { getSession } from '@/lib/auth'
 import type { ConstructionMethod } from '@/lib/construction'
-import { getConstructionMethods } from '@/lib/construction-queries'
 import { formatMoney, formatNumber, formatPercent, formatPercentDrop } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { runSimulation } from '@/lib/simulator-data'
+import { publicMethods } from '@/lib/public-cache'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = getDict(toLocale((await params).locale))
@@ -29,7 +29,7 @@ export default async function MethodsPage({ params }: { params: Promise<{ locale
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
   const b = t.build
-  const [session, methods] = await Promise.all([getSession(), getConstructionMethods()])
+  const [session, methods] = await Promise.all([getSession(), publicMethods()])
 
   // نفس الدار بكلّ طريقة، بحساب المحاكي — إن كان منشوراً
   const runs = await Promise.all(methods.map((m) => runSimulation({ type: 'maison', stage: 'semi_fini', area: EXAMPLE_AREA, floors: 1, choices: {}, method: m.code })))

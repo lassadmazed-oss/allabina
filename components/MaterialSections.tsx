@@ -12,6 +12,7 @@ import {
 import { saveConversionAction, setConversionStatusAction } from '@/lib/actions/units'
 import { formatDate, formatNumber, formatQuantity, ltr } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
+import { fileImage } from '@/lib/file-image'
 import type { Unit } from '@/lib/queries'
 
 /**
@@ -47,7 +48,7 @@ export function MaterialPhotos({ locale, t, materialId, canManage, photos }: Com
             <li key={p.id} className={`overflow-hidden rounded-lg border ${p.is_primary ? 'border-gold-light' : 'border-line'}`}>
               <a href={`/api/files/photo/${p.id}`} target="_blank" rel="noopener" className="block bg-surface-2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/api/files/photo/${p.id}`} alt={t.materials.photoAlt} loading="lazy" className="aspect-square w-full object-cover" />
+                <img {...fileImage(`/api/files/photo/${p.id}`, 'small')} alt={t.materials.photoAlt} loading="lazy" className="aspect-square w-full object-cover" />
               </a>
               <div className="flex flex-wrap items-center justify-between gap-2 p-2">
                 {p.is_primary ? <Pill tone="gold">{t.materials.primaryPhoto}</Pill> : <span />}

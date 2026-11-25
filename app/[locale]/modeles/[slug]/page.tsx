@@ -5,7 +5,6 @@ import PartnerLogo from '@/components/PartnerLogo'
 import PublicHeader from '@/components/PublicHeader'
 import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
 import { getSession } from '@/lib/auth'
-import { getConstructionMethods } from '@/lib/construction-queries'
 import { formatMoney, formatPercentDrop, formatQuantity } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getPublishedModel } from '@/lib/model-queries'
@@ -13,6 +12,8 @@ import { MODEL_SLUG } from '@/lib/models'
 import { getVisibleByIds } from '@/lib/partner-queries'
 import { partnerSlug } from '@/lib/partners'
 import { getSimulatorConfig, readyStages, runSimulation } from '@/lib/simulator-data'
+import { publicMethods } from '@/lib/public-cache'
+import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale: rawLocale, slug } = await params
@@ -53,7 +54,7 @@ export default async function ModelPage({
   const kinds = t.models.kinds as Record<string, string>
 
   // التقدير الاسترشادي: نفس حساب المحاكي — المرحلتان المعروضتان لهذا النموذج، كلٌّ شاملٌ اليد العاملة
-  const methods = await getConstructionMethods()
+  const methods = await publicMethods()
   const run = config.settings.published ? await runSimulation({ type: model.housing_type, stage: '', area: model.area_m2, floors: model.floors, choices: {}, method: sp.methode }) : null
   const usedMethod = run?.ok ? run.method : null
   const ready = readyStages(config, config.settings.published)
@@ -89,7 +90,7 @@ export default async function ModelPage({
               <figure className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
                 <a href={`/api/files/model/${hero.id}`} target="_blank" rel="noopener">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/api/files/model/${hero.id}`} alt={`${title} — ${kinds[hero.kind] ?? hero.kind}`} className="w-full object-cover" />
+                  <img {...fileImage(`/api/files/model/${hero.id}`, 'wide')} alt={`${title} — ${kinds[hero.kind] ?? hero.kind}`} className="w-full object-cover" />
                 </a>
                 <figcaption className="px-4 py-2 text-xs font-semibold text-muted">{kinds[hero.kind] ?? hero.kind}</figcaption>
               </figure>
@@ -100,7 +101,7 @@ export default async function ModelPage({
                   <figure key={image.id} className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
                     <a href={`/api/files/model/${image.id}`} target="_blank" rel="noopener">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={`/api/files/model/${image.id}`} alt={`${title} — ${kinds[image.kind] ?? image.kind}`} loading="lazy" className="w-full object-contain" />
+                      <img {...fileImage(`/api/files/model/${image.id}`, 'half')} alt={`${title} — ${kinds[image.kind] ?? image.kind}`} loading="lazy" className="w-full object-contain" />
                     </a>
                     <figcaption className="border-t border-line bg-surface px-4 py-2 text-xs font-semibold text-muted">{kinds[image.kind] ?? image.kind}</figcaption>
                   </figure>
@@ -111,7 +112,7 @@ export default async function ModelPage({
               <figure key={image.id} className="mt-5 overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
                 <a href={`/api/files/model/${image.id}`} target="_blank" rel="noopener">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/api/files/model/${image.id}`} alt={`${title} — ${kinds[image.kind] ?? image.kind}`} loading="lazy" className="w-full object-cover" />
+                  <img {...fileImage(`/api/files/model/${image.id}`, 'half')} alt={`${title} — ${kinds[image.kind] ?? image.kind}`} loading="lazy" className="w-full object-cover" />
                 </a>
                 <figcaption className="px-4 py-2 text-xs font-semibold text-muted">{kinds[image.kind] ?? image.kind}</figcaption>
               </figure>

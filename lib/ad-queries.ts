@@ -94,7 +94,8 @@ export async function getAdRequests(): Promise<AdRequestRow[]> {
 }
 
 /** طلبات المعلنين الجديدة: الرقم على القائمة */
-export async function countNewAdRequests(): Promise<number> {
+// القائمة ولوحة القيادة تحسبوه في نفس الطلب: مرّة وحدة (السرعة، 25/11/2026)
+export const countNewAdRequests = cache(async (): Promise<number> => {
   const { count } = await sb().from('ad_requests').select('id', { count: 'exact', head: true }).eq('status', 'new')
   return count ?? 0
-}
+})

@@ -1,0 +1,157 @@
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { cdnCache } from '@/lib/cdn-cache'
+
+/**
+ * السرعة (25/11/2026، «البلاتفورم ثقيلة… loading routing between pages»):
+ * الصور العمومية في الـCDN، هيكل الصفحة فوراً، أرقام القائمة مع بعضها، حافظة للواجهة العمومية.
+ */
+
+const read = (p: string) => readFileSync(p, 'utf8')
+const walk = (dir: string): string[] =>
+  readdirSync(dir).flatMap((name) => {
+    const p = join(dir, name)
+    return statSync(p).isDirectory() ? walk(p) : [p]
+  })
+
+describe('الصور العمومية تتحفظ في الـCDN', () => {
+  it('العمومية تاخو s-maxage بنفس المدّة، والخاصّة ما تتبدّلش', () => {
+    expect(cdnCache('public, max-age=86400')).toBe('public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400')
+    expect(cdnCache('public, max-age=604800, immutable')).toBe('public, max-age=604800, immutable, s-maxage=604800, stale-while-revalidate=604800')
+    expect(cdnCache('private, no-store')).toBe('private, no-store')
+    expect(cdnCache('private, max-age=86400, immutable')).toBe('private, max-age=86400, immutable')
+    expect(cdnCache('private, max-age=600')).toBe('private, max-age=600')
+  })
+
+  it('مسار الملفّات يعدّي كلّ جواب على cdnCache', () => {
+    const route = read('app/api/files/[kind]/[id]/route.ts')
+    expect(route).toContain("'Cache-Control': cdnCache(cache),")
+    expect(route).not.toMatch(/s-maxage/)
+  })
+})
+
+describe('الضغطة تبان فوراً، بلا كلفة على الخادم', () => {
+  it('ما فمّاش loading.tsx: كلّ رابط في الشاشة يتحضّر مسبقاً، ومعاه كان يترسم الهيكل والقائمة كاملة', () => {
+    // جرّبناه في 25/11/2026: التحضير المسبق ولّى 62 كيلو عوض 218 بايت لكلّ رابط، بأرقام القائمة كاملة
+    expect(walk('app').filter((f) => f.endsWith('loading.tsx'))).toEqual([])
+    expect(existsSync('components/PageLoading.tsx')).toBe(false)
+  })
+
+  it('الخيط في كلّ الموقع', () => {
+    const layout = read('app/[locale]/layout.tsx')
+    expect(layout).toContain('<Suspense fallback={null}>\n          <NavProgress />\n        </Suspense>')
+    const bar = read('components/NavProgress.tsx')
+    // قبل React (Link يوقف الضغطة)، وما يقعدش للأبد
+    expect(bar).toContain("window.addEventListener('click', onClick, true)")
+    expect(bar).toContain('const GIVE_UP_MS = 12_000')
+    expect(bar).toContain("url.pathname.startsWith('/api/')")
+  })
+})
+
+describe('صفحة تحلّت من شويّة ترجع فوراً', () => {
+  it('Next يحفظ الصفحة 30 ثانية في المتصفّح (كيما Next 14)', () => {
+    expect(read('next.config.mjs')).toContain('staleTimes: { dynamic: 30 },')
+  })
+})
+
+describe('أرقام القائمة مع بعضها', () => {
+  it('الإدارة: Promise.all وحدة، ولا await على رقم وحدو', () => {
+    const layout = read('app/[locale]/admin/layout.tsx')
+    expect(layout.match(/await Promise\.all\(/g)?.length).toBe(1)
+    expect(layout).not.toMatch(/await count[A-Z]|await getBell|await sb\(\)/)
+    for (const fn of ['countByStage', 'countPendingResets', 'countModelProposals', 'countPendingEstimates', 'countReportsToValidate', 'countPendingRequests', 'countPendingNeeds', 'countPendingTransports', 'countPackFollowup', 'countArticlesToDecide', 'countNewAdRequests', 'countNewProApplications', 'countPendingPrices', 'getBell']) {
+      expect(layout, fn).toContain(`${fn}(`)
+    }
+  })
+})
+
+describe('الهويّة', () => {
+  it('الـmiddleware يجدّد الكعكة بـgetClaims، والصفحة تتثبّت من الإمضاء ومن الجلسة في القاعدة', () => {
+    const mw = read('middleware.ts')
+    expect(mw).toContain('await supabase.auth.getClaims()')
+    expect(mw).not.toContain('auth.getUser()')
+    const auth = read('lib/auth.ts')
+    expect(auth).toContain('await client.auth.getClaims()')
+    expect(auth).not.toContain('auth.getUser()')
+    // جلسة خرج منها، حساب ممسوح ولّا موقوف: لا
+    expect(auth).toContain('if (!state?.alive) return null')
+    const sql = read('supabase/migrations/20270115090000_session_state.sql')
+    expect(sql).toContain('u.deleted_at is null')
+    expect(sql).toContain('(u.banned_until is null or u.banned_until <= now())')
+    expect(sql).toContain('where s.id = p_session\n          and s.user_id = p_user\n          and (s.not_after is null or s.not_after > now())')
+    expect(sql).toContain('security definer\nset search_path = \'\'')
+    expect(sql).toContain('revoke execute on all functions in schema public from public, anon, authenticated;')
+  })
+
+  it('ملفّ الشخص وأدوارو وصلاحياتو ومزوّدو ومواطنو والجلسة: رحلة وحدة', () => {
+    const auth = read('lib/auth.ts')
+    const getSession = auth.slice(auth.indexOf('export const getSession'), auth.indexOf('/** الصفحة التي يُرسَل إليها'))
+    expect(getSession.match(/await /g)?.length).toBe(3)
+    expect(getSession).toContain("sb().from('suppliers').select('id, status').eq('user_id', userId).maybeSingle(),")
+    expect(getSession).toContain("sb().from('citizens').select('id').eq('user_id', userId).maybeSingle(),")
+  })
+})
+
+describe('حافظة الواجهة العمومية', () => {
+  const CACHE = read('lib/public-cache.ts')
+
+  it('ما فيها حتّى معطى متاع شخص: لا جلسة، لا كعكة، لا سلّة', () => {
+    expect(CACHE).not.toMatch(/getSession|cookies|authClient|readBasket|getMy|citizen|getSmsSettings/)
+    expect(CACHE).toContain("const KEEP = { tags: [PUBLIC_TAG], revalidate: 300 }")
+  })
+
+  it('كلّ عملية تفرّغها: revalidatePath يجي من lib/revalidate.ts، موش من next/cache', () => {
+    const files = ['app', 'lib', 'components'].flatMap((d) => walk(d)).filter((f) => /\.tsx?$/.test(f))
+    const direct = files.filter((f) => !f.endsWith(join('lib', 'revalidate.ts')) && !f.endsWith(join('lib', 'public-cache.ts')) && /from 'next\/cache'/.test(read(f)))
+    expect(direct).toEqual([])
+    const users = files.filter((f) => read(f).includes("import { revalidatePath } from '@/lib/revalidate'"))
+    expect(users.length).toBeGreaterThan(30)
+    const wrapper = read('lib/revalidate.ts')
+    expect(wrapper).toContain('nextRevalidatePath(path, type)\n  revalidateTag(PUBLIC_TAG)')
+  })
+
+  it('الصفحات العمومية الثقيلة تقرا من الحافظة', () => {
+    const HOME = read('app/[locale]/page.tsx')
+    expect(HOME).toContain("publicModels(), publicStories(3), publicDirectory('architecte', undefined, undefined), publicMethods(), publicBanners()")
+    expect(HOME).not.toMatch(/\b(getPublishedModels|getDirectory|getBanners|getConstructionMethods)\(/)
+    expect(read('app/[locale]/choix/page.tsx')).toContain('publicChoiceCategories(), publicCatalogue(undefined, undefined), publicGovernorates()')
+    expect(read('app/[locale]/partenaires/page.tsx')).toContain('publicDirectory(undefined, undefined, undefined)')
+    expect(read('components/AdShowcase.tsx')).toContain('publicAds(), publicShowcaseProducts()')
+    expect(read('components/BannerStrip.tsx')).toContain('publicAds(), publicBanners()')
+  })
+
+  it('الإدارة وفضاءات الشريك والحريف ما تقراش من الحافظة', () => {
+    const spaces = ['app/[locale]/admin', 'app/[locale]/citoyen', 'app/[locale]/fournisseur'].flatMap((d) => walk(d))
+    expect(spaces.filter((f) => read(f).includes('@/lib/public-cache'))).toEqual([])
+  })
+})
+
+describe('الصور بالمقاس اللي تتعرض بيه', () => {
+  it('fileImage: مقاسات محدودة، والرابط اللي موش من /api/files يقعد كيما هو', async () => {
+    const { fileImage, isImageWidth, sizedFile } = await import('@/lib/file-image')
+    expect(fileImage('/api/files/partner/abc', 'thumb')).toEqual({ src: '/api/files/partner/abc?w=160' })
+    const card = fileImage('/api/files/model/abc', 'card')
+    expect(card.src).toBe('/api/files/model/abc?w=640')
+    expect(card.srcSet).toBe('/api/files/model/abc?w=320 320w, /api/files/model/abc?w=640 640w, /api/files/model/abc?w=960 960w')
+    expect(sizedFile('/api/files/offer/x?v=1', 320)).toBe('/api/files/offer/x?v=1&w=320')
+    expect(fileImage('/accueil/maison.webp', 'card')).toEqual({ src: '/accueil/maison.webp' })
+    expect(isImageWidth(640)).toBe(true)
+    expect(isImageWidth(641)).toBe(false)
+    expect(isImageWidth(5000)).toBe(false)
+  })
+
+  it('المسار يصغّر بعد نفس الفحص، الصور برك، وكان ما نجحش يرجّع الأصلية', () => {
+    const route = read('app/api/files/[kind]/[id]/route.ts')
+    expect(route).toContain('const response = await serve(context)')
+    expect(route).toContain('if (!isImageWidth(width) || response.status !== 200 || !/^image\\/(jpeg|png|webp)$/.test(type)) return response')
+    expect(route).toContain('resize({ width, withoutEnlargement: true })')
+    expect(route).toContain('return new Response(new Uint8Array(original), { headers: response.headers })')
+  })
+
+  it('حتّى <img> ما ياخو صورة من /api/files بلا مقاس', () => {
+    const files = ['app', 'components'].flatMap((d) => walk(d)).filter((f) => f.endsWith('.tsx'))
+    const raw = files.filter((f) => /<img[^>]*\ssrc=\{`\/api\/files\//.test(read(f)) || /^\s*src=\{`\/api\/files\//m.test(read(f)))
+    expect(raw).toEqual([])
+  })
+})

@@ -1,4 +1,5 @@
 import 'server-only'
+import { cache } from 'react'
 import { isProStatus } from '@/lib/pros'
 import { sb } from '@/lib/supabase'
 
@@ -30,7 +31,8 @@ export async function getProApplications(filter: { status?: string } = {}): Prom
 }
 
 /** الجديدة التي لم تُدرَس بعد: الرقم على القائمة */
-export async function countNewProApplications(): Promise<number> {
+// القائمة ولوحة القيادة تحسبوه في نفس الطلب: مرّة وحدة (السرعة، 25/11/2026)
+export const countNewProApplications = cache(async (): Promise<number> => {
   const { count } = await sb().from('pro_applications').select('id', { count: 'exact', head: true }).eq('status', 'new')
   return count ?? 0
-}
+})

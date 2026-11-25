@@ -113,7 +113,7 @@ describe('القاعدة: الأقفال فيها، لا في الواجهة و�
 
 describe('الجلسة تقرأ من النظرة، ولا تحمل صلاحية مقسَّمة', () => {
   it('مصدر واحد: user_effective_permissions', () => {
-    expect(AUTH).toContain("sb().from('user_effective_permissions').select('permission_code').eq('user_id', user.id)")
+    expect(AUTH).toContain("sb().from('user_effective_permissions').select('permission_code').eq('user_id', userId)")
     expect(AUTH).toContain('if (!RETIRED_PERMISSIONS.includes(row.permission_code)) permissions.add(row.permission_code)')
     expect(AUTH).not.toContain('role_permissions')
   })

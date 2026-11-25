@@ -42,7 +42,10 @@ export async function middleware(request: NextRequest) {
       },
     },
   })
-  await supabase.auth.getUser()
+  // السرعة (25/11/2026): هنا نجدّدو الكعكة برك. getClaims يجدّد الجلسة كي تقرب تنتهي ويتثبّت من الإمضاء
+  // بالمفتاح العمومي، بلا رحلة لخادم التوثيق. الهويّة تتثبّت من خادم التوثيق في الصفحة نفسها
+  // (getSession في lib/auth.ts، بـgetUser)، كيما قبل — هكّا نربحو رحلة على كلّ صفحة محميّة.
+  await supabase.auth.getClaims()
   return response
 }
 

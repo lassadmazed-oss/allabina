@@ -98,7 +98,7 @@ describe('كلّ زرّ يظهر لمن يحمل عمليّته', () => {
 
   it('طلب سلعة الحضيرة: الأزرار والشارة والإشعار لمن يقرّر فيه', () => {
     expect(read('app/[locale]/admin/achats/page.tsx')).toContain("canDecide={session.permissions.has('purchases.needs')}")
-    expect(read('app/[locale]/admin/layout.tsx')).toContain("has('purchases.needs') ? countPendingNeeds() : 0,")
+    expect(read('app/[locale]/admin/layout.tsx')).toContain("when(has('purchases.read') && has('purchases.needs'), () => countPendingNeeds(), 0),")
     expect(read('lib/queries.ts')).toContain("sb().from('site_needs').select('id', { count: 'exact', head: true }).eq('status', 'sent')")
     expect(SQL).toContain("perform notify_staff('purchases.needs', 'staff.site_need', jsonb_build_object('ref', new.ref), '/admin/achats#besoins');")
     // القرار يرجع لصاحب الطلب كما كان

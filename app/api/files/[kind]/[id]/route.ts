@@ -1,4 +1,6 @@
 import { getSession, type Session } from '@/lib/auth'
+import { cdnCache } from '@/lib/cdn-cache'
+import { isImageWidth } from '@/lib/file-image'
 import { isFinancialDocument } from '@/lib/citizens'
 import { extensionOf, type FileMime } from '@/lib/files'
 import { isUuid } from '@/lib/form'
@@ -47,7 +49,8 @@ function fileResponse(blob: Blob, mime: string, name: string, cache: string): Re
     'Content-Length': String(blob.size),
     // الاسم مولَّد هنا (حروف لاتينية وأرقام): لا اسم من الرافع في رأس الجواب
     'Content-Disposition': `inline; filename="${name}"`,
-    'Cache-Control': cache,
+    // العمومية تتحفظ زادة في الـCDN (lib/cdn-cache.ts)
+    'Cache-Control': cdnCache(cache),
     // المتصفّح لا يخمّن نوعاً آخر غير الذي تثبّتنا منه عند الرفع
     'X-Content-Type-Options': 'nosniff',
   }
@@ -57,7 +60,30 @@ function fileResponse(blob: Blob, mime: string, name: string, cache: string): Re
   return new Response(blob, { headers })
 }
 
-export async function GET(_request: Request, { params }: { params: Promise<{ kind: string; id: string }> }) {
+/**
+ * الصورة بالمقاس اللي تتعرض بيه (?w=…، السرعة 25/11/2026 — lib/file-image.ts): بعد نفس الفحص، نفس الحماية
+ * ونفس مدّة الحفظ؛ تولّي webp. الـCDN يحفظ كلّ مقاس وحدو، فالتصغير يصير مرّة. كان التصغير ما نجحش: الأصلية.
+ */
+export async function GET(request: Request, context: { params: Promise<{ kind: string; id: string }> }) {
+  const response = await serve(context)
+  const width = Number(new URL(request.url).searchParams.get('w'))
+  const type = response.headers.get('Content-Type') ?? ''
+  if (!isImageWidth(width) || response.status !== 200 || !/^image\/(jpeg|png|webp)$/.test(type)) return response
+  const original = Buffer.from(await response.arrayBuffer())
+  try {
+    const { default: sharp } = await import('sharp')
+    const small = await sharp(original).rotate().resize({ width, withoutEnlargement: true }).webp({ quality: 72 }).toBuffer()
+    const headers = new Headers(response.headers)
+    headers.set('Content-Type', 'image/webp')
+    headers.set('Content-Length', String(small.length))
+    headers.set('Content-Disposition', (headers.get('Content-Disposition') ?? '').replace(/\.(jpe?g|png|webp)"$/, `-${width}.webp"`))
+    return new Response(new Uint8Array(small), { headers })
+  } catch {
+    return new Response(new Uint8Array(original), { headers: response.headers })
+  }
+}
+
+async function serve({ params }: { params: Promise<{ kind: string; id: string }> }): Promise<Response> {
   const { kind, id } = await params
 
   // صورة عرض سكني (§12.1): الملفّ الوحيد الذي يُقرأ بلا جلسة — ومتى كان العرض

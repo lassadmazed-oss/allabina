@@ -4,6 +4,7 @@ import { formatQuantity } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 import type { HouseModel } from '@/lib/model-queries'
 import { coverOf } from '@/lib/models'
+import { fileImage } from '@/lib/file-image'
 
 /**
  * بطاقة نموذج مسكن: من صمّمه، صورته، مساحته، غرفه وطوابقه — في المعرض وفي الصفحة الأولى.
@@ -31,7 +32,7 @@ export default function ModelCard({ model, locale, t, row = false }: { model: Ho
       <div className={`relative overflow-hidden bg-brand-soft ${row ? 'col-start-1 row-span-2 row-start-1 min-h-28 sm:aspect-[3/2] sm:min-h-0' : 'aspect-[3/2]'}`}>
         {cover ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={`/api/files/model/${cover.id}`} alt={title} loading="lazy" className={`size-full object-cover transition duration-500 group-hover:scale-[1.03] ${row ? 'absolute inset-0 sm:static' : ''}`} />
+          <img {...fileImage(`/api/files/model/${cover.id}`, 'card', row ? '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 42vw' : undefined)} alt={title} loading="lazy" className={`size-full object-cover transition duration-500 group-hover:scale-[1.03] ${row ? 'absolute inset-0 sm:static' : ''}`} />
         ) : (
           <span className="display absolute inset-0 grid place-items-center text-3xl font-extrabold text-brand/30">{t.brand}</span>
         )}

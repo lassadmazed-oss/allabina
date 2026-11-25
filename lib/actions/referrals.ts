@@ -1,12 +1,12 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireStaff, requireSupplier } from '@/lib/auth'
 import { normalizePhone } from '@/lib/citizens'
 import { isEmailAddress, opt, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
+import { revalidatePath } from '@/lib/revalidate'
 import { REFERRAL_DAILY_LIMIT, referralProblem, referralSource } from '@/lib/opening'
 import { countReferralsToday } from '@/lib/opening-queries'
 import { SUPPLIER_CATEGORIES } from '@/lib/partners'

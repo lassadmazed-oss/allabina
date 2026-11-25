@@ -64,29 +64,35 @@ export default async function SitePage({
   if (sp.jour && isIsoDate(sp.jour)) redirect(`${page}/rapport/${sp.jour}`)
 
   const today = tunisToday()
-  const [project, phases, phaseRows, members, tasks, reports, staff] = await Promise.all([
+  // طلبات السلعة لمن يطلبها أو يسيّر الحضائر؛ والعهدة لمن يكتب خدّامتها أو مصاريفها (24/11/2026)
+  const seesNeeds = access.supply || access.all || access.validator
+  // طلبات النقلة (25/11/2026): لمن يطلبها، يسجّل مصاريفها، أو يسيّر الحضائر. «اطلب نقلة» لمن أُعطي ذلك وحده.
+  const showTransports = seesTransports(access)
+  // السلعة الجاية (25/11/2026): لمن يستلمها، يطلبها، أو يسيّر الحضائر — المزوّد والكمّيات، بلا ثمن ولا مبلغ.
+  // «سجّل الاستلام» لمن أُعطي ذلك وحده.
+  const showGoods = seesGoods(access)
+  // السرعة (25/11/2026): كلّ ما في الصفحة يتقرا مع بعضو بعد ما عرفنا شنوّا يحقّلو — كانت ثمانية رحلات متتابعة.
+  // مصاريف التقارير وحدها تستنّى التقارير (تبدا كيف يوصلو، مع الباقي).
+  const reportsRead = getReports(id, 30)
+  const [project, phases, phaseRows, members, tasks, reports, staff, costs, needs, floats, transports, orders, arrivals, units] = await Promise.all([
     getSiteProject(id),
     getPhases(),
     getPhaseRows(id),
     getMembers(id),
     getTasks(id),
-    getReports(id, 30),
+    reportsRead,
     access.team ? getSiteStaff() : Promise.resolve([]),
+    access.costs ? reportsRead.then((list) => getCosts(list.map((r) => r.id))) : Promise.resolve([]),
+    seesNeeds ? getSiteNeeds(id) : Promise.resolve([]),
+    access.costs ? getFloats(id) : Promise.resolve(new Map()),
+    showTransports ? getSiteTransports(id) : Promise.resolve([]),
+    showGoods ? getSiteOrders(id) : Promise.resolve([]),
+    showGoods ? getSiteArrivals(id) : Promise.resolve([]),
+    showGoods ? getAllUnits() : Promise.resolve([]),
   ])
   if (!project) notFound()
-  const costs = access.costs ? await getCosts(reports.map((r) => r.id)) : []
-  // طلبات السلعة لمن يطلبها أو يسيّر الحضائر؛ والعهدة لمن يكتب خدّامتها أو مصاريفها (24/11/2026)
-  const seesNeeds = access.supply || access.all || access.validator
-  const [needs, floats] = await Promise.all([seesNeeds ? getSiteNeeds(id) : Promise.resolve([]), access.costs ? getFloats(id) : Promise.resolve(new Map())])
   const myFloat = floats.get(session.userId) ?? null
-  // طلبات النقلة (25/11/2026): لمن يطلبها، يسجّل مصاريفها، أو يسيّر الحضائر. «اطلب نقلة» لمن أُعطي ذلك وحده.
-  const showTransports = seesTransports(access)
-  const transports = showTransports ? await getSiteTransports(id) : []
-  // السلعة الجاية (25/11/2026): لمن يستلمها، يطلبها، أو يسيّر الحضائر — المزوّد والكمّيات، بلا ثمن ولا مبلغ.
-  // «سجّل الاستلام» لمن أُعطي ذلك وحده.
-  const showGoods = seesGoods(access)
   const canReceive = access.receive && project.status !== 'archived'
-  const [orders, arrivals, units] = await Promise.all([showGoods ? getSiteOrders(id) : Promise.resolve([]), showGoods ? getSiteArrivals(id) : Promise.resolve([]), showGoods ? getAllUnits() : Promise.resolve([])])
   const unitName = (code: string) => {
     const u = units.find((x) => x.code === code)
     return u ? nameOf(locale, u) : code

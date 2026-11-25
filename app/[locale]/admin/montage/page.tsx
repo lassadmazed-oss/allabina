@@ -5,6 +5,7 @@ import { requireStaff } from '@/lib/auth'
 import { formatNumber } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getMontageProjects } from '@/lib/montage-queries'
+import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).montage.title }
@@ -34,7 +35,7 @@ export default async function MontagePage({ params }: { params: Promise<{ locale
               <Link href={`/${locale}/admin/montage/${p.id}`} className="group block overflow-hidden rounded-xl border border-line bg-surface transition hover:border-brand">
                 {p.cover ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={`/api/files/site/${p.cover}`} alt="" loading="lazy" decoding="async" className="aspect-[16/9] w-full bg-surface-2 object-cover" />
+                  <img {...fileImage(`/api/files/site/${p.cover}`, 'card')} alt="" loading="lazy" decoding="async" className="aspect-[16/9] w-full bg-surface-2 object-cover" />
                 ) : (
                   <span aria-hidden="true" className="flex aspect-[16/9] w-full items-center justify-center bg-brand-deep text-4xl">
                     🎬

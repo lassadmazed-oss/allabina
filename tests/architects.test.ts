@@ -196,7 +196,8 @@ describe('الصفحات', () => {
       ['app/[locale]/financement/page.tsx', "'banque'"],
     ] as const) {
       const src = read(page)
-      expect(src, page).toContain(`getDirectory({ trade: ${trade}`)
+      expect(read('lib/public-cache.ts')).toContain('getDirectory({ trade, governorate, specialty })')
+      expect(src, page).toContain(`publicDirectory(${trade}`)
       expect(src, page).not.toMatch(/from\('suppliers'\)/)
     }
   })

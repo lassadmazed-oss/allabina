@@ -8,6 +8,7 @@ import { articleAllowance } from '@/lib/choices'
 import { formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getRunningPack } from '@/lib/partner-queries'
+import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).choices.myTitle }
@@ -75,7 +76,7 @@ export default async function MyArticlesPage({
                           <span className="block h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-surface-2">
                             {covers.get(a.id) && (
                               // eslint-disable-next-line @next/next/no-img-element -- صورة صاحبها، تُقرأ من /api/files بعد فحص الجلسة
-                              <img src={`/api/files/partner/${covers.get(a.id)}`} alt="" loading="lazy" className="h-full w-full object-cover" />
+                              <img {...fileImage(`/api/files/partner/${covers.get(a.id)}`, 'card')} alt="" loading="lazy" className="h-full w-full object-cover" />
                             )}
                           </span>
                           <span>

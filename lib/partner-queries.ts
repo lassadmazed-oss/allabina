@@ -361,11 +361,19 @@ export type FollowupRow = {
  * الحسابات الموقوفة خارج المتابعة.
  */
 export async function getPackFollowup(noticeDays: number): Promise<FollowupRow[]> {
-  const [{ data: supplierData }, { data: subData }, { data: noteData }] = await Promise.all([
+  return buildFollowup(await readFollowup(), noticeDays)
+}
+
+/** القراءة وحدها — تنجم تمشي مع إعدادات الباكات في نفس الرحلة (countPackFollowup) */
+function readFollowup() {
+  return Promise.all([
     sb().from('suppliers').select('id, ref, company_name, trade, phone, status, created_at, requested_pack, pack_requested_at, requested_period').in('status', ['pending', 'active']).order('created_at', { ascending: false }).limit(1000),
     sb().from('partner_subscriptions').select('supplier_id, pack_code, status, starts_on, ends_on').limit(5000),
     sb().from('partner_followups').select('supplier_id, note, created_at').order('created_at', { ascending: false }).limit(2000),
   ])
+}
+
+function buildFollowup([{ data: supplierData }, { data: subData }, { data: noteData }]: Awaited<ReturnType<typeof readFollowup>>, noticeDays: number): FollowupRow[] {
   type Sub = { supplier_id: string; pack_code: string; status: string; starts_on: string; ends_on: string }
   const subs = new Map<string, Sub[]>()
   for (const x of (subData ?? []) as Sub[]) subs.set(x.supplier_id, [...(subs.get(x.supplier_id) ?? []), x])
@@ -434,11 +442,13 @@ export async function getRenewalState(supplierId: string): Promise<RenewalState>
 }
 
 /** كم شريكاً ينتظر الفريقَ اليوم: طلب باكاً، يقرب اشتراكه من نهايته، أو حسابه ينتظر التفعيل */
-export async function countPackFollowup(): Promise<number> {
-  const settings = await getPackSettings()
-  const rows = await getPackFollowup(settings.renewal_notice_days)
+// القائمة ولوحة القيادة تحسبوه في نفس الطلب: مرّة وحدة (السرعة، 25/11/2026)
+export const countPackFollowup = cache(async (): Promise<number> => {
+  // السرعة (25/11/2026): الإعدادات والقراءة مع بعضها — رقم القائمة يتحسب في كلّ صفحة
+  const [settings, data] = await Promise.all([getPackSettings(), readFollowup()])
+  const rows = buildFollowup(data, settings.renewal_notice_days)
   return rows.filter((r) => r.kind === 'requested' || r.kind === 'ending' || r.kind === 'pending').length
-}
+})
 
 // ───────────────────────────────────────────────── البانيير الإشهاري
 
