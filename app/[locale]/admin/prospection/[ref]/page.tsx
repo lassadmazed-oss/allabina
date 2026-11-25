@@ -505,7 +505,7 @@ export default async function ProspectCardPage({
                     <input type="hidden" name="back" value={`/${locale}/admin/prospection/${prospect.ref}#quotes`} />
                     <p className="text-sm font-semibold text-ink sm:col-span-2">{p.quotes.newTitle}</p>
                     <Field label={p.quotes.project}>
-                      <select id="ask-quote-project" name="project_id" required defaultValue="" className={inputCls}>
+                      <select id="ask-quote-project" name="project_id" required defaultValue="" className="ui-input">
                         <option value="">—</option>
                         {quoteProjects.map((x) => (
                           <option key={x.id} value={x.id}>
@@ -515,11 +515,11 @@ export default async function ProspectCardPage({
                       </select>
                     </Field>
                     <Field label={t.purchases.neededBy} optional={t.common.optional}>
-                      <input name="needed_by" type="date" dir="ltr" className={inputCls} />
+                      <input name="needed_by" type="date" dir="ltr" className="ui-input" />
                     </Field>
                     <div className="sm:col-span-2">
                       <Field label={t.purchases.reason}>
-                        <input id="ask-quote-reason" name="reason" required minLength={3} maxLength={500} defaultValue={`${p.quotes.reasonDefault} ${partner.company_name}`} className={inputCls} />
+                        <input id="ask-quote-reason" name="reason" required minLength={3} maxLength={500} defaultValue={`${p.quotes.reasonDefault} ${partner.company_name}`} className="ui-input" />
                       </Field>
                     </div>
                     <p className="text-xs text-muted sm:col-span-2">{p.quotes.newHint}</p>
