@@ -66,7 +66,11 @@ export async function countToSort(): Promise<number> {
   return count ?? 0
 }
 
-export type MediaPost = { media_id: string; network: Network; url: string; posted_at: string; posted_by: string | null }
+/**
+ * منشور على شبكة: رابط حطّو المسؤول باليد، ولّا نشرتو المنصّة مباشرة (via_api، 25/11/2026). إنستغرام يحضّر الفيديو
+ * قبل ما ينشر: «pending» بلا رابط حتّى يكمّل.
+ */
+export type MediaPost = { media_id: string; network: Network; url: string | null; posted_at: string; posted_by: string | null; via_api: boolean; status: 'pending' | 'done' }
 
 /** روابط المنشورات على الشبكات، لكلّ فيديو نهائي */
 export async function getMediaPosts(mediaIds: string[]): Promise<Map<string, MediaPost[]>> {
@@ -74,13 +78,13 @@ export async function getMediaPosts(mediaIds: string[]): Promise<Map<string, Med
   if (mediaIds.length === 0) return out
   const { data } = await sb()
     .from('media_posts')
-    .select('media_id, network, url, posted_at, users!media_posts_posted_by_fkey(full_name)')
+    .select('media_id, network, url, posted_at, via_api, status, users!media_posts_posted_by_fkey(full_name)')
     .in('media_id', mediaIds)
     .order('posted_at')
-  type PostRow = { media_id: string; network: Network; url: string; posted_at: string; users: { full_name: string } | null }
+  type PostRow = { media_id: string; network: Network; url: string | null; posted_at: string; via_api: boolean; status: 'pending' | 'done'; users: { full_name: string } | null }
   for (const p of (data ?? []) as unknown as PostRow[]) {
     const list = out.get(p.media_id) ?? []
-    list.push({ media_id: p.media_id, network: p.network, url: p.url, posted_at: p.posted_at, posted_by: p.users?.full_name ?? null })
+    list.push({ media_id: p.media_id, network: p.network, url: p.url, posted_at: p.posted_at, posted_by: p.users?.full_name ?? null, via_api: p.via_api === true, status: p.status === 'pending' ? 'pending' : 'done' })
     out.set(p.media_id, list)
   }
   return out
