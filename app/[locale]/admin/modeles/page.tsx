@@ -7,6 +7,7 @@ import { formatQuantity, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getAllModels } from '@/lib/model-queries'
 import { coverOf } from '@/lib/models'
+import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).models.adminTitle }
@@ -53,7 +54,7 @@ export default async function ModelsAdminPage({
                   <div className="aspect-[3/2] bg-brand-soft">
                     {cover && (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={`/api/files/model/${cover.id}`} alt="" loading="lazy" className="size-full object-cover" />
+                      <img {...fileImage(`/api/files/model/${cover.id}`, 'card')} alt="" loading="lazy" className="size-full object-cover" />
                     )}
                   </div>
                   <div className="flex flex-1 flex-col gap-1 p-3">

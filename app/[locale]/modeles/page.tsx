@@ -5,8 +5,9 @@ import { Empty, btnPrimary } from '@/components/ui'
 import { getSession } from '@/lib/auth'
 import { formatQuantity } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
-import { getPublishedModels } from '@/lib/model-queries'
 import { AREA_BANDS, bandOf, isAreaBand } from '@/lib/models'
+import { publicModels } from '@/lib/public-cache'
+import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).models.title }
@@ -27,7 +28,7 @@ export default async function ModelsPage({
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
-  const [session, all] = await Promise.all([getSession(), getPublishedModels()])
+  const [session, all] = await Promise.all([getSession(), publicModels()])
   const band = sp.s && isAreaBand(sp.s) ? sp.s : null
   const models = band ? all.filter((m) => bandOf(m.area_m2) === band) : all
   // أفكار الديكور: صورة الداخل من كلّ نموذج معروض، تقود إلى نموذجها
@@ -87,7 +88,7 @@ export default async function ModelsPage({
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={`/api/files/model/${image.id}`}
+                      {...fileImage(`/api/files/model/${image.id}`, 'card')}
                       alt={`${title} — ${t.models.kinds.interior}`}
                       loading="lazy"
                       className="aspect-[3/2] w-full object-cover transition duration-500 group-hover:scale-[1.03]"

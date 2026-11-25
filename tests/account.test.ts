@@ -17,9 +17,11 @@ const read = (file: string) => readFileSync(file, 'utf8')
 describe('كلمة مؤقّتة لا تفتح إلّا تبديلها', () => {
   const auth = read('lib/auth.ts')
 
-  it('الجلسة تعرف أنّ الكلمة مؤقّتة من خادم التوثيق، في كلّ طلب', () => {
-    expect(auth).toContain('mustChangePassword: user.app_metadata?.temp_password === true')
-    expect(auth).toContain('client.auth.getUser()')
+  it('الجلسة تعرف أنّ الكلمة مؤقّتة من القاعدة (auth.users)، في كلّ طلب', () => {
+    // السرعة (25/11/2026): session_state تقرا العلامة من auth.users مع ملفّ الشخص، بلا رحلة لخادم التوثيق
+    expect(auth).toContain('mustChangePassword: state.temp_password === true')
+    expect(auth).toContain("sb().rpc('session_state', { p_session: sessionId, p_user: userId })")
+    expect(read('supabase/migrations/20270115090000_session_state.sql')).toContain("coalesce(u.raw_app_meta_data -> 'temp_password' = 'true'::jsonb, false) as temp_password")
   })
 
   it('كلّ صفحة وكلّ عملية موظّف تُحوَّل إلى «حسابي» — إلّا ثلاثة مواضع', () => {

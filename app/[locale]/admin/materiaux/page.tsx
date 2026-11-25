@@ -7,6 +7,7 @@ import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { asTree, getCategories, getUnits, safeSearch } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
+import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).materials.title }
@@ -173,7 +174,7 @@ export default async function MaterialsPage({
                         {photoOf.has(m.id) ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
-                            src={`/api/files/photo/${photoOf.get(m.id)}`}
+                            {...fileImage(`/api/files/photo/${photoOf.get(m.id)}`, 'thumb')}
                             alt=""
                             loading="lazy"
                             className="size-9 shrink-0 rounded-md border border-line object-cover"

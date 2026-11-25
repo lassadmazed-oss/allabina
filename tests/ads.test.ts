@@ -70,7 +70,8 @@ describe('المساحات الإشهارية: مساحتان تبيعهما ا�
     expect(products.match(/from\('(\w+)'\)/g)).toEqual(["from('choice_catalogue')"])
     // لا شريكٌ واحد يملأ الواجهة
     expect(QUERIES).toContain('const PRODUCTS_PER_PARTNER = 3')
-    expect(SHOWCASE).toContain('getShowcaseProducts()')
+    expect(SHOWCASE).toContain('publicShowcaseProducts()')
+    expect(read('lib/public-cache.ts')).toContain("kept('showcase-products', () => getShowcaseProducts())")
     expect(SHOWCASE).toContain('`/${locale}/choix/${articleSlug(x.ref)}`')
   })
 

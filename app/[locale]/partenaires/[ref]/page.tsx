@@ -11,7 +11,7 @@ import { chooseArchitectAction } from '@/lib/actions/board'
 import { sendPartnerLeadAction } from '@/lib/actions/partners'
 import { getSession } from '@/lib/auth'
 import { chosenIds, getMyDraft } from '@/lib/board-queries'
-import { byFamily, getCatalogue, getChoiceCategories, getPartnerMeta } from '@/lib/choice-queries'
+import { byFamily } from '@/lib/choice-queries'
 import { articleSlug } from '@/lib/choices'
 import { displayPhone } from '@/lib/citizens'
 import { formatMoney, formatNumber, ltr } from '@/lib/format'
@@ -20,9 +20,10 @@ import { getPublishedModelsOf } from '@/lib/model-queries'
 import { taglineOf } from '@/lib/partner-profile'
 import { getVisiblePartner } from '@/lib/partner-queries'
 import { LOAN_YEARS, leadKindOf, partnerSlug, refFromSlug } from '@/lib/partners'
-import { getGovernorates } from '@/lib/queries'
 import { readBasket } from '@/lib/visitor-basket'
 import Turnstile from '@/components/Turnstile'
+import { publicCatalogue, publicChoiceCategories, publicGovernorates, publicPartnerMeta } from '@/lib/public-cache'
+import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; ref: string }> }) {
   const { locale, ref } = await params
@@ -60,7 +61,7 @@ export default async function PartnerPage({
   const ref = refFromSlug(slug)
   if (!ref) notFound()
 
-  const [session, partner, governorates, categories] = await Promise.all([getSession(), getVisiblePartner(ref), getGovernorates(), getChoiceCategories()])
+  const [session, partner, governorates, categories] = await Promise.all([getSession(), getVisiblePartner(ref), publicGovernorates(), publicChoiceCategories()])
   if (!partner) notFound()
   const isCitizen = session?.kind === 'citizen' && !!session.citizenId
   // الاختيار من الكاتالوج: الحريف في لوحته، والزائر في بانيه (23/11/2026). غيرهما لا يختار
@@ -68,13 +69,13 @@ export default async function PartnerPage({
   const kind = leadKindOf(partner.trade)
   const isArchitect = partner.trade === 'architecte'
   const [catalogue, designs, mine, draft] = await Promise.all([
-    getCatalogue({ supplierId: partner.supplier_id }),
+    publicCatalogue(undefined, partner.supplier_id),
     isArchitect ? getPublishedModelsOf(partner.supplier_id) : Promise.resolve([]),
     isCitizen ? chosenIds(session.citizenId as string) : session ? Promise.resolve(new Set<string>()) : readBasket().then((ids) => new Set(ids)),
     isCitizen && isArchitect ? getMyDraft(session.citizenId as string) : Promise.resolve(null),
   ])
   const articles = catalogue.slice(0, partner.max_articles)
-  const verified = (await getPartnerMeta([partner.supplier_id])).get(partner.supplier_id)?.verified ?? false
+  const verified = (await publicPartnerMeta([partner.supplier_id])).get(partner.supplier_id)?.verified ?? false
   const zoneOf = (code: string | null) => {
     const name = nameOf(locale, governorates.find((g) => g.code === code))
     return name === '—' ? '' : name
@@ -147,7 +148,7 @@ export default async function PartnerPage({
                   {cover ? (
                     <span className="relative block size-24 shrink-0 sm:size-28">
                       {/* eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور */}
-                      <img src={`/api/files/partner/${cover}`} alt="" className="size-full rounded-xl border border-line object-cover" />
+                      <img {...fileImage(`/api/files/partner/${cover}`, 'small')} alt="" className="size-full rounded-xl border border-line object-cover" />
                       {partner.logo_media_id && (
                         <span className="absolute -start-2 -bottom-2 rounded-lg border border-line bg-surface p-0.5">
                           <PartnerLogo id={partner.logo_media_id} name={partner.company_name} />
@@ -223,7 +224,7 @@ export default async function PartnerPage({
                   <li key={m.id} className="w-20 shrink-0 text-center">
                     <a href={`#photo-${m.id}`} className="block">
                       {/* eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور */}
-                      <img src={`/api/files/partner/${m.id}`} alt="" loading="lazy" className="mx-auto size-18 rounded-full border-2 border-gold object-cover p-0.5" />
+                      <img {...fileImage(`/api/files/partner/${m.id}`, 'thumb')} alt="" loading="lazy" className="mx-auto size-18 rounded-full border-2 border-gold object-cover p-0.5" />
                       <span className="mt-1 line-clamp-2 block text-[11px] leading-4 font-semibold text-ink-soft">{m.caption ?? partner.company_name}</span>
                     </a>
                   </li>
@@ -273,7 +274,7 @@ export default async function PartnerPage({
                     {partner.media.map((m) => (
                       <li key={m.id} id={`photo-${m.id}`} className="relative scroll-mt-24 overflow-hidden rounded-xl border border-line bg-surface-2">
                         {/* eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور */}
-                        <img src={`/api/files/partner/${m.id}`} alt={m.caption ?? partner.company_name} loading="lazy" className="aspect-[4/5] w-full object-cover" />
+                        <img {...fileImage(`/api/files/partner/${m.id}`, 'card')} alt={m.caption ?? partner.company_name} loading="lazy" className="aspect-[4/5] w-full object-cover" />
                         {m.caption && <p className="absolute inset-x-0 bottom-0 bg-brand-deep/75 px-2.5 py-2 text-xs leading-5 font-semibold text-white">{m.caption}</p>}
                       </li>
                     ))}
@@ -316,7 +317,7 @@ export default async function PartnerPage({
                             <span className="block aspect-square bg-surface-2">
                               {a.cover && (
                                 // eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور
-                                <img src={`/api/files/partner/${a.cover}`} alt={a.name} loading="lazy" className="h-full w-full object-cover" />
+                                <img {...fileImage(`/api/files/partner/${a.cover}`, 'card')} alt={a.name} loading="lazy" className="h-full w-full object-cover" />
                               )}
                             </span>
                             <span className="block px-2 pt-1.5 text-xs text-muted">{nameOf(locale, categories.find((c) => c.code === a.category_code))}</span>

@@ -14,6 +14,7 @@ import { formatDate, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { asTree, getCategories, getConversions, getGovernorates, getUnits, unitsFor } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
+import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).portal.productsTitle }
@@ -154,7 +155,7 @@ export default async function SupplierProductsPage({
                       {photo !== undefined && (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={`/api/files/photo/${photo}`}
+                          {...fileImage(`/api/files/photo/${photo}`, 'thumb')}
                           alt={t.materials.photoAlt}
                           loading="lazy"
                           className="size-14 shrink-0 rounded-md border border-line object-cover"

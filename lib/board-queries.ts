@@ -1,6 +1,6 @@
 import 'server-only'
 import { boardLineAmount, boardTotals, type BoardLine, type BoardSnapshot, type BoardTotals } from '@/lib/board'
-import { coversOf, getCatalogueByIds, getChoiceCategories } from '@/lib/choice-queries'
+import { getCatalogueWithCovers, getChoiceCategories } from '@/lib/choice-queries'
 import { pickMethod } from '@/lib/construction'
 import { getConstructionMethods } from '@/lib/construction-queries'
 import type { ChoiceCategory, QuantityMode } from '@/lib/choices'
@@ -55,14 +55,17 @@ const PROJECT = 'id, citizen_id, housing_type, area_m2, floors, construction_met
 const toProject = (r: BoardProject): BoardProject => ({ ...r, area_m2: Number(r.area_m2), floors: Number(r.floors) })
 
 async function build(project: BoardProject): Promise<Board> {
-  const categories = await getChoiceCategories(false)
   // ما بُعث يُعرض كما رآه الحريف يومها
   if (project.status === 'sent' && project.sent_snapshot) {
     const snap = project.sent_snapshot
+    const categories = await getChoiceCategories(false)
     return { project, lines: snap.lines, totals: snap.totals, categories, architect: snap.architect, model: snap.model, tax_mode: snap.tax_mode, method: snap.method ?? null }
   }
 
-  const [{ data: choiceData }, config, { data: architect }, { data: model }] = await Promise.all([
+  // السرعة (25/11/2026): كلّ ما ما يستنّى حتّى حاجة يتقرا مع بعضو — كانت ستّة رحلات متتابعة
+  const [categories, methods, { data: choiceData }, config, { data: architect }, { data: model }] = await Promise.all([
+    getChoiceCategories(false),
+    getConstructionMethods(),
     sb().from('client_project_choices').select('article_id, quantity, created_at').eq('project_id', project.id).order('created_at'),
     getSimulatorConfig(),
     project.architect_id
@@ -72,15 +75,15 @@ async function build(project: BoardProject): Promise<Board> {
   ])
   const choices = (choiceData ?? []) as { article_id: string; quantity: number }[]
   const ids = choices.map((c) => c.article_id)
-  const listed = await getCatalogueByIds(ids)
+  // الكاتالوج وصور القطع الكلّ في رحلة وحدة (صور اللي سُحبت من الكاتالوج معاهم)
+  const { listed, covers: goneCovers } = await getCatalogueWithCovers(ids)
   const byId = new Map(listed.map((a) => [a.article_id, a]))
 
   // قطعة لم تعد معروضة (سُحبت، أو انتهى باك صاحبها): تبقى في القائمة باسمها، بلا ثمن
   const missing = ids.filter((id) => !byId.has(id))
-  const [{ data: goneData }, goneCovers] = await Promise.all([
-    missing.length ? sb().from('partner_articles').select('id, ref, name, category_code, suppliers(ref, company_name)').in('id', missing) : Promise.resolve({ data: [] }),
-    coversOf(missing),
-  ])
+  const { data: goneData } = missing.length
+    ? await sb().from('partner_articles').select('id, ref, name, category_code, suppliers(ref, company_name)').in('id', missing)
+    : { data: [] }
   const gone = new Map(((goneData ?? []) as unknown as { id: string; ref: string; name: string; category_code: string; suppliers: { ref: string; company_name: string } | null }[]).map((g) => [g.id, g]))
   const modeOf = (code: string): QuantityMode => categories.find((c) => c.code === code)?.quantity_mode ?? 'count'
 
@@ -96,7 +99,7 @@ async function build(project: BoardProject): Promise<Board> {
   })
 
   // الطريقة المحفوظة إن كانت ما زالت مفعَّلة، وإلّا التقليدي: الأساس لا يُحسب بنسبة من خارج القاعدة
-  const chosen = pickMethod(await getConstructionMethods(), project.construction_method)
+  const chosen = pickMethod(methods, project.construction_method)
   const method = chosen ? { code: chosen.code, name_ar: chosen.name_ar, name_fr: chosen.name_fr, discount_rate: chosen.discount_rate } : null
   const totals = boardTotals(
     { housing_type: project.housing_type, area_m2: project.area_m2, floors: project.floors, work_kind: project.work_kind, space_kind: project.space_kind },

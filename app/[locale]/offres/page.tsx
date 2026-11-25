@@ -6,9 +6,10 @@ import { getSession } from '@/lib/auth'
 import { formatMoney, formatQuantity } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getFinishingLevels } from '@/lib/project-queries'
-import { getGovernorates } from '@/lib/queries'
 import { HOUSING_OFFERS_VISIBLE } from '@/lib/public-paths'
 import { sb } from '@/lib/supabase'
+import { publicGovernorates } from '@/lib/public-cache'
+import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).offers.title }
@@ -48,7 +49,7 @@ export default async function OffersPage({ params }: { params: Promise<{ locale:
       .eq('status', 'published')
       .order('sort')
       .order('published_at', { ascending: false }),
-    getGovernorates(),
+    publicGovernorates(),
     getFinishingLevels(),
   ])
   const offers = (data ?? []) as Offer[]
@@ -88,7 +89,7 @@ export default async function OffersPage({ params }: { params: Promise<{ locale:
                 <li key={o.id} className="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface">
                   {o.photo_path ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={`/api/files/offer/${o.id}?v=${encodeURIComponent(o.updated_at)}`} alt={title} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                    <img {...fileImage(`/api/files/offer/${o.id}?v=${encodeURIComponent(o.updated_at)}`, 'card')} alt={title} loading="lazy" className="aspect-[4/3] w-full object-cover" />
                   ) : (
                     <div className="grid aspect-[4/3] w-full place-items-center bg-brand-soft" aria-hidden="true">
                       <span className="display text-3xl font-extrabold text-brand/30">{t.brand}</span>

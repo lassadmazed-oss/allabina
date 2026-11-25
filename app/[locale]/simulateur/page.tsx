@@ -10,7 +10,6 @@ import { startChoicesAction } from '@/lib/actions/board'
 import { saveSimulationAction } from '@/lib/actions/citizen-portal'
 import { getSession } from '@/lib/auth'
 import { pickMethod } from '@/lib/construction'
-import { getConstructionMethods } from '@/lib/construction-queries'
 import { formatMoney, formatPercent, formatQuantity, ltr, parseDecimal } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { journeySteps } from '@/lib/journey'
@@ -20,6 +19,7 @@ import { choicesFrom, getSimulatorConfig, readyStages, runSimulation } from '@/l
 import { clientDoor } from '@/lib/sms'
 import { AMENAGEMENT_AREA, BUDGET_MAX, CLOTURE_LENGTH, SPACE_KINDS, clotureCost, isSpaceKind, isWorkKind, type WorkKind } from '@/lib/work-kinds'
 import { budgetVerdict, paymentPlan, type PayPart } from '@/lib/payment-plan'
+import { publicMethods } from '@/lib/public-cache'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).sim.title }
@@ -79,7 +79,7 @@ export default async function SimulatorPage({
   const t = getDict(locale)
   const w = t.works
   const j = t.journey
-  const [session, config, methods] = await Promise.all([getSession(), getSimulatorConfig(), getConstructionMethods()])
+  const [session, config, methods] = await Promise.all([getSession(), getSimulatorConfig(), publicMethods()])
 
   // من يدير الإعدادات يعاين قبل النشر؛ غيره لا يرى رقماً قبله
   const preview = !config.settings.published && session?.kind === 'staff' && (session.permissions.has('rates.simulator') || session.permissions.has('rates.publish'))

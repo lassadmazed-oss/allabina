@@ -65,7 +65,17 @@ export default async function ProjectBudgetPage({
   if (!isUuid(id)) notFound()
   const here = `/${locale}/admin/projets/${id}/budget`
 
-  const [{ data: project }, lots, rows, { data: versionData }, { data: revisionData }, { data: expenseData }] = await Promise.all([
+  // السرعة (25/11/2026): كلّ شيء مع بعضو؛ مبالغ المصاريف تبدا كيف توصل المصاريف — كانت ثلاث رحلات متتابعة
+  const expensesRead = Promise.resolve(
+    sb()
+      .from('actual_expenses')
+      .select('id, ref, work_category_id, kind, label, amount, expense_date, payee, payment_id, cancelled_at, cancel_reason')
+      .eq('project_id', id)
+      .order('expense_date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .limit(200)
+  )
+  const [{ data: project }, lots, rows, { data: versionData }, { data: revisionData }, { data: expenseData }, amounts, advances, floats, team] = await Promise.all([
     sb().from('projects').select('id, ref, name, status').eq('id', id).maybeSingle(),
     getLots(),
     getBudgetRows(id),
@@ -81,13 +91,12 @@ export default async function ProjectBudgetPage({
       .eq('project_budgets.project_id', id)
       .order('created_at', { ascending: false })
       .limit(50),
-    sb()
-      .from('actual_expenses')
-      .select('id, ref, work_category_id, kind, label, amount, expense_date, payee, payment_id, cancelled_at, cancel_reason')
-      .eq('project_id', id)
-      .order('expense_date', { ascending: false })
-      .order('created_at', { ascending: false })
-      .limit(200),
+    expensesRead,
+    expensesRead.then(({ data }) => getExpenseAmounts(((data ?? []) as Expense[]).map((e) => e.id))),
+    // العهدة (24/11/2026): ما سُلّم لمن يسيّر الحضيرة وما صرفه منه
+    getAdvances(id),
+    getFloats(id),
+    getMembers(id),
   ])
   if (!project) notFound()
 
@@ -100,8 +109,6 @@ export default async function ProjectBudgetPage({
   const canRevise = has('budgets.revise')
   const canExpense = has('expenses.direct')
   const canCancelMoney = has('expenses.cancel')
-  // العهدة (24/11/2026): ما سُلّم لمن يسيّر الحضيرة وما صرفه منه
-  const [advances, floats, team] = await Promise.all([getAdvances(id), getFloats(id), getMembers(id)])
 
   const lotName = (lotId: string | null) => (lotId ? nameOf(locale, lots.find((l) => l.id === lotId)) : t.budget.general)
   const sortOf = (lotId: string | null) => (lotId ? (lots.find((l) => l.id === lotId)?.sort ?? 9999) : 99999)
@@ -111,7 +118,6 @@ export default async function ProjectBudgetPage({
   const spent = expenses.filter((e) => !e.cancelled_at).reduce((sum, e) => sum + Math.round(Number(e.amount) * 1000), 0) / 1000
   // «تابلو TVA وهور TVA»: الأرقام الثلاثة كما حسبتها القاعدة
   const tax = taxTotals(rows)
-  const amounts = await getExpenseAmounts(expenses.map((e) => e.id))
 
   return (
     <>

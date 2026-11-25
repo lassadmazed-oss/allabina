@@ -11,6 +11,7 @@ import { getDict, toLocale } from '@/lib/i18n'
 import { getFinishingLevels } from '@/lib/project-queries'
 import { getGovernorates } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
+import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).offers.adminTitle }
@@ -74,7 +75,7 @@ export default async function OfferAdminPage({
       {offer.photo_path && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={`/api/files/offer/${offer.id}?v=${encodeURIComponent(offer.updated_at)}`}
+          {...fileImage(`/api/files/offer/${offer.id}?v=${encodeURIComponent(offer.updated_at)}`, 'half')}
           alt={locale === 'fr' ? offer.title_fr : offer.title_ar}
           className="mb-5 max-h-72 w-full rounded-xl border border-line object-cover"
         />

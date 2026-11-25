@@ -5,8 +5,8 @@ import { submitProApplicationAction } from '@/lib/actions/pros'
 import { getSession } from '@/lib/auth'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { ABOUT_MAX, ABOUT_MIN, CRAFTS, EXPERIENCE_MAX } from '@/lib/pros'
-import { getGovernorates } from '@/lib/queries'
 import Turnstile from '@/components/Turnstile'
+import { publicGovernorates } from '@/lib/public-cache'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = getDict(toLocale((await params).locale))
@@ -24,7 +24,7 @@ export default async function ProsPage({ params, searchParams }: { params: Promi
   const sp = await searchParams
   const t = getDict(locale)
   const p = t.pros
-  const [session, governorates] = await Promise.all([getSession(), getGovernorates()])
+  const [session, governorates] = await Promise.all([getSession(), publicGovernorates()])
   const sent = sp.envoye === '1'
 
   return (

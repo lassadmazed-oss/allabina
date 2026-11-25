@@ -1,10 +1,10 @@
 import Link from 'next/link'
 import PartnerLogo from '@/components/PartnerLogo'
-import { getShownAds } from '@/lib/ad-queries'
 import { adHref } from '@/lib/ads'
 import type { Dict, Locale } from '@/lib/i18n'
-import { getBanners } from '@/lib/partner-queries'
 import { isTrade, partnerSlug } from '@/lib/partners'
+import { publicAds, publicBanners } from '@/lib/public-cache'
+import { fileImage } from '@/lib/file-image'
 
 /**
  * الشريط الإشهاري الدوّار — «بانيير إشهاري يعرّف بيه، ديما موجود، رولون»، ثمّ «المساحة الإشهارية
@@ -18,7 +18,7 @@ import { isTrade, partnerSlug } from '@/lib/partners'
  * اسم، وصاحبه، يفصل بينها خطّ؛ وفي أوّله اسم المساحة «شركاء اللَّبنة» ثابتاً، والحافّتان تذوبان.
  */
 export default async function BannerStrip({ locale, t, invite }: { locale: Locale; t: Dict; /** لا شيء يدور بعد: دعوة «مساحتك الإشهارية هنا» */ invite: boolean }) {
-  const [ads, banners] = await Promise.all([getShownAds(), getBanners()])
+  const [ads, banners] = await Promise.all([publicAds(), publicBanners()])
   const p = t.partners
   const a = t.ads
 
@@ -50,7 +50,7 @@ export default async function BannerStrip({ locale, t, invite }: { locale: Local
           <>
             <span className="relative block h-11 w-[4.5rem] shrink-0 overflow-hidden rounded-md bg-brand-soft">
               {/* eslint-disable-next-line @next/next/no-img-element -- تُقرأ من /api/files بعد فحص أنّ الإعلان ظاهر */}
-              <img src={`/api/files/ad/${x.id}`} alt={hidden ? '' : x.title} loading="lazy" className="size-full object-cover" />
+              <img {...fileImage(`/api/files/ad/${x.id}`, 'card')} alt={hidden ? '' : x.title} loading="lazy" className="size-full object-cover" />
               {x.is_test && <span className="ad-test absolute inset-x-0 bottom-0 bg-warn text-center text-[9px] leading-[1.7] font-bold text-white">{a.testTag} · TEST</span>}
             </span>
             <span className="min-w-0">

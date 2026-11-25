@@ -8,6 +8,7 @@ import { formatDate, ltr } from '@/lib/format'
 import { todayIso } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { phoneLabel } from '@/lib/partners'
+import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).ads.adminTitle }
@@ -107,7 +108,7 @@ export default async function AdsAdminPage({ params, searchParams }: { params: P
                   <li key={x.id} className={`overflow-hidden rounded-xl border bg-surface ${shownIds.has(x.id) ? 'border-line' : 'border-line opacity-70'}`}>
                     <div className="relative aspect-[4/3] bg-brand-soft">
                       {/* eslint-disable-next-line @next/next/no-img-element -- صورة الإعلان، للفريق حتّى وهو مخفيّ */}
-                      <img src={`/api/files/ad/${x.id}`} alt={x.title} loading="lazy" className="size-full object-cover" />
+                      <img {...fileImage(`/api/files/ad/${x.id}`, 'card')} alt={x.title} loading="lazy" className="size-full object-cover" />
                       {x.is_test && <span className="absolute start-0 top-3 rounded-e-full bg-warn px-3 py-1 text-xs font-extrabold text-white">{a.testTag} · TEST</span>}
                     </div>
                     <div className="grid gap-1 p-3 text-sm">

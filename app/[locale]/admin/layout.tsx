@@ -28,6 +28,49 @@ export default async function AdminLayout({
   const has = (p: string) => !session.mustChangePassword && session.permissions.has(p)
   const base = `/${locale}/admin`
 
+  // السرعة (25/11/2026، «البلاتفورم ثقيلة»): أرقام القائمة والجرس والأدوار والعرض تُقرأ الكلّ مع بعضها،
+  // موش وحدة ورا وحدة — كانت قرابة خمسطاش رحلة للقاعدة، متتابعة، قبل كلّ صفحة.
+  const when = <T,>(ok: boolean, read: () => Promise<T>, none: T): Promise<T> => (ok ? read() : Promise.resolve(none))
+  const [
+    stages,
+    resets,
+    proposals,
+    estimatesWaiting,
+    reports,
+    requestsWaiting,
+    needsWaiting,
+    transportsWaiting,
+    followup,
+    articles,
+    adRequests,
+    pros,
+    pricesPending,
+    { data: roleRows },
+    bell,
+    { data: prefs },
+  ] = await Promise.all([
+    when(has('citizens.read'), () => countByStage(), null),
+    when(has('citizens.read') && has('citizens.access'), () => countPendingResets(), 0),
+    when(has('citizens.read') && has('citizens.models'), () => countModelProposals(), 0),
+    when(has('estimates.read') && has('estimates.validate'), () => countPendingEstimates(), 0),
+    when(has('sites.work') && has('sites.validate'), () => countReportsToValidate(), 0),
+    when(has('purchases.read') && has('purchases.validate'), () => countPendingRequests(), 0),
+    when(has('purchases.read') && has('purchases.needs'), () => countPendingNeeds(), 0),
+    when(has('purchases.read') && has('purchases.transport'), () => countPendingTransports(), 0),
+    when(has('suppliers.read'), () => countPackFollowup(), 0),
+    when(has('suppliers.read') && has('suppliers.content'), () => countArticlesToDecide(), 0),
+    when(has('suppliers.read'), () => countNewAdRequests(), 0),
+    when(has('suppliers.read'), () => countNewProApplications(), 0),
+    when(has('prices.read') && has('prices.validate'), () => countPendingPrices(), 0),
+    session.roles.length
+      ? sb().from('roles').select('name_ar, name_fr, sort').in('code', session.roles).order('sort')
+      : Promise.resolve({ data: [] as { name_ar: string; name_fr: string; sort: number }[] }),
+    // الإشعارات: الجرس والنافذة (21/11/2026)
+    session.mustChangePassword ? Promise.resolve(null) : getBell(session.userId, t, locale),
+    // «العرض» (21/11/2026): حجم الكتابة وعرض القائمة والصفحة، من حساب صاحبها
+    sb().from('users').select('display_prefs').eq('id', session.userId).maybeSingle(),
+  ])
+
   // القائمة = ما بُني + ما يحقّ لصاحب الحساب. لا رابط لصفحة غير موجودة.
   // المرحلة 3 (21/11/2026، «كلّ فونكسيون وحدها»): ستّ مجموعات بعناوينها — الحرفاء، الدراسة والديفي،
   // الإنجاز، الشركاء، الكاتالوج والأسعار، الإعدادات — وكلّ باب بإيكونته.
@@ -37,11 +80,8 @@ export default async function AdminLayout({
   const items: NavItem[] = fieldOnly || session.mustChangePassword ? [] : [{ href: base, label: t.nav.dashboard, icon: 'grid', short: t.app.short.dashboard }]
 
   // ── الحرفاء: من المطلب للجواب على العرض ──
-  if (has('citizens.read')) {
-    const stages = await countByStage()
+  if (has('citizens.read') && stages) {
     const toAct = stages.new + stages.accepted + stages.remarks
-    const resets = has('citizens.access') ? await countPendingResets() : 0
-    const proposals = has('citizens.models') ? await countModelProposals() : 0
     items.push({ href: `${base}/suivi`, label: t.nav.pipeline, badge: toAct || undefined, icon: 'kanban', short: t.app.short.pipeline, group: g.clients })
     items.push({ href: `${base}/demandes`, label: t.nav.requests, badge: stages.new || undefined, icon: 'file', short: t.app.short.requests, group: g.clients })
     items.push({ href: `${base}/reponses`, label: t.nav.offerAnswers, badge: stages.accepted + stages.remarks || undefined, icon: 'chat', group: g.clients })
@@ -51,8 +91,7 @@ export default async function AdminLayout({
 
   // ── الدراسة والديفي ──
   if (has('estimates.read')) {
-    const waiting = has('estimates.validate') ? await countPendingEstimates() : 0
-    items.push({ href: `${base}/devis`, label: t.nav.estimates, badge: waiting || undefined, icon: 'calc', group: g.study })
+    items.push({ href: `${base}/devis`, label: t.nav.estimates, badge: estimatesWaiting || undefined, icon: 'calc', group: g.study })
     items.push({ href: `${base}/postes`, label: t.nav.workItems, icon: 'bricks', group: g.study })
     items.push({ href: `${base}/tarifs`, label: t.nav.rates, icon: 'briefcase', group: g.study })
   }
@@ -62,15 +101,9 @@ export default async function AdminLayout({
   // ── الإنجاز ──
   if (has('projects.read')) items.push({ href: `${base}/projets`, label: t.nav.projects, icon: 'building', group: g.works })
   if (has('sites.work')) {
-    const reports = has('sites.validate') ? await countReportsToValidate() : 0
     items.push({ href: `${base}/chantiers`, label: t.nav.sites, badge: reports || undefined, icon: 'helmet', group: fieldOnly ? undefined : g.works })
   }
   if (has('purchases.read')) {
-    const [requestsWaiting, needsWaiting, transportsWaiting] = await Promise.all([
-      has('purchases.validate') ? countPendingRequests() : 0,
-      has('purchases.needs') ? countPendingNeeds() : 0,
-      has('purchases.transport') ? countPendingTransports() : 0,
-    ])
     const waiting = requestsWaiting + needsWaiting + transportsWaiting
     items.push({ href: `${base}/achats`, label: t.nav.purchases, badge: waiting || undefined, icon: 'basket', group: g.works })
   }
@@ -83,10 +116,6 @@ export default async function AdminLayout({
   // ── الشركاء ──
   if (has('suppliers.read')) {
     // من ينتظر اتّصالاً بخصوص باكه (طلب، نهاية قريبة، حساب ينتظر التفعيل): الرقم على القائمة
-    const followup = await countPackFollowup()
-    const articles = has('suppliers.content') ? await countArticlesToDecide() : 0
-    const adRequests = await countNewAdRequests()
-    const pros = await countNewProApplications()
     items.push({ href: `${base}/fournisseurs`, label: t.nav.suppliers, icon: 'store', group: g.partners })
     // «الباك وحدها … والفاكتيراسيون وحدها» (21/11/2026): الطلبات، الفواتير، ثمّ الأثمان
     items.push({ href: `${base}/abonnements`, label: t.nav.packRequests, badge: followup || undefined, icon: 'star', group: g.partners })
@@ -106,8 +135,7 @@ export default async function AdminLayout({
     items.push({ href: `${base}/unites`, label: t.nav.units, icon: 'tag', group: g.catalog })
   }
   if (has('prices.read')) {
-    const pending = has('prices.validate') ? await countPendingPrices() : 0
-    items.push({ href: `${base}/prix`, label: t.nav.prices, badge: pending || undefined, icon: 'coins', group: g.catalog })
+    items.push({ href: `${base}/prix`, label: t.nav.prices, badge: pricesPending || undefined, icon: 'coins', group: g.catalog })
   }
 
   // ── الإعدادات ──
@@ -120,14 +148,7 @@ export default async function AdminLayout({
   if (has('audit.read')) items.push({ href: `${base}/journal`, label: t.nav.journal, icon: 'file', group: settings })
   items.push({ href: `${base}/compte`, label: t.nav.account, icon: 'user', group: settings })
 
-  const { data: roleRows } = session.roles.length
-    ? await sb().from('roles').select('name_ar, name_fr, sort').in('code', session.roles).order('sort')
-    : { data: [] }
   const roleLabel = (roleRows ?? []).map((r) => nameOf(locale, r)).join(' · ')
-  // الإشعارات: الجرس والنافذة (21/11/2026)
-  const bell = session.mustChangePassword ? null : await getBell(session.userId, t, locale)
-  // «العرض» (21/11/2026): حجم الكتابة وعرض القائمة والصفحة، من حساب صاحبها
-  const { data: prefs } = await sb().from('users').select('display_prefs').eq('id', session.userId).maybeSingle()
   const display = cleanDisplay(prefs?.display_prefs)
 
   return (

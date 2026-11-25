@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import { after } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { revalidatePath } from 'next/cache'
+import { revalidatePath } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { checkUserCode, consumeCode, spendUserCode } from '@/lib/account-codes'
 import { isEmail } from '@/lib/email-core'

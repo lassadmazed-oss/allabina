@@ -5,10 +5,9 @@ import { Empty, Pill, btnGhost, btnGold, inputCls } from '@/components/ui'
 import { getSession } from '@/lib/auth'
 import { formatNumber } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getDesignCounts } from '@/lib/model-queries'
-import { getDirectory } from '@/lib/partner-queries'
 import { ARCHITECT_TRADES, SPECIALTIES, isSpecialty, partnerSlug } from '@/lib/partners'
-import { getGovernorates } from '@/lib/queries'
+import { publicDesignCounts, publicDirectory, publicGovernorates } from '@/lib/public-cache'
+import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = getDict(toLocale((await params).locale))
@@ -39,10 +38,10 @@ export default async function ArchitectsPage({
   const kind = sp.type === 'interieur' ? 'architecteinterieur' : 'architecte'
   // الاختصاصات (فيلات، عمارات، مصحّات…) تخصّ المعماري وحده
   const specialty = kind === 'architecte' && sp.specialite && isSpecialty(sp.specialite) ? sp.specialite : ''
-  const [session, governorates] = await Promise.all([getSession(), getGovernorates()])
+  const [session, governorates] = await Promise.all([getSession(), publicGovernorates()])
   const zone = governorates.some((g) => g.code === sp.zone) ? (sp.zone as string) : ''
-  const architects = await getDirectory({ trade: kind, specialty, governorate: zone })
-  const designs = await getDesignCounts(architects.map((x) => x.supplier_id))
+  const architects = await publicDirectory(kind, zone, specialty)
+  const designs = await publicDesignCounts(architects.map((x) => x.supplier_id))
   const path = `/${locale}/architectes`
   const href = (k: string, s: string) => {
     const q = new URLSearchParams()
@@ -133,11 +132,11 @@ export default async function ArchitectsPage({
                     <Link href={`/${locale}/partenaires/${partnerSlug(x.ref)}`} className="block aspect-[3/2] bg-brand-soft">
                       {x.cover ? (
                         // eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور
-                        <img src={`/api/files/partner/${x.cover}`} alt={x.company_name} loading="lazy" className="size-full object-cover" />
+                        <img {...fileImage(`/api/files/partner/${x.cover}`, 'card')} alt={x.company_name} loading="lazy" className="size-full object-cover" />
                       ) : (
                         summary?.cover && (
                           // eslint-disable-next-line @next/next/no-img-element -- صورة تصميم منشور له
-                          <img src={`/api/files/model/${summary.cover}`} alt={x.company_name} loading="lazy" className="size-full object-cover" />
+                          <img {...fileImage(`/api/files/model/${summary.cover}`, 'card')} alt={x.company_name} loading="lazy" className="size-full object-cover" />
                         )
                       )}
                     </Link>

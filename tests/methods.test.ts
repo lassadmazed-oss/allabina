@@ -124,7 +124,9 @@ describe('الطريقة تُقرأ من القاعدة، لا من العنوا
     const data = read('lib/simulator-data.ts')
     expect(data).toContain('const method = pickMethod(methods, raw.method)')
     expect(data).toContain('methodDiscountRate: method?.discount_rate ?? 0')
-    expect(read('lib/board-queries.ts')).toContain('pickMethod(await getConstructionMethods(), project.construction_method)')
+    // الطرق تتقرا مع الباقي في رحلة وحدة (السرعة، 25/11/2026)
+    expect(read('lib/board-queries.ts')).toContain('const chosen = pickMethod(methods, project.construction_method)')
+    expect(read('lib/board-queries.ts')).toContain('getChoiceCategories(false),\n    getConstructionMethods(),')
     expect(read('lib/actions/board.ts')).toContain("pickMethod(await getConstructionMethods(), str(form, 'construction_method'))")
     for (const page of ['app/[locale]/simulateur/page.tsx', 'app/[locale]/methodes/page.tsx', 'app/[locale]/modeles/[slug]/page.tsx', 'app/[locale]/citoyen/(espace)/projet/page.tsx']) {
       expect(read(page), page).not.toMatch(/sp\.(discount|rate|remise)/)

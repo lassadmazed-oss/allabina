@@ -10,14 +10,12 @@ import StoryCard from '@/components/StoryCard'
 import TeamWho from '@/components/TeamWho'
 import { getSession } from '@/lib/auth'
 import { COMPANY, TEAM_PHOTO } from '@/lib/company'
-import { getConstructionMethods } from '@/lib/construction-queries'
 import { formatPercent } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getPublishedModels } from '@/lib/model-queries'
-import { getBanners, getDirectory } from '@/lib/partner-queries'
 import { partnerSlug } from '@/lib/partners'
-import { getPublishedStories } from '@/lib/site-queries'
 import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
+import { publicBanners, publicDirectory, publicMethods, publicModels, publicStories } from '@/lib/public-cache'
+import { fileImage } from '@/lib/file-image'
 
 /** النماذج التي تُؤخذ صورها الداخلية أوّلاً لشريط الأفكار؛ وما نقص يُكمَّل من غيرها */
 const IDEA_SLUGS = ['maison-140-patio', 'maison-110-moderne', 'maison-120', 'maison-150-etage', 'villa-220']
@@ -65,7 +63,7 @@ function SectionHead({ title, lede, href, all, seeAll, dark = false }: { title: 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
-  const [session, models, stories, architects, methods, banners] = await Promise.all([getSession(), getPublishedModels(), getPublishedStories(3), getDirectory({ trade: 'architecte' }), getConstructionMethods(), getBanners()])
+  const [session, models, stories, architects, methods, banners] = await Promise.all([getSession(), publicModels(), publicStories(3), publicDirectory('architecte', undefined, undefined), publicMethods(), publicBanners()])
   const a = t.accueil
   // ثلاثة أمثلة متباعدة المساحة
   const picks = models.length <= 3 ? models : [models[0], models[Math.floor(models.length / 2)], models[models.length - 1]]
@@ -189,7 +187,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={`/api/files/model/${image.id}`}
+                        {...fileImage(`/api/files/model/${image.id}`, 'half')}
                         alt={`${title} — ${t.models.kinds.interior}`}
                         loading="lazy"
                         className={`aspect-[3/2] w-full object-cover transition duration-700 group-hover:scale-[1.04] ${big ? 'lg:absolute lg:inset-0 lg:aspect-auto lg:h-full' : ''}`}

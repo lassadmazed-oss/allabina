@@ -10,12 +10,13 @@ import { getSmsSettings } from '@/lib/phone-codes'
 import { readBasket } from '@/lib/visitor-basket'
 import { getSession } from '@/lib/auth'
 import { chosenIds } from '@/lib/board-queries'
-import { getCatalogue, getCatalogueArticle, getChoiceCategories, getPartnerMeta } from '@/lib/choice-queries'
+import { getCatalogueArticle, getChoiceCategories } from '@/lib/choice-queries'
 import { articleSlug, refFromArticleSlug } from '@/lib/choices'
 import { formatMoney, formatNumber } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { partnerSlug } from '@/lib/partners'
-import { getGovernorates } from '@/lib/queries'
+import { publicCatalogue, publicGovernorates, publicPartnerMeta } from '@/lib/public-cache'
+import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; ref: string }> }) {
   const { locale, ref } = await params
@@ -46,17 +47,18 @@ export default async function ArticlePage({
   const ref = refFromArticleSlug(slug)
   if (!ref) notFound()
 
-  const [session, article, categories] = await Promise.all([getSession(), getCatalogueArticle(ref), getChoiceCategories(false)])
+  // السرعة (25/11/2026): إعدادات الـSMS مع الباقي، موش بعدهم
+  const [session, article, categories, sms] = await Promise.all([getSession(), getCatalogueArticle(ref), getChoiceCategories(false), getSmsSettings()])
   if (!article) notFound()
   const isCitizen = session?.kind === 'citizen'
   // «الاختيار زادة يطلب الاسم والرقم قبل» (23/11/2026): الزائر يُقال له قبل ما يضغط
-  const needAccount = !session && (await getSmsSettings()).gate_estimate
+  const needAccount = !session && sms.gate_estimate
   const [mine, siblings, meta, governorates] = await Promise.all([
     // الحريف: لوحته. الزائر: بانيه في متصفّحه (23/11/2026). غيرهما لا يختار
     isCitizen && session.citizenId ? chosenIds(session.citizenId) : session ? Promise.resolve(new Set<string>()) : readBasket().then((ids) => new Set(ids)),
-    getCatalogue({ supplierId: article.supplier_id }),
-    getPartnerMeta([article.supplier_id]),
-    getGovernorates(),
+    publicCatalogue(undefined, article.supplier_id),
+    publicPartnerMeta([article.supplier_id]),
+    publicGovernorates(),
   ])
   const here = `/${locale}/choix/${articleSlug(article.ref)}`
   const category = categories.find((x) => x.code === article.category_code)
@@ -110,7 +112,7 @@ export default async function ArticlePage({
                   {article.media.map((m, index) => (
                     <li key={m.id} id={`photo-${index + 1}`} className="w-full shrink-0 snap-center">
                       {/* eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور */}
-                      <img src={`/api/files/partner/${m.id}`} alt={m.caption ?? article.name} loading={index === 0 ? 'eager' : 'lazy'} className="aspect-square w-full object-cover" />
+                      <img {...fileImage(`/api/files/partner/${m.id}`, 'half')} alt={m.caption ?? article.name} loading={index === 0 ? 'eager' : 'lazy'} className="aspect-square w-full object-cover" />
                     </li>
                   ))}
                 </ul>
@@ -120,7 +122,7 @@ export default async function ArticlePage({
                       <li key={m.id}>
                         <a href={`#photo-${index + 1}`} aria-label={`${k.photo} ${formatNumber(index + 1)}`} className="block size-16 overflow-hidden rounded-lg border border-line bg-surface hover:border-brand">
                           {/* eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور */}
-                          <img src={`/api/files/partner/${m.id}`} alt="" loading="lazy" className="size-full object-cover" />
+                          <img {...fileImage(`/api/files/partner/${m.id}`, 'thumb')} alt="" loading="lazy" className="size-full object-cover" />
                         </a>
                       </li>
                     ))}
@@ -224,7 +226,7 @@ export default async function ArticlePage({
                     <span className="block aspect-square bg-surface-2">
                       {a.cover && (
                         // eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور
-                        <img src={`/api/files/partner/${a.cover}`} alt={a.name} loading="lazy" className="h-full w-full object-cover" />
+                        <img {...fileImage(`/api/files/partner/${a.cover}`, 'card')} alt={a.name} loading="lazy" className="h-full w-full object-cover" />
                       )}
                     </span>
                     <span className="block px-2.5 pt-2 text-sm leading-5 font-semibold break-words text-ink">{a.name}</span>

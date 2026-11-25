@@ -8,6 +8,7 @@ import { getDict, toLocale } from '@/lib/i18n'
 import { getMyModels, type HouseModel } from '@/lib/model-queries'
 import { coverOf, designState } from '@/lib/models'
 import { sb } from '@/lib/supabase'
+import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).archi.myTitle }
@@ -63,7 +64,7 @@ export default async function MyDesignsPage({
                         <span className="block aspect-[3/2] bg-surface-2">
                           {cover && (
                             // eslint-disable-next-line @next/next/no-img-element -- صورة صاحبها، تُقرأ من /api/files بعد فحص الجلسة
-                            <img src={`/api/files/model/${cover.id}`} alt="" loading="lazy" className="size-full object-cover" />
+                            <img {...fileImage(`/api/files/model/${cover.id}`, 'card')} alt="" loading="lazy" className="size-full object-cover" />
                           )}
                         </span>
                         <span className="block p-3">

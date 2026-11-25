@@ -8,8 +8,8 @@ import { getSession } from '@/lib/auth'
 import { formatMoney, formatQuantity, parseDecimal } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { journeySteps } from '@/lib/journey'
-import { getGovernorates } from '@/lib/queries'
 import { BUDGET_MAX, PLAN_WORK_KINDS, WORK_KINDS, asksFloors, isPlanWorkKind, type PlanWorkKind, type WorkKind } from '@/lib/work-kinds'
+import { publicGovernorates } from '@/lib/public-cache'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).journey.title }
@@ -44,7 +44,7 @@ export default async function StartPage({
   const t = getDict(locale)
   const j = t.journey
   const w = t.works
-  const [session, governorates] = await Promise.all([getSession(), getGovernorates()])
+  const [session, governorates] = await Promise.all([getSession(), publicGovernorates()])
   const path = `/${locale}/commencer`
 
   const kind = isPlanWorkKind(one(sp.type)) ? (one(sp.type) as PlanWorkKind) : null

@@ -8,6 +8,7 @@ import { articleSlug, type ChoiceCategory } from '@/lib/choices'
 import { formatMoney, formatQuantity } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { partnerSlug } from '@/lib/partners'
+import { fileImage } from '@/lib/file-image'
 
 /**
  * لوحة «مشروعي» كما تُقرأ: ما لا اختيار فيه، الاختيارات صنفاً صنفاً، ثمّ المجموع.
@@ -101,7 +102,7 @@ export default function BoardView({
                         <span className="block h-14 w-14 overflow-hidden rounded-lg bg-surface-2">
                           {l.cover && (
                             // eslint-disable-next-line @next/next/no-img-element -- تُقرأ من /api/files بعد فحص الظهور
-                            <img src={`/api/files/partner/${l.cover}`} alt="" loading="lazy" className="h-full w-full object-cover" />
+                            <img {...fileImage(`/api/files/partner/${l.cover}`, 'thumb')} alt="" loading="lazy" className="h-full w-full object-cover" />
                           )}
                         </span>
                         <div className="min-w-0">

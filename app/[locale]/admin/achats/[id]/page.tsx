@@ -81,21 +81,17 @@ export default async function PurchaseRequestPage({
   if (!isUuid(id)) notFound()
   const here = `/${locale}/admin/achats/${id}`
 
-  const { data: request } = await sb()
-    .from('purchase_requests')
-    .select(
-      '*, projects(id, ref, name, governorate_code), creator:users!purchase_requests_created_by_fkey(full_name), decider:users!purchase_requests_decided_by_fkey(full_name)'
-    )
-    .eq('id', id)
-    .maybeSingle()
-  if (!request) notFound()
-  const project = request.projects as unknown as { id: string; ref: string; name: string; governorate_code: string }
-  const status = request.status as string
-  const canManage = has('purchases.request')
-  const editable = canManage && status === 'draft'
-
-  const [{ data: itemData }, { data: consultedData }, { data: supplierData }, lots, units, governorates, { data: orderData }, docs, { data: catalogueData }] =
+  // السرعة (25/11/2026): كلّ ما يلزمو المعرّف برك يتقرا مع المطلب، والباقي (اللي يلزمو المطلب ولّا أسطرو) في
+  // رحلة ثانية — كانت أربعة رحلات متتابعة.
+  const [{ data: request }, { data: itemData }, { data: consultedData }, { data: supplierData }, lots, units, governorates, { data: orderData }, docs, { data: quoteData }] =
     await Promise.all([
+      sb()
+        .from('purchase_requests')
+        .select(
+          '*, projects(id, ref, name, governorate_code), creator:users!purchase_requests_created_by_fkey(full_name), decider:users!purchase_requests_decided_by_fkey(full_name)'
+        )
+        .eq('id', id)
+        .maybeSingle(),
       sb().from('purchase_request_items').select('id, material_id, unit_code, quantity, note, materials(ref, name_ar, name_fr)').eq('request_id', id).order('created_at'),
       sb().from('purchase_request_suppliers').select('supplier_id').eq('request_id', id),
       sb().from('suppliers').select('id, ref, company_name').eq('status', 'active').order('company_name'),
@@ -104,18 +100,29 @@ export default async function PurchaseRequestPage({
       getGovernorates(),
       sb().from('purchase_orders').select('id, ref, status').eq('request_id', id).maybeSingle(),
       getProjectDocuments({ request_id: id }),
-      editable
-        ? sb().from('materials').select('ref, name_ar, name_fr').eq('status', 'validated').order('name_fr').limit(3000)
+      // ── عروض المستشارين على هذا المطلب (من فضائهم): بالأداء وشاملة التسليم
+      has('prices.read')
+        ? sb()
+            .from('supplier_quotes')
+            .select('id, ref, supplier_id, status, delivery_days, valid_until, payment_terms, note, submitted_at, supplier_quote_items(request_item_id, unit_price)')
+            .eq('request_id', id)
         : Promise.resolve({ data: [] }),
     ])
+  if (!request) notFound()
+  const project = request.projects as unknown as { id: string; ref: string; name: string; governorate_code: string }
+  const status = request.status as string
+  const canManage = has('purchases.request')
+  const editable = canManage && status === 'draft'
   const items = ((itemData ?? []) as unknown as Item[]).map((i) => ({ ...i, quantity: Number(i.quantity) }))
   const consulted = new Set(((consultedData ?? []) as { supplier_id: string }[]).map((c) => c.supplier_id))
   const suppliers = (supplierData ?? []) as { id: string; ref: string; company_name: string }[]
   const order = orderData as { id: string; ref: string; status: string } | null
-  const catalogue = (catalogueData ?? []) as { ref: string; name_ar: string; name_fr: string }[]
 
   // ── فحص الميزانية: كلفة المطلب بالمرجعي، مقابل ما بقي في اللوط
-  const [pricing, budgetRows, { data: offerData }] = await Promise.all([
+  const [{ data: catalogueData }, pricing, budgetRows, { data: offerData }] = await Promise.all([
+    editable
+      ? sb().from('materials').select('ref, name_ar, name_fr').eq('status', 'validated').order('name_fr').limit(3000)
+      : Promise.resolve({ data: [] }),
     priceRequestItems(items, project.governorate_code),
     has('budgets.read') ? getBudgetRows(project.id) : Promise.resolve([]),
     items.length
@@ -132,14 +139,7 @@ export default async function PurchaseRequestPage({
       : Promise.resolve({ data: [] }),
   ])
   const offers = (offerData ?? []) as unknown as Offer[]
-
-  // ── عروض المستشارين على هذا المطلب (من فضائهم): بالأداء وشاملة التسليم
-  const { data: quoteData } = has('prices.read')
-    ? await sb()
-        .from('supplier_quotes')
-        .select('id, ref, supplier_id, status, delivery_days, valid_until, payment_terms, note, submitted_at, supplier_quote_items(request_item_id, unit_price)')
-        .eq('request_id', id)
-    : { data: [] }
+  const catalogue = (catalogueData ?? []) as { ref: string; name_ar: string; name_fr: string }[]
   const quotes = (quoteData ?? []) as unknown as Quote[]
   const quoteRows = suppliers
     .filter((s) => consulted.has(s.id))

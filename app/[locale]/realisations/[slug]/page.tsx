@@ -12,6 +12,7 @@ import { getPhases, getPublishedStory, getStoryMedia } from '@/lib/site-queries'
 import { videoLinks } from '@/lib/site-video'
 import { byPhase } from '@/lib/sites'
 import { averageRating, stars } from '@/lib/story-media'
+import { fileImage } from '@/lib/file-image'
 
 const origin = async (): Promise<string> => {
   const h = await headers()
@@ -124,7 +125,7 @@ export default async function StoryPage({ params }: { params: Promise<{ locale: 
             </div>
             {story.cover && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={`/api/files/site/${story.cover}`} alt={title} className="aspect-[4/3] w-full rounded-2xl border border-line bg-surface-2 object-cover" />
+              <img {...fileImage(`/api/files/site/${story.cover}`, 'half')} alt={title} className="aspect-[4/3] w-full rounded-2xl border border-line bg-surface-2 object-cover" />
             )}
           </div>
         </section>
@@ -165,7 +166,7 @@ export default async function StoryPage({ params }: { params: Promise<{ locale: 
                         <figure className="overflow-hidden rounded-xl border border-line bg-surface">
                           <a href={`/api/files/site/${m.id}`} target="_blank" rel="noopener" className="block">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={`/api/files/site/${m.id}`} alt={m.caption ?? title} loading="lazy" decoding="async" className="aspect-[4/3] w-full bg-surface-2 object-cover" />
+                            <img {...fileImage(`/api/files/site/${m.id}`, 'card')} alt={m.caption ?? title} loading="lazy" decoding="async" className="aspect-[4/3] w-full bg-surface-2 object-cover" />
                           </a>
                           <figcaption className="flex flex-wrap items-baseline justify-between gap-x-3 px-3 py-2 text-xs text-muted">
                             {m.caption && <span className="text-ink-soft">{m.caption}</span>}

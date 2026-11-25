@@ -8,8 +8,9 @@ import { RETIRED_PERMISSIONS, type Permission } from '@/lib/rbac'
 /**
  * من أنا، وماذا يحقّ لي — كرّاس الشروط §10.3.
  *
- * الهويّة يشهد بها خادم التوثيق (getUser يتحقّق من الرمز عنده، لا من
- * الكعكة وحدها). والصلاحيات تُقرأ من القاعدة في كلّ طلب: دورٌ سُحب
+ * الهويّة لا تُؤخذ من الكعكة وحدها: إمضاء الرمز يتثبّت بمفتاح خادم التوثيق العمومي (getClaims)، والجلسة
+ * تتثبّت من القاعدة في كلّ طلب (session_state: ما خرجش منها، الحساب موش ممسوح ولا موقوف) — وهذا ما كان
+ * يثبّتو getUser، بلا رحلة زايدة (السرعة، 25/11/2026). والصلاحيات تُقرأ من القاعدة في كلّ طلب: دورٌ سُحب
  * ينتهي أثره فوراً، لا بعد انتهاء الجلسة.
  *
  * الصلاحيات للشخص (24/11/2026): ما تعطيه أدواره، ناقص ما نُزع منه، زائد ما زِيد له — تُقرأ من
@@ -40,17 +41,31 @@ export const STAFF_PASSWORD_MIN = 12
 
 type RoleJoin = { roles: { code: string } | null }
 
-export const getSession = cache(async (): Promise<Session | null> => {
-  const client = await authClient()
-  const { data } = await client.auth.getUser()
-  const user = data.user
-  if (!user) return null
+type SessionState = { alive: boolean; temp_password: boolean }
 
-  const [{ data: profile }, { data: roleRows }, { data: permissionRows }] = await Promise.all([
-    sb().from('users').select('id, kind, full_name, email, status').eq('id', user.id).maybeSingle(),
-    sb().from('user_roles').select('roles(code)').eq('user_id', user.id),
-    sb().from('user_effective_permissions').select('permission_code').eq('user_id', user.id),
+export const getSession = cache(async (): Promise<Session | null> => {
+  // السرعة (25/11/2026): الإمضاء يتثبّت هنا بالمفتاح العمومي (getClaims)، بلا رحلة لخادم التوثيق. اللي كان
+  // يثبّتو getUser زيادة على الإمضاء — الجلسة مازالت حيّة (ما خرجش منها، ما تسكّرتش)، الحساب موش ممسوح ولا
+  // موقوف، وعلامة الكلمة المؤقّتة كيما هي توّا — تثبّتو session_state من القاعدة، في نفس الرحلة مع ملفّو
+  // وأدوارو وصلاحياتو ومزوّدو ومواطنو. قبل كانت ثلاث رحلات متتابعة، توّا وحدة.
+  const client = await authClient()
+  const { data: verified } = await client.auth.getClaims()
+  const claims = verified?.claims
+  const userId = typeof claims?.sub === 'string' ? claims.sub : null
+  const sessionId = typeof claims?.session_id === 'string' ? claims.session_id : null
+  if (!userId || !sessionId) return null
+
+  const [{ data: stateRows }, { data: profile }, { data: roleRows }, { data: permissionRows }, { data: supplier }, { data: citizen }] = await Promise.all([
+    sb().rpc('session_state', { p_session: sessionId, p_user: userId }),
+    sb().from('users').select('id, kind, full_name, email, status').eq('id', userId).maybeSingle(),
+    sb().from('user_roles').select('roles(code)').eq('user_id', userId),
+    sb().from('user_effective_permissions').select('permission_code').eq('user_id', userId),
+    sb().from('suppliers').select('id, status').eq('user_id', userId).maybeSingle(),
+    sb().from('citizens').select('id').eq('user_id', userId).maybeSingle(),
   ])
+  const state = ((stateRows ?? []) as SessionState[])[0]
+  // جلسة خرج منها ولّا تسكّرت، حساب ممسوح ولّا موقوف: كأنّو ما دخلش
+  if (!state?.alive) return null
   if (!profile || profile.status !== 'active') return null
 
   const roles: string[] = []
@@ -63,23 +78,10 @@ export const getSession = cache(async (): Promise<Session | null> => {
     if (!RETIRED_PERMISSIONS.includes(row.permission_code)) permissions.add(row.permission_code)
   }
 
-  let supplierId: string | null = null
-  let supplierStatus: Session['supplierStatus'] = null
-  if (profile.kind === 'supplier') {
-    const { data: supplier } = await sb()
-      .from('suppliers')
-      .select('id, status')
-      .eq('user_id', user.id)
-      .maybeSingle()
-    supplierId = supplier?.id ?? null
-    supplierStatus = (supplier?.status as Session['supplierStatus']) ?? null
-  }
-
-  let citizenId: string | null = null
-  if (profile.kind === 'citizen') {
-    const { data: citizen } = await sb().from('citizens').select('id').eq('user_id', user.id).maybeSingle()
-    citizenId = citizen?.id ?? null
-  }
+  // المزوّد والمواطن يُقرآن مع الباقي، ويُحسبان كان الحساب من نوعهما برك (كيما قبل)
+  const supplierId: string | null = profile.kind === 'supplier' ? (supplier?.id ?? null) : null
+  const supplierStatus: Session['supplierStatus'] = profile.kind === 'supplier' ? ((supplier?.status as Session['supplierStatus']) ?? null) : null
+  const citizenId: string | null = profile.kind === 'citizen' ? (citizen?.id ?? null) : null
 
   return {
     userId: profile.id,
@@ -91,8 +93,8 @@ export const getSession = cache(async (): Promise<Session | null> => {
     supplierId,
     supplierStatus,
     citizenId,
-    // من خادم التوثيق في كلّ طلب: تبديل الكلمة يرفع العلامة فوراً
-    mustChangePassword: user.app_metadata?.temp_password === true,
+    // من القاعدة في كلّ طلب (auth.users): تبديل الكلمة يرفع العلامة فوراً
+    mustChangePassword: state.temp_password === true,
   }
 })
 

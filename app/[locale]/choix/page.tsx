@@ -12,14 +12,15 @@ import { readBasket } from '@/lib/visitor-basket'
 import { getSession } from '@/lib/auth'
 import { chosenIds, getMyBoard } from '@/lib/board-queries'
 import { CATALOGUE_SORTS, CATEGORY_ICONS, PAGE_SIZE, categoryCounts, filterCatalogue, listHref, sortCatalogue, toPage, toSort } from '@/lib/catalogue'
-import { brandsOf, byFamily, getCatalogue, getChoiceCategories, getPartnerMeta, type CatalogueArticle } from '@/lib/choice-queries'
+import { brandsOf, byFamily, type CatalogueArticle } from '@/lib/choice-queries'
 import { articleSlug } from '@/lib/choices'
 import { formatMoney, formatNumber, formatQuantity } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { journeySteps, sendQuery, simulatorQuery } from '@/lib/journey'
 import { readCarried } from '@/lib/journey-carry'
 import { partnerSlug, refFromSlug } from '@/lib/partners'
-import { getGovernorates } from '@/lib/queries'
+import { publicCatalogue, publicChoiceCategories, publicGovernorates, publicPartnerMeta } from '@/lib/public-cache'
+import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).choices.title }
@@ -59,9 +60,9 @@ export default async function ChoicesPage({
   const t = getDict(locale)
   const c = t.choices
   const k = t.cat
-  const [session, categories, everything, governorates] = await Promise.all([getSession(), getChoiceCategories(), getCatalogue({}), getGovernorates()])
+  const [session, categories, everything, governorates] = await Promise.all([getSession(), publicChoiceCategories(), publicCatalogue(undefined, undefined), publicGovernorates()])
   const [meta, mine] = await Promise.all([
-    getPartnerMeta(everything.map((a) => a.supplier_id)),
+    publicPartnerMeta(everything.map((a) => a.supplier_id)),
     // الحريف: لوحته. الزائر: بانيه في متصفّحه (23/11/2026). غيرهما لا يختار
     session?.kind === 'citizen' && session.citizenId ? chosenIds(session.citizenId) : session ? Promise.resolve(new Set<string>()) : readBasket().then((ids) => new Set(ids)),
   ])
@@ -148,7 +149,7 @@ export default async function ChoicesPage({
         <Link href={href} className="relative block aspect-[4/3] bg-surface-2">
           {a.cover && (
             // eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور
-            <img src={`/api/files/partner/${a.cover}`} alt={a.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+            <img {...fileImage(`/api/files/partner/${a.cover}`, 'card')} alt={a.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
           )}
           {info?.verified && <span className="absolute start-2 top-2">{verifiedBadge}</span>}
         </Link>

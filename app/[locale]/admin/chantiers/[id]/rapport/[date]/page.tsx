@@ -26,6 +26,7 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getApprovedTransports, getCostHints, getLastCrew, getMyPastEntries, getSiteWorkers } from '@/lib/site-day-queries'
 import { getCosts, getEntries, getLaborChoices, getMedia, getPhaseRows, getPhases, getReport, getSiteAccess, getSiteProject, getTaskTemplates, getTasks } from '@/lib/site-queries'
 import { COST_KINDS, PHOTOS_PER_UPLOAD, VAT_CHOICES, WEATHERS, costTotals, currentPhase, isIsoDate, nextStep, reportDateOk, stepOf, stepsFor, tunisToday } from '@/lib/sites'
+import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.reportTitle }
@@ -55,23 +56,39 @@ export default async function SiteReportPage({
 
   const site = `/${locale}/admin/chantiers/${id}`
   const page = `${site}/rapport/${date}`
-  const [project, report, phases, phaseRows] = await Promise.all([getSiteProject(id), getReport(id, date), getPhases(), getPhaseRows(id)])
+  const steps = stepsFor(access)
+  const step = stepOf(sp.step, access)
+  // السرعة (25/11/2026): كلّ ما في الصفحة يتقرا مع بعضو — كانت أربعة رحلات متتابعة بعد الصلاحيات. اللي يلزمو
+  // التقرير (أسطرو، مصاريفو، تصاويرو) يبدا كيف يوصل التقرير، مع الباقي. اللي يلزمو حالة التقرير (مسودّة، مصادَق)
+  // يتقرا من قبل ويتعرض كان الحالة تسمح (تحت).
+  const reportRead = getReport(id, date)
+  const [project, report, phases, phaseRows, entries, costs, media, labor, lots, known, lastCrew, hints, approvedAll, templatesAll, tasksAll, myPastAll] = await Promise.all([
+    getSiteProject(id),
+    reportRead,
+    getPhases(),
+    getPhaseRows(id),
+    reportRead.then((r) => (r ? getEntries([r.id]) : [])),
+    reportRead.then((r) => (r && (access.costs || access.validator) ? getCosts([r.id]) : [])),
+    reportRead.then((r) => (r ? getMedia(id, { reportId: r.id }) : [])),
+    access.pay ? getLaborChoices() : Promise.resolve([]),
+    access.validator ? getLots() : Promise.resolve([]),
+    // «حاجة معمّرة» (24/11/2026): الخدّامة من تقارير الحضيرة السابقة، والمصاريف تقترح ما كُتب من قبل
+    access.pay ? getSiteWorkers(id) : Promise.resolve([]),
+    access.pay ? getLastCrew(id, date) : Promise.resolve(null),
+    access.expenses ? getCostHints(id) : Promise.resolve({ labels: [], payees: [] }),
+    // النقلات الموافَق عليها تُسجَّل في مصاريف اليوم بضغطة (25/11/2026) — في المسودّة برك (تحت)
+    step === 'frais' && access.expenses ? getApprovedTransports(id) : Promise.resolve([]),
+    // «شنوّا عملت اليوم» بضغطة (25/11/2026): مهامّ الحضيرة المفتوحة، خدمة كلّ مرحلة، وما كتبه هو من قبل
+    step === 'jour' ? getTaskTemplates() : Promise.resolve([]),
+    step === 'jour' ? getTasks(id) : Promise.resolve([]),
+    step === 'jour' ? getMyPastEntries(id, session.userId, date) : Promise.resolve({ last: null, bodies: [] }),
+  ])
   if (!project) notFound()
   // يومٌ بلا تقرير لا يُفتح إلّا إن كان يُكتب له واحد
   if (!report && !reportDateOk(date, tunisToday(), access.all)) notFound()
 
-  const [entries, costs, media, labor, lots] = await Promise.all([
-    report ? getEntries([report.id]) : Promise.resolve([]),
-    report && (access.costs || access.validator) ? getCosts([report.id]) : Promise.resolve([]),
-    report ? getMedia(id, { reportId: report.id }) : Promise.resolve([]),
-    access.pay ? getLaborChoices() : Promise.resolve([]),
-    access.validator ? getLots() : Promise.resolve([]),
-  ])
-
   const status = report?.status ?? 'draft'
   const draft = status === 'draft'
-  const steps = stepsFor(access)
-  const step = stepOf(sp.step, access)
   const stepHref = (s: string) => `${page}?step=${s}`
   const mine = entries.find((e) => e.author_id === session.userId) ?? null
   const others = entries.filter((e) => e.author_id !== session.userId)
@@ -80,21 +97,11 @@ export default async function SiteReportPage({
   const totals = costTotals(costs)
   const phaseCode = report?.phase_code ?? currentPhase(phases, phaseRows)?.code ?? ''
   const photos = media.filter((m) => m.kind === 'photo')
-  // «حاجة معمّرة» (24/11/2026): الخدّامة من تقارير الحضيرة السابقة، والمصاريف تقترح ما كُتب من قبل
-  const [known, lastCrew, hints, approvedTransports] = await Promise.all([
-    access.pay ? getSiteWorkers(id) : Promise.resolve([]),
-    access.pay ? getLastCrew(id, date) : Promise.resolve(null),
-    access.expenses ? getCostHints(id) : Promise.resolve({ labels: [], payees: [] }),
-    // النقلات الموافَق عليها تُسجَّل في مصاريف اليوم بضغطة (25/11/2026)
-    step === 'frais' && access.expenses && draft ? getApprovedTransports(id) : Promise.resolve([]),
-  ])
-  // «شنوّا عملت اليوم» بضغطة (25/11/2026): مهامّ الحضيرة المفتوحة، خدمة كلّ مرحلة، وما كتبه هو من قبل
+  const approvedTransports = draft ? approvedAll : []
   const writing = step === 'jour' && status !== 'validated'
-  const [templates, tasks, myPast] = await Promise.all([
-    writing ? getTaskTemplates() : Promise.resolve([]),
-    writing ? getTasks(id) : Promise.resolve([]),
-    writing ? getMyPastEntries(id, session.userId, date) : Promise.resolve({ last: null, bodies: [] }),
-  ])
+  const templates = writing ? templatesAll : []
+  const tasks = writing ? tasksAll : []
+  const myPast = writing ? myPastAll : { last: null, bodies: [] }
   // من يسيّر الحضيرة يرى مهامّها المفتوحة كلّها؛ العضو يرى مهامّه وما لم يُسنَد لأحد
   const openTasks = tasks
     .filter((x) => x.status !== 'done' && (access.costs || access.tasks || x.assigned_to === session.userId || x.assigned_to === null))
@@ -448,7 +455,7 @@ export default async function SiteReportPage({
                 <li key={m.id}>
                   <a href={`/api/files/site/${m.id}`} target="_blank" rel="noopener" className="block overflow-hidden rounded-lg border border-line">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={`/api/files/site/${m.id}`} alt={m.caption ?? ''} loading="lazy" decoding="async" className="aspect-square w-full bg-surface-2 object-cover" />
+                    <img {...fileImage(`/api/files/site/${m.id}`, 'small')} alt={m.caption ?? ''} loading="lazy" decoding="async" className="aspect-square w-full bg-surface-2 object-cover" />
                   </a>
                 </li>
               ))}

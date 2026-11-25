@@ -75,10 +75,11 @@ export async function getMyModel(architectId: string, id: string): Promise<House
 }
 
 /** تصاميم بعثها معماريون وتنتظر قرار الفريق */
-export async function countModelProposals(): Promise<number> {
+// القائمة ولوحة القيادة تحسبوه في نفس الطلب: مرّة وحدة (السرعة، 25/11/2026)
+export const countModelProposals = cache(async (): Promise<number> => {
   const { count } = await sb().from('house_models').select('id', { count: 'exact', head: true }).eq('status', 'draft').not('architect_id', 'is', null).not('submitted_at', 'is', null)
   return count ?? 0
-}
+})
 
 export async function getModelById(id: string): Promise<HouseModel | null> {
   const { data } = await sb().from('house_models').select(FIELDS).eq('id', id).maybeSingle()

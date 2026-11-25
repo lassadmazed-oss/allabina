@@ -58,22 +58,24 @@ export default async function ProspectCardPage({
   const p = t.prospects
   const session = await requireStaff(locale, 'suppliers.read')
   const canManage = session.permissions.has('suppliers.followup')
-  const prospect = await getProspectByRef(decodeURIComponent(ref))
-  if (!prospect) notFound()
-
-  const [contacts, owners, governorates, candidates, partner] = await Promise.all([
-    getProspectContacts(prospect.id),
+  // السرعة (25/11/2026): اللي ما يلزموش الشريك المحتمل يبدا معاه، والباقي كيف يوصل — كانت ثلاث رحلات متتابعة
+  const prospectRead = getProspectByRef(decodeURIComponent(ref))
+  const partnerRead = prospectRead.then((p) => (p?.supplier_id ? getLinkedPartner(p.supplier_id) : null))
+  const [prospect, owners, governorates, candidates, contacts, partner, activity] = await Promise.all([
+    prospectRead,
     getProspectOwners(),
     getGovernorates(),
     getDuplicateCandidates(),
-    prospect.supplier_id ? getLinkedPartner(prospect.supplier_id) : Promise.resolve(null),
+    prospectRead.then((p) => (p ? getProspectContacts(p.id) : [])),
+    partnerRead,
+    // «نفرّقو بين شريك مفعّل وشريك نشط» (الدفعة الثالثة): جاوب على طلب سعر، ولّا تعامل مع مهمة فعلية
+    partnerRead.then(async (x) => (x ? (await getPartnerActivity([x.id])).get(x.id) : undefined)),
   ])
+  if (!prospect) notFound()
   const today = tunisToday()
   const stage = isProspectStatus(prospect.status) ? prospect.status : 'new'
   const items = partner ? activationOf(partner) : []
   const activated = isActivated(items)
-  // «نفرّقو بين شريك مفعّل وشريك نشط» (الدفعة الثالثة): جاوب على طلب سعر، ولّا تعامل مع مهمة فعلية
-  const activity = partner ? (await getPartnerActivity([partner.id])).get(partner.id) : undefined
   const reason = partner && activity ? activeReason(partner.trade, activity) : null
   const isArchitect = partner?.trade === 'architecte' || partner?.trade === 'architecteinterieur'
   const duplicates = findDuplicates({ name: prospect.company_name, phone: prospect.phone, email: prospect.email }, candidates, prospect.id).filter(

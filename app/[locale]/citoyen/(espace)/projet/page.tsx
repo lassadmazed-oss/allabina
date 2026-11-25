@@ -43,19 +43,23 @@ export default async function MyProjectPage({
   const c = t.choices
   const session = await requireCitizen(locale)
 
-  const board = await getMyBoard(session.citizenId)
+  // السرعة (25/11/2026): اللوحة والنموذج والمعماريين والطرق مع بعضهم، موش وحدة ورا وحدة
+  const [board, { data: modelRow }, everyArchitect, methods, carriedCookie] = await Promise.all([
+    getMyBoard(session.citizenId),
+    // انطلاقٌ من نموذج: معطياته تُقترح في النموذج (والحريف يؤكّدها)
+    sp.modele && isUuid(sp.modele)
+      ? sb().from('house_models').select('id, title_ar, title_fr, housing_type, area_m2, floors').eq('id', sp.modele).eq('status', 'published').maybeSingle()
+      : Promise.resolve({ data: null }),
+    getDirectory({ trade: 'architecte' }),
+    getConstructionMethods(),
+    readCarried(),
+  ])
   const draft = board?.project.status === 'draft'
   const sent = board?.project.status === 'sent'
-
-  // انطلاقٌ من نموذج: معطياته تُقترح في النموذج (والحريف يؤكّدها)
-  const { data: model } =
-    sp.modele && isUuid(sp.modele) && !sent
-      ? await sb().from('house_models').select('id, title_ar, title_fr, housing_type, area_m2, floors').eq('id', sp.modele).eq('status', 'published').maybeSingle()
-      : { data: null }
-  const architects = draft ? await getDirectory({ trade: 'architecte' }) : []
-  const methods = await getConstructionMethods()
+  const model = sent ? null : modelRow
+  const architects = draft ? everyArchitect : []
   // مسار واحد (21/11/2026): من حسب داره زائراً ثمّ عمل حسابه ولا لوحة له بعد، نموذجه يُقترح بما حمله من التقدير
-  const carried = !board && !model ? await readCarried() : null
+  const carried = !board && !model ? carriedCookie : null
   const methodCode = board?.method?.code ?? pickMethod(methods, carried?.construction_method ?? '')?.code ?? ''
 
   const house = model

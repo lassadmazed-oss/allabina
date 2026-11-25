@@ -150,10 +150,12 @@ describe('النماذج تُدار من اللوحة، والمنشور وحد�
   it('الصفحات العمومية تقرأ المنشور فقط', () => {
     const queries = read('lib/model-queries.ts')
     const published = queries.slice(queries.indexOf('export const getPublishedModels'), queries.indexOf('/** للإدارة'))
+    // الحافظة العمومية (السرعة، 25/11/2026) تقرا نفس الدالّة
+    expect(read('lib/public-cache.ts')).toContain("kept('models', () => getPublishedModels())")
     expect(published.match(/\.eq\('status', 'published'\)/g)?.length).toBe(2)
     for (const page of ['app/[locale]/modeles/page.tsx', 'app/[locale]/modeles/[slug]/page.tsx', 'app/[locale]/page.tsx']) {
       const src = read(page)
-      expect(src, page).toMatch(/getPublishedModels?\(/)
+      expect(src, page).toMatch(/getPublishedModels?\(|publicModels\(/)
       expect(src, page).not.toMatch(/getAllModels|getModelById|from\('house_models'\)/)
     }
   })

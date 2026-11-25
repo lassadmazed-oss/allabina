@@ -4,7 +4,7 @@ import StoryCard from '@/components/StoryCard'
 import { Empty, btnGold } from '@/components/ui'
 import { getSession } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
-import { getPublishedStories } from '@/lib/site-queries'
+import { publicStories } from '@/lib/public-cache'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = getDict(toLocale((await params).locale))
@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function StoriesPage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
-  const [session, stories] = await Promise.all([getSession(), getPublishedStories()])
+  const [session, stories] = await Promise.all([getSession(), publicStories(60)])
 
   return (
     <div className="min-h-dvh bg-canvas">

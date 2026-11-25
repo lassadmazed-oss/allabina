@@ -68,7 +68,8 @@ export default async function MyRequestPage({
     .maybeSingle()
   if (!request) notFound()
 
-  const [{ data: historyData }, { data: documentData }, governorates, levels, { data: simulation }, methods, { data: architect }, { data: sentBoard }] = await Promise.all([
+  // المطلب مطلبُه (فُحص أعلاه): الباقي، وعروض الأشغال معاه، في رحلة وحدة (السرعة، 25/11/2026)
+  const [{ data: historyData }, { data: documentData }, governorates, levels, { data: simulation }, methods, { data: architect }, { data: sentBoard }, offers] = await Promise.all([
     sb().from('application_history').select('id, kind, from_status, to_status, note, created_at').eq('request_id', id).order('created_at', { ascending: false }),
     sb().from('application_documents').select('id, kind, title, mime, size_bytes, created_at').eq('request_id', id).order('created_at', { ascending: false }),
     getGovernorates(),
@@ -80,6 +81,8 @@ export default async function MyRequestPage({
     getConstructionMethods(false),
     request.architect_id ? sb().from('suppliers').select('company_name').eq('id', request.architect_id).maybeSingle() : Promise.resolve({ data: null }),
     sb().from('client_projects').select('sent_snapshot').eq('request_id', id).eq('citizen_id', session.citizenId).maybeSingle(),
+    // عرض الأشغال (21/11/2026): المطلب مطلبُه، فعروضه عروضُه — الأحدث أوّلاً
+    getOffersByRequest(id),
   ])
   const history = citizenVisibleHistory((historyData ?? []) as HistoryRow[])
   const documents = (documentData ?? []) as Doc[]
@@ -95,8 +98,6 @@ export default async function MyRequestPage({
   // أوّل ما يوصل: «وصلنا مطلبك» برقمه وملخّصه في أعلى الشاشة — والرسالة العابرة لا تتكرّر فوقها
   const fresh = status === 'new'
   const flashOk = fresh && (sp.ok === 'request_deposited' || sp.ok === 'project_sent') ? undefined : sp.ok
-  // عرض الأشغال (21/11/2026): المطلب مطلبُه (فُحص أعلاه)، فعروضه عروضُه — الأحدث أوّلاً
-  const offers = await getOffersByRequest(id)
   const latest = offers[0] ?? null
   const offerPage = (offerId: string) => `/${locale}/citoyen/demandes/${id}/offre/${offerId}`
   const offerKinds = OFFER_HISTORY_KINDS as readonly string[]

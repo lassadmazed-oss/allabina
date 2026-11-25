@@ -6,6 +6,7 @@ import { requireStaff } from '@/lib/auth'
 import { coversOf, getArticlesToDecide, getChoiceCategories } from '@/lib/choice-queries'
 import { formatDate, formatMoney, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).choices.adminTitle }
@@ -62,7 +63,7 @@ export default async function ChoicesAdminPage({
                   <span className="block h-20 w-20 overflow-hidden rounded-lg bg-surface-2">
                     {covers.get(a.id) && (
                       // eslint-disable-next-line @next/next/no-img-element -- تُقرأ من /api/files بعد فحص صلاحية الموظّف
-                      <img src={`/api/files/partner/${covers.get(a.id)}`} alt="" loading="lazy" className="h-full w-full object-cover" />
+                      <img {...fileImage(`/api/files/partner/${covers.get(a.id)}`, 'small')} alt="" loading="lazy" className="h-full w-full object-cover" />
                     )}
                   </span>
                   <div className="min-w-0">

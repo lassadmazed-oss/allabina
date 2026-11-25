@@ -1,7 +1,7 @@
 'use server'
 
 import { after } from 'next/server'
-import { revalidatePath } from 'next/cache'
+import { revalidatePath } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { AD_REQUESTS_PER_DAY, cleanAdLink, isAdRequestStatus, isAdSpace } from '@/lib/ads'
 import { audit } from '@/lib/audit'

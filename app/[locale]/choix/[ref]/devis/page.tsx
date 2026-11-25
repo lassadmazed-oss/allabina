@@ -12,6 +12,7 @@ import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
 import { sb } from '@/lib/supabase'
 import Turnstile from '@/components/Turnstile'
+import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).cat.quote }
@@ -52,7 +53,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
       <span className="block size-20 shrink-0 overflow-hidden rounded-xl bg-surface-2">
         {article.cover && (
           // eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور
-          <img src={`/api/files/partner/${article.cover}`} alt={article.name} className="size-full object-cover" />
+          <img {...fileImage(`/api/files/partner/${article.cover}`, 'thumb')} alt={article.name} className="size-full object-cover" />
         )}
       </span>
       <div className="min-w-0">
