@@ -422,6 +422,11 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       saveFinalVideoAction: "requireStaff(locale, 'media.publish')",
       savePostAction: "requireStaff(locale, 'media.publish')",
       removePostAction: "requireStaff(locale, 'media.publish')",
+      // الربط مع Meta (25/11/2026): النشر المباشر على فيسبوك وإنستغرام، وفكّ الربط — محروس في tests/meta.test.ts
+      publishFacebookAction: "requireStaff(locale, 'media.publish')",
+      publishInstagramAction: "requireStaff(locale, 'media.publish')",
+      finishInstagramAction: "requireStaff(locale, 'media.publish')",
+      disconnectMetaAction: "requireStaff(locale, 'media.publish')",
     }
     const seen: string[] = []
     for (const f of files.filter((p) => p.replace(/\\/g, '/').startsWith('lib/actions/'))) {
