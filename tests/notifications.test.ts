@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
@@ -212,5 +212,30 @@ describe('قرارات 21/11/2026 بعد المراجعة', () => {
     expect(sql).toContain('update packs set shows_phone = true where not shows_phone;')
     expect(sql).toContain('alter table packs alter column shows_phone set default true;')
     expect(read('app/[locale]/admin/packs/page.tsx')).toContain("['shows_phone', p.showsPhone, true],")
+  })
+})
+
+describe('رابط «تقرير ورشة يستنّى المصادقة» (25/11/2026: كان يحلّ صفحة 404)', () => {
+  const FIX = read('supabase/migrations/20270111090000_lien_rapport.sql')
+  const LINK = "'/admin/chantiers/' || new.project_id || '/rapport/' || to_char(new.report_date, 'YYYY-MM-DD') || '?step=envoi'"
+
+  it('الرابط بالتاريخ، كيما الصفحة /rapport/[date] — موش برقم التقرير', () => {
+    expect(existsSync('app/[locale]/admin/chantiers/[id]/rapport/[date]/page.tsx')).toBe(true)
+    expect(read('app/[locale]/admin/chantiers/[id]/rapport/[date]/page.tsx')).toContain('if (!isUuid(id) || !isIsoDate(date)) notFound()')
+    expect(FIX).toContain('create or replace function on_report_submitted()')
+    expect(FIX).toContain(LINK)
+    expect(FIX).not.toContain("'/rapport/' || new.id")
+  })
+
+  it('آخر تعريف للدالّة هو المصلَّح', () => {
+    const files = readdirSync('supabase/migrations').filter((f) => f.endsWith('.sql')).sort()
+    const last = files.filter((f) => read(`supabase/migrations/${f}`).includes('function on_report_submitted()')).pop()
+    expect(last).toBe('20270111090000_lien_rapport.sql')
+  })
+
+  it('الإشعارات اللي تبعثت قبل تتصلّح، نفس التقرير', () => {
+    expect(FIX).toContain("where n.kind = 'staff.report_submitted'")
+    expect(FIX).toContain("and n.link = '/admin/chantiers/' || r.project_id || '/rapport/' || r.id;")
+    expect(FIX).toContain("set link = '/admin/chantiers/' || r.project_id || '/rapport/' || to_char(r.report_date, 'YYYY-MM-DD') || '?step=envoi'")
   })
 })
