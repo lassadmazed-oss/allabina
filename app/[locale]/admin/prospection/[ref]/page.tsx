@@ -30,6 +30,7 @@ import {
   whatsappNumber,
 } from '@/lib/prospects'
 import { getPartnerActivity } from '@/lib/mission-queries'
+import { getReferrer } from '@/lib/opening-queries'
 import { activeReason } from '@/lib/missions'
 import { getGovernorates } from '@/lib/queries'
 import { tunisToday } from '@/lib/sites'
@@ -68,6 +69,7 @@ export default async function ProspectCardPage({
     getDuplicateCandidates(),
     prospect.supplier_id ? getLinkedPartner(prospect.supplier_id) : Promise.resolve(null),
   ])
+  const referrer = prospect.referred_by ? await getReferrer(prospect.referred_by) : null
   const today = tunisToday()
   const stage = isProspectStatus(prospect.status) ? prospect.status : 'new'
   const items = partner ? activationOf(partner) : []
@@ -136,6 +138,16 @@ export default async function ProspectCardPage({
           </>
         )}
       </div>
+
+      {referrer && (
+        <p id="prospect-referrer" className="mb-4 rounded-lg border border-brand/20 bg-brand-soft px-4 py-2.5 text-sm text-brand">
+          {p.referral.from}{' '}
+          <Link href={`/${locale}/admin/fournisseurs/${referrer.id}`} className="font-semibold underline underline-offset-4">
+            <bdi>{referrer.company_name}</bdi>
+          </Link>{' '}
+          <span className="num text-xs">{ltr(referrer.ref)}</span>
+        </p>
+      )}
 
       {duplicates.length > 0 && (
         <div id="prospect-duplicates" className="mb-4">

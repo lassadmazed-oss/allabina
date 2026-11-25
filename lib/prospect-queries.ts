@@ -38,10 +38,12 @@ export type Prospect = {
   // الدعوة (الدفعة الثانية، 25/11/2026)
   invite_token: string | null
   invited_at: string | null
+  // الإحالة (الدفعة الرابعة، 25/11/2026): الشريك اللي عرّفنا بيها
+  referred_by: string | null
 }
 
 const COLUMNS =
-  'id, ref, company_name, trade, speciality, address, website, phone, market_note, source_contact, source, status, note, updated_at, contact_name, contact_role, email, governorate_code, coverage, owner_id, last_contact_at, next_step, next_step_on, postponed_until, refusal_reason, supplier_id, stage_changed_at, created_at, invite_token, invited_at'
+  'id, ref, company_name, trade, speciality, address, website, phone, market_note, source_contact, source, status, note, updated_at, contact_name, contact_role, email, governorate_code, coverage, owner_id, last_contact_at, next_step, next_step_on, postponed_until, refusal_reason, supplier_id, stage_changed_at, created_at, invite_token, invited_at, referred_by'
 
 /**
  * القائمة كلّها بترتيب الإضافة: بضع مئات (الهدف ألفين جهة مؤهّلة)، فالصفحة تبوّبها وتعدّ الأبواب والمراحل منها
