@@ -793,6 +793,87 @@ export async function sendSiteNeedAction(form: FormData): Promise<void> {
   redirect(`${withFlash(site, 'ok', 'need_sent')}#besoins`)
 }
 
+// ───────────────────────────────────────────────── طلب النقلة (25/11/2026)
+
+const MAX_PRICE = 10_000_000
+
+/**
+ * «النقلة كطلب وحدها» (25/11/2026)، وقبلها «يطلب نقلة وتسجيل مصروف» (24/11/2026): شنوّا يتنقل، من وين، لوين
+ * (معمَّر بعنوان الحضيرة)، وقتاش، والناقل والسوم إن عرفهما. تُبعث لمن يقرّر في النقلة (lib/actions/site-money.ts).
+ */
+export async function sendSiteTransportAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireStaff(locale, 'sites.transport')
+  const projectId = str(form, 'project_id')
+  await gate(session, locale, projectId)
+  const site = `${base(locale)}/${projectId}`
+  const page = `${site}/transport`
+
+  const load = str(form, 'load')
+  const pickup = str(form, 'pickup')
+  if (load.length < 3) redirect(withFlash(page, 'err', 'transport_load'))
+  if (pickup.length < 2) redirect(withFlash(page, 'err', 'transport_pickup'))
+  const neededOn = str(form, 'needed_on')
+  if (neededOn && !isIsoDate(neededOn)) redirect(withFlash(page, 'err', 'date_bad'))
+  const carrier = str(form, 'carrier').replace(/\s+/g, ' ')
+  if (carrier && (carrier.length < 2 || carrier.length > 80)) redirect(withFlash(page, 'err', 'transport_carrier'))
+  const priceRaw = str(form, 'price')
+  const price = priceRaw ? parseDecimal(priceRaw) : null
+  if (priceRaw && (price === null || price < 0 || price > MAX_PRICE)) redirect(withFlash(page, 'err', 'amount_invalid'))
+  const { data: project } = await sb().from('projects').select('status').eq('id', projectId).maybeSingle()
+  if (!project || project.status === 'archived') redirect(withFlash(site, 'err', 'site_closed'))
+
+  const { data, error } = await sb()
+    .from('site_transports')
+    .insert({
+      project_id: projectId,
+      load: load.slice(0, 600),
+      pickup: pickup.slice(0, 300),
+      dropoff: opt(form, 'dropoff')?.slice(0, 300) ?? null,
+      needed_on: neededOn || null,
+      carrier: carrier || null,
+      price,
+      requested_by: session.userId,
+    })
+    .select('id, ref')
+    .single()
+  if (error || !data) redirect(withFlash(page, 'err', 'generic'))
+
+  await audit(session, 'site.transport_send', 'project', projectId, { after: { ref: data.ref, needed_on: neededOn || null, carrier: carrier || null, price } })
+  revalidatePath(site)
+  redirect(`${withFlash(site, 'ok', 'transport_sent')}#transports`)
+}
+
+/**
+ * نقلة موافَق عليها ← سطر «نقل» في مصاريف اليوم بضغطة (25/11/2026): الناقل والمبلغ المدفوع، معمَّر بالسوم
+ * المتّفق عليه. القاعدة تكتب السطر وتعلّم النقلة «تمّت» في معاملة واحدة (record_site_transport): النقلة لهذه
+ * الحضيرة، موافَق عليها، والتقرير مسودّة.
+ */
+export async function recordTransportCostAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireStaff(locale, 'sites.work')
+  const projectId = str(form, 'project_id')
+  const date = str(form, 'date')
+  const { report, page } = await costsGate(session, locale, projectId, date, 'frais')
+
+  const id = str(form, 'transport_id')
+  if (!isUuid(id)) redirect(withFlash(page, 'err', 'not_found'))
+  const raw = str(form, 'amount')
+  const amount = raw === '' ? null : amountOf(raw)
+  if (amount === null || amount > MAX_PRICE) redirect(withFlash(page, 'err', 'amount_invalid'))
+
+  const { data, error } = await sb().rpc('record_site_transport', { p_transport: id, p_report: report.id, p_amount: amount, p_actor: session.userId })
+  if (error) {
+    const m = error.message
+    redirect(withFlash(page, 'err', m.includes('not approved') ? 'transport_state' : m.includes('not for this site') || m.includes('not found') ? 'not_found' : m.includes('report locked') ? 'report_locked' : 'generic'))
+  }
+
+  await audit(session, 'site.transport_cost', 'project', projectId, { after: { transport_id: id, cost_id: String(data), amount, date } })
+  revalidatePath(reportPage(locale, projectId, date))
+  revalidatePath(`${base(locale)}/${projectId}`)
+  redirect(withFlash(page, 'ok', 'transport_recorded'))
+}
+
 // ───────────────────────────────────────────────── استلام السلعة من الحضيرة (25/11/2026)
 
 const receptionPage = (locale: Locale, projectId: string, orderId: string): string => `${base(locale)}/${projectId}/reception/${orderId}`

@@ -2,11 +2,11 @@ import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import WorkerAdd from '@/components/WorkerAdd'
 import { Banner, Card, Empty, Field, Pill, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls, type Tone } from '@/components/ui'
-import { addReportWorkerAction, copyLastCrewAction, removeReportCostAction } from '@/lib/actions/sites'
-import { addSiteAdvanceAction, cancelSiteAdvanceAction, decideSiteNeedAction } from '@/lib/actions/site-money'
+import { addReportWorkerAction, copyLastCrewAction, recordTransportCostAction, removeReportCostAction } from '@/lib/actions/sites'
+import { addSiteAdvanceAction, cancelSiteAdvanceAction, decideSiteNeedAction, decideSiteTransportAction } from '@/lib/actions/site-money'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
-import type { Advance, SiteNeed } from '@/lib/site-day-queries'
+import type { Advance, SiteNeed, SiteTransport } from '@/lib/site-day-queries'
 import type { Cost, LaborChoice } from '@/lib/site-queries'
 import { ADVANCE_METHODS, workerKey, type FloatState, type KnownWorker, type WorkerLine } from '@/lib/sites'
 
@@ -280,6 +280,179 @@ export function PendingNeedsCard({ needs, canDecide, locale, t }: { needs: SiteN
         )}
       </div>
     </Card>
+  )
+}
+
+// ───────────────────────────────────────────────── طلب النقلة (25/11/2026)
+
+const TRANSPORT_TONE: Record<string, Tone> = { sent: 'amber', approved: 'green', refused: 'red', done: 'blue' }
+
+/** المبلغ كما يُكتب في خانة: بالفاصلة، بلا أصفار زائدة */
+const asField = (value: number): string => String(value).replace('.', ',')
+
+function TransportItem({ transport: x, locale, t, withSite = false, children }: { transport: SiteTransport; locale: Locale; t: Dict; withSite?: boolean; children?: React.ReactNode }) {
+  const n = t.chantier.transports
+  return (
+    <li className="grid gap-2 rounded-lg border border-line p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs text-muted">
+          {ltr(x.ref)} · {formatDate(x.created_at)} · {n.by} {x.requester}
+        </span>
+        <Pill tone={TRANSPORT_TONE[x.status] ?? 'gray'}>{n.status[x.status]}</Pill>
+      </div>
+      {withSite && x.project && (
+        <Link href={`/${locale}/admin/chantiers/${x.project_id}`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
+          <span className="num me-2 text-xs font-normal text-muted">{ltr(x.project.ref)}</span>
+          {x.project.name}
+        </Link>
+      )}
+      <p className="text-sm leading-7 whitespace-pre-line text-ink">{x.load}</p>
+      <dl className="grid gap-x-6 gap-y-1 text-xs text-muted sm:grid-cols-2">
+        <div>
+          <dt className="inline font-semibold">{n.pickup} </dt>
+          <dd className="inline">{x.pickup}</dd>
+        </div>
+        {x.dropoff && (
+          <div>
+            <dt className="inline font-semibold">{n.dropoff} </dt>
+            <dd className="inline">{x.dropoff}</dd>
+          </div>
+        )}
+        {x.needed_on && (
+          <div>
+            <dt className="inline font-semibold">{n.neededOn} </dt>
+            <dd className="inline">{formatDate(x.needed_on)}</dd>
+          </div>
+        )}
+        <div>
+          <dt className="inline font-semibold">{n.carrier}: </dt>
+          <dd className="inline">{x.carrier ?? n.anyCarrier}</dd>
+        </div>
+        {x.price !== null && (
+          <div className="sm:col-span-2">
+            <dt className="inline font-semibold">{n.price}: </dt>
+            <dd className="num inline font-semibold text-ink">{formatMoney(x.price, locale)}</dd>
+            <dd>
+              <AmountWords amount={x.price} locale={locale} />
+            </dd>
+          </div>
+        )}
+      </dl>
+      {x.decision_note && <p className="rounded-md border border-warn/25 bg-warn-soft px-3 py-2 text-sm text-warn">{x.decision_note}</p>}
+      {children}
+    </li>
+  )
+}
+
+/** في صفحة الحضيرة: طلبات النقلة، وزرّ «اطلب نقلة» لمن أُعطي ذلك (يفتح شاشته) */
+export function SiteTransportsCard({ transports, canAsk, askHref, locale, t }: { transports: SiteTransport[]; canAsk: boolean; askHref: string; locale: Locale; t: Dict }) {
+  const n = t.chantier.transports
+  return (
+    <Card title={n.title} className="mt-5">
+      <div id="transports" className="scroll-mt-4">
+        {canAsk && (
+          <div className="mb-4">
+            <Link id="transport-ask" href={askHref} className={`${btnPrimary} ${big}`}>
+              {n.ask}
+            </Link>
+          </div>
+        )}
+        {transports.length === 0 ? (
+          <Empty>{n.none}</Empty>
+        ) : (
+          <ul className="grid gap-2">
+            {transports.map((x) => (
+              <TransportItem key={x.id} transport={x} locale={locale} t={t}>
+                {canAsk && (
+                  <div>
+                    <Link href={`${askHref}?again=${x.id}`} className={`${btnGhost} ${btnSmall}`}>
+                      {n.again}
+                    </Link>
+                  </div>
+                )}
+              </TransportItem>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Card>
+  )
+}
+
+/** في «الشراءات»: طلبات النقلة التي تنتظر القرار من كلّ الحضائر. يوافق أو يرفض (بسبب) من يقرّر في النقلة. */
+export function PendingTransportsCard({ transports, canDecide, locale, t }: { transports: SiteTransport[]; canDecide: boolean; locale: Locale; t: Dict }) {
+  const n = t.chantier.transports
+  return (
+    <Card title={n.pendingTitle} hint={n.pendingHint} className="mb-4">
+      <div id="transports" className="scroll-mt-4">
+        {transports.length === 0 ? (
+          <Empty>{n.noPending}</Empty>
+        ) : (
+          <ul className="grid gap-2">
+            {transports.map((x) => (
+              <TransportItem key={x.id} transport={x} locale={locale} t={t} withSite>
+                {canDecide && (
+                  <div className="grid gap-2 border-t border-line pt-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-end">
+                    <form action={decideSiteTransportAction}>
+                      <input type="hidden" name="locale" value={locale} />
+                      <input type="hidden" name="transport_id" value={x.id} />
+                      <input type="hidden" name="to" value="approved" />
+                      <button type="submit" className={`${btnGold} min-h-11`}>
+                        {n.approve}
+                      </button>
+                    </form>
+                    <form action={decideSiteTransportAction} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+                      <input type="hidden" name="locale" value={locale} />
+                      <input type="hidden" name="transport_id" value={x.id} />
+                      <input type="hidden" name="to" value="refused" />
+                      <Field label={n.refuseNote}>
+                        <input name="note" required minLength={3} maxLength={400} aria-label={`${n.refuseNote} — ${x.ref}`} className={inputCls} />
+                      </Field>
+                      <button type="submit" className={btnDanger}>
+                        {n.refuse}
+                      </button>
+                    </form>
+                  </div>
+                )}
+              </TransportItem>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Card>
+  )
+}
+
+/**
+ * تقرير اليوم، خطوة «مصاريف أخرى»: النقلات الموافَق عليها ولم تُسجَّل. ضغطة تكتب سطر «نقل» بالناقل والمبلغ
+ * (معمَّر بالسوم المتّفق عليه، ويُبدَّل كان خلّص غيرو).
+ */
+export function TransportCostsBox({ transports, hidden, locale, t }: { transports: SiteTransport[]; hidden: React.ReactNode; locale: Locale; t: Dict }) {
+  const n = t.chantier.transports
+  if (transports.length === 0) return null
+  return (
+    <div id="transport-costs" className="mb-4 grid gap-3 rounded-lg border border-gold/30 bg-gold-soft/40 p-3">
+      <div>
+        <h3 className="text-sm font-bold text-brand">{n.costTitle}</h3>
+        <p className="mt-0.5 text-xs leading-5 text-muted">{n.costHint}</p>
+      </div>
+      <ul className="grid gap-2">
+        {transports.map((x) => (
+          <TransportItem key={x.id} transport={x} locale={locale} t={t}>
+            <form action={recordTransportCostAction} className="grid gap-2 border-t border-line pt-2 sm:grid-cols-[12rem_auto] sm:items-end">
+              {hidden}
+              <input type="hidden" name="transport_id" value={x.id} />
+              <Field label={n.paid}>
+                <input id={`tr-amount-${x.id}`} name="amount" required inputMode="decimal" dir="ltr" defaultValue={x.price === null ? '' : asField(x.price)} className={`${inputCls} num min-h-11`} />
+              </Field>
+              <button type="submit" className={`${btnPrimary} min-h-11`}>
+                {n.record}
+              </button>
+            </form>
+          </TransportItem>
+        ))}
+      </ul>
+    </div>
   )
 }
 

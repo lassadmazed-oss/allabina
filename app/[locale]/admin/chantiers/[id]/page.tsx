@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { ProgressBar, ReportStatusPill, TaskStatusPill, dayLabel } from '@/components/site'
 import { StoryMissionLanding } from '@/components/StoryTeam'
-import { MyFloatCard, SiteNeedsCard } from '@/components/SiteDay'
+import { MyFloatCard, SiteNeedsCard, SiteTransportsCard } from '@/components/SiteDay'
 import { IncomingGoodsCard } from '@/components/SiteReception'
 import { ProjectStatusPill } from '@/components/status'
 import { Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
@@ -22,9 +22,9 @@ import { formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getAllUnits } from '@/lib/queries'
-import { getFloats, getSiteArrivals, getSiteNeeds, getSiteOrders } from '@/lib/site-day-queries'
+import { getFloats, getSiteArrivals, getSiteNeeds, getSiteOrders, getSiteTransports } from '@/lib/site-day-queries'
 import { getCosts, getMembers, getPhaseRows, getPhases, getReports, getSiteAccess, getSiteProject, getSiteStaff, getStoryMission, getTasks, type Task } from '@/lib/site-queries'
-import { costTotals, currentPhase, defaultSiteRole, isIsoDate, isLate, overallProgress, seesGoods, SITE_ROLES, tunisToday } from '@/lib/sites'
+import { costTotals, currentPhase, defaultSiteRole, isIsoDate, isLate, overallProgress, seesGoods, seesTransports, SITE_ROLES, tunisToday } from '@/lib/sites'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.title }
@@ -79,6 +79,9 @@ export default async function SitePage({
   const seesNeeds = access.supply || access.all || access.validator
   const [needs, floats] = await Promise.all([seesNeeds ? getSiteNeeds(id) : Promise.resolve([]), access.costs ? getFloats(id) : Promise.resolve(new Map())])
   const myFloat = floats.get(session.userId) ?? null
+  // طلبات النقلة (25/11/2026): لمن يطلبها، يسجّل مصاريفها، أو يسيّر الحضائر. «اطلب نقلة» لمن أُعطي ذلك وحده.
+  const showTransports = seesTransports(access)
+  const transports = showTransports ? await getSiteTransports(id) : []
   // السلعة الجاية (25/11/2026): لمن يستلمها، يطلبها، أو يسيّر الحضائر — المزوّد والكمّيات، بلا ثمن ولا مبلغ.
   // «سجّل الاستلام» لمن أُعطي ذلك وحده.
   const showGoods = seesGoods(access)
@@ -226,6 +229,11 @@ export default async function SitePage({
         {seesNeeds && (
           <a href="#besoins" className="shrink-0 rounded-full border border-line-strong bg-surface px-3 py-1.5 font-medium text-brand hover:border-brand">
             {t.chantier.sections.needs}
+          </a>
+        )}
+        {showTransports && (
+          <a href="#transports" className="shrink-0 rounded-full border border-line-strong bg-surface px-3 py-1.5 font-medium text-brand hover:border-brand">
+            {t.chantier.sections.transports}
           </a>
         )}
         {showGoods && (
@@ -488,6 +496,7 @@ export default async function SitePage({
       {/* ── العهدة وطلبات السلعة ── */}
       {myFloat && (myFloat.given > 0 || myFloat.spent > 0 || myFloat.pending > 0) && <MyFloatCard state={myFloat} locale={locale} t={t} />}
       {seesNeeds && <SiteNeedsCard needs={needs} canAsk={access.supply && project.status !== 'archived'} askHref={`${page}/besoin`} locale={locale} t={t} />}
+      {showTransports && <SiteTransportsCard transports={transports} canAsk={access.transport && project.status !== 'archived'} askHref={`${page}/transport`} locale={locale} t={t} />}
       {showGoods && <IncomingGoodsCard orders={orders} arrivals={arrivals} canReceive={canReceive} site={page} today={today} unitName={unitName} locale={locale} t={t} />}
 
       {/* ── التقارير ── */}

@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import DayEntryFields from '@/components/DayEntryFields'
 import SitePhotoInput from '@/components/SitePhotoInput'
 import { MediaTile, ReportStatusPill, costLabel, dayLabel } from '@/components/site'
-import { WorkersStep } from '@/components/SiteDay'
+import { TransportCostsBox, WorkersStep } from '@/components/SiteDay'
 import { Banner, Card, Empty, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
 import {
   addReportCostAction,
@@ -23,7 +23,7 @@ import { pastLines } from '@/lib/day-entry'
 import { formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { isUuid, withFlash } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getCostHints, getLastCrew, getMyPastEntries, getSiteWorkers } from '@/lib/site-day-queries'
+import { getApprovedTransports, getCostHints, getLastCrew, getMyPastEntries, getSiteWorkers } from '@/lib/site-day-queries'
 import { getCosts, getEntries, getLaborChoices, getMedia, getPhaseRows, getPhases, getReport, getSiteAccess, getSiteProject, getTaskTemplates, getTasks } from '@/lib/site-queries'
 import { COST_KINDS, PHOTOS_PER_UPLOAD, VAT_CHOICES, WEATHERS, costTotals, currentPhase, isIsoDate, nextStep, reportDateOk, stepOf, stepsFor, tunisToday } from '@/lib/sites'
 
@@ -81,10 +81,12 @@ export default async function SiteReportPage({
   const phaseCode = report?.phase_code ?? currentPhase(phases, phaseRows)?.code ?? ''
   const photos = media.filter((m) => m.kind === 'photo')
   // «حاجة معمّرة» (24/11/2026): الخدّامة من تقارير الحضيرة السابقة، والمصاريف تقترح ما كُتب من قبل
-  const [known, lastCrew, hints] = await Promise.all([
+  const [known, lastCrew, hints, approvedTransports] = await Promise.all([
     access.pay ? getSiteWorkers(id) : Promise.resolve([]),
     access.pay ? getLastCrew(id, date) : Promise.resolve(null),
     access.expenses ? getCostHints(id) : Promise.resolve({ labels: [], payees: [] }),
+    // النقلات الموافَق عليها تُسجَّل في مصاريف اليوم بضغطة (25/11/2026)
+    step === 'frais' && access.expenses && draft ? getApprovedTransports(id) : Promise.resolve([]),
   ])
   // «شنوّا عملت اليوم» بضغطة (25/11/2026): مهامّ الحضيرة المفتوحة، خدمة كلّ مرحلة، وما كتبه هو من قبل
   const writing = step === 'jour' && status !== 'validated'
@@ -238,6 +240,7 @@ export default async function SiteReportPage({
       {/* ── 3. مصاريف أخرى ── */}
       {step === 'frais' && access.expenses && (
         <Card title={t.chantier.costsTitle} hint={t.chantier.costsHint}>
+          {draft && <TransportCostsBox transports={approvedTransports} hidden={hidden} locale={locale} t={t} />}
           {otherLines.length === 0 ? (
             <Empty>{t.chantier.noCosts}</Empty>
           ) : (

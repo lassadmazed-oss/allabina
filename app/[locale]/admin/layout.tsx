@@ -6,7 +6,7 @@ import { countPackFollowup } from '@/lib/partner-queries'
 import { countNewAdRequests } from '@/lib/ad-queries'
 import { countNewProApplications } from '@/lib/pro-queries'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { countPendingEstimates, countPendingNeeds, countPendingPrices, countPendingRequests, countPendingResets } from '@/lib/queries'
+import { countPendingEstimates, countPendingNeeds, countPendingPrices, countPendingRequests, countPendingResets, countPendingTransports } from '@/lib/queries'
 import { countModelProposals } from '@/lib/model-queries'
 import { countReportsToValidate } from '@/lib/site-queries'
 import { getBell } from '@/lib/notification-queries'
@@ -66,8 +66,12 @@ export default async function AdminLayout({
     items.push({ href: `${base}/chantiers`, label: t.nav.sites, badge: reports || undefined, icon: 'helmet', group: fieldOnly ? undefined : g.works })
   }
   if (has('purchases.read')) {
-    const [requestsWaiting, needsWaiting] = await Promise.all([has('purchases.validate') ? countPendingRequests() : 0, has('purchases.needs') ? countPendingNeeds() : 0])
-    const waiting = requestsWaiting + needsWaiting
+    const [requestsWaiting, needsWaiting, transportsWaiting] = await Promise.all([
+      has('purchases.validate') ? countPendingRequests() : 0,
+      has('purchases.needs') ? countPendingNeeds() : 0,
+      has('purchases.transport') ? countPendingTransports() : 0,
+    ])
+    const waiting = requestsWaiting + needsWaiting + transportsWaiting
     items.push({ href: `${base}/achats`, label: t.nav.purchases, badge: waiting || undefined, icon: 'basket', group: g.works })
   }
   if (has('budgets.read')) items.push({ href: `${base}/depenses`, label: t.nav.expenses, icon: 'coins', group: g.works })

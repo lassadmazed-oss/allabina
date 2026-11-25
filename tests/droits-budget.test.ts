@@ -30,7 +30,7 @@ describe('العلامات: ثلاث جديدة، والقديمة مقسَّم�
     expect(isPermission('budgets.manage')).toBe(false)
     for (const code of RETIRED_PERMISSIONS) expect(PERMISSIONS as readonly string[], code).not.toContain(code)
     expect(new Set(PERMISSIONS).size).toBe(PERMISSIONS.length)
-    // العدد الكلّي في آخر ترحيل زاد علامة (tests/missions.test.ts)
+    // العدد الكلّي في آخر ترحيل (tests/missions.test.ts)
   })
 
   it('في بطاقة الشخص: تحت «المال»، بعد «يرى الميزانية» وقبل دفتر المال', () => {
