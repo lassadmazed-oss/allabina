@@ -53,6 +53,42 @@ export async function decideSiteNeedAction(form: FormData): Promise<void> {
   redirect(back('ok', to === 'approved' ? 'need_approved' : 'need_refused'))
 }
 
+/**
+ * موافقة أو رفض (بسبب) لطلب نقلة ما زال ينتظر (25/11/2026) — صلاحية وحدها (purchases.transport). القرار لا يُعاد:
+ * نقلةٌ رُفضت تُطلب من جديد. الموافَق عليها تُسجَّل في مصاريف يومها من تقرير الحضيرة.
+ */
+export async function decideSiteTransportAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'purchases.transport')
+  const page = `/${locale}/admin/achats`
+  const back = (kind: 'ok' | 'err', code: string) => `${withFlash(page, kind, code)}#transports`
+  const id = str(form, 'transport_id')
+  const to = str(form, 'to')
+  if (!isUuid(id) || (to !== 'approved' && to !== 'refused')) redirect(back('err', 'not_found'))
+  const note = str(form, 'note')
+  if (to === 'refused' && note.length < 3) redirect(back('err', 'reason_required'))
+
+  const { data: transport } = await sb().from('site_transports').select('id, ref, project_id, status').eq('id', id).maybeSingle()
+  if (!transport) redirect(back('err', 'not_found'))
+  if (transport.status !== 'sent') redirect(back('err', 'transport_decided'))
+
+  // الشرط في التحيين نفسه: قراران في نفس اللحظة لا يكتبان فوق بعضهما
+  const { data: done, error } = await sb()
+    .from('site_transports')
+    .update({ status: to, decided_by: actor.userId, decided_at: new Date().toISOString(), decision_note: note ? note.slice(0, 400) : null })
+    .eq('id', id)
+    .eq('status', 'sent')
+    .select('id')
+    .maybeSingle()
+  if (error) redirect(back('err', 'generic'))
+  if (!done) redirect(back('err', 'transport_decided'))
+
+  await audit(actor, to === 'approved' ? 'site.transport_approve' : 'site.transport_refuse', 'project', transport.project_id as string, { after: { ref: transport.ref }, note: note || undefined })
+  revalidatePath(page)
+  revalidatePath(`/${locale}/admin/chantiers/${transport.project_id}`)
+  redirect(back('ok', to === 'approved' ? 'transport_approved' : 'transport_refused'))
+}
+
 /** مالٌ سُلّم لعضوٍ في فريق الحضيرة: المبلغ، اليوم (لا في المستقبل)، والطريقة */
 export async function addSiteAdvanceAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))

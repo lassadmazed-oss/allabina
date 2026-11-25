@@ -26,6 +26,8 @@ export const STAFF_NOTIFICATION_KINDS = [
   'staff.site_need',
   // سلعة سُجّل استلامها في الحضيرة: لمن يحرّر الطلبيات (25/11/2026)
   'staff.site_delivery',
+  // طلب نقلة من حضيرة ينتظر من يقرّر في النقلة (25/11/2026)
+  'staff.site_transport',
 ] as const
 
 export const PARTNER_NOTIFICATION_KINDS = ['partner.lead', 'partner.chosen'] as const
@@ -87,6 +89,10 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
     // القرار في طلب سلعة: لصاحب الطلب
     case 'site_need_decided':
       text = p.status === 'approved' ? k.site_need_approved : k.site_need_refused
+      break
+    // والقرار في طلب نقلة
+    case 'site_transport_decided':
+      text = p.status === 'approved' ? k.site_transport_approved : k.site_transport_refused
       break
     case 'staff.partner_signup':
     case 'staff.pack_request':

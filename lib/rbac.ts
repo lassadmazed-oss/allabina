@@ -60,6 +60,7 @@ export const PERMISSIONS = [
   'purchases.request',
   'purchases.validate',
   'purchases.needs',
+  'purchases.transport',
   'purchases.order',
   'purchases.receive',
   'expenses.invoice',
@@ -88,6 +89,8 @@ export const PERMISSIONS = [
   'sites.supply',
   // يسجّل استلام السلعة في حضيرته (25/11/2026): من صفحة الحضيرة، بلا قائمة الشراءات ولا مبالغ الطلبيات
   'sites.receive',
+  // يطلب نقلة لحضيرته (25/11/2026): «النقلة كطلب وحدها» — والقرار لمن يقرّر في النقلة
+  'sites.transport',
   'sites.story',
   'sites.validate',
   'users.manage',
@@ -174,7 +177,7 @@ const RATES_FULL: readonly Permission[] = ['rates.labor', 'rates.workitems', 'ra
 const BUDGET_FULL: readonly Permission[] = ['budgets.adopt', 'budgets.revise', 'budgets.instalments']
 
 /** من يسيّر الحضائر كلّها: كلّ ما في الحضيرة */
-const SITES_FULL: readonly Permission[] = ['sites.work', 'sites.all', 'sites.team', 'sites.tasks', 'sites.pay', 'sites.costs', 'sites.supply', 'sites.receive', 'sites.story', 'sites.validate']
+const SITES_FULL: readonly Permission[] = ['sites.work', 'sites.all', 'sites.team', 'sites.tasks', 'sites.pay', 'sites.costs', 'sites.supply', 'sites.receive', 'sites.transport', 'sites.story', 'sites.validate']
 
 export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
   super_admin: [
@@ -198,6 +201,7 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     ...BUYING_FULL,
     'purchases.validate',
     'purchases.needs',
+    'purchases.transport',
     ...LEDGER_FULL,
     'citizens.read',
     ...CLIENTS_FULL,
@@ -229,6 +233,7 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     ...BUYING_FULL,
     'purchases.validate',
     'purchases.needs',
+    'purchases.transport',
     ...LEDGER_FULL,
     'citizens.read',
     ...CLIENTS_FULL,
@@ -249,6 +254,7 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'purchases.read',
     'purchases.validate',
     'purchases.needs',
+    'purchases.transport',
     ...LEDGER_FULL,
     'citizens.read',
     'citizens.finance',
@@ -301,7 +307,7 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
   agent_commercial: ['catalog.read', 'suppliers.read', 'projects.read', 'citizens.read', ...CLIENTS_FULL, 'citizens.finance'],
   // الميدان. رئيس المشروع: مهامّ حضائره وخدّامتها ومصاريفها — حضائره وحدها، ولا يكوّن الفريق
   // («يظهروا له كان المشاريع اللي عطيناهم له … لا ما يزيدش عباد»). رئيس الحضيرة: خدّامة يومه ومصاريفه.
-  chef_projet: ['sites.work', 'sites.tasks', 'sites.pay', 'sites.costs', 'sites.supply', 'sites.receive'],
+  chef_projet: ['sites.work', 'sites.tasks', 'sites.pay', 'sites.costs', 'sites.supply', 'sites.receive', 'sites.transport'],
   chef_chantier: ['sites.work', 'sites.pay', 'sites.costs'],
   architecte: ['sites.work'],
   architecte_interieur: ['sites.work'],
@@ -371,6 +377,7 @@ const IMPLIES: Partial<Record<Permission, Permission | readonly Permission[]>> =
   'purchases.request': 'purchases.read',
   'purchases.validate': 'purchases.read',
   'purchases.needs': 'purchases.read',
+  'purchases.transport': 'purchases.read',
   'purchases.order': 'purchases.read',
   'purchases.receive': 'purchases.read',
   // الفاتورة ودفعتها تُسجَّلان على الطلبية؛ المصروف المباشر والعهدة في ميزانية المشروع؛ والإلغاء في الاثنين
@@ -395,6 +402,7 @@ const IMPLIES: Partial<Record<Permission, Permission | readonly Permission[]>> =
   'sites.costs': 'sites.work',
   'sites.supply': 'sites.work',
   'sites.receive': 'sites.work',
+  'sites.transport': 'sites.work',
   'sites.story': 'sites.work',
   'sites.validate': 'sites.work',
 }
