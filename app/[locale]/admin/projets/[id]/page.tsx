@@ -111,7 +111,7 @@ export default async function ProjectPage({
   // وثائق البطاقة: ما عُلّق على المشروع نفسه (العقد، ديفي الحريف…)، لا على مطلب شراء أو طلبية أو مصروف.
   // البلانات في بطاقتها أسفل الصفحة («من البلان إلى الديفي»).
   const cardDocuments = documents.filter((d) => !d.request_id && !d.order_id && !d.expense_id && d.kind !== 'plan')
-  const canPlanPayments = (has('projects.contract') || has('budgets.manage')) && status !== 'archived'
+  const canPlanPayments = (has('projects.contract') || has('budgets.instalments')) && status !== 'archived'
   const area = project.built_area_m2 === null ? null : Number(project.built_area_m2)
 
   return (

@@ -150,7 +150,7 @@ describe('يوم الترحيل: لا أحد يخسر شيئاً ولا يربح
 describe('البطاقة: المال والشراءات عملية عملية', () => {
   it('مجموعة المال ومجموعة الشراءات، بترتيب الدورة', () => {
     const group = (key: string) => [...(RIGHTS_GROUPS.find((g) => g.key === key)?.codes ?? [])]
-    expect(group('money')).toEqual(['budgets.read', 'budgets.manage', ...LEDGER])
+    expect(group('money')).toEqual(['budgets.read', 'budgets.adopt', 'budgets.revise', 'budgets.instalments', ...LEDGER])
     expect(group('purchases')).toEqual(['purchases.read', 'purchases.request', 'purchases.validate', 'purchases.needs', 'purchases.order', 'purchases.receive'])
   })
 

@@ -229,7 +229,7 @@ describe('المال لا يُمحى (§18)', () => {
 
 describe('صلاحيات المرحلة 3', () => {
   it('المسؤول المالي يسجّل المال ويصادق على الشراء، ولا يُعدّ الطلبيات', () => {
-    expect(ROLE_MATRIX.resp_financier).toEqual(expect.arrayContaining(['budgets.manage', 'expenses.invoice', 'expenses.pay', 'expenses.direct', 'expenses.advance', 'expenses.cancel', 'purchases.validate', 'purchases.needs']))
+    expect(ROLE_MATRIX.resp_financier).toEqual(expect.arrayContaining(['budgets.adopt', 'budgets.revise', 'budgets.instalments', 'expenses.invoice', 'expenses.pay', 'expenses.direct', 'expenses.advance', 'expenses.cancel', 'purchases.validate', 'purchases.needs']))
     for (const p of ['purchases.request', 'purchases.order', 'purchases.receive'] as const) expect(ROLE_MATRIX.resp_financier, p).not.toContain(p)
   })
 
@@ -237,7 +237,7 @@ describe('صلاحيات المرحلة 3', () => {
     for (const role of ['resp_technique', 'ingenieur', 'resp_achats'] as const) {
       for (const p of ['purchases.request', 'purchases.order', 'purchases.receive'] as const) expect(ROLE_MATRIX[role], `${role}: ${p}`).toContain(p)
       expect(ROLE_MATRIX[role].some((p) => p.startsWith('expenses.')), role).toBe(false)
-      expect(ROLE_MATRIX[role], role).not.toContain('budgets.manage')
+      for (const p of ['budgets.adopt', 'budgets.revise', 'budgets.instalments'] as const) expect(ROLE_MATRIX[role], `${role}: ${p}`).not.toContain(p)
     }
   })
 

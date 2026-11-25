@@ -7,7 +7,7 @@ import type { Permission } from '@/lib/rbac'
  */
 export const RIGHTS_GROUPS = [
   { key: 'sites', codes: ['sites.work', 'sites.all', 'sites.team', 'sites.tasks', 'sites.pay', 'sites.costs', 'sites.supply', 'sites.receive', 'sites.story', 'sites.validate'] },
-  { key: 'money', codes: ['budgets.read', 'budgets.manage', 'expenses.invoice', 'expenses.pay', 'expenses.direct', 'expenses.advance', 'expenses.cancel'] },
+  { key: 'money', codes: ['budgets.read', 'budgets.adopt', 'budgets.revise', 'budgets.instalments', 'expenses.invoice', 'expenses.pay', 'expenses.direct', 'expenses.advance', 'expenses.cancel'] },
   { key: 'purchases', codes: ['purchases.read', 'purchases.request', 'purchases.validate', 'purchases.needs', 'purchases.order', 'purchases.receive'] },
   { key: 'projects', codes: ['projects.read', 'projects.file', 'projects.contract', 'projects.status', 'projects.phases', 'projects.lots', 'projects.providers'] },
   {

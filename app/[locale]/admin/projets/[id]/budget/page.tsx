@@ -95,7 +95,9 @@ export default async function ProjectBudgetPage({
   const revisions = (revisionData ?? []) as unknown as Revision[]
   const expenses = (expenseData ?? []) as Expense[]
   const adopted = rows.some((r) => r.budget_id !== null)
-  const canBudget = has('budgets.manage')
+  // الميزانية مفصّلة (25/11/2026): من يعتمدها ليس بالضرورة من يحيّنها
+  const canAdopt = has('budgets.adopt')
+  const canRevise = has('budgets.revise')
   const canExpense = has('expenses.direct')
   const canCancelMoney = has('expenses.cancel')
   // العهدة (24/11/2026): ما سُلّم لمن يسيّر الحضيرة وما صرفه منه
@@ -129,7 +131,7 @@ export default async function ProjectBudgetPage({
         <Card title={t.budget.adoptTitle} hint={t.budget.adoptHint} className="mb-5 border-gold-light/60">
           {versions.length === 0 ? (
             <Empty>{t.budget.noValidated}</Empty>
-          ) : canBudget ? (
+          ) : canAdopt ? (
             <form action={adoptBudgetAction} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="project_id" value={id} />
@@ -192,7 +194,7 @@ export default async function ProjectBudgetPage({
         </Card>
       )}
 
-      {canBudget && adopted && (
+      {canRevise && adopted && (
         <Card title={t.budget.reviseTitle} hint={t.budget.reviseHint} className="mt-5">
           <form action={reviseBudgetAction} className="grid gap-3 sm:grid-cols-2 @2xl:grid-cols-[16rem_10rem_1fr_auto] lg:items-end">
             <input type="hidden" name="locale" value={locale} />

@@ -355,6 +355,8 @@ if (frozenVersion) {
     // بطاقة المشروع (24/11/2026): مبلغ العقد وأقساطه مع مبالغ الديفيات — لمن يراها وحده
     await pageCheck('المشروع: العون التجاري يراه بلا ديفيات ولا مبالغ، ولا عقد ولا أقساط', `/ar/admin/projets/${project.project_id}`, 'commercial', (o, h) => o === 'ok' && h.includes('id="project-facts"') && !h.includes('/admin/devis/') && !h.includes('name="title"') && !h.includes('id="echeancier"') && !h.includes('id="contract-amounts"') && !h.includes('/modifier'))
     await pageCheck('المشروع: المهندس يرى الديفيات والعقد ولا يعدّل البطاقة ولا الأقساط', `/ar/admin/projets/${project.project_id}`, 'ingenieur', (o, h) => o === 'ok' && h.includes('/admin/devis/') && h.includes('id="echeancier"') && !h.includes('/modifier') && !inForm(h, 'name="built_area_m2"') && !inForm(h, 'name="value"'))
+    // الميزانية مفصّلة (25/11/2026): المسؤول المالي يكتب أقساط الحريف بعلامتها، لا بالعقد ولا بالبطاقة
+    await pageCheck('المشروع: المسؤول المالي يرى الأقساط ولا يعدّل البطاقة ولا العقد', `/ar/admin/projets/${project.project_id}`, 'finance', (o, h) => o === 'ok' && h.includes('id="echeancier"') && !h.includes('/modifier') && !inForm(h, 'name="contract_amount"'))
     await pageCheck('«عدّل البطاقة»: المدير يفتحها', `/ar/admin/projets/${project.project_id}/modifier`, 'direction', (o, h) => o === 'ok' && inForm(h, 'name="client_name"') && inForm(h, 'name="contract_amount"'))
     await pageCheck('«عدّل البطاقة»: المهندس لا يدخلها', `/ar/admin/projets/${project.project_id}/modifier`, 'ingenieur', (o) => o === 'forbidden')
     await pageCheck('«عدّل البطاقة»: العون التجاري لا يدخلها', `/ar/admin/projets/${project.project_id}/modifier`, 'commercial', (o) => o === 'forbidden')

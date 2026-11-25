@@ -21,7 +21,7 @@ const seeds = ['20261117090200_reference_data.sql', '20261117110000_construction
 // تقسيم صلاحيات المال والشراءات (24/11/2026)، ثمّ الحرفاء والشركاء والكاتالوج (25/11/2026): الترحيل لا يزرع إسناداً
 // باسم الدور — يعطي كلّ من يحمل الصلاحية القديمة أقسامها. فنقرأ منهما الصلاحيات الجديدة، ونشتقّ الإسناد من جدول
 // التقسيم في كلٍّ منهما.
-const SPLITS = ['20270104093000_droits_finances.sql', '20270107090000_droits_fins.sql', '20270108090000_droits_etude.sql'].map((f) => readFileSync(`supabase/migrations/${f}`, 'utf8'))
+const SPLITS = ['20270104093000_droits_finances.sql', '20270107090000_droits_fins.sql', '20270108090000_droits_etude.sql', '20270109090000_droits_budget.sql'].map((f) => readFileSync(`supabase/migrations/${f}`, 'utf8'))
 const splits = SPLITS.flatMap((sql) =>
   [...sql.slice(sql.indexOf('insert into permission_splits'), sql.indexOf('insert into role_permissions')).matchAll(/\('([a-z]+\.[a-z_]+)',\s*'([a-z]+\.[a-z_]+)'\)/g)].map((m) => ({ from: m[1], to: m[2] }))
 )
@@ -55,7 +55,7 @@ describe('البذرة في الترحيل = المصفوفة في الشفرة'
   it('نفس الإسناد: دور ← صلاحية', () => {
     const sql = block('insert into role_permissions', 'as m (role_code, permission_code)')
     const pairs = [...sql.matchAll(/\('([a-z_]+)',\s*'([a-z]+\.[a-z_]+)'\)/g)].map((m) => ({ role: m[1], code: m[2] }))
-    expect(splits.length).toBe(42)
+    expect(splits.length).toBe(45)
     // من يحمل القديمة يحمل أقسامها — والقديمة المقسَّمة نفسها لا تُحسب
     const derived = pairs.flatMap((p) => splits.filter((s) => s.from === p.code).map((s) => ({ role: p.role, code: s.to })))
     const seeded = [...new Set([...pairs, ...derived].filter((p) => !RETIRED_PERMISSIONS.includes(p.code)).map((p) => `${p.role}:${p.code}`))]
@@ -211,8 +211,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       setLaborRateAction: "requireStaff(locale, 'rates.labor')",
       setEquipmentRateAction: "requireStaff(locale, 'rates.labor')",
       savePhaseAction: "requireStaff(locale, 'projects.phases')",
-      adoptBudgetAction: "requireStaff(locale, 'budgets.manage')",
-      reviseBudgetAction: "requireStaff(locale, 'budgets.manage')",
+      adoptBudgetAction: "requireStaff(locale, 'budgets.adopt')",
+      reviseBudgetAction: "requireStaff(locale, 'budgets.revise')",
       // المال مفصّل (24/11/2026): فاتورة · دفعة · مصروف مباشر · إلغاء
       recordInvoiceAction: "requireStaff(locale, 'expenses.invoice')",
       recordPaymentAction: "requireStaff(locale, 'expenses.pay')",

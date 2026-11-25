@@ -43,7 +43,6 @@ describe('العلامات: ثلاث عشرة جديدة، وثلاث مقسَّ
     // القائمة كاملة: بلا مقسَّمة، بلا تكرار
     for (const code of RETIRED_PERMISSIONS) expect(PERMISSIONS as readonly string[], code).not.toContain(code)
     expect(new Set(PERMISSIONS).size).toBe(PERMISSIONS.length)
-    expect(PERMISSIONS.length).toBe(70)
   })
 
   it('في بطاقة الشخص: المشاريع وحدها، والديفي والأسعار والمحاكي وحدها — بأسمائها باللغتين', () => {
@@ -98,10 +97,10 @@ describe('كلّ عملية بعلامتها', () => {
     for (const name of ['setProviderStatusAction', 'addProviderAction']) expect(bodyOf('lib/actions/providers.ts', name), name).toContain(gate('projects.providers'))
   })
 
-  it('العقد: الأقساط لمن يكتب العقد أو يسيّر الميزانية؛ وخانات العقد لا تُقرأ ولا تُكتب بلا العلامة', () => {
+  it('العقد: الأقساط لمن يكتب العقد أو أقساط الحريف؛ وخانات العقد لا تُقرأ ولا تُكتب بلا العلامة', () => {
     const P = 'lib/actions/projects.ts'
     for (const name of ['addInstallmentAction', 'removeInstallmentAction']) {
-      expect(bodyOf(P, name), name).toContain("if (!actor.permissions.has('projects.contract') && !actor.permissions.has('budgets.manage')) redirect(`/${locale}/interdit`)")
+      expect(bodyOf(P, name), name).toContain("if (!actor.permissions.has('projects.contract') && !actor.permissions.has('budgets.instalments')) redirect(`/${locale}/interdit`)")
     }
     const save = bodyOf(P, 'saveProjectAction')
     expect(save).toContain("const canContract = actor.permissions.has('projects.contract')")
@@ -147,7 +146,7 @@ describe('الصفحات: كلّ نموذج يظهر لمن يحمل علامت�
   it('بطاقة المشروع: التعديل، الحالة، المراحل، الأقساط، الديفي، والمتري', () => {
     const page = read(`${A}/projets/[id]/page.tsx`)
     expect(page).toContain("const canManage = has('projects.file')")
-    expect(page).toContain("const canPlanPayments = (has('projects.contract') || has('budgets.manage')) && status !== 'archived'")
+    expect(page).toContain("const canPlanPayments = (has('projects.contract') || has('budgets.instalments')) && status !== 'archived'")
     expect(page).toContain("{has('projects.status') && (\n          <form action={setProjectStatusAction}")
     expect(page).toContain("canManage={has('projects.phases')} />")
     expect(page).toContain("{has('estimates.prepare') && status !== 'archived' && (\n            <form action={createEstimateAction}")

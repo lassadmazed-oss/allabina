@@ -176,13 +176,13 @@ export async function setProjectStatusAction(form: FormData): Promise<void> {
 
 /**
  * قسطٌ من أقساط العقد: كم يدفع الحريف ومتى. رزنامة متّفق عليها، لا مال دخل (ما قُبض يُسجَّل في القطعة
- * التالية). يكتبها من يدير المشاريع أو الميزانية. القسط يُكتب مبلغاً أو نسبةً من العقد بالأداء، ولا يدخل
+ * التالية). يكتبها من يكتب العقد أو من يكتب أقساط الحريف. القسط يُكتب مبلغاً أو نسبةً من العقد بالأداء، ولا يدخل
  * إن تجاوز به المجموعُ مبلغَ العقد.
  */
 export async function addInstallmentAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'projects.read')
-  if (!actor.permissions.has('projects.contract') && !actor.permissions.has('budgets.manage')) redirect(`/${locale}/interdit`)
+  if (!actor.permissions.has('projects.contract') && !actor.permissions.has('budgets.instalments')) redirect(`/${locale}/interdit`)
   const base = `/${locale}/admin/projets`
   const projectId = str(form, 'project_id')
   if (!isUuid(projectId)) redirect(withFlash(base, 'err', 'not_found'))
@@ -239,7 +239,7 @@ export async function addInstallmentAction(form: FormData): Promise<void> {
 export async function removeInstallmentAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'projects.read')
-  if (!actor.permissions.has('projects.contract') && !actor.permissions.has('budgets.manage')) redirect(`/${locale}/interdit`)
+  if (!actor.permissions.has('projects.contract') && !actor.permissions.has('budgets.instalments')) redirect(`/${locale}/interdit`)
   const base = `/${locale}/admin/projets`
   const projectId = str(form, 'project_id')
   const id = str(form, 'id')

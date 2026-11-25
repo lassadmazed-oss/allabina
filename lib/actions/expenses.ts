@@ -40,7 +40,7 @@ const pastDate = (form: FormData, key: string): string | null => {
 
 export async function adoptBudgetAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'budgets.manage')
+  const actor = await requireStaff(locale, 'budgets.adopt')
   const projectId = str(form, 'project_id')
   const versionId = str(form, 'version_id')
   if (!isUuid(projectId)) redirect(withFlash(`/${locale}/admin/projets`, 'err', 'not_found'))
@@ -60,7 +60,7 @@ export async function adoptBudgetAction(form: FormData): Promise<void> {
 
 export async function reviseBudgetAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'budgets.manage')
+  const actor = await requireStaff(locale, 'budgets.revise')
   const projectId = str(form, 'project_id')
   if (!isUuid(projectId)) redirect(withFlash(`/${locale}/admin/projets`, 'err', 'not_found'))
   const page = `/${locale}/admin/projets/${projectId}/budget`
