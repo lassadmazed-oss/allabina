@@ -133,3 +133,31 @@ describe('شركات نتّصل بها', () => {
     expect(CARD).toContain('<p className="mt-4 border-t border-line pt-3 text-sm" dir="ltr">')
   })
 })
+
+describe('القائمة في صفحات (25/11/2026: «قسّم الشركاء المحتملين لصفحات»)', () => {
+  it('خمسين في الصفحة، والقائمة ترسم الصفحة برك', () => {
+    expect(PAGE).toContain('const PAGE_SIZE = 50')
+    expect(PAGE).toContain('const shown = prospects.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)')
+    expect(PAGE).toContain('{shown.map((x) => {')
+    expect(PAGE).not.toContain('{prospects.map((x) => {')
+    // صفحة برّا المدى ترجع لأقرب صفحة موجودة
+    expect(PAGE).toContain("const page = Math.min(pageCount, Math.max(1, Number.parseInt(sp.p ?? '1', 10) || 1))")
+  })
+
+  it('الأرقام فوق تقعد على الكلّ، والفلاتر تقعد في روابط الصفحات', () => {
+    expect(PAGE).toContain('for (const x of everyone) stageCounts[x.status] = (stageCounts[x.status] ?? 0) + 1')
+    expect(PAGE).toContain('for (const x of inGroup) counts[x.status] = (counts[x.status] ?? 0) + 1')
+    expect(PAGE).toContain("const pageLink = (n: number) => `${query({ p: n > 1 ? String(n) : undefined })}#prospects`")
+  })
+
+  it('«علّم الكلّ» على الصفحة، والتوزيع يرجّع لنفس الصفحة', () => {
+    expect(ar.prospects.assign.selectAll).toBe('علّم الكلّ في الصفحة')
+    expect(PAGE).toContain('<input type="hidden" name="back" value={query({ p: page > 1 ? String(page) : undefined })} />')
+  })
+
+  it('الكلمات بالعربي والفرنسي', () => {
+    for (const dict of [ar, fr]) {
+      for (const key of ['label', 'prev', 'next', 'showing', 'of'] as const) expect(dict.prospects.pages[key].length).toBeGreaterThan(1)
+    }
+  })
+})

@@ -8,7 +8,7 @@ import { requireStaff } from '@/lib/auth'
 import { formatDate, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { TRADES, isTrade, phoneLabel } from '@/lib/partners'
-import { getDuplicateCandidates, getLinkedPartner, getProspectByRef, getProspectContacts, getProspectOwners } from '@/lib/prospect-queries'
+import { getDuplicateCandidates, getLinkedPartner, getPartnerQuoteRequests, getProspectByRef, getProspectContacts, getProspectOwners } from '@/lib/prospect-queries'
 import {
   CONTACT_KINDS,
   CONTACT_OUTCOMES,
@@ -29,7 +29,9 @@ import {
   prospectGroup,
   whatsappNumber,
 } from '@/lib/prospects'
-import { getPartnerActivity } from '@/lib/mission-queries'
+import { getPartnerActivity, getProjectsForMissions } from '@/lib/mission-queries'
+import { createRequestAction } from '@/lib/actions/purchases'
+import { partnerSpaceOf } from '@/lib/partners'
 import { getReferrer } from '@/lib/opening-queries'
 import { activeReason } from '@/lib/missions'
 import { getGovernorates } from '@/lib/queries'
@@ -62,7 +64,10 @@ export default async function ProspectCardPage({
   // السرعة (25/11/2026): اللي ما يلزموش الشريك المحتمل يبدا معاه، والباقي كيف يوصل — كانت ثلاث رحلات متتابعة
   const prospectRead = getProspectByRef(decodeURIComponent(ref))
   const partnerRead = prospectRead.then((p) => (p?.supplier_id ? getLinkedPartner(p.supplier_id) : null))
-  const [prospect, owners, governorates, candidates, contacts, partner, activity, referrer] = await Promise.all([
+  // طلبات الأسعار (الدفعة السادسة): لمن يشوف الشراءات، ومشاريع «اطلب منو سعر» لمن يحلّ مطلب شراء
+  const canSeeQuotes = session.permissions.has('purchases.read')
+  const canAskQuote = session.permissions.has('purchases.request')
+  const [prospect, owners, governorates, candidates, contacts, partner, activity, referrer, quoteRequests, quoteProjects] = await Promise.all([
     prospectRead,
     getProspectOwners(),
     getGovernorates(),
@@ -73,6 +78,8 @@ export default async function ProspectCardPage({
     partnerRead.then(async (x) => (x ? (await getPartnerActivity([x.id])).get(x.id) : undefined)),
     // الإحالة (الدفعة الرابعة): الشريك اللي عرّفنا بالجهة
     prospectRead.then((p) => (p?.referred_by ? getReferrer(p.referred_by) : null)),
+    partnerRead.then((x) => (x && canSeeQuotes && partnerSpaceOf(x.trade) === 'supplier' ? getPartnerQuoteRequests(x.id) : [])),
+    canAskQuote ? getProjectsForMissions() : Promise.resolve([]),
   ])
   if (!prospect) notFound()
   const today = tunisToday()
@@ -458,6 +465,74 @@ export default async function ProspectCardPage({
               )}
             </Card>
           </section>
+
+          {/* ── طلبات الأسعار (الدفعة السادسة): «النشط جاوب على طلب سعر» ── */}
+          {partner && partnerSpaceOf(partner.trade) === 'supplier' && (canSeeQuotes || canAskQuote) && (
+            <section id="quotes">
+              <Card title={p.quotes.title} hint={p.quotes.hint}>
+                {canSeeQuotes &&
+                  (quoteRequests.length === 0 ? (
+                    <Empty>{p.quotes.none}</Empty>
+                  ) : (
+                    <ul id="quote-requests" className="grid gap-2 text-sm">
+                      {quoteRequests.map((q) => (
+                        <li key={q.id} className="rounded-lg border border-line px-3 py-2">
+                          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <Link href={`/${locale}/admin/achats/${q.id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
+                              <span className="num">{ltr(q.ref)}</span>
+                            </Link>
+                            {q.project_ref && <span className="num text-xs text-muted">{ltr(q.project_ref)}</span>}
+                            <span className="text-xs text-muted">· {t.purchases.requestStatus[q.status as keyof typeof t.purchases.requestStatus] ?? q.status}</span>
+                            <span className="ms-auto">
+                              {q.quote ? (
+                                <Pill tone={q.quote.status === 'accepted' ? 'green' : q.quote.status === 'declined' ? 'gray' : 'blue'}>{p.quotes.answers[q.quote.status as keyof typeof p.quotes.answers] ?? q.quote.status}</Pill>
+                              ) : (
+                                <Pill tone="amber">{p.quotes.answers.none}</Pill>
+                              )}
+                            </span>
+                          </p>
+                          <p className="mt-1 text-xs text-ink-soft" dir="auto">
+                            {q.reason}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  ))}
+                {canAskQuote && partner.status === 'active' && (
+                  <form id="ask-quote" action={createRequestAction} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
+                    <input type="hidden" name="locale" value={locale} />
+                    <input type="hidden" name="supplier_id" value={partner.id} />
+                    <input type="hidden" name="back" value={`/${locale}/admin/prospection/${prospect.ref}#quotes`} />
+                    <p className="text-sm font-semibold text-ink sm:col-span-2">{p.quotes.newTitle}</p>
+                    <Field label={p.quotes.project}>
+                      <select id="ask-quote-project" name="project_id" required defaultValue="" className="ui-input">
+                        <option value="">—</option>
+                        {quoteProjects.map((x) => (
+                          <option key={x.id} value={x.id}>
+                            {x.ref} · {x.name}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                    <Field label={t.purchases.neededBy} optional={t.common.optional}>
+                      <input name="needed_by" type="date" dir="ltr" className="ui-input" />
+                    </Field>
+                    <div className="sm:col-span-2">
+                      <Field label={t.purchases.reason}>
+                        <input id="ask-quote-reason" name="reason" required minLength={3} maxLength={500} defaultValue={`${p.quotes.reasonDefault} ${partner.company_name}`} className="ui-input" />
+                      </Field>
+                    </div>
+                    <p className="text-xs text-muted sm:col-span-2">{p.quotes.newHint}</p>
+                    <div className="sm:col-span-2">
+                      <button type="submit" className={btnPrimary}>
+                        {p.quotes.submit}
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </Card>
+            </section>
+          )}
 
           {/* ── بطاقة الشريك ── */}
           <section id="card">

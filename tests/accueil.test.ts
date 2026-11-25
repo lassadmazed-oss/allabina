@@ -27,7 +27,8 @@ describe('الصفحة الأولى على الحاسوب', () => {
 
   it('الأقسام في الصفحة، بالترتيب: الواجهة، المراحل، «من نحن؟»، … «اتّصل بنا»', () => {
     // 24/11/2026: «واجهة الشركاء والإعلانات تجي بعد تقديم الفريق وأعماله» — الواجهة الإشهارية بعد المشاريع والقصص
-    const order = ['<section className="home-hero', '<HomePhases ', '<HomeAbout ', '<HomeWorks ', '<AdShowcase ', '<HomeJoin ', '<HomePartners ', '<HomeContact ', '<HomeToTop ']
+    // الواجهة متاع الحاسوب (الهاتف عندو وحدة قبل الأبواب، 25/11/2026)
+    const order = ['<section className="home-hero', '<HomePhases ', '<HomeAbout ', '<HomeWorks ', '<AdShowcase locale={locale} t={t} className="max-sm:hidden" />', '<HomeJoin ', '<HomePartners ', '<HomeContact ', '<HomeToTop ']
     const at = order.map((x) => HOME.indexOf(x))
     for (const [i, x] of order.entries()) expect(at[i], x).toBeGreaterThan(-1)
     expect([...at].sort((a, b) => a - b)).toEqual(at)

@@ -76,7 +76,7 @@ describe('المساحات الإشهارية: مساحتان تبيعهما ا�
   })
 
   it('الواجهة الكبيرة في الصفحة الأولى، والشريط تحت رأس كلّ صفحة عمومية', () => {
-    expect(read('app/[locale]/page.tsx')).toContain('<AdShowcase locale={locale} t={t} />')
+    expect(read('app/[locale]/page.tsx')).toContain('<AdShowcase locale={locale} t={t} className="max-sm:hidden" />')
     expect(read('components/PublicHeader.tsx')).toContain('<BannerStrip locale={locale} t={t}')
     // الواجهة: إعلانات «الواجهة الكبيرة» وحدها؛ الشريط: كلّ الإعلانات
     expect(SHOWCASE).toContain("const big = ads.filter((x) => x.space_code === 'vitrine')")

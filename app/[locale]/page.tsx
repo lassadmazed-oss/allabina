@@ -143,12 +143,15 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         <HomePhases locale={locale} t={t} />
         <HomeAbout locale={locale} t={t} />
 
-        {/* الهاتف: الأبواب بالأيقونات — كلّ ما في الموقع على بعد ضغطة، بلا فقرات */}
+        {/* الهاتف (25/11/2026، «حطّ واجهة الشركاء قبل من أين تبدأ؟»): الواجهة تطلع فوق الأبواب. الحاسوب يقعد كيما هو */}
+        <AdShowcase locale={locale} t={t} id="ad-showcase-phone" className="sm:hidden" />
+
+        {/* الهاتف: الأبواب بالأيقونات — كلّ ما في الموقع على بعد ضغطة، بلا فقرات؛ في سطر واحد يتسحب (25/11/2026) */}
         <section id="home-quick" aria-label={t.app.quickTitle} className="mx-auto max-w-6xl px-4 pt-6 sm:hidden">
           <h2 className="display mb-3 text-lg font-bold text-brand">{t.app.quickTitle}</h2>
-          <ul className="grid grid-cols-4 gap-x-2 gap-y-3">
+          <ul id="home-quick-row" className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 swipe-row">
             {quick.map((item) => (
-              <li key={item.href}>
+              <li key={item.href} className="w-[4.25rem] shrink-0 snap-start">
                 <Link href={item.href} className="flex flex-col items-center gap-1.5 text-center text-[11px] leading-4 font-semibold text-ink">
                   <span className="grid size-13 place-items-center rounded-2xl bg-brand-soft text-brand">
                     <Icon name={item.icon} />
@@ -248,9 +251,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </div>
           {/* `grid-cols-1`: عمود لا يتمدّد مع نصّه — سطر اختصاصات طويل يُقصّ ولا يدفع الصفحة جانباً */}
           {architects.length > 0 && (
-            <ul className="mt-3 grid grid-cols-1 gap-2.5 sm:mt-4 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
+            /* سطر واحد (25/11/2026): على الهاتف يتسحب بالصبع، ومن اللوحة الثلاثة جنب بعضهم */
+            <ul id="home-architects-row" className="-mx-4 mt-3 flex snap-x gap-2.5 overflow-x-auto px-4 pb-1 swipe-row sm:mx-0 sm:mt-4 sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible sm:px-0 sm:pb-0">
               {architects.slice(0, 3).map((x) => (
-                <li key={x.supplier_id}>
+                <li key={x.supplier_id} className="w-[78%] shrink-0 snap-start sm:w-auto">
                   <Link href={`/${locale}/partenaires/${partnerSlug(x.ref)}`} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4 transition hover:border-brand">
                     <PartnerLogo id={x.logo_media_id} name={x.company_name} />
                     <span className="min-w-0">
@@ -279,7 +283,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           «المساحة الإشهارية بالكلّية نعملوها كبيرة ومحترمة، وفيها لي برودوي» (19/11) — ومكانها منذ 24/11/2026:
           «واجهة الشركاء والإعلانات تجي بعد تقديم الفريق وأعماله»: الحريف يتعرّف على من يخدم معه قبل من يزوّد الموادّ.
         */}
-        <AdShowcase locale={locale} t={t} />
+        <AdShowcase locale={locale} t={t} className="max-sm:hidden" />
 
         <section className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
           <h2 className="display mb-3 text-lg font-bold text-brand sm:mb-5 sm:text-2xl">{t.site.stepsTitle}</h2>

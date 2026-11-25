@@ -324,6 +324,13 @@ html:has(dialog[open]) {
 .rail::-webkit-scrollbar {
   display: none;
 }
+/* سطر يتسحب بالصبع بلا شريط تمرير (الصفحة الأولى على الهاتف، 25/11/2026): أبواب «من أين تبدأ؟» والمعماريين */
+.swipe-row {
+  scrollbar-width: none;
+}
+.swipe-row::-webkit-scrollbar {
+  display: none;
+}
 .rail > * {
   flex: 0 0 78%;
   scroll-snap-align: start;
