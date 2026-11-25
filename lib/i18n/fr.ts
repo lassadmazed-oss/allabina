@@ -4041,6 +4041,13 @@ export const fr: Dict = {
       to: 'Nouveau responsable',
       submit: 'Répartir la sélection',
     },
+    pages: {
+      label: 'Pages de la liste',
+      prev: 'Page précédente',
+      next: 'Page suivante',
+      showing: 'Sur cette page',
+      of: 'sur',
+    },
     import: {
       link: 'Importer une liste Excel',
       title: 'Importer une liste Excel',
