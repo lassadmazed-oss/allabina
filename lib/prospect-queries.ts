@@ -159,6 +159,42 @@ export async function getLinkedPartners(links: readonly { id: string; supplier_i
   return out
 }
 
+export type PartnerQuoteRequest = {
+  id: string
+  ref: string
+  status: string
+  reason: string
+  created_at: string
+  project_ref: string | null
+  /** عرض المزوّد على المطلب هذا (حالتو ونهارو)، ولّا null كي ما جاوبش */
+  quote: { ref: string; status: string; submitted_at: string } | null
+}
+
+/**
+ * طلبات الأسعار (مطالب الشراء) اللي استُشير فيها المزوّد، وعرضو على كلّ واحد (الـCRM، الدفعة السادسة، 25/11/2026):
+ * «النشط جاوب على طلب سعر». للفريق اللي يشوف الشراءات.
+ */
+export async function getPartnerQuoteRequests(supplierId: string): Promise<PartnerQuoteRequest[]> {
+  const [{ data: links }, { data: quotes }] = await Promise.all([
+    sb()
+      .from('purchase_request_suppliers')
+      .select('purchase_requests(id, ref, status, reason, created_at, projects(ref))')
+      .eq('supplier_id', supplierId)
+      .limit(200),
+    sb().from('supplier_quotes').select('request_id, ref, status, submitted_at').eq('supplier_id', supplierId).limit(500),
+  ])
+  type Link = { purchase_requests: { id: string; ref: string; status: string; reason: string; created_at: string; projects: { ref: string } | null } | null }
+  const byRequest = new Map(((quotes ?? []) as { request_id: string; ref: string; status: string; submitted_at: string }[]).map((q) => [q.request_id, q]))
+  return ((links ?? []) as unknown as Link[])
+    .map((l) => l.purchase_requests)
+    .filter((r): r is NonNullable<Link['purchase_requests']> => !!r)
+    .map((r) => {
+      const q = byRequest.get(r.id)
+      return { id: r.id, ref: r.ref, status: r.status, reason: r.reason, created_at: r.created_at, project_ref: r.projects?.ref ?? null, quote: q ? { ref: q.ref, status: q.status, submitted_at: q.submitted_at } : null }
+    })
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+}
+
 /** سجلّ الاتصال والمراحل متاع أسبوع ([من، لـ) بتوقيت تونس) */
 export async function getReportLogs(from: string, to: string): Promise<{ prospect_id: string; kind: string; outcome: string | null; stage_to: string | null; note: string | null; created_by: string | null }[]> {
   const { data } = await sb()

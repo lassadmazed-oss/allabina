@@ -3982,6 +3982,18 @@ export const fr: Dict = {
       missions: 'Ses missions',
     },
     referral: { pill: 'Recommandé', from: 'Recommandé par', week: 'Recommandations de la semaine' },
+    // Demandes de prix depuis la fiche du fournisseur (sixième lot, 25/11/2026)
+    quotes: {
+      title: 'Demandes de prix',
+      hint: 'Les demandes d’achat où ce fournisseur a été consulté, et son offre sur chacune.',
+      none: 'Aucune demande de prix ne lui a été envoyée.',
+      answers: { submitted: 'Offre envoyée', accepted: 'Offre retenue', declined: 'Offre non retenue', none: 'Pas de réponse' },
+      newTitle: 'Lui demander un prix',
+      project: 'Projet',
+      reasonDefault: 'Demande de prix à',
+      newHint: 'Une demande d’achat (brouillon) est créée sur le projet, avec ce fournisseur déjà consulté. Ajoutez ensuite les matériaux et quantités, puis envoyez-la depuis la page de la demande.',
+      submit: 'Créer la demande de prix',
+    },
     duplicates: {
       title: 'Existe peut-être déjà',
       hint: 'Même nom, téléphone ou e-mail. Vérifiez avant de créer une deuxième fiche.',
