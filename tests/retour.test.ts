@@ -247,6 +247,8 @@ describe('الفلاش في كلّ صفحة', () => {
     const bare: string[] = []
     for (const page of PAGES) {
       const path = `/${page.parts.join('/')}`
+      // العناوين المكسورة: الصفحة ترمي notFound() برك، و«ما لقيناهاش» فيها فلاشها (الاختبار اللي بعدو)
+      if (page.file.endsWith('/[...introuvable]/page.tsx')) continue
       const inSpace = page.file.includes('/admin/') || page.file.includes('/(espace)/') || page.file.includes('/(portal)/')
       if (inSpace || read(page.file).includes('PublicHeader')) {
         expect(isBarePath(`/ar${path}`), page.file).toBe(false)
@@ -258,6 +260,21 @@ describe('الفلاش في كلّ صفحة', () => {
     for (const path of AUTH_PATHS) expect(BARE_PATHS).toContain(path)
     expect(LAYOUT).toContain('<BareBack label={getDict(locale).common.back} />')
     expect(ARROW).toContain('if (!isBarePath(pathname)) return null')
+  })
+
+  it('«ما لقيناهاش» (25/11/2026): بالعربي، بفلاشها، ولكلّ صفحة ما تتلقاش', () => {
+    const CATCH = read('app/[locale]/[...introuvable]/page.tsx')
+    expect(CATCH).toContain('notFound()')
+    expect(CATCH).not.toContain('PublicHeader')
+    const VIEW = read('components/NotFoundView.tsx')
+    expect(read('app/[locale]/not-found.tsx')).toContain('<NotFoundView ')
+    expect(VIEW).toContain('<BackArrow label={x.back} signedIn={signedIn}')
+    // زرّ «رجوع» ثاني ممنوع: الفلاش برك
+    expect(VIEW).not.toContain('common.back}</')
+    expect(ar.auth.notFoundTitle).toBe('الصفحة هذي ما لقيناهاش')
+    expect(fr.auth.notFoundTitle).toBe('Page introuvable')
+    // الصفحة الأمّ متاع الرابط المكسور اللي في تصويرتو: الحضيرة (rapport مجلّد بلا صفحة)
+    expect(parentOf('/ar/admin/chantiers/x1/rapport/abc')).toBe('/ar/admin/chantiers/x1')
   })
 
   it('الكلمة والسهم: «رجوع» باللغتين، وسهم يُقلب في العربية', () => {

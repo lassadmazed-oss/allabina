@@ -137,6 +137,10 @@ export const fr: Dict = {
     forbiddenTitle: 'Vous n’avez pas accès à cette page',
     forbiddenBody: 'Votre compte ne possède pas l’autorisation requise. En cas d’erreur, contactez l’administrateur.',
     goHome: 'Retour à mon espace',
+    notFoundTitle: 'Page introuvable',
+    notFoundBody: 'Le lien a peut-être changé ou contient une petite erreur. Vos données ne sont pas touchées.',
+    notFoundHome: 'Revenir à l’accueil',
+    notFoundContact: 'Nous contacter',
   },
 
   nav: {
