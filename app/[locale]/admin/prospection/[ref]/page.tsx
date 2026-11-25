@@ -1,7 +1,9 @@
 import Link from 'next/link'
+import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
+import CopyText from '@/components/CopyText'
 import { Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
-import { addProspectContactAction, linkProspectPartnerAction, saveProspectCardAction, setProspectStageAction } from '@/lib/actions/prospects'
+import { addProspectContactAction, inviteProspectAction, linkProspectPartnerAction, saveProspectCardAction, setProspectStageAction } from '@/lib/actions/prospects'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -17,12 +19,15 @@ import {
   PROSPECT_LIMITS,
   STAGE_TONE,
   activationOf,
+  canInvite,
   contactSegments,
   findDuplicates,
   isActivated,
   isOverdue,
   isProspectExtraTrade,
   isProspectStatus,
+  prospectGroup,
+  whatsappNumber,
 } from '@/lib/prospects'
 import { getGovernorates } from '@/lib/queries'
 import { tunisToday } from '@/lib/sites'
@@ -79,6 +84,16 @@ export default async function ProspectCardPage({
     if (c.outcome === 'no_answer') attempts++
   }
   const list = `/${locale}/admin/prospection`
+
+  // نصّ المكالمة (كلامو في الخطّة): المزوّد والمعماري؛ المهندس المدني والطوبوغراف ما عندهمش فضاء
+  const group = prospectGroup(prospect.trade)
+  const script = group === 'societes' && prospect.trade !== 'banque' ? 'supplier' : group === 'architectes' || group === 'interieur' ? 'architect' : null
+  // رابط الدعوة على نفس الموقع اللي الفريق خدّام عليه (allabina.site، ولّا الجهاز في التجربة)
+  const h = await headers()
+  const origin = `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('x-forwarded-host') ?? h.get('host') ?? 'www.allabina.site'}`
+  const inviteLink = prospect.invite_token ? `${origin}/${locale}/fournisseur/inscription?invitation=${prospect.invite_token}` : null
+  const inviteText = inviteLink ? p.invite.text.replace('{company}', prospect.company_name).replace('{link}', inviteLink) : ''
+  const wa = whatsappNumber(prospect.phone)
 
   return (
     <>
@@ -269,7 +284,7 @@ export default async function ProspectCardPage({
                         )}
                         <span className="ms-auto text-xs text-muted">
                           <span className="num">{formatDate(c.created_at)}</span>
-                          {c.author && <> · {c.author}</>}
+                          {c.author ? <> · {c.author}</> : c.kind === 'stage' && <> · {p.report.agents.signup}</>}
                         </span>
                       </p>
                       {c.note && <p className="mt-1 text-ink-soft">{c.note}</p>}
@@ -282,6 +297,78 @@ export default async function ProspectCardPage({
         </div>
 
         <div className="grid gap-5">
+          {/* ── نصّ المكالمة (الدفعة الثانية) ── */}
+          {script && (
+            <section id="script">
+              <Card title={p.script.title} hint={p.script.flow}>
+                <blockquote className="border-s-4 border-brand/30 ps-3 text-sm leading-relaxed text-ink" dir="auto">
+                  «{script === 'supplier' ? p.script.supplier : p.script.architect}»
+                </blockquote>
+                <p className="mt-3 text-xs font-semibold text-ink-soft">{p.script.confirm}</p>
+                <p className="mt-1 text-sm text-ink">{script === 'supplier' ? p.script.supplierChecks : p.script.architectChecks}</p>
+                {script === 'architect' && <p className="mt-2 text-xs text-muted">{p.script.architectTerms}</p>}
+                <p className="mt-2 text-xs font-semibold text-warn">{p.script.noPromise}</p>
+              </Card>
+            </section>
+          )}
+
+          {/* ── الدعوة للفضاء (الدفعة الثانية) ── */}
+          {!partner && (
+            <section id="invite">
+              <Card title={p.invite.title} hint={p.invite.hint}>
+                {!canInvite(prospect) ? (
+                  <p className="text-sm text-ink-soft">{p.invite.closed}</p>
+                ) : (
+                  <>
+                    {inviteLink && (
+                      <div className="mb-3 grid gap-2">
+                        {prospect.invited_at && (
+                          <p className="text-xs text-muted">
+                            {p.invite.preparedOn} <span className="num">{formatDate(prospect.invited_at)}</span>
+                          </p>
+                        )}
+                        <p className="text-xs font-semibold text-ink-soft">{p.invite.link}</p>
+                        <p id="invite-link" dir="ltr" className="break-all rounded-lg bg-surface-2 px-3 py-2 text-xs text-ink">
+                          {inviteLink}
+                        </p>
+                        <p className="text-xs font-semibold text-ink-soft">{p.invite.message}</p>
+                        <p id="invite-text" dir="auto" className="whitespace-pre-wrap rounded-lg bg-surface-2 px-3 py-2 text-sm text-ink">
+                          {inviteText}
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          <CopyText text={inviteText} label={p.invite.copy} done={p.invite.copied} className={`${btnGhost} ${btnSmall}`} />
+                          {wa ? (
+                            <a id="invite-whatsapp" href={`https://wa.me/${wa}?text=${encodeURIComponent(inviteText)}`} target="_blank" rel="noopener noreferrer" className={`${btnGhost} ${btnSmall}`}>
+                              {p.invite.whatsapp}
+                            </a>
+                          ) : (
+                            <span className="text-xs text-muted">{p.invite.noPhone}</span>
+                          )}
+                          {prospect.email ? (
+                            <a id="invite-email" href={`mailto:${prospect.email}?subject=${encodeURIComponent(p.invite.subject)}&body=${encodeURIComponent(inviteText)}`} className={`${btnGhost} ${btnSmall}`}>
+                              {p.invite.email}
+                            </a>
+                          ) : (
+                            <span className="text-xs text-muted">{p.invite.noEmail}</span>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                    {canManage && (
+                      <form action={inviteProspectAction}>
+                        <input type="hidden" name="locale" value={locale} />
+                        <input type="hidden" name="id" value={prospect.id} />
+                        <button id="invite-prepare" type="submit" className={inviteLink ? `${btnGhost} ${btnSmall}` : btnPrimary}>
+                          {inviteLink ? p.invite.again : p.invite.prepare}
+                        </button>
+                      </form>
+                    )}
+                  </>
+                )}
+              </Card>
+            </section>
+          )}
+
           {/* ── التفعيل ── */}
           <section id="activation">
             <Card title={p.activation.title} hint={p.activation.hint}>

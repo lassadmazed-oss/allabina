@@ -14,6 +14,8 @@ export default function SignupForm({
   defaultTrade = 'fournisseur',
   categories,
   defaultCategory = '',
+  invitation,
+  prefill,
 }: {
   locale: string
   labels: {
@@ -38,14 +40,19 @@ export default function SignupForm({
   /** أصناف المزوّد (24/11/2026، «يختارو هو»): تبان كان كي يكون النوع «مزوّد» */
   categories: { code: string; name: string }[]
   defaultCategory?: string
+  /** رابط الدعوة (الـCRM، 25/11/2026): التسجيل يربط الحساب ببطاقة الجهة */
+  invitation?: string
+  /** معطيات البطاقة اللي جات منها الدعوة: يبدّلها هو كي يحبّ */
+  prefill?: { company: string; contact: string; email: string; phone: string; governorate: string }
 }) {
   const [state, action, pending] = useActionState<SignupState, FormData>(supplierSignupAction, {})
-  const v = state.values
+  const v: Partial<NonNullable<SignupState['values']>> | undefined = state.values ?? prefill
   const [kind, setKind] = useState(v?.trade ?? defaultTrade)
 
   return (
     <form action={action} className="grid gap-4">
       <input type="hidden" name="locale" value={locale} />
+      {invitation && <input type="hidden" name="invitation" value={invitation} />}
       {/* خانة لا يراها الناس: من ملأها روبوت (السبام، 24/11/2026) */}
       <div aria-hidden="true" className="hidden">
         <label>

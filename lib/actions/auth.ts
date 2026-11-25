@@ -11,6 +11,7 @@ import { citizenNext, EMAIL_MAX, isEmailAddress, withFlash } from '@/lib/form'
 import { keyHash, takeFormSlot } from '@/lib/form-limits'
 import { toLocale } from '@/lib/i18n'
 import { tradeForKind } from '@/lib/partners'
+import { linkInvitedSignup } from '@/lib/prospect-invite'
 import { confirmPage, sendPartnerConfirmation, unconfirmedPartnerByEmail, verifyPage } from '@/lib/partner-confirm'
 import { authClient, sb } from '@/lib/supabase'
 import { humanCheck } from '@/lib/turnstile'
@@ -170,7 +171,7 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
     // ياخذ بلاصتو — كلمة السرّ والمعطيات تتبدّل، والروابط القديمة تبطل. صاحب الإيميل وحدو يأكّد
     const stale = await unconfirmedPartnerByEmail(values.email)
     if (!stale) return { error: 'email_taken', values }
-    return signupAgain(stale, values, password, locale)
+    return signupAgain(stale, values, password, locale, field('invitation', 40))
   }
   const userId = created.user.id
 
@@ -218,13 +219,16 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
   await audit({ userId, fullName: values.contact }, 'supplier.signup', 'supplier', supplier.id, {
     after: { ref: supplier.ref, company_name: values.company },
   })
+  // من رابط الدعوة (الـCRM، 25/11/2026): البطاقة متاع الجهة تتربط بالحساب وحدها
+  const invitation = field('invitation', 40)
+  if (invitation) await linkInvitedSignup(invitation, { id: supplier.id as string, ref: supplier.ref as string })
   return afterSignup({ userId, supplierId: supplier.id as string, email: values.email, locale })
 }
 
 type SignupValues = NonNullable<SignupState['values']>
 
 /** نفس التسجيل على حساب شريك ما تأكّدش بنفس الإيميل: كلمة السرّ والمعطيات الجديدة، ورابط جديد */
-async function signupAgain(stale: { userId: string; supplierId: string }, values: SignupValues, password: string, locale: ReturnType<typeof toLocale>): Promise<SignupState> {
+async function signupAgain(stale: { userId: string; supplierId: string }, values: SignupValues, password: string, locale: ReturnType<typeof toLocale>, invitation: string): Promise<SignupState> {
   const { error } = await sb().auth.admin.updateUserById(stale.userId, { password })
   if (error) return { error: 'generic', values }
   await sb().from('users').update({ full_name: values.contact, phone: values.phone || null, locale }).eq('id', stale.userId)
@@ -243,6 +247,7 @@ async function signupAgain(stale: { userId: string; supplierId: string }, values
     .maybeSingle()
   if (!supplier) return { error: 'email_taken', values }
   await audit({ userId: stale.userId, fullName: values.contact }, 'supplier.signup', 'supplier', stale.supplierId, { after: { ref: supplier.ref, company_name: values.company, again: true } })
+  if (invitation) await linkInvitedSignup(invitation, { id: stale.supplierId, ref: supplier.ref as string })
   return afterSignup({ userId: stale.userId, supplierId: stale.supplierId, email: values.email, locale })
 }
 

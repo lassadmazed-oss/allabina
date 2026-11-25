@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import AddProspectForm from '@/components/AddProspectForm'
-import { Banner, Card, Empty, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
+import SelectAll from '@/components/SelectAll'
+import { assignProspectsAction } from '@/lib/actions/prospects'
+import { Banner, Card, Empty, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -42,7 +44,7 @@ export default async function ProspectsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ ok?: string; err?: string; groupe?: string; statut?: string; moi?: string; retard?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; groupe?: string; statut?: string; moi?: string; retard?: string; categorie?: string; wilaya?: string; responsable?: string; source?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -54,6 +56,11 @@ export default async function ProspectsPage({
   const status = sp.statut && isProspectStatus(sp.statut) ? sp.statut : undefined
   const mine = sp.moi === '1'
   const late = sp.retard === '1'
+  // الفلاتر (الدفعة الثانية، 25/11/2026): الصنف، الولاية، المسؤول («aucun» = بلا مسؤول)، والدفعة
+  const category = sp.categorie?.slice(0, 40) || undefined
+  const wilaya = sp.wilaya && /^\d{2}$/.test(sp.wilaya) ? sp.wilaya : undefined
+  const responsible = sp.responsable === 'aucun' || (sp.responsable && /^[0-9a-f-]{36}$/.test(sp.responsable)) ? sp.responsable : undefined
+  const source = sp.source?.slice(0, 160) || undefined
   const today = tunisToday()
   const since = weekStart(today)
   const staleBefore = new Date(Date.now() - STALE_DAYS * 86400000).toISOString()
@@ -69,7 +76,14 @@ export default async function ProspectsPage({
 
   const groupCounts: Record<string, number> = {}
   for (const x of everyone) groupCounts[prospectGroup(x.trade)] = (groupCounts[prospectGroup(x.trade)] ?? 0) + 1
-  const inGroup = everyone.filter((x) => prospectGroup(x.trade) === group && (!mine || x.owner_id === session.userId) && (!late || isOverdue(x, today)))
+  const filtered = (x: (typeof everyone)[number]) =>
+    (!category || x.trade === category) &&
+    (!wilaya || x.governorate_code === wilaya || x.coverage.includes(wilaya)) &&
+    (!responsible || (responsible === 'aucun' ? !x.owner_id : x.owner_id === responsible)) &&
+    (!source || x.source === source)
+  const groupTrades = [...new Set(everyone.filter((x) => prospectGroup(x.trade) === group && x.trade).map((x) => x.trade as string))]
+  const sources = [...new Set(everyone.map((x) => x.source).filter((v): v is string => !!v))].sort((a, b) => a.localeCompare(b))
+  const inGroup = everyone.filter((x) => prospectGroup(x.trade) === group && filtered(x) && (!mine || x.owner_id === session.userId) && (!late || isOverdue(x, today)))
   const counts: Record<string, number> = {}
   for (const x of inGroup) counts[x.status] = (counts[x.status] ?? 0) + 1
   const prospects = status ? inGroup.filter((x) => x.status === status) : inGroup
@@ -77,7 +91,7 @@ export default async function ProspectsPage({
   const path = `/${locale}/admin/prospection`
   const query = (over: Record<string, string | undefined>) => {
     const q = new URLSearchParams()
-    const all = { groupe: group, statut: status, moi: mine ? '1' : undefined, retard: late ? '1' : undefined, ...over }
+    const all = { groupe: group, statut: status, moi: mine ? '1' : undefined, retard: late ? '1' : undefined, categorie: category, wilaya, responsable: responsible, source, ...over }
     for (const [k, v] of Object.entries(all)) if (v) q.set(k, v)
     return `${path}?${q.toString()}`
   }
@@ -99,9 +113,19 @@ export default async function ProspectsPage({
         title={p.title}
         lede={p.lede}
         action={
-          <Link href={`/${locale}/admin/abonnements`} className={btnGhost}>
-            {t.nav.packs}
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link id="prospect-report-link" href={`${path}/rapport`} className={btnGhost}>
+              {p.report.link}
+            </Link>
+            {canManage && (
+              <Link id="prospect-import-link" href={`${path}/import`} className={btnGhost}>
+                {p.import.link}
+              </Link>
+            )}
+            <Link href={`/${locale}/admin/abonnements`} className={btnGhost}>
+              {t.nav.packs}
+            </Link>
+          </div>
         }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
@@ -152,6 +176,68 @@ export default async function ProspectsPage({
         </Link>
       </nav>
 
+      <form id="prospect-filter" method="get" action={path} aria-label={p.filters.label} className="mb-3 grid gap-2 rounded-xl border border-line bg-surface p-3 sm:grid-cols-5">
+        <input type="hidden" name="groupe" value={group} />
+        {status && <input type="hidden" name="statut" value={status} />}
+        {mine && <input type="hidden" name="moi" value="1" />}
+        {late && <input type="hidden" name="retard" value="1" />}
+        <label className="grid gap-1 text-xs text-muted">
+          {p.filters.trade}
+          <select name="categorie" defaultValue={category ?? ''} className={inputCls}>
+            <option value="">{p.filters.any}</option>
+            {groupTrades.map((code) => (
+              <option key={code} value={code}>
+                {tradeName(code)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="grid gap-1 text-xs text-muted">
+          {p.filters.governorate}
+          <select name="wilaya" defaultValue={wilaya ?? ''} className={inputCls}>
+            <option value="">{p.filters.any}</option>
+            {governorates.map((g) => (
+              <option key={g.code} value={g.code}>
+                {nameOf(locale, g)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="grid gap-1 text-xs text-muted">
+          {p.filters.owner}
+          <select name="responsable" defaultValue={responsible ?? ''} className={inputCls}>
+            <option value="">{p.filters.any}</option>
+            <option value="aucun">{p.noOwner}</option>
+            {owners.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.full_name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="grid gap-1 text-xs text-muted">
+          {p.filters.source}
+          <select name="source" defaultValue={source ?? ''} className={inputCls}>
+            <option value="">{p.filters.any}</option>
+            {sources.map((x) => (
+              <option key={x} value={x}>
+                {x}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="flex items-end gap-2">
+          <button type="submit" className={`${btnPrimary} ${btnSmall}`}>
+            {p.filters.apply}
+          </button>
+          {(category || wilaya || responsible || source) && (
+            <Link href={query({ categorie: undefined, wilaya: undefined, responsable: undefined, source: undefined })} className={`${btnGhost} ${btnSmall}`}>
+              {p.filters.reset}
+            </Link>
+          )}
+        </div>
+      </form>
+
       <nav id="prospect-statuses" aria-label={t.common.status} className="mb-4 flex flex-wrap gap-1.5 border-t border-line pt-3 text-sm">
         <Link href={query({ statut: undefined })} className={chip(!status)}>
           {p.allStatuses}
@@ -170,6 +256,32 @@ export default async function ProspectsPage({
           <Empty>{p.empty}</Empty>
         </Card>
       ) : (
+        <>
+        {canManage && (
+          <form id="assign-form" action={assignProspectsAction} className="mb-3 flex flex-wrap items-end gap-3 rounded-xl border border-line bg-surface-2 p-3">
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="back" value={query({})} />
+            <div className="grid gap-1">
+              <p className="text-sm font-semibold text-ink">{p.assign.title}</p>
+              <p className="text-xs text-muted">{p.assign.hint}</p>
+              <SelectAll form="assign-form" name="ids" label={p.assign.selectAll} />
+            </div>
+            <label className="grid gap-1 text-xs text-muted">
+              {p.assign.to}
+              <select id="assign-owner" name="owner_id" defaultValue="" className={inputCls}>
+                <option value="">{p.noOwner}</option>
+                {owners.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.full_name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="submit" className={`${btnPrimary} ${btnSmall}`}>
+              {p.assign.submit}
+            </button>
+          </form>
+        )}
         <ul id="prospects" className="grid gap-3">
           {prospects.map((x) => {
             const state = isProspectStatus(x.status) ? x.status : 'new'
@@ -178,7 +290,9 @@ export default async function ProspectsPage({
             return (
               <li key={x.id} className="rounded-xl border border-line bg-surface p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
+                  <div className="flex min-w-0 items-start gap-3">
+                    {canManage && <input type="checkbox" name="ids" value={x.id} form="assign-form" aria-label={`${p.assign.pick} ${x.company_name}`} className="mt-1.5 size-4 shrink-0" />}
+                    <div className="min-w-0">
                     <p className="display text-lg font-bold text-brand">
                       <Link href={`${path}/${x.ref}`} className="hover:underline">
                         <bdi>{x.company_name}</bdi>
@@ -189,6 +303,8 @@ export default async function ProspectsPage({
                       {tradeName(x.trade)}
                       {gov && <span className="font-normal text-muted"> · {nameOf(locale, gov)}</span>}
                     </p>
+                    {x.source && <p className="mt-0.5 text-xs text-muted">{x.source}</p>}
+                    </div>
                   </div>
                   <div className="text-end">
                     <Pill tone={STAGE_TONE[state]}>{p.statuses[state]}</Pill>
@@ -220,6 +336,7 @@ export default async function ProspectsPage({
             )
           })}
         </ul>
+        </>
       )}
 
       {canManage && (

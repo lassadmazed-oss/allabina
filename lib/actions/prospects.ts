@@ -1,5 +1,6 @@
 'use server'
 
+import { randomBytes } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
@@ -7,12 +8,18 @@ import { requireStaff } from '@/lib/auth'
 import { normalizePhone } from '@/lib/citizens'
 import { isEmailAddress, isUuid, opt, str, withFlash } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
-import { findPartnerByRef, getDuplicateCandidates, getLinkedPartner } from '@/lib/prospect-queries'
+import { ar } from '@/lib/i18n/ar'
+import { fr } from '@/lib/i18n/fr'
+import { TRADES } from '@/lib/partners'
+import { isAddable, labelMap, markDuplicates, parseImport, type ImportRow } from '@/lib/prospect-import'
+import { findPartnerByRef, getDuplicateCandidates, getLinkedPartner, getProspectOwners } from '@/lib/prospect-queries'
 import {
   PIPELINE,
+  PROSPECT_EXTRA_TRADES,
   PROSPECT_LIMITS,
   RETRY_AFTER_DAYS,
   activationOf,
+  canInvite,
   findDuplicates,
   isActivated,
   isContactKind,
@@ -21,9 +28,11 @@ import {
   isProspectTrade,
   prospectGroup,
   stageAfterContact,
+  stageAfterInvite,
   stageProblem,
   type DuplicateCandidate,
 } from '@/lib/prospects'
+import { getGovernorates } from '@/lib/queries'
 import { isIsoDate, tunisToday } from '@/lib/sites'
 import { sb } from '@/lib/supabase'
 
@@ -298,4 +307,168 @@ export async function linkProspectPartnerAction(form: FormData): Promise<void> {
   await audit(actor, 'prospect.link', 'partner_prospect', id, { before: { supplier_id: before.supplier_id }, after: { ref: before.ref, partner: partner.ref } })
   revalidatePath(LIST(locale))
   redirect(flash(page, 'ok', 'prospect_linked'))
+}
+
+// ─────────────────────────────────────── التوزيع (الدفعة الثانية، 25/11/2026)
+
+/** أقصى عدد جهات في توزيعة وحدة */
+const MAX_ASSIGN = 500
+
+/** الرجوع للقائمة بفلاترها: كان العنوان موش متاع القائمة، نرجعو للقائمة بلا فلاتر */
+function safeListBack(locale: string, back: string): string {
+  const base = LIST(locale)
+  return back.startsWith(`${base}?`) || back === base ? back.slice(0, 600) : base
+}
+
+/** «المنسّق يوزّع القوائم»: الجهات المختارة في القائمة لمسؤول واحد (ولّا بلا مسؤول) */
+export async function assignProspectsAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.followup')
+  const back = safeListBack(locale, str(form, 'back'))
+  const ids = [...new Set(form.getAll('ids').map(String).filter(isUuid))].slice(0, MAX_ASSIGN)
+  if (ids.length === 0) redirect(withFlash(back, 'err', 'prospect_none_selected'))
+  const owner = str(form, 'owner_id')
+  if (owner && !isUuid(owner)) redirect(withFlash(back, 'err', 'generic'))
+  // المسؤول لازم يكون من اللي ينجّمو يتابعو الشركاء، موش أيّ حساب
+  if (owner && !(await getProspectOwners()).some((o) => o.id === owner)) redirect(withFlash(back, 'err', 'prospect_owner_invalid'))
+
+  const { data: rows, error } = await sb().from('partner_prospects').update({ owner_id: owner || null, updated_by: actor.userId }).in('id', ids).select('ref')
+  if (error) redirect(withFlash(back, 'err', 'generic'))
+  await audit(actor, 'prospect.assign', 'partner_prospect', null, { after: { owner_id: owner || null, refs: (rows ?? []).map((r) => r.ref as string) } })
+  revalidatePath(LIST(locale))
+  redirect(withFlash(back, 'ok', 'prospect_assigned'))
+}
+
+// ─────────────────────────────────────── إدخال قائمة (الدفعة الثانية، 25/11/2026)
+
+export type ImportPreviewRow = Pick<ImportRow, 'line' | 'company_name' | 'trade' | 'phone' | 'email' | 'governorate' | 'problems' | 'warnings' | 'repeatOf'> & {
+  duplicate: { ref: string; name: string; kind: 'prospect' | 'partner' } | null
+}
+export type ImportState = {
+  error?: string
+  preview?: { rows: ImportPreviewRow[]; addable: number; header: boolean; tooMany: boolean }
+  values?: { text: string; trade: string; governorate: string; source: string; owner_id: string }
+}
+
+const tradeLabels = () =>
+  labelMap([
+    ...TRADES.map((c) => [c, [ar.partners.trades[c], fr.partners.trades[c]]] as [string, string[]]),
+    ...PROSPECT_EXTRA_TRADES.map((c) => [c, [ar.prospects.extraTrades[c], fr.prospects.extraTrades[c]]] as [string, string[]]),
+  ])
+
+/**
+ * «ثبّت» يقرا اللصقة ويرجّع كلّ سطر بحالو (جديد، يشبه جهة عندنا، غلطة) بلا ما يزيد حتّى شيء؛ «زيد» يعاود
+ * يقرا نفس اللصقة ويزيد الجديدين برك. المكرّر ما يتزادش هوني: يتزاد وحدو من «زيد جهة» بعد ما الفريق يثبّت.
+ */
+export async function importProspectsAction(_prev: ImportState, form: FormData): Promise<ImportState> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.followup')
+  const values = {
+    text: String(form.get('text') ?? '').slice(0, 400_000),
+    trade: str(form, 'trade'),
+    governorate: str(form, 'governorate'),
+    source: str(form, 'source').slice(0, 160),
+    owner_id: str(form, 'owner_id'),
+  }
+  if (!values.text.trim()) return { error: 'prospect_import_empty', values }
+  if (values.trade && !isProspectTrade(values.trade)) return { error: 'generic', values }
+  if (values.owner_id && !isUuid(values.owner_id)) return { error: 'generic', values }
+  if (values.owner_id && !(await getProspectOwners()).some((o) => o.id === values.owner_id)) return { error: 'prospect_owner_invalid', values }
+  const governorates = await getGovernorates()
+  const governorate = governorates.some((g) => g.code === values.governorate) ? values.governorate : null
+
+  const parsed = parseImport(values.text, {
+    trades: tradeLabels(),
+    governorates: labelMap(governorates.map((g) => [g.code, [g.name_ar, g.name_fr]] as [string, string[]])),
+    defaults: { trade: values.trade || null, governorate, source: values.source || null },
+  })
+  if (parsed.rows.length === 0) return { error: 'prospect_import_empty', values }
+  const rows = markDuplicates(parsed.rows, await getDuplicateCandidates())
+  const addable = rows.filter(isAddable)
+
+  if (str(form, 'step') !== 'add') {
+    return {
+      values,
+      preview: {
+        rows: rows.map((r) => ({
+          line: r.line,
+          company_name: r.company_name,
+          trade: r.trade,
+          phone: r.phone,
+          email: r.email,
+          governorate: r.governorate,
+          problems: r.problems,
+          warnings: r.warnings,
+          repeatOf: r.repeatOf,
+          duplicate: r.duplicate ? { ref: r.duplicate.ref, name: r.duplicate.name, kind: r.duplicate.kind } : null,
+        })),
+        addable: addable.length,
+        header: parsed.header,
+        tooMany: parsed.tooMany,
+      },
+    }
+  }
+  if (addable.length === 0) return { error: 'prospect_import_nothing', values }
+
+  const { data: created, error } = await sb()
+    .from('partner_prospects')
+    .insert(
+      addable.map((r) => ({
+        company_name: r.company_name,
+        trade: r.trade,
+        phone: r.phone,
+        email: r.email,
+        contact_name: r.contact_name,
+        governorate_code: r.governorate,
+        coverage: r.governorate ? [r.governorate] : [],
+        source: r.source,
+        note: r.note,
+        owner_id: values.owner_id || null,
+        created_by: actor.userId,
+        updated_by: actor.userId,
+      }))
+    )
+    .select('ref')
+  if (error || !created) return { error: 'generic', values }
+
+  await audit(actor, 'prospect.import', 'partner_prospect', null, {
+    after: { count: created.length, source: values.source || null, owner_id: values.owner_id || null, refs: created.map((r) => r.ref as string) },
+    note: `${rows.length - addable.length} skipped`,
+  })
+  revalidatePath(LIST(locale))
+  const q = new URLSearchParams({ groupe: prospectGroup(addable[0].trade) })
+  if (values.source) q.set('source', values.source)
+  redirect(withFlash(`${LIST(locale)}?${q.toString()}`, 'ok', 'prospect_imported'))
+}
+
+// ─────────────────────────────────────── الدعوة (الدفعة الثانية، 25/11/2026)
+
+/**
+ * «دعوة للفضاء»: رابط تسجيل خاصّ بالجهة. المنصّة ما تبعث حتّى شيء: الفريق يبعث الرابط من واتساب ولّا من
+ * إيميلو. البطاقة تولّي «دعوة» كي تكون قبلها، واللي يسجّل من الرابط يتربط حسابو بالبطاقة وحدو.
+ */
+export async function inviteProspectAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.followup')
+  const id = str(form, 'id')
+  if (!isUuid(id)) redirect(withFlash(LIST(locale), 'err', 'not_found'))
+  const { data: before } = await sb().from('partner_prospects').select('id, ref, status, supplier_id, invite_token').eq('id', id).maybeSingle()
+  if (!before) redirect(withFlash(LIST(locale), 'err', 'not_found'))
+  const page = `${CARD(locale, before.ref as string)}#invite`
+  if (!canInvite({ status: before.status as string, supplier_id: (before.supplier_id as string | null) ?? null })) redirect(flash(page, 'err', 'prospect_invite_closed'))
+
+  // نفس الرابط كي تعاود: الرابط اللي تبعث قبل يقعد يخدم
+  const token = (before.invite_token as string | null) ?? randomBytes(18).toString('base64url')
+  const moved = stageAfterInvite(before.status as string)
+  const now = new Date().toISOString()
+  const { error } = await sb()
+    .from('partner_prospects')
+    .update({ invite_token: token, invited_at: now, ...(moved ? { status: moved, stage_changed_at: now } : {}), updated_by: actor.userId })
+    .eq('id', id)
+  if (error) redirect(flash(page, 'err', 'generic'))
+  if (moved) await logStage(id, before.status as string, moved, actor.userId, null)
+
+  await audit(actor, 'prospect.invite', 'partner_prospect', id, { after: { ref: before.ref, status: moved ?? before.status, first: !before.invite_token } })
+  revalidatePath(LIST(locale))
+  redirect(flash(page, 'ok', 'prospect_invited'))
 }

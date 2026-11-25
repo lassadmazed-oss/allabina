@@ -72,7 +72,7 @@ describe('شركات نتّصل بها', () => {
   })
 
   it('الفريق وحده يكتب: من الجلسة، والحالة من القائمة، وكلّ تغيير في سجلّ التدقيق', () => {
-    for (const name of ['addProspectAction', 'saveProspectCardAction', 'setProspectStageAction', 'addProspectContactAction', 'linkProspectPartnerAction']) {
+    for (const name of ['addProspectAction', 'saveProspectCardAction', 'setProspectStageAction', 'addProspectContactAction', 'linkProspectPartnerAction', 'assignProspectsAction', 'importProspectsAction', 'inviteProspectAction']) {
       const body = bodyOf(ACTIONS, name)
       expect(body, name).toContain("await requireStaff(locale, 'suppliers.followup')")
       expect(body, name).toContain('await audit(actor, ')

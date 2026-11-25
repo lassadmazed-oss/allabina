@@ -5,7 +5,7 @@
  * للعموم، ولا يُسمّى أحدٌ «شريكاً».
  */
 
-import { isTrade } from '@/lib/partners'
+import { isSupplierCategory, isTrade, signupKindOf } from '@/lib/partners'
 
 /**
  * مراحل الـCRM (خطّة الشركاء، 25/11/2026): «جديد → مؤهّل → تم الاتصال → موعد → موافقة مبدئية → دعوة → بيانات
@@ -120,6 +120,37 @@ export function activationOf(p: ActivationInput): ActivationItem[] {
   return [...base, card, { key: 'products', ok: p.published_products >= MIN_PRODUCTS }]
 }
 export const isActivated = (items: readonly ActivationItem[]): boolean => items.length > 0 && items.every((i) => i.ok)
+
+// ─────────────────────────────────────── الدعوة
+
+/**
+ * «اتصال أول → رسالة تعريف بعد موافقته → موعد قصير → دعوة للفضاء → متابعة التفعيل». الدعوة رابط تسجيل خاصّ بالجهة:
+ * اللي يسجّل منّو يتربط حسابو بالبطاقة وحدو. يخدم ما دامت البطاقة موش مربوطة وموش مرفوضة.
+ */
+export const canInvite = (p: { status: string; supplier_id: string | null }): boolean => !p.supplier_id && p.status !== 'refused' && p.status !== 'active'
+
+/** تحضير الدعوة يحطّ البطاقة في «دعوة» كي تكون قبلها في المسار (جديد… موافقة مبدئية) */
+export function stageAfterInvite(stage: string): ProspectStatus | null {
+  const i = (PIPELINE as readonly string[]).indexOf(stage)
+  return i >= 0 && i < PIPELINE.indexOf('invited') ? 'invited' : null
+}
+
+/** التسجيل من الدعوة: البطاقة تولّي «بيانات قيد المراجعة» كي ما وصلتلهاش؛ المؤجّل يرجع للمسار زادة */
+export function stageAfterSignup(stage: string): ProspectStatus | null {
+  if (stage === 'postponed') return 'review'
+  const i = (PIPELINE as readonly string[]).indexOf(stage)
+  return i >= 0 && i < PIPELINE.indexOf('review') ? 'review' : null
+}
+
+/** نوع الحساب والصنف المقترحين في التسجيل من صنف البطاقة (المهندس المدني والطوبوغراف: ما عندهمش فضاء) */
+export function signupDefaultsOf(trade: string | null): { kind?: string; category?: string } {
+  if (!trade || !isTrade(trade)) return {}
+  const kind = signupKindOf(trade)
+  return kind === 'fournisseur' && isSupplierCategory(trade) ? { kind, category: trade } : { kind }
+}
+
+/** واتساب يحبّ الرقم كامل بلا «+»: 216 والثمانية أرقام */
+export const whatsappNumber = (phone: string | null): string | null => (phone && /^[2-9]\d{7}$/.test(phone) ? `216${phone}` : null)
 
 // ─────────────────────────────────────── التكرار
 

@@ -140,7 +140,7 @@ describe('كلّ عملية بعلامتها: من يفعل هذا ليس من �
     expect(bodyOf('lib/actions/articles.ts', 'decideArticleAction')).toContain(gate('suppliers.content'))
     expect(bodyOf('lib/actions/articles.ts', 'saveChoiceCategoryAction')).toContain(gate('suppliers.choices'))
     expect(bodyOf('lib/actions/pros.ts', 'setProApplicationStatusAction')).toContain(gate('suppliers.followup'))
-    for (const name of ['addProspectAction', 'saveProspectCardAction', 'setProspectStageAction', 'addProspectContactAction', 'linkProspectPartnerAction']) expect(bodyOf('lib/actions/prospects.ts', name), name).toContain(gate('suppliers.followup'))
+    for (const name of ['addProspectAction', 'saveProspectCardAction', 'setProspectStageAction', 'addProspectContactAction', 'linkProspectPartnerAction', 'assignProspectsAction', 'importProspectsAction', 'inviteProspectAction']) expect(bodyOf('lib/actions/prospects.ts', name), name).toContain(gate('suppliers.followup'))
     for (const name of ['createAdAction', 'setAdActiveAction', 'saveAdSpaceAction', 'setAdRequestStatusAction']) expect(bodyOf('lib/actions/ads.ts', name), name).toContain(gate('suppliers.ads'))
   })
 

@@ -35,10 +35,13 @@ export type Prospect = {
   supplier_id: string | null
   stage_changed_at: string
   created_at: string
+  // الدعوة (الدفعة الثانية، 25/11/2026)
+  invite_token: string | null
+  invited_at: string | null
 }
 
 const COLUMNS =
-  'id, ref, company_name, trade, speciality, address, website, phone, market_note, source_contact, source, status, note, updated_at, contact_name, contact_role, email, governorate_code, coverage, owner_id, last_contact_at, next_step, next_step_on, postponed_until, refusal_reason, supplier_id, stage_changed_at, created_at'
+  'id, ref, company_name, trade, speciality, address, website, phone, market_note, source_contact, source, status, note, updated_at, contact_name, contact_role, email, governorate_code, coverage, owner_id, last_contact_at, next_step, next_step_on, postponed_until, refusal_reason, supplier_id, stage_changed_at, created_at, invite_token, invited_at'
 
 /**
  * القائمة كلّها بترتيب الإضافة: بضع مئات (الهدف ألفين جهة مؤهّلة)، فالصفحة تبوّبها وتعدّ الأبواب والمراحل منها
@@ -126,6 +129,67 @@ export async function getLinkedPartner(supplierId: string): Promise<LinkedPartne
 export async function findPartnerByRef(ref: string): Promise<{ id: string; ref: string; company_name: string } | null> {
   const { data } = await sb().from('suppliers').select('id, ref, company_name').eq('ref', ref.trim().toUpperCase()).maybeSingle()
   return (data as { id: string; ref: string; company_name: string } | null) ?? null
+}
+
+/**
+ * شروط التفعيل لكلّ الجهات المربوطة بحساب، مرّة وحدة (تقرير الجمعة): الحسابات وعدد المنتجات المنشورة.
+ * المفتاح هو الـid متاع الجهة.
+ */
+export async function getLinkedPartners(links: readonly { id: string; supplier_id: string }[]): Promise<Map<string, LinkedPartner>> {
+  const out = new Map<string, LinkedPartner>()
+  const ids = [...new Set(links.map((l) => l.supplier_id))]
+  if (ids.length === 0) return out
+  const [{ data: rows }, { data: articles }] = await Promise.all([
+    sb()
+      .from('suppliers')
+      .select('id, ref, company_name, trade, status, email_confirmed_at, coordinates_verified_at, presentation, governorate_code, phone, specialties, zones, mission_types, availability')
+      .in('id', ids),
+    sb().from('partner_articles').select('supplier_id').eq('status', 'published').in('supplier_id', ids).limit(50000),
+  ])
+  const products = new Map<string, number>()
+  for (const a of (articles ?? []) as { supplier_id: string }[]) products.set(a.supplier_id, (products.get(a.supplier_id) ?? 0) + 1)
+  const bySupplier = new Map(((rows ?? []) as Omit<LinkedPartner, 'published_products'>[]).map((r) => [r.id, r]))
+  for (const l of links) {
+    const r = bySupplier.get(l.supplier_id)
+    if (!r) continue
+    out.set(l.id, { ...r, specialties: r.specialties ?? [], zones: r.zones ?? [], mission_types: r.mission_types ?? [], published_products: products.get(r.id) ?? 0 })
+  }
+  return out
+}
+
+/** سجلّ الاتصال والمراحل متاع أسبوع ([من، لـ) بتوقيت تونس) */
+export async function getReportLogs(from: string, to: string): Promise<{ prospect_id: string; kind: string; outcome: string | null; stage_to: string | null; note: string | null; created_by: string | null }[]> {
+  const { data } = await sb()
+    .from('partner_prospect_contacts')
+    .select('prospect_id, kind, outcome, stage_to, note, created_by')
+    .gte('created_at', `${from}T00:00:00+01:00`)
+    .lt('created_at', `${to}T00:00:00+01:00`)
+    .limit(50000)
+  return (data ?? []) as { prospect_id: string; kind: string; outcome: string | null; stage_to: string | null; note: string | null; created_by: string | null }[]
+}
+
+/** أسماء الفريق اللي كتبو في السجلّ (حتّى اللي ما عادش عندو متابعة الشركاء) */
+export async function getStaffNames(ids: readonly string[]): Promise<Map<string, string>> {
+  const unique = [...new Set(ids)]
+  if (unique.length === 0) return new Map()
+  const { data } = await sb().from('users').select('id, full_name').in('id', unique)
+  return new Map(((data ?? []) as { id: string; full_name: string }[]).map((u) => [u.id, u.full_name]))
+}
+
+/**
+ * الجهة اللي عندها رابط الدعوة هذا، كي الرابط مازال يخدم: البطاقة موش مربوطة بحساب، وموش مرفوضة.
+ * صفحة التسجيل (عمومية) تقرا منها الاسم والإيميل والتليفون والصنف باش تعمّرهم للزائر.
+ */
+export async function getProspectByInvite(token: string): Promise<Pick<Prospect, 'id' | 'ref' | 'company_name' | 'contact_name' | 'email' | 'phone' | 'governorate_code' | 'trade' | 'status'> | null> {
+  if (!/^[A-Za-z0-9_-]{24}$/.test(token)) return null
+  const { data } = await sb()
+    .from('partner_prospects')
+    .select('id, ref, company_name, contact_name, email, phone, governorate_code, trade, status')
+    .eq('invite_token', token)
+    .is('supplier_id', null)
+    .neq('status', 'refused')
+    .maybeSingle()
+  return (data as Pick<Prospect, 'id' | 'ref' | 'company_name' | 'contact_name' | 'email' | 'phone' | 'governorate_code' | 'trade' | 'status'> | null) ?? null
 }
 
 /**

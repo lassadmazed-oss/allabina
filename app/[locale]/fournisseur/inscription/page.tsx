@@ -5,6 +5,8 @@ import SignupForm from '@/components/SignupForm'
 import { getSession } from '@/lib/auth'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { SIGNUP_KINDS, SUPPLIER_CATEGORIES, isSupplierCategory, isTrade, signupKindOf } from '@/lib/partners'
+import { getProspectByInvite } from '@/lib/prospect-queries'
+import { signupDefaultsOf } from '@/lib/prospects'
 import { getGovernorates } from '@/lib/queries'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -12,9 +14,13 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 /** تسجيل مزوّد (§2.3): الحساب يُنشأ «ينتظر التفعيل»، والإدارة تفعّله بعد التثبّت */
-export default async function SupplierSignupPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ metier?: string }> }) {
+export default async function SupplierSignupPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ metier?: string; invitation?: string }> }) {
   const locale = toLocale((await params).locale)
-  const metier = (await searchParams).metier
+  const sp = await searchParams
+  // رابط الدعوة (الـCRM، 25/11/2026): معطيات البطاقة تتعمّر، والتسجيل يربط الحساب بيها
+  const invited = sp.invitation ? await getProspectByInvite(sp.invitation) : null
+  const fromInvite = signupDefaultsOf(invited?.trade ?? null)
+  const metier = fromInvite.category ?? sp.metier ?? (fromInvite.kind && fromInvite.kind !== 'fournisseur' ? fromInvite.kind : undefined)
   const t = getDict(locale)
 
   const session = await getSession()
@@ -31,6 +37,11 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
         <div className="mt-6 rounded-2xl border border-line bg-surface p-6">
           <h1 className="display text-xl font-bold text-brand">{t.portal.signupTitle}</h1>
           <p className="mt-1 mb-5 text-sm text-muted">{t.portal.signupLede}</p>
+          {invited && (
+            <p id="su-invited" className="mb-5 rounded-lg border border-brand/20 bg-brand-soft px-4 py-2.5 text-sm text-brand">
+              {t.portal.invitedFor} <bdi className="font-semibold">{invited.company_name}</bdi>
+            </p>
+          )}
           <SignupForm
             locale={locale}
             labels={{
@@ -51,6 +62,12 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
             categories={SUPPLIER_CATEGORIES.map((x) => ({ code: x, name: t.partners.trades[x] }))}
             defaultCategory={isSupplierCategory(metier) ? metier : undefined}
             errors={t.err}
+            invitation={invited ? sp.invitation : undefined}
+            prefill={
+              invited
+                ? { company: invited.company_name, contact: invited.contact_name ?? '', email: invited.email ?? '', phone: invited.phone ?? '', governorate: invited.governorate_code ?? '' }
+                : undefined
+            }
             governorates={governorates.map((g) => ({ code: g.code, name: nameOf(locale, g) }))}
           />
         </div>

@@ -324,6 +324,10 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       setProspectStageAction: "requireStaff(locale, 'suppliers.followup')",
       addProspectContactAction: "requireStaff(locale, 'suppliers.followup')",
       linkProspectPartnerAction: "requireStaff(locale, 'suppliers.followup')",
+      // الدفعة الثانية (25/11/2026): التوزيع، إدخال قائمة، الدعوة
+      assignProspectsAction: "requireStaff(locale, 'suppliers.followup')",
+      importProspectsAction: "requireStaff(locale, 'suppliers.followup')",
+      inviteProspectAction: "requireStaff(locale, 'suppliers.followup')",
       // «مخابر ومكاتب مراقبة» (20/11/2026): لمشاريع الشركة
       setProviderStatusAction: "requireStaff(locale, 'projects.providers')",
       addProviderAction: "requireStaff(locale, 'projects.providers')",
