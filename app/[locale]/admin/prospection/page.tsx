@@ -34,6 +34,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 /** «بلا اتصال من 7 أيّام»: جهة في وسط المسار ما تكلّمناش معاها من أسبوع */
 const STALE_DAYS = 7
 const IN_PROGRESS = ['contacted', 'meeting', 'agreed', 'invited', 'review']
+/** القائمة في صفحات (25/11/2026): 500 مزوّد في الخطّة، والصفحة تقعد خفيفة */
+const PAGE_SIZE = 50
 
 /**
  * الـCRM متاع الشركاء (خطّة الشركاء، 25/11/2026): كلّ جهة بمرحلتها، مسؤولها وخطوتها الجاية، مبوّبة كما طلب صاحب
@@ -46,7 +48,7 @@ export default async function ProspectsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ ok?: string; err?: string; groupe?: string; statut?: string; moi?: string; retard?: string; categorie?: string; wilaya?: string; responsable?: string; source?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; groupe?: string; statut?: string; moi?: string; retard?: string; categorie?: string; wilaya?: string; responsable?: string; source?: string; p?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -92,6 +94,11 @@ export default async function ProspectsPage({
   const counts: Record<string, number> = {}
   for (const x of inGroup) counts[x.status] = (counts[x.status] ?? 0) + 1
   const prospects = status ? inGroup.filter((x) => x.status === status) : inGroup
+  // صفحات (25/11/2026: «قسّم الشركاء المحتملين لصفحات»): خمسين في الصفحة. الأرقام فوق (الأسبوع، المسار، الأبواب،
+  // الحالات) تقعد على الكلّ؛ الفلاتر تقعد، وكلّ تبديل فيها يرجّع للصفحة الأولى.
+  const pageCount = Math.max(1, Math.ceil(prospects.length / PAGE_SIZE))
+  const page = Math.min(pageCount, Math.max(1, Number.parseInt(sp.p ?? '1', 10) || 1))
+  const shown = prospects.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
   const path = `/${locale}/admin/prospection`
   const query = (over: Record<string, string | undefined>) => {
@@ -103,6 +110,38 @@ export default async function ProspectsPage({
   const tradeName = (code: string | null) => (code && isTrade(code) ? t.partners.trades[code] : code && isProspectExtraTrade(code) ? p.extraTrades[code] : p.noTrade)
   const count = (n: number) => <span className="num ms-1 opacity-75">{formatQuantity(n)}</span>
   const chip = (on: boolean) => `rounded-full px-3 py-1 ${on ? 'bg-brand-soft font-semibold text-brand' : 'text-ink-soft hover:bg-surface-2'}`
+  // رابط صفحة بنفس الفلاتر، ينزل للقائمة
+  const pageLink = (n: number) => `${query({ p: n > 1 ? String(n) : undefined })}#prospects`
+  const pager =
+    pageCount > 1 ? (
+      <nav aria-label={p.pages.label} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        {page > 1 ? (
+          <Link href={pageLink(page - 1)} rel="prev" className={`${btnGhost} ${btnSmall}`}>
+            {p.pages.prev}
+          </Link>
+        ) : (
+          <span />
+        )}
+        <span className="flex flex-wrap items-center gap-1 text-muted">
+          {pageCount <= 12
+            ? Array.from({ length: pageCount }, (_, i) => i + 1).map((n) => (
+                <Link key={n} href={pageLink(n)} aria-current={n === page ? 'page' : undefined} className={`${chip(n === page)} num`}>
+                  {formatQuantity(n)}
+                </Link>
+              ))
+            : (
+              <span className="num">{ltr(`${page} / ${pageCount}`)}</span>
+            )}
+        </span>
+        {page < pageCount ? (
+          <Link href={pageLink(page + 1)} rel="next" className={`${btnGhost} ${btnSmall}`}>
+            {p.pages.next}
+          </Link>
+        ) : (
+          <span />
+        )}
+      </nav>
+    ) : null
 
   const weekTiles: { id: string; label: string; value: number; tone?: string }[] = [
     { id: 'week-contacts', label: p.week.contacts, value: week.contacts },
@@ -268,7 +307,8 @@ export default async function ProspectsPage({
         {canManage && (
           <form id="assign-form" action={assignProspectsAction} className="mb-3 flex flex-wrap items-end gap-3 rounded-xl border border-line bg-surface-2 p-3">
             <input type="hidden" name="locale" value={locale} />
-            <input type="hidden" name="back" value={query({})} />
+            {/* بعد التوزيع: نفس الصفحة بنفس الفلاتر */}
+            <input type="hidden" name="back" value={query({ p: page > 1 ? String(page) : undefined })} />
             <div className="grid gap-1">
               <p className="text-sm font-semibold text-ink">{p.assign.title}</p>
               <p className="text-xs text-muted">{p.assign.hint}</p>
@@ -290,8 +330,14 @@ export default async function ProspectsPage({
             </button>
           </form>
         )}
+        {pageCount > 1 && (
+          <p id="prospects-range" className="mb-2 text-xs text-muted">
+            {p.pages.showing} <span className="num">{ltr(`${formatQuantity((page - 1) * PAGE_SIZE + 1)}–${formatQuantity((page - 1) * PAGE_SIZE + shown.length)}`)}</span> {p.pages.of}{' '}
+            <span className="num">{formatQuantity(prospects.length)}</span>
+          </p>
+        )}
         <ul id="prospects" className="grid gap-3">
-          {prospects.map((x) => {
+          {shown.map((x) => {
             const state = isProspectStatus(x.status) ? x.status : 'new'
             const lateStep = isOverdue(x, today)
             const gov = governorates.find((g) => g.code === x.governorate_code)
@@ -354,6 +400,7 @@ export default async function ProspectsPage({
             )
           })}
         </ul>
+        {pager && <div className="mt-4">{pager}</div>}
         </>
       )}
 
