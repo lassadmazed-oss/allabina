@@ -24,6 +24,8 @@ export const STAFF_NOTIFICATION_KINDS = [
   'staff.citizen_new',
   // طلب سلعة من حضيرة ينتظر من يصادق على الشراءات (24/11/2026)
   'staff.site_need',
+  // سلعة سُجّل استلامها في الحضيرة: لمن يحرّر الطلبيات (25/11/2026)
+  'staff.site_delivery',
 ] as const
 
 export const PARTNER_NOTIFICATION_KINDS = ['partner.lead', 'partner.chosen'] as const
@@ -78,6 +80,10 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       if (shift && shift !== 'any' && shifts[shift]) text = `${text} — ${shifts[shift]}`
       break
     }
+    // استلامٌ من الحضيرة: الطلبية وصلت كاملة، أو جزء منها
+    case 'staff.site_delivery':
+      if (p.status !== 'received') text = k.site_delivery_partial
+      break
     // القرار في طلب سلعة: لصاحب الطلب
     case 'site_need_decided':
       text = p.status === 'approved' ? k.site_need_approved : k.site_need_refused

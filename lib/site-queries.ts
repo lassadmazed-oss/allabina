@@ -1,7 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
 import type { Session } from '@/lib/auth'
-import { accessOf, currentPhase, lineAmount, overallProgress, storyAccessOf, type ReportStatus, type SiteAccess, type StoryAccess, type StoryShift } from '@/lib/sites'
+import { ORDER_AWAITING, accessOf, currentPhase, lineAmount, overallProgress, storyAccessOf, type ReportStatus, type SiteAccess, type StoryAccess, type StoryShift } from '@/lib/sites'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -68,6 +68,8 @@ export type SiteCard = {
   todayStatus: ReportStatus | null
   myTasks: number
   toValidate: number
+  /** طلبيات مبعوثة تنتظر الوصول — لمن يسجّل الاستلام وحده (25/11/2026) */
+  incoming: number
   /** مكلَّف بقصّة هذه الحضيرة، ووقته */
   mission: StoryShift | null
   /** دخلها من باب القصّة وحده: لا يرى منها غير قصّتها */
@@ -98,12 +100,14 @@ export async function getSites(session: Session, today: string): Promise<SiteCar
   if (rows.length === 0) return []
   const projectIds = rows.map((p) => p.id)
 
-  const [phases, { data: progress }, { data: todays }, { data: tasks }, { data: waiting }] = await Promise.all([
+  const receives = session.permissions.has('sites.receive')
+  const [phases, { data: progress }, { data: todays }, { data: tasks }, { data: waiting }, { data: coming }] = await Promise.all([
     getPhases(),
     sb().from('project_phase_progress').select('project_id, phase_code, progress').in('project_id', projectIds),
     sb().from('site_reports').select('project_id, status').in('project_id', projectIds).eq('report_date', today),
     sb().from('site_tasks').select('project_id').in('project_id', projectIds).eq('assigned_to', session.userId).neq('status', 'done'),
     sb().from('site_reports').select('project_id').in('project_id', projectIds).eq('status', 'submitted'),
+    receives ? sb().from('purchase_orders').select('project_id').in('project_id', projectIds).in('status', [...ORDER_AWAITING]) : Promise.resolve({ data: [] as { project_id: string }[] }),
   ])
 
   const count = (list: { project_id: string }[] | null, id: string) => (list ?? []).filter((x) => x.project_id === id).length
@@ -118,6 +122,7 @@ export async function getSites(session: Session, today: string): Promise<SiteCar
       todayStatus: storyOnly ? null : ((((todays ?? []) as { project_id: string; status: string }[]).find((r) => r.project_id === p.id)?.status as ReportStatus | undefined) ?? null),
       myTasks: storyOnly ? 0 : count(tasks as { project_id: string }[] | null, p.id),
       toValidate: storyOnly ? 0 : count(waiting as { project_id: string }[] | null, p.id),
+      incoming: storyOnly ? 0 : count(coming as { project_id: string }[] | null, p.id),
       mission: missions.get(p.id) ?? null,
       storyOnly,
     }

@@ -39,6 +39,7 @@ const FORM_ENDINGS = ['nouveau', 'nouvelle', 'complement', 'modifier']
  */
 export const GAPS = [
   '/admin/chantiers/*/rapport',
+  '/admin/chantiers/*/reception',
   '/admin/commandes',
   '/admin/metres',
   '/admin/packs/factures',

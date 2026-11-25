@@ -13,6 +13,7 @@ import { slugify } from '@/lib/form'
  *   · sites.all     — يدخل الحضائر كلّها.
  *   · sites.team · sites.tasks · sites.pay · sites.costs · sites.story — ما يفعله في حضائره: يكوّن
  *     الفريق، يوزّع المهامّ، يكتب الخدّامة، يسجّل المصاريف، يحضّر القصّة. كلّ واحدة تُعطى للشخص وحدها.
+ *   · sites.supply · sites.receive — يطلب سلعة لحضيرته، ويسجّل استلامها يوم تصل.
  *   · sites.validate — يصادق على تقرير اليوم (مصاريفه تدخل دفتر المال) وينشر القصّة.
  */
 
@@ -46,6 +47,8 @@ export type SiteAccess = {
   costs: boolean
   /** يطلب سلعة لحضيرته */
   supply: boolean
+  /** يسجّل استلام السلعة التي وصلت حضيرته */
+  receive: boolean
   /** يحضّر قصّة النجاح */
   story: boolean
   /** يصادق على التقارير وينشر القصّة */
@@ -75,6 +78,7 @@ export function accessOf(permissions: ReadonlySet<string>, memberRole: string | 
     expenses,
     costs: pay || expenses,
     supply: permissions.has('sites.supply'),
+    receive: permissions.has('sites.receive'),
     story: permissions.has('sites.story'),
     validator: permissions.has('sites.validate'),
   }
@@ -202,6 +206,44 @@ export function floatState(given: readonly number[], spent: readonly number[], p
   const s = sum(spent)
   return { given: dinars(g), spent: dinars(s), pending: dinars(sum(pending)), left: dinars(g - s) }
 }
+
+// ───────────────────────────────────────────────── استلام السلعة من الحضيرة (25/11/2026)
+
+/** من يرى «السلعة الجاية»: من يستلمها، من يطلبها، ومن يسيّر الحضائر أو يصادق. الاستلام نفسه لمن أُعطيه. */
+export const seesGoods = (access: Pick<SiteAccess, 'receive' | 'supply' | 'all' | 'validator'>): boolean =>
+  access.receive || access.supply || access.all || access.validator
+
+export const ORDER_AWAITING = ['sent', 'partially_received'] as const
+export const isAwaiting = (status: string): boolean => (ORDER_AWAITING as readonly string[]).includes(status)
+
+/** الباقي من سطر طلبية: ما طُلب ناقص ما وصل، بجزء الألف من الوحدة — ولا ينزل تحت الصفر */
+export const remainingQuantity = (ordered: number, received: number): number => Math.max(0, Math.round(ordered * 1000) - Math.round(received * 1000)) / 1000
+
+export type ReceptionLine = { id: string; remaining: number }
+export type ReceptionError = 'quantity_invalid' | 'delivery_exceeds' | 'delivery_empty'
+
+/**
+ * ما كُتب في شاشة الاستلام ← سطور الاستلام. السطور سطور الطلبية نفسها (لا معرّف من النموذج يُصدَّق)،
+ * خانة فارغة أو صفر = لم يصل، وما يفوق الباقي يُرفض هنا قبل القاعدة.
+ */
+export function receptionLines(
+  lines: readonly ReceptionLine[],
+  quantityOf: (lineId: string) => number | null | undefined
+): { item: string; quantity: number }[] | ReceptionError {
+  const out: { item: string; quantity: number }[] = []
+  for (const line of lines) {
+    const quantity = quantityOf(line.id)
+    if (quantity === undefined) continue
+    if (quantity === null || !Number.isFinite(quantity) || quantity < 0) return 'quantity_invalid'
+    if (Math.round(quantity * 1000) > Math.round(line.remaining * 1000)) return 'delivery_exceeds'
+    if (quantity > 0) out.push({ item: line.id, quantity: Math.round(quantity * 1000) / 1000 })
+  }
+  return out.length === 0 ? 'delivery_empty' : out
+}
+
+/** كم صورة لوصل التسليم على الطلبية الواحدة، وكم في الرفعة */
+export const DELIVERY_NOTES_PER_ORDER = 12
+export const DELIVERY_NOTES_PER_UPLOAD = 4
 
 /** مبلغ السطر كما دُفع: الكمّية × ثمن الوحدة، بالملّيم */
 export const lineAmount = (line: Pick<CostLine, 'quantity' | 'unit_amount'>): number =>

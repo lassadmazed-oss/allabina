@@ -225,6 +225,8 @@ if (!siteId) {
     [`/ar/admin/chantiers/${siteId}/histoire/video`, { direction: 'ok', chantier: '404', architecte: '404', anonyme: 'login' }],
     // «اطلب سلعة» (24/11/2026): لمن أُعطي ذلك — رئيس المشروع بقالبه، لا رئيس الحضيرة ولا المعمارية
     [`/ar/admin/chantiers/${siteId}/besoin`, { direction: 'ok', chefprojet: 'ok', chantier: 'forbidden', architecte: 'forbidden', ingenieur: 'forbidden', fournisseur: 'forbidden', anonyme: 'login' }],
+    // «سجّل الاستلام» (25/11/2026): لمن أُعطي ذلك — رئيس المشروع بقالبه. طلبية لا وجود لها لا تُفتح (404)، ومن لا يحمل العلامة ممنوع قبل أيّ قراءة
+    [`/ar/admin/chantiers/${siteId}/reception/00000000-0000-4000-8000-000000000000`, { direction: '404', chefprojet: '404', chantier: 'forbidden', architecte: 'forbidden', ingenieur: 'forbidden', achats: 'forbidden', fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
   ]
   for (const [path, expected] of sitePages) {
     const got = {}
@@ -402,6 +404,28 @@ if (anyOrder) {
     await pageCheck('مطلب شراء: العون التجاري لا يدخله', request, 'commercial', (o) => o === 'forbidden')
   }
 } else console.log('— لا طلبية في القاعدة: فحوص المرحلة 3 لم تُجرَ')
+
+// استلام السلعة من صفحة الحضيرة (25/11/2026): رئيس المشروع يستلم في حضائر فريقه — بلا ثمن ولا مبلغ، وبلا باب الشراءات
+{
+  const { data: chef } = await admin.from('users').select('id').eq('email', 'chefprojet@labina.test').maybeSingle()
+  const { data: mine } = chef ? await admin.from('project_members').select('project_id').eq('user_id', chef.id) : { data: [] }
+  const memberOf = (mine ?? []).map((m) => m.project_id)
+  const { data: siteOrder } = memberOf.length ? await admin.from('purchase_orders').select('id, project_id').in('project_id', memberOf).in('status', ['sent', 'partially_received', 'received']).limit(1).maybeSingle() : { data: null }
+  if (siteOrder) {
+    const site = `/ar/admin/chantiers/${siteOrder.project_id}`
+    const reception = `${site}/reception/${siteOrder.id}`
+    await pageCheck('استلام: رئيس المشروع يفتح طلبية حضيرته، بلا ثمن ولا مبلغ', reception, 'chefprojet', (o, h) => o === 'ok' && h.includes('id="reception-status"') && !h.includes('د.ت') && !h.includes('name="unit_price"'))
+    await pageCheck('استلام: رئيس الحضيرة (بلا العلامة) لا يدخل', reception, 'chantier', (o) => o === 'forbidden')
+    await pageCheck('استلام: مسؤول الشراءات لا يدخل من باب الحضيرة', reception, 'achats', (o) => o === 'forbidden')
+    await pageCheck('الحضيرة: رئيس المشروع يرى السلعة الجاية', site, 'chefprojet', (o, h) => o === 'ok' && h.includes('id="livraisons"'))
+    await pageCheck('الحضيرة: المعمارية لا ترى السلعة الجاية ولا رابط استلام', site, 'architecte', (o, h) => o === 'ok' && !h.includes('id="livraisons"') && !h.includes('/reception/'))
+    await pageCheck('طلبية: رئيس المشروع ما زال لا يدخل صفحتها في الشراءات', `/ar/admin/commandes/${siteOrder.id}`, 'chefprojet', (o) => o === 'forbidden')
+    // طلبية حضيرة لا تُفتح من باب حضيرة أخرى، ولو لمن يدخل الحضائر كلّها
+    const { data: all } = await admin.from('projects').select('id').neq('status', 'archived').limit(50)
+    const other = (all ?? []).find((p) => p.id !== siteOrder.project_id)
+    if (other) await pageCheck('استلام: طلبية حضيرة لا تُفتح من باب حضيرة أخرى', `/ar/admin/chantiers/${other.id}/reception/${siteOrder.id}`, 'direction', (o) => o === '404')
+  } else console.log('— لا طلبية مبعوثة في حضائر رئيس المشروع: فحص الاستلام لم يُجرَ')
+}
 
 const { data: pendingRequest } = await admin.from('purchase_requests').select('id').eq('status', 'submitted').limit(1).maybeSingle()
 if (pendingRequest) {

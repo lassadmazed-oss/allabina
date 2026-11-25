@@ -49,7 +49,7 @@ describe('من يدخل الحضيرة', () => {
   })
 
   it('عضو الفريق يدخل بصفته؛ من له «الحضائر كلّها» يدخلها كلّها', () => {
-    const none = { all: false, team: false, tasks: false, pay: false, expenses: false, costs: false, supply: false, story: false, validator: false }
+    const none = { all: false, team: false, tasks: false, pay: false, expenses: false, costs: false, supply: false, receive: false, story: false, validator: false }
     expect(accessOf(perms('sites.work'), 'architecte')).toEqual({ member: true, role: 'architecte', ...none })
     expect(accessOf(perms('sites.work', 'sites.all'), null)).toEqual({ member: false, role: null, ...none, all: true })
     expect(accessOf(perms('sites.work', 'sites.all', 'sites.validate'), null)?.validator).toBe(true)
@@ -86,7 +86,7 @@ describe('أدوار الميدان في مصفوفة الصلاحيات', () =>
   })
 
   it('رئيس المشروع يسيّر حضائره ولا يصادق: المصاريف تدخل الدفتر بقرار الإدارة', () => {
-    expect(ROLE_MATRIX.chef_projet).toEqual(['sites.work', 'sites.tasks', 'sites.pay', 'sites.costs', 'sites.supply'])
+    expect(ROLE_MATRIX.chef_projet).toEqual(['sites.work', 'sites.tasks', 'sites.pay', 'sites.costs', 'sites.supply', 'sites.receive'])
     // «يظهروا له كان المشاريع اللي عطيناهم له … لا ما يزيدش عباد»
     expect(ROLE_MATRIX.chef_projet).not.toContain('sites.all')
     expect(ROLE_MATRIX.chef_projet).not.toContain('sites.team')

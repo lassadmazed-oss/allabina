@@ -119,6 +119,11 @@ export default async function SitesPage({
                       {t.chantier.storyTeam.onStory}
                     </Link>
                   )}
+                  {s.incoming > 0 && (
+                    <Link href={`${base}/${s.id}#livraisons`} className="font-semibold text-gold underline-offset-4 hover:underline">
+                      {t.chantier.goods.incoming}: <span className="num font-bold">{formatNumber(s.incoming)}</span>
+                    </Link>
+                  )}
                   {s.myTasks > 0 && (
                     <Link href={`${base}/${s.id}#taches`} className="text-brand underline-offset-4 hover:underline">
                       {t.chantier.myTasks}: <span className="num font-bold">{formatNumber(s.myTasks)}</span>

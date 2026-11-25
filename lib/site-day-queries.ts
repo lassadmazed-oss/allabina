@@ -1,5 +1,5 @@
 import 'server-only'
-import { floatState, knownWorkers, lineAmount, type FloatState, type KnownWorker, type NeedStatus, type WorkerLine } from '@/lib/sites'
+import { ORDER_AWAITING, floatState, knownWorkers, lineAmount, remainingQuantity, type FloatState, type KnownWorker, type NeedStatus, type WorkerLine } from '@/lib/sites'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -133,4 +133,115 @@ export async function getFloats(projectId: string): Promise<Map<string, FloatSta
     )
   }
   return out
+}
+
+// ───────────────────────────────────────────────── السلعة الجاية والاستلام (25/11/2026)
+
+type Named = { name_ar: string; name_fr: string }
+
+export type SiteOrderLine = { id: string; unit_code: string; material: Named | null; ordered: number; received: number; remaining: number }
+export type SiteOrder = { id: string; ref: string; status: string; expected_date: string | null; sent_at: string | null; supplier: string; lines: SiteOrderLine[] }
+export type SiteReceipt = {
+  id: string
+  ref: string
+  received_on: string
+  delivery_note_no: string | null
+  note: string | null
+  receiver: string | null
+  lines: { order_item_id: string; quantity: number }[]
+}
+
+/**
+ * طلبية كما يراها الميدان: المرجع، المزوّد، السطور وكمّياتها. **بلا ثمن ولا مبلغ**: الأعمدة مسمّاة واحداً
+ * واحداً والثمن ليس منها — من يستلم السلعة لا يرى كلفتها (tests/reception-chantier.test.ts يحرس ذلك).
+ */
+const SITE_ORDER = 'id, ref, status, expected_date, sent_at, suppliers(company_name), purchase_order_items(id, unit_code, quantity, created_at, materials(name_ar, name_fr), delivery_items(quantity))'
+
+type OrderRow = {
+  id: string
+  ref: string
+  status: string
+  expected_date: string | null
+  sent_at: string | null
+  suppliers: { company_name: string } | null
+  purchase_order_items: { id: string; unit_code: string; quantity: number; created_at: string; materials: Named | null; delivery_items: { quantity: number }[] }[]
+}
+
+const toSiteOrder = (o: OrderRow): SiteOrder => ({
+  id: o.id,
+  ref: o.ref,
+  status: o.status,
+  expected_date: o.expected_date,
+  sent_at: o.sent_at,
+  supplier: o.suppliers?.company_name ?? '—',
+  lines: [...o.purchase_order_items]
+    .sort((a, b) => a.created_at.localeCompare(b.created_at))
+    .map((i) => {
+      const ordered = Number(i.quantity)
+      const received = i.delivery_items.reduce((sum, d) => sum + Math.round(Number(d.quantity) * 1000), 0) / 1000
+      return { id: i.id, unit_code: i.unit_code, material: i.materials, ordered, received, remaining: remainingQuantity(ordered, received) }
+    }),
+})
+
+/** ما ينتظر الوصول إلى هذه الحضيرة: طلبيات مبعوثة لم تُستلَم كلّها */
+export async function getSiteOrders(projectId: string): Promise<SiteOrder[]> {
+  const { data } = await sb().from('purchase_orders').select(SITE_ORDER).eq('project_id', projectId).in('status', [...ORDER_AWAITING]).order('sent_at').limit(50)
+  return ((data ?? []) as unknown as OrderRow[]).map(toSiteOrder)
+}
+
+/**
+ * طلبية من طلبيات **هذه** الحضيرة — مبعوثة أو مستلَمة، لا مسودّة ولا ملغاة — باستلاماتها وعدد صور وصلها.
+ * معرّف طلبية حضيرة أخرى لا يفتح شيئاً: الشرط في القراءة نفسها.
+ */
+export async function getSiteOrder(projectId: string, orderId: string): Promise<(SiteOrder & { receipts: SiteReceipt[]; notes: number }) | null> {
+  const { data } = await sb()
+    .from('purchase_orders')
+    .select(SITE_ORDER)
+    .eq('id', orderId)
+    .eq('project_id', projectId)
+    .in('status', [...ORDER_AWAITING, 'received'])
+    .maybeSingle()
+  if (!data) return null
+  const [{ data: receiptData }, { count }] = await Promise.all([
+    sb()
+      .from('deliveries')
+      .select('id, ref, received_on, delivery_note_no, note, created_at, receiver:users!deliveries_received_by_fkey(full_name), delivery_items(order_item_id, quantity)')
+      .eq('order_id', orderId)
+      .order('created_at', { ascending: false })
+      .limit(100),
+    sb().from('project_documents').select('id', { count: 'exact', head: true }).eq('order_id', orderId).eq('kind', 'bon_livraison'),
+  ])
+  type ReceiptRow = Omit<SiteReceipt, 'receiver' | 'lines'> & { receiver: { full_name: string } | null; delivery_items: { order_item_id: string; quantity: number }[] }
+  const receipts = ((receiptData ?? []) as unknown as ReceiptRow[]).map(({ receiver, delivery_items, ...r }) => ({
+    id: r.id,
+    ref: r.ref,
+    received_on: r.received_on,
+    delivery_note_no: r.delivery_note_no,
+    note: r.note,
+    receiver: receiver?.full_name ?? null,
+    lines: delivery_items.map((x) => ({ order_item_id: x.order_item_id, quantity: Number(x.quantity) })),
+  }))
+  return { ...toSiteOrder(data as unknown as OrderRow), receipts, notes: count ?? 0 }
+}
+
+export type SiteArrival = { id: string; ref: string; received_on: string; receiver: string | null; order_id: string; order_ref: string; supplier: string }
+
+/** آخر ما وصل هذه الحضيرة: رقم الاستلام، يومه، من استلمه، وطلبيته */
+export async function getSiteArrivals(projectId: string, limit = 5): Promise<SiteArrival[]> {
+  const { data } = await sb()
+    .from('deliveries')
+    .select('id, ref, received_on, created_at, receiver:users!deliveries_received_by_fkey(full_name), purchase_orders!inner(id, ref, project_id, suppliers(company_name))')
+    .eq('purchase_orders.project_id', projectId)
+    .order('created_at', { ascending: false })
+    .limit(limit)
+  type Row = { id: string; ref: string; received_on: string; receiver: { full_name: string } | null; purchase_orders: { id: string; ref: string; suppliers: { company_name: string } | null } }
+  return ((data ?? []) as unknown as Row[]).map((d) => ({
+    id: d.id,
+    ref: d.ref,
+    received_on: d.received_on,
+    receiver: d.receiver?.full_name ?? null,
+    order_id: d.purchase_orders.id,
+    order_ref: d.purchase_orders.ref,
+    supplier: d.purchase_orders.suppliers?.company_name ?? '—',
+  }))
 }

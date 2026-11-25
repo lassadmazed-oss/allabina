@@ -7,9 +7,11 @@ import { requireStaff, type Session } from '@/lib/auth'
 import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale, type Locale } from '@/lib/i18n'
-import { getLastCrew, getNeedSuppliers, getSiteWorkers } from '@/lib/site-day-queries'
+import { getLastCrew, getNeedSuppliers, getSiteOrder, getSiteWorkers } from '@/lib/site-day-queries'
 import { getCosts, getLaborChoices, getMembers, getPhaseRows, getPhases, getSiteAccess, getSiteStaff, getStory, getStoryAccess, getTaskTemplates } from '@/lib/site-queries'
 import {
+  DELIVERY_NOTES_PER_ORDER,
+  DELIVERY_NOTES_PER_UPLOAD,
   PHOTOS_PER_REPORT,
   PHOTOS_PER_UPLOAD,
   cleanWorkerName,
@@ -24,6 +26,7 @@ import {
   isVatChoice,
   isWeather,
   nextStep,
+  receptionLines,
   reportDateOk,
   storyReady,
   storySlug,
@@ -788,6 +791,100 @@ export async function sendSiteNeedAction(form: FormData): Promise<void> {
   await audit(session, 'site.need_send', 'project', projectId, { after: { ref: data.ref, supplier_id: supplierId || null, needed_on: neededOn || null } })
   revalidatePath(site)
   redirect(`${withFlash(site, 'ok', 'need_sent')}#besoins`)
+}
+
+// ───────────────────────────────────────────────── استلام السلعة من الحضيرة (25/11/2026)
+
+const receptionPage = (locale: Locale, projectId: string, orderId: string): string => `${base(locale)}/${projectId}/reception/${orderId}`
+
+/**
+ * «استلام السلعة من صفحة الحضيرة»: من أُعطي ذلك يسجّل ما وصل حضيرته — الكمّيات لكلّ سطر، يوم الوصول،
+ * ورقم وصل التسليم — بلا قائمة الشراءات ولا مبالغ الطلبيات. الطلبية تُقرأ من طلبيات **هذه** الحضيرة
+ * (getSiteOrder) والسطور سطورها هي: معرّف من النموذج لا يُصدَّق. والقاعدة تعيد القفل (record_site_delivery)
+ * وتُشعر من يحرّر الطلبيات.
+ */
+export async function recordSiteDeliveryAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireStaff(locale, 'sites.receive')
+  const projectId = str(form, 'project_id')
+  const access = await gate(session, locale, projectId)
+  const site = `${base(locale)}/${projectId}`
+  const orderId = str(form, 'order_id')
+  if (!isUuid(orderId)) redirect(withFlash(site, 'err', 'not_found'))
+  const order = await getSiteOrder(projectId, orderId)
+  if (!order) redirect(withFlash(site, 'err', 'not_found'))
+  const page = receptionPage(locale, projectId, order.id)
+  if (order.status === 'received') redirect(withFlash(page, 'err', 'order_locked'))
+
+  // يوم الوصول: اليوم، أو يومٌ فات قريب (كتقرير اليوم) — لا يومٌ في المستقبل
+  const today = tunisToday()
+  const receivedOn = str(form, 'received_on') || today
+  if (!reportDateOk(receivedOn, today, access.all)) redirect(withFlash(page, 'err', 'date_bad'))
+
+  const lines = receptionLines(order.lines, (lineId) => {
+    const raw = str(form, `qty:${lineId}`)
+    return raw ? parseDecimal(raw) : undefined
+  })
+  if (typeof lines === 'string') redirect(withFlash(page, 'err', lines))
+
+  const { data, error } = await sb().rpc('record_site_delivery', {
+    p_project: projectId,
+    p_order: order.id,
+    p_received_on: receivedOn,
+    p_note_no: opt(form, 'delivery_note_no')?.slice(0, 60) ?? null,
+    p_note: opt(form, 'note')?.slice(0, 300) ?? null,
+    p_lines: lines,
+    p_actor: session.userId,
+  })
+  if (error || !data) {
+    const m = error?.message ?? ''
+    redirect(withFlash(page, 'err', m.includes('exceeds') ? 'delivery_exceeds' : m.includes('not awaiting') ? 'order_locked' : m.includes('not for this site') ? 'not_found' : 'generic'))
+  }
+
+  await audit(session, 'site.delivery', 'purchase_order', order.id, { after: { ref: order.ref, delivery: String(data), project_id: projectId, received_on: receivedOn, lines } })
+  revalidatePath(site)
+  revalidatePath(`/${locale}/admin/commandes/${order.id}`)
+  redirect(withFlash(page, 'ok', 'delivery_recorded'))
+}
+
+/**
+ * صورة وصل التسليم من الهاتف: تُحفظ وثيقةً على الطلبية («وصل تسليم») فيجدها المكتب في صفحتها. المتصفّح
+ * يصغّرها قبل الإرسال (components/DeliveryNoteInput) والخادم يفحصها كأيّ ملفّ. تردّ نتيجتها ولا تحوّل.
+ * الوثيقة لا تُمحى (كوثائق المشروع كلّها): لذلك حدٌّ لعددها على الطلبية الواحدة.
+ */
+export async function uploadDeliveryNoteAction(form: FormData): Promise<{ ok: boolean; error?: string }> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireStaff(locale, 'sites.receive')
+  const projectId = str(form, 'project_id')
+  await gate(session, locale, projectId)
+  const orderId = str(form, 'order_id')
+  const order = isUuid(orderId) ? await getSiteOrder(projectId, orderId) : null
+  // الوصل وصلُ استلامٍ سُجّل: طلبية لم يصل منها شيء لا وصل لها بعد
+  const last = order?.receipts[0]
+  if (!order || !last) return { ok: false, error: 'not_found' }
+
+  const files = form.getAll('photos').filter((v): v is File => typeof v !== 'string' && v.size > 0)
+  if (files.length === 0) return { ok: false, error: 'file_missing' }
+  if (files.length > DELIVERY_NOTES_PER_UPLOAD || order.notes + files.length > DELIVERY_NOTES_PER_ORDER) return { ok: false, error: 'too_many_files' }
+
+  for (const file of files) {
+    const stored = await storeUpload('project', file)
+    if (!stored.ok) return { ok: false, error: stored.error }
+    const { data, error } = await sb()
+      .from('project_documents')
+      .insert({ project_id: projectId, kind: 'bon_livraison', order_id: order.id, title: last.ref, storage_path: stored.file.path, mime: stored.file.mime, size_bytes: stored.file.size, uploaded_by: session.userId })
+      .select('id')
+      .single()
+    if (error || !data) {
+      await removeStored('project', stored.file.path)
+      return { ok: false, error: 'generic' }
+    }
+    await audit(session, 'document.add', 'project', projectId, { after: { document: data.id, kind: 'bon_livraison', title: last.ref, order_id: order.id } })
+  }
+
+  revalidatePath(receptionPage(locale, projectId, order.id))
+  revalidatePath(`/${locale}/admin/commandes/${order.id}`)
+  return { ok: true }
 }
 
 // ───────────────────────────────────────────────── قصّة النجاح
