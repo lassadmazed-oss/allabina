@@ -53,6 +53,22 @@ export async function getCostHints(projectId: string): Promise<{ labels: string[
   return { labels: unique(rows.map((r) => r.label)), payees: unique(rows.map((r) => r.payee)) }
 }
 
+/**
+ * ما كتبه صاحب الحساب في «شنوّا عملت اليوم» في هذه الحضيرة قبل هذا اليوم (25/11/2026): آخر نصّ لزرّ
+ * «كيما آخر مرّة»، والنصوص الأحدث أوّلاً لسطوره المعروفة. نصوصه هو وحده، لا نصوص بقيّة الفريق.
+ */
+export async function getMyPastEntries(projectId: string, userId: string, beforeDate: string): Promise<{ last: { date: string; body: string } | null; bodies: string[] }> {
+  const { data: reportData } = await sb().from('site_reports').select('id, report_date').eq('project_id', projectId).lt('report_date', beforeDate).order('report_date', { ascending: false }).limit(30)
+  const reports = (reportData ?? []) as { id: string; report_date: string }[]
+  if (reports.length === 0) return { last: null, bodies: [] }
+  const dateOf = new Map(reports.map((r) => [r.id, r.report_date]))
+  const { data } = await sb().from('site_report_entries').select('report_id, body').in('report_id', [...dateOf.keys()]).eq('author_id', userId).limit(30)
+  const rows = ((data ?? []) as { report_id: string; body: string }[])
+    .map((r) => ({ date: dateOf.get(r.report_id) ?? '', body: r.body }))
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+  return { last: rows[0] ?? null, bodies: rows.map((r) => r.body) }
+}
+
 // ───────────────────────────────────────────────── طلب السلعة
 
 export type SiteNeed = {

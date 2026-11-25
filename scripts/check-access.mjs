@@ -248,6 +248,10 @@ if (!siteId) {
   const hides = !architectReport.includes('step=equipe') && !architectReport.includes('step=frais') && !forced.includes('name="worker_name"') && !forced.includes('id="crew-copy"') && !forced.includes('name="rate"')
   console.log(`${hides ? '✓' : '✗'} المعمارية لا ترى خطوتي الخدّامة والمصاريف`)
   if (!hides) failures++
+  // «شنوّا عملت اليوم» بضغطة (25/11/2026): المشاكل المعروفة أزرارٌ مختارة أو لا، والخانة كما يقرؤها الخادم
+  const quick = architectReport.includes('id="rep-body"') && architectReport.includes('id="day-issues"') && architectReport.includes('aria-pressed="false"')
+  console.log(`${quick ? '✓' : '✗'} تقرير اليوم: الاختيارات الجاهزة لخطوة «شنوّا عملت اليوم»`)
+  if (!quick) failures++
 }
 
 // ما لا يكفيه رمز الحالة: ماذا في الصفحة نفسها؟

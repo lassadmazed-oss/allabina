@@ -1,6 +1,7 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import DayEntryFields from '@/components/DayEntryFields'
 import SitePhotoInput from '@/components/SitePhotoInput'
 import { MediaTile, ReportStatusPill, costLabel, dayLabel } from '@/components/site'
 import { WorkersStep } from '@/components/SiteDay'
@@ -18,11 +19,12 @@ import {
 import { requireStaff } from '@/lib/auth'
 import { convertTax } from '@/lib/calc'
 import { getLots } from '@/lib/estimates'
+import { pastLines } from '@/lib/day-entry'
 import { formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { isUuid, withFlash } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getCostHints, getLastCrew, getSiteWorkers } from '@/lib/site-day-queries'
-import { getCosts, getEntries, getLaborChoices, getMedia, getPhaseRows, getPhases, getReport, getSiteAccess, getSiteProject } from '@/lib/site-queries'
+import { getCostHints, getLastCrew, getMyPastEntries, getSiteWorkers } from '@/lib/site-day-queries'
+import { getCosts, getEntries, getLaborChoices, getMedia, getPhaseRows, getPhases, getReport, getSiteAccess, getSiteProject, getTaskTemplates, getTasks } from '@/lib/site-queries'
 import { COST_KINDS, PHOTOS_PER_UPLOAD, VAT_CHOICES, WEATHERS, costTotals, currentPhase, isIsoDate, nextStep, reportDateOk, stepOf, stepsFor, tunisToday } from '@/lib/sites'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -31,7 +33,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 /**
  * تقرير اليوم، خطوةً خطوة — «هذه تعدّيني لهذه»:
- *   1. شنوّا تعمل   2. الخدّامة   3. مصاريف أخرى   4. الصور   5. الإرسال
+ *   1. شنوّا تعمل (باختيارات جاهزة بضغطة، 25/11/2026)   2. الخدّامة   3. مصاريف أخرى   4. الصور   5. الإرسال
  * كلّ خطوة نموذج واحد وزرّ واحد يسجّل ويفتح التي بعدها. من لا يسيّر الحضيرة (المعماري،
  * المهندس) يكتب ما عمله ويرفع صوره: الخطوتان 2 و3 لا تظهران له.
  */
@@ -84,6 +86,20 @@ export default async function SiteReportPage({
     access.pay ? getLastCrew(id, date) : Promise.resolve(null),
     access.expenses ? getCostHints(id) : Promise.resolve({ labels: [], payees: [] }),
   ])
+  // «شنوّا عملت اليوم» بضغطة (25/11/2026): مهامّ الحضيرة المفتوحة، خدمة كلّ مرحلة، وما كتبه هو من قبل
+  const writing = step === 'jour' && status !== 'validated'
+  const [templates, tasks, myPast] = await Promise.all([
+    writing ? getTaskTemplates() : Promise.resolve([]),
+    writing ? getTasks(id) : Promise.resolve([]),
+    writing ? getMyPastEntries(id, session.userId, date) : Promise.resolve({ last: null, bodies: [] }),
+  ])
+  // من يسيّر الحضيرة يرى مهامّها المفتوحة كلّها؛ العضو يرى مهامّه وما لم يُسنَد لأحد
+  const openTasks = tasks
+    .filter((x) => x.status !== 'done' && (access.costs || access.tasks || x.assigned_to === session.userId || x.assigned_to === null))
+    .map((x) => x.title)
+    .slice(0, 12)
+  const phaseWork = templates.map((x) => ({ phase_code: x.phase_code, title: locale === 'fr' ? x.title_fr : x.title_ar }))
+  const myLines = pastLines(myPast.bodies, [...openTasks, ...phaseWork.map((x) => x.title)])
 
   const hidden = (
     <>
@@ -172,10 +188,27 @@ export default async function SiteReportPage({
                   </fieldset>
                 </div>
               )}
-              <textarea id="rep-body" name="body" required minLength={2} maxLength={2000} rows={5} defaultValue={mine?.body ?? ''} aria-label={t.chantier.myEntry} className={`${inputCls} text-base leading-7`} />
-              <Field label={t.chantier.issues} hint={t.chantier.issuesHint} optional={t.common.optional}>
-                <textarea id="rep-issues" name="issues" maxLength={1000} rows={2} defaultValue={mine?.issues ?? ''} className={`${inputCls} text-base leading-7`} />
-              </Field>
+              <DayEntryFields
+                body={mine?.body ?? ''}
+                issues={mine?.issues ?? ''}
+                last={myPast.last ? { label: `${t.chantier.dayChips.last} · ${dayLabel(myPast.last.date, locale)}`, body: myPast.last.body } : null}
+                tasks={openTasks}
+                templates={phaseWork}
+                phase={phaseCode}
+                past={myLines}
+                issueIdeas={[...t.chantier.dayChips.issueIdeas]}
+                inputCls={inputCls}
+                labels={{
+                  entry: t.chantier.myEntry,
+                  tap: t.chantier.dayChips.tap,
+                  tasks: t.chantier.dayChips.tasks,
+                  phase: t.chantier.dayChips.phase,
+                  past: t.chantier.dayChips.past,
+                  issues: t.chantier.issues,
+                  issuesHint: t.chantier.issuesHint,
+                  optional: t.common.optional,
+                }}
+              />
               <div>
                 <button type="submit" className={`${btnPrimary} ${big}`}>
                   {t.chantier.saveNext}
