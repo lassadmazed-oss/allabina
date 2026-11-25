@@ -93,7 +93,9 @@ describe('الأفعال', () => {
     expect(gen).toContain("sb().rpc('create_estimate'")
     expect(gen).toContain('.filter(devisWorthy)')
     expect(gen).toContain('labor_rate: w ? (suggestedRate(w)?.rate ?? null) : null')
-    expect(gen).toContain('supply_rate: w ? (suggestedRate(supplyAsPrice(w))?.rate ?? null) : null')
+    // السلعة من المكتبة، ومعاها علامة «مؤقّت» (26/11/2026)
+    expect(gen).toContain('const supply = w ? (suggestedRate(supplyAsPrice(w))?.rate ?? null) : null')
+    expect(gen).toContain('supply_rate: supply,')
     expect(gen).toContain("'ديفي تقريبي'")
   })
 

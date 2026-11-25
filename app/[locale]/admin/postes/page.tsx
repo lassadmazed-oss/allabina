@@ -1,5 +1,5 @@
 import AmountWords from '@/components/AmountWords'
-import { Banner, Card, Empty, Field, Flash, PageHeader, btnPrimary, inputCls, tdCls, thCls } from '@/components/ui'
+import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnPrimary, inputCls, tdCls, thCls } from '@/components/ui'
 import { saveWorkItemAction, saveWorkItemPricesAction } from '@/lib/actions/work-items'
 import { requireStaff } from '@/lib/auth'
 import { getLots } from '@/lib/estimates'
@@ -28,6 +28,9 @@ type Row = {
   is_active: boolean
   sort: number
   source: string | null
+  /** سوم السلعة «مؤقّت» (من الإنترنت، 26/11/2026) حتّى يتبدّل، ومن وين جا */
+  supply_provisional: boolean
+  supply_note: string | null
 }
 
 const decimal = (n: number | null): string => (n === null ? '' : String(Number(n)).replace('.', ','))
@@ -52,7 +55,7 @@ export default async function WorkItemsPage({
 
   const [lots, { data }] = await Promise.all([
     getLots(),
-    sb().from('work_items').select('id, code, work_category_id, name_ar, name_fr, unit, labor_min, labor_max, labor_rate, supply_min, supply_max, supply_rate, is_active, sort, source').order('sort'),
+    sb().from('work_items').select('id, code, work_category_id, name_ar, name_fr, unit, labor_min, labor_max, labor_rate, supply_min, supply_max, supply_rate, supply_provisional, supply_note, is_active, sort, source').order('sort'),
   ])
   const rows = ((data ?? []) as Row[]).map((r) => ({
     ...r,
@@ -125,6 +128,13 @@ export default async function WorkItemsPage({
                             {r.source && !r.source.startsWith('Bordereau') && (
                               <span dir="auto" className="mt-1 block text-xs text-muted">
                                 {r.source}
+                              </span>
+                            )}
+                            {/* سيف (26/11/2026): «جيب أسوام من الإنترنت ونكتب عليها مؤقّت» */}
+                            {r.supply_provisional && (
+                              <span id={`provisional-${r.code}`} className="mt-1 flex flex-wrap items-start gap-2 text-xs text-muted">
+                                <Pill tone="gold">{t.postes.provisional}</Pill>
+                                {r.supply_note && <span dir="ltr">{r.supply_note}</span>}
                               </span>
                             )}
                           </td>

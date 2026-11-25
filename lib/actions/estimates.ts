@@ -35,12 +35,14 @@ async function versionOf(versionId: string): Promise<Version | null> {
 }
 
 /** البند وإصداره — لكلّ عملية على بند أو على مادّة فيه */
-async function itemOf(itemId: string): Promise<{ id: string; version: Version } | null> {
+async function itemOf(itemId: string): Promise<{ id: string; version: Version; supplyRate: number | null; supplyProvisional: boolean } | null> {
   if (!isUuid(itemId)) return null
-  const { data } = await sb().from('estimate_items').select('id, version_id').eq('id', itemId).maybeSingle()
+  const { data } = await sb().from('estimate_items').select('id, version_id, supply_rate, supply_provisional').eq('id', itemId).maybeSingle()
   if (!data) return null
   const version = await versionOf(data.version_id as string)
-  return version ? { id: data.id as string, version } : null
+  return version
+    ? { id: data.id as string, version, supplyRate: data.supply_rate === null ? null : Number(data.supply_rate), supplyProvisional: data.supply_provisional === true }
+    : null
 }
 
 async function governorateOf(estimateId: string): Promise<string> {
@@ -126,13 +128,13 @@ export async function addItemAction(form: FormData): Promise<void> {
   // بند من المكتبة: تسميته ولوطه ووحدته وسعر يده العاملة وسعر سلعته تُنسخ منها، ثمّ تُعدَّل في الديفي كأيّ بند
   const libraryId = str(form, 'work_item_id')
   let library:
-    | (WorkItemSupply & { work_category_id: string; name_ar: string; name_fr: string; unit: string; labor_min: number | null; labor_max: number | null; labor_rate: number | null })
+    | (WorkItemSupply & { work_category_id: string; name_ar: string; name_fr: string; unit: string; labor_min: number | null; labor_max: number | null; labor_rate: number | null; supply_provisional: boolean })
     | null = null
   if (libraryId) {
     if (!isUuid(libraryId)) redirect(withFlash(page, 'err', 'not_found'))
     const { data: found } = await sb()
       .from('work_items')
-      .select('work_category_id, name_ar, name_fr, unit, labor_min, labor_max, labor_rate, supply_min, supply_max, supply_rate')
+      .select('work_category_id, name_ar, name_fr, unit, labor_min, labor_max, labor_rate, supply_min, supply_max, supply_rate, supply_provisional')
       .eq('id', libraryId)
       .eq('is_active', true)
       .maybeSingle()
@@ -145,7 +147,11 @@ export async function addItemAction(form: FormData): Promise<void> {
   if (!isUuid(lotId)) redirect(withFlash(page, 'err', 'lot_required'))
   if (designation.length < 2) redirect(withFlash(page, 'err', 'designation_required'))
   const fromLibrary = library
-    ? { labor_unit: library.unit, labor_rate: suggestedRate(library)?.rate ?? null, supply_rate: suggestedRate(supplyAsPrice(library))?.rate ?? null }
+    ? (() => {
+        const supply = suggestedRate(supplyAsPrice(library))?.rate ?? null
+        // سوم «مؤقّت» من المكتبة يتبع البند في الديفي حتّى يتبدّل (26/11/2026)
+        return { labor_unit: library.unit, labor_rate: suggestedRate(library)?.rate ?? null, supply_rate: supply, supply_provisional: supply !== null && library.supply_provisional === true }
+      })()
     : {}
 
   const { data: lot } = await sb().from('work_categories').select('id').eq('id', lotId).eq('is_active', true).maybeSingle()
@@ -237,6 +243,8 @@ export async function saveItemAction(form: FormData): Promise<void> {
     labor_quantity: hasLabor ? laborQuantity : null,
     labor_rate: hasLabor ? laborRate : null,
     supply_rate: hasLabor ? supplyRate : null,
+    // «مؤقّت» يقعد كان ما تبدّلش سوم السلعة؛ تبديلو (ولّا فسخو) يعني الفريق كتب سومو
+    supply_provisional: item.supplyProvisional && hasLabor && supplyRate !== null && supplyRate === item.supplyRate,
     equipment_rate_id: equipmentId || null,
     equipment_label: equipmentLabel,
     equipment_quantity: equipmentQuantity,

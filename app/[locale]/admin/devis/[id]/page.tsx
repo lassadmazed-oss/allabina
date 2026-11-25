@@ -95,6 +95,7 @@ export default async function EstimatePage({
   const ctx = { locale, t, units }
 
   const totals = versionTotals(items, version)
+  const provisional = items.filter((i) => i.supply_provisional).length
   const usedLots = lots.filter((l) => items.some((i) => i.work_category_id === l.id))
   const openSibling = siblings.find((s) => isOpen(s.status))
   const status = version.status
@@ -157,6 +158,15 @@ export default async function EstimatePage({
           )}
         </div>
       </div>
+
+      {/* أسوام سلعة «مؤقّتة» من الإنترنت (26/11/2026): ما يتبعثش للحريف قبل ما الفريق يكتب أسوامو */}
+      {provisional > 0 && (
+        <div id="devis-provisional" className="mb-4">
+          <Banner tone="warn">
+            <span className="num font-bold">{provisional}</span> {t.estimates.provisionalBanner}
+          </Banner>
+        </div>
+      )}
 
       {status === 'pending_validation' && (
         <div className="mb-4 grid gap-3">

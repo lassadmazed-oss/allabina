@@ -191,6 +191,11 @@ function CostLines({ item, ctx }: { item: ItemRow; ctx: Ctx }) {
           <span className="num">
             {formatQuantity(item.labor_quantity)} {unit(item.labor_unit)} × {formatMoney(item.supply_rate, locale)}
             <AmountWords amount={item.supply_rate} locale={locale} />
+            {item.supply_provisional && (
+              <span className="ms-2">
+                <Pill tone="gold">{t.estimates.provisional}</Pill>
+              </span>
+            )}
           </span>,
           supplyAmount(item.labor_quantity, item.supply_rate)
         )}
@@ -441,7 +446,15 @@ export function ItemEditor({
 
         {/* «كل فصل فيه سلعة ويد عاملة» (20/11/2026): سوم السلعة للوحدة × نفس كمّية الشغل */}
         <fieldset className="grid min-w-0 gap-3 @md:grid-cols-[12rem_1fr] sm:items-end">
-          <legend className="mb-1 text-xs font-semibold text-ink-soft">{t.estimates.supply}</legend>
+          <legend className="mb-1 text-xs font-semibold text-ink-soft">
+            {t.estimates.supply}
+            {/* سوم «مؤقّت» من الإنترنت (26/11/2026): يتنحّى كي يتبدّل السوم */}
+            {item.supply_provisional && (
+              <span id={`${p}-provisional`} className="ms-2">
+                <Pill tone="gold">{t.estimates.provisional}</Pill>
+              </span>
+            )}
+          </legend>
           <Field label={t.estimates.supplyRate}>
             <input
               id={`${p}-sr`}
