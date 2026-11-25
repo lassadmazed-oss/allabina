@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
+import { Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, tdCls } from '@/components/ui'
 import { saveCategoryAction, toggleCategoryAction } from '@/lib/actions/catalog'
 import { requireStaff } from '@/lib/auth'
 import { formatNumber, ltr } from '@/lib/format'
@@ -36,7 +36,7 @@ export default async function CategoriesPage({
 
   const Row = ({ c, child }: { c: Category; child?: boolean }) => (
     <tr className={c.is_active ? '' : 'opacity-55'}>
-      <td className={tdCls}>
+      <td className="ui-td">
         <span className={child ? 'ps-6 text-ink-soft' : 'font-bold text-brand'}>{nameOf(locale, c)}</span>
         <span className="block text-xs text-faint" style={child ? { paddingInlineStart: '1.5rem' } : undefined}>
           {locale === 'fr' ? c.name_ar : c.name_fr}
@@ -44,11 +44,11 @@ export default async function CategoriesPage({
       </td>
       <td className={`${tdCls} text-xs text-muted`}>{ltr(c.code)}</td>
       <td className={`${tdCls} num`}>{formatNumber(counts.get(c.id) ?? 0)}</td>
-      <td className={tdCls}>
+      <td className="ui-td">
         <Pill tone={c.is_active ? 'green' : 'gray'}>{c.is_active ? t.common.active : t.common.inactive}</Pill>
       </td>
       {canManage && (
-        <td className={tdCls}>
+        <td className="ui-td">
           <div className="flex flex-wrap items-center gap-2">
             <Link href={`${base}?edit=${c.id}`} className={`${btnGhost} ${btnSmall}`}>
               {t.common.edit}
@@ -80,11 +80,11 @@ export default async function CategoriesPage({
               <table>
                 <thead>
                   <tr>
-                    <th className={thCls}>{t.categories.title}</th>
-                    <th className={thCls}>{t.categories.code}</th>
-                    <th className={thCls}>{t.categories.materialsCount}</th>
-                    <th className={thCls}>{t.common.status}</th>
-                    {canManage && <th className={thCls}>{t.common.actions}</th>}
+                    <th className="ui-th">{t.categories.title}</th>
+                    <th className="ui-th">{t.categories.code}</th>
+                    <th className="ui-th">{t.categories.materialsCount}</th>
+                    <th className="ui-th">{t.common.status}</th>
+                    {canManage && <th className="ui-th">{t.common.actions}</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -105,16 +105,16 @@ export default async function CategoriesPage({
               <input type="hidden" name="locale" value={locale} />
               {editing && <input type="hidden" name="id" value={editing.id} />}
               <Field label={t.categories.nameAr}>
-                <input id="cat-name-ar" name="name_ar" dir="rtl" required defaultValue={editing?.name_ar ?? ''} className={inputCls} />
+                <input id="cat-name-ar" name="name_ar" dir="rtl" required defaultValue={editing?.name_ar ?? ''} className="ui-input" />
               </Field>
               <Field label={t.categories.nameFr}>
-                <input id="cat-name-fr" name="name_fr" dir="ltr" required defaultValue={editing?.name_fr ?? ''} className={inputCls} />
+                <input id="cat-name-fr" name="name_fr" dir="ltr" required defaultValue={editing?.name_fr ?? ''} className="ui-input" />
               </Field>
               <Field label={t.categories.code} hint={t.categories.codeHint} optional={editing ? undefined : t.common.optional}>
-                <input id="cat-code" name="code" dir="ltr" defaultValue={editing?.code ?? ''} className={inputCls} />
+                <input id="cat-code" name="code" dir="ltr" defaultValue={editing?.code ?? ''} className="ui-input" />
               </Field>
               <Field label={t.categories.parent}>
-                <select id="cat-parent" name="parent_id" defaultValue={editing?.parent_id ?? ''} className={inputCls}>
+                <select id="cat-parent" name="parent_id" defaultValue={editing?.parent_id ?? ''} className="ui-input">
                   <option value="">{t.categories.noParent}</option>
                   {tree
                     .filter(({ parent }) => parent.id !== editing?.id)
@@ -126,7 +126,7 @@ export default async function CategoriesPage({
                 </select>
               </Field>
               <Field label={t.categories.sort}>
-                <input id="cat-sort" name="sort" type="number" dir="ltr" defaultValue={editing?.sort ?? ''} className={inputCls} />
+                <input id="cat-sort" name="sort" type="number" dir="ltr" defaultValue={editing?.sort ?? ''} className="ui-input" />
               </Field>
               <div className="flex flex-wrap gap-2">
                 <button type="submit" className={btnPrimary}>

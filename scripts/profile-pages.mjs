@@ -32,6 +32,12 @@ if (mode === 'proxy') {
         res.end(JSON.stringify(log.splice(0)))
         return
       }
+      // الصفحة وصلت كاملة: اللي يبدا بعدها (after()) ما يأخّرش حدّ — يتحسب وحدو
+      if (req.url === '/__end') {
+        log.push({ start: performance.now(), end: performance.now(), what: '__end' })
+        res.end()
+        return
+      }
       const rec = { start: performance.now(), end: 0, what: `${req.method} ${req.url.split('?')[0].replace(/^\/(rest|auth|storage)\/v1\//, '$1:')}` }
       setTimeout(() => {
         const up = http.request({ host: target.hostname, port: target.port, method: req.method, path: req.url, headers: req.headers }, (r) => {
@@ -105,6 +111,33 @@ if (mode === 'proxy') {
 
   // حسابات التجربة كيما scripts/check-access.mjs
   const EMAIL = { direction: 'direction@labina.test', fournisseur: 'fournisseur@labina.test', citoyen: 'tn29000001@citoyen.labina.invalid' }
+  // «الانتقال»: كيما يعمل المتصفّح كي تضغط رابط من الصفحة الأولى متاع الفضاء — يبعث شجرة الصفحة اللي هو فيها،
+  // والخادم يرسم برك اللي تبدّل (موش الإطار والقائمة)
+  const page = (inner) => JSON.stringify(['', { children: [['locale', 'ar', 'd'], { children: inner }, null, null] }, null, null])
+  const leaf = ['__PAGE__', {}, null, null]
+  const TREE = {
+    anonyme: page(leaf),
+    direction: page(['admin', { children: leaf }, null, null]),
+    citoyen: page(['citoyen', { children: ['(espace)', { children: leaf }, null, null] }, null, null]),
+    fournisseur: page(['fournisseur', { children: ['(portal)', { children: leaf }, null, null] }, null, null]),
+  }
+  const measure = async (path, headers) => {
+    await fetch(`${PROXY}/__log`) // نفرّغ
+    const t0 = performance.now()
+    const res = await fetch(SITE + path, { redirect: 'manual', headers })
+    const body = await res.text()
+    const ms = performance.now() - t0
+    await fetch(`${PROXY}/__end`) // وصلت كاملة
+    await new Promise((r) => setTimeout(r, 60)) // آخر الرحلات توصل للسجلّ
+    const all = await (await fetch(`${PROXY}/__log`)).json()
+    const endMark = all.find((r) => r.what === '__end')?.start ?? Infinity
+    // اللي بدا بعد ما الصفحة وصلت (after()) ما يأخّرش: يتحسب وحدو
+    const reqs = all.filter((r) => r.what !== '__end' && r.start < endMark)
+    const later = all.filter((r) => r.what !== '__end' && r.start >= endMark).length
+    const kinds = {}
+    for (const r of reqs) kinds[r.what] = (kinds[r.what] ?? 0) + 1
+    return { res, body, ms: Math.round(ms), requests: reqs.length, later, waves: waves(reqs), kinds }
+  }
   for (const [who, starts] of Object.entries(START)) {
     const cookie = who === 'anonyme' ? '' : await cookiesFor(EMAIL[who])
     const seen = new Set()
@@ -115,16 +148,13 @@ if (mode === 'proxy') {
       const key = shape(path.split('?')[0])
       if (seen.has(key) || SKIP.test(path)) continue
       seen.add(key)
-      await fetch(`${PROXY}/__log`) // نفرّغ
-      const t0 = performance.now()
-      const res = await fetch(SITE + path, { redirect: 'manual', headers: cookie ? { cookie } : {} })
-      const html = await res.text()
-      const ms = performance.now() - t0
-      await new Promise((r) => setTimeout(r, 60)) // آخر الرحلات توصل للسجلّ
-      const reqs = await (await fetch(`${PROXY}/__log`)).json()
-      const kinds = {}
-      for (const r of reqs) kinds[r.what] = (kinds[r.what] ?? 0) + 1
-      rows.push({ who, page: key, status: res.status, ms: Math.round(ms), requests: reqs.length, waves: waves(reqs), kb: Math.round(html.length / 1024), top: Object.entries(kinds).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, n]) => `${n}×${k}`).join(' ') })
+      const base = cookie ? { cookie } : {}
+      await fetch(SITE + path, { redirect: 'manual', headers: base }).then((r) => r.text()) // أوّل مرّة: تحميل كود الصفحة، ما يتحسبش
+      const doc = await measure(path, base)
+      const nav = await measure(path, { ...base, RSC: '1', 'Next-Router-State-Tree': encodeURIComponent(TREE[who]) })
+      const res = doc.res
+      const html = doc.body
+      rows.push({ who, page: key, status: res.status, ms: doc.ms, requests: doc.requests, later: doc.later, waves: doc.waves, kb: Math.round(html.length / 1024), navMs: nav.ms, navWaves: nav.waves, navKb: Math.round(nav.body.length / 1024), top: Object.entries(nav.kinds).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, n]) => `${n}×${k}`).join(' ') })
       if (res.status !== 200) continue
       // روابط نفس الفضاء
       for (const m of html.matchAll(/href="(\/ar\/[^"#]*)"/g)) {
@@ -134,10 +164,38 @@ if (mode === 'proxy') {
     }
   }
 
-  rows.sort((a, b) => b.waves - a.waves || b.ms - a.ms)
-  console.log(`تأخير كلّ رحلة: ${DELAY} ms · ${rows.length} صفحة\n`)
-  console.log('waves  reqs     ms    KB  who          page  — top requests')
-  for (const r of rows) console.log(`${String(r.waves).padStart(5)} ${String(r.requests).padStart(5)} ${String(r.ms).padStart(6)} ${String(r.kb).padStart(5)}  ${r.who.padEnd(12)} ${r.page}${r.status !== 200 ? ` [${r.status}]` : ''}  — ${r.top}`)
+  rows.sort((a, b) => b.navMs - a.navMs)
+  console.log(`تأخير كلّ رحلة: ${DELAY} ms · ${rows.length} صفحة · «انتقال» = ضغطة رابط من داخل الفضاء، «فتحة» = الصفحة كاملة\n`)
+  console.log('  nav ms  nav waves  navKB |  open ms  open waves  KB | who          page  — nav requests')
+  for (const r of rows) console.log(`${String(r.navMs).padStart(8)} ${String(r.navWaves).padStart(10)} ${String(r.navKb).padStart(6)} | ${String(r.ms).padStart(8)} ${String(r.waves).padStart(11)} ${String(r.kb).padStart(4)} | ${r.who.padEnd(12)} ${r.page}${r.status !== 200 ? ` [${r.status}]` : ''}  — ${r.top}`)
+  const avg = (k, f = () => true) => Math.round(rows.filter((r) => r.status === 200 && f(r)).reduce((s, r) => s + r[k], 0) / Math.max(1, rows.filter((r) => r.status === 200 && f(r)).length))
+  console.log(`\nمعدّل: انتقال ${avg('navMs')} ms (${avg('navWaves')} موجات) · فتحة ${avg('ms')} ms · الإدارة: انتقال ${avg('navMs', (r) => r.who === 'direction')} ms، فتحة ${avg('ms', (r) => r.who === 'direction')} ms`)
+} else if (mode === 'time') {
+  // نفس الصفحة عدّة مرّات (الأولى فيها تحميل كود الصفحة): node scripts/profile-pages.mjs time <who> <path>…
+  const [who, ...paths] = process.argv.slice(3)
+  const SITE = process.env.SITE_URL ?? 'http://localhost:3373'
+  const EMAIL = { direction: 'direction@labina.test', fournisseur: 'fournisseur@labina.test', citoyen: 'tn29000001@citoyen.labina.invalid' }
+  const jar = new Map()
+  const client = createServerClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    cookieOptions: { name: 'labina-session' },
+    cookies: { getAll: () => [...jar].map(([name, value]) => ({ name, value })), setAll: (l) => l.forEach(({ name, value }) => (value ? jar.set(name, value) : jar.delete(name))) },
+  })
+  if (who !== 'anonyme') {
+    const { error } = await client.auth.signInWithPassword({ email: EMAIL[who], password: DEMO_PASSWORD })
+    if (error) throw new Error(error.message)
+  }
+  const cookie = [...jar].map(([n, v]) => `${n}=${v}`).join('; ')
+  for (const path of paths) {
+    const runs = []
+    for (let i = 0; i < 4; i++) {
+      const t0 = performance.now()
+      const res = await fetch(SITE + path, { headers: cookie ? { cookie } : {} })
+      const html = await res.text()
+      runs.push(`${Math.round(performance.now() - t0)}`)
+      if (i === 3) runs.push(`${res.status} ${Math.round(html.length / 1024)}KB`)
+    }
+    console.log(`${path.padEnd(46)} ${runs.join('  ')}`)
+  }
 } else if (mode === 'trace') {
   // رحلات صفحة وحدة بالترتيب: node scripts/profile-pages.mjs trace /ar/admin/compte direction
   const [path, who = 'anonyme'] = process.argv.slice(3)

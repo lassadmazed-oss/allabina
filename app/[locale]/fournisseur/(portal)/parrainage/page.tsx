@@ -33,11 +33,11 @@ export default async function ReferralPage({ params, searchParams }: { params: P
             <input type="hidden" name="locale" value={locale} />
             <div className="sm:col-span-2">
               <Field label={r.company}>
-                <input id="ref-company" name="company_name" required minLength={2} maxLength={160} className={inputCls} />
+                <input id="ref-company" name="company_name" required minLength={2} maxLength={160} className="ui-input" />
               </Field>
             </div>
             <Field label={r.trade} optional={t.common.optional}>
-              <select id="ref-trade" name="trade" defaultValue="" className={inputCls}>
+              <select id="ref-trade" name="trade" defaultValue="" className="ui-input">
                 <option value="">—</option>
                 <optgroup label={t.partners.trades.fournisseur}>
                   {SUPPLIER_CATEGORIES.map((c) => (
@@ -51,7 +51,7 @@ export default async function ReferralPage({ params, searchParams }: { params: P
               </select>
             </Field>
             <Field label={r.governorate} optional={t.common.optional}>
-              <select name="governorate" defaultValue="" className={inputCls}>
+              <select name="governorate" defaultValue="" className="ui-input">
                 <option value="">—</option>
                 {governorates.map((g) => (
                   <option key={g.code} value={g.code}>
@@ -61,19 +61,19 @@ export default async function ReferralPage({ params, searchParams }: { params: P
               </select>
             </Field>
             <Field label={r.contact} optional={t.common.optional}>
-              <input name="contact_name" maxLength={120} className={inputCls} />
+              <input name="contact_name" maxLength={120} className="ui-input" />
             </Field>
             <Field label={r.phone}>
               <input id="ref-phone" name="phone" inputMode="tel" dir="ltr" className={`${inputCls} num`} />
             </Field>
             <div className="sm:col-span-2">
               <Field label={r.email} optional={t.common.optional}>
-                <input id="ref-email" name="email" type="email" dir="ltr" className={inputCls} />
+                <input id="ref-email" name="email" type="email" dir="ltr" className="ui-input" />
               </Field>
             </div>
             <div className="sm:col-span-2">
               <Field label={r.note} optional={t.common.optional}>
-                <input name="note" maxLength={500} className={inputCls} />
+                <input name="note" maxLength={500} className="ui-input" />
               </Field>
             </div>
             <p className="text-xs text-muted sm:col-span-2">{r.noPromise}</p>

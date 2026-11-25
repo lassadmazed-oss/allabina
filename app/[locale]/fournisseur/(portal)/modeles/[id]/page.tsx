@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import ModelForm from '@/components/ModelForm'
-import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnGold, btnSmall, inputCls, type Tone } from '@/components/ui'
+import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnGold, btnSmall, type Tone } from '@/components/ui'
 import { deleteMyModelImageAction, saveMyModelAction, submitMyModelAction, uploadMyModelImageAction } from '@/lib/actions/architect-models'
 import { requireSupplier } from '@/lib/auth'
 import { ltr } from '@/lib/format'
@@ -114,7 +114,7 @@ export default async function MyDesignPage({
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="model_id" value={id} />
               <Field label={a.imageKind}>
-                <select id="mi-kind" name="kind" required defaultValue="exterior" className={inputCls}>
+                <select id="mi-kind" name="kind" required defaultValue="exterior" className="ui-input">
                   {MODEL_IMAGE_KINDS.map((k) => (
                     <option key={k} value={k}>
                       {kinds[k]}
@@ -123,7 +123,7 @@ export default async function MyDesignPage({
                 </select>
               </Field>
               <Field label={t.common.file} hint={t.materials.photosHint}>
-                <input id="mi-file" name="file" type="file" required accept="image/jpeg,image/png,image/webp" className={inputCls} />
+                <input id="mi-file" name="file" type="file" required accept="image/jpeg,image/png,image/webp" className="ui-input" />
               </Field>
               <button type="submit" className={btnGhost}>
                 {t.models.addImage}

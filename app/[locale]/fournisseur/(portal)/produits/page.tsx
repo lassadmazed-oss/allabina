@@ -1,6 +1,6 @@
 import DocumentLink from '@/components/DocumentLink'
 import { PriceFields, PriceStatusPill, PriceTag } from '@/components/price'
-import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
+import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, tdCls } from '@/components/ui'
 import {
   addProductAction,
   deleteProductDocumentAction,
@@ -250,7 +250,7 @@ export default async function SupplierProductsPage({
                         <input type="hidden" name="locale" value={locale} />
                         <input type="hidden" name="material_id" value={p.material_id} />
                         <Field label={t.materials.documentTitle} optional={t.common.optional}>
-                          <input id={`pd-${p.id}-title`} name="title" maxLength={120} className={inputCls} />
+                          <input id={`pd-${p.id}-title`} name="title" maxLength={120} className="ui-input" />
                         </Field>
                         <Field label={t.common.file} hint={t.materials.documentsHint}>
                           <input id={`pd-${p.id}-file`} type="file" name="file" required accept="application/pdf,image/jpeg,image/png" className={fileCls} />
@@ -280,7 +280,7 @@ export default async function SupplierProductsPage({
         <form action={addProductAction} className="grid gap-3 sm:grid-cols-[1fr_12rem_10rem_auto] sm:items-end">
           <input type="hidden" name="locale" value={locale} />
           <Field label={t.prices.material}>
-            <select id="ap-material" name="material_id" required defaultValue="" className={inputCls}>
+            <select id="ap-material" name="material_id" required defaultValue="" className="ui-input">
               <option value="" disabled>
                 {t.portal.chooseMaterial}
               </option>
@@ -300,7 +300,7 @@ export default async function SupplierProductsPage({
             </select>
           </Field>
           <Field label={t.portal.availability}>
-            <select id="ap-availability" name="availability" defaultValue="in_stock" className={inputCls}>
+            <select id="ap-availability" name="availability" defaultValue="in_stock" className="ui-input">
               {(['in_stock', 'on_order', 'unavailable'] as const).map((a) => (
                 <option key={a} value={a}>
                   {t.prices.availability[a]}
@@ -309,7 +309,7 @@ export default async function SupplierProductsPage({
             </select>
           </Field>
           <Field label={t.prices.leadTime} optional={t.common.optional}>
-            <input id="ap-lead" name="lead_time_days" type="number" min={0} max={365} dir="ltr" className={inputCls} />
+            <input id="ap-lead" name="lead_time_days" type="number" min={0} max={365} dir="ltr" className="ui-input" />
           </Field>
           <button type="submit" className={btnPrimary}>
             {t.common.add}
@@ -323,13 +323,13 @@ export default async function SupplierProductsPage({
             <form action={proposeMaterialAction} className="grid gap-3 sm:grid-cols-2">
               <input type="hidden" name="locale" value={locale} />
               <Field label={t.materials.nameAr}>
-                <input id="pm-name-ar" name="name_ar" dir="rtl" required minLength={2} maxLength={160} className={inputCls} />
+                <input id="pm-name-ar" name="name_ar" dir="rtl" required minLength={2} maxLength={160} className="ui-input" />
               </Field>
               <Field label={t.materials.nameFr}>
-                <input id="pm-name-fr" name="name_fr" dir="ltr" required minLength={2} maxLength={160} className={inputCls} />
+                <input id="pm-name-fr" name="name_fr" dir="ltr" required minLength={2} maxLength={160} className="ui-input" />
               </Field>
               <Field label={t.materials.category}>
-                <select id="pm-category" name="category_id" required defaultValue="" className={inputCls}>
+                <select id="pm-category" name="category_id" required defaultValue="" className="ui-input">
                   <option value="" disabled>
                     —
                   </option>
@@ -346,7 +346,7 @@ export default async function SupplierProductsPage({
                 </select>
               </Field>
               <Field label={t.materials.unit}>
-                <select id="pm-unit" name="unit_code" required defaultValue="" className={inputCls}>
+                <select id="pm-unit" name="unit_code" required defaultValue="" className="ui-input">
                   <option value="" disabled>
                     —
                   </option>
@@ -358,10 +358,10 @@ export default async function SupplierProductsPage({
                 </select>
               </Field>
               <Field label={t.materials.brand} optional={t.common.optional}>
-                <input id="pm-brand" name="brand" maxLength={80} className={inputCls} />
+                <input id="pm-brand" name="brand" maxLength={80} className="ui-input" />
               </Field>
               <Field label={t.materials.manufacturer} optional={t.common.optional}>
-                <input id="pm-manufacturer" name="manufacturer" maxLength={80} className={inputCls} />
+                <input id="pm-manufacturer" name="manufacturer" maxLength={80} className="ui-input" />
               </Field>
               <div className="sm:col-span-2">
                 <Field label={locale === 'fr' ? t.materials.descriptionFr : t.materials.descriptionAr} optional={t.common.optional}>
@@ -370,7 +370,7 @@ export default async function SupplierProductsPage({
                     name={locale === 'fr' ? 'description_fr' : 'description_ar'}
                     rows={2}
                     maxLength={600}
-                    className={inputCls}
+                    className="ui-input"
                   />
                 </Field>
               </div>
@@ -392,24 +392,24 @@ export default async function SupplierProductsPage({
             <table>
               <thead>
                 <tr>
-                  <th className={thCls}>{t.common.date}</th>
-                  <th className={thCls}>{t.prices.material}</th>
-                  <th className={thCls}>{t.portal.myPrice}</th>
-                  <th className={thCls}>{t.prices.zone}</th>
-                  <th className={thCls}>{t.common.status}</th>
-                  <th className={thCls}>{t.portal.decisionNote}</th>
+                  <th className="ui-th">{t.common.date}</th>
+                  <th className="ui-th">{t.prices.material}</th>
+                  <th className="ui-th">{t.portal.myPrice}</th>
+                  <th className="ui-th">{t.prices.zone}</th>
+                  <th className="ui-th">{t.common.status}</th>
+                  <th className="ui-th">{t.portal.decisionNote}</th>
                 </tr>
               </thead>
               <tbody>
                 {prices.map((p) => (
                   <tr key={p.id} className={p.status === 'superseded' || p.status === 'refused' ? 'text-muted' : ''}>
                     <td className={`${tdCls} text-xs`}>{formatDate(p.proposed_at)}</td>
-                    <td className={tdCls}>{nameOf(locale, p.materials)}</td>
-                    <td className={tdCls}>
+                    <td className="ui-td">{nameOf(locale, p.materials)}</td>
+                    <td className="ui-td">
                       <PriceTag amount={p.amount} unit={p.unit_code} tax={p.tax_mode} locale={locale} units={units} />
                     </td>
                     <td className={`${tdCls} text-muted`}>{govName(p.governorate_code)}</td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <PriceStatusPill status={p.status} t={t} />
                     </td>
                     <td className={`${tdCls} text-xs text-muted`}>{p.decision_note ?? ''}</td>

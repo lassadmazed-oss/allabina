@@ -1,4 +1,4 @@
-import { Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, type Tone } from '@/components/ui'
+import { Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, type Tone } from '@/components/ui'
 import AmountWords from '@/components/AmountWords'
 import {
   addItemMaterialAction,
@@ -304,7 +304,7 @@ export function ItemEditor({
                   defaultValue={decimal(m.quantity)}
                   aria-label={t.estimates.quantity}
                   title={t.estimates.quantity}
-                  className={inputCls}
+                  className="ui-input"
                 />
                 <input
                   id={`${p}-m-${m.id}-w`}
@@ -314,7 +314,7 @@ export function ItemEditor({
                   defaultValue={decimal(m.waste_rate)}
                   aria-label={t.estimates.waste}
                   title={t.estimates.waste}
-                  className={inputCls}
+                  className="ui-input"
                 />
                 <input
                   id={`${p}-m-${m.id}-p`}
@@ -325,7 +325,7 @@ export function ItemEditor({
                   defaultValue={decimal(m.unit_price)}
                   aria-label={t.estimates.unitPrice}
                   title={t.estimates.unitPrice}
-                  className={inputCls}
+                  className="ui-input"
                 />
                 <span className="num text-sm font-semibold sm:col-span-2 xl:col-span-1 xl:text-end">{formatMoney(lineAmount(m), locale)}
                 <AmountWords amount={lineAmount(m)} locale={locale} /></span>
@@ -347,13 +347,13 @@ export function ItemEditor({
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="item_id" value={item.id} />
         <Field label={t.estimates.material}>
-          <input id={`${p}-am-pick`} name="material_pick" list="catalogue" required autoComplete="off" placeholder={t.estimates.materialPick} className={inputCls} />
+          <input id={`${p}-am-pick`} name="material_pick" list="catalogue" required autoComplete="off" placeholder={t.estimates.materialPick} className="ui-input" />
         </Field>
         <Field label={t.estimates.quantity}>
-          <input id={`${p}-am-q`} name="quantity" inputMode="decimal" dir="ltr" required className={inputCls} />
+          <input id={`${p}-am-q`} name="quantity" inputMode="decimal" dir="ltr" required className="ui-input" />
         </Field>
         <Field label={t.estimates.unit}>
-          <select id={`${p}-am-u`} name="unit" defaultValue="" className={inputCls}>
+          <select id={`${p}-am-u`} name="unit" defaultValue="" className="ui-input">
             <option value="">{t.estimates.materialUnit}</option>
             {units.map((u) => (
               <option key={u.code} value={u.code}>
@@ -363,10 +363,10 @@ export function ItemEditor({
           </select>
         </Field>
         <Field label={t.estimates.waste}>
-          <input id={`${p}-am-w`} name="waste_rate" inputMode="decimal" dir="ltr" placeholder="0" className={inputCls} />
+          <input id={`${p}-am-w`} name="waste_rate" inputMode="decimal" dir="ltr" placeholder="0" className="ui-input" />
         </Field>
         <Field label={t.estimates.unitPrice}>
-          <input id={`${p}-am-p`} name="unit_price" inputMode="decimal" dir="ltr" title={t.estimates.unitPriceHint} placeholder="—" className={inputCls} />
+          <input id={`${p}-am-p`} name="unit_price" inputMode="decimal" dir="ltr" title={t.estimates.unitPriceHint} placeholder="—" className="ui-input" />
         </Field>
         <div className="sm:col-span-2 lg:col-span-5">
           <button type="submit" className={`${btnPrimary} ${btnSmall}`}>
@@ -382,10 +382,10 @@ export function ItemEditor({
         <input type="hidden" name="item_id" value={item.id} />
         <div className="grid gap-3 @md:grid-cols-[1fr_16rem]">
           <Field label={t.estimates.designation}>
-            <input id={`${p}-designation`} name="designation" required minLength={2} maxLength={200} defaultValue={item.designation} className={inputCls} />
+            <input id={`${p}-designation`} name="designation" required minLength={2} maxLength={200} defaultValue={item.designation} className="ui-input" />
           </Field>
           <Field label={t.estimates.lot}>
-            <select id={`${p}-lot`} name="work_category_id" defaultValue={item.work_category_id} className={inputCls}>
+            <select id={`${p}-lot`} name="work_category_id" defaultValue={item.work_category_id} className="ui-input">
               {lots
                 .filter((l) => l.is_active || l.id === item.work_category_id)
                 .map((l) => (
@@ -400,7 +400,7 @@ export function ItemEditor({
         <fieldset className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_7rem_9rem_8rem_8rem] xl:items-end">
           <legend className="mb-1 text-xs font-semibold text-ink-soft">{t.estimates.labor}</legend>
           <Field label={t.rates.specialty}>
-            <select id={`${p}-labor`} name="labor_category_id" defaultValue={item.labor_category_id ?? ''} className={inputCls}>
+            <select id={`${p}-labor`} name="labor_category_id" defaultValue={item.labor_category_id ?? ''} className="ui-input">
               <option value="">{t.estimates.noSpecialty}</option>
               {laborCategories
                 .filter((c) => c.is_active || c.id === item.labor_category_id)
@@ -412,10 +412,10 @@ export function ItemEditor({
             </select>
           </Field>
           <Field label={t.estimates.laborQuantity}>
-            <input id={`${p}-lq`} name="labor_quantity" inputMode="decimal" dir="ltr" defaultValue={decimal(item.labor_quantity)} className={inputCls} />
+            <input id={`${p}-lq`} name="labor_quantity" inputMode="decimal" dir="ltr" defaultValue={decimal(item.labor_quantity)} className="ui-input" />
           </Field>
           <Field label={t.rates.unit}>
-            <select id={`${p}-lu`} name="labor_unit" defaultValue={item.labor_unit ?? 'jour'} className={inputCls}>
+            <select id={`${p}-lu`} name="labor_unit" defaultValue={item.labor_unit ?? 'jour'} className="ui-input">
               {LABOR_UNITS.map((u) => (
                 <option key={u} value={u}>
                   {unitLabel(u)}
@@ -432,7 +432,7 @@ export function ItemEditor({
               title={t.estimates.laborRateHint}
               placeholder="—"
               defaultValue={decimal(item.labor_rate)}
-              className={inputCls}
+              className="ui-input"
             />
           </Field>
           <span className="num pb-2 text-end text-sm font-semibold">{formatMoney(laborAmount(item.labor_quantity, item.labor_rate), locale)}
@@ -451,7 +451,7 @@ export function ItemEditor({
               title={t.estimates.supplyRateHint}
               placeholder="—"
               defaultValue={decimal(item.supply_rate)}
-              className={inputCls}
+              className="ui-input"
             />
           </Field>
           <span className="num pb-2 text-end text-sm font-semibold">{formatMoney(supplyAmount(item.labor_quantity, item.supply_rate), locale)}
@@ -461,7 +461,7 @@ export function ItemEditor({
         <fieldset className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem_8rem_8rem] xl:items-end">
           <legend className="mb-1 text-xs font-semibold text-ink-soft">{t.estimates.equipment}</legend>
           <Field label={t.estimates.equipmentPick}>
-            <select id={`${p}-eq`} name="equipment_rate_id" defaultValue={item.equipment_rate_id ?? ''} className={inputCls}>
+            <select id={`${p}-eq`} name="equipment_rate_id" defaultValue={item.equipment_rate_id ?? ''} className="ui-input">
               <option value="">—</option>
               {equipment.map((e) => (
                 <option key={e.id} value={e.id}>
@@ -476,14 +476,14 @@ export function ItemEditor({
               name="equipment_label"
               maxLength={120}
               defaultValue={item.equipment_rate_id ? '' : (item.equipment_label ?? '')}
-              className={inputCls}
+              className="ui-input"
             />
           </Field>
           <Field label={t.estimates.equipmentQuantity}>
-            <input id={`${p}-eqq`} name="equipment_quantity" inputMode="decimal" dir="ltr" defaultValue={decimal(item.equipment_quantity)} className={inputCls} />
+            <input id={`${p}-eqq`} name="equipment_quantity" inputMode="decimal" dir="ltr" defaultValue={decimal(item.equipment_quantity)} className="ui-input" />
           </Field>
           <Field label={t.estimates.equipmentRate}>
-            <input id={`${p}-eqr`} name="equipment_rate" inputMode="decimal" dir="ltr" placeholder="—" defaultValue={decimal(item.equipment_rate)} className={inputCls} />
+            <input id={`${p}-eqr`} name="equipment_rate" inputMode="decimal" dir="ltr" placeholder="—" defaultValue={decimal(item.equipment_rate)} className="ui-input" />
           </Field>
           <span className="num pb-2 text-end text-sm font-semibold">{formatMoney(parts.equipment, locale)}
           <AmountWords amount={parts.equipment} locale={locale} /></span>
@@ -491,10 +491,10 @@ export function ItemEditor({
 
         <div className="grid gap-3 @md:grid-cols-[10rem_1fr]">
           <Field label={t.estimates.transport}>
-            <input id={`${p}-tr`} name="transport_cost" inputMode="decimal" dir="ltr" defaultValue={item.transport_cost ? decimal(item.transport_cost) : ''} className={inputCls} />
+            <input id={`${p}-tr`} name="transport_cost" inputMode="decimal" dir="ltr" defaultValue={item.transport_cost ? decimal(item.transport_cost) : ''} className="ui-input" />
           </Field>
           <Field label={t.estimates.note} optional={t.common.optional}>
-            <input id={`${p}-note`} name="note" maxLength={500} defaultValue={item.note ?? ''} className={inputCls} />
+            <input id={`${p}-note`} name="note" maxLength={500} defaultValue={item.note ?? ''} className="ui-input" />
           </Field>
         </div>
 

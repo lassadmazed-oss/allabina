@@ -1,5 +1,5 @@
 import AmountWords from '@/components/AmountWords'
-import { Empty, Field, Pill, btnGhost, inputCls, tdCls, thCls, type Tone } from '@/components/ui'
+import { Empty, Field, Pill, btnGhost, tdCls, type Tone } from '@/components/ui'
 import { uploadProjectDocumentAction } from '@/lib/actions/expenses'
 import { DOCUMENT_KINDS, type BudgetStatus } from '@/lib/budget'
 import { sizeLabel } from '@/lib/files'
@@ -46,7 +46,7 @@ export function BudgetTable({ rows, total, locale, t }: { rows: BudgetTableRow[]
   <AmountWords amount={n} locale={locale} /></td>
   const line = (label: React.ReactNode, s: BudgetStatus, key: string, strong = false, action?: React.ReactNode) => (
     <tr key={key} className={strong ? 'bg-canvas font-bold' : ''}>
-      <td className={tdCls}>
+      <td className="ui-td">
         <span className="flex flex-wrap items-center gap-2">
           {label}
           <BudgetAlert status={s} t={t} />
@@ -61,7 +61,7 @@ export function BudgetTable({ rows, total, locale, t }: { rows: BudgetTableRow[]
       {money(s.paid)}
       {money(s.remaining, s.remaining < 0 ? 'font-bold text-bad' : '')}
       {money(s.finalEstimate)}
-      {action !== undefined && <td className={tdCls}>{action}</td>}
+      {action !== undefined && <td className="ui-td">{action}</td>}
     </tr>
   )
   const withAction = rows.some((r) => r.action !== undefined)
@@ -70,14 +70,14 @@ export function BudgetTable({ rows, total, locale, t }: { rows: BudgetTableRow[]
       <table>
         <thead>
           <tr>
-            <th className={thCls}>{t.estimates.lot}</th>
-            <th className={thCls}>{t.budget.initial}</th>
-            <th className={thCls}>{t.budget.current}</th>
-            <th className={thCls}>{t.budget.committed}</th>
-            <th className={thCls}>{t.budget.paid}</th>
-            <th className={thCls}>{t.budget.remaining}</th>
-            <th className={thCls}>{t.budget.finalEstimate}</th>
-            {withAction && <th className={thCls} />}
+            <th className="ui-th">{t.estimates.lot}</th>
+            <th className="ui-th">{t.budget.initial}</th>
+            <th className="ui-th">{t.budget.current}</th>
+            <th className="ui-th">{t.budget.committed}</th>
+            <th className="ui-th">{t.budget.paid}</th>
+            <th className="ui-th">{t.budget.remaining}</th>
+            <th className="ui-th">{t.budget.finalEstimate}</th>
+            {withAction && <th className="ui-th" />}
           </tr>
         </thead>
         <tbody>
@@ -143,7 +143,7 @@ export function ProjectDocuments({
           {link.request_id && <input type="hidden" name="request_id" value={link.request_id} />}
           {link.order_id && <input type="hidden" name="order_id" value={link.order_id} />}
           <Field label={t.purchases.documentKind}>
-            <select id={`${idPrefix}-kind`} name="kind" defaultValue={kinds[0]} className={inputCls}>
+            <select id={`${idPrefix}-kind`} name="kind" defaultValue={kinds[0]} className="ui-input">
               {kinds.map((k) => (
                 <option key={k} value={k}>
                   {kindName(k)}
@@ -152,7 +152,7 @@ export function ProjectDocuments({
             </select>
           </Field>
           <Field label={t.materials.documentTitle} optional={t.common.optional}>
-            <input id={`${idPrefix}-title`} name="title" maxLength={120} className={inputCls} />
+            <input id={`${idPrefix}-title`} name="title" maxLength={120} className="ui-input" />
           </Field>
           <Field label={t.common.file}>
             <input id={`${idPrefix}-file`} type="file" name="file" required accept="application/pdf,image/jpeg,image/png" className={fileCls} />

@@ -178,7 +178,7 @@ export default async function StartPage({
               <input type="hidden" name="type" value={kind} />
               <input type="hidden" name="etape" value="recap" />
               <Field label={t.requests.governorate}>
-                <select id="j-gov" name="gov" required defaultValue={gov} className={inputCls}>
+                <select id="j-gov" name="gov" required defaultValue={gov} className="ui-input">
                   <option value="" disabled>
                     —
                   </option>
@@ -190,7 +190,7 @@ export default async function StartPage({
                 </select>
               </Field>
               <Field label={w.city} hint={w.cityHint} optional={t.common.optional}>
-                <input id="j-city" name="ville" maxLength={120} defaultValue={city} className={inputCls} />
+                <input id="j-city" name="ville" maxLength={120} defaultValue={city} className="ui-input" />
               </Field>
               <Field label={w.areaApprox} optional={t.common.optional}>
                 <input id="j-surface" name="surface" inputMode="decimal" dir="ltr" defaultValue={surface ?? ''} className={`${inputCls} num`} />

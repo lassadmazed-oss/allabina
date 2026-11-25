@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
 import PublicHeader from '@/components/PublicHeader'
-import { Empty, Pill, btnGhost, btnGold, tdCls, thCls } from '@/components/ui'
+import { Empty, Pill, btnGhost, btnGold, tdCls } from '@/components/ui'
 import { getSession } from '@/lib/auth'
 import type { ConstructionMethod } from '@/lib/construction'
 import { formatMoney, formatNumber, formatPercent, formatPercentDrop } from '@/lib/format'
@@ -92,9 +92,9 @@ export default async function MethodsPage({ params }: { params: Promise<{ locale
               <table className="max-sm:[&_td]:px-1.5 max-sm:[&_th]:whitespace-normal max-sm:[&_th]:px-1.5">
                 <thead>
                   <tr>
-                    <th className={thCls}></th>
+                    <th className="ui-th"></th>
                     {example.map(({ method }) => (
-                      <th key={method.code} className={thCls}>
+                      <th key={method.code} className="ui-th">
                         {nameOf(locale, method)}
                       </th>
                     ))}

@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation'
 import { PriceStatusPill, PriceTag } from '@/components/price'
 import SupplierFields from '@/components/SupplierFields'
 import SupplierScope from '@/components/SupplierScope'
-import { Card, Empty, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, tdCls, thCls, type Tone } from '@/components/ui'
+import { Card, Empty, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, tdCls, type Tone } from '@/components/ui'
 import {
   removeSupplierZoneAction,
   saveSupplierAction,
@@ -199,16 +199,16 @@ export default async function SupplierPage({
             <table>
               <thead>
                 <tr>
-                  <th className={thCls}>{t.prices.material}</th>
-                  <th className={thCls}>{t.portal.availability}</th>
-                  <th className={thCls}>{t.prices.leadTime}</th>
-                  <th className={thCls}>{t.portal.myRef}</th>
+                  <th className="ui-th">{t.prices.material}</th>
+                  <th className="ui-th">{t.portal.availability}</th>
+                  <th className="ui-th">{t.prices.leadTime}</th>
+                  <th className="ui-th">{t.portal.myRef}</th>
                 </tr>
               </thead>
               <tbody>
                 {products.map((p) => (
                   <tr key={p.id}>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <Link href={`/${locale}/admin/materiaux/${p.material_id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
                         {nameOf(locale, p.materials)}
                       </Link>
@@ -233,28 +233,28 @@ export default async function SupplierPage({
               <table>
                 <thead>
                   <tr>
-                    <th className={thCls}>{t.common.date}</th>
-                    <th className={thCls}>{t.prices.material}</th>
-                    <th className={thCls}>{t.prices.amount}</th>
-                    <th className={thCls}>{t.prices.zone}</th>
-                    <th className={thCls}>{t.common.status}</th>
-                    <th className={thCls}>{t.prices.decisionNote}</th>
+                    <th className="ui-th">{t.common.date}</th>
+                    <th className="ui-th">{t.prices.material}</th>
+                    <th className="ui-th">{t.prices.amount}</th>
+                    <th className="ui-th">{t.prices.zone}</th>
+                    <th className="ui-th">{t.common.status}</th>
+                    <th className="ui-th">{t.prices.decisionNote}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {prices.map((p) => (
                     <tr key={p.id} className={p.status === 'superseded' || p.status === 'refused' ? 'text-muted' : ''}>
                       <td className={`${tdCls} text-xs`}>{formatDate(p.proposed_at)}</td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         <Link href={`/${locale}/admin/materiaux/${p.material_id}`} className="text-brand underline-offset-4 hover:underline">
                           {nameOf(locale, p.materials)}
                         </Link>
                       </td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         <PriceTag amount={p.amount} unit={p.unit_code} tax={p.tax_mode} locale={locale} units={units} />
                       </td>
                       <td className={`${tdCls} text-muted`}>{govName(p.governorate_code)}</td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         <PriceStatusPill status={p.status} t={t} />
                       </td>
                       <td className={`${tdCls} text-xs text-muted`}>{p.decision_note ?? ''}</td>

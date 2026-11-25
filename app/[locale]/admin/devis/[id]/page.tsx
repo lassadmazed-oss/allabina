@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import ClientOffersList from '@/components/ClientOffersList'
 import { ItemEditor, ItemView, TotalsTable } from '@/components/EstimateParts'
 import { EstimateStatusPill } from '@/components/status'
-import { Banner, Card, Empty, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary, inputCls } from '@/components/ui'
+import { Banner, Card, Empty, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary } from '@/components/ui'
 import { addItemAction, decideEstimateAction, moveEstimateAction, newVersionAction, saveEstimateParamsAction } from '@/lib/actions/estimates'
 import { requireStaff } from '@/lib/auth'
 import { versionTotals } from '@/lib/calc'
@@ -167,7 +167,7 @@ export default async function EstimatePage({
                 <input type="hidden" name="locale" value={locale} />
                 <input type="hidden" name="version_id" value={id} />
                 <Field label={t.estimates.decisionNote} hint={t.prices.decisionNoteHint}>
-                  <input id="decide-note" name="note" maxLength={500} className={inputCls} />
+                  <input id="decide-note" name="note" maxLength={500} className="ui-input" />
                 </Field>
                 <button type="submit" name="decision" value="validate" className={`${btnPrimary} sm:mb-6`}>
                   {t.estimates.validate}
@@ -223,24 +223,24 @@ export default async function EstimatePage({
                 {/* «ديما أورتاكس في الدوفيات» (18/11/2026): لا اختيار — أسعار الديفي دون أداءات */}
                 <input type="hidden" name="tax_mode" value="HT" />
                 <Field label={t.estimates.vatRate} hint={t.estimates.vatRateHint}>
-                  <input id="p-vat" name="vat_rate" inputMode="decimal" dir="ltr" required defaultValue={String(version.vat_rate).replace('.', ',')} className={inputCls} />
+                  <input id="p-vat" name="vat_rate" inputMode="decimal" dir="ltr" required defaultValue={String(version.vat_rate).replace('.', ',')} className="ui-input" />
                 </Field>
                 <Field label={t.estimates.indirectRate}>
-                  <input id="p-indirect" name="indirect_rate" inputMode="decimal" dir="ltr" defaultValue={String(version.indirect_rate).replace('.', ',')} className={inputCls} />
+                  <input id="p-indirect" name="indirect_rate" inputMode="decimal" dir="ltr" defaultValue={String(version.indirect_rate).replace('.', ',')} className="ui-input" />
                 </Field>
                 <Field label={t.estimates.reserveRate}>
-                  <input id="p-reserve" name="reserve_rate" inputMode="decimal" dir="ltr" defaultValue={String(version.reserve_rate).replace('.', ',')} className={inputCls} />
+                  <input id="p-reserve" name="reserve_rate" inputMode="decimal" dir="ltr" defaultValue={String(version.reserve_rate).replace('.', ',')} className="ui-input" />
                 </Field>
                 {/* ربح الشركة: نسبة الديفي كلّه، ونسبة على ما اختاره الحريف بنفسه */}
                 <Field label={t.estimates.marginRate}>
-                  <input id="p-margin" name="margin_rate" inputMode="decimal" dir="ltr" defaultValue={String(version.margin_rate).replace('.', ',')} className={inputCls} />
+                  <input id="p-margin" name="margin_rate" inputMode="decimal" dir="ltr" defaultValue={String(version.margin_rate).replace('.', ',')} className="ui-input" />
                 </Field>
                 <Field label={t.estimates.choiceMarginRate}>
-                  <input id="p-choice-margin" name="choice_margin_rate" inputMode="decimal" dir="ltr" defaultValue={String(version.choice_margin_rate).replace('.', ',')} className={inputCls} />
+                  <input id="p-choice-margin" name="choice_margin_rate" inputMode="decimal" dir="ltr" defaultValue={String(version.choice_margin_rate).replace('.', ',')} className="ui-input" />
                 </Field>
                 <div className="sm:col-span-2 lg:col-span-4">
                   <Field label={t.projects.notes} optional={t.common.optional}>
-                    <input id="p-notes" name="notes" maxLength={500} defaultValue={version.notes ?? ''} className={inputCls} />
+                    <input id="p-notes" name="notes" maxLength={500} defaultValue={version.notes ?? ''} className="ui-input" />
                   </Field>
                 </div>
                 <div>
@@ -357,7 +357,7 @@ export default async function EstimatePage({
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="version_id" value={id} />
               <Field label={t.estimates.fromLibrary} hint={t.estimates.libraryHint}>
-                <select id="ai-library" name="work_item_id" required defaultValue="" className={inputCls}>
+                <select id="ai-library" name="work_item_id" required defaultValue="" className="ui-input">
                   <option value="" disabled>
                     {t.estimates.pickItem}
                   </option>
@@ -389,7 +389,7 @@ export default async function EstimatePage({
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="version_id" value={id} />
             <Field label={t.estimates.lot}>
-              <select id="ai-lot" name="work_category_id" required defaultValue="" className={inputCls}>
+              <select id="ai-lot" name="work_category_id" required defaultValue="" className="ui-input">
                 <option value="" disabled>
                   —
                 </option>
@@ -403,7 +403,7 @@ export default async function EstimatePage({
               </select>
             </Field>
             <Field label={t.estimates.designation}>
-              <input id="ai-designation" name="designation" required minLength={2} maxLength={200} className={inputCls} />
+              <input id="ai-designation" name="designation" required minLength={2} maxLength={200} className="ui-input" />
             </Field>
             <button type="submit" className={btnPrimary}>
               {t.estimates.addItem}

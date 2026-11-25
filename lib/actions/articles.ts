@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from '@/lib/revalidate'
+import { revalidatePublic } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireStaff, requireSupplier } from '@/lib/auth'
@@ -57,7 +57,7 @@ export async function saveArticleAction(form: FormData): Promise<void> {
       .eq('supplier_id', session.supplierId)
     if (error) redirect(withFlash(page, 'err', 'generic'))
     await audit(session, 'article.update', 'partner_article', id, { before: { name: mine.name, price: mine.price, status: mine.status }, after: payload })
-    revalidatePath(base)
+    revalidatePublic(base)
     redirect(withFlash(page, 'ok', 'article_pending'))
   }
 
@@ -71,7 +71,7 @@ export async function saveArticleAction(form: FormData): Promise<void> {
   const { data, error } = await sb().from('partner_articles').insert({ ...payload, supplier_id: session.supplierId }).select('id, ref').single()
   if (error || !data) redirect(withFlash(base, 'err', 'generic'))
   await audit(session, 'article.create', 'partner_article', data.id, { after: { ref: data.ref, ...payload } })
-  revalidatePath(base)
+  revalidatePublic(base)
   redirect(withFlash(`${base}/${data.id}`, 'ok', 'article_created'))
 }
 
@@ -102,7 +102,7 @@ export async function setArticleArchivedAction(form: FormData): Promise<void> {
   if (error) redirect(withFlash(base, 'err', 'generic'))
 
   await audit(session, archive ? 'article.archive' : 'article.restore', 'partner_article', id)
-  revalidatePath(base)
+  revalidatePublic(base)
   redirect(withFlash(base, 'ok', archive ? 'article_archived' : 'article_pending'))
 }
 
@@ -134,7 +134,7 @@ export async function uploadArticlePhotoAction(form: FormData): Promise<void> {
     await removeStored('partner', stored.file.path)
     redirect(withFlash(page, 'err', 'generic'))
   }
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(withFlash(page, 'ok', 'photo_added'))
 }
 
@@ -151,7 +151,7 @@ export async function removeArticlePhotoAction(form: FormData): Promise<void> {
   const { error } = await sb().from('partner_media').delete().eq('id', id).eq('supplier_id', session.supplierId)
   if (error) redirect(withFlash(page, 'err', 'generic'))
   await removeStored('partner', media.storage_path)
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(withFlash(page, 'ok', 'deleted'))
 }
 
@@ -180,8 +180,8 @@ export async function decideArticleAction(form: FormData): Promise<void> {
   if (error) redirect(withFlash(page, 'err', 'generic'))
 
   await audit(actor, publish ? 'article.publish' : 'article.refuse', 'partner_article', id, { after: { ref: article.ref }, note: publish ? undefined : reason })
-  revalidatePath(page)
-  revalidatePath(`/${locale}/choix`)
+  revalidatePublic(page)
+  revalidatePublic(`/${locale}/choix`)
   redirect(withFlash(page, 'ok', publish ? 'article_published' : 'article_refused'))
 }
 
@@ -216,7 +216,7 @@ export async function saveChoiceCategoryAction(form: FormData): Promise<void> {
   if (error) redirect(withFlash(page, 'err', 'generic'))
 
   await audit(actor, 'article.category', 'partner_article', null, { before, after: { code, ...payload } })
-  revalidatePath(page)
-  revalidatePath(`/${locale}/choix`)
+  revalidatePublic(page)
+  revalidatePublic(`/${locale}/choix`)
   redirect(withFlash(`${page}#categories`, 'ok', 'saved'))
 }

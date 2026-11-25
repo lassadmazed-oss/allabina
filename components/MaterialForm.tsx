@@ -1,4 +1,4 @@
-import { Field, btnPrimary, inputCls } from '@/components/ui'
+import { Field, btnPrimary } from '@/components/ui'
 import { saveMaterialAction } from '@/lib/actions/catalog'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { asTree, type Category, type Unit } from '@/lib/queries'
@@ -36,13 +36,13 @@ export default function MaterialForm({
   const fields = (
       <fieldset disabled={readOnly} className="grid gap-3 sm:grid-cols-2">
         <Field label={t.materials.nameAr}>
-          <input id="mat-name-ar" name="name_ar" dir="rtl" required defaultValue={values.name_ar ?? ''} className={inputCls} />
+          <input id="mat-name-ar" name="name_ar" dir="rtl" required defaultValue={values.name_ar ?? ''} className="ui-input" />
         </Field>
         <Field label={t.materials.nameFr}>
-          <input id="mat-name-fr" name="name_fr" dir="ltr" required defaultValue={values.name_fr ?? ''} className={inputCls} />
+          <input id="mat-name-fr" name="name_fr" dir="ltr" required defaultValue={values.name_fr ?? ''} className="ui-input" />
         </Field>
         <Field label={t.materials.category}>
-          <select id="mat-category" name="category_id" required defaultValue={values.category_id ?? ''} className={inputCls}>
+          <select id="mat-category" name="category_id" required defaultValue={values.category_id ?? ''} className="ui-input">
             <option value="" disabled>
               —
             </option>
@@ -59,7 +59,7 @@ export default function MaterialForm({
           </select>
         </Field>
         <Field label={t.materials.unit}>
-          <select id="mat-unit" name="unit_code" required defaultValue={values.unit_code ?? ''} className={inputCls}>
+          <select id="mat-unit" name="unit_code" required defaultValue={values.unit_code ?? ''} className="ui-input">
             <option value="" disabled>
               —
             </option>
@@ -71,16 +71,16 @@ export default function MaterialForm({
           </select>
         </Field>
         <Field label={t.materials.brand} optional={t.common.optional}>
-          <input id="mat-brand" name="brand" defaultValue={values.brand ?? ''} className={inputCls} />
+          <input id="mat-brand" name="brand" defaultValue={values.brand ?? ''} className="ui-input" />
         </Field>
         <Field label={t.materials.manufacturer} optional={t.common.optional}>
-          <input id="mat-manufacturer" name="manufacturer" defaultValue={values.manufacturer ?? ''} className={inputCls} />
+          <input id="mat-manufacturer" name="manufacturer" defaultValue={values.manufacturer ?? ''} className="ui-input" />
         </Field>
         <Field label={t.materials.descriptionAr} optional={t.common.optional}>
-          <textarea id="mat-desc-ar" name="description_ar" dir="rtl" rows={3} defaultValue={values.description_ar ?? ''} className={inputCls} />
+          <textarea id="mat-desc-ar" name="description_ar" dir="rtl" rows={3} defaultValue={values.description_ar ?? ''} className="ui-input" />
         </Field>
         <Field label={t.materials.descriptionFr} optional={t.common.optional}>
-          <textarea id="mat-desc-fr" name="description_fr" dir="ltr" rows={3} defaultValue={values.description_fr ?? ''} className={inputCls} />
+          <textarea id="mat-desc-fr" name="description_fr" dir="ltr" rows={3} defaultValue={values.description_fr ?? ''} className="ui-input" />
         </Field>
       </fieldset>
   )

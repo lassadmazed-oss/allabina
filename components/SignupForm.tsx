@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from 'react'
 import { supplierSignupAction, type SignupState } from '@/lib/actions/auth'
-import { Banner, Field, btnPrimary, inputCls } from '@/components/ui'
+import { Banner, Field, btnPrimary } from '@/components/ui'
 import Turnstile from '@/components/Turnstile'
 
 export default function SignupForm({
@@ -62,10 +62,10 @@ export default function SignupForm({
       </div>
       {state.error && <Banner tone="bad">{errors[state.error] ?? errors.generic}</Banner>}
       <Field label={labels.company}>
-        <input id="su-company" name="company" required defaultValue={v?.company ?? ''} className={inputCls} />
+        <input id="su-company" name="company" required defaultValue={v?.company ?? ''} className="ui-input" />
       </Field>
       <Field label={labels.trade}>
-        <select id="su-trade" name="trade" required value={kind} onChange={(e) => setKind(e.target.value)} className={inputCls}>
+        <select id="su-trade" name="trade" required value={kind} onChange={(e) => setKind(e.target.value)} className="ui-input">
           {trades.map((x) => (
             <option key={x.code} value={x.code}>
               {x.name}
@@ -75,7 +75,7 @@ export default function SignupForm({
       </Field>
       {kind === 'fournisseur' && (
         <Field label={labels.category}>
-          <select id="su-category" name="category" required defaultValue={v?.category ?? defaultCategory} className={inputCls}>
+          <select id="su-category" name="category" required defaultValue={v?.category ?? defaultCategory} className="ui-input">
             <option value="">—</option>
             {categories.map((x) => (
               <option key={x.code} value={x.code}>
@@ -86,14 +86,14 @@ export default function SignupForm({
         </Field>
       )}
       <Field label={labels.contact}>
-        <input id="su-contact" name="contact" required autoComplete="name" defaultValue={v?.contact ?? ''} className={inputCls} />
+        <input id="su-contact" name="contact" required autoComplete="name" defaultValue={v?.contact ?? ''} className="ui-input" />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={labels.phone} optional={labels.optional}>
-          <input id="su-phone" name="phone" type="tel" dir="ltr" autoComplete="tel" defaultValue={v?.phone ?? ''} className={inputCls} />
+          <input id="su-phone" name="phone" type="tel" dir="ltr" autoComplete="tel" defaultValue={v?.phone ?? ''} className="ui-input" />
         </Field>
         <Field label={labels.governorate} optional={labels.optional}>
-          <select id="su-gov" name="governorate" defaultValue={v?.governorate ?? ''} className={inputCls}>
+          <select id="su-gov" name="governorate" defaultValue={v?.governorate ?? ''} className="ui-input">
             <option value="">—</option>
             {governorates.map((g) => (
               <option key={g.code} value={g.code}>
@@ -104,10 +104,10 @@ export default function SignupForm({
         </Field>
       </div>
       <Field label={labels.email}>
-        <input id="su-email" name="email" type="email" dir="ltr" required autoComplete="username" defaultValue={v?.email ?? ''} className={inputCls} />
+        <input id="su-email" name="email" type="email" dir="ltr" required autoComplete="username" defaultValue={v?.email ?? ''} className="ui-input" />
       </Field>
       <Field label={labels.password} hint={labels.passwordHint}>
-        <input id="su-password" name="password" type="password" dir="ltr" required minLength={8} autoComplete="new-password" className={inputCls} />
+        <input id="su-password" name="password" type="password" dir="ltr" required minLength={8} autoComplete="new-password" className="ui-input" />
       </Field>
       <button type="submit" disabled={pending} className={btnPrimary}>
         {labels.submit}

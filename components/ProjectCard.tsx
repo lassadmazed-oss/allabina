@@ -1,6 +1,6 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
-import { Banner, Card, Empty, Field, btnDanger, btnGhost, btnSmall, inputCls } from '@/components/ui'
+import { Banner, Card, Empty, Field, btnDanger, btnGhost, btnSmall } from '@/components/ui'
 import { addInstallmentAction, removeInstallmentAction } from '@/lib/actions/projects'
 import { displayPhone } from '@/lib/citizens'
 import { formatDate, formatMoney, formatNumber, formatPercent, ltr } from '@/lib/format'
@@ -296,7 +296,7 @@ export function InstallmentsCard({
               <input type="hidden" name="project_id" value={projectId} />
               <div className="sm:col-span-2 lg:col-span-3">
                 <Field label={p.installment} hint={p.installmentLabelHint}>
-                  <input id="ins-label" name="label" required minLength={2} maxLength={120} list="ins-ideas" className={inputCls} />
+                  <input id="ins-label" name="label" required minLength={2} maxLength={120} list="ins-ideas" className="ui-input" />
                 </Field>
                 <datalist id="ins-ideas">
                   {p.installmentIdeas.map((idea) => (
@@ -305,10 +305,10 @@ export function InstallmentsCard({
                 </datalist>
               </div>
               <Field label={p.installmentValue}>
-                <input id="ins-value" name="value" required inputMode="decimal" dir="ltr" maxLength={20} className={inputCls} />
+                <input id="ins-value" name="value" required inputMode="decimal" dir="ltr" maxLength={20} className="ui-input" />
               </Field>
               <Field label={p.installmentUnit}>
-                <select id="ins-unit" name="unit" defaultValue="amount" className={inputCls}>
+                <select id="ins-unit" name="unit" defaultValue="amount" className="ui-input">
                   {INSTALLMENT_UNITS.map((unit) => (
                     <option key={unit} value={unit}>
                       {p.installmentUnits[unit]}
@@ -317,10 +317,10 @@ export function InstallmentsCard({
                 </select>
               </Field>
               <Field label={p.installmentDue} optional={t.common.optional}>
-                <input id="ins-due" name="due_date" type="date" dir="ltr" className={inputCls} />
+                <input id="ins-due" name="due_date" type="date" dir="ltr" className="ui-input" />
               </Field>
               <Field label={p.phase} optional={t.common.optional} hint={p.installmentPhaseHint}>
-                <select id="ins-phase" name="phase_code" defaultValue="" className={inputCls}>
+                <select id="ins-phase" name="phase_code" defaultValue="" className="ui-input">
                   <option value="">—</option>
                   {phases.map((x) => (
                     <option key={x.code} value={x.code}>

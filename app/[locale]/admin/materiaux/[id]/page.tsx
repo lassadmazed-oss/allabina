@@ -14,7 +14,7 @@ import {
   type Spec,
 } from '@/components/MaterialSections'
 import { PriceFields, PriceStatusPill, PriceTag, PriceTypePill } from '@/components/price'
-import { Card, Empty, Flash, PageHeader, Pill, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls, tdCls, thCls, type Tone } from '@/components/ui'
+import { Card, Empty, Flash, PageHeader, Pill, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls, tdCls, type Tone } from '@/components/ui'
 import { setMaterialStatusAction } from '@/lib/actions/catalog'
 import { decidePriceAction, recordIndicativeAction, setReferenceAction } from '@/lib/actions/prices'
 import { requireStaff } from '@/lib/auth'
@@ -340,15 +340,15 @@ export default async function MaterialPage({
                 <table>
                   <thead>
                     <tr>
-                      <th className={thCls}>{t.prices.supplier}</th>
-                      <th className={thCls}>{t.prices.amount}</th>
-                      <th className={thCls}>{t.prices.vsReference}</th>
-                      <th className={thCls}>{t.prices.zone}</th>
-                      <th className={thCls}>{t.prices.transport}</th>
-                      <th className={thCls}>{t.portal.availability}</th>
-                      <th className={thCls}>{t.suppliers.paymentTerms}</th>
-                      <th className={thCls}>{t.common.status}</th>
-                      {(has('prices.validate') || has('prices.reference')) && <th className={thCls}>{t.common.actions}</th>}
+                      <th className="ui-th">{t.prices.supplier}</th>
+                      <th className="ui-th">{t.prices.amount}</th>
+                      <th className="ui-th">{t.prices.vsReference}</th>
+                      <th className="ui-th">{t.prices.zone}</th>
+                      <th className="ui-th">{t.prices.transport}</th>
+                      <th className="ui-th">{t.portal.availability}</th>
+                      <th className="ui-th">{t.suppliers.paymentTerms}</th>
+                      <th className="ui-th">{t.common.status}</th>
+                      {(has('prices.validate') || has('prices.reference')) && <th className="ui-th">{t.common.actions}</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -357,7 +357,7 @@ export default async function MaterialPage({
                       const gap = gapToReference(p, refFor(p.governorate_code))
                       return (
                         <tr key={p.id}>
-                          <td className={tdCls}>
+                          <td className="ui-td">
                             {p.supplier_id ? (
                               <Link href={`/${locale}/admin/fournisseurs/${p.supplier_id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
                                 {p.suppliers?.company_name ?? '—'}
@@ -366,7 +366,7 @@ export default async function MaterialPage({
                               '—'
                             )}
                           </td>
-                          <td className={tdCls}>
+                          <td className="ui-td">
                             <PriceTag amount={p.amount} unit={p.unit_code} tax={p.tax_mode} locale={locale} units={units} />
                           </td>
                           <td className={`${tdCls} num`}>
@@ -395,17 +395,17 @@ export default async function MaterialPage({
                             )}
                           </td>
                           <td className={`${tdCls} text-muted`}>{p.suppliers?.payment_terms ?? '—'}</td>
-                          <td className={tdCls}>
+                          <td className="ui-td">
                             <PriceStatusPill status={p.status} t={t} />
                           </td>
                           {(has('prices.validate') || has('prices.reference')) && (
-                            <td className={tdCls}>
+                            <td className="ui-td">
                               {isDecidable(p) ? (has('prices.validate') && (
                                 <form action={decidePriceAction} className="grid min-w-52 gap-2">
                                   <input type="hidden" name="locale" value={locale} />
                                   <input type="hidden" name="price_id" value={p.id} />
                                   <input type="hidden" name="back" value={here} />
-                                  <input name="note" aria-label={t.prices.decisionNote} placeholder={t.prices.decisionNote} className={inputCls} />
+                                  <input name="note" aria-label={t.prices.decisionNote} placeholder={t.prices.decisionNote} className="ui-input" />
                                   <div className="flex gap-2">
                                     <button type="submit" name="decision" value="validate" className={`${btnPrimary} ${btnSmall}`}>
                                       {t.prices.validate}
@@ -447,29 +447,29 @@ export default async function MaterialPage({
                 <table>
                   <thead>
                     <tr>
-                      <th className={thCls}>{t.common.date}</th>
-                      <th className={thCls}>{t.prices.amount}</th>
-                      <th className={thCls}>{t.prices.source}</th>
-                      <th className={thCls}>{t.prices.zone}</th>
-                      <th className={thCls}>{t.common.status}</th>
-                      <th className={thCls}>{t.common.note}</th>
+                      <th className="ui-th">{t.common.date}</th>
+                      <th className="ui-th">{t.prices.amount}</th>
+                      <th className="ui-th">{t.prices.source}</th>
+                      <th className="ui-th">{t.prices.zone}</th>
+                      <th className="ui-th">{t.common.status}</th>
+                      <th className="ui-th">{t.common.note}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {prices.map((p) => (
                       <tr key={p.id} className={p.status === 'superseded' || p.status === 'refused' ? 'text-muted' : ''}>
                         <td className={`${tdCls} text-xs`}>{formatDate(p.proposed_at)}</td>
-                        <td className={tdCls}>
+                        <td className="ui-td">
                           <PriceTag amount={p.amount} unit={p.unit_code} tax={p.tax_mode} locale={locale} units={units} />
                         </td>
-                        <td className={tdCls}>
+                        <td className="ui-td">
                           <span className="flex flex-wrap items-center gap-1.5">
                             <PriceTypePill type={p.price_type} t={t} />
                             <span className="text-xs text-muted">{p.suppliers?.company_name ?? nameOf(locale, p.price_sources)}</span>
                           </span>
                         </td>
                         <td className={`${tdCls} text-muted`}>{govName(p.governorate_code)}</td>
-                        <td className={tdCls}>
+                        <td className="ui-td">
                           <span className="flex flex-wrap items-center gap-1.5">
                             <PriceStatusPill status={p.status} t={t} />
                             {p.is_reference && <Pill tone="gold">{t.prices.reference}</Pill>}

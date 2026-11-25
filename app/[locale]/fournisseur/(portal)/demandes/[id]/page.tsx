@@ -79,9 +79,9 @@ export default async function SupplierRfqPage({
               <thead>
                 <tr>
                   <th className={`${thCls} w-full`}>{t.purchases.items}</th>
-                  <th className={thCls}>{t.estimates.quantity}</th>
-                  <th className={thCls}>{t.portal.unitPrice}</th>
-                  {!editable && <th className={thCls}>{t.portal.lineAmount}</th>}
+                  <th className="ui-th">{t.estimates.quantity}</th>
+                  <th className="ui-th">{t.portal.unitPrice}</th>
+                  {!editable && <th className="ui-th">{t.portal.lineAmount}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -96,7 +96,7 @@ export default async function SupplierRfqPage({
                       <td className={`${tdCls} whitespace-nowrap`}>
                         <span className="num font-semibold">{formatQuantity(i.quantity)}</span> <span className="text-xs text-muted">{unitName(i.unit_code)}</span>
                       </td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         {editable ? (
                           <input
                             id={`price-${i.material.ref}`}
@@ -133,17 +133,17 @@ export default async function SupplierRfqPage({
             <>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <Field label={t.portal.deliveryDays} optional={t.common.optional}>
-                  <input id="q-days" name="delivery_days" type="number" min={0} max={365} dir="ltr" defaultValue={quote?.delivery_days ?? ''} className={inputCls} />
+                  <input id="q-days" name="delivery_days" type="number" min={0} max={365} dir="ltr" defaultValue={quote?.delivery_days ?? ''} className="ui-input" />
                 </Field>
                 <Field label={t.portal.validUntil} optional={t.common.optional}>
-                  <input id="q-valid" name="valid_until" type="date" dir="ltr" min={todayIso()} defaultValue={quote?.valid_until ?? ''} className={inputCls} />
+                  <input id="q-valid" name="valid_until" type="date" dir="ltr" min={todayIso()} defaultValue={quote?.valid_until ?? ''} className="ui-input" />
                 </Field>
                 <Field label={t.suppliers.paymentTerms} optional={t.common.optional}>
-                  <input id="q-terms" name="payment_terms" maxLength={300} defaultValue={quote?.payment_terms ?? ''} className={inputCls} />
+                  <input id="q-terms" name="payment_terms" maxLength={300} defaultValue={quote?.payment_terms ?? ''} className="ui-input" />
                 </Field>
                 <div className="sm:col-span-2 lg:col-span-3">
                   <Field label={t.portal.quoteNote} optional={t.common.optional}>
-                    <input id="q-note" name="note" maxLength={1000} defaultValue={quote?.note ?? ''} className={inputCls} />
+                    <input id="q-note" name="note" maxLength={1000} defaultValue={quote?.note ?? ''} className="ui-input" />
                   </Field>
                 </div>
               </div>

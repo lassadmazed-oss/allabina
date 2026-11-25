@@ -1,5 +1,5 @@
 import { notFound, redirect } from 'next/navigation'
-import { Banner, Card, Field, Flash, PageHeader, btnPrimary, inputCls } from '@/components/ui'
+import { Banner, Card, Field, Flash, PageHeader, btnPrimary } from '@/components/ui'
 import { submitComplementAction } from '@/lib/actions/citizen-portal'
 import { requireCitizen } from '@/lib/auth'
 import { FAMILY_FINANCE_FILE, FAMILY_STATUSES, isOpenRequest } from '@/lib/citizens'
@@ -70,7 +70,7 @@ export default async function ComplementPage({
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="request_id" value={id} />
           <Field label={t.citizens.familyStatus}>
-            <select id="cp-family" name="family_status" defaultValue={profile?.family_status ?? ''} className={inputCls}>
+            <select id="cp-family" name="family_status" defaultValue={profile?.family_status ?? ''} className="ui-input">
               <option value="">—</option>
               {FAMILY_STATUSES.map((f) => (
                 <option key={f} value={f}>
@@ -80,19 +80,19 @@ export default async function ComplementPage({
             </select>
           </Field>
           <Field label={t.citizens.dependents}>
-            <input id="cp-dependents" name="dependents" type="number" min={0} max={30} dir="ltr" defaultValue={profile?.dependents ?? ''} className={inputCls} />
+            <input id="cp-dependents" name="dependents" type="number" min={0} max={30} dir="ltr" defaultValue={profile?.dependents ?? ''} className="ui-input" />
           </Field>
           <Field label={t.citizens.income} hint={t.space.amountHint}>
-            <input id="cp-income" name="income" inputMode="decimal" dir="ltr" defaultValue={decimal(profile?.income)} className={inputCls} />
+            <input id="cp-income" name="income" inputMode="decimal" dir="ltr" defaultValue={decimal(profile?.income)} className="ui-input" />
           </Field>
           <Field label={t.citizens.spouseIncome} optional={t.common.optional}>
-            <input id="cp-spouse" name="spouse_income" inputMode="decimal" dir="ltr" defaultValue={decimal(profile?.spouse_income)} className={inputCls} />
+            <input id="cp-spouse" name="spouse_income" inputMode="decimal" dir="ltr" defaultValue={decimal(profile?.spouse_income)} className="ui-input" />
           </Field>
           <Field label={t.citizens.charges} optional={t.common.optional}>
-            <input id="cp-charges" name="charges" inputMode="decimal" dir="ltr" defaultValue={decimal(profile?.charges)} className={inputCls} />
+            <input id="cp-charges" name="charges" inputMode="decimal" dir="ltr" defaultValue={decimal(profile?.charges)} className="ui-input" />
           </Field>
           <Field label={t.citizens.contribution} optional={t.common.optional}>
-            <input id="cp-contribution" name="personal_contribution" inputMode="decimal" dir="ltr" defaultValue={decimal(profile?.personal_contribution)} className={inputCls} />
+            <input id="cp-contribution" name="personal_contribution" inputMode="decimal" dir="ltr" defaultValue={decimal(profile?.personal_contribution)} className="ui-input" />
           </Field>
           <div className="sm:col-span-2">
             <button type="submit" className={btnPrimary}>

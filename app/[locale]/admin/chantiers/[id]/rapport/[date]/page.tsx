@@ -5,7 +5,7 @@ import DayEntryFields from '@/components/DayEntryFields'
 import SitePhotoInput from '@/components/SitePhotoInput'
 import { MediaTile, ReportStatusPill, costLabel, dayLabel } from '@/components/site'
 import { TransportCostsBox, WorkersStep } from '@/components/SiteDay'
-import { Banner, Card, Empty, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
+import { Banner, Card, Empty, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
 import {
   addReportCostAction,
   addSiteVideoAction,
@@ -503,17 +503,17 @@ export default async function SiteReportPage({
                       <table>
                         <thead>
                           <tr>
-                            <th className={thCls}>{t.chantier.line}</th>
-                            <th className={thCls}>{t.chantier.quantity}</th>
-                            <th className={thCls}>{t.chantier.unitAmount}</th>
-                            <th className={thCls}>{t.chantier.amount}</th>
-                            <th className={thCls}>{t.chantier.vat}</th>
+                            <th className="ui-th">{t.chantier.line}</th>
+                            <th className="ui-th">{t.chantier.quantity}</th>
+                            <th className="ui-th">{t.chantier.unitAmount}</th>
+                            <th className="ui-th">{t.chantier.amount}</th>
+                            <th className="ui-th">{t.chantier.vat}</th>
                           </tr>
                         </thead>
                         <tbody>
                           {costs.map((c) => (
                             <tr key={c.id}>
-                              <td className={tdCls}>
+                              <td className="ui-td">
                                 <span className="block font-semibold">{costLabel(c, locale)}</span>
                                 <span className="text-xs text-muted">{(t.chantier.costKinds as Record<string, string>)[c.kind] ?? c.kind}</span>
                               </td>
@@ -524,7 +524,7 @@ export default async function SiteReportPage({
                               <AmountWords amount={c.unit_amount} locale={locale} /></td>
                               <td className={`${tdCls} num font-bold`}>{formatMoney(c.amount, locale)}
                               <AmountWords amount={c.amount} locale={locale} /></td>
-                              <td className={tdCls}>
+                              <td className="ui-td">
                                 <select id={`vat-${c.id}`} name={`vat_${c.id}`} defaultValue={String(c.vat_rate)} dir="ltr" aria-label={`${t.chantier.vat} — ${costLabel(c, locale)}`} className={`${inputCls} num w-24`}>
                                   {VAT_CHOICES.map((v) => (
                                     <option key={v} value={v}>
@@ -541,7 +541,7 @@ export default async function SiteReportPage({
                   )}
                   <div className="grid gap-3 sm:grid-cols-[minmax(0,22rem)_auto] sm:items-end">
                     <Field label={t.chantier.lot}>
-                      <select id="rep-lot" name="work_category_id" defaultValue={report?.work_category_id ?? ''} className={inputCls}>
+                      <select id="rep-lot" name="work_category_id" defaultValue={report?.work_category_id ?? ''} className="ui-input">
                         <option value="">{t.chantier.lotNone}</option>
                         {lots
                           .filter((l) => l.is_active)
@@ -561,7 +561,7 @@ export default async function SiteReportPage({
                 <form action={returnSiteReportAction} className="grid gap-3 border-t border-line pt-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
                   {hidden}
                   <Field label={t.chantier.returnNote}>
-                    <input id="return-note" name="note" required minLength={3} maxLength={400} className={inputCls} />
+                    <input id="return-note" name="note" required minLength={3} maxLength={400} className="ui-input" />
                   </Field>
                   <button type="submit" className={btnDanger}>
                     {t.chantier.returnBtn}
@@ -605,12 +605,12 @@ function CostTable({ lines, t, locale, taxed = false }: { lines: Line[]; t: Retu
       <table>
         <thead>
           <tr>
-            <th className={thCls}>{t.chantier.line}</th>
-            <th className={thCls}>{t.chantier.quantity}</th>
-            <th className={thCls}>{t.chantier.unitAmount}</th>
-            {taxed && <th className={thCls}>{t.chantier.ht}</th>}
-            {taxed && <th className={thCls}>{t.chantier.vatAmount}</th>}
-            <th className={thCls}>{taxed ? t.chantier.ttc : t.chantier.amount}</th>
+            <th className="ui-th">{t.chantier.line}</th>
+            <th className="ui-th">{t.chantier.quantity}</th>
+            <th className="ui-th">{t.chantier.unitAmount}</th>
+            {taxed && <th className="ui-th">{t.chantier.ht}</th>}
+            {taxed && <th className="ui-th">{t.chantier.vatAmount}</th>}
+            <th className="ui-th">{taxed ? t.chantier.ttc : t.chantier.amount}</th>
           </tr>
         </thead>
         <tbody>
@@ -618,7 +618,7 @@ function CostTable({ lines, t, locale, taxed = false }: { lines: Line[]; t: Retu
             const ht = convertTax(c.amount, 'TTC', 'HT', c.vat_rate)
             return (
               <tr key={c.id}>
-                <td className={tdCls}>
+                <td className="ui-td">
                   <span className="block font-semibold">{costLabel(c, locale)}</span>
                   <span className="text-xs text-muted">{(t.chantier.costKinds as Record<string, string>)[c.kind] ?? c.kind}</span>
                 </td>

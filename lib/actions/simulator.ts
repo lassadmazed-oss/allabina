@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from '@/lib/revalidate'
+import { revalidatePublic } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
@@ -74,10 +74,10 @@ export async function saveConstructionMethodAction(form: FormData): Promise<void
   if (error) redirect(`${withFlash(page, 'err', 'generic')}#methodes`)
 
   await audit(actor, 'simulator.method', 'simulator', null, { before, after: { code, discount_rate: rate, is_active: payload.is_active } })
-  revalidatePath(page)
+  revalidatePublic(page)
   for (const l of ['ar', 'fr']) {
-    revalidatePath(`/${l}/simulateur`)
-    revalidatePath(`/${l}/methodes`)
+    revalidatePublic(`/${l}/simulateur`)
+    revalidatePublic(`/${l}/methodes`)
   }
   redirect(`${withFlash(page, 'ok', 'saved')}#methodes`)
 }
@@ -126,8 +126,8 @@ export async function saveSimulatorRatesAction(form: FormData): Promise<void> {
     before: { settings: config.settings, rates: config.rates, cloture_ml_rate: config.cloture_ml_rate, factors: config.factors },
     after: { settings: { floor_extra_rate: floorExtra, margin_rate: margin, tax_mode: taxMode, advance_percent: advance }, rates, cloture_ml_rate: cloture, factors },
   })
-  revalidatePath(page)
-  revalidatePath(`/${locale}/simulateur`)
+  revalidatePublic(page)
+  revalidatePublic(`/${locale}/simulateur`)
   redirect(withFlash(page, 'ok', 'saved'))
 }
 
@@ -155,8 +155,8 @@ export async function saveSimulatorOptionsAction(form: FormData): Promise<void> 
   if (results.some((r) => r.error)) redirect(withFlash(page, 'err', 'generic'))
 
   await audit(actor, 'simulator.options', 'simulator', null, { after: { options: rows.map((r) => ({ id: r.id, amount: r.amount, is_active: r.is_active })) } })
-  revalidatePath(page)
-  revalidatePath(`/${locale}/simulateur`)
+  revalidatePublic(page)
+  revalidatePublic(`/${locale}/simulateur`)
   redirect(`${withFlash(page, 'ok', 'saved')}#options`)
 }
 
@@ -176,7 +176,7 @@ export async function publishSimulatorAction(form: FormData): Promise<void> {
   if (error) redirect(withFlash(page, 'err', 'generic'))
 
   await audit(actor, publish ? 'simulator.publish' : 'simulator.unpublish', 'simulator', null)
-  revalidatePath(page)
-  revalidatePath(`/${locale}/simulateur`)
+  revalidatePublic(page)
+  revalidatePublic(`/${locale}/simulateur`)
   redirect(withFlash(page, 'ok', publish ? 'simulator_published' : 'simulator_unpublished'))
 }

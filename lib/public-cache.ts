@@ -4,12 +4,12 @@ import { unstable_cache } from 'next/cache'
 import { PUBLIC_TAG } from '@/lib/revalidate'
 import { getShownAds, getShowcaseProducts } from '@/lib/ad-queries'
 import type { PartnerMeta } from '@/lib/catalogue'
-import { getCatalogue, getChoiceCategories, getPartnerMeta } from '@/lib/choice-queries'
-import { getConstructionMethods } from '@/lib/construction-queries'
-import { getDesignCounts, getPublishedModels } from '@/lib/model-queries'
-import { getBanners, getDirectory } from '@/lib/partner-queries'
+import { getCatalogue, getCatalogueArticle, getChoiceCategories, getPartnerMeta } from '@/lib/choice-queries'
+import { getConstructionMethods, getMethodDetail } from '@/lib/construction-queries'
+import { getDesignCounts, getPublishedModel, getPublishedModels, getPublishedModelsOf } from '@/lib/model-queries'
+import { getBanners, getDirectory, getVisibleByIds, getVisiblePartner } from '@/lib/partner-queries'
 import { getGovernorates } from '@/lib/queries'
-import { getPublishedStories } from '@/lib/site-queries'
+import { getPublishedStories, getPublishedStory, getStoriesByMethod, getStoryMedia } from '@/lib/site-queries'
 
 /**
  * معطيات الواجهة العمومية، محفوظة عند Vercel (السرعة، 25/11/2026: «البلاتفورم ثقيلة»).
@@ -54,4 +54,21 @@ export async function publicPartnerMeta(ids: readonly string[]): Promise<Map<str
 const designRows = kept('design-counts', async (ids: string[]) => [...(await getDesignCounts(ids)).entries()])
 export async function publicDesignCounts(ids: readonly string[]): Promise<Map<string, { count: number; cover: string | null }>> {
   return new Map(await designRows([...ids].sort()))
+}
+
+// صفحات التفصيل العمومية (الدفعة الرابعة، 25/11/2026): طريقة، نموذج، شريك، قصّة، قطعة — كانت 300 حتّى 560 ms على
+// الموقع، وبعضها يقرا نفس الحاجة مرّتين (العنوان والصفحة). React cache فوق: العنوان والصفحة في نفس الطلب = قراءة وحدة.
+export const publicMethodDetail = kept('method-detail', (code: string) => getMethodDetail(code))
+export const publicStoriesByMethod = kept('stories-by-method', (code: string) => getStoriesByMethod(code))
+export const publicModel = kept('model', (slug: string) => getPublishedModel(slug))
+export const publicModelsOf = kept('models-of', (architectId: string) => getPublishedModelsOf(architectId))
+export const publicPartner = kept('partner', (ref: string) => getVisiblePartner(ref))
+export const publicStory = kept('story', (slug: string) => getPublishedStory(slug))
+export const publicStoryMedia = kept('story-media', (projectId: string) => getStoryMedia(projectId))
+export const publicArticle = kept('article', (ref: string) => getCatalogueArticle(ref))
+export const publicAllChoiceCategories = kept('choice-categories-all', () => getChoiceCategories(false))
+
+const visibleRows = kept('visible-by-ids', async (ids: string[]) => [...(await getVisibleByIds(ids)).entries()])
+export async function publicVisibleByIds(ids: readonly string[]): Promise<Awaited<ReturnType<typeof getVisibleByIds>>> {
+  return new Map(await visibleRows([...ids].sort()))
 }

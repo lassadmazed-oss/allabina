@@ -143,18 +143,18 @@ export default async function PartnerMissionPage({
                   <input type="hidden" name="ref" value={mission.ref} />
                   <div className="sm:col-span-2">
                     <Field label={m.offer.scope} optional={t.common.optional}>
-                      <textarea name="offer_scope" rows={3} maxLength={2000} dir="auto" defaultValue={mission.offer_scope ?? ''} className={inputCls} />
+                      <textarea name="offer_scope" rows={3} maxLength={2000} dir="auto" defaultValue={mission.offer_scope ?? ''} className="ui-input" />
                     </Field>
                   </div>
                   <Field label={m.offer.due}>
-                    <input id="offer-due" name="offer_due" type="date" dir="ltr" required min={today} defaultValue={mission.offer_due ?? ''} className={inputCls} />
+                    <input id="offer-due" name="offer_due" type="date" dir="ltr" required min={today} defaultValue={mission.offer_due ?? ''} className="ui-input" />
                   </Field>
                   <Field label={m.offer.fee} hint={m.partnerOffer.feeHint}>
                     <input id="offer-fee-input" name="offer_fee_ht" inputMode="decimal" dir="ltr" required defaultValue={mission.offer_fee_ht ?? ''} className={`${inputCls} num`} />
                   </Field>
                   <div className="sm:col-span-2">
                     <Field label={m.offer.note} optional={t.common.optional}>
-                      <input name="offer_note" maxLength={1000} defaultValue={mission.offer_note ?? ''} className={inputCls} />
+                      <input name="offer_note" maxLength={1000} defaultValue={mission.offer_note ?? ''} className="ui-input" />
                     </Field>
                   </div>
                   <div className="sm:col-span-2">
@@ -172,7 +172,7 @@ export default async function PartnerMissionPage({
                   <input type="hidden" name="ref" value={mission.ref} />
                   <div className="min-w-48 flex-1">
                     <Field label={`${m.decline.title} ${m.decline.note}`}>
-                      <input name="note" required maxLength={1000} className={inputCls} />
+                      <input name="note" required maxLength={1000} className="ui-input" />
                     </Field>
                   </div>
                   <button type="submit" className={`${btnGhost} ${btnSmall} min-h-10`}>
@@ -208,10 +208,10 @@ export default async function PartnerMissionPage({
                       </Field>
                     </div>
                     <Field label={m.delivery.fileTitle} optional={t.common.optional}>
-                      <input name="title" maxLength={120} className={inputCls} />
+                      <input name="title" maxLength={120} className="ui-input" />
                     </Field>
                     <Field label={m.delivery.kind}>
-                      <select name="kind" defaultValue="plan" className={inputCls}>
+                      <select name="kind" defaultValue="plan" className="ui-input">
                         <option value="plan">{m.delivery.kinds.plan}</option>
                         <option value="autre">{m.delivery.kinds.autre}</option>
                       </select>
@@ -228,7 +228,7 @@ export default async function PartnerMissionPage({
                     <input type="hidden" name="locale" value={locale} />
                     <input type="hidden" name="ref" value={mission.ref} />
                     <Field label={m.delivery.deliverNote} optional={t.common.optional} hint={m.delivery.deliverHint}>
-                      <input name="note" maxLength={1000} className={inputCls} />
+                      <input name="note" maxLength={1000} className="ui-input" />
                     </Field>
                     <div>
                       <button type="submit" className={btnPrimary}>

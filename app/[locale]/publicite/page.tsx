@@ -3,7 +3,7 @@ import AmountWords from '@/components/AmountWords'
 import AdPlacement from '@/components/AdPlacement'
 import AdShowcase from '@/components/AdShowcase'
 import PublicHeader from '@/components/PublicHeader'
-import { Field, Flash, btnGhost, btnPrimary, inputCls } from '@/components/ui'
+import { Field, Flash, btnGhost, btnPrimary } from '@/components/ui'
 import { submitAdRequestAction } from '@/lib/actions/ads'
 import { getAdSpaces } from '@/lib/ad-queries'
 import { getSession } from '@/lib/auth'
@@ -106,16 +106,16 @@ export default async function AdvertisePage({ params, searchParams }: { params: 
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label={a.fullName}>
-                    <input id="ad-name" name="full_name" required minLength={2} maxLength={120} autoComplete="name" className={inputCls} />
+                    <input id="ad-name" name="full_name" required minLength={2} maxLength={120} autoComplete="name" className="ui-input" />
                   </Field>
                   <Field label={a.phone} hint={t.citizens.phoneHint}>
-                    <input id="ad-phone" name="phone" type="tel" dir="ltr" required inputMode="numeric" autoComplete="tel" className={inputCls} />
+                    <input id="ad-phone" name="phone" type="tel" dir="ltr" required inputMode="numeric" autoComplete="tel" className="ui-input" />
                   </Field>
                   <Field label={a.company} optional={t.common.optional}>
-                    <input id="ad-company" name="company" maxLength={120} autoComplete="organization" className={inputCls} />
+                    <input id="ad-company" name="company" maxLength={120} autoComplete="organization" className="ui-input" />
                   </Field>
                   <Field label={a.space}>
-                    <select id="ad-space" name="space_code" defaultValue="" className={inputCls}>
+                    <select id="ad-space" name="space_code" defaultValue="" className="ui-input">
                       <option value="">{a.anySpace}</option>
                       {spaces.map((s) => (
                         <option key={s.code} value={s.code}>
@@ -126,7 +126,7 @@ export default async function AdvertisePage({ params, searchParams }: { params: 
                   </Field>
                 </div>
                 <Field label={a.message} optional={t.common.optional}>
-                  <textarea id="ad-message" name="message" maxLength={600} rows={4} className={inputCls} />
+                  <textarea id="ad-message" name="message" maxLength={600} rows={4} className="ui-input" />
                 </Field>
                 <div>
                   <button type="submit" className={btnPrimary}>

@@ -155,7 +155,7 @@ describe('النماذج تُدار من اللوحة، والمنشور وحد�
     expect(published.match(/\.eq\('status', 'published'\)/g)?.length).toBe(2)
     for (const page of ['app/[locale]/modeles/page.tsx', 'app/[locale]/modeles/[slug]/page.tsx', 'app/[locale]/page.tsx']) {
       const src = read(page)
-      expect(src, page).toMatch(/getPublishedModels?\(|publicModels\(/)
+      expect(src, page).toMatch(/getPublishedModels?\(|publicModels?\(/)
       expect(src, page).not.toMatch(/getAllModels|getModelById|from\('house_models'\)/)
     }
   })

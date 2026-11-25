@@ -63,7 +63,7 @@ export default function CatalogueFilters({
         </label>
         <label className="grid gap-1 text-xs font-semibold text-muted">
           {w.zone}
-          <select id={`${idPrefix}-zone`} name="zone" defaultValue={state.zone ?? ''} className={inputCls}>
+          <select id={`${idPrefix}-zone`} name="zone" defaultValue={state.zone ?? ''} className="ui-input">
             <option value="">{w.anyZone}</option>
             {zones.map((z) => (
               <option key={z.code} value={z.code}>

@@ -8,11 +8,12 @@ import { formatDate, formatNumber } from '@/lib/format'
 import { CODE_PATTERN } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { SpeakerLine } from '@/components/site'
-import { getPhases, getPublishedStory, getStoryMedia } from '@/lib/site-queries'
+import { getPhases } from '@/lib/site-queries'
 import { videoLinks } from '@/lib/site-video'
 import { byPhase } from '@/lib/sites'
 import { averageRating, stars } from '@/lib/story-media'
 import { fileImage } from '@/lib/file-image'
+import { publicStory, publicStoryMedia } from '@/lib/public-cache'
 
 const origin = async (): Promise<string> => {
   const h = await headers()
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale: rawLocale, slug } = await params
   const locale = toLocale(rawLocale)
   const t = getDict(locale)
-  const story = CODE_PATTERN.test(slug) ? await getPublishedStory(slug) : null
+  const story = CODE_PATTERN.test(slug) ? await publicStory(slug) : null
   if (!story) return { title: t.stories.title }
   const title = locale === 'fr' ? story.title_fr : story.title_ar
   const description = (locale === 'fr' ? story.summary_fr : story.summary_ar)?.slice(0, 200) ?? t.stories.lede
@@ -52,10 +53,10 @@ export default async function StoryPage({ params }: { params: Promise<{ locale: 
   const locale = toLocale(rawLocale)
   const t = getDict(locale)
   if (!CODE_PATTERN.test(slug)) notFound()
-  const story = await getPublishedStory(slug)
+  const story = await publicStory(slug)
   if (!story) notFound()
 
-  const [session, media, phases, base] = await Promise.all([getSession(), getStoryMedia(story.project_id), getPhases(), origin()])
+  const [session, media, phases, base] = await Promise.all([getSession(), publicStoryMedia(story.project_id), getPhases(), origin()])
   const title = locale === 'fr' ? story.title_fr : story.title_ar
   const summary = locale === 'fr' ? story.summary_fr : story.summary_ar
   const photos = media.filter((m) => m.kind === 'photo')

@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import EstimateDocument from '@/components/EstimateDocument'
 import PrintButton from '@/components/PrintButton'
 import { ClientOfferPill } from '@/components/status'
-import { Banner, Card, Field, Flash, PageHeader, btnGhost, btnGold, btnPrimary, inputCls } from '@/components/ui'
+import { Banner, Card, Field, Flash, PageHeader, btnGhost, btnGold, btnPrimary } from '@/components/ui'
 import { respondClientOfferAction } from '@/lib/actions/client-offers'
 import { requireCitizen } from '@/lib/auth'
 import { getOfferForCitizen } from '@/lib/client-offer-queries'
@@ -191,7 +191,7 @@ export default async function MyOfferPage({
               <input type="hidden" name="request_id" value={id} />
               <input type="hidden" name="decision" value="decline" />
               <Field label={o.remarksField}>
-                <textarea id="offer-note-field" name="note" rows={4} required minLength={OFFER_NOTE_MIN} maxLength={OFFER_TEXT_MAX} className={inputCls} />
+                <textarea id="offer-note-field" name="note" rows={4} required minLength={OFFER_NOTE_MIN} maxLength={OFFER_TEXT_MAX} className="ui-input" />
               </Field>
               <div className="flex flex-wrap gap-2">
                 <button id="offer-remarks-send" type="submit" className={btnPrimary}>

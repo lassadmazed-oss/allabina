@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from '@/lib/revalidate'
+import { revalidatePublic } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireSupplier, type Session } from '@/lib/auth'
@@ -81,7 +81,7 @@ export async function saveMyModelAction(form: FormData): Promise<void> {
     if (!editable(mine)) redirect(withFlash(page, 'err', 'design_locked'))
     const { error } = await sb().from('house_models').update({ ...payload, refuse_reason: null }).eq('id', id).eq('architect_id', session.supplierId)
     if (error) redirect(withFlash(page, 'err', 'generic'))
-    revalidatePath(page)
+    revalidatePublic(page)
     redirect(withFlash(page, 'ok', 'saved'))
   }
 
@@ -94,7 +94,7 @@ export async function saveMyModelAction(form: FormData): Promise<void> {
     .select('id')
     .single()
   if (error || !data) redirect(withFlash(page, 'err', 'generic'))
-  revalidatePath(base(locale))
+  revalidatePublic(base(locale))
   redirect(withFlash(`${base(locale)}/${data.id}`, 'ok', 'design_created'))
 }
 
@@ -122,7 +122,7 @@ export async function uploadMyModelImageAction(form: FormData): Promise<void> {
     await removeStored('model', stored.file.path)
     redirect(withFlash(page, 'err', 'generic'))
   }
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(`${withFlash(page, 'ok', 'photo_added')}#images`)
 }
 
@@ -142,7 +142,7 @@ export async function deleteMyModelImageAction(form: FormData): Promise<void> {
   const { error } = await sb().from('house_model_images').delete().eq('id', imageId)
   if (error) redirect(withFlash(page, 'err', 'generic'))
   await removeStored('model', image.storage_path as string)
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(`${withFlash(page, 'ok', 'photo_removed')}#images`)
 }
 
@@ -164,7 +164,7 @@ export async function submitMyModelAction(form: FormData): Promise<void> {
   if (error) redirect(withFlash(page, 'err', 'generic'))
 
   await audit(session, 'model.propose', 'house_model', id, { after: { ref: mine.ref } })
-  revalidatePath(page)
-  revalidatePath(base(locale))
+  revalidatePublic(page)
+  revalidatePublic(base(locale))
   redirect(withFlash(page, 'ok', 'design_submitted'))
 }

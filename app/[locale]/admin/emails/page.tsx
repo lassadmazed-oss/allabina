@@ -1,5 +1,5 @@
 import MailResult from '@/components/MailResult'
-import { Banner, Card, Empty, Flash, PageHeader, btnPrimary, inputCls, tdCls, thCls } from '@/components/ui'
+import { Banner, Card, Empty, Flash, PageHeader, btnPrimary, tdCls } from '@/components/ui'
 import { saveEmailSettingsAction, sendTestToAction } from '@/lib/actions/emails'
 import { requireStaff } from '@/lib/auth'
 import { sameDomain } from '@/lib/email-core'
@@ -59,11 +59,11 @@ export default async function EmailsPage({ params, searchParams }: { params: Pro
             <input type="hidden" name="locale" value={locale} />
             <label className="grid gap-1.5 text-sm font-medium text-ink">
               {m.testTo}
-              <input id="test-to" name="to" type="email" dir="ltr" required maxLength={254} placeholder="name@gmail.com" className={inputCls} />
+              <input id="test-to" name="to" type="email" dir="ltr" required maxLength={254} placeholder="name@gmail.com" className="ui-input" />
             </label>
             <label className="grid gap-1.5 text-sm font-medium text-ink">
               {m.testFrom}
-              <select id="test-role" name="role" defaultValue="" className={inputCls}>
+              <select id="test-role" name="role" defaultValue="" className="ui-input">
                 <option value="">
                   {m.mainAddress}
                   {main ? ` — ${main}` : ''}
@@ -97,7 +97,7 @@ export default async function EmailsPage({ params, searchParams }: { params: Pro
                     {locale === 'fr' ? r.name_fr : r.name_ar}
                   </label>
                   <div className="grid gap-1">
-                    <input id={`role-${r.code}`} name={`role_${r.code}`} type="email" dir="ltr" maxLength={254} defaultValue={r.email ?? ''} className={inputCls} />
+                    <input id={`role-${r.code}`} name={`role_${r.code}`} type="email" dir="ltr" maxLength={254} defaultValue={r.email ?? ''} className="ui-input" />
                     {foreign && <span className="text-xs text-warn">{m.otherDomain}</span>}
                   </div>
                   <p className="text-sm leading-6 text-ink-soft">
@@ -121,7 +121,7 @@ export default async function EmailsPage({ params, searchParams }: { params: Pro
                 {group.topics.map((topic) => (
                   <label key={topic} className="grid gap-1.5 text-sm font-medium text-ink">
                     {m.topics[topic]}
-                    <select id={`topic-${topic}`} name={`topic_${topic}`} defaultValue={senders[topic] ?? ''} className={inputCls}>
+                    <select id={`topic-${topic}`} name={`topic_${topic}`} defaultValue={senders[topic] ?? ''} className="ui-input">
                       <option value="">
                         {m.mainAddress}
                         {main ? ` — ${main}` : ''}
@@ -154,11 +154,11 @@ export default async function EmailsPage({ params, searchParams }: { params: Pro
               <table id="emails-outbox" className="w-full min-w-[44rem] border-collapse">
                 <thead>
                   <tr>
-                    <th className={thCls}>{m.colDate}</th>
-                    <th className={thCls}>{m.colFrom}</th>
-                    <th className={thCls}>{m.colTo}</th>
-                    <th className={thCls}>{m.colSubject}</th>
-                    <th className={thCls}>{m.colStatus}</th>
+                    <th className="ui-th">{m.colDate}</th>
+                    <th className="ui-th">{m.colFrom}</th>
+                    <th className="ui-th">{m.colTo}</th>
+                    <th className="ui-th">{m.colSubject}</th>
+                    <th className="ui-th">{m.colStatus}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -168,15 +168,15 @@ export default async function EmailsPage({ params, searchParams }: { params: Pro
                       <td className={`${tdCls} break-all`}>
                         <bdi>{e.from_email ?? main ?? '—'}</bdi>
                       </td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         {e.to_name && <span className="block font-semibold text-ink">{e.to_name}</span>}
                         <bdi className="break-all text-xs text-ink-soft">{e.to_email}</bdi>
                       </td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         <span className="block">{e.subject}</span>
                         <span className="text-xs text-muted">{kindLabel(e.kind)}</span>
                       </td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         <span className={e.status === 'sent' ? 'font-semibold text-ok' : 'text-ink-soft'}>{(p.emStatus as Record<string, string>)[e.status] ?? e.status}</span>
                         {e.error && <span className="block text-xs text-muted">{(p.emReasons as Record<string, string>)[e.error] ?? e.error}</span>}
                       </td>

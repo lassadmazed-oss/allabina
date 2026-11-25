@@ -142,10 +142,10 @@ export default async function SiteStoryPage({
           {hidden}
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t.chantier.storyTitleAr} hint={t.chantier.storyTitleHint}>
-              <input id="story-title-ar" name="title_ar" dir="rtl" required minLength={2} maxLength={120} defaultValue={story?.title_ar ?? ''} disabled={closed} className={inputCls} />
+              <input id="story-title-ar" name="title_ar" dir="rtl" required minLength={2} maxLength={120} defaultValue={story?.title_ar ?? ''} disabled={closed} className="ui-input" />
             </Field>
             <Field label={t.chantier.storyTitleFr}>
-              <input id="story-title-fr" name="title_fr" dir="ltr" required minLength={2} maxLength={120} defaultValue={story?.title_fr ?? ''} disabled={closed} className={inputCls} />
+              <input id="story-title-fr" name="title_fr" dir="ltr" required minLength={2} maxLength={120} defaultValue={story?.title_fr ?? ''} disabled={closed} className="ui-input" />
             </Field>
             <Field label={t.chantier.storySummaryAr} optional={t.common.optional}>
               <textarea id="story-summary-ar" name="summary_ar" dir="rtl" rows={5} maxLength={1500} defaultValue={story?.summary_ar ?? ''} disabled={closed} className={`${inputCls} leading-7`} />

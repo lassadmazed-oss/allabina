@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
+import { Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, tdCls } from '@/components/ui'
 import { deleteLotAction, saveLotAction, toggleLotAction } from '@/lib/actions/projects'
 import { requireStaff } from '@/lib/auth'
 import { getLots } from '@/lib/estimates'
@@ -45,12 +45,12 @@ export default async function LotsPage({
             <table>
               <thead>
                 <tr>
-                  <th className={thCls}>{t.categories.sort}</th>
-                  <th className={thCls}>{t.estimates.lot}</th>
-                  <th className={thCls}>{t.categories.code}</th>
-                  <th className={thCls}>{t.lots.itemsCount}</th>
-                  <th className={thCls}>{t.common.status}</th>
-                  {canManage && <th className={thCls}>{t.common.actions}</th>}
+                  <th className="ui-th">{t.categories.sort}</th>
+                  <th className="ui-th">{t.estimates.lot}</th>
+                  <th className="ui-th">{t.categories.code}</th>
+                  <th className="ui-th">{t.lots.itemsCount}</th>
+                  <th className="ui-th">{t.common.status}</th>
+                  {canManage && <th className="ui-th">{t.common.actions}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -59,17 +59,17 @@ export default async function LotsPage({
                   return (
                     <tr key={l.id} className={l.is_active ? '' : 'opacity-55'}>
                       <td className={`${tdCls} num text-muted`}>{formatNumber(l.sort)}</td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         <span className="font-bold text-brand">{nameOf(locale, l)}</span>
                         <span className="block text-xs text-faint">{locale === 'fr' ? l.name_ar : l.name_fr}</span>
                       </td>
                       <td className={`${tdCls} text-xs text-muted`}>{ltr(l.code)}</td>
                       <td className={`${tdCls} num`}>{formatNumber(used)}</td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         <Pill tone={l.is_active ? 'green' : 'gray'}>{l.is_active ? t.common.active : t.common.inactive}</Pill>
                       </td>
                       {canManage && (
-                        <td className={tdCls}>
+                        <td className="ui-td">
                           <div className="flex flex-wrap items-center gap-2">
                             <Link href={`${base}?edit=${l.id}`} className={`${btnGhost} ${btnSmall}`}>
                               {t.common.edit}
@@ -110,13 +110,13 @@ export default async function LotsPage({
             <input type="hidden" name="locale" value={locale} />
             {editing && <input type="hidden" name="id" value={editing.id} />}
             <Field label={t.categories.nameAr}>
-              <input id="lot-name-ar" name="name_ar" dir="rtl" required defaultValue={editing?.name_ar ?? ''} className={inputCls} />
+              <input id="lot-name-ar" name="name_ar" dir="rtl" required defaultValue={editing?.name_ar ?? ''} className="ui-input" />
             </Field>
             <Field label={t.categories.nameFr}>
-              <input id="lot-name-fr" name="name_fr" dir="ltr" required defaultValue={editing?.name_fr ?? ''} className={inputCls} />
+              <input id="lot-name-fr" name="name_fr" dir="ltr" required defaultValue={editing?.name_fr ?? ''} className="ui-input" />
             </Field>
             <Field label={t.categories.sort} optional={t.common.optional}>
-              <input id="lot-sort" name="sort" type="number" dir="ltr" defaultValue={editing?.sort ?? ''} className={inputCls} />
+              <input id="lot-sort" name="sort" type="number" dir="ltr" defaultValue={editing?.sort ?? ''} className="ui-input" />
             </Field>
             {editing && <input type="hidden" name="code" value={editing.code} />}
             <div className="flex gap-2">

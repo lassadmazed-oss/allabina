@@ -120,7 +120,7 @@ export default async function ProspectReportPage({
           {monday !== current && <input type="hidden" name="semaine" value={monday} />}
           <label className="grid gap-1 text-xs text-muted">
             {r.governorate}
-            <select id="report-wilaya" name="wilaya" defaultValue={wilaya ?? ''} className={inputCls}>
+            <select id="report-wilaya" name="wilaya" defaultValue={wilaya ?? ''} className="ui-input">
               <option value="">{r.allGovernorates}</option>
               {governorates.map((g) => (
                 <option key={g.code} value={g.code}>

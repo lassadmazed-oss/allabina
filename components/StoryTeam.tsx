@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Card, Empty, Field, PageHeader, btnDanger, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { Card, Empty, Field, PageHeader, btnDanger, btnGold, btnPrimary, btnSmall } from '@/components/ui'
 import { addStoryMemberAction, removeStoryMemberAction } from '@/lib/actions/sites'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import type { StoryMember } from '@/lib/site-queries'
@@ -78,7 +78,7 @@ export function StoryTeamCard({
             <form action={addStoryMemberAction} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
               {hidden}
               <Field label={s.who}>
-                <select id="story-member" name="user_id" required defaultValue="" className={inputCls}>
+                <select id="story-member" name="user_id" required defaultValue="" className="ui-input">
                   <option value="" disabled>
                     —
                   </option>
@@ -90,7 +90,7 @@ export function StoryTeamCard({
                 </select>
               </Field>
               <Field label={s.shift}>
-                <select id="story-shift" name="shift" defaultValue="any" className={inputCls}>
+                <select id="story-shift" name="shift" defaultValue="any" className="ui-input">
                   {STORY_SHIFTS.map((code) => (
                     <option key={code} value={code}>
                       {s.shifts[code]}

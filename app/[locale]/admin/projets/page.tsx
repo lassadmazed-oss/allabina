@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { ProjectStatusPill } from '@/components/status'
-import { Card, Empty, Flash, PageHeader, btnGhost, btnPrimary, inputCls, tdCls, thCls } from '@/components/ui'
+import { Card, Empty, Flash, PageHeader, btnGhost, btnPrimary, tdCls } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { PROJECT_STATUSES } from '@/lib/estimate-rules'
 import { formatDate, formatNumber, ltr } from '@/lib/format'
@@ -72,8 +72,8 @@ export default async function ProjectsPage({
 
       <Card className="mb-4">
         <form className="grid gap-3 @lg:grid-cols-[1fr_14rem_auto]">
-          <input id="f-q" name="q" defaultValue={q} placeholder={t.projects.searchPlaceholder} className={inputCls} />
-          <select id="f-status" name="status" defaultValue={status} aria-label={t.common.status} className={inputCls}>
+          <input id="f-q" name="q" defaultValue={q} placeholder={t.projects.searchPlaceholder} className="ui-input" />
+          <select id="f-status" name="status" defaultValue={status} aria-label={t.common.status} className="ui-input">
             <option value="">{t.projects.anyStatus}</option>
             {PROJECT_STATUSES.map((s) => (
               <option key={s} value={s}>
@@ -95,21 +95,21 @@ export default async function ProjectsPage({
             <table>
               <thead>
                 <tr>
-                  <th className={thCls}>{t.projects.ref}</th>
-                  <th className={thCls}>{t.projects.name}</th>
-                  <th className={thCls}>{t.projects.type}</th>
-                  <th className={thCls}>{t.projects.governorate}</th>
-                  <th className={thCls}>{t.projects.area}</th>
-                  <th className={thCls}>{t.projects.lead}</th>
-                  <th className={thCls}>{t.common.status}</th>
-                  <th className={thCls}>{t.projects.createdAt}</th>
+                  <th className="ui-th">{t.projects.ref}</th>
+                  <th className="ui-th">{t.projects.name}</th>
+                  <th className="ui-th">{t.projects.type}</th>
+                  <th className="ui-th">{t.projects.governorate}</th>
+                  <th className="ui-th">{t.projects.area}</th>
+                  <th className="ui-th">{t.projects.lead}</th>
+                  <th className="ui-th">{t.common.status}</th>
+                  <th className="ui-th">{t.projects.createdAt}</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((p) => (
                   <tr key={p.id}>
                     <td className={`${tdCls} text-xs text-muted`}>{ltr(p.ref)}</td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <Link href={`${base}/${p.id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
                         {p.name}
                       </Link>
@@ -122,7 +122,7 @@ export default async function ProjectsPage({
                       {p.built_area_m2 === null ? <span className="text-faint">—</span> : <>{formatNumber(Number(p.built_area_m2), Number.isInteger(Number(p.built_area_m2)) ? 0 : 2)} {t.projects.squareMeters}</>}
                     </td>
                     <td className={`${tdCls} text-muted`}>{p.lead?.full_name ?? '—'}</td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <ProjectStatusPill status={p.status} t={t} />
                     </td>
                     <td className={`${tdCls} text-xs text-muted`}>{formatDate(p.created_at)}</td>

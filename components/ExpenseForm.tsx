@@ -1,4 +1,4 @@
-import { Field, btnPrimary, inputCls } from '@/components/ui'
+import { Field, btnPrimary } from '@/components/ui'
 import { recordExpenseAction } from '@/lib/actions/expenses'
 import { EXPENSE_KINDS } from '@/lib/budget'
 import type { Lot } from '@/lib/estimates'
@@ -30,7 +30,7 @@ export default function ExpenseForm({
         <input type="hidden" name="project_id" value={projectId} />
       ) : (
         <Field label={t.estimates.project}>
-          <select id="exp-project" name="project_id" required defaultValue="" className={inputCls}>
+          <select id="exp-project" name="project_id" required defaultValue="" className="ui-input">
             <option value="" disabled>
               —
             </option>
@@ -43,7 +43,7 @@ export default function ExpenseForm({
         </Field>
       )}
       <Field label={t.estimates.lot}>
-        <select id="exp-lot" name="work_category_id" defaultValue="" className={inputCls}>
+        <select id="exp-lot" name="work_category_id" defaultValue="" className="ui-input">
           <option value="">{t.budget.general}</option>
           {lots
             .filter((l) => l.is_active)
@@ -55,7 +55,7 @@ export default function ExpenseForm({
         </select>
       </Field>
       <Field label={t.expenses.kind}>
-        <select id="exp-kind" name="kind" defaultValue="labor" className={inputCls}>
+        <select id="exp-kind" name="kind" defaultValue="labor" className="ui-input">
           {EXPENSE_KINDS.map((k) => (
             <option key={k} value={k}>
               {t.expenses.kinds[k]}
@@ -64,32 +64,32 @@ export default function ExpenseForm({
         </select>
       </Field>
       <Field label={t.common.date}>
-        <input id="exp-date" name="expense_date" type="date" dir="ltr" required max={todayIso()} defaultValue={todayIso()} className={inputCls} />
+        <input id="exp-date" name="expense_date" type="date" dir="ltr" required max={todayIso()} defaultValue={todayIso()} className="ui-input" />
       </Field>
       <div className="sm:col-span-2">
         <Field label={t.expenses.label}>
-          <input id="exp-label" name="label" required minLength={2} maxLength={200} className={inputCls} />
+          <input id="exp-label" name="label" required minLength={2} maxLength={200} className="ui-input" />
         </Field>
       </div>
       <Field label={t.expenses.amount}>
-        <input id="exp-amount" name="amount" inputMode="decimal" dir="ltr" required placeholder="0,000" className={inputCls} />
+        <input id="exp-amount" name="amount" inputMode="decimal" dir="ltr" required placeholder="0,000" className="ui-input" />
       </Field>
       {/* «يعطينا الهور TVA، والTVA يحسبها وحدو، ويعطينا المونطون تو تاكس» (18/11/2026) */}
       <Field label={t.expenses.basis}>
-        <select id="exp-basis" name="amount_basis" defaultValue="HT" className={inputCls}>
+        <select id="exp-basis" name="amount_basis" defaultValue="HT" className="ui-input">
           <option value="HT">{t.expenses.basisHt}</option>
           <option value="TTC">{t.expenses.basisTtc}</option>
         </select>
       </Field>
       <Field label={t.expenses.vatRate} hint={t.expenses.vatHint}>
-        <input id="exp-vat" name="vat_rate" inputMode="decimal" dir="ltr" required defaultValue="19" className={inputCls} />
+        <input id="exp-vat" name="vat_rate" inputMode="decimal" dir="ltr" required defaultValue="19" className="ui-input" />
       </Field>
       <Field label={t.expenses.payee} optional={t.common.optional}>
-        <input id="exp-payee" name="payee" maxLength={120} className={inputCls} />
+        <input id="exp-payee" name="payee" maxLength={120} className="ui-input" />
       </Field>
       <div className="sm:col-span-2">
         <Field label={t.expenses.source} optional={t.common.optional} hint={t.expenses.sourceHint}>
-          <input id="exp-source" name="source" maxLength={120} className={inputCls} />
+          <input id="exp-source" name="source" maxLength={120} className="ui-input" />
         </Field>
       </div>
       <div className="sm:col-span-2 lg:col-span-4">

@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from '@/lib/revalidate'
+import { revalidatePath, revalidatePublic } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireSupplier } from '@/lib/auth'
@@ -61,7 +61,7 @@ export async function saveCompanyAction(form: FormData): Promise<void> {
   if (error) redirect(withFlash(page, 'err', 'generic'))
 
   await audit(session, 'supplier.self_update', 'supplier', session.supplierId, { before, after: payload })
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(withFlash(page, 'ok', 'saved'))
 }
 

@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from '@/lib/revalidate'
+import { revalidatePublic } from '@/lib/revalidate'
 import { audit } from '@/lib/audit'
 import { requireStaff, type Session } from '@/lib/auth'
 import { isUuid, opt, str } from '@/lib/form'
@@ -45,9 +45,9 @@ async function phaseOf(form: FormData): Promise<string | null | false> {
 }
 
 const touch = (locale: string, projectId: string) => {
-  revalidatePath(`/${locale}/admin/chantiers/${projectId}/histoire`)
-  revalidatePath(`/${locale}/realisations`, 'layout')
-  revalidatePath(`/${locale}/admin/montage`, 'layout')
+  revalidatePublic(`/${locale}/admin/chantiers/${projectId}/histoire`)
+  revalidatePublic(`/${locale}/realisations`, 'layout')
+  revalidatePublic(`/${locale}/admin/montage`, 'layout')
 }
 
 /** تصاور للقصّة (كاميرا ولّا من التليفون): مصغّرة في المتصفّح، والخادم يفحص كلّ وحدة كأيّ ملفّ */

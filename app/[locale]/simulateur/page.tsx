@@ -281,7 +281,7 @@ export default async function SimulatorPage({
                   <Card title={`2 · ${t.sim.step2}`}>
                     <div className="grid gap-4">
                       <Field label={t.sim.area} hint={t.sim.areaHint}>
-                        <input id="sim-area" name="area" type="number" dir="ltr" required min={AREA_MIN} max={AREA_MAX} step="any" list="sim-area-presets" defaultValue={area} className={inputCls} />
+                        <input id="sim-area" name="area" type="number" dir="ltr" required min={AREA_MIN} max={AREA_MAX} step="any" list="sim-area-presets" defaultValue={area} className="ui-input" />
                         <datalist id="sim-area-presets">
                           {AREA_PRESETS.map((n) => (
                             <option key={n} value={n} />
@@ -364,7 +364,7 @@ export default async function SimulatorPage({
                                 max={o.max_count}
                                 step={1}
                                 defaultValue={one(sp[`opt_${o.code}`]) || String(o.included)}
-                                className={inputCls}
+                                className="ui-input"
                               />
                             </Field>
                           ) : (
@@ -400,7 +400,7 @@ export default async function SimulatorPage({
                       step="any"
                       list="sim-ml-presets"
                       defaultValue={lengthRaw || '100'}
-                      className={inputCls}
+                      className="ui-input"
                     />
                     <datalist id="sim-ml-presets">
                       {LENGTH_PRESETS.map((n) => (
@@ -440,7 +440,7 @@ export default async function SimulatorPage({
                     step="any"
                     aria-label={w.surface}
                     defaultValue={surfaceRaw || '100'}
-                    className={inputCls}
+                    className="ui-input"
                   />
                 </Card>
                 <button type="submit" className={`${btnGold} min-h-12 w-full text-base sm:w-auto`}>

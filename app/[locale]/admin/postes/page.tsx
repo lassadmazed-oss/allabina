@@ -86,26 +86,26 @@ export default async function WorkItemsPage({
                   <thead>
                     {/* «كل فصل فيه سلعة ويد عاملة» (20/11/2026): مجموعتا خانات */}
                     <tr>
-                      <th className={thCls} colSpan={3} />
+                      <th className="ui-th" colSpan={3} />
                       <th className={`${thCls} border-s border-line text-center`} colSpan={3}>
                         {t.postes.laborHead}
                       </th>
                       <th className={`${thCls} border-s border-line text-center`} colSpan={3}>
                         {t.postes.supplyHead}
                       </th>
-                      <th className={thCls} />
+                      <th className="ui-th" />
                     </tr>
                     <tr>
-                      <th className={thCls}>{t.postes.code}</th>
+                      <th className="ui-th">{t.postes.code}</th>
                       <th className={`${thCls} w-full`}>{t.postes.item}</th>
-                      <th className={thCls}>{t.postes.unit}</th>
-                      <th className={thCls}>{t.postes.min}</th>
-                      <th className={thCls}>{t.postes.max}</th>
-                      <th className={thCls}>{t.postes.retained}</th>
+                      <th className="ui-th">{t.postes.unit}</th>
+                      <th className="ui-th">{t.postes.min}</th>
+                      <th className="ui-th">{t.postes.max}</th>
+                      <th className="ui-th">{t.postes.retained}</th>
                       <th className={`${thCls} border-s border-line`}>{t.postes.min}</th>
-                      <th className={thCls}>{t.postes.max}</th>
-                      <th className={thCls}>{t.postes.retained}</th>
-                      <th className={thCls}>{t.common.active}</th>
+                      <th className="ui-th">{t.postes.max}</th>
+                      <th className="ui-th">{t.postes.retained}</th>
+                      <th className="ui-th">{t.common.active}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -131,13 +131,13 @@ export default async function WorkItemsPage({
                           <td className={`${tdCls} whitespace-nowrap text-muted`}>{units[r.unit] ?? r.unit}</td>
                           {canManage ? (
                             <>
-                              <td className={tdCls}>
+                              <td className="ui-td">
                                 <input id={`min-${r.code}`} name={`min_${r.id}`} inputMode="decimal" dir="ltr" aria-label={`${t.postes.min} — ${name}`} defaultValue={decimal(r.labor_min)} className={cell} />
                               </td>
-                              <td className={tdCls}>
+                              <td className="ui-td">
                                 <input id={`max-${r.code}`} name={`max_${r.id}`} inputMode="decimal" dir="ltr" aria-label={`${t.postes.max} — ${name}`} defaultValue={decimal(r.labor_max)} className={cell} />
                               </td>
-                              <td className={tdCls}>
+                              <td className="ui-td">
                                 <input
                                   id={`rate-${r.code}`}
                                   name={`rate_${r.id}`}
@@ -152,10 +152,10 @@ export default async function WorkItemsPage({
                               <td className={`${tdCls} border-s border-line`}>
                                 <input id={`smin-${r.code}`} name={`smin_${r.id}`} inputMode="decimal" dir="ltr" aria-label={`${t.postes.supplyHead} — ${t.postes.min} — ${name}`} defaultValue={decimal(r.supply_min)} className={cell} />
                               </td>
-                              <td className={tdCls}>
+                              <td className="ui-td">
                                 <input id={`smax-${r.code}`} name={`smax_${r.id}`} inputMode="decimal" dir="ltr" aria-label={`${t.postes.supplyHead} — ${t.postes.max} — ${name}`} defaultValue={decimal(r.supply_max)} className={cell} />
                               </td>
-                              <td className={tdCls}>
+                              <td className="ui-td">
                                 <input
                                   id={`srate-${r.code}`}
                                   name={`srate_${r.id}`}
@@ -167,7 +167,7 @@ export default async function WorkItemsPage({
                                   className={`${cell} ${r.supply_rate !== null ? 'border-gold-light font-semibold' : ''}`}
                                 />
                               </td>
-                              <td className={tdCls}>
+                              <td className="ui-td">
                                 <input id={`active-${r.code}`} name={`active_${r.id}`} type="checkbox" defaultChecked={r.is_active} aria-label={`${t.common.active} — ${name}`} className="size-4 accent-brand" />
                               </td>
                             </>
@@ -221,10 +221,10 @@ export default async function WorkItemsPage({
           <form action={saveWorkItemAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <input type="hidden" name="locale" value={locale} />
             <Field label={t.postes.code}>
-              <input id="wi-code" name="code" dir="ltr" required maxLength={20} placeholder="7.1" className={inputCls} />
+              <input id="wi-code" name="code" dir="ltr" required maxLength={20} placeholder="7.1" className="ui-input" />
             </Field>
             <Field label={t.estimates.lot}>
-              <select id="wi-lot" name="work_category_id" required defaultValue="" className={inputCls}>
+              <select id="wi-lot" name="work_category_id" required defaultValue="" className="ui-input">
                 <option value="" disabled>
                   —
                 </option>
@@ -238,7 +238,7 @@ export default async function WorkItemsPage({
               </select>
             </Field>
             <Field label={t.postes.unit}>
-              <select id="wi-unit" name="unit" required defaultValue="m2" className={inputCls}>
+              <select id="wi-unit" name="unit" required defaultValue="m2" className="ui-input">
                 {WORK_ITEM_UNITS.map((u) => (
                   <option key={u} value={u}>
                     {units[u] ?? u}
@@ -247,23 +247,23 @@ export default async function WorkItemsPage({
               </select>
             </Field>
             <Field label={t.postes.retained} optional={t.common.optional}>
-              <input id="wi-rate" name="labor_rate" inputMode="decimal" dir="ltr" className={inputCls} />
+              <input id="wi-rate" name="labor_rate" inputMode="decimal" dir="ltr" className="ui-input" />
             </Field>
             <div className="sm:col-span-2">
               <Field label={t.categories.nameAr}>
-                <input id="wi-name-ar" name="name_ar" required minLength={2} maxLength={200} dir="rtl" className={inputCls} />
+                <input id="wi-name-ar" name="name_ar" required minLength={2} maxLength={200} dir="rtl" className="ui-input" />
               </Field>
             </div>
             <div className="sm:col-span-2">
               <Field label={t.categories.nameFr}>
-                <input id="wi-name-fr" name="name_fr" required minLength={2} maxLength={200} dir="ltr" className={inputCls} />
+                <input id="wi-name-fr" name="name_fr" required minLength={2} maxLength={200} dir="ltr" className="ui-input" />
               </Field>
             </div>
             <Field label={t.postes.min} optional={t.common.optional}>
-              <input id="wi-min" name="labor_min" inputMode="decimal" dir="ltr" className={inputCls} />
+              <input id="wi-min" name="labor_min" inputMode="decimal" dir="ltr" className="ui-input" />
             </Field>
             <Field label={t.postes.max} optional={t.common.optional}>
-              <input id="wi-max" name="labor_max" inputMode="decimal" dir="ltr" className={inputCls} />
+              <input id="wi-max" name="labor_max" inputMode="decimal" dir="ltr" className="ui-input" />
             </Field>
             <div className="sm:col-span-2 lg:col-span-4">
               <button type="submit" className={btnPrimary}>

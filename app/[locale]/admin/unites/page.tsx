@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { ConversionItem, type ConversionRow } from '@/components/MaterialSections'
-import { Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
+import { Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, tdCls } from '@/components/ui'
 import { saveConversionAction, saveUnitAction, toggleUnitAction } from '@/lib/actions/units'
 import { requireStaff } from '@/lib/auth'
 import { formatNumber, ltr } from '@/lib/format'
@@ -70,11 +70,11 @@ export default async function UnitsPage({
           <table>
             <thead>
               <tr>
-                <th className={thCls}>{t.units.code}</th>
-                <th className={thCls}>{t.materials.unit}</th>
-                <th className={thCls}>{t.units.symbol}</th>
-                <th className={thCls}>{t.units.dimension}</th>
-                <th className={thCls}>{t.common.status}</th>
+                <th className="ui-th">{t.units.code}</th>
+                <th className="ui-th">{t.materials.unit}</th>
+                <th className="ui-th">{t.units.symbol}</th>
+                <th className="ui-th">{t.units.dimension}</th>
+                <th className="ui-th">{t.common.status}</th>
               </tr>
             </thead>
             <tbody>
@@ -85,9 +85,9 @@ export default async function UnitsPage({
                     {nameOf(locale, u)}
                     <span className="ms-2 text-xs font-normal text-faint">{locale === 'fr' ? u.name_ar : u.name_fr}</span>
                   </td>
-                  <td className={tdCls}>{ltr(u.symbol)}</td>
+                  <td className="ui-td">{ltr(u.symbol)}</td>
                   <td className={`${tdCls} text-muted`}>{dimensionName(u.dimension)}</td>
-                  <td className={tdCls}>
+                  <td className="ui-td">
                     <div className="flex flex-wrap items-center gap-2">
                       <Pill tone={u.is_active ? 'green' : 'gray'}>{u.is_active ? t.common.active : t.common.inactive}</Pill>
                       {canManage && (
@@ -113,19 +113,19 @@ export default async function UnitsPage({
             <form action={saveUnitAction} className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
               <input type="hidden" name="locale" value={locale} />
               <Field label={t.units.code} hint={t.units.codeHint}>
-                <input id="unit-code" name="code" dir="ltr" required maxLength={10} pattern="[A-Za-z][A-Za-z0-9]{0,9}" className={inputCls} />
+                <input id="unit-code" name="code" dir="ltr" required maxLength={10} pattern="[A-Za-z][A-Za-z0-9]{0,9}" className="ui-input" />
               </Field>
               <Field label={t.categories.nameAr}>
-                <input id="unit-name-ar" name="name_ar" dir="rtl" required className={inputCls} />
+                <input id="unit-name-ar" name="name_ar" dir="rtl" required className="ui-input" />
               </Field>
               <Field label={t.categories.nameFr}>
-                <input id="unit-name-fr" name="name_fr" dir="ltr" required className={inputCls} />
+                <input id="unit-name-fr" name="name_fr" dir="ltr" required className="ui-input" />
               </Field>
               <Field label={t.units.symbol}>
-                <input id="unit-symbol" name="symbol" dir="ltr" required maxLength={12} className={inputCls} />
+                <input id="unit-symbol" name="symbol" dir="ltr" required maxLength={12} className="ui-input" />
               </Field>
               <Field label={t.units.dimension}>
-                <select id="unit-dimension" name="dimension" required defaultValue="package" className={inputCls}>
+                <select id="unit-dimension" name="dimension" required defaultValue="package" className="ui-input">
                   {DIMENSIONS.map((d) => (
                     <option key={d} value={d}>
                       {dimensionName(d)}
@@ -164,7 +164,7 @@ export default async function UnitsPage({
             </Field>
             <span className="pb-2 text-sm font-semibold">=</span>
             <Field label={t.units.factor}>
-              <input id="gconv-factor" name="factor" inputMode="decimal" dir="ltr" required placeholder="1000" className={inputCls} />
+              <input id="gconv-factor" name="factor" inputMode="decimal" dir="ltr" required placeholder="1000" className="ui-input" />
             </Field>
             <button type="submit" className={btnPrimary}>
               {t.common.add}
@@ -206,7 +206,7 @@ export default async function UnitsPage({
 /** زوج الوحدتين في خانة واحدة: «طنّ ← كيلوغرام» = كم كيلوغراماً في الطنّ */
 function PairSelect({ pairs }: { pairs: { value: string; label: string }[] }) {
   return (
-    <select id="gconv-pair" name="pair" required defaultValue="" className={inputCls}>
+    <select id="gconv-pair" name="pair" required defaultValue="" className="ui-input">
       <option value="" disabled>
         —
       </option>

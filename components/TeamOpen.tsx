@@ -95,7 +95,7 @@ export default function TeamOpen({
         {/* ── النومرو ── */}
         <form className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
           <Field label={m.searchLabel}>
-            <input id="team-tel" name="tel" type="tel" dir="ltr" required inputMode="tel" maxLength={30} defaultValue={typed} className={inputCls} />
+            <input id="team-tel" name="tel" type="tel" dir="ltr" required inputMode="tel" maxLength={30} defaultValue={typed} className="ui-input" />
           </Field>
           <button id="team-search" type="submit" className={`${btnGhost} min-h-11`}>
             {m.search}

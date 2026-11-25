@@ -54,10 +54,10 @@ export default async function SupplierOrderPage({ params }: { params: Promise<{ 
             <thead>
               <tr>
                 <th className={`${thCls} w-full`}>{t.purchases.items}</th>
-                <th className={thCls}>{t.purchases.ordered}</th>
-                <th className={thCls}>{t.purchases.received}</th>
-                <th className={thCls}>{t.portal.unitPrice}</th>
-                <th className={thCls}>{t.portal.lineAmount}</th>
+                <th className="ui-th">{t.purchases.ordered}</th>
+                <th className="ui-th">{t.purchases.received}</th>
+                <th className="ui-th">{t.portal.unitPrice}</th>
+                <th className="ui-th">{t.portal.lineAmount}</th>
               </tr>
             </thead>
             <tbody>

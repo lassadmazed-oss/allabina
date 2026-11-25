@@ -55,7 +55,7 @@ export default function DirectEmailForm({
         </p>
         <label className="grid gap-1.5 text-sm font-medium text-ink">
           {w.fromRole}
-          <select id="mail-role" name="role" value={role} onChange={(e) => setRole(e.target.value)} className={inputCls}>
+          <select id="mail-role" name="role" value={role} onChange={(e) => setRole(e.target.value)} className="ui-input">
             <option value="">
               {w.mainAddress}
               {mainAddress ? ` — ${mainAddress}` : ''}
@@ -71,7 +71,7 @@ export default function DirectEmailForm({
         </label>
         <label className="grid gap-1.5 text-sm font-medium text-ink">
           {w.subject}
-          <input id="mail-subject" name="subject" required minLength={3} maxLength={180} value={subject} onChange={(e) => setSubject(e.target.value)} className={inputCls} dir="auto" />
+          <input id="mail-subject" name="subject" required minLength={3} maxLength={180} value={subject} onChange={(e) => setSubject(e.target.value)} className="ui-input" dir="auto" />
         </label>
         <label className="grid gap-1.5 text-sm font-medium text-ink">
           {w.message}

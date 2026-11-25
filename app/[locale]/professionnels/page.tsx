@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import PublicHeader from '@/components/PublicHeader'
-import { Banner, Field, Flash, btnGhost, btnPrimary, inputCls } from '@/components/ui'
+import { Banner, Field, Flash, btnGhost, btnPrimary } from '@/components/ui'
 import { submitProApplicationAction } from '@/lib/actions/pros'
 import { getSession } from '@/lib/auth'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -61,13 +61,13 @@ export default async function ProsPage({ params, searchParams }: { params: Promi
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label={p.fullName}>
-                  <input id="pro-name" name="full_name" required minLength={2} maxLength={120} autoComplete="name" className={inputCls} />
+                  <input id="pro-name" name="full_name" required minLength={2} maxLength={120} autoComplete="name" className="ui-input" />
                 </Field>
                 <Field label={p.phone} hint={t.citizens.phoneHint}>
-                  <input id="pro-phone" name="phone" type="tel" dir="ltr" required inputMode="numeric" autoComplete="tel" className={inputCls} />
+                  <input id="pro-phone" name="phone" type="tel" dir="ltr" required inputMode="numeric" autoComplete="tel" className="ui-input" />
                 </Field>
                 <Field label={p.craft}>
-                  <select id="pro-craft" name="craft" required defaultValue="" className={inputCls}>
+                  <select id="pro-craft" name="craft" required defaultValue="" className="ui-input">
                     <option value="" disabled>
                       —
                     </option>
@@ -79,13 +79,13 @@ export default async function ProsPage({ params, searchParams }: { params: Promi
                   </select>
                 </Field>
                 <Field label={p.craftOther} optional={t.common.optional}>
-                  <input id="pro-craft-other" name="craft_other" maxLength={80} className={inputCls} />
+                  <input id="pro-craft-other" name="craft_other" maxLength={80} className="ui-input" />
                 </Field>
                 <Field label={p.experience} optional={t.common.optional}>
-                  <input id="pro-experience" name="experience_years" type="number" dir="ltr" min={0} max={EXPERIENCE_MAX} step={1} inputMode="numeric" className={inputCls} />
+                  <input id="pro-experience" name="experience_years" type="number" dir="ltr" min={0} max={EXPERIENCE_MAX} step={1} inputMode="numeric" className="ui-input" />
                 </Field>
                 <Field label={t.suppliers.governorate} optional={t.common.optional}>
-                  <select id="pro-gov" name="governorate" defaultValue="" className={inputCls}>
+                  <select id="pro-gov" name="governorate" defaultValue="" className="ui-input">
                     <option value="">—</option>
                     {governorates.map((g) => (
                       <option key={g.code} value={g.code}>
@@ -97,13 +97,13 @@ export default async function ProsPage({ params, searchParams }: { params: Promi
               </div>
 
               <Field label={p.about} hint={p.aboutHint}>
-                <textarea id="pro-about" name="about" required minLength={ABOUT_MIN} maxLength={ABOUT_MAX} rows={6} className={inputCls} />
+                <textarea id="pro-about" name="about" required minLength={ABOUT_MIN} maxLength={ABOUT_MAX} rows={6} className="ui-input" />
               </Field>
               <Field label={p.cv} hint={p.cvHint} optional={t.common.optional}>
-                <input id="pro-cv" name="cv" type="file" accept="application/pdf,image/jpeg,image/png" className={inputCls} />
+                <input id="pro-cv" name="cv" type="file" accept="application/pdf,image/jpeg,image/png" className="ui-input" />
               </Field>
               <Field label={p.email} optional={t.common.optional}>
-                <input id="pro-email" name="email" type="email" dir="ltr" maxLength={200} autoComplete="email" className={inputCls} />
+                <input id="pro-email" name="email" type="email" dir="ltr" maxLength={200} autoComplete="email" className="ui-input" />
               </Field>
 
               <div>

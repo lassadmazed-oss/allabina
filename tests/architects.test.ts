@@ -204,7 +204,7 @@ describe('الصفحات', () => {
 
   it('النموذج يحمل اسم صاحبه؛ صفحته وشعاره متى كان ظاهراً', () => {
     const page = read('app/[locale]/modeles/[slug]/page.tsx')
-    expect(page).toContain('getVisibleByIds([model.architect_id])')
+    expect(page).toContain('publicVisibleByIds([model.architect_id])')
     expect(page).toContain('model.architect_name')
     expect(read('components/ModelCard.tsx')).toContain('model.architect_name')
   })

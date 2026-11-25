@@ -1,7 +1,7 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { Banner, Card, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary, inputCls, tdCls, thCls } from '@/components/ui'
+import { Banner, Card, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary, inputCls, tdCls } from '@/components/ui'
 import { publishSimulatorAction, saveConstructionMethodAction, saveSimulatorOptionsAction, saveSimulatorRatesAction } from '@/lib/actions/simulator'
 import { requireStaff } from '@/lib/auth'
 import { formatMoney } from '@/lib/format'
@@ -95,7 +95,7 @@ export default async function SimulatorSettingsPage({
               ] as const
             ).map(([prefix, part]) => (
               <Field key={part} label={buckets[part]}>
-                <input id={"rate-" + prefix} name={"rate_" + prefix} inputMode="decimal" dir="ltr" defaultValue={decimal(rates[(part + '_m2') as keyof typeof rates])} className={inputCls} />
+                <input id={"rate-" + prefix} name={"rate_" + prefix} inputMode="decimal" dir="ltr" defaultValue={decimal(rates[(part + '_m2') as keyof typeof rates])} className="ui-input" />
               </Field>
             ))}
           </div>
@@ -118,7 +118,7 @@ export default async function SimulatorSettingsPage({
         <Card title={t.works.adminClotureTitle} hint={t.works.adminClotureHint}>
           <div id="cloture-rate" className="grid gap-3 sm:grid-cols-2">
             <Field label={t.works.perMl}>
-              <input id="rate-cloture" name="rate_cloture" inputMode="decimal" dir="ltr" defaultValue={decimal(config.cloture_ml_rate)} className={inputCls} />
+              <input id="rate-cloture" name="rate_cloture" inputMode="decimal" dir="ltr" defaultValue={decimal(config.cloture_ml_rate)} className="ui-input" />
             </Field>
           </div>
         </Card>
@@ -127,20 +127,20 @@ export default async function SimulatorSettingsPage({
           <Card title={t.sim.paramsTitle}>
             <div className="grid gap-3">
               <Field label={t.sim.taxMode}>
-                <select id="p-tax" name="tax_mode" defaultValue={config.settings.tax_mode} className={inputCls}>
+                <select id="p-tax" name="tax_mode" defaultValue={config.settings.tax_mode} className="ui-input">
                   <option value="ht">{t.sim.taxHt}</option>
                   <option value="ttc">{t.sim.taxTtc}</option>
                 </select>
               </Field>
               <Field label={t.sim.floorExtraRate}>
-                <input id="p-floor" name="floor_extra_rate" inputMode="decimal" dir="ltr" defaultValue={decimal(config.settings.floor_extra_rate)} className={inputCls} />
+                <input id="p-floor" name="floor_extra_rate" inputMode="decimal" dir="ltr" defaultValue={decimal(config.settings.floor_extra_rate)} className="ui-input" />
               </Field>
               <Field label={t.sim.marginRate} hint={t.sim.marginHint}>
-                <input id="p-margin" name="margin_rate" inputMode="decimal" dir="ltr" defaultValue={decimal(config.settings.margin_rate)} className={inputCls} />
+                <input id="p-margin" name="margin_rate" inputMode="decimal" dir="ltr" defaultValue={decimal(config.settings.margin_rate)} className="ui-input" />
               </Field>
               {/* «كيفاش نخلّص؟» (24/11/2026): التسبقة كي يمضي العقد، والباقي حسب كلّ مرحلة تكمل */}
               <Field label={t.pay.adminAdvance} hint={t.pay.adminAdvanceHint}>
-                <input id="p-advance" name="advance_percent" inputMode="decimal" dir="ltr" defaultValue={decimal(config.settings.advance_percent)} className={inputCls} />
+                <input id="p-advance" name="advance_percent" inputMode="decimal" dir="ltr" defaultValue={decimal(config.settings.advance_percent)} className="ui-input" />
               </Field>
             </div>
           </Card>
@@ -155,7 +155,7 @@ export default async function SimulatorSettingsPage({
                     inputMode="decimal"
                     dir="ltr"
                     defaultValue={decimal(config.factors.find((f) => f.housing_type === type)?.factor ?? 1)}
-                    className={inputCls}
+                    className="ui-input"
                   />
                 </Field>
               ))}
@@ -177,13 +177,13 @@ export default async function SimulatorSettingsPage({
             <table>
               <thead>
                 <tr>
-                  <th className={thCls}>{t.sim.option}</th>
-                  <th className={thCls}>{t.sim.mode}</th>
-                  <th className={thCls}>{t.sim.goesTo}</th>
-                  <th className={thCls}>{t.sim.amount}</th>
-                  <th className={thCls}>{t.sim.includedUnits}</th>
-                  <th className={thCls}>{t.sim.maxCount}</th>
-                  <th className={thCls}>{t.common.active}</th>
+                  <th className="ui-th">{t.sim.option}</th>
+                  <th className="ui-th">{t.sim.mode}</th>
+                  <th className="ui-th">{t.sim.goesTo}</th>
+                  <th className="ui-th">{t.sim.amount}</th>
+                  <th className="ui-th">{t.sim.includedUnits}</th>
+                  <th className="ui-th">{t.sim.maxCount}</th>
+                  <th className="ui-th">{t.common.active}</th>
                 </tr>
               </thead>
               <tbody>
@@ -192,24 +192,24 @@ export default async function SimulatorSettingsPage({
                     <td className={`${tdCls} font-semibold`}>{nameOf(locale, o)}</td>
                     <td className={`${tdCls} text-muted`}>{t.sim.modes[o.mode]}</td>
                     <td className={`${tdCls} text-muted`}>{buckets[o.bucket] ?? o.bucket}</td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <input id={`amount-${o.code}`} name={`amount_${o.id}`} inputMode="decimal" dir="ltr" aria-label={`${t.sim.amount} — ${nameOf(locale, o)}`} defaultValue={decimal(o.amount)} className={cellInput} />
                     </td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       {o.input === 'count' ? (
                         <input id={`included-${o.code}`} name={`included_${o.id}`} type="number" min={0} max={50} dir="ltr" aria-label={`${t.sim.includedUnits} — ${nameOf(locale, o)}`} defaultValue={o.included} className={`${inputCls} w-20`} />
                       ) : (
                         '—'
                       )}
                     </td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       {o.input === 'count' ? (
                         <input id={`max-${o.code}`} name={`max_${o.id}`} type="number" min={1} max={50} dir="ltr" aria-label={`${t.sim.maxCount} — ${nameOf(locale, o)}`} defaultValue={o.max_count} className={`${inputCls} w-20`} />
                       ) : (
                         '—'
                       )}
                     </td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <input id={`active-${o.code}`} name={`active_${o.id}`} type="checkbox" defaultChecked={o.is_active} aria-label={`${t.common.active} — ${nameOf(locale, o)}`} className="size-4 accent-brand" />
                     </td>
                   </tr>
@@ -236,10 +236,10 @@ export default async function SimulatorSettingsPage({
                 <input type="hidden" name="code" value={x.code} />
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field label={t.offers.titleAr}>
-                    <input id={`m-name-ar-${x.code}`} name="name_ar" dir="rtl" required minLength={2} maxLength={80} defaultValue={x.name_ar} className={inputCls} />
+                    <input id={`m-name-ar-${x.code}`} name="name_ar" dir="rtl" required minLength={2} maxLength={80} defaultValue={x.name_ar} className="ui-input" />
                   </Field>
                   <Field label={t.offers.titleFr}>
-                    <input id={`m-name-fr-${x.code}`} name="name_fr" dir="ltr" required minLength={2} maxLength={80} defaultValue={x.name_fr} className={inputCls} />
+                    <input id={`m-name-fr-${x.code}`} name="name_fr" dir="ltr" required minLength={2} maxLength={80} defaultValue={x.name_fr} className="ui-input" />
                   </Field>
                 </div>
                 {reference ? (
@@ -261,10 +261,10 @@ export default async function SimulatorSettingsPage({
                 {!reference && (
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Field label={t.build.timeNoteAr} optional={t.common.optional}>
-                      <input id={`m-time-ar-${x.code}`} name="time_note_ar" dir="rtl" maxLength={300} defaultValue={x.time_note_ar ?? ''} className={inputCls} />
+                      <input id={`m-time-ar-${x.code}`} name="time_note_ar" dir="rtl" maxLength={300} defaultValue={x.time_note_ar ?? ''} className="ui-input" />
                     </Field>
                     <Field label={t.build.timeNoteFr} optional={t.common.optional}>
-                      <input id={`m-time-fr-${x.code}`} name="time_note_fr" dir="ltr" maxLength={300} defaultValue={x.time_note_fr ?? ''} className={inputCls} />
+                      <input id={`m-time-fr-${x.code}`} name="time_note_fr" dir="ltr" maxLength={300} defaultValue={x.time_note_fr ?? ''} className="ui-input" />
                     </Field>
                     <Field label={t.build.durationRate} optional={t.common.optional} hint={t.build.durationRateHint}>
                       <input id={`m-gain-${x.code}`} name="duration_gain_rate" inputMode="decimal" dir="ltr" defaultValue={x.duration_gain_rate === null ? '' : decimal(x.duration_gain_rate)} className={`${inputCls} num`} />
@@ -272,16 +272,16 @@ export default async function SimulatorSettingsPage({
                   </div>
                 )}
                 <Field label={t.build.summaryAr}>
-                  <textarea id={`m-sum-ar-${x.code}`} name="summary_ar" dir="rtl" rows={2} required maxLength={400} defaultValue={x.summary_ar} className={inputCls} />
+                  <textarea id={`m-sum-ar-${x.code}`} name="summary_ar" dir="rtl" rows={2} required maxLength={400} defaultValue={x.summary_ar} className="ui-input" />
                 </Field>
                 <Field label={t.build.summaryFr}>
-                  <textarea id={`m-sum-fr-${x.code}`} name="summary_fr" dir="ltr" rows={2} required maxLength={400} defaultValue={x.summary_fr} className={inputCls} />
+                  <textarea id={`m-sum-fr-${x.code}`} name="summary_fr" dir="ltr" rows={2} required maxLength={400} defaultValue={x.summary_fr} className="ui-input" />
                 </Field>
                 <Field label={t.build.principleAr} optional={t.common.optional}>
-                  <textarea id={`m-pr-ar-${x.code}`} name="principle_ar" dir="rtl" rows={4} maxLength={1500} defaultValue={x.principle_ar ?? ''} className={inputCls} />
+                  <textarea id={`m-pr-ar-${x.code}`} name="principle_ar" dir="rtl" rows={4} maxLength={1500} defaultValue={x.principle_ar ?? ''} className="ui-input" />
                 </Field>
                 <Field label={t.build.principleFr} optional={t.common.optional}>
-                  <textarea id={`m-pr-fr-${x.code}`} name="principle_fr" dir="ltr" rows={4} maxLength={1500} defaultValue={x.principle_fr ?? ''} className={inputCls} />
+                  <textarea id={`m-pr-fr-${x.code}`} name="principle_fr" dir="ltr" rows={4} maxLength={1500} defaultValue={x.principle_fr ?? ''} className="ui-input" />
                 </Field>
                 <div>
                   <button type="submit" className={btnPrimary}>

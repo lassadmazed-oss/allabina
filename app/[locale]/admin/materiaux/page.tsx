@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { PriceTag } from '@/components/price'
-import { Card, Empty, Flash, PageHeader, Pill, btnGhost, btnPrimary, inputCls, tdCls, thCls, type Tone } from '@/components/ui'
+import { Card, Empty, Flash, PageHeader, Pill, btnGhost, btnPrimary, tdCls, type Tone } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
@@ -49,46 +49,48 @@ export default async function MaterialsPage({
   const canSeePrices = session.permissions.has('prices.read')
   const base = `/${locale}/admin/materiaux`
 
-  const [categories, units] = await Promise.all([getCategories(), getUnits()])
-  const tree = asTree(categories)
-  const byId = new Map(categories.map((c) => [c.id, c]))
-
   const q = safeSearch(sp.q ?? '')
   const cat = sp.cat && isUuid(sp.cat) ? sp.cat : ''
   const status = sp.status && STATUSES.includes(sp.status) ? sp.status : ''
   const page = Math.max(1, Number.parseInt(sp.p ?? '1', 10) || 1)
 
-  let query = sb()
-    .from('material_overview')
-    .select(
-      'id, ref, name_ar, name_fr, category_id, unit_code, status, updated_at, reference_amount, reference_unit, reference_tax, indicative_amount, indicative_unit, indicative_tax',
-      { count: 'exact' }
-    )
-  if (q) query = query.or(`name_ar.ilike.%${q}%,name_fr.ilike.%${q}%,ref.ilike.%${q}%`)
-  if (cat) {
-    // صنف رئيسي يشمل فروعه
-    const ids = [cat, ...categories.filter((c) => c.parent_id === cat).map((c) => c.id)]
-    query = query.in('category_id', ids)
-  }
-  if (status) query = query.eq('status', status)
-  else query = query.neq('status', 'refused')
-  if (sp.ref === 'none') query = query.is('reference_amount', null).eq('status', 'validated')
-
-  const { data, count } = await query.order('updated_at', { ascending: false }).range((page - 1) * PAGE, page * PAGE - 1)
-  const rows = (data ?? []) as Row[]
-  const total = count ?? 0
-
-  // الصورة الرئيسية لكلّ مادّة في هذه الصفحة
-  const { data: photoData } = rows.length
-    ? await sb()
-        .from('material_images')
-        .select('id, material_id')
-        .eq('is_primary', true)
-        .in(
-          'material_id',
-          rows.map((r) => r.id)
-        )
-    : { data: [] }
+  // السرعة (25/11/2026): القائمة ما تستنّاش الأصناف كان ما فمّاش تصفية بصنف؛ والصور كيف توصل القائمة
+  const categoriesRead = getCategories()
+  const listRead = (async () => {
+    let query = sb()
+      .from('material_overview')
+      .select(
+        'id, ref, name_ar, name_fr, category_id, unit_code, status, updated_at, reference_amount, reference_unit, reference_tax, indicative_amount, indicative_unit, indicative_tax',
+        { count: 'exact' }
+      )
+    if (q) query = query.or(`name_ar.ilike.%${q}%,name_fr.ilike.%${q}%,ref.ilike.%${q}%`)
+    if (cat) {
+      // صنف رئيسي يشمل فروعه
+      const all = await categoriesRead
+      const ids = [cat, ...all.filter((c) => c.parent_id === cat).map((c) => c.id)]
+      query = query.in('category_id', ids)
+    }
+    if (status) query = query.eq('status', status)
+    else query = query.neq('status', 'refused')
+    if (sp.ref === 'none') query = query.is('reference_amount', null).eq('status', 'validated')
+    const { data, count } = await query.order('updated_at', { ascending: false }).range((page - 1) * PAGE, page * PAGE - 1)
+    const found = (data ?? []) as Row[]
+    // الصورة الرئيسية لكلّ مادّة في هذه الصفحة
+    const { data: photos } = found.length
+      ? await sb()
+          .from('material_images')
+          .select('id, material_id')
+          .eq('is_primary', true)
+          .in(
+            'material_id',
+            found.map((r) => r.id)
+          )
+      : { data: [] }
+    return { rows: found, total: count ?? 0, photoData: photos }
+  })()
+  const [categories, units, { rows, total, photoData }] = await Promise.all([categoriesRead, getUnits(), listRead])
+  const tree = asTree(categories)
+  const byId = new Map(categories.map((c) => [c.id, c]))
   const photoOf = new Map(((photoData ?? []) as { id: number; material_id: string }[]).map((p) => [p.material_id, p.id]))
   const pages = Math.max(1, Math.ceil(total / PAGE))
 
@@ -120,8 +122,8 @@ export default async function MaterialsPage({
 
       <Card className="mb-4">
         <form className="grid gap-3 @2xl:grid-cols-[1fr_14rem_12rem_auto]">
-          <input id="f-q" name="q" defaultValue={q} placeholder={t.materials.searchPlaceholder} className={inputCls} />
-          <select id="f-cat" name="cat" defaultValue={cat} className={inputCls}>
+          <input id="f-q" name="q" defaultValue={q} placeholder={t.materials.searchPlaceholder} className="ui-input" />
+          <select id="f-cat" name="cat" defaultValue={cat} className="ui-input">
             <option value="">{t.materials.anyCategory}</option>
             {tree.map(({ parent, children }) => (
               <optgroup key={parent.id} label={nameOf(locale, parent)}>
@@ -134,7 +136,7 @@ export default async function MaterialsPage({
               </optgroup>
             ))}
           </select>
-          <select id="f-status" name="status" defaultValue={status} className={inputCls}>
+          <select id="f-status" name="status" defaultValue={status} className="ui-input">
             <option value="">{t.materials.anyStatus}</option>
             {STATUSES.map((s) => (
               <option key={s} value={s}>
@@ -156,20 +158,20 @@ export default async function MaterialsPage({
             <table>
               <thead>
                 <tr>
-                  <th className={thCls}>{t.materials.ref}</th>
-                  <th className={thCls}>{t.materials.title}</th>
-                  <th className={thCls}>{t.materials.category}</th>
-                  {canSeePrices && <th className={thCls}>{t.materials.referencePrice}</th>}
-                  {canSeePrices && <th className={thCls}>{t.materials.indicativePrice}</th>}
-                  <th className={thCls}>{t.common.status}</th>
-                  <th className={thCls}>{t.materials.updated}</th>
+                  <th className="ui-th">{t.materials.ref}</th>
+                  <th className="ui-th">{t.materials.title}</th>
+                  <th className="ui-th">{t.materials.category}</th>
+                  {canSeePrices && <th className="ui-th">{t.materials.referencePrice}</th>}
+                  {canSeePrices && <th className="ui-th">{t.materials.indicativePrice}</th>}
+                  <th className="ui-th">{t.common.status}</th>
+                  <th className="ui-th">{t.materials.updated}</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((m) => (
                   <tr key={m.id}>
                     <td className={`${tdCls} text-xs text-muted`}>{ltr(m.ref)}</td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <span className="flex items-center gap-2.5">
                         {photoOf.has(m.id) ? (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -189,7 +191,7 @@ export default async function MaterialsPage({
                     </td>
                     <td className={`${tdCls} text-muted`}>{nameOf(locale, byId.get(m.category_id))}</td>
                     {canSeePrices && (
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         {m.reference_amount !== null && m.reference_unit && m.reference_tax ? (
                           <PriceTag amount={m.reference_amount} unit={m.reference_unit} tax={m.reference_tax} locale={locale} units={units} strong />
                         ) : (
@@ -198,7 +200,7 @@ export default async function MaterialsPage({
                       </td>
                     )}
                     {canSeePrices && (
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         {m.indicative_amount !== null && m.indicative_unit && m.indicative_tax ? (
                           <PriceTag amount={m.indicative_amount} unit={m.indicative_unit} tax={m.indicative_tax} locale={locale} units={units} />
                         ) : (
@@ -206,7 +208,7 @@ export default async function MaterialsPage({
                         )}
                       </td>
                     )}
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <Pill tone={STATUS_TONE[m.status] ?? 'gray'}>{(t.materials.status as Record<string, string>)[m.status] ?? m.status}</Pill>
                     </td>
                     <td className={`${tdCls} text-xs text-muted`}>{formatDate(m.updated_at)}</td>

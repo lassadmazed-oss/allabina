@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from '@/lib/revalidate'
+import { revalidatePublic } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
@@ -80,7 +80,7 @@ export async function saveModelAction(form: FormData): Promise<void> {
     const { error } = await sb().from('house_models').update(payload).eq('id', id)
     if (error) redirect(withFlash(page, 'err', error.code === '23505' ? 'code_taken' : 'generic'))
     await audit(actor, 'model.update', 'house_model', id)
-    revalidatePath(base)
+    revalidatePublic(base)
     redirect(withFlash(page, 'ok', 'saved'))
   }
 
@@ -91,7 +91,7 @@ export async function saveModelAction(form: FormData): Promise<void> {
     .single()
   if (error || !data) redirect(withFlash(base, 'err', error?.code === '23505' ? 'code_taken' : 'generic'))
   await audit(actor, 'model.create', 'house_model', data.id, { after: { ref: data.ref } })
-  revalidatePath(base)
+  revalidatePublic(base)
   redirect(withFlash(`${base}/${data.id}`, 'ok', 'model_created'))
 }
 
@@ -117,8 +117,8 @@ export async function setModelStatusAction(form: FormData): Promise<void> {
   if (error) redirect(withFlash(page, 'err', 'generic'))
 
   await audit(actor, `model.${to}`, 'house_model', id, { before: { status: before.status }, after: { status: to } })
-  revalidatePath(base)
-  revalidatePath(`/${locale}/modeles`)
+  revalidatePublic(base)
+  revalidatePublic(`/${locale}/modeles`)
   redirect(withFlash(page, 'ok', to === 'published' ? 'model_published' : 'saved'))
 }
 
@@ -140,7 +140,7 @@ export async function refuseModelProposalAction(form: FormData): Promise<void> {
   const { error } = await sb().from('house_models').update({ submitted_at: null, refuse_reason: reason.slice(0, 400) }).eq('id', id).eq('status', 'draft')
   if (error) redirect(withFlash(page, 'err', 'generic'))
   await audit(actor, 'model.refuse', 'house_model', id, { note: reason })
-  revalidatePath(base)
+  revalidatePublic(base)
   redirect(withFlash(page, 'ok', 'design_refused'))
 }
 
@@ -171,7 +171,7 @@ export async function uploadModelImageAction(form: FormData): Promise<void> {
   }
 
   await audit(actor, 'model.image_add', 'house_model', modelId, { after: { kind } })
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(`${withFlash(page, 'ok', 'photo_added')}#images`)
 }
 
@@ -191,6 +191,6 @@ export async function deleteModelImageAction(form: FormData): Promise<void> {
   await removeStored('model', image.storage_path as string)
 
   await audit(actor, 'model.image_remove', 'house_model', image.model_id as string, { before: { kind: image.kind } })
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(`${withFlash(page, 'ok', 'photo_removed')}#images`)
 }

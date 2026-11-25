@@ -266,7 +266,7 @@ export function PendingNeedsCard({ needs, canDecide, locale, t }: { needs: SiteN
                       <input type="hidden" name="need_id" value={need.id} />
                       <input type="hidden" name="to" value="refused" />
                       <Field label={n.refuseNote}>
-                        <input name="note" required minLength={3} maxLength={400} aria-label={`${n.refuseNote} — ${need.ref}`} className={inputCls} />
+                        <input name="note" required minLength={3} maxLength={400} aria-label={`${n.refuseNote} — ${need.ref}`} className="ui-input" />
                       </Field>
                       <button type="submit" className={btnDanger}>
                         {n.refuse}
@@ -406,7 +406,7 @@ export function PendingTransportsCard({ transports, canDecide, locale, t }: { tr
                       <input type="hidden" name="transport_id" value={x.id} />
                       <input type="hidden" name="to" value="refused" />
                       <Field label={n.refuseNote}>
-                        <input name="note" required minLength={3} maxLength={400} aria-label={`${n.refuseNote} — ${x.ref}`} className={inputCls} />
+                        <input name="note" required minLength={3} maxLength={400} aria-label={`${n.refuseNote} — ${x.ref}`} className="ui-input" />
                       </Field>
                       <button type="submit" className={btnDanger}>
                         {n.refuse}
@@ -575,7 +575,7 @@ export function AdvancesCard({
                     <input type="hidden" name="project_id" value={projectId} />
                     <input type="hidden" name="advance_id" value={a.id} />
                     <Field label={f.cancelReason}>
-                      <input name="reason" required minLength={3} maxLength={300} aria-label={`${f.cancelReason} — ${a.ref}`} className={inputCls} />
+                      <input name="reason" required minLength={3} maxLength={300} aria-label={`${f.cancelReason} — ${a.ref}`} className="ui-input" />
                     </Field>
                     <button type="submit" className={`${btnDanger} ${btnSmall}`}>
                       {f.cancel}
@@ -595,7 +595,7 @@ export function AdvancesCard({
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="project_id" value={projectId} />
               <Field label={f.who}>
-                <select id="adv-user" name="user_id" required defaultValue={members[0]?.user_id ?? ''} className={inputCls}>
+                <select id="adv-user" name="user_id" required defaultValue={members[0]?.user_id ?? ''} className="ui-input">
                   {members.map((m) => (
                     <option key={m.user_id} value={m.user_id}>
                       {m.full_name}
@@ -607,10 +607,10 @@ export function AdvancesCard({
                 <input id="adv-amount" name="amount" required inputMode="decimal" dir="ltr" className={`${inputCls} num`} />
               </Field>
               <Field label={f.date}>
-                <input id="adv-date" name="given_on" type="date" dir="ltr" required max={today} defaultValue={today} className={inputCls} />
+                <input id="adv-date" name="given_on" type="date" dir="ltr" required max={today} defaultValue={today} className="ui-input" />
               </Field>
               <Field label={f.method}>
-                <select id="adv-method" name="method" defaultValue="especes" className={inputCls}>
+                <select id="adv-method" name="method" defaultValue="especes" className="ui-input">
                   {ADVANCE_METHODS.map((m) => (
                     <option key={m} value={m}>
                       {(f.methods as Record<string, string>)[m]}
@@ -620,7 +620,7 @@ export function AdvancesCard({
               </Field>
               <div className="sm:col-span-2 lg:col-span-3">
                 <Field label={f.note} optional={t.common.optional}>
-                  <input id="adv-note" name="note" maxLength={300} className={inputCls} />
+                  <input id="adv-note" name="note" maxLength={300} className="ui-input" />
                 </Field>
               </div>
               <div className="flex items-end">

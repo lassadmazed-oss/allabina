@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import SupplierFields from '@/components/SupplierFields'
-import { Card, Empty, Flash, PageHeader, Pill, btnGhost, btnPrimary, inputCls, tdCls, thCls, type Tone } from '@/components/ui'
+import { Card, Empty, Flash, PageHeader, Pill, btnGhost, btnPrimary, tdCls, type Tone } from '@/components/ui'
 import { saveSupplierAction } from '@/lib/actions/suppliers'
 import { requireStaff } from '@/lib/auth'
 import { ltr } from '@/lib/format'
@@ -79,8 +79,8 @@ export default async function SuppliersPage({
 
       <Card className="mb-4">
         <form className="grid gap-3 sm:grid-cols-2 @4xl:grid-cols-[1fr_12rem_12rem_12rem_auto]">
-          <input id="f-q" name="q" defaultValue={q} placeholder={t.common.search} className={inputCls} />
-          <select id="f-status" name="status" defaultValue={status} className={inputCls}>
+          <input id="f-q" name="q" defaultValue={q} placeholder={t.common.search} className="ui-input" />
+          <select id="f-status" name="status" defaultValue={status} className="ui-input">
             <option value="">{t.common.all}</option>
             {STATUSES.map((s) => (
               <option key={s} value={s}>
@@ -88,7 +88,7 @@ export default async function SuppliersPage({
               </option>
             ))}
           </select>
-          <select id="f-cat" name="cat" defaultValue={cat} aria-label={t.suppliers.categories} className={inputCls}>
+          <select id="f-cat" name="cat" defaultValue={cat} aria-label={t.suppliers.categories} className="ui-input">
             <option value="">{t.suppliers.anyCategory}</option>
             {families.map((c) => (
               <option key={c.id} value={c.id}>
@@ -96,7 +96,7 @@ export default async function SuppliersPage({
               </option>
             ))}
           </select>
-          <select id="f-zone" name="zone" defaultValue={zone} aria-label={t.suppliers.zones} className={inputCls}>
+          <select id="f-zone" name="zone" defaultValue={zone} aria-label={t.suppliers.zones} className="ui-input">
             <option value="">{t.suppliers.zones}</option>
             {governorates.map((g) => (
               <option key={g.code} value={g.code}>
@@ -118,18 +118,18 @@ export default async function SuppliersPage({
             <table>
               <thead>
                 <tr>
-                  <th className={thCls}>{t.suppliers.ref}</th>
-                  <th className={thCls}>{t.suppliers.company}</th>
-                  <th className={thCls}>{t.suppliers.contact}</th>
-                  <th className={thCls}>{t.suppliers.governorate}</th>
-                  <th className={thCls}>{t.common.status}</th>
+                  <th className="ui-th">{t.suppliers.ref}</th>
+                  <th className="ui-th">{t.suppliers.company}</th>
+                  <th className="ui-th">{t.suppliers.contact}</th>
+                  <th className="ui-th">{t.suppliers.governorate}</th>
+                  <th className="ui-th">{t.common.status}</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((s) => (
                   <tr key={s.id}>
                     <td className={`${tdCls} text-xs text-muted`}>{ltr(s.ref)}</td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <Link href={`${base}/${s.id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
                         {s.company_name}
                       </Link>
@@ -141,7 +141,7 @@ export default async function SuppliersPage({
                     <td className={`${tdCls} text-muted`}>
                       {s.governorate_code ? nameOf(locale, governorates.find((g) => g.code === s.governorate_code)) : '—'}
                     </td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <span className="flex flex-wrap gap-1.5">
                         <Pill tone={STATUS_TONE[s.status] ?? 'gray'}>{(t.suppliers.status as Record<string, string>)[s.status] ?? s.status}</Pill>
                         {s.coordinates_verified_at && <Pill tone="blue">{t.suppliers.verified}</Pill>}

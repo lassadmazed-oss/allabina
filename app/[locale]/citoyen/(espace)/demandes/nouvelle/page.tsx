@@ -153,7 +153,7 @@ export default async function NewRequestPage({
 
   const governorateField = (
     <Field label={t.requests.governorate}>
-      <select id="nr-gov" name="governorate_code" required defaultValue={offer?.governorate_code ?? (sp.gov && governorates.some((g) => g.code === sp.gov) ? sp.gov : null) ?? citizen?.governorate_code ?? ''} className={inputCls}>
+      <select id="nr-gov" name="governorate_code" required defaultValue={offer?.governorate_code ?? (sp.gov && governorates.some((g) => g.code === sp.gov) ? sp.gov : null) ?? citizen?.governorate_code ?? ''} className="ui-input">
         <option value="" disabled>
           —
         </option>
@@ -168,7 +168,7 @@ export default async function NewRequestPage({
   const descriptionField = (
     <div className="sm:col-span-2">
       <Field label={t.requests.description} optional={t.common.optional}>
-        <textarea id="nr-description" name="description" rows={4} maxLength={1000} className={inputCls} />
+        <textarea id="nr-description" name="description" rows={4} maxLength={1000} className="ui-input" />
       </Field>
     </div>
   )
@@ -200,7 +200,7 @@ export default async function NewRequestPage({
       </fieldset>
       <div className="sm:col-span-2">
         <Field label={w.planFile} hint={w.planFileHint} optional={t.common.optional}>
-          <input id="nr-plan" name="plan_file" type="file" accept="application/pdf,image/jpeg,image/png" className={inputCls} />
+          <input id="nr-plan" name="plan_file" type="file" accept="application/pdf,image/jpeg,image/png" className="ui-input" />
         </Field>
       </div>
       <fieldset id="nr-has-architect" className="sm:col-span-2">
@@ -216,7 +216,7 @@ export default async function NewRequestPage({
       </fieldset>
       <div className="sm:col-span-2">
         <Field label={j.pickArchitect} hint={j.pickArchitectHint} optional={t.common.optional}>
-          <select id="nr-architect" name="architect_id" defaultValue={chosenArchitect} className={inputCls}>
+          <select id="nr-architect" name="architect_id" defaultValue={chosenArchitect} className="ui-input">
             <option value="">{j.teamProposes}</option>
             {architects.map((a) => (
               <option key={a.supplier_id} value={a.supplier_id}>
@@ -387,7 +387,7 @@ export default async function NewRequestPage({
             {!guided && (
               <>
                 <Field label={t.requests.housingType}>
-                  <select id="nr-type" name="housing_type" required defaultValue={simulation?.housing_type ?? offer?.housing_type ?? model?.housing_type ?? 'maison'} className={inputCls}>
+                  <select id="nr-type" name="housing_type" required defaultValue={simulation?.housing_type ?? offer?.housing_type ?? model?.housing_type ?? 'maison'} className="ui-input">
                     {HOUSING_TYPES.map((x) => (
                       <option key={x} value={x}>
                         {t.requests.types[x]}
@@ -403,7 +403,7 @@ export default async function NewRequestPage({
                     dir="ltr"
                     placeholder="120"
                     defaultValue={simulation ? decimal(simulation.area_m2) : offer?.area_m2 ? decimal(offer.area_m2) : model ? decimal(model.area_m2) : ''}
-                    className={inputCls}
+                    className="ui-input"
                   />
                 </Field>
               </>
@@ -411,7 +411,7 @@ export default async function NewRequestPage({
             {guided && <h2 className="display text-base font-bold text-brand sm:col-span-2">{j.whereTitle}</h2>}
             {governorateField}
             <Field label={w.city} hint={w.cityHint} optional={t.common.optional}>
-              <input id="nr-city" name="city" maxLength={120} defaultValue={sp.ville ?? ''} className={inputCls} />
+              <input id="nr-city" name="city" maxLength={120} defaultValue={sp.ville ?? ''} className="ui-input" />
             </Field>
             {houseQuestions}
             {/* «اقتصادي / متوسّط / رفيع» لم يعد يُسأل عنه المواطن (18/11/2026). عرضٌ له مستوى يحمله إلى المطلب بلا سؤال */}
@@ -429,7 +429,7 @@ export default async function NewRequestPage({
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="work_kind" value="cloture" />
             <Field label={w.linearMeters} hint={w.lengthHint}>
-              <input id="nr-ml" name="linear_meters" type="number" dir="ltr" required min={CLOTURE_LENGTH.min} max={CLOTURE_LENGTH.max} step="any" defaultValue={ml ? String(ml) : ''} className={inputCls} />
+              <input id="nr-ml" name="linear_meters" type="number" dir="ltr" required min={CLOTURE_LENGTH.min} max={CLOTURE_LENGTH.max} step="any" defaultValue={ml ? String(ml) : ''} className="ui-input" />
             </Field>
             {governorateField}
             {budgetField}
@@ -445,7 +445,7 @@ export default async function NewRequestPage({
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="work_kind" value="amenagement" />
             <Field label={w.space}>
-              <select id="nr-space" name="space_kind" required defaultValue={space} className={inputCls}>
+              <select id="nr-space" name="space_kind" required defaultValue={space} className="ui-input">
                 {SPACE_KINDS.map((x) => (
                   <option key={x} value={x}>
                     {w.spaces[x]}
@@ -454,7 +454,7 @@ export default async function NewRequestPage({
               </select>
             </Field>
             <Field label={w.surface}>
-              <input id="nr-surface" name="desired_area_m2" type="number" dir="ltr" required min={AMENAGEMENT_AREA.min} max={AMENAGEMENT_AREA.max} step="any" defaultValue={surface ? String(surface) : ''} className={inputCls} />
+              <input id="nr-surface" name="desired_area_m2" type="number" dir="ltr" required min={AMENAGEMENT_AREA.min} max={AMENAGEMENT_AREA.max} step="any" defaultValue={surface ? String(surface) : ''} className="ui-input" />
             </Field>
             {governorateField}
             {budgetField}
@@ -473,7 +473,7 @@ export default async function NewRequestPage({
             <p className="text-sm leading-6 text-ink-soft sm:col-span-2">{w.planKindHints[planKind]}</p>
             {governorateField}
             <Field label={w.city} hint={w.cityHint} optional={t.common.optional}>
-              <input id="nr-city" name="city" maxLength={120} defaultValue={sp.ville ?? ''} className={inputCls} />
+              <input id="nr-city" name="city" maxLength={120} defaultValue={sp.ville ?? ''} className="ui-input" />
             </Field>
             <Field label={w.areaApprox} optional={t.common.optional}>
               <input id="nr-area" name="desired_area_m2" inputMode="decimal" dir="ltr" defaultValue={surface ? decimal(surface) : ''} className={`${inputCls} num`} />
@@ -496,10 +496,10 @@ export default async function NewRequestPage({
               </div>
             </fieldset>
             <Field label={w.planFile} hint={w.planFileHint} optional={t.common.optional}>
-              <input id="nr-plan" name="plan_file" type="file" accept="application/pdf,image/jpeg,image/png" className={inputCls} />
+              <input id="nr-plan" name="plan_file" type="file" accept="application/pdf,image/jpeg,image/png" className="ui-input" />
             </Field>
             <Field label={w.chooseArchitect} hint={w.chooseArchitectHint} optional={t.common.optional}>
-              <select id="nr-architect" name="architect_id" defaultValue="" className={inputCls}>
+              <select id="nr-architect" name="architect_id" defaultValue="" className="ui-input">
                 <option value="">{w.noArchitect}</option>
                 {architects.map((a) => (
                   <option key={a.supplier_id} value={a.supplier_id}>

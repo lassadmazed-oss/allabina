@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from '@/lib/revalidate'
+import { revalidatePath, revalidatePublic } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireStaff, type Session } from '@/lib/auth'
@@ -639,7 +639,7 @@ export async function removeSiteMediaAction(form: FormData): Promise<void> {
     if (media.kind === 'video') await removeVideo(media.storage_path as string)
     else await removeStored('site', media.storage_path as string)
   }
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(withFlash(page, 'ok', 'deleted'))
 }
 
@@ -1017,10 +1017,10 @@ export async function saveStoryAction(form: FormData): Promise<void> {
   if (error) redirect(withFlash(page, 'err', 'generic'))
 
   await audit(actor, 'story.save', 'success_story', projectId, { after: { slug: payload.slug, title_fr: payload.title_fr } })
-  revalidatePath(page)
+  revalidatePublic(page)
   if (existing?.status === 'published') {
-    revalidatePath(`/${locale}/realisations`)
-    revalidatePath(`/${locale}/realisations/${payload.slug}`)
+    revalidatePublic(`/${locale}/realisations`)
+    revalidatePublic(`/${locale}/realisations/${payload.slug}`)
   }
   redirect(withFlash(page, 'ok', 'saved'))
 }
@@ -1047,9 +1047,9 @@ export async function setStoryMediaAction(form: FormData): Promise<void> {
   if (error) redirect(withFlash(page, 'err', 'generic'))
   if (!changed || changed.length === 0) redirect(withFlash(page, 'err', 'not_found'))
 
-  revalidatePath(storyPage(locale, projectId))
-  revalidatePath(montagePage(locale, projectId))
-  if (story?.status === 'published') revalidatePath(`/${locale}/realisations/${story.slug}`)
+  revalidatePublic(storyPage(locale, projectId))
+  revalidatePublic(montagePage(locale, projectId))
+  if (story?.status === 'published') revalidatePublic(`/${locale}/realisations/${story.slug}`)
   redirect(`${page}#m-${id}`)
 }
 
@@ -1078,12 +1078,12 @@ export async function publishStoryAction(form: FormData): Promise<void> {
   if (error) redirect(withFlash(page, 'err', 'generic'))
 
   await audit(actor, publish ? 'story.publish' : 'story.unpublish', 'success_story', projectId, { after: { slug: story.slug } })
-  revalidatePath(storyPage(locale, projectId))
-  revalidatePath(montagePage(locale, projectId))
+  revalidatePublic(storyPage(locale, projectId))
+  revalidatePublic(montagePage(locale, projectId))
   for (const l of ['ar', 'fr']) {
-    revalidatePath(`/${l}`)
-    revalidatePath(`/${l}/realisations`)
-    revalidatePath(`/${l}/realisations/${story.slug}`)
+    revalidatePublic(`/${l}`)
+    revalidatePublic(`/${l}/realisations`)
+    revalidatePublic(`/${l}/realisations/${story.slug}`)
   }
   redirect(withFlash(page, 'ok', publish ? 'story_published' : 'story_unpublished'))
 }

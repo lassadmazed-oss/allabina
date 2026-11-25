@@ -144,7 +144,7 @@ export default async function AdsAdminPage({ params, searchParams }: { params: P
                 <form action={createAdAction} className="mt-3 grid gap-3 sm:grid-cols-2">
                   <input type="hidden" name="locale" value={locale} />
                   <Field label={a.space}>
-                    <select id="na-space" name="space_code" required defaultValue="vitrine" className={inputCls}>
+                    <select id="na-space" name="space_code" required defaultValue="vitrine" className="ui-input">
                       {offered.map((s) => (
                         <option key={s.code} value={s.code}>
                           {nameOf(locale, s)}
@@ -153,25 +153,25 @@ export default async function AdsAdminPage({ params, searchParams }: { params: P
                     </select>
                   </Field>
                   <Field label={a.advertiser}>
-                    <input id="na-advertiser" name="advertiser_name" required minLength={2} maxLength={80} className={inputCls} />
+                    <input id="na-advertiser" name="advertiser_name" required minLength={2} maxLength={80} className="ui-input" />
                   </Field>
                   <Field label={a.adTitle}>
-                    <input id="na-title" name="title" required minLength={2} maxLength={80} className={inputCls} />
+                    <input id="na-title" name="title" required minLength={2} maxLength={80} className="ui-input" />
                   </Field>
                   <Field label={a.adSubtitle} optional={t.common.optional}>
-                    <input id="na-subtitle" name="subtitle" maxLength={140} className={inputCls} />
+                    <input id="na-subtitle" name="subtitle" maxLength={140} className="ui-input" />
                   </Field>
                   <Field label={a.link} hint={a.linkHint} optional={t.common.optional}>
-                    <input id="na-link" name="link_url" dir="ltr" maxLength={300} className={inputCls} />
+                    <input id="na-link" name="link_url" dir="ltr" maxLength={300} className="ui-input" />
                   </Field>
                   <Field label={a.image} hint={a.imageHint}>
-                    <input id="na-image" name="image" type="file" required accept="image/jpeg,image/png,image/webp" className={inputCls} />
+                    <input id="na-image" name="image" type="file" required accept="image/jpeg,image/png,image/webp" className="ui-input" />
                   </Field>
                   <Field label={a.startsOn}>
-                    <input id="na-start" name="starts_on" type="date" dir="ltr" required defaultValue={todayIso()} className={inputCls} />
+                    <input id="na-start" name="starts_on" type="date" dir="ltr" required defaultValue={todayIso()} className="ui-input" />
                   </Field>
                   <Field label={a.endsOn} optional={t.common.optional}>
-                    <input id="na-end" name="ends_on" type="date" dir="ltr" className={inputCls} />
+                    <input id="na-end" name="ends_on" type="date" dir="ltr" className="ui-input" />
                   </Field>
                   <label className="flex items-center gap-2 text-sm text-ink sm:col-span-2">
                     <input id="na-test" type="checkbox" name="is_test" className="accent-brand" />
@@ -198,7 +198,7 @@ export default async function AdsAdminPage({ params, searchParams }: { params: P
                   <h3 className="display text-base font-bold text-brand">{nameOf(locale, s)}</h3>
                   <p className="text-xs leading-6 text-ink-soft">{locale === 'fr' ? s.summary_fr : s.summary_ar}</p>
                   <Field label={a.spacePrice}>
-                    <input id={`sp-price-${s.code}`} name="monthly_price" inputMode="decimal" dir="ltr" required defaultValue={decimal(s.monthly_price)} disabled={!canManage} className={inputCls} />
+                    <input id={`sp-price-${s.code}`} name="monthly_price" inputMode="decimal" dir="ltr" required defaultValue={decimal(s.monthly_price)} disabled={!canManage} className="ui-input" />
                   </Field>
                   <label className="flex items-center gap-2 text-sm text-ink">
                     <input id={`sp-active-${s.code}`} type="checkbox" name="is_active" defaultChecked={s.is_active} disabled={!canManage} className="accent-brand" />

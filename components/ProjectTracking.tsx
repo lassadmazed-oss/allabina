@@ -1,7 +1,7 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { RequestStatusPill } from '@/components/gestion'
-import { Card, Empty, Field, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
+import { Card, Empty, Field, btnGhost, btnPrimary, btnSmall, tdCls } from '@/components/ui'
 import { savePhaseAction } from '@/lib/actions/projects'
 import { createRequestAction } from '@/lib/actions/purchases'
 import type { Lot } from '@/lib/estimates'
@@ -64,13 +64,13 @@ export function ProjectPhases({
                   <input type="hidden" name="phase_code" value={p.code} />
                   <span className="pb-2 text-sm font-bold text-brand">{nameOf(locale, p)}</span>
                   <Field label={t.projects.plannedDate}>
-                    <input id={`ph-${p.code}-planned`} name="planned_date" type="date" dir="ltr" defaultValue={row?.planned_date ?? ''} className={inputCls} />
+                    <input id={`ph-${p.code}-planned`} name="planned_date" type="date" dir="ltr" defaultValue={row?.planned_date ?? ''} className="ui-input" />
                   </Field>
                   <Field label={t.projects.actualDate}>
-                    <input id={`ph-${p.code}-actual`} name="actual_date" type="date" dir="ltr" defaultValue={row?.actual_date ?? ''} className={inputCls} />
+                    <input id={`ph-${p.code}-actual`} name="actual_date" type="date" dir="ltr" defaultValue={row?.actual_date ?? ''} className="ui-input" />
                   </Field>
                   <Field label={t.projects.responsible}>
-                    <select id={`ph-${p.code}-resp`} name="responsible_id" defaultValue={row?.responsible_id ?? ''} className={inputCls}>
+                    <select id={`ph-${p.code}-resp`} name="responsible_id" defaultValue={row?.responsible_id ?? ''} className="ui-input">
                       <option value="">—</option>
                       {staff.map((u) => (
                         <option key={u.id} value={u.id}>
@@ -80,7 +80,7 @@ export function ProjectPhases({
                     </select>
                   </Field>
                   <Field label={t.projects.progress}>
-                    <input id={`ph-${p.code}-progress`} name="progress" type="number" min={0} max={100} dir="ltr" defaultValue={row?.progress ?? 0} className={inputCls} />
+                    <input id={`ph-${p.code}-progress`} name="progress" type="number" min={0} max={100} dir="ltr" defaultValue={row?.progress ?? 0} className="ui-input" />
                   </Field>
                   <button type="submit" className={`${btnGhost} ${btnSmall} mb-1`}>
                     {t.common.save}
@@ -95,11 +95,11 @@ export function ProjectPhases({
           <table>
             <thead>
               <tr>
-                <th className={thCls}>{t.projects.phase}</th>
-                <th className={thCls}>{t.projects.plannedDate}</th>
-                <th className={thCls}>{t.projects.actualDate}</th>
-                <th className={thCls}>{t.projects.responsible}</th>
-                <th className={thCls}>{t.projects.progress}</th>
+                <th className="ui-th">{t.projects.phase}</th>
+                <th className="ui-th">{t.projects.plannedDate}</th>
+                <th className="ui-th">{t.projects.actualDate}</th>
+                <th className="ui-th">{t.projects.responsible}</th>
+                <th className="ui-th">{t.projects.progress}</th>
               </tr>
             </thead>
             <tbody>
@@ -170,7 +170,7 @@ export function ProjectPurchases({
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="project_id" value={projectId} />
           <Field label={t.purchases.lot} hint={t.purchases.lotHint}>
-            <select id="pr-lot" name="work_category_id" defaultValue="" className={inputCls}>
+            <select id="pr-lot" name="work_category_id" defaultValue="" className="ui-input">
               <option value="">{t.budget.general}</option>
               {lots
                 .filter((l) => l.is_active)
@@ -182,10 +182,10 @@ export function ProjectPurchases({
             </select>
           </Field>
           <Field label={t.purchases.neededBy} optional={t.common.optional}>
-            <input id="pr-date" name="needed_by" type="date" dir="ltr" className={inputCls} />
+            <input id="pr-date" name="needed_by" type="date" dir="ltr" className="ui-input" />
           </Field>
           <Field label={t.purchases.reason}>
-            <input id="pr-reason" name="reason" required minLength={3} maxLength={500} className={inputCls} />
+            <input id="pr-reason" name="reason" required minLength={3} maxLength={500} className="ui-input" />
           </Field>
           <button type="submit" className={`${btnPrimary} lg:mb-6`}>
             {t.purchases.newRequest}

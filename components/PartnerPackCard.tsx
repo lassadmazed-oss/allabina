@@ -1,6 +1,6 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
-import { Banner, Card, Empty, Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
+import { Banner, Card, Empty, Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
 import { addPartnerFollowupAction, cancelSubscriptionAction, setPartnerTradeAction, subscribePartnerAction } from '@/lib/actions/partners'
 import { formatDate, formatMoney, formatPercent, formatQuantity, ltr } from '@/lib/format'
 import { todayIso } from '@/lib/form'
@@ -54,7 +54,7 @@ export default async function PartnerPackCard({
               <input type="hidden" name="supplier_id" value={supplier.id} />
               <div className="min-w-48 flex-1">
                 <Field label={p.trade}>
-                  <select id="partner-trade" name="trade" defaultValue={supplier.trade} disabled={!rights.trade} className={inputCls}>
+                  <select id="partner-trade" name="trade" defaultValue={supplier.trade} disabled={!rights.trade} className="ui-input">
                     {TRADES.map((x) => (
                       <option key={x} value={x}>
                         {p.trades[x]}
@@ -104,7 +104,7 @@ export default async function PartnerPackCard({
                 <input type="hidden" name="supplier_id" value={supplier.id} />
                 <div className="sm:col-span-3">
                   <Field label={p.pack}>
-                    <select id="sub-pack" name="pack_code" required defaultValue={supplier.requested_pack ?? active[0]?.code} className={inputCls}>
+                    <select id="sub-pack" name="pack_code" required defaultValue={supplier.requested_pack ?? active[0]?.code} className="ui-input">
                       {active.map((x) => (
                         <option key={x.code} value={x.code}>
                           {`${nameOf(locale, x)} — ${formatMoney(x.monthly_price, locale)} / ${p.perMonth}${x.sells_annual && x.annual_price !== null ? ` · ${formatMoney(x.annual_price, locale)} / ${t.subs.perYear}` : ''}`}
@@ -115,11 +115,11 @@ export default async function PartnerPackCard({
                 </div>
                 <div className="sm:col-span-2">
                   <Field label={p.startsOn}>
-                    <input id="sub-start" name="starts_on" type="date" dir="ltr" required defaultValue={running ? running.ends_on : today} className={inputCls} />
+                    <input id="sub-start" name="starts_on" type="date" dir="ltr" required defaultValue={running ? running.ends_on : today} className="ui-input" />
                   </Field>
                 </div>
                 <Field label={p.months}>
-                  <select id="sub-months" name="months" defaultValue={String(isPeriod(supplier.requested_period) ? periodMonths(supplier.requested_period) : 12)} dir="ltr" className={inputCls}>
+                  <select id="sub-months" name="months" defaultValue={String(isPeriod(supplier.requested_period) ? periodMonths(supplier.requested_period) : 12)} dir="ltr" className="ui-input">
                     {SUBSCRIPTION_MONTHS.map((n) => (
                       <option key={n} value={n}>
                         {n}
@@ -182,10 +182,10 @@ export default async function PartnerPackCard({
             <table id="partner-subscriptions">
               <thead>
                 <tr>
-                  <th className={thCls}>{p.pack}</th>
-                  <th className={thCls}>{p.period}</th>
-                  <th className={thCls}>{p.invoice}</th>
-                  <th className={thCls}>{t.common.status}</th>
+                  <th className="ui-th">{p.pack}</th>
+                  <th className="ui-th">{p.period}</th>
+                  <th className="ui-th">{p.invoice}</th>
+                  <th className="ui-th">{t.common.status}</th>
                 </tr>
               </thead>
               <tbody>
@@ -200,7 +200,7 @@ export default async function PartnerPackCard({
                       <td className={`${tdCls} num text-xs`}>
                         {formatDate(s.starts_on)} {locale === 'ar' ? '←' : '→'} {formatDate(s.ends_on)}
                       </td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         {invoice ? (
                           <>
                             <Link href={`/${locale}/admin/factures/${invoice.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
@@ -213,7 +213,7 @@ export default async function PartnerPackCard({
                           '—'
                         )}
                       </td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         {s.status === 'cancelled' ? (
                           <span title={s.cancel_reason ?? ''}>
                             <Pill tone="red">{p.statuses.cancelled}</Pill>

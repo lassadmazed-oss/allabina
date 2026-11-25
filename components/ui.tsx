@@ -7,6 +7,8 @@ import type { Dict } from '@/lib/i18n'
  * الأسلوب الأوروبي (21/11/2026): زوايا أحدّ، خطوط رفيعة، أزرار مسطّحة، وشارات مستطيلة هادئة.
  */
 
+// السرعة (25/11/2026): الحقل وحدو (className="ui-input") يولّي className="ui-input" — نفس الأنماط، معرَّفة مرّة في
+// app/globals.css. مع نمط زايد (`${inputCls} w-24`) يقعد كيما هو: الترتيب بين الاثنين يقرّر الشكل، ما نبدّلوش.
 export const inputCls =
   'w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-faint transition focus:border-brand focus:outline-none'
 
@@ -192,5 +194,6 @@ export function Stat({
   )
 }
 
+// وحدهم يوليو className="ui-th" / "ui-td" (app/globals.css)؛ مع نمط زايد يقعدو كيما هوما — كيما inputCls فوق
 export const thCls = 'border-b border-line-strong px-3 py-2 text-start text-xs font-semibold text-muted whitespace-nowrap'
 export const tdCls = 'border-b border-line px-3 py-2.5 align-top text-sm'

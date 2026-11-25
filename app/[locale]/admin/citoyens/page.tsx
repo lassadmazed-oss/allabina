@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Card, Empty, Field, Flash, PageHeader, btnGhost, btnPrimary, inputCls, tdCls, thCls } from '@/components/ui'
+import { Card, Empty, Field, Flash, PageHeader, btnGhost, btnPrimary, tdCls } from '@/components/ui'
 import { saveCitizenAction } from '@/lib/actions/citizens'
 import { requireStaff } from '@/lib/auth'
 import { displayPhone } from '@/lib/citizens'
@@ -85,7 +85,7 @@ export default async function CitizensPage({
 
       <Card className="mb-4">
         <form className="grid gap-3 sm:grid-cols-[1fr_auto]">
-          <input id="f-q" name="q" defaultValue={q} placeholder={t.citizens.searchPlaceholder} className={inputCls} />
+          <input id="f-q" name="q" defaultValue={q} placeholder={t.citizens.searchPlaceholder} className="ui-input" />
           <button type="submit" className={btnGhost}>
             {t.common.search}
           </button>
@@ -100,19 +100,19 @@ export default async function CitizensPage({
             <table>
               <thead>
                 <tr>
-                  <th className={thCls}>{t.citizens.ref}</th>
-                  <th className={thCls}>{t.citizens.fullName}</th>
-                  <th className={thCls}>{t.citizens.phone}</th>
-                  <th className={thCls}>{t.citizens.governorate}</th>
-                  <th className={thCls}>{t.citizens.requestsCount}</th>
-                  <th className={thCls}>{t.common.date}</th>
+                  <th className="ui-th">{t.citizens.ref}</th>
+                  <th className="ui-th">{t.citizens.fullName}</th>
+                  <th className="ui-th">{t.citizens.phone}</th>
+                  <th className="ui-th">{t.citizens.governorate}</th>
+                  <th className="ui-th">{t.citizens.requestsCount}</th>
+                  <th className="ui-th">{t.common.date}</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((c) => (
                   <tr key={c.id}>
                     <td className={`${tdCls} text-xs text-muted`}>{ltr(c.ref)}</td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <Link href={`${base}/${c.id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
                         {c.full_name}
                       </Link>
@@ -134,13 +134,13 @@ export default async function CitizensPage({
           <form action={saveCitizenAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
             <input type="hidden" name="locale" value={locale} />
             <Field label={t.citizens.fullName}>
-              <input id="cit-name" name="full_name" required minLength={2} maxLength={120} className={inputCls} />
+              <input id="cit-name" name="full_name" required minLength={2} maxLength={120} className="ui-input" />
             </Field>
             <Field label={t.citizens.phone} hint={t.citizens.phoneHint}>
-              <input id="cit-phone" name="phone" type="tel" dir="ltr" required inputMode="tel" placeholder="20 111 222" className={inputCls} />
+              <input id="cit-phone" name="phone" type="tel" dir="ltr" required inputMode="tel" placeholder="20 111 222" className="ui-input" />
             </Field>
             <Field label={t.citizens.governorate}>
-              <select id="cit-gov" name="governorate_code" required defaultValue="" className={inputCls}>
+              <select id="cit-gov" name="governorate_code" required defaultValue="" className="ui-input">
                 <option value="" disabled>
                   —
                 </option>
@@ -152,7 +152,7 @@ export default async function CitizensPage({
               </select>
             </Field>
             <Field label={t.citizens.email} optional={t.common.optional}>
-              <input id="cit-email" name="email" type="email" dir="ltr" className={inputCls} />
+              <input id="cit-email" name="email" type="email" dir="ltr" className="ui-input" />
             </Field>
             <div>
               <button type="submit" className={btnPrimary}>

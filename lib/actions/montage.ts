@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from '@/lib/revalidate'
+import { revalidatePublic } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
@@ -32,10 +32,10 @@ async function projectExists(projectId: string): Promise<boolean> {
 }
 
 function touch(locale: Locale, projectId: string, slug?: string | null): void {
-  revalidatePath(`/${locale}/admin/montage`)
-  revalidatePath(montagePage(locale, projectId))
-  revalidatePath(`/${locale}/admin/chantiers/${projectId}/histoire`)
-  if (slug) revalidatePath(`/${locale}/realisations/${slug}`)
+  revalidatePublic(`/${locale}/admin/montage`)
+  revalidatePublic(montagePage(locale, projectId))
+  revalidatePublic(`/${locale}/admin/chantiers/${projectId}/histoire`)
+  if (slug) revalidatePublic(`/${locale}/realisations/${slug}`)
 }
 
 /** «والزايدة ينحيها»: تتخبّى من الخام وتخرج من القصّة، وما تتفسخش — وترجع بضغطة */

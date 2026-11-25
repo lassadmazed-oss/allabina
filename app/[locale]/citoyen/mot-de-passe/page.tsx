@@ -3,7 +3,7 @@ import { BrandLogo } from '@/components/Brand'
 import { redirect } from 'next/navigation'
 import { RedeemCodeForm } from '@/components/CitizenForms'
 import Icon, { type IconName } from '@/components/Icon'
-import { Banner, Field, Flash, btnGold, inputCls } from '@/components/ui'
+import { Banner, Field, Flash, btnGold } from '@/components/ui'
 import { requestPasswordResetAction, resetByAgentAction, resetByEmailAction } from '@/lib/actions/citizen-portal'
 import { getSession, homeOf } from '@/lib/auth'
 import { companyPhoneHref, companyPhoneLabel } from '@/lib/company'
@@ -113,7 +113,7 @@ export default async function ForgotPasswordPage({
               <form action={requestPasswordResetAction} className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
                 <input type="hidden" name="locale" value={locale} />
                 <Field label={s.resetIdentifier}>
-                  <input id="fp-phone" name="phone" type="text" dir="ltr" required maxLength={254} autoComplete="username" className={inputCls} />
+                  <input id="fp-phone" name="phone" type="text" dir="ltr" required maxLength={254} autoComplete="username" className="ui-input" />
                 </Field>
                 <button type="submit" className={`${btnGold} min-h-12 px-6`}>
                   {s.forgotSubmit}
@@ -169,7 +169,7 @@ export default async function ForgotPasswordPage({
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="demande" value={id ?? ''} />
               <Field label={t.citizens.email}>
-                <input id="reset-email" name="email" type="email" dir="ltr" required maxLength={254} autoComplete="email" inputMode="email" className={inputCls} />
+                <input id="reset-email" name="email" type="email" dir="ltr" required maxLength={254} autoComplete="email" inputMode="email" className="ui-input" />
               </Field>
               <button type="submit" className={`${btnGold} min-h-12 px-6`}>
                 {s.resetEmailSubmit}

@@ -75,7 +75,7 @@ export default function ApproveRequestForm({
         <div className="grid gap-3 @md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.8fr)]">
           <label className="grid gap-1.5 text-sm font-medium text-ink">
             {w.pack}
-            <select name="pack_code" value={code} onChange={(e) => setCode(e.target.value)} className={inputCls}>
+            <select name="pack_code" value={code} onChange={(e) => setCode(e.target.value)} className="ui-input">
               {packs.map((x) => (
                 <option key={x.code} value={x.code}>
                   {x.name}
@@ -85,11 +85,11 @@ export default function ApproveRequestForm({
           </label>
           <label className="grid gap-1.5 text-sm font-medium text-ink">
             {w.startsOn}
-            <input name="starts_on" type="date" dir="ltr" required defaultValue={defaults.start} className={inputCls} />
+            <input name="starts_on" type="date" dir="ltr" required defaultValue={defaults.start} className="ui-input" />
           </label>
           <label className="grid gap-1.5 text-sm font-medium text-ink">
             {w.months}
-            <select name="months" dir="ltr" value={chosen} onChange={(e) => setMonths(Number(e.target.value))} className={inputCls}>
+            <select name="months" dir="ltr" value={chosen} onChange={(e) => setMonths(Number(e.target.value))} className="ui-input">
               {options.map((n) => (
                 <option key={n} value={n}>
                   {n}

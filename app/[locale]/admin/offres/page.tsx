@@ -69,12 +69,12 @@ export default async function OffersAdminPage({
             <table>
               <thead>
                 <tr>
-                  <th className={thCls}>{t.citizens.ref}</th>
+                  <th className="ui-th">{t.citizens.ref}</th>
                   <th className={`${thCls} w-full`}>{t.offers.title}</th>
-                  <th className={thCls}>{t.citizens.governorate}</th>
-                  <th className={thCls}>{t.offers.priceFrom}</th>
-                  <th className={thCls}>{t.offers.requestsCount}</th>
-                  <th className={thCls}>{t.common.status}</th>
+                  <th className="ui-th">{t.citizens.governorate}</th>
+                  <th className="ui-th">{t.offers.priceFrom}</th>
+                  <th className="ui-th">{t.offers.requestsCount}</th>
+                  <th className="ui-th">{t.common.status}</th>
                 </tr>
               </thead>
               <tbody>
@@ -92,7 +92,7 @@ export default async function OffersAdminPage({
                       {o.price_from !== null && <AmountWords amount={Number(o.price_from)} locale={locale} />}
                     </td>
                     <td className={`${tdCls} num`}>{formatNumber(o.housing_requests.length)}</td>
-                    <td className={tdCls}>
+                    <td className="ui-td">
                       <OfferStatusPill status={o.status} t={t} />
                     </td>
                   </tr>

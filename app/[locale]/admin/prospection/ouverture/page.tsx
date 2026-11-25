@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Card, Flash, PageHeader, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { Card, Flash, PageHeader, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
 import { saveOpeningSettingsAction } from '@/lib/actions/referrals'
 import { requireStaff } from '@/lib/auth'
 import { formatQuantity } from '@/lib/format'
@@ -69,7 +69,7 @@ export default async function OpeningPage({ params, searchParams }: { params: Pr
       <form method="get" action={path} className="mb-4 flex flex-wrap items-end gap-2">
         <label className="grid gap-1 text-xs text-muted">
           {o.governorate}
-          <select id="opening-wilaya" name="wilaya" defaultValue={wilaya ?? ''} className={inputCls}>
+          <select id="opening-wilaya" name="wilaya" defaultValue={wilaya ?? ''} className="ui-input">
             <option value="">{o.allGovernorates}</option>
             {governorates.map((g) => (
               <option key={g.code} value={g.code}>

@@ -1,4 +1,4 @@
-import { Field, btnPrimary, inputCls } from '@/components/ui'
+import { Field, btnPrimary } from '@/components/ui'
 import { saveProjectAction } from '@/lib/actions/projects'
 import { displayPhone } from '@/lib/citizens'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
@@ -79,7 +79,7 @@ export default function ProjectForm({
         <h2 className={legend}>{p.cardWork}</h2>
         <div className={group}>
           <Field label={p.type}>
-            <select id="prj-type" name="project_type_code" required defaultValue={values.project_type_code ?? ''} className={inputCls}>
+            <select id="prj-type" name="project_type_code" required defaultValue={values.project_type_code ?? ''} className="ui-input">
               <option value="" disabled>
                 —
               </option>
@@ -91,7 +91,7 @@ export default function ProjectForm({
             </select>
           </Field>
           <Field label={p.governorate}>
-            <select id="prj-gov" name="governorate_code" required defaultValue={values.governorate_code ?? ''} className={inputCls}>
+            <select id="prj-gov" name="governorate_code" required defaultValue={values.governorate_code ?? ''} className="ui-input">
               <option value="" disabled>
                 —
               </option>
@@ -103,11 +103,11 @@ export default function ProjectForm({
             </select>
           </Field>
           <Field label={p.address} optional={t.common.optional}>
-            <input id="prj-address" name="address" maxLength={200} defaultValue={values.address ?? ''} className={inputCls} />
+            <input id="prj-address" name="address" maxLength={200} defaultValue={values.address ?? ''} className="ui-input" />
           </Field>
           <div className="sm:col-span-2 lg:col-span-3">
             <Field label={p.name} optional={t.common.optional} hint={p.nameHint}>
-              <input id="prj-name" name="name" maxLength={160} defaultValue={values.name ?? ''} className={inputCls} />
+              <input id="prj-name" name="name" maxLength={160} defaultValue={values.name ?? ''} className="ui-input" />
             </Field>
           </div>
         </div>
@@ -118,10 +118,10 @@ export default function ProjectForm({
         <div className={group}>
           {/* مشروع جديد يُكتب بحريفه؛ مشروع فُتح من مطلب حريفُه في مطلبه */}
           <Field label={p.clientName} optional={values.id ? t.common.optional : undefined}>
-            <input id="prj-client" name="client_name" required={!values.id} minLength={2} maxLength={120} defaultValue={values.client_name ?? ''} className={inputCls} />
+            <input id="prj-client" name="client_name" required={!values.id} minLength={2} maxLength={120} defaultValue={values.client_name ?? ''} className="ui-input" />
           </Field>
           <Field label={p.clientPhone} optional={t.common.optional} hint={p.clientPhoneHint}>
-            <input id="prj-phone" name="client_phone" inputMode="tel" dir="ltr" maxLength={20} defaultValue={values.client_phone ? displayPhone(values.client_phone) : ''} className={inputCls} />
+            <input id="prj-phone" name="client_phone" inputMode="tel" dir="ltr" maxLength={20} defaultValue={values.client_phone ? displayPhone(values.client_phone) : ''} className="ui-input" />
           </Field>
         </div>
       </section>
@@ -131,10 +131,10 @@ export default function ProjectForm({
         <h2 className={legend}>{p.cardContract}</h2>
         <div className={group}>
           <Field label={p.contractAmount} optional={t.common.optional} hint={p.contractAmountHint}>
-            <input id="prj-amount" name="contract_amount" inputMode="decimal" dir="ltr" maxLength={20} defaultValue={inField(values.contract_amount)} className={inputCls} />
+            <input id="prj-amount" name="contract_amount" inputMode="decimal" dir="ltr" maxLength={20} defaultValue={inField(values.contract_amount)} className="ui-input" />
           </Field>
           <Field label={t.expenses.basis}>
-            <select id="prj-tax" name="contract_tax_mode" defaultValue={values.contract_tax_mode ?? 'HT'} className={inputCls}>
+            <select id="prj-tax" name="contract_tax_mode" defaultValue={values.contract_tax_mode ?? 'HT'} className="ui-input">
               {CONTRACT_MODES.map((mode) => (
                 <option key={mode} value={mode}>
                   {p.contractModes[mode]}
@@ -143,13 +143,13 @@ export default function ProjectForm({
             </select>
           </Field>
           <Field label={t.expenses.vatRate}>
-            <input id="prj-vat" name="contract_vat_rate" inputMode="decimal" dir="ltr" maxLength={6} defaultValue={inField(values.contract_vat_rate ?? DEFAULT_CONTRACT_VAT)} className={inputCls} />
+            <input id="prj-vat" name="contract_vat_rate" inputMode="decimal" dir="ltr" maxLength={6} defaultValue={inField(values.contract_vat_rate ?? DEFAULT_CONTRACT_VAT)} className="ui-input" />
           </Field>
           <Field label={p.contractSignedOn} optional={t.common.optional}>
-            <input id="prj-signed" name="contract_signed_on" type="date" dir="ltr" defaultValue={values.contract_signed_on ?? ''} className={inputCls} />
+            <input id="prj-signed" name="contract_signed_on" type="date" dir="ltr" defaultValue={values.contract_signed_on ?? ''} className="ui-input" />
           </Field>
           <Field label={p.contractRef} optional={t.common.optional}>
-            <input id="prj-contract-ref" name="contract_ref" dir="ltr" maxLength={60} defaultValue={values.contract_ref ?? ''} className={inputCls} />
+            <input id="prj-contract-ref" name="contract_ref" dir="ltr" maxLength={60} defaultValue={values.contract_ref ?? ''} className="ui-input" />
           </Field>
         </div>
       </section>
@@ -160,13 +160,13 @@ export default function ProjectForm({
         <div className={group}>
           {/* §7.1: الرزنامة */}
           <Field label={p.plannedStart} optional={t.common.optional}>
-            <input id="prj-start" name="planned_start" type="date" dir="ltr" defaultValue={values.planned_start ?? ''} className={inputCls} />
+            <input id="prj-start" name="planned_start" type="date" dir="ltr" defaultValue={values.planned_start ?? ''} className="ui-input" />
           </Field>
           <Field label={p.plannedEnd} optional={t.common.optional}>
-            <input id="prj-end" name="planned_end" type="date" dir="ltr" defaultValue={values.planned_end ?? ''} className={inputCls} />
+            <input id="prj-end" name="planned_end" type="date" dir="ltr" defaultValue={values.planned_end ?? ''} className="ui-input" />
           </Field>
           <Field label={p.lead}>
-            <select id="prj-lead" name="technical_lead_id" required defaultValue={values.technical_lead_id ?? ''} className={inputCls}>
+            <select id="prj-lead" name="technical_lead_id" required defaultValue={values.technical_lead_id ?? ''} className="ui-input">
               <option value="" disabled>
                 —
               </option>
@@ -186,16 +186,16 @@ export default function ProjectForm({
         </summary>
         <div className={`${group} mt-3`}>
           <Field label={p.area} optional={t.common.optional} hint={p.areaHint}>
-            <input id="prj-area" name="built_area_m2" inputMode="decimal" dir="ltr" maxLength={12} defaultValue={inField(values.built_area_m2)} className={inputCls} />
+            <input id="prj-area" name="built_area_m2" inputMode="decimal" dir="ltr" maxLength={12} defaultValue={inField(values.built_area_m2)} className="ui-input" />
           </Field>
           <Field label={p.floors} optional={t.common.optional} hint={p.floorsHint}>
-            <input id="prj-floors" name="floors" type="number" min={1} max={60} dir="ltr" defaultValue={values.floors ?? ''} className={inputCls} />
+            <input id="prj-floors" name="floors" type="number" min={1} max={60} dir="ltr" defaultValue={values.floors ?? ''} className="ui-input" />
           </Field>
           <Field label={p.dwellings} optional={t.common.optional}>
-            <input id="prj-dwellings" name="dwellings" type="number" min={1} max={5000} dir="ltr" defaultValue={values.dwellings ?? ''} className={inputCls} />
+            <input id="prj-dwellings" name="dwellings" type="number" min={1} max={5000} dir="ltr" defaultValue={values.dwellings ?? ''} className="ui-input" />
           </Field>
           <Field label={p.level} optional={t.common.optional}>
-            <select id="prj-level" name="finishing_level_code" defaultValue={values.finishing_level_code ?? ''} className={inputCls}>
+            <select id="prj-level" name="finishing_level_code" defaultValue={values.finishing_level_code ?? ''} className="ui-input">
               <option value="">—</option>
               {levels.map((x) => (
                 <option key={x.code} value={x.code}>
@@ -206,7 +206,7 @@ export default function ProjectForm({
           </Field>
           {methods && methods.length > 0 && (
             <Field label={t.build.label}>
-              <select id="prj-method" name="construction_method" defaultValue={values.construction_method ?? 'traditionnel'} className={inputCls}>
+              <select id="prj-method" name="construction_method" defaultValue={values.construction_method ?? 'traditionnel'} className="ui-input">
                 {methods.map((x) => (
                   <option key={x.code} value={x.code}>
                     {nameOf(locale, x)}
@@ -216,13 +216,13 @@ export default function ProjectForm({
             </Field>
           )}
           <Field label={p.land} optional={t.common.optional} hint={p.landHint}>
-            <input id="prj-land" name="land_reference" maxLength={160} defaultValue={values.land_reference ?? ''} className={inputCls} />
+            <input id="prj-land" name="land_reference" maxLength={160} defaultValue={values.land_reference ?? ''} className="ui-input" />
           </Field>
         </div>
       </details>
 
       <Field label={p.notes} optional={t.common.optional}>
-        <textarea id="prj-notes" name="notes" rows={2} maxLength={1000} defaultValue={values.notes ?? ''} className={inputCls} />
+        <textarea id="prj-notes" name="notes" rows={2} maxLength={1000} defaultValue={values.notes ?? ''} className="ui-input" />
       </Field>
 
       <div>

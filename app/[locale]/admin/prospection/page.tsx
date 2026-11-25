@@ -2,7 +2,7 @@ import Link from 'next/link'
 import AddProspectForm from '@/components/AddProspectForm'
 import SelectAll from '@/components/SelectAll'
 import { assignProspectsAction } from '@/lib/actions/prospects'
-import { Banner, Card, Empty, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { Banner, Card, Empty, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -191,7 +191,7 @@ export default async function ProspectsPage({
         {late && <input type="hidden" name="retard" value="1" />}
         <label className="grid gap-1 text-xs text-muted">
           {p.filters.trade}
-          <select name="categorie" defaultValue={category ?? ''} className={inputCls}>
+          <select name="categorie" defaultValue={category ?? ''} className="ui-input">
             <option value="">{p.filters.any}</option>
             {groupTrades.map((code) => (
               <option key={code} value={code}>
@@ -202,7 +202,7 @@ export default async function ProspectsPage({
         </label>
         <label className="grid gap-1 text-xs text-muted">
           {p.filters.governorate}
-          <select name="wilaya" defaultValue={wilaya ?? ''} className={inputCls}>
+          <select name="wilaya" defaultValue={wilaya ?? ''} className="ui-input">
             <option value="">{p.filters.any}</option>
             {governorates.map((g) => (
               <option key={g.code} value={g.code}>
@@ -213,7 +213,7 @@ export default async function ProspectsPage({
         </label>
         <label className="grid gap-1 text-xs text-muted">
           {p.filters.owner}
-          <select name="responsable" defaultValue={responsible ?? ''} className={inputCls}>
+          <select name="responsable" defaultValue={responsible ?? ''} className="ui-input">
             <option value="">{p.filters.any}</option>
             <option value="aucun">{p.noOwner}</option>
             {owners.map((o) => (
@@ -225,7 +225,7 @@ export default async function ProspectsPage({
         </label>
         <label className="grid gap-1 text-xs text-muted">
           {p.filters.source}
-          <select name="source" defaultValue={source ?? ''} className={inputCls}>
+          <select name="source" defaultValue={source ?? ''} className="ui-input">
             <option value="">{p.filters.any}</option>
             {sources.map((x) => (
               <option key={x} value={x}>
@@ -276,7 +276,7 @@ export default async function ProspectsPage({
             </div>
             <label className="grid gap-1 text-xs text-muted">
               {p.assign.to}
-              <select id="assign-owner" name="owner_id" defaultValue="" className={inputCls}>
+              <select id="assign-owner" name="owner_id" defaultValue="" className="ui-input">
                 <option value="">{p.noOwner}</option>
                 {owners.map((o) => (
                   <option key={o.id} value={o.id}>

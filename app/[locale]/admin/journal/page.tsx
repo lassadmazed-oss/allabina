@@ -1,4 +1,4 @@
-import { Card, Empty, PageHeader, tdCls, thCls } from '@/components/ui'
+import { Card, Empty, PageHeader, tdCls } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -51,18 +51,18 @@ export default async function JournalPage({ params }: { params: Promise<{ locale
             <table>
               <thead>
                 <tr>
-                  <th className={thCls}>{t.common.date}</th>
-                  <th className={thCls}>{t.journal.who}</th>
-                  <th className={thCls}>{t.journal.action}</th>
-                  <th className={thCls}>{t.journal.target}</th>
-                  <th className={thCls}>{t.common.note}</th>
+                  <th className="ui-th">{t.common.date}</th>
+                  <th className="ui-th">{t.journal.who}</th>
+                  <th className="ui-th">{t.journal.action}</th>
+                  <th className="ui-th">{t.journal.target}</th>
+                  <th className="ui-th">{t.common.note}</th>
                 </tr>
               </thead>
               <tbody>
                 {entries.map((e) => (
                   <tr key={e.id}>
                     <td className={`${tdCls} num text-xs text-muted`}>{ltr(stamp(e.created_at))}</td>
-                    <td className={tdCls}>{e.actor_label ?? '—'}</td>
+                    <td className="ui-td">{e.actor_label ?? '—'}</td>
                     <td className={`${tdCls} text-sm font-semibold text-brand`}>{actions[e.action] ?? ltr(e.action)}</td>
                     <td className={`${tdCls} text-xs text-muted`}>
                       {entities[e.entity] ?? ltr(e.entity)}

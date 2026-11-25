@@ -1,4 +1,4 @@
-import { Field, btnPrimary, inputCls } from '@/components/ui'
+import { Field, btnPrimary } from '@/components/ui'
 import { saveOfferAction } from '@/lib/actions/offers'
 import { HOUSING_TYPES } from '@/lib/citizens'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
@@ -42,16 +42,16 @@ export default function OfferForm({
       {offer && <input type="hidden" name="id" value={offer.id} />}
       <div className="sm:col-span-2">
         <Field label={t.offers.titleAr}>
-          <input id="of-title-ar" name="title_ar" required minLength={2} maxLength={160} dir="rtl" defaultValue={offer?.title_ar ?? ''} className={inputCls} />
+          <input id="of-title-ar" name="title_ar" required minLength={2} maxLength={160} dir="rtl" defaultValue={offer?.title_ar ?? ''} className="ui-input" />
         </Field>
       </div>
       <div className="sm:col-span-2">
         <Field label={t.offers.titleFr}>
-          <input id="of-title-fr" name="title_fr" required minLength={2} maxLength={160} dir="ltr" defaultValue={offer?.title_fr ?? ''} className={inputCls} />
+          <input id="of-title-fr" name="title_fr" required minLength={2} maxLength={160} dir="ltr" defaultValue={offer?.title_fr ?? ''} className="ui-input" />
         </Field>
       </div>
       <Field label={t.requests.housingType}>
-        <select id="of-type" name="housing_type" required defaultValue={offer?.housing_type ?? 'maison'} className={inputCls}>
+        <select id="of-type" name="housing_type" required defaultValue={offer?.housing_type ?? 'maison'} className="ui-input">
           {HOUSING_TYPES.map((x) => (
             <option key={x} value={x}>
               {t.requests.types[x]}
@@ -60,7 +60,7 @@ export default function OfferForm({
         </select>
       </Field>
       <Field label={t.citizens.governorate}>
-        <select id="of-gov" name="governorate_code" required defaultValue={offer?.governorate_code ?? ''} className={inputCls}>
+        <select id="of-gov" name="governorate_code" required defaultValue={offer?.governorate_code ?? ''} className="ui-input">
           <option value="" disabled>
             —
           </option>
@@ -72,10 +72,10 @@ export default function OfferForm({
         </select>
       </Field>
       <Field label={t.offers.locality} optional={t.common.optional}>
-        <input id="of-locality" name="locality" maxLength={120} defaultValue={offer?.locality ?? ''} className={inputCls} />
+        <input id="of-locality" name="locality" maxLength={120} defaultValue={offer?.locality ?? ''} className="ui-input" />
       </Field>
       <Field label={t.requests.level} optional={t.common.optional}>
-        <select id="of-level" name="finishing_level_code" defaultValue={offer?.finishing_level_code ?? ''} className={inputCls}>
+        <select id="of-level" name="finishing_level_code" defaultValue={offer?.finishing_level_code ?? ''} className="ui-input">
           <option value="">—</option>
           {levels.map((l) => (
             <option key={l.code} value={l.code}>
@@ -85,25 +85,25 @@ export default function OfferForm({
         </select>
       </Field>
       <Field label={t.requests.area} optional={t.common.optional} hint={t.projects.areaHint}>
-        <input id="of-area" name="area_m2" inputMode="decimal" dir="ltr" defaultValue={decimal(offer?.area_m2)} className={inputCls} />
+        <input id="of-area" name="area_m2" inputMode="decimal" dir="ltr" defaultValue={decimal(offer?.area_m2)} className="ui-input" />
       </Field>
       <Field label={t.offers.rooms} optional={t.common.optional}>
-        <input id="of-rooms" name="rooms" type="number" min={0} max={50} dir="ltr" defaultValue={offer?.rooms ?? ''} className={inputCls} />
+        <input id="of-rooms" name="rooms" type="number" min={0} max={50} dir="ltr" defaultValue={offer?.rooms ?? ''} className="ui-input" />
       </Field>
       <Field label={t.offers.priceFrom} optional={t.common.optional} hint={t.offers.priceHint}>
-        <input id="of-price" name="price_from" inputMode="decimal" dir="ltr" defaultValue={decimal(offer?.price_from)} className={inputCls} />
+        <input id="of-price" name="price_from" inputMode="decimal" dir="ltr" defaultValue={decimal(offer?.price_from)} className="ui-input" />
       </Field>
       <Field label={t.offers.photo} optional={t.common.optional} hint={t.offers.photoHint}>
         <input id="of-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" className={fileCls} />
       </Field>
       <div className="sm:col-span-2">
         <Field label={t.offers.summaryAr} optional={t.common.optional}>
-          <textarea id="of-summary-ar" name="summary_ar" rows={3} maxLength={1000} dir="rtl" defaultValue={offer?.summary_ar ?? ''} className={inputCls} />
+          <textarea id="of-summary-ar" name="summary_ar" rows={3} maxLength={1000} dir="rtl" defaultValue={offer?.summary_ar ?? ''} className="ui-input" />
         </Field>
       </div>
       <div className="sm:col-span-2">
         <Field label={t.offers.summaryFr} optional={t.common.optional}>
-          <textarea id="of-summary-fr" name="summary_fr" rows={3} maxLength={1000} dir="ltr" defaultValue={offer?.summary_fr ?? ''} className={inputCls} />
+          <textarea id="of-summary-fr" name="summary_fr" rows={3} maxLength={1000} dir="ltr" defaultValue={offer?.summary_fr ?? ''} className="ui-input" />
         </Field>
       </div>
       <div className="sm:col-span-2 lg:col-span-4">

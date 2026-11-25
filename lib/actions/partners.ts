@@ -1,7 +1,7 @@
 'use server'
 
 import { after } from 'next/server'
-import { revalidatePath } from '@/lib/revalidate'
+import { revalidatePublic } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { getSession, requireStaff, requireSupplier } from '@/lib/auth'
@@ -121,9 +121,9 @@ export async function savePackAction(form: FormData): Promise<void> {
 
   await resortPacks()
   await audit(actor, 'pack.update', 'pack', null, { before, after: { code, ...payload } })
-  revalidatePath(page)
-  revalidatePath(`/${locale}/packs`)
-  revalidatePath(`/${locale}/partenaires`)
+  revalidatePublic(page)
+  revalidatePublic(`/${locale}/packs`)
+  revalidatePublic(`/${locale}/partenaires`)
   redirect(withFlash(page, 'ok', 'saved'))
 }
 
@@ -176,8 +176,8 @@ export async function createPackAction(form: FormData): Promise<void> {
 
   await resortPacks()
   await audit(actor, 'pack.create', 'pack', null, { after: payload })
-  revalidatePath(page)
-  revalidatePath(`/${locale}/packs`)
+  revalidatePublic(page)
+  revalidatePublic(`/${locale}/packs`)
   redirect(withFlash(page, 'ok', 'pack_created'))
 }
 
@@ -218,8 +218,8 @@ export async function savePackSettingsAction(form: FormData): Promise<void> {
   if (error) redirect(withFlash(page, 'err', 'generic'))
 
   await audit(actor, 'pack.settings', 'pack', null, { after: payload })
-  revalidatePath(page)
-  revalidatePath(`/${locale}/packs`)
+  revalidatePublic(page)
+  revalidatePublic(`/${locale}/packs`)
   redirect(withFlash(page, 'ok', 'saved'))
 }
 
@@ -269,9 +269,9 @@ export async function subscribePartnerAction(form: FormData): Promise<void> {
   await audit(actor, 'pack.subscribe', 'supplier', supplierId, { after: { pack, starts_on: start, months, invoice: result.invoice } })
   // ملخّص الاشتراك وفاتورته بالإيميل: الباك، المدّة، المبالغ الثلاثة، و«الخلاص خارج المنصّة»
   await emailPackSubscribed(result.invoice, actor.userId)
-  revalidatePath(page)
-  revalidatePath(`/${locale}/admin/abonnements`)
-  revalidatePath(`/${locale}/partenaires`)
+  revalidatePublic(page)
+  revalidatePublic(`/${locale}/admin/abonnements`)
+  revalidatePublic(`/${locale}/partenaires`)
   redirect(withFlash(`/${locale}/admin/factures/${result.invoice}`, 'ok', 'pack_subscribed'))
 }
 
@@ -319,9 +319,9 @@ export async function approvePackRequestAction(form: FormData): Promise<void> {
 
   await audit(actor, 'pack.approve', 'supplier', supplierId, { after: { pack, starts_on: start, months, invoice: result.invoice, activated } })
   await emailPackSubscribed(result.invoice, actor.userId)
-  revalidatePath(board)
-  revalidatePath(`/${locale}/admin/fournisseurs/${supplierId}`)
-  revalidatePath(`/${locale}/partenaires`)
+  revalidatePublic(board)
+  revalidatePublic(`/${locale}/admin/fournisseurs/${supplierId}`)
+  revalidatePublic(`/${locale}/partenaires`)
   redirect(withFlash(`/${locale}/admin/factures/${result.invoice}`, 'ok', 'pack_approved'))
 }
 
@@ -343,7 +343,7 @@ export async function dismissPackRequestAction(form: FormData): Promise<void> {
   const note = `${getDict(locale).subs.dismissedNote}: ${reason}`.slice(0, 500)
   await sb().from('partner_followups').insert({ supplier_id: supplierId, note, created_by: actor.userId })
   await audit(actor, 'pack.request_dismiss', 'supplier', supplierId, { before: { pack: supplier.requested_pack }, note: reason.slice(0, 300) })
-  revalidatePath(board)
+  revalidatePublic(board)
   redirect(withFlash(board, 'ok', 'pack_request_dismissed'))
 }
 
@@ -367,8 +367,8 @@ export async function cancelSubscriptionAction(form: FormData): Promise<void> {
   await sb().from('pack_invoices').update({ status: 'cancelled', cancelled_at: now, cancel_reason: reason.slice(0, 300) }).eq('subscription_id', id).eq('status', 'issued')
 
   await audit(actor, 'pack.cancel', 'supplier', sub.supplier_id, { note: reason })
-  revalidatePath(page)
-  revalidatePath(`/${locale}/partenaires`)
+  revalidatePublic(page)
+  revalidatePublic(`/${locale}/partenaires`)
   redirect(withFlash(page, 'ok', 'cancelled'))
 }
 
@@ -397,8 +397,8 @@ export async function markPackInvoicePaidAction(form: FormData): Promise<void> {
   if (error) redirect(withFlash(page, 'err', 'generic'))
 
   await audit(actor, 'pack.invoice_paid', 'supplier', invoice.supplier_id, { after: { ref: invoice.ref, paid_on: paidOn, method, amount_ttc: Number(invoice.amount_ttc) } })
-  revalidatePath(page)
-  revalidatePath(`/${locale}/admin/factures`)
+  revalidatePublic(page)
+  revalidatePublic(`/${locale}/admin/factures`)
   redirect(withFlash(page, 'ok', 'invoice_paid'))
 }
 
@@ -419,8 +419,8 @@ export async function cancelPackInvoiceAction(form: FormData): Promise<void> {
   if (error) redirect(withFlash(page, 'err', 'generic'))
 
   await audit(actor, 'pack.invoice_cancel', 'supplier', invoice.supplier_id, { after: { ref: invoice.ref }, note: reason })
-  revalidatePath(page)
-  revalidatePath(`/${locale}/admin/factures`)
+  revalidatePublic(page)
+  revalidatePublic(`/${locale}/admin/factures`)
   redirect(withFlash(page, 'ok', 'cancelled'))
 }
 
@@ -447,8 +447,8 @@ export async function addPartnerFollowupAction(form: FormData): Promise<void> {
   if (error) redirect(`${withFlash(page, 'err', 'generic')}${anchor}`)
 
   await audit(actor, 'partner.followup', 'supplier', supplierId, { note: note.slice(0, 500) })
-  revalidatePath(`/${locale}/admin/abonnements`)
-  revalidatePath(`/${locale}/admin/fournisseurs/${supplierId}`)
+  revalidatePublic(`/${locale}/admin/abonnements`)
+  revalidatePublic(`/${locale}/admin/fournisseurs/${supplierId}`)
   redirect(`${withFlash(page, 'ok', 'followup_saved')}${anchor}`)
 }
 
@@ -485,7 +485,7 @@ export async function sendPartnerReminderAction(form: FormData): Promise<void> {
 
   const outcome = await emailPartnerReminder(supplierId, state, actor.userId)
   await audit(actor, 'partner.email', 'supplier', supplierId, { after: { kind: `pack.reminder:${state.kind}`, outcome } })
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(emailFlash(page, outcome, '#suivi'))
 }
 
@@ -498,7 +498,7 @@ export async function sendTestEmailAction(form: FormData): Promise<void> {
 
   const outcome = await emailTest(actor.userId)
   await audit(actor, 'partner.email', 'pack', null, { after: { kind: 'team.test', outcome } })
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(emailFlash(page, outcome, '#emails'))
 }
 
@@ -515,7 +515,7 @@ export async function setPartnerTradeAction(form: FormData): Promise<void> {
   const { error } = await sb().from('suppliers').update({ trade }).eq('id', supplierId)
   if (error) redirect(withFlash(page, 'err', 'generic'))
   await audit(actor, 'partner.trade', 'supplier', supplierId, { after: { trade } })
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(withFlash(page, 'ok', 'saved'))
 }
 
@@ -578,7 +578,7 @@ export async function savePartnerProfileAction(form: FormData): Promise<void> {
   if (error) redirect(withFlash(page, 'err', 'generic'))
 
   await audit(session, 'partner.profile', 'supplier', session.supplierId)
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(withFlash(page, 'ok', 'saved'))
 }
 
@@ -618,7 +618,7 @@ export async function addPartnerBranchAction(form: FormData): Promise<void> {
     })
   if (error) redirect(at(withFlash(page, 'err', 'generic')))
   await audit(session, 'partner.branch_add', 'supplier', session.supplierId, { after: { label } })
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(at(withFlash(page, 'ok', 'saved')))
 }
 
@@ -634,7 +634,7 @@ export async function removePartnerBranchAction(form: FormData): Promise<void> {
   if (error) redirect(at(withFlash(page, 'err', 'generic')))
   if (!data || data.length === 0) redirect(at(withFlash(page, 'err', 'not_found')))
   await audit(session, 'partner.branch_remove', 'supplier', session.supplierId, { before: { label: data[0].label } })
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(at(withFlash(page, 'ok', 'deleted')))
 }
 
@@ -665,7 +665,7 @@ export async function uploadPartnerPhotoAction(form: FormData): Promise<void> {
     await removeStored('partner', stored.file.path)
     redirect(withFlash(page, 'err', 'generic'))
   }
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(withFlash(page, 'ok', 'photo_added'))
 }
 
@@ -682,7 +682,7 @@ export async function removePartnerPhotoAction(form: FormData): Promise<void> {
   const { error } = await sb().from('partner_media').delete().eq('id', id).eq('supplier_id', session.supplierId)
   if (error) redirect(withFlash(page, 'err', 'generic'))
   await removeStored('partner', media.storage_path)
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(withFlash(page, 'ok', 'deleted'))
 }
 
@@ -705,7 +705,7 @@ export async function uploadPartnerLogoAction(form: FormData): Promise<void> {
   if (old) await removeStored('partner', old.storage_path as string)
 
   await audit(session, 'partner.logo', 'supplier', session.supplierId)
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(`${withFlash(page, 'ok', 'logo_saved')}#logo`)
 }
 
@@ -719,7 +719,7 @@ export async function removePartnerLogoAction(form: FormData): Promise<void> {
   const { error } = await sb().from('partner_media').delete().eq('id', logo.id).eq('supplier_id', session.supplierId)
   if (error) redirect(`${withFlash(page, 'err', 'generic')}#logo`)
   await removeStored('partner', logo.storage_path as string)
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(`${withFlash(page, 'ok', 'deleted')}#logo`)
 }
 
@@ -736,7 +736,7 @@ export async function saveBannerSloganAction(form: FormData): Promise<void> {
   if (text === '') {
     const { error } = await sb().from('suppliers').update({ banner_text: null, banner_status: 'none', banner_refuse_reason: null }).eq('id', session.supplierId)
     if (error) redirect(`${withFlash(page, 'err', 'generic')}#banniere`)
-    revalidatePath(page)
+    revalidatePublic(page)
     redirect(`${withFlash(page, 'ok', 'slogan_removed')}#banniere`)
   }
   if (text.length < 3 || text.length > 80) redirect(`${withFlash(page, 'err', 'slogan_invalid')}#banniere`)
@@ -744,7 +744,7 @@ export async function saveBannerSloganAction(form: FormData): Promise<void> {
   const { error } = await sb().from('suppliers').update({ banner_text: text, banner_status: 'pending', banner_refuse_reason: null }).eq('id', session.supplierId)
   if (error) redirect(`${withFlash(page, 'err', 'generic')}#banniere`)
   await audit(session, 'partner.slogan', 'supplier', session.supplierId, { after: { banner_text: text } })
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(`${withFlash(page, 'ok', 'slogan_sent')}#banniere`)
 }
 
@@ -770,7 +770,7 @@ export async function decideBannerSloganAction(form: FormData): Promise<void> {
   if (error) redirect(`${withFlash(page, 'err', 'generic')}#bannieres`)
 
   await audit(actor, 'partner.slogan_decide', 'supplier', supplierId, { before: { banner_text: before.banner_text }, after: { status: publish ? 'published' : 'refused' }, note: publish ? undefined : reason })
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(`${withFlash(page, 'ok', 'slogan_decided')}#bannieres`)
 }
 
@@ -799,7 +799,7 @@ export async function requestPackAction(form: FormData): Promise<void> {
   await audit(session, 'pack.request', 'supplier', session.supplierId, { after: { pack, period } })
   // وصلٌ للشريك بملخّص طلبه، وتنبيهٌ للفريق ليتّصل به
   await emailPackRequested(session.supplierId, pack, period)
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(withFlash(page, 'ok', 'pack_requested'))
 }
 
@@ -808,7 +808,7 @@ export async function markLeadsSeenAction(form: FormData): Promise<void> {
   const session = await requireSupplier(locale)
   const page = `/${locale}/fournisseur/contacts`
   await sb().from('partner_leads').update({ status: 'seen' }).eq('supplier_id', session.supplierId).eq('status', 'new')
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(page)
 }
 

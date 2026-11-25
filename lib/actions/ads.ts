@@ -1,7 +1,7 @@
 'use server'
 
 import { after } from 'next/server'
-import { revalidatePath } from '@/lib/revalidate'
+import { revalidatePublic } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { AD_REQUESTS_PER_DAY, cleanAdLink, isAdRequestStatus, isAdSpace } from '@/lib/ads'
 import { audit } from '@/lib/audit'
@@ -68,7 +68,7 @@ export async function createAdAction(form: FormData): Promise<void> {
   }
 
   await audit(actor, 'ad.create', 'ad', data.id as string, { after: { ref: data.ref, space, advertiser: payload.advertiser_name, title: payload.title, is_test: payload.is_test } })
-  for (const p of [page, ...publicPages(locale)]) revalidatePath(p)
+  for (const p of [page, ...publicPages(locale)]) revalidatePublic(p)
   redirect(withFlash(page, 'ok', 'ad_created'))
 }
 
@@ -87,7 +87,7 @@ export async function setAdActiveAction(form: FormData): Promise<void> {
   if (error) redirect(withFlash(page, 'err', 'generic'))
 
   await audit(actor, 'ad.toggle', 'ad', id, { before: { is_active: before.is_active }, after: { ref: before.ref, is_active: active } })
-  for (const p of [page, ...publicPages(locale)]) revalidatePath(p)
+  for (const p of [page, ...publicPages(locale)]) revalidatePublic(p)
   redirect(`${withFlash(page, 'ok', 'ad_updated')}#annonces`)
 }
 
@@ -106,7 +106,7 @@ export async function saveAdSpaceAction(form: FormData): Promise<void> {
   if (error) redirect(`${withFlash(page, 'err', 'generic')}#espaces`)
 
   await audit(actor, 'ad.space', 'ad', null, { after: { code, ...payload } })
-  for (const p of [page, ...publicPages(locale)]) revalidatePath(p)
+  for (const p of [page, ...publicPages(locale)]) revalidatePublic(p)
   redirect(`${withFlash(page, 'ok', 'saved')}#espaces`)
 }
 
@@ -148,7 +148,7 @@ export async function submitAdRequestAction(form: FormData): Promise<void> {
       message: opt(form, 'message')?.slice(0, 600) ?? null,
     })
   if (error) redirect(fail('generic'))
-  revalidatePath(`/${locale}/admin/publicite`)
+  revalidatePublic(`/${locale}/admin/publicite`)
   redirect(done)
 }
 
@@ -168,6 +168,6 @@ export async function setAdRequestStatusAction(form: FormData): Promise<void> {
   if (error) redirect(withFlash(page, 'err', 'generic'))
 
   await audit(actor, 'ad.request_status', 'ad_request', id, { before: { status: before.status }, after: { status }, note })
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(`${withFlash(page, 'ok', 'ad_request_status')}#demandes`)
 }

@@ -1,6 +1,6 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
-import { Card, Empty, Flash, PageHeader, Pill, btnGhost, btnGold, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
+import { Card, Empty, Flash, PageHeader, Pill, btnGhost, btnGold, btnPrimary, btnSmall, tdCls } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -96,7 +96,7 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
           {status && <input type="hidden" name="statut" value={status} />}
           <label className="grid gap-1 text-xs font-semibold text-muted">
             {s.month}
-            <select id="inv-month" name="mois" defaultValue={month ?? ''} dir="ltr" className={inputCls}>
+            <select id="inv-month" name="mois" defaultValue={month ?? ''} dir="ltr" className="ui-input">
               <option value="">{s.allMonths}</option>
               {months.map((m) => (
                 <option key={m} value={m}>
@@ -107,7 +107,7 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
           </label>
           <label className="grid gap-1 text-xs font-semibold text-muted">
             {t.common.search}
-            <input id="inv-q" name="q" defaultValue={q} maxLength={80} placeholder={s.search} className={inputCls} />
+            <input id="inv-q" name="q" defaultValue={q} maxLength={80} placeholder={s.search} className="ui-input" />
           </label>
           <button type="submit" className={btnPrimary}>
             {s.filter}
@@ -127,32 +127,32 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
               <table id="pack-invoices">
                 <thead>
                   <tr>
-                    <th className={thCls}>{p.invoice}</th>
-                    <th className={thCls}>{s.partner}</th>
-                    <th className={thCls}>{p.pack}</th>
-                    <th className={thCls}>{p.totalHT}</th>
-                    <th className={thCls}>{p.vat}</th>
-                    <th className={thCls}>{p.totalTTC}</th>
-                    <th className={thCls}>{t.common.status}</th>
-                    <th className={thCls} />
+                    <th className="ui-th">{p.invoice}</th>
+                    <th className="ui-th">{s.partner}</th>
+                    <th className="ui-th">{p.pack}</th>
+                    <th className="ui-th">{p.totalHT}</th>
+                    <th className="ui-th">{p.vat}</th>
+                    <th className="ui-th">{p.totalTTC}</th>
+                    <th className="ui-th">{t.common.status}</th>
+                    <th className="ui-th" />
                   </tr>
                 </thead>
                 <tbody>
                   {invoices.map((i) => (
                     <tr key={i.id} className={i.status === 'cancelled' ? 'text-muted' : ''}>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         <Link href={`${base}/${i.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
                           {ltr(i.ref)}
                         </Link>
                         <span className="num block text-xs text-muted">{formatDate(i.issued_on)}</span>
                       </td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         <Link href={`/${locale}/admin/fournisseurs/${i.supplier_id}#pack`} className="underline-offset-4 hover:underline">
                           {i.suppliers?.company_name ?? '—'}
                         </Link>
                         {i.suppliers && <span className="num block text-xs text-muted">{ltr(i.suppliers.ref)}</span>}
                       </td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         {locale === 'ar' ? i.pack_name_ar : i.pack_name_fr}
                         <span className="num block text-xs text-muted">
                           {formatQuantity(i.months)} {p.monthsUnit}
@@ -170,7 +170,7 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
                       <AmountWords amount={i.amount_vat} locale={locale} /></td>
                       <td className={`${tdCls} num font-semibold whitespace-nowrap`}>{formatMoney(i.amount_ttc, locale)}
                       <AmountWords amount={i.amount_ttc} locale={locale} /></td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         <Pill tone={tone[i.status]}>{p.statuses[i.status]}</Pill>
                         {i.status === 'paid' && i.paid_on && (
                           <span className="mt-0.5 block text-xs text-muted">
@@ -179,7 +179,7 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
                           </span>
                         )}
                       </td>
-                      <td className={tdCls}>
+                      <td className="ui-td">
                         <Link href={`${base}/${i.id}`} className={`${i.status === 'issued' ? btnPrimary : btnGhost} ${btnSmall} whitespace-nowrap`}>
                           {i.status === 'issued' ? p.markPaid : s.open}
                         </Link>

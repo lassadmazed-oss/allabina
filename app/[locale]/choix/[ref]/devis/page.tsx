@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import AmountWords from '@/components/AmountWords'
 import PublicHeader from '@/components/PublicHeader'
-import { Banner, Field, Flash, btnGhost, btnGold, btnPrimary, inputCls } from '@/components/ui'
+import { Banner, Field, Flash, btnGhost, btnGold, btnPrimary } from '@/components/ui'
 import { requestQuoteAction } from '@/lib/actions/quotes'
 import { getSession } from '@/lib/auth'
 import { getCatalogueArticle } from '@/lib/choice-queries'
@@ -147,14 +147,14 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label={t.citizens.fullName}>
-                  <input id="quote-name" name="full_name" required minLength={2} maxLength={120} autoComplete="name" defaultValue={session?.kind === 'citizen' ? session.fullName : ''} className={inputCls} />
+                  <input id="quote-name" name="full_name" required minLength={2} maxLength={120} autoComplete="name" defaultValue={session?.kind === 'citizen' ? session.fullName : ''} className="ui-input" />
                 </Field>
                 <Field label={t.citizens.phone} hint={t.citizens.phoneHint}>
-                  <input id="quote-phone" name="phone" type="tel" dir="ltr" required inputMode="numeric" autoComplete="tel" className={inputCls} />
+                  <input id="quote-phone" name="phone" type="tel" dir="ltr" required inputMode="numeric" autoComplete="tel" className="ui-input" />
                 </Field>
               </div>
               <Field label={k.quoteMessage} optional={t.common.optional}>
-                <textarea id="quote-message" name="message" rows={4} maxLength={480} className={inputCls} />
+                <textarea id="quote-message" name="message" rows={4} maxLength={480} className="ui-input" />
               </Field>
               <div className="flex flex-wrap gap-2">
                 <button type="submit" className={`${btnPrimary} min-h-12 text-base`}>

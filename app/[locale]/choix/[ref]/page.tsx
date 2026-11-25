@@ -10,17 +10,16 @@ import { getSmsSettings } from '@/lib/phone-codes'
 import { readBasket } from '@/lib/visitor-basket'
 import { getSession } from '@/lib/auth'
 import { chosenIds } from '@/lib/board-queries'
-import { getCatalogueArticle, getChoiceCategories } from '@/lib/choice-queries'
 import { articleSlug, refFromArticleSlug } from '@/lib/choices'
 import { formatMoney, formatNumber } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { partnerSlug } from '@/lib/partners'
-import { publicCatalogue, publicGovernorates, publicPartnerMeta } from '@/lib/public-cache'
 import { fileImage } from '@/lib/file-image'
+import { publicAllChoiceCategories, publicArticle, publicCatalogue, publicGovernorates, publicPartnerMeta } from '@/lib/public-cache'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; ref: string }> }) {
   const { locale, ref } = await params
-  const article = refFromArticleSlug(ref) ? await getCatalogueArticle(refFromArticleSlug(ref) as string) : null
+  const article = refFromArticleSlug(ref) ? await publicArticle(refFromArticleSlug(ref) as string) : null
   return { title: article?.name ?? getDict(toLocale(locale)).choices.title }
 }
 
@@ -48,7 +47,7 @@ export default async function ArticlePage({
   if (!ref) notFound()
 
   // السرعة (25/11/2026): إعدادات الـSMS مع الباقي، موش بعدهم
-  const [session, article, categories, sms] = await Promise.all([getSession(), getCatalogueArticle(ref), getChoiceCategories(false), getSmsSettings()])
+  const [session, article, categories, sms] = await Promise.all([getSession(), publicArticle(ref), publicAllChoiceCategories(), getSmsSettings()])
   if (!article) notFound()
   const isCitizen = session?.kind === 'citizen'
   // «الاختيار زادة يطلب الاسم والرقم قبل» (23/11/2026): الزائر يُقال له قبل ما يضغط
