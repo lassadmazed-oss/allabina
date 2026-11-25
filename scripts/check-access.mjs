@@ -172,6 +172,10 @@ const PAGES = [
   ['/ar/admin/prospection/PRS-0001', { ...ALL_STAFF, fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
   // الدفعة الثانية (25/11/2026): تقرير الجمعة لمن يشوف الشركاء؛ إدخال قائمة لمن يتابعهم برك
   ['/ar/admin/prospection/rapport', { ...ALL_STAFF, fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+  // جاهزية الفتح للعموم (25/11/2026): لمن يشوف الشركاء
+  ['/ar/admin/prospection/ouverture', { ...ALL_STAFF, fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+  // «عرّفنا على شريك»: في فضاء الشريك وحده
+  ['/ar/fournisseur/parrainage', { ...only(), fournisseur: 'ok', citoyen: 'forbidden', anonyme: 'login' }],
   ['/ar/admin/prospection/import', { ...only('direction', 'admin', 'achats'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
   // «مخابر ومكاتب مراقبة»: لمشاريع الشركة، للفريق وحده
   ['/ar/admin/prestataires', { ...ALL_STAFF, fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],

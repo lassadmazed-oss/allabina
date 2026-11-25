@@ -156,6 +156,7 @@ export default async function ProspectReportPage({
             </li>
             {tile('ra-interior', r.activated.interior, report.active.interior)}
             {tile('ra-active', r.activated.active, activeCount, 'text-ok')}
+            {tile('ra-referrals', t.prospects.referral.week, prospects.filter((x) => x.referred_by && x.created_at >= `${from}T00:00:00` && x.created_at < `${to}T00:00:00`).length)}
           </ul>
         </Card>
 

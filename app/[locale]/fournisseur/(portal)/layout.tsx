@@ -53,6 +53,8 @@ export default async function SupplierLayout({
     { href: `${base}/vitrine`, label: n.vitrine, icon: 'store' as const },
     ...(space === 'supplier' ? [{ href: `${base}/articles`, label: n.myArticles, icon: 'choices' as const }] : []),
     { href: `${base}/abonnement`, label: n.subscription, icon: 'star' as const },
+    // «كل شريك ينجم يعرّفنا على شريك آخر» (الـCRM، 25/11/2026)
+    { href: `${base}/parrainage`, label: n.refer, icon: 'plus' as const },
   ]
 
   return (

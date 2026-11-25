@@ -338,6 +338,9 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       declineMissionAction: 'requireSupplier(locale)',
       uploadMissionDocumentAction: 'requireSupplier(locale)',
       deliverMissionAction: 'requireSupplier(locale)',
+      // الإحالات وجاهزية الفتح (25/11/2026): الشريك يعرّفنا بشريك، والمنسّق يختار الأصناف الأساسية
+      referPartnerAction: 'requireSupplier(locale)',
+      saveOpeningSettingsAction: "requireStaff(locale, 'suppliers.followup')",
       // «مخابر ومكاتب مراقبة» (20/11/2026): لمشاريع الشركة
       setProviderStatusAction: "requireStaff(locale, 'projects.providers')",
       addProviderAction: "requireStaff(locale, 'projects.providers')",

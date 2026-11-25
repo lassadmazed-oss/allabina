@@ -119,6 +119,9 @@ export default async function ProspectsPage({
         lede={p.lede}
         action={
           <div className="flex flex-wrap gap-2">
+            <Link id="prospect-opening-link" href={`${path}/ouverture`} className={btnGhost}>
+              {t.opening.link}
+            </Link>
             <Link id="prospect-report-link" href={`${path}/rapport`} className={btnGhost}>
               {p.report.link}
             </Link>
@@ -313,6 +316,11 @@ export default async function ProspectsPage({
                   </div>
                   <div className="text-end">
                     <Pill tone={STAGE_TONE[state]}>{p.statuses[state]}</Pill>
+                    {x.referred_by && (
+                      <span className="ms-1">
+                        <Pill tone="gold">{p.referral.pill}</Pill>
+                      </span>
+                    )}
                     {isActive(x) && (
                       <span className="ms-1">
                         <Pill tone="green">{p.activity.active}</Pill>
