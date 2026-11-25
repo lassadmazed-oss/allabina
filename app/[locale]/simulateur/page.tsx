@@ -19,7 +19,7 @@ import { AREA_MAX, AREA_MIN, FLOORS_MAX, HOUSING_TYPES, STAGE_PARTS, isStage } f
 import { choicesFrom, getSimulatorConfig, readyStages, runSimulation } from '@/lib/simulator-data'
 import { clientDoor } from '@/lib/sms'
 import { AMENAGEMENT_AREA, BUDGET_MAX, CLOTURE_LENGTH, SPACE_KINDS, clotureCost, isSpaceKind, isWorkKind, type WorkKind } from '@/lib/work-kinds'
-import { budgetVerdict, paymentPlan } from '@/lib/payment-plan'
+import { budgetVerdict, paymentPlan, type PayPart } from '@/lib/payment-plan'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).sim.title }
@@ -38,6 +38,14 @@ const AREA_PRESETS = [50, 80, 100, 120, 150, 200, 250, 300]
 const KIND_ICONS: Record<WorkKind, IconName> = { construction: 'home', cloture: 'bricks', amenagement: 'store' }
 /** الأمتار المقترحة للسور: من سور صغير إلى «380 متراً» مثال صاحب المشروع */
 const LENGTH_PRESETS = [20, 40, 60, 100, 150, 200, 380]
+/** ألوان شريط «كيفاش نخلّص؟»: التسبقة بالذهبي، والمراحل بالأزرق من الأغمق للأفتح بترتيب الإنجاز */
+const PAY_TONES: Record<'advance' | PayPart, string> = {
+  advance: 'bg-gold-light',
+  gros_oeuvre: 'bg-brand',
+  second_oeuvre: 'bg-brand/65',
+  finitions: 'bg-brand/40',
+  extras: 'bg-brand/20',
+}
 
 /**
  * المحاكي (§6) — شاشة بشاشة: «كلّ بوطون نزلو عليه يهزّنا لانترفاس أخرى، مش لازمني نهبط لوطة باش
@@ -157,6 +165,8 @@ export default async function SimulatorPage({
   // «30% تسبقة، والباقي حسب كلّ مرحلة تكمل» (24/11/2026): الجدول من التقدير نفسو (lib/payment-plan.ts)
   const plan = run?.ok ? paymentPlan({ gros_oeuvre: run.result.gros_oeuvre, second_oeuvre: run.result.second_oeuvre, finitions: run.result.finitions, extras: run.result.extras }, config.settings.advance_percent) : null
   const payHref = `${path}?${query.toString()}&pay=1#sim-pay`
+  // عرض كلّ خلصة في شريط «كيفاش نخلّص؟»: نسبتها من المجموع (الشريط زينة، والأرقام في الجدول تحتو)
+  const payShare = (amount: number): string => (plan && plan.total > 0 ? `${(amount / plan.total) * 100}%` : '0%')
   // «قدّاش عندك توّا؟»: يكتبو في الشاشة (رقم في العنوان، لا اسم ولا تليفون)
   const budgetRaw = one(sp.budget)
   const budgetParsed = budgetRaw ? parseDecimal(budgetRaw) : null
@@ -512,17 +522,73 @@ export default async function SimulatorPage({
                   </p>
                 )}
 
-                {/* «كيفاش نخلّص؟» (24/11/2026): سطر قصير تحت الرقم، والجدول الكامل في شاشتو */}
+                {/*
+                  «كيفاش نخلّص؟» (24/11/2026) — «نزيد نظهروها خير» (25/11/2026): الجدول الكلّ يبان هنا مباشرة، بلا
+                  ضغطة: شريط يورّي كيفاش يتقسم المبلغ (التسبقة بالذهبي، والمراحل بالأزرق بترتيب الإنجاز)، وتحته كلّ
+                  خلصة وقتاش وقدّاش، بحروفها. الشاشة الكاملة (?pay=1) تبقى للتفاصيل والمقارنة مع اللي عندو توّا.
+                */}
                 {plan && plan.total > 0 && (
-                  <div id="sim-pay-summary" className="mt-3 rounded-xl border border-line bg-surface px-3.5 py-3 text-sm leading-7 text-ink">
-                    <p>
-                      {t.pay.summaryStart} <span className="num font-bold">{formatPercent(plan.percent)}</span> {t.pay.summarySign}:{' '}
-                      <span className="num font-bold text-brand">{formatMoney(plan.advance, locale)}</span>
-                    </p>
-                    <AmountWords amount={plan.advance} locale={locale} className="text-ink-soft" />
-                    <p className="mt-1 text-ink-soft">{t.pay.summaryRest}</p>
-                    <Link id="sim-pay-link" href={payHref} className={`${btnGhost} ${btnSmall} mt-2 gap-1.5`}>
-                      {t.pay.howToPay}
+                  <div id="sim-pay-summary" className="mt-4 rounded-2xl border border-brand/20 bg-brand-soft p-4 sm:p-5">
+                    <div className="flex items-start gap-3">
+                      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gold-soft text-gold" aria-hidden>
+                        <Icon name="coins" className="size-5" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="display text-lg font-extrabold text-brand-deep">{t.pay.howToPay}</p>
+                        <p className="text-sm leading-6 text-ink-soft">{t.pay.summaryLede}</p>
+                      </div>
+                    </div>
+
+                    <div id="sim-pay-bar" className="mt-4 flex h-3 gap-0.5 overflow-hidden rounded-full bg-surface" aria-hidden>
+                      <span className={PAY_TONES.advance} style={{ width: payShare(plan.advance) }} />
+                      {plan.steps.map((step) => (
+                        <span key={step.part} className={PAY_TONES[step.part]} style={{ width: payShare(step.amount) }} />
+                      ))}
+                    </div>
+
+                    <ol id="sim-pay-steps" className="mt-4 grid gap-2">
+                      <li id="sim-pay-step-advance" className="flex gap-3 rounded-xl border-2 border-gold-light bg-surface px-3.5 py-3">
+                        <span className={`mt-1.5 size-3 shrink-0 rounded-full ${PAY_TONES.advance}`} aria-hidden />
+                        <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                          <p className="text-sm font-semibold text-ink">
+                            <span className="num">1</span> · {t.pay.advanceWhen}
+                            <span className="ms-2 rounded-md bg-gold-soft px-1.5 py-0.5 text-xs font-bold text-gold">
+                              {t.pay.advanceLabel} <span className="num">{formatPercent(plan.percent)}</span>
+                            </span>
+                          </p>
+                          <div className="ms-auto text-end">
+                            <p className="num text-base font-extrabold text-brand">{formatMoney(plan.advance, locale)}</p>
+                            <AmountWords amount={plan.advance} locale={locale} className="text-ink-soft" />
+                          </div>
+                        </div>
+                      </li>
+                      {plan.steps.map((step, i) => (
+                        <li key={step.part} id={`sim-pay-step-${step.part}`} className="flex gap-3 rounded-xl border border-line bg-surface px-3.5 py-3">
+                          <span className={`mt-1.5 size-3 shrink-0 rounded-full ${PAY_TONES[step.part]}`} aria-hidden />
+                          <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                            <p className="text-sm font-semibold text-ink">
+                              <span className="num">{i + 2}</span> · {t.pay.when[step.part]}
+                            </p>
+                            <div className="ms-auto text-end">
+                              <p className="num text-base font-extrabold text-brand">{formatMoney(step.amount, locale)}</p>
+                              <AmountWords amount={step.amount} locale={locale} className="text-ink-soft" />
+                            </div>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+
+                    <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-brand/20 pt-3">
+                      <p className="text-sm font-semibold text-ink">{t.pay.total}</p>
+                      <div className="ms-auto text-end">
+                        <p id="sim-pay-summary-total" className="num text-base font-extrabold text-brand-deep">{formatMoney(plan.total, locale)}</p>
+                        <AmountWords amount={plan.total} locale={locale} />
+                      </div>
+                    </div>
+                    <p className="mt-1 text-xs leading-5 text-muted">{t.pay.middle}</p>
+
+                    <Link id="sim-pay-link" href={payHref} className={`${btnGhost} mt-3 w-full gap-1.5 sm:w-auto`}>
+                      {t.pay.summaryMore}
                       <Icon name="chevron" className="size-4 rtl:-scale-x-100" />
                     </Link>
                   </div>

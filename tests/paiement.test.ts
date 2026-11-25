@@ -103,6 +103,16 @@ describe('الشاشات', () => {
     expect(SIM).toContain("{view === 'pay' && !gated && run?.ok && plan && (")
   })
 
+  it('«نزيد نظهروها خير» (25/11/2026): الجدول الكلّ تحت التقدير، بشريط، وكلّ مبلغ بحروفه', () => {
+    const summary = SIM.slice(SIM.indexOf('<div id="sim-pay-summary"'), SIM.indexOf('<Link id="sim-pay-link"'))
+    for (const amount of ['plan.advance', 'step.amount', 'plan.total']) expect(summary, amount).toContain(`<AmountWords amount={${amount}}`)
+    expect(summary).toContain('{plan.steps.map((step, i) => (')
+    expect(summary).toContain('<div id="sim-pay-bar"')
+    expect(summary).toContain('{formatPercent(plan.percent)}')
+    // الشريط من نفس الجدول: كلّ خلصة نسبتها من المجموع
+    expect(SIM).toContain('`${(amount / plan.total) * 100}%`')
+  })
+
   it('نفس الباب (الاسم والرقم) على شاشة الخلاص — فيها أرقام التقدير', () => {
     expect(SIM).toContain("const gated = (view === 'result' || view === 'pay') && smsSettings.gate_estimate && !session")
   })

@@ -4172,9 +4172,8 @@ export const fr: Dict = {
     mailLink: 'Confirmer mon e-mail',
   },
   pay: {
-    summaryStart: 'Vous commencez par un acompte de',
-    summarySign: 'à la signature du contrat',
-    summaryRest: 'Le reste se paie phase par phase, à la fin de chaque phase.',
+    summaryLede: 'Inutile d’apporter toute la somme en une fois : un acompte à la signature, puis le reste phase par phase.',
+    summaryMore: 'Comparer avec ce que vous avez',
     howToPay: 'Comment je paie ?',
     title: 'Comment payer ?',
     lede: 'Pour savoir dès le départ quand vous payez et combien : inutile d’apporter toute la somme en une fois.',
