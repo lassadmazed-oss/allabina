@@ -11,6 +11,7 @@ import { isUuid, opt, str, withFlash } from '@/lib/form'
 import { priceRequestItems } from '@/lib/gestion'
 import { toLocale } from '@/lib/i18n'
 import { isTaxMode } from '@/lib/prices'
+import { partnerSpaceOf } from '@/lib/partners'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -55,7 +56,9 @@ export async function createRequestAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'purchases.request')
   const projectId = str(form, 'project_id')
-  const back = isUuid(projectId) ? `/${locale}/admin/projets/${projectId}` : `/${locale}/admin/achats`
+  // من بطاقة الشريك في الـCRM (25/11/2026): الرجوع للبطاقة كي فمّا غلطة
+  const fromCard = str(form, 'back')
+  const back = fromCard.startsWith(`/${locale}/admin/prospection/PRS-`) && fromCard.length < 60 ? fromCard : isUuid(projectId) ? `/${locale}/admin/projets/${projectId}` : `/${locale}/admin/achats`
 
   const lotId = str(form, 'work_category_id')
   const reason = str(form, 'reason')
@@ -80,7 +83,18 @@ export async function createRequestAction(form: FormData): Promise<void> {
     .single()
   if (error || !data) redirect(withFlash(back, 'err', 'generic'))
 
-  await audit(actor, 'purchase.request_create', 'purchase_request', data.id, { after: { ref: data.ref, project_id: projectId } })
+  // «اطلب منو سعر» من بطاقة الشريك: المزوّد مستشار من الأوّل (مقبول، فضاء مزوّد) — الفريق يزيد الموادّ ويبعث
+  const supplierId = str(form, 'supplier_id')
+  let consulted: string | null = null
+  if (isUuid(supplierId)) {
+    const { data: supplier } = await sb().from('suppliers').select('id, ref, trade, status').eq('id', supplierId).maybeSingle()
+    if (supplier && supplier.status === 'active' && partnerSpaceOf(supplier.trade as string | null) === 'supplier') {
+      await sb().from('purchase_request_suppliers').insert({ request_id: data.id, supplier_id: supplier.id })
+      consulted = supplier.ref as string
+    }
+  }
+
+  await audit(actor, 'purchase.request_create', 'purchase_request', data.id, { after: { ref: data.ref, project_id: projectId, supplier: consulted } })
   redirect(withFlash(requestPage(locale, data.id), 'ok', 'request_created'))
 }
 
