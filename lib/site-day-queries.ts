@@ -1,5 +1,5 @@
 import 'server-only'
-import { ORDER_AWAITING, floatState, knownWorkers, lineAmount, remainingQuantity, type FloatState, type KnownWorker, type NeedStatus, type WorkerLine } from '@/lib/sites'
+import { ORDER_AWAITING, floatState, knownWorkers, lineAmount, remainingQuantity, type FloatState, type KnownWorker, type NeedStatus, type TransportStatus, type WorkerLine } from '@/lib/sites'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -108,6 +108,58 @@ export async function getPendingNeeds(): Promise<SiteNeed[]> {
 export async function getNeedSuppliers(): Promise<{ id: string; company_name: string }[]> {
   const { data } = await sb().from('suppliers').select('id, company_name').eq('status', 'active').order('company_name').limit(300)
   return (data ?? []) as { id: string; company_name: string }[]
+}
+
+// ───────────────────────────────────────────────── طلب النقلة (25/11/2026)
+
+export type SiteTransport = {
+  id: string
+  ref: string
+  project_id: string
+  load: string
+  pickup: string
+  dropoff: string | null
+  needed_on: string | null
+  carrier: string | null
+  price: number | null
+  status: TransportStatus
+  created_at: string
+  decided_at: string | null
+  decision_note: string | null
+  done_at: string | null
+  requester: string
+  project: { ref: string; name: string } | null
+}
+
+const TRANSPORT = 'id, ref, project_id, load, pickup, dropoff, needed_on, carrier, price, status, created_at, decided_at, decision_note, done_at, requester:users!site_transports_requested_by_fkey(full_name), projects(ref, name)'
+
+type TransportRow = Omit<SiteTransport, 'requester' | 'project' | 'price'> & { price: number | string | null; requester: { full_name: string } | null; projects: { ref: string; name: string } | null }
+
+const toTransport = ({ requester, projects, price, ...x }: TransportRow): SiteTransport => ({ ...x, price: price === null ? null : Number(price), requester: requester?.full_name ?? '—', project: projects ?? null })
+
+export async function getSiteTransports(projectId: string, limit = 30): Promise<SiteTransport[]> {
+  const { data } = await sb().from('site_transports').select(TRANSPORT).eq('project_id', projectId).order('created_at', { ascending: false }).limit(limit)
+  return ((data ?? []) as unknown as TransportRow[]).map(toTransport)
+}
+
+/** ما ينتظر قرار من يقرّر في النقلة، من كلّ الحضائر */
+export async function getPendingTransports(): Promise<SiteTransport[]> {
+  const { data } = await sb().from('site_transports').select(TRANSPORT).eq('status', 'sent').order('created_at').limit(100)
+  return ((data ?? []) as unknown as TransportRow[]).map(toTransport)
+}
+
+/** النقلات الموافَق عليها ولم تُسجَّل بعد في مصاريف يوم: خطوة «مصاريف أخرى» من تقرير اليوم */
+export async function getApprovedTransports(projectId: string): Promise<SiteTransport[]> {
+  const { data } = await sb().from('site_transports').select(TRANSPORT).eq('project_id', projectId).eq('status', 'approved').order('created_at').limit(30)
+  return ((data ?? []) as unknown as TransportRow[]).map(toTransport)
+}
+
+/** ما كُتب من قبل في طلبات نقلة هذه الحضيرة: أماكن التحميل والنّاقلون، يُقترحون عند الكتابة */
+export async function getTransportHints(projectId: string): Promise<{ pickups: string[]; carriers: string[] }> {
+  const { data } = await sb().from('site_transports').select('pickup, carrier').eq('project_id', projectId).order('created_at', { ascending: false }).limit(100)
+  const rows = (data ?? []) as { pickup: string; carrier: string | null }[]
+  const unique = (values: (string | null)[]) => [...new Set(values.map((v) => (v ?? '').trim()).filter((v) => v.length >= 2))].slice(0, 12)
+  return { pickups: unique(rows.map((r) => r.pickup)), carriers: unique(rows.map((r) => r.carrier)) }
 }
 
 // ───────────────────────────────────────────────── العهدة

@@ -14,6 +14,7 @@ import { slugify } from '@/lib/form'
  *   · sites.team · sites.tasks · sites.pay · sites.costs · sites.story — ما يفعله في حضائره: يكوّن
  *     الفريق، يوزّع المهامّ، يكتب الخدّامة، يسجّل المصاريف، يحضّر القصّة. كلّ واحدة تُعطى للشخص وحدها.
  *   · sites.supply · sites.receive — يطلب سلعة لحضيرته، ويسجّل استلامها يوم تصل.
+ *   · sites.transport — يطلب نقلة لحضيرته؛ المكتب يقرّر فيها، وتُسجَّل في مصاريف يومها بضغطة.
  *   · sites.validate — يصادق على تقرير اليوم (مصاريفه تدخل دفتر المال) وينشر القصّة.
  */
 
@@ -49,6 +50,8 @@ export type SiteAccess = {
   supply: boolean
   /** يسجّل استلام السلعة التي وصلت حضيرته */
   receive: boolean
+  /** يطلب نقلة لحضيرته (25/11/2026) */
+  transport: boolean
   /** يحضّر قصّة النجاح */
   story: boolean
   /** يصادق على التقارير وينشر القصّة */
@@ -79,6 +82,7 @@ export function accessOf(permissions: ReadonlySet<string>, memberRole: string | 
     costs: pay || expenses,
     supply: permissions.has('sites.supply'),
     receive: permissions.has('sites.receive'),
+    transport: permissions.has('sites.transport'),
     story: permissions.has('sites.story'),
     validator: permissions.has('sites.validate'),
   }
@@ -190,6 +194,17 @@ export function knownWorkers(lines: readonly WorkerLine[]): KnownWorker[] {
 
 export const NEED_STATUSES = ['sent', 'approved', 'refused'] as const
 export type NeedStatus = (typeof NEED_STATUSES)[number]
+
+/**
+ * طلب النقلة (25/11/2026): يُبعث، يقرّر فيه المكتب، ثمّ يُسجَّل في مصاريف يومٍ فيصير «تمّت». سطره نُحّي من
+ * مسودّة التقرير ← يرجع «موافَق عليه» (القاعدة: site_transport_cost_gone).
+ */
+export const TRANSPORT_STATUSES = ['sent', 'approved', 'refused', 'done'] as const
+export type TransportStatus = (typeof TRANSPORT_STATUSES)[number]
+
+/** من يرى طلبات النقلة في صفحة الحضيرة: من يطلبها، من يسجّل مصاريفها، ومن يسيّر الحضائر أو يصادق */
+export const seesTransports = (access: Pick<SiteAccess, 'transport' | 'expenses' | 'all' | 'validator'>): boolean =>
+  access.transport || access.expenses || access.all || access.validator
 
 export const ADVANCE_METHODS = ['especes', 'virement', 'cheque'] as const
 export const isAdvanceMethod = (v: string): boolean => (ADVANCE_METHODS as readonly string[]).includes(v)

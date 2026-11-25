@@ -1,13 +1,13 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { OrderStatusPill, RequestStatusPill } from '@/components/gestion'
-import { PendingNeedsCard } from '@/components/SiteDay'
+import { PendingNeedsCard, PendingTransportsCard } from '@/components/SiteDay'
 import { Card, Empty, Flash, PageHeader, btnGhost, inputCls, tdCls, thCls } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { REQUEST_STATUSES } from '@/lib/budget'
 import { formatDate, formatMoney, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
-import { getPendingNeeds } from '@/lib/site-day-queries'
+import { getPendingNeeds, getPendingTransports } from '@/lib/site-day-queries'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -50,8 +50,8 @@ export default async function PurchasesPage({
   const sp = await searchParams
   const t = getDict(locale)
   const session = await requireStaff(locale, 'purchases.read')
-  // طلبات سلعة من الحضائر تنتظر القرار (24/11/2026)
-  const pendingNeeds = await getPendingNeeds()
+  // طلبات سلعة من الحضائر تنتظر القرار (24/11/2026)، وطلبات النقلة (25/11/2026)
+  const [pendingNeeds, pendingTransports] = await Promise.all([getPendingNeeds(), getPendingTransports()])
   const base = `/${locale}/admin`
   const status = sp.status && (REQUEST_STATUSES as readonly string[]).includes(sp.status) ? sp.status : ''
 
@@ -74,6 +74,7 @@ export default async function PurchasesPage({
       <PageHeader title={t.purchases.title} lede={t.purchases.lede} />
       <Flash ok={sp.ok} err={sp.err} t={t} />
       {pendingNeeds.length > 0 && <PendingNeedsCard needs={pendingNeeds} canDecide={session.permissions.has('purchases.needs')} locale={locale} t={t} />}
+      {pendingTransports.length > 0 && <PendingTransportsCard transports={pendingTransports} canDecide={session.permissions.has('purchases.transport')} locale={locale} t={t} />}
 
       <Card title={t.purchases.requests} hint={t.purchases.newRequestHint}>
         <form className="mb-4 grid gap-3 @md:grid-cols-[14rem_auto] sm:justify-start">

@@ -230,6 +230,8 @@ if (!siteId) {
     [`/ar/admin/chantiers/${siteId}/histoire/video`, { direction: 'ok', chantier: '404', architecte: '404', anonyme: 'login' }],
     // «اطلب سلعة» (24/11/2026): لمن أُعطي ذلك — رئيس المشروع بقالبه، لا رئيس الحضيرة ولا المعمارية
     [`/ar/admin/chantiers/${siteId}/besoin`, { direction: 'ok', chefprojet: 'ok', chantier: 'forbidden', architecte: 'forbidden', ingenieur: 'forbidden', fournisseur: 'forbidden', anonyme: 'login' }],
+    // «اطلب نقلة» (25/11/2026): نفس الباب — من أُعطي طلب النقلة، رئيس المشروع بقالبه
+    [`/ar/admin/chantiers/${siteId}/transport`, { direction: 'ok', chefprojet: 'ok', chantier: 'forbidden', architecte: 'forbidden', ingenieur: 'forbidden', fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
     // «سجّل الاستلام» (25/11/2026): لمن أُعطي ذلك — رئيس المشروع بقالبه. طلبية لا وجود لها لا تُفتح (404)، ومن لا يحمل العلامة ممنوع قبل أيّ قراءة
     [`/ar/admin/chantiers/${siteId}/reception/00000000-0000-4000-8000-000000000000`, { direction: '404', chefprojet: '404', chantier: 'forbidden', architecte: 'forbidden', ingenieur: 'forbidden', achats: 'forbidden', fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
   ]

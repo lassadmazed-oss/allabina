@@ -50,7 +50,7 @@ describe('صلاحيات شخص = أدواره، ناقص ما نُزع منه،
   it('ما يستلزمه اختيارٌ يبقى: من يكتب الخدّامة يدخل الحضيرة ولو أُزيلت علامتها', () => {
     const picked = ['sites.pay']
     const { grants, revokes } = overridesFor(chef, picked)
-    expect(revokes).toEqual(['sites.tasks', 'sites.costs', 'sites.supply', 'sites.receive'])
+    expect(revokes).toEqual(['sites.tasks', 'sites.costs', 'sites.supply', 'sites.receive', 'sites.transport'])
     expect(revokes).not.toContain('sites.work')
     expect(grants).toEqual([])
   })
@@ -106,7 +106,7 @@ describe('القاعدة: الأقفال فيها، لا في الواجهة و�
     // كلّ صلاحية للموظّفين لها اسمها الواضح: المقسومة الجديدة في الإدراج، والباقي في التحيين
     // «يطلب سلعة» أُضيفت في ترحيل نهار رئيس المشروع، باسمها الواضح هي كذلك
     // وعمليات المال والشراءات المفصّلة في ترحيلها؛ و«يسجّل استلام السلعة في حضيرته» (25/11/2026) في ترحيلها
-    const labels = SQL + read('supabase/migrations/20270103093000_chef_jour.sql') + read('supabase/migrations/20270104093000_droits_finances.sql') + read('supabase/migrations/20270106090000_reception_chantier.sql') + read('supabase/migrations/20270107090000_droits_fins.sql') + read('supabase/migrations/20270108090000_droits_etude.sql') + read('supabase/migrations/20270109090000_droits_budget.sql')
+    const labels = SQL + read('supabase/migrations/20270103093000_chef_jour.sql') + read('supabase/migrations/20270104093000_droits_finances.sql') + read('supabase/migrations/20270106090000_reception_chantier.sql') + read('supabase/migrations/20270107090000_droits_fins.sql') + read('supabase/migrations/20270108090000_droits_etude.sql') + read('supabase/migrations/20270109090000_droits_budget.sql') + read('supabase/migrations/20270113090000_naqla.sql')
     for (const code of PERMISSIONS.filter((p) => p !== 'supplier.self')) expect(labels, code).toContain(`('${code}', `)
   })
 })
