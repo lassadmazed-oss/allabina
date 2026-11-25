@@ -152,4 +152,12 @@ describe('الكلمات', () => {
     for (const v of keys(ar.pay)) expect(v).toBeTruthy()
     expect(ar.pay.howToPay).toBe('كيفاش نخلّص؟')
   })
+
+  it('«le reste suivant l’avancement» (25/11/2026): الباقي حسب تقدّم الأشغال، موش «كي تكمل»', () => {
+    expect(ar.pay.summaryLede).toContain('والباقي حسب تقدّم الأشغال')
+    expect(fr.pay.summaryLede).toContain('le reste suivant l’avancement des travaux')
+    for (const v of Object.values(ar.pay.when)) expect(v).toMatch(/^حسب تقدّم /)
+    for (const v of Object.values(fr.pay.when)) expect(v).toMatch(/^Suivant l’avancement /)
+    expect(ar.pay.enough).toContain('حسب تقدّم الأشغال')
+  })
 })

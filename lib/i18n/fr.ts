@@ -4172,7 +4172,7 @@ export const fr: Dict = {
     mailLink: 'Confirmer mon e-mail',
   },
   pay: {
-    summaryLede: 'Inutile d’apporter toute la somme en une fois : un acompte à la signature, puis le reste phase par phase.',
+    summaryLede: 'Inutile d’apporter toute la somme en une fois : un acompte à la signature, puis le reste suivant l’avancement des travaux.',
     summaryMore: 'Comparer avec ce que vous avez',
     howToPay: 'Comment je paie ?',
     title: 'Comment payer ?',
@@ -4180,10 +4180,10 @@ export const fr: Dict = {
     advanceWhen: 'À la signature du contrat',
     advanceLabel: 'Acompte :',
     when: {
-      gros_oeuvre: 'À la fin du gros œuvre',
-      second_oeuvre: 'À la fin du second œuvre',
-      finitions: 'À la fin des finitions',
-      extras: 'À la réalisation des options',
+      gros_oeuvre: 'Suivant l’avancement du gros œuvre',
+      second_oeuvre: 'Suivant l’avancement du second œuvre',
+      finitions: 'Suivant l’avancement des finitions',
+      extras: 'Suivant l’avancement des options',
     },
     hints: {
       gros_oeuvre: 'Fondations, structure, murs et toiture.',
@@ -4197,7 +4197,7 @@ export const fr: Dict = {
     budgetLabel: 'La somme dont vous disposez, en dinars',
     budgetHint: 'Approximativement. Elle est seulement comparée à l’acompte et n’est enregistrée nulle part.',
     budgetSubmit: 'Comparer',
-    enough: 'Vous avez l’acompte : vous pouvez commencer. Le reste vient phase par phase.',
+    enough: 'Vous avez l’acompte : vous pouvez commencer. Le reste suit l’avancement des travaux.',
     short: 'Il vous manque pour atteindre l’acompte :',
     shortWhat: 'Ce que vous pouvez faire :',
     startSmaller: 'Commencer par le gros œuvre seul : l’acompte devient plus petit',
