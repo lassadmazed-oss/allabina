@@ -1,10 +1,10 @@
 import { notFound } from 'next/navigation'
 import StoryPhotoInput from '@/components/StoryPhotoInput'
-import { Banner, Card, PageHeader } from '@/components/ui'
+import { Card, PageHeader } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getPhaseRows, getPhases, getSiteProject, getStory, getStoryAccess } from '@/lib/site-queries'
+import { getPhaseRows, getPhases, getSiteProject, getStoryAccess } from '@/lib/site-queries'
 import { PHOTOS_PER_UPLOAD, currentPhase } from '@/lib/sites'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -27,42 +27,37 @@ export default async function StoryPhotosPage({ params }: { params: Promise<{ lo
   const access = await getStoryAccess(session, id)
   if (!access?.prepare) notFound()
 
-  const [project, story, phases, phaseRows] = await Promise.all([getSiteProject(id), getStory(id), getPhases(), getPhaseRows(id)])
+  const [project, phases, phaseRows] = await Promise.all([getSiteProject(id), getPhases(), getPhaseRows(id)])
   if (!project) notFound()
-  const locked = story?.status === 'published' && !access.validator
 
   return (
     <>
       <PageHeader title={c.storyPhotosTitle} lede={`${project.name} · ${project.ref}`} />
       <Card>
         <p className="mb-4 text-sm leading-7 text-muted">{c.storyPhotosHint}</p>
-        {locked ? (
-          <Banner tone="info">{t.err.story_published}</Banner>
-        ) : (
-          <StoryPhotoInput
-            locale={locale}
-            projectId={id}
-            phases={phases.map((p) => ({ code: p.code, name: nameOf(locale, p) }))}
-            defaultPhase={currentPhase(phases, phaseRows)?.code ?? ''}
-            perUpload={PHOTOS_PER_UPLOAD}
-            donePath={`/${locale}/admin/chantiers/${id}/histoire?ok=story_photos_added`}
-            labels={{
-              phase: c.mediaPhase,
-              noPhase: c.noPhase,
-              take: c.takePhoto,
-              takeHint: c.takePhotoHint,
-              pick: c.storyPickPhotos,
-              pickHint: c.storyPickPhotosHint,
-              chosen: c.storyPhotosChosen,
-              clear: c.clearChosen,
-              caption: c.photoCaption,
-              send: c.sendToStory,
-              preparing: c.preparing,
-              sending: c.sending,
-            }}
-            errors={t.err}
-          />
-        )}
+        <StoryPhotoInput
+          locale={locale}
+          projectId={id}
+          phases={phases.map((p) => ({ code: p.code, name: nameOf(locale, p) }))}
+          defaultPhase={currentPhase(phases, phaseRows)?.code ?? ''}
+          perUpload={PHOTOS_PER_UPLOAD}
+          donePath={`/${locale}/admin/chantiers/${id}/histoire?ok=story_photos_added`}
+          labels={{
+            phase: c.mediaPhase,
+            noPhase: c.noPhase,
+            take: c.takePhoto,
+            takeHint: c.takePhotoHint,
+            pick: c.storyPickPhotos,
+            pickHint: c.storyPickPhotosHint,
+            chosen: c.storyPhotosChosen,
+            clear: c.clearChosen,
+            caption: c.photoCaption,
+            send: c.sendToStory,
+            preparing: c.preparing,
+            sending: c.sending,
+          }}
+          errors={t.err}
+        />
       </Card>
     </>
   )

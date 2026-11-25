@@ -5,7 +5,7 @@ import { isFinancialDocument } from '@/lib/citizens'
 import { extensionOf, type FileMime } from '@/lib/files'
 import { isUuid } from '@/lib/form'
 import { partnerMaySeeDocument } from '@/lib/mission-queries'
-import { getSiteAccess } from '@/lib/site-queries'
+import { getSiteAccess, getStoryAccess } from '@/lib/site-queries'
 import { readStored } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
 
@@ -174,7 +174,10 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
     const published = media.in_story === true && story?.status === 'published'
     if (!published) {
       const viewer = await getSession()
-      if (!viewer || !(await getSiteAccess(viewer, media.project_id))) return notFound()
+      if (!viewer) return notFound()
+      // مسؤول النشر والمونتاج يشوف تصاوير الحضائر الكلّ، واللي يصوّر لقصّة يشوف تصاويرها (25/11/2026)
+      const publisher = viewer.kind === 'staff' && viewer.permissions.has('media.publish')
+      if (!publisher && !(await getSiteAccess(viewer, media.project_id)) && !(await getStoryAccess(viewer, media.project_id))) return notFound()
     }
     const blob = await readStored('site', media.storage_path)
     if (!blob) return notFound()

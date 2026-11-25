@@ -113,14 +113,15 @@ describe('الفيديو: مباشرة للتخزين، ويتفحص قبل ما
     const gate = ACTIONS.slice(ACTIONS.indexOf('async function storyGate('), ACTIONS.indexOf('async function phaseOf('))
     expect(gate).toContain('const access = await getStoryAccess(session, projectId)')
     expect(gate).toContain('if (!access?.prepare) return')
-    expect(gate).toContain("if (story?.status === 'published' && !access.validator) return { error: 'story_published' }")
+    // الخام ما يبدّل حتّى شيء في المنشور (المونتاج، 25/11/2026): اللي يصوّر يبعث في أيّ وقت
+    expect(gate).not.toContain('story_published')
     expect(bodyOf('prepareStoryVideoAction')).toContain("if (size > VIDEO_MAX_BYTES) return { ok: false, error: 'video_too_big' }")
   })
 
-  it('ما يتزاد يدخل القصّة طول، بمرحلتو؛ والفيديو بشكون يحكي ورضاه', () => {
-    expect(bodyOf('uploadStoryPhotosAction')).toContain('in_story: true,')
+  it('ما يتزاد يمشي للخام، بمرحلتو — مسؤول النشر يختار (25/11/2026)؛ والفيديو بشكون يحكي ورضاه', () => {
+    expect(bodyOf('uploadStoryPhotosAction')).toContain('in_story: false,')
     const save = bodyOf('saveStoryVideoAction')
-    expect(save).toContain('in_story: true,')
+    expect(save).toContain('in_story: false,')
     expect(save).toContain("const rating = ratingOf(speaker, str(form, 'rating'))")
     expect(save).toContain('isSpeaker(speaker)')
   })

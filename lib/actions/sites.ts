@@ -971,10 +971,11 @@ export async function uploadDeliveryNoteAction(form: FormData): Promise<{ ok: bo
 // ───────────────────────────────────────────────── قصّة النجاح
 
 const storyPage = (locale: Locale, projectId: string): string => `${base(locale)}/${projectId}/histoire`
+const montagePage = (locale: Locale, projectId: string): string => `/${locale}/admin/montage/${projectId}`
 
 /**
  * العنوان والتقديم باللغتين وصورة الغلاف. اسم المشروع الداخلي لا يُعرض للعموم (قد يحمل
- * اسم الحريف): ما يُعرض هو ما يُكتب هنا. قصّةٌ منشورة يعدّلها من ينشر وحده.
+ * اسم الحريف): ما يُعرض هو ما يُكتب هنا. يكتبها مسؤول النشر والمونتاج وحدو (25/11/2026).
  */
 export async function saveStoryAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
@@ -982,13 +983,14 @@ export async function saveStoryAction(form: FormData): Promise<void> {
   const projectId = str(form, 'project_id')
   const access = await storyDoor(actor, locale, projectId)
   const page = storyPage(locale, projectId)
+  // العنوان والتقديم والغلاف: لمسؤول النشر وحدو (25/11/2026) — اللي يصوّر يبعث للخام برك
+  if (!access.publisher) redirect(withFlash(page, 'err', 'forbidden'))
 
   const titleAr = str(form, 'title_ar')
   const titleFr = str(form, 'title_fr')
   if (titleAr.length < 2 || titleFr.length < 2) redirect(withFlash(page, 'err', 'name_required'))
   const [existing, { data: project }] = await Promise.all([getStory(projectId), sb().from('projects').select('id').eq('id', projectId).maybeSingle()])
   if (!project) redirect(withFlash(base(locale), 'err', 'not_found'))
-  if (existing?.status === 'published' && !access.validator) redirect(withFlash(page, 'err', 'story_published'))
 
   const cover = str(form, 'cover_media_id')
   let coverId: string | null = null
@@ -1023,34 +1025,44 @@ export async function saveStoryAction(form: FormData): Promise<void> {
   redirect(withFlash(page, 'ok', 'saved'))
 }
 
-/** صورةٌ (أو فيديو) تدخل القصّة أو تخرج منها. في قصّة منشورة: لمن ينشر وحده. */
+/**
+ * صورةٌ (أو فيديو) تدخل القصّة أو تخرج منها — لمسؤول النشر والمونتاج وحدو (25/11/2026)، من صفحة القصّة ولّا من
+ * شاشة المونتاج (back=montage). المنحّاة ما تدخلش حتّى ترجع.
+ */
 export async function setStoryMediaAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'sites.work')
   const projectId = str(form, 'project_id')
   const access = await storyDoor(actor, locale, projectId)
-  const page = storyPage(locale, projectId)
+  const page = str(form, 'back') === 'montage' ? montagePage(locale, projectId) : storyPage(locale, projectId)
+  if (!access.publisher) redirect(withFlash(page, 'err', 'forbidden'))
   const id = str(form, 'media_id')
   const on = str(form, 'on') === '1'
   if (!isUuid(id)) redirect(withFlash(page, 'err', 'not_found'))
 
   const story = await getStory(projectId)
-  if (story?.status === 'published' && !access.validator) redirect(withFlash(page, 'err', 'story_published'))
-  const { error } = await sb().from('site_media').update({ in_story: on }).eq('id', id).eq('project_id', projectId)
+  let update = sb().from('site_media').update({ in_story: on }).eq('id', id).eq('project_id', projectId)
+  if (on) update = update.is('discarded_at', null)
+  const { data: changed, error } = await update.select('id')
   if (error) redirect(withFlash(page, 'err', 'generic'))
+  if (!changed || changed.length === 0) redirect(withFlash(page, 'err', 'not_found'))
 
-  revalidatePath(page)
+  revalidatePath(storyPage(locale, projectId))
+  revalidatePath(montagePage(locale, projectId))
   if (story?.status === 'published') revalidatePath(`/${locale}/realisations/${story.slug}`)
   redirect(`${page}#m-${id}`)
 }
 
-/** النشر قرار: الصفحة تصير عمومية بصورها المختارة. والسحب يرجعها مسودّة. */
+/**
+ * النشر قرار: الصفحة تصير عمومية بصورها المختارة. والسحب يرجعها مسودّة. «ما فما حتى واحد ينشر … إلا اللي مش
+ * نعطيوه البوبليكاسيون» (25/11/2026): مسؤول النشر والمونتاج وحدو، في الحضائر الكلّ.
+ */
 export async function publishStoryAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const actor = await requireStaff(locale, 'sites.validate')
+  const actor = await requireStaff(locale, 'media.publish')
   const projectId = str(form, 'project_id')
-  await gate(actor, locale, projectId)
-  const page = storyPage(locale, projectId)
+  if (!isUuid(projectId)) redirect(withFlash(base(locale), 'err', 'not_found'))
+  const page = str(form, 'back') === 'montage' ? montagePage(locale, projectId) : storyPage(locale, projectId)
   const publish = str(form, 'to') === 'published'
 
   const story = await getStory(projectId)
@@ -1066,7 +1078,8 @@ export async function publishStoryAction(form: FormData): Promise<void> {
   if (error) redirect(withFlash(page, 'err', 'generic'))
 
   await audit(actor, publish ? 'story.publish' : 'story.unpublish', 'success_story', projectId, { after: { slug: story.slug } })
-  revalidatePath(page)
+  revalidatePath(storyPage(locale, projectId))
+  revalidatePath(montagePage(locale, projectId))
   for (const l of ['ar', 'fr']) {
     revalidatePath(`/${l}`)
     revalidatePath(`/${l}/realisations`)

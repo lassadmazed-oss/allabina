@@ -8,6 +8,7 @@ import { countNewProApplications } from '@/lib/pro-queries'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { countPendingEstimates, countPendingNeeds, countPendingPrices, countPendingRequests, countPendingResets, countPendingTransports } from '@/lib/queries'
 import { countModelProposals } from '@/lib/model-queries'
+import { countToSort } from '@/lib/montage-queries'
 import { countReportsToValidate } from '@/lib/site-queries'
 import { getBell } from '@/lib/notification-queries'
 import { countByStage } from '@/lib/pipeline-queries'
@@ -45,6 +46,7 @@ export default async function AdminLayout({
     adRequests,
     pros,
     pricesPending,
+    toSort,
     { data: roleRows },
     bell,
     { data: prefs },
@@ -62,6 +64,8 @@ export default async function AdminLayout({
     when(has('suppliers.read'), () => countNewAdRequests(), 0),
     when(has('suppliers.read'), () => countNewProApplications(), 0),
     when(has('prices.read') && has('prices.validate'), () => countPendingPrices(), 0),
+    // المونتاج والنشر (25/11/2026): اللي يستنّى الفرز، لمسؤول النشر وحدو
+    when(has('media.publish'), () => countToSort(), 0),
     session.roles.length
       ? sb().from('roles').select('name_ar, name_fr, sort').in('code', session.roles).order('sort')
       : Promise.resolve({ data: [] as { name_ar: string; name_fr: string; sort: number }[] }),
@@ -102,6 +106,10 @@ export default async function AdminLayout({
   if (has('projects.read')) items.push({ href: `${base}/projets`, label: t.nav.projects, icon: 'building', group: g.works })
   if (has('sites.work')) {
     items.push({ href: `${base}/chantiers`, label: t.nav.sites, badge: reports || undefined, icon: 'helmet', group: fieldOnly ? undefined : g.works })
+  }
+  // المونتاج والنشر (25/11/2026): تصاوير الحضائر الكلّ، كلّ مشروع وحدو — لمسؤول النشر وحدو، والعلامة = اللي يستنّى الفرز
+  if (has('media.publish')) {
+    items.push({ href: `${base}/montage`, label: t.nav.montage, badge: toSort || undefined, icon: 'camera', group: fieldOnly ? undefined : g.works })
   }
   if (has('purchases.read')) {
     const waiting = requestsWaiting + needsWaiting + transportsWaiting

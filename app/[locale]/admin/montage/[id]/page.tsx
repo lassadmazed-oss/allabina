@@ -1,0 +1,258 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import FinalVideoInput from '@/components/FinalVideoInput'
+import { MediaTile, dayLabel } from '@/components/site'
+import { Card, Empty, Flash, PageHeader, Pill, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { discardMediaAction, removePostAction, savePostAction } from '@/lib/actions/montage'
+import { setStoryMediaAction } from '@/lib/actions/sites'
+import { requireStaff } from '@/lib/auth'
+import { formatDate, formatNumber } from '@/lib/format'
+import { isUuid } from '@/lib/form'
+import { getDict, toLocale } from '@/lib/i18n'
+import { NETWORKS, sectionOf } from '@/lib/montage'
+import { getMediaPosts } from '@/lib/montage-queries'
+import { getMedia, getSiteProject, getStory, isVideoFile, type Media } from '@/lib/site-queries'
+import { videoDownloadLinks, videoLinks } from '@/lib/site-video'
+import { VIDEO_MAX_BYTES } from '@/lib/story-media'
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: getDict(toLocale((await params).locale)).montage.title }
+}
+
+/**
+ * المونتاج والنشر لمشروع واحد (25/11/2026): «تصورها الكل يجيو في انترفاس واحدة للمونتاج». الخام الكلّ (فريق القصّة
+ * وتقارير اليوم)، الجديد في الأوّل: يختار للقصّة، ينحّي الزايد، يهبّط. ثمّ الفيديو النهائي بعد المونتاج، وروابط
+ * نشرو على فيسبوك وإنستغرام وتيك توك. لمسؤول النشر والمونتاج وحدو.
+ */
+export default async function MontageProjectPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string; id: string }>
+  searchParams: Promise<{ ok?: string; err?: string }>
+}) {
+  const { locale: rawLocale, id } = await params
+  const locale = toLocale(rawLocale)
+  const sp = await searchParams
+  const t = getDict(locale)
+  const m = t.montage
+  await requireStaff(locale, 'media.publish')
+  if (!isUuid(id)) notFound()
+
+  const [project, story, media] = await Promise.all([getSiteProject(id), getStory(id), getMedia(id)])
+  if (!project) notFound()
+  // الجديد في الأوّل
+  const newest = [...media].sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+  const files = media.filter(isVideoFile).map((v) => v.storage_path as string)
+  const [play, download] = await Promise.all([videoLinks(files), videoDownloadLinks(files)])
+  const finals = newest.filter((x) => sectionOf(x) === 'final')
+  const raw = newest.filter((x) => sectionOf(x) === 'raw')
+  const chosen = newest.filter((x) => sectionOf(x) === 'story')
+  const discarded = newest.filter((x) => sectionOf(x) === 'discarded')
+  const posts = await getMediaPosts(finals.map((f) => f.id))
+
+  const page = `/${locale}/admin/montage/${id}`
+  const storyPage = `/${locale}/admin/chantiers/${id}/histoire`
+  const published = story?.status === 'published'
+  const hidden = (
+    <>
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="project_id" value={id} />
+    </>
+  )
+  const errors = { generic: t.err.generic, not_found: t.err.not_found, forbidden: t.err.forbidden, video_type: t.err.video_type, video_too_big: t.err.video_too_big, file_missing: t.err.file_missing }
+
+  /** من وين جات، شكون بعثها، ووقتاش — وزرّ التهبيط */
+  const about = (x: Media) => (
+    <>
+      <span className="text-xs text-muted">
+        {x.is_final ? m.finalTitle : x.report_id ? m.fromReport : m.fromStory}
+        {x.uploader && ` · ${m.by}: ${x.uploader}`}
+      </span>
+      <span className="text-xs text-faint">{dayLabel(x.taken_on, locale)}</span>
+      {(x.kind === 'photo' || x.storage_path) && (
+        <a
+          href={x.kind === 'photo' ? `/api/files/site/${x.id}` : (download.get(x.storage_path as string) ?? '#')}
+          download
+          className="text-xs font-semibold text-brand underline-offset-4 hover:underline"
+        >
+          {m.download}
+        </a>
+      )}
+    </>
+  )
+  const storyToggle = (x: Media) => (
+    <form action={setStoryMediaAction} className="min-w-0 flex-1">
+      {hidden}
+      <input type="hidden" name="back" value="montage" />
+      <input type="hidden" name="media_id" value={x.id} />
+      <input type="hidden" name="on" value={x.in_story ? '0' : '1'} />
+      <button type="submit" className={`${x.in_story ? btnGhost : btnGold} ${btnSmall} w-full`}>
+        {x.in_story ? t.chantier.removeFromStory : t.chantier.addToStory}
+      </button>
+    </form>
+  )
+  const discardButton = (x: Media, to: 'discard' | 'restore') => (
+    <form action={discardMediaAction}>
+      {hidden}
+      <input type="hidden" name="media_id" value={x.id} />
+      <input type="hidden" name="to" value={to} />
+      <button type="submit" className={`${btnGhost} ${btnSmall}`}>
+        {to === 'discard' ? m.discard : m.restore}
+      </button>
+    </form>
+  )
+  const grid = (list: Media[], actions: (x: Media) => React.ReactNode) => (
+    <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+      {list.map((x) => (
+        <li key={x.id} className={x.in_story ? 'rounded-xl ring-2 ring-gold' : ''}>
+          <MediaTile media={x} t={t} src={x.storage_path ? play.get(x.storage_path) : undefined}>
+            {about(x)}
+            <div className="flex flex-wrap gap-2">{actions(x)}</div>
+          </MediaTile>
+        </li>
+      ))}
+    </ul>
+  )
+
+  return (
+    <>
+      <PageHeader title={project.name} lede={`${m.title} · ${project.ref}`} />
+      <Flash ok={sp.ok} err={sp.err} t={t} />
+
+      {/* ── قصّة النجاح على موقعنا ── */}
+      <Card title={m.storyCard} className="mb-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <Pill tone={published ? 'green' : 'gray'}>{t.chantier.storyStatus[published ? 'published' : 'draft']}</Pill>
+          <span className="text-sm text-muted">
+            {t.chantier.inStory}: <span className="num font-bold text-ink">{formatNumber(chosen.length + finals.filter((f) => f.in_story).length)}</span>
+          </span>
+          {published && story && (
+            <Link href={`/${locale}/realisations/${story.slug}`} target="_blank" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
+              {t.chantier.publicLink}
+            </Link>
+          )}
+        </div>
+        <Link id="montage-story" href={storyPage} className={`${btnPrimary} mt-4`}>
+          {m.storyOpen}
+        </Link>
+      </Card>
+
+      {/* ── الفيديو النهائي بعد المونتاج، ووين تنشر ── */}
+      <Card title={m.finalTitle} hint={m.finalHint} className="mb-5">
+        <p className="mb-3 text-xs text-muted">
+          {m.finalLimit} <span className="num font-semibold">{formatNumber(Math.round(VIDEO_MAX_BYTES / (1024 * 1024)))}</span> MB
+        </p>
+        <FinalVideoInput
+          locale={locale}
+          projectId={id}
+          donePath={`${page}?ok=final_video_added#final-videos`}
+          errors={errors}
+          labels={{ pick: m.finalPick, caption: m.finalCaption, send: m.finalSend, uploading: m.uploading, saving: m.saving, tooBig: m.tooBig }}
+        />
+        <div id="final-videos" className="mt-5 grid gap-4 border-t border-line pt-4">
+          {finals.length === 0 ? (
+            <Empty>{m.finalEmpty}</Empty>
+          ) : (
+            finals.map((f) => {
+              const done = new Map((posts.get(f.id) ?? []).map((p) => [p.network, p]))
+              return (
+                <article key={f.id} className={`grid gap-4 rounded-xl border p-3 md:grid-cols-[minmax(0,18rem)_1fr] ${f.in_story ? 'border-gold' : 'border-line'}`}>
+                  <MediaTile media={f} t={t} src={f.storage_path ? play.get(f.storage_path) : undefined}>
+                    {about(f)}
+                    <div className="flex flex-wrap gap-2">{storyToggle(f)}</div>
+                  </MediaTile>
+                  <div>
+                    <p className="text-sm font-bold text-brand">{m.postTitle}</p>
+                    <p className="mt-1 mb-3 text-xs leading-6 text-muted">{m.postHint}</p>
+                    <ul className="grid gap-3">
+                      {NETWORKS.map((n) => {
+                        const post = done.get(n)
+                        return (
+                          <li key={n} id={`post-${f.id}-${n}`} className="rounded-lg border border-line px-3 py-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-sm font-semibold text-ink">{m.networks[n]}</span>
+                              {post && <Pill tone="green">{m.posted}</Pill>}
+                            </div>
+                            {post ? (
+                              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                                <a href={post.url} target="_blank" rel="noopener noreferrer nofollow" dir="ltr" className="max-w-full truncate font-semibold text-brand underline-offset-4 hover:underline">
+                                  {post.url}
+                                </a>
+                                <span className="text-faint">
+                                  <span className="num">{formatDate(post.posted_at)}</span>
+                                  {post.posted_by && ` · ${post.posted_by}`}
+                                </span>
+                                <form action={removePostAction}>
+                                  {hidden}
+                                  <input type="hidden" name="media_id" value={f.id} />
+                                  <input type="hidden" name="network" value={n} />
+                                  <button type="submit" className="cursor-pointer font-semibold text-bad underline-offset-4 hover:underline">
+                                    {m.postRemove}
+                                  </button>
+                                </form>
+                              </div>
+                            ) : (
+                              <form action={savePostAction} className="mt-2 flex flex-wrap gap-2">
+                                {hidden}
+                                <input type="hidden" name="media_id" value={f.id} />
+                                <input type="hidden" name="network" value={n} />
+                                <input name="url" type="url" required dir="ltr" placeholder="https://" aria-label={`${m.postUrl} · ${m.networks[n]}`} className={`${inputCls} min-w-0 flex-1`} />
+                                <button type="submit" className={`${btnGhost} ${btnSmall}`}>
+                                  {m.postSave}
+                                </button>
+                              </form>
+                            )}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </div>
+                </article>
+              )
+            })
+          )}
+        </div>
+        <p className="mt-4 text-xs leading-6 text-faint">{t.chantier.socialLater}</p>
+      </Card>
+
+      {/* ── الخام: الجديد في الأوّل ── */}
+      <Card title={`${m.rawTitle} · ${formatNumber(raw.length)}`} hint={m.rawHint} className="mb-5">
+        {raw.length === 0 ? (
+          <Empty>{m.rawEmpty}</Empty>
+        ) : (
+          grid(raw, (x) => (
+            <>
+              {storyToggle(x)}
+              {discardButton(x, 'discard')}
+            </>
+          ))
+        )}
+      </Card>
+
+      {/* ── في القصّة ── */}
+      <Card title={`${m.storyTitle} · ${formatNumber(chosen.length)}`} className="mb-5">
+        {chosen.length === 0 ? (
+          <Empty>{m.storyEmpty}</Empty>
+        ) : (
+          grid(chosen, (x) => (
+            <>
+              {storyToggle(x)}
+              {discardButton(x, 'discard')}
+            </>
+          ))
+        )}
+      </Card>
+
+      {/* ── المنحّاة: متخبّية، ترجع بضغطة ── */}
+      {discarded.length > 0 && (
+        <details id="montage-discarded" className="rounded-xl border border-line bg-surface p-4 sm:p-5">
+          <summary className="cursor-pointer text-sm font-bold text-ink-soft">
+            {m.discardedTitle} · <span className="num">{formatNumber(discarded.length)}</span>
+          </summary>
+          <div className="mt-4">{grid(discarded, (x) => discardButton(x, 'restore'))}</div>
+        </details>
+      )}
+    </>
+  )
+}

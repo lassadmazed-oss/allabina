@@ -386,22 +386,26 @@ export type StoryAccess = {
   mission: StoryShift | null
   /** يحضّر القصّة: مكلَّف بها، أو يحمل «يحضّر قصّة النجاح» في حضيرة يدخلها */
   prepare: boolean
-  /** ينشر القصّة ويعدّل المنشورة: من يصادق، في حضيرة يدخلها */
-  validator: boolean
+  /**
+   * مسؤول النشر والمونتاج (25/11/2026، media.publish): هو وحدو يختار للقصّة، ينحّي، يكتب العنوان، وينشر — في
+   * الحضائر الكلّ، بلا ما يكون في فريقها. «ما فما حتى واحد ينشر … إلا اللي مش نعطيوه البوبليكاسيون».
+   */
+  publisher: boolean
   /** يكلّف الناس بالقصّة: من يكوّن الفريق، في حضيرة يدخلها */
   manage: boolean
 }
 
 /**
  * باب القصّة. لا يفتح شيئاً من الحضيرة نفسها: تقاريرها ومهامّها ومصاريفها تبقى وراء باب الحضيرة
- * (accessOf). من لا يحضّر ولا ينشر ولا يكلّف لا يدخل.
+ * (accessOf). من لا يصوّر ولا ينشر ولا يكلّف لا يدخل.
  */
 export function storyAccessOf(permissions: ReadonlySet<string>, site: SiteAccess | null, mission: string | null): StoryAccess | null {
   if (!permissions.has('sites.work')) return null
   const shift = mission && isStoryShift(mission) ? mission : null
-  const prepare = shift !== null || (site !== null && site.story)
-  const validator = site !== null && site.validator
+  const publisher = permissions.has('media.publish')
+  // المسؤول يصوّر زادة كان يحبّ؛ اللي يصوّرو الكلّ يمشي للخام
+  const prepare = shift !== null || (site !== null && site.story) || publisher
   const manage = site !== null && site.team
-  if (!prepare && !validator && !manage) return null
-  return { site, mission: shift, prepare, validator, manage }
+  if (!prepare && !manage) return null
+  return { site, mission: shift, prepare, publisher, manage }
 }

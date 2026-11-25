@@ -319,8 +319,12 @@ describe('العمليات: من يكتب المصاريف، ومتى', () => {
   it('كلّ عملية تمرّ بباب الحضيرة بعد الهويّة', () => {
     const names = [...actions.matchAll(/export async function (\w+)\(/g)].map((m) => m[1])
     expect(names.length).toBeGreaterThanOrEqual(20)
-    // القصّة لها بابها (25/11/2026): storyDoor — التكليف بها، أو علامتها في حضيرة يدخلها
-    for (const name of names) expect(/await (gate|costsGate|storyDoor)\(/.test(body(name)), name).toBe(true)
+    // القصّة لها بابها (25/11/2026): storyDoor — التكليف بها، أو علامتها في حضيرة يدخلها.
+    // ونشرها لمسؤول النشر والمونتاج في الحضائر الكلّ (25/11/2026): علامتو هي الباب، بلا باب حضيرة
+    for (const name of names) {
+      if (name === 'publishStoryAction') expect(body(name)).toContain("requireStaff(locale, 'media.publish')")
+      else expect(/await (gate|costsGate|storyDoor)\(/.test(body(name)), name).toBe(true)
+    }
   })
 
   it('الإرسال لمن يسيّر الحضيرة، وتقرير بلا سطر لا يُبعث', () => {
@@ -330,8 +334,8 @@ describe('العمليات: من يكتب المصاريف، ومتى', () => {
     expect(submit.indexOf("report.status !== 'draft'")).toBeLessThan(submit.indexOf("status: 'submitted'"))
   })
 
-  it('قصّة منشورة: تعديلها وصورها عند من ينشر', () => {
-    for (const name of ['saveStoryAction', 'setStoryMediaAction']) expect(body(name), name).toContain("story_published")
+  it('القصّة: عنوانها وصورها ونشرها عند مسؤول النشر والمونتاج وحدو (25/11/2026)', () => {
+    for (const name of ['saveStoryAction', 'setStoryMediaAction']) expect(body(name), name).toContain("if (!access.publisher) redirect(withFlash(page, 'err', 'forbidden'))")
     expect(body('publishStoryAction')).toContain('storyReady(')
   })
 

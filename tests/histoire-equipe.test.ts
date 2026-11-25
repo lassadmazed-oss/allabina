@@ -35,7 +35,7 @@ const member = (...codes: string[]) => accessOf(perms('sites.work', ...codes), '
 describe('باب القصّة: التكليف، لا فريق الأشغال', () => {
   it('من كُلّف بالقصّة يحضّرها ولو لم يكن في فريق الأشغال — ولا يأخذ غيرها', () => {
     const story = storyAccessOf(perms('sites.work'), null, 'morning')
-    expect(story).toEqual({ site: null, mission: 'morning', prepare: true, validator: false, manage: false })
+    expect(story).toEqual({ site: null, mission: 'morning', prepare: true, publisher: false, manage: false })
     // باب الحضيرة نفسه لا يتبدّل: لا عضوية ← لا دخول
     expect(accessOf(perms('sites.work'), null)).toBeNull()
   })
@@ -51,15 +51,18 @@ describe('باب القصّة: التكليف، لا فريق الأشغال', (
   })
 
   it('نفس العضو إذا كُلّف، أو حمل «يحضّر قصّة النجاح»، يحضّرها', () => {
-    expect(storyAccessOf(perms('sites.work'), member(), 'evening')).toMatchObject({ mission: 'evening', prepare: true, validator: false })
+    expect(storyAccessOf(perms('sites.work'), member(), 'evening')).toMatchObject({ mission: 'evening', prepare: true, publisher: false })
     expect(storyAccessOf(perms('sites.work', 'sites.story'), member('sites.story'), null)).toMatchObject({ mission: null, prepare: true })
   })
 
-  it('من ينشر ومن يكلّف يدخلان بلا تحضير؛ والنشر يطلب باب الحضيرة', () => {
-    expect(storyAccessOf(perms('sites.work', 'sites.validate'), member('sites.validate'), null)).toMatchObject({ prepare: false, validator: true, manage: false })
-    expect(storyAccessOf(perms('sites.work', 'sites.team'), member('sites.team'), null)).toMatchObject({ prepare: false, validator: false, manage: true })
-    // مكلَّف بالقصّة يحمل علامة المصادقة لكنّه ليس في فريق الأشغال: يحضّر ولا ينشر ولا يكلّف
-    expect(storyAccessOf(perms('sites.work', 'sites.validate', 'sites.team'), null, 'any')).toEqual({ site: null, mission: 'any', prepare: true, validator: false, manage: false })
+  it('من يكلّف يدخل بلا تصوير؛ والنشر لمسؤول النشر والمونتاج وحدو، في الحضائر الكلّ (25/11/2026)', () => {
+    // «ما فما حتى واحد ينشر … إلا اللي مش نعطيوه البوبليكاسيون»: المصادقة على التقارير ما عادتش تنشر القصّة
+    expect(storyAccessOf(perms('sites.work', 'sites.validate'), member('sites.validate'), null)).toBeNull()
+    expect(storyAccessOf(perms('sites.work', 'sites.team'), member('sites.team'), null)).toMatchObject({ prepare: false, publisher: false, manage: true })
+    // مسؤول النشر: كلّ قصّة، بلا فريق وبلا تكليف
+    expect(storyAccessOf(perms('sites.work', 'media.publish'), null, null)).toEqual({ site: null, mission: null, prepare: true, publisher: true, manage: false })
+    // مكلَّف بالقصّة يحمل علامة المصادقة لكنّه ليس في فريق الأشغال: يصوّر ولا ينشر ولا يكلّف
+    expect(storyAccessOf(perms('sites.work', 'sites.validate', 'sites.team'), null, 'any')).toEqual({ site: null, mission: 'any', prepare: true, publisher: false, manage: false })
   })
 
   it('الوقت: الصباح، العشية، أيّ وقت — وقيمة غريبة لا تفتح شيئاً', () => {
@@ -75,8 +78,9 @@ describe('القصّة وحدها تُفتح: ما عداها وراء باب ا
     const page = read(`${SITE}/histoire/page.tsx`)
     expect(page).toContain("const session = await requireStaff(locale, 'sites.work')")
     expect(page).toContain('const access = await getStoryAccess(session, id)\n  if (!access) notFound()')
-    // من لا يحضّر (ينشر أو يكلّف فقط) يرى ولا يبدّل
-    expect(page).toContain('const closed = locked || !access.prepare')
+    // الاختيار والكتابة والنشر لمسؤول النشر وحدو؛ والتصوير لمن يصوّر في أيّ وقت (الخام)
+    expect(page).toContain('const closed = !access.publisher')
+    expect(page).toContain('{access.prepare && (\n        <div id="story-add"')
     expect(page).not.toContain('disabled={locked}')
     for (const sub of ['photos', 'video']) {
       const src = read(`${SITE}/histoire/${sub}/page.tsx`)
@@ -128,17 +132,17 @@ describe('العمليات', () => {
     for (const name of ['saveStoryAction', 'setStoryMediaAction']) {
       expect(body(ACTIONS, name), name).toContain("await requireStaff(locale, 'sites.work')")
       expect(body(ACTIONS, name), name).toContain('const access = await storyDoor(actor, locale, projectId)')
-      // قصّة منشورة: لمن ينشر وحده، كما كانت
-      expect(body(ACTIONS, name), name).toContain("=== 'published' && !access.validator) redirect(withFlash(page, 'err', 'story_published'))")
+      // مسؤول النشر والمونتاج وحدو (25/11/2026)
+      expect(body(ACTIONS, name), name).toContain("if (!access.publisher) redirect(withFlash(page, 'err', 'forbidden'))")
     }
     const gate = MEDIA.slice(MEDIA.indexOf('async function storyGate('), MEDIA.indexOf('async function phaseOf('))
     expect(gate).toContain("if (!access?.prepare) return { error: 'forbidden' }")
   })
 
-  it('النشر لمن يصادق، من باب الحضيرة — التكليف بالقصّة لا ينشر', () => {
+  it('النشر لمسؤول النشر والمونتاج، في الحضائر الكلّ — التكليف بالقصّة والمصادقة لا ينشرو (25/11/2026)', () => {
     const publish = body(ACTIONS, 'publishStoryAction')
-    expect(publish).toContain("await requireStaff(locale, 'sites.validate')")
-    expect(publish).toContain('await gate(actor, locale, projectId)')
+    expect(publish).toContain("await requireStaff(locale, 'media.publish')")
+    expect(publish).not.toContain("'sites.validate'")
     expect(publish).not.toContain('storyDoor')
   })
 
@@ -161,7 +165,7 @@ describe('العمليات', () => {
     // قصّة منشورة: من لا يصادق — والمكلَّف بالقصّة وحدها منهم — لا يحذف منها
     expect(remove).toContain('if (media.in_story && !access?.validator) {')
     const page = read(`${SITE}/histoire/page.tsx`)
-    expect(page).toContain('{!m.in_story && (access.site !== null || m.uploaded_by === session.userId) && (')
+    expect(page).toContain('{!m.in_story && (access.publisher || access.site !== null || m.uploaded_by === session.userId) && (')
   })
 })
 
