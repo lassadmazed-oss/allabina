@@ -49,7 +49,7 @@ export async function saveWorkItemPricesAction(form: FormData): Promise<void> {
   const { data } = await sb().from('work_items').select(`id, ${PRICE_KEYS.join(', ')}, is_active`)
   const rows = (data ?? []) as unknown as (Prices & { id: string; is_active: boolean })[]
 
-  const changes: (Prices & { id: string; is_active: boolean })[] = []
+  const changes: (Prices & { id: string; is_active: boolean; supply_provisional?: false })[] = []
   for (const row of rows) {
     // سطرٌ ليس في النموذج (أُضيف من نافذة أخرى) يُترك كما هو
     if (form.get(`seen_${row.id}`) === null) continue
@@ -59,7 +59,9 @@ export async function saveWorkItemPricesAction(form: FormData): Promise<void> {
     if (!validPrice(clean) || !validPrice(supplyAsPrice(clean))) redirect(withFlash(page, 'err', 'range_invalid'))
     const isActive = form.get(`active_${row.id}`) === 'on'
     const same = PRICE_KEYS.every((k) => Number(row[k] ?? -1) === Number(clean[k] ?? -1)) && row.is_active === isActive
-    if (!same) changes.push({ id: row.id, ...clean, is_active: isActive })
+    // سوم سلعة «مؤقّت» (من الإنترنت) يولّي متاعكم كي تبدّلو فيه حاجة (26/11/2026)
+    const supplyTouched = (['supply_min', 'supply_max', 'supply_rate'] as const).some((k) => Number(row[k] ?? -1) !== Number(clean[k] ?? -1))
+    if (!same) changes.push({ id: row.id, ...clean, is_active: isActive, ...(supplyTouched ? { supply_provisional: false } : {}) })
   }
 
   const results = await Promise.all(

@@ -376,6 +376,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       sendBoardAction: 'requireCitizen(locale)',
       // من الاختيارات إلى الديفي (المرحلة 4)
       boardToEstimateAction: "requireStaff(locale, 'estimates.prepare')",
+      // «اعمل مشروع من المطلب» (26/11/2026): يفتح مشروعاً، ويلزمو زادة يعالج المطالب
+      projectFromRequestAction: "requireStaff(locale, 'projects.file')",
       // متابعة الحضيرة: الفريق والمهامّ والقصّة لمن يدير؛ تقرير اليوم وصوره لمن يعمل؛
       // المصادقة (المصاريف تدخل الدفتر) والنشر لمن يصادق
       addSiteMemberAction: "requireStaff(locale, 'sites.team')",

@@ -258,10 +258,10 @@ export async function generateDevisAction(form: FormData): Promise<void> {
 
   const ids = lines.map((l) => l.work_item_id).filter((x): x is string => !!x)
   const { data: libraryData } = ids.length
-    ? await sb().from('work_items').select('id, labor_min, labor_max, labor_rate, supply_min, supply_max, supply_rate').in('id', ids)
+    ? await sb().from('work_items').select('id, labor_min, labor_max, labor_rate, supply_min, supply_max, supply_rate, supply_provisional').in('id', ids)
     : { data: [] }
   const library = new Map(
-    ((libraryData ?? []) as { id: string; labor_min: number | null; labor_max: number | null; labor_rate: number | null; supply_min: number | null; supply_max: number | null; supply_rate: number | null }[]).map((w) => [w.id, w])
+    ((libraryData ?? []) as { id: string; labor_min: number | null; labor_max: number | null; labor_rate: number | null; supply_min: number | null; supply_max: number | null; supply_rate: number | null; supply_provisional: boolean }[]).map((w) => [w.id, w])
   )
 
   const prefix = metre.kind === 'definitif' ? (locale === 'fr' ? 'Devis définitif' : 'ديفي نهائي') : locale === 'fr' ? 'Devis approximatif' : 'ديفي تقريبي'
@@ -270,6 +270,7 @@ export async function generateDevisAction(form: FormData): Promise<void> {
 
   const rows = lines.map((l, i) => {
     const w = l.work_item_id ? library.get(l.work_item_id) : undefined
+    const supply = w ? (suggestedRate(supplyAsPrice(w))?.rate ?? null) : null
     return {
       version_id: String(version),
       work_category_id: l.work_category_id,
@@ -277,7 +278,9 @@ export async function generateDevisAction(form: FormData): Promise<void> {
       labor_unit: l.unit,
       labor_quantity: l.quantity,
       labor_rate: w ? (suggestedRate(w)?.rate ?? null) : null,
-      supply_rate: w ? (suggestedRate(supplyAsPrice(w))?.rate ?? null) : null,
+      supply_rate: supply,
+      // سوم «مؤقّت» من المكتبة (26/11/2026) يتعلّم في الديفي حتّى يتبدّل
+      supply_provisional: supply !== null && w?.supply_provisional === true,
       note: l.detail,
       sort: (i + 1) * 10,
     }

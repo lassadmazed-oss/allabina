@@ -84,6 +84,8 @@ export type ItemRow = {
   labor_rate: number | null
   /** سوم السلعة لوحدة الشغل */
   supply_rate: number | null
+  /** سوم السلعة جاء من سوم «مؤقّت» في المكتبة (من الإنترنت، 26/11/2026) وما تبدّلش بعد */
+  supply_provisional: boolean
   equipment_rate_id: string | null
   equipment_label: string | null
   equipment_quantity: number | null
@@ -169,6 +171,7 @@ export async function loadVersion(versionId: string): Promise<LoadedVersion | nu
     labor_quantity: numOrNull(i.labor_quantity),
     labor_rate: numOrNull(i.labor_rate),
     supply_rate: numOrNull(i.supply_rate),
+    supply_provisional: i.supply_provisional === true,
     equipment_quantity: numOrNull(i.equipment_quantity),
     equipment_rate: numOrNull(i.equipment_rate),
     transport_cost: num(i.transport_cost),

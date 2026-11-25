@@ -72,6 +72,14 @@ export default async function SendOfferPage({
           <Banner tone="bad">{t.err.offer_not_validated}</Banner>
         </div>
       )}
+      {/* قبل ما يتبعث للحريف: أسوام سلعة «مؤقّتة» من الإنترنت مازالت في الديفي (26/11/2026) */}
+      {items.some((i) => i.supply_provisional) && (
+        <div id="offer-provisional" className="mb-4">
+          <Banner tone="warn">
+            <span className="num font-bold">{items.filter((i) => i.supply_provisional).length}</span> {t.estimates.provisionalBanner}
+          </Banner>
+        </div>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <Card title={o.title} className="border-gold-light/60">

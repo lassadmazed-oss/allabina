@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import ClientOffersList from '@/components/ClientOffersList'
 import PaymentPlanTable from '@/components/PaymentPlanTable'
+import RequestPathCard from '@/components/RequestPathCard'
 import { HousingStatusPill } from '@/components/status'
 import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary } from '@/components/ui'
 import {
@@ -28,6 +29,7 @@ import { getActiveStaff, getFinishingLevels } from '@/lib/project-queries'
 import { getSimulatorConfig } from '@/lib/simulator-data'
 import { sb } from '@/lib/supabase'
 import { workLabel } from '@/lib/work-kinds'
+import type { RequestPath } from '@/lib/request-project'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).requests.title }
@@ -126,6 +128,24 @@ export default async function HousingRequestPage({
   const steps = nextStatuses(status).filter((s) => !isDecision(s))
   const statusName = (s: string | null) => (s ? ((t.requests.status as Record<string, string>)[s] ?? s) : '')
 
+  // «من المطلب للديفي» (26/11/2026): وين وصل المطلب — ميتريات مشروعه وآخر ديفي (لمن يرى الديفيات)
+  const canSeeEstimates = has('estimates.read')
+  const pathRead =
+    project && canSeeEstimates
+      ? Promise.all([
+          sb().from('metres').select('status').eq('project_id', project.id),
+          sb().from('estimate_version_overview').select('id, ref, status').eq('project_id', project.id).neq('status', 'archived').order('created_at', { ascending: false }).limit(1).maybeSingle(),
+        ])
+      : null
+  const [metreRes, estimateRes] = pathRead ? await pathRead : [null, null]
+  const metreRows = (metreRes?.data ?? []) as { status: string }[]
+  const path: RequestPath = {
+    project,
+    metres: { total: metreRows.length, validated: metreRows.filter((m) => m.status === 'validated').length },
+    estimate: (estimateRes?.data as { id: string; ref: string; status: string } | null | undefined) ?? null,
+    offers: offers.length,
+  }
+
   return (
     <>
       <PageHeader
@@ -148,6 +168,16 @@ export default async function HousingRequestPage({
           </Link>
         )}
       </div>
+
+      <RequestPathCard
+        path={path}
+        requestId={id}
+        locale={locale}
+        t={t}
+        canCreate={has('projects.file') && canManage && status !== 'refused'}
+        canSeeProjects={has('projects.read')}
+        canSeeEstimates={canSeeEstimates}
+      />
 
       {request.decision_note && (
         <div className="mb-4">
