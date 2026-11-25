@@ -75,6 +75,8 @@ export default async function PublicHeader({
         { href: to('/presentation'), label: t.site.about, icon: 'info' },
         { href: to('/contact'), label: t.legal.contactTitle, icon: 'mail' },
         { href: to('/confidentialite'), label: t.legal.privacyTitle, icon: 'shield' },
+        // «ثبّت التطبيق» (25/11/2026): أندرويد وآيفون
+        { href: to('/application'), label: t.install.nav, icon: 'phone' },
       ],
     },
     {
