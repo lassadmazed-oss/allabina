@@ -18,7 +18,11 @@ import { fileImage } from '@/lib/file-image'
  * الشكل (21/11/2026، «نخلّيوهم لكن بديزاين أحلى وبريزونتاسيون مزيانة»): صفحة مجلّة — صورة كبيرة
  * بلا إطار، تحتها اسم المعلن بالذهبي ثمّ العنوان؛ وزرّ «أعلن هنا» ظاهر لمن يحبّ مكاناً فيها.
  */
-export default async function AdShowcase({ locale, t }: { locale: Locale; t: Dict }) {
+/**
+ * `id` و`className`: الصفحة الأولى تحطّها مرّتين (25/11/2026، صاحب المشروع: «حطّ واجهة الشركاء قبل من أين تبدأ؟»):
+ * على الهاتف فوق الأبواب، وعلى الحاسوب في بلاصتها بعد الفريق وأعماله. المعطيات نفسها (مخزّنة)، مرّة وحدة تبان.
+ */
+export default async function AdShowcase({ locale, t, id = 'ad-showcase', className = '' }: { locale: Locale; t: Dict; id?: string; className?: string }) {
   const [ads, products] = await Promise.all([publicAds(), publicShowcaseProducts()])
   const a = t.ads
   const big = ads.filter((x) => x.space_code === 'vitrine')
@@ -52,7 +56,7 @@ export default async function AdShowcase({ locale, t }: { locale: Locale; t: Dic
 
   if (cards.length === 0) {
     return (
-      <section id="ad-showcase" className="pt-8 sm:pt-12">
+      <section id={id} className={`pt-8 sm:pt-12 ${className}`}>
         {head}
         <div className="mx-auto max-w-6xl px-4">
           <Link href={`/${locale}/publicite`} className="ad-empty block rounded-xl border border-dashed border-gold-light bg-gold-soft px-5 py-10 text-center transition hover:border-gold">
@@ -106,7 +110,7 @@ export default async function AdShowcase({ locale, t }: { locale: Locale; t: Dic
   }
 
   return (
-    <section id="ad-showcase" aria-label={a.showcaseTitle} className="pt-8 sm:pt-12">
+    <section id={id} aria-label={a.showcaseTitle} className={`pt-8 sm:pt-12 ${className}`}>
       {head}
       <div className="banner-strip">
         <ul className="banner-track banner-track--big" style={{ animationDuration: `${loop.length * 9}s` }}>

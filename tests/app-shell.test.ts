@@ -222,6 +222,9 @@ describe('«برشا كتيبة»: الصفحة الأولى على الهاتف
 
   it('أبواب بالأيقونات، صفوف تُسحب، وشرح الأقسام للشاشات الأوسع', () => {
     expect(HOME).toContain('<section id="home-quick" aria-label={t.app.quickTitle} className="mx-auto max-w-6xl px-4 pt-6 sm:hidden">')
+    // في سطر واحد يتسحب، والواجهة قبلو على الهاتف (25/11/2026)
+    expect(HOME).toContain('<ul id="home-quick-row" className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 swipe-row">')
+    expect(HOME.indexOf('id="ad-showcase-phone"')).toBeLessThan(HOME.indexOf('<section id="home-quick"'))
     expect(HOME.match(/<div className="rail">/g)?.length).toBe(2)
     expect(CSS).toMatch(/\.rail \{[^}]*scroll-snap-type: x mandatory;/)
     expect(HOME).toContain('{lede && <p className={`mt-1 hidden max-w-2xl text-sm sm:block')
