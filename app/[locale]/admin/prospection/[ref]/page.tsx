@@ -30,6 +30,7 @@ import {
   whatsappNumber,
 } from '@/lib/prospects'
 import { getPartnerActivity } from '@/lib/mission-queries'
+import { getReferrer } from '@/lib/opening-queries'
 import { activeReason } from '@/lib/missions'
 import { getGovernorates } from '@/lib/queries'
 import { tunisToday } from '@/lib/sites'
@@ -61,7 +62,7 @@ export default async function ProspectCardPage({
   // السرعة (25/11/2026): اللي ما يلزموش الشريك المحتمل يبدا معاه، والباقي كيف يوصل — كانت ثلاث رحلات متتابعة
   const prospectRead = getProspectByRef(decodeURIComponent(ref))
   const partnerRead = prospectRead.then((p) => (p?.supplier_id ? getLinkedPartner(p.supplier_id) : null))
-  const [prospect, owners, governorates, candidates, contacts, partner, activity] = await Promise.all([
+  const [prospect, owners, governorates, candidates, contacts, partner, activity, referrer] = await Promise.all([
     prospectRead,
     getProspectOwners(),
     getGovernorates(),
@@ -70,6 +71,8 @@ export default async function ProspectCardPage({
     partnerRead,
     // «نفرّقو بين شريك مفعّل وشريك نشط» (الدفعة الثالثة): جاوب على طلب سعر، ولّا تعامل مع مهمة فعلية
     partnerRead.then(async (x) => (x ? (await getPartnerActivity([x.id])).get(x.id) : undefined)),
+    // الإحالة (الدفعة الرابعة): الشريك اللي عرّفنا بالجهة
+    prospectRead.then((p) => (p?.referred_by ? getReferrer(p.referred_by) : null)),
   ])
   if (!prospect) notFound()
   const today = tunisToday()
@@ -138,6 +141,16 @@ export default async function ProspectCardPage({
           </>
         )}
       </div>
+
+      {referrer && (
+        <p id="prospect-referrer" className="mb-4 rounded-lg border border-brand/20 bg-brand-soft px-4 py-2.5 text-sm text-brand">
+          {p.referral.from}{' '}
+          <Link href={`/${locale}/admin/fournisseurs/${referrer.id}`} className="font-semibold underline underline-offset-4">
+            <bdi>{referrer.company_name}</bdi>
+          </Link>{' '}
+          <span className="num text-xs">{ltr(referrer.ref)}</span>
+        </p>
+      )}
 
       {duplicates.length > 0 && (
         <div id="prospect-duplicates" className="mb-4">

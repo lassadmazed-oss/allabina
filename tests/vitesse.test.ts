@@ -134,7 +134,10 @@ describe('حافظة الواجهة العمومية', () => {
     expect(mw).toContain("const action = request.method === 'POST' && request.headers.has('next-action')")
     expect(mw).toContain("if (action) response.headers.set('x-nextjs-prerender', '1')")
     // الجلسة تتجدّد زادة في الصفحات العمومية لمن عندو حساب (الزائر بلا حساب ما يدفع شيء)
-    expect(mw).toContain('if (!PROTECTED.test(pathname) && !signedIn) return afterAction(NextResponse.next(), action)')
+    expect(mw).toContain('if (!isProtected && !signedIn) return afterAction(next(), action)')
+    // ومسار الصفحة العمومية للبحث (lib/seo.ts) يمشي حتّى مع الكعكة المجدّدة
+    expect(mw).toContain("if (!isProtected) headers.set('x-labina-path', pathname)")
+    expect(mw).toContain('        response = next()')
   })
 
   it('صفحات التفصيل العمومية من الحافظة: طريقة، نموذج، شريك، قصّة، قطعة', () => {

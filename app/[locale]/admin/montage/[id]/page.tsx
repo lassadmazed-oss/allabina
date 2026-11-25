@@ -3,17 +3,22 @@ import { notFound } from 'next/navigation'
 import FinalVideoInput from '@/components/FinalVideoInput'
 import { MediaTile, dayLabel } from '@/components/site'
 import { Card, Empty, Flash, PageHeader, Pill, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { finishInstagramAction, publishFacebookAction, publishInstagramAction } from '@/lib/actions/meta'
 import { discardMediaAction, removePostAction, savePostAction } from '@/lib/actions/montage'
 import { setStoryMediaAction } from '@/lib/actions/sites'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatNumber } from '@/lib/format'
 import { isUuid } from '@/lib/form'
+import { getMetaConnection } from '@/lib/meta'
 import { getDict, toLocale } from '@/lib/i18n'
 import { NETWORKS, sectionOf } from '@/lib/montage'
 import { getMediaPosts } from '@/lib/montage-queries'
 import { getMedia, getSiteProject, getStory, isVideoFile, type Media } from '@/lib/site-queries'
 import { videoDownloadLinks, videoLinks } from '@/lib/site-video'
 import { VIDEO_MAX_BYTES } from '@/lib/story-media'
+
+/** «انشر مباشرة» على إنستغرام يستنّى الفيديو يتحضّر (حتّى نصف دقيقة) داخل نفس العملية */
+export const maxDuration = 60
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).montage.title }
@@ -49,7 +54,7 @@ export default async function MontageProjectPage({
   const raw = newest.filter((x) => sectionOf(x) === 'raw')
   const chosen = newest.filter((x) => sectionOf(x) === 'story')
   const discarded = newest.filter((x) => sectionOf(x) === 'discarded')
-  const posts = await getMediaPosts(finals.map((f) => f.id))
+  const [posts, meta] = await Promise.all([getMediaPosts(finals.map((f) => f.id)), getMetaConnection()])
 
   const page = `/${locale}/admin/montage/${id}`
   const storyPage = `/${locale}/admin/chantiers/${id}/histoire`
@@ -168,17 +173,42 @@ export default async function MontageProjectPage({
                     <ul className="grid gap-3">
                       {NETWORKS.map((n) => {
                         const post = done.get(n)
+                        // مباشرة من المنصّة: فيسبوك كي تكون الصفحة مربوطة، وإنستغرام كي يكون مربوط بالصفحة (تيك توك باليد)
+                        const direct = n === 'facebook' ? meta !== null : n === 'instagram' ? Boolean(meta?.igUserId) : false
+                        const hiddenMedia = (
+                          <>
+                            {hidden}
+                            <input type="hidden" name="media_id" value={f.id} />
+                          </>
+                        )
                         return (
                           <li key={n} id={`post-${f.id}-${n}`} className="rounded-lg border border-line px-3 py-2">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <span className="text-sm font-semibold text-ink">{m.networks[n]}</span>
-                              {post && <Pill tone="green">{m.posted}</Pill>}
+                              {post?.status === 'done' && (
+                                <Pill tone="green">
+                                  {m.posted}
+                                  {post.via_api && ` · ${m.viaApp}`}
+                                </Pill>
+                              )}
                             </div>
-                            {post ? (
+                            {post?.status === 'pending' ? (
+                              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                                <span className="text-muted">{m.igProcessing}</span>
+                                <form action={finishInstagramAction}>
+                                  {hiddenMedia}
+                                  <button type="submit" className={`${btnGold} ${btnSmall}`}>
+                                    {m.igFinish}
+                                  </button>
+                                </form>
+                              </div>
+                            ) : post ? (
                               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                                <a href={post.url} target="_blank" rel="noopener noreferrer nofollow" dir="ltr" className="max-w-full truncate font-semibold text-brand underline-offset-4 hover:underline">
-                                  {post.url}
-                                </a>
+                                {post.url && (
+                                  <a href={post.url} target="_blank" rel="noopener noreferrer nofollow" dir="ltr" className="max-w-full truncate font-semibold text-brand underline-offset-4 hover:underline">
+                                    {post.url}
+                                  </a>
+                                )}
                                 <span className="text-faint">
                                   <span className="num">{formatDate(post.posted_at)}</span>
                                   {post.posted_by && ` · ${post.posted_by}`}
@@ -193,15 +223,25 @@ export default async function MontageProjectPage({
                                 </form>
                               </div>
                             ) : (
-                              <form action={savePostAction} className="mt-2 flex flex-wrap gap-2">
-                                {hidden}
-                                <input type="hidden" name="media_id" value={f.id} />
-                                <input type="hidden" name="network" value={n} />
-                                <input name="url" type="url" required dir="ltr" placeholder="https://" aria-label={`${m.postUrl} · ${m.networks[n]}`} className={`${inputCls} min-w-0 flex-1`} />
-                                <button type="submit" className={`${btnGhost} ${btnSmall}`}>
-                                  {m.postSave}
-                                </button>
-                              </form>
+                              <div className="mt-2 grid gap-2">
+                                {direct && (
+                                  <form action={n === 'facebook' ? publishFacebookAction : publishInstagramAction}>
+                                    {hiddenMedia}
+                                    <button id={`publish-${f.id}-${n}`} type="submit" className={`${btnPrimary} ${btnSmall}`}>
+                                      {m.publishNow}
+                                    </button>
+                                  </form>
+                                )}
+                                <form action={savePostAction} className="flex flex-wrap gap-2">
+                                  {hidden}
+                                  <input type="hidden" name="media_id" value={f.id} />
+                                  <input type="hidden" name="network" value={n} />
+                                  <input name="url" type="url" required dir="ltr" placeholder="https://" aria-label={`${m.postUrl} · ${m.networks[n]}`} className={`${inputCls} min-w-0 flex-1`} />
+                                  <button type="submit" className={`${btnGhost} ${btnSmall}`}>
+                                    {m.postSave}
+                                  </button>
+                                </form>
+                              </div>
                             )}
                           </li>
                         )
@@ -213,7 +253,7 @@ export default async function MontageProjectPage({
             })
           )}
         </div>
-        <p className="mt-4 text-xs leading-6 text-faint">{t.chantier.socialLater}</p>
+        {!meta && <p className="mt-4 text-xs leading-6 text-faint">{t.chantier.socialLater}</p>}
       </Card>
 
       {/* ── الخام: الجديد في الأوّل ── */}

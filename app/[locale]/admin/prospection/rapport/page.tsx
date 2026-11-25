@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import PrintButton from '@/components/PrintButton'
-import { Card, Empty, PageHeader, Pill, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
+import { sendWeeklyReportAction } from '@/lib/actions/weekly-report'
+import { Card, Empty, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -34,7 +35,7 @@ export default async function ProspectReportPage({
   const t = getDict(locale)
   const p = t.prospects
   const r = p.report
-  await requireStaff(locale, 'suppliers.read')
+  const session = await requireStaff(locale, 'suppliers.read')
   const today = tunisToday()
   const current = weekStart(today)
   const monday = sp.semaine && isIsoDate(sp.semaine) ? weekStart(sp.semaine) : current
@@ -81,7 +82,25 @@ export default async function ProspectReportPage({
 
   return (
     <>
-      <PageHeader title={r.title} lede={r.lede} action={<PrintButton label={r.print} className={`${btnGhost} no-print`} />} />
+      <PageHeader
+        title={r.title}
+        lede={r.lede}
+        action={
+          <div className="no-print flex flex-wrap gap-2">
+            {/* تقرير الجمعة بالإيميل للمدير العامّ (الدفعة الخامسة): يخرج وحدو، والزرّ للتجربة ولّا كي يستحقّو قبل */}
+            {session.permissions.has('suppliers.followup') && (
+              <form action={sendWeeklyReportAction}>
+                <input type="hidden" name="locale" value={locale} />
+                <button id="weekly-send" type="submit" title={r.sendHint} className={btnGhost}>
+                  {r.sendNow}
+                </button>
+              </form>
+            )}
+            <PrintButton label={r.print} className={btnGhost} />
+          </div>
+        }
+      />
+      <p className="no-print -mt-4 mb-4 text-xs text-muted">{r.sendHint}</p>
 
       <nav id="report-week" className="no-print mb-4 flex flex-wrap items-end gap-2">
         <Link href={self({ semaine: previousWeek(monday) })} className={`${btnGhost} ${btnSmall}`}>
@@ -156,6 +175,7 @@ export default async function ProspectReportPage({
             </li>
             {tile('ra-interior', r.activated.interior, report.active.interior)}
             {tile('ra-active', r.activated.active, activeCount, 'text-ok')}
+            {tile('ra-referrals', t.prospects.referral.week, prospects.filter((x) => x.referred_by && x.created_at >= `${from}T00:00:00` && x.created_at < `${to}T00:00:00`).length)}
           </ul>
         </Card>
 

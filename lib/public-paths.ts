@@ -6,6 +6,8 @@
  */
 export const PUBLIC_SECTIONS = [
   '',
+  // «نزّل تطبيق اللَّبنة» (25/11/2026)
+  'application',
   'architectes',
   'choix',
   'comment-ca-marche',

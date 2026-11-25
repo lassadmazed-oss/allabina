@@ -24,14 +24,24 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
+  const isProtected = PROTECTED.test(pathname)
+  // البحث (25/11/2026): الصفحات العمومية تاخذ مسارها (للرابط الأصلي canonical، والعربية/الفرنسية hreflang) من
+  // هذا الرأس في lib/seo.ts. الفضاءات المحميّة بلاه: ما تدخلش للبحث (noindex). يتبنى من رؤوس الطلب كي يتحضّر،
+  // باش الكعكة المجدّدة (تحت) تمشي معاه للصفحة.
+  const next = () => {
+    const headers = new Headers(request.headers)
+    if (!isProtected) headers.set('x-labina-path', pathname)
+    return NextResponse.next({ request: { headers } })
+  }
+
   // السرعة (الدفعة الرابعة، 25/11/2026): الصفحات العمومية زادة، كي يكون الزائر داخل بحسابو. قبل، رمز الدخول كي
   // يوفى (ساعة) الخادم يجدّدو في كلّ صفحة عمومية وما ينجّمش يكتبو (مكوّنات الخادم ما تكتبش كعكات) — فيعاود يجدّد
   // في الصفحة اللي بعدها: قرابة 250 ms زايدة على كلّ صفحة لصاحب الحساب (قيست على الموقع). الزائر بلا حساب ما يدفع شيء.
   const signedIn = request.cookies.getAll().some((c) => c.name.startsWith(SESSION_COOKIE_OPTIONS.name))
   const action = request.method === 'POST' && request.headers.has('next-action')
-  if (!PROTECTED.test(pathname) && !signedIn) return afterAction(NextResponse.next(), action)
+  if (!isProtected && !signedIn) return afterAction(next(), action)
 
-  let response = NextResponse.next({ request })
+  let response = next()
   const url = process.env.SUPABASE_URL
   const key = process.env.SUPABASE_PUBLISHABLE_KEY
   if (!url || !key) return afterAction(response, action)
@@ -42,7 +52,7 @@ export async function middleware(request: NextRequest) {
       getAll: () => request.cookies.getAll(),
       setAll: (list) => {
         for (const { name, value } of list) request.cookies.set(name, value)
-        response = NextResponse.next({ request })
+        response = next()
         for (const { name, value, options } of list) response.cookies.set(name, value, options)
       },
     },
