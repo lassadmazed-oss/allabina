@@ -1,39 +1,48 @@
 import Link from 'next/link'
-import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
-import { addProspectAction, setProspectStatusAction } from '@/lib/actions/prospects'
+import AddProspectForm from '@/components/AddProspectForm'
+import { Banner, Card, Empty, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatQuantity, ltr } from '@/lib/format'
-import { getDict, toLocale } from '@/lib/i18n'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { TRADES, isTrade, phoneLabel } from '@/lib/partners'
-import { getProspects } from '@/lib/prospect-queries'
+import { getProspectOwners, getProspects, getWeekActivity } from '@/lib/prospect-queries'
 import {
+  ENDINGS,
   GROUP_TRADE,
+  PIPELINE,
   PROSPECT_EXTRA_TRADES,
   PROSPECT_GROUPS,
-  PROSPECT_LIMITS,
-  PROSPECT_STATUSES,
-  contactSegments,
+  STAGE_TONE,
+  isOverdue,
   isProspectExtraTrade,
   isProspectGroup,
   isProspectStatus,
   prospectGroup,
+  weekStart,
 } from '@/lib/prospects'
+import { getGovernorates } from '@/lib/queries'
+import { tunisToday } from '@/lib/sites'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).prospects.title }
 }
 
+/** «بلا اتصال من 7 أيّام»: جهة في وسط المسار ما تكلّمناش معاها من أسبوع */
+const STALE_DAYS = 7
+const IN_PROGRESS = ['contacted', 'meeting', 'agreed', 'invited', 'review']
+
 /**
- * «من نتّصل بهم» (البروسبكسيون) — قائمة عمل للفريق، مبوّبة كما طلب صاحب المشروع (20/11/2026): الشركات
- * وحدها، المعماريون وحدهم، المعماريون الداخليون وحدهم، مهندسو الهندسة المدنية وحدهم، والطوبوغرافيون
- * وحدهم. للفريق وحده: لا شيء من هذه الصفحة يُنشر، ولا يُسمّى أحدٌ «شريكاً» قبل أن يسجّل.
+ * الـCRM متاع الشركاء (خطّة الشركاء، 25/11/2026): كلّ جهة بمرحلتها، مسؤولها وخطوتها الجاية، مبوّبة كما طلب صاحب
+ * المشروع (20/11/2026): الشركات، المعماريون، المعماريون الداخليون، مهندسو الهندسة المدنية، والطوبوغرافيون. فوقها أرقام
+ * الأسبوع: «قدّاش اتصلنا، قدّاش فعّلنا، وين وقفوا الباقي». للفريق وحده: لا شيء من هذه الصفحة يُنشر، ولا يُسمّى أحدٌ
+ * «شريكاً» قبل أن يسجّل.
  */
 export default async function ProspectsPage({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ ok?: string; err?: string; groupe?: string; statut?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; groupe?: string; statut?: string; moi?: string; retard?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -43,19 +52,46 @@ export default async function ProspectsPage({
   const canManage = session.permissions.has('suppliers.followup')
   const group = sp.groupe && isProspectGroup(sp.groupe) ? sp.groupe : 'societes'
   const status = sp.statut && isProspectStatus(sp.statut) ? sp.statut : undefined
-  const everyone = await getProspects()
+  const mine = sp.moi === '1'
+  const late = sp.retard === '1'
+  const today = tunisToday()
+  const since = weekStart(today)
+  const staleBefore = new Date(Date.now() - STALE_DAYS * 86400000).toISOString()
+
+  const [everyone, owners, governorates, week] = await Promise.all([getProspects(), getProspectOwners(), getGovernorates(), getWeekActivity(since)])
+  const ownerName = new Map(owners.map((o) => [o.id, o.full_name]))
+
+  // أرقام الكلّ (كلّ الأبواب): المسار والأسبوع
+  const stageCounts: Record<string, number> = {}
+  for (const x of everyone) stageCounts[x.status] = (stageCounts[x.status] ?? 0) + 1
+  const overdue = everyone.filter((x) => isOverdue(x, today)).length
+  const stale = everyone.filter((x) => IN_PROGRESS.includes(x.status) && (!x.last_contact_at || x.last_contact_at < staleBefore)).length
+
   const groupCounts: Record<string, number> = {}
   for (const x of everyone) groupCounts[prospectGroup(x.trade)] = (groupCounts[prospectGroup(x.trade)] ?? 0) + 1
-  const inGroup = everyone.filter((x) => prospectGroup(x.trade) === group)
+  const inGroup = everyone.filter((x) => prospectGroup(x.trade) === group && (!mine || x.owner_id === session.userId) && (!late || isOverdue(x, today)))
   const counts: Record<string, number> = {}
   for (const x of inGroup) counts[x.status] = (counts[x.status] ?? 0) + 1
   const prospects = status ? inGroup.filter((x) => x.status === status) : inGroup
+
   const path = `/${locale}/admin/prospection`
-  const groupPath = `${path}?groupe=${group}`
-  const here = status ? `${groupPath}&statut=${status}` : groupPath
-  const tone = { new: 'gold', contacted: 'blue', interested: 'amber', refused: 'gray', signed: 'green' } as const
+  const query = (over: Record<string, string | undefined>) => {
+    const q = new URLSearchParams()
+    const all = { groupe: group, statut: status, moi: mine ? '1' : undefined, retard: late ? '1' : undefined, ...over }
+    for (const [k, v] of Object.entries(all)) if (v) q.set(k, v)
+    return `${path}?${q.toString()}`
+  }
   const tradeName = (code: string | null) => (code && isTrade(code) ? t.partners.trades[code] : code && isProspectExtraTrade(code) ? p.extraTrades[code] : p.noTrade)
   const count = (n: number) => <span className="num ms-1 opacity-75">{formatQuantity(n)}</span>
+  const chip = (on: boolean) => `rounded-full px-3 py-1 ${on ? 'bg-brand-soft font-semibold text-brand' : 'text-ink-soft hover:bg-surface-2'}`
+
+  const weekTiles: { id: string; label: string; value: number; tone?: string }[] = [
+    { id: 'week-contacts', label: p.week.contacts, value: week.contacts },
+    { id: 'week-reached', label: p.week.reached, value: week.reached },
+    { id: 'week-activated', label: p.week.activated, value: week.entered.active ?? 0, tone: 'text-ok' },
+    { id: 'week-overdue', label: p.week.overdue, value: overdue, tone: overdue > 0 ? 'text-bad' : undefined },
+    { id: 'week-stale', label: p.week.stale, value: stale, tone: stale > 0 ? 'text-warn' : undefined },
+  ]
 
   return (
     <>
@@ -73,22 +109,56 @@ export default async function ProspectsPage({
         <Banner tone="warn">{p.notPartners}</Banner>
       </div>
 
+      {/* ── الأسبوع والمسار (الأبواب الكلّ) ── */}
+      <section id="prospect-week" className="mb-5 grid gap-3">
+        <h2 className="text-sm font-semibold text-ink-soft">
+          {p.week.title} <span className="num text-xs font-normal text-muted">{formatDate(since)}</span>
+        </h2>
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+          {weekTiles.map((w) => (
+            <li key={w.id} id={w.id} className="rounded-xl border border-line bg-surface px-3 py-2">
+              <p className={`num display text-2xl font-bold ${w.tone ?? 'text-brand'}`}>{formatQuantity(w.value)}</p>
+              <p className="text-xs text-muted">{w.label}</p>
+            </li>
+          ))}
+        </ul>
+        <ol id="prospect-pipeline" aria-label={p.pipelineLabel} className="flex flex-wrap gap-1.5 text-xs">
+          {[...PIPELINE, ...ENDINGS].map((s) => (
+            <li key={s}>
+              <Pill tone={STAGE_TONE[s]}>
+                {p.statuses[s]}
+                {count(stageCounts[s] ?? 0)}
+              </Pill>
+            </li>
+          ))}
+        </ol>
+      </section>
+
       <nav id="prospect-groups" aria-label={p.groupsLabel} className="mb-3 flex flex-wrap gap-2">
         {PROSPECT_GROUPS.map((g) => (
-          <Link key={g} href={`${path}?groupe=${g}`} aria-current={g === group ? 'page' : undefined} className={`${g === group ? btnPrimary : btnGhost} ${btnSmall}`}>
+          <Link key={g} href={query({ groupe: g, statut: undefined })} aria-current={g === group ? 'page' : undefined} className={`${g === group ? btnPrimary : btnGhost} ${btnSmall}`}>
             {p.groups[g]}
             {count(groupCounts[g] ?? 0)}
           </Link>
         ))}
       </nav>
 
+      <nav id="prospect-filters" className="mb-2 flex flex-wrap gap-1.5 text-sm">
+        <Link href={query({ moi: mine ? undefined : '1' })} aria-pressed={mine} className={chip(mine)}>
+          {p.mine}
+        </Link>
+        <Link href={query({ retard: late ? undefined : '1' })} aria-pressed={late} className={chip(late)}>
+          {p.overdueOnly}
+        </Link>
+      </nav>
+
       <nav id="prospect-statuses" aria-label={t.common.status} className="mb-4 flex flex-wrap gap-1.5 border-t border-line pt-3 text-sm">
-        <Link href={groupPath} className={`rounded-full px-3 py-1 ${status ? 'text-ink-soft hover:bg-surface-2' : 'bg-brand-soft font-semibold text-brand'}`}>
+        <Link href={query({ statut: undefined })} className={chip(!status)}>
           {p.allStatuses}
           {count(inGroup.length)}
         </Link>
-        {PROSPECT_STATUSES.map((s) => (
-          <Link key={s} href={`${groupPath}&statut=${s}`} className={`rounded-full px-3 py-1 ${s === status ? 'bg-brand-soft font-semibold text-brand' : 'text-ink-soft hover:bg-surface-2'}`}>
+        {[...PIPELINE, ...ENDINGS].map((s) => (
+          <Link key={s} href={query({ statut: s })} className={chip(s === status)}>
             {p.statuses[s]}
             {count(counts[s] ?? 0)}
           </Link>
@@ -100,119 +170,52 @@ export default async function ProspectsPage({
           <Empty>{p.empty}</Empty>
         </Card>
       ) : (
-        <ul id="prospects" className="grid gap-4">
+        <ul id="prospects" className="grid gap-3">
           {prospects.map((x) => {
             const state = isProspectStatus(x.status) ? x.status : 'new'
+            const lateStep = isOverdue(x, today)
+            const gov = governorates.find((g) => g.code === x.governorate_code)
             return (
               <li key={x.id} className="rounded-xl border border-line bg-surface p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="display text-lg font-bold text-brand">
-                      <bdi>{x.company_name}</bdi> <span className="num text-xs font-normal text-muted">{ltr(x.ref)}</span>
+                      <Link href={`${path}/${x.ref}`} className="hover:underline">
+                        <bdi>{x.company_name}</bdi>
+                      </Link>{' '}
+                      <span className="num text-xs font-normal text-muted">{ltr(x.ref)}</span>
                     </p>
-                    <p className="mt-0.5 text-sm font-semibold text-ink">{tradeName(x.trade)}</p>
+                    <p className="mt-0.5 text-sm font-semibold text-ink">
+                      {tradeName(x.trade)}
+                      {gov && <span className="font-normal text-muted"> · {nameOf(locale, gov)}</span>}
+                    </p>
                   </div>
                   <div className="text-end">
-                    <Pill tone={tone[state]}>{p.statuses[state]}</Pill>
-                    <p className="mt-1 text-xs text-muted">
-                      {p.updated} <span className="num">{formatDate(x.updated_at)}</span>
-                    </p>
+                    <Pill tone={STAGE_TONE[state]}>{p.statuses[state]}</Pill>
+                    <p className="mt-1 text-xs text-muted">{x.owner_id ? (ownerName.get(x.owner_id) ?? p.noOwner) : p.noOwner}</p>
                   </div>
                 </div>
-
-                <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-                  {x.speciality && (
-                    <div className="sm:col-span-2">
-                      <dt className="text-xs text-muted">{p.speciality}</dt>
-                      <dd dir="auto" className="text-ink">{x.speciality}</dd>
-                    </div>
-                  )}
-                  {x.address && (
-                    <div>
-                      <dt className="text-xs text-muted">{p.address}</dt>
-                      <dd dir="auto" className="text-ink">{x.address}</dd>
-                    </div>
-                  )}
+                <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-3">
                   <div>
-                    <dt className="text-xs text-muted">{p.website}</dt>
-                    {x.website ? (
-                      <dd dir="ltr" className="text-ink" title={p.websiteHint}>
-                        {x.website}
-                      </dd>
-                    ) : (
-                      <dd className="text-faint">—</dd>
-                    )}
+                    <dt className="text-xs text-muted">{p.nextStep}</dt>
+                    <dd className={lateStep ? 'font-semibold text-bad' : 'text-ink'}>
+                      {x.next_step ?? (x.next_step_on ? '—' : p.noNextStep)} {x.next_step_on && <span className="num">{formatDate(x.next_step_on)}</span>}
+                    </dd>
                   </div>
-                  {x.source_contact && (
-                    <div className="sm:col-span-2">
-                      <dt className="text-xs text-muted" title={p.sourceContactHint}>
-                        {p.sourceContact}
-                      </dt>
-                      <dd dir="ltr" className="text-start text-ink">
-                        {contactSegments(x.source_contact).map((s, i) =>
-                          s.tel ? (
-                            <a key={i} href={`tel:${s.tel}`} className="num font-semibold whitespace-nowrap text-brand underline underline-offset-4">
-                              {s.text}
-                            </a>
-                          ) : (
-                            <span key={i}>{s.text}</span>
-                          )
-                        )}
-                      </dd>
-                    </div>
-                  )}
-                  {x.market_note && (
-                    <div className="sm:col-span-2">
-                      <dt className="text-xs text-muted">{p.marketNote}</dt>
-                      <dd dir="auto" className="text-ink-soft">{x.market_note}</dd>
-                    </div>
-                  )}
-                  {x.source && (
-                    <div className="sm:col-span-2">
-                      <dt className="text-xs text-muted">{p.source}</dt>
-                      <dd dir="auto" className="text-xs text-ink-soft">{x.source}</dd>
-                    </div>
-                  )}
+                  <div>
+                    <dt className="text-xs text-muted">{p.lastContact}</dt>
+                    <dd className="num text-ink">{x.last_contact_at ? formatDate(x.last_contact_at) : p.never}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted">{p.phone}</dt>
+                    <dd className="num text-ink">{x.phone ? ltr(phoneLabel(x.phone)) : '—'}</dd>
+                  </div>
                 </dl>
-
-                {canManage ? (
-                  <form action={setProspectStatusAction} className="mt-3 grid gap-2 border-t border-line pt-3 @lg:grid-cols-[10rem_1fr_auto_auto] sm:items-end">
-                    <input type="hidden" name="locale" value={locale} />
-                    <input type="hidden" name="id" value={x.id} />
-                    <input type="hidden" name="back" value={here} />
-                    <Field label={p.phone}>
-                      <input
-                        name="phone"
-                        inputMode="tel"
-                        dir="ltr"
-                        defaultValue={x.phone ?? ''}
-                        placeholder={x.phone ? undefined : p.phoneNone}
-                        title={p.phoneMissing}
-                        className={`${inputCls} num`}
-                      />
-                    </Field>
-                    <Field label={p.note}>
-                      <input name="note" maxLength={PROSPECT_LIMITS.note} defaultValue={x.note ?? ''} className={inputCls} />
-                    </Field>
-                    <Field label={t.common.status}>
-                      <select name="status" defaultValue={state} className={`${inputCls} w-auto`}>
-                        {PROSPECT_STATUSES.map((s) => (
-                          <option key={s} value={s}>
-                            {p.statuses[s]}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
-                    <button type="submit" className={`${btnPrimary} ${btnSmall} min-h-10`}>
-                      {p.save}
-                    </button>
-                  </form>
-                ) : (
-                  <div className="mt-3 border-t border-line pt-3 text-sm">
-                    {x.phone && <p className="num font-semibold text-ink">{ltr(phoneLabel(x.phone))}</p>}
-                    {x.note && <p className="text-ink-soft">{x.note}</p>}
-                  </div>
-                )}
+                <div className="mt-3 border-t border-line pt-3">
+                  <Link href={`${path}/${x.ref}`} className={`${btnGhost} ${btnSmall}`}>
+                    {p.open}
+                  </Link>
+                </div>
               </li>
             )
           })}
@@ -222,49 +225,31 @@ export default async function ProspectsPage({
       {canManage && (
         <section id="new-prospect" className="mt-6">
           <Card title={p.addTitle} hint={p.addHint}>
-            <form action={addProspectAction} className="grid gap-3 sm:grid-cols-2">
-              <input type="hidden" name="locale" value={locale} />
-              <Field label={p.name}>
-                <input name="company_name" required minLength={2} maxLength={PROSPECT_LIMITS.name} className={inputCls} />
-              </Field>
-              <Field label={p.trade} optional={t.common.optional}>
-                <select name="trade" defaultValue={GROUP_TRADE[group]} className={inputCls}>
-                  <option value="">—</option>
-                  {TRADES.map((code) => (
-                    <option key={code} value={code}>
-                      {t.partners.trades[code]}
-                    </option>
-                  ))}
-                  {PROSPECT_EXTRA_TRADES.map((code) => (
-                    <option key={code} value={code}>
-                      {p.extraTrades[code]}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label={p.phone} optional={t.common.optional}>
-                <input name="phone" inputMode="tel" dir="ltr" className={`${inputCls} num`} />
-              </Field>
-              <Field label={p.website} optional={t.common.optional}>
-                <input name="website" dir="ltr" maxLength={PROSPECT_LIMITS.website} className={inputCls} />
-              </Field>
-              <Field label={p.speciality} optional={t.common.optional}>
-                <input name="speciality" dir="auto" maxLength={PROSPECT_LIMITS.speciality} className={inputCls} />
-              </Field>
-              <Field label={p.address} optional={t.common.optional}>
-                <input name="address" dir="auto" maxLength={PROSPECT_LIMITS.address} className={inputCls} />
-              </Field>
-              <div className="sm:col-span-2">
-                <Field label={p.note} optional={t.common.optional}>
-                  <input name="note" maxLength={PROSPECT_LIMITS.note} className={inputCls} />
-                </Field>
-              </div>
-              <div className="sm:col-span-2">
-                <button type="submit" className={btnPrimary}>
-                  {p.add}
-                </button>
-              </div>
-            </form>
+            <AddProspectForm
+              locale={locale}
+              defaultTrade={GROUP_TRADE[group]}
+              trades={[...TRADES.map((code) => ({ code, name: t.partners.trades[code] })), ...PROSPECT_EXTRA_TRADES.map((code) => ({ code, name: p.extraTrades[code] }))]}
+              governorates={governorates.map((g) => ({ code: g.code, name: nameOf(locale, g) }))}
+              w={{
+                name: p.name,
+                trade: p.trade,
+                phone: p.phone,
+                email: p.card.email,
+                contactName: p.card.contactName,
+                governorate: p.card.governorate,
+                source: p.source,
+                speciality: p.speciality,
+                note: p.note,
+                optional: t.common.optional,
+                add: p.add,
+                dupTitle: p.duplicates.title,
+                dupHint: p.duplicates.hint,
+                dupProspect: p.duplicates.prospect,
+                dupPartner: p.duplicates.partner,
+                dupConfirm: p.duplicates.confirm,
+              }}
+              errors={t.err}
+            />
           </Card>
         </section>
       )}

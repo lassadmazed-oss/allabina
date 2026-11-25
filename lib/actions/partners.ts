@@ -15,6 +15,7 @@ import { takeFormSlot } from '@/lib/form-limits'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getPackSettings, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
 import { LOAN_YEARS, cleanSpecialties, isPeriod, isTrade, leadKindOf, packCodeOf, packFits, packPeriods, photoAllowance, refFromSlug, renewalOf, tradeForKind, tradeLocked } from '@/lib/partners'
+import { AVAILABILITY, MISSION_TYPES } from '@/lib/prospects'
 import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX, HOURS_MAX, TAGLINE_MAX, cleanLine, cleanMapsUrl, cleanTags } from '@/lib/partner-profile'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
@@ -546,6 +547,17 @@ export async function savePartnerProfileAction(form: FormData): Promise<void> {
       specialties: cleanSpecialties(form.getAll('specialties').map((v) => String(v))),
       experience_years: years,
       order_number: opt(form, 'order_number')?.slice(0, 40) ?? null,
+    }
+  }
+
+  // مناطق التدخّل وطريقة استقبال مهام اللَّبنة: للمعماري وللمعماري الداخلي (خطّة الشركاء، 25/11/2026)
+  if (trade === 'architecte' || trade === 'architecteinterieur') {
+    const availability = str(form, 'availability')
+    craft = {
+      ...craft,
+      zones: [...new Set(form.getAll('zones').map(String).filter((v) => /^\d{2}$/.test(v)))].slice(0, 24),
+      mission_types: MISSION_TYPES.filter((m) => form.getAll('mission_types').map(String).includes(m)),
+      availability: (AVAILABILITY as readonly string[]).includes(availability) ? availability : null,
     }
   }
 

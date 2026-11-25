@@ -1,0 +1,476 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { addProspectContactAction, linkProspectPartnerAction, saveProspectCardAction, setProspectStageAction } from '@/lib/actions/prospects'
+import { requireStaff } from '@/lib/auth'
+import { formatDate, formatQuantity, ltr } from '@/lib/format'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { TRADES, isTrade, phoneLabel } from '@/lib/partners'
+import { getDuplicateCandidates, getLinkedPartner, getProspectByRef, getProspectContacts, getProspectOwners } from '@/lib/prospect-queries'
+import {
+  CONTACT_KINDS,
+  CONTACT_OUTCOMES,
+  ENDINGS,
+  MAX_ATTEMPTS,
+  PIPELINE,
+  PROSPECT_EXTRA_TRADES,
+  PROSPECT_LIMITS,
+  STAGE_TONE,
+  activationOf,
+  contactSegments,
+  findDuplicates,
+  isActivated,
+  isOverdue,
+  isProspectExtraTrade,
+  isProspectStatus,
+} from '@/lib/prospects'
+import { getGovernorates } from '@/lib/queries'
+import { tunisToday } from '@/lib/sites'
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; ref: string }> }) {
+  const { locale, ref } = await params
+  return { title: `${getDict(toLocale(locale)).prospects.card.title} · ${ref}` }
+}
+
+/**
+ * بطاقة الشريك (خطّة الشركاء، 25/11/2026): «اسم الشركة أو المكتب، جهة الاتصال المهنية، الولاية والتغطية، الأصناف
+ * أو الاختصاصات، المصدر، المسؤول، آخر تواصل، والخطوة الجاية بتاريخ». تحتها المرحلة، سجلّ الاتصال، والتفعيل.
+ * للفريق وحده.
+ */
+export default async function ProspectCardPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string; ref: string }>
+  searchParams: Promise<{ ok?: string; err?: string }>
+}) {
+  const { locale: raw, ref } = await params
+  const locale = toLocale(raw)
+  const sp = await searchParams
+  const t = getDict(locale)
+  const p = t.prospects
+  const session = await requireStaff(locale, 'suppliers.read')
+  const canManage = session.permissions.has('suppliers.followup')
+  const prospect = await getProspectByRef(decodeURIComponent(ref))
+  if (!prospect) notFound()
+
+  const [contacts, owners, governorates, candidates, partner] = await Promise.all([
+    getProspectContacts(prospect.id),
+    getProspectOwners(),
+    getGovernorates(),
+    getDuplicateCandidates(),
+    prospect.supplier_id ? getLinkedPartner(prospect.supplier_id) : Promise.resolve(null),
+  ])
+  const today = tunisToday()
+  const stage = isProspectStatus(prospect.status) ? prospect.status : 'new'
+  const items = partner ? activationOf(partner) : []
+  const activated = isActivated(items)
+  const duplicates = findDuplicates({ name: prospect.company_name, phone: prospect.phone, email: prospect.email }, candidates, prospect.id).filter(
+    (d) => d.id !== prospect.supplier_id
+  )
+  const owner = owners.find((o) => o.id === prospect.owner_id)
+  const govName = (code: string | null) => governorates.find((g) => g.code === code) ?? null
+  const tradeName = (code: string | null) => (code && isTrade(code) ? t.partners.trades[code] : code && isProspectExtraTrade(code) ? p.extraTrades[code] : p.noTrade)
+  // محاولات بلا جواب من آخر مرّة جاوب فيها
+  let attempts = 0
+  for (const c of contacts) {
+    if (c.kind === 'stage') continue
+    if (c.outcome === 'reached') break
+    if (c.outcome === 'no_answer') attempts++
+  }
+  const list = `/${locale}/admin/prospection`
+
+  return (
+    <>
+      <PageHeader
+        title={prospect.company_name}
+        lede={`${ltr(prospect.ref)} · ${tradeName(prospect.trade)}`}
+        action={
+          <Link href={list} className={btnGhost}>
+            {p.title}
+          </Link>
+        }
+      />
+      <Flash ok={sp.ok} err={sp.err} t={t} />
+
+      <div id="prospect-summary" className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+        <Pill tone={STAGE_TONE[stage]}>{p.statuses[stage]}</Pill>
+        <span className="text-muted">
+          {p.stage.since} <span className="num">{formatDate(prospect.stage_changed_at)}</span>
+        </span>
+        <span className="text-muted">·</span>
+        <span>
+          {p.owner}: <strong>{owner?.full_name ?? p.noOwner}</strong>
+        </span>
+        <span className="text-muted">·</span>
+        <span>
+          {p.lastContact}: <strong className="num">{prospect.last_contact_at ? formatDate(prospect.last_contact_at) : p.never}</strong>
+        </span>
+        {prospect.next_step_on && (
+          <>
+            <span className="text-muted">·</span>
+            <span className={isOverdue(prospect, today) ? 'font-semibold text-bad' : ''}>
+              {p.nextStep}: {prospect.next_step ?? '—'} <span className="num">{formatDate(prospect.next_step_on)}</span>
+            </span>
+          </>
+        )}
+      </div>
+
+      {duplicates.length > 0 && (
+        <div id="prospect-duplicates" className="mb-4">
+          <div role="status" className="rounded-lg border border-warn/25 bg-warn-soft px-4 py-2.5 text-sm font-medium text-warn">
+            <p className="font-semibold">{p.duplicates.title}</p>
+            <ul className="mt-1 grid gap-0.5 text-sm">
+              {duplicates.map((d) => (
+                <li key={d.id}>
+                  {d.kind === 'prospect' ? (
+                    <Link href={`${list}/${d.ref}`} className="underline underline-offset-4">
+                      {d.name}
+                    </Link>
+                  ) : (
+                    <Link href={`/${locale}/admin/fournisseurs/${d.id}`} className="underline underline-offset-4">
+                      {d.name}
+                    </Link>
+                  )}{' '}
+                  <span className="num text-xs">{ltr(d.ref)}</span> · {d.kind === 'prospect' ? p.duplicates.prospect : p.duplicates.partner}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2 lg:items-start">
+        <div className="grid gap-5">
+          {/* ── المرحلة والخطوة الجاية ── */}
+          <section id="stage">
+            <Card title={p.stage.title} hint={stage === 'active' || activated ? undefined : p.stage.activeHint}>
+              {canManage ? (
+                <form action={setProspectStageAction} className="grid gap-3 sm:grid-cols-2">
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="id" value={prospect.id} />
+                  <div className="sm:col-span-2">
+                    <Field label={t.common.status}>
+                      <select id="prospect-stage" name="status" defaultValue={stage} className={inputCls}>
+                        <optgroup label={p.pipelineLabel}>
+                          {PIPELINE.map((s) => (
+                            <option key={s} value={s}>
+                              {p.statuses[s]}
+                            </option>
+                          ))}
+                        </optgroup>
+                        <optgroup label={p.endingsLabel}>
+                          {ENDINGS.map((s) => (
+                            <option key={s} value={s}>
+                              {p.statuses[s]}
+                            </option>
+                          ))}
+                        </optgroup>
+                      </select>
+                    </Field>
+                  </div>
+                  <Field label={p.nextStep} optional={t.common.optional}>
+                    <input name="next_step" maxLength={200} defaultValue={prospect.next_step ?? ''} className={inputCls} />
+                  </Field>
+                  <Field label={p.nextStepOn} optional={t.common.optional}>
+                    <input name="next_step_on" type="date" dir="ltr" defaultValue={prospect.next_step_on ?? ''} className={inputCls} />
+                  </Field>
+                  <Field label={p.stage.postponedUntil} hint={p.statuses.postponed}>
+                    <input name="postponed_until" type="date" dir="ltr" min={today} defaultValue={prospect.postponed_until ?? ''} className={inputCls} />
+                  </Field>
+                  <Field label={p.stage.refusalReason} hint={p.statuses.refused}>
+                    <input name="refusal_reason" maxLength={300} defaultValue={prospect.refusal_reason ?? ''} className={inputCls} />
+                  </Field>
+                  <div className="sm:col-span-2">
+                    <button type="submit" className={btnPrimary}>
+                      {p.stage.save}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <p className="text-sm">
+                  {prospect.next_step ?? p.noNextStep} {prospect.next_step_on && <span className="num">{formatDate(prospect.next_step_on)}</span>}
+                </p>
+              )}
+              {stage === 'postponed' && prospect.postponed_until && (
+                <p className="mt-2 text-sm text-ink-soft">
+                  {p.stage.postponedUntil} <span className="num">{formatDate(prospect.postponed_until)}</span>
+                </p>
+              )}
+              {stage === 'refused' && prospect.refusal_reason && <p className="mt-2 text-sm text-ink-soft">{prospect.refusal_reason}</p>}
+            </Card>
+          </section>
+
+          {/* ── سجلّ الاتصال ── */}
+          <section id="contacts">
+            <Card title={p.contacts.title} hint={p.contacts.nextHint}>
+              {attempts > 0 && (
+                <p id="prospect-attempts" className={`mb-3 text-sm ${attempts >= MAX_ATTEMPTS ? 'font-semibold text-bad' : 'text-ink-soft'}`}>
+                  <span className="num">{formatQuantity(attempts)}</span> {p.contacts.attempts}
+                  {attempts >= MAX_ATTEMPTS && <> — {p.contacts.attemptsDone}</>}
+                </p>
+              )}
+              {canManage && (
+                <form action={addProspectContactAction} className="mb-4 grid gap-3 border-b border-line pb-4 sm:grid-cols-2">
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="id" value={prospect.id} />
+                  <Field label={p.contacts.kind}>
+                    <select name="kind" defaultValue="call" className={inputCls}>
+                      {CONTACT_KINDS.map((k) => (
+                        <option key={k} value={k}>
+                          {p.contacts.kinds[k]}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <fieldset>
+                    <legend className="mb-1 block text-xs font-semibold text-ink-soft">{p.contacts.outcome}</legend>
+                    <div className="flex flex-wrap gap-3 pt-2 text-sm">
+                      {CONTACT_OUTCOMES.map((o, i) => (
+                        <label key={o} className="flex items-center gap-1.5">
+                          <input type="radio" name="outcome" value={o} defaultChecked={i === 0} className="accent-brand" />
+                          {p.contacts.outcomes[o]}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <div className="sm:col-span-2">
+                    <Field label={p.contacts.note} optional={t.common.optional}>
+                      <input name="note" maxLength={500} className={inputCls} />
+                    </Field>
+                  </div>
+                  <Field label={p.nextStep} optional={t.common.optional}>
+                    <input name="next_step" maxLength={200} className={inputCls} />
+                  </Field>
+                  <Field label={p.nextStepOn} optional={t.common.optional}>
+                    <input name="next_step_on" type="date" dir="ltr" min={today} className={inputCls} />
+                  </Field>
+                  <div className="sm:col-span-2">
+                    <button type="submit" className={btnPrimary}>
+                      {p.contacts.add}
+                    </button>
+                  </div>
+                </form>
+              )}
+              {contacts.length === 0 ? (
+                <Empty>{p.contacts.empty}</Empty>
+              ) : (
+                <ol id="prospect-contacts" className="grid gap-2 text-sm">
+                  {contacts.map((c) => (
+                    <li key={c.id} className="rounded-lg border border-line px-3 py-2">
+                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <strong>{c.kind in p.contacts.kinds ? p.contacts.kinds[c.kind as keyof typeof p.contacts.kinds] : c.kind}</strong>
+                        {c.kind === 'stage' && c.stage_to && isProspectStatus(c.stage_to) ? (
+                          <>
+                            {c.stage_from && isProspectStatus(c.stage_from) ? p.statuses[c.stage_from] : ''} ← <Pill tone={STAGE_TONE[c.stage_to]}>{p.statuses[c.stage_to]}</Pill>
+                          </>
+                        ) : (
+                          c.outcome && <Pill tone={c.outcome === 'reached' ? 'green' : 'gray'}>{p.contacts.outcomes[c.outcome as 'reached' | 'no_answer']}</Pill>
+                        )}
+                        <span className="ms-auto text-xs text-muted">
+                          <span className="num">{formatDate(c.created_at)}</span>
+                          {c.author && <> · {c.author}</>}
+                        </span>
+                      </p>
+                      {c.note && <p className="mt-1 text-ink-soft">{c.note}</p>}
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </Card>
+          </section>
+        </div>
+
+        <div className="grid gap-5">
+          {/* ── التفعيل ── */}
+          <section id="activation">
+            <Card title={p.activation.title} hint={p.activation.hint}>
+              {partner ? (
+                <>
+                  <p className="mb-3 text-sm">
+                    <Link href={`/${locale}/admin/fournisseurs/${partner.id}`} className="font-semibold text-brand underline underline-offset-4">
+                      {partner.company_name}
+                    </Link>{' '}
+                    <span className="num text-xs text-muted">{ltr(partner.ref)}</span>
+                  </p>
+                  <ul id="activation-items" className="grid gap-1.5 text-sm">
+                    {items.map((i) => (
+                      <li key={i.key} className="flex items-start gap-2" data-ok={i.ok ? 'yes' : 'no'}>
+                        <span aria-hidden className={`mt-0.5 inline-grid size-5 shrink-0 place-items-center rounded-full text-xs font-bold ${i.ok ? 'bg-ok-soft text-ok' : 'bg-bad-soft text-bad'}`}>
+                          {i.ok ? '✓' : '✗'}
+                        </span>
+                        <span>
+                          {p.activation.items[i.key]}
+                          {i.key === 'products' && (
+                            <span className="ms-1 text-xs text-muted">
+                              (<span className="num">{formatQuantity(partner.published_products)}</span> {p.activation.products})
+                            </span>
+                          )}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  {activated && <p className="mt-3 text-sm font-semibold text-ok">{p.activation.done}</p>}
+                </>
+              ) : (
+                <p className="text-sm text-ink-soft">{p.activation.noPartner}</p>
+              )}
+              {canManage && (
+                <form action={linkProspectPartnerAction} className="mt-4 flex flex-wrap items-end gap-2 border-t border-line pt-4">
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="id" value={prospect.id} />
+                  <Field label={p.activation.partnerRef}>
+                    <input name="partner_ref" dir="ltr" defaultValue={partner?.ref ?? ''} placeholder="FRN-0000" className={`${inputCls} num w-40`} />
+                  </Field>
+                  <button type="submit" className={`${btnGhost} ${btnSmall} min-h-10`}>
+                    {partner ? `${p.activation.link} / ${p.activation.unlink}` : p.activation.link}
+                  </button>
+                </form>
+              )}
+            </Card>
+          </section>
+
+          {/* ── بطاقة الشريك ── */}
+          <section id="card">
+            <Card title={p.card.title}>
+              {canManage ? (
+                <form action={saveProspectCardAction} className="grid gap-3 sm:grid-cols-2">
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="id" value={prospect.id} />
+                  <div className="sm:col-span-2">
+                    <Field label={p.name}>
+                      <input name="company_name" required minLength={2} maxLength={PROSPECT_LIMITS.name} defaultValue={prospect.company_name} className={inputCls} />
+                    </Field>
+                  </div>
+                  <Field label={p.card.contactName} optional={t.common.optional}>
+                    <input name="contact_name" maxLength={120} defaultValue={prospect.contact_name ?? ''} className={inputCls} />
+                  </Field>
+                  <Field label={p.card.contactRole} optional={t.common.optional}>
+                    <input name="contact_role" maxLength={80} defaultValue={prospect.contact_role ?? ''} className={inputCls} />
+                  </Field>
+                  <Field label={p.phone} optional={t.common.optional}>
+                    <input name="phone" inputMode="tel" dir="ltr" defaultValue={prospect.phone ?? ''} className={`${inputCls} num`} />
+                  </Field>
+                  <Field label={p.card.email} optional={t.common.optional}>
+                    <input name="email" type="email" dir="ltr" defaultValue={prospect.email ?? ''} className={inputCls} />
+                  </Field>
+                  <Field label={p.trade} optional={t.common.optional}>
+                    <select name="trade" defaultValue={prospect.trade ?? ''} className={inputCls}>
+                      <option value="">—</option>
+                      {TRADES.map((code) => (
+                        <option key={code} value={code}>
+                          {t.partners.trades[code]}
+                        </option>
+                      ))}
+                      {PROSPECT_EXTRA_TRADES.map((code) => (
+                        <option key={code} value={code}>
+                          {p.extraTrades[code]}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label={p.owner}>
+                    <select name="owner_id" defaultValue={prospect.owner_id ?? ''} className={inputCls}>
+                      <option value="">{p.noOwner}</option>
+                      {owners.map((o) => (
+                        <option key={o.id} value={o.id}>
+                          {o.full_name}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label={p.card.governorate} optional={t.common.optional}>
+                    <select name="governorate" defaultValue={prospect.governorate_code ?? ''} className={inputCls}>
+                      <option value="">—</option>
+                      {governorates.map((g) => (
+                        <option key={g.code} value={g.code}>
+                          {nameOf(locale, g)}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label={p.source} optional={t.common.optional}>
+                    <input name="source" maxLength={160} defaultValue={prospect.source ?? ''} className={inputCls} />
+                  </Field>
+                  <fieldset className="sm:col-span-2">
+                    <legend className="mb-1 block text-xs font-semibold text-ink-soft">{p.card.coverage}</legend>
+                    <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-sm">
+                      {governorates.map((g) => (
+                        <label key={g.code} className="flex items-center gap-1.5">
+                          <input type="checkbox" name="coverage" value={g.code} defaultChecked={prospect.coverage.includes(g.code)} className="accent-brand" />
+                          {nameOf(locale, g)}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <div className="sm:col-span-2">
+                    <Field label={p.speciality} optional={t.common.optional}>
+                      <input name="speciality" maxLength={PROSPECT_LIMITS.speciality} defaultValue={prospect.speciality ?? ''} className={inputCls} />
+                    </Field>
+                  </div>
+                  <Field label={p.address} optional={t.common.optional}>
+                    <input name="address" maxLength={PROSPECT_LIMITS.address} defaultValue={prospect.address ?? ''} className={inputCls} />
+                  </Field>
+                  <Field label={p.website} optional={t.common.optional}>
+                    <input name="website" dir="ltr" maxLength={PROSPECT_LIMITS.website} defaultValue={prospect.website ?? ''} className={inputCls} />
+                  </Field>
+                  <div className="sm:col-span-2">
+                    <Field label={p.note} optional={t.common.optional}>
+                      <input name="note" maxLength={PROSPECT_LIMITS.note} defaultValue={prospect.note ?? ''} className={inputCls} />
+                    </Field>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <button type="submit" className={btnPrimary}>
+                      {p.card.save}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <dl className="grid gap-2 text-sm sm:grid-cols-2">
+                  <div>
+                    <dt className="text-xs text-muted">{p.card.contactName}</dt>
+                    <dd>{prospect.contact_name ?? '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted">{p.phone}</dt>
+                    <dd className="num">{prospect.phone ? ltr(phoneLabel(prospect.phone)) : '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted">{p.card.governorate}</dt>
+                    <dd>{govName(prospect.governorate_code) ? nameOf(locale, govName(prospect.governorate_code)!) : '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted">{p.card.coverage}</dt>
+                    <dd>{prospect.coverage.map((c) => (govName(c) ? nameOf(locale, govName(c)!) : c)).join(' · ') || '—'}</dd>
+                  </div>
+                </dl>
+              )}
+              {prospect.source_contact && (
+                <p className="mt-4 border-t border-line pt-3 text-sm" dir="ltr">
+                  <span className="block text-xs text-muted" dir="auto">
+                    {p.sourceContact}
+                  </span>
+                  {contactSegments(prospect.source_contact).map((s, i) =>
+                    s.tel ? (
+                      <a key={i} href={`tel:${s.tel}`} className="num font-semibold whitespace-nowrap text-brand underline underline-offset-4">
+                        {s.text}
+                      </a>
+                    ) : (
+                      <span key={i}>{s.text}</span>
+                    )
+                  )}
+                </p>
+              )}
+              {prospect.market_note && (
+                <p className="mt-3 text-xs text-ink-soft" dir="auto">
+                  <span className="block text-muted">{p.marketNote}</span>
+                  {prospect.market_note}
+                </p>
+              )}
+            </Card>
+          </section>
+        </div>
+      </div>
+    </>
+  )
+}

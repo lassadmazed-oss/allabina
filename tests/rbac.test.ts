@@ -318,9 +318,12 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       saveBannerSloganAction: 'requireSupplier(locale)',
       decideBannerSloganAction: "requireStaff(locale, 'suppliers.content')",
       setProApplicationStatusAction: "requireStaff(locale, 'suppliers.followup')",
-      // «شركات نتّصل بها» (20/11/2026): قائمة عمل للفريق
-      setProspectStatusAction: "requireStaff(locale, 'suppliers.followup')",
+      // «شركات نتّصل بها» (20/11/2026)، ثمّ الـCRM متاع الشركاء (25/11/2026): البطاقة، المرحلة، الاتصال، الربط
       addProspectAction: "requireStaff(locale, 'suppliers.followup')",
+      saveProspectCardAction: "requireStaff(locale, 'suppliers.followup')",
+      setProspectStageAction: "requireStaff(locale, 'suppliers.followup')",
+      addProspectContactAction: "requireStaff(locale, 'suppliers.followup')",
+      linkProspectPartnerAction: "requireStaff(locale, 'suppliers.followup')",
       // «مخابر ومكاتب مراقبة» (20/11/2026): لمشاريع الشركة
       setProviderStatusAction: "requireStaff(locale, 'projects.providers')",
       addProviderAction: "requireStaff(locale, 'projects.providers')",

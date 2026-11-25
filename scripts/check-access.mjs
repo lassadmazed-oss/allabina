@@ -168,6 +168,8 @@ const PAGES = [
   ['/ar/admin/candidatures', { ...ALL_STAFF, fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
   // «شركات نتّصل بها»: قائمة عمل للفريق وحده، لا تُنشر
   ['/ar/admin/prospection', { ...ALL_STAFF, fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+  // بطاقة الشريك في الـCRM (25/11/2026): أوّل جهة في القائمة
+  ['/ar/admin/prospection/PRS-0001', { ...ALL_STAFF, fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
   // «مخابر ومكاتب مراقبة»: لمشاريع الشركة، للفريق وحده
   ['/ar/admin/prestataires', { ...ALL_STAFF, fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
   // الباكات عمومية؛ «اشتراكي وفواتيري» في فضاء الشريك وحده

@@ -14,6 +14,9 @@ const read = (file: string) => readFileSync(file, 'utf8')
 const SQL = read('supabase/migrations/20261203090000_prospection.sql')
 const PAGE = read('app/[locale]/admin/prospection/page.tsx')
 const ACTIONS = read('lib/actions/prospects.ts')
+// بطاقة الشريك (الـCRM، 25/11/2026): التفاصيل والأرقام المصدرية تبانو فيها
+const CARD = read('app/[locale]/admin/prospection/[ref]/page.tsx')
+const CRM = read('supabase/migrations/20270108120000_crm_partenaires.sql')
 const bodyOf = (source: string, name: string) => {
   const start = source.indexOf(`export async function ${name}(`)
   const next = source.indexOf('\nexport async function ', start + 10)
@@ -50,7 +53,7 @@ describe('شركات نتّصل بها', () => {
     const inserted = rows.map((r) => r[2]).join('\n')
     for (const absent of ['LABINA', 'اللَّبنة', 'SOROUBAT', 'SBF', 'Ben Mohamed', 'SIRP', 'Sotuca', 'GTI']) expect(inserted, absent).not.toContain(absent)
     expect(V4).toContain('where not exists (select 1 from partner_prospects p where lower(p.company_name) = lower(v.company_name))\norder by v.n;')
-    expect(PAGE).toContain('{p.sourceContact}')
+    expect(CARD).toContain('{p.sourceContact}')
   })
 
   it('كلّ رقم تونسي في نصّ المصدر يصير رابط اتّصال، والباقي يبقى كما هو', () => {
@@ -69,14 +72,16 @@ describe('شركات نتّصل بها', () => {
   })
 
   it('الفريق وحده يكتب: من الجلسة، والحالة من القائمة، وكلّ تغيير في سجلّ التدقيق', () => {
-    for (const name of ['setProspectStatusAction', 'addProspectAction']) {
+    for (const name of ['addProspectAction', 'saveProspectCardAction', 'setProspectStageAction', 'addProspectContactAction', 'linkProspectPartnerAction']) {
       const body = bodyOf(ACTIONS, name)
       expect(body, name).toContain("await requireStaff(locale, 'suppliers.followup')")
       expect(body, name).toContain('await audit(actor, ')
       expect(body, name).not.toContain("from('suppliers')")
     }
-    expect(bodyOf(ACTIONS, 'setProspectStatusAction')).toContain('!isProspectStatus(status)')
-    expect(isProspectStatus('signed')).toBe(true)
+    expect(bodyOf(ACTIONS, 'setProspectStageAction')).toContain('!isProspectStatus(stage)')
+    // «سجّل» القديمة ولّات «بيانات قيد المراجعة»: حساب مخلوق ما يتحسبش مفعّل
+    expect(isProspectStatus('signed')).toBe(false)
+    expect(isProspectStatus('review')).toBe(true)
     expect(isProspectStatus('partner')).toBe(false)
   })
 
@@ -107,12 +112,15 @@ describe('شركات نتّصل بها', () => {
     // لا شيء كتبه الفريق يضيع في النقل
     expect(ABWAB).toContain("and (status <> 'new' or phone is not null or email is not null or note is not null or created_by is not null)")
     expect(PAGE).toContain('PROSPECT_GROUPS.map((g) =>')
-    expect(PAGE).toContain('defaultValue={GROUP_TRADE[group]}')
+    expect(PAGE).toContain('defaultTrade={GROUP_TRADE[group]}')
     expect(bodyOf(ACTIONS, 'addProspectAction')).toContain('!isProspectTrade(trade)')
   })
 
   it('كلّ حالة لها اسمها بالعربية والفرنسية، ونفس القائمة في القاعدة', () => {
-    expect(SQL).toContain(`check (status in (${PROSPECT_STATUSES.map((s) => `'${s}'`).join(', ')}))`)
+    expect(SQL).toContain("check (status in ('new', 'contacted', 'interested', 'refused', 'signed'))")
+    // آخر كتابة للقيد: مراحل الـCRM (25/11/2026)
+    const check = CRM.slice(CRM.indexOf('add constraint partner_prospects_status_check'))
+    expect([...check.slice(0, check.indexOf('));')).matchAll(/'([a-z]+)'/g)].map((m) => m[1])).toEqual([...PROSPECT_STATUSES])
     for (const s of PROSPECT_STATUSES) {
       expect(ar.prospects.statuses[s]).toBeTruthy()
       expect(fr.prospects.statuses[s]).toBeTruthy()
@@ -120,7 +128,8 @@ describe('شركات نتّصل بها', () => {
   })
 
   it('النصوص الفرنسية والمواقع تُعرض باتّجاهها: لا رقم ينقلب في السطر العربي', () => {
-    expect(PAGE).toContain('<dd dir="auto" className="text-ink-soft">{x.market_note}</dd>')
-    expect(PAGE).toContain('<dd dir="ltr" className="text-ink" title={p.websiteHint}>')
+    expect(CARD).toContain('<p className="mt-3 text-xs text-ink-soft" dir="auto">')
+    expect(CARD).toContain('<input name="website" dir="ltr"')
+    expect(CARD).toContain('<p className="mt-4 border-t border-line pt-3 text-sm" dir="ltr">')
   })
 })

@@ -8,6 +8,7 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX, HOURS_MAX, TAGLINE_MAX } from '@/lib/partner-profile'
 import { getMyLogo, getPartnerBranches, getPartnerMedia, getRunningPack } from '@/lib/partner-queries'
 import { getGovernorates } from '@/lib/queries'
+import { MISSION_TYPES, AVAILABILITY } from '@/lib/prospects'
 import { SIGNUP_KINDS, SPECIALTIES, SUPPLIER_CATEGORIES, isSupplierCategory, partnerSlug, photoAllowance, signupKindOf, tradeLocked } from '@/lib/partners'
 import { sb } from '@/lib/supabase'
 
@@ -33,7 +34,7 @@ export default async function PartnerVitrinePage({
   const session = await requireSupplier(locale)
 
   const [{ data: supplier }, media, pack, logo] = await Promise.all([
-    sb().from('suppliers').select('ref, company_name, trade, presentation, website, status, specialties, experience_years, order_number, banner_text, banner_status, banner_refuse_reason, tagline, tags, opening_hours, maps_url').eq('id', session.supplierId).maybeSingle(),
+    sb().from('suppliers').select('ref, company_name, trade, presentation, website, status, specialties, experience_years, order_number, banner_text, banner_status, banner_refuse_reason, tagline, tags, opening_hours, maps_url, zones, mission_types, availability').eq('id', session.supplierId).maybeSingle(),
     getPartnerMedia(session.supplierId),
     getRunningPack(session.supplierId),
     getMyLogo(session.supplierId),
@@ -42,6 +43,10 @@ export default async function PartnerVitrinePage({
   const [branches, governorates] = await Promise.all([getPartnerBranches(session.supplierId), getGovernorates()])
   const f = t.fiche
   const isArchitect = supplier?.trade === 'architecte'
+  // مناطق التدخّل وطريقة استقبال المهام: للمعماري وللمعماري الداخلي (خطّة الشركاء، 25/11/2026)
+  const takesMissions = isArchitect || supplier?.trade === 'architecteinterieur'
+  const myZones = new Set((supplier?.zones as string[] | undefined) ?? [])
+  const myMissions = new Set((supplier?.mission_types as string[] | undefined) ?? [])
   const mySpecialties = new Set((supplier?.specialties as string[] | undefined) ?? [])
   const allowed = photoAllowance(pack)
   const sloganStatus = (['none', 'pending', 'published', 'refused'] as const).find((x) => x === supplier?.banner_status) ?? 'none'
@@ -142,6 +147,42 @@ export default async function PartnerVitrinePage({
                   </Field>
                 </div>
               </>
+            )}
+            {takesMissions && (
+              <div id="missions" className="grid scroll-mt-4 gap-3">
+                <fieldset>
+                  <legend className="mb-1 block text-xs font-semibold text-ink-soft">{t.archi.zonesLabel}</legend>
+                  <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-sm">
+                    {governorates.map((g) => (
+                      <label key={g.code} className="flex items-center gap-1.5">
+                        <input type="checkbox" name="zones" value={g.code} defaultChecked={myZones.has(g.code)} className="accent-brand" />
+                        {nameOf(locale, g)}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <fieldset>
+                  <legend className="mb-1 block text-xs font-semibold text-ink-soft">{t.archi.missionsLabel}</legend>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
+                    {MISSION_TYPES.map((m) => (
+                      <label key={m} className="flex items-center gap-1.5">
+                        <input type="checkbox" name="mission_types" value={m} defaultChecked={myMissions.has(m)} className="accent-brand" />
+                        {t.archi.missions[m]}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <Field label={t.archi.availabilityLabel}>
+                  <select id="v-availability" name="availability" defaultValue={(supplier?.availability as string | null) ?? ''} className={inputCls}>
+                    <option value="">—</option>
+                    {AVAILABILITY.map((a) => (
+                      <option key={a} value={a}>
+                        {t.archi.availabilities[a]}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
             )}
             <Field label={p.presentation} hint={p.presentationHint}>
               <textarea id="v-presentation" name="presentation" rows={6} maxLength={1500} defaultValue={supplier?.presentation ?? ''} className={inputCls} />
