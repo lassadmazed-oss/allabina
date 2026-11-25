@@ -83,3 +83,16 @@ export async function videoLinks(paths: string[]): Promise<Map<string, string>> 
   for (const row of (data ?? []) as { path: string | null; signedUrl: string | null }[]) if (row.path && row.signedUrl) out.set(row.path, row.signedUrl)
   return out
 }
+
+/**
+ * روابط تهبيط للمونتاج (25/11/2026): نفس الروابط الموقّعة القصيرة، أمّا الملفّ يتهبّط بدل ما يتفتح — مسؤول النشر
+ * يهبّط الخام باش يركّب الفيديو في برنامجو.
+ */
+export async function videoDownloadLinks(paths: string[]): Promise<Map<string, string>> {
+  const list = [...new Set(paths.filter(isVideoPath))]
+  if (list.length === 0) return new Map()
+  const { data } = await sb().storage.from(VIDEO_BUCKET).createSignedUrls(list, VIDEO_URL_SECONDS, { download: true })
+  const out = new Map<string, string>()
+  for (const row of (data ?? []) as { path: string | null; signedUrl: string | null }[]) if (row.path && row.signedUrl) out.set(row.path, row.signedUrl)
+  return out
+}

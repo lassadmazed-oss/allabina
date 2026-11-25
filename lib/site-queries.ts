@@ -365,9 +365,15 @@ export type Media = {
   in_story: boolean
   uploaded_by: string | null
   uploader: string | null
+  created_at: string
+  /** نحّاه مسؤول النشر (25/11/2026): متخبّي، ما يدخلش القصّة، وما يتفسخش */
+  discarded_at: string | null
+  /** الفيديو النهائي بعد المونتاج */
+  is_final: boolean
 }
 
-const MEDIA_COLUMNS = 'id, project_id, report_id, phase_code, kind, video_url, storage_path, speaker, rating, caption, taken_on, in_story, uploaded_by, created_at, users!site_media_uploaded_by_fkey(full_name)'
+const MEDIA_COLUMNS =
+  'id, project_id, report_id, phase_code, kind, video_url, storage_path, speaker, rating, caption, taken_on, in_story, uploaded_by, created_at, discarded_at, is_final, users!site_media_uploaded_by_fkey(full_name)'
 type MediaJoin = Omit<Media, 'uploader'> & { users: { full_name: string } | null }
 const toMedia = (m: MediaJoin): Media => ({
   id: m.id,
@@ -384,6 +390,9 @@ const toMedia = (m: MediaJoin): Media => ({
   in_story: m.in_story,
   uploaded_by: m.uploaded_by,
   uploader: m.users?.full_name ?? null,
+  created_at: m.created_at,
+  discarded_at: m.discarded_at ?? null,
+  is_final: m.is_final === true,
 })
 
 /** فيديو مرفوع = ملفّ (موش رابط يوتيوب/فيسبوك) */

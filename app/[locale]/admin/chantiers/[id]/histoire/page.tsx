@@ -23,7 +23,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * لا اسم حريف ولا عنوان ولا مبلغ يخرج للعموم: الصفحة العمومية تقرأ هذا الجدول وصوره المختارة.
  *
  * القصّة مهمّة وحدها (25/11/2026): يدخلها من كُلّف بها ولو لم يكن في فريق أشغال الحضيرة، ومن يحضّر القصص
- * في حضيرة يدخلها، ومن ينشر، ومن يكلّف. من لا يحضّر يرى ولا يبدّل.
+ * في حضيرة يدخلها، ومن يكلّف. المونتاج والنشر (25/11/2026): اللي يصوّر يبعث للخام برك؛ مسؤول النشر والمونتاج
+ * (media.publish) وحدو يختار، يكتب العنوان، وينشر.
  */
 export default async function SiteStoryPage({
   params,
@@ -56,9 +57,8 @@ export default async function SiteStoryPage({
   const links = await videoLinks(media.filter(isVideoFile).map((m) => m.storage_path as string))
 
   const published = story?.status === 'published'
-  const locked = published && !access.validator
-  // من لا يحضّر (ينشر أو يكلّف فقط) يرى ولا يبدّل
-  const closed = locked || !access.prepare
+  // الاختيار والكتابة والنشر لمسؤول النشر وحدو؛ غيرو يشوف ويبعث للخام
+  const closed = !access.publisher
   const chosen = media.filter((m) => m.in_story)
   const chosenPhotos = chosen.filter((m) => m.kind === 'photo')
   const ready = storyReady(story, chosenPhotos.length)
@@ -83,9 +83,15 @@ export default async function SiteStoryPage({
         title={t.chantier.storyTitle}
         lede={`${project.name} · ${project.ref}`}
         action={
-          <Link href={site} className={btnGhost}>
-            {t.chantier.backToSite}
-          </Link>
+          access.publisher ? (
+            <Link id="story-montage" href={`/${locale}/admin/montage/${id}`} className={btnGhost}>
+              {t.montage.openProject}
+            </Link>
+          ) : access.site ? (
+            <Link href={site} className={btnGhost}>
+              {t.chantier.backToSite}
+            </Link>
+          ) : undefined
         }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
@@ -101,16 +107,16 @@ export default async function SiteStoryPage({
           </Link>
         )}
       </div>
-      {locked && (
-        <div className="mb-4">
-          <Banner tone="info">{t.err.story_published}</Banner>
+      {closed && (
+        <div id="story-raw-note" className="mb-4">
+          <Banner tone="info">{t.montage.rawNote}</Banner>
         </div>
       )}
 
       {/* ── زيد للقصّة: تصاور (كاميرا ولّا تليفون) وفيديو لقاء — كلّ بوطون شاشتو (24/11/2026) ── */}
       <StoryTeamCard projectId={id} members={team} candidates={staff} canManage={access.manage} me={session.userId} locale={locale} t={t} />
 
-      {!closed && (
+      {access.prepare && (
         <div id="story-add" className="mb-5 grid gap-3 sm:grid-cols-2">
           <Link id="story-add-photos" href={`${site}/histoire/photos`} className={addTile}>
             <span aria-hidden="true" className="text-3xl">
@@ -182,8 +188,8 @@ export default async function SiteStoryPage({
       {/* ── النشر والمشاركة ── */}
       <Card className="mt-5">
         {!ready && <p className="text-sm text-muted">{t.err.story_incomplete}</p>}
-        {ready && !access.validator && !published && <p className="text-sm text-muted">{t.chantier.publishByDirection}</p>}
-        {story && access.validator && (ready || published) && (
+        {ready && !access.publisher && !published && <p className="text-sm text-muted">{t.chantier.publishByDirection}</p>}
+        {story && access.publisher && (ready || published) && (
           <form action={publishStoryAction} className="flex flex-wrap items-center gap-3">
             {hidden}
             <input type="hidden" name="to" value={published ? 'draft' : 'published'} />
@@ -224,8 +230,9 @@ export default async function SiteStoryPage({
                       <li key={m.id} className={m.in_story ? 'rounded-xl ring-2 ring-gold' : ''}>
                         <MediaTile media={m} t={t} src={m.storage_path ? links.get(m.storage_path) : undefined}>
                           <span className="text-xs text-faint">{dayLabel(m.taken_on, locale)}</span>
-                          {!closed && (
-                            <div className="flex flex-wrap gap-2">
+                          {m.discarded_at && <Pill tone="gray">{t.montage.discarded}</Pill>}
+                          <div className="flex flex-wrap gap-2">
+                            {!closed && !m.discarded_at && (
                               <form action={setStoryMediaAction} className="min-w-0 flex-1">
                                 {hidden}
                                 <input type="hidden" name="media_id" value={m.id} />
@@ -234,18 +241,18 @@ export default async function SiteStoryPage({
                                   {m.in_story ? t.chantier.removeFromStory : t.chantier.addToStory}
                                 </button>
                               </form>
-                              {!m.in_story && (access.site !== null || m.uploaded_by === session.userId) && (
-                                <form action={removeSiteMediaAction}>
-                                  {hidden}
-                                  <input type="hidden" name="media_id" value={m.id} />
-                                  <input type="hidden" name="back" value="histoire" />
-                                  <button type="submit" className={`${btnDanger} ${btnSmall}`}>
-                                    {t.common.remove}
-                                  </button>
-                                </form>
-                              )}
-                            </div>
-                          )}
+                            )}
+                            {!m.in_story && (access.publisher || access.site !== null || m.uploaded_by === session.userId) && (
+                              <form action={removeSiteMediaAction}>
+                                {hidden}
+                                <input type="hidden" name="media_id" value={m.id} />
+                                <input type="hidden" name="back" value="histoire" />
+                                <button type="submit" className={`${btnDanger} ${btnSmall}`}>
+                                  {t.common.remove}
+                                </button>
+                              </form>
+                            )}
+                          </div>
                         </MediaTile>
                       </li>
                     ))}

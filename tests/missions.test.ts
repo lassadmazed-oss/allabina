@@ -92,8 +92,8 @@ describe('الصلاحية والأقفال', () => {
   it('علامة وحدة جديدة: «يكلّف معماري بمهمة»، تنسخ من «يفتح مشروعاً» يوم التبديل', () => {
     expect(PERMISSIONS).toContain('projects.missions')
     expect(new Set(PERMISSIONS).size).toBe(PERMISSIONS.length)
-    // 72، زائد النقلة (sites.transport، purchases.transport)، زائد هاذي
-    expect(PERMISSIONS.length).toBe(75)
+    // 72، زائد النقلة (sites.transport، purchases.transport)، زائد هاذي، زائد «مسؤول النشر والمونتاج» (media.publish، 25/11/2026)
+    expect(PERMISSIONS.length).toBe(76)
     expect(read('lib/rbac.ts')).toContain("'projects.missions': 'projects.read',")
     for (const role of Object.keys(ROLE_MATRIX) as (keyof typeof ROLE_MATRIX)[]) {
       expect(ROLE_MATRIX[role].includes('projects.missions'), role).toBe(ROLE_MATRIX[role].includes('projects.file'))

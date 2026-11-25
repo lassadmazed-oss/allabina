@@ -8,6 +8,7 @@ import { countNewProApplications } from '@/lib/pro-queries'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { countPendingEstimates, countPendingNeeds, countPendingPrices, countPendingRequests, countPendingResets, countPendingTransports } from '@/lib/queries'
 import { countModelProposals } from '@/lib/model-queries'
+import { countToSort } from '@/lib/montage-queries'
 import { countReportsToValidate } from '@/lib/site-queries'
 import { getBell } from '@/lib/notification-queries'
 import { countByStage } from '@/lib/pipeline-queries'
@@ -64,6 +65,11 @@ export default async function AdminLayout({
   if (has('sites.work')) {
     const reports = has('sites.validate') ? await countReportsToValidate() : 0
     items.push({ href: `${base}/chantiers`, label: t.nav.sites, badge: reports || undefined, icon: 'helmet', group: fieldOnly ? undefined : g.works })
+  }
+  // المونتاج والنشر (25/11/2026): تصاوير الحضائر الكلّ، كلّ مشروع وحدو — لمسؤول النشر وحدو، والعلامة = اللي يستنّى الفرز
+  if (has('media.publish')) {
+    const fresh = await countToSort()
+    items.push({ href: `${base}/montage`, label: t.nav.montage, badge: fresh || undefined, icon: 'camera', group: fieldOnly ? undefined : g.works })
   }
   if (has('purchases.read')) {
     const [requestsWaiting, needsWaiting, transportsWaiting] = await Promise.all([

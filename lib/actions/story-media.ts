@@ -5,7 +5,7 @@ import { audit } from '@/lib/audit'
 import { requireStaff, type Session } from '@/lib/auth'
 import { isUuid, opt, str } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
-import { getPhases, getStory, getStoryAccess } from '@/lib/site-queries'
+import { getPhases, getStoryAccess } from '@/lib/site-queries'
 import { checkUploadedVideo, prepareVideoUpload, removeVideo } from '@/lib/site-video'
 import { PHOTOS_PER_UPLOAD, tunisToday, type StoryAccess } from '@/lib/sites'
 import { removeStored, storeUpload } from '@/lib/storage'
@@ -17,22 +17,22 @@ import { sb } from '@/lib/supabase'
  * تحمل صور ولا عنده الكاميرا … ينجّم يصوّر فيديو، في لقاء مع مول المحلّ ولّا في لقاء مع الحريف يحكي فيه القصّة متاعو
  * … في كلّ طور … والساتيسفاكسيون متاعو».
  *
- * كلّ ما يتزاد من هنا يدخل القصّة طول (المختار)، بطورو. من يحضّر القصّة (sites.story) وفي حضيرة يدخلها؛ قصّة منشورة:
- * لمن ينشر وحدو. العمليات ترجّع نتيجة (الواجهة تبعث رفعة رفعة، والفيديو على مرحلتين) — ما تحوّلش.
+ * المونتاج والنشر (25/11/2026، «ما هوش هو اللي يهبطها لريل … الإدارة هي اللي تنظمهم»): كلّ ما يتزاد من هنا يمشي
+ * للخام (in_story = false)، بطورو. مسؤول النشر والمونتاج (media.publish) وحدو يختار للقصّة. اللي يصوّر يبعث في أيّ
+ * وقت، حتّى بعد ما القصّة تتنشر — الخام ما يبدّل حتّى شيء في المنشور. العمليات ترجّع نتيجة (الواجهة تبعث رفعة رفعة،
+ * والفيديو على مرحلتين) — ما تحوّلش.
  */
 
 type Result = { ok: boolean; error?: string }
 
 /**
- * المدخل: قصّة يحضّرها — مكلَّف بيها، ولّا عندو «يحضّر قصّة النجاح» في حضيرة يدخلها — وموش مقفولة عليه.
+ * المدخل: يصوّر لقصّة هذي الحضيرة — مكلَّف بيها، ولّا عندو «يحضّر قصّة النجاح» في حضيرة يدخلها، ولّا مسؤول النشر.
  * القصّة مهمّة وحدها (25/11/2026): التكليف هو الباب، موش فريق الأشغال.
  */
 async function storyGate(session: Session, projectId: string): Promise<{ access: StoryAccess } | { error: string }> {
   if (!isUuid(projectId)) return { error: 'not_found' }
   const access = await getStoryAccess(session, projectId)
   if (!access?.prepare) return { error: 'forbidden' }
-  const story = await getStory(projectId)
-  if (story?.status === 'published' && !access.validator) return { error: 'story_published' }
   return { access }
 }
 
@@ -47,6 +47,7 @@ async function phaseOf(form: FormData): Promise<string | null | false> {
 const touch = (locale: string, projectId: string) => {
   revalidatePath(`/${locale}/admin/chantiers/${projectId}/histoire`)
   revalidatePath(`/${locale}/realisations`, 'layout')
+  revalidatePath(`/${locale}/admin/montage`, 'layout')
 }
 
 /** تصاور للقصّة (كاميرا ولّا من التليفون): مصغّرة في المتصفّح، والخادم يفحص كلّ وحدة كأيّ ملفّ */
@@ -76,7 +77,7 @@ export async function uploadStoryPhotosAction(form: FormData): Promise<Result> {
       size_bytes: stored.file.size,
       caption,
       taken_on: tunisToday(),
-      in_story: true,
+      in_story: false,
       uploaded_by: session.userId,
     })
     if (error) {
@@ -147,7 +148,7 @@ export async function saveStoryVideoAction(form: FormData): Promise<Result> {
       rating,
       caption: opt(form, 'caption')?.slice(0, 160) ?? null,
       taken_on: tunisToday(),
-      in_story: true,
+      in_story: false,
       uploaded_by: session.userId,
     })
     .select('id')

@@ -95,6 +95,8 @@ export const PERMISSIONS = [
   'sites.transport',
   'sites.story',
   'sites.validate',
+  // مسؤول النشر والمونتاج (25/11/2026): تصاوير الحضائر الكلّ، يختار وينحّي ويطلّع المونتاج وينشر — هو وحدو
+  'media.publish',
   'users.manage',
   'audit.read',
   'supplier.self',
@@ -212,6 +214,7 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'citizens.decide',
     'citizens.offer',
     ...SITES_FULL,
+    'media.publish',
     'users.manage',
     'audit.read',
   ],
@@ -245,6 +248,7 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'citizens.decide',
     'citizens.offer',
     ...SITES_FULL,
+    'media.publish',
     'audit.read',
   ],
   resp_financier: [
@@ -411,6 +415,7 @@ const IMPLIES: Partial<Record<Permission, Permission | readonly Permission[]>> =
   'sites.transport': 'sites.work',
   'sites.story': 'sites.work',
   'sites.validate': 'sites.work',
+  'media.publish': 'sites.work',
 }
 
 /**
