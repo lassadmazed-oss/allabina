@@ -38,7 +38,7 @@ export default async function PacksPage({ params, searchParams }: { params: Prom
   const packs = allPacks.filter((x) => packFitsAudience(x, audience))
   const trade = TRADE_OF[audience]
   const signup = `/${locale}/fournisseur/inscription${trade ? `?metier=${trade}` : ''}`
-  const cta = session?.kind === 'supplier' ? { href: `/${locale}/fournisseur/abonnement`, label: p.mySubscription } : { href: signup, label: p.signup }
+  const cta = session?.supplierId ? { href: `/${locale}/fournisseur/abonnement`, label: p.mySubscription } : { href: signup, label: p.signup }
 
   return (
     <div className="min-h-dvh bg-canvas">

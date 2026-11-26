@@ -4,7 +4,7 @@ import { after } from 'next/server'
 import { revalidatePublic } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
-import { getSession, requireStaff, requireSupplier } from '@/lib/auth'
+import { getSession, ownCompany, requireStaff, requireSupplier } from '@/lib/auth'
 import { isPaymentMethod } from '@/lib/budget'
 import { normalizePhone } from '@/lib/citizens'
 import { parseDecimal } from '@/lib/format'
@@ -255,6 +255,8 @@ export async function subscribePartnerAction(form: FormData): Promise<void> {
   const supplierId = str(form, 'supplier_id')
   if (!isUuid(supplierId)) redirect(withFlash(`/${locale}/admin/fournisseurs`, 'err', 'not_found'))
   const page = `/${locale}/admin/fournisseurs/${supplierId}`
+  // شركتو هو (الحساب الواحد، 26/11/2026): واحد آخر من الفريق يقرّر فيها
+  if (ownCompany(actor, supplierId)) redirect(withFlash(page, 'err', 'own_company'))
 
   const pack = str(form, 'pack_code')
   const start = str(form, 'starts_on') || todayIso()
@@ -286,6 +288,8 @@ export async function approvePackRequestAction(form: FormData): Promise<void> {
   const supplierId = str(form, 'supplier_id')
   if (!isUuid(supplierId)) redirect(withFlash(board, 'err', 'not_found'))
   const fail = (code: string): string => `${withFlash(board, 'err', code)}#demande-${supplierId}`
+  // شركتو هو (الحساب الواحد، 26/11/2026): واحد آخر من الفريق يقرّر فيها
+  if (ownCompany(actor, supplierId)) redirect(fail('own_company'))
 
   const pack = str(form, 'pack_code')
   const start = str(form, 'starts_on') || todayIso()
@@ -388,6 +392,8 @@ export async function markPackInvoicePaidAction(form: FormData): Promise<void> {
   const { data: invoice } = await sb().from('pack_invoices').select('id, ref, status, supplier_id, amount_ttc').eq('id', id).maybeSingle()
   if (!invoice) redirect(withFlash(`/${locale}/admin/factures`, 'err', 'not_found'))
   if (invoice.status !== 'issued') redirect(withFlash(page, 'err', 'invoice_closed'))
+  // شركتو هو (الحساب الواحد، 26/11/2026): واحد آخر من الفريق يقرّر فيها
+  if (ownCompany(actor, invoice.supplier_id as string)) redirect(withFlash(page, 'err', 'own_company'))
 
   const { error } = await sb()
     .from('pack_invoices')
@@ -414,6 +420,8 @@ export async function cancelPackInvoiceAction(form: FormData): Promise<void> {
   const { data: invoice } = await sb().from('pack_invoices').select('id, ref, status, supplier_id').eq('id', id).maybeSingle()
   if (!invoice) redirect(withFlash(`/${locale}/admin/factures`, 'err', 'not_found'))
   if (invoice.status !== 'issued') redirect(withFlash(page, 'err', 'invoice_closed'))
+  // شركتو هو (الحساب الواحد، 26/11/2026): واحد آخر من الفريق يقرّر فيها
+  if (ownCompany(actor, invoice.supplier_id as string)) redirect(withFlash(page, 'err', 'own_company'))
 
   const { error } = await sb().from('pack_invoices').update({ status: 'cancelled', cancelled_at: new Date().toISOString(), cancel_reason: reason.slice(0, 300) }).eq('id', id).eq('status', 'issued')
   if (error) redirect(withFlash(page, 'err', 'generic'))
@@ -758,6 +766,8 @@ export async function decideBannerSloganAction(form: FormData): Promise<void> {
   const reason = str(form, 'reason')
   if (!isUuid(supplierId)) redirect(withFlash(page, 'err', 'not_found'))
   if (!publish && reason.length < 3) redirect(`${withFlash(page, 'err', 'reason_required')}#bannieres`)
+  // شركتو هو (الحساب الواحد، 26/11/2026): واحد آخر من الفريق يقرّر فيها
+  if (ownCompany(actor, supplierId)) redirect(`${withFlash(page, 'err', 'own_company')}#bannieres`)
 
   const { data: before } = await sb().from('suppliers').select('id, banner_text, banner_status').eq('id', supplierId).maybeSingle()
   if (!before || before.banner_status !== 'pending') redirect(`${withFlash(page, 'err', 'not_found')}#bannieres`)
@@ -876,7 +886,7 @@ export async function sendPartnerLeadAction(form: FormData): Promise<void> {
   const session = await getSession()
   const { error } = await sb().from('partner_leads').insert({
     supplier_id: partner.supplier_id,
-    citizen_id: session?.kind === 'citizen' ? session.citizenId : null,
+    citizen_id: session?.citizenId ?? null,
     article_id: isUuid(articleId) ? articleId : null,
     full_name: name.slice(0, 120),
     phone,

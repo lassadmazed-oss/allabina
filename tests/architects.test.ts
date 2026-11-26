@@ -212,6 +212,6 @@ describe('الصفحات', () => {
   it('القائمة الرئيسية: المعماريون، التمويل، وسلّة الحريف', () => {
     const header = read('components/PublicHeader.tsx')
     for (const path of ['/architectes', '/financement', '/citoyen/projet']) expect(header).toContain(path)
-    expect(header).toContain("session?.kind === 'citizen'")
+    expect(header).toContain("const basket = session?.citizenId ? await countMyChoices(session.citizenId)")
   })
 })

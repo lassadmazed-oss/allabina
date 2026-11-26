@@ -60,7 +60,8 @@ describe('«زيد لمشروعي» للزائر: القطعة تُحفظ، ثم
   })
 
   it('الحريف يختار في لوحته بلا باب، والإدارة والشريك يُرَدّان قبله', () => {
-    expect(PICK.indexOf("if (session?.kind === 'citizen') return chooseArticleAction(form)")).toBeLessThan(PICK.indexOf(GATE))
+    expect(PICK.indexOf("if (session?.citizenId) return chooseArticleAction(form)")).toBeGreaterThan(-1)
+    expect(PICK.indexOf("if (session?.citizenId) return chooseArticleAction(form)")).toBeLessThan(PICK.indexOf(GATE))
     expect(PICK.indexOf('choice_client_only')).toBeLessThan(PICK.indexOf(GATE))
   })
 
@@ -83,7 +84,8 @@ describe('«مشروعك» للزائر', () => {
     expect(PROJECT).toContain(door)
     expect(PROJECT.indexOf(door)).toBeLessThan(PROJECT.indexOf('const board = await getVisitorBoard()'))
     // الحريف الداخل يمشي للوحته قبل كلّ هذا
-    expect(PROJECT.indexOf("if (session?.kind === 'citizen') redirect(`/${locale}/citoyen/projet`)")).toBeLessThan(PROJECT.indexOf(door))
+    expect(PROJECT.indexOf("if (session?.citizenId) redirect(`/${locale}/citoyen/projet`)")).toBeGreaterThan(-1)
+    expect(PROJECT.indexOf("if (session?.citizenId) redirect(`/${locale}/citoyen/projet`)")).toBeLessThan(PROJECT.indexOf(door))
   })
 
   it('بلا قطع: الصفحة تبقى، وكلمتها تقول متى نطلبو الاسم والرقم', () => {

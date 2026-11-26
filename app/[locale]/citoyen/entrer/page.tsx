@@ -30,7 +30,7 @@ export default async function EnterPage({ params, searchParams }: { params: Prom
   const next = asked !== '' && citizenNext(asked, locale) === asked ? asked : ''
 
   const session = await getSession()
-  if (session?.kind === 'citizen') redirect(next || `/${locale}/citoyen`)
+  if (session?.citizenId) redirect(next || `/${locale}/citoyen`)
   if (session) return <AlreadyIn locale={locale} t={t} session={session} back="connexion" next={next || undefined} />
   if (!(await codeFlow())) redirect(clientDoor(locale, next, false))
 

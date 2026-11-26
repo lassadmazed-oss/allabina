@@ -240,7 +240,7 @@ describe('المحاكي لا يُري المواطن رقماً قبل النش
     // العودة بعد الحفظ: الكاتالوج أو اللوحة — لا عنوان من النموذج
     const boardActions = readFileSync('lib/actions/board.ts', 'utf8')
     expect(boardActions).toContain("str(form, 'then') === 'choix' ? `/${locale}/choix` : page")
-    expect(boardActions).toContain("if (session?.kind === 'citizen') return saveBoardAction(form)")
+    expect(boardActions).toContain("if (session?.citizenId) return saveBoardAction(form)")
     for (const dict of [ar, fr]) {
       expect(dict.journey.nextLabel && dict.journey.nextChoices).toBeTruthy()
       // 23/11/2026: «ابعث مطلبك توّا» أوّلاً، و«اختار التشطيبات قبل» اختيارية — كلّ واحدة بشرحها
@@ -447,7 +447,7 @@ describe('المواطن يرى ملفّه هو (السيناريو 14 · 15)', 
   it('وثائق المطلب: المواطن يفتح وثائق مطالبه هو، ومطلب غيره «غير موجود»', () => {
     const route = readFileSync('app/api/files/[kind]/[id]/route.ts', 'utf8')
     const block = route.slice(route.indexOf("if (kind === 'citizen')"), route.indexOf("if (kind === 'project')"))
-    expect(block).toContain("session.kind === 'citizen'")
+    expect(block).toContain("const asOwner = !!session.citizenId")
     expect(block).toContain('owner !== session.citizenId')
     // المزوّد لا يمرّ: لا فرع له هنا
     expect(block).not.toContain("'supplier'")

@@ -16,8 +16,9 @@ import { RETIRED_PERMISSIONS, type Permission } from '@/lib/rbac'
  * الصلاحيات للشخص (24/11/2026): ما تعطيه أدواره، ناقص ما نُزع منه، زائد ما زِيد له — تُقرأ من
  * النظرة user_effective_permissions، فلا يُحسب الفرق في مكانين.
  *
- * والفضاءات الثلاثة مفصولة هنا: موظّف، مزوّد، مواطن. مزوّدٌ لا يدخل
- * الإدارة ولو كتب عنوانها، وموظّف لا يتصرّف باسم مزوّد.
+ * والفضاءات الثلاثة مفصولة هنا: الإدارة، الشركة، الحريف. مزوّدٌ لا يدخل الإدارة ولو كتب عنوانها، وموظّف لا
+ * يتصرّف باسم مزوّد. والحساب الواحد (26/11/2026) ينجّم يحمل الثلاثة: فضاء الشركة لشركتو هو برك (مربوطة
+ * بحسابو)، وملفّ الحريف لملفّو هو برك — والإدارة لنوع الحساب «فريق» وحدو.
  */
 
 export type Session = {
@@ -27,10 +28,10 @@ export type Session = {
   email: string | null
   roles: string[]
   permissions: ReadonlySet<string>
-  /** للمزوّد وحده: شركته */
+  /** شركته، إن كانت للحساب شركة — مهما كان نوع الحساب (الحساب الواحد، 26/11/2026) */
   supplierId: string | null
   supplierStatus: 'pending' | 'active' | 'suspended' | null
-  /** للمواطن وحده: ملفّه */
+  /** ملفّه كحريف، إن كان له ملفّ — مهما كان نوع الحساب */
   citizenId: string | null
   /** دخل بكلمة سرّ مؤقّتة (scripts/temp-password.mjs): لا يُفتح له إلّا تبديلها */
   mustChangePassword: boolean
@@ -91,10 +92,14 @@ export const getSession = cache(async (): Promise<Session | null> => {
     if (!RETIRED_PERMISSIONS.includes(row.permission_code)) permissions.add(row.permission_code)
   }
 
-  // المزوّد والمواطن يُقرآن مع الباقي، ويُحسبان كان الحساب من نوعهما برك (كيما قبل)
-  const supplierId: string | null = profile.kind === 'supplier' ? (supplier?.id ?? null) : null
-  const supplierStatus: Session['supplierStatus'] = profile.kind === 'supplier' ? ((supplier?.status as Session['supplierStatus']) ?? null) : null
-  const citizenId: string | null = profile.kind === 'citizen' ? (citizen?.id ?? null) : null
+  // الحساب الواحد (26/11/2026، صاحب المشروع: «the same account can be a cleint an admin a copmy it dose not
+  // matterr»): الفضاءات تُحسب بما هو مربوط بالحساب، موش بنوعو. الشركة: سطرها في suppliers بهذا الحساب ودور
+  // المزوّد (supplier.self). ملفّ الحريف: سطرو في citizens بهذا الحساب. الإدارة: نوع الحساب «فريق»، كيما قبل.
+  // كلّ سطر مربوط بـuser_id (unique): حساب واحد، شركة وحدة، ملفّ حريف واحد — ما يتصرّف حدّ باسم شركة غيرو.
+  const company = supplier && permissions.has('supplier.self') ? supplier : null
+  const supplierId: string | null = (company?.id as string | undefined) ?? null
+  const supplierStatus: Session['supplierStatus'] = (company?.status as Session['supplierStatus'] | undefined) ?? null
+  const citizenId: string | null = (citizen?.id as string | undefined) ?? null
 
   return {
     userId: profile.id,
@@ -145,9 +150,8 @@ export async function requireSession(locale: Locale): Promise<Session> {
 export async function requireSupplier(locale: Locale): Promise<Session & { supplierId: string }> {
   const session = await getSession()
   if (!session) redirect(`/${locale}/connexion`)
-  if (session.kind !== 'supplier' || !session.supplierId || !session.permissions.has('supplier.self')) {
-    redirect(`/${locale}/interdit`)
-  }
+  // الحساب الواحد (26/11/2026): شركة مربوطة بالحساب ودور المزوّد — حريف ولّا فريق عندو شركة يدخل فضاءها
+  if (!session.supplierId || !session.permissions.has('supplier.self')) redirect(`/${locale}/interdit`)
   return session as Session & { supplierId: string }
 }
 
@@ -158,6 +162,10 @@ export async function requireSupplier(locale: Locale): Promise<Session & { suppl
 export async function requireCitizen(locale: Locale): Promise<Session & { citizenId: string }> {
   const session = await getSession()
   if (!session) redirect(`/${locale}/connexion`)
-  if (session.kind !== 'citizen' || !session.citizenId) redirect(`/${locale}/interdit`)
+  // الحساب الواحد (26/11/2026): ملفّ حريف مربوط بالحساب — عضو فريق ولّا شركة عندهم ملفّ يدخلوه
+  if (!session.citizenId) redirect(`/${locale}/interdit`)
   return session as Session & { citizenId: string }
 }
+
+// الفضاءات وتضارب المصالح (الحساب الواحد، 26/11/2026): دوالّ بلا قاعدة، في lib/spaces.ts باش تتجرّب
+export { ownCompany, spaceHref, spaceLinks, spacesOf, type SpaceKey } from '@/lib/spaces'

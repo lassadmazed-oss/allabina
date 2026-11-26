@@ -3,7 +3,7 @@
 import { revalidatePath } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
-import { requireStaff } from '@/lib/auth'
+import { ownCompany, requireStaff } from '@/lib/auth'
 import { isUuid, opt, str, todayIso, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { priceCard, readPriceForm } from '@/lib/prices'
@@ -173,6 +173,8 @@ export async function decidePriceAction(form: FormData): Promise<void> {
     .eq('id', priceId)
     .maybeSingle()
   if (!before) redirect(withFlash(page, 'err', 'not_found'))
+  // شركتو هو (الحساب الواحد، 26/11/2026): واحد آخر من الفريق يقرّر فيها
+  if (ownCompany(actor, before.supplier_id as string | null)) redirect(withFlash(page, 'err', 'own_company'))
 
   const { error } = await sb().rpc('decide_supplier_price', {
     p_price: priceId,

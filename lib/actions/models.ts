@@ -3,7 +3,7 @@
 import { revalidatePublic } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
-import { requireStaff } from '@/lib/auth'
+import { ownCompany, requireStaff } from '@/lib/auth'
 import { isHousingType } from '@/lib/citizens'
 import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, slugify, str, withFlash } from '@/lib/form'
@@ -106,8 +106,10 @@ export async function setModelStatusAction(form: FormData): Promise<void> {
   const page = `${base}/${id}`
   if (!(MODEL_STATUSES as readonly string[]).includes(to)) redirect(withFlash(page, 'err', 'generic'))
 
-  const { data: before } = await sb().from('house_models').select('status, slug, house_model_images(id)').eq('id', id).maybeSingle()
+  const { data: before } = await sb().from('house_models').select('status, slug, architect_id, house_model_images(id)').eq('id', id).maybeSingle()
   if (!before) redirect(withFlash(base, 'err', 'not_found'))
+  // شركتو هو (الحساب الواحد، 26/11/2026): واحد آخر من الفريق يقرّر فيها
+  if (ownCompany(actor, before.architect_id as string | null)) redirect(withFlash(page, 'err', 'own_company'))
   if (to === 'published' && ((before.house_model_images as unknown as { id: string }[]) ?? []).length === 0) redirect(withFlash(page, 'err', 'model_no_image'))
 
   const { error } = await sb()

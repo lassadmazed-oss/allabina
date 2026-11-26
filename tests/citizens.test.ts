@@ -157,7 +157,7 @@ describe('المعطيات المالية والعائلية محميّة', () =
     const branch = route.slice(route.indexOf("if (kind === 'citizen')"), route.indexOf("if (kind === 'project')"))
     // بابان فقط: موظّف بصلاحية المواطنين، أو المواطن صاحب المطلب (المرحلة 4)
     expect(branch).toMatch(/const asStaff = session\.kind === 'staff' && session\.permissions\.has\('citizens\.read'\)/)
-    expect(branch).toMatch(/const asOwner = session\.kind === 'citizen' && !!session\.citizenId/)
+    expect(branch).toMatch(/const asOwner = !!session\.citizenId/)
     expect(branch).toMatch(/if \(!asStaff && !asOwner\) return notFound\(\)/)
     expect(branch).toMatch(/isFinancialDocument\(doc\.kind\) && !session\.permissions\.has\('citizens\.finance'\)/)
     expect(branch).toMatch(/no-store/)

@@ -147,7 +147,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label={t.citizens.fullName}>
-                  <input id="quote-name" name="full_name" required minLength={2} maxLength={120} autoComplete="name" defaultValue={session?.kind === 'citizen' ? session.fullName : ''} className="ui-input" />
+                  <input id="quote-name" name="full_name" required minLength={2} maxLength={120} autoComplete="name" defaultValue={session?.citizenId ? session.fullName : ''} className="ui-input" />
                 </Field>
                 <Field label={t.citizens.phone} hint={t.citizens.phoneHint}>
                   <input id="quote-phone" name="phone" type="tel" dir="ltr" required inputMode="numeric" autoComplete="tel" className="ui-input" />
