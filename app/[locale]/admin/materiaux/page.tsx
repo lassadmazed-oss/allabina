@@ -75,20 +75,30 @@ export default async function MaterialsPage({
     if (sp.ref === 'none') query = query.is('reference_amount', null).eq('status', 'validated')
     const { data, count } = await query.order('updated_at', { ascending: false }).range((page - 1) * PAGE, page * PAGE - 1)
     const found = (data ?? []) as Row[]
-    // الصورة الرئيسية لكلّ مادّة في هذه الصفحة
-    const { data: photos } = found.length
-      ? await sb()
-          .from('material_images')
-          .select('id, material_id')
-          .eq('is_primary', true)
-          .in(
-            'material_id',
-            found.map((r) => r.id)
-          )
-      : { data: [] }
-    return { rows: found, total: count ?? 0, photoData: photos }
+    const ids = found.map((r) => r.id)
+    // الصورة الرئيسية لكلّ مادّة في هذه الصفحة، وعائلتها ومراجعها (26/11/2026)
+    const [{ data: photos }, { data: kinship }, { data: children }] = found.length
+      ? await Promise.all([
+          sb().from('material_images').select('id, material_id').eq('is_primary', true).in('material_id', ids),
+          sb().from('materials').select('id, is_family, parent_id').in('id', ids),
+          sb().from('materials').select('parent_id').in('parent_id', ids).neq('status', 'refused'),
+        ])
+      : [{ data: [] }, { data: [] }, { data: [] }]
+    // رمز العائلة لكلّ مرجع في الصفحة
+    const parentIds = [...new Set(((kinship ?? []) as { parent_id: string | null }[]).map((k) => k.parent_id).filter((p): p is string => !!p))]
+    const { data: parents } = parentIds.length ? await sb().from('materials').select('id, ref').in('id', parentIds) : { data: [] }
+    const parentRef = new Map(((parents ?? []) as { id: string; ref: string }[]).map((p) => [p.id, p.ref]))
+    const kinshipData = ((kinship ?? []) as { id: string; is_family: boolean; parent_id: string | null }[]).map((k) => ({
+      ...k,
+      parent: k.parent_id ? { ref: parentRef.get(k.parent_id) ?? '' } : null,
+    }))
+    return { rows: found, total: count ?? 0, photoData: photos, kinshipData, childData: children }
   })()
-  const [categories, units, { rows, total, photoData }] = await Promise.all([categoriesRead, getUnits(), listRead])
+  const [categories, units, { rows, total, photoData, kinshipData, childData }] = await Promise.all([categoriesRead, getUnits(), listRead])
+  // العائلة وعدد مراجعها؛ المرجع وعائلته
+  const kin = new Map(kinshipData.map((k) => [k.id, k]))
+  const childCount = new Map<string, number>()
+  for (const c of (childData ?? []) as { parent_id: string }[]) childCount.set(c.parent_id, (childCount.get(c.parent_id) ?? 0) + 1)
   const tree = asTree(categories)
   const byId = new Map(categories.map((c) => [c.id, c]))
   const photoOf = new Map(((photoData ?? []) as { id: number; material_id: string }[]).map((p) => [p.material_id, p.id]))
@@ -170,7 +180,18 @@ export default async function MaterialsPage({
               <tbody>
                 {rows.map((m) => (
                   <tr key={m.id}>
-                    <td className={`${tdCls} text-xs text-muted`}>{ltr(m.ref)}</td>
+                    <td className={`${tdCls} text-xs text-muted`}>
+                      {ltr(m.ref)}
+                      {kin.get(m.id)?.is_family && (
+                        <span className="mt-1 block">
+                          <Pill tone="gray">
+                            {t.materials.family}
+                            {childCount.get(m.id) ? ` · ${childCount.get(m.id)} ${t.materials.references}` : ''}
+                          </Pill>
+                        </span>
+                      )}
+                      {kin.get(m.id)?.parent && <span className="mt-1 block text-faint">{t.materials.ofFamily} {ltr(kin.get(m.id)?.parent?.ref ?? '')}</span>}
+                    </td>
                     <td className="ui-td">
                       <span className="flex items-center gap-2.5">
                         {photoOf.has(m.id) ? (
@@ -202,7 +223,11 @@ export default async function MaterialsPage({
                     {canSeePrices && (
                       <td className="ui-td">
                         {m.indicative_amount !== null && m.indicative_unit && m.indicative_tax ? (
-                          <PriceTag amount={m.indicative_amount} unit={m.indicative_unit} tax={m.indicative_tax} locale={locale} units={units} />
+                          <>
+                            <PriceTag amount={m.indicative_amount} unit={m.indicative_unit} tax={m.indicative_tax} locale={locale} units={units} />
+                            {/* سوم يجمع برشا منتوجات: ما يدخلش الديفي وحدو */}
+                            {kin.get(m.id)?.is_family && <span className="mt-1 block text-xs text-muted">{t.materials.familyPrice}</span>}
+                          </>
                         ) : (
                           <span className="text-faint">—</span>
                         )}

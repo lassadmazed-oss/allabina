@@ -64,15 +64,18 @@ function arNumber(n: number): string {
 
 /**
  * العدد ومعدوده: «دينار واحد»، «ديناران»، «ثلاثة دنانير»، «أحد عشر ديناراً»، «مائة دينار»،
- * «مائة دينار ودينار واحد»، «مائتا دينار وديناران».
+ * «مائة ودينار واحد»، «ثلاثمائة وديناران».
+ *
+ * الواحد والاثنان بعد المئات والآلاف (26/11/2026، المراجعة: «صلّحوا النص بالحروف: ثلاثمائة وديناران
+ * وخمسمائة ملّيم»): المعدود مرّة وحدة، كيف الشيك — موش «ثلاثمائة دينار وديناران».
  */
 function arCount(n: number, noun: Counted, spell: (n: number) => string = arNumber): string {
   if (n === 1) return noun.one
   if (n === 2) return noun.two
   const rest = n % 100
   if (rest === 0) return `${construct(spell(n))} ${noun.singular}`
-  if (rest === 1) return `${construct(spell(n - 1))} ${noun.singular} و${noun.one}`
-  if (rest === 2) return `${construct(spell(n - 2))} ${noun.singular} و${noun.two}`
+  if (rest === 1) return `${spell(n - 1)} و${noun.one}`
+  if (rest === 2) return `${spell(n - 2)} و${noun.two}`
   return `${spell(n)} ${rest <= 10 ? noun.plural : noun.accusative}`
 }
 

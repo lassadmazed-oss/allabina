@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { FamilyReferences, ReferenceOf, type ReferenceRow } from '@/components/MaterialFamily'
 import MaterialForm from '@/components/MaterialForm'
 import {
   MaterialConversions,
@@ -122,6 +123,22 @@ export default async function MaterialPage({
       : Promise.resolve({ data: [] }),
   ])
   if (!material) notFound()
+  // العائلات والمراجع (26/11/2026): العائلة ومراجعها، والمرجع وعائلتو
+  const isFamily = material.is_family === true
+  const [{ data: childData }, { data: parentData }] = await Promise.all([
+    isFamily ? sb().from('materials').select('id').eq('parent_id', id).neq('status', 'refused') : Promise.resolve({ data: [] }),
+    material.parent_id ? sb().from('materials').select('id, ref, name_ar, name_fr').eq('id', material.parent_id).maybeSingle() : Promise.resolve({ data: null }),
+  ])
+  const childIds = ((childData ?? []) as { id: string }[]).map((c) => c.id)
+  const { data: referenceData } = childIds.length
+    ? await sb()
+        .from('material_overview')
+        .select('id, ref, name_ar, name_fr, unit_code, status, reference_amount, reference_unit, reference_tax, indicative_amount, indicative_unit, indicative_tax')
+        .in('id', childIds)
+        .order('ref')
+    : { data: [] }
+  const familyReferences = (referenceData ?? []) as ReferenceRow[]
+  const parent = parentData as { id: string; ref: string; name_ar: string; name_fr: string } | null
   // بطاقة المادّة مفصّلة (25/11/2026): من يعدّل البطاقة ليس من يصادق عليها، ولا من يكتب معاملات التحويل
   const canManage = has('catalog.materials')
   const canValidate = has('catalog.validate')
@@ -220,6 +237,23 @@ export default async function MaterialPage({
         <p className="mb-4 text-sm text-muted">
           {t.materials.decisionNote}: <span className="text-ink">{material.status_note}</span>
         </p>
+      )}
+
+      {parent && <ReferenceOf locale={locale} t={t} parent={parent} />}
+      {isFamily && (
+        <div className="mb-5">
+          <FamilyReferences
+            locale={locale}
+            t={t}
+            familyId={id}
+            familyRef={material.ref as string}
+            familyUnit={material.unit_code as string}
+            rows={familyReferences}
+            units={units}
+            canManage={canManage}
+            canSeePrices={has('prices.read')}
+          />
+        </div>
       )}
 
       <Card title={t.materials.identity}>

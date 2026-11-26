@@ -142,6 +142,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       saveCategoryAction: "requireStaff(locale, 'catalog.structure')",
       toggleCategoryAction: "requireStaff(locale, 'catalog.structure')",
       saveMaterialAction: "requireStaff(locale, 'catalog.materials')",
+      // العائلات والمراجع (26/11/2026): مرجع جديد تحت عائلة
+      addReferenceAction: "requireStaff(locale, 'catalog.materials')",
       setMaterialStatusAction: "requireStaff(locale, 'catalog.validate')",
       saveSpecAction: "requireStaff(locale, 'catalog.materials')",
       deleteSpecAction: "requireStaff(locale, 'catalog.materials')",

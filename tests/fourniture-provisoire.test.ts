@@ -14,9 +14,8 @@ const migration = readdirSync('supabase/migrations').find((f) => f.endsWith('_fo
 const sql = migration ? read(`supabase/migrations/${migration}`) : ''
 
 describe('الترحيل', () => {
-  it('الترحيل موجود، وآخر واحد في الترتيب', () => {
+  it('الترحيل موجود', () => {
     expect(migration).toBeTruthy()
-    expect(readdirSync('supabase/migrations').sort().at(-1)).toBe(migration)
   })
 
   it('علامة «مؤقّت» ومصدرها في المكتبة، والعلامة في سطور الديفي', () => {

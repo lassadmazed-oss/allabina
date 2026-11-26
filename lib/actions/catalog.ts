@@ -155,6 +155,54 @@ export async function saveMaterialAction(form: FormData): Promise<void> {
   redirect(withFlash(`${base}/${data.id}`, 'ok', 'created'))
 }
 
+/**
+ * مرجع جديد تحت عائلة (26/11/2026، المراجعة: «MAT-00023 يبقى عائلة، وتحته MAT-00023-STD و…»): مرجعو
+ * رمز العائلة + لاحقة، صنفو صنف العائلة، ووحدتو وحدة الشراء متاعو. سومو ومواصفتو يتزادو في صفحتو.
+ */
+export async function addReferenceAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'catalog.materials')
+  const base = `/${locale}/admin/materiaux`
+
+  const familyId = str(form, 'family_id')
+  if (!isUuid(familyId)) redirect(withFlash(base, 'err', 'not_found'))
+  const page = `${base}/${familyId}`
+  const suffix = str(form, 'suffix').toUpperCase()
+  const nameAr = str(form, 'name_ar')
+  const nameFr = str(form, 'name_fr')
+  const unitCode = str(form, 'unit_code')
+  if (!/^[A-Z0-9]{1,10}$/.test(suffix)) redirect(withFlash(page, 'err', 'reference_code') + '#references')
+  if (nameAr.length < 2 || nameFr.length < 2) redirect(withFlash(page, 'err', 'name_required') + '#references')
+
+  const [{ data: family }, { data: unit }] = await Promise.all([
+    sb().from('materials').select('id, ref, category_id, is_family').eq('id', familyId).maybeSingle(),
+    sb().from('material_units').select('code').eq('code', unitCode).eq('is_active', true).maybeSingle(),
+  ])
+  if (!family || !family.is_family) redirect(withFlash(base, 'err', 'not_found'))
+  if (!unit) redirect(withFlash(page, 'err', 'unit_required') + '#references')
+
+  const ref = `${family.ref}-${suffix}`
+  const { data, error } = await sb()
+    .from('materials')
+    .insert({
+      ref,
+      name_ar: nameAr.slice(0, 200),
+      name_fr: nameFr.slice(0, 200),
+      category_id: family.category_id,
+      unit_code: unitCode,
+      parent_id: family.id,
+      status: 'validated',
+      created_by: actor.userId,
+    })
+    .select('id')
+    .single()
+  if (error || !data) redirect(withFlash(page, 'err', error?.code === '23505' ? 'code_taken' : 'generic') + '#references')
+
+  await audit(actor, 'material.create', 'material', data.id, { after: { ref, family: family.ref } })
+  revalidatePath(base)
+  redirect(withFlash(`${base}/${data.id}`, 'ok', 'reference_added'))
+}
+
 /** انتقالات حالة المادّة: المقترحة تُصادَق أو تُرفض، والمصادَق عليها تُؤرشَف وتُرجَع */
 const MATERIAL_TRANSITIONS: Record<string, { from: string[]; msg: string }> = {
   validated: { from: ['pending', 'archived'], msg: 'material_validated' },
