@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import AccountCodeIssuer from '@/components/AccountCodeIssuer'
 import { MailHistory, SheetActions, SheetMailResult } from '@/components/MailHistory'
 import PaymentPlanTable from '@/components/PaymentPlanTable'
+import { FileStagePill, NextActionLine } from '@/components/ProjectFile'
 import { HousingStatusPill } from '@/components/status'
 import { Banner, Card, Empty, Field, Flash, PageHeader, btnPrimary } from '@/components/ui'
 import { createHousingRequestAction, emailResetCodeAction, saveCitizenAction, saveFinancialProfileAction } from '@/lib/actions/citizens'
@@ -14,6 +15,8 @@ import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { sameEmail } from '@/lib/password-reset'
+import { projectsOfClient } from '@/lib/project-file'
+import { getFileSteps } from '@/lib/project-file-queries'
 import { getFinishingLevels } from '@/lib/project-queries'
 import { getGovernorates } from '@/lib/queries'
 import { getSimulatorConfig } from '@/lib/simulator-data'
@@ -26,6 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 type RequestLine = { id: string; ref: string; housing_type: string; status: string; created_at: string }
+type ClientProject = { id: string; ref: string; name: string; status: string; created_at: string; contract_signed_on: string | null }
 type SimulationLine = { id: string; housing_type: string; area_m2: number; floors: number | null; completion_stage: string | null; construction_method: string | null; result: { low?: number; high?: number }; created_at: string }
 
 const decimal = (n: number | null | undefined): string => (n === null || n === undefined ? '' : String(Number(n)).replace('.', ','))
@@ -70,6 +74,13 @@ export default async function CitizenPage({
   ])
   if (!citizen) notFound()
   const requests = (requestData ?? []) as RequestLine[]
+  // ملفّ المشروع الواحد (26/11/2026): «نفس الحريف ينجم يكون عنده أكثر من مشروع» — مشاريعو من مطالبو
+  const seesProjects = has('projects.read')
+  const { data: projectData } = seesProjects
+    ? await sb().from('housing_requests').select('project:projects(id, ref, name, status, created_at, contract_signed_on)').eq('citizen_id', id).not('project_id', 'is', null)
+    : { data: [] }
+  const clientProjects = projectsOfClient((projectData ?? []) as unknown as { project: ClientProject | null }[])
+  const projectSteps = await getFileSteps(clientProjects)
   const simulations = (simulationData ?? []) as SimulationLine[]
   // «كيفاش نخلّص؟» عند الفريق (24/11/2026): نسبة التسبقة متاع اليوم
   const advancePercent = simulations.length > 0 ? (await getSimulatorConfig()).settings.advance_percent : 0
@@ -295,6 +306,35 @@ export default async function CitizenPage({
               )
             })}
           </ul>
+        </Card>
+      )}
+
+      {seesProjects && (
+        <Card title={t.projectFile.clientProjects} className="mt-5">
+          {clientProjects.length === 0 ? (
+            <Empty>{t.projectFile.noClientProjects}</Empty>
+          ) : (
+            <ul id="client-projects" className="grid gap-3">
+              {clientProjects.map((p) => {
+                const step = projectSteps.get(p.id)
+                return (
+                  <li key={p.id} className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
+                    <span className="min-w-0">
+                      <Link href={`/${locale}/admin/projets/${p.id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
+                        {p.name} <span className="num text-xs text-faint">{ltr(p.ref)}</span>
+                      </Link>
+                      {step && (
+                        <span className="mt-1 block">
+                          <NextActionLine step={step} t={t} compact />
+                        </span>
+                      )}
+                    </span>
+                    {step && <FileStagePill stage={step.stage} t={t} />}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
         </Card>
       )}
 

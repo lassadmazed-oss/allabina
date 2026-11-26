@@ -36,6 +36,13 @@ export async function getOffersByVersion(versionId: string): Promise<OfferRow[]>
   return rows(data)
 }
 
+/** عروض مشروع (كلّ إصدارات ديفياتو) — ملفّ المشروع الواحد، الأحدث أوّلاً */
+export async function getOffersByVersions(versionIds: readonly string[]): Promise<OfferRow[]> {
+  if (versionIds.length === 0) return []
+  const { data } = await sb().from('client_offers').select(SELECT).in('version_id', [...versionIds]).order('sent_at', { ascending: false })
+  return rows(data)
+}
+
 /**
  * عرضٌ يقرؤه الحريف: بمعرّفه **وبمعرّف مطلبه وملفّه معاً** — عرض مطلب آخر أو حريف آخر
  * «غير موجود».

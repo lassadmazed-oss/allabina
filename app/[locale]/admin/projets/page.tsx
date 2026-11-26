@@ -1,10 +1,13 @@
 import Link from 'next/link'
+import { FileStagePill, NextActionLine } from '@/components/ProjectFile'
 import { ProjectStatusPill } from '@/components/status'
 import { Card, Empty, Flash, PageHeader, btnGhost, btnPrimary, tdCls } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { PROJECT_STATUSES } from '@/lib/estimate-rules'
 import { formatDate, formatNumber, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { FILE_STAGES } from '@/lib/project-file'
+import { getFileSteps } from '@/lib/project-file-queries'
 import { safeSearch } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
 
@@ -21,6 +24,7 @@ type Row = {
   built_area_m2: number | null
   status: string
   created_at: string
+  contract_signed_on: string | null
   project_types: Named | null
   governorates: Named | null
   lead: { full_name: string } | null
@@ -31,7 +35,7 @@ export default async function ProjectsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ q?: string; status?: string; ok?: string; err?: string }>
+  searchParams: Promise<{ q?: string; status?: string; etape?: string; ok?: string; err?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -42,18 +46,22 @@ export default async function ProjectsPage({
 
   const q = safeSearch(sp.q ?? '')
   const status = sp.status && (PROJECT_STATUSES as readonly string[]).includes(sp.status) ? sp.status : ''
+  // ملفّ المشروع الواحد (26/11/2026): وين وصل كلّ مشروع وشنوّة الجاي
+  const stage = sp.etape && (FILE_STAGES as readonly string[]).includes(sp.etape) ? sp.etape : ''
 
   let query = sb()
     .from('projects')
     .select(
-      'id, ref, name, client_name, built_area_m2, status, created_at, project_types(name_ar, name_fr), governorates(name_ar, name_fr), lead:users!projects_technical_lead_id_fkey(full_name)'
+      'id, ref, name, client_name, built_area_m2, status, created_at, contract_signed_on, project_types(name_ar, name_fr), governorates(name_ar, name_fr), lead:users!projects_technical_lead_id_fkey(full_name)'
     )
   if (q) query = query.or(`name.ilike.%${q}%,ref.ilike.%${q}%,client_name.ilike.%${q}%`)
   if (status) query = query.eq('status', status)
   else query = query.neq('status', 'archived')
 
   const { data } = await query.order('created_at', { ascending: false }).limit(200)
-  const rows = (data ?? []) as unknown as Row[]
+  const all = (data ?? []) as unknown as Row[]
+  const steps = await getFileSteps(all)
+  const rows = stage ? all.filter((p) => steps.get(p.id)?.stage === stage) : all
 
   return (
     <>
@@ -71,13 +79,21 @@ export default async function ProjectsPage({
       <Flash ok={sp.ok} err={sp.err} t={t} />
 
       <Card className="mb-4">
-        <form className="grid gap-3 @lg:grid-cols-[1fr_14rem_auto]">
+        <form className="grid gap-3 @lg:grid-cols-[1fr_14rem_14rem_auto]">
           <input id="f-q" name="q" defaultValue={q} placeholder={t.projects.searchPlaceholder} className="ui-input" />
           <select id="f-status" name="status" defaultValue={status} aria-label={t.common.status} className="ui-input">
             <option value="">{t.projects.anyStatus}</option>
             {PROJECT_STATUSES.map((s) => (
               <option key={s} value={s}>
                 {t.projects.status[s]}
+              </option>
+            ))}
+          </select>
+          <select id="f-stage" name="etape" defaultValue={stage} aria-label={t.projectFile.stage} className="ui-input">
+            <option value="">{t.projectFile.anyStage}</option>
+            {FILE_STAGES.map((s) => (
+              <option key={s} value={s}>
+                {t.projectFile.stages[s]}
               </option>
             ))}
           </select>
@@ -97,6 +113,8 @@ export default async function ProjectsPage({
                 <tr>
                   <th className="ui-th">{t.projects.ref}</th>
                   <th className="ui-th">{t.projects.name}</th>
+                  <th className="ui-th">{t.projectFile.stage}</th>
+                  <th className="ui-th">{t.projectFile.next}</th>
                   <th className="ui-th">{t.projects.type}</th>
                   <th className="ui-th">{t.projects.governorate}</th>
                   <th className="ui-th">{t.projects.area}</th>
@@ -116,6 +134,8 @@ export default async function ProjectsPage({
                       {/* الحريف تحت اسم المشروع، متى لم يكن الاسمُ اسمَه */}
                       {p.client_name && !p.name.includes(p.client_name) && <span className="block text-xs text-muted">{p.client_name}</span>}
                     </td>
+                    <td className="ui-td">{steps.get(p.id) && <FileStagePill stage={steps.get(p.id)!.stage} t={t} />}</td>
+                    <td className={`${tdCls} min-w-56`}>{steps.get(p.id) && <NextActionLine step={steps.get(p.id)!} t={t} compact />}</td>
                     <td className={`${tdCls} text-muted`}>{nameOf(locale, p.project_types)}</td>
                     <td className={`${tdCls} text-muted`}>{nameOf(locale, p.governorates)}</td>
                     <td className={`${tdCls} num`}>
