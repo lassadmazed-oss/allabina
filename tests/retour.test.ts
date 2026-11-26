@@ -308,4 +308,15 @@ describe('الفلاش في كلّ صفحة', () => {
     // ما لا نعرفه بيقين ← null، والفلاش يطلع للأمّ
     expect(TRAIL).toContain('if (stampOf(window.history.state, t.gen) !== t.cur) return null')
   })
+
+  it('«ما يعطينيش من أوّل الصفحة» (26/11/2026): الرجوع والتقدّم يفتحو الصفحة من فوق، فوراً', () => {
+    // المتصفّح ما يرجّعش للبلاصة القديمة، ونحن نطلعو فوق — حتّى لصفحة رجعت من ذاكرته كاملة
+    expect(TRAIL).toContain("window.history.scrollRestoration = 'manual'")
+    expect(TRAIL).toContain("window.addEventListener('popstate', toTop)")
+    expect(TRAIL).toContain('if (event.persisted) toTop()')
+    // الموقع يتزلّق بشويّة (scroll-behavior: smooth): هنا لا
+    expect(TRAIL).toContain("behavior: 'instant'")
+    // يتركّب قبل السجلّ، فلو تعطّل السجلّ يبقى يخدم
+    expect(TRAIL).toContain('\n  startAtTop()\n  try {')
+  })
 })

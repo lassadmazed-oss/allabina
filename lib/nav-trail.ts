@@ -83,6 +83,28 @@ function wrap(t: Trail, kind: 'push' | 'replace', native: History['pushState']):
   }
 }
 
+/** فوق الصفحة فوراً — `instant`: الموقع فيه `scroll-behavior: smooth`، والصفحة ما تتزلّقش قدّام عينيه */
+const toTop = () => window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+
+/**
+ * «ما يعطينيش من أوّل الصفحة» (26/11/2026): الكاتالوج، نزل للوسط، «شوف القطعة»، الفلاش ← رجع للوسط، لا
+ * لأوّلها. المتصفّح يرجّع كلّ صفحة للبلاصة اللي خلّاها فيها؛ هنا كلّ رجوع وتقدّم (الفلاش، زرّ المتصفّح،
+ * إشارة الهاتف) يفتح الصفحة من فوق — كيف أيّ انتقال، «النتيجة من فوق».
+ * `manual` يُكتب على المدخل الحالي، وكلّ مدخل يتزاد بعده (pushState، «#») يورثه؛ والصفحة الجاية بتحميل
+ * كامل تكتبه من جديد هنا. والصفحة اللي ترجع من ذاكرة المتصفّح كاملة (bfcache) ترجع ببلاصتها: نطلعوها.
+ */
+function startAtTop(): void {
+  try {
+    window.history.scrollRestoration = 'manual'
+    window.addEventListener('popstate', toTop)
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) toTop()
+    })
+  } catch {
+    // متصفّح قديم: يرجّع للبلاصة كيف قبل، ولا شيء يتكسّر
+  }
+}
+
 /**
  * يُركَّب مرّة واحدة عند تحميل الصفحة، قبل أيّ انتقال. المدخل الحالي: إن كان مطبوعاً (إعادة تحميل، رجوع)
  * نأخذ رقمه؛ وإن جاء بتحميل كامل من صفحة منّا (نموذج بحث، رابط عادي) فهو بعد آخر ما سجّلنا؛ وإلّا سجلّ جديد.
@@ -91,6 +113,7 @@ export function installTrail(): void {
   if (typeof window === 'undefined' || trail()) return
   const t: Trail = { gen: '', urls: [], cur: null }
   ;(window as unknown as Record<string, Trail>)[GLOBAL] = t
+  startAtTop()
   try {
     const saved = load()
     if (saved) {
