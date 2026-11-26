@@ -222,12 +222,16 @@ describe('من الاختيارات إلى الديفي', () => {
     expect(body).toContain("actor.permissions.has('projects.file')")
     expect(body).toContain("board.project.status !== 'sent'")
     expect(body).toContain("rpc('create_estimate'")
-    expect(body).toContain("price_origin: 'choice'")
-    expect(body).toContain('unit_price: line.price')
+    // الاختيارات في نفس الديفي (26/11/2026): القطع من اللقطة («مادّة» اختيار الحريف بثمن يوم البعث)
+    expect(body).toContain('applyChoices(versionId, sent.choices, locale)')
+    const apply = read('lib/choice-devis-apply.ts')
+    expect(apply).toContain("price_origin: 'choice'")
+    expect(apply).toContain('unit_price: m.unit_price')
+    expect(apply).toContain('price: Number(l.price)')
     // لا ثمن ولا كمّية من النموذج
     expect(body).not.toMatch(/str\(form, '(price|quantity|amount)'\)/)
-    // مرّة واحدة لكلّ لوحة
-    expect(body).toContain('if (board.project.estimate_id)')
+    // ديفي واحد: الإصدار المفتوح للمشروع قبل ما يتفتح ديفي جديد، والقطع الموجودة ما تتعاودش
+    expect(body).toContain('const latest = await latestVersionOf(projectId, board.project.estimate_id)')
   })
 
   it('الفايونس (20/11/2026): صنفٌ وحده بعد الأرضيات، للمتر المربّع، في لوط التغطية', () => {

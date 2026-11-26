@@ -7,6 +7,7 @@ import { coversOf, getArticlesToDecide, getChoiceCategories } from '@/lib/choice
 import { formatDate, formatMoney, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { fileImage } from '@/lib/file-image'
+import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).choices.adminTitle }
@@ -34,7 +35,13 @@ export default async function ChoicesAdminPage({
   const canDecide = session.permissions.has('suppliers.content')
   const canManage = session.permissions.has('suppliers.choices')
 
-  const [pending, categories] = await Promise.all([getArticlesToDecide(), getChoiceCategories(false)])
+  const [pending, categories, { data: itemData }] = await Promise.all([
+    getArticlesToDecide(),
+    getChoiceCategories(false),
+    // بنود المكتبة (26/11/2026): البند اللي يعطي التركيب لكلّ صنف
+    sb().from('work_items').select('code, name_ar, name_fr').eq('is_active', true).order('sort'),
+  ])
+  const workItems = (itemData ?? []) as { code: string; name_ar: string; name_fr: string }[]
   const covers = await coversOf(pending.map((a) => a.id))
   const category = (code: string) => categories.find((x) => x.code === code)
 
@@ -121,6 +128,7 @@ export default async function ChoicesAdminPage({
                   <th className="ui-th">{c.mode}</th>
                   <th className="ui-th">{c.areaFactor}</th>
                   <th className="ui-th">{c.perHundred}</th>
+                  <th className="ui-th">{t.choiceDevis.workItem}</th>
                   <th className="ui-th">{t.common.active}</th>
                   <th className="ui-th"></th>
                 </tr>
@@ -154,6 +162,25 @@ export default async function ChoicesAdminPage({
                         ) : (
                           <input form={form} type="hidden" name="count_per_100m2" value={decimal(x.count_per_100m2)} />
                         )}
+                      </td>
+                      <td className="ui-td">
+                        <select
+                          form={form}
+                          id={`cat-${x.code}-item`}
+                          name="work_item_code"
+                          defaultValue={x.work_item_code ?? ''}
+                          aria-label={t.choiceDevis.workItem}
+                          title={t.choiceDevis.workItemHint}
+                          disabled={!canManage}
+                          className={`${inputCls} max-w-56`}
+                        >
+                          <option value="">{t.choiceDevis.noWorkItem}</option>
+                          {workItems.map((w) => (
+                            <option key={w.code} value={w.code}>
+                              {w.code} — {nameOf(locale, w)}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td className="ui-td">
                         <input form={form} type="checkbox" name="is_active" defaultChecked={x.is_active} aria-label={t.common.active} disabled={!canManage} className="accent-brand" />

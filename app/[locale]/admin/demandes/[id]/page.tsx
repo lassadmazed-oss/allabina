@@ -387,23 +387,25 @@ export default async function HousingRequestPage({
                 )}
                 <BoardView lines={board.lines} totals={board.totals} categories={board.categories} taxMode={board.tax_mode} locale={locale} t={t} amenagement={board.project.work_kind === 'amenagement'} />
                 <div className="mt-4 border-t border-line pt-4">
-                  {boardEstimate ? (
-                    <p className="text-sm">
+                  {boardEstimate && (
+                    <p className="mb-3 text-sm">
                       {t.choices.estimateMade}:{' '}
                       <Link href={`/${locale}/admin/devis/${boardEstimate.id}`} className="font-bold text-brand underline underline-offset-4">
                         {t.estimates.title}
                       </Link>
                     </p>
-                  ) : has('estimates.prepare') && has('projects.file') ? (
+                  )}
+                  {/* الاختيارات في نفس الديفي (26/11/2026): الزرّ يزيد القطع اللي ناقصة للديفي المفتوح، ولّا يفتح ديفي */}
+                  {has('estimates.prepare') && has('projects.file') && (
                     <form action={boardToEstimateAction}>
                       <input type="hidden" name="locale" value={locale} />
                       <input type="hidden" name="request_id" value={id} />
-                      <p className="mb-2 text-xs leading-6 text-muted">{t.choices.toEstimateHint}</p>
-                      <button type="submit" className={btnPrimary}>
-                        {t.choices.toEstimate}
+                      <p className="mb-2 text-xs leading-6 text-muted">{boardEstimate ? t.choiceDevis.addHint : t.choices.toEstimateHint}</p>
+                      <button type="submit" id="choices-to-devis" className={btnPrimary}>
+                        {boardEstimate ? t.choiceDevis.add : t.choices.toEstimate}
                       </button>
                     </form>
-                  ) : null}
+                  )}
                 </div>
               </Card>
             </div>

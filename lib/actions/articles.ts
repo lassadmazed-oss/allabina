@@ -200,8 +200,16 @@ export async function saveChoiceCategoryAction(form: FormData): Promise<void> {
   if (factor === null || factor <= 0 || factor > 20) redirect(withFlash(page, 'err', 'factor_invalid'))
   if (per100 === null || per100 < 0 || per100 > 200) redirect(withFlash(page, 'err', 'quantity_invalid'))
 
-  const { data: before } = await sb().from('choice_categories').select('code, area_factor, count_per_100m2, is_active').eq('code', code).maybeSingle()
+  const { data: before } = await sb().from('choice_categories').select('code, area_factor, count_per_100m2, is_active, work_item_code').eq('code', code).maybeSingle()
   if (!before) redirect(withFlash(page, 'err', 'not_found'))
+
+  // بند التركيب (26/11/2026): نموذج بلا هذه الخانة ما يبدّلوش؛ فارغ = سطر وحدو بلا تركيب
+  const itemTouched = form.has('work_item_code')
+  const itemCode = str(form, 'work_item_code')
+  if (itemTouched && itemCode) {
+    const { data: item } = await sb().from('work_items').select('code').eq('code', itemCode).eq('is_active', true).maybeSingle()
+    if (!item) redirect(withFlash(page, 'err', 'not_found'))
+  }
 
   const payload = {
     name_ar: nameAr.slice(0, 60),
@@ -209,6 +217,7 @@ export async function saveChoiceCategoryAction(form: FormData): Promise<void> {
     area_factor: factor,
     count_per_100m2: per100,
     is_active: str(form, 'is_active') === 'on',
+    ...(itemTouched ? { work_item_code: itemCode || null } : {}),
     updated_by: actor.userId,
     updated_at: new Date().toISOString(),
   }

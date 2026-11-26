@@ -7,6 +7,8 @@ import { requireStaff } from '@/lib/auth'
 import { isUuid, opt, str, withFlash } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
 import { METRE_LIMITS, devisWorthy, isMetreKind, isMetreSource, parsePastedMetre, parseQuantity } from '@/lib/metres'
+import { choiceItemCodes } from '@/lib/choice-devis'
+import { applyChoices, boardRequestOf, categoryRules, sentChoices } from '@/lib/choice-devis-apply'
 import { inScope, libraryPrices } from '@/lib/price-status'
 import { sb } from '@/lib/supabase'
 
@@ -265,8 +267,17 @@ export async function generateDevisAction(form: FormData): Promise<void> {
     .map((l) => ({ ...l, quantity: Number(l.quantity) }))
     .filter(devisWorthy)
   if (worthy.length === 0) redirect(withFlash(page, 'err', 'metre_empty'))
-  // برّا الأشغال المطلوبة: ما يدخلش للديفي
-  const lines = worthy.filter((l) => inScope(partOf.get(l.work_category_id), scope))
+
+  // الاختيارات في نفس الديفي (26/11/2026): «مشروعي» اللي بعثو الحريف لمطلب هذا المشروع. البنود اللي
+  // تطلبها قطعو (التركيب) تدخل حتّى برّا الأشغال المطلوبة: الحريف هو اللي طلبها
+  const requestId = await boardRequestOf(metre.project_id)
+  const sent = requestId ? await sentChoices(requestId) : null
+  const codes = sent ? choiceItemCodes(sent.choices, await categoryRules()) : new Set<string>()
+  const { data: choiceItemData } = codes.size ? await sb().from('work_items').select('id').in('code', [...codes]) : { data: [] }
+  const choiceItems = new Set(((choiceItemData ?? []) as { id: string }[]).map((w) => w.id))
+
+  // برّا الأشغال المطلوبة: ما يدخلش للديفي، إلّا بند تطلبو قطعة اختارها الحريف
+  const lines = worthy.filter((l) => inScope(partOf.get(l.work_category_id), scope) || (!!l.work_item_id && choiceItems.has(l.work_item_id)))
   const outside = worthy.length - lines.length
   if (lines.length === 0) redirect(withFlash(page, 'err', 'metre_scope_empty'))
 
@@ -307,8 +318,19 @@ export async function generateDevisAction(form: FormData): Promise<void> {
   const { data: estimate } = await sb().from('estimate_versions').select('estimate_id').eq('id', String(version)).maybeSingle()
   await sb().from('metres').update({ estimate_id: estimate?.estimate_id ?? null }).eq('id', metre.id)
 
-  await audit(actor, 'metre.devis', 'metre', metre.id, { after: { version: String(version), lines: rows.length, outside_scope: outside, scope } })
+  // قطع الحريف في نفس الديفي، و«مشروعي» يتربط بيه (صفحة المطلب تورّي هذا الديفي)
+  let added = 0
+  if (sent && sent.choices.length > 0) {
+    try {
+      added = (await applyChoices(String(version), sent.choices, locale)).added
+    } catch {
+      redirect(withFlash(`/${locale}/admin/devis/${String(version)}`, 'err', 'choices_failed'))
+    }
+    if (estimate?.estimate_id) await sb().from('client_projects').update({ estimate_id: estimate.estimate_id }).eq('id', sent.boardId)
+  }
+
+  await audit(actor, 'metre.devis', 'metre', metre.id, { after: { version: String(version), lines: rows.length, outside_scope: outside, scope, choices: added } })
   revalidatePath(page)
   const target = withFlash(`/${locale}/admin/devis/${String(version)}`, 'ok', 'metre_devis_created')
-  redirect(outside > 0 ? `${target}&hors=${outside}` : target)
+  redirect(`${target}${outside > 0 ? `&hors=${outside}` : ''}${added > 0 ? `&choix=${added}` : ''}`)
 }

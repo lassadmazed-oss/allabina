@@ -24,6 +24,8 @@ export type ChoiceCategory = {
   count_per_100m2: number
   sort: number
   is_active: boolean
+  /** بند المكتبة اللي يعطي التركيب، والقطعة تعوّض سلعتو (26/11/2026)؛ null = سطر وحدو بلا تركيب */
+  work_item_code?: string | null
 }
 
 /** صور القطعة الواحدة */

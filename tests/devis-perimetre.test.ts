@@ -75,9 +75,10 @@ describe('الأشطر: الديفي ياخو كان الأشغال المطلو
 
   it('الميتري ← الديفي: البنود برّا الأشطر ما تدخلش، ويتقال عددها', () => {
     const action = read('lib/actions/metres.ts')
-    expect(action).toContain('const lines = worthy.filter((l) => inScope(partOf.get(l.work_category_id), scope))')
+    // + بنود اختيارات الحريف (26/11/2026، tests/choix-devis.test.ts)
+    expect(action).toContain('const lines = worthy.filter((l) => inScope(partOf.get(l.work_category_id), scope) ||')
     expect(action).toContain("if (lines.length === 0) redirect(withFlash(page, 'err', 'metre_scope_empty'))")
-    expect(action).toContain('`${target}&hors=${outside}`')
+    expect(action).toContain("${outside > 0 ? `&hors=${outside}` : ''}")
     expect(read('app/[locale]/admin/devis/[id]/page.tsx')).toContain('id="devis-outside-scope"')
     expect(read('app/[locale]/admin/metres/[id]/page.tsx')).toContain('id="metre-scope"')
   })

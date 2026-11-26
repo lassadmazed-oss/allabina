@@ -177,7 +177,7 @@ describe('الصفحات: كلّ نموذج يظهر لمن يحمل علامت�
     expect(metre).toContain("has('estimates.prepare') && (\n                <form action={generateDevisAction}>")
     expect(read(`${A}/postes/page.tsx`)).toContain("session.permissions.has('rates.workitems')")
     expect(read(`${A}/tarifs/page.tsx`)).toContain("session.permissions.has('rates.labor')")
-    expect(read(`${A}/demandes/[id]/page.tsx`)).toContain("has('estimates.prepare') && has('projects.file') ? (")
+    expect(read(`${A}/demandes/[id]/page.tsx`)).toContain("has('estimates.prepare') && has('projects.file') && (")
   })
 
   it('المحاكي: من يبدّل الأثمان أو ينشر يفتح الشاشة؛ النشر لمن ينشر، والخانات مقفولة لمن لا يبدّل', () => {

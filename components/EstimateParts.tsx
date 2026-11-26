@@ -12,6 +12,7 @@ import { itemTotals, laborAmount, lineAmount, orderedQuantity, supplyAmount, typ
 import { LABOR_UNITS } from '@/lib/estimate-rules'
 import type { ItemRow, Lot, MaterialRow } from '@/lib/estimates'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
+import { installationOf } from '@/lib/choice-devis'
 import { lineStatus } from '@/lib/price-status'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import type { Equipment, LaborCategory } from '@/lib/project-queries'
@@ -63,6 +64,14 @@ function PriceStatusLine({ item, ctx }: { item: ItemRow; ctx: Ctx }) {
       {item.price_note && (
         <span className="text-muted">
           {item.price_note} · <span className="num">{formatDate(item.priced_at)}</span>
+        </span>
+      )}
+      {/* «بيّن هل التركيب داخل السعر أو في سطر وحده» (26/11/2026) */}
+      {installationOf(item) && (
+        <span id={`item-${item.id}-install`} data-install={installationOf(item) ?? ''}>
+          <Pill tone={installationOf(item) === 'included' ? 'blue' : 'gray'}>
+            {installationOf(item) === 'included' ? t.choiceDevis.installIncluded : t.choiceDevis.installSeparate}
+          </Pill>
         </span>
       )}
       {ctx.canConfirmPrices && ctx.versionEditable && status === 'provisional' && (

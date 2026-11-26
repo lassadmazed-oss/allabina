@@ -12,7 +12,7 @@ import { sb } from '@/lib/supabase'
 const num = (v: unknown): number => Number(v ?? 0)
 
 export const getChoiceCategories = cache(async (activeOnly = true): Promise<ChoiceCategory[]> => {
-  let query = sb().from('choice_categories').select('code, name_ar, name_fr, quantity_mode, area_factor, count_per_100m2, sort, is_active').order('sort')
+  let query = sb().from('choice_categories').select('code, name_ar, name_fr, quantity_mode, area_factor, count_per_100m2, sort, is_active, work_item_code').order('sort')
   if (activeOnly) query = query.eq('is_active', true)
   const { data } = await query
   return ((data ?? []) as ChoiceCategory[]).map((c) => ({ ...c, area_factor: num(c.area_factor), count_per_100m2: num(c.count_per_100m2) }))

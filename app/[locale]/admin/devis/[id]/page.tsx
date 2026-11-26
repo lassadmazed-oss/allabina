@@ -48,7 +48,7 @@ export default async function EstimatePage({
   searchParams,
 }: {
   params: Promise<{ locale: string; id: string }>
-  searchParams: Promise<{ ok?: string; err?: string; maj?: string; hors?: string; n?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; maj?: string; hors?: string; n?: string; choix?: string }>
 }) {
   const { locale: rawLocale, id } = await params
   const locale = toLocale(rawLocale)
@@ -106,6 +106,8 @@ export default async function EstimatePage({
   const diffs = refreshing ? items.filter((i) => fresh.has(i.id) && refreshDiff(i, fresh.get(i.id) as PricedLine)) : []
   const canRefresh = editable && items.some((i) => i.work_item_id)
   const outside = Number.parseInt(sp.hors ?? '', 10)
+  // قطع الحريف اللي دخلت للديفي (26/11/2026)
+  const choicesAdded = Number.parseInt(sp.choix ?? '', 10)
   const statusName = (s: string) => (s === 'confirmed' ? t.priceStatus.confirmed : s === 'provisional' ? t.priceStatus.provisional : s === 'missing' ? t.priceStatus.missing : '—')
   const usedLots = lots.filter((l) => items.some((i) => i.work_category_id === l.id))
   const openSibling = siblings.find((s) => isOpen(s.status))
@@ -169,6 +171,15 @@ export default async function EstimatePage({
           )}
         </div>
       </div>
+
+      {/* الاختيارات في نفس الديفي (26/11/2026): كم قطعة من «مشروعي» دخلت */}
+      {choicesAdded > 0 && (
+        <div id="devis-choices-added" className="mb-4">
+          <Banner tone="ok">
+            <span className="num font-bold">{choicesAdded}</span> {t.choiceDevis.added}
+          </Banner>
+        </div>
+      )}
 
       {/* بنود الميتري برّا الأشغال المطلوبة (26/11/2026): ما دخلوش، ويتقال عددهم */}
       {outside > 0 && (
