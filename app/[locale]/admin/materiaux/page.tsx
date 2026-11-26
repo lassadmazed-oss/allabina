@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { PriceTag } from '@/components/price'
+import { PriceStatePill, PriceTag } from '@/components/price'
+import { PRICE_STATES, isPriceState } from '@/lib/prices'
 import { Card, Empty, Flash, PageHeader, Pill, btnGhost, btnPrimary, tdCls, type Tone } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, ltr } from '@/lib/format'
@@ -32,6 +33,8 @@ type Row = {
   indicative_amount: number | null
   indicative_unit: string | null
   indicative_tax: string | null
+  /** حالة السوم من القاعدة (26/11/2026) */
+  price_state: string
 }
 
 export default async function MaterialsPage({
@@ -39,7 +42,7 @@ export default async function MaterialsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ q?: string; cat?: string; status?: string; ref?: string; p?: string; ok?: string; err?: string }>
+  searchParams: Promise<{ q?: string; cat?: string; status?: string; ref?: string; etat?: string; p?: string; ok?: string; err?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -52,6 +55,8 @@ export default async function MaterialsPage({
   const q = safeSearch(sp.q ?? '')
   const cat = sp.cat && isUuid(sp.cat) ? sp.cat : ''
   const status = sp.status && STATUSES.includes(sp.status) ? sp.status : ''
+  // حالة السوم (المرحلة 2): ناقص، استرشادي، عرض مزوّد، معتمد، منتهي
+  const priceState = canSeePrices && isPriceState(sp.etat) ? sp.etat : ''
   const page = Math.max(1, Number.parseInt(sp.p ?? '1', 10) || 1)
 
   // السرعة (25/11/2026): القائمة ما تستنّاش الأصناف كان ما فمّاش تصفية بصنف؛ والصور كيف توصل القائمة
@@ -60,7 +65,7 @@ export default async function MaterialsPage({
     let query = sb()
       .from('material_overview')
       .select(
-        'id, ref, name_ar, name_fr, category_id, unit_code, status, updated_at, reference_amount, reference_unit, reference_tax, indicative_amount, indicative_unit, indicative_tax',
+        'id, ref, name_ar, name_fr, category_id, unit_code, status, updated_at, reference_amount, reference_unit, reference_tax, indicative_amount, indicative_unit, indicative_tax, price_state',
         { count: 'exact' }
       )
     if (q) query = query.or(`name_ar.ilike.%${q}%,name_fr.ilike.%${q}%,ref.ilike.%${q}%`)
@@ -73,6 +78,7 @@ export default async function MaterialsPage({
     if (status) query = query.eq('status', status)
     else query = query.neq('status', 'refused')
     if (sp.ref === 'none') query = query.is('reference_amount', null).eq('status', 'validated')
+    if (priceState) query = query.eq('price_state', priceState)
     const { data, count } = await query.order('updated_at', { ascending: false }).range((page - 1) * PAGE, page * PAGE - 1)
     const found = (data ?? []) as Row[]
     const ids = found.map((r) => r.id)
@@ -110,6 +116,7 @@ export default async function MaterialsPage({
     if (cat) u.set('cat', cat)
     if (status) u.set('status', status)
     if (sp.ref === 'none') u.set('ref', 'none')
+    if (priceState) u.set('etat', priceState)
     if (n > 1) u.set('p', String(n))
     const s = u.toString()
     return s ? `${base}?${s}` : base
@@ -131,7 +138,7 @@ export default async function MaterialsPage({
       <Flash ok={sp.ok} err={sp.err} t={t} />
 
       <Card className="mb-4">
-        <form className="grid gap-3 @2xl:grid-cols-[1fr_14rem_12rem_auto]">
+        <form className="grid gap-3 @2xl:grid-cols-[1fr_14rem_12rem_12rem_auto]">
           <input id="f-q" name="q" defaultValue={q} placeholder={t.materials.searchPlaceholder} className="ui-input" />
           <select id="f-cat" name="cat" defaultValue={cat} className="ui-input">
             <option value="">{t.materials.anyCategory}</option>
@@ -154,6 +161,16 @@ export default async function MaterialsPage({
               </option>
             ))}
           </select>
+          {canSeePrices && (
+            <select id="f-etat" name="etat" defaultValue={priceState} aria-label={t.prices.stateLabel} className="ui-input">
+              <option value="">{t.materials.anyPriceState}</option>
+              {PRICE_STATES.map((s) => (
+                <option key={s} value={s}>
+                  {t.prices.state[s]}
+                </option>
+              ))}
+            </select>
+          )}
           <button type="submit" className={btnGhost}>
             {t.common.filter}
           </button>
@@ -173,6 +190,7 @@ export default async function MaterialsPage({
                   <th className="ui-th">{t.materials.category}</th>
                   {canSeePrices && <th className="ui-th">{t.materials.referencePrice}</th>}
                   {canSeePrices && <th className="ui-th">{t.materials.indicativePrice}</th>}
+                  {canSeePrices && <th className="ui-th">{t.prices.stateLabel}</th>}
                   <th className="ui-th">{t.common.status}</th>
                   <th className="ui-th">{t.materials.updated}</th>
                 </tr>
@@ -231,6 +249,11 @@ export default async function MaterialsPage({
                         ) : (
                           <span className="text-faint">—</span>
                         )}
+                      </td>
+                    )}
+                    {canSeePrices && (
+                      <td className="ui-td">
+                        <PriceStatePill state={m.price_state} t={t} />
                       </td>
                     )}
                     <td className="ui-td">

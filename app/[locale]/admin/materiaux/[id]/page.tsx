@@ -14,7 +14,7 @@ import {
   type Seller,
   type Spec,
 } from '@/components/MaterialSections'
-import { PriceFields, PriceStatusPill, PriceTag, PriceTypePill } from '@/components/price'
+import { PriceCardLine, PriceFields, PriceStatePill, PriceStatusPill, PriceTag, PriceTypePill } from '@/components/price'
 import { Card, Empty, Flash, PageHeader, Pill, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls, tdCls, type Tone } from '@/components/ui'
 import { setMaterialStatusAction } from '@/lib/actions/catalog'
 import { decidePriceAction, recordIndicativeAction, setReferenceAction } from '@/lib/actions/prices'
@@ -22,7 +22,7 @@ import { requireStaff } from '@/lib/auth'
 import { formatDate, formatNumber, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { gapToReference, isDecidable } from '@/lib/prices'
+import { gapToReference, isDecidable, priceRowState } from '@/lib/prices'
 import { getAllUnits, getCategories, getConversions, getGovernorates, getPriceSources, getUnits, unitsFor } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
 
@@ -50,6 +50,11 @@ type PriceRow = {
   valid_to: string | null
   status: string
   is_reference: boolean
+  /** بطاقة السوم (المرحلة 2) */
+  pack_quantity: number | null
+  pack_unit: string | null
+  min_quantity: number | null
+  installation_included: boolean
   note: string | null
   proposed_at: string
   decided_at: string | null
@@ -133,7 +138,7 @@ export default async function MaterialPage({
   const { data: referenceData } = childIds.length
     ? await sb()
         .from('material_overview')
-        .select('id, ref, name_ar, name_fr, unit_code, status, reference_amount, reference_unit, reference_tax, indicative_amount, indicative_unit, indicative_tax')
+        .select('id, ref, name_ar, name_fr, unit_code, status, reference_amount, reference_unit, reference_tax, indicative_amount, indicative_unit, indicative_tax, price_state')
         .in('id', childIds)
         .order('ref')
     : { data: [] }
@@ -151,19 +156,23 @@ export default async function MaterialPage({
   const priceUnits = unitsFor(units, material.unit_code, conversions, material.id)
 
   const canPrices = has('prices.read')
-  const [{ data: priceData }, { data: productData }] = canPrices
+  const [{ data: priceData }, { data: productData }, { data: stateData }] = canPrices
     ? await Promise.all([
         sb()
           .from('material_prices')
           .select(
-            'id, price_type, supplier_id, governorate_code, unit_code, amount, amount_min, amount_max, tax_mode, transport_included, transport_cost, valid_to, status, is_reference, note, proposed_at, decided_at, decision_note, suppliers(company_name, ref, payment_terms), price_sources(name_ar, name_fr), decider:users!material_prices_decided_by_fkey(full_name)'
+            'id, price_type, supplier_id, governorate_code, unit_code, amount, amount_min, amount_max, tax_mode, transport_included, transport_cost, valid_to, status, is_reference, pack_quantity, pack_unit, min_quantity, installation_included, note, proposed_at, decided_at, decision_note, suppliers(company_name, ref, payment_terms), price_sources(name_ar, name_fr), decider:users!material_prices_decided_by_fkey(full_name)'
           )
           .eq('material_id', id)
           .order('proposed_at', { ascending: false })
           .limit(300),
         sb().from('supplier_products').select('supplier_id, availability, lead_time_days').eq('material_id', id),
+        // حالة السوم للمادّة (المرحلة 2): من القاعدة، بنفس القاعدة اللي تحسبها للقائمة
+        sb().from('material_overview').select('price_state').eq('id', id).maybeSingle(),
       ])
-    : [{ data: [] }, { data: [] }]
+    : [{ data: [] }, { data: [] }, { data: null }]
+  const priceState = (stateData as { price_state: string } | null)?.price_state ?? 'manquant'
+  const today = new Date().toISOString().slice(0, 10)
 
   const prices = (priceData ?? []) as unknown as PriceRow[]
   const products = new Map(
@@ -284,8 +293,16 @@ export default async function MaterialPage({
 
       {canPrices && (
         <>
+          {/* ── حالة السوم (المرحلة 2) ── */}
+          <div id="price-state" className="mt-5 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3">
+            <span className="text-sm font-semibold text-ink">{t.prices.stateLabel}</span>
+            <PriceStatePill state={priceState} t={t} />
+            {isFamily && <span className="text-xs text-muted">{t.materials.familyPrice}</span>}
+            <span className="basis-full text-xs leading-6 text-muted">{t.prices.stateHint}</span>
+          </div>
+
           {/* ── الأسعار الجارية ── */}
-          <div className="mt-5 grid gap-4 md:grid-cols-2">
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
             <Card title={t.prices.currentReference} className="border-gold-light/60">
               {references.length === 0 ? (
                 <Pill tone="amber">{t.materials.noReference}</Pill>
@@ -293,8 +310,12 @@ export default async function MaterialPage({
                 <ul className="grid gap-2">
                   {references.map((p) => (
                     <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-2">
-                      <PriceTag amount={p.amount} unit={p.unit_code} tax={p.tax_mode} locale={locale} units={units} strong />
-                      <span className="text-xs text-muted">
+                      <span>
+                        <PriceTag amount={p.amount} unit={p.unit_code} tax={p.tax_mode} locale={locale} units={units} strong />
+                        <PriceCardLine p={p} units={allUnits} locale={locale} t={t} />
+                      </span>
+                      <span className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                        <PriceStatePill state={priceRowState(p, today)} t={t} />
                         {govName(p.governorate_code)} · {formatDate(p.decided_at)}
                       </span>
                     </li>
@@ -316,8 +337,10 @@ export default async function MaterialPage({
                             {ltr(`${p.amount_min !== null ? formatNumber(p.amount_min, 3) : '…'} – ${p.amount_max !== null ? formatNumber(p.amount_max, 3) : '…'}`)}
                           </span>
                         )}
+                        <PriceCardLine p={p} units={allUnits} locale={locale} t={t} />
                       </span>
-                      <span className="text-xs text-muted">
+                      <span className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                        <PriceStatePill state={priceRowState(p, today)} t={t} />
                         {govName(p.governorate_code)} · {nameOf(locale, p.price_sources)}
                       </span>
                     </li>
@@ -337,7 +360,7 @@ export default async function MaterialPage({
                   <form action={recordIndicativeAction} className="grid gap-3">
                     <input type="hidden" name="locale" value={locale} />
                     <input type="hidden" name="material_id" value={id} />
-                    <PriceFields locale={locale} t={t} units={priceUnits} governorates={governorates} sources={sources} defaultUnit={material.unit_code} idPrefix="ind" withRange />
+                    <PriceFields locale={locale} t={t} units={priceUnits} governorates={governorates} sources={sources} defaultUnit={material.unit_code} idPrefix="ind" withRange withTransport withValidTo withCard allUnits={allUnits} />
                     <div>
                       <button type="submit" className={btnPrimary}>
                         {t.common.save}
@@ -353,7 +376,7 @@ export default async function MaterialPage({
                   <form action={setReferenceAction} className="grid gap-3">
                     <input type="hidden" name="locale" value={locale} />
                     <input type="hidden" name="material_id" value={id} />
-                    <PriceFields locale={locale} t={t} units={priceUnits} governorates={governorates} sources={sources} defaultUnit={material.unit_code} idPrefix="ref" />
+                    <PriceFields locale={locale} t={t} units={priceUnits} governorates={governorates} sources={sources} defaultUnit={material.unit_code} idPrefix="ref" withTransport withValidTo withCard allUnits={allUnits} />
                     <div>
                       <button type="submit" className={btnGold}>
                         {t.prices.setReference}
@@ -407,12 +430,8 @@ export default async function MaterialPage({
                             {gap === null ? <span className="text-faint">—</span> : ltr(`${gap > 0 ? '+' : ''}${String(gap).replace('.', ',')} %`)}
                           </td>
                           <td className={`${tdCls} text-muted`}>{govName(p.governorate_code)}</td>
-                          <td className={`${tdCls} text-muted`}>
-                            {p.transport_included
-                              ? t.prices.transportIncluded
-                              : p.transport_cost !== null
-                                ? `${t.prices.transportCost}: ${formatNumber(p.transport_cost, 3)}`
-                                : t.prices.transportExtra}
+                          <td className={`${tdCls} min-w-48 text-muted`}>
+                            <PriceCardLine p={p} units={allUnits} locale={locale} t={t} />
                           </td>
                           <td className={`${tdCls} text-muted`}>
                             {product ? (
@@ -430,7 +449,7 @@ export default async function MaterialPage({
                           </td>
                           <td className={`${tdCls} text-muted`}>{p.suppliers?.payment_terms ?? '—'}</td>
                           <td className="ui-td">
-                            <PriceStatusPill status={p.status} t={t} />
+                            <PriceStatePill state={priceRowState(p, today)} t={t} />
                           </td>
                           {(has('prices.validate') || has('prices.reference')) && (
                             <td className="ui-td">

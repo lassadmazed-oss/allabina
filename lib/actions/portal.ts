@@ -180,6 +180,11 @@ export async function proposePriceAction(form: FormData): Promise<void> {
         : 'generic'
     redirect(withFlash(page, 'err', code))
   }
+  // بطاقة السوم (26/11/2026): العبوة، الكمّية الدنيا، والتركيب داخل ولّا لا
+  await sb()
+    .from('material_prices')
+    .update({ pack_quantity: p.packQuantity, pack_unit: p.packUnit, min_quantity: p.minQuantity, installation_included: p.installationIncluded })
+    .eq('id', String(data))
 
   await audit(session, 'price.propose', 'material_price', String(data), {
     after: { supplier_id: session.supplierId, material_id: materialId, amount: p.amount, unit: p.unit, tax: p.tax },

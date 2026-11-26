@@ -211,6 +211,9 @@ export default async function SupplierProductsPage({
                           idPrefix={`pp-${p.id}`}
                           withTransport
                           withValidTo
+                          // بطاقة السوم (26/11/2026): المزوّد يكتب العبوة والكمّية الدنيا والتركيب
+                          withCard
+                          allUnits={units}
                         />
                         <div>
                           <button type="submit" className={btnPrimary}>

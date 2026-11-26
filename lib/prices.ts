@@ -21,6 +21,29 @@ export type TaxMode = (typeof TAX_MODES)[number]
 export const isTaxMode = (v: unknown): v is TaxMode =>
   typeof v === 'string' && (TAX_MODES as readonly string[]).includes(v)
 
+/**
+ * حالة السوم (26/11/2026، المراجعة: «نفصلوا اعتماد المادة على اعتماد السعر … حالة السعر تكون: ناقص →
+ * استرشادي → عرض مزوّد → معتمد للديفي → منتهي. ما نحطّوش صفر في بلاصة سوم ناقص»).
+ * حالة المادّة تحسبها القاعدة (material_price_state)؛ حالة كلّ سطر سوم تتحسب هنا بنفس القاعدة.
+ */
+export const PRICE_STATES = ['manquant', 'indicatif', 'offre', 'approuve', 'expire'] as const
+export type PriceState = (typeof PRICE_STATES)[number]
+export const isPriceState = (v: unknown): v is PriceState => typeof v === 'string' && (PRICE_STATES as readonly string[]).includes(v)
+
+/** حالة سطر سوم: منتهي (صالح حتّى فات)، معتمد للديفي (المرجعي)، عرض مزوّد، استرشادي؛ والباقي حالتو هو (يستنّى، مرفوض، تعوّض) */
+export function priceRowState(
+  p: { price_type: string; status: string; is_reference: boolean; valid_to: string | null },
+  today: string
+): PriceState | 'pending' | 'refused' | 'superseded' {
+  if (p.status === 'refused' || p.status === 'superseded') return p.status
+  if (p.valid_to !== null && p.valid_to < today) return 'expire'
+  if (p.status === 'pending') return 'pending'
+  if (p.is_reference) return 'approuve'
+  if (p.price_type === 'fournisseur') return 'offre'
+  if (p.price_type === 'indicatif') return 'indicatif'
+  return 'approuve'
+}
+
 export type PriceInput = {
   amount: number
   amountMin: number | null
@@ -32,6 +55,11 @@ export type PriceInput = {
   transportCost: number | null
   validTo: string | null
   note: string | null
+  /** بطاقة السوم (26/11/2026): حجم العبوة، الكمّية الدنيا، والتركيب داخل ولّا لا */
+  packQuantity: number | null
+  packUnit: string | null
+  minQuantity: number | null
+  installationIncluded: boolean
 }
 
 export type PriceError =
@@ -42,6 +70,8 @@ export type PriceError =
   | 'tax_required'
   | 'date_invalid'
   | 'transport_invalid'
+  | 'pack_invalid'
+  | 'min_invalid'
 
 const text = (v: FormDataEntryValue | null): string => (typeof v === 'string' ? v.trim() : '')
 
@@ -87,6 +117,16 @@ export function readPriceForm(
   const transportCost = rawTransport ? parseDecimal(rawTransport) : null
   if (rawTransport && transportCost === null) return { ok: false, error: 'transport_invalid' }
 
+  // العبوة: الكمّية ووحدتها مع بعضهم («كيس 25 كغ»)، ولّا لا شيء
+  const rawPack = text(form.get('pack_quantity'))
+  const packQuantity = rawPack ? parseDecimal(rawPack) : null
+  const packUnit = rawPack ? text(form.get('pack_unit')) || null : null
+  if (rawPack && (packQuantity === null || packQuantity <= 0 || packQuantity > MAX_AMOUNT || !packUnit)) return { ok: false, error: 'pack_invalid' }
+
+  const rawMinQty = text(form.get('min_quantity'))
+  const minQuantity = rawMinQty ? parseDecimal(rawMinQty) : null
+  if (rawMinQty && (minQuantity === null || minQuantity <= 0 || minQuantity > MAX_AMOUNT)) return { ok: false, error: 'min_invalid' }
+
   return {
     ok: true,
     value: {
@@ -100,6 +140,10 @@ export function readPriceForm(
       transportCost,
       validTo,
       note: text(form.get('note')) || null,
+      packQuantity,
+      packUnit,
+      minQuantity,
+      installationIncluded: form.get('installation_included') === 'on',
     },
   }
 }
@@ -117,3 +161,14 @@ export function gapToReference(
   if (offer.unit_code !== reference.unit_code || offer.tax_mode !== reference.tax_mode) return null
   return Math.round(((offer.amount - reference.amount) / reference.amount) * 1000) / 10
 }
+
+/** خانات بطاقة السوم في القاعدة، من النموذج — تتكتب بعد ما دالّة القاعدة تسجّل السوم */
+export const priceCard = (p: PriceInput) => ({
+  valid_to: p.validTo,
+  transport_included: p.transportIncluded,
+  transport_cost: p.transportCost,
+  pack_quantity: p.packQuantity,
+  pack_unit: p.packUnit,
+  min_quantity: p.minQuantity,
+  installation_included: p.installationIncluded,
+})

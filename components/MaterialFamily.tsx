@@ -1,6 +1,6 @@
 import Link from 'next/link'
-import { PriceTag } from '@/components/price'
-import { Card, Empty, Field, Pill, btnPrimary, tdCls } from '@/components/ui'
+import { PriceStatePill, PriceTag } from '@/components/price'
+import { Card, Empty, Field, btnPrimary, tdCls } from '@/components/ui'
 import { addReferenceAction } from '@/lib/actions/catalog'
 import { ltr } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
@@ -24,6 +24,8 @@ export type ReferenceRow = {
   indicative_amount: number | null
   indicative_unit: string | null
   indicative_tax: string | null
+  /** حالة السوم (المرحلة 2) */
+  price_state: string
 }
 
 export function FamilyReferences({
@@ -77,17 +79,15 @@ export function FamilyReferences({
                     <td className={`${tdCls} text-muted`}>{nameOf(locale, units.find((u) => u.code === r.unit_code)) || r.unit_code}</td>
                     {canSeePrices && (
                       <td className="ui-td">
-                        {r.reference_amount !== null && r.reference_unit && r.reference_tax ? (
-                          <PriceTag amount={r.reference_amount} unit={r.reference_unit} tax={r.reference_tax} locale={locale} units={units} strong />
-                        ) : r.indicative_amount !== null && r.indicative_unit && r.indicative_tax ? (
-                          <span className="flex flex-wrap items-center gap-2">
+                        {/* السوم وحالتو (المرحلة 2)؛ السوم الناقص ما يتكتبش صفر */}
+                        <span className="flex flex-wrap items-center gap-2">
+                          {r.reference_amount !== null && r.reference_unit && r.reference_tax ? (
+                            <PriceTag amount={r.reference_amount} unit={r.reference_unit} tax={r.reference_tax} locale={locale} units={units} strong />
+                          ) : r.indicative_amount !== null && r.indicative_unit && r.indicative_tax ? (
                             <PriceTag amount={r.indicative_amount} unit={r.indicative_unit} tax={r.indicative_tax} locale={locale} units={units} />
-                            <Pill tone="gold">{m.indicativeShort}</Pill>
-                          </span>
-                        ) : (
-                          // ما فمّاش صفر في بلاصة سوم ناقص (المراجعة)
-                          <Pill tone="amber">{m.priceMissing}</Pill>
-                        )}
+                          ) : null}
+                          <PriceStatePill state={r.price_state} t={t} />
+                        </span>
                       </td>
                     )}
                   </tr>

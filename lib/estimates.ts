@@ -230,6 +230,8 @@ export async function resolveUnitPrice(args: {
       .eq('material_id', args.materialId)
       .eq('status', 'validated')
       .in('price_type', ['verifie', 'indicatif'])
+      // سوم «منتهي» (صالح حتّى فات) ما يتعبّاش في الديفي (المرحلة 2، 26/11/2026)
+      .or(`valid_to.is.null,valid_to.gte.${new Date().toISOString().slice(0, 10)}`)
       .order('proposed_at', { ascending: false }),
     getConversions(),
   ])

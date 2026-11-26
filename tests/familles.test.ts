@@ -64,7 +64,8 @@ describe('الكود', () => {
     const page = read('app/[locale]/admin/materiaux/[id]/page.tsx')
     expect(page).toContain('<FamilyReferences')
     expect(page).toContain('<ReferenceOf')
-    expect(read('components/MaterialFamily.tsx')).toContain('{m.priceMissing}')
+    // السوم الناقص: حالة «السوم ناقص» (المرحلة 2)، موش صفر
+    expect(read('components/MaterialFamily.tsx')).toContain('<PriceStatePill state={r.price_state} t={t} />')
   })
 
   it('النصوص باللغتين', () => {
