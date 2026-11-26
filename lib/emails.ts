@@ -262,10 +262,11 @@ async function notifyTeam(kind: 'team.partner_signup' | 'team.pack_request', c: 
 // ───────────────────────────────────────────────── الأحداث
 
 /** سجّل شريك جديد: ترحيبٌ له بملخّص ما سجّل، وتنبيهٌ للفريق */
-export async function emailPartnerSignup(supplierId: string): Promise<void> {
+export async function emailPartnerSignup(supplierId: string, opts: { welcome?: boolean } = {}): Promise<void> {
   const c = await getPartnerContact(supplierId)
   if (!c) return
-  await sendEmail({ kind: 'partner.welcome', to: c.email, toName: c.company, supplierId, locale: c.locale, data: identity(c, c.locale), dedupeKey: `partner.welcome:${supplierId}` })
+  // التسجيل بالرقم (الحساب الواحد، 26/11/2026): الإيميل المكتوب ما ثبتش متاع شكون — تنبيه الفريق برك
+  if (opts.welcome !== false) await sendEmail({ kind: 'partner.welcome', to: c.email, toName: c.company, supplierId, locale: c.locale, data: identity(c, c.locale), dedupeKey: `partner.welcome:${supplierId}` })
   await notifyTeam('team.partner_signup', c, {}, `team.partner_signup:${supplierId}`)
 }
 

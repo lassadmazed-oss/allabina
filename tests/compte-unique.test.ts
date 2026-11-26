@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
-import { ownCompany, spaceHref, spaceLinks, spacesOf } from '@/lib/spaces'
+import { companySignupPath, ownCompany, spaceHref, spaceLinks, spacesOf } from '@/lib/spaces'
+import { phoneAlias, phoneOfAlias } from '@/lib/citizens'
+import { citizenNext } from '@/lib/form'
 import type { Session } from '@/lib/auth'
 
 /**
@@ -62,7 +64,8 @@ describe('فضاءات الحساب', () => {
     expect(auth).not.toContain("profile.kind === 'supplier' ?")
     expect(auth).not.toContain("profile.kind === 'citizen' ?")
     expect(auth).toContain("if (!session.supplierId || !session.permissions.has('supplier.self')) redirect(`/${locale}/interdit`)")
-    expect(auth).toContain('if (!session.citizenId) redirect(`/${locale}/interdit`)')
+    // بلا ملفّ: «افتح فضاء الحريف» في نفس الحساب (الدفعة الثانية)، موش «ممنوع»
+    expect(auth).toContain('if (!session.citizenId) redirect(`/${locale}/citoyen/inscription`)')
     // الإدارة: نوع الحساب كيما قبل
     expect(auth).toContain("if (session.kind !== 'staff') redirect(`/${locale}/interdit`)")
   })
@@ -194,5 +197,115 @@ describe('شركة عضو الفريق: واحد آخر يقرّر فيها', ()
     expect(users).toContain("    .in('role_id', staffIds)\n    .not('role_id', 'in', `(${ids.join(',')})`)")
     const team = read('lib/actions/team.ts')
     expect(team).toContain("if (staffIds.length) await sb().from('user_roles').delete().eq('user_id', userId).in('role_id', staffIds)")
+  })
+})
+
+// ───────────────────────────────── الدفعة الثانية: الزائر بالرقم، وفضاء الحريف لحساب داخل
+
+const body = (file: string, name: string) => {
+  const src = read(file)
+  const start = src.indexOf(`export async function ${name}(`)
+  const next = src.indexOf('\nexport async function', start + 10)
+  return src.slice(start, next < 0 ? undefined : next)
+}
+
+describe('الرقم هو الحساب', () => {
+  it('الرقم يتقرا من عنوان الدخول، وحساب بالإيميل ما عندوش', () => {
+    expect(phoneOfAlias(phoneAlias('98124111'))).toBe('98124111')
+    expect(phoneOfAlias('contact@allabina.site')).toBeNull()
+    expect(phoneOfAlias('tn98124111@citoyen.labina.invalid.evil.example')).toBeNull()
+    expect(phoneOfAlias(null)).toBeNull()
+  })
+
+  it('«ادخل برقمك» يرجّع لاستمارة الشركة، بالدعوة والصنف — وحاجة أخرى ما تتعدّاش', () => {
+    expect(companySignupPath('ar')).toBe('/ar/fournisseur/inscription')
+    expect(companySignupPath('ar', 'AbC_123-xyz', 'architecte')).toBe('/ar/fournisseur/inscription?invitation=AbC_123-xyz&metier=architecte')
+    expect(companySignupPath('fr', 'x&y=1', 'A B')).toBe('/fr/fournisseur/inscription')
+    expect(citizenNext('/ar/fournisseur/inscription?invitation=abc', 'ar')).toBe('/ar/fournisseur/inscription?invitation=abc')
+    expect(citizenNext('/ar/fournisseur', 'ar')).toBe('/ar/citoyen')
+    expect(citizenNext('/ar/fournisseur/inscription//evil.example', 'ar')).toBe('/ar/citoyen')
+  })
+})
+
+describe('«سجّل شركتك» للزائر بالرقم', () => {
+  const signup = body('lib/actions/auth.ts', 'supplierSignupAction')
+
+  it('كود SMS محلول: الحساب يتفتح بالكود وحدو، قبل أيّ خانة', () => {
+    expect(signup.indexOf('if (await codeFlow()) redirect(clientDoor(locale, companySignupPath(locale, invitation), true))')).toBeGreaterThan(-1)
+    expect(signup.indexOf('if (await codeFlow())')).toBeLessThan(signup.indexOf('const values = {'))
+    const page = read('app/[locale]/fournisseur/inscription/page.tsx')
+    expect(page).toContain('if (!session && (await codeFlow())) redirect(clientDoor(locale, back, true))')
+  })
+
+  it('رقم عندو ملفّ ولّا حساب: يدخل بيه، والحساب ما يتفتحش', () => {
+    expect(signup.indexOf("if (known) return { error: 'phone_known', values }")).toBeGreaterThan(-1)
+    expect(signup.indexOf("if (known) return { error: 'phone_known', values }")).toBeLessThan(signup.indexOf('sb().auth.admin.createUser('))
+    expect(read('components/SignupForm.tsx')).toContain("{state.error === 'phone_known' && (")
+    expect(read('app/[locale]/fournisseur/inscription/page.tsx')).toContain('const loginHref = `/${locale}/connexion?next=${encodeURIComponent(back)}`')
+  })
+
+  it('نفس الحساب: دور المزوّد ودور الحريف، ملفّ حريف، والشركة «تستنّى» — وأيّ فشل يمحي الكلّ', () => {
+    expect(signup).toContain("kind: 'supplier', full_name: values.contact, phone, locale")
+    expect(signup).toContain(".in('code', ['fournisseur', 'citoyen'])")
+    expect(signup).toContain(".from('citizens')\n    .insert({ user_id: userId,")
+    expect(signup).toContain("status: 'pending',")
+    const fail = signup.slice(signup.indexOf('const fail = async'), signup.indexOf('const { error: profileError }'))
+    expect(fail).toContain(".from('suppliers').delete().eq('user_id', userId)")
+    expect(fail).toContain(".from('citizens').delete().eq('user_id', userId)")
+    expect(fail).toContain('sb().auth.admin.deleteUser(userId)')
+  })
+
+  it('الاستمارة: الرقم لازم، الإيميل اختياري، كلمة السرّ مرّتين', () => {
+    const form = read('components/SignupForm.tsx')
+    expect(form).toContain('<input id="su-phone" name="phone" type="tel" dir="ltr" required')
+    expect(form).toContain('<input id="su-email" name="email" type="email" dir="ltr" maxLength={254}')
+    expect(form).not.toMatch(/id="su-email"[^>]*required/)
+    expect(form).toContain('id="su-password2" name="password2"')
+    expect(signup).toContain("if (password !== String(form.get('password2') ?? '')) return { error: 'password_mismatch', values }")
+  })
+
+  it('شركة تسجّلت بالرقم تدخل بكود SMS كي يتشعّل؛ حساب بالإيميل لا', () => {
+    const login = read('lib/phone-login.ts')
+    expect(login).toContain("if (profile.kind === 'staff' || auth.user?.email !== phoneAlias(input.phone)) return { ok: false, error: 'suspended' }")
+  })
+})
+
+describe('فضاء الحريف لحساب داخل', () => {
+  const link = body('lib/actions/client-link.ts', 'openClientSpaceAction')
+
+  it('أيّ حساب داخل؛ عندو ملفّ يمشي للشاشة اللي يقصدها', () => {
+    expect(link).toContain('const session = await requireSession(locale)')
+    expect(link).toContain('if (session.citizenId) redirect(next)')
+    expect(link).toContain("const next = citizenNext(str(form, 'next'), locale)")
+  })
+
+  it('حساب بالرقم: نفس الرقم؛ رقم عندو ملفّ ما يتربطش', () => {
+    expect(link).toContain('const phone = phoneOfAlias(auth.user?.email) ?? normalizePhone(values.phone)')
+    expect(link).toContain("if (taken) return { error: 'phone_known', values }")
+    expect(link.indexOf('if (taken) return')).toBeLessThan(link.indexOf(".from('citizens')\n    .insert("))
+    expect(link).toContain('insert({ user_id: session.userId, full_name: values.fullName, phone,')
+  })
+
+  it('الصفحات: «افتح فضاء الحريف» بلاصة «اخرج وادخل بحساب آخر»', () => {
+    const signupPage = read('app/[locale]/citoyen/inscription/page.tsx')
+    expect(signupPage.indexOf('if (session && !session.citizenId) return <OpenClientSpace')).toBeGreaterThan(-1)
+    expect(signupPage.indexOf('if (session && !session.citizenId) return <OpenClientSpace')).toBeLessThan(signupPage.indexOf('if (session) return <AlreadyIn'))
+    expect(read('app/[locale]/citoyen/entrer/page.tsx')).toContain('if (session) redirect(clientDoor(locale, next, false))')
+    expect(read('lib/auth.ts')).toContain('if (!session.citizenId) redirect(`/${locale}/citoyen/inscription`)')
+    expect(read('components/AccountGate.tsx')).toContain('{next && !session.citizenId && (')
+  })
+
+  it('الكلمات بالعربي والفرنسي', () => {
+    for (const dict of [ar, fr]) {
+      expect(dict.space.linkTitle.length).toBeGreaterThan(5)
+      expect(dict.space.linkSubmit.length).toBeGreaterThan(5)
+      expect(dict.space.linkPhoneLocked.length).toBeGreaterThan(5)
+      expect(dict.auth.openClient.length).toBeGreaterThan(5)
+      expect(dict.portal.phoneLoginHint.length).toBeGreaterThan(5)
+      expect(dict.portal.phoneKnownLogin.length).toBeGreaterThan(5)
+      expect(dict.msg.company_signed_up.length).toBeGreaterThan(5)
+      expect(dict.msg.client_linked.length).toBeGreaterThan(5)
+    }
+    expect(ar.portal.signupLede).not.toContain('إيميلك')
   })
 })

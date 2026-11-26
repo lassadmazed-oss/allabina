@@ -107,6 +107,9 @@ export const phoneAlias = (phone: string): string => `tn${phone}@citoyen.labina.
 
 export const isPhoneAlias = (email: string | null | undefined): boolean => !!email && email.endsWith('@citoyen.labina.invalid')
 
+/** الرقم اللي يدخل بيه حساب بالرقم (الحساب الواحد، 26/11/2026)؛ null لحساب يدخل بإيميل */
+export const phoneOfAlias = (email: string | null | undefined): string | null => /^tn([0-9]{8})@citoyen\.labina\.invalid$/.exec(email ?? '')?.[1] ?? null
+
 export type HistoryRow = {
   id: number
   kind: string

@@ -1,6 +1,5 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { AlreadyIn } from '@/components/AccountGate'
 import PendingPicks from '@/components/PendingPicks'
 import { BrandLogo } from '@/components/Brand'
 import PhoneDoor from '@/components/PhoneDoor'
@@ -31,7 +30,8 @@ export default async function EnterPage({ params, searchParams }: { params: Prom
 
   const session = await getSession()
   if (session?.citizenId) redirect(next || `/${locale}/citoyen`)
-  if (session) return <AlreadyIn locale={locale} t={t} session={session} back="connexion" next={next || undefined} />
+  // الحساب الواحد (الدفعة الثانية، 26/11/2026): داخل بلا ملفّ حريف؟ «افتح فضاء الحريف» في نفس الحساب
+  if (session) redirect(clientDoor(locale, next, false))
   if (!(await codeFlow())) redirect(clientDoor(locale, next, false))
 
   return (

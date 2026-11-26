@@ -281,7 +281,9 @@ describe('البعث: يُكتب قبل أن يُبعث، ولا يكسر عمل
     // التسجيل: الترحيب وتنبيه الفريق كي يأكّد الشريك إيميلو، موش كي يكتب الفورم (تأكيد الإيميل، 24/11/2026)
     expect(read('lib/partner-confirm.ts')).toContain('if (opts.welcome) await emailPartnerSignup(supplierId)')
     expect(read('lib/actions/partner-confirm.ts')).toContain('await confirmPartnerAccount(supplier.id as string, { welcome: true })')
-    expect(read('lib/actions/auth.ts')).not.toContain('emailPartnerSignup')
+    // التسجيل بالرقم (الحساب الواحد، الدفعة الثانية): تنبيه الفريق برك — الإيميل المكتوب ما ثبتش
+    expect(read('lib/actions/auth.ts')).toContain('await emailPartnerSignup(supplier.id as string, { welcome: false })')
+    expect(read('lib/emails.ts')).toContain('if (opts.welcome !== false) await sendEmail(')
     expect(read('lib/actions/suppliers.ts')).toContain("if (to === 'active' && before.status === 'pending') await emailPartnerActivated(id, actor.userId)")
     const partners = read('lib/actions/partners.ts')
     expect(partners).toContain('await emailPackRequested(session.supplierId, pack, period)')

@@ -51,7 +51,13 @@ export async function signInByPhone(input: { phone: string; fullName: string | n
 
   if (userId) {
     const { data: profile } = await sb().from('users').select('kind, status').eq('id', userId).maybeSingle()
-    if (!profile || profile.kind !== 'citizen' || profile.status !== 'active') return { ok: false, error: 'suspended' }
+    if (!profile || profile.status !== 'active') return { ok: false, error: 'suspended' }
+    // الحساب الواحد (26/11/2026): شركة تسجّلت بالرقم (نوعها «مزوّد») تدخل بالكود كيما الحريف — كان الحساب
+    // يتحلّ بنفس الرقم هذا. حساب يتحلّ بإيميل (فريق، شريك قديم) ما يتحلّش بكود على رقم كتبو في ملفّو
+    if (profile.kind !== 'citizen') {
+      const { data: auth } = await sb().auth.admin.getUserById(userId)
+      if (profile.kind === 'staff' || auth.user?.email !== phoneAlias(input.phone)) return { ok: false, error: 'suspended' }
+    }
     if (!existing?.phone_verified_at && citizenId) {
       const back = await takeBack(userId, citizenId)
       if (!back.ok) return { ok: false, error: 'generic' }

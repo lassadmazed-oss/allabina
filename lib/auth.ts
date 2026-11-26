@@ -162,8 +162,9 @@ export async function requireSupplier(locale: Locale): Promise<Session & { suppl
 export async function requireCitizen(locale: Locale): Promise<Session & { citizenId: string }> {
   const session = await getSession()
   if (!session) redirect(`/${locale}/connexion`)
-  // الحساب الواحد (26/11/2026): ملفّ حريف مربوط بالحساب — عضو فريق ولّا شركة عندهم ملفّ يدخلوه
-  if (!session.citizenId) redirect(`/${locale}/interdit`)
+  // الحساب الواحد (26/11/2026): ملفّ حريف مربوط بالحساب — عضو فريق ولّا شركة عندهم ملفّ يدخلوه. ما عندوش؟
+  // «افتح فضاء الحريف» في نفس الحساب (الدفعة الثانية)، موش «ممنوع»
+  if (!session.citizenId) redirect(`/${locale}/citoyen/inscription`)
   return session as Session & { citizenId: string }
 }
 

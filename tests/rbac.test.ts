@@ -279,6 +279,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       saveDisplayAction: 'requireSession(locale)',
       // «سجّل شركتك» وهو داخل (الحساب الواحد، 26/11/2026): الشركة تتربط بحسابو هو
       linkCompanyAction: 'requireSession(locale)',
+      openClientSpaceAction: 'requireSession(locale)',
       setRolePermissionsAction: "requireStaff(locale, 'users.manage')",
       resetRolePermissionsAction: "requireStaff(locale, 'users.manage')",
       saveCompanyAction: 'requireSupplier(locale)',

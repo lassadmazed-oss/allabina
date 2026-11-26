@@ -3,6 +3,7 @@ import { BrandLogo, BrandMark } from '@/components/Brand'
 import { devLoginAction, logoutAction } from '@/lib/actions/auth'
 import { homeOf, spaceHref, spacesOf, type Session } from '@/lib/auth'
 import { DEV_ACCOUNTS } from '@/lib/dev-login'
+import { citizenNext } from '@/lib/form'
 import type { Dict, Locale } from '@/lib/i18n'
 import { Banner, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
 
@@ -47,15 +48,21 @@ export function AlreadyIn({
             {next && !session.citizenId ? t.auth.alreadyClient : t.auth.alreadyBody}
           </p>
           <div className="mt-5 grid gap-2">
+            {/* الحساب الواحد (الدفعة الثانية): ما عندوش فضاء حريف وجاء يقصد شاشة حريف؟ يتحلّ في نفس الحساب */}
+            {next && !session.citizenId && (
+              <Link id="already-open-client" href={`/${locale}/citoyen/inscription?next=${encodeURIComponent(citizenNext(next, locale))}`} className={btnPrimary}>
+                {t.auth.openClient}
+              </Link>
+            )}
             {/* الحساب الواحد (26/11/2026): عندو أكثر من فضاء؟ كلّ فضاء بزرّو */}
             {spacesOf(session).length > 1 ? (
               spacesOf(session).map((space, i) => (
-                <Link key={space} href={spaceHref(space, locale)} className={i === 0 ? btnPrimary : btnGhost}>
+                <Link key={space} href={spaceHref(space, locale)} className={i === 0 && !(next && !session.citizenId) ? btnPrimary : btnGhost}>
                   {t.spaces[space]}
                 </Link>
               ))
             ) : (
-              <Link href={homeOf(session, locale)} className={btnPrimary}>
+              <Link href={homeOf(session, locale)} className={next && !session.citizenId ? btnGhost : btnPrimary}>
                 {t.auth.goHome}
               </Link>
             )}

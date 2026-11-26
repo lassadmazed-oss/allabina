@@ -28,7 +28,9 @@ describe('القاعدة', () => {
   it('الموجودين تأكّدو، والجديد من الموقع فارغ صراحة', () => {
     expect(SQL).toContain('update suppliers set email_confirmed_at = created_at where email_confirmed_at is null;')
     expect(SQL).toContain('alter table suppliers alter column email_confirmed_at set default now();')
-    expect(AUTH).toContain('email_confirmed_at: null,')
+    // التسجيل من الموقع ولّا بالرقم (الحساب الواحد، الدفعة الثانية، 26/11/2026): ما فمّاش إيميل دخول يستنّى رابط
+    expect(AUTH).not.toContain('email_confirmed_at: null,')
+    expect(AUTH).toContain('email_confirmed_at: new Date().toISOString(),')
   })
 
   it('الرابط: بصمتو وحدها، فريدة، والجدول مقفول', () => {
@@ -50,27 +52,23 @@ describe('القاعدة', () => {
 
 describe('التسجيل', () => {
   const signup = bodyOf(AUTH, 'supplierSignupAction')
-  it('الحساب ما يتأكّدش وحدو، وما يدخلش، وما يتبعثش الترحيب', () => {
-    expect(signup).toContain('email_confirm: false,')
-    expect(signup).not.toContain('email_confirm: true')
-    expect(signup).not.toContain('signInWithPassword')
-    expect(AUTH).not.toContain('emailPartnerSignup')
-    expect(bodyOf(AUTH, 'afterSignup')).toContain('await sendPartnerConfirmation(account)')
+  // الحساب الواحد (الدفعة الثانية، 26/11/2026، «jsut egester it with his number»): الزائر يسجّل برقمو — الحساب
+  // بالرقم يتحلّ توّا، والترحيب ما يمشيش لإيميل مكتوب ما ثبتش متاع شكون (تنبيه الفريق برك)
+  it('التسجيل بالرقم: الحساب يتحلّ توّا، بلا رابط، والترحيب ما يمشيش للإيميل المكتوب', () => {
+    expect(signup).toContain('sb().auth.admin.createUser({ email: phoneAlias(phone), password, email_confirm: true })')
+    expect(signup).not.toContain('email_confirm: false')
+    expect(signup).not.toContain('sendPartnerConfirmation')
+    expect(signup).toContain('await emailPartnerSignup(supplier.id as string, { welcome: false })')
+    expect(signup).toContain("redirect(withFlash(`/${locale}/fournisseur`, 'ok', 'company_signed_up'))")
+    expect(AUTH).not.toContain('signupAgain')
   })
 
-  it('إيميل عندو حساب ما تأكّدش: التسجيل الجديد ياخذ بلاصتو (كلمة السرّ والمعطيات)، والمأكّد يبقى «مستعمل»', () => {
-    expect(signup).toContain('const stale = await unconfirmedPartnerByEmail(values.email)')
-    expect(signup).toContain("if (!stale) return { error: 'email_taken', values }")
-    const again = bodyOf(AUTH, 'signupAgain')
-    expect(again).toContain('sb().auth.admin.updateUserById(stale.userId, { password })')
-    expect(again).toContain(".is('email_confirmed_at', null)")
+  it('الروابط اللي خرجت قبل: الحساب اللي ما تأكّدش يطلب رابط جديد، والمأكّد يبقى «مستعمل»', () => {
+    expect(ACTIONS).toContain('const account = await unconfirmedPartnerByEmail(email)')
     expect(LIB).toContain(".is('email_confirmed_at', null).maybeSingle()")
   })
 
-  it('بعد التسجيل: صفحة «تثبّت من إيميلك» — والرابط يتحلّ على الشاشة في جهاز التطوير وحدو', () => {
-    const after = bodyOf(AUTH, 'afterSignup')
-    expect(after).toContain("withFlash(verifyPage(account.locale), 'ok', 'confirm_sent')")
-    expect(after).toContain("withFlash(verifyPage(account.locale), 'err', 'confirm_not_sent')")
+  it('الرابط يتحلّ على الشاشة في جهاز التطوير وحدو', () => {
     // الرابط يرجع للشاشة كان ما خرجش وفي جهاز التطوير (sendPartnerConfirmation تبطلو في غير ذلك)
     expect(LIB).toContain("if (outcome !== 'sent' && !(await onDevMachine())) {")
     expect(LIB).toContain("export const onDevMachine = async (): Promise<boolean> => devLoginEnabled((await headers()).get('host'))")

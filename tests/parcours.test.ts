@@ -68,7 +68,7 @@ describe('«ابدأ مشروعك» — عمومية، بلا حساب', () => {
   it('«ابعثلنا»: الحساب وقته — التسجيل ثمّ النموذج معمّراً في فضاء الحريف', () => {
     expect(START).toContain('const sendHref = citizen ? target : `/${locale}/citoyen/inscription?next=${encodeURIComponent(target)}`')
     expect(START).toContain("const target = `/${locale}/citoyen/demandes/nouvelle?${carry.toString()}`")
-    expect(read('lib/form.ts')).toContain('(citoyen|simulateur|choix)')
+    expect(read('lib/form.ts')).toContain('(citoyen|simulateur|choix|fournisseur/inscription)')
   })
 })
 

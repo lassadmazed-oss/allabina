@@ -155,7 +155,9 @@ describe('الحساب من أوّل لحظة', () => {
     expect(LOGIN).toContain("password: randomBytes(32).toString('base64url')")
     expect(LOGIN).toContain(".update({ user_id: userId, phone_verified_at: new Date().toISOString() }).eq('id', citizenId).is('user_id', null)")
     expect(LOGIN).toContain(".insert({ user_id: userId, full_name: fullName, phone: input.phone, email: input.email, created_by: userId, phone_verified_at: new Date().toISOString() })")
-    expect(LOGIN).toContain("if (!profile || profile.kind !== 'citizen' || profile.status !== 'active') return { ok: false, error: 'suspended' }")
+    expect(LOGIN).toContain("if (!profile || profile.status !== 'active') return { ok: false, error: 'suspended' }")
+    // الحساب الواحد: شركة تسجّلت بالرقم تدخل بالكود؛ حساب بالإيميل (فريق، شريك قديم) لا
+    expect(LOGIN).toContain("if (profile.kind === 'staff' || auth.user?.email !== phoneAlias(input.phone)) return { ok: false, error: 'suspended' }")
     // الجلسة على عميل الجلسة، برمز يولّده الخادم لحسابه هو
     expect(LOGIN).toContain("sb().auth.admin.generateLink({ type: 'magiclink', email: phoneAlias(input.phone) })")
     expect(LOGIN).toContain('const client = await authClient()')
@@ -188,7 +190,8 @@ describe('الحساب من أوّل لحظة', () => {
 describe('الأبواب', () => {
   it('«ادخل برقمك»: الحريف الداخل يتعدّى، حساب آخر يبدّل الحساب، وبلا كود يرجع الباب القديم', () => {
     expect(DOOR).toContain("if (session?.citizenId) redirect(next || `/${locale}/citoyen`)")
-    expect(DOOR).toContain('<AlreadyIn locale={locale} t={t} session={session} back="connexion" next={next || undefined} />')
+    // داخل بلا ملفّ حريف: «افتح فضاء الحريف» في نفس الحساب (الحساب الواحد، الدفعة الثانية)
+    expect(DOOR).toContain('if (session) redirect(clientDoor(locale, next, false))')
     expect(DOOR).toContain('if (!(await codeFlow())) redirect(clientDoor(locale, next, false))')
     // وباب التسجيل القديم يحوّل للجديد كي يكون الكود مفتوحاً: كلّ رابط قديم يوصل، بنفس الوجهة
     expect(read('app/[locale]/citoyen/inscription/page.tsx')).toContain("if (await codeFlow()) redirect(clientDoor(locale, asked !== '' && citizenNext(asked, locale) === asked ? asked : '', true))")

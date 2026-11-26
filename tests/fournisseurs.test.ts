@@ -108,7 +108,7 @@ describe('المزوّد يختار صنفه وقت التسجيل («يختار
   it('الاستمارة: «الصنف» يبان كان للمزوّد، ولازم يتختار؛ و?metier=صنف يجي مختار', () => {
     const form = read('components/SignupForm.tsx')
     expect(form).toContain("{kind === 'fournisseur' && (")
-    expect(form).toContain('<select id="su-category" name="category" required')
+    expect(form).toContain('<select key={again} id="su-category" name="category" required')
     const page = read('app/[locale]/fournisseur/inscription/page.tsx')
     expect(page).toContain('const categories = SUPPLIER_CATEGORIES.map(')
     expect(page).toContain('const defaultCategory = isSupplierCategory(metier) ? metier : undefined')

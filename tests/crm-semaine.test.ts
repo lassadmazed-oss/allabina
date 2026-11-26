@@ -195,7 +195,8 @@ describe('الدعوة للفضاء', () => {
     expect(lookup).toContain(".neq('status', 'refused')")
     expect(lookup).toContain('/^[A-Za-z0-9_-]{24}$/.test(token)')
     // التسجيل الجديد وتسجيل من جديد على حساب ما تأكّدش: الزوز يربطو
-    expect(AUTH.match(/await linkInvitedSignup\(/g)).toHaveLength(2)
+    // التسجيل بالرقم وحدو في auth.ts (الحساب الواحد، الدفعة الثانية): مرّة وحدة
+    expect(AUTH.match(/await linkInvitedSignup\(/g)).toHaveLength(1)
     expect(SIGNUP).toContain('invitation={invited ? sp.invitation : undefined}')
   })
 

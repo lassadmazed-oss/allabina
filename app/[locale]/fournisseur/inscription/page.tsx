@@ -6,9 +6,12 @@ import SignupForm from '@/components/SignupForm'
 import { getSession } from '@/lib/auth'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { SIGNUP_KINDS, SUPPLIER_CATEGORIES, isSupplierCategory, isTrade, signupKindOf } from '@/lib/partners'
+import { codeFlow } from '@/lib/phone-codes'
 import { getProspectByInvite } from '@/lib/prospect-queries'
 import { signupDefaultsOf } from '@/lib/prospects'
 import { getGovernorates } from '@/lib/queries'
+import { clientDoor } from '@/lib/sms'
+import { companySignupPath } from '@/lib/spaces'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -21,6 +24,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * الحساب الواحد (26/11/2026، «ask to chnge acout … jsut egester it with his number»): اللي داخل بحسابو (حريف،
  * فريق) ما يتقالوش «اخرج وادخل بحساب آخر» — يلقى استمارة الشركة برك، والشركة تتربط بنفس الحساب. اللي عندو
  * شركة من قبل يمشي لفضاءها.
+ *
+ * الزائر (الدفعة الثانية): يسجّل برقمو وكلمة السرّ — الرقم هو الحساب، بلا رابط إيميل. كود SMS محلول؟ يثبّت
+ * رقمو الأوّل («ادخل برقمك»)، ويرجع لهنا داخل.
  */
 export default async function SupplierSignupPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ metier?: string; invitation?: string }> }) {
   const locale = toLocale((await params).locale)
@@ -36,6 +42,10 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
   const invited = sp.invitation ? await getProspectByInvite(sp.invitation) : null
   const fromInvite = signupDefaultsOf(invited?.trade ?? null)
   const metier = fromInvite.category ?? sp.metier ?? (fromInvite.kind && fromInvite.kind !== 'fournisseur' ? fromInvite.kind : undefined)
+  // نفس الاستمارة بعد الدخول (بالدعوة والصنف): وجهة «ادخل برقمك» و«عندك حساب؟»
+  const back = companySignupPath(locale, invited ? sp.invitation : undefined, sp.metier)
+  if (!session && (await codeFlow())) redirect(clientDoor(locale, back, true))
+  const loginHref = `/${locale}/connexion?next=${encodeURIComponent(back)}`
 
   const [governorates, { data: me }] = await Promise.all([
     getGovernorates(),
@@ -102,16 +112,20 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
               labels={{
                 company: t.suppliers.company,
                 contact: t.suppliers.contact,
-                email: t.suppliers.email,
+                email: t.portal.companyEmail,
                 phone: t.suppliers.phone,
+                phoneHint: t.portal.phoneLoginHint,
                 governorate: t.suppliers.governorate,
                 password: t.auth.password,
                 passwordHint: t.err.password_short,
+                password2: t.space.password2,
                 optional: t.common.optional,
                 submit: t.portal.signupSubmit,
                 trade: t.partners.kind,
                 category: t.partners.trade,
+                phoneKnownLogin: t.portal.phoneKnownLogin,
               }}
+              loginHref={loginHref}
               trades={trades}
               defaultTrade={defaultTrade}
               categories={categories}
@@ -130,7 +144,7 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
         {!session && (
           <p className="mt-4 text-center text-sm text-muted">
             {t.portal.haveAccount}{' '}
-            <Link href={`/${locale}/connexion`} className="font-semibold text-brand underline underline-offset-4">
+            <Link href={loginHref} className="font-semibold text-brand underline underline-offset-4">
               {t.common.login}
             </Link>
           </p>

@@ -4,15 +4,18 @@ import { rememberDevice } from '@/lib/citizen-devices'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
+import { emailPartnerSignup } from '@/lib/emails'
 import { adoptVisitorBasket } from '@/lib/board-draft'
-import { normalizePhone, phoneAlias } from '@/lib/citizens'
+import { PASSWORD_MIN, normalizePhone, phoneAlias } from '@/lib/citizens'
 import { DEV_ACCOUNTS, devLoginEnabled } from '@/lib/dev-login'
 import { citizenNext, EMAIL_MAX, isEmailAddress, withFlash } from '@/lib/form'
 import { keyHash, takeFormSlot } from '@/lib/form-limits'
 import { toLocale } from '@/lib/i18n'
 import { tradeForKind } from '@/lib/partners'
+import { codeFlow } from '@/lib/phone-codes'
 import { linkInvitedSignup } from '@/lib/prospect-invite'
-import { confirmPage, sendPartnerConfirmation, unconfirmedPartnerByEmail, verifyPage } from '@/lib/partner-confirm'
+import { clientDoor } from '@/lib/sms'
+import { companySignupPath } from '@/lib/spaces'
 import { authClient, sb } from '@/lib/supabase'
 import { humanCheck } from '@/lib/turnstile'
 
@@ -123,15 +126,30 @@ export async function devLoginAction(form: FormData): Promise<void> {
 // ───────────────────────────────────────── تسجيل مزوّد (§2.3)
 
 export type SignupState = {
-  error?: 'company_required' | 'name_required' | 'email_invalid' | 'email_taken' | 'password_short' | 'form_too_many' | 'form_busy' | 'human_check' | 'generic'
+  error?: 'company_required' | 'name_required' | 'phone_invalid' | 'phone_known' | 'email_invalid' | 'password_short' | 'password_mismatch' | 'form_too_many' | 'form_busy' | 'human_check' | 'generic'
   values?: { company: string; contact: string; email: string; phone: string; governorate: string; trade: string; category: string }
 }
 
-
+/**
+ * «سجّل شركتك» للزائر — بالرقم وكلمة السرّ (الحساب الواحد، الدفعة الثانية، 26/11/2026، صاحب المشروع: «the same
+ * account can be a cleint an admin a copmy … jsut egester it with his number»).
+ *
+ * الرقم هو الحساب: يدخل بيه وبكلمة السرّ، كيما الحريف، وفي نفس الحساب فضاء الشركة وفضاء الحريف (ملفّ الحريف
+ * يتحلّ معاه: بيه يرجّع كلمة السرّ من «نسيت كلمة السرّ» ويدخل بكود SMS كي يتشعّل). ما فمّاش رابط إيميل يستنّاه:
+ * الإيميل اختياري، معلومة على الشركة. الشركة «تستنّى التفعيل» والفريق يتنبّه ويتّصل بيه.
+ *
+ * - كود SMS محلول: الحساب يتفتح بالكود وحدو (الرقم يثبت)، ومن بعد استمارة الشركة وهو داخل — هذا الفعل ما
+ *   يفتحش حساب بكلمة سرّ برقم ما ثبتش، حتّى بطلب مباشر (نفس قفل تسجيل الحريف).
+ * - رقم عندو حساب ولّا ملفّ: «ادخل بيه، وسجّل شركتك من حسابك» — ما يتربطش حساب موجود من هنا.
+ * - الترحيب ما يتبعثش للإيميل المكتوب (ما ثبتش متاع شكون): تنبيه الفريق برك، والترحيب على الشاشة.
+ */
 export async function supplierSignupAction(_prev: SignupState, form: FormData): Promise<SignupState> {
   const locale = toLocale(form.get('locale'))
-  // كلّ خانة بحدّها: نصّ بلا حدّ يتسجّل في القاعدة، يرجع في الصفحة، ويمشي في إيميل الترحيب (السيكيوريتي، 24/11/2026)
+  // كلّ خانة بحدّها: نصّ بلا حدّ يتسجّل في القاعدة، يرجع في الصفحة، ويمشي في إيميل الفريق (السيكيوريتي، 24/11/2026)
   const field = (key: string, max: number) => String(form.get(key) ?? '').trim().slice(0, max)
+  const invitation = field('invitation', 40)
+  if (await codeFlow()) redirect(clientDoor(locale, companySignupPath(locale, invitation), true))
+
   const values = {
     company: field('company', 120),
     contact: field('contact', 80),
@@ -143,59 +161,55 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
     category: field('category', 30),
   }
   const password = String(form.get('password') ?? '')
+  const phone = normalizePhone(values.phone)
 
   if (values.company.length < 2) return { error: 'company_required', values }
   if (values.contact.length < 2) return { error: 'name_required', values }
-  if (!isEmailAddress(values.email)) return { error: 'email_invalid', values }
-  if (password.length < 8) return { error: 'password_short', values }
+  if (!phone) return { error: 'phone_invalid', values }
+  if (values.email && !isEmailAddress(values.email)) return { error: 'email_invalid', values }
+  if (password.length < PASSWORD_MIN) return { error: 'password_short', values }
+  if (password !== String(form.get('password2') ?? '')) return { error: 'password_mismatch', values }
 
-  // السبام (24/11/2026): كلّ تسجيل يفتح حساب ويبعث إيميل ترحيب للعنوان المكتوب — روبوت عمّر الخانة
-  // المخبّية ما يتسجّلش، وحدّ لكلّ جهاز وسقف صغير للنهار يحبسو الموقع ما يولّيش يبعث لناس ما طلبوش
+  // السبام (24/11/2026): روبوت عمّر الخانة المخبّية ما يتسجّلش، وحدّ لكلّ جهاز وسقف صغير للنهار
   if (String(form.get('company_url') ?? '') !== '') return { error: 'generic', values }
   // Cloudflare Turnstile (24/11/2026): إنسان موش روبوت — يتقبل وحدو ما دام المفاتيح موش موجودين
   if (!(await humanCheck(form))) return { error: 'human_check', values }
   const slot = await takeFormSlot('partner_signup')
   if (slot !== 'ok') return { error: slot === 'busy' ? 'form_busy' : 'form_too_many', values }
 
-  // تأكيد الإيميل (24/11/2026): الحساب يتفتح «يستنّى تأكيد الإيميل» — ما يدخل بيه حدّ حتّى يضغط على
-  // الرابط اللي يوصلو على هذا الإيميل
-  const { data: created, error: createError } = await sb().auth.admin.createUser({
-    email: values.email,
-    password,
-    email_confirm: false,
-  })
-  if (createError || !created.user) {
-    const taken = /already|registered|exists/i.test(createError?.message ?? '')
-    if (!taken) return { error: 'generic', values }
-    // إيميل عندو حساب شريك ما تأكّدش (تسجيل قبل ما كمّلش، ولّا واحد كتب إيميل موش متاعو): التسجيل الجديد
-    // ياخذ بلاصتو — كلمة السرّ والمعطيات تتبدّل، والروابط القديمة تبطل. صاحب الإيميل وحدو يأكّد
-    const stale = await unconfirmedPartnerByEmail(values.email)
-    if (!stale) return { error: 'email_taken', values }
-    return signupAgain(stale, values, password, locale, field('invitation', 40))
-  }
+  // رقم عندو ملفّ (بحساب ولّا بلا حساب): يدخل بيه، والشركة يسجّلها من حسابو
+  const { data: known } = await sb().from('citizens').select('id').eq('phone', phone).maybeSingle()
+  if (known) return { error: 'phone_known', values }
+
+  const { data: created, error: createError } = await sb().auth.admin.createUser({ email: phoneAlias(phone), password, email_confirm: true })
+  if (createError || !created.user) return { error: /already|registered|exists/i.test(createError?.message ?? '') ? 'phone_known' : 'generic', values }
   const userId = created.user.id
 
-  // الحساب بلا ملفّ ولا شركة حسابٌ يتيم: أيّ فشل بعده يمحوه كاملاً
-  const fail = async (step: string, message: string): Promise<SignupState> => {
+  // حساب بلا شركة حساب يتيم، وملفّ بلا حساب يحبس الرقم: أيّ فشل يمحي الكلّ
+  const fail = async (step: string, message: string, error: 'generic' | 'phone_known' = 'generic'): Promise<SignupState> => {
     console.error('supplier signup', step, message)
+    await sb().from('suppliers').delete().eq('user_id', userId)
+    await sb().from('citizens').delete().eq('user_id', userId)
     await sb().auth.admin.deleteUser(userId)
-    return { error: 'generic', values }
+    return { error, values }
   }
 
-  const { error: profileError } = await sb().from('users').insert({
-    id: userId,
-    kind: 'supplier',
-    full_name: values.contact,
-    email: values.email,
-    phone: values.phone || null,
-    locale,
-  })
+  const { error: profileError } = await sb().from('users').insert({ id: userId, kind: 'supplier', full_name: values.contact, phone, locale })
   if (profileError) return fail('profile', profileError.message)
 
-  const { data: role } = await sb().from('roles').select('id').eq('code', 'fournisseur').maybeSingle()
-  if (!role) return fail('role', 'role fournisseur missing')
-  const { error: roleError } = await sb().from('user_roles').insert({ user_id: userId, role_id: role.id })
+  // دور المزوّد لفضاء الشركة، ودور الحريف لفضاء الحريف — نفس الحساب
+  const { data: roles } = await sb().from('roles').select('id').in('code', ['fournisseur', 'citoyen'])
+  if ((roles ?? []).length !== 2) return fail('role', 'roles fournisseur/citoyen missing')
+  const { error: roleError } = await sb().from('user_roles').insert((roles ?? []).map((r) => ({ user_id: userId, role_id: r.id })))
   if (roleError) return fail('user_role', roleError.message)
+
+  const { data: citizen, error: citizenError } = await sb()
+    .from('citizens')
+    .insert({ user_id: userId, full_name: values.contact, phone, email: values.email || null, governorate_code: values.governorate || null, created_by: userId })
+    .select('id, ref')
+    .single()
+  // نفس الرقم في نفس اللحظة: الثاني يلقاه مسجّل
+  if (citizenError || !citizen) return fail('citizen', citizenError?.message ?? 'no row', citizenError?.code === '23505' ? 'phone_known' : 'generic')
 
   const { data: supplier, error: supplierError } = await sb()
     .from('suppliers')
@@ -203,61 +217,30 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
       user_id: userId,
       company_name: values.company,
       contact_name: values.contact,
-      phone: values.phone || null,
-      email: values.email,
+      phone,
+      email: values.email || null,
       governorate_code: values.governorate || null,
       // نوع الشريك، لا مهنته (24/11/2026، «نحي المهنة، خلي كاين مزود»): مزوّد، معماري، معماري داخلي، أو بنك
       trade: tradeForKind(values.trade, values.category),
       status: 'pending',
-      // ما تأكّدش: الفريق ما يتنبّهش والترحيب ما يتبعثش حتّى يأكّد (lib/partner-confirm.ts)
-      email_confirmed_at: null,
+      // الدخول بالرقم: ما فمّاش إيميل يستنّى رابط — الحساب يتحلّ توّا، والفريق يتنبّه
+      email_confirmed_at: new Date().toISOString(),
     })
     .select('id, ref')
     .single()
   if (supplierError || !supplier) return fail('supplier', supplierError?.message ?? 'no row')
 
-  await audit({ userId, fullName: values.contact }, 'supplier.signup', 'supplier', supplier.id, {
-    after: { ref: supplier.ref, company_name: values.company },
-  })
+  const actor = { userId, fullName: values.contact }
+  await audit(actor, 'citizen.signup', 'citizen', citizen.id as string, { after: { ref: citizen.ref, by: 'company_signup' } })
+  await audit(actor, 'supplier.signup', 'supplier', supplier.id as string, { after: { ref: supplier.ref, company_name: values.company, by: 'phone' } })
   // من رابط الدعوة (الـCRM، 25/11/2026): البطاقة متاع الجهة تتربط بالحساب وحدها
-  const invitation = field('invitation', 40)
   if (invitation) await linkInvitedSignup(invitation, { id: supplier.id as string, ref: supplier.ref as string })
-  return afterSignup({ userId, supplierId: supplier.id as string, email: values.email, locale })
-}
+  await emailPartnerSignup(supplier.id as string, { welcome: false })
 
-type SignupValues = NonNullable<SignupState['values']>
-
-/** نفس التسجيل على حساب شريك ما تأكّدش بنفس الإيميل: كلمة السرّ والمعطيات الجديدة، ورابط جديد */
-async function signupAgain(stale: { userId: string; supplierId: string }, values: SignupValues, password: string, locale: ReturnType<typeof toLocale>, invitation: string): Promise<SignupState> {
-  const { error } = await sb().auth.admin.updateUserById(stale.userId, { password })
-  if (error) return { error: 'generic', values }
-  await sb().from('users').update({ full_name: values.contact, phone: values.phone || null, locale }).eq('id', stale.userId)
-  const { data: supplier } = await sb()
-    .from('suppliers')
-    .update({
-      company_name: values.company,
-      contact_name: values.contact,
-      phone: values.phone || null,
-      governorate_code: values.governorate || null,
-      trade: tradeForKind(values.trade, values.category),
-    })
-    .eq('id', stale.supplierId)
-    .is('email_confirmed_at', null)
-    .select('id, ref')
-    .maybeSingle()
-  if (!supplier) return { error: 'email_taken', values }
-  await audit({ userId: stale.userId, fullName: values.contact }, 'supplier.signup', 'supplier', stale.supplierId, { after: { ref: supplier.ref, company_name: values.company, again: true } })
-  if (invitation) await linkInvitedSignup(invitation, { id: stale.supplierId, ref: supplier.ref as string })
-  return afterSignup({ userId: stale.userId, supplierId: stale.supplierId, email: values.email, locale })
-}
-
-/**
- * بعد التسجيل: رابط التأكيد للإيميل اللي كتبو، مع ملخّص تسجيلو — والشريك يمشي لصفحة «تثبّت من إيميلك»،
- * بلا ما يدخل. الإيميل ما خرجش: نفس الصفحة تقولّو، ويطلب رابط جديد من غادي.
- */
-async function afterSignup(account: { userId: string; supplierId: string; email: string; locale: ReturnType<typeof toLocale> }): Promise<never> {
-  const sent = await sendPartnerConfirmation(account)
-  // جهاز التطوير وحدو يرجّع رابط ما خرجش: يتحلّ على الشاشة
-  if (sent.token && sent.outcome !== 'sent') redirect(withFlash(confirmPage(account.locale, sent.token), 'ok', 'confirm_dev'))
-  redirect(sent.outcome === 'sent' ? withFlash(verifyPage(account.locale), 'ok', 'confirm_sent') : withFlash(verifyPage(account.locale), 'err', 'confirm_not_sent'))
+  const client = await authClient()
+  await client.auth.signInWithPassword({ email: phoneAlias(phone), password })
+  // الجهاز المعروف: «نسيت كلمة السرّ» من هذا المتصفّح يمشي أسرع؛ وما اختارو زائراً يدخل لوحتو
+  await rememberDevice(citizen.id as string)
+  await adoptVisitorBasket(citizen.id as string)
+  redirect(withFlash(`/${locale}/fournisseur`, 'ok', 'company_signed_up'))
 }

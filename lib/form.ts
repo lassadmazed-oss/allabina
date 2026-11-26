@@ -28,7 +28,8 @@ export function withFlash(path: string, kind: 'ok' | 'err', code: string): strin
  * عنوان خارجي أو فضاء آخر ← بيت المواطن.
  */
 export function citizenNext(next: string, locale: string): string {
-  const inside = new RegExp(`^/${locale}/(citoyen|simulateur|choix)(/|[?]|$)`).test(next)
+  // «سجّل شركتك» زادة (الحساب الواحد، 26/11/2026): الزائر يدخل برقمو ويرجع لاستمارة الشركة
+  const inside = new RegExp(`^/${locale}/(citoyen|simulateur|choix|fournisseur/inscription)(/|[?]|$)`).test(next)
   return inside && !next.includes('//') && !next.includes(String.fromCharCode(92)) ? next : `/${locale}/citoyen`
 }
 

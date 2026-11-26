@@ -1,10 +1,15 @@
 'use client'
 
+import Link from 'next/link'
 import { useActionState, useState } from 'react'
 import { supplierSignupAction, type SignupState } from '@/lib/actions/auth'
 import { Banner, Field, btnPrimary } from '@/components/ui'
 import Turnstile from '@/components/Turnstile'
 
+/**
+ * «سجّل شركتك» للزائر — بالرقم وكلمة السرّ (الحساب الواحد، الدفعة الثانية، 26/11/2026: «jsut egester it with his
+ * number»). الرقم هو الحساب: بيه يدخل لفضاء الشركة ولفضاء الحريف. الإيميل اختياري، معلومة على الشركة.
+ */
 export default function SignupForm({
   locale,
   labels,
@@ -16,6 +21,7 @@ export default function SignupForm({
   defaultCategory = '',
   invitation,
   prefill,
+  loginHref,
 }: {
   locale: string
   labels: {
@@ -23,13 +29,16 @@ export default function SignupForm({
     contact: string
     email: string
     phone: string
+    phoneHint: string
     governorate: string
     password: string
     passwordHint: string
+    password2: string
     optional: string
     submit: string
     trade: string
     category: string
+    phoneKnownLogin: string
   }
   errors: Record<string, string>
   governorates: { code: string; name: string }[]
@@ -44,10 +53,14 @@ export default function SignupForm({
   invitation?: string
   /** معطيات البطاقة اللي جات منها الدعوة: يبدّلها هو كي يحبّ */
   prefill?: { company: string; contact: string; email: string; phone: string; governorate: string }
+  /** رقم عندو حساب: يدخل بيه ويرجع لهذه الاستمارة وهو داخل */
+  loginHref: string
 }) {
   const [state, action, pending] = useActionState<SignupState, FormData>(supplierSignupAction, {})
   const v: Partial<NonNullable<SignupState['values']>> | undefined = state.values ?? prefill
   const [kind, setKind] = useState(v?.trade ?? defaultTrade)
+  // القوائم ترجع بما اختارو بعد غلطة: تتعاود تتركّب بالقيم اللي رجعت (الفورم يتفرّغ وحدو بعد كلّ بعثة)
+  const again = JSON.stringify(state.values ?? {})
 
   return (
     <form action={action} className="grid gap-4">
@@ -61,6 +74,11 @@ export default function SignupForm({
         </label>
       </div>
       {state.error && <Banner tone="bad">{errors[state.error] ?? errors.generic}</Banner>}
+      {state.error === 'phone_known' && (
+        <Link id="su-login" href={loginHref} className="-mt-2 text-sm font-semibold text-brand underline underline-offset-4">
+          {labels.phoneKnownLogin}
+        </Link>
+      )}
       <Field label={labels.company}>
         <input id="su-company" name="company" required defaultValue={v?.company ?? ''} className="ui-input" />
       </Field>
@@ -75,7 +93,7 @@ export default function SignupForm({
       </Field>
       {kind === 'fournisseur' && (
         <Field label={labels.category}>
-          <select id="su-category" name="category" required defaultValue={v?.category ?? defaultCategory} className="ui-input">
+          <select key={again} id="su-category" name="category" required defaultValue={v?.category ?? defaultCategory} className="ui-input">
             <option value="">—</option>
             {categories.map((x) => (
               <option key={x.code} value={x.code}>
@@ -89,11 +107,12 @@ export default function SignupForm({
         <input id="su-contact" name="contact" required autoComplete="name" defaultValue={v?.contact ?? ''} className="ui-input" />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={labels.phone} optional={labels.optional}>
-          <input id="su-phone" name="phone" type="tel" dir="ltr" autoComplete="tel" defaultValue={v?.phone ?? ''} className="ui-input" />
+        {/* الرقم هو الحساب: بيه يدخل (الحساب الواحد) */}
+        <Field label={labels.phone} hint={labels.phoneHint}>
+          <input id="su-phone" name="phone" type="tel" dir="ltr" required autoComplete="username" inputMode="tel" defaultValue={v?.phone ?? ''} className="ui-input" />
         </Field>
         <Field label={labels.governorate} optional={labels.optional}>
-          <select id="su-gov" name="governorate" defaultValue={v?.governorate ?? ''} className="ui-input">
+          <select key={again} id="su-gov" name="governorate" defaultValue={v?.governorate ?? ''} className="ui-input">
             <option value="">—</option>
             {governorates.map((g) => (
               <option key={g.code} value={g.code}>
@@ -103,12 +122,17 @@ export default function SignupForm({
           </select>
         </Field>
       </div>
-      <Field label={labels.email}>
-        <input id="su-email" name="email" type="email" dir="ltr" required autoComplete="username" defaultValue={v?.email ?? ''} className="ui-input" />
+      <Field label={labels.email} optional={labels.optional}>
+        <input id="su-email" name="email" type="email" dir="ltr" maxLength={254} autoComplete="email" defaultValue={v?.email ?? ''} className="ui-input" />
       </Field>
-      <Field label={labels.password} hint={labels.passwordHint}>
-        <input id="su-password" name="password" type="password" dir="ltr" required minLength={8} autoComplete="new-password" className="ui-input" />
-      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={labels.password} hint={labels.passwordHint}>
+          <input id="su-password" name="password" type="password" dir="ltr" required minLength={8} autoComplete="new-password" className="ui-input" />
+        </Field>
+        <Field label={labels.password2}>
+          <input id="su-password2" name="password2" type="password" dir="ltr" required minLength={8} autoComplete="new-password" className="ui-input" />
+        </Field>
+      </div>
       <button type="submit" disabled={pending} className={btnPrimary}>
         {labels.submit}
       </button>
