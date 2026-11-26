@@ -226,6 +226,10 @@ export async function resolveUnitPrice(args: {
   taxMode: TaxMode
   vatRate: number
 }): Promise<{ price: number; origin: 'reference' | 'indicative'; refId: string } | null> {
+  // العائلة (الـ47 متاع المرجع الشامل) سومها يجمع برشا منتوجات: ما يتعبّاش وحدو، يتختار مرجع تحتها
+  // ولّا يتكتب باليد (المراجعة، 26/11/2026: «ما نعرفوش لأيّ واحد»)
+  const { data: material } = await sb().from('materials').select('is_family').eq('id', args.materialId).maybeSingle()
+  if (material?.is_family) return null
   const [{ data }, conversions] = await Promise.all([
     sb()
       .from('material_prices')
