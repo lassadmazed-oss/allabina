@@ -94,7 +94,8 @@ describe('مكتبة البنود: قائمة صاحب المشروع كما ه�
   it('البند يُنسخ في الديفي ولا يُربط بالمكتبة: تعديلها لا يبدّل ديفي موجوداً', () => {
     const add = bodyOf(read('lib/actions/estimates.ts'), 'addItemAction')
     expect(add).toContain("from('work_items')")
-    expect(add).toContain('suggestedRate(library)')
+    // 26/11/2026: الأسوام وحالتها تتنسخ؛ الربط (work_item_id) يخدم «حدّث الأسوام» على المسوّدة برك
+    expect(add).toContain('...libraryPrices(library)')
     expect(PRICES).not.toMatch(/alter table estimate_items/)
   })
 })

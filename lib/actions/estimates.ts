@@ -8,10 +8,12 @@ import { PREPARER_TARGETS, VALIDATOR_TARGETS, canTransition, isEditable, isEquip
 import { currentLaborRate, resolveUnitPrice } from '@/lib/estimates'
 import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, str, withFlash } from '@/lib/form'
-import { toLocale } from '@/lib/i18n'
+import { getDict, toLocale } from '@/lib/i18n'
+import { freshLibraryPrices } from '@/lib/price-queries'
+import { confirmStatus, libraryPrices, refreshDiff, typedStatus } from '@/lib/price-status'
 import { isTaxMode } from '@/lib/prices'
 import { sb } from '@/lib/supabase'
-import { suggestedRate, supplyAsPrice, type WorkItemSupply } from '@/lib/work-items'
+import { type WorkItemSupply } from '@/lib/work-items'
 
 /**
  * الديفي: بنوده، موادّه، وحالاته — كرّاس الشروط §5.4 إلى §5.6.
@@ -34,14 +36,37 @@ async function versionOf(versionId: string): Promise<Version | null> {
   return data ? ({ ...data, vat_rate: Number(data.vat_rate) } as Version) : null
 }
 
-/** البند وإصداره — لكلّ عملية على بند أو على مادّة فيه */
-async function itemOf(itemId: string): Promise<{ id: string; version: Version; supplyRate: number | null; supplyProvisional: boolean } | null> {
+type ItemPrices = {
+  id: string
+  version: Version
+  laborRate: number | null
+  supplyRate: number | null
+  laborStatus: string
+  supplyStatus: string
+  priceNote: string | null
+}
+
+/** البند وإصداره — لكلّ عملية على بند أو على مادّة فيه — مع أسوامو وحالتها */
+async function itemOf(itemId: string): Promise<ItemPrices | null> {
   if (!isUuid(itemId)) return null
-  const { data } = await sb().from('estimate_items').select('id, version_id, supply_rate, supply_provisional').eq('id', itemId).maybeSingle()
+  const { data } = await sb()
+    .from('estimate_items')
+    .select('id, version_id, labor_rate, supply_rate, labor_price_status, supply_price_status, price_note')
+    .eq('id', itemId)
+    .maybeSingle()
   if (!data) return null
   const version = await versionOf(data.version_id as string)
+  const n = (v: unknown) => (v === null || v === undefined ? null : Number(v))
   return version
-    ? { id: data.id as string, version, supplyRate: data.supply_rate === null ? null : Number(data.supply_rate), supplyProvisional: data.supply_provisional === true }
+    ? {
+        id: data.id as string,
+        version,
+        laborRate: n(data.labor_rate),
+        supplyRate: n(data.supply_rate),
+        laborStatus: String(data.labor_price_status),
+        supplyStatus: String(data.supply_price_status),
+        priceNote: (data.price_note as string | null) ?? null,
+      }
     : null
 }
 
@@ -146,12 +171,9 @@ export async function addItemAction(form: FormData): Promise<void> {
   const designation = library ? (locale === 'fr' ? library.name_fr : library.name_ar) : str(form, 'designation')
   if (!isUuid(lotId)) redirect(withFlash(page, 'err', 'lot_required'))
   if (designation.length < 2) redirect(withFlash(page, 'err', 'designation_required'))
+  // بند المكتبة يحمل أسوامو وحالتها (معتمد / مؤقّت / ناقص) ومن وين جا (26/11/2026)
   const fromLibrary = library
-    ? (() => {
-        const supply = suggestedRate(supplyAsPrice(library))?.rate ?? null
-        // سوم «مؤقّت» من المكتبة يتبع البند في الديفي حتّى يتبدّل (26/11/2026)
-        return { labor_unit: library.unit, labor_rate: suggestedRate(library)?.rate ?? null, supply_rate: supply, supply_provisional: supply !== null && library.supply_provisional === true }
-      })()
+    ? { labor_unit: library.unit, work_item_id: libraryId, ...libraryPrices(library), price_note: getDict(locale).priceStatus.fromLibrary }
     : {}
 
   const { data: lot } = await sb().from('work_categories').select('id').eq('id', lotId).eq('is_active', true).maybeSingle()
@@ -183,7 +205,7 @@ export async function addItemAction(form: FormData): Promise<void> {
 
 export async function saveItemAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  await requireStaff(locale, 'estimates.prepare')
+  const actor = await requireStaff(locale, 'estimates.prepare')
   const item = await itemOf(str(form, 'item_id'))
   if (!item) redirect(withFlash(`/${locale}/admin/devis`, 'err', 'not_found'))
   const page = pageOf(locale, item.version.id)
@@ -201,12 +223,14 @@ export async function saveItemAction(form: FormData): Promise<void> {
   const supplyRate = optionalNumber(form, 'supply_rate', MAX_AMOUNT)
   if (laborQuantity === 'bad' || laborRate === 'bad' || supplyRate === 'bad') redirect(withFlash(page, 'err', 'quantity_invalid') + `#item-${item.id}`)
   const hasLabor = !!laborCategory || laborQuantity !== null || laborRate !== null || supplyRate !== null
+  let fromRateTable = false
   if (hasLabor) {
     if (laborCategory && !isUuid(laborCategory)) redirect(withFlash(page, 'err', 'not_found'))
     if (laborQuantity === null || !isLaborUnit(laborUnit)) redirect(withFlash(page, 'err', 'labor_incomplete') + `#item-${item.id}`)
     // تعريفة فارغة = التعريفة الجارية للاختصاص، في ولاية المشروع ثمّ وطنياً
     if (laborRate === null && laborCategory) {
       laborRate = await currentLaborRate(laborCategory, laborUnit, await governorateOf(item.version.estimate_id))
+      if (laborRate !== null) fromRateTable = true
     }
     if (laborRate === null) redirect(withFlash(page, 'err', 'labor_rate_missing') + `#item-${item.id}`)
   }
@@ -243,8 +267,6 @@ export async function saveItemAction(form: FormData): Promise<void> {
     labor_quantity: hasLabor ? laborQuantity : null,
     labor_rate: hasLabor ? laborRate : null,
     supply_rate: hasLabor ? supplyRate : null,
-    // «مؤقّت» يقعد كان ما تبدّلش سوم السلعة؛ تبديلو (ولّا فسخو) يعني الفريق كتب سومو
-    supply_provisional: item.supplyProvisional && hasLabor && supplyRate !== null && supplyRate === item.supplyRate,
     equipment_rate_id: equipmentId || null,
     equipment_label: equipmentLabel,
     equipment_quantity: equipmentQuantity,
@@ -254,11 +276,99 @@ export async function saveItemAction(form: FormData): Promise<void> {
   }
   if (isUuid(lotId)) payload.work_category_id = lotId
 
+  // حالة السوم (26/11/2026): سوم تبدّل يولّي «معتمد» لمن يعتمد الأسوام، و«مؤقّت» لغيرو حتّى المالية
+  // تراجعو؛ ما تبدّلش ← حالتو تقعد. تعريفة جات وحدها من جدول اليد العاملة: «مؤقّت» لغير المعتمِد.
+  const canConfirm = actor.permissions.has('estimates.prices')
+  const ps = getDict(locale).priceStatus
+  const nextLabor = hasLabor ? (laborRate as number | null) : null
+  const nextSupply = hasLabor ? (supplyRate as number | null) : null
+  const laborStatus = !hasLabor
+    ? 'none'
+    : fromRateTable
+      ? canConfirm
+        ? 'confirmed'
+        : 'provisional'
+      : typedStatus({ rate: item.laborRate, status: item.laborStatus }, nextLabor, canConfirm)
+  const supplyStatus = typedStatus({ rate: item.supplyRate, status: item.supplyStatus }, nextSupply, canConfirm)
+  const changed = laborStatus !== item.laborStatus || supplyStatus !== item.supplyStatus || nextLabor !== item.laborRate || nextSupply !== item.supplyRate
+  payload.labor_price_status = laborStatus
+  payload.supply_price_status = supplyStatus
+  if (changed) {
+    payload.price_note = `${fromRateTable ? ps.fromRateTable : canConfirm ? ps.typedConfirmedBy : ps.typedBy} ${actor.fullName}`.slice(0, 300)
+    payload.priced_at = new Date().toISOString()
+  }
+
   const { error } = await sb().from('estimate_items').update(payload).eq('id', item.id)
   if (error) redirect(withFlash(page, 'err', error.message.includes('frozen') ? 'estimate_frozen' : 'generic'))
 
   revalidatePath(page)
   redirect(`${withFlash(page, 'ok', 'saved')}#item-${item.id}`)
+}
+
+/**
+ * «اعتمد السوم» (26/11/2026): المالية راجعت سوم السطر — المؤقّت يولّي معتمد. الناقص ما يتعتمدش:
+ * يستحقّ سوم يتكتب. الإصدار لازم يكون مفتوح (المصادَق عليه مجمَّد).
+ */
+export async function confirmItemPricesAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'estimates.prices')
+  const item = await itemOf(str(form, 'item_id'))
+  if (!item) redirect(withFlash(`/${locale}/admin/devis`, 'err', 'not_found'))
+  const page = pageOf(locale, item.version.id)
+  if (!isEditable(item.version.status)) redirect(`${withFlash(page, 'err', 'estimate_frozen')}#item-${item.id}`)
+  if (item.laborStatus === 'missing' || item.supplyStatus === 'missing') redirect(`${withFlash(page, 'err', 'price_missing')}#item-${item.id}`)
+
+  const after = { labor_price_status: confirmStatus(item.laborStatus), supply_price_status: confirmStatus(item.supplyStatus) }
+  const { error } = await sb()
+    .from('estimate_items')
+    .update({
+      ...after,
+      price_note: `${getDict(locale).priceStatus.confirmedBy} ${actor.fullName}${item.priceNote ? ` — ${item.priceNote}` : ''}`.slice(0, 300),
+      priced_at: new Date().toISOString(),
+    })
+    .eq('id', item.id)
+  if (error) redirect(withFlash(page, 'err', error.message.includes('frozen') ? 'estimate_frozen' : 'generic'))
+  await audit(actor, 'estimate.prices_confirm', 'estimate_item', item.id, { before: { labor: item.laborStatus, supply: item.supplyStatus }, after })
+  revalidatePath(page)
+  redirect(`${withFlash(page, 'ok', 'prices_confirmed')}#item-${item.id}`)
+}
+
+/**
+ * «حدّث الأسوام» (26/11/2026): على المسوّدة برك، بعد ما الشاشة ورّات الفروقات. السطور المعلَّمة تاخو
+ * سوم المكتبة اليوم وحالتو؛ الإصدار المصادَق عليه (واللي تبعث للحريف) ما يتبدّلش.
+ */
+export async function refreshItemPricesAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'estimates.prepare')
+  const version = await versionOf(str(form, 'version_id'))
+  if (!version) redirect(withFlash(`/${locale}/admin/devis`, 'err', 'not_found'))
+  const page = pageOf(locale, version.id)
+  if (!isEditable(version.status)) redirect(withFlash(page, 'err', 'estimate_frozen'))
+
+  const picked = [...new Set(form.getAll('item').map(String).filter(isUuid))]
+  if (picked.length === 0) redirect(`${withFlash(`${page}?maj=1`, 'err', 'refresh_none')}#maj`)
+  const [fresh, { data: current }] = await Promise.all([
+    freshLibraryPrices(version.id),
+    sb().from('estimate_items').select('id, labor_rate, supply_rate, labor_price_status, supply_price_status').eq('version_id', version.id).in('id', picked),
+  ])
+  const note = getDict(locale).priceStatus.refreshed
+  const now = new Date().toISOString()
+  let done = 0
+  for (const row of (current ?? []) as { id: string; labor_rate: number | null; supply_rate: number | null; labor_price_status: string; supply_price_status: string }[]) {
+    const next = fresh.get(row.id)
+    if (!next) continue
+    const line = { ...row, labor_rate: row.labor_rate === null ? null : Number(row.labor_rate), supply_rate: row.supply_rate === null ? null : Number(row.supply_rate) }
+    if (!refreshDiff(line, next)) continue
+    const { error } = await sb()
+      .from('estimate_items')
+      .update({ ...next, price_note: note, priced_at: now })
+      .eq('id', row.id)
+    if (error) redirect(withFlash(page, 'err', error.message.includes('frozen') ? 'estimate_frozen' : 'generic'))
+    done++
+  }
+  await audit(actor, 'estimate.prices_refresh', 'estimate_version', version.id, { after: { lines: done } })
+  revalidatePath(page)
+  redirect(`${page}?ok=prices_refreshed&n=${done}`)
 }
 
 export async function deleteItemAction(form: FormData): Promise<void> {

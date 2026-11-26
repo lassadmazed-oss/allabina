@@ -70,20 +70,24 @@ describe('الكود', () => {
     expect(action).toContain('...(supplyTouched ? { supply_provisional: false } : {})')
   })
 
-  it('من المكتبة للديفي (ميتري ولّا بند): العلامة تتبع السوم', () => {
-    expect(read('lib/actions/metres.ts')).toContain("supply_provisional: supply !== null && w?.supply_provisional === true")
-    expect(read('lib/actions/estimates.ts')).toContain('supply_provisional: supply !== null && library.supply_provisional === true')
+  // 26/11/2026 (مراجعة الكرّاس): العلامة ولّات حالة سوم كاملة (معتمد / مؤقّت / ناقص) — tests/devis-perimetre.test.ts.
+  // «مؤقّت» متاع السلعة يقعد يتعلّم في supply_provisional، تكتبو القاعدة من الحالة.
+  it('من المكتبة للديفي (ميتري ولّا بند): الحالة تتبع السوم', () => {
+    expect(read('lib/actions/metres.ts')).toContain('libraryPrices(w)')
+    expect(read('lib/actions/estimates.ts')).toContain('...libraryPrices(library)')
+    const perimetre = readdirSync('supabase/migrations').find((f) => f.endsWith('_devis_perimetre.sql')) as string
+    expect(read(`supabase/migrations/${perimetre}`)).toContain("new.supply_provisional := new.supply_price_status = 'provisional';")
   })
 
-  it('في الديفي: تبديل سوم السلعة ينحّي «مؤقّت»', () => {
-    expect(read('lib/actions/estimates.ts')).toContain('supply_provisional: item.supplyProvisional && hasLabor && supplyRate !== null && supplyRate === item.supplyRate')
+  it('في الديفي: تبديل سوم السلعة يبدّل حالتو', () => {
+    expect(read('lib/actions/estimates.ts')).toContain('typedStatus({ rate: item.supplyRate, status: item.supplyStatus }, nextSupply, canConfirm)')
   })
 
   it('يبان: في المكتبة، في سطر الديفي، فوق الديفي، وقبل عرض الأشغال', () => {
     expect(read('app/[locale]/admin/postes/page.tsx')).toContain('{r.supply_provisional && (')
     const parts = read('components/EstimateParts.tsx')
     // في العرض وفي التعديل
-    expect(parts.split('{item.supply_provisional && (').length - 1).toBe(2)
+    expect(parts.split('<PriceStatusLine item={item} ctx={ctx} />').length - 1).toBe(2)
     expect(parts).toContain('id={`${p}-provisional`}')
     expect(read('app/[locale]/admin/devis/[id]/page.tsx')).toContain('id="devis-provisional"')
     expect(read('app/[locale]/admin/devis/[id]/offre/page.tsx')).toContain('id="offer-provisional"')

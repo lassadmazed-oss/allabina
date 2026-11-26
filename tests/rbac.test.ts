@@ -14,7 +14,7 @@ import { PERMISSIONS, RETIRED_PERMISSIONS, ROLES, ROLE_MATRIX, STAFF_ROLES, isPe
 
 // البذرة موزَّعة على ترحيلات: المرحلة 1، صلاحيات المراحل 2–4، أدوار الميدان وصلاحيات الحضائر، ثمّ تقسيم
 // صلاحيات الحضيرة (24/11/2026). الصلاحية المقسَّمة (`sites.manage`) تبقى في البذرة القديمة ولا تُحسب.
-const seeds = ['20261117090200_reference_data.sql', '20261117110000_construction.sql', '20261118090000_gestion.sql', '20261118100000_citoyens.sql', '20261123090000_chantiers.sql', '20270102093000_droits_personne.sql', '20270103093000_chef_jour.sql', '20270105090000_equipe_histoire.sql', '20270106090000_reception_chantier.sql', '20270113090000_naqla.sql', '20270114090000_montage.sql'].map((f) =>
+const seeds = ['20261117090200_reference_data.sql', '20261117110000_construction.sql', '20261118090000_gestion.sql', '20261118100000_citoyens.sql', '20261123090000_chantiers.sql', '20270102093000_droits_personne.sql', '20270103093000_chef_jour.sql', '20270105090000_equipe_histoire.sql', '20270106090000_reception_chantier.sql', '20270113090000_naqla.sql', '20270114090000_montage.sql', '20270123090000_devis_perimetre.sql'].map((f) =>
   readFileSync(`supabase/migrations/${f}`, 'utf8')
 )
 
@@ -198,6 +198,9 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       deleteItemMaterialAction: "requireStaff(locale, 'estimates.prepare')",
       moveEstimateAction: "requireStaff(locale, 'estimates.prepare')",
       newVersionAction: "requireStaff(locale, 'estimates.prepare')",
+      // أسوام سطور الديفي (26/11/2026): المالية تعتمد، والتحديث من المكتبة لمن يحضّر
+      confirmItemPricesAction: "requireStaff(locale, 'estimates.prices')",
+      refreshItemPricesAction: "requireStaff(locale, 'estimates.prepare')",
       // نسبة ربح الشركة: يكتبها من يدير الأسعار
       saveEstimateSettingsAction: "requireStaff(locale, 'rates.margin')",
       // الميتري: يكتبه من يحضّر الديفيات، ويصادق عليه من يصادق عليها (المسؤول التقني)

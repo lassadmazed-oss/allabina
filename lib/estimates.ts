@@ -86,6 +86,12 @@ export type ItemRow = {
   supply_rate: number | null
   /** سوم السلعة جاء من سوم «مؤقّت» في المكتبة (من الإنترنت، 26/11/2026) وما تبدّلش بعد */
   supply_provisional: boolean
+  /** بند المكتبة اللي جا منه السطر («حدّث الأسوام»)، وحالة سوم اليد والسلعة (26/11/2026) */
+  work_item_id: string | null
+  labor_price_status: string
+  supply_price_status: string
+  price_note: string | null
+  priced_at: string
   equipment_rate_id: string | null
   equipment_label: string | null
   equipment_quantity: number | null
@@ -96,7 +102,8 @@ export type ItemRow = {
   materials: MaterialRow[]
 }
 
-export type Lot = { id: string; code: string; name_ar: string; name_fr: string; sort: number; is_active: boolean }
+/** stage_part: شطر اللوط (الأشغال الكبرى · الثانوية · التشطيبات · الخارج) — 26/11/2026 */
+export type Lot = { id: string; code: string; name_ar: string; name_fr: string; sort: number; is_active: boolean; stage_part: string }
 
 export type LoadedVersion = {
   version: VersionRow
@@ -111,7 +118,7 @@ const num = (v: unknown): number => Number(v ?? 0)
 const numOrNull = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v))
 
 export async function getLots(): Promise<Lot[]> {
-  const { data } = await sb().from('work_categories').select('id, code, name_ar, name_fr, sort, is_active').order('sort').order('name_fr')
+  const { data } = await sb().from('work_categories').select('id, code, name_ar, name_fr, sort, is_active, stage_part').order('sort').order('name_fr')
   return (data ?? []) as Lot[]
 }
 

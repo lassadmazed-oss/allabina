@@ -49,7 +49,7 @@ describe('العلامات: ثلاث عشرة جديدة، وثلاث مقسَّ
     const group = (key: string) => [...(RIGHTS_GROUPS.find((g) => g.key === key)?.codes ?? [])] as string[]
     // ومهام المعماريين (25/11/2026) في نفس المجموعة، بعدهم
     expect(group('projects')).toEqual(['projects.read', ...PROJECTS, 'projects.missions'])
-    expect(group('study')).toEqual(['estimates.read', ...ESTIMATES, 'estimates.validate', ...RATES])
+    expect(group('study')).toEqual(['estimates.read', ...ESTIMATES, 'estimates.validate', 'estimates.prices', ...RATES])
     expect(ar.rights.groups.projects).toBe('المشاريع')
     expect(ar.rights.groups.study).toBe('الديفي والأسعار والمحاكي')
     expect(fr.rights.groups.study).toBe('Devis, prix et simulateur')

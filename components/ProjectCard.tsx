@@ -5,6 +5,7 @@ import { addInstallmentAction, removeInstallmentAction } from '@/lib/actions/pro
 import { displayPhone } from '@/lib/citizens'
 import { formatDate, formatMoney, formatNumber, formatPercent, ltr } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
+import { cleanScope } from '@/lib/price-status'
 import { INSTALLMENT_UNITS, installmentsSummary, type ContractAmounts } from '@/lib/project-card'
 import type { Installment, ProjectClient } from '@/lib/project-queries'
 
@@ -24,6 +25,13 @@ export type ProjectFactsData = {
   planned_start: string | null
   planned_end: string | null
   notes: string | null
+  /** من المطلب (26/11/2026): الأشغال المطلوبة ومعطيات كانت تضيع */
+  work_scope?: string[] | null
+  budget_amount?: number | null
+  linear_meters?: number | null
+  space_kind?: string | null
+  rooms?: number | null
+  bathrooms?: number | null
 }
 
 function Fact({ label, children, wide = false }: { label: string; children: React.ReactNode; wide?: boolean }) {
@@ -107,6 +115,30 @@ export function ProjectFacts({
         {level && <Fact label={p.level}>{nameOf(locale, level)}</Fact>}
         {method && (project.floors !== null || area !== null) && <Fact label={t.build.label}>{nameOf(locale, method)}</Fact>}
         {project.land_reference && <Fact label={p.land}>{project.land_reference}</Fact>}
+        {/* الأشغال المطلوبة (26/11/2026): الديفي ياخو كان لوطاتها */}
+        <Fact label={t.scope.title}>
+          <span id="project-scope">
+            {cleanScope(project.work_scope)
+              ?.map((part) => t.scope.parts[part])
+              .join(' · ') ?? <span className="text-faint">{t.scope.all}</span>}
+          </span>
+        </Fact>
+        {project.budget_amount !== null && project.budget_amount !== undefined && (
+          <Fact label={t.scope.budget}>
+            <span className="num">{formatMoney(project.budget_amount, locale)}</span>
+            <AmountWords amount={project.budget_amount} locale={locale} />
+          </Fact>
+        )}
+        {project.linear_meters !== null && project.linear_meters !== undefined && (
+          <Fact label={t.scope.linearMeters}>
+            <span className="num">
+              {formatNumber(project.linear_meters, Number.isInteger(project.linear_meters) ? 0 : 2)} {t.scope.meters}
+            </span>
+          </Fact>
+        )}
+        {project.space_kind && <Fact label={t.scope.spaceKind}>{(t.works.spaces as Record<string, string>)[project.space_kind] ?? project.space_kind}</Fact>}
+        {project.rooms !== null && project.rooms !== undefined && <Fact label={t.scope.rooms}>{formatNumber(project.rooms)}</Fact>}
+        {project.bathrooms !== null && project.bathrooms !== undefined && <Fact label={t.scope.bathrooms}>{formatNumber(project.bathrooms)}</Fact>}
         {project.notes && (
           <Fact label={p.notes} wide>
             <span className="whitespace-pre-line">{project.notes}</span>

@@ -92,10 +92,9 @@ describe('الأفعال', () => {
     const gen = bodyOf(ACTIONS, 'generateDevisAction')
     expect(gen).toContain("sb().rpc('create_estimate'")
     expect(gen).toContain('.filter(devisWorthy)')
-    expect(gen).toContain('labor_rate: w ? (suggestedRate(w)?.rate ?? null) : null')
-    // السلعة من المكتبة، ومعاها علامة «مؤقّت» (26/11/2026)
-    expect(gen).toContain('const supply = w ? (suggestedRate(supplyAsPrice(w))?.rate ?? null) : null')
-    expect(gen).toContain('supply_rate: supply,')
+    // اليد والسلعة من المكتبة، بحالتها (معتمد / مؤقّت / ناقص) — 26/11/2026
+    expect(gen).toContain("const priced = w ? libraryPrices(w) : { labor_rate: null, supply_rate: null, labor_price_status: 'missing' as const, supply_price_status: 'missing' as const }")
+    expect(gen).toContain('...priced,')
     expect(gen).toContain("'ديفي تقريبي'")
   })
 

@@ -186,8 +186,9 @@ describe('الصفحة: البطاقة للقراءة، والتعديل في ش
   })
 
   it('كلّ مبلغ تحته حروفه («بلسان القلم»)', () => {
-    expect(CARD.split('<AmountWords amount=').length - 1).toBe(4)
-    for (const amount of ['amount={value}', 'amount={r.amount}', 'amount={summary.total}', 'amount={summary.rest}']) expect(CARD, amount).toContain(`<AmountWords ${amount} locale={locale} />`)
+    expect(CARD.split('<AmountWords amount=').length - 1).toBe(5)
+    // + الميزانية اللي جات من المطلب (26/11/2026)
+    for (const amount of ['amount={value}', 'amount={r.amount}', 'amount={summary.total}', 'amount={summary.rest}', 'amount={project.budget_amount}']) expect(CARD, amount).toContain(`<AmountWords ${amount} locale={locale} />`)
   })
 
   it('ما لم يُكتب لا يُعرض ولا يُخترع: لا «طوابق: 1» لسور، لا في البطاقة ولا في الديفي ولا في قصّة النجاح', () => {

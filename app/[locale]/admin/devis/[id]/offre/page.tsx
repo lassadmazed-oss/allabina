@@ -13,6 +13,7 @@ import { loadVersion } from '@/lib/estimates'
 import { formatMoney, formatNumber, ltr } from '@/lib/format'
 import { isUuid, todayIso } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
+import { unconfirmedCount } from '@/lib/price-status'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -53,6 +54,9 @@ export default async function SendOfferPage({
   const open = (await getOffersByRequest(request.id)).find((x) => x.status === 'sent')
   const totals = versionTotals(items, version)
   const validated = version.status === 'validated'
+  // سوم مؤقّت ولّا ناقص (26/11/2026): الإرسال ممنوع — القاعدة ترفضو زادة
+  const unconfirmed = unconfirmedCount(items)
+  const pricesOk = unconfirmed.provisional + unconfirmed.missing === 0
 
   return (
     <>
@@ -72,11 +76,23 @@ export default async function SendOfferPage({
           <Banner tone="bad">{t.err.offer_not_validated}</Banner>
         </div>
       )}
-      {/* قبل ما يتبعث للحريف: أسوام سلعة «مؤقّتة» من الإنترنت مازالت في الديفي (26/11/2026) */}
-      {items.some((i) => i.supply_provisional) && (
+      {/* قبل ما يتبعث للحريف: سوم مؤقّت ولّا ناقص يمنع الإرسال (26/11/2026) */}
+      {!pricesOk && (
         <div id="offer-provisional" className="mb-4">
-          <Banner tone="warn">
-            <span className="num font-bold">{items.filter((i) => i.supply_provisional).length}</span> {t.estimates.provisionalBanner}
+          <Banner tone="bad">
+            <span className="block font-semibold">{t.priceStatus.sendBlocked}</span>
+            <span className="mt-1 block">
+              {unconfirmed.provisional > 0 && (
+                <span className="me-3">
+                  <span className="num font-bold">{unconfirmed.provisional}</span> {t.priceStatus.provisionalCount}
+                </span>
+              )}
+              {unconfirmed.missing > 0 && (
+                <span>
+                  <span className="num font-bold">{unconfirmed.missing}</span> {t.priceStatus.missingCount}
+                </span>
+              )}
+            </span>
           </Banner>
         </div>
       )}
@@ -147,7 +163,7 @@ export default async function SendOfferPage({
               <textarea id="offer-message" name="message" rows={3} maxLength={OFFER_TEXT_MAX} className="ui-input" />
             </Field>
             <div>
-              <button id="offer-send" type="submit" disabled={!validated} className={btnGold}>
+              <button id="offer-send" type="submit" disabled={!validated || !pricesOk} className={btnGold}>
                 {o.send}
               </button>
             </div>

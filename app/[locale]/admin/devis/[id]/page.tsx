@@ -5,7 +5,7 @@ import ClientOffersList from '@/components/ClientOffersList'
 import { ItemEditor, ItemView, TotalsTable } from '@/components/EstimateParts'
 import { EstimateStatusPill } from '@/components/status'
 import { Banner, Card, Empty, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary } from '@/components/ui'
-import { addItemAction, decideEstimateAction, moveEstimateAction, newVersionAction, saveEstimateParamsAction } from '@/lib/actions/estimates'
+import { addItemAction, decideEstimateAction, moveEstimateAction, newVersionAction, refreshItemPricesAction, saveEstimateParamsAction } from '@/lib/actions/estimates'
 import { requireStaff } from '@/lib/auth'
 import { versionTotals } from '@/lib/calc'
 import { getOffersByVersion } from '@/lib/client-offer-queries'
@@ -14,6 +14,8 @@ import { loadVersion } from '@/lib/estimates'
 import { formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { freshLibraryPrices } from '@/lib/price-queries'
+import { refreshDiff, unconfirmedCount, type PricedLine } from '@/lib/price-status'
 import { getCurrentEquipment, getLaborCategories } from '@/lib/project-queries'
 import { getAllUnits } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
@@ -46,7 +48,7 @@ export default async function EstimatePage({
   searchParams,
 }: {
   params: Promise<{ locale: string; id: string }>
-  searchParams: Promise<{ ok?: string; err?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; maj?: string; hors?: string; n?: string }>
 }) {
   const { locale: rawLocale, id } = await params
   const locale = toLocale(rawLocale)
@@ -92,10 +94,19 @@ export default async function EstimatePage({
   const catalogue = (catalogueData ?? []) as CatalogueItem[]
   const library = (libraryData ?? []) as LibraryItem[]
   const linked = (linkedData ?? []) as unknown as { id: string; ref: string; status: string; citizens: { full_name: string } | null }[]
-  const ctx = { locale, t, units }
+  const ctx = { locale, t, units, canConfirmPrices: has('estimates.prices'), versionEditable: isEditable(loaded.version.status) }
 
   const totals = versionTotals(items, version)
-  const provisional = items.filter((i) => i.supply_provisional).length
+  // حالة الأسوام (26/11/2026): المؤقّت والناقص يمنعو «ابعث العرض»
+  const unconfirmed = unconfirmedCount(items)
+  const blocked = unconfirmed.provisional + unconfirmed.missing
+  // «حدّث الأسوام»: الفروقات مع المكتبة اليوم، على الإصدار المفتوح برك
+  const refreshing = sp.maj === '1' && editable
+  const fresh = refreshing ? await freshLibraryPrices(id) : new Map<string, PricedLine>()
+  const diffs = refreshing ? items.filter((i) => fresh.has(i.id) && refreshDiff(i, fresh.get(i.id) as PricedLine)) : []
+  const canRefresh = editable && items.some((i) => i.work_item_id)
+  const outside = Number.parseInt(sp.hors ?? '', 10)
+  const statusName = (s: string) => (s === 'confirmed' ? t.priceStatus.confirmed : s === 'provisional' ? t.priceStatus.provisional : s === 'missing' ? t.priceStatus.missing : '—')
   const usedLots = lots.filter((l) => items.some((i) => i.work_category_id === l.id))
   const openSibling = siblings.find((s) => isOpen(s.status))
   const status = version.status
@@ -159,12 +170,105 @@ export default async function EstimatePage({
         </div>
       </div>
 
-      {/* أسوام سلعة «مؤقّتة» من الإنترنت (26/11/2026): ما يتبعثش للحريف قبل ما الفريق يكتب أسوامو */}
-      {provisional > 0 && (
+      {/* بنود الميتري برّا الأشغال المطلوبة (26/11/2026): ما دخلوش، ويتقال عددهم */}
+      {outside > 0 && (
+        <div id="devis-outside-scope" className="mb-4">
+          <Banner tone="info">
+            <span className="num font-bold">{outside}</span> {t.priceStatus.outsideScope}
+          </Banner>
+        </div>
+      )}
+
+      {/* حالة الأسوام (26/11/2026): «إذا بند داخل في العرض مازال ناقص أو مؤقت، يتمنع الإرسال» */}
+      {blocked > 0 && (
         <div id="devis-provisional" className="mb-4">
           <Banner tone="warn">
-            <span className="num font-bold">{provisional}</span> {t.estimates.provisionalBanner}
+            <span className="block font-semibold">{t.priceStatus.bannerTitle}</span>
+            <span className="mt-1 block">
+              {unconfirmed.provisional > 0 && (
+                <span className="me-3">
+                  <span className="num font-bold">{unconfirmed.provisional}</span> {t.priceStatus.provisionalCount}
+                </span>
+              )}
+              {unconfirmed.missing > 0 && (
+                <span>
+                  <span className="num font-bold">{unconfirmed.missing}</span> {t.priceStatus.missingCount}
+                </span>
+              )}
+            </span>
+            <span className="mt-1 block text-xs">{t.priceStatus.bannerHint}</span>
           </Banner>
+        </div>
+      )}
+      {blocked === 0 && items.length > 0 && (
+        <p id="devis-prices-ok" className="mb-4 text-sm text-muted">
+          {t.priceStatus.allConfirmed}
+        </p>
+      )}
+
+      {/* «حدّث الأسوام» (26/11/2026): الفروقات قبل الحفظ، على المسوّدة برك */}
+      {canRefresh && !refreshing && (
+        <div className="mb-4">
+          <Link href={`${here}?maj=1#maj`} className={btnGhost}>
+            {t.priceStatus.refresh}
+          </Link>
+        </div>
+      )}
+      {refreshing && (
+        <div id="maj" className="mb-4 scroll-mt-4">
+          <Card title={t.priceStatus.refreshTitle} hint={t.priceStatus.refreshHint} className="border-gold-light/60">
+            {diffs.length === 0 ? (
+              <p className="text-sm text-muted">{t.priceStatus.refreshEmpty}</p>
+            ) : (
+              <form action={refreshItemPricesAction} className="grid gap-3">
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="version_id" value={id} />
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th className="ui-th" />
+                        <th className="ui-th">{t.estimates.designation}</th>
+                        <th className="ui-th">{t.priceStatus.labor}</th>
+                        <th className="ui-th">{t.priceStatus.supply}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {diffs.map((i) => {
+                        const next = fresh.get(i.id) as PricedLine
+                        const cell = (before: number | null, beforeStatus: string, after: number | null, afterStatus: string) => (
+                          <>
+                            <span className="text-muted">{t.priceStatus.inDevis}: </span>
+                            <span className="num">{before === null ? '—' : formatMoney(before, locale)}</span> ({statusName(beforeStatus)})
+                            {before !== null && <AmountWords amount={before} locale={locale} />}
+                            <br />
+                            <span className="text-muted">{t.priceStatus.inLibrary}: </span>
+                            <span className="num font-semibold">{after === null ? '—' : formatMoney(after, locale)}</span> ({statusName(afterStatus)})
+                            {after !== null && <AmountWords amount={after} locale={locale} />}
+                          </>
+                        )
+                        return (
+                          <tr key={i.id}>
+                            <td className="ui-td">
+                              <input type="checkbox" name="item" value={i.id} defaultChecked aria-label={i.designation} />
+                            </td>
+                            <td className="ui-td">{i.designation}</td>
+                            <td className="ui-td text-sm">{cell(i.labor_rate, i.labor_price_status, next.labor_rate, next.labor_price_status)}</td>
+                            <td className="ui-td text-sm">{cell(i.supply_rate, i.supply_price_status, next.supply_rate, next.supply_price_status)}</td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <div>
+                  <button type="submit" className={btnPrimary}>
+                    {t.priceStatus.refreshApply}
+                  </button>
+                </div>
+              </form>
+            )}
+          </Card>
         </div>
       )}
 

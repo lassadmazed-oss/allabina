@@ -49,6 +49,7 @@ export function offerError(message: string): string {
   if (message.includes('offer is closed')) return 'offer_closed'
   if (message.includes('has expired')) return 'offer_expired'
   if (message.includes('no longer valid')) return 'offer_stale'
+  if (message.includes('unconfirmed prices')) return 'offer_prices_unconfirmed'
   if (message.includes('a note is needed')) return 'offer_note_required'
   if (message.includes('not found')) return 'not_found'
   return 'generic'
