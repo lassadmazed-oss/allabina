@@ -65,7 +65,10 @@ export default async function MaterialsPage({
     let query = sb()
       .from('material_overview')
       .select(
-        'id, ref, name_ar, name_fr, category_id, unit_code, status, updated_at, reference_amount, reference_unit, reference_tax, indicative_amount, indicative_unit, indicative_tax, price_state',
+        // الأسوام ما تتقراش لمن ما عندوش «prices.read» (26/11/2026)
+        canSeePrices
+          ? 'id, ref, name_ar, name_fr, category_id, unit_code, status, updated_at, reference_amount, reference_unit, reference_tax, indicative_amount, indicative_unit, indicative_tax, price_state'
+          : 'id, ref, name_ar, name_fr, category_id, unit_code, status, updated_at',
         { count: 'exact' }
       )
     if (q) query = query.or(`name_ar.ilike.%${q}%,name_fr.ilike.%${q}%,ref.ilike.%${q}%`)
@@ -80,7 +83,7 @@ export default async function MaterialsPage({
     if (sp.ref === 'none') query = query.is('reference_amount', null).eq('status', 'validated')
     if (priceState) query = query.eq('price_state', priceState)
     const { data, count } = await query.order('updated_at', { ascending: false }).range((page - 1) * PAGE, page * PAGE - 1)
-    const found = (data ?? []) as Row[]
+    const found = (data ?? []) as unknown as Row[]
     const ids = found.map((r) => r.id)
     // الصورة الرئيسية لكلّ مادّة في هذه الصفحة، وعائلتها ومراجعها (26/11/2026)
     const [{ data: photos }, { data: kinship }, { data: children }] = found.length

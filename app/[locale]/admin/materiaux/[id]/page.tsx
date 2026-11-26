@@ -135,14 +135,29 @@ export default async function MaterialPage({
     material.parent_id ? sb().from('materials').select('id, ref, name_ar, name_fr').eq('id', material.parent_id).maybeSingle() : Promise.resolve({ data: null }),
   ])
   const childIds = ((childData ?? []) as { id: string }[]).map((c) => c.id)
+  // الأسوام ما تتقراش أصلاً لمن ما عندوش «prices.read» (26/11/2026: check-access لقى «TTC» في بطاقة العون
+  // التجاري — الأسوام كانت توصل في معطيات الصفحة ولو ما تبانش)
   const { data: referenceData } = childIds.length
     ? await sb()
         .from('material_overview')
-        .select('id, ref, name_ar, name_fr, unit_code, status, reference_amount, reference_unit, reference_tax, indicative_amount, indicative_unit, indicative_tax, price_state')
+        .select(
+          has('prices.read')
+            ? 'id, ref, name_ar, name_fr, unit_code, status, reference_amount, reference_unit, reference_tax, indicative_amount, indicative_unit, indicative_tax, price_state'
+            : 'id, ref, name_ar, name_fr, unit_code, status'
+        )
         .in('id', childIds)
         .order('ref')
     : { data: [] }
-  const familyReferences = (referenceData ?? []) as ReferenceRow[]
+  const familyReferences = ((referenceData ?? []) as unknown as Partial<ReferenceRow>[]).map((r) => ({
+    reference_amount: null,
+    reference_unit: null,
+    reference_tax: null,
+    indicative_amount: null,
+    indicative_unit: null,
+    indicative_tax: null,
+    price_state: 'manquant',
+    ...r,
+  })) as ReferenceRow[]
   const parent = parentData as { id: string; ref: string; name_ar: string; name_fr: string } | null
   // بطاقة المادّة مفصّلة (25/11/2026): من يعدّل البطاقة ليس من يصادق عليها، ولا من يكتب معاملات التحويل
   const canManage = has('catalog.materials')

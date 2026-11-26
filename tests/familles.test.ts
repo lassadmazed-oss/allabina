@@ -77,3 +77,13 @@ describe('الكود', () => {
     }
   })
 })
+
+describe('الأسوام ما توصلش لمن ما عندوش «prices.read»', () => {
+  it('جدول المراجع والقائمة: الأسوام ما تتقراش أصلاً بلا الصلاحية (check-access، 26/11/2026)', () => {
+    const page = read('app/[locale]/admin/materiaux/[id]/page.tsx')
+    expect(page).toContain("has('prices.read')\n            ? 'id, ref, name_ar, name_fr, unit_code, status, reference_amount")
+    expect(page).toContain(": 'id, ref, name_ar, name_fr, unit_code, status'")
+    const list = read('app/[locale]/admin/materiaux/page.tsx')
+    expect(list).toContain(": 'id, ref, name_ar, name_fr, category_id, unit_code, status, updated_at',")
+  })
+})
