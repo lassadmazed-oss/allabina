@@ -9,6 +9,7 @@ import { isProjectStatus } from '@/lib/estimate-rules'
 import { parseDecimal } from '@/lib/format'
 import { CODE_PATTERN, isUuid, opt, slugify, str, withFlash } from '@/lib/form'
 import { nameOf, toLocale } from '@/lib/i18n'
+import { cleanScope, isScopePart } from '@/lib/price-status'
 import { DEFAULT_CONTRACT_VAT, MAX_CONTRACT, contractAmounts, defaultProjectName, fitsContract, installmentAmount, isContractMode, isInstallmentUnit } from '@/lib/project-card'
 import { sb } from '@/lib/supabase'
 
@@ -103,9 +104,14 @@ export async function saveProjectAction(form: FormData): Promise<void> {
   const name = (str(form, 'name') || defaultProjectName(clientName, nameOf(locale, type as { name_ar: string; name_fr: string }))).slice(0, 160)
   if (name.length < 2) redirect(withFlash(page, 'err', 'project_name'))
 
+  // الأشغال المطلوبة (26/11/2026): نموذج بلا هذه الخانة ما يبدّلهاش؛ ما تعلّم حتّى شطر ← «ما تحدّدتش»
+  const scopeTouched = form.has('work_scope_present')
+  const workScope = cleanScope(form.getAll('work_scope').map(String))
+
   const payload = {
     name,
     ...(methodCode ? { construction_method: methodCode } : {}),
+    ...(scopeTouched ? { work_scope: workScope } : {}),
     project_type_code: typeCode,
     governorate_code: governorate,
     address: opt(form, 'address'),
@@ -279,7 +285,9 @@ export async function saveLotAction(form: FormData): Promise<void> {
     const { data: tail } = await sb().from('work_categories').select('sort').order('sort', { ascending: false }).limit(1).maybeSingle()
     sort = ((tail?.sort as number | undefined) ?? 0) + 10
   }
-  const payload = { name_ar: nameAr, name_fr: nameFr, code, sort }
+  // شطر اللوط (26/11/2026): يقرّر إذا بنودو تدخل لديفي مشروع حسب أشغالو المطلوبة
+  const part = str(form, 'stage_part')
+  const payload = { name_ar: nameAr, name_fr: nameFr, code, sort, ...(isScopePart(part) ? { stage_part: part } : {}) }
 
   if (id) {
     if (!isUuid(id)) redirect(withFlash(base, 'err', 'not_found'))

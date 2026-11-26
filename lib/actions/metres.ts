@@ -5,10 +5,10 @@ import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
 import { isUuid, opt, str, withFlash } from '@/lib/form'
-import { toLocale } from '@/lib/i18n'
+import { getDict, toLocale } from '@/lib/i18n'
 import { METRE_LIMITS, devisWorthy, isMetreKind, isMetreSource, parsePastedMetre, parseQuantity } from '@/lib/metres'
+import { inScope, libraryPrices } from '@/lib/price-status'
 import { sb } from '@/lib/supabase'
-import { suggestedRate, supplyAsPrice } from '@/lib/work-items'
 
 /**
  * الميتري (lib/metres.ts): الفريق يكتبه أو يلصقه، المسؤول التقني يصادق عليه، ثمّ يولّد منه ديفي.
@@ -240,6 +240,10 @@ export async function validateMetreAction(form: FormData): Promise<void> {
 /**
  * ديفي من ميتري مصادَق عليه: سطر لكلّ بند بكمّية، بسعر اليد وسعر السلعة من المكتبة (المعتمد، وإلّا
  * منتصف المدى)، ونسب ربح الشركة من الإعدادات. الديفي يُكمَّل ويُصادق عليه كأيّ ديفي.
+ *
+ * مراجعة الكرّاس (26/11/2026): الديفي ياخو كان البنود اللي لوطها داخل في أشطر المشروع («الأشغال
+ * الكبرى برك» ← الأشغال الكبرى برك)؛ الباقي يقعد في الميتري ويتقال عددو. وكلّ سطر يحمل بند المكتبة
+ * اللي جا منه وحالة سومو (معتمد / مؤقّت / ناقص).
  */
 export async function generateDevisAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
@@ -250,11 +254,21 @@ export async function generateDevisAction(form: FormData): Promise<void> {
   if (metre.status !== 'validated') redirect(withFlash(page, 'err', 'metre_not_validated'))
   if (metre.estimate_id) redirect(withFlash(page, 'err', 'metre_has_devis'))
 
-  const { data: lineData } = await sb().from('metre_lines').select('work_item_id, work_category_id, designation, unit, quantity, detail, sort').eq('metre_id', metre.id).order('sort')
-  const lines = ((lineData ?? []) as { work_item_id: string | null; work_category_id: string; designation: string; unit: string; quantity: number; detail: string | null; sort: number }[])
+  const [{ data: lineData }, { data: projectData }, { data: lotData }] = await Promise.all([
+    sb().from('metre_lines').select('work_item_id, work_category_id, designation, unit, quantity, detail, sort').eq('metre_id', metre.id).order('sort'),
+    sb().from('projects').select('work_scope').eq('id', metre.project_id).maybeSingle(),
+    sb().from('work_categories').select('id, stage_part'),
+  ])
+  const scope = (projectData?.work_scope as string[] | null | undefined) ?? null
+  const partOf = new Map(((lotData ?? []) as { id: string; stage_part: string }[]).map((l) => [l.id, l.stage_part]))
+  const worthy = ((lineData ?? []) as { work_item_id: string | null; work_category_id: string; designation: string; unit: string; quantity: number; detail: string | null; sort: number }[])
     .map((l) => ({ ...l, quantity: Number(l.quantity) }))
     .filter(devisWorthy)
-  if (lines.length === 0) redirect(withFlash(page, 'err', 'metre_empty'))
+  if (worthy.length === 0) redirect(withFlash(page, 'err', 'metre_empty'))
+  // برّا الأشغال المطلوبة: ما يدخلش للديفي
+  const lines = worthy.filter((l) => inScope(partOf.get(l.work_category_id), scope))
+  const outside = worthy.length - lines.length
+  if (lines.length === 0) redirect(withFlash(page, 'err', 'metre_scope_empty'))
 
   const ids = lines.map((l) => l.work_item_id).filter((x): x is string => !!x)
   const { data: libraryData } = ids.length
@@ -268,19 +282,20 @@ export async function generateDevisAction(form: FormData): Promise<void> {
   const { data: version, error } = await sb().rpc('create_estimate', { p_project: metre.project_id, p_title: `${prefix} — ${metre.title}`.slice(0, 160), p_actor: actor.userId })
   if (error || !version) redirect(withFlash(page, 'err', 'generic'))
 
+  const note = getDict(locale).priceStatus.fromLibrary
   const rows = lines.map((l, i) => {
     const w = l.work_item_id ? library.get(l.work_item_id) : undefined
-    const supply = w ? (suggestedRate(supplyAsPrice(w))?.rate ?? null) : null
+    // بند بلا مكتبة: السوم ناقص، يتكتب في الديفي
+    const priced = w ? libraryPrices(w) : { labor_rate: null, supply_rate: null, labor_price_status: 'missing' as const, supply_price_status: 'missing' as const }
     return {
       version_id: String(version),
       work_category_id: l.work_category_id,
+      work_item_id: w ? l.work_item_id : null,
       designation: l.designation,
       labor_unit: l.unit,
       labor_quantity: l.quantity,
-      labor_rate: w ? (suggestedRate(w)?.rate ?? null) : null,
-      supply_rate: supply,
-      // سوم «مؤقّت» من المكتبة (26/11/2026) يتعلّم في الديفي حتّى يتبدّل
-      supply_provisional: supply !== null && w?.supply_provisional === true,
+      ...priced,
+      price_note: w ? note : null,
       note: l.detail,
       sort: (i + 1) * 10,
     }
@@ -292,7 +307,8 @@ export async function generateDevisAction(form: FormData): Promise<void> {
   const { data: estimate } = await sb().from('estimate_versions').select('estimate_id').eq('id', String(version)).maybeSingle()
   await sb().from('metres').update({ estimate_id: estimate?.estimate_id ?? null }).eq('id', metre.id)
 
-  await audit(actor, 'metre.devis', 'metre', metre.id, { after: { version: String(version), lines: rows.length } })
+  await audit(actor, 'metre.devis', 'metre', metre.id, { after: { version: String(version), lines: rows.length, outside_scope: outside, scope } })
   revalidatePath(page)
-  redirect(withFlash(`/${locale}/admin/devis/${String(version)}`, 'ok', 'metre_devis_created'))
+  const target = withFlash(`/${locale}/admin/devis/${String(version)}`, 'ok', 'metre_devis_created')
+  redirect(outside > 0 ? `${target}&hors=${outside}` : target)
 }

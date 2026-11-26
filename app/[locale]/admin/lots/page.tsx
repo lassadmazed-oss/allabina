@@ -6,6 +6,7 @@ import { getLots } from '@/lib/estimates'
 import { formatNumber, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { SCOPE_PARTS, isScopePart } from '@/lib/price-status'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -48,6 +49,7 @@ export default async function LotsPage({
                   <th className="ui-th">{t.categories.sort}</th>
                   <th className="ui-th">{t.estimates.lot}</th>
                   <th className="ui-th">{t.categories.code}</th>
+                  <th className="ui-th">{t.scope.stagePart}</th>
                   <th className="ui-th">{t.lots.itemsCount}</th>
                   <th className="ui-th">{t.common.status}</th>
                   {canManage && <th className="ui-th">{t.common.actions}</th>}
@@ -64,6 +66,9 @@ export default async function LotsPage({
                         <span className="block text-xs text-faint">{locale === 'fr' ? l.name_ar : l.name_fr}</span>
                       </td>
                       <td className={`${tdCls} text-xs text-muted`}>{ltr(l.code)}</td>
+                      <td id={`lot-${l.code}-part`} className="ui-td text-sm">
+                        {isScopePart(l.stage_part) ? t.scope.parts[l.stage_part] : '—'}
+                      </td>
                       <td className={`${tdCls} num`}>{formatNumber(used)}</td>
                       <td className="ui-td">
                         <Pill tone={l.is_active ? 'green' : 'gray'}>{l.is_active ? t.common.active : t.common.inactive}</Pill>
@@ -117,6 +122,15 @@ export default async function LotsPage({
             </Field>
             <Field label={t.categories.sort} optional={t.common.optional}>
               <input id="lot-sort" name="sort" type="number" dir="ltr" defaultValue={editing?.sort ?? ''} className="ui-input" />
+            </Field>
+            <Field label={t.scope.stagePart} hint={t.scope.lotHint}>
+              <select id="lot-part" name="stage_part" defaultValue={editing?.stage_part ?? 'finitions'} className="ui-input">
+                {SCOPE_PARTS.map((part) => (
+                  <option key={part} value={part}>
+                    {t.scope.parts[part]}
+                  </option>
+                ))}
+              </select>
             </Field>
             {editing && <input type="hidden" name="code" value={editing.code} />}
             <div className="flex gap-2">

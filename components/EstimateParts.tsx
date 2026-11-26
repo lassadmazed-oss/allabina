@@ -2,6 +2,7 @@ import { Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, type Tone } fro
 import AmountWords from '@/components/AmountWords'
 import {
   addItemMaterialAction,
+  confirmItemPricesAction,
   deleteItemAction,
   deleteItemMaterialAction,
   saveItemAction,
@@ -10,7 +11,8 @@ import {
 import { itemTotals, laborAmount, lineAmount, orderedQuantity, supplyAmount, type VersionTotals } from '@/lib/calc'
 import { LABOR_UNITS } from '@/lib/estimate-rules'
 import type { ItemRow, Lot, MaterialRow } from '@/lib/estimates'
-import { formatMoney, formatQuantity, ltr } from '@/lib/format'
+import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
+import { lineStatus } from '@/lib/price-status'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import type { Equipment, LaborCategory } from '@/lib/project-queries'
 import type { Unit } from '@/lib/queries'
@@ -26,7 +28,55 @@ const ORIGIN_TONE: Record<string, Tone> = { reference: 'gold', indicative: 'gray
 
 const decimal = (n: number | null): string => (n === null ? '' : String(n).replace('.', ','))
 
-type Ctx = { locale: Locale; t: Dict; units: Unit[] }
+/**
+ * canConfirmPrices: عندو «يعتمد أسوام الديفي»؛ versionEditable: الإصدار مفتوح (حتّى لمن يقرا برك:
+ * المالية تعتمد السوم بلا ما تحضّر الديفي)
+ */
+type Ctx = { locale: Locale; t: Dict; units: Unit[]; canConfirmPrices?: boolean; versionEditable?: boolean }
+
+const STATUS_TONE: Record<string, Tone> = { confirmed: 'green', provisional: 'gold', missing: 'red' }
+
+/**
+ * حالة سوم السطر (26/11/2026): «كل بند عنده … مصدر السعر وتاريخه، وحالته: معتمد / مؤقت / ناقص».
+ * اليد والسلعة كلّ وحدة بحالتها، ومن وين جا السوم ووقتاش؛ و«اعتمد السوم» لمن يعتمد الأسوام.
+ */
+function PriceStatusLine({ item, ctx }: { item: ItemRow; ctx: Ctx }) {
+  const { locale, t } = ctx
+  const ps = t.priceStatus
+  const status = lineStatus(item)
+  const parts = (
+    [
+      ['labor', ps.labor, item.labor_price_status],
+      ['supply', ps.supply, item.supply_price_status],
+    ] as const
+  ).filter(([, , s]) => s !== 'none')
+  const label = (s: string) => (s === 'confirmed' ? ps.confirmed : s === 'provisional' ? ps.provisional : ps.missing)
+  return (
+    <div id={`item-${item.id}-price`} className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+      {parts.map(([key, name, s]) => (
+        <span key={key} id={`item-${item.id}-${key}-status`} data-status={s}>
+          <span className="text-muted">{name}: </span>
+          <Pill tone={STATUS_TONE[s] ?? 'gray'}>{label(s)}</Pill>
+        </span>
+      ))}
+      {parts.length === 0 && status === 'missing' && <Pill tone="red">{ps.missing}</Pill>}
+      {item.price_note && (
+        <span className="text-muted">
+          {item.price_note} · <span className="num">{formatDate(item.priced_at)}</span>
+        </span>
+      )}
+      {ctx.canConfirmPrices && ctx.versionEditable && status === 'provisional' && (
+        <form action={confirmItemPricesAction} className="ms-auto">
+          <input type="hidden" name="locale" value={locale} />
+          <input type="hidden" name="item_id" value={item.id} />
+          <button type="submit" className={`${btnPrimary} ${btnSmall}`}>
+            {ps.confirm}
+          </button>
+        </form>
+      )}
+    </div>
+  )
+}
 
 const unitNameOf = (ctx: Ctx, code: string): string => {
   const u = ctx.units.find((x) => x.code === code)
@@ -191,11 +241,6 @@ function CostLines({ item, ctx }: { item: ItemRow; ctx: Ctx }) {
           <span className="num">
             {formatQuantity(item.labor_quantity)} {unit(item.labor_unit)} × {formatMoney(item.supply_rate, locale)}
             <AmountWords amount={item.supply_rate} locale={locale} />
-            {item.supply_provisional && (
-              <span className="ms-2">
-                <Pill tone="gold">{t.estimates.provisional}</Pill>
-              </span>
-            )}
           </span>,
           supplyAmount(item.labor_quantity, item.supply_rate)
         )}
@@ -225,6 +270,9 @@ export function ItemView({ item, ctx }: { item: ItemRow; ctx: Ctx }) {
         <h4 className="font-bold text-brand">{item.designation}</h4>
         <span className="num font-bold">{formatMoney(parts.total, locale)}
         <AmountWords amount={parts.total} locale={locale} /></span>
+      </div>
+      <div className="mt-1">
+        <PriceStatusLine item={item} ctx={ctx} />
       </div>
       {item.materials.length > 0 && (
         <div className="table-wrap mt-2">
@@ -280,6 +328,7 @@ export function ItemEditor({
           <AmountWords amount={parts.total} locale={locale} /></span>
         </span>
       </div>
+      <PriceStatusLine item={item} ctx={ctx} />
 
       <p className="mb-1 text-xs font-semibold text-ink-soft">{t.estimates.materials}</p>
       {item.materials.length === 0 ? (
@@ -448,10 +497,12 @@ export function ItemEditor({
         <fieldset className="grid min-w-0 gap-3 @md:grid-cols-[12rem_1fr] sm:items-end">
           <legend className="mb-1 text-xs font-semibold text-ink-soft">
             {t.estimates.supply}
-            {/* سوم «مؤقّت» من الإنترنت (26/11/2026): يتنحّى كي يتبدّل السوم */}
-            {item.supply_provisional && (
+            {/* حالة سوم السلعة (26/11/2026): مؤقّت ولّا ناقص — المعتمد ما يتكتبش هنا */}
+            {item.supply_price_status !== 'confirmed' && item.supply_price_status !== 'none' && (
               <span id={`${p}-provisional`} className="ms-2">
-                <Pill tone="gold">{t.estimates.provisional}</Pill>
+                <Pill tone={STATUS_TONE[item.supply_price_status] ?? 'gray'}>
+                  {item.supply_price_status === 'provisional' ? t.priceStatus.provisional : t.priceStatus.missing}
+                </Pill>
               </span>
             )}
           </legend>

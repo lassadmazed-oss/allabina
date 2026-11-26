@@ -170,6 +170,12 @@ export default async function ProjectPage({
           planned_start: project.planned_start as string | null,
           planned_end: project.planned_end as string | null,
           notes: project.notes as string | null,
+          work_scope: project.work_scope as string[] | null,
+          budget_amount: project.budget_amount === null ? null : Number(project.budget_amount),
+          linear_meters: project.linear_meters === null ? null : Number(project.linear_meters),
+          space_kind: project.space_kind as string | null,
+          rooms: project.rooms as number | null,
+          bathrooms: project.bathrooms as number | null,
         }}
         type={project.project_types as unknown as Named | null}
         governorate={project.governorates as unknown as Named | null}

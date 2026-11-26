@@ -5,6 +5,7 @@ import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
 import { isUuid, str, withFlash } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
+import { scopeFromRequest } from '@/lib/price-status'
 import { planTitle, projectTypeOf } from '@/lib/request-project'
 import { readStored, removeStored, storeUpload } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
@@ -13,6 +14,10 @@ import { sb } from '@/lib/supabase'
  * «اعمل مشروع من المطلب» (26/11/2026، سيف: «فهمني وقل لي شنو نعمل… الزوز، ابدا بالجدول»):
  * ضغطة وحدة تعمل مشروع بمعطيات المطلب (النوع، الولاية، المساحة، الطوابق، الطريقة)، تربطو بالمطلب،
  * وتنقل بلانات الحريف لوثائق المشروع — باش الميتري يبدا توّا. المطلب المربوط من قبل يمشي للميتري متاعو.
+ *
+ * مراجعة الكرّاس (26/11/2026): «المعطيات تتكتب مرّة واحدة». المشروع ياخو زادة اسم الحريف وتليفونو،
+ * المرحلة اللي اختارها (← الأشطر الداخلة في الديفي: «الأشغال الكبرى برك» تعطي الأشغال الكبرى برك)،
+ * الطريقة، الميزانية، طول السياج، نوع المحلّ، والغرف والحمّامات — من المحاكاة ولّا من «مشروعي».
  */
 export async function projectFromRequestAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
@@ -26,7 +31,9 @@ export async function projectFromRequestAction(form: FormData): Promise<void> {
   const [{ data: request }, { data: levelData }] = await Promise.all([
     sb()
       .from('housing_requests')
-      .select('id, ref, work_kind, housing_type, governorate_code, desired_area_m2, floors, finishing_level_code, project_id, citizens(full_name), housing_simulations(area_m2, floors, construction_method)')
+      .select(
+        'id, ref, work_kind, housing_type, governorate_code, desired_area_m2, floors, finishing_level_code, project_id, linear_meters, space_kind, budget_amount, citizens(full_name, phone), housing_simulations(area_m2, floors, construction_method, completion_stage, options)'
+      )
       .eq('id', requestId)
       .maybeSingle(),
     sb().from('finishing_levels').select('code').order('sort'),
@@ -36,8 +43,27 @@ export async function projectFromRequestAction(form: FormData): Promise<void> {
   if (request.project_id) redirect(`/${locale}/admin/projets/${request.project_id}#metres`)
 
   const t = getDict(locale)
-  const owner = (request.citizens as unknown as { full_name: string } | null)?.full_name ?? ''
-  const sim = request.housing_simulations as unknown as { area_m2: number | null; floors: number | null; construction_method: string | null } | null
+  const client = request.citizens as unknown as { full_name: string; phone: string | null } | null
+  const owner = client?.full_name ?? ''
+  const sim = request.housing_simulations as unknown as {
+    area_m2: number | null
+    floors: number | null
+    construction_method: string | null
+    completion_stage: string | null
+    options: Record<string, unknown> | null
+  } | null
+  // جاء من «مشروعي» (اللوحة): المرحلة والطريقة متاعو
+  const { data: board } = await sb().from('client_projects').select('completion_stage, construction_method').eq('request_id', request.id).maybeSingle()
+  const stage = sim?.completion_stage ?? (board?.completion_stage as string | null | undefined) ?? null
+  const method = sim?.construction_method ?? (board?.construction_method as string | null | undefined) ?? 'traditionnel'
+  const count = (v: unknown): number | null => {
+    const n = Number(v)
+    return Number.isInteger(n) && n >= 0 && n <= 100 ? n : null
+  }
+  const amount = (v: unknown, max: number): number | null => {
+    const n = Number(v)
+    return v !== null && v !== undefined && Number.isFinite(n) && n > 0 && n <= max ? n : null
+  }
   const levels = ((levelData ?? []) as { code: string }[]).map((l) => l.code)
   const level = levels.includes(request.finishing_level_code ?? '') ? (request.finishing_level_code as string) : levels.includes('standard') ? 'standard' : levels[0]
   if (!level) redirect(withFlash(page, 'err', 'generic'))
@@ -55,10 +81,19 @@ export async function projectFromRequestAction(form: FormData): Promise<void> {
       built_area_m2: area > 0 && area <= 1_000_000 ? area : null,
       floors: floors >= 1 && floors <= 60 ? floors : null,
       dwellings: ['maison', 'villa', 'duplex'].includes(type) ? 1 : null,
-      construction_method: sim?.construction_method ?? 'traditionnel',
+      construction_method: method,
       finishing_level_code: level,
       technical_lead_id: actor.userId,
       created_by: actor.userId,
+      // «المعطيات تتكتب مرّة واحدة» (26/11/2026)
+      client_name: owner.trim().length >= 2 ? owner.trim().slice(0, 120) : null,
+      client_phone: client?.phone && /^[2-9][0-9]{7}$/.test(client.phone) ? client.phone : null,
+      work_scope: scopeFromRequest(request.work_kind as string | null, stage),
+      budget_amount: amount(request.budget_amount, 1_000_000_000),
+      linear_meters: amount(request.linear_meters, 100_000),
+      space_kind: (request.space_kind as string | null)?.slice(0, 60) ?? null,
+      rooms: count(sim?.options?.chambres),
+      bathrooms: count(sim?.options?.['salles-bain']),
     })
     .select('id, ref')
     .single()

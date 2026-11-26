@@ -19,6 +19,7 @@ import { getProjectDocuments } from '@/lib/gestion'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getActiveWorkItems, loadMetre } from '@/lib/metre-queries'
 import { METRE_KINDS, METRE_LIMITS, METRE_SOURCES } from '@/lib/metres'
+import { cleanScope, inScope } from '@/lib/price-status'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -67,6 +68,9 @@ export default async function MetrePage({
   const units = t.rates.units as Record<string, string>
   const usedLots = lots.filter((l) => lines.some((x) => x.work_category_id === l.id))
   const priced = lines.filter((x) => x.quantity > 0).length
+  // الأشغال المطلوبة (26/11/2026): لوط برّاها يقعد في الميتري وما يدخلش للديفي
+  const scope = cleanScope(project.work_scope)
+  const scopeNames = (scope ?? []).map((p) => t.scope.parts[p]).join(' · ')
 
   return (
     <>
@@ -81,6 +85,10 @@ export default async function MetrePage({
           {project.name}
         </Link>{' '}
         <span className="num text-xs text-muted">{ltr(project.ref)}</span>
+      </p>
+      <p id="metre-scope" className="-mt-2 mb-4 text-sm">
+        <span className="text-muted">{t.scope.title}: </span>
+        <span className="font-semibold">{scope ? scopeNames : t.scope.all}</span>
       </p>
       <Flash ok={sp.ok} err={sp.err} t={t} />
       {sp.ok === 'metre_imported' && (sp.unknown || sp.noqty) && (
@@ -173,7 +181,14 @@ export default async function MetrePage({
           ) : (
             usedLots.map((lot) => (
               <div key={lot.id} className="mb-4">
-                <h4 className="mb-1 bg-brand-soft px-2 py-1 text-sm font-bold text-brand">{nameOf(locale, lot)}</h4>
+                <h4 className="mb-1 flex flex-wrap items-center gap-2 bg-brand-soft px-2 py-1 text-sm font-bold text-brand">
+                  {nameOf(locale, lot)}
+                  {!inScope(lot.stage_part, scope) && (
+                    <span id={`lot-${lot.code}-outside`}>
+                      <Pill tone="gray">{t.scope.outside}</Pill>
+                    </span>
+                  )}
+                </h4>
                 <div className="table-wrap">
                   <table>
                     <thead>

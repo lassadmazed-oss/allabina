@@ -2,6 +2,7 @@ import { Field, btnPrimary } from '@/components/ui'
 import { saveProjectAction } from '@/lib/actions/projects'
 import { displayPhone } from '@/lib/citizens'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
+import { SCOPE_PARTS } from '@/lib/price-status'
 import { CONTRACT_MODES, DEFAULT_CONTRACT_VAT } from '@/lib/project-card'
 import type { Governorate } from '@/lib/queries'
 
@@ -31,6 +32,8 @@ export type ProjectValues = {
   contract_vat_rate?: number
   contract_signed_on?: string | null
   contract_ref?: string | null
+  /** الأشغال المطلوبة (26/11/2026): null = ما تحدّدتش */
+  work_scope?: string[] | null
 }
 
 /** رقمٌ في خانة: بالفاصلة التونسية، بلا عزل اتّجاهي (الخانة نفسها dir="ltr") */
@@ -220,6 +223,23 @@ export default function ProjectForm({
           </Field>
         </div>
       </details>
+
+      {/* الأشغال المطلوبة (26/11/2026): «مطلب الأشغال الكبرى ما يخرجش فيه تشطيب» — الديفي ياخو كان لوطاتها */}
+      <fieldset id="prj-scope" className="grid gap-2">
+        <legend className={legend}>{t.scope.title}</legend>
+        <input type="hidden" name="work_scope_present" value="1" />
+        <div className="flex flex-wrap gap-x-5 gap-y-2">
+          {SCOPE_PARTS.map((part) => (
+            <label key={part} className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="work_scope" value={part} defaultChecked={values.work_scope?.includes(part) ?? false} />
+              {t.scope.parts[part]}
+            </label>
+          ))}
+        </div>
+        <p className="text-xs text-muted">
+          {t.scope.hint} {t.scope.all}.
+        </p>
+      </fieldset>
 
       <Field label={p.notes} optional={t.common.optional}>
         <textarea id="prj-notes" name="notes" rows={2} maxLength={1000} defaultValue={values.notes ?? ''} className="ui-input" />
