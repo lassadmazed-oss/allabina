@@ -58,16 +58,22 @@ async function get(url, init) {
   }
 }
 
+/**
+ * التحويل: الدخول، «ممنوع»، ولّا «افتح فضاء الحريف» — حساب داخل بلا ملفّ حريف يتبعث يحلّ ملفّو في نفس الحساب
+ * (الحساب الواحد، الدفعة الثانية، 26/11/2026). ما يوصل لحتّى شيء من فضاء الحريف: التحويل قبل الصفحة.
+ */
+const outcomeOf = (to) => (to.endsWith('/connexion') ? 'login' : to.endsWith('/interdit') ? 'forbidden' : to.endsWith('/citoyen/inscription') ? 'no_client' : `→ ${to}`)
+
 async function visit(path, cookie) {
   const res = await get(SITE + path, { redirect: 'manual', headers: cookie ? { cookie } : {} })
   if (res.status >= 300 && res.status < 400) {
     const to = new URL(res.headers.get('location'), SITE).pathname
-    return { outcome: to.endsWith('/connexion') ? 'login' : to.endsWith('/interdit') ? 'forbidden' : `→ ${to}`, html: '' }
+    return { outcome: outcomeOf(to), html: '' }
   }
   const html = await res.text()
   // في وضع التطوير قد يصل التحويل داخل الصفحة لا في الرأس
   const soft = html.match(/NEXT_REDIRECT;(?:replace|push);([^;]+);/)
-  if (soft) return { outcome: soft[1].endsWith('/connexion') ? 'login' : soft[1].endsWith('/interdit') ? 'forbidden' : `→ ${soft[1]}`, html: '' }
+  if (soft) return { outcome: outcomeOf(soft[1].split('?')[0]), html: '' }
   return { outcome: res.status === 200 ? 'ok' : String(res.status), html }
 }
 
@@ -77,6 +83,8 @@ const inForm = (html, needle) => html.split('<form').slice(1).some((chunk) => ch
 const STAFF = ['direction', 'admin', 'technique', 'achats', 'finance', 'ingenieur', 'commercial']
 const ALL_STAFF = Object.fromEntries(STAFF.map((s) => [s, 'ok']))
 const only = (...who) => Object.fromEntries(STAFF.map((s) => [s, who.includes(s) ? 'ok' : 'forbidden']))
+// فضاء الحريف لحساب بلا ملفّ: «افتح فضاء الحريف»، موش الفضاء
+const NO_CLIENT = Object.fromEntries(STAFF.map((s) => [s, 'no_client']))
 // أدوار الميدان (متابعة الحضيرة): لا تدخل إلّا الحضائر
 const FIELD = ['chefprojet', 'chantier', 'architecte']
 const field = (outcome) => Object.fromEntries(FIELD.map((s) => [s, outcome]))
@@ -111,9 +119,9 @@ const PAGES = [
   ['/ar/fournisseur/produits', { ...only(), fournisseur: 'ok', anonyme: 'login' }],
   ['/ar/fournisseur/entreprise', { ...only(), fournisseur: 'ok', anonyme: 'login' }],
   // المرحلة 4: فضاء المواطن له وحده؛ والمواطن لا يدخل الإدارة ولا فضاء المزوّد
-  ['/ar/citoyen', { ...only(), fournisseur: 'forbidden', citoyen: 'ok', anonyme: 'login' }],
-  ['/ar/citoyen/profil', { ...only(), fournisseur: 'forbidden', citoyen: 'ok', anonyme: 'login' }],
-  ['/ar/citoyen/demandes/nouvelle', { ...only(), fournisseur: 'forbidden', citoyen: 'ok', anonyme: 'login' }],
+  ['/ar/citoyen', { ...NO_CLIENT, fournisseur: 'no_client', citoyen: 'ok', anonyme: 'login' }],
+  ['/ar/citoyen/profil', { ...NO_CLIENT, fournisseur: 'no_client', citoyen: 'ok', anonyme: 'login' }],
+  ['/ar/citoyen/demandes/nouvelle', { ...NO_CLIENT, fournisseur: 'no_client', citoyen: 'ok', anonyme: 'login' }],
   ['/ar/admin/simulateur', { ...only('direction', 'admin', 'technique'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
   ['/ar/admin/citoyens', { citoyen: 'forbidden' }],
   ['/ar/admin/demandes', { citoyen: 'forbidden' }],
@@ -149,7 +157,7 @@ const PAGES = [
   ['/ar/admin/emails', field('forbidden')],
   ['/ar/admin/sms', field('forbidden')],
   ['/ar/fournisseur', field('forbidden')],
-  ['/ar/citoyen', field('forbidden')],
+  ['/ar/citoyen', field('no_client')],
   // قصص النجاح عمومية
   ['/ar/realisations', { ...ALL_STAFF, ...field('ok'), fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
   // «حسابي»: كلّ موظّف، أدوار الميدان معهم — ولا أحد من الفضاءين الآخرين
@@ -528,8 +536,8 @@ if (ownRequest) {
   const path = `/ar/citoyen/demandes/${ownRequest.id}`
   await pageCheck('مطلب مواطن: صاحبه يتابعه ويرفع وثيقة', path, 'citoyen', (o, h) => o === 'ok' && h.includes('name="file"'))
   await pageCheck('مطلب مواطن: مواطن آخر لا يراه (غير موجود عنده)', path, 'citoyen2', (o) => o === '404')
-  await pageCheck('مطلب مواطن: الموظّف لا يدخل فضاء المواطن', path, 'commercial', (o) => o === 'forbidden')
-  await pageCheck('مطلب مواطن: المزوّد لا يدخله', path, 'fournisseur', (o) => o === 'forbidden')
+  await pageCheck('مطلب مواطن: الموظّف لا يدخل فضاء المواطن', path, 'commercial', (o) => o === 'no_client')
+  await pageCheck('مطلب مواطن: المزوّد لا يدخله', path, 'fournisseur', (o) => o === 'no_client')
   await pageCheck('مطلب مواطن في الإدارة: المواطن لا يدخله ولو كان مطلبه', `/ar/admin/demandes/${ownRequest.id}`, 'citoyen', (o) => o === 'forbidden')
   await pageCheck('ملفّ مواطن في الإدارة: المواطن لا يدخله ولو كان ملفّه', `/ar/admin/citoyens/${citizenA.id}`, 'citoyen', (o) => o === 'forbidden')
   // صفحة المتابعة لا تحمل ملاحظات الإدارة ولا اسم من كتبها
@@ -570,7 +578,7 @@ if (ownRequest) {
     await pageCheck('النموذج التكميلي: مخبّى، حتّى لصاحب المطلب', complement, 'citoyen', (o) => o === '404')
   }
   await pageCheck('النموذج التكميلي: مواطن آخر لا يراه', complement, 'citoyen2', (o) => o === '404')
-  await pageCheck('النموذج التكميلي: الموظّف لا يدخله', complement, 'commercial', (o) => o === 'forbidden')
+  await pageCheck('النموذج التكميلي: الموظّف لا يدخله', complement, 'commercial', (o) => o === 'no_client')
 }
 // زرّ الحفظ للحريف وحده. «ابعث مطلبك توّا» (23/11/2026) للحريف مباشرة وللزائر عبر التسجيل؛ الموظّف لا يبعث باسم حريف.
 // «اختار التشطيبات قبل» للجميع: الزائر تُحفظ داره في متصفّحه، لا في القاعدة. وسلّم المراحل لا يُعرض: المرحلة المختارة وحدها
@@ -588,7 +596,7 @@ await pageCheck('المحاكي: المرحلة المختارة وحدها — 
 const SEND_SCREEN = '/ar/citoyen/demandes/nouvelle?travaux=construction&type=maison&area=120&floors=1&stage=gros_oeuvre'
 await pageCheck('«ابعثلنا» من التقدير: الملخّص فوق، ثمّ «عندك بلان؟ عندك معماري؟»', SEND_SCREEN, 'citoyen', (o, h) => o === 'ok' && h.includes('id="send-recap"') && h.includes('id="send-estimate"') && h.includes('name="from_estimate"') && h.includes('name="has_plan"') && h.includes('name="has_architect"') && !h.includes('name="housing_type"') && !h.includes('name="income"'))
 await pageCheck('«ابعثلنا» من التقدير: الزائر يُحال إلى الدخول', SEND_SCREEN, 'anonyme', (o) => o === 'login')
-await pageCheck('«ابعثلنا» من التقدير: الموظّف لا يدخلها', SEND_SCREEN, 'commercial', (o) => o === 'forbidden')
+await pageCheck('«ابعثلنا» من التقدير: الموظّف لا يدخلها', SEND_SCREEN, 'commercial', (o) => o === 'no_client')
 
 // ── المرحلة 4 — الشطر 2: المزوّد يرى طلبات الأسعار التي استُشير فيها، وطلبياته هو (§10.3) ──
 const { data: supplierA } = await admin.from('suppliers').select('id').eq('email', 'fournisseur@labina.test').maybeSingle()
