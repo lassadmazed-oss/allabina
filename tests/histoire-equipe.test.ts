@@ -114,7 +114,8 @@ describe('القصّة وحدها تُفتح: ما عداها وراء باب ا
   it('القائمة: حضيرة دخلها من باب القصّة لا تحمل تقريراً ولا مهامّ ولا مصادقة', () => {
     expect(QUERIES).toContain('const storyOnly = !all && !memberOf.has(p.id)')
     expect(QUERIES).toContain('myTasks: storyOnly ? 0 : count(')
-    expect(QUERIES).toContain('toValidate: storyOnly ? 0 : count(')
+    // ولا مصادقة على حضيرة هو في فريقها (28/11/2026)
+    expect(QUERIES).toContain('toValidate: storyOnly || member ? 0 : count(')
     expect(QUERIES).toContain('todayStatus: storyOnly ? null : (')
     const list = read('app/[locale]/admin/chantiers/page.tsx')
     const card = list.slice(list.indexOf('if (s.storyOnly)'), list.indexOf('return (\n              <li key={s.id} className="flex flex-col gap-3 rounded-xl border border-line'))

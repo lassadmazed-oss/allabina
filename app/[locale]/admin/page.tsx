@@ -15,6 +15,7 @@ import { countPackFollowup } from '@/lib/partner-queries'
 import { PIPELINE_STAGES } from '@/lib/pipeline'
 import { countByStage } from '@/lib/pipeline-queries'
 import { countNewProApplications } from '@/lib/pro-queries'
+import { countReportsToValidate } from '@/lib/site-queries'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -64,7 +65,7 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loc
       count('housing_requests', (q) => q.eq('status', 'pending_decision')),
       count('password_reset_requests', (q) => q.eq('status', 'pending').not('citizen_id', 'is', null)),
       // تقارير الحضائر المبعوثة: مصاريفها لا تدخل الدفتر حتّى يُصادَق عليها
-      has('sites.validate') ? count('site_reports', (q) => q.eq('status', 'submitted')) : Promise.resolve(0),
+      has('sites.validate') ? countReportsToValidate(session.userId) : Promise.resolve(0),
       // الحرفاء والشركاء: نفس الأرقام اللي على القائمة
       has('citizens.read') ? countByStage() : Promise.resolve(null),
       has('suppliers.read') ? countPackFollowup() : Promise.resolve(0),

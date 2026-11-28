@@ -85,10 +85,10 @@ export async function getSites(session: Session, today: string): Promise<SiteCar
   const { data: storyRows } = await sb().from('site_story_members').select('project_id, shift').eq('user_id', session.userId)
   const missions = new Map(((storyRows ?? []) as { project_id: string; shift: StoryShift }[]).map((m) => [m.project_id, m.shift]))
   let ids: string[] | null = null
-  let memberOf = new Set<string>()
+  // فريقه: حتّى لمن يدخل الحضائر الكلّ — تقارير حضيرة هو في فريقها ما تتحسبش عليه للمصادقة (28/11/2026)
+  const { data: mine } = await sb().from('project_members').select('project_id').eq('user_id', session.userId)
+  const memberOf = new Set((mine ?? []).map((m) => m.project_id as string))
   if (!all) {
-    const { data: mine } = await sb().from('project_members').select('project_id').eq('user_id', session.userId)
-    memberOf = new Set((mine ?? []).map((m) => m.project_id as string))
     ids = [...new Set([...memberOf, ...missions.keys()])]
     if (ids.length === 0) return []
   }
@@ -115,13 +115,15 @@ export async function getSites(session: Session, today: string): Promise<SiteCar
     const own = ((progress ?? []) as { project_id: string; phase_code: string; progress: number }[]).filter((r) => r.project_id === p.id)
     // من دخل من باب القصّة وحده: لا تقرير ولا مهامّ ولا مصادقة تُحسب له
     const storyOnly = !all && !memberOf.has(p.id)
+    // الإدارة تصادق، موش فريق الحضيرة (28/11/2026)
+    const member = memberOf.has(p.id)
     return {
       ...p,
       progress: overallProgress(phases, own),
       phase: currentPhase(phases, own),
       todayStatus: storyOnly ? null : ((((todays ?? []) as { project_id: string; status: string }[]).find((r) => r.project_id === p.id)?.status as ReportStatus | undefined) ?? null),
       myTasks: storyOnly ? 0 : count(tasks as { project_id: string }[] | null, p.id),
-      toValidate: storyOnly ? 0 : count(waiting as { project_id: string }[] | null, p.id),
+      toValidate: storyOnly || member ? 0 : count(waiting as { project_id: string }[] | null, p.id),
       incoming: storyOnly ? 0 : count(coming as { project_id: string }[] | null, p.id),
       mission: missions.get(p.id) ?? null,
       storyOnly,
@@ -130,8 +132,13 @@ export async function getSites(session: Session, today: string): Promise<SiteCar
 }
 
 /** تقارير مبعوثة تنتظر المصادقة — شارة القائمة ولوحة من يصادق */
-export async function countReportsToValidate(): Promise<number> {
-  const { count } = await sb().from('site_reports').select('id', { count: 'exact', head: true }).eq('status', 'submitted')
+export async function countReportsToValidate(userId: string): Promise<number> {
+  // حضيرة هو في فريقها ما يصادقش عليها (28/11/2026): ما تتحسبش في شارتو
+  const { data: mine } = await sb().from('project_members').select('project_id').eq('user_id', userId)
+  const own = (mine ?? []).map((m) => m.project_id as string)
+  let query = sb().from('site_reports').select('id', { count: 'exact', head: true }).eq('status', 'submitted')
+  if (own.length > 0) query = query.not('project_id', 'in', `(${own.join(',')})`)
+  const { count } = await query
   return count ?? 0
 }
 

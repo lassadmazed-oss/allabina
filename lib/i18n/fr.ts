@@ -2330,6 +2330,7 @@ export const fr: Dict = {
     transport_state: 'Ce transport n’est pas approuvé, ou il est déjà inscrit.',
     entry_required: 'Écrivez ce qui a été fait aujourd’hui.',
     report_locked: 'Ce rapport est transmis ou validé : il ne se modifie plus.',
+    validate_member: 'La validation revient à l’administration : un membre de l’équipe du chantier ne valide ni ne renvoie ses rapports.',
     video_invalid: 'Lien refusé : un lien complet YouTube, Facebook, Instagram ou TikTok.',
     video_type: 'Ce fichier n’est pas une vidéo acceptée : MP4, MOV ou WebM.',
     video_too_big: 'La vidéo dépasse 50 Mo. Filmez avec « Filmer ici » (compressée automatiquement), ou raccourcissez-la.',

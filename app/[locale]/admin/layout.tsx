@@ -58,7 +58,7 @@ export default async function AdminLayout({
     when(has('citizens.read') && has('citizens.access'), () => countPendingResets(), 0),
     when(has('citizens.read') && has('citizens.models'), () => countModelProposals(), 0),
     when(has('estimates.read') && has('estimates.validate'), () => countPendingEstimates(), 0),
-    when(has('sites.work') && has('sites.validate'), () => countReportsToValidate(), 0),
+    when(has('sites.work') && has('sites.validate'), () => countReportsToValidate(session.userId), 0),
     when(has('purchases.read') && has('purchases.validate'), () => countPendingRequests(), 0),
     when(has('purchases.read') && has('purchases.needs'), () => countPendingNeeds(), 0),
     when(has('purchases.read') && has('purchases.transport'), () => countPendingTransports(), 0),

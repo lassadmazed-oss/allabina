@@ -771,11 +771,13 @@ export async function returnSiteReportAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'sites.validate')
   const projectId = str(form, 'project_id')
-  await gate(actor, locale, projectId)
+  const access = await gate(actor, locale, projectId)
   const site = `${base(locale)}/${projectId}`
   const date = str(form, 'date')
   if (!isIsoDate(date)) redirect(withFlash(site, 'err', 'date_bad'))
   const page = reportPage(locale, projectId, date, 'envoi')
+  // الإدارة ترجّع، موش فريق الحضيرة (28/11/2026)
+  if (!access.validator) redirect(withFlash(page, 'err', 'validate_member'))
   const note = str(form, 'note')
   if (note.length < 3) redirect(withFlash(page, 'err', 'reason_required'))
 
@@ -798,11 +800,13 @@ export async function validateSiteReportAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'sites.validate')
   const projectId = str(form, 'project_id')
-  await gate(actor, locale, projectId)
+  const access = await gate(actor, locale, projectId)
   const site = `${base(locale)}/${projectId}`
   const date = str(form, 'date')
   if (!isIsoDate(date)) redirect(withFlash(site, 'err', 'date_bad'))
   const page = reportPage(locale, projectId, date, 'envoi')
+  // الإدارة تصادق، موش فريق الحضيرة (28/11/2026)
+  if (!access.validator) redirect(withFlash(page, 'err', 'validate_member'))
 
   const report = await findReport(projectId, date)
   if (!report) redirect(withFlash(site, 'err', 'not_found'))
