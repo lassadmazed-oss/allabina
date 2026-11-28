@@ -39,6 +39,12 @@ export const STAFF_NOTIFICATION_KINDS = [
   'staff.purchase_submitted',
   'staff.purchase_validated',
   'staff.invoice_recorded',
+  // الشركاء (الدفعة الثالثة، 28/11/2026): اللي يقترحو الشريك يوصل للّي يقرّر
+  'staff.price_proposed',
+  'staff.material_proposed',
+  'staff.article_pending',
+  'staff.banner_pending',
+  'staff.model_submitted',
 ] as const
 
 /**
@@ -49,6 +55,19 @@ export const SITE_PERSON_NOTIFICATION_KINDS = ['site_report_returned', 'site_rep
 
 /** الشراءات والفلوس لشخص بعينو (الدفعة الثانية): القرار في طلبو، عرض سوم، المشروع؛ وللمزوّد: طلبية تلغات، فاتورتو تخلّصت */
 export const MONEY_PERSON_NOTIFICATION_KINDS = ['purchase_decided', 'purchase_quote_received', 'project_lead_assigned', 'order_cancelled', 'invoice_paid'] as const
+
+/** للشريك (الدفعة الثالثة): القرار في سومو، منتجو، اختيارو، شعارو، تصميمو؛ حسابو؛ الباك؛ وثائق المهمّة */
+export const PARTNER_PERSON_NOTIFICATION_KINDS = ['price_decided', 'material_decided', 'article_decided', 'banner_decided', 'partner_status', 'partner_verified', 'pack_subscribed', 'pack_invoice_paid', 'model_decided', 'mission_documents_shared'] as const
+
+/** القرار في حاجة اقترحها الشريك: الجملة حسب الحالة («تصادق»، «تنشر»، «ترفض») */
+const DECIDED_KEYS: Record<string, Record<string, string>> = {
+  price_decided: { validated: 'price_validated_mine', refused: 'price_refused_mine' },
+  material_decided: { validated: 'material_validated_mine', refused: 'material_refused_mine' },
+  article_decided: { published: 'article_published_mine', refused: 'article_refused_mine' },
+  banner_decided: { published: 'banner_published_mine', refused: 'banner_refused_mine' },
+  model_decided: { published: 'model_published_mine', refused: 'model_refused_mine' },
+  partner_status: { active: 'partner_activated', suspended: 'partner_suspended' },
+}
 
 export const PARTNER_NOTIFICATION_KINDS = ['partner.lead', 'partner.chosen', 'partner.mission'] as const
 
@@ -122,6 +141,43 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       }
       if (n.kind === 'site_advance_given' && typeof p.amount === 'number') text = `${text}: ${formatMoney(p.amount, locale as Locale)}`
       if (n.kind === 'site_task_done' || n.kind === 'site_member_added') ref = null
+      break
+    }
+    // الشركاء (الدفعة الثالثة، 28/11/2026): اسم الحاجة بلغة القارئ
+    case 'staff.price_proposed':
+    case 'staff.material_proposed':
+    case 'staff.article_pending':
+    case 'staff.model_submitted':
+    case 'staff.banner_pending': {
+      const company = str(p.company) ?? (n.kind === 'staff.banner_pending' ? str(p.name) : null)
+      const name = n.kind === 'staff.banner_pending' ? str(p.text) : (locale === 'fr' ? str(p.name_fr) : null) ?? str(p.name)
+      if (company) text = `${text}: ${company}`
+      if (name) text = n.kind === 'staff.banner_pending' ? `${text} — «${name}»` : `${text} — ${name}`
+      break
+    }
+    case 'price_decided':
+    case 'material_decided':
+    case 'article_decided':
+    case 'banner_decided':
+    case 'model_decided':
+    case 'partner_status': {
+      const key = DECIDED_KEYS[n.kind]?.[str(p.status) ?? '']
+      if (key && k[key]) text = k[key]
+      const name = (locale === 'fr' ? str(p.name_fr) : null) ?? str(p.name)
+      if (name) text = `${text} — ${name}`
+      if (p.status === 'refused' && str(p.note)) text = `${text}: «${str(p.note)}»`
+      break
+    }
+    case 'pack_subscribed':
+    case 'pack_invoice_paid': {
+      const pack = (locale === 'fr' ? str(p.pack_fr) : null) ?? str(p.pack)
+      if (pack) text = `${text}: ${pack}`
+      if (n.kind === 'pack_invoice_paid' && typeof p.amount === 'number') text = `${text} — ${formatMoney(p.amount, locale as Locale)}`
+      break
+    }
+    case 'mission_documents_shared': {
+      const title = str(p.title)
+      if (title) text = `${text}: ${title}`
       break
     }
     // الشراءات والفلوس (الدفعة الثانية، 28/11/2026)

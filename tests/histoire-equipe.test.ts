@@ -186,7 +186,7 @@ describe('القاعدة', () => {
   })
 
   it('الإشعار: من كُلّف يُشعَر (إلّا إذا كلّف نفسه)، والقائمة كاملة مع النوع الجديد', () => {
-    for (const k of ['request_status', 'account', 'details_request', 'rfq', 'quote_accepted', 'quote_declined', 'order_sent', 'client_offer', 'site_need_decided', 'story_mission', ...STAFF_NOTIFICATION_KINDS.filter((x) => x !== 'staff.site_delivery' && x !== 'staff.site_transport' && x !== 'staff.report_issue' && x !== 'staff.site_need_approved' && x !== 'staff.purchase_submitted' && x !== 'staff.purchase_validated' && x !== 'staff.invoice_recorded'), ...PARTNER_NOTIFICATION_KINDS].filter((x) => x !== 'staff.mission' && x !== 'partner.mission')) {
+    for (const k of ['request_status', 'account', 'details_request', 'rfq', 'quote_accepted', 'quote_declined', 'order_sent', 'client_offer', 'site_need_decided', 'story_mission', ...STAFF_NOTIFICATION_KINDS.filter((x) => x !== 'staff.site_delivery' && x !== 'staff.site_transport' && x !== 'staff.report_issue' && x !== 'staff.site_need_approved' && x !== 'staff.purchase_submitted' && x !== 'staff.purchase_validated' && x !== 'staff.invoice_recorded' && x !== 'staff.price_proposed' && x !== 'staff.material_proposed' && x !== 'staff.article_pending' && x !== 'staff.banner_pending' && x !== 'staff.model_submitted'), ...PARTNER_NOTIFICATION_KINDS].filter((x) => x !== 'staff.mission' && x !== 'partner.mission')) {
       expect(SQL, k).toContain(`'${k}'`)
     }
     expect(SQL).toContain('if new.added_by is distinct from new.user_id then')
