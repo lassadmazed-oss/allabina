@@ -11,6 +11,7 @@ import { PHOTOS_PER_UPLOAD, tunisToday, type StoryAccess } from '@/lib/sites'
 import { removeStored, storeUpload } from '@/lib/storage'
 import { VIDEO_MAX_BYTES, isSpeaker, isVideoPath, ratingOf, videoMime } from '@/lib/story-media'
 import { sb } from '@/lib/supabase'
+import { notifyStoryMedia } from '@/lib/notify-user'
 
 /**
  * قصّة النجاح: تصاور بالكاميرا ولّا من التليفون، وفيديو لقاء — صاحب المشروع (24/11/2026): «صور القصّة … ما عندوش لا
@@ -85,6 +86,8 @@ export async function uploadStoryPhotosAction(form: FormData): Promise<Result> {
       return { ok: false, error: 'generic' }
     }
   }
+  // مسؤول المونتاج والنشر يعرف (إشعارات الدفعة الخامسة، 28/11/2026)
+  await notifyStoryMedia(projectId, session.userId)
   touch(locale, projectId)
   return { ok: true }
 }
@@ -159,6 +162,7 @@ export async function saveStoryVideoAction(form: FormData): Promise<Result> {
   }
 
   await audit(session, 'story.video', 'site_media', row.id as string, { after: { project_id: projectId, phase, speaker, rating, size: file.size } })
+  await notifyStoryMedia(projectId, session.userId)
   touch(locale, projectId)
   return { ok: true }
 }

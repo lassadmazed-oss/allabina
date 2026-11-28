@@ -49,6 +49,9 @@ export const STAFF_NOTIFICATION_KINDS = [
   'staff.client_document',
   'staff.estimate_validated',
   'staff.metre_validated',
+  // الحسابات والمتابعة (الدفعة الخامسة، 28/11/2026)
+  'staff.prospect_referred',
+  'staff.story_media',
 ] as const
 
 /**
@@ -65,6 +68,9 @@ export const PARTNER_PERSON_NOTIFICATION_KINDS = ['price_decided', 'material_dec
 
 /** الحرفاء والديفي لشخص بعينو (الدفعة الرابعة): مطلب تعطاه، وثيقة في ملفّ الحريف، عرض تسحب، القرار في ديفيه */
 export const CLIENT_PERSON_NOTIFICATION_KINDS = ['request_assigned', 'client_document_added', 'offer_withdrawn', 'estimate_decided'] as const
+
+/** الحسابات والمتابعة لشخص بعينو (الدفعة الخامسة): حقوقو، فضاء الإدارة، شركات المتابعة */
+export const ACCOUNT_PERSON_NOTIFICATION_KINDS = ['account_rights_changed', 'admin_opened', 'admin_closed', 'prospect_assigned', 'prospect_signed_up'] as const
 
 /** القرار في حاجة اقترحها الشريك: الجملة حسب الحالة («تصادق»، «تنشر»، «ترفض») */
 const DECIDED_KEYS: Record<string, Record<string, string>> = {
@@ -185,6 +191,26 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
     case 'mission_documents_shared': {
       const title = str(p.title)
       if (title) text = `${text}: ${title}`
+      break
+    }
+    // الحسابات والمتابعة (الدفعة الخامسة، 28/11/2026)
+    case 'prospect_assigned': {
+      const count = typeof p.count === 'number' ? p.count : Number(p.count ?? 1)
+      text = count > 1 ? `${count} ${k.prospects_assigned}` : text
+      if (count <= 1 && str(p.name)) text = `${text}: ${str(p.name)}`
+      if (count > 1) ref = null
+      break
+    }
+    case 'prospect_signed_up':
+    case 'staff.prospect_referred': {
+      const name = str(p.name)
+      if (name) text = `${text}: ${name}`
+      if (n.kind === 'staff.prospect_referred' && str(p.by)) text = `${text} — ${str(p.by)}`
+      break
+    }
+    case 'staff.story_media': {
+      const site = str(p.site)
+      if (site) text = `${text} — ${site}`
       break
     }
     // الحرفاء والديفي (الدفعة الرابعة، 28/11/2026)

@@ -9,6 +9,7 @@ import { isUuid, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { STAFF_ROLES } from '@/lib/rbac'
 import { sb } from '@/lib/supabase'
+import { notifyUser } from '@/lib/notify-user'
 
 /**
  * الفريق من حساب عادي — صاحب المشروع (24/11/2026): «يعمل كونت نتاعو عادي … وأنا نلوّج على النمرو هذاك، أنا
@@ -62,6 +63,8 @@ export async function openAdminAction(form: FormData): Promise<void> {
   if (clientRole) await sb().from('user_roles').delete().eq('user_id', userId).eq('role_id', clientRole)
 
   await audit(actor, 'user.team_add', 'user', userId, { after: { full_name: profile.full_name, phone: file.phone, role } })
+  // هو يعرف (إشعارات الدفعة الخامسة)
+  await notifyUser(userId, 'admin_opened', {}, '/admin')
   revalidatePath(`/${locale}/admin/utilisateurs`)
   redirect(withFlash(`/${locale}/admin/utilisateurs`, 'ok', 'team_added'))
 }
@@ -101,6 +104,7 @@ export async function closeAdminAction(form: FormData): Promise<void> {
   await sb().from('user_permissions').delete().eq('user_id', userId)
 
   await audit(actor, 'user.team_remove', 'user', userId, { before: { roles: before }, after: { full_name: profile.full_name, phone: file.phone } })
+  await notifyUser(userId, 'admin_closed', {}, null)
   revalidatePath(page)
   redirect(withFlash(page, 'ok', 'team_removed'))
 }

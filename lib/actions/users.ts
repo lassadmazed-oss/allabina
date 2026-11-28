@@ -8,6 +8,7 @@ import { isEmailAddress, isUuid, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { EDITABLE_ROLES, ROLE_MATRIX, STAFF_ROLES, normalizeGrant, overridesFor } from '@/lib/rbac'
 import { sb } from '@/lib/supabase'
+import { notifyUser } from '@/lib/notify-user'
 
 /**
  * حسابات الفريق وأدوارها — §11.1.
@@ -115,6 +116,8 @@ export async function setUserRolesAction(form: FormData): Promise<void> {
   if (deleteError) redirect(withFlash(page, 'err', 'generic'))
 
   await audit(actor, 'user.roles', 'user', userId, { before: { roles: before }, after: { roles } })
+  // هو يعرف (إشعارات الدفعة الخامسة): التبديل من عند واحد آخر ديما (self_change ممنوع)
+  await notifyUser(userId, 'account_rights_changed', {}, '/admin')
   revalidatePath(page)
   redirect(withFlash(page, 'ok', 'roles_updated'))
 }
@@ -243,6 +246,7 @@ export async function setUserPermissionsAction(form: FormData): Promise<void> {
   const picked = form.getAll('grant').map((v) => String(v))
   const { grants, revokes } = overridesFor(fromRoles, picked)
   if (!(await writeOverrides(actor, userId, { grants: [...grants].sort(), revokes: [...revokes].sort() }, 'user.permissions'))) redirect(withFlash(page, 'err', 'generic'))
+  await notifyUser(userId, 'account_rights_changed', {}, '/admin')
 
   revalidatePath(`/${locale}/admin`, 'layout')
   redirect(withFlash(page, 'ok', 'rights_saved'))
@@ -256,6 +260,7 @@ export async function resetUserPermissionsAction(form: FormData): Promise<void> 
   const { page } = await sheetTarget(actor, locale, userId)
 
   if (!(await writeOverrides(actor, userId, { grants: [], revokes: [] }, 'user.permissions_reset'))) redirect(withFlash(page, 'err', 'generic'))
+  await notifyUser(userId, 'account_rights_changed', {}, '/admin')
 
   revalidatePath(`/${locale}/admin`, 'layout')
   redirect(withFlash(page, 'ok', 'rights_reset'))
