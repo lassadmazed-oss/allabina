@@ -307,6 +307,7 @@ export default function StoryVideoInput({
             <input
               id="story-video-pick"
               type="file"
+              data-own-size=""
               accept="video/*"
               className="sr-only"
               onChange={(e) => {

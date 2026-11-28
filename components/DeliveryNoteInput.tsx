@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { uploadDeliveryNoteAction } from '@/lib/actions/sites'
-import { MAX_BATCH_BYTES, shrink } from '@/lib/photo-shrink'
+import { shrinkBatch } from '@/lib/photo-shrink'
 
 /**
  * صورة وصل التسليم من الهاتف (25/11/2026).
@@ -44,21 +44,32 @@ export default function DeliveryNoteInput({
     for (let i = 0; i < files.length; i += perUpload) {
       setBusy(labels.preparing)
       const batch = files.slice(i, i + perUpload)
-      let small = await Promise.all(batch.map((f) => shrink(f, 2000, 0.82)))
-      if (small.reduce((sum, f) => sum + f.size, 0) > MAX_BATCH_BYTES) small = await Promise.all(batch.map((f) => shrink(f, 1600, 0.7)))
-
-      const form = new FormData()
-      form.set('locale', locale)
-      form.set('project_id', projectId)
-      form.set('order_id', orderId)
-      for (const f of small) form.append('photos', f)
-      setBusy(labels.sending)
-      const result = await uploadDeliveryNoteAction(form).catch(() => ({ ok: false, error: 'generic' }))
-      if (!result.ok) {
+      // البون يتقرا: مقاس أكبر من صور الحضيرة
+      const parts = await shrinkBatch(batch, [
+        [2000, 0.82],
+        [1600, 0.7],
+        [1280, 0.6],
+      ])
+      if (!parts) {
         setBusy('')
-        setError(errors[result.error ?? 'generic'] ?? errors.generic)
-        router.refresh()
+        setError(errors.file_too_big ?? errors.generic)
         return
+      }
+
+      for (const part of parts) {
+        const form = new FormData()
+        form.set('locale', locale)
+        form.set('project_id', projectId)
+        form.set('order_id', orderId)
+        for (const f of part) form.append('photos', f)
+        setBusy(labels.sending)
+        const result = await uploadDeliveryNoteAction(form).catch(() => ({ ok: false, error: 'generic' }))
+        if (!result.ok) {
+          setBusy('')
+          setError(errors[result.error ?? 'generic'] ?? errors.generic)
+          router.refresh()
+          return
+        }
       }
     }
     setFiles([])
@@ -79,6 +90,7 @@ export default function DeliveryNoteInput({
         <input
           id="delivery-note-photos"
           type="file"
+          data-own-size=""
           accept="image/*"
           multiple
           className="sr-only"

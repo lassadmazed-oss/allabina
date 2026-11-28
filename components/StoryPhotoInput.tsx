@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { uploadStoryPhotosAction } from '@/lib/actions/story-media'
-import { MAX_BATCH_BYTES, shrink } from '@/lib/photo-shrink'
+import { shrinkBatch } from '@/lib/photo-shrink'
 
 /**
  * تصاور لقصّة النجاح — «ما عندوش لا تحمل صور ولا عنده الكاميرا» (صاحب المشروع، 24/11/2026). زوز أبواب:
@@ -63,24 +63,33 @@ export default function StoryPhotoInput({
     for (let i = 0; i < files.length; i += perUpload) {
       setBusy(`${labels.preparing} ${Math.min(i + perUpload, files.length)}/${files.length}`)
       const batch = files.slice(i, i + perUpload)
-      let small = await Promise.all(batch.map((f) => shrink(f, 1600, 0.8)))
-      if (small.reduce((sum, f) => sum + f.size, 0) > MAX_BATCH_BYTES) small = await Promise.all(batch.map((f) => shrink(f, 1280, 0.65)))
-
-      const form = new FormData()
-      form.set('locale', locale)
-      form.set('project_id', projectId)
-      form.set('phase', String(data.get('phase') ?? ''))
-      form.set('caption', String(data.get('caption') ?? ''))
-      for (const f of small) form.append('photos', f)
-      setBusy(`${labels.sending} ${Math.min(i + perUpload, files.length)}/${files.length}`)
-      const result = await uploadStoryPhotosAction(form).catch(() => ({ ok: false, error: 'generic' }))
-      if (!result.ok) {
-        // ما تبعث قبل يبقى في القصّة؛ اللي بقى يبقى مختار باش يعاود
+      const parts = await shrinkBatch(batch)
+      if (!parts) {
         setFiles(files.slice(i))
         setBusy('')
-        setError(errors[result.error ?? 'generic'] ?? errors.generic)
-        router.refresh()
+        setError(errors.file_too_big ?? errors.generic)
         return
+      }
+
+      let sent = 0
+      for (const part of parts) {
+        const form = new FormData()
+        form.set('locale', locale)
+        form.set('project_id', projectId)
+        form.set('phase', String(data.get('phase') ?? ''))
+        form.set('caption', String(data.get('caption') ?? ''))
+        for (const f of part) form.append('photos', f)
+        setBusy(`${labels.sending} ${Math.min(i + sent + part.length, files.length)}/${files.length}`)
+        const result = await uploadStoryPhotosAction(form).catch(() => ({ ok: false, error: 'generic' }))
+        if (!result.ok) {
+          // ما تبعث قبل يبقى في القصّة؛ اللي بقى يبقى مختار باش يعاود
+          setFiles(files.slice(i + sent))
+          setBusy('')
+          setError(errors[result.error ?? 'generic'] ?? errors.generic)
+          router.refresh()
+          return
+        }
+        sent += part.length
       }
     }
     setFiles([])
@@ -115,6 +124,7 @@ export default function StoryPhotoInput({
           <input
             id="story-photo-camera"
             type="file"
+            data-own-size=""
             accept="image/*"
             capture="environment"
             className="sr-only"
@@ -133,6 +143,7 @@ export default function StoryPhotoInput({
           <input
             id="story-photo-pick"
             type="file"
+            data-own-size=""
             accept="image/*"
             multiple
             className="sr-only"

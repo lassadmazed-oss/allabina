@@ -107,6 +107,7 @@ export default function FinalVideoInput({
         <input
           id="final-video-file"
           type="file"
+          data-own-size=""
           accept="video/mp4,video/webm,video/quicktime,.mov"
           className="sr-only"
           onChange={(e) => {
