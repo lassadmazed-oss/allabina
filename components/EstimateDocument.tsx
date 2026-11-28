@@ -161,7 +161,11 @@ export default function EstimateDocument({
                   const bordereau =
                     item.labor_quantity !== null && item.materials.length === 0 && item.equipment_quantity === null && !(item.transport_cost > 0)
                   if (bordereau) {
-                    const unitPrice = Math.round((sellRate(item.labor_rate) + (item.supply_rate !== null && item.supply_rate !== undefined ? sellRate(item.supply_rate) : 0)) * 1000) / 1000
+                    // سوم بيع جا من البوردرو (28/11/2026): هو بيدو، بلا هامش فوقو
+                    const unitPrice =
+                      item.sale_rate !== null && item.sale_rate !== undefined
+                        ? item.sale_rate
+                        : Math.round((sellRate(item.labor_rate) + (item.supply_rate !== null && item.supply_rate !== undefined ? sellRate(item.supply_rate) : 0)) * 1000) / 1000
                     return (
                       <tbody key={item.id} className="avoid-break">
                         <tr data-bordereau="">
@@ -183,6 +187,8 @@ export default function EstimateDocument({
                       </tbody>
                     )
                   }
+                  // سطر بسوم بيع فيه موادّ: الشغل سطر واحد بسوم البيع، بلا تفصيل الكلفة (تقعد للإدارة)
+                  const sold = item.sale_rate !== null && item.sale_rate !== undefined
                   return (
                     <tbody key={item.id} className="avoid-break">
                       <tr>
@@ -208,7 +214,7 @@ export default function EstimateDocument({
                           {amountCells(lineAmount({ ...m, unit_price: saleUnit(m.unit_price, lineMarginRate(m, version)) }))}
                         </tr>
                       ))}
-                      {item.labor_quantity !== null && item.supply_rate !== null && (
+                      {!sold && item.labor_quantity !== null && item.supply_rate !== null && (
                         <tr>
                           <td className={`${cell} ps-6`}>{t.estimates.supply}</td>
                           <td className={`${cell} num`}>
@@ -221,17 +227,17 @@ export default function EstimateDocument({
                       {item.labor_quantity !== null && (
                         <tr>
                           <td className={`${cell} ps-6`}>
-                            {t.estimates.labor}
-                            {item.labor_categories ? ` — ${nameOf(locale, item.labor_categories)}` : ''}
+                            {sold ? t.metres.table.saleLine : t.estimates.labor}
+                            {!sold && item.labor_categories ? ` — ${nameOf(locale, item.labor_categories)}` : ''}
                           </td>
                           <td className={`${cell} num`}>
                             {formatQuantity(item.labor_quantity)} {laborUnit(item.labor_unit)}
                           </td>
-                          {unitCells(sellRate(item.labor_rate))}
+                          {unitCells(sold ? (item.sale_rate as number) : sellRate(item.labor_rate))}
                           {amountCells(parts.labor)}
                         </tr>
                       )}
-                      {item.equipment_quantity !== null && (
+                      {!sold && item.equipment_quantity !== null && (
                         <tr>
                           <td className={`${cell} ps-6`}>
                             {t.estimates.equipment}
@@ -242,7 +248,7 @@ export default function EstimateDocument({
                           {amountCells(parts.equipment)}
                         </tr>
                       )}
-                      {item.transport_cost > 0 && (
+                      {!sold && item.transport_cost > 0 && (
                         <tr>
                           <td className={`${cell} ps-6`} colSpan={4}>
                             {t.estimates.transport}

@@ -28,6 +28,11 @@ export type ItemInput = {
   labor_rate: number | null
   /** سوم السلعة لوحدة الشغل (فورنيتير)، يُضرب في كمّية الشغل */
   supply_rate?: number | null
+  /**
+   * سوم البيع للوحدة دون أداء، كي جا كسوم بيع (البوردرو، 28/11/2026): مبلغ السطر للحريف = الكمّية × هالسوم، بلا هامش فوقو.
+   * الكلفة (اليد والسلعة والمعدّات والنقل) تقعد للإدارة، والهامش = البيع − الكلفة. نفس estimate_version_margin.
+   */
+  sale_rate?: number | null
   equipment_quantity: number | null
   equipment_rate: number | null
   transport_cost: number
@@ -141,13 +146,17 @@ export const itemTotals = (item: ItemInput): Parts => toParts(itemMillimes(item)
 function itemSaleMillimes(item: ItemInput, params: Pick<EstimateParams, 'margin_rate' | 'choice_margin_rate'>): PartsM {
   const r = params.margin_rate ?? 0
   const qty = scaled(item.labor_quantity, 3)
+  const materialsSale = item.materials.reduce(
+    (sum, line) =>
+      sum + divRound(scaled(line.quantity, 3) * (10000n + scaled(line.waste_rate, 2)) * saleMillimes(line.unit_price, lineMarginRate(line, params)), 10_000_000n),
+    0n
+  )
+  // سوم بيع للسطر: الكمّية × السوم، بلا هامش (البيع كلّو في خانة اليد؛ الكلفة مفصّلة في itemMillimes)
+  if (item.sale_rate !== null && item.sale_rate !== undefined) {
+    return { materials: materialsSale, labor: divRound(qty * scaled(item.sale_rate, 3), 1000n), equipment: 0n, transport: 0n }
+  }
   return {
-    materials:
-      item.materials.reduce(
-        (sum, line) =>
-          sum + divRound(scaled(line.quantity, 3) * (10000n + scaled(line.waste_rate, 2)) * saleMillimes(line.unit_price, lineMarginRate(line, params)), 10_000_000n),
-        0n
-      ) + divRound(qty * saleMillimes(item.supply_rate, r), 1000n),
+    materials: materialsSale + divRound(qty * saleMillimes(item.supply_rate, r), 1000n),
     labor: divRound(qty * saleMillimes(item.labor_rate, r), 1000n),
     equipment: divRound(scaled(item.equipment_quantity, 3) * saleMillimes(item.equipment_rate, r), 1000n),
     transport: saleMillimes(item.transport_cost, r),

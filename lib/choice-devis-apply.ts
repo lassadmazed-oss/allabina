@@ -86,7 +86,8 @@ export async function applyChoices(versionId: string, choices: readonly ChoiceIn
     const gap = a.gap ? `${t.choiceDevis.gapChosen} ${a.gap.chosen}، ${t.choiceDevis.gapMeasured} ${a.gap.measured} — ${t.choiceDevis.gapAction}` : null
     const { error } = await sb()
       .from('estimate_items')
-      .update({ supply_rate: null, supply_price_status: 'none', ...(gap ? { note: (before ? `${before} · ${gap}` : gap).slice(0, 1000) } : {}) })
+      // سوم بيع من البوردرو (28/11/2026) كان فيه السلعة: يتنحّى، والسطر يرجع لليد بسوم المكتبة + القطعة (بلا ما تتحسب السلعة مرّتين)
+      .update({ supply_rate: null, supply_price_status: 'none', sale_rate: null, ...(gap ? { note: (before ? `${before} · ${gap}` : gap).slice(0, 1000) } : {}) })
       .eq('id', a.lineId)
     if (error) throw new Error(`choice attach: ${error.message}`)
     await insertMaterials(a.lineId, a.materials)

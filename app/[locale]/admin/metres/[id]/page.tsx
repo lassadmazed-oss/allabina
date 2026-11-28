@@ -3,14 +3,14 @@ import { notFound } from 'next/navigation'
 import BordereauTable from '@/components/BordereauTable'
 import { METRE_TONE } from '@/components/MetresCard'
 import { Banner, Card, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, inputCls } from '@/components/ui'
-import { generateDevisAction, importMetreAction, saveMetreAction, validateMetreAction } from '@/lib/actions/metres'
+import { generateDevisAction, importMetreAction, saveMetreAction } from '@/lib/actions/metres'
 import { requireStaff } from '@/lib/auth'
 import { getLots } from '@/lib/estimates'
 import { formatDate, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getProjectDocuments } from '@/lib/gestion'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { bordereauRows, bordereauTotals } from '@/lib/bordereau'
+import { type BordereauLine, bordereauRows, bordereauTotals, scopeChoiceOf } from '@/lib/bordereau'
 import { boardRequestOf, sentChoices } from '@/lib/choice-devis-apply'
 import { getBordereauLibrary, loadMetre } from '@/lib/metre-queries'
 import { METRE_KINDS, METRE_LIMITS } from '@/lib/metres'
@@ -18,7 +18,7 @@ import { cleanScope, inScope } from '@/lib/price-status'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: getDict(toLocale((await params).locale)).metres.title }
+  return { title: getDict(toLocale((await params).locale)).metres.table.heading }
 }
 
 /** نسبة الأداء اللي يتعمل بيها كلّ ديفي جديد (estimate_versions.vat_rate، الافتراضي في القاعدة) */
@@ -48,7 +48,7 @@ export default async function MetrePage({
   if (!loaded) notFound()
   const { metre, lines, project } = loaded
   const draft = metre.status === 'draft'
-  // المتري علامة، والديفي منه علامة أخرى (25/11/2026)
+  // المتري علامة، والديفي منه علامة أخرى (25/11/2026)؛ في «حضّر الديفي» كلّ واحد يكتب في خانتو (28/11/2026)
   const canEdit = draft && has('estimates.metre')
   const [lots, library, docs, { data: devisVersion }, choiceRequest] = await Promise.all([
     getLots(),
@@ -63,32 +63,26 @@ export default async function MetrePage({
   const clientPicks = choiceRequest ? ((await sentChoices(choiceRequest))?.choices.length ?? 0) : 0
   const plans = docs.filter((d) => d.kind === 'plan')
   const plan = plans.find((d) => d.id === metre.plan_document_id)
-  const priced = lines.filter((x) => x.quantity > 0).length
-  // الأشغال المطلوبة (26/11/2026): لوط برّاها يقعد في الميتري وما يدخلش للديفي
+  // الشطر يحدّد البنود (28/11/2026): بلاه، الشاشة تطلب الاختيار قبل الجدول
   const scope = cleanScope(project.work_scope)
-  const scopeNames = (scope ?? []).map((p) => t.scope.parts[p]).join(' · ')
+  const choice = scopeChoiceOf(scope)
 
-  // البوردرو (28/11/2026): كلّ بنود النطاق من الأوّل، والبنود اللي برّاه كان فيها كمّية
-  const quantities = new Map<string, number>()
-  for (const x of lines) if (x.work_item_id) quantities.set(x.work_item_id, (quantities.get(x.work_item_id) ?? 0) + x.quantity)
+  // «حضّر الديفي»: كلّ بنود الشطر، بكمّية الميتري وسوم البيع متاع المشروع هذا
+  const byItem = new Map<string, BordereauLine>()
+  for (const x of lines) if (x.work_item_id) byItem.set(x.work_item_id, { quantity: x.quantity, sale_rate: x.sale_rate, detail: x.detail })
   const partOf = new Map(lots.map((l) => [l.id, l.stage_part]))
-  const shown = library.items.filter((w) => inScope(partOf.get(w.work_category_id), scope) || (quantities.get(w.id) ?? 0) > 0)
-  const pricing = { margin_rate: library.margin_rate, vat_rate: DEVIS_VAT_RATE }
-  const rows = bordereauRows(shown, quantities, pricing)
-  const totals = bordereauTotals(
-    rows.filter((r) => inScope(partOf.get(r.item.work_category_id), scope)),
-    pricing
-  )
-  const tableLots = lots
-    .filter((l) => rows.some((r) => r.item.work_category_id === l.id))
-    .map((l) => ({ id: l.id, name_ar: l.name_ar, name_fr: l.name_fr, outside: !inScope(l.stage_part, scope) }))
+  const shown = scope ? library.items.filter((w) => inScope(partOf.get(w.work_category_id), scope)) : []
+  const rows = bordereauRows(shown, byItem, library.margin_rate)
+  const totals = bordereauTotals(rows, DEVIS_VAT_RATE)
+  const tableLots = lots.filter((l) => rows.some((r) => r.item.work_category_id === l.id)).map((l) => ({ id: l.id, name_ar: l.name_ar, name_fr: l.name_fr }))
+  const devisHref = devisVersion ? `/${locale}/admin/devis/${(devisVersion as { id: string }).id}` : null
 
   return (
     <>
       <PageHeader
-        title={metre.title}
-        lede={`${ltr(metre.ref)} · ${m.kinds[metre.kind as keyof typeof m.kinds] ?? metre.kind}`}
-        action={<Pill tone={METRE_TONE[metre.status as keyof typeof METRE_TONE] ?? 'gray'}>{(m.statuses as Record<string, string>)[metre.status] ?? metre.status}</Pill>}
+        title={m.table.heading}
+        lede={`${metre.title} · ${ltr(metre.ref)}`}
+        action={<Pill tone={METRE_TONE[metre.status as keyof typeof METRE_TONE] ?? 'gray'}>{draft ? m.table.draft : m.table.sent}</Pill>}
       />
       <p className="-mt-3 mb-4 text-sm">
         {m.project}{' '}
@@ -96,10 +90,6 @@ export default async function MetrePage({
           {project.name}
         </Link>{' '}
         <span className="num text-xs text-muted">{ltr(project.ref)}</span>
-      </p>
-      <p id="metre-scope" className="-mt-2 mb-4 text-sm">
-        <span className="text-muted">{t.scope.title}: </span>
-        <span className="font-semibold">{scope ? scopeNames : t.scope.all}</span>
       </p>
       <Flash ok={sp.ok} err={sp.err} t={t} />
       {sp.ok === 'metre_imported' && (sp.unknown || sp.noqty) && (
@@ -191,10 +181,12 @@ export default async function MetrePage({
         lots={tableLots}
         rows={rows}
         totals={totals}
-        margin={library.margin_rate}
-        vat={DEVIS_VAT_RATE}
-        canEdit={canEdit}
-        canPrice={has('rates.workitems')}
+        scope={choice}
+        draft={draft}
+        canQty={has('estimates.metre')}
+        canPrice={has('estimates.prices')}
+        canSend={has('estimates.prepare')}
+        devisHref={devisHref}
         clientPicks={clientPicks}
       />
 
@@ -218,39 +210,20 @@ export default async function MetrePage({
         </div>
       )}
 
-      {/* ── المصادقة والديفي ── */}
-      <div className="mt-5 grid gap-5 lg:grid-cols-2">
-        {draft && has('estimates.validate') && (
-          <Card title={m.validate} hint={m.validateHint}>
-            <form action={validateMetreAction}>
+      {/* ميتري تصادق عليه قبل «حضّر الديفي» وما خرجش منو ديفي: الطريق القديم */}
+      {metre.status === 'validated' && !devisVersion && has('estimates.prepare') && (
+        <div className="mt-5">
+          <Card title={m.devis} hint={m.devisHint}>
+            <form action={generateDevisAction}>
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="metre_id" value={metre.id} />
-              <button type="submit" disabled={priced === 0} className={btnPrimary}>
-                {m.validate}
+              <button type="submit" className={btnPrimary}>
+                {m.devis}
               </button>
             </form>
           </Card>
-        )}
-        {metre.status === 'validated' && (
-          <Card title={m.devis} hint={m.devisHint}>
-            {devisVersion ? (
-              <Link href={`/${locale}/admin/devis/${(devisVersion as { id: string }).id}`} className={btnPrimary}>
-                {m.devisOpen}
-              </Link>
-            ) : (
-              has('estimates.prepare') && (
-                <form action={generateDevisAction}>
-                  <input type="hidden" name="locale" value={locale} />
-                  <input type="hidden" name="metre_id" value={metre.id} />
-                  <button type="submit" className={btnPrimary}>
-                    {m.devis}
-                  </button>
-                </form>
-              )
-            )}
-          </Card>
-        )}
-      </div>
+        </div>
+      )}
     </>
   )
 }

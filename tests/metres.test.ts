@@ -129,6 +129,7 @@ describe('الأفعال', () => {
     expect(card).toContain("kinds={['plan']}")
     const page = read('app/[locale]/admin/metres/[id]/page.tsx')
     expect(page).toContain("await requireStaff(locale, 'estimates.read')")
-    expect(page).toContain("draft && has('estimates.validate')")
+    // «حضّر الديفي» (28/11/2026): «ابعث للمصادقة» يجمّد الكمّيات، والإدارة تصادق على الديفي
+    expect(page).toContain("canSend={has('estimates.prepare')}")
   })
 })

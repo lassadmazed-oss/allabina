@@ -170,7 +170,7 @@ describe('الربط والأفعال', () => {
     const action = read('lib/actions/metres.ts')
     expect(action).toContain('added = (await applyChoices(String(version), sent.choices, locale)).added')
     expect(action).toContain("await sb().from('client_projects').update({ estimate_id: estimate.estimate_id }).eq('id', sent.boardId)")
-    expect(action).toContain("${added > 0 ? `&choix=${added}` : ''}")
+    expect(action).toContain("${made.added > 0 ? `&choix=${made.added}` : ''}")
   })
 
   it('زرّ المطلب: يزيد للإصدار المفتوح؛ المصادق عليه يستنّى إصدار جديد', () => {

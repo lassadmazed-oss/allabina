@@ -27,7 +27,10 @@ export type MetreLine = {
   code: string | null
   designation: string
   unit: string
-  quantity: number
+  /** null = «كمّية ناقصة» في «حضّر الديفي»؛ 0 = «ما يلزمش» (28/11/2026) */
+  quantity: number | null
+  /** سوم البيع للوحدة دون أداء، للمشروع هذا وحدو */
+  sale_rate: number | null
   detail: string | null
   source: string
   sort: number
@@ -50,13 +53,13 @@ export async function loadMetre(id: string): Promise<{ metre: MetreRow; lines: M
   if (!data) return null
   const metre = data as unknown as MetreRow
   const [{ data: lineData }, { data: project }] = await Promise.all([
-    sb().from('metre_lines').select('id, work_item_id, work_category_id, code, designation, unit, quantity, detail, source, sort').eq('metre_id', id).order('sort').order('created_at'),
+    sb().from('metre_lines').select('id, work_item_id, work_category_id, code, designation, unit, quantity, sale_rate, detail, source, sort').eq('metre_id', id).order('sort').order('created_at'),
     sb().from('projects').select('id, ref, name, work_scope').eq('id', metre.project_id).maybeSingle(),
   ])
   if (!project) return null
   return {
     metre,
-    lines: ((lineData ?? []) as MetreLine[]).map((l) => ({ ...l, quantity: Number(l.quantity) })),
+    lines: ((lineData ?? []) as MetreLine[]).map((l) => ({ ...l, quantity: l.quantity === null ? null : Number(l.quantity), sale_rate: l.sale_rate === null ? null : Number(l.sale_rate) })),
     project: project as { id: string; ref: string; name: string; work_scope: string[] | null },
   }
 }

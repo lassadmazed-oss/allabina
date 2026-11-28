@@ -86,6 +86,8 @@ export type ItemRow = {
   supply_rate: number | null
   /** سوم السلعة جاء من سوم «مؤقّت» في المكتبة (من الإنترنت، 26/11/2026) وما تبدّلش بعد */
   supply_provisional: boolean
+  /** سوم البيع للوحدة دون أداء من البوردرو (28/11/2026): بلا هامش فوقو */
+  sale_rate: number | null
   /** بند المكتبة اللي جا منه السطر («حدّث الأسوام»)، وحالة سوم اليد والسلعة (26/11/2026) */
   work_item_id: string | null
   labor_price_status: string
@@ -179,6 +181,7 @@ export async function loadVersion(versionId: string): Promise<LoadedVersion | nu
     labor_rate: numOrNull(i.labor_rate),
     supply_rate: numOrNull(i.supply_rate),
     supply_provisional: i.supply_provisional === true,
+    sale_rate: numOrNull(i.sale_rate),
     equipment_quantity: numOrNull(i.equipment_quantity),
     equipment_rate: numOrNull(i.equipment_rate),
     transport_cost: num(i.transport_cost),

@@ -174,7 +174,10 @@ describe('الصفحات: كلّ نموذج يظهر لمن يحمل علامت�
     expect(read(`${A}/devis/page.tsx`)).toContain("const canSet = session.permissions.has('rates.margin')")
     const metre = read(`${A}/metres/[id]/page.tsx`)
     expect(metre).toContain("const canEdit = draft && has('estimates.metre')")
-    expect(metre).toContain("has('estimates.prepare') && (\n                <form action={generateDevisAction}>")
+    // «حضّر الديفي» (28/11/2026): الكمّية بالميتري، السوم بأسوام الديفي، والبعث للمصادقة بتحضير الديفي
+    expect(metre).toContain("canQty={has('estimates.metre')}")
+    expect(metre).toContain("canPrice={has('estimates.prices')}")
+    expect(metre).toContain("canSend={has('estimates.prepare')}")
     expect(read(`${A}/postes/page.tsx`)).toContain("session.permissions.has('rates.workitems')")
     expect(read(`${A}/tarifs/page.tsx`)).toContain("session.permissions.has('rates.labor')")
     expect(read(`${A}/demandes/[id]/page.tsx`)).toContain("has('estimates.prepare') && has('projects.file') && (")
