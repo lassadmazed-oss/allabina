@@ -277,6 +277,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       markMyNotificationsReadAction: 'requireSession(locale)',
       // «العرض» (21/11/2026): كلّ واحد يسجّل اختياراتو في حسابو هو
       saveDisplayAction: 'requireSession(locale)',
+      // «سجّل شركتك» وهو داخل (الحساب الواحد، 26/11/2026): الشركة تتربط بحسابو هو
+      linkCompanyAction: 'requireSession(locale)',
       setRolePermissionsAction: "requireStaff(locale, 'users.manage')",
       resetRolePermissionsAction: "requireStaff(locale, 'users.manage')",
       saveCompanyAction: 'requireSupplier(locale)',

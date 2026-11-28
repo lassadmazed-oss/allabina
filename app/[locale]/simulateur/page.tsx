@@ -87,7 +87,7 @@ export default async function SimulatorPage({
   const stages = readyStages(config, open)
   const options = config.options.filter((o) => o.is_active && o.amount > 0)
   const path = `/${locale}/simulateur`
-  const citizen = session?.kind === 'citizen'
+  const citizen = !!session?.citizenId
 
   // النوع: ما في العنوان؛ وروابط قديمة (?type=…، ?method=bloc) تعني الدار
   const legacy = ['type', 'area', 'floors', 'stage', 'method'].some((k) => one(sp[k]) !== '')

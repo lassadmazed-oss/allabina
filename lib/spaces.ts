@@ -1,0 +1,35 @@
+import type { Session } from '@/lib/auth'
+import type { Locale } from '@/lib/i18n'
+
+/**
+ * الحساب الواحد (26/11/2026، صاحب المشروع: «the same account can be a cleint an admin a copmy»): فضاءات نفس الحساب
+ * تُحسب من الجلسة (lib/auth.ts)، بلا قراءة زايدة. دوالّ بلا قاعدة: تتجرّب في tests/compte-unique.test.ts.
+ */
+
+/** فضاءات الحساب، بالترتيب اللي تبان بيه في القائمة: الحريف · الشركة · الإدارة */
+export type SpaceKey = 'client' | 'company' | 'admin'
+
+export function spacesOf(session: Session): SpaceKey[] {
+  const out: SpaceKey[] = []
+  if (session.citizenId) out.push('client')
+  if (session.supplierId && session.permissions.has('supplier.self')) out.push('company')
+  if (session.kind === 'staff') out.push('admin')
+  return out
+}
+
+export function spaceHref(space: SpaceKey, locale: Locale): string {
+  return space === 'admin' ? `/${locale}/admin` : space === 'company' ? `/${locale}/fournisseur` : `/${locale}/citoyen`
+}
+
+/** أبواب «فضاءاتك» في هيكل الفضاء: كلّ فضاء من فضاءات الحساب، واللي هو فيه توّا معلَّم */
+export function spaceLinks(session: Session, locale: Locale, labels: Record<SpaceKey, string>, current: SpaceKey): { key: SpaceKey; href: string; label: string; current: boolean }[] {
+  return spacesOf(session).map((key) => ({ key, href: spaceHref(key, locale), label: labels[key], current: key === current }))
+}
+
+/**
+ * الشركة متاع عضو الفريق نفسو (الحساب الواحد، 26/11/2026): ما يقبلهاش، ما يوثّقهاش، ما يعطيهاش باك ولا يخلّص
+ * فاتورتها، ولا يقرّر في محتواها ولا يبعثلها مهمّة. واحد آخر من الفريق يعملها. true = ممنوع.
+ */
+export function ownCompany(session: Session, supplierId: string | null | undefined): boolean {
+  return !!supplierId && !!session.supplierId && session.supplierId === supplierId
+}

@@ -12,6 +12,35 @@ import { logoutAction } from '@/lib/actions/auth'
 import { shellVars, type Display } from '@/lib/display'
 import type { Dict, Locale } from '@/lib/i18n'
 
+/** باب فضاء من فضاءات الحساب */
+export type SpaceLink = { key: string; href: string; label: string; current: boolean }
+
+/** «فضاءاتك» (الحساب الواحد، 26/11/2026): ضغطة وحدة من فضاء لفضاء، بلا خروج */
+function SpaceSwitch({ spaces, title, id, tone }: { spaces: SpaceLink[]; title: string; id: string; tone: 'dark' | 'light' }) {
+  const pill = (current: boolean): string =>
+    tone === 'dark'
+      ? current
+        ? 'bg-gold-light text-brand-deep'
+        : 'border border-white/25 text-white hover:bg-white/10'
+      : current
+        ? 'bg-brand text-white'
+        : 'border border-line bg-surface text-ink-soft'
+  return (
+    <nav id={id} aria-label={title} className="grid gap-1.5">
+      <span className={`block text-xs font-bold ${tone === 'dark' ? 'text-white/60' : 'text-muted'}`}>{title}</span>
+      <ul className="flex flex-wrap gap-1.5">
+        {spaces.map((s) => (
+          <li key={s.key}>
+            <Link href={s.href} aria-current={s.current ? 'page' : undefined} data-space={s.key} className={`inline-flex min-h-9 items-center rounded-full px-3 text-xs font-semibold ${pill(s.current)}`}>
+              {s.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+
 /** ورقة قائمة الفضاء على الهاتف */
 export const SPACE_MENU = 'space-menu'
 /** كم باباً في الشريط السفلي: خمسة على الأكثر، والخامس «المزيد» إن بقي شيء */
@@ -36,6 +65,7 @@ export default function Shell({
   items,
   bell,
   display,
+  spaces,
   children,
 }: {
   locale: Locale
@@ -48,9 +78,12 @@ export default function Shell({
   bell?: { data: BellData; allHref: string | null }
   /** «العرض»: حجم الكتابة، عرض القائمة وعرض الصفحة، من حساب صاحبها (فضاء الإدارة، 21/11/2026) */
   display?: Display
+  /** فضاءات نفس الحساب (الحساب الواحد، 26/11/2026): الحريف · الشركة · الإدارة. تبان كان فمّا أكثر من واحد */
+  spaces?: SpaceLink[]
   children: React.ReactNode
 }) {
   const a = t.app
+  const many = spaces && spaces.length > 1 ? spaces : null
   // كلّ الصفحات تدخل الشريط إن كانت خمساً أو أقلّ؛ وإلّا الأربع الأولى ثمّ «المزيد»
   const all = items.length <= TABS_MAX
   const tabs: Tab[] = items.slice(0, all ? TABS_MAX : TABS_MAX - 1).map((item) => ({ href: item.href, label: item.short ?? item.label, icon: item.icon ?? 'file', badge: item.badge }))
@@ -99,6 +132,11 @@ export default function Shell({
             {bell && <BellButton unread={bell.data.unread} label={t.notify.title} className="shrink-0" />}
           </div>
           <span className="block text-xs leading-5 font-medium text-gold-light">{spaceLabel}</span>
+          {many && (
+            <div className="mt-1.5">
+              <SpaceSwitch spaces={many} title={t.spaces.title} id="space-switch" tone="dark" />
+            </div>
+          )}
         </div>
 
         <div className="lg:flex-1 lg:overflow-x-hidden lg:overflow-y-auto">
@@ -145,6 +183,12 @@ export default function Shell({
             {userRole && <span className="block text-xs break-words text-muted">{userRole}</span>}
           </span>
         </div>
+
+        {many && (
+          <div className="mt-4">
+            <SpaceSwitch spaces={many} title={t.spaces.title} id="space-switch-phone" tone="light" />
+          </div>
+        )}
 
         <ul id="space-menu-items" className="mt-4 grid grid-cols-2 gap-2">
           {items.map((item, index) => (

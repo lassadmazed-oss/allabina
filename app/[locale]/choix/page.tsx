@@ -64,12 +64,12 @@ export default async function ChoicesPage({
   const [meta, mine] = await Promise.all([
     publicPartnerMeta(everything.map((a) => a.supplier_id)),
     // الحريف: لوحته. الزائر: بانيه في متصفّحه (23/11/2026). غيرهما لا يختار
-    session?.kind === 'citizen' && session.citizenId ? chosenIds(session.citizenId) : session ? Promise.resolve(new Set<string>()) : readBasket().then((ids) => new Set(ids)),
+    session?.citizenId ? chosenIds(session.citizenId) : session ? Promise.resolve(new Set<string>()) : readBasket().then((ids) => new Set(ids)),
   ])
-  const canPick = !session || session.kind === 'citizen'
+  const canPick = !session || !!session.citizenId
   // «الاختيار زادة يطلب الاسم والرقم قبل» (23/11/2026): ما ضغط عليه الزائر يستنّى اسمه ورقمه — لا يُسمّى «في مشروعك»
   const needAccount = !session && (await getSmsSettings()).gate_estimate
-  const myProject = `/${locale}/${session?.kind === 'citizen' ? 'citoyen/projet' : 'projet'}`
+  const myProject = `/${locale}/${session?.citizenId ? 'citoyen/projet' : 'projet'}`
   const category = categories.some((x) => x.code === sp.categorie) ? (sp.categorie as string) : ''
   const zone = governorates.some((g) => g.code === sp.zone) ? (sp.zone as string) : ''
   const q = (sp.q ?? '').trim().slice(0, 60)
@@ -90,7 +90,7 @@ export default async function ChoicesPage({
   const path = `/${locale}/choix`
   const state: Record<string, string> = { categorie: category, partenaire: brand ? partnerSlug(brand.partner_ref) : '', zone, q, tri: sort === 'recommande' ? '' : sort }
   const here = listHref(path, state, page > 1 ? { p: String(page) } : {})
-  const isCitizen = session?.kind === 'citizen'
+  const isCitizen = !!session?.citizenId
   /** اسم الولاية، أو فارغ إذا الشريك بلا ولاية */
   const zoneName = (code: string | null | undefined): string => {
     const g = code ? governorates.find((x) => x.code === code) : undefined

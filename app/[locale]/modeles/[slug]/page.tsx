@@ -62,10 +62,10 @@ export default async function ModelPage({
 
   const simulator = `/${locale}/simulateur?type=${model.housing_type}&area=${model.area_m2}&floors=${model.floors}${usedMethod ? `&method=${usedMethod.code}` : ''}`
   const deposit = `/${locale}/citoyen/demandes/nouvelle?modele=${model.id}`
-  const interest = session?.kind === 'citizen' ? deposit : `/${locale}/citoyen/inscription?next=${encodeURIComponent(deposit)}`
+  const interest = session?.citizenId ? deposit : `/${locale}/citoyen/inscription?next=${encodeURIComponent(deposit)}`
   // «عجبو البلان هذا يبدا يديفلوبي عليه»: لوحته تنطلق من معطيات هذا النموذج
   const start = `/${locale}/citoyen/projet?modele=${model.id}`
-  const board = session?.kind === 'citizen' ? start : `/${locale}/citoyen/inscription?next=${encodeURIComponent(start)}`
+  const board = session?.citizenId ? start : `/${locale}/citoyen/inscription?next=${encodeURIComponent(start)}`
 
   const facts: [string, React.ReactNode][] = [
     [t.models.area, <><span className="num">{formatQuantity(model.area_m2)}</span> {t.projects.squareMeters}</>],
@@ -212,7 +212,7 @@ export default async function ModelPage({
             )}
 
             <div className="grid gap-2">
-              {(!session || session.kind === 'citizen') && (
+              {(!session || !!session.citizenId) && (
                 <Link href={interest} className={`${btnGold} min-h-12 text-base`}>
                   {t.models.interested}
                 </Link>

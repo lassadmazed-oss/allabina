@@ -1,6 +1,6 @@
 import Shell from '@/components/Shell'
 import { Banner } from '@/components/ui'
-import { requireSupplier } from '@/lib/auth'
+import { requireSupplier, spaceLinks } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
 import { countNewLeads } from '@/lib/partner-queries'
 import { partnerSpaceOf } from '@/lib/partners'
@@ -66,6 +66,7 @@ export default async function SupplierLayout({
       userRole={session.fullName}
       bell={{ data: bell, allHref: base }}
       items={items}
+      spaces={spaceLinks(session, locale, t.spaces, 'company')}
     >
       {session.supplierStatus === 'pending' && (
         <div className="mb-5">

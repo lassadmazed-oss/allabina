@@ -260,7 +260,7 @@ describe('صلاحيات المرحلة 3', () => {
     const branch = route.slice(route.indexOf("if (kind === 'project')"))
     // إلّا المعماري: وثائق مهامو هو برك (25/11/2026، tests/missions.test.ts)
     expect(branch).toContain("const staff = session.kind === 'staff' && (")
-    expect(branch).toContain("session.kind === 'supplier' && !!session.supplierId && (await partnerMaySeeDocument(session.supplierId, id))")
+    expect(branch).toContain("const architect = !!session.supplierId && (await partnerMaySeeDocument(session.supplierId, id))")
     expect(branch).toContain('if (!staff && !architect) return notFound()')
   })
 })

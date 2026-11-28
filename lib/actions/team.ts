@@ -93,7 +93,10 @@ export async function closeAdminAction(form: FormData): Promise<void> {
   if (roleError) redirect(withFlash(page, 'err', 'generic'))
   const { data: switched } = await sb().from('users').update({ kind: 'citizen' }).eq('id', userId).eq('kind', 'staff').select('id').maybeSingle()
   if (!switched) redirect(withFlash(page, 'err', 'generic'))
-  await sb().from('user_roles').delete().eq('user_id', userId).neq('role_id', clientRole)
+  // أدوار الفريق برك تتنحّى (الحساب الواحد، 26/11/2026): عندو شركة؟ دور المزوّد يقعد وفضاء شركتو يقعد
+  const { data: staffRoles } = await sb().from('roles').select('id').eq('kind', 'staff')
+  const staffIds = ((staffRoles ?? []) as { id: number }[]).map((r) => r.id)
+  if (staffIds.length) await sb().from('user_roles').delete().eq('user_id', userId).in('role_id', staffIds)
   // ما زِيد له وما نُزع منه يُمحى مع أدواره: من أُعيد للفريق لاحقاً يبدأ من دوره الجديد، لا من بطاقة قديمة
   await sb().from('user_permissions').delete().eq('user_id', userId)
 

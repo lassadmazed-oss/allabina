@@ -152,7 +152,7 @@ describe('دار الزائر لا تضيع بين التقدير والاختي
 
   it('العملية: الزائر لا يكتب في القاعدة، والحريف يُحال إلى العملية المحروسة', () => {
     const body = BOARD_ACTIONS.slice(BOARD_ACTIONS.indexOf('export async function startChoicesAction('), BOARD_ACTIONS.indexOf('/** يفتح اللوحة أو يحدّث معطيات الدار'))
-    expect(body).toContain("if (session?.kind === 'citizen') return saveBoardAction(form)")
+    expect(body).toContain("if (session?.citizenId) return saveBoardAction(form)")
     expect(body).toContain('if (project) await writeCarried(project)')
     expect(body).not.toMatch(/sb\(\)|audit\(/)
     // لا عنوان من النموذج: الوجهة الكاتالوج وحده

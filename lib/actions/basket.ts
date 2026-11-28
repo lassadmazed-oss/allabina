@@ -34,7 +34,7 @@ function backTo(form: FormData, locale: string): string {
 export async function pickArticleAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await getSession()
-  if (session?.kind === 'citizen') return chooseArticleAction(form)
+  if (session?.citizenId) return chooseArticleAction(form)
   const back = backTo(form, locale)
   if (session) redirect(withFlash(back, 'err', 'choice_client_only'))
 
@@ -54,7 +54,7 @@ export async function pickArticleAction(form: FormData): Promise<void> {
 export async function unpickArticleAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await getSession()
-  if (session?.kind === 'citizen') return removeChoiceAction(form)
+  if (session?.citizenId) return removeChoiceAction(form)
   const page = `/${locale}/projet`
   if (session) redirect(withFlash(page, 'err', 'choice_client_only'))
 

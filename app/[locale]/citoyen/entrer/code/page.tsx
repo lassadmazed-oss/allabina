@@ -26,7 +26,7 @@ export default async function CodePage({ params, searchParams }: { params: Promi
   const s = t.sms
 
   const session = await getSession()
-  if (session?.kind === 'citizen') redirect(`/${locale}/citoyen`)
+  if (session?.citizenId) redirect(`/${locale}/citoyen`)
   const pending = typeof sp.c === 'string' && isUuid(sp.c) ? await getPendingCode(sp.c) : null
   if (!pending || pending.used_at) redirect(clientDoor(locale, '', true))
   const expired = new Date(pending.expires_at).getTime() < Date.now()

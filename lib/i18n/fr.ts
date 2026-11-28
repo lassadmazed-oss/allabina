@@ -143,6 +143,8 @@ export const fr: Dict = {
     notFoundContact: 'Nous contacter',
   },
 
+  spaces: { title: 'Vos espaces', client: 'Client', company: 'Entreprise', admin: 'Administration' },
+
   nav: {
     groups: { clients: 'Clients', study: 'Étude et devis', works: 'Réalisation', partners: 'Partenaires', catalog: 'Catalogue et prix', settings: 'Paramètres' },
     pipeline: 'Suivi des clients',
@@ -1764,6 +1766,11 @@ export const fr: Dict = {
     signupLede: 'Créez le compte de votre entreprise. Un lien vous arrive par e-mail pour confirmer qu’il est bien le vôtre, puis l’administration AL LABINA active le compte après vérification de vos coordonnées.',
     invitedFor: 'Invitation de l’équipe AL LABINA pour ',
     signupSubmit: 'Créer le compte',
+    linkLede: 'Votre entreprise s’enregistre sur le compte avec lequel vous êtes connecté : même numéro, même mot de passe, et vous passez d’un espace à l’autre depuis le menu. L’équipe Al Labina vous appelle et l’active après vérification.',
+    linkAccount: 'Compte',
+    linkSubmit: 'Enregistrer l’entreprise',
+    companyEmail: 'E-mail de l’entreprise',
+    companyPhone: 'Téléphone de l’entreprise',
     haveAccount: 'Déjà un compte ?',
     dashboardTitle: 'Bienvenue',
     pendingBanner: 'Votre compte attend son activation. Complétez les informations de votre entreprise — vous pourrez proposer vos prix après activation.',
@@ -1910,6 +1917,7 @@ export const fr: Dict = {
     price_validated: 'Offre validée.',
     price_refused: 'Offre refusée ; le fournisseur voit le motif.',
     supplier_activated: 'Compte fournisseur activé.',
+    company_linked: 'Votre entreprise est enregistrée sur votre compte. Elle attend la validation de l’équipe Al Labina ; vous pouvez déjà compléter ses informations.',
     supplier_suspended: 'Compte fournisseur suspendu.',
     supplier_verified: 'Vérification des coordonnées enregistrée.',
     user_created: 'Compte créé.',
@@ -2174,6 +2182,7 @@ export const fr: Dict = {
     role_required: 'Choisissez au moins un rôle.',
     already_added: 'Ce produit est déjà dans votre liste.',
     self_change: 'Vous ne pouvez pas modifier le statut ou les rôles de votre propre compte.',
+    own_company: 'C’est votre propre entreprise. Un autre membre de l’équipe en décide : validation, vérification, pack, paiement de facture ou mission.',
     rights_locked: 'Le Super Admin garde tous ses droits : sa fiche ne se modifie pas.',
     already_decided: 'Une décision a déjà été prise pour cette offre.',
     file_missing: 'Choisissez un fichier.',

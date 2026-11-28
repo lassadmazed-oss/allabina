@@ -49,7 +49,7 @@ export default async function ArticlePage({
   // السرعة (25/11/2026): إعدادات الـSMS مع الباقي، موش بعدهم
   const [session, article, categories, sms] = await Promise.all([getSession(), publicArticle(ref), publicAllChoiceCategories(), getSmsSettings()])
   if (!article) notFound()
-  const isCitizen = session?.kind === 'citizen'
+  const isCitizen = !!session?.citizenId
   // «الاختيار زادة يطلب الاسم والرقم قبل» (23/11/2026): الزائر يُقال له قبل ما يضغط
   const needAccount = !session && sms.gate_estimate
   const [mine, siblings, meta, governorates] = await Promise.all([

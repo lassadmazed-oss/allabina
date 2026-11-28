@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { BrandLogo, BrandMark } from '@/components/Brand'
 import { devLoginAction, logoutAction } from '@/lib/actions/auth'
-import { homeOf, type Session } from '@/lib/auth'
+import { homeOf, spaceHref, spacesOf, type Session } from '@/lib/auth'
 import { DEV_ACCOUNTS } from '@/lib/dev-login'
 import type { Dict, Locale } from '@/lib/i18n'
 import { Banner, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
@@ -44,12 +44,21 @@ export function AlreadyIn({
           </p>
           {/* جاء من زرّ يطلب حساب حريف («ابعث مطلبك توّا») وهو داخل بحساب آخر: نقول له علاش، وشنوّة يعمل */}
           <p id="already-body" className="mt-3 text-sm leading-7 text-muted">
-            {next && session.kind !== 'citizen' ? t.auth.alreadyClient : t.auth.alreadyBody}
+            {next && !session.citizenId ? t.auth.alreadyClient : t.auth.alreadyBody}
           </p>
           <div className="mt-5 grid gap-2">
-            <Link href={homeOf(session, locale)} className={btnPrimary}>
-              {t.auth.goHome}
-            </Link>
+            {/* الحساب الواحد (26/11/2026): عندو أكثر من فضاء؟ كلّ فضاء بزرّو */}
+            {spacesOf(session).length > 1 ? (
+              spacesOf(session).map((space, i) => (
+                <Link key={space} href={spaceHref(space, locale)} className={i === 0 ? btnPrimary : btnGhost}>
+                  {t.spaces[space]}
+                </Link>
+              ))
+            ) : (
+              <Link href={homeOf(session, locale)} className={btnPrimary}>
+                {t.auth.goHome}
+              </Link>
+            )}
             <form action={logoutAction} className="grid">
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="back" value={back} />

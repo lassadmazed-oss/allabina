@@ -60,7 +60,10 @@ describe('سكّر الإدارة: يرجع حساب عادي', () => {
   it('دور الحريف يرجع قبل، ثمّ النوع، ثمّ أدوار الفريق تتنحّى', () => {
     const back = close.indexOf('role_id: clientRole')
     const kind = close.indexOf(".update({ kind: 'citizen' }).eq('id', userId).eq('kind', 'staff')")
-    const drop = close.indexOf(".delete().eq('user_id', userId).neq('role_id', clientRole)")
+    // أدوار الفريق برك (الحساب الواحد، 26/11/2026): دور المزوّد متاع شركتو يقعد
+    const drop = close.indexOf("await sb().from('user_roles').delete().eq('user_id', userId).in('role_id', staffIds)")
+    expect(close).toContain("await sb().from('roles').select('id').eq('kind', 'staff')")
+    expect(close).not.toContain(".neq('role_id', clientRole)")
     expect(back).toBeGreaterThan(-1)
     expect(back).toBeLessThan(kind)
     expect(kind).toBeLessThan(drop)

@@ -1,5 +1,5 @@
 import Shell from '@/components/Shell'
-import { requireCitizen } from '@/lib/auth'
+import { requireCitizen, spaceLinks } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getBell } from '@/lib/notification-queries'
 
@@ -29,6 +29,7 @@ export default async function CitizenLayout({
       spaceLabel={t.nav.citizenSpace}
       userName={session.fullName}
       bell={{ data: bell, allHref: base }}
+      spaces={spaceLinks(session, locale, t.spaces, 'client')}
       items={[
         { href: base, label: t.nav.myDossier, badge: unread || undefined, icon: 'file' },
         { href: `${base}/projet`, label: t.nav.myProject, icon: 'home' },
