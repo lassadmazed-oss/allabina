@@ -2,6 +2,7 @@ import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
 import Icon, { type IconName } from '@/components/Icon'
 import JourneySteps from '@/components/JourneySteps'
+import SubmitOnce from '@/components/SubmitOnce'
 import { Card, Field, Flash, PageHeader, btnGold, inputCls } from '@/components/ui'
 import { sendBoardAction } from '@/lib/actions/board'
 import { depositRequestAction } from '@/lib/actions/citizen-portal'
@@ -235,9 +236,9 @@ export default async function NewRequestPage({
   )
   const submit = (label: string) => (
     <div className="sm:col-span-2">
-      <button type="submit" className={`${btnGold} min-h-12 w-full sm:w-auto`}>
+      <SubmitOnce className={`${btnGold} min-h-12 w-full sm:w-auto`} pendingLabel={t.common.sending}>
         {label}
-      </button>
+      </SubmitOnce>
     </div>
   )
 

@@ -34,6 +34,7 @@ export const fr: Dict = {
     remove: 'Supprimer',
     file: 'Fichier',
     update: 'Mettre à jour',
+    sending: 'Envoi en cours…',
   },
 
   home: {
@@ -1190,6 +1191,9 @@ export const fr: Dict = {
     perM2: 'Moyenne au m²',
     grosOeuvre: 'Gros œuvre',
     secondOeuvre: 'Second œuvre',
+    includedTitle: 'Ce que comprend cette estimation',
+    notIncluded: 'Non compris (à votre choix, plus tard)',
+    includedTaxNote: 'Prix hors taxes. La TVA et le total définitif figurent dans le devis, après l’étude de votre projet.',
     finitions: 'Finitions',
     extras: 'Options complémentaires',
     total: 'Estimation jusqu’à l’étape choisie',
@@ -2754,6 +2758,9 @@ export const fr: Dict = {
     space: 'Type de local',
     surface: 'Surface du local en m²',
     noStructure: 'Un aménagement n’a pas de gros œuvre : son coût, ce sont vos choix — sols, peinture, portes, éclairage, décoration.',
+    amenagementNote: 'Un aménagement n’a pas de gros œuvre, et nous ne donnons pas de chiffre sans avoir vu le local : le coût dépend de son état, des travaux voulus et de vos choix (sols, peinture, portes, éclairage, décoration).',
+    studyAmenagement: 'Lancer l’étude de l’aménagement',
+    studyAmenagementHint: 'Vous nous envoyez votre local, nous vous appelons pour convenir d’une visite, puis nous préparons un devis des travaux.',
     chooseForShop: 'Choisir ce qui entre dans votre local',
     interiorArchitect: 'Choisir un architecte d’intérieur',
     architect: 'Choisir un architecte',

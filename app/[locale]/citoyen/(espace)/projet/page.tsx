@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import BoardView from '@/components/BoardView'
 import JourneySteps from '@/components/JourneySteps'
+import SubmitOnce from '@/components/SubmitOnce'
 import { Banner, Card, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
 import { chooseArchitectAction, saveBoardAction, sendBoardAction } from '@/lib/actions/board'
 import { requireCitizen } from '@/lib/auth'
@@ -335,9 +336,9 @@ export default async function MyProjectPage({
               <Card title={c.send} hint={c.sendHint}>
                 <form action={sendBoardAction}>
                   <input type="hidden" name="locale" value={locale} />
-                  <button type="submit" disabled={!board.lines.some((l) => l.available)} className={btnGold}>
+                  <SubmitOnce disabled={!board.lines.some((l) => l.available)} className={btnGold} pendingLabel={t.common.sending}>
                     {c.send}
-                  </button>
+                  </SubmitOnce>
                 </form>
                 {!board.lines.some((l) => l.available) && <p className="mt-2 text-xs text-muted">{t.err.project_empty}</p>}
               </Card>

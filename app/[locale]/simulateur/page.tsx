@@ -19,7 +19,7 @@ import { choicesFrom, getSimulatorConfig, readyStages, runSimulation } from '@/l
 import { clientDoor } from '@/lib/sms'
 import { AMENAGEMENT_AREA, BUDGET_MAX, CLOTURE_LENGTH, SPACE_KINDS, clotureCost, isSpaceKind, isWorkKind, type WorkKind } from '@/lib/work-kinds'
 import { budgetVerdict, paymentPlan, type PayPart } from '@/lib/payment-plan'
-import { publicMethods } from '@/lib/public-cache'
+import { publicMethods, publicStageLots } from '@/lib/public-cache'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).sim.title }
@@ -79,7 +79,7 @@ export default async function SimulatorPage({
   const t = getDict(locale)
   const w = t.works
   const j = t.journey
-  const [session, config, methods] = await Promise.all([getSession(), getSimulatorConfig(), publicMethods()])
+  const [session, config, methods, stageLots] = await Promise.all([getSession(), getSimulatorConfig(), publicMethods(), publicStageLots()])
 
   // من يدير الإعدادات يعاين قبل النشر؛ غيره لا يرى رقماً قبله
   const preview = !config.settings.published && session?.kind === 'staff' && (session.permissions.has('rates.simulator') || session.permissions.has('rates.publish'))
@@ -665,6 +665,34 @@ export default async function SimulatorPage({
                   </div>
                 </dl>
 
+                {/*
+                  شنوّة داخل في المرحلة وشنوّة لا (التقرير الخارجي، 28/11/2026: «فسّر نصف جاهز بالأشغال الداخلة والمستثناة»):
+                  من لوطات الأشغال ومرحلة كلّ لوط (/admin/lots) — تتبدّل من غادي، موش مكتوبة هنا
+                */}
+                {stageLots.length > 0 && (
+                  <div id="sim-included" className="mt-4 grid gap-1.5 border-t border-line pt-3 text-sm leading-6">
+                    <p className="text-xs font-semibold text-muted">{t.sim.includedTitle}</p>
+                    {(['gros_oeuvre', 'second_oeuvre'] as const)
+                      .filter((part) => (STAGE_PARTS[run.stage] as readonly string[]).includes(part))
+                      .map((part) => (
+                        <p key={part}>
+                          <span className="font-semibold text-brand">{part === 'gros_oeuvre' ? t.sim.grosOeuvre : t.sim.secondOeuvre}:</span>{' '}
+                          {stageLots.filter((l) => l.stage_part === part).map((l) => nameOf(locale, l)).join(locale === 'ar' ? '، ' : ', ')}
+                        </p>
+                      ))}
+                    {stageLots.some((l) => !(STAGE_PARTS[run.stage] as readonly string[]).includes(l.stage_part ?? '')) && (
+                      <p className="text-ink-soft">
+                        <span className="font-semibold">{t.sim.notIncluded}:</span>{' '}
+                        {stageLots
+                          .filter((l) => !(STAGE_PARTS[run.stage] as readonly string[]).includes(l.stage_part ?? ''))
+                          .map((l) => nameOf(locale, l))
+                          .join(locale === 'ar' ? '، ' : ', ')}
+                      </p>
+                    )}
+                    <p className="text-xs text-muted">{t.sim.includedTaxNote}</p>
+                  </div>
+                )}
+
                 {run.result.optionLines.length > 0 && (
                   <div className="mt-4 border-t border-line pt-3">
                     <p className="text-xs font-semibold text-muted">{t.sim.optionsDetail}</p>
@@ -756,13 +784,29 @@ export default async function SimulatorPage({
                   {w.spaces[space as keyof typeof w.spaces]} · <span className="num">{formatQuantity(surfaceValue)}</span> {t.projects.squareMeters}
                 </p>
                 <p id="sim-amenagement" className="mt-3 rounded-xl border border-brand bg-brand-soft px-3 py-2.5 text-sm leading-7 text-ink">
-                  {w.noStructure}
+                  {w.amenagementNote}
                 </p>
-                {/* المحلّ يمشي معه (تهيئة، بلا أشغال كبرى): لوحته إن دخل، ومتصفّحه إن لم يدخل */}
+                {/*
+                  التقرير الخارجي (28/11/2026): «زر التقدير مشى للتشطيبات من غير مبلغ». كيف الدار («ابعث مطلبك توّا» أوّلاً):
+                  الخطوة الجاية «ابدا دراسة التهيئة» (المطلب يوصل للفريق، والمعاينة قبل أيّ رقم)، والاختيارات اختيارية تحتها.
+                  المحلّ يمشي معه للاختيارات كيما قبل: لوحته إن دخل، ومتصفّحه إن لم يدخل.
+                */}
                 <div id="sim-finish" className="mt-4 rounded-2xl border-2 border-gold bg-gold-soft p-4 sm:p-5">
                   <p className="text-xs font-bold text-gold">{t.journey.nextLabel}</p>
-                  <p className="display mt-0.5 text-lg font-extrabold text-brand-deep sm:text-xl">{t.journey.nextChoicesShop}</p>
-                  <div className="mt-3">{choicesButton(shopFields, t.journey.nextChoicesShop, 'sim-next')}</div>
+                  <p className="display mt-0.5 text-lg font-extrabold text-brand-deep sm:text-xl">{w.studyAmenagement}</p>
+                  <p className="mt-1 text-sm leading-6 text-ink-soft">{w.studyAmenagementHint}</p>
+                  <div className="mt-3">
+                    <Link id="sim-next" href={asClient(requestHref(`travaux=amenagement&espace=${space}&surface=${surfaceValue}`))} className={`${btnGold} min-h-13 w-full gap-2 px-6 text-base sm:w-auto`}>
+                      {w.studyAmenagement}
+                      <Icon name="chevron" className="size-5 rtl:-scale-x-100" />
+                    </Link>
+                  </div>
+                  <div id="sim-shop-choices" className="mt-4 border-t border-gold-light pt-3">
+                    <p className="mb-2 text-xs text-muted">
+                      {t.journey.choicesFirst} · {t.common.optional}
+                    </p>
+                    {choicesButton(shopFields, t.journey.choicesFirst, 'sim-shop-choices-button', 'quiet')}
+                  </div>
                 </div>
                 <div className="mt-4 grid gap-2 sm:flex sm:flex-wrap">
                   <Link href={`/${locale}/architectes?type=interieur`} className={`${btnPrimary} min-h-12`}>
@@ -770,9 +814,6 @@ export default async function SimulatorPage({
                   </Link>
                   <Link href={`/${locale}/architectes`} className={`${btnGhost} min-h-12`}>
                     {w.architect}
-                  </Link>
-                  <Link href={asClient(requestHref(`travaux=amenagement&espace=${space}&surface=${surfaceValue}`))} className={`${btnGhost} min-h-12`}>
-                    {w.depositAmenagement}
                   </Link>
                 </div>
               </Card>

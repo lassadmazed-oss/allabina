@@ -112,11 +112,16 @@ describe('«كيفاش باش يدخل في الأكسيون؟» — الخطو�
     }
   })
 
-  it('السور: الخطوة الجاية «ابعثلنا»؛ والمحلّ: اختياراته', () => {
+  // المحلّ (التقرير الخارجي، 28/11/2026: «زر التقدير مشى للتشطيبات من غير مبلغ»): كيف الدار — المطلب أوّلاً
+  // («ابدا دراسة التهيئة»)، والاختيارات اختيارية تحتو
+  it('السور: الخطوة الجاية «ابعثلنا»؛ والمحلّ: دراسة التهيئة، والاختيارات اختيارية', () => {
     const fence = SIM.slice(SIM.indexOf("{kind === 'cloture' && lengthOk && ("), SIM.indexOf("{kind === 'amenagement' && space && surfaceOk && ("))
     expect(fence).toContain('<Link id="sim-next" href={asClient(clotureRequest)}')
     const shop = SIM.slice(SIM.indexOf("{kind === 'amenagement' && space && surfaceOk && ("), SIM.indexOf('<div id="sim-actions"'))
-    expect(shop).toContain("{choicesButton(shopFields, t.journey.nextChoicesShop, 'sim-next')}")
+    expect(shop).toContain('<Link id="sim-next" href={asClient(requestHref(`travaux=amenagement&espace=${space}&surface=${surfaceValue}`))}')
+    expect(shop.indexOf('id="sim-next"')).toBeLessThan(shop.indexOf('id="sim-shop-choices"'))
+    expect(shop).toContain("{choicesButton(shopFields, t.journey.choicesFirst, 'sim-shop-choices-button', 'quiet')}")
+    expect(shop).toContain('{t.common.optional}')
   })
 })
 
