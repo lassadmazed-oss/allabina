@@ -1,0 +1,28 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { ar } from '@/lib/i18n/ar'
+import { fr } from '@/lib/i18n/fr'
+
+/**
+ * فرضيات السور تحت نتيجة الحاسبة — التقرير الخارجي («أظهر نوع السياج والارتفاع والفرضيات والاستثناءات»)،
+ * وسيف (28/11/2026): «بالنسبة لفرضية السور دونك المعمول به». نفس تركيبة البند 10.1 في مكتبة البنود.
+ */
+
+const SIM = readFileSync('app/[locale]/simulateur/page.tsx', 'utf8')
+
+describe('السور: على شنوّة مبني الحساب، وشنوّة موش داخل', () => {
+  it('الفرضيات تحت الرقم، بالعربي والفرنسي', () => {
+    const fence = SIM.slice(SIM.indexOf("{kind === 'cloture' && lengthOk && ("), SIM.indexOf("{kind === 'amenagement' && space && surfaceOk && ("))
+    expect(fence).toContain('<div id="sim-cloture-basis"')
+    expect(fence.indexOf('id="sim-cloture-total"')).toBeLessThan(fence.indexOf('id="sim-cloture-basis"'))
+    expect(fence).toContain('{w.clotureBasis.map((line) => (')
+    expect(fence).toContain('{w.clotureExcluded}')
+    expect(fence).not.toContain('w.clotureNote')
+  })
+
+  it('المعمول بيه: حيط 2 متر بالآجر، قاعدة وأعمدة بالخرسانة المسلّحة، تلبيس من الزوز وجهات؛ البورتاي موش داخل', () => {
+    expect(ar.works.clotureBasis).toEqual(['حيط بعلو 2 متر، بالآجر 12 ثقب', 'قاعدة وأعمدة بالخرسانة المسلّحة (بالحديد)', 'تلبيس من الزوز وجهات', 'الموادّ واليد العاملة'])
+    expect(ar.works.clotureExcluded).toContain('البورتاي')
+    expect(fr.works.clotureBasis).toHaveLength(ar.works.clotureBasis.length)
+  })
+})

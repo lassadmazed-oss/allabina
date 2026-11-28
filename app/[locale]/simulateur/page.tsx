@@ -756,7 +756,19 @@ export default async function SimulatorPage({
                       {config.settings.tax_mode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt} · {w.perMl}: <span className="num font-semibold text-ink">{formatMoney(clotureRate, locale)}</span>
                       <AmountWords amount={clotureRate} locale={locale} />
                     </p>
-                    <p className="mt-3 rounded-lg bg-surface-2 px-3 py-2 text-xs leading-6 text-ink-soft">{w.clotureNote}</p>
+                    {/*
+                      فرضيات السور (التقرير الخارجي: «أظهر نوع السياج والارتفاع والفرضيات والاستثناءات»؛ سيف، 28/11/2026:
+                      «المعمول به») — نفس تركيبة البند 10.1 في المكتبة. السوم بالمتر يقعد سومو هو (الإعدادات).
+                    */}
+                    <div id="sim-cloture-basis" className="mt-3 rounded-lg bg-surface-2 px-3 py-2.5 text-xs leading-6 text-ink-soft">
+                      <p className="font-semibold text-ink">{w.clotureBasisTitle}</p>
+                      <ul className="mt-1 list-disc ps-5">
+                        {w.clotureBasis.map((line) => (
+                          <li key={line}>{line}</li>
+                        ))}
+                      </ul>
+                      <p className="mt-1.5">{w.clotureExcluded}</p>
+                    </div>
                   </>
                 ) : (
                   <p id="sim-cloture-norate" className="mt-3 rounded-xl border border-brand bg-brand-soft px-3 py-2.5 text-sm leading-7 text-ink">
