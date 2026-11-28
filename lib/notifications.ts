@@ -35,6 +35,10 @@ export const STAFF_NOTIFICATION_KINDS = [
   'staff.report_issue',
   // سلعة الحضيرة تصادق عليها: للّي يعملو طلبات الشراء (إشعارات الحضيرة، 28/11/2026)
   'staff.site_need_approved',
+  // الشراءات والفلوس (الدفعة الثانية، 28/11/2026): طلب شراء يستنّى المصادقة، تصادق ← الطلبية، فاتورة ← الخلاص
+  'staff.purchase_submitted',
+  'staff.purchase_validated',
+  'staff.invoice_recorded',
 ] as const
 
 /**
@@ -42,6 +46,9 @@ export const STAFF_NOTIFICATION_KINDS = [
  * مهمّة تعطاتلو ولّا كملت، تزاد لفريق، تسبقة باسمو.
  */
 export const SITE_PERSON_NOTIFICATION_KINDS = ['site_report_returned', 'site_report_validated', 'site_task_assigned', 'site_task_done', 'site_member_added', 'site_advance_given'] as const
+
+/** الشراءات والفلوس لشخص بعينو (الدفعة الثانية): القرار في طلبو، عرض سوم، المشروع؛ وللمزوّد: طلبية تلغات، فاتورتو تخلّصت */
+export const MONEY_PERSON_NOTIFICATION_KINDS = ['purchase_decided', 'purchase_quote_received', 'project_lead_assigned', 'order_cancelled', 'invoice_paid'] as const
 
 export const PARTNER_NOTIFICATION_KINDS = ['partner.lead', 'partner.chosen', 'partner.mission'] as const
 
@@ -115,6 +122,37 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       }
       if (n.kind === 'site_advance_given' && typeof p.amount === 'number') text = `${text}: ${formatMoney(p.amount, locale as Locale)}`
       if (n.kind === 'site_task_done' || n.kind === 'site_member_added') ref = null
+      break
+    }
+    // الشراءات والفلوس (الدفعة الثانية، 28/11/2026)
+    case 'staff.purchase_submitted':
+    case 'staff.purchase_validated':
+    case 'project_lead_assigned': {
+      const site = str(p.site)
+      if (site) text = `${text} — ${site}`
+      if (n.kind === 'staff.purchase_submitted' && typeof p.amount === 'number') text = `${text}: ${formatMoney(p.amount, locale as Locale)}`
+      break
+    }
+    case 'purchase_decided': {
+      text = p.status === 'validated' ? k.purchase_validated_mine : p.status === 'refused' ? k.purchase_refused_mine : text
+      const site = str(p.site)
+      if (site) text = `${text} — ${site}`
+      if (p.status === 'refused' && str(p.note)) text = `${text}: «${str(p.note)}»`
+      break
+    }
+    case 'purchase_quote_received': {
+      const company = str(p.company)
+      const site = str(p.site)
+      if (company) text = `${text}: ${company}`
+      if (site) text = `${text} — ${site}`
+      ref = str(p.request_ref) ?? ref
+      break
+    }
+    case 'staff.invoice_recorded':
+    case 'invoice_paid': {
+      const company = str(p.company)
+      if (company) text = `${text}: ${company}`
+      if (typeof p.amount === 'number') text = `${text}${company ? ' — ' : ': '}${formatMoney(p.amount, locale as Locale)}`
       break
     }
     // مهامّ جديدة: وحدة بعنوانها، ولّا عددها كي تتحمّل مع بعضها

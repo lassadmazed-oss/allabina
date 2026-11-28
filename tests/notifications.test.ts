@@ -50,14 +50,14 @@ describe('القاعدة', () => {
     const RESET = readFileSync('supabase/migrations/20261219090000_recuperation_email.sql', 'utf8')
     // طلب سلعة من حضيرة (24/11/2026) أُضيف بعد الاثنين: قيده في ترحيله
     // واستلام السلعة من الحضيرة (25/11/2026) بعدهم كلّهم: قيده في ترحيله (tests/reception-chantier.test.ts)
-    const before = (x: string) => x !== 'staff.site_need' && x !== 'staff.site_delivery' && x !== 'staff.site_transport' && x !== 'staff.report_issue' && x !== 'staff.site_need_approved'
+    const before = (x: string) => x !== 'staff.site_need' && x !== 'staff.site_delivery' && x !== 'staff.site_transport' && x !== 'staff.report_issue' && x !== 'staff.site_need_approved' && x !== 'staff.purchase_submitted' && x !== 'staff.purchase_validated' && x !== 'staff.invoice_recorded'
     for (const k of ['request_status', 'client_offer', ...STAFF_NOTIFICATION_KINDS.filter((x) => x !== 'staff.citizen_new' && before(x)), ...PARTNER_NOTIFICATION_KINDS].filter((x) => x !== 'staff.mission' && x !== 'partner.mission')) expect(RESET, k).toContain(`'${k}'`)
     // وبعده كود SMS (23/11/2026): قائمته تحمل الكلّ، ومنها نوع الاسترجاع — لا ترحيل يرفض ما كتبه الآخر
     const CODE = readFileSync('supabase/migrations/20261220090000_code_sms.sql', 'utf8')
     for (const k of ['request_status', 'client_offer', ...STAFF_NOTIFICATION_KINDS.filter(before), ...PARTNER_NOTIFICATION_KINDS].filter((x) => x !== 'staff.mission' && x !== 'partner.mission')) expect(CODE, k).toContain(`'${k}'`)
     // والأخير يحمل الكلّ: لا ترحيل يرفض ما كتبه الذي قبله
     const NEED = readFileSync('supabase/migrations/20270103093000_chef_jour.sql', 'utf8')
-    for (const k of ['request_status', 'account', 'details_request', 'rfq', 'quote_accepted', 'quote_declined', 'order_sent', 'client_offer', 'site_need_decided', ...STAFF_NOTIFICATION_KINDS.filter((x) => x !== 'staff.site_delivery' && x !== 'staff.site_transport' && x !== 'staff.report_issue' && x !== 'staff.site_need_approved'), ...PARTNER_NOTIFICATION_KINDS].filter((x) => x !== 'staff.mission' && x !== 'partner.mission')) expect(NEED, k).toContain(`'${k}'`)
+    for (const k of ['request_status', 'account', 'details_request', 'rfq', 'quote_accepted', 'quote_declined', 'order_sent', 'client_offer', 'site_need_decided', ...STAFF_NOTIFICATION_KINDS.filter((x) => x !== 'staff.site_delivery' && x !== 'staff.site_transport' && x !== 'staff.report_issue' && x !== 'staff.site_need_approved' && x !== 'staff.purchase_submitted' && x !== 'staff.purchase_validated' && x !== 'staff.invoice_recorded'), ...PARTNER_NOTIFICATION_KINDS].filter((x) => x !== 'staff.mission' && x !== 'partner.mission')) expect(NEED, k).toContain(`'${k}'`)
     for (const k of ['request_status', 'account', 'details_request', 'rfq', 'quote_accepted', 'quote_declined', 'order_sent', 'client_offer', ...STAFF_NOTIFICATION_KINDS.filter((x) => x !== 'staff.password_reset' && x !== 'staff.citizen_new' && before(x)), ...PARTNER_NOTIFICATION_KINDS].filter((x) => x !== 'staff.mission' && x !== 'partner.mission')) {
       expect(SQL, k).toContain(`'${k}'`)
     }
