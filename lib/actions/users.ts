@@ -104,10 +104,13 @@ export async function setUserRolesAction(form: FormData): Promise<void> {
       { onConflict: 'user_id,role_id', ignoreDuplicates: true }
     )
   if (upsertError) redirect(withFlash(page, 'err', 'generic'))
+  // أدوار الفريق برك تتبدّل هنا (الحساب الواحد، 26/11/2026): دور المزوّد متاع شركتو يقعد، شركتو ما تتسكّرش
+  const staffIds = await roleIds([...STAFF_ROLES])
   const { error: deleteError } = await sb()
     .from('user_roles')
     .delete()
     .eq('user_id', userId)
+    .in('role_id', staffIds)
     .not('role_id', 'in', `(${ids.join(',')})`)
   if (deleteError) redirect(withFlash(page, 'err', 'generic'))
 

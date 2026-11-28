@@ -167,7 +167,7 @@ describe('الصفحة: البطاقة للقراءة، والتعديل في ش
   it('«عدّل البطاقة» شاشة وحدها، لمن يدير المشاريع؛ بعد الحفظ لا يُرجَع إلى النموذج', () => {
     expect(EDIT).toContain("const session = await requireStaff(locale, 'projects.file')")
     expect(PAGE).not.toContain('<ProjectForm')
-    expect(PAGE).toContain('{canManage && (\n            <Link href={`${base}/${id}/modifier`} className={btnGhost}>')
+    expect(PAGE).toContain('{canManage && (\n            <Link href={`${here}/modifier`} className={btnGhost}>')
     expect(ACTIONS).toContain('const page = id ? `${base}/${id}/modifier` : `${base}/nouveau`')
     expect(ACTIONS).toContain("redirect(withFlash(`${base}/${id}`, 'ok', 'saved'))")
     expect(parentOf('/ar/admin/projets/abc/modifier')).toBe('/ar/admin/projets/abc')
@@ -179,7 +179,8 @@ describe('الصفحة: البطاقة للقراءة، والتعديل في ش
     expect(PAGE).toContain('canSeeEstimates ? getInstallments(id) : Promise.resolve([])')
     expect(PAGE).toMatch(/\{canSeeEstimates && \(\s*<>\s*<ContractCard/)
     // هاتف الحريف، وحريف المطلب: لمن يحقّ له الاطّلاع على الحرفاء. المهندس ومسؤول المشتريات يريان الاسم وحده.
-    expect(PAGE).toContain("has('citizens.read'))")
+    expect(PAGE).toContain("const seesClients = has('citizens.read')")
+    expect(PAGE).toContain('client_phone: project!.client_phone as string | null }, seesClients)')
     const queries = read('lib/project-queries.ts')
     expect(queries).toContain('phone: seesClients ? project.client_phone : null')
     expect(queries).toContain('if (!seesClients) return null')

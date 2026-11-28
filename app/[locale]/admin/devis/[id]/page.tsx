@@ -135,7 +135,7 @@ export default async function EstimatePage({
             <Link href={`${here}/imprimer`} className={btnGold}>
               {t.estimates.print}
             </Link>
-            <Link href={`/${locale}/admin/projets/${project.id}`} className={btnGhost}>
+            <Link href={`/${locale}/admin/projets/${project.id}?tab=devis`} className={btnGhost}>
               {t.estimates.project}
             </Link>
           </div>

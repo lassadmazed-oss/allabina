@@ -39,7 +39,7 @@ function staffCanRead(session: Session): boolean {
 
 /** مادّة يراها هذا المزوّد: في الكاتالوج المصادَق عليه، أو اقترحها هو */
 function supplierSeesMaterial(session: Session, material: MaterialRef): boolean {
-  if (session.kind !== 'supplier' || !session.supplierId || !material) return false
+  if (!session.supplierId || !material) return false
   return material.status === 'validated' || material.proposed_by_supplier === session.supplierId
 }
 
@@ -114,7 +114,7 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
     if (!published) {
       // قبل النشر: من يدير النماذج، والمعماري صاحب التصميم — ولا أحد غيرهما
       const viewer = await getSession()
-      const owner = viewer?.kind === 'supplier' && !!viewer.supplierId && viewer.supplierId === model?.architect_id
+      const owner = !!viewer?.supplierId && viewer.supplierId === model?.architect_id
       const staff = viewer?.kind === 'staff' && viewer.permissions.has('citizens.models')
       if (!owner && !staff) return notFound()
     }
@@ -137,7 +137,7 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
     const published = !!listed && (!media.article_id || (article as { status: string } | null)?.status === 'published')
     if (!published) {
       const viewer = await getSession()
-      const owner = viewer?.kind === 'supplier' && viewer.supplierId === media.supplier_id
+      const owner = !!viewer?.supplierId && viewer.supplierId === media.supplier_id
       const staff = viewer?.kind === 'staff' && viewer.permissions.has('suppliers.read')
       if (!owner && !staff) return notFound()
     }
@@ -217,7 +217,7 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
     const material = doc.materials as unknown as MaterialRef
     const allowed =
       staffCanRead(session) ||
-      (session.kind === 'supplier' &&
+      (!!session.supplierId &&
         !!session.supplierId &&
         (doc.supplier_id === session.supplierId || (doc.supplier_id === null && supplierSeesMaterial(session, material))))
     if (!allowed) return notFound()
@@ -234,7 +234,7 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
   if (kind === 'citizen') {
     if (!isUuid(id)) return notFound()
     const asStaff = session.kind === 'staff' && session.permissions.has('citizens.read')
-    const asOwner = session.kind === 'citizen' && !!session.citizenId
+    const asOwner = !!session.citizenId
     if (!asStaff && !asOwner) return notFound()
     const { data: doc } = await sb()
       .from('application_documents')
@@ -271,7 +271,7 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
     if (!isUuid(id)) return notFound()
     const staff = session.kind === 'staff' && (session.permissions.has('purchases.read') || session.permissions.has('budgets.read') || session.permissions.has('projects.missions'))
     // المعماري: وثيقة اختارها الفريق لمهمة متاعو، ولّا رفعها هو في مهمة متاعو — وما ثمّاش غيرها
-    const architect = session.kind === 'supplier' && !!session.supplierId && (await partnerMaySeeDocument(session.supplierId, id))
+    const architect = !!session.supplierId && (await partnerMaySeeDocument(session.supplierId, id))
     if (!staff && !architect) return notFound()
     const { data: doc } = await sb().from('project_documents').select('id, storage_path, mime').eq('id', id).maybeSingle()
     if (!doc) return notFound()

@@ -58,7 +58,7 @@ export async function createRequestAction(form: FormData): Promise<void> {
   const projectId = str(form, 'project_id')
   // من بطاقة الشريك في الـCRM (25/11/2026): الرجوع للبطاقة كي فمّا غلطة
   const fromCard = str(form, 'back')
-  const back = fromCard.startsWith(`/${locale}/admin/prospection/PRS-`) && fromCard.length < 60 ? fromCard : isUuid(projectId) ? `/${locale}/admin/projets/${projectId}` : `/${locale}/admin/achats`
+  const back = fromCard.startsWith(`/${locale}/admin/prospection/PRS-`) && fromCard.length < 60 ? fromCard : isUuid(projectId) ? `/${locale}/admin/projets/${projectId}?tab=chantier#achats` : `/${locale}/admin/achats`
 
   const lotId = str(form, 'work_category_id')
   const reason = str(form, 'reason')

@@ -21,7 +21,7 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
   const t = getDict(locale)
   const l = t.legal
   const session = await getSession()
-  const deposit = session?.kind === 'citizen' ? `/${locale}/citoyen/demandes/nouvelle` : `/${locale}/citoyen/inscription`
+  const deposit = session?.citizenId ? `/${locale}/citoyen/demandes/nouvelle` : `/${locale}/citoyen/inscription`
 
   const facts: [string, React.ReactNode][] = [
     [l.legalName, `${COMPANY.legalName.ar} — ${COMPANY.legalName.fr}`],

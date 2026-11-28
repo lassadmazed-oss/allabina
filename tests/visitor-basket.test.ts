@@ -46,7 +46,7 @@ describe('«اختار» لكلّ من يدخل: حريف، زائر، وغير�
   const pick = actions.slice(actions.indexOf('export async function pickArticleAction'), actions.indexOf('export async function unpickArticleAction'))
 
   it('الحريف إلى لوحته كما كان؛ الإدارة والشريك يُرَدّان قبل أيّ كتابة', () => {
-    expect(pick.includes("if (session?.kind === 'citizen') return chooseArticleAction(form)")).toBe(true)
+    expect(pick.includes("if (session?.citizenId) return chooseArticleAction(form)")).toBe(true)
     expect(pick.includes("if (session) redirect(withFlash(back, 'err', 'choice_client_only'))")).toBe(true)
     expect(pick.indexOf('choice_client_only')).toBeLessThan(pick.indexOf('writeBasket('))
   })
@@ -109,7 +109,7 @@ describe('الواجهة', () => {
     expect(article.includes('c.loginToChoose')).toBe(false)
     const list = read('app/[locale]/choix/page.tsx')
     expect(list.includes('<form action={pickArticleAction}>')).toBe(true)
-    expect(list.includes("const canPick = !session || session.kind === 'citizen'")).toBe(true)
+    expect(list.includes("const canPick = !session || !!session.citizenId")).toBe(true)
   })
 
   it('«ابعث مطلبك» في شريط الكاتالوج: زائرٌ اختار قطعاً يصل بلوحته، لا بشاشة التقدير التي تتجاهلها', () => {
@@ -122,7 +122,7 @@ describe('الواجهة', () => {
 
   it('«مشروعك» للزائر: الحريف يُرسَل إلى لوحته، والحساب يُطلب عند البعث وحده', () => {
     const page = read('app/[locale]/projet/page.tsx')
-    expect(page.includes("if (session?.kind === 'citizen') redirect(`/${locale}/citoyen/projet`)")).toBe(true)
+    expect(page.includes("if (session?.citizenId) redirect(`/${locale}/citoyen/projet`)")).toBe(true)
     expect(page.includes('visitor amenagement={shop}')).toBe(true)
     expect(page.includes('/citoyen/inscription?next=${encodeURIComponent(next)}')).toBe(true)
     expect(page.includes('robots: { index: false, follow: false }')).toBe(true)

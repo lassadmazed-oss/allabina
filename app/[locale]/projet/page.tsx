@@ -32,7 +32,7 @@ export default async function VisitorProjectPage({ params, searchParams }: { par
   const t = getDict(locale)
   const b = t.basket
   const session = await getSession()
-  if (session?.kind === 'citizen') redirect(`/${locale}/citoyen/projet`)
+  if (session?.citizenId) redirect(`/${locale}/citoyen/projet`)
 
   const sp = await searchParams
   const needAccount = !session && (await getSmsSettings()).gate_estimate

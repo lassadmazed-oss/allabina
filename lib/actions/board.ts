@@ -49,7 +49,7 @@ function backTo(form: FormData, locale: string): string {
 export async function startChoicesAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await getSession()
-  if (session?.kind === 'citizen') return saveBoardAction(form)
+  if (session?.citizenId) return saveBoardAction(form)
   if (!session) {
     const project = cleanCarried({
       work_kind: str(form, 'work_kind'),

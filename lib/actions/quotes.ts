@@ -60,7 +60,7 @@ export async function requestQuoteAction(form: FormData): Promise<void> {
     .from('partner_leads')
     .insert({
       supplier_id: article.supplier_id,
-      citizen_id: session?.kind === 'citizen' ? session.citizenId : null,
+      citizen_id: session?.citizenId ?? null,
       article_id: article.article_id,
       full_name: name.slice(0, 120),
       phone,

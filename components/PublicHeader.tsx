@@ -41,7 +41,7 @@ export default async function PublicHeader({
   // «كلّ ما يختارو يمشيلو للباني نتاعو»: السلّة ظاهرة للحريف في كلّ صفحة، بعدد قطعها
   // والزائر كذلك (23/11/2026، الاختيار بلا حساب): بانيه في متصفّحه، ويظهر متى اختار قطعة
   const visitorBasket = session ? 0 : (await readBasket()).length
-  const basket = session?.kind === 'citizen' && session.citizenId ? await countMyChoices(session.citizenId) : visitorBasket > 0 ? visitorBasket : null
+  const basket = session?.citizenId ? await countMyChoices(session.citizenId) : visitorBasket > 0 ? visitorBasket : null
   const basketHref = session ? '/citoyen/projet' : '/projet'
   const to = (p: string) => `/${locale}${p}`
 

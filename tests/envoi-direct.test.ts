@@ -95,7 +95,7 @@ describe('حساب الفريق أو الشريك: يبدّل الحساب وي�
 
   it('«أنت داخل بهذا الحساب» تقول علاش، وتحمل الوجهة في زرّ الخروج', () => {
     const gate = read('components/AccountGate.tsx')
-    expect(gate).toContain("{next && session.kind !== 'citizen' ? t.auth.alreadyClient : t.auth.alreadyBody}")
+    expect(gate).toContain("{next && !session.citizenId ? t.auth.alreadyClient : t.auth.alreadyBody}")
     expect(gate).toContain('{next && <input type="hidden" name="next" value={next} />}')
     expect(read('app/[locale]/connexion/page.tsx')).toContain("back=\"connexion\" next={typeof next === 'string' ? next : undefined}>")
     expect(read('app/[locale]/citoyen/inscription/page.tsx')).toContain('back="citoyen/inscription" next={asked || undefined} />')

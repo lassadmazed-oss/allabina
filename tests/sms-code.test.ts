@@ -187,7 +187,7 @@ describe('الحساب من أوّل لحظة', () => {
 
 describe('الأبواب', () => {
   it('«ادخل برقمك»: الحريف الداخل يتعدّى، حساب آخر يبدّل الحساب، وبلا كود يرجع الباب القديم', () => {
-    expect(DOOR).toContain("if (session?.kind === 'citizen') redirect(next || `/${locale}/citoyen`)")
+    expect(DOOR).toContain("if (session?.citizenId) redirect(next || `/${locale}/citoyen`)")
     expect(DOOR).toContain('<AlreadyIn locale={locale} t={t} session={session} back="connexion" next={next || undefined} />')
     expect(DOOR).toContain('if (!(await codeFlow())) redirect(clientDoor(locale, next, false))')
     // وباب التسجيل القديم يحوّل للجديد كي يكون الكود مفتوحاً: كلّ رابط قديم يوصل، بنفس الوجهة

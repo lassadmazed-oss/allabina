@@ -57,7 +57,7 @@ export async function createMetreAction(form: FormData): Promise<void> {
   const actor = await requireStaff(locale, 'estimates.metre')
   const projectId = str(form, 'project_id')
   if (!isUuid(projectId)) redirect(withFlash(`/${locale}/admin/projets`, 'err', 'not_found'))
-  const back = `/${locale}/admin/projets/${projectId}#metres`
+  const back = `/${locale}/admin/projets/${projectId}?tab=etude#metres`
   const { data: project } = await sb().from('projects').select('id, status').eq('id', projectId).maybeSingle()
   if (!project || project.status === 'archived') redirect(withFlash(back, 'err', 'not_found'))
 

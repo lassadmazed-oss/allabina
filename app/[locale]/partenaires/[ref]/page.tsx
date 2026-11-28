@@ -61,7 +61,7 @@ export default async function PartnerPage({
 
   const [session, partner, governorates, categories] = await Promise.all([getSession(), publicPartner(ref), publicGovernorates(), publicChoiceCategories()])
   if (!partner) notFound()
-  const isCitizen = session?.kind === 'citizen' && !!session.citizenId
+  const isCitizen = !!session?.citizenId
   // الاختيار من الكاتالوج: الحريف في لوحته، والزائر في بانيه (23/11/2026). غيرهما لا يختار
   const canPick = isCitizen || !session
   const kind = leadKindOf(partner.trade)
@@ -415,7 +415,7 @@ export default async function PartnerPage({
                   </p>
                 )}
                 <Field label={t.citizens.fullName}>
-                  <input id="lead-name" name="full_name" required minLength={2} maxLength={120} autoComplete="name" defaultValue={session?.kind === 'citizen' ? session.fullName : ''} className="ui-input" />
+                  <input id="lead-name" name="full_name" required minLength={2} maxLength={120} autoComplete="name" defaultValue={session?.citizenId ? session.fullName : ''} className="ui-input" />
                 </Field>
                 <Field label={t.citizens.phone} hint={t.citizens.phoneHint}>
                   <input id="lead-phone" name="phone" type="tel" dir="ltr" required inputMode="numeric" autoComplete="tel" className="ui-input" />

@@ -1,6 +1,7 @@
 import Shell from '@/components/Shell'
 import type { NavItem } from '@/components/NavLinks'
-import { requireStaff } from '@/lib/auth'
+import { requireStaff, spaceLinks } from '@/lib/auth'
+import { STAFF_ROLES } from '@/lib/rbac'
 import { countArticlesToDecide } from '@/lib/choice-queries'
 import { countPackFollowup } from '@/lib/partner-queries'
 import { countNewAdRequests } from '@/lib/ad-queries'
@@ -28,6 +29,8 @@ export default async function AdminLayout({
   const session = await requireStaff(locale, undefined, { allowTemporary: true })
   const has = (p: string) => !session.mustChangePassword && session.permissions.has(p)
   const base = `/${locale}/admin`
+  // تحت الاسم أدوار الفريق برك: دور «مزوّد» متاع شركتو (الحساب الواحد، 26/11/2026) يبان في «فضاءاتك»
+  const staffRoles = session.roles.filter((r) => (STAFF_ROLES as readonly string[]).includes(r))
 
   // السرعة (25/11/2026، «البلاتفورم ثقيلة»): أرقام القائمة والجرس والأدوار والعرض تُقرأ الكلّ مع بعضها،
   // موش وحدة ورا وحدة — كانت قرابة خمسطاش رحلة للقاعدة، متتابعة، قبل كلّ صفحة.
@@ -66,8 +69,8 @@ export default async function AdminLayout({
     when(has('prices.read') && has('prices.validate'), () => countPendingPrices(), 0),
     // المونتاج والنشر (25/11/2026): اللي يستنّى الفرز، لمسؤول النشر وحدو
     when(has('media.publish'), () => countToSort(), 0),
-    session.roles.length
-      ? sb().from('roles').select('name_ar, name_fr, sort').in('code', session.roles).order('sort')
+    staffRoles.length
+      ? sb().from('roles').select('name_ar, name_fr, sort').in('code', staffRoles).order('sort')
       : Promise.resolve({ data: [] as { name_ar: string; name_fr: string; sort: number }[] }),
     // الإشعارات: الجرس والنافذة (21/11/2026)
     session.mustChangePassword ? Promise.resolve(null) : getBell(session.userId, t, locale),
@@ -82,6 +85,8 @@ export default async function AdminLayout({
   const g = t.nav.groups
   const fieldOnly = has('sites.work') && !has('catalog.read')
   const items: NavItem[] = fieldOnly || session.mustChangePassword ? [] : [{ href: base, label: t.nav.dashboard, icon: 'grid', short: t.app.short.dashboard }]
+  // ملفّ المشروع الواحد (26/11/2026): «في القائمة، اعمل مدخل «المشاريع»» — الباب الأوّل بعد اللوحة، كلّ مشروع ملفّ واحد
+  if (has('projects.read')) items.push({ href: `${base}/projets`, label: t.nav.projects, icon: 'building' })
 
   // ── الحرفاء: من المطلب للجواب على العرض ──
   if (has('citizens.read') && stages) {
@@ -103,7 +108,6 @@ export default async function AdminLayout({
   if (has('rates.simulator') || has('rates.publish')) items.push({ href: `${base}/simulateur`, label: t.nav.simulatorAdmin, icon: 'calc', group: g.study })
 
   // ── الإنجاز ──
-  if (has('projects.read')) items.push({ href: `${base}/projets`, label: t.nav.projects, icon: 'building', group: g.works })
   if (has('sites.work')) {
     items.push({ href: `${base}/chantiers`, label: t.nav.sites, badge: reports || undefined, icon: 'helmet', group: fieldOnly ? undefined : g.works })
   }
@@ -169,6 +173,7 @@ export default async function AdminLayout({
       items={items}
       bell={bell ? { data: bell, allHref: `${base}/notifications` } : undefined}
       display={display}
+      spaces={spaceLinks(session, locale, t.spaces, 'admin')}
     >
       {children}
     </Shell>

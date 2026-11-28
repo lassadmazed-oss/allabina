@@ -41,12 +41,12 @@ describe('مرحلة الحريف تُقرأ ممّا هو موجود', () => {
 })
 
 describe('الإدارة مقسومة', () => {
-  it('القائمة ستّ مجموعات بعناوينها، والحرفاء أوّلاً: المتابعة، المطالب، العروض وأجوبتها', () => {
+  it('القائمة ستّ مجموعات بعناوينها؛ «المشاريع» بعد اللوحة (ملفّ المشروع، 26/11/2026)، ثمّ الحرفاء: المتابعة، المطالب، العروض وأجوبتها', () => {
     for (const g of ['clients', 'study', 'works', 'partners', 'catalog', 'settings'] as const) {
       expect(ar.nav.groups[g]).toBeTruthy()
       expect(fr.nav.groups[g]).toBeTruthy()
     }
-    const order = ['/suivi`', '/demandes`', '/reponses`', '/citoyens`', '/devis`', '/projets`', '/fournisseurs`', '/materiaux`', '/utilisateurs`'].map((p) => LAYOUT.indexOf(p))
+    const order = ['/projets`', '/suivi`', '/demandes`', '/reponses`', '/citoyens`', '/devis`', '/chantiers`', '/fournisseurs`', '/materiaux`', '/utilisateurs`'].map((p) => LAYOUT.indexOf(p))
     for (const i of order) expect(i).toBeGreaterThan(0)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
     expect(LAYOUT).toContain('group: g.clients')

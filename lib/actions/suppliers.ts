@@ -3,7 +3,7 @@
 import { revalidatePublic } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
-import { requireStaff } from '@/lib/auth'
+import { ownCompany, requireStaff } from '@/lib/auth'
 import { isEmailAddress, isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { confirmPartnerAccount } from '@/lib/partner-confirm'
@@ -69,6 +69,8 @@ export async function setSupplierStatusAction(form: FormData): Promise<void> {
   const id = str(form, 'id')
   const to = str(form, 'to')
   if (!isUuid(id) || (to !== 'active' && to !== 'suspended')) redirect(withFlash(base, 'err', 'not_found'))
+  // شركتو هو (الحساب الواحد، 26/11/2026): واحد آخر من الفريق يقرّر فيها
+  if (ownCompany(actor, id)) redirect(withFlash(`${base}/${id}`, 'err', 'own_company'))
 
   const { data: before } = await sb().from('suppliers').select('id, status').eq('id', id).maybeSingle()
   if (!before) redirect(withFlash(base, 'err', 'not_found'))
@@ -94,6 +96,8 @@ export async function verifySupplierAction(form: FormData): Promise<void> {
   const base = `/${locale}/admin/fournisseurs`
   const id = str(form, 'id')
   if (!isUuid(id)) redirect(withFlash(base, 'err', 'not_found'))
+  // شركتو هو (الحساب الواحد، 26/11/2026): واحد آخر من الفريق يقرّر فيها
+  if (ownCompany(actor, id)) redirect(withFlash(`${base}/${id}`, 'err', 'own_company'))
 
   const { error } = await sb()
     .from('suppliers')

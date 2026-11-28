@@ -56,7 +56,7 @@ export default async function OffersPage({ params }: { params: Promise<{ locale:
 
   const interest = (id: string): string => {
     const deposit = `/${locale}/citoyen/demandes/nouvelle?offre=${id}`
-    if (session?.kind === 'citizen') return deposit
+    if (session?.citizenId) return deposit
     return `/${locale}/citoyen/inscription?next=${encodeURIComponent(deposit)}`
   }
 
@@ -74,7 +74,7 @@ export default async function OffersPage({ params }: { params: Promise<{ locale:
               <Link href={`/${locale}/commencer`} className={btnPrimary}>
                 {t.journey.title}
               </Link>
-              <Link href={session?.kind === 'citizen' ? `/${locale}/citoyen/demandes/nouvelle` : `/${locale}/citoyen/inscription`} className={btnGhost}>
+              <Link href={session?.citizenId ? `/${locale}/citoyen/demandes/nouvelle` : `/${locale}/citoyen/inscription`} className={btnGhost}>
                 {t.site.heroSecond}
               </Link>
             </div>
@@ -131,7 +131,7 @@ export default async function OffersPage({ params }: { params: Promise<{ locale:
                       )}
                     </p>
                     <div className="mt-auto pt-4">
-                      {session && session.kind !== 'citizen' ? null : (
+                      {session && !session.citizenId ? null : (
                         <Link href={interest(o.id)} className={`${btnPrimary} w-full`}>
                           {t.offers.interested}
                         </Link>

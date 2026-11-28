@@ -3,7 +3,7 @@
 import { revalidatePath } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
-import { requireStaff, requireSupplier } from '@/lib/auth'
+import { ownCompany, requireStaff, requireSupplier } from '@/lib/auth'
 import { titleFromFilename } from '@/lib/files'
 import { isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
@@ -40,6 +40,8 @@ export async function createMissionAction(form: FormData): Promise<void> {
   if (wanted && (!isIsoDate(wanted) || wanted < tunisToday())) redirect(withFlash(back, 'err', 'mission_date'))
   // معماري ولّا معماري داخلي، حسابو مقبول: موش أيّ شريك
   if (!(await getArchitects()).some((a) => a.id === supplierId)) redirect(withFlash(back, 'err', 'mission_architect'))
+  // شركتو هو (الحساب الواحد، 26/11/2026): واحد آخر من الفريق يقرّر فيها
+  if (ownCompany(actor, supplierId)) redirect(withFlash(back, 'err', 'own_company'))
   const { data: project } = await sb().from('projects').select('id').eq('id', projectId).maybeSingle()
   if (!project) redirect(withFlash(back, 'err', 'not_found'))
 
@@ -86,6 +88,8 @@ export async function decideMissionAction(form: FormData): Promise<void> {
   if (!['accept', 'refuse', 'close', 'return', 'cancel'].includes(step)) redirect(withFlash(TEAM(locale), 'err', 'generic'))
   const mission = await teamMission(locale, str(form, 'ref'), step)
   const page = TEAM(locale, mission.ref)
+  // شركتو هو (الحساب الواحد، 26/11/2026): واحد آخر من الفريق يقرّر فيها
+  if (ownCompany(actor, mission.supplier_id)) redirect(withFlash(page, 'err', 'own_company'))
   const note = opt(form, 'note')?.slice(0, 1000) ?? null
   // الرفض والترجيع والإلغاء بسبب يقراه المعماري
   if ((step === 'refuse' || step === 'return' || step === 'cancel') && !note) redirect(withFlash(page, 'err', 'mission_note'))

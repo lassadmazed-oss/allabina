@@ -3,7 +3,7 @@
 import { revalidatePublic } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
-import { requireStaff, requireSupplier } from '@/lib/auth'
+import { ownCompany, requireStaff, requireSupplier } from '@/lib/auth'
 import { getMyArticle } from '@/lib/choice-queries'
 import { MAX_ARTICLE_PHOTOS, articleAllowance } from '@/lib/choices'
 import { parseDecimal } from '@/lib/format'
@@ -171,6 +171,8 @@ export async function decideArticleAction(form: FormData): Promise<void> {
   const { data: article } = await sb().from('partner_articles').select('id, ref, status, supplier_id').eq('id', id).maybeSingle()
   if (!article) redirect(withFlash(page, 'err', 'not_found'))
   if (article.status !== 'pending') redirect(withFlash(page, 'err', 'article_decided'))
+  // شركتو هو (الحساب الواحد، 26/11/2026): واحد آخر من الفريق يقرّر فيها
+  if (ownCompany(actor, article.supplier_id as string | null)) redirect(withFlash(page, 'err', 'own_company'))
 
   const { error } = await sb()
     .from('partner_articles')

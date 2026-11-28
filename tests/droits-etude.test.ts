@@ -150,7 +150,7 @@ describe('الصفحات: كلّ نموذج يظهر لمن يحمل علامت�
     expect(page).toContain("const canPlanPayments = (has('projects.contract') || has('budgets.instalments')) && status !== 'archived'")
     expect(page).toContain("{has('projects.status') && (\n          <form action={setProjectStatusAction}")
     expect(page).toContain("canManage={has('projects.phases')} />")
-    expect(page).toContain("{has('estimates.prepare') && status !== 'archived' && (\n            <form action={createEstimateAction}")
+    expect(page).toContain("{has('estimates.prepare') && status !== 'archived' && (\n              <form action={createEstimateAction}")
     expect(page).toContain("canManage={has('estimates.metre') && status !== 'archived'}")
   })
 

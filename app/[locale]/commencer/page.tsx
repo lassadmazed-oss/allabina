@@ -68,7 +68,7 @@ export default async function StartPage({
   if (budget !== null) carry.set('budget', String(budget))
   if (plan) carry.set('plan', plan)
   const target = `/${locale}/citoyen/demandes/nouvelle?${carry.toString()}`
-  const citizen = session?.kind === 'citizen'
+  const citizen = !!session?.citizenId
   const sendHref = citizen ? target : `/${locale}/citoyen/inscription?next=${encodeURIComponent(target)}`
   const loginHref = `/${locale}/connexion?next=${encodeURIComponent(target)}`
   // «بدّل»: نفس المعطيات في نموذج الخطوة 2 (travaux ← type)
