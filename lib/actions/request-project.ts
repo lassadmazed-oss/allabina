@@ -40,7 +40,7 @@ export async function projectFromRequestAction(form: FormData): Promise<void> {
   ])
   if (!request) redirect(withFlash(`/${locale}/admin/demandes`, 'err', 'not_found'))
   // مربوط من قبل: نمشيو لميتري مشروعه، ما نعملوش مشروع ثاني
-  if (request.project_id) redirect(`/${locale}/admin/projets/${request.project_id}#metres`)
+  if (request.project_id) redirect(`/${locale}/admin/projets/${request.project_id}?tab=etude#metres`)
 
   const t = getDict(locale)
   const client = request.citizens as unknown as { full_name: string; phone: string | null } | null
@@ -133,5 +133,5 @@ export async function projectFromRequestAction(form: FormData): Promise<void> {
   }
 
   await audit(actor, 'project.create', 'project', project.id, { after: { ref: project.ref, from_request: request.ref, plans: copied } })
-  redirect(withFlash(`/${locale}/admin/projets/${project.id}`, 'ok', copied > 0 ? 'project_from_request' : 'project_from_request_no_plan') + '#metres')
+  redirect(withFlash(`/${locale}/admin/projets/${project.id}?tab=etude#metres`, 'ok', copied > 0 ? 'project_from_request' : 'project_from_request_no_plan'))
 }

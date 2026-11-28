@@ -85,6 +85,8 @@ export default async function AdminLayout({
   const g = t.nav.groups
   const fieldOnly = has('sites.work') && !has('catalog.read')
   const items: NavItem[] = fieldOnly || session.mustChangePassword ? [] : [{ href: base, label: t.nav.dashboard, icon: 'grid', short: t.app.short.dashboard }]
+  // ملفّ المشروع الواحد (26/11/2026): «في القائمة، اعمل مدخل «المشاريع»» — الباب الأوّل بعد اللوحة، كلّ مشروع ملفّ واحد
+  if (has('projects.read')) items.push({ href: `${base}/projets`, label: t.nav.projects, icon: 'building' })
 
   // ── الحرفاء: من المطلب للجواب على العرض ──
   if (has('citizens.read') && stages) {
@@ -106,7 +108,6 @@ export default async function AdminLayout({
   if (has('rates.simulator') || has('rates.publish')) items.push({ href: `${base}/simulateur`, label: t.nav.simulatorAdmin, icon: 'calc', group: g.study })
 
   // ── الإنجاز ──
-  if (has('projects.read')) items.push({ href: `${base}/projets`, label: t.nav.projects, icon: 'building', group: g.works })
   if (has('sites.work')) {
     items.push({ href: `${base}/chantiers`, label: t.nav.sites, badge: reports || undefined, icon: 'helmet', group: fieldOnly ? undefined : g.works })
   }

@@ -30,7 +30,7 @@ export default async function MetresCard({
   const m = t.metres
   const [metres, docs] = await Promise.all([getProjectMetres(projectId), getProjectDocuments({ project_id: projectId })])
   const plans = docs.filter((d) => d.kind === 'plan')
-  const back = `/${locale}/admin/projets/${projectId}#metres`
+  const back = `/${locale}/admin/projets/${projectId}?tab=etude#metres`
 
   return (
     <section id="metres" className="mt-5 scroll-mt-4">

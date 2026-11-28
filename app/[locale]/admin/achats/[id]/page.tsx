@@ -176,7 +176,7 @@ export default async function PurchaseRequestPage({
         title={`${t.purchases.request} ${ltr(request.ref)}`}
         lede={request.reason}
         action={
-          <Link href={`/${locale}/admin/projets/${project.id}`} className={btnGhost}>
+          <Link href={`/${locale}/admin/projets/${project.id}?tab=chantier#achats`} className={btnGhost}>
             {project.name}
           </Link>
         }

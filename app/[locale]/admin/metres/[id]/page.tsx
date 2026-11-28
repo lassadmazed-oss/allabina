@@ -81,7 +81,7 @@ export default async function MetrePage({
       />
       <p className="-mt-3 mb-4 text-sm">
         {m.project}{' '}
-        <Link href={`/${locale}/admin/projets/${project.id}#metres`} className="font-semibold text-brand underline-offset-4 hover:underline">
+        <Link href={`/${locale}/admin/projets/${project.id}?tab=etude#metres`} className="font-semibold text-brand underline-offset-4 hover:underline">
           {project.name}
         </Link>{' '}
         <span className="num text-xs text-muted">{ltr(project.ref)}</span>

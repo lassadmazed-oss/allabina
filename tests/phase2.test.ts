@@ -313,7 +313,7 @@ describe('صلاحيات المرحلة 2', () => {
     expect(ROLE_MATRIX.agent_commercial).toContain('projects.read')
     expect(ROLE_MATRIX.agent_commercial).not.toContain('estimates.read')
     const page = readFileSync('app/[locale]/admin/projets/[id]/page.tsx', 'utf8')
-    expect(page).toMatch(/canSeeEstimates\s*\?\s*sb\(\)/)
+    expect(page).toMatch(/canSeeEstimates\s*\?\s*(await )?sb\(\)/)
   })
 
   it('المزوّد لا يصل للمشاريع ولا للديفيات (§10.3)', () => {

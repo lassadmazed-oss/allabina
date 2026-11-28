@@ -53,7 +53,7 @@ describe('وين وصل المطلب', () => {
 describe('الضغطة والبطاقة', () => {
   it('المطلب المربوط يمشي للميتري؛ ضغطتين في نفس الوقت ما يعملوش زوز مشاريع؛ البلان يتنسخ', () => {
     const action = read('lib/actions/request-project.ts')
-    expect(action).toContain("if (request.project_id) redirect(`/${locale}/admin/projets/${request.project_id}#metres`)")
+    expect(action).toContain("if (request.project_id) redirect(`/${locale}/admin/projets/${request.project_id}?tab=etude#metres`)")
     expect(action).toContain(".is('project_id', null)")
     expect(action).toContain("await sb().from('projects').delete().eq('id', project.id)")
     expect(action).toContain(".eq('kind', 'plan')")

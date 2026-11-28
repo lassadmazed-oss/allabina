@@ -18,9 +18,15 @@ export const isEmailAddress = (v: string): boolean => v.length <= EMAIL_MAX && E
 export const isUuid = (v: string): boolean =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
 
-/** الصفحة تُعاد برسالة: ?ok=saved أو ?err=name_required */
+/**
+ * الصفحة تُعاد برسالة: ?ok=saved أو ?err=name_required. كي يكون في المسار علامة (#metres)، الرسالة
+ * تتكتب قبلها (26/11/2026: «/…#documents?ok=…» كانت تضيع في العلامة وما تبانش).
+ */
 export function withFlash(path: string, kind: 'ok' | 'err', code: string): string {
-  return `${path}${path.includes('?') ? '&' : '?'}${kind}=${encodeURIComponent(code)}`
+  const at = path.indexOf('#')
+  const page = at < 0 ? path : path.slice(0, at)
+  const hash = at < 0 ? '' : path.slice(at)
+  return `${page}${page.includes('?') ? '&' : '?'}${kind}=${encodeURIComponent(code)}${hash}`
 }
 
 /**
