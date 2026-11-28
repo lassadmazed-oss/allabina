@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import Icon, { type IconName } from '@/components/Icon'
+import LangLink from '@/components/LangLink'
 
 /** `icon` و`short`: للشريط السفلي على الهاتف (components/Shell.tsx) — الأيقونة، وتسمية تدخل في خانة ضيّقة */
 export type NavItem = { href: string; label: string; badge?: number; icon?: IconName; short?: string; group?: string }
@@ -54,14 +55,14 @@ export default function NavLinks({ items }: { items: NavItem[] }) {
   )
 }
 
-/** نفس الصفحة باللغة الأخرى */
+/** نفس الصفحة باللغة الأخرى، بنفس الاختيارات (28/11/2026) */
 export function LangSwitch({ locale, label }: { locale: string; label: string }) {
   const pathname = usePathname()
   const other = locale === 'ar' ? 'fr' : 'ar'
   const href = pathname.replace(/^\/(ar|fr)(?=\/|$)/, `/${other}`)
   return (
-    <Link href={href} className="text-xs font-medium text-white/70 underline-offset-4 hover:text-white hover:underline">
+    <LangLink href={href} other={other} className="text-xs font-medium text-white/70 underline-offset-4 hover:text-white hover:underline">
       {label}
-    </Link>
+    </LangLink>
   )
 }

@@ -4,6 +4,7 @@ import BackArrow from '@/components/BackArrow'
 import BannerStrip from '@/components/BannerStrip'
 import { BrandMark } from '@/components/Brand'
 import Icon, { type IconName } from '@/components/Icon'
+import LangLink from '@/components/LangLink'
 import { logoutAction } from '@/lib/actions/auth'
 import { BANNER_STRIP_VISIBLE } from '@/lib/ads'
 import { homeOf, type Session } from '@/lib/auth'
@@ -113,9 +114,9 @@ export default async function PublicHeader({
                 <span className="num">{formatNumber(basket)}</span>
               </Link>
             )}
-            <Link href={`/${other}${path}`} lang={other} className="grid min-h-11 min-w-11 place-items-center rounded-full px-2 text-xs font-bold text-muted hover:bg-surface-2 hover:text-brand">
+            <LangLink href={`/${other}${path}`} other={other} className="grid min-h-11 min-w-11 place-items-center rounded-full px-2 text-xs font-bold text-muted hover:bg-surface-2 hover:text-brand">
               {a.langShort}
-            </Link>
+            </LangLink>
             <SheetButton target={PUBLIC_MENU} label={a.menu} className={barButton}>
               <Icon name="menu" />
             </SheetButton>
@@ -157,9 +158,9 @@ export default async function PublicHeader({
             <Link href={to('/presentation')} className={link}>
               {t.site.about}
             </Link>
-            <Link href={`/${other}${path}`} className="text-sm font-medium text-muted hover:text-brand">
+            <LangLink href={`/${other}${path}`} other={other} className="text-sm font-medium text-muted hover:text-brand">
               {t.common.otherLang}
-            </Link>
+            </LangLink>
             {basket !== null && (
               <Link href={to(basketHref)} className="inline-flex items-center gap-1.5 rounded-full border border-gold bg-gold-soft px-3 py-1 text-sm font-bold text-brand-deep">
                 {t.nav.basket} <span className="num">{formatNumber(basket)}</span>
@@ -247,10 +248,10 @@ export default async function PublicHeader({
           </section>
         ))}
 
-        <Link href={`/${other}${path}`} lang={other} className="mt-5 flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line text-sm font-semibold text-ink-soft">
+        <LangLink href={`/${other}${path}`} other={other} className="mt-5 flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line text-sm font-semibold text-ink-soft">
           <Icon name="globe" className="size-5" />
           {t.common.otherLang}
-        </Link>
+        </LangLink>
       </Sheet>
 
       <TabBar tabs={tabs} label={a.tabs} />

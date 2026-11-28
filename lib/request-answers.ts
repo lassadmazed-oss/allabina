@@ -63,6 +63,21 @@ export const answerColumns = (answers: PlanAnswers) => ({
 /** البلان المرفوع: وثيقة «بلان» في مطلبه، كما يرفعها من صفحة المطلب */
 export async function attachPlan(requestId: string, plan: PlanAnswers['plan'], userId: string): Promise<void> {
   if (!plan) return
+  // المطلب تبعث مرّتين (الضغطة الثانية ترجّع نفس المطلب، 20270204090000): البلان الأوّل يكفي، والنسخة الثانية تتفسخ
+  const since = new Date(Date.now() - 2 * 60 * 1000).toISOString()
+  const { data: same } = await sb()
+    .from('application_documents')
+    .select('id')
+    .eq('request_id', requestId)
+    .eq('kind', 'plan')
+    .eq('title', plan.title)
+    .eq('size_bytes', plan.size)
+    .gte('created_at', since)
+    .limit(1)
+  if (same && same.length > 0) {
+    await removeStored('citizen', plan.path)
+    return
+  }
   const { error } = await sb()
     .from('application_documents')
     .insert({ request_id: requestId, kind: 'plan', title: plan.title, storage_path: plan.path, mime: plan.mime, size_bytes: plan.size, uploaded_by: userId })

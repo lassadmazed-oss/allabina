@@ -8,6 +8,7 @@ import { getCatalogue, getCatalogueArticle, getChoiceCategories, getPartnerMeta 
 import { getConstructionMethods, getMethodDetail } from '@/lib/construction-queries'
 import { getDesignCounts, getPublishedModel, getPublishedModels, getPublishedModelsOf } from '@/lib/model-queries'
 import { getBanners, getDirectory, getVisibleByIds, getVisiblePartner } from '@/lib/partner-queries'
+import { getLots } from '@/lib/estimates'
 import { getGovernorates } from '@/lib/queries'
 import { getPublishedStories, getPublishedStory, getStoriesByMethod, getStoryMedia } from '@/lib/site-queries'
 
@@ -33,6 +34,10 @@ const kept = <A extends unknown[], R>(key: string, read: (...args: A) => Promise
   cache(unstable_cache(read, ['public', key], KEEP))
 
 export const publicGovernorates = kept('governorates', () => getGovernorates())
+// «شنوّة داخل في نصف جاهز» تحت نتيجة الدار (التقرير الخارجي، 28/11/2026): اللوطات المفتوحة ومرحلتها، كيما في /admin/lots
+export const publicStageLots = kept('stage-lots', async () =>
+  (await getLots()).filter((l) => l.is_active).map((l) => ({ code: l.code, name_ar: l.name_ar, name_fr: l.name_fr, stage_part: l.stage_part }))
+)
 export const publicModels = kept('models', () => getPublishedModels())
 export const publicStories = kept('stories', (limit: number) => getPublishedStories(limit))
 export const publicMethods = kept('methods', () => getConstructionMethods(true))
