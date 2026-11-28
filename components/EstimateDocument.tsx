@@ -152,6 +152,29 @@ export default function EstimateDocument({
                 {lotItems.map((item, itemIndex) => {
                   const parts = itemSaleTotals(item, version)
                   const sellRate = (price: number | null) => saleUnit(price, version.margin_rate)
+                  // بوردرو (سيف، 28/11/2026: «الدوفي هو اعتباره بوردرو … كلّ حاجة قدّاش من مترو»): البند البسيط
+                  // — كمّية شغل بسوم اليد و/ولّا سوم السلعة، بلا موادّ ولا معدّات ولا نقل — سطر واحد: الكمّية،
+                  // سوم الوحدة (اليد + السلعة) والمبلغ. البند اللي فيه موادّ (اختيارات الحريف) يقعد مفصّل.
+                  const bordereau =
+                    item.labor_quantity !== null && item.materials.length === 0 && item.equipment_quantity === null && !(item.transport_cost > 0)
+                  if (bordereau) {
+                    const unitPrice = Math.round((sellRate(item.labor_rate) + (item.supply_rate !== null && item.supply_rate !== undefined ? sellRate(item.supply_rate) : 0)) * 1000) / 1000
+                    return (
+                      <tbody key={item.id} className="avoid-break">
+                        <tr data-bordereau="">
+                          <td className={`${cell} font-semibold`}>
+                            {ltr(`${lotIndex + 1}.${itemIndex + 1}`)} {item.designation}
+                            {item.note && <span className="block text-xs font-normal text-muted">{item.note}</span>}
+                          </td>
+                          <td className={`${cell} num`}>
+                            {formatQuantity(item.labor_quantity ?? 0)} {laborUnit(item.labor_unit)}
+                          </td>
+                          {unitCells(unitPrice)}
+                          {amountCells(parts.total, true)}
+                        </tr>
+                      </tbody>
+                    )
+                  }
                   return (
                     <tbody key={item.id} className="avoid-break">
                       <tr>

@@ -44,9 +44,9 @@ describe('ورقة الديفي (الطباعة وحساب الحريف)', () =>
     expect(doc).toContain("convertTax(amount, mode, 'TTC', version.vat_rate)")
   })
 
-  it('كلّ سطر بالزوز: الموادّ، السلعة، اليد العاملة، المعدّات، النقل، والبند', () => {
-    expect(doc.split('{unitCells(').length - 1).toBe(4)
-    expect(doc.split('{amountCells(').length - 1).toBe(7)
+  it('كلّ سطر بالزوز: سطر البوردرو، الموادّ، السلعة، اليد العاملة، المعدّات، النقل، والبند', () => {
+    expect(doc.split('{unitCells(').length - 1).toBe(5)
+    expect(doc.split('{amountCells(').length - 1).toBe(8)
     // عنوان البند والنقل على أربعة أعمدة قبل المبلغين
     expect(doc.split('colSpan={4}').length - 1).toBe(2)
     expect(doc).not.toContain('colSpan={3}')
@@ -76,5 +76,37 @@ describe('العرض: الحريف يشوف المجموع بالزوز، بحر
     expect(ar.clientOffer.amountTTC).toBe('المجموع بالأداء')
     expect(fr.estimates.unitPriceHT).toBe('PU HT')
     expect(fr.clientOffer.amountTTC).toBe('Total TTC')
+  })
+})
+
+/**
+ * الديفي بوردرو — سيف، 28/11/2026: «الدوفي هو اعتباره بوردرو ومفصل فيه لي زارتيكل … كلّ حاجة قدّاش من مترو».
+ * البند البسيط سطر واحد: الكمّية، سوم الوحدة (اليد + السلعة، بالربح) والمبلغ.
+ */
+describe('ورقة الديفي في شكل بوردرو', () => {
+  const doc = read('components/EstimateDocument.tsx')
+
+  it('البند البسيط (كمّية شغل، بلا موادّ ولا معدّات ولا نقل) سطر واحد', () => {
+    expect(doc).toContain(
+      'item.labor_quantity !== null && item.materials.length === 0 && item.equipment_quantity === null && !(item.transport_cost > 0)'
+    )
+    expect(doc).toContain('<tr data-bordereau="">')
+    expect(doc).toContain('{formatQuantity(item.labor_quantity ?? 0)} {laborUnit(item.labor_unit)}')
+  })
+
+  it('سوم الوحدة = سوم اليد + سوم السلعة بالربح، والمبلغ هو مجموع البند', () => {
+    expect(doc).toContain('sellRate(item.labor_rate) + (item.supply_rate !== null && item.supply_rate !== undefined ? sellRate(item.supply_rate) : 0)')
+    expect(doc).toContain('{unitCells(unitPrice)}')
+    expect(doc).toContain('{amountCells(parts.total, true)}')
+  })
+
+  it('مثال: 15,81 م³ × (128,250 + 485,960) = 9 710,661 (المحرّك) و9 710,660 (سوم × كمّية): ملّيم', () => {
+    const item = {
+      work_category_id: 'lot', labor_quantity: 15.81, labor_rate: 128.25, supply_rate: 485.96,
+      equipment_quantity: null, equipment_rate: null, transport_cost: 0, materials: [],
+    }
+    const totals = versionTotals([item] as never, { tax_mode: 'HT', vat_rate: 19, indirect_rate: 0, reserve_rate: 0, margin_rate: 0, choice_margin_rate: 0 } as never)
+    expect(totals.ht).toBe(9710.661)
+    expect(Math.round(15.81 * (128.25 + 485.96) * 1000) / 1000).toBe(9710.66)
   })
 })
