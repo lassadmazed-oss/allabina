@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { uploadSitePhotosAction } from '@/lib/actions/sites'
-import { MAX_BATCH_BYTES, shrink } from '@/lib/photo-shrink'
+import { shrinkBatch } from '@/lib/photo-shrink'
 
 /**
  * صور الحضيرة من الهاتف.
@@ -46,22 +46,28 @@ export default function SitePhotoInput({
     for (let i = 0; i < files.length; i += perUpload) {
       setBusy(labels.preparing)
       const batch = files.slice(i, i + perUpload)
-      let small = await Promise.all(batch.map((f) => shrink(f, 1600, 0.8)))
-      if (small.reduce((sum, f) => sum + f.size, 0) > MAX_BATCH_BYTES) small = await Promise.all(batch.map((f) => shrink(f, 1280, 0.65)))
-
-      const form = new FormData()
-      form.set('locale', locale)
-      form.set('project_id', projectId)
-      form.set('date', date)
-      form.set('caption', caption)
-      for (const f of small) form.append('photos', f)
-      setBusy(labels.sending)
-      const result = await uploadSitePhotosAction(form).catch(() => ({ ok: false, error: 'generic' }))
-      if (!result.ok) {
+      const parts = await shrinkBatch(batch)
+      if (!parts) {
         setBusy('')
-        setError(errors[result.error ?? 'generic'] ?? errors.generic)
-        router.refresh()
+        setError(errors.file_too_big ?? errors.generic)
         return
+      }
+
+      for (const part of parts) {
+        const form = new FormData()
+        form.set('locale', locale)
+        form.set('project_id', projectId)
+        form.set('date', date)
+        form.set('caption', caption)
+        for (const f of part) form.append('photos', f)
+        setBusy(labels.sending)
+        const result = await uploadSitePhotosAction(form).catch(() => ({ ok: false, error: 'generic' }))
+        if (!result.ok) {
+          setBusy('')
+          setError(errors[result.error ?? 'generic'] ?? errors.generic)
+          router.refresh()
+          return
+        }
       }
     }
     setFiles([])
@@ -82,6 +88,7 @@ export default function SitePhotoInput({
         <input
           id="site-photos"
           type="file"
+          data-own-size=""
           accept="image/*"
           multiple
           className="sr-only"

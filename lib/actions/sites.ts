@@ -386,6 +386,13 @@ async function costsGate(session: Session, locale: Locale, projectId: string, da
   return { access, report, page }
 }
 
+/**
+ * «كمّل» في خطوة الخدّامة والمصاريف (28/11/2026، صاحب المشروع من الهاتف: «زدناها مصاريف أخرى ما خذاهمش»): كان رابط
+ * يعدّي للخطوة الجاية ويخلّي اللي مكتوب في النموذج. توّا هو زرّ في نفس النموذج: النموذج فارغ ← يعدّي برك؛ فيه حاجة ←
+ * تتسجّل ومن بعد يعدّي، والرسالة فوق الخطوة الجاية. غلطة ← يقعد في خطوتو بالرسالة.
+ */
+const thenNext = (form: FormData): boolean => str(form, 'then') === 'next'
+
 const amountOf = (raw: string): number | null => {
   if (raw === '') return 0
   const n = parseDecimal(raw)
@@ -402,9 +409,11 @@ export async function addReportWorkerAction(form: FormData): Promise<void> {
   const session = await requireStaff(locale, 'sites.work')
   const projectId = str(form, 'project_id')
   const date = str(form, 'date')
-  const { report, page } = await costsGate(session, locale, projectId, date, 'equipe')
+  const { access, report, page } = await costsGate(session, locale, projectId, date, 'equipe')
+  const next = reportPage(locale, projectId, date, nextStep('equipe', access))
 
   const name = cleanWorkerName(str(form, 'worker_name'))
+  if (thenNext(form) && name === '') redirect(next)
   if (name.length < 2) redirect(withFlash(page, 'err', 'worker_name'))
   const [choices, known, todays] = await Promise.all([getLaborChoices(), getSiteWorkers(projectId), getCosts([report.id])])
   if (todays.some((c) => c.kind === 'labor' && c.payee && workerKey(c.payee) === workerKey(name))) redirect(withFlash(page, 'err', 'worker_twice'))
@@ -434,7 +443,7 @@ export async function addReportWorkerAction(form: FormData): Promise<void> {
   })
   if (error) redirect(withFlash(page, 'err', 'generic'))
   revalidatePath(reportPage(locale, projectId, date))
-  redirect(withFlash(page, 'ok', 'worker_added'))
+  redirect(withFlash(thenNext(form) ? next : page, 'ok', 'worker_added'))
 }
 
 /** «كيما آخر نهار»: خدّامة آخر تقرير يُنسخون لليوم بأسمائهم واختصاصاتهم وأجورهم. من كُتب اليوم لا يتكرّر. */
@@ -482,11 +491,14 @@ export async function addReportCostAction(form: FormData): Promise<void> {
   const session = await requireStaff(locale, 'sites.work')
   const projectId = str(form, 'project_id')
   const date = str(form, 'date')
-  const { report, page } = await costsGate(session, locale, projectId, date, 'frais')
+  const { access, report, page } = await costsGate(session, locale, projectId, date, 'frais')
+  const next = reportPage(locale, projectId, date, nextStep('frais', access))
 
   const kind = str(form, 'kind')
   const label = str(form, 'label')
-  const amount = parseDecimal(str(form, 'amount'))
+  const amountRaw = str(form, 'amount')
+  if (thenNext(form) && label === '' && amountRaw === '' && str(form, 'payee') === '') redirect(next)
+  const amount = parseDecimal(amountRaw)
   // «يطلب نقلة وتسجيل مصروف»: لمن دُفع — الناقل، الدكّان. اختياري، ويدخل الدفتر مع المصروف.
   const payee = cleanWorkerName(str(form, 'payee'))
   if (payee.length === 1) redirect(withFlash(page, 'err', 'payee_short'))
@@ -507,7 +519,7 @@ export async function addReportCostAction(form: FormData): Promise<void> {
   })
   if (error) redirect(withFlash(page, 'err', 'generic'))
   revalidatePath(reportPage(locale, projectId, date))
-  redirect(withFlash(page, 'ok', 'cost_added'))
+  redirect(withFlash(thenNext(form) ? next : page, 'ok', 'cost_added'))
 }
 
 export async function removeReportCostAction(form: FormData): Promise<void> {

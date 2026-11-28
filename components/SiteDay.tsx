@@ -151,9 +151,16 @@ export function WorkersStep({
       )}
 
       <div className="mt-4">
-        <Link href={nextHref} className={`${btnPrimary} ${big}`}>
-          {c.next}
-        </Link>
+        {/* «كمّل» يسجّل الخدّام المكتوب في النموذج قبل ما يعدّي (28/11/2026): فارغ ← يعدّي برك */}
+        {draft ? (
+          <button id="crew-next" type="submit" form="worker-form" name="then" value="next" formNoValidate className={`${btnPrimary} ${big}`}>
+            {c.next}
+          </button>
+        ) : (
+          <Link href={nextHref} className={`${btnPrimary} ${big}`}>
+            {c.next}
+          </Link>
+        )}
       </div>
     </Card>
   )
