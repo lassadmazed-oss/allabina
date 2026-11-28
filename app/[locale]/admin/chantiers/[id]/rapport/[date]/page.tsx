@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import DayEntryFields from '@/components/DayEntryFields'
 import SitePhotoInput from '@/components/SitePhotoInput'
+import StepTop from '@/components/StepTop'
 import { MediaTile, ReportStatusPill, costLabel, dayLabel } from '@/components/site'
 import { TransportCostsBox, WorkersStep } from '@/components/SiteDay'
 import { Banner, Card, Empty, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
@@ -134,6 +135,7 @@ export default async function SiteReportPage({
         }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
+      <StepTop step={step} />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <ReportStatusPill status={report ? status : null} t={t} />
@@ -283,7 +285,7 @@ export default async function SiteReportPage({
           )}
 
           {draft && (
-            <form action={addReportCostAction} className="mt-4 grid gap-3 rounded-lg bg-canvas p-3">
+            <form action={addReportCostAction} id="cost-form" className="mt-4 grid gap-3 rounded-lg bg-canvas p-3">
               {hidden}
               <fieldset>
                 <legend className="sr-only">{t.expenses.kind}</legend>
@@ -300,7 +302,7 @@ export default async function SiteReportPage({
               </fieldset>
               {/* «يطلب نقلة وتسجيل مصروف»: لمن دُفع — الناقل، الدكّان. يدخل الدفتر مع المصروف. */}
               <Field label={t.chantier.payee} optional={t.common.optional} hint={t.chantier.payeeHint}>
-                <input id="cost-payee" name="payee" maxLength={80} list="cost-payees" autoComplete="off" className={`${inputCls} min-h-11`} />
+                <input id="cost-payee" name="payee" minLength={2} maxLength={80} list="cost-payees" autoComplete="off" className={`${inputCls} min-h-11`} />
                 <datalist id="cost-payees">
                   {hints.payees.map((payee) => (
                     <option key={payee} value={payee} />
@@ -317,7 +319,8 @@ export default async function SiteReportPage({
                   </datalist>
                 </Field>
                 <Field label={t.chantier.costAmount}>
-                  <input id="cost-amount" name="amount" required inputMode="decimal" dir="ltr" className={`${inputCls} num min-h-11`} />
+                  {/* مبلغ ما يتفهمش يتوقّف في الهاتف قبل ما يتبعث: اللي مكتوب ما يتمسحش (28/11/2026) */}
+                  <input id="cost-amount" name="amount" required inputMode="decimal" dir="ltr" pattern="[0-9٠-٩۰-۹٫.,\s]+" title={t.err.amount_invalid} className={`${inputCls} num min-h-11`} />
                 </Field>
                 <button type="submit" className={`${btnGhost} min-h-11`}>
                   {t.chantier.addCost}
@@ -327,9 +330,16 @@ export default async function SiteReportPage({
           )}
 
           <div className="mt-4">
-            <Link href={stepHref('photos')} className={`${btnPrimary} ${big}`}>
-              {t.chantier.next}
-            </Link>
+            {/* «كمّل» يسجّل اللي مكتوب في النموذج قبل ما يعدّي (28/11/2026): فارغ ← يعدّي برك */}
+            {draft ? (
+              <button id="cost-next" type="submit" form="cost-form" name="then" value="next" formNoValidate className={`${btnPrimary} ${big}`}>
+                {t.chantier.next}
+              </button>
+            ) : (
+              <Link href={stepHref('photos')} className={`${btnPrimary} ${big}`}>
+                {t.chantier.next}
+              </Link>
+            )}
           </div>
         </Card>
       )}

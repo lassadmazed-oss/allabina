@@ -82,7 +82,7 @@ describe('الخدّامة بأسمائهم: يُكتب الاسم مرّة، ث
 
   it('«يطلب نقلة وتسجيل مصروف»: لمن دُفع على المصروف الآخر، واقتراح ما كُتب من قبل', () => {
     expect(body(ACTIONS, 'addReportCostAction')).toContain('payee: payee || null,')
-    expect(REPORT).toContain('name="payee" maxLength={80} list="cost-payees"')
+    expect(REPORT).toContain('name="payee" minLength={2} maxLength={80} list="cost-payees"')
     expect(REPORT).toContain('name="label" required minLength={2} maxLength={160} list="cost-labels"')
   })
 })
