@@ -99,9 +99,9 @@ describe('2. الحساب يرجع لصاحب الرقم', () => {
   it('يتقالو إنّو الإيميل تنحّى، بالعربي والفرنسي', () => {
     expect(ACTIONS).toContain("login.emailRemoved ? 'welcome_email_removed'")
     for (const dict of [ar, fr]) expect((dict.msg as Record<string, string>).welcome_email_removed).toBeTruthy()
-    expect(ar.msg.welcome_email_removed).toContain('«معطياتي»')
-    expect(ar.nav.myProfile).toBe('معطياتي')
-    expect(fr.msg.welcome_email_removed).toContain(fr.nav.myProfile)
+    // الإيميل بعد الكود (28/11/2026): الرسالة تبان فوق شاشة الإيميل، فيكتبو غادي من جديد
+    expect(ar.msg.welcome_email_removed).toContain('اكتبو من جديد')
+    expect(fr.msg.welcome_email_removed).toContain('saisissez-le à nouveau')
   })
 
   it('والكود محلول: ما يتفتحش حساب بكلمة سرّ — لا من الصفحة، لا من طلب مباشر', () => {

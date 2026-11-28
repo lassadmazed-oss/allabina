@@ -102,3 +102,12 @@ export const isCodeRefusal = (v: unknown): v is CodeRefusal => typeof v === 'str
  */
 export const clientDoor = (locale: string, next: string, withCode: boolean): string =>
   `/${locale}/citoyen/${withCode ? 'entrer' : 'inscription'}${next ? `?next=${encodeURIComponent(next)}` : ''}`
+
+/**
+ * شاشة الإيميل بعد الكود (صاحب المشروع، 28/11/2026: «المعاملة معاه الكلّ … برميل»): الوجهة تمشي معها،
+ * و`saved` يحلّ النتيجة (الإيميل اللي تسجّل) فوق.
+ */
+export const emailStep = (locale: string, next: string, saved = false): string => {
+  const query = [saved ? 'etape=ok' : '', next ? `next=${encodeURIComponent(next)}` : ''].filter(Boolean).join('&')
+  return `/${locale}/citoyen/entrer/email${query ? `?${query}` : ''}`
+}

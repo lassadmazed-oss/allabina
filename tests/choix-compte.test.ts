@@ -113,7 +113,7 @@ describe('الباب يعرض ما اختاره، وبعد الكود يُقال
   it('بعد الكود: ما اختاره يدخل مشروعه، والرسالة تقولها', () => {
     const verify = ACTIONS.slice(ACTIONS.indexOf('export async function verifyPhoneCodeAction('), ACTIONS.indexOf('function flashed('))
     expect(verify).toContain('const adopted = await adoptVisitorBasket(login.citizenId)')
-    expect(verify).toContain("adopted > 0 ? 'welcome_choices' : 'welcome'))")
+    expect(verify).toContain("adopted > 0 ? 'welcome_choices' : 'welcome'")
   })
 
   it('صفحة القطعة تقول للزائر قبل ما يضغط', () => {

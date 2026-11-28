@@ -3,7 +3,7 @@
 import { revalidatePath } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
-import { requireStaff } from '@/lib/auth'
+import { requireCitizen, requireStaff } from '@/lib/auth'
 import { adoptVisitorBasket } from '@/lib/board-draft'
 import { normalizePhone } from '@/lib/citizens'
 import { citizenNext, isEmailAddress, isUuid, str, withFlash } from '@/lib/form'
@@ -11,7 +11,7 @@ import { toLocale } from '@/lib/i18n'
 import { codeFlow, getPendingCode, requestCode, verifyCode } from '@/lib/phone-codes'
 import { signInByPhone } from '@/lib/phone-login'
 import { choicesFrom, runSimulation, storeSimulation } from '@/lib/simulator-data'
-import { SENDER_PATTERN, clientDoor } from '@/lib/sms'
+import { SENDER_PATTERN, clientDoor, emailStep } from '@/lib/sms'
 import { sb } from '@/lib/supabase'
 import { humanCheck } from '@/lib/turnstile'
 
@@ -83,7 +83,32 @@ export async function verifyPhoneCodeAction(form: FormData): Promise<void> {
   await keepEstimate(login.citizenId, next, locale)
 
   // أوّل مرّة يثبت فيها رقمه على حساب تفتح قبل، والإيميل المكتوب قبل تنحّى (lib/phone-login.ts): يتقالو
-  redirect(flashed(next || `/${locale}/citoyen`, login.emailRemoved ? 'welcome_email_removed' : adopted > 0 ? 'welcome_choices' : 'welcome'))
+  const welcome = login.emailRemoved ? 'welcome_email_removed' : adopted > 0 ? 'welcome_choices' : 'welcome'
+  // المعاملة الكلّ بالإيميل (صاحب المشروع، 28/11/2026): ما عندوش إيميل؟ أوّل شاشة بعد الكود تطلبو، و«من بعد» يكمّل
+  const { data: me } = await sb().from('citizens').select('email').eq('id', login.citizenId).maybeSingle()
+  if (!me?.email) redirect(withFlash(emailStep(locale, next), 'ok', welcome))
+  redirect(flashed(next || `/${locale}/citoyen`, welcome))
+}
+
+/**
+ * الإيميل بعد الكود: الحريف داخل حسابو (رقمو ثبت)، يكتب إيميلو مرّة، ويشوفو فوق في الشاشة الجاية باش
+ * يلقى الغلطة كان فمّا. الإيميل ما يمشيش في أيّ عنوان ولا في السجلّ.
+ */
+export async function saveDoorEmailAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireCitizen(locale)
+  const next = safeNext(str(form, 'next'), locale)
+  const page = emailStep(locale, next)
+  const email = str(form, 'email').toLowerCase()
+  if (!email || !isEmailAddress(email)) redirect(withFlash(page, 'err', 'email_invalid'))
+
+  const { data: before } = await sb().from('citizens').select('email').eq('id', session.citizenId).maybeSingle()
+  const { error } = await sb().from('citizens').update({ email }).eq('id', session.citizenId)
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+  await audit(session, 'citizen.email_added', 'citizen', session.citizenId, { after: { had_email: Boolean(before?.email), by: 'door' } })
+
+  revalidatePath(`/${locale}/citoyen`)
+  redirect(emailStep(locale, next, true))
 }
 
 /** الرسالة في العنوان قبل «#…»: ما يُكتب بعده لا يصل الخادم */

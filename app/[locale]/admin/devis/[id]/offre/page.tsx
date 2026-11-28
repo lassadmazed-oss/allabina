@@ -46,11 +46,11 @@ export default async function SendOfferPage({
 
   const { data: request } = await sb()
     .from('housing_requests')
-    .select('id, ref, status, project_id, citizens(full_name, phone, user_id)')
+    .select('id, ref, status, project_id, citizen_id, citizens(full_name, phone, email, user_id)')
     .eq('id', sp.demande)
     .maybeSingle()
   if (!request || request.project_id !== project.id) notFound()
-  const citizen = request.citizens as unknown as { full_name: string; phone: string; user_id: string | null }
+  const citizen = request.citizens as unknown as { full_name: string; phone: string; email: string | null; user_id: string | null }
   const open = (await getOffersByRequest(request.id)).find((x) => x.status === 'sent')
   const totals = versionTotals(items, version)
   const validated = version.status === 'validated'
@@ -114,6 +114,15 @@ export default async function SendOfferPage({
                 {citizen.full_name} <span className="num text-xs text-faint">{ltr(displayPhone(citizen.phone))}</span>
               </dd>
             </div>
+            {/* المعاملة الكلّ بالإيميل (28/11/2026): قبل ما يبعث، يشوف وين يوصل العرض */}
+            {citizen.email && (
+              <div className="col-span-2">
+                <dt className="text-xs text-muted">{o.clientEmail}</dt>
+                <dd id="offer-email" dir="ltr" className="break-all text-start font-semibold">
+                  {citizen.email}
+                </dd>
+              </div>
+            )}
             <div>
               <dt className="text-xs text-muted">{o.request}</dt>
               <dd className="num font-semibold">{ltr(request.ref)}</dd>
@@ -147,6 +156,16 @@ export default async function SendOfferPage({
           {!citizen.user_id && (
             <div className="mt-4">
               <Banner tone="warn">{o.noAccount}</Banner>
+            </div>
+          )}
+          {!citizen.email && (
+            <div id="offer-no-email" className="mt-4">
+              <Banner tone="warn">
+                {o.noEmail}{' '}
+                <Link href={`/${locale}/admin/citoyens/${request.citizen_id}`} className="font-semibold underline underline-offset-4">
+                  {o.openClient}
+                </Link>
+              </Banner>
             </div>
           )}
         </Card>

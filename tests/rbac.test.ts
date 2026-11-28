@@ -267,6 +267,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       saveSimulatorOptionsAction: "requireStaff(locale, 'rates.simulator')",
       publishSimulatorAction: "requireStaff(locale, 'rates.publish')",
       saveMyProfileAction: 'requireCitizen(locale)',
+      saveDoorEmailAction: 'requireCitizen(locale)',
       submitComplementAction: 'requireCitizen(locale)',
       changeMyPasswordAction: 'requireCitizen(locale)',
       saveSimulationAction: 'requireCitizen(locale)',

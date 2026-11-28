@@ -9,6 +9,7 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getFinishingLevels } from '@/lib/project-queries'
 import { getGovernorates } from '@/lib/queries'
 import { isStage } from '@/lib/simulator'
+import { emailStep } from '@/lib/sms'
 import { sb } from '@/lib/supabase'
 import { workLabel } from '@/lib/work-kinds'
 
@@ -78,13 +79,13 @@ export default async function CitizenHome({
         }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
-      {/* استرجاع كلمة السرّ بالإيميل (23/11/2026): من ما كتبش إيميله نذكّروه — بيه يرجّع حسابو وحدو */}
+      {/* من ما كتبش إيميله نذكّروه: الديفي والمعاملة الكلّ بالإيميل (28/11/2026)، وبيه يرجّع حسابو وحدو (23/11/2026) */}
       {me && !me.email && (
         <div id="add-email" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold-light bg-gold-soft px-4 py-3">
           <p className="min-w-0 text-sm leading-6 text-ink">
             <span className="display font-bold text-brand-deep">{t.space.addEmailTitle}:</span> {t.space.addEmailBody}
           </p>
-          <Link href={`${base}/profil`} className={`${btnPrimary} ${btnSmall}`}>
+          <Link id="add-email-open" href={emailStep(locale, base)} className={`${btnPrimary} ${btnSmall}`}>
             {t.space.addEmailCta}
           </Link>
         </div>
