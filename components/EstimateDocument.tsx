@@ -1,6 +1,6 @@
 import { BrandLogo } from '@/components/Brand'
 import { TotalsTable } from '@/components/EstimateParts'
-import { itemSaleTotals, lineAmount, lineMarginRate, orderedQuantity, saleUnit, supplyAmount, versionTotals } from '@/lib/calc'
+import { convertTax, itemSaleTotals, lineAmount, lineMarginRate, orderedQuantity, saleUnit, supplyAmount, versionTotals, type TaxMode } from '@/lib/calc'
 import type { LoadedVersion } from '@/lib/estimates'
 import { formatDate, formatMoney, formatNumber, formatQuantity, ltr } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
@@ -18,6 +18,11 @@ const head = 'border-b-2 border-brand/30 px-2 py-1.5 text-start text-xs font-sem
  *
  * `audience: 'client'` (حساب الحريف): بلا أسماء الفريق (المسؤول التقني، من حضّر ومن صادق) —
  * أسماء أعوان الشركة لا تُنشر في حساب حريف.
+ *
+ * زوز أسوام (سيف، 28/11/2026: «تعمل زوز أسوام، أسوام تو تاكس وأسوام أور تاكس … والتوتال يخرج زادا
+ * أور تاكس ويخرج تو تاكس»): كلّ سعر فردي وكلّ مبلغ بعمودين، دون أداء وبالأداء بنسبة الإصدار.
+ * يعوّض قاعدة 18/11 («ديما أورتاكس … ما نزيدوش التاكس»). الأداء على السطر مقرَّب للملّيم وحدو،
+ * والمجموع بالأداء يتحسب على المجموع (versionTotals): ينجم يفرق ملّيم على جمع السطور.
  */
 export default function EstimateDocument({
   loaded,
@@ -67,6 +72,22 @@ export default function EstimateDocument({
     return u ? (locale === 'fr' ? u.symbol : nameOf(locale, u)) : code
   }
   const laborUnit = (u: string | null) => (u ? ((t.rates.units as Record<string, string>)[u] ?? u) : '')
+  // نفس الرقم بالصيغتين: الإصدار القديم المكتوب بالأداء يتقرا منو ما دون الأداء، والعكس
+  const mode = version.tax_mode as TaxMode
+  const ht = (amount: number) => convertTax(amount, mode, 'HT', version.vat_rate)
+  const ttc = (amount: number) => convertTax(amount, mode, 'TTC', version.vat_rate)
+  const unitCells = (price: number) => (
+    <>
+      <td className={`${cell} num`}>{formatMoney(ht(price), locale)}</td>
+      <td className={`${cell} num`}>{formatMoney(ttc(price), locale)}</td>
+    </>
+  )
+  const amountCells = (amount: number, bold = false) => (
+    <>
+      <td className={`${cell} num text-end${bold ? ' font-bold' : ''}`}>{formatMoney(ht(amount), locale)}</td>
+      <td className={`${cell} num text-end${bold ? ' font-bold' : ''}`}>{formatMoney(ttc(amount), locale)}</td>
+    </>
+  )
 
   return (
     <article className="print-doc mx-auto max-w-4xl min-w-0 rounded-xl border border-line bg-white p-4 sm:p-10">
@@ -105,7 +126,16 @@ export default function EstimateDocument({
               <span>
                 {formatNumber(lotIndex + 1)}. {nameOf(locale, lot)}
               </span>
-              <span className="num">{formatMoney(totals.saleByLot[lot.id]?.total ?? 0, locale)}</span>
+              <span className="flex flex-wrap items-baseline justify-end gap-x-3 text-end">
+                <span>
+                  <span className="num">{formatMoney(ht(totals.saleByLot[lot.id]?.total ?? 0), locale)}</span>{' '}
+                  <span className="text-xs font-normal">{t.estimates.htShort}</span>
+                </span>
+                <span>
+                  <span className="num">{formatMoney(ttc(totals.saleByLot[lot.id]?.total ?? 0), locale)}</span>{' '}
+                  <span className="text-xs font-normal">{t.estimates.ttcShort}</span>
+                </span>
+              </span>
             </h3>
             <div className="table-wrap">
               <table className="w-full">
@@ -113,8 +143,10 @@ export default function EstimateDocument({
                   <tr>
                     <th className={head}>{t.estimates.designation}</th>
                     <th className={head}>{t.estimates.quantity}</th>
-                    <th className={head}>{t.estimates.unitPrice}</th>
-                    <th className={`${head} text-end`}>{t.estimates.amount}</th>
+                    <th className={head}>{t.estimates.unitPriceHT}</th>
+                    <th className={head}>{t.estimates.unitPriceTTC}</th>
+                    <th className={`${head} text-end`}>{t.estimates.amountHT}</th>
+                    <th className={`${head} text-end`}>{t.estimates.amountTTC}</th>
                   </tr>
                 </thead>
                 {lotItems.map((item, itemIndex) => {
@@ -123,11 +155,11 @@ export default function EstimateDocument({
                   return (
                     <tbody key={item.id} className="avoid-break">
                       <tr>
-                        <td className={`${cell} font-bold`} colSpan={3}>
+                        <td className={`${cell} font-bold`} colSpan={4}>
                           {ltr(`${lotIndex + 1}.${itemIndex + 1}`)} {item.designation}
                           {item.note && <span className="block text-xs font-normal text-muted">{item.note}</span>}
                         </td>
-                        <td className={`${cell} num text-end font-bold`}>{formatMoney(parts.total, locale)}</td>
+                        {amountCells(parts.total, true)}
                       </tr>
                       {item.materials.map((m) => (
                         <tr key={m.id}>
@@ -141,8 +173,8 @@ export default function EstimateDocument({
                               </span>
                             )}
                           </td>
-                          <td className={`${cell} num`}>{formatMoney(saleUnit(m.unit_price, lineMarginRate(m, version)), locale)}</td>
-                          <td className={`${cell} num text-end`}>{formatMoney(lineAmount({ ...m, unit_price: saleUnit(m.unit_price, lineMarginRate(m, version)) }), locale)}</td>
+                          {unitCells(saleUnit(m.unit_price, lineMarginRate(m, version)))}
+                          {amountCells(lineAmount({ ...m, unit_price: saleUnit(m.unit_price, lineMarginRate(m, version)) }))}
                         </tr>
                       ))}
                       {item.labor_quantity !== null && item.supply_rate !== null && (
@@ -151,8 +183,8 @@ export default function EstimateDocument({
                           <td className={`${cell} num`}>
                             {formatQuantity(item.labor_quantity)} {laborUnit(item.labor_unit)}
                           </td>
-                          <td className={`${cell} num`}>{formatMoney(sellRate(item.supply_rate), locale)}</td>
-                          <td className={`${cell} num text-end`}>{formatMoney(supplyAmount(item.labor_quantity, sellRate(item.supply_rate)), locale)}</td>
+                          {unitCells(sellRate(item.supply_rate))}
+                          {amountCells(supplyAmount(item.labor_quantity, sellRate(item.supply_rate)))}
                         </tr>
                       )}
                       {item.labor_quantity !== null && (
@@ -164,8 +196,8 @@ export default function EstimateDocument({
                           <td className={`${cell} num`}>
                             {formatQuantity(item.labor_quantity)} {laborUnit(item.labor_unit)}
                           </td>
-                          <td className={`${cell} num`}>{formatMoney(sellRate(item.labor_rate), locale)}</td>
-                          <td className={`${cell} num text-end`}>{formatMoney(parts.labor, locale)}</td>
+                          {unitCells(sellRate(item.labor_rate))}
+                          {amountCells(parts.labor)}
                         </tr>
                       )}
                       {item.equipment_quantity !== null && (
@@ -175,16 +207,16 @@ export default function EstimateDocument({
                             {item.equipment_label ? ` — ${item.equipment_label}` : ''}
                           </td>
                           <td className={`${cell} num`}>{formatQuantity(item.equipment_quantity)}</td>
-                          <td className={`${cell} num`}>{formatMoney(sellRate(item.equipment_rate), locale)}</td>
-                          <td className={`${cell} num text-end`}>{formatMoney(parts.equipment, locale)}</td>
+                          {unitCells(sellRate(item.equipment_rate))}
+                          {amountCells(parts.equipment)}
                         </tr>
                       )}
                       {item.transport_cost > 0 && (
                         <tr>
-                          <td className={`${cell} ps-6`} colSpan={3}>
+                          <td className={`${cell} ps-6`} colSpan={4}>
                             {t.estimates.transport}
                           </td>
-                          <td className={`${cell} num text-end`}>{formatMoney(parts.transport, locale)}</td>
+                          {amountCells(parts.transport)}
                         </tr>
                       )}
                     </tbody>
@@ -200,13 +232,20 @@ export default function EstimateDocument({
         <div className="min-w-0">
           <h3 className="display mb-2 text-sm font-bold text-brand">{t.estimates.recap}</h3>
           <table className="w-full">
+            <thead>
+              <tr>
+                <th className={head}>{t.estimates.lot}</th>
+                <th className={`${head} text-end`}>{t.estimates.amountHT}</th>
+                <th className={`${head} text-end`}>{t.estimates.amountTTC}</th>
+              </tr>
+            </thead>
             <tbody>
               {usedLots.map((lot, i) => (
                 <tr key={lot.id}>
                   <td className={cell}>
                     {formatNumber(i + 1)}. {nameOf(locale, lot)}
                   </td>
-                  <td className={`${cell} num text-end`}>{formatMoney(totals.saleByLot[lot.id]?.total ?? 0, locale)}</td>
+                  {amountCells(totals.saleByLot[lot.id]?.total ?? 0)}
                 </tr>
               ))}
             </tbody>

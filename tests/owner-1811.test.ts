@@ -48,22 +48,25 @@ describe('المحاكي يقبل مشروع الباعث العقاري', () =>
   })
 })
 
-describe('الديفي يعطي سعراً واحداً دون أداءات', () => {
+// 18/11 كان «ديما أورتاكس … ما نزيدوش التاكس». سيف، 28/11/2026: «تعمل زوز أسوام، أسوام تو تاكس وأسوام
+// أور تاكس … والتوتال يخرج زادا أور تاكس ويخرج تو تاكس» — الأسعار تتكتب دون أداء، وتتعرض بالزوز.
+describe('الديفي يتكتب دون أداء، ويعطي المجموع دون أداء وبالأداء', () => {
   const totals = read('components/EstimateParts.tsx')
   const table = totals.slice(totals.indexOf('export function TotalsTable'), totals.indexOf('function MaterialLineView'))
 
-  it('لا سطر أداء ولا مجموع بالأداء في جدول المجاميع (الشاشة وورقة الطباعة)', () => {
+  it('جدول المجاميع (الشاشة وورقة الطباعة): دون أداء، الأداء، ثمّ بالأداء', () => {
     expect(table).toContain('t.estimates.totalHT')
     expect(table).toContain('formatMoney(totals.ht, locale)')
-    expect(table).not.toMatch(/totals\.ttc/)
-    expect(table).not.toMatch(/totals\.vat/)
-    expect(table).not.toMatch(/t\.estimates\.(vat|totalTTC)\b/)
+    expect(table).toContain('row(`${t.estimates.vat} (${percent(vatRate)})`, totals.vat)')
+    expect(table).toContain('t.estimates.totalTTC')
+    expect(table).toContain('formatMoney(totals.ttc, locale)')
+    expect(table.indexOf('totals.ht, locale')).toBeLessThan(table.indexOf('totals.ttc, locale'))
     expect(table).toContain('t.estimates.htNote')
     // ورقة الطباعة تعرض نفس الجدول
     expect(read('components/EstimateDocument.tsx')).toContain('<TotalsTable')
   })
 
-  it('لا اختيار لصيغة الأسعار: كلّ ديفي دون أداءات', () => {
+  it('لا اختيار لصيغة الأسعار: كلّ ديفي يتكتب دون أداءات', () => {
     const page = read('app/[locale]/admin/devis/[id]/page.tsx')
     expect(page).toContain('<input type="hidden" name="tax_mode" value="HT" />')
     expect(page).not.toMatch(/<option value="TTC">/)

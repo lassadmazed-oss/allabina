@@ -9,6 +9,7 @@ import { respondClientOfferAction } from '@/lib/actions/client-offers'
 import { requireCitizen } from '@/lib/auth'
 import { getOfferForCitizen } from '@/lib/client-offer-queries'
 import { OFFER_NOTE_MIN, OFFER_TEXT_MAX, canRespond, offerExpired } from '@/lib/client-offers'
+import { convertTax } from '@/lib/calc'
 import { loadVersion } from '@/lib/estimates'
 import { formatDate, formatMoney, ltr } from '@/lib/format'
 import { isUuid, todayIso } from '@/lib/form'
@@ -51,6 +52,8 @@ export default async function MyOfferPage({
   const answerable = canRespond(offer, loaded.version.status, today)
   const step = answerable && (sp.etape === 'accepter' || sp.etape === 'remarques') ? sp.etape : null
   const estimateRef = ltr(`${loaded.estimate.ref} · v${loaded.version.version_no}`)
+  // زوز أسوام (سيف، 28/11/2026): المبلغ المحفوظ دون أداء، وبالأداء بنسبة أداء الإصدار
+  const amountTtc = convertTax(offer.amount_ht, 'HT', 'TTC', loaded.version.vat_rate)
 
   // ما يُقال تحت المبلغ حين لا ينتظر العرض جوابه
   const note =
@@ -87,6 +90,11 @@ export default async function MyOfferPage({
               </p>
               {/* «أيّ رقم، تحت منه … بلسان القلم» (21/11/2026) */}
               <AmountWords amount={offer.amount_ht} locale={locale} label className="text-sm text-ink-soft" />
+              <p className="mt-2 text-xs font-semibold text-muted">{o.amountTTC}</p>
+              <p id="offer-amount-ttc" className="num display text-xl font-extrabold text-brand">
+                {formatMoney(amountTtc, locale)}
+              </p>
+              <AmountWords amount={amountTtc} locale={locale} label className="text-sm text-ink-soft" />
             </div>
             <ClientOfferPill status={offer.status} t={t} client />
           </div>
@@ -155,6 +163,13 @@ export default async function MyOfferPage({
                 <dd className="num font-bold text-gold">{formatMoney(offer.amount_ht, locale)}</dd>
                 <dd>
                   <AmountWords amount={offer.amount_ht} locale={locale} />
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted">{o.amountTTC}</dt>
+                <dd className="num font-bold text-brand">{formatMoney(amountTtc, locale)}</dd>
+                <dd>
+                  <AmountWords amount={amountTtc} locale={locale} />
                 </dd>
               </div>
               {offer.valid_until && (

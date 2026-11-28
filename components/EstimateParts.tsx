@@ -147,9 +147,10 @@ export function TotalsTable({
         (marginRate > 0 || choiceMarginRate > 0 || totals.margin > 0) &&
         row(`${t.estimates.margin} (${percent(marginRate)} · ${t.estimates.marginChoices} ${percent(choiceMarginRate)})`, totals.margin)}
       {/*
-        «ديما أورتاكس في الدوفيات … تعطيه السوم وتقول له أورتاكس وكاو، ما نزيدوش التاكس»
-        (صاحب المشروع، 18/11/2026): الديفي يعطي سعراً واحداً دون أداءات. لا سطر أداء
-        ولا مجموع بالأداء. إصدار قديم كُتبت أسعاره بالأداء يُعرض منه ما دون الأداء.
+        «تعمل زوز أسوام، أسوام تو تاكس وأسوام أور تاكس … والتوتال يخرج زادا أور تاكس ويخرج تو تاكس»
+        (سيف، 28/11/2026): المجموع دون أداء، ثمّ الأداء بنسبة الإصدار، ثمّ المجموع بالأداء — كلّ واحد
+        بحروفو. يعوّض قاعدة 18/11 («ديما أورتاكس … ما نزيدوش التاكس»). إصدار قديم كُتبت أسعاره
+        بالأداء: versionTotals يستخرج منو ما دون الأداء.
       */}
       <div className="mt-1 border-t border-line-strong pt-2">
         <div className="flex items-baseline justify-between gap-4 py-1">
@@ -169,8 +170,20 @@ export function TotalsTable({
           </p>
         )}
       </div>
+      {row(`${t.estimates.vat} (${percent(vatRate)})`, totals.vat)}
+      <div className="mt-1 border-t border-line-strong pt-2">
+        <div className="flex items-baseline justify-between gap-4 py-1">
+          <dt className="display text-base font-bold text-brand">{t.estimates.totalTTC}</dt>
+          <dd id="estimate-total-ttc" className="num display text-xl font-extrabold text-gold">
+            {formatMoney(totals.ttc, locale)}
+          </dd>
+        </div>
+        <p id="estimate-words-ttc" className="text-end">
+          <AmountWords amount={totals.ttc} locale={locale} label className="text-ink-soft" />
+        </p>
+      </div>
       <p className="mt-2 text-xs text-faint">
-        {t.estimates.htNote}
+        {t.estimates.htNote} {percent(vatRate)}
         {/* إصدار قديم بالأداء: نقول من أين جاء الرقم */}
         {taxMode === 'TTC' && (
           <>

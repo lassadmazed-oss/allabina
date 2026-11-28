@@ -106,6 +106,12 @@ export default async function SendOfferPage({
               {formatMoney(totals.ht, locale)}
               <AmountWords amount={totals.ht} locale={locale} />
             </p>
+            {/* زوز أسوام (سيف، 28/11/2026): المجموع بالأداء تحت المجموع دون أداء */}
+            <p className="mt-2 text-xs font-semibold text-muted">{o.amountTTC}</p>
+            <p id="offer-amount-ttc" className="num display text-lg font-extrabold text-brand">
+              {formatMoney(totals.ttc, locale)}
+              <AmountWords amount={totals.ttc} locale={locale} />
+            </p>
           </div>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
             <div>
