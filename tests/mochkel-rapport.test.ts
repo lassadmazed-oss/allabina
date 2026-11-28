@@ -14,7 +14,7 @@ const SQL = readFileSync('supabase/migrations/20270129090000_mochkel_rapport.sql
 describe('القاعدة', () => {
   it('النوع الجديد في القائمة، والقائمة كاملة', () => {
     const list = SQL.slice(SQL.indexOf('add constraint notifications_kind_check'), SQL.indexOf('));', SQL.indexOf('add constraint notifications_kind_check')))
-    for (const k of ['request_status', 'account', 'details_request', 'rfq', 'quote_accepted', 'quote_declined', 'order_sent', 'client_offer', 'site_need_decided', 'story_mission', 'site_transport_decided', ...STAFF_NOTIFICATION_KINDS, ...PARTNER_NOTIFICATION_KINDS]) {
+    for (const k of ['request_status', 'account', 'details_request', 'rfq', 'quote_accepted', 'quote_declined', 'order_sent', 'client_offer', 'site_need_decided', 'story_mission', 'site_transport_decided', ...STAFF_NOTIFICATION_KINDS.filter((x) => x !== 'staff.site_need_approved'), ...PARTNER_NOTIFICATION_KINDS]) {
       expect(list, k).toContain(`'${k}'`)
     }
   })

@@ -1,4 +1,5 @@
-import type { Dict } from '@/lib/i18n'
+import { formatMoney } from '@/lib/format'
+import type { Dict, Locale } from '@/lib/i18n'
 
 /**
  * الإشعارات داخل المنصّة — نصّها ورابطها (المرحلة الثانية من خطّة 21/11/2026: «بوب اب بتاع
@@ -32,7 +33,15 @@ export const STAFF_NOTIFICATION_KINDS = [
   'staff.mission',
   // «مشكل أو حاجة ناقصة؟» في تقرير اليوم: للإدارة من وقتو، بنصّو (28/11/2026، «ابعث لي دي نوتيفيكاسيون»)
   'staff.report_issue',
+  // سلعة الحضيرة تصادق عليها: للّي يعملو طلبات الشراء (إشعارات الحضيرة، 28/11/2026)
+  'staff.site_need_approved',
 ] as const
+
+/**
+ * إشعارات الحضيرة لشخص بعينو (28/11/2026، «ديما تجي نوتيفيكاسيون أي حاجة»): التقرير رجع ولّا تصادق عليه،
+ * مهمّة تعطاتلو ولّا كملت، تزاد لفريق، تسبقة باسمو.
+ */
+export const SITE_PERSON_NOTIFICATION_KINDS = ['site_report_returned', 'site_report_validated', 'site_task_assigned', 'site_task_done', 'site_member_added', 'site_advance_given'] as const
 
 export const PARTNER_NOTIFICATION_KINDS = ['partner.lead', 'partner.chosen', 'partner.mission'] as const
 
@@ -84,6 +93,39 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       const shift = str(p.shift)
       const shifts = t.chantier.storyTeam.shifts as Record<string, string>
       if (shift && shift !== 'any' && shifts[shift]) text = `${text} — ${shifts[shift]}`
+      break
+    }
+    // إشعارات الحضيرة (28/11/2026): الحضيرة دايماً، وما يلزم باش يتفهم من غير ما يتحلّ
+    case 'site_report_returned':
+    case 'site_report_validated':
+    case 'site_member_added':
+    case 'staff.site_need_approved':
+    case 'site_task_done':
+    case 'site_advance_given': {
+      const site = str(p.site)
+      if (site) text = `${text} — ${site}`
+      if (n.kind === 'site_report_returned' && str(p.note)) text = `${text}: «${str(p.note)}»`
+      if (n.kind === 'site_member_added') {
+        const role = (t.chantier.siteRoles as Record<string, string>)[str(p.role) ?? '']
+        if (role) text = `${text} (${role})`
+      }
+      if (n.kind === 'site_task_done') {
+        if (str(p.title)) text = `${text}: «${str(p.title)}»`
+        if (str(p.name)) text = `${text} · ${str(p.name)}`
+      }
+      if (n.kind === 'site_advance_given' && typeof p.amount === 'number') text = `${text}: ${formatMoney(p.amount, locale as Locale)}`
+      if (n.kind === 'site_task_done' || n.kind === 'site_member_added') ref = null
+      break
+    }
+    // مهامّ جديدة: وحدة بعنوانها، ولّا عددها كي تتحمّل مع بعضها
+    case 'site_task_assigned': {
+      const count = typeof p.count === 'number' ? p.count : Number(p.count ?? 1)
+      const site = str(p.site)
+      const title = str(p.title)
+      text = count > 1 ? `${count} ${k.site_tasks_assigned}` : text
+      if (site) text = `${text} — ${site}`
+      if (count <= 1 && title) text = `${text}: «${title}»`
+      ref = null
       break
     }
     // مشكل في تقرير اليوم: الحضيرة ونصّ المشكل في الجملة، باش يتقرا من غير ما يتحلّ التقرير
