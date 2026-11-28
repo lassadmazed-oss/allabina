@@ -24,7 +24,8 @@ import { formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { isUuid, withFlash } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getApprovedTransports, getCostHints, getLastCrew, getMyPastEntries, getSiteWorkers } from '@/lib/site-day-queries'
-import { getCosts, getEntries, getLaborChoices, getMedia, getPhaseRows, getPhases, getReport, getSiteAccess, getSiteProject, getTaskTemplates, getTasks } from '@/lib/site-queries'
+import { getCosts, getEntries, getLaborChoices, getMedia, getPhaseRows, getPhases, getReport, getSiteAccess, getSiteProject, getTaskTemplates, getTasks, isVideoFile } from '@/lib/site-queries'
+import { videoLinks } from '@/lib/site-video'
 import { COST_KINDS, PHOTOS_PER_UPLOAD, VAT_CHOICES, WEATHERS, costTotals, currentPhase, isIsoDate, nextStep, reportDateOk, stepOf, stepsFor, tunisToday } from '@/lib/sites'
 import { fileImage } from '@/lib/file-image'
 
@@ -97,6 +98,8 @@ export default async function SiteReportPage({
   const totals = costTotals(costs)
   const phaseCode = report?.phase_code ?? currentPhase(phases, phaseRows)?.code ?? ''
   const photos = media.filter((m) => m.kind === 'photo')
+  // الفيديو المرفوع (28/11/2026) يتشاف في بلاصتو برابط موقّع قصير الأجل — في خطوة الصور برك
+  const videoSrc = step === 'photos' ? await videoLinks(media.filter(isVideoFile).map((m) => m.storage_path as string)) : new Map<string, string>()
   const approvedTransports = draft ? approvedAll : []
   const writing = step === 'jour' && status !== 'validated'
   const templates = writing ? templatesAll : []
@@ -367,7 +370,7 @@ export default async function SiteReportPage({
               <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
                 {media.map((m) => (
                   <li key={m.id}>
-                    <MediaTile media={m} t={t}>
+                    <MediaTile media={m} t={t} src={m.storage_path ? videoSrc.get(m.storage_path) : undefined}>
                       {(access.story || (m.uploaded_by === session.userId && !m.in_story)) && (
                         <form action={removeSiteMediaAction}>
                           {hidden}
@@ -384,10 +387,18 @@ export default async function SiteReportPage({
             )}
           </div>
 
-          <form action={addSiteVideoAction} className="mt-5 grid gap-3 border-t border-line pt-4">
+          {/* فيديو اليوم (سيف، 28/11/2026: «خليه يهز … الفيديوهات الكل ونقص انت في الكبر نتاعهم»): شاشة وحدها */}
+          <div className="mt-5 grid gap-2 border-t border-line pt-4">
+            <h3 className="text-sm font-bold text-brand">{t.chantier.videoTitle}</h3>
+            <Link id="report-add-video" href={`${page}/video`} className={`${btnGold} ${big}`}>
+              🎥 {t.chantier.addReportVideo}
+            </Link>
+          </div>
+
+          <form action={addSiteVideoAction} className="mt-4 grid gap-3">
             {hidden}
             <div>
-              <h3 className="text-sm font-bold text-brand">{t.chantier.videoTitle}</h3>
+              <h3 className="text-sm font-semibold text-ink-soft">{t.chantier.videoLinkTitle}</h3>
               <p className="mt-0.5 text-xs leading-5 text-muted">{t.chantier.videoHint}</p>
             </div>
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">

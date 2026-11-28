@@ -320,8 +320,10 @@ export function byPhase<T extends { phase_code: string | null }>(items: readonly
 
 /** كم صورة في الرفعة الواحدة: الطلب كلّه تحت سقف الاستضافة (4,5 ميغا) */
 export const PHOTOS_PER_UPLOAD = 6
-/** وكم صورة في تقرير اليوم الواحد */
-export const PHOTOS_PER_REPORT = 30
+/** وكم صورة في تقرير اليوم الواحد — «خليه يهز تصاور الكل» (سيف، 28/11/2026): 60، والصورة تتصغّر قبل ما تطلع */
+export const PHOTOS_PER_REPORT = 60
+/** وكم فيديو مرفوع في تقرير اليوم (كلّ واحد 50 ميغا على الأكثر، بعد التصغير) */
+export const VIDEOS_PER_REPORT = 10
 
 const VIDEO_HOSTS: Record<string, 'youtube' | 'facebook' | 'instagram' | 'tiktok'> = {
   'youtube.com': 'youtube',

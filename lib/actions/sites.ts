@@ -14,6 +14,7 @@ import {
   DELIVERY_NOTES_PER_UPLOAD,
   PHOTOS_PER_REPORT,
   PHOTOS_PER_UPLOAD,
+  VIDEOS_PER_REPORT,
   cleanWorkerName,
   costTotals,
   currentPhase,
@@ -37,7 +38,8 @@ import {
   type StoryAccess,
 } from '@/lib/sites'
 import { removeStored, storeUpload } from '@/lib/storage'
-import { removeVideo } from '@/lib/site-video'
+import { checkUploadedVideo, prepareVideoUpload, removeVideo } from '@/lib/site-video'
+import { VIDEO_MAX_BYTES, isVideoPath, videoMime } from '@/lib/story-media'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -605,6 +607,83 @@ export async function addSiteVideoAction(form: FormData): Promise<void> {
   if (error) redirect(withFlash(page, 'err', 'generic'))
   revalidatePath(reportPage(locale, projectId, date))
   redirect(withFlash(page, 'ok', 'video_added'))
+}
+
+/**
+ * فيديو اليوم مرفوع (28/11/2026، سيف: «خليه يهز تصاور الكل والفيديوهات الكل ونقص انت في الكبر نتاعهم»):
+ * المرحلة 1 — عنوان رفع موقّع. المتصفّح يصغّر الفيديو الكبير ثمّ يبعثو مباشرة للتخزين (سلّة site-videos، خاصّة):
+ * سقف الطلب على الاستضافة ما يهزّش فيديو. نفس الباب متاع تصاور اليوم.
+ */
+export async function prepareReportVideoAction(form: FormData): Promise<{ ok: boolean; error?: string; url?: string; path?: string; apikey?: string }> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireStaff(locale, 'sites.work')
+  const projectId = str(form, 'project_id')
+  const access = await gate(session, locale, projectId)
+  const date = str(form, 'date')
+  if (!isIsoDate(date)) return { ok: false, error: 'date_bad' }
+
+  const mime = videoMime(str(form, 'mime'))
+  if (!mime) return { ok: false, error: 'video_type' }
+  const size = Number(str(form, 'size'))
+  if (!(size > 0)) return { ok: false, error: 'file_missing' }
+  if (size > VIDEO_MAX_BYTES) return { ok: false, error: 'video_too_big' }
+
+  const report = await ensureReport(session, access, projectId, date)
+  if (typeof report === 'string') return { ok: false, error: REPORT_ERRORS[report] }
+  const { count } = await sb().from('site_media').select('id', { count: 'exact', head: true }).eq('report_id', report.id).eq('kind', 'video').not('storage_path', 'is', null)
+  if ((count ?? 0) >= VIDEOS_PER_REPORT) return { ok: false, error: 'too_many_files' }
+
+  const prepared = await prepareVideoUpload(mime)
+  if (!prepared) return { ok: false, error: 'generic' }
+  // المفتاح العمومي (publishable، معمول باش يتعطى للمتصفّح): خدمة التخزين تطلبو مع العنوان الموقّع
+  return { ok: true, url: prepared.url, path: prepared.path, apikey: process.env.SUPABASE_PUBLISHABLE_KEY ?? undefined }
+}
+
+/**
+ * المرحلة 2 — بعد الرفع: الملفّ يتفحص (موجود، حجمو، فيديو من بايتاتو) ثمّ يتسجّل في تقرير اليوم.
+ * أيّ غلطة: الملفّ يتفسخ — لا ملفّ يتيم في التخزين.
+ */
+export async function saveReportVideoAction(form: FormData): Promise<{ ok: boolean; error?: string }> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireStaff(locale, 'sites.work')
+  const projectId = str(form, 'project_id')
+  const path = str(form, 'path')
+  if (!isVideoPath(path)) return { ok: false, error: 'not_found' }
+  // باب الحضيرة كأيّ عملية؛ اللي ما يدخلش: الملفّ يتفسخ قبل ما يتحوّل (لا ملفّ يتيم)
+  if (!isUuid(projectId) || !(await getSiteAccess(session, projectId))) await removeVideo(path)
+  const access = await gate(session, locale, projectId)
+  const date = str(form, 'date')
+  if (!isIsoDate(date)) {
+    await removeVideo(path)
+    return { ok: false, error: 'date_bad' }
+  }
+  const report = await ensureReport(session, access, projectId, date)
+  if (typeof report === 'string') {
+    await removeVideo(path)
+    return { ok: false, error: REPORT_ERRORS[report] }
+  }
+
+  const file = await checkUploadedVideo(path)
+  if (!file.ok) return { ok: false, error: 'video_type' }
+
+  const { error } = await sb().from('site_media').insert({
+    project_id: projectId,
+    report_id: report.id,
+    phase_code: report.phase_code,
+    kind: 'video',
+    storage_path: path,
+    mime: file.mime,
+    size_bytes: file.size,
+    caption: opt(form, 'caption')?.slice(0, 160) ?? null,
+    taken_on: date,
+    uploaded_by: session.userId,
+  })
+  if (error) {
+    await removeVideo(path)
+    return { ok: false, error: 'generic' }
+  }
+  revalidatePath(reportPage(locale, projectId, date))
+  return { ok: true }
 }
 
 /** صاحب الصورة يحذفها؛ صورة غيره أو صورةٌ اختيرت للقصّة يحذفها من يحضّر القصّة، والمنشورة من ينشر */

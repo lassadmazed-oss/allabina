@@ -68,6 +68,11 @@ const nextConfig = {
         source: '/:locale/admin/chantiers/:id/histoire/video',
         headers: [{ key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()' }],
       },
+      // «زيد فيديو» لتقرير اليوم (28/11/2026): نفس الشيء، صفحة الفيديو وحدها
+      {
+        source: '/:locale/admin/chantiers/:id/rapport/:date/video',
+        headers: [{ key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()' }],
+      },
     ]
   },
 }

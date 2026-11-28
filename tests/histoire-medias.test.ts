@@ -143,7 +143,9 @@ describe('القاعدة والإعدادات', () => {
   it('الكاميرا والميكرو في صفحة الفيديو وحدها؛ والمتصفّح يكلّم أصل التخزين وحدو', () => {
     expect(CONFIG).toContain("{ key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' }")
     expect(CONFIG).toContain("source: '/:locale/admin/chantiers/:id/histoire/video',")
-    expect(CONFIG.match(/camera=\(self\)/g)?.length).toBe(1)
+    // وصفحة فيديو تقرير اليوم (28/11/2026): زوز صفحات برك
+    expect(CONFIG.match(/camera=\(self\)/g)?.length).toBe(2)
+    expect(CONFIG).toContain("source: '/:locale/admin/chantiers/:id/rapport/:date/video',")
     expect(CONFIG).toContain("`connect-src 'self'${storageOrigin}")
     expect(CONFIG).toContain("`media-src 'self' blob:${storageOrigin}`")
   })

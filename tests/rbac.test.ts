@@ -416,6 +416,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       removeReportCostAction: "requireStaff(locale, 'sites.work')",
       uploadSitePhotosAction: "requireStaff(locale, 'sites.work')",
       addSiteVideoAction: "requireStaff(locale, 'sites.work')",
+      prepareReportVideoAction: "requireStaff(locale, 'sites.work')",
+      saveReportVideoAction: "requireStaff(locale, 'sites.work')",
       removeSiteMediaAction: "requireStaff(locale, 'sites.work')",
       submitSiteReportAction: "requireStaff(locale, 'sites.work')",
       returnSiteReportAction: "requireStaff(locale, 'sites.validate')",
