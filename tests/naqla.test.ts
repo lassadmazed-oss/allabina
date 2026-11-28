@@ -59,7 +59,10 @@ describe('العلامتان', () => {
     expect(see(['sites.transport'])).toBe(true)
     expect(see(['sites.costs'])).toBe(true)
     expect(see(['sites.all'])).toBe(true)
-    expect(see(['sites.validate'])).toBe(true)
+    // عضو في فريق الحضيرة ما يصادقش عليها (28/11/2026): «يصادق» وحدها ما تورّيلوش النقلات؛ الإدارة برّا الفريق تشوفها
+    expect(see(['sites.validate'])).toBe(false)
+    const office = accessOf(perms('sites.work', 'sites.all', 'sites.validate'), null)
+    expect(office ? seesTransports(office) : false).toBe(true)
     expect(see([])).toBe(false)
   })
 })

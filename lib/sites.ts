@@ -84,7 +84,9 @@ export function accessOf(permissions: ReadonlySet<string>, memberRole: string | 
     receive: permissions.has('sites.receive'),
     transport: permissions.has('sites.transport'),
     story: permissions.has('sites.story'),
-    validator: permissions.has('sites.validate'),
+    // «كان الإدارة تصادق … هو عون إداري صحيح في الإدارة، أما ما يصدقش» (صاحب المشروع، 28/11/2026): اللي في فريق
+    // الحضيرة ما يصادقش على تقاريرها ولا يرجّعها، حتّى كان دورو فيه «يصادق»؛ يصادق على الحضائر اللي موش في فريقها
+    validator: permissions.has('sites.validate') && role === null,
   }
 }
 
