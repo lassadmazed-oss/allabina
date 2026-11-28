@@ -6,6 +6,7 @@ import { markNotificationsReadAction } from '@/lib/actions/citizen-portal'
 import { requireCitizen } from '@/lib/auth'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { notificationLine, type NotificationRow as BellRow } from '@/lib/notifications'
 import { getFinishingLevels } from '@/lib/project-queries'
 import { getGovernorates } from '@/lib/queries'
 import { isStage } from '@/lib/simulator'
@@ -18,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 type RequestRow = { id: string; ref: string; housing_type: string; governorate_code: string; status: string; created_at: string }
-type NotificationRow = { id: number; kind: string; request_id: string | null; payload: { ref?: string; status?: string }; read_at: string | null; created_at: string }
+type NotificationRow = { id: number; kind: string; request_id: string | null; payload: { ref?: string; status?: string }; link: string | null; read_at: string | null; created_at: string }
 type SimulationRow = {
   id: string
   housing_type: string
@@ -51,7 +52,7 @@ export default async function CitizenHome({
   const [{ data: me }, { data: requestData }, { data: notificationData }, { data: simulationData }, governorates, levels] = await Promise.all([
     sb().from('citizens').select('email').eq('id', session.citizenId).maybeSingle(),
     sb().from('housing_requests').select('id, ref, housing_type, work_kind, linear_meters, space_kind, governorate_code, status, created_at').eq('citizen_id', session.citizenId).order('created_at', { ascending: false }),
-    sb().from('notifications').select('id, kind, request_id, payload, read_at, created_at').eq('user_id', session.userId).order('created_at', { ascending: false }).limit(12),
+    sb().from('notifications').select('id, kind, request_id, payload, link, read_at, created_at').eq('user_id', session.userId).order('created_at', { ascending: false }).limit(12),
     sb()
       .from('housing_simulations')
       .select('id, housing_type, area_m2, floors, finishing_level_code, completion_stage, result, created_at')
@@ -130,7 +131,23 @@ export default async function CitizenHome({
                         {t.space.notifRequest} <span className="num">{ltr(n.payload.ref ?? '')}</span>: {n.kind === 'details_request' ? t.space.notifDetails : n.kind === 'client_offer' ? t.clientOffer.notif : statusLabel(n.payload.status)}
                       </Link>
                     ) : (
-                      statusLabel(n.payload.status)
+                      // باقي الأنواع (وثيقة في ملفّك، عرض تسحب، وكلّ ما يوصل لنفس الحساب، 28/11/2026): نفس جملة الجرس ورابطها
+                      (() => {
+                        const line = notificationLine(n as unknown as BellRow, t, locale)
+                        const label = (
+                          <>
+                            {line.text}
+                            {line.ref && <span className="num ms-1">{ltr(line.ref)}</span>}
+                          </>
+                        )
+                        return line.href ? (
+                          <Link href={line.href} className="underline-offset-4 hover:underline">
+                            {label}
+                          </Link>
+                        ) : (
+                          label
+                        )
+                      })()
                     )}
                     <span className="ms-2 text-xs font-normal text-faint">{formatDate(n.created_at)}</span>
                   </li>

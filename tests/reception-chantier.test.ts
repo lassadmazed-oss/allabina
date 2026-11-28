@@ -237,7 +237,7 @@ describe('القاعدة', () => {
   })
 
   it('الإشعار: لمن يحرّر الطلبيات، إلّا من سجّل الاستلام — والقائمة كاملة مع النوع الجديد', () => {
-    for (const k of ['request_status', 'account', 'details_request', 'rfq', 'quote_accepted', 'quote_declined', 'order_sent', 'client_offer', 'site_need_decided', 'story_mission', ...STAFF_NOTIFICATION_KINDS.filter((x) => x !== 'staff.site_transport' && x !== 'staff.report_issue' && x !== 'staff.site_need_approved' && x !== 'staff.purchase_submitted' && x !== 'staff.purchase_validated' && x !== 'staff.invoice_recorded' && x !== 'staff.price_proposed' && x !== 'staff.material_proposed' && x !== 'staff.article_pending' && x !== 'staff.banner_pending' && x !== 'staff.model_submitted'), ...PARTNER_NOTIFICATION_KINDS].filter((x) => x !== 'staff.mission' && x !== 'partner.mission')) {
+    for (const k of ['request_status', 'account', 'details_request', 'rfq', 'quote_accepted', 'quote_declined', 'order_sent', 'client_offer', 'site_need_decided', 'story_mission', ...STAFF_NOTIFICATION_KINDS.filter((x) => x !== 'staff.site_transport' && x !== 'staff.report_issue' && x !== 'staff.site_need_approved' && x !== 'staff.purchase_submitted' && x !== 'staff.purchase_validated' && x !== 'staff.invoice_recorded' && x !== 'staff.price_proposed' && x !== 'staff.material_proposed' && x !== 'staff.article_pending' && x !== 'staff.banner_pending' && x !== 'staff.model_submitted' && x !== 'staff.client_document' && x !== 'staff.estimate_validated' && x !== 'staff.metre_validated'), ...PARTNER_NOTIFICATION_KINDS].filter((x) => x !== 'staff.mission' && x !== 'partner.mission')) {
       expect(SQL, k).toContain(`'${k}'`)
     }
     expect(STAFF_NOTIFICATION_KINDS).toContain('staff.site_delivery')

@@ -45,6 +45,10 @@ export const STAFF_NOTIFICATION_KINDS = [
   'staff.article_pending',
   'staff.banner_pending',
   'staff.model_submitted',
+  // الحرفاء والديفي (الدفعة الرابعة، 28/11/2026)
+  'staff.client_document',
+  'staff.estimate_validated',
+  'staff.metre_validated',
 ] as const
 
 /**
@@ -58,6 +62,9 @@ export const MONEY_PERSON_NOTIFICATION_KINDS = ['purchase_decided', 'purchase_qu
 
 /** للشريك (الدفعة الثالثة): القرار في سومو، منتجو، اختيارو، شعارو، تصميمو؛ حسابو؛ الباك؛ وثائق المهمّة */
 export const PARTNER_PERSON_NOTIFICATION_KINDS = ['price_decided', 'material_decided', 'article_decided', 'banner_decided', 'partner_status', 'partner_verified', 'pack_subscribed', 'pack_invoice_paid', 'model_decided', 'mission_documents_shared'] as const
+
+/** الحرفاء والديفي لشخص بعينو (الدفعة الرابعة): مطلب تعطاه، وثيقة في ملفّ الحريف، عرض تسحب، القرار في ديفيه */
+export const CLIENT_PERSON_NOTIFICATION_KINDS = ['request_assigned', 'client_document_added', 'offer_withdrawn', 'estimate_decided'] as const
 
 /** القرار في حاجة اقترحها الشريك: الجملة حسب الحالة («تصادق»، «تنشر»، «ترفض») */
 const DECIDED_KEYS: Record<string, Record<string, string>> = {
@@ -178,6 +185,27 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
     case 'mission_documents_shared': {
       const title = str(p.title)
       if (title) text = `${text}: ${title}`
+      break
+    }
+    // الحرفاء والديفي (الدفعة الرابعة، 28/11/2026)
+    case 'request_assigned':
+    case 'staff.client_document':
+    case 'client_document_added': {
+      const name = str(p.name)
+      const title = str(p.title)
+      if (name) text = `${text}: ${name}`
+      if (title) text = `${text}${name ? ' — ' : ': '}«${title}»`
+      break
+    }
+    case 'estimate_decided':
+    case 'staff.estimate_validated':
+    case 'staff.metre_validated': {
+      if (n.kind === 'estimate_decided') text = p.status === 'validated' ? k.estimate_validated_mine : p.status === 'refused' ? k.estimate_refused_mine : text
+      const title = str(p.title)
+      const site = str(p.site)
+      if (title) text = `${text}: ${title}`
+      if (site) text = `${text} — ${site}`
+      if (n.kind === 'estimate_decided' && p.status === 'refused' && str(p.note)) text = `${text}: «${str(p.note)}»`
       break
     }
     // الشراءات والفلوس (الدفعة الثانية، 28/11/2026)
