@@ -2827,6 +2827,7 @@ export const fr: Dict = {
       'staff.citizen_new': 'Nouveau client inscrit',
       'staff.site_need': 'Demande de fourniture d’un chantier à valider',
       'staff.site_transport': 'Demande de transport d’un chantier à décider',
+      'staff.report_issue': 'Problème sur le chantier',
       'staff.site_delivery': 'Commande reçue en entier sur le chantier',
       site_delivery_partial: 'Commande reçue en partie sur le chantier',
       site_need_approved: 'Votre demande de fourniture est approuvée',
@@ -3484,7 +3485,7 @@ export const fr: Dict = {
     myEntry: 'Qu’avez-vous fait aujourd’hui ?',
     myEntryHint: 'Choisissez parmi les propositions ou écrivez avec vos mots : ce qui a été fait, et où vous en êtes.',
     issues: 'Un problème ou un manque ?',
-    issuesHint: 'Ce que la direction doit savoir : retard, matériau manquant, risque sur le chantier…',
+    issuesHint: 'Ce que la direction doit savoir : retard, matériau manquant, risque sur le chantier… Elle est notifiée aussitôt.',
     dayChips: {
       tap: 'Choisissez d’un appui : un appui ajoute la ligne, un second l’enlève. Vous pouvez aussi écrire.',
       last: 'Comme la dernière fois',

@@ -30,6 +30,8 @@ export const STAFF_NOTIFICATION_KINDS = [
   'staff.site_transport',
   // مهام المعماريين (25/11/2026): عرض وصل، اعتذار، خدمة تسلّمت — لمن يكلّف المعماريين
   'staff.mission',
+  // «مشكل أو حاجة ناقصة؟» في تقرير اليوم: للإدارة من وقتو، بنصّو (28/11/2026، «ابعث لي دي نوتيفيكاسيون»)
+  'staff.report_issue',
 ] as const
 
 export const PARTNER_NOTIFICATION_KINDS = ['partner.lead', 'partner.chosen', 'partner.mission'] as const
@@ -82,6 +84,14 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       const shift = str(p.shift)
       const shifts = t.chantier.storyTeam.shifts as Record<string, string>
       if (shift && shift !== 'any' && shifts[shift]) text = `${text} — ${shifts[shift]}`
+      break
+    }
+    // مشكل في تقرير اليوم: الحضيرة ونصّ المشكل في الجملة، باش يتقرا من غير ما يتحلّ التقرير
+    case 'staff.report_issue': {
+      const site = str(p.site)
+      const issue = str(p.issue)
+      if (site) text = `${text} — ${site}`
+      if (issue) text = `${text}: «${issue}»`
       break
     }
     // استلامٌ من الحضيرة: الطلبية وصلت كاملة، أو جزء منها

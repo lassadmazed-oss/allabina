@@ -123,7 +123,8 @@ describe('القاعدة', () => {
     expect(SQL).toContain("values (new.requested_by, 'site_transport_decided', jsonb_build_object('ref', new.ref, 'status', new.status), '/admin/chantiers/' || new.project_id || '#transports');")
     expect(SQL).toContain("insert into notification_routes (kind, permission_code) values ('staff.site_transport', 'purchases.transport')")
     const list = SQL.slice(SQL.indexOf('add constraint notifications_kind_check'), SQL.indexOf('));', SQL.indexOf('add constraint notifications_kind_check')))
-    for (const k of ['request_status', 'client_offer', 'site_need_decided', 'story_mission', 'site_transport_decided', 'partner.mission', 'staff.mission', ...STAFF_NOTIFICATION_KINDS]) expect(list, k).toContain(`'${k}'`)
+    // الأنواع اللي جات من بعد (مشكل في الحضيرة، 20270129090000_mochkel_rapport.sql) في ترحيلها هي
+    for (const k of ['request_status', 'client_offer', 'site_need_decided', 'story_mission', 'site_transport_decided', 'partner.mission', 'staff.mission', ...STAFF_NOTIFICATION_KINDS.filter((x) => x !== 'staff.report_issue')]) expect(list, k).toContain(`'${k}'`)
   })
 })
 
