@@ -1,5 +1,6 @@
 import 'server-only'
 import { sb } from '@/lib/supabase'
+import type { BordereauItem } from '@/lib/bordereau'
 
 /** الميتري — قراءة للفريق وحده (lib/metres.ts) */
 
@@ -64,4 +65,51 @@ export async function loadMetre(id: string): Promise<{ metre: MetreRow; lines: M
 export async function getActiveWorkItems(): Promise<{ id: string; code: string; work_category_id: string; name_ar: string; name_fr: string; unit: string }[]> {
   const { data } = await sb().from('work_items').select('id, code, work_category_id, name_ar, name_fr, unit').eq('is_active', true).order('sort')
   return (data ?? []) as { id: string; code: string; work_category_id: string; name_ar: string; name_fr: string; unit: string }[]
+}
+
+/**
+ * البوردرو (28/11/2026): البنود المفعّلة بأسوامها و«ما يشملش»، وهامش الشركة — نفس اللي يستعملو الديفي.
+ * الأسوام أرقام (numeric يجي نصّ من القاعدة).
+ */
+export async function getBordereauLibrary(): Promise<{ items: BordereauItem[]; margin_rate: number }> {
+  const [{ data }, { data: settings }] = await Promise.all([
+    sb()
+      .from('work_items')
+      .select('id, code, work_category_id, unit, name_ar, name_fr, excludes_ar, excludes_fr, labor_min, labor_max, labor_rate, supply_min, supply_max, supply_rate, supply_provisional')
+      .eq('is_active', true)
+      .order('sort'),
+    sb().from('estimate_settings').select('margin_rate').eq('id', true).maybeSingle(),
+  ])
+  const n = (v: unknown): number | null => (v === null || v === undefined || v === '' ? null : Number(v))
+  const items = ((data ?? []) as Record<string, unknown>[]).map((w) => ({
+    id: w.id as string,
+    code: w.code as string,
+    work_category_id: w.work_category_id as string,
+    unit: w.unit as string,
+    name_ar: w.name_ar as string,
+    name_fr: w.name_fr as string,
+    excludes_ar: (w.excludes_ar as string | null) ?? null,
+    excludes_fr: (w.excludes_fr as string | null) ?? null,
+    labor_min: n(w.labor_min),
+    labor_max: n(w.labor_max),
+    labor_rate: n(w.labor_rate),
+    supply_min: n(w.supply_min),
+    supply_max: n(w.supply_max),
+    supply_rate: n(w.supply_rate),
+    supply_provisional: Boolean(w.supply_provisional),
+  }))
+  return { items, margin_rate: Number(settings?.margin_rate ?? 0) }
+}
+
+/** «ما يشملش» لبنود الديفي، من المكتبة (28/11/2026): الحريف يعرف وين يوقف كلّ سطر */
+export async function getItemExcludes(workItemIds: readonly (string | null)[], locale: string): Promise<Record<string, string>> {
+  const ids = [...new Set(workItemIds.filter((x): x is string => !!x))]
+  if (ids.length === 0) return {}
+  const { data } = await sb().from('work_items').select('id, excludes_ar, excludes_fr').in('id', ids)
+  const out: Record<string, string> = {}
+  for (const w of (data ?? []) as { id: string; excludes_ar: string | null; excludes_fr: string | null }[]) {
+    const text = locale === 'fr' ? w.excludes_fr : w.excludes_ar
+    if (text) out[w.id] = text
+  }
+  return out
 }

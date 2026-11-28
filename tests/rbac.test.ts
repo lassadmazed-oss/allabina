@@ -210,6 +210,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       saveMetreLineAction: "requireStaff(locale, 'estimates.metre')",
       deleteMetreLineAction: "requireStaff(locale, 'estimates.metre')",
       importMetreAction: "requireStaff(locale, 'estimates.metre')",
+      saveBordereauAction: "requireStaff(locale, 'estimates.metre')",
       validateMetreAction: "requireStaff(locale, 'estimates.validate')",
       generateDevisAction: "requireStaff(locale, 'estimates.prepare')",
       decideEstimateAction: "requireStaff(locale, 'estimates.validate')",

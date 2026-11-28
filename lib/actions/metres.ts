@@ -334,3 +334,83 @@ export async function generateDevisAction(form: FormData): Promise<void> {
   const target = withFlash(`/${locale}/admin/devis/${String(version)}`, 'ok', 'metre_devis_created')
   redirect(`${target}${outside > 0 ? `&hors=${outside}` : ''}${added > 0 ? `&choix=${added}` : ''}`)
 }
+
+/**
+ * البوردرو في شاشة وحدة (28/11/2026، صاحب المشروع: «يخرج لنا التابلو … فيه كاز ناقص نعمروا له سوم … اسهل طريقه»):
+ * كلّ كمّيات الجدول بضغطة وحدة. كمّية تتكتب ← السطر يتعمل ولّا يتبدّل؛ تتفرّغ ← تولّي 0 (السطر يقعد، وما يدخلش للديفي).
+ * والسوم الناقص يتكتب في نفس الجدول، لمن عندو «أسوام البنود»: يتحفظ في المكتبة لكلّ مشروع جاي.
+ */
+export async function saveBordereauAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'estimates.metre')
+  const metre = await metreOf(str(form, 'metre_id'))
+  if (!metre) redirect(withFlash(`/${locale}/admin/projets`, 'err', 'not_found'))
+  const page = pageOf(locale, metre.id)
+  const back = (kind: 'ok' | 'err', code: string) => `${withFlash(page, kind, code)}#bordereau`
+  if (metre.status !== 'draft') redirect(back('err', 'metre_frozen'))
+
+  // البنود اللي كانت في الجدول (خانة مخفيّة لكلّ بند): بند تزاد للمكتبة من نافذة أخرى ما يتمسّش
+  const ids = form.getAll('item').map(String).filter(isUuid)
+  if (ids.length === 0) redirect(back('err', 'metre_paste_empty'))
+  const [{ data: library }, { data: present }] = await Promise.all([
+    sb().from('work_items').select('id, code, work_category_id, name_ar, name_fr, unit, labor_rate, supply_rate').in('id', ids),
+    sb().from('metre_lines').select('id, work_item_id, quantity').eq('metre_id', metre.id),
+  ])
+  const byId = new Map(((library ?? []) as (Library & { labor_rate: number | null; supply_rate: number | null })[]).map((w) => [w.id, w]))
+  const existing = new Map(((present ?? []) as { id: string; work_item_id: string | null; quantity: number }[]).filter((l) => l.work_item_id).map((l) => [l.work_item_id as string, l]))
+
+  // الكمّيات: نفحصو الكلّ قبل ما نكتبو حتّى شيء
+  const wanted: { w: Library; quantity: number }[] = []
+  for (const id of ids) {
+    const w = byId.get(id)
+    if (!w) continue
+    const raw = str(form, `q_${id}`)
+    const quantity = raw === '' ? 0 : parseQuantity(raw)
+    if (quantity === null) redirect(back('err', 'quantity_invalid'))
+    wanted.push({ w, quantity })
+  }
+
+  // الأسوام الناقصة: يد عاملة وسلعة، لمن يعمّر أسوام البنود
+  const prices: { id: string; labor_rate?: number; supply_rate?: number; supply_provisional?: false }[] = []
+  if (actor.permissions.has('rates.workitems')) {
+    for (const id of ids) {
+      const w = byId.get(id)
+      if (!w) continue
+      const patch: { id: string; labor_rate?: number; supply_rate?: number; supply_provisional?: false } = { id }
+      for (const [key, field] of [['pl', 'labor_rate'], ['ps', 'supply_rate']] as const) {
+        const raw = str(form, `${key}_${id}`)
+        if (raw === '') continue
+        const value = parseQuantity(raw)
+        if (value === null || value > 1_000_000) redirect(back('err', 'amount_invalid'))
+        patch[field] = value
+      }
+      if (patch.supply_rate !== undefined) patch.supply_provisional = false
+      if (patch.labor_rate !== undefined || patch.supply_rate !== undefined) prices.push(patch)
+    }
+  }
+
+  let sort = await nextSort(metre.id)
+  let changed = 0
+  for (const { w, quantity } of wanted) {
+    const line = existing.get(w.id)
+    if (line) {
+      if (Number(line.quantity) === quantity) continue
+      const { error } = await sb().from('metre_lines').update({ quantity }).eq('id', line.id)
+      if (error) redirect(back('err', error.message.includes('frozen') ? 'metre_frozen' : 'generic'))
+      changed++
+    } else if (quantity > 0) {
+      const { error } = await sb().from('metre_lines').insert({ metre_id: metre.id, ...lineFromLibrary(locale, w), quantity, source: 'mesure', sort: (sort += 10) })
+      if (error) redirect(back('err', error.message.includes('frozen') ? 'metre_frozen' : 'generic'))
+      changed++
+    }
+  }
+  for (const { id, ...patch } of prices) {
+    const { error } = await sb().from('work_items').update({ ...patch, updated_by: actor.userId }).eq('id', id)
+    if (error) redirect(back('err', 'generic'))
+  }
+
+  await audit(actor, 'metre.bordereau', 'metre', metre.id, { after: { lines: changed, prices: prices.length } })
+  if (prices.length > 0) await audit(actor, 'workitem.prices', 'work_item', null, { after: { changed: prices.length, items: prices, from: 'bordereau' } })
+  revalidatePath(page)
+  redirect(back('ok', 'saved'))
+}

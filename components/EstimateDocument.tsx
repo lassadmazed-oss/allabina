@@ -30,12 +30,15 @@ export default function EstimateDocument({
   locale,
   t,
   audience = 'team',
+  excludes = {},
 }: {
   loaded: LoadedVersion
   units: Unit[]
   locale: Locale
   t: Dict
   audience?: 'team' | 'client'
+  /** «ما يشملش» لكلّ بند من المكتبة (work_item_id ← النصّ)، تحت سطرو (28/11/2026) */
+  excludes?: Readonly<Record<string, string>>
 }) {
   const { version, estimate, project, items, lots } = loaded
   const team = audience === 'team'
@@ -165,6 +168,11 @@ export default function EstimateDocument({
                           <td className={`${cell} font-semibold`}>
                             {ltr(`${lotIndex + 1}.${itemIndex + 1}`)} {item.designation}
                             {item.note && <span className="block text-xs font-normal text-muted">{item.note}</span>}
+                            {item.work_item_id && excludes[item.work_item_id] && (
+                              <span data-excludes="" className="block text-xs font-normal text-muted">
+                                {t.metres.table.excludes} {excludes[item.work_item_id]}
+                              </span>
+                            )}
                           </td>
                           <td className={`${cell} num`}>
                             {formatQuantity(item.labor_quantity ?? 0)} {laborUnit(item.labor_unit)}

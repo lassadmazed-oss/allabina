@@ -1,24 +1,19 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import BordereauTable from '@/components/BordereauTable'
 import { METRE_TONE } from '@/components/MetresCard'
-import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls, thCls } from '@/components/ui'
-import {
-  addMetreLineAction,
-  deleteMetreLineAction,
-  generateDevisAction,
-  importMetreAction,
-  saveMetreAction,
-  saveMetreLineAction,
-  validateMetreAction,
-} from '@/lib/actions/metres'
+import { Banner, Card, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, inputCls } from '@/components/ui'
+import { generateDevisAction, importMetreAction, saveMetreAction, validateMetreAction } from '@/lib/actions/metres'
 import { requireStaff } from '@/lib/auth'
 import { getLots } from '@/lib/estimates'
-import { formatDate, formatQuantity, ltr } from '@/lib/format'
+import { formatDate, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getProjectDocuments } from '@/lib/gestion'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getActiveWorkItems, loadMetre } from '@/lib/metre-queries'
-import { METRE_KINDS, METRE_LIMITS, METRE_SOURCES } from '@/lib/metres'
+import { bordereauRows, bordereauTotals } from '@/lib/bordereau'
+import { boardRequestOf, sentChoices } from '@/lib/choice-devis-apply'
+import { getBordereauLibrary, loadMetre } from '@/lib/metre-queries'
+import { METRE_KINDS, METRE_LIMITS } from '@/lib/metres'
 import { cleanScope, inScope } from '@/lib/price-status'
 import { sb } from '@/lib/supabase'
 
@@ -26,8 +21,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: getDict(toLocale((await params).locale)).metres.title }
 }
 
-const decimal = (n: number): string => String(n).replace('.', ',')
-const SOURCE_TONE = { mesure: 'green', lu: 'blue', estime: 'gray', hypothese: 'amber', bet: 'gold' } as const
+/** نسبة الأداء اللي يتعمل بيها كلّ ديفي جديد (estimate_versions.vat_rate، الافتراضي في القاعدة) */
+const DEVIS_VAT_RATE = 19
 
 /**
  * الميتري — من البلان إلى الديفي، المرحلة الأولى نصف آلية (صاحب المشروع، 20/11/2026): كمّية لكلّ بند
@@ -55,22 +50,38 @@ export default async function MetrePage({
   const draft = metre.status === 'draft'
   // المتري علامة، والديفي منه علامة أخرى (25/11/2026)
   const canEdit = draft && has('estimates.metre')
-  const [lots, library, docs, { data: devisVersion }] = await Promise.all([
+  const [lots, library, docs, { data: devisVersion }, choiceRequest] = await Promise.all([
     getLots(),
-    canEdit ? getActiveWorkItems() : Promise.resolve([]),
+    getBordereauLibrary(),
     getProjectDocuments({ project_id: project.id }),
     metre.estimate_id
       ? sb().from('estimate_versions').select('id').eq('estimate_id', metre.estimate_id).order('version_no', { ascending: false }).limit(1).maybeSingle()
       : Promise.resolve({ data: null }),
+    boardRequestOf(project.id),
   ])
+  // قطع اختارها الحريف («مشروعي»): تتزاد للديفي فوق مجموع البوردرو (28/11/2026)
+  const clientPicks = choiceRequest ? ((await sentChoices(choiceRequest))?.choices.length ?? 0) : 0
   const plans = docs.filter((d) => d.kind === 'plan')
   const plan = plans.find((d) => d.id === metre.plan_document_id)
-  const units = t.rates.units as Record<string, string>
-  const usedLots = lots.filter((l) => lines.some((x) => x.work_category_id === l.id))
   const priced = lines.filter((x) => x.quantity > 0).length
   // الأشغال المطلوبة (26/11/2026): لوط برّاها يقعد في الميتري وما يدخلش للديفي
   const scope = cleanScope(project.work_scope)
   const scopeNames = (scope ?? []).map((p) => t.scope.parts[p]).join(' · ')
+
+  // البوردرو (28/11/2026): كلّ بنود النطاق من الأوّل، والبنود اللي برّاه كان فيها كمّية
+  const quantities = new Map<string, number>()
+  for (const x of lines) if (x.work_item_id) quantities.set(x.work_item_id, (quantities.get(x.work_item_id) ?? 0) + x.quantity)
+  const partOf = new Map(lots.map((l) => [l.id, l.stage_part]))
+  const shown = library.items.filter((w) => inScope(partOf.get(w.work_category_id), scope) || (quantities.get(w.id) ?? 0) > 0)
+  const pricing = { margin_rate: library.margin_rate, vat_rate: DEVIS_VAT_RATE }
+  const rows = bordereauRows(shown, quantities, pricing)
+  const totals = bordereauTotals(
+    rows.filter((r) => inScope(partOf.get(r.item.work_category_id), scope)),
+    pricing
+  )
+  const tableLots = lots
+    .filter((l) => rows.some((r) => r.item.work_category_id === l.id))
+    .map((l) => ({ id: l.id, name_ar: l.name_ar, name_fr: l.name_fr, outside: !inScope(l.stage_part, scope) }))
 
   return (
     <>
@@ -173,145 +184,22 @@ export default async function MetrePage({
         )}
       </Card>
 
-      {/* ── السطور ── */}
-      <section id="lines" className="mt-5 scroll-mt-4">
-        <Card title={`${m.lines} (${formatQuantity(lines.length)} ${m.linesCount})`}>
-          {lines.length === 0 ? (
-            <Empty>{m.noLines}</Empty>
-          ) : (
-            usedLots.map((lot) => (
-              <div key={lot.id} className="mb-4">
-                <h4 className="mb-1 flex flex-wrap items-center gap-2 bg-brand-soft px-2 py-1 text-sm font-bold text-brand">
-                  {nameOf(locale, lot)}
-                  {!inScope(lot.stage_part, scope) && (
-                    <span id={`lot-${lot.code}-outside`}>
-                      <Pill tone="gray">{t.scope.outside}</Pill>
-                    </span>
-                  )}
-                </h4>
-                <div className="table-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th className="ui-th">{m.code}</th>
-                        <th className={`${thCls} w-full`}>{m.item}</th>
-                        <th className="ui-th">{m.quantity}</th>
-                        <th className="ui-th">{m.detail}</th>
-                        <th className="ui-th">{m.source}</th>
-                        {canEdit && <th className="ui-th" />}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {lines
-                        .filter((x) => x.work_category_id === lot.id)
-                        .map((x) =>
-                          canEdit ? (
-                            <tr key={x.id} id={`line-${x.id}`} className="scroll-mt-4">
-                              <td className={`${tdCls} num text-xs text-muted`}>{x.code ? ltr(x.code) : ''}</td>
-                              <td className={`${tdCls} min-w-48`}>
-                                {x.designation}
-                                <span className="ms-1 text-xs text-muted">({units[x.unit] ?? x.unit})</span>
-                              </td>
-                              <td className="ui-td" colSpan={4}>
-                                <form className="grid gap-2 @2xl:grid-cols-[7rem_minmax(10rem,1fr)_10rem_auto_auto] sm:items-center">
-                                  <input type="hidden" name="locale" value={locale} />
-                                  <input type="hidden" name="line_id" value={x.id} />
-                                  <input name="quantity" inputMode="decimal" dir="ltr" aria-label={`${m.quantity} — ${x.designation}`} defaultValue={decimal(x.quantity)} className={`${inputCls} num`} />
-                                  <input name="detail" maxLength={METRE_LIMITS.detail} aria-label={`${m.detail} — ${x.designation}`} defaultValue={x.detail ?? ''} dir="auto" className="ui-input" />
-                                  <select name="source" aria-label={`${m.source} — ${x.designation}`} defaultValue={x.source} className="ui-input">
-                                    {METRE_SOURCES.map((s) => (
-                                      <option key={s} value={s}>
-                                        {m.sources[s]}
-                                      </option>
-                                    ))}
-                                  </select>
-                                  <button type="submit" formAction={saveMetreLineAction} className={`${btnGhost} ${btnSmall}`}>
-                                    {t.common.save}
-                                  </button>
-                                  <button type="submit" formAction={deleteMetreLineAction} formNoValidate className={`${btnDanger} ${btnSmall}`}>
-                                    {m.remove}
-                                  </button>
-                                </form>
-                              </td>
-                            </tr>
-                          ) : (
-                            <tr key={x.id}>
-                              <td className={`${tdCls} num text-xs text-muted`}>{x.code ? ltr(x.code) : ''}</td>
-                              <td className="ui-td">{x.designation}</td>
-                              <td className={`${tdCls} num whitespace-nowrap font-semibold`}>
-                                {formatQuantity(x.quantity)} {units[x.unit] ?? x.unit}
-                              </td>
-                              <td className={`${tdCls} text-xs text-ink-soft`} dir="auto">
-                                {x.detail ?? ''}
-                              </td>
-                              <td className="ui-td">
-                                <Pill tone={SOURCE_TONE[x.source as keyof typeof SOURCE_TONE] ?? 'gray'}>{(m.sources as Record<string, string>)[x.source] ?? x.source}</Pill>
-                              </td>
-                            </tr>
-                          )
-                        )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            ))
-          )}
-        </Card>
-      </section>
+      <BordereauTable
+        locale={locale}
+        t={t}
+        metreId={metre.id}
+        lots={tableLots}
+        rows={rows}
+        totals={totals}
+        margin={library.margin_rate}
+        vat={DEVIS_VAT_RATE}
+        canEdit={canEdit}
+        canPrice={has('rates.workitems')}
+        clientPicks={clientPicks}
+      />
 
       {canEdit && (
         <div className="mt-5 grid gap-5 lg:grid-cols-2">
-          {/* ── بند من المكتبة ── */}
-          <section id="add-line" className="scroll-mt-4">
-            <Card title={m.addTitle} hint={m.addHint}>
-              <form action={addMetreLineAction} className="grid gap-3">
-                <input type="hidden" name="locale" value={locale} />
-                <input type="hidden" name="metre_id" value={metre.id} />
-                <Field label={m.pickItem}>
-                  <select id="add-item" name="work_item_id" required defaultValue="" className="ui-input">
-                    <option value="" disabled>
-                      —
-                    </option>
-                    {lots.map((lot) => {
-                      const items = library.filter((w) => w.work_category_id === lot.id)
-                      return items.length === 0 ? null : (
-                        <optgroup key={lot.id} label={nameOf(locale, lot)}>
-                          {items.map((w) => (
-                            <option key={w.id} value={w.id}>
-                              {w.code} — {nameOf(locale, w)} ({units[w.unit] ?? w.unit})
-                            </option>
-                          ))}
-                        </optgroup>
-                      )
-                    })}
-                  </select>
-                </Field>
-                <div className="grid gap-3 @lg:grid-cols-[8rem_1fr_11rem]">
-                  <Field label={m.quantity}>
-                    <input id="add-qty" name="quantity" required inputMode="decimal" dir="ltr" className={`${inputCls} num`} />
-                  </Field>
-                  <Field label={m.detail} optional={t.common.optional}>
-                    <input id="add-detail" name="detail" maxLength={METRE_LIMITS.detail} dir="auto" className="ui-input" />
-                  </Field>
-                  <Field label={m.source}>
-                    <select id="add-source" name="source" defaultValue="mesure" className="ui-input">
-                      {METRE_SOURCES.map((s) => (
-                        <option key={s} value={s}>
-                          {m.sources[s]}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                </div>
-                <div>
-                  <button type="submit" className={btnPrimary}>
-                    {m.add}
-                  </button>
-                </div>
-              </form>
-            </Card>
-          </section>
-
           {/* ── لصق من جدول ── */}
           <section id="import" className="scroll-mt-4">
             <Card title={m.importTitle} hint={m.importHint}>

@@ -14,6 +14,7 @@ import { loadVersion } from '@/lib/estimates'
 import { formatDate, formatMoney, ltr } from '@/lib/format'
 import { isUuid, todayIso } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
+import { getItemExcludes } from '@/lib/metre-queries'
 import { getAllUnits } from '@/lib/queries'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -227,7 +228,7 @@ export default async function MyOfferPage({
           <div className="no-print mb-3">
             <PrintButton label={o.print} className={btnGhost} />
           </div>
-          <EstimateDocument loaded={loaded} units={units} locale={locale} t={t} audience="client" />
+          <EstimateDocument loaded={loaded} units={units} locale={locale} t={t} audience="client" excludes={await getItemExcludes(loaded.items.map((i) => i.work_item_id), locale)} />
         </>
       )}
     </>

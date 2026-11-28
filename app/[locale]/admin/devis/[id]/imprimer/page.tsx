@@ -8,6 +8,7 @@ import { versionTotals } from '@/lib/calc'
 import { loadVersion } from '@/lib/estimates'
 import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
+import { getItemExcludes } from '@/lib/metre-queries'
 import { getAllUnits } from '@/lib/queries'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -54,7 +55,7 @@ export default async function EstimatePrintPage({ params }: { params: Promise<{ 
         </div>
       )}
 
-      <EstimateDocument loaded={loaded} units={units} locale={locale} t={t} />
+      <EstimateDocument loaded={loaded} units={units} locale={locale} t={t} excludes={await getItemExcludes(loaded.items.map((i) => i.work_item_id), locale)} />
     </>
   )
 }
