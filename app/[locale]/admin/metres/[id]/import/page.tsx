@@ -1,14 +1,14 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { Card, Field, Flash, btnGhost, btnPrimary, inputCls } from '@/components/ui'
-import { importMetreAction, saveMetreAction } from '@/lib/actions/metres'
+import { importMetreAction, saveMetreAction, uploadMetreAction } from '@/lib/actions/metres'
 import { requireStaff } from '@/lib/auth'
 import { ltr } from '@/lib/format'
 import { isUuid, withFlash } from '@/lib/form'
 import { getProjectDocuments } from '@/lib/gestion'
 import { getDict, toLocale } from '@/lib/i18n'
 import { loadMetre } from '@/lib/metre-queries'
-import { METRE_KINDS, METRE_LIMITS } from '@/lib/metres'
+import { METRE_FILE_ACCEPT, METRE_KINDS, METRE_LIMITS } from '@/lib/metres'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).metres.table.importQty }
@@ -70,8 +70,28 @@ export default async function MetreImportPage({
       <Flash err={sp.err} t={t} />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        <div className="grid gap-5">
+        {/* ── هبّط ملفّ الكمّيات (29/11/2026): نزّل الجدول، عمّرو في Excel، هبّطو ── */}
+        <Card title={b.uploadTitle} hint={b.uploadHint}>
+          <a id="import-template" href={`/${locale}/admin/metres/${metre.id}/modele`} download className={`${btnGhost} mb-4`}>
+            {b.downloadTemplate}
+          </a>
+          <form action={uploadMetreAction} className="grid gap-3">
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="metre_id" value={metre.id} />
+            <Field label={b.uploadFile}>
+              <input id="import-file" name="file" type="file" required accept={METRE_FILE_ACCEPT} className="ui-input" />
+            </Field>
+            <div>
+              <button id="import-upload" type="submit" className={btnPrimary}>
+                {b.uploadSend}
+              </button>
+            </div>
+          </form>
+        </Card>
+
         {/* ── اللصق من جدول ── */}
-        <Card title={m.importTitle} hint={m.importHint}>
+        <Card title={b.pasteOr} hint={m.importHint}>
           <form action={importMetreAction} className="grid gap-3">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="metre_id" value={metre.id} />
@@ -85,7 +105,7 @@ export default async function MetreImportPage({
               className={`${inputCls} num font-mono text-xs`}
             />
             <div className="flex flex-wrap gap-2">
-              <button id="import-send" type="submit" className={btnPrimary}>
+              <button id="import-send" type="submit" className={btnGhost}>
                 {m.import}
               </button>
               <Link href={table} className={btnGhost}>
@@ -94,6 +114,7 @@ export default async function MetreImportPage({
             </div>
           </form>
         </Card>
+        </div>
 
         {/* ── البلان ومعطيات الميتري ── */}
         <Card title={m.plan}>
