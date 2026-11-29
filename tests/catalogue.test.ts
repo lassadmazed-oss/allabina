@@ -71,12 +71,17 @@ describe('الترشيح والأعداد', () => {
 describe('الترتيب والصفحات', () => {
   const list = [A({ name: 'ب', price: 50, created_at: '2026-11-21T10:00:00Z' }), A({ name: 'أ', price: 80, featured: true, created_at: '2026-11-19T10:00:00Z' }), A({ name: 'ج', price: 20, created_at: '2026-11-20T10:00:00Z' })]
 
-  it('المقترح (المميَّز ثمّ الأرخص)، الأرخص، الأغلى، الأحدث — والقائمة الأصلية ما تتبدّلش', () => {
-    expect(sortCatalogue(list, 'recommande').map((a) => a.name)).toEqual(['أ', 'ج', 'ب'])
+  it('المقترح (المميَّز ثمّ الأحدث، 29/11/2026)، الأرخص، الأغلى، الأحدث — والقائمة الأصلية ما تتبدّلش', () => {
+    expect(sortCatalogue(list, 'recommande').map((a) => a.name)).toEqual(['أ', 'ب', 'ج'])
     expect(sortCatalogue(list, 'prix-asc').map((a) => a.price)).toEqual([20, 50, 80])
     expect(sortCatalogue(list, 'prix-desc').map((a) => a.price)).toEqual([80, 50, 20])
     expect(sortCatalogue(list, 'recent').map((a) => a.name)).toEqual(['ب', 'ج', 'أ'])
     expect(list.map((a) => a.name)).toEqual(['ب', 'أ', 'ج'])
+  })
+
+  it('القطعة الجديدة في الأوّل: صفحة الشريك و«قطع أخرى» من القاعدة، المميَّز ثمّ الأحدث (29/11/2026)', () => {
+    const queries = readFileSync('lib/choice-queries.ts', 'utf8')
+    expect(queries).toContain(".order('category_sort').order('featured', { ascending: false }).order('created_at', { ascending: false }).limit(1000)")
   })
 
   it('قيمة غريبة في العنوان ترجع للأصل', () => {

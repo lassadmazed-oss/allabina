@@ -8,6 +8,7 @@ import { uploadMyDocumentAction } from '@/lib/actions/citizen-portal'
 import { requireCitizen } from '@/lib/auth'
 import { APPLICATION_DOCUMENT_KINDS, FAMILY_FINANCE_FILE, citizenCanUpload, citizenVisibleHistory, type HistoryRow } from '@/lib/citizens'
 import { getOffersByRequest } from '@/lib/client-offer-queries'
+import { clientSiteSummary } from '@/lib/client-site'
 import { OFFER_HISTORY_KINDS } from '@/lib/client-offers'
 import { getConstructionMethods } from '@/lib/construction-queries'
 import { sizeLabel } from '@/lib/files'
@@ -63,14 +64,14 @@ export default async function MyRequestPage({
 
   const { data: request } = await sb()
     .from('housing_requests')
-    .select('id, ref, housing_type, work_kind, linear_meters, space_kind, governorate_code, desired_area_m2, finishing_level_code, description, status, decision_note, decided_at, simulation_id, created_at, details_requested_at, details_note, details_submitted_at, budget_amount, city, floors, has_plan, has_architect, architect_id')
+    .select('id, ref, housing_type, work_kind, linear_meters, space_kind, governorate_code, desired_area_m2, finishing_level_code, description, status, decision_note, decided_at, simulation_id, created_at, details_requested_at, details_note, details_submitted_at, budget_amount, city, floors, has_plan, has_architect, architect_id, project_id')
     .eq('id', id)
     .eq('citizen_id', session.citizenId)
     .maybeSingle()
   if (!request) notFound()
 
   // المطلب مطلبُه (فُحص أعلاه): الباقي، وعروض الأشغال معاه، في رحلة وحدة (السرعة، 25/11/2026)
-  const [{ data: historyData }, { data: documentData }, governorates, levels, { data: simulation }, methods, { data: architect }, { data: sentBoard }, offers] = await Promise.all([
+  const [{ data: historyData }, { data: documentData }, governorates, levels, { data: simulation }, methods, { data: architect }, { data: sentBoard }, offers, siteSummary] = await Promise.all([
     sb().from('application_history').select('id, kind, from_status, to_status, note, created_at').eq('request_id', id).order('created_at', { ascending: false }),
     sb().from('application_documents').select('id, kind, title, mime, size_bytes, created_at').eq('request_id', id).order('created_at', { ascending: false }),
     getGovernorates(),
@@ -84,6 +85,8 @@ export default async function MyRequestPage({
     sb().from('client_projects').select('sent_snapshot').eq('request_id', id).eq('citizen_id', session.citizenId).maybeSingle(),
     // عرض الأشغال (21/11/2026): المطلب مطلبُه، فعروضه عروضُه — الأحدث أوّلاً
     getOffersByRequest(id),
+    // «حضيرتك» (29/11/2026): المطلب مربوط بمشروع → كم تقرير صادقت عليه الإدارة
+    request.project_id ? clientSiteSummary(request.project_id as string) : Promise.resolve(null),
   ])
   const history = citizenVisibleHistory((historyData ?? []) as HistoryRow[])
   const documents = (documentData ?? []) as Doc[]
@@ -313,6 +316,24 @@ export default async function MyRequestPage({
           </div>
         )}
       </Card>
+
+      {siteSummary && (
+        <div id="client-site" className="mt-5 scroll-mt-4">
+          <Card title={t.clientSite.title}>
+            {siteSummary.count > 0 && siteSummary.last ? (
+              <p className="text-sm text-ink-soft">
+                {t.clientSite.cardCount}: <span className="num font-bold text-ink">{formatNumber(siteSummary.count)}</span> · {t.clientSite.cardLast}:{' '}
+                <span className="num font-semibold text-ink">{formatDate(siteSummary.last)}</span>
+              </p>
+            ) : (
+              <p className="text-sm leading-7 text-ink-soft">{t.clientSite.cardEmpty}</p>
+            )}
+            <Link id="client-site-link" href={`/${locale}/citoyen/demandes/${id}/chantier`} className={`${btnPrimary} mt-3`}>
+              {t.clientSite.cardCta}
+            </Link>
+          </Card>
+        </div>
+      )}
 
       {latest && (
         <div id="offre" className="mt-5 scroll-mt-4">

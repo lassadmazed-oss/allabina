@@ -156,7 +156,9 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
     // ومسؤول النشر والمونتاج (الحضائر الكلّ)، واللي يصوّر لقصّة الحضيرة (25/11/2026)
     expect(site).toContain('if (!viewer) return notFound()')
     expect(site).toContain("const publisher = viewer.kind === 'staff' && viewer.permissions.has('media.publish')")
-    expect(site).toContain('if (!publisher && !(await getSiteAccess(viewer, media.project_id)) && !(await getStoryAccess(viewer, media.project_id))) return notFound()')
+    expect(site).toContain('const team = publisher || (await getSiteAccess(viewer, media.project_id)) || (await getStoryAccess(viewer, media.project_id))')
+    // والحريف مولى المشروع: تصاور التقارير المصادق عليها برك (29/11/2026، tests/client-chantier.test.ts)
+    expect(site).toContain('if (!team && !client) return notFound()')
     expect(site.indexOf('if (!published)')).toBeLessThan(site.indexOf('readStored('))
 
     // صورة الشريك: للعموم متى كان في الدليل (حساب مفعَّل + باك جارٍ) والقطعة، إن وُجدت، منشورة؛

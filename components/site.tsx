@@ -67,7 +67,17 @@ export function SpeakerLine({ speaker, rating, t }: { speaker: Media['speaker'];
  * الفيديو المرفوع (24/11/2026) يتشاف في بلاصتو برابط موقّع قصير الأجل (`src`، من lib/site-video.ts)؛ والفيديو الرابط
  * يحلّ في بلاصتو (يوتيوب، فيسبوك…).
  */
-export function MediaTile({ media, t, src, children }: { media: Media; t: Dict; src?: string; children?: React.ReactNode }) {
+export function MediaTile({
+  media,
+  t,
+  src,
+  children,
+}: {
+  media: Pick<Media, 'id' | 'kind' | 'video_url' | 'storage_path' | 'caption' | 'speaker' | 'rating'>
+  t: Dict
+  src?: string
+  children?: React.ReactNode
+}) {
   return (
     <figure id={`m-${media.id}`} className="scroll-mt-4 overflow-hidden rounded-xl border border-line bg-surface">
       {media.kind === 'photo' ? (
