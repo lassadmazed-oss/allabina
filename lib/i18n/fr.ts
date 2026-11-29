@@ -4695,6 +4695,7 @@ export const fr: Dict = {
       makeFinal: 'Faire le devis définitif',
       makeFinalHint: 'Mêmes prix ; quantités du métré réel.',
       print: 'Imprimer le bordereau',
+      printEmpty: 'Les quantités sont encore vides : le bordereau s’imprime avec les prix seuls, sans montants. Remplissez les quantités (ou « Importer les quantités ») puis réimprimez.',
       printDevis: 'Imprimer le devis',
       estimativeNote: 'Devis estimatif : quantités aux ratios d’une maison de référence (120 m²), à corriger par le métré.',
       ratiosTitle: 'Ratios du devis estimatif',

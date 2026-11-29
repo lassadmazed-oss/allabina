@@ -1,8 +1,8 @@
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import AmountWords from '@/components/AmountWords'
+import AutoPrint from '@/components/AutoPrint'
 import PrintButton from '@/components/PrintButton'
-import { btnGhost, btnGold } from '@/components/ui'
+import { Banner, btnGold } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { loadBordereau } from '@/lib/bordereau-data'
 import { COMPANY, companyPhoneLabel } from '@/lib/company'
@@ -43,12 +43,16 @@ export default async function BordereauPrintPage({ params }: { params: Promise<{
 
   return (
     <>
+      {/* نافذة الطباعة تتحلّ وحدها (29/11/2026)؛ الزرّ باش تعاود؛ الرجوع بالسهم فوق (موش زرّ ثاني) */}
+      <AutoPrint />
       <div className="no-print mb-4 flex flex-wrap items-center gap-3">
         <PrintButton label={e.print} className={btnGold} />
-        <Link href={`/${locale}/admin/metres/${metre.id}`} className={btnGhost}>
-          {b.backToTable}
-        </Link>
       </div>
+      {totals.ready === 0 && (
+        <div id="print-empty" className="no-print mb-4">
+          <Banner tone="warn">{e.printEmpty}</Banner>
+        </div>
+      )}
 
       <article id="bordereau-print" className="mx-auto max-w-4xl bg-surface p-6 text-sm text-ink print:p-0">
         <header className="mb-5 flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4">
