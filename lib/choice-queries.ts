@@ -61,12 +61,12 @@ async function withCovers(rows: Raw[]): Promise<CatalogueArticle[]> {
   return rows.map((r) => ({ ...r, cover: covers.get(r.article_id) ?? null }))
 }
 
-/** الكاتالوج العمومي: الشريك المميَّز أوّلاً، ثمّ الأرخص */
+/** الكاتالوج العمومي: الشريك المميَّز أوّلاً، ثمّ الأحدث (29/11/2026: القطعة الجديدة تبان في الأوّل، موش حسب سومها) */
 export async function getCatalogue(filter: { category?: string; supplierId?: string } = {}): Promise<CatalogueArticle[]> {
   let query = sb().from('choice_catalogue').select(CATALOGUE)
   if (filter.category) query = query.eq('category_code', filter.category)
   if (filter.supplierId) query = query.eq('supplier_id', filter.supplierId)
-  const { data } = await query.order('category_sort').order('featured', { ascending: false }).order('price').limit(1000)
+  const { data } = await query.order('category_sort').order('featured', { ascending: false }).order('created_at', { ascending: false }).limit(1000)
   return withCovers(((data ?? []) as unknown as Raw[]).map(toArticle))
 }
 
