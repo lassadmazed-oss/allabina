@@ -5,6 +5,7 @@ import { isFinancialDocument } from '@/lib/citizens'
 import { extensionOf, type FileMime } from '@/lib/files'
 import { isUuid } from '@/lib/form'
 import { partnerMaySeeDocument } from '@/lib/mission-queries'
+import { citizenSeesSiteMedia } from '@/lib/client-site'
 import { getSiteAccess, getStoryAccess } from '@/lib/site-queries'
 import { readStored } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
@@ -165,10 +166,10 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
   }
 
   // صورة حضيرة: للعموم متى اختيرت لقصّة نجاح منشورة. غير ذلك: لفريق هذه الحضيرة ولمن يدير
-  // الحضائر — وصورة حضيرةِ غيره «غير موجودة».
+  // الحضائر، وللحريف مولى المشروع إذا كانت من تقرير صادقت عليه الإدارة (29/11/2026) — وصورة حضيرةِ غيره «غير موجودة».
   if (kind === 'site') {
     if (!isUuid(id)) return notFound()
-    const { data: media } = await sb().from('site_media').select('id, project_id, storage_path, mime, in_story').eq('id', id).eq('kind', 'photo').maybeSingle()
+    const { data: media } = await sb().from('site_media').select('id, project_id, report_id, storage_path, mime, in_story, discarded_at').eq('id', id).eq('kind', 'photo').maybeSingle()
     if (!media?.storage_path) return notFound()
     const { data: story } = media.in_story ? await sb().from('success_stories').select('status').eq('project_id', media.project_id).maybeSingle() : { data: null }
     const published = media.in_story === true && story?.status === 'published'
@@ -177,7 +178,10 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
       if (!viewer) return notFound()
       // مسؤول النشر والمونتاج يشوف تصاوير الحضائر الكلّ، واللي يصوّر لقصّة يشوف تصاويرها (25/11/2026)
       const publisher = viewer.kind === 'staff' && viewer.permissions.has('media.publish')
-      if (!publisher && !(await getSiteAccess(viewer, media.project_id)) && !(await getStoryAccess(viewer, media.project_id))) return notFound()
+      const team = publisher || (await getSiteAccess(viewer, media.project_id)) || (await getStoryAccess(viewer, media.project_id))
+      // الحريف يتفرّج برك: تصاور التقارير المصادق عليها في مشروعو (lib/client-site.ts)
+      const client = !team && !!viewer.citizenId && (await citizenSeesSiteMedia(viewer.citizenId, media))
+      if (!team && !client) return notFound()
     }
     const blob = await readStored('site', media.storage_path)
     if (!blob) return notFound()
