@@ -55,25 +55,26 @@ export default async function PublicHeader({
     session ? { href: homeOf(session, locale), label: a.tabAccount, icon: 'user' } : { href: to('/connexion'), label: a.tabLogin, icon: 'user' },
   ]
 
-  // الورقة: كلّ الصفحات، في ثلاث مجموعات
+  // الورقة: كلّ الصفحات، في ثلاث مجموعات. القائمة خمسة أبواب (التقرير الخارجي؛ سيف، 29/11/2026): ابدأ مشروعك، الشركاء
+  // (الكاتالوج: «الكاتالوج يبقى ظاهر في القائمة»)، قصص النجاح، كيف تشتغل، من نحن — والباقي في «اكتشف»: ظاهر، موش مخبّى
   const groups: { title: string; links: { href: string; label: string; icon: IconName }[] }[] = [
     {
       title: a.groupBuild,
       links: [
         { href: to('/commencer'), label: t.journey.title, icon: 'home' },
-        { href: to('/modeles'), label: t.site.models, icon: 'plan' },
-        { href: to('/architectes'), label: t.nav.architects, icon: 'architect' },
-        { href: to('/methodes'), label: a.methods, icon: 'bricks' },
-        { href: to('/financement'), label: t.nav.financing, icon: 'bank' },
+        { href: to('/partenaires'), label: t.partners.nav, icon: 'store' },
+        { href: to('/realisations'), label: t.nav.stories, icon: 'star' },
+        { href: to('/comment-ca-marche'), label: t.site.how, icon: 'help' },
+        { href: to('/presentation'), label: t.site.about, icon: 'info' },
       ],
     },
     {
       title: a.groupDiscover,
       links: [
-        { href: to('/partenaires'), label: t.partners.nav, icon: 'store' },
-        { href: to('/realisations'), label: t.nav.stories, icon: 'star' },
-        { href: to('/comment-ca-marche'), label: t.site.how, icon: 'help' },
-        { href: to('/presentation'), label: t.site.about, icon: 'info' },
+        { href: to('/modeles'), label: t.site.models, icon: 'plan' },
+        { href: to('/architectes'), label: t.nav.architects, icon: 'architect' },
+        { href: to('/methodes'), label: a.methods, icon: 'bricks' },
+        { href: to('/financement'), label: t.nav.financing, icon: 'bank' },
         { href: to('/contact'), label: t.legal.contactTitle, icon: 'mail' },
         { href: to('/confidentialite'), label: t.legal.privacyTitle, icon: 'shield' },
         // «ثبّت التطبيق» (25/11/2026): أندرويد وآيفون
@@ -137,20 +138,11 @@ export default async function PublicHeader({
             <Link href={to('/commencer')} className="rounded-full border border-gold bg-gold-soft px-3 py-1 text-sm font-bold text-brand-deep hover:border-brand">
               {t.journey.title}
             </Link>
-            <Link href={to('/architectes')} className={link}>
-              {t.nav.architects}
-            </Link>
-            <Link href={to('/modeles')} className={link}>
-              {t.site.models}
-            </Link>
             <Link href={to('/partenaires')} className={link}>
               {t.partners.nav}
             </Link>
             <Link href={to('/realisations')} className={link}>
               {t.nav.stories}
-            </Link>
-            <Link href={to('/financement')} className={link}>
-              {t.nav.financing}
             </Link>
             <Link href={to('/comment-ca-marche')} className={link}>
               {t.site.how}
@@ -158,6 +150,35 @@ export default async function PublicHeader({
             <Link href={to('/presentation')} className={link}>
               {t.site.about}
             </Link>
+            {/* «اكتشف»: الأبواب الأخرى في قائمة صغيرة (details: تخدم بلا جافاسكريبت) */}
+            <details id="nav-discover" className="relative">
+              <summary className={`${link} flex cursor-pointer list-none items-center gap-1 [&::-webkit-details-marker]:hidden`}>
+                {a.groupDiscover}
+                <Icon name="chevron" className="size-4 rotate-90" />
+              </summary>
+              <ul className="absolute end-0 z-40 mt-2 grid min-w-52 gap-1 rounded-2xl border border-line bg-surface p-2 shadow-lg">
+                <li>
+                  <Link href={to('/modeles')} className="block rounded-xl px-3 py-2 text-sm font-semibold text-ink hover:bg-surface-2">
+                    {t.site.models}
+                  </Link>
+                </li>
+                <li>
+                  <Link href={to('/architectes')} className="block rounded-xl px-3 py-2 text-sm font-semibold text-ink hover:bg-surface-2">
+                    {t.nav.architects}
+                  </Link>
+                </li>
+                <li>
+                  <Link href={to('/methodes')} className="block rounded-xl px-3 py-2 text-sm font-semibold text-ink hover:bg-surface-2">
+                    {a.methods}
+                  </Link>
+                </li>
+                <li>
+                  <Link href={to('/financement')} className="block rounded-xl px-3 py-2 text-sm font-semibold text-ink hover:bg-surface-2">
+                    {t.nav.financing}
+                  </Link>
+                </li>
+              </ul>
+            </details>
             <LangLink href={`/${other}${path}`} other={other} className="text-sm font-medium text-muted hover:text-brand">
               {t.common.otherLang}
             </LangLink>
