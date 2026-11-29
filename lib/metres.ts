@@ -20,6 +20,16 @@ export const isMetreSource = (v: string): v is MetreSource => (METRE_SOURCES as 
 
 export const METRE_LIMITS = { title: 160, notes: 1000, detail: 500, quantity: 100_000_000, pasteLines: 400 } as const
 
+/** «هبّط ملفّ الكمّيات» (29/11/2026): Excel ولّا CSV، حتّى 2 ميغا (تحت حدّ الإرسال 4 ميغا) */
+export const METRE_FILE_MAX = 2 * 1024 * 1024
+export const METRE_FILE_ACCEPT = '.xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv'
+export function metreFileKind(name: string): 'xlsx' | 'csv' | null {
+  const n = name.trim().toLowerCase()
+  if (n.endsWith('.xlsx')) return 'xlsx'
+  if (n.endsWith('.csv') || n.endsWith('.txt')) return 'csv'
+  return null
+}
+
 /** «1 234,56» · «1234.56» · «1 234,560» (مسافة رفيعة) ← 1234.56 ؛ غير ذلك null */
 export function parseQuantity(raw: string): number | null {
   const s = raw.replace(/[\s  ]/g, '').replace(/[٫,]/g, '.')

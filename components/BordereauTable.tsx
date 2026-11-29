@@ -3,7 +3,7 @@ import AmountWords from '@/components/AmountWords'
 import SubmitOnChange from '@/components/SubmitOnChange'
 import { Pill, btnGhost, btnPrimary } from '@/components/ui'
 import { fillBaremeAction, saveBordereauAction, sendBordereauAction, setBordereauScopeAction } from '@/lib/actions/metres'
-import { type BordereauRow, type BordereauTotals, SCOPE_CHOICES, type ScopeChoice, firstMissing } from '@/lib/bordereau'
+import { type BordereauRow, type BordereauTotals, type PickRow, SCOPE_CHOICES, type ScopeChoice, firstMissing } from '@/lib/bordereau'
 import { formatNumber, formatQuantity, ltr } from '@/lib/format'
 import { type Dict, type Locale, nameOf } from '@/lib/i18n'
 
@@ -11,6 +11,8 @@ const STATE_TONE = { ready: 'green', qty_missing: 'gold', price_missing: 'gold',
 const decimal = (n: number | null): string => (n === null ? '' : String(n).replace('.', ','))
 /** خانة ناقصة: صفرة كيما الماكيت */
 const missingCls = 'border-gold bg-gold-soft'
+/** تشطيب تبدّل للمشروع هذا (موش كيما اختارو الحريف) */
+const editedCls = 'border-brand bg-brand-soft'
 const cellInput = 'ui-input num h-10 text-center font-semibold'
 const th = 'px-4 py-3 text-start text-xs font-bold text-muted'
 const td = 'px-4 py-2 align-middle'
@@ -28,6 +30,7 @@ export default function BordereauTable({
   t,
   metreId,
   rows,
+  picks = [],
   totals,
   scope,
   draft,
@@ -35,12 +38,13 @@ export default function BordereauTable({
   canPrice,
   canSend,
   devisHref,
-  clientPicks = 0,
 }: {
   locale: Locale
   t: Dict
   metreId: string
   rows: readonly BordereauRow[]
+  /** التشطيبات: القطع اللي اختارها الحريف في «مشروعي» (29/11/2026) */
+  picks?: readonly PickRow[]
   totals: BordereauTotals
   scope: ScopeChoice | null
   draft: boolean
@@ -49,7 +53,6 @@ export default function BordereauTable({
   canSend: boolean
   /** الديفي اللي خرج من هالجدول، كي تبعث */
   devisHref: string | null
-  clientPicks?: number
 }) {
   const b = t.metres.table
   // الوحدة قصيرة كيما الماكيت (م² · م³ · كغ)
@@ -237,6 +240,87 @@ export default function BordereauTable({
                       </tr>
                     )
                   })}
+
+                  {/* ── التشطيبات: اللي اختارو الحريف، في نفس الجدول، والسوم يتبدّل ── */}
+                  {picks.length > 0 && (
+                    <tr id="bordereau-finishes" className="border-t-2 border-line-strong bg-gold-soft/40">
+                      <td colSpan={7} className="px-4 py-2 text-sm font-extrabold text-ink">
+                        {b.finishes} <span className="ms-2 text-xs font-semibold text-muted">{b.finishesHint}</span>
+                      </td>
+                    </tr>
+                  )}
+                  {picks.map((x) => {
+                    const id = x.pick.article_id
+                    return (
+                      <tr key={id} id={`c-${x.pick.ref}`} className={`scroll-mt-24 border-t border-line ${x.state === 'not_needed' ? 'text-ink-soft' : ''}`}>
+                        <td className={`${td} min-w-56`}>
+                          <input type="hidden" name="pick" value={id} />
+                          <span className="block font-bold text-ink">{x.pick.name}</span>
+                          <span className="block text-xs text-muted">
+                            {x.pick.company_name} · <span className="num">{ltr(x.pick.ref)}</span>
+                          </span>
+                        </td>
+                        <td className={`${td} whitespace-nowrap text-sm text-ink-soft`}>{units[x.unit] ?? x.unit}</td>
+                        <td className={td}>
+                          {editQty ? (
+                            <input
+                              id={`cq-${x.pick.ref}`}
+                              name={`cq_${id}`}
+                              inputMode="decimal"
+                              dir="ltr"
+                              defaultValue={decimal(x.quantity)}
+                              placeholder={decimal(x.defaults.quantity)}
+                              aria-label={`${b.quantity} — ${x.pick.ref}`}
+                              className={`${cellInput} w-24 ${x.edited.quantity ? editedCls : ''}`}
+                            />
+                          ) : (
+                            <span className="num whitespace-nowrap font-semibold">{formatQuantity(x.quantity)}</span>
+                          )}
+                        </td>
+                        <td className={td}>
+                          {editPrice && x.state !== 'not_needed' ? (
+                            <input
+                              id={`cp-${x.pick.ref}`}
+                              name={`cp_${id}`}
+                              inputMode="decimal"
+                              dir="ltr"
+                              defaultValue={decimal(x.sale_rate)}
+                              placeholder={decimal(x.defaults.sale_rate)}
+                              aria-label={`${b.unitPrice} — ${x.pick.ref}`}
+                              className={`${cellInput} w-28 ${x.edited.sale_rate ? editedCls : ''}`}
+                            />
+                          ) : (
+                            <span className="num whitespace-nowrap font-semibold">{amount(x.sale_rate)}</span>
+                          )}
+                        </td>
+                        <td className={`${td} num whitespace-nowrap text-lg font-extrabold text-ink`}>{x.state === 'ready' ? amount(x.amount) : '—'}</td>
+                        <td className={td}>
+                          <Pill tone={STATE_TONE[x.state]}>{b.states[x.state]}</Pill>
+                        </td>
+                        <td className={`${td} w-12`}>
+                          <details className="relative">
+                            <summary
+                              aria-label={b.more}
+                              className="grid h-8 w-10 cursor-pointer list-none place-items-center rounded-lg border border-line bg-surface font-bold text-muted hover:bg-canvas"
+                            >
+                              …
+                            </summary>
+                            <div className="absolute end-0 z-20 mt-1 grid w-64 gap-1 rounded-lg border border-line bg-surface p-3 text-xs leading-5 text-ink-soft shadow-lg">
+                              <span>
+                                {b.chosen} <span className="num">{formatQuantity(x.defaults.quantity)}</span> {units[x.unit] ?? x.unit} ·{' '}
+                                <span className="num">{amount(x.defaults.sale_rate)}</span>
+                              </span>
+                              <span>
+                                {b.catalogue} <span className="num">{amount(x.pick.price)}</span>
+                              </span>
+                              {(x.edited.quantity || x.edited.sale_rate) && <span className="font-semibold text-brand">{b.edited}</span>}
+                              <span className="text-muted">{b.notNeededHint}</span>
+                            </div>
+                          </details>
+                        </td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </form>
@@ -267,12 +351,6 @@ export default function BordereauTable({
           </>
         )}
       </div>
-
-      {scope && clientPicks > 0 && (
-        <p id="bordereau-picks" className="mt-3 rounded-lg border border-line bg-canvas px-3 py-2 text-xs leading-6 text-ink-soft">
-          {b.clientPicks} <span className="num font-bold">{formatQuantity(clientPicks)}</span>
-        </p>
-      )}
 
       {/* ── المجاميع والزرّ: «جزئي» والأداء فارغ حتّى يكمل الجدول ── */}
       {scope && (

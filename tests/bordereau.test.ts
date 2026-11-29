@@ -154,13 +154,15 @@ describe('العمليات', () => {
     const fill = slice(ACTIONS, 'export async function fillBaremeAction(')
     expect(fill).toContain("requireStaff(locale, 'estimates.prices')")
     expect(fill).toContain('if (line && (line.sale_rate !== null || line.quantity === 0)) continue')
-    expect(fill).toContain('baremePrice(w, library.margin_rate)')
+    expect(fill).toContain('baremePrice(w, data.margin_rate)')
+    // التشطيبات (29/11/2026): بند سلعتو في قطعة الحريف ← اليد برك
+    expect(fill).toContain('data.laborOnly.has(w.id) ? laborBaremePrice(w, data.margin_rate)')
   })
   it('«ابعث للمصادقة»: الجدول كامل والشطر محدّد، الكمّيات تتجمّد، الديفي بنفس الأسوام، ومنو للإدارة', () => {
     const send = slice(ACTIONS, 'export async function sendBordereauAction(')
     expect(send).toContain("requireStaff(locale, 'estimates.prepare')")
     expect(send).toContain("if (!totals.complete) redirect(back('err', 'bordereau_incomplete'))")
-    expect(send).toContain("if (!scope) redirect(back('err', 'scope_required'))")
+    expect(send).toContain("if (!data.scope) redirect(back('err', 'scope_required'))")
     expect(send.indexOf("status: 'validated'")).toBeLessThan(send.indexOf('createDevisFromMetre('))
     expect(send).toContain("p_to: 'pending_validation'")
     const make = slice(ACTIONS, 'async function createDevisFromMetre(')

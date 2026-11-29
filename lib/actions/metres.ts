@@ -6,13 +6,13 @@ import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
 import { isUuid, opt, str, withFlash } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
-import { METRE_LIMITS, devisWorthy, isMetreKind, isMetreSource, parsePastedMetre, parseQuantity } from '@/lib/metres'
-import { choiceItemCodes } from '@/lib/choice-devis'
+import { METRE_FILE_MAX, METRE_LIMITS, devisWorthy, isMetreKind, isMetreSource, metreFileKind, parsePastedMetre, parseQuantity } from '@/lib/metres'
+import { xlsxSheets } from '@/lib/xlsx-rows'
+import { choiceItemCodes, choiceLabel } from '@/lib/choice-devis'
 import { applyChoices, boardRequestOf, categoryRules, sentChoices } from '@/lib/choice-devis-apply'
-import { cleanScope, inScope, libraryPrices } from '@/lib/price-status'
-import { type BordereauLine, SCOPE_CHOICES, baremePrice, bordereauRows, bordereauTotals, isScopeChoice } from '@/lib/bordereau'
-import { getLots } from '@/lib/estimates'
-import { getBordereauLibrary } from '@/lib/metre-queries'
+import { inScope, libraryPrices } from '@/lib/price-status'
+import { type PickRow, SCOPE_CHOICES, baremePrice, isScopeChoice, laborBaremePrice } from '@/lib/bordereau'
+import { loadBordereau } from '@/lib/bordereau-data'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -21,9 +21,6 @@ import { sb } from '@/lib/supabase'
  */
 
 const pageOf = (locale: string, id: string) => `/${locale}/admin/metres/${id}`
-
-/** نسبة الأداء اللي يتعمل بيها كلّ ديفي جديد (estimate_versions.vat_rate، الافتراضي في القاعدة) */
-const DEVIS_VAT_RATE = 19
 
 type Metre = { id: string; project_id: string; status: string; title: string; kind: string; estimate_id: string | null }
 
@@ -191,7 +188,55 @@ export async function importMetreAction(form: FormData): Promise<void> {
   const parsed = parsePastedMetre(str(form, 'paste'))
   // «استورد الكمّيات» شاشة وحدها (29/11/2026): اللصق الفارغ يرجع ليها، والنتيجة فوق الجدول
   if (parsed.lines.length === 0) redirect(withFlash(`${page}/import`, 'err', 'metre_paste_empty'))
+  await importParsed(actor, metre, page, parsed, locale, 'paste')
+}
 
+/**
+ * «هبّط ملفّ الكمّيات» (29/11/2026، صاحب المشروع: «اعطيني باج نهبطوا فيها الكونتيتي»): ملفّ Excel (.xlsx) ولّا CSV —
+ * الجدول اللي نزل من «نزّل الجدول» معمّر، ولّا جدول الميتري متاع المكتب. نفس قراية اللصق: الكود، ومن بعدو أوّل رقم =
+ * الكمّية. في Excel، الورقة اللي فيها أكثر سطور بكود وكمّية هي اللي تتقرا.
+ */
+export async function uploadMetreAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'estimates.metre')
+  const metre = await metreOf(str(form, 'metre_id'))
+  if (!metre) redirect(withFlash(`/${locale}/admin/projets`, 'err', 'not_found'))
+  const page = pageOf(locale, metre.id)
+  const screen = `${page}/import`
+  if (metre.status !== 'draft') redirect(withFlash(page, 'err', 'metre_frozen'))
+
+  const file = form.get('file')
+  if (!(file instanceof File) || file.size === 0) redirect(withFlash(screen, 'err', 'metre_file_missing'))
+  if (file.size > METRE_FILE_MAX) redirect(withFlash(screen, 'err', 'metre_file_big'))
+  const kind = metreFileKind(file.name)
+  if (!kind) redirect(withFlash(screen, 'err', 'metre_file_type'))
+  const buf = Buffer.from(await file.arrayBuffer())
+
+  let parsed: ReturnType<typeof parsePastedMetre>
+  if (kind === 'xlsx') {
+    let sheets: string[][][]
+    try {
+      sheets = xlsxSheets(buf, METRE_LIMITS.pasteLines)
+    } catch {
+      redirect(withFlash(screen, 'err', 'metre_file_bad'))
+    }
+    parsed = bestSheet(sheets)
+  } else {
+    parsed = parsePastedMetre(withoutBom(buf.toString('utf8')))
+  }
+  if (parsed.lines.length === 0) redirect(withFlash(screen, 'err', 'metre_file_empty'))
+  await importParsed(actor, metre, page, parsed, locale, kind)
+}
+
+/** الكمّيات المقرية في الميتري: الكود المعروف يتبدّل ولّا يتزاد، والمجهول والبلا كمّية يتقالو فوق الجدول */
+async function importParsed(
+  actor: Awaited<ReturnType<typeof requireStaff>>,
+  metre: Metre,
+  page: string,
+  parsed: ReturnType<typeof parsePastedMetre>,
+  locale: ReturnType<typeof toLocale>,
+  via: 'paste' | 'xlsx' | 'csv'
+): Promise<never> {
   const codes = [...new Set(parsed.lines.map((l) => l.code))]
   const [{ data: library }, { data: present }] = await Promise.all([
     sb().from('work_items').select('id, code, work_category_id, name_ar, name_fr, unit').in('code', codes),
@@ -218,12 +263,27 @@ export async function importMetreAction(form: FormData): Promise<void> {
     done++
   }
 
-  await audit(actor, 'metre.import', 'metre', metre.id, { after: { lines: done, unknown, no_quantity: parsed.skipped.map((s) => s.code) } })
+  await audit(actor, 'metre.import', 'metre', metre.id, { after: { lines: done, unknown, no_quantity: parsed.skipped.map((s) => s.code), via } })
   revalidatePath(page)
   const report = new URLSearchParams({ ok: 'metre_imported', n: String(done) })
   if (unknown.length) report.set('unknown', unknown.slice(0, 30).join(' '))
   if (parsed.skipped.length) report.set('noqty', parsed.skipped.map((s) => s.code).slice(0, 30).join(' '))
   redirect(`${page}?${report.toString()}`)
+}
+
+const TAB = String.fromCharCode(9)
+const NEWLINE = String.fromCharCode(10)
+/** CSV من Excel يبدا بعلامة BOM */
+const withoutBom = (text: string): string => (text.charCodeAt(0) === 0xfeff ? text.slice(1) : text)
+
+/** الورقة اللي فيها أكثر سطور بكود وكمّية */
+function bestSheet(sheets: readonly string[][][]): ReturnType<typeof parsePastedMetre> {
+  let best: ReturnType<typeof parsePastedMetre> = { lines: [], skipped: [] }
+  for (const rows of sheets) {
+    const parsed = parsePastedMetre(rows.map((r) => r.join(TAB)).join(NEWLINE))
+    if (parsed.lines.length > best.lines.length) best = parsed
+  }
+  return best
 }
 
 // ───────────────────────────────────────────────── المصادقة والديفي
@@ -277,7 +337,9 @@ async function createDevisFromMetre(
   metre: Metre,
   actor: Awaited<ReturnType<typeof requireStaff>>,
   locale: ReturnType<typeof toLocale>,
-  page: string
+  page: string,
+  /** من «حضّر الديفي»: التشطيبات بأسوام الجدول (سطر لكلّ قطعة، سوم بيعها بلا هامش فوقو، وسوم الكاتالوج كلفة) */
+  table?: { picks: readonly PickRow[]; rules: readonly { code: string; lot_code: string | null; work_item_code: string | null }[] }
 ): Promise<{ version: string; outside: number; added: number }> {
   const [{ data: lineData }, { data: projectData }, { data: lotData }] = await Promise.all([
     sb().from('metre_lines').select('work_item_id, work_category_id, designation, unit, quantity, sale_rate, detail, sort').eq('metre_id', metre.id).order('sort'),
@@ -347,10 +409,49 @@ async function createDevisFromMetre(
   // قطع الحريف في نفس الديفي، و«مشروعي» يتربط بيه (صفحة المطلب تورّي هذا الديفي)
   let added = 0
   if (sent && sent.choices.length > 0) {
-    try {
-      added = (await applyChoices(String(version), sent.choices, locale)).added
-    } catch {
-      redirect(withFlash(`/${locale}/admin/devis/${String(version)}`, 'err', 'choices_failed'))
+    if (table) {
+      // التشطيبات من الجدول (29/11/2026): سطر لكلّ قطعة بكمّيتها وسوم بيعها كيما في «حضّر الديفي» — نفس المجموع
+      const lotByCode = new Map(((lotData ?? []) as { id: string; stage_part: string; code?: string }[]).map((l) => [l.code ?? '', l.id]))
+      const { data: lotCodes } = await sb().from('work_categories').select('id, code').eq('is_active', true).order('sort')
+      for (const l of (lotCodes ?? []) as { id: string; code: string }[]) lotByCode.set(l.code, l.id)
+      const itemLot = new Map(lines.filter((l) => l.work_item_id).map((l) => [l.work_item_id as string, l.work_category_id]))
+      const { data: ruleItems } = await sb().from('work_items').select('id, code, work_category_id').in('code', table.rules.map((r) => r.work_item_code).filter((c): c is string => !!c))
+      const lotOfItemCode = new Map(((ruleItems ?? []) as { id: string; code: string; work_category_id: string }[]).map((w) => [w.code, itemLot.get(w.id) ?? w.work_category_id]))
+      const firstLot = ((lotCodes ?? []) as { id: string }[])[0]?.id
+      const ruleOf = new Map(table.rules.map((r) => [r.code, r]))
+      const pickLines = table.picks
+        .filter((p) => p.state === 'ready')
+        .map((p, i) => {
+          const rule = ruleOf.get(p.pick.category_code)
+          const lot = (rule?.work_item_code ? lotOfItemCode.get(rule.work_item_code) : undefined) ?? (rule?.lot_code ? lotByCode.get(rule.lot_code) : undefined) ?? firstLot
+          return {
+            version_id: String(version),
+            work_category_id: lot as string,
+            work_item_id: null,
+            designation: choiceLabel(p.pick),
+            labor_unit: p.unit,
+            labor_quantity: p.quantity,
+            labor_rate: null,
+            supply_rate: p.pick.price,
+            sale_rate: p.sale_rate,
+            labor_price_status: 'confirmed' as const,
+            supply_price_status: 'confirmed' as const,
+            price_note: t.priceStatus.fromBordereau,
+            sort: (rows.length + i + 1) * 10,
+          }
+        })
+        .filter((l) => !!l.work_category_id)
+      if (pickLines.length > 0) {
+        const { error: picksError } = await sb().from('estimate_items').insert(pickLines)
+        if (picksError) redirect(withFlash(`/${locale}/admin/devis/${String(version)}`, 'err', 'choices_failed'))
+      }
+      added = pickLines.length
+    } else {
+      try {
+        added = (await applyChoices(String(version), sent.choices, locale)).added
+      } catch {
+        redirect(withFlash(`/${locale}/admin/devis/${String(version)}`, 'err', 'choices_failed'))
+      }
     }
     if (estimate?.estimate_id) await sb().from('client_projects').update({ estimate_id: estimate.estimate_id }).eq('id', sent.boardId)
   }
@@ -365,25 +466,6 @@ async function createDevisFromMetre(
  * يدخل أو يستورد الكميّات … المالية تعمّر سوم البيع HT يدويًا أو تجيبو من بارام الإدارة. إذا السوم جاي كسوم بيع، ما نزيدوش
  * عليه هامش مرّة أخرى. تغيير سوم في ديفي يخصّ المشروع هذا وحده.»
  */
-
-/** البنود متاع شطر المشروع، وسطور الميتري (كمّية وسوم بيع) بالبند */
-async function bordereauOf(metre: Metre) {
-  const [library, { data: lineData }, { data: project }, lots] = await Promise.all([
-    getBordereauLibrary(),
-    sb().from('metre_lines').select('id, work_item_id, quantity, sale_rate, detail').eq('metre_id', metre.id),
-    sb().from('projects').select('work_scope').eq('id', metre.project_id).maybeSingle(),
-    getLots(),
-  ])
-  const scope = cleanScope(project?.work_scope as string[] | null | undefined)
-  const partOf = new Map(lots.map((l) => [l.id, l.stage_part]))
-  const lines = new Map<string, BordereauLine & { id: string }>()
-  for (const l of (lineData ?? []) as { id: string; work_item_id: string | null; quantity: number | null; sale_rate: number | null; detail: string | null }[]) {
-    if (!l.work_item_id) continue
-    lines.set(l.work_item_id, { id: l.id, quantity: l.quantity === null ? null : Number(l.quantity), sale_rate: l.sale_rate === null ? null : Number(l.sale_rate), detail: l.detail })
-  }
-  const items = scope ? library.items.filter((w) => inScope(partOf.get(w.work_category_id), scope)) : []
-  return { library, scope, items, lines }
-}
 
 /** خانة رقم: فارغة ← null، غالطة ← 'bad' */
 const numberField = (form: FormData, key: string, max: number): number | null | 'bad' => {
@@ -410,7 +492,8 @@ export async function saveBordereauAction(form: FormData): Promise<void> {
   if (metre.status !== 'draft') redirect(back('err', 'metre_frozen'))
 
   const ids = form.getAll('item').map(String).filter(isUuid)
-  if (ids.length === 0) redirect(back('err', 'metre_paste_empty'))
+  const pickIds = form.getAll('pick').map(String).filter(isUuid)
+  if (ids.length === 0 && pickIds.length === 0) redirect(back('err', 'metre_paste_empty'))
   const [{ data: library }, { data: present }] = await Promise.all([
     sb().from('work_items').select('id, code, work_category_id, name_ar, name_fr, unit').in('id', ids),
     sb().from('metre_lines').select('id, work_item_id, quantity, sale_rate').eq('metre_id', metre.id),
@@ -439,9 +522,39 @@ export async function saveBordereauAction(form: FormData): Promise<void> {
     wanted.push(want)
   }
 
+  // التشطيبات (29/11/2026): كمّية وسوم كلّ قطعة؛ كيما اختارها الحريف (ولّا فارغ) = بلا تبديل
+  const picksData = pickIds.length > 0 ? await loadBordereau(metre) : null
+  const pickOf = new Map((picksData?.picks ?? []).map((x) => [x.pick.article_id, x]))
+  const pickWanted: { article_id: string; quantity: number | null; sale_rate: number | null }[] = []
+  for (const id of pickIds) {
+    const row = pickOf.get(id)
+    if (!row) continue
+    let quantity = row.edited.quantity ? row.quantity : null
+    let sale_rate = row.edited.sale_rate ? row.sale_rate : null
+    if (canQty && form.has(`cq_${id}`)) {
+      const q = numberField(form, `cq_${id}`, METRE_LIMITS.quantity)
+      if (q === 'bad') redirect(back('err', 'quantity_invalid'))
+      quantity = q === null || q === row.defaults.quantity ? null : q
+    }
+    if (canPrice && form.has(`cp_${id}`)) {
+      const v = numberField(form, `cp_${id}`, 10_000_000)
+      if (v === 'bad') redirect(back('err', 'amount_invalid'))
+      sale_rate = v === null || v === row.defaults.sale_rate ? null : v
+    }
+    const before = { quantity: row.edited.quantity ? row.quantity : null, sale_rate: row.edited.sale_rate ? row.sale_rate : null }
+    if (before.quantity === quantity && before.sale_rate === sale_rate) continue
+    pickWanted.push({ article_id: id, quantity, sale_rate })
+  }
+
   let sort = await nextSort(metre.id)
   let quantities = 0
   let prices = 0
+  for (const x of pickWanted) {
+    const { error } = await sb()
+      .from('metre_choices')
+      .upsert({ metre_id: metre.id, article_id: x.article_id, quantity: x.quantity, sale_rate: x.sale_rate, updated_by: actor.userId, updated_at: new Date().toISOString() }, { onConflict: 'metre_id,article_id' })
+    if (error) redirect(back('err', error.message.includes('frozen') ? 'metre_frozen' : 'generic'))
+  }
   for (const { w, quantity, sale_rate } of wanted) {
     const line = existing.get(w.id)
     const patch: { quantity?: number | null; sale_rate?: number | null } = {}
@@ -456,7 +569,7 @@ export async function saveBordereauAction(form: FormData): Promise<void> {
     if ('sale_rate' in patch) prices++
   }
 
-  await audit(actor, 'metre.bordereau', 'metre', metre.id, { after: { quantities, prices } })
+  await audit(actor, 'metre.bordereau', 'metre', metre.id, { after: { quantities, prices, finishes: pickWanted } })
   revalidatePath(page)
   redirect(back('ok', 'saved'))
 }
@@ -471,13 +584,14 @@ export async function fillBaremeAction(form: FormData): Promise<void> {
   const back = (kind: 'ok' | 'err', code: string) => `${withFlash(page, kind, code)}#bordereau`
   if (metre.status !== 'draft') redirect(back('err', 'metre_frozen'))
 
-  const { library, items, lines } = await bordereauOf(metre)
+  const data = await loadBordereau(metre)
   let sort = await nextSort(metre.id)
   let filled = 0
-  for (const w of items) {
-    const line = lines.get(w.id)
+  for (const w of data.items) {
+    const line = data.lines.get(w.id)
     if (line && (line.sale_rate !== null || line.quantity === 0)) continue
-    const price = baremePrice(w, library.margin_rate)
+    // السلعة جاية من قطعة الحريف (التشطيبات): البارام فيه اليد برك
+    const price = data.laborOnly.has(w.id) ? laborBaremePrice(w, data.margin_rate) : baremePrice(w, data.margin_rate)
     if (price === null) continue
     const { error } = line
       ? await sb().from('metre_lines').update({ sale_rate: price }).eq('id', line.id)
@@ -485,7 +599,7 @@ export async function fillBaremeAction(form: FormData): Promise<void> {
     if (error) redirect(back('err', error.message.includes('frozen') ? 'metre_frozen' : 'generic'))
     filled++
   }
-  await audit(actor, 'metre.bareme', 'metre', metre.id, { after: { filled, margin_rate: library.margin_rate } })
+  await audit(actor, 'metre.bareme', 'metre', metre.id, { after: { filled, margin_rate: data.margin_rate } })
   revalidatePath(page)
   redirect(back('ok', filled > 0 ? 'prices_filled' : 'prices_none'))
 }
@@ -524,16 +638,17 @@ export async function sendBordereauAction(form: FormData): Promise<void> {
   if (metre.status !== 'draft') redirect(back('err', 'metre_frozen'))
   if (metre.estimate_id) redirect(back('err', 'metre_has_devis'))
 
-  const { scope, items, lines } = await bordereauOf(metre)
-  if (!scope) redirect(back('err', 'scope_required'))
-  const totals = bordereauTotals(bordereauRows(items, lines, 0), DEVIS_VAT_RATE)
+  const data = await loadBordereau(metre)
+  if (!data.scope) redirect(back('err', 'scope_required'))
+  const totals = data.totals
   if (!totals.complete) redirect(back('err', 'bordereau_incomplete'))
 
   const { error } = await sb().from('metres').update({ status: 'validated', validated_by: actor.userId, validated_at: new Date().toISOString() }).eq('id', metre.id).eq('status', 'draft')
   if (error) redirect(back('err', 'generic'))
   await audit(actor, 'metre.validate', 'metre', metre.id, { before: { status: 'draft' }, after: { status: 'validated', lines: totals.ready, by: 'bordereau' } })
 
-  const made = await createDevisFromMetre({ ...metre, status: 'validated' }, actor, locale, page)
+  // التشطيبات بأسوام الجدول (موش من جديد من الكاتالوج): نفس المجموع
+  const made = await createDevisFromMetre({ ...metre, status: 'validated' }, actor, locale, page, { picks: data.picks, rules: data.rules })
   const { error: submitError } = await sb().rpc('set_estimate_status', { p_version: made.version, p_to: 'pending_validation', p_actor: actor.userId, p_note: null })
   const devis = `/${locale}/admin/devis/${made.version}`
   if (submitError) redirect(withFlash(devis, 'err', 'generic'))

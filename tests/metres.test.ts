@@ -99,7 +99,10 @@ describe('الأفعال', () => {
   })
 
   it('اللصق لا يخمّن: الرقم المجهول والبند بلا كمّية يُقالان', () => {
-    const imp = bodyOf(ACTIONS, 'importMetreAction')
+    // اللصق والملفّ (29/11/2026) يمشيو في نفس الطريق
+    expect(bodyOf(ACTIONS, 'importMetreAction')).toContain("await importParsed(actor, metre, page, parsed, locale, 'paste')")
+    expect(bodyOf(ACTIONS, 'uploadMetreAction')).toContain('await importParsed(actor, metre, page, parsed, locale, kind)')
+    const imp = ACTIONS.slice(ACTIONS.indexOf('async function importParsed('), ACTIONS.indexOf('function bestSheet('))
     expect(imp).toContain('unknown.push(line.code)')
     expect(imp).toContain("report.set('noqty'")
     expect(imp).toContain("await audit(actor, 'metre.import'")
