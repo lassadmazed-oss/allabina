@@ -2848,6 +2848,7 @@ export const fr: Dict = {
       'staff.report_issue': 'Problème sur le chantier',
       site_report_returned: 'Rapport renvoyé pour correction',
       site_report_validated: 'Votre rapport est validé',
+      client_site_report: 'Nouveau rapport dans « Votre chantier »',
       site_task_assigned: 'Nouvelle tâche pour vous',
       site_tasks_assigned: 'nouvelles tâches pour vous',
       site_task_done: 'Tâche terminée',

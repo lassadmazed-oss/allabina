@@ -1,4 +1,4 @@
-import { formatMoney } from '@/lib/format'
+import { formatDate, formatMoney } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 
 /**
@@ -132,6 +132,13 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       const shift = str(p.shift)
       const shifts = t.chantier.storyTeam.shifts as Record<string, string>
       if (shift && shift !== 'any' && shifts[shift]) text = `${text} — ${shifts[shift]}`
+      break
+    }
+    // «حضيرتك» (29/11/2026): تقرير صادقت عليه الإدارة ← الحريف، بنهارو (20270210090000_notif_client_rapport.sql)
+    case 'client_site_report': {
+      const day = str(p.date)
+      if (day && /^\d{4}-\d{2}-\d{2}$/.test(day)) text = `${text} — ${formatDate(day)}`
+      link ??= n.request_id ? `/citoyen/demandes/${n.request_id}/chantier` : null
       break
     }
     // إشعارات الحضيرة (28/11/2026): الحضيرة دايماً، وما يلزم باش يتفهم من غير ما يتحلّ

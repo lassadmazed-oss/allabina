@@ -2870,6 +2870,8 @@ export const ar = {
       // إشعارات الحضيرة (28/11/2026)
       site_report_returned: 'تقرير رجع للتصحيح',
       site_report_validated: 'تقريرك تصادق عليه',
+      // للحريف (29/11/2026): نهار جديد يتشاف في «حضيرتك»
+      client_site_report: 'تقرير جديد في «حضيرتك»',
       site_task_assigned: 'مهمّة جديدة ليك',
       site_tasks_assigned: 'مهامّ جديدة ليك',
       site_task_done: 'مهمّة كملت',
