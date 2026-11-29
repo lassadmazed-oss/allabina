@@ -5,7 +5,7 @@ import { revalidatePath } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireCitizen, requireStaff } from '@/lib/auth'
-import { OFFER_NOTE_MIN, OFFER_TEXT_MAX, offerError, parseValidUntil } from '@/lib/client-offers'
+import { OFFER_NOTE_MIN, OFFER_TEXT_MAX, offerError, parseDurationDays, parseValidUntil } from '@/lib/client-offers'
 import { isUuid, opt, str, todayIso, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { sb } from '@/lib/supabase'
@@ -33,6 +33,9 @@ export async function sendClientOfferAction(form: FormData): Promise<void> {
   const validity = parseValidUntil(str(form, 'valid_until'), todayIso())
   if (!validity.ok) redirect(withFlash(recap, 'err', 'offer_validity_past'))
   const message = opt(form, 'message')?.slice(0, OFFER_TEXT_MAX) ?? null
+  // «مدّة الإنجاز» بالأيّام (29/11/2026): الفريق يكتبها، والعرض ما يتبعثش بلاها
+  const duration = parseDurationDays(str(form, 'duration_days'))
+  if (duration === null) redirect(withFlash(recap, 'err', 'offer_duration_required'))
 
   const { data, error } = await sb().rpc('send_client_offer', {
     p_request: requestId,
@@ -40,11 +43,12 @@ export async function sendClientOfferAction(form: FormData): Promise<void> {
     p_valid_until: validity.value,
     p_message: message,
     p_actor: actor.userId,
+    p_duration_days: duration,
   })
   if (error || !data) redirect(withFlash(recap, 'err', offerError(error?.message ?? '')))
 
   await audit(actor, 'client_offer.send', 'client_offer', String(data), {
-    after: { request: requestId, version: versionId, valid_until: validity.value },
+    after: { request: requestId, version: versionId, valid_until: validity.value, duration_days: duration },
   })
   revalidatePath(devis)
   revalidatePath(`/${locale}/admin/demandes/${requestId}`)

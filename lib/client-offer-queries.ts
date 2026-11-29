@@ -10,6 +10,9 @@ export type OfferRow = {
   status: string
   amount_ht: number
   valid_until: string | null
+  /** «مدّة الإنجاز» بالأيّام (فارغة في العروض القديمة) ونسبة التسبقة نهار بُعث */
+  duration_days: number | null
+  advance_percent: number | null
   message: string | null
   sent_at: string
   responded_at: string | null
@@ -20,9 +23,15 @@ export type OfferRow = {
 }
 
 const SELECT =
-  'id, ref, request_id, version_id, status, amount_ht, valid_until, message, sent_at, responded_at, response_note, closed_at, version:estimate_versions(id, version_no, status, estimate:cost_estimates(ref, title)), request:housing_requests(id, ref, citizen_id, citizen:citizens(full_name))'
+  'id, ref, request_id, version_id, status, amount_ht, valid_until, duration_days, advance_percent, message, sent_at, responded_at, response_note, closed_at, version:estimate_versions(id, version_no, status, estimate:cost_estimates(ref, title)), request:housing_requests(id, ref, citizen_id, citizen:citizens(full_name))'
 
-const rows = (data: unknown): OfferRow[] => ((data ?? []) as OfferRow[]).map((o) => ({ ...o, amount_ht: Number(o.amount_ht) }))
+const rows = (data: unknown): OfferRow[] =>
+  ((data ?? []) as OfferRow[]).map((o) => ({
+    ...o,
+    amount_ht: Number(o.amount_ht),
+    duration_days: o.duration_days === null || o.duration_days === undefined ? null : Number(o.duration_days),
+    advance_percent: o.advance_percent === null || o.advance_percent === undefined ? null : Number(o.advance_percent),
+  }))
 
 /** عروض مطلب، الأحدث أوّلاً */
 export async function getOffersByRequest(requestId: string): Promise<OfferRow[]> {

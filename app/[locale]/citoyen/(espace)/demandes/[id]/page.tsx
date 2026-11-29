@@ -1,3 +1,4 @@
+import OfferDuration from '@/components/OfferDuration'
 import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
 import { notFound } from 'next/navigation'
@@ -354,6 +355,12 @@ export default async function MyRequestPage({
                 <>
                   {' · '}
                   {t.clientOffer.validUntil} {formatDate(latest.valid_until)}
+                </>
+              )}
+              {latest.duration_days !== null && (
+                <>
+                  {' · '}
+                  <OfferDuration days={latest.duration_days} advance={latest.advance_percent} t={t} inline />
                 </>
               )}
             </p>

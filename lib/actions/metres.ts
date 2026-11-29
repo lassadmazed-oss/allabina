@@ -189,7 +189,8 @@ export async function importMetreAction(form: FormData): Promise<void> {
   if (metre.status !== 'draft') redirect(withFlash(page, 'err', 'metre_frozen'))
 
   const parsed = parsePastedMetre(str(form, 'paste'))
-  if (parsed.lines.length === 0) redirect(`${withFlash(page, 'err', 'metre_paste_empty')}#import`)
+  // «استورد الكمّيات» شاشة وحدها (29/11/2026): اللصق الفارغ يرجع ليها، والنتيجة فوق الجدول
+  if (parsed.lines.length === 0) redirect(withFlash(`${page}/import`, 'err', 'metre_paste_empty'))
 
   const codes = [...new Set(parsed.lines.map((l) => l.code))]
   const [{ data: library }, { data: present }] = await Promise.all([
@@ -222,7 +223,7 @@ export async function importMetreAction(form: FormData): Promise<void> {
   const report = new URLSearchParams({ ok: 'metre_imported', n: String(done) })
   if (unknown.length) report.set('unknown', unknown.slice(0, 30).join(' '))
   if (parsed.skipped.length) report.set('noqty', parsed.skipped.map((s) => s.code).slice(0, 30).join(' '))
-  redirect(`${page}?${report.toString()}#lines`)
+  redirect(`${page}?${report.toString()}`)
 }
 
 // ───────────────────────────────────────────────── المصادقة والديفي

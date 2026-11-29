@@ -7,7 +7,7 @@ import { sendClientOfferAction } from '@/lib/actions/client-offers'
 import { requireStaff } from '@/lib/auth'
 import { versionTotals } from '@/lib/calc'
 import { getOffersByRequest } from '@/lib/client-offer-queries'
-import { OFFER_TEXT_MAX } from '@/lib/client-offers'
+import { OFFER_DURATION_MAX, OFFER_TEXT_MAX } from '@/lib/client-offers'
 import { displayPhone } from '@/lib/citizens'
 import { loadVersion } from '@/lib/estimates'
 import { formatMoney, formatNumber, ltr } from '@/lib/format'
@@ -181,6 +181,24 @@ export default async function SendOfferPage({
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="version_id" value={id} />
             <input type="hidden" name="request_id" value={request.id} />
+            {/* «مدّة الإنجاز» بالأيّام (29/11/2026): الفريق يكتبها، والعرض ما يتبعثش بلاها */}
+            <Field label={o.duration} hint={o.durationHint}>
+              <div className="flex items-center gap-2">
+                <input
+                  id="offer-duration"
+                  name="duration_days"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={OFFER_DURATION_MAX}
+                  step={1}
+                  required
+                  dir="ltr"
+                  className="ui-input max-w-32"
+                />
+                <span className="text-sm font-semibold text-muted">{o.days}</span>
+              </div>
+            </Field>
             <Field label={o.validUntil} optional={t.common.optional} hint={o.validUntilHint}>
               <input id="offer-valid" name="valid_until" type="date" dir="ltr" min={todayIso()} className="ui-input" />
             </Field>
