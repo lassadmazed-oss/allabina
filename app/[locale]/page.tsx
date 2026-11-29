@@ -112,6 +112,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               <p className="text-xs font-semibold text-gold sm:text-sm">
                 {COMPANY.legalName[locale]} · {a.heroKind}
               </p>
+              {/* السؤال فوق جملة الفريق (التقرير الخارجي؛ سيف، 29/11/2026): الزائر يلقى روحو من أوّل كلمة، والجملة جملتو */}
+              <p id="hero-question" className="display mt-2 text-lg font-bold text-ink sm:mt-3 sm:text-2xl">
+                {a.heroQuestion}
+              </p>
               <h1 className="display mt-1 max-w-3xl text-[1.7rem] font-extrabold text-brand sm:mt-2 sm:text-5xl">{a.heroTitle}</h1>
               <p className="mt-3 max-w-2xl text-[0.95rem] leading-7 text-ink-soft sm:mt-4 sm:text-lg sm:leading-8">{a.heroBody}</p>
               {/*
