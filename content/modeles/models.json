@@ -39,6 +39,19 @@
     "sort": 20
   },
   {
+    "slug": "maison-90-eco",
+    "title_ar": "منزل ذكي واقتصادي بغرفتين",
+    "title_fr": "Maison intelligente et écologique de deux chambres",
+    "summary_ar": "مكعّب أبيض ورمادي بسطح أخضر وألواح شمسية وشاحن للكرهبة الكهربائية. صالون ومطبخ بجزيرة يفتحان بواجهة بلّار تتزلّق على تراس بحائط أخضر. غرفتان، بيت استحمام، بيت غسيل وركن مكتب.",
+    "summary_fr": "Un cube blanc et anthracite avec toiture végétalisée, panneaux solaires et borne de recharge. Séjour et cuisine à îlot s’ouvrent par une grande baie coulissante sur une terrasse avec mur végétal. Deux chambres, une salle de bains, une buanderie et un coin bureau.",
+    "housing_type": "maison",
+    "area_m2": 90,
+    "floors": 1,
+    "bedrooms": 2,
+    "bathrooms": 1,
+    "sort": 22
+  },
+  {
     "slug": "appartement-95",
     "title_ar": "شقّة بغرفتين وشرفة",
     "title_fr": "Appartement de deux chambres avec balcon",
@@ -50,6 +63,19 @@
     "bedrooms": 2,
     "bathrooms": 1,
     "sort": 30
+  },
+  {
+    "slug": "maison-100-verre",
+    "title_ar": "منزل أوروبي بواجهات بلّار، ثلاث غرف",
+    "title_fr": "Maison européenne vitrée de trois chambres",
+    "summary_ar": "طراز أوروبي بسيط: لياسة بيضاء، حيوط بلّار من الأرض للسقف وشبابك خشب. صالون وطاولة أكل ومطبخ بجزيرة في فضاء واحد يفتح على تراس. جناح رئيسي ببيت استحمامه، غرفتان أخريان وبيت استحمام بحوض.",
+    "summary_fr": "Style européen épuré : enduit blanc, murs vitrés du sol au plafond et brise-soleil en bois. Séjour, table et cuisine à îlot dans un seul espace ouvert sur la terrasse. Une suite parentale avec salle d’eau, deux autres chambres et une salle de bains avec baignoire.",
+    "housing_type": "maison",
+    "area_m2": 100,
+    "floors": 1,
+    "bedrooms": 3,
+    "bathrooms": 2,
+    "sort": 35
   },
   {
     "slug": "maison-110",
@@ -91,6 +117,19 @@
     "sort": 45
   },
   {
+    "slug": "maison-120-farmhouse",
+    "title_ar": "منزل ريفي أمريكي عصري، ثلاث غرف",
+    "title_fr": "Ferme américaine moderne de trois chambres",
+    "summary_ar": "واجهة بيضاء بألواح عمودية وسقوف معدن سوداء، وجملون كامل من البلّار. قاعة كبيرة بسقف عالي تجمع الصالون والأكل ومطبخ بجزيرة. جناح رئيسي بخزانة ملابس وبانيو، غرفتان ببيت استحمام مشترك، وبيت غسيل.",
+    "summary_fr": "Bardage blanc vertical, toitures en métal noir et un pignon entièrement vitré. Une grande pièce sous plafond cathédrale réunit séjour, repas et cuisine à îlot. Suite parentale avec dressing et baignoire, deux chambres avec salle de bains partagée, et une buanderie.",
+    "housing_type": "maison",
+    "area_m2": 120,
+    "floors": 1,
+    "bedrooms": 3,
+    "bathrooms": 2,
+    "sort": 46
+  },
+  {
     "slug": "duplex-125",
     "title_ar": "دوبلكس بأربع غرف",
     "title_fr": "Duplex de quatre chambres",
@@ -104,6 +143,19 @@
     "sort": 47
   },
   {
+    "slug": "maison-130-scandinave",
+    "title_ar": "منزل اسكندنافي بأربع غرف",
+    "title_fr": "Maison scandinave de quatre chambres",
+    "summary_ar": "حجم واحد طويل بخشب داكن وخشب فاتح، وحائط بلّار كامل على تراس من الخشب. صالون ومطبخ بجزيرة وطاولة لستّة. جناح رئيسي ببيت استحمامه وخزانة ملابس، ثلاث غرف أخرى، بيت استحمام عائلي وبيت غسيل.",
+    "summary_fr": "Un long volume en bois sombre et bois clair, avec un mur entièrement vitré sur une terrasse en bois. Séjour, cuisine à îlot et table pour six. Suite parentale avec salle d’eau et dressing, trois autres chambres, une salle de bains familiale et une buanderie.",
+    "housing_type": "maison",
+    "area_m2": 130,
+    "floors": 1,
+    "bedrooms": 4,
+    "bathrooms": 2,
+    "sort": 48
+  },
+  {
     "slug": "maison-140-patio",
     "title_ar": "دار بوسط الدار",
     "title_fr": "Maison à patio central",
@@ -115,6 +167,19 @@
     "bedrooms": 3,
     "bathrooms": 2,
     "sort": 50
+  },
+  {
+    "slug": "duplex-140-verre",
+    "title_ar": "دوبلكس أوروبي بركن بلّار، أربع غرف",
+    "title_fr": "Duplex européen à angle vitré, quatre chambres",
+    "summary_ar": "لياسة بيضاء وطابق علوي بمعدن رمادي داكن، وركن من البلّار بلا عمود في الطابقين. في الأرضي: صالون ومطبخ بجزيرة يفتحان على تراس، وبيت ماء للضيوف. في الطابق: أربع غرف، بيتا استحمام وشرفة ببلّار.",
+    "summary_fr": "Enduit blanc et étage habillé de métal anthracite, avec un angle vitré sans poteau sur les deux niveaux. Au rez-de-chaussée : séjour et cuisine à îlot ouverts sur la terrasse, WC invités. À l’étage : quatre chambres, deux salles d’eau et un balcon à garde-corps vitré.",
+    "housing_type": "duplex",
+    "area_m2": 140,
+    "floors": 2,
+    "bedrooms": 4,
+    "bathrooms": 2,
+    "sort": 52
   },
   {
     "slug": "maison-150",
@@ -169,6 +234,19 @@
     "sort": 80
   },
   {
+    "slug": "maison-200-californie",
+    "title_ar": "منزل كاليفورني بفناء ومسبح، أربع غرف",
+    "title_fr": "Maison californienne à patio et piscine, quatre chambres",
+    "summary_ar": "دار أرضية حول فناء فيه مسبح طويل وجلسة بنار. سقوف مسطّحة بخشب، وحيوط بلّار تتزلّق تفتح الصالون الكبير والأكل والمطبخ على المسبح. أربع غرف منها جناح رئيسي، مكتب، ثلاث بيوت استحمام وبيت ماء.",
+    "summary_fr": "Une maison de plain-pied autour d’un patio avec une longue piscine et un salon extérieur avec foyer. Toits plats à sous-faces en bois, murs vitrés coulissants qui ouvrent le grand séjour, la salle à manger et la cuisine sur la piscine. Quatre chambres dont une suite, un bureau, trois salles de bains et un WC.",
+    "housing_type": "maison",
+    "area_m2": 200,
+    "floors": 1,
+    "bedrooms": 4,
+    "bathrooms": 3,
+    "sort": 85
+  },
+  {
     "slug": "villa-220",
     "title_ar": "فيلا أرضية بمسبح ومرآب",
     "title_fr": "Villa de plain-pied avec piscine et garage",
@@ -182,6 +260,45 @@
     "sort": 90
   },
   {
+    "slug": "villa-230-acier",
+    "title_ar": "فيلا هاي تك بالبلّار والحديد، أربع غرف",
+    "title_fr": "Villa high-tech en verre et acier, quatre chambres",
+    "summary_ar": "هيكل حديد أسود وحيوط بلّار من غير إطار، وصالون بعلوّ طابقين. أسانسور بلّار ودروج حديد، مطبخ بجزيرة طويلة، غرفة ضيوف في الأرضي، مرآب لكرهبتين ومسبح. في الطابق: جناح رئيسي وغرفتان، كل غرفة ببيت استحمامها.",
+    "summary_fr": "Structure en acier noir, murs vitrés sans cadre et séjour en double hauteur. Ascenseur vitré et escalier en acier, cuisine à long îlot, chambre d’amis au rez-de-chaussée, garage double et piscine à débordement. À l’étage : une suite et deux chambres, chacune avec sa salle d’eau.",
+    "housing_type": "villa",
+    "area_m2": 230,
+    "floors": 2,
+    "bedrooms": 4,
+    "bathrooms": 4,
+    "sort": 92
+  },
+  {
+    "slug": "villa-250-porte-a-faux",
+    "title_ar": "فيلا أمريكية بطابق بارز فوق المسبح، خمس غرف",
+    "title_fr": "Villa américaine à étage en porte-à-faux, cinq chambres",
+    "summary_ar": "الطابق العلوي صندوق داكن بخشب الأرز يبرز فوق تراس المسبح، والأرضي كلّه حيوط بلّار تتزلّق. صالون كبير، قاعة عائلية، مطبخ بجزيرة، غرفتان في الأرضي ومرآب لكرهبتين. في الطابق: جناح رئيسي بحوض، غرفتان وسطح.",
+    "summary_fr": "L’étage, une boîte sombre bardée de cèdre, s’avance en porte-à-faux au-dessus de la terrasse de la piscine ; le rez-de-chaussée est presque entièrement vitré. Grand séjour, salle familiale, cuisine à îlot, deux chambres en bas et garage double. À l’étage : une suite avec baignoire, deux chambres et une terrasse.",
+    "housing_type": "villa",
+    "area_m2": 250,
+    "floors": 2,
+    "bedrooms": 5,
+    "bathrooms": 4,
+    "sort": 95
+  },
+  {
+    "slug": "villa-260-mediterraneenne",
+    "title_ar": "فيلا متوسّطية عصرية بأربع غرف",
+    "title_fr": "Villa méditerranéenne contemporaine de quatre chambres",
+    "summary_ar": "فيلا أرضية بلياسة جير بيضاء وحواشي مدوّرة، وبرقولة خشب فوق تراس من الترافرتين ومسبح يطلّ على البحر. صالون كبير بحيوط بلّار تتزلّق، مطبخ منفصل بجزيرة، جناح رئيسي بخزانة ملابس وفناء خاص، وثلاث غرف كل واحدة ببيت استحمامها، ومرآب لكرهبتين.",
+    "summary_fr": "Une villa de plain-pied en enduit à la chaux aux angles arrondis, avec une pergola en bois sur une terrasse en travertin et une piscine à débordement face à la mer. Grand séjour aux baies coulissantes, cuisine séparée avec îlot, suite parentale avec dressing et patio privé, trois chambres avec chacune sa salle d’eau, et un garage double.",
+    "housing_type": "villa",
+    "area_m2": 260,
+    "floors": 1,
+    "bedrooms": 4,
+    "bathrooms": 4,
+    "sort": 97
+  },
+  {
     "slug": "villa-280-etage",
     "title_ar": "فيلا بطابق، خمس غرف ومرآب",
     "title_fr": "Villa à étage de cinq chambres avec garage",
@@ -193,5 +310,18 @@
     "bedrooms": 5,
     "bathrooms": 4,
     "sort": 100
+  },
+  {
+    "slug": "villa-300-verre",
+    "title_ar": "فيلا فاخرة من البلّار بمسبح، خمس غرف",
+    "title_fr": "Villa de luxe vitrée avec piscine, cinq chambres",
+    "summary_ar": "صالون وأكل لعشرة محاطين بالبلّار من ثلاث جهات، مطبخ بجزيرتين ومطبخ خدمة، دروج منحوت، مرآب لثلاث كراهب ومسبح طويل بجاكوزي. في الطابق: خمس غرف كل واحدة ببيت استحمامها، منها جناح رئيسي بشرفة بلّار وبيت ملابس، وصالون عائلي.",
+    "summary_fr": "Séjour et salle à manger pour dix entourés de verre sur trois côtés, cuisine à double îlot et arrière-cuisine, escalier sculptural, garage pour trois voitures et longue piscine avec spa. À l’étage : cinq chambres avec chacune sa salle de bains, dont une suite avec balcon vitré et dressing, et un salon familial.",
+    "housing_type": "villa",
+    "area_m2": 300,
+    "floors": 2,
+    "bedrooms": 5,
+    "bathrooms": 5,
+    "sort": 110
   }
 ]
