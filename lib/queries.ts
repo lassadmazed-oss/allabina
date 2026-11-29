@@ -118,7 +118,7 @@ export const countPendingTransports = cache(async (): Promise<number> => {
 
 /** مطالب سكن تنتظر قرار القبول أو الرفض — شارة القائمة */
 export const countRequestsToDecide = cache(async (): Promise<number> => {
-  const { count } = await sb().from('housing_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending_decision')
+  const { count } = await sb().from('housing_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending_decision').is('deleted_at', null)
   return count ?? 0
 })
 

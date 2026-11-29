@@ -30,6 +30,8 @@ export const getPipeline = cache(async (): Promise<PipelineCard[]> => {
     sb()
       .from('housing_requests')
       .select('id, ref, status, work_kind, housing_type, linear_meters, space_kind, city, governorate_code, project_id, created_at, updated_at, citizens(full_name)')
+      // السلّة (29/11/2026): المحذوف ما يدخلش للمتابعة ولا للعدّادات
+      .is('deleted_at', null)
       .order('created_at', { ascending: false })
       .limit(1000),
     sb().from('client_offers').select('request_id, ref, status, sent_at').order('sent_at', { ascending: false }).limit(2000),

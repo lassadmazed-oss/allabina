@@ -40,7 +40,8 @@ export default async function CitizensPage({
   const base = `/${locale}/admin/citoyens`
   const q = safeSearch(sp.q ?? '')
 
-  let query = sb().from('citizens').select('id, ref, full_name, phone, governorate_code, created_at, housing_requests(id)')
+  // السلّة (29/11/2026): الحريف المحذوف ما يبانش هنا
+  let query = sb().from('citizens').select('id, ref, full_name, phone, governorate_code, created_at, housing_requests(id)').is('deleted_at', null)
   if (q) query = query.or(`full_name.ilike.%${q}%,phone.ilike.%${q.replace(/\s/g, '')}%,ref.ilike.%${q}%`)
 
   const [{ data }, governorates, { data: resetData }] = await Promise.all([

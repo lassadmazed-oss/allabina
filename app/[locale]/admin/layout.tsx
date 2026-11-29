@@ -96,6 +96,8 @@ export default async function AdminLayout({
     items.push({ href: `${base}/reponses`, label: t.nav.offerAnswers, badge: stages.accepted + stages.remarks || undefined, icon: 'chat', group: g.clients })
     items.push({ href: `${base}/citoyens`, label: t.nav.citizens, badge: resets || undefined, icon: 'users', group: g.clients })
     items.push({ href: `${base}/modeles`, label: t.nav.models, badge: proposals || undefined, icon: 'home', group: g.clients })
+    // السلّة (29/11/2026): لمن عندو citizens.delete برك
+    if (has('citizens.delete')) items.push({ href: `${base}/corbeille`, label: t.nav.trash, icon: 'box', group: g.clients })
   }
 
   // ── الدراسة والديفي ──

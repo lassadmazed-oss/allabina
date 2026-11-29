@@ -54,7 +54,8 @@ describe('العلامات: عشرون جديدة، ثلاث مقسَّمة، و
 
   it('في بطاقة الشخص: كلّ واحدة في مجموعة خدمتها', () => {
     const group = (key: string) => [...(RIGHTS_GROUPS.find((g) => g.key === key)?.codes ?? [])] as string[]
-    expect(group('clients')).toEqual(['citizens.read', ...CLIENTS, 'citizens.finance', 'citizens.decide', 'citizens.offer'])
+    // السلّة والمسح النهائي (29/11/2026)
+    expect(group('clients')).toEqual(['citizens.read', ...CLIENTS, 'citizens.finance', 'citizens.decide', 'citizens.offer', 'citizens.delete'])
     expect(group('partners')).toEqual(['suppliers.read', ...PARTNERS])
     expect(group('catalogue')).toEqual(['catalog.read', ...CATALOG, 'prices.read', 'prices.manage', 'prices.validate', 'prices.reference'])
     for (const g of RIGHTS_GROUPS) for (const code of g.codes) expect(RETIRED_PERMISSIONS, code).not.toContain(code)

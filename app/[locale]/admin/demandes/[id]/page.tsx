@@ -6,6 +6,7 @@ import PaymentPlanTable from '@/components/PaymentPlanTable'
 import RequestPathCard from '@/components/RequestPathCard'
 import { HousingStatusPill } from '@/components/status'
 import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary } from '@/components/ui'
+import TrashBar from '@/components/TrashBar'
 import {
   addHistoryNoteAction,
   decideHousingRequestAction,
@@ -158,6 +159,8 @@ export default async function HousingRequestPage({
         }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
+      {/* السلّة (29/11/2026): «احذف المطلب…» ولّا «في السلّة» و«رجّع» */}
+      <TrashBar kind="request" id={request.id} deletedAt={(request as { deleted_at?: string | null }).deleted_at ?? null} canDelete={has('citizens.delete')} locale={locale} t={t} />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <HousingStatusPill status={status} t={t} />

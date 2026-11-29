@@ -14,7 +14,7 @@ export const RIGHTS_GROUPS = [
     key: 'study',
     codes: ['estimates.read', 'estimates.prepare', 'estimates.metre', 'estimates.validate', 'estimates.prices', 'rates.labor', 'rates.workitems', 'rates.margin', 'rates.simulator', 'rates.publish'],
   },
-  { key: 'clients', codes: ['citizens.read', 'citizens.register', 'citizens.requests', 'citizens.access', 'citizens.email', 'citizens.models', 'citizens.finance', 'citizens.decide', 'citizens.offer'] },
+  { key: 'clients', codes: ['citizens.read', 'citizens.register', 'citizens.requests', 'citizens.access', 'citizens.email', 'citizens.models', 'citizens.finance', 'citizens.decide', 'citizens.offer', 'citizens.delete'] },
   { key: 'catalogue', codes: ['catalog.read', 'catalog.materials', 'catalog.validate', 'catalog.structure', 'prices.read', 'prices.manage', 'prices.validate', 'prices.reference'] },
   {
     key: 'partners',

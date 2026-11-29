@@ -7,6 +7,7 @@ import PaymentPlanTable from '@/components/PaymentPlanTable'
 import { FileStagePill, NextActionLine } from '@/components/ProjectFile'
 import { HousingStatusPill } from '@/components/status'
 import { Banner, Card, Empty, Field, Flash, PageHeader, btnPrimary } from '@/components/ui'
+import TrashBar from '@/components/TrashBar'
 import { createHousingRequestAction, emailResetCodeAction, saveCitizenAction, saveFinancialProfileAction } from '@/lib/actions/citizens'
 import { requireStaff } from '@/lib/auth'
 import { getConstructionMethods } from '@/lib/construction-queries'
@@ -65,7 +66,7 @@ export default async function CitizenPage({
     sb().from('citizens').select('*').eq('id', id).maybeSingle(),
     getGovernorates(),
     getFinishingLevels(),
-    sb().from('housing_requests').select('id, ref, housing_type, work_kind, linear_meters, space_kind, status, created_at').eq('citizen_id', id).order('created_at', { ascending: false }),
+    sb().from('housing_requests').select('id, ref, housing_type, work_kind, linear_meters, space_kind, status, created_at, deleted_at').eq('citizen_id', id).order('created_at', { ascending: false }),
     canFinance ? sb().from('financial_profiles').select('*').eq('citizen_id', id).maybeSingle() : Promise.resolve({ data: null }),
     sb().from('password_reset_requests').select('created_at, channel, email, code_sent_at').eq('citizen_id', id).eq('status', 'pending').order('created_at').limit(1).maybeSingle(),
     // ما حسبه في المحاكي: يُحفظ في ملفّه حين يدخل بالكود (وحين يحفظ أو يبعث) — الفريق يلقاه قبل ما يكلّمه
@@ -73,7 +74,8 @@ export default async function CitizenPage({
     getConstructionMethods(false),
   ])
   if (!citizen) notFound()
-  const requests = (requestData ?? []) as RequestLine[]
+  // السلّة (29/11/2026): مطلب محذوف وحدو ما يبانش؛ كي الحريف الكلّ في السلّة، مطالبو يبانو معاه
+  const requests = ((requestData ?? []) as (RequestLine & { deleted_at: string | null })[]).filter((r) => !r.deleted_at || !!citizen?.deleted_at)
   // ملفّ المشروع الواحد (26/11/2026): «نفس الحريف ينجم يكون عنده أكثر من مشروع» — مشاريعو من مطالبو
   const seesProjects = has('projects.read')
   const { data: projectData } = seesProjects
@@ -95,6 +97,8 @@ export default async function CitizenPage({
       />
       <SheetMailResult mail={sp.mail} t={t} />
       <Flash ok={sp.ok} err={sp.err} t={t} />
+      {/* السلّة (29/11/2026): «احذف الحريف…» ولّا «في السلّة» و«رجّع» */}
+      <TrashBar kind="citizen" id={id} deletedAt={(citizen.deleted_at as string | null) ?? null} canDelete={has('citizens.delete')} locale={locale} t={t} />
 
       <Card title={t.citizens.identity}>
         <form action={saveCitizenAction} className="grid gap-3">

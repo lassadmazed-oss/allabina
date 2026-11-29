@@ -186,9 +186,14 @@ describe('لا معطى لمواطن يصل مزوّداً (§10.3)', () => {
 
   it('صفحات المواطنين كلّها خلف صلاحية المواطنين', () => {
     const pages = [...walk('app/[locale]/admin/citoyens'), ...walk('app/[locale]/admin/demandes')].filter((f) => f.endsWith('page.tsx'))
-    expect(pages.length).toBe(5)
+    // + شاشتا «احذف» (السلّة، 29/11/2026): وراء citizens.delete
+    expect(pages.length).toBe(7)
     for (const f of pages) {
       const src = readFileSync(f, 'utf8')
+      if (f.replace(/\\/g, '/').endsWith('/supprimer/page.tsx')) {
+        expect(src, f).toContain("await requireStaff(locale, 'citizens.delete')")
+        continue
+      }
       // «ابعث إيميل» (21/11/2026): الشاشة مشتركة مع الشريك، وتطلب صلاحية تسيير الحرفاء
       if (f.replace(/\\/g, '/').endsWith('/email/page.tsx')) expect(src).toContain('<DirectEmailPage {...props} audience="client" />')
       else expect(src, f).toMatch(/requireStaff\(locale, 'citizens\.read'\)/)

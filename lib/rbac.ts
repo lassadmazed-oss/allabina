@@ -82,6 +82,8 @@ export const PERMISSIONS = [
   'citizens.finance',
   'citizens.decide',
   'citizens.offer',
+  // السلّة والمسح النهائي (29/11/2026، «كله تجارب»): المدير العامّ، ولّا شكون تعطيهولو الإدارة
+  'citizens.delete',
   // الحضيرة مفصّلة (24/11/2026): كانت «إدارة الحضائر كلّها» تحمل ستّة أشياء في علامة واحدة
   'sites.work',
   'sites.all',
@@ -216,6 +218,7 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'citizens.finance',
     'citizens.decide',
     'citizens.offer',
+    'citizens.delete',
     ...SITES_FULL,
     'media.publish',
     'users.manage',
@@ -410,6 +413,7 @@ const IMPLIES: Partial<Record<Permission, Permission | readonly Permission[]>> =
   'citizens.finance': 'citizens.read',
   'citizens.decide': 'citizens.read',
   'citizens.offer': 'citizens.read',
+  'citizens.delete': 'citizens.read',
   // كلّ ما يُفعل في الحضيرة يبدأ بدخولها
   'sites.all': 'sites.work',
   'sites.team': 'sites.work',

@@ -23,7 +23,7 @@ export type OfferRow = {
 }
 
 const SELECT =
-  'id, ref, request_id, version_id, status, amount_ht, valid_until, duration_days, advance_percent, message, sent_at, responded_at, response_note, closed_at, version:estimate_versions(id, version_no, status, estimate:cost_estimates(ref, title)), request:housing_requests(id, ref, citizen_id, citizen:citizens(full_name))'
+  'id, ref, request_id, version_id, status, amount_ht, valid_until, duration_days, advance_percent, message, sent_at, responded_at, response_note, closed_at, version:estimate_versions(id, version_no, status, estimate:cost_estimates(ref, title)), request:housing_requests!inner(id, ref, citizen_id, deleted_at, citizen:citizens(full_name))'
 
 const rows = (data: unknown): OfferRow[] =>
   ((data ?? []) as OfferRow[]).map((o) => ({
@@ -65,7 +65,8 @@ export async function getOfferForCitizen(offerId: string, requestId: string, cit
 
 /** كلّ العروض، الأحدث أوّلاً — «الردود على الديفيات وحدهم» (المرحلة 3، 21/11/2026). `statuses` فارغة = الكلّ */
 export async function getOffers(statuses: readonly string[] = [], limit = 300): Promise<OfferRow[]> {
-  let q = sb().from('client_offers').select(SELECT).order('sent_at', { ascending: false }).limit(limit)
+  // السلّة (29/11/2026): عروض المطالب المحذوفة ما تبانش في «الردود»
+  let q = sb().from('client_offers').select(SELECT).is('request.deleted_at', null).order('sent_at', { ascending: false }).limit(limit)
   if (statuses.length > 0) q = q.in('status', [...statuses])
   const { data } = await q
   return rows(data)

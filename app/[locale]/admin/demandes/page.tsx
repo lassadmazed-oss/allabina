@@ -41,6 +41,8 @@ export default async function HousingRequestsPage({
   let query = sb()
     .from('housing_requests')
     .select('id, ref, housing_type, work_kind, linear_meters, space_kind, status, created_at, citizens(id, full_name, ref), governorates(name_ar, name_fr), assignee:users!housing_requests_assigned_to_fkey(full_name)')
+    // السلّة (29/11/2026): المطلب المحذوف ما يبانش هنا
+    .is('deleted_at', null)
   if (status) query = query.eq('status', status)
 
   const { data } = await query.order('created_at', { ascending: false }).limit(300)
