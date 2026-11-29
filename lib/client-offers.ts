@@ -40,8 +40,20 @@ export function parseValidUntil(raw: string, today: string): { ok: true; value: 
   return { ok: true, value: v }
 }
 
+/** «مدّة الإنجاز» بالأيّام (29/11/2026): يكتبها الفريق قبل ما يبعث — نفس الحدود في القاعدة */
+export const OFFER_DURATION_MAX = 3650
+
+/** خانة المدّة: عدد أيّام صحيح من 1 لـ 3650، وإلّا null */
+export function parseDurationDays(raw: string): number | null {
+  const v = raw.trim()
+  if (!/^\d{1,4}$/.test(v)) return null
+  const n = Number(v)
+  return n >= 1 && n <= OFFER_DURATION_MAX ? n : null
+}
+
 /** رسالة القاعدة ← رمز الخطأ في القاموس */
 export function offerError(message: string): string {
+  if (message.includes('duration is required')) return 'offer_duration_required'
   if (message.includes('request is closed')) return 'offer_request_closed'
   if (message.includes('needs a validated estimate')) return 'offer_not_validated'
   if (message.includes('not for this request')) return 'offer_wrong_project'

@@ -1,6 +1,7 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { ClientOfferPill } from '@/components/status'
+import OfferDuration from '@/components/OfferDuration'
 import { btnDanger, btnSmall } from '@/components/ui'
 import { withdrawClientOfferAction } from '@/lib/actions/client-offers'
 import type { OfferRow } from '@/lib/client-offer-queries'
@@ -55,6 +56,12 @@ export default function ClientOffersList({
               <>
                 {' · '}
                 {o.validUntil} {formatDate(x.valid_until)}
+              </>
+            )}
+            {x.duration_days !== null && (
+              <>
+                {' · '}
+                <OfferDuration days={x.duration_days} advance={x.advance_percent} t={t} inline />
               </>
             )}
             {x.responded_at && (

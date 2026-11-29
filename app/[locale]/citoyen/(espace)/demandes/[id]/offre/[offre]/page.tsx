@@ -2,6 +2,7 @@ import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
 import { notFound } from 'next/navigation'
 import EstimateDocument from '@/components/EstimateDocument'
+import OfferDuration from '@/components/OfferDuration'
 import PrintButton from '@/components/PrintButton'
 import { ClientOfferPill } from '@/components/status'
 import { Banner, Card, Field, Flash, PageHeader, btnGhost, btnGold, btnPrimary } from '@/components/ui'
@@ -114,6 +115,12 @@ export default async function MyOfferPage({
               </>
             )}
           </p>
+          {/* «مدّة الإنجاز» (29/11/2026): بالأيّام، تبدا بعد إمضاء العقد ووصول التسبقة */}
+          {offer.duration_days !== null && (
+            <div className="mt-3">
+              <OfferDuration id="offer-duration" days={offer.duration_days} advance={offer.advance_percent} t={t} />
+            </div>
+          )}
           {offer.message && (
             <div className="mt-3">
               <p className="mb-1 text-xs font-semibold text-muted">{o.teamMessage}</p>
@@ -177,6 +184,11 @@ export default async function MyOfferPage({
                 <div>
                   <dt className="text-xs text-muted">{o.validUntil}</dt>
                   <dd className="font-semibold">{formatDate(offer.valid_until)}</dd>
+                </div>
+              )}
+              {offer.duration_days !== null && (
+                <div className="col-span-2">
+                  <OfferDuration id="offer-accept-duration" days={offer.duration_days} advance={offer.advance_percent} t={t} />
                 </div>
               )}
             </dl>
