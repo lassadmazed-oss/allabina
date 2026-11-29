@@ -173,7 +173,8 @@ describe('الصفحات: كلّ نموذج يظهر لمن يحمل علامت�
     expect(read(`${A}/devis/[id]/page.tsx`)).toContain("const canManage = has('estimates.prepare')")
     expect(read(`${A}/devis/page.tsx`)).toContain("const canSet = session.permissions.has('rates.margin')")
     const metre = read(`${A}/metres/[id]/page.tsx`)
-    expect(metre).toContain("const canEdit = draft && has('estimates.metre')")
+    // «استورد الكمّيات» شاشة وحدها (29/11/2026): لمن عندو الميتري برك
+    expect(read(`${A}/metres/[id]/import/page.tsx`)).toContain("await requireStaff(locale, 'estimates.metre')")
     // «حضّر الديفي» (28/11/2026): الكمّية بالميتري، السوم بأسوام الديفي، والبعث للمصادقة بتحضير الديفي
     expect(metre).toContain("canQty={has('estimates.metre')}")
     expect(metre).toContain("canPrice={has('estimates.prices')}")

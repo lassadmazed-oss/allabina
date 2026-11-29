@@ -175,7 +175,7 @@ describe('العمليات', () => {
 
 describe('الشاشة كيما الماكيت', () => {
   it('«حضّر الديفي»، الشطر فوق، والجدول يتطلب الشطر', () => {
-    expect(PAGE).toContain('title={m.table.heading}')
+    expect(PAGE).toContain('{b.heading}')
     expect(PAGE).toContain('scope={choice}')
     expect(TABLE).toContain('{b.scopeAsk}')
     expect(TABLE).toContain('{b.fillBareme}')
@@ -188,7 +188,8 @@ describe('الشاشة كيما الماكيت', () => {
   })
   it('المجموع «جزئي» حتّى يكمل، والأداء والـTTC «—»؛ زرّ واحد حسب الحالة', () => {
     expect(TABLE).toContain('{totals.complete ? b.total : b.subtotal}')
-    expect(TABLE).toContain("totals.ttc !== null ? formatMoney(totals.ttc, locale) : '—'")
+    expect(TABLE).toContain("totals.ttc !== null ? amount(totals.ttc) : '—'")
+    expect(TABLE).toContain("totals.vat !== null ? amount(totals.vat) : '—'")
     expect(TABLE).toContain('{draft && !totals.complete && missing && (')
     expect(TABLE).toContain('{draft && totals.complete && canSend && (')
     expect(TABLE).toContain('{b.complete} ‹')
@@ -212,5 +213,42 @@ describe('البوردرو الأوّل (نفس النهار): «ما يشملش
   it('البندين الجداد بلا سوم', () => {
     expect(SQL_BORDEREAU).toMatch(/'0\.1', c\.id, 'تركيز الحظيرة/)
     expect(SQL_BORDEREAU).not.toMatch(/labor_rate|supply_rate/)
+  })
+})
+
+describe('كيما الماكيت بالضبط (29/11/2026: «نحب الديزاين هذايا كل شيء هكا مع بعضه»)', () => {
+  const IMPORT = read('app/[locale]/admin/metres/[id]/import/page.tsx')
+  it('المسار فوق، المشروع («دار فردية • 100 م² • صفاقس» والمرجع)، الحالة والنسخة', () => {
+    for (const k of ['crumbProjects', 'crumbProject', 'crumbDevis', 'version'] as const) expect(PAGE).toContain(`{b.${k}}`)
+    expect(PAGE).toContain('id="metre-project"')
+    expect(PAGE).toContain("project.project_type_code")
+    expect(PAGE).toContain('project.built_area_m2')
+    expect(PAGE).toContain('project.governorate_code')
+    expect(PAGE).toContain('{ltr(project.ref)}')
+  })
+  it('الصفحة ما فيهاش البلان ولا البانر ولا اللصق: «استورد الكمّيات» شاشة وحدها', () => {
+    expect(PAGE).not.toContain('m.draftBanner')
+    expect(PAGE).not.toContain('importMetreAction')
+    expect(PAGE).not.toContain('saveMetreAction')
+    expect(TABLE).toContain('href={`/${locale}/admin/metres/${metreId}/import`}')
+    expect(IMPORT).toContain('importMetreAction')
+    expect(IMPORT).toContain('saveMetreAction')
+    expect(IMPORT).toContain("redirect(withFlash(table, 'err', 'metre_frozen'))")
+    expect(ACTIONS).toContain("redirect(withFlash(`${page}/import`, 'err', 'metre_paste_empty'))")
+  })
+  it('كارت وحدة: الشطر يتبدّل بالقائمة وحدها، والجدول بلا عناوين لوطات', () => {
+    expect(TABLE).toContain('<SubmitOnChange')
+    expect(TABLE).not.toContain('lots.map(')
+    expect(TABLE).toContain('{rows.map((r) => {')
+  })
+  it('شريط المجاميع في سطر، والمبالغ بالحروف تحتو', () => {
+    expect(TABLE).toContain('id="bordereau-totals"')
+    expect(TABLE).toContain('id="bordereau-words"')
+    expect(TABLE).toContain('<AmountWords amount={totals.ht} locale={locale} label />')
+  })
+  it('«ناقص: كمّية في بند وسوم في بند»', () => {
+    expect(ar.metres.table.countOne).toBe('بند')
+    expect(ar.metres.table.countTwo).toBe('بندين')
+    expect(TABLE).toContain("n === 2 && locale === 'ar'")
   })
 })

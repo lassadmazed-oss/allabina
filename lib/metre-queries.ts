@@ -48,19 +48,30 @@ export async function getProjectMetres(projectId: string): Promise<(MetreRow & {
   }))
 }
 
-export async function loadMetre(id: string): Promise<{ metre: MetreRow; lines: MetreLine[]; project: { id: string; ref: string; name: string; work_scope: string[] | null } } | null> {
+/** المشروع كيما يتكتب فوق «حضّر الديفي» (الماكيت 29/11/2026: «دار فردية • 100 م² • صفاقس · PRJ-0100») */
+export type MetreProject = {
+  id: string
+  ref: string
+  name: string
+  work_scope: string[] | null
+  project_type_code: string | null
+  governorate_code: string | null
+  built_area_m2: number | null
+}
+
+export async function loadMetre(id: string): Promise<{ metre: MetreRow; lines: MetreLine[]; project: MetreProject } | null> {
   const { data } = await sb().from('metres').select(SELECT).eq('id', id).maybeSingle()
   if (!data) return null
   const metre = data as unknown as MetreRow
   const [{ data: lineData }, { data: project }] = await Promise.all([
     sb().from('metre_lines').select('id, work_item_id, work_category_id, code, designation, unit, quantity, sale_rate, detail, source, sort').eq('metre_id', id).order('sort').order('created_at'),
-    sb().from('projects').select('id, ref, name, work_scope').eq('id', metre.project_id).maybeSingle(),
+    sb().from('projects').select('id, ref, name, work_scope, project_type_code, governorate_code, built_area_m2').eq('id', metre.project_id).maybeSingle(),
   ])
   if (!project) return null
   return {
     metre,
     lines: ((lineData ?? []) as MetreLine[]).map((l) => ({ ...l, quantity: l.quantity === null ? null : Number(l.quantity), sale_rate: l.sale_rate === null ? null : Number(l.sale_rate) })),
-    project: project as { id: string; ref: string; name: string; work_scope: string[] | null },
+    project: { ...(project as MetreProject), built_area_m2: project.built_area_m2 === null ? null : Number(project.built_area_m2) },
   }
 }
 
