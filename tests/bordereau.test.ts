@@ -153,10 +153,13 @@ describe('العمليات', () => {
   it('«جيب الأسوام من البارام»: السطور بلا سوم برك، بالهامش متاع الإدارة', () => {
     const fill = slice(ACTIONS, 'export async function fillBaremeAction(')
     expect(fill).toContain("requireStaff(locale, 'estimates.prices')")
-    expect(fill).toContain('if (line && (line.sale_rate !== null || line.quantity === 0)) continue')
-    expect(fill).toContain('baremePrice(w, data.margin_rate)')
+    // نفس الحساب في lib/devis-taqdiri.ts (الزرّ والديفي التقديري، 29/11/2026)
+    expect(fill).toContain('const filled = await fillBaremePrices(metre, locale)')
+    const helper = readFileSync('lib/devis-taqdiri.ts', 'utf8')
+    expect(helper).toContain('if (line && (line.sale_rate !== null || line.quantity === 0)) continue')
+    expect(helper).toContain('baremePrice(w, data.margin_rate)')
     // التشطيبات (29/11/2026): بند سلعتو في قطعة الحريف ← اليد برك
-    expect(fill).toContain('data.laborOnly.has(w.id) ? laborBaremePrice(w, data.margin_rate)')
+    expect(helper).toContain('data.laborOnly.has(w.id) ? laborBaremePrice(w, data.margin_rate)')
   })
   it('«ابعث للمصادقة»: الجدول كامل والشطر محدّد، الكمّيات تتجمّد، الديفي بنفس الأسوام، ومنو للإدارة', () => {
     const send = slice(ACTIONS, 'export async function sendBordereauAction(')

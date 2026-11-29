@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import BordereauTable from '@/components/BordereauTable'
+import DevisSteps, { type DevisStep } from '@/components/DevisSteps'
 import { METRE_TONE } from '@/components/MetresCard'
 import { Banner, Card, Flash, Pill, btnPrimary } from '@/components/ui'
 import { generateDevisAction } from '@/lib/actions/metres'
@@ -56,6 +57,20 @@ export default async function MetrePage({
         ? sb().from('estimate_versions').select('id, version_no').eq('estimate_id', metre.estimate_id).order('version_no', { ascending: false }).limit(1).maybeSingle()
         : Promise.resolve({ data: null }),
   ])
+  // المسار في نفس الشاشة (29/11/2026): المطلب، الديفي التقديري والنهائي متاع المشروع
+  const [{ data: workData }, { data: requestRow }] = await Promise.all([
+    sb().from('metres').select('id, kind, version_id, created_at').eq('project_id', project.id).not('version_id', 'is', null).order('created_at', { ascending: false }),
+    sb().from('housing_requests').select('id, ref').eq('project_id', project.id).is('deleted_at', null).order('created_at').limit(1).maybeSingle(),
+  ])
+  const working = (workData ?? []) as { id: string; kind: string; version_id: string }[]
+  const { data: statusData } = working.length
+    ? await sb().from('estimate_versions').select('id, status').in('id', working.map((w) => w.version_id))
+    : { data: [] }
+  const statusOf = new Map(((statusData ?? []) as { id: string; status: string }[]).map((v) => [v.id, v.status]))
+  const stepOf = (kind: string): DevisStep => {
+    const w = working.find((x) => x.kind === kind)
+    return w ? { metreId: w.id, versionId: w.version_id, status: statusOf.get(w.version_id) ?? 'draft' } : null
+  }
   // الشطر يحدّد البنود (28/11/2026)، والتشطيبات اللي اختارها الحريف في نفس الجدول (29/11/2026)
   const choice = scopeChoiceOf(data.scope)
   const version = devisVersion as { id: string; version_no: number } | null
@@ -110,12 +125,27 @@ export default async function MetrePage({
           </p>
         </div>
         <div className="flex items-center gap-2">
+          {metre.version_id && <Pill tone={metre.kind === 'definitif' ? 'green' : 'gold'}>{metre.kind === 'definitif' ? m.estimative.kindFinal : m.estimative.kindEstimative}</Pill>}
           <Pill tone={METRE_TONE[metre.status as keyof typeof METRE_TONE] ?? 'gray'}>{draft ? b.draft : b.sent}</Pill>
           <span id="metre-version" className="text-xs text-muted">
             {b.version} <span className="num">{formatQuantity(version?.version_no ?? 1)}</span>
           </span>
         </div>
       </header>
+
+      <DevisSteps
+        locale={locale}
+        t={t}
+        metreId={metre.id}
+        kind={metre.kind}
+        sent={!draft}
+        versionId={metre.version_id ?? version?.id ?? null}
+        request={(requestRow as { id: string; ref: string } | null) ?? null}
+        estimative={stepOf('approximatif')}
+        final={stepOf('definitif')}
+        canFinal={has('estimates.prepare')}
+      />
+      {metre.version_id && metre.kind === 'approximatif' && <p className="-mt-2 mb-4 text-xs text-muted">{m.estimative.estimativeNote}</p>}
 
       <Flash ok={sp.ok} err={sp.err} t={t} />
       {/* نتيجة «استورد الكمّيات» فوق الجدول */}
