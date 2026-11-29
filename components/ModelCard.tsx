@@ -15,13 +15,16 @@ import { fileImage } from '@/lib/file-image'
  *
  * `row`: على الهاتف صفّ قصير (الصورة ثمّ النصّ) بدل بطاقة طويلة — للمعرض حيث النماذج كثيرة
  * («كتيبة برشا وماهيش منظّمة»، 19/11/2026). من اللوحة فما فوق: البطاقة كما هي.
+ *
+ * `hidden`: نسخة في الشريط الدوّار (components/ModelsRoll.tsx) — ما تتقراش وما يوصللهاش زرّ Tab.
  */
-export default function ModelCard({ model, locale, t, row = false }: { model: HouseModel; locale: Locale; t: Dict; row?: boolean }) {
+export default function ModelCard({ model, locale, t, row = false, hidden = false }: { model: HouseModel; locale: Locale; t: Dict; row?: boolean; hidden?: boolean }) {
   const cover = coverOf(model.images)
   const title = locale === 'fr' ? model.title_fr : model.title_ar
   return (
     <Link
       href={`/${locale}/modeles/${model.slug}`}
+      tabIndex={hidden ? -1 : undefined}
       className={`group overflow-hidden rounded-2xl border border-line bg-surface shadow-sm transition hover:-translate-y-0.5 hover:border-gold-light hover:shadow-lg ${row ? 'grid grid-cols-[42%_minmax(0,1fr)] grid-rows-[auto_1fr] sm:flex sm:flex-col' : 'flex flex-col'}`}
     >
       <div className={`model-author flex items-center gap-2 border-b border-line ${row ? 'col-start-2 row-start-1 px-2.5 py-1.5 sm:px-3 sm:py-2' : 'px-3 py-2'}`}>
@@ -32,7 +35,7 @@ export default function ModelCard({ model, locale, t, row = false }: { model: Ho
       <div className={`relative overflow-hidden bg-brand-soft ${row ? 'col-start-1 row-span-2 row-start-1 min-h-28 sm:aspect-[3/2] sm:min-h-0' : 'aspect-[3/2]'}`}>
         {cover ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img {...fileImage(`/api/files/model/${cover.id}`, 'card', row ? '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 42vw' : undefined)} alt={title} loading="lazy" className={`size-full object-cover transition duration-500 group-hover:scale-[1.03] ${row ? 'absolute inset-0 sm:static' : ''}`} />
+          <img {...fileImage(`/api/files/model/${cover.id}`, 'card', row ? '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 42vw' : undefined)} alt={hidden ? '' : title} loading="lazy" className={`size-full object-cover transition duration-500 group-hover:scale-[1.03] ${row ? 'absolute inset-0 sm:static' : ''}`} />
         ) : (
           <span className="display absolute inset-0 grid place-items-center text-3xl font-extrabold text-brand/30">{t.brand}</span>
         )}

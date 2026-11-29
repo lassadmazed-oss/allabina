@@ -38,9 +38,18 @@ const shape = (row: Raw): HouseModel => {
   return { ...model, area_m2: Number(model.area_m2), architect_name: suppliers?.company_name ?? null, images: galleryOrder(house_model_images ?? []) }
 }
 
-/** ما يراه الزائر: المنشور فقط، من الأصغر إلى الأكبر */
+/**
+ * ما يراه الزائر: المنشور فقط، **الأحدث نشراً في الأوّل** (صاحب المشروع، 29/11/2026: «خلّي الخدم ليهم التوالى
+ * هما الأولين»)، ثمّ ترتيبهم ومساحتهم. الصفحة الأولى والمعرض والشريط الدوّار يمشيو بهالترتيب.
+ */
 export const getPublishedModels = cache(async (): Promise<HouseModel[]> => {
-  const { data } = await sb().from('house_models').select(FIELDS).eq('status', 'published').order('sort').order('area_m2')
+  const { data } = await sb()
+    .from('house_models')
+    .select(FIELDS)
+    .eq('status', 'published')
+    .order('published_at', { ascending: false, nullsFirst: false })
+    .order('sort')
+    .order('area_m2')
   return ((data ?? []) as unknown as Raw[]).map(shape)
 })
 

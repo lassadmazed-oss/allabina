@@ -5,7 +5,7 @@ import { HomeAbout, HomeContact, HomeJoin, HomePartners, HomePhases, HomeToTop, 
 import Icon, { type IconName } from '@/components/Icon'
 import PublicHeader from '@/components/PublicHeader'
 import Steps from '@/components/Steps'
-import ModelCard from '@/components/ModelCard'
+import ModelsRoll from '@/components/ModelsRoll'
 import PartnerLogo from '@/components/PartnerLogo'
 import StoryCard from '@/components/StoryCard'
 import TeamWho from '@/components/TeamWho'
@@ -66,8 +66,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const t = getDict(locale)
   const [session, models, stories, architects, methods, banners] = await Promise.all([getSession(), publicModels(), publicStories(3), publicDirectory('architecte', undefined, undefined), publicMethods(), publicBanners()])
   const a = t.accueil
-  // ثلاثة أمثلة متباعدة المساحة
-  const picks = models.length <= 3 ? models : [models[0], models[Math.floor(models.length / 2)], models[models.length - 1]]
   // شريط «أفكار للديكور»: خمس صور من الداخل، متنوّعة الغرف (فناء، مطبخ، بيت استحمام، مكتب، غرفة نوم)
   const ideas = [...IDEA_SLUGS.map((slug) => models.find((m) => m.slug === slug)), ...models]
     .filter((m, index, list): m is (typeof models)[number] => !!m && list.indexOf(m) === index)
@@ -170,14 +168,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         {/* الحاسوب: المشاريع بالصور (دار، عمارة، تهيئة محلّ) */}
         <HomeWorks locale={locale} t={t} />
 
-        {picks.length > 0 && (
-          <section id="home-models" className="mx-auto max-w-6xl px-4 pt-8 sm:pt-12">
-            <SectionHead title={t.models.homeTitle} lede={t.models.homeLede} href={`/${locale}/modeles`} all={t.models.all} seeAll={t.app.seeAll} />
-            <div className="rail">
-              {picks.map((m) => (
-                <ModelCard key={m.id} model={m} locale={locale} t={t} />
-              ))}
+        {/* النماذج تدور وحدها، الأحدث في الأوّل (29/11/2026، «نحبهم يقعدوا ديما يمشيوا ويدوروا») — components/ModelsRoll.tsx */}
+        {models.length > 0 && (
+          <section id="home-models" className="pt-8 sm:pt-12">
+            <div className="mx-auto max-w-6xl px-4">
+              <SectionHead title={t.models.homeTitle} lede={t.models.homeLede} href={`/${locale}/modeles`} all={t.models.all} seeAll={t.app.seeAll} />
             </div>
+            <ModelsRoll models={models} locale={locale} t={t} id="home-models-roll" />
           </section>
         )}
 

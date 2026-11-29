@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import ModelCard from '@/components/ModelCard'
+import ModelsRoll from '@/components/ModelsRoll'
 import PublicHeader from '@/components/PublicHeader'
 import { Empty, btnPrimary } from '@/components/ui'
 import { getSession } from '@/lib/auth'
@@ -8,6 +9,9 @@ import { getDict, toLocale } from '@/lib/i18n'
 import { AREA_BANDS, bandOf, isAreaBand } from '@/lib/models'
 import { publicModels } from '@/lib/public-cache'
 import { fileImage } from '@/lib/file-image'
+
+/** كم نموذج من الأحدث في الشريط الدوّار فوق المعرض */
+const LATEST = 10
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).models.title }
@@ -45,6 +49,14 @@ export default async function ModelsPage({
         <p className="hidden text-sm font-semibold text-gold sm:block">{t.models.eyebrow}</p>
         <h1 className="display text-2xl font-extrabold text-brand sm:mt-1 sm:text-4xl">{t.models.title}</h1>
         <p className="mt-2 hidden max-w-2xl text-ink-soft sm:block">{t.models.lede}</p>
+
+        {/* الأحدث يدوروا وحدهم فوق (29/11/2026، «نحبهم يقعدوا ديما يمشيوا ويدوروا … الأولين») — بلا فرز برك */}
+        {!band && all.length > 3 && (
+          <section aria-label={t.models.latest} className="-mx-4 mt-4 sm:mx-0 sm:mt-6">
+            <h2 className="display mb-2 px-4 text-sm font-bold text-gold sm:px-0">{t.models.latest}</h2>
+            <ModelsRoll models={all.slice(0, LATEST)} locale={locale} t={t} id="models-roll" />
+          </section>
+        )}
 
         {all.length > 0 && (
           <nav className="chips mt-3 sm:mt-6" aria-label={t.models.filter}>

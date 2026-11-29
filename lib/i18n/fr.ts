@@ -1339,6 +1339,7 @@ export const fr: Dict = {
     },
     see: 'Voir le modèle',
     all: 'Tous les modèles',
+    latest: 'Les derniers modèles',
     area: 'Surface couverte',
     bedrooms: 'Chambres',
     bathrooms: 'Salles de bain',
