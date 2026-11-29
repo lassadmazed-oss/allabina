@@ -29,7 +29,11 @@ export function matchesSearch(fields: readonly (string | null | undefined)[], q:
   return words.every((w) => hay.includes(w))
 }
 
-/** الترتيب: المقترح (المميَّز ثمّ الأرخص، كما كان)، الأرخص، الأغلى، الأحدث */
+/**
+ * الترتيب: المقترح، الأرخص، الأغلى، الأحدث.
+ * المقترح = المميَّز (الباك) ثمّ **الأحدث** (29/11/2026، صاحب المشروع: «كي ندخلوا على جيميل تاني ما تجيش من القدام … ومن
+ * بعد نحن نهبطوا نشوفوا»): القطعة الجديدة تبان في الأوّل، موش في آخر الصفحات حسب سومها. «الأرخص» يبقى ترتيب وحدو.
+ */
 export const CATALOGUE_SORTS = ['recommande', 'prix-asc', 'prix-desc', 'recent'] as const
 export type CatalogueSort = (typeof CATALOGUE_SORTS)[number]
 export const toSort = (v: string | null | undefined): CatalogueSort => ((CATALOGUE_SORTS as readonly string[]).includes(v ?? '') ? (v as CatalogueSort) : 'recommande')
@@ -41,7 +45,7 @@ export function sortCatalogue<T extends Sortable>(list: readonly T[], sort: Cata
   if (sort === 'prix-asc') return out.sort((a, b) => a.price - b.price || a.name.localeCompare(b.name))
   if (sort === 'prix-desc') return out.sort((a, b) => b.price - a.price || a.name.localeCompare(b.name))
   if (sort === 'recent') return out.sort((a, b) => b.created_at.localeCompare(a.created_at) || a.name.localeCompare(b.name))
-  return out.sort((a, b) => Number(b.featured) - Number(a.featured) || a.price - b.price || a.name.localeCompare(b.name))
+  return out.sort((a, b) => Number(b.featured) - Number(a.featured) || b.created_at.localeCompare(a.created_at) || a.name.localeCompare(b.name))
 }
 
 /** ما يُعرف عن الشريك خارج نظرة الكاتالوج: ولايته، وهل تثبّت الفريق من معطياته («موثّق») */
