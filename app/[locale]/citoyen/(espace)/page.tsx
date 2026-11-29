@@ -36,6 +36,9 @@ type SimulationRow = {
  * ملفّي: مطالبي، إشعاراتي ومحاكاتي. كلّ قراءة هنا مقيَّدة بمعرّف الملفّ
  * القادم من الجلسة — لا شيء يُقرأ بمعرّف من العنوان.
  */
+/** إشعارات المطلب القديمة: جملتها «مطلبك DEM-…: …» */
+const REQUEST_KINDS = new Set(['request_status', 'details_request', 'client_offer'])
+
 export default async function CitizenHome({
   params,
   searchParams,
@@ -124,34 +127,34 @@ export default async function CitizenHome({
           ) : (
             <>
               <ul className="grid gap-2">
-                {notifications.map((n) => (
-                  <li key={n.id} className={`rounded-lg border px-3 py-2 text-sm ${n.read_at ? 'border-line text-ink-soft' : 'border-gold-light bg-gold-soft font-semibold text-ink'}`}>
-                    {n.request_id ? (
-                      <Link href={`${base}/demandes/${n.request_id}${n.kind === 'details_request' ? '#complement' : n.kind === 'client_offer' ? '#offre' : ''}`} className="underline-offset-4 hover:underline">
-                        {t.space.notifRequest} <span className="num">{ltr(n.payload.ref ?? '')}</span>: {n.kind === 'details_request' ? t.space.notifDetails : n.kind === 'client_offer' ? t.clientOffer.notif : statusLabel(n.payload.status)}
-                      </Link>
-                    ) : (
-                      // باقي الأنواع (وثيقة في ملفّك، عرض تسحب، وكلّ ما يوصل لنفس الحساب، 28/11/2026): نفس جملة الجرس ورابطها
-                      (() => {
-                        const line = notificationLine(n as unknown as BellRow, t, locale)
-                        const label = (
-                          <>
-                            {line.text}
-                            {line.ref && <span className="num ms-1">{ltr(line.ref)}</span>}
-                          </>
-                        )
-                        return line.href ? (
-                          <Link href={line.href} className="underline-offset-4 hover:underline">
-                            {label}
-                          </Link>
-                        ) : (
-                          label
-                        )
-                      })()
-                    )}
-                    <span className="ms-2 text-xs font-normal text-faint">{formatDate(n.created_at)}</span>
-                  </li>
-                ))}
+                {notifications.map((n) => {
+                  // الحالة، التكملة والعرض: «مطلبك DEM-…: …» كيف ما كانت. والباقي (وثيقة، «حضيرتك»…) نفس جملة الجرس —
+                  // قبل (29/11/2026) كلّ إشعار عندو مطلب كان يتقرا حالة، و«تقرير جديد في حضيرتك» يطلع «مطلبك DEM-…:» فارغ
+                  const line = notificationLine(n as unknown as BellRow, t, locale)
+                  const label = REQUEST_KINDS.has(n.kind) ? (
+                    <>
+                      {t.space.notifRequest} <span className="num">{ltr(n.payload.ref ?? '')}</span>: {n.kind === 'details_request' ? t.space.notifDetails : n.kind === 'client_offer' ? t.clientOffer.notif : statusLabel(n.payload.status)}
+                    </>
+                  ) : (
+                    <>
+                      {line.text}
+                      {line.ref && <span className="num ms-1">{ltr(line.ref)}</span>}
+                    </>
+                  )
+                  return (
+                    <li key={n.id} className={`rounded-lg border px-3 py-2 text-sm ${n.read_at ? 'border-line text-ink-soft' : 'border-gold-light bg-gold-soft font-semibold text-ink'}`}>
+                      {/* يتحلّ من /notifications/[id]: يتعلّم مقروء ثمّ يمشي لصفحتو (a عادي: Link يحمّل قبل الوقت) */}
+                      {line.href ? (
+                        <a href={`/${locale}/notifications/${n.id}`} className="underline-offset-4 hover:underline">
+                          {label}
+                        </a>
+                      ) : (
+                        label
+                      )}
+                      <span className="ms-2 text-xs font-normal text-faint">{formatDate(n.created_at)}</span>
+                    </li>
+                  )
+                })}
               </ul>
               {unread > 0 && (
                 <form action={markNotificationsReadAction} className="mt-3">

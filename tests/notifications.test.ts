@@ -140,11 +140,10 @@ describe('الشاشات', () => {
     }
   })
 
-  it('النافذة تطلع وحدها مرّة لكلّ إشعار جديد، والتذكّر في المتصفّح محروس', () => {
+  it('النافذة تطلع وحدها مرّة لكلّ إشعار جديد — التذكّر في القاعدة من 29/11/2026 (tests/notifs-maqrouwa.test.ts)', () => {
     const c = read('components/NotificationCenter.tsx')
     expect(c).toContain('ref.current.showModal()')
-    expect(c).toContain("sessionStorage.getItem(SEEN_KEY)")
-    expect(c).toMatch(/try \{\s+seen = sessionStorage/)
+    expect(c).toContain('!x.seen')
   })
 
   it('الإيميلات تُبعث بعد كلّ عملية فيها حدث، وبعد الصفحة، ومن الـcron', () => {

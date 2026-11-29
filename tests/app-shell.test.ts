@@ -146,7 +146,8 @@ describe('الصفحات العمومية: رأس قصير، خمسة أبواب
     // كلّ صفحة عمومية لها مجلّد — ما عدا التتبّع (رابط خاصّ)، العروض السكنية (مخبّاة بكلمته، 21/11/2026)،
     // والمحاكي والكاتالوج (خطوتان داخل «ابدأ مشروعك»: «مسار واحد»، 21/11/2026) — تُفتح من الورقة.
     // و«[...introuvable]» موش صفحة: يلقف العناوين المكسورة لـ«ما لقيناهاش» (25/11/2026)
-    const folders = readdirSync('app/[locale]').filter((name) => statSync(`app/[locale]/${name}`).isDirectory() && !['admin', 'citoyen', 'fournisseur', 'connexion', 'interdit', 'projet', 'offres', 'simulateur', 'choix', '[...introuvable]'].includes(name))
+    // و«notifications» موش صفحة: فتح إشعار يعلّمو مقروء ويحوّل لصفحتو (29/11/2026)
+    const folders = readdirSync('app/[locale]').filter((name) => statSync(`app/[locale]/${name}`).isDirectory() && !['admin', 'citoyen', 'fournisseur', 'connexion', 'interdit', 'projet', 'offres', 'simulateur', 'choix', '[...introuvable]', 'notifications'].includes(name))
     expect(linked).not.toContain('/offres')
     expect(linked).not.toContain('/simulateur')
     expect(linked).not.toContain('/choix')

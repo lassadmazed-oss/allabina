@@ -52,7 +52,7 @@ export default async function StaffNotificationsPage({
           <ul id="staff-notifications" className="grid">
             {items.map((n) => (
               <li key={n.id} className="border-b border-line last:border-b-0">
-                <a href={n.href ?? undefined} className="flex items-start gap-3 px-1 py-3 hover:bg-surface-2">
+                <a href={n.href ? `/${locale}/notifications/${n.id}` : undefined} className="flex items-start gap-3 px-1 py-3 hover:bg-surface-2">
                   <span className={`mt-1.5 size-2 shrink-0 rounded-full ${n.read ? 'bg-transparent' : 'bg-gold'}`} aria-hidden="true" />
                   <span className="min-w-0 flex-1">
                     <span className={`block text-sm leading-6 ${n.read ? 'text-ink-soft' : 'font-semibold text-ink'}`}>
