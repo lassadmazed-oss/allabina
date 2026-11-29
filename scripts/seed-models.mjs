@@ -1,6 +1,7 @@
 // نماذج المساكن — يحمّل ما في content/modeles (النصوص من models.json والصور من مجلّد كلّ نموذج)
 // إلى القاعدة وسلّة الصور:
 //   npm run seed:models
+//   ONLY_MODELS=slug1,slug2 npm run seed:models   (هذوما برك)
 //
 // يُعاد تشغيله بلا تكرار: النموذج الموجود (برمزه) تُحدَّث نصوصه ولا تُمسّ حالته، والصورة
 // الموجودة من نفس النوع تُترك. النماذج الجديدة تدخل «منشورة» على القاعدة المحلّية، و«مسودّة»
@@ -29,7 +30,15 @@ const must = ({ data, error }, what) => {
 const BUCKET = 'model-photos' // lib/storage.ts
 const KINDS = ['exterior', 'plan3d', 'plan2d', 'interior']
 const root = join('content', 'modeles')
-const models = JSON.parse(readFileSync(join(root, 'models.json'), 'utf8'))
+// ONLY_MODELS=slug1,slug2 يحمّل هذوما برك: النماذج القديمة على الموقع ما تتمسّش (نصوصها ربّما تبدّلت من اللوحة)
+const only = (process.env.ONLY_MODELS ?? '').split(',').map((s) => s.trim()).filter(Boolean)
+const all = JSON.parse(readFileSync(join(root, 'models.json'), 'utf8'))
+const unknown = only.filter((s) => !all.some((m) => m.slug === s))
+if (unknown.length) {
+  console.error(`ONLY_MODELS: نماذج موش في models.json: ${unknown.join(', ')}`)
+  process.exit(1)
+}
+const models = only.length ? all.filter((m) => only.includes(m.slug)) : all
 
 await sb.storage.createBucket(BUCKET, { public: false, fileSizeLimit: 5 * 1024 * 1024, allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'] }) // موجودة؟ الخطأ يُهمَل
 
