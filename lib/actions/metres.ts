@@ -22,11 +22,11 @@ import { sb } from '@/lib/supabase'
 
 const pageOf = (locale: string, id: string) => `/${locale}/admin/metres/${id}`
 
-type Metre = { id: string; project_id: string; status: string; title: string; kind: string; estimate_id: string | null }
+type Metre = { id: string; project_id: string; status: string; title: string; kind: string; estimate_id: string | null; version_id: string | null }
 
 async function metreOf(id: string): Promise<Metre | null> {
   if (!isUuid(id)) return null
-  const { data } = await sb().from('metres').select('id, project_id, status, title, kind, estimate_id').eq('id', id).maybeSingle()
+  const { data } = await sb().from('metres').select('id, project_id, status, title, kind, estimate_id, version_id').eq('id', id).maybeSingle()
   return (data as Metre | null) ?? null
 }
 
@@ -375,8 +375,21 @@ async function createDevisFromMetre(
   )
 
   const prefix = metre.kind === 'definitif' ? (locale === 'fr' ? 'Devis définitif' : 'ديفي نهائي') : locale === 'fr' ? 'Devis approximatif' : 'ديفي تقريبي'
-  const { data: version, error } = await sb().rpc('create_estimate', { p_project: metre.project_id, p_title: `${prefix} — ${metre.title}`.slice(0, 160), p_actor: actor.userId })
-  if (error || !version) redirect(withFlash(page, 'err', 'generic'))
+  // ميتري «خدمة» متاع إصدار (29/11/2026): نفس الإصدار يتعمّر بالجدول — موش ديفي جديد
+  let version: string | null = null
+  let fromStatus = 'draft'
+  if (metre.version_id) {
+    const { data: target } = await sb().from('estimate_versions').select('id, status').eq('id', metre.version_id).maybeSingle()
+    if (!target || (target.status !== 'draft' && target.status !== 'in_preparation')) redirect(withFlash(page, 'err', 'devis_not_editable'))
+    const { error: clearError } = await sb().from('estimate_items').delete().eq('version_id', metre.version_id)
+    if (clearError) redirect(withFlash(page, 'err', 'generic'))
+    version = metre.version_id
+    fromStatus = target.status as string
+  } else {
+    const { data: created, error } = await sb().rpc('create_estimate', { p_project: metre.project_id, p_title: `${prefix} — ${metre.title}`.slice(0, 160), p_actor: actor.userId })
+    if (error || !created) redirect(withFlash(page, 'err', 'generic'))
+    version = String(created)
+  }
 
   const t = getDict(locale)
   const rows = lines.map((l, i) => {
@@ -401,7 +414,7 @@ async function createDevisFromMetre(
   })
   const { error: itemsError } = await sb().from('estimate_items').insert(rows)
   if (itemsError) redirect(withFlash(page, 'err', 'generic'))
-  await sb().rpc('set_estimate_status', { p_version: String(version), p_to: 'in_preparation', p_actor: actor.userId, p_note: null })
+  if (fromStatus === 'draft') await sb().rpc('set_estimate_status', { p_version: String(version), p_to: 'in_preparation', p_actor: actor.userId, p_note: null })
 
   const { data: estimate } = await sb().from('estimate_versions').select('estimate_id').eq('id', String(version)).maybeSingle()
   await sb().from('metres').update({ estimate_id: estimate?.estimate_id ?? null }).eq('id', metre.id)

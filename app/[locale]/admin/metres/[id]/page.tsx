@@ -49,14 +49,18 @@ export default async function MetrePage({
     loadBordereau(metre),
     getProjectTypes(),
     getGovernorates(),
-    metre.estimate_id
-      ? sb().from('estimate_versions').select('id, version_no').eq('estimate_id', metre.estimate_id).order('version_no', { ascending: false }).limit(1).maybeSingle()
-      : Promise.resolve({ data: null }),
+    // ميتري «خدمة» متاع إصدار (29/11/2026): هو الديفي هذا؛ وإلّا آخر إصدار من الديفي اللي خرج منو
+    metre.version_id
+      ? sb().from('estimate_versions').select('id, version_no').eq('id', metre.version_id).maybeSingle()
+      : metre.estimate_id
+        ? sb().from('estimate_versions').select('id, version_no').eq('estimate_id', metre.estimate_id).order('version_no', { ascending: false }).limit(1).maybeSingle()
+        : Promise.resolve({ data: null }),
   ])
   // الشطر يحدّد البنود (28/11/2026)، والتشطيبات اللي اختارها الحريف في نفس الجدول (29/11/2026)
   const choice = scopeChoiceOf(data.scope)
   const version = devisVersion as { id: string; version_no: number } | null
-  const devisHref = version ? `/${locale}/admin/devis/${version.id}` : null
+  // كي يتبعث، «افتح الديفي» يحلّ الإصدار (للمصادقة)؛ الإصدار اللي مازال يتكتب يرجع لهنا وحدو
+  const devisHref = version && !draft ? `/${locale}/admin/devis/${version.id}` : null
 
   // «دار فردية • 100 م² • صفاقس»: اللي ناقص ما يتكتبش
   const type = types.find((x) => x.code === project.project_type_code)
@@ -149,6 +153,15 @@ export default async function MetrePage({
         canSend={has('estimates.prepare')}
         devisHref={devisHref}
       />
+
+      {/* الشاشة المفصّلة القديمة متاع الديفي (موادّ، معدّات، نقل): ما تنحّاتش، بانت بالرابط هذا (29/11/2026) */}
+      {draft && metre.version_id && has('estimates.prepare') && (
+        <p className="mt-3 text-xs text-muted">
+          <Link id="metre-devis-detail" href={`/${locale}/admin/devis/${metre.version_id}?vue=detail`} className="underline underline-offset-4 hover:text-brand">
+            {b.detailView}
+          </Link>
+        </p>
+      )}
 
       {/* ميتري تصادق عليه قبل «حضّر الديفي» وما خرجش منو ديفي: الطريق القديم */}
       {metre.status === 'validated' && !version && has('estimates.prepare') && (

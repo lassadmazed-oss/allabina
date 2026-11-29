@@ -14,6 +14,8 @@ export type MetreRow = {
   plan_document_id: string | null
   notes: string | null
   estimate_id: string | null
+  /** ميتري «خدمة» متاع إصدار ديفي يتحضّر في الجدول (29/11/2026) */
+  version_id: string | null
   created_at: string
   validated_at: string | null
   creator: { full_name: string } | null
@@ -37,7 +39,7 @@ export type MetreLine = {
 }
 
 const SELECT =
-  'id, ref, project_id, title, kind, status, plan_document_id, notes, estimate_id, created_at, validated_at, creator:users!metres_created_by_fkey(full_name), validator:users!metres_validated_by_fkey(full_name)'
+  'id, ref, project_id, title, kind, status, plan_document_id, notes, estimate_id, version_id, created_at, validated_at, creator:users!metres_created_by_fkey(full_name), validator:users!metres_validated_by_fkey(full_name)'
 
 /** ميتريات مشروع، الأحدث أوّلاً، مع عدد سطورها */
 export async function getProjectMetres(projectId: string): Promise<(MetreRow & { lines: number })[]> {

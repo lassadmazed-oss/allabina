@@ -1,6 +1,6 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import ClientOffersList from '@/components/ClientOffersList'
 import { ItemEditor, ItemView, TotalsTable } from '@/components/EstimateParts'
 import { EstimateStatusPill } from '@/components/status'
@@ -9,8 +9,9 @@ import { addItemAction, decideEstimateAction, moveEstimateAction, newVersionActi
 import { requireStaff } from '@/lib/auth'
 import { versionTotals } from '@/lib/calc'
 import { getOffersByVersion } from '@/lib/client-offer-queries'
-import { isDecided, isEditable, isOpen } from '@/lib/estimate-rules'
+import { fitsTable, isDecided, isEditable, isOpen } from '@/lib/estimate-rules'
 import { loadVersion } from '@/lib/estimates'
+import { openWorkingMetre, workingMetreOf } from '@/lib/metre-working'
 import { formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -48,7 +49,7 @@ export default async function EstimatePage({
   searchParams,
 }: {
   params: Promise<{ locale: string; id: string }>
-  searchParams: Promise<{ ok?: string; err?: string; maj?: string; hors?: string; n?: string; choix?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; maj?: string; hors?: string; n?: string; choix?: string; vue?: string }>
 }) {
   const { locale: rawLocale, id } = await params
   const locale = toLocale(rawLocale)
@@ -90,6 +91,16 @@ export default async function EstimatePage({
   ])
   if (!loaded) notFound()
   const { version, estimate, project, items, lots, siblings } = loaded
+
+  // الديفي يتحضّر في «حضّر الديفي» (29/11/2026، صاحب المشروع: «ما تبدل حتى شيء في الانترفاس نتاع الدوفيات»): إصدار
+  // مازال يتكتب يتحلّ في الجدول (ميتري الخدمة متاعو). الشاشة المفصّلة القديمة تقعد بـ«?vue=detail» — ما تنحّاش.
+  if (isEditable(version.status) && sp.vue !== 'detail') {
+    const working = await workingMetreOf(id)
+    const canOpen = has('estimates.metre') || has('estimates.prices') || canManage
+    const metreId =
+      working ?? (canOpen && fitsTable(items) ? await openWorkingMetre({ versionId: id, projectId: project.id, title: estimate.title, items, actor: session, locale }) : null)
+    if (metreId) redirect(`/${locale}/admin/metres/${metreId}${sp.ok ? `?ok=${encodeURIComponent(sp.ok)}` : ''}`)
+  }
   const editable = editableOf(loaded)
   const catalogue = (catalogueData ?? []) as CatalogueItem[]
   const library = (libraryData ?? []) as LibraryItem[]

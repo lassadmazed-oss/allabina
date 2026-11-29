@@ -49,3 +49,12 @@ export const isProjectStatus = (v: string): boolean => (PROJECT_STATUSES as read
 
 /** النسبة المئوية كما يكتبها إنسان: بين 0 و100، بمنزلتين */
 export const isRate = (n: number | null): n is number => n !== null && n >= 0 && n <= 100
+
+/**
+ * الإصدار يتحضّر في الجدول؟ كلّ سطورو بسيطة (بلا موادّ، بلا معدّات، بلا نقل): بند مكتبة، ولّا سطر بسوم بيع (تشطيب
+ * خرج من الجدول قبل) — ولّا فارغ. غير هكّا (ديفي قديم مفصّل) يقعد في الشاشة المفصّلة.
+ */
+export const fitsTable = (
+  items: readonly { work_item_id: string | null; sale_rate?: number | null; materials: readonly unknown[]; equipment_quantity: number | null; transport_cost: number }[]
+): boolean =>
+  items.every((i) => (!!i.work_item_id || (i.sale_rate !== null && i.sale_rate !== undefined)) && i.materials.length === 0 && i.equipment_quantity === null && !(i.transport_cost > 0))
