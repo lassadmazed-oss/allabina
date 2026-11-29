@@ -1,13 +1,12 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import Icon from '@/components/Icon'
 import { formatDate, ltr } from '@/lib/format'
-import type { NotificationLine } from '@/lib/notifications'
+import { pagePath, type NotificationLine } from '@/lib/notifications'
 
 const DIALOG = 'notification-center'
-const SEEN_KEY = 'labina-notif-seen'
 
 export type NotificationLabels = { title: string; open: string; empty: string; all: string; markRead: string; close: string; unread: string }
 
@@ -33,8 +32,12 @@ export function BellButton({ unread, label, className }: { unread: number; label
 
 /**
  * نافذة الإشعارات — «بوب اب … يحلّ هو البلاتفورم يلقاها» (صاحب المشروع، 21/11/2026).
- * تطلع وحدها كي يدخل وعنده إشعار ما قراهوش، مرّة لكلّ إشعار جديد (المتصفّح يتذكّر آخر واحد شافه
- * في هذه الجلسة)، وتتحلّ من الجرس متى حبّ.
+ *
+ * 29/11/2026 (سيف: «ديما تقعد تطلع … حتى كان تجي وتشوف وتصادق … كلشي تتخبّى»):
+ * - تطلع وحدها **مرّة وحدة** لكلّ إشعار جديد: كي تطلع بيه يتسجّل في القاعدة (`seen_at`)، في أيّ جهاز وأيّ تاب.
+ * - الإشعار يتحلّ من `/[locale]/notifications/[id]`: يتعلّم مقروء ثمّ يمشي لصفحتو.
+ * - جا للصفحة متاع إشعار (من أيّ بلاصة): الإشعار يتعلّم مقروء.
+ * - والحاجة كي تتقضّى (التقرير تصادق، الديفي تقرّر…) إشعاراتها تتعلّم مقروءة عند الكلّ (في القاعدة).
  */
 export function NotificationCenter({
   items,
@@ -43,6 +46,8 @@ export function NotificationCenter({
   allHref,
   labels,
   markRead,
+  readOnPage,
+  markShown,
 }: {
   items: NotificationLine[]
   unread: number
@@ -50,37 +55,42 @@ export function NotificationCenter({
   allHref: string | null
   labels: NotificationLabels
   markRead: (form: FormData) => Promise<void>
+  readOnPage: (locale: string, ids: number[]) => Promise<void>
+  markShown: (locale: string, ids: number[]) => Promise<void>
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const pathname = usePathname()
-  const newest = items.find((x) => !x.read)?.id ?? null
+  const router = useRouter()
+  // ما يخصّ الصفحة اللي هو فيها: جا وشاف ← مقروء
+  const here = items.filter((x) => !x.read && x.href !== null && pagePath(x.href) === pathname).map((x) => x.id)
+  const hereKey = here.join(',')
+  // الجدد اللي ما طلعوش في النافذة قبل (وموش متاع هذه الصفحة)
+  const freshKey = items
+    .filter((x) => !x.seen && !here.includes(x.id))
+    .map((x) => x.id)
+    .join(',')
 
   useEffect(() => {
-    if (!newest || !ref.current || ref.current.open) return
-    let seen: string | null = null
-    try {
-      seen = sessionStorage.getItem(SEEN_KEY)
-    } catch {
-      seen = null
+    if (!hereKey) return
+    let gone = false
+    void readOnPage(locale, hereKey.split(',').map(Number)).then(() => {
+      if (!gone) router.refresh()
+    })
+    return () => {
+      gone = true
     }
-    if (seen === String(newest)) return
-    ref.current.showModal()
-  }, [newest])
+  }, [hereKey, locale, readOnPage, router])
 
-  const remember = () => {
-    if (!newest) return
-    try {
-      sessionStorage.setItem(SEEN_KEY, String(newest))
-    } catch {
-      // التذكّر راحة وكاو: بلاه النافذة تطلع مرّة أخرى، لا أكثر
-    }
-  }
+  useEffect(() => {
+    if (!freshKey || !ref.current || ref.current.open) return
+    ref.current.showModal()
+    void markShown(locale, freshKey.split(',').map(Number))
+  }, [freshKey, locale, markShown])
 
   return (
     <dialog
       id={DIALOG}
       ref={ref}
-      onClose={remember}
       aria-labelledby={`${DIALOG}-title`}
       className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-0 text-ink shadow-xl backdrop:bg-brand-deep/40"
     >
@@ -121,7 +131,7 @@ export function NotificationCenter({
             return (
               <li key={n.id} className="border-b border-line last:border-b-0">
                 {n.href ? (
-                  <a href={n.href} onClick={remember} className="flex items-start gap-3 px-4 py-3 hover:bg-surface-2">
+                  <a href={`/${locale}/notifications/${n.id}`} className="flex items-start gap-3 px-4 py-3 hover:bg-surface-2">
                     {body}
                   </a>
                 ) : (
@@ -135,7 +145,7 @@ export function NotificationCenter({
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3">
         {allHref ? (
-          <a href={allHref} onClick={remember} className="text-sm font-semibold text-brand underline underline-offset-4">
+          <a href={allHref} className="text-sm font-semibold text-brand underline underline-offset-4">
             {labels.all}
           </a>
         ) : (
@@ -145,7 +155,6 @@ export function NotificationCenter({
           <form
             action={markRead}
             onSubmit={() => {
-              remember()
               ref.current?.close()
             }}
           >

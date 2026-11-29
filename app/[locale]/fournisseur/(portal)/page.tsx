@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import PartnerSteps from '@/components/PartnerSteps'
 import RenewalNotice from '@/components/RenewalNotice'
 import { Card, Empty, Flash, PageHeader, Stat, btnGhost, btnSmall } from '@/components/ui'
@@ -85,9 +84,9 @@ export default async function SupplierDashboard({ params, searchParams }: { para
             <ul className="grid gap-2">
               {notifications.map((n) => (
                 <li key={n.id} className={`rounded-lg border px-3 py-2 text-sm ${n.read ? 'border-line text-ink-soft' : 'border-gold-light bg-gold-soft font-semibold text-ink'}`}>
-                  <Link href={n.href ?? base} className="underline-offset-4 hover:underline">
+                  <a href={n.href ? `/${locale}/notifications/${n.id}` : base} className="underline-offset-4 hover:underline">
                     {n.text} {n.ref && <span className="num">{ltr(n.ref)}</span>}
-                  </Link>
+                  </a>
                   <span className="ms-2 text-xs font-normal text-faint">{formatDate(n.at)}</span>
                 </li>
               ))}

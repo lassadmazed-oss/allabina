@@ -91,11 +91,16 @@ export type NotificationRow = {
   payload: Record<string, string | number | null | undefined>
   link: string | null
   read_at: string | null
+  /** طلعت في النافذة مرّة (29/11/2026): ما تطلعش وحدها مرّة أخرى */
+  seen_at?: string | null
   created_at: string
 }
 
 /** سطر جاهز للعرض: الجملة، المرجع وحده، والرابط بلغة القارئ */
-export type NotificationLine = { id: number; text: string; ref: string | null; href: string | null; read: boolean; at: string }
+export type NotificationLine = { id: number; text: string; ref: string | null; href: string | null; read: boolean; seen: boolean; at: string }
+
+/** رابط الإشعار بلا ?… ولا #… — باش يتقارن بالصفحة اللي هو فيها (29/11/2026) */
+export const pagePath = (href: string): string => href.split(/[?#]/)[0]
 
 /** رابط بلا لغة ← بلغة القارئ. لا رابط خارجي، ولا رابط لا يبدأ بـ/ */
 export function localizedLink(link: string | null, locale: string): string | null {
@@ -337,5 +342,5 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       break
     }
   }
-  return { id: n.id, text, ref, href: localizedLink(link, locale), read: n.read_at !== null, at: n.created_at }
+  return { id: n.id, text, ref, href: localizedLink(link, locale), read: n.read_at !== null, seen: n.read_at != null || n.seen_at != null, at: n.created_at }
 }

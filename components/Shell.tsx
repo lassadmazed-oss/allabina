@@ -6,7 +6,7 @@ import DisplaySettings, { SideResizer } from '@/components/DisplaySettings'
 import Icon from '@/components/Icon'
 import NavLinks, { LangSwitch, type NavItem } from '@/components/NavLinks'
 import { BellButton, NotificationCenter } from '@/components/NotificationCenter'
-import { markMyNotificationsReadAction } from '@/lib/actions/notifications'
+import { markMyNotificationsReadAction, markNotificationsShownAction, readNotificationsAction } from '@/lib/actions/notifications'
 import type { BellData } from '@/lib/notification-queries'
 import { logoutAction } from '@/lib/actions/auth'
 import { shellVars, type Display } from '@/lib/display'
@@ -229,6 +229,8 @@ export default function Shell({
           allHref={bell.allHref}
           labels={{ title: t.notify.title, open: t.notify.open, empty: t.notify.empty, all: t.notify.all, markRead: t.notify.markRead, close: t.app.close, unread: t.notify.unread }}
           markRead={markMyNotificationsReadAction}
+          readOnPage={readNotificationsAction}
+          markShown={markNotificationsShownAction}
         />
       )}
 
