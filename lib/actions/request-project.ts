@@ -9,6 +9,7 @@ import { scopeFromRequest } from '@/lib/price-status'
 import { planTitle, projectTypeOf } from '@/lib/request-project'
 import { readStored, removeStored, storeUpload } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
+import { createWorkingDevis, estimativeLines, fillBaremePrices } from '@/lib/devis-taqdiri'
 
 /**
  * «اعمل مشروع من المطلب» (26/11/2026، سيف: «فهمني وقل لي شنو نعمل… الزوز، ابدا بالجدول»):
@@ -31,9 +32,7 @@ export async function projectFromRequestAction(form: FormData): Promise<void> {
   const [{ data: request }, { data: levelData }] = await Promise.all([
     sb()
       .from('housing_requests')
-      .select(
-        'id, ref, work_kind, housing_type, governorate_code, desired_area_m2, floors, finishing_level_code, project_id, linear_meters, space_kind, budget_amount, citizens(full_name, phone), housing_simulations(area_m2, floors, construction_method, completion_stage, options)'
-      )
+      .select(REQUEST_SELECT)
       .eq('id', requestId)
       .maybeSingle(),
     sb().from('finishing_levels').select('code').order('sort'),
@@ -42,6 +41,38 @@ export async function projectFromRequestAction(form: FormData): Promise<void> {
   // مربوط من قبل: نمشيو لميتري مشروعه، ما نعملوش مشروع ثاني
   if (request.project_id) redirect(`/${locale}/admin/projets/${request.project_id}?tab=etude#metres`)
 
+  const made = await makeProject(actor, request as unknown as RequestRow, (levelData ?? []) as { code: string }[], locale, page)
+  redirect(withFlash(`/${locale}/admin/projets/${made.id}?tab=etude#metres`, 'ok', made.copied > 0 ? 'project_from_request' : 'project_from_request_no_plan'))
+}
+
+type RequestRow = {
+  id: string
+  ref: string
+  work_kind: string | null
+  housing_type: string | null
+  governorate_code: string | null
+  desired_area_m2: number | null
+  floors: number | null
+  finishing_level_code: string | null
+  project_id: string | null
+  linear_meters: number | null
+  space_kind: string | null
+  budget_amount: number | null
+  citizens: unknown
+  housing_simulations: unknown
+}
+
+const REQUEST_SELECT =
+  'id, ref, work_kind, housing_type, governorate_code, desired_area_m2, floors, finishing_level_code, project_id, linear_meters, space_kind, budget_amount, citizens(full_name, phone), housing_simulations(area_m2, floors, construction_method, completion_stage, options)'
+
+/** المشروع من المطلب (نفس «اعمل مشروع من المطلب»): يرجّع معرّفو وقدّاش بلان تنسخ؛ غلطة ← redirect للصفحة */
+async function makeProject(
+  actor: Awaited<ReturnType<typeof requireStaff>>,
+  request: RequestRow,
+  levelData: readonly { code: string }[],
+  locale: ReturnType<typeof toLocale>,
+  page: string
+): Promise<{ id: string; ref: string; copied: number }> {
   const t = getDict(locale)
   const client = request.citizens as unknown as { full_name: string; phone: string | null } | null
   const owner = client?.full_name ?? ''
@@ -64,7 +95,7 @@ export async function projectFromRequestAction(form: FormData): Promise<void> {
     const n = Number(v)
     return v !== null && v !== undefined && Number.isFinite(n) && n > 0 && n <= max ? n : null
   }
-  const levels = ((levelData ?? []) as { code: string }[]).map((l) => l.code)
+  const levels = levelData.map((l) => l.code)
   const level = levels.includes(request.finishing_level_code ?? '') ? (request.finishing_level_code as string) : levels.includes('standard') ? 'standard' : levels[0]
   if (!level) redirect(withFlash(page, 'err', 'generic'))
   const type = projectTypeOf(request.work_kind as string | null, request.housing_type as string | null)
@@ -133,5 +164,49 @@ export async function projectFromRequestAction(form: FormData): Promise<void> {
   }
 
   await audit(actor, 'project.create', 'project', project.id, { after: { ref: project.ref, from_request: request.ref, plans: copied } })
-  redirect(withFlash(`/${locale}/admin/projets/${project.id}?tab=etude#metres`, 'ok', copied > 0 ? 'project_from_request' : 'project_from_request_no_plan'))
+  return { id: project.id as string, ref: project.ref as string, copied }
+}
+
+/**
+ * «اعمل ديفي تقديري» (29/11/2026، صاحب المشروع: «اي مطلب نجمو نرجعو دوفي استيماتيف … بالليزارتيكل نتاع البوردورو كاملة»؛
+ * «بزرّ من المطلب»، «من دار مرجع 120 م²»): المشروع (كان ما فماش)، ديفي جديد وميتري خدمة «تقديري»: كمّية كلّ بند = نسبتو
+ * × مساحة المشروع، والأسوام من البارام. يتحلّ الجدول معمّر — يتبدّل، يتبعث للمصادقة، والعرض للحريف وقت اللي نحبّو.
+ */
+export async function estimativeFromRequestAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'estimates.prepare')
+  const requestId = str(form, 'request_id')
+  if (!isUuid(requestId)) redirect(withFlash(`/${locale}/admin/demandes`, 'err', 'not_found'))
+  const page = `/${locale}/admin/demandes/${requestId}`
+
+  const [{ data: request }, { data: levelData }] = await Promise.all([
+    sb().from('housing_requests').select(REQUEST_SELECT).eq('id', requestId).maybeSingle(),
+    sb().from('finishing_levels').select('code').order('sort'),
+  ])
+  if (!request) redirect(withFlash(`/${locale}/admin/demandes`, 'err', 'not_found'))
+  let projectId = request.project_id as string | null
+  if (!projectId) {
+    // المشروع يتعمل بنفس الضغطة — لمن عندو حقّ المشاريع والمطالب
+    if (!actor.permissions.has('projects.file') || !actor.permissions.has('citizens.requests')) redirect(`/${locale}/interdit`)
+    projectId = (await makeProject(actor, request as unknown as RequestRow, (levelData ?? []) as { code: string }[], locale, page)).id
+  }
+  const { data: project } = await sb().from('projects').select('id, ref, built_area_m2, client_name').eq('id', projectId).maybeSingle()
+  if (!project) redirect(withFlash(page, 'err', 'not_found'))
+  const area = Number(project.built_area_m2 ?? 0)
+  if (!(area > 0)) redirect(`${withFlash(page, 'err', 'estimative_no_area')}#chemin`)
+
+  const t = getDict(locale)
+  const owner = (project.client_name as string | null) ?? ''
+  const made = await createWorkingDevis({
+    projectId: project.id as string,
+    title: `${t.metres.estimative.titlePrefix} — ${owner || request.ref}`,
+    kind: 'approximatif',
+    actorId: actor.userId,
+    locale,
+    lines: await estimativeLines(area, locale),
+  })
+  if (!made) redirect(withFlash(page, 'err', 'generic'))
+  await fillBaremePrices({ id: made.metreId, project_id: project.id as string }, locale)
+  await audit(actor, 'estimate.estimative', 'estimate_version', made.versionId, { after: { request: request.ref, project: project.ref, area } })
+  redirect(withFlash(`/${locale}/admin/metres/${made.metreId}`, 'ok', 'estimative_ready'))
 }

@@ -1,5 +1,6 @@
 import AmountWords from '@/components/AmountWords'
-import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnPrimary, inputCls, tdCls, thCls } from '@/components/ui'
+import Link from 'next/link'
+import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, inputCls, tdCls, thCls } from '@/components/ui'
 import { saveWorkItemAction, saveWorkItemPricesAction } from '@/lib/actions/work-items'
 import { requireStaff } from '@/lib/auth'
 import { getLots } from '@/lib/estimates'
@@ -71,7 +72,16 @@ export default async function WorkItemsPage({
 
   return (
     <>
-      <PageHeader title={t.postes.title} lede={t.postes.lede} />
+      <PageHeader
+        title={t.postes.title}
+        lede={t.postes.lede}
+        // نسب الديفي التقديري (29/11/2026)
+        action={
+          <Link id="postes-ratios" href={`/${locale}/admin/postes/nisab`} className={btnGhost}>
+            {t.metres.estimative.ratiosTitle}
+          </Link>
+        }
+      />
       <Flash ok={sp.ok} err={sp.err} t={t} />
       <div className="mb-5">
         <Banner tone="info">{t.postes.sourceNote}</Banner>

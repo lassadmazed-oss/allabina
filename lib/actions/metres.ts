@@ -13,6 +13,7 @@ import { applyChoices, boardRequestOf, categoryRules, sentChoices } from '@/lib/
 import { inScope, libraryPrices } from '@/lib/price-status'
 import { type PickRow, SCOPE_CHOICES, baremePrice, isScopeChoice, laborBaremePrice } from '@/lib/bordereau'
 import { loadBordereau } from '@/lib/bordereau-data'
+import { createWorkingDevis, fillBaremePrices } from '@/lib/devis-taqdiri'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -597,22 +598,10 @@ export async function fillBaremeAction(form: FormData): Promise<void> {
   const back = (kind: 'ok' | 'err', code: string) => `${withFlash(page, kind, code)}#bordereau`
   if (metre.status !== 'draft') redirect(back('err', 'metre_frozen'))
 
-  const data = await loadBordereau(metre)
-  let sort = await nextSort(metre.id)
-  let filled = 0
-  for (const w of data.items) {
-    const line = data.lines.get(w.id)
-    if (line && (line.sale_rate !== null || line.quantity === 0)) continue
-    // السلعة جاية من قطعة الحريف (التشطيبات): البارام فيه اليد برك
-    const price = data.laborOnly.has(w.id) ? laborBaremePrice(w, data.margin_rate) : baremePrice(w, data.margin_rate)
-    if (price === null) continue
-    const { error } = line
-      ? await sb().from('metre_lines').update({ sale_rate: price }).eq('id', line.id)
-      : await sb().from('metre_lines').insert({ metre_id: metre.id, ...lineFromLibrary(locale, w), quantity: null, sale_rate: price, source: 'mesure', sort: (sort += 10) })
-    if (error) redirect(back('err', error.message.includes('frozen') ? 'metre_frozen' : 'generic'))
-    filled++
-  }
-  await audit(actor, 'metre.bareme', 'metre', metre.id, { after: { filled, margin_rate: data.margin_rate } })
+  // السلعة جاية من قطعة الحريف (التشطيبات): البارام فيه اليد برك (lib/devis-taqdiri.ts)
+  const filled = await fillBaremePrices(metre, locale)
+  if (filled === 'frozen' || filled === 'error') redirect(back('err', filled === 'frozen' ? 'metre_frozen' : 'generic'))
+  await audit(actor, 'metre.bareme', 'metre', metre.id, { after: { filled } })
   revalidatePath(page)
   redirect(back('ok', filled > 0 ? 'prices_filled' : 'prices_none'))
 }
@@ -633,6 +622,8 @@ export async function setBordereauScopeAction(form: FormData): Promise<void> {
   const { error } = await sb().from('projects').update({ work_scope: [...SCOPE_CHOICES[choice]] }).eq('id', metre.project_id)
   if (error) redirect(back('err', 'generic'))
   await audit(actor, 'project.scope', 'project', metre.project_id, { before: { work_scope: before?.work_scope ?? null }, after: { work_scope: SCOPE_CHOICES[choice] } })
+  // الديفي التقديري (29/11/2026): كي يتختار الشطر، أسوام البارام تتعمّر وحدها — الجدول يجي كامل
+  if (metre.version_id && metre.kind === 'approximatif') await fillBaremePrices(metre, locale)
   revalidatePath(page)
   redirect(back('ok', 'saved'))
 }
@@ -668,4 +659,46 @@ export async function sendBordereauAction(form: FormData): Promise<void> {
   await audit(actor, 'estimate.submit', 'estimate_version', made.version, { before: { status: 'in_preparation' }, after: { status: 'pending_validation', from: 'bordereau' } })
   revalidatePath(page)
   redirect(withFlash(devis, 'ok', 'estimate_submitted'))
+}
+
+/**
+ * «اعمل الديفي النهائي» (29/11/2026، صاحب المشروع: «دي في استيماتيف … وفما دي في فينال، الفينال هو المصادق عليه»): من
+ * الديفي التقديري، ديفي جديد بميتري خدمة «نهائي» — نفس أسوام البيع ونفس التشطيبات، والكمّيات فارغة: التقني يعمّرها من
+ * الميتري الحقيقي (يكتبها ولّا يهبّط الملفّ).
+ */
+export async function finalFromEstimativeAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'estimates.prepare')
+  const metre = await metreOf(str(form, 'metre_id'))
+  if (!metre) redirect(withFlash(`/${locale}/admin/projets`, 'err', 'not_found'))
+  const page = pageOf(locale, metre.id)
+  if (metre.kind !== 'approximatif') redirect(withFlash(page, 'err', 'generic'))
+
+  const [{ data: lineData }, { data: choiceData }, { data: project }] = await Promise.all([
+    sb().from('metre_lines').select('work_item_id, sale_rate').eq('metre_id', metre.id).not('work_item_id', 'is', null),
+    sb().from('metre_choices').select('article_id, sale_rate').eq('metre_id', metre.id),
+    sb().from('projects').select('client_name, ref').eq('id', metre.project_id).maybeSingle(),
+  ])
+  const t = getDict(locale)
+  const made = await createWorkingDevis({
+    projectId: metre.project_id,
+    title: `${t.metres.estimative.finalPrefix} — ${(project?.client_name as string | null) || (project?.ref as string | undefined) || metre.title}`,
+    kind: 'definitif',
+    actorId: actor.userId,
+    locale,
+    lines: ((lineData ?? []) as { work_item_id: string; sale_rate: number | null }[]).map((l) => ({
+      work_item_id: l.work_item_id,
+      quantity: null,
+      sale_rate: l.sale_rate === null ? null : Number(l.sale_rate),
+      detail: null,
+    })),
+  })
+  if (!made) redirect(withFlash(page, 'err', 'generic'))
+  // أسوام التشطيبات اللي تبدّلت في التقديري تقعد؛ الكمّيات من الميتري الحقيقي
+  const prices = ((choiceData ?? []) as { article_id: string; sale_rate: number | null }[]).filter((c) => c.sale_rate !== null)
+  if (prices.length > 0) {
+    await sb().from('metre_choices').insert(prices.map((c) => ({ metre_id: made.metreId, article_id: c.article_id, quantity: null, sale_rate: c.sale_rate, updated_by: actor.userId })))
+  }
+  await audit(actor, 'estimate.final', 'estimate_version', made.versionId, { after: { from_metre: metre.id } })
+  redirect(withFlash(pageOf(locale, made.metreId), 'ok', 'final_ready'))
 }

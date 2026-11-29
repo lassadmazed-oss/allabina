@@ -180,6 +180,7 @@ export default async function HousingRequestPage({
         canCreate={has('projects.file') && canManage && status !== 'refused'}
         canSeeProjects={has('projects.read')}
         canSeeEstimates={canSeeEstimates}
+        canEstimate={has('estimates.prepare') && status !== 'refused'}
       />
 
       {request.decision_note && (

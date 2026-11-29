@@ -9,6 +9,7 @@ import { isUuid, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { sb } from '@/lib/supabase'
 import { WORK_ITEM_CODE, isWorkItemUnit, supplyAsPrice, validPrice } from '@/lib/work-items'
+import { parseRatio } from '@/lib/estimate-ratios'
 
 /**
  * مكتبة البنود — سعر اليد العاملة وسعر السلعة لكلّ بند شغل (§5.3؛ «كل فصل فيه سلعة ويد عاملة»، 20/11/2026).
@@ -119,4 +120,40 @@ export async function saveWorkItemAction(form: FormData): Promise<void> {
 
   revalidatePath(page)
   redirect(withFlash(page, 'ok', id ? 'saved' : 'created'))
+}
+
+/**
+ * «نسب الديفي التقديري» (29/11/2026، صاحب المشروع: النسب من الدار المرجع 120 م² وتتبدّل من الإدارة): لكلّ بند قدّاش للمتر
+ * المربّع المبني، ولّا كمّية ثابتة للمشروع. الزوز فارغين ← البند بلا نسبة («كمّية ناقصة» في التقديري).
+ */
+export async function saveEstimateRatiosAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'rates.workitems')
+  const page = `/${locale}/admin/postes/nisab`
+  const ids = form.getAll('item').map(String).filter(isUuid)
+  const { data: before } = await sb().from('estimate_ratios').select('work_item_id, per_m2, fixed')
+  const old = new Map(((before ?? []) as { work_item_id: string; per_m2: number | null; fixed: number | null }[]).map((r) => [r.work_item_id, r]))
+
+  // كلّ الخانات تتفحص قبل ما يتكتب حتّى شيء
+  const wanted: { id: string; per_m2: number | null; fixed: number | null }[] = []
+  for (const id of ids) {
+    const per = parseRatio(str(form, `r_${id}`))
+    const fix = parseRatio(str(form, `f_${id}`))
+    if (per === 'bad' || fix === 'bad') redirect(withFlash(page, 'err', 'amount_invalid'))
+    const was = old.get(id)
+    const same = (was ? (was.per_m2 === null ? null : Number(was.per_m2)) : null) === per && (was ? (was.fixed === null ? null : Number(was.fixed)) : null) === fix
+    if (!same) wanted.push({ id, per_m2: per, fixed: fix })
+  }
+  for (const w of wanted) {
+    const { error } =
+      w.per_m2 === null && w.fixed === null
+        ? await sb().from('estimate_ratios').delete().eq('work_item_id', w.id)
+        : await sb()
+            .from('estimate_ratios')
+            .upsert({ work_item_id: w.id, per_m2: w.fixed !== null ? null : w.per_m2, fixed: w.fixed, basis: actor.fullName.slice(0, 120), updated_by: actor.userId, updated_at: new Date().toISOString() })
+    if (error) redirect(withFlash(page, 'err', 'generic'))
+  }
+  if (wanted.length > 0) await audit(actor, 'ratios.save', 'work_item', null, { after: { changed: wanted.length, items: wanted } })
+  revalidatePath(page)
+  redirect(withFlash(page, 'ok', 'ratios_saved'))
 }

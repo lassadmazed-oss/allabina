@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { Card, Pill, btnGhost, btnPrimary } from '@/components/ui'
-import { projectFromRequestAction } from '@/lib/actions/request-project'
+import { estimativeFromRequestAction, projectFromRequestAction } from '@/lib/actions/request-project'
 import { ltr } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 import { currentStep, type RequestPath } from '@/lib/request-project'
@@ -17,6 +17,7 @@ export default function RequestPathCard({
   canCreate,
   canSeeProjects,
   canSeeEstimates,
+  canEstimate = false,
 }: {
   path: RequestPath
   requestId: string
@@ -25,6 +26,8 @@ export default function RequestPathCard({
   canCreate: boolean
   canSeeProjects: boolean
   canSeeEstimates: boolean
+  /** «اعمل ديفي تقديري» (29/11/2026): لمن يحضّر الديفي */
+  canEstimate?: boolean
 }) {
   const p = t.requestPath
   const now = currentStep(path)
@@ -118,6 +121,18 @@ export default function RequestPathCard({
                   {p.openEstimate}
                 </Link>
               </span>
+            ) : canEstimate ? (
+              // الديفي التقديري بضغطة (29/11/2026): المشروع كان ما فماش، الكمّيات بالنسب، الأسوام من البارام
+              <form action={estimativeFromRequestAction} className="grid gap-2">
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="request_id" value={requestId} />
+                <p className="text-xs leading-6 text-muted">{t.metres.estimative.createHint}</p>
+                <div>
+                  <button id="path-estimative" type="submit" className={btnPrimary}>
+                    {t.metres.estimative.create}
+                  </button>
+                </div>
+              </form>
             ) : (
               <span className="text-muted">{p.noEstimate}</span>
             )
