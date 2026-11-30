@@ -633,6 +633,7 @@ export const ar = {
     marginRate: 'ربح الشركة (%)',
     choiceMarginRate: 'الربح على اختيارات الحريف (%)',
     vatRateSetting: 'نسبة الأداء TVA (%)',
+    vatSettingHint: 'تتنسخ في كلّ ديفي جديد، المحاكي يحسب بيها، وهي اللي تبدا بيها خانة الأداء في العقد الجديد.',
     margin: 'ربح الشركة',
     marginChoices: 'اختيارات الحريف',
     supply: 'السلعة',

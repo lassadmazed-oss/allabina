@@ -10,7 +10,8 @@ import { parseDecimal } from '@/lib/format'
 import { CODE_PATTERN, isUuid, opt, slugify, str, withFlash } from '@/lib/form'
 import { nameOf, toLocale } from '@/lib/i18n'
 import { cleanScope, isScopePart } from '@/lib/price-status'
-import { DEFAULT_CONTRACT_VAT, MAX_CONTRACT, contractAmounts, defaultProjectName, fitsContract, installmentAmount, isContractMode, isInstallmentUnit } from '@/lib/project-card'
+import { getVatRate } from '@/lib/vat-settings'
+import { MAX_CONTRACT, contractAmounts, defaultProjectName, fitsContract, installmentAmount, isContractMode, isInstallmentUnit } from '@/lib/project-card'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -59,7 +60,8 @@ export async function saveProjectAction(form: FormData): Promise<void> {
   const taxMode = (canContract && str(form, 'contract_tax_mode')) || 'HT'
   if (!isContractMode(taxMode)) redirect(withFlash(page, 'err', 'tax_required'))
   const rateRaw = canContract ? str(form, 'contract_vat_rate') : ''
-  const vatRate = rateRaw ? parseDecimal(rateRaw) : DEFAULT_CONTRACT_VAT
+  // خانة فارغة: نسبة الإدارة («إعدادات الديفي»)، موش 19 مكتوبة
+  const vatRate = rateRaw ? parseDecimal(rateRaw) : await getVatRate()
   if (vatRate === null || vatRate < 0 || vatRate > 100) redirect(withFlash(page, 'err', 'rate_invalid'))
   const signedOn = (canContract && str(form, 'contract_signed_on')) || null
 

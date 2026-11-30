@@ -78,7 +78,7 @@ export default async function EstimatesPage({
                 <input id="s-choice-margin" name="choice_margin_rate" inputMode="decimal" dir="ltr" required defaultValue={comma(settings?.choice_margin_rate)} className={`${inputCls} num`} />
               </Field>
               {/* «كلّ شيء باراميترابل من الإدارة» (30/11/2026): الأداء كان 19 مكتوبة في الكود */}
-              <Field label={t.estimates.vatRateSetting}>
+              <Field label={t.estimates.vatRateSetting} hint={t.estimates.vatSettingHint}>
                 <input id="s-vat" name="vat_rate" inputMode="decimal" dir="ltr" required defaultValue={comma(settings?.vat_rate ?? 19)} className={`${inputCls} num`} />
               </Field>
               <div>

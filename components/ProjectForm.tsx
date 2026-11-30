@@ -56,6 +56,7 @@ export default function ProjectForm({
   staff,
   values = {},
   contract = true,
+  defaultVat = DEFAULT_CONTRACT_VAT,
 }: {
   locale: Locale
   t: Dict
@@ -68,6 +69,8 @@ export default function ProjectForm({
   values?: ProjectValues
   /** خانات العقد لمن يكتب العقد (projects.contract، 25/11/2026). بدونها لا تُعرض، والخادم لا يقرؤها ولو بُعثت */
   contract?: boolean
+  /** نسبة الأداء المقترَحة لعقد ما تكتبش: نسبة الإدارة (30/11/2026) */
+  defaultVat?: number
 }) {
   const p = t.projects
   // مشروعٌ كُتبت تفاصيل بنائه تُفتح له مطويّتها
@@ -146,7 +149,7 @@ export default function ProjectForm({
             </select>
           </Field>
           <Field label={t.expenses.vatRate}>
-            <input id="prj-vat" name="contract_vat_rate" inputMode="decimal" dir="ltr" maxLength={6} defaultValue={inField(values.contract_vat_rate ?? DEFAULT_CONTRACT_VAT)} className="ui-input" />
+            <input id="prj-vat" name="contract_vat_rate" inputMode="decimal" dir="ltr" maxLength={6} defaultValue={inField(values.contract_vat_rate ?? defaultVat)} className="ui-input" />
           </Field>
           <Field label={p.contractSignedOn} optional={t.common.optional}>
             <input id="prj-signed" name="contract_signed_on" type="date" dir="ltr" defaultValue={values.contract_signed_on ?? ''} className="ui-input" />

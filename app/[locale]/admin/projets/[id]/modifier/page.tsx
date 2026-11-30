@@ -8,6 +8,7 @@ import { getDict, toLocale } from '@/lib/i18n'
 import { getActiveStaff, getFinishingLevels, getProjectTypes } from '@/lib/project-queries'
 import { getGovernorates } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
+import { getVatRate } from '@/lib/vat-settings'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).projects.editCard }
@@ -62,7 +63,8 @@ export default async function EditProjectPage({
             ...project,
             built_area_m2: project.built_area_m2 === null ? null : Number(project.built_area_m2),
             contract_amount: project.contract_amount === null ? null : Number(project.contract_amount),
-            contract_vat_rate: Number(project.contract_vat_rate),
+            // عقد ما تكتبش (بلا مبلغ): الخانة تبدا بنسبة الإدارة؛ العقد المكتوب يقعد بنسبتو
+            contract_vat_rate: project.contract_amount === null ? await getVatRate() : Number(project.contract_vat_rate),
           }}
         />
       </Card>

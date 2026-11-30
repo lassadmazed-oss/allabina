@@ -18,15 +18,11 @@ import { getLots } from '@/lib/estimates'
 import { getBordereauLibrary } from '@/lib/metre-queries'
 import { cleanScope, inScope } from '@/lib/price-status'
 import { sb } from '@/lib/supabase'
+import { getVatRate } from '@/lib/vat-settings'
 
 export { DEVIS_VAT_RATE }
 
-/** نسبة الأداء متاع الإدارة (estimate_settings.vat_rate)؛ 19 كي الإعداد غايب */
-export async function getVatRate(): Promise<number> {
-  const { data } = await sb().from('estimate_settings').select('vat_rate').eq('id', true).maybeSingle()
-  const v = Number(data?.vat_rate)
-  return data && Number.isFinite(v) ? v : DEVIS_VAT_RATE
-}
+export { getVatRate }
 
 /** نسبة الأداء متاع ديفي الميتري (الإصدار يحفظها)، وإلّا متاع الإدارة */
 async function vatOfMetre(metreId: string): Promise<number> {

@@ -13,7 +13,10 @@ import { convertTax, type TaxMode } from '@/lib/calc'
 export const CONTRACT_MODES = ['HT', 'TTC'] as const
 export const isContractMode = (v: string): v is TaxMode => (CONTRACT_MODES as readonly string[]).includes(v)
 
-/** نسبة الأداء المقترَحة في الخانة: نسبة الديفيات (estimate_versions.vat_rate) — تُبدَّل في كلّ عقد */
+/**
+ * نسبة الأداء الاحتياطية في خانة العقد. المقترَحة الحقيقية: نسبة الإدارة (getVatRate، «إعدادات الديفي») — 30/11/2026،
+ * «خلّي الأداء الافتراضي متاع العقد يتبدّل من الإدارة». تُبدَّل في كلّ عقد.
+ */
 export const DEFAULT_CONTRACT_VAT = 19
 
 /** أكبر مبلغ يقبله العمود numeric(16,3) هنا: مليار دينار — فوقه خطأ كتابة لا عقد */

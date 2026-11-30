@@ -623,6 +623,7 @@ export const fr: Dict = {
     marginRate: 'Marge de l’entreprise (%)',
     choiceMarginRate: 'Marge sur les choix du client (%)',
     vatRateSetting: 'Taux de TVA (%)',
+    vatSettingHint: 'Reprise dans chaque nouveau devis, utilisée par le simulateur, et proposée dans le champ TVA d’un nouveau contrat.',
     margin: 'Marge de l’entreprise',
     marginChoices: 'choix du client',
     supply: 'Fourniture',
