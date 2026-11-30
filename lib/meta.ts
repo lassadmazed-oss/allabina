@@ -104,6 +104,42 @@ export async function postFacebookVideo(fileUrl: string, description: string): P
   return graph<{ id: string }>('POST', `${META_VIDEO_GRAPH}/${page.pageId}/videos`, { file_url: fileUrl, description, access_token: page.token })
 }
 
+/**
+ * فيسبوك، منشور بالصور (المنشورات، 30/11/2026): كلّ صورة تتحمّل «مخبّية» من رابطها العمومي، ثمّ منشور واحد على
+ * الصفحة يجمعهم بالنصّ. بلا صور: منشور بالنصّ برك. يرجّع رابط المنشور.
+ */
+export async function postFacebookPhotos(imageUrls: readonly string[], message: string): Promise<GraphResult<{ id: string; url: string }>> {
+  const page = await pageToken()
+  if (!page) return { ok: false, error: 'not connected' }
+  const params: Record<string, string> = { message, access_token: page.token }
+  for (const [i, url] of imageUrls.entries()) {
+    const up = await graph<{ id: string }>('POST', `${META_GRAPH}/${page.pageId}/photos`, { url, published: 'false', access_token: page.token })
+    if (!up.ok) return up
+    params[`attached_media[${i}]`] = JSON.stringify({ media_fbid: up.data.id })
+  }
+  const post = await graph<{ id: string }>('POST', `${META_GRAPH}/${page.pageId}/feed`, params)
+  if (!post.ok) return post
+  const link = await graph<{ permalink_url?: string }>('GET', `${META_GRAPH}/${post.data.id}`, { fields: 'permalink_url', access_token: page.token })
+  const url = link.ok && link.data.permalink_url ? link.data.permalink_url : `https://www.facebook.com/${encodeURIComponent(post.data.id)}`
+  return { ok: true, data: { id: post.data.id, url } }
+}
+
+/** إنستغرام، المرحلة 1 للصور: حاوية صورة وحدة، ولّا «كاروسيل» (من 2 لـ10 صور) — JPEG من رابط عمومي */
+export async function createInstagramPhotos(imageUrls: readonly string[], caption: string): Promise<GraphResult<{ id: string }>> {
+  const page = await pageToken()
+  if (!page?.igUserId) return { ok: false, error: 'instagram not linked' }
+  const urls = imageUrls.slice(0, 10)
+  if (urls.length === 0) return { ok: false, error: 'no photo' }
+  if (urls.length === 1) return graph<{ id: string }>('POST', `${META_GRAPH}/${page.igUserId}/media`, { image_url: urls[0], caption, access_token: page.token })
+  const children: string[] = []
+  for (const url of urls) {
+    const child = await graph<{ id: string }>('POST', `${META_GRAPH}/${page.igUserId}/media`, { image_url: url, is_carousel_item: 'true', access_token: page.token })
+    if (!child.ok) return child
+    children.push(child.data.id)
+  }
+  return graph<{ id: string }>('POST', `${META_GRAPH}/${page.igUserId}/media`, { media_type: 'CAROUSEL', children: children.join(','), caption, access_token: page.token })
+}
+
 /** إنستغرام، المرحلة 1: حاوية Reel — إنستغرام يجيب الفيديو ويحضّرو */
 export async function createInstagramReel(videoUrl: string, caption: string): Promise<GraphResult<{ id: string }>> {
   const page = await pageToken()

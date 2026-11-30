@@ -1,0 +1,180 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { ar } from '@/lib/i18n/ar'
+import { fr } from '@/lib/i18n/fr'
+import {
+  BODY_MAX,
+  CHANNELS,
+  TABS,
+  bodyOk,
+  generateBody,
+  parseSchedule,
+  postUrlOk,
+  sourcePath,
+  statusFromResults,
+  toTunisLocal,
+  trackedUrl,
+  type ModelSource,
+  type StorySource,
+} from '@/lib/social'
+
+const read = (path: string) => readFileSync(path, 'utf8')
+const SQL = read('supabase/migrations/20270220090000_publications.sql')
+const ACTIONS = read('lib/actions/social.ts')
+const PAGE = read('app/[locale]/admin/publications/page.tsx')
+const LAYOUT = read('app/[locale]/admin/layout.tsx')
+const FILES = read('app/api/files/[kind]/[id]/route.ts')
+const PUBLISH = read('lib/social-publish.ts')
+const CRON = read('app/api/cron/emails/route.ts')
+
+const BASE = 'https://www.allabina.site'
+const story: StorySource = { kind: 'story', slug: 'dar-sfax', title_ar: 'دار بطابق في صفاقس', title_fr: 'Maison à étage à Sfax', summary_ar: 'من الأساس حتّى التشطيب.', summary_fr: 'Des fondations aux finitions.' }
+const model: ModelSource = {
+  kind: 'model',
+  slug: 'villa-300-verre',
+  title_ar: 'فيلا فاخرة من البلّار',
+  title_fr: 'Villa de luxe vitrée',
+  summary_ar: 'صالون محاط بالبلّار.',
+  summary_fr: 'Séjour entouré de verre.',
+  area_m2: 300,
+  bedrooms: 5,
+  floors: 2,
+}
+
+/**
+ * سيف (30/11/2026، بتصويرة «Réseaux» متاع مزاد): «قصص النجاح اعتبارها بابليكاسيون كيما في مزاد … أي حاجة تهبط تجيني
+ * هوني نشوف شنو فما انونسي للسوشيال ميديا، وانا نبرو فيها ولا نصلح فيها ولا نزيدها ولا نمنجلها».
+ */
+describe('المنشورات: النصّ المولَّد لكلّ شبكة', () => {
+  it('فيسبوك ياخو الرابط كامل بعلامات التتبّع؛ إنستغرام وتيك توك «الرابط في البروفيل»', () => {
+    const fb = generateBody(story, 'facebook', 'LB-ABC123', BASE)
+    expect(fb).toContain('https://www.allabina.site/ar/realisations/dar-sfax?utm_source=facebook&utm_medium=social&utm_campaign=lb-abc123')
+    expect(fb).toContain('✨ قصّة نجاح مع اللَّبنة: دار بطابق في صفاقس')
+    expect(fb).toContain('Une réussite AL LABINA : Maison à étage à Sfax')
+    for (const channel of ['instagram', 'tiktok'] as const) {
+      const text = generateBody(story, channel, 'LB-ABC123', BASE)
+      expect(text).not.toContain('https://')
+      expect(text).toContain('🔗 الرابط في البروفيل')
+      expect(text).toContain('Lien dans la bio')
+    }
+  })
+
+  it('النموذج: المساحة والغرف والطوابق بالعربي والفرنسي، و«صور توضيحية» (الصور بالذكاء الاصطناعي)', () => {
+    const text = generateBody(model, 'facebook', 'LB-0F0F0F', BASE)
+    expect(text).toContain('300 م² · 5 غرف · 2 طوابق')
+    expect(text).toContain('300 m² · 5 chambres · 2 niveaux')
+    expect(text).toContain('/ar/modeles/villa-300-verre?utm_source=facebook')
+    expect(text).toContain('ℹ️ صور توضيحية · Images illustratives')
+    expect(generateBody(story, 'facebook', 'LB-0F0F0F', BASE)).not.toContain('Images illustratives')
+  })
+
+  it('المرجع في الآخر، والنصّ ما يفوتش 2200 حرف', () => {
+    for (const channel of CHANNELS) {
+      const text = generateBody({ ...story, summary_ar: 'ب'.repeat(5000) }, channel, 'LB-ABC123', BASE)
+      expect(text.length).toBeLessThanOrEqual(BODY_MAX)
+      expect(generateBody(story, channel, 'LB-ABC123', BASE).endsWith('LB-ABC123')).toBe(true)
+    }
+  })
+
+  it('رابط المصدر ورابط التتبّع', () => {
+    expect(sourcePath(story)).toBe('/ar/realisations/dar-sfax')
+    expect(sourcePath(model)).toBe('/ar/modeles/villa-300-verre')
+    expect(trackedUrl('https://x.tn/', '/ar/modeles/a', 'instagram', 'LB-AA')).toBe('https://x.tn/ar/modeles/a?utm_source=instagram&utm_medium=social&utm_campaign=lb-aa')
+  })
+})
+
+describe('المنشورات: التثبّت', () => {
+  it('النصّ بين 10 و2200 حرف', () => {
+    expect(bodyOk('قصير')).toBe(false)
+    expect(bodyOk('نصّ منشور كافي')).toBe(true)
+    expect(bodyOk('x'.repeat(2201))).toBe(false)
+  })
+
+  it('«برمج» بتوقيت تونس (+01:00)؛ فارغ ولّا فات = توّا؛ غالط = خطأ', () => {
+    const now = new Date('2026-11-30T10:00:00Z')
+    const at = parseSchedule('2026-12-05T09:30', now)
+    expect(at.ok && at.at?.toISOString()).toBe('2026-12-05T08:30:00.000Z')
+    expect(parseSchedule('', now)).toEqual({ ok: true, at: null })
+    expect(parseSchedule('2026-11-30T10:30', now)).toEqual({ ok: true, at: null })
+    expect(parseSchedule('05/12/2026 09:30', now)).toEqual({ ok: false })
+    expect(toTunisLocal('2026-12-05T08:30:00.000Z')).toBe('2026-12-05T09:30')
+  })
+
+  it('الحالة: الكلّ تنشر ← «منشور»، وإلّا «ناقص»', () => {
+    expect(statusFromResults([{ status: 'done' }, { status: 'done' }])).toBe('published')
+    expect(statusFromResults([{ status: 'done' }, { status: 'manual' }])).toBe('partial')
+    expect(statusFromResults([{ status: 'failed' }])).toBe('partial')
+    expect(statusFromResults([])).toBe('partial')
+  })
+
+  it('رابط «نشرتها بيدي» لازم من نفس الشبكة وبـhttps', () => {
+    expect(postUrlOk('tiktok', 'https://www.tiktok.com/@allabina11/video/1')).toBe(true)
+    expect(postUrlOk('tiktok', 'https://vm.tiktok.com/abc')).toBe(true)
+    expect(postUrlOk('facebook', 'https://www.facebook.com/61596999448685/posts/1')).toBe(true)
+    expect(postUrlOk('instagram', 'https://www.instagram.com/p/abc/')).toBe(true)
+    expect(postUrlOk('tiktok', 'https://www.facebook.com/x')).toBe(false)
+    expect(postUrlOk('facebook', 'http://www.facebook.com/x')).toBe(false)
+    expect(postUrlOk('instagram', 'https://instagram.com.evil.tn/p/1')).toBe(false)
+    expect(postUrlOk('facebook', 'pas un lien')).toBe(false)
+  })
+})
+
+describe('المنشورات: القاعدة', () => {
+  it('اللي يتنشر في الموقع (قصّة، نموذج) يجيب منشوراً يستنّى؛ اللي يرجع مسودّة يتنحّى منشورو اللي مازال ما تنشرش', () => {
+    expect(SQL).toContain('create trigger success_stories_social after insert or update of status on success_stories')
+    expect(SQL).toContain('create trigger house_models_social after insert or update of status on house_models')
+    expect(SQL).toContain("delete from social_posts where story_project_id = new.project_id and status in ('pending', 'scheduled');")
+    expect(SQL).toContain("delete from social_posts where model_id = new.id and status in ('pending', 'scheduled');")
+    // منشور واحد لكلّ مصدر
+    expect(SQL).toContain('create unique index social_posts_story_idx on social_posts (story_project_id) where story_project_id is not null;')
+    expect(SQL).toContain('create unique index social_posts_model_idx on social_posts (model_id) where model_id is not null;')
+  })
+
+  it('مرّة وحدة: القصص المنشورة والنماذج اللي تنشرت في الثلاث أيّام اللي فاتو', () => {
+    expect(SQL).toContain("select 'story', project_id from success_stories where status = 'published'")
+    expect(SQL).toContain("where status = 'published' and published_at >= now() - interval '3 days'")
+  })
+
+  it('الحدود: 2200 حرف، المبرمج بوقتو، المنشور بيد برابطو، والمرجع LB-XXXXXX', () => {
+    expect(SQL).toContain('char_length(body_facebook) between 10 and 2200')
+    expect(SQL).toContain("check (status <> 'scheduled' or scheduled_for is not null)")
+    expect(SQL).toContain("check (status <> 'done' or url is not null)")
+    expect(SQL).toContain("('LB-' || upper(substr(replace(id::text, '-', ''), 1, 6)))")
+    expect(SQL).toContain('alter table social_posts enable row level security;')
+    expect(SQL).toContain('alter table social_post_results enable row level security;')
+  })
+})
+
+describe('المنشورات: الشاشة والصلاحية', () => {
+  it('كلّ عملية لمسؤول النشر والمونتاج (media.publish)', () => {
+    const actions = ACTIONS.match(/export async function \w+Action/g) ?? []
+    expect(actions.length).toBe(6)
+    expect(ACTIONS.match(/requireStaff\(locale, 'media\.publish'\)/g)?.length).toBe(6)
+    expect(PAGE).toContain("await requireStaff(locale, 'media.publish')")
+  })
+
+  it('التبويبات كيما في مزاد، والزرّ «صادق وانشر» بالشبكات و«برمج»', () => {
+    expect([...TABS]).toEqual(['review', 'queue', 'published', 'refused', 'accounts'])
+    expect(ar.social.tabs).toEqual({ review: 'للمصادقة', queue: 'الطابور', published: 'منشورة', refused: 'مرفوضة', accounts: 'الحسابات' })
+    expect(fr.social.tabs).toEqual({ review: 'À valider', queue: 'File', published: 'Publiés', refused: 'Refusés', accounts: 'Comptes' })
+    expect(ar.social.approve).toBe('صادق وانشر')
+    expect(fr.social.approve).toBe('Valider et publier')
+    expect(PAGE).toContain('<input type="datetime-local" name="scheduled_for"')
+    expect(PAGE).toContain('name="channels" value={channel}')
+  })
+
+  it('في القائمة فوق بعد اللوحة، بعلامة اللي يستنّى؛ والمبرمج اللي جا وقتو يتنشر وحدو', () => {
+    expect(LAYOUT).toContain("items.push({ href: `${base}/publications`, label: t.nav.publications, badge: socialToDo || undefined, icon: 'megaphone' })")
+    expect(LAYOUT.indexOf('/publications`')).toBeLessThan(LAYOUT.indexOf('/projets`'))
+    expect(LAYOUT).toContain('after(() => runDueSocialPosts()')
+    expect(CRON).toContain('await runDueSocialPosts(5)')
+    // زوز عمليات مع بعضهم: وحدة برك تنشر
+    expect(PUBLISH).toContain(".update({ status: 'publishing' }).eq('id', postId).in('status', ['scheduled', 'partial'])")
+  })
+
+  it('الصور لإنستغرام JPEG (?f=jpg)، والتيك توك بيد', () => {
+    expect(FILES).toContain("const jpg = search.get('f') === 'jpg'")
+    expect(PUBLISH).toContain('?w=1280&f=jpg')
+    expect(PUBLISH).toContain("if (channel === 'tiktok') return { status: 'manual', manual_reason: 'tiktok_manual' }")
+  })
+})

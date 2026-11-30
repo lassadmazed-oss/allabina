@@ -1,9 +1,9 @@
 import Link from 'next/link'
-import { Card, Empty, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
+import MetaLinkCard from '@/components/MetaLinkCard'
+import { Empty, Flash, PageHeader, Pill } from '@/components/ui'
 import { dayLabel } from '@/components/site'
-import { disconnectMetaAction } from '@/lib/actions/meta'
 import { requireStaff } from '@/lib/auth'
-import { formatDate, formatNumber } from '@/lib/format'
+import { formatNumber } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getMetaConnection, metaReady } from '@/lib/meta'
 import { getMontageProjects } from '@/lib/montage-queries'
@@ -33,49 +33,7 @@ export default async function MontagePage({ params, searchParams }: { params: Pr
       <Flash ok={sp.ok} err={sp.err} t={t} />
 
       {/* ── الربط مع فيسبوك وإنستغرام (25/11/2026، «i want a full link»): مرّة وحدة، ومن بعد كلّ فيديو بضغطة ── */}
-      <Card title={m.metaTitle} hint={m.metaLede} className="mb-5">
-        <div id="meta-link" className="grid gap-3">
-          {meta ? (
-            <>
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <Pill tone="green">{m.metaConnected}</Pill>
-                <span className="text-ink">
-                  {m.metaPage}: <strong>{meta.pageName}</strong>
-                </span>
-                <span className="text-muted">·</span>
-                <span className="text-ink">
-                  {m.metaIg}: {meta.igUsername ? <strong dir="ltr">@{meta.igUsername}</strong> : <span className="text-bad">—</span>}
-                </span>
-              </div>
-              {!meta.igUserId && <p className="text-xs leading-6 text-warn">{m.metaIgMissing}</p>}
-              <p className="text-xs text-faint">
-                {meta.connectedBy && `${m.metaBy}: ${meta.connectedBy} · `}
-                <span className="num">{formatDate(meta.connectedAt)}</span>
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {/* رابط عادي (موش Link): الخادم يحوّل لفيسبوك */}
-                <a id="meta-reconnect" href={`/api/meta/connect?locale=${locale}`} className={`${btnGhost} ${btnSmall}`}>
-                  {m.metaReconnect}
-                </a>
-                <form action={disconnectMetaAction}>
-                  <input type="hidden" name="locale" value={locale} />
-                  <button type="submit" className={`${btnDanger} ${btnSmall}`}>
-                    {m.metaDisconnect}
-                  </button>
-                </form>
-              </div>
-            </>
-          ) : ready ? (
-            <div>
-              <a id="meta-connect" href={`/api/meta/connect?locale=${locale}`} className={btnPrimary}>
-                {m.metaConnect}
-              </a>
-            </div>
-          ) : (
-            <p className="text-sm text-muted">{m.metaKeysMissing}</p>
-          )}
-        </div>
-      </Card>
+      <MetaLinkCard locale={locale} t={t} meta={meta} ready={ready} className="mb-5" />
 
       {projects.length === 0 ? (
         <Empty>{m.empty}</Empty>
