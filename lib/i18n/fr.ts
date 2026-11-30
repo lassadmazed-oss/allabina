@@ -3963,6 +3963,11 @@ export const fr: Dict = {
       decidedBy: 'Décidée par',
       floatNow: 'Son avance actuelle sur ce chantier',
       givenAmount: 'Accordé',
+      giveTitle: 'Remettre une avance',
+      giveLede: 'L’argent remis au chef apparaît aussitôt en haut de sa page de chantier (« Dans votre avance ») et diminue à chaque dépense ou paie d’ouvrier. Il est notifié.',
+      teamLink: 'Ajouter le chef à l’équipe du chantier →',
+      holdersNow: 'Avance de chacun en ce moment',
+      lastGiven: 'Dernières avances remises',
     },
     pay: {
       title: 'Paie des ouvriers',

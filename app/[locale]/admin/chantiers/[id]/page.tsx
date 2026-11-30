@@ -221,6 +221,14 @@ export default async function SitePage({
       <PageHeader
         title={project.name}
         lede={`${project.ref} · ${nameOf(locale, project.project_types)} · ${nameOf(locale, project.governorates)}${project.construction_methods ? ` · ${nameOf(locale, project.construction_methods)}` : ''}`}
+        action={
+          // «اعطي عهدة» (30/11/2026): لمن يعطي العهدة، شاشة وحدها
+          session.permissions.has('expenses.advance') && project.status !== 'archived' ? (
+            <Link id="aati-link" href={`/${locale}/admin/projets/${id}/ahda`} className={`${btnGold} min-h-11`}>
+              {t.chantier.float.giveTitle}
+            </Link>
+          ) : undefined
+        }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
 
