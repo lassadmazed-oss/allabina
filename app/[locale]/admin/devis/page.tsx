@@ -55,7 +55,7 @@ export default async function EstimatesPage({
 
   const [{ data }, { data: settings }] = await Promise.all([
     query.order('created_at', { ascending: false }).limit(200),
-    sb().from('estimate_settings').select('margin_rate, choice_margin_rate').eq('id', true).maybeSingle(),
+    sb().from('estimate_settings').select('margin_rate, choice_margin_rate, vat_rate').eq('id', true).maybeSingle(),
   ])
   const rows = (data ?? []) as Row[]
   const comma = (v: unknown) => String(Number(v ?? 0)).replace('.', ',')
@@ -69,13 +69,17 @@ export default async function EstimatesPage({
       <section id="estimate-settings" className="mb-4">
         <Card title={t.estimates.settingsTitle} hint={t.estimates.settingsHint}>
           {canSet ? (
-            <form action={saveEstimateSettingsAction} className="grid gap-3 @lg:grid-cols-[12rem_12rem_auto] sm:items-end">
+            <form action={saveEstimateSettingsAction} className="grid gap-3 @lg:grid-cols-[12rem_12rem_12rem_auto] sm:items-end">
               <input type="hidden" name="locale" value={locale} />
               <Field label={t.estimates.marginRate}>
                 <input id="s-margin" name="margin_rate" inputMode="decimal" dir="ltr" required defaultValue={comma(settings?.margin_rate)} className={`${inputCls} num`} />
               </Field>
               <Field label={t.estimates.choiceMarginRate}>
                 <input id="s-choice-margin" name="choice_margin_rate" inputMode="decimal" dir="ltr" required defaultValue={comma(settings?.choice_margin_rate)} className={`${inputCls} num`} />
+              </Field>
+              {/* «كلّ شيء باراميترابل من الإدارة» (30/11/2026): الأداء كان 19 مكتوبة في الكود */}
+              <Field label={t.estimates.vatRateSetting}>
+                <input id="s-vat" name="vat_rate" inputMode="decimal" dir="ltr" required defaultValue={comma(settings?.vat_rate ?? 19)} className={`${inputCls} num`} />
               </Field>
               <div>
                 <button type="submit" className={btnGhost}>
@@ -85,7 +89,7 @@ export default async function EstimatesPage({
             </form>
           ) : (
             <p className="num text-sm font-semibold">
-              {t.estimates.marginRate} {comma(settings?.margin_rate)} · {t.estimates.choiceMarginRate} {comma(settings?.choice_margin_rate)}
+              {t.estimates.marginRate} {comma(settings?.margin_rate)} · {t.estimates.choiceMarginRate} {comma(settings?.choice_margin_rate)} · {t.estimates.vatRateSetting} {comma(settings?.vat_rate ?? 19)}
             </p>
           )}
         </Card>

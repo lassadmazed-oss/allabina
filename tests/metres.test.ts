@@ -49,11 +49,14 @@ describe('اللصق من جدول الميتري', () => {
   })
 
   it('عمودان فقط أو بفاصلة منقوطة، والمصدر بالعربية', () => {
-    expect(parsePastedMetre('7.1;9').lines).toEqual([{ code: '7.1', quantity: 9, detail: null, source: 'estime' }])
+    // بلا عمود مصدر: مقروء من ملفّ الكمّيات (30/11/2026)
+    expect(parsePastedMetre('7.1;9').lines).toEqual([{ code: '7.1', quantity: 9, detail: null, source: 'lu' }])
     expect(sourceFromText('مقيس')).toBe('mesure')
     expect(sourceFromText('مكتب الدراسات')).toBe('bet')
     expect(sourceFromText('compté')).toBe('mesure')
-    expect(sourceFromText('')).toBe('estime')
+    expect(sourceFromText('')).toBe('lu')
+    expect(sourceFromText('تقدير')).toBe('estime')
+    expect(sourceFromText('شيء آخر')).toBe('estime')
   })
 
   it('بند بكمّية صفر لا يصير سطراً في الديفي', () => {

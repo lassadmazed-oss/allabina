@@ -3,11 +3,13 @@ import AmountWords from '@/components/AmountWords'
 import SubmitOnChange from '@/components/SubmitOnChange'
 import { Pill, btnGhost, btnPrimary } from '@/components/ui'
 import { fillBaremeAction, saveBordereauAction, sendBordereauAction, setBordereauScopeAction } from '@/lib/actions/metres'
-import { type BordereauRow, type BordereauTotals, type PickRow, SCOPE_CHOICES, type ScopeChoice, firstMissing } from '@/lib/bordereau'
-import { formatNumber, formatQuantity, ltr } from '@/lib/format'
+import { type BordereauRow, type BordereauTotals, type PickRow, QUANTITY_ORIGINS, SCOPE_CHOICES, type ScopeChoice, firstMissing, originCounts } from '@/lib/bordereau'
+import { formatNumber, formatPercent, formatQuantity, ltr } from '@/lib/format'
 import { type Dict, type Locale, nameOf } from '@/lib/i18n'
 
 const STATE_TONE = { ready: 'green', qty_missing: 'gold', price_missing: 'gold', not_needed: 'gray' } as const
+/** من وين جات الكمّية: «بلان» أخضر، «نسبة» ذهبي، «افتراض» رمادي (30/11/2026) */
+const ORIGIN_TONE = { plan: 'green', ratio: 'gold', hypothesis: 'gray' } as const
 const decimal = (n: number | null): string => (n === null ? '' : String(n).replace('.', ','))
 /** خانة ناقصة: صفرة كيما الماكيت */
 const missingCls = 'border-gold bg-gold-soft'
@@ -38,6 +40,7 @@ export default function BordereauTable({
   canPrice,
   canSend,
   devisHref,
+  vatRate,
 }: {
   locale: Locale
   t: Dict
@@ -53,11 +56,14 @@ export default function BordereauTable({
   canSend: boolean
   /** الديفي اللي خرج من هالجدول، كي تبعث */
   devisHref: string | null
+  /** نسبة الأداء: متاع الديفي، وإلّا متاع الإدارة */
+  vatRate: number
 }) {
   const b = t.metres.table
   // الوحدة قصيرة كيما الماكيت (م² · م³ · كغ)
   const units = b.unitsShort as Record<string, string>
   const missing = firstMissing(rows)
+  const origins = originCounts(rows)
   const editQty = draft && canQty
   const editPrice = draft && canPrice
   const hidden = (
@@ -139,6 +145,18 @@ export default function BordereauTable({
               <span className="num">{formatQuantity(totals.ready)}</span> {b.of} <span className="num">{formatQuantity(totals.counted)}</span> {b.ready}
             </p>
           )}
+          {/* «علامة بلان / نسبة على كلّ سطر» (30/11/2026): كم كمّية من البلان وكم بالنسب — للفريق برك */}
+          {scope && origins.plan + origins.ratio + origins.hypothesis > 0 && (
+            <p id="bordereau-origins" className="w-full text-xs text-muted" title={b.originHint}>
+              {b.originCount}{' '}
+              {QUANTITY_ORIGINS.filter((o) => origins[o] > 0).map((o, i) => (
+                <span key={o}>
+                  {i > 0 && ' · '}
+                  <span className="font-semibold text-ink-soft">{b.origins[o]}</span> <span className="num">{formatQuantity(origins[o])}</span>
+                </span>
+              ))}
+            </p>
+          )}
         </div>
 
         {!scope ? (
@@ -170,7 +188,14 @@ export default function BordereauTable({
                         <td className={`${td} min-w-56`}>
                           <input type="hidden" name="item" value={w.id} />
                           <span className="block font-bold text-ink">{nameOf(locale, w)}</span>
-                          <span className="num block text-xs text-muted">{ltr(w.code)}</span>
+                          <span className="flex flex-wrap items-center gap-2">
+                            <span className="num text-xs text-muted">{ltr(w.code)}</span>
+                            {r.origin && (
+                              <span data-origin={r.origin} title={b.originHint}>
+                                <Pill tone={ORIGIN_TONE[r.origin]}>{b.origins[r.origin]}</Pill>
+                              </span>
+                            )}
+                          </span>
                         </td>
                         <td className={`${td} whitespace-nowrap text-sm text-ink-soft`}>{units[w.unit] ?? w.unit}</td>
                         <td className={td}>
@@ -364,7 +389,9 @@ export default function BordereauTable({
                 </dd>
               </div>
               <div className="border-s border-line px-8">
-                <dt className="text-xs font-semibold text-muted">{b.vat}</dt>
+                <dt className="text-xs font-semibold text-muted">
+                  {b.vat} <span className="num">{formatPercent(vatRate)}</span>
+                </dt>
                 <dd id="bordereau-vat" className="num display mt-1 text-2xl font-extrabold text-ink">
                   {totals.vat !== null ? amount(totals.vat) : '—'}
                 </dd>

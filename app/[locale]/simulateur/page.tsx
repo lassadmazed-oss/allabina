@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import AmountWords from '@/components/AmountWords'
 import Icon, { type IconName } from '@/components/Icon'
+import OtherTax from '@/components/OtherTax'
+import { otherTax } from '@/lib/other-tax'
 import JourneySteps from '@/components/JourneySteps'
 import PhoneDoor from '@/components/PhoneDoor'
 import PublicHeader from '@/components/PublicHeader'
@@ -512,6 +514,22 @@ export default async function SimulatorPage({
                   {config.settings.tax_mode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt} · {t.sim.perM2}: <span className="num font-semibold text-ink">{formatMoney(run.result.perM2, locale)}</span>
                   <AmountWords amount={run.result.perM2} locale={locale} />
                 </p>
+                {/* «نعطيوها HT وTTC باش يفضوا» (30/11/2026): نفس الأرقام بالأساس الآخر، بنسبة الأداء متاع الإدارة */}
+                <div id="sim-other-tax" className="mt-3 rounded-xl border border-line bg-canvas px-3 py-2">
+                  <p className="text-xs font-semibold text-muted">
+                    {config.settings.tax_mode === 'ttc' ? t.sim.taxHt : t.sim.taxTtc} ({t.sim.vatRate} <span className="num">{formatPercent(config.settings.vat_rate)}</span>)
+                  </p>
+                  <p id="sim-other-range" className="mt-1 text-base font-bold text-ink">
+                    {t.sim.between} <span className="num">{formatMoney(otherTax(run.result.low, config.settings.tax_mode, config.settings.vat_rate), locale)}</span>
+                    <AmountWords amount={otherTax(run.result.low, config.settings.tax_mode, config.settings.vat_rate)} locale={locale} className="mb-1 text-xs font-normal" />
+                    {t.sim.and} <span className="num">{formatMoney(otherTax(run.result.high, config.settings.tax_mode, config.settings.vat_rate), locale)}</span>
+                    <AmountWords amount={otherTax(run.result.high, config.settings.tax_mode, config.settings.vat_rate)} locale={locale} className="text-xs font-normal" />
+                  </p>
+                  <p id="sim-other-m2" className="mt-1 text-xs text-muted">
+                    {t.sim.perM2}: <span className="num font-semibold text-ink">{formatMoney(otherTax(run.result.perM2, config.settings.tax_mode, config.settings.vat_rate), locale)}</span>
+                    <AmountWords amount={otherTax(run.result.perM2, config.settings.tax_mode, config.settings.vat_rate)} locale={locale} />
+                  </p>
+                </div>
 
                 <p className="mt-1 text-xs font-semibold text-ink-soft">{t.sim.laborIncluded}</p>
                 {run.method && run.saving > 0 && (
@@ -662,6 +680,9 @@ export default async function SimulatorPage({
                     <dd className="basis-full text-end">
                       <AmountWords amount={run.result.total} locale={locale} />
                     </dd>
+                    <dd className="basis-full text-end">
+                      <OtherTax id="sim-total-other" amount={run.result.total} mode={config.settings.tax_mode} vatRate={config.settings.vat_rate} locale={locale} labels={{ taxHt: t.sim.taxHt, taxTtc: t.sim.taxTtc, vatRate: t.sim.vatRate }} />
+                    </dd>
                   </div>
                 </dl>
 
@@ -756,6 +777,8 @@ export default async function SimulatorPage({
                       {config.settings.tax_mode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt} · {w.perMl}: <span className="num font-semibold text-ink">{formatMoney(clotureRate, locale)}</span>
                       <AmountWords amount={clotureRate} locale={locale} />
                     </p>
+                    <OtherTax id="sim-cloture-other" amount={clotureTotal} mode={config.settings.tax_mode} vatRate={config.settings.vat_rate} locale={locale} labels={{ taxHt: t.sim.taxHt, taxTtc: t.sim.taxTtc, vatRate: t.sim.vatRate }} />
+                    <OtherTax amount={clotureRate} mode={config.settings.tax_mode} vatRate={config.settings.vat_rate} locale={locale} labels={{ taxHt: t.sim.taxHt, taxTtc: t.sim.taxTtc, vatRate: t.sim.vatRate }} suffix={w.perMl} />
                     {/*
                       فرضيات السور (التقرير الخارجي: «أظهر نوع السياج والارتفاع والفرضيات والاستثناءات»؛ سيف، 28/11/2026:
                       «المعمول به») — نفس تركيبة البند 10.1 في المكتبة. السوم بالمتر يقعد سومو هو (الإعدادات).

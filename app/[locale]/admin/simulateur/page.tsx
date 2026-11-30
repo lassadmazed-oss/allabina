@@ -1,4 +1,5 @@
 import AmountWords from '@/components/AmountWords'
+import OtherTax from '@/components/OtherTax'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { Banner, Card, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary, inputCls, tdCls } from '@/components/ui'
@@ -113,12 +114,14 @@ export default async function SimulatorSettingsPage({
                   {formatMoney(rates[`${part}_m2`], locale)} {t.estimates.perSquareMeter}
                 </p>
                 <AmountWords amount={rates[`${part}_m2`]} locale={locale} />
+                <OtherTax id={`rate-other-${prefix}`} amount={rates[`${part}_m2`]} mode={config.settings.tax_mode} vatRate={config.settings.vat_rate} locale={locale} labels={{ taxHt: t.sim.taxHt, taxTtc: t.sim.taxTtc, vatRate: t.sim.vatRate }} suffix={t.estimates.perSquareMeter} />
                 {(rates.fixed?.[part] ?? 0) > 0 && (
                   <>
                     <p className="mt-1 text-xs text-ink-soft">
                       {t.sim.rateFixed} <span className="num font-semibold">{formatMoney(rates.fixed?.[part] ?? 0, locale)}</span>
                     </p>
                     <AmountWords amount={rates.fixed?.[part] ?? 0} locale={locale} />
+                    <OtherTax amount={rates.fixed?.[part] ?? 0} mode={config.settings.tax_mode} vatRate={config.settings.vat_rate} locale={locale} labels={{ taxHt: t.sim.taxHt, taxTtc: t.sim.taxTtc, vatRate: t.sim.vatRate }} />
                   </>
                 )}
                 <p className="mt-1 text-xs text-muted">
@@ -147,6 +150,9 @@ export default async function SimulatorSettingsPage({
                 <dd className="num font-bold text-brand">{formatMoney(upTo(stage), locale)}</dd>
                 <dd className="basis-full text-end">
                   <AmountWords amount={upTo(stage)} locale={locale} />
+                </dd>
+                <dd>
+                  <OtherTax id={`up-to-other-${stage}`} amount={upTo(stage)} mode={config.settings.tax_mode} vatRate={config.settings.vat_rate} locale={locale} labels={{ taxHt: t.sim.taxHt, taxTtc: t.sim.taxTtc, vatRate: t.sim.vatRate }} />
                 </dd>
                 {fixedUpTo(stage) > 0 && (
                   <dd className="text-xs text-ink-soft">

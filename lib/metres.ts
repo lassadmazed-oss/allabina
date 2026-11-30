@@ -40,16 +40,23 @@ export function parseQuantity(raw: string): number | null {
 
 /**
  * المصدر من نصّ حرّ في الجدول: «mesuré», «lu / mesuré», «HYPOTHÈSE hauteur», «BET», «مقيس»…
- * أوّل كلمة تحسم؛ ما لا نعرفه «تقدير».
+ * أوّل كلمة تحسم؛ ما لا نعرفه «تقدير». العمود فارغ: الكمّية مقروءة من ملفّ الكمّيات («lu»، يعني من البلان) —
+ * 30/11/2026: ملفّ الكونتيتي متاع الدوبلكس بلا عمود «المصدر» كان يطلع الكلّ «تقدير».
  */
 export function sourceFromText(text: string): MetreSource {
+  return sourceWord(text) ?? (text.trim() ? 'estime' : 'lu')
+}
+
+/** كلمة المصدر كي نعرفوها، وإلّا null (نصّ «كيف تحسبت» موش مصدر) */
+export function sourceWord(text: string): MetreSource | null {
   const s = text.trim().toLowerCase()
-  if (!s) return 'estime'
+  if (!s) return null
   if (s.includes('bet') || s.includes('مكتب الدراسات')) return 'bet'
   if (s.startsWith('hyp') || s.startsWith('افتراض')) return 'hypothese'
   if (s.startsWith('mesur') || s.startsWith('compt') || s.startsWith('مقيس')) return 'mesure'
   if (s.startsWith('lu') || s.startsWith('مقروء')) return 'lu'
-  return 'estime'
+  if (s.startsWith('estim') || s.startsWith('تقدير') || s.startsWith('ratio') || s.startsWith('نسبة')) return 'estime'
+  return null
 }
 
 export type PastedLine = { code: string; quantity: number; detail: string | null; source: MetreSource }
@@ -86,7 +93,8 @@ export function parsePastedMetre(text: string): PasteResult {
       code,
       quantity: parseQuantity(cells[at]) as number,
       detail: rest[0] ? rest[0].slice(0, METRE_LIMITS.detail) : null,
-      source: sourceFromText(rest[1] ?? rest[0] ?? ''),
+      // عمود المصدر بعد «كيف تحسبت»؛ ما فمّاش: كلمة مصدر في العمود الوحيد، وإلّا مقروء من الملفّ («lu»)
+      source: rest[1] !== undefined ? sourceFromText(rest[1]) : (sourceWord(rest[0] ?? '') ?? 'lu'),
     })
   })
   return { lines, skipped }

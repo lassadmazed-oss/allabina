@@ -30,7 +30,28 @@ export type BordereauItem = {
 }
 
 /** سطر الميتري متاع المشروع: الكمّية (null = ناقصة، 0 = ما يلزمش) وسوم البيع (null = ناقص) */
-export type BordereauLine = { quantity: number | null; sale_rate: number | null; detail?: string | null }
+export type BordereauLine = { quantity: number | null; sale_rate: number | null; detail?: string | null; source?: string | null }
+
+/**
+ * من وين جات الكمّية (30/11/2026، سيف: «علامة بلان / نسبة على كلّ سطر»): من metre_lines.source.
+ * مقيسة ولّا مقروءة من البلان ولّا من مكتب الدراسات = «بلان»؛ تقدير (نسب الديفي التقديري) = «نسبة»؛ افتراض = «افتراض».
+ * سطر بلا كمّية ما عندوش علامة.
+ */
+export type QuantityOrigin = 'plan' | 'ratio' | 'hypothesis'
+export const QUANTITY_ORIGINS = ['plan', 'ratio', 'hypothesis'] as const
+export function originOf(source: string | null | undefined, quantity: number | null): QuantityOrigin | null {
+  if (quantity === null) return null
+  if (source === 'mesure' || source === 'lu' || source === 'bet') return 'plan'
+  if (source === 'hypothese') return 'hypothesis'
+  return 'ratio'
+}
+
+/** كم سطر من البلان، كم بالنسبة، كم افتراض (البنود اللي تتحسب برك) */
+export function originCounts(rows: readonly { origin: QuantityOrigin | null; state: BordereauState }[]): Record<QuantityOrigin, number> {
+  const out: Record<QuantityOrigin, number> = { plan: 0, ratio: 0, hypothesis: 0 }
+  for (const r of rows) if (r.origin && r.state !== 'not_needed') out[r.origin]++
+  return out
+}
 
 export type BordereauState = 'ready' | 'qty_missing' | 'price_missing' | 'not_needed'
 
@@ -44,6 +65,8 @@ export type BordereauRow = {
   amount: number
   state: BordereauState
   detail: string | null
+  /** من وين جات الكمّية — للفريق برك، ما يبانش للحريف */
+  origin: QuantityOrigin | null
 }
 
 export type BordereauTotals = {
@@ -60,8 +83,14 @@ export type BordereauTotals = {
   complete: boolean
 }
 
-/** نسبة الأداء اللي يتعمل بيها كلّ ديفي جديد (estimate_versions.vat_rate، الافتراضي في القاعدة) */
+/**
+ * نسبة الأداء الافتراضية: كي إعداد الإدارة غايب برك. النسبة الحقيقية في estimate_settings.vat_rate وتتبدّل من الإدارة
+ * (30/11/2026، «كلّ شيء باراميترابل»)؛ كلّ إصدار ياخذها كي يتعمل ويحفظها (estimate_versions.vat_rate).
+ */
 export const DEVIS_VAT_RATE = 19
+
+/** نسبة أداء مقبولة: بين 0 و100 */
+export const isVatRate = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100
 
 /** سوم البارام للوحدة: نفس سوم البيع اللي كان الديفي يحسبو من المكتبة */
 export function baremePrice(item: BordereauItem, marginRate: number): number | null {
@@ -118,6 +147,7 @@ export function bordereauRows(
       amount: state === 'ready' ? itemSaleTotals(inputOf({ item, quantity: quantity as number, sale_rate: sale_rate as number }), {}).total : 0,
       state,
       detail: line?.detail ?? null,
+      origin: originOf(line?.source, quantity),
     }
   })
 }

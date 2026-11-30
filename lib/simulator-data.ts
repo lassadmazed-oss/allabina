@@ -30,7 +30,7 @@ import { sb } from '@/lib/supabase'
 
 export type SimulatorConfig = {
   /** advance_percent: التسبقة كي يمضي العقد، بالمئة («30% تسبقة، والباقي حسب كلّ مرحلة تكمل» — lib/payment-plan.ts) */
-  settings: { published: boolean; tax_mode: 'ht' | 'ttc'; floor_extra_rate: number; margin_rate: number; advance_percent: number }
+  settings: { published: boolean; tax_mode: 'ht' | 'ttc'; floor_extra_rate: number; margin_rate: number; advance_percent: number; vat_rate: number }
   /** ثمن السور بالمتر الطولي — صفر: لا ثمن يُعرض (lib/work-kinds.ts) */
   cloture_ml_rate: number
   /** سعر المتر المربّع لكلّ قسم — شاملٌ الموادّ واليد العاملة — اللي يحسب بيه المحاكي (من النسب، وإلّا المكتوب) */
@@ -78,12 +78,15 @@ async function ratioRates(): Promise<RatioRates> {
 }
 
 export const getSimulatorConfig = cache(async (): Promise<SimulatorConfig> => {
-  const [{ data: settings }, { data: factors }, { data: options }, ratios] = await Promise.all([
+  const [{ data: settings }, { data: factors }, { data: options }, ratios, { data: estimate }] = await Promise.all([
     sb().from('simulator_settings').select('published, tax_mode, floor_extra_rate, margin_rate, advance_percent, gros_oeuvre_m2, second_oeuvre_m2, finitions_m2, cloture_ml_rate').maybeSingle(),
     sb().from('simulator_type_factors').select('housing_type, factor'),
     sb().from('simulator_options').select('id, code, name_ar, name_fr, input, mode, bucket, amount, included, max_count, sort, is_active').order('sort'),
     ratioRates(),
+    // نسبة الأداء متاع الإدارة (30/11/2026، «كلّ شيء باراميترابل»)
+    sb().from('estimate_settings').select('vat_rate').eq('id', true).maybeSingle(),
   ])
+  const vat = estimate && Number.isFinite(Number(estimate.vat_rate)) ? Number(estimate.vat_rate) : DEVIS_VAT_RATE
   const typedRates: SimRates = {
     gros_oeuvre_m2: Number(settings?.gros_oeuvre_m2 ?? 0),
     second_oeuvre_m2: Number(settings?.second_oeuvre_m2 ?? 0),
@@ -91,7 +94,7 @@ export const getSimulatorConfig = cache(async (): Promise<SimulatorConfig> => {
   }
   const taxMode: 'ht' | 'ttc' = settings?.tax_mode === 'ttc' ? 'ttc' : 'ht'
   // محاكي بالأداء: نفس سوم البيع بنسبة أداء الديفي
-  const toMode = (amount: number): number => (taxMode === 'ttc' ? convertTax(amount, 'HT', 'TTC', DEVIS_VAT_RATE) : Math.round(amount * 1000) / 1000)
+  const toMode = (amount: number): number => (taxMode === 'ttc' ? convertTax(amount, 'HT', 'TTC', vat) : Math.round(amount * 1000) / 1000)
   const source = {} as SimulatorConfig['source']
   const rates: SimRates = { ...typedRates, fixed: {} }
   for (const part of PARTS) {
@@ -108,6 +111,7 @@ export const getSimulatorConfig = cache(async (): Promise<SimulatorConfig> => {
       floor_extra_rate: Number(settings?.floor_extra_rate ?? 0),
       margin_rate: Number(settings?.margin_rate ?? 0),
       advance_percent: Number(settings?.advance_percent ?? 30),
+      vat_rate: vat,
     },
     cloture_ml_rate: Number(settings?.cloture_ml_rate ?? 0),
     rates,

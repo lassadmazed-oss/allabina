@@ -182,6 +182,7 @@ export default async function MetrePage({
         canPrice={has('estimates.prices')}
         canSend={has('estimates.prepare')}
         devisHref={devisHref}
+        vatRate={data.vat_rate}
       />
 
       {/* الشاشة المفصّلة القديمة متاع الديفي (موادّ، معدّات، نقل): ما تنحّاتش، بانت بالرابط هذا (29/11/2026) */}

@@ -576,8 +576,10 @@ export async function saveBordereauAction(form: FormData): Promise<void> {
     if (quantity !== undefined && (line ? (line.quantity === null ? null : Number(line.quantity)) !== quantity : quantity !== null)) patch.quantity = quantity
     if (sale_rate !== undefined && (line ? (line.sale_rate === null ? null : Number(line.sale_rate)) !== sale_rate : sale_rate !== null)) patch.sale_rate = sale_rate
     if (Object.keys(patch).length === 0) continue
+    // كمّية تكتبت باليد في الجدول = الفريق قاسها («بلان»)، حتّى كان السطر جا من النسب (30/11/2026)
+    const typed = 'quantity' in patch && patch.quantity !== null ? { source: 'mesure' as const } : {}
     const { error } = line
-      ? await sb().from('metre_lines').update(patch).eq('id', line.id)
+      ? await sb().from('metre_lines').update({ ...patch, ...typed }).eq('id', line.id)
       : await sb().from('metre_lines').insert({ metre_id: metre.id, ...lineFromLibrary(locale, w), quantity: patch.quantity ?? null, sale_rate: patch.sale_rate ?? null, source: 'mesure', sort: (sort += 10) })
     if (error) redirect(back('err', error.message.includes('frozen') ? 'metre_frozen' : 'generic'))
     if ('quantity' in patch) quantities++

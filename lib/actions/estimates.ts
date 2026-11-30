@@ -607,18 +607,21 @@ export async function saveEstimateSettingsAction(form: FormData): Promise<void> 
   const page = `/${locale}/admin/devis`
   const margin = parseDecimal(str(form, 'margin_rate'))
   const choiceMargin = parseDecimal(str(form, 'choice_margin_rate'))
-  if (!isRate(margin) || !isRate(choiceMargin)) redirect(`${withFlash(page, 'err', 'rate_invalid')}#estimate-settings`)
+  // نسبة الأداء (30/11/2026، «كلّ شيء باراميترابل»): تتنسخ في كلّ ديفي جديد، والمحاكي يقراها
+  const vat = parseDecimal(str(form, 'vat_rate'))
+  if (!isRate(margin) || !isRate(choiceMargin) || !isRate(vat)) redirect(`${withFlash(page, 'err', 'rate_invalid')}#estimate-settings`)
 
-  const { data: before } = await sb().from('estimate_settings').select('margin_rate, choice_margin_rate').eq('id', true).maybeSingle()
+  const { data: before } = await sb().from('estimate_settings').select('margin_rate, choice_margin_rate, vat_rate').eq('id', true).maybeSingle()
   const { error } = await sb()
     .from('estimate_settings')
-    .upsert({ id: true, margin_rate: margin, choice_margin_rate: choiceMargin, updated_by: actor.userId })
+    .upsert({ id: true, margin_rate: margin, choice_margin_rate: choiceMargin, vat_rate: vat, updated_by: actor.userId })
   if (error) redirect(`${withFlash(page, 'err', 'generic')}#estimate-settings`)
 
   await audit(actor, 'estimate.settings', 'estimate_settings', null, {
-    before: before ? { margin_rate: Number(before.margin_rate), choice_margin_rate: Number(before.choice_margin_rate) } : null,
-    after: { margin_rate: margin, choice_margin_rate: choiceMargin },
+    before: before ? { margin_rate: Number(before.margin_rate), choice_margin_rate: Number(before.choice_margin_rate), vat_rate: Number(before.vat_rate) } : null,
+    after: { margin_rate: margin, choice_margin_rate: choiceMargin, vat_rate: vat },
   })
+  revalidatePath(`/${locale}/simulateur`)
   revalidatePath(page)
   redirect(`${withFlash(page, 'ok', 'estimate_settings_saved')}#estimate-settings`)
 }
