@@ -1,0 +1,334 @@
+import Link from 'next/link'
+import CopyText from '@/components/CopyText'
+import MetaLinkCard from '@/components/MetaLinkCard'
+import SocialTextEditor from '@/components/SocialTextEditor'
+import { Card, Empty, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { approveSocialAction, markSocialDoneAction, refuseSocialAction, reopenSocialAction, retrySocialAction, saveSocialTextAction } from '@/lib/actions/social'
+import { requireStaff } from '@/lib/auth'
+import { siteUrl } from '@/lib/emails'
+import { fileImage } from '@/lib/file-image'
+import { formatDate, formatNumber } from '@/lib/format'
+import { getDict, toLocale, type Dict, type Locale } from '@/lib/i18n'
+import { getMetaConnection, metaReady } from '@/lib/meta'
+import { BODY_MAX, CHANNELS, MAX_PHOTOS, TAB_STATUSES, TABS, generateBody, isTab, sourcePath, toTunisLocal, type Channel, type Tab } from '@/lib/social'
+import { countSocialTabs, getSocialPosts, type SocialPost } from '@/lib/social-queries'
+
+// «صادق وانشر» ينشر في نفس الطلب (فيسبوك + إنستغرام بالصور): نعطيوه الوقت
+export const maxDuration = 60
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  return { title: getDict(toLocale((await params).locale)).social.title }
+}
+
+/** حيث يتنشر يدوياً (تيك توك، ولّا شبكة موش مربوطة) */
+const NETWORK_HOME: Record<Channel, string> = {
+  facebook: 'https://www.facebook.com/profile.php?id=61596999448685',
+  instagram: 'https://www.instagram.com/allabina11/',
+  tiktok: 'https://www.tiktok.com/upload',
+}
+
+/** الصورة JPEG بالمقاس الكبير، من نفس الموقع (للتنزيل والنشر بيد) */
+const photoPath = (photo: { id: string; kind: 'site' | 'model' }): string => `/api/files/${photo.kind}/${photo.id}?w=1280&f=jpg`
+
+const tunisTime = (iso: string): string => {
+  const local = toTunisLocal(iso)
+  return `${formatDate(iso)} ${local.slice(11, 16)}`
+}
+
+/**
+ * المنشورات (30/11/2026، سيف، بتصويرة «Réseaux» متاع مزاد): «أي حاجة تهبط تجيني هوني نشوف شنو فما انونسي
+ * للفيسبوك وللسوشيال ميديا، وانا نبرو فيها ولا نصلح فيها ولا نزيدها ولا نمنجلها». بطاقة لكلّ منشور: المرجع، التاريخ،
+ * النوع، العنوان، الشبكات، «برمج»، «صادق وانشر» و«ارفض»، ومعاينة كلّ شبكة بنصّها اللي يتصلّح في بلاصتو.
+ * لمسؤول النشر والمونتاج (media.publish).
+ */
+export default async function PublicationsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ tab?: string; ok?: string; err?: string }> }) {
+  const locale = toLocale((await params).locale)
+  const sp = await searchParams
+  const t = getDict(locale)
+  const s = t.social
+  await requireStaff(locale, 'media.publish')
+  const tab: Tab = isTab(sp.tab) ? sp.tab : 'review'
+  const [counts, posts, meta] = await Promise.all([
+    countSocialTabs(),
+    tab === 'accounts' ? Promise.resolve([] as SocialPost[]) : getSocialPosts(TAB_STATUSES[tab], tab === 'review'),
+    getMetaConnection(),
+  ])
+  const base = `/${locale}/admin/publications`
+
+  return (
+    <>
+      <PageHeader title={s.title} lede={s.lede} />
+      <Flash ok={sp.ok} err={sp.err} t={t} />
+
+      <nav id="social-tabs" aria-label={s.title} className="mb-5 flex flex-wrap gap-x-5 gap-y-2 border-b border-line pb-3 text-sm">
+        {TABS.map((key) => (
+          <Link
+            key={key}
+            href={`${base}?tab=${key}`}
+            aria-current={tab === key ? 'page' : undefined}
+            className={tab === key ? 'font-bold text-ink' : 'text-muted hover:text-brand'}
+          >
+            {s.tabs[key]}
+            {key !== 'accounts' && <span className="num ms-1.5 text-xs text-faint">{formatNumber(counts[key])}</span>}
+          </Link>
+        ))}
+      </nav>
+
+      {tab === 'accounts' ? (
+        <div className="grid gap-5">
+          <p className="max-w-3xl text-sm leading-7 text-ink-soft">{s.accountsLede}</p>
+          <MetaLinkCard locale={locale} t={t} meta={meta} ready={metaReady()} />
+          <Card title={s.tiktokTitle}>
+            <p className="text-sm leading-7 text-muted">{s.tiktokManual}</p>
+          </Card>
+          <p className="text-xs leading-6 text-faint">{s.scheduleNote}</p>
+        </div>
+      ) : posts.length === 0 ? (
+        <Empty>{s.empty[tab]}</Empty>
+      ) : (
+        <ul id="social-posts" className="grid gap-5">
+          {posts.map((post) => (
+            <li key={post.id} id={`p-${post.id}`} className="scroll-mt-24">
+              <PostCard post={post} tab={tab} locale={locale} t={t} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
+
+function PostCard({ post, tab, locale, t }: { post: SocialPost; tab: Exclude<Tab, 'accounts'>; locale: Locale; t: Dict }) {
+  const s = t.social
+  const source = post.source
+  if (!source) return null
+  const title = locale === 'fr' ? source.title_fr : source.title_ar
+  const hidden = { locale, post_id: post.id, tab }
+  const editable = ['pending', 'scheduled', 'partial'].includes(post.status)
+  const bodyOf = (channel: Channel) => post.bodies[channel] ?? generateBody(source, channel, post.ref, siteUrl())
+  const shown: Channel[] = tab === 'review' ? [...CHANNELS] : post.channels
+
+  return (
+    <article className="rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[11px] font-bold tracking-wide text-muted uppercase">
+            <span className="num" dir="ltr">
+              {post.ref}
+            </span>
+            {' · '}
+            <span className="num">{formatDate(post.created_at)}</span>
+            {' · '}
+            {s.kinds[source.kind]}
+            {' · '}
+            {post.photos.length > 0 ? (
+              <>
+                <span className="num">{formatNumber(post.photos.length)}</span> {s.photos}
+              </>
+            ) : (
+              s.noPhoto
+            )}
+          </p>
+          <h2 className="display mt-1 text-lg leading-7 font-bold text-brand">
+            <a href={sourcePath(source).replace(/^\/ar/, `/${locale}`)} target="_blank" rel="noopener" className="hover:underline">
+              {title}
+            </a>
+          </h2>
+          <p className="mt-0.5 text-xs text-muted">
+            <Pill tone={post.status === 'published' ? 'green' : post.status === 'refused' ? 'red' : post.status === 'partial' ? 'amber' : post.status === 'pending' ? 'gold' : 'blue'}>{s.statuses[post.status]}</Pill>
+            {post.scheduled_for && post.status === 'scheduled' && (
+              <span className="ms-2">
+                {s.scheduledFor}: <span className="num">{tunisTime(post.scheduled_for)}</span>
+              </span>
+            )}
+            {post.decided_by && post.status !== 'pending' && (
+              <span className="ms-2">
+                {post.status === 'refused' ? s.refusedBy : s.decidedBy}: {post.decided_by}
+              </span>
+            )}
+            {post.refuse_reason && <span className="ms-2">— {post.refuse_reason}</span>}
+          </p>
+        </div>
+
+        {tab === 'review' && (
+          <div className="flex flex-wrap items-start gap-2">
+            <form action={refuseSocialAction} className="flex flex-wrap items-center gap-2">
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="post_id" value={post.id} />
+              <input name="reason" maxLength={300} placeholder={s.refuseReason} aria-label={s.refuseReason} className={`${inputCls} h-8 w-40 py-1 text-xs`} />
+              <button type="submit" className={`${btnDanger} ${btnSmall}`}>
+                {s.refuse}
+              </button>
+            </form>
+          </div>
+        )}
+        {(tab === 'refused' || (tab === 'queue' && post.status === 'scheduled')) && (
+          <form action={reopenSocialAction}>
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="post_id" value={post.id} />
+            <input type="hidden" name="tab" value={tab} />
+            <button type="submit" className={`${btnGhost} ${btnSmall}`}>
+              {s.reopen}
+            </button>
+          </form>
+        )}
+      </div>
+
+      {/* «صادق وانشر»: الشبكات، «برمج»، والزرّ — كيما في مزاد */}
+      {tab === 'review' && (
+        <form action={approveSocialAction} className="mt-4 flex flex-wrap items-center gap-2 rounded-xl bg-canvas px-3 py-2.5">
+          <input type="hidden" name="locale" value={locale} />
+          <input type="hidden" name="post_id" value={post.id} />
+          <span className="text-xs font-semibold text-muted">{s.publishOn}</span>
+          {CHANNELS.map((channel) => (
+            <label key={channel} className="relative cursor-pointer">
+              <input type="checkbox" name="channels" value={channel} defaultChecked={post.channels.includes(channel)} className="peer sr-only" />
+              <span className="inline-flex min-h-8 items-center gap-1 rounded-full border border-line-strong bg-surface px-3 text-xs font-semibold text-muted transition peer-checked:border-brand-deep peer-checked:bg-brand-deep peer-checked:text-white peer-checked:before:content-['✓'] peer-focus-visible:ring-2 peer-focus-visible:ring-brand">
+                {s.channels[channel]}
+              </span>
+            </label>
+          ))}
+          <label className="ms-auto flex items-center gap-2 text-xs text-muted">
+            {s.schedule}
+            <input type="datetime-local" name="scheduled_for" title={s.scheduleHint} className={`${inputCls} h-8 w-auto py-1 text-xs`} dir="ltr" />
+          </label>
+          <button type="submit" className={`${btnPrimary} ${btnSmall}`}>
+            {s.approve}
+          </button>
+        </form>
+      )}
+
+      {/* الطابور / المنشورة: نتيجة كلّ شبكة */}
+      {tab !== 'review' && tab !== 'refused' && (
+        <ul className="mt-4 grid gap-2">
+          {post.channels.map((channel) => {
+            const r = post.results.find((x) => x.channel === channel)
+            const status = r?.status ?? 'pending'
+            return (
+              <li key={channel} className="rounded-xl border border-line bg-canvas px-3 py-2.5 text-sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  <strong className="text-ink">{s.channels[channel]}</strong>
+                  <Pill tone={status === 'done' ? 'green' : status === 'failed' ? 'red' : status === 'manual' ? 'amber' : 'gray'}>{s.results[status]}</Pill>
+                  {r?.url && (
+                    <a href={r.url} target="_blank" rel="noopener" className="text-xs font-semibold text-brand underline" dir="ltr">
+                      {r.url.replace(/^https:\/\/(www\.)?/, '').slice(0, 48)}
+                    </a>
+                  )}
+                  {r?.done_at && <span className="num text-xs text-faint">{formatDate(r.done_at)}</span>}
+                </div>
+                {status === 'failed' && r?.error && (
+                  <p className="mt-1 text-xs text-bad" dir="auto">
+                    {r.error}
+                  </p>
+                )}
+                {status === 'manual' && r?.manual_reason && <p className="mt-1 text-xs leading-6 text-warn">{s.manual[r.manual_reason]}</p>}
+                {(status === 'manual' || status === 'failed') && post.status === 'partial' && (
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <CopyText text={bodyOf(channel)} label={s.copy} done={s.copied} className={`${btnGhost} ${btnSmall}`} />
+                    {post.photos.slice(0, MAX_PHOTOS[channel]).map((photo, i) => (
+                      <a key={photo.id} href={photoPath(photo)} download={`${post.ref}-${i + 1}.jpg`} target="_blank" rel="noopener" title={s.download} className={`${btnGhost} ${btnSmall}`}>
+                        ⬇ {s.photo} <span className="num">{i + 1}</span>
+                      </a>
+                    ))}
+                    <a href={NETWORK_HOME[channel]} target="_blank" rel="noopener" className={`${btnGhost} ${btnSmall}`}>
+                      {s.channels[channel]} ↗
+                    </a>
+                    <form action={markSocialDoneAction} className="flex flex-wrap items-center gap-2">
+                      <input type="hidden" name="locale" value={locale} />
+                      <input type="hidden" name="post_id" value={post.id} />
+                      <input type="hidden" name="channel" value={channel} />
+                      <input type="url" name="url" required maxLength={500} placeholder={s.pasteLink} aria-label={s.pasteLink} className={`${inputCls} h-8 w-56 py-1 text-xs`} dir="ltr" />
+                      <button type="submit" className={`${btnPrimary} ${btnSmall}`}>
+                        {s.markDone}
+                      </button>
+                    </form>
+                  </div>
+                )}
+              </li>
+            )
+          })}
+          {post.status === 'partial' && post.results.some((r) => r.status === 'failed' || r.manual_reason === 'no_account' || r.manual_reason === 'no_instagram') && (
+            <li>
+              <form action={retrySocialAction}>
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="post_id" value={post.id} />
+                <button type="submit" className={`${btnGhost} ${btnSmall}`}>
+                  {s.retry}
+                </button>
+              </form>
+            </li>
+          )}
+        </ul>
+      )}
+
+      {/* المعاينة: كلّ شبكة بصورها ونصّها — النصّ يتصلّح في بلاصتو */}
+      {tab !== 'published' && tab !== 'refused' && (
+        <div className="mt-4 grid gap-4 lg:grid-cols-3">
+          {shown.map((channel) => (
+            <section key={channel} aria-label={s.channels[channel]} className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface">
+              <header className="flex items-center gap-2.5 border-b border-line px-3 py-2.5">
+                <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-brand-deep text-xs font-bold text-white">
+                  L
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-bold text-ink">Al Labina</span>
+                  <span className="block text-[11px] text-muted" dir="ltr">
+                    {channel === 'facebook' ? s.channels.facebook : `@allabina11 · ${s.channels[channel]}`}
+                  </span>
+                </span>
+              </header>
+              <Photos post={post} channel={channel} />
+              <div className="p-3">
+                {post.bodies[channel] && <p className="mb-1 text-[11px] font-semibold text-gold">{s.edited}</p>}
+                <SocialTextEditor
+                  action={saveSocialTextAction}
+                  hidden={{ ...hidden, channel }}
+                  initial={bodyOf(channel)}
+                  max={BODY_MAX}
+                  label={`${s.channels[channel]} — ${title}`}
+                  save={s.saveText}
+                  chars={s.chars}
+                  readOnly={!editable}
+                />
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+    </article>
+  )
+}
+
+/** الصور كيما تبان في كلّ شبكة: فيسبوك شبكة من أربعة، إنستغرام 4:5 بالنقاط، تيك توك 3:4 بـ«1/n» */
+function Photos({ post, channel }: { post: SocialPost; channel: Channel }) {
+  const photos = post.photos.slice(0, MAX_PHOTOS[channel])
+  if (photos.length === 0) return <div className="aspect-[4/3] bg-surface-2" />
+  const src = (p: (typeof photos)[number]) => `/api/files/${p.kind}/${p.id}`
+  if (channel === 'facebook') {
+    const four = photos.slice(0, 4)
+    return (
+      <div className={`grid gap-0.5 bg-line ${four.length > 1 ? 'grid-cols-2' : ''}`}>
+        {four.map((p, i) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={p.id} {...fileImage(src(p), 'card')} alt="" loading="lazy" className={`w-full object-cover ${four.length === 3 && i === 0 ? 'col-span-2 aspect-[2/1]' : 'aspect-square'}`} />
+        ))}
+      </div>
+    )
+  }
+  return (
+    <div className="relative">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img {...fileImage(src(photos[0]), 'card')} alt="" loading="lazy" className={`w-full object-cover ${channel === 'instagram' ? 'aspect-square' : 'aspect-[4/5]'}`} />
+      {photos.length > 1 &&
+        (channel === 'instagram' ? (
+          <span className="absolute inset-x-0 bottom-2 flex justify-center gap-1">
+            {photos.map((p, i) => (
+              <span key={p.id} className={`size-1.5 rounded-full ${i === 0 ? 'bg-white' : 'bg-white/50'}`} />
+            ))}
+          </span>
+        ) : (
+          <span className="num absolute end-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white">1/{photos.length}</span>
+        ))}
+    </div>
+  )
+}

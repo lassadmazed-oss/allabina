@@ -1,0 +1,168 @@
+'use server'
+
+import { redirect } from 'next/navigation'
+import { audit } from '@/lib/audit'
+import { requireStaff } from '@/lib/auth'
+import { siteUrl } from '@/lib/emails'
+import { isUuid, str, withFlash } from '@/lib/form'
+import { toLocale, type Locale } from '@/lib/i18n'
+import { revalidatePath } from '@/lib/revalidate'
+import { bodyOk, generateBody, isChannel, isTab, parseSchedule, postUrlOk, statusFromResults, type Channel, type ResultStatus, type Tab } from '@/lib/social'
+import { publishPost } from '@/lib/social-publish'
+import { getSocialPost } from '@/lib/social-queries'
+import { sb } from '@/lib/supabase'
+
+/**
+ * المنشورات (30/11/2026، «وانا نبرو فيها ولا نصلح فيها ولا نزيدها ولا نمنجلها»): مسؤول النشر (media.publish)
+ * يصلّح النصّ لكلّ شبكة، يختار الشبكات، يصادق وينشر توّا ولّا يبرمج، يرفض، يكمّل بيدو شبكة ناقصة (تيك توك)،
+ * ولّا يعاود اللي فشلت.
+ */
+
+const page = (locale: Locale, tab: Tab, id?: string): string => `/${locale}/admin/publications?tab=${tab}${id ? `#p-${id}` : ''}`
+const tabOf = (form: FormData, fallback: Tab): Tab => {
+  const t = str(form, 'tab')
+  return isTab(t) ? t : fallback
+}
+
+async function postOf(form: FormData, locale: Locale, tab: Tab) {
+  const id = str(form, 'post_id')
+  if (!isUuid(id)) redirect(withFlash(page(locale, tab), 'err', 'not_found'))
+  const post = await getSocialPost(id)
+  if (!post || !post.source) redirect(withFlash(page(locale, tab), 'err', 'not_found'))
+  return post
+}
+
+function touch(locale: Locale): void {
+  revalidatePath(`/${locale}/admin/publications`)
+  revalidatePath(`/${locale}/admin`, 'layout')
+}
+
+/** «سجّل النصّ» لشبكة وحدة. نفس النصّ المولَّد ← يرجع «مولَّد» (يتبدّل وحدو كي تتبدّل القصّة) */
+export async function saveSocialTextAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'media.publish')
+  const tab = tabOf(form, 'review')
+  const post = await postOf(form, locale, tab)
+  const channel = str(form, 'channel')
+  if (!isChannel(channel)) redirect(withFlash(page(locale, tab, post.id), 'err', 'generic'))
+  if (!['pending', 'scheduled', 'partial'].includes(post.status)) redirect(withFlash(page(locale, tab, post.id), 'err', 'social_locked'))
+  const text = String(form.get('body') ?? '').replace(/\r\n/g, '\n').trim()
+  if (!bodyOk(text)) redirect(withFlash(page(locale, tab, post.id), 'err', 'social_text'))
+  const generated = generateBody(post.source!, channel, post.ref, siteUrl())
+  const { error } = await sb()
+    .from('social_posts')
+    .update({ [`body_${channel}`]: text === generated ? null : text, edited_by: actor.userId, edited_at: new Date().toISOString() })
+    .eq('id', post.id)
+  if (error) redirect(withFlash(page(locale, tab, post.id), 'err', 'generic'))
+  await audit(actor, 'social.edit', 'social_posts', post.id, { after: { channel } })
+  touch(locale)
+  redirect(withFlash(page(locale, tab, post.id), 'ok', 'social_text_saved'))
+}
+
+/** «صادق وانشر»: الشبكات المختارة، وتوّا ولّا في الوقت المبرمج */
+export async function approveSocialAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'media.publish')
+  const post = await postOf(form, locale, 'review')
+  if (post.status !== 'pending') redirect(withFlash(page(locale, 'review', post.id), 'err', 'social_locked'))
+  const channels = [...new Set(form.getAll('channels').map(String))].filter(isChannel)
+  if (channels.length === 0) redirect(withFlash(page(locale, 'review', post.id), 'err', 'social_channels'))
+  const when = parseSchedule(str(form, 'scheduled_for'))
+  if (!when.ok) redirect(withFlash(page(locale, 'review', post.id), 'err', 'social_schedule'))
+  const at = when.at
+  const now = new Date().toISOString()
+  const { data: updated, error } = await sb()
+    .from('social_posts')
+    .update({ status: 'scheduled', channels, scheduled_for: at ? at.toISOString() : now, decided_by: actor.userId, decided_at: now, refuse_reason: null })
+    .eq('id', post.id)
+    .eq('status', 'pending')
+    .select('id')
+    .maybeSingle()
+  if (error || !updated) redirect(withFlash(page(locale, 'review', post.id), 'err', 'social_locked'))
+  await audit(actor, 'social.approve', 'social_posts', post.id, { after: { channels, scheduled_for: at?.toISOString() ?? null } })
+  if (at) {
+    touch(locale)
+    redirect(withFlash(page(locale, 'queue', post.id), 'ok', 'social_scheduled'))
+  }
+  const status = await publishPost(post.id, actor.userId)
+  touch(locale)
+  if (status === 'published') redirect(withFlash(page(locale, 'published', post.id), 'ok', 'social_published'))
+  redirect(withFlash(page(locale, 'queue', post.id), 'ok', 'social_partial'))
+}
+
+/** «ارفض» (بسبب اختياري) */
+export async function refuseSocialAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'media.publish')
+  const post = await postOf(form, locale, 'review')
+  const reason = str(form, 'reason').slice(0, 300) || null
+  const { data: updated } = await sb()
+    .from('social_posts')
+    .update({ status: 'refused', refuse_reason: reason, decided_by: actor.userId, decided_at: new Date().toISOString(), scheduled_for: null })
+    .eq('id', post.id)
+    .in('status', ['pending', 'scheduled'])
+    .select('id')
+    .maybeSingle()
+  if (!updated) redirect(withFlash(page(locale, 'review', post.id), 'err', 'social_locked'))
+  await audit(actor, 'social.refuse', 'social_posts', post.id, { after: { reason } })
+  touch(locale)
+  redirect(withFlash(page(locale, 'review'), 'ok', 'social_refused'))
+}
+
+/** «رجّعها للمصادقة»: من المرفوضة، ولّا مبرمج نحبّو نبدّلو قبل وقتو */
+export async function reopenSocialAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'media.publish')
+  const tab = tabOf(form, 'refused')
+  const post = await postOf(form, locale, tab)
+  const { data: updated } = await sb()
+    .from('social_posts')
+    .update({ status: 'pending', scheduled_for: null, refuse_reason: null, decided_by: null, decided_at: null })
+    .eq('id', post.id)
+    .in('status', ['refused', 'scheduled'])
+    .select('id')
+    .maybeSingle()
+  if (!updated) redirect(withFlash(page(locale, tab, post.id), 'err', 'social_locked'))
+  await audit(actor, 'social.reopen', 'social_posts', post.id)
+  touch(locale)
+  redirect(withFlash(page(locale, 'review', post.id), 'ok', 'social_reopened'))
+}
+
+/** «عاود»: الشبكات اللي فشلت (ولّا اللي تستنّى الربط بعد ما تربط) */
+export async function retrySocialAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'media.publish')
+  const post = await postOf(form, locale, 'queue')
+  if (post.status !== 'partial') redirect(withFlash(page(locale, 'queue', post.id), 'err', 'social_locked'))
+  const status = await publishPost(post.id, actor.userId)
+  await audit(actor, 'social.retry', 'social_posts', post.id, { after: { status } })
+  touch(locale)
+  if (status === 'published') redirect(withFlash(page(locale, 'published', post.id), 'ok', 'social_published'))
+  redirect(withFlash(page(locale, 'queue', post.id), 'ok', 'social_partial'))
+}
+
+/** «نشرتها بيدي»: رابط المنشور على الشبكة (تيك توك، ولّا شبكة ما تربطتش) */
+export async function markSocialDoneAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'media.publish')
+  const post = await postOf(form, locale, 'queue')
+  const channel = str(form, 'channel')
+  const url = str(form, 'url')
+  if (!isChannel(channel) || !post.channels.includes(channel)) redirect(withFlash(page(locale, 'queue', post.id), 'err', 'generic'))
+  if (!postUrlOk(channel, url) || url.length > 500) redirect(withFlash(page(locale, 'queue', post.id), 'err', 'social_url'))
+  if (!['partial', 'published'].includes(post.status)) redirect(withFlash(page(locale, 'queue', post.id), 'err', 'social_locked'))
+  const { error } = await sb()
+    .from('social_post_results')
+    .upsert(
+      { post_id: post.id, channel, status: 'done', manual_reason: null, url, error: null, done_by: actor.userId, done_at: new Date().toISOString() },
+      { onConflict: 'post_id,channel' },
+    )
+  if (error) redirect(withFlash(page(locale, 'queue', post.id), 'err', 'generic'))
+  const { data: rows } = await sb().from('social_post_results').select('channel, status').eq('post_id', post.id)
+  const chosen = ((rows ?? []) as { channel: Channel; status: ResultStatus }[]).filter((r) => post.channels.includes(r.channel))
+  const status = statusFromResults(chosen)
+  await sb().from('social_posts').update({ status }).eq('id', post.id)
+  await audit(actor, 'social.manual_done', 'social_posts', post.id, { after: { channel, url } })
+  touch(locale)
+  redirect(withFlash(page(locale, status === 'published' ? 'published' : 'queue', post.id), 'ok', 'social_link_saved'))
+}

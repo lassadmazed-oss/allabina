@@ -458,6 +458,13 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       publishInstagramAction: "requireStaff(locale, 'media.publish')",
       finishInstagramAction: "requireStaff(locale, 'media.publish')",
       disconnectMetaAction: "requireStaff(locale, 'media.publish')",
+      // المنشورات (30/11/2026): مسؤول النشر والمونتاج
+      saveSocialTextAction: "requireStaff(locale, 'media.publish')",
+      approveSocialAction: "requireStaff(locale, 'media.publish')",
+      refuseSocialAction: "requireStaff(locale, 'media.publish')",
+      reopenSocialAction: "requireStaff(locale, 'media.publish')",
+      retrySocialAction: "requireStaff(locale, 'media.publish')",
+      markSocialDoneAction: "requireStaff(locale, 'media.publish')",
     }
     const seen: string[] = []
     for (const f of files.filter((p) => p.replace(/\\/g, '/').startsWith('lib/actions/'))) {

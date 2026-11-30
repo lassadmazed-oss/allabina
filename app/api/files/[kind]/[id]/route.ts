@@ -79,17 +79,22 @@ async function bigFile(kind: 'citizen' | 'project', path: string, mime: string, 
  */
 export async function GET(request: Request, context: { params: Promise<{ kind: string; id: string }> }) {
   const response = await serve(context)
-  const width = Number(new URL(request.url).searchParams.get('w'))
+  const search = new URL(request.url).searchParams
+  const width = Number(search.get('w'))
+  // ?f=jpg (المنشورات، 30/11/2026): إنستغرام يجيب الصورة من الرابط ويقبل JPEG برك
+  const jpg = search.get('f') === 'jpg'
   const type = response.headers.get('Content-Type') ?? ''
   if (!isImageWidth(width) || response.status !== 200 || !/^image\/(jpeg|png|webp)$/.test(type)) return response
   const original = Buffer.from(await response.arrayBuffer())
   try {
     const { default: sharp } = await import('sharp')
-    const small = await sharp(original).rotate().resize({ width, withoutEnlargement: true }).webp({ quality: 72 }).toBuffer()
+    const resized = sharp(original).rotate().resize({ width, withoutEnlargement: true })
+    const small = jpg ? await resized.flatten({ background: '#ffffff' }).jpeg({ quality: 86, mozjpeg: true }).toBuffer() : await resized.webp({ quality: 72 }).toBuffer()
+    const ext = jpg ? 'jpg' : 'webp'
     const headers = new Headers(response.headers)
-    headers.set('Content-Type', 'image/webp')
+    headers.set('Content-Type', jpg ? 'image/jpeg' : 'image/webp')
     headers.set('Content-Length', String(small.length))
-    headers.set('Content-Disposition', (headers.get('Content-Disposition') ?? '').replace(/\.(jpe?g|png|webp)"$/, `-${width}.webp"`))
+    headers.set('Content-Disposition', (headers.get('Content-Disposition') ?? '').replace(/\.(jpe?g|png|webp)"$/, `-${width}.${ext}"`))
     return new Response(new Uint8Array(small), { headers })
   } catch {
     return new Response(new Uint8Array(original), { headers: response.headers })

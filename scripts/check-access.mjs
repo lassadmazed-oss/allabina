@@ -99,6 +99,8 @@ const PAGES = [
   ['/ar/admin/prix', { ...only('direction', 'admin', 'technique', 'achats', 'finance', 'ingenieur'), fournisseur: 'forbidden', anonyme: 'login' }],
   ['/ar/admin/fournisseurs', { ...ALL_STAFF, fournisseur: 'forbidden', anonyme: 'login' }],
   ['/ar/admin/projets', { ...ALL_STAFF, fournisseur: 'forbidden', anonyme: 'login' }],
+  // المنشورات (30/11/2026): لمسؤول النشر والمونتاج (media.publish = المدير العامّ والإدارة) برك
+  ['/ar/admin/publications', { ...only('direction', 'admin'), ...field('forbidden'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
   ['/ar/admin/projets/nouveau', { ...only('direction', 'admin', 'technique'), fournisseur: 'forbidden', anonyme: 'login' }],
   ['/ar/admin/lots', { ...ALL_STAFF, fournisseur: 'forbidden', anonyme: 'login' }],
   ['/ar/admin/devis', { ...only('direction', 'admin', 'technique', 'achats', 'finance', 'ingenieur'), fournisseur: 'forbidden', anonyme: 'login' }],

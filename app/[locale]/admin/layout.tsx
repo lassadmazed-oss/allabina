@@ -10,6 +10,9 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { countPendingEstimates, countPendingNeeds, countPendingPrices, countPendingRequests, countPendingResets, countPendingTransports } from '@/lib/queries'
 import { countModelProposals } from '@/lib/model-queries'
 import { countToSort } from '@/lib/montage-queries'
+import { countSocialToDo } from '@/lib/social-queries'
+import { runDueSocialPosts } from '@/lib/social-publish'
+import { after } from 'next/server'
 import { countReportsToValidate } from '@/lib/site-queries'
 import { getBell } from '@/lib/notification-queries'
 import { countByStage } from '@/lib/pipeline-queries'
@@ -50,6 +53,7 @@ export default async function AdminLayout({
     pros,
     pricesPending,
     toSort,
+    socialToDo,
     { data: roleRows },
     bell,
     { data: prefs },
@@ -69,6 +73,8 @@ export default async function AdminLayout({
     when(has('prices.read') && has('prices.validate'), () => countPendingPrices(), 0),
     // المونتاج والنشر (25/11/2026): اللي يستنّى الفرز، لمسؤول النشر وحدو
     when(has('media.publish'), () => countToSort(), 0),
+    // المنشورات (30/11/2026): اللي يستنّى المصادقة + اللي تستنّى يد
+    when(has('media.publish'), () => countSocialToDo(), 0),
     staffRoles.length
       ? sb().from('roles').select('name_ar, name_fr, sort').in('code', staffRoles).order('sort')
       : Promise.resolve({ data: [] as { name_ar: string; name_fr: string; sort: number }[] }),
@@ -85,6 +91,10 @@ export default async function AdminLayout({
   const g = t.nav.groups
   const fieldOnly = has('sites.work') && !has('catalog.read')
   const items: NavItem[] = fieldOnly || session.mustChangePassword ? [] : [{ href: base, label: t.nav.dashboard, icon: 'grid', short: t.app.short.dashboard }]
+  // المنشورات (30/11/2026، «تبدا عندي انا الايكون هذاك نتاع بابليكاسيون»): فوق، بعد اللوحة — العلامة = اللي يستنّى
+  // المصادقة + اللي تستنّى يد. والمبرمج اللي جا وقتو يتنشر بعد ما الصفحة توصل (after)، مهما كان شكون حلّ الإدارة
+  if (has('media.publish')) items.push({ href: `${base}/publications`, label: t.nav.publications, badge: socialToDo || undefined, icon: 'megaphone' })
+  if (!session.mustChangePassword) after(() => runDueSocialPosts().catch((e) => console.error('social due', e)))
   // ملفّ المشروع الواحد (26/11/2026): «في القائمة، اعمل مدخل «المشاريع»» — الباب الأوّل بعد اللوحة، كلّ مشروع ملفّ واحد
   if (has('projects.read')) items.push({ href: `${base}/projets`, label: t.nav.projects, icon: 'building' })
 

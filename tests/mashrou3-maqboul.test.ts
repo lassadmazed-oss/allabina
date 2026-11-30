@@ -21,6 +21,9 @@ describe('حالة المشروع «مقبول»', () => {
     expect(code(TYPE).trim()).toBe("alter type project_status add value if not exists 'accepted' before 'active';")
     const files = readdirSync('supabase/migrations').filter((f) => f.endsWith('.sql')).sort()
     expect(files.indexOf('20270217090000_mashrou3_maqboul_type.sql')).toBe(files.indexOf('20270217091000_mashrou3_maqboul.sql') - 1)
+    // الترحيلات اللي جاو من بعد (المنشورات، 30/11/2026) ما يمسّوش النوع: «مقبول» تتزاد مرّة وحدة
+    const later = files.slice(files.indexOf('20270217091000_mashrou3_maqboul.sql') + 1)
+    for (const f of later) expect(readFileSync(`supabase/migrations/${f}`, 'utf8'), f).not.toMatch(/alter type project_status/)
   })
 
   it('القبول يحطّ المشروع «مقبول» كي يكون «قيد الدراسة» برك', () => {

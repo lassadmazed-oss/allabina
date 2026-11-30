@@ -1,5 +1,6 @@
 import { runDailyEmails } from '@/lib/emails'
 import { flushNotificationEmails } from '@/lib/notify-emails'
+import { runDueSocialPosts } from '@/lib/social-publish'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -24,5 +25,7 @@ export async function GET(request: Request): Promise<Response> {
   const result = await runDailyEmails()
   // ما بقي في طابور إيميلات الإشعار (21/11/2026): عادةً يُبعث بعد كلّ عملية، وهذا احتياط
   const notifications = await flushNotificationEmails(200)
-  return Response.json({ ...result, notifications }, { headers: { 'Cache-Control': 'no-store' } })
+  // المنشورات المبرمجة اللي جا وقتها وما حلّ حتّى واحد الإدارة (30/11/2026)
+  const social = await runDueSocialPosts(5).catch(() => 0)
+  return Response.json({ ...result, notifications, social }, { headers: { 'Cache-Control': 'no-store' } })
 }
