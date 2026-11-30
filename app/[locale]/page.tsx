@@ -67,14 +67,15 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const t = getDict(locale)
   const [session, models, stories, architects, methods, banners, modelSettings] = await Promise.all([getSession(), publicModels(), publicStories(3), publicDirectory('architecte', undefined, undefined), publicMethods(), publicBanners(), publicModelSettings()])
   const a = t.accueil
-  // شريط «أفكار للديكور»: خمس صور من الداخل، متنوّعة الغرف (فناء، مطبخ، بيت استحمام، مكتب، غرفة نوم)
+  // شريط «أفكار للديكور»: صور من الداخل، متنوّعة الغرف (فناء، مطبخ، بيت استحمام، مكتب، غرفة نوم). العدد من الإدارة
+  // (30/11/2026، كان خمسة): «نماذج المساكن» ← العدد في الصفحات العمومية؛ صفر = بلا شريط
   const ideas = [...IDEA_SLUGS.map((slug) => models.find((m) => m.slug === slug)), ...models]
     .filter((m, index, list): m is (typeof models)[number] => !!m && list.indexOf(m) === index)
     .flatMap((model) => {
       const image = model.images.find((i) => i.kind === 'interior')
       return image ? [{ model, image }] : []
     })
-    .slice(0, 5)
+    .slice(0, modelSettings.ideas_count)
   // «ابدأ مشروعك» (مسار الحريف، 20/11/2026): كلّ أنواع المشاريع، والحساب وقت «ابعثلنا» لا قبل
   const deposit = `/${locale}/commencer`
   // آخر الصفحة: المهني، الشركة، وفريق اللَّبنة. «المهني اللي يحبّ يخدم يبعث لنا السي في نتاعو»: ليس شريكاً ولا يشري باكاً
@@ -180,7 +181,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </section>
         )}
 
-        {ideas.length >= 3 && (
+        {ideas.length > 0 && ideas.length >= Math.min(3, modelSettings.ideas_count) && (
           <section className="mt-8 bg-brand-deep sm:mt-12">
             <div className="mx-auto max-w-6xl px-4 py-7 sm:py-12">
               <SectionHead dark title={t.models.ideasTitle} lede={t.models.ideasLede} href={`/${locale}/modeles#ideas`} all={t.models.all} seeAll={t.app.seeAll} />

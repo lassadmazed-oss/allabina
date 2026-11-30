@@ -211,15 +211,18 @@ export async function saveModelSettingsAction(form: FormData): Promise<void> {
   }
   const home = count('home_count')
   const latest = count('latest_count')
-  if (home === null || latest === null) redirect(`${withFlash(page, 'err', 'quantity_invalid')}#model-settings`)
+  // تصاور «أفكار للديكور» في الصفحة الأولى (30/11/2026، «خلّي عدد التصاور في الصفحة الأولى يتبدّل من الإدارة»)
+  const ideasRaw = count('ideas_count')
+  const ideas = ideasRaw !== null && ideasRaw <= 40 ? ideasRaw : null
+  if (home === null || latest === null || ideas === null) redirect(`${withFlash(page, 'err', 'quantity_invalid')}#model-settings`)
 
-  const { data: before } = await sb().from('model_settings').select('home_count, latest_count').eq('id', true).maybeSingle()
+  const { data: before } = await sb().from('model_settings').select('home_count, latest_count, ideas_count').eq('id', true).maybeSingle()
   const { error } = await sb()
     .from('model_settings')
-    .upsert({ id: true, home_count: home, latest_count: latest, updated_by: actor.userId, updated_at: new Date().toISOString() })
+    .upsert({ id: true, home_count: home, latest_count: latest, ideas_count: ideas, updated_by: actor.userId, updated_at: new Date().toISOString() })
   if (error) redirect(`${withFlash(page, 'err', 'generic')}#model-settings`)
 
-  await audit(actor, 'model.settings', 'house_model', null, { before, after: { home_count: home, latest_count: latest } })
+  await audit(actor, 'model.settings', 'house_model', null, { before, after: { home_count: home, latest_count: latest, ideas_count: ideas } })
   revalidatePublic(`/${locale}`)
   revalidatePublic(`/${locale}/modeles`)
   redirect(`${withFlash(page, 'ok', 'saved')}#model-settings`)

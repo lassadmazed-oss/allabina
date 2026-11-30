@@ -22,9 +22,9 @@ describe('عدد النماذج من الإدارة', () => {
     expect(SQL).toContain('alter table model_settings enable row level security;')
     const files = readdirSync('supabase/migrations').filter((f) => f.endsWith('.sql')).sort()
     expect(files).toContain('20270305090000_modeles_nombre.sql')
-    // اللي يجيو من بعد ما يمسّوش model_settings
+    // اللي يجيو من بعد ما يمسّوش العددين (عمود جديد في نفس الجدول، كيما ideas_count، مسموح)
     for (const f of files.slice(files.indexOf('20270305090000_modeles_nombre.sql') + 1)) {
-      expect(readFileSync(`supabase/migrations/${f}`, 'utf8'), f).not.toMatch(/model_settings/)
+      expect(readFileSync(`supabase/migrations/${f}`, 'utf8'), f).not.toMatch(/home_count|latest_count/)
     }
   })
 
