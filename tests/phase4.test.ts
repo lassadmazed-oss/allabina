@@ -207,7 +207,7 @@ describe('المحاكي لا يُري المواطن رقماً قبل النش
     expect(bodyOf(actions, 'publishSimulatorAction')).toContain("stageReady('semi_fini', config.rates)")
     expect(actions).not.toContain("stageReady('fini'")
     // ولا يُمحى الرقم المحفوظ حين لا يرسله النموذج
-    expect(bodyOf(actions, 'saveSimulatorRatesAction')).toContain("str(form, 'rate_fi') === '' ? config.rates.finitions_m2")
+    expect(bodyOf(actions, 'saveSimulatorRatesAction')).toContain("str(form, 'rate_fi') === '' ? config.typedRates.finitions_m2")
   })
 
   /**

@@ -2,7 +2,28 @@ import 'server-only'
 import { cache } from 'react'
 import { pickMethod, type ConstructionMethod } from '@/lib/construction'
 import { getConstructionMethods } from '@/lib/construction-queries'
-import { HOUSING_TYPES, PUBLIC_STAGES, canSimulate, cleanInput, isStage, simulate, stageReady, type HousingType, type SimInput, type SimOption, type SimParams, type SimRates, type SimResult, type Stage } from '@/lib/simulator'
+import { DEVIS_VAT_RATE, baremePrice } from '@/lib/bordereau'
+import { convertTax } from '@/lib/calc'
+import { getLots } from '@/lib/estimates'
+import { getBordereauLibrary } from '@/lib/metre-queries'
+import {
+  HOUSING_TYPES,
+  PARTS,
+  PUBLIC_STAGES,
+  canSimulate,
+  cleanInput,
+  isStage,
+  simulate,
+  stageReady,
+  type HousingType,
+  type Part,
+  type SimInput,
+  type SimOption,
+  type SimParams,
+  type SimRates,
+  type SimResult,
+  type Stage,
+} from '@/lib/simulator'
 import { sb } from '@/lib/supabase'
 
 /** إعدادات المحاكي من القاعدة — نفس القراءة للصفحة العمومية، للحفظ، وللوحة الإدارة */
@@ -12,32 +33,86 @@ export type SimulatorConfig = {
   settings: { published: boolean; tax_mode: 'ht' | 'ttc'; floor_extra_rate: number; margin_rate: number; advance_percent: number }
   /** ثمن السور بالمتر الطولي — صفر: لا ثمن يُعرض (lib/work-kinds.ts) */
   cloture_ml_rate: number
-  /** سعر المتر المربّع لكلّ قسم — شاملٌ الموادّ واليد العاملة */
+  /** سعر المتر المربّع لكلّ قسم — شاملٌ الموادّ واليد العاملة — اللي يحسب بيه المحاكي (من النسب، وإلّا المكتوب) */
   rates: SimRates
+  /** الأسوام المكتوبة في إعدادات المحاكي: تخدم برك لقسم ما عندو حتّى نسبة مسعّرة */
+  typedRates: SimRates
+  /** من أين جا سوم كلّ قسم، وقدّاش من بند مسعّر دخل فيه */
+  source: Record<Part, { from: 'ratios' | 'typed'; items: number }>
   factors: { housing_type: string; factor: number }[]
   options: (SimOption & { id: string; sort: number; is_active: boolean })[]
 }
 
+type RatioRates = { m2: Record<Part, number>; fixed: Record<Part, number>; items: Record<Part, number> }
+
+/**
+ * أسوام المحاكي من نفس حساب «اعمل ديفي تقديري» (30/11/2026، سيف: «صلّح الأربعة الكلّ» — ديمو دوبلكس 70/70: المحاكي
+ * قال 990 للمتر والديفي التقديري 761، «الحريف يشوف رقم ويجيه رقم آخر»): نسبة كلّ بند من الدار المرجع 120 م²
+ * (estimate_ratios) × سوم البارام (baremePrice: الكلفة + هامش الشركة، lib/bordereau.ts)، مجموعين بقسم اللوط
+ * (work_categories.stage_part). البند «مرّة للمشروع» (fixed) يولّي مبلغ ثابت، كيما في الديفي. بند بلا سوم ما يدخلش.
+ * الأرقام دون أداء، كيما سوم البيع في الديفي.
+ */
+async function ratioRates(): Promise<RatioRates> {
+  const [library, lots, { data }] = await Promise.all([getBordereauLibrary(), getLots(), sb().from('estimate_ratios').select('work_item_id, per_m2, fixed')])
+  const byId = new Map(library.items.map((w) => [w.id, w]))
+  const partOf = new Map(lots.map((l) => [l.id, l.stage_part as string | null]))
+  const zero = (): Record<Part, number> => ({ gros_oeuvre: 0, second_oeuvre: 0, finitions: 0 })
+  const m2 = zero()
+  const fixed = zero()
+  const items = zero()
+  for (const r of (data ?? []) as { work_item_id: string; per_m2: number | string | null; fixed: number | string | null }[]) {
+    const w = byId.get(r.work_item_id)
+    const part = w ? partOf.get(w.work_category_id) : null
+    if (!w || !part || !(PARTS as readonly string[]).includes(part)) continue
+    const price = baremePrice(w, library.margin_rate)
+    if (price === null) continue
+    const p = part as Part
+    // نفس ratioQuantity: الثابت يغلب النسبة
+    if (r.fixed !== null) fixed[p] += Math.round(Number(r.fixed) * price * 1000)
+    else if (r.per_m2 !== null) m2[p] += Math.round(Number(r.per_m2) * price * 1000)
+    else continue
+    items[p]++
+  }
+  const dinars = (x: Record<Part, number>): Record<Part, number> => ({ gros_oeuvre: x.gros_oeuvre / 1000, second_oeuvre: x.second_oeuvre / 1000, finitions: x.finitions / 1000 })
+  return { m2: dinars(m2), fixed: dinars(fixed), items }
+}
+
 export const getSimulatorConfig = cache(async (): Promise<SimulatorConfig> => {
-  const [{ data: settings }, { data: factors }, { data: options }] = await Promise.all([
+  const [{ data: settings }, { data: factors }, { data: options }, ratios] = await Promise.all([
     sb().from('simulator_settings').select('published, tax_mode, floor_extra_rate, margin_rate, advance_percent, gros_oeuvre_m2, second_oeuvre_m2, finitions_m2, cloture_ml_rate').maybeSingle(),
     sb().from('simulator_type_factors').select('housing_type, factor'),
     sb().from('simulator_options').select('id, code, name_ar, name_fr, input, mode, bucket, amount, included, max_count, sort, is_active').order('sort'),
+    ratioRates(),
   ])
+  const typedRates: SimRates = {
+    gros_oeuvre_m2: Number(settings?.gros_oeuvre_m2 ?? 0),
+    second_oeuvre_m2: Number(settings?.second_oeuvre_m2 ?? 0),
+    finitions_m2: Number(settings?.finitions_m2 ?? 0),
+  }
+  const taxMode: 'ht' | 'ttc' = settings?.tax_mode === 'ttc' ? 'ttc' : 'ht'
+  // محاكي بالأداء: نفس سوم البيع بنسبة أداء الديفي
+  const toMode = (amount: number): number => (taxMode === 'ttc' ? convertTax(amount, 'HT', 'TTC', DEVIS_VAT_RATE) : Math.round(amount * 1000) / 1000)
+  const source = {} as SimulatorConfig['source']
+  const rates: SimRates = { ...typedRates, fixed: {} }
+  for (const part of PARTS) {
+    const fromRatios = ratios.items[part] > 0 && ratios.m2[part] > 0
+    source[part] = { from: fromRatios ? 'ratios' : 'typed', items: ratios.items[part] }
+    if (!fromRatios) continue
+    rates[`${part}_m2`] = toMode(ratios.m2[part])
+    if (ratios.fixed[part] > 0) (rates.fixed as Record<Part, number>)[part] = toMode(ratios.fixed[part])
+  }
   return {
     settings: {
       published: !!settings?.published,
-      tax_mode: settings?.tax_mode === 'ttc' ? 'ttc' : 'ht',
+      tax_mode: taxMode,
       floor_extra_rate: Number(settings?.floor_extra_rate ?? 0),
       margin_rate: Number(settings?.margin_rate ?? 0),
       advance_percent: Number(settings?.advance_percent ?? 30),
     },
     cloture_ml_rate: Number(settings?.cloture_ml_rate ?? 0),
-    rates: {
-      gros_oeuvre_m2: Number(settings?.gros_oeuvre_m2 ?? 0),
-      second_oeuvre_m2: Number(settings?.second_oeuvre_m2 ?? 0),
-      finitions_m2: Number(settings?.finitions_m2 ?? 0),
-    },
+    rates,
+    typedRates,
+    source,
     factors: ((factors ?? []) as SimulatorConfig['factors']).map((f) => ({ ...f, factor: Number(f.factor) })),
     options: ((options ?? []) as SimulatorConfig['options']).map((o) => ({ ...o, amount: Number(o.amount) })),
   }

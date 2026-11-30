@@ -409,7 +409,8 @@ async function createDevisFromMetre(
       ...priced,
       ...sale,
       price_note: l.sale_rate !== null ? t.priceStatus.fromBordereau : w ? t.priceStatus.fromLibrary : null,
-      note: l.detail,
+      // «كيف تحسبت» (detail) تقعد في الميتري للفريق: ملاحظة السطر تبان للحريف في العرض (30/11/2026، ديمو دوبلكس:
+      // «من ملفّك: GO-15 …» و«تقدير: 0,395 للمتر × 140 م²» طلعو تحت البنود عند الحريف)
       sort: (i + 1) * 10,
     }
   })

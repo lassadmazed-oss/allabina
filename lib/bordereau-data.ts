@@ -7,6 +7,7 @@ import {
   type PickInput,
   type PickOverride,
   type PickRow,
+  DEVIS_VAT_RATE,
   bordereauRows,
   bordereauTotals,
   pickRows,
@@ -18,8 +19,7 @@ import { getBordereauLibrary } from '@/lib/metre-queries'
 import { cleanScope, inScope } from '@/lib/price-status'
 import { sb } from '@/lib/supabase'
 
-/** نسبة الأداء اللي يتعمل بيها كلّ ديفي جديد (estimate_versions.vat_rate، الافتراضي في القاعدة) */
-export const DEVIS_VAT_RATE = 19
+export { DEVIS_VAT_RATE }
 
 export type BordereauData = {
   margin_rate: number

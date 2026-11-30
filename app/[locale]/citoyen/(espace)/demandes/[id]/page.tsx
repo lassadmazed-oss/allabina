@@ -253,7 +253,10 @@ export default async function MyRequestPage({
       <Card title={t.space.steps}>
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <HousingStatusPill status={status} t={t} />
-          <p className="text-sm text-ink-soft">{(t.space.statusHelp as Record<string, string>)[status] ?? ''}</p>
+          <p className="text-sm text-ink-soft">
+            {/* قبل العرض (30/11/2026): المطلب «مقبول» وحدو، والجملة تقول العقد — موش «نحضّرلك عرض الأشغال» */}
+            {status === 'accepted_conditional' && latest?.status === 'accepted' ? t.clientOffer.acceptedNote : ((t.space.statusHelp as Record<string, string>)[status] ?? '')}
+          </p>
         </div>
 
         <ol className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6">

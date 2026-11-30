@@ -45,6 +45,8 @@ export default async function SimulatorSettingsPage({
   const complete = stageReady('semi_fini', rates)
   // سعر المتر إلى كلّ مرحلة: مجموع أقسامها
   const upTo = (stage: Stage): number => Math.round(STAGE_PARTS[stage].reduce((sum, part) => sum + rates[`${part}_m2`], 0) * 1000) / 1000
+  // ومرّة للمشروع (بنود «ثابتة» في النسب): تتزاد على المساحة × سوم المتر
+  const fixedUpTo = (stage: Stage): number => Math.round(STAGE_PARTS[stage].reduce((sum, part) => sum + (rates.fixed?.[part] ?? 0), 0) * 1000) / 1000
 
   const buckets: Record<string, string> = {
     gros_oeuvre: t.sim.grosOeuvre,
@@ -87,6 +89,15 @@ export default async function SimulatorSettingsPage({
         <input type="hidden" name="locale" value={locale} />
 
         <Card title={t.sim.ratesTitle} hint={t.sim.ratesHint}>
+          {/* «صلّح الأربعة الكلّ» (30/11/2026): المحاكي ياخو نفس نسب وأسوام الديفي التقديري — المكتوب هنا احتياطي */}
+          <div id="sim-rates-source" className="mb-4">
+            <Banner tone="info">
+              {t.sim.ratesFromRatios}{' '}
+              <Link href={`/${locale}/admin/postes/nisab`} className="font-semibold underline underline-offset-4">
+                {t.sim.ratesLink}
+              </Link>
+            </Banner>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             {(
               [
@@ -94,9 +105,37 @@ export default async function SimulatorSettingsPage({
                 ['so', 'second_oeuvre'],
               ] as const
             ).map(([prefix, part]) => (
-              <Field key={part} label={buckets[part]}>
-                <input id={"rate-" + prefix} name={"rate_" + prefix} inputMode="decimal" dir="ltr" defaultValue={decimal(rates[(part + '_m2') as keyof typeof rates])} className="ui-input" />
-              </Field>
+              <div key={part} id={`rate-source-${prefix}`} className="min-w-0">
+                <p className="text-xs font-semibold text-muted">
+                  {buckets[part]} · {t.sim.rateUsed}
+                </p>
+                <p className="num display text-lg font-extrabold text-brand">
+                  {formatMoney(rates[`${part}_m2`], locale)} {t.estimates.perSquareMeter}
+                </p>
+                <AmountWords amount={rates[`${part}_m2`]} locale={locale} />
+                {(rates.fixed?.[part] ?? 0) > 0 && (
+                  <>
+                    <p className="mt-1 text-xs text-ink-soft">
+                      {t.sim.rateFixed} <span className="num font-semibold">{formatMoney(rates.fixed?.[part] ?? 0, locale)}</span>
+                    </p>
+                    <AmountWords amount={rates.fixed?.[part] ?? 0} locale={locale} />
+                  </>
+                )}
+                <p className="mt-1 text-xs text-muted">
+                  {config.source[part].from === 'ratios' ? (
+                    <>
+                      {t.sim.rateFromRatios} <span className="num">{config.source[part].items}</span>
+                    </>
+                  ) : (
+                    t.sim.rateFromTyped
+                  )}
+                </p>
+                <div className="mt-2">
+                  <Field label={buckets[part]} hint={t.sim.rateTypedHint}>
+                    <input id={"rate-" + prefix} name={"rate_" + prefix} inputMode="decimal" dir="ltr" defaultValue={decimal(config.typedRates[(part + '_m2') as 'gros_oeuvre_m2' | 'second_oeuvre_m2'])} className="ui-input" />
+                  </Field>
+                </div>
+              </div>
             ))}
           </div>
           {/* ما يراه المواطن: سعر المتر إلى كلّ مرحلة (المحفوظ، لا ما يُكتب الآن) */}
@@ -109,6 +148,12 @@ export default async function SimulatorSettingsPage({
                 <dd className="basis-full text-end">
                   <AmountWords amount={upTo(stage)} locale={locale} />
                 </dd>
+                {fixedUpTo(stage) > 0 && (
+                  <dd className="text-xs text-ink-soft">
+                    {t.sim.rateFixed} <span className="num font-semibold">{formatMoney(fixedUpTo(stage), locale)}</span>
+                    <AmountWords amount={fixedUpTo(stage)} locale={locale} />
+                  </dd>
+                )}
               </div>
             ))}
           </dl>

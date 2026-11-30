@@ -63,8 +63,11 @@ export type SimOption = {
   max_count: number
 }
 
-/** سعر المتر المربّع لكلّ قسم — شاملٌ الموادّ واليد العاملة */
-export type SimRates = { gros_oeuvre_m2: number; second_oeuvre_m2: number; finitions_m2: number }
+/**
+ * سعر المتر المربّع لكلّ قسم — شاملٌ الموادّ واليد العاملة. `fixed`: مبلغ مرّة وحدة للمشروع في القسم (بنود «مرّة
+ * للمشروع» في نسب الدار المرجع، كيما تحضير الحضيرة) — يتزاد كيما هو، بلا مساحة ولا معامل نوع.
+ */
+export type SimRates = { gros_oeuvre_m2: number; second_oeuvre_m2: number; finitions_m2: number; fixed?: Partial<Record<Part, number>> }
 
 export type SimParams = {
   rates: SimRates
@@ -140,11 +143,13 @@ export function simulate(input: SimInput, params: SimParams): SimResult {
   const base = (rate: number): number => Math.round((areaC * m(rate) * Math.round(params.typeFactor * 1000)) / 100000)
 
   const structure = base(params.rates.gros_oeuvre_m2)
+  // مرّة وحدة للمشروع (نفس الديفي التقديري: البند «الثابت» ما يتضربش في المساحة)
+  const fixed = (part: Part): number => m(params.rates.fixed?.[part] ?? 0)
   const partBase: Record<Part, number> = {
     // كلّ طابق فوق الأرضي يزيد الأشغال الكبرى بالنسبة المعلَنة
-    gros_oeuvre: structure + pct(structure, params.floorExtraRate * (input.floors - 1)),
-    second_oeuvre: base(params.rates.second_oeuvre_m2),
-    finitions: base(params.rates.finitions_m2),
+    gros_oeuvre: structure + pct(structure, params.floorExtraRate * (input.floors - 1)) + fixed('gros_oeuvre'),
+    second_oeuvre: base(params.rates.second_oeuvre_m2) + fixed('second_oeuvre'),
+    finitions: base(params.rates.finitions_m2) + fixed('finitions'),
   }
   // طريقة البناء: «لي غروزوفر بالنسبة للبلوك أقلّ من البناء العادي» بالنسبة المعلَنة — عليها وحدها
   const methodRate = Math.min(Math.max(params.methodDiscountRate ?? 0, 0), 100)

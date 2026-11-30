@@ -99,7 +99,7 @@ export async function saveSimulatorRatesAction(form: FormData): Promise<void> {
   // الحريف): النموذج لا يرسله، فيبقى المحفوظ كما هو — لا يُمحى رقم سبق أن كُتب
   const go = number(form, 'rate_go', MAX_M2)
   const so = number(form, 'rate_so', MAX_M2)
-  const fi = str(form, 'rate_fi') === '' ? config.rates.finitions_m2 : number(form, 'rate_fi', MAX_M2)
+  const fi = str(form, 'rate_fi') === '' ? config.typedRates.finitions_m2 : number(form, 'rate_fi', MAX_M2)
   if (go === null || so === null || fi === null) redirect(withFlash(page, 'err', 'amount_invalid'))
   // السور بالمتر الطولي: صفر = لا ثمن يُعرض
   const cloture = number(form, 'rate_cloture', MAX_M2)
@@ -123,7 +123,7 @@ export async function saveSimulatorRatesAction(form: FormData): Promise<void> {
   if (results.some((r) => r.error)) redirect(withFlash(page, 'err', 'generic'))
 
   await audit(actor, 'simulator.update', 'simulator', null, {
-    before: { settings: config.settings, rates: config.rates, cloture_ml_rate: config.cloture_ml_rate, factors: config.factors },
+    before: { settings: config.settings, rates: config.typedRates, cloture_ml_rate: config.cloture_ml_rate, factors: config.factors },
     after: { settings: { floor_extra_rate: floorExtra, margin_rate: margin, tax_mode: taxMode, advance_percent: advance }, rates, cloture_ml_rate: cloture, factors },
   })
   revalidatePublic(page)

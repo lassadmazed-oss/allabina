@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { BrandLogo } from '@/components/Brand'
 import { TotalsTable } from '@/components/EstimateParts'
 import { convertTax, itemSaleTotals, lineAmount, lineMarginRate, orderedQuantity, saleUnit, supplyAmount, versionTotals, type TaxMode } from '@/lib/calc'
@@ -5,6 +6,8 @@ import type { LoadedVersion } from '@/lib/estimates'
 import { formatDate, formatMoney, formatNumber, formatQuantity, ltr } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import type { Unit } from '@/lib/queries'
+
+type Item = LoadedVersion['items'][number]
 
 const cell = 'border-b border-line px-2 py-1.5 align-top text-sm'
 const head = 'border-b-2 border-brand/30 px-2 py-1.5 text-start text-xs font-semibold text-muted'
@@ -92,6 +95,78 @@ export default function EstimateDocument({
     </>
   )
 
+  const sellRate = (price: number | null) => saleUnit(price, version.margin_rate)
+  // بوردرو (سيف، 28/11/2026: «الدوفي هو اعتباره بوردرو … كلّ حاجة قدّاش من مترو»): البند البسيط
+  // — كمّية شغل بسوم اليد و/ولّا سوم السلعة، بلا موادّ ولا معدّات ولا نقل — سطر واحد: الكمّية،
+  // سوم الوحدة (اليد + السلعة) والمبلغ. البند اللي فيه موادّ (اختيارات الحريف) يقعد مفصّل.
+  const isBordereau = (item: Item) =>
+    item.labor_quantity !== null && item.materials.length === 0 && item.equipment_quantity === null && !(item.transport_cost > 0)
+  // سوم بيع جا من البوردرو (28/11/2026): هو بيدو، بلا هامش فوقو
+  const bordereauUnit = (item: Item) =>
+    item.sale_rate !== null && item.sale_rate !== undefined
+      ? item.sale_rate
+      : Math.round((sellRate(item.labor_rate) + (item.supply_rate !== null && item.supply_rate !== undefined ? sellRate(item.supply_rate) : 0)) * 1000) / 1000
+
+  /*
+    التليفون (30/11/2026، ديمو دوبلكس 70/70: «تسمية البند تتكسّر كلمة في كلّ سطر، وعمود بالأداء يتقصّ»): كلّ بند
+    بطاقة — التسمية فوق، والكمّية والسوم والمبلغ دون أداء وبالأداء تحتها. نفس الأرقام ونفس الحساب متاع الجدول؛
+    الجدول يقعد للشاشة الكبيرة وللطباعة.
+  */
+  const phoneFigures = (quantity: ReactNode | null, unit: number | null, amount: number, bold = false) => (
+    <dl className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 text-xs">
+      {quantity !== null && (
+        <>
+          <dt className="text-muted">{t.estimates.quantity}</dt>
+          <dd className="num text-end">{quantity}</dd>
+        </>
+      )}
+      {unit !== null && (
+        <>
+          <dt className="text-muted">{t.estimates.unitPriceHT}</dt>
+          <dd className="num text-end">{formatMoney(ht(unit), locale)}</dd>
+          <dt className="text-muted">{t.estimates.unitPriceTTC}</dt>
+          <dd className="num text-end">{formatMoney(ttc(unit), locale)}</dd>
+        </>
+      )}
+      <dt className="text-muted">{t.estimates.amountHT}</dt>
+      <dd className={`num text-end${bold ? ' font-bold' : ''}`}>{formatMoney(ht(amount), locale)}</dd>
+      <dt className="text-muted">{t.estimates.amountTTC}</dt>
+      <dd className={`num text-end${bold ? ' font-bold' : ''}`}>{formatMoney(ttc(amount), locale)}</dd>
+    </dl>
+  )
+  /** سطور البند المفصّل في التليفون: نفس سطور الجدول (الموادّ، السلعة، اليد، المعدّات، النقل) */
+  const phoneSubLines = (item: Item): { key: string; label: string; quantity: ReactNode | null; unit: number | null; amount: number }[] => {
+    const parts = itemSaleTotals(item, version)
+    const sold = item.sale_rate !== null && item.sale_rate !== undefined
+    const out: { key: string; label: string; quantity: ReactNode | null; unit: number | null; amount: number }[] = item.materials.map((m) => {
+      const price = saleUnit(m.unit_price, lineMarginRate(m, version))
+      return {
+        key: m.id,
+        label: m.materials ? nameOf(locale, m.materials) : (m.label ?? ''),
+        quantity: `${formatQuantity(orderedQuantity(m.quantity, m.waste_rate))} ${unitName(m.unit_code)}`,
+        unit: price,
+        amount: lineAmount({ ...m, unit_price: price }),
+      }
+    })
+    if (!sold && item.labor_quantity !== null && item.supply_rate !== null) {
+      out.push({ key: 'supply', label: t.estimates.supply, quantity: `${formatQuantity(item.labor_quantity)} ${laborUnit(item.labor_unit)}`, unit: sellRate(item.supply_rate), amount: supplyAmount(item.labor_quantity, sellRate(item.supply_rate)) })
+    }
+    if (item.labor_quantity !== null) {
+      out.push({
+        key: 'labor',
+        label: `${sold ? t.metres.table.saleLine : t.estimates.labor}${!sold && item.labor_categories ? ` — ${nameOf(locale, item.labor_categories)}` : ''}`,
+        quantity: `${formatQuantity(item.labor_quantity)} ${laborUnit(item.labor_unit)}`,
+        unit: sold ? (item.sale_rate as number) : sellRate(item.labor_rate),
+        amount: parts.labor,
+      })
+    }
+    if (!sold && item.equipment_quantity !== null) {
+      out.push({ key: 'equipment', label: `${t.estimates.equipment}${item.equipment_label ? ` — ${item.equipment_label}` : ''}`, quantity: formatQuantity(item.equipment_quantity), unit: sellRate(item.equipment_rate), amount: parts.equipment })
+    }
+    if (!sold && item.transport_cost > 0) out.push({ key: 'transport', label: t.estimates.transport, quantity: null, unit: null, amount: parts.transport })
+    return out
+  }
+
   return (
     <article className="print-doc mx-auto max-w-4xl min-w-0 rounded-xl border border-line bg-white p-4 sm:p-10">
       <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-brand pb-4">
@@ -140,7 +215,47 @@ export default function EstimateDocument({
                 </span>
               </span>
             </h3>
-            <div className="table-wrap">
+            {/* التليفون: بطاقة لكلّ بند (ما تتطبعش) */}
+            <ol data-phone-items="" className="sm:hidden print:hidden">
+              {lotItems.map((item, itemIndex) => {
+                const number = ltr(`${lotIndex + 1}.${itemIndex + 1}`)
+                const total = itemSaleTotals(item, version).total
+                if (isBordereau(item)) {
+                  return (
+                    <li key={item.id} className="border-b border-line py-2">
+                      <p className="text-sm font-semibold">
+                        {number} {item.designation}
+                      </p>
+                      {item.note && <p className="text-xs text-muted">{item.note}</p>}
+                      {item.work_item_id && excludes[item.work_item_id] && (
+                        <p className="text-xs text-muted">
+                          {t.metres.table.excludes} {excludes[item.work_item_id]}
+                        </p>
+                      )}
+                      {phoneFigures(`${formatQuantity(item.labor_quantity ?? 0)} ${laborUnit(item.labor_unit)}`, bordereauUnit(item), total, true)}
+                    </li>
+                  )
+                }
+                return (
+                  <li key={item.id} className="border-b border-line py-2">
+                    <p className="text-sm font-bold">
+                      {number} {item.designation}
+                    </p>
+                    {item.note && <p className="text-xs text-muted">{item.note}</p>}
+                    {phoneFigures(null, null, total, true)}
+                    <ul className="mt-1 border-s-2 border-line ps-3">
+                      {phoneSubLines(item).map((s) => (
+                        <li key={s.key} className="py-1">
+                          <p className="text-xs font-semibold text-ink-soft">{s.label}</p>
+                          {phoneFigures(s.quantity, s.unit, s.amount)}
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                )
+              })}
+            </ol>
+            <div className="table-wrap hidden sm:block print:block">
               <table className="w-full">
                 <thead>
                   <tr>
@@ -154,18 +269,8 @@ export default function EstimateDocument({
                 </thead>
                 {lotItems.map((item, itemIndex) => {
                   const parts = itemSaleTotals(item, version)
-                  const sellRate = (price: number | null) => saleUnit(price, version.margin_rate)
-                  // بوردرو (سيف، 28/11/2026: «الدوفي هو اعتباره بوردرو … كلّ حاجة قدّاش من مترو»): البند البسيط
-                  // — كمّية شغل بسوم اليد و/ولّا سوم السلعة، بلا موادّ ولا معدّات ولا نقل — سطر واحد: الكمّية،
-                  // سوم الوحدة (اليد + السلعة) والمبلغ. البند اللي فيه موادّ (اختيارات الحريف) يقعد مفصّل.
-                  const bordereau =
-                    item.labor_quantity !== null && item.materials.length === 0 && item.equipment_quantity === null && !(item.transport_cost > 0)
-                  if (bordereau) {
-                    // سوم بيع جا من البوردرو (28/11/2026): هو بيدو، بلا هامش فوقو
-                    const unitPrice =
-                      item.sale_rate !== null && item.sale_rate !== undefined
-                        ? item.sale_rate
-                        : Math.round((sellRate(item.labor_rate) + (item.supply_rate !== null && item.supply_rate !== undefined ? sellRate(item.supply_rate) : 0)) * 1000) / 1000
+                  if (isBordereau(item)) {
+                    const unitPrice = bordereauUnit(item)
                     return (
                       <tbody key={item.id} className="avoid-break">
                         <tr data-bordereau="">

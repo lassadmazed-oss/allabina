@@ -94,7 +94,7 @@ export default async function ProjectPage({
 
   const { data: project } = await sb()
     .from('projects')
-    .select('*, project_types(name_ar, name_fr), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), construction_methods(name_ar, name_fr), lead:users!projects_technical_lead_id_fkey(full_name)')
+    .select('*, project_types(name_ar, name_fr), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), construction_methods(name_ar, name_fr), lead:users!projects_technical_lead_id_fkey(full_name), contract_offer:client_offers!projects_contract_offer_id_fkey(ref, amount_ht)')
     .eq('id', id)
     .maybeSingle()
   if (!project) notFound()
@@ -426,6 +426,12 @@ export default async function ProjectPage({
     const contract = canSeeEstimates
       ? contractAmounts({ amount: project!.contract_amount === null ? null : Number(project!.contract_amount), mode: project!.contract_tax_mode as string, vatRate: Number(project!.contract_vat_rate) })
       : null
+    // المبلغ تعمّر وحدو من العرض المقبول (30/11/2026): نقولو من وين جا، ما دام ما تبدّلش باليد
+    const offerOfContract = project!.contract_offer as { ref: string; amount_ht: number | string } | null
+    const fromOffer =
+      offerOfContract && project!.contract_tax_mode === 'HT' && Math.round(Number(project!.contract_amount ?? 0) * 1000) === Math.round(Number(offerOfContract.amount_ht) * 1000)
+        ? offerOfContract.ref
+        : null
     // وثائق البطاقة: ما عُلّق على المشروع نفسه (العقد، ديفي الحريف…)، لا على مطلب شراء أو طلبية أو مصروف.
     // البلانات في خانة «الدراسة والكمّيات».
     const cardDocuments = documents.filter((d) => !d.request_id && !d.order_id && !d.expense_id && d.kind !== 'plan')
@@ -440,6 +446,7 @@ export default async function ProjectPage({
               vatRate={Number(project!.contract_vat_rate)}
               signedOn={project!.contract_signed_on as string | null}
               contractRef={project!.contract_ref as string | null}
+              fromOffer={fromOffer}
               editHref={canManage ? `${here}/modifier` : null}
               locale={locale}
               t={t}

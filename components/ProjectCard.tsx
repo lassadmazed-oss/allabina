@@ -165,6 +165,7 @@ export function ContractCard({
   vatRate,
   signedOn,
   contractRef,
+  fromOffer = null,
   editHref,
   locale,
   t,
@@ -173,6 +174,8 @@ export function ContractCard({
   vatRate: number
   signedOn: string | null
   contractRef: string | null
+  /** مرجع العرض المقبول اللي تعمّر منو المبلغ (30/11/2026) — ما دام المبلغ هو نفسو */
+  fromOffer?: string | null
   /** رابط «عدّل البطاقة» لمن يحقّ له */
   editHref: string | null
   locale: Locale
@@ -188,6 +191,11 @@ export function ContractCard({
             <Amount label={`${t.expenses.colVat} ${formatPercent(vatRate)}`} value={contract.vat} locale={locale} />
             <Amount label={t.expenses.colTtc} value={contract.ttc} locale={locale} strong />
           </div>
+          {fromOffer && (
+            <p id="contract-from-offer" className="mt-3 text-sm text-ink-soft">
+              {p.contractFromOffer} <span className="num font-semibold text-brand">{ltr(fromOffer)}</span>
+            </p>
+          )}
           {(signedOn || contractRef) && (
             <p className="mt-3 text-sm text-muted">
               {signedOn && (

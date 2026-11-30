@@ -60,6 +60,9 @@ export type BordereauTotals = {
   complete: boolean
 }
 
+/** نسبة الأداء اللي يتعمل بيها كلّ ديفي جديد (estimate_versions.vat_rate، الافتراضي في القاعدة) */
+export const DEVIS_VAT_RATE = 19
+
 /** سوم البارام للوحدة: نفس سوم البيع اللي كان الديفي يحسبو من المكتبة */
 export function baremePrice(item: BordereauItem, marginRate: number): number | null {
   const p = libraryPrices(item)

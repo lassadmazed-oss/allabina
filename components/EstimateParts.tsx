@@ -136,11 +136,20 @@ export function TotalsTable({
 
   return (
     <dl>
-      {row(t.estimates.totalMaterials, parts.materials)}
-      {row(t.estimates.totalLabor, parts.labor)}
-      {row(t.estimates.totalEquipment, parts.equipment)}
-      {row(t.estimates.totalTransport, parts.transport)}
-      {row(sale ? t.estimates.subtotal : t.estimates.subtotalCost, parts.total, 'border-t border-line')}
+      {/*
+        للحريف (sale) بلا تقسيم موادّ / يد / معدّات / نقل: سطر بسوم بيع (البوردرو، «حضّر الديفي») يتحسب كلّو في اليد،
+        فالورقة كانت تقول «الموادّ 0 · اليد العاملة 106 513» (30/11/2026، ديمو دوبلكس 70/70). التقسيم الصحيح
+        يقعد للإدارة؛ الحريف يشوف المجموع، ومجموع كلّ لوط في الجدول اللي قبلو.
+      */}
+      {!sale && (
+        <>
+          {row(t.estimates.totalMaterials, parts.materials)}
+          {row(t.estimates.totalLabor, parts.labor)}
+          {row(t.estimates.totalEquipment, parts.equipment)}
+          {row(t.estimates.totalTransport, parts.transport)}
+        </>
+      )}
+      {row(sale ? t.estimates.subtotal : t.estimates.subtotalCost, parts.total, sale ? '' : 'border-t border-line')}
       {(indirectRate > 0 || totals.indirect > 0) && row(`${t.estimates.indirect} (${percent(indirectRate)})`, totals.indirect)}
       {(reserveRate > 0 || totals.reserve > 0) && row(`${t.estimates.reserve} (${percent(reserveRate)})`, totals.reserve)}
       {!sale &&
