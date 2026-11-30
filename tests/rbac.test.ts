@@ -431,6 +431,13 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       addSiteAdvanceAction: "requireStaff(locale, 'expenses.advance')",
       // طلب العهدة (30/11/2026): الطلب والإلغاء من الحضيرة (باب الحضيرة + يسيّرها + في فريقها)، والقرار لمن يعطي العهدة
       requestSiteAdvanceAction: "requireStaff(locale, 'sites.work')",
+      // خدّامة الحضيرة وخلاص السبت (30/11/2026): باب الحضيرة + يكتب الخدّامة (ولّا يصادق للأجرة)
+      addSiteWorkerAction: "requireStaff(locale, 'sites.work')",
+      editSiteWorkerAction: "requireStaff(locale, 'sites.work')",
+      setWorkerRateAction: "requireStaff(locale, 'sites.validate')",
+      payWorkerAction: "requireStaff(locale, 'sites.work')",
+      advanceWorkerAction: "requireStaff(locale, 'sites.work')",
+      cancelWorkerPaymentAction: "requireStaff(locale, 'expenses.cancel')",
       cancelSiteAdvanceRequestAction: "requireStaff(locale, 'sites.work')",
       decideSiteAdvanceRequestAction: "requireStaff(locale, 'expenses.advance')",
       cancelSiteAdvanceAction: "requireStaff(locale, 'expenses.cancel')",

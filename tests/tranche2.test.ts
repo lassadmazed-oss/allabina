@@ -131,7 +131,9 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
       expect(src, f).toContain('await flushNotificationEmails(200)')
       // والمنشورات المبرمجة اللي جا وقتها (30/11/2026): أعداد برك
       expect(src, f).toContain('await runDueSocialPosts(5)')
-      expect(src, f).toContain('return Response.json({ ...result, notifications, social }')
+      // وتنبيهات الحضيرة متاع الصباح (30/11/2026): نهار بلا تقرير، السبت — أعداد برك
+      expect(src, f).toContain('await runSiteAlerts()')
+      expect(src, f).toContain('return Response.json({ ...result, notifications, social, site }')
     }
   })
 

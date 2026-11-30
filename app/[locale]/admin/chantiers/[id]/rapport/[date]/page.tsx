@@ -246,7 +246,7 @@ export default async function SiteReportPage({
 
       {/* ── 2. الخدّامة بأسمائهم ── */}
       {step === 'equipe' && access.pay && (
-        <WorkersStep lines={laborLines} labor={labor} known={known} last={lastCrew} draft={draft} total={totals.labor} hidden={hidden} nextHref={stepHref(nextStep('equipe', access))} locale={locale} t={t} />
+        <WorkersStep lines={laborLines} labor={labor} known={known} last={lastCrew} draft={draft} total={totals.labor} hidden={hidden} nextHref={stepHref(nextStep('equipe', access))} payHref={`${site}/khlas`} locale={locale} t={t} />
       )}
 
       {/* ── 3. مصاريف أخرى ── */}

@@ -54,8 +54,10 @@ describe('الخدّامة بأسمائهم: يُكتب الاسم مرّة، ث
     expect(add).toContain("await costsGate(session, locale, projectId, date, 'equipe')")
     expect(add).toContain("if (todays.some((c) => c.kind === 'labor' && c.payee && workerKey(c.payee) === workerKey(name))) redirect(withFlash(page, 'err', 'worker_twice'))")
     expect(add).toContain("const tradeId = str(form, 'labor_category_id') || before?.labor_category_id || ''")
-    expect(add).toContain('before && before.labor_category_id === trade.id ? before.unit_amount : trade.amount')
-    expect(add).toContain('payee: name,')
+    // الأجرة: متاع قائمة الحضيرة كان موجودة (30/11/2026)، وإلّا تعريفة الصنعة
+    expect(add).toContain('before && before.unit_amount > 0 ? before.unit_amount : trade.amount')
+    expect(add).toContain('payee: worker.name,')
+    expect(add).toContain('worker_id: worker.id,')
     // «كيما آخر نهار»: من كُتب اليوم لا يتكرّر، ويوم واحد لكلّ خدّام
     const copy = body(ACTIONS, 'copyLastCrewAction')
     expect(copy).toContain('if (name.length < 2 || !trade || have.has(workerKey(name))) continue')

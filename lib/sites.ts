@@ -172,7 +172,90 @@ export const cleanWorkerName = (raw: string): string => raw.replace(/\s+/g, ' ')
 export const workerKey = (name: string): string => cleanWorkerName(name).toLocaleLowerCase()
 
 export type WorkerLine = { payee: string | null; labor_category_id: string | null; unit: string; quantity: number; unit_amount: number }
-export type KnownWorker = { name: string; labor_category_id: string | null; unit: string; unit_amount: number }
+export type KnownWorker = { id?: string; name: string; labor_category_id: string | null; unit: string; unit_amount: number }
+
+// ───────────────────────────────────────────────── خلاص السبت (30/11/2026)
+
+/**
+ * «كلّ السبت … يخلّص الخدّام آخر الجمعة: الشيف من العهدة» (صاحب المشروع، 30/11/2026). الأسبوع يتسكّر نهار السبت:
+ * من الأحد للسبت. نفس الحساب في القاعدة (site_week_end).
+ */
+const isoDay = (iso: string): Date => new Date(`${iso}T12:00:00Z`)
+const isoOf = (d: Date): string => d.toISOString().slice(0, 10)
+
+/** السبت اللي يسكّر أسبوع النهار هذا (السبت يرجّع روحو) */
+export function weekEndOf(iso: string): string {
+  const d = isoDay(iso)
+  const add = (6 - d.getUTCDay() + 7) % 7
+  d.setUTCDate(d.getUTCDate() + add)
+  return isoOf(d)
+}
+
+export const isSaturday = (iso: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(iso) && isoDay(iso).getUTCDay() === 6
+
+export function addDays(iso: string, days: number): string {
+  const d = isoDay(iso)
+  d.setUTCDate(d.getUTCDate() + days)
+  return isoOf(d)
+}
+
+/** أوّل نهار في الأسبوع (الأحد) */
+export const weekStartOf = (saturday: string): string => addDays(saturday, -6)
+
+/** السبوت اللي يتختارو في شاشة الخلاص: السبت الجاي (ولّا اليوم) واللي قبلو */
+export function recentSaturdays(today: string, count = 6): string[] {
+  const first = weekEndOf(today)
+  return Array.from({ length: count }, (_, i) => addDays(first, -7 * i))
+}
+
+export const WORKER_PAYMENT_KINDS = ['advance', 'pay'] as const
+export type WorkerPaymentKind = (typeof WORKER_PAYMENT_KINDS)[number]
+
+export type AttendanceLine = { report_date: string; quantity: number; amount: number }
+export type WorkerPaymentLine = { kind: WorkerPaymentKind; amount: number; week_end: string; cancelled: boolean }
+
+export type WorkerWeek = {
+  /** أيّام (ولّا أمتار) الأسبوع */
+  quantity: number
+  /** قدّاش استحقّ في الأسبوع */
+  earned: number
+  /** تسبقات الأسبوع */
+  advances: number
+  /** خلاص الأسبوع (كان تخلّص) */
+  paid: number
+  /** الباقي من الأسابيع اللي قبل (موجب: يتسال؛ سالب: خذا أكثر) */
+  before: number
+  /** قدّاش يتسال توّا إلى غاية السبت: الباقي من قبل + الأسبوع − التسبقات − الخلاص */
+  due: number
+}
+
+/**
+ * حساب خدّام لأسبوع ينتهي نهار `saturday`: كلّ ما خدم إلى غاية السبت، ناقص كلّ ما خذا (تسبقة ولّا خلاص) إلى غاية
+ * نفس السبت. تصحيح بعد الخلاص (نهار تبدّل، أجرة تصلّحت) يتعدّى وحدو للأسبوع الجاي. بالمليم.
+ */
+export function workerWeek(lines: readonly AttendanceLine[], payments: readonly WorkerPaymentLine[], saturday: string): WorkerWeek {
+  const start = weekStartOf(saturday)
+  const live = payments.filter((p) => !p.cancelled && p.week_end <= saturday)
+  const sum = (xs: readonly number[]) => xs.reduce((s, x) => s + millimes(x), 0)
+  const inWeek = lines.filter((l) => l.report_date >= start && l.report_date <= saturday)
+  const earned = sum(inWeek.map((l) => l.amount))
+  const earnedBefore = sum(lines.filter((l) => l.report_date < start).map((l) => l.amount))
+  const takenBefore = sum(live.filter((p) => p.week_end < saturday).map((p) => p.amount))
+  const advances = sum(live.filter((p) => p.week_end === saturday && p.kind === 'advance').map((p) => p.amount))
+  const paid = sum(live.filter((p) => p.week_end === saturday && p.kind === 'pay').map((p) => p.amount))
+  const before = earnedBefore - takenBefore
+  return {
+    quantity: Math.round(inWeek.reduce((s, l) => s + l.quantity * 100, 0)) / 100,
+    earned: dinars(earned),
+    advances: dinars(advances),
+    paid: dinars(paid),
+    before: dinars(before),
+    due: dinars(before + earned - advances - paid),
+  }
+}
+
+/** اللي يتعطى للخدّام كي «خلّص»: الباقي، موش أقلّ من صفر */
+export const payableOf = (week: WorkerWeek): number => Math.max(0, week.due)
 
 /**
  * خدّامة الحضيرة كما عُرفوا في تقاريرها: لكلّ اسم آخر اختصاص وآخر أجر. السطور تأتي الأحدث أوّلاً.

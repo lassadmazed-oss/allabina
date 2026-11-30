@@ -1,6 +1,7 @@
 import { runDailyEmails } from '@/lib/emails'
 import { flushNotificationEmails } from '@/lib/notify-emails'
 import { runDueSocialPosts } from '@/lib/social-publish'
+import { runSiteAlerts } from '@/lib/site-alerts'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -27,5 +28,7 @@ export async function GET(request: Request): Promise<Response> {
   const notifications = await flushNotificationEmails(200)
   // المنشورات المبرمجة اللي جا وقتها وما حلّ حتّى واحد الإدارة (30/11/2026)
   const social = await runDueSocialPosts(5).catch(() => 0)
-  return Response.json({ ...result, notifications, social }, { headers: { 'Cache-Control': 'no-store' } })
+  // الحضيرة (30/11/2026): نهار البارح بلا تقرير ← الإدارة؛ السبت ← اللي يخلّصو الخدّامة
+  const site = await runSiteAlerts().catch(() => ({ missing: 0, payDay: 0 }))
+  return Response.json({ ...result, notifications, social, site }, { headers: { 'Cache-Control': 'no-store' } })
 }

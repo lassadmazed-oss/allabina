@@ -37,6 +37,7 @@ import {
   type SiteAccess,
   type StoryAccess,
 } from '@/lib/sites'
+import { ensureSiteWorker } from '@/lib/site-workers'
 import { removeStored, storeUpload } from '@/lib/storage'
 import { checkUploadedVideo, prepareVideoUpload, removeVideo } from '@/lib/site-video'
 import { VIDEO_MAX_BYTES, isVideoPath, videoMime } from '@/lib/story-media'
@@ -428,22 +429,26 @@ export async function addReportWorkerAction(form: FormData): Promise<void> {
   const quantity = quantityRaw === '' ? 1 : parseDecimal(quantityRaw)
   if (quantity === null || quantity <= 0 || quantity > 100_000) redirect(withFlash(page, 'err', 'quantity_invalid'))
   const rateRaw = str(form, 'rate')
-  const rate = rateRaw === '' ? (before && before.labor_category_id === trade.id ? before.unit_amount : trade.amount) : amountOf(rateRaw)
+  const rate = rateRaw === '' ? (before && before.unit_amount > 0 ? before.unit_amount : trade.amount) : amountOf(rateRaw)
   if (rate === null) redirect(withFlash(page, 'err', 'amount_invalid'))
 
+  // قائمة خدّامة الحضيرة (30/11/2026): الخدّام يتزاد ليها (ولّا يتلقى فيها)، وسطر اليوم حضورو بأجرة القائمة
+  const worker = await ensureSiteWorker(projectId, name, trade, rate, session.userId)
+  if (!worker) redirect(withFlash(page, 'err', 'generic'))
   const { error } = await sb().from('site_report_costs').insert({
     report_id: report.id,
     kind: 'labor',
     labor_category_id: trade.id,
     label: locale === 'fr' ? trade.name_fr : trade.name_ar,
-    payee: name,
+    payee: worker.name,
+    worker_id: worker.id,
     unit: trade.unit,
     quantity,
-    unit_amount: rate,
+    unit_amount: worker.day_rate > 0 ? worker.day_rate : rate,
     vat_rate: defaultVat('labor'),
     created_by: session.userId,
   })
-  if (error) redirect(withFlash(page, 'err', 'generic'))
+  if (error) redirect(withFlash(page, 'err', error.code === '23505' ? 'worker_twice' : 'generic'))
   revalidatePath(reportPage(locale, projectId, date))
   redirect(withFlash(thenNext(form) ? next : page, 'ok', 'worker_added'))
 }
@@ -465,16 +470,20 @@ export async function copyLastCrewAction(form: FormData): Promise<void> {
     const trade = choices.find((c) => c.id === line.labor_category_id)
     if (name.length < 2 || !trade || have.has(workerKey(name))) continue
     have.add(workerKey(name))
+    // نفس الخدّام في القائمة، بأجرتو متاع القائمة (الإدارة تنجّم تكون صلّحتها)
+    const worker = await ensureSiteWorker(projectId, name, trade, line.unit_amount, session.userId)
+    if (!worker) continue
     rows.push({
       report_id: report.id,
       kind: 'labor',
       labor_category_id: trade.id,
       label: locale === 'fr' ? trade.name_fr : trade.name_ar,
-      payee: name,
+      payee: worker.name,
+      worker_id: worker.id,
       unit: trade.unit,
       // خدّام اليوم: يوم واحد. من يخلص بالمتر: أمتاره تتبدّل كلّ يوم، فتُنسخ كما كانت ليصحّحها
       quantity: trade.unit === 'jour' ? 1 : line.quantity,
-      unit_amount: line.unit_amount,
+      unit_amount: worker.day_rate > 0 ? worker.day_rate : line.unit_amount,
       vat_rate: defaultVat('labor'),
       created_by: session.userId,
     })

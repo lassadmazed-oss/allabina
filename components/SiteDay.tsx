@@ -29,6 +29,7 @@ export function WorkersStep({
   total,
   hidden,
   nextHref,
+  payHref,
   locale,
   t,
 }: {
@@ -42,6 +43,8 @@ export function WorkersStep({
   /** خانات النموذج المخفيّة (اللغة، المشروع، التاريخ) */
   hidden: React.ReactNode
   nextHref: string
+  /** «الخدّامة والخلاص» (30/11/2026): قائمة الخدّامة، تسبقاتهم وخلاص السبت */
+  payHref?: string
   locale: Locale
   t: Dict
 }) {
@@ -54,6 +57,13 @@ export function WorkersStep({
 
   return (
     <Card title={c.crewTitle} hint={c.crewHint}>
+      {payHref && (
+        <p className="mb-3 text-sm">
+          <Link id="crew-pay" href={payHref} className="font-semibold text-brand underline-offset-4 hover:underline">
+            {c.pay.crewLink} ←
+          </Link>
+        </p>
+      )}
       {lines.length === 0 ? (
         <Empty>{c.noWorkers}</Empty>
       ) : (

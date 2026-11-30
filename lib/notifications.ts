@@ -54,13 +54,16 @@ export const STAFF_NOTIFICATION_KINDS = [
   'staff.story_media',
   // طلب عهدة من الحضيرة (30/11/2026): للّي يعطي العهدة، والرابط شاشة القرار
   'staff.site_advance_request',
+  // خدّامة الحضيرة (30/11/2026): خدّام خدم وأجرتو ناقصة، نهار فات بلا تقرير — للإدارة
+  'staff.site_worker_no_rate',
+  'staff.site_no_report',
 ] as const
 
 /**
  * إشعارات الحضيرة لشخص بعينو (28/11/2026، «ديما تجي نوتيفيكاسيون أي حاجة»): التقرير رجع ولّا تصادق عليه،
  * مهمّة تعطاتلو ولّا كملت، تزاد لفريق، تسبقة باسمو.
  */
-export const SITE_PERSON_NOTIFICATION_KINDS = ['site_report_returned', 'site_report_validated', 'site_task_assigned', 'site_task_done', 'site_member_added', 'site_advance_given', 'site_advance_refused'] as const
+export const SITE_PERSON_NOTIFICATION_KINDS = ['site_report_returned', 'site_report_validated', 'site_task_assigned', 'site_task_done', 'site_member_added', 'site_advance_given', 'site_advance_refused', 'site_pay_day', 'site_worker_rate_changed'] as const
 
 /** الشراءات والفلوس لشخص بعينو (الدفعة الثانية): القرار في طلبو، عرض سوم، المشروع؛ وللمزوّد: طلبية تلغات، فاتورتو تخلّصت */
 export const MONEY_PERSON_NOTIFICATION_KINDS = ['purchase_decided', 'purchase_quote_received', 'project_lead_assigned', 'order_cancelled', 'invoice_paid'] as const
@@ -230,6 +233,19 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       if (site) text = `${text} — ${site}`
       if (n.kind === 'staff.site_advance_request' && str(p.name)) text = `${text} · ${str(p.name)}`
       if (n.kind === 'site_advance_refused' && str(p.note)) text = `${text}: «${str(p.note)}»`
+      break
+    }
+    // خدّامة الحضيرة وخلاص السبت (30/11/2026)
+    case 'staff.site_worker_no_rate':
+    case 'site_worker_rate_changed':
+    case 'staff.site_no_report':
+    case 'site_pay_day': {
+      if (str(p.name)) text = `${text}: ${str(p.name)}`
+      if (n.kind === 'site_worker_rate_changed' && typeof p.rate === 'number') text = `${text} (${formatMoney(p.rate, locale as Locale)})`
+      const site = str(p.site)
+      if (site) text = `${text} — ${site}`
+      const day = str(p.date)
+      if (n.kind === 'staff.site_no_report' && day && /^\d{4}-\d{2}-\d{2}$/.test(day)) text = `${text} · ${formatDate(day)}`
       break
     }
     case 'staff.story_media': {

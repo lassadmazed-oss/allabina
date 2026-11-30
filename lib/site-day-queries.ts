@@ -1,5 +1,5 @@
 import 'server-only'
-import { ORDER_AWAITING, floatState, knownWorkers, lineAmount, remainingQuantity, type AdvanceRequestStatus, type FloatState, type KnownWorker, type NeedStatus, type TransportStatus, type WorkerLine } from '@/lib/sites'
+import { ORDER_AWAITING, floatState, lineAmount, remainingQuantity, type AdvanceRequestStatus, type AttendanceLine, type FloatState, type KnownWorker, type NeedStatus, type TransportStatus, type WorkerLine, type WorkerPaymentLine } from '@/lib/sites'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -29,9 +29,78 @@ async function laborRows(projectId: string, beforeDate?: string): Promise<(CostR
     .sort((a, b) => (a.report_date < b.report_date ? 1 : a.report_date > b.report_date ? -1 : 0))
 }
 
-/** خدّامة هذه الحضيرة كما عُرفوا في تقاريرها: الاسم، آخر اختصاص، آخر أجر */
+/** خدّامة هذه الحضيرة (قائمتها، 30/11/2026): الاسم، الاختصاص، الأجرة — اللي يخدمو برك */
 export async function getSiteWorkers(projectId: string): Promise<KnownWorker[]> {
-  return knownWorkers(await laborRows(projectId))
+  return (await getWorkerList(projectId)).filter((w) => w.active).map((w) => ({ id: w.id, name: w.name, labor_category_id: w.labor_category_id, unit: w.unit, unit_amount: w.day_rate }))
+}
+
+// ───────────────────────────────────────────────── خدّامة الحضيرة وخلاص السبت (30/11/2026)
+
+export type SiteWorker = {
+  id: string
+  project_id: string
+  name: string
+  phone: string | null
+  labor_category_id: string | null
+  unit: 'jour' | 'm2'
+  day_rate: number
+  active: boolean
+  rate_set_at: string | null
+  rate_setter: string | null
+}
+
+const WORKER_SELECT = 'id, project_id, name, phone, labor_category_id, unit, day_rate, active, rate_set_at, setter:users!site_workers_rate_set_by_fkey(full_name)'
+type WorkerRow = Omit<SiteWorker, 'day_rate' | 'rate_setter'> & { day_rate: number | string; setter: { full_name: string } | null }
+const toWorker = ({ setter, ...w }: WorkerRow): SiteWorker => ({ ...w, day_rate: Number(w.day_rate), rate_setter: setter?.full_name ?? null })
+
+/** قائمة خدّامة الحضيرة، بالحروف */
+export async function getWorkerList(projectId: string): Promise<SiteWorker[]> {
+  const { data } = await sb().from('site_workers').select(WORKER_SELECT).eq('project_id', projectId).order('active', { ascending: false }).order('name').limit(300)
+  return ((data ?? []) as unknown as WorkerRow[]).map(toWorker)
+}
+
+export async function getWorker(projectId: string, id: string): Promise<SiteWorker | null> {
+  const { data } = await sb().from('site_workers').select(WORKER_SELECT).eq('project_id', projectId).eq('id', id).maybeSingle()
+  return data ? toWorker(data as unknown as WorkerRow) : null
+}
+
+export type WorkerAttendance = AttendanceLine & { id: string; worker_id: string; unit_amount: number; status: string }
+export type WorkerPayment = WorkerPaymentLine & {
+  id: string
+  ref: string
+  worker_id: string
+  paid_on: string
+  note: string | null
+  paid_by: string
+  payer: string
+  cancel_reason: string | null
+}
+
+/** حضور كلّ خدّام (سطور التقارير المربوطة بيه) وتسبقاتو وخلاصو، في هذه الحضيرة */
+export async function getWorkerLedgers(projectId: string, workerId?: string): Promise<{ attendance: WorkerAttendance[]; payments: WorkerPayment[] }> {
+  const { data: reportData } = await sb().from('site_reports').select('id, report_date, status').eq('project_id', projectId).limit(2000)
+  const reports = new Map(((reportData ?? []) as { id: string; report_date: string; status: string }[]).map((r) => [r.id, r]))
+  let costs = sb().from('site_report_costs').select('id, report_id, worker_id, quantity, unit_amount, amount').not('worker_id', 'is', null)
+  if (workerId) costs = costs.eq('worker_id', workerId)
+  let pays = sb()
+    .from('site_worker_payments')
+    .select('id, ref, worker_id, kind, amount, paid_on, week_end, note, paid_by, cancelled_at, cancel_reason, payer:users!site_worker_payments_paid_by_fkey(full_name)')
+    .eq('project_id', projectId)
+  if (workerId) pays = pays.eq('worker_id', workerId)
+  const [{ data: costData }, { data: payData }] = await Promise.all([
+    reports.size > 0 ? costs.in('report_id', [...reports.keys()]).limit(5000) : Promise.resolve({ data: [] }),
+    pays.order('paid_on', { ascending: false }).order('created_at', { ascending: false }).limit(2000),
+  ])
+  type CostData = { id: string; report_id: string; worker_id: string; quantity: number | string; unit_amount: number | string; amount: number | string }
+  const attendance = ((costData ?? []) as CostData[])
+    .map((c) => {
+      const r = reports.get(c.report_id)
+      return { id: c.id, worker_id: c.worker_id, report_date: r?.report_date ?? '', status: r?.status ?? 'draft', quantity: Number(c.quantity), unit_amount: Number(c.unit_amount), amount: Number(c.amount) }
+    })
+    .sort((a, b) => (a.report_date < b.report_date ? 1 : a.report_date > b.report_date ? -1 : 0))
+  type PayData = Omit<WorkerPayment, 'amount' | 'cancelled' | 'payer'> & { amount: number | string; cancelled_at: string | null; payer: { full_name: string } | null }
+  const payments = ((payData ?? []) as unknown as PayData[]).map(({ cancelled_at, payer, ...p }) => ({ ...p, amount: Number(p.amount), cancelled: cancelled_at !== null, payer: payer?.full_name ?? '—' }))
+  return { attendance, payments }
 }
 
 /** خدّامة آخر نهار كُتب قبل هذا التاريخ: «كيما آخر نهار» */
@@ -231,13 +300,21 @@ export async function getAdvanceRequest(projectId: string, id: string): Promise<
 
 /** عهدة كلّ شخص على هذه الحضيرة: ما سُلّم له وما صرفه في تقاريره */
 export async function getFloats(projectId: string): Promise<Map<string, FloatState>> {
-  const [advances, { data: reportData }] = await Promise.all([getAdvances(projectId), sb().from('site_reports').select('id, status').eq('project_id', projectId).limit(1000)])
+  const [advances, { data: reportData }, { data: payData }] = await Promise.all([
+    getAdvances(projectId),
+    sb().from('site_reports').select('id, status').eq('project_id', projectId).limit(1000),
+    // خلاص الخدّامة وتسبقاتهم (30/11/2026): يخرجو من عهدة اللي خلّص، نهار يتخلّصو
+    sb().from('site_worker_payments').select('amount, paid_by').eq('project_id', projectId).is('cancelled_at', null).limit(5000),
+  ])
   const statusOf = new Map(((reportData ?? []) as { id: string; status: string }[]).map((r) => [r.id, r.status]))
   const ids = [...statusOf.keys()]
-  const { data: costData } = ids.length > 0 ? await sb().from('site_report_costs').select('report_id, quantity, unit_amount, created_by').in('report_id', ids).limit(5000) : { data: [] }
-  const costs = (costData ?? []) as { report_id: string; quantity: number; unit_amount: number; created_by: string | null }[]
+  const { data: costData } = ids.length > 0 ? await sb().from('site_report_costs').select('report_id, quantity, unit_amount, created_by, worker_id').in('report_id', ids).limit(5000) : { data: [] }
+  // سطر حضور خدّام (worker_id) يحسب قدّاش يستحقّ، موش فلوس خرجت: العهدة تنقص كي يتخلّص (السبت) ولّا ياخذ تسبقة.
+  // السطور القدم بلا خدّام تقعد كيما كانت: تخلّصت نهارها.
+  const costs = ((costData ?? []) as { report_id: string; quantity: number; unit_amount: number; created_by: string | null; worker_id: string | null }[]).filter((c) => !c.worker_id)
+  const pays = ((payData ?? []) as { amount: number | string; paid_by: string }[]).map((p) => ({ amount: Number(p.amount), paid_by: p.paid_by }))
 
-  const people = new Set<string>([...advances.filter((a) => !a.cancelled_at).map((a) => a.user_id), ...costs.map((c) => c.created_by ?? '').filter(Boolean)])
+  const people = new Set<string>([...advances.filter((a) => !a.cancelled_at).map((a) => a.user_id), ...costs.map((c) => c.created_by ?? '').filter(Boolean), ...pays.map((p) => p.paid_by)])
   const out = new Map<string, FloatState>()
   for (const user of people) {
     const mine = costs.filter((c) => c.created_by === user)
@@ -246,7 +323,7 @@ export async function getFloats(projectId: string): Promise<Map<string, FloatSta
       user,
       floatState(
         advances.filter((a) => a.user_id === user && !a.cancelled_at).map((a) => a.amount),
-        mine.filter((c) => statusOf.get(c.report_id) !== 'draft').map(amount),
+        [...mine.filter((c) => statusOf.get(c.report_id) !== 'draft').map(amount), ...pays.filter((p) => p.paid_by === user).map((p) => p.amount)],
         mine.filter((c) => statusOf.get(c.report_id) === 'draft').map(amount)
       )
     )
