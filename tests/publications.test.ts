@@ -344,3 +344,16 @@ describe('المنشورات: التقارير القديمة', () => {
     expect(RSQL).not.toMatch(/create (or replace )?function|alter table|create trigger/i)
   })
 })
+
+/** «زيد نماذج المساكن القديمة للمنشورات» (30/11/2026): المنشورة قبل الثلاث أيّام */
+describe('المنشورات: النماذج القديمة', () => {
+  const MSQL = read('supabase/migrations/20270303090000_publications_modeles_existants.sql')
+  it('كلّ نموذج منشور ما عندوش منشور، مرّة وحدة، بترتيب نشرو', () => {
+    expect(MSQL).toContain('insert into social_posts (source_kind, model_id, created_at)')
+    expect(MSQL).toContain("where h.status = 'published'")
+    expect(MSQL).toContain('and not exists (select 1 from social_posts p where p.model_id = h.id)')
+    expect(MSQL).toContain('row_number() over (order by h.published_at nulls first, h.created_at, h.id)')
+    expect(MSQL).toContain('on conflict do nothing;')
+    expect(MSQL).not.toMatch(/create (or replace )?function|alter table|create trigger/i)
+  })
+})
