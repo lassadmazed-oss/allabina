@@ -7,7 +7,8 @@ import { requireStaff } from '@/lib/auth'
 import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, str, todayIso, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
-import { isAdvanceMethod } from '@/lib/sites'
+import { ADVANCE_REQUEST_MAX, ADVANCE_REQUEST_REASON_MAX, isAdvanceMethod } from '@/lib/sites'
+import { getSiteAccess } from '@/lib/site-queries'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -146,4 +147,130 @@ export async function cancelSiteAdvanceAction(form: FormData): Promise<void> {
   await audit(actor, 'site.advance_cancel', 'project', projectId, { before: { ref: advance.ref }, note: reason })
   revalidatePath(page)
   redirect(back('ok', 'cancelled'))
+}
+
+// ───────────────────────────────────────────────── طلب عهدة (30/11/2026)
+
+/**
+ * «أي عهدة عند الشيف» (صاحب المشروع، 30/11/2026): اللي يسيّر الحضيرة (يكتب خدّامتها ولّا مصاريفها) وهو في فريقها
+ * يطلب فلوس للعهدة من شاشتو. طلب واحد يستنّى في نفس الوقت (الفهرس الفريد في القاعدة يحرس الضغطتين).
+ */
+export async function requestSiteAdvanceAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireStaff(locale, 'sites.work')
+  const projectId = str(form, 'project_id')
+  if (!isUuid(projectId)) redirect(withFlash(`/${locale}/admin/chantiers`, 'err', 'not_found'))
+  const site = `/${locale}/admin/chantiers/${projectId}`
+  const page = `${site}/ahda`
+  const access = await getSiteAccess(session, projectId)
+  if (!access) redirect(withFlash(`/${locale}/admin/chantiers`, 'err', 'not_found'))
+  if (!access.costs || !access.member) redirect(withFlash(site, 'err', 'forbidden'))
+
+  const amount = parseDecimal(str(form, 'amount'))
+  if (amount === null || amount <= 0 || amount > ADVANCE_REQUEST_MAX) redirect(withFlash(page, 'err', 'amount_invalid'))
+  const reason = opt(form, 'reason')?.replace(/\s+/g, ' ').slice(0, ADVANCE_REQUEST_REASON_MAX) ?? null
+  const { data: project } = await sb().from('projects').select('status').eq('id', projectId).maybeSingle()
+  if (!project || project.status === 'archived') redirect(withFlash(site, 'err', 'site_closed'))
+
+  const rounded = Math.round(amount * 1000) / 1000
+  const { data, error } = await sb().from('site_advance_requests').insert({ project_id: projectId, user_id: session.userId, amount: rounded, reason }).select('id, ref').single()
+  // 23505: فمّا طلب يستنّى (ضغطتين، ولّا طلب قديم)
+  if (error?.code === '23505') redirect(withFlash(page, 'err', 'advance_request_pending'))
+  if (error || !data) redirect(withFlash(page, 'err', 'generic'))
+
+  await audit(session, 'site.advance_request', 'project', projectId, { after: { ref: data.ref, amount: rounded } })
+  revalidatePath(site)
+  revalidatePath(`/${locale}/admin/projets/${projectId}/budget`)
+  redirect(`${withFlash(site, 'ok', 'advance_requested')}#ma-caisse`)
+}
+
+/** صاحب الطلب يلغيه ما دام يستنّى */
+export async function cancelSiteAdvanceRequestAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireStaff(locale, 'sites.work')
+  const projectId = str(form, 'project_id')
+  const id = str(form, 'request_id')
+  if (!isUuid(projectId) || !isUuid(id)) redirect(withFlash(`/${locale}/admin/chantiers`, 'err', 'not_found'))
+  const page = `/${locale}/admin/chantiers/${projectId}/ahda`
+
+  const { data: done, error } = await sb()
+    .from('site_advance_requests')
+    .update({ status: 'cancelled', decided_by: session.userId, decided_at: new Date().toISOString() })
+    .eq('id', id)
+    .eq('project_id', projectId)
+    .eq('user_id', session.userId)
+    .eq('status', 'pending')
+    .select('ref')
+    .maybeSingle()
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+  if (!done) redirect(withFlash(page, 'err', 'advance_request_decided'))
+
+  await audit(session, 'site.advance_request_cancel', 'project', projectId, { before: { ref: done.ref } })
+  revalidatePath(`/${locale}/admin/chantiers/${projectId}`)
+  revalidatePath(`/${locale}/admin/projets/${projectId}/budget`)
+  redirect(withFlash(page, 'ok', 'advance_request_cancelled'))
+}
+
+/**
+ * القرار في طلب عهدة (expenses.advance، نفس اللي يسجّل العهدة باليد): «اعطي» يكتب العهدة والطلب في معاملة وحدة
+ * (give_site_advance_request: المبلغ ≤ المطلوب، صاحب الطلب مازال في الفريق، الطلب مازال يستنّى)؛ «ارفض» بسبب.
+ */
+export async function decideSiteAdvanceRequestAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'expenses.advance')
+  const projectId = str(form, 'project_id')
+  const id = str(form, 'request_id')
+  if (!isUuid(projectId) || !isUuid(id)) redirect(withFlash(`/${locale}/admin/projets`, 'err', 'not_found'))
+  const budget = `/${locale}/admin/projets/${projectId}/budget`
+  const page = `${budget}/ahda/${id}`
+  const to = str(form, 'to')
+  if (to !== 'given' && to !== 'refused') redirect(withFlash(page, 'err', 'generic'))
+
+  const { data: request } = await sb().from('site_advance_requests').select('id, ref, status, amount').eq('id', id).eq('project_id', projectId).maybeSingle()
+  if (!request) redirect(withFlash(budget, 'err', 'not_found'))
+  if (request.status !== 'pending') redirect(withFlash(page, 'err', 'advance_request_decided'))
+
+  if (to === 'refused') {
+    const note = str(form, 'note').replace(/\s+/g, ' ')
+    if (note.length < 3) redirect(withFlash(page, 'err', 'reason_required'))
+    const { data: done, error } = await sb()
+      .from('site_advance_requests')
+      .update({ status: 'refused', decided_by: actor.userId, decided_at: new Date().toISOString(), decision_note: note.slice(0, ADVANCE_REQUEST_REASON_MAX) })
+      .eq('id', id)
+      .eq('status', 'pending')
+      .select('id')
+      .maybeSingle()
+    if (error) redirect(withFlash(page, 'err', 'generic'))
+    if (!done) redirect(withFlash(page, 'err', 'advance_request_decided'))
+    await audit(actor, 'site.advance_request_refuse', 'project', projectId, { after: { ref: request.ref }, note })
+    revalidatePath(budget)
+    revalidatePath(`/${locale}/admin/chantiers/${projectId}`)
+    redirect(withFlash(page, 'ok', 'advance_request_refused'))
+  }
+
+  const amount = parseDecimal(str(form, 'amount'))
+  if (amount === null || amount <= 0 || amount > Number(request.amount)) redirect(withFlash(page, 'err', 'advance_request_amount'))
+  const givenOn = str(form, 'given_on') || todayIso()
+  const method = str(form, 'method') || 'especes'
+  if (!DATE.test(givenOn) || givenOn > todayIso()) redirect(withFlash(page, 'err', 'date_bad'))
+  if (!isAdvanceMethod(method)) redirect(withFlash(page, 'err', 'method_required'))
+
+  const rounded = Math.round(amount * 1000) / 1000
+  const { data: advanceRef, error } = await sb().rpc('give_site_advance_request', {
+    p_request: id,
+    p_amount: rounded,
+    p_given_on: givenOn,
+    p_method: method,
+    p_note: opt(form, 'note')?.slice(0, ADVANCE_REQUEST_REASON_MAX) ?? null,
+    p_actor: actor.userId,
+  })
+  if (error) {
+    const m = error.message
+    redirect(withFlash(page, 'err', m.includes('already decided') ? 'advance_request_decided' : m.includes('amount') ? 'advance_request_amount' : m.includes('member') ? 'member_invalid' : 'generic'))
+  }
+
+  await audit(actor, 'site.advance_request_give', 'project', projectId, { after: { ref: request.ref, advance: advanceRef, amount: rounded, given_on: givenOn, method } })
+  revalidatePath(budget)
+  revalidatePath(`/${locale}/admin/chantiers/${projectId}`)
+  redirect(withFlash(page, 'ok', 'advance_request_given'))
 }

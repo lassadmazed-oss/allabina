@@ -429,6 +429,10 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       decideSiteTransportAction: "requireStaff(locale, 'purchases.transport')",
       recordTransportCostAction: "requireStaff(locale, 'sites.work')",
       addSiteAdvanceAction: "requireStaff(locale, 'expenses.advance')",
+      // طلب العهدة (30/11/2026): الطلب والإلغاء من الحضيرة (باب الحضيرة + يسيّرها + في فريقها)، والقرار لمن يعطي العهدة
+      requestSiteAdvanceAction: "requireStaff(locale, 'sites.work')",
+      cancelSiteAdvanceRequestAction: "requireStaff(locale, 'sites.work')",
+      decideSiteAdvanceRequestAction: "requireStaff(locale, 'expenses.advance')",
       cancelSiteAdvanceAction: "requireStaff(locale, 'expenses.cancel')",
       addReportCostAction: "requireStaff(locale, 'sites.work')",
       removeReportCostAction: "requireStaff(locale, 'sites.work')",

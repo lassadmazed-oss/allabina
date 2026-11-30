@@ -216,13 +216,24 @@ export type FloatState = { given: number; spent: number; pending: number; left: 
 /**
  * العهدة: ما سُلّم له، ما صرفه (سطوره في تقارير مبعوثة أو مصادَق عليها)، ما كتبه في مسودّة ولم يُبعث
  * بعد، وما بقي عنده. السالب يُعرض كما هو: صرف من جيبه أكثر ممّا سُلّم له.
+ *
+ * الباقي ينقص من أوّل ما يكتب المصروف، حتّى قبل ما يبعث التقرير (30/11/2026، صاحب المشروع: «كيف يصرف حاجة منها
+ * تنقص … عنده 500 دينار خرج منها 20 دينار يولي عنده 480 دينار في الكاس نتاعو»). المكتوب في مسودّة يقعد يتعرض وحدو
+ * («منها مازال ما تبعثش»)، وكي تنحّيه الإدارة ولّا يتنحّى من المسودّة، يرجع للباقي.
  */
 export function floatState(given: readonly number[], spent: readonly number[], pending: readonly number[]): FloatState {
   const sum = (xs: readonly number[]) => xs.reduce((s, x) => s + millimes(x), 0)
   const g = sum(given)
   const s = sum(spent)
-  return { given: dinars(g), spent: dinars(s), pending: dinars(sum(pending)), left: dinars(g - s) }
+  const p = sum(pending)
+  return { given: dinars(g), spent: dinars(s), pending: dinars(p), left: dinars(g - s - p) }
 }
+
+export const ADVANCE_REQUEST_STATUSES = ['pending', 'given', 'refused', 'cancelled'] as const
+export type AdvanceRequestStatus = (typeof ADVANCE_REQUEST_STATUSES)[number]
+/** طلب تسبقة: من دينار لعشرة ملايين، بالمليم */
+export const ADVANCE_REQUEST_MAX = 10_000_000
+export const ADVANCE_REQUEST_REASON_MAX = 300
 
 // ───────────────────────────────────────────────── استلام السلعة من الحضيرة (25/11/2026)
 

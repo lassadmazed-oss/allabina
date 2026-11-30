@@ -43,6 +43,7 @@ export const GAPS = [
   '/admin/commandes',
   '/admin/metres',
   '/admin/packs/factures',
+  '/admin/projets/*/budget/ahda',
   '/citoyen/demandes',
   '/citoyen/demandes/*/offre',
   '/fournisseur/abonnement/facture',

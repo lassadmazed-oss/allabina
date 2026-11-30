@@ -1,5 +1,5 @@
 import 'server-only'
-import { ORDER_AWAITING, floatState, knownWorkers, lineAmount, remainingQuantity, type FloatState, type KnownWorker, type NeedStatus, type TransportStatus, type WorkerLine } from '@/lib/sites'
+import { ORDER_AWAITING, floatState, knownWorkers, lineAmount, remainingQuantity, type AdvanceRequestStatus, type FloatState, type KnownWorker, type NeedStatus, type TransportStatus, type WorkerLine } from '@/lib/sites'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -176,6 +176,57 @@ export async function getAdvances(projectId: string): Promise<Advance[]> {
     .limit(200)
   type Row = Omit<Advance, 'holder'> & { holder: { full_name: string } | null }
   return ((data ?? []) as unknown as Row[]).map(({ holder, ...a }) => ({ ...a, amount: Number(a.amount), holder: holder?.full_name ?? '—' }))
+}
+
+/** طلب عهدة (30/11/2026): من طلب، قدّاش، علاش، وشنوّة صار فيه */
+export type AdvanceRequest = {
+  id: string
+  ref: string
+  project_id: string
+  user_id: string
+  amount: number
+  reason: string | null
+  status: AdvanceRequestStatus
+  advance_ref: string | null
+  /** المبلغ اللي تعطى فعلاً (ينجّم يكون أقلّ من المطلوب) */
+  given_amount: number | null
+  decided_at: string | null
+  decision_note: string | null
+  created_at: string
+  requester: string
+  decider: string | null
+}
+
+const ADVANCE_REQUEST_SELECT =
+  'id, ref, project_id, user_id, amount, reason, status, decided_at, decision_note, created_at, requester:users!site_advance_requests_user_id_fkey(full_name), decider:users!site_advance_requests_decided_by_fkey(full_name), advance:site_advances!site_advance_requests_advance_id_fkey(ref, amount)'
+
+type AdvanceRequestRow = Omit<AdvanceRequest, 'requester' | 'decider' | 'advance_ref' | 'given_amount' | 'amount'> & {
+  amount: number | string
+  requester: { full_name: string } | null
+  decider: { full_name: string } | null
+  advance: { ref: string; amount: number | string } | null
+}
+
+const toAdvanceRequest = ({ requester, decider, advance, ...r }: AdvanceRequestRow): AdvanceRequest => ({
+  ...r,
+  amount: Number(r.amount),
+  requester: requester?.full_name ?? '—',
+  decider: decider?.full_name ?? null,
+  advance_ref: advance?.ref ?? null,
+  given_amount: advance ? Number(advance.amount) : null,
+})
+
+/** طلبات العهدة على حضيرة (الأحدث في الأوّل)، ولّا طلبات شخص واحد فيها */
+export async function getAdvanceRequests(projectId: string, userId?: string, limit = 30): Promise<AdvanceRequest[]> {
+  let q = sb().from('site_advance_requests').select(ADVANCE_REQUEST_SELECT).eq('project_id', projectId)
+  if (userId) q = q.eq('user_id', userId)
+  const { data } = await q.order('created_at', { ascending: false }).limit(limit)
+  return ((data ?? []) as unknown as AdvanceRequestRow[]).map(toAdvanceRequest)
+}
+
+export async function getAdvanceRequest(projectId: string, id: string): Promise<AdvanceRequest | null> {
+  const { data } = await sb().from('site_advance_requests').select(ADVANCE_REQUEST_SELECT).eq('project_id', projectId).eq('id', id).maybeSingle()
+  return data ? toAdvanceRequest(data as unknown as AdvanceRequestRow) : null
 }
 
 /** عهدة كلّ شخص على هذه الحضيرة: ما سُلّم له وما صرفه في تقاريره */

@@ -6,7 +6,7 @@ import { addReportWorkerAction, copyLastCrewAction, recordTransportCostAction, r
 import { addSiteAdvanceAction, cancelSiteAdvanceAction, decideSiteNeedAction, decideSiteTransportAction } from '@/lib/actions/site-money'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
-import type { Advance, SiteNeed, SiteTransport } from '@/lib/site-day-queries'
+import type { Advance, AdvanceRequest, SiteNeed, SiteTransport } from '@/lib/site-day-queries'
 import type { Cost, LaborChoice } from '@/lib/site-queries'
 import { ADVANCE_METHODS, workerKey, type FloatState, type KnownWorker, type WorkerLine } from '@/lib/sites'
 
@@ -501,15 +501,85 @@ function FloatFigures({ state, leftLabel, overLabel, locale, t }: { state: Float
   )
 }
 
-/** «عهدتي» في صفحة الحضيرة: لمن يكتب خدّامتها أو مصاريفها */
-export function MyFloatCard({ state, locale, t }: { state: FloatState; locale: Locale; t: Dict }) {
+/**
+ * «عهدتي» في أوّل صفحة الحضيرة (30/11/2026، صاحب المشروع: «يبدا من الفوق قداش عنده فيها فلوس وكيف يصرف حاجة منها
+ * تنقص»): الرقم الكبير هو اللي في جيبو توّا، وينقص من أوّل ما يكتب مصروف. «اطلب عهدة» ← شاشة الطلب.
+ */
+export function MyFloatCard({
+  state,
+  pending,
+  requestHref,
+  locale,
+  t,
+}: {
+  state: FloatState
+  /** طلبو اللي يستنّى، كان فمّا */
+  pending: AdvanceRequest | null
+  /** شاشة «اطلب عهدة»: لمن يسيّر الحضيرة وهو في فريقها */
+  requestHref: string | null
+  locale: Locale
+  t: Dict
+}) {
   const f = t.chantier.float
+  const over = state.left < 0
+  const empty = state.given === 0 && state.spent === 0 && state.pending === 0
   return (
-    <Card title={f.mine} hint={f.mineHint} className="mt-5">
-      <div id="ma-caisse">
-        <FloatFigures state={state} leftLabel={f.leftMine} overLabel={f.overMine} locale={locale} t={t} />
+    <section id="ma-caisse" className={`mb-4 scroll-mt-4 rounded-xl border p-4 sm:p-5 ${over ? 'border-warn/40 bg-warn-soft' : 'border-brand/20 bg-surface'}`}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-muted">{over ? f.inHandOver : f.inHand}</p>
+          {empty ? (
+            <p className="mt-1 text-sm text-ink-soft">{f.inHandNone}</p>
+          ) : (
+            <p className={`num display mt-1 text-3xl font-extrabold ${over ? 'text-warn' : 'text-brand'}`}>
+              {formatMoney(Math.abs(state.left), locale)}
+              <AmountWords amount={Math.abs(state.left)} locale={locale} />
+            </p>
+          )}
+        </div>
+        {requestHref && !pending && (
+          <Link id="ahda-request" href={requestHref} className={`${btnGold} min-h-11`}>
+            {f.request}
+          </Link>
+        )}
       </div>
-    </Card>
+      {!empty && (
+        <dl className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3 sm:grid-cols-3">
+          <div>
+            <dt className="text-xs text-muted">{f.given}</dt>
+            <dd className="num text-sm font-semibold text-ink">
+              {formatMoney(state.given, locale)}
+              <AmountWords amount={state.given} locale={locale} />
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">{f.spent}</dt>
+            <dd className="num text-sm font-semibold text-ink">
+              {formatMoney(state.spent + state.pending, locale)}
+              <AmountWords amount={state.spent + state.pending} locale={locale} />
+            </dd>
+          </div>
+          {state.pending > 0 && (
+            <div>
+              <dt className="text-xs text-muted">{f.ofWhichDraft}</dt>
+              <dd className="num text-sm text-ink-soft">
+                {formatMoney(state.pending, locale)}
+                <AmountWords amount={state.pending} locale={locale} />
+              </dd>
+            </div>
+          )}
+        </dl>
+      )}
+      {pending && (
+        <Link href={requestHref ?? '#'} className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gold/40 bg-gold-soft px-3 py-2 text-sm">
+          <span className="font-semibold text-gold">
+            {f.requestPending}: <span className="num">{formatMoney(pending.amount, locale)}</span>
+            <AmountWords amount={pending.amount} locale={locale} />
+          </span>
+          <span className="num text-xs text-muted">{ltr(pending.ref)}</span>
+        </Link>
+      )}
+    </section>
   )
 }
 
@@ -519,6 +589,7 @@ export function AdvancesCard({
   advances,
   floats,
   members,
+  requests = [],
   canGive,
   canCancel,
   today,
@@ -529,6 +600,8 @@ export function AdvancesCard({
   advances: Advance[]
   floats: Map<string, FloatState>
   members: { user_id: string; full_name: string }[]
+  /** طلبات العهدة اللي تستنّى (30/11/2026): كلّ واحد ← شاشة القرار */
+  requests?: AdvanceRequest[]
   canGive: boolean
   canCancel: boolean
   today: string
@@ -538,10 +611,33 @@ export function AdvancesCard({
   const f = t.chantier.float
   const nameOfUser = (id: string) => members.find((m) => m.user_id === id)?.full_name ?? advances.find((a) => a.user_id === id)?.holder ?? '—'
   const holders = [...floats.entries()].filter(([, s]) => s.given > 0 || s.spent > 0 || s.pending > 0)
+  const waiting = requests.filter((r) => r.status === 'pending')
 
   return (
     <Card title={f.title} hint={f.hint} className="mt-5">
       <div id="avances" className="scroll-mt-4 grid gap-4">
+        {waiting.length > 0 && (
+          <div id="ahda-requests" className="grid gap-2 rounded-lg border border-gold/40 bg-gold-soft p-3">
+            <p className="text-sm font-bold text-gold">{f.requestsTitle}</p>
+            <ul className="grid gap-2">
+              {waiting.map((r) => (
+                <li key={r.id}>
+                  <Link href={`/${locale}/admin/projets/${projectId}/budget/ahda/${r.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2 hover:border-gold">
+                    <span className="min-w-0 text-sm text-ink">
+                      <span className="num me-2 text-xs text-muted">{ltr(r.ref)}</span>
+                      <strong>{r.requester}</strong>
+                      {r.reason ? <span className="text-ink-soft"> · {r.reason}</span> : null}
+                    </span>
+                    <span className="num text-base font-bold text-ink">
+                      {formatMoney(r.amount, locale)}
+                      <AmountWords amount={r.amount} locale={locale} />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {holders.length === 0 ? (
           <Empty>{f.none}</Empty>
         ) : (

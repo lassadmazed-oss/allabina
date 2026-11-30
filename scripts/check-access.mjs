@@ -356,6 +356,13 @@ if (supplierDoc) {
 // ── المرحلة 2: الديفي — من يحضّر، من يصادق، ومن لا يرى المبالغ ──
 const { data: openVersion } = await admin.from('estimate_versions').select('id').in('status', ['draft', 'in_preparation']).limit(1).maybeSingle()
 const { data: frozenVersion } = await admin.from('estimate_versions').select('id, estimate_id').eq('status', 'validated').limit(1).maybeSingle()
+// محتوى الصفحة وحدو، بلا الرأس: جرس الإشعارات ينجّم يكون فيه مبلغ يخصّ القارئ (عهدتو، 30/11/2026)
+const mainOf = (h) => {
+  const a = h.indexOf('<main')
+  const b = h.indexOf('</main>')
+  return a >= 0 && b > a ? h.slice(a, b) : h
+}
+
 const pageCheck = async (label, path, who, test) => {
   const { outcome, html } = await visit(path, sessions[who])
   const pass = test(outcome, html)
@@ -453,7 +460,7 @@ if (anyOrder) {
   if (siteOrder) {
     const site = `/ar/admin/chantiers/${siteOrder.project_id}`
     const reception = `${site}/reception/${siteOrder.id}`
-    await pageCheck('استلام: رئيس المشروع يفتح طلبية حضيرته، بلا ثمن ولا مبلغ', reception, 'chefprojet', (o, h) => o === 'ok' && h.includes('id="reception-status"') && !h.includes('د.ت') && !h.includes('name="unit_price"'))
+    await pageCheck('استلام: رئيس المشروع يفتح طلبية حضيرته، بلا ثمن ولا مبلغ', reception, 'chefprojet', (o, h) => o === 'ok' && h.includes('id="reception-status"') && !mainOf(h).includes('د.ت') && !h.includes('name="unit_price"'))
     await pageCheck('استلام: رئيس الحضيرة (بلا العلامة) لا يدخل', reception, 'chantier', (o) => o === 'forbidden')
     await pageCheck('استلام: مسؤول الشراءات لا يدخل من باب الحضيرة', reception, 'achats', (o) => o === 'forbidden')
     await pageCheck('الحضيرة: رئيس المشروع يرى السلعة الجاية', site, 'chefprojet', (o, h) => o === 'ok' && h.includes('id="livraisons"'))
