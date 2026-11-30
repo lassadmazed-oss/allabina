@@ -18,7 +18,11 @@ describe('العدد بلا باك من الإدارة', () => {
     expect(SQL).toContain('add column if not exists free_articles smallint not null default 3 check (free_articles between 0 and 100)')
     expect(SQL).toContain('add column if not exists free_photos smallint not null default 3 check (free_photos between 0 and 100)')
     const files = readdirSync('supabase/migrations').filter((f) => f.endsWith('.sql')).sort()
-    expect(files[files.length - 1]).toBe('20270225090000_majjani_parametre.sql')
+    expect(files).toContain('20270225090000_majjani_parametre.sql')
+    // اللي جاو من بعد (المنشورات: الشركاء وتقدّم الأشغال، 30/11/2026) ما يمسّوش العدد
+    for (const f of files.slice(files.indexOf('20270225090000_majjani_parametre.sql') + 1)) {
+      expect(readFileSync(`supabase/migrations/${f}`, 'utf8'), f).not.toMatch(/free_articles|free_photos|pack_settings/)
+    }
   })
 
   it('الحساب ياخذ عدد الإدارة؛ الباك المدفوع يقعد كيما هو', () => {
