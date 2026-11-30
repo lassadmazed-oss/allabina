@@ -330,3 +330,17 @@ describe('المنشورات: الشركاء الموجودين', () => {
     expect(BSQL).not.toMatch(/create (or replace )?function|alter table|create trigger/i)
   })
 })
+
+/** «زيد التقارير القديمة متاع الحضيرة للمنشورات» (30/11/2026): المصادق عليها قبل المشغّل */
+describe('المنشورات: التقارير القديمة', () => {
+  const RSQL = read('supabase/migrations/20270302090000_publications_rapports_existants.sql')
+  it('كلّ تقرير مصادق عليه فيه تصويرة موش منحّاة، مرّة وحدة، بترتيب نهارو', () => {
+    expect(RSQL).toContain('insert into social_posts (source_kind, report_id, created_at)')
+    expect(RSQL).toContain("where r.status = 'validated'")
+    expect(RSQL).toContain("and exists (select 1 from site_media m where m.report_id = r.id and m.kind = 'photo' and m.discarded_at is null)")
+    expect(RSQL).toContain('and not exists (select 1 from social_posts p where p.report_id = r.id)')
+    expect(RSQL).toContain('row_number() over (order by r.report_date, r.created_at, r.id)')
+    expect(RSQL).toContain('on conflict do nothing;')
+    expect(RSQL).not.toMatch(/create (or replace )?function|alter table|create trigger/i)
+  })
+})
