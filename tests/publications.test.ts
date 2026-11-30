@@ -315,3 +315,18 @@ describe('المنشورات: شريك جديد وتقدّم الأشغال', ()
     expect(fr.social.kinds.progress).toBe('Avancement des travaux')
   })
 })
+
+/** «زيد الشركاء الموجودين توّا للمنشورات» (30/11/2026): الفعّالين قبل المشغّل */
+describe('المنشورات: الشركاء الموجودين', () => {
+  const BSQL = read('supabase/migrations/20270228090000_publications_partenaires_existants.sql')
+  it('كلّ شريك فعّال (موش «مثال») ما عندوش منشور، مرّة وحدة، بترتيب دخولو', () => {
+    expect(BSQL).toContain("insert into social_posts (source_kind, supplier_id, created_at)")
+    expect(BSQL).toContain("where s.status = 'active'")
+    expect(BSQL).toContain("and s.company_name not like '%(مثال)'")
+    expect(BSQL).toContain('and not exists (select 1 from social_posts p where p.supplier_id = s.id)')
+    expect(BSQL).toContain('row_number() over (order by s.created_at, s.id)')
+    expect(BSQL).toContain('on conflict do nothing;')
+    // بيانات برك
+    expect(BSQL).not.toMatch(/create (or replace )?function|alter table|create trigger/i)
+  })
+})
