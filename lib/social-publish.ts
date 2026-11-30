@@ -39,13 +39,11 @@ async function finishInstagram(containerId: string, tries: number, ms: number): 
 
 /**
  * الفيديو النهائي (الدفعة الثانية، 30/11/2026): فيسبوك فيديو على الصفحة، إنستغرام Reel (MP4 ولّا MOV برك)؛ Meta تجيبو
- * من رابط موقّع قصير الأجل. كان تنشر قبل من «المونتاج والنشر» على نفس الشبكة: ناخذو رابطو، ما نعاودوش.
+ * من رابط موقّع قصير الأجل. اللي تنشر قبل من «المونتاج والنشر» يتشدّ في publishChannel (ناخذو رابطو، ما نعاودوش).
  */
 async function publishVideoChannel(post: SocialPost, channel: 'facebook' | 'instagram', body: string, connected: NonNullable<Connected>, pending: { external_id: string | null } | undefined): Promise<Outcome> {
   const video = post.video
   if (!video) return { status: 'failed', error: 'video missing' }
-  const { data: earlier } = await sb().from('media_posts').select('url, external_id').eq('media_id', video.id).eq('network', channel).eq('status', 'done').maybeSingle()
-  if (earlier?.url) return { status: 'done', url: earlier.url as string, external_id: (earlier.external_id as string | null) ?? undefined }
   if (channel === 'instagram') {
     if (!connected.igUserId) return { status: 'manual', manual_reason: 'no_instagram' }
     if (!instagramAccepts(video.mime)) return { status: 'manual', manual_reason: 'video_format' }
@@ -69,6 +67,11 @@ async function publishChannel(post: SocialPost, channel: Channel, connected: Con
   // شريك موش ظاهر في الموقع (ما عندوش باك يخدم): صفحتو وتصاويرو ما يتحلّوش — ما ننشروش رابط فارغ
   if (post.source.kind === 'partner' && !post.source.visible) return { status: 'failed', error: 'partner not visible on the site' }
   const body = post.bodies[channel] ?? generateBody(post.source, channel, post.ref, siteUrl())
+  // فيديو تنشر قبل من «المونتاج والنشر» على نفس الشبكة (حتّى تيك توك بيدو، ولّا بلا ربط Meta): ناخذو رابطو، ما نعاودوش
+  if (post.source.kind === 'video' && post.video) {
+    const { data: earlier } = await sb().from('media_posts').select('url, external_id').eq('media_id', post.video.id).eq('network', channel).eq('status', 'done').maybeSingle()
+    if (earlier?.url) return { status: 'done', url: earlier.url as string, external_id: (earlier.external_id as string | null) ?? undefined }
+  }
   if (channel === 'tiktok') return { status: 'manual', manual_reason: 'tiktok_manual' }
   if (!connected) return { status: 'manual', manual_reason: 'no_account' }
   if (post.source.kind === 'video') return publishVideoChannel(post, channel, body, connected, pending)
