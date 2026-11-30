@@ -30,15 +30,18 @@ export type ChoiceCategory = {
 
 /** صور القطعة الواحدة */
 export const MAX_ARTICLE_PHOTOS = 4
-/** بلا باك جارٍ يحضّر الشريك كاتالوجه بهذا العدد من القطع؛ الباك يرفعه */
+/**
+ * بلا باك جارٍ يحضّر الشريك كاتالوجه بهذا العدد من القطع؛ الباك يرفعه. الافتراضي برك: العدد الحقيقي في
+ * pack_settings.free_articles ويتبدّل من الإدارة (30/11/2026، «خلّي عدد الاختيارات المجانية يتبدّل من الإدارة»).
+ */
 export const FREE_ARTICLES = 3
 
 /**
  * كم قطعة يكتب الشريك اليوم. بباكٍ مدفوع: حدّ باكه. بلا باك أو على المستوى المجّاني:
  * ما يحضّر به كاتالوجه على الأقلّ — ما يظهر منها للعموم يقرّره المستوى (نظرة choice_catalogue).
  */
-export const articleAllowance = (pack: { max_articles: number; is_free?: boolean } | null): number =>
-  pack && !pack.is_free ? pack.max_articles : Math.max(FREE_ARTICLES, pack?.max_articles ?? 0)
+export const articleAllowance = (pack: { max_articles: number; is_free?: boolean } | null, free: number = FREE_ARTICLES): number =>
+  pack && !pack.is_free ? pack.max_articles : Math.max(free, pack?.max_articles ?? 0)
 export const QUANTITY_MAX = 100000
 
 const m = (n: number): number => Math.round((Number.isFinite(n) ? n : 0) * 1000)

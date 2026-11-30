@@ -268,6 +268,13 @@ export default async function PacksAdminPage({
             <Field label={p.noticeDays}>
               <input id="ps-notice" name="renewal_notice_days" inputMode="numeric" dir="ltr" required defaultValue={settings.renewal_notice_days} disabled={!canManage} className="ui-input" />
             </Field>
+            {/* «خلّي عدد الاختيارات المجانية يتبدّل من الإدارة» (30/11/2026): كانو 3 و3 في الكود */}
+            <Field label={p.freeArticles} hint={p.freeHint}>
+              <input id="ps-free-articles" name="free_articles" inputMode="numeric" dir="ltr" required defaultValue={settings.free_articles} disabled={!canManage} className="ui-input" />
+            </Field>
+            <Field label={p.freePhotos}>
+              <input id="ps-free-photos" name="free_photos" inputMode="numeric" dir="ltr" required defaultValue={settings.free_photos} disabled={!canManage} className="ui-input" />
+            </Field>
             <p className="self-end text-xs leading-6 text-muted sm:col-span-2">{p.annualHint}</p>
             <Field label={p.emTeam} hint={p.emTeamHint} optional={t.common.optional}>
               <input id="ps-team-email" name="team_email" type="email" dir="ltr" maxLength={200} defaultValue={settings.team_email ?? ''} disabled={!canManage} className="ui-input" />

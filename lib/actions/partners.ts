@@ -193,7 +193,10 @@ export async function savePackSettingsAction(form: FormData): Promise<void> {
   const vat = rate(form, 'vat_rate')
   const annual = rate(form, 'annual_discount_rate')
   const notice = whole(form, 'renewal_notice_days', 1, 120)
-  if (slots === null || months === null || notice === null) redirect(withFlash(page, 'err', 'quantity_invalid'))
+  // بلا باك: كم قطعة وكم صورة (30/11/2026، «خلّي عدد الاختيارات المجانية يتبدّل من الإدارة»)
+  const freeArticles = whole(form, 'free_articles', 0, 100)
+  const freePhotos = whole(form, 'free_photos', 0, 100)
+  if (slots === null || months === null || notice === null || freeArticles === null || freePhotos === null) redirect(withFlash(page, 'err', 'quantity_invalid'))
   if (discount === null || vat === null || annual === null) redirect(withFlash(page, 'err', 'rate_invalid'))
   // بريد الفريق: فارغ أو عنوان صالح
   const teamEmail = str(form, 'team_email').toLowerCase()
@@ -206,6 +209,8 @@ export async function savePackSettingsAction(form: FormData): Promise<void> {
     vat_rate: vat,
     annual_discount_rate: annual,
     renewal_notice_days: notice,
+    free_articles: freeArticles,
+    free_photos: freePhotos,
     emails_enabled: str(form, 'emails_enabled') === 'on',
     team_email: teamEmail || null,
     seller_name: opt(form, 'seller_name'),
@@ -652,11 +657,12 @@ export async function uploadPartnerPhotoAction(form: FormData): Promise<void> {
   const session = await requireSupplier(locale)
   const page = `/${locale}/fournisseur/vitrine`
 
-  const [pack, { count }] = await Promise.all([
+  const [pack, { count }, settings] = await Promise.all([
     getRunningPack(session.supplierId),
     sb().from('partner_media').select('id', { count: 'exact', head: true }).eq('supplier_id', session.supplierId).is('article_id', null).eq('is_logo', false),
+    getPackSettings(),
   ])
-  if ((count ?? 0) >= photoAllowance(pack)) redirect(withFlash(page, 'err', 'photo_limit'))
+  if ((count ?? 0) >= photoAllowance(pack, settings.free_photos)) redirect(withFlash(page, 'err', 'photo_limit'))
 
   const stored = await storeUpload('partner', fileOf(form, 'photo'))
   if (!stored.ok) redirect(withFlash(page, 'err', stored.error))

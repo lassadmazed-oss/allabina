@@ -6,7 +6,7 @@ import { requireSupplier } from '@/lib/auth'
 import { formatQuantity } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX, HOURS_MAX, TAGLINE_MAX } from '@/lib/partner-profile'
-import { getMyLogo, getPartnerBranches, getPartnerMedia, getRunningPack } from '@/lib/partner-queries'
+import { getMyLogo, getPackSettings, getPartnerBranches, getPartnerMedia, getRunningPack } from '@/lib/partner-queries'
 import { getGovernorates } from '@/lib/queries'
 import { MISSION_TYPES, AVAILABILITY } from '@/lib/prospects'
 import { SIGNUP_KINDS, SPECIALTIES, SUPPLIER_CATEGORIES, isSupplierCategory, partnerSlug, photoAllowance, signupKindOf, tradeLocked } from '@/lib/partners'
@@ -34,11 +34,12 @@ export default async function PartnerVitrinePage({
   const p = t.partners
   const session = await requireSupplier(locale)
 
-  const [{ data: supplier }, media, pack, logo] = await Promise.all([
+  const [{ data: supplier }, media, pack, logo, packSettings] = await Promise.all([
     sb().from('suppliers').select('ref, company_name, trade, presentation, website, status, specialties, experience_years, order_number, banner_text, banner_status, banner_refuse_reason, tagline, tags, opening_hours, maps_url, zones, mission_types, availability').eq('id', session.supplierId).maybeSingle(),
     getPartnerMedia(session.supplierId),
     getRunningPack(session.supplierId),
     getMyLogo(session.supplierId),
+    getPackSettings(),
   ])
   // صفحة الشركة (23/11/2026): فروعه، والولايات لاختيار ولاية الفرع
   const [branches, governorates] = await Promise.all([getPartnerBranches(session.supplierId), getGovernorates()])
@@ -49,7 +50,7 @@ export default async function PartnerVitrinePage({
   const myZones = new Set((supplier?.zones as string[] | undefined) ?? [])
   const myMissions = new Set((supplier?.mission_types as string[] | undefined) ?? [])
   const mySpecialties = new Set((supplier?.specialties as string[] | undefined) ?? [])
-  const allowed = photoAllowance(pack)
+  const allowed = photoAllowance(pack, packSettings.free_photos)
   const sloganStatus = (['none', 'pending', 'published', 'refused'] as const).find((x) => x === supplier?.banner_status) ?? 'none'
   const sloganTone = { none: 'gray', pending: 'amber', published: 'green', refused: 'red' } as const
   const visible = !!pack

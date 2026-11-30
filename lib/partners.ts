@@ -305,15 +305,15 @@ export const isRunning = (sub: { status: string; starts_on: string; ends_on: str
 /** رقم تونسي بثمانية أرقام ← «29 000 001». هنا لا في ملفّ المواطنين: فضاء الشريك لا يستورد منه شيئاً */
 export const phoneLabel = (phone: string): string => (/^\d{8}$/.test(phone) ? `${phone.slice(0, 2)} ${phone.slice(2, 5)} ${phone.slice(5)}` : phone)
 
-/** بلا باك جارٍ يحضّر الشريك صفحته بهذا العدد من الصور؛ الباك يرفعه */
+/** بلا باك جارٍ يحضّر الشريك صفحته بهذا العدد من الصور؛ الباك يرفعه. الافتراضي برك: الحقيقي في pack_settings.free_photos */
 export const FREE_PHOTOS = 3
 
 /**
  * كم صورة يرفع الشريك اليوم. بباكٍ مدفوع: حدّ باكه. بلا باك أو على المستوى المجّاني:
  * ما يحضّر به صفحته على الأقلّ — المجّاني قد يُظهر أقلّ، لكنّه لا يمنع التحضير.
  */
-export const photoAllowance = (pack: { max_photos: number; is_free?: boolean } | null): number =>
-  pack && !pack.is_free ? pack.max_photos : Math.max(FREE_PHOTOS, pack?.max_photos ?? 0)
+export const photoAllowance = (pack: { max_photos: number; is_free?: boolean } | null, free: number = FREE_PHOTOS): number =>
+  pack && !pack.is_free ? pack.max_photos : Math.max(free, pack?.max_photos ?? 0)
 
 // ───────────────────────────────────────────────── المتابعة: حتّى لا يُنسى أحد
 

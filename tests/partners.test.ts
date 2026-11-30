@@ -167,7 +167,7 @@ describe('الشريك يتصرّف في صفحته هو', () => {
 
   it('عدد الصور محدود بالباك؛ وبلا باك يحضّر صفحته بعدد قليل', () => {
     const body = bodyOf('uploadPartnerPhotoAction')
-    expect(body).toContain('photoAllowance(pack)')
+    expect(body).toContain('photoAllowance(pack, settings.free_photos)')
     expect(photoAllowance(null)).toBe(FREE_PHOTOS)
     expect(photoAllowance({ max_photos: 20 })).toBe(20)
     // المستوى المجّاني قد يُظهر أقلّ، لكنّه لا يمنع تحضير الصفحة

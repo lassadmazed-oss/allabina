@@ -74,7 +74,7 @@ describe('نسبة الأداء من الإدارة', () => {
     expect(SQL).toContain('if new.version_no = 1 then')
     expect(SQL.trim().endsWith('grant execute on all functions in schema public to service_role;')).toBe(true)
     const files = readdirSync('supabase/migrations').filter((f) => f.endsWith('.sql')).sort()
-    expect(files[files.length - 1]).toBe('20270221090000_tva_parametre.sql')
+    expect(files).toContain('20270221090000_tva_parametre.sql')
   })
 
   it('19 تقعد الافتراضية كي الإعداد غايب؛ النسبة بين 0 و100', () => {

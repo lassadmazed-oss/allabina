@@ -7,7 +7,7 @@ import { coversOf, getChoiceCategories, getMyArticles } from '@/lib/choice-queri
 import { articleAllowance } from '@/lib/choices'
 import { formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getRunningPack } from '@/lib/partner-queries'
+import { getPackSettings, getRunningPack } from '@/lib/partner-queries'
 import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -32,9 +32,9 @@ export default async function MyArticlesPage({
   const session = await requireSupplier(locale)
   const base = `/${locale}/fournisseur/articles`
 
-  const [articles, categories, pack] = await Promise.all([getMyArticles(session.supplierId), getChoiceCategories(false), getRunningPack(session.supplierId)])
+  const [articles, categories, pack, settings] = await Promise.all([getMyArticles(session.supplierId), getChoiceCategories(false), getRunningPack(session.supplierId), getPackSettings()])
   const covers = await coversOf(articles.map((a) => a.id))
-  const allowed = articleAllowance(pack)
+  const allowed = articleAllowance(pack, settings.free_articles)
   const shown = articles.filter((a) => a.status !== 'archived').length
   const category = (code: string) => categories.find((x) => x.code === code)
   const tone = { pending: 'amber', published: 'green', refused: 'red', archived: 'gray' } as const

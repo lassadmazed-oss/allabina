@@ -62,7 +62,7 @@ describe('كاتالوج الاختيارات: ما يراه الحريف مرّ
     }
     expect(read('lib/choice-queries.ts')).toContain(".eq('id', id).eq('supplier_id', supplierId)")
     // الحدّ من دالّة واحدة: باك مدفوع ← حدّه؛ بلا باك أو على المجّاني ← ما يحضّر به كاتالوجه
-    expect(bodyOf(ARTICLES, 'saveArticleAction')).toContain('articleAllowance(pack)')
+    expect(bodyOf(ARTICLES, 'saveArticleAction')).toContain('articleAllowance(pack, settings.free_articles)')
     expect(articleAllowance(null)).toBe(FREE_ARTICLES)
     expect(articleAllowance({ max_articles: 60 })).toBe(60)
     expect(articleAllowance({ max_articles: 0, is_free: true })).toBe(FREE_ARTICLES)

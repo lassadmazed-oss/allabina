@@ -9,7 +9,7 @@ import { MAX_ARTICLE_PHOTOS, articleAllowance } from '@/lib/choices'
 import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
-import { getRunningPack } from '@/lib/partner-queries'
+import { getPackSettings, getRunningPack } from '@/lib/partner-queries'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
 
@@ -62,11 +62,12 @@ export async function saveArticleAction(form: FormData): Promise<void> {
   }
 
   // العدد محدود بالباك؛ المسحوبة لا تُحسب
-  const [pack, { count }] = await Promise.all([
+  const [pack, { count }, settings] = await Promise.all([
     getRunningPack(session.supplierId),
     sb().from('partner_articles').select('id', { count: 'exact', head: true }).eq('supplier_id', session.supplierId).neq('status', 'archived'),
+    getPackSettings(),
   ])
-  if ((count ?? 0) >= articleAllowance(pack)) redirect(withFlash(base, 'err', 'article_limit'))
+  if ((count ?? 0) >= articleAllowance(pack, settings.free_articles)) redirect(withFlash(base, 'err', 'article_limit'))
 
   const { data, error } = await sb().from('partner_articles').insert({ ...payload, supplier_id: session.supplierId }).select('id, ref').single()
   if (error || !data) redirect(withFlash(base, 'err', 'generic'))
@@ -88,11 +89,12 @@ export async function setArticleArchivedAction(form: FormData): Promise<void> {
   if (!mine) redirect(withFlash(base, 'err', 'not_found'))
 
   if (!archive) {
-    const [pack, { count }] = await Promise.all([
+    const [pack, { count }, settings] = await Promise.all([
       getRunningPack(session.supplierId),
       sb().from('partner_articles').select('id', { count: 'exact', head: true }).eq('supplier_id', session.supplierId).neq('status', 'archived'),
+      getPackSettings(),
     ])
-    if ((count ?? 0) >= articleAllowance(pack)) redirect(withFlash(base, 'err', 'article_limit'))
+    if ((count ?? 0) >= articleAllowance(pack, settings.free_articles)) redirect(withFlash(base, 'err', 'article_limit'))
   }
   const { error } = await sb()
     .from('partner_articles')
