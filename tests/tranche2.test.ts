@@ -197,9 +197,10 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
     const storage = readFileSync('lib/storage.ts', 'utf8')
     expect(storage).toMatch(/public: false/)
     expect(storage).toMatch(/^import 'server-only'/m)
-    // استثناء وحيد (24/11/2026): فيديو قصّة النجاح — الاستضافة ما تعدّيش فيديو بحجمو، فالمتصفّح ياخذ رابط موقّع قصير
-    // الأجل (رفع لملفّ جديد باسم عشوائي، ومشاهدة) من lib/site-video.ts وحدو. حدودو محروسة في tests/histoire-medias.test.ts
-    for (const f of [...walk('app'), ...walk('lib'), ...walk('components')].filter((p) => /\.tsx?$/.test(p) && !/lib[\\/]site-video\.ts$/.test(p))) {
+    // استثناءان (24/11 و30/11/2026): فيديو قصّة النجاح (lib/site-video.ts) والوثائق الكبار (lib/large-files.ts) — الاستضافة
+    // ما تعدّيش ملفّ بحجمهم، فالمتصفّح ياخذ رابط موقّع قصير الأجل (رفع لملفّ جديد باسم عشوائي، ومشاهدة بعد فحص الجلسة).
+    // حدودهم محروسة في tests/histoire-medias.test.ts وtests/fichiers-kbar.test.ts
+    for (const f of [...walk('app'), ...walk('lib'), ...walk('components')].filter((p) => /\.tsx?$/.test(p) && !/lib[\\/](site-video|large-files)\.ts$/.test(p))) {
       expect(readFileSync(f, 'utf8'), f).not.toMatch(/getPublicUrl|createSignedUrl/)
     }
   })

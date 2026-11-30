@@ -2,6 +2,7 @@ import AmountWords from '@/components/AmountWords'
 import { Empty, Field, Pill, btnGhost, tdCls, type Tone } from '@/components/ui'
 import { uploadProjectDocumentAction } from '@/lib/actions/expenses'
 import { DOCUMENT_KINDS, type BudgetStatus } from '@/lib/budget'
+import LargeFileInput from '@/components/LargeFileInput'
 import { acceptOf, fileTypeLabel, sizeLabel } from '@/lib/files'
 import { formatDate, formatMoney, ltr } from '@/lib/format'
 import type { ProjectDoc } from '@/lib/gestion'
@@ -155,7 +156,7 @@ export function ProjectDocuments({
             <input id={`${idPrefix}-title`} name="title" maxLength={120} className="ui-input" />
           </Field>
           <Field label={t.common.file}>
-            <input id={`${idPrefix}-file`} type="file" name="file" required accept={acceptOf('project')} className={fileCls} />
+            <LargeFileInput id={`${idPrefix}-file`} name="file" kind="project" required accept={acceptOf('project')} className={fileCls} labels={t.notify.bigFile} />
           </Field>
           <button type="submit" className={btnGhost}>
             {t.purchases.addDocument}

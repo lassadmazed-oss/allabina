@@ -87,7 +87,7 @@ describe('النموذج والإرسال', () => {
     expect(deposit).toContain("if (asked && !asked.ok) redirect(withFlash(page, 'err', asked.error))")
     expect(answers).toContain("if (planAnswer !== 'oui' && planAnswer !== 'non') return { ok: false, error: 'plan_required' }")
     expect(answers).toContain(".from('partner_directory').select('supplier_id').eq('supplier_id', architectId).eq('trade', 'architecte')")
-    expect(answers).toContain("await storeUpload('citizen', planFile)")
+    expect(answers).toContain("await storeFormFile('citizen', form, 'plan_file')")
     expect(answers).toContain(".insert({ request_id: requestId, kind: 'plan',")
     expect(deposit).toContain('await attachPlan(String(data), answers?.plan ?? null, session.userId)')
     expect(deposit).toContain('budget > BUDGET_MAX')

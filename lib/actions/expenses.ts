@@ -6,11 +6,11 @@ import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
 import { isDocumentKind, isExpenseKind, isPaymentMethod } from '@/lib/budget'
 import { convertTax } from '@/lib/calc'
-import { titleFromFilename } from '@/lib/files'
 import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, str, todayIso, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
-import { fileOf, removeStored, storeUpload } from '@/lib/storage'
+import { removeStored } from '@/lib/storage'
+import { storeFormFile } from '@/lib/large-files'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -294,11 +294,11 @@ export async function uploadProjectDocumentAction(form: FormData): Promise<void>
   const { data: project } = await sb().from('projects').select('id').eq('id', projectId).maybeSingle()
   if (!project) redirect(withFlash(page, 'err', 'not_found'))
 
-  const file = fileOf(form, 'file')
-  const stored = await storeUpload('project', file)
+  // صغير: مع النموذج؛ كبير: طلع قبل مباشرة للتخزين (large_path)
+  const stored = await storeFormFile('project', form, 'file')
   if (!stored.ok) redirect(withFlash(page, 'err', stored.error))
 
-  const title = str(form, 'title').slice(0, 120) || titleFromFilename(file?.name ?? '') || kind
+  const title = str(form, 'title').slice(0, 120) || stored.name || kind
   const { data, error } = await sb()
     .from('project_documents')
     .insert({

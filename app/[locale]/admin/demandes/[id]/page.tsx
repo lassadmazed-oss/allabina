@@ -17,6 +17,7 @@ import {
 } from '@/lib/actions/citizens'
 import { requireStaff } from '@/lib/auth'
 import { APPLICATION_DOCUMENT_KINDS, FAMILY_FINANCE_FILE, displayPhone, isDecision, isFinancialDocument, isOpenRequest, needsNote, nextStatuses } from '@/lib/citizens'
+import LargeFileInput from '@/components/LargeFileInput'
 import { acceptOf, fileTypeLabel, sizeLabel } from '@/lib/files'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
@@ -459,7 +460,7 @@ export default async function HousingRequestPage({
                     <input id="adoc-title" name="title" maxLength={120} className="ui-input" />
                   </Field>
                   <Field label={t.common.file}>
-                    <input id="adoc-file" type="file" name="file" required accept={acceptOf('citizen')} className={fileCls} />
+                    <LargeFileInput id="adoc-file" name="file" kind="citizen" required accept={acceptOf('citizen')} className={fileCls} labels={t.notify.bigFile} />
                   </Field>
                   <button type="submit" className={btnGhost}>
                     {t.purchases.addDocument}

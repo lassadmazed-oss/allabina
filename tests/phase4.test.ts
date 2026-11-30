@@ -429,7 +429,7 @@ describe('المواطن يرى ملفّه هو (السيناريو 14 · 15)', 
   it('وثيقة تُرفع على مطلبه هو فقط، وما دام مفتوحاً', () => {
     const body = bodyOf(PORTAL, 'uploadMyDocumentAction')
     expect(body).toMatch(/\.eq\('id', requestId\)\.eq\('citizen_id', session\.citizenId\)/)
-    expect(body.indexOf('citizenCanUpload(')).toBeLessThan(body.indexOf("storeUpload('citizen'"))
+    expect(body.indexOf('citizenCanUpload(')).toBeLessThan(body.indexOf("storeFormFile('citizen'"))
     expect(citizenCanUpload('missing_documents')).toBe(true)
     expect(citizenCanUpload('refused')).toBe(false)
     expect(citizenCanUpload('completed')).toBe(false)

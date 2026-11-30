@@ -104,9 +104,9 @@ describe('السلّة القديمة، التحميل، والنماذج', () =
   it('السلّة الموجودة تاخذ الأنواع الناقصة برك، وتقعد كيما هي', () => {
     const storage = read('lib/storage.ts')
     expect(storage).toContain('if (error) await widenBucket(id, rule)')
-    expect(storage).toContain('const missing = rule.accept.filter((m) => !allowed.includes(m))')
+    expect(storage).toContain('rule.accept.filter((m) => !allowed.includes(m))')
     expect(storage).toContain('public: bucket.public,')
-    expect(storage).toContain('allowedMimeTypes: [...allowed, ...missing],')
+    expect(storage).toContain('allowedMimeTypes: open ? undefined : [...allowed, ...missing],')
   })
 
   it('Excel و3D يتهبّطو (attachment)؛ الصورة والـPDF يتحلّو', () => {

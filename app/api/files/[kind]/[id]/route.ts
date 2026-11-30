@@ -2,11 +2,12 @@ import { getSession, type Session } from '@/lib/auth'
 import { cdnCache } from '@/lib/cdn-cache'
 import { isImageWidth } from '@/lib/file-image'
 import { isFinancialDocument } from '@/lib/citizens'
-import { extensionOf, opensInBrowser, type FileMime } from '@/lib/files'
+import { SERVE_DIRECT_ABOVE, extensionOf, opensInBrowser, type FileMime } from '@/lib/files'
 import { isUuid } from '@/lib/form'
 import { partnerMaySeeDocument } from '@/lib/mission-queries'
 import { citizenSeesSiteMedia } from '@/lib/client-site'
 import { getSiteAccess, getStoryAccess } from '@/lib/site-queries'
+import { signedFileUrl } from '@/lib/large-files'
 import { readStored } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
 
@@ -60,6 +61,16 @@ function fileResponse(blob: Blob, mime: string, name: string, cache: string): Re
   // القارئ لا يشتغل داخل sandbox، وهو معزول عن الموقع أصلاً.
   if (mime !== 'application/pdf') headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
   return new Response(blob, { headers })
+}
+
+/**
+ * ملفّ كبير (فوق 4 ميغا، 30/11/2026): الاستضافة ما تعدّيش جوابو. بعد نفس فحص الجلسة، رابط موقّع قصير (خمس دقايق)
+ * من التخزين: Excel و3D يتهبّطو باسمهم، الـPDF والصورة يتحلّو.
+ */
+async function bigFile(kind: 'citizen' | 'project', path: string, mime: string, name: string): Promise<Response> {
+  const url = await signedFileUrl(kind, path, opensInBrowser(mime) ? null : name)
+  if (!url) return notFound()
+  return new Response(null, { status: 302, headers: { Location: url, 'Cache-Control': 'private, no-store' } })
 }
 
 /**
@@ -243,7 +254,7 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
     if (!asStaff && !asOwner) return notFound()
     const { data: doc } = await sb()
       .from('application_documents')
-      .select('id, kind, storage_path, mime, housing_requests(citizen_id)')
+      .select('id, kind, storage_path, mime, size_bytes, housing_requests(citizen_id)')
       .eq('id', id)
       .maybeSingle()
     if (!doc) return notFound()
@@ -251,10 +262,12 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
       const owner = (doc.housing_requests as unknown as { citizen_id: string } | null)?.citizen_id
       if (owner !== session.citizenId) return notFound()
     } else if (isFinancialDocument(doc.kind) && !session.permissions.has('citizens.finance')) return notFound()
+    const mime = doc.mime as FileMime
+    const name = `piece-${doc.id.slice(0, 8)}.${extensionOf(mime)}`
+    if (Number(doc.size_bytes) > SERVE_DIRECT_ABOVE) return bigFile('citizen', doc.storage_path, mime, name)
     const blob = await readStored('citizen', doc.storage_path)
     if (!blob) return notFound()
-    const mime = doc.mime as FileMime
-    return fileResponse(blob, mime, `piece-${doc.id.slice(0, 8)}.${extensionOf(mime)}`, 'private, no-store')
+    return fileResponse(blob, mime, name, 'private, no-store')
   }
 
   // ملفّ طلب مهني («مهني تحبّ تخدم؟»): للفريق وحده. المزوّد والمواطن لا يصلانه أبداً،
@@ -278,12 +291,14 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
     // المعماري: وثيقة اختارها الفريق لمهمة متاعو، ولّا رفعها هو في مهمة متاعو — وما ثمّاش غيرها
     const architect = !!session.supplierId && (await partnerMaySeeDocument(session.supplierId, id))
     if (!staff && !architect) return notFound()
-    const { data: doc } = await sb().from('project_documents').select('id, storage_path, mime').eq('id', id).maybeSingle()
+    const { data: doc } = await sb().from('project_documents').select('id, storage_path, mime, size_bytes').eq('id', id).maybeSingle()
     if (!doc) return notFound()
+    const mime = doc.mime as FileMime
+    const name = `document-${doc.id.slice(0, 8)}.${extensionOf(mime)}`
+    if (Number(doc.size_bytes) > SERVE_DIRECT_ABOVE) return bigFile('project', doc.storage_path, mime, name)
     const blob = await readStored('project', doc.storage_path)
     if (!blob) return notFound()
-    const mime = doc.mime as FileMime
-    return fileResponse(blob, mime, `document-${doc.id.slice(0, 8)}.${extensionOf(mime)}`, 'private, max-age=300')
+    return fileResponse(blob, mime, name, 'private, max-age=300')
   }
 
   return notFound()

@@ -22,7 +22,6 @@ import {
   normalizePhone,
   phoneAlias,
 } from '@/lib/citizens'
-import { titleFromFilename } from '@/lib/files'
 import { parseDecimal } from '@/lib/format'
 import { citizenNext, isEmailAddress, isUuid, opt, str, withFlash } from '@/lib/form'
 import { takeFormSlot } from '@/lib/form-limits'
@@ -33,7 +32,8 @@ import { choicesFrom, runSimulation, storeSimulation } from '@/lib/simulator-dat
 import { clientDoor } from '@/lib/sms'
 import { AMENAGEMENT_AREA, BUDGET_MAX, CLOTURE_LENGTH, isPlanWorkKind, isRequestWorkKind, isSpaceKind, isWorkKind } from '@/lib/work-kinds'
 import { answerColumns, attachPlan, readPlanAnswers } from '@/lib/request-answers'
-import { fileOf, removeStored, storeUpload } from '@/lib/storage'
+import { removeStored } from '@/lib/storage'
+import { storeFormFile } from '@/lib/large-files'
 import { authClient, sb } from '@/lib/supabase'
 import { flushNotificationEmails } from '@/lib/notify-emails'
 import { humanCheck } from '@/lib/turnstile'
@@ -626,11 +626,11 @@ export async function uploadMyDocumentAction(form: FormData): Promise<void> {
   const kind = str(form, 'kind')
   if (!isApplicationDocumentKind(kind)) redirect(withFlash(page, 'err', 'kind_required'))
 
-  const file = fileOf(form, 'file')
-  const stored = await storeUpload('citizen', file)
+  // صغير: مع النموذج؛ كبير: طلع قبل مباشرة للتخزين (large_path)
+  const stored = await storeFormFile('citizen', form, 'file')
   if (!stored.ok) redirect(withFlash(page, 'err', stored.error))
 
-  const title = str(form, 'title').slice(0, 120) || titleFromFilename(file?.name ?? '') || kind
+  const title = str(form, 'title').slice(0, 120) || stored.name || kind
   const { error } = await sb()
     .from('application_documents')
     .insert({ request_id: requestId, kind, title, storage_path: stored.file.path, mime: stored.file.mime, size_bytes: stored.file.size, uploaded_by: session.userId })

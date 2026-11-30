@@ -3,6 +3,7 @@ import AmountWords from '@/components/AmountWords'
 import { Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { declineMissionAction, deliverMissionAction, offerMissionAction, uploadMissionDocumentAction } from '@/lib/actions/missions'
 import { requireSupplier } from '@/lib/auth'
+import LargeFileInput from '@/components/LargeFileInput'
 import { acceptOf, fileTypeLabel, sizeLabel } from '@/lib/files'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -204,7 +205,7 @@ export default async function PartnerMissionPage({
                     <input type="hidden" name="ref" value={mission.ref} />
                     <div className="sm:col-span-2">
                       <Field label={m.delivery.file}>
-                        <input id="mission-file" type="file" name="file" required accept={acceptOf('project')} className={fileCls} />
+                        <LargeFileInput id="mission-file" name="file" kind="project" required accept={acceptOf('project')} className={fileCls} labels={t.notify.bigFile} />
                       </Field>
                     </div>
                     <Field label={m.delivery.fileTitle} optional={t.common.optional}>

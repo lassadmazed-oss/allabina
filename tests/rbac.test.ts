@@ -296,6 +296,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       saveDisplayAction: 'requireSession(locale)',
       // «سجّل شركتك» وهو داخل (الحساب الواحد، 26/11/2026): الشركة تتربط بحسابو هو
       linkCompanyAction: 'requireSession(locale)',
+      // الوثائق الكبار (30/11/2026): عنوان رفع لـ«pending/» برك — العملية اللي تسجّل الوثيقة تفحص المطلب ولّا المشروع
+      prepareLargeUploadAction: 'requireSession(locale)',
       openClientSpaceAction: 'requireSession(locale)',
       setRolePermissionsAction: "requireStaff(locale, 'users.manage')",
       resetRolePermissionsAction: "requireStaff(locale, 'users.manage')",

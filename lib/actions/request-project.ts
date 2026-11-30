@@ -7,7 +7,7 @@ import { isUuid, str, withFlash } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
 import { scopeFromRequest } from '@/lib/price-status'
 import { planTitle, projectTypeOf } from '@/lib/request-project'
-import { readStored, removeStored, storeUpload } from '@/lib/storage'
+import { copyStored, removeStored } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
 import { createWorkingDevis, estimativeLines, fillBaremePrices } from '@/lib/devis-taqdiri'
 
@@ -141,9 +141,8 @@ async function makeProject(
   const { data: plans } = await sb().from('application_documents').select('id, title, storage_path, mime').eq('request_id', request.id).eq('kind', 'plan').order('created_at')
   let copied = 0
   for (const doc of (plans ?? []) as { id: string; title: string; storage_path: string; mime: string }[]) {
-    const blob = await readStored('citizen', doc.storage_path)
-    if (!blob) continue
-    const stored = await storeUpload('project', new File([blob], doc.title, { type: doc.mime }))
+    // نفس الفحص، والبلان الكبير (حتّى 50 ميغا) يتنسخ زادة
+    const stored = await copyStored('citizen', doc.storage_path, 'project')
     if (!stored.ok) continue
     const { error: docError } = await sb()
       .from('project_documents')

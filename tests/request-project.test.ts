@@ -57,8 +57,8 @@ describe('الضغطة والبطاقة', () => {
     expect(action).toContain(".is('project_id', null)")
     expect(action).toContain("await sb().from('projects').delete().eq('id', project.id)")
     expect(action).toContain(".eq('kind', 'plan')")
-    expect(action).toContain("readStored('citizen', doc.storage_path)")
-    expect(action).toContain("storeUpload('project'")
+    // نسخة بنفس الفحص، حتّى للبلان الكبير (30/11/2026)
+    expect(action).toContain("copyStored('citizen', doc.storage_path, 'project')")
     expect(action).toContain("if (!actor.permissions.has('citizens.requests')) redirect(`/${locale}/interdit`)")
   })
 

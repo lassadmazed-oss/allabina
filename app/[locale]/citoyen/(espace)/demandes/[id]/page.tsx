@@ -11,6 +11,7 @@ import { getOffersByRequest } from '@/lib/client-offer-queries'
 import { clientSiteSummary } from '@/lib/client-site'
 import { OFFER_HISTORY_KINDS } from '@/lib/client-offers'
 import { getConstructionMethods } from '@/lib/construction-queries'
+import LargeFileInput from '@/components/LargeFileInput'
 import { acceptOf, fileTypeLabel, sizeLabel } from '@/lib/files'
 import { formatDate, formatMoney, formatNumber, formatQuantity, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
@@ -467,7 +468,7 @@ export default async function MyRequestPage({
                 </Field>
                 <div className="sm:col-span-2">
                   <Field label={t.common.file}>
-                    <input id="md-file" name="file" type="file" required accept={acceptOf('citizen')} className={fileCls} />
+                    <LargeFileInput id="md-file" name="file" kind="citizen" required accept={acceptOf('citizen')} className={fileCls} labels={t.notify.bigFile} />
                   </Field>
                 </div>
                 <div className="sm:col-span-2">

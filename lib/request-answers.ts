@@ -1,7 +1,7 @@
 import 'server-only'
-import { titleFromFilename } from '@/lib/files'
 import { isUuid, opt, str } from '@/lib/form'
-import { fileOf, removeStored, storeUpload } from '@/lib/storage'
+import { fileOf, removeStored } from '@/lib/storage'
+import { storeFormFile } from '@/lib/large-files'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -36,8 +36,8 @@ export async function readPlanAnswers(form: FormData, ask: { architect: boolean 
   }
 
   // البلان: يُفحص ويُخزَّن قبل فتح المطلب، ويُربط به بعده (attachPlan)
-  const planFile = fileOf(form, 'plan_file')
-  const stored = planFile ? await storeUpload('citizen', planFile) : null
+  // صغير مع النموذج، ولّا كبير طلع قبل مباشرة للتخزين (large_path)
+  const stored = fileOf(form, 'plan_file') || str(form, 'large_path') ? await storeFormFile('citizen', form, 'plan_file') : null
   if (stored && !stored.ok) return { ok: false, error: stored.error }
 
   return {
@@ -47,7 +47,7 @@ export async function readPlanAnswers(form: FormData, ask: { architect: boolean 
       hasPlan: planAnswer === 'oui',
       hasArchitect: ask.architect ? architectAnswer === 'oui' : null,
       architectId: architectId || null,
-      plan: stored?.ok ? { path: stored.file.path, mime: stored.file.mime, size: stored.file.size, title: titleFromFilename(planFile?.name ?? '') || 'plan' } : null,
+      plan: stored?.ok ? { path: stored.file.path, mime: stored.file.mime, size: stored.file.size, title: stored.name || 'plan' } : null,
     },
   }
 }

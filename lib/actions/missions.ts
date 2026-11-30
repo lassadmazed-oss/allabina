@@ -4,13 +4,13 @@ import { revalidatePath } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { ownCompany, requireStaff, requireSupplier } from '@/lib/auth'
-import { titleFromFilename } from '@/lib/files'
 import { isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { getArchitects, getMissionByRef, getPartnerMission, notifyPartner, notifyTeam } from '@/lib/mission-queries'
 import { architectCan, isMissionKind, offerProblem, parseAmount, teamCan, type ArchitectStep, type TeamStep } from '@/lib/missions'
 import { isIsoDate, tunisToday } from '@/lib/sites'
-import { fileOf, removeStored, storeUpload } from '@/lib/storage'
+import { removeStored } from '@/lib/storage'
+import { storeFormFile } from '@/lib/large-files'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -199,10 +199,10 @@ export async function uploadMissionDocumentAction(form: FormData): Promise<void>
   const mission = await partnerMission(locale, session, str(form, 'ref'), 'upload')
   const page = PARTNER(locale, mission.ref)
   const kind = str(form, 'kind') === 'plan' ? 'plan' : 'autre'
-  const file = fileOf(form, 'file')
-  const stored = await storeUpload('project', file)
+  // صغير: مع النموذج؛ كبير: طلع قبل مباشرة للتخزين (large_path)
+  const stored = await storeFormFile('project', form, 'file')
   if (!stored.ok) redirect(withFlash(page, 'err', stored.error))
-  const title = str(form, 'title').slice(0, 120) || titleFromFilename(file?.name ?? '') || mission.ref
+  const title = str(form, 'title').slice(0, 120) || stored.name || mission.ref
   const { data, error } = await sb()
     .from('project_documents')
     .insert({

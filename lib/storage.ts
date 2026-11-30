@@ -1,6 +1,18 @@
 import 'server-only'
 import { randomUUID } from 'node:crypto'
-import { UPLOAD_RULES, XLSX_MIME, checkUpload, type FileMime, type UploadError, type UploadKind } from '@/lib/files'
+import {
+  LARGE_MAX_BYTES,
+  UPLOAD_RULES,
+  XLSX_MIME,
+  checkUpload,
+  extensionOf,
+  isLargeKind,
+  sniffMime,
+  type FileMime,
+  type LargeKind,
+  type UploadError,
+  type UploadKind,
+} from '@/lib/files'
 import { sb } from '@/lib/supabase'
 import { isPlainXlsx } from '@/lib/xlsx-rows'
 
@@ -12,7 +24,7 @@ import { isPlainXlsx } from '@/lib/xlsx-rows'
  * والسلّة نفسها تحمل حدّ الحجم وقائمة الأنواع — قفلٌ ثانٍ بعد فحص الشفرة.
  */
 
-const BUCKET: Record<UploadKind, string> = {
+export const BUCKET: Record<UploadKind, string> = {
   photo: 'material-photos',
   document: 'material-docs',
   project: 'project-docs',
@@ -27,10 +39,11 @@ const BUCKET: Record<UploadKind, string> = {
 
 const ready = new Set<string>()
 
-async function ensureBucket(kind: UploadKind): Promise<void> {
+export async function ensureBucket(kind: UploadKind): Promise<void> {
   const id = BUCKET[kind]
   if (ready.has(id)) return
-  const rule = UPLOAD_RULES[kind]
+  // وثائق المطلب والمشروع: السلّة تقبل حتّى 50 ميغا (الملفّات الكبار تطلع لها مباشرة من المتصفّح)
+  const rule = { accept: UPLOAD_RULES[kind].accept, maxBytes: isLargeKind(kind) ? LARGE_MAX_BYTES : UPLOAD_RULES[kind].maxBytes }
   const { error } = await sb().storage.createBucket(id, {
     public: false,
     fileSizeLimit: rule.maxBytes,
@@ -42,21 +55,23 @@ async function ensureBucket(kind: UploadKind): Promise<void> {
 }
 
 /**
- * سلّة قديمة تقبل أنواع أقلّ من القاعدة (30/11/2026: Excel و3D في وثائق المطلب والمشروع): نزيدولها الأنواع الناقصة
- * برك. تقعد خاصّة، وحدّ حجمها كيما هو.
+ * سلّة قديمة أضيق من القاعدة (30/11/2026: Excel و3D، والملفّات الكبار في وثائق المطلب والمشروع): نزيدولها الأنواع
+ * الناقصة، ونكبّرو حدّها كان أصغر. ما ننقصو شيء، وتقعد خاصّة.
  */
 async function widenBucket(id: string, rule: { maxBytes: number; accept: readonly FileMime[] }): Promise<void> {
   const { data: bucket, error } = await sb().storage.getBucket(id)
   if (error || !bucket) throw new Error(`storage bucket ${id}: ${error?.message ?? 'not found'}`)
   const allowed = (bucket.allowed_mime_types ?? null) as string[] | null
   // بلا قائمة = كلّ الأنواع مقبولة
-  if (allowed === null || allowed.length === 0) return
-  const missing = rule.accept.filter((m) => !allowed.includes(m))
-  if (missing.length === 0) return
+  const open = allowed === null || allowed.length === 0
+  const missing = open ? [] : rule.accept.filter((m) => !allowed.includes(m))
+  const limit = bucket.file_size_limit ?? null
+  const grow = limit !== null && limit < rule.maxBytes
+  if (missing.length === 0 && !grow) return
   const { error: update } = await sb().storage.updateBucket(id, {
     public: bucket.public,
-    fileSizeLimit: bucket.file_size_limit ?? rule.maxBytes,
-    allowedMimeTypes: [...allowed, ...missing],
+    fileSizeLimit: grow ? rule.maxBytes : (limit ?? undefined),
+    allowedMimeTypes: open ? undefined : [...allowed, ...missing],
   })
   if (update) throw new Error(`storage bucket ${id}: ${update.message}`)
 }
@@ -69,6 +84,15 @@ export function fileOf(form: FormData, key: string): File | null {
 }
 
 export type Stored = { path: string; mime: FileMime; size: number }
+export type StoreResult = { ok: true; file: Stored } | { ok: false; error: UploadError | 'generic' }
+
+/** النوع من البايتات، مسموح في هالنوع من الوثائق، وExcel بلا ماكرو */
+export function verifyBytes(kind: UploadKind, bytes: Uint8Array): FileMime | null {
+  const mime = sniffMime(bytes)
+  if (!mime || !UPLOAD_RULES[kind].accept.includes(mime)) return null
+  if (mime === XLSX_MIME && !isPlainXlsx(Buffer.from(bytes))) return null
+  return mime
+}
 
 /** يفحص الملفّ ثمّ يخزّنه باسم مولَّد. لا يُخزَّن ما لم يمرّ الفحص. */
 export async function storeUpload(
@@ -102,6 +126,29 @@ export async function storeUpload(
     return { ok: false, error: 'generic' }
   }
   return { ok: true, file: { path, mime: checked.mime, size: bytes.length } }
+}
+
+/** نسخة ملفّ من سلّة لسلّة (بلانات المطلب ← وثائق المشروع)، بنفس الفحص، حتّى للملفّات الكبار */
+export async function copyStored(from: UploadKind, path: string, to: LargeKind): Promise<StoreResult> {
+  const blob = await readStored(from, path)
+  if (!blob) return { ok: false, error: 'file_missing' }
+  if (blob.size > LARGE_MAX_BYTES) return { ok: false, error: 'file_too_big' }
+  const bytes = new Uint8Array(await blob.arrayBuffer())
+  const mime = verifyBytes(to, bytes)
+  if (!mime) return { ok: false, error: 'file_type' }
+  try {
+    await ensureBucket(to)
+  } catch (e) {
+    console.error(e)
+    return { ok: false, error: 'generic' }
+  }
+  const dest = `${randomUUID()}.${extensionOf(mime)}`
+  const { error } = await sb().storage.from(BUCKET[to]).upload(dest, bytes, { contentType: mime, upsert: false })
+  if (error) {
+    console.error('storage copy', from, to, error.message)
+    return { ok: false, error: 'generic' }
+  }
+  return { ok: true, file: { path: dest, mime, size: bytes.length } }
 }
 
 export async function removeStored(kind: UploadKind, path: string): Promise<void> {

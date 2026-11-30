@@ -9,6 +9,7 @@ import { depositRequestAction } from '@/lib/actions/citizen-portal'
 import { requireCitizen } from '@/lib/auth'
 import { getMyBoard } from '@/lib/board-queries'
 import { HOUSING_TYPES } from '@/lib/citizens'
+import LargeFileInput from '@/components/LargeFileInput'
 import { acceptOf } from '@/lib/files'
 import { formatMoney, formatNumber, formatQuantity, parseDecimal } from '@/lib/format'
 import { getDirectory } from '@/lib/partner-queries'
@@ -202,7 +203,7 @@ export default async function NewRequestPage({
       </fieldset>
       <div className="sm:col-span-2">
         <Field label={w.planFile} hint={w.planFileHint} optional={t.common.optional}>
-          <input id="nr-plan" name="plan_file" type="file" accept={acceptOf('citizen')} className="ui-input" />
+          <LargeFileInput id="nr-plan" name="plan_file" kind="citizen" accept={acceptOf('citizen')} className="ui-input" labels={t.notify.bigFile} />
         </Field>
       </div>
       <fieldset id="nr-has-architect" className="sm:col-span-2">
@@ -498,7 +499,7 @@ export default async function NewRequestPage({
               </div>
             </fieldset>
             <Field label={w.planFile} hint={w.planFileHint} optional={t.common.optional}>
-              <input id="nr-plan" name="plan_file" type="file" accept={acceptOf('citizen')} className="ui-input" />
+              <LargeFileInput id="nr-plan" name="plan_file" kind="citizen" accept={acceptOf('citizen')} className="ui-input" labels={t.notify.bigFile} />
             </Field>
             <Field label={w.chooseArchitect} hint={w.chooseArchitectHint} optional={t.common.optional}>
               <select id="nr-architect" name="architect_id" defaultValue="" className="ui-input">

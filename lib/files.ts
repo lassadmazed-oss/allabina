@@ -66,6 +66,44 @@ export function fileTypeLabel(mime: string): string {
   return 'IMG'
 }
 
+/**
+ * الملفّات الكبار (30/11/2026، سيف: «كمّل الملفّات الكبار»): وثائق المطلب والمشروع فوق حدّ الطلب (4 ميغا) تطلع من
+ * المتصفّح مباشرة للتخزين بعنوان موقّع، حتّى 50 ميغا (حدّ التخزين)، والخادم يفحصها من بايتاتها قبل ما تتسجّل.
+ */
+export const LARGE_KINDS = ['citizen', 'project'] as const
+export type LargeKind = (typeof LARGE_KINDS)[number]
+export const LARGE_MAX_BYTES = 50 * MIB
+/** فوق هذا الحجم الملفّ ما يتعدّاش من الموقع (حدّ الجواب على الاستضافة): رابط موقّع قصير */
+export const SERVE_DIRECT_ABOVE = 4 * MIB
+export const isLargeKind = (kind: string): kind is LargeKind => (LARGE_KINDS as readonly string[]).includes(kind)
+
+/** الملفّ اللي طلع وما تسجّلش: «pending/<معرّف>.<امتداد>» */
+export const PENDING_PATH = /^pending\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(pdf|jpg|png|webp|xlsx|glb)$/
+
+const BY_EXTENSION: Record<string, FileMime> = {
+  pdf: 'application/pdf',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  xlsx: XLSX_MIME,
+  glb: GLB_MIME,
+}
+
+/** النوع اللي يعلنو المتصفّح قبل الرفع (من الامتداد ولّا من نوع الملفّ) — الخادم يتثبّت منو من البايتات بعد */
+export function declaredMime(kind: UploadKind, name: string, type: string): FileMime | null {
+  const accept = UPLOAD_RULES[kind].accept
+  if ((accept as readonly string[]).includes(type)) return type as FileMime
+  const ext = (name.split('.').pop() ?? '').toLowerCase()
+  const mime = BY_EXTENSION[ext]
+  return mime && accept.includes(mime) ? mime : null
+}
+
+export const mimeOfPendingPath = (path: string): FileMime | null => {
+  const m = PENDING_PATH.exec(path)
+  return m ? BY_EXTENSION[m[1]] ?? null : null
+}
+
 /** خانة accept في نموذج الرفع: الأنواع، وزادة الامتداد (ويندوز ما يعرفش نوع .glb) */
 export function acceptOf(kind: UploadKind): string {
   return UPLOAD_RULES[kind].accept.flatMap((m) => (m === XLSX_MIME || m === GLB_MIME ? [m, `.${EXTENSION[m]}`] : [m])).join(',')

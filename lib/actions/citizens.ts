@@ -20,11 +20,11 @@ import {
   normalizePhone,
   phoneAlias,
 } from '@/lib/citizens'
-import { titleFromFilename } from '@/lib/files'
 import { parseDecimal } from '@/lib/format'
 import { isEmailAddress, isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
-import { fileOf, removeStored, storeUpload } from '@/lib/storage'
+import { removeStored } from '@/lib/storage'
+import { storeFormFile } from '@/lib/large-files'
 import { sb } from '@/lib/supabase'
 import { flushNotificationEmails } from '@/lib/notify-emails'
 
@@ -430,11 +430,11 @@ export async function uploadApplicationDocumentAction(form: FormData): Promise<v
   if (!isApplicationDocumentKind(kind)) redirect(withFlash(page, 'err', 'kind_required'))
   if (isFinancialDocument(kind) && !actor.permissions.has('citizens.finance')) redirect(withFlash(page, 'err', 'forbidden'))
 
-  const file = fileOf(form, 'file')
-  const stored = await storeUpload('citizen', file)
+  // صغير: مع النموذج؛ كبير: طلع قبل مباشرة للتخزين (large_path)
+  const stored = await storeFormFile('citizen', form, 'file')
   if (!stored.ok) redirect(withFlash(page, 'err', stored.error))
 
-  const title = str(form, 'title').slice(0, 120) || titleFromFilename(file?.name ?? '') || kind
+  const title = str(form, 'title').slice(0, 120) || stored.name || kind
   const { data, error } = await sb()
     .from('application_documents')
     .insert({
