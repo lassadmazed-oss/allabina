@@ -1,10 +1,11 @@
 import Link from 'next/link'
 import { Banner, Card, Empty, Flash, PageHeader, btnDanger, btnGhost, btnSmall } from '@/components/ui'
-import { restoreCitizenAction, restoreRequestAction } from '@/lib/actions/corbeille'
+import { restoreCitizenAction, restoreProjectAction, restoreRequestAction } from '@/lib/actions/corbeille'
 import { requireStaff } from '@/lib/auth'
 import { displayPhone } from '@/lib/citizens'
 import { formatDate, formatNumber, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
+import { redirect } from 'next/navigation'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -27,9 +28,13 @@ export default async function TrashPage({
   const sp = await searchParams
   const t = getDict(locale)
   const x = t.trash
-  await requireStaff(locale, 'citizens.delete')
+  // الحرفاء والمطالب لمن عندو citizens.delete؛ المشاريع (30/11/2026) لمن عندو projects.delete
+  const session = await requireStaff(locale)
+  const canClients = session.permissions.has('citizens.delete')
+  const canProjects = session.permissions.has('projects.delete')
+  if (!canClients && !canProjects) redirect(`/${locale}/interdit`)
 
-  const [{ data: citizenData }, { data: requestData }] = await Promise.all([
+  const [{ data: citizenData }, { data: requestData }, { data: projectData }] = await Promise.all([
     sb()
       .from('citizens')
       .select('id, ref, full_name, phone, deleted_at, by:users!citizens_deleted_by_fkey(full_name), housing_requests(id)')
@@ -41,7 +46,15 @@ export default async function TrashPage({
       .not('deleted_at', 'is', null)
       .is('citizen.deleted_at', null)
       .order('deleted_at', { ascending: false }),
+    canProjects
+      ? sb()
+          .from('projects')
+          .select('id, ref, name, deleted_at, trash_status, by:users!projects_deleted_by_fkey(full_name)')
+          .not('deleted_at', 'is', null)
+          .order('deleted_at', { ascending: false })
+      : Promise.resolve({ data: [] }),
   ])
+  const projects = (projectData ?? []) as unknown as { id: string; ref: string; name: string; deleted_at: string; by: { full_name: string } | null }[]
   const citizens = (citizenData ?? []) as unknown as {
     id: string
     ref: string
@@ -88,11 +101,56 @@ export default async function TrashPage({
             {sp.account === 'kept' && <span className="block text-sm">{x.accountKept}</span>}
           </Banner>
         </div>
+      ) : sp.ok === 'project_purged' ? (
+        <div id="trash-purged" className="mb-4">
+          <Banner tone="ok">
+            <span className="block font-semibold">
+              {x.purgedProject} <span className="num">{ltr(sp.ref ?? '')}</span>
+            </span>
+          </Banner>
+        </div>
       ) : (
         <Flash ok={sp.ok} err={sp.err} t={t} />
       )}
 
       <div className="grid gap-5">
+        {canProjects && (
+          <Card title={x.projects}>
+            {projects.length === 0 ? (
+              <Empty>{x.none}</Empty>
+            ) : (
+              <ul className="divide-y divide-line">
+                {projects.map((p) => (
+                  <li key={p.id} id={`trash-p-${p.ref}`} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <div className="min-w-0">
+                      <Link href={`/${locale}/admin/projets/${p.id}`} className="font-bold text-ink hover:underline">
+                        {p.name}
+                      </Link>{' '}
+                      <span className="num text-xs text-muted">{ltr(p.ref)}</span>
+                      <span className="block text-xs text-muted">
+                        {x.since} <span className="num">{formatDate(p.deleted_at)}</span>
+                        {p.by ? ` · ${x.by} ${p.by.full_name}` : ''}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <form action={restoreProjectAction}>
+                        {hidden('project_id', p.id)}
+                        <button type="submit" className={`${btnGhost} ${btnSmall}`}>
+                          {x.restore}
+                        </button>
+                      </form>
+                      <Link href={`/${locale}/admin/corbeille/projet/${p.id}`} className={`${btnDanger} ${btnSmall}`}>
+                        {x.purge}
+                      </Link>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        )}
+
+        {canClients && (
         <Card title={x.clients}>
           {citizens.length === 0 ? (
             <Empty>{x.none}</Empty>
@@ -127,6 +185,9 @@ export default async function TrashPage({
           )}
         </Card>
 
+        )}
+
+        {canClients && (
         <Card title={x.requests}>
           {requests.length === 0 ? (
             <Empty>{x.none}</Empty>
@@ -155,6 +216,7 @@ export default async function TrashPage({
             </ul>
           )}
         </Card>
+        )}
       </div>
     </>
   )

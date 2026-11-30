@@ -43,6 +43,8 @@ export const PERMISSIONS = [
   'projects.providers',
   // مهام المعماريين (الـCRM، 25/11/2026): يكلّف معماري، يعتمد عرضه ويستلم خدمته
   'projects.missions',
+  // سلّة المشاريع والمسح النهائي (30/11/2026، «تجارب»): المدير العامّ، ولّا شكون تعطيهولو الإدارة
+  'projects.delete',
   'estimates.read',
   'estimates.prepare',
   'estimates.metre',
@@ -219,6 +221,7 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'citizens.decide',
     'citizens.offer',
     'citizens.delete',
+    'projects.delete',
     ...SITES_FULL,
     'media.publish',
     'users.manage',
@@ -375,6 +378,7 @@ const IMPLIES: Partial<Record<Permission, Permission | readonly Permission[]>> =
   'projects.lots': 'projects.read',
   'projects.providers': 'projects.read',
   'projects.missions': 'projects.read',
+  'projects.delete': 'projects.read',
   // الديفي يُفتح من مشروعه
   'estimates.read': 'projects.read',
   'estimates.prepare': 'estimates.read',

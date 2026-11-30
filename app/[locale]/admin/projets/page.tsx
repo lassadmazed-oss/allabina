@@ -42,6 +42,8 @@ export default async function ProjectsPage({
   const t = getDict(locale)
   const session = await requireStaff(locale, 'projects.read')
   const canManage = session.permissions.has('projects.file')
+  // «احذف» (السلّة، 30/11/2026): لمن عندو projects.delete، وموش للمشروع «جارٍ»
+  const canDelete = session.permissions.has('projects.delete')
   const base = `/${locale}/admin/projets`
 
   const q = safeSearch(sp.q ?? '')
@@ -54,6 +56,8 @@ export default async function ProjectsPage({
     .select(
       'id, ref, name, client_name, built_area_m2, status, created_at, contract_signed_on, project_types(name_ar, name_fr), governorates(name_ar, name_fr), lead:users!projects_technical_lead_id_fkey(full_name)'
     )
+  // اللي في السلّة ما يظهرش هنا («المحذوفات»)
+  query = query.is('deleted_at', null)
   if (q) query = query.or(`name.ilike.%${q}%,ref.ilike.%${q}%,client_name.ilike.%${q}%`)
   if (status) query = query.eq('status', status)
   else query = query.neq('status', 'archived')
@@ -121,6 +125,7 @@ export default async function ProjectsPage({
                   <th className="ui-th">{t.projects.lead}</th>
                   <th className="ui-th">{t.common.status}</th>
                   <th className="ui-th">{t.projects.createdAt}</th>
+                  {canDelete && <th className="ui-th" aria-label={t.trash.deleteProject} />}
                 </tr>
               </thead>
               <tbody>
@@ -146,6 +151,15 @@ export default async function ProjectsPage({
                       <ProjectStatusPill status={p.status} t={t} />
                     </td>
                     <td className={`${tdCls} text-xs text-muted`}>{formatDate(p.created_at)}</td>
+                    {canDelete && (
+                      <td className="ui-td">
+                        {p.status !== 'active' && (
+                          <Link href={`${base}/${p.id}/supprimer`} className="text-xs whitespace-nowrap text-bad underline underline-offset-4 hover:text-ink" aria-label={`${t.trash.deleteProject} ${p.ref}`}>
+                            {t.trash.deleteShort}
+                          </Link>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

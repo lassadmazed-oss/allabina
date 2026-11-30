@@ -109,6 +109,8 @@ export default async function AdminLayout({
     // السلّة (29/11/2026): لمن عندو citizens.delete برك
     if (has('citizens.delete')) items.push({ href: `${base}/corbeille`, label: t.nav.trash, icon: 'box', group: g.clients })
   }
+  // سلّة المشاريع (30/11/2026): لمن عندو projects.delete وما عندوش سلّة الحرفاء
+  if (has('projects.delete') && !(has('citizens.read') && stages && has('citizens.delete'))) items.push({ href: `${base}/corbeille`, label: t.nav.trash, icon: 'box', group: g.study })
 
   // ── الدراسة والديفي ──
   if (has('estimates.read')) {

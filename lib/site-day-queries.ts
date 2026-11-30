@@ -345,7 +345,8 @@ export async function getStatementSites(): Promise<{ id: string; ref: string; na
   const [{ data: w }, { data: a }] = await Promise.all([sb().from('site_workers').select('project_id').limit(5000), sb().from('site_advances').select('project_id').limit(5000)])
   const ids = [...new Set([...((w ?? []) as { project_id: string }[]), ...((a ?? []) as { project_id: string }[])].map((x) => x.project_id))]
   if (ids.length === 0) return []
-  const { data } = await sb().from('projects').select('id, ref, name').in('id', ids).order('ref', { ascending: false })
+  // اللي في السلّة ما يتختارش (30/11/2026)
+  const { data } = await sb().from('projects').select('id, ref, name').in('id', ids).is('deleted_at', null).order('ref', { ascending: false })
   return (data ?? []) as { id: string; ref: string; name: string }[]
 }
 

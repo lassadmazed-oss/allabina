@@ -8,6 +8,7 @@ import { ContractCard, InstallmentsCard, ProjectFacts } from '@/components/Proje
 import { FileStagePill, ProjectFileHead, ProjectFileTabs } from '@/components/ProjectFile'
 import { ProjectPhases, ProjectPurchases, type Phase, type PhaseProgress, type RequestLine } from '@/components/ProjectTracking'
 import { EstimateStatusPill, HousingStatusPill, ProjectStatusPill } from '@/components/status'
+import TrashBar from '@/components/TrashBar'
 import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, inputCls, tdCls, type Tone } from '@/components/ui'
 import { createEstimateAction } from '@/lib/actions/estimates'
 import { setProjectStatusAction } from '@/lib/actions/projects'
@@ -113,6 +114,10 @@ export default async function ProjectPage({
     <>
       <PageHeader title={project.name} lede={`${project.ref} · ${t.projects.createdAt}: ${formatDate(project.created_at)}`} />
       <Flash ok={sp.ok} err={sp.err} t={t} />
+      {/* السلّة (30/11/2026): في السلّة ← «رجّع» و«امسح نهائيًا…»؛ وإلّا «احذف…» (موش للمشروع «جارٍ») */}
+      {(project.deleted_at || status !== 'active') && (
+        <TrashBar kind="project" id={id} deletedAt={(project.deleted_at as string | null) ?? null} canDelete={has('projects.delete')} locale={locale} t={t} />
+      )}
 
       <ProjectFileHead step={step} lead={leadName} href={nextHref(step)} t={t} />
 

@@ -165,3 +165,76 @@ export async function purgeCitizenAction(form: FormData): Promise<void> {
   if (account === 'kept') report.set('account', 'kept')
   redirect(`${trash}?${report.toString()}`)
 }
+
+// ───────────────────────────────────────────────── المشاريع (30/11/2026)
+
+/**
+ * سلّة المشاريع (صاحب المشروع على قائمة المشاريع: «نحب بوطون اللي نحب نفسخو … تجارب»؛ «سلّة + مسح نهائي»؛ «تمسح مع
+ * الحظيرة بتاعه … نخليه هذاك ما يتمسش»). لمن عندو projects.delete برك. مشروع «جارٍ» ما يتحطّش في السلّة (القاعدة
+ * ترفض): المشروع اللي نخدمو فيه بالحقّ ما يتمسّش بالغلط.
+ */
+export async function trashProjectAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'projects.delete')
+  const id = str(form, 'project_id')
+  if (!isUuid(id)) redirect(withFlash(TRASH(locale), 'err', 'not_found'))
+  const { data, error } = await sb().rpc('trash_project', { p_project: id, p_actor: actor.userId })
+  if (error) {
+    const m = error.message
+    redirect(withFlash(`/${locale}/admin/projets/${id}`, 'err', m.includes('active') ? 'project_active_trash' : m.includes('not found') ? 'not_found' : 'generic'))
+  }
+  await audit(actor, 'project.trash', 'project', id, { after: { ref: data as string } })
+  revalidatePath(`/${locale}/admin/projets`)
+  revalidatePath(`/${locale}/admin/chantiers`)
+  redirect(withFlash(TRASH(locale), 'ok', 'trashed'))
+}
+
+export async function restoreProjectAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'projects.delete')
+  const id = str(form, 'project_id')
+  if (!isUuid(id)) redirect(withFlash(TRASH(locale), 'err', 'not_found'))
+  const { data, error } = await sb().rpc('restore_project', { p_project: id })
+  if (error) redirect(withFlash(TRASH(locale), 'err', error.message.includes('not found') ? 'not_found' : 'generic'))
+  await audit(actor, 'project.restore', 'project', id, { after: { ref: data as string } })
+  revalidatePath(TRASH(locale))
+  revalidatePath(`/${locale}/admin/projets`)
+  redirect(withFlash(`/${locale}/admin/projets/${id}`, 'ok', 'restored'))
+}
+
+type ProjectPurgeResult = {
+  ref: string
+  name: string
+  counts: Record<string, number>
+  project_files: string[]
+  photos: string[]
+  videos: string[]
+}
+
+/** «امسح نهائيًا» — من السلّة برك، وبعد شاشة فيها كلّ اللي باش يتمسح: المشروع مع حضيرتو وفلوسو */
+export async function purgeProjectAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'projects.delete')
+  const id = str(form, 'project_id')
+  const trash = TRASH(locale)
+  if (!isUuid(id)) redirect(withFlash(trash, 'err', 'not_found'))
+  if (str(form, 'confirm') !== 'yes') redirect(withFlash(`${trash}/projet/${id}`, 'err', 'purge_confirm'))
+
+  const { data, error } = await sb().rpc('purge_project', { p_project: id, p_actor: actor.userId })
+  if (error || !data) redirect(withFlash(trash, 'err', error?.message.includes('not in the trash') ? 'purge_not_trashed' : error?.message.includes('not found') ? 'not_found' : 'generic'))
+  const done = data as ProjectPurgeResult
+
+  // الملفّات من التخزين (موش حاجة تمنع: الملفّ اللي ما تمسحش يقعد بلا رابط)
+  await Promise.all([
+    ...done.project_files.map((p) => removeStored('project', p).catch(() => undefined)),
+    ...done.photos.map((p) => removeStored('site', p).catch(() => undefined)),
+    done.videos.length > 0 ? sb().storage.from(VIDEO_BUCKET).remove(done.videos).then(() => undefined, () => undefined) : Promise.resolve(),
+  ])
+
+  await audit(actor, 'project.purge', 'project', id, {
+    after: { ref: done.ref, name: done.name, ...done.counts, files: done.project_files.length + done.photos.length + done.videos.length },
+  })
+  revalidatePath(trash)
+  revalidatePath(`/${locale}/admin/projets`)
+  redirect(`${trash}?${new URLSearchParams({ ok: 'project_purged', ref: done.ref }).toString()}`)
+}

@@ -48,7 +48,7 @@ describe('العلامات: ثلاث عشرة جديدة، وثلاث مقسَّ
   it('في بطاقة الشخص: المشاريع وحدها، والديفي والأسعار والمحاكي وحدها — بأسمائها باللغتين', () => {
     const group = (key: string) => [...(RIGHTS_GROUPS.find((g) => g.key === key)?.codes ?? [])] as string[]
     // ومهام المعماريين (25/11/2026) في نفس المجموعة، بعدهم
-    expect(group('projects')).toEqual(['projects.read', ...PROJECTS, 'projects.missions'])
+    expect(group('projects')).toEqual(['projects.read', ...PROJECTS, 'projects.missions', 'projects.delete'])
     expect(group('study')).toEqual(['estimates.read', ...ESTIMATES, 'estimates.validate', 'estimates.prices', ...RATES])
     expect(ar.rights.groups.projects).toBe('المشاريع')
     expect(ar.rights.groups.study).toBe('الديفي والأسعار والمحاكي')
