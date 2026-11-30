@@ -6,7 +6,7 @@ import { getShownAds, getShowcaseProducts } from '@/lib/ad-queries'
 import type { PartnerMeta } from '@/lib/catalogue'
 import { getCatalogue, getCatalogueArticle, getChoiceCategories, getPartnerMeta } from '@/lib/choice-queries'
 import { getConstructionMethods, getMethodDetail } from '@/lib/construction-queries'
-import { getDesignCounts, getPublishedModel, getPublishedModels, getPublishedModelsOf } from '@/lib/model-queries'
+import { getDesignCounts, getModelSettings, getPublishedModel, getPublishedModels, getPublishedModelsOf } from '@/lib/model-queries'
 import { getBanners, getDirectory, getVisibleByIds, getVisiblePartner } from '@/lib/partner-queries'
 import { getLots } from '@/lib/estimates'
 import { getGovernorates } from '@/lib/queries'
@@ -39,6 +39,7 @@ export const publicStageLots = kept('stage-lots', async () =>
   (await getLots()).filter((l) => l.is_active).map((l) => ({ code: l.code, name_ar: l.name_ar, name_fr: l.name_fr, stage_part: l.stage_part }))
 )
 export const publicModels = kept('models', () => getPublishedModels())
+export const publicModelSettings = kept('model-settings', () => getModelSettings())
 export const publicStories = kept('stories', (limit: number) => getPublishedStories(limit))
 export const publicMethods = kept('methods', () => getConstructionMethods(true))
 export const publicBanners = kept('banners', () => getBanners())

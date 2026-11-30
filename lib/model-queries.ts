@@ -38,6 +38,19 @@ const shape = (row: Raw): HouseModel => {
   return { ...model, area_m2: Number(model.area_m2), architect_name: suppliers?.company_name ?? null, images: galleryOrder(house_model_images ?? []) }
 }
 
+/** كم نموذج في الصفحات العمومية (model_settings، 30/11/2026): الصفحة الأولى (0 = الكلّ) وشريط «آخر النماذج» (0 = بلا) */
+export type ModelSettings = { home_count: number; latest_count: number }
+export const MODEL_SETTINGS_DEFAULT: ModelSettings = { home_count: 0, latest_count: 10 }
+
+export const getModelSettings = cache(async (): Promise<ModelSettings> => {
+  const { data } = await sb().from('model_settings').select('home_count, latest_count').eq('id', true).maybeSingle()
+  if (!data) return MODEL_SETTINGS_DEFAULT
+  return { home_count: Number(data.home_count ?? 0), latest_count: Number(data.latest_count ?? 10) }
+})
+
+/** النماذج اللي تدور: الكلّ كي العدد 0، وإلّا الأحدث بالعدد */
+export const firstModels = <T,>(models: readonly T[], count: number): T[] => (count > 0 ? models.slice(0, count) : [...models])
+
 /**
  * ما يراه الزائر: المنشور فقط، **الأحدث نشراً في الأوّل** (صاحب المشروع، 29/11/2026: «خلّي الخدم ليهم التوالى
  * هما الأولين»)، ثمّ ترتيبهم ومساحتهم. الصفحة الأولى والمعرض والشريط الدوّار يمشيو بهالترتيب.

@@ -7,11 +7,11 @@ import { getSession } from '@/lib/auth'
 import { formatQuantity } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { AREA_BANDS, bandOf, isAreaBand } from '@/lib/models'
-import { publicModels } from '@/lib/public-cache'
+import { firstModels } from '@/lib/model-queries'
+import { publicModelSettings, publicModels } from '@/lib/public-cache'
 import { fileImage } from '@/lib/file-image'
 
 /** كم نموذج من الأحدث في الشريط الدوّار فوق المعرض */
-const LATEST = 10
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).models.title }
@@ -32,7 +32,7 @@ export default async function ModelsPage({
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
-  const [session, all] = await Promise.all([getSession(), publicModels()])
+  const [session, all, modelSettings] = await Promise.all([getSession(), publicModels(), publicModelSettings()])
   const band = sp.s && isAreaBand(sp.s) ? sp.s : null
   const models = band ? all.filter((m) => bandOf(m.area_m2) === band) : all
   // أفكار الديكور: صورة الداخل من كلّ نموذج معروض، تقود إلى نموذجها
@@ -51,10 +51,11 @@ export default async function ModelsPage({
         <p className="mt-2 hidden max-w-2xl text-ink-soft sm:block">{t.models.lede}</p>
 
         {/* الأحدث يدوروا وحدهم فوق (29/11/2026، «نحبهم يقعدوا ديما يمشيوا ويدوروا … الأولين») — بلا فرز برك */}
-        {!band && all.length > 3 && (
+        {/* العدد من الإدارة (30/11/2026): 0 = بلا شريط */}
+        {!band && all.length > 3 && modelSettings.latest_count > 0 && (
           <section aria-label={t.models.latest} className="-mx-4 mt-4 sm:mx-0 sm:mt-6">
             <h2 className="display mb-2 px-4 text-sm font-bold text-gold sm:px-0">{t.models.latest}</h2>
-            <ModelsRoll models={all.slice(0, LATEST)} locale={locale} t={t} id="models-roll" />
+            <ModelsRoll models={firstModels(all, modelSettings.latest_count)} locale={locale} t={t} id="models-roll" />
           </section>
         )}
 

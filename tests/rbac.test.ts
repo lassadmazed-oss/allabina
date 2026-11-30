@@ -271,6 +271,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       setOfferStatusAction: "requireStaff(locale, 'citizens.models')",
       saveModelAction: "requireStaff(locale, 'citizens.models')",
       setModelStatusAction: "requireStaff(locale, 'citizens.models')",
+      // عدد النماذج في الصفحات العمومية (30/11/2026)
+      saveModelSettingsAction: "requireStaff(locale, 'citizens.models')",
       uploadModelImageAction: "requireStaff(locale, 'citizens.models')",
       deleteModelImageAction: "requireStaff(locale, 'citizens.models')",
       saveWorkItemPricesAction: "requireStaff(locale, 'rates.workitems')",

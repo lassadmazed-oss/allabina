@@ -15,7 +15,8 @@ import { formatPercent } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { partnerSlug } from '@/lib/partners'
 import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
-import { publicBanners, publicDirectory, publicMethods, publicModels, publicStories } from '@/lib/public-cache'
+import { publicBanners, publicDirectory, publicMethods, publicModelSettings, publicModels, publicStories } from '@/lib/public-cache'
+import { firstModels } from '@/lib/model-queries'
 import { fileImage } from '@/lib/file-image'
 
 /** النماذج التي تُؤخذ صورها الداخلية أوّلاً لشريط الأفكار؛ وما نقص يُكمَّل من غيرها */
@@ -64,7 +65,7 @@ function SectionHead({ title, lede, href, all, seeAll, dark = false }: { title: 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
-  const [session, models, stories, architects, methods, banners] = await Promise.all([getSession(), publicModels(), publicStories(3), publicDirectory('architecte', undefined, undefined), publicMethods(), publicBanners()])
+  const [session, models, stories, architects, methods, banners, modelSettings] = await Promise.all([getSession(), publicModels(), publicStories(3), publicDirectory('architecte', undefined, undefined), publicMethods(), publicBanners(), publicModelSettings()])
   const a = t.accueil
   // شريط «أفكار للديكور»: خمس صور من الداخل، متنوّعة الغرف (فناء، مطبخ، بيت استحمام، مكتب، غرفة نوم)
   const ideas = [...IDEA_SLUGS.map((slug) => models.find((m) => m.slug === slug)), ...models]
@@ -174,7 +175,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             <div className="mx-auto max-w-6xl px-4">
               <SectionHead title={t.models.homeTitle} lede={t.models.homeLede} href={`/${locale}/modeles`} all={t.models.all} seeAll={t.app.seeAll} />
             </div>
-            <ModelsRoll models={models} locale={locale} t={t} id="home-models-roll" />
+            {/* العدد من الإدارة («النماذج» ← العدد في الصفحات العمومية، 30/11/2026): 0 = الكلّ */}
+            <ModelsRoll models={firstModels(models, modelSettings.home_count)} locale={locale} t={t} id="home-models-roll" />
           </section>
         )}
 

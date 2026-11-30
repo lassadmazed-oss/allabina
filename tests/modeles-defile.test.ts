@@ -30,12 +30,11 @@ describe('نماذج المساكن تدور، والأحدث في الأوّل'
     expect(CARD).toContain("alt={hidden ? '' : title}")
   })
 
-  it('في الصفحة الأولى كلّ النماذج، وفي المعرض آخر عشرة فوق (بلا فرز برك)', () => {
-    expect(HOME).toContain('<ModelsRoll models={models} locale={locale} t={t} id="home-models-roll" />')
+  it('في الصفحة الأولى كلّ النماذج، وفي المعرض آخر عشرة فوق (بلا فرز برك) — العدد ولّا من الإدارة (30/11/2026)', () => {
+    expect(HOME).toContain('<ModelsRoll models={firstModels(models, modelSettings.home_count)} locale={locale} t={t} id="home-models-roll" />')
     expect(HOME).not.toContain('picks')
-    expect(GALLERY).toContain('const LATEST = 10')
-    expect(GALLERY).toContain('{!band && all.length > 3 && (')
-    expect(GALLERY).toContain('<ModelsRoll models={all.slice(0, LATEST)} locale={locale} t={t} id="models-roll" />')
+    expect(GALLERY).toContain('{!band && all.length > 3 && modelSettings.latest_count > 0 && (')
+    expect(GALLERY).toContain('<ModelsRoll models={firstModels(all, modelSettings.latest_count)} locale={locale} t={t} id="models-roll" />')
     expect(ar.models.latest).toBe('آخر النماذج')
     expect(fr.models.latest).toBe('Les derniers modèles')
   })

@@ -196,3 +196,31 @@ export async function deleteModelImageAction(form: FormData): Promise<void> {
   revalidatePublic(page)
   redirect(`${withFlash(page, 'ok', 'photo_removed')}#images`)
 }
+
+/**
+ * كم نموذج في الصفحات العمومية (30/11/2026، سيف: «خلّي عدد النماذج في الصفحة الأولى يتبدّل من الإدارة»):
+ * الصفحة الأولى (0 = الكلّ) وشريط «آخر النماذج» فوق المعرض (0 = بلا شريط).
+ */
+export async function saveModelSettingsAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'citizens.models')
+  const page = `/${locale}/admin/modeles`
+  const count = (key: string): number | null => {
+    const raw = str(form, key)
+    return /^\d{1,3}$/.test(raw) && Number(raw) <= 200 ? Number(raw) : null
+  }
+  const home = count('home_count')
+  const latest = count('latest_count')
+  if (home === null || latest === null) redirect(`${withFlash(page, 'err', 'quantity_invalid')}#model-settings`)
+
+  const { data: before } = await sb().from('model_settings').select('home_count, latest_count').eq('id', true).maybeSingle()
+  const { error } = await sb()
+    .from('model_settings')
+    .upsert({ id: true, home_count: home, latest_count: latest, updated_by: actor.userId, updated_at: new Date().toISOString() })
+  if (error) redirect(`${withFlash(page, 'err', 'generic')}#model-settings`)
+
+  await audit(actor, 'model.settings', 'house_model', null, { before, after: { home_count: home, latest_count: latest } })
+  revalidatePublic(`/${locale}`)
+  revalidatePublic(`/${locale}/modeles`)
+  redirect(`${withFlash(page, 'ok', 'saved')}#model-settings`)
+}

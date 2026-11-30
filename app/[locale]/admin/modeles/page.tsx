@@ -1,11 +1,12 @@
 import Link from 'next/link'
 import ModelForm from '@/components/ModelForm'
 import { OfferStatusPill } from '@/components/status'
-import { Card, Empty, Flash, PageHeader, btnGhost } from '@/components/ui'
+import { Card, Empty, Field, Flash, PageHeader, btnGhost } from '@/components/ui'
+import { saveModelSettingsAction } from '@/lib/actions/models'
 import { requireStaff } from '@/lib/auth'
 import { formatQuantity, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
-import { getAllModels } from '@/lib/model-queries'
+import { getAllModels, getModelSettings } from '@/lib/model-queries'
 import { coverOf } from '@/lib/models'
 import { fileImage } from '@/lib/file-image'
 
@@ -27,7 +28,7 @@ export default async function ModelsAdminPage({
   const session = await requireStaff(locale, 'citizens.read')
   const canManage = session.permissions.has('citizens.models')
   const base = `/${locale}/admin/modeles`
-  const models = await getAllModels()
+  const [models, settings] = await Promise.all([getAllModels(), getModelSettings()])
 
   return (
     <>
@@ -41,6 +42,28 @@ export default async function ModelsAdminPage({
         }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
+
+      {/* «خلّي عدد النماذج في الصفحة الأولى يتبدّل من الإدارة» (30/11/2026) */}
+      <section id="model-settings" className="mb-6 scroll-mt-4">
+        <Card title={t.models.settingsTitle} hint={t.models.settingsHint}>
+          <form action={saveModelSettingsAction} className="grid gap-3 sm:grid-cols-[14rem_14rem_auto] sm:items-end">
+            <input type="hidden" name="locale" value={locale} />
+            <Field label={t.models.homeCount} hint={t.models.homeCountHint}>
+              <input id="ms-home" name="home_count" inputMode="numeric" dir="ltr" required defaultValue={settings.home_count} disabled={!canManage} className="ui-input num" />
+            </Field>
+            <Field label={t.models.latestCount} hint={t.models.latestCountHint}>
+              <input id="ms-latest" name="latest_count" inputMode="numeric" dir="ltr" required defaultValue={settings.latest_count} disabled={!canManage} className="ui-input num" />
+            </Field>
+            {canManage && (
+              <div>
+                <button type="submit" className={btnGhost}>
+                  {t.common.save}
+                </button>
+              </div>
+            )}
+          </form>
+        </Card>
+      </section>
 
       {models.length === 0 ? (
         <Empty>{t.models.adminEmpty}</Empty>
