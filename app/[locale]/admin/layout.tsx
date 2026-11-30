@@ -132,6 +132,8 @@ export default async function AdminLayout({
     items.push({ href: `${base}/achats`, label: t.nav.purchases, badge: waiting || undefined, icon: 'basket', group: g.works })
   }
   if (has('budgets.read')) items.push({ href: `${base}/depenses`, label: t.nav.expenses, icon: 'coins', group: g.works })
+  // «كشف الحساب» (30/11/2026): الخدّام ولّا صاحب العهدة، إلى غاية نهار، يتطبع — والمالية تثبّت الخلاص بالمرجع
+  if (has('budgets.read')) items.push({ href: `${base}/kashf`, label: t.nav.statement, icon: 'file', group: g.works })
   // مخابر التربة ومكاتب المراقبة لمشاريع الشركة (20/11/2026)
   if (has('projects.read')) items.push({ href: `${base}/prestataires`, label: t.nav.providers, icon: 'shield', group: g.works })
   // مهام المعماريين (الـCRM، 25/11/2026): من الإسناد حتى الردّ واعتماد اللَّبنة

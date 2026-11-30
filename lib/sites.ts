@@ -208,7 +208,8 @@ export function recentSaturdays(today: string, count = 6): string[] {
   return Array.from({ length: count }, (_, i) => addDays(first, -7 * i))
 }
 
-export const WORKER_PAYMENT_KINDS = ['advance', 'pay'] as const
+/** تسبقة ولّا خلاص من العهدة (الشيف)؛ «settle» خلاص من المكتب (المالية، بتحويل ولّا شيك، 30/11/2026) */
+export const WORKER_PAYMENT_KINDS = ['advance', 'pay', 'settle'] as const
 export type WorkerPaymentKind = (typeof WORKER_PAYMENT_KINDS)[number]
 
 export type AttendanceLine = { report_date: string; quantity: number; amount: number }
@@ -223,6 +224,8 @@ export type WorkerWeek = {
   advances: number
   /** خلاص الأسبوع (كان تخلّص) */
   paid: number
+  /** خلاص من المكتب في الأسبوع (المالية) */
+  settled: number
   /** الباقي من الأسابيع اللي قبل (موجب: يتسال؛ سالب: خذا أكثر) */
   before: number
   /** قدّاش يتسال توّا إلى غاية السبت: الباقي من قبل + الأسبوع − التسبقات − الخلاص */
@@ -243,15 +246,59 @@ export function workerWeek(lines: readonly AttendanceLine[], payments: readonly 
   const takenBefore = sum(live.filter((p) => p.week_end < saturday).map((p) => p.amount))
   const advances = sum(live.filter((p) => p.week_end === saturday && p.kind === 'advance').map((p) => p.amount))
   const paid = sum(live.filter((p) => p.week_end === saturday && p.kind === 'pay').map((p) => p.amount))
+  const settled = sum(live.filter((p) => p.week_end === saturday && p.kind === 'settle').map((p) => p.amount))
   const before = earnedBefore - takenBefore
   return {
     quantity: Math.round(inWeek.reduce((s, l) => s + l.quantity * 100, 0)) / 100,
     earned: dinars(earned),
     advances: dinars(advances),
     paid: dinars(paid),
+    settled: dinars(settled),
     before: dinars(before),
-    due: dinars(before + earned - advances - paid),
+    due: dinars(before + earned - advances - paid - settled),
   }
+}
+
+// ───────────────────────────────────────────────── كشف الحساب (30/11/2026)
+
+export const OFFICE_METHODS = ['especes', 'virement', 'cheque'] as const
+export type OfficeMethod = (typeof OFFICE_METHODS)[number]
+export const isOfficeMethod = (v: string): v is OfficeMethod => (OFFICE_METHODS as readonly string[]).includes(v)
+/** التحويل والشيك بمرجع (نفس المرجع ما يتسجّلش مرّتين: القاعدة) */
+export const needsReference = (method: string): boolean => method === 'virement' || method === 'cheque'
+export const cleanReference = (raw: string): string => raw.replace(/\s+/g, ' ').trim().slice(0, 60)
+
+export type WorkerStatement = { quantity: number; earned: number; advances: number; paid: number; settled: number; balance: number }
+
+/** حساب الخدّام إلى غاية نهار: كلّ ما خدم، ناقص كلّ ما خذا (تسبقة، خلاص الشيف، خلاص المكتب) — بتاريخ الفلوس */
+export function workerStatement(lines: readonly AttendanceLine[], payments: readonly (WorkerPaymentLine & { paid_on: string })[], until: string): WorkerStatement {
+  const sum = (xs: readonly number[]) => xs.reduce((s, x) => s + millimes(x), 0)
+  const upTo = lines.filter((l) => l.report_date <= until)
+  const live = payments.filter((p) => !p.cancelled && p.paid_on <= until)
+  const earned = sum(upTo.map((l) => l.amount))
+  const advances = sum(live.filter((p) => p.kind === 'advance').map((p) => p.amount))
+  const paid = sum(live.filter((p) => p.kind === 'pay').map((p) => p.amount))
+  const settled = sum(live.filter((p) => p.kind === 'settle').map((p) => p.amount))
+  return {
+    quantity: Math.round(upTo.reduce((s, l) => s + l.quantity * 100, 0)) / 100,
+    earned: dinars(earned),
+    advances: dinars(advances),
+    paid: dinars(paid),
+    settled: dinars(settled),
+    balance: dinars(earned - advances - paid - settled),
+  }
+}
+
+export type FloatStatement = { given: number; returned: number; spent: number; paidWorkers: number; inHand: number }
+
+/** عهدة الشيف إلى غاية نهار: تسلّم، رجّع، صرف في تقاريرو، وخلّص الخدّامة — والباقي عندو */
+export function floatStatement(parts: { given: readonly number[]; returned: readonly number[]; spent: readonly number[]; paidWorkers: readonly number[] }): FloatStatement {
+  const sum = (xs: readonly number[]) => xs.reduce((s, x) => s + millimes(x), 0)
+  const g = sum(parts.given)
+  const r = sum(parts.returned)
+  const s = sum(parts.spent)
+  const w = sum(parts.paidWorkers)
+  return { given: dinars(g), returned: dinars(r), spent: dinars(s), paidWorkers: dinars(w), inHand: dinars(g - r - s - w) }
 }
 
 /** اللي يتعطى للخدّام كي «خلّص»: الباقي، موش أقلّ من صفر */

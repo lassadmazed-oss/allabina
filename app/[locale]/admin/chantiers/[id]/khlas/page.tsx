@@ -163,6 +163,12 @@ export default async function SitePayPage({ params, searchParams }: { params: Pr
                             <dd className="num font-semibold text-ink">{money(week.advances)}</dd>
                           </div>
                         )}
+                        {week.settled > 0 && (
+                          <div>
+                            <dt className="text-xs text-muted">{p.settled}</dt>
+                            <dd className="num font-semibold text-ink">{money(week.settled)}</dd>
+                          </div>
+                        )}
                         {week.before !== 0 && (
                           <div>
                             <dt className="text-xs text-muted">{week.before > 0 ? p.before : p.beforeOver}</dt>

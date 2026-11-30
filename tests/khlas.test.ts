@@ -60,6 +60,7 @@ describe('حساب الخدّام للسبت', () => {
       earned: 75,
       advances: 20,
       paid: 0,
+      settled: 0,
       before: 0,
       due: 55,
     })
@@ -125,7 +126,7 @@ describe('القاعدة', () => {
       'client_site_report',
       ...STAFF_NOTIFICATION_KINDS,
       ...PARTNER_NOTIFICATION_KINDS,
-      ...SITE_PERSON_NOTIFICATION_KINDS,
+      ...SITE_PERSON_NOTIFICATION_KINDS.filter((x) => x !== 'site_worker_paid_office' && x !== 'site_float_returned'),
       ...MONEY_PERSON_NOTIFICATION_KINDS,
       ...PARTNER_PERSON_NOTIFICATION_KINDS,
       ...CLIENT_PERSON_NOTIFICATION_KINDS,
@@ -175,7 +176,7 @@ describe('العهدة: الحضور ما ينقصش، الخلاص والتسب
   it('سطور الحضور (worker_id) خارج العهدة؛ خلاص الخدّامة وتسبقاتهم من عهدة اللي خلّص', () => {
     const floats = QUERIES.slice(QUERIES.indexOf('export async function getFloats('), QUERIES.indexOf('\n}\n', QUERIES.indexOf('export async function getFloats(')))
     expect(floats).toContain('.filter((c) => !c.worker_id)')
-    expect(floats).toContain(".from('site_worker_payments').select('amount, paid_by').eq('project_id', projectId).is('cancelled_at', null)")
+    expect(floats).toContain(".from('site_worker_payments').select('amount, paid_by').eq('project_id', projectId).eq('source', 'float').is('cancelled_at', null)")
     expect(floats).toContain('...pays.filter((p) => p.paid_by === user).map((p) => p.amount)')
   })
 })

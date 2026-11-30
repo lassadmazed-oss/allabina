@@ -1,4 +1,5 @@
 import AmountWords from '@/components/AmountWords'
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ReportStatusPill } from '@/components/site'
 import { Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
@@ -62,10 +63,15 @@ export default async function SiteWorkerPage({ params, searchParams }: { params:
     <>
       <PageHeader
         title={worker.name}
-        lede={`${project.ref} · ${project.name} · ${nameOf(
-          locale,
-          labor.find((x) => x.id === worker.labor_category_id)
-        )}`}
+        lede={`${project.ref} · ${project.name} · ${nameOf(locale, labor.find((x) => x.id === worker.labor_category_id))}`}
+        action={
+          // «كشف الحساب» للمالية (30/11/2026)
+          session.permissions.has('budgets.read') ? (
+            <Link href={`/${locale}/admin/kashf?chantier=${id}&personne=w:${wid}`} className={`${btnGhost} ${btnSmall}`}>
+              {t.kashf.title}
+            </Link>
+          ) : undefined
+        }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
 
@@ -157,9 +163,11 @@ export default async function SiteWorkerPage({ params, searchParams }: { params:
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <span className="text-sm text-ink">
                     <span className="num me-2 text-xs text-muted">{ltr(x.ref)}</span>
-                    <Pill tone={x.kind === 'pay' ? 'green' : 'gold'}>{x.kind === 'pay' ? p.kindPay : p.kindAdvance}</Pill>
+                    <Pill tone={x.kind === 'pay' ? 'green' : x.kind === 'settle' ? 'blue' : 'gold'}>{x.kind === 'pay' ? p.kindPay : x.kind === 'settle' ? p.kindSettle : p.kindAdvance}</Pill>
                     <span className="ms-2 text-xs text-muted">
                       {formatDate(x.paid_on)} · {p.saturday} {formatDate(x.week_end)} · {x.payer}
+                      {x.method && ` · ${(t.chantier.float.methods as Record<string, string>)[x.method] ?? x.method}`}
+                      {x.reference && ` · ${x.reference}`}
                     </span>
                   </span>
                   <span className={`num text-base font-bold ${x.cancelled ? 'text-muted line-through' : 'text-ink'}`}>{money(x.amount)}</span>
@@ -194,12 +202,11 @@ export default async function SiteWorkerPage({ params, searchParams }: { params:
                 <span className="flex flex-wrap items-center gap-2 text-sm text-ink">
                   {formatDate(l.report_date)}
                   <span className="text-xs text-muted">
-                    <span className="num">{formatQuantity(l.quantity)}</span> {units[worker.unit] ?? worker.unit} × <span className="num">{formatMoney(l.unit_amount, locale)}</span>
+                    <span className="num">{formatQuantity(l.quantity)}</span> {units[worker.unit] ?? worker.unit} × <span className="num">{formatMoney(l.unit_amount, locale)}</span> <AmountWords amount={l.unit_amount} locale={locale} block={false} className="ms-1" />
                   </span>
                   <ReportStatusPill status={l.status} t={t} />
                 </span>
                 <span className="num text-sm font-bold text-ink">{money(l.amount)}</span>
-                <AmountWords amount={l.unit_amount} locale={locale} />
               </li>
             ))}
           </ul>

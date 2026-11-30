@@ -74,6 +74,10 @@ export type WorkerPayment = WorkerPaymentLine & {
   paid_by: string
   payer: string
   cancel_reason: string | null
+  /** 'float' من عهدة الشيف؛ 'office' من المكتب (30/11/2026) */
+  source: 'float' | 'office'
+  method: string | null
+  reference: string | null
 }
 
 /** حضور كلّ خدّام (سطور التقارير المربوطة بيه) وتسبقاتو وخلاصو، في هذه الحضيرة */
@@ -84,7 +88,7 @@ export async function getWorkerLedgers(projectId: string, workerId?: string): Pr
   if (workerId) costs = costs.eq('worker_id', workerId)
   let pays = sb()
     .from('site_worker_payments')
-    .select('id, ref, worker_id, kind, amount, paid_on, week_end, note, paid_by, cancelled_at, cancel_reason, payer:users!site_worker_payments_paid_by_fkey(full_name)')
+    .select('id, ref, worker_id, kind, amount, paid_on, week_end, note, paid_by, cancelled_at, cancel_reason, source, method, reference, payer:users!site_worker_payments_paid_by_fkey(full_name)')
     .eq('project_id', projectId)
   if (workerId) pays = pays.eq('worker_id', workerId)
   const [{ data: costData }, { data: payData }] = await Promise.all([
@@ -300,11 +304,13 @@ export async function getAdvanceRequest(projectId: string, id: string): Promise<
 
 /** عهدة كلّ شخص على هذه الحضيرة: ما سُلّم له وما صرفه في تقاريره */
 export async function getFloats(projectId: string): Promise<Map<string, FloatState>> {
-  const [advances, { data: reportData }, { data: payData }] = await Promise.all([
+  const [advances, { data: reportData }, { data: payData }, { data: returnData }] = await Promise.all([
     getAdvances(projectId),
     sb().from('site_reports').select('id, status').eq('project_id', projectId).limit(1000),
-    // خلاص الخدّامة وتسبقاتهم (30/11/2026): يخرجو من عهدة اللي خلّص، نهار يتخلّصو
-    sb().from('site_worker_payments').select('amount, paid_by').eq('project_id', projectId).is('cancelled_at', null).limit(5000),
+    // خلاص الخدّامة وتسبقاتهم (30/11/2026): يخرجو من عهدة اللي خلّص، نهار يتخلّصو — خلاص المكتب لا
+    sb().from('site_worker_payments').select('amount, paid_by').eq('project_id', projectId).eq('source', 'float').is('cancelled_at', null).limit(5000),
+    // الفلوس اللي رجّعها من عهدتو (كشف الحساب، 30/11/2026): تنقص من «تسلّم»
+    sb().from('site_float_returns').select('amount, user_id').eq('project_id', projectId).is('cancelled_at', null).limit(2000),
   ])
   const statusOf = new Map(((reportData ?? []) as { id: string; status: string }[]).map((r) => [r.id, r.status]))
   const ids = [...statusOf.keys()]
@@ -313,6 +319,7 @@ export async function getFloats(projectId: string): Promise<Map<string, FloatSta
   // السطور القدم بلا خدّام تقعد كيما كانت: تخلّصت نهارها.
   const costs = ((costData ?? []) as { report_id: string; quantity: number; unit_amount: number; created_by: string | null; worker_id: string | null }[]).filter((c) => !c.worker_id)
   const pays = ((payData ?? []) as { amount: number | string; paid_by: string }[]).map((p) => ({ amount: Number(p.amount), paid_by: p.paid_by }))
+  const returns = ((returnData ?? []) as { amount: number | string; user_id: string }[]).map((r) => ({ amount: Number(r.amount), user_id: r.user_id }))
 
   const people = new Set<string>([...advances.filter((a) => !a.cancelled_at).map((a) => a.user_id), ...costs.map((c) => c.created_by ?? '').filter(Boolean), ...pays.map((p) => p.paid_by)])
   const out = new Map<string, FloatState>()
@@ -322,13 +329,98 @@ export async function getFloats(projectId: string): Promise<Map<string, FloatSta
     out.set(
       user,
       floatState(
-        advances.filter((a) => a.user_id === user && !a.cancelled_at).map((a) => a.amount),
+        [...advances.filter((a) => a.user_id === user && !a.cancelled_at).map((a) => a.amount), ...returns.filter((r) => r.user_id === user).map((r) => -r.amount)],
         [...mine.filter((c) => statusOf.get(c.report_id) !== 'draft').map(amount), ...pays.filter((p) => p.paid_by === user).map((p) => p.amount)],
         mine.filter((c) => statusOf.get(c.report_id) === 'draft').map(amount)
       )
     )
   }
   return out
+}
+
+// ───────────────────────────────────────────────── كشف الحساب (30/11/2026)
+
+/** الحضائر اللي فيها خدّامة ولّا عهدة: تتختار في «كشف الحساب» */
+export async function getStatementSites(): Promise<{ id: string; ref: string; name: string }[]> {
+  const [{ data: w }, { data: a }] = await Promise.all([sb().from('site_workers').select('project_id').limit(5000), sb().from('site_advances').select('project_id').limit(5000)])
+  const ids = [...new Set([...((w ?? []) as { project_id: string }[]), ...((a ?? []) as { project_id: string }[])].map((x) => x.project_id))]
+  if (ids.length === 0) return []
+  const { data } = await sb().from('projects').select('id, ref, name').in('id', ids).order('ref', { ascending: false })
+  return (data ?? []) as { id: string; ref: string; name: string }[]
+}
+
+/** أصحاب العهدة في حضيرة: فريقها، ومن تسلّم عهدة فيها */
+export async function getFloatHolders(projectId: string): Promise<{ id: string; full_name: string }[]> {
+  const [{ data: members }, { data: adv }] = await Promise.all([
+    sb().from('project_members').select('user_id, users!project_members_user_id_fkey(full_name)').eq('project_id', projectId),
+    sb().from('site_advances').select('user_id, users!site_advances_user_id_fkey(full_name)').eq('project_id', projectId).limit(2000),
+  ])
+  type Row = { user_id: string; users: { full_name: string } | null }
+  const out = new Map<string, string>()
+  for (const r of [...((members ?? []) as unknown as Row[]), ...((adv ?? []) as unknown as Row[])]) out.set(r.user_id, r.users?.full_name ?? '—')
+  return [...out.entries()].map(([id, full_name]) => ({ id, full_name })).sort((x, y) => x.full_name.localeCompare(y.full_name))
+}
+
+export type FloatReturn = {
+  id: string
+  ref: string
+  user_id: string
+  amount: number
+  returned_on: string
+  method: string
+  reference: string | null
+  note: string | null
+  cancelled_at: string | null
+  cancel_reason: string | null
+}
+
+export type FloatLedger = {
+  advances: Advance[]
+  returns: FloatReturn[]
+  /** مصاريف كتبها في تقاريرو (موش الحضور): النهار، الوصف، المستفيد، المبلغ، حالة التقرير */
+  costs: { id: string; report_date: string; label: string; payee: string | null; amount: number; status: string }[]
+  /** خلاص الخدّامة وتسبقاتهم من عهدتو */
+  workerPays: { id: string; ref: string; paid_on: string; kind: string; amount: number; worker: string; cancelled: boolean }[]
+}
+
+/** كلّ حركة في عهدة شخص على حضيرة */
+export async function getFloatLedger(projectId: string, userId: string): Promise<FloatLedger> {
+  const [advances, { data: returnData }, { data: reportData }, { data: payData }] = await Promise.all([
+    getAdvances(projectId),
+    sb()
+      .from('site_float_returns')
+      .select('id, ref, user_id, amount, returned_on, method, reference, note, cancelled_at, cancel_reason')
+      .eq('project_id', projectId)
+      .eq('user_id', userId)
+      .order('returned_on', { ascending: false })
+      .limit(500),
+    sb().from('site_reports').select('id, report_date, status').eq('project_id', projectId).limit(2000),
+    sb()
+      .from('site_worker_payments')
+      .select('id, ref, paid_on, kind, amount, cancelled_at, worker:site_workers!site_worker_payments_worker_id_fkey(name)')
+      .eq('project_id', projectId)
+      .eq('source', 'float')
+      .eq('paid_by', userId)
+      .order('paid_on', { ascending: false })
+      .limit(2000),
+  ])
+  const reports = new Map(((reportData ?? []) as { id: string; report_date: string; status: string }[]).map((r) => [r.id, r]))
+  const { data: costData } =
+    reports.size > 0
+      ? await sb().from('site_report_costs').select('id, report_id, label, payee, amount').in('report_id', [...reports.keys()]).eq('created_by', userId).is('worker_id', null).limit(5000)
+      : { data: [] }
+  type CostRow = { id: string; report_id: string; label: string; payee: string | null; amount: number | string }
+  const costs = ((costData ?? []) as CostRow[])
+    .map((c) => ({ id: c.id, report_date: reports.get(c.report_id)?.report_date ?? '', label: c.label, payee: c.payee, amount: Number(c.amount), status: reports.get(c.report_id)?.status ?? 'draft' }))
+    .sort((x, y) => (x.report_date < y.report_date ? 1 : x.report_date > y.report_date ? -1 : 0))
+  type PayRow = { id: string; ref: string; paid_on: string; kind: string; amount: number | string; cancelled_at: string | null; worker: { name: string } | null }
+  type ReturnRow = Omit<FloatReturn, 'amount'> & { amount: number | string }
+  return {
+    advances: advances.filter((a) => a.user_id === userId),
+    returns: ((returnData ?? []) as ReturnRow[]).map((r) => ({ ...r, amount: Number(r.amount) })),
+    costs,
+    workerPays: ((payData ?? []) as unknown as PayRow[]).map((x) => ({ id: x.id, ref: x.ref, paid_on: x.paid_on, kind: x.kind, amount: Number(x.amount), worker: x.worker?.name ?? '—', cancelled: x.cancelled_at !== null })),
+  }
 }
 
 // ───────────────────────────────────────────────── السلعة الجاية والاستلام (25/11/2026)

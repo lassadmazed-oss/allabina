@@ -63,7 +63,7 @@ export const STAFF_NOTIFICATION_KINDS = [
  * إشعارات الحضيرة لشخص بعينو (28/11/2026، «ديما تجي نوتيفيكاسيون أي حاجة»): التقرير رجع ولّا تصادق عليه،
  * مهمّة تعطاتلو ولّا كملت، تزاد لفريق، تسبقة باسمو.
  */
-export const SITE_PERSON_NOTIFICATION_KINDS = ['site_report_returned', 'site_report_validated', 'site_task_assigned', 'site_task_done', 'site_member_added', 'site_advance_given', 'site_advance_refused', 'site_pay_day', 'site_worker_rate_changed'] as const
+export const SITE_PERSON_NOTIFICATION_KINDS = ['site_report_returned', 'site_report_validated', 'site_task_assigned', 'site_task_done', 'site_member_added', 'site_advance_given', 'site_advance_refused', 'site_pay_day', 'site_worker_rate_changed', 'site_worker_paid_office', 'site_float_returned'] as const
 
 /** الشراءات والفلوس لشخص بعينو (الدفعة الثانية): القرار في طلبو، عرض سوم، المشروع؛ وللمزوّد: طلبية تلغات، فاتورتو تخلّصت */
 export const MONEY_PERSON_NOTIFICATION_KINDS = ['purchase_decided', 'purchase_quote_received', 'project_lead_assigned', 'order_cancelled', 'invoice_paid'] as const
@@ -239,9 +239,13 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
     case 'staff.site_worker_no_rate':
     case 'site_worker_rate_changed':
     case 'staff.site_no_report':
-    case 'site_pay_day': {
+    case 'site_pay_day':
+    // كشف الحساب (30/11/2026): المكتب خلّص خدّام، رجوع فلوس من العهدة
+    case 'site_worker_paid_office':
+    case 'site_float_returned': {
       if (str(p.name)) text = `${text}: ${str(p.name)}`
       if (n.kind === 'site_worker_rate_changed' && typeof p.rate === 'number') text = `${text} (${formatMoney(p.rate, locale as Locale)})`
+      if ((n.kind === 'site_worker_paid_office' || n.kind === 'site_float_returned') && typeof p.amount === 'number') text = `${text}: ${formatMoney(p.amount, locale as Locale)}`
       const site = str(p.site)
       if (site) text = `${text} — ${site}`
       const day = str(p.date)

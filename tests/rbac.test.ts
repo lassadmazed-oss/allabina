@@ -438,6 +438,10 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       payWorkerAction: "requireStaff(locale, 'sites.work')",
       advanceWorkerAction: "requireStaff(locale, 'sites.work')",
       cancelWorkerPaymentAction: "requireStaff(locale, 'expenses.cancel')",
+      // كشف الحساب (30/11/2026): خلاص من المكتب، رجوع فلوس من العهدة، وإلغاؤه
+      recordOfficePaymentAction: "requireStaff(locale, 'expenses.pay')",
+      recordFloatReturnAction: "requireStaff(locale, 'expenses.advance')",
+      cancelFloatReturnAction: "requireStaff(locale, 'expenses.cancel')",
       cancelSiteAdvanceRequestAction: "requireStaff(locale, 'sites.work')",
       decideSiteAdvanceRequestAction: "requireStaff(locale, 'expenses.advance')",
       cancelSiteAdvanceAction: "requireStaff(locale, 'expenses.cancel')",
