@@ -20,7 +20,7 @@ export const MAX_PHOTOS: Record<Channel, number> = { facebook: 4, instagram: 10,
 export const POST_STATUSES = ['pending', 'scheduled', 'publishing', 'published', 'partial', 'refused'] as const
 export type PostStatus = (typeof POST_STATUSES)[number]
 export type ResultStatus = 'pending' | 'done' | 'failed' | 'manual'
-export type ManualReason = 'no_account' | 'no_instagram' | 'tiktok_manual' | 'no_photo'
+export type ManualReason = 'no_account' | 'no_instagram' | 'tiktok_manual' | 'no_photo' | 'video_format'
 
 /** التبويبات: «للمصادقة»، «الطابور» (مبرمج ولّا يستنّى يد)، «منشورة»، «مرفوضة»، «الحسابات» */
 export const TABS = ['review', 'queue', 'published', 'refused', 'accounts'] as const
@@ -52,10 +52,29 @@ export type ModelSource = {
   bedrooms: number | null
   floors: number
 }
-export type SocialSource = StorySource | ModelSource
+/**
+ * الفيديو النهائي متاع المونتاج (الدفعة الثانية، 30/11/2026): مشروعو، وقصّتو كان تنشرت (عنوانها وملخّصها ورابطها)؛
+ * بلا قصّة منشورة: اسم المشروع، والرابط «ابدا مشروعك».
+ */
+export type VideoSource = {
+  kind: 'video'
+  /** رمز قصّة النجاح المنشورة، ولّا null */
+  slug: string | null
+  title_ar: string
+  title_fr: string
+  summary_ar: string | null
+  summary_fr: string | null
+  /** التعليق اللي تكتب مع الفيديو في المونتاج */
+  caption: string | null
+}
+export type SocialSource = StorySource | ModelSource | VideoSource
 
-/** صفحة المصدر في الموقع (بالعربي: الواجهة الأولى للموقع) */
-export const sourcePath = (source: SocialSource): string => (source.kind === 'story' ? `/ar/realisations/${source.slug}` : `/ar/modeles/${source.slug}`)
+/** صفحة المصدر في الموقع (بالعربي: الواجهة الأولى للموقع). فيديو بلا قصّة منشورة ← «ابدا مشروعك» */
+export function sourcePath(source: SocialSource): string {
+  if (source.kind === 'model') return `/ar/modeles/${source.slug}`
+  if (source.kind === 'video' && !source.slug) return '/ar/commencer'
+  return `/ar/realisations/${source.slug}`
+}
 
 /** الرابط بعلامات التتبّع: نعرفو قدّاش جاب كلّ منشور من زيارة */
 export function trackedUrl(base: string, path: string, channel: Channel, ref: string): string {
@@ -66,6 +85,7 @@ export function trackedUrl(base: string, path: string, channel: Channel, ref: st
 const HASHTAGS: Record<SocialSource['kind'], string> = {
   story: '#اللبنة #بناء #دار #تونس #AlLabina #construction #maison #Tunisie',
   model: '#اللبنة #نماذج_مساكن #دار #فيلا #تونس #AlLabina #maison #villa #architecture #Tunisie',
+  video: '#اللبنة #بناء #حضيرة #دار #تونس #AlLabina #chantier #construction #Tunisie',
 }
 
 const clean = (s: string | null | undefined): string => (s ?? '').replace(/\s+\n/g, '\n').trim()
@@ -88,6 +108,18 @@ export function generateBody(source: SocialSource, channel: Channel, ref: string
     lines.push(`✨ Une réussite AL LABINA : ${source.title_fr}`)
     if (clean(source.summary_fr)) lines.push(clean(source.summary_fr))
     lines.push(channel === 'facebook' ? '👉 Photos et détails : lien ci-dessus' : `👉 Photos et détails : ${linkFr}`)
+  } else if (source.kind === 'video') {
+    // من الحضيرة: التعليق متاع المونتاج (ولّا ملخّص القصّة)، ثمّ القصّة كاملة ولّا «ابدا مشروعك»
+    const story = Boolean(source.slug)
+    lines.push(`🎬 من حضائر اللَّبنة: ${source.title_ar}`)
+    const textAr = clean(source.caption) || clean(source.summary_ar)
+    if (textAr) lines.push(textAr)
+    lines.push(`${story ? '👈 القصّة كاملة بالصور' : '👈 ابدا مشروعك معانا'}: ${linkAr}`)
+    lines.push('')
+    lines.push(`🎬 Sur les chantiers AL LABINA : ${source.title_fr}`)
+    if (clean(source.summary_fr)) lines.push(clean(source.summary_fr))
+    const ctaFr = story ? '👉 L’histoire complète en photos' : '👉 Lancez votre projet avec nous'
+    lines.push(channel === 'facebook' ? `${ctaFr} : lien ci-dessus` : `${ctaFr} : ${linkFr}`)
   } else {
     const rooms = source.bedrooms ?? 0
     const factsAr = [`${source.area_m2} م²`, rooms ? `${rooms} ${plural(rooms, 'غرفة', 'غرف')}` : '', `${source.floors} ${plural(source.floors, 'طابق', 'طوابق')}`].filter(Boolean).join(' · ')

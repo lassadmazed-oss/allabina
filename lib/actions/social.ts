@@ -158,6 +158,13 @@ export async function markSocialDoneAction(form: FormData): Promise<void> {
       { onConflict: 'post_id,channel' },
     )
   if (error) redirect(withFlash(page(locale, 'queue', post.id), 'err', 'generic'))
+  // فيديو نهائي: الرابط يتسجّل زادة في «المونتاج والنشر» (media_posts، 300 حرف على الأكثر)
+  if (post.video && url.length <= 300) {
+    const { error: montage } = await sb()
+      .from('media_posts')
+      .upsert({ media_id: post.video.id, network: channel, url, via_api: false, external_id: null, status: 'done', posted_by: actor.userId, posted_at: new Date().toISOString() }, { onConflict: 'media_id,network' })
+    if (montage) console.error('social montage link', montage.message)
+  }
   const { data: rows } = await sb().from('social_post_results').select('channel, status').eq('post_id', post.id)
   const chosen = ((rows ?? []) as { channel: Channel; status: ResultStatus }[]).filter((r) => post.channels.includes(r.channel))
   const status = statusFromResults(chosen)

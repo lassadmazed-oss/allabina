@@ -17,7 +17,11 @@ export type SocialResult = {
   error: string | null
   attempts: number
   done_at: string | null
+  /** حاوية إنستغرام اللي مازالت تتحضّر (فيديو) */
+  external_id: string | null
 }
+/** الفيديو النهائي متاع منشور «فيديو» (الملفّ في سلّة الفيديوهات، يتقرا برابط موقّع قصير) */
+export type SocialVideo = { id: string; storage_path: string; mime: string | null; project_id: string }
 export type SocialPost = {
   id: string
   ref: string
@@ -31,17 +35,18 @@ export type SocialPost = {
   edited_at: string | null
   created_at: string
   source: SocialSource | null
-  /** للشاشة: اسم المشروع (قصّة) ولّا «نموذج مسكن» */
   photos: SocialPhoto[]
+  video: SocialVideo | null
   results: SocialResult[]
 }
 
 const FIELDS =
-  'id, ref, status, channels, body_facebook, body_instagram, body_tiktok, scheduled_for, decided_at, refuse_reason, edited_at, created_at, story_project_id, model_id, ' +
+  'id, ref, status, channels, body_facebook, body_instagram, body_tiktok, scheduled_for, decided_at, refuse_reason, edited_at, created_at, story_project_id, model_id, video_media_id, ' +
   'decider:users!social_posts_decided_by_fkey(full_name), ' +
   'success_stories(project_id, slug, title_ar, title_fr, summary_ar, summary_fr, cover_media_id), ' +
   'house_models(id, slug, title_ar, title_fr, summary_ar, summary_fr, area_m2, bedrooms, floors, house_model_images(id, kind, sort)), ' +
-  'social_post_results(channel, status, manual_reason, url, error, attempts, done_at)'
+  'site_media(id, project_id, storage_path, mime, caption, projects(name)), ' +
+  'social_post_results(channel, status, manual_reason, url, error, attempts, done_at, external_id)'
 
 type Raw = {
   id: string
@@ -72,7 +77,19 @@ type Raw = {
     floors: number
     house_model_images: { id: string; kind: string; sort: number }[] | null
   } | null
+  site_media: { id: string; project_id: string; storage_path: string | null; mime: string | null; caption: string | null; projects: { name: string } | null } | null
   social_post_results: SocialResult[] | null
+}
+
+type StoryText = { slug: string; title_ar: string; title_fr: string; summary_ar: string | null; summary_fr: string | null }
+
+/** قصص النجاح المنشورة لمشاريع الفيديوات: عنوانها وملخّصها ورابطها */
+async function publishedStories(projectIds: string[]): Promise<Map<string, StoryText>> {
+  const out = new Map<string, StoryText>()
+  if (projectIds.length === 0) return out
+  const { data } = await sb().from('success_stories').select('project_id, slug, title_ar, title_fr, summary_ar, summary_fr').in('project_id', projectIds).eq('status', 'published')
+  for (const row of (data ?? []) as (StoryText & { project_id: string })[]) out.set(row.project_id, row)
+  return out
 }
 
 /** تصاوير القصص: المختارة للقصّة (موش المنحّاة)، الغلاف في الأوّل */
@@ -101,10 +118,16 @@ async function storyPhotos(stories: { project_id: string; cover_media_id: string
 }
 
 async function shape(rows: Raw[]): Promise<SocialPost[]> {
-  const photos = await storyPhotos(rows.flatMap((r) => (r.success_stories ? [r.success_stories] : [])))
+  const [photos, videoStories] = await Promise.all([
+    storyPhotos(rows.flatMap((r) => (r.success_stories ? [r.success_stories] : []))),
+    publishedStories([...new Set(rows.flatMap((r) => (r.site_media ? [r.site_media.project_id] : [])))]),
+  ])
   return rows.map((r) => {
     const story = r.success_stories
     const model = r.house_models
+    const media = r.site_media
+    const videoStory = media ? videoStories.get(media.project_id) : undefined
+    const projectName = media?.projects?.name ?? ''
     const source: SocialSource | null = story
       ? { kind: 'story', slug: story.slug, title_ar: story.title_ar, title_fr: story.title_fr, summary_ar: story.summary_ar, summary_fr: story.summary_fr }
       : model
@@ -119,7 +142,18 @@ async function shape(rows: Raw[]): Promise<SocialPost[]> {
             bedrooms: model.bedrooms,
             floors: model.floors,
           }
-        : null
+        : media
+          ? {
+              kind: 'video',
+              slug: videoStory?.slug ?? null,
+              title_ar: videoStory?.title_ar ?? projectName,
+              title_fr: videoStory?.title_fr ?? projectName,
+              summary_ar: videoStory?.summary_ar ?? null,
+              summary_fr: videoStory?.summary_fr ?? null,
+              caption: media.caption,
+            }
+          : null
+    const video: SocialVideo | null = media?.storage_path ? { id: media.id, storage_path: media.storage_path, mime: media.mime, project_id: media.project_id } : null
     const list: SocialPhoto[] = story
       ? (photos.get(story.project_id) ?? []).map((id) => ({ id, kind: 'site' as const }))
       : model
@@ -139,6 +173,7 @@ async function shape(rows: Raw[]): Promise<SocialPost[]> {
       created_at: r.created_at,
       source,
       photos: list,
+      video,
       results: r.social_post_results ?? [],
     }
   })

@@ -16,6 +16,7 @@ import {
   trackedUrl,
   type ModelSource,
   type StorySource,
+  type VideoSource,
 } from '@/lib/social'
 
 const read = (path: string) => readFileSync(path, 'utf8')
@@ -176,5 +177,72 @@ describe('المنشورات: الشاشة والصلاحية', () => {
     expect(FILES).toContain("const jpg = search.get('f') === 'jpg'")
     expect(PUBLISH).toContain('?w=1280&f=jpg')
     expect(PUBLISH).toContain("if (channel === 'tiktok') return { status: 'manual', manual_reason: 'tiktok_manual' }")
+  })
+})
+
+/** الدفعة الثانية (30/11/2026، «زيد الفيديوات النهائية متاع المونتاج للمنشورات») */
+describe('المنشورات: الفيديو النهائي متاع المونتاج', () => {
+  const VSQL = read('supabase/migrations/20270223090000_publications_videos.sql')
+  const MONTAGE = read('app/[locale]/admin/montage/[id]/page.tsx')
+  const withStory: VideoSource = { kind: 'video', slug: 'dar-sfax', title_ar: 'دار بطابق في صفاقس', title_fr: 'Maison à étage à Sfax', summary_ar: 'ملخّص القصّة.', summary_fr: 'Résumé.', caption: 'صبّ السقف الأوّل' }
+  const noStory: VideoSource = { kind: 'video', slug: null, title_ar: 'مشروع النصر', title_fr: 'مشروع النصر', summary_ar: null, summary_fr: null, caption: null }
+
+  it('بقصّة منشورة: التعليق متاع المونتاج، ورابط القصّة كاملة', () => {
+    const fb = generateBody(withStory, 'facebook', 'LB-V1DE00', BASE)
+    expect(fb).toContain('🎬 من حضائر اللَّبنة: دار بطابق في صفاقس')
+    expect(fb).toContain('صبّ السقف الأوّل')
+    expect(fb).not.toContain('ملخّص القصّة.')
+    expect(fb).toContain('👈 القصّة كاملة بالصور: https://www.allabina.site/ar/realisations/dar-sfax?utm_source=facebook')
+    expect(fb).toContain('🎬 Sur les chantiers AL LABINA : Maison à étage à Sfax')
+    expect(fb).toContain('#حضيرة')
+    expect(sourcePath(withStory)).toBe('/ar/realisations/dar-sfax')
+  })
+
+  it('بلا قصّة منشورة: اسم المشروع و«ابدا مشروعك»؛ إنستغرام وتيك توك «الرابط في البروفيل»', () => {
+    expect(sourcePath(noStory)).toBe('/ar/commencer')
+    expect(generateBody(noStory, 'facebook', 'LB-V1DE00', BASE)).toContain('👈 ابدا مشروعك معانا: https://www.allabina.site/ar/commencer?utm_source=facebook')
+    const ig = generateBody(noStory, 'instagram', 'LB-V1DE00', BASE)
+    expect(ig).toContain('👈 ابدا مشروعك معانا: 🔗 الرابط في البروفيل')
+    expect(ig).toContain('Lancez votre projet avec nous : 🔗 Lien dans la bio')
+    expect(ig).not.toContain('Images illustratives')
+  })
+
+  it('القاعدة: الفيديو النهائي يجيب منشوراً؛ ينحّى ولّا يرجع خام ← اللي مازال ما تنشرش يتنحّى', () => {
+    expect(VSQL).toContain("check (source_kind in ('story', 'model', 'video'))")
+    expect(VSQL).toContain("check ((source_kind = 'video') = (video_media_id is not null))")
+    expect(VSQL).toContain('create unique index if not exists social_posts_video_idx on social_posts (video_media_id) where video_media_id is not null;')
+    expect(VSQL).toContain('create trigger site_media_social after insert or update of is_final, discarded_at on site_media')
+    expect(VSQL).toContain("delete from social_posts where video_media_id = new.id and status in ('pending', 'scheduled');")
+    // مرّة وحدة: اللي مازال ما تنشرش من «المونتاج والنشر»
+    expect(VSQL).toContain('and not exists (select 1 from media_posts p where p.media_id = m.id)')
+    expect(VSQL).toContain("'video_format'")
+    expect(VSQL).toContain('revoke execute on all functions in schema public from public, anon, authenticated;')
+  })
+
+  it('النشر: فيسبوك فيديو، إنستغرام Reel MP4/MOV برك، والحاوية اللي تتحضّر تكمّل وحدها', () => {
+    expect(PUBLISH).toContain("if (!instagramAccepts(video.mime)) return { status: 'manual', manual_reason: 'video_format' }")
+    expect(PUBLISH).toContain('const res = await postFacebookVideo(link, body)')
+    expect(PUBLISH).toContain('const container = await createInstagramReel(link, body)')
+    expect(PUBLISH).toContain("return { status: 'pending', external_id: containerId }")
+    expect(PUBLISH).toContain(".from('social_post_results').select('post_id').eq('channel', 'instagram').eq('status', 'pending')")
+  })
+
+  it('ما يتنشرش مرّتين: «المونتاج والنشر» و«المنشورات» يشوفو نفس الروابط', () => {
+    // تنشر قبل من المونتاج: ناخذو رابطو
+    expect(PUBLISH).toContain(".from('media_posts').select('url, external_id').eq('media_id', video.id).eq('network', channel).eq('status', 'done')")
+    // تنشر من المنشورات (وحدو ولّا بيد): يتسجّل في المونتاج
+    expect(PUBLISH).toContain("await syncMontage(post, channel, outcome, actorId)")
+    expect(ACTIONS).toContain(".from('media_posts')")
+    expect(MONTAGE).toContain('{t.social.fromMontage}')
+  })
+
+  it('الشاشة: الفيديو يتشاف في المعاينة ويتهبّط للنشر بيد، والروابط الموقّعة من lib/site-video برك', () => {
+    expect(PAGE).toContain("import { videoDownloadLinks, videoLinks } from '@/lib/site-video'")
+    expect(PAGE).toContain('<video src={videoSrc} controls preload="metadata" playsInline')
+    expect(PAGE).toContain('⬇ {s.video}')
+    expect(PAGE).not.toMatch(/createSignedUrl/)
+    expect(ar.social.kinds.video).toBe('فيديو من الحضيرة')
+    expect(fr.social.kinds.video).toBe('Vidéo de chantier')
+    expect(ar.social.manual.video_format).toContain('MP4')
   })
 })

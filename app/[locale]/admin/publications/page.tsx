@@ -10,6 +10,7 @@ import { fileImage } from '@/lib/file-image'
 import { formatDate, formatNumber } from '@/lib/format'
 import { getDict, toLocale, type Dict, type Locale } from '@/lib/i18n'
 import { getMetaConnection, metaReady } from '@/lib/meta'
+import { videoDownloadLinks, videoLinks } from '@/lib/site-video'
 import { BODY_MAX, CHANNELS, MAX_PHOTOS, TAB_STATUSES, TABS, generateBody, isTab, sourcePath, toTunisLocal, type Channel, type Tab } from '@/lib/social'
 import { countSocialTabs, getSocialPosts, type SocialPost } from '@/lib/social-queries'
 
@@ -54,6 +55,9 @@ export default async function PublicationsPage({ params, searchParams }: { param
     getMetaConnection(),
   ])
   const base = `/${locale}/admin/publications`
+  // الفيديوات النهائية: روابط مشاهدة وتهبيط قصيرة الأجل (الخادم برك يعملها، lib/site-video.ts)
+  const videoPaths = posts.flatMap((p) => (p.video ? [p.video.storage_path] : []))
+  const [play, download] = videoPaths.length ? await Promise.all([videoLinks(videoPaths), videoDownloadLinks(videoPaths)]) : [new Map<string, string>(), new Map<string, string>()]
 
   return (
     <>
@@ -89,7 +93,14 @@ export default async function PublicationsPage({ params, searchParams }: { param
         <ul id="social-posts" className="grid gap-5">
           {posts.map((post) => (
             <li key={post.id} id={`p-${post.id}`} className="scroll-mt-24">
-              <PostCard post={post} tab={tab} locale={locale} t={t} />
+              <PostCard
+                post={post}
+                tab={tab}
+                locale={locale}
+                t={t}
+                videoSrc={post.video ? play.get(post.video.storage_path) : undefined}
+                videoDownload={post.video ? download.get(post.video.storage_path) : undefined}
+              />
             </li>
           ))}
         </ul>
@@ -98,7 +109,21 @@ export default async function PublicationsPage({ params, searchParams }: { param
   )
 }
 
-function PostCard({ post, tab, locale, t }: { post: SocialPost; tab: Exclude<Tab, 'accounts'>; locale: Locale; t: Dict }) {
+function PostCard({
+  post,
+  tab,
+  locale,
+  t,
+  videoSrc,
+  videoDownload,
+}: {
+  post: SocialPost
+  tab: Exclude<Tab, 'accounts'>
+  locale: Locale
+  t: Dict
+  videoSrc?: string
+  videoDownload?: string
+}) {
   const s = t.social
   const source = post.source
   if (!source) return null
@@ -121,7 +146,9 @@ function PostCard({ post, tab, locale, t }: { post: SocialPost; tab: Exclude<Tab
             {' · '}
             {s.kinds[source.kind]}
             {' · '}
-            {post.photos.length > 0 ? (
+            {post.video ? (
+              `🎬 ${s.video}`
+            ) : post.photos.length > 0 ? (
               <>
                 <span className="num">{formatNumber(post.photos.length)}</span> {s.photos}
               </>
@@ -222,9 +249,15 @@ function PostCard({ post, tab, locale, t }: { post: SocialPost; tab: Exclude<Tab
                   </p>
                 )}
                 {status === 'manual' && r?.manual_reason && <p className="mt-1 text-xs leading-6 text-warn">{s.manual[r.manual_reason]}</p>}
+                {status === 'pending' && r?.external_id && <p className="mt-1 text-xs leading-6 text-muted">{s.igProcessing}</p>}
                 {(status === 'manual' || status === 'failed') && post.status === 'partial' && (
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <CopyText text={bodyOf(channel)} label={s.copy} done={s.copied} className={`${btnGhost} ${btnSmall}`} />
+                    {videoDownload && (
+                      <a href={videoDownload} className={`${btnGhost} ${btnSmall}`}>
+                        ⬇ {s.video}
+                      </a>
+                    )}
                     {post.photos.slice(0, MAX_PHOTOS[channel]).map((photo, i) => (
                       <a key={photo.id} href={photoPath(photo)} download={`${post.ref}-${i + 1}.jpg`} target="_blank" rel="noopener" title={s.download} className={`${btnGhost} ${btnSmall}`}>
                         ⬇ {s.photo} <span className="num">{i + 1}</span>
@@ -247,7 +280,7 @@ function PostCard({ post, tab, locale, t }: { post: SocialPost; tab: Exclude<Tab
               </li>
             )
           })}
-          {post.status === 'partial' && post.results.some((r) => r.status === 'failed' || r.manual_reason === 'no_account' || r.manual_reason === 'no_instagram') && (
+          {post.status === 'partial' && post.results.some((r) => r.status === 'failed' || r.status === 'pending' || r.manual_reason === 'no_account' || r.manual_reason === 'no_instagram') && (
             <li>
               <form action={retrySocialAction}>
                 <input type="hidden" name="locale" value={locale} />
@@ -277,7 +310,15 @@ function PostCard({ post, tab, locale, t }: { post: SocialPost; tab: Exclude<Tab
                   </span>
                 </span>
               </header>
-              <Photos post={post} channel={channel} />
+              {post.video ? (
+                videoSrc ? (
+                  <video src={videoSrc} controls preload="metadata" playsInline className={`w-full bg-black object-contain ${channel === 'facebook' ? 'aspect-video' : 'aspect-[4/5]'}`} />
+                ) : (
+                  <div className={`bg-black ${channel === 'facebook' ? 'aspect-video' : 'aspect-[4/5]'}`} />
+                )
+              ) : (
+                <Photos post={post} channel={channel} />
+              )}
               <div className="p-3">
                 {post.bodies[channel] && <p className="mb-1 text-[11px] font-semibold text-gold">{s.edited}</p>}
                 <SocialTextEditor
