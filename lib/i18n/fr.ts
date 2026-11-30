@@ -1370,6 +1370,8 @@ export const fr: Dict = {
     homeCountHint: 'Zéro = tous.',
     latestCount: 'Bandeau « Derniers modèles » de la galerie',
     latestCountHint: 'Zéro = pas de bandeau.',
+    ideasCount: 'Photos « Idées d’aménagement » sur l’accueil',
+    ideasCountHint: 'Photos d’intérieur des modèles. Cinq remplissent la grille sur ordinateur. Zéro = pas de bandeau.',
     homeTitle: 'Des modèles pour se faire une idée',
     homeLede: 'Façades, plans et décoration intérieure en images, de la petite maison à la villa.',
     ideasTitle: 'Idées d’aménagement intérieur',
