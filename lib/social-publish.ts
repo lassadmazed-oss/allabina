@@ -16,7 +16,7 @@ import { sb } from '@/lib/supabase'
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** رابط عمومي JPEG لصورة المنشور (إنستغرام يقبل JPEG برك) */
-export const photoUrl = (photo: { id: string; kind: 'site' | 'model' }): string => `${siteUrl()}/api/files/${photo.kind}/${photo.id}?w=1280&f=jpg`
+export const photoUrl = (photo: { id: string; kind: 'site' | 'model' | 'partner' }): string => `${siteUrl()}/api/files/${photo.kind}/${photo.id}?w=1280&f=jpg`
 
 type Outcome = { status: ResultStatus; manual_reason?: ManualReason; url?: string; external_id?: string; error?: string }
 type Connected = Awaited<ReturnType<typeof getMetaConnection>>
@@ -66,6 +66,8 @@ async function publishVideoChannel(post: SocialPost, channel: 'facebook' | 'inst
 
 async function publishChannel(post: SocialPost, channel: Channel, connected: Connected, pending?: { external_id: string | null }): Promise<Outcome> {
   if (!post.source) return { status: 'failed', error: 'source missing' }
+  // شريك موش ظاهر في الموقع (ما عندوش باك يخدم): صفحتو وتصاويرو ما يتحلّوش — ما ننشروش رابط فارغ
+  if (post.source.kind === 'partner' && !post.source.visible) return { status: 'failed', error: 'partner not visible on the site' }
   const body = post.bodies[channel] ?? generateBody(post.source, channel, post.ref, siteUrl())
   if (channel === 'tiktok') return { status: 'manual', manual_reason: 'tiktok_manual' }
   if (!connected) return { status: 'manual', manual_reason: 'no_account' }

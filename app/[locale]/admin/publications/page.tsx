@@ -29,7 +29,7 @@ const NETWORK_HOME: Record<Channel, string> = {
 }
 
 /** الصورة JPEG بالمقاس الكبير، من نفس الموقع (للتنزيل والنشر بيد) */
-const photoPath = (photo: { id: string; kind: 'site' | 'model' }): string => `/api/files/${photo.kind}/${photo.id}?w=1280&f=jpg`
+const photoPath = (photo: { id: string; kind: 'site' | 'model' | 'partner' }): string => `/api/files/${photo.kind}/${photo.id}?w=1280&f=jpg`
 
 const tunisTime = (iso: string): string => {
   const local = toTunisLocal(iso)
@@ -145,6 +145,12 @@ function PostCard({
             <span className="num">{formatDate(post.created_at)}</span>
             {' · '}
             {s.kinds[source.kind]}
+            {source.kind === 'progress' && (
+              <>
+                {' · '}
+                {s.report} <span className="num">{formatDate(source.date)}</span>
+              </>
+            )}
             {' · '}
             {post.video ? (
               `🎬 ${s.video}`
@@ -200,6 +206,10 @@ function PostCard({
           </form>
         )}
       </div>
+
+      {source.kind === 'partner' && !source.visible && ['pending', 'scheduled', 'partial'].includes(post.status) && (
+        <p className="mt-3 rounded-lg bg-warn-soft px-3 py-2 text-xs leading-6 text-warn">{s.partnerHidden}</p>
+      )}
 
       {/* «صادق وانشر»: الشبكات، «برمج»، والزرّ — كيما في مزاد */}
       {tab === 'review' && (

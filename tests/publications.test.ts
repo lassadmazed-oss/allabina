@@ -16,6 +16,8 @@ import {
   trackedUrl,
   type ModelSource,
   type StorySource,
+  type PartnerSource,
+  type ProgressSource,
   type VideoSource,
 } from '@/lib/social'
 
@@ -244,5 +246,72 @@ describe('المنشورات: الفيديو النهائي متاع المون�
     expect(ar.social.kinds.video).toBe('فيديو من الحضيرة')
     expect(fr.social.kinds.video).toBe('Vidéo de chantier')
     expect(ar.social.manual.video_format).toContain('MP4')
+  })
+})
+
+/** الدفعة الثالثة (30/11/2026): «أي تقدّم في أي مشروع … أي شريك جديد … أي أرشيتكت … كيف أي بنك» */
+describe('المنشورات: شريك جديد وتقدّم الأشغال', () => {
+  const PSQL = read('supabase/migrations/20270226090000_publications_partners.sql')
+  const partner = (trade: string, visible = true): PartnerSource => ({
+    kind: 'partner',
+    slug: 'frn-0012',
+    trade,
+    title_ar: 'مكتب النور',
+    title_fr: 'مكتب النور',
+    trade_ar: 'معماري',
+    trade_fr: 'Architecte',
+    place_ar: 'صفاقس',
+    place_fr: 'Sfax',
+    about: 'نصمّمو ديار عصرية بالبلّار. وعندنا خبرة عشرين عام.',
+    visible,
+  })
+  const progress: ProgressSource = { kind: 'progress', slug: null, title_ar: 'منزل فردي في صفاقس', title_fr: 'Maison individuelle à Sfax', phase_ar: 'الأساسات', phase_fr: 'Fondations', date: '2026-11-28' }
+
+  it('معماري: ترحيب بالنوع والولاية وأوّل جملة من تقديمو، والرابط لصفحتو (الاتّصال عبر اللَّبنة)', () => {
+    const fb = generateBody(partner('architecte'), 'facebook', 'LB-PA0001', BASE)
+    expect(fb).toContain('🏛️ معماري جديد معانا في اللَّبنة: مكتب النور')
+    expect(fb).toContain('معماري · صفاقس')
+    expect(fb).toContain('نصمّمو ديار عصرية بالبلّار.')
+    expect(fb).not.toContain('عشرين عام')
+    expect(fb).toContain('👈 شوف أعمالو وتواصل معاه عبر اللَّبنة: https://www.allabina.site/ar/partenaires/frn-0012?utm_source=facebook')
+    expect(fb).toContain('🏛️ Un nouvel architecte rejoint AL LABINA : مكتب النور')
+    expect(sourcePath(partner('architecte'))).toBe('/ar/partenaires/frn-0012')
+  })
+
+  it('بنك ومعماري داخلي ومزوّد: كلّ واحد بجملتو', () => {
+    expect(generateBody(partner('banque'), 'facebook', 'LB-PA0001', BASE)).toContain('🏦 بنك شريك جديد في اللَّبنة')
+    expect(generateBody(partner('banque'), 'facebook', 'LB-PA0001', BASE)).toContain('👈 تمويل مشروعك معاهم عبر اللَّبنة')
+    expect(generateBody(partner('architecteinterieur'), 'instagram', 'LB-PA0001', BASE)).toContain('🛋️ معماري داخلي جديد معانا في اللَّبنة')
+    expect(generateBody(partner('aluminium'), 'tiktok', 'LB-PA0001', BASE)).toContain('🤝 شريك جديد في اللَّبنة')
+    // لا تليفون ولا إيميل متاع الشريك
+    expect(generateBody(partner('materiaux'), 'facebook', 'LB-PA0001', BASE)).not.toMatch(/@|\+216|\b\d{8}\b/)
+  })
+
+  it('تقدّم الأشغال: النوع والولاية والمرحلة، بلا اسم المشروع ولا الحريف؛ بلا قصّة ← «ابدا مشروعك»', () => {
+    const fb = generateBody(progress, 'facebook', 'LB-PR0001', BASE)
+    expect(fb).toContain('🏗️ تقدّم الأشغال مع اللَّبنة: منزل فردي في صفاقس')
+    expect(fb).toContain('المرحلة: الأساسات')
+    expect(fb).toContain('Étape : Fondations')
+    expect(fb).toContain('👈 ابدا مشروعك معانا: https://www.allabina.site/ar/commencer?utm_source=facebook')
+    expect(sourcePath({ ...progress, slug: 'dar-sfax' })).toBe('/ar/realisations/dar-sfax')
+  })
+
+  it('القاعدة: شريك يولّي فعّال (موش «مثال») ← منشور؛ تقرير صودق عليه بتصاورو ← منشور', () => {
+    expect(PSQL).toContain("check (source_kind in ('story', 'model', 'video', 'partner', 'progress'))")
+    expect(PSQL).toContain("and new.company_name not like '%(مثال)'")
+    expect(PSQL).toContain('create trigger suppliers_social after insert or update of status on suppliers')
+    expect(PSQL).toContain("delete from social_posts where supplier_id = new.id and status in ('pending', 'scheduled');")
+    expect(PSQL).toContain("exists (select 1 from site_media m where m.report_id = new.id and m.kind = 'photo' and m.discarded_at is null)")
+    expect(PSQL).toContain('create trigger site_reports_social after update of status on site_reports')
+    expect(PSQL).toContain('revoke execute on all functions in schema public from public, anon, authenticated;')
+  })
+
+  it('شريك موش ظاهر في الموقع: ما يتصادقش عليه وما يتنشرش', () => {
+    expect(ACTIONS).toContain("if (post.source?.kind === 'partner' && !post.source.visible) redirect(withFlash(page(locale, 'review', post.id), 'err', 'social_partner_hidden'))")
+    expect(PUBLISH).toContain("if (post.source.kind === 'partner' && !post.source.visible) return { status: 'failed', error: 'partner not visible on the site' }")
+    expect(ar.err.social_partner_hidden).toContain('باك')
+    expect(ar.social.kinds.partner).toBe('شريك جديد')
+    expect(ar.social.kinds.progress).toBe('تقدّم الأشغال')
+    expect(fr.social.kinds.progress).toBe('Avancement des travaux')
   })
 })

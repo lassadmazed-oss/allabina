@@ -154,7 +154,11 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
 
     // صورة الحضيرة: للعموم متى اختيرت للقصّة والقصّة منشورة؛ وغير ذلك لمن يمرّ بباب الحضيرة
     const site = route.slice(route.indexOf("if (kind === 'site') {"), gate)
-    expect(site).toContain("const published = media.in_story === true && story?.status === 'published'")
+    expect(site).toContain("const inStory = media.in_story === true && story?.status === 'published'")
+    // وتصاور تقرير منشورو «تقدّم الأشغال» تصادق عليه (المنشورات، 30/11/2026) — موش المنحّاة، وموش قبل المصادقة
+    expect(site).toContain("!inStory && media.report_id && !media.discarded_at")
+    expect(site).toContain(".in('status', ['scheduled', 'publishing', 'partial', 'published'])")
+    expect(site).toContain('const published = inStory || Boolean(post)')
     // ومسؤول النشر والمونتاج (الحضائر الكلّ)، واللي يصوّر لقصّة الحضيرة (25/11/2026)
     expect(site).toContain('if (!viewer) return notFound()')
     expect(site).toContain("const publisher = viewer.kind === 'staff' && viewer.permissions.has('media.publish')")

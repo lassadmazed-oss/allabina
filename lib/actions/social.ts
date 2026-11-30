@@ -65,6 +65,8 @@ export async function approveSocialAction(form: FormData): Promise<void> {
   const actor = await requireStaff(locale, 'media.publish')
   const post = await postOf(form, locale, 'review')
   if (post.status !== 'pending') redirect(withFlash(page(locale, 'review', post.id), 'err', 'social_locked'))
+  // شريك جديد: لازم يكون ظاهر في الموقع (فعّال وعندو باك يخدم)، وإلّا الرابط والتصاور ما يتحلّوش للناس
+  if (post.source?.kind === 'partner' && !post.source.visible) redirect(withFlash(page(locale, 'review', post.id), 'err', 'social_partner_hidden'))
   const channels = [...new Set(form.getAll('channels').map(String))].filter(isChannel)
   if (channels.length === 0) redirect(withFlash(page(locale, 'review', post.id), 'err', 'social_channels'))
   const when = parseSchedule(str(form, 'scheduled_for'))

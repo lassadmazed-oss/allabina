@@ -67,12 +67,48 @@ export type VideoSource = {
   /** التعليق اللي تكتب مع الفيديو في المونتاج */
   caption: string | null
 }
-export type SocialSource = StorySource | ModelSource | VideoSource
+/**
+ * شريك جديد (الدفعة الثالثة، 30/11/2026: «أي شريك جديد … أي أرشيتكت جديد … كيف أي بنك»): اسم الشركة، نوعها، ولايتها،
+ * وجملتها. الاتّصال ديما عبر اللَّبنة: لا تليفون ولا إيميل متاع الشريك في المنشور، الرابط لصفحتو في الموقع.
+ */
+export type PartnerSource = {
+  kind: 'partner'
+  /** رمز صفحة الشريك (frn-0012) */
+  slug: string
+  /** نوع الحساب: architecte، architecteinterieur، banque، ولّا مزوّد بصنفو */
+  trade: string
+  title_ar: string
+  title_fr: string
+  trade_ar: string
+  trade_fr: string
+  place_ar: string | null
+  place_fr: string | null
+  /** جملتو القصيرة (tagline) ولّا أوّل تقديمو */
+  about: string | null
+  /** ظاهر في الموقع توّا (فعّال وعندو باك يخدم): صفحتو وتصاويرو يتحلّو للناس */
+  visible: boolean
+}
+/**
+ * تقدّم الأشغال (الدفعة الثالثة): تقرير يومي صودق عليه بتصاويرو. بلا اسم المشروع ولا الحريف (ينجّم يكون فيه اسم
+ * الحريف): نوع الأشغال والولاية والمرحلة. الرابط للقصّة كان تنشرت، وإلّا «ابدا مشروعك».
+ */
+export type ProgressSource = {
+  kind: 'progress'
+  slug: string | null
+  title_ar: string
+  title_fr: string
+  phase_ar: string | null
+  phase_fr: string | null
+  /** تاريخ التقرير (YYYY-MM-DD) */
+  date: string
+}
+export type SocialSource = StorySource | ModelSource | VideoSource | PartnerSource | ProgressSource
 
-/** صفحة المصدر في الموقع (بالعربي: الواجهة الأولى للموقع). فيديو بلا قصّة منشورة ← «ابدا مشروعك» */
+/** صفحة المصدر في الموقع (بالعربي: الواجهة الأولى للموقع). فيديو ولّا تقدّم بلا قصّة منشورة ← «ابدا مشروعك» */
 export function sourcePath(source: SocialSource): string {
   if (source.kind === 'model') return `/ar/modeles/${source.slug}`
-  if (source.kind === 'video' && !source.slug) return '/ar/commencer'
+  if (source.kind === 'partner') return `/ar/partenaires/${source.slug}`
+  if ((source.kind === 'video' || source.kind === 'progress') && !source.slug) return '/ar/commencer'
   return `/ar/realisations/${source.slug}`
 }
 
@@ -86,6 +122,16 @@ const HASHTAGS: Record<SocialSource['kind'], string> = {
   story: '#اللبنة #بناء #دار #تونس #AlLabina #construction #maison #Tunisie',
   model: '#اللبنة #نماذج_مساكن #دار #فيلا #تونس #AlLabina #maison #villa #architecture #Tunisie',
   video: '#اللبنة #بناء #حضيرة #دار #تونس #AlLabina #chantier #construction #Tunisie',
+  partner: '#اللبنة #شركاء_اللبنة #بناء #تونس #AlLabina #partenaires #construction #Tunisie',
+  progress: '#اللبنة #تقدّم_الأشغال #حضيرة #بناء #تونس #AlLabina #chantier #construction #Tunisie',
+}
+
+/** أوّل جملة من نصّ طويل (تقديم الشريك): 220 حرف على الأكثر */
+function firstSentence(text: string | null): string {
+  const t = clean(text).replace(/\s+/g, ' ')
+  if (!t) return ''
+  const cut = t.split(/(?<=[.!؟?])\s/)[0] ?? t
+  return cut.length > 220 ? `${cut.slice(0, 217).trimEnd()}…` : cut
 }
 
 const clean = (s: string | null | undefined): string => (s ?? '').replace(/\s+\n/g, '\n').trim()
@@ -108,6 +154,35 @@ export function generateBody(source: SocialSource, channel: Channel, ref: string
     lines.push(`✨ Une réussite AL LABINA : ${source.title_fr}`)
     if (clean(source.summary_fr)) lines.push(clean(source.summary_fr))
     lines.push(channel === 'facebook' ? '👉 Photos et détails : lien ci-dessus' : `👉 Photos et détails : ${linkFr}`)
+  } else if (source.kind === 'partner') {
+    // معماري، بنك، ولّا شريك: الترحيب بالنوع، الولاية، جملتو، والرابط لصفحتو (الاتّصال عبر اللَّبنة)
+    const head: Record<string, [string, string]> = {
+      architecte: ['🏛️ معماري جديد معانا في اللَّبنة', '🏛️ Un nouvel architecte rejoint AL LABINA'],
+      architecteinterieur: ['🛋️ معماري داخلي جديد معانا في اللَّبنة', '🛋️ Un nouvel architecte d’intérieur rejoint AL LABINA'],
+      banque: ['🏦 بنك شريك جديد في اللَّبنة', '🏦 Une nouvelle banque partenaire d’AL LABINA'],
+    }
+    const [ar, frHead] = head[source.trade] ?? ['🤝 شريك جديد في اللَّبنة', '🤝 Un nouveau partenaire rejoint AL LABINA']
+    const facts = (trade: string, place: string | null) => [trade, place].filter(Boolean).join(' · ')
+    const cta = source.trade === 'banque' ? ['👈 تمويل مشروعك معاهم عبر اللَّبنة', '👉 Financez votre projet avec eux via AL LABINA'] : ['👈 شوف أعمالو وتواصل معاه عبر اللَّبنة', '👉 Découvrez son travail et contactez-le via AL LABINA']
+    lines.push(`${ar}: ${source.title_ar}`)
+    lines.push(facts(source.trade_ar, source.place_ar))
+    const about = firstSentence(source.about)
+    if (about) lines.push(about)
+    lines.push(`${cta[0]}: ${linkAr}`)
+    lines.push('')
+    lines.push(`${frHead} : ${source.title_fr}`)
+    lines.push(facts(source.trade_fr, source.place_fr))
+    lines.push(channel === 'facebook' ? `${cta[1]} : lien ci-dessus` : `${cta[1]} : ${linkFr}`)
+  } else if (source.kind === 'progress') {
+    // بلا اسم المشروع ولا الحريف: النوع والولاية والمرحلة
+    lines.push(`🏗️ تقدّم الأشغال مع اللَّبنة: ${source.title_ar}`)
+    if (source.phase_ar) lines.push(`المرحلة: ${source.phase_ar}`)
+    lines.push(`${source.slug ? '👈 القصّة كاملة بالصور' : '👈 ابدا مشروعك معانا'}: ${linkAr}`)
+    lines.push('')
+    lines.push(`🏗️ Avancement des travaux AL LABINA : ${source.title_fr}`)
+    if (source.phase_fr) lines.push(`Étape : ${source.phase_fr}`)
+    const ctaFr = source.slug ? '👉 L’histoire complète en photos' : '👉 Lancez votre projet avec nous'
+    lines.push(channel === 'facebook' ? `${ctaFr} : lien ci-dessus` : `${ctaFr} : ${linkFr}`)
   } else if (source.kind === 'video') {
     // من الحضيرة: التعليق متاع المونتاج (ولّا ملخّص القصّة)، ثمّ القصّة كاملة ولّا «ابدا مشروعك»
     const story = Boolean(source.slug)

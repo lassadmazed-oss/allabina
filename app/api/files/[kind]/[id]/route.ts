@@ -189,7 +189,13 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
     const { data: media } = await sb().from('site_media').select('id, project_id, report_id, storage_path, mime, in_story, discarded_at').eq('id', id).eq('kind', 'photo').maybeSingle()
     if (!media?.storage_path) return notFound()
     const { data: story } = media.in_story ? await sb().from('success_stories').select('status').eq('project_id', media.project_id).maybeSingle() : { data: null }
-    const published = media.in_story === true && story?.status === 'published'
+    const inStory = media.in_story === true && story?.status === 'published'
+    // تقدّم الأشغال (المنشورات، 30/11/2026): تصاور تقرير صودق على منشورو — للعموم، Meta تجيبهم من الرابط
+    const { data: post } =
+      !inStory && media.report_id && !media.discarded_at
+        ? await sb().from('social_posts').select('id').eq('report_id', media.report_id).in('status', ['scheduled', 'publishing', 'partial', 'published']).maybeSingle()
+        : { data: null }
+    const published = inStory || Boolean(post)
     if (!published) {
       const viewer = await getSession()
       if (!viewer) return notFound()
