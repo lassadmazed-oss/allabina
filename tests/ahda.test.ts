@@ -197,3 +197,30 @@ describe('الإشعار بلغة القارئ', () => {
     expect(line.text).toContain('«استنّى السبت»')
   })
 })
+
+describe('«اعطي عهدة» — شاشة وحدها (30/11/2026، «العهده منين نزيدها؟ … اعمل زرّ اعطي عهدة»)', () => {
+  const GIVE = read('app/[locale]/admin/projets/[id]/ahda/page.tsx')
+  const SITE = read('app/[locale]/admin/chantiers/[id]/page.tsx')
+  const MONEY_ACTIONS = read('lib/actions/site-money.ts')
+
+  it('لمن يعطي العهدة برك (حتّى كان ما يدخلش الحضائر)، والنموذج يرجع لنفس الشاشة', () => {
+    expect(GIVE).toContain("await requireStaff(locale, 'expenses.advance')")
+    expect(GIVE).toContain('action={addSiteAdvanceAction}')
+    expect(GIVE).toContain('<input type="hidden" name="from" value="ahda" />')
+    expect(MONEY_ACTIONS).toContain("const fromGive = str(form, 'from') === 'ahda'")
+    expect(MONEY_ACTIONS).toContain('fromGive ? `/${locale}/admin/projets/${projectId}/ahda`')
+  })
+
+  it('الفريق فارغ ← يقول زيد الشيف للفريق؛ تحت: عهدة كلّ واحد وطلبات العهدة؛ كلّ مبلغ بحروفو', () => {
+    expect(GIVE).toContain('{f.noMembers}')
+    expect(GIVE).toContain('id="aati-holders"')
+    expect(GIVE).toContain('/budget/ahda/${r.id}')
+    expect(GIVE.match(/formatMoney\(/g)?.length).toBe(GIVE.match(/<AmountWords /g)?.length)
+  })
+
+  it('الزرّ في صفحة الحضيرة لمن يعطي العهدة، ورابط «كشف الحساب» يجي لنفس الشاشة', () => {
+    expect(SITE).toContain("session.permissions.has('expenses.advance') && project.status !== 'archived' ? (")
+    expect(SITE).toContain('href={`/${locale}/admin/projets/${id}/ahda`}')
+    expect(read('app/[locale]/admin/kashf/page.tsx')).toContain('/admin/projets/${site.id}/ahda?pour=${holder.id}')
+  })
+})

@@ -96,8 +96,10 @@ export async function addSiteAdvanceAction(form: FormData): Promise<void> {
   const actor = await requireStaff(locale, 'expenses.advance')
   const projectId = str(form, 'project_id')
   if (!isUuid(projectId)) redirect(withFlash(`/${locale}/admin/projets`, 'err', 'not_found'))
-  const page = `/${locale}/admin/projets/${projectId}/budget`
-  const back = (kind: 'ok' | 'err', code: string) => `${withFlash(page, kind, code)}#avances`
+  // «اعطي عهدة» (30/11/2026): من شاشتها وحدها (from=ahda) ترجع ليها؛ وإلّا لصفحة الميزانية كيما ديما
+  const fromGive = str(form, 'from') === 'ahda'
+  const page = fromGive ? `/${locale}/admin/projets/${projectId}/ahda` : `/${locale}/admin/projets/${projectId}/budget`
+  const back = (kind: 'ok' | 'err', code: string) => (fromGive ? withFlash(page, kind, code) : `${withFlash(page, kind, code)}#avances`)
 
   const userId = str(form, 'user_id')
   const amount = parseDecimal(str(form, 'amount'))
@@ -122,6 +124,8 @@ export async function addSiteAdvanceAction(form: FormData): Promise<void> {
 
   await audit(actor, 'site.advance_give', 'project', projectId, { after: { ref: data.ref, user_id: userId, amount: row.amount, given_on: givenOn, method } })
   revalidatePath(page)
+  revalidatePath(`/${locale}/admin/projets/${projectId}/budget`)
+  revalidatePath(`/${locale}/admin/chantiers/${projectId}`)
   redirect(back('ok', 'advance_given'))
 }
 

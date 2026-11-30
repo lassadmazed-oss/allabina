@@ -409,7 +409,7 @@ export default async function StatementPage({
                   <button type="submit" className={`${btnPrimary} min-h-11`}>
                     {k.returnSave}
                   </button>
-                  <Link href={`/${locale}/admin/projets/${site.id}/budget#avances`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
+                  <Link href={`/${locale}/admin/projets/${site.id}/ahda?pour=${holder.id}`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
                     {k.giveMore}
                   </Link>
                 </div>
