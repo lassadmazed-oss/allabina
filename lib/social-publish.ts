@@ -1,7 +1,8 @@
 import 'server-only'
 import { siteUrl } from '@/lib/emails'
-import { createInstagramPhotos, getMetaConnection, instagramContainerStatus, postFacebookPhotos, publishInstagramContainer } from '@/lib/meta'
-import { containerState } from '@/lib/meta-core'
+import { createInstagramPhotos, createInstagramReel, getMetaConnection, instagramContainerStatus, postFacebookPhotos, postFacebookVideo, publishInstagramContainer } from '@/lib/meta'
+import { containerState, facebookVideoUrl, instagramAccepts } from '@/lib/meta-core'
+import { videoLinks } from '@/lib/site-video'
 import { MAX_PHOTOS, generateBody, statusFromResults, type Channel, type ManualReason, type ResultStatus } from '@/lib/social'
 import { getSocialPost, type SocialPost } from '@/lib/social-queries'
 import { sb } from '@/lib/supabase'
@@ -18,13 +19,58 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 export const photoUrl = (photo: { id: string; kind: 'site' | 'model' }): string => `${siteUrl()}/api/files/${photo.kind}/${photo.id}?w=1280&f=jpg`
 
 type Outcome = { status: ResultStatus; manual_reason?: ManualReason; url?: string; external_id?: string; error?: string }
+type Connected = Awaited<ReturnType<typeof getMetaConnection>>
 
-async function publishChannel(post: SocialPost, channel: Channel, connected: Awaited<ReturnType<typeof getMetaConnection>>): Promise<Outcome> {
+/** حاوية إنستغرام: نستنّاو تتحضّر (حتّى `tries` × `ms`)، ثمّ ننشرو. مازالت تتحضّر ← «يستنّى» بالحاوية */
+async function finishInstagram(containerId: string, tries: number, ms: number): Promise<Outcome> {
+  for (let i = 0; i < tries; i++) {
+    const status = await instagramContainerStatus(containerId)
+    const state = status.ok ? containerState(status.data.status_code) : 'waiting'
+    if (state === 'failed') return { status: 'failed', error: 'instagram container error' }
+    if (state === 'ready') {
+      const done = await publishInstagramContainer(containerId)
+      if (!done.ok) return { status: 'failed', error: done.error }
+      return { status: 'done', url: done.data.permalink ?? 'https://www.instagram.com/', external_id: done.data.id }
+    }
+    if (i < tries - 1) await wait(ms)
+  }
+  return { status: 'pending', external_id: containerId }
+}
+
+/**
+ * الفيديو النهائي (الدفعة الثانية، 30/11/2026): فيسبوك فيديو على الصفحة، إنستغرام Reel (MP4 ولّا MOV برك)؛ Meta تجيبو
+ * من رابط موقّع قصير الأجل. كان تنشر قبل من «المونتاج والنشر» على نفس الشبكة: ناخذو رابطو، ما نعاودوش.
+ */
+async function publishVideoChannel(post: SocialPost, channel: 'facebook' | 'instagram', body: string, connected: NonNullable<Connected>, pending: { external_id: string | null } | undefined): Promise<Outcome> {
+  const video = post.video
+  if (!video) return { status: 'failed', error: 'video missing' }
+  const { data: earlier } = await sb().from('media_posts').select('url, external_id').eq('media_id', video.id).eq('network', channel).eq('status', 'done').maybeSingle()
+  if (earlier?.url) return { status: 'done', url: earlier.url as string, external_id: (earlier.external_id as string | null) ?? undefined }
+  if (channel === 'instagram') {
+    if (!connected.igUserId) return { status: 'manual', manual_reason: 'no_instagram' }
+    if (!instagramAccepts(video.mime)) return { status: 'manual', manual_reason: 'video_format' }
+    // حاوية من قبل مازالت تتحضّر: نكمّلوها
+    if (pending?.external_id) return finishInstagram(pending.external_id, 2, 4000)
+  }
+  const link = (await videoLinks([video.storage_path])).get(video.storage_path)
+  if (!link) return { status: 'failed', error: 'video link' }
+  if (channel === 'facebook') {
+    const res = await postFacebookVideo(link, body)
+    return res.ok ? { status: 'done', url: facebookVideoUrl(res.data.id), external_id: res.data.id } : { status: 'failed', error: res.error }
+  }
+  const container = await createInstagramReel(link, body)
+  if (!container.ok) return { status: 'failed', error: container.error }
+  // الفيديو ياخو وقت: نستنّاو قرابة نصف دقيقة، والباقي «عاود» ولّا الدورة الجاية
+  return finishInstagram(container.data.id, 6, 5000)
+}
+
+async function publishChannel(post: SocialPost, channel: Channel, connected: Connected, pending?: { external_id: string | null }): Promise<Outcome> {
   if (!post.source) return { status: 'failed', error: 'source missing' }
   const body = post.bodies[channel] ?? generateBody(post.source, channel, post.ref, siteUrl())
-  const photos = post.photos.slice(0, MAX_PHOTOS[channel]).map(photoUrl)
   if (channel === 'tiktok') return { status: 'manual', manual_reason: 'tiktok_manual' }
   if (!connected) return { status: 'manual', manual_reason: 'no_account' }
+  if (post.source.kind === 'video') return publishVideoChannel(post, channel, body, connected, pending)
+  const photos = post.photos.slice(0, MAX_PHOTOS[channel]).map(photoUrl)
   if (channel === 'facebook') {
     const res = await postFacebookPhotos(photos, body)
     return res.ok ? { status: 'done', url: res.data.url, external_id: res.data.id } : { status: 'failed', error: res.error }
@@ -34,18 +80,21 @@ async function publishChannel(post: SocialPost, channel: Channel, connected: Awa
   if (photos.length === 0) return { status: 'manual', manual_reason: 'no_photo' }
   const container = await createInstagramPhotos(photos, body)
   if (!container.ok) return { status: 'failed', error: container.error }
-  for (let i = 0; i < 8; i++) {
-    const status = await instagramContainerStatus(container.data.id)
-    const state = status.ok ? containerState(status.data.status_code) : 'waiting'
-    if (state === 'failed') return { status: 'failed', error: 'instagram container error' }
-    if (state === 'ready') {
-      const done = await publishInstagramContainer(container.data.id)
-      if (!done.ok) return { status: 'failed', error: done.error }
-      return { status: 'done', url: done.data.permalink ?? 'https://www.instagram.com/', external_id: done.data.id }
-    }
-    await wait(3000)
-  }
-  return { status: 'failed', error: 'instagram still processing' }
+  const outcome = await finishInstagram(container.data.id, 8, 3000)
+  return outcome.status === 'pending' ? { status: 'failed', error: 'instagram still processing' } : outcome
+}
+
+/** فيديو تنشر من «المنشورات»: يتسجّل زادة في «المونتاج والنشر» (media_posts)، باش ما يتعاودش من غادي */
+async function syncMontage(post: SocialPost, channel: Channel, outcome: Outcome, actorId: string | null): Promise<void> {
+  if (!post.video || channel === 'tiktok' || outcome.status !== 'done' || !outcome.url || outcome.url.length > 300) return
+  const external = outcome.external_id && /^[0-9_]{3,60}$/.test(outcome.external_id) ? outcome.external_id : null
+  const { error } = await sb()
+    .from('media_posts')
+    .upsert(
+      { media_id: post.video.id, network: channel, url: outcome.url, external_id: external, via_api: Boolean(external), status: 'done', posted_by: actorId, posted_at: new Date().toISOString() },
+      { onConflict: 'media_id,network' },
+    )
+  if (error) console.error('social montage sync', error.message)
 }
 
 /**
@@ -65,7 +114,8 @@ export async function publishPost(postId: string, actorId: string | null): Promi
     if (before?.status === 'done') continue
     let outcome: Outcome
     try {
-      outcome = await publishChannel(post, channel, connected)
+      outcome = await publishChannel(post, channel, connected, before?.status === 'pending' ? { external_id: before.external_id } : undefined)
+      await syncMontage(post, channel, outcome, actorId)
     } catch (e) {
       outcome = { status: 'failed', error: e instanceof Error ? e.message.slice(0, 300) : 'error' }
     }
@@ -106,9 +156,12 @@ export async function runDueSocialPosts(limit = 3): Promise<number> {
   const stuck = new Date(now.getTime() - 10 * 60_000).toISOString()
   await sb().from('social_posts').update({ status: 'scheduled' }).eq('status', 'publishing').lt('updated_at', stuck)
   const { data } = await sb().from('social_posts').select('id').eq('status', 'scheduled').lte('scheduled_for', now.toISOString()).order('scheduled_for').limit(limit)
+  // ورا: Reel إنستغرام اللي كان يتحضّر (فيديو) يتنشر كي يكمّل — من غير ما حدّ يضغط «عاود»
+  const { data: waiting } = await sb().from('social_post_results').select('post_id').eq('channel', 'instagram').eq('status', 'pending').not('external_id', 'is', null).limit(2)
+  const ids = [...new Set([...((data ?? []) as { id: string }[]).map((r) => r.id), ...((waiting ?? []) as { post_id: string }[]).map((r) => r.post_id)])]
   let done = 0
-  for (const row of (data ?? []) as { id: string }[]) {
-    if (await publishPost(row.id, null)) done++
+  for (const id of ids) {
+    if (await publishPost(id, null)) done++
   }
   return done
 }
