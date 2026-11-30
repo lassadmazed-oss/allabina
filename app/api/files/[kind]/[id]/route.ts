@@ -2,7 +2,7 @@ import { getSession, type Session } from '@/lib/auth'
 import { cdnCache } from '@/lib/cdn-cache'
 import { isImageWidth } from '@/lib/file-image'
 import { isFinancialDocument } from '@/lib/citizens'
-import { extensionOf, type FileMime } from '@/lib/files'
+import { extensionOf, opensInBrowser, type FileMime } from '@/lib/files'
 import { isUuid } from '@/lib/form'
 import { partnerMaySeeDocument } from '@/lib/mission-queries'
 import { citizenSeesSiteMedia } from '@/lib/client-site'
@@ -48,8 +48,9 @@ function fileResponse(blob: Blob, mime: string, name: string, cache: string): Re
   const headers: Record<string, string> = {
     'Content-Type': mime,
     'Content-Length': String(blob.size),
-    // الاسم مولَّد هنا (حروف لاتينية وأرقام): لا اسم من الرافع في رأس الجواب
-    'Content-Disposition': `inline; filename="${name}"`,
+    // الاسم مولَّد هنا (حروف لاتينية وأرقام): لا اسم من الرافع في رأس الجواب.
+    // الصورة والـPDF يتحلّو في المتصفّح؛ Excel و3D يتهبّطو للتحميل
+    'Content-Disposition': `${opensInBrowser(mime) ? 'inline' : 'attachment'}; filename="${name}"`,
     // العمومية تتحفظ زادة في الـCDN (lib/cdn-cache.ts)
     'Cache-Control': cdnCache(cache),
     // المتصفّح لا يخمّن نوعاً آخر غير الذي تثبّتنا منه عند الرفع

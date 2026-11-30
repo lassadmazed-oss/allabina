@@ -4,7 +4,7 @@ import AmountWords from '@/components/AmountWords'
 import { Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
 import { decideMissionAction, shareMissionDocumentsAction } from '@/lib/actions/missions'
 import { requireStaff } from '@/lib/auth'
-import { sizeLabel } from '@/lib/files'
+import { fileTypeLabel, sizeLabel } from '@/lib/files'
 import { formatDate, formatMoney, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getMissionByRef, getMissionDocuments, getMissionPartners, getMissionProjects, getProjectDocuments, type MissionDocument } from '@/lib/mission-queries'
@@ -47,7 +47,7 @@ export default async function MissionPage({
   const docLink = (d: MissionDocument) => (
     <a href={`/api/files/project/${d.id}`} target="_blank" rel="noopener" className="font-semibold text-brand underline-offset-4 hover:underline">
       {d.title}
-      <span className="num ms-2 text-xs font-normal text-muted">{ltr(`${d.mime === 'application/pdf' ? 'PDF' : 'IMG'} · ${sizeLabel(d.size_bytes)}`)}</span>
+      <span className="num ms-2 text-xs font-normal text-muted">{ltr(`${fileTypeLabel(d.mime)} · ${sizeLabel(d.size_bytes)}`)}</span>
     </a>
   )
   const decide = (step: 'accept' | 'refuse' | 'close' | 'return' | 'cancel', label: string, primary: boolean) => (

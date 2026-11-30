@@ -45,6 +45,26 @@ function unzip(buf: Buffer, wanted: (name: string) => boolean): Map<string, Buff
   return out
 }
 
+/**
+ * Excel يتقبل في الوثائق (30/11/2026، «صلّح تهبيط الـ3D والإكسال»): أرشيف سليم فيه xl/workbook.xml، بلا ماكرو —
+ * لا vbaProject.bin، لا activeX، ولا نوع «macroEnabled» في [Content_Types].xml (xlsm مسمّى xlsx).
+ */
+export function isPlainXlsx(buf: Buffer): boolean {
+  try {
+    const names: string[] = []
+    const files = unzip(buf, (name) => {
+      names.push(name)
+      return name === '[Content_Types].xml'
+    })
+    if (!names.includes('xl/workbook.xml')) return false
+    if (names.some((n) => /vbaProject\.bin$/i.test(n) || /(^|\/)activeX\//i.test(n))) return false
+    const types = files.get('[Content_Types].xml')?.toString('utf8') ?? ''
+    return types.length > 0 && !/macroEnabled/i.test(types)
+  } catch {
+    return false
+  }
+}
+
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
 const decode = (s: string): string =>
   s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {

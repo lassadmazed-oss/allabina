@@ -11,7 +11,7 @@ import { getOffersByRequest } from '@/lib/client-offer-queries'
 import { clientSiteSummary } from '@/lib/client-site'
 import { OFFER_HISTORY_KINDS } from '@/lib/client-offers'
 import { getConstructionMethods } from '@/lib/construction-queries'
-import { sizeLabel } from '@/lib/files'
+import { acceptOf, fileTypeLabel, sizeLabel } from '@/lib/files'
 import { formatDate, formatMoney, formatNumber, formatQuantity, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -439,7 +439,7 @@ export default async function MyRequestPage({
                   <li key={d.id} className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-2 text-sm">
                     <a href={`/api/files/citizen/${d.id}`} target="_blank" rel="noopener" className="font-semibold text-brand underline-offset-4 hover:underline">
                       {d.title}
-                      <span className="num ms-2 text-xs font-normal text-faint">{ltr(`${d.mime === 'application/pdf' ? 'PDF' : 'IMG'} · ${sizeLabel(d.size_bytes)}`)}</span>
+                      <span className="num ms-2 text-xs font-normal text-faint">{ltr(`${fileTypeLabel(d.mime)} · ${sizeLabel(d.size_bytes)}`)}</span>
                     </a>
                     <span className="text-xs text-muted">
                       {(t.requests.documentKinds as Record<string, string>)[d.kind] ?? d.kind} · {formatDate(d.created_at)}
@@ -467,7 +467,7 @@ export default async function MyRequestPage({
                 </Field>
                 <div className="sm:col-span-2">
                   <Field label={t.common.file}>
-                    <input id="md-file" name="file" type="file" required accept="application/pdf,image/jpeg,image/png" className={fileCls} />
+                    <input id="md-file" name="file" type="file" required accept={acceptOf('citizen')} className={fileCls} />
                   </Field>
                 </div>
                 <div className="sm:col-span-2">

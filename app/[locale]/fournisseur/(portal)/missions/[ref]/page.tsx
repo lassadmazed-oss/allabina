@@ -3,7 +3,7 @@ import AmountWords from '@/components/AmountWords'
 import { Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { declineMissionAction, deliverMissionAction, offerMissionAction, uploadMissionDocumentAction } from '@/lib/actions/missions'
 import { requireSupplier } from '@/lib/auth'
-import { sizeLabel } from '@/lib/files'
+import { acceptOf, fileTypeLabel, sizeLabel } from '@/lib/files'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getMissionDocuments, getMissionProjects, getPartnerMission, partnerView, type MissionDocument } from '@/lib/mission-queries'
@@ -50,7 +50,7 @@ export default async function PartnerMissionPage({
   const docLink = (d: MissionDocument) => (
     <a href={`/api/files/project/${d.id}`} target="_blank" rel="noopener" className="font-semibold text-brand underline-offset-4 hover:underline">
       {d.title}
-      <span className="num ms-2 text-xs font-normal text-muted">{ltr(`${d.mime === 'application/pdf' ? 'PDF' : 'IMG'} · ${sizeLabel(d.size_bytes)}`)}</span>
+      <span className="num ms-2 text-xs font-normal text-muted">{ltr(`${fileTypeLabel(d.mime)} · ${sizeLabel(d.size_bytes)}`)}</span>
     </a>
   )
 
@@ -204,7 +204,7 @@ export default async function PartnerMissionPage({
                     <input type="hidden" name="ref" value={mission.ref} />
                     <div className="sm:col-span-2">
                       <Field label={m.delivery.file}>
-                        <input id="mission-file" type="file" name="file" required accept="application/pdf,image/jpeg,image/png,image/webp" className={fileCls} />
+                        <input id="mission-file" type="file" name="file" required accept={acceptOf('project')} className={fileCls} />
                       </Field>
                     </div>
                     <Field label={m.delivery.fileTitle} optional={t.common.optional}>

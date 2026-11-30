@@ -1,7 +1,8 @@
 import 'server-only'
 import { randomUUID } from 'node:crypto'
-import { UPLOAD_RULES, checkUpload, type FileMime, type UploadError, type UploadKind } from '@/lib/files'
+import { UPLOAD_RULES, XLSX_MIME, checkUpload, type FileMime, type UploadError, type UploadKind } from '@/lib/files'
 import { sb } from '@/lib/supabase'
+import { isPlainXlsx } from '@/lib/xlsx-rows'
 
 /**
  * التخزين — «Stockage : documents et images» (§10.1).
@@ -36,7 +37,28 @@ async function ensureBucket(kind: UploadKind): Promise<void> {
     allowedMimeTypes: [...rule.accept],
   })
   if (error && !/exist|duplicate/i.test(error.message)) throw new Error(`storage bucket ${id}: ${error.message}`)
+  if (error) await widenBucket(id, rule)
   ready.add(id)
+}
+
+/**
+ * سلّة قديمة تقبل أنواع أقلّ من القاعدة (30/11/2026: Excel و3D في وثائق المطلب والمشروع): نزيدولها الأنواع الناقصة
+ * برك. تقعد خاصّة، وحدّ حجمها كيما هو.
+ */
+async function widenBucket(id: string, rule: { maxBytes: number; accept: readonly FileMime[] }): Promise<void> {
+  const { data: bucket, error } = await sb().storage.getBucket(id)
+  if (error || !bucket) throw new Error(`storage bucket ${id}: ${error?.message ?? 'not found'}`)
+  const allowed = (bucket.allowed_mime_types ?? null) as string[] | null
+  // بلا قائمة = كلّ الأنواع مقبولة
+  if (allowed === null || allowed.length === 0) return
+  const missing = rule.accept.filter((m) => !allowed.includes(m))
+  if (missing.length === 0) return
+  const { error: update } = await sb().storage.updateBucket(id, {
+    public: bucket.public,
+    fileSizeLimit: bucket.file_size_limit ?? rule.maxBytes,
+    allowedMimeTypes: [...allowed, ...missing],
+  })
+  if (update) throw new Error(`storage bucket ${id}: ${update.message}`)
 }
 
 /** ملفّ من نموذج، أو null إن لم يُرفَق شيء */
@@ -58,8 +80,10 @@ export async function storeUpload(
   if (file.size > UPLOAD_RULES[kind].maxBytes) return { ok: false, error: 'file_too_big' }
 
   const bytes = new Uint8Array(await file.arrayBuffer())
-  const checked = checkUpload(kind, bytes.length, bytes.subarray(0, 16))
+  const checked = checkUpload(kind, bytes.length, bytes)
   if (!checked.ok) return checked
+  // Excel: نفتحو فهرس الأرشيف — بلا ماكرو
+  if (checked.mime === XLSX_MIME && !isPlainXlsx(Buffer.from(bytes))) return { ok: false, error: 'file_type' }
 
   try {
     await ensureBucket(kind)

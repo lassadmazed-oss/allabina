@@ -17,7 +17,7 @@ import {
 } from '@/lib/actions/citizens'
 import { requireStaff } from '@/lib/auth'
 import { APPLICATION_DOCUMENT_KINDS, FAMILY_FINANCE_FILE, displayPhone, isDecision, isFinancialDocument, isOpenRequest, needsNote, nextStatuses } from '@/lib/citizens'
-import { sizeLabel } from '@/lib/files'
+import { acceptOf, fileTypeLabel, sizeLabel } from '@/lib/files'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getConstructionMethods } from '@/lib/construction-queries'
@@ -431,7 +431,7 @@ export default async function HousingRequestPage({
                         ) : (
                           <a href={`/api/files/citizen/${d.id}`} target="_blank" rel="noopener" className="font-semibold text-brand underline-offset-4 hover:underline">
                             {d.title}
-                            <span className="num ms-2 text-xs font-normal text-faint">{ltr(`${d.mime === 'application/pdf' ? 'PDF' : 'IMG'} · ${sizeLabel(d.size_bytes)}`)}</span>
+                            <span className="num ms-2 text-xs font-normal text-faint">{ltr(`${fileTypeLabel(d.mime)} · ${sizeLabel(d.size_bytes)}`)}</span>
                           </a>
                         )}
                         <span className="text-xs text-muted">
@@ -459,7 +459,7 @@ export default async function HousingRequestPage({
                     <input id="adoc-title" name="title" maxLength={120} className="ui-input" />
                   </Field>
                   <Field label={t.common.file}>
-                    <input id="adoc-file" type="file" name="file" required accept="application/pdf,image/jpeg,image/png" className={fileCls} />
+                    <input id="adoc-file" type="file" name="file" required accept={acceptOf('citizen')} className={fileCls} />
                   </Field>
                   <button type="submit" className={btnGhost}>
                     {t.purchases.addDocument}

@@ -2,7 +2,7 @@ import AmountWords from '@/components/AmountWords'
 import { Empty, Field, Pill, btnGhost, tdCls, type Tone } from '@/components/ui'
 import { uploadProjectDocumentAction } from '@/lib/actions/expenses'
 import { DOCUMENT_KINDS, type BudgetStatus } from '@/lib/budget'
-import { sizeLabel } from '@/lib/files'
+import { acceptOf, fileTypeLabel, sizeLabel } from '@/lib/files'
 import { formatDate, formatMoney, ltr } from '@/lib/format'
 import type { ProjectDoc } from '@/lib/gestion'
 import type { Dict, Locale } from '@/lib/i18n'
@@ -126,7 +126,7 @@ export function ProjectDocuments({
             <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-2">
               <a href={`/api/files/project/${d.id}`} target="_blank" rel="noopener" className="font-semibold text-brand underline-offset-4 hover:underline">
                 {d.title}
-                <span className="num ms-2 text-xs font-normal text-faint">{ltr(`${d.mime === 'application/pdf' ? 'PDF' : 'IMG'} · ${sizeLabel(d.size_bytes)}`)}</span>
+                <span className="num ms-2 text-xs font-normal text-faint">{ltr(`${fileTypeLabel(d.mime)} · ${sizeLabel(d.size_bytes)}`)}</span>
               </a>
               <span className="text-xs text-muted">
                 {kindName(d.kind)} · {formatDate(d.created_at)}
@@ -155,7 +155,7 @@ export function ProjectDocuments({
             <input id={`${idPrefix}-title`} name="title" maxLength={120} className="ui-input" />
           </Field>
           <Field label={t.common.file}>
-            <input id={`${idPrefix}-file`} type="file" name="file" required accept="application/pdf,image/jpeg,image/png" className={fileCls} />
+            <input id={`${idPrefix}-file`} type="file" name="file" required accept={acceptOf('project')} className={fileCls} />
           </Field>
           <button type="submit" className={btnGhost}>
             {t.purchases.addDocument}
