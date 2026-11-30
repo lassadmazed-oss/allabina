@@ -155,6 +155,13 @@ export default async function MontageProjectPage({
           errors={errors}
           labels={{ pick: m.finalPick, caption: m.finalCaption, send: m.finalSend, uploading: m.uploading, saving: m.saving, tooBig: m.tooBig }}
         />
+        {/* المنشورات (30/11/2026): كلّ فيديو نهائي يجي زادة بمنشور حاضر، يتصادق عليه غادي */}
+        <p className="mt-3 text-xs leading-6 text-muted">
+          {t.social.fromMontage}{' '}
+          <Link href={`/${locale}/admin/publications`} className="font-semibold text-brand underline">
+            {t.social.openPublications}
+          </Link>
+        </p>
         <div id="final-videos" className="mt-5 grid gap-4 border-t border-line pt-4">
           {finals.length === 0 ? (
             <Empty>{m.finalEmpty}</Empty>
