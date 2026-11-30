@@ -20,7 +20,7 @@ import { floatState } from '@/lib/sites'
  */
 
 const read = (path: string) => readFileSync(path, 'utf8')
-const SQL = read('supabase/migrations/20270222090000_ahda_talab.sql')
+const SQL = read('supabase/migrations/20270224090000_ahda_talab.sql')
 const fnBody = (name: string) => SQL.slice(SQL.indexOf(`create or replace function ${name}(`), SQL.indexOf('end $$;', SQL.indexOf(`create or replace function ${name}(`)))
 const MONEY = read('lib/actions/site-money.ts')
 const action = (name: string) => MONEY.slice(MONEY.indexOf(`export async function ${name}(`), MONEY.indexOf('\n}\n', MONEY.indexOf(`export async function ${name}(`)))
