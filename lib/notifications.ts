@@ -52,13 +52,15 @@ export const STAFF_NOTIFICATION_KINDS = [
   // الحسابات والمتابعة (الدفعة الخامسة، 28/11/2026)
   'staff.prospect_referred',
   'staff.story_media',
+  // طلب عهدة من الحضيرة (30/11/2026): للّي يعطي العهدة، والرابط شاشة القرار
+  'staff.site_advance_request',
 ] as const
 
 /**
  * إشعارات الحضيرة لشخص بعينو (28/11/2026، «ديما تجي نوتيفيكاسيون أي حاجة»): التقرير رجع ولّا تصادق عليه،
  * مهمّة تعطاتلو ولّا كملت، تزاد لفريق، تسبقة باسمو.
  */
-export const SITE_PERSON_NOTIFICATION_KINDS = ['site_report_returned', 'site_report_validated', 'site_task_assigned', 'site_task_done', 'site_member_added', 'site_advance_given'] as const
+export const SITE_PERSON_NOTIFICATION_KINDS = ['site_report_returned', 'site_report_validated', 'site_task_assigned', 'site_task_done', 'site_member_added', 'site_advance_given', 'site_advance_refused'] as const
 
 /** الشراءات والفلوس لشخص بعينو (الدفعة الثانية): القرار في طلبو، عرض سوم، المشروع؛ وللمزوّد: طلبية تلغات، فاتورتو تخلّصت */
 export const MONEY_PERSON_NOTIFICATION_KINDS = ['purchase_decided', 'purchase_quote_received', 'project_lead_assigned', 'order_cancelled', 'invoice_paid'] as const
@@ -218,6 +220,16 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       const name = str(p.name)
       if (name) text = `${text}: ${name}`
       if (n.kind === 'staff.prospect_referred' && str(p.by)) text = `${text} — ${str(p.by)}`
+      break
+    }
+    // طلب العهدة (30/11/2026): المبلغ والحضيرة وشكون؛ والرفض بسببو
+    case 'staff.site_advance_request':
+    case 'site_advance_refused': {
+      if (typeof p.amount === 'number') text = `${text}: ${formatMoney(p.amount, locale as Locale)}`
+      const site = str(p.site)
+      if (site) text = `${text} — ${site}`
+      if (n.kind === 'staff.site_advance_request' && str(p.name)) text = `${text} · ${str(p.name)}`
+      if (n.kind === 'site_advance_refused' && str(p.note)) text = `${text}: «${str(p.note)}»`
       break
     }
     case 'staff.story_media': {

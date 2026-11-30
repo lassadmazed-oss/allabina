@@ -12,7 +12,7 @@ import { formatDate, formatMoney, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getBudgetRows, getExpenseAmounts } from '@/lib/gestion'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getAdvances, getFloats } from '@/lib/site-day-queries'
+import { getAdvanceRequests, getAdvances, getFloats } from '@/lib/site-day-queries'
 import { getMembers } from '@/lib/site-queries'
 import { tunisToday } from '@/lib/sites'
 import { sb } from '@/lib/supabase'
@@ -75,7 +75,7 @@ export default async function ProjectBudgetPage({
       .order('created_at', { ascending: false })
       .limit(200)
   )
-  const [{ data: project }, lots, rows, { data: versionData }, { data: revisionData }, { data: expenseData }, amounts, advances, floats, team] = await Promise.all([
+  const [{ data: project }, lots, rows, { data: versionData }, { data: revisionData }, { data: expenseData }, amounts, advances, floats, advanceRequests, team] = await Promise.all([
     sb().from('projects').select('id, ref, name, status').eq('id', id).maybeSingle(),
     getLots(),
     getBudgetRows(id),
@@ -96,6 +96,7 @@ export default async function ProjectBudgetPage({
     // العهدة (24/11/2026): ما سُلّم لمن يسيّر الحضيرة وما صرفه منه
     getAdvances(id),
     getFloats(id),
+    getAdvanceRequests(id),
     getMembers(id),
   ])
   if (!project) notFound()
@@ -340,7 +341,7 @@ export default async function ProjectBudgetPage({
           </details>
         )}
       </Card>
-      <AdvancesCard projectId={id} advances={advances} floats={floats} members={team.filter((m) => m.status === 'active')} canGive={has('expenses.advance')} canCancel={canCancelMoney} today={tunisToday()} locale={locale} t={t} />
+      <AdvancesCard projectId={id} advances={advances} floats={floats} members={team.filter((m) => m.status === 'active')} requests={advanceRequests} canGive={has('expenses.advance')} canCancel={canCancelMoney} today={tunisToday()} locale={locale} t={t} />
     </>
   )
 }

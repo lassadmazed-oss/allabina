@@ -22,7 +22,7 @@ import { formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getAllUnits } from '@/lib/queries'
-import { getFloats, getSiteArrivals, getSiteNeeds, getSiteOrders, getSiteTransports } from '@/lib/site-day-queries'
+import { getAdvanceRequests, getFloats, getSiteArrivals, getSiteNeeds, getSiteOrders, getSiteTransports } from '@/lib/site-day-queries'
 import { getCosts, getMembers, getPhaseRows, getPhases, getReports, getSiteAccess, getSiteProject, getSiteStaff, getStoryMission, getTasks, type Task } from '@/lib/site-queries'
 import { costTotals, currentPhase, defaultSiteRole, isIsoDate, isLate, overallProgress, seesGoods, seesTransports, SITE_ROLES, tunisToday } from '@/lib/sites'
 
@@ -74,7 +74,9 @@ export default async function SitePage({
   // السرعة (25/11/2026): كلّ ما في الصفحة يتقرا مع بعضو بعد ما عرفنا شنوّا يحقّلو — كانت ثمانية رحلات متتابعة.
   // مصاريف التقارير وحدها تستنّى التقارير (تبدا كيف يوصلو، مع الباقي).
   const reportsRead = getReports(id, 30)
-  const [project, phases, phaseRows, members, tasks, reports, staff, costs, needs, floats, transports, orders, arrivals, units] = await Promise.all([
+  // العهدة في أوّل الصفحة (30/11/2026): لمن يسيّر الحضيرة؛ «اطلب عهدة» لمن هو في فريقها
+  const holdsFloat = access.costs && access.member
+  const [project, phases, phaseRows, members, tasks, reports, staff, costs, needs, floats, transports, orders, arrivals, units, myRequests] = await Promise.all([
     getSiteProject(id),
     getPhases(),
     getPhaseRows(id),
@@ -89,9 +91,12 @@ export default async function SitePage({
     showGoods ? getSiteOrders(id) : Promise.resolve([]),
     showGoods ? getSiteArrivals(id) : Promise.resolve([]),
     showGoods ? getAllUnits() : Promise.resolve([]),
+    holdsFloat ? getAdvanceRequests(id, session.userId, 5) : Promise.resolve([]),
   ])
   if (!project) notFound()
   const myFloat = floats.get(session.userId) ?? null
+  const myPending = myRequests.find((r) => r.status === 'pending') ?? null
+  const showFloat = access.costs && (access.member || (myFloat !== null && (myFloat.given > 0 || myFloat.spent > 0 || myFloat.pending > 0)))
   const canReceive = access.receive && project.status !== 'archived'
   const unitName = (code: string) => {
     const u = units.find((x) => x.code === code)
@@ -218,6 +223,16 @@ export default async function SitePage({
         lede={`${project.ref} · ${nameOf(locale, project.project_types)} · ${nameOf(locale, project.governorates)}${project.construction_methods ? ` · ${nameOf(locale, project.construction_methods)}` : ''}`}
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
+
+      {showFloat && (
+        <MyFloatCard
+          state={myFloat ?? { given: 0, spent: 0, pending: 0, left: 0 }}
+          pending={myPending}
+          requestHref={holdsFloat && project.status !== 'archived' ? `${page}/ahda` : null}
+          locale={locale}
+          t={t}
+        />
+      )}
 
       <nav className="mb-4 flex gap-2 overflow-x-auto pb-1 text-sm">
         {(
@@ -499,8 +514,7 @@ export default async function SitePage({
         )}
       </Card>
 
-      {/* ── العهدة وطلبات السلعة ── */}
-      {myFloat && (myFloat.given > 0 || myFloat.spent > 0 || myFloat.pending > 0) && <MyFloatCard state={myFloat} locale={locale} t={t} />}
+      {/* ── طلبات السلعة (العهدة في أوّل الصفحة) ── */}
       {seesNeeds && <SiteNeedsCard needs={needs} canAsk={access.supply && project.status !== 'archived'} askHref={`${page}/besoin`} locale={locale} t={t} />}
       {showTransports && <SiteTransportsCard transports={transports} canAsk={access.transport && project.status !== 'archived'} askHref={`${page}/transport`} locale={locale} t={t} />}
       {showGoods && <IncomingGoodsCard orders={orders} arrivals={arrivals} canReceive={canReceive} site={page} today={today} unitName={unitName} locale={locale} t={t} />}
