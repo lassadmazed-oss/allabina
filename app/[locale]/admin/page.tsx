@@ -5,6 +5,7 @@ import { BudgetAlert, BudgetBar } from '@/components/gestion'
 import Icon, { type IconName } from '@/components/Icon'
 import { Card, Empty, PageHeader, Stat, tdCls } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
+import { OPEN_PROJECT_STATUSES } from '@/lib/estimate-rules'
 import { formatMoney, formatNumber, ltr } from '@/lib/format'
 import { getOpenProjectsMoney } from '@/lib/gestion'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -57,7 +58,7 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loc
       count('material_prices', (q) => q.eq('status', 'pending').eq('price_type', 'fournisseur')),
       count('materials', (q) => q.eq('status', 'pending')),
       count('material_overview', (q) => q.eq('status', 'validated').is('reference_amount', null)),
-      count('projects', (q) => q.in('status', ['study', 'active'])),
+      count('projects', (q) => q.in('status', [...OPEN_PROJECT_STATUSES])),
       count('estimate_versions', (q) => q.eq('status', 'pending_validation')),
       count('purchase_requests', (q) => q.eq('status', 'submitted')),
       has('budgets.read') ? getOpenProjectsMoney() : Promise.resolve([]),

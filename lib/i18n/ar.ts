@@ -562,6 +562,7 @@ export const ar = {
     installmentsNeedContract: 'اكتب مبلغ العقد أوّلاً («عدّل البطاقة»)، ثمّ تُكتب الأقساط.',
     status: {
       study: 'قيد الدراسة',
+      accepted: 'مقبول',
       active: 'جارٍ',
       done: 'منتهٍ',
       archived: 'مؤرشف',

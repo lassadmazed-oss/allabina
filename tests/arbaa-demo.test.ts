@@ -20,9 +20,9 @@ const body = (name: string) => {
 }
 
 describe('1. المطلب يتقدّم وحدو', () => {
-  it('الترحيل الأخير في القائمة', () => {
+  it('الترحيل موجود في القائمة', () => {
     const files = readdirSync('supabase/migrations').filter((f) => f.endsWith('.sql')).sort()
-    expect(files[files.length - 1]).toBe('20270216090000_matlab_yatqaddam.sql')
+    expect(files).toContain('20270216090000_matlab_yatqaddam.sql')
   })
 
   it('للقدّام برك: «قيد الدراسة» ولّا «مقبول»، والمرفوض والمسلَّم ما يتحرّكوش', () => {

@@ -1,5 +1,6 @@
 import 'server-only'
 import { budgetStatus, budgetTotals, type BudgetLine, type BudgetStatus } from '@/lib/budget'
+import { OPEN_PROJECT_STATUSES } from '@/lib/estimate-rules'
 import { resolveUnitPrice } from '@/lib/estimates'
 import { sb } from '@/lib/supabase'
 
@@ -59,7 +60,7 @@ export type ProjectMoney = {
 
 /** المشاريع المفتوحة بأموالها — للوحة القيادة (السيناريو 12) */
 export async function getOpenProjectsMoney(): Promise<ProjectMoney[]> {
-  const { data: projects } = await sb().from('projects').select('id, ref, name').in('status', ['study', 'active']).order('created_at', { ascending: false }).limit(100)
+  const { data: projects } = await sb().from('projects').select('id, ref, name').in('status', [...OPEN_PROJECT_STATUSES]).order('created_at', { ascending: false }).limit(100)
   const list = (projects ?? []) as { id: string; ref: string; name: string }[]
   if (list.length === 0) return []
 

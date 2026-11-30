@@ -552,6 +552,7 @@ export const fr: Dict = {
     installmentsNeedContract: 'Saisissez d’abord le montant du contrat (« Modifier la fiche »), puis les échéances.',
     status: {
       study: 'À l’étude',
+      accepted: 'Accepté',
       active: 'En cours',
       done: 'Terminé',
       archived: 'Archivé',

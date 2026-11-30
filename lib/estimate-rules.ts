@@ -44,7 +44,10 @@ export const EQUIPMENT_UNITS = ['jour', 'heure', 'mois', 'm2', 'm3', 'u', 'forfa
 export const isLaborUnit = (v: string): boolean => (LABOR_UNITS as readonly string[]).includes(v)
 export const isEquipmentUnit = (v: string): boolean => (EQUIPMENT_UNITS as readonly string[]).includes(v)
 
-export const PROJECT_STATUSES = ['study', 'active', 'done', 'archived'] as const
+// «مقبول»: الحريف قبل العرض، والعقد والتسبقة مازالو؛ «جارٍ»: الأشغال بدات
+export const PROJECT_STATUSES = ['study', 'accepted', 'active', 'done', 'archived'] as const
+/** المشاريع المفتوحة: موش منتهية وموش مؤرشفة */
+export const OPEN_PROJECT_STATUSES = ['study', 'accepted', 'active'] as const
 export const isProjectStatus = (v: string): boolean => (PROJECT_STATUSES as readonly string[]).includes(v)
 
 /** النسبة المئوية كما يكتبها إنسان: بين 0 و100، بمنزلتين */
