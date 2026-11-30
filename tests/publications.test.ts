@@ -231,7 +231,7 @@ describe('المنشورات: الفيديو النهائي متاع المون�
 
   it('ما يتنشرش مرّتين: «المونتاج والنشر» و«المنشورات» يشوفو نفس الروابط', () => {
     // تنشر قبل من المونتاج: ناخذو رابطو
-    expect(PUBLISH).toContain(".from('media_posts').select('url, external_id').eq('media_id', video.id).eq('network', channel).eq('status', 'done')")
+    expect(PUBLISH).toContain(".from('media_posts').select('url, external_id').eq('media_id', post.video.id).eq('network', channel).eq('status', 'done')")
     // تنشر من المنشورات (وحدو ولّا بيد): يتسجّل في المونتاج
     expect(PUBLISH).toContain("await syncMontage(post, channel, outcome, actorId)")
     expect(ACTIONS).toContain(".from('media_posts')")
@@ -355,5 +355,30 @@ describe('المنشورات: النماذج القديمة', () => {
     expect(MSQL).toContain('row_number() over (order by h.published_at nulls first, h.created_at, h.id)')
     expect(MSQL).toContain('on conflict do nothing;')
     expect(MSQL).not.toMatch(/create (or replace )?function|alter table|create trigger/i)
+  })
+})
+
+/** «زيد الفيديوات القديمة متاع المونتاج للمنشورات» (30/11/2026) */
+describe('المنشورات: الفيديوات القديمة', () => {
+  const VSQL = read('supabase/migrations/20270304090000_publications_videos_existantes.sql')
+  it('كلّ فيديو نهائي موش منحّى ما عندوش منشور، حتّى اللي تنشر في شبكة من المونتاج، مرّة وحدة', () => {
+    expect(VSQL).toContain('insert into social_posts (source_kind, video_media_id, created_at)')
+    expect(VSQL).toContain('where m.is_final')
+    expect(VSQL).toContain('and m.discarded_at is null')
+    expect(VSQL).toContain('and not exists (select 1 from social_posts p where p.video_media_id = m.id)')
+    expect(VSQL).not.toContain('media_posts q')
+    expect(VSQL).toContain('row_number() over (order by m.created_at, m.id)')
+    expect(VSQL).toContain('on conflict do nothing;')
+    expect(VSQL).not.toMatch(/create (or replace )?function|alter table|create trigger/i)
+  })
+
+  it('شبكة تنشر فيها الفيديو قبل من المونتاج: رابطها، قبل تيك توك وقبل ربط Meta — ما يتعاودش', () => {
+    const fn = PUBLISH.slice(PUBLISH.indexOf('async function publishChannel('))
+    const earlier = fn.indexOf(".from('media_posts').select('url, external_id').eq('media_id', post.video.id).eq('network', channel).eq('status', 'done')")
+    expect(earlier).toBeGreaterThan(0)
+    expect(earlier).toBeLessThan(fn.indexOf("if (channel === 'tiktok') return { status: 'manual', manual_reason: 'tiktok_manual' }"))
+    expect(earlier).toBeLessThan(fn.indexOf("if (!connected) return { status: 'manual', manual_reason: 'no_account' }"))
+    // مرّة وحدة برك في الملفّ
+    expect(PUBLISH.split(".from('media_posts').select('url, external_id')").length - 1).toBe(1)
   })
 })
