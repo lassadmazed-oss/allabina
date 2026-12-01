@@ -184,7 +184,7 @@ export function Stat({
       <span className="mt-1 block text-xs leading-5 text-muted sm:text-sm">{label}</span>
     </>
   )
-  const cls = 'block h-full rounded-xl border border-line bg-surface p-3 transition sm:p-4'
+  const cls = 'stat block h-full rounded-xl border border-line bg-surface p-3 transition sm:p-4'
   return href ? (
     <a href={href} className={`${cls} hover:border-brand`}>
       {body}

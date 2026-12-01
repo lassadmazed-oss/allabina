@@ -166,8 +166,9 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loc
     <>
       <PageHeader title={t.dashboard.title} lede={t.dashboard.lede} />
 
-      {/* ── شنوّة لازم تعمل توّا: النتيجة فوق ── */}
-      <Card title={t.dashboard.todo} className="mb-6 border-gold-light/60">
+      {/* ── شنوّة لازم تعمل توّا: النتيجة فوق. الشكل (التصوّر الثاني، 01/12/2026): البطاقة الداكنة متاع «شنوّة يستنّى
+          قرار اليوم؟» في النموذج V2 — `.dash-today` في app/globals.css ── */}
+      <Card title={t.dashboard.todo} className="dash-today mb-6 border-gold-light/60">
         {todo.length === 0 ? (
           <p className="text-sm text-muted">{t.dashboard.nothingTodo}</p>
         ) : (

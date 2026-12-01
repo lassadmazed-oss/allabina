@@ -1715,3 +1715,113 @@ ol.steps > li > .num {
     border-radius: var(--radius-lg);
   }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════════════════════════
+   التصوّر الثاني، المرحلة الثالثة (01/12/2026) — لوحة القيادة كيما النموذج V2: «ابدا المرحلة الثالثة». نفس الكلام، نفس
+   الأرقام والروابط؛ الشكل وحدو. «شنوّة لازم تعمل توّا» ولّات البطاقة الداكنة متاع «شنوّة يستنّى قرار اليوم؟»، وكلّ
+   سطر فيها كيما «قائمة العمل»؛ مراحل الحرفاء والأرقام مربّعات النموذج.
+   ══════════════════════════════════════════════════════════════════════════════════════════════ */
+.space-shell section.dash-today {
+  position: relative;
+  overflow: hidden;
+  border: 0;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse 60% 90% at 0% 0%, rgb(228 175 102 / 0.12), transparent 70%),
+    linear-gradient(135deg, #1a4049 0%, #12313c 55%, #0e2830 100%);
+  color: #fff;
+  padding: 1.35rem 1.15rem 1.3rem;
+  box-shadow: 0 12px 40px rgb(25 57 58 / 0.16);
+}
+@media (min-width: 640px) {
+  .space-shell section.dash-today {
+    padding: 1.9rem 1.9rem 1.75rem;
+  }
+}
+/* العنوان: خطّ عنبري قصير فوقو، أبيض وكبير */
+.space-shell section.dash-today > div:first-child {
+  margin-bottom: 1.15rem;
+}
+.space-shell section.dash-today > div:first-child h2 {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  color: #fff;
+  font-size: clamp(1.35rem, 2.6vw, 1.95rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.space-shell section.dash-today > div:first-child h2::before {
+  content: '';
+  width: 17px;
+  height: 2px;
+  background: #e4af66;
+}
+.space-shell section.dash-today > p {
+  color: rgb(255 255 255 / 0.8);
+}
+/* كلّ سطر: رقعة فاتحة على الداكن، الإيكونة عنبرية، والرقم في حبّة */
+.space-shell section.dash-today #dashboard-todo {
+  gap: 0.6rem;
+}
+.space-shell section.dash-today #dashboard-todo a {
+  min-height: 3.6rem;
+  border-color: rgb(255 255 255 / 0.13);
+  border-radius: var(--radius-lg);
+  background: rgb(255 255 255 / 0.055);
+  color: #fff;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+.space-shell section.dash-today #dashboard-todo a:hover {
+  border-color: #e4af66;
+  background: rgb(255 255 255 / 0.1);
+}
+.space-shell section.dash-today #dashboard-todo a > span:first-child {
+  font-weight: 600;
+  line-height: 1.5;
+}
+.space-shell section.dash-today #dashboard-todo a svg {
+  flex: none;
+  color: #f0c894;
+}
+.space-shell section.dash-today #dashboard-todo a > .num {
+  flex: none;
+  min-width: 2.6rem;
+  border-radius: 999px;
+  background: #e4af66;
+  padding: 0.1rem 0.75rem;
+  color: #1f261e;
+  font-size: 1.05rem;
+  text-align: center;
+}
+
+/* الحرفاء مرحلة بمرحلة: مربّعات رملية، الرقم ثقيل */
+#dashboard-pipeline a {
+  gap: 0.15rem;
+  border-radius: var(--radius-lg);
+  background: #faf9f3;
+  padding: 0.7rem 0.85rem;
+}
+#dashboard-pipeline a:hover {
+  background: var(--color-surface-2);
+}
+#dashboard-pipeline a > .num {
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
+/* الأرقام (Stat): زوايا 13px، الرقم ثقيل بحروف متقاربة */
+.space-shell .stat {
+  border-radius: 13px;
+}
+.space-shell .stat > .num {
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+.space-shell a.stat:hover {
+  border-color: var(--color-brand);
+  background: #faf9f3;
+}
