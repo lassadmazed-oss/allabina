@@ -1416,3 +1416,302 @@ html[lang='fr'] .space-shell > aside .display {
   white-space: nowrap;
   letter-spacing: -0.01em;
 }
+
+/* ══════════════════════════════════════════════════════════════════════════════════════════════
+   التصوّر الثاني، المرحلة الثانية (01/12/2026) — الصفحة الأولى كيما النموذج V2: «ابدا المرحلة الثانية»، و«من غير ما
+   نمدوا حتى في المحتوى». نفس الكلام، نفس الأقسام ونفس ترتيبها (النماذج والأفكار بعددهم من الإدارة)؛ الشكل وحدو.
+   ══════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* الخطوات («01»، «02»…): بطاقات بأرقام عنبرية، كيما «طريق مشروعك» في النموذج — في الصفحة الأولى وفي «كيف تشتغل» */
+ol.steps > li {
+  border: 1px solid var(--color-line);
+  border-radius: 13px;
+  background: var(--color-surface);
+  padding: 0.9rem 0.9rem 1rem;
+  transition: border-color 0.2s;
+}
+ol.steps > li:hover {
+  border-color: var(--color-brand);
+}
+ol.steps > li > .num {
+  color: #825523;
+  font-size: 0.88rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+/* على الهاتف (عمودين): الخطوة الأخيرة وحدها تاخذ السطر كامل */
+@media (max-width: 639px) {
+  ol.steps > li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 640px) {
+  ol.steps {
+    column-gap: 1rem;
+    row-gap: 1rem;
+  }
+  ol.steps > li {
+    min-height: 8.5rem;
+    padding: 1.16rem 1rem;
+  }
+  ol.steps > li > h3 {
+    margin-top: 0.4rem;
+    font-size: 1.05rem;
+    font-weight: 800;
+  }
+}
+
+/* ── الهاتف واللوحة: الكلام فوق صورة الحضيرة، والبطاقة «مع شكون تتعامل؟» طالعة فوق طرفها ── */
+@media (max-width: 1023px) {
+  section.home-hero:has(#hero-actions) {
+    border-bottom: 0;
+    background: transparent;
+  }
+  section.home-hero:has(#hero-actions)::before {
+    content: none;
+  }
+  section.home-hero:has(#hero-actions) > div {
+    padding-top: 0;
+    padding-bottom: 0.5rem;
+  }
+  section.home-hero:has(#hero-actions) > div > div:first-child {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 27.5rem;
+    margin-inline: -1rem;
+    padding: 9rem 1rem 4.4rem;
+    border-radius: 0 0 18px 18px;
+    background:
+      linear-gradient(0deg, rgb(9 36 45 / 0.95) 20%, rgb(9 36 45 / 0.8) 58%, rgb(9 36 45 / 0.25) 85%, rgb(9 36 45 / 0.05) 100%),
+      var(--color-brand-deep) url('/accueil/chantier-hero.webp') center 40% / cover no-repeat;
+    color: #fff;
+  }
+  section.home-hero:has(#hero-actions) h1 {
+    color: #fff;
+    line-height: 1.25;
+  }
+  section.home-hero:has(#hero-actions) #hero-question {
+    color: #fff;
+  }
+  section.home-hero:has(#hero-actions) p {
+    color: rgb(241 238 231 / 0.92);
+  }
+  section.home-hero:has(#hero-actions) > div > div:first-child > p:first-child {
+    color: #f0c894;
+    font-weight: 700;
+  }
+  section.home-hero:has(#hero-actions) p:has(+ h1)::before {
+    background: #f0c894;
+  }
+  section.home-hero:has(#hero-actions) #hero-start {
+    min-height: 3.25rem;
+    border-radius: var(--radius-lg);
+    font-size: 1.05rem;
+  }
+  section.home-hero:has(#hero-actions) #hero-team-link {
+    min-height: 3rem;
+    border-color: rgb(255 255 255 / 0.6);
+    border-radius: var(--radius-lg);
+    background: transparent;
+    color: #fff;
+  }
+  /* الصورة ولّات خلفية الكلام: نسختها تحت تتخبّى، والبطاقة تطلع فوق طرف الصورة */
+  section.home-hero:has(#hero-actions) .home-hero-team > img {
+    display: none;
+  }
+  section.home-hero:has(#hero-actions) .home-hero-team {
+    position: relative;
+    z-index: 2;
+    margin-top: calc(-1.5rem - 30px);
+  }
+  section.home-hero:has(#hero-actions) .home-who {
+    margin: 0 0.5rem;
+    border: 1px solid #ebebe2;
+    border-radius: 13px;
+    box-shadow: 0 12px 40px rgb(25 57 58 / 0.12);
+  }
+  /* الأبواب بالأيقونات: مربّعات رملية بأيقونة عنبرية */
+  #home-quick-row a > span:first-child {
+    border: 1px solid var(--color-line);
+    border-radius: 12px;
+    background: #faf9f3;
+    color: var(--color-gold);
+  }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  section.home-hero:has(#hero-actions) > div > div:first-child {
+    min-height: 31rem;
+    padding: 12rem 2rem 4.8rem;
+  }
+}
+
+/* ── الحاسوب ── */
+@media (min-width: 1024px) {
+  /* الواجهة تخلّي بلاصة للبطاقة اللي تطلع فوق طرفها */
+  section.home-hero:has(#hero-actions) > div {
+    padding-bottom: 8rem;
+  }
+  section.home-hero:has(#hero-actions) h1 {
+    font-size: 3.6rem;
+    line-height: 1.15;
+  }
+  section.home-hero:has(#hero-actions) p:has(+ h1)::before {
+    width: 17px;
+    height: 2px;
+    background: #f0c894;
+  }
+  section.home-hero:has(#hero-actions) p:has(+ h1) {
+    color: #f0c894;
+    font-weight: 800;
+  }
+
+  /* المراحل الثلاث: بطاقة بيضاء طالعة فوق طرف الصورة (كيما «شنوّة مشروعك؟»)، وكلّ مرحلة مربّع */
+  .home-phases {
+    position: relative;
+    z-index: 3;
+    margin-top: -4.2rem;
+    border-bottom: 0;
+    background: transparent;
+  }
+  .home-phases > div {
+    gap: 0.9rem;
+    max-width: calc(72rem - 2rem);
+    padding: 1.1rem 1.4rem;
+    border: 1px solid #ebebe2;
+    border-radius: 17px;
+    background: var(--color-surface);
+    box-shadow: 0 12px 40px rgb(25 57 58 / 0.12);
+  }
+  .home-phase {
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 1.15rem 1.2rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-lg);
+    background: #faf9f3;
+    transition:
+      border-color 0.2s,
+      background-color 0.2s;
+  }
+  .home-phase + .home-phase {
+    border-inline-start: 1px solid var(--color-line);
+  }
+  .home-phase:hover {
+    border-color: var(--color-brand);
+    background: var(--color-surface-2);
+  }
+  .home-phase-title {
+    font-size: 1.2rem;
+    font-weight: 800;
+  }
+  .home-phase-sub {
+    color: var(--color-gold);
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+  .home-phase-body {
+    margin-top: 0.55rem;
+    font-size: 0.86rem;
+    line-height: 1.7;
+  }
+  .home-plus {
+    align-self: center;
+    width: 2.6rem;
+    height: 2.6rem;
+  }
+
+  /* عناوين الأقسام: سطر أخضر صغير بخطّ قبلو، وعنوان ثقيل */
+  .home-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--color-ok);
+    font-size: 0.83rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+  .home-eyebrow::before {
+    content: '';
+    flex: none;
+    width: 17px;
+    height: 2px;
+    background: var(--color-brand);
+  }
+  #home-partners .home-eyebrow {
+    justify-content: center;
+  }
+  .home-title {
+    font-size: 2.35rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+  }
+  html[lang='fr'] .home-title {
+    font-size: 2rem;
+  }
+  section.home-hero ~ section h2.display {
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  /* الأزرار: زوايا النموذج، والعنبري يفتح شويّة عند المرور */
+  .home-cta {
+    min-height: 2.9rem;
+    border-radius: var(--radius-lg);
+    font-weight: 750;
+  }
+  .home-cta:hover {
+    border-color: #f0c085;
+    background: #f0c085;
+    color: #1f261e;
+  }
+  .home-cta--ghost {
+    border-color: #adbbb5;
+  }
+  .home-cta--ghost:hover {
+    border-color: var(--color-brand);
+    background: var(--color-brand-soft);
+    color: var(--color-ink);
+  }
+
+  /* الصور والبطاقات: زوايا مدوّرة وظلّ أزرق مخضرّ */
+  #home-about figure > img,
+  #home-join img {
+    border-radius: 18px;
+  }
+  .home-tribar {
+    height: 0.45rem;
+    border-radius: 999px;
+  }
+  .home-card {
+    border-radius: 18px;
+  }
+  .home-card-shade {
+    background: linear-gradient(to right, rgb(9 36 45 / 0.9), rgb(9 36 45 / 0.55) 55%, rgb(9 36 45 / 0.14));
+  }
+  [dir='rtl'] .home-card-shade {
+    background: linear-gradient(to left, rgb(9 36 45 / 0.9), rgb(9 36 45 / 0.55) 55%, rgb(9 36 45 / 0.14));
+  }
+  .home-card-title {
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .home-door {
+    border: 1px solid var(--color-line);
+    border-radius: 13px;
+  }
+  .home-door-icon {
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-2);
+    color: var(--color-gold);
+  }
+  #stories .rail > a:first-child {
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: 18px;
+  }
+  .home-totop {
+    border-radius: var(--radius-lg);
+  }
+}
