@@ -8,49 +8,51 @@
      --------------------------------------------------------------- */
   /* الأسلوب الأوروبي (21/11/2026): نفس الهوية — أبيض · أزرق · ذهبي — بأرضية ورقٍ دافئة بدل الأزرق
      الباهت، حبرٍ أعمق، خطوطٍ رفيعة دافئة، وذهبيٍّ نحاسي يُقرأ على الأبيض (تباين 5 على 1). */
-  --color-ink: #0b1b28;
-  --color-ink-soft: #2a3b4b;
-  --color-muted: #5c6873;
-  --color-faint: #8e979f;
-  --color-ground: #ffffff;
-  --color-canvas: #f6f4ef;
-  --color-surface: #ffffff;
-  --color-surface-2: #efece4;
-  --color-line: #e7e3d9;
-  --color-line-strong: #d1cbbd;
-  --color-brand: #0e3a5b;
-  --color-brand-deep: #08263d;
-  --color-brand-soft: #e8eef3;
-  --color-gold: #8f6718;
-  --color-gold-light: #c9a24b;
-  --color-gold-soft: #f7f1e1;
-  --color-ok: #1b6b47;
-  --color-ok-soft: #e6f1ea;
-  --color-warn: #8a5a00;
-  --color-warn-soft: #fbf0d6;
-  --color-bad: #a8261f;
-  --color-bad-soft: #f9e8e5;
-  --font-display: var(--font-alexandria), var(--font-plex), "Noto Sans Arabic", sans-serif;
-  --font-body: var(--font-plex), "Noto Sans Arabic", "Segoe UI", system-ui, sans-serif;
+  /* التصوّر الثاني (01/12/2026، نموذج AL_LABINA_Prototype_V2 اللي بعثو صاحب المشروع: «نطبّق الشكل على الموقع كلّو»):
+     حبر أزرق مخضرّ عميق، ذهبي عنبري للفعل الأوّل، ورق دافئ وأبيض كريمي، خطوط رمادية خضراء رقيقة، وزوايا أنعم. */
+  --color-ink: #12313c;
+  --color-ink-soft: #254c56;
+  --color-muted: #52636a;
+  --color-faint: #8a979a;
+  --color-ground: #fffdf8;
+  --color-canvas: #f7f5ef;
+  --color-surface: #fffdf8;
+  --color-surface-2: #f2ede2;
+  --color-line: #dcded5;
+  --color-line-strong: #b9c4bb;
+  --color-brand: #12313c;
+  --color-brand-deep: #0b2530;
+  --color-brand-soft: #e3eeed;
+  --color-gold: #8a5928;
+  --color-gold-light: #e4af66;
+  --color-gold-soft: #f2e8d8;
+  --color-ok: #365742;
+  --color-ok-soft: #e6ede4;
+  --color-warn: #71451e;
+  --color-warn-soft: #f5e4cf;
+  --color-bad: #a84135;
+  --color-bad-soft: #f5e1dc;
+  --font-display: var(--font-noto), "Noto Sans Arabic", Tahoma, sans-serif;
+  --font-body: var(--font-noto), "Noto Sans Arabic", Tahoma, "Segoe UI", system-ui, sans-serif;
 
-  /* الزوايا: أحدّ. كلّ `rounded-*` في الصفحات يتبدّل من هنا، بلا لمس صفحة واحدة */
-  --radius-xs: 2px;
-  --radius-sm: 3px;
-  --radius-md: 4px;
-  --radius-lg: 5px;
-  --radius-xl: 8px;
-  --radius-2xl: 10px;
-  --radius-3xl: 14px;
-  --radius-4xl: 18px;
+  /* الزوايا: أنعم (التصوّر الثاني) — الأزرار والخانات 10، البطاقات 18. كلّ `rounded-*` في الصفحات يتبدّل من هنا */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 18px;
+  --radius-2xl: 20px;
+  --radius-3xl: 24px;
+  --radius-4xl: 28px;
 
-  /* الظلال: واسعة وخفيفة، بلون الحبر لا بالأسود */
-  --shadow-2xs: 0 1px 0 rgb(11 27 40 / 0.03);
-  --shadow-xs: 0 1px 2px rgb(11 27 40 / 0.04);
-  --shadow-sm: 0 1px 2px rgb(11 27 40 / 0.04), 0 2px 8px -4px rgb(11 27 40 / 0.06);
-  --shadow-md: 0 8px 24px -14px rgb(11 27 40 / 0.2);
-  --shadow-lg: 0 18px 40px -22px rgb(11 27 40 / 0.28);
-  --shadow-xl: 0 30px 60px -32px rgb(8 38 61 / 0.4);
-  --shadow-2xl: 0 40px 80px -36px rgb(8 38 61 / 0.45);
+  /* الظلال: واسعة وخفيفة بلون الحبر الأخضر */
+  --shadow-2xs: 0 1px 0 rgb(25 57 58 / 0.03);
+  --shadow-xs: 0 1px 2px rgb(25 57 58 / 0.04);
+  --shadow-sm: 0 1px 2px rgb(25 57 58 / 0.04), 0 4px 14px -6px rgb(25 57 58 / 0.08);
+  --shadow-md: 0 12px 40px rgb(25 57 58 / 0.07);
+  --shadow-lg: 0 18px 46px -18px rgb(25 57 58 / 0.22);
+  --shadow-xl: 0 30px 60px -30px rgb(9 36 45 / 0.38);
+  --shadow-2xl: 0 40px 80px -36px rgb(9 36 45 / 0.45);
 }
 
 html {
@@ -175,7 +177,7 @@ h1, h2, h3, .display {
     @apply border-b border-line px-3 py-2.5 align-top text-sm;
   }
   .ui-input {
-    @apply w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink transition placeholder:text-faint focus:border-brand focus:outline-none;
+    @apply min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink transition placeholder:text-faint focus:border-brand focus:outline-none;
   }
 }
 
@@ -364,7 +366,7 @@ html:has(dialog[open]) {
    الإمضاء: خطّ ذهبي قصير فوق كلّ عنوان قسم، وشبكة مخطَّط معماري خفيفة خلف الواجهة الأولى.
    ══════════════════════════════════════════════════════════════════════════════════════════════ */
 ::selection {
-  background: rgb(201 162 75 / 0.32);
+  background: rgb(228 175 102 / 0.36);
   color: var(--color-ink);
 }
 body {
@@ -403,7 +405,7 @@ html[lang='fr'] :is(h1, h2, h3, .display) {
 :is(input, select, textarea):focus-visible {
   outline: none;
   border-color: var(--color-brand);
-  box-shadow: 0 0 0 3px rgb(14 58 91 / 0.12);
+  box-shadow: 0 0 0 3px rgb(18 49 60 / 0.12);
 }
 input[type='checkbox'],
 input[type='radio'],
@@ -529,7 +531,7 @@ section:has(#hero-actions)::before {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background-image: linear-gradient(rgb(14 58 91 / 0.07) 1px, transparent 1px), linear-gradient(90deg, rgb(14 58 91 / 0.07) 1px, transparent 1px);
+  background-image: linear-gradient(rgb(18 49 60 / 0.07) 1px, transparent 1px), linear-gradient(90deg, rgb(18 49 60 / 0.07) 1px, transparent 1px);
   background-size: 3.5rem 3.5rem;
   background-position: center top;
   -webkit-mask-image: radial-gradient(ellipse 75% 100% at 50% 0%, #000 10%, transparent 78%);
@@ -697,10 +699,10 @@ a.ad-chip:hover {
 @media (min-width: 1024px) {
   .space-shell > aside {
     background-image: linear-gradient(180deg, var(--color-brand) 0%, var(--color-brand-deep) 100%);
-    box-shadow: inset -1px 0 0 rgb(201 162 75 / 0.28);
+    box-shadow: inset -1px 0 0 rgb(228 175 102 / 0.28);
   }
   [dir='rtl'] .space-shell > aside {
-    box-shadow: inset 1px 0 0 rgb(201 162 75 / 0.28);
+    box-shadow: inset 1px 0 0 rgb(228 175 102 / 0.28);
   }
 }
 
@@ -1037,8 +1039,8 @@ a.ad-chip:hover {
   .home-works {
     position: relative;
     background-image:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240' fill='none' stroke='%230e3a5b' stroke-opacity='.16'%3E%3Cpath d='M0 40 40 0M0 80 80 0M0 120 120 0M0 160 160 0M0 200 200 0M0 240 240 0M40 240 240 40M80 240 240 80M120 240 240 120M0 0l240 240M0 60l180 180M60 0l180 180M0 120l120 120M120 0l120 120'/%3E%3C/svg%3E"),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240' fill='none' stroke='%230e3a5b' stroke-opacity='.16'%3E%3Cpath d='M0 40 40 0M0 80 80 0M0 120 120 0M0 160 160 0M0 200 200 0M0 240 240 0M40 240 240 40M80 240 240 80M120 240 240 120M0 0l240 240M0 60l180 180M60 0l180 180M0 120l120 120M120 0l120 120'/%3E%3C/svg%3E");
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240' fill='none' stroke='%2312313c' stroke-opacity='.16'%3E%3Cpath d='M0 40 40 0M0 80 80 0M0 120 120 0M0 160 160 0M0 200 200 0M0 240 240 0M40 240 240 40M80 240 240 80M120 240 240 120M0 0l240 240M0 60l180 180M60 0l180 180M0 120l120 120M120 0l120 120'/%3E%3C/svg%3E"),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240' fill='none' stroke='%2312313c' stroke-opacity='.16'%3E%3Cpath d='M0 40 40 0M0 80 80 0M0 120 120 0M0 160 160 0M0 200 200 0M0 240 240 0M40 240 240 40M80 240 240 80M120 240 240 120M0 0l240 240M0 60l180 180M60 0l180 180M0 120l120 120M120 0l120 120'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position:
       left -3rem top -3rem,
@@ -1281,4 +1283,136 @@ a.ad-chip:hover {
   opacity: 0.6;
   cursor: progress;
   pointer-events: none;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════════════════════
+   التصوّر الثاني (01/12/2026) — نموذج AL_LABINA_Prototype_V2 اللي بعثو صاحب المشروع، وقال «نطبّق الشكل على
+   الموقع كلّو». الألوان والزوايا والخطّ في `@theme` فوق؛ وهنا اللي ما يكفيهوش لون: عناوين ثقيلة بحروف متقاربة،
+   عناوين الشاشات أكبر، الرأس العمومي على الورق، والواجهة الأولى مدوّرة من تحت. آخر الملفّ: يغلب اللي قبلو.
+   ══════════════════════════════════════════════════════════════════════════════════════════════ */
+body {
+  line-height: 1.62;
+}
+html[lang='fr'] body {
+  font-family: var(--font-inter), Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  line-height: 1.52;
+}
+html[lang='fr'] :is(h1, h2, h3, .display) {
+  font-family: var(--font-inter), Inter, system-ui, sans-serif;
+}
+h1,
+h1.display {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+h2,
+h2.display {
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+h3 {
+  font-weight: 700;
+}
+.space-shell :is(h2, h3, .display) {
+  font-weight: 800;
+}
+.space-shell h1,
+.space-shell h1.display {
+  font-weight: 800;
+}
+/* عنوان الشاشة: كبير كيما في النموذج، والسطر تحتو هادئ */
+.page-head h1 {
+  font-size: clamp(1.75rem, 3vw, 2.6rem);
+  line-height: 1.15;
+}
+.page-head p {
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+/* الحلقة عند التنقّل بالكلافيي: عنبرية واضحة */
+:is(a, button, summary):focus-visible {
+  outline: 3px solid #aa6527;
+  outline-offset: 3px;
+}
+/* الرأس العمومي: على الورق، بخطّ رقيق تحت، والرابط المفتوح بخطّ عنبري */
+:not(.space-shell, .home-over) > header.app-bar {
+  background: rgb(247 245 239 / 0.94);
+  box-shadow: 0 1px 0 var(--color-line);
+}
+@media (min-width: 1024px) {
+  :not(.space-shell) > header.app-bar nav > a:not([class*='bg-'])::after {
+    height: 2px;
+    background: #c89047;
+  }
+  :not(.space-shell) > header.app-bar nav > a[aria-current='page']:not([class*='bg-']) {
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+  :not(.space-shell) > header.app-bar nav > a[aria-current='page']:not([class*='bg-'])::after {
+    transform: scaleX(1);
+  }
+}
+/* القائمة الجانبية في الفضاءات: أزرق مخضرّ عميق، وعناوين المجموعات بالعنبري */
+@media (min-width: 1024px) {
+  .space-shell > aside {
+    background-image: linear-gradient(180deg, #12313c 0%, #0f2a33 100%);
+  }
+}
+/* الإمضاء فوق العناوين: خطّ عنبري قصير */
+.section-title::before,
+body > div:not(.space-shell) > main h1.display:first-child:not(.section-title)::before,
+:is(#home-models, #methods, #stories, #home-quick) h2::before,
+main > section.bg-brand-deep h2::before,
+main > section:has(> ol.steps) > h2::before {
+  width: 1.1rem;
+  height: 2px;
+  background: #c89047;
+}
+
+/* الواجهة الأولى على الحاسوب: نفس صورة الحضيرة ونفس الكلام، بظلّ أزرق مخضرّ، زوايا مدوّرة من تحت بلاصة الخطّ الذهبي،
+   وأزرار بزوايا النموذج */
+@media (min-width: 1024px) {
+  section.home-hero:has(#hero-actions) {
+    border-bottom: 0;
+    border-radius: 0 0 28px 28px;
+    overflow: hidden;
+  }
+  [dir='rtl'] section.home-hero:has(#hero-actions)::before {
+    background-image:
+      linear-gradient(to left, rgb(9 36 45 / 0.92) 0%, rgb(9 36 45 / 0.72) 42%, rgb(9 36 45 / 0.18) 100%),
+      linear-gradient(to top, rgb(9 36 45 / 0.45), transparent 45%);
+  }
+  section.home-hero:has(#hero-actions)::before {
+    background-image:
+      linear-gradient(to right, rgb(9 36 45 / 0.92) 0%, rgb(9 36 45 / 0.72) 42%, rgb(9 36 45 / 0.18) 100%),
+      linear-gradient(to top, rgb(9 36 45 / 0.45), transparent 45%);
+  }
+  section.home-hero:has(#hero-actions) h1 {
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  section.home-hero:has(#hero-actions) p:has(+ h1) {
+    color: #f5bc76;
+  }
+  section.home-hero:has(#hero-actions) #hero-start,
+  section.home-hero:has(#hero-actions) #hero-actions a:not(#hero-start) {
+    min-height: 2.9rem;
+    border-radius: var(--radius-lg);
+    font-weight: 700;
+  }
+  section.home-hero:has(#hero-actions) .home-who {
+    border-top: 0;
+    border-radius: 17px;
+    box-shadow: 0 12px 40px rgb(25 57 58 / 0.14);
+  }
+  .home-over > header.app-bar nav > a[href$='/commencer'],
+  .home-over > header.app-bar nav > a[class*='bg-brand'] {
+    border-radius: var(--radius-lg);
+  }
+}
+/* بالفرنسية «AL LABINA» في القائمة الجانبية يقعد في سطر واحد */
+html[lang='fr'] .space-shell > aside .display {
+  white-space: nowrap;
+  letter-spacing: -0.01em;
 }

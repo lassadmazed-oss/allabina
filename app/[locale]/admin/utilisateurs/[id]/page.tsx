@@ -93,7 +93,7 @@ export default async function UserRightsPage({
                 <li key={p.code}>
                   <label className={`flex items-start gap-3 rounded-lg px-2 py-2.5 ${editable && !locked ? 'cursor-pointer hover:bg-canvas' : ''}`}>
                     {editable && !locked ? (
-                      <input type="checkbox" name="grant" value={p.code} defaultChecked={on} className="mt-0.5 size-5 shrink-0 accent-[#0e3a5b]" />
+                      <input type="checkbox" name="grant" value={p.code} defaultChecked={on} className="mt-0.5 size-5 shrink-0 accent-[#12313c]" />
                     ) : (
                       <span className={`mt-0.5 grid size-5 shrink-0 place-items-center text-sm font-bold ${on ? 'text-ok' : 'text-line-strong'}`} aria-label={on ? t.common.yes : t.common.no}>
                         {on ? '✓' : '·'}

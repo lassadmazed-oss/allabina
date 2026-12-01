@@ -408,7 +408,7 @@ export default async function PurchaseRequestPage({
             <div className="grid gap-x-4 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-3">
               {suppliers.map((s) => (
                 <label key={s.id} className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" name="suppliers" value={s.id} defaultChecked={consulted.has(s.id)} className="size-4 accent-[#0e3a5b]" />
+                  <input type="checkbox" name="suppliers" value={s.id} defaultChecked={consulted.has(s.id)} className="size-4 accent-[#12313c]" />
                   {s.company_name}
                 </label>
               ))}

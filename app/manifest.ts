@@ -8,7 +8,7 @@ import type { MetadataRoute } from 'next'
  * أندرويد، أو Capacitor) اسمه وألوانه وأيقوناته. الأيقونات تُولَّد كلّها من مصدر واحد:
  * `npm run icons -- <الشعار>` (scripts/make-app-icons.mjs).
  */
-export const APP_COLORS = { theme: '#0e3a5b', background: '#ffffff' } as const
+export const APP_COLORS = { theme: '#12313c', background: '#ffffff' } as const
 
 export default function manifest(): MetadataRoute.Manifest {
   return {

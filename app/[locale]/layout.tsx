@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Alexandria, IBM_Plex_Sans_Arabic } from 'next/font/google'
+import { Inter, Noto_Sans_Arabic } from 'next/font/google'
 import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
@@ -14,19 +14,19 @@ import { seoFor } from '@/lib/seo'
 import '../globals.css'
 
 /**
- * الخطّان (الأسلوب الأوروبي، 21/11/2026): «Alexandria» للعناوين — هندسي، هادئ، بحروفه اللاتينية
- * والعربية من نفس الرسم؛ و«IBM Plex Sans Arabic» للنصّ والواجهة — واضح في الأرقام والجداول.
+ * الخطّان (التصوّر الثاني، 01/12/2026 — نموذج AL_LABINA_Prototype_V2): «Noto Sans Arabic» للعربية، عناوين ونصّ، بأوزان
+ * من 400 لـ 800؛ و«Inter» للفرنسية. نفس الخطّين اللي في النموذج.
  */
-const display = Alexandria({
-  subsets: ['arabic', 'latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-alexandria',
+const noto = Noto_Sans_Arabic({
+  subsets: ['arabic'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-noto',
   display: 'swap',
 })
-const body = IBM_Plex_Sans_Arabic({
-  subsets: ['arabic', 'latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-plex',
+const inter = Inter({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-inter',
   display: 'swap',
 })
 
@@ -56,7 +56,7 @@ export async function generateMetadata({
  * `viewportFit: 'cover'`: الصفحة تمتدّ تحت نتوء الآيفون وخطّه السفلي، والأشرطة تبتعد عنهما
  * بـ`env(safe-area-inset-*)` (app/globals.css). التكبير بالإصبعين يبقى مفتوحاً.
  */
-export const viewport: Viewport = { themeColor: '#0e3a5b', width: 'device-width', initialScale: 1, viewportFit: 'cover' }
+export const viewport: Viewport = { themeColor: '#12313c', width: 'device-width', initialScale: 1, viewportFit: 'cover' }
 
 export default async function RootLayout({
   children,
@@ -69,7 +69,7 @@ export default async function RootLayout({
   if (!isLocale(locale)) notFound()
 
   return (
-    <html lang={locale} dir={dirOf(locale)} className={`${display.variable} ${body.variable}`}>
+    <html lang={locale} dir={dirOf(locale)} className={`${noto.variable} ${inter.variable}`}>
       <body>
         {/* السرعة (25/11/2026): خيط فوق الشاشة من الضغطة حتّى توصل الصفحة — يقرا العنوان، فيلزمو Suspense وحدو */}
         <Suspense fallback={null}>

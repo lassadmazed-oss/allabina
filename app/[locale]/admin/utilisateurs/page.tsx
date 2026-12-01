@@ -142,7 +142,7 @@ export default async function UsersPage({
                           <div className="flex flex-wrap gap-x-4 gap-y-1">
                             {staffRoles.map((r) => (
                               <label key={r.id} className="flex items-center gap-1.5 text-xs">
-                                <input type="checkbox" name="roles" value={r.code} defaultChecked={mine.has(r.id)} className="size-3.5 accent-[#0e3a5b]" />
+                                <input type="checkbox" name="roles" value={r.code} defaultChecked={mine.has(r.id)} className="size-3.5 accent-[#12313c]" />
                                 {nameOf(locale, r)}
                               </label>
                             ))}
@@ -207,7 +207,7 @@ export default async function UsersPage({
             <div className="flex flex-wrap gap-x-5 gap-y-1.5">
               {staffRoles.map((r) => (
                 <label key={r.id} className="flex items-center gap-1.5 text-sm">
-                  <input type="checkbox" name="roles" value={r.code} className="size-4 accent-[#0e3a5b]" />
+                  <input type="checkbox" name="roles" value={r.code} className="size-4 accent-[#12313c]" />
                   {nameOf(locale, r)}
                 </label>
               ))}

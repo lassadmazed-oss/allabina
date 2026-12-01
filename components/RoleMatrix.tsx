@@ -52,7 +52,7 @@ export default function RoleMatrix({
                     value={p.code}
                     defaultChecked={on}
                     aria-label={`${r.name} — ${p.label}`}
-                    className="size-4 accent-[#0e3a5b]"
+                    className="size-4 accent-[#12313c]"
                   />
                 )}
               </td>

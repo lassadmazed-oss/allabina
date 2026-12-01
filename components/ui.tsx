@@ -10,21 +10,21 @@ import type { Dict } from '@/lib/i18n'
 // السرعة (25/11/2026): الحقل وحدو (className="ui-input") يولّي className="ui-input" — نفس الأنماط، معرَّفة مرّة في
 // app/globals.css. مع نمط زايد (`${inputCls} w-24`) يقعد كيما هو: الترتيب بين الاثنين يقرّر الشكل، ما نبدّلوش.
 export const inputCls =
-  'w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-faint transition focus:border-brand focus:outline-none'
+  'w-full min-h-11 rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-faint transition focus:border-brand focus:outline-none'
 
 export const btnPrimary =
-  'inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-white transition duration-200 hover:bg-brand-deep active:translate-y-px disabled:opacity-50'
+  'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-bold text-white transition duration-200 hover:bg-[#245564] active:translate-y-px disabled:opacity-50'
 
 export const btnGhost =
-  'inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface px-4 text-sm font-medium text-ink transition duration-200 hover:border-ink hover:bg-canvas active:translate-y-px'
+  'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#adbbb5] bg-transparent px-4 text-sm font-semibold text-ink transition duration-200 hover:bg-brand-soft active:translate-y-px'
 
 export const btnGold =
-  'inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg bg-gold-light px-4 text-sm font-semibold text-brand-deep transition duration-200 hover:bg-[#bd953c] active:translate-y-px'
+  'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-gold-light px-4 text-sm font-bold text-[#1f261e] transition duration-200 hover:bg-[#f0c085] active:translate-y-px'
 
 export const btnDanger =
-  'inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-bad/30 bg-surface px-4 text-sm font-medium text-bad transition hover:bg-bad-soft'
+  'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-bad/30 bg-surface px-4 text-sm font-semibold text-bad transition hover:bg-bad-soft'
 
-export const btnSmall = 'min-h-8 px-3 text-xs'
+export const btnSmall = 'min-h-9 px-3 text-xs'
 
 export function PageHeader({
   title,
@@ -108,7 +108,7 @@ const TONES: Record<Tone, string> = {
 export function Pill({ tone = 'gray', children }: { tone?: Tone; children: React.ReactNode }) {
   return (
     <span
-      className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${TONES[tone]}`}
+      className={`inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${TONES[tone]}`}
     >
       {children}
     </span>

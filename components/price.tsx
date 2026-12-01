@@ -227,7 +227,7 @@ export function PriceFields({
               id={`${idPrefix}-transport-included`}
               type="checkbox"
               name="transport_included"
-              className="size-4 accent-[#0e3a5b]"
+              className="size-4 accent-[#12313c]"
             />
             {t.prices.transportIncluded}
           </label>
@@ -268,7 +268,7 @@ export function PriceFields({
             <input id={`${idPrefix}-min-qty`} name="min_quantity" inputMode="decimal" dir="ltr" className="ui-input" />
           </Field>
           <label className="flex items-center gap-2 self-end pb-2 text-sm">
-            <input id={`${idPrefix}-installation`} type="checkbox" name="installation_included" className="size-4 accent-[#0e3a5b]" />
+            <input id={`${idPrefix}-installation`} type="checkbox" name="installation_included" className="size-4 accent-[#12313c]" />
             {t.prices.installationIncluded}
           </label>
         </>

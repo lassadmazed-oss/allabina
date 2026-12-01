@@ -57,7 +57,7 @@ export default function SupplierScope({
             <div className="grid gap-x-4 gap-y-1.5 sm:grid-cols-2">
               {families.map((c) => (
                 <label key={c.id} className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" name="categories" value={c.id} defaultChecked={picked.has(c.id)} className="size-4 accent-[#0e3a5b]" />
+                  <input type="checkbox" name="categories" value={c.id} defaultChecked={picked.has(c.id)} className="size-4 accent-[#12313c]" />
                   {nameOf(locale, c)}
                 </label>
               ))}
