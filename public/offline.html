@@ -4,25 +4,35 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex" />
-    <meta name="theme-color" content="#0e3a5b" />
+    <meta name="theme-color" content="#12313c" />
     <title>اللَّبنة — AL LABINA</title>
+    <!-- الشكل الجديد V2 (02/12/2026): نفس ألوان الموقع والإيميلات — الحبر #12313c، الورق #f7f5ef، اللوحة #fffdf8، العنبري #e4af66. نفس الكلام. -->
     <style>
-      body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: #f6f4ef; color: #0b1b28; font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; padding: 24px; box-sizing: border-box; }
-      .card { max-width: 380px; text-align: center; background: #fff; border: 1px solid #e7e3d9; border-radius: 16px; padding: 28px 22px; }
-      img { width: 72px; height: 72px; border-radius: 16px; }
-      h1 { font-size: 20px; color: #0e3a5b; margin: 16px 0 8px; }
-      p { font-size: 15px; line-height: 1.7; color: #2a3b4b; margin: 0 0 6px; }
-      p[dir='ltr'] { color: #5c6873; font-size: 14px; }
-      button { margin-top: 18px; min-height: 44px; padding: 0 20px; border: 0; border-radius: 10px; background: #0e3a5b; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+      body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: #f7f5ef; color: #12313c; font-family: 'Noto Sans Arabic', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; padding: 24px; box-sizing: border-box; }
+      .card { width: 100%; max-width: 380px; text-align: center; background: #fffdf8; border: 1px solid #dcded5; border-radius: 18px; overflow: hidden; box-shadow: 0 14px 34px -22px rgba(18, 49, 60, 0.45); }
+      .head { background: #12313c; padding: 26px 22px 20px; }
+      .head::after { content: ''; display: block; width: 28px; height: 3px; margin: 12px auto 0; border-radius: 2px; background: #e4af66; }
+      img { display: block; width: 72px; height: 72px; margin: 0 auto; border-radius: 16px; background: #fffdf8; }
+      h1 { font-size: 21px; font-weight: 800; color: #fffdf8; margin: 14px 0 0; }
+      .body { padding: 22px 22px 26px; }
+      p { font-size: 15px; line-height: 1.75; color: #12313c; margin: 0 0 6px; }
+      p[dir='ltr'] { color: #52636a; font-size: 14px; }
+      button { margin-top: 18px; min-height: 44px; padding: 0 22px; border: 0; border-radius: 10px; background: #12313c; color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+      button:hover { background: #245564; }
+      button:focus-visible { outline: 3px solid #e4af66; outline-offset: 2px; }
     </style>
   </head>
   <body>
     <div class="card">
-      <img src="/icons/icon-192.png" alt="" />
-      <h1>اللَّبنة</h1>
-      <p>ما فمّاش أنترنت توّا. ثبّت الاتّصال وعاود.</p>
-      <p dir="ltr">Pas de connexion pour le moment. Vérifiez internet et réessayez.</p>
-      <button type="button" onclick="location.reload()">عاود · Réessayer</button>
+      <div class="head">
+        <img src="/icons/icon-192.png" alt="" />
+        <h1>اللَّبنة</h1>
+      </div>
+      <div class="body">
+        <p>ما فمّاش أنترنت توّا. ثبّت الاتّصال وعاود.</p>
+        <p dir="ltr">Pas de connexion pour le moment. Vérifiez internet et réessayez.</p>
+        <button type="button" onclick="location.reload()">عاود · Réessayer</button>
+      </div>
     </div>
   </body>
 </html>
