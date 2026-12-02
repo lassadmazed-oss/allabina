@@ -1961,3 +1961,83 @@ ol.steps > li > .num {
 .v2-site #pay-list > li .bg-canvas {
   background: var(--color-gold-soft);
 }
+
+/* ── التصوّر الثاني، المرحلة الخامسة (صاحب المشروع، 02/12/2026): فضاء الحريف وفضاءات الشركاء ──
+   نفس شكل شاشات الحضيرة (.v2-site، المرحلة الرابعة: العنوان، اللوحات، العلامات، الجداول، المربّعات الرملية)،
+   وزايد هنا اللي يخصّ الفضاءات (.v2-space): خطوات المطلب كيما .timeline في النموذج، وقوائم المطالب والإشعارات.
+   الشكل وحدو — الكلاسين يجيو من app/[locale]/citoyen/(espace)/layout.tsx وfournisseur/(portal)/layout.tsx */
+
+/* «أين وصل مطلبي»: اللي تعدّا أخضر بدائرة مليانة، اللي توّا عنبري، والجاي دائرة فارغة */
+.v2-space ol > li:has(> span.num.rounded-full:first-child) {
+  border-radius: 10px;
+}
+.v2-space ol > li.bg-brand-soft:has(> span.num.rounded-full:first-child) {
+  border-color: #cedcc9;
+  background: var(--color-ok-soft);
+  color: var(--color-ok);
+}
+.v2-space ol > li.bg-brand-soft > span.num.rounded-full:first-child {
+  background: #4f7956;
+  color: #fff;
+}
+.v2-space ol > li.bg-gold-soft[aria-current='step'] > span.num.rounded-full:first-child {
+  background: var(--color-gold-light);
+  color: #1f261e;
+}
+.v2-space ol > li.text-faint > span.num.rounded-full:first-child {
+  border: 1px solid #80908a;
+  background: transparent;
+}
+
+/* قوائم المطالب، الإشعارات والطلبات: زوايا 12px، والسطر اللي يتفتح يتلوّن مريمي عند المرور */
+.v2-space ul > li > a.rounded-lg.border,
+.v2-space ul > li.rounded-lg.border {
+  border-radius: 12px;
+}
+.v2-space ul > li > a.rounded-lg.border:hover {
+  border-color: #a9bbae;
+  background: #faf9f3;
+}
+
+/* الوثائق الرسمية (الديفي EstimateDocument، فاتورة الباك PackInvoice): نفس الشكل في كلّ بلاصة، في الإدارة وعند
+   الحريف وكي تتطبع — قواعد .v2-site ما تمسّهاش، كلّ خاصّية ترجع لقيمتها الأصلية (revert-layer).
+   «كشف الحساب» (#kashf-doc) يقعد كيما تنشر في المرحلة الرابعة. */
+.v2-site .print-doc:not(#kashf-doc) dl.grid > div {
+  border-radius: revert-layer;
+  background: revert-layer;
+  padding: revert-layer;
+}
+.v2-site .print-doc:not(#kashf-doc) dl.grid dd {
+  font-weight: revert-layer;
+  font-variant-numeric: revert-layer;
+}
+.v2-site .print-doc:not(#kashf-doc) table thead {
+  background: revert-layer;
+}
+.v2-site .print-doc:not(#kashf-doc) table .ui-th {
+  border-bottom-color: revert-layer;
+  padding-block: revert-layer;
+  font-size: revert-layer;
+  font-weight: revert-layer;
+  color: revert-layer;
+}
+.v2-site .print-doc:not(#kashf-doc) table .ui-td {
+  border-bottom-color: revert-layer;
+}
+.v2-site .print-doc:not(#kashf-doc) table tbody tr:last-child > td {
+  border-bottom: revert-layer;
+}
+.v2-site .print-doc:not(#kashf-doc) .pill {
+  border-radius: revert-layer;
+  padding: revert-layer;
+  font-size: revert-layer;
+  font-weight: revert-layer;
+}
+.v2-site .print-doc:not(#kashf-doc) .callout {
+  border-radius: revert-layer;
+  border-color: revert-layer;
+  background: revert-layer;
+  padding: revert-layer;
+  line-height: revert-layer;
+  color: revert-layer;
+}

@@ -39,7 +39,8 @@ export default async function CitizenLayout({
         { href: `${base}/profil`, label: t.nav.myProfile, icon: 'user', short: t.app.short.profile },
       ]}
     >
-      {children}
+      {/* الشكل الجديد V2، المرحلة الخامسة (02/12/2026): نفس شكل شاشات الحضيرة (.v2-site) وزايد شكل الفضاءات (.v2-space) — app/globals.css */}
+      <div className="v2-site v2-space">{children}</div>
     </Shell>
   )
 }

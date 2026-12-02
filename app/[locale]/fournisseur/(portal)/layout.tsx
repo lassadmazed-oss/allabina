@@ -68,17 +68,20 @@ export default async function SupplierLayout({
       items={items}
       spaces={spaceLinks(session, locale, t.spaces, 'company')}
     >
-      {session.supplierStatus === 'pending' && (
-        <div className="mb-5">
-          <Banner tone="warn">{t.portal.pendingBanner}</Banner>
-        </div>
-      )}
-      {session.supplierStatus === 'suspended' && (
-        <div className="mb-5">
-          <Banner tone="bad">{t.portal.suspendedBanner}</Banner>
-        </div>
-      )}
-      {children}
+      {/* الشكل الجديد V2، المرحلة الخامسة (02/12/2026): نفس شكل شاشات الحضيرة (.v2-site) وزايد شكل الفضاءات (.v2-space) — app/globals.css */}
+      <div className="v2-site v2-space">
+        {session.supplierStatus === 'pending' && (
+          <div className="mb-5">
+            <Banner tone="warn">{t.portal.pendingBanner}</Banner>
+          </div>
+        )}
+        {session.supplierStatus === 'suspended' && (
+          <div className="mb-5">
+            <Banner tone="bad">{t.portal.suspendedBanner}</Banner>
+          </div>
+        )}
+        {children}
+      </div>
     </Shell>
   )
 }
