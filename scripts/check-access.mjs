@@ -150,7 +150,8 @@ const PAGES = [
   ['/ar/comment-ca-marche', { direction: 'ok', fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
   // متابعة الحضيرة: قائمة الحضائر لمن له صلاحية العمل فيها؛ أدوار الميدان لا تدخل غيرها
   ['/ar/admin/chantiers', { ...only('direction', 'admin', 'technique', 'ingenieur'), ...field('ok'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
-  ['/ar/admin', field('→ /ar/admin/chantiers')],
+  // «اليوم» (V3، 02/12/2026، «كل شيف يشوف فريقو»): أدوار الميدان تدخل لـ«اليوم» وتلقى فيه مهامّ حضائرها برك
+  ['/ar/admin', field('ok')],
   ['/ar/admin/projets', field('forbidden')],
   ['/ar/admin/prestataires', field('forbidden')],
   ['/ar/admin/materiaux', field('forbidden')],
