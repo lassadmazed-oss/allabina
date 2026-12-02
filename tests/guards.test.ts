@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { DOOR_HOME } from '@/lib/admin-doors'
 
 vi.mock('server-only', () => ({}))
 
@@ -152,7 +153,9 @@ describe('القائمة لا تعرض رابطاً ميّتاً', () => {
     const hasPage = (segment: string, area: string) =>
       pages.some((p) => p.replace(/\/\([^)]+\)/g, '').endsWith(`/${area}${segment}/page.tsx`))
 
-    const admin = readFileSync('app/[locale]/admin/layout.tsx', 'utf8')
+    // القائمة في lib/admin-nav.ts، والأبواب الخمسة وصفحاتها في lib/admin-doors.ts (V3، 02/12/2026)
+    const admin = readFileSync('app/[locale]/admin/layout.tsx', 'utf8') + readFileSync('lib/admin-nav.ts', 'utf8')
+    for (const home of Object.values(DOOR_HOME)) if (home) expect(hasPage(home, 'admin'), `admin${home}`).toBe(true)
     const adminLinks = [...admin.matchAll(/`\$\{base\}(\/[a-z-]+)`/g)].map((m) => m[1])
     expect(adminLinks.length).toBeGreaterThan(4)
     for (const link of adminLinks) expect(hasPage(link, 'admin'), `admin${link}`).toBe(true)

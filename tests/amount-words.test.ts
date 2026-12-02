@@ -224,6 +224,6 @@ describe('وفي الإدارة، فضاء الشريك، الباكات وال�
   it('الخانة الفارغة بلا حروف، وبلاطة الرقم تحمل حروفها تحتها', () => {
     expect(read('components/AmountWords.tsx')).toContain("amount === null || amount === undefined ? ''")
     expect(read('components/ui.tsx')).toContain('{sub}')
-    expect(read('app/[locale]/admin/page.tsx')).toContain('sub={<AmountWords amount={budgetTotal} locale={locale} />}')
+    expect(read('app/[locale]/admin/finances/page.tsx')).toContain('sub={<AmountWords amount={budgetTotal} locale={locale} />}')
   })
 })

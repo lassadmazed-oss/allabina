@@ -42,7 +42,7 @@ describe('كلمة مؤقّتة لا تفتح إلّا تبديلها', () => {
   })
 
   it('وهيكل الإدارة لا يعرض له إلّا «حسابي»', () => {
-    const layout = read('app/[locale]/admin/layout.tsx')
+    const layout = (read('app/[locale]/admin/layout.tsx') + read('lib/admin-nav.ts'))
     expect(layout).toContain('const has = (p: string) => !session.mustChangePassword && session.permissions.has(p)')
     expect(layout).toContain('fieldOnly || session.mustChangePassword ? []')
   })

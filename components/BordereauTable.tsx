@@ -2,7 +2,7 @@ import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
 import SubmitOnChange from '@/components/SubmitOnChange'
 import { Pill, btnGhost, btnPrimary } from '@/components/ui'
-import { fillBaremeAction, saveBordereauAction, sendBordereauAction, setBordereauScopeAction } from '@/lib/actions/metres'
+import { approveBordereauAction, fillBaremeAction, saveBordereauAction, sendBordereauAction, setBordereauScopeAction } from '@/lib/actions/metres'
 import { type BordereauRow, type BordereauTotals, type PickRow, QUANTITY_ORIGINS, SCOPE_CHOICES, type ScopeChoice, firstMissing, originCounts } from '@/lib/bordereau'
 import { formatNumber, formatPercent, formatQuantity, ltr } from '@/lib/format'
 import { type Dict, type Locale, nameOf } from '@/lib/i18n'
@@ -41,6 +41,8 @@ export default function BordereauTable({
   canSend,
   devisHref,
   vatRate,
+  canValidate = false,
+  versionNo = null,
 }: {
   locale: Locale
   t: Dict
@@ -58,6 +60,10 @@ export default function BordereauTable({
   devisHref: string | null
   /** نسبة الأداء: متاع الديفي، وإلّا متاع الإدارة */
   vatRate: number
+  /** يصادق زادة (estimates.validate): زرّ واحد «صادق على الديفي» بلاصة «ابعث للمصادقة» (النموذج V3، 02/12/2026) */
+  canValidate?: boolean
+  /** نسخة الديفي، للوحة «التثبّت المالي» */
+  versionNo?: number | null
 }) {
   const b = t.metres.table
   // الوحدة قصيرة كيما الماكيت (م² · م³ · كغ)
@@ -85,7 +91,8 @@ export default function BordereauTable({
     )
 
   return (
-    <section id="bordereau" className="scroll-mt-4">
+    <section id="bordereau" className="scroll-mt-4 grid items-start gap-4 @5xl:grid-cols-[minmax(0,1fr)_19rem]">
+      <div className="min-w-0">
       <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
         {/* ── الشطر والزوز أزرار ── */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
@@ -165,7 +172,7 @@ export default function BordereauTable({
           <>
             <form action={saveBordereauAction} id="bordereau-form" className="overflow-x-auto">
               {hidden}
-              <table className="w-full min-w-[52rem] border-collapse">
+              <table className="bordereau-grid w-full border-collapse @3xl:min-w-[44rem]">
                 <thead className="bg-canvas">
                   <tr>
                     <th className={th}>{b.item}</th>
@@ -185,7 +192,7 @@ export default function BordereauTable({
                     const excludes = locale === 'fr' ? w.excludes_fr : w.excludes_ar
                     return (
                       <tr key={w.id} id={`b-${w.code}`} className={`scroll-mt-24 border-t border-line ${r.state === 'not_needed' ? 'text-ink-soft' : ''}`}>
-                        <td className={`${td} min-w-56`}>
+                        <td className={`${td} min-w-56`} data-cell="item">
                           <input type="hidden" name="item" value={w.id} />
                           <span className="block font-bold text-ink">{nameOf(locale, w)}</span>
                           <span className="flex flex-wrap items-center gap-2">
@@ -197,8 +204,8 @@ export default function BordereauTable({
                             )}
                           </span>
                         </td>
-                        <td className={`${td} whitespace-nowrap text-sm text-ink-soft`}>{units[w.unit] ?? w.unit}</td>
-                        <td className={td}>
+                        <td data-label={b.unit} className={`${td} whitespace-nowrap text-sm text-ink-soft`}>{units[w.unit] ?? w.unit}</td>
+                        <td data-label={b.quantity} className={td}>
                           {editQty ? (
                             <input
                               id={`q-${w.code}`}
@@ -214,7 +221,7 @@ export default function BordereauTable({
                             <span className="num whitespace-nowrap font-semibold">{r.quantity !== null ? formatQuantity(r.quantity) : '—'}</span>
                           )}
                         </td>
-                        <td className={td}>
+                        <td data-label={b.unitPrice} className={td}>
                           {editPrice && r.state !== 'not_needed' ? (
                             <input
                               id={`p-${w.code}`}
@@ -230,11 +237,11 @@ export default function BordereauTable({
                             <span className="num whitespace-nowrap font-semibold">{r.sale_rate !== null ? amount(r.sale_rate) : '—'}</span>
                           )}
                         </td>
-                        <td className={`${td} num whitespace-nowrap text-lg font-extrabold text-ink`}>{r.state === 'ready' ? amount(r.amount) : '—'}</td>
-                        <td className={td}>
+                        <td data-label={b.amount} className={`${td} num whitespace-nowrap text-lg font-extrabold text-ink`}>{r.state === 'ready' ? amount(r.amount) : '—'}</td>
+                        <td data-label={b.state} className={td}>
                           <Pill tone={STATE_TONE[r.state]}>{b.states[r.state]}</Pill>
                         </td>
-                        <td className={`${td} w-12`}>
+                        <td className={`${td} w-12`} data-cell="more">
                           <details className="relative">
                             <summary
                               aria-label={b.more}
@@ -278,15 +285,15 @@ export default function BordereauTable({
                     const id = x.pick.article_id
                     return (
                       <tr key={id} id={`c-${x.pick.ref}`} className={`scroll-mt-24 border-t border-line ${x.state === 'not_needed' ? 'text-ink-soft' : ''}`}>
-                        <td className={`${td} min-w-56`}>
+                        <td className={`${td} min-w-56`} data-cell="item">
                           <input type="hidden" name="pick" value={id} />
                           <span className="block font-bold text-ink">{x.pick.name}</span>
                           <span className="block text-xs text-muted">
                             {x.pick.company_name} · <span className="num">{ltr(x.pick.ref)}</span>
                           </span>
                         </td>
-                        <td className={`${td} whitespace-nowrap text-sm text-ink-soft`}>{units[x.unit] ?? x.unit}</td>
-                        <td className={td}>
+                        <td data-label={b.unit} className={`${td} whitespace-nowrap text-sm text-ink-soft`}>{units[x.unit] ?? x.unit}</td>
+                        <td data-label={b.quantity} className={td}>
                           {editQty ? (
                             <input
                               id={`cq-${x.pick.ref}`}
@@ -302,7 +309,7 @@ export default function BordereauTable({
                             <span className="num whitespace-nowrap font-semibold">{formatQuantity(x.quantity)}</span>
                           )}
                         </td>
-                        <td className={td}>
+                        <td data-label={b.unitPrice} className={td}>
                           {editPrice && x.state !== 'not_needed' ? (
                             <input
                               id={`cp-${x.pick.ref}`}
@@ -318,11 +325,11 @@ export default function BordereauTable({
                             <span className="num whitespace-nowrap font-semibold">{amount(x.sale_rate)}</span>
                           )}
                         </td>
-                        <td className={`${td} num whitespace-nowrap text-lg font-extrabold text-ink`}>{x.state === 'ready' ? amount(x.amount) : '—'}</td>
-                        <td className={td}>
+                        <td data-label={b.amount} className={`${td} num whitespace-nowrap text-lg font-extrabold text-ink`}>{x.state === 'ready' ? amount(x.amount) : '—'}</td>
+                        <td data-label={b.state} className={td}>
                           <Pill tone={STATE_TONE[x.state]}>{b.states[x.state]}</Pill>
                         </td>
-                        <td className={`${td} w-12`}>
+                        <td className={`${td} w-12`} data-cell="more">
                           <details className="relative">
                             <summary
                               aria-label={b.more}
@@ -377,60 +384,92 @@ export default function BordereauTable({
         )}
       </div>
 
-      {/* ── المجاميع والزرّ: «جزئي» والأداء فارغ حتّى يكمل الجدول ── */}
+      {/* ── الأزرار تحت الجدول (النموذج V3): احفظ، كمّل الناقص، وزرّ واحد للبعث ولّا للمصادقة ── */}
       {scope && (
-        <>
-          <div id="bordereau-totals" className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface px-5 py-4 shadow-sm">
-            <dl className="flex flex-wrap items-stretch">
-              <div className="pe-8">
-                <dt className="text-xs font-semibold text-muted">{totals.complete ? b.total : b.subtotal}</dt>
-                <dd id="bordereau-ht" className="num display mt-1 text-2xl font-extrabold text-ink">
-                  {amount(totals.ht)}
-                </dd>
-              </div>
-              <div className="border-s border-line px-8">
-                <dt className="text-xs font-semibold text-muted">
-                  {b.vat} <span className="num">{formatPercent(vatRate)}</span>
-                </dt>
-                <dd id="bordereau-vat" className="num display mt-1 text-2xl font-extrabold text-ink">
-                  {totals.vat !== null ? amount(totals.vat) : '—'}
-                </dd>
-              </div>
-              <div className="border-s border-line ps-8">
-                <dt className="text-xs font-semibold text-muted">{b.ttc}</dt>
-                <dd id="bordereau-ttc" className="num display mt-1 text-2xl font-extrabold text-gold">
-                  {totals.ttc !== null ? amount(totals.ttc) : '—'}
-                </dd>
-              </div>
-            </dl>
-            <div className="flex flex-wrap gap-2">
-              {draft && (canQty || canPrice) && (
-                <button id="bordereau-save" type="submit" form="bordereau-form" className={btnGhost}>
-                  {b.saveDraft}
-                </button>
-              )}
-              {draft && !totals.complete && missing && (
-                <a id="bordereau-next" href={`#b-${missing.item.code}`} className={btnPrimary}>
-                  {b.complete} ‹
-                </a>
-              )}
-              {draft && totals.complete && canSend && (
-                <form action={sendBordereauAction}>
-                  {hidden}
-                  <button id="bordereau-send" type="submit" className={btnPrimary}>
-                    {b.send}
-                  </button>
-                </form>
-              )}
-              {!draft && devisHref && (
-                <Link id="bordereau-devis" href={devisHref} className={btnPrimary}>
-                  {b.openDevis}
-                </Link>
-              )}
+        <div id="bordereau-actions" className="mt-3 flex flex-wrap items-center gap-2">
+          {draft && !totals.complete && missing && (
+            <a id="bordereau-next" href={`#b-${missing.item.code}`} className={btnPrimary}>
+              {b.complete} ‹
+            </a>
+          )}
+          {draft && totals.complete && canSend && canValidate && (
+            <form action={approveBordereauAction}>
+              {hidden}
+              <button id="bordereau-approve" type="submit" className={btnPrimary} title={t.admin3.devis.approveHint}>
+                {t.admin3.devis.approve}
+              </button>
+            </form>
+          )}
+          {draft && totals.complete && canSend && !canValidate && (
+            <form action={sendBordereauAction}>
+              {hidden}
+              <button id="bordereau-send" type="submit" className={btnPrimary}>
+                {b.send}
+              </button>
+            </form>
+          )}
+          {draft && (canQty || canPrice) && (
+            <button id="bordereau-save" type="submit" form="bordereau-form" className={btnGhost}>
+              {b.saveDraft}
+            </button>
+          )}
+          {!draft && devisHref && (
+            <Link id="bordereau-devis" href={devisHref} className={btnPrimary}>
+              {b.openDevis}
+            </Link>
+          )}
+          {draft && totals.complete && canSend && canValidate && <p className="w-full text-xs text-muted">{t.admin3.devis.approveHint}</p>}
+        </div>
+      )}
+      </div>
+
+      {/* ── «التثبّت المالي» على الجنب (النموذج V3، 02/12/2026): الناقص، المجموع HT والأداء وTTC بالحروف، والنسخة.
+          على التليفون تجي تحت الجدول. «جزئي» والأداء فارغ حتّى يكمل الجدول ── */}
+      {scope && (
+        <aside id="bordereau-check" className="rounded-2xl border border-line bg-surface p-4 shadow-sm @5xl:sticky @5xl:top-4">
+          <h2 className="text-lg font-extrabold text-ink">{t.admin3.devis.check}</h2>
+          <dl id="bordereau-totals" className="mt-3 grid text-sm">
+            <div className="flex items-center justify-between gap-3 border-b border-line py-2.5">
+              <dt className="text-muted">{t.admin3.devis.missingPrices}</dt>
+              <dd id="bordereau-missing-prices" className={`num text-base font-extrabold ${totals.priceMissing > 0 ? 'text-bad' : 'text-ok'}`}>
+                {formatQuantity(totals.priceMissing)}
+              </dd>
             </div>
-          </div>
-          {/* كلّ مبلغ بالحروف (21/11/2026): تحت الشريط، باش الشريط يقعد كيما الماكيت */}
-          <div id="bordereau-words" className="mt-2 grid gap-0.5 px-1">
+            <div className="flex items-center justify-between gap-3 border-b border-line py-2.5">
+              <dt className="text-muted">{t.admin3.devis.missingQty}</dt>
+              <dd id="bordereau-missing-qty" className={`num text-base font-extrabold ${totals.qtyMissing > 0 ? 'text-bad' : 'text-ok'}`}>
+                {formatQuantity(totals.qtyMissing)}
+              </dd>
+            </div>
+            <div className="grid gap-1 border-b border-line py-2.5">
+              <dt className="text-muted">{totals.complete ? b.total : b.subtotal}</dt>
+              <dd id="bordereau-ht" className="num display text-2xl font-extrabold text-ink">
+                {amount(totals.ht)}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 border-b border-line py-2.5">
+              <dt className="text-muted">
+                {b.vat} <span className="num">{formatPercent(vatRate)}</span>
+              </dt>
+              <dd id="bordereau-vat" className="num text-base font-extrabold text-ink">
+                {totals.vat !== null ? amount(totals.vat) : '—'}
+              </dd>
+            </div>
+            <div className="grid gap-1 border-b border-line py-2.5">
+              <dt className="text-muted">{b.ttc}</dt>
+              <dd id="bordereau-ttc" className="num display text-2xl font-extrabold text-gold">
+                {totals.ttc !== null ? amount(totals.ttc) : '—'}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <dt className="text-muted">{t.admin3.devis.devis}</dt>
+              <dd className="font-bold text-ink">
+                {t.admin3.devis.version} <span className="num">{formatQuantity(versionNo ?? 1)}</span>
+              </dd>
+            </div>
+          </dl>
+          {/* كلّ مبلغ بالحروف (21/11/2026) */}
+          <div id="bordereau-words" className="grid gap-0.5">
             <AmountWords amount={totals.ht} locale={locale} label />
             {totals.ttc !== null && (
               <span className="text-xs text-muted">
@@ -438,7 +477,8 @@ export default function BordereauTable({
               </span>
             )}
           </div>
-        </>
+          <p className="mt-3 rounded-lg bg-gold-soft px-3 py-2.5 text-xs leading-5 text-warn">{t.admin3.devis.note}</p>
+        </aside>
       )}
     </section>
   )

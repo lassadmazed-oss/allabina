@@ -124,7 +124,7 @@ describe('ما ينشر حدّ كان المسؤول', () => {
 
   it('الشاشتان والقائمة: للمسؤول وحدو', () => {
     for (const file of ['app/[locale]/admin/montage/page.tsx', 'app/[locale]/admin/montage/[id]/page.tsx']) expect(read(file), file).toContain("await requireStaff(locale, 'media.publish')")
-    expect(read('app/[locale]/admin/layout.tsx')).toContain("if (has('media.publish')) {")
+    expect((read('app/[locale]/admin/layout.tsx') + read('lib/admin-nav.ts'))).toContain("if (has('media.publish')) {")
     // تصاوير الحضائر الكلّ للمسؤول، وتصاوير القصّة لمن يصوّرلها
     expect(read('app/api/files/[kind]/[id]/route.ts')).toContain("viewer.permissions.has('media.publish')")
   })

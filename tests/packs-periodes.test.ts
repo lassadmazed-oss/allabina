@@ -142,12 +142,12 @@ describe('طلبات الباكات: «اوكي هذايا» في نقرة', () 
   })
 
   it('القائمة: الطلبات، الفواتير، الأثمان — كلّ وحدة وحدها', () => {
-    const layout = read('app/[locale]/admin/layout.tsx')
+    const layout = (read('app/[locale]/admin/layout.tsx') + read('lib/admin-nav.ts'))
     const order = ['/abonnements`', '/factures`', '/packs`'].map((x) => layout.indexOf(x))
     for (const i of order) expect(i).toBeGreaterThan(0)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
     for (const dict of [ar, fr]) for (const key of ['packRequests', 'invoices', 'packs'] as const) expect(dict.nav[key]).toBeTruthy()
-    expect(read('app/[locale]/admin/page.tsx')).toContain('label: t.dashboard.todoPacks, href: `${base}/abonnements`,')
+    expect(read('lib/today-queue.ts')).toContain('d.todoPacks, `${base}/abonnements`)')
   })
 })
 

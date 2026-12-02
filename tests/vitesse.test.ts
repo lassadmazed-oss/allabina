@@ -57,8 +57,10 @@ describe('صفحة تحلّت من شويّة ترجع فوراً', () => {
 
 describe('أرقام القائمة مع بعضها', () => {
   it('الإدارة: Promise.all وحدة، ولا await على رقم وحدو', () => {
-    const layout = read('app/[locale]/admin/layout.tsx')
-    expect(layout.match(/await Promise\.all\(/g)?.length).toBe(1)
+    // الأبواب الخمسة (V3، 02/12/2026): أرقام القائمة في lib/admin-nav.ts، والهيكل يستنّاها مع الجرس في رحلة وحدة
+    const layout = (read('app/[locale]/admin/layout.tsx') + read('lib/admin-nav.ts'))
+    for (const f of ['app/[locale]/admin/layout.tsx', 'lib/admin-nav.ts']) expect(read(f).match(/await Promise\.all\(/g)?.length, f).toBe(1)
+    expect(read('app/[locale]/admin/layout.tsx')).toContain('adminNavItems(session, t, base),')
     expect(layout).not.toMatch(/await count[A-Z]|await getBell|await sb\(\)/)
     for (const fn of ['countByStage', 'countPendingResets', 'countModelProposals', 'countPendingEstimates', 'countReportsToValidate', 'countPendingRequests', 'countPendingNeeds', 'countPendingTransports', 'countPackFollowup', 'countArticlesToDecide', 'countNewAdRequests', 'countNewProApplications', 'countPendingPrices', 'getBell']) {
       expect(layout, fn).toContain(`${fn}(`)

@@ -1,26 +1,18 @@
-import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
-import { redirect } from 'next/navigation'
-import { BudgetAlert, BudgetBar } from '@/components/gestion'
-import Icon, { type IconName } from '@/components/Icon'
-import { Card, Empty, PageHeader, Stat, tdCls } from '@/components/ui'
+import Icon from '@/components/Icon'
+import SubmitOnChange from '@/components/SubmitOnChange'
+import { Stat, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { OPEN_PROJECT_STATUSES } from '@/lib/estimate-rules'
-import { formatMoney, formatNumber, ltr } from '@/lib/format'
-import { getOpenProjectsMoney } from '@/lib/gestion'
+import { formatDate, formatNumber, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
-import { countNewAdRequests } from '@/lib/ad-queries'
-import { countArticlesToDecide } from '@/lib/choice-queries'
-import { countModelProposals } from '@/lib/model-queries'
-import { countPackFollowup } from '@/lib/partner-queries'
 import { PIPELINE_STAGES } from '@/lib/pipeline'
 import { countByStage } from '@/lib/pipeline-queries'
-import { countNewProApplications } from '@/lib/pro-queries'
-import { countReportsToValidate } from '@/lib/site-queries'
 import { sb } from '@/lib/supabase'
+import { BUCKETS, TEAMS, todayTasks, type Bucket, type Team, type TodayTask } from '@/lib/today-queue'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: getDict(toLocale((await params).locale)).dashboard.title }
+  return { title: getDict(toLocale((await params).locale)).admin3.doors.today }
 }
 
 /** منشئ فلتر PostgREST — بلا أنواع مولَّدة للقاعدة بعد، فنوعه مفتوح */
@@ -32,245 +24,192 @@ const count = async (table: string, filter: (q: Filter) => Filter): Promise<numb
   return n ?? 0
 }
 
+const BUCKET_TILE: Record<Bucket, string> = {
+  review: 'bg-gold-soft text-gold',
+  todo: 'bg-brand-soft text-brand',
+  wait: 'bg-surface-2 text-muted',
+}
+
 /**
- * لوحة القيادة. المرحلة 3 (21/11/2026: «تجربة توصّلهم للنتيجة»): فوق «شنوّة لازم تعمل توّا» — كلّ ما
- * يستنّى الفريق، بإيكونته ورقمه ورابطه — ثمّ الحرفاء مرحلة بمرحلة، ثمّ الأرقام والميزانيات.
- * أوّلاً: الكاتالوج والأسعار والمزوّدون.
- * مؤشّرات المشاريع والميزانيات والمصاريف (§12.2) تدخل مع وحداتها؛ لا
- * تُعرض هنا خاناتٌ لأرقام لا مصدر لها بعد.
+ * «اليوم» (النموذج V3، صاحب المشروع، 02/12/2026: «التجربة متاع الإدارة تكون هكا وإلا أسهل»): بلاصة لوحة القيادة،
+ * قائمة خدمة وحدة. فوق: كم حاجة تستنّى تدخّل. تحتها الفرز (الكلّ · يلزم يتعمل · للمصادقة · في الانتظار) و«منظور
+ * الفريق»، وكلّ سطر بزرّ واحد يحلّ الشاشة. الأرقام اللي كانت في اللوحة (الحرفاء والكاتالوج) ما تنحّاتش: تحت، مطويّة.
+ * الميزانيات مشات للمالية.
  */
-export default async function AdminDashboard({ params }: { params: Promise<{ locale: string }> }) {
+export default async function TodayPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ f?: string; v?: string }> }) {
   const locale = toLocale((await params).locale)
+  const sp = await searchParams
   const t = getDict(locale)
+  const y = t.admin3.today
   const session = await requireStaff(locale)
   const has = (p: string) => session.permissions.has(p)
   const base = `/${locale}/admin`
-  // أدوار الميدان: بيتها الحضائر، لا أرقام الكاتالوج
-  if (has('sites.work') && !has('catalog.read')) redirect(`${base}/chantiers`)
+  const numbersOn = has('catalog.read')
 
-  // السرعة (25/11/2026): الأرقام الكلّ في رحلة وحدة؛ أرقام الحرفاء والشركاء هي نفسها متاع القائمة (تتحسب مرّة)
-  const [materials, categories, suppliers, suppliersPending, pricesPending, materialsPending, withoutReference, projectsOpen, estimatesPending, requestsPending, money, housingOpen, housingToDecide, resetRequests, reportsToValidate, stages, packFollowup, proApplications, adRequests, articlesToDecide, modelProposals] =
-    await Promise.all([
-      count('materials', (q) => q.eq('status', 'validated')),
-      count('material_categories', (q) => q.eq('is_active', true)),
-      count('suppliers', (q) => q.eq('status', 'active')),
-      count('suppliers', (q) => q.eq('status', 'pending')),
-      count('material_prices', (q) => q.eq('status', 'pending').eq('price_type', 'fournisseur')),
-      count('materials', (q) => q.eq('status', 'pending')),
-      count('material_overview', (q) => q.eq('status', 'validated').is('reference_amount', null)),
-      count('projects', (q) => q.in('status', [...OPEN_PROJECT_STATUSES])),
-      count('estimate_versions', (q) => q.eq('status', 'pending_validation')),
-      count('purchase_requests', (q) => q.eq('status', 'submitted')),
-      has('budgets.read') ? getOpenProjectsMoney() : Promise.resolve([]),
-      count('housing_requests', (q) => q.not('status', 'in', '(refused,completed)')),
-      count('housing_requests', (q) => q.eq('status', 'pending_decision')),
-      count('password_reset_requests', (q) => q.eq('status', 'pending').not('citizen_id', 'is', null)),
-      // تقارير الحضائر المبعوثة: مصاريفها لا تدخل الدفتر حتّى يُصادَق عليها
-      has('sites.validate') ? countReportsToValidate(session.userId) : Promise.resolve(0),
-      // الحرفاء والشركاء: نفس الأرقام اللي على القائمة
-      has('citizens.read') ? countByStage() : Promise.resolve(null),
-      has('suppliers.read') ? countPackFollowup() : Promise.resolve(0),
-      has('suppliers.read') ? countNewProApplications() : Promise.resolve(0),
-      has('suppliers.read') ? countNewAdRequests() : Promise.resolve(0),
-      has('suppliers.content') ? countArticlesToDecide() : Promise.resolve(0),
-      has('citizens.models') ? countModelProposals() : Promise.resolve(0),
-    ])
+  const [tasks, numbers] = await Promise.all([
+    todayTasks(session, t, locale),
+    numbersOn
+      ? Promise.all([
+          count('materials', (q) => q.eq('status', 'validated')),
+          count('material_categories', (q) => q.eq('is_active', true)),
+          count('suppliers', (q) => q.eq('status', 'active')),
+          has('projects.read') ? count('projects', (q) => q.in('status', [...OPEN_PROJECT_STATUSES])) : Promise.resolve(0),
+          has('citizens.read') ? count('housing_requests', (q) => q.not('status', 'in', '(refused,completed)')) : Promise.resolve(0),
+          has('citizens.read') ? countByStage() : Promise.resolve(null),
+        ])
+      : Promise.resolve(null),
+  ])
 
-  // §12.2: الميزانية المتوقَّعة، المصاريف الحقيقية، مبلغ الالتزامات، الفوارق، التنبيهات
-  const budgeted = money.filter((p) => p.hasBudget)
-  const sumOf = (pick: (p: (typeof money)[number]) => number) => money.reduce((sum, p) => sum + Math.round(pick(p) * 1000), 0) / 1000
-  const budgetTotal = sumOf((p) => p.totals.current)
-  const committedTotal = sumOf((p) => p.totals.committed)
-  const paidTotal = sumOf((p) => p.totals.paid)
-  const overLots = money.reduce((sum, p) => sum + p.totals.overLines, 0)
-
-  const todoAll: { n: number; label: string; href: string; show: boolean; icon?: IconName }[] = [
-    // الحرفاء أوّلاً: مطلب جديد، جواب على عرض
-    { n: stages?.new ?? 0, label: t.dashboard.todoNew, href: `${base}/suivi#stage-new`, show: !!stages, icon: 'file' },
-    { n: stages?.accepted ?? 0, label: t.dashboard.todoAccepted, href: `${base}/reponses?f=accepted`, show: !!stages, icon: 'chat' },
-    { n: stages?.remarks ?? 0, label: t.dashboard.todoRemarks, href: `${base}/reponses?f=declined`, show: !!stages, icon: 'chat' },
-    // الشركاء
-    { n: packFollowup, label: t.dashboard.todoPacks, href: `${base}/abonnements`, show: has('suppliers.read'), icon: 'star' },
-    { n: proApplications, label: t.dashboard.todoPros, href: `${base}/candidatures`, show: has('suppliers.read'), icon: 'helmet' },
-    { n: adRequests, label: t.dashboard.todoAds, href: `${base}/publicite`, show: has('suppliers.read'), icon: 'megaphone' },
-    { n: articlesToDecide, label: t.dashboard.todoArticles, href: `${base}/choix`, show: has('suppliers.content'), icon: 'choices' },
-    { n: modelProposals, label: t.dashboard.todoModels, href: `${base}/modeles`, show: has('citizens.models'), icon: 'home' },
-    {
-      n: resetRequests,
-      label: t.dashboard.resetRequests,
-      icon: 'user',
-      href: `${base}/citoyens#resets`,
-      show: has('citizens.access'),
-    },
-    {
-      n: reportsToValidate,
-      label: t.chantier.toValidate,
-      icon: 'helmet',
-      href: `${base}/chantiers`,
-      show: has('sites.validate'),
-    },
-    {
-      n: housingToDecide,
-      label: t.dashboard.requestsToDecide,
-      icon: 'file',
-      href: `${base}/demandes?status=pending_decision`,
-      show: has('citizens.decide'),
-    },
-    {
-      n: requestsPending,
-      label: t.dashboard.requestsPending,
-      icon: 'basket',
-      href: `${base}/achats?status=submitted`,
-      show: has('purchases.validate'),
-    },
-    {
-      n: overLots,
-      label: t.dashboard.overLots,
-      icon: 'coins',
-      href: `${base}/projets`,
-      show: has('budgets.read'),
-    },
-    {
-      n: estimatesPending,
-      label: t.dashboard.estimatesPending,
-      icon: 'calc',
-      href: `${base}/devis?status=pending_validation`,
-      show: has('estimates.validate'),
-    },
-    { n: pricesPending, label: t.dashboard.pricesPending, href: `${base}/prix`, show: has('prices.validate'), icon: 'coins' },
-    {
-      n: suppliersPending,
-      label: t.dashboard.suppliersPending,
-      icon: 'store',
-      href: `${base}/fournisseurs?status=pending`,
-      show: has('suppliers.approve'),
-    },
-    {
-      n: materialsPending,
-      label: t.dashboard.materialsPending,
-      icon: 'box',
-      href: `${base}/materiaux?status=pending`,
-      show: has('catalog.validate'),
-    },
-    {
-      n: withoutReference,
-      label: t.dashboard.withoutReference,
-      icon: 'tag',
-      href: `${base}/materiaux?ref=none`,
-      show: has('prices.read'),
-    },
-  ]
-  const todo = todoAll.filter((x) => x.show && x.n > 0)
+  // «منظور الفريق»: الفرق اللي عندها سطور عند صاحب الحساب برك — كلّ واحد يشوف فريقو
+  const teams = TEAMS.filter((team) => tasks.some((x) => x.team === team))
+  const view: Team | 'all' = teams.includes(sp.v as Team) ? (sp.v as Team) : 'all'
+  const inView = view === 'all' ? tasks : tasks.filter((x) => x.team === view)
+  const counts = { all: inView.length, todo: 0, review: 0, wait: 0 } as Record<Bucket | 'all', number>
+  for (const x of inView) counts[x.bucket]++
+  const bucket: Bucket | 'all' = (BUCKETS as readonly string[]).includes(sp.f ?? '') ? (sp.f as Bucket) : 'all'
+  const shown = bucket === 'all' ? inView : inView.filter((x) => x.bucket === bucket)
+  const toAct = counts.todo + counts.review
+  const hrefOf = (f: Bucket | 'all') => {
+    const q = new URLSearchParams()
+    if (f !== 'all') q.set('f', f)
+    if (view !== 'all') q.set('v', view)
+    const s = q.toString()
+    return s ? `${base}?${s}#today-list` : `${base}#today-list`
+  }
 
   return (
     <>
-      <PageHeader title={t.dashboard.title} lede={t.dashboard.lede} />
+      <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="display text-3xl font-extrabold text-ink sm:text-4xl">{t.admin3.doors.today}</h1>
+          <p className="mt-2 max-w-[72ch] text-muted">{y.lede}</p>
+        </div>
+        {teams.length > 1 && (
+          <form id="today-view" className="grid min-w-44 gap-1 text-sm font-semibold text-ink-soft">
+            <label htmlFor="today-view-select">{y.view}</label>
+            {bucket !== 'all' && <input type="hidden" name="f" value={bucket} />}
+            <SubmitOnChange id="today-view-select" name="v" defaultValue={view} label={y.view} submitLabel={y.viewSave} className="ui-input h-11 font-semibold">
+              <option value="all">{y.teams.all}</option>
+              {teams.map((team) => (
+                <option key={team} value={team}>
+                  {y.teams[team]}
+                </option>
+              ))}
+            </SubmitOnChange>
+          </form>
+        )}
+      </header>
 
-      {/* ── شنوّة لازم تعمل توّا: النتيجة فوق. الشكل (التصوّر الثاني، 01/12/2026): البطاقة الداكنة متاع «شنوّة يستنّى
-          قرار اليوم؟» في النموذج V2 — `.dash-today` في app/globals.css ── */}
-      <Card title={t.dashboard.todo} className="dash-today mb-6 border-gold-light/60">
-        {todo.length === 0 ? (
-          <p className="text-sm text-muted">{t.dashboard.nothingTodo}</p>
+      {/* ── الإشارة: كم حاجة تستنّى تدخّل ── */}
+      <section id="today-signal" className="mb-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 rounded-2xl border border-brand/15 bg-brand-soft px-4 py-4">
+        <span className="grid size-10 place-items-center rounded-xl bg-surface text-brand">
+          <Icon name="check" className="size-5" />
+        </span>
+        <div className="min-w-0">
+          <strong className="block text-ink">{toAct > 0 ? y.signalOn : y.signalOff}</strong>
+          <p className="mt-0.5 text-sm text-muted">{y.signalHint}</p>
+        </div>
+        <span id="today-count" className="num display border-s border-brand/20 ps-4 text-3xl leading-none font-extrabold text-ink">
+          {formatNumber(toAct)}
+        </span>
+      </section>
+
+      {/* ── قائمة العمل ── */}
+      <section id="today-list" className="scroll-mt-24 overflow-hidden rounded-2xl border border-line bg-surface">
+        <div className="px-4 pt-4 pb-2.5">
+          <h2 className="text-lg font-extrabold text-ink">{y.list}</h2>
+        </div>
+        <nav aria-label={y.filters} className="border-b border-line px-4 pb-3">
+          <ul id="today-buckets" className="flex flex-wrap gap-1.5">
+            {(['all', ...BUCKETS] as const).map((k) => {
+              const on = k === bucket
+              return (
+                <li key={k}>
+                  <Link
+                    href={hrefOf(k)}
+                    aria-current={on ? 'page' : undefined}
+                    data-bucket={k}
+                    className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 text-sm font-bold transition ${on ? 'border-brand bg-brand text-white' : 'border-line bg-surface text-ink hover:bg-brand-soft'}`}
+                  >
+                    {y.buckets[k]}
+                    <span className={`num min-w-5 rounded-md px-1 text-center text-xs ${on ? 'bg-white/20 text-white' : 'bg-brand-soft text-brand'}`}>{formatNumber(counts[k])}</span>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </nav>
+        {shown.length === 0 ? (
+          <p className="flex items-center gap-2.5 px-4 py-6 text-muted">
+            <Icon name="check" className="size-5 text-brand" />
+            {y.empty}
+          </p>
         ) : (
-          <ul id="dashboard-todo" className="grid gap-2 md:grid-cols-2">
-            {todo.map((x) => (
-              <li key={x.href}>
-                <Link href={x.href} className="flex items-center justify-between gap-3 rounded-lg border border-line px-4 py-3 transition hover:border-brand">
-                  <span className="flex min-w-0 items-center gap-2.5 text-sm font-medium">
-                    <Icon name={x.icon ?? 'info'} className="size-5 text-brand" />
-                    {x.label}
-                  </span>
-                  <span className="num display text-xl font-extrabold text-gold">{formatNumber(x.n)}</span>
-                </Link>
-              </li>
+          <ul id="today-tasks">
+            {shown.map((x) => (
+              <TaskRow key={x.key} x={x} since={y.since} />
             ))}
           </ul>
         )}
-      </Card>
+      </section>
 
-      {/* ── الحرفاء مرحلة بمرحلة ── */}
-      {stages && (
-        <Card title={t.nav.pipeline} className="mb-6">
-          <ol id="dashboard-pipeline" className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8">
-            {PIPELINE_STAGES.map((s) => (
-              <li key={s}>
-                <Link href={`${base}/suivi#stage-${s}`} className="flex h-full flex-col rounded-lg border border-line px-3 py-2 transition hover:border-brand">
-                  <span className="text-xs text-muted">{t.pipeline.stages[s]}</span>
-                  <span className="num display text-xl font-extrabold text-brand">{formatNumber(stages[s])}</span>
-                </Link>
-              </li>
-            ))}
-          </ol>
-        </Card>
-      )}
-
-      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-5">
-        <Stat value={formatNumber(materials)} label={t.dashboard.materials} href={`${base}/materiaux`} />
-        <Stat value={formatNumber(categories)} label={t.dashboard.categories} href={`${base}/categories`} />
-        <Stat value={formatNumber(suppliers)} label={t.dashboard.suppliers} href={`${base}/fournisseurs`} />
-        {has('projects.read') && <Stat value={formatNumber(projectsOpen)} label={t.dashboard.projectsActive} href={`${base}/projets`} tone="gold" />}
-        {has('citizens.read') && <Stat value={formatNumber(housingOpen)} label={t.dashboard.housingRequests} href={`${base}/demandes`} tone="gold" />}
-      </div>
-
-      {/* ── الميزانية والمصاريف (§12.2 · السيناريو 12) ── */}
-      {has('budgets.read') && (
-        <Card title={t.dashboard.budgetTitle} hint={t.dashboard.budgetLede} className="mt-6">
-          {budgeted.length === 0 ? (
-            <Empty>{t.dashboard.noBudget}</Empty>
-          ) : (
-            <>
-              <div className="mb-4 grid gap-3 @2xl:grid-cols-3">
-                <Stat value={formatMoney(budgetTotal, locale)} sub={<AmountWords amount={budgetTotal} locale={locale} />} label={t.dashboard.budgetTotal} />
-                <Stat value={formatMoney(committedTotal, locale)} sub={<AmountWords amount={committedTotal} locale={locale} />} label={t.dashboard.committedTotal} />
-                <Stat value={formatMoney(paidTotal, locale)} sub={<AmountWords amount={paidTotal} locale={locale} />} label={t.dashboard.paidTotal} tone="gold" />
-              </div>
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th className="ui-th">{t.estimates.project}</th>
-                      <th className="ui-th">{t.budget.current}</th>
-                      <th className="ui-th">{t.budget.committed}</th>
-                      <th className="ui-th">{t.budget.paid}</th>
-                      <th className="ui-th">{t.dashboard.gap}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {budgeted.map((p) => {
-                      // الفارق: الكلفة النهائية المقدَّرة ناقص الميزانية — موجب = تجاوز
-                      const gap = Math.round((p.totals.finalEstimate - p.totals.current) * 1000) / 1000
-                      return (
-                        <tr key={p.id}>
-                          <td className="ui-td">
-                            <span className="flex flex-wrap items-center gap-2">
-                              <Link href={`${base}/projets/${p.id}/budget`} className="font-semibold text-brand underline-offset-4 hover:underline">
-                                {p.name}
-                              </Link>
-                              <span className="text-xs text-faint">{ltr(p.ref)}</span>
-                              <BudgetAlert status={p.totals} t={t} />
-                            </span>
-                            <span className="mt-1.5 block min-w-40">
-                              <BudgetBar status={p.totals} />
-                            </span>
-                          </td>
-                          <td className={`${tdCls} num`}>{formatMoney(p.totals.current, locale)}
-                          <AmountWords amount={p.totals.current} locale={locale} /></td>
-                          <td className={`${tdCls} num`}>{formatMoney(p.totals.committed, locale)}
-                          <AmountWords amount={p.totals.committed} locale={locale} /></td>
-                          <td className={`${tdCls} num`}>{formatMoney(p.totals.paid, locale)}
-                          <AmountWords amount={p.totals.paid} locale={locale} /></td>
-                          <td className={`${tdCls} num ${gap > 0 ? 'font-bold text-bad' : 'text-muted'}`}>{formatMoney(gap, locale)}
-                          <AmountWords amount={gap} locale={locale} /></td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-        </Card>
+      {/* ── الأرقام اللي كانت في اللوحة: مطويّة، ما تنحّاتش ── */}
+      {numbers && (
+        <details id="today-numbers" className="mt-5 rounded-2xl border border-line bg-surface">
+          <summary className="cursor-pointer px-4 py-3.5 font-bold text-ink">{y.numbers}</summary>
+          <div className="grid gap-4 px-4 pb-4">
+            {numbers[5] && (
+              <ol id="dashboard-pipeline" className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8">
+                {PIPELINE_STAGES.map((s) => (
+                  <li key={s}>
+                    <Link href={`${base}/suivi#stage-${s}`} className="flex h-full flex-col rounded-lg border border-line px-3 py-2 transition hover:border-brand">
+                      <span className="text-xs text-muted">{t.pipeline.stages[s]}</span>
+                      <span className="num display text-xl font-extrabold text-brand">{formatNumber(numbers[5]?.[s] ?? 0)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            )}
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-5">
+              <Stat value={formatNumber(numbers[0])} label={t.dashboard.materials} href={`${base}/materiaux`} />
+              <Stat value={formatNumber(numbers[1])} label={t.dashboard.categories} href={`${base}/categories`} />
+              <Stat value={formatNumber(numbers[2])} label={t.dashboard.suppliers} href={`${base}/fournisseurs`} />
+              {has('projects.read') && <Stat value={formatNumber(numbers[3])} label={t.dashboard.projectsActive} href={`${base}/projets`} tone="gold" />}
+              {has('citizens.read') && <Stat value={formatNumber(numbers[4])} label={t.dashboard.housingRequests} href={`${base}/demandes`} tone="gold" />}
+            </div>
+          </div>
+        </details>
       )}
     </>
+  )
+}
+
+/** سطر في قائمة العمل: الإيكونة حسب الحالة، شنوّة وعلاش، المرجع وشكون، والزرّ */
+function TaskRow({ x, since }: { x: TodayTask; since: string }) {
+  return (
+    <li data-task={x.key} data-bucket={x.bucket} data-team={x.team} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 border-t border-line px-4 py-3.5 first:border-t-0 @xl:grid-cols-[auto_minmax(0,1fr)_auto]">
+      <span className={`grid size-10 place-items-center rounded-xl ${BUCKET_TILE[x.bucket]}`}>
+        <Icon name={x.icon} className="size-5" />
+      </span>
+      <div className="min-w-0">
+        <h3 className="text-base leading-6 font-bold text-ink">
+          {x.title}
+          {x.n !== null && <span className="num ms-2 rounded-md bg-gold-light px-1.5 text-sm font-extrabold text-brand-deep">{formatNumber(x.n)}</span>}
+        </h3>
+        {x.reason && <p className="mt-0.5 text-sm leading-6 text-muted">{x.reason}</p>}
+        <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
+          {x.ref && <span className="num rounded bg-brand-soft px-1.5 py-0.5 font-bold text-ink-soft">{ltr(x.ref)}</span>}
+          <span>{x.who}</span>
+          {x.since && (
+            <span>
+              {since} <span className="num">{formatDate(x.since)}</span>
+            </span>
+          )}
+        </p>
+      </div>
+      <Link href={x.href} className={`${x.bucket === 'review' ? btnPrimary : btnGhost} ${btnSmall} col-span-2 justify-self-start @xl:col-span-1 @xl:justify-self-end`}>
+        {x.cta}
+      </Link>
+    </li>
   )
 }

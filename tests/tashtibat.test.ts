@@ -113,7 +113,7 @@ describe('التشطيبات في نفس الجدول', () => {
     expect(save).toContain("onConflict: 'metre_id,article_id'")
   })
   it('«ابعث للمصادقة»: التشطيبات تدخل للديفي بأسوام الجدول (سوم البيع، والكاتالوج كلفة)', () => {
-    const send = slice(ACTIONS, 'export async function sendBordereauAction(')
+    const send = slice(ACTIONS, 'async function sendBordereau(form')
     expect(send).toContain('{ picks: data.picks, rules: data.rules }')
     const make = ACTIONS.slice(ACTIONS.indexOf('async function createDevisFromMetre('))
     expect(make).toContain('supply_rate: p.pick.price,')

@@ -53,7 +53,7 @@ describe('السلّة', () => {
     expect(BAR).toContain('id="trash-restore"')
     expect(read('app/[locale]/admin/citoyens/[id]/page.tsx')).toContain('<TrashBar kind="citizen"')
     expect(read('app/[locale]/admin/demandes/[id]/page.tsx')).toContain('<TrashBar kind="request"')
-    expect(read('app/[locale]/admin/layout.tsx')).toContain("if (has('citizens.delete')) items.push({ href: `${base}/corbeille`")
+    expect((read('app/[locale]/admin/layout.tsx') + read('lib/admin-nav.ts'))).toContain("if (has('citizens.delete')) items.push({ href: `${base}/corbeille`")
   })
 })
 

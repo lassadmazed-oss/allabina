@@ -191,3 +191,58 @@ export function projectsOfClient<T extends { id: string; created_at: string }>(r
   for (const r of rows) if (r.project && !seen.has(r.project.id)) seen.set(r.project.id, r.project)
   return [...seen.values()].sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0))
 }
+
+/** الخانات اللي يشوفها صاحب الحساب: المطلب والحظيرة للكلّ (projects.read)، والباقي بصلاحيتو */
+export function fileTabsFor(has: (p: string) => boolean): FileTab[] {
+  const canSeeEstimates = has('estimates.read')
+  const canSeeDocuments = has('purchases.read') || has('budgets.read')
+  return FILE_TABS.filter((tab) => {
+    if (tab === 'etude') return canSeeEstimates
+    if (tab === 'devis') return canSeeEstimates || has('citizens.read')
+    if (tab === 'contrat') return canSeeEstimates || canSeeDocuments || has('budgets.read')
+    return true
+  })
+}
+
+/**
+ * الزرّ «افتح» متاع الخطوة الجاية يحلّ الشاشة اللي فيها الخطوة — كان يحقّلو يشوفها. نفس الرابط في ملفّ المشروع وفي
+ * «اليوم» (الأبواب الخمسة، 02/12/2026).
+ */
+export function nextHrefOf(
+  s: FileStep,
+  c: { locale: string; projectId: string; tabs: readonly FileTab[]; has: (p: string) => boolean; siteAccess: boolean; currentTab?: FileTab }
+): string | null {
+  const here = `/${c.locale}/admin/projets/${c.projectId}`
+  const canSeeEstimates = c.has('estimates.read')
+  const tabHref = (x: FileTab, hash = '') => (c.tabs.includes(x) ? `${here}?tab=${x}${hash}` : null)
+  const devis = s.versionId && canSeeEstimates ? `/${c.locale}/admin/devis/${s.versionId}` : null
+  switch (s.next) {
+    case 'metre_start':
+      return tabHref('etude', '#metres')
+    case 'metre_finish':
+    case 'devis_make':
+      return s.metreId && canSeeEstimates ? `/${c.locale}/admin/metres/${s.metreId}` : tabHref('etude', '#metres')
+    case 'prices_confirm':
+      return devis ? `${devis}#devis-provisional` : null
+    case 'devis_submit':
+    case 'devis_validate':
+    case 'devis_rework':
+      return devis
+    case 'offer_send':
+      return devis && c.has('citizens.offer') ? `${devis}/offre` : devis
+    case 'client_answer':
+    case 'offer_rework':
+      return tabHref('devis', '#offres')
+    case 'contract_sign':
+      return c.has('projects.file') ? `${here}/modifier` : tabHref('contrat')
+    case 'installments_plan':
+      return tabHref('contrat', '#echeancier')
+    case 'site_start':
+      return c.has('projects.status') ? `${here}?tab=${c.currentTab ?? s.tab}#prj-status` : null
+    case 'report_validate':
+    case 'site_follow':
+      return c.siteAccess ? `/${c.locale}/admin/chantiers/${c.projectId}` : tabHref('chantier')
+    default:
+      return null
+  }
+}

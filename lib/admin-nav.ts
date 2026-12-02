@@ -1,0 +1,148 @@
+import 'server-only'
+import type { NavItem } from '@/components/NavLinks'
+import type { Session } from '@/lib/auth'
+import { countArticlesToDecide } from '@/lib/choice-queries'
+import { countPackFollowup } from '@/lib/partner-queries'
+import { countNewAdRequests } from '@/lib/ad-queries'
+import { countNewProApplications } from '@/lib/pro-queries'
+import type { Dict } from '@/lib/i18n'
+import { countPendingEstimates, countPendingNeeds, countPendingPrices, countPendingRequests, countPendingResets, countPendingTransports } from '@/lib/queries'
+import { countModelProposals } from '@/lib/model-queries'
+import { countToSort } from '@/lib/montage-queries'
+import { countSocialToDo } from '@/lib/social-queries'
+import { countReportsToValidate } from '@/lib/site-queries'
+import { countByStage } from '@/lib/pipeline-queries'
+import { DOOR_HOME, DOOR_ICON, DOORS, doorOf, type Door } from '@/lib/admin-doors'
+
+/**
+ * كلّ صفحات الإدارة اللي يحقّلو يحلّها صاحب الحساب، بأرقامها — نفس القائمة اللي كانت في layout (المرحلة 3،
+ * 21/11/2026)، تخرّجت لهنا باش «الأدوات» تقراها زادة (الأبواب الخمسة، 02/12/2026). لا رابط لصفحة غير موجودة.
+ */
+export async function adminNavItems(session: Session, t: Dict, base: string): Promise<NavItem[]> {
+  const has = (p: string) => !session.mustChangePassword && session.permissions.has(p)
+
+  // السرعة (25/11/2026، «البلاتفورم ثقيلة»): الأرقام الكلّ مع بعضها، موش وحدة ورا وحدة
+  const when = <T,>(ok: boolean, read: () => Promise<T>, none: T): Promise<T> => (ok ? read() : Promise.resolve(none))
+  const [stages, resets, proposals, estimatesWaiting, reports, requestsWaiting, needsWaiting, transportsWaiting, followup, articles, adRequests, pros, pricesPending, toSort, socialToDo] =
+    await Promise.all([
+      when(has('citizens.read'), () => countByStage(), null),
+      when(has('citizens.read') && has('citizens.access'), () => countPendingResets(), 0),
+      when(has('citizens.read') && has('citizens.models'), () => countModelProposals(), 0),
+      when(has('estimates.read') && has('estimates.validate'), () => countPendingEstimates(), 0),
+      when(has('sites.work') && has('sites.validate'), () => countReportsToValidate(session.userId), 0),
+      when(has('purchases.read') && has('purchases.validate'), () => countPendingRequests(), 0),
+      when(has('purchases.read') && has('purchases.needs'), () => countPendingNeeds(), 0),
+      when(has('purchases.read') && has('purchases.transport'), () => countPendingTransports(), 0),
+      when(has('suppliers.read'), () => countPackFollowup(), 0),
+      when(has('suppliers.read') && has('suppliers.content'), () => countArticlesToDecide(), 0),
+      when(has('suppliers.read'), () => countNewAdRequests(), 0),
+      when(has('suppliers.read'), () => countNewProApplications(), 0),
+      when(has('prices.read') && has('prices.validate'), () => countPendingPrices(), 0),
+      // المونتاج والنشر (25/11/2026): اللي يستنّى الفرز، لمسؤول النشر وحدو
+      when(has('media.publish'), () => countToSort(), 0),
+      // المنشورات (30/11/2026): اللي يستنّى المصادقة + اللي تستنّى يد
+      when(has('media.publish'), () => countSocialToDo(), 0),
+    ])
+
+  const g = t.nav.groups
+  const fieldOnly = has('sites.work') && !has('catalog.read')
+  const items: NavItem[] = fieldOnly || session.mustChangePassword ? [] : [{ href: base, label: t.nav.dashboard, icon: 'grid', short: t.app.short.dashboard }]
+  // المنشورات (30/11/2026، «تبدا عندي انا الايكون هذاك نتاع بابليكاسيون»): فوق، بعد اللوحة
+  if (has('media.publish')) items.push({ href: `${base}/publications`, label: t.nav.publications, badge: socialToDo || undefined, icon: 'megaphone' })
+  // ملفّ المشروع الواحد (26/11/2026): «في القائمة، اعمل مدخل «المشاريع»»
+  if (has('projects.read')) items.push({ href: `${base}/projets`, label: t.nav.projects, icon: 'building' })
+
+  // ── الحرفاء: من المطلب للجواب على العرض ──
+  if (has('citizens.read') && stages) {
+    const toAct = stages.new + stages.accepted + stages.remarks
+    items.push({ href: `${base}/suivi`, label: t.nav.pipeline, badge: toAct || undefined, icon: 'kanban', short: t.app.short.pipeline, group: g.clients })
+    items.push({ href: `${base}/demandes`, label: t.nav.requests, badge: stages.new || undefined, icon: 'file', short: t.app.short.requests, group: g.clients })
+    items.push({ href: `${base}/reponses`, label: t.nav.offerAnswers, badge: stages.accepted + stages.remarks || undefined, icon: 'chat', group: g.clients })
+    items.push({ href: `${base}/citoyens`, label: t.nav.citizens, badge: resets || undefined, icon: 'users', group: g.clients })
+    items.push({ href: `${base}/modeles`, label: t.nav.models, badge: proposals || undefined, icon: 'home', group: g.clients })
+    // السلّة (29/11/2026): لمن عندو citizens.delete برك
+    if (has('citizens.delete')) items.push({ href: `${base}/corbeille`, label: t.nav.trash, icon: 'box', group: g.clients })
+  }
+  // سلّة المشاريع (30/11/2026): لمن عندو projects.delete وما عندوش سلّة الحرفاء
+  if (has('projects.delete') && !(has('citizens.read') && stages && has('citizens.delete'))) items.push({ href: `${base}/corbeille`, label: t.nav.trash, icon: 'box', group: g.study })
+
+  // ── الدراسة والديفي ──
+  if (has('estimates.read')) {
+    items.push({ href: `${base}/devis`, label: t.nav.estimates, badge: estimatesWaiting || undefined, icon: 'calc', group: g.study })
+    items.push({ href: `${base}/postes`, label: t.nav.workItems, icon: 'bricks', group: g.study })
+    items.push({ href: `${base}/tarifs`, label: t.nav.rates, icon: 'briefcase', group: g.study })
+  }
+  if (has('projects.read')) items.push({ href: `${base}/lots`, label: t.nav.lots, icon: 'box', group: g.study })
+  if (has('rates.simulator') || has('rates.publish')) items.push({ href: `${base}/simulateur`, label: t.nav.simulatorAdmin, icon: 'calc', group: g.study })
+
+  // ── الإنجاز ──
+  if (has('sites.work')) items.push({ href: `${base}/chantiers`, label: t.nav.sites, badge: reports || undefined, icon: 'helmet', group: fieldOnly ? undefined : g.works })
+  // المونتاج والنشر (25/11/2026): لمسؤول النشر وحدو، والعلامة = اللي يستنّى الفرز
+  if (has('media.publish')) {
+    items.push({ href: `${base}/montage`, label: t.nav.montage, badge: toSort || undefined, icon: 'camera', group: fieldOnly ? undefined : g.works })
+  }
+  if (has('purchases.read')) {
+    const waiting = requestsWaiting + needsWaiting + transportsWaiting
+    items.push({ href: `${base}/achats`, label: t.nav.purchases, badge: waiting || undefined, icon: 'basket', group: g.works })
+  }
+  if (has('budgets.read')) items.push({ href: `${base}/depenses`, label: t.nav.expenses, icon: 'coins', group: g.works })
+  // «كشف الحساب» (30/11/2026)
+  if (has('budgets.read')) items.push({ href: `${base}/kashf`, label: t.nav.statement, icon: 'file', group: g.works })
+  // مخابر التربة ومكاتب المراقبة (20/11/2026)
+  if (has('projects.read')) items.push({ href: `${base}/prestataires`, label: t.nav.providers, icon: 'shield', group: g.works })
+  // مهام المعماريين (25/11/2026)
+  if (has('projects.read')) items.push({ href: `${base}/missions`, label: t.nav.missions, icon: 'architect', group: g.works })
+
+  // ── الشركاء ──
+  if (has('suppliers.read')) {
+    items.push({ href: `${base}/fournisseurs`, label: t.nav.suppliers, icon: 'store', group: g.partners })
+    items.push({ href: `${base}/abonnements`, label: t.nav.packRequests, badge: followup || undefined, icon: 'star', group: g.partners })
+    items.push({ href: `${base}/factures`, label: t.nav.invoices, icon: 'coins', group: g.partners })
+    items.push({ href: `${base}/packs`, label: t.nav.packs, icon: 'settings', group: g.partners })
+    items.push({ href: `${base}/choix`, label: t.nav.choicesAdmin, badge: articles || undefined, icon: 'choices', group: g.partners })
+    items.push({ href: `${base}/publicite`, label: t.nav.ads, badge: adRequests || undefined, icon: 'megaphone', group: g.partners })
+    items.push({ href: `${base}/candidatures`, label: t.nav.proApplications, badge: pros || undefined, icon: 'helmet', group: g.partners })
+    items.push({ href: `${base}/prospection`, label: t.nav.prospects, icon: 'phone', group: g.partners })
+  }
+
+  // ── الكاتالوج والأسعار ──
+  if (has('catalog.read')) {
+    items.push({ href: `${base}/materiaux`, label: t.nav.materials, icon: 'box', group: g.catalog })
+    items.push({ href: `${base}/categories`, label: t.nav.categories, icon: 'grid', group: g.catalog })
+    items.push({ href: `${base}/unites`, label: t.nav.units, icon: 'tag', group: g.catalog })
+  }
+  if (has('prices.read')) items.push({ href: `${base}/prix`, label: t.nav.prices, badge: pricesPending || undefined, icon: 'coins', group: g.catalog })
+
+  // ── الإعدادات ──
+  const settings = fieldOnly || session.mustChangePassword ? undefined : g.settings
+  if (has('users.manage')) items.push({ href: `${base}/utilisateurs`, label: t.nav.users, icon: 'users', group: settings })
+  if (has('users.manage')) items.push({ href: `${base}/emails`, label: t.nav.emails, icon: 'mail', group: settings })
+  if (has('users.manage')) items.push({ href: `${base}/sms`, label: t.nav.sms, icon: 'phone', group: settings })
+  if (has('audit.read')) items.push({ href: `${base}/journal`, label: t.nav.journal, icon: 'file', group: settings })
+  items.push({ href: `${base}/compte`, label: t.nav.account, icon: 'user', group: settings })
+
+  return items
+}
+
+/** باب من الأبواب الخمسة، كيما يتعرض في القائمة */
+export type DoorItem = { key: Door; href: string; label: string; icon: (typeof DOOR_ICON)[Door]; badge?: number }
+
+/**
+ * الأبواب الخمسة من الصفحات اللي يحقّلو يحلّها: الباب يبان كان فيه صفحة وحدة على الأقلّ، والرقم متاعو = مجموع
+ * أرقام صفحاتو. «اليوم» ديما (هو قائمة الخدمة)، إلّا للّي لازم يبدّل كلمة السرّ قبل كلّ شيء.
+ */
+export function adminDoors(items: readonly NavItem[], t: Dict, base: string, mustChangePassword: boolean): DoorItem[] {
+  if (mustChangePassword) return []
+  const out: DoorItem[] = []
+  for (const key of DOORS) {
+    const inside = items.filter((i) => doorOf(i.href) === key)
+    if (key !== 'today' && key !== 'finance' && key !== 'tools' && inside.length === 0) continue
+    if ((key === 'finance' || key === 'tools') && inside.length === 0) continue
+    // «الملفات» تحلّ المشاريع، وإلّا أوّل صفحة يحقّلو فيها (متابعة الحرفاء…)
+    const home = `${base}${DOOR_HOME[key]}`
+    const href = key === 'files' && !inside.some((i) => i.href === home) ? inside[0].href : key === 'sites' && !inside.some((i) => i.href === home) ? inside[0].href : home
+    const badge = key === 'today' ? 0 : inside.reduce((sum, i) => sum + (i.badge ?? 0), 0)
+    out.push({ key, href, label: t.admin3.doors[key], icon: DOOR_ICON[key], badge: badge || undefined })
+  }
+  return out
+}

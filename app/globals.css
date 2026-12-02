@@ -2041,3 +2041,46 @@ ol.steps > li > .num {
   line-height: revert-layer;
   color: revert-layer;
 }
+
+/* «حضّر الديفي» على التليفون (النموذج V3، 02/12/2026): الجدول يهربش على الجنب — كلّ سطر بطاقة. البند فوق، الوحدة
+   والحالة، الكمّية والسوم جنب بعضهم، المبلغ والـ«…». العنوان متاع كلّ خانة من data-label. */
+@container (max-width: 47.99rem) {
+  .bordereau-grid,
+  .bordereau-grid tbody {
+    display: block;
+  }
+  .bordereau-grid thead {
+    display: none;
+  }
+  .bordereau-grid tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.6rem 0.75rem;
+    padding: 0.9rem 1rem;
+  }
+  .bordereau-grid tbody tr > td {
+    padding: 0;
+    min-width: 0;
+  }
+  .bordereau-grid td[data-cell='item'],
+  .bordereau-grid td[colspan] {
+    grid-column: 1 / -1;
+    order: 0;
+  }
+  .bordereau-grid td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.2rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--color-muted);
+  }
+  .bordereau-grid td[data-label] input {
+    width: 100%;
+  }
+  .bordereau-grid td[data-cell='more'] {
+    width: auto;
+    align-self: end;
+    justify-self: end;
+  }
+}

@@ -11,7 +11,7 @@ import { PIPELINE_STAGES, TEAM_ACTION_STAGES, pipelineStage } from '@/lib/pipeli
  */
 
 const read = (file: string) => readFileSync(file, 'utf8')
-const LAYOUT = read('app/[locale]/admin/layout.tsx')
+const LAYOUT = (read('app/[locale]/admin/layout.tsx') + read('lib/admin-nav.ts'))
 
 describe('مرحلة الحريف تُقرأ ممّا هو موجود', () => {
   const at = (status: string, hasEstimate = false, lastOffer: string | null = null) => pipelineStage({ status, hasEstimate, lastOffer })
@@ -58,11 +58,13 @@ describe('الإدارة مقسومة', () => {
     expect(read('app/[locale]/admin/reponses/page.tsx')).toContain("await requireStaff(locale, 'citizens.read')")
   })
 
-  it('لوحة القيادة: «شنوّة لازم تعمل توّا» فوق، والحرفاء والشركاء فيها', () => {
+  it('«اليوم» (V3، 02/12/2026): قائمة العمل فوق، والأرقام تحت مطويّة؛ والحرفاء والشركاء فيها', () => {
     const page = read('app/[locale]/admin/page.tsx')
-    expect(page.indexOf('id="dashboard-todo"')).toBeLessThan(page.indexOf('grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-5'))
+    const queue = read('lib/today-queue.ts')
+    expect(page.indexOf('id="today-list"')).toBeGreaterThan(0)
+    expect(page.indexOf('id="today-list"')).toBeLessThan(page.indexOf('id="today-numbers"'))
     for (const k of ['todoNew', 'todoAccepted', 'todoRemarks', 'todoPacks', 'todoPros', 'todoAds', 'todoArticles', 'todoModels']) {
-      expect(page, k).toContain(`t.dashboard.${k}`)
+      expect(queue, k).toContain(`d.${k},`)
       expect((ar.dashboard as Record<string, string>)[k], k).toBeTruthy()
       expect((fr.dashboard as Record<string, string>)[k], k).toBeTruthy()
     }

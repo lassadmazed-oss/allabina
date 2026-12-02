@@ -16,9 +16,11 @@ const read = (file: string) => readFileSync(file, 'utf8')
 const PAGE = read('app/[locale]/admin/projets/[id]/page.tsx')
 const LIST = read('app/[locale]/admin/projets/page.tsx')
 const CLIENT = read('app/[locale]/admin/citoyens/[id]/page.tsx')
-const LAYOUT = read('app/[locale]/admin/layout.tsx')
+const LAYOUT = (read('app/[locale]/admin/layout.tsx') + read('lib/admin-nav.ts'))
 const HEAD = read('components/ProjectFile.tsx')
 const QUERIES = read('lib/project-file-queries.ts')
+// الخانات و«افتح» متاع الخطوة الجاية: نفس الحساب في الملفّ وفي «اليوم» (V3، 02/12/2026)
+const FILE = read('lib/project-file.ts')
 
 const facts = (over: Partial<FileFacts> = {}): FileFacts => ({
   status: 'study',
@@ -150,9 +152,10 @@ describe('الخانات الخمسة', () => {
   })
 
   it('الصلاحيات ما تتدمجش: كلّ خانة بصلاحيتها', () => {
-    expect(PAGE).toContain("if (tab === 'etude') return canSeeEstimates")
-    expect(PAGE).toContain("if (tab === 'devis') return canSeeEstimates || seesClients")
-    expect(PAGE).toContain("if (tab === 'contrat') return canSeeEstimates || canSeeDocuments || has('budgets.read')")
+    expect(PAGE).toContain('const tabs = fileTabsFor(has)')
+    expect(FILE).toContain("if (tab === 'etude') return canSeeEstimates")
+    expect(FILE).toContain("if (tab === 'devis') return canSeeEstimates || has('citizens.read')")
+    expect(FILE).toContain("if (tab === 'contrat') return canSeeEstimates || canSeeDocuments || has('budgets.read')")
     // المبالغ (العقد، الأقساط، الديفيات) بـestimates.read؛ المطالب والعروض بـcitizens.read؛ التقارير بالحضيرة
     expect(PAGE).toContain("const canSeeEstimates = has('estimates.read')")
     expect(PAGE).toContain("const seesClients = has('citizens.read')")
@@ -169,7 +172,8 @@ describe('الخانات الخمسة', () => {
     expect(HEAD).toContain('id="file-next"')
     expect(HEAD).toContain('id="file-next-open"')
     expect(PAGE).toContain('<ProjectFileHead step={step} lead={leadName} href={nextHref(step)} t={t} />')
-    expect(PAGE).toContain("return devis && has('citizens.offer') ? `${devis}/offre` : devis")
+    expect(PAGE).toContain('return nextHrefOf(s, { locale, projectId: id, tabs, has, siteAccess: !!siteAccess, currentTab: tab })')
+    expect(FILE).toContain("return devis && c.has('citizens.offer') ? `${devis}/offre` : devis")
   })
 })
 
@@ -185,7 +189,7 @@ describe('القائمة، الحريف والرجوع', () => {
   it('قائمة المشاريع: المرحلة والمطلوب الجاي، ومرشّح بالمرحلة', () => {
     expect(LIST).toContain('const steps = await getFileSteps(all)')
     expect(LIST).toContain('id="f-stage" name="etape"')
-    expect(LIST).toContain('<NextActionLine step={steps.get(p.id)!} t={t} compact />')
+    expect(LIST).toContain('{step && <NextActionLine step={step} t={t} compact />}')
   })
 
   it('نفس الحريف ينجم يكون عنده أكثر من مشروع: الكلّ في صفحتو وفي ملفّ كلّ مشروع', () => {

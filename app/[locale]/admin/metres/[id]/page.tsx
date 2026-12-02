@@ -181,6 +181,8 @@ export default async function MetrePage({
         canQty={has('estimates.metre')}
         canPrice={has('estimates.prices')}
         canSend={has('estimates.prepare')}
+        canValidate={has('estimates.validate')}
+        versionNo={version?.version_no ?? null}
         devisHref={devisHref}
         vatRate={data.vat_rate}
       />

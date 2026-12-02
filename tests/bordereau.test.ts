@@ -162,8 +162,14 @@ describe('العمليات', () => {
     expect(helper).toContain('data.laborOnly.has(w.id) ? laborBaremePrice(w, data.margin_rate)')
   })
   it('«ابعث للمصادقة»: الجدول كامل والشطر محدّد، الكمّيات تتجمّد، الديفي بنفس الأسوام، ومنو للإدارة', () => {
-    const send = slice(ACTIONS, 'export async function sendBordereauAction(')
-    expect(send).toContain("requireStaff(locale, 'estimates.prepare')")
+    expect(slice(ACTIONS, 'export async function sendBordereauAction(')).toContain("requireStaff(locale, 'estimates.prepare')")
+    // «صادق على الديفي» (V3، 02/12/2026): نفس الطريق، لمن يحضّر ويصادق زوز، ثمّ «صادق» بنفس الدالّة والسجلّ
+    const approve = slice(ACTIONS, 'export async function approveBordereauAction(')
+    expect(approve).toContain("requireStaff(locale, 'estimates.validate')")
+    expect(approve).toContain("if (!actor.permissions.has('estimates.prepare')) redirect(`/${locale}/interdit`)")
+    const send = slice(ACTIONS, 'async function sendBordereau(form')
+    expect(send).toContain("p_to: 'validated'")
+    expect(send).toContain("await audit(actor, 'estimate.validate'")
     expect(send).toContain("if (!totals.complete) redirect(back('err', 'bordereau_incomplete'))")
     expect(send).toContain("if (!data.scope) redirect(back('err', 'scope_required'))")
     expect(send.indexOf("status: 'validated'")).toBeLessThan(send.indexOf('createDevisFromMetre('))
@@ -196,7 +202,10 @@ describe('الشاشة كيما الماكيت', () => {
     expect(TABLE).toContain("totals.ttc !== null ? amount(totals.ttc) : '—'")
     expect(TABLE).toContain("totals.vat !== null ? amount(totals.vat) : '—'")
     expect(TABLE).toContain('{draft && !totals.complete && missing && (')
-    expect(TABLE).toContain('{draft && totals.complete && canSend && (')
+    // «صادق على الديفي» لمن يصادق، «ابعث للمصادقة» للباقي (V3، 02/12/2026): زرّ واحد دايما
+    expect(TABLE).toContain('{draft && totals.complete && canSend && canValidate && (')
+    expect(TABLE).toContain('{draft && totals.complete && canSend && !canValidate && (')
+    expect(TABLE).toContain('action={approveBordereauAction}')
     expect(TABLE).toContain('{b.complete} ‹')
     expect(TABLE).toContain('{b.send}')
   })

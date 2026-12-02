@@ -193,7 +193,7 @@ describe('الصفحات: كلّ نموذج يظهر لمن يحمل علامت�
     // الخانات الثلاث تحت القفل: الأثمان، الاختيارات، وطرق البناء
     const locked = page.slice(page.indexOf('<fieldset id="sim-edit"'), page.indexOf('</fieldset>'))
     for (const action of ['saveSimulatorRatesAction', 'saveSimulatorOptionsAction', 'saveConstructionMethodAction']) expect(locked, action).toContain(`action={${action}}`)
-    expect(read(`${A}/layout.tsx`)).toContain("if (has('rates.simulator') || has('rates.publish')) items.push({ href: `${base}/simulateur`")
+    expect((read(`${A}/layout.tsx`) + read('lib/admin-nav.ts'))).toContain("if (has('rates.simulator') || has('rates.publish')) items.push({ href: `${base}/simulateur`")
     expect(read('app/[locale]/simulateur/page.tsx')).toContain("(session.permissions.has('rates.simulator') || session.permissions.has('rates.publish'))")
   })
 })

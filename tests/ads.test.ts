@@ -235,6 +235,6 @@ describe('«أعلن معنا»: طلبٌ بلا حساب يصل الفريق', 
       expect((fr.journal.actions as Record<string, string>)[action], action).toBeTruthy()
     }
     // والقائمة تحمل عدد الطلبات الجديدة
-    expect(read('app/[locale]/admin/layout.tsx')).toContain('label: t.nav.ads, badge: adRequests || undefined')
+    expect((read('app/[locale]/admin/layout.tsx') + read('lib/admin-nav.ts'))).toContain('label: t.nav.ads, badge: adRequests || undefined')
   })
 })

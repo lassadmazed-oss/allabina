@@ -151,7 +151,7 @@ describe('الشاشات', () => {
     expect(report).toContain("step === 'frais' && access.expenses ? getApprovedTransports(id) : Promise.resolve([])")
     expect(report).toContain('const approvedTransports = draft ? approvedAll : []')
     expect(report).toContain('{draft && <TransportCostsBox transports={approvedTransports} hidden={hidden} locale={locale} t={t} />}')
-    expect(read(`${A}/layout.tsx`)).toContain("when(has('purchases.read') && has('purchases.transport'), () => countPendingTransports(), 0)")
+    expect((read(`${A}/layout.tsx`) + read('lib/admin-nav.ts'))).toContain("when(has('purchases.read') && has('purchases.transport'), () => countPendingTransports(), 0)")
   })
 
   it('الإشعار يُقرأ بلغة القارئ: الطلب، الموافقة والرفض', () => {

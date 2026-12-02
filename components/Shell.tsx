@@ -5,6 +5,8 @@ import { BrandMark } from '@/components/Brand'
 import DisplaySettings, { SideResizer } from '@/components/DisplaySettings'
 import Icon from '@/components/Icon'
 import NavLinks, { LangSwitch, type NavItem } from '@/components/NavLinks'
+import { DoorPath, DoorRail, DoorTabs } from '@/components/AdminDoors'
+import type { DoorItem } from '@/lib/admin-nav'
 import { BellButton, NotificationCenter } from '@/components/NotificationCenter'
 import { markMyNotificationsReadAction, markNotificationsShownAction, readNotificationsAction } from '@/lib/actions/notifications'
 import type { BellData } from '@/lib/notification-queries'
@@ -66,6 +68,7 @@ export default function Shell({
   bell,
   display,
   spaces,
+  doors,
   children,
 }: {
   locale: Locale
@@ -80,6 +83,8 @@ export default function Shell({
   display?: Display
   /** فضاءات نفس الحساب (الحساب الواحد، 26/11/2026): الحريف · الشركة · الإدارة. تبان كان فمّا أكثر من واحد */
   spaces?: SpaceLink[]
+  /** الإدارة بخمسة أبواب (النموذج V3، 02/12/2026): القائمة الجانبية أبواب، وعلى التليفون سطر فوق بلاصة الشريط اللوطاني */
+  doors?: DoorItem[]
   children: React.ReactNode
 }) {
   const a = t.app
@@ -117,6 +122,7 @@ export default function Shell({
             </SheetButton>
           </div>
         </div>
+        {doors && <DoorTabs doors={doors} label={t.admin3.doorsLabel} />}
       </header>
 
       {/* الحاسوب: القائمة الجانبية */}
@@ -140,7 +146,7 @@ export default function Shell({
         </div>
 
         <div className="lg:flex-1 lg:overflow-x-hidden lg:overflow-y-auto">
-          <NavLinks items={items} />
+          {doors ? <DoorRail doors={doors} label={t.admin3.doorsLabel} /> : <NavLinks items={items} />}
         </div>
 
         <div className="grid gap-2.5 border-t border-white/10 px-5 py-3">
@@ -168,6 +174,7 @@ export default function Shell({
           <div className="no-print mb-3 hidden lg:block">
             <BackArrow label={t.common.back} signedIn text className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface ps-2 pe-3.5 text-sm font-semibold text-ink-soft hover:border-brand hover:text-brand" />
           </div>
+          {doors && <DoorPath doors={doors} items={items} labels={{ path: t.admin3.path, subnav: t.admin3.subnav, overview: t.admin3.overview }} />}
           {children}
         </div>
       </main>
@@ -234,7 +241,7 @@ export default function Shell({
         />
       )}
 
-      <TabBar tabs={tabs} label={a.tabs} more={all ? undefined : { target: SPACE_MENU, label: a.more, badge: hidden || undefined }} />
+      {!doors && <TabBar tabs={tabs} label={a.tabs} more={all ? undefined : { target: SPACE_MENU, label: a.more, badge: hidden || undefined }} />}
     </div>
   )
 }

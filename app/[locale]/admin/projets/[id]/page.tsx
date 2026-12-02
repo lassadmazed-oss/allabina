@@ -21,7 +21,7 @@ import { isUuid } from '@/lib/form'
 import { getProjectDocuments } from '@/lib/gestion'
 import { getDict, toLocale } from '@/lib/i18n'
 import { PROJECT_CARD_DOCUMENTS, contractAmounts } from '@/lib/project-card'
-import { FILE_TABS, currentVersion, fileStep, isFileTab, projectsOfClient, type FileStep, type FileTab } from '@/lib/project-file'
+import { currentVersion, fileStep, fileTabsFor, isFileTab, nextHrefOf, projectsOfClient, type FileStep, type FileTab } from '@/lib/project-file'
 import { getFileFacts } from '@/lib/project-file-queries'
 import { getActiveStaff, getInstallments, getProjectClient } from '@/lib/project-queries'
 import { getSiteAccess } from '@/lib/site-queries'
@@ -86,12 +86,7 @@ export default async function ProjectPage({
   const seesClients = has('citizens.read')
 
   // الخانات اللي يشوفها: المطلب والحظيرة للكلّ (projects.read)، والباقي بصلاحيتو
-  const tabs = FILE_TABS.filter((tab) => {
-    if (tab === 'etude') return canSeeEstimates
-    if (tab === 'devis') return canSeeEstimates || seesClients
-    if (tab === 'contrat') return canSeeEstimates || canSeeDocuments || has('budgets.read')
-    return true
-  })
+  const tabs = fileTabsFor(has)
 
   const { data: project } = await sb()
     .from('projects')
@@ -168,39 +163,9 @@ export default async function ProjectPage({
     </>
   )
 
-  /** الزرّ «افتح» يحلّ الشاشة اللي فيها الخطوة — كان يحقّلو يشوفها */
+  /** الزرّ «افتح» يحلّ الشاشة اللي فيها الخطوة — كان يحقّلو يشوفها (lib/project-file.ts) */
   function nextHref(s: FileStep): string | null {
-    const tabHref = (x: FileTab, hash = '') => (tabs.includes(x) ? `${here}?tab=${x}${hash}` : null)
-    const devis = s.versionId && canSeeEstimates ? `/${locale}/admin/devis/${s.versionId}` : null
-    switch (s.next) {
-      case 'metre_start':
-        return tabHref('etude', '#metres')
-      case 'metre_finish':
-      case 'devis_make':
-        return s.metreId && canSeeEstimates ? `/${locale}/admin/metres/${s.metreId}` : tabHref('etude', '#metres')
-      case 'prices_confirm':
-        return devis ? `${devis}#devis-provisional` : null
-      case 'devis_submit':
-      case 'devis_validate':
-      case 'devis_rework':
-        return devis
-      case 'offer_send':
-        return devis && has('citizens.offer') ? `${devis}/offre` : devis
-      case 'client_answer':
-      case 'offer_rework':
-        return tabHref('devis', '#offres')
-      case 'contract_sign':
-        return canManage ? `${here}/modifier` : tabHref('contrat')
-      case 'installments_plan':
-        return tabHref('contrat', '#echeancier')
-      case 'site_start':
-        return has('projects.status') ? `${here}?tab=${tab}#prj-status` : null
-      case 'report_validate':
-      case 'site_follow':
-        return siteAccess ? `/${locale}/admin/chantiers/${id}` : tabHref('chantier')
-      default:
-        return null
-    }
+    return nextHrefOf(s, { locale, projectId: id, tabs, has, siteAccess: !!siteAccess, currentTab: tab })
   }
 
   // ── المطلب: ما هو، لمن، أين؛ مطالبو؛ ومشاريع أخرى لنفس الحريف ──

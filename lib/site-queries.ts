@@ -74,6 +74,8 @@ export type SiteCard = {
   mission: StoryShift | null
   /** دخلها من باب القصّة وحده: لا يرى منها غير قصّتها */
   storyOnly: boolean
+  /** في فريق الحضيرة (موش داخل من باب «الحضائر كلّها» برك) — «اليوم» يقولو يحضّر تقرير اليوم (02/12/2026) */
+  member: boolean
 }
 
 /**
@@ -127,6 +129,7 @@ export async function getSites(session: Session, today: string): Promise<SiteCar
       incoming: storyOnly ? 0 : count(coming as { project_id: string }[] | null, p.id),
       mission: missions.get(p.id) ?? null,
       storyOnly,
+      member,
     }
   })
 }

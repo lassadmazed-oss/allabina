@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { FileStagePill, NextActionLine } from '@/components/ProjectFile'
 import { ProjectStatusPill } from '@/components/status'
-import { Card, Empty, Flash, PageHeader, btnGhost, btnPrimary, tdCls } from '@/components/ui'
+import Icon from '@/components/Icon'
+import { Card, Empty, Flash, PageHeader, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { PROJECT_STATUSES } from '@/lib/estimate-rules'
 import { formatDate, formatNumber, ltr } from '@/lib/format'
@@ -107,66 +108,70 @@ export default async function ProjectsPage({
         </form>
       </Card>
 
-      <Card>
+      {/* قائمة الملفات كيما النموذج V3 (02/12/2026): المرجع، المرحلة والخطوة الجاية في نفس السطر، وزرّ «افتح الملف» */}
+      <section className="overflow-hidden rounded-2xl border border-line bg-surface">
+        <div className="flex items-center justify-between gap-3 px-4 py-3.5">
+          <h2 className="text-lg font-extrabold text-ink">{t.admin3.files.list}</h2>
+          <span className="num rounded-full bg-brand-soft px-2.5 py-0.5 text-sm font-bold text-brand">{formatNumber(rows.length)}</span>
+        </div>
         {rows.length === 0 ? (
-          <Empty>{t.projects.empty}</Empty>
+          <div className="px-4 pb-5">
+            <Empty>{t.projects.empty}</Empty>
+          </div>
         ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th className="ui-th">{t.projects.ref}</th>
-                  <th className="ui-th">{t.projects.name}</th>
-                  <th className="ui-th">{t.projectFile.stage}</th>
-                  <th className="ui-th">{t.projectFile.next}</th>
-                  <th className="ui-th">{t.projects.type}</th>
-                  <th className="ui-th">{t.projects.governorate}</th>
-                  <th className="ui-th">{t.projects.area}</th>
-                  <th className="ui-th">{t.projects.lead}</th>
-                  <th className="ui-th">{t.common.status}</th>
-                  <th className="ui-th">{t.projects.createdAt}</th>
-                  {canDelete && <th className="ui-th" aria-label={t.trash.deleteProject} />}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((p) => (
-                  <tr key={p.id}>
-                    <td className={`${tdCls} text-xs text-muted`}>{ltr(p.ref)}</td>
-                    <td className="ui-td">
-                      <Link href={`${base}/${p.id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
+          <ul id="projects-list">
+            {rows.map((p) => {
+              const step = steps.get(p.id)
+              const facts = [nameOf(locale, p.project_types), nameOf(locale, p.governorates)].filter((x) => x && x !== '—')
+              return (
+                <li key={p.id} data-project={p.ref} className="grid gap-3 border-t border-line px-4 py-3.5 @3xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_auto] @3xl:items-center">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
+                      <Icon name="file" className="size-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <Link href={`${base}/${p.id}`} className="font-bold text-ink underline-offset-4 hover:text-brand hover:underline">
                         {p.name}
                       </Link>
                       {/* الحريف تحت اسم المشروع، متى لم يكن الاسمُ اسمَه */}
-                      {p.client_name && !p.name.includes(p.client_name) && <span className="block text-xs text-muted">{p.client_name}</span>}
-                    </td>
-                    <td className="ui-td">{steps.get(p.id) && <FileStagePill stage={steps.get(p.id)!.stage} t={t} />}</td>
-                    <td className={`${tdCls} min-w-56`}>{steps.get(p.id) && <NextActionLine step={steps.get(p.id)!} t={t} compact />}</td>
-                    <td className={`${tdCls} text-muted`}>{nameOf(locale, p.project_types)}</td>
-                    <td className={`${tdCls} text-muted`}>{nameOf(locale, p.governorates)}</td>
-                    <td className={`${tdCls} num`}>
-                      {p.built_area_m2 === null ? <span className="text-faint">—</span> : <>{formatNumber(Number(p.built_area_m2), Number.isInteger(Number(p.built_area_m2)) ? 0 : 2)} {t.projects.squareMeters}</>}
-                    </td>
-                    <td className={`${tdCls} text-muted`}>{p.lead?.full_name ?? '—'}</td>
-                    <td className="ui-td">
-                      <ProjectStatusPill status={p.status} t={t} />
-                    </td>
-                    <td className={`${tdCls} text-xs text-muted`}>{formatDate(p.created_at)}</td>
-                    {canDelete && (
-                      <td className="ui-td">
-                        {p.status !== 'active' && (
-                          <Link href={`${base}/${p.id}/supprimer`} className="text-xs whitespace-nowrap text-bad underline underline-offset-4 hover:text-ink" aria-label={`${t.trash.deleteProject} ${p.ref}`}>
-                            {t.trash.deleteShort}
-                          </Link>
+                      {p.client_name && !p.name.includes(p.client_name) && <span className="block text-sm text-muted">{p.client_name}</span>}
+                      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                        <span className="num rounded bg-brand-soft px-1.5 py-0.5 font-bold text-ink-soft">{ltr(p.ref)}</span>
+                        {facts.map((x) => (
+                          <span key={x}>{x}</span>
+                        ))}
+                        {p.built_area_m2 !== null && (
+                          <span className="num">
+                            {formatNumber(Number(p.built_area_m2), Number.isInteger(Number(p.built_area_m2)) ? 0 : 2)} {t.projects.squareMeters}
+                          </span>
                         )}
-                      </td>
+                        <ProjectStatusPill status={p.status} t={t} />
+                      </p>
+                      <p className="mt-1 text-xs text-muted">
+                        {t.projects.lead}: {p.lead?.full_name ?? '—'} · {t.projects.createdAt} <span className="num">{formatDate(p.created_at)}</span>
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex min-w-0 flex-wrap items-start gap-2.5 @3xl:block">
+                    {step && <FileStagePill stage={step.stage} t={t} />}
+                    <div className="min-w-0 @3xl:mt-1.5">{step && <NextActionLine step={step} t={t} compact />}</div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 @3xl:justify-end">
+                    <Link href={`${base}/${p.id}`} className={`${btnGhost} ${btnSmall}`}>
+                      {t.admin3.files.openFile}
+                    </Link>
+                    {canDelete && p.status !== 'active' && (
+                      <Link href={`${base}/${p.id}/supprimer`} className="text-xs whitespace-nowrap text-bad underline underline-offset-4 hover:text-ink" aria-label={`${t.trash.deleteProject} ${p.ref}`}>
+                        {t.trash.deleteShort}
+                      </Link>
                     )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
         )}
-      </Card>
+      </section>
     </>
   )
 }

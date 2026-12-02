@@ -127,7 +127,7 @@ describe('الأفعال', () => {
   it('في صفحة المشروع: بطاقة الميتري لمن يرى الديفيات، والبلانات وثائق المشروع من نوع «بلان»', () => {
     const project = read('app/[locale]/admin/projets/[id]/page.tsx')
     // ملفّ المشروع (26/11/2026): الميتري في خانة «الدراسة والكمّيات»، والخانة لمن يرى الديفيات
-    expect(project).toContain("if (tab === 'etude') return canSeeEstimates")
+    expect(read('lib/project-file.ts')).toContain("if (tab === 'etude') return canSeeEstimates")
     expect(project).toContain("{tab === 'etude' && <EtudeTab />}")
     expect(project).toMatch(/function EtudeTab\(\) \{\s*return \(\s*<MetresCard/)
     const card = read('components/MetresCard.tsx')

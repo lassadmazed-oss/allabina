@@ -224,6 +224,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       fillBaremeAction: "requireStaff(locale, 'estimates.prices')",
       setBordereauScopeAction: "requireStaff(locale, 'estimates.metre')",
       sendBordereauAction: "requireStaff(locale, 'estimates.prepare')",
+      approveBordereauAction: "requireStaff(locale, 'estimates.validate')",
       validateMetreAction: "requireStaff(locale, 'estimates.validate')",
       generateDevisAction: "requireStaff(locale, 'estimates.prepare')",
       decideEstimateAction: "requireStaff(locale, 'estimates.validate')",

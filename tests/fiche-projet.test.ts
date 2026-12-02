@@ -197,7 +197,7 @@ describe('الصفحة: البطاقة للقراءة، والتعديل في ش
     expect(read('components/EstimateDocument.tsx')).toContain('if (floors !== null) info.push([t.projects.floors, formatNumber(floors)])')
     expect(read('lib/site-queries.ts')).toContain('floors: r.projects?.floors == null ? null : Number(r.projects.floors),')
     expect(read('components/StoryCard.tsx')).toContain('{area !== null && area > 0 && (')
-    expect(LIST).toContain('p.built_area_m2 === null ?')
+    expect(LIST).toContain('{p.built_area_m2 !== null && (')
   })
 
   it('القائمة: الحريف تحت اسم المشروع، ويُبحث باسمه', () => {

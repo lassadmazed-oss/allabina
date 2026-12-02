@@ -252,13 +252,15 @@ describe('الصفحات: كلّ نموذج يظهر لمن يحمل علامت�
   })
 
   it('اللوحة والقائمة: كلّ رقم لمن يتصرّف فيه', () => {
-    const home = read(`${A}/page.tsx`)
-    expect(home).toContain("has('suppliers.content') ? countArticlesToDecide()")
-    expect(home).toContain("has('citizens.models') ? countModelProposals()")
-    expect(home).toContain("href: `${base}/citoyens#resets`,\n      show: has('citizens.access'),")
-    expect(home).toContain("href: `${base}/fournisseurs?status=pending`,\n      show: has('suppliers.approve'),")
-    expect(home).toContain("href: `${base}/materiaux?status=pending`,\n      show: has('catalog.validate'),")
-    const menu = read(`${A}/layout.tsx`)
+    // «اليوم» (V3، 02/12/2026): كلّ رقم يتحسب كان لمن عندو صلاحيتو، وسطرو يمشي لشاشتو
+    const home = read('lib/today-queue.ts')
+    expect(home).toContain("when(has('suppliers.read') && has('suppliers.content'), () => countArticlesToDecide(), 0),")
+    expect(home).toContain("when(has('citizens.read') && has('citizens.models'), () => countModelProposals(), 0),")
+    expect(home).toContain("when(has('citizens.read') && has('citizens.access'), () => countPendingResets(), 0),")
+    expect(home).toContain("when(has('suppliers.approve'), () => countRows('suppliers', (q) => q.eq('status', 'pending')), 0),")
+    expect(home).toContain("when(has('catalog.validate'), () => countRows('materials', (q) => q.eq('status', 'pending')), 0),")
+    for (const href of ['/citoyens#resets`', '/fournisseurs?status=pending`', '/materiaux?status=pending`']) expect(home, href).toContain(href)
+    const menu = (read(`${A}/layout.tsx`) + read('lib/admin-nav.ts'))
     expect(menu).toContain("when(has('citizens.read') && has('citizens.access'), () => countPendingResets(), 0),")
     expect(menu).toContain("when(has('citizens.read') && has('citizens.models'), () => countModelProposals(), 0),")
     expect(menu).toContain("when(has('suppliers.read') && has('suppliers.content'), () => countArticlesToDecide(), 0),")

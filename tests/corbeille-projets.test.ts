@@ -107,7 +107,7 @@ describe('العمليات والشاشات', () => {
   it('القائمة: اللي في السلّة يتخبّى، و«احذف» موش للمشروع «جارٍ»', () => {
     const list = read('app/[locale]/admin/projets/page.tsx')
     expect(list).toContain("query = query.is('deleted_at', null)")
-    expect(list).toContain("{p.status !== 'active' && (")
+    expect(list).toContain("{canDelete && p.status !== 'active' && (")
     expect(list).toContain('href={`${base}/${p.id}/supprimer`}')
   })
 

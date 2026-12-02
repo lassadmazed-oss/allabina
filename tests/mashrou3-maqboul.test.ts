@@ -59,7 +59,7 @@ describe('حالة المشروع «مقبول»', () => {
   })
 
   it('العدّادات تحسب «مقبول» مع المشاريع المفتوحة', () => {
-    expect(read('app/[locale]/admin/page.tsx')).toContain("count('projects', (q) => q.in('status', [...OPEN_PROJECT_STATUSES])),")
+    expect(read('app/[locale]/admin/page.tsx')).toContain("count('projects', (q) => q.in('status', [...OPEN_PROJECT_STATUSES]))")
     expect(read('lib/gestion.ts')).toContain(".in('status', [...OPEN_PROJECT_STATUSES])")
   })
 

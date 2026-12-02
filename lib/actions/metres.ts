@@ -638,6 +638,23 @@ export async function setBordereauScopeAction(form: FormData): Promise<void> {
 export async function sendBordereauAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'estimates.prepare')
+  await sendBordereau(form, locale, actor, false)
+}
+
+/**
+ * «صادق على الديفي» (النموذج V3، صاحب المشروع، 02/12/2026: زرّ واحد): لمن يحضّر ويصادق زوز، الجدول الكامل يولّي ديفي
+ * ويتصادق عليه في ضغطة وحدة — نفس «ابعث للمصادقة» ثمّ نفس «صادق» (set_estimate_status، والسجلّ مرّتين).
+ */
+export async function approveBordereauAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'estimates.validate')
+  // يحضّر ويصادق زوز: الصلاحيتين
+  if (!actor.permissions.has('estimates.prepare')) redirect(`/${locale}/interdit`)
+  await sendBordereau(form, locale, actor, true)
+}
+
+/** «ابعث للمصادقة» و«صادق على الديفي»: نفس الطريق، والهويّة مفحوصة قبل في كلّ زرّ */
+async function sendBordereau(form: FormData, locale: ReturnType<typeof toLocale>, actor: Awaited<ReturnType<typeof requireStaff>>, approve: boolean): Promise<void> {
   const metre = await metreOf(str(form, 'metre_id'))
   if (!metre) redirect(withFlash(`/${locale}/admin/projets`, 'err', 'not_found'))
   const page = pageOf(locale, metre.id)
@@ -660,8 +677,13 @@ export async function sendBordereauAction(form: FormData): Promise<void> {
   const devis = `/${locale}/admin/devis/${made.version}`
   if (submitError) redirect(withFlash(devis, 'err', 'generic'))
   await audit(actor, 'estimate.submit', 'estimate_version', made.version, { before: { status: 'in_preparation' }, after: { status: 'pending_validation', from: 'bordereau' } })
+  if (approve) {
+    const { error: validateError } = await sb().rpc('set_estimate_status', { p_version: made.version, p_to: 'validated', p_actor: actor.userId, p_note: null })
+    if (validateError) redirect(withFlash(devis, 'err', 'generic'))
+    await audit(actor, 'estimate.validate', 'estimate_version', made.version, { before: { status: 'pending_validation' }, after: { status: 'validated', from: 'bordereau' } })
+  }
   revalidatePath(page)
-  redirect(withFlash(devis, 'ok', 'estimate_submitted'))
+  redirect(withFlash(devis, 'ok', approve ? 'estimate_validated' : 'estimate_submitted'))
 }
 
 /**

@@ -1,8 +1,8 @@
 import Link from 'next/link'
-import { Pill, btnPrimary, btnSmall, type Tone } from '@/components/ui'
+import { Pill, type Tone } from '@/components/ui'
 import { formatDate } from '@/lib/format'
 import type { Dict } from '@/lib/i18n'
-import type { FileStage, FileStep, FileTab } from '@/lib/project-file'
+import { FILE_STAGES, type FileStage, type FileStep, type FileTab } from '@/lib/project-file'
 
 /**
  * ملفّ المشروع الواحد (26/11/2026): فوق الصفحة المرحلة، المسؤول، المطلوب الجاي وتاريخو؛ وتحتها
@@ -54,35 +54,78 @@ export function NextActionLine({ step, t, compact = false }: { step: FileStep; t
   )
 }
 
+/**
+ * رأس الملفّ كيما النموذج V3 (صاحب المشروع، 02/12/2026): بطاقة داكنة «الخطوة الجاية» — شنوّة، علاش، شكون، وزرّ واحد —
+ * ومن تحتها مرحلة المشروع: شريط، «مرحلة 3 من 8»، والمراحل الثمانية مطويّة («ثمانية»، ما تلمّوش في ستّة).
+ */
 export function ProjectFileHead({ step, lead, href, t }: { step: FileStep; lead: string; href: string | null; t: Dict }) {
   const f = t.projectFile
+  const v = t.admin3.file
+  const counted = step.next === 'prices_confirm' || step.next === 'report_validate' ? step.count : 0
+  const at = FILE_STAGES.indexOf(step.stage)
+  const progress = Math.round(((at + 1) / FILE_STAGES.length) * 100)
   return (
-    <section id="file-head" className="mb-4 rounded-lg border border-line-strong bg-surface p-4">
-      <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[auto_auto_1fr] sm:items-start">
-        <div>
-          <dt className="text-xs text-muted">{f.stage}</dt>
-          <dd id="file-stage" className="mt-1" data-stage={step.stage}>
-            <FileStagePill stage={step.stage} t={t} />
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs text-muted">{f.responsible}</dt>
-          <dd id="file-lead" className="mt-1 text-sm font-semibold">
-            {lead}
-          </dd>
-        </div>
+    <section id="file-head" className="mb-4 grid gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-brand px-5 py-4 text-white">
         <div className="min-w-0">
-          <dt className="text-xs text-muted">{f.next}</dt>
-          <dd id="file-next" className="mt-1 flex flex-wrap items-start justify-between gap-3" data-next={step.next ?? ''}>
-            <NextActionLine step={step} t={t} />
-            {href && (
-              <Link id="file-next-open" href={href} className={`${btnPrimary} ${btnSmall}`}>
-                {f.open}
-              </Link>
+          <span className="text-sm font-bold text-gold-light">{v.next}</span>
+          <h2 id="file-next" data-next={step.next ?? ''} className="mt-1 text-xl leading-8 font-extrabold text-white sm:text-2xl">
+            {step.next ? f.actions[step.next] : v.noNext}
+            {counted > 0 && (
+              <span className="ms-2 text-base font-semibold text-white/80">
+                (<span className="num font-bold">{counted}</span> {f.counts[step.next as 'prices_confirm' | 'report_validate']})
+              </span>
             )}
-          </dd>
+          </h2>
+          {!step.next && <p className="mt-1 text-white/80">{v.noNextHint}</p>}
+          <p className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-white/85">
+            {step.who && (
+              <span>
+                {f.at}: <strong className="text-white">{f.who[step.who]}</strong>
+              </span>
+            )}
+            <span id="file-lead">
+              {v.lead}: <strong className="text-white">{lead}</strong>
+            </span>
+            {step.since && (
+              <span>
+                {step.next === 'site_follow' ? f.lastReport : f.since} <span className="num">{formatDate(step.since)}</span>
+              </span>
+            )}
+          </p>
         </div>
-      </dl>
+        {href && (
+          <Link id="file-next-open" href={href} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-surface px-5 font-bold text-brand transition hover:bg-gold-soft">
+            {f.open}
+          </Link>
+        )}
+      </div>
+
+      <div className="rounded-2xl border border-line bg-surface px-4 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-extrabold text-ink">{v.stage}</h2>
+          <span id="file-stage" data-stage={step.stage} className="flex items-center gap-2 text-sm text-muted">
+            <FileStagePill stage={step.stage} t={t} />
+            <span>
+              {v.stepOf} <span className="num">{at + 1}</span> {v.of} <span className="num">{FILE_STAGES.length}</span>
+            </span>
+          </span>
+        </div>
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-brand-soft" aria-hidden="true">
+          <span className="block h-full rounded-full bg-ok" style={{ width: `${progress}%` }} />
+        </div>
+        <details className="mt-3 rounded-lg bg-canvas">
+          <summary className="cursor-pointer px-3 py-2.5 text-sm font-bold text-ink">{v.allStages}</summary>
+          <ol id="file-stages" className="grid gap-1.5 px-3 pb-3 sm:grid-cols-2 lg:grid-cols-4">
+            {FILE_STAGES.map((s, i) => (
+              <li key={s} aria-current={i === at ? 'step' : undefined} className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-sm ${i === at ? 'border-brand bg-brand text-white font-bold' : i < at ? 'border-line bg-surface text-ink-soft' : 'border-dashed border-line text-muted'}`}>
+                <span className={`num grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold ${i === at ? 'bg-gold-light text-brand-deep' : i < at ? 'bg-ok-soft text-ok' : 'bg-surface-2 text-muted'}`}>{i + 1}</span>
+                {f.stages[s]}
+              </li>
+            ))}
+          </ol>
+        </details>
+      </div>
     </section>
   )
 }
@@ -90,8 +133,8 @@ export function ProjectFileHead({ step, lead, href, t }: { step: FileStep; lead:
 /** الخانات: روابط (كلّ خانة شاشة)، والحاليّة مميّزة */
 export function ProjectFileTabs({ tabs, active, base, t }: { tabs: readonly FileTab[]; active: FileTab; base: string; t: Dict }) {
   return (
-    <nav aria-label={t.projectFile.tabsLabel} className="mb-5 overflow-x-auto border-b border-line">
-      <ul id="file-tabs" className="flex min-w-max gap-1">
+    <nav aria-label={t.projectFile.tabsLabel} className="-mx-1 mb-5 overflow-x-auto px-1 pb-1">
+      <ul id="file-tabs" className="flex min-w-max gap-1.5">
         {tabs.map((tab) => {
           const on = tab === active
           return (
@@ -100,7 +143,7 @@ export function ProjectFileTabs({ tabs, active, base, t }: { tabs: readonly File
                 id={`file-tab-${tab}`}
                 href={`${base}?tab=${tab}`}
                 aria-current={on ? 'page' : undefined}
-                className={`inline-flex min-h-10 items-center border-b-2 px-3 text-sm transition ${on ? 'border-brand font-semibold text-brand' : 'border-transparent text-muted hover:text-ink'}`}
+                className={`inline-flex min-h-10 items-center rounded-lg border px-3.5 text-sm font-bold transition ${on ? 'border-brand bg-brand text-white' : 'border-line bg-surface text-ink hover:bg-brand-soft'}`}
               >
                 {t.projectFile.tabs[tab]}
               </Link>

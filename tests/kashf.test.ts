@@ -151,7 +151,7 @@ describe('الشاشة', () => {
   })
 
   it('في المينو تحت «الإنجاز»، ومن شاشة الخدّام', () => {
-    expect(read('app/[locale]/admin/layout.tsx')).toContain("if (has('budgets.read')) items.push({ href: `${base}/kashf`, label: t.nav.statement, icon: 'file', group: g.works })")
+    expect((read('app/[locale]/admin/layout.tsx') + read('lib/admin-nav.ts'))).toContain("if (has('budgets.read')) items.push({ href: `${base}/kashf`, label: t.nav.statement, icon: 'file', group: g.works })")
     expect(read('app/[locale]/admin/chantiers/[id]/khlas/[wid]/page.tsx')).toContain('/admin/kashf?chantier=${id}&personne=w:${wid}')
   })
 })

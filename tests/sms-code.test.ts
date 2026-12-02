@@ -217,7 +217,7 @@ describe('الأبواب', () => {
     const save = ACTIONS.slice(ACTIONS.indexOf('export async function saveSmsSettingsAction('))
     expect(save).toContain("const actor = await requireStaff(locale, 'users.manage')")
     expect(save).toContain("await audit(actor, 'sms.settings', 'sms_settings', null,")
-    expect(read('app/[locale]/admin/layout.tsx')).toContain("if (has('users.manage')) items.push({ href: `${base}/sms`, label: t.nav.sms, icon: 'phone', group: settings })")
+    expect((read('app/[locale]/admin/layout.tsx') + read('lib/admin-nav.ts'))).toContain("if (has('users.manage')) items.push({ href: `${base}/sms`, label: t.nav.sms, icon: 'phone', group: settings })")
   })
 
   it('الكلمات بالعربي والفرنسي، بنفس المفاتيح', () => {

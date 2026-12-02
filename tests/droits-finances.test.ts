@@ -56,7 +56,7 @@ describe('كلّ عملية صلاحية وحدها', () => {
 
   it('لا عملية تفحص صلاحية مقسَّمة: من يحملها وحدها في القاعدة لا يفعل بها شيئاً', () => {
     expect([...RETIRED_PERMISSIONS]).toEqual(expect.arrayContaining(['expenses.manage', 'purchases.manage']))
-    for (const source of [EXPENSES, PURCHASES, SITE_MONEY, ORDER_PAGE, REQUEST_PAGE, BUDGET_PAGE, read('app/[locale]/admin/depenses/page.tsx'), read('app/[locale]/admin/achats/page.tsx'), read('app/[locale]/admin/projets/[id]/page.tsx'), read('app/[locale]/admin/layout.tsx')]) {
+    for (const source of [EXPENSES, PURCHASES, SITE_MONEY, ORDER_PAGE, REQUEST_PAGE, BUDGET_PAGE, read('app/[locale]/admin/depenses/page.tsx'), read('app/[locale]/admin/achats/page.tsx'), read('app/[locale]/admin/projets/[id]/page.tsx'), (read('app/[locale]/admin/layout.tsx') + read('lib/admin-nav.ts'))]) {
       expect(source).not.toContain("'expenses.manage'")
       expect(source).not.toContain("'purchases.manage'")
     }
@@ -98,7 +98,7 @@ describe('كلّ زرّ يظهر لمن يحمل عمليّته', () => {
 
   it('طلب سلعة الحضيرة: الأزرار والشارة والإشعار لمن يقرّر فيه', () => {
     expect(read('app/[locale]/admin/achats/page.tsx')).toContain("canDecide={session.permissions.has('purchases.needs')}")
-    expect(read('app/[locale]/admin/layout.tsx')).toContain("when(has('purchases.read') && has('purchases.needs'), () => countPendingNeeds(), 0),")
+    expect((read('app/[locale]/admin/layout.tsx') + read('lib/admin-nav.ts'))).toContain("when(has('purchases.read') && has('purchases.needs'), () => countPendingNeeds(), 0),")
     expect(read('lib/queries.ts')).toContain("sb().from('site_needs').select('id', { count: 'exact', head: true }).eq('status', 'sent')")
     expect(SQL).toContain("perform notify_staff('purchases.needs', 'staff.site_need', jsonb_build_object('ref', new.ref), '/admin/achats#besoins');")
     // القرار يرجع لصاحب الطلب كما كان
