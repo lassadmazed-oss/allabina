@@ -22,7 +22,8 @@ function supplier({ noun, kicker, image }) {
       { type: 'phone', dur: 5.0, shot: 'board', caption: ['وفي «مشروعي»', 'الكلفة تتحسب وحدها'], from: 0, to: 'company', highlight: 'company', highlightAt: 2.8 },
       // كيما الموقع (02/12/2026): الفورمولار «اطلب ديفي من اللَّبنة» — «فريق اللَّبنة يتّصل بك ويحضّرلك الديفي»
       { type: 'phone', dur: 4.8, shot: 'lead-form', caption: ['يطلب ديفي من اللَّبنة', 'والفريق يتّصل بيه ويحضّرهولو'], from: 'contact', highlight: 'contact', highlightAt: 1.4, markTop: 70 },
-      { type: 'phone', dur: 4.8, shot: 'portal-leads', caption: ['والطلب يوصلك في فضاءك', 'وتتّفقو بيناتكم'], from: 0, to: 'lead', highlight: 'lead', highlightAt: 1.6 },
+      // «رقمك يقعد عند اللَّبنة، ما يمشيش للشركة» (الموقع): الطلب يوصل للمزوّد بلا رقم، واللَّبنة تتبّعو
+      { type: 'phone', dur: 4.8, shot: 'portal-leads', caption: ['والطلب يوصلك في فضاءك', 'واللَّبنة تتبّعو معاك'], from: 0, to: 'lead', highlight: 'lead', highlightAt: 1.6 },
       { type: 'benefits', dur: 7.0 },
       { type: 'outro', dur: 4.6 },
     ],
