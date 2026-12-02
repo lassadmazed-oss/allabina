@@ -99,3 +99,26 @@ describe('الفريق على طريقة مزاد: البطاقة والحفظ',
     expect(ACTION).toContain(".in('role_id', staffIds).neq('role_id', ids[0])")
   })
 })
+
+/** «حسّن في الانترفاس بتاع البورتابل» (02/12/2026) */
+describe('الفريق على التليفون', () => {
+  it('البطاقة مطويّة على سطر (الدور توّا + «بدّل»)، محلولة ديما في الشاشة الكبيرة', () => {
+    expect(CARD).toContain('<div className="flex items-center justify-between gap-3 sm:hidden">')
+    expect(CARD).toContain("className={`${open ? 'mt-3 grid' : 'hidden'} gap-3 sm:mt-0 sm:grid`}")
+    expect(CARD).toContain('{open ? labels.fold : labels.change}')
+    expect(ar.teamAccess.change).toBe('بدّل')
+    expect(fr.teamAccess.fold).toBe('Fermer')
+  })
+
+  it('أزرار الأدوار في سطر يتسحب على الجنب، والمختار يجي قدّام العين؛ «سجّل» بالعرض الكامل', () => {
+    expect(CARD).toContain('flex snap-x gap-2 overflow-x-auto')
+    expect(CARD).toContain("scrollIntoView({ block: 'nearest', inline: 'center' })")
+    expect(CARD).toContain('${btnSmall} w-full sm:w-auto')
+  })
+
+  it('الحساب الجديد وقوالب الأدوار مطويّين تحت', () => {
+    expect(PAGE).toContain('<details id="new-staff"')
+    expect(PAGE).toContain('<details id="role-templates"')
+    expect(PAGE).toContain('<RoleMatrix')
+  })
+})

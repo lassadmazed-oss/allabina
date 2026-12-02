@@ -70,6 +70,8 @@ export default async function UsersPage({
     save: ta.save,
     details: ta.details,
     generalNoCustom: ta.generalNoCustom,
+    change: ta.change,
+    fold: ta.fold,
     remove: t.team.close,
     removeHint: t.team.closeHint,
     suspend: t.users.suspend,
@@ -161,7 +163,13 @@ export default async function UsersPage({
         })}
       </div>
 
-      <Card title={t.users.newTitle} className="mt-5">
+      {/* التليفون (02/12/2026): الحساب الجديد وقوالب الأدوار مطويّين تحت — الصفحة تبدا بالفريق */}
+      <details id="new-staff" className="card group mt-5 rounded-xl border border-line bg-surface p-4 sm:p-5">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+          <span className="display text-base font-bold text-brand">{t.users.newTitle}</span>
+          <span aria-hidden className="text-lg text-muted transition group-open:rotate-180">⌄</span>
+        </summary>
+        <div className="mt-4">
         <form action={createStaffAction} className="grid gap-3">
           <input type="hidden" name="locale" value={locale} />
           <div className="grid gap-3 sm:grid-cols-3">
@@ -192,10 +200,17 @@ export default async function UsersPage({
             </button>
           </div>
         </form>
-      </Card>
+        </div>
+      </details>
 
       {/* المصفوفة تُعدَّل هنا. المقفول (المدير العامّ، إدارة الحسابات) يُعرض ولا يُرسَل. */}
-      <Card title={t.users.matrixTitle} hint={t.users.matrixHint} className="mt-5">
+      <details id="role-templates" className="card group mt-3 rounded-xl border border-line bg-surface p-4 sm:p-5">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+          <span className="display text-base font-bold text-brand">{t.users.matrixTitle}</span>
+          <span aria-hidden className="text-lg text-muted transition group-open:rotate-180">⌄</span>
+        </summary>
+        <p className="mt-1 text-xs leading-6 text-muted">{t.users.matrixHint}</p>
+        <div className="mt-4">
         <form action={setRolePermissionsAction}>
           <input type="hidden" name="locale" value={locale} />
           <div className="table-wrap">
@@ -230,7 +245,8 @@ export default async function UsersPage({
             </button>
           </div>
         </form>
-      </Card>
+        </div>
+      </details>
     </>
   )
 }

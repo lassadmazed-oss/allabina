@@ -1498,6 +1498,8 @@ export const fr: Dict = {
     details: 'Action par action',
     selfHint: 'C’est vous : vous ne changez pas vos propres droits.',
     generalNoCustom: 'Le directeur général a tout : pas de sur mesure. Changez son rôle si besoin.',
+    change: 'Modifier',
+    fold: 'Fermer',
     sections: {
       publications: 'Publications et montage',
       sites: 'Chantiers',

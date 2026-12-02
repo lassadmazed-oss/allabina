@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { btnDanger, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
 import { closeAdminAction } from '@/lib/actions/team'
 import { saveTeamMemberAction, setUserStatusAction } from '@/lib/actions/users'
@@ -17,6 +17,8 @@ export type TeamAccessLabels = {
   save: string
   details: string
   generalNoCustom: string
+  change: string
+  fold: string
   remove: string
   removeHint: string
   suspend: string
@@ -24,7 +26,7 @@ export type TeamAccessLabels = {
 }
 
 const chip = (on: boolean) =>
-  `inline-flex min-h-9 cursor-pointer items-center rounded-full border px-3.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+  `inline-flex min-h-9 shrink-0 snap-start cursor-pointer items-center rounded-full border px-3.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
     on ? 'border-brand bg-brand text-white' : 'border-line-strong bg-surface text-ink hover:bg-brand-soft'
   }`
 
@@ -72,11 +74,34 @@ export default function TeamAccess({
         .map((x) => (x.state === 'partial' ? `${x.s.label} (${labels.partial})` : x.s.label))
     : []
 
+  // التليفون (02/12/2026، «حسّن في الانترفاس بتاع البورتابل»): البطاقة مطويّة على سطر — الدور توّا و«بدّل»؛
+  // كي تتحلّ، الدور المختار يجي قدّام العين في سطر الأزرار اللي يتسحب على الجنب. في الشاشة الكبيرة ديما محلولة.
+  const [open, setOpen] = useState(false)
+  const chips = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (open) chips.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
+  }, [open])
+  const current = roles.find((r) => r.code === initialChoice)?.name ?? labels.custom
+
   const toggle = (key: string) =>
     setStates((prev) => ({ ...prev, [key]: prev[key] === 'full' ? 'none' : 'full' }))
 
   return (
-    <form action={saveTeamMemberAction} className="grid gap-3">
+    <>
+    <div className="flex items-center justify-between gap-3 sm:hidden">
+      <span className="min-w-0 truncate rounded-full bg-brand-soft px-3 py-1 text-sm font-semibold text-brand">{current}</span>
+      <button
+        id={`m-${userId}-open`}
+        type="button"
+        aria-expanded={open}
+        aria-controls={`m-${userId}-form`}
+        onClick={() => setOpen((v) => !v)}
+        className={`${btnGhost} ${btnSmall} shrink-0`}
+      >
+        {open ? labels.fold : labels.change}
+      </button>
+    </div>
+    <form id={`m-${userId}-form`} action={saveTeamMemberAction} className={`${open ? 'mt-3 grid' : 'hidden'} gap-3 sm:mt-0 sm:grid`}>
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="user_id" value={userId} />
       <input type="hidden" name="choice" value={choice} />
@@ -90,7 +115,7 @@ export default function TeamAccess({
           ) : null,
         )}
 
-      <div className="flex flex-wrap gap-2">
+      <div ref={chips} className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
         {roles.map((r) => (
           <button key={r.code} type="button" aria-pressed={choice === r.code} onClick={() => setChoice(r.code)} className={chip(choice === r.code)}>
             {r.name}
@@ -117,7 +142,7 @@ export default function TeamAccess({
               const state = states[s.key]
               return (
                 <li key={s.key}>
-                  <label className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-1.5 text-sm text-ink hover:bg-canvas">
+                  <label className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-1.5 text-sm text-ink hover:bg-canvas">
                     <input
                       type="checkbox"
                       checked={state === 'full'}
@@ -142,7 +167,7 @@ export default function TeamAccess({
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <button id={`m-${userId}-save`} type="submit" disabled={!dirty} className={`${btnPrimary} ${btnSmall}`}>
+        <button id={`m-${userId}-save`} type="submit" disabled={!dirty} className={`${btnPrimary} ${btnSmall} w-full sm:w-auto`}>
           {labels.save}
         </button>
         {leave === 'close' ? (
@@ -159,5 +184,6 @@ export default function TeamAccess({
         </a>
       </div>
     </form>
+    </>
   )
 }
