@@ -289,7 +289,7 @@ export default async function SitePage({
       <section className="rounded-xl border border-line bg-surface p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-muted">{dayLabel(today, locale)}</p>
+            <p className="v2-eyebrow text-xs font-semibold text-muted">{dayLabel(today, locale)}</p>
             <p className="mt-1 flex flex-wrap items-center gap-2">
               <span className="display text-lg font-bold text-brand">{t.chantier.todayReport}</span>
               <ReportStatusPill status={todayReport?.status ?? null} t={t} />

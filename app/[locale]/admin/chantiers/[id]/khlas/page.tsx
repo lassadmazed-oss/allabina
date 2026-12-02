@@ -100,7 +100,7 @@ export default async function SitePayPage({ params, searchParams }: { params: Pr
       </nav>
 
       <section id="pay-week" className="mb-4 rounded-xl border border-line bg-surface p-4">
-        <p className="text-xs font-semibold text-muted">
+        <p className="v2-eyebrow text-xs font-semibold text-muted">
           {p.week}: {formatDate(weekStartOf(saturday))} ← {formatDate(saturday)}
         </p>
         <p className="mt-1 text-sm text-ink">{p.totalDue}</p>

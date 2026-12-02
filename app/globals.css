@@ -1825,3 +1825,139 @@ ol.steps > li > .num {
   border-color: var(--color-brand);
   background: #faf9f3;
 }
+
+/* ── التصوّر الثاني، المرحلة الرابعة (صاحب المشروع، 02/12/2026): شاشات الحضيرة، الخلاص، العهدة وكشف الحساب ──
+   كيما «شيف الحضيرة» و«المالية» في النموذج V2: عنوان بلا خطّ تحتو، لوحات دافية، علامات مربّعة، تبويبات بزوايا،
+   جداول برأس مريمي، والأرقام في مربّعات رملية. الشكل وحدو — نفس الكلام، الأرقام والروابط.
+   الكلاس .v2-site يجي من app/[locale]/admin/{chantiers,kashf,projets/[id]/ahda}/layout.tsx */
+
+/* العنوان: كيما .sheet-head — بلا خطّ تحتو، ونفَس أوسع قبل المحتوى */
+.v2-site .page-head {
+  border-bottom: 0;
+  padding-bottom: 0;
+  margin-bottom: 1.4rem;
+}
+
+/* اللوحات (Card): حشوة النموذج، والعنوان أثقل وأكبر شويّة */
+.v2-site .card {
+  padding: clamp(0.9rem, 2.3vw, 1.42rem);
+}
+.v2-site .card > div:first-child > h2 {
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+}
+
+/* سطر صغير فوق العنوان (اليوم، الأسبوع): أخضر بخطّ قصير قبلو، كيما .eyebrow */
+.v2-site .v2-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.83rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--color-ok);
+}
+.v2-site .v2-eyebrow::before {
+  content: '';
+  width: 17px;
+  height: 2px;
+  flex: none;
+  background: #c89047;
+}
+
+/* العلامات (Pill): مربّعة شويّة، أثقل، كيما .badge */
+.v2-site .pill {
+  border-radius: 6px;
+  padding: 0.17rem 0.54rem;
+  font-size: 0.79rem;
+  font-weight: 750;
+}
+
+/* الملاحظات (Banner): كيما .callout — زوايا 12px ونفَس أوسع */
+.v2-site .callout {
+  border-radius: 12px;
+  padding: 0.87rem 1rem;
+  line-height: 1.55;
+}
+.v2-site .callout-info {
+  border-color: #ccdeda;
+  color: var(--color-ink);
+}
+.v2-site .callout-warn {
+  border-color: #ead5ae;
+  background: #fbf0dc;
+}
+.v2-site .callout-ok {
+  border-color: #cedcc9;
+}
+
+/* التبويبات (أقسام الحضيرة، أسابيع الخلاص): كيما .tab — زوايا 8px، خطّ أثقل، المفتوح مريمي */
+.v2-site nav > a.rounded-full {
+  border-radius: 8px;
+  padding: 0.42rem 0.72rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+.v2-site nav > a.rounded-full:not(.bg-gold-soft) {
+  border-color: var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+.v2-site nav > a.rounded-full:not(.bg-gold-soft):hover,
+.v2-site nav > a.rounded-full[aria-current='page'] {
+  border-color: #a9bbae;
+  background: var(--color-ok-soft);
+  color: var(--color-ink);
+}
+/* خطوات التقرير: نفس الزوايا، والخطوة الحاضرة تقعد داكنة */
+.v2-site ol > li > a.rounded-full {
+  border-radius: 10px;
+  font-weight: 700;
+}
+.v2-site ol > li > a.rounded-full:not([aria-current]) {
+  border-color: var(--color-line);
+  color: var(--color-ink);
+}
+
+/* الجداول (مصاريف التقرير): رأس مريمي، الأسطر بخطّ خفيف، آخر سطر بلا خطّ */
+.v2-site table thead {
+  background: #edf2eb;
+}
+.v2-site table .ui-th {
+  border-bottom-color: #e0e2da;
+  padding-block: 0.59rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.v2-site table .ui-td {
+  border-bottom-color: #e0e2da;
+}
+.v2-site table tbody tr:last-child > td {
+  border-bottom: 0;
+}
+
+/* الأرقام المصفوفة (الأيّام، المستحقّ، التسبقات، العهدة): كلّ رقم في مربّع رملي، والرقم ثقيل */
+@media screen {
+  .v2-site dl.grid > div {
+    border-radius: var(--radius-lg);
+    background: #faf9f3;
+    padding: 0.55rem 0.75rem;
+  }
+  .v2-site dl.grid dd {
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* الخلاص: كلّ خدّام لوحة بزوايا 13px، و«يتخلّص» في مربّع رملي */
+.v2-site #pay-list > li {
+  border-radius: 13px;
+  background: var(--color-surface);
+  padding: 0.95rem;
+}
+.v2-site #pay-list > li .bg-canvas {
+  background: var(--color-gold-soft);
+}
