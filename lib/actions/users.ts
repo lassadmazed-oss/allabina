@@ -6,7 +6,8 @@ import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
 import { isEmailAddress, isUuid, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
-import { EDITABLE_ROLES, ROLE_MATRIX, STAFF_ROLES, normalizeGrant, overridesFor } from '@/lib/rbac'
+import { EDITABLE_ROLES, ROLE_MATRIX, STAFF_ROLES, effectivePermissions, normalizeGrant, overridesFor } from '@/lib/rbac'
+import { isTeamSection, pickedFromSections } from '@/lib/rights'
 import { sb } from '@/lib/supabase'
 import { notifyUser } from '@/lib/notify-user'
 
@@ -278,4 +279,72 @@ export async function resetRolePermissionsAction(form: FormData): Promise<void> 
 
   revalidatePath(`/${locale}/admin`, 'layout')
   redirect(withFlash(page, 'ok', 'permissions_reset'))
+}
+
+// ───────────────────────────────────────────────── صفحة الفريق على طريقة مزاد (02/12/2026)
+
+/**
+ * «سجّل» في بطاقة العضو — صاحب المشروع، 02/12/2026 (صفحة الفريق متاع مزاد): «دونك كيف نتعامل معها كيف من هكاك».
+ * - دور بنقرة (choice = رمز دور): يولّي دورو هذا وحدو، وما زِيد له وما نُزع منه يتمحى — يرجع كيما الدور بالضبط.
+ * - «على القياس» (choice = custom): أدوارو تقعد، والأقسام المعلَّمة تتكتب فرقاً على أدوارو (نفس بطاقة الصلاحيات):
+ *   قسم معلَّم ← عملياتو الكلّ، «جزئي» ما تمسّش ← كيما هو، موش معلَّم ← حتّى وحدة.
+ * ما حدّ يبدّل روحو؛ المدير العامّ ما يتعملّوش «على القياس» (صلاحياتو كاملة)، أما ينجم يتبدّل دورو.
+ */
+export async function saveTeamMemberAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'users.manage')
+  const list = `/${locale}/admin/utilisateurs`
+  const userId = str(form, 'user_id')
+  if (!isUuid(userId)) redirect(withFlash(list, 'err', 'not_found'))
+  const page = `${list}#m-${userId}`
+  if (userId === actor.userId) redirect(withFlash(page, 'err', 'self_change'))
+
+  const { data: target } = await sb().from('users').select('id, kind').eq('id', userId).maybeSingle()
+  if (!target || target.kind !== 'staff') redirect(withFlash(list, 'err', 'not_found'))
+
+  const choice = str(form, 'choice')
+  const { roles: rolesBefore, permissions: fromRoles } = await rolePermissionsOf(userId)
+  const before = await overridesOf(userId)
+  let changed = false
+
+  if ((STAFF_ROLES as readonly string[]).includes(choice)) {
+    const staffBefore = rolesBefore.filter((r) => (STAFF_ROLES as readonly string[]).includes(r)).sort()
+    if (staffBefore.join('|') !== choice) {
+      const ids = await roleIds([choice])
+      if (ids.length !== 1) redirect(withFlash(page, 'err', 'role_required'))
+      // الإدراج قبل الحذف: لو فشل الإدراج يقعد الدور القديم، ولا يبقى الحساب بلا دور
+      const { error: upsertError } = await sb()
+        .from('user_roles')
+        .upsert([{ user_id: userId, role_id: ids[0], granted_by: actor.userId }], { onConflict: 'user_id,role_id', ignoreDuplicates: true })
+      if (upsertError) redirect(withFlash(page, 'err', 'generic'))
+      // دور المزوّد متاع شركتو يقعد (الحساب الواحد): أدوار الفريق برك تتبدّل
+      const staffIds = await roleIds([...STAFF_ROLES])
+      const { error: deleteError } = await sb().from('user_roles').delete().eq('user_id', userId).in('role_id', staffIds).neq('role_id', ids[0])
+      if (deleteError) redirect(withFlash(page, 'err', 'generic'))
+      await audit(actor, 'user.roles', 'user', userId, { before: { roles: staffBefore }, after: { roles: [choice] } })
+      changed = true
+    }
+    if (before.grants.length > 0 || before.revokes.length > 0) {
+      if (!(await writeOverrides(actor, userId, { grants: [], revokes: [] }, 'user.permissions_reset'))) redirect(withFlash(page, 'err', 'generic'))
+      changed = true
+    }
+  } else if (choice === 'custom') {
+    if (rolesBefore.includes('super_admin')) redirect(withFlash(page, 'err', 'rights_locked'))
+    const full = form.getAll('full').map(String).filter(isTeamSection)
+    const keep = form.getAll('keep').map(String).filter(isTeamSection)
+    const held = effectivePermissions(fromRoles, [
+      ...before.grants.map((permission_code) => ({ permission_code, granted: true })),
+      ...before.revokes.map((permission_code) => ({ permission_code, granted: false })),
+    ])
+    const { grants, revokes } = overridesFor(fromRoles, pickedFromSections(held, full, keep))
+    const next = { grants: [...grants].sort(), revokes: [...revokes].sort() }
+    changed = before.grants.join('|') !== next.grants.join('|') || before.revokes.join('|') !== next.revokes.join('|')
+    if (!(await writeOverrides(actor, userId, next, 'user.permissions'))) redirect(withFlash(page, 'err', 'generic'))
+  } else {
+    redirect(withFlash(page, 'err', 'generic'))
+  }
+
+  if (changed) await notifyUser(userId, 'account_rights_changed', {}, '/admin')
+  revalidatePath(`/${locale}/admin`, 'layout')
+  redirect(withFlash(page, 'ok', 'rights_saved'))
 }

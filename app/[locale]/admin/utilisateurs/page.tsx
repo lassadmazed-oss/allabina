@@ -1,20 +1,14 @@
-import Link from 'next/link'
+import TeamAccess from '@/components/TeamAccess'
 import TeamOpen, { type FoundAccount } from '@/components/TeamOpen'
 import RoleMatrix from '@/components/RoleMatrix'
-import { Card, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, thCls } from '@/components/ui'
-import {
-  createStaffAction,
-  resetRolePermissionsAction,
-  setRolePermissionsAction,
-  setUserRolesAction,
-  setUserStatusAction,
-} from '@/lib/actions/users'
-import { closeAdminAction } from '@/lib/actions/team'
+import { Card, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, thCls } from '@/components/ui'
+import { createStaffAction, resetRolePermissionsAction, setRolePermissionsAction } from '@/lib/actions/users'
 import { requireStaff } from '@/lib/auth'
 import { displayPhone, normalizePhone } from '@/lib/citizens'
 import { ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { LOCKED_PERMISSIONS, RETIRED_PERMISSIONS, isEditableRole } from '@/lib/rbac'
+import { LOCKED_PERMISSIONS, RETIRED_PERMISSIONS, effectivePermissions, isEditableRole } from '@/lib/rbac'
+import { TEAM_SECTIONS, presetOf } from '@/lib/rights'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -53,16 +47,34 @@ export default async function UsersPage({
       .select('id, full_name, email, status, user_roles!user_roles_user_id_fkey(role_id), citizens!citizens_user_id_fkey(id, phone)')
       .eq('kind', 'staff')
       .order('created_at'),
-    sb().from('user_permissions').select('user_id'),
+    sb().from('user_permissions').select('user_id, permission_code, granted'),
   ])
-  // من زِيد له شيء على دوره أو نُزع منه: يُعلَّم في القائمة
-  const adjusted = new Set(((overrideData ?? []) as { user_id: string }[]).map((o) => o.user_id))
+  // من زِيد له شيء على دوره أو نُزع منه: يُعلَّم في القائمة، وبطاقتو تتحلّ على «على القياس»
+  const overrides = (overrideData ?? []) as { user_id: string; permission_code: string; granted: boolean }[]
+  const adjusted = new Set(overrides.map((o) => o.user_id))
   const roles = (roleData ?? []) as unknown as Role[]
   const staffRoles = roles.filter((r) => r.kind === 'staff')
   const permissions = (permData ?? []) as Permission[]
   const users = (userData ?? []) as unknown as StaffUser[]
   const label = (p: Permission) => (locale === 'fr' ? p.label_fr : p.label_ar)
   const fileOf = (u: StaffUser) => (Array.isArray(u.citizens) ? (u.citizens[0] ?? null) : u.citizens)
+  const ta = t.teamAccess
+  const roleOptions = staffRoles.map((r) => ({ code: r.code, name: nameOf(locale, r), codes: r.role_permissions.map((x) => x.permission_code) }))
+  const sectionOptions = TEAM_SECTIONS.map((s) => ({ key: s.key, label: ta.sections[s.key], codes: [...s.codes] as string[] }))
+  const accessLabels = {
+    custom: ta.custom,
+    customHint: ta.customHint,
+    partial: ta.partial,
+    nothing: ta.nothing,
+    gives: ta.gives,
+    save: ta.save,
+    details: ta.details,
+    generalNoCustom: ta.generalNoCustom,
+    remove: t.team.close,
+    removeHint: t.team.closeHint,
+    suspend: t.users.suspend,
+    reactivate: t.users.reactivate,
+  }
 
   // «زيد عضو للفريق»: الحساب العادي بنومرو التليفون (أيّ كتيبة: +216، فراغات)
   const typed = (sp.tel ?? '').slice(0, 30)
@@ -95,98 +107,59 @@ export default async function UsersPage({
       {/* «يعمل كونت نتاعو عادي … وأنا نلوّج على النمرو هذاك … وقت نحبّ نفتحو، وقت نحبّ نحّي» (24/11/2026) */}
       <TeamOpen locale={locale} t={t} typed={typed} tel={tel} found={found} roles={staffRoles} />
 
-      <Card>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th className="ui-th">{t.users.fullName}</th>
-                <th className="ui-th">{t.users.roles}</th>
-                <th className="ui-th">{t.common.status}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.map((u) => {
-                const mine = new Set(u.user_roles.map((r) => r.role_id))
-                const self = u.id === session.userId
-                return (
-                  <tr key={u.id}>
-                    <td className="ui-td">
-                      <span className="font-semibold">{u.full_name}</span>
-                      {self && <span className="ms-2 text-xs text-gold">({t.users.you})</span>}
-                      {u.email && <span className="block text-xs text-muted">{ltr(u.email)}</span>}
-                      {fileOf(u) && <span className="num block text-xs text-muted">{ltr(displayPhone(fileOf(u)?.phone ?? ''))}</span>}
-                      {/* الصلاحية للشخص (24/11/2026): بطاقته تُفتح من هنا */}
-                      <span className="mt-2 flex flex-wrap items-center gap-2">
-                        <Link id={`rights-${u.id}`} href={`/${locale}/admin/utilisateurs/${u.id}`} className={`${btnGhost} ${btnSmall}`}>
-                          {t.rights.open}
-                        </Link>
-                        {adjusted.has(u.id) && <Pill tone="gold">{t.rights.changed}</Pill>}
-                      </span>
-                    </td>
-                    <td className="ui-td">
-                      {self ? (
-                        <span className="flex flex-wrap gap-1.5">
-                          {staffRoles
-                            .filter((r) => mine.has(r.id))
-                            .map((r) => (
-                              <Pill key={r.id} tone="blue">
-                                {nameOf(locale, r)}
-                              </Pill>
-                            ))}
-                        </span>
-                      ) : (
-                        <form action={setUserRolesAction} className="grid gap-2">
-                          <input type="hidden" name="locale" value={locale} />
-                          <input type="hidden" name="user_id" value={u.id} />
-                          <div className="flex flex-wrap gap-x-4 gap-y-1">
-                            {staffRoles.map((r) => (
-                              <label key={r.id} className="flex items-center gap-1.5 text-xs">
-                                <input type="checkbox" name="roles" value={r.code} defaultChecked={mine.has(r.id)} className="size-3.5 accent-[#12313c]" />
-                                {nameOf(locale, r)}
-                              </label>
-                            ))}
-                          </div>
-                          <div>
-                            <button type="submit" className={`${btnGhost} ${btnSmall}`}>
-                              {t.users.updateRoles}
-                            </button>
-                          </div>
-                        </form>
-                      )}
-                    </td>
-                    <td className="ui-td">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Pill tone={u.status === 'active' ? 'green' : 'red'}>{u.status === 'active' ? t.common.active : t.suppliers.status.suspended}</Pill>
-                        {!self && (
-                          <form action={setUserStatusAction}>
-                            <input type="hidden" name="locale" value={locale} />
-                            <input type="hidden" name="user_id" value={u.id} />
-                            <input type="hidden" name="to" value={u.status === 'active' ? 'suspended' : 'active'} />
-                            <button type="submit" className={`${u.status === 'active' ? btnDanger : btnGhost} ${btnSmall}`}>
-                              {u.status === 'active' ? t.users.suspend : t.users.reactivate}
-                            </button>
-                          </form>
-                        )}
-                        {/* جاء من حساب عادي: «وقت نحبّ نحّي» — يرجع حساب عادي، وملفّو يرجعلو */}
-                        {!self && fileOf(u) && (
-                          <form action={closeAdminAction}>
-                            <input type="hidden" name="locale" value={locale} />
-                            <input type="hidden" name="user_id" value={u.id} />
-                            <button id={`team-close-${u.id}`} type="submit" className={`${btnGhost} ${btnSmall}`} title={t.team.closeHint}>
-                              {t.team.close}
-                            </button>
-                          </form>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+      {/* صفحة الفريق على طريقة مزاد (02/12/2026): بطاقة لكلّ عضو — دور بنقرة ولّا «على القياس» قسم بقسم */}
+      <p className="mb-3 text-sm leading-6 text-muted">{ta.lede}</p>
+      <div id="team-members" className="grid gap-3">
+        {users.map((u) => {
+          const mine = new Set(u.user_roles.map((r) => r.role_id))
+          const myRoles = staffRoles.filter((r) => mine.has(r.id))
+          const self = u.id === session.userId
+          const general = myRoles.some((r) => r.code === 'super_admin')
+          const fromRoles = myRoles.flatMap((r) => r.role_permissions.map((x) => x.permission_code))
+          const held = [...effectivePermissions(fromRoles, overrides.filter((o) => o.user_id === u.id))]
+          const phone = fileOf(u)?.phone
+          return (
+            <div key={u.id} id={`m-${u.id}`} className="scroll-mt-24">
+              <Card>
+                <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <h2 className="text-base font-bold text-ink">{u.full_name}</h2>
+                  {phone && <span className="num text-sm text-muted">{ltr(displayPhone(phone))}</span>}
+                  {u.email && <span className="text-xs text-muted">{ltr(u.email)}</span>}
+                  {self && <Pill tone="gold">{t.users.you}</Pill>}
+                  {u.status !== 'active' && <Pill tone="red">{t.suppliers.status.suspended}</Pill>}
+                  {adjusted.has(u.id) && <Pill tone="gold">{t.rights.changed}</Pill>}
+                </div>
+                {self ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {myRoles.map((r) => (
+                      <Pill key={r.id} tone="blue">
+                        {nameOf(locale, r)}
+                      </Pill>
+                    ))}
+                    <span className="text-xs text-muted">{ta.selfHint}</span>
+                  </div>
+                ) : (
+                  <TeamAccess
+                    locale={locale}
+                    userId={u.id}
+                    initialChoice={presetOf(
+                      myRoles.map((r) => r.code),
+                      adjusted.has(u.id),
+                    )}
+                    held={held}
+                    roles={roleOptions}
+                    sections={sectionOptions}
+                    general={general}
+                    leave={u.status !== 'active' ? 'reactivate' : fileOf(u) ? 'close' : 'suspend'}
+                    detailsHref={`/${locale}/admin/utilisateurs/${u.id}`}
+                    labels={accessLabels}
+                  />
+                )}
+              </Card>
+            </div>
+          )
+        })}
+      </div>
 
       <Card title={t.users.newTitle} className="mt-5">
         <form action={createStaffAction} className="grid gap-3">

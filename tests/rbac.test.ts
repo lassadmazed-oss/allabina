@@ -179,6 +179,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       // بطاقة صلاحيات الشخص (24/11/2026)
       setUserPermissionsAction: "requireStaff(locale, 'users.manage')",
       resetUserPermissionsAction: "requireStaff(locale, 'users.manage')",
+      saveTeamMemberAction: "requireStaff(locale, 'users.manage')",
       saveProjectAction: "requireStaff(locale, 'projects.file')",
       setProjectStatusAction: "requireStaff(locale, 'projects.status')",
       // الأقساط (بطاقة المشروع، 24/11/2026): الباب للموظّف الذي يرى المشاريع، ثمّ في السطر الذي بعده

@@ -1486,6 +1486,32 @@ export const fr: Dict = {
     groups: { sites: 'Chantier', money: 'Argent', purchases: 'Achats', projects: 'Projets', study: 'Devis, prix et simulateur', clients: 'Clients', catalogue: 'Catalogue et prix des matériaux', partners: 'Fournisseurs et partenaires', access: 'Administration' },
   },
 
+  // Page équipe façon Mazed (02/12/2026) : un rôle en un clic, ou « Sur mesure » section par section
+  teamAccess: {
+    lede: 'Pour chaque membre : choisissez son rôle en un clic (il donne ses sections), ou « Sur mesure » et cochez les sections une par une. « Action par action » ouvre sa fiche de droits détaillée.',
+    custom: 'Sur mesure',
+    customHint: 'Cochez les sections une par une. Une section cochée = toutes ses actions.',
+    partial: 'partiel',
+    nothing: 'aucune section',
+    gives: 'Donne :',
+    save: 'Enregistrer',
+    details: 'Action par action',
+    selfHint: 'C’est vous : vous ne changez pas vos propres droits.',
+    generalNoCustom: 'Le directeur général a tout : pas de sur mesure. Changez son rôle si besoin.',
+    sections: {
+      publications: 'Publications et montage',
+      sites: 'Chantiers',
+      projects: 'Projets',
+      study: 'Devis, prix et simulateur',
+      money: 'Budget et argent',
+      purchases: 'Achats',
+      clients: 'Clients et demandes',
+      partners: 'Fournisseurs et partenaires',
+      catalogue: 'Catalogue et prix des matériaux',
+      journal: 'Journal d’audit',
+    },
+  },
+
   // L’équipe à partir d’un compte normal : il crée son compte comme tout client, le responsable le retrouve par téléphone et lui ouvre ou ferme l’administration (24/11/2026)
   team: {
     addTitle: 'Ajouter un membre à l’équipe',
@@ -1499,7 +1525,7 @@ export const fr: Dict = {
     roleLabel: 'Son rôle dans l’équipe',
     roleChoose: 'Choisir le rôle',
     open: 'Ouvrir l’administration',
-    alreadyTeam: 'Ce compte a déjà l’administration : il est dans le tableau ci-dessous.',
+    alreadyTeam: 'Ce compte a déjà l’administration : il est dans l’équipe ci-dessous.',
     accountSuspended: 'Ce compte est suspendu.',
     close: 'Fermer l’administration',
     closeHint: 'Il redevient un compte normal, avec son dossier client.',

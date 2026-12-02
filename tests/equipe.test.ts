@@ -88,8 +88,10 @@ describe('الشاشة', () => {
   })
 
   it('«سكّرلو الإدارة» للّي جاو من حساب عادي، موش لحسابو هو', () => {
-    expect(PAGE).toContain('{!self && fileOf(u) && (')
-    expect(PAGE).toContain('<form action={closeAdminAction}>')
+    // صفحة الفريق على طريقة مزاد (02/12/2026): الزرّ في بطاقة العضو، وبطاقتك إنت بلا أزرار
+    expect(PAGE).toContain("leave={u.status !== 'active' ? 'reactivate' : fileOf(u) ? 'close' : 'suspend'}")
+    expect(PAGE).toContain('{self ? (')
+    expect(read('components/TeamAccess.tsx')).toContain('formAction={closeAdminAction}')
   })
 
   it('استرجاع كلمة السرّ بالتليفون يرجّع عضو الفريق للإدارة', () => {

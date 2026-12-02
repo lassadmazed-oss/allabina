@@ -52,7 +52,7 @@ describe('القاعدة', () => {
 describe('من العمليات', () => {
   it('الحقوق وفضاء الإدارة: للشخص (والتبديل لروحو ممنوع من قبل)', () => {
     const users = read('lib/actions/users.ts')
-    expect(users.match(/await notifyUser\(userId, 'account_rights_changed', \{\}, '\/admin'\)/g)).toHaveLength(3)
+    expect(users.match(/await notifyUser\(userId, 'account_rights_changed', \{\}, '\/admin'\)/g)).toHaveLength(4)
     const team = read('lib/actions/team.ts')
     expect(team).toContain("await notifyUser(userId, 'admin_opened', {}, '/admin')")
     expect(team).toContain("await notifyUser(userId, 'admin_closed', {}, null)")

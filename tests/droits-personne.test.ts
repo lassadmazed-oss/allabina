@@ -158,7 +158,8 @@ describe('البطاقة: كلّ عملية وقدّامها علامتها', ()
   })
 
   it('القائمة تفتح بطاقة كلّ شخص، وجدول الأدوار يقول إنّه يبدّل الدور كلّه', () => {
-    expect(LIST).toContain('<Link id={`rights-${u.id}`} href={`/${locale}/admin/utilisateurs/${u.id}`}')
+    // صفحة الفريق على طريقة مزاد (02/12/2026): «كلّ عملية وحدها» في بطاقة كلّ عضو تفتح بطاقة صلاحياتو
+    expect(LIST).toContain("detailsHref={`/${locale}/admin/utilisateurs/${u.id}`}")
     expect(LIST).toContain("p.module !== 'supplier' && !RETIRED_PERMISSIONS.includes(p.code)")
     expect(ar.users.matrixHint).toContain('هذا الجدول يبدّل الدور كلّه')
     expect(ar.users.matrixHint).toContain('لشخصٍ واحد افتح «صلاحياته»')
