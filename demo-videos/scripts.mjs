@@ -20,7 +20,8 @@ function supplier({ noun, kicker, image }) {
       { type: 'phone', dur: 5.4, shot: 'catalogue', caption: ['يشوف شنوّة تبيع', 'صورك، منتوجاتك وأسوامك'], from: 'first', by: 900, highlight: 'first', highlightAt: 1.0 },
       { type: 'phone', dur: 4.6, shot: 'article', caption: ['يعجبو منتوج؟', 'يزيدو لمشروعو بضغطة'], from: 0, by: 300, highlight: 'choose', highlightAt: 2.2, tap: 'choose', tapAt: 3.3 },
       { type: 'phone', dur: 5.0, shot: 'board', caption: ['وفي «مشروعي»', 'الكلفة تتحسب وحدها'], from: 0, to: 'company', highlight: 'company', highlightAt: 2.8 },
-      { type: 'phone', dur: 4.8, shot: 'lead-form', caption: ['يحبّ يحكي معاك؟', 'يكلّمك طول، ولا يخلّيلك نومرو'], from: 'contact', highlight: 'contact', highlightAt: 1.4, markTop: 70 },
+      // كيما الموقع (02/12/2026): الفورمولار «اطلب ديفي من اللَّبنة» — «فريق اللَّبنة يتّصل بك ويحضّرلك الديفي»
+      { type: 'phone', dur: 4.8, shot: 'lead-form', caption: ['يطلب ديفي من اللَّبنة', 'والفريق يتّصل بيه ويحضّرهولو'], from: 'contact', highlight: 'contact', highlightAt: 1.4, markTop: 70 },
       { type: 'phone', dur: 4.8, shot: 'portal-leads', caption: ['والطلب يوصلك في فضاءك', 'وتتّفقو بيناتكم'], from: 0, to: 'lead', highlight: 'lead', highlightAt: 1.6 },
       { type: 'benefits', dur: 7.0 },
       { type: 'outro', dur: 4.6 },
@@ -81,7 +82,7 @@ export const SCRIPTS = {
     music: { file: 'Blueprint_for_Progress.mp3', from: 0 },
     scenes: [
       { type: 'hook', dur: 3.6, image: 'citoyen-famille', kicker: 'تحبّ تبني دارك؟', title: 'اعرف كلفتها، واختار على كيفك' },
-      { type: 'phone', dur: 4.4, shot: 'kinds', caption: ['ادخل لـ«الكلفة»', 'واختار: دار، سور، ولا محلّ'], from: 0, to: 'kinds', highlight: 'house', highlightAt: 2.0, tap: 'house', tapAt: 3.0 },
+      { type: 'phone', dur: 4.4, shot: 'kinds', caption: ['ادخل لـ«مشروعك»', 'واختار: دار، سور، ولا محلّ'], from: 0, to: 'kinds', highlight: 'house', highlightAt: 2.0, tap: 'house', tapAt: 3.0 },
       { type: 'phone', dur: 4.4, shot: 'form', caption: ['اكتب المساحة والطوابق', 'وطريقة البناء'], from: 0, to: 'form', highlight: 'area', highlightAt: 2.2 },
       { type: 'phone', dur: 4.8, shot: 'result', caption: ['والنتيجة تجيك طول', 'الأشغال الكبرى ونصف الجاهز'], from: 'steps', by: 100, highlight: 'range', highlightAt: 1.4 },
       { type: 'phone', dur: 4.6, shot: 'models', caption: ['شوف النماذج', 'مخطّطات وتصاميم لديار تونسية'], from: 0, by: 1100 },
