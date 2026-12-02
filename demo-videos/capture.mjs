@@ -32,7 +32,8 @@ mkdirSync(out, { recursive: true })
 
 const partner = must(await db.from('suppliers').select('id, ref').eq('company_name', s.company).single(), 'partner')
 const slug = partner.ref.toLowerCase()
-const articles = must(await db.from('partner_articles').select('id, ref, name').eq('supplier_id', partner.id).eq('status', 'published').order('created_at'), 'articles')
+// الأحدث أوّلاً، كيما الكاتالوج («ما تجيش من القدام»، 29/11/2026): القطعة الأولى هي اللي تظهر فوق
+const articles = must(await db.from('partner_articles').select('id, ref, name').eq('supplier_id', partner.id).eq('status', 'published').order('created_at', { ascending: false }), 'articles')
 
 // لوحة المواطن التجريبي: دار 120 م²، بلا اختيارات ولا معماري — كلّ فيديو يبدأ من نفس الحالة
 const citizen = must(await db.from('citizens').select('id').eq('phone', '29000001').single(), 'citizen')
@@ -127,7 +128,8 @@ const isInterior = s.trade === 'architecteinterieur'
 if (s.category) {
   // ─── 2. الكاتالوج: الصنف يفتح على شركاته
   await page.goto(`${BASE}/ar/choix?categorie=${s.category}`)
-  await shoot('category', { marks: [['company', 'main a', s.company]] })
+  // شريط الشركات ما يظهرش كي تكون شركة وحدة في الصنف (02/12/2026): البطاقة اللي فيها اسمها
+  await shoot('category', { marks: [['company', 'main a, main li, main article', s.company]] })
   // ─── 3. كاتالوج الشركة
   await page.goto(`${BASE}/ar/choix?categorie=${s.category}&partenaire=${slug}`)
   await shoot('catalogue', { marks: [['first', 'main li', articles[0].name]] })
@@ -183,7 +185,8 @@ if (!isArchitect) {
 try {
   await login(isArchitect ? 'مكتب معماري' : 'مزوّد')
   await page.goto(`${BASE}/ar/fournisseur/contacts`)
-  await shoot('portal-leads', { marks: [['lead', 'main li, main article, main div', '00 000 000']] })
+  // البطاقة تُعرف بالرسالة (02/12/2026): رقم الهاتف ما عادش يظهر في قائمة الطلبات
+  await shoot('portal-leads', { marks: [['lead', 'main li, main article, main div', message.slice(0, 14)]] })
   await page.goto(`${BASE}/ar/fournisseur`)
   await shoot('portal-home', {})
 } finally {

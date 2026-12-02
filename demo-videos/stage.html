@@ -4,15 +4,17 @@
 <meta charset="utf-8">
 <title>stage</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@500;700;800;900&display=block" rel="stylesheet">
 <style>
-  :root { --brand: #0e3a5b; --deep: #0a2a44; --gold: #d4a94e; --gold2: #a97a1f; --ink: #10222f; }
+  /* الشكل الجديد V2 (02/12/2026، «طبّق الشكل الجديد على الفيديوات زادة»): ألوان الموقع وخطّو —
+     الحبر #12313c، العنبري #e4af66، الورق #fffdf8، Noto Sans Arabic. نفس الكلام ونفس المشاهد. */
+  :root { --brand: #12313c; --deep: #0b2530; --gold: #e4af66; --gold2: #8a5928; --ink: #12313c; --on-gold: #1f261e; --cream: #fffdf8; --gold-text: #f0c894; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--deep); font-family: 'Cairo', sans-serif; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--deep); font-family: 'Noto Sans Arabic', sans-serif; }
   #stage { position: absolute; inset: 0; overflow: hidden;
-    background: radial-gradient(1200px 900px at 85% 8%, rgba(212,169,78,.22), transparent 60%),
-                radial-gradient(900px 900px at 0% 100%, rgba(255,255,255,.07), transparent 60%),
-                linear-gradient(170deg, #0e3a5b 0%, #0a2a44 70%, #071f33 100%); }
+    background: radial-gradient(1200px 900px at 85% 8%, rgba(228,175,102,.2), transparent 60%),
+                radial-gradient(900px 900px at 0% 100%, rgba(255,253,248,.06), transparent 60%),
+                linear-gradient(170deg, #12313c 0%, #0b2530 70%, #081c24 100%); }
   .grid-bg { position: absolute; inset: 0; opacity: .07;
     background-image: linear-gradient(rgba(255,255,255,.9) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.9) 1px, transparent 1px);
     background-size: 90px 90px; }
@@ -20,52 +22,52 @@
   /* البداية: صورة كاملة */
   #hook { position: absolute; inset: 0; overflow: hidden; }
   #hook img { position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; transform-origin: 60% 40%; }
-  #hook .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,31,51,.15) 0%, rgba(7,31,51,.25) 40%, rgba(7,31,51,.92) 78%, #071f33 100%); }
-  #hook .txt { position: absolute; right: 80px; left: 80px; bottom: 260px; color: #fff; }
-  #hook .kicker { display: inline-block; font-size: 46px; font-weight: 800; color: var(--deep); background: var(--gold); border-radius: 18px; padding: 6px 28px 10px; }
+  #hook .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,37,48,.15) 0%, rgba(11,37,48,.25) 40%, rgba(11,37,48,.92) 78%, #081c24 100%); }
+  #hook .txt { position: absolute; right: 80px; left: 80px; bottom: 260px; color: var(--cream); }
+  #hook .kicker { display: inline-block; font-size: 46px; font-weight: 800; color: var(--on-gold); background: var(--gold); border-radius: 18px; padding: 6px 28px 10px; }
   #hook h1 { margin-top: 26px; font-size: 92px; line-height: 1.22; font-weight: 900; letter-spacing: -.5px; text-shadow: 0 6px 30px rgba(0,0,0,.35); }
-  #hook .brand { position: absolute; top: 90px; right: 80px; background: #fff; border-radius: 26px; padding: 18px 30px; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+  #hook .brand { position: absolute; top: 90px; right: 80px; background: var(--cream); border-radius: 26px; padding: 18px 30px; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
   #hook .brand img { position: static; display: block; width: 300px; height: auto; inset: auto; }
 
   /* الشرح فوق الهاتف */
-  #caption { position: absolute; top: 70px; right: 70px; left: 70px; height: 330px; color: #fff; }
+  #caption { position: absolute; top: 70px; right: 70px; left: 70px; height: 330px; color: var(--cream); }
   #caption .step { position: absolute; top: 0; right: 0; display: flex; align-items: center; gap: 18px; }
-  #caption .num { width: 74px; height: 74px; border-radius: 50%; background: var(--gold); color: var(--deep); font-size: 42px; font-weight: 900; display: grid; place-items: center; }
+  #caption .num { width: 74px; height: 74px; border-radius: 50%; background: var(--gold); color: var(--on-gold); font-size: 42px; font-weight: 900; display: grid; place-items: center; }
   #caption .dots { display: flex; gap: 10px; }
-  #caption .dots i { display: block; width: 16px; height: 16px; border-radius: 8px; background: rgba(255,255,255,.25); }
+  #caption .dots i { display: block; width: 16px; height: 16px; border-radius: 8px; background: rgba(255,253,248,.25); }
   #caption .dots i.on { background: var(--gold); width: 44px; }
   #caption .l1 { position: absolute; top: 104px; right: 0; left: 0; font-size: 70px; font-weight: 900; line-height: 1.18; white-space: nowrap; }
-  #caption .l2 { position: absolute; top: 200px; right: 0; left: 0; font-size: 52px; font-weight: 700; line-height: 1.3; color: var(--gold); white-space: nowrap; }
+  #caption .l2 { position: absolute; top: 200px; right: 0; left: 0; font-size: 52px; font-weight: 700; line-height: 1.3; color: var(--gold-text); white-space: nowrap; }
 
   /* الهاتف */
-  #phone { position: absolute; left: 50%; top: 430px; width: 716px; height: 1508px; margin-left: -358px; border-radius: 84px; background: #0b0f14;
+  #phone { position: absolute; left: 50%; top: 430px; width: 716px; height: 1508px; margin-left: -358px; border-radius: 84px; background: #0b1a20;
     box-shadow: 0 50px 120px rgba(0,0,0,.55), 0 0 0 3px rgba(255,255,255,.12) inset; padding: 18px; }
-  #screen { position: relative; width: 680px; height: 1472px; border-radius: 66px; overflow: hidden; background: #fff; }
+  #screen { position: relative; width: 680px; height: 1472px; border-radius: 66px; overflow: hidden; background: var(--cream); }
   .layer { position: absolute; inset: 0; overflow: hidden; }
   .layer img.page { position: absolute; top: 0; right: 0; width: 680px; height: auto; will-change: transform; }
   .bar { position: absolute; right: 0; left: 0; overflow: hidden; }
   .bar img { position: absolute; right: 0; width: 680px; height: auto; }
   .bar.top { top: 0; } .bar.bottom { bottom: 0; }
-  .notch { position: absolute; top: 14px; left: 50%; width: 200px; height: 40px; margin-left: -100px; border-radius: 22px; background: #0b0f14; z-index: 5; }
-  .hl { position: absolute; border: 6px solid var(--gold); border-radius: 26px; box-shadow: 0 0 0 9999px rgba(7,31,51,.0), 0 0 40px rgba(212,169,78,.9); pointer-events: none; z-index: 3; }
-  .tap { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; background: rgba(212,169,78,.45); border: 5px solid #fff; z-index: 4; }
+  .notch { position: absolute; top: 14px; left: 50%; width: 200px; height: 40px; margin-left: -100px; border-radius: 22px; background: #0b1a20; z-index: 5; }
+  .hl { position: absolute; border: 6px solid var(--gold); border-radius: 26px; box-shadow: 0 0 0 9999px rgba(11,37,48,.0), 0 0 40px rgba(228,175,102,.9); pointer-events: none; z-index: 3; }
+  .tap { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; background: rgba(228,175,102,.45); border: 5px solid var(--cream); z-index: 4; }
 
   /* ما تعطيك اللَّبنة */
-  #benefits { position: absolute; inset: 0; padding: 120px 80px; color: #fff; }
+  #benefits { position: absolute; inset: 0; padding: 120px 80px; color: var(--cream); }
   #benefits h2 { font-size: 84px; font-weight: 900; line-height: 1.2; }
-  #benefits .sub { margin-top: 14px; font-size: 46px; font-weight: 700; color: var(--gold); }
+  #benefits .sub { margin-top: 14px; font-size: 46px; font-weight: 700; color: var(--gold-text); }
   #benefits ul { list-style: none; margin-top: 70px; display: grid; gap: 30px; }
-  #benefits li { display: flex; align-items: center; gap: 30px; font-size: 44px; font-weight: 700; line-height: 1.35; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.14); border-radius: 30px; padding: 30px 36px; }
-  #benefits li b { flex: none; width: 70px; height: 70px; border-radius: 50%; background: var(--gold); color: var(--deep); display: grid; place-items: center; font-size: 44px; font-weight: 900; }
+  #benefits li { display: flex; align-items: center; gap: 30px; font-size: 44px; font-weight: 700; line-height: 1.35; background: rgba(255,253,248,.07); border: 2px solid rgba(255,253,248,.14); border-radius: 30px; padding: 30px 36px; }
+  #benefits li b { flex: none; width: 70px; height: 70px; border-radius: 50%; background: var(--gold); color: var(--on-gold); display: grid; place-items: center; font-size: 44px; font-weight: 900; }
 
   /* الخاتمة */
-  #outro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #fff; padding: 0 90px; }
-  #outro .card { background: #fff; border-radius: 44px; padding: 50px 70px; box-shadow: 0 30px 90px rgba(0,0,0,.4); }
+  #outro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--cream); padding: 0 90px; }
+  #outro .card { background: var(--cream); border-radius: 44px; padding: 50px 70px; box-shadow: 0 30px 90px rgba(0,0,0,.4); }
   #outro .card img { display: block; width: 560px; height: auto; }
   #outro .cta { margin-top: 80px; font-size: 76px; font-weight: 900; line-height: 1.25; }
-  #outro .url { margin-top: 40px; display: inline-block; direction: ltr; unicode-bidi: isolate; font-size: 70px; font-weight: 800; color: var(--deep); background: var(--gold); border-radius: 26px; padding: 10px 50px 18px; }
-  #outro .how { margin-top: 40px; font-size: 44px; font-weight: 700; color: rgba(255,255,255,.85); }
-  #outro .note { position: absolute; bottom: 90px; right: 80px; left: 80px; font-size: 32px; font-weight: 500; color: rgba(255,255,255,.6); }
+  #outro .url { margin-top: 40px; display: inline-block; direction: ltr; unicode-bidi: isolate; font-size: 70px; font-weight: 800; color: var(--on-gold); background: var(--gold); border-radius: 26px; padding: 10px 50px 18px; }
+  #outro .how { margin-top: 40px; font-size: 44px; font-weight: 700; color: rgba(255,253,248,.85); }
+  #outro .note { position: absolute; bottom: 90px; right: 80px; left: 80px; font-size: 32px; font-weight: 500; color: rgba(255,253,248,.6); }
   .hidden { display: none !important; }
 </style>
 </head>

@@ -100,7 +100,7 @@ if (key === 'citoyen' || key === 'societe') {
   await page.goto(`${BASE}/ar`)
   await shoot('home', { marks: [['hero', '#hero-actions'], ['quick', '#home-quick'], ['models', '#home-models'], ['architects', '#architects']] })
   await page.goto(`${BASE}/ar/simulateur`)
-  await shoot('kinds', { marks: [['kinds', '#sim-kinds'], ['house', 'main a', 'بناء دار']] })
+  await shoot('kinds', { marks: [['kinds', '#sim-kinds, #project-kinds'], ['house', 'main a', 'بناء دار']] })
   await page.goto(`${BASE}/ar/simulateur?kind=construction`)
   await shoot('form', { marks: [['form', '#sim-form'], ['area', '#sim-area']] })
   await page.goto(SIM)
