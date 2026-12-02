@@ -437,36 +437,49 @@ export function renderEmail(kind: EmailKind, locale: EmailLocale, data: EmailDat
     .map(plainText)
     .join('\n')
 
+  // الشكل الجديد V2 (02/12/2026، «طبّق الشكل الجديد على الإيميلات زادة»): نفس ألوان الموقع
+  // (app/globals.css: الحبر #12313c، الورق #f7f5ef، اللوحة #fffdf8، العنبري #e4af66، الرملي #faf9f3).
+  // الشكل وحدو: نفس الكلام، نفس الملخّص، نفس الروابط. أنماط مكتوبة في السطر: برامج البريد لا تقرأ ملفّ CSS.
+  const C = { ink: '#12313c', muted: '#52636a', canvas: '#f7f5ef', surface: '#fffdf8', line: '#dcded5', rule: '#e0e2da', sand: '#faf9f3', amber: '#e4af66' }
+  const font = rtl ? `'Noto Sans Arabic',Tahoma,Arial,sans-serif` : `Inter,'Segoe UI',Arial,sans-serif`
   const end = rtl ? 'left' : 'right'
-  const p = (s: string, style = '') => `<p style="margin:0 0 12px;line-height:1.7;${style}">${richText(s)}</p>`
+  const p = (s: string, style = '') => `<p style="margin:0 0 12px;line-height:1.75;${style}">${richText(s)}</p>`
   const rows = doc.recap
-    .map(
-      ([label, value]) =>
-        `<tr><td style="padding:7px 0;border-bottom:1px solid #e7e3d9;color:#5c6873;font-size:13px">${richText(label)}</td><td style="padding:7px 0;border-bottom:1px solid #e7e3d9;font-weight:bold;text-align:${end}">${richText(value)}</td></tr>`
-    )
+    .map(([label, value], index) => {
+      const rule = index < doc.recap.length - 1 ? `border-bottom:1px solid ${C.rule};` : ''
+      return `<tr><td style="padding:9px 0;${rule}color:${C.muted};font-size:13px">${richText(label)}</td><td style="padding:9px 0;${rule}font-weight:bold;text-align:${end}">${richText(value)}</td></tr>`
+    })
     .join('')
   const links = doc.links
     .map(([label, url], index) =>
       index === 0
-        ? `<p style="margin:16px 0 8px"><a href="${escapeHtml(url)}" style="display:inline-block;background:#0e3a5b;color:#ffffff;padding:11px 20px;border-radius:8px;text-decoration:none;font-weight:bold">${richText(label)}</a></p>`
-        : `<p style="margin:0 0 8px;font-size:13px"><a href="${escapeHtml(url)}" style="color:#0e3a5b">${richText(label)}</a></p>`
+        ? `<p style="margin:18px 0 10px"><a href="${escapeHtml(url)}" style="display:inline-block;background:${C.ink};color:#ffffff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:bold">${richText(label)}</a></p>`
+        : `<p style="margin:0 0 8px;font-size:13px"><a href="${escapeHtml(url)}" style="color:${C.ink};font-weight:bold">${richText(label)}</a></p>`
     )
     .join('')
 
   const html =
     `<!doctype html><html lang="${locale}" dir="${rtl ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>` +
-    `<body style="margin:0;background:#f6f4ef;font-family:Tahoma,Arial,sans-serif;color:#0b1b28;font-size:15px">` +
+    `<body style="margin:0;background:${C.canvas};font-family:${font};color:${C.ink};font-size:15px">` +
     `<div style="max-width:560px;margin:0 auto;padding:24px 16px" dir="${rtl ? 'rtl' : 'ltr'}">` +
-    `<p style="margin:0 0 16px;font-size:24px;font-weight:bold;color:#0e3a5b">${richText(w.brand)}</p>` +
-    `<div style="background:#ffffff;border:1px solid #e7e3d9;border-top:2px solid #c9a24b;border-radius:8px;padding:20px">` +
-    p(greeting, 'font-weight:bold') +
+    // الرأس: شريط بلون الحبر، الاسم فاتح، وخطّ عنبري تحتو (كيما «شنوّة لازم تعمل توّا» في اللوحة)
+    `<div style="background:${C.ink};border-radius:18px 18px 0 0;padding:18px 24px 16px">` +
+    `<p style="margin:0;font-size:22px;font-weight:bold;letter-spacing:.02em;color:${C.surface}">${richText(w.brand)}</p>` +
+    `<div style="width:28px;height:3px;margin-top:8px;background:${C.amber};border-radius:2px;font-size:0;line-height:0">&nbsp;</div>` +
+    `</div>` +
+    `<div style="background:${C.surface};border:1px solid ${C.line};border-top:0;border-radius:0 0 18px 18px;padding:24px">` +
+    p(greeting, 'font-weight:bold;font-size:16px') +
     doc.intro.map((s) => p(s)).join('') +
-    (rows ? `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:4px 0 16px">${rows}</table>` : '') +
+    // الملخّص في مربّع رملي، كيما الأرقام المصفوفة في الموقع
+    (rows
+      ? `<div style="background:${C.sand};border:1px solid ${C.rule};border-radius:12px;padding:4px 16px;margin:6px 0 16px">` +
+        `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse">${rows}</table></div>`
+      : '') +
     doc.next.map((s) => p(s)).join('') +
     links +
-    p(signature, 'margin-top:16px;color:#5c6873') +
+    p(signature, `margin:18px 0 0;padding-top:14px;border-top:1px solid ${C.rule};color:${C.muted}`) +
     `</div>` +
-    `<p style="margin:14px 4px 0;font-size:12px;line-height:1.7;color:#5c6873">${richText(w.footer)}</p>` +
+    `<p style="margin:14px 6px 0;font-size:12px;line-height:1.7;color:${C.muted}">${richText(w.footer)}</p>` +
     `</div></body></html>`
 
   return { subject: plainText(doc.subject), text, html }
