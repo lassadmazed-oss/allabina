@@ -11,7 +11,7 @@ import { formatDate, formatNumber } from '@/lib/format'
 import { getDict, toLocale, type Dict, type Locale } from '@/lib/i18n'
 import { getMetaConnection, metaReady } from '@/lib/meta'
 import { videoDownloadLinks, videoLinks } from '@/lib/site-video'
-import { BODY_MAX, CHANNELS, MAX_PHOTOS, TAB_STATUSES, TABS, generateBody, isTab, sourcePath, toTunisLocal, type Channel, type Tab } from '@/lib/social'
+import { BODY_MAX, CHANNELS, MAX_PHOTOS, TAB_STATUSES, TABS, generateBody, isTab, pageCount, sourcePath, toPage, toTunisLocal, type Channel, type Tab } from '@/lib/social'
 import { countSocialTabs, getSocialPosts, type SocialPost } from '@/lib/social-queries'
 
 // «صادق وانشر» ينشر في نفس الطلب (فيسبوك + إنستغرام بالصور): نعطيوه الوقت
@@ -42,18 +42,27 @@ const tunisTime = (iso: string): string => {
  * النوع، العنوان، الشبكات، «برمج»، «صادق وانشر» و«ارفض»، ومعاينة كلّ شبكة بنصّها اللي يتصلّح في بلاصتو.
  * لمسؤول النشر والمونتاج (media.publish).
  */
-export default async function PublicationsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ tab?: string; ok?: string; err?: string }> }) {
+export default async function PublicationsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ tab?: string; page?: string; ok?: string; err?: string }> }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
   const s = t.social
   await requireStaff(locale, 'media.publish')
   const tab: Tab = isTab(sp.tab) ? sp.tab : 'review'
-  const [counts, posts, meta] = await Promise.all([
+  // عشرة في الصفحة (03/12/2026، «صغّر صفحة المنشورات»)
+  let pageNo = toPage(sp.page)
+  const [counts, first, meta] = await Promise.all([
     countSocialTabs(),
-    tab === 'accounts' ? Promise.resolve([] as SocialPost[]) : getSocialPosts(TAB_STATUSES[tab], tab === 'review'),
+    tab === 'accounts' ? Promise.resolve([] as SocialPost[]) : getSocialPosts(TAB_STATUSES[tab], tab === 'review', pageNo),
     getMetaConnection(),
   ])
+  let posts = first
+  const pages = tab === 'accounts' ? 1 : pageCount(counts[tab])
+  // آخر منشور في آخر صفحة تصادق ولّا ترفض: الصفحة اللي قبلها، بلا ما يضيع الخبر اللي فوق
+  if (tab !== 'accounts' && posts.length === 0 && pageNo > pages) {
+    pageNo = pages
+    posts = await getSocialPosts(TAB_STATUSES[tab], tab === 'review', pageNo)
+  }
   const base = `/${locale}/admin/publications`
   // الفيديوات النهائية: روابط مشاهدة وتهبيط قصيرة الأجل (الخادم برك يعملها، lib/site-video.ts)
   const videoPaths = posts.flatMap((p) => (p.video ? [p.video.storage_path] : []))
@@ -96,6 +105,7 @@ export default async function PublicationsPage({ params, searchParams }: { param
               <PostCard
                 post={post}
                 tab={tab}
+                pageNo={pageNo}
                 locale={locale}
                 t={t}
                 videoSrc={post.video ? play.get(post.video.storage_path) : undefined}
@@ -105,6 +115,28 @@ export default async function PublicationsPage({ params, searchParams }: { param
           ))}
         </ul>
       )}
+
+      {tab !== 'accounts' && pages > 1 && (
+        <nav id="social-pages" aria-label={s.pager.label} className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-sm">
+          {pageNo > 1 ? (
+            <Link href={`${base}?tab=${tab}${pageNo > 2 ? `&page=${pageNo - 1}` : ''}`} className={`${btnGhost} ${btnSmall}`}>
+              {s.pager.prev}
+            </Link>
+          ) : (
+            <span />
+          )}
+          <span className="text-muted">
+            {s.pager.page} <span className="num font-semibold text-ink">{formatNumber(pageNo)}</span> {s.pager.of} <span className="num">{formatNumber(pages)}</span>
+          </span>
+          {pageNo < pages ? (
+            <Link href={`${base}?tab=${tab}&page=${pageNo + 1}`} className={`${btnGhost} ${btnSmall}`}>
+              {s.pager.next}
+            </Link>
+          ) : (
+            <span />
+          )}
+        </nav>
+      )}
     </>
   )
 }
@@ -112,6 +144,7 @@ export default async function PublicationsPage({ params, searchParams }: { param
 function PostCard({
   post,
   tab,
+  pageNo,
   locale,
   t,
   videoSrc,
@@ -119,6 +152,7 @@ function PostCard({
 }: {
   post: SocialPost
   tab: Exclude<Tab, 'accounts'>
+  pageNo: number
   locale: Locale
   t: Dict
   videoSrc?: string
@@ -128,7 +162,9 @@ function PostCard({
   const source = post.source
   if (!source) return null
   const title = locale === 'fr' ? source.title_fr : source.title_ar
-  const hidden = { locale, post_id: post.id, tab }
+  // الصفحة اللي فيها المنشور: الاستمارة ترجّع لها (lib/actions/social.ts)
+  const hidden = { locale, post_id: post.id, tab, ...(pageNo > 1 ? { page: String(pageNo) } : {}) }
+  const pageField = pageNo > 1 ? <input type="hidden" name="page" value={pageNo} /> : null
   const editable = ['pending', 'scheduled', 'partial'].includes(post.status)
   const bodyOf = (channel: Channel) => post.bodies[channel] ?? generateBody(source, channel, post.ref, siteUrl())
   const shown: Channel[] = tab === 'review' ? [...CHANNELS] : post.channels
@@ -188,6 +224,7 @@ function PostCard({
             <form action={refuseSocialAction} className="flex flex-wrap items-center gap-2">
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="post_id" value={post.id} />
+              {pageField}
               <input name="reason" maxLength={300} placeholder={s.refuseReason} aria-label={s.refuseReason} className={`${inputCls} h-8 w-40 py-1 text-xs`} />
               <button type="submit" className={`${btnDanger} ${btnSmall}`}>
                 {s.refuse}
@@ -199,6 +236,7 @@ function PostCard({
           <form action={reopenSocialAction}>
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="post_id" value={post.id} />
+            {pageField}
             <input type="hidden" name="tab" value={tab} />
             <button type="submit" className={`${btnGhost} ${btnSmall}`}>
               {s.reopen}
@@ -216,11 +254,12 @@ function PostCard({
         <form action={approveSocialAction} className="mt-4 flex flex-wrap items-center gap-2 rounded-xl bg-canvas px-3 py-2.5">
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="post_id" value={post.id} />
+          {pageField}
           <span className="text-xs font-semibold text-muted">{s.publishOn}</span>
           {CHANNELS.map((channel) => (
             <label key={channel} className="relative cursor-pointer">
               <input type="checkbox" name="channels" value={channel} defaultChecked={post.channels.includes(channel)} className="peer sr-only" />
-              <span className="inline-flex min-h-8 items-center gap-1 rounded-full border border-line-strong bg-surface px-3 text-xs font-semibold text-muted transition peer-checked:border-brand-deep peer-checked:bg-brand-deep peer-checked:text-white peer-checked:before:content-['✓'] peer-focus-visible:ring-2 peer-focus-visible:ring-brand">
+              <span className="social-chip">
                 {s.channels[channel]}
               </span>
             </label>
@@ -279,6 +318,7 @@ function PostCard({
                     <form action={markSocialDoneAction} className="flex flex-wrap items-center gap-2">
                       <input type="hidden" name="locale" value={locale} />
                       <input type="hidden" name="post_id" value={post.id} />
+                      {pageField}
                       <input type="hidden" name="channel" value={channel} />
                       <input type="url" name="url" required maxLength={500} placeholder={s.pasteLink} aria-label={s.pasteLink} className={`${inputCls} h-8 w-56 py-1 text-xs`} dir="ltr" />
                       <button type="submit" className={`${btnPrimary} ${btnSmall}`}>
@@ -295,6 +335,7 @@ function PostCard({
               <form action={retrySocialAction}>
                 <input type="hidden" name="locale" value={locale} />
                 <input type="hidden" name="post_id" value={post.id} />
+                {pageField}
                 <button type="submit" className={`${btnGhost} ${btnSmall}`}>
                   {s.retry}
                 </button>

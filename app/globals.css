@@ -179,6 +179,16 @@ h1, h2, h3, .display {
   .ui-input {
     @apply min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink transition placeholder:text-faint focus:border-brand focus:outline-none;
   }
+  /* المنشورات (03/12/2026، «صغّر صفحة المنشورات»): زرّ الشبكة، خانة النصّ وزرّ «سجّل النصّ» يتعاودو ثلاث مرّات في كلّ منشور */
+  .social-text {
+    @apply w-full resize-y rounded-lg border border-line bg-surface px-3 py-2 text-[13px] leading-6 text-ink focus:border-brand focus:outline-none;
+  }
+  .social-chip {
+    @apply inline-flex min-h-8 items-center gap-1 rounded-full border border-line-strong bg-surface px-3 text-xs font-semibold text-muted transition peer-checked:border-brand-deep peer-checked:bg-brand-deep peer-checked:text-white peer-checked:before:content-['✓'] peer-focus-visible:ring-2 peer-focus-visible:ring-brand;
+  }
+  .social-save {
+    @apply min-h-8 rounded-lg border border-line-strong px-3 font-semibold text-ink transition enabled:hover:border-brand enabled:hover:text-brand disabled:cursor-not-allowed disabled:opacity-40;
+  }
 }
 
 /* شبكة بلا أعمدة مكتوبة = عمود واحد لا يتمدّد مع محتواه. بدونها العمود يأخذ عرض أطول سطر لا ينكسر

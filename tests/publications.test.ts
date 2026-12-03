@@ -5,13 +5,16 @@ import { fr } from '@/lib/i18n/fr'
 import {
   BODY_MAX,
   CHANNELS,
+  PAGE_SIZE,
   TABS,
   bodyOk,
   generateBody,
+  pageCount,
   parseSchedule,
   postUrlOk,
   sourcePath,
   statusFromResults,
+  toPage,
   toTunisLocal,
   trackedUrl,
   type ModelSource,
@@ -307,7 +310,7 @@ describe('المنشورات: شريك جديد وتقدّم الأشغال', ()
   })
 
   it('شريك موش ظاهر في الموقع: ما يتصادقش عليه وما يتنشرش', () => {
-    expect(ACTIONS).toContain("if (post.source?.kind === 'partner' && !post.source.visible) redirect(withFlash(page(locale, 'review', post.id), 'err', 'social_partner_hidden'))")
+    expect(ACTIONS).toContain("if (post.source?.kind === 'partner' && !post.source.visible) redirect(withFlash(page(locale, 'review', post.id, n), 'err', 'social_partner_hidden'))")
     expect(PUBLISH).toContain("if (post.source.kind === 'partner' && !post.source.visible) return { status: 'failed', error: 'partner not visible on the site' }")
     expect(ar.err.social_partner_hidden).toContain('باك')
     expect(ar.social.kinds.partner).toBe('شريك جديد')
@@ -380,5 +383,52 @@ describe('المنشورات: الفيديوات القديمة', () => {
     expect(earlier).toBeLessThan(fn.indexOf("if (!connected) return { status: 'manual', manual_reason: 'no_account' }"))
     // مرّة وحدة برك في الملفّ
     expect(PUBLISH.split(".from('media_posts').select('url, external_id')").length - 1).toBe(1)
+  })
+})
+
+describe('صفحة المنشورات أخفّ (03/12/2026، «صغّر صفحة المنشورات»)', () => {
+  const QUERIES = read('lib/social-queries.ts')
+  const EDITOR = read('components/SocialTextEditor.tsx')
+  const CSS = read('app/globals.css')
+
+  it('عشرة في الصفحة، والرقم من العنوان محمي', () => {
+    expect(PAGE_SIZE).toBe(10)
+    expect(pageCount(0)).toBe(1)
+    expect(pageCount(10)).toBe(1)
+    expect(pageCount(11)).toBe(2)
+    expect(pageCount(35)).toBe(4)
+    for (const bad of [undefined, '', 'abc', '0', '-2', '1.5', '99999']) expect(toPage(bad)).toBe(1)
+    expect(toPage('3')).toBe(3)
+  })
+
+  it('القاعدة تقرا الصفحة برك، بترتيب ثابت', () => {
+    expect(QUERIES).toContain('.range(from, from + PAGE_SIZE - 1)')
+    expect(QUERIES).toContain(".order('id', { ascending: true })")
+    expect(QUERIES).not.toContain('.limit(60)')
+    expect(PAGE).toContain("getSocialPosts(TAB_STATUSES[tab], tab === 'review', pageNo)")
+  })
+
+  it('«العشرة اللي قبل / اللي بعد»، والصفحة الفارغة ترجع للأخيرة', () => {
+    expect(PAGE).toContain('<nav id="social-pages" aria-label={s.pager.label}')
+    expect(PAGE).toContain("if (tab !== 'accounts' && posts.length === 0 && pageNo > pages) {")
+    for (const d of [ar, fr]) for (const k of ['label', 'page', 'of', 'prev', 'next'] as const) expect(d.social.pager[k], k).toBeTruthy()
+  })
+
+  it('كلّ استمارة ترجّع لنفس الصفحة', () => {
+    expect(PAGE.match(/\{pageField\}/g)).toHaveLength(5)
+    expect(PAGE).toContain("...(pageNo > 1 ? { page: String(pageNo) } : {})")
+    expect(ACTIONS).toContain("const pageNo = (form: FormData): number => toPage(str(form, 'page'))")
+    expect(ACTIONS).toContain("${n > 1 ? `&page=${n}` : ''}")
+    // للتبويب الآخر (منشورة، الطابور بعد المصادقة): الصفحة الأولى
+    expect(ACTIONS).toContain("if (status === 'published') redirect(withFlash(page(locale, 'published', post.id), 'ok', 'social_published'))")
+  })
+
+  it('الكلمات الطويلة اللي تتعاود ثلاث مرّات في كلّ منشور: اسم قصير، نفس الشكل', () => {
+    expect(PAGE).toContain('<span className="social-chip">')
+    expect(EDITOR).toContain('className="social-save"')
+    expect(EDITOR).toContain('className="social-text"')
+    expect(CSS).toContain('.social-text {\n    @apply w-full resize-y rounded-lg border border-line bg-surface px-3 py-2 text-[13px] leading-6 text-ink focus:border-brand focus:outline-none;')
+    expect(CSS).toContain('.social-chip {\n    @apply inline-flex min-h-8 items-center gap-1 rounded-full border border-line-strong bg-surface px-3 text-xs font-semibold text-muted transition peer-checked:')
+    expect(CSS).toContain('.social-save {\n    @apply min-h-8 rounded-lg border border-line-strong px-3 font-semibold text-ink transition')
   })
 })

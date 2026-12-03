@@ -2,7 +2,7 @@ import 'server-only'
 import { getDict } from '@/lib/i18n'
 import { galleryOrder } from '@/lib/models'
 import { partnerSlug } from '@/lib/partners'
-import type { Channel, ManualReason, PostStatus, ResultStatus, SocialSource } from '@/lib/social'
+import { PAGE_SIZE, type Channel, type ManualReason, type PostStatus, type ResultStatus, type SocialSource } from '@/lib/social'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -275,9 +275,20 @@ async function shape(rows: Raw[]): Promise<SocialPost[]> {
   })
 }
 
-/** منشورات بحالات معيّنة: للمصادقة الأقدم في الأوّل (بالدور)، والباقي الأحدث في الأوّل */
-export async function getSocialPosts(statuses: PostStatus[], oldestFirst = false): Promise<SocialPost[]> {
-  const { data, error } = await sb().from('social_posts').select(FIELDS).in('status', statuses).order('created_at', { ascending: oldestFirst }).limit(60)
+/**
+ * منشورات بحالات معيّنة: للمصادقة الأقدم في الأوّل (بالدور)، والباقي الأحدث في الأوّل. صفحة وحدة (PAGE_SIZE،
+ * 03/12/2026): الصور والقصص والشركاء تتقرى للصفحة هذي برك. الترتيب ثابت (المعرّف بعد التاريخ) باش ما يتعاودش
+ * منشور في زوز صفحات.
+ */
+export async function getSocialPosts(statuses: PostStatus[], oldestFirst = false, page = 1): Promise<SocialPost[]> {
+  const from = (page - 1) * PAGE_SIZE
+  const { data, error } = await sb()
+    .from('social_posts')
+    .select(FIELDS)
+    .in('status', statuses)
+    .order('created_at', { ascending: oldestFirst })
+    .order('id', { ascending: true })
+    .range(from, from + PAGE_SIZE - 1)
   if (error) console.error('social posts', error.message)
   return shape((data ?? []) as unknown as Raw[])
 }

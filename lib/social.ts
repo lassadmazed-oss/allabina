@@ -33,6 +33,18 @@ export const TAB_STATUSES: Record<Exclude<Tab, 'accounts'>, PostStatus[]> = {
   refused: ['refused'],
 }
 
+/**
+ * عشرة منشورات في الصفحة (03/12/2026، صاحب المشروع: «صغّر صفحة المنشورات»): كلّ منشور فيه ثلاث معاينات بصورها
+ * ونصّها، فـ35 منشور كانو 1.1 ميغا و105 خانة نصّ و172 تصويرة في ضربة.
+ */
+export const PAGE_SIZE = 10
+/** رقم الصفحة من العنوان ولّا الاستمارة: 1 كان موش رقم صحيح */
+export const toPage = (v: unknown): number => {
+  const n = Number(v)
+  return Number.isInteger(n) && n >= 1 && n <= 9999 ? n : 1
+}
+export const pageCount = (total: number): number => Math.max(1, Math.ceil(total / PAGE_SIZE))
+
 export type StorySource = {
   kind: 'story'
   slug: string

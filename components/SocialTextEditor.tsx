@@ -40,7 +40,7 @@ export default function SocialTextEditor({
         onChange={(e) => setText(e.target.value)}
         rows={9}
         dir="auto"
-        className="w-full resize-y rounded-lg border border-line bg-surface px-3 py-2 text-[13px] leading-6 text-ink focus:border-brand focus:outline-none"
+        className="social-text"
       />
       <div className="flex items-center justify-between gap-2 text-xs">
         <span className={`num ${over ? 'font-bold text-bad' : 'text-muted'}`}>
@@ -50,7 +50,7 @@ export default function SocialTextEditor({
           <button
             type="submit"
             disabled={text === initial || over || text.trim().length < 10}
-            className="min-h-8 rounded-lg border border-line-strong px-3 font-semibold text-ink transition enabled:hover:border-brand enabled:hover:text-brand disabled:cursor-not-allowed disabled:opacity-40"
+            className="social-save"
           >
             {save}
           </button>
