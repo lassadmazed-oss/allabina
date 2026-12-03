@@ -1,14 +1,16 @@
 import Link from 'next/link'
+import AmountWords from '@/components/AmountWords'
+import PackPrice from '@/components/PackPrice'
 import { COMPANY } from '@/lib/company'
 import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
 import { createPackAction, decideBannerSloganAction, savePackAction, savePackSettingsAction, sendTestEmailAction } from '@/lib/actions/partners'
 import { BANNER_STRIP_VISIBLE } from '@/lib/ads'
 import { emailReady, getOutbox } from '@/lib/emails'
 import { requireStaff } from '@/lib/auth'
-import { formatDate, formatQuantity, ltr } from '@/lib/format'
+import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getLaunchOffer, getPackSettings, getPacks, getPendingSlogans } from '@/lib/partner-queries'
-import { launchOpen, type Pack } from '@/lib/partners'
+import { isUnlimited, launchOpen, type Pack } from '@/lib/partners'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).partners.adminTitle }
@@ -22,13 +24,17 @@ const decimal = (n: number) => String(n).replace('.', ',')
  * شهر وباك نتاع عام وهو يختار … كلّ شيء بارامترابل» (21/11/2026): لكلّ باك ثمن الشهر، ثمن العام، وبأيّ
  * طريقة يتباع. كلّ ثمن وكلّ حدّ يُكتب هنا، لا في البرنامج.
  * الطلبات والمتابعة في «طلبات الباكات» (`/admin/abonnements`)، والفواتير في شاشتها (`/admin/factures`).
+ *
+ * الشكل (الشركاء على طريقة مزاد، الجزء الخامس، 03/12/2026، «Offres & prix»): الباكات قائمة على جنب — الثمن
+ * وحدود كلّ باك، والموقوف مشطّب — مع «الإعدادات» و«+ باك جديد». اللي تختارو (`?p=`) يتحلّ في اللوحة؛ وبلا
+ * اختيار: «اختار من القائمة». الحفظ يرجّع لنفس اللوحة (`#pack-panel`). على البورتابل: القائمة ثمّ اللوحة.
  */
 export default async function PacksAdminPage({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ ok?: string; err?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; p?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -49,8 +55,16 @@ export default async function PacksAdminPage({
   const emStatus = p.emStatus as Record<string, string>
   const emReasons = p.emReasons as Record<string, string>
   const mailTone = { queued: 'amber', sent: 'green', failed: 'red', skipped: 'gray' } as const
+  // «Offres & prix» (مزاد): اللي تختارو من القائمة يتحلّ في اللوحة
+  const pp = t.packsPanel
+  const chosen = sp.p ?? ''
+  const selected = packs.find((x) => x.code === chosen) ?? null
+  const panel: 'pack' | 'settings' | 'new' | 'none' = selected ? 'pack' : chosen === 'settings' ? 'settings' : chosen === 'new' && canManage ? 'new' : 'none'
+  const panelHref = (x: string) => `/${locale}/admin/packs?p=${encodeURIComponent(x)}#pack-panel`
+  const rowCls = (on: boolean) => `block rounded-lg px-3 py-2.5 transition-colors ${on ? 'bg-brand-soft ring-1 ring-brand/25' : 'hover:bg-surface-2'}`
+  const flash = <Flash ok={sp.ok} err={sp.err} t={t} />
   const packForm = (pack: Pack) => (
-    <form key={pack.code} action={savePackAction} className={`grid content-start gap-3 rounded-xl border bg-surface p-4 ${pack.is_free ? 'border-ok' : 'border-line'}`}>
+    <form id="pack-editor" key={pack.code} action={savePackAction} className={`grid content-start gap-3 rounded-xl border bg-surface p-4 ${pack.is_free ? 'border-ok' : 'border-line'}`}>
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="code" value={pack.code} />
       <h2 className="display flex flex-wrap items-center gap-2 text-base font-bold text-brand">
@@ -58,7 +72,7 @@ export default async function PacksAdminPage({
         {pack.is_free && <Pill tone="green">{p.freeTag}</Pill>}
         {!pack.is_active && <Pill tone="gray">{t.common.inactive}</Pill>}
       </h2>
-      {pack.is_free && <p className="text-xs leading-6 text-ink-soft">{p.freeLevelHint}</p>}
+      {pack.is_free ? <p className="text-xs leading-6 text-ink-soft">{p.freeLevelHint}</p> : <div className="-mt-2">{/* الثمن كيف يشوفو الشريك */}<PackPrice pack={pack} annualRate={settings.annual_discount_rate} locale={locale} t={t} /></div>}
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t.categories.nameAr}>
           <input id={`pk-ar-${pack.code}`} name="name_ar" required defaultValue={pack.name_ar} disabled={!canManage} className="ui-input" />
@@ -142,7 +156,7 @@ export default async function PacksAdminPage({
           </div>
         }
       />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      {panel === 'none' && flash}
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
         {/* جمل البانيير الإشهاري: لا تظهر في الشريط قبل مصادقة الفريق. والشريط مخبّى (24/11/2026): لا شيء يُصادَق عليه */}
@@ -187,122 +201,179 @@ export default async function PacksAdminPage({
           </div>
         )}
 
-        <div id="pack-levels" className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
-          {packs.map(packForm)}
-        </div>
-
-        {canManage && (
-          <details id="nouveau-pack" className="scroll-mt-4 rounded-xl border border-dashed border-line-strong bg-surface p-4">
-            <summary className="display cursor-pointer text-base font-bold text-brand">{p.newPackTitle}</summary>
-            <p className="mt-1 text-xs leading-6 text-muted">{p.newPackHint}</p>
-            <form action={createPackAction} className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <input type="hidden" name="locale" value={locale} />
-              <Field label={t.categories.nameAr}>
-                <input id="np-ar" name="name_ar" required minLength={2} maxLength={60} className="ui-input" />
-              </Field>
-              <Field label={t.categories.nameFr}>
-                <input id="np-fr" name="name_fr" dir="ltr" required minLength={2} maxLength={60} className="ui-input" />
-              </Field>
-              <Field label={p.monthlyPrice}>
-                <input id="np-price" name="monthly_price" inputMode="decimal" dir="ltr" required className="ui-input" />
-              </Field>
-              <Field label={s.annualPrice} optional={t.common.optional}>
-                <input id="np-annual" name="annual_price" inputMode="decimal" dir="ltr" className="ui-input" />
-              </Field>
-              <Field label={p.maxPhotos}>
-                <input id="np-photos" name="max_photos" inputMode="numeric" dir="ltr" required className="ui-input" />
-              </Field>
-              <Field label={p.maxArticles}>
-                <input id="np-articles" name="max_articles" inputMode="numeric" dir="ltr" required className="ui-input" />
-              </Field>
-              <div className="flex flex-wrap gap-x-5 gap-y-2 sm:col-span-2 lg:col-span-3">
-                {(
-                  [
-                    ['sells_monthly', s.sellsMonthly, true],
-                    ['sells_annual', s.sellsAnnual, true],
-                    // تليفون الشريك يبان في الباكات الكلّ (صاحب المشروع، 21/11/2026: «خليه للباكيت الكل»)
-                    ['shows_phone', p.showsPhone, true],
-                    ['featured', p.isFeatured, false],
-                    ['has_banner', p.bBanner, true],
-                    ['is_active', t.common.active, true],
-                  ] as const
-                ).map(([name, label, on]) => (
-                  <label key={name} className="flex items-center gap-2 text-sm text-ink">
-                    <input id={`np-${name}`} type="checkbox" name={name} defaultChecked={on} className="accent-brand" />
-                    {label}
-                  </label>
-                ))}
-              </div>
-              <div className="sm:col-span-2 lg:col-span-3">
-                <button type="submit" className={btnPrimary}>
-                  {p.addPack}
-                </button>
-              </div>
-            </form>
-          </details>
-        )}
-
-        <Card title={p.settingsTitle} hint={p.launchHint}>
-          <div className="mb-4">
-            <Banner tone={launchOpen(offer) ? 'ok' : 'info'}>
-              {p.launchUsed}: <span className="num font-bold">{formatQuantity(offer.used)}</span> / <span className="num">{formatQuantity(offer.slots)}</span>
-            </Banner>
-          </div>
-          <form action={savePackSettingsAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <input type="hidden" name="locale" value={locale} />
-            <Field label={p.launchSlots}>
-              <input id="ps-slots" name="launch_slots" inputMode="numeric" dir="ltr" required defaultValue={settings.launch_slots} disabled={!canManage} className="ui-input" />
-            </Field>
-            <Field label={p.launchDiscount}>
-              <input id="ps-discount" name="launch_discount_rate" inputMode="decimal" dir="ltr" required defaultValue={decimal(settings.launch_discount_rate)} disabled={!canManage} className="ui-input" />
-            </Field>
-            <Field label={p.launchDuration}>
-              <input id="ps-months" name="launch_months" inputMode="numeric" dir="ltr" required defaultValue={settings.launch_months} disabled={!canManage} className="ui-input" />
-            </Field>
-            <Field label={p.vatRate}>
-              <input id="ps-vat" name="vat_rate" inputMode="decimal" dir="ltr" required defaultValue={decimal(settings.vat_rate)} disabled={!canManage} className="ui-input" />
-            </Field>
-            <Field label={p.annualDiscount}>
-              <input id="ps-annual" name="annual_discount_rate" inputMode="decimal" dir="ltr" required defaultValue={decimal(settings.annual_discount_rate)} disabled={!canManage} className="ui-input" />
-            </Field>
-            <Field label={p.noticeDays}>
-              <input id="ps-notice" name="renewal_notice_days" inputMode="numeric" dir="ltr" required defaultValue={settings.renewal_notice_days} disabled={!canManage} className="ui-input" />
-            </Field>
-            {/* «خلّي عدد الاختيارات المجانية يتبدّل من الإدارة» (30/11/2026): كانو 3 و3 في الكود */}
-            <Field label={p.freeArticles} hint={p.freeHint}>
-              <input id="ps-free-articles" name="free_articles" inputMode="numeric" dir="ltr" required defaultValue={settings.free_articles} disabled={!canManage} className="ui-input" />
-            </Field>
-            <Field label={p.freePhotos}>
-              <input id="ps-free-photos" name="free_photos" inputMode="numeric" dir="ltr" required defaultValue={settings.free_photos} disabled={!canManage} className="ui-input" />
-            </Field>
-            <p className="self-end text-xs leading-6 text-muted sm:col-span-2">{p.annualHint}</p>
-            <Field label={p.emTeam} hint={p.emTeamHint} optional={t.common.optional}>
-              <input id="ps-team-email" name="team_email" type="email" dir="ltr" maxLength={200} defaultValue={settings.team_email ?? ''} disabled={!canManage} className="ui-input" />
-            </Field>
-            <label className="flex items-center gap-2 self-end pb-2 text-sm text-ink">
-              <input id="ps-emails" type="checkbox" name="emails_enabled" defaultChecked={settings.emails_enabled} disabled={!canManage} className="accent-brand" />
-              {p.emEnabled}
-            </label>
-            <Field label={p.sellerName} hint={p.sellerDefault} optional={t.common.optional}>
-              <input id="ps-seller" name="seller_name" maxLength={120} defaultValue={settings.seller_name ?? ''} placeholder={COMPANY.legalName[locale]} disabled={!canManage} className="ui-input" />
-            </Field>
-            <Field label={p.sellerTaxId} optional={t.common.optional}>
-              <input id="ps-taxid" name="seller_tax_id" dir="ltr" maxLength={40} defaultValue={settings.seller_tax_id ?? ''} placeholder={COMPANY.rne} disabled={!canManage} className="ui-input" />
-            </Field>
-            <div className="sm:col-span-2">
-              <Field label={p.sellerAddress} optional={t.common.optional}>
-                <input id="ps-address" name="seller_address" maxLength={200} defaultValue={settings.seller_address ?? ''} placeholder={COMPANY.address[locale]} disabled={!canManage} className="ui-input" />
-              </Field>
+        {/* «Offres & prix» متاع مزاد (03/12/2026): القائمة على جنب، واللوحة على الجنب الآخر */}
+        <div id="offres" className="grid grid-cols-[minmax(0,1fr)] gap-5 @4xl:grid-cols-[19rem_minmax(0,1fr)] @4xl:items-start">
+          <nav id="pack-list" aria-label={pp.list} className="rounded-xl border border-line bg-surface p-2 @4xl:sticky @4xl:top-4">
+            <p className="flex items-center justify-between px-3 pb-1.5 pt-1 text-xs font-bold text-muted">
+              {pp.list} <span className="num font-normal text-faint">{packs.length}</span>
+            </p>
+            <ul id="pack-levels" className="grid gap-0.5">
+              {packs.map((pack) => {
+                const on = panel === 'pack' && selected?.code === pack.code
+                return (
+                  <li key={pack.code}>
+                    <Link id={`pick-${pack.code}`} href={panelHref(pack.code)} aria-current={on ? 'page' : undefined} className={rowCls(on)}>
+                      <span className="flex items-baseline justify-between gap-3">
+                        <span className={`min-w-0 truncate text-sm font-bold ${pack.is_active ? 'text-ink' : 'text-muted line-through'}`}>{nameOf(locale, pack)}</span>
+                        {pack.is_free ? (
+                          <Pill tone="green">{p.freeTag}</Pill>
+                        ) : (
+                          <span className="shrink-0 text-sm">
+                            <span className="num font-bold text-ink">{formatMoney(pack.monthly_price, locale)}</span> <span className="text-xs text-muted">{p.perMonth}</span>
+                          </span>
+                        )}
+                      </span>
+                      {!pack.is_free && <AmountWords amount={pack.monthly_price} locale={locale} className="text-end text-[11px] leading-4 text-faint" />}
+                      <span className="mt-0.5 block text-xs text-muted">
+                        {pp.photos}: <span className="num">{pack.max_photos}</span> · {pp.articles}: {isUnlimited(pack.max_articles) ? pp.unlimited : <span className="num">{pack.max_articles}</span>}
+                        {!pack.is_active && <> · {t.common.inactive}</>}
+                      </span>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+            <div className="mt-2 grid gap-0.5 border-t border-line pt-2">
+              <Link id="pick-settings" href={panelHref('settings')} aria-current={panel === 'settings' ? 'page' : undefined} className={rowCls(panel === 'settings')}>
+                <span className="block text-sm font-bold text-ink">{p.settingsTitle}</span>
+                <span className="mt-0.5 block text-xs text-muted">
+                  {p.launchUsed}: <span className="num">{formatQuantity(offer.used)}</span> / <span className="num">{formatQuantity(offer.slots)}</span>
+                </span>
+              </Link>
+              {canManage && (
+                <Link id="pick-new" href={panelHref('new')} aria-current={panel === 'new' ? 'page' : undefined} className={`${rowCls(panel === 'new')} text-sm font-bold text-brand`}>
+                  + {p.newPackTitle}
+                </Link>
+              )}
             </div>
-            {canManage && (
-              <div className="sm:col-span-2 lg:col-span-4">
-                <button type="submit" className={btnPrimary}>
-                  {t.common.save}
-                </button>
+          </nav>
+
+          {/* على البورتابل: اللوحة المحلولة قبل القائمة (الرجوع من الحفظ ما يحملش #pack-panel) */}
+          <section id="pack-panel" aria-live="polite" className={`grid min-w-0 scroll-mt-4 content-start gap-3 ${panel === 'none' ? '' : 'order-first @4xl:order-none'}`}>
+            {panel !== 'none' && flash}
+            {panel === 'pack' && selected && packForm(selected)}
+            {panel === 'settings' && (
+              <div id="reglages">
+                <Card title={p.settingsTitle} hint={p.launchHint}>
+                  <div className="mb-4">
+                    <Banner tone={launchOpen(offer) ? 'ok' : 'info'}>
+                      {p.launchUsed}: <span className="num font-bold">{formatQuantity(offer.used)}</span> / <span className="num">{formatQuantity(offer.slots)}</span>
+                    </Banner>
+                  </div>
+                  <form action={savePackSettingsAction} className="grid gap-3 sm:grid-cols-2">
+                    <input type="hidden" name="locale" value={locale} />
+                    <Field label={p.launchSlots}>
+                      <input id="ps-slots" name="launch_slots" inputMode="numeric" dir="ltr" required defaultValue={settings.launch_slots} disabled={!canManage} className="ui-input" />
+                    </Field>
+                    <Field label={p.launchDiscount}>
+                      <input id="ps-discount" name="launch_discount_rate" inputMode="decimal" dir="ltr" required defaultValue={decimal(settings.launch_discount_rate)} disabled={!canManage} className="ui-input" />
+                    </Field>
+                    <Field label={p.launchDuration}>
+                      <input id="ps-months" name="launch_months" inputMode="numeric" dir="ltr" required defaultValue={settings.launch_months} disabled={!canManage} className="ui-input" />
+                    </Field>
+                    <Field label={p.vatRate}>
+                      <input id="ps-vat" name="vat_rate" inputMode="decimal" dir="ltr" required defaultValue={decimal(settings.vat_rate)} disabled={!canManage} className="ui-input" />
+                    </Field>
+                    <Field label={p.annualDiscount}>
+                      <input id="ps-annual" name="annual_discount_rate" inputMode="decimal" dir="ltr" required defaultValue={decimal(settings.annual_discount_rate)} disabled={!canManage} className="ui-input" />
+                    </Field>
+                    <Field label={p.noticeDays}>
+                      <input id="ps-notice" name="renewal_notice_days" inputMode="numeric" dir="ltr" required defaultValue={settings.renewal_notice_days} disabled={!canManage} className="ui-input" />
+                    </Field>
+                    {/* «خلّي عدد الاختيارات المجانية يتبدّل من الإدارة» (30/11/2026): كانو 3 و3 في الكود */}
+                    <Field label={p.freeArticles} hint={p.freeHint}>
+                      <input id="ps-free-articles" name="free_articles" inputMode="numeric" dir="ltr" required defaultValue={settings.free_articles} disabled={!canManage} className="ui-input" />
+                    </Field>
+                    <Field label={p.freePhotos}>
+                      <input id="ps-free-photos" name="free_photos" inputMode="numeric" dir="ltr" required defaultValue={settings.free_photos} disabled={!canManage} className="ui-input" />
+                    </Field>
+                    <p className="text-xs leading-6 text-muted sm:col-span-2">{p.annualHint}</p>
+                    <Field label={p.emTeam} hint={p.emTeamHint} optional={t.common.optional}>
+                      <input id="ps-team-email" name="team_email" type="email" dir="ltr" maxLength={200} defaultValue={settings.team_email ?? ''} disabled={!canManage} className="ui-input" />
+                    </Field>
+                    <label className="flex items-center gap-2 self-end pb-2 text-sm text-ink">
+                      <input id="ps-emails" type="checkbox" name="emails_enabled" defaultChecked={settings.emails_enabled} disabled={!canManage} className="accent-brand" />
+                      {p.emEnabled}
+                    </label>
+                    <Field label={p.sellerName} hint={p.sellerDefault} optional={t.common.optional}>
+                      <input id="ps-seller" name="seller_name" maxLength={120} defaultValue={settings.seller_name ?? ''} placeholder={COMPANY.legalName[locale]} disabled={!canManage} className="ui-input" />
+                    </Field>
+                    <Field label={p.sellerTaxId} optional={t.common.optional}>
+                      <input id="ps-taxid" name="seller_tax_id" dir="ltr" maxLength={40} defaultValue={settings.seller_tax_id ?? ''} placeholder={COMPANY.rne} disabled={!canManage} className="ui-input" />
+                    </Field>
+                    <div className="sm:col-span-2">
+                      <Field label={p.sellerAddress} optional={t.common.optional}>
+                        <input id="ps-address" name="seller_address" maxLength={200} defaultValue={settings.seller_address ?? ''} placeholder={COMPANY.address[locale]} disabled={!canManage} className="ui-input" />
+                      </Field>
+                    </div>
+                    {canManage && (
+                      <div className="sm:col-span-2">
+                        <button type="submit" className={btnPrimary}>
+                          {t.common.save}
+                        </button>
+                      </div>
+                    )}
+                  </form>
+                </Card>
               </div>
             )}
-          </form>
-        </Card>
+            {panel === 'new' && (
+              <div id="nouveau-pack">
+                <Card title={p.newPackTitle} hint={p.newPackHint}>
+                  <form action={createPackAction} className="grid gap-3 sm:grid-cols-2">
+                    <input type="hidden" name="locale" value={locale} />
+                    <Field label={t.categories.nameAr}>
+                      <input id="np-ar" name="name_ar" required minLength={2} maxLength={60} className="ui-input" />
+                    </Field>
+                    <Field label={t.categories.nameFr}>
+                      <input id="np-fr" name="name_fr" dir="ltr" required minLength={2} maxLength={60} className="ui-input" />
+                    </Field>
+                    <Field label={p.monthlyPrice}>
+                      <input id="np-price" name="monthly_price" inputMode="decimal" dir="ltr" required className="ui-input" />
+                    </Field>
+                    <Field label={s.annualPrice} optional={t.common.optional}>
+                      <input id="np-annual" name="annual_price" inputMode="decimal" dir="ltr" className="ui-input" />
+                    </Field>
+                    <Field label={p.maxPhotos}>
+                      <input id="np-photos" name="max_photos" inputMode="numeric" dir="ltr" required className="ui-input" />
+                    </Field>
+                    <Field label={p.maxArticles}>
+                      <input id="np-articles" name="max_articles" inputMode="numeric" dir="ltr" required className="ui-input" />
+                    </Field>
+                    <div className="flex flex-wrap gap-x-5 gap-y-2 sm:col-span-2">
+                      {(
+                        [
+                          ['sells_monthly', s.sellsMonthly, true],
+                          ['sells_annual', s.sellsAnnual, true],
+                          // تليفون الشريك يبان في الباكات الكلّ (صاحب المشروع، 21/11/2026: «خليه للباكيت الكل»)
+                          ['shows_phone', p.showsPhone, true],
+                          ['featured', p.isFeatured, false],
+                          ['has_banner', p.bBanner, true],
+                          ['is_active', t.common.active, true],
+                        ] as const
+                      ).map(([name, label, on]) => (
+                        <label key={name} className="flex items-center gap-2 text-sm text-ink">
+                          <input id={`np-${name}`} type="checkbox" name={name} defaultChecked={on} className="accent-brand" />
+                          {label}
+                        </label>
+                      ))}
+                    </div>
+                    <div className="sm:col-span-2">
+                      <button type="submit" className={btnPrimary}>
+                        {p.addPack}
+                      </button>
+                    </div>
+                  </form>
+                </Card>
+              </div>
+            )}
+            {panel === 'none' && (
+              <div id="pack-pick" className="hidden min-h-72 place-items-center rounded-xl border border-dashed border-line-strong bg-surface p-8 text-center @4xl:grid">
+                <p className="max-w-sm text-sm leading-7 text-muted">{pp.pick}</p>
+              </div>
+            )}
+          </section>
+        </div>
 
         <div id="emails" className="scroll-mt-4">
           <Card title={p.emTitle} hint={p.emHint}>
