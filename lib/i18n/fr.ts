@@ -5587,6 +5587,7 @@ export const fr: Dict = {
     tiktokTitle: 'TikTok',
     tiktokManual: 'Non relié : la publication arrive dans « File » avec le texte et les photos ; publiez depuis l’application et collez le lien.',
     scheduleNote: 'Une publication programmée part dès qu’un membre de l’équipe ouvre la console après l’heure, sinon le matin à 8 h.',
+    pager: { label: 'Pages des publications', page: 'Page', of: 'sur', prev: 'Les dix précédentes', next: 'Les dix suivantes' },
   },
   montage: {
     title: 'Montage et publication',
