@@ -10,6 +10,8 @@ import { requireStaff } from '@/lib/auth'
 import { formatMoney, ltr } from '@/lib/format'
 import { getOpenProjectsMoney } from '@/lib/gestion'
 import { getDict, toLocale } from '@/lib/i18n'
+import { invoiceTotals } from '@/lib/invoices'
+import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).admin3.doors.finance }
@@ -18,7 +20,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 /**
  * «المالية» (النموذج V3، صاحب المشروع، 02/12/2026): باب واحد للفلوس. فوق: الميزانية، الملتزَم به والمصاريف الحقيقية
  * للمشاريع المفتوحة (كانت في لوحة القيادة، §12.2 · السيناريو 12)، ومن تحتها الميزانية مشروع بمشروع. والحركات المالية
- * (المصاريف، الشراءات، كشف الحساب، الفواتير) روابط — كلّ وحدة بصلاحيتها.
+ * (المصاريف، الشراءات، كشف الحساب، الفواتير) روابط — كلّ وحدة بصلاحيتها. وفواتير الباقات اللي مازالت للقبض (TTC)
+ * لمن يطّلع على الشركاء، كيما النموذج («شنوّة يلزم يتقبض»).
  */
 export default async function FinancesPage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
@@ -27,10 +30,21 @@ export default async function FinancesPage({ params }: { params: Promise<{ local
   const has = (p: string) => session.permissions.has(p)
   const base = `/${locale}/admin`
 
-  const [items, money] = await Promise.all([adminNavItems(session, t, base), has('budgets.read') ? getOpenProjectsMoney() : Promise.resolve([])])
+  const [items, money, dueRows] = await Promise.all([
+    adminNavItems(session, t, base),
+    has('budgets.read') ? getOpenProjectsMoney() : Promise.resolve([]),
+    // فواتير الباقات المبعوثة وما تخلّصتش: نفس حساب صفحة الفواتير (invoiceTotals)
+    has('suppliers.read')
+      ? sb().from('pack_invoices').select('status, amount_ht, amount_vat, amount_ttc').eq('status', 'issued').limit(5000).then((r) => r.data ?? [])
+      : Promise.resolve(null),
+  ])
+  const invoicesDue =
+    dueRows === null
+      ? null
+      : invoiceTotals((dueRows as { amount_ht: unknown; amount_vat: unknown; amount_ttc: unknown }[]).map((r) => ({ status: 'issued' as const, amount_ht: Number(r.amount_ht), amount_vat: Number(r.amount_vat), amount_ttc: Number(r.amount_ttc) }))).due
   const moves = items.filter((i) => doorOf(i.href) === 'finance')
   // ما عندو حتّى صفحة مالية: يرجع لـ«اليوم»
-  if (moves.length === 0 && !has('budgets.read')) redirect(base)
+  if (moves.length === 0 && !has('budgets.read') && invoicesDue === null) redirect(base)
 
   const budgeted = money.filter((p) => p.hasBudget)
   const sumOf = (pick: (p: (typeof money)[number]) => number) => money.reduce((sum, p) => sum + Math.round(pick(p) * 1000), 0) / 1000
@@ -45,11 +59,24 @@ export default async function FinancesPage({ params }: { params: Promise<{ local
         <p className="mt-2 max-w-[72ch] text-muted">{t.admin3.finance.lede}</p>
       </header>
 
-      {has('budgets.read') && (
-        <div id="finance-metrics" className="mb-5 grid gap-3 @2xl:grid-cols-3">
-          <Stat value={formatMoney(budgetTotal, locale)} sub={<AmountWords amount={budgetTotal} locale={locale} />} label={t.dashboard.budgetTotal} />
-          <Stat value={formatMoney(committedTotal, locale)} sub={<AmountWords amount={committedTotal} locale={locale} />} label={t.dashboard.committedTotal} tone="gold" />
-          <Stat value={formatMoney(paidTotal, locale)} sub={<AmountWords amount={paidTotal} locale={locale} />} label={t.dashboard.paidTotal} />
+      {(has('budgets.read') || invoicesDue !== null) && (
+        <div id="finance-metrics" className="mb-5 grid gap-3 @2xl:grid-cols-2 @5xl:grid-cols-4">
+          {has('budgets.read') && (
+            <>
+              <Stat value={formatMoney(budgetTotal, locale)} sub={<AmountWords amount={budgetTotal} locale={locale} />} label={t.dashboard.budgetTotal} />
+              <Stat value={formatMoney(committedTotal, locale)} sub={<AmountWords amount={committedTotal} locale={locale} />} label={t.dashboard.committedTotal} tone="gold" />
+              <Stat value={formatMoney(paidTotal, locale)} sub={<AmountWords amount={paidTotal} locale={locale} />} label={t.dashboard.paidTotal} />
+            </>
+          )}
+          {invoicesDue !== null && (
+            <Stat
+              value={formatMoney(invoicesDue, locale)}
+              sub={<AmountWords amount={invoicesDue} locale={locale} />}
+              label={`${t.admin3.finance.invoicesDue} · ${t.admin3.finance.invoicesDueHint}`}
+              href={`${base}/factures?statut=issued`}
+              tone="gold"
+            />
+          )}
         </div>
       )}
 

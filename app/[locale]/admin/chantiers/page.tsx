@@ -15,13 +15,15 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 /**
  * «حضائري» — أوّل ما يراه من يشتغل في الميدان: حضائره، وزرّ واحد كبير لتقرير اليوم.
  * من يدير الحضائر يراها كلّها، مع ما ينتظر مصادقته.
+ * باب «الحضائر» (النموذج V3، 02/12/2026): «في التنفيذ» و«بقية الملفات» في سطر فوق بعددهم، وكلّ بطاقة فيها «ملف المشروع»
+ * لمن يشوف الملفات.
  */
 export default async function SitesPage({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ ok?: string; err?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; etat?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -32,8 +34,15 @@ export default async function SitesPage({
   const today = tunisToday()
   const base = `/${locale}/admin/chantiers`
 
-  const sites = await getSites(session, today)
-  const waiting = validator ? sites.filter((s) => s.toValidate > 0) : []
+  const all = await getSites(session, today)
+  const waiting = validator ? all.filter((s) => s.toValidate > 0) : []
+  const seesFiles = session.permissions.has('projects.read')
+  // «في التنفيذ» = المشروع «جارٍ»؛ الباقي (مخطّط، مقبول، موقوف…) في «بقية الملفات». المفتوح أوّلاً كان فيه حضائر جارية
+  const running = all.filter((s) => s.status === 'active')
+  const other = all.filter((s) => s.status !== 'active')
+  const tab: 'active' | 'other' = sp.etat === 'autres' || (sp.etat !== 'en-cours' && running.length === 0) ? 'other' : 'active'
+  const sites = tab === 'active' ? running : other
+  const s3 = t.admin3.sites
 
   return (
     <>
@@ -55,8 +64,35 @@ export default async function SitesPage({
         </Card>
       )}
 
-      {sites.length === 0 ? (
+      {all.length > 0 && (
+        <nav aria-label={s3.tabs} className="mb-4">
+          <ul id="sites-tabs" className="flex flex-wrap gap-1.5">
+            {(
+              [
+                ['active', s3.active, running.length, `${base}?etat=en-cours`],
+                ['other', s3.other, other.length, `${base}?etat=autres`],
+              ] as const
+            ).map(([k, label, n, href]) => (
+              <li key={k}>
+                <Link
+                  href={href}
+                  aria-current={tab === k ? 'page' : undefined}
+                  data-tab={k}
+                  className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 text-sm font-bold transition ${tab === k ? 'border-brand bg-brand text-white' : 'border-line bg-surface text-ink hover:bg-brand-soft'}`}
+                >
+                  {label}
+                  <span className={`num min-w-5 rounded-md px-1 text-center text-xs ${tab === k ? 'bg-white/20 text-white' : 'bg-brand-soft text-brand'}`}>{formatNumber(n)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+
+      {all.length === 0 ? (
         <Empty>{manager ? t.chantier.emptyManager : t.chantier.empty}</Empty>
+      ) : sites.length === 0 ? (
+        <Empty>{s3.empty}</Empty>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2">
           {sites.map((s) => {
@@ -70,7 +106,14 @@ export default async function SitesPage({
                       <Link href={`${base}/${s.id}`} className="display block text-lg font-bold text-brand underline-offset-4 hover:underline">
                         {s.name}
                       </Link>
-                      <span className="text-xs text-faint">{ltr(s.ref)}</span>
+                      <span className="flex flex-wrap items-center gap-x-3 text-xs text-faint">
+                      {ltr(s.ref)}
+                      {seesFiles && (
+                        <Link href={`/${locale}/admin/projets/${s.id}`} className="font-semibold text-brand underline underline-offset-4 hover:text-ink">
+                          {s3.file}
+                        </Link>
+                      )}
+                    </span>
                     </div>
                     <span className="rounded-full border border-gold/40 bg-gold-soft px-3 py-1 text-xs font-semibold text-gold">{t.chantier.story}</span>
                   </div>
@@ -95,7 +138,14 @@ export default async function SitesPage({
                     <Link href={`${base}/${s.id}`} className="display block text-lg font-bold text-brand underline-offset-4 hover:underline">
                       {s.name}
                     </Link>
-                    <span className="text-xs text-faint">{ltr(s.ref)}</span>
+                    <span className="flex flex-wrap items-center gap-x-3 text-xs text-faint">
+                      {ltr(s.ref)}
+                      {seesFiles && (
+                        <Link href={`/${locale}/admin/projets/${s.id}`} className="font-semibold text-brand underline underline-offset-4 hover:text-ink">
+                          {s3.file}
+                        </Link>
+                      )}
+                    </span>
                   </div>
                   <ProjectStatusPill status={s.status} t={t} />
                 </div>

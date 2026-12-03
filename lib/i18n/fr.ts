@@ -5786,6 +5786,15 @@ export const fr: Dict = {
       lede: 'Distinguez le budget prévu, les engagements et les dépenses réglées.',
       moves: 'Mouvements financiers',
       none: 'Vous n’avez accès à aucune page financière.',
+      invoicesDue: 'Factures des packs à encaisser',
+      invoicesDueHint: 'Recettes de packs attendues · TTC',
+    },
+    sites: {
+      tabs: 'État des chantiers',
+      active: 'En cours',
+      other: 'Autres dossiers',
+      empty: 'Aucun chantier dans cet état.',
+      file: 'Dossier du projet',
     },
     tools: {
       lede: 'Retrouvez les réglages et les outils de partenariat ou de publication au besoin.',
