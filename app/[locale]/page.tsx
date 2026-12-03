@@ -312,7 +312,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
         {/* الحاسوب: المهنيين، الشركاء بشعاراتهم، و«اتّصل بنا» — في بلاصة الأبواب الثلاثة */}
         <HomeJoin locale={locale} t={t} />
-        <HomePartners locale={locale} t={t} partners={banners} />
+        <HomePartners locale={locale} t={t} partners={banners} count={modelSettings.partners_count} />
         <HomeContact locale={locale} t={t} />
 
         <section className="border-t border-line bg-canvas lg:hidden">

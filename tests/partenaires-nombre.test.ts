@@ -1,0 +1,49 @@
+import { readFileSync, readdirSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { ar } from '@/lib/i18n/ar'
+import { fr } from '@/lib/i18n/fr'
+
+/**
+ * سيف، 03/12/2026: «خلّي عدد الشركاء في الصفحة الأولى يتبدّل من الإدارة» — بلوك «شركاء اللَّبنة» (الشعارات، الحاسوب)
+ * كان 12 مكتوب في الكود. توّا model_settings.partners_count، في نفس بطاقة «العدد في الصفحات العمومية».
+ */
+
+const read = (f: string) => readFileSync(f, 'utf8')
+const SQL = read('supabase/migrations/20270309090000_partenaires_nombre.sql')
+
+describe('عدد الشركاء في الصفحة الأولى من الإدارة', () => {
+  it('الترحيل: 12 كيما قبل، بين 0 و40؛ اللي يجيو من بعد ما يمسّوهش', () => {
+    expect(SQL).toContain('add column if not exists partners_count smallint not null default 12 check (partners_count between 0 and 40);')
+    const files = readdirSync('supabase/migrations').filter((f) => f.endsWith('.sql')).sort()
+    expect(files).toContain('20270309090000_partenaires_nombre.sql')
+    for (const f of files.slice(files.indexOf('20270309090000_partenaires_nombre.sql') + 1)) {
+      expect(read(`supabase/migrations/${f}`), f).not.toMatch(/partners_count/)
+    }
+  })
+
+  it('البلوك يقصّ بالعدد اللي يجيه؛ صفر = بلا قسم', () => {
+    const desk = read('components/HomeDesk.tsx')
+    expect(desk).toContain('export function HomePartners({ locale, t, partners, count }: { locale: Locale; t: Dict; partners: Banner[]; count: number })')
+    expect(desk).toContain('const shown = partners.filter((p) => p.logo_media_id).slice(0, count)')
+    expect(desk).not.toContain('.slice(0, 12)')
+    expect(desk).toContain('if (shown.length === 0) return null')
+    expect(read('app/[locale]/page.tsx')).toContain('<HomePartners locale={locale} t={t} partners={banners} count={modelSettings.partners_count} />')
+    const q = read('lib/model-queries.ts')
+    expect(q).toContain('export const PARTNERS_MAX = 40')
+    expect(q).toContain('partners_count: Number(data.partners_count ?? 12)')
+    // الحدّ نفسو متاع getBanners: ما فمّاش فايدة في عدد أكبر من اللي يجي من القاعدة
+    expect(read('lib/partner-queries.ts')).toMatch(/\.from\('partner_banners'\)[\s\S]*?\.limit\(40\)/)
+  })
+
+  it('الإدارة تكتبو مع بقيّة الأعداد', () => {
+    expect(read('app/[locale]/admin/modeles/page.tsx')).toContain('<input id="ms-partners" name="partners_count"')
+    const action = read('lib/actions/models.ts')
+    expect(action).toContain('const partners = partnersRaw !== null && partnersRaw <= PARTNERS_MAX ? partnersRaw : null')
+    expect(action).toContain('partners_count: partners, updated_by: actor.userId')
+    expect(action).toContain('partners === null)')
+    for (const k of ['partnersCount', 'partnersCountHint'] as const) {
+      expect(ar.models[k], k).toBeTruthy()
+      expect(fr.models[k], k).toBeTruthy()
+    }
+  })
+})

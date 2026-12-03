@@ -162,9 +162,10 @@ export function HomeJoin({ locale, t }: { locale: Locale; t: Dict }) {
  * ── شركاء اللَّبنة بشعاراتهم: من يحمل باكُه البانيير (نفس النظرة متاع الشريط الدوّار) ──
  * الاسم تحت الشعار ديما: شريك «مثال» يبان باسمه «(مثال)»، ما يتقدّمش كأنّه شركة حقيقية.
  */
-export function HomePartners({ locale, t, partners }: { locale: Locale; t: Dict; partners: Banner[] }) {
+/** count: من الإدارة (03/12/2026، كانت 12): «نماذج المساكن» ← العدد في الصفحات العمومية؛ صفر = بلا قسم */
+export function HomePartners({ locale, t, partners, count }: { locale: Locale; t: Dict; partners: Banner[]; count: number }) {
   const a = t.accueil
-  const shown = partners.filter((p) => p.logo_media_id).slice(0, 12)
+  const shown = partners.filter((p) => p.logo_media_id).slice(0, count)
   if (shown.length === 0) return null
   return (
     <section id="home-partners" className="hidden lg:block">
