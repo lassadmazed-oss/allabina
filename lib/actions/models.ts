@@ -10,6 +10,7 @@ import { isUuid, opt, slugify, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { MODEL_SLUG, MODEL_STATUSES, isModelImageKind } from '@/lib/models'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
+import { STORIES_MAX } from '@/lib/model-queries'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -214,15 +215,18 @@ export async function saveModelSettingsAction(form: FormData): Promise<void> {
   // تصاور «أفكار للديكور» في الصفحة الأولى (30/11/2026، «خلّي عدد التصاور في الصفحة الأولى يتبدّل من الإدارة»)
   const ideasRaw = count('ideas_count')
   const ideas = ideasRaw !== null && ideasRaw <= 40 ? ideasRaw : null
-  if (home === null || latest === null || ideas === null) redirect(`${withFlash(page, 'err', 'quantity_invalid')}#model-settings`)
+  // قصص النجاح في الصفحة الأولى (03/12/2026، «خلّي عدد قصص النجاح في الصفحة الأولى يتبدّل من الإدارة»)
+  const storiesRaw = count('stories_count')
+  const stories = storiesRaw !== null && storiesRaw <= STORIES_MAX ? storiesRaw : null
+  if (home === null || latest === null || ideas === null || stories === null) redirect(`${withFlash(page, 'err', 'quantity_invalid')}#model-settings`)
 
-  const { data: before } = await sb().from('model_settings').select('home_count, latest_count, ideas_count').eq('id', true).maybeSingle()
+  const { data: before } = await sb().from('model_settings').select('home_count, latest_count, ideas_count, stories_count').eq('id', true).maybeSingle()
   const { error } = await sb()
     .from('model_settings')
-    .upsert({ id: true, home_count: home, latest_count: latest, ideas_count: ideas, updated_by: actor.userId, updated_at: new Date().toISOString() })
+    .upsert({ id: true, home_count: home, latest_count: latest, ideas_count: ideas, stories_count: stories, updated_by: actor.userId, updated_at: new Date().toISOString() })
   if (error) redirect(`${withFlash(page, 'err', 'generic')}#model-settings`)
 
-  await audit(actor, 'model.settings', 'house_model', null, { before, after: { home_count: home, latest_count: latest, ideas_count: ideas } })
+  await audit(actor, 'model.settings', 'house_model', null, { before, after: { home_count: home, latest_count: latest, ideas_count: ideas, stories_count: stories } })
   revalidatePublic(`/${locale}`)
   revalidatePublic(`/${locale}/modeles`)
   redirect(`${withFlash(page, 'ok', 'saved')}#model-settings`)

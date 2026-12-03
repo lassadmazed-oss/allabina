@@ -1372,6 +1372,8 @@ export const fr: Dict = {
     latestCountHint: 'Zéro = pas de bandeau.',
     ideasCount: 'Photos « Idées d’aménagement » sur l’accueil',
     ideasCountHint: 'Photos d’intérieur des modèles. Cinq remplissent la grille sur ordinateur. Zéro = pas de bandeau.',
+    storiesCount: 'Réalisations sur la page d’accueil',
+    storiesCountHint: 'Publiées seulement, les plus récentes d’abord, jusqu’à douze. Zéro = pas de section.',
     homeTitle: 'Des modèles pour se faire une idée',
     homeLede: 'Façades, plans et décoration intérieure en images, de la petite maison à la villa.',
     ideasTitle: 'Idées d’aménagement intérieur',

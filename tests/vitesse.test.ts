@@ -162,7 +162,8 @@ describe('حافظة الواجهة العمومية', () => {
 
   it('الصفحات العمومية الثقيلة تقرا من الحافظة', () => {
     const HOME = read('app/[locale]/page.tsx')
-    expect(HOME).toContain("publicModels(), publicStories(3), publicDirectory('architecte', undefined, undefined), publicMethods(), publicBanners()")
+    // قصص النجاح: العدد من الإدارة (03/12/2026) — tests/histoires-nombre.test.ts
+    expect(HOME).toContain("publicModels(), publicStories(STORIES_MAX), publicDirectory('architecte', undefined, undefined), publicMethods(), publicBanners()")
     expect(HOME).not.toMatch(/\b(getPublishedModels|getDirectory|getBanners|getConstructionMethods)\(/)
     expect(read('app/[locale]/choix/page.tsx')).toContain('publicChoiceCategories(), publicCatalogue(undefined, undefined), publicGovernorates()')
     expect(read('app/[locale]/partenaires/page.tsx')).toContain('publicDirectory(undefined, undefined, undefined)')

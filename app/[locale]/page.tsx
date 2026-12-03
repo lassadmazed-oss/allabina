@@ -16,7 +16,7 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { partnerSlug } from '@/lib/partners'
 import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
 import { publicBanners, publicDirectory, publicMethods, publicModelSettings, publicModels, publicStories } from '@/lib/public-cache'
-import { firstModels } from '@/lib/model-queries'
+import { STORIES_MAX, firstModels } from '@/lib/model-queries'
 import { fileImage } from '@/lib/file-image'
 
 /** النماذج التي تُؤخذ صورها الداخلية أوّلاً لشريط الأفكار؛ وما نقص يُكمَّل من غيرها */
@@ -65,7 +65,9 @@ function SectionHead({ title, lede, href, all, seeAll, dark = false }: { title: 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
-  const [session, models, stories, architects, methods, banners, modelSettings] = await Promise.all([getSession(), publicModels(), publicStories(3), publicDirectory('architecte', undefined, undefined), publicMethods(), publicBanners(), publicModelSettings()])
+  const [session, models, stories, architects, methods, banners, modelSettings] = await Promise.all([getSession(), publicModels(), publicStories(STORIES_MAX), publicDirectory('architecte', undefined, undefined), publicMethods(), publicBanners(), publicModelSettings()])
+  // قصص النجاح: العدد من الإدارة (03/12/2026، كانت 3): «نماذج المساكن» ← العدد في الصفحات العمومية؛ صفر = بلا قسم
+  const homeStories = stories.slice(0, modelSettings.stories_count)
   const a = t.accueil
   // شريط «أفكار للديكور»: صور من الداخل، متنوّعة الغرف (فناء، مطبخ، بيت استحمام، مكتب، غرفة نوم). العدد من الإدارة
   // (30/11/2026، كان خمسة): «نماذج المساكن» ← العدد في الصفحات العمومية؛ صفر = بلا شريط
@@ -272,11 +274,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           )}
         </section>
 
-        {stories.length > 0 && (
+        {homeStories.length > 0 && (
           <section id="stories" className="mx-auto max-w-6xl px-4 pt-8 sm:pt-12">
             <SectionHead title={t.stories.homeTitle} lede={t.stories.homeLede} href={`/${locale}/realisations`} all={t.stories.all} seeAll={t.app.seeAll} />
             <div className="rail">
-              {stories.map((s) => (
+              {homeStories.map((s) => (
                 <StoryCard key={s.project_id} story={s} locale={locale} t={t} />
               ))}
             </div>

@@ -46,7 +46,7 @@ export default async function ModelsAdminPage({
       {/* «خلّي عدد النماذج في الصفحة الأولى يتبدّل من الإدارة» (30/11/2026) */}
       <section id="model-settings" className="mb-6 scroll-mt-4">
         <Card title={t.models.settingsTitle} hint={t.models.settingsHint}>
-          <form action={saveModelSettingsAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[14rem_14rem_14rem_auto] sm:items-end">
+          <form action={saveModelSettingsAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[14rem_14rem_14rem_14rem_auto] sm:items-end">
             <input type="hidden" name="locale" value={locale} />
             <Field label={t.models.homeCount} hint={t.models.homeCountHint}>
               <input id="ms-home" name="home_count" inputMode="numeric" dir="ltr" required defaultValue={settings.home_count} disabled={!canManage} className="ui-input num" />
@@ -57,6 +57,10 @@ export default async function ModelsAdminPage({
             {/* «خلّي عدد التصاور في الصفحة الأولى يتبدّل من الإدارة» (30/11/2026) */}
             <Field label={t.models.ideasCount} hint={t.models.ideasCountHint}>
               <input id="ms-ideas" name="ideas_count" inputMode="numeric" dir="ltr" required defaultValue={settings.ideas_count} disabled={!canManage} className="ui-input num" />
+            </Field>
+            {/* «خلّي عدد قصص النجاح في الصفحة الأولى يتبدّل من الإدارة» (03/12/2026) */}
+            <Field label={t.models.storiesCount} hint={t.models.storiesCountHint}>
+              <input id="ms-stories" name="stories_count" inputMode="numeric" dir="ltr" required defaultValue={settings.stories_count} disabled={!canManage} className="ui-input num" />
             </Field>
             {canManage && (
               <div>

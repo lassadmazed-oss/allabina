@@ -33,7 +33,7 @@ describe('عدد تصاور «أفكار للديكور» من الإدارة', 
     expect(read('app/[locale]/admin/modeles/page.tsx')).toContain('<input id="ms-ideas" name="ideas_count"')
     const action = read('lib/actions/models.ts')
     expect(action).toContain('const ideas = ideasRaw !== null && ideasRaw <= 40 ? ideasRaw : null')
-    expect(action).toContain('ideas_count: ideas, updated_by: actor.userId')
+    expect(action).toMatch(/ideas_count: ideas, (stories_count: stories, )?updated_by: actor.userId/)
     for (const k of ['ideasCount', 'ideasCountHint'] as const) {
       expect(ar.models[k], k).toBeTruthy()
       expect(fr.models[k], k).toBeTruthy()
