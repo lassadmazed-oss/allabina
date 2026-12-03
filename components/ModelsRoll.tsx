@@ -1,3 +1,4 @@
+import LoopTrack from '@/components/LoopTrack'
 import ModelCard from '@/components/ModelCard'
 import type { Dict, Locale } from '@/lib/i18n'
 import type { HouseModel } from '@/lib/model-queries'
@@ -21,10 +22,10 @@ export default function ModelsRoll({ models, locale, t, id }: { models: HouseMod
   )
   return (
     <div id={id} className="banner-strip models-roll">
-      <ul className="banner-track banner-track--big" style={{ animationDuration: `${loop.length * 6}s` }}>
+      {/* النسخة الثانية للدوران يزيدها المتصفّح (components/LoopTrack.tsx، السرعة 7) */}
+      <LoopTrack className="banner-track banner-track--big" style={{ animationDuration: `${loop.length * 6}s` }}>
         {loop.map((m, i) => item(m, `a-${i}`, i >= models.length))}
-        {loop.map((m, i) => item(m, `b-${i}`, true))}
-      </ul>
+      </LoopTrack>
     </div>
   )
 }

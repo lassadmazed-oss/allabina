@@ -16,11 +16,22 @@ const PDI = '⁩'
 /** يعزل مقطعاً يُقرأ من اليسار (رقم، مرجع، هاتف) داخل نصّ عربي */
 export const ltr = (text: string): string => `${LRI}${text}${PDI}`
 
+/**
+ * المُنسِّق يتصنع مرّة لكلّ عدد منازل ويتعاود (السرعة 7، 03/12/2026): صنعه يكلّف قرابة 50 مرّة أكثر من استعماله،
+ * وجدول ديفي ولّا كشف حساب فيه مئات المبالغ في كلّ رسم للصفحة.
+ */
+const formatters = new Map<number, Intl.NumberFormat>()
+function formatterFor(decimals: number): Intl.NumberFormat {
+  let f = formatters.get(decimals)
+  if (!f) {
+    f = new Intl.NumberFormat('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+    formatters.set(decimals, f)
+  }
+  return f
+}
+
 function grouped(value: number, decimals: number): string {
-  return new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  })
+  return formatterFor(decimals)
     .format(value)
     .replace(/,/g, THIN_NBSP)
     .replace('.', ',')

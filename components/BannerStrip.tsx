@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import LoopTrack from '@/components/LoopTrack'
 import PartnerLogo from '@/components/PartnerLogo'
 import { adHref } from '@/lib/ads'
 import type { Dict, Locale } from '@/lib/i18n'
@@ -100,18 +101,14 @@ export default async function BannerStrip({ locale, t, invite }: { locale: Local
         {p.bannerLabel}
       </Link>
       <div className="banner-strip">
-        <ul className="banner-track" style={{ animationDuration: `${loop.length * 7}s` }}>
+        {/* النسخة الثانية للدوران يزيدها المتصفّح (components/LoopTrack.tsx، السرعة 7) */}
+        <LoopTrack className="banner-track" style={{ animationDuration: `${loop.length * 7}s` }}>
           {loop.map((it, i) => (
             <li key={`a-${i}`} aria-hidden={i >= items.length || undefined} className="shrink-0">
               {it.node(i >= items.length)}
             </li>
           ))}
-          {loop.map((it, i) => (
-            <li key={`b-${i}`} aria-hidden className="shrink-0">
-              {it.node(true)}
-            </li>
-          ))}
-        </ul>
+        </LoopTrack>
       </div>
     </aside>
   )

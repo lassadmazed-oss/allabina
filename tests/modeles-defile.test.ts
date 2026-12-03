@@ -24,7 +24,9 @@ describe('نماذج المساكن تدور، والأحدث في الأوّل'
     expect(ROLL).toContain('className="banner-track banner-track--big"')
     expect(ROLL).toContain('Math.max(1, Math.ceil(12 / models.length))')
     expect(ROLL).toContain("aria-hidden={hidden || undefined}")
-    expect(ROLL).toContain("{loop.map((m, i) => item(m, `b-${i}`, true))}")
+    // النسخة الثانية للدوران يزيدها المتصفّح (السرعة 7، 03/12/2026): الصفحة فيها القائمة مرّة وحدة
+    expect(ROLL).toContain('<LoopTrack className="banner-track banner-track--big"')
+    expect(ROLL).not.toContain('`b-${i}`')
     // النسخة: ما يوصللهاش Tab، وصورتها بلا نصّ بديل
     expect(CARD).toContain('tabIndex={hidden ? -1 : undefined}')
     expect(CARD).toContain("alt={hidden ? '' : title}")

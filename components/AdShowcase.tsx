@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import Icon from '@/components/Icon'
+import LoopTrack from '@/components/LoopTrack'
 import { adHref } from '@/lib/ads'
 import { articleSlug } from '@/lib/choices'
 import { formatMoney } from '@/lib/format'
@@ -113,10 +114,10 @@ export default async function AdShowcase({ locale, t, id = 'ad-showcase', classN
     <section id={id} aria-label={a.showcaseTitle} className={`pt-8 sm:pt-12 ${className}`}>
       {head}
       <div className="banner-strip">
-        <ul className="banner-track banner-track--big" style={{ animationDuration: `${loop.length * 9}s` }}>
+        {/* النسخة الثانية للدوران يزيدها المتصفّح (components/LoopTrack.tsx، السرعة 7) */}
+        <LoopTrack className="banner-track banner-track--big" style={{ animationDuration: `${loop.length * 9}s` }}>
           {loop.map((c, i) => card(c, `a-${i}`, i >= cards.length))}
-          {loop.map((c, i) => card(c, `b-${i}`, true))}
-        </ul>
+        </LoopTrack>
       </div>
       {big.some((x) => x.is_test) && <p className="mx-auto mt-3 max-w-6xl px-4 text-xs text-muted">{a.testNote}</p>}
     </section>
