@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import CopyText from '@/components/CopyText'
 import MetaLinkCard from '@/components/MetaLinkCard'
+import RefreshWhile from '@/components/RefreshWhile'
 import SocialTextEditor from '@/components/SocialTextEditor'
 import { Card, Empty, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { approveSocialAction, markSocialDoneAction, refuseSocialAction, reopenSocialAction, retrySocialAction, saveSocialTextAction } from '@/lib/actions/social'
@@ -14,8 +15,8 @@ import { videoDownloadLinks, videoLinks } from '@/lib/site-video'
 import { BODY_MAX, CHANNELS, MAX_PHOTOS, TAB_STATUSES, TABS, generateBody, isTab, pageCount, sourcePath, toPage, toTunisLocal, type Channel, type Tab } from '@/lib/social'
 import { countSocialTabs, getSocialPosts, type SocialPost } from '@/lib/social-queries'
 
-// «صادق وانشر» ينشر في نفس الطلب (فيسبوك + إنستغرام بالصور): نعطيوه الوقت
-export const maxDuration = 60
+// «صادق وانشر» ما عادش يستنّى Meta (ينشر ورا الجواب، السرعة 6): المدّة العادية (300 ثانية)، والصفحة في نفس
+// الخادم متاع بقيّة الإدارة — اللي يقعد سخون — موش في خادم وحدها يبرد
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).social.title }
@@ -115,6 +116,9 @@ export default async function PublicationsPage({ params, searchParams }: { param
           ))}
         </ul>
       )}
+
+      {/* منشور «يتنشر…» (ورا الجواب): البطاقة تتبدّل وحدها كي توصل النتيجة */}
+      <RefreshWhile active={posts.some((post) => post.status === 'publishing')} />
 
       {tab !== 'accounts' && pages > 1 && (
         <nav id="social-pages" aria-label={s.pager.label} className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-sm">

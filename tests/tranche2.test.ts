@@ -89,7 +89,10 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
   const all = walk('app/api').filter((f) => f.endsWith('/route.ts'))
   // المهامّ المجدولة (app/api/cron) يناديها Vercel Cron بلا جلسة: حارسها في الاختبار الذي يليه
   const isCron = (f: string) => f.replace(/\\/g, '/').startsWith('app/api/cron/')
-  const routes = all.filter((f) => !isCron(f))
+  // /api/version (السرعة 6، 03/12/2026): رقم النسخة اللي في الموقع برك — ما يقرا لا جلسة لا قاعدة لا ملفّ
+  // (tests/vitesse-6.test.ts يحرسو)، والرقم ظاهر أصلاً في روابط ملفّات الموقع
+  const isVersion = (f: string) => f.replace(/\\/g, '/') === 'app/api/version/route.ts'
+  const routes = all.filter((f) => !isCron(f) && !isVersion(f))
   const crons = all.filter(isCron)
 
   it('كلّ مسار API يفحص الجلسة قبل أيّ قراءة', () => {

@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 import { BareBack } from '@/components/BackArrow'
 import InstallApp from '@/components/InstallApp'
+import FreshOnResume from '@/components/FreshOnResume'
 import NavProgress from '@/components/NavProgress'
 import PublicOnly from '@/components/PublicOnly'
 import SiteFooter from '@/components/SiteFooter'
@@ -79,6 +80,8 @@ export default async function RootLayout({
         <BareBack label={getDict(locale).common.back} />
         {children}
         <UploadLimit message={getDict(locale).notify.uploadTooBig} />
+        {/* السرعة 6 (03/12/2026): التطبيق اللي يقعد محلول يرجع للنسخة الجديدة كي ترجعلو بعد غياب */}
+        <FreshOnResume build={process.env.VERCEL_DEPLOYMENT_ID ?? ''} />
         {/* «ثبّت التطبيق» (25/11/2026): عامل الخدمة، والجاي من الإشهار تتحلّلو الورقة وحدها على التليفون */}
         <InstallApp texts={getDict(locale).install} />
         {/* أسفل الصفحات العمومية: الشركة، الاتّصال، الخصوصية. الفضاءات والدخول بلا أسفل */}

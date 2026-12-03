@@ -1,4 +1,5 @@
 import 'server-only'
+import { runDueSocialPosts } from '@/lib/social-publish'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -7,4 +8,6 @@ import { sb } from '@/lib/supabase'
  */
 export async function warmUp(): Promise<void> {
   await sb().from('roles').select('code', { count: 'exact', head: true })
+  // المنشورات المبرمجة اللي جا وقتها (السرعة 6، 03/12/2026): هوني، موش ورا صفحات الإدارة — Meta تاخو حتّى دقيقة
+  await runDueSocialPosts().catch((e) => console.error('social due', e))
 }

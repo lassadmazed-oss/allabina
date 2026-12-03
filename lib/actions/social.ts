@@ -1,6 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
+import { after } from 'next/server'
 import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
 import { siteUrl } from '@/lib/emails'
@@ -8,7 +9,7 @@ import { isUuid, str, withFlash } from '@/lib/form'
 import { toLocale, type Locale } from '@/lib/i18n'
 import { revalidatePath } from '@/lib/revalidate'
 import { bodyOk, generateBody, isChannel, isTab, parseSchedule, postUrlOk, statusFromResults, toPage, type Channel, type ResultStatus, type Tab } from '@/lib/social'
-import { publishPost } from '@/lib/social-publish'
+import { claimPost, publishClaimed } from '@/lib/social-publish'
 import { getSocialPost } from '@/lib/social-queries'
 import { sb } from '@/lib/supabase'
 
@@ -37,6 +38,15 @@ async function postOf(form: FormData, locale: Locale, tab: Tab) {
 function touch(locale: Locale): void {
   revalidatePath(`/${locale}/admin/publications`)
   revalidatePath(`/${locale}/admin`, 'layout')
+}
+
+/**
+ * النشر ورا الجواب (السرعة 6، 03/12/2026 — «مازال رزين ياسر»): فيسبوك وإنستغرام يجيبو التصاور من الموقع،
+ * وإنستغرام يحضّر الحاوية — حتّى دقيقة كاملة، والزرّ كان يستنّى (سجلّ Vercel: طلب وقف بعد 60 ثانية). توّا
+ * الزرّ يرجع في الحين على «الطابور» بـ«يتنشر…»، والنشر يكمّل وحدو؛ الصفحة تتجدّد وحدها حتّى تطلع النتيجة.
+ */
+function publishLater(postId: string, actorId: string): void {
+  after(() => publishClaimed(postId, actorId).catch((e) => console.error('social publish', postId, e)))
 }
 
 /** «سجّل النصّ» لشبكة وحدة. نفس النصّ المولَّد ← يرجع «مولَّد» (يتبدّل وحدو كي تتبدّل القصّة) */
@@ -90,10 +100,10 @@ export async function approveSocialAction(form: FormData): Promise<void> {
     touch(locale)
     redirect(withFlash(page(locale, 'queue', post.id), 'ok', 'social_scheduled'))
   }
-  const status = await publishPost(post.id, actor.userId)
+  // الكرون ينجّم يكون خذاه في نفس اللحظة (وقتو جا): هو اللي ينشر، والنتيجة وحدة
+  if (await claimPost(post.id)) publishLater(post.id, actor.userId)
   touch(locale)
-  if (status === 'published') redirect(withFlash(page(locale, 'published', post.id), 'ok', 'social_published'))
-  redirect(withFlash(page(locale, 'queue', post.id), 'ok', 'social_partial'))
+  redirect(withFlash(page(locale, 'queue', post.id), 'ok', 'social_publishing'))
 }
 
 /** «ارفض» (بسبب اختياري) */
@@ -142,11 +152,11 @@ export async function retrySocialAction(form: FormData): Promise<void> {
   const post = await postOf(form, locale, 'queue')
   const n = pageNo(form)
   if (post.status !== 'partial') redirect(withFlash(page(locale, 'queue', post.id, n), 'err', 'social_locked'))
-  const status = await publishPost(post.id, actor.userId)
-  await audit(actor, 'social.retry', 'social_posts', post.id, { after: { status } })
+  if (!(await claimPost(post.id))) redirect(withFlash(page(locale, 'queue', post.id, n), 'err', 'social_locked'))
+  await audit(actor, 'social.retry', 'social_posts', post.id, { after: { status: 'publishing' } })
+  publishLater(post.id, actor.userId)
   touch(locale)
-  if (status === 'published') redirect(withFlash(page(locale, 'published', post.id), 'ok', 'social_published'))
-  redirect(withFlash(page(locale, 'queue', post.id, n), 'ok', 'social_partial'))
+  redirect(withFlash(page(locale, 'queue', post.id, n), 'ok', 'social_publishing'))
 }
 
 /** «نشرتها بيدي»: رابط المنشور على الشبكة (تيك توك، ولّا شبكة ما تربطتش) */

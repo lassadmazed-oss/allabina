@@ -17,8 +17,8 @@ import { getMedia, getSiteProject, getStory, isVideoFile, type Media } from '@/l
 import { videoDownloadLinks, videoLinks } from '@/lib/site-video'
 import { VIDEO_MAX_BYTES } from '@/lib/story-media'
 
-/** «انشر مباشرة» على إنستغرام يستنّى الفيديو يتحضّر (حتّى نصف دقيقة) داخل نفس العملية */
-export const maxDuration = 60
+// «انشر مباشرة» على إنستغرام يستنّى الفيديو يتحضّر (حتّى نصف دقيقة) داخل نفس العملية: المدّة العادية (300 ثانية)
+// تكفي (السرعة 6، 03/12/2026) — والصفحة في نفس الخادم متاع بقيّة الإدارة، اللي يقعد سخون
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).montage.title }

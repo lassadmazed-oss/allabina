@@ -100,7 +100,8 @@ describe('النشر', () => {
     expect(containerState('ERROR')).toBe('failed')
     expect(containerState('IN_PROGRESS')).toBe('waiting')
     expect(ACTIONS).toContain("status: 'pending'")
-    expect(read('app/[locale]/admin/montage/[id]/page.tsx')).toContain('export const maxDuration = 60')
+    // المدّة العادية (300 ثانية) تكفي، والصفحة في نفس الخادم السخون متاع الإدارة (السرعة 6، 03/12/2026)
+    expect(read('app/[locale]/admin/montage/[id]/page.tsx')).not.toContain('export const maxDuration')
   })
 })
 

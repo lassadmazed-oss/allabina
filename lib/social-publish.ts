@@ -107,9 +107,21 @@ async function syncMontage(post: SocialPost, channel: Channel, outcome: Outcome,
  * خذاتو، ولّا تبدّلت حالتو).
  */
 export async function publishPost(postId: string, actorId: string | null): Promise<'published' | 'partial' | null> {
-  // نحجزوه: من «مبرمج» ولّا «ناقص» (إعادة) ← «يتنشر»
+  if (!(await claimPost(postId))) return null
+  return publishClaimed(postId, actorId)
+}
+
+/**
+ * نحجزوه: من «مبرمج» ولّا «ناقص» (إعادة) ← «يتنشر». false: عملية أخرى خذاتو، ولّا تبدّلت حالتو.
+ * الأزرار (السرعة 6، 03/12/2026) تحجز قبل ما ترجع، باش البطاقة تبان «يتنشر…» في الحين، والنشر يكمّل ورا الجواب.
+ */
+export async function claimPost(postId: string): Promise<boolean> {
   const { data: claimed } = await sb().from('social_posts').update({ status: 'publishing' }).eq('id', postId).in('status', ['scheduled', 'partial']).select('id').maybeSingle()
-  if (!claimed) return null
+  return Boolean(claimed)
+}
+
+/** منشور محجوز («يتنشر»): ينشر كلّ شبكة مختارة مازالت ما تنشرتش، ويحطّ الحالة اللي وصلها */
+export async function publishClaimed(postId: string, actorId: string | null): Promise<'published' | 'partial' | null> {
   const post = await getSocialPost(postId)
   if (!post) return null
   const connected = await getMetaConnection()

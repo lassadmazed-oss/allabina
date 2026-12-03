@@ -101,9 +101,10 @@ describe('السرعة', () => {
     expect(files).not.toContain("'private, max-age=600'")
   })
 
-  it('المنشورات المبرمجة: مرّة في الدقيقة للنسخة، موش بعد كلّ صفحة', () => {
+  it('المنشورات المبرمجة: موش ورا صفحات الإدارة — الكرون متاع السخونة كلّ خمس دقايق (السرعة 6)', () => {
     const layout = read('app/[locale]/admin/layout.tsx')
-    expect(layout).toContain('Date.now() - lastSocialRun > 60_000')
-    expect(layout.match(/after\(/g)).toHaveLength(1)
+    expect(layout).not.toContain('runDueSocialPosts')
+    expect(layout).not.toContain('after(')
+    expect(read('lib/warm.ts')).toContain("await runDueSocialPosts().catch((e) => console.error('social due', e))")
   })
 })

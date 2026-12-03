@@ -172,7 +172,9 @@ describe('المنشورات: الشاشة والصلاحية', () => {
   it('في القائمة فوق بعد اللوحة، بعلامة اللي يستنّى؛ والمبرمج اللي جا وقتو يتنشر وحدو', () => {
     expect(LAYOUT).toContain("items.push({ href: `${base}/publications`, label: t.nav.publications, badge: socialToDo || undefined, icon: 'megaphone' })")
     expect(LAYOUT.indexOf('/publications`')).toBeLessThan(LAYOUT.indexOf('/projets`'))
-    expect(LAYOUT).toContain('after(() => runDueSocialPosts()')
+    // (السرعة 6، 03/12/2026): الكرون متاع السخونة كلّ خمس دقايق، موش ورا صفحات الإدارة
+    expect(LAYOUT).not.toContain('runDueSocialPosts')
+    expect(read('lib/warm.ts')).toContain('await runDueSocialPosts()')
     expect(CRON).toContain('await runDueSocialPosts(5)')
     // زوز عمليات مع بعضهم: وحدة برك تنشر
     expect(PUBLISH).toContain(".update({ status: 'publishing' }).eq('id', postId).in('status', ['scheduled', 'partial'])")
@@ -419,8 +421,9 @@ describe('صفحة المنشورات أخفّ (03/12/2026، «صغّر صفحة
     expect(PAGE).toContain("...(pageNo > 1 ? { page: String(pageNo) } : {})")
     expect(ACTIONS).toContain("const pageNo = (form: FormData): number => toPage(str(form, 'page'))")
     expect(ACTIONS).toContain("${n > 1 ? `&page=${n}` : ''}")
-    // للتبويب الآخر (منشورة، الطابور بعد المصادقة): الصفحة الأولى
-    expect(ACTIONS).toContain("if (status === 'published') redirect(withFlash(page(locale, 'published', post.id), 'ok', 'social_published'))")
+    // للتبويب الآخر (الطابور بعد المصادقة): الصفحة الأولى؛ «عاود» يقعد في نفس الصفحة (النشر ورا الجواب، السرعة 6)
+    expect(ACTIONS).toContain("redirect(withFlash(page(locale, 'queue', post.id), 'ok', 'social_publishing'))")
+    expect(ACTIONS).toContain("redirect(withFlash(page(locale, 'queue', post.id, n), 'ok', 'social_publishing'))")
   })
 
   it('الكلمات الطويلة اللي تتعاود ثلاث مرّات في كلّ منشور: اسم قصير، نفس الشكل', () => {

@@ -2280,6 +2280,7 @@ export const fr: Dict = {
     social_text_saved: 'Texte enregistré.',
     social_published: 'Publié. Les liens sont sous « Publiés ».',
     social_partial: 'Validé. Un réseau ou plus attend : voyez « File ».',
+    social_publishing: 'Publication lancée, elle continue seule : inutile d’attendre. Une fois finie, la carte passe dans « Publiés », ou reste ici si un réseau attend.',
     social_scheduled: 'Programmé : la publication partira à l’heure choisie.',
     social_refused: 'Publication refusée.',
     social_reopened: 'Revenue à la validation.',
