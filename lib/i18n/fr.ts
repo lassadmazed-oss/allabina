@@ -1453,6 +1453,15 @@ export const fr: Dict = {
     seePublic: 'Voir la page des modèles',
   },
 
+  // « Offres & prix » de Mazed (03/12/2026) : les packs en liste à côté, l’offre choisie s’ouvre dans le panneau
+  packsPanel: {
+    list: 'Offres',
+    pick: 'Choisissez dans la liste : une offre pour modifier son prix et ses limites, ou les réglages.',
+    photos: 'Photos',
+    articles: 'Articles',
+    unlimited: 'illimité',
+  },
+
   // Partenaires façon Mazed, partie 4 (03/12/2026) : file des partenaires en onglets comme « Agences »
   partnerQueue: {
     tabs: { pending: 'À examiner', active: 'Ouverts', suspended: 'Suspendus', rejected: 'Non retenus', all: 'Tous' },

@@ -85,19 +85,21 @@ export async function savePackAction(form: FormData): Promise<void> {
   const page = `/${locale}/admin/packs`
 
   const code = str(form, 'code')
+  // «Offres & prix» (مزاد، 03/12/2026): بعد الحفظ يقعد نفس الباك محلول في اللوحة
+  const back = /^[a-z0-9-]{1,40}$/.test(code) ? `${page}?p=${code}#pack-panel` : page
   const nameAr = str(form, 'name_ar')
   const nameFr = str(form, 'name_fr')
   const price = parseDecimal(str(form, 'monthly_price'))
   const photos = whole(form, 'max_photos', 0, 500)
   const articles = whole(form, 'max_articles', 0, 5000)
-  if (nameAr.length < 2 || nameFr.length < 2) redirect(withFlash(page, 'err', 'name_required'))
-  if (price === null || price < 0 || price > 100_000) redirect(withFlash(page, 'err', 'amount_invalid'))
-  if (photos === null || articles === null) redirect(withFlash(page, 'err', 'quantity_invalid'))
+  if (nameAr.length < 2 || nameFr.length < 2) redirect(withFlash(back, 'err', 'name_required'))
+  if (price === null || price < 0 || price > 100_000) redirect(withFlash(back, 'err', 'amount_invalid'))
+  if (photos === null || articles === null) redirect(withFlash(back, 'err', 'quantity_invalid'))
 
   const { data: before } = await sb().from('packs').select('code, monthly_price, annual_price, sells_monthly, sells_annual, max_photos, max_articles, is_free, is_active, trades').eq('code', code).maybeSingle()
-  if (!before) redirect(withFlash(page, 'err', 'not_found'))
+  if (!before) redirect(withFlash(back, 'err', 'not_found'))
   const periods = periodFields(form, price, !!before.is_free)
-  if ('error' in periods) redirect(withFlash(page, 'err', periods.error))
+  if ('error' in periods) redirect(withFlash(back, 'err', periods.error))
 
   const payload = {
     name_ar: nameAr.slice(0, 60),
@@ -117,14 +119,14 @@ export async function savePackAction(form: FormData): Promise<void> {
     updated_at: new Date().toISOString(),
   }
   const { error } = await sb().from('packs').update(payload).eq('code', code)
-  if (error) redirect(withFlash(page, 'err', 'generic'))
+  if (error) redirect(withFlash(back, 'err', 'generic'))
 
   await resortPacks()
   await audit(actor, 'pack.update', 'pack', null, { before, after: { code, ...payload } })
   revalidatePublic(page)
   revalidatePublic(`/${locale}/packs`)
   revalidatePublic(`/${locale}/partenaires`)
-  redirect(withFlash(page, 'ok', 'saved'))
+  redirect(withFlash(back, 'ok', 'saved'))
 }
 
 /**
@@ -135,7 +137,7 @@ export async function createPackAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'suppliers.packs')
   const page = `/${locale}/admin/packs`
-  const fail = (code: string): string => `${withFlash(page, 'err', code)}#nouveau-pack`
+  const fail = (code: string): string => withFlash(`${page}?p=new#pack-panel`, 'err', code)
 
   const nameAr = str(form, 'name_ar')
   const nameFr = str(form, 'name_fr')
@@ -178,7 +180,7 @@ export async function createPackAction(form: FormData): Promise<void> {
   await audit(actor, 'pack.create', 'pack', null, { after: payload })
   revalidatePublic(page)
   revalidatePublic(`/${locale}/packs`)
-  redirect(withFlash(page, 'ok', 'pack_created'))
+  redirect(withFlash(`${page}?p=${code}#pack-panel`, 'ok', 'pack_created'))
 }
 
 /** عرض الانطلاق، نسبة الأداء على الفاتورة، وما يُكتب عليها عن البائع */
@@ -186,6 +188,7 @@ export async function savePackSettingsAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'suppliers.packs')
   const page = `/${locale}/admin/packs`
+  const back = `${page}?p=settings#pack-panel`
 
   const slots = whole(form, 'launch_slots', 0, 100000)
   const discount = rate(form, 'launch_discount_rate')
@@ -196,11 +199,11 @@ export async function savePackSettingsAction(form: FormData): Promise<void> {
   // بلا باك: كم قطعة وكم صورة (30/11/2026، «خلّي عدد الاختيارات المجانية يتبدّل من الإدارة»)
   const freeArticles = whole(form, 'free_articles', 0, 100)
   const freePhotos = whole(form, 'free_photos', 0, 100)
-  if (slots === null || months === null || notice === null || freeArticles === null || freePhotos === null) redirect(withFlash(page, 'err', 'quantity_invalid'))
-  if (discount === null || vat === null || annual === null) redirect(withFlash(page, 'err', 'rate_invalid'))
+  if (slots === null || months === null || notice === null || freeArticles === null || freePhotos === null) redirect(withFlash(back, 'err', 'quantity_invalid'))
+  if (discount === null || vat === null || annual === null) redirect(withFlash(back, 'err', 'rate_invalid'))
   // بريد الفريق: فارغ أو عنوان صالح
   const teamEmail = str(form, 'team_email').toLowerCase()
-  if (teamEmail && !isEmail(teamEmail)) redirect(withFlash(page, 'err', 'email_invalid'))
+  if (teamEmail && !isEmail(teamEmail)) redirect(withFlash(back, 'err', 'email_invalid'))
 
   const payload = {
     launch_slots: slots,
@@ -220,12 +223,12 @@ export async function savePackSettingsAction(form: FormData): Promise<void> {
     updated_at: new Date().toISOString(),
   }
   const { error } = await sb().from('pack_settings').update(payload).eq('id', true)
-  if (error) redirect(withFlash(page, 'err', 'generic'))
+  if (error) redirect(withFlash(back, 'err', 'generic'))
 
   await audit(actor, 'pack.settings', 'pack', null, { after: payload })
   revalidatePublic(page)
   revalidatePublic(`/${locale}/packs`)
-  redirect(withFlash(page, 'ok', 'saved'))
+  redirect(withFlash(back, 'ok', 'saved'))
 }
 
 // ───────────────────────────────────────────────── الإدارة: الاشتراك والفاتورة
