@@ -1,5 +1,6 @@
 import Shell from '@/components/Shell'
-import { Banner } from '@/components/ui'
+import { Banner, btnPrimary, btnSmall } from '@/components/ui'
+import { resubmitCompanyAction } from '@/lib/actions/partners'
 import { requireSupplier, spaceLinks } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
 import { countNewLeads } from '@/lib/partner-queries'
@@ -22,7 +23,7 @@ export default async function SupplierLayout({
   const base = `/${locale}/fournisseur`
 
   const [{ data: supplier }, awaiting, leads, bell, missions] = await Promise.all([
-    sb().from('suppliers').select('company_name, trade').eq('id', session.supplierId).maybeSingle(),
+    sb().from('suppliers').select('company_name, trade, rejection_reason').eq('id', session.supplierId).maybeSingle(),
     // طلبات أسعار مفتوحة لم يُجب عنها: الرقم على القائمة
     countRfqsAwaiting(session.supplierId),
     countNewLeads(session.supplierId),
@@ -73,6 +74,21 @@ export default async function SupplierLayout({
         {session.supplierStatus === 'pending' && (
           <div className="mb-5">
             <Banner tone="warn">{t.portal.pendingBanner}</Banner>
+          </div>
+        )}
+        {/* «ما اتقبلش» بسبب (على طريقة مزاد، 03/12/2026): يقرا السبب، يصلّح، ويعاود يبعث */}
+        {session.supplierStatus === 'rejected' && (
+          <div id="company-rejected" className="mb-5 grid gap-3 rounded-2xl border border-bad/30 bg-bad-soft px-4 py-3">
+            <p className="text-sm leading-6 text-ink">
+              <span className="font-bold">{t.portal.rejectedBanner}</span> {(supplier?.rejection_reason as string | null | undefined) ?? ''}
+            </p>
+            <p className="text-xs leading-6 text-ink-soft">{t.portal.rejectedHint}</p>
+            <form action={resubmitCompanyAction}>
+              <input type="hidden" name="locale" value={locale} />
+              <button id="company-resubmit" type="submit" className={`${btnPrimary} ${btnSmall}`}>
+                {t.portal.resubmit}
+              </button>
+            </form>
           </div>
         )}
         {session.supplierStatus === 'suspended' && (

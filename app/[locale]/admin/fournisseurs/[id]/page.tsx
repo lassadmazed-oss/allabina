@@ -11,6 +11,7 @@ import {
   saveSupplierAction,
   saveSupplierZoneAction,
   setSupplierCategoriesAction,
+  rejectSupplierAction,
   setSupplierStatusAction,
   verifySupplierAction,
 } from '@/lib/actions/suppliers'
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: getDict(toLocale((await params).locale)).suppliers.title }
 }
 
-const STATUS_TONE: Record<string, Tone> = { pending: 'amber', active: 'green', suspended: 'red' }
+const STATUS_TONE: Record<string, Tone> = { pending: 'amber', active: 'green', suspended: 'red', rejected: 'gray' }
 
 type Product = {
   id: string
@@ -148,6 +149,31 @@ export default async function SupplierPage({
           </div>
         )}
       </div>
+
+      {/* «ما اتقبلش» بسبب (على طريقة مزاد، 03/12/2026): الشريك يقرا السبب في فضاءو ويعاود يبعث كي يصلّح */}
+      {status === 'rejected' && supplier.rejection_reason && (
+        <p id="supplier-rejected" className="mb-4 rounded-xl border border-line bg-surface-2 px-4 py-3 text-sm leading-6 text-ink">
+          <span className="font-semibold">{t.partnerQueue.rejectedOn} {supplier.rejected_at ? formatDate(supplier.rejected_at as string) : ''}:</span> {supplier.rejection_reason as string}
+        </p>
+      )}
+      {canApprove && status === 'pending' && (
+        <details id="reject" className="mb-4 rounded-xl border border-line bg-surface px-4 py-3">
+          <summary className="cursor-pointer text-sm font-semibold text-bad">{t.partnerQueue.reject}</summary>
+          <form action={rejectSupplierAction} className="mt-3 grid gap-2">
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="id" value={id} />
+            <label className="grid gap-1 text-xs font-semibold text-ink-soft">
+              {t.partnerQueue.rejectReason}
+              <textarea id="reject-reason" name="reason" required minLength={3} maxLength={300} rows={2} className="ui-input" />
+            </label>
+            <div>
+              <button id="reject-submit" type="submit" className={btnDanger}>
+                {t.partnerQueue.reject}
+              </button>
+            </div>
+          </form>
+        </details>
+      )}
 
       <Card title={t.suppliers.identity}>
         <form action={saveSupplierAction} className="grid gap-3">

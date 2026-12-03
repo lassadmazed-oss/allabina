@@ -161,6 +161,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       decidePriceAction: "requireStaff(locale, 'prices.validate')",
       saveSupplierAction: "requireStaff(locale, 'suppliers.file')",
       setSupplierStatusAction: "requireStaff(locale, 'suppliers.approve')",
+      rejectSupplierAction: "requireStaff(locale, 'suppliers.approve')",
       verifySupplierAction: "requireStaff(locale, 'suppliers.approve')",
       setSupplierCategoriesAction: "requireStaff(locale, 'suppliers.file')",
       saveSupplierZoneAction: "requireStaff(locale, 'suppliers.file')",
@@ -331,6 +332,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       addPartnerBranchAction: 'requireSupplier(locale)',
       removePartnerBranchAction: 'requireSupplier(locale)',
       requestPackAction: 'requireSupplier(locale)',
+      resubmitCompanyAction: 'requireSupplier(locale)',
       markLeadsSeenAction: 'requireSupplier(locale)',
       // «باش ما نضيّعو حدّ» (19/11/2026): مستوى جديد، ومتابعة الشركاء
       createPackAction: "requireStaff(locale, 'suppliers.packs')",

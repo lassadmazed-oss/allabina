@@ -905,3 +905,24 @@ export async function sendPartnerLeadAction(form: FormData): Promise<void> {
   if (error) redirect(fail('generic'))
   redirect(done)
 }
+
+/**
+ * «صلّحت، عاود ابعث» — الشركاء على طريقة مزاد، الجزء الرابع (03/12/2026): شركة «ما اتقبلتش» ترجع «ينتظر التفعيل»
+ * وتولّي في «للمراجعة» عند الفريق. السبب يتمحى (القرار الجديد يكتب سببو إن لزم).
+ */
+export async function resubmitCompanyAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const page = `/${locale}/fournisseur`
+  const { data: done, error } = await sb()
+    .from('suppliers')
+    .update({ status: 'pending', rejection_reason: null, rejected_at: null })
+    .eq('id', session.supplierId)
+    .eq('status', 'rejected')
+    .select('id')
+    .maybeSingle()
+  if (error || !done) redirect(withFlash(page, 'err', 'generic'))
+  await audit(session, 'supplier.resubmit', 'supplier', session.supplierId)
+  revalidatePublic(page)
+  redirect(withFlash(page, 'ok', 'company_resubmitted'))
+}

@@ -6,6 +6,7 @@ import { requireStaff } from '@/lib/auth'
 import { ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { getPacks } from '@/lib/partner-queries'
 import { getCategories, getGovernorates, safeSearch } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
 
@@ -13,8 +14,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: getDict(toLocale((await params).locale)).suppliers.title }
 }
 
-const STATUS_TONE: Record<string, Tone> = { pending: 'amber', active: 'green', suspended: 'red' }
-const STATUSES = ['pending', 'active', 'suspended']
+const STATUS_TONE: Record<string, Tone> = { pending: 'amber', active: 'green', suspended: 'red', rejected: 'gray' }
+const STATUSES = ['pending', 'active', 'suspended', 'rejected']
+/** التبويبات كيما «Agences» في مزاد (03/12/2026): للمراجعة أوّلاً، والكلّ في الآخر */
+const TABS = ['pending', 'active', 'suspended', 'rejected', 'all'] as const
 
 type Row = {
   id: string
@@ -24,6 +27,7 @@ type Row = {
   phone: string | null
   governorate_code: string | null
   status: string
+  requested_pack: string | null
   user_id: string | null
   coordinates_verified_at: string | null
   email_confirmed_at: string | null
@@ -44,11 +48,13 @@ export default async function SuppliersPage({
   const base = `/${locale}/admin/fournisseurs`
 
   const q = safeSearch(sp.q ?? '')
-  const status = sp.status && STATUSES.includes(sp.status) ? sp.status : ''
+  // «للمراجعة» هو الباب الأوّل؛ «الكلّ» بالاسم (?status=all)
+  const tab: (typeof TABS)[number] = sp.status === 'all' ? 'all' : sp.status && STATUSES.includes(sp.status) ? (sp.status as (typeof TABS)[number]) : 'pending'
+  const status = tab === 'all' ? '' : tab
 
   let query = sb()
     .from('suppliers')
-    .select('id, ref, company_name, contact_name, phone, governorate_code, status, user_id, coordinates_verified_at, email_confirmed_at')
+    .select('id, ref, company_name, contact_name, phone, governorate_code, status, requested_pack, user_id, coordinates_verified_at, email_confirmed_at')
   if (q) query = query.or(`company_name.ilike.%${q}%,ref.ilike.%${q}%,contact_name.ilike.%${q}%`)
   if (status) query = query.eq('status', status)
 
@@ -64,11 +70,29 @@ export default async function SuppliersPage({
     query = query.in('id', (links ?? []).map((l) => l.supplier_id as string))
   }
 
-  const [{ data }, governorates, categories] = await Promise.all([
+  const [{ data }, governorates, categories, { data: statusRows }, packs] = await Promise.all([
     query.order('created_at', { ascending: false }).limit(200),
     getGovernorates(),
     getCategories(),
+    // العدد في كلّ تبويب، بلا فلاتر (كيما مزاد)
+    sb().from('suppliers').select('status'),
+    getPacks(false),
   ])
+  const counts: Record<string, number> = { all: 0 }
+  for (const r of (statusRows ?? []) as { status: string }[]) {
+    counts[r.status] = (counts[r.status] ?? 0) + 1
+    counts.all++
+  }
+  const packName = (code: string | null) => (code ? nameOf(locale, packs.find((x) => x.code === code)) || code : '')
+  const pq = t.partnerQueue
+  const tabHref = (x: string) => {
+    const qs = new URLSearchParams()
+    qs.set('status', x)
+    if (q) qs.set('q', q)
+    if (cat) qs.set('cat', cat)
+    if (zone) qs.set('zone', zone)
+    return `${base}?${qs.toString()}`
+  }
   const rows = (data ?? []) as Row[]
   const families = categories.filter((c) => !c.parent_id && c.is_active)
 
@@ -77,17 +101,25 @@ export default async function SuppliersPage({
       <PageHeader title={t.suppliers.title} lede={t.suppliers.lede} />
       <Flash ok={sp.ok} err={sp.err} t={t} />
 
+      <nav id="partner-tabs" aria-label={t.common.status} className="mb-4 flex gap-1 overflow-x-auto border-b border-line">
+        {TABS.map((x) => (
+          <Link
+            key={x}
+            id={`tab-${x}`}
+            href={tabHref(x)}
+            aria-current={tab === x ? 'page' : undefined}
+            className={`-mb-px inline-flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 px-3 text-sm ${tab === x ? 'border-ink font-bold text-ink' : 'border-transparent font-medium text-muted hover:text-ink'}`}
+          >
+            {pq.tabs[x]}
+            {(counts[x] ?? 0) > 0 && <span className="num text-xs font-normal text-faint">{counts[x]}</span>}
+          </Link>
+        ))}
+      </nav>
+
       <Card className="mb-4">
-        <form className="grid gap-3 sm:grid-cols-2 @4xl:grid-cols-[1fr_12rem_12rem_12rem_auto]">
+        <form className="grid gap-3 sm:grid-cols-2 @4xl:grid-cols-[1fr_12rem_12rem_auto]">
+          <input type="hidden" name="status" value={tab} />
           <input id="f-q" name="q" defaultValue={q} placeholder={t.common.search} className="ui-input" />
-          <select id="f-status" name="status" defaultValue={status} className="ui-input">
-            <option value="">{t.common.all}</option>
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {(t.suppliers.status as Record<string, string>)[s]}
-              </option>
-            ))}
-          </select>
           <select id="f-cat" name="cat" defaultValue={cat} aria-label={t.suppliers.categories} className="ui-input">
             <option value="">{t.suppliers.anyCategory}</option>
             {families.map((c) => (
@@ -112,7 +144,7 @@ export default async function SuppliersPage({
 
       <Card>
         {rows.length === 0 ? (
-          <Empty>{t.suppliers.empty}</Empty>
+          <Empty>{tab === 'all' ? t.suppliers.empty : pq.empty}</Empty>
         ) : (
           <div className="table-wrap">
             <table>
@@ -145,6 +177,12 @@ export default async function SuppliersPage({
                       <span className="flex flex-wrap gap-1.5">
                         <Pill tone={STATUS_TONE[s.status] ?? 'gray'}>{(t.suppliers.status as Record<string, string>)[s.status] ?? s.status}</Pill>
                         {s.coordinates_verified_at && <Pill tone="blue">{t.suppliers.verified}</Pill>}
+                        {/* الطلب والباك اللي اختارو في «افتح شركتك» (على طريقة مزاد، 03/12/2026) */}
+                        {s.status === 'pending' && s.requested_pack && (
+                          <Pill tone="gold">
+                            {pq.requestedPack}: {packName(s.requested_pack)}
+                          </Pill>
+                        )}
                         {/* تسجيل ما تأكّدش إيميلو (24/11/2026): ما تكلّمش قبل ما تتثبّت */}
                         {s.user_id && !s.email_confirmed_at && <Pill tone="amber">{t.suppliers.emailUnconfirmed}</Pill>}
                       </span>

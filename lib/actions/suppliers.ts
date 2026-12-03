@@ -75,7 +75,11 @@ export async function setSupplierStatusAction(form: FormData): Promise<void> {
   const { data: before } = await sb().from('suppliers').select('id, status').eq('id', id).maybeSingle()
   if (!before) redirect(withFlash(base, 'err', 'not_found'))
 
-  const { error } = await sb().from('suppliers').update({ status: to }).eq('id', id)
+  // «ما اتقبلش» ثمّ تفعّل: السبب يتمحى من فضاءو
+  const { error } = await sb()
+    .from('suppliers')
+    .update(before.status === 'rejected' ? { status: to, rejection_reason: null, rejected_at: null } : { status: to })
+    .eq('id', id)
   if (error) redirect(withFlash(`${base}/${id}`, 'err', 'generic'))
 
   await audit(actor, to === 'active' ? 'supplier.activate' : 'supplier.suspend', 'supplier', id, {
@@ -88,6 +92,35 @@ export async function setSupplierStatusAction(form: FormData): Promise<void> {
   if (to === 'active' && before.status === 'pending') await emailPartnerActivated(id, actor.userId)
   revalidatePublic(base)
   redirect(withFlash(`${base}/${id}`, 'ok', to === 'active' ? 'supplier_activated' : 'supplier_suspended'))
+}
+
+/**
+ * «ما تقبلش» — الشركاء على طريقة مزاد، الجزء الرابع (03/12/2026، «Non retenues»): طلب شركة ينتظر يترفض بسبب
+ * مكتوب (300 حرف)، يقراه الشريك في فضاءو مع «صلّحت، عاود ابعث». الصفحة والقطع ما تبانش للعموم (موش «مفعَّل»).
+ */
+export async function rejectSupplierAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.approve')
+  const base = `/${locale}/admin/fournisseurs`
+  const id = str(form, 'id')
+  if (!isUuid(id)) redirect(withFlash(base, 'err', 'not_found'))
+  if (ownCompany(actor, id)) redirect(withFlash(`${base}/${id}`, 'err', 'own_company'))
+  const reason = str(form, 'reason').slice(0, 300)
+  if (reason.length < 3) redirect(withFlash(`${base}/${id}#reject`, 'err', 'reject_reason_required'))
+
+  const { data: done, error } = await sb()
+    .from('suppliers')
+    .update({ status: 'rejected', rejection_reason: reason, rejected_at: new Date().toISOString() })
+    .eq('id', id)
+    .eq('status', 'pending')
+    .select('id')
+    .maybeSingle()
+  if (error) redirect(withFlash(`${base}/${id}`, 'err', 'generic'))
+  if (!done) redirect(withFlash(`${base}/${id}`, 'err', 'not_found'))
+
+  await audit(actor, 'supplier.reject', 'supplier', id, { before: { status: 'pending' }, after: { status: 'rejected', reason } })
+  revalidatePublic(base)
+  redirect(withFlash(`${base}?status=rejected`, 'ok', 'supplier_rejected'))
 }
 
 export async function verifySupplierAction(form: FormData): Promise<void> {

@@ -1453,6 +1453,16 @@ export const fr: Dict = {
     seePublic: 'Voir la page des modèles',
   },
 
+  // Partenaires façon Mazed, partie 4 (03/12/2026) : file des partenaires en onglets comme « Agences »
+  partnerQueue: {
+    tabs: { pending: 'À examiner', active: 'Ouverts', suspended: 'Suspendus', rejected: 'Non retenus', all: 'Tous' },
+    empty: 'Rien ici.',
+    requestedPack: 'Pack demandé',
+    reject: 'Ne pas retenir',
+    rejectReason: 'Motif (le partenaire le lit dans son espace)',
+    rejectedOn: 'Non retenu le',
+  },
+
   suppliers: {
     title: 'Fournisseurs',
     lede: 'Les entreprises fournisseurs : coordonnées, statut et offres.',
@@ -1494,6 +1504,7 @@ export const fr: Dict = {
       pending: 'En attente d’activation',
       active: 'Actif',
       suspended: 'Suspendu',
+      rejected: 'Non retenu',
     },
   },
 
@@ -1616,6 +1627,8 @@ export const fr: Dict = {
       'supplier.verify': 'Vérification des coordonnées',
       'supplier.activate': 'Activation d’un compte fournisseur',
       'supplier.suspend': 'Suspension d’un compte fournisseur',
+      'supplier.reject': 'Demande d’entreprise non retenue (avec motif)',
+      'supplier.resubmit': 'Demande d’entreprise renvoyée par le partenaire',
       'supplier.add_product': 'Le fournisseur a ajouté un produit',
       'supplier.remove_product': 'Le fournisseur a retiré un produit',
       'user.create': 'Création d’un compte du personnel',
@@ -1933,6 +1946,9 @@ export const fr: Dict = {
     dashboardTitle: 'Bienvenue',
     pendingBanner: 'Votre compte attend son activation. Complétez les informations de votre entreprise — vous pourrez proposer vos prix après activation.',
     suspendedBanner: 'Votre compte est suspendu. Contactez l’administration AL LABINA.',
+    rejectedBanner: 'Votre demande d’entreprise n’a pas été retenue :',
+    rejectedHint: 'Corrigez ce qu’il faut dans « Ma vitrine » ou les informations de l’entreprise, puis renvoyez : l’équipe réexamine.',
+    resubmit: 'J’ai corrigé, renvoyer',
     myProducts: 'Mes produits',
     pricesPending: 'Prix en attente de décision',
     pricesValidated: 'Prix validés',
@@ -2149,6 +2165,8 @@ export const fr: Dict = {
     company_signed_up: 'Votre entreprise est enregistrée. Vous vous connectez avec votre numéro et votre mot de passe. Elle attend la validation de l’équipe Al Labina ; vous pouvez déjà compléter ses informations.',
     client_linked: 'Votre espace client est ouvert sur votre compte. Passez d’un espace à l’autre depuis le menu.',
     supplier_suspended: 'Compte fournisseur suspendu.',
+    supplier_rejected: 'Demande non retenue ; le partenaire voit le motif dans son espace.',
+    company_resubmitted: 'Demande renvoyée : l’équipe la réexamine.',
     supplier_verified: 'Vérification des coordonnées enregistrée.',
     user_created: 'Compte créé.',
     team_added: 'Administration ouverte. Il se connecte avec le même téléphone et son mot de passe.',
@@ -2439,6 +2457,7 @@ export const fr: Dict = {
     email_invalid: 'E-mail invalide.',
     email_taken: 'Cet e-mail possède déjà un compte.',
     terms_required: 'Acceptez la politique de confidentialité pour créer votre compte.',
+    reject_reason_required: 'Écrivez le motif : le partenaire le lit dans son espace.',
     password_short: 'Mot de passe : 8 caractères au minimum.',
     role_required: 'Choisissez au moins un rôle.',
     already_added: 'Ce produit est déjà dans votre liste.',

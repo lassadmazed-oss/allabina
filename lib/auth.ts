@@ -30,7 +30,7 @@ export type Session = {
   permissions: ReadonlySet<string>
   /** شركته، إن كانت للحساب شركة — مهما كان نوع الحساب (الحساب الواحد، 26/11/2026) */
   supplierId: string | null
-  supplierStatus: 'pending' | 'active' | 'suspended' | null
+  supplierStatus: 'pending' | 'active' | 'suspended' | 'rejected' | null
   /** ملفّه كحريف، إن كان له ملفّ — مهما كان نوع الحساب */
   citizenId: string | null
   /** دخل بكلمة سرّ مؤقّتة (scripts/temp-password.mjs): لا يُفتح له إلّا تبديلها */

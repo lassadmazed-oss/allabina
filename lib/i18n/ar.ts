@@ -1466,6 +1466,16 @@ export const ar = {
     seePublic: 'شوف صفحة النماذج',
   },
 
+  // الشركاء على طريقة مزاد، الجزء الرابع (03/12/2026): طابور الشركاء بتبويبات كيما «Agences»
+  partnerQueue: {
+    tabs: { pending: 'للمراجعة', active: 'مفتوحين', suspended: 'موقوفين', rejected: 'ما اتقبلوش', all: 'الكلّ' },
+    empty: 'ما فمّا شيء هنا.',
+    requestedPack: 'طلب باك',
+    reject: 'ما تقبلش',
+    rejectReason: 'السبب (يقراه الشريك في فضاءو)',
+    rejectedOn: 'ما اتقبلش يوم',
+  },
+
   suppliers: {
     title: 'المزوّدون',
     lede: 'شركات التزويد: معطياتها، حالتها، وعروضها.',
@@ -1507,6 +1517,7 @@ export const ar = {
       pending: 'ينتظر التفعيل',
       active: 'مفعَّل',
       suspended: 'موقوف',
+      rejected: 'ما اتقبلش',
     },
   },
 
@@ -1631,6 +1642,8 @@ export const ar = {
       'supplier.verify': 'التثبّت من معطيات مزوّد',
       'supplier.activate': 'تفعيل حساب مزوّد',
       'supplier.suspend': 'إيقاف حساب مزوّد',
+      'supplier.reject': 'رفض طلب شركة (بسبب)',
+      'supplier.resubmit': 'شريك عاود بعث طلب شركتو',
       'supplier.add_product': 'المزوّد أضاف منتَجاً',
       'supplier.remove_product': 'المزوّد سحب منتَجاً',
       'user.create': 'إنشاء حساب موظّف',
@@ -1950,6 +1963,9 @@ export const ar = {
     dashboardTitle: 'مرحباً',
     pendingBanner: 'حسابك ينتظر التفعيل. كمّل معطيات شركتك — تنجّم تقترح أسعارك بعد التفعيل.',
     suspendedBanner: 'حسابك موقوف. اتّصل بإدارة اللَّبنة.',
+    rejectedBanner: 'طلب شركتك ما اتقبلش:',
+    rejectedHint: 'صلّح اللي لازم في «فترينتي» ولّا معطيات شركتك، ومن بعد ابعث: الفريق يعاود يراجع.',
+    resubmit: 'صلّحت، عاود ابعث',
     myProducts: 'منتجاتي',
     pricesPending: 'أسعار تنتظر قراراً',
     pricesValidated: 'أسعار مصادَق عليها',
@@ -2167,6 +2183,8 @@ export const ar = {
     company_signed_up: 'تسجّلت شركتك. تدخل لحسابك برقمك وكلمة السرّ متاعك. تستنّى تفعيل فريق اللَّبنة، وتنجّم تكمّل معطياتها من توّا.',
     client_linked: 'تحلّ فضاء الحريف في حسابك. تبدّل بينو وبين فضاءاتك الأخرى من القائمة.',
     supplier_suspended: 'أُوقف حساب المزوّد.',
+    supplier_rejected: 'الطلب ما اتقبلش، والشريك يشوف السبب في فضاءو.',
+    company_resubmitted: 'تبعث طلبك من جديد: الفريق يعاود يراجعو.',
     supplier_verified: 'سُجّل التثبّت من المعطيات.',
     user_created: 'أُنشئ الحساب.',
     team_added: 'تحلّتلو الإدارة. يدخل بنفس التليفون وكلمة السرّ متاعو.',
@@ -2457,6 +2475,7 @@ export const ar = {
     email_invalid: 'البريد الإلكتروني غير صالح.',
     email_taken: 'هذا البريد له حساب.',
     terms_required: 'لازم توافق على سياسة الخصوصية باش تفتح حسابك.',
+    reject_reason_required: 'اكتب السبب: الشريك يقراه في فضاءو.',
     password_short: 'كلمة السرّ: 8 حروف على الأقلّ.',
     role_required: 'اختر دوراً واحداً على الأقلّ.',
     already_added: 'هذا المنتَج في قائمتك.',
