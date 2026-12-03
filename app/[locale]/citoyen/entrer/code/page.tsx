@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { BrandLogo } from '@/components/Brand'
-import { Banner, Flash, btnGhost, btnGold, inputCls } from '@/components/ui'
+import AuthScreen from '@/components/AuthScreen'
+import Icon from '@/components/Icon'
+import { Banner, Flash, btnGhost, btnPrimary, inputCls } from '@/components/ui'
 import { resendPhoneCodeAction, verifyPhoneCodeAction } from '@/lib/actions/phone-code'
 import { getSession } from '@/lib/auth'
 import { ltr } from '@/lib/format'
@@ -33,68 +34,76 @@ export default async function CodePage({ params, searchParams }: { params: Promi
   // جهاز التطوير وحده: الكود على الشاشة، ولا رسالة خرجت
   const devCode = await devCodeFor(pending)
 
+  // على طريقة مزاد (03/12/2026): «ثبّت رقمك» في كارت وحدو — أيقونة، الرقم مخبّي، الكود، «عاود ابعث» و«بدّل معلوماتي»
+  const a = t.authScreen
   return (
-    <div className="grid min-h-dvh place-items-center bg-canvas px-4 py-10">
-      <div className="w-full max-w-md">
-        <Link href={`/${locale}`} className="mx-auto block w-fit">
-          <BrandLogo alt={t.brand} className="h-16 w-auto sm:h-20" />
-        </Link>
-        <div className="mt-6 rounded-2xl border border-line bg-surface p-6">
-          <h1 className="display text-xl font-bold text-brand">{s.codeTitle}</h1>
-          <p id="code-sent-to" className="mt-1 mb-5 text-sm leading-7 text-muted">
-            {s.codeLede} <span className="num font-semibold text-ink">{ltr(maskPhone(pending.phone))}</span>
-          </p>
-          <Flash ok={sp.ok} err={sp.err} t={t} />
-          {expired && (
-            <div className="mb-4">
-              <Banner tone="warn">{s.codeExpired}</Banner>
-            </div>
-          )}
-          {devCode && (
-            <p id="code-dev" className="mb-4 rounded-xl border border-dashed border-gold bg-gold-soft px-3 py-2 text-sm text-brand-deep">
-              {s.devNote} <span className="num font-bold">{ltr(devCode)}</span>
-            </p>
-          )}
-
-          <form id="code-form" action={verifyPhoneCodeAction} className="grid gap-3">
-            <input type="hidden" name="locale" value={locale} />
-            <input type="hidden" name="code_id" value={pending.id} />
-            <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-ink-soft">{s.code}</span>
-              <input
-                id="code-input"
-                name="code"
-                required
-                inputMode="numeric"
-                pattern="[0-9]*"
-                autoComplete="one-time-code"
-                minLength={CODE_DIGITS}
-                maxLength={CODE_DIGITS}
-                dir="ltr"
-                className={`${inputCls} num text-center text-2xl font-bold tracking-[0.4em]`}
-              />
-            </label>
-            <button id="code-submit" type="submit" className={`${btnGold} min-h-12 w-full text-base`}>
-              {s.enter}
-            </button>
-          </form>
-
-          <form action={resendPhoneCodeAction} className="mt-4 border-t border-line pt-4">
-            <input type="hidden" name="locale" value={locale} />
-            <input type="hidden" name="code_id" value={pending.id} />
-            <p className="mb-2 text-xs leading-6 text-muted">{s.resendHint}</p>
-            <button id="code-resend" type="submit" className={`${btnGhost} w-full`}>
-              {s.resend}
-            </button>
-            <Turnstile />
-          </form>
-        </div>
-        <p className="mt-4 text-center text-sm">
-          <Link href={clientDoor(locale, pending.next ?? '', true)} className="font-semibold text-brand underline underline-offset-4">
-            {s.changeNumber}
+    <AuthScreen
+      locale={locale}
+      t={t}
+      title={a.verifyTitle}
+      below={
+        <p>
+          <Link id="code-edit" href={clientDoor(locale, pending.next ?? '', true)} className="font-semibold text-ink underline underline-offset-4">
+            {a.editInfo}
           </Link>
         </p>
+      }
+    >
+      <div className="rounded-2xl border border-line bg-surface-2 p-5 text-center">
+        <span className="mx-auto grid size-12 place-items-center rounded-full bg-brand text-white">
+          <Icon name="phone" className="size-6" />
+        </span>
+        <p id="code-sent-to" className="mt-3 text-sm leading-7 text-ink-soft">
+          {a.verifyLede} <span className="num font-bold text-ink">{ltr(maskPhone(pending.phone))}</span>
+        </p>
       </div>
-    </div>
+      <div className="mt-4">
+        <Flash ok={sp.ok} err={sp.err} t={t} />
+      </div>
+      {expired && (
+        <div className="mb-4">
+          <Banner tone="warn">{s.codeExpired}</Banner>
+        </div>
+      )}
+      {devCode && (
+        <p id="code-dev" className="mb-4 rounded-xl border border-dashed border-gold bg-gold-soft px-3 py-2 text-sm text-brand-deep">
+          {s.devNote} <span className="num font-bold">{ltr(devCode)}</span>
+        </p>
+      )}
+
+      <form id="code-form" action={verifyPhoneCodeAction} className="grid gap-3">
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="code_id" value={pending.id} />
+        <label className="block">
+          <span className="sr-only">{s.code}</span>
+          <input
+            id="code-input"
+            name="code"
+            required
+            inputMode="numeric"
+            pattern="[0-9]*"
+            autoComplete="one-time-code"
+            minLength={CODE_DIGITS}
+            maxLength={CODE_DIGITS}
+            dir="ltr"
+            placeholder={'•'.repeat(CODE_DIGITS)}
+            className={`${inputCls} num min-h-14 text-center text-2xl font-bold tracking-[0.5em]`}
+          />
+        </label>
+        <button id="code-submit" type="submit" className={`${btnPrimary} min-h-12 w-full text-base`}>
+          {a.verifySubmit}
+        </button>
+      </form>
+
+      <form action={resendPhoneCodeAction} className="mt-3">
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="code_id" value={pending.id} />
+        <button id="code-resend" type="submit" className={`${btnGhost} w-full`}>
+          {s.resend}
+        </button>
+        <p className="mt-2 text-center text-xs leading-6 text-muted">{s.resendHint}</p>
+        <Turnstile />
+      </form>
+    </AuthScreen>
   )
 }

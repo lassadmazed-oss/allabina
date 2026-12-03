@@ -1,12 +1,13 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import PendingPicks from '@/components/PendingPicks'
-import { BrandLogo } from '@/components/Brand'
+import AuthScreen from '@/components/AuthScreen'
 import PhoneDoor from '@/components/PhoneDoor'
 import { Flash } from '@/components/ui'
 import { getSession } from '@/lib/auth'
 import { citizenNext } from '@/lib/form'
-import { getDict, toLocale } from '@/lib/i18n'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { getGovernorates } from '@/lib/queries'
 import { codeFlow } from '@/lib/phone-codes'
 import { clientDoor } from '@/lib/sms'
 
@@ -34,26 +35,26 @@ export default async function EnterPage({ params, searchParams }: { params: Prom
   if (session) redirect(clientDoor(locale, next, false))
   if (!(await codeFlow())) redirect(clientDoor(locale, next, false))
 
+  // «أنشئ حسابك» على طريقة مزاد (03/12/2026): الاسم، التليفون بـ+216، الولاية، كلمة السرّ، الموافقة — ثمّ الكود
+  const a = t.authScreen
+  const govs = (await getGovernorates()).map((g) => ({ code: g.code, name: nameOf(locale, g) }))
   return (
-    <div className="grid min-h-dvh place-items-center bg-canvas px-4 py-10">
-      <div className="w-full max-w-md">
-        <Link href={`/${locale}`} className="mx-auto block w-fit">
-          <BrandLogo alt={t.brand} className="h-16 w-auto sm:h-20" />
-        </Link>
-        <div className="mt-6 rounded-2xl border border-line bg-surface p-6">
-          <h1 className="display text-xl font-bold text-brand">{s.title}</h1>
-          <p className="mt-1 mb-5 text-sm leading-7 text-muted">{s.lede}</p>
-          <Flash ok={sp.ok} err={sp.err} t={t} />
-          <PendingPicks locale={locale} t={t} />
-          <PhoneDoor locale={locale} t={t} next={next} />
-        </div>
-        <p className="mt-4 text-center text-sm text-muted">
-          {s.havePassword}{' '}
-          <Link id="door-password" href={`/${locale}/connexion${next ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-semibold text-brand underline underline-offset-4">
-            {s.usePassword}
+    <AuthScreen
+      locale={locale}
+      t={t}
+      title={a.signupTitle}
+      below={
+        <p>
+          {a.haveAccount}{' '}
+          <Link id="door-password" href={`/${locale}/connexion${next ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-semibold text-ink underline underline-offset-4">
+            {a.login}
           </Link>
         </p>
-      </div>
-    </div>
+      }
+    >
+      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <PendingPicks locale={locale} t={t} />
+      <PhoneDoor locale={locale} t={t} next={next} full governorates={govs} />
+    </AuthScreen>
   )
 }

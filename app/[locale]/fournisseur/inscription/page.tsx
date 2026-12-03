@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { BrandLogo } from '@/components/Brand'
+import AuthScreen from '@/components/AuthScreen'
 import CompanyWizard, { type WizardPack } from '@/components/CompanyWizard'
 import LaunchOfferCard from '@/components/LaunchOfferCard'
 import PackBenefits from '@/components/PackBenefits'
@@ -147,12 +148,8 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
   }
 
   return (
-    <div className="grid min-h-dvh place-items-center bg-canvas px-4 py-10">
-      <div className="w-full max-w-lg">
-        <Link href={`/${locale}`} className="mx-auto block w-fit">
-          <BrandLogo alt={t.brand} className="h-16 w-auto sm:h-20" />
-        </Link>
-        <div className="mt-6 rounded-2xl border border-line bg-surface p-6">
+    <AuthScreen locale={locale} t={t} wide>
+      <div>
           <h1 className="display text-xl font-bold text-brand">{t.portal.signupTitle}</h1>
           <p className="mt-1 mb-5 text-sm text-muted">{t.portal.signupLede}</p>
           {invited && (
@@ -201,7 +198,6 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
             </Link>
           </p>
         )}
-      </div>
-    </div>
+    </AuthScreen>
   )
 }

@@ -123,3 +123,19 @@ export async function openSessionFor(loginEmail: string): Promise<boolean> {
   const { error: sessionError } = await client.auth.verifyOtp({ token_hash: token, type: 'magiclink' })
   return !sessionError
 }
+
+/**
+ * «أنشئ حسابك» على طريقة مزاد (03/12/2026): الحساب الجديد ياخذ كلمة السرّ اللي اختارها قبل الكود. تبديل كلمة السرّ
+ * يسكّر الجلسات المحلولة، فالجلسة تتحلّ من جديد بالكلمة الجديدة — يقعد داخل كيما بعد الكود.
+ */
+export async function setFirstPassword(userId: string, phone: string, password: string): Promise<boolean> {
+  const { error } = await sb().auth.admin.updateUserById(userId, { password })
+  if (error) {
+    console.error('door signup password', error.message)
+    return false
+  }
+  const client = await authClient()
+  const { error: sessionError } = await client.auth.signInWithPassword({ email: phoneAlias(phone), password })
+  if (sessionError) console.error('door signup session', sessionError.message)
+  return !sessionError
+}

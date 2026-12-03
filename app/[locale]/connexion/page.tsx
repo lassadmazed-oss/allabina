@@ -1,5 +1,5 @@
 import { headers } from 'next/headers'
-import { BrandLogo, BrandMark } from '@/components/Brand'
+import AuthScreen from '@/components/AuthScreen'
 import Link from 'next/link'
 import { AlreadyIn, DevLogin } from '@/components/AccountGate'
 import LoginForm from '@/components/LoginForm'
@@ -38,56 +38,62 @@ export default async function LoginPage({
 
   const withCode = (await codeFlow()) !== null
 
+  const a = t.authScreen
+  const signupHref = `/${locale}/citoyen/inscription${typeof next === 'string' ? `?next=${encodeURIComponent(next)}` : ''}`
+  // على طريقة مزاد (03/12/2026): تصويرة على جنب، والكارت: التليفون بـ+216 وكلمة السرّ، «نسيت كلمة السرّ؟»، الكود، والتسجيل
   return (
-    <div className="grid min-h-dvh place-items-center bg-canvas px-4 py-10">
-      <div className="w-full max-w-sm">
-        <Link href={`/${locale}`} className="mx-auto block w-fit">
-          <BrandLogo alt={t.brand} className="h-16 w-auto sm:h-20" />
-        </Link>
-        <div className="mt-6 rounded-2xl border border-line bg-surface p-6">
-          <h1 className="display text-xl font-bold text-brand">{t.auth.title}</h1>
-          <p className="mt-1 mb-5 text-sm text-muted">{t.auth.lede}</p>
-          <LoginForm
-            locale={locale}
-            next={typeof next === 'string' ? next : undefined}
-            labels={{
-              email: t.auth.email,
-              password: t.auth.password,
-              submit: t.auth.submit,
-              wrong: t.auth.wrong,
-              suspended: t.auth.suspended,
-              tooMany: t.auth.tooMany,
-              unconfirmed: t.auth.unconfirmed,
-              unconfirmedLink: t.auth.unconfirmedLink,
-            }}
-          />
-        </div>
-        <p className="mt-4 text-center text-sm">
-          <Link href={`/${locale}/citoyen/mot-de-passe`} className="font-semibold text-brand underline underline-offset-4">
-            {t.auth.forgot}
-          </Link>
-        </p>
-        {withCode && (
-          <p className="mt-3 text-center text-sm">
-            <Link id="login-code" href={clientDoor(locale, typeof next === 'string' ? next : '', true)} className="font-semibold text-brand underline underline-offset-4">
-              {t.sms.withCode}
+    <AuthScreen
+      locale={locale}
+      t={t}
+      title={a.welcome}
+      below={
+        <>
+          <p>
+            {a.noAccount}{' '}
+            <Link id="login-signup" href={signupHref} className="font-semibold text-ink underline underline-offset-4">
+              {a.createAccount}
             </Link>
           </p>
-        )}
-        <p className="mt-3 text-center text-sm text-muted">
-          {t.auth.citizenNoAccount}{' '}
-          <Link href={`/${locale}/citoyen/inscription${typeof next === 'string' ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-semibold text-brand underline underline-offset-4">
-            {t.auth.citizenSignup}
+          <p>
+            {a.company}{' '}
+            <Link href={`/${locale}/pro`} className="font-semibold text-ink underline underline-offset-4">
+              {a.companyLink}
+            </Link>
+          </p>
+          {quick}
+        </>
+      }
+    >
+      <LoginForm
+        locale={locale}
+        next={typeof next === 'string' ? next : undefined}
+        labels={{
+          email: t.auth.email,
+          password: t.auth.password,
+          submit: t.auth.submit,
+          wrong: t.auth.wrong,
+          suspended: t.auth.suspended,
+          tooMany: t.auth.tooMany,
+          unconfirmed: t.auth.unconfirmed,
+          unconfirmedLink: t.auth.unconfirmedLink,
+          phone: a.phone,
+          emailOnly: a.email,
+          useEmail: a.useEmail,
+          usePhone: a.usePhone,
+        }}
+      />
+      <p className="mt-4 text-center text-sm">
+        <Link href={`/${locale}/citoyen/mot-de-passe`} className="font-semibold text-ink-soft underline-offset-4 hover:underline">
+          {t.auth.forgot}
+        </Link>
+      </p>
+      {withCode && (
+        <p className="mt-2 text-center text-sm">
+          <Link id="login-code" href={clientDoor(locale, typeof next === 'string' ? next : '', true)} className="font-semibold text-brand underline underline-offset-4">
+            {t.sms.withCode}
           </Link>
         </p>
-        <p className="mt-1 text-center text-sm text-muted">
-          {t.auth.noAccount}{' '}
-          <Link href={`/${locale}/pro`} className="font-semibold text-brand underline underline-offset-4">
-            {t.auth.signup}
-          </Link>
-        </p>
-        {quick}
-      </div>
-    </div>
+      )}
+    </AuthScreen>
   )
 }

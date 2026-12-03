@@ -280,8 +280,13 @@ describe('الشعار: «هاتو نبعثلك اللوجو» — وصل نفس
   })
 
   it('الشعار كاملاً في الدخول والتسجيل وفي الوثائق المطبوعة، باسم المنصّة لمن لا يرى الصورة', () => {
-    for (const file of ['app/[locale]/connexion/page.tsx', 'app/[locale]/citoyen/inscription/page.tsx', 'app/[locale]/citoyen/mot-de-passe/page.tsx', 'app/[locale]/fournisseur/inscription/page.tsx', 'components/AccountGate.tsx']) {
+    for (const file of ['app/[locale]/citoyen/mot-de-passe/page.tsx', 'components/AccountGate.tsx']) {
       expect(read(file), file).toContain('<BrandLogo alt={t.brand} className="h-16 w-auto sm:h-20" />')
+    }
+    // الدخول والتسجيل على طريقة مزاد (03/12/2026): الشعار في كارت AuthScreen
+    expect(read('components/AuthScreen.tsx')).toContain('<BrandLogo alt={t.brand} className="h-14 w-auto sm:h-16" />')
+    for (const file of ['app/[locale]/connexion/page.tsx', 'app/[locale]/citoyen/inscription/page.tsx', 'app/[locale]/citoyen/entrer/page.tsx', 'app/[locale]/citoyen/entrer/code/page.tsx', 'app/[locale]/fournisseur/inscription/page.tsx']) {
+      expect(read(file), file).toContain('<AuthScreen')
     }
     for (const file of ['components/PackInvoice.tsx', 'app/[locale]/admin/commandes/[id]/imprimer/page.tsx', 'components/EstimateDocument.tsx']) {
       expect(read(file), file).toContain('<BrandLogo alt={t.brand} className="h-14 w-auto" />')

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { BrandLogo } from '@/components/Brand'
+import AuthScreen from '@/components/AuthScreen'
 import { Field, Flash, btnGhost, btnGold } from '@/components/ui'
 import { saveDoorEmailAction } from '@/lib/actions/phone-code'
 import { requireCitizen } from '@/lib/auth'
@@ -37,12 +37,8 @@ export default async function DoorEmailPage({ params, searchParams }: { params: 
   const saved = sp.etape === 'ok' && email !== null
 
   return (
-    <div className="grid min-h-dvh place-items-center bg-canvas px-4 py-10">
-      <div className="w-full max-w-md">
-        <Link href={`/${locale}`} className="mx-auto block w-fit">
-          <BrandLogo alt={t.brand} className="h-16 w-auto sm:h-20" />
-        </Link>
-        <div className="mt-6 rounded-2xl border border-line bg-surface p-6">
+    <AuthScreen locale={locale} t={t}>
+      <div>
           {saved ? (
             <>
               <h1 className="display text-xl font-bold text-brand">{s.emailSavedTitle}</h1>
@@ -84,7 +80,6 @@ export default async function DoorEmailPage({ params, searchParams }: { params: 
             </>
           )}
         </div>
-      </div>
-    </div>
+    </AuthScreen>
   )
 }

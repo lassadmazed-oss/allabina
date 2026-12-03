@@ -147,7 +147,10 @@ describe('الحساب من أوّل لحظة', () => {
     expect(FORM).toContain('name="full_name" required')
     expect(FORM).toContain('name="phone" type="tel" inputMode="numeric" dir="ltr" required')
     expect(FORM).not.toMatch(/name="email"[^>]*required/)
-    expect(FORM).not.toContain('name="password"')
+    // «أنشئ حسابك» على طريقة مزاد (03/12/2026): كلمة السرّ والولاية والموافقة في النموذج الكامل برك — المحاكي يقعد قصير
+    expect(FORM).toContain('{full ? (')
+    expect(FORM.indexOf('name="password"')).toBeGreaterThan(FORM.indexOf('{full ? ('))
+    expect(read('app/[locale]/simulateur/page.tsx')).toContain('<PhoneDoor locale={locale} t={t} next={resultHref} idPrefix="gate" submit={t.sms.gateSubmit} />')
     expect(FORM).toContain('{s.consent}')
   })
 
@@ -162,7 +165,9 @@ describe('الحساب من أوّل لحظة', () => {
     expect(LOGIN).toContain("sb().auth.admin.generateLink({ type: 'magiclink', email: phoneAlias(input.phone) })")
     expect(LOGIN).toContain('const client = await authClient()')
     // كلمة السرّ تتبدّل في موضع واحد: أوّل مرّة يثبت الرقم على حساب موجود (tests/securite-sms.test.ts)
-    expect(LOGIN.match(/updateUserById/g)).toHaveLength(1)
+    // + «أنشئ حسابك» على طريقة مزاد (03/12/2026): كلمة السرّ اللي اختارها، على الحساب الجديد برك (login.created)
+    expect(LOGIN.match(/updateUserById/g)).toHaveLength(2)
+    expect(read('lib/actions/phone-code.ts')).toContain('if (signup && login.created) {')
     expect(LOGIN).toContain('if (!existing?.phone_verified_at && citizenId) {')
     // الولاية ما عادش واجبة عند فتح الملفّ: تُسأل وقت «ابعثلنا»
     expect(SQL).toContain('alter table citizens alter column governorate_code drop not null;')

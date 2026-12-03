@@ -97,7 +97,7 @@ describe('الباب يعرض ما اختاره، وبعد الكود يُقال
   it('فوق نموذج الاسم والرقم، في البابين (الكود وكلمة السرّ)', () => {
     const door = read('app/[locale]/citoyen/entrer/page.tsx')
     expect(door).toContain('<PendingPicks locale={locale} t={t} />')
-    expect(door.indexOf('<PendingPicks')).toBeLessThan(door.indexOf('<PhoneDoor locale={locale} t={t} next={next} />'))
+    expect(door.indexOf('<PendingPicks')).toBeLessThan(door.indexOf('<PhoneDoor locale={locale} t={t} next={next} full governorates={govs} />'))
     const signup = read('app/[locale]/citoyen/inscription/page.tsx')
     expect(signup.indexOf('<PendingPicks locale={locale} t={t} />')).toBeGreaterThan(-1)
     expect(signup.indexOf('<PendingPicks')).toBeLessThan(signup.indexOf('<CitizenSignupForm'))

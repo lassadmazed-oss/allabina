@@ -8,8 +8,9 @@ import { adoptVisitorBasket } from '@/lib/board-draft'
 import { normalizePhone } from '@/lib/citizens'
 import { citizenNext, isEmailAddress, isUuid, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
+import { clearDoorSignup, keepDoorSignup, readDoorSignup } from '@/lib/door-signup'
 import { codeFlow, getPendingCode, requestCode, verifyCode } from '@/lib/phone-codes'
-import { signInByPhone } from '@/lib/phone-login'
+import { setFirstPassword, signInByPhone } from '@/lib/phone-login'
 import { choicesFrom, runSimulation, storeSimulation } from '@/lib/simulator-data'
 import { SENDER_PATTERN, clientDoor, emailStep } from '@/lib/sms'
 import { sb } from '@/lib/supabase'
@@ -42,11 +43,18 @@ export async function requestPhoneCodeAction(form: FormData): Promise<void> {
   if (fullName.length < 2) redirect(withFlash(door, 'err', 'your_name_required'))
   if (!phone) redirect(withFlash(door, 'err', 'phone_invalid'))
   if (email && !isEmailAddress(email)) redirect(withFlash(door, 'err', 'email_invalid'))
+  // «أنشئ حسابك» على طريقة مزاد (03/12/2026): كلمة السرّ (8 على الأقلّ)، الولاية، والموافقة — قبل ما يخرج أيّ كود
+  const full = str(form, 'door') === 'full'
+  const password = full ? String(form.get('password') ?? '') : ''
+  const governorate = full ? str(form, 'governorate').slice(0, 10) : ''
+  if (full && (password.length < 8 || password.length > 72)) redirect(withFlash(door, 'err', 'password_short'))
+  if (full && str(form, 'accepted') !== 'on') redirect(withFlash(door, 'err', 'terms_required'))
 
   // Cloudflare Turnstile (24/11/2026): إنسان موش روبوت — يتقبل وحدو ما دام المفاتيح موش موجودين
   if (!(await humanCheck(form))) redirect(withFlash(door, 'err', 'human_check'))
   const asked = await requestCode({ phone, fullName, email: email || null, next: next || null, locale })
   if (!asked.ok) redirect(withFlash(door, 'err', asked.error))
+  if (full) await keepDoorSignup({ codeId: asked.id, password, governorate: governorate || null })
   redirect(`/${locale}/citoyen/entrer/code?c=${asked.id}`)
 }
 
@@ -59,8 +67,10 @@ export async function resendPhoneCodeAction(form: FormData): Promise<void> {
   const page = `/${locale}/citoyen/entrer/code?c=${pending.id}`
   // Cloudflare Turnstile (24/11/2026): إنسان موش روبوت — يتقبل وحدو ما دام المفاتيح موش موجودين
   if (!(await humanCheck(form))) redirect(withFlash(page, 'err', 'human_check'))
+  const kept = await readDoorSignup(pending.id)
   const asked = await requestCode({ phone: pending.phone, fullName: pending.full_name, email: pending.email, next: pending.next, locale })
   if (!asked.ok) redirect(withFlash(page, 'err', asked.error))
+  if (kept) await keepDoorSignup({ ...kept, codeId: asked.id })
   redirect(withFlash(`/${locale}/citoyen/entrer/code?c=${asked.id}`, 'ok', 'code_resent'))
 }
 
@@ -76,6 +86,22 @@ export async function verifyPhoneCodeAction(form: FormData): Promise<void> {
 
   const login = await signInByPhone({ phone: pending.phone, fullName: pending.full_name, email: pending.email, locale: pending.locale })
   if (!login.ok) redirect(withFlash(clientDoor(locale, '', true), 'err', login.error === 'suspended' ? 'account_suspended' : 'generic'))
+
+  // «أنشئ حسابك» (على طريقة مزاد، 03/12/2026): الحساب الجديد ياخذ كلمة السرّ والولاية اللي كتبهم قبل الكود — المرّة
+  // الجاية يدخل بالتليفون وكلمة السرّ بلا SMS. حساب كان موجود ما يتبدّلّوش شيء: كلمة السرّ تتبدّل من «نسيت كلمة السرّ؟».
+  const signup = await readDoorSignup(id)
+  await clearDoorSignup()
+  if (signup && login.created) {
+    const { data: file } = await sb().from('citizens').select('user_id, governorate_code').eq('id', login.citizenId).maybeSingle()
+    const userId = (file?.user_id as string | null | undefined) ?? null
+    if (userId) {
+      await setFirstPassword(userId, pending.phone, signup.password)
+    }
+    if (signup.governorate && !file?.governorate_code) {
+      const { data: gov } = await sb().from('governorates').select('code').eq('code', signup.governorate).maybeSingle()
+      if (gov) await sb().from('citizens').update({ governorate_code: signup.governorate }).eq('id', login.citizenId)
+    }
+  }
 
   // ما اختاره زائراً يدخل لوحته (الاختيار بلا حساب)، وما حسبه يُحفظ في ملفّه: الفريق يلقاه من أوّل لحظة
   const adopted = await adoptVisitorBasket(login.citizenId)
