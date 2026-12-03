@@ -66,16 +66,25 @@ export function SpeakerLine({ speaker, rating, t }: { speaker: Media['speaker'];
  * صورة أو فيديو من الحضيرة. الصورة تُحمَّل متى اقتربت من الشاشة: الدوسي فيه مئات.
  * الفيديو المرفوع (24/11/2026) يتشاف في بلاصتو برابط موقّع قصير الأجل (`src`، من lib/site-video.ts)؛ والفيديو الرابط
  * يحلّ في بلاصتو (يوتيوب، فيسبوك…).
+ *
+ * `sizes` (السرعة 7، 03/12/2026): الصورة في شبكة بعمودين على التليفون، ثلاثة وأربعة على الأعرض. كانت تتطلب كأنها
+ * بعرض الشاشة، فالآيفون ياخو 960 بيكسل لخانة عرضها قرابة 175: صورة الحضيرة خاصّة (ما يحفظهاش الـCDN)، فالخادم
+ * يصغّرها في كلّ طلب، ونفس الخادم يرسم الصفحات. توّا 640 تكفي (نصّ البيكسلات، ونصّ الخدمة).
  */
+export const MEDIA_GRID_SIZES = '(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw'
+
 export function MediaTile({
   media,
   t,
   src,
+  sizes = MEDIA_GRID_SIZES,
   children,
 }: {
   media: Pick<Media, 'id' | 'kind' | 'video_url' | 'storage_path' | 'caption' | 'speaker' | 'rating'>
   t: Dict
   src?: string
+  /** عرض الصورة في الشاشة — الأصل: خانة في شبكة الصور */
+  sizes?: string
   children?: React.ReactNode
 }) {
   return (
@@ -83,7 +92,7 @@ export function MediaTile({
       {media.kind === 'photo' ? (
         <a href={`/api/files/site/${media.id}`} target="_blank" rel="noopener" className="block">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img {...fileImage(`/api/files/site/${media.id}`, 'card')} alt={media.caption ?? ''} loading="lazy" decoding="async" className="aspect-[4/3] w-full bg-surface-2 object-cover" />
+          <img {...fileImage(`/api/files/site/${media.id}`, 'card', sizes)} alt={media.caption ?? ''} loading="lazy" decoding="async" className="aspect-[4/3] w-full bg-surface-2 object-cover" />
         </a>
       ) : media.storage_path ? (
         src ? (
