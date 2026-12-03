@@ -1097,6 +1097,22 @@ export const fr: Dict = {
     },
   },
 
+  // « Mon espace » façon Mazed (03/12/2026) : carte du compte et grille de cartes
+  spaceCards: {
+    eyebrow: 'Mon espace',
+    role: 'Client',
+    requests: { title: 'Mes demandes', body: 'Vos demandes et leur état, les offres et le chantier' },
+    newRequest: { title: 'Nouvelle demande', body: 'Construction, extension, aménagement ou clôture' },
+    start: { title: 'Commencer mon projet', body: 'Le coût et les choix, pas à pas' },
+    project: { title: 'Mon projet', body: 'Vos choix et votre panier' },
+    simulations: { title: 'Mes simulations', body: 'Les coûts que vous avez calculés' },
+    notifications: { title: 'Mes notifications', body: 'Tout ce qui est nouveau sur vos demandes' },
+    profile: { title: 'Mes informations', body: 'Nom, téléphone, e-mail et mot de passe' },
+    openCompany: { title: 'Ouvrir mon entreprise', body: 'Fournisseur, architecte, banque : votre page sur Al Labina' },
+    myCompany: { title: 'Mon espace entreprise', body: 'Votre page, vos articles et votre abonnement' },
+    recent: 'Activité récente',
+  },
+
   space: {
     signupTitle: 'Créer mon compte',
     signupLede: 'Avec votre numéro de téléphone et un mot de passe de votre choix. Vous suivrez ainsi votre demande et vos simulations.',

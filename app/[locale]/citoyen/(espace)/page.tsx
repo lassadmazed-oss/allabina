@@ -1,8 +1,11 @@
 import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
 import { HousingStatusPill } from '@/components/status'
-import { Card, Empty, Flash, PageHeader, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
+import Icon, { type IconName } from '@/components/Icon'
+import { Card, Empty, Flash, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
+import { logoutAction } from '@/lib/actions/auth'
 import { markNotificationsReadAction } from '@/lib/actions/citizen-portal'
+import { displayPhone } from '@/lib/citizens'
 import { requireCitizen } from '@/lib/auth'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -54,7 +57,7 @@ export default async function CitizenHome({
   const base = `/${locale}/citoyen`
 
   const [{ data: me }, { data: requestData }, { data: notificationData }, { data: simulationData }, governorates, levels] = await Promise.all([
-    sb().from('citizens').select('email').eq('id', session.citizenId).maybeSingle(),
+    sb().from('citizens').select('email, phone').eq('id', session.citizenId).maybeSingle(),
     sb().from('housing_requests').select('id, ref, housing_type, work_kind, linear_meters, space_kind, governorate_code, status, created_at').eq('citizen_id', session.citizenId).order('created_at', { ascending: false }),
     sb().from('notifications').select('id, kind, request_id, payload, link, read_at, created_at').eq('user_id', session.userId).order('created_at', { ascending: false }).limit(12),
     sb()
@@ -72,17 +75,45 @@ export default async function CitizenHome({
   const unread = notifications.filter((n) => !n.read_at).length
   const statusLabel = (status: string | undefined) => (status ? ((t.requests.status as Record<string, string>)[status] ?? status) : '')
 
+  // «فضائي» على طريقة «Mon espace» في مزاد (صاحب المشروع، 03/12/2026): بطاقة الحساب فوق، ثمّ بطاقة لكلّ باب —
+  // أيقونة، عنوان، جملة، و↗. «افتح شركتك» للحريف، و«فضاء شركتي» للّي عندو شركة. المطالب والإشعارات والمحاكاة
+  // يقعدو تحت كيما هوما ("آخر الحركة")، والبطاقات توصل ليهم.
+  const c = t.spaceCards
+  const cards: { id: string; href: string; icon: IconName; title: string; body: string; badge?: number }[] = [
+    { id: 'requests', href: '#requests', icon: 'file', ...c.requests },
+    { id: 'new', href: `${base}/demandes/nouvelle`, icon: 'plus', ...c.newRequest },
+    { id: 'start', href: `/${locale}/commencer`, icon: 'helmet', ...c.start },
+    { id: 'project', href: `${base}/projet`, icon: 'home', ...c.project },
+    { id: 'simulations', href: '#simulations', icon: 'calc', ...c.simulations },
+    { id: 'notifications', href: '#notifications', icon: 'bell', ...c.notifications, badge: unread || undefined },
+    { id: 'profile', href: `${base}/profil`, icon: 'user', ...c.profile },
+    session.supplierId ? { id: 'company', href: `/${locale}/fournisseur`, icon: 'store', ...c.myCompany } : { id: 'company', href: `/${locale}/pro`, icon: 'store', ...c.openCompany },
+  ]
+  const phone = (me?.phone as string | null | undefined) ?? null
+
   return (
     <>
-      <PageHeader
-        title={`${t.space.hello} ${session.fullName}`}
-        lede={t.space.dashboardLede}
-        action={
-          <Link href={`${base}/demandes/nouvelle`} className={btnPrimary}>
-            {t.space.deposit}
-          </Link>
-        }
-      />
+      <section id="space-account" className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-line bg-surface p-5 shadow-sm sm:p-6">
+        <div className="flex min-w-0 items-center gap-4">
+          <span aria-hidden className="display grid size-14 shrink-0 place-items-center rounded-full bg-brand text-2xl font-extrabold text-white">
+            {session.fullName.trim().charAt(0) || '·'}
+          </span>
+          <div className="min-w-0">
+            <p className="flex flex-wrap items-center gap-2">
+              <span className="display truncate text-2xl font-extrabold text-ink">{session.fullName}</span>
+              <span className="rounded-full bg-brand px-2.5 py-0.5 text-xs font-bold text-white">{c.role}</span>
+            </p>
+            {phone && <p className="num mt-0.5 text-sm text-muted">{ltr(`+216 ${displayPhone(phone)}`)}</p>}
+          </div>
+        </div>
+        <form action={logoutAction}>
+          <input type="hidden" name="locale" value={locale} />
+          <button id="space-logout" type="submit" className={`${btnGhost} ${btnSmall}`}>
+            <Icon name="logout" className="size-4" />
+            {t.common.logout}
+          </button>
+        </form>
+      </section>
       <Flash ok={sp.ok} err={sp.err} t={t} />
       {/* من ما كتبش إيميله نذكّروه: الديفي والمعاملة الكلّ بالإيميل (28/11/2026)، وبيه يرجّع حسابو وحدو (23/11/2026) */}
       {me && !me.email && (
@@ -96,7 +127,28 @@ export default async function CitizenHome({
         </div>
       )}
 
+      <p className="mb-3 text-xs font-bold tracking-[0.18em] text-muted uppercase">{c.eyebrow}</p>
+      <ul id="space-cards" className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        {cards.map((card) => (
+          <li key={card.id}>
+            <Link id={`space-card-${card.id}`} href={card.href} className="group flex h-full flex-col rounded-2xl border border-line bg-surface p-4 transition hover:border-brand hover:shadow-sm sm:p-5">
+              <span className="flex items-start justify-between gap-3">
+                <span className="relative grid size-11 place-items-center rounded-full bg-brand text-white">
+                  <Icon name={card.icon} className="size-5" />
+                  {card.badge !== undefined && <span className="num absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-gold px-1 text-[11px] font-bold text-white">{card.badge}</span>}
+                </span>
+                <span aria-hidden className="text-lg text-muted transition group-hover:text-brand">↗</span>
+              </span>
+              <span className="display mt-3 block text-sm font-extrabold text-ink sm:mt-4 sm:text-base">{card.title}</span>
+              <span className="mt-1 block text-xs leading-5 text-muted sm:text-sm sm:leading-6">{card.body}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+
+      <h2 className="mt-8 mb-3 text-xs font-bold tracking-[0.18em] text-muted uppercase">{c.recent}</h2>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
+        <div id="requests" className="scroll-mt-24">
         <Card title={t.space.myRequests}>
           {requests.length === 0 ? (
             <Empty>{t.space.noRequests}</Empty>
@@ -121,7 +173,9 @@ export default async function CitizenHome({
             </ul>
           )}
         </Card>
+        </div>
 
+        <div id="notifications" className="scroll-mt-24">
         <Card title={t.space.notifications}>
           {notifications.length === 0 ? (
             <Empty>{t.space.noNotifications}</Empty>
@@ -168,8 +222,10 @@ export default async function CitizenHome({
             </>
           )}
         </Card>
+        </div>
       </div>
 
+      <div id="simulations" className="scroll-mt-24">
       <Card title={t.space.mySimulations} className="mt-5">
         {simulations.length === 0 ? (
           <Empty>{t.space.noSimulations}</Empty>
@@ -206,6 +262,7 @@ export default async function CitizenHome({
           </Link>
         </div>
       </Card>
+      </div>
     </>
   )
 }
