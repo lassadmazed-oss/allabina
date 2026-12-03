@@ -104,7 +104,7 @@ describe('الجمل', () => {
   it('كلّ نوع عندو جملة بالعربي والفرنسي', () => {
     for (const dict of [ar, fr]) {
       const kinds = dict.notify.kinds as Record<string, string>
-      for (const k of [...PARTNER_PERSON_NOTIFICATION_KINDS, 'staff.price_proposed', 'staff.material_proposed', 'staff.article_pending', 'staff.banner_pending', 'staff.model_submitted', 'price_validated_mine', 'price_refused_mine', 'material_validated_mine', 'material_refused_mine', 'article_published_mine', 'article_refused_mine', 'banner_published_mine', 'banner_refused_mine', 'model_published_mine', 'model_refused_mine', 'partner_activated', 'partner_suspended']) {
+      for (const k of [...PARTNER_PERSON_NOTIFICATION_KINDS, 'staff.price_proposed', 'staff.material_proposed', 'staff.article_pending', 'staff.banner_pending', 'staff.model_submitted', 'price_validated_mine', 'price_refused_mine', 'material_validated_mine', 'material_refused_mine', 'article_published_mine', 'article_refused_mine', 'banner_published_mine', 'banner_refused_mine', 'model_published_mine', 'model_refused_mine', 'partner_activated', 'partner_suspended', 'partner_rejected']) {
         expect(kinds[k], k).toBeTruthy()
       }
     }

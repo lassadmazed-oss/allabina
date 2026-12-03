@@ -84,7 +84,18 @@ const DECIDED_KEYS: Record<string, Record<string, string>> = {
   article_decided: { published: 'article_published_mine', refused: 'article_refused_mine' },
   banner_decided: { published: 'banner_published_mine', refused: 'banner_refused_mine' },
   model_decided: { published: 'model_published_mine', refused: 'model_refused_mine' },
-  partner_status: { active: 'partner_activated', suspended: 'partner_suspended' },
+  partner_status: { active: 'partner_activated', suspended: 'partner_suspended', rejected: 'partner_rejected' },
+}
+
+/** الحالات اللي يتزاد فيها السبب للجملة: رفض حاجة اقترحها، ولّا رفض طلب شركتو */
+const REASON_STATUSES = new Set(['refused', 'rejected'])
+
+/**
+ * «اعمل إشعار للشريك كي يترفض طلبو» (03/12/2026): نفس نوع «حالة حسابك» بحالة «rejected»، باسم الشركة والسبب
+ * (مقصوص كيف بقيّة الرفض، 160 حرف).
+ */
+export function partnerRejectedPayload(ref: string | null, company: string | null, reason: string): Record<string, string | null> {
+  return { ref, status: 'rejected', name: company, note: reason.trim().slice(0, 160) }
 }
 
 export const PARTNER_NOTIFICATION_KINDS = ['partner.lead', 'partner.chosen', 'partner.mission'] as const
@@ -216,7 +227,7 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       if (key && k[key]) text = k[key]
       const name = (locale === 'fr' ? str(p.name_fr) : null) ?? str(p.name)
       if (name) text = `${text} — ${name}`
-      if (p.status === 'refused' && str(p.note)) text = `${text}: «${str(p.note)}»`
+      if (REASON_STATUSES.has(str(p.status) ?? '') && str(p.note)) text = `${text}: «${str(p.note)}»`
       break
     }
     case 'pack_subscribed':

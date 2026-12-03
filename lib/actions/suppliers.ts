@@ -10,6 +10,8 @@ import { confirmPartnerAccount } from '@/lib/partner-confirm'
 import { removeZone, replaceCategories, saveZone } from '@/lib/supplier-scope'
 import { sb } from '@/lib/supabase'
 import { emailPartnerActivated } from '@/lib/emails'
+import { notifyUser } from '@/lib/notify-user'
+import { partnerRejectedPayload } from '@/lib/notifications'
 
 /** المزوّدون من جهة الإدارة — كرّاس الشروط §4.1 */
 
@@ -113,12 +115,17 @@ export async function rejectSupplierAction(form: FormData): Promise<void> {
     .update({ status: 'rejected', rejection_reason: reason, rejected_at: new Date().toISOString() })
     .eq('id', id)
     .eq('status', 'pending')
-    .select('id')
+    .select('id, ref, company_name, user_id')
     .maybeSingle()
   if (error) redirect(withFlash(`${base}/${id}`, 'err', 'generic'))
   if (!done) redirect(withFlash(`${base}/${id}`, 'err', 'not_found'))
 
   await audit(actor, 'supplier.reject', 'supplier', id, { before: { status: 'pending' }, after: { status: 'rejected', reason } })
+  // «اعمل إشعار للشريك كي يترفض طلبو» (03/12/2026): الجرس عندو، بالسبب، ويحلّ فضاءو اللي فيه «صلّح وعاود ابعث».
+  // التريغر متاع الحالة يبعث كان «تفعّل / توقّف»، ما يتعاودش الإشعار.
+  if (done.user_id) {
+    await notifyUser(done.user_id as string, 'partner_status', partnerRejectedPayload(done.ref as string | null, done.company_name as string | null, reason), '/fournisseur')
+  }
   revalidatePublic(base)
   redirect(withFlash(`${base}?status=rejected`, 'ok', 'supplier_rejected'))
 }

@@ -3223,6 +3223,7 @@ export const fr: Dict = {
       partner_status: 'Le statut de votre compte a changé',
       partner_activated: 'Votre compte est activé',
       partner_suspended: 'Votre compte est suspendu',
+      partner_rejected: 'La demande de votre entreprise est refusée',
       partner_verified: 'Les coordonnées de votre entreprise sont vérifiées',
       pack_subscribed: 'Votre abonnement est ouvert',
       pack_invoice_paid: 'Facture de pack payée',

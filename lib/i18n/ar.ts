@@ -3251,6 +3251,7 @@ export const ar = {
       partner_status: 'حالة حسابك تبدّلت',
       partner_activated: 'حسابك تفعّل',
       partner_suspended: 'حسابك توقّف',
+      partner_rejected: 'طلب شركتك ترفض',
       partner_verified: 'معطيات شركتك تثبّتت',
       pack_subscribed: 'تحلّ اشتراكك',
       pack_invoice_paid: 'فاتورة الباك تخلّصت',
