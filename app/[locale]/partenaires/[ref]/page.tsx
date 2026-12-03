@@ -87,7 +87,7 @@ export default async function PartnerPage({
   const backLabel = isArchitect ? t.archi.all : kind === 'financing' ? t.bank.title : p.title
   const myProject = `/${locale}/${isCitizen ? 'citoyen/projet' : 'projet'}`
   const tagline = taglineOf(partner)
-  // الصورة في بطاقة الرأس: أوّل صورة من أعماله، وإلّا صورة أوّل قطعة في كاتالوجه، وشعاره فوقها في الركن؛ بلا صورة، الشعار وحده
+  // البانيير في بطاقة الرأس: أوّل صورة من أعماله (غلاف «افتح شركتك»)، وإلّا صورة أوّل قطعة في كاتالوجه، وشعاره فوقه في الركن؛ بلا صورة، الشعار وحده
   const cover = partner.media[0]?.id ?? articles.find((a) => a.cover)?.cover ?? null
   const ctaTitle = kind === 'consultation' ? t.archi.consultTitle : kind === 'financing' ? t.bank.requestTitle : t.cat.quote
   const hasCoordinates = !!(zone || partner.address || partner.phone || partner.opening_hours || partner.maps_url || partner.branches.length > 0)
@@ -130,8 +130,22 @@ export default async function PartnerPage({
           <div className="grid min-w-0 gap-6">
             {/* ── بطاقة الرأس ── */}
             <section id="partner-head" className="overflow-hidden rounded-2xl border border-line bg-surface">
-              <div className="h-1 bg-gold" aria-hidden="true" />
+              {/* الغلاف بانيير عريض كيما مزاد (03/12/2026، «إيه، اعمله»): صورة الغلاف من «افتح شركتك» = أوّل صورة من أعمالو */}
+              {cover ? (
+                // eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور
+                <img id="partner-banner" {...fileImage(`/api/files/partner/${cover}`, 'wide', '(min-width: 1152px) 760px, (min-width: 1024px) 66vw, 100vw')} alt="" fetchPriority="high" className="aspect-[2/1] w-full object-cover sm:aspect-[3/1]" />
+              ) : (
+                <div className="h-1 bg-gold" aria-hidden="true" />
+              )}
               <div className="p-4 sm:p-5">
+                {/* الشعار فوق البانيير في الركن */}
+                {cover && (
+                  <div className="-mt-14 mb-3 sm:-mt-16">
+                    <span id="partner-banner-logo" className="inline-block rounded-[1.25rem] border-4 border-surface bg-surface shadow-sm">
+                      <PartnerLogo id={partner.logo_media_id} name={partner.company_name} size="lg" />
+                    </span>
+                  </div>
+                )}
                 <div className="flex flex-wrap items-center gap-2">
                   <Pill tone="blue">{p.trades[partner.trade]}</Pill>
                   {partner.featured && <Pill tone="gold">{p.featured}</Pill>}
@@ -144,19 +158,7 @@ export default async function PartnerPage({
                 </div>
 
                 <div className="mt-3 flex items-start gap-4">
-                  {cover ? (
-                    <span className="relative block size-24 shrink-0 sm:size-28">
-                      {/* eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور */}
-                      <img {...fileImage(`/api/files/partner/${cover}`, 'small')} alt="" className="size-full rounded-xl border border-line object-cover" />
-                      {partner.logo_media_id && (
-                        <span className="absolute -start-2 -bottom-2 rounded-lg border border-line bg-surface p-0.5">
-                          <PartnerLogo id={partner.logo_media_id} name={partner.company_name} />
-                        </span>
-                      )}
-                    </span>
-                  ) : (
-                    <PartnerLogo id={partner.logo_media_id} name={partner.company_name} size="lg" />
-                  )}
+                  {!cover && <PartnerLogo id={partner.logo_media_id} name={partner.company_name} size="lg" />}
                   <div className="min-w-0 flex-1">
                     <h1 className="display text-2xl leading-tight font-extrabold break-words text-brand sm:text-3xl">{partner.company_name}</h1>
                     {tagline && (
