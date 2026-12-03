@@ -105,10 +105,12 @@ describe('«سجّل شركتك» وهو داخل', () => {
   it('ما عادش «اخرج وادخل بحساب آخر»: استمارة الشركة، وعندو شركة يمشي لفضاءها', () => {
     expect(page).not.toContain('AlreadyIn')
     expect(page).toContain("if (session && owned) redirect(`/${locale}/fournisseur`)")
-    expect(page).toContain('{session ? (\n            <CompanyLinkForm')
+    // «افتح شركتك» في زوز خطوات (على طريقة مزاد، 03/12/2026): نفس الحفظ، بلا كلمة سرّ
+    expect(page).toContain('if (session) {')
+    expect(page).toContain('<CompanyWizard')
     expect(page).toContain("contact: invited?.contact_name ?? session.fullName,")
     // بلا كلمة سرّ ولا إيميل دخول
-    const form = read('components/CompanyLinkForm.tsx')
+    const form = read('components/CompanyWizard.tsx')
     expect(form).not.toMatch(/name="password"/)
     expect(form).toContain('<Field label={labels.email} optional={labels.optional}>')
   })

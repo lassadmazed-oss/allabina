@@ -18,6 +18,8 @@ export const PUBLIC_SECTIONS = [
   'financement',
   'methodes',
   'modeles',
+  // «شركتك عندها فترينة في اللَّبنة» — صفحة الشركاء على طريقة مزاد (03/12/2026)
+  'pro',
   'offres',
   'packs',
   'partenaires',

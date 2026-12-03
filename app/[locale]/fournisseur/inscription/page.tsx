@@ -1,11 +1,15 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { BrandLogo } from '@/components/Brand'
-import CompanyLinkForm from '@/components/CompanyLinkForm'
+import CompanyWizard, { type WizardPack } from '@/components/CompanyWizard'
+import LaunchOfferCard from '@/components/LaunchOfferCard'
+import PackBenefits from '@/components/PackBenefits'
+import PackPrice from '@/components/PackPrice'
 import SignupForm from '@/components/SignupForm'
 import { getSession } from '@/lib/auth'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { SIGNUP_KINDS, SUPPLIER_CATEGORIES, isSupplierCategory, isTrade, signupKindOf } from '@/lib/partners'
+import { getLaunchOffer, getPackSettings, getPacks } from '@/lib/partner-queries'
+import { SIGNUP_KINDS, SUPPLIER_CATEGORIES, isSupplierCategory, isTrade, packAudience, packFitsAudience, packPeriods, signupKindOf } from '@/lib/partners'
 import { codeFlow } from '@/lib/phone-codes'
 import { getProspectByInvite } from '@/lib/prospect-queries'
 import { signupDefaultsOf } from '@/lib/prospects'
@@ -47,15 +51,100 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
   if (!session && (await codeFlow())) redirect(clientDoor(locale, back, true))
   const loginHref = `/${locale}/connexion?next=${encodeURIComponent(back)}`
 
-  const [governorates, { data: me }] = await Promise.all([
+  const [governorates, { data: me }, allPacks, offer, settings] = await Promise.all([
     getGovernorates(),
     session ? sb().from('users').select('phone').eq('id', session.userId).maybeSingle() : Promise.resolve({ data: null }),
+    session ? getPacks() : Promise.resolve([]),
+    getLaunchOffer(),
+    getPackSettings(),
   ])
   const trades = SIGNUP_KINDS.map((x) => ({ code: x, name: t.partners.trades[x] }))
   const categories = SUPPLIER_CATEGORIES.map((x) => ({ code: x, name: t.partners.trades[x] }))
   const defaultTrade = metier && isTrade(metier) ? signupKindOf(metier) : undefined
   const defaultCategory = isSupplierCategory(metier) ? metier : undefined
   const govs = governorates.map((g) => ({ code: g.code, name: nameOf(locale, g) }))
+  // الخطوة الثانية (على طريقة مزاد، 03/12/2026): بطاقة لكلّ باك يتباع، باللغة متاع كلّ نشاط (المعماري يقرا تصاميمه،
+  // البنك طلبات التمويل، المزوّد قطعو). الخادم يعاود يثبّت إنّو الباك يصلح لنشاطو كي يتبعث المطلب.
+  const wizardPacks: WizardPack[] = allPacks
+    .filter((pack) => !pack.is_free && packPeriods(pack).length > 0)
+    .map((pack) => ({
+      code: pack.code,
+      featured: pack.featured,
+      periods: packPeriods(pack),
+      cards: Object.fromEntries(
+        SIGNUP_KINDS.filter((k) => packFitsAudience(pack, packAudience(k))).map((k) => [
+          k,
+          <span key={k} className="grid gap-2">
+            <span className="display text-lg font-extrabold text-brand">{nameOf(locale, pack)}</span>
+            <PackPrice pack={pack} annualRate={settings.annual_discount_rate} locale={locale} t={t} />
+            <PackBenefits pack={pack} audience={packAudience(k)} t={t} dense />
+          </span>,
+        ]),
+      ),
+    }))
+
+  if (session) {
+    const s = t.proSpace
+    return (
+      <div className="min-h-dvh bg-canvas px-4 py-8 sm:py-10">
+        <main className="mx-auto max-w-2xl">
+          <Link href={`/${locale}/pro`} className="mb-6 block w-fit">
+            <BrandLogo alt={t.brand} className="h-12 w-auto sm:h-14" />
+          </Link>
+          <h1 className="display text-2xl font-extrabold text-ink sm:text-3xl">{s.wizardTitle}</h1>
+          <p className="mt-1 mb-5 text-sm leading-6 text-muted">{s.wizardLede}</p>
+          {invited && (
+            <p id="su-invited" className="mb-5 rounded-lg border border-brand/20 bg-brand-soft px-4 py-2.5 text-sm text-brand">
+              {t.portal.invitedFor} <bdi className="font-semibold">{invited.company_name}</bdi>
+            </p>
+          )}
+          <CompanyWizard
+            locale={locale}
+            labels={{
+              stepCompany: s.stepCompany,
+              stepPack: s.stepPack,
+              company: t.suppliers.company,
+              myName: s.myName,
+              kind: s.kind,
+              category: t.partners.trade,
+              contact: t.suppliers.contact,
+              phone: t.portal.companyPhone,
+              governorate: t.suppliers.governorate,
+              email: t.portal.companyEmail,
+              optional: t.common.optional,
+              next: s.next,
+              back: s.back,
+              choosePack: s.choosePack,
+              later: s.later,
+              laterHint: s.laterHint,
+              byMonth: s.byMonth,
+              byYear: s.byYear,
+              payLater: s.payLater,
+              send: s.send,
+              noPacks: s.noPacks,
+            }}
+            errors={t.err}
+            governorates={govs}
+            kinds={trades}
+            defaultKind={defaultTrade}
+            categories={categories}
+            defaultCategory={defaultCategory}
+            invitation={invited ? sp.invitation : undefined}
+            prefill={{
+              company: invited?.company_name ?? '',
+              contact: invited?.contact_name ?? session.fullName,
+              email: invited?.email ?? '',
+              phone: invited?.phone ?? ((me?.phone as string | null | undefined) ?? ''),
+              governorate: invited?.governorate_code ?? '',
+            }}
+            myName={session.fullName}
+            packs={wizardPacks}
+            launch={<LaunchOfferCard offer={offer} t={t} id="wiz-launch" />}
+          />
+        </main>
+      </div>
+    )
+  }
 
   return (
     <div className="grid min-h-dvh place-items-center bg-canvas px-4 py-10">
@@ -65,49 +154,13 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
         </Link>
         <div className="mt-6 rounded-2xl border border-line bg-surface p-6">
           <h1 className="display text-xl font-bold text-brand">{t.portal.signupTitle}</h1>
-          <p className="mt-1 mb-5 text-sm text-muted">{session ? t.portal.linkLede : t.portal.signupLede}</p>
-          {session && (
-            <p id="cl-account" className="mb-5 rounded-lg bg-canvas px-4 py-2.5 text-sm">
-              <span className="block text-xs text-muted">{t.portal.linkAccount}</span>
-              <bdi className="block font-semibold text-ink">{session.fullName}</bdi>
-            </p>
-          )}
+          <p className="mt-1 mb-5 text-sm text-muted">{t.portal.signupLede}</p>
           {invited && (
             <p id="su-invited" className="mb-5 rounded-lg border border-brand/20 bg-brand-soft px-4 py-2.5 text-sm text-brand">
               {t.portal.invitedFor} <bdi className="font-semibold">{invited.company_name}</bdi>
             </p>
           )}
-          {session ? (
-            <CompanyLinkForm
-              locale={locale}
-              labels={{
-                company: t.suppliers.company,
-                contact: t.suppliers.contact,
-                email: t.portal.companyEmail,
-                phone: t.portal.companyPhone,
-                governorate: t.suppliers.governorate,
-                optional: t.common.optional,
-                submit: t.portal.linkSubmit,
-                trade: t.partners.kind,
-                category: t.partners.trade,
-              }}
-              trades={trades}
-              defaultTrade={defaultTrade}
-              categories={categories}
-              defaultCategory={defaultCategory}
-              errors={t.err}
-              invitation={invited ? sp.invitation : undefined}
-              prefill={{
-                company: invited?.company_name ?? '',
-                contact: invited?.contact_name ?? session.fullName,
-                email: invited?.email ?? '',
-                phone: invited?.phone ?? ((me?.phone as string | null | undefined) ?? ''),
-                governorate: invited?.governorate_code ?? '',
-              }}
-              governorates={govs}
-            />
-          ) : (
-            <SignupForm
+          <SignupForm
               locale={locale}
               labels={{
                 company: t.suppliers.company,
@@ -139,7 +192,6 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
               }
               governorates={govs}
             />
-          )}
         </div>
         {!session && (
           <p className="mt-4 text-center text-sm text-muted">

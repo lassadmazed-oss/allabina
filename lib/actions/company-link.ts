@@ -3,11 +3,11 @@
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireSession } from '@/lib/auth'
-import { emailPartnerSignup } from '@/lib/emails'
+import { emailPackRequested, emailPartnerSignup } from '@/lib/emails'
 import { EMAIL_MAX, isEmailAddress, withFlash } from '@/lib/form'
 import { takeFormSlot } from '@/lib/form-limits'
 import { toLocale } from '@/lib/i18n'
-import { tradeForKind } from '@/lib/partners'
+import { isPeriod, packFits, packPeriods, tradeForKind } from '@/lib/partners'
 import { linkInvitedSignup } from '@/lib/prospect-invite'
 import { sb } from '@/lib/supabase'
 
@@ -95,6 +95,26 @@ export async function linkCompanyAction(_prev: CompanyLinkState, form: FormData)
   await audit(session, 'supplier.signup', 'supplier', supplier.id as string, {
     after: { ref: supplier.ref, company_name: values.company, linked_account: true },
   })
+
+  // «افتح شركتك» في زوز خطوات (03/12/2026، على طريقة مزاد): الباك المختار في الخطوة الثانية يولّي مطلب باك، كيما
+  // «اشتراكي» في فضاء الشركة — نفس الأقفال: باك فعّال، موش المجّاني، يصلح لنشاطو، وبطريقة يتباع بيها.
+  const packCode = field('pack_code', 40)
+  if (packCode) {
+    const trade = tradeForKind(values.trade, values.category)
+    const { data: row } = await sb().from('packs').select('code, is_free, trades, sells_monthly, sells_annual').eq('code', packCode).eq('is_active', true).maybeSingle()
+    if (row && !row.is_free && packFits({ trades: (row.trades as string[] | null) ?? null }, trade)) {
+      const offered = packPeriods({ is_free: false, sells_monthly: row.sells_monthly !== false, sells_annual: row.sells_annual !== false })
+      const asked = field('period', 10)
+      const period = isPeriod(asked) && offered.includes(asked) ? asked : offered[0]
+      if (period) {
+        const { error: packError } = await sb().from('suppliers').update({ requested_pack: packCode, requested_period: period, pack_requested_at: new Date().toISOString() }).eq('id', supplier.id)
+        if (!packError) {
+          await audit(session, 'pack.request', 'supplier', supplier.id as string, { after: { pack: packCode, period } })
+          await emailPackRequested(supplier.id as string, packCode, period)
+        } else console.error('company link pack', packError.message)
+      }
+    }
+  }
   const invitation = field('invitation', 40)
   if (invitation) await linkInvitedSignup(invitation, { id: supplier.id as string, ref: supplier.ref as string })
   // الترحيب (لإيميل الشركة إن كتبو) وتنبيه الفريق — كيما بعد تأكيد الإيميل في التسجيل العادي

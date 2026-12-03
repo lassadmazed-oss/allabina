@@ -84,6 +84,7 @@ export default async function PublicHeader({
     {
       title: a.groupPros,
       links: [
+        { href: to('/pro'), label: t.proSpace.title, icon: 'store' },
         { href: to('/packs'), label: a.packs, icon: 'box' },
         { href: to('/fournisseur/inscription'), label: a.registerCompany, icon: 'building' },
         { href: to('/professionnels'), label: a.pros, icon: 'briefcase' },

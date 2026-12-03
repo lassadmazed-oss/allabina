@@ -31,6 +31,7 @@ export const PUBLIC_PATHS = [
   '/contact',
   '/professionnels',
   '/packs',
+  '/pro',
   '/publicite',
   '/application',
   '/confidentialite',

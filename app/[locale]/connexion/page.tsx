@@ -82,7 +82,7 @@ export default async function LoginPage({
         </p>
         <p className="mt-1 text-center text-sm text-muted">
           {t.auth.noAccount}{' '}
-          <Link href={`/${locale}/fournisseur/inscription`} className="font-semibold text-brand underline underline-offset-4">
+          <Link href={`/${locale}/pro`} className="font-semibold text-brand underline underline-offset-4">
             {t.auth.signup}
           </Link>
         </p>
