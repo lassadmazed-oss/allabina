@@ -26,7 +26,10 @@ export async function decideSiteNeedAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'purchases.needs')
   const page = `/${locale}/admin/achats`
-  const back = (kind: 'ok' | 'err', code: string) => `${withFlash(page, kind, code)}#besoins`
+  // من شاشة الطلب (03/12/2026): القرار يرجع لنفس الشاشة، النتيجة فوق. رابطها يتبنى من القاعدة، موش من النموذج
+  const fromDetail = str(form, 'from') === 'detail'
+  let detail: string | null = null
+  const back = (kind: 'ok' | 'err', code: string) => (detail ? withFlash(detail, kind, code) : `${withFlash(page, kind, code)}#besoins`)
   const id = str(form, 'need_id')
   const to = str(form, 'to')
   if (!isUuid(id) || (to !== 'approved' && to !== 'refused')) redirect(back('err', 'not_found'))
@@ -35,6 +38,7 @@ export async function decideSiteNeedAction(form: FormData): Promise<void> {
 
   const { data: need } = await sb().from('site_needs').select('id, ref, project_id, status').eq('id', id).maybeSingle()
   if (!need) redirect(back('err', 'not_found'))
+  if (fromDetail) detail = `/${locale}/admin/chantiers/${need.project_id}/besoin/${need.id}`
   if (need.status !== 'sent') redirect(back('err', 'need_decided'))
 
   // الشرط في التحيين نفسه: قراران في نفس اللحظة لا يكتبان فوق بعضهما
@@ -62,7 +66,9 @@ export async function decideSiteTransportAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'purchases.transport')
   const page = `/${locale}/admin/achats`
-  const back = (kind: 'ok' | 'err', code: string) => `${withFlash(page, kind, code)}#transports`
+  const fromDetail = str(form, 'from') === 'detail'
+  let detail: string | null = null
+  const back = (kind: 'ok' | 'err', code: string) => (detail ? withFlash(detail, kind, code) : `${withFlash(page, kind, code)}#transports`)
   const id = str(form, 'transport_id')
   const to = str(form, 'to')
   if (!isUuid(id) || (to !== 'approved' && to !== 'refused')) redirect(back('err', 'not_found'))
@@ -71,6 +77,7 @@ export async function decideSiteTransportAction(form: FormData): Promise<void> {
 
   const { data: transport } = await sb().from('site_transports').select('id, ref, project_id, status').eq('id', id).maybeSingle()
   if (!transport) redirect(back('err', 'not_found'))
+  if (fromDetail) detail = `/${locale}/admin/chantiers/${transport.project_id}/transport/${transport.id}`
   if (transport.status !== 'sent') redirect(back('err', 'transport_decided'))
 
   // الشرط في التحيين نفسه: قراران في نفس اللحظة لا يكتبان فوق بعضهما

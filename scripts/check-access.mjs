@@ -250,6 +250,9 @@ if (!siteId) {
     [`/ar/admin/chantiers/${siteId}/besoin`, { direction: 'ok', chefprojet: 'ok', chantier: 'forbidden', architecte: 'forbidden', ingenieur: 'forbidden', fournisseur: 'forbidden', anonyme: 'login' }],
     // «اطلب نقلة» (25/11/2026): نفس الباب — من أُعطي طلب النقلة، رئيس المشروع بقالبه
     [`/ar/admin/chantiers/${siteId}/transport`, { direction: 'ok', chefprojet: 'ok', chantier: 'forbidden', architecte: 'forbidden', ingenieur: 'forbidden', fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+    // شاشة طلب السلعة/النقلة وحدو (الإشعار يهزّ لها، 03/12/2026): طلب ما ثمّاش ← 404 لكلّ الفريق، والبقيّة برّا الإدارة
+    [`/ar/admin/chantiers/${siteId}/besoin/00000000-0000-4000-8000-000000000000`, { direction: '404', chefprojet: '404', chantier: '404', architecte: '404', ingenieur: '404', achats: '404', fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+    [`/ar/admin/chantiers/${siteId}/transport/00000000-0000-4000-8000-000000000000`, { direction: '404', chefprojet: '404', chantier: '404', architecte: '404', ingenieur: '404', achats: '404', fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
     // «سجّل الاستلام» (25/11/2026): لمن أُعطي ذلك — رئيس المشروع بقالبه. طلبية لا وجود لها لا تُفتح (404)، ومن لا يحمل العلامة ممنوع قبل أيّ قراءة
     [`/ar/admin/chantiers/${siteId}/reception/00000000-0000-4000-8000-000000000000`, { direction: '404', chefprojet: '404', chantier: 'forbidden', architecte: 'forbidden', ingenieur: 'forbidden', achats: 'forbidden', fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
   ]

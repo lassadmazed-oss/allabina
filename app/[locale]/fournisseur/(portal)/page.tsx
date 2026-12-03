@@ -10,6 +10,7 @@ import { getDict, toLocale } from '@/lib/i18n'
 import { getRenewalState } from '@/lib/partner-queries'
 import { sb } from '@/lib/supabase'
 import { getOrdersFor, getRfqsFor, isRfqOpen } from '@/lib/supplier-rfq'
+import NotificationLink from '@/components/NotificationLink'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).nav.supplierSpace }
@@ -84,9 +85,9 @@ export default async function SupplierDashboard({ params, searchParams }: { para
             <ul className="grid gap-2">
               {notifications.map((n) => (
                 <li key={n.id} className={`rounded-lg border px-3 py-2 text-sm ${n.read ? 'border-line text-ink-soft' : 'border-gold-light bg-gold-soft font-semibold text-ink'}`}>
-                  <a href={n.href ? `/${locale}/notifications/${n.id}` : base} className="underline-offset-4 hover:underline">
+                  <NotificationLink id={n.id} href={n.href ?? base} locale={locale} read={n.read} className="underline-offset-4 hover:underline">
                     {n.text} {n.ref && <span className="num">{ltr(n.ref)}</span>}
-                  </a>
+                  </NotificationLink>
                   <span className="ms-2 text-xs font-normal text-faint">{formatDate(n.at)}</span>
                 </li>
               ))}

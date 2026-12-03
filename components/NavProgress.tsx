@@ -30,10 +30,16 @@ function internalTarget(target: EventTarget | null): string | null {
   const link = (target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null
   if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download')) return null
   const url = new URL(link.href, window.location.href)
-  if (url.origin !== window.location.origin || url.pathname.startsWith('/api/')) return null
+  if (url.origin !== window.location.origin || url.pathname.startsWith('/api/') || OPENS_NOTIFICATION.test(url.pathname)) return null
   if (url.pathname === window.location.pathname && url.search === window.location.search) return null
   return url.pathname + url.search
 }
+
+/**
+ * /ar/notifications/<رقم> يعلّم الإشعار مقروء ثمّ يحوّل (03/12/2026): ما يتحضّرش قبل الضغطة — اللمسة وحدها كانت
+ * تعلّمو وترسم صفحتو، والضغطة تعاود.
+ */
+const OPENS_NOTIFICATION = /^\/(ar|fr)\/notifications\/\d/
 
 /** عملية خادم (form action={…}): React يحطّ مدخلات $ACTION_ في النموذج */
 function isActionForm(form: HTMLFormElement): boolean {

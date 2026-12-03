@@ -111,7 +111,8 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
 
   it('مسار المهمّة المجدولة: لا يقرأ من الطلب إلّا سرّه، لا يُرجع إلّا أعداداً، ولا يمسّ القاعدة بنفسه', () => {
     // وتقرير الجمعة للمدير العامّ (25/11/2026)
-    expect(crons.map((f) => f.replace(/\\/g, '/')).sort()).toEqual(['app/api/cron/emails/route.ts', 'app/api/cron/weekly-report/route.ts'])
+    // والخادم يقعد سخون (السرعة، 03/12/2026)
+    expect(crons.map((f) => f.replace(/\\/g, '/')).sort()).toEqual(['app/api/cron/emails/route.ts', 'app/api/cron/warm/route.ts', 'app/api/cron/weekly-report/route.ts'])
     for (const f of crons) {
       const src = readFileSync(f, 'utf8')
       // GET وحده
@@ -119,11 +120,18 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
       // السرّ إن كُتب يُفحص قبل أيّ عمل
       const guard = src.indexOf("request.headers.get('authorization')")
       expect(guard, f).toBeGreaterThan(-1)
-      expect(guard, f).toBeLessThan(src.search(/await (runDailyEmails|sendWeeklyReport)\(\)/))
+      expect(guard, f).toBeLessThan(src.search(/await (runDailyEmails|sendWeeklyReport|warmUp)\(\)/))
       // لا شيء آخر يُقرأ من الطلب: لا جسم، لا عنوان، لا كعكات
       expect(src, f).not.toMatch(/request\.(json|text|formData|url|nextUrl|cookies)|searchParams|cookies\(/)
       // والقاعدة لا تُمسّ هنا: التذكير اليومي، ثمّ ما بقي في طابور إيميلات الإشعار — رسالة لكلّ حدث
       expect(src, f).not.toMatch(/\bsb\(\)|readStored\(/)
+      // الخادم يقعد سخون (03/12/2026): رحلة صغيرة في lib/warm.ts، والجواب فارغ
+      if (f.includes('/warm/') || f.includes('\\warm\\')) {
+        expect(src, f).toContain('await warmUp()')
+        expect(src, f).toContain('return new Response(null, { status: 204')
+        expect(src, f).not.toContain('Response.json')
+        continue
+      }
       if (f.includes('weekly-report')) {
         expect(src, f).toContain('return Response.json(result,')
         continue
@@ -158,11 +166,11 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
     const site = route.slice(route.indexOf("if (kind === 'site') {"), gate)
     expect(site).toContain("const inStory = media.in_story === true && story?.status === 'published'")
     // وتصاور تقرير منشورو «تقدّم الأشغال» تصادق عليه (المنشورات، 30/11/2026) — موش المنحّاة، وموش قبل المصادقة
-    expect(site).toContain("!inStory && media.report_id && !media.discarded_at")
+    expect(site).toContain('media.report_id && !media.discarded_at')
     expect(site).toContain(".in('status', ['scheduled', 'publishing', 'partial', 'published'])")
     expect(site).toContain('const published = inStory || Boolean(post)')
     // ومسؤول النشر والمونتاج (الحضائر الكلّ)، واللي يصوّر لقصّة الحضيرة (25/11/2026)
-    expect(site).toContain('if (!viewer) return notFound()')
+    expect(site).toContain('if (!published && !viewer) return notFound()')
     expect(site).toContain("const publisher = viewer.kind === 'staff' && viewer.permissions.has('media.publish')")
     expect(site).toContain('const team = publisher || (await getSiteAccess(viewer, media.project_id)) || (await getStoryAccess(viewer, media.project_id))')
     // والحريف مولى المشروع: تصاور التقارير المصادق عليها برك (29/11/2026، tests/client-chantier.test.ts)

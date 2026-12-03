@@ -186,30 +186,40 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
   // الحضائر، وللحريف مولى المشروع إذا كانت من تقرير صادقت عليه الإدارة (29/11/2026) — وصورة حضيرةِ غيره «غير موجودة».
   if (kind === 'site') {
     if (!isUuid(id)) return notFound()
-    const { data: media } = await sb().from('site_media').select('id, project_id, report_id, storage_path, mime, in_story, discarded_at').eq('id', id).eq('kind', 'photo').maybeSingle()
+    // السرعة (03/12/2026، «رزينا ياسر»): تقرير فيه عشرة تصاور = عشرة طلبات مع بعضها، وكلّ واحد كان يستنّى خمس رحلات
+    // وحدة ورا وحدة — والخادم يحلّ نسخ جديدة باش يلحق. توّا الجلسة مع الصورة، القصّة والمنشور مع بعضهم، والملفّ
+    // يتجاب وقت فحص الفريق.
+    const [{ data: media }, viewer] = await Promise.all([
+      sb().from('site_media').select('id, project_id, report_id, storage_path, mime, in_story, discarded_at').eq('id', id).eq('kind', 'photo').maybeSingle(),
+      getSession(),
+    ])
     if (!media?.storage_path) return notFound()
-    const { data: story } = media.in_story ? await sb().from('success_stories').select('status').eq('project_id', media.project_id).maybeSingle() : { data: null }
+    const [{ data: story }, { data: post }] = await Promise.all([
+      media.in_story ? sb().from('success_stories').select('status').eq('project_id', media.project_id).maybeSingle() : Promise.resolve({ data: null }),
+      // تقدّم الأشغال (المنشورات، 30/11/2026): تصاور تقرير صودق على منشورو — للعموم، Meta تجيبهم من الرابط
+      media.report_id && !media.discarded_at
+        ? sb().from('social_posts').select('id').eq('report_id', media.report_id).in('status', ['scheduled', 'publishing', 'partial', 'published']).maybeSingle()
+        : Promise.resolve({ data: null }),
+    ])
     const inStory = media.in_story === true && story?.status === 'published'
-    // تقدّم الأشغال (المنشورات، 30/11/2026): تصاور تقرير صودق على منشورو — للعموم، Meta تجيبهم من الرابط
-    const { data: post } =
-      !inStory && media.report_id && !media.discarded_at
-        ? await sb().from('social_posts').select('id').eq('report_id', media.report_id).in('status', ['scheduled', 'publishing', 'partial', 'published']).maybeSingle()
-        : { data: null }
     const published = inStory || Boolean(post)
-    if (!published) {
-      const viewer = await getSession()
-      if (!viewer) return notFound()
+    if (!published && !viewer) return notFound()
+    const stored = readStored('site', media.storage_path)
+    if (!published && viewer) {
       // مسؤول النشر والمونتاج يشوف تصاوير الحضائر الكلّ، واللي يصوّر لقصّة يشوف تصاويرها (25/11/2026)
       const publisher = viewer.kind === 'staff' && viewer.permissions.has('media.publish')
       const team = publisher || (await getSiteAccess(viewer, media.project_id)) || (await getStoryAccess(viewer, media.project_id))
       // الحريف يتفرّج برك: تصاور التقارير المصادق عليها في مشروعو (lib/client-site.ts)
       const client = !team && !!viewer.citizenId && (await citizenSeesSiteMedia(viewer.citizenId, media))
+      // (readStored ما يرمي حتّى غلطة: الملفّ اللي تجاب يتنسى)
       if (!team && !client) return notFound()
     }
-    const blob = await readStored('site', media.storage_path)
+    const blob = await stored
     if (!blob) return notFound()
     const mime = (media.mime ?? 'image/jpeg') as FileMime
-    return fileResponse(blob, mime, `chantier-${media.id.slice(0, 8)}.${extensionOf(mime)}`, published ? 'public, max-age=86400' : 'private, max-age=600')
+    // الصورة ما تتبدّلش تحت نفس المعرّف: الخاصّة تتحفظ في تليفون صاحبها نهار (كانت عشر دقايق، وكلّ رجوع للتقرير
+    // يعاود يطلب التصاور الكلّ) — كيما تصاور الكاتالوج
+    return fileResponse(blob, mime, `chantier-${media.id.slice(0, 8)}.${extensionOf(mime)}`, published ? 'public, max-age=86400' : 'private, max-age=86400, immutable')
   }
 
   const session = await getSession()

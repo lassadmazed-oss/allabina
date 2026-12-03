@@ -9,6 +9,9 @@ import { adminDoors, adminNavItems } from '@/lib/admin-nav'
 import { cleanDisplay } from '@/lib/display'
 import { sb } from '@/lib/supabase'
 
+/** آخر مرّة تفقّدنا فيها المنشورات المبرمجة في هذه النسخة من الخادم */
+let lastSocialRun = 0
+
 export default async function AdminLayout({
   children,
   params,
@@ -37,7 +40,11 @@ export default async function AdminLayout({
     sb().from('users').select('display_prefs').eq('id', session.userId).maybeSingle(),
   ])
   // المنشورات المبرمجة اللي جا وقتها تتنشر بعد ما الصفحة توصل (30/11/2026)، مهما كان شكون حلّ الإدارة
-  if (!session.mustChangePassword) after(() => runDueSocialPosts().catch((e) => console.error('social due', e)))
+  // (السرعة، 03/12/2026): مرّة في الدقيقة للنسخة برك — موش ثلاث رحلات للقاعدة بعد كلّ صفحة
+  if (!session.mustChangePassword && Date.now() - lastSocialRun > 60_000) {
+    lastSocialRun = Date.now()
+    after(() => runDueSocialPosts().catch((e) => console.error('social due', e)))
+  }
 
   // الأبواب الخمسة (النموذج V3، 02/12/2026): اليوم · الملفات · الحضائر · المالية · الأدوات — كلّ باب بصفحاتو
   const doors = adminDoors(items, t, base, session.mustChangePassword)

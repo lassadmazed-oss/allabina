@@ -293,9 +293,6 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       markNotificationsReadAction: 'requireCitizen(locale)',
       // الجرس في كلّ الفضاءات (21/11/2026): إشعارات صاحب الجلسة، أيّاً كان
       markMyNotificationsReadAction: 'requireSession(locale)',
-      // جا لصفحة الإشعار، ولّا طلع في النافذة (29/11/2026): إشعارات صاحب الجلسة برك
-      readNotificationsAction: 'requireSession(toLocale(locale))',
-      markNotificationsShownAction: 'requireSession(toLocale(locale))',
       // «العرض» (21/11/2026): كلّ واحد يسجّل اختياراتو في حسابو هو
       saveDisplayAction: 'requireSession(locale)',
       // «سجّل شركتك» وهو داخل (الحساب الواحد، 26/11/2026): الشركة تتربط بحسابو هو

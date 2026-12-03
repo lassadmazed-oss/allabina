@@ -13,6 +13,7 @@ import { isStage } from '@/lib/simulator'
 import { emailStep } from '@/lib/sms'
 import { sb } from '@/lib/supabase'
 import { workLabel } from '@/lib/work-kinds'
+import NotificationLink from '@/components/NotificationLink'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).nav.myDossier }
@@ -143,11 +144,11 @@ export default async function CitizenHome({
                   )
                   return (
                     <li key={n.id} className={`rounded-lg border px-3 py-2 text-sm ${n.read_at ? 'border-line text-ink-soft' : 'border-gold-light bg-gold-soft font-semibold text-ink'}`}>
-                      {/* يتحلّ من /notifications/[id]: يتعلّم مقروء ثمّ يمشي لصفحتو (a عادي: Link يحمّل قبل الوقت) */}
+                      {/* الصفحة بعينها، والإشعار يتعلّم مقروء في نفس الوقت (03/12/2026، components/NotificationLink.tsx) */}
                       {line.href ? (
-                        <a href={`/${locale}/notifications/${n.id}`} className="underline-offset-4 hover:underline">
+                        <NotificationLink id={n.id} href={line.href} locale={locale} read={line.read} className="underline-offset-4 hover:underline">
                           {label}
-                        </a>
+                        </NotificationLink>
                       ) : (
                         label
                       )}

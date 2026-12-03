@@ -171,6 +171,12 @@ export async function getSiteNeeds(projectId: string, limit = 30): Promise<SiteN
   return ((data ?? []) as unknown as NeedRow[]).map(toNeed)
 }
 
+/** طلب سلعة وحدو في حضيرتو (شاشة الطلب، 03/12/2026): معرّف من حضيرة أخرى ← لا شيء */
+export async function getSiteNeed(projectId: string, id: string): Promise<SiteNeed | null> {
+  const { data } = await sb().from('site_needs').select(NEED).eq('id', id).eq('project_id', projectId).maybeSingle()
+  return data ? toNeed(data as unknown as NeedRow) : null
+}
+
 /** ما ينتظر قرار من يصادق على الشراءات، من كلّ الحضائر */
 export async function getPendingNeeds(): Promise<SiteNeed[]> {
   const { data } = await sb().from('site_needs').select(NEED).eq('status', 'sent').order('created_at').limit(100)
@@ -213,6 +219,12 @@ const toTransport = ({ requester, projects, price, ...x }: TransportRow): SiteTr
 export async function getSiteTransports(projectId: string, limit = 30): Promise<SiteTransport[]> {
   const { data } = await sb().from('site_transports').select(TRANSPORT).eq('project_id', projectId).order('created_at', { ascending: false }).limit(limit)
   return ((data ?? []) as unknown as TransportRow[]).map(toTransport)
+}
+
+/** طلب نقلة وحدو في حضيرتو (شاشة الطلب، 03/12/2026) */
+export async function getSiteTransport(projectId: string, id: string): Promise<SiteTransport | null> {
+  const { data } = await sb().from('site_transports').select(TRANSPORT).eq('id', id).eq('project_id', projectId).maybeSingle()
+  return data ? toTransport(data as unknown as TransportRow) : null
 }
 
 /** ما ينتظر قرار من يقرّر في النقلة، من كلّ الحضائر */

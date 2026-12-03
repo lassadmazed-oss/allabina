@@ -1,17 +1,44 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
-import { usePathname, useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { usePathname } from 'next/navigation'
 import Icon from '@/components/Icon'
+import NotificationLink from '@/components/NotificationLink'
 import { formatDate, ltr } from '@/lib/format'
 import { pagePath, type NotificationLine } from '@/lib/notifications'
 
 const DIALOG = 'notification-center'
 
+/**
+ * رقم الجرس بعد الضغطة (03/12/2026): الإشعار اللي تحلّ يتنقص فوراً، من غير ما تتعاود الصفحة من الخادم. النافذة
+ * تكتب الرقم هنا والزرّ يقراه؛ كي تجي الصفحة الجاية من الخادم برقمها، يرجع الرقم متاعها.
+ */
+let bellCount: number | null = null
+const bellListeners = new Set<() => void>()
+function setBellCount(value: number | null) {
+  if (value === bellCount) return
+  bellCount = value
+  for (const listener of bellListeners) listener()
+}
+const subscribeBell = (listener: () => void) => {
+  bellListeners.add(listener)
+  return () => {
+    bellListeners.delete(listener)
+  }
+}
+const useBellCount = (fallback: number): number => useSyncExternalStore(subscribeBell, () => bellCount, () => null) ?? fallback
+
+/** مقروء ولّا مشوف (app/[locale]/notifications/[id]/route.ts · POST): يكمل حتّى كان الصفحة تبدّلت */
+function post(locale: string, id: number, as: 'read' | 'seen') {
+  void fetch(`/${locale}/notifications/${id}${as === 'seen' ? '?as=seen' : ''}`, { method: 'POST', keepalive: true, credentials: 'same-origin' }).catch(() => undefined)
+}
+
 export type NotificationLabels = { title: string; open: string; empty: string; all: string; markRead: string; close: string; unread: string }
 
 /** زرّ الجرس: الرقم = ما لم يُقرأ. يفتح نافذة الإشعارات (واحدة في الصفحة) */
-export function BellButton({ unread, label, className }: { unread: number; label: string; className?: string }) {
+export function BellButton({ unread: fromServer, label, className }: { unread: number; label: string; className?: string }) {
+  const unread = useBellCount(fromServer)
   return (
     <button
       type="button"
@@ -35,19 +62,21 @@ export function BellButton({ unread, label, className }: { unread: number; label
  *
  * 29/11/2026 (سيف: «ديما تقعد تطلع … حتى كان تجي وتشوف وتصادق … كلشي تتخبّى»):
  * - تطلع وحدها **مرّة وحدة** لكلّ إشعار جديد: كي تطلع بيه يتسجّل في القاعدة (`seen_at`)، في أيّ جهاز وأيّ تاب.
- * - الإشعار يتحلّ من `/[locale]/notifications/[id]`: يتعلّم مقروء ثمّ يمشي لصفحتو.
  * - جا للصفحة متاع إشعار (من أيّ بلاصة): الإشعار يتعلّم مقروء.
  * - والحاجة كي تتقضّى (التقرير تصادق، الديفي تقرّر…) إشعاراتها تتعلّم مقروءة عند الكلّ (في القاعدة).
+ *
+ * 03/12/2026 (صاحب المشروع: «كي ننزل على النوتيفيكاسيون … ما يتحليش … تهزني لين للحاجة هذيك»):
+ * - الضغطة تسكّر النافذة وتحلّ الصفحة بعينها داخل التطبيق (NotificationLink)، موش تحميل كامل.
+ * - المقروء والمشوف يتبعثو بـPOST عادي (موش «عملية»): عملية تستنّى في الطابور كانت توقّف الانتقال وتعاود ترسم
+ *   الصفحة من بعدو. والرقم ينقص هنا فوراً، بلا ما تتعاود الصفحة من الخادم.
  */
 export function NotificationCenter({
   items,
-  unread,
+  unread: fromServer,
   locale,
   allHref,
   labels,
   markRead,
-  readOnPage,
-  markShown,
 }: {
   items: NotificationLine[]
   unread: number
@@ -55,37 +84,42 @@ export function NotificationCenter({
   allHref: string | null
   labels: NotificationLabels
   markRead: (form: FormData) => Promise<void>
-  readOnPage: (locale: string, ids: number[]) => Promise<void>
-  markShown: (locale: string, ids: number[]) => Promise<void>
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const pathname = usePathname()
-  const router = useRouter()
+  // اللي تحلّو ولّا تقراو في هذه الزيارة: مقروءين هنا من غير ما نستنّاو الخادم
+  const [opened, setOpened] = useState<readonly number[]>([])
+  const isRead = (x: NotificationLine) => x.read || opened.includes(x.id)
+  const unread = Math.max(0, fromServer - items.filter((x) => !x.read && opened.includes(x.id)).length)
   // ما يخصّ الصفحة اللي هو فيها: جا وشاف ← مقروء
-  const here = items.filter((x) => !x.read && x.href !== null && pagePath(x.href) === pathname).map((x) => x.id)
+  const here = items.filter((x) => !isRead(x) && x.href !== null && pagePath(x.href) === pathname).map((x) => x.id)
   const hereKey = here.join(',')
   // الجدد اللي ما طلعوش في النافذة قبل (وموش متاع هذه الصفحة)
   const freshKey = items
-    .filter((x) => !x.seen && !here.includes(x.id))
+    .filter((x) => !x.seen && !isRead(x) && !here.includes(x.id))
     .map((x) => x.id)
     .join(',')
 
+  // الجرس يقرا نفس الرقم
+  useEffect(() => setBellCount(unread === fromServer ? null : unread), [unread, fromServer])
+
   useEffect(() => {
     if (!hereKey) return
-    let gone = false
-    void readOnPage(locale, hereKey.split(',').map(Number)).then(() => {
-      if (!gone) router.refresh()
-    })
-    return () => {
-      gone = true
-    }
-  }, [hereKey, locale, readOnPage, router])
+    const ids = hereKey.split(',').map(Number)
+    for (const id of ids) post(locale, id, 'read')
+    setOpened((o) => [...o, ...ids.filter((id) => !o.includes(id))])
+  }, [hereKey, locale])
 
   useEffect(() => {
     if (!freshKey || !ref.current || ref.current.open) return
     ref.current.showModal()
-    void markShown(locale, freshKey.split(',').map(Number))
-  }, [freshKey, locale, markShown])
+    for (const id of freshKey.split(',').map(Number)) post(locale, id, 'seen')
+  }, [freshKey, locale])
+
+  const onOpen = (id: number) => {
+    ref.current?.close()
+    setOpened((o) => (o.includes(id) ? o : [...o, id]))
+  }
 
   return (
     <dialog
@@ -116,11 +150,12 @@ export function NotificationCenter({
       ) : (
         <ul id="notification-list" className="max-h-[60vh] overflow-y-auto">
           {items.map((n) => {
+            const read = isRead(n)
             const body = (
               <>
-                <span className={`mt-1.5 size-2 shrink-0 rounded-full ${n.read ? 'bg-transparent' : 'bg-gold'}`} aria-hidden="true" />
+                <span className={`mt-1.5 size-2 shrink-0 rounded-full ${read ? 'bg-transparent' : 'bg-gold'}`} aria-hidden="true" />
                 <span className="min-w-0 flex-1">
-                  <span className={`block text-sm leading-6 ${n.read ? 'text-ink-soft' : 'font-semibold text-ink'}`}>
+                  <span className={`block text-sm leading-6 ${read ? 'text-ink-soft' : 'font-semibold text-ink'}`}>
                     {n.text}
                     {n.ref && <span className="num ms-1.5 text-xs font-semibold text-brand">{ltr(n.ref)}</span>}
                   </span>
@@ -131,9 +166,9 @@ export function NotificationCenter({
             return (
               <li key={n.id} className="border-b border-line last:border-b-0">
                 {n.href ? (
-                  <a href={`/${locale}/notifications/${n.id}`} className="flex items-start gap-3 px-4 py-3 hover:bg-surface-2">
+                  <NotificationLink id={n.id} href={n.href} locale={locale} read={read} onOpen={onOpen} className="flex items-start gap-3 px-4 py-3 hover:bg-surface-2">
                     {body}
-                  </a>
+                  </NotificationLink>
                 ) : (
                   <div className="flex items-start gap-3 px-4 py-3">{body}</div>
                 )}
@@ -145,9 +180,9 @@ export function NotificationCenter({
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3">
         {allHref ? (
-          <a href={allHref} className="text-sm font-semibold text-brand underline underline-offset-4">
+          <Link href={allHref} prefetch={false} onClick={() => ref.current?.close()} className="text-sm font-semibold text-brand underline underline-offset-4">
             {labels.all}
-          </a>
+          </Link>
         ) : (
           <span />
         )}

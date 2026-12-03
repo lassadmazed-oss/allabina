@@ -84,7 +84,8 @@ describe('الطريق للصفحة والتصاور', () => {
     expect(site).toContain('!!viewer.citizenId && (await citizenSeesSiteMedia(viewer.citizenId, media))')
     expect(site).toContain('if (!team && !client) return notFound()')
     // تصويرة الحريف ما تتخبّاش في الكاش العمومي
-    expect(site).toContain("published ? 'public, max-age=86400' : 'private, max-age=600'")
+    // (تتحفظ في تليفون صاحبها برك، نهار — السرعة، 03/12/2026)
+    expect(site).toContain("published ? 'public, max-age=86400' : 'private, max-age=86400, immutable'")
   })
 
   it('الفيديو المرفوع: رابط موقّع قصير، يتولّد بعد ما ثبتنا اللي المشروع مشروعُه', () => {

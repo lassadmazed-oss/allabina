@@ -107,6 +107,27 @@ export type NotificationLine = { id: number; text: string; ref: string | null; h
 /** رابط الإشعار بلا ?… ولا #… — باش يتقارن بالصفحة اللي هو فيها (29/11/2026) */
 export const pagePath = (href: string): string => href.split(/[?#]/)[0]
 
+/**
+ * طلب السلعة وطلب النقلة (03/12/2026، «كي ننزل على طلب السلعة يهزني طول طلب السلعة»): الرابط المكتوب في القاعدة
+ * قائمة («/admin/achats#besoins») ولّا صفحة الحضيرة. كي يتقرا الإشعار، الطلب يتلقى بمرجعو (فريد) والرابط يولّي
+ * شاشتو هو (lib/notification-queries.ts · withPreciseLinks) — للإشعارات القديمة زادة، بلا ترحيل.
+ */
+export const NEED_NOTIFICATION_KINDS: ReadonlySet<string> = new Set(['staff.site_need', 'staff.site_need_approved', 'site_need_decided'])
+export const TRANSPORT_NOTIFICATION_KINDS: ReadonlySet<string> = new Set(['staff.site_transport', 'site_transport_decided'])
+
+/** شاشة الطلب بلا لغة (localizedLink يزيدها) — كيما روابط القاعدة */
+export const needLink = (t: { id: string; project_id: string }): string => `/admin/chantiers/${t.project_id}/besoin/${t.id}`
+export const transportLink = (t: { id: string; project_id: string }): string => `/admin/chantiers/${t.project_id}/transport/${t.id}`
+
+/** مرجع الطلب اللي يتحكى عليه الإشعار، كان من النوعين — وإلّا null */
+export function requestRefOf(n: Pick<NotificationRow, 'kind' | 'payload'>): { table: 'site_needs' | 'site_transports'; ref: string } | null {
+  const ref = n.payload?.ref
+  if (typeof ref !== 'string' || !ref.trim()) return null
+  if (NEED_NOTIFICATION_KINDS.has(n.kind)) return { table: 'site_needs', ref }
+  if (TRANSPORT_NOTIFICATION_KINDS.has(n.kind)) return { table: 'site_transports', ref }
+  return null
+}
+
 /** رابط بلا لغة ← بلغة القارئ. لا رابط خارجي، ولا رابط لا يبدأ بـ/ */
 export function localizedLink(link: string | null, locale: string): string | null {
   if (!link || !/^\/[a-z]/.test(link) || link.includes('//')) return null

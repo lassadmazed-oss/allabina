@@ -180,13 +180,23 @@ export function WorkersStep({
 
 const NEED_TONE: Record<string, Tone> = { sent: 'amber', approved: 'green', refused: 'red' }
 
-function NeedItem({ need, locale, t, withSite = false, children }: { need: SiteNeed; locale: Locale; t: Dict; withSite?: boolean; children?: React.ReactNode }) {
+/** شاشة طلب السلعة وحدو (03/12/2026): الإشعار يهزّ لها، وكلّ طلب في القوائم يتحلّ منها */
+export const needHref = (locale: Locale, need: Pick<SiteNeed, 'id' | 'project_id'>): string => `/${locale}/admin/chantiers/${need.project_id}/besoin/${need.id}`
+
+function NeedItem({ need, locale, t, withSite = false, open = false, children }: { need: SiteNeed; locale: Locale; t: Dict; withSite?: boolean; open?: boolean; children?: React.ReactNode }) {
   const n = t.chantier.needs
   return (
-    <li className="grid gap-2 rounded-lg border border-line p-3">
+    <li id={`need-${need.id}`} className="grid gap-2 rounded-lg border border-line p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs text-muted">
-          {ltr(need.ref)} · {formatDate(need.created_at)} · {n.by} {need.requester}
+          {open ? (
+            <Link href={needHref(locale, need)} className="num font-semibold text-brand underline underline-offset-4">
+              {ltr(need.ref)}
+            </Link>
+          ) : (
+            ltr(need.ref)
+          )}{' '}
+          · {formatDate(need.created_at)} · {n.by} {need.requester}
         </span>
         <Pill tone={NEED_TONE[need.status] ?? 'gray'}>{n.status[need.status]}</Pill>
       </div>
@@ -239,7 +249,7 @@ export function SiteNeedsCard({ needs, canAsk, askHref, locale, t }: { needs: Si
         ) : (
           <ul className="grid gap-2">
             {needs.map((need) => (
-              <NeedItem key={need.id} need={need} locale={locale} t={t}>
+              <NeedItem key={need.id} need={need} locale={locale} t={t} open>
                 {canAsk && (
                   <div>
                     <Link href={`${askHref}?again=${need.id}`} className={`${btnGhost} ${btnSmall}`}>
@@ -267,30 +277,8 @@ export function PendingNeedsCard({ needs, canDecide, locale, t }: { needs: SiteN
         ) : (
           <ul className="grid gap-2">
             {needs.map((need) => (
-              <NeedItem key={need.id} need={need} locale={locale} t={t} withSite>
-                {canDecide && (
-                  <div className="grid gap-2 border-t border-line pt-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-end">
-                    <form action={decideSiteNeedAction}>
-                      <input type="hidden" name="locale" value={locale} />
-                      <input type="hidden" name="need_id" value={need.id} />
-                      <input type="hidden" name="to" value="approved" />
-                      <button type="submit" className={`${btnGold} min-h-11`}>
-                        {n.approve}
-                      </button>
-                    </form>
-                    <form action={decideSiteNeedAction} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-                      <input type="hidden" name="locale" value={locale} />
-                      <input type="hidden" name="need_id" value={need.id} />
-                      <input type="hidden" name="to" value="refused" />
-                      <Field label={n.refuseNote}>
-                        <input name="note" required minLength={3} maxLength={400} aria-label={`${n.refuseNote} — ${need.ref}`} className="ui-input" />
-                      </Field>
-                      <button type="submit" className={btnDanger}>
-                        {n.refuse}
-                      </button>
-                    </form>
-                  </div>
-                )}
+              <NeedItem key={need.id} need={need} locale={locale} t={t} withSite open>
+                {canDecide && <NeedDecision need={need} locale={locale} t={t} />}
               </NeedItem>
             ))}
           </ul>
@@ -300,20 +288,99 @@ export function PendingNeedsCard({ needs, canDecide, locale, t }: { needs: SiteN
   )
 }
 
+/** وافق، ولّا ارفض بسبب. من شاشة الطلب (`detail`) القرار يرجع لشاشة الطلب، النتيجة فوق */
+function NeedDecision({ need, locale, t, detail = false }: { need: SiteNeed; locale: Locale; t: Dict; detail?: boolean }) {
+  const n = t.chantier.needs
+  const hidden = (
+    <>
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="need_id" value={need.id} />
+      {detail && <input type="hidden" name="from" value="detail" />}
+    </>
+  )
+  return (
+    <div className="grid gap-2 border-t border-line pt-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-end">
+      <form action={decideSiteNeedAction}>
+        {hidden}
+        <input type="hidden" name="to" value="approved" />
+        <button type="submit" className={`${btnGold} min-h-11`}>
+          {n.approve}
+        </button>
+      </form>
+      <form action={decideSiteNeedAction} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+        {hidden}
+        <input type="hidden" name="to" value="refused" />
+        <Field label={n.refuseNote}>
+          <input name="note" required minLength={3} maxLength={400} aria-label={`${n.refuseNote} — ${need.ref}`} className="ui-input" />
+        </Field>
+        <button type="submit" className={btnDanger}>
+          {n.refuse}
+        </button>
+      </form>
+    </div>
+  )
+}
+
+/**
+ * شاشة طلب سلعة وحدو (03/12/2026، «كي ننزل على طلب السلعة يهزني طول طلب السلعة»): الطلب كامل بحضيرتو،
+ * القرار لمن يصادق (والطلب مازال يستنّى)، «عاود اطلب» لمن يطلب السلعة، و«اعمل طلب شراء» بعد الموافقة.
+ */
+export function NeedDetailCard({ need, canDecide, againHref, purchaseHref, locale, t }: { need: SiteNeed; canDecide: boolean; againHref: string | null; purchaseHref: string | null; locale: Locale; t: Dict }) {
+  const n = t.chantier.needs
+  return (
+    <Card>
+      <ul id="need-detail" className="grid gap-2">
+        <NeedItem need={need} locale={locale} t={t} withSite>
+          {need.decided_at && (
+            <p className="text-xs text-muted">
+              {n.decided}: <span className="num">{formatDate(need.decided_at)}</span>
+            </p>
+          )}
+          {canDecide && need.status === 'sent' && <NeedDecision need={need} locale={locale} t={t} detail />}
+          {(purchaseHref || againHref) && (
+            <div className="flex flex-wrap gap-2 border-t border-line pt-2">
+              {purchaseHref && (
+                <Link id="need-purchase" href={purchaseHref} className={`${btnGold} min-h-11`}>
+                  {n.toPurchase}
+                </Link>
+              )}
+              {againHref && (
+                <Link href={againHref} className={`${btnGhost} min-h-11`}>
+                  {n.again}
+                </Link>
+              )}
+            </div>
+          )}
+        </NeedItem>
+      </ul>
+    </Card>
+  )
+}
+
 // ───────────────────────────────────────────────── طلب النقلة (25/11/2026)
 
 const TRANSPORT_TONE: Record<string, Tone> = { sent: 'amber', approved: 'green', refused: 'red', done: 'blue' }
 
+/** شاشة طلب النقلة وحدو (03/12/2026) */
+export const transportHref = (locale: Locale, x: Pick<SiteTransport, 'id' | 'project_id'>): string => `/${locale}/admin/chantiers/${x.project_id}/transport/${x.id}`
+
 /** المبلغ كما يُكتب في خانة: بالفاصلة، بلا أصفار زائدة */
 const asField = (value: number): string => String(value).replace('.', ',')
 
-function TransportItem({ transport: x, locale, t, withSite = false, children }: { transport: SiteTransport; locale: Locale; t: Dict; withSite?: boolean; children?: React.ReactNode }) {
+function TransportItem({ transport: x, locale, t, withSite = false, open = false, children }: { transport: SiteTransport; locale: Locale; t: Dict; withSite?: boolean; open?: boolean; children?: React.ReactNode }) {
   const n = t.chantier.transports
   return (
-    <li className="grid gap-2 rounded-lg border border-line p-3">
+    <li id={`transport-${x.id}`} className="grid gap-2 rounded-lg border border-line p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs text-muted">
-          {ltr(x.ref)} · {formatDate(x.created_at)} · {n.by} {x.requester}
+          {open ? (
+            <Link href={transportHref(locale, x)} className="num font-semibold text-brand underline underline-offset-4">
+              {ltr(x.ref)}
+            </Link>
+          ) : (
+            ltr(x.ref)
+          )}{' '}
+          · {formatDate(x.created_at)} · {n.by} {x.requester}
         </span>
         <Pill tone={TRANSPORT_TONE[x.status] ?? 'gray'}>{n.status[x.status]}</Pill>
       </div>
@@ -379,7 +446,7 @@ export function SiteTransportsCard({ transports, canAsk, askHref, locale, t }: {
         ) : (
           <ul className="grid gap-2">
             {transports.map((x) => (
-              <TransportItem key={x.id} transport={x} locale={locale} t={t}>
+              <TransportItem key={x.id} transport={x} locale={locale} t={t} open>
                 {canAsk && (
                   <div>
                     <Link href={`${askHref}?again=${x.id}`} className={`${btnGhost} ${btnSmall}`}>
@@ -407,35 +474,71 @@ export function PendingTransportsCard({ transports, canDecide, locale, t }: { tr
         ) : (
           <ul className="grid gap-2">
             {transports.map((x) => (
-              <TransportItem key={x.id} transport={x} locale={locale} t={t} withSite>
-                {canDecide && (
-                  <div className="grid gap-2 border-t border-line pt-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-end">
-                    <form action={decideSiteTransportAction}>
-                      <input type="hidden" name="locale" value={locale} />
-                      <input type="hidden" name="transport_id" value={x.id} />
-                      <input type="hidden" name="to" value="approved" />
-                      <button type="submit" className={`${btnGold} min-h-11`}>
-                        {n.approve}
-                      </button>
-                    </form>
-                    <form action={decideSiteTransportAction} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-                      <input type="hidden" name="locale" value={locale} />
-                      <input type="hidden" name="transport_id" value={x.id} />
-                      <input type="hidden" name="to" value="refused" />
-                      <Field label={n.refuseNote}>
-                        <input name="note" required minLength={3} maxLength={400} aria-label={`${n.refuseNote} — ${x.ref}`} className="ui-input" />
-                      </Field>
-                      <button type="submit" className={btnDanger}>
-                        {n.refuse}
-                      </button>
-                    </form>
-                  </div>
-                )}
+              <TransportItem key={x.id} transport={x} locale={locale} t={t} withSite open>
+                {canDecide && <TransportDecision transport={x} locale={locale} t={t} />}
               </TransportItem>
             ))}
           </ul>
         )}
       </div>
+    </Card>
+  )
+}
+
+function TransportDecision({ transport: x, locale, t, detail = false }: { transport: SiteTransport; locale: Locale; t: Dict; detail?: boolean }) {
+  const n = t.chantier.transports
+  const hidden = (
+    <>
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="transport_id" value={x.id} />
+      {detail && <input type="hidden" name="from" value="detail" />}
+    </>
+  )
+  return (
+    <div className="grid gap-2 border-t border-line pt-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-end">
+      <form action={decideSiteTransportAction}>
+        {hidden}
+        <input type="hidden" name="to" value="approved" />
+        <button type="submit" className={`${btnGold} min-h-11`}>
+          {n.approve}
+        </button>
+      </form>
+      <form action={decideSiteTransportAction} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+        {hidden}
+        <input type="hidden" name="to" value="refused" />
+        <Field label={n.refuseNote}>
+          <input name="note" required minLength={3} maxLength={400} aria-label={`${n.refuseNote} — ${x.ref}`} className="ui-input" />
+        </Field>
+        <button type="submit" className={btnDanger}>
+          {n.refuse}
+        </button>
+      </form>
+    </div>
+  )
+}
+
+/** شاشة طلب نقلة وحدو (03/12/2026): الطلب كامل، القرار لمن يقرّر (والطلب مازال يستنّى)، و«عاود اطلب» */
+export function TransportDetailCard({ transport: x, canDecide, againHref, locale, t }: { transport: SiteTransport; canDecide: boolean; againHref: string | null; locale: Locale; t: Dict }) {
+  const n = t.chantier.transports
+  return (
+    <Card>
+      <ul id="transport-detail" className="grid gap-2">
+        <TransportItem transport={x} locale={locale} t={t} withSite>
+          {x.decided_at && (
+            <p className="text-xs text-muted">
+              {n.decided}: <span className="num">{formatDate(x.decided_at)}</span>
+            </p>
+          )}
+          {canDecide && x.status === 'sent' && <TransportDecision transport={x} locale={locale} t={t} detail />}
+          {againHref && (
+            <div className="border-t border-line pt-2">
+              <Link href={againHref} className={`${btnGhost} min-h-11`}>
+                {n.again}
+              </Link>
+            </div>
+          )}
+        </TransportItem>
+      </ul>
     </Card>
   )
 }

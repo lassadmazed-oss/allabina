@@ -4,6 +4,8 @@ import { requireStaff } from '@/lib/auth'
 import { formatDate, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getMyNotifications } from '@/lib/notification-queries'
+import type { NotificationLine } from '@/lib/notifications'
+import NotificationLink from '@/components/NotificationLink'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).notify.title }
@@ -52,21 +54,36 @@ export default async function StaffNotificationsPage({
           <ul id="staff-notifications" className="grid">
             {items.map((n) => (
               <li key={n.id} className="border-b border-line last:border-b-0">
-                <a href={n.href ? `/${locale}/notifications/${n.id}` : undefined} className="flex items-start gap-3 px-1 py-3 hover:bg-surface-2">
-                  <span className={`mt-1.5 size-2 shrink-0 rounded-full ${n.read ? 'bg-transparent' : 'bg-gold'}`} aria-hidden="true" />
-                  <span className="min-w-0 flex-1">
-                    <span className={`block text-sm leading-6 ${n.read ? 'text-ink-soft' : 'font-semibold text-ink'}`}>
-                      {n.text}
-                      {n.ref && <span className="num ms-1.5 text-xs font-semibold text-brand">{ltr(n.ref)}</span>}
-                    </span>
-                    <span className="text-xs text-faint">{formatDate(n.at)}</span>
-                  </span>
-                </a>
+                {n.href ? (
+                  <NotificationLink id={n.id} href={n.href} locale={locale} read={n.read} className="flex items-start gap-3 px-1 py-3 hover:bg-surface-2">
+                    <NotificationBody n={n} />
+                  </NotificationLink>
+                ) : (
+                  <div className="flex items-start gap-3 px-1 py-3">
+                    <NotificationBody n={n} />
+                  </div>
+                )}
               </li>
             ))}
           </ul>
         )}
       </Card>
+    </>
+  )
+}
+
+/** السطر: النقطة (ما تقراش)، الجملة، المرجع والتاريخ */
+function NotificationBody({ n }: { n: NotificationLine }) {
+  return (
+    <>
+      <span className={`mt-1.5 size-2 shrink-0 rounded-full ${n.read ? 'bg-transparent' : 'bg-gold'}`} aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        <span className={`block text-sm leading-6 ${n.read ? 'text-ink-soft' : 'font-semibold text-ink'}`}>
+          {n.text}
+          {n.ref && <span className="num ms-1.5 text-xs font-semibold text-brand">{ltr(n.ref)}</span>}
+        </span>
+        <span className="text-xs text-faint">{formatDate(n.at)}</span>
+      </span>
     </>
   )
 }

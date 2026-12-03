@@ -305,6 +305,8 @@ describe('البعث: يُكتب قبل أن يُبعث، ولا يكسر عمل
     expect(JSON.parse(read('vercel.json')).crons).toEqual([
       { path: '/api/cron/emails', schedule: '0 7 * * *' },
       { path: '/api/cron/weekly-report', schedule: '0 16 * * 5' },
+      // الخادم يقعد سخون (السرعة، 03/12/2026): كلّ خمس دقايق
+      { path: '/api/cron/warm', schedule: '*/5 * * * *' },
     ])
   })
 
