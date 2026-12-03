@@ -2768,6 +2768,12 @@ export const fr: Dict = {
     payLater: 'Rien à payer maintenant. L’équipe vérifie votre entreprise et vous appelle ; l’abonnement ne démarre que le jour où votre page s’ouvre.',
     send: 'Envoyer ma demande',
     noPacks: 'Pas encore de pack pour cette activité : envoyez votre demande, l’équipe vous appelle.',
+    // Logo et photo de couverture à l’étape 1 (façon Mazed, partie 6, 03/12/2026)
+    logo: 'Logo',
+    cover: 'Photo de couverture',
+    mediaHint: 'Facultatif : le logo apparaît sur votre page et vos articles, la photo de couverture en tête de la page de votre entreprise. Vous pourrez les changer plus tard dans « Ma page publique ».',
+    removePhoto: 'Retirer',
+    preparing: 'Préparation de la photo…',
   },
 
   partners: {

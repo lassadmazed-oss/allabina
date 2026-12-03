@@ -10,7 +10,7 @@ import SignupForm from '@/components/SignupForm'
 import { getSession } from '@/lib/auth'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getLaunchOffer, getPackSettings, getPacks } from '@/lib/partner-queries'
-import { SIGNUP_KINDS, SUPPLIER_CATEGORIES, isSupplierCategory, isTrade, packAudience, packFitsAudience, packPeriods, signupKindOf } from '@/lib/partners'
+import { SIGNUP_KINDS, SUPPLIER_CATEGORIES, isSupplierCategory, isTrade, packAudience, packFitsAudience, packPeriods, photoAllowance, signupKindOf } from '@/lib/partners'
 import { codeFlow } from '@/lib/phone-codes'
 import { getProspectByInvite } from '@/lib/prospect-queries'
 import { signupDefaultsOf } from '@/lib/prospects'
@@ -102,6 +102,11 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
           <CompanyWizard
             locale={locale}
             labels={{
+              logo: s.logo,
+              cover: s.cover,
+              mediaHint: s.mediaHint,
+              removePhoto: s.removePhoto,
+              preparing: s.preparing,
               stepCompany: s.stepCompany,
               stepPack: s.stepPack,
               company: t.suppliers.company,
@@ -141,6 +146,7 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
             myName={session.fullName}
             packs={wizardPacks}
             launch={<LaunchOfferCard offer={offer} t={t} id="wiz-launch" />}
+            coverAllowed={photoAllowance(null, settings.free_photos) > 0}
           />
         </main>
       </div>

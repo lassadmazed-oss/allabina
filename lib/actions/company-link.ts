@@ -7,8 +7,10 @@ import { emailPackRequested, emailPartnerSignup } from '@/lib/emails'
 import { EMAIL_MAX, isEmailAddress, withFlash } from '@/lib/form'
 import { takeFormSlot } from '@/lib/form-limits'
 import { toLocale } from '@/lib/i18n'
-import { isPeriod, packFits, packPeriods, tradeForKind } from '@/lib/partners'
+import { getPackSettings } from '@/lib/partner-queries'
+import { isPeriod, packFits, packPeriods, photoAllowance, tradeForKind } from '@/lib/partners'
 import { linkInvitedSignup } from '@/lib/prospect-invite'
+import { fileOf, removeStored, storeUpload, type Stored } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -23,10 +25,13 @@ import { sb } from '@/lib/supabase'
  *   تأكيد يستنّاه — `email_confirmed_at` يتعمّر توّا (معناها «الحساب مثبّت»، وشروط التفعيل في الـCRM تقراها).
  * - الشركة «تستنّى التفعيل» كيما أيّ شريك: الفريق يتنبّه ويتّصل بيه، ويوصل الترحيب لإيميل الشركة إن كتبو.
  * - من رابط الدعوة (الـCRM): البطاقة تتربط بالشركة كيما في التسجيل العادي.
+ * - الشعار وصورة الغلاف (على طريقة مزاد، الجزء السادس، 03/12/2026): اختياريين في الخطوة الأولى. يتفحصو
+ *   ويتخزّنو قبل ما تتعمل الشركة — صورة غالطة ترجّع للخطوة الأولى وما تتعمل حتّى شركة. الشعار = شعار «واجهتي»،
+ *   والغلاف = أوّل صورة من أعمالو (تبان في رأس صفحة الشركة)، في حدود صور «بلا باك».
  */
 
 export type CompanyLinkState = {
-  error?: 'company_required' | 'name_required' | 'email_invalid' | 'form_too_many' | 'form_busy' | 'generic'
+  error?: 'company_required' | 'name_required' | 'email_invalid' | 'file_type' | 'file_too_big' | 'form_too_many' | 'form_busy' | 'generic'
   values?: { company: string; contact: string; email: string; phone: string; governorate: string; trade: string; category: string }
 }
 
@@ -61,6 +66,27 @@ export async function linkCompanyAction(_prev: CompanyLinkState, form: FormData)
   const { data: role } = await sb().from('roles').select('id').eq('code', 'fournisseur').maybeSingle()
   if (!role) return { error: 'generic', values }
 
+  // الشعار وصورة الغلاف: يتخزّنو قبل الشركة، ويتنحّاو كان ما تعملتش
+  const settings = await getPackSettings()
+  const photos: { logo?: Stored; cover?: Stored } = {}
+  const dropPhotos = async () => {
+    for (const x of Object.values(photos)) await removeStored('partner', x.path)
+  }
+  const picked = [
+    ['logo', fileOf(form, 'logo')],
+    // الغلاف صورة من أعمالو: في حدود صور «بلا باك» (الإدارة تنجم تحطّها صفر)
+    ['cover', photoAllowance(null, settings.free_photos) > 0 ? fileOf(form, 'cover') : null],
+  ] as const
+  for (const [key, file] of picked) {
+    if (!file) continue
+    const stored = await storeUpload('partner', file)
+    if (!stored.ok) {
+      await dropPhotos()
+      return { error: stored.error === 'file_type' || stored.error === 'file_too_big' ? stored.error : 'generic', values }
+    }
+    photos[key] = stored.file
+  }
+
   const { data: supplier, error: supplierError } = await sb()
     .from('suppliers')
     .insert({
@@ -78,6 +104,7 @@ export async function linkCompanyAction(_prev: CompanyLinkState, form: FormData)
     .select('id, ref')
     .single()
   if (supplierError || !supplier) {
+    await dropPhotos()
     // ضغطتين في نفس اللحظة: الثانية تلقى الشركة الأولى
     if (supplierError?.code === '23505') redirect(space)
     console.error('company link', supplierError?.message)
@@ -88,6 +115,7 @@ export async function linkCompanyAction(_prev: CompanyLinkState, form: FormData)
   if (roleError) {
     // شركة بلا دور ما تتحلّش: تتنحّى توّا، والتسجيل يتعاود
     await sb().from('suppliers').delete().eq('id', supplier.id)
+    await dropPhotos()
     console.error('company link role', roleError.message)
     return { error: 'generic', values }
   }
@@ -95,6 +123,19 @@ export async function linkCompanyAction(_prev: CompanyLinkState, form: FormData)
   await audit(session, 'supplier.signup', 'supplier', supplier.id as string, {
     after: { ref: supplier.ref, company_name: values.company, linked_account: true },
   })
+
+  // الصور في «واجهتي»: الشعار، والغلاف أوّل صورة من أعمالو. ما دخلوش؟ الشركة تقعد، ويزيدهم من «واجهتي».
+  const media = [
+    ...(photos.logo ? [{ supplier_id: supplier.id, storage_path: photos.logo.path, mime: photos.logo.mime, size_bytes: photos.logo.size, is_logo: true, sort: 0 }] : []),
+    ...(photos.cover ? [{ supplier_id: supplier.id, storage_path: photos.cover.path, mime: photos.cover.mime, size_bytes: photos.cover.size, is_logo: false, sort: 0 }] : []),
+  ]
+  if (media.length > 0) {
+    const { error: mediaError } = await sb().from('partner_media').insert(media)
+    if (mediaError) {
+      console.error('company link photos', mediaError.message)
+      await dropPhotos()
+    } else if (photos.logo) await audit(session, 'partner.logo', 'supplier', supplier.id as string)
+  }
 
   // «افتح شركتك» في زوز خطوات (03/12/2026، على طريقة مزاد): الباك المختار في الخطوة الثانية يولّي مطلب باك، كيما
   // «اشتراكي» في فضاء الشركة — نفس الأقفال: باك فعّال، موش المجّاني، يصلح لنشاطو، وبطريقة يتباع بيها.

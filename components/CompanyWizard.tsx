@@ -2,7 +2,9 @@
 
 import { useActionState, useEffect, useRef, useState, type ReactNode } from 'react'
 import { linkCompanyAction, type CompanyLinkState } from '@/lib/actions/company-link'
+import { MAX_BATCH_BYTES, shrink } from '@/lib/photo-shrink'
 import { Banner, Field, btnGhost, btnPrimary } from '@/components/ui'
+import { OWN_SIZE_ATTRIBUTE } from '@/components/UploadLimit'
 
 export type WizardPack = {
   code: string
@@ -12,7 +14,12 @@ export type WizardPack = {
   cards: Record<string, ReactNode>
 }
 
-const STEP1_ERRORS = new Set(['company_required', 'name_required', 'email_invalid'])
+const STEP1_ERRORS = new Set(['company_required', 'name_required', 'email_invalid', 'file_type', 'file_too_big'])
+
+type Photo = { file: File; url: string }
+const PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp'
+/** الشعار يتبعث كيف ما هو كان صغير (PNG بخلفية شفّافة تقعد شفّافة)؛ وإلّا يتصغّر كيما الغلاف */
+const LOGO_AS_IS_BYTES = 1_000_000
 
 const chip = (on: boolean) =>
   `inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-semibold transition ${
@@ -24,6 +31,9 @@ const chip = (on: boolean) =>
  * يظهروا له لي باك»): (1) الشركة — الاسم بزرّ «اسمي»، النشاط بأزرار، الصنف، الولاية، التليفون، الإيميل؛
  * (2) الباك — عرض الانطلاق، الباكات اللي تصلح لنشاطو، «ابعث مطلبي». ما يخلّص شيء هنا.
  * الخانات الكلّ في نفس النموذج (الخطوة الأولى تتخبّى برك)، والخادم يعاود يثبّت كلّ شيء.
+ *
+ * الجزء السادس (03/12/2026): الخطوة الأولى تبدا بالغلاف والشعار كيما مزاد — اختياريين. الصورة تتصغّر في
+ * الهاتف وتقعد في الذاكرة (ترجع غلطة؟ ما يعاودش يختارها)، وتتزاد للنموذج وقت البعث برك.
  */
 export default function CompanyWizard({
   locale,
@@ -39,9 +49,15 @@ export default function CompanyWizard({
   myName,
   packs,
   launch,
+  coverAllowed = true,
 }: {
   locale: string
   labels: {
+    logo: string
+    cover: string
+    mediaHint: string
+    removePhoto: string
+    preparing: string
     stepCompany: string
     stepPack: string
     company: string
@@ -75,6 +91,8 @@ export default function CompanyWizard({
   myName: string
   packs: WizardPack[]
   launch: ReactNode
+  /** الغلاف صورة من أعمالو: يتخبّى كان صور «بلا باك» صفر */
+  coverAllowed?: boolean
 }) {
   const [state, action, pending] = useActionState<CompanyLinkState, FormData>(linkCompanyAction, {})
   const v = state.values ?? prefill
@@ -116,6 +134,46 @@ export default function CompanyWizard({
   const periods = chosen?.periods ?? []
   const shownPeriod = periods.includes(period) ? period : (periods[0] ?? 'month')
 
+  // الغلاف والشعار: يتصغّرو هنا، ويقعدو في الذاكرة حتّى البعث
+  const [logo, setLogo] = useState<Photo | null>(null)
+  const [cover, setCover] = useState<Photo | null>(null)
+  const [preparing, setPreparing] = useState(false)
+  const [photoError, setPhotoError] = useState('')
+  const urls = useRef<string[]>([])
+  useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), [])
+
+  const pickPhoto = async (which: 'logo' | 'cover', input: HTMLInputElement) => {
+    const raw = input.files?.[0]
+    input.value = ''
+    if (!raw) return
+    setPhotoError('')
+    setPreparing(true)
+    const file = which === 'logo' && raw.size <= LOGO_AS_IS_BYTES ? raw : await shrink(raw, which === 'logo' ? 800 : 1600, 0.8)
+    setPreparing(false)
+    const other = which === 'logo' ? cover : logo
+    // الزوز في نفس الطلب، تحت سقف الاستضافة
+    if (file.size + (other?.file.size ?? 0) > MAX_BATCH_BYTES) {
+      setPhotoError(errors.file_too_big ?? errors.generic)
+      return
+    }
+    const url = URL.createObjectURL(file)
+    urls.current.push(url)
+    ;(which === 'logo' ? setLogo : setCover)({ file, url })
+  }
+
+  // البعث: الصور تتزاد للنموذج (الخانات نفسها بلا اسم، باش ما يتبعثش الأصل الكبير)
+  const submit = (form: FormData) => {
+    if (logo) form.set('logo', logo.file)
+    if (cover && coverAllowed) form.set('cover', cover.file)
+    action(form)
+  }
+  const ownSize = { [OWN_SIZE_ATTRIBUTE]: '' }
+  const removeBtn = (onClick: () => void, id: string) => (
+    <button type="button" id={id} onClick={onClick} className="rounded-full bg-ink/70 px-2.5 py-1 text-xs font-semibold text-white hover:bg-ink">
+      {labels.removePhoto}
+    </button>
+  )
+
   return (
     <div ref={top} className="scroll-mt-24">
       <ol className="mb-5 grid grid-cols-2 gap-2" aria-label={`${labels.stepCompany} · ${labels.stepPack}`}>
@@ -140,7 +198,7 @@ export default function CompanyWizard({
         })}
       </ol>
 
-      <form id="company-wizard" action={action} className="grid gap-4">
+      <form id="company-wizard" action={submit} className="grid gap-4">
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="trade" value={kind} />
         {invitation && <input type="hidden" name="invitation" value={invitation} />}
@@ -153,6 +211,45 @@ export default function CompanyWizard({
         {state.error && <Banner tone="bad">{errors[state.error] ?? errors.generic}</Banner>}
 
         <fieldset ref={first} className={step === 1 ? 'grid gap-4' : 'hidden'}>
+          {/* الغلاف والشعار كيما «Ouvrir mon agence»: الغلاف عريض، والشعار فوقو في الركن */}
+          <div id="cw-media" className="overflow-hidden rounded-2xl border border-line bg-surface">
+            {coverAllowed && (
+              <div className="relative">
+                <label className="group block aspect-[3/1] cursor-pointer bg-surface-2 focus-within:ring-2 focus-within:ring-brand focus-within:ring-inset">
+                  {cover ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- معاينة محلّية (blob:) قبل البعث
+                    <img id="cw-cover-preview" src={cover.url} alt={labels.cover} className="size-full object-cover" />
+                  ) : (
+                    <span className="grid size-full place-items-center text-sm font-semibold text-muted group-hover:text-ink">+ {labels.cover}</span>
+                  )}
+                  <input id="cw-cover" type="file" accept={PHOTO_ACCEPT} aria-label={labels.cover} onChange={(e) => pickPhoto('cover', e.currentTarget)} className="sr-only" {...ownSize} />
+                </label>
+                {cover && <span className="absolute end-2 top-2">{removeBtn(() => setCover(null), 'cw-cover-remove')}</span>}
+              </div>
+            )}
+            <div className={`flex items-start gap-3 px-4 pb-4 ${coverAllowed ? '' : 'pt-4'}`}>
+              <div className={`relative shrink-0 ${coverAllowed ? '-mt-9' : ''}`}>
+                <label className="group grid size-20 cursor-pointer place-items-center overflow-hidden rounded-2xl border-4 border-surface bg-canvas shadow-sm focus-within:ring-2 focus-within:ring-brand">
+                  {logo ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- معاينة محلّية (blob:) قبل البعث
+                    <img id="cw-logo-preview" src={logo.url} alt={labels.logo} className="size-full bg-white object-contain p-1" />
+                  ) : (
+                    <span className="px-1 text-center text-xs font-semibold text-muted group-hover:text-ink">+ {labels.logo}</span>
+                  )}
+                  <input id="cw-logo" type="file" accept={PHOTO_ACCEPT} aria-label={labels.logo} onChange={(e) => pickPhoto('logo', e.currentTarget)} className="sr-only" {...ownSize} />
+                </label>
+                {logo && <span className="absolute -end-2 -top-2">{removeBtn(() => setLogo(null), 'cw-logo-remove')}</span>}
+              </div>
+              <p id="cw-media-hint" aria-live="polite" className={`min-w-0 text-xs leading-5 text-muted ${coverAllowed ? 'pt-2' : ''}`}>
+                {preparing ? labels.preparing : labels.mediaHint}
+              </p>
+            </div>
+            {photoError && (
+              <p role="alert" className="border-t border-line bg-bad-soft px-4 py-2 text-xs text-bad">
+                {photoError}
+              </p>
+            )}
+          </div>
           <Field label={labels.company}>
             <input id="cw-company" name="company" required minLength={2} autoComplete="organization" value={company} onChange={(e) => setCompany(e.target.value)} className="ui-input" />
           </Field>
@@ -252,7 +349,7 @@ export default function CompanyWizard({
             <button type="button" id="cw-back" onClick={() => go(1)} className={btnGhost}>
               {labels.back}
             </button>
-            <button type="submit" id="cw-send" disabled={pending} className={btnPrimary}>
+            <button type="submit" id="cw-send" disabled={pending || preparing} className={btnPrimary}>
               ✓ {labels.send}
             </button>
           </div>
