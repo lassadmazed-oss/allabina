@@ -2976,6 +2976,7 @@ export const fr: Dict = {
     withholding: 'Retenue à la source',
     withholdingNote: 'Retenue par le client au paiement ; certificat émis sur la plateforme TEJ.',
     netToPay: 'Net à payer',
+    withholdingPartnerNote: 'Vous effectuez la retenue à la source au paiement et nous transmettez le certificat de la plateforme TEJ : vous ne réglez que le « Net à payer ».',
     audienceLabel: 'Choisissez votre métier pour voir ce que chaque pack vous apporte',
     audiences: { catalogue: 'Fournisseur', architect: 'Architecte', interior: 'Architecte d’intérieur', bank: 'Banque' },
     bPhotos: { catalogue: 'Photos de vos réalisations, jusqu’à', architect: 'Photos de vos projets, jusqu’à', interior: 'Photos de vos réalisations, jusqu’à', bank: 'Photos de votre établissement, jusqu’à' },

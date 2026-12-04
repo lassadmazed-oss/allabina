@@ -8,8 +8,9 @@ import { requestPackAction } from '@/lib/actions/partners'
 import { requireSupplier } from '@/lib/auth'
 import { formatDate, formatMoney, formatPercent, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getInvoices, getLaunchOffer, getPackSettings, getPacks, getRenewalState, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
+import { getInvoices, getLaunchOffer, getPackSettings, getPacks, getRenewalState, getRunningPack, getSubscriptions, type PackInvoice } from '@/lib/partner-queries'
 import { launchLeft, launchOpen, packAudience, packFits, packPeriods, periodPrice } from '@/lib/partners'
+import { withholdingOf } from '@/lib/retenue'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -48,6 +49,9 @@ export default async function PartnerSubscriptionPage({
     sb().from('suppliers').select('requested_pack, requested_period, status, trade').eq('id', session.supplierId).maybeSingle(),
   ])
   const trade = (supplier?.trade as string | undefined) ?? null
+  // الخصم من المورد والصافي (04/12/2026، «زيد الخصم والصافي في فضاء الشريك زادة»): بنفس حساب الفاتورة
+  const rsOf = (i: PackInvoice) => (i.status === 'cancelled' ? null : withholdingOf(i.amount_ttc, settings.withholding_rate, settings.withholding_threshold))
+  const anyWithholding = invoices.some((i) => rsOf(i) !== null)
   const audience = packAudience(trade)
   const packs = allPacks.filter((x) => packFits(x, trade))
   const packName = (code: string) => nameOf(locale, allPacks.find((x) => x.code === code)) || code
@@ -155,11 +159,17 @@ export default async function PartnerSubscriptionPage({
                   <th className="ui-th">{p.totalHT}</th>
                   <th className="ui-th">{p.vat}</th>
                   <th className="ui-th">{p.totalTTC}</th>
+                  <th className="ui-th">{p.withholding}</th>
+                  <th className="ui-th">{p.netToPay}</th>
                   <th className="ui-th">{t.common.status}</th>
                 </tr>
               </thead>
               <tbody>
-                {invoices.map((i) => (
+                {invoices.map((i) => {
+                  const rs = rsOf(i)
+                  // الملغاة بلا صافي؛ تحت السقف الصافي = بالأداء
+                  const net = i.status === 'cancelled' ? null : rs ? rs.net : i.amount_ttc
+                  return (
                   <tr key={i.id}>
                     <td className="ui-td">
                       <span className="num font-semibold">{ltr(i.ref)}</span>
@@ -177,6 +187,26 @@ export default async function PartnerSubscriptionPage({
                     <AmountWords amount={i.amount_vat} locale={locale} /></td>
                     <td className={`${tdCls} num font-semibold`}>{formatMoney(i.amount_ttc, locale)}
                     <AmountWords amount={i.amount_ttc} locale={locale} /></td>
+                    <td className={`${tdCls} num text-muted`}>
+                      {rs ? (
+                        <>
+                          {ltr(`− ${formatMoney(rs.amount, locale)}`)}
+                          <AmountWords amount={rs.amount} locale={locale} />
+                        </>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                    <td className={`${tdCls} num font-semibold`}>
+                      {net === null ? (
+                        '—'
+                      ) : (
+                        <>
+                          {formatMoney(net, locale)}
+                          <AmountWords amount={net} locale={locale} />
+                        </>
+                      )}
+                    </td>
                     <td className="ui-td">
                       <Pill tone={tone[i.status]}>{p.statuses[i.status]}</Pill>
                       <Link href={`/${locale}/fournisseur/abonnement/facture/${i.id}`} className={`${btnGhost} ${btnSmall} ms-2`}>
@@ -184,11 +214,13 @@ export default async function PartnerSubscriptionPage({
                       </Link>
                     </td>
                   </tr>
-                ))}
+                  )
+                })}
               </tbody>
             </table>
           </div>
         )}
+        {anyWithholding && <p id="my-invoices-withholding" className="mt-3 text-xs leading-6 text-muted">{p.withholdingPartnerNote}</p>}
       </Card>
     </>
   )
