@@ -35,8 +35,27 @@ export type ImagePreset = keyof typeof PRESETS
 /**
  * بطاقة في سطر يدور (الإشهارات والنماذج في الصفحة الرئيسية): عرضها ثابت `w-64 sm:w-72 lg:w-[22rem]`، موش الشاشة كاملة.
  * بلاش هذا، تليفون 375 ياخو 960 بيكسل لبطاقة عرضها 256 (04/12/2026، السرعة): بيه ياخو 640، قرابة النصّ في الوزن.
+ *
+ * في التليفون 13rem موش 16rem (السرعة 12، 04/12/2026): البطاقة عرضها 16rem (256)، أمّا التليفونات اللي شاشتها أدقّ
+ * (2.625 و3 بيكسل في النقطة) كانت تاخو 960 (256 × 3 = 768). بـ13rem تاخو 640: 2.5 بيكسل في النقطة، ما يبانش الفرق
+ * والوزن قرابة النصّ. تليفون بـ2 بيكسل ياخو 640 كيما قبل.
  */
-export const ROLL_CARD_SIZES = '(min-width: 1024px) 22rem, (min-width: 640px) 18rem, 16rem'
+export const ROLL_CARD_SIZES = '(min-width: 1024px) 22rem, (min-width: 640px) 18rem, 13rem'
+
+/** حدود Tailwind (sm 40rem … xl 80rem)، من الأعرض للأضيق: `sizes` ياخو أوّل شرط يصحّ */
+const GRID_BREAKPOINTS = { xl: 1280, lg: 1024, md: 768, sm: 640 } as const
+
+/**
+ * `sizes` لشبكة صور حسب عدد الأعمدة في كلّ عرض (السرعة 12، 04/12/2026). الإعداد `card` يفرض الشاشة كاملة في
+ * التليفون، والشبكات اللي فيها جوز صور في السطر كانت تاخو 960 لصورة عرضها 155 (صفحة قصّة نجاح: 23 صورة، 1.9 ميغا).
+ * مثال: `gridSizes({ base: 2, md: 3 })` = «(min-width: 768px) 33vw, 50vw» لـ`grid-cols-2 md:grid-cols-3`.
+ */
+export function gridSizes(cols: { base: number } & Partial<Record<keyof typeof GRID_BREAKPOINTS, number>>): string {
+  const wide = (Object.keys(GRID_BREAKPOINTS) as (keyof typeof GRID_BREAKPOINTS)[])
+    .filter((k) => cols[k])
+    .map((k) => `(min-width: ${GRID_BREAKPOINTS[k]}px) ${Math.round(100 / (cols[k] as number))}vw`)
+  return [...wide, `${Math.round(100 / cols.base)}vw`].join(', ')
+}
 
 /** بطاقة في `.rail` (قصص النجاح في الصفحة الرئيسية): 78 في المية على التليفون، ومن بعد جوز ولّا ثلاثة في السطر */
 export const RAIL_CARD_SIZES = '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 78vw'

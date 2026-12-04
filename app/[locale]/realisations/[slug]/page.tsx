@@ -13,7 +13,7 @@ import { getPhases } from '@/lib/site-queries'
 import { videoLinks } from '@/lib/site-video'
 import { byPhase } from '@/lib/sites'
 import { averageRating, stars } from '@/lib/story-media'
-import { fileImage } from '@/lib/file-image'
+import { fileImage, gridSizes } from '@/lib/file-image'
 import { publicStory, publicStoryMedia } from '@/lib/public-cache'
 
 const origin = async (): Promise<string> => {
@@ -169,7 +169,7 @@ export default async function StoryPage({ params }: { params: Promise<{ locale: 
                         <figure className="overflow-hidden rounded-xl border border-line bg-surface">
                           <a href={`/api/files/site/${m.id}`} target="_blank" rel="noopener" className="block">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img {...fileImage(`/api/files/site/${m.id}`, 'card')} alt={m.caption ?? title} loading="lazy" decoding="async" className="aspect-[4/3] w-full bg-surface-2 object-cover" />
+                            <img {...fileImage(`/api/files/site/${m.id}`, 'card', gridSizes({ base: 2, md: 3 }))} alt={m.caption ?? title} loading="lazy" decoding="async" className="aspect-[4/3] w-full bg-surface-2 object-cover" />
                           </a>
                           <figcaption className="flex flex-wrap items-baseline justify-between gap-x-3 px-3 py-2 text-xs text-muted">
                             {m.caption && <span className="text-ink-soft">{m.caption}</span>}

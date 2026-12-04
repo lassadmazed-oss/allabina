@@ -77,7 +77,7 @@ export default async function MyArticlesPage({
                           <span className="block h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-surface-2">
                             {covers.get(a.id) && (
                               // eslint-disable-next-line @next/next/no-img-element -- صورة صاحبها، تُقرأ من /api/files بعد فحص الجلسة
-                              <img {...fileImage(`/api/files/partner/${covers.get(a.id)}`, 'card')} alt="" loading="lazy" className="h-full w-full object-cover" />
+                              <img {...fileImage(`/api/files/partner/${covers.get(a.id)}`, 'thumb')} alt="" loading="lazy" className="h-full w-full object-cover" />
                             )}
                           </span>
                           <span>

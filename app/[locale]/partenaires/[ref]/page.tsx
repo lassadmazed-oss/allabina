@@ -20,7 +20,7 @@ import { taglineOf } from '@/lib/partner-profile'
 import { LOAN_YEARS, leadKindOf, partnerSlug, refFromSlug } from '@/lib/partners'
 import { pageSeo, partnerDescription } from '@/lib/seo'
 import Turnstile from '@/components/Turnstile'
-import { fileImage } from '@/lib/file-image'
+import { fileImage, gridSizes } from '@/lib/file-image'
 import { publicCatalogue, publicChoiceCategories, publicGovernorates, publicModelSettings, publicModelsOf, publicPartner, publicPartnerMeta } from '@/lib/public-cache'
 import { articleIn, frenchMeta, hasArabic, partnerIn, partnerReadyInFrench, tagsIn } from '@/lib/french-text'
 import { firstModels } from '@/lib/model-queries'
@@ -313,7 +313,7 @@ export default async function PartnerPage({ params }: { params: Promise<{ locale
                     {partner.media.map((m) => (
                       <li key={m.id} id={`photo-${m.id}`} className="relative scroll-mt-24 overflow-hidden rounded-xl border border-line bg-surface-2">
                         {/* eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور */}
-                        <img {...fileImage(`/api/files/partner/${m.id}`, 'card')} alt={m.caption ?? partner.company_name} loading="lazy" className="aspect-[4/5] w-full object-cover" />
+                        <img {...fileImage(`/api/files/partner/${m.id}`, 'card', gridSizes({ base: 2, sm: 3, xl: 4 }))} alt={m.caption ?? partner.company_name} loading="lazy" className="aspect-[4/5] w-full object-cover" />
                         {m.caption && <p className="absolute inset-x-0 bottom-0 bg-brand-deep/75 px-2.5 py-2 text-xs leading-5 font-semibold text-white">{m.caption}</p>}
                       </li>
                     ))}
@@ -375,7 +375,7 @@ export default async function PartnerPage({ params }: { params: Promise<{ locale
                             <span className="block aspect-square bg-surface-2">
                               {a.cover && (
                                 // eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور
-                                <img {...fileImage(`/api/files/partner/${a.cover}`, 'card')} alt={a.name} loading="lazy" className="h-full w-full object-cover" />
+                                <img {...fileImage(`/api/files/partner/${a.cover}`, 'card', gridSizes({ base: 2, sm: 3 }))} alt={a.name} loading="lazy" className="h-full w-full object-cover" />
                               )}
                             </span>
                             <span className="block px-2 pt-1.5 text-xs text-muted">{nameOf(locale, categories.find((c) => c.code === a.category_code))}</span>

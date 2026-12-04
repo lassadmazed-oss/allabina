@@ -14,7 +14,7 @@ import { formatMoney, formatNumber } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { partnerSlug } from '@/lib/partners'
 import { articleDescription, pageSeo } from '@/lib/seo'
-import { fileImage } from '@/lib/file-image'
+import { fileImage, gridSizes } from '@/lib/file-image'
 import { articleIn, articleReadyInFrench, frenchMeta, hasArabic } from '@/lib/french-text'
 import { getSmsSettings } from '@/lib/phone-codes'
 import { publicAllChoiceCategories, publicArticle, publicCatalogue, publicGovernorates, publicPartnerMeta } from '@/lib/public-cache'
@@ -234,7 +234,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ locale
                     <span className="block aspect-square bg-surface-2">
                       {a.cover && (
                         // eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور
-                        <img {...fileImage(`/api/files/partner/${a.cover}`, 'card')} alt={a.name} loading="lazy" className="h-full w-full object-cover" />
+                        <img {...fileImage(`/api/files/partner/${a.cover}`, 'card', gridSizes({ base: 2, sm: 4 }))} alt={a.name} loading="lazy" className="h-full w-full object-cover" />
                       )}
                     </span>
                     <span className="block px-2.5 pt-2 text-sm leading-5 font-semibold break-words text-ink">{a.name}</span>

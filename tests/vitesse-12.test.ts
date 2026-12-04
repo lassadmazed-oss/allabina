@@ -1,0 +1,70 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { ROLL_CARD_SIZES, fileImage, gridSizes } from '@/lib/file-image'
+
+/**
+ * السرعة 12 (04/12/2026، «كمّل شوف شنوّة يثقّل»): قيس كلّ صفحة عمومية في التليفون، ومقارنة كلّ صورة بالعرض اللي تتعرض بيه:
+ * - الشبكات اللي فيها جوز صور في السطر كانت تاخو مقاس الشاشة كاملة (صفحة قصّة نجاح: 23 صورة بـ960 لعرض 155، 2.3 ميغا).
+ * - صور صغيرة (48 بيكسل) بإعداد «card» (حتّى 960).
+ * - «النماذج»: أوّل صورة في الشريط هي أكبر حاجة في الشاشة الأولى، وكانت «lazy».
+ * - الأشرطة اللي تدور: التليفونات الدقيقة (2.625 و3) كانت تاخو 960 لبطاقة 256.
+ */
+
+const read = (p: string) => readFileSync(p, 'utf8')
+
+describe('gridSizes: عرض الصورة حسب أعمدة الشبكة', () => {
+  it('من الأعرض للأضيق، والأخير بلا شرط', () => {
+    expect(gridSizes({ base: 2, md: 3 })).toBe('(min-width: 768px) 33vw, 50vw')
+    expect(gridSizes({ base: 2, sm: 3, xl: 4 })).toBe('(min-width: 1280px) 25vw, (min-width: 640px) 33vw, 50vw')
+    expect(gridSizes({ base: 2, lg: 3 })).toBe('(min-width: 1024px) 33vw, 50vw')
+    expect(gridSizes({ base: 1 })).toBe('100vw')
+  })
+
+  it('تليفون 375 بـ2 بيكسل: جوز صور في السطر ياخو 640 موش 960', () => {
+    const img = fileImage('/api/files/site/x', 'card', gridSizes({ base: 2, md: 3 }))
+    expect(img.sizes).toBe('(min-width: 768px) 33vw, 50vw')
+    // 375 × 50 % × 2 = 375 ← أصغر مقاس يكفي في srcSet هو 640
+    expect(img.srcSet).toContain('?w=640 640w')
+  })
+
+  it('الأشرطة: 13rem في التليفون (بطاقة 16rem) — 13 × 16 × 3 = 624 ≤ 640', () => {
+    expect(ROLL_CARD_SIZES).toBe('(min-width: 1024px) 22rem, (min-width: 640px) 18rem, 13rem')
+    expect(13 * 16 * 3).toBeLessThanOrEqual(640)
+  })
+})
+
+describe('كلّ شبكة بأعمدتها', () => {
+  const cases: [string, string, string][] = [
+    ['app/[locale]/realisations/[slug]/page.tsx', 'grid-cols-2 gap-3 md:grid-cols-3', "fileImage(`/api/files/site/${m.id}`, 'card', gridSizes({ base: 2, md: 3 }))"],
+    ['app/[locale]/modeles/models-list.tsx', 'grid-cols-2 gap-2.5 sm:mt-5 sm:gap-4 lg:grid-cols-3', "fileImage(`/api/files/model/${image.id}`, 'card', gridSizes({ base: 2, lg: 3 }))"],
+    ['app/[locale]/partenaires/[ref]/page.tsx', 'grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4', "fileImage(`/api/files/partner/${m.id}`, 'card', gridSizes({ base: 2, sm: 3, xl: 4 }))"],
+    ['app/[locale]/partenaires/[ref]/page.tsx', 'grid grid-cols-2 gap-3 sm:grid-cols-3', "fileImage(`/api/files/partner/${a.cover}`, 'card', gridSizes({ base: 2, sm: 3 }))"],
+    ['app/[locale]/choix/[ref]/page.tsx', 'grid-cols-2 gap-3 sm:grid-cols-4', "fileImage(`/api/files/partner/${a.cover}`, 'card', gridSizes({ base: 2, sm: 4 }))"],
+    ['app/[locale]/fournisseur/(portal)/articles/[id]/page.tsx', 'mb-4 grid grid-cols-2 gap-3', "fileImage(`/api/files/partner/${m.id}`, 'card', gridSizes({ base: 2, lg: 4 }))"],
+    ['app/[locale]/fournisseur/(portal)/vitrine/page.tsx', 'mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3', "fileImage(`/api/files/partner/${m.id}`, 'card', gridSizes({ base: 2, sm: 3 }))"],
+  ]
+  it.each(cases)('%s', (file, grid, call) => {
+    const src = read(file)
+    expect(src).toContain(grid)
+    expect(src).toContain(call)
+  })
+
+  it('الصور الصغيرة (48 بيكسل) بـthumb (160)', () => {
+    expect(read('components/PendingPicks.tsx')).toContain("fileImage(`/api/files/partner/${a.cover}`, 'thumb')")
+    expect(read('app/[locale]/fournisseur/(portal)/articles/page.tsx')).toContain("fileImage(`/api/files/partner/${covers.get(a.id)}`, 'thumb')")
+  })
+})
+
+describe('«النماذج»: أوّل صورة في الشريط ما تستنّاش', () => {
+  it('الشريط فوق الصفحة بـpriority: الأولى high، الثانية eager، والباقي lazy', () => {
+    expect(read('app/[locale]/modeles/models-list.tsx')).toContain('id="models-roll" priority />')
+    const roll = read('components/ModelsRoll.tsx')
+    expect(roll).toContain("!priority || i > 1 ? undefined : i === 0 ? 'high' : 'eager'")
+    expect(roll).toContain('sizes={ROLL_CARD_SIZES} priority={first} />')
+    expect(read('components/ModelCard.tsx')).toContain("loading={priority ? 'eager' : 'lazy'} fetchPriority={priority === 'high' ? 'high' : undefined}")
+  })
+
+  it('الصفحة الأولى ما تبدّلتش: شريطها تحت الواجهة، يقعد lazy', () => {
+    expect(read('app/[locale]/page.tsx')).not.toMatch(/<ModelsRoll [^>]*priority/)
+  })
+})

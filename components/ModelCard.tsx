@@ -19,6 +19,8 @@ import { fileImage } from '@/lib/file-image'
  *
  * `hidden`: نسخة في الشريط الدوّار (components/ModelsRoll.tsx) — ما تتقراش وما يوصللهاش زرّ Tab.
  * `sizes`: عرض الصورة كي البطاقة موش في شبكة (السطر الدوّار: ROLL_CARD_SIZES)، باش التليفون ياخو المقاس اللي يلزمو.
+ * `priority` (السرعة 12): البطاقة اللي تبان أوّل ما تتحلّ الصفحة (فوق «النماذج»): صورتها ما تستنّاش (`eager`)، والأولى قبل
+ * كلّ شيء (`high`). كانت «lazy» والمتصفّح ما يطلبها كان بعد ما يرسم الصفحة: هي أكبر حاجة في الشاشة الأولى.
  */
 export default function ModelCard({
   model,
@@ -28,6 +30,7 @@ export default function ModelCard({
   row = false,
   hidden = false,
   sizes,
+  priority,
 }: {
   model: HouseModel
   /** شعار المعماري اللي صمّمو (04/12/2026، «الاركيتكت اللوغو نتاعو اسمه») — lib/architect-works.ts `architectLogos` */
@@ -37,6 +40,7 @@ export default function ModelCard({
   row?: boolean
   hidden?: boolean
   sizes?: string
+  priority?: 'high' | 'eager'
 }) {
   const cover = coverOf(model.images)
   const title = locale === 'fr' ? model.title_fr : model.title_ar
@@ -55,7 +59,7 @@ export default function ModelCard({
       <div className={`relative overflow-hidden bg-brand-soft ${row ? 'col-start-1 row-span-2 row-start-1 min-h-28 sm:aspect-[3/2] sm:min-h-0' : 'aspect-[3/2]'}`}>
         {cover ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img {...fileImage(`/api/files/model/${cover.id}`, 'card', sizes ?? (row ? '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 42vw' : undefined))} alt={hidden ? '' : title} loading="lazy" className={`size-full object-cover transition duration-500 group-hover:scale-[1.03] ${row ? 'absolute inset-0 sm:static' : ''}`} />
+          <img {...fileImage(`/api/files/model/${cover.id}`, 'card', sizes ?? (row ? '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 42vw' : undefined))} alt={hidden ? '' : title} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority === 'high' ? 'high' : undefined} className={`size-full object-cover transition duration-500 group-hover:scale-[1.03] ${row ? 'absolute inset-0 sm:static' : ''}`} />
         ) : (
           <span className="display absolute inset-0 grid place-items-center text-3xl font-extrabold text-brand/30">{t.brand}</span>
         )}

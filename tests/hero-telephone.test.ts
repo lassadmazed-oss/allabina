@@ -48,8 +48,8 @@ describe('بطاقات الأسطر اللي تدور (الإشهارات وال
   const CARD = readFileSync('components/ModelCard.tsx', 'utf8')
   const SIZES = readFileSync('lib/file-image.ts', 'utf8')
 
-  it('العرض نفسو اللي في الكلاسات: 16rem تليفون، 18rem لوحة، 22rem حاسوب', () => {
-    expect(SIZES).toContain("export const ROLL_CARD_SIZES = '(min-width: 1024px) 22rem, (min-width: 640px) 18rem, 16rem'")
+  it('العرض نفسو اللي في الكلاسات: 18rem لوحة، 22rem حاسوب؛ التليفون 13rem لبطاقة 16rem (السرعة 12: 640 حتّى للشاشات الدقيقة)', () => {
+    expect(SIZES).toContain("export const ROLL_CARD_SIZES = '(min-width: 1024px) 22rem, (min-width: 640px) 18rem, 13rem'")
     expect(ADS).toContain("const box = 'ad-card group block w-64 sm:w-72 lg:w-[22rem]'")
     expect(ROLL).toContain('className="grid w-64 shrink-0 sm:w-72 lg:w-[22rem]"')
   })
