@@ -40,6 +40,47 @@ export function invoiceTotals(
   return { count, ht: ht / 1000, vat: vat / 1000, ttc: ttc / 1000, withholding: withholding / 1000, net: (ttc - withholding) / 1000, paid: paid / 1000, due: due / 1000 }
 }
 
+export type StatementState = 'issued' | 'paid' | 'cancelled'
+export type PartnerStatementLine<T> = { invoice: T; state: StatementState; withholding: number | null; net: number | null }
+export type PartnerStatement<T> = { lines: PartnerStatementLine<T>[]; count: number; ttc: number; withholding: number; net: number; paidNet: number; dueNet: number }
+
+/**
+ * «كشف حساب الشريك» (04/12/2026، «زيد الخصم والصافي في كشف الحساب زادة» ← اختار «كشف حساب للشريك»):
+ * فواتير الباكات متاعو إلى غاية نهار، الأقدم أوّلاً، كلّ وحدة بالأداء والخصم من المورد والصافي (نفس حساب الورقة).
+ * الحالة نهار «إلى غاية»: «خالصة» كان تخلّصت قبلو ولّا فيه، وإلّا «تنتظر الخلاص»؛ الملغاة تبان وما تتحسبش.
+ * «خلّص» و«باقي» بالصافي: الشريك يخلّص الصافي ويسلّم شهادة الخصم. بالملّيم.
+ */
+export function partnerStatement<T extends Pick<PackInvoice, 'issued_on' | 'ref' | 'status' | 'paid_on' | 'amount_ttc'>>(
+  invoices: readonly T[],
+  retenue: { rate: number; threshold: number },
+  until: string
+): PartnerStatement<T> {
+  const lines = invoices
+    .filter((i) => i.issued_on <= until)
+    .slice()
+    .sort((a, b) => (a.issued_on === b.issued_on ? a.ref.localeCompare(b.ref) : a.issued_on < b.issued_on ? -1 : 1))
+    .map((i): PartnerStatementLine<T> => {
+      if (i.status === 'cancelled') return { invoice: i, state: 'cancelled', withholding: null, net: null }
+      const state: StatementState = i.status === 'paid' && (!i.paid_on || i.paid_on <= until) ? 'paid' : 'issued'
+      const w = withholdingOf(i.amount_ttc, retenue.rate, retenue.threshold)
+      return { invoice: i, state, withholding: w ? w.amount : null, net: w ? w.net : i.amount_ttc }
+    })
+  let count = 0
+  let ttc = 0
+  let withholding = 0
+  let paid = 0
+  let due = 0
+  for (const l of lines) {
+    if (l.state === 'cancelled') continue
+    count++
+    ttc += m(l.invoice.amount_ttc)
+    withholding += m(l.withholding ?? 0)
+    if (l.state === 'paid') paid += m(l.net ?? 0)
+    else due += m(l.net ?? 0)
+  }
+  return { lines, count, ttc: ttc / 1000, withholding: withholding / 1000, net: (ttc - withholding) / 1000, paidNet: paid / 1000, dueNet: due / 1000 }
+}
+
 export type CsvLabels = {
   ref: string
   date: string

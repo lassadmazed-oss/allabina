@@ -2,13 +2,15 @@ import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import PrintButton from '@/components/PrintButton'
 import { ReportStatusPill } from '@/components/site'
-import { Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
 import { cancelFloatReturnAction, recordFloatReturnAction, recordOfficePaymentAction } from '@/lib/actions/kashf'
 import { requireStaff } from '@/lib/auth'
 import { COMPANY } from '@/lib/company'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
+import { partnerStatement } from '@/lib/invoices'
+import { getInvoicedPartners, getInvoices, getPackSettings } from '@/lib/partner-queries'
 import { getFloatHolders, getFloatLedger, getStatementSites, getWorkerLedgers, getWorkerList } from '@/lib/site-day-queries'
 import { OFFICE_METHODS, floatStatement, tunisToday, workerStatement } from '@/lib/sites'
 
@@ -28,7 +30,7 @@ export default async function StatementPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ ok?: string; err?: string; chantier?: string; personne?: string; jusqua?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; chantier?: string; personne?: string; jusqua?: string; type?: string; partenaire?: string }>
 }) {
   const { locale: rawLocale } = await params
   const locale = toLocale(rawLocale)
@@ -38,6 +40,208 @@ export default async function StatementPage({
   const k = t.kashf
   const today = tunisToday()
   const until = sp.jusqua && DATE.test(sp.jusqua) && sp.jusqua <= today ? sp.jusqua : today
+  const money = (v: number) => (
+    <>
+      {formatMoney(v, locale)}
+      <AmountWords amount={v} locale={locale} />
+    </>
+  )
+
+  // «كشف حساب الشريك» (04/12/2026، «زيد الخصم والصافي في كشف الحساب زادة»): فواتير الباكات، لمن يشوف الشركاء برك
+  const canPartners = session.permissions.has('suppliers.read')
+  const partnerMode = canPartners && sp.type === 'partenaire'
+  const modes = canPartners ? (
+    <nav id="kashf-modes" aria-label={k.modes} className="mb-4 flex flex-wrap gap-2">
+      <Link href={`/${locale}/admin/kashf`} aria-current={partnerMode ? undefined : 'page'} className={`${partnerMode ? btnGhost : btnPrimary} ${btnSmall}`}>
+        {k.modeSite}
+      </Link>
+      <Link href={`/${locale}/admin/kashf?type=partenaire`} aria-current={partnerMode ? 'page' : undefined} className={`${partnerMode ? btnPrimary : btnGhost} ${btnSmall}`}>
+        {k.modePartner}
+      </Link>
+    </nav>
+  ) : null
+
+  if (partnerMode) {
+    const p = t.partners
+    const [partners, settings] = await Promise.all([getInvoicedPartners(), getPackSettings()])
+    const partner = sp.partenaire && isUuid(sp.partenaire) ? (partners.find((x) => x.id === sp.partenaire) ?? null) : null
+    const invoices = partner ? await getInvoices({ supplierId: partner.id, limit: 2000 }) : []
+    const st = partner ? partnerStatement(invoices, { rate: settings.withholding_rate, threshold: settings.withholding_threshold }, until) : null
+    const payMethods = t.purchases.methods as Record<string, string>
+    const tone = { issued: 'amber', paid: 'green', cancelled: 'red' } as const
+    return (
+      <>
+        <div className="no-print">
+          <PageHeader title={k.title} lede={k.partnerLede} />
+          <Flash ok={sp.ok} err={sp.err} t={t} />
+          {modes}
+
+          <Card>
+            <form id="kashf-partner-pick" className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_11rem_auto] sm:items-end">
+              <input type="hidden" name="type" value="partenaire" />
+              <Field label={k.partner}>
+                <select id="kashf-partner" name="partenaire" defaultValue={partner?.id ?? ''} className="ui-input min-h-11">
+                  <option value="">{k.pickPartner}</option>
+                  {partners.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.ref} · {x.company_name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label={k.until}>
+                <input id="kashf-partner-until" name="jusqua" type="date" dir="ltr" max={today} defaultValue={until} className="ui-input min-h-11" />
+              </Field>
+              <button type="submit" className={`${btnPrimary} min-h-11`}>
+                {k.show}
+              </button>
+            </form>
+          </Card>
+        </div>
+
+        {!partner || !st ? (
+          <div className="no-print mt-5">
+            <Empty>{partners.length === 0 ? k.noPartners : k.pickPartnerHint}</Empty>
+          </div>
+        ) : (
+          <>
+            <div className="no-print mt-5 flex flex-wrap items-center justify-end gap-2">
+              <Link href={`/${locale}/admin/fournisseurs/${partner.id}#pack`} className={`${btnGhost} ${btnSmall}`}>
+                {k.openPartner}
+              </Link>
+              <PrintButton label={k.print} className={`${btnGhost} ${btnSmall}`} />
+            </div>
+
+            <article id="kashf-partner-doc" className="print-doc mt-3 rounded-xl border border-line bg-white p-4 sm:p-8">
+              <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
+                <div>
+                  <p className="display text-lg font-bold text-brand">{COMPANY.legalName[locale]}</p>
+                  <p className="text-xs text-muted">{k.partnerTitle}</p>
+                </div>
+                <div className="text-end text-sm">
+                  <p className="font-bold text-ink">{partner.company_name}</p>
+                  <p className="text-xs text-muted">
+                    {k.partnerLabel} · <span className="num">{ltr(partner.ref)}</span>
+                  </p>
+                  <p className="text-xs text-muted">
+                    {k.untilLabel} {formatDate(until)} · {k.printedOn} {formatDate(today)}
+                  </p>
+                </div>
+              </header>
+
+              <dl id="kashf-partner-totals" className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div>
+                  <dt className="text-xs text-muted">{t.subs.count}</dt>
+                  <dd className="num text-base font-bold text-ink">{formatQuantity(st.count)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted">{p.totalTTC}</dt>
+                  <dd className="num text-base font-bold text-ink">{money(st.ttc)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted">{p.withholding}</dt>
+                  <dd className="num text-base font-bold text-ink">
+                    {st.withholding > 0 ? (
+                      <>
+                        {ltr(`− ${formatMoney(st.withholding, locale)}`)}
+                        <AmountWords amount={st.withholding} locale={locale} />
+                      </>
+                    ) : (
+                      money(0)
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted">{p.netToPay}</dt>
+                  <dd className="num text-base font-bold text-ink">{money(st.net)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted">{k.paidNet}</dt>
+                  <dd className="num text-base font-bold text-ink">{money(st.paidNet)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted">{k.dueNet}</dt>
+                  <dd className="num display text-xl font-extrabold text-brand">{money(st.dueNet)}</dd>
+                </div>
+              </dl>
+
+              <h2 className="mt-6 text-sm font-bold text-brand">{k.invoicesTitle}</h2>
+              {st.lines.length === 0 ? (
+                <p className="mt-2 text-sm text-muted">{k.none}</p>
+              ) : (
+                <div className="table-wrap mt-2">
+                  <table id="kashf-partner-invoices">
+                    <thead>
+                      <tr>
+                        <th className="ui-th">{p.invoice}</th>
+                        <th className="ui-th">{p.pack}</th>
+                        <th className="ui-th">{p.totalTTC}</th>
+                        <th className="ui-th">{p.withholding}</th>
+                        <th className="ui-th">{p.netToPay}</th>
+                        <th className="ui-th">{t.common.status}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {st.lines.map(({ invoice: i, state, withholding, net }) => (
+                        <tr key={i.id} className={state === 'cancelled' ? 'text-muted' : ''}>
+                          <td className="ui-td">
+                            <span className="num font-semibold">{ltr(i.ref)}</span>
+                            <span className="num block text-xs text-muted">{formatDate(i.issued_on)}</span>
+                          </td>
+                          <td className="ui-td">
+                            {locale === 'ar' ? i.pack_name_ar : i.pack_name_fr}
+                            <span className="num block text-xs text-muted">
+                              {formatQuantity(i.months)} {p.monthsUnit}
+                            </span>
+                          </td>
+                          <td className={`${tdCls} num whitespace-nowrap`}>
+                            {formatMoney(i.amount_ttc, locale)}
+                            <AmountWords amount={i.amount_ttc} locale={locale} />
+                          </td>
+                          <td className={`${tdCls} num whitespace-nowrap text-muted`}>
+                            {withholding !== null ? (
+                              <>
+                                {ltr(`− ${formatMoney(withholding, locale)}`)}
+                                <AmountWords amount={withholding} locale={locale} />
+                              </>
+                            ) : (
+                              '—'
+                            )}
+                          </td>
+                          <td className={`${tdCls} num font-semibold whitespace-nowrap`}>
+                            {net === null ? (
+                              '—'
+                            ) : (
+                              <>
+                                {formatMoney(net, locale)}
+                                <AmountWords amount={net} locale={locale} />
+                              </>
+                            )}
+                          </td>
+                          <td className="ui-td">
+                            <Pill tone={tone[state]}>{p.statuses[state]}</Pill>
+                            {state === 'paid' && i.paid_on && (
+                              <span className="mt-0.5 block text-xs text-muted">
+                                <span className="num">{formatDate(i.paid_on)}</span>
+                                {i.payment_method ? ` · ${payMethods[i.payment_method] ?? i.payment_method}` : ''}
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <p id="kashf-partner-note" className="mt-4 text-xs leading-6 text-muted">
+                {k.partnerNote}
+              </p>
+            </article>
+          </>
+        )}
+      </>
+    )
+  }
 
   const sites = await getStatementSites()
   const site = sp.chantier && isUuid(sp.chantier) ? (sites.find((s) => s.id === sp.chantier) ?? null) : null
@@ -56,12 +260,6 @@ export default async function StatementPage({
   const methods = t.chantier.float.methods as Record<string, string>
   const kinds = k.kinds as Record<string, string>
   const units = t.chantier.units as Record<string, string>
-  const money = (v: number) => (
-    <>
-      {formatMoney(v, locale)}
-      <AmountWords amount={v} locale={locale} />
-    </>
-  )
   const canPay = session.permissions.has('expenses.pay')
   const canReturn = session.permissions.has('expenses.advance')
   const canCancel = session.permissions.has('expenses.cancel')
@@ -98,6 +296,7 @@ export default async function StatementPage({
       <div className="no-print">
         <PageHeader title={k.title} lede={k.lede} />
         <Flash ok={sp.ok} err={sp.err} t={t} />
+        {modes}
 
         <Card>
           <form id="kashf-pick" className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_11rem_auto] sm:items-end">

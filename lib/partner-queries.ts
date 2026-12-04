@@ -262,6 +262,16 @@ export async function getInvoices(filter: { supplierId?: string; status?: string
   return q ? rows.filter((i) => [i.ref, i.suppliers?.company_name, i.suppliers?.ref, i.suppliers?.tax_id].some((v) => (v ?? '').toLowerCase().includes(q))) : rows
 }
 
+/** الشركاء اللي عندهم فاتورة باك، بالاسم — لقائمة «كشف حساب الشريك» (04/12/2026) */
+export async function getInvoicedPartners(): Promise<{ id: string; ref: string; company_name: string }[]> {
+  const { data } = await sb().from('pack_invoices').select('supplier_id, suppliers(ref, company_name)').limit(5000)
+  const seen = new Map<string, { id: string; ref: string; company_name: string }>()
+  for (const r of (data ?? []) as unknown as { supplier_id: string; suppliers: { ref: string; company_name: string } | null }[]) {
+    if (!seen.has(r.supplier_id)) seen.set(r.supplier_id, { id: r.supplier_id, ref: r.suppliers?.ref ?? '', company_name: r.suppliers?.company_name ?? '—' })
+  }
+  return [...seen.values()].sort((a, b) => a.company_name.localeCompare(b.company_name, 'ar'))
+}
+
 /** الأشهر اللي فيها فواتير، الأحدث أوّلاً — لقائمة الترشيح */
 export async function getInvoiceMonths(): Promise<string[]> {
   const { data } = await sb().from('pack_invoices').select('issued_on').order('issued_on', { ascending: false }).limit(5000)
