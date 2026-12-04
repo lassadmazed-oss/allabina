@@ -194,10 +194,14 @@ describe('الصور بالمقاس اللي تتعرض بيه', () => {
 
   it('المسار يصغّر بعد نفس الفحص، الصور برك، وكان ما نجحش يرجّع الأصلية', () => {
     const route = read('app/api/files/[kind]/[id]/route.ts')
-    expect(route).toContain('const response = await serve(context)')
-    expect(route).toContain('if (!isImageWidth(width) || response.status !== 200 || !/^image\\/(jpeg|png|webp)$/.test(type)) return response')
+    // نفس الفحص قبل أيّ قراية: serve يعرف المقاس، وimageResponse يقرا بعد ما الفرع يقبل (04/12/2026: النسخة الصغيرة
+    // تتحفظ في التخزين — tests/vitesse-9.test.ts)
+    expect(route).toContain("const want: Want = isImageWidth(width) ? { width, ext: search.get('f') === 'jpg' ? 'jpg' : 'webp' } : null")
+    expect(route).toContain('return serve(context, want)')
+    expect(route).toContain('const RESIZABLE = /^image\\/(jpeg|png|webp)$/')
+    expect(route).toContain('if (!want || !RESIZABLE.test(mime)) {')
     expect(route).toContain('resize({ width, withoutEnlargement: true })')
-    expect(route).toContain('return new Response(new Uint8Array(original), { headers: response.headers })')
+    expect(route).toContain('return fileResponse(original, mime, name, cache)')
   })
 
   it('حتّى <img> ما ياخو صورة من /api/files بلا مقاس', () => {

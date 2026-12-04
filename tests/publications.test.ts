@@ -181,7 +181,8 @@ describe('المنشورات: الشاشة والصلاحية', () => {
   })
 
   it('الصور لإنستغرام JPEG (?f=jpg)، والتيك توك بيد', () => {
-    expect(FILES).toContain("const jpg = search.get('f') === 'jpg'")
+    expect(FILES).toContain("ext: search.get('f') === 'jpg' ? 'jpg' : 'webp'")
+    expect(FILES).toContain('.jpeg({ quality: 86, mozjpeg: true })')
     expect(PUBLISH).toContain('?w=1280&f=jpg')
     expect(PUBLISH).toContain("if (channel === 'tiktok') return { status: 'manual', manual_reason: 'tiktok_manual' }")
   })

@@ -17,13 +17,18 @@ export async function getFileFacts(projects: readonly FileProject[]): Promise<Ma
   const out = new Map<string, FileFacts>()
   if (ids.length === 0) return out
 
-  const [requests, metres, versions, installments, waitingReports, reception] = (await Promise.all([
+  // العروض مع البقيّة، بالمشروع عبر الإصدار والديفي (السرعة، 04/12/2026: كانت تستنّى قائمة الإصدارات — رحلة زايدة)
+  const [requests, metres, versions, installments, waitingReports, reception, offerRows] = (await Promise.all([
     sb().from('housing_requests').select('project_id, created_at').in('project_id', ids),
     sb().from('metres').select('id, project_id, status, created_at, validated_at').in('project_id', ids),
     sb().from('estimate_version_overview').select('id, project_id, status, created_at, submitted_at, decided_at').in('project_id', ids),
     sb().from('project_installments').select('project_id').in('project_id', ids),
     sb().from('site_reports').select('project_id, status, report_date, submitted_at').in('project_id', ids).eq('status', 'submitted'),
     sb().from('project_phase_progress').select('project_id, actual_date').in('project_id', ids).eq('phase_code', 'reception').not('actual_date', 'is', null),
+    sb()
+      .from('client_offers')
+      .select('version_id, status, sent_at, responded_at, estimate_versions!inner(cost_estimates!inner(project_id))')
+      .in('estimate_versions.cost_estimates.project_id', ids),
   ])) as [
     Rows<{ project_id: string; created_at: string }>,
     Rows<{ id: string; project_id: string; status: string; created_at: string; validated_at: string | null }>,
@@ -31,14 +36,12 @@ export async function getFileFacts(projects: readonly FileProject[]): Promise<Ma
     Rows<{ project_id: string }>,
     Rows<{ project_id: string; status: string; report_date: string; submitted_at: string | null }>,
     Rows<{ project_id: string; actual_date: string }>,
+    Rows<{ version_id: string; status: string; sent_at: string; responded_at: string | null }>,
   ]
 
   const versionRows = versions.data ?? []
-  const versionIds = versionRows.map((v) => v.id)
-  const { data: offerData } = versionIds.length
-    ? await sb().from('client_offers').select('version_id, status, sent_at, responded_at').in('version_id', versionIds)
-    : { data: [] }
-  const offers = (offerData ?? []) as { version_id: string; status: string; sent_at: string; responded_at: string | null }[]
+  // نفس الشكل اللي كان (بلا الربط): الإصدار يقول لأيّ مشروع
+  const offers = (offerRows.data ?? []).map(({ version_id, status, sent_at, responded_at }) => ({ version_id, status, sent_at, responded_at }))
 
   const by = <T extends { project_id: string }>(rows: readonly T[] | null, id: string) => (rows ?? []).filter((r) => r.project_id === id)
   const projectOf = new Map(versionRows.map((v) => [v.id, v.project_id]))

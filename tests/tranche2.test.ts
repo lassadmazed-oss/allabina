@@ -170,7 +170,8 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
     expect(ad).toContain("if (!(viewer?.kind === 'staff' && viewer.permissions.has('suppliers.read'))) return notFound()")
     expect(ad.indexOf('if (!shown)')).toBeGreaterThan(-1)
     expect(ad.indexOf('if (!shown)')).toBeLessThan(ad.indexOf("from('ads')"))
-    expect(ad.indexOf("from('ads')")).toBeLessThan(ad.indexOf('readStored('))
+    // القراية من التخزين في imageResponse (النسخة الصغيرة ولّا الأصلية، السرعة 04/12/2026)
+    expect(ad.indexOf("from('ads')")).toBeLessThan(ad.indexOf("imageResponse('ad'"))
     expect(ad).toContain("shown ? 'public, max-age=3600' : 'private, no-store'")
 
     // صورة الحضيرة: للعموم متى اختيرت للقصّة والقصّة منشورة؛ وغير ذلك لمن يمرّ بباب الحضيرة
@@ -186,7 +187,10 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
     expect(site).toContain('const team = publisher || (await getSiteAccess(viewer, media.project_id)) || (await getStoryAccess(viewer, media.project_id))')
     // والحريف مولى المشروع: تصاور التقارير المصادق عليها برك (29/11/2026، tests/client-chantier.test.ts)
     expect(site).toContain('if (!team && !client) return notFound()')
-    expect(site.indexOf('if (!published)')).toBeLessThan(site.indexOf('readStored('))
+    // القراية من التخزين تبدا في firstRead (النسخة الصغيرة ولّا الأصلية، السرعة 04/12/2026)
+    // (كانت تلوّج على «if (!published)» اللي ما ثمّاش، فتعدّي ديما: توّا الشرط الحقيقي)
+    expect(site.indexOf('if (!published && !viewer) return notFound()')).toBeGreaterThan(-1)
+    expect(site.indexOf('if (!published && !viewer) return notFound()')).toBeLessThan(site.indexOf("firstRead('site'"))
 
     // صورة الشريك: للعموم متى كان في الدليل (حساب مفعَّل + باك جارٍ) والقطعة، إن وُجدت، منشورة؛
     // وغير ذلك لصاحبها أو لمن يطّلع على الشركاء — ولا أحد غيرهما
@@ -214,7 +218,10 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
         expect(block, kind).toContain("viewer?.kind === 'staff' && viewer.permissions.has('citizens.models')")
         expect(block, kind).toContain('if (!owner && !staff) return notFound()')
       }
-      expect(block.indexOf('if (!published)'), kind).toBeLessThan(block.indexOf('readStored('))
+      // القراية من التخزين في imageResponse (السرعة، 04/12/2026)
+      expect(block.indexOf('if (!published)'), kind).toBeGreaterThan(-1)
+      expect(block.indexOf('if (!published)'), kind).toBeLessThan(block.indexOf(`imageResponse('${kind}'`))
+      expect(block, kind).not.toContain('readStored(')
     }
     // ولا قراءة قبل الفرعين
     expect(route.slice(0, route.indexOf("if (kind === 'offer') {"))).not.toMatch(/readStored\(|sb\(\)/)
