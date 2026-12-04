@@ -114,23 +114,23 @@ export async function addSiteMemberAction(form: FormData): Promise<void> {
   const actor = await requireStaff(locale, 'sites.team')
   const projectId = str(form, 'project_id')
   await gate(actor, locale, projectId)
-  const page = `${base(locale)}/${projectId}`
+  const page = `${base(locale)}/${projectId}/equipe`
 
   const userId = str(form, 'user_id')
   const role = str(form, 'site_role')
-  if (!isUuid(userId) || !isSiteRole(role)) redirect(`${withFlash(page, 'err', 'member_invalid')}#equipe`)
+  if (!isUuid(userId) || !isSiteRole(role)) redirect(withFlash(page, 'err', 'member_invalid'))
   // حسابٌ مفعَّل له صلاحية العمل في الحضائر، لا أيّ معرّف
   const staff = await getSiteStaff()
-  if (!staff.some((u) => u.id === userId)) redirect(`${withFlash(page, 'err', 'member_invalid')}#equipe`)
+  if (!staff.some((u) => u.id === userId)) redirect(withFlash(page, 'err', 'member_invalid'))
 
   const { error } = await sb()
     .from('project_members')
     .upsert({ project_id: projectId, user_id: userId, site_role: role, added_by: actor.userId }, { onConflict: 'project_id,user_id' })
-  if (error) redirect(`${withFlash(page, 'err', 'generic')}#equipe`)
+  if (error) redirect(withFlash(page, 'err', 'generic'))
 
   await audit(actor, 'site.member_add', 'project', projectId, { after: { user_id: userId, site_role: role } })
   revalidatePath(page)
-  redirect(`${withFlash(page, 'ok', 'member_added')}#equipe`)
+  redirect(withFlash(page, 'ok', 'member_added'))
 }
 
 export async function removeSiteMemberAction(form: FormData): Promise<void> {
@@ -138,15 +138,15 @@ export async function removeSiteMemberAction(form: FormData): Promise<void> {
   const actor = await requireStaff(locale, 'sites.team')
   const projectId = str(form, 'project_id')
   await gate(actor, locale, projectId)
-  const page = `${base(locale)}/${projectId}`
+  const page = `${base(locale)}/${projectId}/equipe`
   const userId = str(form, 'user_id')
-  if (!isUuid(userId)) redirect(`${withFlash(page, 'err', 'not_found')}#equipe`)
+  if (!isUuid(userId)) redirect(withFlash(page, 'err', 'not_found'))
 
   const { error } = await sb().from('project_members').delete().eq('project_id', projectId).eq('user_id', userId)
-  if (error) redirect(`${withFlash(page, 'err', 'generic')}#equipe`)
+  if (error) redirect(withFlash(page, 'err', 'generic'))
   await audit(actor, 'site.member_remove', 'project', projectId, { before: { user_id: userId } })
   revalidatePath(page)
-  redirect(`${withFlash(page, 'ok', 'deleted')}#equipe`)
+  redirect(withFlash(page, 'ok', 'deleted'))
 }
 
 // ───────────────────────────────────────────────── المهامّ
@@ -160,35 +160,48 @@ async function assigneeOf(form: FormData, projectId: string): Promise<string | n
   return members.some((m) => m.user_id === id) ? id : 'invalid'
 }
 
+/**
+ * صفحة الحضيرة خفيفة (04/12/2026، «باهي كمّل خفّف صفحة الحضيرة»): كلّ نموذج في شاشتو، والنتيجة فوق.
+ * مهمّة جديدة ← شاشتها؛ مهامّ المرحلة ← صفحة الحضيرة؛ بديت / كملت / المكلَّف ← شاشة المهمّة؛
+ * المراحل ← شاشة المراحل؛ الفريق ← شاشة الفريق. الغلطة ترجع للشاشة اللي تبعث منها.
+ */
+const taskScreen = (locale: Locale, projectId: string, taskId: string): string => `${base(locale)}/${projectId}/taches/${taskId}`
+const newTaskScreen = (locale: Locale, projectId: string): string => `${base(locale)}/${projectId}/taches/nouvelle`
+
 export async function saveSiteTaskAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'sites.tasks')
   const projectId = str(form, 'project_id')
   await gate(actor, locale, projectId)
   const page = `${base(locale)}/${projectId}`
+  const screen = newTaskScreen(locale, projectId)
 
   const title = str(form, 'title')
   const phase = str(form, 'phase_code')
   const due = str(form, 'due_date')
-  if (title.length < 2) redirect(`${withFlash(page, 'err', 'task_title')}#taches`)
-  if (due && !isIsoDate(due)) redirect(`${withFlash(page, 'err', 'date_bad')}#taches`)
+  if (title.length < 2) redirect(withFlash(screen, 'err', 'task_title'))
+  if (due && !isIsoDate(due)) redirect(withFlash(screen, 'err', 'date_bad'))
   const phases = await getPhases()
-  if (phase && !phases.some((p) => p.code === phase)) redirect(`${withFlash(page, 'err', 'not_found')}#taches`)
+  if (phase && !phases.some((p) => p.code === phase)) redirect(withFlash(screen, 'err', 'not_found'))
   const assignee = await assigneeOf(form, projectId)
-  if (assignee === 'invalid') redirect(`${withFlash(page, 'err', 'member_invalid')}#taches`)
+  if (assignee === 'invalid') redirect(withFlash(screen, 'err', 'member_invalid'))
 
-  const { error } = await sb().from('site_tasks').insert({
-    project_id: projectId,
-    phase_code: phase || null,
-    title: title.slice(0, 160),
-    details: opt(form, 'details')?.slice(0, 600) ?? null,
-    assigned_to: assignee,
-    due_date: due || null,
-    created_by: actor.userId,
-  })
-  if (error) redirect(`${withFlash(page, 'err', 'generic')}#taches`)
+  const { data, error } = await sb()
+    .from('site_tasks')
+    .insert({
+      project_id: projectId,
+      phase_code: phase || null,
+      title: title.slice(0, 160),
+      details: opt(form, 'details')?.slice(0, 600) ?? null,
+      assigned_to: assignee,
+      due_date: due || null,
+      created_by: actor.userId,
+    })
+    .select('id')
+    .single()
+  if (error || !data) redirect(withFlash(screen, 'err', 'generic'))
   revalidatePath(page)
-  redirect(`${withFlash(page, 'ok', 'task_added')}#taches`)
+  redirect(withFlash(taskScreen(locale, projectId, data.id as string), 'ok', 'task_added'))
 }
 
 /** المكلَّف والأجل لمهمّة موجودة — ما يُبدَّل بعد تحميل المهامّ الجاهزة */
@@ -200,30 +213,32 @@ export async function assignSiteTaskAction(form: FormData): Promise<void> {
   const page = `${base(locale)}/${projectId}`
   const id = str(form, 'task_id')
   const due = str(form, 'due_date')
-  if (!isUuid(id)) redirect(`${withFlash(page, 'err', 'not_found')}#taches`)
-  if (due && !isIsoDate(due)) redirect(`${withFlash(page, 'err', 'date_bad')}#taches`)
+  if (!isUuid(id)) redirect(withFlash(page, 'err', 'not_found'))
+  const screen = taskScreen(locale, projectId, id)
+  if (due && !isIsoDate(due)) redirect(withFlash(screen, 'err', 'date_bad'))
   const assignee = await assigneeOf(form, projectId)
-  if (assignee === 'invalid') redirect(`${withFlash(page, 'err', 'member_invalid')}#taches`)
+  if (assignee === 'invalid') redirect(withFlash(screen, 'err', 'member_invalid'))
 
   const { error } = await sb().from('site_tasks').update({ assigned_to: assignee, due_date: due || null }).eq('id', id).eq('project_id', projectId)
-  if (error) redirect(`${withFlash(page, 'err', 'generic')}#taches`)
+  if (error) redirect(withFlash(screen, 'err', 'generic'))
   revalidatePath(page)
-  redirect(`${withFlash(page, 'ok', 'saved')}#taches`)
+  redirect(withFlash(screen, 'ok', 'saved'))
 }
 
-/** مهامّ المرحلة الجاهزة تُحمَّل بضغطة. ما حُمّل من قبل لا يتكرّر. */
+/** مهامّ المرحلة الجاهزة تُحمَّل بضغطة. ما حُمّل من قبل لا يتكرّر. النتيجة: صفحة الحضيرة والمهامّ فيها. */
 export async function loadPhaseTasksAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'sites.tasks')
   const projectId = str(form, 'project_id')
   await gate(actor, locale, projectId)
   const page = `${base(locale)}/${projectId}`
+  const screen = newTaskScreen(locale, projectId)
 
   const phase = str(form, 'phase_code')
   const assignee = await assigneeOf(form, projectId)
-  if (assignee === 'invalid') redirect(`${withFlash(page, 'err', 'member_invalid')}#taches`)
+  if (assignee === 'invalid') redirect(withFlash(screen, 'err', 'member_invalid'))
   const templates = (await getTaskTemplates()).filter((x) => x.phase_code === phase)
-  if (templates.length === 0) redirect(`${withFlash(page, 'err', 'not_found')}#taches`)
+  if (templates.length === 0) redirect(withFlash(screen, 'err', 'not_found'))
 
   const { data: loaded } = await sb().from('site_tasks').select('template_id').eq('project_id', projectId).not('template_id', 'is', null)
   const have = new Set((loaded ?? []).map((r) => r.template_id as string))
@@ -239,12 +254,13 @@ export async function loadPhaseTasksAction(form: FormData): Promise<void> {
     }))
   if (rows.length > 0) {
     const { error } = await sb().from('site_tasks').insert(rows)
-    if (error) redirect(`${withFlash(page, 'err', 'generic')}#taches`)
+    if (error) redirect(withFlash(screen, 'err', 'generic'))
   }
   revalidatePath(page)
-  redirect(`${withFlash(page, 'ok', rows.length > 0 ? 'tasks_loaded' : 'tasks_already')}#taches`)
+  redirect(withFlash(page, 'ok', rows.length > 0 ? 'tasks_loaded' : 'tasks_already'))
 }
 
+/** تتنحّى من شاشتها بعد «أكّد»؛ النتيجة صفحة الحضيرة */
 export async function deleteSiteTaskAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'sites.tasks')
@@ -252,12 +268,12 @@ export async function deleteSiteTaskAction(form: FormData): Promise<void> {
   await gate(actor, locale, projectId)
   const page = `${base(locale)}/${projectId}`
   const id = str(form, 'task_id')
-  if (!isUuid(id)) redirect(`${withFlash(page, 'err', 'not_found')}#taches`)
+  if (!isUuid(id)) redirect(withFlash(page, 'err', 'not_found'))
 
   const { error } = await sb().from('site_tasks').delete().eq('id', id).eq('project_id', projectId)
-  if (error) redirect(`${withFlash(page, 'err', 'generic')}#taches`)
+  if (error) redirect(withFlash(taskScreen(locale, projectId, id), 'err', 'generic'))
   revalidatePath(page)
-  redirect(`${withFlash(page, 'ok', 'deleted')}#taches`)
+  redirect(withFlash(page, 'ok', 'deleted'))
 }
 
 /** «بديت» / «كملت»: صاحب المهمّة، أو من يسيّر الحضيرة. مهمّة بلا صاحب يأخذها من يبدؤها. */
@@ -269,12 +285,13 @@ export async function setSiteTaskStatusAction(form: FormData): Promise<void> {
   const page = `${base(locale)}/${projectId}`
   const id = str(form, 'task_id')
   const to = str(form, 'to')
-  if (!isUuid(id) || !isTaskStatus(to)) redirect(`${withFlash(page, 'err', 'not_found')}#taches`)
+  if (!isUuid(id) || !isTaskStatus(to)) redirect(withFlash(page, 'err', 'not_found'))
+  const screen = taskScreen(locale, projectId, id)
 
   const { data: task } = await sb().from('site_tasks').select('id, assigned_to, status').eq('id', id).eq('project_id', projectId).maybeSingle()
-  if (!task) redirect(`${withFlash(page, 'err', 'not_found')}#taches`)
+  if (!task) redirect(withFlash(page, 'err', 'not_found'))
   const mine = task.assigned_to === session.userId || task.assigned_to === null
-  if (!access.costs && !access.tasks && !mine) redirect(`${withFlash(page, 'err', 'forbidden')}#taches`)
+  if (!access.costs && !access.tasks && !mine) redirect(withFlash(screen, 'err', 'forbidden'))
 
   const done = to === 'done'
   const { error } = await sb()
@@ -288,34 +305,34 @@ export async function setSiteTaskStatusAction(form: FormData): Promise<void> {
     })
     .eq('id', id)
     .eq('project_id', projectId)
-  if (error) redirect(`${withFlash(page, 'err', 'generic')}#taches`)
+  if (error) redirect(withFlash(screen, 'err', 'generic'))
   revalidatePath(page)
-  redirect(`${withFlash(page, 'ok', done ? 'task_done' : 'saved')}#taches`)
+  redirect(withFlash(screen, 'ok', done ? 'task_done' : 'saved'))
 }
 
-/** نسبة تقدّم مرحلة، من صفحة الحضيرة. مرحلةٌ بلغت المئة تأخذ تاريخ اليوم إن لم يُكتب لها تاريخ. */
+/** نسبة تقدّم مرحلة، من شاشة المراحل. مرحلةٌ بلغت المئة تأخذ تاريخ اليوم إن لم يُكتب لها تاريخ. */
 export async function setPhaseProgressAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'sites.tasks')
   const projectId = str(form, 'project_id')
   await gate(actor, locale, projectId)
-  const page = `${base(locale)}/${projectId}`
+  const page = `${base(locale)}/${projectId}/etapes`
 
   const phase = str(form, 'phase_code')
   const progress = Number.parseInt(str(form, 'progress'), 10)
-  if (!Number.isFinite(progress) || progress < 0 || progress > 100) redirect(`${withFlash(page, 'err', 'rate_invalid')}#etapes`)
+  if (!Number.isFinite(progress) || progress < 0 || progress > 100) redirect(withFlash(page, 'err', 'rate_invalid'))
   const phases = await getPhases()
-  if (!phases.some((p) => p.code === phase)) redirect(`${withFlash(page, 'err', 'not_found')}#etapes`)
+  if (!phases.some((p) => p.code === phase)) redirect(withFlash(page, 'err', 'not_found'))
 
   const { data: before } = await sb().from('project_phase_progress').select('progress, actual_date').eq('project_id', projectId).eq('phase_code', phase).maybeSingle()
   const row: Record<string, unknown> = { project_id: projectId, phase_code: phase, progress, updated_by: actor.userId, updated_at: new Date().toISOString() }
   if (progress === 100 && !before?.actual_date) row.actual_date = tunisToday()
   const { error } = await sb().from('project_phase_progress').upsert(row, { onConflict: 'project_id,phase_code' })
-  if (error) redirect(`${withFlash(page, 'err', 'generic')}#etapes`)
+  if (error) redirect(withFlash(page, 'err', 'generic'))
 
   await audit(actor, 'project.phase', 'project', projectId, { before: before ?? null, after: { phase_code: phase, progress } })
   revalidatePath(page)
-  redirect(`${withFlash(page, 'ok', 'saved')}#etapes`)
+  redirect(withFlash(page, 'ok', 'saved'))
 }
 
 // ───────────────────────────────────────────────── تقرير اليوم

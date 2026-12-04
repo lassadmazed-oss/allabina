@@ -255,6 +255,13 @@ if (!siteId) {
     [`/ar/admin/chantiers/${siteId}/transport/00000000-0000-4000-8000-000000000000`, { direction: '404', chefprojet: '404', chantier: '404', architecte: '404', ingenieur: '404', achats: '404', fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
     // «سجّل الاستلام» (25/11/2026): لمن أُعطي ذلك — رئيس المشروع بقالبه. طلبية لا وجود لها لا تُفتح (404)، ومن لا يحمل العلامة ممنوع قبل أيّ قراءة
     [`/ar/admin/chantiers/${siteId}/reception/00000000-0000-4000-8000-000000000000`, { direction: '404', chefprojet: '404', chantier: 'forbidden', architecte: 'forbidden', ingenieur: 'forbidden', achats: 'forbidden', fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+    // صفحة الحضيرة خفيفة (04/12/2026): نماذجها في شاشاتها، بنفس الصلاحيات اللي كانت تورّيها.
+    // «مهمّة جديدة» و«بدّل التقدّم» لمن يوزّع المهامّ (رئيس المشروع بقالبه)، «نظّم الفريق» لمن يكوّن الفريق (الإدارة)
+    [`/ar/admin/chantiers/${siteId}/taches/nouvelle`, { direction: 'ok', chefprojet: 'ok', chantier: 'forbidden', architecte: 'forbidden', fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+    [`/ar/admin/chantiers/${siteId}/etapes`, { direction: 'ok', chefprojet: 'ok', chantier: 'forbidden', architecte: 'forbidden', fournisseur: 'forbidden', anonyme: 'login' }],
+    [`/ar/admin/chantiers/${siteId}/equipe`, { direction: 'ok', chefprojet: 'forbidden', chantier: 'forbidden', architecte: 'forbidden', fournisseur: 'forbidden', anonyme: 'login' }],
+    // شاشة المهمّة: لكلّ الفريق؛ مهمّة ما ثمّاش ← 404
+    [`/ar/admin/chantiers/${siteId}/taches/00000000-0000-4000-8000-000000000000`, { direction: '404', chefprojet: '404', chantier: '404', architecte: '404', ingenieur: '404', achats: 'forbidden', fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
   ]
   for (const [path, expected] of sitePages) {
     const got = {}

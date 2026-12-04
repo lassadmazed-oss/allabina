@@ -231,27 +231,32 @@ export type Task = {
   template: Named | null
 }
 
+const TASK_COLUMNS =
+  'id, phase_code, title, details, assigned_to, due_date, status, done_at, done_note, created_at, users!site_tasks_assigned_to_fkey(full_name), site_task_templates(title_ar, title_fr)'
+type TaskRow = Omit<Task, 'assignee' | 'template'> & { users: { full_name: string } | null; site_task_templates: { title_ar: string; title_fr: string } | null }
+const toTask = (r: TaskRow): Task => ({
+  id: r.id,
+  phase_code: r.phase_code,
+  title: r.title,
+  details: r.details,
+  assigned_to: r.assigned_to,
+  assignee: r.users?.full_name ?? null,
+  due_date: r.due_date,
+  status: r.status,
+  done_at: r.done_at,
+  done_note: r.done_note,
+  template: r.site_task_templates ? { name_ar: r.site_task_templates.title_ar, name_fr: r.site_task_templates.title_fr } : null,
+})
+
 export async function getTasks(projectId: string): Promise<Task[]> {
-  const { data } = await sb()
-    .from('site_tasks')
-    .select('id, phase_code, title, details, assigned_to, due_date, status, done_at, done_note, created_at, users!site_tasks_assigned_to_fkey(full_name), site_task_templates(title_ar, title_fr)')
-    .eq('project_id', projectId)
-    .order('created_at')
-    .limit(500)
-  type Row = Omit<Task, 'assignee' | 'template'> & { users: { full_name: string } | null; site_task_templates: { title_ar: string; title_fr: string } | null }
-  return ((data ?? []) as unknown as Row[]).map((r) => ({
-    id: r.id,
-    phase_code: r.phase_code,
-    title: r.title,
-    details: r.details,
-    assigned_to: r.assigned_to,
-    assignee: r.users?.full_name ?? null,
-    due_date: r.due_date,
-    status: r.status,
-    done_at: r.done_at,
-    done_note: r.done_note,
-    template: r.site_task_templates ? { name_ar: r.site_task_templates.title_ar, name_fr: r.site_task_templates.title_fr } : null,
-  }))
+  const { data } = await sb().from('site_tasks').select(TASK_COLUMNS).eq('project_id', projectId).order('created_at').limit(500)
+  return ((data ?? []) as unknown as TaskRow[]).map(toTask)
+}
+
+/** مهمّة وحدها، لشاشتها (04/12/2026) — من هذه الحضيرة برك */
+export async function getTask(projectId: string, taskId: string): Promise<Task | null> {
+  const { data } = await sb().from('site_tasks').select(TASK_COLUMNS).eq('project_id', projectId).eq('id', taskId).maybeSingle()
+  return data ? toTask(data as unknown as TaskRow) : null
 }
 
 export type TaskTemplate = { id: string; phase_code: string; title_ar: string; title_fr: string }
