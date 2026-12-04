@@ -2,10 +2,15 @@ import Link from 'next/link'
 import PublicHeader from '@/components/PublicHeader'
 import StoryCard from '@/components/StoryCard'
 import { Empty, btnGold } from '@/components/ui'
-import { getSession } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
 import { publicStories } from '@/lib/public-cache'
 import { pageSeo } from '@/lib/seo'
+
+/**
+ * صفحة عمومية مخبّية (04/12/2026، «سرعة الصفحات العمومية»، المرحلة 2): ما تقراش الجلسة ولا الطلب، فتتحضّر مرّة
+ * وتتبعث جاهزة؛ تتجدّد كي الإدارة تبدّل (revalidatePublic) وإلّا كلّ خمس دقايق. الحساب يجي في المتصفّح.
+ */
+export const revalidate = 300
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
@@ -20,11 +25,11 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function StoriesPage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
-  const [session, stories] = await Promise.all([getSession(), publicStories(60)])
+  const stories = await publicStories(60)
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <PublicHeader locale={locale} t={t} session={session} path="/realisations" />
+      <PublicHeader locale={locale} t={t} path="/realisations" />
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
         <h1 className="display text-2xl font-extrabold text-brand sm:text-3xl">{t.stories.title}</h1>

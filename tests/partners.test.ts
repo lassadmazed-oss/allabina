@@ -34,7 +34,7 @@ describe('الباكات: ثلاثة مستويات، بين 59 و200 دينار
   })
 
   it('الأثمان والحدود تُدار من الإدارة، ولا ثمن مكتوب في صفحة', () => {
-    for (const file of ['app/[locale]/packs/page.tsx', 'app/[locale]/fournisseur/(portal)/abonnement/page.tsx', 'components/PartnerPackCard.tsx']) {
+    for (const file of ['app/[locale]/packs/packs-view.tsx', 'app/[locale]/fournisseur/(portal)/abonnement/page.tsx', 'components/PartnerPackCard.tsx']) {
       expect(read(file), file).not.toMatch(/\b(59|119|199)\b/)
     }
     expect(bodyOf('savePackAction')).toContain("requireStaff(locale, 'suppliers.packs')")
@@ -52,7 +52,7 @@ describe('عرض الانطلاق: «أوّل 100 شركة» — والشروط 
     expect(launchOpen({ slots: 100, used: 100, rate: 50, months: 3 })).toBe(false)
     expect(launchLeft({ slots: 100, used: 37, rate: 50, months: 3 })).toBe(63)
     // الصفحة العمومية لا تعرض العرض إلّا مفتوحاً
-    expect(read('app/[locale]/packs/page.tsx')).toContain('{launchOpen(offer) && (')
+    expect(read('app/[locale]/packs/packs-view.tsx')).toContain('{launchOpen(offer) && (')
   })
 
   it('لأوّل اشتراكٍ لشريك فقط، وما دامت الأماكن لم تنفد — في القاعدة', () => {
@@ -95,7 +95,7 @@ describe('الفاتورة: تخرج مع الاشتراك، بثلاثة أرق
     expect(pay).toContain("status: 'paid'")
     expect(pay).toContain("eq('status', 'issued')")
     // لا مزوّد دفع، ولا بطاقة، ولا رابط خلاص في أيّ ملفّ من ملفّات الباكات
-    for (const file of ['lib/actions/partners.ts', 'app/[locale]/packs/page.tsx', 'app/[locale]/fournisseur/(portal)/abonnement/page.tsx', 'components/PackInvoice.tsx']) {
+    for (const file of ['lib/actions/partners.ts', 'app/[locale]/packs/packs-view.tsx', 'app/[locale]/fournisseur/(portal)/abonnement/page.tsx', 'components/PackInvoice.tsx']) {
       expect(read(file), file).not.toMatch(/stripe|paymee|konnect|flouci|checkout|card_number|iban/i)
     }
     expect(ar.partners.offPlatform).toContain('خارج المنصّة')
@@ -111,7 +111,7 @@ describe('الظهور: حساب مفعَّل + باك جارٍ اليوم', () 
     const queries = read('lib/partner-queries.ts')
     expect(queries.match(/from\('partner_directory'\)/g)?.length).toBeGreaterThanOrEqual(3)
     // الصفحة العمومية لا تقرأ جدول الشركاء مباشرةً: غير الظاهر = غير موجود
-    for (const file of ['app/[locale]/partenaires/page.tsx', 'app/[locale]/partenaires/[ref]/page.tsx']) {
+    for (const file of ['app/[locale]/partenaires/partenaires-view.tsx', 'app/[locale]/partenaires/[ref]/page.tsx']) {
       expect(read(file), file).not.toContain("from('suppliers')")
     }
   })

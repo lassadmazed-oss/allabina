@@ -51,6 +51,8 @@ export const GAPS = [
   '/fournisseur/abonnement/facture',
   // النماذج مفروزة (/modeles?s=… يمشي لـ/modeles/s/<الفرز>، 04/12/2026): «s» موش صفحة، أمّها النماذج
   '/modeles/s',
+  // الباكات لجمهور (/packs?metier=… يمشي لـ/packs/m/<الجمهور>، المرحلة 2، 04/12/2026): «m» موش صفحة، أمّها الباكات
+  '/packs/m',
 ]
 
 /**

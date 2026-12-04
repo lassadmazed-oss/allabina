@@ -2,11 +2,16 @@ import Link from 'next/link'
 import PartnerLogo from '@/components/PartnerLogo'
 import PublicHeader from '@/components/PublicHeader'
 import { Empty, btnGold } from '@/components/ui'
-import { getSession } from '@/lib/auth'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { partnerSlug } from '@/lib/partners'
 import { publicDirectory, publicGovernorates } from '@/lib/public-cache'
 import { pageSeo } from '@/lib/seo'
+
+/**
+ * صفحة عمومية مخبّية (04/12/2026، «سرعة الصفحات العمومية»، المرحلة 2): ما تقراش الجلسة ولا الطلب، فتتحضّر مرّة
+ * وتتبعث جاهزة؛ تتجدّد كي الإدارة تبدّل (revalidatePublic) وإلّا كلّ خمس دقايق. الحساب يجي في المتصفّح.
+ */
+export const revalidate = 300
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
@@ -25,11 +30,11 @@ export default async function FinancingPage({ params }: { params: Promise<{ loca
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
   const b = t.bank
-  const [session, banks, governorates] = await Promise.all([getSession(), publicDirectory('banque', undefined, undefined), publicGovernorates()])
+  const [banks, governorates] = await Promise.all([publicDirectory('banque', undefined, undefined), publicGovernorates()])
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <PublicHeader locale={locale} t={t} session={session} path="/financement" />
+      <PublicHeader locale={locale} t={t} path="/financement" />
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
         <h1 className="display text-2xl font-extrabold text-brand sm:text-3xl">{b.title}</h1>

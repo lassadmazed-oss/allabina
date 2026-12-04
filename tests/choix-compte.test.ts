@@ -118,12 +118,16 @@ describe('الباب يعرض ما اختاره، وبعد الكود يُقال
 
   it('صفحة القطعة تقول للزائر قبل ما يضغط', () => {
     const article = read('app/[locale]/choix/[ref]/page.tsx')
-    // الإعدادات تتقرا مع القطعة في رحلة وحدة (السرعة، 25/11/2026)
+    // الإعدادات تتقرا مع القطعة في رحلة وحدة (السرعة، 25/11/2026)، من الحافظة (الصفحة مخبّية، 04/12/2026)
     expect(article).toContain('publicAllChoiceCategories(), getSmsSettings()])')
-    expect(article).toContain('const needAccount = !session && sms.gate_estimate')
-    expect(article).toContain('{needAccount ? t.basket.needAccountNote : t.basket.noAccountNote}')
+    expect(article).toContain('gate={sms.gate_estimate}')
+    // الزائر يتعرف في المتصفّح (components/PublicPicks.tsx)
+    const picks = read('components/PublicPicks.tsx')
+    expect(picks).toContain('const needAccount = !user && gate')
+    expect(picks).toContain('{needAccount ? labels.needAccountNote : labels.noAccountNote}')
     // وما ضغط عليه ثمّ رجع بلا ما يكتب اسمه: يستنّى، ولا يُسمّى «في مشروعك» — في صفحة القطعة وفي القائمة
-    expect(article).toContain('{needAccount ? t.basket.pendingPick : k.inProject}')
+    expect(picks).toContain('{needAccount ? labels.pendingPick : labels.inProject}')
+    expect(article).toContain('pendingPick: t.basket.pendingPick')
     const list = read('app/[locale]/choix/page.tsx')
     expect(list).toContain('const needAccount = !session && (await getSmsSettings()).gate_estimate')
     expect(list).toContain('{needAccount ? t.basket.pendingPick : k.inProject}')

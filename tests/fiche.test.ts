@@ -11,7 +11,7 @@ import { BRANCHES_MAX, TAGS_MAX, cleanLine, cleanMapsUrl, cleanTags, isMapsUrl, 
 const read = (p: string) => readFileSync(p, 'utf8')
 const SQL = read('supabase/migrations/20261221090000_fiche_entreprise.sql')
 const PAGE = read('app/[locale]/partenaires/[ref]/page.tsx')
-const DIRECTORY = read('app/[locale]/partenaires/page.tsx')
+const DIRECTORY = read('app/[locale]/partenaires/partenaires-view.tsx')
 const ACTIONS = read('lib/actions/partners.ts')
 const bodyOf = (name: string) => {
   const start = ACTIONS.indexOf(`export async function ${name}(`)
@@ -122,8 +122,11 @@ describe('الصفحة: الفكرة من هناك، والاتّصال من ا�
   })
 
   it('الكاتالوج في صفحة الشركة يختار للزائر كذلك', () => {
-    expect(PAGE).toContain('<form action={pickArticleAction}>')
-    expect(PAGE).toContain('const canPick = isCitizen || !session')
+    // الصفحة مخبّية (04/12/2026): الزرّ يتعرف في المتصفّح — الحريف والزائر يختارو، غيرهما لا
+    expect(PAGE).toContain('<CardPick locale={locale} articleId={a.article_id} back={here}')
+    const picks = read('components/PublicPicks.tsx')
+    expect(picks).toContain('<form action={pickArticleAction}>')
+    expect(picks).toContain('if (user && !user.citizen) return null')
   })
 
   it('البحث في الدليل يقرأ السطر والكلمات', () => {

@@ -23,7 +23,10 @@ describe('صفحة «شركتك عندها فترينة في اللَّبنة»'
   })
 
   it('«افتح شركتك» ولّا «فضاء شركتي» للّي عندو شركة؛ والتليفون متاع اللَّبنة', () => {
-    expect(PRO).toContain("const cta = session?.supplierId ? { href: `/${locale}/fournisseur`, label: s.mySpace } : { href: `/${locale}/fournisseur/inscription`, label: s.cta }")
+    // الصفحة مخبّية (04/12/2026): «فضاء شركتي» ولّا «افتح شركتك» يتختار في المتصفّح
+    expect(PRO).toContain("const cta = { supplierHref: `/${locale}/fournisseur`, visitorHref: `/${locale}/fournisseur/inscription`, supplierLabel: s.mySpace, visitorLabel: s.cta }")
+    expect(PRO).toContain('<SupplierLink id="pro-cta" {...cta}')
+    expect(read('components/HeaderAccount.tsx')).toContain('const supplier = !!useHeaderAccount()?.user?.supplier')
     expect(PRO).toContain('href={companyPhoneHref()}')
     expect(read('app/[locale]/connexion/page.tsx')).toContain('<Link href={`/${locale}/pro`}')
   })

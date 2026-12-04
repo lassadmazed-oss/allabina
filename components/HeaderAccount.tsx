@@ -50,6 +50,11 @@ export function useHeaderAccount(initial?: HeaderAccount | null): HeaderAccount 
   return initial ?? loaded
 }
 
+const fetchAccount = (locale: Locale): Promise<HeaderAccount> =>
+  fetch(`/api/session?locale=${locale}`, { cache: 'no-store', credentials: 'same-origin' })
+    .then((response) => (response.ok ? (response.json() as Promise<HeaderAccount>) : VISITOR))
+    .catch(() => VISITOR)
+
 /** يجيب الحساب مرّة في كلّ صفحة (الرأس يحطّو). بلا علامة: زائر، بلا طلب */
 export function AccountLoader({ locale, initial }: { locale: Locale; initial?: HeaderAccount | null }) {
   useEffect(() => {
@@ -62,17 +67,22 @@ export function AccountLoader({ locale, initial }: { locale: Locale; initial?: H
       return
     }
     let alive = true
-    fetch(`/api/session?locale=${locale}`, { cache: 'no-store', credentials: 'same-origin' })
-      .then((response) => (response.ok ? (response.json() as Promise<HeaderAccount>) : VISITOR))
-      .catch(() => VISITOR)
-      .then((account) => {
-        if (alive) publish(account)
-      })
+    fetchAccount(locale).then((account) => {
+      if (alive) publish(account)
+    })
     return () => {
       alive = false
     }
   }, [locale, initial])
   return null
+}
+
+/**
+ * بعد فعل في الصفحة المخبّية (قطعة زادت للسلّة، معماري تختار): الصفحة ترجع هي بيدها، فالرأس ما يتعاودش يتركّب.
+ * يعاود يجيب الحساب (عدد السلّة) — حتّى بلا العلامة: أوّل قطعة للزائر تجي قبل ما الـmiddleware يحطّها.
+ */
+export function reloadHeaderAccount(locale: Locale): void {
+  fetchAccount(locale).then(publish)
 }
 
 /** السلّة بعددها: في الشريط الفوقاني (الهاتف) ولّا في القائمة (الحاسوب) */
@@ -168,4 +178,14 @@ export function CitizenLink({ citizenHref, visitorHref, className, children, id 
 export function CitizenOrVisitor({ children }: { children: React.ReactNode }) {
   const user = useHeaderAccount()?.user
   return user && !user.citizen ? null : children
+}
+
+/** رابط يمشي لفضاء الشريك كي يكون عندو شركة، وإلّا للتسجيل (pro، الباكات — المرحلة 2 من الصفحات المخبّية) */
+export function SupplierLink({ supplierHref, visitorHref, supplierLabel, visitorLabel, className, id }: { supplierHref: string; visitorHref: string; supplierLabel: React.ReactNode; visitorLabel: React.ReactNode; className: string; id?: string }) {
+  const supplier = !!useHeaderAccount()?.user?.supplier
+  return (
+    <Link id={id} href={supplier ? supplierHref : visitorHref} className={className}>
+      {supplier ? supplierLabel : visitorLabel}
+    </Link>
+  )
 }

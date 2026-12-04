@@ -30,14 +30,18 @@ describe('عدد التصاميم في صفحة كلّ معماري من الإ�
   })
 
   it('صفحة المعماري تقصّ بالعدد، و«شوف الكلّ» يبان كي فمّا أكثر', () => {
-    expect(PAGE).toContain("searchParams: Promise<{ ok?: string; err?: string; modele?: string; tous?: string }>")
-    expect(PAGE).toContain("const shownDesigns = isArchitect && sp.tous !== '1' ? firstModels(designs, (await publicModelSettings()).architect_designs_count) : designs")
+    // الصفحة مخبّية (المرحلة 2 من الصفحات المخبّية، 04/12/2026): الباقي يتحضّر معاها، و«?tous=1» يحلّو في المتصفّح
+    expect(PAGE).toContain("const shownDesigns = isArchitect ? firstModels(designs, (await publicModelSettings()).architect_designs_count) : designs")
+    expect(PAGE).toContain('const moreDesigns = designs.slice(shownDesigns.length)')
     expect(PAGE).toContain('{shownDesigns.map((m) => (')
     expect(PAGE).not.toContain('{designs.map((m) => (')
-    expect(PAGE).toContain('{shownDesigns.length < designs.length && (')
+    expect(PAGE).toContain('<WhenParam name="tous" value="1">')
+    expect(PAGE).toContain('<WhenParam name="tous" value="1" otherwise={seeAllDesigns}>')
     expect(PAGE).toContain('href={`${here}?tous=1#architect-designs`}')
     // «عن هذا التصميم» (?modele=) يلقى حتّى التصميم اللي ما بانش في القائمة المقصوصة
-    expect(PAGE).toContain('const about = designs.find((m) => m.slug === sp.modele) ?? null')
+    expect(PAGE).toContain("const designTitles = designs.map((m) => ({ slug: m.slug, title: locale === 'fr' ? m.title_fr : m.title_ar }))")
+    expect(PAGE).toContain('<ConsultAbout designs={designTitles} label={t.archi.consultAbout} />')
+    expect(read('components/UrlFlash.tsx')).toContain("const slug = useSearchParams().get('modele')")
     const q = read('lib/model-queries.ts')
     expect(q).toContain('export const ARCHITECT_DESIGNS_MAX = 100')
     expect(q).toContain('architect_designs_count: Number(data.architect_designs_count ?? 0)')

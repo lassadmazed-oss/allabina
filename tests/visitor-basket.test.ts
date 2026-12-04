@@ -102,9 +102,14 @@ describe('ما اختاره زائراً يدخل لوحته حين يعمل ح�
 describe('الواجهة', () => {
   it('صفحة القطعة والقائمة: زرّ واحد للحريف والزائر، وكلمة لغيرهما', () => {
     const article = read('app/[locale]/choix/[ref]/page.tsx')
-    expect(article.includes('<form action={pickArticleAction}')).toBe(true)
-    expect(article.includes('isCitizen || !session ?')).toBe(true)
-    expect(article.includes('t.basket.staffNote')).toBe(true)
+    // الصفحة مخبّية (04/12/2026): الزرّ يتعرف في المتصفّح (components/PublicPicks.tsx)
+    expect(article.includes('<ArticlePick')).toBe(true)
+    expect(article.includes('staffNote: t.basket.staffNote')).toBe(true)
+    const picks = read('components/PublicPicks.tsx')
+    expect(picks.includes('<form action={pickArticleAction} className="grid gap-1.5">')).toBe(true)
+    // الحساب اللي موش حريف: كلمة، والباقي (الحريف والزائر) يختار
+    expect(picks.includes('if (user && !user.citizen) {')).toBe(true)
+    expect(picks.includes('{labels.staffNote}')).toBe(true)
     // لم يعد الزائر يُرسَل إلى التسجيل ليختار
     expect(article.includes('c.loginToChoose')).toBe(false)
     const list = read('app/[locale]/choix/page.tsx')

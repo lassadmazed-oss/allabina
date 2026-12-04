@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { COMPANY, capitalLabel, companyPhoneHref, companyPhoneLabel, sellerOf } from '@/lib/company'
 import { ar } from '@/lib/i18n/ar'
@@ -12,6 +12,12 @@ import { PUBLIC_SECTIONS, isPublicPath } from '@/lib/public-paths'
  */
 
 const read = (file: string) => readFileSync(file, 'utf8')
+/** الصفحة ومعاها الملفّ المشترك اللي ترسمو (./models-list، ./partenaires-view…: الصفحة المخبّية وتوأمها، 04/12/2026) */
+const withShared = (file: string): string => {
+  const source = readFileSync(file, 'utf8')
+  const shared = [...source.matchAll(/from '((?:\.\.?\/)+[\w-]+-(?:view|list))'/g)].map((m) => readFileSync(join(dirname(file), `${m[1]}.tsx`), 'utf8'))
+  return [source, ...shared].join('\n')
+}
 const strip = (s: string) => s.replace(/[⁦-⁩]/g, '')
 function files(dir: string, ext: RegExp): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -88,7 +94,7 @@ describe('أسفل الصفحات العمومية', () => {
   it('كلّ صفحة تحمل رأس الموقع تحمل أسفله — ولا صفحة غيرها', () => {
     const withHeader = files('app/[locale]', /page\.tsx$/)
       .map((p) => p.replace(/\\/g, '/'))
-      .filter((p) => read(p).includes('<PublicHeader '))
+      .filter((p) => withShared(p).includes('<PublicHeader '))
       .map((p) => p.replace('app/[locale]/', '').split('/')[0].replace('page.tsx', ''))
     expect([...new Set(withHeader)].sort()).toEqual([...PUBLIC_SECTIONS].sort())
     for (const path of ['/ar', '/fr', '/ar/contact', '/ar/confidentialite', '/ar/modeles/maison-70', '/fr/projet/abc']) expect(isPublicPath(path), path).toBe(true)

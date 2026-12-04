@@ -50,13 +50,13 @@ describe('لا وعد تجاري من عندنا: ما زيد يبدأ مطفأ�
 
   it('التخفيض السنوي صفر إلى أن يُكتب، ولا يُعلَن إلّا موجباً', () => {
     expect(SQL).toMatch(/annual_discount_rate numeric\(5, 2\) not null default 0/)
-    for (const file of ['app/[locale]/packs/page.tsx', 'app/[locale]/fournisseur/(portal)/abonnement/page.tsx', 'components/PartnerPackCard.tsx']) {
+    for (const file of ['app/[locale]/packs/packs-view.tsx', 'app/[locale]/fournisseur/(portal)/abonnement/page.tsx', 'components/PartnerPackCard.tsx']) {
       expect(read(file), file).toContain('settings.annual_discount_rate > 0 && (')
     }
   })
 
   it('ولا رقم مكتوب في الصفحات: الأثمان والنسب من الإدارة', () => {
-    for (const file of ['app/[locale]/packs/page.tsx', 'components/PackBenefits.tsx', 'components/RenewalNotice.tsx', 'components/PartnerSteps.tsx']) {
+    for (const file of ['app/[locale]/packs/packs-view.tsx', 'components/PackBenefits.tsx', 'components/RenewalNotice.tsx', 'components/PartnerSteps.tsx']) {
       expect(read(file), file).not.toMatch(/\b(59|119|199)\b/)
       expect(read(file), file).not.toMatch(/\d+\s*%/)
     }
@@ -115,7 +115,7 @@ describe('الباك يحكي بلغة كلّ مهنة', () => {
     expect(ar.partners.bBankLeads).toContain('التمويل')
     expect(ar.partners.bArchLeads).toContain('الاستشارة')
     // نفس المكوّن في الصفحة العمومية وفي فضاء الشريك
-    for (const file of ['app/[locale]/packs/page.tsx', 'app/[locale]/fournisseur/(portal)/abonnement/page.tsx']) expect(read(file), file).toContain('<PackBenefits pack={pack} audience={audience}')
+    for (const file of ['app/[locale]/packs/packs-view.tsx', 'app/[locale]/fournisseur/(portal)/abonnement/page.tsx']) expect(read(file), file).toContain('<PackBenefits pack={pack} audience={audience}')
   })
 
   it('باكٌ قد يُخصَّص لمهن: لا يُعرض ولا يُطلب ولا يُشترك فيه لغيرها', () => {
@@ -139,7 +139,7 @@ describe('الباك يحكي بلغة كلّ مهنة', () => {
     const sql = read('supabase/migrations/20261230090000_sans_metiers.sql')
     expect(sql).toContain('update packs set trades = null where trades is not null;')
     expect(sql).toContain('add constraint packs_trades_check check (trades is null);')
-    for (const page of ['app/[locale]/packs/page.tsx', 'app/[locale]/fournisseur/(portal)/abonnement/page.tsx']) expect(read(page), page).not.toContain('p.onlyFor')
+    for (const page of ['app/[locale]/packs/packs-view.tsx', 'app/[locale]/fournisseur/(portal)/abonnement/page.tsx']) expect(read(page), page).not.toContain('p.onlyFor')
   })
 })
 

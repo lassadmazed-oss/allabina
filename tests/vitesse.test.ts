@@ -167,7 +167,7 @@ describe('حافظة الواجهة العمومية', () => {
     expect(HOME).toContain("publicModels(), publicStories(STORIES_MAX), publicDirectory('architecte', undefined, undefined), publicMethods(), publicBanners()")
     expect(HOME).not.toMatch(/\b(getPublishedModels|getDirectory|getBanners|getConstructionMethods)\(/)
     expect(read('app/[locale]/choix/page.tsx')).toContain('publicChoiceCategories(), publicCatalogue(undefined, undefined), publicGovernorates()')
-    expect(read('app/[locale]/partenaires/page.tsx')).toContain('publicDirectory(undefined, undefined, undefined)')
+    expect(read('app/[locale]/partenaires/partenaires-view.tsx')).toContain('publicDirectory(undefined, undefined, undefined)')
     expect(read('components/AdShowcase.tsx')).toContain('publicAds(), publicShowcaseProducts()')
     expect(read('components/BannerStrip.tsx')).toContain('publicAds(), publicBanners()')
   })

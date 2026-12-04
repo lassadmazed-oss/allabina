@@ -100,7 +100,7 @@ describe('الباك بالشهر ولّا بالعام', () => {
     const page = read('app/[locale]/fournisseur/(portal)/abonnement/page.tsx')
     expect(page).toContain('type="radio" name="period" value={period}')
     expect(page).toContain('<PackPrice pack={pack} annualRate={settings.annual_discount_rate}')
-    expect(read('app/[locale]/packs/page.tsx')).toContain('<PackPrice pack={pack} annualRate={settings.annual_discount_rate} locale={locale} t={t} large />')
+    expect(read('app/[locale]/packs/packs-view.tsx')).toContain('<PackPrice pack={pack} annualRate={settings.annual_discount_rate} locale={locale} t={t} large />')
   })
 })
 

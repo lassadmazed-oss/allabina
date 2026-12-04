@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { AUTH_PATHS, BARE_PATHS, FLASH_PARAMS, GAPS, backTarget, isBarePath, localeOf, parentOf, pathOf, screenOf, withLocale } from '@/lib/back'
 import { ar } from '@/lib/i18n/ar'
@@ -14,6 +14,12 @@ import { fr } from '@/lib/i18n/fr'
  */
 
 const read = (file: string) => readFileSync(file, 'utf8')
+/** الصفحة ومعاها الملفّ المشترك اللي ترسمو (./models-list، ./partenaires-view…: الصفحة المخبّية وتوأمها، 04/12/2026) */
+const withShared = (file: string): string => {
+  const source = readFileSync(file, 'utf8')
+  const shared = [...source.matchAll(/from '((?:\.\.?\/)+[\w-]+-(?:view|list))'/g)].map((m) => readFileSync(join(dirname(file), `${m[1]}.tsx`), 'utf8'))
+  return [source, ...shared].join('\n')
+}
 
 function pageFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -251,10 +257,8 @@ describe('الفلاش في كلّ صفحة', () => {
       // العناوين المكسورة: الصفحة ترمي notFound() برك، و«ما لقيناهاش» فيها فلاشها (الاختبار اللي بعدو)
       if (page.file.endsWith('/[...introuvable]/page.tsx')) continue
       const inSpace = page.file.includes('/admin/') || page.file.includes('/(espace)/') || page.file.includes('/(portal)/')
-      // النماذج: الرأس في القائمة المشتركة (./models-list، 04/12/2026)
-      const source = read(page.file)
-      const shared = source.includes("from './models-list'") || source.includes("from '../../models-list'") ? read('app/[locale]/modeles/models-list.tsx') : ''
-      if (inSpace || source.includes('PublicHeader') || shared.includes('PublicHeader')) {
+      // الرأس في الملفّ المشترك كي يكون (./models-list، ./partenaires-view…، 04/12/2026)
+      if (inSpace || withShared(page.file).includes('PublicHeader')) {
         expect(isBarePath(`/ar${path}`), page.file).toBe(false)
         continue
       }

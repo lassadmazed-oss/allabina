@@ -1,16 +1,16 @@
 import Link from 'next/link'
+import { Suspense } from 'react'
 import AmountWords from '@/components/AmountWords'
 import { notFound } from 'next/navigation'
 import Icon from '@/components/Icon'
 import ModelCard from '@/components/ModelCard'
 import PartnerLogo from '@/components/PartnerLogo'
 import PublicHeader from '@/components/PublicHeader'
-import { Banner, Field, Flash, Pill, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
-import { pickArticleAction } from '@/lib/actions/basket'
-import { chooseArchitectAction } from '@/lib/actions/board'
+import { ArchitectChoice, CardPick, CitizenNameInput, PickedCard } from '@/components/PublicPicks'
+import { ConsultAbout, UrlFlash, WhenParam } from '@/components/UrlFlash'
+import { Field, Pill, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { sendPartnerLeadAction } from '@/lib/actions/partners'
-import { getSession } from '@/lib/auth'
-import { chosenIds, getMyDraft } from '@/lib/board-queries'
+import { flashTexts } from '@/lib/form'
 import { byFamily } from '@/lib/choice-queries'
 import { articleSlug } from '@/lib/choices'
 import { displayPhone } from '@/lib/citizens'
@@ -18,13 +18,25 @@ import { formatMoney, formatNumber, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { taglineOf } from '@/lib/partner-profile'
 import { LOAN_YEARS, leadKindOf, partnerSlug, refFromSlug } from '@/lib/partners'
-import { readBasket } from '@/lib/visitor-basket'
 import { pageSeo, partnerDescription } from '@/lib/seo'
 import Turnstile from '@/components/Turnstile'
 import { fileImage } from '@/lib/file-image'
 import { publicCatalogue, publicChoiceCategories, publicGovernorates, publicModelSettings, publicModelsOf, publicPartner, publicPartnerMeta } from '@/lib/public-cache'
 import { articleIn, frenchMeta, hasArabic, partnerIn, partnerReadyInFrench, tagsIn } from '@/lib/french-text'
 import { firstModels } from '@/lib/model-queries'
+
+/**
+ * صفحة عمومية مخبّية (04/12/2026، «سرعة الصفحات العمومية»، المرحلة 2): ما تقراش الجلسة ولا الطلب، فتتحضّر مرّة
+ * وتتبعث جاهزة؛ تتجدّد كي الإدارة تبدّل (revalidatePublic) وإلّا كلّ خمس دقايق. الحساب واللي اختارو (القطع،
+ * المعماري) يجيو في المتصفّح (components/PublicPicks.tsx)، و`?ok=` و`?modele=` و`?tous=` يتقراو فيه
+ * (components/UrlFlash.tsx).
+ */
+export const revalidate = 300
+
+/** ولا شريك يتحضّر في البناء: كلّ واحد يتحضّر أوّل ما يتطلب، ويقعد */
+export function generateStaticParams(): { ref: string }[] {
+  return []
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; ref: string }> }) {
   const { locale: rawLocale, ref } = await params
@@ -61,23 +73,16 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * من اللَّبنة» (الاتّصال يتعدّى من اللَّبنة)، أعمالها، «عن الشركة»، وفي الجنب «الإحداثيات» بفروعها
  * وأوقاتها وخريطتها. والاختيار من كاتالوجها للزائر كذلك (باني الزائر).
  */
-export default async function PartnerPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ locale: string; ref: string }>
-  searchParams: Promise<{ ok?: string; err?: string; modele?: string; tous?: string }>
-}) {
+export default async function PartnerPage({ params }: { params: Promise<{ locale: string; ref: string }> }) {
   const { locale: rawLocale, ref: slug } = await params
   const locale = toLocale(rawLocale)
-  const sp = await searchParams
   const t = getDict(locale)
   const p = t.partners
   const f = t.fiche
   const ref = refFromSlug(slug)
   if (!ref) notFound()
 
-  const [session, raw, governorates, categories] = await Promise.all([getSession(), publicPartner(ref), publicGovernorates(), publicChoiceCategories()])
+  const [raw, governorates, categories] = await Promise.all([publicPartner(ref), publicGovernorates(), publicChoiceCategories()])
   if (!raw) notFound()
   // الصفحة الفرنسية والنصّ مازال بالعربي: قارئ الشاشة يقراه بالعربي
   const textLang = (text: string | null) => (locale === 'fr' && hasArabic(text) ? 'ar' : undefined)
@@ -88,16 +93,11 @@ export default async function PartnerPage({
     locale === 'fr'
       ? { ...localized, tags: tagsIn(locale, localized.tags), media: localized.media.map((m) => ({ ...m, caption: frenchOnly(m.caption) })) }
       : localized
-  const isCitizen = !!session?.citizenId
-  // الاختيار من الكاتالوج: الحريف في لوحته، والزائر في بانيه (23/11/2026). غيرهما لا يختار
-  const canPick = isCitizen || !session
   const kind = leadKindOf(partner.trade)
   const isArchitect = partner.trade === 'architecte'
-  const [catalogue, designs, mine, draft, meta] = await Promise.all([
+  const [catalogue, designs, meta] = await Promise.all([
     publicCatalogue(undefined, partner.supplier_id),
     isArchitect ? publicModelsOf(partner.supplier_id) : Promise.resolve([]),
-    isCitizen ? chosenIds(session.citizenId as string) : session ? Promise.resolve(new Set<string>()) : readBasket().then((ids) => new Set(ids)),
-    isCitizen && isArchitect ? getMyDraft(session.citizenId as string) : Promise.resolve(null),
     publicPartnerMeta([partner.supplier_id]),
   ])
   const articles = catalogue.slice(0, partner.max_articles).map((a) => articleIn(locale, a))
@@ -108,13 +108,19 @@ export default async function PartnerPage({
   }
   const zone = zoneOf(partner.governorate_code)
   const here = `/${locale}/partenaires/${partnerSlug(partner.ref)}`
-  const about = designs.find((m) => m.slug === sp.modele) ?? null
-  // «تصاميمه»: العدد من الإدارة (04/12/2026، 0 = الكلّ)؛ «شوف الكلّ» (?tous=1) يحلّهم الكلّ
-  const shownDesigns = isArchitect && sp.tous !== '1' ? firstModels(designs, (await publicModelSettings()).architect_designs_count) : designs
-  const chosen = draft?.architect_id === partner.supplier_id
+  // «تصاميمه»: العدد من الإدارة (04/12/2026، 0 = الكلّ)؛ «شوف الكلّ» (?tous=1) يحلّ الباقي في المتصفّح
+  const shownDesigns = isArchitect ? firstModels(designs, (await publicModelSettings()).architect_designs_count) : designs
+  const moreDesigns = designs.slice(shownDesigns.length)
+  // «استشر المعماري» على تصميم (?modele=): يلقى حتّى التصميم اللي ما بانش في القائمة المقصوصة
+  const designTitles = designs.map((m) => ({ slug: m.slug, title: locale === 'fr' ? m.title_fr : m.title_ar }))
+  const seeAllDesigns =
+    moreDesigns.length > 0 ? (
+      <Link id="architect-designs-all" href={`${here}?tous=1#architect-designs`} className={`${btnGhost} mt-4`}>
+        {t.fiche.seeAll} · <span className="num">{formatNumber(designs.length)}</span>
+      </Link>
+    ) : null
   const back = isArchitect ? `/${locale}/architectes` : kind === 'financing' ? `/${locale}/financement` : `/${locale}/partenaires`
   const backLabel = isArchitect ? t.archi.all : kind === 'financing' ? t.bank.title : p.title
-  const myProject = `/${locale}/${isCitizen ? 'citoyen/projet' : 'projet'}`
   const tagline = taglineOf(partner)
   // البانيير في بطاقة الرأس: أوّل صورة من أعماله (غلاف «افتح شركتك»)، وإلّا صورة أوّل قطعة في كاتالوجه، وشعاره فوقه في الركن؛ بلا صورة، الشعار وحده
   const cover = partner.media[0]?.id ?? articles.find((a) => a.cover)?.cover ?? null
@@ -150,7 +156,7 @@ export default async function PartnerPage({
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <PublicHeader locale={locale} t={t} session={session} path={`/partenaires/${partnerSlug(partner.ref)}`} />
+      <PublicHeader locale={locale} t={t} path={`/partenaires/${partnerSlug(partner.ref)}`} />
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
         <Link href={back} className="tap inline-block text-sm font-semibold text-brand underline-offset-4 hover:underline">
@@ -326,11 +332,23 @@ export default async function PartnerPage({
                       {shownDesigns.map((m) => (
                         <ModelCard key={m.id} model={m} locale={locale} t={t} />
                       ))}
+                      {moreDesigns.length > 0 && (
+                        <Suspense fallback={null}>
+                          <WhenParam name="tous" value="1">
+                            {moreDesigns.map((m) => (
+                              <ModelCard key={m.id} model={m} locale={locale} t={t} />
+                            ))}
+                          </WhenParam>
+                        </Suspense>
+                      )}
                     </div>
-                    {shownDesigns.length < designs.length && (
-                      <Link id="architect-designs-all" href={`${here}?tous=1#architect-designs`} className={`${btnGhost} mt-4`}>
-                        {t.fiche.seeAll} · <span className="num">{formatNumber(designs.length)}</span>
-                      </Link>
+                    {/* «شوف الكلّ» يتحضّر مع الصفحة، ويتخبّى في المتصفّح كي يكون ?tous=1 */}
+                    {seeAllDesigns && (
+                      <Suspense fallback={seeAllDesigns}>
+                        <WhenParam name="tous" value="1" otherwise={seeAllDesigns}>
+                          {null}
+                        </WhenParam>
+                      </Suspense>
                     )}
                   </>
                 )}
@@ -351,7 +369,7 @@ export default async function PartnerPage({
                     <h3 className="text-sm font-bold text-ink">{family || (byFamily(articles).length > 1 ? t.choices.others : '')}</h3>
                     <ul className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
                       {list.map((a) => (
-                        <li key={a.article_id} className={`flex flex-col overflow-hidden rounded-xl border bg-surface ${mine.has(a.article_id) ? 'border-gold' : 'border-line'}`}>
+                        <PickedCard key={a.article_id} articleId={a.article_id} className="flex flex-col overflow-hidden rounded-xl border bg-surface">
                           <Link href={`/${locale}/choix/${articleSlug(a.ref)}`} className="block">
                             <span className="block aspect-square bg-surface-2">
                               {a.cover && (
@@ -367,22 +385,10 @@ export default async function PartnerPage({
                             </span>
                           </Link>
                           <div className="mt-auto px-2 pb-2">
-                            {mine.has(a.article_id) ? (
-                              <Link href={myProject} className={`${btnGhost} ${btnSmall} w-full`}>
-                                {t.choices.inProject}
-                              </Link>
-                            ) : canPick ? (
-                              <form action={pickArticleAction}>
-                                <input type="hidden" name="locale" value={locale} />
-                                <input type="hidden" name="article_id" value={a.article_id} />
-                                <input type="hidden" name="back" value={here} />
-                                <button type="submit" className={`${btnPrimary} ${btnSmall} w-full`}>
-                                  {t.choices.addToProject}
-                                </button>
-                              </form>
-                            ) : null}
+                            {/* الاختيار من الكاتالوج: الحريف في لوحته، والزائر في بانيه (23/11/2026). غيرهما لا يختار — يتعرف في المتصفّح */}
+                            <CardPick locale={locale} articleId={a.article_id} back={here} labels={{ add: t.choices.addToProject, inProject: t.choices.inProject }} />
                           </div>
-                        </li>
+                        </PickedCard>
                       ))}
                     </ul>
                   </div>
@@ -406,42 +412,30 @@ export default async function PartnerPage({
               {/* المزوّد: «اطلب ديفي من اللَّبنة» (المرحلة 5، 21/11/2026) — الاتّصال يتعدّى من اللَّبنة */}
               <h2 className="display text-lg font-bold text-brand">{ctaTitle}</h2>
               <p className="mt-1 mb-4 text-xs leading-6 text-muted">{kind === 'consultation' ? t.archi.consultLede : kind === 'financing' ? t.bank.requestLede : t.cat.quoteLede}</p>
-              <Flash ok={sp.ok} err={sp.err} t={t} />
+              <Suspense fallback={null}>
+                <UrlFlash
+                  texts={flashTexts(
+                    t,
+                    ['choice_saved', 'architect_chosen', 'lead_sent', 'consult_sent', 'financing_sent'],
+                    ['choice_client_only', 'not_found', 'article_gone', 'basket_full', 'architect_gone', 'citizen_name', 'phone_invalid', 'loan_amount', 'loan_duration', 'human_check', 'form_busy', 'form_too_many', 'generic'],
+                  )}
+                />
+              </Suspense>
 
               {isArchitect && (
                 <div className="mb-4 border-b border-line pb-4">
-                  {chosen ? (
-                    <Banner tone="ok">{t.archi.chosen}</Banner>
-                  ) : isCitizen ? (
-                    <form action={chooseArchitectAction}>
-                      <input type="hidden" name="locale" value={locale} />
-                      <input type="hidden" name="architect_id" value={partner.supplier_id} />
-                      <input type="hidden" name="back" value={here} />
-                      <button type="submit" className={`${btnGold} min-h-12 w-full text-base`}>
-                        {t.archi.choose}
-                      </button>
-                    </form>
-                  ) : (
-                    !session && (
-                      <p className="text-sm leading-6 text-ink-soft">
-                        {t.archi.loginToChoose}{' '}
-                        <Link href={`/${locale}/citoyen/inscription?next=${encodeURIComponent(here)}`} className="font-semibold text-brand underline underline-offset-4">
-                          {t.auth.citizenSignup}
-                        </Link>{' '}
-                        ·{' '}
-                        <Link href={`/${locale}/connexion?next=${encodeURIComponent(here)}`} className="font-semibold text-brand underline underline-offset-4">
-                          {t.common.login}
-                        </Link>
-                      </p>
-                    )
-                  )}
+                  <ArchitectChoice
+                    locale={locale}
+                    architectId={partner.supplier_id}
+                    back={here}
+                    labels={{ chosen: t.archi.chosen, choose: t.archi.choose, loginToChoose: t.archi.loginToChoose, signup: t.auth.citizenSignup, login: t.common.login }}
+                  />
                 </div>
               )}
 
               <form action={sendPartnerLeadAction} className="grid gap-3">
                 <input type="hidden" name="locale" value={locale} />
                 <input type="hidden" name="partner" value={partnerSlug(partner.ref)} />
-                {about && <input type="hidden" name="model" value={about.slug} />}
                 {/* خانة لا يراها الإنسان: من ملأها روبوت */}
                 <div aria-hidden="true" className="hidden">
                   <label>
@@ -449,13 +443,13 @@ export default async function PartnerPage({
                     <input name="company_url" tabIndex={-1} autoComplete="off" />
                   </label>
                 </div>
-                {about && (
-                  <p className="rounded-lg bg-gold-soft px-3 py-2 text-sm text-brand-deep">
-                    {t.archi.consultAbout}: <strong>{locale === 'fr' ? about.title_fr : about.title_ar}</strong>
-                  </p>
+                {isArchitect && designs.length > 0 && (
+                  <Suspense fallback={null}>
+                    <ConsultAbout designs={designTitles} label={t.archi.consultAbout} />
+                  </Suspense>
                 )}
                 <Field label={t.citizens.fullName}>
-                  <input id="lead-name" name="full_name" required minLength={2} maxLength={120} autoComplete="name" defaultValue={session?.citizenId ? session.fullName : ''} className="ui-input" />
+                  <CitizenNameInput id="lead-name" name="full_name" required minLength={2} maxLength={120} autoComplete="name" className="ui-input" />
                 </Field>
                 <Field label={t.citizens.phone} hint={t.citizens.phoneHint}>
                   <input id="lead-phone" name="phone" type="tel" dir="ltr" required inputMode="numeric" autoComplete="tel" className="ui-input" />

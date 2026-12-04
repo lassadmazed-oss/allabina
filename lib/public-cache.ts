@@ -2,12 +2,12 @@ import 'server-only'
 import { cache } from 'react'
 import { unstable_cache } from 'next/cache'
 import { PUBLIC_TAG } from '@/lib/revalidate'
-import { getShownAds, getShowcaseProducts } from '@/lib/ad-queries'
+import { getAdSpaces, getShownAds, getShowcaseProducts } from '@/lib/ad-queries'
 import type { PartnerMeta } from '@/lib/catalogue'
 import { getCatalogue, getCatalogueArticle, getChoiceCategories, getPartnerMeta } from '@/lib/choice-queries'
 import { getConstructionMethods, getMethodDetail } from '@/lib/construction-queries'
 import { getDesignCounts, getModelSettings, getPublishedModel, getPublishedModels, getPublishedModelsOf } from '@/lib/model-queries'
-import { getBanners, getDirectory, getVisibleByIds, getVisiblePartner } from '@/lib/partner-queries'
+import { getBanners, getDirectory, getLaunchOffer, getPackSettings, getPacks, getVisibleByIds, getVisiblePartner } from '@/lib/partner-queries'
 import { getLots } from '@/lib/estimates'
 import { getGovernorates } from '@/lib/queries'
 import { getPublishedStories, getPublishedStory, getStoriesByMethod, getStoryMedia } from '@/lib/site-queries'
@@ -78,3 +78,12 @@ const visibleRows = kept('visible-by-ids', async (ids: string[]) => [...(await g
 export async function publicVisibleByIds(ids: readonly string[]): Promise<Awaited<ReturnType<typeof getVisibleByIds>>> {
   return new Map(await visibleRows([...ids].sort()))
 }
+// عرض الإطلاق في صفحة pro (الصفحات المخبّية، المرحلة 2، 04/12/2026): الإدارة تبدّلو ← revalidatePublic
+export const publicLaunchOffer = kept('launch-offer', () => getLaunchOffer())
+
+/** المساحات الإعلانية وأثمانها (/publicite، المرحلة 2 من الصفحات المخبّية، 04/12/2026) */
+export const publicAdSpaces = kept('ad-spaces', () => getAdSpaces())
+
+/** الباكات وإعداداتها (/packs، المرحلة 2 من الصفحات المخبّية، 04/12/2026) */
+export const publicPacks = kept('packs', () => getPacks())
+export const publicPackSettings = kept('pack-settings', () => getPackSettings())

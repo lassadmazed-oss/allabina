@@ -1,16 +1,25 @@
 import Link from 'next/link'
+import { Suspense } from 'react'
 import AmountWords from '@/components/AmountWords'
 import AdPlacement from '@/components/AdPlacement'
 import AdShowcase from '@/components/AdShowcase'
 import PublicHeader from '@/components/PublicHeader'
-import { Field, Flash, btnGhost, btnPrimary } from '@/components/ui'
+import { UrlFlash, WhenParam } from '@/components/UrlFlash'
+import { Field, btnGhost, btnPrimary } from '@/components/ui'
 import { submitAdRequestAction } from '@/lib/actions/ads'
-import { getAdSpaces } from '@/lib/ad-queries'
-import { getSession } from '@/lib/auth'
+import { flashTexts } from '@/lib/form'
 import { formatMoney } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import Turnstile from '@/components/Turnstile'
 import { pageSeo } from '@/lib/seo'
+import { publicAdSpaces } from '@/lib/public-cache'
+
+/**
+ * صفحة عمومية مخبّية (04/12/2026، «سرعة الصفحات العمومية»، المرحلة 2): ما تقراش الجلسة ولا الطلب، فتتحضّر مرّة
+ * وتتبعث جاهزة؛ تتجدّد كي الإدارة تبدّل (revalidatePublic) وإلّا كلّ خمس دقايق. الحساب يجي في المتصفّح، و`?envoye=1`
+ * و`?err=` يتقراو فيه (components/UrlFlash.tsx).
+ */
+export const revalidate = 300
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
@@ -26,17 +35,75 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * العرض (21/11/2026، «بريزونتاسيون مزيانة، مفهومة لينا وللشركاء»): كلّ مساحة ببطاقتها — اسمها،
  * وصفها، ثمنها، وبجانبها مصغَّر الصفحة والمكان معلَّم بالذهبي (components/AdPlacement.tsx).
  */
-export default async function AdvertisePage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ ok?: string; err?: string; envoye?: string }> }) {
+export default async function AdvertisePage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
-  const sp = await searchParams
   const t = getDict(locale)
   const a = t.ads
-  const [session, spaces] = await Promise.all([getSession(), getAdSpaces()])
-  const sent = sp.envoye === '1'
+  const spaces = await publicAdSpaces()
+
+  const sentBox = (
+    <section id="recu" className="scroll-mt-4 rounded-2xl border border-ok bg-ok-soft p-5">
+      <h2 className="display text-lg font-bold text-ok">{a.sentTitle}</h2>
+      <p className="mt-1 text-sm leading-7 text-ink">{a.sentBody}</p>
+      <div className="mt-4">
+        <Link href={`/${locale}`} className={btnGhost}>
+          {t.brand}
+        </Link>
+      </div>
+    </section>
+  )
+  const form = (
+    <section id="demande" className="scroll-mt-4 rounded-2xl border border-line bg-surface p-5">
+      <h2 className="display mb-3 text-lg font-bold text-brand">{a.formTitle}</h2>
+      <Suspense fallback={null}>
+        <UrlFlash texts={flashTexts(t, [], ['citizen_name', 'phone_invalid', 'human_check', 'form_busy', 'form_too_many', 'generic'])} />
+      </Suspense>
+      <form action={submitAdRequestAction} className="grid gap-4">
+        <input type="hidden" name="locale" value={locale} />
+        {/* خانة لا يراها الإنسان: من يملؤها روبوت */}
+        <div aria-hidden="true" className="absolute -start-[9999px] size-px overflow-hidden">
+          <label>
+            Site
+            <input name="company_url" tabIndex={-1} autoComplete="off" />
+          </label>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={a.fullName}>
+            <input id="ad-name" name="full_name" required minLength={2} maxLength={120} autoComplete="name" className="ui-input" />
+          </Field>
+          <Field label={a.phone} hint={t.citizens.phoneHint}>
+            <input id="ad-phone" name="phone" type="tel" dir="ltr" required inputMode="numeric" autoComplete="tel" className="ui-input" />
+          </Field>
+          <Field label={a.company} optional={t.common.optional}>
+            <input id="ad-company" name="company" maxLength={120} autoComplete="organization" className="ui-input" />
+          </Field>
+          <Field label={a.space}>
+            <select id="ad-space" name="space_code" defaultValue="" className="ui-input">
+              <option value="">{a.anySpace}</option>
+              {spaces.map((s) => (
+                <option key={s.code} value={s.code}>
+                  {nameOf(locale, s)}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+        <Field label={a.message} optional={t.common.optional}>
+          <textarea id="ad-message" name="message" maxLength={600} rows={4} className="ui-input" />
+        </Field>
+        <div>
+          <button type="submit" className={btnPrimary}>
+            {a.submit}
+          </button>
+        </div>
+        <Turnstile />
+      </form>
+    </section>
+  )
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <PublicHeader locale={locale} t={t} session={session} path="/publicite" />
+      <PublicHeader locale={locale} t={t} path="/publicite" />
 
       <main>
         <div className="mx-auto max-w-6xl px-4 pt-8 sm:pt-14">
@@ -83,62 +150,12 @@ export default async function AdvertisePage({ params, searchParams }: { params: 
             <p className="mt-2 text-sm leading-8 text-ink-soft">{a.howBody}</p>
           </section>
 
-          {sent ? (
-            <section id="recu" className="scroll-mt-4 rounded-2xl border border-ok bg-ok-soft p-5">
-              <h2 className="display text-lg font-bold text-ok">{a.sentTitle}</h2>
-              <p className="mt-1 text-sm leading-7 text-ink">{a.sentBody}</p>
-              <div className="mt-4">
-                <Link href={`/${locale}`} className={btnGhost}>
-                  {t.brand}
-                </Link>
-              </div>
-            </section>
-          ) : (
-            <section id="demande" className="scroll-mt-4 rounded-2xl border border-line bg-surface p-5">
-              <h2 className="display mb-3 text-lg font-bold text-brand">{a.formTitle}</h2>
-              <Flash ok={sp.ok} err={sp.err} t={t} />
-              <form action={submitAdRequestAction} className="grid gap-4">
-                <input type="hidden" name="locale" value={locale} />
-                {/* خانة لا يراها الإنسان: من يملؤها روبوت */}
-                <div aria-hidden="true" className="absolute -start-[9999px] size-px overflow-hidden">
-                  <label>
-                    Site
-                    <input name="company_url" tabIndex={-1} autoComplete="off" />
-                  </label>
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label={a.fullName}>
-                    <input id="ad-name" name="full_name" required minLength={2} maxLength={120} autoComplete="name" className="ui-input" />
-                  </Field>
-                  <Field label={a.phone} hint={t.citizens.phoneHint}>
-                    <input id="ad-phone" name="phone" type="tel" dir="ltr" required inputMode="numeric" autoComplete="tel" className="ui-input" />
-                  </Field>
-                  <Field label={a.company} optional={t.common.optional}>
-                    <input id="ad-company" name="company" maxLength={120} autoComplete="organization" className="ui-input" />
-                  </Field>
-                  <Field label={a.space}>
-                    <select id="ad-space" name="space_code" defaultValue="" className="ui-input">
-                      <option value="">{a.anySpace}</option>
-                      {spaces.map((s) => (
-                        <option key={s.code} value={s.code}>
-                          {nameOf(locale, s)}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                </div>
-                <Field label={a.message} optional={t.common.optional}>
-                  <textarea id="ad-message" name="message" maxLength={600} rows={4} className="ui-input" />
-                </Field>
-                <div>
-                  <button type="submit" className={btnPrimary}>
-                    {a.submit}
-                  </button>
-                </div>
-                <Turnstile />
-              </form>
-            </section>
-          )}
+          {/* «تمّ» (`?envoye=1`، بعد الإرسال) يتقرا في المتصفّح: الفورم يتحضّر مع الصفحة */}
+          <Suspense fallback={form}>
+            <WhenParam name="envoye" value="1" otherwise={form}>
+              {sentBox}
+            </WhenParam>
+          </Suspense>
         </div>
       </main>
     </div>

@@ -2,11 +2,17 @@ import Link from 'next/link'
 import Icon from '@/components/Icon'
 import PublicHeader from '@/components/PublicHeader'
 import { btnGhost, btnGold } from '@/components/ui'
-import { getSession } from '@/lib/auth'
+import { CitizenLink } from '@/components/HeaderAccount'
 import { COMPANY, capitalLabel, companyPhoneHref, companyPhoneLabel } from '@/lib/company'
 import { ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { pageSeo } from '@/lib/seo'
+
+/**
+ * صفحة عمومية مخبّية (04/12/2026، «سرعة الصفحات العمومية»، المرحلة 2): ما تقراش الجلسة ولا الطلب، فتتحضّر مرّة
+ * وتتبعث جاهزة؛ تتجدّد كي الإدارة تبدّل (revalidatePublic) وإلّا كلّ خمس دقايق. الحساب يجي في المتصفّح.
+ */
+export const revalidate = 300
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
@@ -22,8 +28,6 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
   const l = t.legal
-  const session = await getSession()
-  const deposit = session?.citizenId ? `/${locale}/citoyen/demandes/nouvelle` : `/${locale}/citoyen/inscription`
 
   const facts: [string, React.ReactNode][] = [
     [l.legalName, `${COMPANY.legalName.ar} — ${COMPANY.legalName.fr}`],
@@ -36,7 +40,7 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <PublicHeader locale={locale} t={t} session={session} path="/contact" />
+      <PublicHeader locale={locale} t={t} path="/contact" />
 
       <main className="mx-auto max-w-4xl px-4 py-6 sm:py-10">
         <h1 className="display text-2xl font-extrabold text-brand sm:text-3xl">{l.contactTitle}</h1>
@@ -85,9 +89,10 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
             <Link href={`/${locale}/commencer`} className={btnGold}>
               {t.journey.title}
             </Link>
-            <Link href={deposit} className={btnGhost}>
+            {/* الحريف يمشي لمطلب جديد، والزائر يسجّل: يتختار في المتصفّح */}
+            <CitizenLink citizenHref={`/${locale}/citoyen/demandes/nouvelle`} visitorHref={`/${locale}/citoyen/inscription`} className={btnGhost}>
               {t.site.heroSecond}
-            </Link>
+            </CitizenLink>
           </div>
         </section>
 

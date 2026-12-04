@@ -1,15 +1,14 @@
 import Link from 'next/link'
+import { Suspense } from 'react'
 import AmountWords from '@/components/AmountWords'
 import { notFound } from 'next/navigation'
 import Icon from '@/components/Icon'
 import PartnerLogo from '@/components/PartnerLogo'
 import PublicHeader from '@/components/PublicHeader'
-import { Flash, Pill, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
-import { pickArticleAction } from '@/lib/actions/basket'
-import { getSmsSettings } from '@/lib/phone-codes'
-import { readBasket } from '@/lib/visitor-basket'
-import { getSession } from '@/lib/auth'
-import { chosenIds } from '@/lib/board-queries'
+import { ArticlePick } from '@/components/PublicPicks'
+import { UrlFlash } from '@/components/UrlFlash'
+import { Pill, btnGhost, btnGold, btnSmall } from '@/components/ui'
+import { flashTexts } from '@/lib/form'
 import { articleSlug, refFromArticleSlug } from '@/lib/choices'
 import { formatMoney, formatNumber } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -17,7 +16,20 @@ import { partnerSlug } from '@/lib/partners'
 import { articleDescription, pageSeo } from '@/lib/seo'
 import { fileImage } from '@/lib/file-image'
 import { articleIn, articleReadyInFrench, frenchMeta, hasArabic } from '@/lib/french-text'
+import { getSmsSettings } from '@/lib/phone-codes'
 import { publicAllChoiceCategories, publicArticle, publicCatalogue, publicGovernorates, publicPartnerMeta } from '@/lib/public-cache'
+
+/**
+ * صفحة عمومية مخبّية (04/12/2026، «سرعة الصفحات العمومية»، المرحلة 2): ما تقراش الجلسة ولا الطلب، فتتحضّر مرّة
+ * وتتبعث جاهزة؛ تتجدّد كي الإدارة تبدّل (revalidatePublic) وإلّا كلّ خمس دقايق. الحساب واللي اختارو يجيو في
+ * المتصفّح (components/PublicPicks.tsx)، وسطر «تمّ» من العنوان (components/UrlFlash.tsx).
+ */
+export const revalidate = 300
+
+/** ولا قطعة تتحضّر في البناء: كلّ وحدة تتحضّر أوّل ما تتطلب، وتقعد */
+export function generateStaticParams(): { ref: string }[] {
+  return []
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; ref: string }> }) {
   const { locale: rawLocale, ref } = await params
@@ -47,32 +59,21 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * بلا جافاسكريبت)، «مقترح من» الشركة ببطاقتها، القطعة اللي قبلها واللي بعدها عند نفس الشركة، وزرّان:
  * «زيد لمشروعي» و«اطلب ديفي من اللَّبنة». لا تليفون الشريك هنا: الاتّصال يتعدّى ديما من اللَّبنة.
  */
-export default async function ArticlePage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ locale: string; ref: string }>
-  searchParams: Promise<{ ok?: string; err?: string }>
-}) {
+export default async function ArticlePage({ params }: { params: Promise<{ locale: string; ref: string }> }) {
   const { locale: rawLocale, ref: slug } = await params
   const locale = toLocale(rawLocale)
-  const sp = await searchParams
   const t = getDict(locale)
   const c = t.choices
   const k = t.cat
   const ref = refFromArticleSlug(slug)
   if (!ref) notFound()
 
-  // السرعة (25/11/2026): إعدادات الـSMS مع الباقي، موش بعدهم
-  const [session, raw, categories, sms] = await Promise.all([getSession(), publicArticle(ref), publicAllChoiceCategories(), getSmsSettings()])
+  // السرعة (25/11/2026): إعدادات الـSMS مع الباقي، موش بعدهم — «الاختيار زادة يطلب الاسم والرقم قبل» (23/11/2026): الزائر
+  // يُقال له قبل ما يضغط. الإعدادات موش في الحافظة العمومية (tests/vitesse.test.ts): تتقرا كي تتحضّر الصفحة، كلّ 5 دقايق
+  const [raw, categories, sms] = await Promise.all([publicArticle(ref), publicAllChoiceCategories(), getSmsSettings()])
   if (!raw) notFound()
   const article = articleIn(locale, raw)
-  const isCitizen = !!session?.citizenId
-  // «الاختيار زادة يطلب الاسم والرقم قبل» (23/11/2026): الزائر يُقال له قبل ما يضغط
-  const needAccount = !session && sms.gate_estimate
-  const [mine, rawSiblings, meta, governorates] = await Promise.all([
-    // الحريف: لوحته. الزائر: بانيه في متصفّحه (23/11/2026). غيرهما لا يختار
-    isCitizen && session.citizenId ? chosenIds(session.citizenId) : session ? Promise.resolve(new Set<string>()) : readBasket().then((ids) => new Set(ids)),
+  const [rawSiblings, meta, governorates] = await Promise.all([
     publicCatalogue(undefined, article.supplier_id),
     publicPartnerMeta([article.supplier_id]),
     publicGovernorates(),
@@ -94,7 +95,7 @@ export default async function ArticlePage({
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <PublicHeader locale={locale} t={t} session={session} path={`/choix/${articleSlug(article.ref)}`} />
+      <PublicHeader locale={locale} t={t} path={`/choix/${articleSlug(article.ref)}`} />
 
       <main className="mx-auto max-w-5xl px-4 py-8 sm:py-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -118,7 +119,9 @@ export default async function ArticlePage({
           )}
         </div>
         <div className="mt-3">
-          <Flash ok={sp.ok} err={sp.err} t={t} />
+          <Suspense fallback={null}>
+            <UrlFlash texts={flashTexts(t, ['choice_saved'], ['choice_client_only', 'not_found', 'article_gone', 'basket_full', 'generic'])} />
+          </Suspense>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
@@ -171,29 +174,14 @@ export default async function ArticlePage({
 
               {/* ── الزرّان: «زيد لمشروعي» و«اطلب ديفي من اللَّبنة» ── */}
               <div id="article-actions" className="mt-5 grid gap-2.5 border-t border-line pt-4">
-                {mine.has(article.article_id) ? (
-                  <Link id="article-in-project" href={`/${locale}/${isCitizen ? 'citoyen/projet' : 'projet'}`} className={`${btnGhost} min-h-12 text-base`}>
-                    {needAccount ? t.basket.pendingPick : k.inProject}
-                  </Link>
-                ) : isCitizen || !session ? (
-                  <form action={pickArticleAction} className="grid gap-1.5">
-                    <input type="hidden" name="locale" value={locale} />
-                    <input type="hidden" name="article_id" value={article.article_id} />
-                    <input type="hidden" name="back" value={here} />
-                    <button id="article-add" type="submit" className={`${btnPrimary} min-h-12 w-full text-base`}>
-                      {k.add}
-                    </button>
-                    {!session && (
-                      <p id="article-add-note" className="text-xs leading-6 text-muted">
-                        {needAccount ? t.basket.needAccountNote : t.basket.noAccountNote}
-                      </p>
-                    )}
-                  </form>
-                ) : (
-                  <p id="article-staff-note" className="rounded-lg bg-surface-2 px-3 py-2 text-xs leading-6 text-ink-soft">
-                    {t.basket.staffNote}
-                  </p>
-                )}
+                {/* الحريف: لوحته. الزائر: بانيه في متصفّحه (23/11/2026). غيرهما لا يختار — يتعرف في المتصفّح */}
+                <ArticlePick
+                  locale={locale}
+                  articleId={article.article_id}
+                  back={here}
+                  gate={sms.gate_estimate}
+                  labels={{ add: k.add, inProject: k.inProject, pendingPick: t.basket.pendingPick, needAccountNote: t.basket.needAccountNote, noAccountNote: t.basket.noAccountNote, staffNote: t.basket.staffNote }}
+                />
                 <Link id="article-quote" href={`${here}/devis`} className={`${btnGold} min-h-12 text-base`}>
                   {k.quote}
                 </Link>

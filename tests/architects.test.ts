@@ -192,7 +192,7 @@ describe('الصفحات', () => {
   it('دليل المعماريين وصفحة التمويل يقرآن الدليل وحده', () => {
     for (const [page, trade] of [
       // صفحة المعماريين تعرض نوعين (معماري، معماري داخلي): المهنة من متغيّر لا يأخذ غيرهما
-      ['app/[locale]/architectes/page.tsx', 'kind'],
+      ['app/[locale]/architectes/architectes-view.tsx', 'kind'],
       ['app/[locale]/financement/page.tsx', "'banque'"],
     ] as const) {
       const src = read(page)

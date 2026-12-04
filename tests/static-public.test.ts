@@ -11,10 +11,23 @@ import { AREA_BANDS } from '@/lib/models'
  */
 const read = (file: string) => readFileSync(file, 'utf8')
 
-const CACHED_PAGES = ['app/[locale]/page.tsx', 'app/[locale]/modeles/page.tsx', 'app/[locale]/modeles/s/[band]/page.tsx', 'app/[locale]/modeles/[slug]/page.tsx']
+const CACHED_PAGES = [
+  'app/[locale]/page.tsx',
+  'app/[locale]/modeles/page.tsx',
+  'app/[locale]/modeles/s/[band]/page.tsx',
+  'app/[locale]/modeles/[slug]/page.tsx',
+  // المرحلة 2 (04/12/2026): صفحات النصّ، الطرق، الشركاء والقطع، والقوائم بلا فرز
+  ...['presentation', 'comment-ca-marche', 'confidentialite', 'financement', 'application', 'realisations', 'methodes', 'methodes/[code]', 'contact', 'pro', 'professionnels', 'publicite'].map(
+    (page) => `app/[locale]/${page}/page.tsx`,
+  ),
+  ...['packs', 'packs/m/[audience]', 'partenaires', 'architectes', 'commencer', 'choix/[ref]', 'partenaires/[ref]'].map((page) => `app/[locale]/${page}/page.tsx`),
+]
 // اللي يترسم داخلها (من غير المكوّنات المشتركة). «ما لقيناهاش» زادة: Next يرسم حدودها مع كلّ صفحة تحت [locale]،
 // وكي كانت تقرا الجلسة حتّى صفحة ما تخبّات (لقيناها في البناء التجريبي، 04/12/2026)
-const CACHED_BODIES = [...CACHED_PAGES, 'app/[locale]/modeles/models-list.tsx', 'app/[locale]/not-found.tsx', 'app/[locale]/layout.tsx']
+const CACHED_BODIES = [...CACHED_PAGES, 'app/[locale]/modeles/models-list.tsx', 'app/[locale]/packs/packs-view.tsx', 'app/[locale]/not-found.tsx', 'app/[locale]/layout.tsx']
+// القوائم بالفرز (المرحلة 2): الصفحة بلا فرز مخبّية، والتوأم «…/filtre» يترسم في كلّ طلب بالجلسة — والملفّ المشترك
+// ياخذ الجلسة من الصفحة، ما يقراها حتّى مرّة وحدو
+const TWINS = ['partenaires', 'architectes', 'commencer']
 
 const pagesUnder = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
@@ -36,10 +49,11 @@ describe('الصفحات العمومية المخبّية', () => {
 
   it('الفرز بالمساحة: ?s= يمشي لصفحة مخبّية لكلّ فرز، والبحث يعرفها كـ/modeles', () => {
     const mw = read('middleware.ts')
-    expect(mw).toContain("if (!/^\\/(ar|fr)\\/modeles\\/?$/.test(request.nextUrl.pathname)) return null")
-    expect(mw).toContain('url.pathname = `/${first}/modeles/s/${band}`')
-    expect(mw).toContain("url.searchParams.delete('s')")
-    expect(mw).toContain('return NextResponse.rewrite(url, init)')
+    expect(mw).toContain('const match = /^\\/(ar|fr)\\/([a-z]+)\\/?$/.exec(request.nextUrl.pathname)')
+    expect(mw).toContain("return band && isAreaBand(band) ? to(`modeles/s/${band}`, 's') : null")
+    expect(mw).toContain('url.pathname = `/${locale}/${path}`')
+    expect(mw).toContain('if (drop) url.searchParams.delete(drop)')
+    expect(mw).toContain('return twin ? NextResponse.rewrite(twin, init) : NextResponse.next(init)')
     const band = read('app/[locale]/modeles/s/[band]/page.tsx')
     expect(band).toContain('export const dynamicParams = false')
     expect(band).toContain('AREA_BANDS.map((band) => ({ band }))')
@@ -47,6 +61,74 @@ describe('الصفحات العمومية المخبّية', () => {
     expect(AREA_BANDS).toEqual(['small', 'medium', 'large'])
     // الأزرار تقعد روابط ?s= كيف قبل
     expect(read('app/[locale]/modeles/models-list.tsx')).toContain('href={`${base}?s=${b}`}')
+  })
+
+  it('الباكات: كلّ جمهور صفحة مخبّية (?metier= ← /packs/m/…)، والمزوّد يقعد على /packs', () => {
+    const mw = read('middleware.ts')
+    expect(mw).toContain("const audience = packAudience(params.get('metier'))")
+    expect(mw).toContain("return audience === 'catalogue' ? null : to(`packs/m/${audience}`, 'metier')")
+    const audience = read('app/[locale]/packs/m/[audience]/page.tsx')
+    expect(audience).toContain('export const dynamicParams = false')
+    expect(audience).toContain('PACK_AUDIENCES.map((audience) => ({ audience }))')
+    expect(audience).toContain("pageSeo(locale, '/packs', t)")
+    expect(read('app/[locale]/packs/page.tsx')).toContain('<PacksView locale={toLocale((await params).locale)} audience="catalogue" />')
+    // الأزرار تقعد روابط ?metier= كيف قبل، و«اشتراكي» للشريك يتختار في المتصفّح
+    const view = read('app/[locale]/packs/packs-view.tsx')
+    expect(view).toContain("const href = `/${locale}/packs${TRADE_OF[a] ? `?metier=${TRADE_OF[a]}` : ''}`")
+    expect(view).toContain('<SupplierLink {...cta} className={pack.featured ? btnGold : btnPrimary} />')
+  })
+
+  it('القوائم بالفرز: بلا فرز مخبّية، بالفرز للتوأم «…/filtre» اللي يترسم في كلّ طلب', () => {
+    const mw = read('middleware.ts')
+    expect(mw).toContain("return keys && keys.some((key) => (params.get(key) ?? '').trim() !== '') ? to(`${page}/filtre`) : null")
+    for (const page of TWINS) {
+      const dir = `app/[locale]/${page}`
+      const view = read(`${dir}/${page}-view.tsx`)
+      // الملفّ المشترك ما يقرا حتّى شيء من الطلب: الفرز والجلسة يجيوه من الصفحة
+      expect(view, page).not.toMatch(/getSession|from 'next\/headers'|cookies\(\)|headers\(\)|searchParams|useSearchParams/)
+      expect(view, page).toContain('session?: Session | null')
+      expect(view, page).toContain('<PublicHeader locale={locale} t={t} session={session} ')
+      // المخبّية: بلا فرز وبلا جلسة (الرأس في المتصفّح)
+      const cached = read(`${dir}/page.tsx`)
+      expect(cached, page).toContain('sp={{}} />')
+      expect(cached, page).not.toContain('session=')
+      // التوأم: بالفرز والجلسة، كيف قبل، والبحث يعرفو بالمسار الأصلي
+      const twin = read(`${dir}/filtre/page.tsx`)
+      expect(twin, page).toContain('const [{ locale }, sp, session] = await Promise.all([params, searchParams, getSession()])')
+      expect(twin, page).toContain('sp={sp} session={session} />')
+      expect(twin, page).toContain(`pageSeo(locale, '/${page}', t)`)
+      // الفروز اللي يبعثها الـmiddleware هي بالضبط اللي تقراها القائمة
+      const line = mw.split('\n').find((l) => l.trimStart().startsWith(`${page}: [`)) ?? ''
+      const sent = [...line.matchAll(/'(\w+)'/g)].map((m) => m[1]).sort()
+      const used = [...new Set([...view.matchAll(/\bsp\.(\w+)/g)].map((m) => m[1]))].sort()
+      expect(sent, page).toEqual(used)
+    }
+  })
+
+  it('صفحة القطعة والشركة: «زيد لمشروعي»، المعماري والاسم يتعرفو في المتصفّح', () => {
+    const picks = read('components/PublicPicks.tsx')
+    // الزائر بلا علامة (بلا حساب ولا سلّة) ما يطلب شيء؛ بعد ما يختار، يطلب ديما (أوّل قطعة تجي قبل العلامة)
+    expect(picks).toContain('if (!force && !readAccountHint()) {')
+    expect(picks).toContain("fetch('/api/projet/mine', { cache: 'no-store', credentials: 'same-origin' })")
+    expect(picks).toContain('loadPicks(true)')
+    expect(picks).toContain('reloadHeaderAccount(locale)')
+    const api = read('app/api/projet/mine/route.ts')
+    expect(api).toContain("export const dynamic = 'force-dynamic'")
+    expect(api).toContain("'Cache-Control': 'private, no-store'")
+    // الحريف اختياراتو هو، الزائر سلّتو هو (كعكتو)، والحساب الآخر لا شيء
+    expect(api).toContain('session?.citizenId ? await myPicks(session.citizenId) : { articles: session ? [] : await readBasket(), architect: null }')
+    const article = read('app/[locale]/choix/[ref]/page.tsx')
+    expect(article).toContain('export function generateStaticParams(): { ref: string }[] {')
+    const partner = read('app/[locale]/partenaires/[ref]/page.tsx')
+    expect(partner).toContain('export function generateStaticParams(): { ref: string }[] {')
+    expect(partner).toContain('<ArchitectChoice')
+    expect(partner).toContain('<CitizenNameInput id="lead-name"')
+    // ?ok= و?err= بعد الفعل: النصوص اللي تلزم برك، موش القاموس الكلّ
+    for (const page of [article, partner]) {
+      expect(page).toContain('<UrlFlash')
+      expect(page).toContain('flashTexts(')
+      expect(page).not.toContain('<Flash ')
+    }
   })
 
   it('صفحة النموذج: التقدير بكلّ طريقة مسبقاً، والطريقة تتبدّل في المتصفّح', () => {

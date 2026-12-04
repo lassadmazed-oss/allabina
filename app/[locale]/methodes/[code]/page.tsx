@@ -2,7 +2,6 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import PublicHeader from '@/components/PublicHeader'
 import { Pill, btnGhost, btnGold, tdCls } from '@/components/ui'
-import { getSession } from '@/lib/auth'
 import { dimensionsCm } from '@/lib/construction'
 import StoryCard from '@/components/StoryCard'
 import { formatDate, formatNumber, formatPercent, formatQuantity, ltr } from '@/lib/format'
@@ -11,6 +10,16 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { publicMethodDetail, publicStoriesByMethod } from '@/lib/public-cache'
 import { methodDescription, pageSeo } from '@/lib/seo'
 import { textIn } from '@/lib/french-text'
+
+/**
+ * صفحة عمومية مخبّية (04/12/2026، «سرعة الصفحات العمومية»، المرحلة 2): ما تقراش الجلسة ولا الطلب، فتتحضّر مرّة
+ * وتتبعث جاهزة؛ تتجدّد كي الإدارة تبدّل (revalidatePublic) وإلّا كلّ خمس دقايق. الحساب يجي في المتصفّح.
+ */
+export const revalidate = 300
+/** كلّ طريقة تتحضّر من أوّل طلب، ثمّ تتخبّى */
+export function generateStaticParams(): { code: string }[] {
+  return []
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; code: string }> }) {
   const { locale: rawLocale, code } = await params
@@ -35,7 +44,7 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
   const t = getDict(locale)
   const b = t.build
   if (!CODE_PATTERN.test(code)) notFound()
-  const [session, detail, stories] = await Promise.all([getSession(), publicMethodDetail(code), publicStoriesByMethod(code)])
+  const [detail, stories] = await Promise.all([publicMethodDetail(code), publicStoriesByMethod(code)])
   if (!detail) notFound()
   const { method, history, constraints, offerings } = detail
 
@@ -57,7 +66,7 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <PublicHeader locale={locale} t={t} session={session} path={`/methodes/${method.code}`} />
+      <PublicHeader locale={locale} t={t} path={`/methodes/${method.code}`} />
 
       <main className="mx-auto max-w-5xl px-4 py-8 sm:py-10">
         <Link href={`/${locale}/methodes`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">

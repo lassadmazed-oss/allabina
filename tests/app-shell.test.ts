@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import manifest, { APP_COLORS } from '@/app/manifest'
 import { ar } from '@/lib/i18n/ar'
@@ -13,6 +13,12 @@ import { fr } from '@/lib/i18n/fr'
  */
 
 const read = (file: string) => readFileSync(file, 'utf8')
+/** الصفحة ومعاها الملفّ المشترك اللي ترسمو (./models-list، ./partenaires-view…: الصفحة المخبّية وتوأمها، 04/12/2026) */
+const withShared = (file: string): string => {
+  const source = readFileSync(file, 'utf8')
+  const shared = [...source.matchAll(/from '((?:\.\.?\/)+[\w-]+-(?:view|list))'/g)].map((m) => readFileSync(join(dirname(file), `${m[1]}.tsx`), 'utf8'))
+  return [source, ...shared].join('\n')
+}
 const HEADER = read('components/PublicHeader.tsx')
 const SHELL = read('components/Shell.tsx')
 const NAV = read('components/AppNav.tsx')
@@ -139,7 +145,7 @@ describe('الصفحات العمومية: رأس قصير، خمسة أبواب
     // الكلفة والاختيارات خطوتان داخل «ابدأ مشروعك»: لا باب لكلّ واحدة، والباب يبقى معلَّماً فيهما
     expect(tabs).toContain("{ href: to('/commencer'), label: a.tabStart, icon: 'helmet', also: [to('/simulateur'), to('/choix')] },")
     expect(tabs).toContain("{ href: to(''), label: a.tabHome, icon: 'home', exact: true },")
-    expect(read('lib/header-account.ts')).toContain('user: session ? { fullName: session.fullName, home: homeOf(session, locale), citizen: !!session.citizenId } : null,')
+    expect(read('lib/header-account.ts')).toContain('user: session ? { fullName: session.fullName, home: homeOf(session, locale), citizen: !!session.citizenId, supplier: !!session.supplierId } : null,')
   })
 
   it('الورقة فيها كلّ الصفحات العمومية، في ثلاث مجموعات', () => {
@@ -164,11 +170,15 @@ describe('الصفحات العمومية: رأس قصير، خمسة أبواب
       .map((p) => p.replace(/\\/g, '/'))
       .filter((p) => p.endsWith('/page.tsx') && !/\/(admin|citoyen|fournisseur|connexion|interdit|\[\.\.\.introuvable\])\//.test(p))
     expect(pages.length).toBeGreaterThanOrEqual(20)
-    // الصفحة الأولى والنماذج مخبّية: الرأس بلا جلسة (الحساب في المتصفّح، 04/12/2026)؛ الباقي يعطيه الجلسة
-    const cached = /app\/\[locale\]\/(page\.tsx|modeles\/)/
+    // الصفحات المخبّية (revalidate، 04/12/2026): الرأس بلا جلسة، الحساب في المتصفّح؛ الباقي (والتوائم «…/filtre») يعطيه
+    // الجلسة. الرأس ينجّم يكون في الملفّ المشترك (./models-list، ./partenaires-view…)
     for (const page of pages) {
-      const source = page.includes('/modeles/') && !page.includes('[slug]') ? read('app/[locale]/modeles/models-list.tsx') : read(page)
-      expect(source, page).toContain(cached.test(page) ? '<PublicHeader locale={locale} t={t} ' : '<PublicHeader locale={locale} t={t} session={session}')
+      const own = read(page)
+      const source = withShared(page)
+      if (own.includes('export const revalidate = 300')) {
+        expect(source, page).toContain('<PublicHeader locale={locale} t={t} ')
+        expect(own, page).not.toContain('session={')
+      } else expect(source, page).toContain('<PublicHeader locale={locale} t={t} session={session}')
     }
   })
 

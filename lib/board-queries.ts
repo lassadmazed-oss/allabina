@@ -158,6 +158,17 @@ export async function chosenIds(citizenId: string): Promise<Set<string>> {
   return new Set(((data ?? []) as { article_id: string }[]).map((r) => r.article_id))
 }
 
+/**
+ * اختيارات الحريف للصفحات العمومية المخبّية (04/12/2026، «سرعة الصفحات العمومية»، المرحلة 2): القطع اللي في لوحته
+ * والمعماري اللي اختارو. الصفحة تتبعث كيف الزائر، والمتصفّح يطلب هذا من /api/projet/mine.
+ */
+export async function myPicks(citizenId: string): Promise<{ articles: string[]; architect: string | null }> {
+  const draft = await getMyDraft(citizenId)
+  if (!draft) return { articles: [], architect: null }
+  const { data } = await sb().from('client_project_choices').select('article_id').eq('project_id', draft.id)
+  return { articles: ((data ?? []) as { article_id: string }[]).map((r) => r.article_id), architect: draft.architect_id }
+}
+
 /** كم قطعة في سلّته — الرقم بجانب «سلّتي» في رأس الصفحات */
 export async function countMyChoices(citizenId: string): Promise<number> {
   const draft = await getMyDraft(citizenId)

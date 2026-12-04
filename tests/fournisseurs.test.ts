@@ -78,7 +78,7 @@ describe('القاعدة والدليل', () => {
   })
 
   it('الدليل يعرض الأصناف الكلّ حتّى بلا شريك، والقائمة تتسحب', () => {
-    const page = read('app/[locale]/partenaires/page.tsx')
+    const page = read('app/[locale]/partenaires/partenaires-view.tsx')
     expect(page).not.toContain('.filter((x) => x.count > 0 || x.code === trade)')
     expect(page).toContain("const last = (code: string) => (code === 'autre' ? 2 : code === 'fournisseur' ? 1 : 0)")
     expect(read('components/CatalogueFilters.tsx')).toContain('lg:max-h-[30rem] lg:overflow-y-auto')

@@ -2,6 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { ACCOUNT_HINT_COOKIE, BASKET_COOKIE_NAME, hintChange } from './lib/account-hint'
 import { isAreaBand } from './lib/models'
+import { packAudience } from './lib/partners'
 import { SESSION_COOKIE_OPTIONS } from './lib/session-cookie'
 
 /**
@@ -9,7 +10,9 @@ import { SESSION_COOKIE_OPTIONS } from './lib/session-cookie'
  * 1. كلّ مسار يبدأ بلغة: «/admin» ← «/ar/admin». العربية هي الافتراضية.
  * 2. في الفضاءات المحميّة، وفي كلّ صفحة لمن عندو جلسة، تجديد جلسة التوثيق — مكوّنات الخادم لا تكتب كعكات.
  * 3. علامة «عندو حساب ولّا سلّة» المقروءة (lib/account-hint.ts) للصفحات العمومية المخبّية.
- * 4. «/modeles?s=…» يتبعث من نسختو المخبّية «/modeles/s/…» (العنوان في المتصفّح ما يتبدّلش).
+ * 4. «/modeles?s=…» يتبعث من نسختو المخبّية «/modeles/s/…» (العنوان في المتصفّح ما يتبدّلش)، و«/packs?metier=…» من
+ *    «/packs/m/…»؛ «/partenaires» و«/architectes» و«/commencer» بالفرز يمشيو لتوأمهم «…/filtre» اللي يترسم في كلّ طلب
+ *    (الصفحة بلا فرز مخبّية). شوف cachedTwin تحت.
  *
  * الصلاحيات لا تُفحص هنا: تُفحص في كلّ صفحة وكلّ عملية (lib/auth.ts)،
  * حيث تُقرأ من القاعدة.
@@ -31,15 +34,10 @@ export async function middleware(request: NextRequest) {
   const isProtected = PROTECTED.test(pathname)
   // الطلب يتبنى من رؤوسو كي يتحضّر الجواب، باش الكعكة المجدّدة (تحت) تمشي معاه للصفحة. قبل (حتّى 04/12/2026) كان
   // يزيد رأس x-labina-path للبحث؛ توّا كلّ صفحة تعطي مسارها هي (pageSeo)، باش الصفحات العمومية تتخبّى.
-  const band = modelsBand(request)
+  const twin = cachedTwin(request)
   const next = () => {
     const init = { request: { headers: new Headers(request.headers) } }
-    if (!band) return NextResponse.next(init)
-    // نفس الرابط بلا «s» (يقعد _rsc متاع التنقّل داخل الموقع)
-    const url = request.nextUrl.clone()
-    url.pathname = `/${first}/modeles/s/${band}`
-    url.searchParams.delete('s')
-    return NextResponse.rewrite(url, init)
+    return twin ? NextResponse.rewrite(twin, init) : NextResponse.next(init)
   }
 
   // السرعة (الدفعة الرابعة، 25/11/2026): الصفحات العمومية زادة، كي يكون الزائر داخل بحسابو. قبل، رمز الدخول كي
@@ -72,11 +70,41 @@ export async function middleware(request: NextRequest) {
   return done(response)
 }
 
-/** «/ar/modeles?s=medium» ← «medium» (فرز النماذج بالمساحة): الصفحة المخبّية متاعو. فرز غالط: الصفحة الكاملة كيف قبل */
-function modelsBand(request: NextRequest): string | null {
-  if (!/^\/(ar|fr)\/modeles\/?$/.test(request.nextUrl.pathname)) return null
-  const band = request.nextUrl.searchParams.get('s')
-  return band && isAreaBand(band) ? band : null
+/** الفروز اللي تبعث الصفحة لتوأمها «…/filtre» (المرحلة 2 من الصفحات المخبّية، 04/12/2026) — نفس `sp` اللي تقراه */
+const FILTERED: Record<string, readonly string[]> = {
+  partenaires: ['metier', 'zone', 'q', 'p'],
+  architectes: ['type', 'specialite', 'zone'],
+  commencer: ['type', 'gov', 'ville', 'surface', 'etages', 'budget', 'plan', 'etape'],
+}
+
+/**
+ * الصفحة العمومية المخبّية اللي تجاوب على الفرز (العنوان في المتصفّح ما يتبدّلش، ويقعد _rsc متاع التنقّل داخل الموقع):
+ *   · «/ar/modeles?s=medium» ← «/ar/modeles/s/medium» (فرز النماذج بالمساحة، المرحلة 1). فرز غالط: الكلّ كيف قبل.
+ *   · «/ar/packs?metier=banque» ← «/ar/packs/m/bank» (كلّ جمهور يتحضّر مرّة). مهنة أخرى ولّا غالطة: المزوّدين (/packs).
+ *   · «/ar/partenaires?zone=…» وأخواتها ← «/ar/partenaires/filtre?zone=…»: تترسم في كلّ طلب كيف قبل. فرز فارغ
+ *     (`?q=`): الصفحة المخبّية، هي نفسها. والروابط من برّا (?utm_…، ?fbclid=…) تقعد على المخبّية.
+ */
+function cachedTwin(request: NextRequest): URL | null {
+  const match = /^\/(ar|fr)\/([a-z]+)\/?$/.exec(request.nextUrl.pathname)
+  if (!match) return null
+  const [, locale, page] = match
+  const params = request.nextUrl.searchParams
+  const to = (path: string, drop?: string) => {
+    const url = request.nextUrl.clone()
+    url.pathname = `/${locale}/${path}`
+    if (drop) url.searchParams.delete(drop)
+    return url
+  }
+  if (page === 'modeles') {
+    const band = params.get('s')
+    return band && isAreaBand(band) ? to(`modeles/s/${band}`, 's') : null
+  }
+  if (page === 'packs') {
+    const audience = packAudience(params.get('metier'))
+    return audience === 'catalogue' ? null : to(`packs/m/${audience}`, 'metier')
+  }
+  const keys = FILTERED[page]
+  return keys && keys.some((key) => (params.get(key) ?? '').trim() !== '') ? to(`${page}/filtre`) : null
 }
 
 /** العلامة المقروءة «عندو حساب ولّا سلّة» (lib/account-hint.ts): تتحطّ ولّا تتنحّى كي تتبدّل برك */

@@ -15,7 +15,7 @@ import { PLAN_WORK_KINDS } from '@/lib/work-kinds'
 const read = (file: string) => readFileSync(file, 'utf8')
 const HOME = read('app/[locale]/page.tsx')
 const HEADER = read('components/PublicHeader.tsx')
-const START = read('app/[locale]/commencer/page.tsx')
+const START = read('app/[locale]/commencer/commencer-view.tsx')
 const SIM = read('app/[locale]/simulateur/page.tsx')
 const CATALOGUE = read('app/[locale]/choix/page.tsx')
 const BOARD_ACTIONS = read('lib/actions/board.ts')

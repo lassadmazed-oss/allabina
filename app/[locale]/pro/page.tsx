@@ -4,12 +4,18 @@ import LaunchOfferCard from '@/components/LaunchOfferCard'
 import Icon from '@/components/Icon'
 import PublicHeader from '@/components/PublicHeader'
 import { btnGhost, btnPrimary } from '@/components/ui'
-import { getSession } from '@/lib/auth'
+import { SupplierLink } from '@/components/HeaderAccount'
 import { companyPhoneHref, companyPhoneLabel } from '@/lib/company'
 import { ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
-import { getLaunchOffer } from '@/lib/partner-queries'
+import { publicLaunchOffer } from '@/lib/public-cache'
 import { pageSeo } from '@/lib/seo'
+
+/**
+ * صفحة عمومية مخبّية (04/12/2026، «سرعة الصفحات العمومية»، المرحلة 2): ما تقراش الجلسة ولا الطلب، فتتحضّر مرّة
+ * وتتبعث جاهزة؛ تتجدّد كي الإدارة تبدّل (revalidatePublic) وإلّا كلّ خمس دقايق. الحساب يجي في المتصفّح.
+ */
+export const revalidate = 300
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
@@ -28,12 +34,13 @@ export default async function ProPage({ params }: { params: Promise<{ locale: st
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
   const s = t.proSpace
-  const [session, offer] = await Promise.all([getSession(), getLaunchOffer()])
-  const cta = session?.supplierId ? { href: `/${locale}/fournisseur`, label: s.mySpace } : { href: `/${locale}/fournisseur/inscription`, label: s.cta }
+  const offer = await publicLaunchOffer()
+  // الشريك يمشي لفضاءه، والزائر يفتح شركتو: يتختار في المتصفّح
+  const cta = { supplierHref: `/${locale}/fournisseur`, visitorHref: `/${locale}/fournisseur/inscription`, supplierLabel: s.mySpace, visitorLabel: s.cta }
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <PublicHeader locale={locale} t={t} session={session} path="/pro" />
+      <PublicHeader locale={locale} t={t} path="/pro" />
 
       <main className="mx-auto max-w-6xl px-4 py-6 sm:py-10">
         <section className="grid items-center gap-8 rounded-3xl bg-surface-2 p-5 sm:p-10 lg:grid-cols-[1.1fr_1fr]">
@@ -45,9 +52,7 @@ export default async function ProPage({ params }: { params: Promise<{ locale: st
               <LaunchOfferCard offer={offer} t={t} />
             </div>
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Link id="pro-cta" href={cta.href} className={`${btnPrimary} min-h-12 px-6`}>
-                {cta.label} ↗
-              </Link>
+              <SupplierLink id="pro-cta" {...cta} supplierLabel={<>{s.mySpace} ↗</>} visitorLabel={<>{s.cta} ↗</>} className={`${btnPrimary} min-h-12 px-6`} />
             </div>
             <p className="mt-4 text-sm text-muted">
               {s.question}{' '}
@@ -97,9 +102,7 @@ export default async function ProPage({ params }: { params: Promise<{ locale: st
             ))}
           </ol>
           <div className="mt-5 flex flex-wrap gap-3">
-            <Link href={cta.href} className={btnPrimary}>
-              {cta.label}
-            </Link>
+            <SupplierLink {...cta} className={btnPrimary} />
             <Link href={`/${locale}/packs`} className={btnGhost}>
               {s.packsLink}
             </Link>

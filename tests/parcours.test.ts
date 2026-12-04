@@ -12,7 +12,7 @@ import { PLAN_WORK_KINDS, REQUEST_WORK_KINDS, WORK_KINDS, asksFloors, isPlanWork
 
 const read = (file: string) => readFileSync(file, 'utf8')
 const SQL = read('supabase/migrations/20261213090000_parcours.sql')
-const START = read('app/[locale]/commencer/page.tsx')
+const START = read('app/[locale]/commencer/commencer-view.tsx')
 const FORM = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx')
 const ACTIONS = read('lib/actions/citizen-portal.ts')
 const deposit = ACTIONS.slice(ACTIONS.indexOf('export async function depositRequestAction('), ACTIONS.indexOf('export async function uploadMyDocumentAction('))

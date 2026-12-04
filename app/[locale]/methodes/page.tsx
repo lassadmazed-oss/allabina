@@ -2,13 +2,18 @@ import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
 import PublicHeader from '@/components/PublicHeader'
 import { Empty, Pill, btnGhost, btnGold, tdCls } from '@/components/ui'
-import { getSession } from '@/lib/auth'
 import type { ConstructionMethod } from '@/lib/construction'
 import { formatMoney, formatNumber, formatPercent, formatPercentDrop } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { runSimulation } from '@/lib/simulator-data'
 import { publicMethods } from '@/lib/public-cache'
 import { pageSeo } from '@/lib/seo'
+
+/**
+ * صفحة عمومية مخبّية (04/12/2026، «سرعة الصفحات العمومية»، المرحلة 2): ما تقراش الجلسة ولا الطلب، فتتحضّر مرّة
+ * وتتبعث جاهزة؛ تتجدّد كي الإدارة تبدّل (revalidatePublic) وإلّا كلّ خمس دقايق. الحساب يجي في المتصفّح.
+ */
+export const revalidate = 300
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
@@ -31,7 +36,7 @@ export default async function MethodsPage({ params }: { params: Promise<{ locale
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
   const b = t.build
-  const [session, methods] = await Promise.all([getSession(), publicMethods()])
+  const [methods] = await Promise.all([publicMethods()])
 
   // نفس الدار بكلّ طريقة، بحساب المحاكي — إن كان منشوراً
   const runs = await Promise.all(methods.map((m) => runSimulation({ type: 'maison', stage: 'semi_fini', area: EXAMPLE_AREA, floors: 1, choices: {}, method: m.code })))
@@ -41,7 +46,7 @@ export default async function MethodsPage({ params }: { params: Promise<{ locale
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <PublicHeader locale={locale} t={t} session={session} path="/methodes" />
+      <PublicHeader locale={locale} t={t} path="/methodes" />
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
         <h1 className="display text-2xl font-extrabold text-brand sm:text-3xl">{b.title}</h1>

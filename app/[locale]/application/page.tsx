@@ -1,8 +1,13 @@
 import InstallApp from '@/components/InstallApp'
 import PublicHeader from '@/components/PublicHeader'
-import { getSession } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
 import { pageSeo } from '@/lib/seo'
+
+/**
+ * صفحة عمومية مخبّية (04/12/2026، «سرعة الصفحات العمومية»، المرحلة 2): ما تقراش الجلسة ولا الطلب، فتتحضّر مرّة
+ * وتتبعث جاهزة؛ تتجدّد كي الإدارة تبدّل (revalidatePublic) وإلّا كلّ خمس دقايق. الحساب يجي في المتصفّح.
+ */
+export const revalidate = 300
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
@@ -17,12 +22,11 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function ApplicationPage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
-  const session = await getSession()
   const i = t.install
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <PublicHeader locale={locale} t={t} session={session} path="/application" />
+      <PublicHeader locale={locale} t={t} path="/application" />
       <main className="mx-auto max-w-3xl px-4 py-10 sm:py-14">
         <div className="flex items-center gap-4">
           {/* eslint-disable-next-line @next/next/no-img-element -- أيقونة ثابتة في public/icons */}

@@ -31,17 +31,17 @@ describe('مساحة اللمس `tap`', () => {
   })
 
   it.each([
-    ['app/[locale]/architectes/page.tsx', "const chip = 'tap "],
+    ['app/[locale]/architectes/architectes-view.tsx', "const chip = 'tap "],
     ['app/[locale]/modeles/models-list.tsx', '`tap rounded-full border px-4 py-1.5'],
     ['app/[locale]/choix/page.tsx', "const chip = 'tap "],
-    ['app/[locale]/partenaires/page.tsx', "const chip = 'tap "],
+    ['app/[locale]/partenaires/partenaires-view.tsx', "const chip = 'tap "],
     ['components/ModelMethods.tsx', '`tap cursor-pointer rounded-full border px-3 py-1 text-xs'],
   ])('فلاتر %s تاخذ `tap`', (file, needle) => {
     expect(read(file)).toContain(needle)
   })
 
   it('«شوف» واسم الشريك في بطاقة الدليل، واسم القطعة في بطاقة الاختيارات', () => {
-    const partners = read('app/[locale]/partenaires/page.tsx')
+    const partners = read('app/[locale]/partenaires/partenaires-view.tsx')
     expect(partners).toContain('className="tap inline-flex shrink-0 items-center gap-1 text-sm font-bold text-brand')
     expect(partners).toContain('className="tap inline-block underline-offset-4 hover:underline">\n                              {x.company_name}')
     expect(read('app/[locale]/choix/page.tsx')).toContain('<Link href={href} className="tap inline-block underline-offset-4 hover:underline">\n              {a.name}')
@@ -57,7 +57,7 @@ describe('مساحة اللمس `tap`', () => {
   })
 
   it('الباقي بعد القيس المحلّي: اسم المعماري، الرجوع في صفحة الشريك، «أنت معماري؟»، الخصوصية في «اتّصل بنا»، «نسيت كلمة السرّ؟»', () => {
-    expect(read('app/[locale]/architectes/page.tsx')).toContain('className="tap inline-block underline-offset-4 hover:underline">\n                              {x.company_name}')
+    expect(read('app/[locale]/architectes/architectes-view.tsx')).toContain('className="tap inline-block underline-offset-4 hover:underline">\n                              {x.company_name}')
     expect(read('app/[locale]/partenaires/[ref]/page.tsx')).toContain('<Link href={back} className="tap inline-block')
     expect(read('app/[locale]/modeles/[slug]/page.tsx')).toContain('className="tap mt-2 inline-block text-sm font-semibold text-brand underline underline-offset-4">\n                  {t.archi.exampleCta}')
     expect(read('app/[locale]/contact/page.tsx')).toContain('href={`/${locale}/confidentialite`} className="tap inline-block')

@@ -1,10 +1,15 @@
 import Link from 'next/link'
 import PublicHeader from '@/components/PublicHeader'
-import { getSession } from '@/lib/auth'
 import { COMPANY } from '@/lib/company'
 import { formatDate } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { pageSeo } from '@/lib/seo'
+
+/**
+ * صفحة عمومية مخبّية (04/12/2026، «سرعة الصفحات العمومية»، المرحلة 2): ما تقراش الجلسة ولا الطلب، فتتحضّر مرّة
+ * وتتبعث جاهزة؛ تتجدّد كي الإدارة تبدّل (revalidatePublic) وإلّا كلّ خمس دقايق. الحساب يجي في المتصفّح.
+ */
+export const revalidate = 300
 
 /** يتبدّل كلّما تبدّل نصّ السياسة (lib/i18n: legal.*). لا يُصدَّر: ملفّ الصفحة لا يصدّر إلّا ما يعرفه Next */
 const PRIVACY_UPDATED = '2026-12-04'
@@ -24,7 +29,6 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
   const l = t.legal
-  const session = await getSession()
 
   const list = (items: readonly string[]) => (
     <ul className="mt-2 grid list-disc gap-1.5 ps-5 text-sm leading-7 text-ink-soft marker:text-gold">
@@ -61,7 +65,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <PublicHeader locale={locale} t={t} session={session} path="/confidentialite" />
+      <PublicHeader locale={locale} t={t} path="/confidentialite" />
 
       <main className="mx-auto max-w-3xl px-4 py-6 sm:py-10">
         <h1 className="display text-2xl font-extrabold text-brand sm:text-3xl">{l.privacyTitle}</h1>

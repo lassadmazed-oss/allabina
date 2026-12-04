@@ -95,7 +95,10 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
   // /api/session (الصفحات المخبّية، 04/12/2026): الزائر بلا حساب ينجّم يطلبو (عدد سلّتو من كعكتو هو)، وما يرجّع
   // كان حساب صاحب الطلب — حارسو في tests/static-public.test.ts
   const isOwnAccount = (f: string) => f.replace(/\\/g, '/') === 'app/api/session/route.ts'
-  const routes = all.filter((f) => !isCron(f) && !isVersion(f) && !isOwnAccount(f))
+  // /api/projet/mine (الصفحات المخبّية، المرحلة 2، 04/12/2026): نفس الشيء — الزائر يقرا سلّتو من كعكتو هو، والحريف
+  // اختياراتو هو برك؛ حارسو في tests/static-public.test.ts
+  const isOwnPicks = (f: string) => f.replace(/\\/g, '/') === 'app/api/projet/mine/route.ts'
+  const routes = all.filter((f) => !isCron(f) && !isVersion(f) && !isOwnAccount(f) && !isOwnPicks(f))
   const crons = all.filter(isCron)
 
   it('كلّ مسار API يفحص الجلسة قبل أيّ قراءة', () => {

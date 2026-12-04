@@ -39,7 +39,7 @@ describe('الشركاء: مزوّدون بكلّ أنواعهم، معماري�
 
   it('المعماري الداخلي مهنة قائمة بذاتها، تظهر في «اختر معماريك»', () => {
     expect([...ARCHITECT_TRADES]).toEqual(['architecte', 'architecteinterieur'])
-    const page = read('app/[locale]/architectes/page.tsx')
+    const page = read('app/[locale]/architectes/architectes-view.tsx')
     expect(page).toContain("const kind = sp.type === 'interieur' ? 'architecteinterieur' : 'architecte'")
     expect(page).toContain('{ARCHITECT_TRADES.map((k) => (')
     // اختصاصات المعماري (فيلات، عمارات…) لا تُطبَّق على الداخلي
@@ -163,7 +163,7 @@ describe('«مهني تحبّ تخدم؟»: طلبٌ للإدارة، لا با�
     expect(status).toContain("audit(actor, 'pro.status', 'pro_application'")
     expect(read('app/[locale]/admin/candidatures/page.tsx')).toContain("await requireStaff(locale, 'suppliers.read')")
     // ولا صفحة عمومية تقرأ الطلبات
-    for (const page of ['app/[locale]/professionnels/page.tsx', 'app/[locale]/page.tsx', 'app/[locale]/packs/page.tsx']) expect(read(page), page).not.toMatch(/pro_applications|getProApplications/)
+    for (const page of ['app/[locale]/professionnels/page.tsx', 'app/[locale]/page.tsx', 'app/[locale]/packs/packs-view.tsx']) expect(read(page), page).not.toMatch(/pro_applications|getProApplications/)
     for (const dict of [ar, fr]) {
       expect(dict.journal.actions['pro.status']).toBeTruthy()
       expect((dict.journal.entities as Record<string, string>).pro_application).toBeTruthy()
@@ -171,7 +171,7 @@ describe('«مهني تحبّ تخدم؟»: طلبٌ للإدارة، لا با�
   })
 
   it('المهني لا يشري باكاً: صفحة الباكات تحيله إلى صفحته', () => {
-    const packs = read('app/[locale]/packs/page.tsx')
+    const packs = read('app/[locale]/packs/packs-view.tsx')
     expect(packs).toContain('href={`/${locale}/professionnels`}')
     expect(ar.pros.notPack).toContain('ليس باكاً')
     expect(ar.pros.lede).toContain('ناقل')

@@ -1,4 +1,5 @@
 /** أدوات صغيرة مشتركة بين العمليات (server actions) */
+import type { Dict } from '@/lib/i18n'
 
 export const str = (form: FormData, key: string): string => {
   const v = form.get(key)
@@ -54,3 +55,12 @@ export function slugify(input: string): string {
 }
 
 export const CODE_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/
+
+/**
+ * نصوص <UrlFlash> (components/UrlFlash.tsx) لصفحة مخبّية: الرموز اللي ترجعلها أفعالها برك، موش القاموس الكلّ
+ * (أكثر من 500 جملة في كلّ صفحة). رمز موش في القائمة: «فمّا مشكل» العامّة، كيف <Flash>.
+ */
+export function flashTexts(t: Dict, ok: readonly string[], err: readonly string[]): { ok: Record<string, string>; err: Record<string, string>; generic: string } {
+  const pick = (from: Record<string, string>, keys: readonly string[]) => Object.fromEntries(keys.filter((k) => from[k]).map((k) => [k, from[k]]))
+  return { ok: pick(t.msg as Record<string, string>, ok), err: pick(t.err as Record<string, string>, err), generic: t.err.generic }
+}
