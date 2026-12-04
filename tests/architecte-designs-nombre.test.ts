@@ -1,0 +1,59 @@
+import { readFileSync, readdirSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { ar } from '@/lib/i18n/ar'
+import { fr } from '@/lib/i18n/fr'
+
+/**
+ * سيف، 04/12/2026: «خلّي عدد النماذج في صفحة المعماريين يتبدّل من الإدارة» — اختار «تصاميمه» في صفحة كلّ معماري
+ * (/partenaires/<ref>)، اللي كانت تبيّن الكلّ. توّا model_settings.architect_designs_count (0 = الكلّ كيما قبل)،
+ * و«شوف الكلّ» (?tous=1) يحلّهم الكلّ كي يكون عندو أكثر.
+ */
+
+const read = (f: string) => readFileSync(f, 'utf8')
+const FILE = '20270314090000_architecte_designs_nombre.sql'
+const SQL = read(`supabase/migrations/${FILE}`)
+const PAGE = read('app/[locale]/partenaires/[ref]/page.tsx')
+
+describe('عدد التصاميم في صفحة كلّ معماري من الإدارة', () => {
+  it('الترحيل: 0 = الكلّ كيما قبل، بين 0 و100؛ اللي يجيو من بعد ما يمسّوهش', () => {
+    expect(SQL).toContain('add column if not exists architect_designs_count smallint not null default 0 check (architect_designs_count between 0 and 100);')
+    const files = readdirSync('supabase/migrations').filter((f) => f.endsWith('.sql')).sort()
+    // رقم الترحيل = أوّل 14 حرف: ما يلزمش يتعاود
+    expect(files.filter((f) => f.startsWith('20270314090000'))).toEqual([FILE])
+    for (const f of files.slice(files.indexOf(FILE) + 1)) {
+      expect(read(`supabase/migrations/${f}`), f).not.toMatch(/architect_designs_count/)
+    }
+  })
+
+  it('صفر = الكلّ، وإلّا الأوائل بالعدد (firstModels، نفس قاعدة نماذج الصفحة الأولى)', () => {
+    expect(read('lib/model-queries.ts')).toContain('export const firstModels = <T,>(models: readonly T[], count: number): T[] => (count > 0 ? models.slice(0, count) : [...models])')
+  })
+
+  it('صفحة المعماري تقصّ بالعدد، و«شوف الكلّ» يبان كي فمّا أكثر', () => {
+    expect(PAGE).toContain("searchParams: Promise<{ ok?: string; err?: string; modele?: string; tous?: string }>")
+    expect(PAGE).toContain("const shownDesigns = isArchitect && sp.tous !== '1' ? firstModels(designs, (await publicModelSettings()).architect_designs_count) : designs")
+    expect(PAGE).toContain('{shownDesigns.map((m) => (')
+    expect(PAGE).not.toContain('{designs.map((m) => (')
+    expect(PAGE).toContain('{shownDesigns.length < designs.length && (')
+    expect(PAGE).toContain('href={`${here}?tous=1#architect-designs`}')
+    // «عن هذا التصميم» (?modele=) يلقى حتّى التصميم اللي ما بانش في القائمة المقصوصة
+    expect(PAGE).toContain('const about = designs.find((m) => m.slug === sp.modele) ?? null')
+    const q = read('lib/model-queries.ts')
+    expect(q).toContain('export const ARCHITECT_DESIGNS_MAX = 100')
+    expect(q).toContain('architect_designs_count: Number(data.architect_designs_count ?? 0)')
+    expect(q).toContain('architects_count: 3, architect_designs_count: 0 }')
+  })
+
+  it('الإدارة تكتبو مع بقيّة الأعداد', () => {
+    expect(read('app/[locale]/admin/modeles/page.tsx')).toContain('<input id="ms-architect-designs" name="architect_designs_count"')
+    const action = read('lib/actions/models.ts')
+    expect(action).toContain('const designs = designsRaw !== null && designsRaw <= ARCHITECT_DESIGNS_MAX ? designsRaw : null')
+    expect(action).toContain('architect_designs_count: designs, updated_by: actor.userId')
+    expect(action).toContain('designs === null)')
+    expect(action).toContain('architect_designs_count: designs } })')
+    for (const k of ['architectDesignsCount', 'architectDesignsCountHint'] as const) {
+      expect(ar.models[k], k).toBeTruthy()
+      expect(fr.models[k], k).toBeTruthy()
+    }
+  })
+})

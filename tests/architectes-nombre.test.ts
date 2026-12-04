@@ -35,16 +35,16 @@ describe('عدد المعماريين في الصفحة الأولى من الإ
     const q = read('lib/model-queries.ts')
     expect(q).toContain('export const ARCHITECTS_MAX = 12')
     expect(q).toContain('architects_count: Number(data.architects_count ?? 3)')
-    expect(q).toContain('partners_count: 12, architects_count: 3 }')
+    expect(q).toMatch(/partners_count: 12, architects_count: 3(, architect_designs_count: 0)? \}/)
   })
 
   it('الإدارة تكتبو مع بقيّة الأعداد', () => {
     expect(read('app/[locale]/admin/modeles/page.tsx')).toContain('<input id="ms-architects" name="architects_count"')
     const action = read('lib/actions/models.ts')
     expect(action).toContain('const architects = architectsRaw !== null && architectsRaw <= ARCHITECTS_MAX ? architectsRaw : null')
-    expect(action).toContain('architects_count: architects, updated_by: actor.userId')
-    expect(action).toContain('architects === null)')
-    expect(action).toContain('partners_count: partners, architects_count: architects } })')
+    expect(action).toMatch(/architects_count: architects, (architect_designs_count: designs, )?updated_by: actor\.userId/)
+    expect(action).toMatch(/architects === null( \|\| designs === null)?\)/)
+    expect(action).toMatch(/partners_count: partners, architects_count: architects(, architect_designs_count: designs)? \} \}\)/)
     for (const k of ['architectsCount', 'architectsCountHint'] as const) {
       expect(ar.models[k], k).toBeTruthy()
       expect(fr.models[k], k).toBeTruthy()

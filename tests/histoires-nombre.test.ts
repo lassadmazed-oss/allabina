@@ -37,7 +37,7 @@ describe('عدد قصص النجاح في الصفحة الأولى من الإ�
     expect(read('app/[locale]/admin/modeles/page.tsx')).toContain('<input id="ms-stories" name="stories_count"')
     const action = read('lib/actions/models.ts')
     expect(action).toContain('const stories = storiesRaw !== null && storiesRaw <= STORIES_MAX ? storiesRaw : null')
-    expect(action).toMatch(/ideas_count: ideas, stories_count: stories, (partners_count: partners, )?(architects_count: architects, )?updated_by: actor.userId/)
+    expect(action).toMatch(/ideas_count: ideas, stories_count: stories, (partners_count: partners, )?(architects_count: architects, )?(architect_designs_count: designs, )?updated_by: actor.userId/)
     for (const k of ['storiesCount', 'storiesCountHint'] as const) {
       expect(ar.models[k], k).toBeTruthy()
       expect(fr.models[k], k).toBeTruthy()

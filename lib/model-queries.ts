@@ -44,19 +44,21 @@ const shape = (row: Raw): HouseModel => {
 /** ideas_count: تصاور «أفكار للديكور» في الصفحة الأولى (0 = بلا شريط) — 30/11/2026 */
 /** stories_count: قصص النجاح في الصفحة الأولى (0 = بلا قسم، أكثر شيء STORIES_MAX) — 03/12/2026
  *  partners_count: شعارات «شركاء اللَّبنة» في الصفحة الأولى، الحاسوب (0 = بلا قسم، أكثر شيء PARTNERS_MAX) — 03/12/2026
- *  architects_count: سطر «اختر معماريك» في الصفحة الأولى (0 = بلا سطر، أكثر شيء ARCHITECTS_MAX) — 04/12/2026 */
-export type ModelSettings = { home_count: number; latest_count: number; ideas_count: number; stories_count: number; partners_count: number; architects_count: number }
-export const MODEL_SETTINGS_DEFAULT: ModelSettings = { home_count: 0, latest_count: 10, ideas_count: 5, stories_count: 3, partners_count: 12, architects_count: 3 }
+ *  architects_count: سطر «اختر معماريك» في الصفحة الأولى (0 = بلا سطر، أكثر شيء ARCHITECTS_MAX) — 04/12/2026
+ *  architect_designs_count: «تصاميمه» في صفحة كلّ معماري (0 = الكلّ، أكثر شيء ARCHITECT_DESIGNS_MAX) — 04/12/2026 */
+export type ModelSettings = { home_count: number; latest_count: number; ideas_count: number; stories_count: number; partners_count: number; architects_count: number; architect_designs_count: number }
+export const MODEL_SETTINGS_DEFAULT: ModelSettings = { home_count: 0, latest_count: 10, ideas_count: 5, stories_count: 3, partners_count: 12, architects_count: 3, architect_designs_count: 0 }
 export const STORIES_MAX = 12
 /** نفس حدّ getBanners (40) */
 export const PARTNERS_MAX = 40
 /** أربعة سطور من ثلاثة في الحاسوب */
 export const ARCHITECTS_MAX = 12
+export const ARCHITECT_DESIGNS_MAX = 100
 
 export const getModelSettings = cache(async (): Promise<ModelSettings> => {
-  const { data } = await sb().from('model_settings').select('home_count, latest_count, ideas_count, stories_count, partners_count, architects_count').eq('id', true).maybeSingle()
+  const { data } = await sb().from('model_settings').select('home_count, latest_count, ideas_count, stories_count, partners_count, architects_count, architect_designs_count').eq('id', true).maybeSingle()
   if (!data) return MODEL_SETTINGS_DEFAULT
-  return { home_count: Number(data.home_count ?? 0), latest_count: Number(data.latest_count ?? 10), ideas_count: Number(data.ideas_count ?? 5), stories_count: Number(data.stories_count ?? 3), partners_count: Number(data.partners_count ?? 12), architects_count: Number(data.architects_count ?? 3) }
+  return { home_count: Number(data.home_count ?? 0), latest_count: Number(data.latest_count ?? 10), ideas_count: Number(data.ideas_count ?? 5), stories_count: Number(data.stories_count ?? 3), partners_count: Number(data.partners_count ?? 12), architects_count: Number(data.architects_count ?? 3), architect_designs_count: Number(data.architect_designs_count ?? 0) }
 })
 
 /** النماذج اللي تدور: الكلّ كي العدد 0، وإلّا الأحدث بالعدد */

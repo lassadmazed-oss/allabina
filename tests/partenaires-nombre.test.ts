@@ -40,8 +40,8 @@ describe('عدد الشركاء في الصفحة الأولى من الإدار
     expect(read('app/[locale]/admin/modeles/page.tsx')).toContain('<input id="ms-partners" name="partners_count"')
     const action = read('lib/actions/models.ts')
     expect(action).toContain('const partners = partnersRaw !== null && partnersRaw <= PARTNERS_MAX ? partnersRaw : null')
-    expect(action).toMatch(/partners_count: partners, (architects_count: architects, )?updated_by: actor\.userId/)
-    expect(action).toMatch(/partners === null( \|\| architects === null)?\)/)
+    expect(action).toMatch(/partners_count: partners, (architects_count: architects, )?(architect_designs_count: designs, )?updated_by: actor\.userId/)
+    expect(action).toMatch(/partners === null( \|\| architects === null)?( \|\| designs === null)?\)/)
     for (const k of ['partnersCount', 'partnersCountHint'] as const) {
       expect(ar.models[k], k).toBeTruthy()
       expect(fr.models[k], k).toBeTruthy()

@@ -70,6 +70,10 @@ export default async function ModelsAdminPage({
             <Field label={t.models.architectsCount} hint={t.models.architectsCountHint}>
               <input id="ms-architects" name="architects_count" inputMode="numeric" dir="ltr" required defaultValue={settings.architects_count} disabled={!canManage} className="ui-input num" />
             </Field>
+            {/* «خلّي عدد النماذج في صفحة المعماريين يتبدّل من الإدارة» (04/12/2026): «تصاميمه» في صفحة كلّ معماري */}
+            <Field label={t.models.architectDesignsCount} hint={t.models.architectDesignsCountHint}>
+              <input id="ms-architect-designs" name="architect_designs_count" inputMode="numeric" dir="ltr" required defaultValue={settings.architect_designs_count} disabled={!canManage} className="ui-input num" />
+            </Field>
             {canManage && (
               <div>
                 <button type="submit" className={btnGhost}>

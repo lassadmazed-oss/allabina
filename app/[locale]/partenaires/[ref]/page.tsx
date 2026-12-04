@@ -22,8 +22,9 @@ import { readBasket } from '@/lib/visitor-basket'
 import { partnerDescription } from '@/lib/seo'
 import Turnstile from '@/components/Turnstile'
 import { fileImage } from '@/lib/file-image'
-import { publicCatalogue, publicChoiceCategories, publicGovernorates, publicModelsOf, publicPartner, publicPartnerMeta } from '@/lib/public-cache'
+import { publicCatalogue, publicChoiceCategories, publicGovernorates, publicModelSettings, publicModelsOf, publicPartner, publicPartnerMeta } from '@/lib/public-cache'
 import { articleIn, frenchMeta, hasArabic, partnerIn, partnerReadyInFrench, tagsIn } from '@/lib/french-text'
+import { firstModels } from '@/lib/model-queries'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; ref: string }> }) {
   const { locale: rawLocale, ref } = await params
@@ -64,7 +65,7 @@ export default async function PartnerPage({
   searchParams,
 }: {
   params: Promise<{ locale: string; ref: string }>
-  searchParams: Promise<{ ok?: string; err?: string; modele?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; modele?: string; tous?: string }>
 }) {
   const { locale: rawLocale, ref: slug } = await params
   const locale = toLocale(rawLocale)
@@ -107,6 +108,8 @@ export default async function PartnerPage({
   const zone = zoneOf(partner.governorate_code)
   const here = `/${locale}/partenaires/${partnerSlug(partner.ref)}`
   const about = designs.find((m) => m.slug === sp.modele) ?? null
+  // «تصاميمه»: العدد من الإدارة (04/12/2026، 0 = الكلّ)؛ «شوف الكلّ» (?tous=1) يحلّهم الكلّ
+  const shownDesigns = isArchitect && sp.tous !== '1' ? firstModels(designs, (await publicModelSettings()).architect_designs_count) : designs
   const chosen = draft?.architect_id === partner.supplier_id
   const back = isArchitect ? `/${locale}/architectes` : kind === 'financing' ? `/${locale}/financement` : `/${locale}/partenaires`
   const backLabel = isArchitect ? t.archi.all : kind === 'financing' ? t.bank.title : p.title
@@ -317,11 +320,18 @@ export default async function PartnerPage({
                 {designs.length === 0 ? (
                   <p className="mt-2 text-sm text-muted">{t.archi.noDesigns}</p>
                 ) : (
-                  <div id="architect-designs" className="mt-3 grid gap-5 sm:grid-cols-2">
-                    {designs.map((m) => (
-                      <ModelCard key={m.id} model={m} locale={locale} t={t} />
-                    ))}
-                  </div>
+                  <>
+                    <div id="architect-designs" className="mt-3 grid scroll-mt-4 gap-5 sm:grid-cols-2">
+                      {shownDesigns.map((m) => (
+                        <ModelCard key={m.id} model={m} locale={locale} t={t} />
+                      ))}
+                    </div>
+                    {shownDesigns.length < designs.length && (
+                      <Link id="architect-designs-all" href={`${here}?tous=1#architect-designs`} className={`${btnGhost} mt-4`}>
+                        {t.fiche.seeAll} · <span className="num">{formatNumber(designs.length)}</span>
+                      </Link>
+                    )}
+                  </>
                 )}
               </section>
             )}
