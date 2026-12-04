@@ -168,3 +168,25 @@ describe('الخصم من المورد في مجاميع شاشة الفواتي
     expect(fr.subs.sumNet).toBe('Net à payer')
   })
 })
+
+describe('الخصم من المورد في فضاء الشريك (04/12/2026، «زيد الخصم والصافي في فضاء الشريك زادة»)', () => {
+  const page = read('app/[locale]/fournisseur/(portal)/abonnement/page.tsx')
+
+  it('جدول «فواتيري»: الخصم والصافي بعد «المجموع بالأداء»، بنفس حساب الفاتورة والإعدادات', () => {
+    expect(page).toContain("i.status === 'cancelled' ? null : withholdingOf(i.amount_ttc, settings.withholding_rate, settings.withholding_threshold)")
+    const ttc = page.indexOf('<th className="ui-th">{p.totalTTC}</th>')
+    expect(page.indexOf('<th className="ui-th">{p.withholding}</th>')).toBeGreaterThan(ttc)
+    expect(page.indexOf('<th className="ui-th">{p.netToPay}</th>')).toBeGreaterThan(page.indexOf('<th className="ui-th">{p.withholding}</th>'))
+    // كلّ مبلغ بحروفه؛ الملغاة بلا صافي، وتحت السقف الصافي = بالأداء
+    expect(page).toContain('<AmountWords amount={rs.amount} locale={locale} />')
+    expect(page).toContain('<AmountWords amount={net} locale={locale} />')
+    expect(page).toContain("const net = i.status === 'cancelled' ? null : rs ? rs.net : i.amount_ttc")
+  })
+
+  it('الملاحظة للشريك تبان كان فمّا خصم، والورقة نفسها (PackInvoiceDoc) فيها الخصم من قبل', () => {
+    expect(page).toContain('{anyWithholding && <p id="my-invoices-withholding"')
+    expect(ar.partners.withholdingPartnerNote).toContain('منصّة «تاج»')
+    expect(fr.partners.withholdingPartnerNote).toContain('TEJ')
+    expect(read('app/[locale]/fournisseur/(portal)/abonnement/facture/[id]/page.tsx')).toContain('<PackInvoiceDoc invoice={invoice} settings={settings}')
+  })
+})

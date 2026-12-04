@@ -2996,6 +2996,7 @@ export const ar = {
     withholding: 'الخصم من المورد',
     withholdingNote: 'يقتطعه الحريف عند الخلاص، ويسلّم شهادته من منصّة «تاج».',
     netToPay: 'الصافي للخلاص',
+    withholdingPartnerNote: 'الخصم من المورد تقتطعه انت عند الخلاص، وتبعثلنا شهادته من منصّة «تاج»: تخلّص «الصافي للخلاص» برك.',
     audienceLabel: 'اختر مهنتك لترى ما يعطيك كلّ باك',
     audiences: { catalogue: 'مزوّد', architect: 'معماري', interior: 'معماري داخلي', bank: 'بنك' },
     bPhotos: { catalogue: 'صور من أعمالك، إلى حدّ', architect: 'صور من مشاريعك، إلى حدّ', interior: 'صور من أعمالك، إلى حدّ', bank: 'صور لمؤسّستك، إلى حدّ' },
