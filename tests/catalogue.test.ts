@@ -124,10 +124,12 @@ describe('الشاشات: العمود، «موثّق»، والزرّان', () 
   const directory = read('app/[locale]/partenaires/partenaires-view.tsx')
   const action = read('lib/actions/quotes.ts')
 
-  it('نفس العمود في الكاتالوج وفي الدليل، وتحت زرّ في الهاتف', () => {
+  it('نفس العمود في الكاتالوج وفي الدليل، وتحت زرّ في الهاتف — مرّة وحدة في الصفحة (السرعة 11)', () => {
     for (const page of [choix, directory]) {
-      expect(page).toContain("{filters('f')}")
-      expect(page).toContain("{filters('m')}")
+      expect(page.match(/<CatalogueFilters /g)).toHaveLength(1)
+      expect(page).toContain('<FilterColumn id=')
+      expect(page).toContain('summary={<FilterSummary label={k.filters} active={active.length} />}')
+      expect(page).not.toContain('<details')
       expect(page).toContain('id="active-filters"')
     }
     expect(choix).toContain('itemParam="categorie"')

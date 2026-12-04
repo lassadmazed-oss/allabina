@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import CatalogueFilters, { type FilterItem } from '@/components/CatalogueFilters'
+import CatalogueFilters, { FilterSummary, type FilterItem } from '@/components/CatalogueFilters'
+import FilterColumn from '@/components/FilterColumn'
 import Icon from '@/components/Icon'
 import PartnerLogo from '@/components/PartnerLogo'
 import PublicHeader from '@/components/PublicHeader'
@@ -75,7 +76,6 @@ export default async function PartnersView({ locale, sp, session }: { locale: Lo
   )
   const filterWords = { searchLabel: k.searchLabel, searchPlaceholder: k.searchPartners, zone: k.zone, anyZone: k.anyZone, apply: k.apply, itemsTitle: k.trades, all: k.all }
   const active: { key: string; label: string }[] = [...(trade ? [{ key: 'metier', label: p.trades[trade] }] : []), ...(zone ? [{ key: 'zone', label: zoneName(zone) }] : []), ...(q ? [{ key: 'q', label: `«${q}»` }] : [])]
-  const filters = (idPrefix: string) => <CatalogueFilters path={path} state={state} itemParam="metier" items={items} total={base.length} zones={zones} idPrefix={idPrefix} w={filterWords} />
 
   return (
     <div className="min-h-dvh bg-canvas">
@@ -86,17 +86,10 @@ export default async function PartnersView({ locale, sp, session }: { locale: Lo
         <p className="mt-1 max-w-2xl text-sm text-muted">{p.lede}</p>
 
         <div className="mt-5 grid gap-5 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start">
-          <aside id="directory-filters" className="hidden rounded-2xl border border-line bg-surface p-3.5 lg:sticky lg:top-20 lg:block">
-            {filters('f')}
-          </aside>
-          <details id="directory-filters-mobile" className="rounded-2xl border border-line bg-surface lg:hidden">
-            <summary className="flex cursor-pointer items-center gap-2 px-4 py-3 text-sm font-bold text-brand">
-              <Icon name="grid" className="size-5" />
-              {k.filters}
-              {active.length > 0 && <span className="num ms-auto rounded-full bg-brand px-2 text-xs font-bold text-white">{formatNumber(active.length)}</span>}
-            </summary>
-            <div className="border-t border-line p-3.5">{filters('m')}</div>
-          </details>
+          {/* العمود مرّة وحدة: في الحاسوب على الجنب، في الهاتف تحت الزرّ (components/FilterColumn.tsx، السرعة 11) */}
+          <FilterColumn id="directory-filters" summary={<FilterSummary label={k.filters} active={active.length} />}>
+            <CatalogueFilters path={path} state={state} itemParam="metier" items={items} total={base.length} zones={zones} idPrefix="f" w={filterWords} />
+          </FilterColumn>
 
           <div className="min-w-0">
             <div id="directory-head" className="grid gap-2.5">

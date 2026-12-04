@@ -10,13 +10,24 @@ type Words = { searchLabel: string; searchPlaceholder: string; zone: string; any
 
 const iconOf = (name: string): IconName => ((ICON_NAMES as readonly string[]).includes(name) ? (name as IconName) : 'tag')
 
+/** زرّ العمود في الهاتف (components/FilterColumn.tsx): الإيكونة، «الأصناف والترشيح»، وقدّاش من ترشيح جاري */
+export function FilterSummary({ label, active }: { label: string; active: number }) {
+  return (
+    <>
+      <Icon name="grid" className="size-5" />
+      {label}
+      {active > 0 && <span className="num ms-auto rounded-full bg-brand px-2 text-xs font-bold text-white">{formatNumber(active)}</span>}
+    </>
+  )
+}
+
 /**
  * عمود الترشيح (المرحلة 5، 21/11/2026 — فكرة elbatima.tn بألوان اللَّبنة): بحث، ولاية، وقائمة الأصناف
  * (أو المهن) كلّ واحد بإيكونته وعدده. بلا جافاسكريبت: نموذج GET وروابط — الترشيح في العنوان، يتبعث
  * ويترجع ويتشارك.
  *
- * نفس المكوّن في كاتالوج الاختيارات وفي دليل الشركاء؛ ويترسم مرّتين في الصفحة (عمود في الحاسوب، وتحت
- * زرّ «الأصناف والترشيح» في الهاتف): `idPrefix` يفرّق المعرّفات.
+ * نفس المكوّن في كاتالوج الاختيارات وفي دليل الشركاء. يترسم مرّة وحدة (السرعة 11، 04/12/2026): عمود في الحاسوب،
+ * وتحت زرّ «الأصناف والترشيح» في الهاتف — components/FilterColumn.tsx. `idPrefix` يقعد للمعرّفات.
  */
 export default function CatalogueFilters({
   path,

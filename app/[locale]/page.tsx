@@ -173,7 +173,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         <HomeAbout locale={locale} t={t} />
 
         {/* الهاتف (25/11/2026، «حطّ واجهة الشركاء قبل من أين تبدأ؟»): الواجهة تطلع فوق الأبواب. الحاسوب يقعد كيما هو */}
-        <AdShowcase locale={locale} t={t} id="ad-showcase-phone" className="sm:hidden" />
+        <AdShowcase locale={locale} t={t} id="ad-showcase-phone" className="sm:hidden" media="(max-width: 639.98px)" />
 
         {/* الهاتف: الأبواب بالأيقونات — كلّ ما في الموقع على بعد ضغطة، بلا فقرات؛ في سطر واحد يتسحب (25/11/2026) */}
         <section id="home-quick" aria-label={t.app.quickTitle} className="mx-auto max-w-6xl px-4 pt-6 sm:hidden">
@@ -314,7 +314,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           «المساحة الإشهارية بالكلّية نعملوها كبيرة ومحترمة، وفيها لي برودوي» (19/11) — ومكانها منذ 24/11/2026:
           «واجهة الشركاء والإعلانات تجي بعد تقديم الفريق وأعماله»: الحريف يتعرّف على من يخدم معه قبل من يزوّد الموادّ.
         */}
-        <AdShowcase locale={locale} t={t} className="max-sm:hidden" />
+        <AdShowcase locale={locale} t={t} className="max-sm:hidden" media="(min-width: 640px)" />
 
         <section className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
           <h2 className="display mb-3 text-lg font-bold text-brand sm:mb-5 sm:text-2xl">{t.site.stepsTitle}</h2>

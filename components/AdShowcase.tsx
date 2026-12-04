@@ -9,6 +9,9 @@ import { publicAds, publicShowcaseProducts } from '@/lib/public-cache'
 import { ROLL_CARD_SIZES, fileImage } from '@/lib/file-image'
 import { inLocale } from '@/lib/french-text'
 
+/** صورة شفّافة 1×1 مكتوبة في الصفحة: ما تطلب حتّى شيء من الشبكة */
+const BLANK_GIF = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+
 /**
  * الواجهة الإشهارية الكبيرة — «المساحة الإشهارية بالكلّية نعملوها كبيرة ومحترمة، وفيها لي برودوي:
  * اللي عندو برودوي زادة يبدا يدور» (صاحب المشروع، 19/11/2026).
@@ -24,7 +27,12 @@ import { inLocale } from '@/lib/french-text'
  * `id` و`className`: الصفحة الأولى تحطّها مرّتين (25/11/2026، صاحب المشروع: «حطّ واجهة الشركاء قبل من أين تبدأ؟»):
  * على الهاتف فوق الأبواب، وعلى الحاسوب في بلاصتها بعد الفريق وأعماله. المعطيات نفسها (مخزّنة)، مرّة وحدة تبان.
  */
-export default async function AdShowcase({ locale, t, id = 'ad-showcase', className = '' }: { locale: Locale; t: Dict; id?: string; className?: string }) {
+/**
+ * `media` (السرعة 11، 04/12/2026): الشاشة اللي النسخة هذي تبان فيها. النسخة المخبّية (`hidden` في الكلاس) كانت
+ * تحمّل صورها زادة — في الهاتف 2 لـ4 تصاور (100–200 كيلو) لواجهة الحاسوب اللي ما تبانش. بـ`media` الصورة في
+ * `<picture>`: المتصفّح ما يحمّلها كان كي الشاشة توافق، وإلّا ياخو صورة فارغة صغيرة مكتوبة في الصفحة.
+ */
+export default async function AdShowcase({ locale, t, id = 'ad-showcase', className = '', media }: { locale: Locale; t: Dict; id?: string; className?: string; media?: string }) {
   const [ads, products] = await Promise.all([publicAds(), publicShowcaseProducts()])
   const a = t.ads
   const big = ads.filter((x) => x.space_code === 'vitrine')
@@ -74,14 +82,23 @@ export default async function AdShowcase({ locale, t, id = 'ad-showcase', classN
   // مرّة ثانية للدوران. أقلّ من ذلك يترك فراغاً في آخر الدورة على الشاشات العريضة.
   const times = Math.max(1, Math.ceil(12 / cards.length))
   const loop = Array.from({ length: times }, () => cards).flat()
+  const photo = (img: ReturnType<typeof fileImage>, alt: string) => {
+    const cls = 'size-full object-cover transition duration-700 group-hover:scale-[1.04]'
+    // eslint-disable-next-line @next/next/no-img-element -- تُقرأ من /api/files بعد فحص أنّ الإعلان ظاهر
+    if (!media) return <img {...img} alt={alt} loading="lazy" className={cls} />
+    return (
+      <picture className="contents">
+        <source media={media} srcSet={img.srcSet ?? img.src} sizes={img.sizes} />
+        {/* eslint-disable-next-line @next/next/no-img-element -- الصورة الحقيقية في <source>، هذي كان الشاشة ما توافقش */}
+        <img src={BLANK_GIF} alt={alt} loading="lazy" className={cls} />
+      </picture>
+    )
+  }
   const card = (c: Card, key: string, hidden: boolean) => {
     const body = (
       <>
         <span className="ad-card-photo relative block aspect-[4/3] overflow-hidden rounded-xl bg-brand-soft">
-          {c.image && (
-            // eslint-disable-next-line @next/next/no-img-element -- تُقرأ من /api/files بعد فحص أنّ الإعلان ظاهر
-            <img {...fileImage(c.image, 'card', ROLL_CARD_SIZES)} alt={hidden ? '' : c.title} loading="lazy" className="size-full object-cover transition duration-700 group-hover:scale-[1.04]" />
-          )}
+          {c.image && photo(fileImage(c.image, 'card', ROLL_CARD_SIZES), hidden ? '' : c.title)}
           {c.test && <span className="ad-test absolute start-3 top-3 rounded-sm bg-warn px-2 py-1 text-[11px] leading-4 font-bold text-white shadow-sm">{a.testTag} · TEST</span>}
         </span>
         <span className="block pt-3">
