@@ -2857,6 +2857,28 @@
 - **النسبة والسقف** من إعدادات الباكات (`getPackSettings`)؛ تحت السقف ولّا نسبة صفر: خصم `0,000` والصافي = بالأداء (يتجمّعو في Excel)؛ الملغاة: الخانتين فارغين.
 - **التحقّق:** 2206 اختباراً، tsc، البناء؛ محلّياً 20 عمود (2486,505 ← 24,865 و2461,640؛ 737,205 ← 0,000 و737,205)؛ الحيّ: الصفحات 200، التنزيل بلا دخول ← 307، `/ar` HIT وإصلاح React #418 موجود.
 
+## سرعة الصفحات العمومية — المرحلة 2: بقيّة الصفحات العمومية (04/12/2026 — **منشور على allabina.site** بقوله «سجل وانشر»: الالتزام `a34ccd3` (آخر دمج `3b95f37`)، بلا ترحيل (`v1` يقعد 135)، النشر `al-labina-237k13tu4` (`dpl_6ipBPHc92v3NVv4qrBjEpPTm35aQ`)، والرجوع عند الحاجة `al-labina-o9vzgl7mr`. **ما يتنشر حتّى بناء أقدم من `3b95f37`.**)
+
+**كلامه:** «ابدا نشرة الصفحات الثابتة»، ثمّ «سجل وانشر».
+
+- **اللي تخبّى (ISR 300 ث، علامة `public-data`):**
+  - الصفحات النصّية: presentation، comment-ca-marche، confidentialite، financement، application، contact.
+  - realisations، methodes و`methodes/[code]`، pro، professionnels، publicite، packs.
+  - صفحة كلّ اختيار (`choix/[ref]`) وكلّ شريك (`partenaires/[ref]`): تتحضّر من أوّل طلب (`generateStaticParams` فارغ).
+  - `/packs?metier=…` يتحوّل في الـmiddleware لـ`/packs/m/<audience>` (ما عدا الكاتالوج).
+  - `/partenaires` و`/architectes` و`/commencer` بلا فرز: مخبّية. بالفرز (`FILTERED` في `middleware.ts`): تتحوّل لتوأم `…/filtre` يتحضّر لكلّ طلب بالجلسة (`private`). الجسم في `<page>-view.tsx`.
+- **مازالو يتحضّرو لكلّ طلب:** `/choix` (لوحة المسار فيها لوحة الشخص ومجموعه ورابط الإرسال)، و`/realisations/[slug]` (روابط الفيديو الموقّعة 3 سوايع تتعمل وقت الرسم).
+- **اللي يتعمر في المتصفّح:**
+  - `components/PublicPicks.tsx` يسأل `/api/projet/mine` (`private, no-store`؛ كي فمّا `labina-hint` ولّا بعد اختيار): «زيد لمشروعي»/«في مشروعك»، البطاقة الذهبية، المعماري المختار، الاسم معبّي في الطلب، وملاحظة الفريق.
+  - `components/UrlFlash.tsx`: `?ok=`/`?err=` بالنصوص اللازمة برك (`flashTexts` في `lib/form.ts`)، `WhenParam` لـ`?envoye=1` و`?tous=1`، و`ConsultAbout` لـ`?modele=`.
+  - `SupplierLink` (`user.supplier` من `/api/session`) في pro و packs، و`reloadHeaderAccount` يجدّد عدد السلّة بعد الاختيار.
+- **إعدادات الـSMS** ما تدخلش `lib/public-cache.ts` (`tests/vitesse` يمنعها): صفحة الاختيار تقرا `getSmsSettings()` مباشرة.
+- **التحقّق:**
+  - 2209 اختباراً، tsc، البناء؛ `prerender-manifest.json` فيه الصفحات.
+  - بناء production محلّي بكلّ الأدوار: زائر (`visiteur.localhost`) يختار مرّتين ويطلع للسلّة 1→3، حريف يختار معماري والاسم معبّي، الفريق يشوف الملاحظة، المزوّد يشوف «فضاء شركتي». بلا أخطاء.
+  - check-access على المعاينة: 249 ✓ / 0 ✗.
+  - الحيّ: 19 صفحة HIT بالبناء الجديد؛ صفحات التفاصيل MISS ثمّ HIT؛ الفرز و`/ar/choix` والـAPI `private`؛ `/ar/modeles?s=small` = 5؛ عنوان `frn-0012` بالفرنسي؛ `/wp-login.php` 404 و security.txt 200؛ الخريطة 312؛ إصلاح #418 موجود.
+
 ## التشغيل
 
 ```bash
