@@ -1,4 +1,4 @@
-import { formatDate, formatMoney, formatQuantity } from '@/lib/format'
+import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 
 /**
  * الإيميل — النصوص. كلّ رسالة تحمل ملخّصاً كاملاً لما تتحدّث عنه (الشركة، الباك، التواريخ،
@@ -56,6 +56,10 @@ export type EmailData = {
   amountHt?: number
   amountVat?: number
   amountTtc?: number
+  /** الخصم من المورد على الفاتورة (04/12/2026، منصّة «تاج»): النسبة، المبلغ والصافي — غائب = فاتورة تحت السقف */
+  withholdingRate?: number
+  withholding?: number
+  net?: number
   daysLeft?: number
   /** انتهى اشتراكه ونزل إلى المستوى المجّاني (لا يغيب) */
   onFree?: boolean
@@ -105,6 +109,9 @@ const AR: Words = {
   ht: 'المجموع دون أداء',
   vat: 'الأداء على القيمة المضافة',
   ttc: 'المجموع بالأداء',
+  withholding: 'الخصم من المورد',
+  net: 'الصافي للخلاص',
+  withholdingNext: 'الخصم من المورد تقتطعه انت عند الخلاص، وتبعثلنا شهادته من منصّة «تاج»: تخلّص «الصافي للخلاص» برك.',
   endsOn: 'ينتهي يوم',
   endedOn: 'انتهى يوم',
   daysLeft: 'الأيّام الباقية',
@@ -195,6 +202,9 @@ const FR: Words = {
   ht: 'Total HT',
   vat: 'TVA',
   ttc: 'Total TTC',
+  withholding: 'Retenue à la source',
+  net: 'Net à payer',
+  withholdingNext: 'Vous effectuez la retenue à la source au paiement et nous transmettez le certificat de la plateforme TEJ : vous ne réglez que le « Net à payer ».',
   endsOn: 'Se termine le',
   endedOn: 'Terminé le',
   daysLeft: 'Jours restants',
@@ -315,8 +325,15 @@ function docOf(kind: EmailKind, locale: EmailLocale, d: EmailData, site: string)
           [w.ht, money(d.amountHt, locale)],
           [w.vat, money(d.amountVat, locale)],
           [w.ttc, money(d.amountTtc, locale)],
+          // «زيد الخصم والصافي في الإيميل زادة» (04/12/2026): كيما الفاتورة، كي توصل السقف
+          ...(d.withholding
+            ? ([
+                [`${w.withholding} ${ltr(`(${formatQuantity(d.withholdingRate ?? 0)} %)`)}`, money(d.withholding, locale)],
+                [w.net, money(d.net, locale)],
+              ] as [string, string][])
+            : []),
         ],
-        next: [w.offPlatform, w.subscribedNext],
+        next: [w.offPlatform, ...(d.withholding ? [w.withholdingNext] : []), w.subscribedNext],
         links: [subscription],
       }
     case 'pack.ending':

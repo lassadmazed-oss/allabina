@@ -5,6 +5,7 @@ import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
 import { withholdingOf } from '@/lib/retenue'
 import { invoiceTotals, invoicesCsv } from '@/lib/invoices'
+import { emailWords, renderEmail, type EmailData } from '@/lib/email-templates'
 import type { PackInvoice } from '@/lib/partner-queries'
 
 /**
@@ -188,5 +189,51 @@ describe('الخصم من المورد في فضاء الشريك (04/12/2026، 
     expect(ar.partners.withholdingPartnerNote).toContain('منصّة «تاج»')
     expect(fr.partners.withholdingPartnerNote).toContain('TEJ')
     expect(read('app/[locale]/fournisseur/(portal)/abonnement/facture/[id]/page.tsx')).toContain('<PackInvoiceDoc invoice={invoice} settings={settings}')
+  })
+})
+
+describe('الخصم من المورد في إيميل «اشتراكك بدأ» (04/12/2026، «زيد الخصم والصافي في الإيميل زادة»)', () => {
+  const SITE = 'https://www.allabina.site'
+  const DATA: EmailData = {
+    company: 'FATISKA design',
+    ref: 'FRN-0032',
+    pack: 'المميّز',
+    startsOn: '2026-12-04',
+    endsOn: '2027-12-04',
+    months: 12,
+    invoiceRef: 'FAC-2026-00005',
+    discount: 477.6,
+    amountHt: 1910.4,
+    amountVat: 362.976,
+    amountTtc: 2273.376,
+  }
+
+  it('فوق السقف: الخصم بالنسبة والصافي بعد «المجموع بالأداء»، وجملة «تاج» في الخطوة الجاية — باللغتين', () => {
+    for (const locale of ['ar', 'fr'] as const) {
+      const w = emailWords(locale)
+      const mail = renderEmail('pack.subscribed', locale, { ...DATA, withholdingRate: 1, withholding: 22.734, net: 2250.642 }, SITE)
+      const ttc = mail.text.indexOf('2 273,376')
+      expect(ttc, locale).toBeGreaterThan(-1)
+      expect(mail.text.indexOf(w.withholding)).toBeGreaterThan(ttc)
+      expect(mail.text).toContain('22,734')
+      expect(mail.text.indexOf('2 250,642')).toBeGreaterThan(mail.text.indexOf('22,734'))
+      expect(mail.text).toContain(w.net)
+      expect(mail.text).toContain(w.withholdingNext)
+      expect(mail.html).toContain('22,734')
+    }
+  })
+
+  it('تحت السقف (بلا خصم): لا سطر خصم ولا صافي ولا جملة «تاج»، كيما قبل', () => {
+    const w = emailWords('ar')
+    const mail = renderEmail('pack.subscribed', 'ar', { ...DATA, amountTtc: 674.016 }, SITE)
+    expect(mail.text).not.toContain(w.withholding)
+    expect(mail.text).not.toContain(w.net)
+    expect(mail.text).not.toContain(w.withholdingNext)
+  })
+
+  it('الباعث ياخذ الخصم من الإعدادات وبنفس حساب الفاتورة', () => {
+    const src = read('lib/emails.ts')
+    expect(src).toContain('withholdingOf(Number(invoice.amount_ttc), settings.withholding_rate, settings.withholding_threshold)')
+    expect(src).toContain('...(rs ? { withholdingRate: rs.rate, withholding: rs.amount, net: rs.net } : {}),')
   })
 })

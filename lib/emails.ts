@@ -8,6 +8,7 @@ import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
 import { getPackSettings, getPacks, getRunningPack } from '@/lib/partner-queries'
 import { daysBetween, isTrade, packFits, periodPrice, renewalOf, type Period } from '@/lib/partners'
+import { withholdingOf } from '@/lib/retenue'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -318,8 +319,10 @@ export async function emailPackSubscribed(invoiceId: string, actorId: string): P
     amount_ttc: number | string
     partner_subscriptions: { starts_on: string; ends_on: string } | null
   }
-  const c = await getPartnerContact(invoice.supplier_id)
+  const [c, settings] = await Promise.all([getPartnerContact(invoice.supplier_id), getPackSettings()])
   if (!c) return
+  // الخصم من المورد والصافي (04/12/2026، «زيد الخصم والصافي في الإيميل زادة»): بنفس حساب الفاتورة
+  const rs = withholdingOf(Number(invoice.amount_ttc), settings.withholding_rate, settings.withholding_threshold)
   await sendEmail({
     kind: 'pack.subscribed',
     to: c.email,
@@ -337,6 +340,7 @@ export async function emailPackSubscribed(invoiceId: string, actorId: string): P
       amountHt: Number(invoice.amount_ht),
       amountVat: Number(invoice.amount_vat),
       amountTtc: Number(invoice.amount_ttc),
+      ...(rs ? { withholdingRate: rs.rate, withholding: rs.amount, net: rs.net } : {}),
     },
     dedupeKey: `pack.subscribed:${invoice.id}`,
     actorId,
