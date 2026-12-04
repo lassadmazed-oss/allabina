@@ -5415,6 +5415,8 @@ export const fr: Dict = {
       vatRate: 'Taux TVA',
       vat: 'TVA',
       ttc: 'TTC',
+      withholding: 'Retenue à la source',
+      net: 'Net à payer',
       status: 'Statut',
       paidOn: 'Payée le',
       method: 'Mode de paiement',

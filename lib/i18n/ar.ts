@@ -5471,6 +5471,8 @@ export const ar = {
       vatRate: 'نسبة الأداء',
       vat: 'الأداء',
       ttc: 'بالأداء',
+      withholding: 'الخصم من المورد',
+      net: 'الصافي للخلاص',
       status: 'الحالة',
       paidOn: 'تاريخ الخلاص',
       method: 'طريقة الخلاص',
