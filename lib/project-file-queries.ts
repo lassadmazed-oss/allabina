@@ -8,7 +8,8 @@ import { sb } from '@/lib/supabase'
  * الجاية وتاريخها برك — كلّ خانة تقرا أرقامها بصلاحيتها.
  */
 
-export type FileProject = { id: string; status: string; created_at: string; contract_signed_on: string | null }
+/** `contract_priced`: مبلغ العقد مكتوب ولّا لا — المبلغ نفسو ما يدخلش هنا */
+export type FileProject = { id: string; status: string; created_at: string; contract_signed_on: string | null; contract_priced: boolean }
 
 type Rows<T> = { data: T[] | null }
 
@@ -51,6 +52,7 @@ export async function getFileFacts(projects: readonly FileProject[]): Promise<Ma
       status: p.status,
       createdAt: p.created_at,
       contractSignedOn: p.contract_signed_on,
+      contractPriced: p.contract_priced,
       installments: by(installments.data, p.id).length,
       requests: by(requests.data, p.id),
       metres: by(metres.data, p.id),

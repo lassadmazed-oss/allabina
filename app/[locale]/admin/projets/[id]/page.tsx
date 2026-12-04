@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation'
 import { ProjectDocuments } from '@/components/gestion'
 import MetresCard from '@/components/MetresCard'
 import { ContractCard, InstallmentsCard, ProjectFacts } from '@/components/ProjectCard'
-import { FileStagePill, ProjectFileHead, ProjectFileTabs } from '@/components/ProjectFile'
+import { FileStagePill, ProjectFileHead, ProjectFileTabs, ProjectStagePanel } from '@/components/ProjectFile'
 import { ProjectPhases, ProjectPurchases, type Phase, type PhaseProgress, type RequestLine } from '@/components/ProjectTracking'
 import { EstimateStatusPill, HousingStatusPill, ProjectStatusPill } from '@/components/status'
 import TrashBar from '@/components/TrashBar'
@@ -21,7 +21,7 @@ import { isUuid } from '@/lib/form'
 import { getProjectDocuments } from '@/lib/gestion'
 import { getDict, toLocale } from '@/lib/i18n'
 import { PROJECT_CARD_DOCUMENTS, contractAmounts } from '@/lib/project-card'
-import { currentVersion, fileStep, fileTabsFor, isFileTab, nextHrefOf, projectsOfClient, type FileStep, type FileTab } from '@/lib/project-file'
+import { currentVersion, fileStep, fileTabsFor, nextHrefOf, projectsOfClient, tabOf, type FileStep, type FileTab } from '@/lib/project-file'
 import { getFileFacts } from '@/lib/project-file-queries'
 import { getActiveStaff, getInstallments, getProjectClient } from '@/lib/project-queries'
 import { getSiteAccess } from '@/lib/site-queries'
@@ -54,8 +54,9 @@ const REPORT_TONE: Record<string, Tone> = { draft: 'gray', submitted: 'amber', v
 
 /**
  * ملفّ المشروع الواحد (26/11/2026) — «تفتح رقم مشروع واحد وتلقى الديفي والعقد والتقرير من نفس الصفحة».
- * فوق: المرحلة، المسؤول، المطلوب الجاي وتاريخو. تحت: خمس خانات — المطلب · الدراسة والكمّيات · الديفي
- * والموافقات · العقد والدفعات · الحظيرة والتسليم — كلّ وحدة شاشة (?tab=) وكلّ وحدة بصلاحيتها: الصلاحيات
+ * كيما الماكيتة V3 (05/12/2026، «الملفّ كيما V3»): فوق الخطوة الجاية بزرّ يقول شنوّة يعمل؛ تحت أربع خانات —
+ * نظرة عامّة (المرحلة، الحالة، البطاقة، المطالب مطويّة) · الدراسة والديفي (الميتريات، الديفيات، العروض) ·
+ * الحضيرة · المالية (الميزانية، العقد، الأقساط، الوثائق). كلّ خانة شاشة (?tab=) وكلّ جزء بصلاحيتو: الصلاحيات
  * ما تتدمجش («القوائم تشبه لبعضها» موش سبب).
  */
 export default async function ProjectPage({
@@ -97,17 +98,19 @@ export default async function ProjectPage({
   const status = project.status as string
 
   const [facts, siteAccess] = await Promise.all([
-    getFileFacts([{ id, status, created_at: project.created_at as string, contract_signed_on: project.contract_signed_on as string | null }]),
+    getFileFacts([{ id, status, created_at: project.created_at as string, contract_signed_on: project.contract_signed_on as string | null, contract_priced: project.contract_amount !== null }]),
     getSiteAccess(session, id),
   ])
   const projectFacts = facts.get(id)!
   const step = fileStep(projectFacts)
-  const tab: FileTab = isFileTab(sp.tab) && tabs.includes(sp.tab) ? sp.tab : tabs.includes(step.tab) ? step.tab : tabs[0]
+  // بلا ?tab= تتحلّ «نظرة عامّة» (كيما الماكيتة)؛ الروابط القديمة (?tab=devis…) تحلّ الخانة اللي ولّى فيها محتواها
+  const wanted = tabOf(sp.tab)
+  const tab: FileTab = wanted && tabs.includes(wanted) ? wanted : tabs[0]
   const leadName = (project.lead as unknown as { full_name: string } | null)?.full_name ?? '—'
 
   return (
     <>
-      <PageHeader title={project.name} lede={`${project.ref} · ${t.projects.createdAt}: ${formatDate(project.created_at)}`} />
+      <PageHeader title={project.name} lede={`${project.ref} · ${t.projects.createdAt}: ${formatDate(project.created_at)}`} action={<FileStagePill stage={step.stage} t={t} />} />
       <Flash ok={sp.ok} err={sp.err} t={t} />
       {/* السلّة (30/11/2026): في السلّة ← «رجّع» و«امسح نهائيًا…»؛ وإلّا «احذف…» (موش للمشروع «جارٍ») */}
       {(project.deleted_at || status !== 'active') && (
@@ -116,60 +119,22 @@ export default async function ProjectPage({
 
       <ProjectFileHead step={step} lead={leadName} href={nextHref(step)} t={t} />
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <ProjectStatusPill status={status} t={t} />
-        {has('projects.status') && (
-          <form action={setProjectStatusAction} className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:flex-nowrap">
-            <input type="hidden" name="locale" value={locale} />
-            <input type="hidden" name="id" value={id} />
-            <select id="prj-status" name="to" defaultValue={status} aria-label={t.common.status} className={`${inputCls} w-44`}>
-              {PROJECT_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {t.projects.status[s]}
-                </option>
-              ))}
-            </select>
-            <button type="submit" className={btnGhost}>
-              {t.projects.setStatus}
-            </button>
-          </form>
-        )}
-        <div id="project-links" className="ms-auto flex flex-wrap items-center gap-2">
-          {canManage && (
-            <Link href={`${here}/modifier`} className={btnGhost}>
-              {t.projects.editCard}
-            </Link>
-          )}
-          {siteAccess && status !== 'archived' && (
-            <Link href={`/${locale}/admin/chantiers/${id}`} className={btnGhost}>
-              {t.projects.siteLink}
-            </Link>
-          )}
-          {has('budgets.read') && (
-            <Link href={`${here}/budget`} className={btnPrimary}>
-              {t.projects.budgetLink}
-            </Link>
-          )}
-        </div>
-      </div>
-
       <ProjectFileTabs tabs={tabs} active={tab} base={here} t={t} />
 
-      {tab === 'demande' && <DemandeTab />}
+      {tab === 'resume' && <ResumeTab />}
       {tab === 'etude' && <EtudeTab />}
-      {tab === 'devis' && <DevisTab />}
-      {tab === 'contrat' && <ContratTab />}
       {tab === 'chantier' && <ChantierTab />}
+      {tab === 'finance' && <FinanceTab />}
     </>
   )
 
-  /** الزرّ «افتح» يحلّ الشاشة اللي فيها الخطوة — كان يحقّلو يشوفها (lib/project-file.ts) */
+  /** زرّ الخطوة الجاية يحلّ الشاشة اللي فيها الخطوة — كان يحقّلو يشوفها (lib/project-file.ts) */
   function nextHref(s: FileStep): string | null {
-    return nextHrefOf(s, { locale, projectId: id, tabs, has, siteAccess: !!siteAccess, currentTab: tab })
+    return nextHrefOf(s, { locale, projectId: id, tabs, has, siteAccess: !!siteAccess })
   }
 
-  // ── المطلب: ما هو، لمن، أين؛ مطالبو؛ ومشاريع أخرى لنفس الحريف ──
-  async function DemandeTab() {
+  // ── نظرة عامّة: مرحلة المشروع وحالتو، البطاقة (ما هو، لمن، أين)، ومطالبو ومشاريع الحريف الأخرى مطويّة ──
+  async function ResumeTab() {
     const [client, { data: requestData }] = await Promise.all([
       getProjectClient({ id, client_name: project!.client_name as string | null, client_phone: project!.client_phone as string | null }, seesClients),
       seesClients
@@ -185,6 +150,40 @@ export default async function ProjectPage({
 
     return (
       <>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <ProjectStagePanel step={step} t={t} />
+          <section id="project-status" className="rounded-2xl border border-line bg-surface px-4 py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-extrabold text-ink">{f.statusTitle}</h2>
+              <ProjectStatusPill status={status} t={t} />
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {has('projects.status') && (
+                <form action={setProjectStatusAction} className="flex items-center gap-2">
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="id" value={id} />
+                  <select id="prj-status" name="to" defaultValue={status} aria-label={t.common.status} className={`${inputCls} w-44 scroll-mt-4`}>
+                    {PROJECT_STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        {t.projects.status[s]}
+                      </option>
+                    ))}
+                  </select>
+                  <button type="submit" className={`${btnGhost} whitespace-nowrap`}>
+                    {t.projects.setStatus}
+                  </button>
+                </form>
+              )}
+              {canManage && (
+                <Link id="project-edit" href={`${here}/modifier`} className={`${btnGhost} ms-auto`}>
+                  {t.projects.editCard}
+                </Link>
+              )}
+            </div>
+          </section>
+        </div>
+
+        <div className="mt-5">
         <ProjectFacts
           project={{
             address: project!.address as string | null,
@@ -211,9 +210,14 @@ export default async function ProjectPage({
           locale={locale}
           t={t}
         />
+        </div>
 
+        {(seesClients || others.length > 0) && (
+          <details id="file-requests-fold" className="mt-5 rounded-2xl border border-line bg-surface">
+            <summary className="cursor-pointer px-4 py-3 text-base font-extrabold text-ink">{f.requestsFold}</summary>
+            <div className="px-4 pb-4">
         {seesClients && (
-          <Card title={f.requests} className="mt-5">
+          <Card title={f.requests}>
             {linked.length === 0 ? (
               <Empty>{f.noRequests}</Empty>
             ) : (
@@ -255,25 +259,35 @@ export default async function ProjectPage({
             </ul>
           </Card>
         )}
+            </div>
+          </details>
+        )}
       </>
     )
   }
 
-  // ── الدراسة والكمّيات: البلانات والميتريات (من البلان إلى الديفي) ──
+  // ── الدراسة والديفي: البلانات والميتريات (من البلان إلى الديفي)، ثمّ الديفيات والعروض للحريف ──
   function EtudeTab() {
     return (
-      <MetresCard
-        projectId={id}
-        locale={locale}
-        t={t}
-        canManage={has('estimates.metre') && status !== 'archived'}
-        canUpload={has('estimates.metre') && has('purchases.read') && status !== 'archived'}
-      />
+      <>
+        {canSeeEstimates && (
+          <MetresCard
+            projectId={id}
+            locale={locale}
+            t={t}
+            canManage={has('estimates.metre') && status !== 'archived'}
+            canUpload={has('estimates.metre') && has('purchases.read') && status !== 'archived'}
+          />
+        )}
+        <div className="mt-5">
+          <DevisPart />
+        </div>
+      </>
     )
   }
 
-  // ── الديفي والموافقات: الديفيات وإصداراتها، الأسوام اللي تمنع البعث، والعروض للحريف ──
-  async function DevisTab() {
+  // ── الديفيات وإصداراتها، الأسوام اللي تمنع البعث، والعروض للحريف ──
+  async function DevisPart() {
     const { data: estimateData } = canSeeEstimates
       ? await sb()
           .from('estimate_version_overview')
@@ -385,8 +399,8 @@ export default async function ProjectPage({
     )
   }
 
-  // ── العقد والدفعات: مبلغ العقد، الأقساط، والوثائق ──
-  async function ContratTab() {
+  // ── المالية: الميزانية والمصاريف (صفحتها)، مبلغ العقد، الأقساط، والوثائق ──
+  async function FinanceTab() {
     const [installments, documents, { data: phaseData }] = await Promise.all([
       canSeeEstimates ? getInstallments(id) : Promise.resolve([]),
       canSeeDocuments ? getProjectDocuments({ project_id: id }) : Promise.resolve([]),
@@ -409,6 +423,15 @@ export default async function ProjectPage({
 
     return (
       <>
+        {has('budgets.read') && (
+          <div id="file-budget" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3.5">
+            <p className="text-sm text-ink-soft">{f.budgetHint}</p>
+            <Link href={`${here}/budget`} className={btnPrimary}>
+              {t.projects.budgetLink}
+            </Link>
+          </div>
+        )}
+
         {canSeeEstimates && (
           <>
             <ContractCard
@@ -428,18 +451,11 @@ export default async function ProjectPage({
         {canSeeDocuments && (
           <Card title={t.projects.documents} hint={t.projects.documentsHint} className="mt-5">
             <div id="documents" className="scroll-mt-4">
-              <ProjectDocuments docs={cardDocuments} locale={locale} t={t} canAdd={has('purchases.read') && status !== 'archived'} projectId={id} back={`${here}?tab=contrat#documents`} kinds={PROJECT_CARD_DOCUMENTS} idPrefix="cdoc" />
+              <ProjectDocuments docs={cardDocuments} locale={locale} t={t} canAdd={has('purchases.read') && status !== 'archived'} projectId={id} back={`${here}?tab=finance#documents`} kinds={PROJECT_CARD_DOCUMENTS} idPrefix="cdoc" />
             </div>
           </Card>
         )}
 
-        {!canSeeEstimates && !canSeeDocuments && has('budgets.read') && (
-          <Card className="mt-5">
-            <Link href={`${here}/budget`} className={btnPrimary}>
-              {t.projects.budgetLink}
-            </Link>
-          </Card>
-        )}
       </>
     )
   }

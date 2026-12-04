@@ -7,10 +7,18 @@
  * الخطوة الجاية، عند شكون، ومن وقتاش. التاريخ ديما تاريخ حقيقي من القاعدة، ما نخترعوش آجال.
  */
 
-/** خانات الملفّ، بالترتيب اللي كتبو */
-export const FILE_TABS = ['demande', 'etude', 'devis', 'contrat', 'chantier'] as const
+/**
+ * خانات الملفّ كيما الماكيتة V3 (05/12/2026، «الملفّ كيما V3»): نظرة عامّة · الدراسة والديفي · الحضيرة · المالية.
+ * كانت خمسة (المطلب · الدراسة والكمّيات · الديفي والموافقات · العقد والدفعات · الحظيرة والتسليم).
+ */
+export const FILE_TABS = ['resume', 'etude', 'chantier', 'finance'] as const
 export type FileTab = (typeof FILE_TABS)[number]
 export const isFileTab = (v: unknown): v is FileTab => typeof v === 'string' && (FILE_TABS as readonly string[]).includes(v)
+
+/** الروابط القديمة (?tab=demande|devis|contrat، في الإشعارات والإيميلات) تحلّ الخانة اللي ولّى فيها محتواها */
+export const OLD_TABS: Record<string, FileTab> = { demande: 'resume', devis: 'etude', contrat: 'finance' }
+export const tabOf = (v: unknown): FileTab | null =>
+  isFileTab(v) ? v : typeof v === 'string' && Object.prototype.hasOwnProperty.call(OLD_TABS, v) ? OLD_TABS[v] : null
 
 /** المراحل: نفس الخانات، والعرض عند الحريف بين الديفي والعقد، والنهاية */
 export const FILE_STAGES = ['demande', 'etude', 'devis', 'offre', 'contrat', 'chantier', 'livre', 'archive'] as const
@@ -29,6 +37,7 @@ export const NEXT_ACTIONS = [
   'client_answer',
   'offer_rework',
   'contract_sign',
+  'contract_amount',
   'installments_plan',
   'site_start',
   'report_validate',
@@ -43,6 +52,8 @@ export type FileFacts = {
   status: string
   createdAt: string
   contractSignedOn: string | null
+  /** مبلغ العقد مكتوب؟ (بلا المبلغ: الأقساط ما تتكتبش — «اكتب مبلغ العقد أوّلاً») */
+  contractPriced: boolean
   installments: number
   requests: readonly { created_at: string }[]
   metres: readonly { id: string; status: string; created_at: string; validated_at: string | null }[]
@@ -69,16 +80,16 @@ export type FileStep = {
   count: number
 }
 
-/** المرحلة ← الخانة اللي تتحلّ وحدها */
+/** المرحلة ← الخانة اللي فيها خدمتها */
 export const TAB_OF: Record<FileStage, FileTab> = {
-  demande: 'demande',
+  demande: 'resume',
   etude: 'etude',
-  devis: 'devis',
-  offre: 'devis',
-  contrat: 'contrat',
+  devis: 'etude',
+  offre: 'etude',
+  contrat: 'finance',
   chantier: 'chantier',
   livre: 'chantier',
-  archive: 'demande',
+  archive: 'resume',
 }
 
 const latest = <T>(rows: readonly T[], at: (r: T) => string | null): T | null => {
@@ -137,6 +148,8 @@ export function fileStep(f: FileFacts): FileStep {
     (o) => o.responded_at ?? o.sent_at
   )
   if (f.contractSignedOn) {
+    // العقد ممضي وما عندوش مبلغ: الأقساط تستنّى المبلغ، فالخطوة هي المبلغ (موش «اكتب الأقساط» اللي تدوّر في حلقة)
+    if (!f.contractPriced) return step('contrat', 'contract_amount', 'office', f.contractSignedOn)
     if (f.installments === 0) return step('contrat', 'installments_plan', 'office', f.contractSignedOn)
     return step('contrat', 'site_start', 'lead', f.contractSignedOn)
   }
@@ -185,6 +198,12 @@ export function fileStep(f: FileFacts): FileStep {
   return step('demande', 'metre_start', 'lead', earliest([...f.requests.map((r) => r.created_at), f.createdAt]))
 }
 
+/** صفّ مشروع ← «مبلغ العقد مكتوب؟» لـgetFileSteps (المبلغ نفسو ما يمشيش أبعد) */
+export const withContractPriced = <T extends { contract_amount: unknown }>(p: T): T & { contract_priced: boolean } => ({
+  ...p,
+  contract_priced: p.contract_amount !== null && p.contract_amount !== undefined,
+})
+
 /** آخر مشروع لكلّ حريف أوّلاً: نفس الحريف ينجم يكون عندو أكثر من مشروع */
 export function projectsOfClient<T extends { id: string; created_at: string }>(rows: readonly { project: T | null }[]): T[] {
   const seen = new Map<string, T>()
@@ -192,26 +211,23 @@ export function projectsOfClient<T extends { id: string; created_at: string }>(r
   return [...seen.values()].sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0))
 }
 
-/** الخانات اللي يشوفها صاحب الحساب: المطلب والحظيرة للكلّ (projects.read)، والباقي بصلاحيتو */
+/** الخانات اللي يشوفها صاحب الحساب: النظرة العامّة والحضيرة للكلّ (projects.read)، والباقي بصلاحيتو */
 export function fileTabsFor(has: (p: string) => boolean): FileTab[] {
   const canSeeEstimates = has('estimates.read')
   const canSeeDocuments = has('purchases.read') || has('budgets.read')
   return FILE_TABS.filter((tab) => {
-    if (tab === 'etude') return canSeeEstimates
-    if (tab === 'devis') return canSeeEstimates || has('citizens.read')
-    if (tab === 'contrat') return canSeeEstimates || canSeeDocuments || has('budgets.read')
+    // الميتريات والديفيات بـestimates.read، والعروض للحريف بـcitizens.read
+    if (tab === 'etude') return canSeeEstimates || has('citizens.read')
+    if (tab === 'finance') return canSeeEstimates || canSeeDocuments || has('budgets.read')
     return true
   })
 }
 
 /**
- * الزرّ «افتح» متاع الخطوة الجاية يحلّ الشاشة اللي فيها الخطوة — كان يحقّلو يشوفها. نفس الرابط في ملفّ المشروع وفي
- * «اليوم» (الأبواب الخمسة، 02/12/2026).
+ * زرّ الخطوة الجاية يحلّ الشاشة اللي فيها الخطوة — كان يحقّلو يشوفها — واسمو يقول شنوّة يعمل (projectFile.go).
+ * نفس الرابط في ملفّ المشروع وفي «اليوم» (الأبواب الخمسة، 02/12/2026).
  */
-export function nextHrefOf(
-  s: FileStep,
-  c: { locale: string; projectId: string; tabs: readonly FileTab[]; has: (p: string) => boolean; siteAccess: boolean; currentTab?: FileTab }
-): string | null {
+export function nextHrefOf(s: FileStep, c: { locale: string; projectId: string; tabs: readonly FileTab[]; has: (p: string) => boolean; siteAccess: boolean }): string | null {
   const here = `/${c.locale}/admin/projets/${c.projectId}`
   const canSeeEstimates = c.has('estimates.read')
   const tabHref = (x: FileTab, hash = '') => (c.tabs.includes(x) ? `${here}?tab=${x}${hash}` : null)
@@ -232,13 +248,17 @@ export function nextHrefOf(
       return devis && c.has('citizens.offer') ? `${devis}/offre` : devis
     case 'client_answer':
     case 'offer_rework':
-      return tabHref('devis', '#offres')
+      return tabHref('etude', '#offres')
     case 'contract_sign':
-      return c.has('projects.file') ? `${here}/modifier` : tabHref('contrat')
+      return c.has('projects.file') ? `${here}/modifier` : tabHref('finance')
+    case 'contract_amount':
+      // المبلغ يتكتب في «عدّل البطاقة» بصلاحية العقد
+      return c.has('projects.file') && c.has('projects.contract') ? `${here}/modifier#prj-contract` : tabHref('finance')
     case 'installments_plan':
-      return tabHref('contrat', '#echeancier')
+      return tabHref('finance', '#echeancier')
     case 'site_start':
-      return c.has('projects.status') ? `${here}?tab=${c.currentTab ?? s.tab}#prj-status` : null
+      // الحالة تتبدّل من «نظرة عامّة»
+      return c.has('projects.status') ? `${here}?tab=resume#prj-status` : null
     case 'report_validate':
     case 'site_follow':
       return c.siteAccess ? `/${c.locale}/admin/chantiers/${c.projectId}` : tabHref('chantier')

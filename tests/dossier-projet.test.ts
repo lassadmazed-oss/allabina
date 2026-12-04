@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { withFlash } from '@/lib/form'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
-import { FILE_STAGES, FILE_TABS, NEXT_ACTIONS, TAB_OF, currentVersion, fileStep, isFileTab, projectsOfClient, type FileFacts } from '@/lib/project-file'
+import { FILE_STAGES, FILE_TABS, NEXT_ACTIONS, TAB_OF, currentVersion, fileStep, isFileTab, nextHrefOf, projectsOfClient, tabOf, withContractPriced, type FileFacts } from '@/lib/project-file'
 
 /**
  * ملفّ المشروع الواحد (26/11/2026) — مراجعة الكرّاس: «في القائمة، اعمل مدخل «المشاريع». داخل الملف:
@@ -26,6 +26,7 @@ const facts = (over: Partial<FileFacts> = {}): FileFacts => ({
   status: 'study',
   createdAt: '2026-11-20T09:00:00Z',
   contractSignedOn: null,
+  contractPriced: true,
   installments: 0,
   requests: [],
   metres: [],
@@ -43,7 +44,7 @@ const offer = (over: Partial<FileFacts['offers'][number]> = {}) => ({ version_id
 describe('المرحلة والمطلوب الجاي (fileStep)', () => {
   it('مطلب برك: اعمل الميتري، من تاريخ المطلب', () => {
     const s = fileStep(facts({ requests: [{ created_at: '2026-11-18T08:00:00Z' }] }))
-    expect(s).toMatchObject({ stage: 'demande', tab: 'demande', next: 'metre_start', who: 'lead', since: '2026-11-18T08:00:00Z' })
+    expect(s).toMatchObject({ stage: 'demande', tab: 'resume', next: 'metre_start', who: 'lead', since: '2026-11-18T08:00:00Z' })
   })
 
   it('مشروع بلا مطلب: التاريخ تاريخ المشروع', () => {
@@ -65,7 +66,7 @@ describe('المرحلة والمطلوب الجاي (fileStep)', () => {
   })
 
   it('الديفي: الأسوام الناقصة قبل كلّ شيء، ثمّ المصادقة، ثمّ العرض', () => {
-    expect(fileStep(facts({ versions: [version()], unconfirmed: 4 }))).toMatchObject({ stage: 'devis', tab: 'devis', next: 'prices_confirm', who: 'finance', count: 4, versionId: 'v1' })
+    expect(fileStep(facts({ versions: [version()], unconfirmed: 4 }))).toMatchObject({ stage: 'devis', tab: 'etude', next: 'prices_confirm', who: 'finance', count: 4, versionId: 'v1' })
     expect(fileStep(facts({ versions: [version()] }))).toMatchObject({ next: 'devis_submit', who: 'lead' })
     expect(fileStep(facts({ versions: [version({ status: 'pending_validation', submitted_at: '2026-11-23T08:00:00Z' })] }))).toMatchObject({ next: 'devis_validate', who: 'validator', since: '2026-11-23T08:00:00Z' })
     expect(fileStep(facts({ versions: [version({ status: 'validated', decided_at: '2026-11-23T12:00:00Z' })] }))).toMatchObject({ next: 'offer_send', who: 'office', since: '2026-11-23T12:00:00Z' })
@@ -80,7 +81,7 @@ describe('المرحلة والمطلوب الجاي (fileStep)', () => {
 
   it('العرض عند الحريف: يستنّى جوابو من نهار البعث؛ رفض ← إصدار جديد', () => {
     const sent = fileStep(facts({ versions: [version({ status: 'validated' })], offers: [offer()] }))
-    expect(sent).toMatchObject({ stage: 'offre', tab: 'devis', next: 'client_answer', who: 'client', since: '2026-11-24T10:00:00Z' })
+    expect(sent).toMatchObject({ stage: 'offre', tab: 'etude', next: 'client_answer', who: 'client', since: '2026-11-24T10:00:00Z' })
     const declined = fileStep(facts({ versions: [version({ status: 'validated' })], offers: [offer({ status: 'declined', responded_at: '2026-11-25T10:00:00Z' })] }))
     expect(declined).toMatchObject({ stage: 'offre', next: 'offer_rework', since: '2026-11-25T10:00:00Z' })
     // إصدار جديد بعد الرفض ← رجعنا للديفي
@@ -97,8 +98,11 @@ describe('المرحلة والمطلوب الجاي (fileStep)', () => {
 
   it('العرض مقبول ← العقد؛ ممضي ← الأقساط ثمّ الحظيرة', () => {
     const accepted = fileStep(facts({ versions: [version({ status: 'validated' })], offers: [offer({ status: 'accepted', responded_at: '2026-11-25T11:00:00Z' })] }))
-    expect(accepted).toMatchObject({ stage: 'contrat', tab: 'contrat', next: 'contract_sign', who: 'office', since: '2026-11-25T11:00:00Z' })
+    expect(accepted).toMatchObject({ stage: 'contrat', tab: 'finance', next: 'contract_sign', who: 'office', since: '2026-11-25T11:00:00Z' })
     expect(fileStep(facts({ contractSignedOn: '2026-11-26' }))).toMatchObject({ stage: 'contrat', next: 'installments_plan', since: '2026-11-26' })
+    // ممضي بلا مبلغ: المبلغ قبل الأقساط (كانت «اكتب الأقساط» والأقساط تستنّى المبلغ — حلقة، 05/12/2026)
+    expect(fileStep(facts({ contractSignedOn: '2026-11-26', contractPriced: false }))).toMatchObject({ stage: 'contrat', next: 'contract_amount', who: 'office', since: '2026-11-26' })
+    expect(fileStep(facts({ contractSignedOn: '2026-11-26', contractPriced: false, installments: 2 })).next).toBe('contract_amount')
     expect(fileStep(facts({ contractSignedOn: '2026-11-26', installments: 3 }))).toMatchObject({ stage: 'contrat', next: 'site_start' })
   })
 
@@ -120,13 +124,48 @@ describe('المرحلة والمطلوب الجاي (fileStep)', () => {
   })
 })
 
-describe('الخانات الخمسة', () => {
-  it('بالترتيب اللي كتبو، وكلّ مرحلة عندها خانتها', () => {
-    expect(FILE_TABS).toEqual(['demande', 'etude', 'devis', 'contrat', 'chantier'])
-    expect(ar.projectFile.tabs).toEqual({ demande: 'المطلب', etude: 'الدراسة والكمّيات', devis: 'الديفي والموافقات', contrat: 'العقد والدفعات', chantier: 'الحظيرة والتسليم' })
+describe('الخانات الأربعة كيما الماكيتة V3', () => {
+  it('بالترتيب متاع الماكيتة، وكلّ مرحلة عندها خانتها', () => {
+    expect(FILE_TABS).toEqual(['resume', 'etude', 'chantier', 'finance'])
+    expect(ar.projectFile.tabs).toEqual({ resume: 'نظرة عامّة', etude: 'الدراسة والديفي', chantier: 'الحضيرة', finance: 'المالية' })
     for (const s of FILE_STAGES) expect(FILE_TABS).toContain(TAB_OF[s])
-    expect(isFileTab('devis')).toBe(true)
+    expect(isFileTab('etude')).toBe(true)
     expect(isFileTab('budget')).toBe(false)
+  })
+
+  it('الروابط القديمة (إشعارات، إيميلات) تحلّ الخانة اللي ولّى فيها محتواها', () => {
+    expect(tabOf('demande')).toBe('resume')
+    expect(tabOf('devis')).toBe('etude')
+    expect(tabOf('contrat')).toBe('finance')
+    expect(tabOf('chantier')).toBe('chantier')
+    expect(tabOf('budget')).toBe(null)
+    expect(tabOf(undefined)).toBe(null)
+    expect(tabOf('constructor')).toBe(null)
+  })
+
+  it('زرّ الخطوة الجاية يقول شنوّة يعمل، بالزوز لغات', () => {
+    for (const a of NEXT_ACTIONS) {
+      expect(ar.projectFile.go[a]).toBeTruthy()
+      expect(fr.projectFile.go[a]).toBeTruthy()
+    }
+    expect(ar.projectFile.go.prices_confirm).toBe('كمّل الأسوام')
+    expect(ar.projectFile.go.contract_amount).toBe('اكتب مبلغ العقد')
+    expect(HEAD).toContain('{step.next ? f.go[step.next] : f.open}')
+    expect(read('lib/today-queue.ts')).toContain('cta: href ? f.go[s.next] : y.openFile,')
+  })
+
+  it('«اكتب مبلغ العقد» يحلّ «عدّل البطاقة» عند العقد؛ بلا صلاحية العقد خانة المالية', () => {
+    const s = fileStep(facts({ contractSignedOn: '2026-11-26', contractPriced: false }))
+    const all = (p: string) => p !== 'none'
+    const tabs = ['resume', 'etude', 'chantier', 'finance'] as const
+    expect(nextHrefOf(s, { locale: 'ar', projectId: 'p', tabs, has: all, siteAccess: false })).toBe('/ar/admin/projets/p/modifier#prj-contract')
+    expect(nextHrefOf(s, { locale: 'ar', projectId: 'p', tabs, has: (p) => p !== 'projects.contract', siteAccess: false })).toBe('/ar/admin/projets/p?tab=finance')
+    const plan = fileStep(facts({ contractSignedOn: '2026-11-26' }))
+    expect(nextHrefOf(plan, { locale: 'ar', projectId: 'p', tabs, has: all, siteAccess: false })).toBe('/ar/admin/projets/p?tab=finance#echeancier')
+    const start = fileStep(facts({ contractSignedOn: '2026-11-26', installments: 2 }))
+    expect(nextHrefOf(start, { locale: 'ar', projectId: 'p', tabs, has: all, siteAccess: false })).toBe('/ar/admin/projets/p?tab=resume#prj-status')
+    expect(withContractPriced({ contract_amount: null }).contract_priced).toBe(false)
+    expect(withContractPriced({ contract_amount: '0' }).contract_priced).toBe(true)
   })
 
   it('كلّ مرحلة وكلّ خطوة مكتوبة بالزوز لغات', () => {
@@ -143,19 +182,34 @@ describe('الخانات الخمسة', () => {
   it('كلّ خانة شاشة (?tab=) والخانة الحاليّة مميّزة', () => {
     expect(HEAD).toContain('href={`${base}?tab=${tab}`}')
     expect(HEAD).toContain("aria-current={on ? 'page' : undefined}")
-    expect(PAGE).toContain("{tab === 'demande' && <DemandeTab />}")
+    expect(PAGE).toContain("{tab === 'resume' && <ResumeTab />}")
+    expect(PAGE).toContain("{tab === 'etude' && <EtudeTab />}")
     expect(PAGE).toContain("{tab === 'chantier' && <ChantierTab />}")
+    expect(PAGE).toContain("{tab === 'finance' && <FinanceTab />}")
   })
 
-  it('بلا ?tab= تتحلّ خانة المرحلة الحاليّة، وخانة ممنوعة ما تتحلّش', () => {
-    expect(PAGE).toContain('const tab: FileTab = isFileTab(sp.tab) && tabs.includes(sp.tab) ? sp.tab : tabs.includes(step.tab) ? step.tab : tabs[0]')
+  it('بلا ?tab= تتحلّ «نظرة عامّة»، وخانة ممنوعة ما تتحلّش', () => {
+    expect(PAGE).toContain('const wanted = tabOf(sp.tab)')
+    expect(PAGE).toContain('const tab: FileTab = wanted && tabs.includes(wanted) ? wanted : tabs[0]')
+  })
+
+  it('«نظرة عامّة»: المرحلة والحالة جنب بعضهم، البطاقة، والمطالب مطويّة', () => {
+    expect(PAGE).toContain('<ProjectStagePanel step={step} t={t} />')
+    expect(PAGE).toContain('id="project-status"')
+    expect(PAGE).toContain('<select id="prj-status" name="to"')
+    expect(PAGE).toContain('<details id="file-requests-fold"')
+    // الأزرار الثلاثة اللي كانت فوق الخانات ولّات كلّ واحد في خانتو
+    expect(PAGE).not.toContain('id="project-links"')
+    expect(PAGE).toContain('<div id="file-budget"')
+    expect(HEAD).toContain('export function ProjectStagePanel(')
   })
 
   it('الصلاحيات ما تتدمجش: كلّ خانة بصلاحيتها', () => {
     expect(PAGE).toContain('const tabs = fileTabsFor(has)')
-    expect(FILE).toContain("if (tab === 'etude') return canSeeEstimates")
-    expect(FILE).toContain("if (tab === 'devis') return canSeeEstimates || has('citizens.read')")
-    expect(FILE).toContain("if (tab === 'contrat') return canSeeEstimates || canSeeDocuments || has('budgets.read')")
+    expect(FILE).toContain("if (tab === 'etude') return canSeeEstimates || has('citizens.read')")
+    expect(FILE).toContain("if (tab === 'finance') return canSeeEstimates || canSeeDocuments || has('budgets.read')")
+    // الميتريات داخل «الدراسة والديفي» بـestimates.read وحدها (العروض بـcitizens.read)
+    expect(PAGE).toContain('{canSeeEstimates && (\n          <MetresCard')
     // المبالغ (العقد، الأقساط، الديفيات) بـestimates.read؛ المطالب والعروض بـcitizens.read؛ التقارير بالحضيرة
     expect(PAGE).toContain("const canSeeEstimates = has('estimates.read')")
     expect(PAGE).toContain("const seesClients = has('citizens.read')")
@@ -172,7 +226,7 @@ describe('الخانات الخمسة', () => {
     expect(HEAD).toContain('id="file-next"')
     expect(HEAD).toContain('id="file-next-open"')
     expect(PAGE).toContain('<ProjectFileHead step={step} lead={leadName} href={nextHref(step)} t={t} />')
-    expect(PAGE).toContain('return nextHrefOf(s, { locale, projectId: id, tabs, has, siteAccess: !!siteAccess, currentTab: tab })')
+    expect(PAGE).toContain('return nextHrefOf(s, { locale, projectId: id, tabs, has, siteAccess: !!siteAccess })')
     expect(FILE).toContain("return devis && c.has('citizens.offer') ? `${devis}/offre` : devis")
   })
 })
@@ -187,7 +241,7 @@ describe('القائمة، الحريف والرجوع', () => {
   })
 
   it('قائمة المشاريع: المرحلة والمطلوب الجاي، ومرشّح بالمرحلة', () => {
-    expect(LIST).toContain('const steps = await getFileSteps(all)')
+    expect(LIST).toContain('const steps = await getFileSteps(all.map(withContractPriced))')
     expect(LIST).toContain('id="f-stage" name="etape"')
     expect(LIST).toContain('{step && <NextActionLine step={step} t={t} compact />}')
   })
@@ -206,12 +260,12 @@ describe('القائمة، الحريف والرجوع', () => {
   })
 
   it('كلّ حفظ يرجع لخانتو', () => {
-    expect(read('lib/actions/projects.ts')).toContain('const page = `${base}/${projectId}?tab=contrat`')
+    expect(read('lib/actions/projects.ts')).toContain('const page = `${base}/${projectId}?tab=finance`')
     expect(read('lib/actions/projects.ts')).toContain('const page = `${base}/${projectId}?tab=chantier`')
     expect(read('lib/actions/metres.ts')).toContain('?tab=etude#metres')
     expect(read('components/MetresCard.tsx')).toContain('?tab=etude#metres')
     expect(read('lib/actions/purchases.ts')).toContain('?tab=chantier#achats')
-    expect(PAGE).toContain('back={`${here}?tab=contrat#documents`}')
+    expect(PAGE).toContain('back={`${here}?tab=finance#documents`}')
   })
 
   it('الرسالة تتكتب قبل العلامة (#) باش تبان', () => {
@@ -224,7 +278,7 @@ describe('القائمة، الحريف والرجوع', () => {
     const src = read('lib/actions/expenses.ts')
     expect(src).toContain('/^[^?#]*(\\?tab=[a-z]+)?(#[\\w-]+)?$/.test(back)')
     const ok = (b: string) => /^[^?#]*(\?tab=[a-z]+)?(#[\w-]+)?$/.test(b)
-    expect(ok('/ar/admin/projets/x?tab=contrat#documents')).toBe(true)
+    expect(ok('/ar/admin/projets/x?tab=finance#documents')).toBe(true)
     expect(ok('/ar/admin/projets/x#documents')).toBe(true)
     expect(ok('/ar/admin/projets/x?next=https://evil')).toBe(false)
   })

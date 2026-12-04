@@ -167,7 +167,7 @@ describe('الصفحة: البطاقة للقراءة، والتعديل في ش
   it('«عدّل البطاقة» شاشة وحدها، لمن يدير المشاريع؛ بعد الحفظ لا يُرجَع إلى النموذج', () => {
     expect(EDIT).toContain("const session = await requireStaff(locale, 'projects.file')")
     expect(PAGE).not.toContain('<ProjectForm')
-    expect(PAGE).toContain('{canManage && (\n            <Link href={`${here}/modifier`} className={btnGhost}>')
+    expect(PAGE).toContain('{canManage && (\n                <Link id="project-edit" href={`${here}/modifier`} className={`${btnGhost} ms-auto`}>')
     expect(ACTIONS).toContain('const page = id ? `${base}/${id}/modifier` : `${base}/nouveau`')
     expect(ACTIONS).toContain("redirect(withFlash(`${base}/${id}`, 'ok', 'saved'))")
     expect(parentOf('/ar/admin/projets/abc/modifier')).toBe('/ar/admin/projets/abc')

@@ -27,7 +27,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
 /** الصفحة التي جاء منها النموذج — مسار داخلي في فضاء الإدارة وحده */
 function backPath(form: FormData, locale: string, fallback: string): string {
   const back = str(form, 'back')
-  // خانة ملفّ المشروع (?tab=contrat) وعلامتها (#documents) مقبولة؛ غيرها من الـquery لا
+  // خانة ملفّ المشروع (?tab=finance) وعلامتها (#documents) مقبولة؛ غيرها من الـquery لا
   return back.startsWith(`/${locale}/admin/`) && !back.includes('//') && /^[^?#]*(\?tab=[a-z]+)?(#[\w-]+)?$/.test(back) ? back : fallback
 }
 

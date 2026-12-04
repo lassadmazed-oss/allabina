@@ -148,7 +148,7 @@ describe('الصفحات: كلّ نموذج يظهر لمن يحمل علامت�
     const page = read(`${A}/projets/[id]/page.tsx`)
     expect(page).toContain("const canManage = has('projects.file')")
     expect(page).toContain("const canPlanPayments = (has('projects.contract') || has('budgets.instalments')) && status !== 'archived'")
-    expect(page).toContain("{has('projects.status') && (\n          <form action={setProjectStatusAction}")
+    expect(page).toContain("{has('projects.status') && (\n                <form action={setProjectStatusAction}")
     expect(page).toContain("canManage={has('projects.phases')} />")
     expect(page).toContain("{has('estimates.prepare') && status !== 'archived' && (\n              <form action={createEstimateAction}")
     expect(page).toContain("canManage={has('estimates.metre') && status !== 'archived'}")
