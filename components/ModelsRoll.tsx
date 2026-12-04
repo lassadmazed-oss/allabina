@@ -1,5 +1,7 @@
+import ArchitectWorkCard from '@/components/ArchitectWorkCard'
 import LoopTrack from '@/components/LoopTrack'
 import ModelCard from '@/components/ModelCard'
+import { mixRoll, type ArchitectWork, type RollItem } from '@/lib/architect-works'
 import { ROLL_CARD_SIZES } from '@/lib/file-image'
 import type { Dict, Locale } from '@/lib/i18n'
 import type { HouseModel } from '@/lib/model-queries'
@@ -8,25 +10,45 @@ import type { HouseModel } from '@/lib/model-queries'
  * نماذج المساكن تدور وحدها (صاحب المشروع، 29/11/2026): «نحبهم يدوروا … يقعدوا ديما يمشيوا ويدوروا،
  * وخلّي الخدم ليهم التوالى هما الأولين» — القائمة بالأحدث في الأوّل (getPublishedModels).
  *
- * نفس دوران واجهة الشركاء (components/AdShowcase.tsx، «.banner-strip» في app/globals.css): يقف كي تمرّ
- * عليه الفأرة أو تضغط عليه، ومن طلب في جهازه «حركة أقلّ» يلقاه سطراً يتسحب بالصبع بلا دوران.
+ * ومعاهم صورة وحدة من أعمال كلّ معماري (04/12/2026، `works`): نموذج ثمّ عمل معماري (lib/architect-works.ts)، باللوغو
+ * والاسم. وبطاقة النموذج اللي صمّمو معماري فيها اللوغو متاعو (`logos`).
+ *
+ * نفس سطر واجهة الشركاء (components/LoopTrack.tsx): يدور وحدو، يتسحب باليد، يوقف كي تحطّ عليه صبعك ولّا الفأرة،
+ * ويرجع يدور بعد أربع ثواني. ومن طلب في جهازه «حركة أقلّ» يلقاه سطراً يتسحب بلا دوران.
  */
-export default function ModelsRoll({ models, locale, t, id }: { models: HouseModel[]; locale: Locale; t: Dict; id?: string }) {
-  if (models.length === 0) return null
+export default function ModelsRoll({
+  models,
+  works = [],
+  logos,
+  locale,
+  t,
+  id,
+}: {
+  models: HouseModel[]
+  works?: readonly ArchitectWork[]
+  logos?: ReadonlyMap<string, string | null>
+  locale: Locale
+  t: Dict
+  id?: string
+}) {
+  const items = mixRoll(models, works)
+  if (items.length === 0) return null
   // القائمة تُكرَّر حتّى تملأ أعرض شاشة (اثنتا عشرة بطاقة)، ثمّ تُنسخ مرّة ثانية: نصف العرض = دورة كاملة
-  const times = Math.max(1, Math.ceil(12 / models.length))
-  const loop = Array.from({ length: times }, () => models).flat()
-  const item = (model: HouseModel, key: string, hidden: boolean) => (
+  const times = Math.max(1, Math.ceil(12 / items.length))
+  const loop = Array.from({ length: times }, () => items).flat()
+  const item = (x: RollItem, key: string, hidden: boolean) => (
     <li key={key} aria-hidden={hidden || undefined} className="grid w-64 shrink-0 sm:w-72 lg:w-[22rem]">
-      <ModelCard model={model} locale={locale} t={t} hidden={hidden} sizes={ROLL_CARD_SIZES} />
+      {x.kind === 'model' ? (
+        <ModelCard model={x.model} logo={x.model.architect_id ? logos?.get(x.model.architect_id) : null} locale={locale} t={t} hidden={hidden} sizes={ROLL_CARD_SIZES} />
+      ) : (
+        <ArchitectWorkCard work={x.work} locale={locale} t={t} hidden={hidden} sizes={ROLL_CARD_SIZES} />
+      )}
     </li>
   )
   return (
-    <div id={id} className="banner-strip models-roll">
-      {/* النسخة الثانية للدوران يزيدها المتصفّح (components/LoopTrack.tsx، السرعة 7) */}
-      <LoopTrack className="banner-track banner-track--big" style={{ animationDuration: `${loop.length * 6}s` }}>
-        {loop.map((m, i) => item(m, `a-${i}`, i >= models.length))}
-      </LoopTrack>
-    </div>
+    // النسخة الثانية للدوران يزيدها المتصفّح (components/LoopTrack.tsx، السرعة 7)
+    <LoopTrack id={id} className="banner-strip models-roll" trackClassName="banner-track banner-track--big" seconds={loop.length * 6} arrows={{ prev: t.app.rollPrev, next: t.app.rollNext }}>
+      {loop.map((x, i) => item(x, `a-${i}`, i >= items.length))}
+    </LoopTrack>
   )
 }

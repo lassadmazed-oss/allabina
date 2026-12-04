@@ -1441,6 +1441,9 @@ export const fr: Dict = {
     architectsCountHint: 'Ligne « Choisissez votre architecte » : visibles seulement, les mis en avant d’abord, jusqu’à douze. Zéro = pas de ligne, le bouton « Tous les architectes » reste.',
     homeTitle: 'Des modèles pour se faire une idée',
     homeLede: 'Façades, plans et décoration intérieure en images, de la petite maison à la villa.',
+    archiWorksTitle: 'Réalisations des architectes',
+    archiWorksLede: 'Une photo des projets de chaque architecte partenaire, tirée de son propre travail. Touchez-la pour voir toutes ses réalisations et lui demander de vous rappeler.',
+    archiWorksSee: 'Voir ses réalisations',
     ideasTitle: 'Idées d’aménagement intérieur',
     ideasLede: 'Séjour, cuisine, chambres, salle d’eau, bureau et patio : une vue de l’intérieur de chaque modèle.',
     kinds: {
@@ -3842,6 +3845,8 @@ export const fr: Dict = {
     heroShort: 'Choisissez ce qui entre dans votre maison et voyez son coût avant de commencer.',
     quickTitle: 'Par où commencer ?',
     seeAll: 'Tout',
+    rollPrev: 'Précédent',
+    rollNext: 'Suivant',
     short: { dashboard: 'Accueil', simulator: 'Coût', newRequest: 'Demande', profile: 'Profil', rfq: 'Demandes', orders: 'Commandes', products: 'Produits', requests: 'Demandes', pipeline: 'Suivi', leads: 'Demandes' },
   },
   ads: {

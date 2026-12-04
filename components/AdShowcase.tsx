@@ -114,12 +114,11 @@ export default async function AdShowcase({ locale, t, id = 'ad-showcase', classN
   return (
     <section id={id} aria-label={a.showcaseTitle} className={`pt-8 sm:pt-12 ${className}`}>
       {head}
-      <div className="banner-strip">
-        {/* النسخة الثانية للدوران يزيدها المتصفّح (components/LoopTrack.tsx، السرعة 7) */}
-        <LoopTrack className="banner-track banner-track--big" style={{ animationDuration: `${loop.length * 9}s` }}>
-          {loop.map((c, i) => card(c, `a-${i}`, i >= cards.length))}
-        </LoopTrack>
-      </div>
+      {/* يدور وحدو ويتسحب باليد، ويرجع يدور بعد أربع ثواني (04/12/2026، «نجم نمشيها انا بيدي») — components/LoopTrack.tsx.
+          النسخة الثانية للدوران يزيدها المتصفّح (السرعة 7) */}
+      <LoopTrack className="banner-strip" trackClassName="banner-track banner-track--big" seconds={loop.length * 9} arrows={{ prev: t.app.rollPrev, next: t.app.rollNext }}>
+        {loop.map((c, i) => card(c, `a-${i}`, i >= cards.length))}
+      </LoopTrack>
       {big.some((x) => x.is_test) && <p className="mx-auto mt-3 max-w-6xl px-4 text-xs text-muted">{a.testNote}</p>}
     </section>
   )

@@ -86,9 +86,9 @@ describe('المساحات الإشهارية: مساحتان تبيعهما ا�
     // وكلّ نصفٍ من الدورة يملأ أعرض شاشة: لا فراغ في آخرها (فُحص على الحيّ بشاشة 1920)
     expect(SHOWCASE).toContain('const times = Math.max(1, Math.ceil(12 / cards.length))')
     expect(STRIP).toContain('const times = Math.max(1, Math.ceil(14 / items.length))')
-    const css = read('app/globals.css')
-    expect(css).toContain('.banner-strip:hover .banner-track,')
-    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{[\s\S]*?\.banner-track \{\s+animation: none;/)
+    // يدور ويتسحب باليد، ويوقف كي تحطّ عليه صبعك (04/12/2026): components/LoopTrack.tsx — tests/archi-roll.test.ts
+    expect(SHOWCASE).toContain('<LoopTrack className="banner-strip" trackClassName="banner-track banner-track--big"')
+    expect(read('components/LoopTrack.tsx')).toContain("window.matchMedia('(prefers-reduced-motion: reduce)')")
   })
 })
 

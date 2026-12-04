@@ -247,14 +247,14 @@ describe('«برشا كتيبة»: الصفحة الأولى على الهاتف
     // النماذج ما عادش صفّ يتسحب: شريط يدور وحدو، الأحدث في الأوّل (29/11/2026) — tests/modeles-defile.test.ts
     expect(HOME.match(/<div className="rail">/g)?.length).toBe(1)
     // العدد من الإدارة (30/11/2026) — tests/modeles-nombre.test.ts
-    expect(HOME).toContain('<ModelsRoll models={firstModels(models, modelSettings.home_count)} locale={locale} t={t} id="home-models-roll" />')
+    expect(HOME).toContain('<ModelsRoll models={firstModels(models, modelSettings.home_count)} works={works} logos={logos} locale={locale} t={t} id="home-models-roll" />')
     expect(CSS).toMatch(/\.rail \{[^}]*scroll-snap-type: x mandatory;/)
     expect(HOME).toContain('{lede && <p className={`mt-1 hidden max-w-2xl text-sm sm:block')
     expect(HOME).toContain('<Steps t={t} compact />')
   })
 
   it('المعرض: صفّ قصير لكلّ نموذج على الهاتف، و«مثال» تبقى ظاهرة', () => {
-    expect(read('app/[locale]/modeles/models-list.tsx')).toContain('<ModelCard key={m.id} model={m} locale={locale} t={t} row />')
+    expect(read('app/[locale]/modeles/models-list.tsx')).toContain('<ModelCard key={m.id} model={m} logo={m.architect_id ? logos.get(m.architect_id) : null} locale={locale} t={t} row />')
     const card = read('components/ModelCard.tsx')
     expect(card).toContain("row ? 'grid grid-cols-[42%_minmax(0,1fr)] grid-rows-[auto_1fr] sm:flex sm:flex-col' : 'flex flex-col'")
     // شارة «مثال» لا تُخفى في أيّ مقاس

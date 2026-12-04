@@ -297,7 +297,8 @@ export default async function PartnerPage({ params }: { params: Promise<{ locale
 
             {/* ── أعماله: الصورة وعليها عنوانها. مزوّدٌ بلا صور أعمال وله كاتالوج: الكاتالوج يكفي ── */}
             {kind !== 'financing' && (partner.media.length > 0 || articles.length === 0) && (
-              <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+              // `#works`: بطاقة «من أعماله» في «نماذج تعطيك فكرة» تهزّ لهنا (04/12/2026)
+              <section id="works" className="scroll-mt-20 rounded-2xl border border-line bg-surface p-4 sm:p-5">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="display inline-flex items-center gap-2 text-lg font-bold text-brand">
                     <Icon name="briefcase" className="size-5 text-gold" />
@@ -330,13 +331,13 @@ export default async function PartnerPage({ params }: { params: Promise<{ locale
                   <>
                     <div id="architect-designs" className="mt-3 grid scroll-mt-4 gap-5 sm:grid-cols-2">
                       {shownDesigns.map((m) => (
-                        <ModelCard key={m.id} model={m} locale={locale} t={t} />
+                        <ModelCard key={m.id} model={m} logo={partner.logo_media_id} locale={locale} t={t} />
                       ))}
                       {moreDesigns.length > 0 && (
                         <Suspense fallback={null}>
                           <WhenParam name="tous" value="1">
                             {moreDesigns.map((m) => (
-                              <ModelCard key={m.id} model={m} locale={locale} t={t} />
+                              <ModelCard key={m.id} model={m} logo={partner.logo_media_id} locale={locale} t={t} />
                             ))}
                           </WhenParam>
                         </Suspense>

@@ -100,16 +100,14 @@ export default async function BannerStrip({ locale, t, invite }: { locale: Local
       <Link href={`/${locale}/partenaires`} className="ad-strip-label">
         {p.bannerLabel}
       </Link>
-      <div className="banner-strip">
-        {/* النسخة الثانية للدوران يزيدها المتصفّح (components/LoopTrack.tsx، السرعة 7) */}
-        <LoopTrack className="banner-track" style={{ animationDuration: `${loop.length * 7}s` }}>
-          {loop.map((it, i) => (
-            <li key={`a-${i}`} aria-hidden={i >= items.length || undefined} className="shrink-0">
-              {it.node(i >= items.length)}
-            </li>
-          ))}
-        </LoopTrack>
-      </div>
+      {/* يدور وحدو ويتسحب باليد (04/12/2026) — components/LoopTrack.tsx؛ النسخة الثانية يزيدها المتصفّح (السرعة 7) */}
+      <LoopTrack className="banner-strip" trackClassName="banner-track" rollClassName="min-w-0 flex-1" seconds={loop.length * 7}>
+        {loop.map((it, i) => (
+          <li key={`a-${i}`} aria-hidden={i >= items.length || undefined} className="shrink-0">
+            {it.node(i >= items.length)}
+          </li>
+        ))}
+      </LoopTrack>
     </aside>
   )
 }
