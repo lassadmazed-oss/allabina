@@ -221,6 +221,12 @@ export default async function PartnerSubscriptionPage({
           </div>
         )}
         {anyWithholding && <p id="my-invoices-withholding" className="mt-3 text-xs leading-6 text-muted">{p.withholdingPartnerNote}</p>}
+        {/* «كشف حسابي» (04/12/2026): فواتيرو إلى غاية نهار، بالأداء والخصم والصافي، ويتطبع */}
+        {invoices.length > 0 && (
+          <Link id="my-statement-link" href={`/${locale}/fournisseur/abonnement/kashf`} className={`${btnGhost} ${btnSmall} mt-3`}>
+            {t.kashf.myTitle}
+          </Link>
+        )}
       </Card>
     </>
   )

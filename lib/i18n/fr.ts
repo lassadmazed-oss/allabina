@@ -2119,6 +2119,10 @@ export const fr: Dict = {
     paidNet: 'Payé (net)',
     dueNet: 'Reste à payer (net)',
     partnerNote: 'La retenue à la source est effectuée par le partenaire au paiement, avec un certificat de la plateforme TEJ, comme sur la facture. « Payé » et « Reste à payer » sont en net ; une facture annulée apparaît sans être comptée.',
+    // Relevé dans l’espace partenaire (04/12/2026)
+    myTitle: 'Mon relevé de compte',
+    myLede: 'Vos factures de packs jusqu’à la date choisie : chacune en TTC, retenue à la source et net, avec ce qui est payé et ce qui reste. Imprimable.',
+    partnerNoteSelf: 'Vous effectuez la retenue à la source au paiement et nous transmettez le certificat de la plateforme TEJ, comme sur la facture. « Payé » et « Reste à payer » sont en net ; une facture annulée apparaît sans être comptée.',
   },
   msg: {
     office_paid: 'Paie du bureau enregistrée ; le chef est notifié.',

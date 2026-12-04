@@ -197,7 +197,7 @@ describe('وفي الإدارة، فضاء الشريك، الباكات وال�
     'components/PartnerPackCard.tsx': 2, // تسمية الباك في قائمة اختيار
     'components/PackPrice.tsx': 1, // «بدل …» المشطوب
   }
-  const COMPONENTS = ['ClientOffersList', 'ProjectTracking', 'gestion', 'price', 'EstimateParts', 'PackInvoice', 'PackPrice', 'PartnerPackCard'].map((name) => `components/${name}.tsx`)
+  const COMPONENTS = ['ClientOffersList', 'ProjectTracking', 'gestion', 'price', 'EstimateParts', 'PackInvoice', 'PackPrice', 'PartnerPackCard', 'PartnerStatement'].map((name) => `components/${name}.tsx`)
 
   it('كلّ مبلغ وتحته حروفه، في كلّ صفحة إدارة وكلّ صفحة شريك', () => {
     const files = [...walk('app/[locale]/admin'), ...walk('app/[locale]/fournisseur'), ...COMPONENTS]

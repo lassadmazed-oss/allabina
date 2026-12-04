@@ -70,26 +70,54 @@ describe('كشف حساب الشريك: الشاشة', () => {
     expect(read('lib/partner-queries.ts')).toContain("from('pack_invoices').select('supplier_id, suppliers(ref, company_name)')")
   })
 
-  it('الكشف يتطبع: الجدول بالأداء ثمّ الخصم ثمّ الصافي، كلّ مبلغ بحروفه، والملاحظة', () => {
-    expect(page).toContain('<article id="kashf-partner-doc" className="print-doc')
-    const ttc = page.indexOf('<th className="ui-th">{p.totalTTC}</th>')
-    const rs = page.indexOf('<th className="ui-th">{p.withholding}</th>')
-    expect(rs).toBeGreaterThan(ttc)
-    expect(page.indexOf('<th className="ui-th">{p.netToPay}</th>')).toBeGreaterThan(rs)
-    expect(page).toContain('<AmountWords amount={withholding} locale={locale} />')
-    expect(page).toContain('<AmountWords amount={net} locale={locale} />')
-    expect(page).toContain('{k.partnerNote}')
+  it('الكشف يتطبع: نفس الورقة (PartnerStatementDoc) بجملة الإدارة', () => {
+    expect(page).toContain('<PartnerStatementDoc id="kashf-partner-doc" st={st} partner={partner} until={until} today={today} note={k.partnerNote} locale={locale} t={t} />')
     // الأزرار والاختيار ما يتطبعوش
     expect(page).toContain('<div className="no-print">\n          <PageHeader title={k.title} lede={k.partnerLede} />')
   })
 
+  it('الورقة: الجدول بالأداء ثمّ الخصم ثمّ الصافي، كلّ مبلغ بحروفه، والجملة تحت', () => {
+    const doc = read('components/PartnerStatement.tsx')
+    expect(doc).toContain('<article id={id} className="print-doc')
+    const ttc = doc.indexOf('<th className="ui-th">{p.totalTTC}</th>')
+    const rs = doc.indexOf('<th className="ui-th">{p.withholding}</th>')
+    expect(rs).toBeGreaterThan(ttc)
+    expect(doc.indexOf('<th className="ui-th">{p.netToPay}</th>')).toBeGreaterThan(rs)
+    expect(doc).toContain('<AmountWords amount={withholding} locale={locale} />')
+    expect(doc).toContain('<AmountWords amount={net} locale={locale} />')
+    expect(doc).toContain('{note}')
+  })
+
   it('الكلام باللغتين، نفس المفاتيح', () => {
-    const keys = ['modes', 'modeSite', 'modePartner', 'partnerLede', 'partner', 'pickPartner', 'noPartners', 'pickPartnerHint', 'partnerTitle', 'partnerLabel', 'openPartner', 'invoicesTitle', 'paidNet', 'dueNet', 'partnerNote'] as const
+    const keys = ['modes', 'modeSite', 'modePartner', 'partnerLede', 'partner', 'pickPartner', 'noPartners', 'pickPartnerHint', 'partnerTitle', 'partnerLabel', 'openPartner', 'invoicesTitle', 'paidNet', 'dueNet', 'partnerNote', 'myTitle', 'myLede', 'partnerNoteSelf'] as const
     for (const key of keys) {
       expect(ar.kashf[key], key).toBeTruthy()
       expect(fr.kashf[key], key).toBeTruthy()
     }
     expect(ar.kashf.partnerNote).toContain('منصّة «تاج»')
     expect(fr.kashf.partnerNote).toContain('TEJ')
+  })
+})
+
+describe('«كشف حسابي» في فضاء الشريك (04/12/2026، «زيد الخصم والصافي في فضاء الشريك في الكشف زادة»)', () => {
+  const page = read('app/[locale]/fournisseur/(portal)/abonnement/kashf/page.tsx')
+
+  it('شركة الجلسة برك: لا معرّف شريك في الرابط', () => {
+    expect(page).toContain('const session = await requireSupplier(locale)')
+    expect(page).toContain('getInvoices({ supplierId: session.supplierId, limit: 2000 })')
+    expect(page).not.toMatch(/partenaire|supplier_id=|sp\.id/)
+  })
+
+  it('نفس الحساب ونفس الورقة، بجملة الشريك («تقتطعه انت»)', () => {
+    expect(page).toContain('partnerStatement(invoices, { rate: settings.withholding_rate, threshold: settings.withholding_threshold }, until)')
+    expect(page).toContain('<PartnerStatementDoc id="my-statement" st={st} partner={partner} until={until} today={today} note={k.partnerNoteSelf} locale={locale} t={t} />')
+    expect(ar.kashf.partnerNoteSelf).toContain('تقتطعه انت')
+    expect(fr.kashf.partnerNoteSelf).toContain('TEJ')
+  })
+
+  it('«اشتراكي وفواتيري» فيها رابط «كشف حسابي» تحت الفواتير', () => {
+    const sub = read('app/[locale]/fournisseur/(portal)/abonnement/page.tsx')
+    expect(sub).toContain('<Link id="my-statement-link" href={`/${locale}/fournisseur/abonnement/kashf`}')
+    expect(sub.indexOf('id="my-statement-link"')).toBeGreaterThan(sub.indexOf('<table id="my-invoices">'))
   })
 })

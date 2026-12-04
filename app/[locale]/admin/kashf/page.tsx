@@ -1,8 +1,9 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
+import PartnerStatementDoc from '@/components/PartnerStatement'
 import PrintButton from '@/components/PrintButton'
 import { ReportStatusPill } from '@/components/site'
-import { Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
+import { Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { cancelFloatReturnAction, recordFloatReturnAction, recordOfficePaymentAction } from '@/lib/actions/kashf'
 import { requireStaff } from '@/lib/auth'
 import { COMPANY } from '@/lib/company'
@@ -62,13 +63,10 @@ export default async function StatementPage({
   ) : null
 
   if (partnerMode) {
-    const p = t.partners
     const [partners, settings] = await Promise.all([getInvoicedPartners(), getPackSettings()])
     const partner = sp.partenaire && isUuid(sp.partenaire) ? (partners.find((x) => x.id === sp.partenaire) ?? null) : null
     const invoices = partner ? await getInvoices({ supplierId: partner.id, limit: 2000 }) : []
     const st = partner ? partnerStatement(invoices, { rate: settings.withholding_rate, threshold: settings.withholding_threshold }, until) : null
-    const payMethods = t.purchases.methods as Record<string, string>
-    const tone = { issued: 'amber', paid: 'green', cancelled: 'red' } as const
     return (
       <>
         <div className="no-print">
@@ -112,131 +110,7 @@ export default async function StatementPage({
               <PrintButton label={k.print} className={`${btnGhost} ${btnSmall}`} />
             </div>
 
-            <article id="kashf-partner-doc" className="print-doc mt-3 rounded-xl border border-line bg-white p-4 sm:p-8">
-              <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
-                <div>
-                  <p className="display text-lg font-bold text-brand">{COMPANY.legalName[locale]}</p>
-                  <p className="text-xs text-muted">{k.partnerTitle}</p>
-                </div>
-                <div className="text-end text-sm">
-                  <p className="font-bold text-ink">{partner.company_name}</p>
-                  <p className="text-xs text-muted">
-                    {k.partnerLabel} · <span className="num">{ltr(partner.ref)}</span>
-                  </p>
-                  <p className="text-xs text-muted">
-                    {k.untilLabel} {formatDate(until)} · {k.printedOn} {formatDate(today)}
-                  </p>
-                </div>
-              </header>
-
-              <dl id="kashf-partner-totals" className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                <div>
-                  <dt className="text-xs text-muted">{t.subs.count}</dt>
-                  <dd className="num text-base font-bold text-ink">{formatQuantity(st.count)}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted">{p.totalTTC}</dt>
-                  <dd className="num text-base font-bold text-ink">{money(st.ttc)}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted">{p.withholding}</dt>
-                  <dd className="num text-base font-bold text-ink">
-                    {st.withholding > 0 ? (
-                      <>
-                        {ltr(`− ${formatMoney(st.withholding, locale)}`)}
-                        <AmountWords amount={st.withholding} locale={locale} />
-                      </>
-                    ) : (
-                      money(0)
-                    )}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted">{p.netToPay}</dt>
-                  <dd className="num text-base font-bold text-ink">{money(st.net)}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted">{k.paidNet}</dt>
-                  <dd className="num text-base font-bold text-ink">{money(st.paidNet)}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted">{k.dueNet}</dt>
-                  <dd className="num display text-xl font-extrabold text-brand">{money(st.dueNet)}</dd>
-                </div>
-              </dl>
-
-              <h2 className="mt-6 text-sm font-bold text-brand">{k.invoicesTitle}</h2>
-              {st.lines.length === 0 ? (
-                <p className="mt-2 text-sm text-muted">{k.none}</p>
-              ) : (
-                <div className="table-wrap mt-2">
-                  <table id="kashf-partner-invoices">
-                    <thead>
-                      <tr>
-                        <th className="ui-th">{p.invoice}</th>
-                        <th className="ui-th">{p.pack}</th>
-                        <th className="ui-th">{p.totalTTC}</th>
-                        <th className="ui-th">{p.withholding}</th>
-                        <th className="ui-th">{p.netToPay}</th>
-                        <th className="ui-th">{t.common.status}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {st.lines.map(({ invoice: i, state, withholding, net }) => (
-                        <tr key={i.id} className={state === 'cancelled' ? 'text-muted' : ''}>
-                          <td className="ui-td">
-                            <span className="num font-semibold">{ltr(i.ref)}</span>
-                            <span className="num block text-xs text-muted">{formatDate(i.issued_on)}</span>
-                          </td>
-                          <td className="ui-td">
-                            {locale === 'ar' ? i.pack_name_ar : i.pack_name_fr}
-                            <span className="num block text-xs text-muted">
-                              {formatQuantity(i.months)} {p.monthsUnit}
-                            </span>
-                          </td>
-                          <td className={`${tdCls} num whitespace-nowrap`}>
-                            {formatMoney(i.amount_ttc, locale)}
-                            <AmountWords amount={i.amount_ttc} locale={locale} />
-                          </td>
-                          <td className={`${tdCls} num whitespace-nowrap text-muted`}>
-                            {withholding !== null ? (
-                              <>
-                                {ltr(`− ${formatMoney(withholding, locale)}`)}
-                                <AmountWords amount={withholding} locale={locale} />
-                              </>
-                            ) : (
-                              '—'
-                            )}
-                          </td>
-                          <td className={`${tdCls} num font-semibold whitespace-nowrap`}>
-                            {net === null ? (
-                              '—'
-                            ) : (
-                              <>
-                                {formatMoney(net, locale)}
-                                <AmountWords amount={net} locale={locale} />
-                              </>
-                            )}
-                          </td>
-                          <td className="ui-td">
-                            <Pill tone={tone[state]}>{p.statuses[state]}</Pill>
-                            {state === 'paid' && i.paid_on && (
-                              <span className="mt-0.5 block text-xs text-muted">
-                                <span className="num">{formatDate(i.paid_on)}</span>
-                                {i.payment_method ? ` · ${payMethods[i.payment_method] ?? i.payment_method}` : ''}
-                              </span>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-              <p id="kashf-partner-note" className="mt-4 text-xs leading-6 text-muted">
-                {k.partnerNote}
-              </p>
-            </article>
+            <PartnerStatementDoc id="kashf-partner-doc" st={st} partner={partner} until={until} today={today} note={k.partnerNote} locale={locale} t={t} />
           </>
         )}
       </>
