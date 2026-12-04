@@ -145,14 +145,15 @@ describe('الشاشات: العمود، «موثّق»، والزرّان', () 
     expect(ar.cat.verified).toBe('موثّق')
   })
 
-  it('لا تليفون الشريك في الكاتالوج: «زيد لمشروعي» و«اطلب ديفي من اللَّبنة»', () => {
+  it('لا تليفون الشريك في الكاتالوج: «زيد لمشروعي» و«اطلب ديفي من الشركة»', () => {
     for (const page of [choix, article, quote]) expect(page, 'tel:').not.toContain('tel:')
     // الكاتالوج وصفحة القطعة ما يقراوش حتى رقم؛ شاشة الديفي ما تكتب كان رقم صاحب الطلب، مخبّي
     for (const page of [choix, article]) expect(page).not.toMatch(/\.phone\b/)
     expect(quote).toContain('ltr(maskPhone(lead.phone))')
     expect(quote.match(/lead\.phone/g)).toHaveLength(1)
     expect(ar.cat.add).toBe('زيد لمشروعي')
-    expect(ar.cat.quote).toBe('اطلب ديفي من اللَّبنة')
+    // الديفي مباشرة للشركة (04/12/2026)
+    expect(ar.cat.quote).toBe('اطلب ديفي من الشركة')
     expect(article).toContain('<Link id="article-quote" href={`${here}/devis`}')
     expect(article).toContain('{k.proposedBy}')
     expect(article).toContain('id="article-neighbours"')

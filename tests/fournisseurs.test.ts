@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { SUPPLIER_CATEGORIES, TRADES, getsClientPhone, isSupplierCategory, packAudience, partnerSpaceOf, signupKindOf, tradeForKind } from '@/lib/partners'
+import { SUPPLIER_CATEGORIES, TRADES, isSupplierCategory, packAudience, partnerSpaceOf, signupKindOf, tradeForKind } from '@/lib/partners'
 import { TRADE_ICONS } from '@/lib/catalogue'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
@@ -47,11 +47,10 @@ describe('ثمانية وثلاثون صنف مزوّد، كلّ واحد لوح
     expect(fr.partners.trades.resine).toBe('Résine')
   })
 
-  it('مزوّدون، مش مهنيين: باكات الكاتالوج، فضاء المزوّد، بلا تليفون الحريف، ونوعهم «مزوّد»', () => {
+  it('مزوّدون، مش مهنيين: باكات الكاتالوج، فضاء المزوّد، ونوعهم «مزوّد»', () => {
     for (const c of CATEGORIES) {
       expect(partnerSpaceOf(c), c).toBe('supplier')
       expect(packAudience(c), c).toBe('catalogue')
-      expect(getsClientPhone(c), c).toBe(false)
       expect(signupKindOf(c), c).toBe('fournisseur')
     }
   })

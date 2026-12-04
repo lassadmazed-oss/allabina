@@ -19,6 +19,7 @@ import { requireStaff } from '@/lib/auth'
 import { formatDate, formatNumber, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { countLeads } from '@/lib/partner-queries'
 import { getCategories, getGovernorates, getUnits } from '@/lib/queries'
 import { getScope } from '@/lib/supplier-scope'
 import { sb } from '@/lib/supabase'
@@ -71,7 +72,7 @@ export default async function SupplierPage({
   if (!isUuid(id)) notFound()
 
   const base = `/${locale}/admin/fournisseurs`
-  const [{ data: supplier }, { data: productData }, { data: priceData }, governorates, units, categories, scope] = await Promise.all([
+  const [{ data: supplier }, { data: productData }, { data: priceData }, governorates, units, categories, scope, leads] = await Promise.all([
     sb().from('suppliers').select('*').eq('id', id).maybeSingle(),
     sb()
       .from('supplier_products')
@@ -90,6 +91,7 @@ export default async function SupplierPage({
     getUnits(),
     getCategories(),
     getScope(id),
+    countLeads(id),
   ])
   if (!supplier) notFound()
   const families = categories.filter((c) => !c.parent_id && (c.is_active || scope.categoryIds.includes(c.id)))
@@ -132,6 +134,11 @@ export default async function SupplierPage({
           </Pill>
         )}
         <span className="text-xs text-muted">{supplier.user_id ? t.suppliers.hasAccount : t.suppliers.noAccount}</span>
+        {/* الديفي مباشرة للشركة (04/12/2026): الطلبات تمشي للشركة، والإدارة تشوف العدد برك (للباكات) */}
+        <span id="supplier-leads" className="text-xs text-muted">
+          {t.suppliers.leadsCount}: <span className="num font-semibold text-ink">{formatNumber(leads.total)}</span> · {t.suppliers.leadsRecent}:{' '}
+          <span className="num font-semibold text-ink">{formatNumber(leads.recent)}</span>
+        </span>
 
         {canApprove && (
           <div className="ms-auto flex flex-wrap gap-2">

@@ -5,7 +5,8 @@ import { redirect } from 'next/navigation'
 import { getSession } from '@/lib/auth'
 import { normalizePhone } from '@/lib/citizens'
 import { refFromArticleSlug } from '@/lib/choices'
-import { opt, str, withFlash } from '@/lib/form'
+import { isEmailAddress, opt, str, withFlash } from '@/lib/form'
+import { ltr } from '@/lib/format'
 import { takeFormSlot } from '@/lib/form-limits'
 import { getDict, toLocale } from '@/lib/i18n'
 import { flushNotificationEmails } from '@/lib/notify-emails'
@@ -16,18 +17,18 @@ import { humanCheck } from '@/lib/turnstile'
 const QUOTES_PER_HOUR = 3
 
 /**
- * «اطلب ديفي من اللَّبنة» على قطعة من الكاتالوج (المرحلة 5 من خطّة 21/11/2026): «الاتّصال يتعدّى ديما من
- * اللَّبنة … موش تليفون الشريك». الزائر يكتب اسمو ورقمو وشنوّة يحبّ، بلا حساب.
+ * «اطلب ديفي من الشركة» على قطعة من الكاتالوج. الزائر يكتب اسمو ورقمو وإيميلو وشنوّة يحبّ، بلا حساب.
  *
- * الطلب يتسجّل كطلب اتّصال على شركة القطعة (`partner_leads`، بالقطعة): القاعدة تنبّه الفريق برقمو، والشركة
- * توصلها المعلومة بلا الرقم (قرار 21/11: تليفون الحريف ما يمشيش للمزوّد). عمومية كيما `sendPartnerLeadAction`:
- * خانة مخبّية للروبوتات، وحدّ بالساعة لكلّ رقم.
+ * الديفي مباشرة للشركة (04/12/2026، كلام صاحب المشروع: «من غير ما تتدخل اللبنة»): الطلب يتسجّل على شركة القطعة
+ * (`partner_leads`، بالقطعة)، والقاعدة تبعث للشركة الاسم والتليفون والإيميل والرسالة (جرس + إيميل). الإيميل إجباري:
+ * الشركة تبعث الديفي عليه. فريق اللَّبنة ما يجيه شيء، والإدارة تشوف العدد برك. عمومية كيما `sendPartnerLeadAction`:
+ * خانة مخبّية للروبوتات، وحدّ بالساعة لكلّ رقم، وحدّ للجهاز.
  *
  * بعد البعث: نفس الشاشة بالنتيجة فوق وملخّص الطلب — بمعرّف الطلب في العنوان، لا بالاسم ولا بالرقم.
  */
 export async function requestQuoteAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  // الإيميلات اللي كتبتها القاعدة لهذا الحدث (للفريق وللشركة) تتبعث بعد الردّ
+  // الإيميل اللي كتبتو القاعدة للشركة يتبعث بعد الردّ
   after(() => flushNotificationEmails())
   const ref = refFromArticleSlug(str(form, 'article'))
   if (!ref) redirect(`/${locale}/choix`)
@@ -35,8 +36,10 @@ export async function requestQuoteAction(form: FormData): Promise<void> {
 
   const name = str(form, 'full_name')
   const phone = normalizePhone(str(form, 'phone'))
+  const email = str(form, 'email').toLowerCase()
   if (name.length < 2) redirect(withFlash(page, 'err', 'citizen_name'))
   if (!phone) redirect(withFlash(page, 'err', 'phone_invalid'))
+  if (!isEmailAddress(email)) redirect(withFlash(page, 'err', 'email_invalid'))
 
   // القطعة لازم تكون ظاهرة للعموم توّا: غير الظاهرة = غير موجودة
   const { data: article } = await sb().from('choice_catalogue').select('article_id, ref, name, supplier_id').eq('ref', ref).maybeSingle()
@@ -53,8 +56,8 @@ export async function requestQuoteAction(form: FormData): Promise<void> {
   if (slot !== 'ok') redirect(withFlash(page, 'err', slot === 'busy' ? 'form_busy' : 'form_too_many'))
 
   const note = opt(form, 'message')?.slice(0, 480) ?? null
-  // الرسالة تبدا بالقطعة: الفريق والشركة يعرفو على شنوّة الديفي بلا ما يحلّو شيء
-  const message = `${getDict(locale).cat.quoteFor}: ${article.name} (${article.ref})${note ? `\n${note}` : ''}`
+  // الرسالة تبدا بالقطعة: الشركة تعرف على شنوّة الديفي بلا ما تحلّ شيء
+  const message = `${getDict(locale).cat.quoteFor}: ${article.name} (${ltr(article.ref)})${note ? `\n${note}` : ''}`
   const session = await getSession()
   const { data: lead, error } = await sb()
     .from('partner_leads')
@@ -64,6 +67,7 @@ export async function requestQuoteAction(form: FormData): Promise<void> {
       article_id: article.article_id,
       full_name: name.slice(0, 120),
       phone,
+      email,
       message,
       kind: 'contact',
     })
