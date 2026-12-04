@@ -59,7 +59,9 @@ export default async function CitizenHome({
   const [{ data: me }, { data: requestData }, { data: notificationData }, { data: simulationData }, governorates, levels] = await Promise.all([
     sb().from('citizens').select('email, phone').eq('id', session.citizenId).maybeSingle(),
     sb().from('housing_requests').select('id, ref, housing_type, work_kind, linear_meters, space_kind, governorate_code, status, created_at').eq('citizen_id', session.citizenId).order('created_at', { ascending: false }),
-    sb().from('notifications').select('id, kind, request_id, payload, link, read_at, created_at').eq('user_id', session.userId).order('created_at', { ascending: false }).limit(12),
+    // إشعارات الحريف برك (04/12/2026، صاحب المشروع على إشعارات الإدارة اللي طلعت هنا: «اعملها»): متاع الشركة
+    // والإدارة في فضاءاتهم (الخانة space، 20270318140000_notifs_espace.sql)
+    sb().from('notifications').select('id, kind, request_id, payload, link, read_at, created_at').eq('user_id', session.userId).eq('space', 'client').order('created_at', { ascending: false }).limit(12),
     sb()
       .from('housing_simulations')
       .select('id, housing_type, area_m2, floors, finishing_level_code, completion_stage, result, created_at')

@@ -441,7 +441,8 @@ export async function submitQuoteAction(form: FormData): Promise<void> {
 export async function markSupplierNotificationsReadAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await requireSupplier(locale)
-  await sb().from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', session.userId).is('read_at', null)
+  // إشعارات الشركة برك (04/12/2026)
+  await sb().from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', session.userId).eq('space', 'company').is('read_at', null)
   revalidatePath(`/${locale}/fournisseur`)
   redirect(`/${locale}/fournisseur`)
 }

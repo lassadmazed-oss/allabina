@@ -1,7 +1,7 @@
 import Shell from '@/components/Shell'
-import { requireCitizen, spaceLinks } from '@/lib/auth'
+import { requireCitizen, spaceLinks, spacesOf } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
-import { getBell } from '@/lib/notification-queries'
+import { getBell, getUnreadElsewhere } from '@/lib/notification-queries'
 
 /**
  * فضاء المواطن (§2.1 · §12.1 «Espace personnel»). نفس الهيكل، وقائمة قصيرة:
@@ -19,7 +19,8 @@ export default async function CitizenLayout({
   const session = await requireCitizen(locale)
   const base = `/${locale}/citoyen`
 
-  const bell = await getBell(session.userId, t, locale)
+  // إشعارات الحريف برك (04/12/2026، صاحب المشروع: «الجرس كلّ فضاء وحدو»)، وعلى باب الشركة والإدارة اللي ما تقراش فيهم
+  const [bell, elsewhere] = await Promise.all([getBell(session.userId, t, locale, 'client'), getUnreadElsewhere(session.userId, 'client', spacesOf(session))])
   const unread = bell.unread
 
   return (
@@ -28,8 +29,8 @@ export default async function CitizenLayout({
       t={t}
       spaceLabel={t.nav.citizenSpace}
       userName={session.fullName}
-      bell={{ data: bell, allHref: base }}
-      spaces={spaceLinks(session, locale, t.spaces, 'client')}
+      bell={{ data: bell, allHref: base, space: 'client' }}
+      spaces={spaceLinks(session, locale, t.spaces, 'client', elsewhere)}
       items={[
         { href: base, label: t.nav.myDossier, badge: unread || undefined, icon: 'file' },
         { href: `${base}/projet`, label: t.nav.myProject, icon: 'home' },

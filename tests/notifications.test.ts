@@ -135,8 +135,13 @@ describe('الإيميل: ملخّص كامل قبل أيّ بعث', () => {
 describe('الشاشات', () => {
   it('الجرس والنافذة في الفضاءات الثلاثة', () => {
     expect(read('components/Shell.tsx')).toContain('<NotificationCenter')
-    for (const f of ['app/[locale]/admin/layout.tsx', 'app/[locale]/citoyen/(espace)/layout.tsx', 'app/[locale]/fournisseur/(portal)/layout.tsx']) {
-      expect(read(f), f).toContain('getBell(session.userId, t, locale)')
+    // كلّ فضاء جرسو (04/12/2026، «الجرس كلّ فضاء وحدو» — tests/notifs-espace.test.ts)
+    for (const [f, space] of [
+      ['app/[locale]/admin/layout.tsx', 'admin'],
+      ['app/[locale]/citoyen/(espace)/layout.tsx', 'client'],
+      ['app/[locale]/fournisseur/(portal)/layout.tsx', 'company'],
+    ]) {
+      expect(read(f), f).toContain(`getBell(session.userId, t, locale, '${space}')`)
     }
   })
 

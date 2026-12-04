@@ -1,8 +1,8 @@
 import Shell from '@/components/Shell'
-import { requireStaff, spaceLinks } from '@/lib/auth'
+import { requireStaff, spaceLinks, spacesOf } from '@/lib/auth'
 import { STAFF_ROLES } from '@/lib/rbac'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getBell } from '@/lib/notification-queries'
+import { getBell, getUnreadElsewhere } from '@/lib/notification-queries'
 import { adminDoors, adminNavItems } from '@/lib/admin-nav'
 import { cleanDisplay } from '@/lib/display'
 import { sb } from '@/lib/supabase'
@@ -27,16 +27,18 @@ export default async function AdminLayout({
   const staffRoles = session.roles.filter((r) => (STAFF_ROLES as readonly string[]).includes(r))
 
   // السرعة (25/11/2026، «البلاتفورم ثقيلة»): القائمة بأرقامها والجرس والأدوار والعرض تُقرأ الكلّ مع بعضها
-  const [items, { data: roleRows }, bell, { data: prefs }] = await Promise.all([
+  const [items, { data: roleRows }, bell, { data: prefs }, elsewhere] = await Promise.all([
     // القائمة = ما بُني + ما يحقّ لصاحب الحساب (lib/admin-nav.ts)
     adminNavItems(session, t, base),
     staffRoles.length
       ? sb().from('roles').select('name_ar, name_fr, sort').in('code', staffRoles).order('sort')
       : Promise.resolve({ data: [] as { name_ar: string; name_fr: string; sort: number }[] }),
-    // الإشعارات: الجرس والنافذة (21/11/2026)
-    session.mustChangePassword ? Promise.resolve(null) : getBell(session.userId, t, locale),
+    // الإشعارات: الجرس والنافذة (21/11/2026) — إشعارات الإدارة برك (04/12/2026، «الجرس كلّ فضاء وحدو»)
+    session.mustChangePassword ? Promise.resolve(null) : getBell(session.userId, t, locale, 'admin'),
     // «العرض» (21/11/2026): حجم الكتابة وعرض القائمة والصفحة، من حساب صاحبها
     sb().from('users').select('display_prefs').eq('id', session.userId).maybeSingle(),
+    // وعلى باب الحريف والشركة في «فضاءاتك»: اللي ما تقراش فيهم
+    session.mustChangePassword ? Promise.resolve({}) : getUnreadElsewhere(session.userId, 'admin', spacesOf(session)),
   ])
   // المنشورات المبرمجة اللي جا وقتها: ما عادش تتنشر ورا صفحات الإدارة (السرعة 6، 03/12/2026) — الكرون
   // متاع السخونة يتفقّدها كلّ خمس دقايق (lib/warm.ts)، والتليفون ما يتقاسم الخادم مع Meta
@@ -55,9 +57,9 @@ export default async function AdminLayout({
       userRole={roleLabel}
       items={items}
       doors={doors.length > 0 ? doors : undefined}
-      bell={bell ? { data: bell, allHref: `${base}/notifications` } : undefined}
+      bell={bell ? { data: bell, allHref: `${base}/notifications`, space: 'admin' } : undefined}
       display={display}
-      spaces={spaceLinks(session, locale, t.spaces, 'admin')}
+      spaces={spaceLinks(session, locale, t.spaces, 'admin', elsewhere)}
     >
       {children}
     </Shell>

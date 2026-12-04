@@ -1,13 +1,13 @@
 import Shell from '@/components/Shell'
 import { Banner, btnPrimary, btnSmall } from '@/components/ui'
 import { resubmitCompanyAction } from '@/lib/actions/partners'
-import { requireSupplier, spaceLinks } from '@/lib/auth'
+import { requireSupplier, spaceLinks, spacesOf } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
 import { countNewLeads } from '@/lib/partner-queries'
 import { partnerSpaceOf } from '@/lib/partners'
 import { sb } from '@/lib/supabase'
 import { countRfqsAwaiting } from '@/lib/supplier-rfq'
-import { getBell } from '@/lib/notification-queries'
+import { getBell, getUnreadElsewhere } from '@/lib/notification-queries'
 import { countMissionsAwaiting } from '@/lib/mission-queries'
 
 export default async function SupplierLayout({
@@ -22,14 +22,17 @@ export default async function SupplierLayout({
   const session = await requireSupplier(locale)
   const base = `/${locale}/fournisseur`
 
-  const [{ data: supplier }, awaiting, leads, bell, missions] = await Promise.all([
+  const [{ data: supplier }, awaiting, leads, bell, missions, elsewhere] = await Promise.all([
     sb().from('suppliers').select('company_name, trade, rejection_reason').eq('id', session.supplierId).maybeSingle(),
     // طلبات أسعار مفتوحة لم يُجب عنها: الرقم على القائمة
     countRfqsAwaiting(session.supplierId),
     countNewLeads(session.supplierId),
-    getBell(session.userId, t, locale),
+    // إشعارات الشركة برك (04/12/2026، «الجرس كلّ فضاء وحدو»)
+    getBell(session.userId, t, locale, 'company'),
     // مهام بعثها الفريق وما جاوبش عليها (الـCRM، 25/11/2026)
     countMissionsAwaiting(session.supplierId),
+    // وعلى باب الحريف والإدارة في «فضاءاتك»: اللي ما تقراش فيهم
+    getUnreadElsewhere(session.userId, 'company', spacesOf(session)),
   ])
 
   // المزوّد، المعماري، أو البنك: كلّ واحد قائمته (21/11/2026)
@@ -65,9 +68,9 @@ export default async function SupplierLayout({
       spaceLabel={space === 'bank' ? n.bankSpace : space === 'architect' ? n.architectSpace : n.supplierSpace}
       userName={supplier?.company_name ?? session.fullName}
       userRole={session.fullName}
-      bell={{ data: bell, allHref: base }}
+      bell={{ data: bell, allHref: base, space: 'company' }}
       items={items}
-      spaces={spaceLinks(session, locale, t.spaces, 'company')}
+      spaces={spaceLinks(session, locale, t.spaces, 'company', elsewhere)}
     >
       {/* الشكل الجديد V2، المرحلة الخامسة (02/12/2026): نفس شكل شاشات الحضيرة (.v2-site) وزايد شكل الفضاءات (.v2-space) — app/globals.css */}
       <div className="v2-site v2-space">

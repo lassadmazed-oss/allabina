@@ -41,7 +41,7 @@ export default async function SupplierDashboard({ params, searchParams }: { para
     priceCount('refused'),
     getRfqsFor(session.supplierId),
     getOrdersFor(session.supplierId),
-    getMyNotifications(session.userId, t, locale, 10),
+    getMyNotifications(session.userId, t, locale, 'company', 10),
     getRenewalState(session.supplierId),
     sb().from('suppliers').select('trade').eq('id', session.supplierId).maybeSingle(),
     sb().from('partner_leads').select('id', { count: 'exact', head: true }).eq('supplier_id', session.supplierId).eq('status', 'new'),
@@ -96,6 +96,7 @@ export default async function SupplierDashboard({ params, searchParams }: { para
               <form action={markMyNotificationsReadAction} className="mt-3">
                 <input type="hidden" name="locale" value={locale} />
                 <input type="hidden" name="back" value={base} />
+                <input type="hidden" name="space" value="company" />
                 <button type="submit" className={`${btnGhost} ${btnSmall}`}>
                   {t.space.markRead}
                 </button>

@@ -141,9 +141,10 @@ describe('«سجّل شركتك» وهو داخل', () => {
 
 describe('«فضاءاتك» في الهيكل', () => {
   it('الفضاءات الثلاثة تعطي أبوابها للهيكل، والهيكل يورّيها كان فمّا أكثر من واحد', () => {
-    expect(read('app/[locale]/admin/layout.tsx')).toContain("spaces={spaceLinks(session, locale, t.spaces, 'admin')}")
-    expect(read('app/[locale]/fournisseur/(portal)/layout.tsx')).toContain("spaces={spaceLinks(session, locale, t.spaces, 'company')}")
-    expect(read('app/[locale]/citoyen/(espace)/layout.tsx')).toContain("spaces={spaceLinks(session, locale, t.spaces, 'client')}")
+    // ومن 04/12/2026 كلّ باب بعدد إشعاراتو اللي ما تقراوش (tests/notifs-espace.test.ts)
+    expect(read('app/[locale]/admin/layout.tsx')).toContain("spaces={spaceLinks(session, locale, t.spaces, 'admin', elsewhere)}")
+    expect(read('app/[locale]/fournisseur/(portal)/layout.tsx')).toContain("spaces={spaceLinks(session, locale, t.spaces, 'company', elsewhere)}")
+    expect(read('app/[locale]/citoyen/(espace)/layout.tsx')).toContain("spaces={spaceLinks(session, locale, t.spaces, 'client', elsewhere)}")
     const shell = read('components/Shell.tsx')
     expect(shell).toContain('const many = spaces && spaces.length > 1 ? spaces : null')
     expect(shell).toContain('id="space-switch"')
