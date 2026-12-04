@@ -13,6 +13,7 @@ import {
   type UploadError,
   type UploadKind,
 } from '@/lib/files'
+import { IMAGE_WIDTHS, type ImageWidth } from '@/lib/file-image'
 import { sb } from '@/lib/supabase'
 import { isPlainXlsx } from '@/lib/xlsx-rows'
 
@@ -151,8 +152,37 @@ export async function copyStored(from: UploadKind, path: string, to: LargeKind):
   return { ok: true, file: { path: dest, mime, size: bytes.length } }
 }
 
+/**
+ * النسخ الصغيرة (السرعة، 04/12/2026، «كمّل شوف شنوّة يثقّل»): الـCDN متاع Vercel يتفرّغ مع كلّ نشر، فكلّ صورة
+ * بـ?w=… كانت تتعاود تتصغّر (الأصلية تتجاب وsharp يخدم، قرابة نصّ ثانية) — حتّى شعار 1 كيلو. توّا النسخة الصغيرة
+ * تتحفظ مرّة في نفس السلّة، حذا الأصلية (`<المسار>.w640.webp`)، والنشر الجاي ياخوها كما هي.
+ * الحماية ما تبدّلتش: /api/files يفحص الصفحة والجلسة قبل ما يقرا أيّ نسخة. وكي الصورة تتنحّى، نسخها تتنحّى معاها.
+ */
+const RESIZED: readonly UploadKind[] = ['photo', 'offer', 'model', 'partner', 'site', 'ad']
+export type VariantExt = 'webp' | 'jpg'
+const VARIANT_EXTS: readonly VariantExt[] = ['webp', 'jpg']
+
+export function variantPath(path: string, width: ImageWidth, ext: VariantExt): string {
+  return `${path}.w${width}.${ext}`
+}
+
+export async function readVariant(kind: UploadKind, path: string, width: ImageWidth, ext: VariantExt): Promise<Blob | null> {
+  if (!RESIZED.includes(kind)) return null
+  return readStored(kind, variantPath(path, width, ext))
+}
+
+export async function storeVariant(kind: UploadKind, path: string, width: ImageWidth, ext: VariantExt, bytes: Uint8Array): Promise<void> {
+  if (!RESIZED.includes(kind)) return
+  const { error } = await sb()
+    .storage.from(BUCKET[kind])
+    .upload(variantPath(path, width, ext), bytes, { contentType: ext === 'jpg' ? 'image/jpeg' : 'image/webp', upsert: true })
+  if (error) console.error('storage variant', kind, width, ext, error.message)
+}
+
 export async function removeStored(kind: UploadKind, path: string): Promise<void> {
-  const { error } = await sb().storage.from(BUCKET[kind]).remove([path])
+  // الأصلية ونسخها الصغيرة الكلّ (اللي ما تصنعتش يتجاهلها التخزين)
+  const paths = RESIZED.includes(kind) ? [path, ...IMAGE_WIDTHS.flatMap((w) => VARIANT_EXTS.map((e) => variantPath(path, w, e)))] : [path]
+  const { error } = await sb().storage.from(BUCKET[kind]).remove(paths)
   if (error) console.error('storage remove', kind, path, error.message)
 }
 

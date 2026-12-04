@@ -84,11 +84,14 @@ export type SiteCard = {
  */
 export async function getSites(session: Session, today: string): Promise<SiteCard[]> {
   const all = session.permissions.has('sites.all')
-  const { data: storyRows } = await sb().from('site_story_members').select('project_id, shift').eq('user_id', session.userId)
+  // فريقه: حتّى لمن يدخل الحضائر الكلّ — تقارير حضيرة هو في فريقها ما تتحسبش عليه للمصادقة (28/11/2026).
+  // القصّة والفريق مع بعضهم (السرعة، 04/12/2026: كانو وحدة ورا وحدة)
+  const [{ data: storyRows }, { data: mine }] = await Promise.all([
+    sb().from('site_story_members').select('project_id, shift').eq('user_id', session.userId),
+    sb().from('project_members').select('project_id').eq('user_id', session.userId),
+  ])
   const missions = new Map(((storyRows ?? []) as { project_id: string; shift: StoryShift }[]).map((m) => [m.project_id, m.shift]))
   let ids: string[] | null = null
-  // فريقه: حتّى لمن يدخل الحضائر الكلّ — تقارير حضيرة هو في فريقها ما تتحسبش عليه للمصادقة (28/11/2026)
-  const { data: mine } = await sb().from('project_members').select('project_id').eq('user_id', session.userId)
   const memberOf = new Set((mine ?? []).map((m) => m.project_id as string))
   if (!all) {
     ids = [...new Set([...memberOf, ...missions.keys()])]

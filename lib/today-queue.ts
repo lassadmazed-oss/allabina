@@ -10,7 +10,7 @@ import { countToSort } from '@/lib/montage-queries'
 import { countPackFollowup } from '@/lib/partner-queries'
 import { countByStage } from '@/lib/pipeline-queries'
 import { countNewProApplications } from '@/lib/pro-queries'
-import { fileTabsFor, nextHrefOf, type NextAction } from '@/lib/project-file'
+import { fileTabsFor, nextHrefOf, type FileStep, type NextAction } from '@/lib/project-file'
 import { getFileSteps } from '@/lib/project-file-queries'
 import { countPendingEstimates, countPendingNeeds, countPendingPrices, countPendingRequests, countPendingResets, countPendingTransports } from '@/lib/queries'
 import { getSites } from '@/lib/site-queries'
@@ -81,22 +81,28 @@ export async function todayTasks(session: Session, t: Dict, locale: Locale): Pro
   const when = <T,>(ok: boolean, read: () => Promise<T>, none: T): Promise<T> => (ok ? read() : Promise.resolve(none))
   const today = tunisToday()
 
-  const [projects, sites, stages, resets, housingToDecide, packs, pros, ads, articles, models, suppliersPending, purchases, needs, transports, money, estimates, prices, materialsPending, withoutReference, social, toSort] =
+  const projectsRead = when(
+    has('projects.read'),
+    async () =>
+      ((
+        await sb()
+          .from('projects')
+          .select('id, ref, name, status, created_at, contract_signed_on')
+          .is('deleted_at', null)
+          .neq('status', 'archived')
+          .order('created_at', { ascending: false })
+          .limit(200)
+      ).data ?? []) as { id: string; ref: string; name: string; status: string; created_at: string; contract_signed_on: string | null }[],
+    []
+  )
+  // الخطوة الجاية متاع كلّ ملفّ تبدا كي توصل قائمة المشاريع، موش كي يكمّل الكلّ (السرعة، 04/12/2026: كانت تستنّى
+  // قائمة الحضائر — أربعة رحلات — وبعدها ثلاثة متاعها؛ توّا يمشيو مع بعضهم)
+  const stepsRead = projectsRead.then((list) => (list.length > 0 ? getFileSteps(list) : new Map<string, FileStep>()))
+
+  const [projects, steps, sites, stages, resets, housingToDecide, packs, pros, ads, articles, models, suppliersPending, purchases, needs, transports, money, estimates, prices, materialsPending, withoutReference, social, toSort] =
     await Promise.all([
-      when(
-        has('projects.read'),
-        async () =>
-          ((
-            await sb()
-              .from('projects')
-              .select('id, ref, name, status, created_at, contract_signed_on')
-              .is('deleted_at', null)
-              .neq('status', 'archived')
-              .order('created_at', { ascending: false })
-              .limit(200)
-          ).data ?? []) as { id: string; ref: string; name: string; status: string; created_at: string; contract_signed_on: string | null }[],
-        []
-      ),
+      projectsRead,
+      stepsRead,
       when(has('sites.work'), () => getSites(session, today), []),
       when(has('citizens.read'), () => countByStage(), null),
       when(has('citizens.read') && has('citizens.access'), () => countPendingResets(), 0),
@@ -124,7 +130,6 @@ export async function todayTasks(session: Session, t: Dict, locale: Locale): Pro
 
   // ── الملفات: الخطوة الجاية متاع كلّ مشروع ──
   if (projects.length > 0) {
-    const steps = await getFileSteps(projects)
     const tabs = fileTabsFor(has)
     for (const p of projects) {
       const s = steps.get(p.id)

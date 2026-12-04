@@ -1,14 +1,15 @@
+import { after } from 'next/server'
 import { getSession, type Session } from '@/lib/auth'
 import { cdnCache } from '@/lib/cdn-cache'
-import { isImageWidth } from '@/lib/file-image'
+import { isImageWidth, type ImageWidth } from '@/lib/file-image'
 import { isFinancialDocument } from '@/lib/citizens'
-import { SERVE_DIRECT_ABOVE, extensionOf, opensInBrowser, type FileMime } from '@/lib/files'
+import { SERVE_DIRECT_ABOVE, extensionOf, opensInBrowser, type FileMime, type UploadKind } from '@/lib/files'
 import { isUuid } from '@/lib/form'
 import { partnerMaySeeDocument } from '@/lib/mission-queries'
 import { citizenSeesSiteMedia } from '@/lib/client-site'
 import { getSiteAccess, getStoryAccess } from '@/lib/site-queries'
 import { signedFileUrl } from '@/lib/large-files'
-import { readStored } from '@/lib/storage'
+import { readStored, readVariant, storeVariant, type VariantExt } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -78,30 +79,18 @@ async function bigFile(kind: 'citizen' | 'project', path: string, mime: string, 
  * ونفس مدّة الحفظ؛ تولّي webp. الـCDN يحفظ كلّ مقاس وحدو، فالتصغير يصير مرّة. كان التصغير ما نجحش: الأصلية.
  */
 export async function GET(request: Request, context: { params: Promise<{ kind: string; id: string }> }) {
-  const response = await serve(context)
   const search = new URL(request.url).searchParams
   const width = Number(search.get('w'))
   // ?f=jpg (المنشورات، 30/11/2026): إنستغرام يجيب الصورة من الرابط ويقبل JPEG برك
-  const jpg = search.get('f') === 'jpg'
-  const type = response.headers.get('Content-Type') ?? ''
-  if (!isImageWidth(width) || response.status !== 200 || !/^image\/(jpeg|png|webp)$/.test(type)) return response
-  const original = Buffer.from(await response.arrayBuffer())
-  try {
-    const { default: sharp } = await import('sharp')
-    const resized = sharp(original).rotate().resize({ width, withoutEnlargement: true })
-    const small = jpg ? await resized.flatten({ background: '#ffffff' }).jpeg({ quality: 86, mozjpeg: true }).toBuffer() : await resized.webp({ quality: 72 }).toBuffer()
-    const ext = jpg ? 'jpg' : 'webp'
-    const headers = new Headers(response.headers)
-    headers.set('Content-Type', jpg ? 'image/jpeg' : 'image/webp')
-    headers.set('Content-Length', String(small.length))
-    headers.set('Content-Disposition', (headers.get('Content-Disposition') ?? '').replace(/\.(jpe?g|png|webp)"$/, `-${width}.${ext}"`))
-    return new Response(new Uint8Array(small), { headers })
-  } catch {
-    return new Response(new Uint8Array(original), { headers: response.headers })
-  }
+  const want: Want = isImageWidth(width) ? { width, ext: search.get('f') === 'jpg' ? 'jpg' : 'webp' } : null
+  return serve(context, want)
 }
 
-async function serve({ params }: { params: Promise<{ kind: string; id: string }> }): Promise<Response> {
+type Want = { width: ImageWidth; ext: VariantExt } | null
+
+const RESIZABLE = /^image\/(jpeg|png|webp)$/
+
+async function serve({ params }: { params: Promise<{ kind: string; id: string }> }, want: Want): Promise<Response> {
   const { kind, id } = await params
 
   // صورة عرض سكني (§12.1): الملفّ الوحيد الذي يُقرأ بلا جلسة — ومتى كان العرض
@@ -115,10 +104,8 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
       const viewer = await getSession()
       if (!viewer || viewer.kind !== 'staff' || !viewer.permissions.has('citizens.models')) return notFound()
     }
-    const blob = await readStored('offer', offer.photo_path)
-    if (!blob) return notFound()
     const mime = (offer.photo_mime ?? 'image/jpeg') as FileMime
-    return fileResponse(blob, mime, `offre-${offer.id.slice(0, 8)}.${extensionOf(mime)}`, published ? 'public, max-age=3600' : 'private, no-store')
+    return imageResponse('offer', offer.photo_path, mime, `offre-${offer.id.slice(0, 8)}.${extensionOf(mime)}`, published ? 'public, max-age=3600' : 'private, no-store', want)
   }
 
   // صورة نموذج مسكن (واجهة 3D، مخطّط…): للعموم متى كان النموذج منشوراً —
@@ -136,10 +123,8 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
       const staff = viewer?.kind === 'staff' && viewer.permissions.has('citizens.models')
       if (!owner && !staff) return notFound()
     }
-    const blob = await readStored('model', image.storage_path)
-    if (!blob) return notFound()
     const mime = image.mime as FileMime
-    return fileResponse(blob, mime, `modele-${image.id.slice(0, 8)}.${extensionOf(mime)}`, published ? 'public, max-age=604800, immutable' : 'private, no-store')
+    return imageResponse('model', image.storage_path, mime, `modele-${image.id.slice(0, 8)}.${extensionOf(mime)}`, published ? 'public, max-age=604800, immutable' : 'private, no-store', want)
   }
 
   // صورة شريك (أعماله أو قطعة من كاتالوجه): للعموم متى كان الشريك ظاهراً — حساب مفعَّل
@@ -159,10 +144,8 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
       const staff = viewer?.kind === 'staff' && viewer.permissions.has('suppliers.read')
       if (!owner && !staff) return notFound()
     }
-    const blob = await readStored('partner', media.storage_path)
-    if (!blob) return notFound()
     const mime = media.mime as FileMime
-    return fileResponse(blob, mime, `partenaire-${media.id.slice(0, 8)}.${extensionOf(mime)}`, published ? 'public, max-age=86400' : 'private, no-store')
+    return imageResponse('partner', media.storage_path, mime, `partenaire-${media.id.slice(0, 8)}.${extensionOf(mime)}`, published ? 'public, max-age=86400' : 'private, no-store', want)
   }
 
   // صورة إعلان (المساحات الإشهارية): للعموم متى كان الإعلان ظاهراً اليوم — مفعَّل، في مدّته، في
@@ -176,10 +159,8 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
     }
     const { data: ad } = await sb().from('ads').select('id, storage_path, mime').eq('id', id).maybeSingle()
     if (!ad) return notFound()
-    const blob = await readStored('ad', ad.storage_path as string)
-    if (!blob) return notFound()
     const mime = ad.mime as FileMime
-    return fileResponse(blob, mime, `pub-${ad.id.slice(0, 8)}.${extensionOf(mime)}`, shown ? 'public, max-age=3600' : 'private, no-store')
+    return imageResponse('ad', ad.storage_path as string, mime, `pub-${ad.id.slice(0, 8)}.${extensionOf(mime)}`, shown ? 'public, max-age=3600' : 'private, no-store', want)
   }
 
   // صورة حضيرة: للعموم متى اختيرت لقصّة نجاح منشورة. غير ذلك: لفريق هذه الحضيرة ولمن يدير
@@ -204,7 +185,8 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
     const inStory = media.in_story === true && story?.status === 'published'
     const published = inStory || Boolean(post)
     if (!published && !viewer) return notFound()
-    const stored = readStored('site', media.storage_path)
+    const mime = (media.mime ?? 'image/jpeg') as FileMime
+    const stored = firstRead('site', media.storage_path, mime, want)
     if (!published && viewer) {
       // مسؤول النشر والمونتاج يشوف تصاوير الحضائر الكلّ، واللي يصوّر لقصّة يشوف تصاويرها (25/11/2026)
       const publisher = viewer.kind === 'staff' && viewer.permissions.has('media.publish')
@@ -214,12 +196,9 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
       // (readStored ما يرمي حتّى غلطة: الملفّ اللي تجاب يتنسى)
       if (!team && !client) return notFound()
     }
-    const blob = await stored
-    if (!blob) return notFound()
-    const mime = (media.mime ?? 'image/jpeg') as FileMime
     // الصورة ما تتبدّلش تحت نفس المعرّف: الخاصّة تتحفظ في تليفون صاحبها نهار (كانت عشر دقايق، وكلّ رجوع للتقرير
     // يعاود يطلب التصاور الكلّ) — كيما تصاور الكاتالوج
-    return fileResponse(blob, mime, `chantier-${media.id.slice(0, 8)}.${extensionOf(mime)}`, published ? 'public, max-age=86400' : 'private, max-age=86400, immutable')
+    return imageResponse('site', media.storage_path, mime, `chantier-${media.id.slice(0, 8)}.${extensionOf(mime)}`, published ? 'public, max-age=86400' : 'private, max-age=86400, immutable', want, stored)
   }
 
   const session = await getSession()
@@ -236,11 +215,9 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
     const material = image.materials as unknown as MaterialRef
     if (!staffCanRead(session) && !supplierSeesMaterial(session, material)) return notFound()
 
-    const blob = await readStored('photo', image.storage_path)
-    if (!blob) return notFound()
     const mime = (image.mime ?? 'image/jpeg') as FileMime
     // الصورة لا تتبدّل تحت نفس الرقم: تُحفظ في المتصفّح يوماً
-    return fileResponse(blob, mime, `photo-${image.id}.${extensionOf(mime)}`, 'private, max-age=86400, immutable')
+    return imageResponse('photo', image.storage_path, mime, `photo-${image.id}.${extensionOf(mime)}`, 'private, max-age=86400, immutable', want)
   }
 
   if (kind === 'document') {
@@ -323,4 +300,48 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
   }
 
   return notFound()
+}
+
+/** أوّل قراية من التخزين: النسخة الصغيرة كي تتطلب (lib/storage.ts)، وإلّا الأصلية */
+function firstRead(kind: UploadKind, path: string, mime: string, want: Want): Promise<Blob | null> {
+  return want && RESIZABLE.test(mime) ? readVariant(kind, path, want.width, want.ext) : readStored(kind, path)
+}
+
+/**
+ * صورة بعد فحص الحماية. بالمقاس: النسخة المحفوظة كي تكون؛ وإلّا تتصغّر الأصلية مرّة، وتتحفظ بعد ما يوصل الجواب،
+ * فالنشر الجاي (CDN فارغ) ما يعاودش يصغّر (السرعة، 04/12/2026). كان التصغير ما نجحش: الأصلية.
+ */
+async function imageResponse(
+  kind: UploadKind,
+  path: string,
+  mime: FileMime,
+  name: string,
+  cache: string,
+  want: Want,
+  first: Promise<Blob | null> = firstRead(kind, path, mime, want)
+): Promise<Response> {
+  if (!want || !RESIZABLE.test(mime)) {
+    const blob = await first
+    return blob ? fileResponse(blob, mime, name, cache) : notFound()
+  }
+  const outMime = want.ext === 'jpg' ? 'image/jpeg' : 'image/webp'
+  const outName = name.replace(/\.(jpe?g|png|webp)$/, `-${want.width}.${want.ext}`)
+  const kept = await first
+  if (kept) return fileResponse(kept, outMime, outName, cache)
+  const original = await readStored(kind, path)
+  if (!original) return notFound()
+  try {
+    const small = await resize(Buffer.from(await original.arrayBuffer()), want.width, want.ext)
+    after(() => storeVariant(kind, path, want.width, want.ext, small))
+    return fileResponse(new Blob([small]), outMime, outName, cache)
+  } catch {
+    return fileResponse(original, mime, name, cache)
+  }
+}
+
+async function resize(original: Buffer, width: ImageWidth, ext: VariantExt): Promise<Uint8Array<ArrayBuffer>> {
+  const { default: sharp } = await import('sharp')
+  const resized = sharp(original).rotate().resize({ width, withoutEnlargement: true })
+  const out = ext === 'jpg' ? await resized.flatten({ background: '#ffffff' }).jpeg({ quality: 86, mozjpeg: true }).toBuffer() : await resized.webp({ quality: 72 }).toBuffer()
+  return new Uint8Array(out)
 }
