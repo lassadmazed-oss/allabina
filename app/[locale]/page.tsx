@@ -18,6 +18,7 @@ import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
 import { partnerIn } from '@/lib/french-text'
 import { publicBanners, publicDirectory, publicMethods, publicModelSettings, publicModels, publicStories } from '@/lib/public-cache'
 import { STORIES_MAX, firstModels } from '@/lib/model-queries'
+import { architectLogos, architectWorks } from '@/lib/architect-works'
 import { IDEA_SIZES, RAIL_CARD_SIZES, fileImage } from '@/lib/file-image'
 
 /**
@@ -83,6 +84,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const homeStories = stories.slice(0, modelSettings.stories_count)
   // اسم المكتب وتقديمه بالفرنسية كي يكونو (النصوص بالفرنسية، 04/12/2026)
   const homeArchitects = architects.slice(0, modelSettings.architects_count).map((x) => partnerIn(locale, x))
+  // «نماذج تعطيك فكرة» (04/12/2026): صورة وحدة من أعمال كلّ معماري ظاهر، باللوغو والاسم — lib/architect-works.ts
+  const works = architectWorks(architects)
+  const logos = architectLogos(architects)
   const a = t.accueil
   // شريط «أفكار للديكور»: صور من الداخل، متنوّعة الغرف (فناء، مطبخ، بيت استحمام، مكتب، غرفة نوم). العدد من الإدارة
   // (30/11/2026، كان خمسة): «نماذج المساكن» ← العدد في الصفحات العمومية؛ صفر = بلا شريط
@@ -192,13 +196,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         <HomeWorks locale={locale} t={t} />
 
         {/* النماذج تدور وحدها، الأحدث في الأوّل (29/11/2026، «نحبهم يقعدوا ديما يمشيوا ويدوروا») — components/ModelsRoll.tsx */}
-        {models.length > 0 && (
+        {(models.length > 0 || works.length > 0) && (
           <section id="home-models" className="pt-8 sm:pt-12">
             <div className="mx-auto max-w-6xl px-4">
               <SectionHead title={t.models.homeTitle} lede={t.models.homeLede} href={`/${locale}/modeles`} all={t.models.all} seeAll={t.app.seeAll} />
             </div>
             {/* العدد من الإدارة («النماذج» ← العدد في الصفحات العمومية، 30/11/2026): 0 = الكلّ */}
-            <ModelsRoll models={firstModels(models, modelSettings.home_count)} locale={locale} t={t} id="home-models-roll" />
+            {/* ومعاهم أعمال المعماريين: نموذج ثمّ عمل معماري (04/12/2026) */}
+            <ModelsRoll models={firstModels(models, modelSettings.home_count)} works={works} logos={logos} locale={locale} t={t} id="home-models-roll" />
           </section>
         )}
 

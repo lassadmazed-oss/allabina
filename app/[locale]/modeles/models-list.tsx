@@ -1,14 +1,16 @@
 import Link from 'next/link'
+import ArchitectWorkCard from '@/components/ArchitectWorkCard'
 import ModelCard from '@/components/ModelCard'
 import ModelsRoll from '@/components/ModelsRoll'
 import PublicHeader from '@/components/PublicHeader'
 import { Empty, btnPrimary } from '@/components/ui'
-import { fileImage } from '@/lib/file-image'
+import { RAIL_CARD_SIZES, fileImage } from '@/lib/file-image'
 import { formatQuantity } from '@/lib/format'
 import { getDict, type Locale } from '@/lib/i18n'
 import { AREA_BANDS, bandOf, type AreaBand } from '@/lib/models'
 import { firstModels } from '@/lib/model-queries'
-import { publicModelSettings, publicModels } from '@/lib/public-cache'
+import { publicDirectory, publicModelSettings, publicModels } from '@/lib/public-cache'
+import { architectLogos, architectWorks } from '@/lib/architect-works'
 
 /**
  * نماذج المساكن: أمثلة توضيحية بصور 3D و2D حسب المساحة — «صورة جميلة للّي
@@ -20,7 +22,10 @@ import { publicModelSettings, publicModels } from '@/lib/public-cache'
  */
 export default async function ModelsList({ locale, band }: { locale: Locale; band: AreaBand | null }) {
   const t = getDict(locale)
-  const [all, modelSettings] = await Promise.all([publicModels(), publicModelSettings()])
+  const [all, modelSettings, architects] = await Promise.all([publicModels(), publicModelSettings(), publicDirectory('architecte', undefined, undefined)])
+  // «من أعمال المعماريين» (04/12/2026): صورة وحدة لكلّ معماري ظاهر، واللوغو على تصاميمهم — lib/architect-works.ts
+  const works = architectWorks(architects)
+  const logos = architectLogos(architects)
   const models = band ? all.filter((m) => bandOf(m.area_m2) === band) : all
   // أفكار الديكور: صورة الداخل من كلّ نموذج معروض، تقود إلى نموذجها
   const interiors = models.flatMap((model) => model.images.filter((i) => i.kind === 'interior').map((image) => ({ image, model })))
@@ -42,7 +47,7 @@ export default async function ModelsList({ locale, band }: { locale: Locale; ban
         {!band && all.length > 3 && modelSettings.latest_count > 0 && (
           <section aria-label={t.models.latest} className="-mx-4 mt-4 sm:mx-0 sm:mt-6">
             <h2 className="display mb-2 px-4 text-sm font-bold text-gold sm:px-0">{t.models.latest}</h2>
-            <ModelsRoll models={firstModels(all, modelSettings.latest_count)} locale={locale} t={t} id="models-roll" />
+            <ModelsRoll models={firstModels(all, modelSettings.latest_count)} logos={logos} locale={locale} t={t} id="models-roll" />
           </section>
         )}
 
@@ -65,11 +70,30 @@ export default async function ModelsList({ locale, band }: { locale: Locale; ban
           ) : (
             <div id="models-list" className="grid gap-3 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
               {models.map((m) => (
-                <ModelCard key={m.id} model={m} locale={locale} t={t} row />
+                <ModelCard key={m.id} model={m} logo={m.architect_id ? logos.get(m.architect_id) : null} locale={locale} t={t} row />
               ))}
             </div>
           )}
         </div>
+
+        {/* «من أعمال المعماريين» (04/12/2026، «نزيدو أعمال المعماريين في صفحة النماذج»): صورة وحدة لكلّ معماري،
+            تهزّ لـ«من أعماله» في صفحتو. بلا فرز برك: الصور موش مفروزة بالمساحة */}
+        {!band && works.length > 0 && (
+          <section id="archi-works" className="mt-8 sm:mt-12" aria-labelledby="archi-works-title">
+            <h2 id="archi-works-title" className="display text-lg font-extrabold text-brand sm:text-3xl">
+              {t.models.archiWorksTitle}
+            </h2>
+            <p className="mt-1 text-sm text-ink-soft">{t.models.archiWorksLede}</p>
+            {/* الهاتف: سطر يتسحب بالصبع؛ من اللوحة: شبكة */}
+            <ul id="archi-works-list" className="-mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-1 swipe-row sm:mx-0 sm:mt-5 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
+              {works.map((w) => (
+                <li key={w.supplier_id} className="grid w-[78%] shrink-0 snap-start sm:w-auto">
+                  <ArchitectWorkCard work={w} locale={locale} t={t} sizes={RAIL_CARD_SIZES} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {interiors.length > 0 && (
           <section className="mt-8 sm:mt-12" aria-labelledby="ideas">

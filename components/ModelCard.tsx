@@ -20,7 +20,24 @@ import { fileImage } from '@/lib/file-image'
  * `hidden`: نسخة في الشريط الدوّار (components/ModelsRoll.tsx) — ما تتقراش وما يوصللهاش زرّ Tab.
  * `sizes`: عرض الصورة كي البطاقة موش في شبكة (السطر الدوّار: ROLL_CARD_SIZES)، باش التليفون ياخو المقاس اللي يلزمو.
  */
-export default function ModelCard({ model, locale, t, row = false, hidden = false, sizes }: { model: HouseModel; locale: Locale; t: Dict; row?: boolean; hidden?: boolean; sizes?: string }) {
+export default function ModelCard({
+  model,
+  logo = null,
+  locale,
+  t,
+  row = false,
+  hidden = false,
+  sizes,
+}: {
+  model: HouseModel
+  /** شعار المعماري اللي صمّمو (04/12/2026، «الاركيتكت اللوغو نتاعو اسمه») — lib/architect-works.ts `architectLogos` */
+  logo?: string | null
+  locale: Locale
+  t: Dict
+  row?: boolean
+  hidden?: boolean
+  sizes?: string
+}) {
   const cover = coverOf(model.images)
   const title = locale === 'fr' ? model.title_fr : model.title_ar
   const architect = inLocale(locale, model, ['architect_name']).architect_name
@@ -31,7 +48,7 @@ export default function ModelCard({ model, locale, t, row = false, hidden = fals
       className={`group overflow-hidden rounded-2xl border border-line bg-surface shadow-sm transition hover:-translate-y-0.5 hover:border-gold-light hover:shadow-lg ${row ? 'grid grid-cols-[42%_minmax(0,1fr)] grid-rows-[auto_1fr] sm:flex sm:flex-col' : 'flex flex-col'}`}
     >
       <div className={`model-author flex items-center gap-2 border-b border-line ${row ? 'col-start-2 row-start-1 px-2.5 py-1.5 sm:px-3 sm:py-2' : 'px-3 py-2'}`}>
-        <PartnerLogo id={null} name={architect ?? 'X'} size="sm" />
+        <PartnerLogo id={model.architect_id ? logo : null} name={architect ?? 'X'} size="sm" />
         <span className="display min-w-0 flex-1 truncate text-sm font-bold text-brand">{architect ?? t.archi.exampleName}</span>
         {!model.architect_name && <span className="shrink-0 rounded-full bg-gold-soft px-2 py-0.5 text-[11px] font-bold text-gold">{t.archi.exampleTag}</span>}
       </div>

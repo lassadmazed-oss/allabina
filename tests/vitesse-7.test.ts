@@ -80,17 +80,18 @@ describe('الشرائط اللي تدور: القائمة مرّة وحدة ف�
     expect(track).toContain('{copy && (')
   })
 
-  it('النسخة الثانية مخفية: ما تتقراش ولا يوصللها Tab', () => {
-    expect(track).toContain("cloneElement(child, { 'aria-hidden': true, inert: true })")
+  it('النسخة الثانية مخفية: ما تتقراش ولا يوصللها Tab — أما تتضغط (04/12/2026)', () => {
+    expect(track).toContain("cloneElement(child, { 'aria-hidden': true, 'data-copy': '' })")
+    expect(track).not.toContain('inert: true')
+    expect(track).toContain("ul.querySelectorAll<HTMLElement>('[data-copy] a, [data-copy] button').forEach((x) => (x.tabIndex = -1))")
     expect(track).toContain('useEffect(() => setCopy(true), [])')
-    expect(track).toContain("style={copy ? style : { ...style, animationName: 'none' }}")
   })
 
   it('واجهة الشركاء، النماذج، والشريط الإشهاري — بنفس السرعة، بلا نسخة في الصفحة', () => {
     const cases: [string, string][] = [
-      ['components/AdShowcase.tsx', '<LoopTrack className="banner-track banner-track--big" style={{ animationDuration: `${loop.length * 9}s` }}>'],
-      ['components/ModelsRoll.tsx', '<LoopTrack className="banner-track banner-track--big" style={{ animationDuration: `${loop.length * 6}s` }}>'],
-      ['components/BannerStrip.tsx', '<LoopTrack className="banner-track" style={{ animationDuration: `${loop.length * 7}s` }}>'],
+      ['components/AdShowcase.tsx', 'trackClassName="banner-track banner-track--big" seconds={loop.length * 9}'],
+      ['components/ModelsRoll.tsx', 'trackClassName="banner-track banner-track--big" seconds={loop.length * 6}'],
+      ['components/BannerStrip.tsx', 'trackClassName="banner-track" rollClassName="min-w-0 flex-1" seconds={loop.length * 7}'],
     ]
     for (const [file, line] of cases) {
       const src = read(file)

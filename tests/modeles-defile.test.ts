@@ -22,11 +22,11 @@ describe('نماذج المساكن تدور، والأحدث في الأوّل'
 
   it('الشريط يدور بلا انقطاع: نفس دوران واجهة الشركاء، والنسخة الثانية مخفية', () => {
     expect(ROLL).toContain('className="banner-strip models-roll"')
-    expect(ROLL).toContain('className="banner-track banner-track--big"')
-    expect(ROLL).toContain('Math.max(1, Math.ceil(12 / models.length))')
+    expect(ROLL).toContain('trackClassName="banner-track banner-track--big"')
+    expect(ROLL).toContain('Math.max(1, Math.ceil(12 / items.length))')
     expect(ROLL).toContain("aria-hidden={hidden || undefined}")
     // النسخة الثانية للدوران يزيدها المتصفّح (السرعة 7، 03/12/2026): الصفحة فيها القائمة مرّة وحدة
-    expect(ROLL).toContain('<LoopTrack className="banner-track banner-track--big"')
+    expect(ROLL).toContain('<LoopTrack id={id} className="banner-strip models-roll" trackClassName="banner-track banner-track--big" seconds={loop.length * 6}')
     expect(ROLL).not.toContain('`b-${i}`')
     // النسخة: ما يوصللهاش Tab، وصورتها بلا نصّ بديل
     expect(CARD).toContain('tabIndex={hidden ? -1 : undefined}')
@@ -34,10 +34,10 @@ describe('نماذج المساكن تدور، والأحدث في الأوّل'
   })
 
   it('في الصفحة الأولى كلّ النماذج، وفي المعرض آخر عشرة فوق (بلا فرز برك) — العدد ولّا من الإدارة (30/11/2026)', () => {
-    expect(HOME).toContain('<ModelsRoll models={firstModels(models, modelSettings.home_count)} locale={locale} t={t} id="home-models-roll" />')
+    expect(HOME).toContain('<ModelsRoll models={firstModels(models, modelSettings.home_count)} works={works} logos={logos} locale={locale} t={t} id="home-models-roll" />')
     expect(HOME).not.toContain('picks')
     expect(GALLERY).toContain('{!band && all.length > 3 && modelSettings.latest_count > 0 && (')
-    expect(GALLERY).toContain('<ModelsRoll models={firstModels(all, modelSettings.latest_count)} locale={locale} t={t} id="models-roll" />')
+    expect(GALLERY).toContain('<ModelsRoll models={firstModels(all, modelSettings.latest_count)} logos={logos} locale={locale} t={t} id="models-roll" />')
     expect(ar.models.latest).toBe('آخر النماذج')
     expect(fr.models.latest).toBe('Les derniers modèles')
   })

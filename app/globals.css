@@ -123,46 +123,74 @@ h1, h2, h3, .display {
   border-collapse: collapse;
 }
 
-/* ── الشريط الإشهاري الدوّار (components/BannerStrip.tsx) ── */
+/* ── الشرائط اللي تدور (components/LoopTrack.tsx: الواجهة، النماذج، الشريط الإشهاري) ──
+   04/12/2026 («نجم نمشيها انا بيدي»): الإطار سطر يتسحب بالصبع والفأرة، والدوران يعملو المتصفّح (بلا حركة CSS) */
+.roll {
+  position: relative;
+}
 .banner-strip {
-  overflow: hidden;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.banner-strip::-webkit-scrollbar {
+  display: none;
+}
+.banner-strip a,
+.banner-strip img {
+  -webkit-user-drag: none;
+}
+.banner-strip.is-dragging {
+  cursor: grabbing;
 }
 .banner-track {
   display: flex;
   width: max-content;
   gap: 0.75rem;
   padding: 0.5rem 0.75rem;
-  animation: banner-roll-ltr 60s linear infinite;
 }
 /* الواجهة الكبيرة (components/AdShowcase.tsx): بطاقات أكبر، مسافة أوسع */
 .banner-track--big {
   gap: 1rem;
   padding: 0.25rem 1rem 1rem;
 }
-[dir='rtl'] .banner-track {
-  animation-name: banner-roll-rtl;
+/* السهمين ‹ ›: الحاسوب برك (فأرة)؛ التليفون يتسحب بالصبع */
+.roll-arrow {
+  display: none;
 }
-.banner-strip:hover .banner-track,
-.banner-strip:focus-within .banner-track {
-  animation-play-state: paused;
-}
-/* القائمة منسوخة مرّتين: نصف العرض = دورة كاملة */
-@keyframes banner-roll-ltr {
-  to {
-    transform: translateX(-50%);
+@media (hover: hover) and (pointer: fine) {
+  .roll-arrow {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-top: -1.375rem;
+    border: 1px solid var(--color-line);
+    border-radius: 9999px;
+    background: var(--color-surface);
+    color: var(--color-brand);
+    box-shadow: var(--shadow-md);
+    opacity: 0.92;
+    transition:
+      background-color 0.2s,
+      color 0.2s,
+      opacity 0.2s;
   }
-}
-@keyframes banner-roll-rtl {
-  to {
-    transform: translateX(50%);
+  .roll-arrow:hover {
+    background: var(--color-brand);
+    color: #fff;
+    opacity: 1;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .banner-strip {
-    overflow-x: auto;
+  .roll-prev {
+    inset-inline-start: 0.5rem;
   }
-  .banner-track {
-    animation: none;
+  .roll-next {
+    inset-inline-end: 0.5rem;
   }
 }
 

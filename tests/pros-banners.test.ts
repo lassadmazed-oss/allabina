@@ -106,11 +106,11 @@ describe('البانيير الإشهاري: ميزة من يشري باكاً،
   it('في كلّ صفحة عمومية، والحركة تتوقّف لمن طلب تقليلها', () => {
     const header = read('components/PublicHeader.tsx')
     expect(header).toContain('<BannerStrip locale={locale} t={t} invite={')
+    // 04/12/2026: الدوران ولّا في المتصفّح (components/LoopTrack.tsx) والسطر يتسحب باليد؛ «حركة أقلّ» = بلا دوران
     const css = read('app/globals.css')
-    expect(css).toContain('@keyframes banner-roll-rtl')
-    expect(css).toContain('@keyframes banner-roll-ltr')
-    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{\s+\.banner-strip \{\s+overflow-x: auto;\s+\}\s+\.banner-track \{\s+animation: none;/)
-    expect(css).toContain('animation-play-state: paused;')
+    expect(css).not.toContain('@keyframes banner-roll-rtl')
+    expect(css).toMatch(/\.banner-strip \{\s+overflow-x: auto;/)
+    expect(read('components/LoopTrack.tsx')).toContain('if (reduce.matches || hover || hold || focus || time - touched < RESUME_MS')
   })
 })
 
