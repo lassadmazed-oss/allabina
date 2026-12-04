@@ -257,7 +257,7 @@ export default async function CitizenHome({
           </ul>
         )}
         <div className="mt-4">
-          <Link href={`/${locale}/simulateur`} className={btnGhost}>
+          <Link href={`/${locale}/commencer`} className={btnGhost}>
             {t.space.newSimulation}
           </Link>
         </div>

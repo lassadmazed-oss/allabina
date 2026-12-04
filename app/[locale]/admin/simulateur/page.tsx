@@ -62,7 +62,7 @@ export default async function SimulatorSettingsPage({
         title={t.sim.adminTitle}
         lede={t.sim.adminLede}
         action={
-          <Link href={`/${locale}/simulateur`} className={btnGhost}>
+          <Link href={`/${locale}/commencer`} className={btnGhost}>
             {t.sim.openPublic}
           </Link>
         }

@@ -62,6 +62,22 @@ const nextConfig = {
       afterFiles: [{ source: '/:path((?!ar/|fr/|api/|_next/).*\\.[a-zA-Z0-9]+)', destination: '/api/introuvable' }],
     }
   },
+  /**
+   * «/simulateur» بلا نوع ← «ابدأ مشروعك» (السرعة 10، 04/12/2026). الصفحة كانت تعمل التحويل هي (permanentRedirect)، فـ
+   * Vercel يرسم الصفحة كاملة باش يحوّل: 0.3–0.8 ث على الموقع لتحويل فارغ. هوني يصير في الحافّة، قبل الدالّة.
+   * نفس الشرط متاع الصفحة: ما فمّاش نوع (kind) ولا حتّى معطى قديم (type، area، floors، stage، method). اللي يفلت
+   * (kind غالط، معطى فارغ) الصفحة تحوّلو كيف قبل.
+   */
+  async redirects() {
+    return [
+      {
+        source: '/:locale(ar|fr)/simulateur',
+        missing: ['kind', 'type', 'area', 'floors', 'stage', 'method'].map((key) => ({ type: 'query', key })),
+        destination: '/:locale/commencer',
+        permanent: true,
+      },
+    ]
+  },
   async headers() {
     return [
       {
