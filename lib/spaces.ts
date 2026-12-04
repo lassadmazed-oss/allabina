@@ -9,6 +9,8 @@ import type { Locale } from '@/lib/i18n'
 /** فضاءات الحساب، بالترتيب اللي تبان بيه في القائمة: الحريف · الشركة · الإدارة */
 export type SpaceKey = 'client' | 'company' | 'admin'
 
+export const isSpaceKey = (v: string | null | undefined): v is SpaceKey => v === 'client' || v === 'company' || v === 'admin'
+
 export function spacesOf(session: Session): SpaceKey[] {
   const out: SpaceKey[] = []
   if (session.citizenId) out.push('client')
@@ -21,9 +23,18 @@ export function spaceHref(space: SpaceKey, locale: Locale): string {
   return space === 'admin' ? `/${locale}/admin` : space === 'company' ? `/${locale}/fournisseur` : `/${locale}/citoyen`
 }
 
-/** أبواب «فضاءاتك» في هيكل الفضاء: كلّ فضاء من فضاءات الحساب، واللي هو فيه توّا معلَّم */
-export function spaceLinks(session: Session, locale: Locale, labels: Record<SpaceKey, string>, current: SpaceKey): { key: SpaceKey; href: string; label: string; current: boolean }[] {
-  return spacesOf(session).map((key) => ({ key, href: spaceHref(key, locale), label: labels[key], current: key === current }))
+/**
+ * أبواب «فضاءاتك» في هيكل الفضاء: كلّ فضاء من فضاءات الحساب، واللي هو فيه توّا معلَّم. والجرس ولّى لكلّ فضاء وحدو
+ * (04/12/2026): على باب فضاء آخر، عدد إشعاراتو اللي ما تقراوش (lib/notification-queries.ts · getUnreadElsewhere).
+ */
+export function spaceLinks(
+  session: Session,
+  locale: Locale,
+  labels: Record<SpaceKey, string>,
+  current: SpaceKey,
+  unread: Partial<Record<SpaceKey, number>> = {}
+): { key: SpaceKey; href: string; label: string; current: boolean; unread: number }[] {
+  return spacesOf(session).map((key) => ({ key, href: spaceHref(key, locale), label: labels[key], current: key === current, unread: key === current ? 0 : (unread[key] ?? 0) }))
 }
 
 /**

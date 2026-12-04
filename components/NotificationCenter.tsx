@@ -77,6 +77,7 @@ export function NotificationCenter({
   allHref,
   labels,
   markRead,
+  space,
 }: {
   items: NotificationLine[]
   unread: number
@@ -84,6 +85,8 @@ export function NotificationCenter({
   allHref: string | null
   labels: NotificationLabels
   markRead: (form: FormData) => Promise<void>
+  /** الفضاء اللي فيه الجرس: «علّمهم مقروءين» يمسّو برك */
+  space: string
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const pathname = usePathname()
@@ -195,6 +198,8 @@ export function NotificationCenter({
           >
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="back" value={pathname} />
+            {/* «علّمهم مقروءين» يمسّ إشعارات هالفضاء برك (04/12/2026) */}
+            <input type="hidden" name="space" value={space} />
             <button type="submit" className="min-h-10 cursor-pointer rounded-lg border border-line-strong px-3 text-sm font-semibold text-ink hover:border-brand">
               {labels.markRead}
             </button>

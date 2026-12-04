@@ -26,7 +26,7 @@ export default async function StaffNotificationsPage({
   const sp = await searchParams
   const t = getDict(locale)
   const session = await requireStaff(locale)
-  const items = await getMyNotifications(session.userId, t, locale)
+  const items = await getMyNotifications(session.userId, t, locale, 'admin')
   const unread = items.filter((n) => !n.read).length
 
   return (
@@ -39,6 +39,7 @@ export default async function StaffNotificationsPage({
             <form action={markMyNotificationsReadAction}>
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="back" value={`/${locale}/admin/notifications`} />
+              <input type="hidden" name="space" value="admin" />
               <button type="submit" className={btnGhost}>
                 {t.notify.markRead}
               </button>

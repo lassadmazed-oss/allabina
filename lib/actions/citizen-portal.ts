@@ -647,7 +647,8 @@ export async function uploadMyDocumentAction(form: FormData): Promise<void> {
 export async function markNotificationsReadAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await requireCitizen(locale)
-  await sb().from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', session.userId).is('read_at', null)
+  // إشعارات الحريف برك (04/12/2026): متاع الشركة والإدارة يتعلّمو مقروءين في فضاءاتهم
+  await sb().from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', session.userId).eq('space', 'client').is('read_at', null)
   revalidatePath(`/${locale}/citoyen`)
   redirect(`/${locale}/citoyen`)
 }

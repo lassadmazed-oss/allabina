@@ -3,6 +3,7 @@ import { after } from 'next/server'
 import type { Dict, Locale } from '@/lib/i18n'
 import { needLink, notificationLine, requestRefOf, transportLink, type NotificationLine, type NotificationRow } from '@/lib/notifications'
 import { flushNotificationEmails } from '@/lib/notify-emails'
+import type { SpaceKey } from '@/lib/spaces'
 import { sb } from '@/lib/supabase'
 
 export type BellData = { unread: number; items: NotificationLine[] }
@@ -40,23 +41,45 @@ export async function withPreciseLinks<T extends Pick<NotificationRow, 'kind' | 
 }
 
 /**
- * جرس صاحب الحساب: آخر إشعاراته وكم منها لم يُقرأ. يُقرأ بمعرّف الجلسة وحده.
- * وبعد الصفحة يُبعث ما ينتظر في طابور الإيميلات (`after`): لا يُبطئ الصفحة.
+ * جرس صاحب الحساب في فضاء من فضاءاتو: آخر إشعاراتو في هالفضاء وكم منها لم يُقرأ. يُقرأ بمعرّف الجلسة وحده.
+ * كلّ فضاء وحدو (صاحب المشروع، 04/12/2026: «الجرس كلّ فضاء وحدو»): الفضاء خانة تتحسب في القاعدة من نوع الإشعار
+ * ورابطو (20270318140000_notifs_espace.sql). وبعد الصفحة يُبعث ما ينتظر في طابور الإيميلات (`after`): لا يُبطئ الصفحة.
  */
-export async function getBell(userId: string, t: Dict, locale: Locale, limit = 8): Promise<BellData> {
+export async function getBell(userId: string, t: Dict, locale: Locale, space: SpaceKey, limit = 8): Promise<BellData> {
   const [{ data }, { count }] = await Promise.all([
-    sb().from('notifications').select(COLUMNS).eq('user_id', userId).order('created_at', { ascending: false }).limit(limit),
-    sb().from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', userId).is('read_at', null),
+    sb().from('notifications').select(COLUMNS).eq('user_id', userId).eq('space', space).order('created_at', { ascending: false }).limit(limit),
+    sb().from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('space', space).is('read_at', null),
   ])
   after(() => flushNotificationEmails())
   const rows = await withPreciseLinks((data ?? []) as NotificationRow[])
   return { unread: count ?? 0, items: rows.map((n) => notificationLine(n, t, locale)) }
 }
 
-export async function getMyNotifications(userId: string, t: Dict, locale: Locale, limit = 60): Promise<NotificationLine[]> {
-  const { data } = await sb().from('notifications').select(COLUMNS).eq('user_id', userId).order('created_at', { ascending: false }).limit(limit)
+export async function getMyNotifications(userId: string, t: Dict, locale: Locale, space: SpaceKey, limit = 60): Promise<NotificationLine[]> {
+  const { data } = await sb().from('notifications').select(COLUMNS).eq('user_id', userId).eq('space', space).order('created_at', { ascending: false }).limit(limit)
   const rows = await withPreciseLinks((data ?? []) as NotificationRow[])
   return rows.map((n) => notificationLine(n, t, locale))
+}
+
+/**
+ * اللي ما تقراش في الفضاءات الأخرى متاع نفس الحساب: رقم صغير على بابها في «فضاءاتك»، باش الجرس اللي ولّى لكلّ فضاء
+ * وحدو ما يخبّيش حاجة. فضاء وحيد ← حتّى رحلة.
+ */
+export async function getUnreadElsewhere(userId: string, current: SpaceKey, spaces: readonly SpaceKey[]): Promise<Partial<Record<SpaceKey, number>>> {
+  const others = spaces.filter((s) => s !== current)
+  if (others.length === 0) return {}
+  const counts = await Promise.all(
+    others.map((s) =>
+      sb()
+        .from('notifications')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', userId)
+        .eq('space', s)
+        .is('read_at', null)
+        .then((r) => [s, r.count ?? 0] as const)
+    )
+  )
+  return Object.fromEntries(counts.filter(([, n]) => n > 0))
 }
 
 /** إشعار وحدو لصاحبو، برابطو الدقيق — ولّا null (إشعار غيرو كيما اللي ما يتلقاش) */

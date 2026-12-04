@@ -10,15 +10,19 @@ import type { DoorItem } from '@/lib/admin-nav'
 import { BellButton, NotificationCenter } from '@/components/NotificationCenter'
 import { markMyNotificationsReadAction } from '@/lib/actions/notifications'
 import type { BellData } from '@/lib/notification-queries'
+import type { SpaceKey } from '@/lib/spaces'
 import { logoutAction } from '@/lib/actions/auth'
 import { shellVars, type Display } from '@/lib/display'
 import type { Dict, Locale } from '@/lib/i18n'
 
-/** باب فضاء من فضاءات الحساب */
-export type SpaceLink = { key: string; href: string; label: string; current: boolean }
+/** باب فضاء من فضاءات الحساب، وإشعاراتو اللي ما تقراوش كي ما يكونش هو المحلول */
+export type SpaceLink = { key: string; href: string; label: string; current: boolean; unread?: number }
 
-/** «فضاءاتك» (الحساب الواحد، 26/11/2026): ضغطة وحدة من فضاء لفضاء، بلا خروج */
-function SpaceSwitch({ spaces, title, id, tone }: { spaces: SpaceLink[]; title: string; id: string; tone: 'dark' | 'light' }) {
+/**
+ * «فضاءاتك» (الحساب الواحد، 26/11/2026): ضغطة وحدة من فضاء لفضاء، بلا خروج. والجرس كلّ فضاء وحدو (04/12/2026):
+ * على باب الفضاء الآخر رقم صغير بإشعاراتو اللي ما تقراوش، باش ما يفوتك شيء.
+ */
+function SpaceSwitch({ spaces, title, id, tone, unreadLabel }: { spaces: SpaceLink[]; title: string; id: string; tone: 'dark' | 'light'; unreadLabel: string }) {
   const pill = (current: boolean): string =>
     tone === 'dark'
       ? current
@@ -33,8 +37,19 @@ function SpaceSwitch({ spaces, title, id, tone }: { spaces: SpaceLink[]; title: 
       <ul className="flex flex-wrap gap-1.5">
         {spaces.map((s) => (
           <li key={s.key}>
-            <Link href={s.href} aria-current={s.current ? 'page' : undefined} data-space={s.key} className={`inline-flex min-h-9 items-center rounded-full px-3 text-xs font-semibold ${pill(s.current)}`}>
-              {s.label}
+            <Link
+              href={s.href}
+              aria-current={s.current ? 'page' : undefined}
+              aria-label={s.unread ? `${s.label} · ${unreadLabel} ${s.unread}` : undefined}
+              data-space={s.key}
+              className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold ${pill(s.current)}`}
+            >
+              <span>{s.label}</span>
+              {s.unread ? (
+                <span data-space-unread={s.key} className="num min-w-5 rounded-full bg-gold-light px-1 text-center text-[11px] leading-5 font-bold text-brand-deep" aria-hidden="true">
+                  {s.unread > 99 ? '99+' : s.unread}
+                </span>
+              ) : null}
             </Link>
           </li>
         ))}
@@ -77,8 +92,8 @@ export default function Shell({
   userName: string
   userRole?: string
   items: NavItem[]
-  /** الإشعارات: الجرس في الرأس، والنافذة تطلع وحدها لما لم يُقرأ (21/11/2026) */
-  bell?: { data: BellData; allHref: string | null }
+  /** الإشعارات: الجرس في الرأس، والنافذة تطلع وحدها لما لم يُقرأ (21/11/2026) — إشعارات هالفضاء برك (04/12/2026) */
+  bell?: { data: BellData; allHref: string | null; space: SpaceKey }
   /** «العرض»: حجم الكتابة، عرض القائمة وعرض الصفحة، من حساب صاحبها (فضاء الإدارة، 21/11/2026) */
   display?: Display
   /** فضاءات نفس الحساب (الحساب الواحد، 26/11/2026): الحريف · الشركة · الإدارة. تبان كان فمّا أكثر من واحد */
@@ -144,7 +159,7 @@ export default function Shell({
           <span className="block text-xs leading-5 font-medium text-gold-light">{spaceLabel}</span>
           {many && (
             <div className="mt-1.5">
-              <SpaceSwitch spaces={many} title={t.spaces.title} id="space-switch" tone="dark" />
+              <SpaceSwitch spaces={many} title={t.spaces.title} id="space-switch" tone="dark" unreadLabel={t.notify.unread} />
             </div>
           )}
         </div>
@@ -197,7 +212,7 @@ export default function Shell({
 
         {many && (
           <div className="mt-4">
-            <SpaceSwitch spaces={many} title={t.spaces.title} id="space-switch-phone" tone="light" />
+            <SpaceSwitch spaces={many} title={t.spaces.title} id="space-switch-phone" tone="light" unreadLabel={t.notify.unread} />
           </div>
         )}
 
@@ -240,6 +255,7 @@ export default function Shell({
           allHref={bell.allHref}
           labels={{ title: t.notify.title, open: t.notify.open, empty: t.notify.empty, all: t.notify.all, markRead: t.notify.markRead, close: t.app.close, unread: t.notify.unread }}
           markRead={markMyNotificationsReadAction}
+          space={bell.space}
         />
       )}
 
