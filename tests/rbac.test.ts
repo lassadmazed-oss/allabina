@@ -353,6 +353,9 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       // «شركات نتّصل بها» (20/11/2026)، ثمّ الـCRM متاع الشركاء (25/11/2026): البطاقة، المرحلة، الاتصال، الربط
       addProspectAction: "requireStaff(locale, 'suppliers.followup')",
       saveProspectCardAction: "requireStaff(locale, 'suppliers.followup')",
+      // «عندك شي مقرّ آخر؟» (04/12/2026)
+      addProspectBranchAction: "requireStaff(locale, 'suppliers.followup')",
+      removeProspectBranchAction: "requireStaff(locale, 'suppliers.followup')",
       setProspectStageAction: "requireStaff(locale, 'suppliers.followup')",
       addProspectContactAction: "requireStaff(locale, 'suppliers.followup')",
       linkProspectPartnerAction: "requireStaff(locale, 'suppliers.followup')",

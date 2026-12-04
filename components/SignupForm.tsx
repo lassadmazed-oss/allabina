@@ -5,6 +5,9 @@ import { useActionState, useState } from 'react'
 import { supplierSignupAction, type SignupState } from '@/lib/actions/auth'
 import { Banner, Field, btnPrimary } from '@/components/ui'
 import Turnstile from '@/components/Turnstile'
+import BranchFields, { type BranchWords } from '@/components/BranchFields'
+import type { BranchDraft } from '@/lib/branch-drafts'
+import { tradeHasBranches } from '@/lib/partners'
 
 /**
  * «سجّل شركتك» للزائر — بالرقم وكلمة السرّ (الحساب الواحد، الدفعة الثانية، 26/11/2026: «jsut egester it with his
@@ -22,6 +25,7 @@ export default function SignupForm({
   invitation,
   prefill,
   loginHref,
+  branchWords,
 }: {
   locale: string
   labels: {
@@ -52,9 +56,11 @@ export default function SignupForm({
   /** رابط الدعوة (الـCRM، 25/11/2026): التسجيل يربط الحساب ببطاقة الجهة */
   invitation?: string
   /** معطيات البطاقة اللي جات منها الدعوة: يبدّلها هو كي يحبّ */
-  prefill?: { company: string; contact: string; email: string; phone: string; governorate: string }
+  prefill?: { company: string; contact: string; email: string; phone: string; governorate: string; branches?: BranchDraft[] }
   /** رقم عندو حساب: يدخل بيه ويرجع لهذه الاستمارة وهو داخل */
   loginHref: string
+  /** «عندك شي مقرّ آخر؟» (04/12/2026) */
+  branchWords: BranchWords
 }) {
   const [state, action, pending] = useActionState<SignupState, FormData>(supplierSignupAction, {})
   const v: Partial<NonNullable<SignupState['values']>> | undefined = state.values ?? prefill
@@ -125,6 +131,8 @@ export default function SignupForm({
       <Field label={labels.email} optional={labels.optional}>
         <input id="su-email" name="email" type="email" dir="ltr" maxLength={254} autoComplete="email" defaultValue={v?.email ?? ''} className="ui-input" />
       </Field>
+      {/* الفروع للشركات والبنوك برك (04/12/2026) */}
+      {tradeHasBranches(kind) && <BranchFields key={again} governorates={governorates} initial={v?.branches ?? []} w={branchWords} />}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={labels.password} hint={labels.passwordHint}>
           <input id="su-password" name="password" type="password" dir="ltr" required minLength={8} autoComplete="new-password" className="ui-input" />

@@ -18,6 +18,8 @@ import { clientDoor } from '@/lib/sms'
 import { companySignupPath } from '@/lib/spaces'
 import { authClient, sb } from '@/lib/supabase'
 import { humanCheck } from '@/lib/turnstile'
+import { branchDraftsFrom, type BranchDraft } from '@/lib/branch-drafts'
+import { saveSignupBranches } from '@/lib/signup-branches'
 
 /**
  * الدخول والخروج وتسجيل المزوّد.
@@ -126,8 +128,8 @@ export async function devLoginAction(form: FormData): Promise<void> {
 // ───────────────────────────────────────── تسجيل مزوّد (§2.3)
 
 export type SignupState = {
-  error?: 'company_required' | 'name_required' | 'phone_invalid' | 'phone_known' | 'email_invalid' | 'password_short' | 'password_mismatch' | 'form_too_many' | 'form_busy' | 'human_check' | 'generic'
-  values?: { company: string; contact: string; email: string; phone: string; governorate: string; trade: string; category: string }
+  error?: 'company_required' | 'name_required' | 'phone_invalid' | 'phone_known' | 'email_invalid' | 'password_short' | 'password_mismatch' | 'branch_label' | 'form_too_many' | 'form_busy' | 'human_check' | 'generic'
+  values?: { company: string; contact: string; email: string; phone: string; governorate: string; trade: string; category: string; branches?: BranchDraft[] }
 }
 
 /**
@@ -159,6 +161,8 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
     trade: field('trade', 30),
     // صنف المزوّد: يختارو هو (24/11/2026)
     category: field('category', 30),
+    // «عندك شي مقرّ آخر؟» (04/12/2026)
+    branches: branchDraftsFrom(form).drafts,
   }
   const password = String(form.get('password') ?? '')
   const phone = normalizePhone(values.phone)
@@ -169,6 +173,7 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
   if (values.email && !isEmailAddress(values.email)) return { error: 'email_invalid', values }
   if (password.length < PASSWORD_MIN) return { error: 'password_short', values }
   if (password !== String(form.get('password2') ?? '')) return { error: 'password_mismatch', values }
+  if (branchDraftsFrom(form).error) return { error: 'branch_label', values }
 
   // السبام (24/11/2026): روبوت عمّر الخانة المخبّية ما يتسجّلش، وحدّ لكلّ جهاز وسقف صغير للنهار
   if (String(form.get('company_url') ?? '') !== '') return { error: 'generic', values }
@@ -233,6 +238,8 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
   const actor = { userId, fullName: values.contact }
   await audit(actor, 'citizen.signup', 'citizen', citizen.id as string, { after: { ref: citizen.ref, by: 'company_signup' } })
   await audit(actor, 'supplier.signup', 'supplier', supplier.id as string, { after: { ref: supplier.ref, company_name: values.company, by: 'phone' } })
+  // الفروع اللي كتبها (04/12/2026): تتكتب في «فروعك» — للشركات والبنوك برك
+  await saveSignupBranches(supplier.id as string, tradeForKind(values.trade, values.category), values.branches)
   // من رابط الدعوة (الـCRM، 25/11/2026): البطاقة متاع الجهة تتربط بالحساب وحدها
   if (invitation) await linkInvitedSignup(invitation, { id: supplier.id as string, ref: supplier.ref as string })
   await emailPartnerSignup(supplier.id as string, { welcome: false })

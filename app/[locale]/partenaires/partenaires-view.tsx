@@ -10,8 +10,8 @@ import { PAGE_SIZE, TRADE_ICONS, listHref, matchesSearch, toPage } from '@/lib/c
 import { formatNumber } from '@/lib/format'
 import { getDict, nameOf, type Locale } from '@/lib/i18n'
 import { taglineOf, visibleTags } from '@/lib/partner-profile'
-import { TRADES, isTrade, partnerSlug } from '@/lib/partners'
-import { publicDirectory, publicGovernorates, publicPartnerMeta } from '@/lib/public-cache'
+import { TRADES, isTrade, partnerSlug, tradeHasBranches } from '@/lib/partners'
+import { publicBranchZones, publicDirectory, publicGovernorates, publicPartnerMeta } from '@/lib/public-cache'
 import { partnerIn, tagsIn } from '@/lib/french-text'
 import { fileImage } from '@/lib/file-image'
 
@@ -40,14 +40,22 @@ export default async function PartnersView({ locale, sp, session }: { locale: Lo
   const [directory, governorates] = await Promise.all([publicDirectory(undefined, undefined, undefined), publicGovernorates()])
   // النصوص بالفرنسية (04/12/2026): الاسم والسطر بالفرنسية كي يكونو — والبحث يلقاهم زادة
   const everyone = directory.map((x) => ({ ...partnerIn(locale, x), tags: tagsIn(locale, x.tags) }))
-  const meta = await publicPartnerMeta(everyone.map((x) => x.supplier_id))
+  const [meta, branchZones] = await Promise.all([
+    publicPartnerMeta(everyone.map((x) => x.supplier_id)),
+    // الفروع (04/12/2026): الشركة تبان في ولاية مقرّها وفي ولاية كلّ فرع من فروعها
+    publicBranchZones(everyone.filter((x) => tradeHasBranches(x.trade)).map((x) => x.supplier_id)),
+  ])
+  const zonesOf = (x: { supplier_id: string; governorate_code: string | null }): string[] => [
+    ...(x.governorate_code ? [x.governorate_code] : []),
+    ...(branchZones.get(x.supplier_id) ?? []),
+  ]
   const trade = sp.metier && isTrade(sp.metier) ? sp.metier : ''
   const zone = governorates.some((g) => g.code === sp.zone) ? (sp.zone as string) : ''
   const q = (sp.q ?? '').trim().slice(0, 60)
   const page = toPage(sp.p)
 
   // الولاية والبحث أوّلاً: أعداد المهن في العمود تتبعهم
-  const base = everyone.filter((x) => (!zone || x.governorate_code === zone) && (!q || matchesSearch([x.company_name, x.tagline, x.presentation, p.trades[x.trade], ...x.tags], q)))
+  const base = everyone.filter((x) => (!zone || zonesOf(x).includes(zone)) && (!q || matchesSearch([x.company_name, x.tagline, x.presentation, p.trades[x.trade], ...x.tags], q)))
   const list = trade ? base.filter((x) => x.trade === trade) : base
   const shown = list.slice(0, page * PAGE_SIZE)
 
@@ -57,7 +65,7 @@ export default async function PartnersView({ locale, sp, session }: { locale: Lo
     const g = code ? governorates.find((x) => x.code === code) : undefined
     return g ? nameOf(locale, g) : ''
   }
-  const present = new Set(everyone.map((x) => x.governorate_code))
+  const present = new Set(everyone.flatMap(zonesOf))
   const zones = governorates.filter((g) => g.code === zone || present.has(g.code)).map((g) => ({ code: g.code, label: nameOf(locale, g) }))
   // كلّ الأصناف، حتّى اللي ما فيهاش شريك بعد (24/11/2026، «اللي ما عندناش نزيدوهم، كلّ واحد لوحدو»): الأكثر
   // شركاء فوق، ثمّ بالحروف؛ «مزوّد» بلا صنف و«صنف آخر» ديما في الآخر
@@ -116,7 +124,8 @@ export default async function PartnersView({ locale, sp, session }: { locale: Lo
             ) : (
               <ul id="partners" className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {shown.map((x, index) => {
-                  const where = zoneName(x.governorate_code)
+                  // لقيناها بفرع في الولاية المختارة: نقولو «فرع في …»
+                  const where = zone && x.governorate_code !== zone ? `${p.branchIn} ${zoneName(zone)}` : zoneName(x.governorate_code)
                   const href = `${path}/${partnerSlug(x.ref)}`
                   return (
                     <li key={x.supplier_id} id={page > 1 && index === (page - 1) * PAGE_SIZE ? 'suite' : undefined} className={`flex scroll-mt-24 flex-col rounded-2xl border bg-surface p-4 transition hover:border-brand ${x.featured ? 'border-gold' : 'border-line'}`}>

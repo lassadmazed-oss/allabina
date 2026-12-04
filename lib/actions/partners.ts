@@ -15,7 +15,7 @@ import { takeFormSlot } from '@/lib/form-limits'
 import { partnerFrenchFrom } from '@/lib/french-text'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getPackSettings, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
-import { LOAN_YEARS, cleanSpecialties, isPeriod, isTrade, leadKindOf, packCodeOf, packFits, packPeriods, photoAllowance, refFromSlug, renewalOf, tradeForKind, tradeLocked } from '@/lib/partners'
+import { LOAN_YEARS, cleanSpecialties, isPeriod, isTrade, leadKindOf, packCodeOf, packFits, packPeriods, photoAllowance, refFromSlug, renewalOf, tradeForKind, tradeHasBranches, tradeLocked } from '@/lib/partners'
 import { AVAILABILITY, MISSION_TYPES } from '@/lib/prospects'
 import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX, HOURS_MAX, TAGLINE_MAX, cleanLine, cleanMapsUrl, cleanTags } from '@/lib/partner-profile'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
@@ -206,7 +206,13 @@ export async function savePackSettingsAction(form: FormData): Promise<void> {
   const withholding = rate(form, 'withholding_rate')
   const thresholdRaw = parseDecimal(str(form, 'withholding_threshold') || '0')
   const threshold = thresholdRaw !== null && thresholdRaw >= 0 && thresholdRaw <= 1000000 ? thresholdRaw : null
-  if (slots === null || months === null || notice === null || freeArticles === null || freePhotos === null || threshold === null) redirect(withFlash(back, 'err', 'quantity_invalid'))
+  // الفروع (04/12/2026): كم فرع في الباك مع المقرّ، وسوم كلّ فرع زايد في الشهر (فارغ = بلاش)
+  const branchesIncluded = whole(form, 'branches_included', 0, 20)
+  const branchPriceRaw = str(form, 'branch_monthly_price')
+  const branchPrice = branchPriceRaw ? parseDecimal(branchPriceRaw) : null
+  const branchPriceBad = branchPriceRaw !== '' && (branchPrice === null || branchPrice < 0 || branchPrice > 100000)
+  if (slots === null || months === null || notice === null || freeArticles === null || freePhotos === null || threshold === null || branchesIncluded === null || branchPriceBad)
+    redirect(withFlash(back, 'err', 'quantity_invalid'))
   if (discount === null || vat === null || annual === null || withholding === null) redirect(withFlash(back, 'err', 'rate_invalid'))
   // بريد الفريق: فارغ أو عنوان صالح
   const teamEmail = str(form, 'team_email').toLowerCase()
@@ -223,6 +229,8 @@ export async function savePackSettingsAction(form: FormData): Promise<void> {
     free_photos: freePhotos,
     withholding_rate: withholding,
     withholding_threshold: threshold,
+    branches_included: branchesIncluded,
+    branch_monthly_price: branchPrice,
     emails_enabled: str(form, 'emails_enabled') === 'on',
     team_email: teamEmail || null,
     seller_name: opt(form, 'seller_name'),
@@ -609,7 +617,7 @@ export async function savePartnerProfileAction(form: FormData): Promise<void> {
 
 /**
  * فرعٌ من فروع الشريك (صفحة الشركة، 23/11/2026): مقرّ ثانٍ، معرض، مخزن… بعنوانه وولايته وهاتفه
- * وأوقاته ورابط خريطته. خمسة على الأكثر. الفرع يُكتب لشركة الجلسة وحدها.
+ * وأوقاته ورابط خريطته. عشرين على الأكثر (04/12/2026)، للشركات والبنوك برك. الفرع يُكتب لشركة الجلسة وحدها.
  */
 export async function addPartnerBranchAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
@@ -626,6 +634,9 @@ export async function addPartnerBranchAction(form: FormData): Promise<void> {
     const { data } = await sb().from('governorates').select('code').eq('code', gov).maybeSingle()
     if (!data) redirect(at(withFlash(page, 'err', 'zone_required')))
   }
+  // الفروع للشركات والبنوك برك (04/12/2026): المعماري ما عندوش
+  const { data: me } = await sb().from('suppliers').select('trade').eq('id', session.supplierId).maybeSingle()
+  if (!tradeHasBranches(me?.trade as string | undefined)) redirect(at(withFlash(page, 'err', 'branches_trade')))
   const { count } = await sb().from('partner_branches').select('id', { count: 'exact', head: true }).eq('supplier_id', session.supplierId)
   if ((count ?? 0) >= BRANCHES_MAX) redirect(at(withFlash(page, 'err', 'branches_full')))
 

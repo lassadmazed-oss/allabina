@@ -295,6 +295,13 @@ export default async function PacksAdminPage({
                     <Field label={p.withholdingThreshold}>
                       <input id="ps-withholding-threshold" name="withholding_threshold" inputMode="decimal" dir="ltr" required defaultValue={decimal(settings.withholding_threshold)} disabled={!canManage} className="ui-input" />
                     </Field>
+                    {/* الفروع (04/12/2026): «عنده صفاقس وتونس نتصور تتعدى، اما… وسوسة وكلهم نفس السوم في بالي لا» */}
+                    <Field label={p.branchesIncluded}>
+                      <input id="ps-branches-included" name="branches_included" inputMode="numeric" dir="ltr" required defaultValue={settings.branches_included} disabled={!canManage} className="ui-input" />
+                    </Field>
+                    <Field label={p.branchPrice} hint={p.branchPriceHint} optional={t.common.optional}>
+                      <input id="ps-branch-price" name="branch_monthly_price" inputMode="decimal" dir="ltr" defaultValue={settings.branch_monthly_price === null ? '' : decimal(settings.branch_monthly_price)} disabled={!canManage} className="ui-input" />
+                    </Field>
                     <Field label={p.emTeam} hint={p.emTeamHint} optional={t.common.optional}>
                       <input id="ps-team-email" name="team_email" type="email" dir="ltr" maxLength={200} defaultValue={settings.team_email ?? ''} disabled={!canManage} className="ui-input" />
                     </Field>

@@ -4,6 +4,9 @@ import { useActionState, useEffect, useRef, useState, type ReactNode } from 'rea
 import { linkCompanyAction, type CompanyLinkState } from '@/lib/actions/company-link'
 import { MAX_BATCH_BYTES, shrink } from '@/lib/photo-shrink'
 import { Banner, Field, btnGhost, btnPrimary } from '@/components/ui'
+import BranchFields, { type BranchWords } from '@/components/BranchFields'
+import type { BranchDraft } from '@/lib/branch-drafts'
+import { tradeHasBranches } from '@/lib/partners'
 import { OWN_SIZE_ATTRIBUTE } from '@/components/UploadLimit'
 
 export type WizardPack = {
@@ -14,7 +17,7 @@ export type WizardPack = {
   cards: Record<string, ReactNode>
 }
 
-const STEP1_ERRORS = new Set(['company_required', 'name_required', 'email_invalid', 'file_type', 'file_too_big'])
+const STEP1_ERRORS = new Set(['company_required', 'name_required', 'email_invalid', 'file_type', 'file_too_big', 'branch_label'])
 
 type Photo = { file: File; url: string }
 const PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp'
@@ -50,6 +53,7 @@ export default function CompanyWizard({
   packs,
   launch,
   coverAllowed = true,
+  branchWords,
 }: {
   locale: string
   labels: {
@@ -87,12 +91,14 @@ export default function CompanyWizard({
   categories: { code: string; name: string }[]
   defaultCategory?: string
   invitation?: string
-  prefill: { company: string; contact: string; email: string; phone: string; governorate: string }
+  prefill: { company: string; contact: string; email: string; phone: string; governorate: string; branches?: BranchDraft[] }
   myName: string
   packs: WizardPack[]
   launch: ReactNode
   /** الغلاف صورة من أعمالو: يتخبّى كان صور «بلا باك» صفر */
   coverAllowed?: boolean
+  /** «عندك شي مقرّ آخر؟» (04/12/2026) */
+  branchWords: BranchWords
 }) {
   const [state, action, pending] = useActionState<CompanyLinkState, FormData>(linkCompanyAction, {})
   const v = state.values ?? prefill
@@ -303,6 +309,8 @@ export default function CompanyWizard({
           <Field label={labels.email} optional={labels.optional}>
             <input id="cw-email" name="email" type="email" dir="ltr" autoComplete="email" defaultValue={v.email ?? ''} className="ui-input" />
           </Field>
+          {/* الفروع للشركات والبنوك برك (04/12/2026) */}
+          {tradeHasBranches(kind) && <BranchFields key={JSON.stringify(v.branches ?? [])} governorates={governorates} initial={v.branches ?? []} w={branchWords} />}
           <div>
             <button type="button" id="cw-next" onClick={() => go(2)} className={`${btnPrimary} w-full sm:w-auto`}>
               {labels.next}

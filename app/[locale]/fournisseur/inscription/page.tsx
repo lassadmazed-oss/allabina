@@ -12,7 +12,8 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getLaunchOffer, getPackSettings, getPacks } from '@/lib/partner-queries'
 import { SIGNUP_KINDS, SUPPLIER_CATEGORIES, isSupplierCategory, isTrade, packAudience, packFitsAudience, packPeriods, photoAllowance, signupKindOf } from '@/lib/partners'
 import { codeFlow } from '@/lib/phone-codes'
-import { getProspectByInvite } from '@/lib/prospect-queries'
+import { getProspectBranches, getProspectByInvite } from '@/lib/prospect-queries'
+import { SIGNUP_BRANCHES } from '@/lib/branch-drafts'
 import { signupDefaultsOf } from '@/lib/prospects'
 import { getGovernorates } from '@/lib/queries'
 import { clientDoor } from '@/lib/sms'
@@ -46,6 +47,10 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
   // رابط الدعوة (الـCRM، 25/11/2026): معطيات البطاقة تتعمّر، والتسجيل يربط الحساب بيها
   const invited = sp.invitation ? await getProspectByInvite(sp.invitation) : null
   const fromInvite = signupDefaultsOf(invited?.trade ?? null)
+  // فروع الجهة اللي كتبها الفريق في الاستكشاف (04/12/2026): تتعمّر، وهو يبدّلها كي يحبّ
+  const invitedBranches = invited
+    ? (await getProspectBranches(invited.id)).slice(0, SIGNUP_BRANCHES).map((b) => ({ label: b.label, governorate: b.governorate_code ?? '', address: b.address ?? '' }))
+    : []
   const metier = fromInvite.category ?? sp.metier ?? (fromInvite.kind && fromInvite.kind !== 'fournisseur' ? fromInvite.kind : undefined)
   // نفس الاستمارة بعد الدخول (بالدعوة والصنف): وجهة «ادخل برقمك» و«عندك حساب؟»
   const back = companySignupPath(locale, invited ? sp.invitation : undefined, sp.metier)
@@ -64,6 +69,17 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
   const defaultTrade = metier && isTrade(metier) ? signupKindOf(metier) : undefined
   const defaultCategory = isSupplierCategory(metier) ? metier : undefined
   const govs = governorates.map((g) => ({ code: g.code, name: nameOf(locale, g) }))
+  const pb = t.portal
+  const branchWords = {
+    question: pb.branchQuestion,
+    yes: pb.branchYes,
+    label: pb.branchLabel,
+    labelHint: pb.branchLabelHint,
+    governorate: t.suppliers.governorate,
+    address: pb.branchAddress,
+    optional: t.common.optional,
+    hint: pb.branchHint,
+  }
   // الخطوة الثانية (على طريقة مزاد، 03/12/2026): بطاقة لكلّ باك يتباع، باللغة متاع كلّ نشاط (المعماري يقرا تصاميمه،
   // البنك طلبات التمويل، المزوّد قطعو). الخادم يعاود يثبّت إنّو الباك يصلح لنشاطو كي يتبعث المطلب.
   const wizardPacks: WizardPack[] = allPacks
@@ -142,11 +158,13 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
               email: invited?.email ?? '',
               phone: invited?.phone ?? ((me?.phone as string | null | undefined) ?? ''),
               governorate: invited?.governorate_code ?? '',
+              branches: invitedBranches,
             }}
             myName={session.fullName}
             packs={wizardPacks}
             launch={<LaunchOfferCard offer={offer} t={t} id="wiz-launch" />}
             coverAllowed={photoAllowance(null, settings.free_photos) > 0}
+            branchWords={branchWords}
           />
         </main>
       </div>
@@ -190,10 +208,11 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
               invitation={invited ? sp.invitation : undefined}
               prefill={
                 invited
-                  ? { company: invited.company_name, contact: invited.contact_name ?? '', email: invited.email ?? '', phone: invited.phone ?? '', governorate: invited.governorate_code ?? '' }
+                  ? { company: invited.company_name, contact: invited.contact_name ?? '', email: invited.email ?? '', phone: invited.phone ?? '', governorate: invited.governorate_code ?? '', branches: invitedBranches }
                   : undefined
               }
               governorates={govs}
+              branchWords={branchWords}
             />
         </div>
         {!session && (

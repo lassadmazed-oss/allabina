@@ -24,7 +24,9 @@ describe('العدد بلا باك من الإدارة', () => {
     for (const f of files.slice(files.indexOf('20270225090000_majjani_parametre.sql') + 1)) {
       const sql = readFileSync(`supabase/migrations/${f}`, 'utf8')
       expect(sql, f).not.toMatch(/free_articles|free_photos/)
-      if (/pack_settings/.test(sql)) expect(sql.replace(/--[^\n]*\n/g, ''), f).toMatch(/^\s*alter table pack_settings\n(\s*add column if not exists \w+ [^\n]+\n)+\s*$/)
+      // الفروع (04/12/2026) زادت خانتين في الترحيل اللي يعاود يكتب subscribe_partner: كلّ «alter table pack_settings» زيادة برك
+      for (const stmt of sql.replace(/--[^\n]*\n/g, '').match(/alter table pack_settings[^;]*;/g) ?? [])
+        expect(stmt, f).toMatch(/^alter table pack_settings\n(\s*add column if not exists \w+ [^\n]+\n?)+$/)
     }
   })
 

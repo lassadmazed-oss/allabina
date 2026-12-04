@@ -12,6 +12,8 @@ import { isPeriod, packFits, packPeriods, photoAllowance, tradeForKind } from '@
 import { linkInvitedSignup } from '@/lib/prospect-invite'
 import { fileOf, removeStored, storeUpload, type Stored } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
+import { branchDraftsFrom, type BranchDraft } from '@/lib/branch-drafts'
+import { saveSignupBranches } from '@/lib/signup-branches'
 
 /**
  * «سجّل شركتك» وهو داخل بحسابو (الحساب الواحد، 26/11/2026، صاحب المشروع: «when a comeny hit hte سجل شركتك
@@ -31,8 +33,8 @@ import { sb } from '@/lib/supabase'
  */
 
 export type CompanyLinkState = {
-  error?: 'company_required' | 'name_required' | 'email_invalid' | 'file_type' | 'file_too_big' | 'form_too_many' | 'form_busy' | 'generic'
-  values?: { company: string; contact: string; email: string; phone: string; governorate: string; trade: string; category: string }
+  error?: 'company_required' | 'name_required' | 'email_invalid' | 'file_type' | 'file_too_big' | 'branch_label' | 'form_too_many' | 'form_busy' | 'generic'
+  values?: { company: string; contact: string; email: string; phone: string; governorate: string; trade: string; category: string; branches?: BranchDraft[] }
 }
 
 export async function linkCompanyAction(_prev: CompanyLinkState, form: FormData): Promise<CompanyLinkState> {
@@ -49,10 +51,13 @@ export async function linkCompanyAction(_prev: CompanyLinkState, form: FormData)
     governorate: field('governorate', 10),
     trade: field('trade', 30),
     category: field('category', 30),
+    // «عندك شي مقرّ آخر؟» (04/12/2026)
+    branches: branchDraftsFrom(form).drafts,
   }
   if (values.company.length < 2) return { error: 'company_required', values }
   if (values.contact.length < 2) return { error: 'name_required', values }
   if (values.email && !isEmailAddress(values.email)) return { error: 'email_invalid', values }
+  if (branchDraftsFrom(form).error) return { error: 'branch_label', values }
   // خانة ما يشوفهاش حدّ: روبوت (نفس قفل التسجيل العادي)
   if (String(form.get('company_url') ?? '') !== '') return { error: 'generic', values }
   const slot = await takeFormSlot('partner_signup')
@@ -156,6 +161,8 @@ export async function linkCompanyAction(_prev: CompanyLinkState, form: FormData)
       }
     }
   }
+  // الفروع اللي كتبها (04/12/2026): تتكتب في «فروعك» — للشركات والبنوك برك
+  await saveSignupBranches(supplier.id as string, tradeForKind(values.trade, values.category), values.branches)
   const invitation = field('invitation', 40)
   if (invitation) await linkInvitedSignup(invitation, { id: supplier.id as string, ref: supplier.ref as string })
   // الترحيب (لإيميل الشركة إن كتبو) وتنبيه الفريق — كيما بعد تأكيد الإيميل في التسجيل العادي

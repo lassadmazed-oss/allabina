@@ -4,13 +4,14 @@ import { PartnerFrenchInputs } from '@/components/SupplierFields'
 import { addPartnerBranchAction, removePartnerBranchAction, removePartnerLogoAction, removePartnerPhotoAction, saveBannerSloganAction, savePartnerProfileAction, uploadPartnerLogoAction, uploadPartnerPhotoAction } from '@/lib/actions/partners'
 import { BANNER_STRIP_VISIBLE } from '@/lib/ads'
 import { requireSupplier } from '@/lib/auth'
-import { formatQuantity } from '@/lib/format'
+import AmountWords from '@/components/AmountWords'
+import { formatMoney, formatQuantity } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX, HOURS_MAX, TAGLINE_MAX } from '@/lib/partner-profile'
 import { getMyLogo, getPackSettings, getPartnerBranches, getPartnerMedia, getRunningPack } from '@/lib/partner-queries'
 import { getGovernorates } from '@/lib/queries'
 import { MISSION_TYPES, AVAILABILITY } from '@/lib/prospects'
-import { SIGNUP_KINDS, SPECIALTIES, SUPPLIER_CATEGORIES, isSupplierCategory, partnerSlug, photoAllowance, signupKindOf, tradeLocked } from '@/lib/partners'
+import { SIGNUP_KINDS, SPECIALTIES, SUPPLIER_CATEGORIES, isSupplierCategory, partnerSlug, photoAllowance, signupKindOf, tradeHasBranches, tradeLocked } from '@/lib/partners'
 import { sb } from '@/lib/supabase'
 import { fileImage } from '@/lib/file-image'
 
@@ -218,8 +219,19 @@ export default async function PartnerVitrinePage({
           </form>
         </Card>
 
+        {/* الفروع للشركات والبنوك برك (04/12/2026): المعماري «يخدم بالسافوار فير نتاعو» */}
+        {tradeHasBranches(supplier?.trade) && (
         <div id="branches" className="scroll-mt-4">
           <Card title={f.branchesTitle} hint={f.branchesLede}>
+            {/* السوم: الباك فيه المقرّ الرئيسي والفروع المحسوبة؛ الزايد يتزاد في فاتورة الباك الجاية */}
+            {packSettings.branch_monthly_price !== null && packSettings.branch_monthly_price > 0 && (
+              <p id="branches-price" className="mb-3 rounded-lg bg-canvas px-3 py-2 text-xs leading-6 text-ink-soft">
+                {f.branchesIncluded}: <span className="num font-semibold text-ink">{formatQuantity(packSettings.branches_included)}</span> · {f.branchExtraPrice}:{' '}
+                <span className="num font-semibold text-ink">{formatMoney(packSettings.branch_monthly_price, locale)}</span>
+                <AmountWords amount={packSettings.branch_monthly_price} locale={locale} />
+                {f.branchNextInvoice}
+              </p>
+            )}
             {branches.length === 0 ? (
               <p className="text-sm text-muted">{f.noBranches}</p>
             ) : (
@@ -284,6 +296,7 @@ export default async function PartnerVitrinePage({
             )}
           </Card>
         </div>
+        )}
 
         <Card title={p.logo} hint={p.logoHint}>
           <div id="logo" className="flex scroll-mt-4 flex-wrap items-center gap-4">

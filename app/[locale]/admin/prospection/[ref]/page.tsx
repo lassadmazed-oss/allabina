@@ -2,13 +2,14 @@ import Link from 'next/link'
 import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import CopyText from '@/components/CopyText'
-import { Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
-import { addProspectContactAction, inviteProspectAction, linkProspectPartnerAction, saveProspectCardAction, setProspectStageAction } from '@/lib/actions/prospects'
+import { Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { addProspectBranchAction, addProspectContactAction, inviteProspectAction, linkProspectPartnerAction, removeProspectBranchAction, saveProspectCardAction, setProspectStageAction } from '@/lib/actions/prospects'
+import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX } from '@/lib/partner-profile'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { TRADES, isTrade, phoneLabel } from '@/lib/partners'
-import { getDuplicateCandidates, getLinkedPartner, getPartnerQuoteRequests, getProspectByRef, getProspectContacts, getProspectOwners } from '@/lib/prospect-queries'
+import { getDuplicateCandidates, getLinkedPartner, getPartnerQuoteRequests, getProspectBranches, getProspectByRef, getProspectContacts, getProspectOwners } from '@/lib/prospect-queries'
 import {
   CONTACT_KINDS,
   CONTACT_OUTCOMES,
@@ -27,6 +28,7 @@ import {
   isProspectExtraTrade,
   isProspectStatus,
   prospectGroup,
+  prospectHasBranches,
   whatsappNumber,
 } from '@/lib/prospects'
 import { getPartnerActivity, getProjectsForMissions } from '@/lib/mission-queries'
@@ -67,7 +69,7 @@ export default async function ProspectCardPage({
   // طلبات الأسعار (الدفعة السادسة): لمن يشوف الشراءات، ومشاريع «اطلب منو سعر» لمن يحلّ مطلب شراء
   const canSeeQuotes = session.permissions.has('purchases.read')
   const canAskQuote = session.permissions.has('purchases.request')
-  const [prospect, owners, governorates, candidates, contacts, partner, activity, referrer, quoteRequests, quoteProjects] = await Promise.all([
+  const [prospect, owners, governorates, candidates, contacts, partner, activity, referrer, quoteRequests, quoteProjects, branches] = await Promise.all([
     prospectRead,
     getProspectOwners(),
     getGovernorates(),
@@ -80,6 +82,8 @@ export default async function ProspectCardPage({
     prospectRead.then((p) => (p?.referred_by ? getReferrer(p.referred_by) : null)),
     partnerRead.then((x) => (x && canSeeQuotes && partnerSpaceOf(x.trade) === 'supplier' ? getPartnerQuoteRequests(x.id) : [])),
     canAskQuote ? getProjectsForMissions() : Promise.resolve([]),
+    // «عندك شي مقرّ آخر؟» (04/12/2026)
+    prospectRead.then((p) => (p ? getProspectBranches(p.id) : [])),
   ])
   if (!prospect) notFound()
   const today = tunisToday()
@@ -673,6 +677,67 @@ export default async function ProspectCardPage({
               )}
             </Card>
           </section>
+
+          {/* ── «عندك شي مقرّ آخر؟» (04/12/2026): الشركات والبنوك برك ── */}
+          {prospectHasBranches(prospect.trade) && (
+            <section id="branches" className="scroll-mt-4">
+              <Card title={p.branches.title} hint={p.branches.hint}>
+                {branches.length === 0 ? (
+                  <p className="text-sm text-muted">{p.branches.none}</p>
+                ) : (
+                  <ul id="prospect-branches" className="grid gap-2">
+                    {branches.map((b) => (
+                      <li key={b.id} className="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-line p-3 text-sm">
+                        <div className="min-w-0">
+                          <p className="font-bold text-ink">{b.label}</p>
+                          <p className="text-xs leading-6 text-ink-soft">
+                            {[b.address, govName(b.governorate_code) ? nameOf(locale, govName(b.governorate_code)!) : null].filter(Boolean).join(' · ') || '—'}
+                          </p>
+                        </div>
+                        {canManage && (
+                          <form action={removeProspectBranchAction}>
+                            <input type="hidden" name="locale" value={locale} />
+                            <input type="hidden" name="id" value={prospect.id} />
+                            <input type="hidden" name="branch_id" value={b.id} />
+                            <button type="submit" className={`${btnDanger} ${btnSmall}`}>
+                              {p.branches.remove}
+                            </button>
+                          </form>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {canManage && branches.length < BRANCHES_MAX && (
+                  <form id="prospect-branch-add" action={addProspectBranchAction} className="mt-4 grid gap-3 border-t border-line pt-4">
+                    <input type="hidden" name="locale" value={locale} />
+                    <input type="hidden" name="id" value={prospect.id} />
+                    <Field label={p.branches.label}>
+                      <input id="pb-label" name="label" required minLength={2} maxLength={BRANCH_LABEL_MAX} className="ui-input" />
+                    </Field>
+                    <Field label={p.card.governorate} optional={t.common.optional}>
+                      <select id="pb-gov" name="governorate_code" defaultValue="" className="ui-input">
+                        <option value="">—</option>
+                        {governorates.map((g) => (
+                          <option key={g.code} value={g.code}>
+                            {nameOf(locale, g)}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                    <Field label={p.branches.address} optional={t.common.optional}>
+                      <input id="pb-address" name="address" maxLength={BRANCH_ADDRESS_MAX} className="ui-input" />
+                    </Field>
+                    <div>
+                      <button type="submit" className={btnPrimary}>
+                        {p.branches.add}
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </Card>
+            </section>
+          )}
         </div>
       </div>
     </>

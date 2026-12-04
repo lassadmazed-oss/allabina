@@ -230,6 +230,13 @@ export async function getProspectByInvite(token: string): Promise<Pick<Prospect,
   return (data as Pick<Prospect, 'id' | 'ref' | 'company_name' | 'contact_name' | 'email' | 'phone' | 'governorate_code' | 'trade' | 'status'> | null) ?? null
 }
 
+/** فروع الجهة (04/12/2026، «عندك شي مقر آخر»): يكتبهم الفريق في البطاقة، ويتعمّرو في التسجيل بالدعوة */
+export type ProspectBranch = { id: string; label: string; address: string | null; governorate_code: string | null }
+export async function getProspectBranches(prospectId: string): Promise<ProspectBranch[]> {
+  const { data } = await sb().from('partner_prospect_branches').select('id, label, address, governorate_code').eq('prospect_id', prospectId).order('sort').order('created_at')
+  return (data ?? []) as ProspectBranch[]
+}
+
 /**
  * أرقام الأسبوع (من الاثنين): قدّاش اتصال تسجّل، قدّاش جهة دخلت لكلّ مرحلة، وقدّاش تفعّلت.
  * «من الجمعة الأولى، التقرير اللي يهمّك هو: قدّاش اتصلنا، قدّاش فعّلنا، وين وقفوا الباقي».

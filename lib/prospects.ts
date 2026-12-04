@@ -5,7 +5,7 @@
  * للعموم، ولا يُسمّى أحدٌ «شريكاً».
  */
 
-import { isSupplierCategory, isTrade, signupKindOf } from '@/lib/partners'
+import { isSupplierCategory, isTrade, signupKindOf, tradeHasBranches } from '@/lib/partners'
 
 /**
  * مراحل الـCRM (خطّة الشركاء، 25/11/2026): «جديد → مؤهّل → تم الاتصال → موعد → موافقة مبدئية → دعوة → بيانات
@@ -206,6 +206,12 @@ export const isOverdue = (p: { status: string; next_step_on: string | null }, to
 export const PROSPECT_EXTRA_TRADES = ['genie_civil', 'topographe'] as const
 export type ProspectExtraTrade = (typeof PROSPECT_EXTRA_TRADES)[number]
 export const isProspectExtraTrade = (v: string): v is ProspectExtraTrade => (PROSPECT_EXTRA_TRADES as readonly string[]).includes(v)
+
+/**
+ * «عندك شي مقرّ آخر؟» في الاستكشاف (04/12/2026): الشركات والبنوك (ولّا جهة ما تعرفش صنفها مازال).
+ * المعماري لا («يخدم بالسافوار فير نتاعو»)، ومكاتب الدراسات والطوبوغراف لا («اللي ليكيب تخرج تخدم… خليها هكاكا»).
+ */
+export const prospectHasBranches = (trade: string | null | undefined): boolean => !trade || (!isProspectExtraTrade(trade) && tradeHasBranches(trade))
 /** مهنة مقبولة في هذه القائمة: مهن دليل الشركاء والمهنتان */
 export const isProspectTrade = (v: string): boolean => isTrade(v) || isProspectExtraTrade(v)
 

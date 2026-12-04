@@ -77,7 +77,11 @@ describe('نسبة الأداء من الإدارة', () => {
     expect(files).toContain('20270221090000_tva_parametre.sql')
     // اللي جاو من بعد (المنشورات بالفيديو، 30/11/2026) ما يمسّوش النسبة
     for (const f of files.slice(files.indexOf('20270221090000_tva_parametre.sql') + 1)) {
-      expect(readFileSync(`supabase/migrations/${f}`, 'utf8'), f).not.toMatch(/vat_rate/)
+      const sql = readFileSync(`supabase/migrations/${f}`, 'utf8')
+      // الفروع (04/12/2026) عاودت كتبت subscribe_partner وحارس الفاتورة: يقراو النسبة كيف قبل، ما يبدّلوهاش
+      const reads = sql.match(/create or replace function (subscribe_partner|pack_invoices_guard)\([\s\S]*?end \$\$;/g) ?? []
+      if (reads.some((x) => x.startsWith('create or replace function subscribe_partner'))) expect(sql, f).toContain('v_vat := round(v_ht * st.vat_rate / 100, 3);')
+      expect(reads.reduce((rest, x) => rest.replace(x, ''), sql), f).not.toMatch(/vat_rate/)
     }
   })
 

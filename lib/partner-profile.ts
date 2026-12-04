@@ -10,7 +10,8 @@ export const TAGS_MAX = 8
 export const TAG_MIN = 2
 export const TAG_MAX = 30
 export const HOURS_MAX = 120
-export const BRANCHES_MAX = 5
+// الفروع (04/12/2026): البنوك عندها برشا وكالات («خلي يزيدوا فروع… ماهيش مشكل»)؛ الزايد يتخلّص في الباك
+export const BRANCHES_MAX = 20
 export const BRANCH_LABEL_MAX = 60
 export const BRANCH_ADDRESS_MAX = 200
 

@@ -7,8 +7,8 @@ import { getLastEmails } from '@/lib/emails'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { todayIso } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getLaunchOffer, getPackFollowup, getPackSettings, getPacks, getRunningSubscriptions, type FollowupRow } from '@/lib/partner-queries'
-import { FOLLOWUP_KINDS, annualPriceFor, daysBetween, isPeriod, isTrade, launchOpen, packFits, periodMonths, phoneLabel } from '@/lib/partners'
+import { getBranchCounts, getLaunchOffer, getPackFollowup, getPackSettings, getPacks, getRunningSubscriptions, type FollowupRow } from '@/lib/partner-queries'
+import { FOLLOWUP_KINDS, annualPriceFor, daysBetween, extraBranches, isPeriod, isTrade, launchOpen, packFits, periodMonths, phoneLabel, tradeHasBranches } from '@/lib/partners'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).subs.title }
@@ -43,6 +43,10 @@ export default async function PackRequestsPage({ params, searchParams }: { param
   const kindTone = { requested: 'gold', ending: 'amber', pending: 'blue', ended: 'red', never: 'gray' } as const
   const invoiceTone = { issued: 'amber', paid: 'green', cancelled: 'red' } as const
   const requests = followup.filter((r) => r.kind === 'requested')
+  // الفروع الزايدة لكلّ طلب (04/12/2026): نفس حساب الفاتورة
+  const branchCounts = await getBranchCounts(requests.map((r) => r.id))
+  const extraOf = (r: FollowupRow) =>
+    tradeHasBranches(r.trade) ? extraBranches(branchCounts.get(r.id) ?? 0, settings.branches_included, settings.branch_monthly_price) : 0
   const others = FOLLOWUP_KINDS.filter((k) => k !== 'requested')
 
   const since = (iso: string | null) => {
@@ -188,6 +192,7 @@ export default async function PackRequestsPage({ params, searchParams }: { param
                             vatRate={settings.vat_rate}
                             launch={r.firstTime && launchOpen(offer) ? { rate: offer.rate, months: offer.months } : null}
                             annualRate={settings.annual_discount_rate}
+                            branches={extraOf(r) > 0 && settings.branch_monthly_price ? { count: extraOf(r), monthlyPrice: settings.branch_monthly_price } : null}
                             w={{
                               pack: p.pack,
                               startsOn: p.startsOn,
@@ -196,6 +201,7 @@ export default async function PackRequestsPage({ params, searchParams }: { param
                               quoteFull: s.quoteFull,
                               quoteLaunch: s.quoteLaunch,
                               quoteAnnual: s.quoteAnnual,
+                              quoteBranches: s.quoteBranches,
                               totalHT: p.totalHT,
                               vat: p.vat,
                               totalTTC: p.totalTTC,
