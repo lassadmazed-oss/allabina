@@ -20,6 +20,8 @@ import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX, HOURS_MAX, TAGLINE_
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
 import { flushNotificationEmails } from '@/lib/notify-emails'
+import { notifyStaffExcept } from '@/lib/notify-user'
+import { partnerResubmittedPayload } from '@/lib/notifications'
 import { humanCheck } from '@/lib/turnstile'
 
 /**
@@ -922,10 +924,13 @@ export async function resubmitCompanyAction(form: FormData): Promise<void> {
     .update({ status: 'pending', rejection_reason: null, rejected_at: null })
     .eq('id', session.supplierId)
     .eq('status', 'rejected')
-    .select('id')
+    .select('id, ref, company_name')
     .maybeSingle()
   if (error || !done) redirect(withFlash(page, 'err', 'generic'))
   await audit(session, 'supplier.resubmit', 'supplier', session.supplierId)
+  // «اعمل إشعار للفريق كي الشريك يعاود يبعث» (04/12/2026): نفس نوع «شريك جديد سجّل» (يوصل للّي يقبلو الشركاء)،
+  // بجملة «صلّح وعاود بعث»، ويحلّ ملفّ الشركة. موش للّي بعث (كان هو من الفريق، الحساب الواحد).
+  await notifyStaffExcept('suppliers.approve', 'staff.partner_signup', partnerResubmittedPayload(done.ref as string | null, done.company_name as string | null), `/admin/fournisseurs/${session.supplierId}`, session.userId)
   revalidatePublic(page)
   redirect(withFlash(page, 'ok', 'company_resubmitted'))
 }

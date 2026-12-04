@@ -98,6 +98,14 @@ export function partnerRejectedPayload(ref: string | null, company: string | nul
   return { ref, status: 'rejected', name: company, note: reason.trim().slice(0, 160) }
 }
 
+/**
+ * «اعمل إشعار للفريق كي الشريك يعاود يبعث» (04/12/2026): نفس نوع «شريك جديد سجّل» (نفس الطريق: اللي يقبلو الشركاء)،
+ * و«resubmitted» يبدّل الجملة لـ«شريك صلّح وعاود بعث طلبو».
+ */
+export function partnerResubmittedPayload(ref: string | null, company: string | null): Record<string, string | number | null> {
+  return { ref, name: company, resubmitted: 1 }
+}
+
 export const PARTNER_NOTIFICATION_KINDS = ['partner.lead', 'partner.chosen', 'partner.mission'] as const
 
 export type NotificationRow = {
@@ -381,6 +389,7 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
     case 'staff.citizen_new':
     case 'partner.lead':
     case 'partner.chosen': {
+      if (n.kind === 'staff.partner_signup' && p.resubmitted && k.partner_resubmitted) text = k.partner_resubmitted
       const who = str(p.name) ?? str(p.company)
       if (who) text = `${text}: ${who}`
       if (n.kind !== 'staff.partner_signup' && n.kind !== 'staff.pack_request' && n.kind !== 'staff.citizen_new') ref = null

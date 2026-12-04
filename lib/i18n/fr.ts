@@ -3170,6 +3170,7 @@ export const fr: Dict = {
       'staff.report_submitted': 'Rapport de chantier à valider',
       'staff.estimate_submitted': 'Devis à valider',
       'staff.partner_signup': 'Nouveau partenaire inscrit',
+      partner_resubmitted: 'Un partenaire a corrigé et renvoyé sa demande',
       'staff.pack_request': 'Un partenaire demande un pack',
       'staff.partner_lead': 'Un client demande à être contacté par un fournisseur',
       'staff.password_reset': 'Un client a oublié son mot de passe et attend un appel',

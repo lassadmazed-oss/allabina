@@ -3194,6 +3194,7 @@ export const ar = {
       'staff.report_submitted': 'تقرير ورشة يستنّى المصادقة',
       'staff.estimate_submitted': 'ديفي يستنّى المصادقة',
       'staff.partner_signup': 'شريك جديد سجّل',
+      partner_resubmitted: 'شريك صلّح وعاود بعث طلبو',
       'staff.pack_request': 'شريك يطلب باك',
       'staff.partner_lead': 'حريف يطلب اتّصال من مزوّد',
       'staff.password_reset': 'حريف نسى كلمة السرّ ويستنّى اتّصال',
