@@ -133,7 +133,7 @@ export default async function MontageProjectPage({
             {t.chantier.inStory}: <span className="num font-bold text-ink">{formatNumber(chosen.length + finals.filter((f) => f.in_story).length)}</span>
           </span>
           {published && story && (
-            <Link href={`/${locale}/realisations/${story.slug}`} target="_blank" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
+            <Link href={`/${locale}/realisations/${story.slug}`} target="_blank" rel="opener" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
               {t.chantier.publicLink}
             </Link>
           )}

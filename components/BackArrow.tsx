@@ -13,6 +13,22 @@ installTrail()
 const STUCK_MS = 900
 /** رجوع في الطريق: ضغطة ثانية قبل أن يصل لا تُحسب (وإلّا رجع صفحتين) */
 let traversing = false
+/** كم ننتظر غلق التبويب قبل أن نقول «المتصفّح ما خلّاش»، فنطلع للصفحة الأمّ */
+const CLOSE_MS = 400
+
+/**
+ * «كي نحبّ نرجع … ما يرجّعنيش وين كنت» (05/12/2026): تبويب فتحتو صفحة منّا (`rel="opener"`: «سياسة الخصوصية»
+ * وسط التسجيل، معاينة الإدارة) وما مشى فيه حتّى خطوة. الفلاش يسكّرو ويرجّعو للتبويب اللي جا منو، بنموذجو
+ * كيف ما خلّاه — موش للصفحة الأولى في تبويب جديد.
+ */
+function openedByUs(): boolean {
+  try {
+    return window.history.length === 1 && !!window.opener && window.opener.location.origin === window.location.origin
+  } catch {
+    // التبويب اللي فتحو موش منّا: ما نلمسوهش
+    return false
+  }
+}
 
 /**
  * الفلاش «رجوع» — في كلّ صفحة ما عدا الأولى (24/11/2026، «ديما ثمّ فلاش يرجّعني»).
@@ -43,6 +59,14 @@ export default function BackArrow({ label, signedIn = false, text = false, class
     const steps = trail && target !== null ? trail.index - target : 0
     // لا «قبلها» نعرفها (دخول مباشر، سجلّ غير مؤكَّد): الصفحة الأمّ تأخذ مكان هذه، فلا يدور الفلاش بينهما
     if (!url || steps < 1 || steps > window.history.length - 1) {
+      if (openedByUs()) {
+        window.close()
+        // المتصفّح ما خلّاش يتسكّر: الصفحة الأمّ كيف قبل
+        window.setTimeout(() => {
+          if (!window.closed) router.replace(up)
+        }, CLOSE_MS)
+        return
+      }
       router.replace(up)
       return
     }

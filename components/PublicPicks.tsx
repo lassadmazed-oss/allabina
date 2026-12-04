@@ -1,13 +1,15 @@
 'use client'
 import Link from 'next/link'
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useFormStatus } from 'react-dom'
 import { reloadHeaderAccount, useHeaderAccount } from '@/components/HeaderAccount'
 import { Banner, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
 import { readAccountHint } from '@/lib/account-hint'
 import { pickArticleAction } from '@/lib/actions/basket'
 import { chooseArchitectAction } from '@/lib/actions/board'
+import { openBelow, withLocale, withoutFlash } from '@/lib/back'
 import type { Locale } from '@/lib/i18n'
+import { readTrail } from '@/lib/nav-trail'
 
 /**
  * «زيد لمشروعي» واختيار المعماري في الصفحات العمومية المخبّية (04/12/2026، «سرعة الصفحات العمومية»، المرحلة 2).
@@ -168,6 +170,25 @@ export function CardPick({ locale, articleId, back, labels }: { locale: Locale; 
   )
 }
 
+/** نموذج «ابعثلنا» (مطلب جديد) اللي ما تبعثش وجا منو لهنا في نفس التبويب */
+const REQUEST_FORM = '/citoyen/demandes/nouvelle'
+
+/**
+ * «كي نحبّ نرجع … ما يرجّعنيش وين كنت» (05/12/2026): إن جا من مطلب ما تبعثش (ابعثلنا ← «شوف المعماريين
+ * وخدمتهم» ← هذا المعماري)، عنوان المطلب بلغة الصفحة؛ وإلّا null. السجلّ في المتصفّح وحده (lib/nav-trail.ts).
+ */
+function useRequestForm(locale: Locale): string | null {
+  const [form, setForm] = useState<string | null>(null)
+  useEffect(() => {
+    const trail = readTrail()
+    if (!trail) return
+    const at = openBelow(trail.urls, trail.index, true, REQUEST_FORM)
+    const url = at === null ? null : trail.urls[at]
+    if (url) setForm(withLocale(withoutFlash(url), locale))
+  }, [locale])
+  return form
+}
+
 /** صفحة المعماري: «اخترتو لمشروعك»، ولّا «اختارو» للحريف، ولّا «سجّل · ادخل» للزائر */
 export function ArchitectChoice({
   locale,
@@ -178,20 +199,23 @@ export function ArchitectChoice({
   locale: Locale
   architectId: string
   back: string
-  labels: { chosen: string; choose: string; loginToChoose: string; signup: string; login: string }
+  labels: { chosen: string; choose: string; forRequest: string; loginToChoose: string; signup: string; login: string }
 }) {
   const user = useHeaderAccount()?.user ?? null
   const mine = usePicks()
+  const request = useRequestForm(locale)
   if (mine?.architect === architectId) return <Banner tone="ok">{labels.chosen}</Banner>
   if (user?.citizen) {
     return (
       <form action={chooseArchitectAction}>
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="architect_id" value={architectId} />
-        <input type="hidden" name="back" value={back} />
+        {/* جا من مطلبو: يرجع للمطلب والمعماري مختار فيه؛ وإلّا يبقى هنا */}
+        <input type="hidden" name="back" value={request ?? back} />
         <PickButton locale={locale} className={`${btnGold} min-h-12 w-full text-base`}>
           {labels.choose}
         </PickButton>
+        {request && <span className="mt-2 block text-sm leading-6 text-ink-soft">{labels.forRequest}</span>}
       </form>
     )
   }

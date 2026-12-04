@@ -34,10 +34,15 @@ import { flushNotificationEmails } from '@/lib/notify-emails'
  * المتصفّح: كلّ قطعة تُقرأ من الكاتالوج المنشور عند كلّ عملية.
  */
 
-/** أين يرجع بعد الاختيار: لوحته، أو صفحة الكاتالوج التي جاء منها — لا عنوان آخر */
+/**
+ * أين يرجع بعد الاختيار: لوحته، أو صفحة الكاتالوج التي جاء منها — لا عنوان آخر. ومطلبه اللي ما تبعثش
+ * (05/12/2026، «ما يرجّعنيش وين كنت»): من «ابعثلنا» ← المعماريين ← «اختارو معماري مشروعي» يرجع للنموذج بمعطياته.
+ */
 function backTo(form: FormData, locale: string): string {
   const back = str(form, 'back')
-  const inside = new RegExp(`^/${locale}/(citoyen/projet|choix|partenaires|architectes|modeles)(/[a-z0-9-]+)?([?][a-z0-9=&_-]*)?$`).test(back)
+  const inside =
+    new RegExp(`^/${locale}/(citoyen/projet|choix|partenaires|architectes|modeles)(/[a-z0-9-]+)?([?][a-z0-9=&_-]*)?$`).test(back) ||
+    new RegExp(`^/${locale}/citoyen/demandes/nouvelle([?][A-Za-z0-9=&_.,%+-]*)?$`).test(back)
   return inside ? back : `/${locale}/citoyen/projet`
 }
 
