@@ -2,12 +2,14 @@ import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
 import Icon, { type IconName } from '@/components/Icon'
 import JourneySteps from '@/components/JourneySteps'
+import KeepAnswers from '@/components/KeepAnswers'
+import StepTop from '@/components/StepTop'
 import SubmitOnce from '@/components/SubmitOnce'
 import { Card, Field, Flash, PageHeader, btnGold, inputCls } from '@/components/ui'
 import { sendBoardAction } from '@/lib/actions/board'
 import { depositRequestAction } from '@/lib/actions/citizen-portal'
 import { requireCitizen } from '@/lib/auth'
-import { getMyBoard } from '@/lib/board-queries'
+import { getMyBoard, getMyDraft } from '@/lib/board-queries'
 import { HOUSING_TYPES } from '@/lib/citizens'
 import LargeFileInput from '@/components/LargeFileInput'
 import { acceptOf } from '@/lib/files'
@@ -184,8 +186,10 @@ export default async function NewRequestPage({
     </div>
   )
   const radioCls = 'flex items-center gap-3 rounded-xl border border-line p-3 has-[:checked]:border-brand has-[:checked]:bg-brand-soft'
-  // المعماري اللي اختارو في لوحته يبقى مختاراً في القائمة؛ يبدّلو ولّا يخلّيها للفريق
-  const chosenArchitect = draft?.project.architect_id && architects.some((a) => a.supplier_id === draft.project.architect_id) ? draft.project.architect_id : ''
+  // المعماري اللي اختارو في لوحته يبقى مختاراً في القائمة؛ يبدّلو ولّا يخلّيها للفريق. ومن أيّ باب (التقدير،
+  // «ابدأ مشروعك»): «اختارو معماري مشروعي» في صفحة المعماري يرجّعو هنا والمعماري مختار (05/12/2026)
+  const boardArchitect = draft ? draft.project.architect_id : architects.length > 0 ? ((await getMyDraft(session.citizenId))?.architect_id ?? null) : null
+  const chosenArchitect = boardArchitect && architects.some((a) => a.supplier_id === boardArchitect) ? boardArchitect : ''
   // «عندك بلان؟ عندك معماري؟» (23/11/2026) — لكلّ مطلب بناء دار، قبل ما يبعث
   const houseQuestions = (
     <>
@@ -229,7 +233,7 @@ export default async function NewRequestPage({
           </select>
         </Field>
         <p className="mt-2 text-sm">
-          <Link href={`/${locale}/architectes`} target="_blank" className="font-semibold text-brand underline underline-offset-4">
+          <Link href={`/${locale}/architectes`} className="font-semibold text-brand underline underline-offset-4">
             {w.seeArchitects}
           </Link>
         </p>
@@ -272,6 +276,8 @@ export default async function NewRequestPage({
         />
       )}
       <Flash ok={sp.ok} err={sp.err} t={t} />
+      {/* رجع من صفحة المعماري بـ«اختارو معماري مشروعي»: الشاشة من فوق، والرسالة تبان */}
+      {sp.ok === 'architect_chosen' && <StepTop step="architect_chosen" />}
 
       {/* ── مشروعه كما حسبه: في أعلى الشاشة، قبل الأسئلة ── */}
       {guided && house && (
@@ -353,6 +359,8 @@ export default async function NewRequestPage({
       {kind === 'construction' && (
         <Card>
           <form id="nr-house" action={draft ? sendBoardAction : depositRequestAction} className="grid gap-4 sm:grid-cols-2">
+            {/* «شوف المعماريين وخدمتهم» في نفس الشاشة: كي يرجع، أجوبتو تستنّاه */}
+            <KeepAnswers formId="nr-house" />
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="work_kind" value="construction" />
             {/* من التقدير: مدخلاته تمشي معه، والخادم يعيد الحساب ويرفق تقديره بالمطلب */}
@@ -470,7 +478,8 @@ export default async function NewRequestPage({
       {/* ── على البلان: عمارة، مصنع، توسعة، بناء موجود ── */}
       {planKind && (
         <Card>
-          <form action={depositRequestAction} className="grid gap-4 sm:grid-cols-2">
+          <form id="nr-onplan" action={depositRequestAction} className="grid gap-4 sm:grid-cols-2">
+            <KeepAnswers formId="nr-onplan" />
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="work_kind" value={planKind} />
             <p className="text-sm leading-6 text-ink-soft sm:col-span-2">{w.planKindHints[planKind]}</p>
@@ -502,7 +511,7 @@ export default async function NewRequestPage({
               <LargeFileInput id="nr-plan" name="plan_file" kind="citizen" accept={acceptOf('citizen')} className="ui-input" labels={t.notify.bigFile} />
             </Field>
             <Field label={w.chooseArchitect} hint={w.chooseArchitectHint} optional={t.common.optional}>
-              <select id="nr-architect" name="architect_id" defaultValue="" className="ui-input">
+              <select id="nr-architect" name="architect_id" defaultValue={chosenArchitect} className="ui-input">
                 <option value="">{w.noArchitect}</option>
                 {architects.map((a) => (
                   <option key={a.supplier_id} value={a.supplier_id}>
@@ -512,7 +521,7 @@ export default async function NewRequestPage({
               </select>
             </Field>
             <p className="text-sm sm:col-span-2">
-              <Link href={`/${locale}/architectes`} target="_blank" className="font-semibold text-brand underline underline-offset-4">
+              <Link href={`/${locale}/architectes`} className="font-semibold text-brand underline underline-offset-4">
                 {w.seeArchitects}
               </Link>
             </p>

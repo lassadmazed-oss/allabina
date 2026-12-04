@@ -4572,6 +4572,7 @@ export const fr: Dict = {
     consultAbout: 'Votre question porte sur la conception',
     askDesigner: 'Consulter l’auteur de la conception',
     choose: 'Le choisir pour mon projet',
+    forRequest: 'Vous revenez à votre demande, avec cet architecte choisi.',
     chosen: 'C’est l’architecte de votre projet',
     loginToChoose: 'Pour le choisir pour votre projet, connectez-vous ou créez un compte.',
     homeTitle: 'Choisissez votre architecte',

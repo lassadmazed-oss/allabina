@@ -297,7 +297,8 @@ describe('الفلاش في كلّ صفحة', () => {
     expect(ARROW).toContain('<Link href={up} replace prefetch={false} onClick={back} data-back')
     expect(ARROW).toContain('window.history.go(-steps)')
     // لا «قبلها»: الأمّ تأخذ مكان الصفحة (replace)، فلا يدور الفلاش بين الاثنتين
-    expect(count(ARROW, 'router.replace(up)')).toBe(2)
+    // (والثالثة: تبويب فتحتو صفحة منّا والمتصفّح ما خلّاش يتسكّر — tests/retour-archi.test.ts)
+    expect(count(ARROW, 'router.replace(up)')).toBe(3)
     expect(ARROW).toContain('if (!leaving && window.location.href === from) router.replace(up)')
     // ضغطتان متتاليتان: رجوع واحد، لا صفحتان
     expect(ARROW).toContain('if (traversing) return')

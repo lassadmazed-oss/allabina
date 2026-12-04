@@ -429,7 +429,7 @@ export default async function PartnerPage({ params }: { params: Promise<{ locale
                     locale={locale}
                     architectId={partner.supplier_id}
                     back={here}
-                    labels={{ chosen: t.archi.chosen, choose: t.archi.choose, loginToChoose: t.archi.loginToChoose, signup: t.auth.citizenSignup, login: t.common.login }}
+                    labels={{ chosen: t.archi.chosen, choose: t.archi.choose, forRequest: t.archi.forRequest, loginToChoose: t.archi.loginToChoose, signup: t.auth.citizenSignup, login: t.common.login }}
                   />
                 </div>
               )}

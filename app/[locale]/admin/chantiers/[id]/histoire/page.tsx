@@ -103,7 +103,7 @@ export default async function SiteStoryPage({
           {t.chantier.inStory}: <span className="num font-bold text-ink">{formatNumber(chosen.length)}</span>
         </span>
         {published && (
-          <Link href={publicPath} target="_blank" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
+          <Link href={publicPath} target="_blank" rel="opener" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
             {t.chantier.publicLink}
           </Link>
         )}

@@ -136,6 +136,36 @@ export function isBarePath(pathname: string): boolean {
  * - مدخل لا نعرف عنوانه: ما قبله لا يُوثق به، فيُنسى.
  */
 export function backTarget(urls: readonly (string | null | undefined)[], index: number, signedIn: boolean): number | null {
+  const stack = screenStack(urls, index, signedIn)
+  return stack.length >= 2 ? stack[stack.length - 2].at : null
+}
+
+/**
+ * «كي نحبّ نرجع … ما يرجّعنيش وين كنت» (05/12/2026): من مطلب ما تبعثش، «شوف المعماريين وخدمتهم» ← معماري
+ * ← «اختارو». إن كانت الشاشة `path` (النموذج) تحت هذه في الرزمة، رقم مدخلها الأخير؛ وإلّا null.
+ * نموذج بُعث سقط من الرزمة (`backTarget`)، فلا يُرجَع إليه.
+ */
+export function openBelow(urls: readonly (string | null | undefined)[], index: number, signedIn: boolean, path: string): number | null {
+  const stack = screenStack(urls, index, signedIn)
+  for (let i = stack.length - 2; i >= 0; i--) {
+    const url = urls[stack[i].at]
+    if (url && pathOf(url) === path) return stack[i].at
+  }
+  return null
+}
+
+/** نفس العنوان بلا رسائل «تمّ / خطأ» (وبلا «#»): ترتيب الباقي كما هو */
+export function withoutFlash(url: string): string {
+  const [page] = url.split('#')
+  const [path] = page.split('?')
+  const kept = queryNames(page)
+    .filter(({ name }) => !(FLASH_PARAMS as readonly string[]).includes(name))
+    .map(({ pair }) => pair)
+  return kept.length ? `${path}?${kept.join('&')}` : path
+}
+
+/** رزمة الشاشات (`backTarget`): من الأقدم إلى الحالية، وكلّ واحدة برقم آخر مدخل لها */
+function screenStack(urls: readonly (string | null | undefined)[], index: number, signedIn: boolean): { key: string; at: number; form: boolean }[] {
   const stack: { key: string; at: number; form: boolean }[] = []
   for (let i = 0; i <= index; i++) {
     const url = urls[i]
@@ -156,7 +186,7 @@ export function backTarget(urls: readonly (string | null | undefined)[], index: 
       stack.push({ key, at: i, form: isForm(path) })
     }
   }
-  return stack.length >= 2 ? stack[stack.length - 2].at : null
+  return stack
 }
 
 /**

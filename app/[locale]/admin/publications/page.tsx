@@ -203,7 +203,7 @@ function PostCard({
             )}
           </p>
           <h2 className="display mt-1 text-lg leading-7 font-bold text-brand">
-            <a href={sourcePath(source).replace(/^\/ar/, `/${locale}`)} target="_blank" rel="noopener" className="hover:underline">
+            <a href={sourcePath(source).replace(/^\/ar/, `/${locale}`)} target="_blank" rel="opener" className="hover:underline">
               {title}
             </a>
           </h2>
