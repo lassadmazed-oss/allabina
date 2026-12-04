@@ -41,11 +41,13 @@ describe('التطبيق يرجع للنسخة الجديدة كي ترجعلو'
     expect(src).toContain('const AWAY_MS = 60_000')
     expect(src).toContain("fetch('/api/version', { cache: 'no-store' })")
     // نعاودو نحلّو كان النسخة تبدّلت برك، والصفحة قدّامك، وما كتبت حتّى حاجة
-    expect(src).toContain("if (typeof live === 'string' && live !== '' && live !== build && !typed.current && document.visibilityState === 'visible') window.location.reload()")
+    // (السرعة 10: نفس الشرط في سطرين — النسخة تبدّلت، ثمّ الرجوع بعد غياب والصفحة قدّامك وما كتبت حتّى حاجة)
+    expect(src).toContain("if (typeof live !== 'string' || live === '' || live === build) return")
+    expect(src).toContain("if (mode === 'reload' && !typed.current && document.visibilityState === 'visible') window.location.reload()")
     expect(src).toContain("document.addEventListener('input', onTyping, true)")
     expect(src).toContain("document.addEventListener('change', onTyping, true)")
     // آيفون: الرجوع من الذاكرة
-    expect(src).toContain('if (event.persisted) void ask()')
+    expect(src).toContain("if (event.persisted) void askVersion('reload')")
     // بلا نسخة (على الجهاز): ما يعمل شي
     expect(src).toContain('if (!build) return')
   })

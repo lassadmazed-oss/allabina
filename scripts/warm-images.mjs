@@ -9,11 +9,17 @@
 //
 // يلزم يتخدّم من تونس (نفس الجهاز اللي ينشر): كاش Vercel بالجهة، والناس في تونس يمرّو بنفس الجهة (cdg1).
 // قراية برك (GET بلا كعكات): الصفحات العمومية والتصاور اللي تبان فيها للعموم، لا حساب ولا نموذج.
+//
+// السرعة 10 (04/12/2026): قبل التصاور، يرسم الصفحات اللي ما تتخبّاش (الدخول، الكاتالوج، السلّة، المحاكي) كاملة وتنقّل.
+// دالّة الصفحات في النشر الجديد باردة: أوّل صفحة فيها تاخو قرابة ثانيتين (كود الرسم يتحمّل)، واللي بعدها 0.3–0.6.
+// هكّا أوّل ضغطة في الإدارة ولّا فضاء الشريك بعد النشر ما تخلّصهاش (نفس الحكاية يعملها الـcron كلّ خمس دقايق).
 import { pathToFileURL } from 'node:url'
 
 const SITE = process.env.SITE_URL ?? 'https://www.allabina.site'
 const CONCURRENCY = Number(process.env.WARM_CONCURRENCY ?? 6)
 const HEADERS = { 'user-agent': 'Mozilla/5.0 (compatible; AlLabinaWarm/1.0)', accept: 'image/avif,image/webp,*/*' }
+/** صفحات بلا حساب تترسم في كلّ طلب (دالّة الصفحات)، كاملة (HTML) وتنقّل (RSC) */
+export const RENDERED_PAGES = ['/ar/connexion', '/fr/connexion', '/ar/choix', '/ar/projet', '/ar/simulateur?kind=construction']
 
 /** روابط التصاور بالمقاس في صفحة (src، srcSet، preload، ومعطيات React) — بلا تكرار */
 export function imageUrlsIn(html) {
@@ -40,10 +46,10 @@ async function pool(items, fn) {
   return out
 }
 
-async function get(url) {
+async function get(url, extra = {}) {
   const t0 = performance.now()
   try {
-    const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(30_000) })
+    const res = await fetch(url, { headers: { ...HEADERS, ...extra }, redirect: 'manual', signal: AbortSignal.timeout(30_000) })
     const body = await res.arrayBuffer()
     return { status: res.status, cache: res.headers.get('x-vercel-cache') ?? '', ms: performance.now() - t0, body }
   } catch (e) {
@@ -57,6 +63,16 @@ async function main() {
   const version = await get(`${SITE}/api/version`)
   const build = version.status === 200 ? JSON.parse(Buffer.from(version.body).toString('utf8')).build : '?'
   console.log(`${SITE} — النشر ${build}`)
+
+  if (!dry) {
+    // دالّة الصفحات: كلّ صفحة كاملة وتنقّل، بالتوازي (الأولى تحمّل كود الرسم)
+    const jobs = RENDERED_PAGES.flatMap((path) => [[path, {}], [`${path} (RSC)`, { RSC: '1' }]])
+    const rendered = await pool(jobs, ([label, extra]) => get(`${SITE}${label.replace(' (RSC)', '')}`, { accept: '*/*', ...extra }).then((r) => [label, r]))
+    const slow = rendered.reduce((m, [, r]) => Math.max(m, r.ms), 0)
+    const bad = rendered.filter(([, r]) => r.status === 0 || r.status >= 500)
+    console.log(`دالّة الصفحات: ${rendered.length} طلب، الأبطأ ${slow.toFixed(0)} ms${bad.length ? ` · غلطات ${bad.map(([l, r]) => `${l} ${r.status}`).join('، ')}` : ''}`)
+    if (bad.length) process.exitCode = 1
+  }
 
   const xml = Buffer.from((await get(`${SITE}/sitemap.xml`)).body ?? []).toString('utf8')
   const listed = sitemapPages(xml)
