@@ -196,14 +196,12 @@ describe('قرارات 21/11/2026 بعد المراجعة', () => {
     expect(read('app/[locale]/admin/citoyens/[id]/page.tsx')).toContain("const canFinance = FAMILY_FINANCE_FILE && has('citizens.finance')")
   })
 
-  it('تليفون الحريف للبنك والمعماري، لا للمزوّد: نفس القائمة في القاعدة والكود، والفريق يتّصل', () => {
+  it('قرار 21/11 (تليفون الحريف للبنك والمعماري برك) كان في ترحيل الإشعارات، وتبدّل في 04/12 (tests/devis-direct.test.ts)', () => {
+    // الأصل يقعد كيف ما هو في الترحيل القديم؛ الترحيل الجديد يعاود يكتب الدالّة
     expect(SQL).toContain("v_direct := s.trade in ('architecte', 'architecteinterieur', 'banque');")
-    expect(read('lib/partners.ts')).toContain("export const DIRECT_CONTACT_TRADES = ['architecte', 'architecteinterieur', 'banque'] as const")
-    expect(SQL).toContain("'phone', case when v_direct then new.phone end")
-    expect(SQL).toContain("perform notify_staff('suppliers.manage', 'staff.partner_lead'")
-    // التليفون لا يصل صفحة المزوّد أصلاً: يُفرَّغ في الخادم
-    expect(read('lib/partner-queries.ts')).toContain("phone: withPhone ? l.phone : ''")
-    expect(read('app/[locale]/fournisseur/(portal)/contacts/page.tsx')).toContain('const leads = await getLeads(session.supplierId, direct)')
+    expect(read('lib/partners.ts')).not.toContain('DIRECT_CONTACT_TRADES')
+    expect(read('lib/partner-queries.ts')).not.toContain('withPhone')
+    expect(read('app/[locale]/fournisseur/(portal)/contacts/page.tsx')).toContain('const leads = await getLeads(session.supplierId)')
   })
 
   it('تليفون الشريك للعموم في الباكات الكلّ («خليه للباكيت الكل»)، والخانة تقعد في الإدارة', () => {

@@ -132,8 +132,14 @@ export function buildNotice(q: QueueRow, c: Ctx): Notice | null {
         subject: e.leadSubject,
         greet: c.name,
         intro: [e.leadIntro],
-        recap: [...row(e.name, s(p.name)), ...row(e.phone, s(p.phone) ? ltr(String(p.phone).replace(/(\d{2})(\d{3})(\d{3})/, '$1 $2 $3')) : null), ...row(e.message, s(p.message))],
-        next: [p.via_team ? e.leadViaTeam : e.leadNext],
+        // الديفي مباشرة للشركة (04/12/2026): الاسم والتليفون والإيميل للشركة الكلّ، وهي تتعامل مع الحريف وحدها
+        recap: [
+          ...row(e.name, s(p.name)),
+          ...row(e.phone, s(p.phone) ? ltr(String(p.phone).replace(/(\d{2})(\d{3})(\d{3})/, '$1 $2 $3')) : null),
+          ...row(e.clientEmail, s(p.email) ? ltr(String(p.email)) : null),
+          ...row(e.message, s(p.message)),
+        ],
+        next: [e.leadNext],
         link: href ? [e.open, href] : null,
       }
     case 'partner:chosen':

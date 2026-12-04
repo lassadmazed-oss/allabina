@@ -291,6 +291,8 @@ export type Lead = {
   id: string
   full_name: string
   phone: string
+  /** إيميل الحريف (الديفي مباشرة للشركة، 04/12/2026): الطلبات القديمة ما فيهاش */
+  email: string | null
   message: string | null
   status: string
   created_at: string
@@ -304,16 +306,19 @@ export type Lead = {
   project?: { work_kind: string; housing_type: string; city: string | null; desired_area_m2: number | null; floors: number | null; has_plan: boolean | null; linear_meters: number | null; space_kind: string | null; governorates: { name_ar: string; name_fr: string } | null } | null
 }
 
-/** طلبات الاتّصال لشريك. المزوّد لا يأخذ تليفون الحريف (21/11/2026): يُرجَع فارغاً من الخادم، لا يُخبّى في الصفحة */
-export async function getLeads(supplierId: string, withPhone = true): Promise<Lead[]> {
+/**
+ * طلبات الحرفاء لشريك، بالتليفون والإيميل. الديفي مباشرة للشركة (04/12/2026): كلّ الشركات تاخذ تفاصيل الحريف كيف
+ * المعماريين والبنوك — قبل كان المزوّد ما ياخذش التليفون (21/11/2026).
+ */
+export async function getLeads(supplierId: string): Promise<Lead[]> {
   const { data } = await sb()
     .from('partner_leads')
-    .select('id, full_name, phone, message, status, created_at, kind, amount, duration_years, house_models(slug, title_ar, title_fr), project:housing_requests(work_kind, housing_type, city, desired_area_m2, floors, has_plan, linear_meters, space_kind, governorates(name_ar, name_fr))')
+    .select('id, full_name, phone, email, message, status, created_at, kind, amount, duration_years, house_models(slug, title_ar, title_fr), project:housing_requests(work_kind, housing_type, city, desired_area_m2, floors, has_plan, linear_meters, space_kind, governorates(name_ar, name_fr))')
     .eq('supplier_id', supplierId)
     .order('created_at', { ascending: false })
     .limit(200)
   type Row = Omit<Lead, 'model'> & { house_models: Lead['model'] }
-  return ((data ?? []) as unknown as Row[]).map(({ house_models, ...l }) => ({ ...l, phone: withPhone ? l.phone : '', amount: l.amount === null ? null : Number(l.amount), model: house_models ?? null }))
+  return ((data ?? []) as unknown as Row[]).map(({ house_models, ...l }) => ({ ...l, amount: l.amount === null ? null : Number(l.amount), model: house_models ?? null }))
 }
 
 /** شعار شريكٍ كما يراه هو في فضائه (ظاهراً كان أو لا) */
@@ -334,6 +339,19 @@ export async function getVisibleByIds(ids: readonly string[]): Promise<Map<strin
 export async function countNewLeads(supplierId: string): Promise<number> {
   const { count } = await sb().from('partner_leads').select('id', { count: 'exact', head: true }).eq('supplier_id', supplierId).eq('status', 'new')
   return count ?? 0
+}
+
+/**
+ * عدد طلبات الحرفاء لشركة، للإدارة (04/12/2026، «عدد الطلبات نخليه رقم… اللي يخدمنا في الباكيت»): رقم برك، بلا
+ * أسماء ولا تليفونات — المعاملة بين الحريف والشركة. الكلّ، وآخر 30 يوم.
+ */
+export async function countLeads(supplierId: string): Promise<{ total: number; recent: number }> {
+  const since = new Date(Date.now() - 30 * 86_400_000).toISOString()
+  const [all, recent] = await Promise.all([
+    sb().from('partner_leads').select('id', { count: 'exact', head: true }).eq('supplier_id', supplierId),
+    sb().from('partner_leads').select('id', { count: 'exact', head: true }).eq('supplier_id', supplierId).gte('created_at', since),
+  ])
+  return { total: all.count ?? 0, recent: recent.count ?? 0 }
 }
 
 export type RunningPack = { pack_code: string; max_photos: number; max_articles: number; ends_on: string | null; is_free: boolean }

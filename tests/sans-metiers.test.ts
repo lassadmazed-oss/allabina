@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { SIGNUP_KINDS, TRADES, getsClientPhone, partnerSpaceOf, signupKindOf, tradeForKind } from '@/lib/partners'
+import { SIGNUP_KINDS, TRADES, partnerSpaceOf, signupKindOf, tradeForKind } from '@/lib/partners'
 import { TRADE_ICONS } from '@/lib/catalogue'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
@@ -67,9 +67,8 @@ describe('التسجيل بلا مهنة: الشريك يختار نوعه', () 
     for (const v of ['plomberie', 'menuiserie', '', 'admin']) expect(tradeForKind(v), v).toBe('fournisseur')
   })
 
-  it('«مزوّد» شريك من نوع المزوّد: بلا تليفون الحريف', () => {
+  it('«مزوّد» شريك من نوع المزوّد (تليفون الحريف يوصلو كيف الكلّ من 04/12/2026)', () => {
     expect(partnerSpaceOf('fournisseur')).toBe('supplier')
-    expect(getsClientPhone('fournisseur')).toBe(false)
   })
 
   it('الاستمارة وصفحة الشريك تعرض الأنواع، لا المهن', () => {

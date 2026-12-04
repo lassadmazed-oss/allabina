@@ -25,11 +25,19 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 /** الرقم في الملخّص: أوّلو وآخرو برك — الرابط ينجم يتبعث لغير صاحبو */
 const maskPhone = (phone: string): string => (/^\d{8}$/.test(phone) ? `${phone.slice(0, 2)} ••• ${phone.slice(5)}` : '•••')
+/** الإيميل في الملخّص: أوّل حرفين والدومين برك، لنفس السبب */
+const maskEmail = (email: string): string => {
+  const at = email.indexOf('@')
+  return at > 0 ? `${email.slice(0, Math.min(2, at))}•••${email.slice(at)}` : '•••'
+}
 
 /**
- * «اطلب ديفي من اللَّبنة» على قطعة (المرحلة 5 من خطّة 21/11/2026). شاشة وحدها (قاعدتو: كلّ زرّ يحلّ شاشة،
- * والنتيجة فوق): القطعة اللي يسأل عليها، اسمو ورقمو وشنوّة يحبّ. بعد البعث: «وصلنا طلبك» فوق وملخّص
- * الطلب كاملاً. بلا حساب؛ رقمو يقعد عند اللَّبنة.
+ * «اطلب ديفي من الشركة» على قطعة (المرحلة 5 من خطّة 21/11/2026). شاشة وحدها (قاعدتو: كلّ زرّ يحلّ شاشة،
+ * والنتيجة فوق): القطعة اللي يسأل عليها، اسمو ورقمو وإيميلو وشنوّة يحبّ. بعد البعث: «وصل طلبك للشركة» فوق
+ * وملخّص الطلب كاملاً. بلا حساب.
+ *
+ * الديفي مباشرة للشركة (04/12/2026): الطلب ونمرتو وإيميلو يمشيو للشركة، وهي تتّصل بيه وتبعثلو الديفي على
+ * الإيميل — اللَّبنة ما تتدخّلش. الإيميل إجباري.
  */
 export default async function QuotePage({ params, searchParams }: { params: Promise<{ locale: string; ref: string }>; searchParams: Promise<{ ok?: string; err?: string; demande?: string }> }) {
   const { locale: rawLocale, ref: slug } = await params
@@ -47,13 +55,15 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
 
   // الطلب اللي تبعث توّا (نصف ساعة): ملخّصو يبان فوق. بلا معرّف صالح: «وصلنا» بلا تفاصيل
   const sent = !!sp.demande
-  type Lead = { full_name: string; phone: string; message: string | null }
+  type Lead = { full_name: string; phone: string; email: string | null; message: string | null }
   const readLead = async (id: string): Promise<Lead | null> => {
     const since = new Date(Date.now() - 30 * 60_000).toISOString()
-    const { data } = await sb().from('partner_leads').select('full_name, phone, message').eq('id', id).eq('article_id', article.article_id).gte('created_at', since).maybeSingle()
+    const { data } = await sb().from('partner_leads').select('full_name, phone, email, message').eq('id', id).eq('article_id', article.article_id).gte('created_at', since).maybeSingle()
     return (data as Lead | null) ?? null
   }
   const lead = sp.demande && isUuid(sp.demande) ? await readLead(sp.demande) : null
+  // الحريف الداخل بإيميل حقيقي: يتعمّر وحدو (حسابات التليفون عندها إيميل داخلي .invalid ما يتعطاش)
+  const knownEmail = session?.citizenId && session.email && !session.email.endsWith('.invalid') ? session.email : ''
 
   const product = (
     <div id="quote-product" className="flex items-start gap-3 rounded-2xl border border-line bg-surface p-3.5">
@@ -115,6 +125,12 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
                     <dd className="min-w-0 break-words text-ink">{lead.full_name}</dd>
                     <dt className="text-muted">{k.quotePhone}</dt>
                     <dd className="num text-ink">{ltr(maskPhone(lead.phone))}</dd>
+                    {lead.email && (
+                      <>
+                        <dt className="text-muted">{k.quoteEmail}</dt>
+                        <dd className="min-w-0 break-all text-ink">{ltr(maskEmail(lead.email))}</dd>
+                      </>
+                    )}
                     {lead.message && lead.message.includes('\n') && (
                       <>
                         <dt className="text-muted">{k.quoteNote}</dt>
@@ -160,6 +176,10 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
                   <input id="quote-phone" name="phone" type="tel" dir="ltr" required inputMode="numeric" autoComplete="tel" className="ui-input" />
                 </Field>
               </div>
+              {/* الشركة تبعث الديفي على الإيميل: إجباري (04/12/2026) */}
+              <Field label={k.quoteEmail} hint={k.quoteEmailHint}>
+                <input id="quote-email" name="email" type="email" dir="ltr" required maxLength={254} autoComplete="email" defaultValue={knownEmail} className="ui-input" />
+              </Field>
               <Field label={k.quoteMessage} optional={t.common.optional}>
                 <textarea id="quote-message" name="message" rows={4} maxLength={480} className="ui-input" />
               </Field>

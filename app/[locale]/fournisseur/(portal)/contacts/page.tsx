@@ -5,24 +5,23 @@ import { requireSupplier } from '@/lib/auth'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getLeads } from '@/lib/partner-queries'
-import { getsClientPhone, phoneLabel } from '@/lib/partners'
-import { sb } from '@/lib/supabase'
+import { phoneLabel } from '@/lib/partners'
 import { workLabel } from '@/lib/work-kinds'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).partners.leadsTitle }
 }
 
-/** «طلبات الاتّصال» — حرفاء تركوا رقمهم من صفحة الشريك. طلبات شركته هو، لا غير. */
+/**
+ * «طلبات الحرفاء» — حرفاء طلبو ديفي ولّا اتّصال من صفحة الشركة ولّا من قطعة في الكاتالوج. طلبات شركته هو، لا غير.
+ * الديفي مباشرة للشركة (04/12/2026): كلّ شركة تشوف تليفون الحريف وإيميلو، وتتعامل معاه وحدها.
+ */
 export default async function PartnerLeadsPage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
   const p = t.partners
   const session = await requireSupplier(locale)
-  // تليفون الحريف للبنك والمعماري وحدهما (21/11/2026): المزوّد يرى الاسم والرسالة، واللَّبنة تتّصل
-  const { data: me } = await sb().from('suppliers').select('trade').eq('id', session.supplierId).maybeSingle()
-  const direct = getsClientPhone(me?.trade as string | null)
-  const leads = await getLeads(session.supplierId, direct)
+  const leads = await getLeads(session.supplierId)
   const fresh = leads.some((l) => l.status === 'new')
 
   return (
@@ -54,13 +53,16 @@ export default async function PartnerLeadsPage({ params }: { params: Promise<{ l
                   </span>
                   <span className="text-xs text-muted">{formatDate(l.created_at)}</span>
                 </div>
-                {direct && l.phone ? (
-                  <a href={`tel:+216${l.phone}`} className="num mt-1 inline-block font-bold text-brand">
+                <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <a href={`tel:+216${l.phone}`} className="num inline-block font-bold text-brand">
                     {ltr(phoneLabel(l.phone))}
                   </a>
-                ) : (
-                  <p className="mt-1 text-xs text-muted">{p.leadViaTeam}</p>
-                )}
+                  {l.email && (
+                    <a id={`lead-email-${l.id}`} href={`mailto:${l.email}`} dir="ltr" className="inline-block text-sm font-semibold break-all text-brand underline">
+                      {l.email}
+                    </a>
+                  )}
+                </p>
                 {l.amount !== null && (
                   <p className="mt-1 text-sm text-ink">
                     {t.bank.amount}: <span className="num font-bold">{formatMoney(l.amount, locale)}
