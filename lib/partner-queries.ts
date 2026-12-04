@@ -2,7 +2,7 @@ import 'server-only'
 import { cache } from 'react'
 import { todayIso } from '@/lib/form'
 import { FREE_ARTICLES } from '@/lib/choices'
-import { FREE_PHOTOS, followupOf, isRunning, isSpecialty, isTrade, packFits, renewalOf, type FollowupKind, type LaunchOffer, type Pack, type Renewal, type Trade } from '@/lib/partners'
+import { FREE_PHOTOS, followupOf, isRunning, isSpecialty, isTrade, packFits, renewalOf, tradeHasBranches, type FollowupKind, type LaunchOffer, type Pack, type Renewal, type Trade } from '@/lib/partners'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -50,10 +50,13 @@ export type PackSettings = {
   /** الخصم من المورد على الفاتورة (%) والسقف بالأداء (04/12/2026، منصّة «تاج»): نسبة صفر = بلا سطر */
   withholding_rate: number
   withholding_threshold: number
+  /** الفروع (04/12/2026): كم فرع في الباك مع المقرّ الرئيسي، وسوم كلّ فرع زايد في الشهر (فارغ = بلاش) */
+  branches_included: number
+  branch_monthly_price: number | null
 }
 
 export const getPackSettings = cache(async (): Promise<PackSettings> => {
-  const { data } = await sb().from('pack_settings').select('launch_slots, launch_discount_rate, launch_months, vat_rate, seller_name, seller_tax_id, seller_address, annual_discount_rate, renewal_notice_days, emails_enabled, team_email, free_articles, free_photos, withholding_rate, withholding_threshold').maybeSingle()
+  const { data } = await sb().from('pack_settings').select('launch_slots, launch_discount_rate, launch_months, vat_rate, seller_name, seller_tax_id, seller_address, annual_discount_rate, renewal_notice_days, emails_enabled, team_email, branches_included, branch_monthly_price, free_articles, free_photos, withholding_rate, withholding_threshold').maybeSingle()
   return {
     launch_slots: num(data?.launch_slots ?? 100),
     launch_discount_rate: num(data?.launch_discount_rate),
@@ -70,8 +73,32 @@ export const getPackSettings = cache(async (): Promise<PackSettings> => {
     free_photos: num(data?.free_photos ?? FREE_PHOTOS),
     withholding_rate: num(data?.withholding_rate ?? 1),
     withholding_threshold: num(data?.withholding_threshold ?? 1000),
+    branches_included: num(data?.branches_included ?? 1),
+    branch_monthly_price: data?.branch_monthly_price == null ? null : num(data.branch_monthly_price),
   }
 })
+
+/** ولايات فروع كلّ شركة (البحث بالولاية، 04/12/2026): الحريف يلقى الشركة بولاية أيّ فرع من فروعها */
+export async function getBranchZones(supplierIds: readonly string[]): Promise<Map<string, string[]>> {
+  const zones = new Map<string, string[]>()
+  if (supplierIds.length === 0) return zones
+  const { data } = await sb().from('partner_branches').select('supplier_id, governorate_code').in('supplier_id', [...supplierIds]).not('governorate_code', 'is', null)
+  for (const row of data ?? []) {
+    const list = zones.get(row.supplier_id as string) ?? []
+    if (!list.includes(row.governorate_code as string)) list.push(row.governorate_code as string)
+    zones.set(row.supplier_id as string, list)
+  }
+  return zones
+}
+
+/** عدد فروع كلّ شركة (للفوترة: قبول طلب باك) */
+export async function getBranchCounts(supplierIds: string[]): Promise<Map<string, number>> {
+  const counts = new Map<string, number>()
+  if (supplierIds.length === 0) return counts
+  const { data } = await sb().from('partner_branches').select('supplier_id').in('supplier_id', supplierIds)
+  for (const row of data ?? []) counts.set(row.supplier_id as string, (counts.get(row.supplier_id as string) ?? 0) + 1)
+  return counts
+}
 
 /** عرض الانطلاق: كم شريكاً أخذه إلى الآن */
 export const getLaunchOffer = cache(async (): Promise<LaunchOffer> => {
@@ -156,7 +183,11 @@ export async function getVisiblePartner(ref: string): Promise<(PartnerCard & { m
   const { data } = await sb().from('partner_directory').select(DIRECTORY).eq('ref', ref).maybeSingle()
   if (!data) return null
   const row = data as unknown as Omit<PartnerCard, 'cover'>
-  const [media, branches] = await Promise.all([getPartnerMedia(row.supplier_id, row.max_photos), getPartnerBranches(row.supplier_id)])
+  // الفروع للشركات والبنوك برك (04/12/2026): فروع معماري قديمة تقعد محفوظة وما تظهرش
+  const [media, branches] = await Promise.all([
+    getPartnerMedia(row.supplier_id, row.max_photos),
+    tradeHasBranches(row.trade) ? getPartnerBranches(row.supplier_id) : Promise.resolve([] as PartnerBranch[]),
+  ])
   // هاتف الفرع يتبع هاتف الشريك: الباك الذي لا يُظهر رقمه لا يُظهر أرقام فروعه
   const shown = row.phone ? branches : branches.map((b) => ({ ...b, phone: null }))
   return { ...row, tags: row.tags ?? [], cover: media[0]?.id ?? null, media, branches: shown }
@@ -213,6 +244,10 @@ export type PackInvoice = {
   months: number
   monthly_price: number
   discount_amount: number
+  /** الفروع الزايدة على الباك (04/12/2026): العدد، سوم الواحد في الشهر، والمبلغ */
+  extra_branches: number
+  branch_monthly_price: number
+  branches_amount: number
   amount_ht: number
   vat_rate: number
   amount_vat: number
@@ -227,12 +262,15 @@ export type PackInvoice = {
 }
 
 const INVOICE =
-  'id, ref, subscription_id, supplier_id, issued_on, pack_name_ar, pack_name_fr, months, monthly_price, discount_amount, amount_ht, vat_rate, amount_vat, amount_ttc, status, paid_on, payment_method, payment_note, cancel_reason'
+  'id, ref, subscription_id, supplier_id, issued_on, pack_name_ar, pack_name_fr, months, monthly_price, discount_amount, extra_branches, branch_monthly_price, branches_amount, amount_ht, vat_rate, amount_vat, amount_ttc, status, paid_on, payment_method, payment_note, cancel_reason'
 
 const toInvoice = (r: PackInvoice): PackInvoice => ({
   ...r,
   monthly_price: num(r.monthly_price),
   discount_amount: num(r.discount_amount),
+  extra_branches: num(r.extra_branches),
+  branch_monthly_price: num(r.branch_monthly_price),
+  branches_amount: num(r.branches_amount),
   amount_ht: num(r.amount_ht),
   vat_rate: num(r.vat_rate),
   amount_vat: num(r.amount_vat),

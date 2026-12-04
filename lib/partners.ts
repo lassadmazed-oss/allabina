@@ -188,6 +188,21 @@ export type PartnerSpace = 'supplier' | 'architect' | 'bank'
 export const partnerSpaceOf = (trade: string | null | undefined): PartnerSpace =>
   trade === 'banque' ? 'bank' : (ARCHITECT_TRADES as readonly string[]).includes(trade ?? '') ? 'architect' : 'supplier'
 
+/**
+ * الفروع (04/12/2026): الشركات والبنوك عندهم مقرّات أخرى؛ المعماري لا («يخدم بالسافوار فير نتاعو»).
+ * نفس القاعدة في `trade_has_branches` (ترحيل fourou).
+ */
+export const tradeHasBranches = (trade: string | null | undefined): boolean => partnerSpaceOf(trade) !== 'architect'
+
+/**
+ * كم فرع يتخلّص في الشهر: اللي فوق المحسوبين في الباك، وكان سوم الفرع مكتوب في الإعدادات برك
+ * (فارغ ولّا صفر = بلاش). نفس حساب `subscribe_partner`.
+ */
+export function extraBranches(count: number, included: number, monthlyPrice: number | null): number {
+  if (!monthlyPrice || monthlyPrice <= 0) return 0
+  return Math.max(0, count - included)
+}
+
 
 /**
  * المهنة يبدّلها الشريك ما دام حسابه في الانتظار فقط. بعد القبول (ولّا الإيقاف) يبدّلها الفريق وحده: المهنة
@@ -244,7 +259,17 @@ const pct = (base: number, rate: number): number => Math.round((base * Math.roun
 export const ANNUAL_MONTHS = 12
 
 export type DiscountKind = 'launch' | 'annual'
-export type SubscriptionQuote = { full: number; discount: number; ht: number; vat: number; ttc: number; discountMonths: number; kind: DiscountKind | null }
+export type SubscriptionQuote = {
+  full: number
+  discount: number
+  /** الفروع الزايدة: العدد × سوم الشهر × الأشهر (بلا تخفيض) */
+  branches: number
+  ht: number
+  vat: number
+  ttc: number
+  discountMonths: number
+  kind: DiscountKind | null
+}
 
 /**
  * ما ستحمله الفاتورة — نفس حساب `subscribe_partner` في القاعدة، للعرض قبل التأكيد.
@@ -258,7 +283,9 @@ export function quoteSubscription(
   launch: { rate: number; months: number } | null,
   annualRate = 0,
   /** ثمن العام المكتوب للباك (وهو يتباع بالعام): يُطبَّق على السنين الكاملة، ويغلب النسبة العامّة */
-  annualPrice: number | null = null
+  annualPrice: number | null = null,
+  /** الفروع الزايدة وسوم الواحد في الشهر (04/12/2026)، بلا تخفيض */
+  extra: { count: number; monthlyPrice: number } | null = null
 ): SubscriptionQuote {
   const full = m(monthlyPrice) * months
   let discountMonths = launch ? Math.min(months, launch.months) : 0
@@ -271,9 +298,10 @@ export function quoteSubscription(
     discountMonths = months
     kind = 'annual'
   }
-  const ht = full - discount
+  const branches = extra && extra.count > 0 && extra.monthlyPrice > 0 ? m(extra.monthlyPrice) * extra.count * months : 0
+  const ht = full - discount + branches
   const vat = pct(ht, vatRate)
-  return { full: d(full), discount: d(discount), ht: d(ht), vat: d(vat), ttc: d(ht + vat), discountMonths, kind }
+  return { full: d(full), discount: d(discount), branches: d(branches), ht: d(ht), vat: d(vat), ttc: d(ht + vat), discountMonths, kind }
 }
 
 /** ثمن العام المكتوب للباك إن كان يتباع بالعام؛ وإلّا null (الحساب يرجع للنسبة العامّة) */

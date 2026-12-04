@@ -7,7 +7,7 @@ import type { PartnerMeta } from '@/lib/catalogue'
 import { getCatalogue, getCatalogueArticle, getChoiceCategories, getPartnerMeta } from '@/lib/choice-queries'
 import { getConstructionMethods, getMethodDetail } from '@/lib/construction-queries'
 import { getDesignCounts, getModelSettings, getPublishedModel, getPublishedModels, getPublishedModelsOf } from '@/lib/model-queries'
-import { getBanners, getDirectory, getLaunchOffer, getPackSettings, getPacks, getVisibleByIds, getVisiblePartner } from '@/lib/partner-queries'
+import { getBanners, getBranchZones, getDirectory, getLaunchOffer, getPackSettings, getPacks, getVisibleByIds, getVisiblePartner } from '@/lib/partner-queries'
 import { getLots } from '@/lib/estimates'
 import { getGovernorates } from '@/lib/queries'
 import { getPublishedStories, getPublishedStory, getStoriesByMethod, getStoryMedia } from '@/lib/site-queries'
@@ -55,6 +55,12 @@ export const publicDirectory = kept('directory', (trade: string | undefined, gov
 const metaRows = kept('partner-meta', async (ids: string[]) => [...(await getPartnerMeta(ids)).entries()])
 export async function publicPartnerMeta(ids: readonly string[]): Promise<Map<string, PartnerMeta>> {
   return new Map(await metaRows([...ids].sort()))
+}
+
+// ولايات الفروع (04/12/2026): نفس الحفظ، والفروع تتبدّل بـ revalidatePublic
+const branchZoneRows = kept('branch-zones', async (ids: string[]) => [...(await getBranchZones(ids)).entries()])
+export async function publicBranchZones(ids: readonly string[]): Promise<Map<string, string[]>> {
+  return new Map(await branchZoneRows([...ids].sort()))
 }
 
 const designRows = kept('design-counts', async (ids: string[]) => [...(await getDesignCounts(ids)).entries()])

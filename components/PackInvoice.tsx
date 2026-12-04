@@ -127,6 +127,24 @@ export default function PackInvoiceDoc({ invoice, settings, locale, t }: { invoi
               </td>
             </tr>
           )}
+          {/* الفروع الزايدة على الباك (04/12/2026): العدد × الأشهر × سوم الفرع، بلا تخفيض */}
+          {invoice.branches_amount > 0 && (
+            <tr id="invoice-branches">
+              <td className={cell}>
+                <span className="font-semibold">{p.branchesLine}</span>
+                <span className="block text-xs text-muted">
+                  {p.branchesCount}: <span className="num">{formatQuantity(invoice.extra_branches)}</span>
+                </span>
+              </td>
+              <td className={`${cell} num`}>
+                {formatQuantity(invoice.months)} {p.monthsUnit}
+              </td>
+              <td className={`${cell} num`}>{formatMoney(invoice.branch_monthly_price, locale)}
+              <AmountWords amount={invoice.branch_monthly_price} locale={locale} /></td>
+              <td className={`${cell} num text-end`}>{formatMoney(invoice.branches_amount, locale)}
+              <AmountWords amount={invoice.branches_amount} locale={locale} /></td>
+            </tr>
+          )}
         </tbody>
       </table>
 

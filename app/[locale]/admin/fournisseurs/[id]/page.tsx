@@ -19,7 +19,7 @@ import { requireStaff } from '@/lib/auth'
 import { formatDate, formatNumber, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { countLeads } from '@/lib/partner-queries'
+import { countLeads, getPartnerBranches } from '@/lib/partner-queries'
 import { getCategories, getGovernorates, getUnits } from '@/lib/queries'
 import { getScope } from '@/lib/supplier-scope'
 import { sb } from '@/lib/supabase'
@@ -72,7 +72,7 @@ export default async function SupplierPage({
   if (!isUuid(id)) notFound()
 
   const base = `/${locale}/admin/fournisseurs`
-  const [{ data: supplier }, { data: productData }, { data: priceData }, governorates, units, categories, scope, leads] = await Promise.all([
+  const [{ data: supplier }, { data: productData }, { data: priceData }, governorates, units, categories, scope, leads, branches] = await Promise.all([
     sb().from('suppliers').select('*').eq('id', id).maybeSingle(),
     sb()
       .from('supplier_products')
@@ -92,6 +92,8 @@ export default async function SupplierPage({
     getCategories(),
     getScope(id),
     countLeads(id),
+    // الفروع (04/12/2026): الفريق يشوف شنوّة يتحسب في فاتورة الباك
+    getPartnerBranches(id),
   ])
   if (!supplier) notFound()
   const families = categories.filter((c) => !c.parent_id && (c.is_active || scope.categoryIds.includes(c.id)))
@@ -139,6 +141,12 @@ export default async function SupplierPage({
           {t.suppliers.leadsCount}: <span className="num font-semibold text-ink">{formatNumber(leads.total)}</span> · {t.suppliers.leadsRecent}:{' '}
           <span className="num font-semibold text-ink">{formatNumber(leads.recent)}</span>
         </span>
+        {branches.length > 0 && (
+          <span id="supplier-branches" className="text-xs text-muted">
+            {t.suppliers.branchesCount}: <span className="num font-semibold text-ink">{formatNumber(branches.length)}</span> (
+            {branches.map((b) => [b.label, b.governorate_code ? nameOf(locale, governorates.find((g) => g.code === b.governorate_code)) : null].filter(Boolean).join(' · ')).join('، ')})
+          </span>
+        )}
 
         {canApprove && (
           <div className="ms-auto flex flex-wrap gap-2">

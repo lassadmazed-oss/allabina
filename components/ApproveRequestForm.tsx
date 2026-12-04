@@ -17,6 +17,7 @@ type Words = {
   quoteFull: string
   quoteLaunch: string
   quoteAnnual: string
+  quoteBranches: string
   totalHT: string
   vat: string
   totalTTC: string
@@ -43,6 +44,7 @@ export default function ApproveRequestForm({
   vatRate,
   launch,
   annualRate,
+  branches,
   w,
 }: {
   approve: (form: FormData) => Promise<void>
@@ -55,6 +57,8 @@ export default function ApproveRequestForm({
   /** عرض الانطلاق إذا يخصّو (أوّل اشتراك، والأماكن ما وفاتش) */
   launch: { rate: number; months: number } | null
   annualRate: number
+  /** الفروع الزايدة على الباك وسوم الواحد في الشهر (04/12/2026)؛ null = ما ثمّاش */
+  branches: { count: number; monthlyPrice: number } | null
   w: Words
 }) {
   const [code, setCode] = useState(packs.some((x) => x.code === defaults.pack) ? defaults.pack : (packs[0]?.code ?? ''))
@@ -63,7 +67,7 @@ export default function ApproveRequestForm({
   const options: readonly number[] = pack && !pack.sellsMonthly ? YEARS : MONTHS
   // المدّة اللي ما تتباعش بيها (باك بالعام فقط): ترجع لعام
   const chosen = options.includes(months) ? months : 12
-  const quote = pack ? quoteSubscription(pack.monthly, chosen, vatRate, launch, annualRate, pack.annual) : null
+  const quote = pack ? quoteSubscription(pack.monthly, chosen, vatRate, launch, annualRate, pack.annual, branches) : null
   const money = (n: number) => formatMoney(n, locale)
 
   if (packs.length === 0) return null
@@ -122,6 +126,20 @@ export default function ApproveRequestForm({
                 <dd className="basis-full text-end">
                   <AmountWords amount={quote.discount} locale={locale} />
                 </dd>
+                </div>
+              )}
+              {branches && quote.branches > 0 && (
+                <div id="quote-branches" className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <dt className="min-w-0 text-ink-soft">
+                    {w.quoteBranches}{' '}
+                    <span className="num text-xs text-muted">
+                      {ltr(`${formatQuantity(branches.count)} × ${formatQuantity(chosen)} × ${money(branches.monthlyPrice)}`)}
+                    </span>
+                  </dt>
+                  <dd className="num shrink-0">{ltr(`+ ${money(quote.branches)}`)}</dd>
+                  <dd className="basis-full text-end">
+                    <AmountWords amount={quote.branches} locale={locale} />
+                  </dd>
                 </div>
               )}
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">

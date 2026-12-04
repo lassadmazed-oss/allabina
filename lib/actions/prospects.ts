@@ -27,6 +27,7 @@ import {
   isProspectStatus,
   isProspectTrade,
   prospectGroup,
+  prospectHasBranches,
   stageAfterContact,
   stageAfterInvite,
   stageProblem,
@@ -35,6 +36,7 @@ import {
 import { getGovernorates } from '@/lib/queries'
 import { isIsoDate, tunisToday } from '@/lib/sites'
 import { sb } from '@/lib/supabase'
+import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX, cleanLine } from '@/lib/partner-profile'
 
 /**
  * الـCRM متاع الشركاء (lib/prospects.ts): الفريق يسجّل كلّ جهة في بطاقة، يتّبع المسار مرحلة بمرحلة، ويكتب كلّ
@@ -176,6 +178,58 @@ export async function saveProspectCardAction(form: FormData): Promise<void> {
   })
   revalidatePath(LIST(locale))
   redirect(flash(page, 'ok', 'prospect_card'))
+}
+
+// ─────────────────────────────────────── فروع الجهة
+
+/**
+ * «عندك شي مقرّ آخر؟» (صاحب المشروع، 04/12/2026: «في البروسبكسيون… يقول له عندك شي مقر آخر… يعطينا عنوان»):
+ * الفريق يكتب فروع الجهة في بطاقتها، ورابط الدعوة يعمّرهم في التسجيل. للشركات والبنوك برك.
+ */
+export async function addProspectBranchAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.followup')
+  const id = str(form, 'id')
+  if (!isUuid(id)) redirect(withFlash(LIST(locale), 'err', 'not_found'))
+  const { data: prospect } = await sb().from('partner_prospects').select('id, ref, trade').eq('id', id).maybeSingle()
+  if (!prospect) redirect(withFlash(LIST(locale), 'err', 'not_found'))
+  const page = `${CARD(locale, prospect.ref as string)}#branches`
+  if (!prospectHasBranches(prospect.trade as string | null)) redirect(flash(page, 'err', 'branches_trade'))
+
+  const label = cleanLine(form.get('label'), BRANCH_LABEL_MAX)
+  if (!label || label.length < 2) redirect(flash(page, 'err', 'branch_label'))
+  const gov = str(form, 'governorate_code')
+  if (gov) {
+    const { data } = await sb().from('governorates').select('code').eq('code', gov).maybeSingle()
+    if (!data) redirect(flash(page, 'err', 'zone_required'))
+  }
+  const { count } = await sb().from('partner_prospect_branches').select('id', { count: 'exact', head: true }).eq('prospect_id', id)
+  if ((count ?? 0) >= BRANCHES_MAX) redirect(flash(page, 'err', 'branches_full'))
+
+  const { error } = await sb()
+    .from('partner_prospect_branches')
+    .insert({ prospect_id: id, label, address: cleanLine(form.get('address'), BRANCH_ADDRESS_MAX), governorate_code: gov || null, sort: count ?? 0, created_by: actor.userId })
+  if (error) redirect(flash(page, 'err', 'generic'))
+  await audit(actor, 'prospect.branch_add', 'partner_prospect', id, { after: { ref: prospect.ref, label } })
+  redirect(flash(page, 'ok', 'saved'))
+}
+
+/** فرع تكتب بالغلط: يتنحّى بزرّ واضح، ويتسجّل في السجلّ */
+export async function removeProspectBranchAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.followup')
+  const id = str(form, 'id')
+  const branchId = str(form, 'branch_id')
+  if (!isUuid(id) || !isUuid(branchId)) redirect(withFlash(LIST(locale), 'err', 'not_found'))
+  const { data: prospect } = await sb().from('partner_prospects').select('id, ref').eq('id', id).maybeSingle()
+  if (!prospect) redirect(withFlash(LIST(locale), 'err', 'not_found'))
+  const page = `${CARD(locale, prospect.ref as string)}#branches`
+  // فرع هذي الجهة: المعرّف يُقرن بالجهة في نفس الطلب
+  const { data, error } = await sb().from('partner_prospect_branches').delete().eq('id', branchId).eq('prospect_id', id).select('label')
+  if (error) redirect(flash(page, 'err', 'generic'))
+  if (!data || data.length === 0) redirect(flash(page, 'err', 'not_found'))
+  await audit(actor, 'prospect.branch_remove', 'partner_prospect', id, { before: { ref: prospect.ref, label: data[0].label } })
+  redirect(flash(page, 'ok', 'deleted'))
 }
 
 /** المرحلة والخطوة الجاية: المؤجّل بتاريخ رجوع، المرفوض بسبب، المفعّل بحساب يعدّي الشروط */

@@ -86,7 +86,8 @@ describe('الفروع: شركة الجلسة وحدها', () => {
     expect(bodyOf('addPartnerBranchAction')).toContain('supplier_id: session.supplierId')
     expect(bodyOf('addPartnerBranchAction')).not.toMatch(/form\.get\('supplier_id'\)|str\(form, 'supplier_id'\)/)
     expect(bodyOf('removePartnerBranchAction')).toContain(".eq('id', id).eq('supplier_id', session.supplierId)")
-    expect(BRANCHES_MAX).toBe(5)
+    // عشرين من 04/12/2026: البنوك عندها برشا وكالات، والزايد يتخلّص في الباك (tests/fourou.test.ts)
+    expect(BRANCHES_MAX).toBe(20)
     expect(bodyOf('addPartnerBranchAction')).toContain('>= BRANCHES_MAX')
   })
 

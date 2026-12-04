@@ -5,8 +5,8 @@ import { addPartnerFollowupAction, cancelSubscriptionAction, setPartnerTradeActi
 import { formatDate, formatMoney, formatPercent, formatQuantity, ltr } from '@/lib/format'
 import { todayIso } from '@/lib/form'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
-import { getFollowups, getInvoices, getLaunchOffer, getPackSettings, getPacks, getSubscriptions } from '@/lib/partner-queries'
-import { SUBSCRIPTION_MONTHS, TRADES, isPeriod, isRunning, launchLeft, launchOpen, packFits, partnerSlug, periodMonths } from '@/lib/partners'
+import { getBranchCounts, getFollowups, getInvoices, getLaunchOffer, getPackSettings, getPacks, getSubscriptions } from '@/lib/partner-queries'
+import { SUBSCRIPTION_MONTHS, TRADES, extraBranches, isPeriod, isRunning, launchLeft, launchOpen, packFits, partnerSlug, periodMonths, tradeHasBranches } from '@/lib/partners'
 
 /**
  * بطاقة «الباك والاشتراك» في صفحة الشريك عند الإدارة.
@@ -26,14 +26,18 @@ export default async function PartnerPackCard({
   locale: Locale
   t: Dict
 }) {
-  const [packs, subscriptions, invoices, offer, settings, followups] = await Promise.all([
+  const [packs, subscriptions, invoices, offer, settings, followups, branchCounts] = await Promise.all([
     getPacks(false),
     getSubscriptions(supplier.id),
     getInvoices({ supplierId: supplier.id }),
     getLaunchOffer(),
     getPackSettings(),
     getFollowups(supplier.id),
+    getBranchCounts([supplier.id]),
   ])
+  // الفروع الزايدة على الباك (04/12/2026): تتزاد في الفاتورة اللي تخرج من هنا
+  const extra = tradeHasBranches(supplier.trade) ? extraBranches(branchCounts.get(supplier.id) ?? 0, settings.branches_included, settings.branch_monthly_price) : 0
+  const branchMonthly = extra > 0 && settings.branch_monthly_price ? Math.round(extra * settings.branch_monthly_price * 1000) / 1000 : 0
   const p = t.partners
   const today = todayIso()
   const running = subscriptions.find((s) => isRunning(s, today)) ?? null
@@ -127,6 +131,12 @@ export default async function PartnerPackCard({
                     ))}
                   </select>
                 </Field>
+                {branchMonthly > 0 && (
+                  <p id="sub-branches" className="text-xs font-semibold text-ink-soft sm:col-span-3">
+                    {p.branchesLine}: <span className="num">{formatQuantity(extra)}</span> · <span className="num">{formatMoney(branchMonthly, locale)}</span> {p.perMonth}
+                    <AmountWords amount={branchMonthly} locale={locale} />
+                  </p>
+                )}
                 {firstTime && launchOpen(offer) && (
                   <p className="text-xs font-semibold text-gold sm:col-span-3">
                     {p.launchTitle}: {p.launchRate} <span className="num">{ltr(`${formatQuantity(offer.rate)} %`)}</span> {p.launchMonths} <span className="num">{formatQuantity(offer.months)}</span> · {p.launchLeft}:{' '}

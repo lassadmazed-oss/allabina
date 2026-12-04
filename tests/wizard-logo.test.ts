@@ -33,7 +33,8 @@ describe('«افتح شركتك»: الشعار وصورة الغلاف', () => 
   })
 
   it('صورة غالطة ترجّع للخطوة الأولى', () => {
-    expect(WIZARD).toContain("const STEP1_ERRORS = new Set(['company_required', 'name_required', 'email_invalid', 'file_type', 'file_too_big'])")
+    // الفروع (04/12/2026) في الخطوة الأولى زادة
+    expect(WIZARD).toContain("const STEP1_ERRORS = new Set(['company_required', 'name_required', 'email_invalid', 'file_type', 'file_too_big', 'branch_label'])")
     expect(ACTION).toContain("'email_invalid' | 'file_type' | 'file_too_big' |")
   })
 
