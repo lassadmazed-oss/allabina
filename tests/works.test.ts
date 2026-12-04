@@ -130,7 +130,7 @@ describe('التهيئة: بلا أشغال كبرى، مباشرة إلى ال�
 describe('«كلّ بوطون يهزّك لانترفاس أخرى»', () => {
   it('النوع في «ابدأ مشروعك» (مسار واحد، 21/11/2026)، ثمّ المعطيات والتقدير هنا — والنموذج لا يُعرض مع النتيجة', () => {
     // شاشة الأنواع واحدة: المحاكي بلا نوع يرجع إلى «ابدأ مشروعك»
-    expect(SIM).toContain('if (asked0 === null) redirect(start)')
+    expect(SIM).toContain('if (asked0 === null) permanentRedirect(start)')
     expect(SIM).not.toContain("{view === 'kinds' && (")
     // و«كيفاش نخلّص؟» شاشة ثالثة للدار (?pay=1، 24/11/2026 — tests/paiement.test.ts)
     expect(SIM).toContain("const view: 'form' | 'result' | 'pay' = done && !editing ? (paying ? 'pay' : 'result') : 'form'")

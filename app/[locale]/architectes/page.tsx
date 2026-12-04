@@ -11,7 +11,7 @@ import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = getDict(toLocale((await params).locale))
-  return { title: t.archi.title, description: t.archi.lede }
+  return { title: t.archi.title }
 }
 
 const chip = 'rounded-full border px-3.5 py-1.5 text-sm font-semibold transition'

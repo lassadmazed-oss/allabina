@@ -9,7 +9,7 @@ import { publicDirectory, publicGovernorates } from '@/lib/public-cache'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = getDict(toLocale((await params).locale))
-  return { title: t.bank.title, description: t.bank.lede }
+  return { title: t.bank.title }
 }
 
 /**

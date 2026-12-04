@@ -5481,11 +5481,11 @@ export const fr: Dict = {
   },
   // البحث (25/11/2026): وصف كلّ صفحة عمومية لجوجل وبينغ ومحرّكات الذكاء الاصطناعي — lib/seo.ts
   seo: {
-    default: 'AL LABINA : entreprise de construction à Sfax, en Tunisie. Estimez le coût de votre maison, choisissez modèles, architectes et matériaux, et confiez-nous votre chantier de A à Z.',
+    default: 'AL LABINA : entreprise de construction à Sfax (Tunisie). Estimez le coût de votre maison, choisissez modèle, architecte et matériaux : on suit le chantier.',
     organization: 'AL LABINA est une entreprise de bâtiment à Sfax (Tunisie) : maisons, villas, immeubles, clôtures et aménagement de locaux, avec simulateur de coût, modèles, architectes, matériaux et financement bancaire.',
     pages: {
-      '/': 'Construisez votre maison en Tunisie en connaissant son coût : simulateur de construction, modèles de villas, architectes, matériaux et suivi de chantier par AL LABINA (Sfax).',
-      '/simulateur': 'Simulateur du coût de construction en Tunisie : maison, clôture ou aménagement de local au m², avec l’échéancier — acompte puis paiement suivant l’avancement.',
+      '/': 'Construisez votre maison en Tunisie en connaissant son coût : simulateur, modèles, architectes, matériaux et suivi de chantier par AL LABINA (Sfax).',
+      '/simulateur': 'Simulateur du coût de construction en Tunisie : maison, clôture ou local au m², avec l’échéancier — acompte puis paiement selon l’avancement.',
       '/commencer': 'Lancez votre projet de construction avec AL LABINA : dites-nous ce que vous voulez bâtir et votre budget, nous préparons la suite étape par étape.',
       '/modeles': 'Modèles de maisons, villas et immeubles en images : choisissez celui qui vous plaît et demandez un devis à AL LABINA.',
       '/architectes': 'Architectes et architectes d’intérieur en Tunisie : découvrez leurs réalisations et choisissez qui dessine votre maison, via AL LABINA.',
@@ -5498,11 +5498,20 @@ export const fr: Dict = {
       '/presentation': 'Qui sommes-nous : AL LABINA, entreprise de bâtiment à Sfax, réunit l’entreprise, les architectes et les fournisseurs sur une seule plateforme.',
       '/contact': 'Contacter AL LABINA : téléphone 98 124 111, e-mail contact@allabina.site, siège à Sfax.',
       '/professionnels': 'Artisan du bâtiment (maçon, électricien, plombier…) ? Travaillez avec AL LABINA sur des chantiers de votre région.',
-      '/pro': 'Votre entreprise a sa vitrine sur AL LABINA : une page à votre nom, vos articles et réalisations, et des clients qui vous contactent via AL LABINA. Ouvrez votre entreprise en deux étapes.',
+      '/pro': 'Votre entreprise a sa vitrine sur AL LABINA : une page à votre nom, vos articles et réalisations, et des clients via AL LABINA. Ouverture en deux étapes.',
       '/packs': 'Packs partenaires : soyez visible auprès des clients dans le catalogue et l’annuaire AL LABINA, au mois ou à l’année.',
       '/publicite': 'Publicité sur AL LABINA : espaces publicitaires pour les entreprises sur la vitrine de la plateforme.',
       '/confidentialite': 'Politique de confidentialité d’AL LABINA : les données collectées, pourquoi, et comment elles sont protégées.',
       '/application': 'Installez l’application AL LABINA sur votre téléphone, Android ou iPhone, en quelques secondes et sans store.',
+    },
+    // Descriptions des pages de détail (audit du 04/12/2026) — lib/seo.ts : « tête. texte. appel. » en ≤ 155 caractères
+    detail: {
+      model: '{type} de {area} m²',
+      bedrooms: ', {n} chambres',
+      article: '{category} chez {company}',
+      articleNoCategory: 'chez {company}',
+      partner: '{trade} à {place}',
+      cta: 'Devis via AL LABINA.',
     },
   },
 

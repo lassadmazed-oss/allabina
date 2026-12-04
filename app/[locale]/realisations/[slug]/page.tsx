@@ -6,6 +6,7 @@ import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
 import { getSession } from '@/lib/auth'
 import { formatDate, formatNumber } from '@/lib/format'
 import { CODE_PATTERN } from '@/lib/form'
+import { clipDescription } from '@/lib/seo'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { SpeakerLine } from '@/components/site'
 import { getPhases } from '@/lib/site-queries'
@@ -28,7 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const story = CODE_PATTERN.test(slug) ? await publicStory(slug) : null
   if (!story) return { title: t.stories.title }
   const title = locale === 'fr' ? story.title_fr : story.title_ar
-  const description = (locale === 'fr' ? story.summary_fr : story.summary_ar)?.slice(0, 200) ?? t.stories.lede
+  const description = clipDescription((locale === 'fr' ? story.summary_fr : story.summary_ar) || t.seo.pages['/realisations'])
   const base = await origin()
   return {
     title,

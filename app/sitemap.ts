@@ -29,7 +29,7 @@ async function safe<T>(load: () => Promise<T[]>): Promise<T[]> {
   }
 }
 
-const PRIORITY: Record<string, number> = { '': 1, '/simulateur': 0.9, '/commencer': 0.9, '/modeles': 0.8, '/realisations': 0.8, '/architectes': 0.7, '/choix': 0.7, '/partenaires': 0.7 }
+const PRIORITY: Record<string, number> = { '': 1, '/commencer': 0.9, '/modeles': 0.8, '/realisations': 0.8, '/architectes': 0.7, '/choix': 0.7, '/partenaires': 0.7 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [stories, models, methods, partners, articles] = await Promise.all([

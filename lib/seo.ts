@@ -14,10 +14,13 @@ export const SITE_URL = 'https://www.allabina.site'
 export const OG_IMAGE = '/og.jpg'
 export const SEO_LOCALES = ['ar', 'fr'] as const
 
-/** الصفحات العمومية الثابتة — نفسها في sitemap.xml وفي الأوصاف (i18n: seo.pages). «العروض السكنية» مخبّية بكلمتو. */
+/**
+ * الصفحات العمومية الثابتة — نفسها في sitemap.xml وفي الأوصاف (i18n: seo.pages). «العروض السكنية» مخبّية بكلمتو.
+ * «/simulateur» موش هنا (أوديت 04/12/2026): وحدو يحوّل لـ«/commencer»، وGoogle كان يعدّو «Page avec redirection».
+ * وصفو يقعد في seo.pages لخطوات المحاكي (?kind=…).
+ */
 export const PUBLIC_PATHS = [
   '',
-  '/simulateur',
   '/commencer',
   '/modeles',
   '/architectes',
@@ -79,7 +82,8 @@ export function seoFor(locale: Locale, pathname: string | null, t: Dict): Metada
       type: 'website',
       siteName: t.brand,
       url,
-      description,
+      // بلا description هنا (04/12/2026): Next يورّث og:description من وصف الصفحة، فصفحة التفاصيل اللي تكتب وصفها
+      // تبان بيه في المشاركة زادة — قبل كانت og:description تقعد الوصف العامّ
       locale: locale === 'fr' ? 'fr_TN' : 'ar_TN',
       alternateLocale: [locale === 'fr' ? 'ar_TN' : 'fr_TN'],
       images: [{ url: OG_IMAGE, width: 1200, height: 630, alt: t.brand }],
@@ -136,3 +140,75 @@ export function organizationJsonLd(locale: Locale, t: Dict): Record<string, unkn
     ],
   }
 }
+
+/**
+ * أوصاف صفحات التفاصيل (أوديت 04/12/2026): 135 صفحة في كلّ لغة (نموذج، قطعة، شريك، طريقة بناء) كانت تاخذ نفس
+ * الوصف العامّ، وGoogle يحسبهم نسخ («Détectée, actuellement non indexée»: 207). توّا كلّ صفحة توصف روحها من
+ * معطياتها، في سطر واحد ما يفوتش DESCRIPTION_MAX حرف (Google يقصّ اللي فوق ~155–160).
+ * بلا أسعار: المبلغ المكتوب في الموقع يجي ديما بحروفو تحتو، والوصف ما فيهوش بلاصة.
+ */
+export const DESCRIPTION_MAX = 155
+
+// علامات الاتّجاه المخفيّة (formatQuantity يحطّ ⁦120⁩ للصفحة) ما عندهاش معنى في وصف البحث
+const flat = (s: string | null | undefined): string =>
+  (s ?? '')
+    .replace(/[‎‏⁦-⁩]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+const lengthOf = (s: string): number => [...s].length
+const sentence = (s: string): string => (/[.!?؟…]$/u.test(s) ? s : `${s}.`)
+const fill = (template: string, vars: Record<string, string | number>): string =>
+  template.replace(/\{(\w+)\}/g, (all, key: string) => (key in vars ? String(vars[key]) : all))
+
+/** يقصّ على كلمة كاملة ويزيد «…»؛ النصّ القصير يرجع كيف ما هو (بلا فراغات زايدة) */
+export function clipDescription(text: string | null | undefined, max = DESCRIPTION_MAX): string {
+  const s = flat(text)
+  if (lengthOf(s) <= max) return s
+  const cut = [...s].slice(0, max - 1).join('')
+  const space = cut.lastIndexOf(' ')
+  const word = space >= Math.floor(max * 0.6) ? cut.slice(0, space) : cut
+  return `${word.replace(/[\s,.;:،؛·—–-]+$/u, '')}…`
+}
+
+/**
+ * «الرأس. النصّ. الدعوة.» — الرأس والدعوة يقعدو ديما، والنصّ ياخذ اللي يقعد من البلاصة (ولّا يتنحّى كان ما
+ * قعدتلوش 20 حرف). رأس وحدو أطول من الحدّ يتقصّ.
+ */
+export function composeDescription(head: string, body: string | null | undefined, tail = '', max = DESCRIPTION_MAX): string {
+  const h = sentence(flat(head))
+  const t = flat(tail)
+  const fixed = lengthOf(h) + (t ? 1 + lengthOf(t) : 0)
+  if (fixed > max) return clipDescription(h, max)
+  const b = flat(body)
+  const room = max - fixed - 1
+  const middle = !b || room < 20 ? '' : lengthOf(b) <= room ? sentence(b) : clipDescription(b, room)
+  return [h, middle, t].filter(Boolean).join(' ')
+}
+
+type DetailText = Dict['seo']['detail']
+
+export function modelDescription(
+  text: DetailText,
+  m: { title: string; type: string; area: string; bedrooms: number | null; summary: string | null },
+): string {
+  const head = `${m.title} — ${fill(text.model, { type: m.type, area: m.area })}${m.bedrooms ? fill(text.bedrooms, { n: m.bedrooms }) : ''}`
+  return composeDescription(head, m.summary, text.cta)
+}
+
+export function articleDescription(
+  text: DetailText,
+  a: { name: string; category: string | null; company: string; description: string | null },
+): string {
+  const head = `${a.name} — ${a.category ? fill(text.article, { category: a.category, company: a.company }) : fill(text.articleNoCategory, { company: a.company })}`
+  return composeDescription(head, a.description, text.cta)
+}
+
+export function partnerDescription(
+  text: DetailText,
+  p: { company: string; trade: string; place: string | null; tagline: string | null },
+): string {
+  const head = `${p.company} — ${p.place ? fill(text.partner, { trade: p.trade, place: p.place }) : p.trade}`
+  return composeDescription(head, p.tagline, text.cta)
+}
+
+export const methodDescription = (name: string, principle: string | null): string => composeDescription(name, principle)

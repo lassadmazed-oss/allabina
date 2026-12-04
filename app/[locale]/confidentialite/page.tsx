@@ -10,7 +10,7 @@ const PRIVACY_UPDATED = '2026-11-20'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = getDict(toLocale((await params).locale))
-  return { title: t.legal.privacyTitle, description: t.legal.privacyLede }
+  return { title: t.legal.privacyTitle }
 }
 
 /**

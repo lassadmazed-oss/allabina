@@ -11,7 +11,7 @@ import { publicMethods } from '@/lib/public-cache'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = getDict(toLocale((await params).locale))
-  return { title: t.build.title, description: t.build.lede }
+  return { title: t.build.title }
 }
 
 /** الدار التي يُضرب بها المثل في جدول المقارنة: منزل فردي بطابق أرضي */

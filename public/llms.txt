@@ -16,8 +16,7 @@ Languages: Arabic (default, `/ar`) and French (`/fr`). Country: Tunisia. Head of
 ## Key pages
 
 - [Home](https://www.allabina.site/ar): what AL LABINA offers. French: https://www.allabina.site/fr
-- [Construction cost simulator](https://www.allabina.site/ar/simulateur): estimate a house, a fence or a shop fit-out in Tunisia.
-- [Start a project](https://www.allabina.site/ar/commencer): describe the project and budget, then send the request.
+- [Start a project](https://www.allabina.site/ar/commencer): a house, a fence or a shop fit-out in Tunisia — see the cost estimate, then send the request.
 - [House models](https://www.allabina.site/ar/modeles): houses, villas and buildings with images.
 - [Architects](https://www.allabina.site/ar/architectes) and [partners directory](https://www.allabina.site/ar/partenaires).
 - [Materials catalogue](https://www.allabina.site/ar/choix): tiles, paint, joinery, sanitary ware and more.

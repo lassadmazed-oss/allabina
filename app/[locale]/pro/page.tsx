@@ -12,7 +12,7 @@ import { getLaunchOffer } from '@/lib/partner-queries'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = getDict(toLocale((await params).locale))
-  return { title: t.proSpace.title, description: t.proSpace.lede }
+  return { title: t.proSpace.title }
 }
 
 /**

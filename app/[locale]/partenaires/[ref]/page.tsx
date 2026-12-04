@@ -19,14 +19,27 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { taglineOf } from '@/lib/partner-profile'
 import { LOAN_YEARS, leadKindOf, partnerSlug, refFromSlug } from '@/lib/partners'
 import { readBasket } from '@/lib/visitor-basket'
+import { partnerDescription } from '@/lib/seo'
 import Turnstile from '@/components/Turnstile'
 import { fileImage } from '@/lib/file-image'
 import { publicCatalogue, publicChoiceCategories, publicGovernorates, publicModelsOf, publicPartner, publicPartnerMeta } from '@/lib/public-cache'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; ref: string }> }) {
-  const { locale, ref } = await params
+  const { locale: rawLocale, ref } = await params
+  const locale = toLocale(rawLocale)
+  const t = getDict(locale)
   const partner = refFromSlug(ref) ? await publicPartner(refFromSlug(ref) as string) : null
-  return { title: partner?.company_name ?? getDict(toLocale(locale)).partners.title }
+  if (!partner) return { title: t.partners.title }
+  // وصفها هي (أوديت 04/12/2026): الاسم، المهنة، الولاية، وسطرها — والاتّصال ديما عن طريق اللَّبنة
+  const governorates = await publicGovernorates()
+  const governorate = governorates.find((g) => g.code === partner.governorate_code)
+  const description = partnerDescription(t.seo.detail, {
+    company: partner.company_name,
+    trade: t.partners.trades[partner.trade],
+    place: governorate ? nameOf(locale, governorate) : null,
+    tagline: taglineOf(partner),
+  })
+  return { title: partner.company_name, description }
 }
 
 /**

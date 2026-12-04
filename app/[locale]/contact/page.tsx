@@ -9,7 +9,7 @@ import { getDict, toLocale } from '@/lib/i18n'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = getDict(toLocale((await params).locale))
-  return { title: t.legal.contactTitle, description: t.legal.contactLede }
+  return { title: t.legal.contactTitle }
 }
 
 /**

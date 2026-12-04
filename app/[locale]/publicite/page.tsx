@@ -13,7 +13,7 @@ import Turnstile from '@/components/Turnstile'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = getDict(toLocale((await params).locale))
-  return { title: t.ads.title, description: t.ads.lede }
+  return { title: t.ads.title }
 }
 
 /**

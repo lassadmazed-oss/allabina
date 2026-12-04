@@ -69,7 +69,7 @@ describe('robots، sitemap، والذكاء الاصطناعي', () => {
   it('llms.txt: الشركة، الخدمات، والروابط — بلا إسم المسيّر', () => {
     const llms = read('public/llms.txt')
     expect(llms.startsWith('# AL LABINA')).toBe(true)
-    for (const piece of ['RNE 2005254J', '+216 98 124 111', 'contact@allabina.site', 'https://www.allabina.site/ar/simulateur']) expect(llms, piece).toContain(piece)
+    for (const piece of ['RNE 2005254J', '+216 98 124 111', 'contact@allabina.site', 'https://www.allabina.site/ar/commencer']) expect(llms, piece).toContain(piece)
   })
 
   it('IndexNow: المفتاح ملفّ عمومي باسمو، والسكريبت يقرا الخريطة', () => {

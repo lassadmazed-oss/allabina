@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { redirect } from 'next/navigation'
+import { permanentRedirect } from 'next/navigation'
 import AmountWords from '@/components/AmountWords'
 import Icon, { type IconName } from '@/components/Icon'
 import OtherTax from '@/components/OtherTax'
@@ -96,7 +96,8 @@ export default async function SimulatorPage({
   const asked0: WorkKind | null = isWorkKind(one(sp.kind)) ? (one(sp.kind) as WorkKind) : legacy ? 'construction' : null
   // شاشة الأنواع واحدة: «ابدأ مشروعك». المحاكي خطوته الثانية والثالثة، لا باب وحده
   const start = `/${locale}/commencer`
-  if (asked0 === null) redirect(start)
+  // دائم (308، أوديت 04/12/2026): Google ما يعاودش يعدّو صفحة
+  if (asked0 === null) permanentRedirect(start)
   const kind: WorkKind = asked0
   const editing = one(sp.edit) === '1'
 

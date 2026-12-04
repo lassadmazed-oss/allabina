@@ -8,7 +8,7 @@ import { publicStories } from '@/lib/public-cache'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const t = getDict(toLocale((await params).locale))
-  return { title: t.stories.title, description: t.stories.lede }
+  return { title: t.stories.title }
 }
 
 /**

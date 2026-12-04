@@ -8,6 +8,7 @@ import { getSession } from '@/lib/auth'
 import { formatMoney, formatPercentDrop, formatQuantity } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { MODEL_SLUG } from '@/lib/models'
+import { modelDescription } from '@/lib/seo'
 import { partnerSlug } from '@/lib/partners'
 import { getSimulatorConfig, readyStages, runSimulation } from '@/lib/simulator-data'
 import { fileImage } from '@/lib/file-image'
@@ -16,8 +17,19 @@ import { publicMethods, publicModel, publicVisibleByIds } from '@/lib/public-cac
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale: rawLocale, slug } = await params
   const locale = toLocale(rawLocale)
+  const t = getDict(locale)
   const model = MODEL_SLUG.test(slug) ? await publicModel(slug) : null
-  return { title: model ? (locale === 'fr' ? model.title_fr : model.title_ar) : getDict(locale).models.title }
+  if (!model) return { title: t.models.title }
+  const title = locale === 'fr' ? model.title_fr : model.title_ar
+  // وصفو هو (أوديت 4 ديسمبر): قبل كان ياخذ الوصف العامّ كيف بقيّة صفحات التفاصيل
+  const description = modelDescription(t.seo.detail, {
+    title,
+    type: (t.requests.types as Record<string, string>)[model.housing_type] ?? model.housing_type,
+    area: formatQuantity(model.area_m2),
+    bedrooms: model.bedrooms,
+    summary: locale === 'fr' ? model.summary_fr : model.summary_ar,
+  })
+  return { title, description }
 }
 
 /**

@@ -14,13 +14,26 @@ import { articleSlug, refFromArticleSlug } from '@/lib/choices'
 import { formatMoney, formatNumber } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { partnerSlug } from '@/lib/partners'
+import { articleDescription } from '@/lib/seo'
 import { fileImage } from '@/lib/file-image'
 import { publicAllChoiceCategories, publicArticle, publicCatalogue, publicGovernorates, publicPartnerMeta } from '@/lib/public-cache'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; ref: string }> }) {
-  const { locale, ref } = await params
+  const { locale: rawLocale, ref } = await params
+  const locale = toLocale(rawLocale)
+  const t = getDict(locale)
   const article = refFromArticleSlug(ref) ? await publicArticle(refFromArticleSlug(ref) as string) : null
-  return { title: article?.name ?? getDict(toLocale(locale)).choices.title }
+  if (!article) return { title: t.choices.title }
+  // وصفها هي (أوديت 04/12/2026): الاسم، الصنف، الشركة، وأوّل وصفها — بلا ثمن
+  const categories = await publicAllChoiceCategories()
+  const category = categories.find((x) => x.code === article.category_code)
+  const description = articleDescription(t.seo.detail, {
+    name: article.name,
+    category: category ? nameOf(locale, category) : null,
+    company: article.company_name,
+    description: article.description,
+  })
+  return { title: article.name, description }
 }
 
 /**
