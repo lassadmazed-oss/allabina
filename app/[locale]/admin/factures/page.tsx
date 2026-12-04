@@ -7,6 +7,7 @@ import { getDict, toLocale } from '@/lib/i18n'
 import { invoiceTotals } from '@/lib/invoices'
 import { getInvoiceMonths, getInvoices, getPackSettings, isMonth } from '@/lib/partner-queries'
 import { INVOICE_STATUSES } from '@/lib/partners'
+import { withholdingOf } from '@/lib/retenue'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).subs.invTitle }
@@ -134,14 +135,20 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
                     <th className="ui-th">{s.partner}</th>
                     <th className="ui-th">{p.pack}</th>
                     <th className="ui-th">{p.totalHT}</th>
-                    <th className="ui-th">{p.vat}</th>
+                    <th className="ui-th">{s.sumVAT}</th>
                     <th className="ui-th">{p.totalTTC}</th>
+                    <th className="ui-th">{p.withholding}</th>
+                    <th className="ui-th">{p.netToPay}</th>
                     <th className="ui-th">{t.common.status}</th>
-                    <th className="ui-th" />
                   </tr>
                 </thead>
                 <tbody>
-                  {invoices.map((i) => (
+                  {invoices.map((i) => {
+                    // الخصم من المورد والصافي في كلّ سطر (04/12/2026، «زيد الخصم والصافي في شاشة الفواتير زادة»): بنفس حساب الفاتورة والمجاميع
+                    const rs = i.status === 'cancelled' ? null : withholdingOf(i.amount_ttc, settings.withholding_rate, settings.withholding_threshold)
+                    // الملغاة بلا صافي؛ تحت السقف الصافي = بالأداء
+                    const net = i.status === 'cancelled' ? null : rs ? rs.net : i.amount_ttc
+                    return (
                     <tr key={i.id} className={i.status === 'cancelled' ? 'text-muted' : ''}>
                       <td className="ui-td">
                         <Link href={`${base}/${i.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
@@ -159,13 +166,12 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
                         {locale === 'ar' ? i.pack_name_ar : i.pack_name_fr}
                         <span className="num block text-xs text-muted">
                           {formatQuantity(i.months)} {p.monthsUnit}
-                          {i.partner_subscriptions && (
-                            <>
-                              {' · '}
-                              {formatDate(i.partner_subscriptions.starts_on)} {locale === 'ar' ? '←' : '→'} {formatDate(i.partner_subscriptions.ends_on)}
-                            </>
-                          )}
                         </span>
+                        {i.partner_subscriptions && (
+                          <span className="num block text-xs whitespace-nowrap text-muted">
+                            {formatDate(i.partner_subscriptions.starts_on)} {locale === 'ar' ? '←' : '→'} {formatDate(i.partner_subscriptions.ends_on)}
+                          </span>
+                        )}
                       </td>
                       <td className={`${tdCls} num whitespace-nowrap`}>{formatMoney(i.amount_ht, locale)}
                       <AmountWords amount={i.amount_ht} locale={locale} /></td>
@@ -173,6 +179,26 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
                       <AmountWords amount={i.amount_vat} locale={locale} /></td>
                       <td className={`${tdCls} num font-semibold whitespace-nowrap`}>{formatMoney(i.amount_ttc, locale)}
                       <AmountWords amount={i.amount_ttc} locale={locale} /></td>
+                      <td className={`${tdCls} num whitespace-nowrap text-muted`}>
+                        {rs ? (
+                          <>
+                            {ltr(`− ${formatMoney(rs.amount, locale)}`)}
+                            <AmountWords amount={rs.amount} locale={locale} />
+                          </>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td className={`${tdCls} num font-semibold whitespace-nowrap`}>
+                        {net === null ? (
+                          '—'
+                        ) : (
+                          <>
+                            {formatMoney(net, locale)}
+                            <AmountWords amount={net} locale={locale} />
+                          </>
+                        )}
+                      </td>
                       <td className="ui-td">
                         <Pill tone={tone[i.status]}>{p.statuses[i.status]}</Pill>
                         {i.status === 'paid' && i.paid_on && (
@@ -181,14 +207,13 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
                             {i.payment_method ? ` · ${methods[i.payment_method] ?? i.payment_method}` : ''}
                           </span>
                         )}
-                      </td>
-                      <td className="ui-td">
-                        <Link href={`${base}/${i.id}`} className={`${i.status === 'issued' ? btnPrimary : btnGhost} ${btnSmall} whitespace-nowrap`}>
+                        <Link href={`${base}/${i.id}`} className={`${i.status === 'issued' ? btnPrimary : btnGhost} ${btnSmall} mt-2 flex w-fit whitespace-nowrap`}>
                           {i.status === 'issued' ? p.markPaid : s.open}
                         </Link>
                       </td>
                     </tr>
-                  ))}
+                    )
+                  })}
                 </tbody>
               </table>
             </div>

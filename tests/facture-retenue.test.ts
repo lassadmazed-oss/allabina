@@ -237,3 +237,38 @@ describe('الخصم من المورد في إيميل «اشتراكك بدأ»
     expect(src).toContain('...(rs ? { withholdingRate: rs.rate, withholding: rs.amount, net: rs.net } : {}),')
   })
 })
+
+describe('الخصم من المورد في جدول شاشة الفواتير (04/12/2026، «زيد الخصم والصافي في شاشة الفواتير زادة»)', () => {
+  const page = read('app/[locale]/admin/factures/page.tsx')
+
+  it('عمودين بعد «المجموع بالأداء»: الخصم ثمّ الصافي، بنفس حساب الفاتورة والإعدادات', () => {
+    expect(page).toContain("import { withholdingOf } from '@/lib/retenue'")
+    expect(page).toContain("const rs = i.status === 'cancelled' ? null : withholdingOf(i.amount_ttc, settings.withholding_rate, settings.withholding_threshold)")
+    const ttc = page.indexOf('<th className="ui-th">{p.totalTTC}</th>')
+    const rs = page.indexOf('<th className="ui-th">{p.withholding}</th>')
+    expect(rs).toBeGreaterThan(ttc)
+    expect(page.indexOf('<th className="ui-th">{p.netToPay}</th>')).toBeGreaterThan(rs)
+    expect(page.indexOf('<th className="ui-th">{p.netToPay}</th>')).toBeLessThan(page.indexOf('<th className="ui-th">{t.common.status}</th>'))
+  })
+
+  it('الجدول يقعد في الشاشة: زرّ «سجّل الخلاص» تحت الحالة في نفس الخانة، بلا عمود فارغ', () => {
+    expect(page).not.toContain('<th className="ui-th" />')
+    const pill = page.indexOf('<Pill tone={tone[i.status]}>')
+    const btn = page.indexOf("{i.status === 'issued' ? p.markPaid : s.open}")
+    expect(btn).toBeGreaterThan(pill)
+    expect(page.slice(pill, btn)).not.toContain('<td')
+  })
+
+  it('كلّ مبلغ بحروفه؛ الملغاة «—» و«—»، وتحت السقف الصافي = بالأداء', () => {
+    expect(page).toContain('<AmountWords amount={rs.amount} locale={locale} />')
+    expect(page).toContain('<AmountWords amount={net} locale={locale} />')
+    expect(page).toContain("const net = i.status === 'cancelled' ? null : rs ? rs.net : i.amount_ttc")
+  })
+
+  it('السطر والمجموع يتّفقو: مجموع خصم السطور = بلاطة الخصم', () => {
+    const inv = (amount_ttc: number, status: 'issued' | 'paid' | 'cancelled' = 'issued') => ({ amount_ttc, status })
+    const rows = [inv(2486.505, 'paid'), inv(737.205), inv(2273.376), inv(1500, 'cancelled')]
+    const sum = rows.reduce((a, i) => a + (i.status === 'cancelled' ? 0 : withholdingOf(i.amount_ttc, 1, 1000)?.amount ?? 0), 0)
+    expect(Math.round(sum * 1000) / 1000).toBe(47.599)
+  })
+})
