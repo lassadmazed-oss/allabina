@@ -19,9 +19,12 @@ describe('العدد بلا باك من الإدارة', () => {
     expect(SQL).toContain('add column if not exists free_photos smallint not null default 3 check (free_photos between 0 and 100)')
     const files = readdirSync('supabase/migrations').filter((f) => f.endsWith('.sql')).sort()
     expect(files).toContain('20270225090000_majjani_parametre.sql')
-    // اللي جاو من بعد (المنشورات: الشركاء وتقدّم الأشغال، 30/11/2026) ما يمسّوش العدد
+    // اللي جاو من بعد (المنشورات: الشركاء وتقدّم الأشغال، 30/11/2026) ما يمسّوش العدد.
+    // pack_settings تنجم تزيد خانات أخرى (الخصم من المورد، 04/12/2026) أمّا العدد لا.
     for (const f of files.slice(files.indexOf('20270225090000_majjani_parametre.sql') + 1)) {
-      expect(readFileSync(`supabase/migrations/${f}`, 'utf8'), f).not.toMatch(/free_articles|free_photos|pack_settings/)
+      const sql = readFileSync(`supabase/migrations/${f}`, 'utf8')
+      expect(sql, f).not.toMatch(/free_articles|free_photos/)
+      if (/pack_settings/.test(sql)) expect(sql.replace(/--[^\n]*\n/g, ''), f).toMatch(/^\s*alter table pack_settings\n(\s*add column if not exists \w+ [^\n]+\n)+\s*$/)
     }
   })
 
