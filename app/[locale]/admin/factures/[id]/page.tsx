@@ -1,3 +1,4 @@
+import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import PackInvoiceDoc from '@/components/PackInvoice'
@@ -6,9 +7,11 @@ import { Field, Flash, btnDanger, btnGhost, btnGold, btnPrimary } from '@/compon
 import { cancelPackInvoiceAction, markPackInvoicePaidAction } from '@/lib/actions/partners'
 import { requireStaff } from '@/lib/auth'
 import { PAYMENT_METHODS } from '@/lib/budget'
+import { formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { isUuid, todayIso } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getInvoice, getPackSettings } from '@/lib/partner-queries'
+import { withholdingOf } from '@/lib/retenue'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).partners.invoice }
@@ -36,6 +39,10 @@ export default async function PackInvoicePage({
   if (!invoice) notFound()
   const canManage = session.permissions.has('suppliers.invoices')
   const p = t.partners
+  // «زيد الخصم والصافي في صفحة الفاتورة عند الإدارة زادة» (04/12/2026): الورقة فيها من قبل؛ هنا في خانة «سجّل الخلاص»، بنفس الحساب
+  const rs = invoice.status === 'cancelled' ? null : withholdingOf(invoice.amount_ttc, settings.withholding_rate, settings.withholding_threshold)
+  // تحت السقف الصافي = بالأداء
+  const net = rs ? rs.net : invoice.amount_ttc
 
   return (
     <>
@@ -61,6 +68,27 @@ export default async function PackInvoicePage({
             <input type="hidden" name="invoice_id" value={invoice.id} />
             <h2 className="display text-base font-bold text-brand">{p.markPaid}</h2>
             <p className="text-xs text-muted">{p.offPlatform}</p>
+            <dl id="pay-expected" className="grid gap-2 rounded-lg border border-line bg-canvas p-3 text-sm">
+              {rs && (
+                <div id="pay-withholding" className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <dt className="text-ink-soft">
+                    {p.withholding} <span className="num">{ltr(`(${formatQuantity(rs.rate)} %)`)}</span>
+                  </dt>
+                  <dd className="num font-semibold text-muted">{ltr(`− ${formatMoney(rs.amount, locale)}`)}</dd>
+                  <dd className="basis-full">
+                    <AmountWords amount={rs.amount} locale={locale} />
+                  </dd>
+                </div>
+              )}
+              <div id="pay-net" className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <dt className="font-semibold text-ink">{p.netToPay}</dt>
+                <dd className="num text-base font-extrabold text-ink">{formatMoney(net, locale)}</dd>
+                <dd className="basis-full">
+                  <AmountWords amount={net} locale={locale} />
+                </dd>
+                {rs && <dd className="basis-full pt-1 text-xs leading-5 text-muted">{p.withholdingAdminNote}</dd>}
+              </div>
+            </dl>
             <Field label={t.common.date}>
               <input id="pay-date" name="paid_on" type="date" dir="ltr" required defaultValue={todayIso()} max={todayIso()} className="ui-input" />
             </Field>

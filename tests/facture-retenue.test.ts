@@ -272,3 +272,32 @@ describe('الخصم من المورد في جدول شاشة الفواتير (
     expect(Math.round(sum * 1000) / 1000).toBe(47.599)
   })
 })
+
+describe('الخصم من المورد في صفحة الفاتورة عند الإدارة (04/12/2026، «زيد الخصم والصافي في صفحة الفاتورة عند الإدارة زادة»)', () => {
+  const page = read('app/[locale]/admin/factures/[id]/page.tsx')
+
+  it('الورقة نفسها فيها الخصم والصافي (PackInvoiceDoc بالإعدادات)', () => {
+    expect(page).toContain('<PackInvoiceDoc invoice={invoice} settings={settings}')
+  })
+
+  it('خانة «سجّل الخلاص»: الخصم ثمّ الصافي بحروفهم، بنفس الحساب؛ تحت السقف الصافي = بالأداء', () => {
+    expect(page).toContain("const rs = invoice.status === 'cancelled' ? null : withholdingOf(invoice.amount_ttc, settings.withholding_rate, settings.withholding_threshold)")
+    expect(page).toContain('const net = rs ? rs.net : invoice.amount_ttc')
+    const form = page.indexOf('<form action={markPackInvoicePaidAction}')
+    const box = page.indexOf('<dl id="pay-expected"')
+    expect(box).toBeGreaterThan(form)
+    expect(box).toBeLessThan(page.indexOf('<form action={cancelPackInvoiceAction}'))
+    expect(page.indexOf('id="pay-net"')).toBeGreaterThan(page.indexOf('id="pay-withholding"'))
+    expect(page).toContain('<AmountWords amount={rs.amount} locale={locale} />')
+    expect(page).toContain('<AmountWords amount={net} locale={locale} />')
+    // الجملة تحت الصافي، وتبان كان فمّا خصم برك
+    expect(page).toContain('{rs && <dd className="basis-full pt-1 text-xs leading-5 text-muted">{p.withholdingAdminNote}</dd>}')
+    expect(page.indexOf('{p.withholdingAdminNote}')).toBeGreaterThan(page.indexOf('<AmountWords amount={net} locale={locale} />'))
+  })
+
+  it('الجملة للإدارة باللغتين', () => {
+    expect(ar.partners.withholdingAdminNote).toContain('منصّة «تاج»')
+    expect(ar.partners.withholdingAdminNote).toContain('«الصافي للخلاص»')
+    expect(fr.partners.withholdingAdminNote).toContain('TEJ')
+  })
+})
