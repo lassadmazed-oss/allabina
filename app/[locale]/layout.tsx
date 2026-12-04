@@ -24,11 +24,16 @@ const noto = Noto_Sans_Arabic({
   variable: '--font-noto',
   display: 'swap',
 })
+/**
+ * Inter ما يتحمّلش مسبّقاً (السرعة 11، 04/12/2026): كان يتحمّل في كلّ صفحة (48 كيلو) والصفحات العربية ما تستعملوش
+ * (الحروف اللاتينية والأرقام فيها من Noto). الصفحات الفرنسية تطلبو وحدها كي تلقاه في الـCSS (`html[lang='fr']`).
+ */
 const inter = Inter({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700', '800'],
   variable: '--font-inter',
   display: 'swap',
+  preload: false,
 })
 
 export async function generateMetadata({

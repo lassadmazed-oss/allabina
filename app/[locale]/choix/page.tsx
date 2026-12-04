@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
-import CatalogueFilters, { type FilterItem } from '@/components/CatalogueFilters'
+import CatalogueFilters, { FilterSummary, type FilterItem } from '@/components/CatalogueFilters'
+import FilterColumn from '@/components/FilterColumn'
 import Icon, { ICON_NAMES, type IconName } from '@/components/Icon'
 import JourneySteps from '@/components/JourneySteps'
 import PartnerLogo from '@/components/PartnerLogo'
@@ -219,7 +220,6 @@ export default async function ChoicesPage({
     )
   }
   const grid = 'mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3'
-  const filters = (idPrefix: string) => <CatalogueFilters path={path} state={state} itemParam="categorie" items={items} total={base.length} zones={zones} idPrefix={idPrefix} w={filterWords} />
   const brandWhere = brand ? zoneName(meta.get(brand.supplier_id)?.governorate_code) : ''
 
   return (
@@ -321,17 +321,10 @@ export default async function ChoicesPage({
 
         <div className="mt-5 grid gap-5 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start">
           {/* ── العمود: بحث، ولاية، الأصناف بأعدادها. في الهاتف تحت زرّ ── */}
-          <aside id="catalogue-filters" className="hidden rounded-2xl border border-line bg-surface p-3.5 lg:sticky lg:top-20 lg:block">
-            {filters('f')}
-          </aside>
-          <details id="catalogue-filters-mobile" className="rounded-2xl border border-line bg-surface lg:hidden">
-            <summary className="flex cursor-pointer items-center gap-2 px-4 py-3 text-sm font-bold text-brand">
-              <Icon name="grid" className="size-5" />
-              {k.filters}
-              {active.length > 0 && <span className="num ms-auto rounded-full bg-brand px-2 text-xs font-bold text-white">{formatNumber(active.length)}</span>}
-            </summary>
-            <div className="border-t border-line p-3.5">{filters('m')}</div>
-          </details>
+          {/* مرّة وحدة: في الحاسوب على الجنب، في الهاتف تحت الزرّ (components/FilterColumn.tsx، السرعة 11) */}
+          <FilterColumn id="catalogue-filters" summary={<FilterSummary label={k.filters} active={active.length} />}>
+            <CatalogueFilters path={path} state={state} itemParam="categorie" items={items} total={base.length} zones={zones} idPrefix="f" w={filterWords} />
+          </FilterColumn>
 
           <div className="min-w-0">
             {/* ── فوق القائمة: كم لقينا، الترشيح اللي يتنحّى، والترتيب ── */}
