@@ -37,7 +37,7 @@ describe('نماذج المساكن تدور، والأحدث في الأوّل'
     expect(HOME).toContain('<ModelsRoll models={firstModels(models, modelSettings.home_count)} works={works} logos={logos} locale={locale} t={t} id="home-models-roll" />')
     expect(HOME).not.toContain('picks')
     expect(GALLERY).toContain('{!band && all.length > 3 && modelSettings.latest_count > 0 && (')
-    expect(GALLERY).toContain('<ModelsRoll models={firstModels(all, modelSettings.latest_count)} logos={logos} locale={locale} t={t} id="models-roll" />')
+    expect(GALLERY).toContain('<ModelsRoll models={firstModels(all, modelSettings.latest_count)} logos={logos} locale={locale} t={t} id="models-roll" priority />')
     expect(ar.models.latest).toBe('آخر النماذج')
     expect(fr.models.latest).toBe('Les derniers modèles')
   })
