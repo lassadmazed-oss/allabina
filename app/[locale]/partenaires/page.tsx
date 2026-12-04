@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: getDict(toLocale((await params).locale)).partners.title }
 }
 
-const chip = 'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold transition'
+const chip = 'tap inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold transition'
 
 /**
  * دليل الشركاء — المرحلة 1 من وجهة صاحب المشروع (18/11/2026).
@@ -151,7 +151,7 @@ export default async function PartnersPage({
                             {x.featured && <Pill tone="gold">{p.featured}</Pill>}
                           </p>
                           <h2 className="display mt-1 text-base leading-6 font-bold break-words text-brand">
-                            <Link href={href} className="underline-offset-4 hover:underline">
+                            <Link href={href} className="tap inline-block underline-offset-4 hover:underline">
                               {x.company_name}
                             </Link>
                           </h2>
@@ -178,7 +178,7 @@ export default async function PartnersPage({
                             </>
                           )}
                         </span>
-                        <Link href={href} className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-brand underline-offset-4 hover:underline">
+                        <Link href={href} className="tap inline-flex shrink-0 items-center gap-1 text-sm font-bold text-brand underline-offset-4 hover:underline">
                           {t.fiche.more}
                           <Icon name="chevron" className="size-4 rtl:-scale-x-100" />
                         </Link>

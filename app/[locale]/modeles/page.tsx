@@ -39,7 +39,7 @@ export default async function ModelsPage({
   const interiors = models.flatMap((model) => model.images.filter((i) => i.kind === 'interior').map((image) => ({ image, model })))
   const base = `/${locale}/modeles`
   const chip = (on: boolean) =>
-    `rounded-full border px-4 py-1.5 text-sm font-semibold transition ${on ? 'border-brand bg-brand text-white' : 'border-line-strong bg-surface text-ink-soft hover:border-brand hover:text-brand'}`
+    `tap rounded-full border px-4 py-1.5 text-sm font-semibold transition ${on ? 'border-brand bg-brand text-white' : 'border-line-strong bg-surface text-ink-soft hover:border-brand hover:text-brand'}`
 
   return (
     <div className="min-h-dvh bg-canvas">

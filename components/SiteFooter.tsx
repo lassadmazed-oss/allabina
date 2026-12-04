@@ -34,17 +34,17 @@ export default function SiteFooter({ locale, t }: { locale: Locale; t: Dict }) {
           </p>
           <p className="text-xs leading-6 text-white/60">{COMPANY.address[locale]}</p>
           <p className="mt-4 flex flex-wrap gap-x-6 gap-y-1">
-            <a href={companyPhoneHref()} dir="ltr" className="num inline-block text-sm font-semibold text-gold-light underline-offset-4 hover:underline">
+            <a href={companyPhoneHref()} dir="ltr" className="num inline-flex min-h-11 items-center text-sm font-semibold text-gold-light underline-offset-4 hover:underline">
               {companyPhoneLabel()}
             </a>
-            <a href={`mailto:${COMPANY.email}`} dir="ltr" className="inline-block text-sm font-semibold text-gold-light underline-offset-4 hover:underline">
+            <a href={`mailto:${COMPANY.email}`} dir="ltr" className="inline-flex min-h-11 items-center text-sm font-semibold text-gold-light underline-offset-4 hover:underline">
               {COMPANY.email}
             </a>
           </p>
         </div>
         <nav aria-label={l.companyTitle} className="flex flex-wrap gap-x-5 gap-y-1 sm:max-w-xs sm:flex-col sm:items-start">
           {links.map((x) => (
-            <Link key={x.href} href={x.href} className="inline-flex min-h-9 items-center text-sm font-medium text-white/75 transition hover:text-white">
+            <Link key={x.href} href={x.href} className="inline-flex min-h-11 items-center text-sm font-medium text-white/75 transition hover:text-white">
               {x.label}
             </Link>
           ))}

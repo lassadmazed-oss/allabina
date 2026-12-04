@@ -91,7 +91,7 @@ export default async function ModelPage({
     <div className="min-h-dvh bg-canvas">
       <PublicHeader locale={locale} t={t} session={session} path={`/modeles/${model.slug}`} />
       <main className="mx-auto max-w-6xl px-4 py-6 sm:py-10">
-        <Link href={`/${locale}/modeles`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
+        <Link href={`/${locale}/modeles`} className="tap inline-block text-sm font-semibold text-brand underline-offset-4 hover:underline">
           {t.models.all}
         </Link>
         <h1 className="display mt-2 text-3xl font-extrabold text-brand sm:text-4xl">{title}</h1>
@@ -162,7 +162,7 @@ export default async function ModelPage({
                   <p className="display min-w-0 text-lg font-bold text-brand">{t.archi.exampleName}</p>
                 </div>
                 <p className="mt-3 text-xs leading-6 text-ink-soft">{t.archi.exampleNote}</p>
-                <Link href={`/${locale}/packs?metier=architecte`} className="mt-2 inline-block text-sm font-semibold text-brand underline underline-offset-4">
+                <Link href={`/${locale}/packs?metier=architecte`} className="tap mt-2 inline-block text-sm font-semibold text-brand underline underline-offset-4">
                   {t.archi.exampleCta}
                 </Link>
               </section>
@@ -189,7 +189,7 @@ export default async function ModelPage({
                         key={x.code}
                         href={`/${locale}/modeles/${model.slug}?methode=${x.code}`}
                         scroll={false}
-                        className={`rounded-full border px-3 py-1 text-xs font-semibold ${x.code === usedMethod?.code ? 'border-brand bg-brand text-white' : 'border-line-strong bg-surface text-ink hover:border-brand'}`}
+                        className={`tap rounded-full border px-3 py-1 text-xs font-semibold ${x.code === usedMethod?.code ? 'border-brand bg-brand text-white' : 'border-line-strong bg-surface text-ink hover:border-brand'}`}
                       >
                         {nameOf(locale, x)}
                         {x.discount_rate > 0 && <span className="num ms-1">{formatPercentDrop(x.discount_rate)}</span>}

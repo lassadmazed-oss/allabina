@@ -189,6 +189,25 @@ h1, h2, h3, .display {
   .social-save {
     @apply min-h-8 rounded-lg border border-line-strong px-3 font-semibold text-ink transition enabled:hover:border-brand enabled:hover:text-brand disabled:cursor-not-allowed disabled:opacity-40;
   }
+  /* التليفون والوصول (04/12/2026، الأوديت المشكل 8): هدف اللمس 44 px على الأقلّ والشكل ما يكبرش —
+     مساحة شفّافة حول الرقعة الصغيرة (الفلاتر، «سلّتي»، «شوف»، اسم البطاقة). الصبع يصيبها حتّى كي يطيح بجنبها.
+     ما تتحطّش على رابط داخل `overflow-hidden` (المساحة تتقصّ) ولا على عنصر عندو `::after` آخر. */
+  .tap {
+    position: relative;
+  }
+  .tap::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 2.75rem);
+    height: max(100%, 2.75rem);
+    translate: -50% -50%;
+  }
+  /* «انتقل إلى المحتوى»: أوّل حاجة يوصلها الكلافيي وقارئ الشاشة، مخبّية حتّى يوصلولها */
+  .skip-link {
+    @apply fixed start-3 top-3 z-[70] -translate-y-[200%] rounded-lg bg-brand-deep px-4 py-3 text-sm font-bold text-white shadow-lg focus:translate-y-0;
+  }
 }
 
 /* شبكة بلا أعمدة مكتوبة = عمود واحد لا يتمدّد مع محتواه. بدونها العمود يأخذ عرض أطول سطر لا ينكسر

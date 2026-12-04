@@ -99,6 +99,10 @@ export default function Shell({
 
   return (
     <div className="space-shell min-h-dvh bg-canvas lg:flex" data-scale={display ? String(display.scale) : undefined} style={display ? (shellVars(display) as React.CSSProperties) : undefined}>
+      {/* الوصول (04/12/2026): «انتقل إلى المحتوى» يفوت الرأس والقائمة الجانبية */}
+      <a href="#contenu" className="skip-link">
+        {t.common.skip}
+      </a>
       {/* الهاتف واللوحة: رأس تطبيق */}
       <header className="app-bar sticky top-0 z-30 bg-brand text-white lg:hidden">
         <div className="flex h-14 items-center justify-between gap-2 ps-4 pe-2">
@@ -167,7 +171,7 @@ export default function Shell({
         </div>
       </aside>
 
-      <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
+      <main id="contenu" className="min-w-0 flex-1 scroll-mt-14 px-4 py-5 sm:px-6 lg:px-8 lg:py-8">
         {/* @container: الأسطر ذات الأعمدة الثابتة تتبدّل حسب عرض الصفحة لا الشاشة (القائمة تتكبّر وتتصغّر) */}
         <div className="@container mx-auto max-w-(--page-max,72rem)">
           {/* الحاسوب: الفلاش فوق عنوان الصفحة (على الهاتف هو في الرأس). الإخفاء على الغلاف: `inline-flex` يغلب `hidden` */}

@@ -43,7 +43,7 @@ export default function CatalogueFilters({
   const current = state[itemParam] ?? ''
   // النموذج يحمل باقي الترشيح مخبّي: البحث والولاية يتبدّلو، والصنف والترتيب يقعدو
   const kept = Object.entries(state).filter(([k, v]) => v && k !== 'q' && k !== 'zone' && k !== 'p')
-  const row = (on: boolean) => `flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition ${on ? 'bg-brand font-bold text-white' : 'text-ink hover:bg-surface-2'}`
+  const row = (on: boolean) => `flex min-h-11 items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition ${on ? 'bg-brand font-bold text-white' : 'text-ink hover:bg-surface-2'}`
   const badge = (on: boolean) => `num ms-auto shrink-0 rounded-full px-2 text-xs font-semibold ${on ? 'bg-white/20 text-white' : 'bg-surface-2 text-ink-soft'}`
 
   return (

@@ -12,6 +12,7 @@ export const ar = {
     edit: 'تعديل',
     cancel: 'إلغاء',
     back: 'رجوع',
+    skip: 'انتقل إلى المحتوى',
     search: 'بحث',
     filter: 'رشّح',
     all: 'الكلّ',

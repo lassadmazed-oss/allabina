@@ -82,7 +82,7 @@ export default function LoginForm({
       <button type="submit" disabled={pending} className={`${btnPrimary} min-h-12 w-full text-base`}>
         {labels.submit}
       </button>
-      <button type="button" id="login-switch" onClick={() => setByEmail((v) => !v)} className="justify-self-center text-sm font-semibold text-brand underline-offset-4 hover:underline">
+      <button type="button" id="login-switch" onClick={() => setByEmail((v) => !v)} className="min-h-11 cursor-pointer justify-self-center text-sm font-semibold text-brand underline-offset-4 hover:underline">
         {byEmail ? labels.usePhone : labels.useEmail}
       </button>
     </form>

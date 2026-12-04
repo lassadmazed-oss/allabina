@@ -102,7 +102,7 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
           <h3 className="display mt-6 text-base font-bold text-brand">{l.hostingTitle}</h3>
           <p className="mt-1 text-sm leading-7 text-ink-soft">{l.hosting}</p>
           <p className="mt-4 text-sm">
-            <Link href={`/${locale}/confidentialite`} className="font-semibold text-brand underline underline-offset-4">
+            <Link href={`/${locale}/confidentialite`} className="tap inline-block font-semibold text-brand underline underline-offset-4">
               {l.privacyTitle}
             </Link>
           </p>

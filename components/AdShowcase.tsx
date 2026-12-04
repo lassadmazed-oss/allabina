@@ -48,7 +48,7 @@ export default async function AdShowcase({ locale, t, id = 'ad-showcase', classN
         <h2 className="section-title display text-lg font-bold text-brand sm:text-2xl">{a.showcaseTitle}</h2>
         <p className="mt-1 hidden text-sm text-muted sm:block">{a.showcaseLede}</p>
       </div>
-      <Link href={`/${locale}/publicite`} className="ad-cta inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border border-gold-light px-3.5 text-sm font-semibold text-gold transition hover:bg-gold-soft">
+      <Link href={`/${locale}/publicite`} className="ad-cta tap inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border border-gold-light px-3.5 text-sm font-semibold text-gold transition hover:bg-gold-soft">
         <Icon name="megaphone" className="size-4" />
         {a.advertise}
       </Link>

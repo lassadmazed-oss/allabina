@@ -83,7 +83,7 @@ export default async function LoginPage({
         }}
       />
       <p className="mt-4 text-center text-sm">
-        <Link href={`/${locale}/citoyen/mot-de-passe`} className="font-semibold text-ink-soft underline-offset-4 hover:underline">
+        <Link href={`/${locale}/citoyen/mot-de-passe`} className="tap inline-block font-semibold text-ink-soft underline-offset-4 hover:underline">
           {t.auth.forgot}
         </Link>
       </p>

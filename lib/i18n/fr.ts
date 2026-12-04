@@ -10,6 +10,7 @@ export const fr: Dict = {
     edit: 'Modifier',
     cancel: 'Annuler',
     back: 'Retour',
+    skip: 'Aller au contenu',
     search: 'Rechercher',
     filter: 'Filtrer',
     all: 'Tout',

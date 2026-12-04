@@ -98,20 +98,24 @@ export default async function PublicHeader({
 
   return (
     <>
+      {/* الوصول (04/12/2026، الأوديت المشكل 9): أوّل زرّ في الصفحة يقفز على القائمة للمحتوى — يبان كان بالكلافيي */}
+      <a href="#contenu" className="skip-link">
+        {t.common.skip}
+      </a>
       <header className="app-bar sticky top-0 z-30 border-b border-line bg-surface lg:static">
         {/* الهاتف واللوحة: رأس تطبيق */}
         <div className="flex h-14 items-center justify-between gap-2 ps-4 pe-2 lg:hidden">
           {/* «ديما ثمّ فلاش يرجّعني» (24/11/2026): أوّل ما في الرأس، في كلّ صفحة ما عدا الأولى */}
           <div className="flex min-w-0 items-center">
             <BackArrow label={t.common.back} signedIn={session !== null} className={`-ms-2.5 shrink-0 ${barButton}`} />
-            <Link href={to('')} className="flex min-w-0 items-center gap-2">
+            <Link href={to('')} className="flex min-h-11 min-w-0 items-center gap-2">
               <BrandMark className="h-8 w-auto" />
               <span className="display truncate text-xl font-extrabold text-brand">{t.brand}</span>
             </Link>
           </div>
           <div className="flex items-center gap-0.5">
             {basket !== null && (
-              <Link href={to(basketHref)} aria-label={t.nav.basket} className="me-1 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-gold bg-gold-soft px-3 text-sm font-bold text-brand-deep">
+              <Link href={to(basketHref)} aria-label={t.nav.basket} className="tap me-1 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-gold bg-gold-soft px-3 text-sm font-bold text-brand-deep">
                 <Icon name="basket" className="size-5" />
                 <span className="num">{formatNumber(basket)}</span>
               </Link>
@@ -277,6 +281,9 @@ export default async function PublicHeader({
       </Sheet>
 
       <TabBar tabs={tabs} label={a.tabs} />
+      {/* هدف «انتقل إلى المحتوى»: بعد الرأس والشريط السفلي والورقة (هوما زادة في الـ DOM قبل المحتوى)،
+          والرأس اللاصق ما يغطّيش أوّل سطر */}
+      <span id="contenu" className="block scroll-mt-16" />
     </>
   )
 }

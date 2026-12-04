@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: t.archi.title }
 }
 
-const chip = 'rounded-full border px-3.5 py-1.5 text-sm font-semibold transition'
+const chip = 'tap rounded-full border px-3.5 py-1.5 text-sm font-semibold transition'
 
 /**
  * «اختر معماريك» — طلب صاحب المشروع (19/11/2026): «نحبّو نركّزو على المهنة هذه ونفالوريزيوها
@@ -145,7 +145,7 @@ export default async function ArchitectsPage({
                         <PartnerLogo id={x.logo_media_id} name={x.company_name} />
                         <div className="min-w-0">
                           <h2 className="display text-lg font-bold text-brand">
-                            <Link href={`/${locale}/partenaires/${partnerSlug(x.ref)}`} className="underline-offset-4 hover:underline">
+                            <Link href={`/${locale}/partenaires/${partnerSlug(x.ref)}`} className="tap inline-block underline-offset-4 hover:underline">
                               {x.company_name}
                             </Link>
                           </h2>

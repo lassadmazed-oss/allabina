@@ -90,7 +90,7 @@ export default async function ArticlePage({
 
       <main className="mx-auto max-w-5xl px-4 py-8 sm:py-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link href={`/${locale}/choix?categorie=${article.category_code}`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
+          <Link href={`/${locale}/choix?categorie=${article.category_code}`} className="tap inline-block text-sm font-semibold text-brand underline-offset-4 hover:underline">
             {locale === 'ar' ? '→' : '←'} {nameOf(locale, category)}
           </Link>
           {/* ── اللي قبلها واللي بعدها ── */}

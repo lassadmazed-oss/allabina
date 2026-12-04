@@ -33,7 +33,7 @@ function SectionHead({ title, lede, href, all, seeAll, dark = false }: { title: 
         <h2 className={`display text-lg font-bold sm:text-2xl ${dark ? 'text-white' : 'text-brand'}`}>{title}</h2>
         {lede && <p className={`mt-1 hidden max-w-2xl text-sm sm:block ${dark ? 'text-white/75' : 'text-muted'}`}>{lede}</p>}
       </div>
-      <Link href={href} className={`inline-flex min-h-9 shrink-0 items-center gap-0.5 text-sm font-semibold sm:hidden ${dark ? 'text-gold-light' : 'text-brand'}`}>
+      <Link href={href} className={`tap inline-flex min-h-9 shrink-0 items-center gap-0.5 text-sm font-semibold sm:hidden ${dark ? 'text-gold-light' : 'text-brand'}`}>
         {seeAll}
         <Icon name="chevron" className="size-4 rtl:-scale-x-100" />
       </Link>

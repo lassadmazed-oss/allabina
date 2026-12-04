@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: getDict(toLocale((await params).locale)).choices.title }
 }
 
-const chip = 'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold transition'
+const chip = 'tap inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold transition'
 const iconOf = (code: string): IconName => {
   const name = CATEGORY_ICONS[code] ?? 'tag'
   return (ICON_NAMES as readonly string[]).includes(name) ? (name as IconName) : 'tag'
@@ -159,7 +159,7 @@ export default async function ChoicesPage({
             {nameOf(locale, categories.find((x) => x.code === a.category_code))}
           </p>
           <h3 className="mt-1 text-base leading-6 font-bold break-words text-ink">
-            <Link href={href} className="underline-offset-4 hover:underline">
+            <Link href={href} className="tap inline-block underline-offset-4 hover:underline">
               {a.name}
             </Link>
           </h3>

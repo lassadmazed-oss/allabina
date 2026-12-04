@@ -1,0 +1,120 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { ar } from '@/lib/i18n/ar'
+import { fr } from '@/lib/i18n/fr'
+
+/**
+ * نشرة التليفون والوصول (04/12/2026) — بعد «اعمل لي اوديت allabina.site» ثمّ «ابدا بنشرة التليفون والوصول».
+ * الأوديت قاس الأزرار والروابط على 390 px: «شوف» في بطاقة الشريك 20 px، تليفون وإيميل الأسفل 20 px،
+ * روابط الأسفل وأسطر الفلاتر 36 px، الفلاتر المدوّرة 26–34 px. الهدف: 44 px على الأقلّ.
+ * - رابط نصّ يكبر بالحقّ (`min-h-11`) كي ما يدفعش الصفحة.
+ * - رقعة صغيرة (فلتر، «سلّتي»، «شوف»، اسم البطاقة) تاخذ `tap`: مساحة شفّافة 44 px حولها، والشكل يقعد هو هو.
+ * - «انتقل إلى المحتوى» أوّل رابط في كلّ صفحة فيها رأس.
+ */
+
+const read = (file: string) => readFileSync(file, 'utf8')
+const CSS = read('app/globals.css')
+const HEADER = read('components/PublicHeader.tsx')
+const SHELL = read('components/Shell.tsx')
+const FOOTER = read('components/SiteFooter.tsx')
+const FILTERS = read('components/CatalogueFilters.tsx')
+
+describe('مساحة اللمس `tap`', () => {
+  it('تكبّر المساحة لـ 44 px (2.75rem) في الطول والعرض، بلا ما تبدّل الشكل', () => {
+    const rule = CSS.slice(CSS.indexOf('.tap::after {'), CSS.indexOf('}', CSS.indexOf('.tap::after {')))
+    expect(rule).toContain("content: ''")
+    expect(rule).toContain('position: absolute')
+    expect(rule).toContain('width: max(100%, 2.75rem)')
+    expect(rule).toContain('height: max(100%, 2.75rem)')
+    expect(rule).toContain('translate: -50% -50%')
+    expect(CSS).toMatch(/\.tap \{\s*position: relative;\s*\}/)
+  })
+
+  it.each([
+    ['app/[locale]/architectes/page.tsx', "const chip = 'tap "],
+    ['app/[locale]/modeles/page.tsx', '`tap rounded-full border px-4 py-1.5'],
+    ['app/[locale]/choix/page.tsx', "const chip = 'tap "],
+    ['app/[locale]/partenaires/page.tsx', "const chip = 'tap "],
+    ['app/[locale]/modeles/[slug]/page.tsx', '`tap rounded-full border px-3 py-1 text-xs'],
+  ])('فلاتر %s تاخذ `tap`', (file, needle) => {
+    expect(read(file)).toContain(needle)
+  })
+
+  it('«شوف» واسم الشريك في بطاقة الدليل، واسم القطعة في بطاقة الاختيارات', () => {
+    const partners = read('app/[locale]/partenaires/page.tsx')
+    expect(partners).toContain('className="tap inline-flex shrink-0 items-center gap-1 text-sm font-bold text-brand')
+    expect(partners).toContain('className="tap inline-block underline-offset-4 hover:underline">\n                              {x.company_name}')
+    expect(read('app/[locale]/choix/page.tsx')).toContain('<Link href={href} className="tap inline-block underline-offset-4 hover:underline">\n              {a.name}')
+  })
+
+  it('«سلّتي» في الرأس، «الكلّ» في الأولى، «أعلن هنا»، رقم الشريك وروابط الرجوع فوق العنوان', () => {
+    expect(HEADER).toContain('className="tap me-1 inline-flex min-h-9')
+    expect(read('app/[locale]/page.tsx')).toContain('className={`tap inline-flex min-h-9 shrink-0')
+    expect(read('components/AdShowcase.tsx')).toContain('className="ad-cta tap ')
+    expect(read('app/[locale]/partenaires/[ref]/page.tsx')).toContain('<a href={telOf(phone)} className="tap num ')
+    expect(read('app/[locale]/modeles/[slug]/page.tsx')).toContain('href={`/${locale}/modeles`} className="tap inline-block')
+    expect(read('app/[locale]/choix/[ref]/page.tsx')).toContain('className="tap inline-block text-sm font-semibold text-brand')
+  })
+
+  it('الباقي بعد القيس المحلّي: اسم المعماري، الرجوع في صفحة الشريك، «أنت معماري؟»، الخصوصية في «اتّصل بنا»، «نسيت كلمة السرّ؟»', () => {
+    expect(read('app/[locale]/architectes/page.tsx')).toContain('className="tap inline-block underline-offset-4 hover:underline">\n                              {x.company_name}')
+    expect(read('app/[locale]/partenaires/[ref]/page.tsx')).toContain('<Link href={back} className="tap inline-block')
+    expect(read('app/[locale]/modeles/[slug]/page.tsx')).toContain('className="tap mt-2 inline-block text-sm font-semibold text-brand underline underline-offset-4">\n                  {t.archi.exampleCta}')
+    expect(read('app/[locale]/contact/page.tsx')).toContain('href={`/${locale}/confidentialite`} className="tap inline-block')
+    expect(read('app/[locale]/connexion/page.tsx')).toContain('href={`/${locale}/citoyen/mot-de-passe`} className="tap inline-block')
+    // زرّ «ادخل بالإيميل / بالتليفون» تحت «ادخل»: طول بالحقّ، باش المساحة ما تركبش على الزرّ الكبير
+    expect(read('components/LoginForm.tsx')).toContain('id="login-switch" onClick={() => setByEmail((v) => !v)} className="min-h-11 ')
+  })
+})
+
+describe('روابط تكبر بالحقّ (44 px)', () => {
+  it('الأسفل: التليفون والإيميل وروابط الشركة، وما بقاش فيه `min-h-9`', () => {
+    expect(FOOTER).toContain('className="num inline-flex min-h-11 items-center text-sm font-semibold text-gold-light')
+    expect(FOOTER).toContain('className="inline-flex min-h-11 items-center text-sm font-semibold text-gold-light')
+    expect(FOOTER).toContain('className="inline-flex min-h-11 items-center text-sm font-medium text-white/75')
+    expect(FOOTER).not.toContain('min-h-9')
+    expect(FOOTER).not.toContain('inline-block')
+  })
+
+  it('أسطر الفلاتر (الأصناف والمهن) واحد تحت الآخر: الطول بالحقّ، موش مساحة شفّافة تركب على الجار', () => {
+    expect(FILTERS).toContain('`flex min-h-11 items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm')
+    expect(FILTERS).not.toContain(' tap ')
+  })
+
+  it('اسم اللَّبنة في الرأس، وأسطر «تفاصيل» في صفحة الشريك', () => {
+    expect(HEADER).toContain('className="flex min-h-11 min-w-0 items-center gap-2"')
+    const partner = read('app/[locale]/partenaires/[ref]/page.tsx')
+    expect(partner.split('<summary className="flex min-h-11 cursor-pointer').length - 1).toBe(2)
+  })
+})
+
+describe('«انتقل إلى المحتوى»', () => {
+  it('النصّ بالعربي والفرنسي', () => {
+    expect(ar.common.skip).toBe('انتقل إلى المحتوى')
+    expect(fr.common.skip).toBe('Aller au contenu')
+  })
+
+  it('الرأس العمومي: أوّل رابط، والهدف بعد الشريط السفلي والورقة (والا Tab يطيح في «الرئيسية» موش في المحتوى)', () => {
+    const body = HEADER.slice(HEADER.indexOf('  return (\n    <>'))
+    expect(body.indexOf('<a href="#contenu" className="skip-link">')).toBeGreaterThan(0)
+    expect(body.indexOf('<a href="#contenu"')).toBeLessThan(body.indexOf('<header'))
+    const target = body.indexOf('<span id="contenu" className="block scroll-mt-16" />')
+    expect(target).toBeGreaterThan(body.indexOf('<TabBar '))
+    expect(target).toBeGreaterThan(body.indexOf('</Sheet>'))
+    expect(body.slice(target)).toMatch(/^<span id="contenu" className="block scroll-mt-16" \/>\s*<\/>/)
+  })
+
+  it('الفضاءات: أوّل رابط في الغلاف، والهدف هو المحتوى', () => {
+    const shell = SHELL.slice(SHELL.indexOf('<div className="space-shell'))
+    expect(shell.indexOf('<a href="#contenu" className="skip-link">')).toBeGreaterThan(0)
+    expect(shell.indexOf('<a href="#contenu"')).toBeLessThan(shell.indexOf('<header'))
+    expect(SHELL).toContain('<main id="contenu" ')
+  })
+
+  it('مخبّي حتّى يوصلو الكلافيي، وفوق الرأس اللاصق', () => {
+    const rule = CSS.slice(CSS.indexOf('.skip-link {'), CSS.indexOf('}', CSS.indexOf('.skip-link {')))
+    expect(rule).toContain('-translate-y-[200%]')
+    expect(rule).toContain('focus:translate-y-0')
+    expect(rule).toContain('z-[70]')
+  })
+})

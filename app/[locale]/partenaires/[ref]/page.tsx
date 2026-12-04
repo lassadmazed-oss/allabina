@@ -119,7 +119,7 @@ export default async function PartnerPage({
     </div>
   )
   const phoneLink = (phone: string) => (
-    <a href={telOf(phone)} className="num inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-2.5 py-1 font-bold text-brand hover:border-brand">
+    <a href={telOf(phone)} className="tap num inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-2.5 py-1 font-bold text-brand hover:border-brand">
       {ltr(displayPhone(phone))}
     </a>
   )
@@ -135,7 +135,7 @@ export default async function PartnerPage({
       <PublicHeader locale={locale} t={t} session={session} path={`/partenaires/${partnerSlug(partner.ref)}`} />
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
-        <Link href={back} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
+        <Link href={back} className="tap inline-block text-sm font-semibold text-brand underline-offset-4 hover:underline">
           {locale === 'ar' ? '→' : '←'} {backLabel}
         </Link>
 
@@ -482,7 +482,7 @@ export default async function PartnerPage({
 
                 <div className="mt-4 grid gap-2.5">
                   <details open className="group rounded-xl border border-line">
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5">
                       <span className="inline-flex min-w-0 items-center gap-2 text-sm font-bold text-ink">
                         <Icon name="building" className="size-4.5 text-gold" />
                         <span className="truncate">
@@ -508,7 +508,7 @@ export default async function PartnerPage({
                     const where = zoneOf(b.governorate_code)
                     return (
                       <details key={b.id} className="group rounded-xl border border-line">
-                        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5">
+                        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5">
                           <span className="inline-flex min-w-0 items-center gap-2 text-sm font-bold text-ink">
                             <Icon name="store" className="size-4.5 text-gold" />
                             <span className="truncate">
