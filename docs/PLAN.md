@@ -2824,6 +2824,30 @@
   - محلّياً: 2 486,505 ← 24,865 و2 461,640؛ 737,205 ← بلا سطر؛ السقف 2500 ← السطر تنحّى؛ الفرنسية «Retenue à la source» و«Net à payer».
   - الحيّ: `v1` = 135، النسبة 1 والسقف 1000؛ FAC-2026-00005 (2 273,376) ← 22,734 و2 250,642؛ `/ar` HIT وإصلاح React #418 موجود.
 
+## بقايا الأوديت: روابط الروبوات و security.txt (04/12/2026 — **منشور على allabina.site** بقوله «سجل وانشر»: الالتزام `4e61c65`، بلا ترحيل (`v1` يقعد 135)، النشر `al-labina-4i62y5s5r` (`dpl_3JVgD7JywhQGzo5AC64GHmEZrka3`)، والرجوع عند الحاجة `al-labina-qp4gu1kuh`)
+
+**كلامه:** «باهي، كمّل» بعد المرحلة 1 من سرعة الصفحات، ثمّ «سجل وانشر».
+
+- **روابط الروبوات:**
+  - الروابط بامتداد اللي ما تبداش بلغة (`/wp-login.php`، `/.env`، `/xmlrpc.php`، `/wp-admin/x.php`…) كانت تطيح في `[locale]` بلغة غالطة، وترجّع قشرة Next الفارغة (قريب 266 كيلو).
+  - توّا `next.config.mjs` (`rewrites().afterFiles`) يبعثها لـ`app/api/introuvable/route.ts`: صفحة ثابتة قريب 700 بايت، 404، noindex، بالعربي والفرنسي، فيها رابط للرئيسية.
+  - Vercel يبعثها من الكاش، بلا ما تخدم دالّة.
+  - الملفّات الحقيقية (public، sitemap، robots، الأيقونات، مفتاح IndexNow) تتبعث قبل afterFiles وما تبدّلتش.
+- **`/.well-known/security.txt`:**
+  - Contact = إيميل الشركة المنشور، و Expires 01/12/2027.
+  - `tests/bots-404.test.ts` يطيح كي يقرب يفوت، باش يتبدّل.
+- **ما يتعملش من الكود:**
+  - HSTS مع includeSubDomains: Vercel هو اللي يبعث الرأس، حتّى في تحويل allabina.site لـwww.
+  - DMARC reject: في الـDNS، ويلزم كلمته.
+- **التحقّق:**
+  - 2203 اختباراً (`tests/bots-404.test.ts` جديد، tranche2 يستثني المسار) و tsc.
+  - بناء محلّي وصورة للصفحة.
+  - الحيّ:
+    - `/wp-login.php` و `/.env` و `/xmlrpc.php` ← 404 بـ732 بايت (PRERENDER/HIT).
+    - security.txt ← 200.
+    - sitemap (312) و robots و favicon و `/ar` ← 200.
+    - إصلاح #418 موجود.
+
 ## التشغيل
 
 ```bash
