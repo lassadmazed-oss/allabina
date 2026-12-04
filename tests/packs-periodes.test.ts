@@ -179,7 +179,7 @@ describe('الفواتير وحدها، وللمحاسب', () => {
 
   it('المجاميع بالملّيم، والملغاة ما تتحسبش', () => {
     const totals = invoiceTotals([invoice({}), invoice({ status: 'paid', amount_ht: 59, amount_vat: 11.21, amount_ttc: 70.21 }), invoice({ status: 'cancelled' })])
-    expect(totals).toEqual({ count: 2, ht: 1249, vat: 237.31, ttc: 1486.31, paid: 70.21, due: 1416.1 })
+    expect(totals).toEqual({ count: 2, ht: 1249, vat: 237.31, ttc: 1486.31, withholding: 0, net: 1486.31, paid: 70.21, due: 1416.1 })
   })
 
   it('الملفّ: يتحلّ في Excel بالعربي، بأرقام تتجمّع، وبلا معادلة مدسوسة', () => {

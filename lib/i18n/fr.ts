@@ -5383,6 +5383,8 @@ export const fr: Dict = {
     sumHT: 'Total HT',
     sumVAT: 'TVA',
     sumTTC: 'Total TTC',
+    sumWithholding: 'Retenue à la source',
+    sumNet: 'Net à payer',
     sumPaid: 'Payé',
     sumDue: 'Reste à payer',
     cancelledNote: 'Les factures annulées restent dans le tableau et ne comptent pas dans les totaux.',

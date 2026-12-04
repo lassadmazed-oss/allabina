@@ -193,7 +193,7 @@ describe('وفي الإدارة، فضاء الشريك، الباكات وال�
     'app/[locale]/admin/achats/[id]/page.tsx': 1, // «كلفة النقل: …» داخل جملة
     'app/[locale]/admin/projets/[id]/budget/page.tsx': 1, // تلميح البطاقة «المجموع: …»
     'app/[locale]/admin/abonnements/page.tsx': 2, // تسمية الباك في قائمة اختيار: ثمن الشهر وثمن العام
-    'app/[locale]/admin/factures/page.tsx': 4, // خمس بلاطات يرسمها سطر واحد
+    'app/[locale]/admin/factures/page.tsx': 6, // سبع بلاطات مبالغ يرسمها سطر واحد
     'components/PartnerPackCard.tsx': 2, // تسمية الباك في قائمة اختيار
     'components/PackPrice.tsx': 1, // «بدل …» المشطوب
   }

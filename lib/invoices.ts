@@ -8,13 +8,21 @@ import { withholdingOf } from '@/lib/retenue'
 
 const m = (n: number): number => Math.round((Number.isFinite(n) ? n : 0) * 1000)
 
-export type InvoiceTotals = { count: number; ht: number; vat: number; ttc: number; paid: number; due: number }
+export type InvoiceTotals = { count: number; ht: number; vat: number; ttc: number; withholding: number; net: number; paid: number; due: number }
 
-/** المجاميع بالملّيم (لا كسور عائمة). الملغاة لا تُحسب: لا في العدد ولا في المبالغ */
-export function invoiceTotals(invoices: readonly Pick<PackInvoice, 'status' | 'amount_ht' | 'amount_vat' | 'amount_ttc'>[]): InvoiceTotals {
+/**
+ * المجاميع بالملّيم (لا كسور عائمة). الملغاة لا تُحسب: لا في العدد ولا في المبالغ.
+ * الخصم من المورد والصافي (04/12/2026، «زيد الخصم والصافي في مجاميع شاشة الفواتير زادة»): فاتورة بفاتورة
+ * بنفس حساب الورقة (withholdingOf)، كي تتعطى النسبة والسقف؛ بلاهم خصم 0 والصافي = بالأداء.
+ */
+export function invoiceTotals(
+  invoices: readonly Pick<PackInvoice, 'status' | 'amount_ht' | 'amount_vat' | 'amount_ttc'>[],
+  retenue?: { rate: number; threshold: number }
+): InvoiceTotals {
   let ht = 0
   let vat = 0
   let ttc = 0
+  let withholding = 0
   let paid = 0
   let due = 0
   let count = 0
@@ -24,10 +32,12 @@ export function invoiceTotals(invoices: readonly Pick<PackInvoice, 'status' | 'a
     ht += m(i.amount_ht)
     vat += m(i.amount_vat)
     ttc += m(i.amount_ttc)
+    const w = retenue ? withholdingOf(i.amount_ttc, retenue.rate, retenue.threshold) : null
+    if (w) withholding += m(w.amount)
     if (i.status === 'paid') paid += m(i.amount_ttc)
     else due += m(i.amount_ttc)
   }
-  return { count, ht: ht / 1000, vat: vat / 1000, ttc: ttc / 1000, paid: paid / 1000, due: due / 1000 }
+  return { count, ht: ht / 1000, vat: vat / 1000, ttc: ttc / 1000, withholding: withholding / 1000, net: (ttc - withholding) / 1000, paid: paid / 1000, due: due / 1000 }
 }
 
 export type CsvLabels = {

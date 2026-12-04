@@ -5,7 +5,7 @@ import { requireStaff } from '@/lib/auth'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { invoiceTotals } from '@/lib/invoices'
-import { getInvoiceMonths, getInvoices, isMonth } from '@/lib/partner-queries'
+import { getInvoiceMonths, getInvoices, getPackSettings, isMonth } from '@/lib/partner-queries'
 import { INVOICE_STATUSES } from '@/lib/partners'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -28,8 +28,8 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
   const status = (INVOICE_STATUSES as readonly string[]).includes(sp.statut ?? '') ? sp.statut : undefined
   const month = isMonth(sp.mois) ? sp.mois : undefined
   const q = (sp.q ?? '').trim().slice(0, 80)
-  const [invoices, months] = await Promise.all([getInvoices({ status, month, q, limit: 2000 }), getInvoiceMonths()])
-  const totals = invoiceTotals(invoices)
+  const [invoices, months, settings] = await Promise.all([getInvoices({ status, month, q, limit: 2000 }), getInvoiceMonths(), getPackSettings()])
+  const totals = invoiceTotals(invoices, { rate: settings.withholding_rate, threshold: settings.withholding_threshold })
   const tone = { issued: 'amber', paid: 'green', cancelled: 'red' } as const
   const base = `/${locale}/admin/factures`
   /** نفس الترشيح في كلّ رابط: الحالة تتبدّل، الشهر والبحث يقعدو */
@@ -52,6 +52,9 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
     [s.sumHT, formatMoney(totals.ht, locale), 'ink', totals.ht],
     [s.sumVAT, formatMoney(totals.vat, locale), 'ink', totals.vat],
     [s.sumTTC, formatMoney(totals.ttc, locale), 'ink', totals.ttc],
+    // «زيد الخصم والصافي في مجاميع شاشة الفواتير زادة» (04/12/2026): بنفس حساب الفاتورة وملفّ CSV
+    [s.sumWithholding, formatMoney(totals.withholding, locale), 'ink', totals.withholding],
+    [s.sumNet, formatMoney(totals.net, locale), 'ink', totals.net],
     [s.sumPaid, formatMoney(totals.paid, locale), 'ok', totals.paid],
     [s.sumDue, formatMoney(totals.due, locale), 'warn', totals.due],
   ]
@@ -69,7 +72,7 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
 
-      <dl id="invoice-sums" className="mb-5 grid grid-cols-2 gap-2.5 @2xl:grid-cols-3 @5xl:grid-cols-6">
+      <dl id="invoice-sums" className="mb-5 grid grid-cols-2 gap-2.5 @2xl:grid-cols-4">
         {sums.map(([label, value, color, amount]) => (
           <div key={label} className="rounded-xl border border-line bg-surface p-3">
             <dt className="text-xs leading-5 text-muted">{label}</dt>

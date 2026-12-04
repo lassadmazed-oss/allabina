@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
 import { withholdingOf } from '@/lib/retenue'
-import { invoicesCsv } from '@/lib/invoices'
+import { invoiceTotals, invoicesCsv } from '@/lib/invoices'
 import type { PackInvoice } from '@/lib/partner-queries'
 
 /**
@@ -135,5 +135,36 @@ describe('الخصم من المورد في ملفّ CSV (04/12/2026، «زيد 
     expect(route).toContain('getPackSettings()')
     expect(route).toContain('rate: settings.withholding_rate,')
     expect(route).toContain('threshold: settings.withholding_threshold,')
+  })
+})
+
+describe('الخصم من المورد في مجاميع شاشة الفواتير (04/12/2026)', () => {
+  const row = (amount_ttc: number, status: 'issued' | 'paid' | 'cancelled') => ({ status, amount_ht: 0, amount_vat: 0, amount_ttc })
+
+  it('فاتورة بفاتورة: اللي فوق السقف برك، والملغاة ما تتحسبش؛ الصافي = بالأداء − الخصم', () => {
+    const totals = invoiceTotals([row(2273.376, 'paid'), row(1486.905, 'issued'), row(674.016, 'paid'), row(5000, 'cancelled')], { rate: 1, threshold: 1000 })
+    // 22,734 + 14,869 = 37,603 (لا 1 % من المجموع: 44,343)
+    expect(totals.withholding).toBe(37.603)
+    expect(totals.ttc).toBe(4434.297)
+    expect(totals.net).toBe(4396.694)
+  })
+
+  it('بلا نسبة ولّا بنسبة صفر: خصم 0 والصافي = بالأداء', () => {
+    for (const retenue of [undefined, { rate: 0, threshold: 1000 }]) {
+      const totals = invoiceTotals([row(2273.376, 'paid')], retenue)
+      expect(totals.withholding).toBe(0)
+      expect(totals.net).toBe(2273.376)
+    }
+  })
+
+  it('الشاشة: بلاطتين بعد «المجموع بالأداء»، بالنسبة والسقف من الإعدادات، وكلّ مبلغ بحروفه', () => {
+    const page = read('app/[locale]/admin/factures/page.tsx')
+    expect(page).toContain('invoiceTotals(invoices, { rate: settings.withholding_rate, threshold: settings.withholding_threshold })')
+    const ttc = page.indexOf('[s.sumTTC,')
+    expect(page.indexOf('[s.sumWithholding, formatMoney(totals.withholding, locale)')).toBeGreaterThan(ttc)
+    expect(page.indexOf('[s.sumNet, formatMoney(totals.net, locale)')).toBeGreaterThan(page.indexOf('[s.sumWithholding,'))
+    expect(page).toContain('<AmountWords amount={amount} locale={locale} />')
+    expect(ar.subs.sumWithholding).toBe('الخصم من المورد')
+    expect(fr.subs.sumNet).toBe('Net à payer')
   })
 })
