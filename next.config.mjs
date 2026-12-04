@@ -51,6 +51,17 @@ const nextConfig = {
     // بعد أيّ عملية، فاللي بدّل حاجة يشوفها في بلاصتها.
     staleTimes: { dynamic: 30, static: 30 },
   },
+  /**
+   * الروابط بامتداد اللي ما تبداش بلغة (/wp-login.php، /.env، /wp-admin/x.php…) — أوديت 04/12/2026.
+   * الـmiddleware ما يشوفهاش (الملفّات مستثناة)، فكانت تطيح في [locale] بلغة غالطة وترجّع قشرة Next الفارغة
+   * (قريب 266 كيلو لكلّ روبو). afterFiles: الملفّات الحقيقية (public، sitemap.xml، robots.txt، الأيقونات…) تتبعث
+   * قبل، وهذا يمسك اللي بقى برك ويبعثو لصفحة 404 صغيرة (app/api/introuvable/route.ts).
+   */
+  async rewrites() {
+    return {
+      afterFiles: [{ source: '/:path((?!ar/|fr/|api/|_next/).*\\.[a-zA-Z0-9]+)', destination: '/api/introuvable' }],
+    }
+  },
   async headers() {
     return [
       {

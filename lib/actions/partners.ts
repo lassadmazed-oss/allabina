@@ -202,8 +202,12 @@ export async function savePackSettingsAction(form: FormData): Promise<void> {
   // بلا باك: كم قطعة وكم صورة (30/11/2026، «خلّي عدد الاختيارات المجانية يتبدّل من الإدارة»)
   const freeArticles = whole(form, 'free_articles', 0, 100)
   const freePhotos = whole(form, 'free_photos', 0, 100)
-  if (slots === null || months === null || notice === null || freeArticles === null || freePhotos === null) redirect(withFlash(back, 'err', 'quantity_invalid'))
-  if (discount === null || vat === null || annual === null) redirect(withFlash(back, 'err', 'rate_invalid'))
+  // الخصم من المورد على الفاتورة (04/12/2026، منصّة «تاج»): النسبة، والسقف بالأداء
+  const withholding = rate(form, 'withholding_rate')
+  const thresholdRaw = parseDecimal(str(form, 'withholding_threshold') || '0')
+  const threshold = thresholdRaw !== null && thresholdRaw >= 0 && thresholdRaw <= 1000000 ? thresholdRaw : null
+  if (slots === null || months === null || notice === null || freeArticles === null || freePhotos === null || threshold === null) redirect(withFlash(back, 'err', 'quantity_invalid'))
+  if (discount === null || vat === null || annual === null || withholding === null) redirect(withFlash(back, 'err', 'rate_invalid'))
   // بريد الفريق: فارغ أو عنوان صالح
   const teamEmail = str(form, 'team_email').toLowerCase()
   if (teamEmail && !isEmail(teamEmail)) redirect(withFlash(back, 'err', 'email_invalid'))
@@ -217,6 +221,8 @@ export async function savePackSettingsAction(form: FormData): Promise<void> {
     renewal_notice_days: notice,
     free_articles: freeArticles,
     free_photos: freePhotos,
+    withholding_rate: withholding,
+    withholding_threshold: threshold,
     emails_enabled: str(form, 'emails_enabled') === 'on',
     team_email: teamEmail || null,
     seller_name: opt(form, 'seller_name'),

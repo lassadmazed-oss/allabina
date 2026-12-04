@@ -288,6 +288,13 @@ export default async function PacksAdminPage({
                       <input id="ps-free-photos" name="free_photos" inputMode="numeric" dir="ltr" required defaultValue={settings.free_photos} disabled={!canManage} className="ui-input" />
                     </Field>
                     <p className="text-xs leading-6 text-muted sm:col-span-2">{p.annualHint}</p>
+                    {/* «فما حاجة احنا عندنا 1% نتاع التاج … زيدها» (04/12/2026): الخصم من المورد على الفاتورة */}
+                    <Field label={p.withholdingRate} hint={p.withholdingHint}>
+                      <input id="ps-withholding" name="withholding_rate" inputMode="decimal" dir="ltr" required defaultValue={decimal(settings.withholding_rate)} disabled={!canManage} className="ui-input" />
+                    </Field>
+                    <Field label={p.withholdingThreshold}>
+                      <input id="ps-withholding-threshold" name="withholding_threshold" inputMode="decimal" dir="ltr" required defaultValue={decimal(settings.withholding_threshold)} disabled={!canManage} className="ui-input" />
+                    </Field>
                     <Field label={p.emTeam} hint={p.emTeamHint} optional={t.common.optional}>
                       <input id="ps-team-email" name="team_email" type="email" dir="ltr" maxLength={200} defaultValue={settings.team_email ?? ''} disabled={!canManage} className="ui-input" />
                     </Field>

@@ -47,10 +47,13 @@ export type PackSettings = {
   /** بلا باك: كم قطعة في الكاتالوج وكم صورة في الصفحة (30/11/2026، يتبدّلو من الإدارة) */
   free_articles: number
   free_photos: number
+  /** الخصم من المورد على الفاتورة (%) والسقف بالأداء (04/12/2026، منصّة «تاج»): نسبة صفر = بلا سطر */
+  withholding_rate: number
+  withholding_threshold: number
 }
 
 export const getPackSettings = cache(async (): Promise<PackSettings> => {
-  const { data } = await sb().from('pack_settings').select('launch_slots, launch_discount_rate, launch_months, vat_rate, seller_name, seller_tax_id, seller_address, annual_discount_rate, renewal_notice_days, emails_enabled, team_email, free_articles, free_photos').maybeSingle()
+  const { data } = await sb().from('pack_settings').select('launch_slots, launch_discount_rate, launch_months, vat_rate, seller_name, seller_tax_id, seller_address, annual_discount_rate, renewal_notice_days, emails_enabled, team_email, free_articles, free_photos, withholding_rate, withholding_threshold').maybeSingle()
   return {
     launch_slots: num(data?.launch_slots ?? 100),
     launch_discount_rate: num(data?.launch_discount_rate),
@@ -65,6 +68,8 @@ export const getPackSettings = cache(async (): Promise<PackSettings> => {
     team_email: (data?.team_email as string | null) ?? null,
     free_articles: num(data?.free_articles ?? FREE_ARTICLES),
     free_photos: num(data?.free_photos ?? FREE_PHOTOS),
+    withholding_rate: num(data?.withholding_rate ?? 1),
+    withholding_threshold: num(data?.withholding_threshold ?? 1000),
   }
 })
 

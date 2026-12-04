@@ -4,6 +4,7 @@ import { BrandLogo } from '@/components/Brand'
 import { sellerOf } from '@/lib/company'
 import type { Dict, Locale } from '@/lib/i18n'
 import type { PackInvoice, PackSettings } from '@/lib/partner-queries'
+import { withholdingOf } from '@/lib/retenue'
 
 const cell = 'border-b border-line px-2 py-2 align-top text-sm'
 const head = 'border-b-2 border-brand/30 px-2 py-1.5 text-start text-xs font-semibold text-muted'
@@ -22,6 +23,8 @@ export default function PackInvoiceDoc({ invoice, settings, locale, t }: { invoi
   const sub = invoice.partner_subscriptions
   // ما كُتب في إعدادات الباكات، وإلّا الشركة كما في السجلّ الوطني للمؤسسات
   const seller = sellerOf(settings, locale)
+  // الخصم من المورد (04/12/2026، منصّة «تاج»): يتحسب من المجموع بالأداء المحفوظ، والفاتورة الملغاة بلاه
+  const rs = invoice.status === 'cancelled' ? null : withholdingOf(invoice.amount_ttc, settings.withholding_rate, settings.withholding_threshold)
   const tone = invoice.status === 'paid' ? 'text-ok' : invoice.status === 'cancelled' ? 'text-bad' : 'text-warn'
 
   return (
@@ -39,6 +42,12 @@ export default function PackInvoiceDoc({ invoice, settings, locale, t }: { invoi
           <p className="text-xs text-muted">
             {p.issuedOn}: {formatDate(invoice.issued_on)}
           </p>
+          {/* «يعمل له فيها ديكسبيراسيون، وقتاش توفى» (04/12/2026): نهاية الاشتراك بالوضوح */}
+          {sub && (
+            <p id="invoice-ends" className="text-xs font-semibold text-ink">
+              {p.endsOn}: {formatDate(sub.ends_on)}
+            </p>
+          )}
           <p className={`mt-1 text-xs font-bold ${tone}`}>{p.statuses[invoice.status]}</p>
         </div>
       </header>
@@ -147,6 +156,27 @@ export default function PackInvoiceDoc({ invoice, settings, locale, t }: { invoi
             <AmountWords amount={invoice.amount_ttc} locale={locale} label className="text-ink" />
           </dd>
         </div>
+        {rs && (
+          <>
+            <div id="invoice-withholding" className="flex flex-wrap items-baseline justify-between gap-4 pt-1">
+              <dt className="text-muted">
+                {p.withholding} <span className="num">{ltr(`(${formatQuantity(rs.rate)} %)`)}</span>
+              </dt>
+              <dd className="num font-semibold">{ltr(`− ${formatMoney(rs.amount, locale)}`)}</dd>
+              <dd className="basis-full text-end">
+                <AmountWords amount={rs.amount} locale={locale} />
+              </dd>
+              <dd className="basis-full text-xs leading-5 text-muted">{p.withholdingNote}</dd>
+            </div>
+            <div id="invoice-net" className="flex flex-wrap items-baseline justify-between gap-4 border-t border-line pt-2">
+              <dt className="font-bold text-ink">{p.netToPay}</dt>
+              <dd className="num text-base font-extrabold text-ink">{formatMoney(rs.net, locale)}</dd>
+              <dd className="basis-full text-end">
+                <AmountWords amount={rs.net} locale={locale} />
+              </dd>
+            </div>
+          </>
+        )}
       </dl>
 
       <footer className="mt-8 border-t border-line pt-3 text-xs leading-6 text-muted">
