@@ -6,6 +6,9 @@ import Icon from '@/components/Icon'
 /** كي يحرّكو بيدو، يرجع يدور وحدو بعد أربع ثواني (صاحب المشروع، 04/12/2026: «يرجع يدور بعد 4 ثواني») */
 export const RESUME_MS = 4000
 
+/** قدّاش قبل ما يوصل الشريط للشاشة تتزاد النسخة الثانية (السرعة 13) */
+const NEAR = '300px 0px'
+
 /**
  * سطر البطاقات اللي يدور (واجهة الشركاء، النماذج، الشريط الإشهاري).
  *
@@ -19,6 +22,10 @@ export const RESUME_MS = 4000
  * الدوران يلزمو القائمة مرّتين (السرعة 7، 03/12/2026): الخادم يبعث القائمة مرّة، والمتصفّح يزيد النسخة الثانية كي
  * تتحلّ الصفحة. النسخة الثانية `aria-hidden` وروابطها ما يوصللهاش Tab، أما **تتضغط** (قبل كانت `inert`: البطاقة
  * اللي تبان من النسخة الثانية ما كانتش تتحلّ). كي يوصل لآخر النسخة الأولى يرجع دورة لتالي: نفس الصورة، ما تبانش.
+ *
+ * النسخة الثانية تتزاد كي يقرب الشريط من الشاشة برك (السرعة 13، 05/12/2026): قبل كانت تتزاد في كلّ شريط أوّل ما تتحلّ
+ * الصفحة — حتّى في الشريط المخبّي (واجهة الحاسوب في التليفون) وفي اللي مازال بعيد لتحت: في الصفحة الأولى في التليفون
+ * 892 عنصر من 2827، تتعمل في مهمّة وحدة طويلة بعد التحميل. توّا: المخبّي ما ينسخ شيء، والبعيد ينسخ كي يقرب (NEAR).
  */
 export default function LoopTrack({
   id,
@@ -47,7 +54,21 @@ export default function LoopTrack({
   const strip = useRef<HTMLDivElement>(null)
   const track = useRef<HTMLUListElement>(null)
   const go = useRef<(dir: 1 | -1) => void>(() => {})
-  useEffect(() => setCopy(true), [])
+  useEffect(() => {
+    const el = strip.current
+    if (!el) return
+    // المخبّي (display: none) ما يقرب حتّى مرّة: ما ينسخ شيء، إلّا كي يبان (التليفون يدور، الشاشة تكبر)
+    const near = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return
+        setCopy(true)
+        near.disconnect()
+      },
+      { rootMargin: NEAR },
+    )
+    near.observe(el)
+    return () => near.disconnect()
+  }, [])
 
   useEffect(() => {
     const box = roll.current

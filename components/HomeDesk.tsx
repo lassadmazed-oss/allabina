@@ -55,6 +55,16 @@ export function HomePhases({ locale, t }: { locale: Locale; t: Dict }) {
   )
 }
 
+/**
+ * الصورتين الكبار في الحاسوب بنسخة أصغر (السرعة 13، 05/12/2026): «الدار» تبان في 1120 بكسل أما كانت تتحمّل 1800
+ * (210 KB)، و«من نحن؟» تبان في 528 أما كانت تتحمّل 1300 (88 KB). المتصفّح يختار من srcSet حسب العرض والشاشة:
+ * شاشة عادية تاخو الصغيرة (97 KB و40 KB)، وشاشة Retina تاخو الكبيرة كيف قبل.
+ */
+const HOUSE_SRCSET = '/accueil/maison-1200.webp 1200w, /accueil/maison.webp 1800w'
+const HOUSE_SIZES = '(min-width: 1152px) 70rem, calc(100vw - 2rem)'
+const ABOUT_SRCSET = '/accueil/apropos-700.webp 700w, /accueil/apropos.webp 1300w'
+const ABOUT_SIZES = '(min-width: 1152px) 33rem, calc(50vw - 3rem)'
+
 /** ── «من نحن؟»: صورة، تعريف، وما نعملوه بالضبط ── */
 export function HomeAbout({ locale, t }: { locale: Locale; t: Dict }) {
   const a = t.accueil
@@ -63,7 +73,7 @@ export function HomeAbout({ locale, t }: { locale: Locale; t: Dict }) {
       <div className="mx-auto grid max-w-6xl grid-cols-2 items-center gap-16 px-4 py-24">
         <figure>
           {/* eslint-disable-next-line @next/next/no-img-element -- صورة ثابتة في public/accueil */}
-          <img src="/accueil/apropos.webp" alt="" width={1300} height={813} loading="lazy" className="aspect-[16/10] w-full object-cover shadow-lg" />
+          <img src="/accueil/apropos.webp" srcSet={ABOUT_SRCSET} sizes={ABOUT_SIZES} alt="" width={1300} height={813} loading="lazy" className="aspect-[16/10] w-full object-cover shadow-lg" />
           <span className="home-tribar" aria-hidden="true" />
         </figure>
         <div className="min-w-0">
@@ -91,9 +101,9 @@ export function HomeWorks({ locale, t }: { locale: Locale; t: Dict }) {
   const a = t.accueil
   const w = t.works
   const cards = [
-    { key: 'construction', href: `/${locale}/simulateur?kind=construction`, image: '/accueil/maison.webp', title: w.kinds.construction, body: w.kindHints.construction, wide: true },
-    { key: 'immeuble', href: `/${locale}/commencer?type=immeuble`, image: '/accueil/immeuble.webp', title: w.planKinds.immeuble, body: w.planKindHints.immeuble, wide: false },
-    { key: 'amenagement', href: `/${locale}/simulateur?kind=amenagement`, image: '/accueil/amenagement.webp', title: w.kinds.amenagement, body: w.kindHints.amenagement, wide: false },
+    { key: 'construction', href: `/${locale}/simulateur?kind=construction`, image: '/accueil/maison.webp', srcSet: HOUSE_SRCSET, sizes: HOUSE_SIZES, title: w.kinds.construction, body: w.kindHints.construction, wide: true },
+    { key: 'immeuble', href: `/${locale}/commencer?type=immeuble`, image: '/accueil/immeuble.webp', srcSet: undefined, sizes: undefined, title: w.planKinds.immeuble, body: w.planKindHints.immeuble, wide: false },
+    { key: 'amenagement', href: `/${locale}/simulateur?kind=amenagement`, image: '/accueil/amenagement.webp', srcSet: undefined, sizes: undefined, title: w.kinds.amenagement, body: w.kindHints.amenagement, wide: false },
   ]
   return (
     <section id="home-works" className="home-works hidden lg:block">
@@ -104,7 +114,7 @@ export function HomeWorks({ locale, t }: { locale: Locale; t: Dict }) {
           {cards.map((c) => (
             <Link key={c.key} href={c.href} className={`home-card group ${c.wide ? 'col-span-2 min-h-[25rem]' : 'min-h-[23rem]'}`}>
               {/* eslint-disable-next-line @next/next/no-img-element -- صورة ثابتة في public/accueil */}
-              <img src={c.image} alt="" loading="lazy" />
+              <img src={c.image} srcSet={c.srcSet} sizes={c.sizes} alt="" loading="lazy" />
               <span className="home-card-shade" aria-hidden="true" />
               <span className="home-card-body">
                 <span className="home-card-title">{c.title}</span>

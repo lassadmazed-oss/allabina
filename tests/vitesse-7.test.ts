@@ -84,7 +84,8 @@ describe('الشرائط اللي تدور: القائمة مرّة وحدة ف�
     expect(track).toContain("cloneElement(child, { 'aria-hidden': true, 'data-copy': '' })")
     expect(track).not.toContain('inert: true')
     expect(track).toContain("ul.querySelectorAll<HTMLElement>('[data-copy] a, [data-copy] button').forEach((x) => (x.tabIndex = -1))")
-    expect(track).toContain('useEffect(() => setCopy(true), [])')
+    // السرعة 13: تتزاد كي يقرب الشريط من الشاشة (tests/vitesse-13.test.ts)
+    expect(track).toContain('setCopy(true)')
   })
 
   it('واجهة الشركاء، النماذج، والشريط الإشهاري — بنفس السرعة، بلا نسخة في الصفحة', () => {
