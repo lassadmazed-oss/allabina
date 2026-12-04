@@ -91,12 +91,12 @@ describe('«تعرّف على فريقنا» يفتح شاشة جديدة: «م�
 describe('المورّدون بعد الفريق وأعماله، والقائمة كما هي', () => {
   it('واجهة الشركاء والإعلانات تنزل تحت المشاريع والنماذج والقصص؛ وشعارات الشركاء في آخر الصفحة', () => {
     // الحاسوب واللوحة: الواجهة بعد الفريق وأعماله كيما هي (24/11). الهاتف (25/11، «حطّ واجهة الشركاء قبل من أين تبدأ؟»): قبل الأبواب
-    const order = ['<section className="home-hero', '<HomeAbout ', '<HomeWorks ', 'id="home-models"', 'id="stories"', '<AdShowcase locale={locale} t={t} className="max-sm:hidden" />', '<HomeJoin ', '<HomePartners ', '<HomeContact ']
+    const order = ['<section className="home-hero', '<HomeAbout ', '<HomeWorks ', 'id="home-models"', 'id="stories"', '<AdShowcase locale={locale} t={t} className="max-sm:hidden" media="(min-width: 640px)" />', '<HomeJoin ', '<HomePartners ', '<HomeContact ']
     const at = order.map((piece) => HOME.indexOf(piece))
     for (const [i, piece] of order.entries()) expect(at[i], piece).toBeGreaterThan(-1)
     expect([...at].sort((x, y) => x - y)).toEqual(at)
     expect(HOME.split('<AdShowcase ').length - 1).toBe(2)
-    expect(HOME).toContain('<AdShowcase locale={locale} t={t} id="ad-showcase-phone" className="sm:hidden" />')
+    expect(HOME).toContain('<AdShowcase locale={locale} t={t} id="ad-showcase-phone" className="sm:hidden" media="(max-width: 639.98px)" />')
     expect(HOME.indexOf('id="ad-showcase-phone"')).toBeLessThan(HOME.indexOf('<section id="home-quick"'))
   })
 

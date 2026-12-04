@@ -31,7 +31,7 @@ describe('الشريط الدوّار مخبّى بمفتاح واحد', () => {
   })
 
   it('«الواجهة الكبيرة» في الصفحة الأولى وفي «أعلن معنا» لم تُمسّ', () => {
-    expect(read('app/[locale]/page.tsx')).toContain('<AdShowcase locale={locale} t={t} className="max-sm:hidden" />')
+    expect(read('app/[locale]/page.tsx')).toContain('<AdShowcase locale={locale} t={t} className="max-sm:hidden" media="(min-width: 640px)" />')
     expect(read('app/[locale]/publicite/page.tsx')).toContain('<AdShowcase locale={locale} t={t} />')
     expect(isSpaceShown('vitrine')).toBe(true)
   })
