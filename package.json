@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3300",
-    "build": "next build",
+    "postinstall": "node scripts/patch-react-hydration.mjs --soft",
+    "build": "node scripts/patch-react-hydration.mjs && next build",
     "start": "next start -p 3300",
     "dev:schema": "node --env-file=.env.schema.local node_modules/next/dist/bin/next dev -p 3301",
     "typecheck": "tsc --noEmit",
