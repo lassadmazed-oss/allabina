@@ -424,6 +424,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       saveReportDayAction: "requireStaff(locale, 'sites.work')",
       // الخدّامة بأسمائهم (24/11/2026): الباب للداخل إلى الحضيرة، ثمّ costsGate يطلب «يكتب خدّامة اليوم»
       addReportWorkerAction: "requireStaff(locale, 'sites.work')",
+      saveCrewAction: "requireStaff(locale, 'sites.work')",
       copyLastCrewAction: "requireStaff(locale, 'sites.work')",
       sendSiteNeedAction: "requireStaff(locale, 'sites.supply')",
       // استلام السلعة من الحضيرة (25/11/2026): علامتها هي، ثمّ باب الحضيرة — لا «يسجّل استلام» الشراءات
@@ -447,6 +448,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       setWorkerRateAction: "requireStaff(locale, 'sites.validate')",
       payWorkerAction: "requireStaff(locale, 'sites.work')",
       advanceWorkerAction: "requireStaff(locale, 'sites.work')",
+      recordWorkerMoveAction: "requireStaff(locale, 'sites.work')",
       cancelWorkerPaymentAction: "requireStaff(locale, 'expenses.cancel')",
       // كشف الحساب (30/11/2026): خلاص من المكتب، رجوع فلوس من العهدة، وإلغاؤه
       recordOfficePaymentAction: "requireStaff(locale, 'expenses.pay')",

@@ -2,13 +2,13 @@ import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import WorkerAdd from '@/components/WorkerAdd'
 import { Banner, Card, Empty, Field, Pill, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls, type Tone } from '@/components/ui'
-import { addReportWorkerAction, copyLastCrewAction, recordTransportCostAction, removeReportCostAction } from '@/lib/actions/sites'
+import { addReportWorkerAction, copyLastCrewAction, recordTransportCostAction, removeReportCostAction, saveCrewAction } from '@/lib/actions/sites'
 import { addSiteAdvanceAction, cancelSiteAdvanceAction, decideSiteNeedAction, decideSiteTransportAction } from '@/lib/actions/site-money'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import type { Advance, AdvanceRequest, SiteNeed, SiteTransport } from '@/lib/site-day-queries'
 import type { Cost, LaborChoice } from '@/lib/site-queries'
-import { ADVANCE_METHODS, workerKey, type FloatState, type KnownWorker, type WorkerLine } from '@/lib/sites'
+import { ADVANCE_METHODS, ATTENDANCE_CHOICES, workerKey, type FloatState, type KnownWorker, type WorkerLine } from '@/lib/sites'
 
 /**
  * نهار رئيس المشروع (24/11/2026) — «خلّي له تجربة سهلة، حاجة معمّرة … ما ياخذش برشا وقت … لمّا باش
@@ -49,11 +49,23 @@ export function WorkersStep({
   t: Dict
 }) {
   const c = t.chantier
+  const a = c.attendance
   const today = new Set(lines.filter((l) => l.payee).map((l) => workerKey(l.payee as string)))
   const tradeName = (id: string | null) => nameOf(locale, labor.find((x) => x.id === id))
-  // من خدم من قبل ولم يُكتب اليوم: بضغطة. من يخلص بالمتر يُزاد من النموذج (أمتاره تتبدّل كلّ يوم).
-  const quick = known.filter((w) => !today.has(workerKey(w.name)) && w.unit === 'jour' && labor.some((x) => x.id === w.labor_category_id))
-  const copyable = (last?.lines ?? []).filter((l) => l.payee && !today.has(workerKey(l.payee)))
+  // «حضور اليوم» (04/12/2026، الماكيتة V2): كلّ خدّامة الحضيرة اللي يخلصو بالنهار في جدول، ولكلّ واحد نهار كامل /
+  // نصّ نهار / غايب. اللي يخلص بالمتر، والسطور القدم بلا خدّام في القائمة، يقعدو سطور وحدهم (أمتارهم تتبدّل كلّ يوم).
+  const roster = draft ? known.filter((w): w is KnownWorker & { id: string } => !!w.id && w.unit === 'jour' && labor.some((x) => x.id === w.labor_category_id)) : []
+  const onRoster = new Set(roster.map((w) => w.id))
+  const others = draft ? lines.filter((l) => !(l.worker_id && onRoster.has(l.worker_id))) : lines
+  const lineOf = (w: { id: string; name: string }) => lines.find((l) => l.worker_id === w.id) ?? lines.find((l) => !l.worker_id && l.payee && workerKey(l.payee) === workerKey(w.name))
+  // ما تكتب حتّى حضور اليوم: الجدول معبّي كيما آخر نهار؛ وإلّا كيما تسجّل
+  const prefill = lines.length === 0 && last ? new Map(last.lines.filter((l) => l.payee && l.unit === 'jour').map((l) => [workerKey(l.payee as string), l.quantity])) : null
+  const presence = (w: { id: string; name: string }): number => lineOf(w)?.quantity ?? prefill?.get(workerKey(w.name)) ?? 0
+  const prefilled = prefill !== null && roster.some((w) => presence(w) > 0)
+  // من خدم من قبل ولم يُكتب اليوم: بضغطة — كان ما فمّاش جدول. من يخلص بالمتر يُزاد من النموذج.
+  const quick = roster.length > 0 ? [] : known.filter((w) => !today.has(workerKey(w.name)) && w.unit === 'jour' && labor.some((x) => x.id === w.labor_category_id))
+  const copyable = roster.length > 0 ? [] : (last?.lines ?? []).filter((l) => l.payee && !today.has(workerKey(l.payee)))
+  const choiceLabel: Record<number, string> = { 1: a.full, 0.5: a.half, 0: a.absent }
 
   return (
     <Card title={c.crewTitle} hint={c.crewHint}>
@@ -64,11 +76,67 @@ export function WorkersStep({
           </Link>
         </p>
       )}
-      {lines.length === 0 ? (
+      {roster.length > 0 && (
+        <div id="attendance" className="mb-4">
+          <h3 className="text-sm font-bold text-brand">{a.title}</h3>
+          {prefilled && last && (
+            <p id="attendance-prefilled" className="mt-1 rounded-md bg-gold-soft px-3 py-2 text-xs text-ink">
+              {a.fromLast} · {formatDate(last.date)} — {a.fromLastHint}
+            </p>
+          )}
+          <div className="mt-2 overflow-x-auto rounded-lg border border-line">
+            <table className="w-full">
+              <thead>
+                <tr>
+                  <th className="ui-th">{a.worker}</th>
+                  <th className="ui-th">{a.today}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {roster.map((w) => {
+                  const value = presence(w)
+                  return (
+                    <tr key={w.id} id={`att-row-${w.id}`}>
+                      <td className="ui-td">
+                        <label htmlFor={`att-${w.id}`} className="block font-bold break-words text-brand">
+                          {w.name}
+                        </label>
+                        <span className="text-xs text-muted">{tradeName(w.labor_category_id)}</span>
+                      </td>
+                      <td className="ui-td w-44">
+                        <select id={`att-${w.id}`} name={`att_${w.id}`} form="worker-form" defaultValue={String(value)} className="ui-input min-h-11">
+                          {(ATTENDANCE_CHOICES as readonly number[]).includes(value) ? null : (
+                            <option value={String(value)}>
+                              {formatQuantity(value)} {a.days}
+                            </option>
+                          )}
+                          {ATTENDANCE_CHOICES.map((q) => (
+                            <option key={q} value={String(q)}>
+                              {choiceLabel[q]}
+                              {q > 0 ? ` (${formatQuantity(q)})` : ''}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-xs text-muted">{a.rule}</p>
+          <button id="attendance-save" type="submit" form="worker-form" formNoValidate className={`${btnGhost} mt-2 min-h-11`}>
+            {a.save}
+          </button>
+        </div>
+      )}
+
+      {roster.length > 0 && others.length > 0 && <h3 className="mb-2 text-sm font-bold text-brand">{a.others}</h3>}
+      {roster.length > 0 && others.length === 0 ? null : others.length === 0 ? (
         <Empty>{c.noWorkers}</Empty>
       ) : (
         <ul id="crew-list" className="grid gap-2">
-          {lines.map((l) => (
+          {others.map((l) => (
             // على الهاتف: الاسم سطر، والمبلغ تحته — عمودان جنباً لجنب يكسّران الاسم حرفاً حرفاً على شاشة ضيّقة
             <li key={l.id} className="grid gap-x-3 gap-y-1 rounded-lg border border-brand/30 bg-brand-soft p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,15rem)] sm:items-start">
               <span className="min-w-0">
@@ -142,9 +210,11 @@ export function WorkersStep({
             </div>
           )}
 
-          <form action={addReportWorkerAction} id="worker-form" className="grid gap-3 rounded-lg bg-canvas p-3">
+          {/* نفس النموذج يسجّل الحضور والخدّام الجديد: «كمّل» ما يضيّع حتّى حاجة مكتوبة (28/11/2026) */}
+          <form action={saveCrewAction} id="worker-form" className="grid gap-3 rounded-lg bg-canvas p-3">
             {hidden}
             <h3 className="text-sm font-bold text-brand">{c.workerNew}</h3>
+            {roster.length > 0 && <p className="text-xs text-muted">{a.newHint}</p>}
             <WorkerAdd
               trades={labor.map((x) => ({ id: x.id, name: nameOf(locale, x), unit: x.unit, amount: x.amount }))}
               known={known.map((w) => ({ name: w.name, labor_category_id: w.labor_category_id, unit_amount: w.unit_amount }))}

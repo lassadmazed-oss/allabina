@@ -7,9 +7,10 @@ import { requireStaff, type Session } from '@/lib/auth'
 import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale, type Locale } from '@/lib/i18n'
-import { getLastCrew, getNeedSuppliers, getSiteOrder, getSiteWorkers } from '@/lib/site-day-queries'
+import { getLastCrew, getNeedSuppliers, getSiteOrder, getSiteWorkers, getWorkerList } from '@/lib/site-day-queries'
 import { getCosts, getLaborChoices, getMembers, getPhaseRows, getPhases, getSiteAccess, getSiteStaff, getStory, getStoryAccess, getTaskTemplates } from '@/lib/site-queries'
 import {
+  ATTENDANCE_MAX,
   DELIVERY_NOTES_PER_ORDER,
   DELIVERY_NOTES_PER_UPLOAD,
   PHOTOS_PER_REPORT,
@@ -434,6 +435,14 @@ export async function addReportWorkerAction(form: FormData): Promise<void> {
 
   const name = cleanWorkerName(str(form, 'worker_name'))
   if (thenNext(form) && name === '') redirect(next)
+  await addWorkerLine(form, session, locale, projectId, report, page)
+  revalidatePath(reportPage(locale, projectId, date))
+  redirect(withFlash(thenNext(form) ? next : page, 'ok', 'worker_added'))
+}
+
+/** سطر خدّام جديد (ولّا معروف بإسمو) في تقرير اليوم — الغلطة ترجّع لخطوة الخدّامة برسالتها */
+async function addWorkerLine(form: FormData, session: Session, locale: Locale, projectId: string, report: ReportRef, page: string): Promise<void> {
+  const name = cleanWorkerName(str(form, 'worker_name'))
   if (name.length < 2) redirect(withFlash(page, 'err', 'worker_name'))
   const [choices, known, todays] = await Promise.all([getLaborChoices(), getSiteWorkers(projectId), getCosts([report.id])])
   if (todays.some((c) => c.kind === 'labor' && c.payee && workerKey(c.payee) === workerKey(name))) redirect(withFlash(page, 'err', 'worker_twice'))
@@ -466,8 +475,77 @@ export async function addReportWorkerAction(form: FormData): Promise<void> {
     created_by: session.userId,
   })
   if (error) redirect(withFlash(page, 'err', error.code === '23505' ? 'worker_twice' : 'generic'))
+}
+
+/**
+ * «حضور اليوم» (04/12/2026، صاحب المشروع: «الخدامة … عنده عهدة وعنده خدامة وش خلص وش مازال لهم»، كيما الماكيتة V2): جدول
+ * فيه كلّ خدّامة الحضيرة اللي يخلصو بالنهار، ولكلّ واحد نهار كامل / نصّ نهار / غايب. نفس النموذج فيه «خدّام جديد»: كان
+ * مكتوب يتزاد زادة. غايب ← سطرو يتنحّى؛ حاضر ← سطرو يتكتب ولّا يتبدّل عددو. الأجرة من القائمة (ولّا تعريفة الاختصاص).
+ * النهار يبان في الحين في الكشف، أما ما يدخلش في الفلوس كان بعد ما الإدارة تصادق على التقرير («بالمصادقة»).
+ */
+export async function saveCrewAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireStaff(locale, 'sites.work')
+  const projectId = str(form, 'project_id')
+  const date = str(form, 'date')
+  const { access, report, page } = await costsGate(session, locale, projectId, date, 'equipe')
+  const next = reportPage(locale, projectId, date, nextStep('equipe', access))
+
+  const [roster, choices, todays] = await Promise.all([getWorkerList(projectId), getLaborChoices(), getCosts([report.id])])
+  let changed = 0
+  for (const w of roster) {
+    if (!w.active || w.unit !== 'jour') continue
+    const raw = form.get(`att_${w.id}`)
+    if (typeof raw !== 'string' || raw === '') continue
+    const quantity = parseDecimal(raw)
+    const line = todays.find((c) => c.kind === 'labor' && c.worker_id === w.id)
+    if (quantity === null || quantity < 0 || (quantity > ATTENDANCE_MAX && quantity !== line?.quantity)) redirect(withFlash(page, 'err', 'quantity_invalid'))
+    if (quantity === 0) {
+      if (!line) continue
+      const { error } = await sb().from('site_report_costs').delete().eq('id', line.id).eq('report_id', report.id)
+      if (error) redirect(withFlash(page, 'err', 'generic'))
+      changed++
+      continue
+    }
+    if (line) {
+      if (line.quantity === quantity) continue
+      const { error } = await sb().from('site_report_costs').update({ quantity }).eq('id', line.id).eq('report_id', report.id)
+      if (error) redirect(withFlash(page, 'err', 'generic'))
+      changed++
+      continue
+    }
+    const trade = choices.find((c) => c.id === w.labor_category_id)
+    if (!trade) redirect(withFlash(page, 'err', 'worker_trade'))
+    const { error } = await sb()
+      .from('site_report_costs')
+      .insert({
+        report_id: report.id,
+        kind: 'labor',
+        labor_category_id: trade.id,
+        label: locale === 'fr' ? trade.name_fr : trade.name_ar,
+        payee: w.name,
+        worker_id: w.id,
+        unit: trade.unit,
+        quantity,
+        unit_amount: w.day_rate > 0 ? w.day_rate : trade.amount,
+        vat_rate: defaultVat('labor'),
+        created_by: session.userId,
+      })
+    // نفس الخدّام مكتوب بإسمو من قبل (سطر قديم بلا ربط): ما يتكتبش مرّتين
+    if (error && error.code !== '23505') redirect(withFlash(page, 'err', 'generic'))
+    if (!error) changed++
+  }
+
+  const added = cleanWorkerName(str(form, 'worker_name')) !== ''
+  if (added) await addWorkerLine(form, session, locale, projectId, report, page)
   revalidatePath(reportPage(locale, projectId, date))
-  redirect(withFlash(thenNext(form) ? next : page, 'ok', 'worker_added'))
+  if (changed > 0) {
+    revalidatePath(`${base(locale)}/${projectId}/khlas`)
+    await audit(session, 'site.attendance', 'site_report', report.id, { after: { ref: report.ref, date, changed } })
+  }
+  const flash = added ? 'worker_added' : changed > 0 ? 'attendance_saved' : null
+  const target = thenNext(form) ? next : page
+  redirect(flash ? withFlash(target, 'ok', flash) : target)
 }
 
 /** «كيما آخر نهار»: خدّامة آخر تقرير يُنسخون لليوم بأسمائهم واختصاصاتهم وأجورهم. من كُتب اليوم لا يتكرّر. */

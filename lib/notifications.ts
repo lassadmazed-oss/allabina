@@ -283,6 +283,8 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
     // كشف الحساب (30/11/2026): المكتب خلّص خدّام، رجوع فلوس من العهدة
     case 'site_worker_paid_office':
     case 'site_float_returned': {
+      // تسبقة من المكتب (04/12/2026): نفس الإشعار، بنصّ التسبقة
+      if (n.kind === 'site_worker_paid_office' && p.kind === 'advance') text = t.chantier.pay.officeAdvanced
       if (str(p.name)) text = `${text}: ${str(p.name)}`
       if (n.kind === 'site_worker_rate_changed' && typeof p.rate === 'number') text = `${text} (${formatMoney(p.rate, locale as Locale)})`
       if ((n.kind === 'site_worker_paid_office' || n.kind === 'site_float_returned') && typeof p.amount === 'number') text = `${text}: ${formatMoney(p.amount, locale as Locale)}`

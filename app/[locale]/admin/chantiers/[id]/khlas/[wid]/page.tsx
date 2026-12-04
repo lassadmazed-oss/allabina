@@ -80,6 +80,19 @@ export default async function SiteWorkerPage({ params, searchParams }: { params:
           {week.due < 0 ? p.dueOver : p.due} · {p.saturday} {formatDate(saturday)}
         </p>
         <p className={`num display mt-1 text-2xl font-extrabold ${week.due < 0 ? 'text-warn' : 'text-brand'}`}>{money(Math.abs(week.due))}</p>
+        {/* «بالمصادقة» (04/12/2026): الأيّام المكتوبة اللي مازالت ما تصادقش تبان، وما تدخلش في الحساب */}
+        {week.pendingQuantity > 0 && (
+          <p id="worker-pending" className="mt-1 text-xs font-semibold text-warn">
+            + <span className="num">{formatQuantity(week.pendingQuantity)}</span> {units[worker.unit] ?? worker.unit} {p.pending}
+          </p>
+        )}
+        {/* الحضيرة في معلومات كلّ خدّام (04/12/2026) */}
+        <p id="worker-site" className="mt-2 text-sm text-ink">
+          <span className="text-xs text-muted">{p.site}: </span>
+          <Link href={`/${locale}/admin/chantiers/${id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
+            <span className="num">{ltr(project.ref)}</span> · {project.name}
+          </Link>
+        </p>
         <p className="mt-2 flex flex-wrap gap-2 text-xs text-muted">
           <span>
             {p.rate}: <span className="num font-semibold text-ink">{formatMoney(worker.day_rate, locale)}</span> / {units[worker.unit] ?? worker.unit}

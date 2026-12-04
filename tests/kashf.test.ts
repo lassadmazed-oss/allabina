@@ -41,9 +41,9 @@ describe('الحساب', () => {
   ]
 
   it('الخدّام إلى غاية نهار: كلّ ما خدم ناقص كلّ ما خذا، بتاريخ الفلوس؛ الملغى ما يتحسبش', () => {
-    expect(workerStatement(lines, pays, '2026-12-01')).toEqual({ quantity: 2, earned: 125, advances: 20, paid: 60, settled: 45, balance: 0 })
+    expect(workerStatement(lines, pays, '2026-12-01')).toEqual({ quantity: 2, earned: 125, advances: 20, paid: 60, settled: 45, balance: 0, pendingQuantity: 0, pending: 0 })
     expect(workerStatement(lines, pays, '2026-12-02').balance).toBe(65)
-    expect(workerStatement(lines, pays, '2026-11-25')).toEqual({ quantity: 1, earned: 60, advances: 0, paid: 0, settled: 0, balance: 60 })
+    expect(workerStatement(lines, pays, '2026-11-25')).toEqual({ quantity: 1, earned: 60, advances: 0, paid: 0, settled: 0, balance: 60, pendingQuantity: 0, pending: 0 })
   })
 
   it('خلاص المكتب ينقص من اللي يتسال نهار السبت', () => {

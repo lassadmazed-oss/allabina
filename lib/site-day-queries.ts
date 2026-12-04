@@ -1,5 +1,6 @@
 import 'server-only'
 import { ORDER_AWAITING, floatState, lineAmount, remainingQuantity, type AdvanceRequestStatus, type AttendanceLine, type FloatState, type KnownWorker, type NeedStatus, type TransportStatus, type WorkerLine, type WorkerPaymentLine } from '@/lib/sites'
+import type { Session } from '@/lib/auth'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -545,4 +546,23 @@ export async function getSiteArrivals(projectId: string, limit = 5): Promise<Sit
     order_ref: d.purchase_orders.ref,
     supplier: d.purchase_orders.suppliers?.company_name ?? '—',
   }))
+}
+
+/**
+ * شيبات الحضائر فوق «خلاص الخدّامة» (04/12/2026، الماكيتة V2: «PRJ-EX02 · كشف الحساب حسب العامل والحضيرة»): الحضائر
+ * اللي فيها خدّامة ويدخلها صاحب الحساب — حضائر فريقو، ولّا الكلّ لمن يدخل الحضائر الكلّ. المؤرشَف واللي في السلّة لا.
+ */
+export async function getPaySites(session: Session): Promise<{ id: string; ref: string; name: string }[]> {
+  const all = session.permissions.has('sites.all')
+  if (!all && !session.permissions.has('sites.pay')) return []
+  const [{ data: workerRows }, { data: mine }] = await Promise.all([
+    sb().from('site_workers').select('project_id').limit(5000),
+    all ? Promise.resolve({ data: [] as { project_id: string }[] }) : sb().from('project_members').select('project_id').eq('user_id', session.userId),
+  ])
+  const withWorkers = new Set(((workerRows ?? []) as { project_id: string }[]).map((w) => w.project_id))
+  const memberOf = new Set(((mine ?? []) as { project_id: string }[]).map((m) => m.project_id))
+  const ids = [...withWorkers].filter((id) => all || memberOf.has(id))
+  if (ids.length === 0) return []
+  const { data } = await sb().from('projects').select('id, ref, name').in('id', ids).neq('status', 'archived').is('deleted_at', null).order('created_at', { ascending: false }).limit(40)
+  return (data ?? []) as { id: string; ref: string; name: string }[]
 }

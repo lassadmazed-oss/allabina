@@ -212,7 +212,18 @@ export function recentSaturdays(today: string, count = 6): string[] {
 export const WORKER_PAYMENT_KINDS = ['advance', 'pay', 'settle'] as const
 export type WorkerPaymentKind = (typeof WORKER_PAYMENT_KINDS)[number]
 
-export type AttendanceLine = { report_date: string; quantity: number; amount: number }
+/** «حضور اليوم» (الماكيتة V2، 04/12/2026): نهار كامل، نصّ نهار، غايب — وموش أكثر من ثلاثة أيّام في نهار */
+export const ATTENDANCE_CHOICES = [1, 0.5, 0] as const
+export const ATTENDANCE_MAX = 3
+
+/** سطر حضور: `status` حالة التقرير (مسودّة، مبعوث، مصادق عليه) */
+export type AttendanceLine = { report_date: string; quantity: number; amount: number; status?: string }
+
+/**
+ * «بالمصادقة … يدخل كيف يكتبو الشيف» (صاحب المشروع، 04/12/2026): نهار الحضور يبان في الحين كيف يكتبو الشيف، أما ما
+ * يدخلش في الفلوس (المستحقّ، الباقي، الخلاص) كان بعد ما الإدارة تصادق على التقرير. سطر بلا حالة (حساب قديم) يتحسب.
+ */
+export const isCounted = (line: AttendanceLine): boolean => line.status === undefined || line.status === 'validated'
 export type WorkerPaymentLine = { kind: WorkerPaymentKind; amount: number; week_end: string; cancelled: boolean }
 
 export type WorkerWeek = {
@@ -230,7 +241,13 @@ export type WorkerWeek = {
   before: number
   /** قدّاش يتسال توّا إلى غاية السبت: الباقي من قبل + الأسبوع − التسبقات − الخلاص */
   due: number
+  /** أيّام (ولّا أمتار) مكتوبة إلى غاية السبت وتستنّى المصادقة: تبان، وما تدخلش في الفلوس */
+  pendingQuantity: number
+  /** قدّاش تجيب الأيّام هاذي كي يتصادق عليها */
+  pending: number
 }
+
+const quantityOf = (lines: readonly AttendanceLine[]): number => Math.round(lines.reduce((s, l) => s + l.quantity * 100, 0)) / 100
 
 /**
  * حساب خدّام لأسبوع ينتهي نهار `saturday`: كلّ ما خدم إلى غاية السبت، ناقص كلّ ما خذا (تسبقة ولّا خلاص) إلى غاية
@@ -240,22 +257,26 @@ export function workerWeek(lines: readonly AttendanceLine[], payments: readonly 
   const start = weekStartOf(saturday)
   const live = payments.filter((p) => !p.cancelled && p.week_end <= saturday)
   const sum = (xs: readonly number[]) => xs.reduce((s, x) => s + millimes(x), 0)
-  const inWeek = lines.filter((l) => l.report_date >= start && l.report_date <= saturday)
+  const counted = lines.filter(isCounted)
+  const waiting = lines.filter((l) => !isCounted(l) && l.report_date <= saturday)
+  const inWeek = counted.filter((l) => l.report_date >= start && l.report_date <= saturday)
   const earned = sum(inWeek.map((l) => l.amount))
-  const earnedBefore = sum(lines.filter((l) => l.report_date < start).map((l) => l.amount))
+  const earnedBefore = sum(counted.filter((l) => l.report_date < start).map((l) => l.amount))
   const takenBefore = sum(live.filter((p) => p.week_end < saturday).map((p) => p.amount))
   const advances = sum(live.filter((p) => p.week_end === saturday && p.kind === 'advance').map((p) => p.amount))
   const paid = sum(live.filter((p) => p.week_end === saturday && p.kind === 'pay').map((p) => p.amount))
   const settled = sum(live.filter((p) => p.week_end === saturday && p.kind === 'settle').map((p) => p.amount))
   const before = earnedBefore - takenBefore
   return {
-    quantity: Math.round(inWeek.reduce((s, l) => s + l.quantity * 100, 0)) / 100,
+    quantity: quantityOf(inWeek),
     earned: dinars(earned),
     advances: dinars(advances),
     paid: dinars(paid),
     settled: dinars(settled),
     before: dinars(before),
     due: dinars(before + earned - advances - paid - settled),
+    pendingQuantity: quantityOf(waiting),
+    pending: dinars(sum(waiting.map((l) => l.amount))),
   }
 }
 
@@ -268,24 +289,27 @@ export const isOfficeMethod = (v: string): v is OfficeMethod => (OFFICE_METHODS 
 export const needsReference = (method: string): boolean => method === 'virement' || method === 'cheque'
 export const cleanReference = (raw: string): string => raw.replace(/\s+/g, ' ').trim().slice(0, 60)
 
-export type WorkerStatement = { quantity: number; earned: number; advances: number; paid: number; settled: number; balance: number }
+export type WorkerStatement = { quantity: number; earned: number; advances: number; paid: number; settled: number; balance: number; pendingQuantity: number; pending: number }
 
-/** حساب الخدّام إلى غاية نهار: كلّ ما خدم، ناقص كلّ ما خذا (تسبقة، خلاص الشيف، خلاص المكتب) — بتاريخ الفلوس */
+/** حساب الخدّام إلى غاية نهار: كلّ ما خدم (مصادق عليه)، ناقص كلّ ما خذا (تسبقة، خلاص الشيف، خلاص المكتب) — بتاريخ الفلوس */
 export function workerStatement(lines: readonly AttendanceLine[], payments: readonly (WorkerPaymentLine & { paid_on: string })[], until: string): WorkerStatement {
   const sum = (xs: readonly number[]) => xs.reduce((s, x) => s + millimes(x), 0)
-  const upTo = lines.filter((l) => l.report_date <= until)
+  const upTo = lines.filter((l) => l.report_date <= until && isCounted(l))
+  const waiting = lines.filter((l) => l.report_date <= until && !isCounted(l))
   const live = payments.filter((p) => !p.cancelled && p.paid_on <= until)
   const earned = sum(upTo.map((l) => l.amount))
   const advances = sum(live.filter((p) => p.kind === 'advance').map((p) => p.amount))
   const paid = sum(live.filter((p) => p.kind === 'pay').map((p) => p.amount))
   const settled = sum(live.filter((p) => p.kind === 'settle').map((p) => p.amount))
   return {
-    quantity: Math.round(upTo.reduce((s, l) => s + l.quantity * 100, 0)) / 100,
+    quantity: quantityOf(upTo),
     earned: dinars(earned),
     advances: dinars(advances),
     paid: dinars(paid),
     settled: dinars(settled),
     balance: dinars(earned - advances - paid - settled),
+    pendingQuantity: quantityOf(waiting),
+    pending: dinars(sum(waiting.map((l) => l.amount))),
   }
 }
 

@@ -9,7 +9,7 @@ import { isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale, type Locale } from '@/lib/i18n'
 import { getWorker, getWorkerLedgers } from '@/lib/site-day-queries'
 import { getLaborChoices, getSiteAccess } from '@/lib/site-queries'
-import { cleanWorkerName, isSaturday, payableOf, tunisToday, weekEndOf, workerWeek, type SiteAccess } from '@/lib/sites'
+import { cleanReference, cleanWorkerName, isOfficeMethod, isSaturday, needsReference, payableOf, tunisToday, weekEndOf, workerStatement, workerWeek, type SiteAccess } from '@/lib/sites'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -250,6 +250,83 @@ export async function advanceWorkerAction(form: FormData): Promise<void> {
   revalidatePath(page)
   revalidatePath(site(locale, projectId))
   redirect(withFlash(page, 'ok', 'worker_advanced'))
+}
+
+/**
+ * «سجّل عملية في الكشف» (04/12/2026، صاحب المشروع: «انا ندخل خلصت هذا عطيتو 20,000 كونت، عندي اخر الجمعة حساب نكملو»،
+ * كيما الماكيتة V2): من شاشة الخلاص، تختار الخدّام والنوع (تسبقة مصروفة ولّا خلاص) والمبلغ.
+ * - من العهدة (الشيف في فريق الحضيرة): التسبقة تخرج من عهدتو؛ الخلاص مرّة وحدة في الأسبوع وموش أكثر من الباقي للسبت.
+ * - من المكتب (expenses.pay): بطريقة (نقداً، تحويل، شيك بالمرجع)؛ ما تخرجش من عهدة حدّ، والخلاص موش أكثر من الباقي
+ *   اليوم. الشيف يوصلو إشعار.
+ * النهار ما يدخلش في الباقي كان بعد المصادقة على التقرير.
+ */
+export async function recordWorkerMoveAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireStaff(locale, 'sites.work')
+  const projectId = str(form, 'project_id')
+  const access = await door(session, locale, projectId)
+  const saturdayRaw = str(form, 'week_end')
+  const saturday = isSaturday(saturdayRaw) ? saturdayRaw : undefined
+  const back = (kind: 'ok' | 'err', code: string) => `${withFlash(payPage(locale, projectId, saturday), kind, code)}#forqa`
+  const workerId = str(form, 'worker_id')
+  if (!isUuid(workerId)) redirect(back('err', 'worker_pick'))
+  const kind = str(form, 'kind')
+  if (kind !== 'advance' && kind !== 'pay') redirect(back('err', 'generic'))
+  const source = str(form, 'source')
+  const office = source === 'office'
+  if (office ? !session.permissions.has('expenses.pay') : !(access.pay && access.member)) redirect(back('err', 'forbidden'))
+  const { data: project } = await sb().from('projects').select('status').eq('id', projectId).maybeSingle()
+  if (!project || project.status === 'archived') redirect(withFlash(site(locale, projectId), 'err', 'site_closed'))
+  const amount = money(str(form, 'amount'))
+  if (amount === null) redirect(back('err', 'amount_invalid'))
+  const method = office ? str(form, 'method') || 'especes' : null
+  if (method !== null && !isOfficeMethod(method)) redirect(back('err', 'method_required'))
+  const reference = office ? cleanReference(str(form, 'reference')) : ''
+  if (method !== null && needsReference(method) && reference.length < 2) redirect(back('err', 'reference_required'))
+
+  const today = tunisToday()
+  const [worker, ledger] = await Promise.all([getWorker(projectId, workerId), getWorkerLedgers(projectId, workerId)])
+  if (!worker) redirect(back('err', 'not_found'))
+  // خلاص الشيف: لسبت (اللي مختار، موش جاي)، مرّة وحدة، موش أكثر من الباقي. خلاص المكتب: موش أكثر من الباقي اليوم.
+  let weekEnd = weekEndOf(today)
+  if (kind === 'pay' && !office) {
+    if (!saturday || saturday > weekEndOf(today)) redirect(back('err', 'saturday_bad'))
+    const week = workerWeek(ledger.attendance, ledger.payments, saturday)
+    if (week.paid > 0) redirect(back('err', 'worker_week_paid'))
+    if (amount > payableOf(week)) redirect(back('err', 'worker_pay_over'))
+    weekEnd = saturday
+  }
+  if (kind === 'pay' && office && amount > workerStatement(ledger.attendance, ledger.payments, today).balance) redirect(back('err', 'worker_pay_over'))
+
+  const { data, error } = await sb()
+    .from('site_worker_payments')
+    .insert({
+      project_id: projectId,
+      worker_id: workerId,
+      kind: office ? (kind === 'pay' ? 'settle' : 'advance') : kind,
+      source: office ? 'office' : 'float',
+      method,
+      reference: reference || null,
+      amount,
+      paid_on: today,
+      week_end: weekEnd,
+      note: opt(form, 'note')?.slice(0, 300) ?? null,
+      paid_by: session.userId,
+    })
+    .select('ref')
+    .single()
+  if (error?.code === '23505') redirect(back('err', office ? 'reference_used' : 'worker_week_paid'))
+  if (error || !data) redirect(back('err', 'generic'))
+
+  const action = office ? (kind === 'pay' ? 'site.worker_office_pay' : 'site.worker_office_advance') : kind === 'pay' ? 'site.worker_pay' : 'site.worker_advance'
+  await audit(session, action, 'project', projectId, {
+    after: { ref: data.ref, name: worker.name, amount, week_end: weekEnd, ...(office ? { method, reference: reference || null } : {}) },
+  })
+  revalidatePath(payPage(locale, projectId))
+  revalidatePath(workerPage(locale, projectId, workerId))
+  revalidatePath(site(locale, projectId))
+  revalidatePath(`/${locale}/admin/kashf`)
+  redirect(back('ok', office ? (kind === 'pay' ? 'office_paid' : 'office_advanced') : kind === 'pay' ? 'worker_paid' : 'worker_advanced'))
 }
 
 /** خلاص ولّا تسبقة تسجّلت غالط: يتلغى بسبب (ما يتمسحش)، والفلوس ترجع للعهدة */

@@ -330,6 +330,8 @@ export type Cost = {
   expense_id: string | null
   /** لمن دُفع: اسم الخدّام، الناقل، الدكّان */
   payee: string | null
+  /** الخدّام في قائمة الحضيرة (سطر حضور) */
+  worker_id: string | null
   created_by: string | null
   /** اسم الاختصاص باللغتين، لسطور اليد العاملة */
   trade: Named | null
@@ -339,7 +341,7 @@ export async function getCosts(reportIds: readonly string[]): Promise<Cost[]> {
   if (reportIds.length === 0) return []
   const { data } = await sb()
     .from('site_report_costs')
-    .select('id, report_id, kind, labor_category_id, label, unit, quantity, unit_amount, vat_rate, expense_id, payee, created_by, created_at, labor_categories(name_ar, name_fr)')
+    .select('id, report_id, kind, labor_category_id, label, unit, quantity, unit_amount, vat_rate, expense_id, payee, worker_id, created_by, created_at, labor_categories(name_ar, name_fr)')
     .in('report_id', reportIds as string[])
     .order('created_at')
   type Row = Omit<Cost, 'trade' | 'amount'> & { labor_categories: Named | null }

@@ -63,6 +63,8 @@ describe('حساب الخدّام للسبت', () => {
       settled: 0,
       before: 0,
       due: 55,
+      pendingQuantity: 0,
+      pending: 0,
     })
     expect(payableOf(week)).toBe(55)
   })
@@ -224,8 +226,9 @@ describe('العمليات', () => {
 
 describe('الشاشات', () => {
   it('شاشة الخلاص: السبت يتختار، كلّ خدّام وقدّاش يتسال، «خلّص» لمن يخلّص من عهدتو', () => {
-    expect(PAY_PAGE).toContain("const canPay = access.pay && access.member && project.status !== 'archived'")
-    expect(PAY_PAGE).toContain('action={payWorkerAction}')
+    // «كشف الفرقة» (04/12/2026): «خلّص» و«تسبقة» من «سجّل عملية في الكشف» (tests/kashf-forqa.test.ts)
+    expect(PAY_PAGE).toContain('const canPay = access.pay && access.member && open')
+    expect(PAY_PAGE).toContain('action={recordWorkerMoveAction}')
     expect(PAY_PAGE).toContain('<input type="hidden" name="week_end" value={saturday} />')
     expect(PAY_PAGE).toContain('action={addSiteWorkerAction}')
     expect(PAY_PAGE.match(/formatMoney\(/g)?.length).toBe(PAY_PAGE.match(/<AmountWords /g)?.length)

@@ -270,6 +270,12 @@ export default async function StatementPage({
                     <dd className={`num display text-xl font-extrabold ${wTotals.balance < 0 ? 'text-warn' : 'text-brand'}`}>{money(Math.abs(wTotals.balance))}</dd>
                   </div>
                 </dl>
+                {/* «بالمصادقة» (04/12/2026): الأيّام اللي تستنّى المصادقة تبان، وما تدخلش في الرصيد */}
+                {wTotals.pendingQuantity > 0 && (
+                  <p id="kashf-pending" className="mt-3 text-xs font-semibold text-warn">
+                    {t.chantier.pay.pendingAll}: <span className="num">{formatQuantity(wTotals.pendingQuantity)}</span> {units[worker.unit] ?? worker.unit}
+                  </p>
+                )}
 
                 <h2 className="mt-6 text-sm font-bold text-brand">{k.daysTitle}</h2>
                 {wDays.length === 0 ? (
