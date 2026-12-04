@@ -95,7 +95,9 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
   // /api/session (الصفحات المخبّية، 04/12/2026): الزائر بلا حساب ينجّم يطلبو (عدد سلّتو من كعكتو هو)، وما يرجّع
   // كان حساب صاحب الطلب — حارسو في tests/static-public.test.ts
   const isOwnAccount = (f: string) => f.replace(/\\/g, '/') === 'app/api/session/route.ts'
-  const routes = all.filter((f) => !isCron(f) && !isVersion(f) && !isOwnAccount(f))
+  // /api/introuvable (أوديت 04/12/2026): صفحة 404 ثابتة للروبوات، ما تقرا حتّى شيء — حارسها في tests/bots-404.test.ts
+  const isBots404 = (f: string) => f.replace(/\\/g, '/') === 'app/api/introuvable/route.ts'
+  const routes = all.filter((f) => !isCron(f) && !isVersion(f) && !isOwnAccount(f) && !isBots404(f))
   const crons = all.filter(isCron)
 
   it('كلّ مسار API يفحص الجلسة قبل أيّ قراءة', () => {

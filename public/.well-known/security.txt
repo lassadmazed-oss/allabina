@@ -1,0 +1,4 @@
+Contact: mailto:contact@allabina.site
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: ar, fr, en
+Canonical: https://www.allabina.site/.well-known/security.txt
