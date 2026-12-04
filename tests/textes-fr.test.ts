@@ -132,6 +132,16 @@ describe('frenchMeta: Google ما يشوفش صفحة فرنسية بالعرب�
   })
 })
 
+describe('اسم المعماري تحت النماذج وفي الأولى', () => {
+  it('النموذج ياخذ اسم المكتب بالفرنسية، والبطاقة وصفحة النموذج والأولى يعرضوه', () => {
+    expect(read('lib/model-queries.ts')).toContain('suppliers(company_name, company_name_fr)')
+    expect(read('lib/model-queries.ts')).toContain('architect_name_fr: suppliers?.company_name_fr ?? null')
+    expect(read('components/ModelCard.tsx')).toContain("const architect = inLocale(locale, model, ['architect_name']).architect_name")
+    expect(read('app/[locale]/modeles/[slug]/page.tsx')).toContain("const architect = inLocale(locale, model, ['architect_name']).architect_name")
+    expect(read('app/[locale]/page.tsx')).toContain('.map((x) => partnerIn(locale, x))')
+  })
+})
+
 describe('sitemap', () => {
   const SITEMAP = read('app/sitemap.ts')
   it('الشركاء والقطع بالرابط الصغير اللي في الموقع، والفرنسية كي تكون حاضرة برك', () => {

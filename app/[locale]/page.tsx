@@ -15,6 +15,7 @@ import { formatPercent } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { partnerSlug } from '@/lib/partners'
 import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
+import { partnerIn } from '@/lib/french-text'
 import { publicBanners, publicDirectory, publicMethods, publicModelSettings, publicModels, publicStories } from '@/lib/public-cache'
 import { STORIES_MAX, firstModels } from '@/lib/model-queries'
 import { IDEA_SIZES, RAIL_CARD_SIZES, fileImage } from '@/lib/file-image'
@@ -68,7 +69,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const [session, models, stories, architects, methods, banners, modelSettings] = await Promise.all([getSession(), publicModels(), publicStories(STORIES_MAX), publicDirectory('architecte', undefined, undefined), publicMethods(), publicBanners(), publicModelSettings()])
   // قصص النجاح: العدد من الإدارة (03/12/2026، كانت 3): «نماذج المساكن» ← العدد في الصفحات العمومية؛ صفر = بلا قسم
   const homeStories = stories.slice(0, modelSettings.stories_count)
-  const homeArchitects = architects.slice(0, modelSettings.architects_count)
+  // اسم المكتب وتقديمه بالفرنسية كي يكونو (النصوص بالفرنسية، 04/12/2026)
+  const homeArchitects = architects.slice(0, modelSettings.architects_count).map((x) => partnerIn(locale, x))
   const a = t.accueil
   // شريط «أفكار للديكور»: صور من الداخل، متنوّعة الغرف (فناء، مطبخ، بيت استحمام، مكتب، غرفة نوم). العدد من الإدارة
   // (30/11/2026، كان خمسة): «نماذج المساكن» ← العدد في الصفحات العمومية؛ صفر = بلا شريط

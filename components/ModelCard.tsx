@@ -4,6 +4,7 @@ import { formatQuantity } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 import type { HouseModel } from '@/lib/model-queries'
 import { coverOf } from '@/lib/models'
+import { inLocale } from '@/lib/french-text'
 import { fileImage } from '@/lib/file-image'
 
 /**
@@ -22,6 +23,7 @@ import { fileImage } from '@/lib/file-image'
 export default function ModelCard({ model, locale, t, row = false, hidden = false, sizes }: { model: HouseModel; locale: Locale; t: Dict; row?: boolean; hidden?: boolean; sizes?: string }) {
   const cover = coverOf(model.images)
   const title = locale === 'fr' ? model.title_fr : model.title_ar
+  const architect = inLocale(locale, model, ['architect_name']).architect_name
   return (
     <Link
       href={`/${locale}/modeles/${model.slug}`}
@@ -29,8 +31,8 @@ export default function ModelCard({ model, locale, t, row = false, hidden = fals
       className={`group overflow-hidden rounded-2xl border border-line bg-surface shadow-sm transition hover:-translate-y-0.5 hover:border-gold-light hover:shadow-lg ${row ? 'grid grid-cols-[42%_minmax(0,1fr)] grid-rows-[auto_1fr] sm:flex sm:flex-col' : 'flex flex-col'}`}
     >
       <div className={`model-author flex items-center gap-2 border-b border-line ${row ? 'col-start-2 row-start-1 px-2.5 py-1.5 sm:px-3 sm:py-2' : 'px-3 py-2'}`}>
-        <PartnerLogo id={null} name={model.architect_name ?? 'X'} size="sm" />
-        <span className="display min-w-0 flex-1 truncate text-sm font-bold text-brand">{model.architect_name ?? t.archi.exampleName}</span>
+        <PartnerLogo id={null} name={architect ?? 'X'} size="sm" />
+        <span className="display min-w-0 flex-1 truncate text-sm font-bold text-brand">{architect ?? t.archi.exampleName}</span>
         {!model.architect_name && <span className="shrink-0 rounded-full bg-gold-soft px-2 py-0.5 text-[11px] font-bold text-gold">{t.archi.exampleTag}</span>}
       </div>
       <div className={`relative overflow-hidden bg-brand-soft ${row ? 'col-start-1 row-span-2 row-start-1 min-h-28 sm:aspect-[3/2] sm:min-h-0' : 'aspect-[3/2]'}`}>

@@ -7,6 +7,7 @@ import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
 import { getSession } from '@/lib/auth'
 import { formatMoney, formatPercentDrop, formatQuantity } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { inLocale } from '@/lib/french-text'
 import { MODEL_SLUG } from '@/lib/models'
 import { modelDescription } from '@/lib/seo'
 import { partnerSlug } from '@/lib/partners'
@@ -52,6 +53,8 @@ export default async function ModelPage({
   // السرعة (25/11): النموذج والإعدادات والطرق مع بعضهم، وصاحب التصميم والتقدير مع بعضهم — كانت خمس رحلات متتابعة
   const [session, model, config, methods] = await Promise.all([getSession(), publicModel(slug), getSimulatorConfig(), publicMethods()])
   if (!model) notFound()
+  // اسم مكتب المعماري بالفرنسية كي يكون (نشرة النصوص بالفرنسية)
+  const architect = inLocale(locale, model, ['architect_name']).architect_name
   const [author, run] = await Promise.all([
     // صاحب التصميم: اسمه يُعرض دائماً (التصميم تصميمه)؛ صفحته وشعاره متى كان ظاهراً في الدليل
     model.architect_id ? publicVisibleByIds([model.architect_id]).then((m) => m.get(model.architect_id as string) ?? null) : Promise.resolve(null),
@@ -136,8 +139,8 @@ export default async function ModelPage({
               <section id="model-author" className="rounded-2xl border border-gold-light bg-surface p-5">
                 <p className="text-xs font-semibold text-gold">{t.archi.designedBy}</p>
                 <div className="mt-2 flex items-center gap-3">
-                  <PartnerLogo id={author?.logo_media_id} name={model.architect_name} />
-                  <p className="display min-w-0 text-lg font-bold text-brand">{model.architect_name}</p>
+                  <PartnerLogo id={author?.logo_media_id} name={architect ?? model.architect_name} />
+                  <p className="display min-w-0 text-lg font-bold text-brand">{architect}</p>
                 </div>
                 {author && (
                   <div className="mt-4 grid gap-2">

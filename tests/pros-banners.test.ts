@@ -181,7 +181,8 @@ describe('«مهني تحبّ تخدم؟»: طلبٌ للإدارة، لا با�
 describe('النماذج: «المعماري X» مثالاً، بلا اسم مخترَع يُقدَّم كأنّه حقيقي', () => {
   it('نموذجٌ بلا معماري حقيقي يحمل المثال مع كلمة «مثال»، في البطاقة وفي صفحته', () => {
     const card = read('components/ModelCard.tsx')
-    expect(card).toContain('{model.architect_name ?? t.archi.exampleName}')
+    // الاسم بالفرنسية كي يكون (النصوص بالفرنسية، 04/12/2026): architect = inLocale(…architect_name)
+    expect(card).toContain('{architect ?? t.archi.exampleName}')
     expect(card).toContain('{!model.architect_name && <span')
     expect(card).toContain('{t.archi.exampleTag}')
     const page = read('app/[locale]/modeles/[slug]/page.tsx')

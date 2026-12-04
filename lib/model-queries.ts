@@ -24,18 +24,20 @@ export type HouseModel = {
   architect_id: string | null
   /** اسمه كما هو مسجَّل: يُعرض ولو انتهى باكه (التصميم تصميمه) */
   architect_name: string | null
+  /** اسم مكتب المعماري بالفرنسية (النصوص بالفرنسية، 04/12/2026) */
+  architect_name_fr: string | null
   submitted_at: string | null
   refuse_reason: string | null
   images: ModelImage[]
 }
 
-const FIELDS = 'id, ref, slug, title_ar, title_fr, summary_ar, summary_fr, housing_type, area_m2, floors, bedrooms, bathrooms, status, sort, architect_id, submitted_at, refuse_reason, suppliers(company_name), house_model_images(id, kind, sort)'
+const FIELDS = 'id, ref, slug, title_ar, title_fr, summary_ar, summary_fr, housing_type, area_m2, floors, bedrooms, bathrooms, status, sort, architect_id, submitted_at, refuse_reason, suppliers(company_name, company_name_fr), house_model_images(id, kind, sort)'
 
-type Raw = Omit<HouseModel, 'images' | 'architect_name'> & { house_model_images: ModelImage[]; suppliers: { company_name: string } | null }
+type Raw = Omit<HouseModel, 'images' | 'architect_name' | 'architect_name_fr'> & { house_model_images: ModelImage[]; suppliers: { company_name: string; company_name_fr: string | null } | null }
 
 const shape = (row: Raw): HouseModel => {
   const { house_model_images, suppliers, ...model } = row
-  return { ...model, area_m2: Number(model.area_m2), architect_name: suppliers?.company_name ?? null, images: galleryOrder(house_model_images ?? []) }
+  return { ...model, area_m2: Number(model.area_m2), architect_name: suppliers?.company_name ?? null, architect_name_fr: suppliers?.company_name_fr ?? null, images: galleryOrder(house_model_images ?? []) }
 }
 
 /** كم نموذج في الصفحات العمومية (model_settings، 30/11/2026): الصفحة الأولى (0 = الكلّ) وشريط «آخر النماذج» (0 = بلا) */
