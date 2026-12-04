@@ -2416,6 +2416,7 @@ export const fr: Dict = {
     lot_missing: 'Aucun lot de travaux actif : ajoutez un lot avant d’ouvrir un devis.',
     forbidden: 'Vous n’avez pas le droit d’effectuer cette opération.',
     not_found: 'Élément introuvable.',
+    task_gone: 'Cette tâche n’est plus sur le chantier : elle a été retirée.',
     name_required: 'Le nom en arabe et en français est obligatoire (2 caractères au minimum).',
     code_invalid: 'Code : minuscules, chiffres et tirets uniquement.',
     code_taken: 'Ce code est déjà utilisé.',

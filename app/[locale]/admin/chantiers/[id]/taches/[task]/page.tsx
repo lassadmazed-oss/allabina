@@ -1,10 +1,10 @@
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { TaskStatusPill } from '@/components/site'
 import { Card, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary } from '@/components/ui'
 import { assignSiteTaskAction, deleteSiteTaskAction, setSiteTaskStatusAction } from '@/lib/actions/sites'
 import { requireStaff } from '@/lib/auth'
 import { formatDate } from '@/lib/format'
-import { isUuid } from '@/lib/form'
+import { isUuid, withFlash } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getMembers, getPhases, getSiteAccess, getSiteProject, getTask } from '@/lib/site-queries'
 import { isLate, tunisToday } from '@/lib/sites'
@@ -36,7 +36,9 @@ export default async function SiteTaskPage({
   if (!access) notFound()
 
   const [project, task, phases, members] = await Promise.all([getSiteProject(id), getTask(id, taskId), getPhases(), access.tasks ? getMembers(id) : Promise.resolve([])])
-  if (!project || !task) notFound()
+  if (!project) notFound()
+  // مهمّة تنحّات (إشعار قديم يحلّها بالضبط): صفحة الحضيرة، والسبب فوق — موش «ما لقيناهاش»
+  if (!task) redirect(withFlash(`/${locale}/admin/chantiers/${id}`, 'err', 'task_gone'))
 
   const c = t.chantier
   const title = task.template ? nameOf(locale, task.template) : task.title

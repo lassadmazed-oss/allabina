@@ -236,6 +236,7 @@ if (!siteId) {
   failures++
 } else {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Tunis', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+  const gone = `→ /ar/admin/chantiers/${siteId}`
   const sitePages = [
     [`/ar/admin/chantiers/${siteId}`, { chantier: 'ok', architecte: 'ok', chefprojet: 'ok', direction: 'ok', ingenieur: '404', achats: 'forbidden', fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
     [`/ar/admin/chantiers/${siteId}/rapport/${today}`, { chantier: 'ok', architecte: 'ok', ingenieur: '404', fournisseur: 'forbidden', anonyme: 'login' }],
@@ -260,8 +261,8 @@ if (!siteId) {
     [`/ar/admin/chantiers/${siteId}/taches/nouvelle`, { direction: 'ok', chefprojet: 'ok', chantier: 'forbidden', architecte: 'forbidden', fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
     [`/ar/admin/chantiers/${siteId}/etapes`, { direction: 'ok', chefprojet: 'ok', chantier: 'forbidden', architecte: 'forbidden', fournisseur: 'forbidden', anonyme: 'login' }],
     [`/ar/admin/chantiers/${siteId}/equipe`, { direction: 'ok', chefprojet: 'forbidden', chantier: 'forbidden', architecte: 'forbidden', fournisseur: 'forbidden', anonyme: 'login' }],
-    // شاشة المهمّة: لكلّ الفريق؛ مهمّة ما ثمّاش ← 404
-    [`/ar/admin/chantiers/${siteId}/taches/00000000-0000-4000-8000-000000000000`, { direction: '404', chefprojet: '404', chantier: '404', architecte: '404', ingenieur: '404', achats: 'forbidden', fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+    // شاشة المهمّة: لكلّ الفريق؛ مهمّة ما ثمّاش (تنحّات، والإشعار القديم يحلّها) ← صفحة الحضيرة والسبب فوق (المهندس موش في الفريق: 404 كيما الحضيرة)
+    [`/ar/admin/chantiers/${siteId}/taches/00000000-0000-4000-8000-000000000000`, { direction: gone, chefprojet: gone, chantier: gone, architecte: gone, ingenieur: '404', achats: 'forbidden', fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
   ]
   for (const [path, expected] of sitePages) {
     const got = {}
