@@ -118,8 +118,11 @@ describe('العمليات', () => {
     const a = action('recordOfficePaymentAction')
     expect(a).toContain("requireStaff(locale, 'expenses.pay')")
     expect(a).toContain("if (needsReference(method) && reference.length < 2) redirect(back('err', 'reference_required'))")
-    expect(a).toContain("if (amount > balance) redirect(back('err', 'worker_pay_over'))")
-    expect(a).toContain("kind: 'settle',\n      source: 'office',")
+    // التسبقة من المكتب بلا سقف؛ الخلاص موش أكثر من الباقي (05/12/2026)
+    expect(a).toContain("const kind = str(form, 'kind') === 'advance' ? 'advance' : 'settle'")
+    expect(a).toContain("if (kind === 'settle' && amount > balance) redirect(back('err', 'worker_pay_over'))")
+    expect(a).toContain("kind,\n      source: 'office',")
+    expect(a).toContain("redirect(back('ok', kind === 'advance' ? 'office_advanced' : 'office_paid'))")
     expect(a).toContain('if (!DATE.test(paidOn) || paidOn > today)')
   })
 

@@ -429,6 +429,14 @@ export default async function StatementPage({
               <form id="kashf-pay" action={recordOfficePaymentAction} className="grid scroll-mt-4 gap-3 sm:grid-cols-2">
                 {hidden}
                 <input type="hidden" name="worker_id" value={worker.id} />
+                <div className="sm:col-span-2">
+                  <Field label={k.kind}>
+                    <select id="kp-kind" name="kind" defaultValue="settle" className="ui-input min-h-11 sm:w-64">
+                      <option value="settle">{k.kindSettle}</option>
+                      <option value="advance">{k.kindAdvance}</option>
+                    </select>
+                  </Field>
+                </div>
                 <Field label={k.amount}>
                   <input id="kp-amount" name="amount" required inputMode="decimal" dir="ltr" defaultValue={wTotals.balance > 0 ? String(wTotals.balance).replace('.', ',') : ''} className={`${inputCls} num min-h-11`} />
                 </Field>

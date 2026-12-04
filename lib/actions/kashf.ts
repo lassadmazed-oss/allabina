@@ -30,7 +30,10 @@ const money = (raw: string): number | null => {
   return n === null || n <= 0 || n > MAX_AMOUNT ? null : Math.round(n * 1000) / 1000
 }
 
-/** خلاص خدّام من المكتب: موش أكثر من اللي يتسالو اليوم */
+/**
+ * خلاص خدّام من المكتب: موش أكثر من اللي يتسالو اليوم. ولّا تسبقة من المكتب (05/12/2026، «إيه، زيد التسبقة في كشف
+ * الحساب للمالية»): بلا سقف، كيما تسبقة الشيف، وتنقص من الباقي.
+ */
 export async function recordOfficePaymentAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'expenses.pay')
@@ -40,6 +43,7 @@ export async function recordOfficePaymentAction(form: FormData): Promise<void> {
   const until = str(form, 'jusqua')
   const page = statementPage(locale, projectId, `w:${workerId}`, DATE.test(until) ? until : undefined)
   const back = (kind: 'ok' | 'err', code: string) => `${withFlash(page, kind, code)}#kashf-pay`
+  const kind = str(form, 'kind') === 'advance' ? 'advance' : 'settle'
 
   const today = tunisToday()
   const amount = money(str(form, 'amount'))
@@ -54,14 +58,14 @@ export async function recordOfficePaymentAction(form: FormData): Promise<void> {
   const [worker, ledger] = await Promise.all([getWorker(projectId, workerId), getWorkerLedgers(projectId, workerId)])
   if (!worker) redirect(back('err', 'not_found'))
   const balance = workerStatement(ledger.attendance, ledger.payments, today).balance
-  if (amount > balance) redirect(back('err', 'worker_pay_over'))
+  if (kind === 'settle' && amount > balance) redirect(back('err', 'worker_pay_over'))
 
   const { data, error } = await sb()
     .from('site_worker_payments')
     .insert({
       project_id: projectId,
       worker_id: workerId,
-      kind: 'settle',
+      kind,
       source: 'office',
       method,
       reference: reference || null,
@@ -76,10 +80,10 @@ export async function recordOfficePaymentAction(form: FormData): Promise<void> {
   if (error?.code === '23505') redirect(back('err', 'reference_used'))
   if (error || !data) redirect(back('err', 'generic'))
 
-  await audit(actor, 'site.worker_office_pay', 'project', projectId, { after: { ref: data.ref, name: worker.name, amount, method, reference: reference || null, paid_on: paidOn } })
+  await audit(actor, kind === 'advance' ? 'site.worker_office_advance' : 'site.worker_office_pay', 'project', projectId, { after: { ref: data.ref, name: worker.name, amount, method, reference: reference || null, paid_on: paidOn } })
   revalidatePath(`/${locale}/admin/kashf`)
   revalidatePath(`/${locale}/admin/chantiers/${projectId}/khlas`)
-  redirect(back('ok', 'office_paid'))
+  redirect(back('ok', kind === 'advance' ? 'office_advanced' : 'office_paid'))
 }
 
 /** الشيف رجّع فلوس من عهدتو: موش أكثر من اللي عندو */
