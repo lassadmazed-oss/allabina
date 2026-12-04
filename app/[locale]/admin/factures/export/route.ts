@@ -1,7 +1,7 @@
 import { requireStaff } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
 import { invoicesCsv } from '@/lib/invoices'
-import { getInvoices, isMonth } from '@/lib/partner-queries'
+import { getInvoices, getPackSettings, isMonth } from '@/lib/partner-queries'
 import { INVOICE_STATUSES } from '@/lib/partners'
 
 /**
@@ -20,8 +20,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ loca
   const month = isMonth(mois) ? mois : undefined
   const q = (sp.get('q') ?? '').trim().slice(0, 80)
 
-  const invoices = await getInvoices({ status, month, q, limit: 5000 })
-  const csv = invoicesCsv(invoices, t.subs.csv, { statuses: t.partners.statuses, methods: t.purchases.methods as Record<string, string> }, locale)
+  const [invoices, settings] = await Promise.all([getInvoices({ status, month, q, limit: 5000 }), getPackSettings()])
+  const csv = invoicesCsv(invoices, t.subs.csv, { statuses: t.partners.statuses, methods: t.purchases.methods as Record<string, string> }, locale, {
+    rate: settings.withholding_rate,
+    threshold: settings.withholding_threshold,
+  })
   const name = `factures-al-labina-${month ?? 'toutes'}${status ? `-${status}` : ''}.csv`
   return new Response(csv, {
     headers: {

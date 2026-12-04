@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
 import { withholdingOf } from '@/lib/retenue'
+import { invoicesCsv } from '@/lib/invoices'
+import type { PackInvoice } from '@/lib/partner-queries'
 
 /**
  * فاتورة الباك: الخصم من المورد ونهاية الاشتراك (04/12/2026، سيف على FAC-2026-00005:
@@ -82,5 +84,56 @@ describe('الخصم من المورد: الإعداد والفاتورة', () =
     }
     expect(ar.partners.netToPay).toBe('الصافي للخلاص')
     expect(fr.partners.withholding).toBe('Retenue à la source')
+  })
+})
+
+describe('الخصم من المورد في ملفّ CSV (04/12/2026، «زيد الخصم والصافي في ملفّ CSV زادة»)', () => {
+  const inv = (ref: string, ttc: number, status: PackInvoice['status']): PackInvoice => ({
+    id: ref,
+    ref,
+    subscription_id: 's',
+    supplier_id: 'p',
+    issued_on: '2026-12-04',
+    pack_name_ar: 'المميّز',
+    pack_name_fr: 'Premium',
+    months: 12,
+    monthly_price: 199,
+    discount_amount: 0,
+    amount_ht: 0,
+    vat_rate: 19,
+    amount_vat: 0,
+    amount_ttc: ttc,
+    status,
+    paid_on: null,
+    payment_method: null,
+    payment_note: null,
+    cancel_reason: null,
+    suppliers: null,
+    partner_subscriptions: null,
+  })
+  const words = (d: typeof ar | typeof fr) => ({ statuses: d.partners.statuses, methods: d.purchases.methods as Record<string, string> })
+  const cols = (csv: string) => csv.slice(1).trimEnd().split('\r\n').map((l) => l.split(';'))
+
+  it('بعد «بالأداء»: الخصم ثمّ الصافي؛ تحت السقف خصم 0 والصافي = بالأداء؛ الملغاة فارغين', () => {
+    const rows = cols(invoicesCsv([inv('A', 2273.376, 'paid'), inv('B', 674.016, 'paid'), inv('C', 2000, 'cancelled')], ar.subs.csv, words(ar), 'ar', { rate: 1, threshold: 1000 }))
+    const at = rows[0].indexOf(ar.subs.csv.ttc)
+    expect(rows[0].slice(at, at + 3)).toEqual(['بالأداء', 'الخصم من المورد', 'الصافي للخلاص'])
+    expect(rows[1].slice(at, at + 3)).toEqual(['2273,376', '22,734', '2250,642'])
+    expect(rows[2].slice(at, at + 3)).toEqual(['674,016', '0,000', '674,016'])
+    expect(rows[3].slice(at, at + 3)).toEqual(['2000,000', '', ''])
+  })
+
+  it('نسبة صفر من الإدارة: خصم 0 والصافي = بالأداء؛ والعناوين بالفرنسية', () => {
+    const rows = cols(invoicesCsv([inv('A', 2273.376, 'issued')], fr.subs.csv, words(fr), 'fr', { rate: 0, threshold: 1000 }))
+    const at = rows[0].indexOf('TTC')
+    expect(rows[0].slice(at, at + 3)).toEqual(['TTC', 'Retenue à la source', 'Net à payer'])
+    expect(rows[1].slice(at, at + 3)).toEqual(['2273,376', '0,000', '2273,376'])
+  })
+
+  it('التنزيل ياخذ النسبة والسقف من إعدادات الباكات', () => {
+    const route = read('app/[locale]/admin/factures/export/route.ts')
+    expect(route).toContain('getPackSettings()')
+    expect(route).toContain('rate: settings.withholding_rate,')
+    expect(route).toContain('threshold: settings.withholding_threshold,')
   })
 })

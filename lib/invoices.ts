@@ -1,4 +1,5 @@
 import type { PackInvoice } from '@/lib/partner-queries'
+import { withholdingOf } from '@/lib/retenue'
 
 /**
  * الفواتير للمحاسب (صاحب المشروع، 21/11/2026: «نعطي للكونتابل من بعد، الفاكتيراسيون تبدا مريقله»).
@@ -44,6 +45,8 @@ export type CsvLabels = {
   vatRate: string
   vat: string
   ttc: string
+  withholding: string
+  net: string
   status: string
   paidOn: string
   method: string
@@ -72,9 +75,17 @@ export function invoicesCsv(
   invoices: readonly PackInvoice[],
   labels: CsvLabels,
   words: { statuses: Record<string, string>; methods: Record<string, string> },
-  locale: 'ar' | 'fr'
+  locale: 'ar' | 'fr',
+  retenue: { rate: number; threshold: number }
 ): string {
-  const head = [labels.ref, labels.date, labels.partner, labels.partnerRef, labels.taxId, labels.pack, labels.months, labels.from, labels.to, labels.discount, labels.ht, labels.vatRate, labels.vat, labels.ttc, labels.status, labels.paidOn, labels.method, labels.note]
+  const head = [labels.ref, labels.date, labels.partner, labels.partnerRef, labels.taxId, labels.pack, labels.months, labels.from, labels.to, labels.discount, labels.ht, labels.vatRate, labels.vat, labels.ttc, labels.withholding, labels.net, labels.status, labels.paidOn, labels.method, labels.note]
+  // الخصم من المورد والصافي (04/12/2026، «زيد الخصم والصافي في ملفّ CSV زادة»): كيما الفاتورة،
+  // تحت السقف خصم 0 والصافي = بالأداء (يتجمّعو في Excel)، والملغاة فارغين
+  const rs = (i: PackInvoice): [string, string] => {
+    if (i.status === 'cancelled') return ['', '']
+    const w = withholdingOf(i.amount_ttc, retenue.rate, retenue.threshold)
+    return w ? [amount(w.amount), amount(w.net)] : [amount(0), amount(i.amount_ttc)]
+  }
   const lines = invoices.map((i) =>
     [
       csvCell(i.ref),
@@ -91,6 +102,7 @@ export function invoicesCsv(
       amount(i.vat_rate).replace(/,?0+$/, ''),
       amount(i.amount_vat),
       amount(i.amount_ttc),
+      ...rs(i),
       csvCell(words.statuses[i.status] ?? i.status),
       day(i.paid_on),
       csvCell(i.payment_method ? (words.methods[i.payment_method] ?? i.payment_method) : ''),
