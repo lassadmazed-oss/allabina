@@ -17,7 +17,7 @@ import { partnerSlug } from '@/lib/partners'
 import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
 import { publicBanners, publicDirectory, publicMethods, publicModelSettings, publicModels, publicStories } from '@/lib/public-cache'
 import { STORIES_MAX, firstModels } from '@/lib/model-queries'
-import { fileImage } from '@/lib/file-image'
+import { IDEA_SIZES, RAIL_CARD_SIZES, fileImage } from '@/lib/file-image'
 
 /** النماذج التي تُؤخذ صورها الداخلية أوّلاً لشريط الأفكار؛ وما نقص يُكمَّل من غيرها */
 const IDEA_SLUGS = ['maison-140-patio', 'maison-110-moderne', 'maison-120', 'maison-150-etage', 'villa-220']
@@ -136,8 +136,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             </div>
             {/* التصويرة، وبجنبها «مع شكون تتعامل؟». على الحاسوب التصويرة هي خلفية الواجهة كلّها، والبطاقة فوقها */}
             <figure id="hero-team" className="home-hero-team min-w-0">
+              {/* مخبّية بالـCSS (التصويرة ولّات خلفية الواجهة)، أما المتصفّح يحمّلها: على التليفون ياخو نفس النسخة المقصوصة
+                  متاع الخلفية (srcSet)، باش ما يحمّلش 232 كيلو زايدين (04/12/2026، السرعة). فوق 479 «2000px» موش «100vw»:
+                  وإلّا شاشة 1024 تاخو المقصوصة (1040) وهي تحمّل الكاملة للخلفية، فتتحمّل الزوز */}
               {/* eslint-disable-next-line @next/next/no-img-element -- صورة ثابتة في public/accueil */}
-              <img src={TEAM_PHOTO.src} alt={TEAM_PHOTO.isTeam ? a.teamPhotoAlt : ''} width={1600} height={1000} className="aspect-[16/10] w-full rounded-2xl border border-line object-cover shadow-lg sm:rounded-3xl" />
+              <img src={TEAM_PHOTO.src} {...(TEAM_PHOTO.phone ? { srcSet: `${TEAM_PHOTO.phone} 1040w, ${TEAM_PHOTO.src} 2000w`, sizes: '(max-width: 479px) 340px, 2000px' } : {})} alt={TEAM_PHOTO.isTeam ? a.teamPhotoAlt : ''} width={1600} height={1000} className="aspect-[16/10] w-full rounded-2xl border border-line object-cover shadow-lg sm:rounded-3xl" />
               <figcaption className="home-who relative mx-3 -mt-10 rounded-2xl border border-line bg-surface p-4 shadow-lg sm:mx-6 sm:p-5">
                 <TeamWho t={t} />
               </figcaption>
@@ -199,7 +202,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        {...fileImage(`/api/files/model/${image.id}`, 'half')}
+                        {...fileImage(`/api/files/model/${image.id}`, 'half', big ? IDEA_SIZES.big : IDEA_SIZES.small)}
                         alt={`${title} — ${t.models.kinds.interior}`}
                         loading="lazy"
                         className={`aspect-[3/2] w-full object-cover transition duration-700 group-hover:scale-[1.04] ${big ? 'lg:absolute lg:inset-0 lg:aspect-auto lg:h-full' : ''}`}
@@ -279,7 +282,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             <SectionHead title={t.stories.homeTitle} lede={t.stories.homeLede} href={`/${locale}/realisations`} all={t.stories.all} seeAll={t.app.seeAll} />
             <div className="rail">
               {homeStories.map((s) => (
-                <StoryCard key={s.project_id} story={s} locale={locale} t={t} />
+                <StoryCard key={s.project_id} story={s} locale={locale} t={t} sizes={RAIL_CARD_SIZES} />
               ))}
             </div>
           </section>

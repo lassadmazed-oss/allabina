@@ -32,6 +32,18 @@ const PRESETS = {
 
 export type ImagePreset = keyof typeof PRESETS
 
+/**
+ * بطاقة في سطر يدور (الإشهارات والنماذج في الصفحة الرئيسية): عرضها ثابت `w-64 sm:w-72 lg:w-[22rem]`، موش الشاشة كاملة.
+ * بلاش هذا، تليفون 375 ياخو 960 بيكسل لبطاقة عرضها 256 (04/12/2026، السرعة): بيه ياخو 640، قرابة النصّ في الوزن.
+ */
+export const ROLL_CARD_SIZES = '(min-width: 1024px) 22rem, (min-width: 640px) 18rem, 16rem'
+
+/** بطاقة في `.rail` (قصص النجاح في الصفحة الرئيسية): 78 في المية على التليفون، ومن بعد جوز ولّا ثلاثة في السطر */
+export const RAIL_CARD_SIZES = '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 78vw'
+
+/** «أفكار» في الصفحة الرئيسية: شبكة بجوز على التليفون وأربعة على الحاسوب؛ الكبيرة تاخو جوز خانات */
+export const IDEA_SIZES = { big: '(min-width: 1024px) 50vw, 100vw', small: '(min-width: 1024px) 25vw, 50vw' }
+
 /** نفس الرابط بالمقاس — كان موش من /api/files يرجع كيما هو */
 export function sizedFile(url: string, width: ImageWidth): string {
   if (!url.startsWith('/api/files/')) return url

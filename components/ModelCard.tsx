@@ -17,8 +17,9 @@ import { fileImage } from '@/lib/file-image'
  * («كتيبة برشا وماهيش منظّمة»، 19/11/2026). من اللوحة فما فوق: البطاقة كما هي.
  *
  * `hidden`: نسخة في الشريط الدوّار (components/ModelsRoll.tsx) — ما تتقراش وما يوصللهاش زرّ Tab.
+ * `sizes`: عرض الصورة كي البطاقة موش في شبكة (السطر الدوّار: ROLL_CARD_SIZES)، باش التليفون ياخو المقاس اللي يلزمو.
  */
-export default function ModelCard({ model, locale, t, row = false, hidden = false }: { model: HouseModel; locale: Locale; t: Dict; row?: boolean; hidden?: boolean }) {
+export default function ModelCard({ model, locale, t, row = false, hidden = false, sizes }: { model: HouseModel; locale: Locale; t: Dict; row?: boolean; hidden?: boolean; sizes?: string }) {
   const cover = coverOf(model.images)
   const title = locale === 'fr' ? model.title_fr : model.title_ar
   return (
@@ -35,7 +36,7 @@ export default function ModelCard({ model, locale, t, row = false, hidden = fals
       <div className={`relative overflow-hidden bg-brand-soft ${row ? 'col-start-1 row-span-2 row-start-1 min-h-28 sm:aspect-[3/2] sm:min-h-0' : 'aspect-[3/2]'}`}>
         {cover ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img {...fileImage(`/api/files/model/${cover.id}`, 'card', row ? '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 42vw' : undefined)} alt={hidden ? '' : title} loading="lazy" className={`size-full object-cover transition duration-500 group-hover:scale-[1.03] ${row ? 'absolute inset-0 sm:static' : ''}`} />
+          <img {...fileImage(`/api/files/model/${cover.id}`, 'card', sizes ?? (row ? '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 42vw' : undefined))} alt={hidden ? '' : title} loading="lazy" className={`size-full object-cover transition duration-500 group-hover:scale-[1.03] ${row ? 'absolute inset-0 sm:static' : ''}`} />
         ) : (
           <span className="display absolute inset-0 grid place-items-center text-3xl font-extrabold text-brand/30">{t.brand}</span>
         )}

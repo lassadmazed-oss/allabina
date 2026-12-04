@@ -6,7 +6,7 @@ import { articleSlug } from '@/lib/choices'
 import { formatMoney } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 import { publicAds, publicShowcaseProducts } from '@/lib/public-cache'
-import { fileImage } from '@/lib/file-image'
+import { ROLL_CARD_SIZES, fileImage } from '@/lib/file-image'
 
 /**
  * الواجهة الإشهارية الكبيرة — «المساحة الإشهارية بالكلّية نعملوها كبيرة ومحترمة، وفيها لي برودوي:
@@ -79,7 +79,7 @@ export default async function AdShowcase({ locale, t, id = 'ad-showcase', classN
         <span className="ad-card-photo relative block aspect-[4/3] overflow-hidden rounded-xl bg-brand-soft">
           {c.image && (
             // eslint-disable-next-line @next/next/no-img-element -- تُقرأ من /api/files بعد فحص أنّ الإعلان ظاهر
-            <img {...fileImage(c.image, 'card')} alt={hidden ? '' : c.title} loading="lazy" className="size-full object-cover transition duration-700 group-hover:scale-[1.04]" />
+            <img {...fileImage(c.image, 'card', ROLL_CARD_SIZES)} alt={hidden ? '' : c.title} loading="lazy" className="size-full object-cover transition duration-700 group-hover:scale-[1.04]" />
           )}
           {c.test && <span className="ad-test absolute start-3 top-3 rounded-sm bg-warn px-2 py-1 text-[11px] leading-4 font-bold text-white shadow-sm">{a.testTag} · TEST</span>}
         </span>

@@ -17,7 +17,9 @@ import type { Locale } from '@/lib/i18n'
  * على الحاسوب): `isTeam: false` ← لا يُكتب تحتها ولا في وصفها أنّها فريق اللَّبنة، فلا نقدّم صورة مصنوعة
  * على أنّها ناس حقيقيين. يوم توصل: الملفّ في public/accueil، المسار هنا، و`isTeam: true`.
  */
-export const TEAM_PHOTO: { src: string; isTeam: boolean } = { src: '/accueil/chantier-hero.webp', isTeam: false }
+export const TEAM_PHOTO: { src: string; isTeam: boolean; phone?: string } = { src: '/accueil/chantier-hero.webp', isTeam: false, phone: '/accueil/chantier-hero-phone.webp' }
+// `phone`: نفس التصويرة مقصوصة من الوسط (1040 على 1125) — هي اللي تتعرض على تليفون أقلّ من 480 (app/globals.css).
+// يوم تتبدّل التصويرة: تتبدّل النسخة المقصوصة معاها، ولّا تتنحّى `phone`.
 
 export const COMPANY = {
   /** الاسم الاجتماعي كما في السجلّ */

@@ -1549,6 +1549,15 @@ ol.steps > li > .num {
     color: var(--color-gold);
   }
 }
+/* التليفون (أقلّ من 480): الواجهة ما تورّيش كان وسط التصويرة (37 في المية من عرضها على 375، والنصف على 479).
+   نسخة مقصوصة من الوسط، 1040 على 1125: 131 كيلو بلاصة 232 (04/12/2026، السرعة). نفس الظلّ، نفس البلاصة. */
+@media (max-width: 479px) {
+  section.home-hero:has(#hero-actions) > div > div:first-child {
+    background-image:
+      linear-gradient(0deg, rgb(9 36 45 / 0.95) 20%, rgb(9 36 45 / 0.8) 58%, rgb(9 36 45 / 0.25) 85%, rgb(9 36 45 / 0.05) 100%),
+      url('/accueil/chantier-hero-phone.webp');
+  }
+}
 @media (min-width: 640px) and (max-width: 1023px) {
   section.home-hero:has(#hero-actions) > div > div:first-child {
     min-height: 31rem;

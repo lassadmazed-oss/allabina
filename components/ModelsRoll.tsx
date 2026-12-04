@@ -1,5 +1,6 @@
 import LoopTrack from '@/components/LoopTrack'
 import ModelCard from '@/components/ModelCard'
+import { ROLL_CARD_SIZES } from '@/lib/file-image'
 import type { Dict, Locale } from '@/lib/i18n'
 import type { HouseModel } from '@/lib/model-queries'
 
@@ -17,7 +18,7 @@ export default function ModelsRoll({ models, locale, t, id }: { models: HouseMod
   const loop = Array.from({ length: times }, () => models).flat()
   const item = (model: HouseModel, key: string, hidden: boolean) => (
     <li key={key} aria-hidden={hidden || undefined} className="grid w-64 shrink-0 sm:w-72 lg:w-[22rem]">
-      <ModelCard model={model} locale={locale} t={t} hidden={hidden} />
+      <ModelCard model={model} locale={locale} t={t} hidden={hidden} sizes={ROLL_CARD_SIZES} />
     </li>
   )
   return (
