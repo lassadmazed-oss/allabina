@@ -10,9 +10,12 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { journeySteps } from '@/lib/journey'
 import { BUDGET_MAX, PLAN_WORK_KINDS, WORK_KINDS, asksFloors, isPlanWorkKind, type PlanWorkKind, type WorkKind } from '@/lib/work-kinds'
 import { publicGovernorates } from '@/lib/public-cache'
+import { pageSeo } from '@/lib/seo'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: getDict(toLocale((await params).locale)).journey.title }
+  const locale = toLocale((await params).locale)
+  const t = getDict(locale)
+  return { ...pageSeo(locale, '/commencer', t), title: t.journey.title }
 }
 
 const CALC_ICONS: Record<WorkKind, IconName> = { construction: 'home', cloture: 'bricks', amenagement: 'store' }

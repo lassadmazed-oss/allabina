@@ -8,9 +8,13 @@ import { getBoardByToken } from '@/lib/board-queries'
 import { formatQuantity } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { partnerSlug } from '@/lib/partners'
+import { pageSeo } from '@/lib/seo'
 
-export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: getDict(toLocale((await params).locale)).choices.sharedTitle, robots: { index: false, follow: false } }
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; token: string }> }) {
+  const { locale: rawLocale, token } = await params
+  const locale = toLocale(rawLocale)
+  const t = getDict(locale)
+  return { ...pageSeo(locale, `/projet/${token}`, t), title: t.choices.sharedTitle, robots: { index: false, follow: false } }
 }
 
 /**

@@ -33,7 +33,8 @@ describe('الصفحة الأولى على الحاسوب', () => {
     for (const [i, x] of order.entries()) expect(at[i], x).toBeGreaterThan(-1)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
     // الرأس شفّاف فوق الصورة على الحاسوب: ملفوف، لا مبدَّل
-    expect(HOME).toMatch(/<div className="home-over">\s+<PublicHeader locale=\{locale\} t=\{t\} session=\{session\} \/>\s+<\/div>/)
+    // بلا جلسة: الصفحة الأولى مخبّية، والحساب يجي في المتصفّح (04/12/2026، tests/static-public.test.ts)
+    expect(HOME).toMatch(/<div className="home-over">\s+<PublicHeader locale=\{locale\} t=\{t\} \/>\s+<\/div>/)
     expect(HOME).toContain('<div id="top" className="min-h-dvh bg-ground">')
   })
 

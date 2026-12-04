@@ -38,7 +38,7 @@ describe('عدد النماذج من الإدارة', () => {
   it('الصفحة الأولى والمعرض يقراو العدد من الحافظة العمومية', () => {
     expect(read('lib/public-cache.ts')).toContain("export const publicModelSettings = kept('model-settings', () => getModelSettings())")
     expect(read('app/[locale]/page.tsx')).toContain('<ModelsRoll models={firstModels(models, modelSettings.home_count)}')
-    const gallery = read('app/[locale]/modeles/page.tsx')
+    const gallery = read('app/[locale]/modeles/models-list.tsx')
     expect(gallery).toContain('modelSettings.latest_count > 0')
     expect(gallery).toContain('<ModelsRoll models={firstModels(all, modelSettings.latest_count)}')
     expect(gallery).not.toContain('const LATEST = 10')

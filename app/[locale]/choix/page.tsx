@@ -22,9 +22,12 @@ import { partnerSlug, refFromSlug } from '@/lib/partners'
 import { publicCatalogue, publicChoiceCategories, publicGovernorates, publicPartnerMeta } from '@/lib/public-cache'
 import { articleIn } from '@/lib/french-text'
 import { fileImage } from '@/lib/file-image'
+import { pageSeo } from '@/lib/seo'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: getDict(toLocale((await params).locale)).choices.title }
+  const locale = toLocale((await params).locale)
+  const t = getDict(locale)
+  return { ...pageSeo(locale, '/choix', t), title: t.choices.title }
 }
 
 const chip = 'tap inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold transition'

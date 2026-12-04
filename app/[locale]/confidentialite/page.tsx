@@ -4,13 +4,15 @@ import { getSession } from '@/lib/auth'
 import { COMPANY } from '@/lib/company'
 import { formatDate } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
+import { pageSeo } from '@/lib/seo'
 
 /** يتبدّل كلّما تبدّل نصّ السياسة (lib/i18n: legal.*). لا يُصدَّر: ملفّ الصفحة لا يصدّر إلّا ما يعرفه Next */
-const PRIVACY_UPDATED = '2026-11-20'
+const PRIVACY_UPDATED = '2026-12-04'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  const t = getDict(toLocale((await params).locale))
-  return { title: t.legal.privacyTitle }
+  const locale = toLocale((await params).locale)
+  const t = getDict(locale)
+  return { ...pageSeo(locale, '/confidentialite', t), title: t.legal.privacyTitle }
 }
 
 /**

@@ -7,7 +7,9 @@ import type { Dict, Locale } from '@/lib/i18n'
  * … some powerful ai result geo».
  *
  * مكان واحد: الرابط الأصلي (canonical)، العربية والفرنسية (hreflang)، الوصف، الصورة متاع المشاركة، والفضاءات اللي ما
- * تدخلش للبحث. المسار يجي من الـmiddleware (رأس x-labina-path)، والتخطيط ([locale]/layout.tsx) يحسب منّو.
+ * تدخلش للبحث. كلّ صفحة عمومية تعطي مسارها هي في generateMetadata متاعها (pageSeo)، والفضاءات المحميّة تاخذ
+ * noindex من التخطيط متاعها (الصفحات العمومية المخبّية، 04/12/2026: قبل كان المسار يجي من رأس يحطّو الـmiddleware
+ * ويقراه التخطيط، وهذا كان يخلّي كلّ صفحة تترسم من جديد لكلّ زائر).
  */
 
 export const SITE_URL = 'https://www.allabina.site'
@@ -62,7 +64,7 @@ export const languagesOf = (path: string): Record<string, string> => ({
 })
 
 /**
- * ما يزيدو التخطيط لكلّ صفحة. بلا مسار (فضاء محمي، الـmiddleware ما بعثوش) ولّا مسار خاصّ: noindex.
+ * الرابط الأصلي، اللغتين، الوصف وصورة المشاركة لمسار. بلا مسار ولّا مسار خاصّ: noindex.
  * الصفحة تنجّم تبدّل العنوان والوصف في generateMetadata متاعها (Next يدمج).
  */
 export function seoFor(locale: Locale, pathname: string | null, t: Dict): Metadata {
@@ -91,6 +93,16 @@ export function seoFor(locale: Locale, pathname: string | null, t: Dict): Metada
     twitter: { card: 'summary_large_image', images: [OG_IMAGE] },
   }
 }
+
+/**
+ * الصفحة العمومية تعطي مسارها هي (بعد اللغة: '' للأولى، '/modeles'، `/modeles/${slug}`…) — بلا ما تقرا رؤوس الطلب،
+ * باش تنجّم تتخبّى وتتبعث جاهزة للزوّار (الصفحات العمومية المخبّية، 04/12/2026). كلّ صفحة تحت app/[locale] برّا
+ * الفضاءات تناديها في generateMetadata (tests/static-public.test.ts يثبّت).
+ */
+export const pageSeo = (locale: Locale, path: string, t: Dict): Metadata => seoFor(locale, `/${locale}${path}`, t)
+
+/** الفضاءات المحميّة (التخطيط متاعها): ما تدخلش للبحث */
+export const NOINDEX: Metadata = { robots: { index: false, follow: false } }
 
 /** الشبكات متاع الشركة (sameAs في البطاقة المهيكلة) */
 export const SOCIAL_PROFILES = ['https://www.facebook.com/profile.php?id=61596999448685', 'https://www.instagram.com/allabina11/', 'https://www.tiktok.com/@allabina11'] as const

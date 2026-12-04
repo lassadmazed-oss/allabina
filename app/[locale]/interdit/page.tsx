@@ -2,6 +2,9 @@ import Link from 'next/link'
 import { getSession, homeOf } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
 import { btnPrimary } from '@/components/ui'
+import { NOINDEX } from '@/lib/seo'
+
+export const metadata = NOINDEX
 
 /** صفحة المنع: تقول ما وقع وأين يذهب، ولا تكشف ما وراء الباب */
 export default async function ForbiddenPage({ params }: { params: Promise<{ locale: string }> }) {

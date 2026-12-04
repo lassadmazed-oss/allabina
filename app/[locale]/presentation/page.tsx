@@ -5,9 +5,12 @@ import { btnGhost, btnPrimary } from '@/components/ui'
 import { getSession } from '@/lib/auth'
 import { TEAM_PHOTO } from '@/lib/company'
 import { getDict, toLocale } from '@/lib/i18n'
+import { pageSeo } from '@/lib/seo'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: getDict(toLocale((await params).locale)).site.about }
+  const locale = toLocale((await params).locale)
+  const t = getDict(locale)
+  return { ...pageSeo(locale, '/presentation', t), title: t.site.about }
 }
 
 /** «Présentation de AL LABINA» (§12.1): ما هي، لمن، وكيف تشتغل — بلا وعد لا تسنده المنصّة */

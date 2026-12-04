@@ -6,10 +6,12 @@ import { getSession } from '@/lib/auth'
 import { COMPANY, capitalLabel, companyPhoneHref, companyPhoneLabel } from '@/lib/company'
 import { ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
+import { pageSeo } from '@/lib/seo'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  const t = getDict(toLocale((await params).locale))
-  return { title: t.legal.contactTitle }
+  const locale = toLocale((await params).locale)
+  const t = getDict(locale)
+  return { ...pageSeo(locale, '/contact', t), title: t.legal.contactTitle }
 }
 
 /**

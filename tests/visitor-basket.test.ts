@@ -129,9 +129,10 @@ describe('الواجهة', () => {
   })
 
   it('الباني في رأس الصفحات للزائر كذلك', () => {
-    const header = read('components/PublicHeader.tsx')
-    expect(header.includes('const visitorBasket = session ? 0 : (await readBasket()).length')).toBe(true)
-    expect(header.includes("const basketHref = session ? '/citoyen/projet' : '/projet'")).toBe(true)
+    // الحساب في الرأس (lib/header-account.ts): في الخادم، ولّا من /api/session للصفحات المخبّية (04/12/2026)
+    const account = read('lib/header-account.ts')
+    expect(account.includes('const visitorBasket = session ? 0 : (await readBasket()).length')).toBe(true)
+    expect(account.includes("basketHref: session ? '/citoyen/projet' : '/projet',")).toBe(true)
   })
 
   it('النصوص بالعربية والفرنسية', () => {

@@ -8,10 +8,12 @@ import { formatMoney, formatNumber, formatPercent, formatPercentDrop } from '@/l
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { runSimulation } from '@/lib/simulator-data'
 import { publicMethods } from '@/lib/public-cache'
+import { pageSeo } from '@/lib/seo'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  const t = getDict(toLocale((await params).locale))
-  return { title: t.build.title }
+  const locale = toLocale((await params).locale)
+  const t = getDict(locale)
+  return { ...pageSeo(locale, '/methodes', t), title: t.build.title }
 }
 
 /** الدار التي يُضرب بها المثل في جدول المقارنة: منزل فردي بطابق أرضي */

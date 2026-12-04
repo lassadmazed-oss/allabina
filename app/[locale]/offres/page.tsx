@@ -10,9 +10,12 @@ import { HOUSING_OFFERS_VISIBLE } from '@/lib/public-paths'
 import { sb } from '@/lib/supabase'
 import { publicGovernorates } from '@/lib/public-cache'
 import { fileImage } from '@/lib/file-image'
+import { pageSeo } from '@/lib/seo'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: getDict(toLocale((await params).locale)).offers.title }
+  const locale = toLocale((await params).locale)
+  const t = getDict(locale)
+  return { ...pageSeo(locale, '/offres', t), title: t.offers.title }
 }
 
 type Offer = {

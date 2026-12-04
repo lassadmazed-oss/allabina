@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next'
 import { Inter, Noto_Sans_Arabic } from 'next/font/google'
-import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 import { BareBack } from '@/components/BackArrow'
@@ -11,7 +10,8 @@ import PublicOnly from '@/components/PublicOnly'
 import SiteFooter from '@/components/SiteFooter'
 import UploadLimit from '@/components/UploadLimit'
 import { dirOf, getDict, isLocale } from '@/lib/i18n'
-import { seoFor } from '@/lib/seo'
+import { ACCOUNT_HINT_SCRIPT } from '@/lib/account-hint'
+import { SITE_URL } from '@/lib/seo'
 import '../globals.css'
 
 /**
@@ -39,12 +39,13 @@ export async function generateMetadata({
   const { locale } = await params
   const lang = isLocale(locale) ? locale : 'ar'
   const t = getDict(lang)
-  // البحث (25/11/2026): الرابط الأصلي، العربية/الفرنسية، الوصف، صورة المشاركة، وnoindex للفضاءات — lib/seo.ts
-  const seo = seoFor(lang, (await headers()).get('x-labina-path'), t)
+  // البحث: الرابط الأصلي، اللغتين والوصف تعطيهم كلّ صفحة عمومية لروحها (pageSeo في lib/seo.ts)، والفضاءات noindex من
+  // التخطيط متاعها. هنا ما نقراوش رؤوس الطلب (الصفحات العمومية المخبّية، 04/12/2026): قبل، المسار كان يجي من رأس
+  // يحطّو الـmiddleware، وهذا كان يخلّي كلّ صفحة في الموقع تترسم من جديد لكلّ زائر
   return {
-    ...seo,
+    metadataBase: new URL(SITE_URL),
     title: { default: `${t.brand} — ${t.tagline}`, template: `%s — ${t.brand}` },
-    description: seo.description ?? t.tagline,
+    description: t.tagline,
     applicationName: t.brand,
     // مثبَّتاً على شاشة الآيفون: يُفتح بلا شريط المتصفّح، باسمه
     appleWebApp: { capable: true, title: t.brand, statusBarStyle: 'default' },
@@ -57,6 +58,11 @@ export async function generateMetadata({
  * `viewportFit: 'cover'`: الصفحة تمتدّ تحت نتوء الآيفون وخطّه السفلي، والأشرطة تبتعد عنهما
  * بـ`env(safe-area-inset-*)` (app/globals.css). التكبير بالإصبعين يبقى مفتوحاً.
  */
+/** اللغتين تتحضّرو وقت البناء: الصفحات اللي ما تقراش الجلسة تتخبّى وتتبعث جاهزة */
+export function generateStaticParams() {
+  return [{ locale: 'ar' }, { locale: 'fr' }]
+}
+
 export const viewport: Viewport = { themeColor: '#12313c', width: 'device-width', initialScale: 1, viewportFit: 'cover' }
 
 export default async function RootLayout({
@@ -70,8 +76,11 @@ export default async function RootLayout({
   if (!isLocale(locale)) notFound()
 
   return (
-    <html lang={locale} dir={dirOf(locale)} className={`${noto.variable} ${inter.variable}`}>
+    // suppressHydrationWarning: السكريبت اللي تحت يزيد علامة على <html> قبل ما React يركب (lib/account-hint.ts)
+    <html lang={locale} dir={dirOf(locale)} className={`${noto.variable} ${inter.variable}`} suppressHydrationWarning>
       <body>
+        {/* الصفحات العمومية المخبّية (04/12/2026): اللي عندو حساب ولّا سلّة ما يشوفش «ادخل» يبرق قبل ما يوصل حسابو */}
+        <script dangerouslySetInnerHTML={{ __html: ACCOUNT_HINT_SCRIPT }} />
         {/* السرعة (25/11/2026): خيط فوق الشاشة من الضغطة حتّى توصل الصفحة — يقرا العنوان، فيلزمو Suspense وحدو */}
         <Suspense fallback={null}>
           <NavProgress />

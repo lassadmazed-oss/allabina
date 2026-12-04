@@ -136,9 +136,10 @@ describe('حافظة الواجهة العمومية', () => {
     expect(mw).toContain("const action = request.method === 'POST' && request.headers.has('next-action')")
     expect(mw).toContain("if (action) response.headers.set('x-nextjs-prerender', '1')")
     // الجلسة تتجدّد زادة في الصفحات العمومية لمن عندو حساب (الزائر بلا حساب ما يدفع شيء)
-    expect(mw).toContain('if (!isProtected && !signedIn) return afterAction(next(), action)')
-    // ومسار الصفحة العمومية للبحث (lib/seo.ts) يمشي حتّى مع الكعكة المجدّدة
-    expect(mw).toContain("if (!isProtected) headers.set('x-labina-path', pathname)")
+    expect(mw).toContain('if (!isProtected && !signedIn) return done(next())')
+    expect(mw).toContain('const done = (response: NextResponse) => withHint(afterAction(response, action), request, signedIn)')
+    // مسار الصفحة للبحث ما عادش يتعدّى في رأس (كلّ صفحة تعطيه هي، pageSeo): الصفحات العمومية تتخبّى
+    expect(mw).not.toContain("headers.set('x-labina-path'")
     expect(mw).toContain('        response = next()')
   })
 

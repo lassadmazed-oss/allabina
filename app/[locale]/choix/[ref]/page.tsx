@@ -14,7 +14,7 @@ import { articleSlug, refFromArticleSlug } from '@/lib/choices'
 import { formatMoney, formatNumber } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { partnerSlug } from '@/lib/partners'
-import { articleDescription } from '@/lib/seo'
+import { articleDescription, pageSeo } from '@/lib/seo'
 import { fileImage } from '@/lib/file-image'
 import { articleIn, articleReadyInFrench, frenchMeta, hasArabic } from '@/lib/french-text'
 import { publicAllChoiceCategories, publicArticle, publicCatalogue, publicGovernorates, publicPartnerMeta } from '@/lib/public-cache'
@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const locale = toLocale(rawLocale)
   const t = getDict(locale)
   const raw = refFromArticleSlug(ref) ? await publicArticle(refFromArticleSlug(ref) as string) : null
-  if (!raw) return { title: t.choices.title }
+  if (!raw) return { ...pageSeo(locale, `/choix/${ref}`, t), title: t.choices.title }
   // النصوص بالفرنسية (04/12/2026): الاسم والوصف بالفرنسية كي يكونو، والنسخة اللي مازالت بالعربي ما تتفهرسش
   const article = articleIn(locale, raw)
   // وصفها هي (أوديت 04/12/2026): الاسم، الصنف، الشركة، وأوّل وصفها — بلا ثمن
@@ -36,7 +36,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     company: article.company_name,
     description: article.description,
   })
-  return { title: article.name, description, ...frenchMeta(locale, `/choix/${articleSlug(raw.ref)}`, articleReadyInFrench(raw)) }
+  // frenchMeta بعد pageSeo: كي الفرنسية مازالت بالعربي، قاعدتها (noindex، بلا hreflang fr) هي اللي تغلب
+  return { ...pageSeo(locale, `/choix/${articleSlug(raw.ref)}`, t), title: article.name, description, ...frenchMeta(locale, `/choix/${articleSlug(raw.ref)}`, articleReadyInFrench(raw)) }
 }
 
 /**

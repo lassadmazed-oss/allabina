@@ -7,7 +7,8 @@ const read = (path: string) => readFileSync(path, 'utf8')
 const ROLL = read('components/ModelsRoll.tsx')
 const CARD = read('components/ModelCard.tsx')
 const HOME = read('app/[locale]/page.tsx')
-const GALLERY = read('app/[locale]/modeles/page.tsx')
+// المعرض: نفس القائمة بلا فرز وبالفرز (04/12/2026، الصفحات المخبّية)
+const GALLERY = read('app/[locale]/modeles/models-list.tsx')
 const QUERIES = read('lib/model-queries.ts')
 
 /**

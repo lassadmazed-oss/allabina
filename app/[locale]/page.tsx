@@ -1,4 +1,5 @@
-import { organizationJsonLd } from '@/lib/seo'
+import type { Metadata } from 'next'
+import { organizationJsonLd, pageSeo } from '@/lib/seo'
 import Link from 'next/link'
 import AdShowcase from '@/components/AdShowcase'
 import { HomeAbout, HomeContact, HomeJoin, HomePartners, HomePhases, HomeToTop, HomeWorks } from '@/components/HomeDesk'
@@ -9,7 +10,6 @@ import ModelsRoll from '@/components/ModelsRoll'
 import PartnerLogo from '@/components/PartnerLogo'
 import StoryCard from '@/components/StoryCard'
 import TeamWho from '@/components/TeamWho'
-import { getSession } from '@/lib/auth'
 import { COMPANY, TEAM_PHOTO } from '@/lib/company'
 import { formatPercent } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -19,6 +19,18 @@ import { partnerIn } from '@/lib/french-text'
 import { publicBanners, publicDirectory, publicMethods, publicModelSettings, publicModels, publicStories } from '@/lib/public-cache'
 import { STORIES_MAX, firstModels } from '@/lib/model-queries'
 import { IDEA_SIZES, RAIL_CARD_SIZES, fileImage } from '@/lib/file-image'
+
+/**
+ * الصفحات العمومية المخبّية (السرعة، 04/12/2026، «سرعة الصفحات العمومية»): الصفحة الأولى ما تقراش الجلسة ولا رؤوس
+ * الطلب، فتتحضّر مرّة وتتبعث جاهزة لكلّ زائر من Vercel. تتعاود تتحضّر كي الإدارة تبدّل حاجة تبان فيها
+ * (revalidatePublic ← الوسم public-data)، وإلّا كلّ خمس دقايق كيف حافظة المعطيات (lib/public-cache.ts).
+ */
+export const revalidate = 300
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const locale = toLocale((await params).locale)
+  return pageSeo(locale, '', getDict(locale))
+}
 
 /** النماذج التي تُؤخذ صورها الداخلية أوّلاً لشريط الأفكار؛ وما نقص يُكمَّل من غيرها */
 const IDEA_SLUGS = ['maison-140-patio', 'maison-110-moderne', 'maison-120', 'maison-150-etage', 'villa-220']
@@ -66,7 +78,7 @@ function SectionHead({ title, lede, href, all, seeAll, dark = false }: { title: 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
-  const [session, models, stories, architects, methods, banners, modelSettings] = await Promise.all([getSession(), publicModels(), publicStories(STORIES_MAX), publicDirectory('architecte', undefined, undefined), publicMethods(), publicBanners(), publicModelSettings()])
+  const [models, stories, architects, methods, banners, modelSettings] = await Promise.all([publicModels(), publicStories(STORIES_MAX), publicDirectory('architecte', undefined, undefined), publicMethods(), publicBanners(), publicModelSettings()])
   // قصص النجاح: العدد من الإدارة (03/12/2026، كانت 3): «نماذج المساكن» ← العدد في الصفحات العمومية؛ صفر = بلا قسم
   const homeStories = stories.slice(0, modelSettings.stories_count)
   // اسم المكتب وتقديمه بالفرنسية كي يكونو (النصوص بالفرنسية، 04/12/2026)
@@ -104,9 +116,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     <div id="top" className="min-h-dvh bg-ground">
       {/* البحث (25/11/2026): بطاقة الشركة لجوجل وبينغ ومحرّكات الذكاء الاصطناعي — lib/seo.ts */}
       <script id="seo-organization" type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd(locale, t)) }} />
-      {/* على الحاسوب: الشريط الإشهاري فوق، والرأس شفّاف فوق صورة الواجهة (app/globals.css، «.home-over») */}
+      {/* على الحاسوب: الشريط الإشهاري فوق، والرأس شفّاف فوق صورة الواجهة (app/globals.css، «.home-over»). بلا
+          جلسة: الصفحة تتخبّى، والحساب يجي في المتصفّح (components/HeaderAccount.tsx) */}
       <div className="home-over">
-        <PublicHeader locale={locale} t={t} session={session} />
+        <PublicHeader locale={locale} t={t} />
       </div>
 
       <main>

@@ -5,10 +5,12 @@ import { Empty, btnGold } from '@/components/ui'
 import { getSession } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
 import { publicStories } from '@/lib/public-cache'
+import { pageSeo } from '@/lib/seo'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  const t = getDict(toLocale((await params).locale))
-  return { title: t.stories.title }
+  const locale = toLocale((await params).locale)
+  const t = getDict(locale)
+  return { ...pageSeo(locale, '/realisations', t), title: t.stories.title }
 }
 
 /**

@@ -9,10 +9,12 @@ import { ARCHITECT_TRADES, SPECIALTIES, isSpecialty, partnerSlug } from '@/lib/p
 import { publicDesignCounts, publicDirectory, publicGovernorates } from '@/lib/public-cache'
 import { partnerIn } from '@/lib/french-text'
 import { fileImage } from '@/lib/file-image'
+import { pageSeo } from '@/lib/seo'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  const t = getDict(toLocale((await params).locale))
-  return { title: t.archi.title }
+  const locale = toLocale((await params).locale)
+  const t = getDict(locale)
+  return { ...pageSeo(locale, '/architectes', t), title: t.archi.title }
 }
 
 const chip = 'tap rounded-full border px-3.5 py-1.5 text-sm font-semibold transition'

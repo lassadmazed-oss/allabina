@@ -129,6 +129,10 @@ describe('«اتّصل بنا» و«سياسة الخصوصية»: الرابط�
     const pkg = read('package.json')
     expect(pkg).not.toMatch(/analytics|gtag|tagmanager|plausible|posthog|mixpanel|hotjar|facebook/i)
     for (const file of [...files('app', /\.tsx?$/), ...files('components', /\.tsx$/)]) expect(read(file), file).not.toMatch(/localStorage|document\.cookie/)
+    // الكعكة الوحيدة اللي تتقرا في المتصفّح: علامة «عندو حساب ولّا سلّة» (04/12/2026)، «1» وبرك، مذكورة في السياسة
+    expect(read('lib/account-hint.ts')).toContain('export const readAccountHint = (): boolean => hasAccountHint(document.cookie)')
+    expect(ar.legal.cookies).toContain('خمس كعكات')
+    expect(fr.legal.cookies).toContain('Cinq cookies')
     // المعطيات المالية والوثائق مذكورة: هي أحسّ ما يُطلب
     expect(ar.legal.collect.join(' ')).toContain('مداخيلك')
     expect(ar.legal.collect.join(' ')).toContain('بطاقة التعريف')

@@ -92,7 +92,10 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
   // /api/version (السرعة 6، 03/12/2026): رقم النسخة اللي في الموقع برك — ما يقرا لا جلسة لا قاعدة لا ملفّ
   // (tests/vitesse-6.test.ts يحرسو)، والرقم ظاهر أصلاً في روابط ملفّات الموقع
   const isVersion = (f: string) => f.replace(/\\/g, '/') === 'app/api/version/route.ts'
-  const routes = all.filter((f) => !isCron(f) && !isVersion(f))
+  // /api/session (الصفحات المخبّية، 04/12/2026): الزائر بلا حساب ينجّم يطلبو (عدد سلّتو من كعكتو هو)، وما يرجّع
+  // كان حساب صاحب الطلب — حارسو في tests/static-public.test.ts
+  const isOwnAccount = (f: string) => f.replace(/\\/g, '/') === 'app/api/session/route.ts'
+  const routes = all.filter((f) => !isCron(f) && !isVersion(f) && !isOwnAccount(f))
   const crons = all.filter(isCron)
 
   it('كلّ مسار API يفحص الجلسة قبل أيّ قراءة', () => {

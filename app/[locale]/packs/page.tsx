@@ -8,9 +8,12 @@ import { formatPercent, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getLaunchOffer, getPackSettings, getPacks } from '@/lib/partner-queries'
 import { PACK_AUDIENCES, isTrade, launchLeft, launchOpen, packAudience, packFitsAudience, type PackAudience, type Trade } from '@/lib/partners'
+import { pageSeo } from '@/lib/seo'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: getDict(toLocale((await params).locale)).partners.packsTitle }
+  const locale = toLocale((await params).locale)
+  const t = getDict(locale)
+  return { ...pageSeo(locale, '/packs', t), title: t.partners.packsTitle }
 }
 
 /** المهنة التي تمثّل كلّ جمهور في العنوان وفي نموذج التسجيل */

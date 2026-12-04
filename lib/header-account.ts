@@ -1,0 +1,29 @@
+import 'server-only'
+import { homeOf, type Session } from '@/lib/auth'
+import { countMyChoices } from '@/lib/board-queries'
+import type { Locale } from '@/lib/i18n'
+import { readBasket } from '@/lib/visitor-basket'
+
+/**
+ * اللي يلزم الرأس العمومي من الحساب (الصفحات العمومية المخبّية، 04/12/2026): الاسم وفضاؤه، والسلّة وعددها. نفس
+ * الحساب اللي كان في components/PublicHeader.tsx: الصفحة اللي تعرف الجلسة تحسبو في الخادم، والصفحة المخبّية
+ * تطلبو من /api/session في المتصفّح.
+ */
+export type HeaderAccount = {
+  /** null: ما دخلش */
+  user: { fullName: string; home: string; /** عندو ملفّ حريف */ citizen: boolean } | null
+  /** «كلّ ما يختارو يمشيلو للباني نتاعو»: عدد قطع سلّتو، ولّا null كي ما يلزمش يبان */
+  basket: number | null
+  basketHref: string
+}
+
+export async function readHeaderAccount(session: Session | null, locale: Locale): Promise<HeaderAccount> {
+  // الزائر كذلك (23/11/2026، الاختيار بلا حساب): بانيه في متصفّحه، ويظهر متى اختار قطعة
+  const visitorBasket = session ? 0 : (await readBasket()).length
+  const basket = session?.citizenId ? await countMyChoices(session.citizenId) : visitorBasket > 0 ? visitorBasket : null
+  return {
+    user: session ? { fullName: session.fullName, home: homeOf(session, locale), citizen: !!session.citizenId } : null,
+    basket,
+    basketHref: session ? '/citoyen/projet' : '/projet',
+  }
+}

@@ -13,9 +13,12 @@ import { TRADES, isTrade, partnerSlug } from '@/lib/partners'
 import { publicDirectory, publicGovernorates, publicPartnerMeta } from '@/lib/public-cache'
 import { partnerIn, tagsIn } from '@/lib/french-text'
 import { fileImage } from '@/lib/file-image'
+import { pageSeo } from '@/lib/seo'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: getDict(toLocale((await params).locale)).partners.title }
+  const locale = toLocale((await params).locale)
+  const t = getDict(locale)
+  return { ...pageSeo(locale, '/partenaires', t), title: t.partners.title }
 }
 
 const chip = 'tap inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold transition'

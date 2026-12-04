@@ -1,16 +1,13 @@
 import Link from 'next/link'
-import { Sheet, SheetButton, TabBar, type Tab } from '@/components/AppNav'
-import BackArrow from '@/components/BackArrow'
+import { Sheet, SheetButton, type Tab } from '@/components/AppNav'
 import BannerStrip from '@/components/BannerStrip'
 import { BrandMark } from '@/components/Brand'
+import { AccountLoader, HeaderBack, HeaderBasket, HeaderTabBar, HeaderUser, SheetUser } from '@/components/HeaderAccount'
 import Icon, { type IconName } from '@/components/Icon'
 import LangLink from '@/components/LangLink'
-import { logoutAction } from '@/lib/actions/auth'
 import { BANNER_STRIP_VISIBLE } from '@/lib/ads'
-import { homeOf, type Session } from '@/lib/auth'
-import { countMyChoices } from '@/lib/board-queries'
-import { readBasket } from '@/lib/visitor-basket'
-import { formatNumber } from '@/lib/format'
+import type { Session } from '@/lib/auth'
+import { readHeaderAccount } from '@/lib/header-account'
 import type { Dict, Locale } from '@/lib/i18n'
 import { btnGhost, btnPrimary } from '@/components/ui'
 
@@ -24,6 +21,10 @@ export const PUBLIC_MENU = 'app-menu'
  * على الهاتف واللوحة (19/11/2026، «كتيبة برشا وماهيش منظّمة … نحبّوها تتقبل عند المتاجر»): شكل
  * تطبيق — رأس قصير ثابت (العلامة، السلّة، اللغة، القائمة)، شريط أبواب من تحت، والباقي في ورقة
  * مرتَّبة بالأيقونات. على الحاسوب القائمة العادية كما كانت.
+ *
+ * الحساب (الصفحات العمومية المخبّية، 04/12/2026): الصفحة اللي تعرف الجلسة تعطيها (`session`، حتّى null للزائر)
+ * والرأس يترسم كامل في الخادم كيف قبل. الصفحة المخبّية ما تعطيهاش: الرأس يترسم كيف الزائر، والاسم والسلّة
+ * والفضاء يجيو في المتصفّح (components/HeaderAccount.tsx).
  */
 export default async function PublicHeader({
   locale,
@@ -33,26 +34,24 @@ export default async function PublicHeader({
 }: {
   locale: Locale
   t: Dict
-  session: Session | null
+  /** undefined: صفحة مخبّية، الحساب يجي في المتصفّح */
+  session?: Session | null
   /** مسار الصفحة بعد اللغة («/simulateur») — للتبديل إلى اللغة الأخرى */
   path?: string
 }) {
   const other = locale === 'ar' ? 'fr' : 'ar'
   const a = t.app
-  // «كلّ ما يختارو يمشيلو للباني نتاعو»: السلّة ظاهرة للحريف في كلّ صفحة، بعدد قطعها
-  // والزائر كذلك (23/11/2026، الاختيار بلا حساب): بانيه في متصفّحه، ويظهر متى اختار قطعة
-  const visitorBasket = session ? 0 : (await readBasket()).length
-  const basket = session?.citizenId ? await countMyChoices(session.citizenId) : visitorBasket > 0 ? visitorBasket : null
-  const basketHref = session ? '/citoyen/projet' : '/projet'
+  // «كلّ ما يختارو يمشيلو للباني نتاعو»: السلّة ظاهرة للحريف في كلّ صفحة، بعدد قطعها، والزائر كذلك — الاسم والسلّة
+  // من الخادم كي الصفحة تعرف الجلسة، وإلّا من المتصفّح (lib/header-account.ts)
+  const initial = session === undefined ? undefined : await readHeaderAccount(session, locale)
   const to = (p: string) => `/${locale}${p}`
 
-  // الأبواب: ما يفعله الزائر أكثر. الباب الأخير فضاؤه إن دخل، وإلّا الدخول.
+  // الأبواب: ما يفعله الزائر أكثر. الباب الأخير فضاؤه إن دخل، وإلّا الدخول (HeaderTabBar).
   // مسار واحد (21/11/2026): «مشروعك» باب واحد — الكلفة والاختيارات خطوتان داخله، فيبقى معلَّماً فيهما
   const tabs: Tab[] = [
     { href: to(''), label: a.tabHome, icon: 'home', exact: true },
     { href: to('/commencer'), label: a.tabStart, icon: 'helmet', also: [to('/simulateur'), to('/choix')] },
     { href: to('/modeles'), label: a.tabModels, icon: 'plan' },
-    session ? { href: homeOf(session, locale), label: a.tabAccount, icon: 'user' } : { href: to('/connexion'), label: a.tabLogin, icon: 'user' },
   ]
 
   // الورقة: كلّ الصفحات، في ثلاث مجموعات. القائمة خمسة أبواب (التقرير الخارجي؛ سيف، 29/11/2026): ابدأ مشروعك، الشركاء
@@ -107,19 +106,14 @@ export default async function PublicHeader({
         <div className="flex h-14 items-center justify-between gap-2 ps-4 pe-2 lg:hidden">
           {/* «ديما ثمّ فلاش يرجّعني» (24/11/2026): أوّل ما في الرأس، في كلّ صفحة ما عدا الأولى */}
           <div className="flex min-w-0 items-center">
-            <BackArrow label={t.common.back} signedIn={session !== null} className={`-ms-2.5 shrink-0 ${barButton}`} />
+            <HeaderBack initial={initial} label={t.common.back} className={`-ms-2.5 shrink-0 ${barButton}`} />
             <Link href={to('')} className="flex min-h-11 min-w-0 items-center gap-2">
               <BrandMark className="h-8 w-auto" />
               <span className="display truncate text-xl font-extrabold text-brand">{t.brand}</span>
             </Link>
           </div>
           <div className="flex items-center gap-0.5">
-            {basket !== null && (
-              <Link href={to(basketHref)} aria-label={t.nav.basket} className="tap me-1 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-gold bg-gold-soft px-3 text-sm font-bold text-brand-deep">
-                <Icon name="basket" className="size-5" />
-                <span className="num">{formatNumber(basket)}</span>
-              </Link>
-            )}
+            <HeaderBasket locale={locale} initial={initial} variant="bar" label={t.nav.basket} />
             <LangLink href={`/${other}${path}`} other={other} className="grid min-h-11 min-w-11 place-items-center rounded-full px-2 text-xs font-bold text-muted hover:bg-surface-2 hover:text-brand">
               {a.langShort}
             </LangLink>
@@ -132,7 +126,7 @@ export default async function PublicHeader({
         {/* الحاسوب: القائمة العادية */}
         <div className="mx-auto hidden max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4 lg:flex">
           <div className="flex items-center gap-1">
-            <BackArrow label={t.common.back} signedIn={session !== null} className={`-ms-2.5 shrink-0 ${barButton}`} />
+            <HeaderBack initial={initial} label={t.common.back} className={`-ms-2.5 shrink-0 ${barButton}`} />
             <Link href={to('')} className="flex items-center gap-2.5">
               <BrandMark className="h-10 w-auto" />
               <span className="display text-2xl font-extrabold text-brand">{t.brand}</span>
@@ -187,34 +181,22 @@ export default async function PublicHeader({
             <LangLink href={`/${other}${path}`} other={other} className="text-sm font-medium text-muted hover:text-brand">
               {t.common.otherLang}
             </LangLink>
-            {basket !== null && (
-              <Link href={to(basketHref)} className="inline-flex items-center gap-1.5 rounded-full border border-gold bg-gold-soft px-3 py-1 text-sm font-bold text-brand-deep">
-                {t.nav.basket} <span className="num">{formatNumber(basket)}</span>
-              </Link>
-            )}
-            {session ? (
-              <>
-                <Link href={homeOf(session, locale)} className={btnPrimary}>
-                  {session.fullName}
-                </Link>
-                {/* الخروج من هنا أيضاً: من يريد حساباً آخر لا يبحث عنه داخل فضائه */}
-                <form action={logoutAction}>
-                  <input type="hidden" name="locale" value={locale} />
-                  <button type="submit" className="cursor-pointer text-sm font-medium text-muted underline-offset-4 hover:text-brand hover:underline">
-                    {t.common.logout}
-                  </button>
-                </form>
-              </>
-            ) : (
-              <>
-                <Link href={to('/citoyen/inscription')} className={link}>
-                  {t.auth.citizenSignup}
-                </Link>
-                <Link href={to('/connexion')} className={btnPrimary}>
-                  {t.common.login}
-                </Link>
-              </>
-            )}
+            <HeaderBasket locale={locale} initial={initial} variant="nav" label={t.nav.basket} />
+            <HeaderUser
+              locale={locale}
+              initial={initial}
+              logoutLabel={t.common.logout}
+              visitor={
+                <>
+                  <Link href={to('/citoyen/inscription')} className={link}>
+                    {t.auth.citizenSignup}
+                  </Link>
+                  <Link href={to('/connexion')} className={btnPrimary}>
+                    {t.common.login}
+                  </Link>
+                </>
+              }
+            />
           </nav>
         </div>
       </header>
@@ -225,36 +207,22 @@ export default async function PublicHeader({
 
       {/* ورقة القائمة: من دخل يجد فضاءه وخروجه، ومن لم يدخل يجد الدخول والتسجيل — ثمّ كلّ الصفحات */}
       <Sheet id={PUBLIC_MENU} title={a.menu} closeLabel={a.close}>
-        {session ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-canvas p-3">
-            <span className="flex min-w-0 items-center gap-2.5">
-              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand text-white">
-                <Icon name="user" className="size-5" />
-              </span>
-              <span className="display min-w-0 truncate text-sm font-bold text-brand">{session.fullName}</span>
-            </span>
-            <span className="flex items-center gap-2">
-              <Link href={homeOf(session, locale)} className={btnPrimary}>
-                {a.mySpace}
+        <SheetUser
+          locale={locale}
+          initial={initial}
+          mySpace={a.mySpace}
+          logoutLabel={t.common.logout}
+          visitor={
+            <div className="grid grid-cols-2 gap-2">
+              <Link href={to('/connexion')} className={`${btnPrimary} min-h-12`}>
+                {t.common.login}
               </Link>
-              <form action={logoutAction}>
-                <input type="hidden" name="locale" value={locale} />
-                <button type="submit" className={btnGhost}>
-                  {t.common.logout}
-                </button>
-              </form>
-            </span>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-2">
-            <Link href={to('/connexion')} className={`${btnPrimary} min-h-12`}>
-              {t.common.login}
-            </Link>
-            <Link href={to('/citoyen/inscription')} className={`${btnGhost} min-h-12`}>
-              {t.auth.citizenSignup}
-            </Link>
-          </div>
-        )}
+              <Link href={to('/citoyen/inscription')} className={`${btnGhost} min-h-12`}>
+                {t.auth.citizenSignup}
+              </Link>
+            </div>
+          }
+        />
 
         {groups.map((group) => (
           <section key={group.title} className="mt-5">
@@ -280,7 +248,8 @@ export default async function PublicHeader({
         </LangLink>
       </Sheet>
 
-      <TabBar tabs={tabs} label={a.tabs} />
+      <HeaderTabBar initial={initial} tabs={tabs} visitorTab={{ href: to('/connexion'), label: a.tabLogin, icon: 'user' }} accountLabel={a.tabAccount} label={a.tabs} />
+      <AccountLoader locale={locale} initial={initial} />
       {/* هدف «انتقل إلى المحتوى»: بعد الرأس والشريط السفلي والورقة (هوما زادة في الـ DOM قبل المحتوى)،
           والرأس اللاصق ما يغطّيش أوّل سطر */}
       <span id="contenu" className="block scroll-mt-16" />

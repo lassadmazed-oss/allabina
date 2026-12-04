@@ -35,8 +35,10 @@ describe('الرابط الأصلي واللغتين', () => {
     expect(seoFor('ar', '/ar/admin/montage', ar).robots).toEqual({ index: false, follow: false })
     // بلا مسار (فضاء محمي، الـmiddleware ما بعثوش): noindex
     expect(seoFor('ar', null, ar).robots).toEqual({ index: false, follow: false })
-    expect(read('middleware.ts')).toContain("headers.set('x-labina-path', pathname)")
-    expect(read('app/[locale]/layout.tsx')).toContain("seoFor(lang, (await headers()).get('x-labina-path'), t)")
+    // كلّ صفحة تعطي مسارها (pageSeo)، والـlayout ما يقراش الطلب: الصفحات العمومية تتخبّى (04/12/2026)
+    expect(read('middleware.ts')).not.toContain("headers.set('x-labina-path'")
+    expect(read('app/[locale]/layout.tsx')).not.toMatch(/headers\(\)|x-labina-path/)
+    for (const layout of ['admin', 'citoyen', 'fournisseur', 'connexion']) expect(read(`app/[locale]/${layout}/layout.tsx`), layout).toContain('export const metadata = NOINDEX')
   })
 
   it('كلّ صفحة عمومية في الخريطة لها وصف باللغتين، ولها صفحة', () => {

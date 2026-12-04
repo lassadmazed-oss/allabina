@@ -7,10 +7,12 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { ABOUT_MAX, ABOUT_MIN, CRAFTS, EXPERIENCE_MAX } from '@/lib/pros'
 import Turnstile from '@/components/Turnstile'
 import { publicGovernorates } from '@/lib/public-cache'
+import { pageSeo } from '@/lib/seo'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  const t = getDict(toLocale((await params).locale))
-  return { title: t.pros.title }
+  const locale = toLocale((await params).locale)
+  const t = getDict(locale)
+  return { ...pageSeo(locale, '/professionnels', t), title: t.pros.title }
 }
 
 /**

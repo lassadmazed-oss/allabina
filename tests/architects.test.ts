@@ -211,7 +211,10 @@ describe('الصفحات', () => {
 
   it('القائمة الرئيسية: المعماريون، التمويل، وسلّة الحريف', () => {
     const header = read('components/PublicHeader.tsx')
-    for (const path of ['/architectes', '/financement', '/citoyen/projet']) expect(header).toContain(path)
-    expect(header).toContain("const basket = session?.citizenId ? await countMyChoices(session.citizenId)")
+    for (const path of ['/architectes', '/financement']) expect(header).toContain(path)
+    // السلّة وعددها (lib/header-account.ts): في الخادم، ولّا في المتصفّح للصفحات المخبّية
+    const account = read('lib/header-account.ts')
+    expect(account).toContain("basketHref: session ? '/citoyen/projet' : '/projet',")
+    expect(account).toContain('const basket = session?.citizenId ? await countMyChoices(session.citizenId)')
   })
 })

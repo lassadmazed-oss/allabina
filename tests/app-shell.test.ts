@@ -127,16 +127,19 @@ describe('الصفحات العمومية: رأس قصير، خمسة أبواب
     expect(HEADER).toMatch(/<div className="mx-auto hidden max-w-6xl [^"]* lg:flex">/)
     expect(HEADER).toContain('<SheetButton target={PUBLIC_MENU} label={a.menu}')
     expect(HEADER).toContain('<Sheet id={PUBLIC_MENU} title={a.menu} closeLabel={a.close}>')
-    expect(HEADER).toContain('<TabBar tabs={tabs} label={a.tabs} />')
+    // الباب الأخير (حسابو ولّا الدخول) يتعرف في المتصفّح: الصفحات المخبّية (04/12/2026)
+    expect(HEADER).toContain("<HeaderTabBar initial={initial} tabs={tabs} visitorTab={{ href: to('/connexion'), label: a.tabLogin, icon: 'user' }} accountLabel={a.tabAccount} label={a.tabs} />")
+    expect(read('components/HeaderAccount.tsx')).toContain('<TabBar tabs={[...tabs, user ? { href: user.home, label: accountLabel, icon: \'user\' } : visitorTab]} label={label} />')
   })
 
   it('الأبواب أربعة: الرئيسية، مشروعك (مسار واحد، 21/11/2026)، النماذج، وحسابه أو الدخول', () => {
     const tabs = HEADER.slice(HEADER.indexOf('const tabs: Tab[] = ['), HEADER.indexOf('// الورقة:'))
-    expect(tabs.match(/icon: '\w+'/g)).toEqual(["icon: 'home'", "icon: 'helmet'", "icon: 'plan'", "icon: 'user'", "icon: 'user'"])
+    // الرابع (حسابو ولّا الدخول) في <HeaderTabBar> (الاختبار اللي قبلو)
+    expect(tabs.match(/icon: '\w+'/g)).toEqual(["icon: 'home'", "icon: 'helmet'", "icon: 'plan'"])
     // الكلفة والاختيارات خطوتان داخل «ابدأ مشروعك»: لا باب لكلّ واحدة، والباب يبقى معلَّماً فيهما
     expect(tabs).toContain("{ href: to('/commencer'), label: a.tabStart, icon: 'helmet', also: [to('/simulateur'), to('/choix')] },")
     expect(tabs).toContain("{ href: to(''), label: a.tabHome, icon: 'home', exact: true },")
-    expect(tabs).toContain("session ? { href: homeOf(session, locale), label: a.tabAccount, icon: 'user' } : { href: to('/connexion'), label: a.tabLogin, icon: 'user' },")
+    expect(read('lib/header-account.ts')).toContain('user: session ? { fullName: session.fullName, home: homeOf(session, locale), citizen: !!session.citizenId } : null,')
   })
 
   it('الورقة فيها كلّ الصفحات العمومية، في ثلاث مجموعات', () => {
@@ -161,7 +164,12 @@ describe('الصفحات العمومية: رأس قصير، خمسة أبواب
       .map((p) => p.replace(/\\/g, '/'))
       .filter((p) => p.endsWith('/page.tsx') && !/\/(admin|citoyen|fournisseur|connexion|interdit|\[\.\.\.introuvable\])\//.test(p))
     expect(pages.length).toBeGreaterThanOrEqual(20)
-    for (const page of pages) expect(read(page), page).toContain('<PublicHeader locale={locale} t={t} session={session}')
+    // الصفحة الأولى والنماذج مخبّية: الرأس بلا جلسة (الحساب في المتصفّح، 04/12/2026)؛ الباقي يعطيه الجلسة
+    const cached = /app\/\[locale\]\/(page\.tsx|modeles\/)/
+    for (const page of pages) {
+      const source = page.includes('/modeles/') && !page.includes('[slug]') ? read('app/[locale]/modeles/models-list.tsx') : read(page)
+      expect(source, page).toContain(cached.test(page) ? '<PublicHeader locale={locale} t={t} ' : '<PublicHeader locale={locale} t={t} session={session}')
+    }
   })
 
   it('تسميات الأبواب قصيرة: خمسٌ في عرض هاتف صغير', () => {
@@ -236,7 +244,7 @@ describe('«برشا كتيبة»: الصفحة الأولى على الهاتف
   })
 
   it('المعرض: صفّ قصير لكلّ نموذج على الهاتف، و«مثال» تبقى ظاهرة', () => {
-    expect(read('app/[locale]/modeles/page.tsx')).toContain('<ModelCard key={m.id} model={m} locale={locale} t={t} row />')
+    expect(read('app/[locale]/modeles/models-list.tsx')).toContain('<ModelCard key={m.id} model={m} locale={locale} t={t} row />')
     const card = read('components/ModelCard.tsx')
     expect(card).toContain("row ? 'grid grid-cols-[42%_minmax(0,1fr)] grid-rows-[auto_1fr] sm:flex sm:flex-col' : 'flex flex-col'")
     // شارة «مثال» لا تُخفى في أيّ مقاس

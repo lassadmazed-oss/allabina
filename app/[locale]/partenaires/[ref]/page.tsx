@@ -19,7 +19,7 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { taglineOf } from '@/lib/partner-profile'
 import { LOAN_YEARS, leadKindOf, partnerSlug, refFromSlug } from '@/lib/partners'
 import { readBasket } from '@/lib/visitor-basket'
-import { partnerDescription } from '@/lib/seo'
+import { pageSeo, partnerDescription } from '@/lib/seo'
 import Turnstile from '@/components/Turnstile'
 import { fileImage } from '@/lib/file-image'
 import { publicCatalogue, publicChoiceCategories, publicGovernorates, publicModelSettings, publicModelsOf, publicPartner, publicPartnerMeta } from '@/lib/public-cache'
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const locale = toLocale(rawLocale)
   const t = getDict(locale)
   const raw = refFromSlug(ref) ? await publicPartner(refFromSlug(ref) as string) : null
-  if (!raw) return { title: t.partners.title }
+  if (!raw) return { ...pageSeo(locale, `/partenaires/${ref}`, t), title: t.partners.title }
   // النصوص بالفرنسية (04/12/2026): الاسم والسطر بالفرنسية كي يكونو، والنسخة اللي مازالت بالعربي ما تتفهرسش
   const partner = partnerIn(locale, raw)
   // وصفها هي (أوديت 04/12/2026): الاسم، المهنة، الولاية، وسطرها — والاتّصال ديما عن طريق اللَّبنة
@@ -43,7 +43,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     place: governorate ? nameOf(locale, governorate) : null,
     tagline: taglineOf(partner),
   })
-  return { title: partner.company_name, description, ...frenchMeta(locale, `/partenaires/${partnerSlug(raw.ref)}`, partnerReadyInFrench(raw)) }
+  // frenchMeta بعد pageSeo: كي الفرنسية مازالت بالعربي، قاعدتها (noindex، بلا hreflang fr) هي اللي تغلب
+  return { ...pageSeo(locale, `/partenaires/${partnerSlug(raw.ref)}`, t), title: partner.company_name, description, ...frenchMeta(locale, `/partenaires/${partnerSlug(raw.ref)}`, partnerReadyInFrench(raw)) }
 }
 
 /**

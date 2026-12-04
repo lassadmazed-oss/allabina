@@ -22,9 +22,12 @@ import { clientDoor } from '@/lib/sms'
 import { AMENAGEMENT_AREA, BUDGET_MAX, CLOTURE_LENGTH, SPACE_KINDS, clotureCost, isSpaceKind, isWorkKind, type WorkKind } from '@/lib/work-kinds'
 import { budgetVerdict, paymentPlan, type PayPart } from '@/lib/payment-plan'
 import { publicMethods, publicStageLots } from '@/lib/public-cache'
+import { pageSeo } from '@/lib/seo'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: getDict(toLocale((await params).locale)).sim.title }
+  const locale = toLocale((await params).locale)
+  const t = getDict(locale)
+  return { ...pageSeo(locale, '/simulateur', t), title: t.sim.title }
 }
 
 const one = (v: string | string[] | undefined): string => (typeof v === 'string' ? v : '')

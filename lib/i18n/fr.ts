@@ -3776,7 +3776,7 @@ export const fr: Dict = {
       'Les prestataires techniques de la plateforme : hébergement (Vercel), base de données et fichiers (Supabase, en Allemagne), e-mail (Hostinger). Ils traitent les données pour notre compte uniquement.',
     ],
     cookiesTitle: 'Cookies',
-    cookies: 'Quatre cookies : celui de session, qui vous garde connecté ; un cookie qui garde votre projet (type et surface) entre l’estimation et vos choix, jusqu’à la création de votre compte ; un cookie qui garde les articles choisis avant la création de votre compte (trente jours) ; et un cookie qui reconnaît votre appareil après votre connexion, pour récupérer votre mot de passe depuis celui-ci en cas d’oubli. Aucun cookie publicitaire ni de suivi.',
+    cookies: 'Cinq cookies : celui de session, qui vous garde connecté ; un cookie qui garde votre projet (type et surface) entre l’estimation et vos choix, jusqu’à la création de votre compte ; un cookie qui garde les articles choisis avant la création de votre compte (trente jours) ; un cookie qui reconnaît votre appareil après votre connexion, pour récupérer votre mot de passe depuis celui-ci en cas d’oubli ; et un petit repère, sans aucune information sur vous, qui indique seulement à la page que vous avez un compte ou des articles choisis, pour afficher votre nom et votre panier. Aucun cookie publicitaire ni de suivi.',
     keepTitle: 'Durée de conservation',
     keep: 'Nous conservons vos données tant que votre compte est ouvert ou que votre dossier est à l’étude ou en réalisation, et les factures pendant la durée imposée par la loi.',
     securityTitle: 'Sécurité',

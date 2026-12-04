@@ -48,7 +48,8 @@ describe('باب واحد: «ابدأ مشروعك»', () => {
 
   it('الصفحات الجانبية تبعث إلى «ابدأ مشروعك»، لا إلى محاكٍ بلا نوع', () => {
     for (const page of ['comment-ca-marche', 'contact', 'modeles', 'offres', 'partenaires/[ref]', 'presentation', 'realisations', 'realisations/[slug]']) {
-      const src = read(`app/[locale]/${page}/page.tsx`)
+      // النماذج: القائمة المشتركة (بلا فرز وبالفرز، 04/12/2026)
+      const src = read(page === 'modeles' ? 'app/[locale]/modeles/models-list.tsx' : `app/[locale]/${page}/page.tsx`)
       expect(src, page).not.toContain('href={`/${locale}/simulateur`}')
       expect(src, page).toContain('href={`/${locale}/commencer`}')
     }
@@ -187,9 +188,11 @@ describe('دار الزائر لا تضيع بين التقدير والاختي
   it('سياسة الخصوصية تذكر الكعكة الثانية', () => {
     // والثالثة: الجهاز المعروف لاسترجاع كلمة السرّ (23/11/2026)
     // والرابعة: باني الزائر (labina-panier، 30 يوماً) — دمج 23/11/2026
-    expect(ar.legal.cookies).toContain('أربع كعكات')
+    // والخامسة: علامة «عندو حساب ولّا سلّة» للصفحات المخبّية (04/12/2026)
+    expect(ar.legal.cookies).toContain('خمس كعكات')
     expect(ar.legal.cookies).toContain('تحفظ مشروعك')
     expect(ar.legal.cookies).toContain('تحفظ القطع التي تختارها')
-    expect(fr.legal.cookies).toContain('Quatre cookies')
+    expect(ar.legal.cookies).toContain('علامة صغيرة لا تحمل أيّ معلومة عنك')
+    expect(fr.legal.cookies).toContain('Cinq cookies')
   })
 })

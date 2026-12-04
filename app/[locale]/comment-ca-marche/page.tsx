@@ -4,9 +4,12 @@ import Steps from '@/components/Steps'
 import { btnPrimary } from '@/components/ui'
 import { getSession } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
+import { pageSeo } from '@/lib/seo'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: getDict(toLocale((await params).locale)).site.how }
+  const locale = toLocale((await params).locale)
+  const t = getDict(locale)
+  return { ...pageSeo(locale, '/comment-ca-marche', t), title: t.site.how }
 }
 
 /** «Comment ça marche» (§12.1): نفس الطريق متاع «ابدأ مشروعك» في سبع خطوات، وماذا يُطلب من الحريف ومتى */

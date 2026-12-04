@@ -32,10 +32,10 @@ describe('مساحة اللمس `tap`', () => {
 
   it.each([
     ['app/[locale]/architectes/page.tsx', "const chip = 'tap "],
-    ['app/[locale]/modeles/page.tsx', '`tap rounded-full border px-4 py-1.5'],
+    ['app/[locale]/modeles/models-list.tsx', '`tap rounded-full border px-4 py-1.5'],
     ['app/[locale]/choix/page.tsx', "const chip = 'tap "],
     ['app/[locale]/partenaires/page.tsx', "const chip = 'tap "],
-    ['app/[locale]/modeles/[slug]/page.tsx', '`tap rounded-full border px-3 py-1 text-xs'],
+    ['components/ModelMethods.tsx', '`tap cursor-pointer rounded-full border px-3 py-1 text-xs'],
   ])('فلاتر %s تاخذ `tap`', (file, needle) => {
     expect(read(file)).toContain(needle)
   })
@@ -48,7 +48,7 @@ describe('مساحة اللمس `tap`', () => {
   })
 
   it('«سلّتي» في الرأس، «الكلّ» في الأولى، «أعلن هنا»، رقم الشريك وروابط الرجوع فوق العنوان', () => {
-    expect(HEADER).toContain('className="tap me-1 inline-flex min-h-9')
+    expect(read('components/HeaderAccount.tsx')).toContain('className="tap me-1 inline-flex min-h-9')
     expect(read('app/[locale]/page.tsx')).toContain('className={`tap inline-flex min-h-9 shrink-0')
     expect(read('components/AdShowcase.tsx')).toContain('className="ad-cta tap ')
     expect(read('app/[locale]/partenaires/[ref]/page.tsx')).toContain('<a href={telOf(phone)} className="tap num ')

@@ -239,8 +239,9 @@ describe('الفلاش في كلّ صفحة', () => {
   })
 
   it('الصفحات العمومية: في رأس الهاتف ورأس الحاسوب، ويعرف إن كان صاحبها داخلاً', () => {
-    expect(count(HEADER, '<BackArrow')).toBe(2)
-    expect(count(HEADER, 'signedIn={session !== null}')).toBe(2)
+    // الحساب يتعرف في الخادم ولّا في المتصفّح (الصفحات المخبّية، 04/12/2026): HeaderBack
+    expect(count(HEADER, '<HeaderBack ')).toBe(2)
+    expect(read('components/HeaderAccount.tsx')).toContain('<BackArrow label={label} signedIn={!!account?.user} className={className} />')
   })
 
   it('كلّ صفحة: إمّا في فضاء، إمّا برأس الموقع، إمّا من صفحات الدخول التي فلاشها من التخطيط', () => {
@@ -250,7 +251,10 @@ describe('الفلاش في كلّ صفحة', () => {
       // العناوين المكسورة: الصفحة ترمي notFound() برك، و«ما لقيناهاش» فيها فلاشها (الاختبار اللي بعدو)
       if (page.file.endsWith('/[...introuvable]/page.tsx')) continue
       const inSpace = page.file.includes('/admin/') || page.file.includes('/(espace)/') || page.file.includes('/(portal)/')
-      if (inSpace || read(page.file).includes('PublicHeader')) {
+      // النماذج: الرأس في القائمة المشتركة (./models-list، 04/12/2026)
+      const source = read(page.file)
+      const shared = source.includes("from './models-list'") || source.includes("from '../../models-list'") ? read('app/[locale]/modeles/models-list.tsx') : ''
+      if (inSpace || source.includes('PublicHeader') || shared.includes('PublicHeader')) {
         expect(isBarePath(`/ar${path}`), page.file).toBe(false)
         continue
       }

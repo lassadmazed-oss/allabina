@@ -1,26 +1,36 @@
 import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
 import { notFound } from 'next/navigation'
+import { CitizenLink, CitizenOrVisitor } from '@/components/HeaderAccount'
+import { MethodChip, MethodLink, MethodPanel, MethodProvider } from '@/components/ModelMethods'
 import PartnerLogo from '@/components/PartnerLogo'
 import PublicHeader from '@/components/PublicHeader'
 import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
-import { getSession } from '@/lib/auth'
+import { pickMethod } from '@/lib/construction'
 import { formatMoney, formatPercentDrop, formatQuantity } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { inLocale } from '@/lib/french-text'
 import { MODEL_SLUG } from '@/lib/models'
-import { modelDescription } from '@/lib/seo'
+import { modelDescription, pageSeo } from '@/lib/seo'
 import { partnerSlug } from '@/lib/partners'
 import { getSimulatorConfig, readyStages, runSimulation } from '@/lib/simulator-data'
 import { fileImage } from '@/lib/file-image'
 import { publicMethods, publicModel, publicVisibleByIds } from '@/lib/public-cache'
+
+// تتحضّر مرّة وتتخبّى لكلّ زائر («سرعة الصفحات العمومية»، 4 ديسمبر)، أوّل ما يتطلب النموذج، وتتجدّد كي يتبدّل
+// نموذج ولّا المحاكي (revalidatePublic) ولّا بعد 5 دقايق على أقصى تقدير. ?methode= تتقرا في المتصفّح (ModelMethods)
+export const revalidate = 300
+
+export function generateStaticParams(): { slug: string }[] {
+  return []
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale: rawLocale, slug } = await params
   const locale = toLocale(rawLocale)
   const t = getDict(locale)
   const model = MODEL_SLUG.test(slug) ? await publicModel(slug) : null
-  if (!model) return { title: t.models.title }
+  if (!model) return { ...pageSeo(locale, `/modeles/${slug}`, t), title: t.models.title }
   const title = locale === 'fr' ? model.title_fr : model.title_ar
   // وصفو هو (أوديت 4 ديسمبر): قبل كان ياخذ الوصف العامّ كيف بقيّة صفحات التفاصيل
   const description = modelDescription(t.seo.detail, {
@@ -30,7 +40,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     bedrooms: model.bedrooms,
     summary: locale === 'fr' ? model.summary_fr : model.summary_ar,
   })
-  return { title, description }
+  return { ...pageSeo(locale, `/modeles/${slug}`, t), title, description }
 }
 
 /**
@@ -38,28 +48,26 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * وتقدير كلفته بالمستويات الثلاثة — محسوباً من إعدادات المحاكي نفسها، لا
  * رقماً مكتوباً هنا. ومنه: احسب بالتفصيل، أو «يهمّني».
  */
-export default async function ModelPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ locale: string; slug: string }>
-  searchParams: Promise<{ methode?: string }>
-}) {
+export default async function ModelPage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale: rawLocale, slug } = await params
-  const sp = await searchParams
   const locale = toLocale(rawLocale)
   const t = getDict(locale)
   if (!MODEL_SLUG.test(slug)) notFound()
   // السرعة (25/11): النموذج والإعدادات والطرق مع بعضهم، وصاحب التصميم والتقدير مع بعضهم — كانت خمس رحلات متتابعة
-  const [session, model, config, methods] = await Promise.all([getSession(), publicModel(slug), getSimulatorConfig(), publicMethods()])
+  const [model, config, methods] = await Promise.all([publicModel(slug), getSimulatorConfig(), publicMethods()])
   if (!model) notFound()
   // اسم مكتب المعماري بالفرنسية كي يكون (نشرة النصوص بالفرنسية)
   const architect = inLocale(locale, model, ['architect_name']).architect_name
-  const [author, run] = await Promise.all([
+  // التقدير بكلّ طريقة مسبقاً: الزائر يبدّل الطريقة في المتصفّح (components/ModelMethods.tsx)
+  const codes = methods.map((x) => x.code)
+  const defaultCode = pickMethod(methods, undefined)?.code ?? ''
+  const [author, runs] = await Promise.all([
     // صاحب التصميم: اسمه يُعرض دائماً (التصميم تصميمه)؛ صفحته وشعاره متى كان ظاهراً في الدليل
     model.architect_id ? publicVisibleByIds([model.architect_id]).then((m) => m.get(model.architect_id as string) ?? null) : Promise.resolve(null),
     // التقدير الاسترشادي: نفس حساب المحاكي — المرحلتان المعروضتان لهذا النموذج، كلٌّ شاملٌ اليد العاملة
-    config.settings.published ? runSimulation({ type: model.housing_type, stage: '', area: model.area_m2, floors: model.floors, choices: {}, method: sp.methode }) : Promise.resolve(null),
+    config.settings.published
+      ? Promise.all((codes.length > 0 ? codes : [defaultCode]).map((code) => runSimulation({ type: model.housing_type, stage: '', area: model.area_m2, floors: model.floors, choices: {}, method: code }).then((run) => ({ code, run }))))
+      : Promise.resolve([]),
   ])
 
   const title = locale === 'fr' ? model.title_fr : model.title_ar
@@ -71,16 +79,19 @@ export default async function ModelPage({
   const views = rest.filter((i) => i.kind !== 'plan3d' && i.kind !== 'plan2d')
   const kinds = t.models.kinds as Record<string, string>
 
-  const usedMethod = run?.ok ? run.method : null
   const ready = readyStages(config, config.settings.published)
-  const estimates = run?.ok ? run.result.stages.filter((x) => ready.includes(x.stage)) : []
+  // كلّ زرّ وتقديرو (طريقة ما عادش موجودة يتحسب لها بالتقليدي، كيف المحاكي)
+  const estimatesBy = runs.flatMap(({ code, run }) => (run.ok ? [{ code, estimates: run.result.stages.filter((x) => ready.includes(x.stage)) }] : []))
+  const shown = estimatesBy.some((x) => x.estimates.length > 0)
 
-  const simulator = `/${locale}/simulateur?type=${model.housing_type}&area=${model.area_m2}&floors=${model.floors}${usedMethod ? `&method=${usedMethod.code}` : ''}`
+  // الطريقة تتزاد في المتصفّح (MethodLink)
+  const simulator = `/${locale}/simulateur?type=${model.housing_type}&area=${model.area_m2}&floors=${model.floors}`
   const deposit = `/${locale}/citoyen/demandes/nouvelle?modele=${model.id}`
-  const interest = session?.citizenId ? deposit : `/${locale}/citoyen/inscription?next=${encodeURIComponent(deposit)}`
+  // الحريف اللي داخل يمشي طول، والزائر يسجّل قبل (CitizenLink: الحساب يتعرف في المتصفّح)
+  const interest = { citizenHref: deposit, visitorHref: `/${locale}/citoyen/inscription?next=${encodeURIComponent(deposit)}` }
   // «عجبو البلان هذا يبدا يديفلوبي عليه»: لوحته تنطلق من معطيات هذا النموذج
   const start = `/${locale}/citoyen/projet?modele=${model.id}`
-  const board = session?.citizenId ? start : `/${locale}/citoyen/inscription?next=${encodeURIComponent(start)}`
+  const board = { citizenHref: start, visitorHref: `/${locale}/citoyen/inscription?next=${encodeURIComponent(start)}` }
 
   const facts: [string, React.ReactNode][] = [
     [t.models.area, <><span className="num">{formatQuantity(model.area_m2)}</span> {t.projects.squareMeters}</>],
@@ -92,7 +103,7 @@ export default async function ModelPage({
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <PublicHeader locale={locale} t={t} session={session} path={`/modeles/${model.slug}`} />
+      <PublicHeader locale={locale} t={t} path={`/modeles/${model.slug}`} />
       <main className="mx-auto max-w-6xl px-4 py-6 sm:py-10">
         <Link href={`/${locale}/modeles`} className="tap inline-block text-sm font-semibold text-brand underline-offset-4 hover:underline">
           {t.models.all}
@@ -134,6 +145,7 @@ export default async function ModelPage({
             ))}
           </div>
 
+          <MethodProvider codes={codes} defaultCode={defaultCode}>
           <aside className="grid gap-4 lg:sticky lg:top-4">
             {model.architect_name && (
               <section id="model-author" className="rounded-2xl border border-gold-light bg-surface p-5">
@@ -182,67 +194,68 @@ export default async function ModelPage({
               {summary && <p className="mt-4 text-sm leading-7 text-ink-soft">{summary}</p>}
             </section>
 
-            {estimates.length > 0 && (
+            {shown && (
               <section className="rounded-2xl border border-gold-light bg-gold-soft p-5">
                 <h2 className="display text-base font-bold text-brand-deep">{t.models.budget}</h2>
                 {methods.length > 1 && (
                   <p id="model-methods" className="mt-2 flex flex-wrap gap-2">
                     {methods.map((x) => (
-                      <Link
-                        key={x.code}
-                        href={`/${locale}/modeles/${model.slug}?methode=${x.code}`}
-                        scroll={false}
-                        className={`tap rounded-full border px-3 py-1 text-xs font-semibold ${x.code === usedMethod?.code ? 'border-brand bg-brand text-white' : 'border-line-strong bg-surface text-ink hover:border-brand'}`}
-                      >
+                      <MethodChip key={x.code} code={x.code}>
                         {nameOf(locale, x)}
                         {x.discount_rate > 0 && <span className="num ms-1">{formatPercentDrop(x.discount_rate)}</span>}
-                      </Link>
+                      </MethodChip>
                     ))}
                   </p>
                 )}
-                <ul className="mt-3 grid gap-2 text-sm">
-                  {estimates.map((e) => (
-                    <li key={e.stage}>
-                      <span className="block font-semibold text-ink">{t.sim.stages[e.stage].name}</span>
-                      <span className="text-ink-soft">
-                        {t.sim.between} <span className="num font-bold text-brand">{formatMoney(e.low, locale)}</span>
-                        <AmountWords amount={e.low} locale={locale} className="mb-1" />
-                        {t.sim.and} <span className="num font-bold text-brand">{formatMoney(e.high, locale)}</span>
-                        <AmountWords amount={e.high} locale={locale} />
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                {estimatesBy.map(({ code, estimates }) => (
+                  <MethodPanel key={code} code={code}>
+                    <ul className="mt-3 grid gap-2 text-sm">
+                      {estimates.map((e) => (
+                        <li key={e.stage}>
+                          <span className="block font-semibold text-ink">{t.sim.stages[e.stage].name}</span>
+                          <span className="text-ink-soft">
+                            {t.sim.between} <span className="num font-bold text-brand">{formatMoney(e.low, locale)}</span>
+                            <AmountWords amount={e.low} locale={locale} className="mb-1" />
+                            {t.sim.and} <span className="num font-bold text-brand">{formatMoney(e.high, locale)}</span>
+                            <AmountWords amount={e.high} locale={locale} />
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </MethodPanel>
+                ))}
                 <p className="mt-3 text-xs leading-6 text-ink-soft">
                   {t.sim.laborIncluded} {config.settings.tax_mode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt}. {t.models.budgetNote}
                 </p>
                 {/* التشطيبات ليست في هذا التقدير: ثمنها من اختياراته، ولوحته تنطلق من هذا النموذج */}
                 <p id="model-finish" className="mt-2 text-xs leading-6 text-ink-soft">
                   {t.sim.finishShort}{' '}
-                  <Link href={board} className="font-semibold text-brand underline underline-offset-4">
+                  <CitizenLink {...board} className="font-semibold text-brand underline underline-offset-4">
                     {t.build.chooseFinishes}
-                  </Link>
+                  </CitizenLink>
                 </p>
               </section>
             )}
 
             <div className="grid gap-2">
-              {(!session || !!session.citizenId) && (
-                <Link href={interest} className={`${btnGold} min-h-12 text-base`}>
+              {/* الحساب اللي موش حريف (فريق، شركة) ما يشوفهاش */}
+              <CitizenOrVisitor>
+                <CitizenLink {...interest} className={`${btnGold} min-h-12 text-base`}>
                   {t.models.interested}
-                </Link>
-              )}
-              <Link href={board} className={`${btnPrimary} min-h-12 text-base`}>
+                </CitizenLink>
+              </CitizenOrVisitor>
+              <CitizenLink {...board} className={`${btnPrimary} min-h-12 text-base`}>
                 {t.choices.start}
-              </Link>
-              <Link href={simulator} className={`${btnGhost} min-h-12 text-base`}>
+              </CitizenLink>
+              <MethodLink href={simulator} className={`${btnGhost} min-h-12 text-base`}>
                 {t.models.simulate}
-              </Link>
+              </MethodLink>
               <Link href={`/${locale}/modeles`} className={btnGhost}>
                 {t.models.all}
               </Link>
             </div>
           </aside>
+          </MethodProvider>
         </div>
 
         <p className="mt-8 rounded-lg bg-surface-2 px-4 py-3 text-xs leading-6 text-ink-soft">{t.models.disclaimer}</p>

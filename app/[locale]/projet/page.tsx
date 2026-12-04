@@ -11,9 +11,12 @@ import { codeFlow, getSmsSettings } from '@/lib/phone-codes'
 import { clientDoor } from '@/lib/sms'
 import { getVisitorBoard, readBasket } from '@/lib/visitor-basket'
 import { workLabel } from '@/lib/work-kinds'
+import { pageSeo } from '@/lib/seo'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: getDict(toLocale((await params).locale)).basket.title, robots: { index: false, follow: false } }
+  const locale = toLocale((await params).locale)
+  const t = getDict(locale)
+  return { ...pageSeo(locale, '/projet', t), title: t.basket.title, robots: { index: false, follow: false } }
 }
 
 /**

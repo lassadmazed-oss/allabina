@@ -10,10 +10,12 @@ import { getSession } from '@/lib/auth'
 import { formatMoney } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import Turnstile from '@/components/Turnstile'
+import { pageSeo } from '@/lib/seo'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  const t = getDict(toLocale((await params).locale))
-  return { title: t.ads.title }
+  const locale = toLocale((await params).locale)
+  const t = getDict(locale)
+  return { ...pageSeo(locale, '/publicite', t), title: t.ads.title }
 }
 
 /**

@@ -208,6 +208,11 @@ h1, h2, h3, .display {
   .skip-link {
     @apply fixed start-3 top-3 z-[70] -translate-y-[200%] rounded-lg bg-brand-deep px-4 py-3 text-sm font-bold text-white shadow-lg focus:translate-y-0;
   }
+  /* الصفحات العمومية المخبّية (04/12/2026): اللي عندو حساب ولّا سلّة، «ادخل» و«سجّل» يقعدو مخبّيين (البلاصة محفوظة)
+     حتّى يوصل حسابو من /api/session — components/HeaderAccount.tsx، lib/account-hint.ts */
+  .has-account .acct-visitor {
+    visibility: hidden;
+  }
 }
 
 /* شبكة بلا أعمدة مكتوبة = عمود واحد لا يتمدّد مع محتواه. بدونها العمود يأخذ عرض أطول سطر لا ينكسر

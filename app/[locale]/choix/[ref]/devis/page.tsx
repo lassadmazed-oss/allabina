@@ -14,9 +14,13 @@ import { getDict, toLocale } from '@/lib/i18n'
 import { sb } from '@/lib/supabase'
 import Turnstile from '@/components/Turnstile'
 import { fileImage } from '@/lib/file-image'
+import { pageSeo } from '@/lib/seo'
 
-export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: getDict(toLocale((await params).locale)).cat.quote }
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; ref: string }> }) {
+  const { locale: rawLocale, ref } = await params
+  const locale = toLocale(rawLocale)
+  const t = getDict(locale)
+  return { ...pageSeo(locale, `/choix/${ref}/devis`, t), title: t.cat.quote }
 }
 
 /** الرقم في الملخّص: أوّلو وآخرو برك — الرابط ينجم يتبعث لغير صاحبو */

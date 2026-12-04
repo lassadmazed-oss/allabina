@@ -9,17 +9,18 @@ import { formatDate, formatNumber, formatPercent, formatQuantity, ltr } from '@/
 import { CODE_PATTERN } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { publicMethodDetail, publicStoriesByMethod } from '@/lib/public-cache'
-import { methodDescription } from '@/lib/seo'
+import { methodDescription, pageSeo } from '@/lib/seo'
 import { textIn } from '@/lib/french-text'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; code: string }> }) {
   const { locale: rawLocale, code } = await params
   const locale = toLocale(rawLocale)
+  const t = getDict(locale)
   const detail = CODE_PATTERN.test(code) ? await publicMethodDetail(code) : null
-  if (!detail) return { title: getDict(locale).build.title }
+  if (!detail) return { ...pageSeo(locale, `/methodes/${code}`, t), title: t.build.title }
   const title = nameOf(locale, detail.method)
   // وصفها هي (أوديت 04/12/2026): مبدأها في سطر
-  return { title, description: methodDescription(title, locale === 'fr' ? detail.method.principle_fr : detail.method.principle_ar) }
+  return { ...pageSeo(locale, `/methodes/${code}`, t), title, description: methodDescription(title, locale === 'fr' ? detail.method.principle_fr : detail.method.principle_ar) }
 }
 
 /**

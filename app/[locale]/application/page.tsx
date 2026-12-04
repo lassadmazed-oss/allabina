@@ -2,9 +2,12 @@ import InstallApp from '@/components/InstallApp'
 import PublicHeader from '@/components/PublicHeader'
 import { getSession } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
+import { pageSeo } from '@/lib/seo'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: getDict(toLocale((await params).locale)).install.title }
+  const locale = toLocale((await params).locale)
+  const t = getDict(locale)
+  return { ...pageSeo(locale, '/application', t), title: t.install.title }
 }
 
 /**

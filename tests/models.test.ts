@@ -86,7 +86,7 @@ describe('النماذج في المستودع', () => {
   it('ولكلّ نموذج صورة من الداخل: «أمثلة ديكور للبيوت» طلبٌ من صاحب المشروع', () => {
     for (const m of CONTENT) expect(existsSync(join('content', 'modeles', m.slug, 'interior.webp')), m.slug).toBe(true)
     // صفحة النماذج تجمعها في قسم واحد، وصفحة النموذج تعرضها بعرض الصفحة بعد المخطّطين
-    const list = read('app/[locale]/modeles/page.tsx')
+    const list = read('app/[locale]/modeles/models-list.tsx')
     expect(list).toContain("model.images.filter((i) => i.kind === 'interior')")
     expect(list).toContain('t.models.ideasTitle')
     const page = read('app/[locale]/modeles/[slug]/page.tsx')
@@ -120,7 +120,7 @@ describe('الصورة التي تمثّل النموذج وترتيب المع�
 
 describe('النموذج مثال توضيحي، ويُقال ذلك', () => {
   it('الصفحتان العموميتان تحملان التنبيه: صور توضيحية بالذكاء الاصطناعي، لا مخطّطات تنفيذية', () => {
-    for (const page of ['app/[locale]/modeles/page.tsx', 'app/[locale]/modeles/[slug]/page.tsx']) expect(read(page), page).toContain('t.models.disclaimer')
+    for (const page of ['app/[locale]/modeles/models-list.tsx', 'app/[locale]/modeles/[slug]/page.tsx']) expect(read(page), page).toContain('t.models.disclaimer')
     expect(ar.models.disclaimer).toMatch(/توضيحية/)
     expect(ar.models.disclaimer).toMatch(/الذكاء الاصطناعي/)
     expect(ar.models.disclaimer).toMatch(/ليست مخطّطات تنفيذية/)
@@ -131,7 +131,8 @@ describe('النموذج مثال توضيحي، ويُقال ذلك', () => {
     const page = read('app/[locale]/modeles/[slug]/page.tsx')
     // المراحل الثلاث لهذا النموذج من حسابٍ واحد — لا مستويات تشطيب
     // بطريقة البناء المختارة في الصفحة (التقليدي إن لم يُختر شيء) — 19/11/2026
-    expect(page).toContain("runSimulation({ type: model.housing_type, stage: '', area: model.area_m2, floors: model.floors, choices: {}, method: sp.methode })")
+    // بكلّ طريقة مسبقاً، والزائر يبدّل في المتصفّح (components/ModelMethods.tsx, 04/12/2026)
+    expect(page).toContain("runSimulation({ type: model.housing_type, stage: '', area: model.area_m2, floors: model.floors, choices: {}, method: code })")
     expect(page).toContain('run.result.stages')
     expect(page).toContain('config.settings.published')
     expect(page).not.toMatch(/\d{4,}/)
@@ -153,7 +154,7 @@ describe('النماذج تُدار من اللوحة، والمنشور وحد�
     // الحافظة العمومية (السرعة، 25/11/2026) تقرا نفس الدالّة
     expect(read('lib/public-cache.ts')).toContain("kept('models', () => getPublishedModels())")
     expect(published.match(/\.eq\('status', 'published'\)/g)?.length).toBe(2)
-    for (const page of ['app/[locale]/modeles/page.tsx', 'app/[locale]/modeles/[slug]/page.tsx', 'app/[locale]/page.tsx']) {
+    for (const page of ['app/[locale]/modeles/models-list.tsx', 'app/[locale]/modeles/[slug]/page.tsx', 'app/[locale]/page.tsx']) {
       const src = read(page)
       expect(src, page).toMatch(/getPublishedModels?\(|publicModels?\(/)
       expect(src, page).not.toMatch(/getAllModels|getModelById|from\('house_models'\)/)

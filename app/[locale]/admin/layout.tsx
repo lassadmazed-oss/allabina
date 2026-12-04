@@ -6,6 +6,10 @@ import { getBell } from '@/lib/notification-queries'
 import { adminDoors, adminNavItems } from '@/lib/admin-nav'
 import { cleanDisplay } from '@/lib/display'
 import { sb } from '@/lib/supabase'
+import { NOINDEX } from '@/lib/seo'
+
+/** فضاء الفريق: ما يدخلش للبحث (قبل كان يجي من التخطيط العامّ، 04/12/2026) */
+export const metadata = NOINDEX
 
 export default async function AdminLayout({
   children,
