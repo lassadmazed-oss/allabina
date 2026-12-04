@@ -7,6 +7,7 @@ import { formatMoney } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 import { publicAds, publicShowcaseProducts } from '@/lib/public-cache'
 import { ROLL_CARD_SIZES, fileImage } from '@/lib/file-image'
+import { inLocale } from '@/lib/french-text'
 
 /**
  * الواجهة الإشهارية الكبيرة — «المساحة الإشهارية بالكلّية نعملوها كبيرة ومحترمة، وفيها لي برودوي:
@@ -31,7 +32,7 @@ export default async function AdShowcase({ locale, t, id = 'ad-showcase', classN
   type Card = { key: string; image: string | null; title: string; by: string; sub: string | null; test: boolean; link: { href: string; external: boolean } | null }
   const cards: Card[] = [
     ...big.map((x) => ({ key: `ad-${x.id}`, image: `/api/files/ad/${x.id}`, title: x.title, by: x.advertiser_name, sub: x.subtitle, test: x.is_test, link: adHref(x, locale) })),
-    ...products.map((x) => ({
+    ...products.map((p) => inLocale(locale, p, ['name', 'company_name'])).map((x) => ({
       key: `art-${x.article_id}`,
       image: x.cover ? `/api/files/partner/${x.cover}` : null,
       title: x.name,

@@ -5,6 +5,7 @@ import type { Dict, Locale } from '@/lib/i18n'
 import type { Banner } from '@/lib/partner-queries'
 import { partnerSlug } from '@/lib/partners'
 import { fileImage } from '@/lib/file-image'
+import { inLocale } from '@/lib/french-text'
 
 /**
  * أقسام الصفحة الأولى على الحاسوب (24/11/2026) — «شفت الانترفاس نتاع البلاتفورم اللي على الاورديناتور،
@@ -165,7 +166,10 @@ export function HomeJoin({ locale, t }: { locale: Locale; t: Dict }) {
 /** count: من الإدارة (03/12/2026، كانت 12): «نماذج المساكن» ← العدد في الصفحات العمومية؛ صفر = بلا قسم */
 export function HomePartners({ locale, t, partners, count }: { locale: Locale; t: Dict; partners: Banner[]; count: number }) {
   const a = t.accueil
-  const shown = partners.filter((p) => p.logo_media_id).slice(0, count)
+  const shown = partners
+    .filter((p) => p.logo_media_id)
+    .slice(0, count)
+    .map((p) => inLocale(locale, p, ['company_name']))
   if (shown.length === 0) return null
   return (
     <section id="home-partners" className="hidden lg:block">

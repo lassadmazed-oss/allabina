@@ -8,6 +8,7 @@ import { getMyArticle } from '@/lib/choice-queries'
 import { MAX_ARTICLE_PHOTOS, articleAllowance } from '@/lib/choices'
 import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, str, withFlash } from '@/lib/form'
+import { frenchField } from '@/lib/french-text'
 import { toLocale } from '@/lib/i18n'
 import { getPackSettings, getRunningPack } from '@/lib/partner-queries'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
@@ -44,7 +45,11 @@ export async function saveArticleAction(form: FormData): Promise<void> {
   if (!cat) redirect(withFlash(page, 'err', 'category_required'))
 
   const family = str(form, 'family').slice(0, 60)
-  const payload = { category_code: category, name: name.slice(0, 120), description: opt(form, 'description')?.slice(0, 1200) ?? null, price, family: family.length >= 2 ? family : null }
+  const payload = { category_code: category, name: name.slice(0, 120), description: opt(form, 'description')?.slice(0, 1200) ?? null, price, family: family.length >= 2 ? family : null,
+    // النسخة الفرنسية اختيارية: فارغة = الصفحة الفرنسية تعرض النصّ الأصلي
+    name_fr: frenchField(form, 'name_fr', 120),
+    description_fr: frenchField(form, 'description_fr', 1200),
+  }
 
   if (id) {
     const mine = await getMyArticle(session.supplierId, id)

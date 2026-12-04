@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { ownCompany, requireStaff } from '@/lib/auth'
 import { isEmailAddress, isUuid, opt, str, withFlash } from '@/lib/form'
+import { partnerFrenchFrom } from '@/lib/french-text'
 import { toLocale } from '@/lib/i18n'
 import { confirmPartnerAccount } from '@/lib/partner-confirm'
 import { removeZone, replaceCategories, saveZone } from '@/lib/supplier-scope'
@@ -38,6 +39,8 @@ export async function saveSupplierAction(form: FormData): Promise<void> {
     address: opt(form, 'address'),
     governorate_code: opt(form, 'governorate_code'),
     payment_terms: opt(form, 'payment_terms'),
+    // الفريق يصلّح النسخة الفرنسية من بطاقة المزوّد (النموذج المختصر ما فيهوش)
+    ...partnerFrenchFrom(form),
   }
 
   if (id) {

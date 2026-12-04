@@ -7,6 +7,7 @@ import { formatNumber } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { ARCHITECT_TRADES, SPECIALTIES, isSpecialty, partnerSlug } from '@/lib/partners'
 import { publicDesignCounts, publicDirectory, publicGovernorates } from '@/lib/public-cache'
+import { partnerIn } from '@/lib/french-text'
 import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -40,7 +41,8 @@ export default async function ArchitectsPage({
   const specialty = kind === 'architecte' && sp.specialite && isSpecialty(sp.specialite) ? sp.specialite : ''
   const [session, governorates] = await Promise.all([getSession(), publicGovernorates()])
   const zone = governorates.some((g) => g.code === sp.zone) ? (sp.zone as string) : ''
-  const architects = await publicDirectory(kind, zone, specialty)
+  // النصوص بالفرنسية (04/12/2026): اسم المكتب وسطره بالفرنسية كي يكونو
+  const architects = (await publicDirectory(kind, zone, specialty)).map((x) => partnerIn(locale, x))
   const designs = await publicDesignCounts(architects.map((x) => x.supplier_id))
   const path = `/${locale}/architectes`
   const href = (k: string, s: string) => {

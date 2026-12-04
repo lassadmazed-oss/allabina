@@ -1,3 +1,4 @@
+import FrenchFields from '@/components/FrenchFields'
 import { Field } from '@/components/ui'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import type { Governorate } from '@/lib/queries'
@@ -12,6 +13,9 @@ export type SupplierValues = {
   address?: string | null
   governorate_code?: string | null
   payment_terms?: string | null
+  company_name_fr?: string | null
+  tagline_fr?: string | null
+  presentation_fr?: string | null
 }
 
 /** معطيات الشركة — نفس الحقول في الإدارة وفي فضاء المزوّد */
@@ -21,6 +25,7 @@ export default function SupplierFields({
   governorates,
   values = {},
   compact = false,
+  french = false,
 }: {
   locale: Locale
   t: Dict
@@ -28,6 +33,8 @@ export default function SupplierFields({
   values?: SupplierValues
   /** النموذج المختصر لإضافة سريعة: الأساسيّات فقط */
   compact?: boolean
+  /** النسخة الفرنسية (اسم الشركة، جملتها، تقديمها): في بطاقة المزوّد بالإدارة؛ الشريك يكتبها من «واجهتي» */
+  french?: boolean
 }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
@@ -73,8 +80,27 @@ export default function SupplierFields({
               <textarea id="sup-presentation" name="presentation" rows={3} defaultValue={values.presentation ?? ''} className="ui-input" />
             </Field>
           </div>
+          {french && <PartnerFrenchInputs t={t} values={values} className="sm:col-span-2" />}
         </>
       )}
     </div>
+  )
+}
+
+/** اسم الشركة وجملتها وتقديمها بالفرنسية — نفس الخانات في «واجهتي» وفي بطاقة المزوّد بالإدارة */
+export function PartnerFrenchInputs({ t, values, className = '' }: { t: Dict; values: Pick<SupplierValues, 'company_name_fr' | 'tagline_fr' | 'presentation_fr'>; className?: string }) {
+  const f = t.common.frenchVersion
+  return (
+    <FrenchFields t={t} filled={!!(values.company_name_fr || values.tagline_fr || values.presentation_fr)} className={className}>
+      <Field label={f.company}>
+        <input id="fr-company" name="company_name_fr" minLength={2} maxLength={160} dir="ltr" lang="fr" defaultValue={values.company_name_fr ?? ''} className="ui-input" />
+      </Field>
+      <Field label={f.tagline}>
+        <input id="fr-tagline" name="tagline_fr" maxLength={160} dir="ltr" lang="fr" defaultValue={values.tagline_fr ?? ''} className="ui-input" />
+      </Field>
+      <Field label={f.presentation}>
+        <textarea id="fr-presentation" name="presentation_fr" rows={5} maxLength={1500} dir="ltr" lang="fr" defaultValue={values.presentation_fr ?? ''} className="ui-input" />
+      </Field>
+    </FrenchFields>
   )
 }

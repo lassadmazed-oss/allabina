@@ -10,6 +10,7 @@ import { CODE_PATTERN } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { publicMethodDetail, publicStoriesByMethod } from '@/lib/public-cache'
 import { methodDescription } from '@/lib/seo'
+import { textIn } from '@/lib/french-text'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; code: string }> }) {
   const { locale: rawLocale, code } = await params
@@ -135,7 +136,9 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
                 </div>
               ))}
             </dl>
-            {locale === 'ar' && constraints.excluded_reason_ar && <p className="mt-3 text-xs leading-6 text-ink-soft">{constraints.excluded_reason_ar}</p>}
+            {(locale === 'fr' ? constraints.excluded_reason_fr : constraints.excluded_reason_ar) && (
+              <p className="mt-3 text-xs leading-6 text-ink-soft">{locale === 'fr' ? constraints.excluded_reason_fr : constraints.excluded_reason_ar}</p>
+            )}
           </section>
         )}
 
@@ -209,11 +212,11 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
                                   {c.ref_fabricant}
                                 </td>
                                 <td className="ui-td">
-                                  {c.name_ar}
+                                  {textIn(locale, c.name_ar, c.name_fr)}
                                   {c.is_load_bearing && <span className="ms-2 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand">{b.bearingYes}</span>}
                                 </td>
                                 <td className={`${tdCls} num`}>{dimensionsCm(c) ? ltr(dimensionsCm(c)) : '—'}</td>
-                                <td className={`${tdCls} text-xs text-ink-soft`}>{c.role_ar ?? '—'}</td>
+                                <td className={`${tdCls} text-xs text-ink-soft`}>{(locale === 'fr' ? c.role_fr || c.role_ar : c.role_ar) ?? '—'}</td>
                               </tr>
                             ))}
                           </tbody>
@@ -239,7 +242,7 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
                           <tbody>
                             {o.spans.map((s) => (
                               <tr key={s.id}>
-                                <td className="ui-td">{s.usage_ar}</td>
+                                <td className="ui-td">{textIn(locale, s.usage_ar, s.usage_fr)}</td>
                                 <td className={`${tdCls} num`}>{ltr(`${formatQuantityPlain(s.load_kn_m2)} kN/m²`)}</td>
                                 <td className={`${tdCls} num`}>{ltr(s.assembly_code)}</td>
                                 <td className={`${tdCls} num font-bold`}>
@@ -268,10 +271,10 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
                                   {b.thickness} <span className="num">{ltr(r.variant)}</span> {b.cm}
                                 </span>
                               )}
-                              {locale === 'ar' && r.condition_ar && <span className="ms-2 text-xs text-faint">{r.condition_ar}</span>}
+                              {(locale === 'fr' ? r.condition_fr : r.condition_ar) && <span className="ms-2 text-xs text-faint">{locale === 'fr' ? r.condition_fr : r.condition_ar}</span>}
                             </span>
                             <span className="num font-bold text-ink">
-                              {formatQuantity(r.value)} <span className="text-xs font-normal text-muted">{r.unit_ar}</span>
+                              {formatQuantity(r.value)} <span className="text-xs font-normal text-muted">{textIn(locale, r.unit_ar, r.unit_fr)}</span>
                             </span>
                           </li>
                         ))}

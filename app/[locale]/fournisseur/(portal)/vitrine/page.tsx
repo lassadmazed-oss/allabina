@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Banner, Card, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { PartnerFrenchInputs } from '@/components/SupplierFields'
 import { addPartnerBranchAction, removePartnerBranchAction, removePartnerLogoAction, removePartnerPhotoAction, saveBannerSloganAction, savePartnerProfileAction, uploadPartnerLogoAction, uploadPartnerPhotoAction } from '@/lib/actions/partners'
 import { BANNER_STRIP_VISIBLE } from '@/lib/ads'
 import { requireSupplier } from '@/lib/auth'
@@ -35,7 +36,7 @@ export default async function PartnerVitrinePage({
   const session = await requireSupplier(locale)
 
   const [{ data: supplier }, media, pack, logo, packSettings] = await Promise.all([
-    sb().from('suppliers').select('ref, company_name, trade, presentation, website, status, specialties, experience_years, order_number, banner_text, banner_status, banner_refuse_reason, tagline, tags, opening_hours, maps_url, zones, mission_types, availability').eq('id', session.supplierId).maybeSingle(),
+    sb().from('suppliers').select('ref, company_name, trade, presentation, website, status, specialties, experience_years, order_number, banner_text, banner_status, banner_refuse_reason, tagline, tags, opening_hours, maps_url, zones, mission_types, availability, company_name_fr, tagline_fr, presentation_fr').eq('id', session.supplierId).maybeSingle(),
     getPartnerMedia(session.supplierId),
     getRunningPack(session.supplierId),
     getMyLogo(session.supplierId),
@@ -208,6 +209,7 @@ export default async function PartnerVitrinePage({
             <Field label={p.website} optional={t.common.optional} hint={p.websiteHint}>
               <input id="v-website" name="website" type="url" dir="ltr" maxLength={200} defaultValue={supplier?.website ?? ''} className="ui-input" />
             </Field>
+            <PartnerFrenchInputs t={t} values={{ company_name_fr: supplier?.company_name_fr as string | null, tagline_fr: supplier?.tagline_fr as string | null, presentation_fr: supplier?.presentation_fr as string | null }} />
             <div>
               <button type="submit" className={btnPrimary}>
                 {t.common.save}

@@ -1,6 +1,7 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, tdCls } from '@/components/ui'
+import FrenchFields from '@/components/FrenchFields'
 import { saveArticleAction, setArticleArchivedAction } from '@/lib/actions/articles'
 import { requireSupplier } from '@/lib/auth'
 import { coversOf, getChoiceCategories, getMyArticles } from '@/lib/choice-queries'
@@ -155,6 +156,14 @@ export default async function MyArticlesPage({
                 <textarea id="a-description" name="description" rows={3} maxLength={1200} className="ui-input" />
               </Field>
             </div>
+            <FrenchFields t={t} className="sm:col-span-2">
+              <Field label={t.common.frenchVersion.name}>
+                <input id="a-name-fr" name="name_fr" minLength={2} maxLength={120} dir="ltr" lang="fr" className="ui-input" />
+              </Field>
+              <Field label={t.common.frenchVersion.description}>
+                <textarea id="a-description-fr" name="description_fr" rows={3} maxLength={1200} dir="ltr" lang="fr" className="ui-input" />
+              </Field>
+            </FrenchFields>
             <div className="sm:col-span-2">
               <button type="submit" className={btnPrimary}>
                 {c.add}

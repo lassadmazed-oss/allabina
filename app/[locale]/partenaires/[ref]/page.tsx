@@ -23,13 +23,16 @@ import { partnerDescription } from '@/lib/seo'
 import Turnstile from '@/components/Turnstile'
 import { fileImage } from '@/lib/file-image'
 import { publicCatalogue, publicChoiceCategories, publicGovernorates, publicModelsOf, publicPartner, publicPartnerMeta } from '@/lib/public-cache'
+import { articleIn, frenchMeta, hasArabic, partnerIn, partnerReadyInFrench, tagsIn } from '@/lib/french-text'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; ref: string }> }) {
   const { locale: rawLocale, ref } = await params
   const locale = toLocale(rawLocale)
   const t = getDict(locale)
-  const partner = refFromSlug(ref) ? await publicPartner(refFromSlug(ref) as string) : null
-  if (!partner) return { title: t.partners.title }
+  const raw = refFromSlug(ref) ? await publicPartner(refFromSlug(ref) as string) : null
+  if (!raw) return { title: t.partners.title }
+  // النصوص بالفرنسية (04/12/2026): الاسم والسطر بالفرنسية كي يكونو، والنسخة اللي مازالت بالعربي ما تتفهرسش
+  const partner = partnerIn(locale, raw)
   // وصفها هي (أوديت 04/12/2026): الاسم، المهنة، الولاية، وسطرها — والاتّصال ديما عن طريق اللَّبنة
   const governorates = await publicGovernorates()
   const governorate = governorates.find((g) => g.code === partner.governorate_code)
@@ -39,7 +42,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     place: governorate ? nameOf(locale, governorate) : null,
     tagline: taglineOf(partner),
   })
-  return { title: partner.company_name, description }
+  return { title: partner.company_name, description, ...frenchMeta(locale, `/partenaires/${partnerSlug(raw.ref)}`, partnerReadyInFrench(raw)) }
 }
 
 /**
@@ -72,8 +75,17 @@ export default async function PartnerPage({
   const ref = refFromSlug(slug)
   if (!ref) notFound()
 
-  const [session, partner, governorates, categories] = await Promise.all([getSession(), publicPartner(ref), publicGovernorates(), publicChoiceCategories()])
-  if (!partner) notFound()
+  const [session, raw, governorates, categories] = await Promise.all([getSession(), publicPartner(ref), publicGovernorates(), publicChoiceCategories()])
+  if (!raw) notFound()
+  // الصفحة الفرنسية والنصّ مازال بالعربي: قارئ الشاشة يقراه بالعربي
+  const textLang = (text: string | null) => (locale === 'fr' && hasArabic(text) ? 'ar' : undefined)
+  // الكلمات وتعاليق الصور ما عندهاش نسخة فرنسية: على الصفحة الفرنسية تبان الفرنسية منها برك
+  const frenchOnly = (text: string | null) => (textLang(text) ? null : text)
+  const localized = partnerIn(locale, raw)
+  const partner =
+    locale === 'fr'
+      ? { ...localized, tags: tagsIn(locale, localized.tags), media: localized.media.map((m) => ({ ...m, caption: frenchOnly(m.caption) })) }
+      : localized
   const isCitizen = !!session?.citizenId
   // الاختيار من الكاتالوج: الحريف في لوحته، والزائر في بانيه (23/11/2026). غيرهما لا يختار
   const canPick = isCitizen || !session
@@ -86,7 +98,7 @@ export default async function PartnerPage({
     isCitizen && isArchitect ? getMyDraft(session.citizenId as string) : Promise.resolve(null),
     publicPartnerMeta([partner.supplier_id]),
   ])
-  const articles = catalogue.slice(0, partner.max_articles)
+  const articles = catalogue.slice(0, partner.max_articles).map((a) => articleIn(locale, a))
   const verified = meta.get(partner.supplier_id)?.verified ?? false
   const zoneOf = (code: string | null) => {
     const name = nameOf(locale, governorates.find((g) => g.code === code))
@@ -114,7 +126,9 @@ export default async function PartnerPage({
       </span>
       <div className="min-w-0">
         <p className="text-[11px] font-semibold text-faint">{label}</p>
-        <div className="text-sm font-semibold break-words text-ink">{value}</div>
+        <div lang={typeof value === 'string' ? textLang(value) : undefined} className="text-sm font-semibold break-words text-ink">
+          {value}
+        </div>
       </div>
     </div>
   )
@@ -173,7 +187,7 @@ export default async function PartnerPage({
                 <div className="mt-3 flex items-start gap-4">
                   {!cover && <PartnerLogo id={partner.logo_media_id} name={partner.company_name} size="lg" />}
                   <div className="min-w-0 flex-1">
-                    <h1 className="display text-2xl leading-tight font-extrabold break-words text-brand sm:text-3xl">{partner.company_name}</h1>
+                    <h1 lang={textLang(partner.company_name)} className="display text-2xl leading-tight font-extrabold break-words text-brand sm:text-3xl">{partner.company_name}</h1>
                     {tagline && (
                       <p id="partner-tagline" className="mt-1.5 text-sm leading-6 text-ink-soft">
                         {tagline}
@@ -371,7 +385,7 @@ export default async function PartnerPage({
                   <Icon name="info" className="size-5 text-gold" />
                   {f.about}
                 </h2>
-                <p className="mt-2 text-sm leading-7 whitespace-pre-line text-ink-soft">{partner.presentation}</p>
+                <p lang={textLang(partner.presentation)} className="mt-2 text-sm leading-7 whitespace-pre-line text-ink-soft">{partner.presentation}</p>
               </section>
             )}
           </div>

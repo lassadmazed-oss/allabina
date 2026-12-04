@@ -36,6 +36,7 @@ const must = ({ data, error }, what) => {
 }
 
 const MARK = '(مثال)'
+const MARK_FR = '(exemple)'
 const DIRECT_TRADES = ['architecte', 'architecteinterieur'] // lib/partners.ts DIRECT_CONTACT_TRADES، بلا البنك
 const TEAM_INBOX = 'contact@allabina.site' // lib/company.ts
 const ROOT = join('content', 'exemples')
@@ -43,8 +44,11 @@ const BUCKET = 'partner-photos' // lib/storage.ts
 const companies = JSON.parse(readFileSync(join(ROOT, 'exemples.json'), 'utf8'))
 // التقديم يبدأ بالتنبيه: شركة (مزوّد) أو مكتب (معماري، معماري داخلي)
 const DISCLAIMERS = ['شركة مثال من صنع اللَّبنة، ليست شركة حقيقية.', 'مكتب مثال من صنع اللَّبنة، ليس مكتباً حقيقياً.']
+const DISCLAIMERS_FR = ["Entreprise fictive créée par AL LABINA, ce n'est pas une vraie entreprise.", "Bureau fictif créé par AL LABINA, ce n'est pas un vrai bureau."]
 for (const c of companies) {
   if (!c.company.endsWith(MARK) || !DISCLAIMERS.some((d) => c.presentation.startsWith(d))) throw new Error(`${c.slug}: اسم أو تقديم بلا علامة المثال`)
+  // النسخة الفرنسية (04/12/2026): نفس العلامة بالفرنسية — «(exemple)» والتنبيه في أوّل التقديم
+  if (c.company_fr && (!c.company_fr.endsWith(MARK_FR) || !DISCLAIMERS_FR.some((d) => (c.presentation_fr ?? '').startsWith(d)))) throw new Error(`${c.slug}: nom ou présentation sans la marque d’exemple`)
 }
 const names = companies.map((c) => c.company)
 
@@ -110,6 +114,10 @@ for (const c of companies) {
     tags: c.tags ?? [],
     opening_hours: c.opening_hours ?? null,
     address: c.address ?? null,
+    // الصفحة الفرنسية (04/12/2026)
+    company_name_fr: c.company_fr ?? null,
+    tagline_fr: c.tagline_fr ?? null,
+    presentation_fr: c.presentation_fr ?? null,
   }
   // حريفٌ حقيقي قد يطلب معمارياً مثالاً. طلب المعماري يذهب إليه مباشرة باسم الحريف ورقمه، والفريق
   // لا يُشعَر به (on_partner_lead): على قاعدة حقيقية بريد المكتب المثال هو صندوق الفريق، فيصل
@@ -155,14 +163,14 @@ for (const c of companies) {
       art = must(
         await sb
           .from('partner_articles')
-          .insert({ supplier_id: row.id, category_code: a.cat, name: a.name, description: a.desc, price: a.price, status: 'published', decided_at: new Date().toISOString() })
+          .insert({ supplier_id: row.id, category_code: a.cat, name: a.name, description: a.desc, name_fr: a.name_fr ?? null, description_fr: a.desc_fr ?? null, price: a.price, status: 'published', decided_at: new Date().toISOString() })
           .select('id')
           .single(),
         `article ${a.name}`
       )
       articles++
     } else {
-      must(await sb.from('partner_articles').update({ category_code: a.cat, description: a.desc, price: a.price, status: 'published' }).eq('id', art.id), `article update ${a.name}`)
+      must(await sb.from('partner_articles').update({ category_code: a.cat, description: a.desc, name_fr: a.name_fr ?? null, description_fr: a.desc_fr ?? null, price: a.price, status: 'published' }).eq('id', art.id), `article update ${a.name}`)
     }
     if (!media.some((m) => m.article_id === art.id)) {
       const file = await upload(join(ROOT, c.slug, `${a.img}.webp`))

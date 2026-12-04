@@ -180,7 +180,7 @@ export default async function SupplierPage({
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="id" value={id} />
           <fieldset disabled={!canManage}>
-            <SupplierFields locale={locale} t={t} governorates={governorates} values={supplier} />
+            <SupplierFields locale={locale} t={t} governorates={governorates} values={supplier} french />
           </fieldset>
           {canManage && (
             <div>

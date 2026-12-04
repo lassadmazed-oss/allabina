@@ -6,6 +6,7 @@ import { Banner, Field, Flash, btnGhost, btnGold, btnPrimary } from '@/component
 import { requestQuoteAction } from '@/lib/actions/quotes'
 import { getSession } from '@/lib/auth'
 import { getCatalogueArticle } from '@/lib/choice-queries'
+import { articleIn } from '@/lib/french-text'
 import { articleSlug, refFromArticleSlug } from '@/lib/choices'
 import { formatMoney, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
@@ -34,7 +35,9 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   const k = t.cat
   const ref = refFromArticleSlug(slug)
   if (!ref) notFound()
-  const [session, article] = await Promise.all([getSession(), getCatalogueArticle(ref)])
+  const [session, raw] = await Promise.all([getSession(), getCatalogueArticle(ref)])
+  // النصوص بالفرنسية (04/12/2026): اسم القطعة والشركة بالفرنسية كي يكونو
+  const article = raw && articleIn(locale, raw)
   if (!article) notFound()
   const back = `/${locale}/choix/${articleSlug(article.ref)}`
 

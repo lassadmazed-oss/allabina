@@ -20,6 +20,7 @@ import { journeySteps, sendQuery, simulatorQuery } from '@/lib/journey'
 import { readCarried } from '@/lib/journey-carry'
 import { partnerSlug, refFromSlug } from '@/lib/partners'
 import { publicCatalogue, publicChoiceCategories, publicGovernorates, publicPartnerMeta } from '@/lib/public-cache'
+import { articleIn } from '@/lib/french-text'
 import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -60,7 +61,9 @@ export default async function ChoicesPage({
   const t = getDict(locale)
   const c = t.choices
   const k = t.cat
-  const [session, categories, everything, governorates] = await Promise.all([getSession(), publicChoiceCategories(), publicCatalogue(undefined, undefined), publicGovernorates()])
+  const [session, categories, catalogue, governorates] = await Promise.all([getSession(), publicChoiceCategories(), publicCatalogue(undefined, undefined), publicGovernorates()])
+  // النصوص بالفرنسية (04/12/2026): الاسم والوصف والشركة بالفرنسية كي يكونو — والبحث يلقاهم زادة
+  const everything = catalogue.map((a) => articleIn(locale, a))
   const [meta, mine] = await Promise.all([
     publicPartnerMeta(everything.map((a) => a.supplier_id)),
     // الحريف: لوحته. الزائر: بانيه في متصفّحه (23/11/2026). غيرهما لا يختار

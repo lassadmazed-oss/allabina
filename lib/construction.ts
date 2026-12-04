@@ -68,6 +68,7 @@ export type MethodConstraints = {
   enduit_exterieur_mm?: number
   standards?: string[]
   excluded_reason_ar?: string
+  excluded_reason_fr?: string
 }
 
 export type MethodOffering = {
@@ -77,9 +78,9 @@ export type MethodOffering = {
   status: string
   manufacturer: { code: string; name_ar: string; name_fr: string; address: string | null; website: string | null; governorates: { name_ar: string; name_fr: string } | null } | null
   documents: { id: number; doc_kind: string; ref_code: string | null; title: string; version: string | null; issued_on: string | null; source_url: string | null; has_file: boolean }[]
-  components: { id: number; ref_fabricant: string; name_ar: string; length_mm: number | null; width_mm: number | null; height_mm: number | null; role_ar: string | null; is_load_bearing: boolean | null }[]
-  spans: { id: number; usage_code: string; usage_ar: string; load_kn_m2: number; assembly_code: string; span_max_m: number; reinforcement: string | null }[]
-  rules: { id: number; rule_key: string; variant: string | null; value: number; unit_ar: string; condition_ar: string | null }[]
+  components: { id: number; ref_fabricant: string; name_ar: string; length_mm: number | null; width_mm: number | null; height_mm: number | null; role_ar: string | null; is_load_bearing: boolean | null; name_fr?: string | null; role_fr?: string | null }[]
+  spans: { id: number; usage_code: string; usage_ar: string; load_kn_m2: number; assembly_code: string; span_max_m: number; reinforcement: string | null; usage_fr?: string | null }[]
+  rules: { id: number; rule_key: string; variant: string | null; value: number; unit_ar: string; condition_ar: string | null; unit_fr?: string | null; condition_fr?: string | null }[]
 }
 
 export type MethodDetail = {

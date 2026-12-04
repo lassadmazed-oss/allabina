@@ -105,12 +105,16 @@ export type PartnerCard = {
   tags: string[]
   opening_hours: string | null
   maps_url: string | null
+  /** النسخة الفرنسية (04/12/2026): فارغة = الصفحة الفرنسية تعرض الأصل — lib/french-text.ts */
+  company_name_fr: string | null
+  tagline_fr: string | null
+  presentation_fr: string | null
 }
 
 /** فرعٌ من فروع الشريك: مقرّ ثانٍ، معرض، مخزن… */
 export type PartnerBranch = { id: string; label: string; address: string | null; governorate_code: string | null; phone: string | null; opening_hours: string | null; maps_url: string | null; sort: number }
 
-const DIRECTORY = 'supplier_id, ref, company_name, trade, presentation, governorate_code, address, website, phone, pack_code, featured, max_photos, max_articles, pack_sort, ends_on, is_free, specialties, experience_years, order_number, logo_media_id, tagline, tags, opening_hours, maps_url'
+const DIRECTORY = 'supplier_id, ref, company_name, trade, presentation, governorate_code, address, website, phone, pack_code, featured, max_photos, max_articles, pack_sort, ends_on, is_free, specialties, experience_years, order_number, logo_media_id, tagline, tags, opening_hours, maps_url, company_name_fr, tagline_fr, presentation_fr'
 
 async function withCovers(rows: Omit<PartnerCard, 'cover'>[]): Promise<PartnerCard[]> {
   if (rows.length === 0) return []
@@ -458,13 +462,13 @@ export const countPackFollowup = cache(async (): Promise<number> => {
 
 // ───────────────────────────────────────────────── البانيير الإشهاري
 
-export type Banner = { supplier_id: string; ref: string; company_name: string; trade: string; governorate_code: string | null; logo_media_id: string | null; slogan: string | null }
+export type Banner = { supplier_id: string; ref: string; company_name: string; trade: string; governorate_code: string | null; logo_media_id: string | null; slogan: string | null; company_name_fr: string | null }
 
 /** من يدور في الشريط: من النظرة `partner_banners` وحدها — المميَّز أوّلاً، ثمّ الباك الأعلى */
 export const getBanners = cache(async (): Promise<Banner[]> => {
   const { data } = await sb()
     .from('partner_banners')
-    .select('supplier_id, ref, company_name, trade, governorate_code, logo_media_id, slogan')
+    .select('supplier_id, ref, company_name, trade, governorate_code, logo_media_id, slogan, company_name_fr')
     .order('featured', { ascending: false })
     .order('pack_sort', { ascending: false })
     .order('company_name')

@@ -11,6 +11,7 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { taglineOf, visibleTags } from '@/lib/partner-profile'
 import { TRADES, isTrade, partnerSlug } from '@/lib/partners'
 import { publicDirectory, publicGovernorates, publicPartnerMeta } from '@/lib/public-cache'
+import { partnerIn, tagsIn } from '@/lib/french-text'
 import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -41,7 +42,9 @@ export default async function PartnersPage({
   const t = getDict(locale)
   const p = t.partners
   const k = t.cat
-  const [session, everyone, governorates] = await Promise.all([getSession(), publicDirectory(undefined, undefined, undefined), publicGovernorates()])
+  const [session, directory, governorates] = await Promise.all([getSession(), publicDirectory(undefined, undefined, undefined), publicGovernorates()])
+  // النصوص بالفرنسية (04/12/2026): الاسم والسطر بالفرنسية كي يكونو — والبحث يلقاهم زادة
+  const everyone = directory.map((x) => ({ ...partnerIn(locale, x), tags: tagsIn(locale, x.tags) }))
   const meta = await publicPartnerMeta(everyone.map((x) => x.supplier_id))
   const trade = sp.metier && isTrade(sp.metier) ? sp.metier : ''
   const zone = governorates.some((g) => g.code === sp.zone) ? (sp.zone as string) : ''

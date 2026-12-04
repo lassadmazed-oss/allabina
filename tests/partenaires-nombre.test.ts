@@ -24,7 +24,8 @@ describe('عدد الشركاء في الصفحة الأولى من الإدار
   it('البلوك يقصّ بالعدد اللي يجيه؛ صفر = بلا قسم', () => {
     const desk = read('components/HomeDesk.tsx')
     expect(desk).toContain('export function HomePartners({ locale, t, partners, count }: { locale: Locale; t: Dict; partners: Banner[]; count: number })')
-    expect(desk).toContain('const shown = partners.filter((p) => p.logo_media_id).slice(0, count)')
+    // الاسم بالفرنسية على الصفحة الفرنسية (04/12/2026): نفس القصّ، ثمّ inLocale
+    expect(desk).toContain('  const shown = partners\n    .filter((p) => p.logo_media_id)\n    .slice(0, count)\n')
     expect(desk).not.toContain('.slice(0, 12)')
     expect(desk).toContain('if (shown.length === 0) return null')
     expect(read('app/[locale]/page.tsx')).toContain('<HomePartners locale={locale} t={t} partners={banners} count={modelSettings.partners_count} />')

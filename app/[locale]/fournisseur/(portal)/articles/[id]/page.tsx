@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Banner, Card, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
+import FrenchFields from '@/components/FrenchFields'
 import { removeArticlePhotoAction, saveArticleAction, uploadArticlePhotoAction } from '@/lib/actions/articles'
 import { requireSupplier } from '@/lib/auth'
 import { getArticleMedia, getChoiceCategories, getMyArticle } from '@/lib/choice-queries'
@@ -87,6 +88,14 @@ export default async function MyArticlePage({
             <Field label={c.description} optional={t.common.optional} hint={c.descriptionHint}>
               <textarea id="a-description" name="description" rows={5} maxLength={1200} defaultValue={article.description ?? ''} className="ui-input" />
             </Field>
+            <FrenchFields t={t} filled={!!(article.name_fr || article.description_fr)}>
+              <Field label={t.common.frenchVersion.name}>
+                <input id="a-name-fr" name="name_fr" minLength={2} maxLength={120} dir="ltr" lang="fr" defaultValue={article.name_fr ?? ''} className="ui-input" />
+              </Field>
+              <Field label={t.common.frenchVersion.description}>
+                <textarea id="a-description-fr" name="description_fr" rows={4} maxLength={1200} dir="ltr" lang="fr" defaultValue={article.description_fr ?? ''} className="ui-input" />
+              </Field>
+            </FrenchFields>
             <div>
               <button type="submit" className={btnPrimary}>
                 {t.common.save}

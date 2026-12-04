@@ -41,9 +41,9 @@ export async function getMethodDetail(code: string): Promise<MethodDetail | null
       ? [{ data: [] }, { data: [] }, { data: [] }, { data: [] }]
       : await Promise.all([
           sb().from('method_documents').select('id, offering_id, doc_kind, ref_code, title, version, issued_on, storage_path, source_url').in('offering_id', ids).order('id'),
-          sb().from('method_components').select('id, offering_id, ref_fabricant, name_ar, length_mm, width_mm, height_mm, role_ar, is_load_bearing').in('offering_id', ids).order('sort').order('id'),
-          sb().from('method_span_limits').select('id, offering_id, usage_code, usage_ar, load_kn_m2, assembly_code, span_max_m, reinforcement').in('offering_id', ids).order('id'),
-          sb().from('method_quantity_rules').select('id, offering_id, rule_key, variant, value, unit_ar, condition_ar').in('offering_id', ids).order('id'),
+          sb().from('method_components').select('id, offering_id, ref_fabricant, name_ar, length_mm, width_mm, height_mm, role_ar, is_load_bearing, name_fr, role_fr').in('offering_id', ids).order('sort').order('id'),
+          sb().from('method_span_limits').select('id, offering_id, usage_code, usage_ar, load_kn_m2, assembly_code, span_max_m, reinforcement, usage_fr').in('offering_id', ids).order('id'),
+          sb().from('method_quantity_rules').select('id, offering_id, rule_key, variant, value, unit_ar, condition_ar, unit_fr, condition_fr').in('offering_id', ids).order('id'),
         ])
 
   type Owned = { offering_id: number }

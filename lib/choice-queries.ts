@@ -40,9 +40,13 @@ export type CatalogueArticle = {
   created_at: string
   /** أوّل صورة — واجهة البطاقة */
   cover: string | null
+  /** النسخة الفرنسية (04/12/2026): فارغة = الصفحة الفرنسية تعرض الأصل — lib/french-text.ts */
+  name_fr: string | null
+  description_fr: string | null
+  company_name_fr: string | null
 }
 
-const CATALOGUE = 'article_id, ref, category_code, name, description, price, created_at, quantity_mode, area_factor, count_per_100m2, category_sort, supplier_id, partner_ref, company_name, trade, featured, pack_sort, family, logo_media_id'
+const CATALOGUE = 'article_id, ref, category_code, name, description, price, created_at, quantity_mode, area_factor, count_per_100m2, category_sort, supplier_id, partner_ref, company_name, trade, featured, pack_sort, family, logo_media_id, name_fr, description_fr, company_name_fr'
 
 type Raw = Omit<CatalogueArticle, 'cover'>
 const toArticle = (r: Raw): Raw => ({ ...r, price: num(r.price), area_factor: num(r.area_factor), count_per_100m2: num(r.count_per_100m2) })
@@ -160,10 +164,12 @@ export type MyArticle = {
   created_at: string
   supplier_id: string
   family: string | null
+  name_fr: string | null
+  description_fr: string | null
   suppliers?: { ref: string; company_name: string } | null
 }
 
-const ARTICLE = 'id, ref, category_code, name, description, price, status, refuse_reason, created_at, supplier_id, family'
+const ARTICLE = 'id, ref, category_code, name, description, price, status, refuse_reason, created_at, supplier_id, family, name_fr, description_fr'
 
 /** قطع شريكٍ كما يراها هو (كلّ الحالات) */
 export async function getMyArticles(supplierId: string): Promise<MyArticle[]> {

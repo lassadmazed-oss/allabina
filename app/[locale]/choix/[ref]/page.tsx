@@ -16,14 +16,17 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { partnerSlug } from '@/lib/partners'
 import { articleDescription } from '@/lib/seo'
 import { fileImage } from '@/lib/file-image'
+import { articleIn, articleReadyInFrench, frenchMeta, hasArabic } from '@/lib/french-text'
 import { publicAllChoiceCategories, publicArticle, publicCatalogue, publicGovernorates, publicPartnerMeta } from '@/lib/public-cache'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; ref: string }> }) {
   const { locale: rawLocale, ref } = await params
   const locale = toLocale(rawLocale)
   const t = getDict(locale)
-  const article = refFromArticleSlug(ref) ? await publicArticle(refFromArticleSlug(ref) as string) : null
-  if (!article) return { title: t.choices.title }
+  const raw = refFromArticleSlug(ref) ? await publicArticle(refFromArticleSlug(ref) as string) : null
+  if (!raw) return { title: t.choices.title }
+  // النصوص بالفرنسية (04/12/2026): الاسم والوصف بالفرنسية كي يكونو، والنسخة اللي مازالت بالعربي ما تتفهرسش
+  const article = articleIn(locale, raw)
   // وصفها هي (أوديت 04/12/2026): الاسم، الصنف، الشركة، وأوّل وصفها — بلا ثمن
   const categories = await publicAllChoiceCategories()
   const category = categories.find((x) => x.code === article.category_code)
@@ -33,7 +36,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     company: article.company_name,
     description: article.description,
   })
-  return { title: article.name, description }
+  return { title: article.name, description, ...frenchMeta(locale, `/choix/${articleSlug(raw.ref)}`, articleReadyInFrench(raw)) }
 }
 
 /**
@@ -60,18 +63,22 @@ export default async function ArticlePage({
   if (!ref) notFound()
 
   // السرعة (25/11/2026): إعدادات الـSMS مع الباقي، موش بعدهم
-  const [session, article, categories, sms] = await Promise.all([getSession(), publicArticle(ref), publicAllChoiceCategories(), getSmsSettings()])
-  if (!article) notFound()
+  const [session, raw, categories, sms] = await Promise.all([getSession(), publicArticle(ref), publicAllChoiceCategories(), getSmsSettings()])
+  if (!raw) notFound()
+  const article = articleIn(locale, raw)
   const isCitizen = !!session?.citizenId
   // «الاختيار زادة يطلب الاسم والرقم قبل» (23/11/2026): الزائر يُقال له قبل ما يضغط
   const needAccount = !session && sms.gate_estimate
-  const [mine, siblings, meta, governorates] = await Promise.all([
+  const [mine, rawSiblings, meta, governorates] = await Promise.all([
     // الحريف: لوحته. الزائر: بانيه في متصفّحه (23/11/2026). غيرهما لا يختار
     isCitizen && session.citizenId ? chosenIds(session.citizenId) : session ? Promise.resolve(new Set<string>()) : readBasket().then((ids) => new Set(ids)),
     publicCatalogue(undefined, article.supplier_id),
     publicPartnerMeta([article.supplier_id]),
     publicGovernorates(),
   ])
+  const siblings = rawSiblings.map((a) => articleIn(locale, a))
+  // الصفحة الفرنسية والنصّ مازال بالعربي: قارئ الشاشة يقراه بالعربي
+  const textLang = (text: string | null) => (locale === 'fr' && hasArabic(text) ? 'ar' : undefined)
   const here = `/${locale}/choix/${articleSlug(article.ref)}`
   const category = categories.find((x) => x.code === article.category_code)
   const info = meta.get(article.supplier_id)
@@ -150,7 +157,7 @@ export default async function ArticlePage({
                 <Pill tone="blue">{nameOf(locale, category)}</Pill>
                 {article.family && <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-semibold text-ink-soft">{article.family}</span>}
               </div>
-              <h1 className="display mt-2 text-2xl font-extrabold break-words text-brand">{article.name}</h1>
+              <h1 lang={textLang(article.name)} className="display mt-2 text-2xl font-extrabold break-words text-brand">{article.name}</h1>
               <p className="mt-4">
                 <span id="article-price" className="num display text-3xl font-extrabold text-gold">
                   {formatMoney(article.price, locale)}
@@ -159,7 +166,7 @@ export default async function ArticlePage({
                 <AmountWords amount={article.price} locale={locale} className="text-sm" />
               </p>
               <p className="text-xs text-muted">{t.sim.taxHt}</p>
-              {article.description && <p className="mt-4 text-sm leading-7 whitespace-pre-line text-ink-soft">{article.description}</p>}
+              {article.description && <p lang={textLang(article.description)} className="mt-4 text-sm leading-7 whitespace-pre-line text-ink-soft">{article.description}</p>}
 
               {/* ── الزرّان: «زيد لمشروعي» و«اطلب ديفي من اللَّبنة» ── */}
               <div id="article-actions" className="mt-5 grid gap-2.5 border-t border-line pt-4">

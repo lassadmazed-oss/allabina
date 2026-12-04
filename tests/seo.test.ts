@@ -63,7 +63,9 @@ describe('robots، sitemap، والذكاء الاصطناعي', () => {
   it('sitemap: الصفحات باللغتين وتفاصيلها العمومية من نفس الحافظة', () => {
     const map = read('app/sitemap.ts')
     for (const source of ['publicStories(500)', 'publicModels()', 'publicMethods()', 'publicDirectory(undefined, undefined, undefined)', 'publicCatalogue(undefined, undefined)']) expect(map, source).toContain(source)
-    expect(map).toContain('alternates: { languages: languagesOf(path) }')
+    // صفحة فرنسية مازالت بالعربي ما تدخلش (النصوص بالفرنسية، 04/12/2026): hreflang بلا fr
+    expect(map).toContain('const languages = french ? languagesOf(path) :')
+    expect(map).toContain('alternates: { languages }')
   })
 
   it('llms.txt: الشركة، الخدمات، والروابط — بلا إسم المسيّر', () => {

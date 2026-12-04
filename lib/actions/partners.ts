@@ -12,6 +12,7 @@ import { isEmail } from '@/lib/email-core'
 import { emailPackRequested, emailPackSubscribed, emailPartnerReminder, emailTest, teamAddress, type SendOutcome } from '@/lib/emails'
 import { isUuid, opt, str, todayIso, withFlash } from '@/lib/form'
 import { takeFormSlot } from '@/lib/form-limits'
+import { partnerFrenchFrom } from '@/lib/french-text'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getPackSettings, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
 import { LOAN_YEARS, cleanSpecialties, isPeriod, isTrade, leadKindOf, packCodeOf, packFits, packPeriods, photoAllowance, refFromSlug, renewalOf, tradeForKind, tradeLocked } from '@/lib/partners'
@@ -591,7 +592,7 @@ export async function savePartnerProfileAction(form: FormData): Promise<void> {
 
   const { error } = await sb()
     .from('suppliers')
-    .update({ trade, website: website || null, presentation: opt(form, 'presentation')?.slice(0, 1500) ?? null, ...craft, ...card })
+    .update({ trade, website: website || null, presentation: opt(form, 'presentation')?.slice(0, 1500) ?? null, ...craft, ...card, ...partnerFrenchFrom(form) })
     .eq('id', session.supplierId)
   if (error) redirect(withFlash(page, 'err', 'generic'))
 

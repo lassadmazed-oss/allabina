@@ -5,39 +5,50 @@
     "trade": "menuiserie",
     "gov": "11",
     "company": "بيت الأبواب (مثال)",
+    "company_fr": "La Maison des Portes (exemple)",
     "presentation": "شركة مثال من صنع اللَّبنة، ليست شركة حقيقية. نجارة تصنع أبواب الدخول والأبواب الداخلية: خشب ماسيف، لاكي أبيض، وأبواب تقليدية تونسية. هكّا تظهر شركتك وسلعتك للحريف.",
+    "presentation_fr": "Entreprise fictive créée par AL LABINA, ce n'est pas une vraie entreprise. Menuiserie qui fabrique des portes d'entrée et des portes intérieures : bois massif, laqué blanc et portes traditionnelles tunisiennes. Voici comment votre entreprise et vos produits apparaissent au client.",
     "banner": "بيت الأبواب: باب لكلّ دار",
     "articles": [
       {
         "img": 1,
         "cat": "portes",
         "name": "باب دخول بلّوط ماسيف",
+        "name_fr": "Porte d'entrée en chêne massif",
         "price": 2400,
-        "desc": "باب دخول من خشب البلّوط، بخطوط عمودية ومقبض أسود طويل."
+        "desc": "باب دخول من خشب البلّوط، بخطوط عمودية ومقبض أسود طويل.",
+        "desc_fr": "Porte d'entrée en bois de chêne, à rainures verticales, avec une longue poignée noire."
       },
       {
         "img": 2,
         "cat": "portes",
         "name": "باب داخلي أبيض عصري",
+        "name_fr": "Porte intérieure blanche moderne",
         "price": 520,
-        "desc": "باب داخلي لاكي أبيض بمقبض أسود مطفي."
+        "desc": "باب داخلي لاكي أبيض بمقبض أسود مطفي.",
+        "desc_fr": "Porte intérieure laquée blanc avec poignée noir mat."
       },
       {
         "img": 3,
         "cat": "portes",
         "name": "باب داخلي بلون الجوز",
+        "name_fr": "Porte intérieure couleur noyer",
         "price": 680,
-        "desc": "باب داخلي بقشرة الجوز وخيط معدني رفيع."
+        "desc": "باب داخلي بقشرة الجوز وخيط معدني رفيع.",
+        "desc_fr": "Porte intérieure plaquée noyer avec un fin filet métallique."
       },
       {
         "img": 4,
         "cat": "portes",
         "name": "باب تونسي تقليدي أزرق",
+        "name_fr": "Porte tunisienne traditionnelle bleue",
         "price": 3200,
-        "desc": "باب خشب أزرق بالمسامير السوداء وقوس، على الطراز التونسي."
+        "desc": "باب خشب أزرق بالمسامير السوداء وقوس، على الطراز التونسي.",
+        "desc_fr": "Porte en bois bleue cloutée de noir, avec arc, dans le style tunisien."
       }
     ],
     "tagline": "أبواب دخول وأبواب داخلية على القياس، والطراز التونسي",
+    "tagline_fr": "Portes d'entrée et portes intérieures sur mesure, et style tunisien",
     "tags": [
       "باب دخول",
       "باب داخلي",
@@ -62,38 +73,49 @@
     "trade": "menuiserie",
     "gov": "61",
     "company": "نجارة البلّوط (مثال)",
+    "company_fr": "Menuiserie du Chêne (exemple)",
     "presentation": "شركة مثال من صنع اللَّبنة، ليست شركة حقيقية. أبواب مصفّحة للدخول، أبواب بالبلّار، وأبواب منزلقة. هكّا تظهر شركتك وسلعتك للحريف.",
+    "presentation_fr": "Entreprise fictive créée par AL LABINA, ce n'est pas une vraie entreprise. Portes d'entrée blindées, portes vitrées et portes coulissantes. Voici comment votre entreprise et vos produits apparaissent au client.",
     "articles": [
       {
         "img": 1,
         "cat": "portes",
         "name": "باب مصفّح للدخول",
+        "name_fr": "Porte d'entrée blindée",
         "price": 2900,
-        "desc": "باب دخول مصفّح بلون رمادي غامق ومقبض إينوكس طويل."
+        "desc": "باب دخول مصفّح بلون رمادي غامق ومقبض إينوكس طويل.",
+        "desc_fr": "Porte d'entrée blindée gris foncé avec une longue poignée en inox."
       },
       {
         "img": 2,
         "cat": "portes",
         "name": "باب بلّوط ببلّار مغشّى",
+        "name_fr": "Porte en chêne avec verre dépoli",
         "price": 750,
-        "desc": "باب داخلي من البلّوط يدخّل الضوء من شريط بلّار مغشّى."
+        "desc": "باب داخلي من البلّوط يدخّل الضوء من شريط بلّار مغشّى.",
+        "desc_fr": "Porte intérieure en chêne qui laisse passer la lumière par une bande de verre dépoli."
       },
       {
         "img": 3,
         "cat": "portes",
         "name": "باب منزلق على سكّة",
+        "name_fr": "Porte coulissante sur rail",
         "price": 890,
-        "desc": "باب خشب منزلق على سكّة حديد سوداء، يربح البلاصة."
+        "desc": "باب خشب منزلق على سكّة حديد سوداء، يربح البلاصة.",
+        "desc_fr": "Porte en bois coulissant sur un rail en acier noir, pour gagner de la place."
       },
       {
         "img": 4,
         "cat": "portes",
         "name": "باب بدرفتين ببلّار للتيراس",
+        "name_fr": "Porte vitrée à deux vantaux pour terrasse",
         "price": 1650,
-        "desc": "باب أبيض بدرفتين ومربّعات بلّار، يحلّ على التيراس."
+        "desc": "باب أبيض بدرفتين ومربّعات بلّار، يحلّ على التيراس.",
+        "desc_fr": "Porte blanche à deux vantaux et petits carreaux vitrés, qui s'ouvre sur la terrasse."
       }
     ],
     "tagline": "أبواب مصفّحة، أبواب بلّار وأبواب منزلقة",
+    "tagline_fr": "Portes blindées, portes vitrées et portes coulissantes",
     "tags": [
       "باب مصفّح",
       "باب منزلق",
@@ -110,39 +132,50 @@
     "trade": "aluminium",
     "gov": "51",
     "company": "ألومنيوم الواجهة (مثال)",
+    "company_fr": "Alu Façade (exemple)",
     "presentation": "شركة مثال من صنع اللَّبنة، ليست شركة حقيقية. شبابيك وأبواب ألومنيوم على القياس: منزلقة، بدرفتين، وبالستار الدوّار. هكّا تظهر شركتك وسلعتك للحريف.",
+    "presentation_fr": "Entreprise fictive créée par AL LABINA, ce n'est pas une vraie entreprise. Fenêtres et portes en aluminium sur mesure : coulissantes, à deux vantaux et avec volet roulant. Voici comment votre entreprise et vos produits apparaissent au client.",
     "banner": "ألومنيوم الواجهة: شبابيك على القياس",
     "articles": [
       {
         "img": 1,
         "cat": "fenetres",
         "name": "شبّاك ألومنيوم منزلق أبيض",
+        "name_fr": "Fenêtre coulissante en aluminium blanc",
         "price": 520,
-        "desc": "شبّاك منزلق بدرفتين، ألومنيوم أبيض وبلّار مزدوج."
+        "desc": "شبّاك منزلق بدرفتين، ألومنيوم أبيض وبلّار مزدوج.",
+        "desc_fr": "Fenêtre coulissante à deux vantaux, aluminium blanc et double vitrage."
       },
       {
         "img": 2,
         "cat": "fenetres",
         "name": "شبّاك بدرفتين رمادي",
+        "name_fr": "Fenêtre grise à deux vantaux",
         "price": 640,
-        "desc": "شبّاك يتحلّ بدرفتين، ألومنيوم رمادي غامق."
+        "desc": "شبّاك يتحلّ بدرفتين، ألومنيوم رمادي غامق.",
+        "desc_fr": "Fenêtre ouvrante à deux vantaux, aluminium gris foncé."
       },
       {
         "img": 3,
         "cat": "fenetres",
         "name": "باب تيراس منزلق كبير",
+        "name_fr": "Grande baie coulissante de terrasse",
         "price": 2100,
-        "desc": "واجهة بلّار منزلقة تحلّ الصالون على التيراس."
+        "desc": "واجهة بلّار منزلقة تحلّ الصالون على التيراس.",
+        "desc_fr": "Baie vitrée coulissante qui ouvre le salon sur la terrasse."
       },
       {
         "img": 4,
         "cat": "fenetres",
         "name": "شبّاك بستار دوّار",
+        "name_fr": "Fenêtre avec volet roulant",
         "price": 780,
-        "desc": "شبّاك ألومنيوم أبيض بستار دوّار يحمي من الشمس."
+        "desc": "شبّاك ألومنيوم أبيض بستار دوّار يحمي من الشمس.",
+        "desc_fr": "Fenêtre en aluminium blanc avec volet roulant qui protège du soleil."
       }
     ],
     "tagline": "شبابيك وأبواب ألومنيوم على القياس، بالستار الدوّار",
+    "tagline_fr": "Fenêtres et portes en aluminium sur mesure, avec volet roulant",
     "tags": [
       "شبّاك منزلق",
       "ستار دوّار",
@@ -166,38 +199,49 @@
     "trade": "aluminium",
     "gov": "12",
     "company": "شبابيك الضوء (مثال)",
+    "company_fr": "Fenêtres de Lumière (exemple)",
     "presentation": "شركة مثال من صنع اللَّبنة، ليست شركة حقيقية. بروفيلي ألومنيوم رفيع: واجهات ثابتة، أبواب دخول، وأبواب تتطوى على الجنينة. هكّا تظهر شركتك وسلعتك للحريف.",
+    "presentation_fr": "Entreprise fictive créée par AL LABINA, ce n'est pas une vraie entreprise. Profilés aluminium fins : vitrages fixes, portes d'entrée et portes pliantes ouvrant sur le jardin. Voici comment votre entreprise et vos produits apparaissent au client.",
     "articles": [
       {
         "img": 1,
         "cat": "fenetres",
         "name": "واجهة بلّار ثابتة بإطار أسود",
+        "name_fr": "Baie vitrée fixe à cadre noir",
         "price": 950,
-        "desc": "شبّاك ثابت كبير بإطار ألومنيوم أسود رفيع."
+        "desc": "شبّاك ثابت كبير بإطار ألومنيوم أسود رفيع.",
+        "desc_fr": "Grand châssis fixe avec un fin cadre en aluminium noir."
       },
       {
         "img": 2,
         "cat": "portes",
         "name": "باب دخول ألومنيوم",
+        "name_fr": "Porte d'entrée en aluminium",
         "price": 2600,
-        "desc": "باب دخول ألومنيوم رمادي غامق بشريط بلّار عمودي."
+        "desc": "باب دخول ألومنيوم رمادي غامق بشريط بلّار عمودي.",
+        "desc_fr": "Porte d'entrée en aluminium gris foncé avec une bande vitrée verticale."
       },
       {
         "img": 3,
         "cat": "fenetres",
         "name": "شبّاك صغير لبيت الاستحمام",
+        "name_fr": "Petite fenêtre de salle de bain",
         "price": 380,
-        "desc": "شبّاك أبيض يتحلّ ويميل، ببلّار مغشّى."
+        "desc": "شبّاك أبيض يتحلّ ويميل، ببلّار مغشّى.",
+        "desc_fr": "Fenêtre blanche oscillo-battante, en verre dépoli."
       },
       {
         "img": 4,
         "cat": "fenetres",
         "name": "باب بلّار يتطوى",
+        "name_fr": "Porte vitrée pliante",
         "price": 3400,
-        "desc": "باب ألومنيوم أسود يتطوى كامل ويحلّ على الجنينة."
+        "desc": "باب ألومنيوم أسود يتطوى كامل ويحلّ على الجنينة.",
+        "desc_fr": "Porte en aluminium noir qui se replie entièrement et s'ouvre sur le jardin."
       }
     ],
     "tagline": "واجهات بلّار، أبواب دخول وأبواب تتطوى",
+    "tagline_fr": "Baies vitrées, portes d'entrée et portes pliantes",
     "tags": [
       "واجهة بلّار",
       "باب يتطوى",
@@ -214,29 +258,37 @@
     "trade": "vitrerie",
     "gov": "11",
     "company": "بلّار الصافي (مثال)",
+    "company_fr": "Le Verre Pur (exemple)",
     "presentation": "شركة مثال من صنع اللَّبنة، ليست شركة حقيقية. بلّار مقسّى على القياس: حواجز دوش، مرايا، حواجز بين البيوت، ودرابزين الدروج. هكّا تظهر شركتك وسلعتك للحريف.",
+    "presentation_fr": "Entreprise fictive créée par AL LABINA, ce n'est pas une vraie entreprise. Verre trempé sur mesure : parois de douche, miroirs, cloisons entre les pièces et garde-corps d'escalier. Voici comment votre entreprise et vos produits apparaissent au client.",
     "banner": "بلّار الصافي: بلّار مقسّى على القياس",
     "articles": [
       {
         "img": 1,
         "cat": "sanitaire",
         "name": "حاجز دوش بلّار بلا إطار",
+        "name_fr": "Paroi de douche en verre sans cadre",
         "price": 690,
-        "desc": "حاجز دوش من البلّار المقسّى الشفّاف، بلا إطار."
+        "desc": "حاجز دوش من البلّار المقسّى الشفّاف، بلا إطار.",
+        "desc_fr": "Paroi de douche en verre trempé transparent, sans cadre."
       },
       {
         "img": 2,
         "cat": "mobilier",
         "name": "مراية دائرية بإطار ذهبي",
+        "name_fr": "Miroir rond à cadre doré",
         "price": 240,
-        "desc": "مراية كبيرة دائرية بإطار رفيع ذهبي."
+        "desc": "مراية كبيرة دائرية بإطار رفيع ذهبي.",
+        "desc_fr": "Grand miroir rond avec un fin cadre doré."
       },
       {
         "img": 4,
         "cat": "portes",
         "name": "حاجز بلّار بإطار أسود وباب",
+        "name_fr": "Cloison vitrée à cadre noir avec porte",
         "price": 2800,
-        "desc": "حاجز بين الكوجينة والصالون، مربّعات بلّار بإطار حديد أسود."
+        "desc": "حاجز بين الكوجينة والصالون، مربّعات بلّار بإطار حديد أسود.",
+        "desc_fr": "Cloison entre la cuisine et le salon, petits carreaux de verre avec cadre en acier noir."
       }
     ],
     "photos": [
@@ -246,6 +298,7 @@
       }
     ],
     "tagline": "بلّار مقسّى على القياس: دوش، مرايا وحواجز",
+    "tagline_fr": "Verre trempé sur mesure : douches, miroirs et cloisons",
     "tags": [
       "حاجز دوش",
       "مرايا",
@@ -262,28 +315,36 @@
     "trade": "vitrerie",
     "gov": "61",
     "company": "زجاج المرايا (مثال)",
+    "company_fr": "Verre et Miroirs (exemple)",
     "presentation": "شركة مثال من صنع اللَّبنة، ليست شركة حقيقية. كابينات دوش، مرايا بالضوء، أبواب بلّار مغشّى، ودرابزين البلكونات. هكّا تظهر شركتك وسلعتك للحريف.",
+    "presentation_fr": "Entreprise fictive créée par AL LABINA, ce n'est pas une vraie entreprise. Cabines de douche, miroirs lumineux, portes en verre dépoli et garde-corps de balcon. Voici comment votre entreprise et vos produits apparaissent au client.",
     "articles": [
       {
         "img": 1,
         "cat": "sanitaire",
         "name": "كابينة دوش بأبواب منزلقة",
+        "name_fr": "Cabine de douche à portes coulissantes",
         "price": 980,
-        "desc": "كابينة دوش في الركن، بلّار شفّاف وبروفيلي كروم."
+        "desc": "كابينة دوش في الركن، بلّار شفّاف وبروفيلي كروم.",
+        "desc_fr": "Cabine de douche d'angle, verre transparent et profilés chromés."
       },
       {
         "img": 2,
         "cat": "mobilier",
         "name": "مراية مستطيلة بضوء خلفي",
+        "name_fr": "Miroir rectangulaire rétroéclairé",
         "price": 320,
-        "desc": "مراية لبيت الاستحمام بضوء أبيض هادئ من الخلف."
+        "desc": "مراية لبيت الاستحمام بضوء أبيض هادئ من الخلف.",
+        "desc_fr": "Miroir de salle de bain avec un éclairage arrière blanc et doux."
       },
       {
         "img": 4,
         "cat": "portes",
         "name": "باب بلّار مغشّى",
+        "name_fr": "Porte en verre dépoli",
         "price": 890,
-        "desc": "باب داخلي من البلّار المغشّى بإطار ألومنيوم رفيع."
+        "desc": "باب داخلي من البلّار المغشّى بإطار ألومنيوم رفيع.",
+        "desc_fr": "Porte intérieure en verre dépoli avec un fin cadre en aluminium."
       }
     ],
     "photos": [
@@ -293,6 +354,7 @@
       }
     ],
     "tagline": "كابينات دوش، مرايا بالضوء وأبواب بلّار",
+    "tagline_fr": "Cabines de douche, miroirs lumineux et portes vitrées",
     "tags": [
       "كابينة دوش",
       "مراية بضوء",
@@ -316,39 +378,50 @@
     "trade": "peinture",
     "gov": "11",
     "company": "ألوان الدار (مثال)",
+    "company_fr": "Couleurs de la Maison (exemple)",
     "presentation": "شركة مثال من صنع اللَّبنة، ليست شركة حقيقية. دهن داخلي، دهن واجهات، ودهن ديكور. هكّا تظهر شركتك وسلعتك للحريف.",
+    "presentation_fr": "Entreprise fictive créée par AL LABINA, ce n'est pas une vraie entreprise. Peinture intérieure, peinture de façade et peinture décorative. Voici comment votre entreprise et vos produits apparaissent au client.",
     "banner": "ألوان الدار: لون لكلّ بيت",
     "articles": [
       {
         "img": 1,
         "cat": "peinture",
         "name": "دهن داخلي أبيض دافئ مطفي",
+        "name_fr": "Peinture intérieure blanc chaud mat",
         "price": 7,
-        "desc": "دهن مائي مطفي للحيوط والسقف، أبيض دافئ."
+        "desc": "دهن مائي مطفي للحيوط والسقف، أبيض دافئ.",
+        "desc_fr": "Peinture à l'eau mate pour murs et plafonds, blanc chaud."
       },
       {
         "img": 2,
         "cat": "peinture",
         "name": "دهن أخضر هادئ لبيت النوم",
+        "name_fr": "Peinture vert doux pour chambre",
         "price": 9,
-        "desc": "لون أخضر هادئ للحيط الرئيسي."
+        "desc": "لون أخضر هادئ للحيط الرئيسي.",
+        "desc_fr": "Un vert doux pour le mur principal."
       },
       {
         "img": 3,
         "cat": "peinture",
         "name": "دهن واجهات أبيض ناصع",
+        "name_fr": "Peinture de façade blanc éclatant",
         "price": 11,
-        "desc": "دهن خارجي يقاوم الشمس والرطوبة."
+        "desc": "دهن خارجي يقاوم الشمس والرطوبة.",
+        "desc_fr": "Peinture extérieure résistante au soleil et à l'humidité."
       },
       {
         "img": 4,
         "cat": "peinture",
         "name": "دهن ديكور بلون الرمل",
+        "name_fr": "Peinture décorative couleur sable",
         "price": 24,
-        "desc": "طلاء ديكور ناعم بملمس الجير المصقول."
+        "desc": "طلاء ديكور ناعم بملمس الجير المصقول.",
+        "desc_fr": "Enduit décoratif lisse, à l'aspect de chaux polie."
       }
     ],
     "tagline": "دهن داخلي، دهن واجهات ودهن ديكور",
+    "tagline_fr": "Peinture intérieure, peinture de façade et peinture décorative",
     "tags": [
       "دهن داخلي",
       "واجهات",
@@ -372,38 +445,49 @@
     "trade": "peinture",
     "gov": "51",
     "company": "دهن الألوان الحيّة (مثال)",
+    "company_fr": "Peintures Couleurs Vives (exemple)",
     "presentation": "شركة مثال من صنع اللَّبنة، ليست شركة حقيقية. ألوان للصالون، لبيوت الصغار، للكوجينة وللواجهات. هكّا تظهر شركتك وسلعتك للحريف.",
+    "presentation_fr": "Entreprise fictive créée par AL LABINA, ce n'est pas une vraie entreprise. Des couleurs pour le salon, les chambres d'enfants, la cuisine et les façades. Voici comment votre entreprise et vos produits apparaissent au client.",
     "articles": [
       {
         "img": 1,
         "cat": "peinture",
         "name": "دهن بلون الطين لبيت الفطور",
+        "name_fr": "Peinture couleur argile pour salle à manger",
         "price": 10,
-        "desc": "لون تيراكوتا دافئ للحيط الرئيسي."
+        "desc": "لون تيراكوتا دافئ للحيط الرئيسي.",
+        "desc_fr": "Une teinte terracotta chaude pour le mur principal."
       },
       {
         "img": 2,
         "cat": "peinture",
         "name": "دهن أزرق سماوي لبيت الصغار",
+        "name_fr": "Peinture bleu ciel pour chambre d'enfant",
         "price": 9,
-        "desc": "أزرق فاتح هادئ، يتغسل بسهولة."
+        "desc": "أزرق فاتح هادئ، يتغسل بسهولة.",
+        "desc_fr": "Bleu clair et doux, facile à lessiver."
       },
       {
         "img": 3,
         "cat": "peinture",
         "name": "دهن ساتان رمادي للكوجينة",
+        "name_fr": "Peinture satinée grise pour cuisine",
         "price": 12,
-        "desc": "دهن ساتان يتغسل، للكوجينة وبيت الاستحمام."
+        "desc": "دهن ساتان يتغسل، للكوجينة وبيت الاستحمام.",
+        "desc_fr": "Peinture satinée lessivable, pour la cuisine et la salle de bain."
       },
       {
         "img": 4,
         "cat": "peinture",
         "name": "دهن واجهات بلون الأوكر",
+        "name_fr": "Peinture de façade couleur ocre",
         "price": 12,
-        "desc": "دهن خارجي بلون أصفر ترابي."
+        "desc": "دهن خارجي بلون أصفر ترابي.",
+        "desc_fr": "Peinture extérieure d'un jaune terreux."
       }
     ],
     "tagline": "ألوان للصالون، لبيوت الصغار، للكوجينة وللواجهات",
+    "tagline_fr": "Des couleurs pour le salon, les chambres d'enfants, la cuisine et les façades",
     "tags": [
       "دهن ملوّن",
       "يتغسل",
@@ -420,39 +504,50 @@
     "trade": "revetement",
     "gov": "61",
     "company": "أرضيات الرخام (مثال)",
+    "company_fr": "Sols Marbre (exemple)",
     "presentation": "شركة مثال من صنع اللَّبنة، ليست شركة حقيقية. بلاط للأرضيات: بورسلان بمظهر الرخام، بمظهر الخشب، تيرازو، وجليز تقليدي. هكّا تظهر شركتك وسلعتك للحريف.",
+    "presentation_fr": "Entreprise fictive créée par AL LABINA, ce n'est pas une vraie entreprise. Carrelage de sol : grès cérame aspect marbre, aspect bois, terrazzo et carreaux traditionnels. Voici comment votre entreprise et vos produits apparaissent au client.",
     "banner": "أرضيات الرخام: بلاط لكلّ بيت",
     "articles": [
       {
         "img": 1,
         "cat": "revetement-sol",
         "name": "بورسلان أبيض بمظهر الرخام",
+        "name_fr": "Grès cérame blanc aspect marbre",
         "price": 48,
-        "desc": "بلاط لامع كبير بمظهر الرخام الأبيض."
+        "desc": "بلاط لامع كبير بمظهر الرخام الأبيض.",
+        "desc_fr": "Grand carreau brillant aspect marbre blanc."
       },
       {
         "img": 2,
         "cat": "revetement-sol",
         "name": "بلاط بمظهر خشب البلّوط",
+        "name_fr": "Carrelage aspect bois de chêne",
         "price": 56,
-        "desc": "قطع طويلة بلون البلّوط، دافئة لبيوت النوم."
+        "desc": "قطع طويلة بلون البلّوط، دافئة لبيوت النوم.",
+        "desc_fr": "Lames longues couleur chêne, chaleureuses pour les chambres."
       },
       {
         "img": 3,
         "cat": "revetement-sol",
         "name": "تيرازو رمادي فاتح",
+        "name_fr": "Terrazzo gris clair",
         "price": 62,
-        "desc": "بلاط تيرازو بحبيبات صغيرة، للممرّات والصالون."
+        "desc": "بلاط تيرازو بحبيبات صغيرة، للممرّات والصالون.",
+        "desc_fr": "Carrelage terrazzo à petits grains, pour les couloirs et le salon."
       },
       {
         "img": 4,
         "cat": "revetement-sol",
         "name": "جليز أرضي أزرق وأبيض",
+        "name_fr": "Carreaux de sol bleu et blanc",
         "price": 44,
-        "desc": "بلاط بالنقشة التقليدية للفناء والتيراس."
+        "desc": "بلاط بالنقشة التقليدية للفناء والتيراس.",
+        "desc_fr": "Carreaux à motif traditionnel pour le patio et la terrasse."
       }
     ],
     "tagline": "بلاط للأرضيات: رخام، خشب، تيرازو وجليز تقليدي",
+    "tagline_fr": "Carrelage de sol : marbre, bois, terrazzo et carreaux traditionnels",
     "tags": [
       "بورسلان",
       "بمظهر الخشب",
@@ -477,38 +572,49 @@
     "trade": "revetement",
     "gov": "21",
     "company": "جليز الحيوط (مثال)",
+    "company_fr": "Faïences Murales (exemple)",
     "presentation": "شركة مثال من صنع اللَّبنة، ليست شركة حقيقية. فايونس لبيت الاستحمام وللكوجينة: أبيض لامع، زلّيج أخضر، قطع كبيرة، وجليز مرسوم باليد. هكّا تظهر شركتك وسلعتك للحريف.",
+    "presentation_fr": "Entreprise fictive créée par AL LABINA, ce n'est pas une vraie entreprise. Faïence pour salle de bain et cuisine : blanc brillant, zellige vert, grands formats et carreaux peints à la main. Voici comment votre entreprise et vos produits apparaissent au client.",
     "articles": [
       {
         "img": 1,
         "cat": "faience",
         "name": "فايونس أبيض لامع مستطيل",
+        "name_fr": "Faïence rectangulaire blanc brillant",
         "price": 34,
-        "desc": "فايونس مستطيل لامع لبيت الاستحمام."
+        "desc": "فايونس مستطيل لامع لبيت الاستحمام.",
+        "desc_fr": "Faïence rectangulaire brillante pour salle de bain."
       },
       {
         "img": 2,
         "cat": "faience",
         "name": "زلّيج أخضر للكوجينة",
+        "name_fr": "Zellige vert pour cuisine",
         "price": 78,
-        "desc": "مربّعات صغيرة خضراء مصنوعة باليد، فوق الطاولة."
+        "desc": "مربّعات صغيرة خضراء مصنوعة باليد، فوق الطاولة.",
+        "desc_fr": "Petits carreaux verts faits main, au-dessus du plan de travail."
       },
       {
         "img": 3,
         "cat": "faience",
         "name": "فايونس رمادي بقطع كبيرة",
+        "name_fr": "Faïence grise grand format",
         "price": 52,
-        "desc": "قطع كبيرة بمظهر الحجر لحيط الدوش."
+        "desc": "قطع كبيرة بمظهر الحجر لحيط الدوش.",
+        "desc_fr": "Grands carreaux aspect pierre pour le mur de douche."
       },
       {
         "img": 4,
         "cat": "faience",
         "name": "جليز تونسي أزرق وأبيض",
+        "name_fr": "Carreaux tunisiens bleu et blanc",
         "price": 65,
-        "desc": "جليز مرسوم بالنقشة التونسية، للسقيفة والحيط الرئيسي."
+        "desc": "جليز مرسوم بالنقشة التونسية، للسقيفة والحيط الرئيسي.",
+        "desc_fr": "Carreaux peints à motif tunisien, pour le hall d'entrée et le mur principal."
       }
     ],
     "tagline": "فايونس لبيت الاستحمام وللكوجينة",
+    "tagline_fr": "Faïence pour salle de bain et cuisine",
     "tags": [
       "فايونس",
       "زلّيج",
@@ -525,39 +631,50 @@
     "trade": "eclairage",
     "gov": "11",
     "company": "أضواء الدار (مثال)",
+    "company_fr": "Lumières de la Maison (exemple)",
     "presentation": "شركة مثال من صنع اللَّبنة، ليست شركة حقيقية. ثريّات عصرية، سبوتات مدمجة، أبليكات، ولمبات معلّقة. هكّا تظهر شركتك وسلعتك للحريف.",
+    "presentation_fr": "Entreprise fictive créée par AL LABINA, ce n'est pas une vraie entreprise. Lustres modernes, spots encastrés, appliques et suspensions. Voici comment votre entreprise et vos produits apparaissent au client.",
     "banner": "أضواء الدار: ضوّ دارك على ذوقك",
     "articles": [
       {
         "img": 1,
         "cat": "eclairage",
         "name": "ثريّا حلقات ذهبية",
+        "name_fr": "Lustre à anneaux dorés",
         "price": 620,
-        "desc": "ثريّا عصرية بثلاث حلقات مضيئة للصالون."
+        "desc": "ثريّا عصرية بثلاث حلقات مضيئة للصالون.",
+        "desc_fr": "Lustre moderne à trois anneaux lumineux pour le salon."
       },
       {
         "img": 2,
         "cat": "eclairage",
         "name": "سبوت مدمج في السقف",
+        "name_fr": "Spot encastré au plafond",
         "price": 28,
-        "desc": "سبوت دائري بضوء أبيض دافئ، للسقف المعلّق."
+        "desc": "سبوت دائري بضوء أبيض دافئ، للسقف المعلّق.",
+        "desc_fr": "Spot rond à lumière blanc chaud, pour faux plafond."
       },
       {
         "img": 3,
         "cat": "eclairage",
         "name": "أبليك حائطي نحاسي",
+        "name_fr": "Applique murale en cuivre",
         "price": 135,
-        "desc": "ضوء حائطي بذراع نحاسي بجنب الفرش."
+        "desc": "ضوء حائطي بذراع نحاسي بجنب الفرش.",
+        "desc_fr": "Applique à bras en cuivre, à côté du lit."
       },
       {
         "img": 4,
         "cat": "eclairage",
         "name": "لمبة معلّقة سوداء",
+        "name_fr": "Suspension noire",
         "price": 95,
-        "desc": "لمبة معلّقة مخروطية سوداء، فوق طاولة الكوجينة."
+        "desc": "لمبة معلّقة مخروطية سوداء، فوق طاولة الكوجينة.",
+        "desc_fr": "Suspension conique noire, au-dessus de la table de cuisine."
       }
     ],
     "tagline": "ثريّات، سبوتات، أبليكات ولمبات معلّقة",
+    "tagline_fr": "Lustres, spots, appliques et suspensions",
     "tags": [
       "ثريّا",
       "سبوت",
@@ -581,38 +698,49 @@
     "trade": "eclairage",
     "gov": "51",
     "company": "فوانيس المدينة (مثال)",
+    "company_fr": "Les Lanternes de la Médina (exemple)",
     "presentation": "شركة مثال من صنع اللَّبنة، ليست شركة حقيقية. إنارة خارجية، لمبادير، شرائط ضوء للسقف، وفوانيس نحاس منقوشة. هكّا تظهر شركتك وسلعتك للحريف.",
+    "presentation_fr": "Entreprise fictive créée par AL LABINA, ce n'est pas une vraie entreprise. Éclairage extérieur, lampadaires, rubans lumineux pour plafond et lanternes en cuivre ciselé. Voici comment votre entreprise et vos produits apparaissent au client.",
     "articles": [
       {
         "img": 1,
         "cat": "eclairage",
         "name": "فانوس حائطي للخارج",
+        "name_fr": "Lanterne murale d'extérieur",
         "price": 160,
-        "desc": "فانوس أسود للواجهة، يقاوم المطر."
+        "desc": "فانوس أسود للواجهة، يقاوم المطر.",
+        "desc_fr": "Lanterne noire pour façade, résistante à la pluie."
       },
       {
         "img": 2,
         "cat": "eclairage",
         "name": "لمبادير مقوّس",
+        "name_fr": "Lampadaire arqué",
         "price": 290,
-        "desc": "لمبادير بذراع مقوّس بجنب الكنبة."
+        "desc": "لمبادير بذراع مقوّس بجنب الكنبة.",
+        "desc_fr": "Lampadaire à bras arqué, à côté du canapé."
       },
       {
         "img": 3,
         "cat": "eclairage",
         "name": "شريط ضوء مخفي في السقف",
+        "name_fr": "Ruban lumineux caché dans le plafond",
         "price": 45,
-        "desc": "شريط ضوء دافئ مخفي في حافة السقف، بالمتر."
+        "desc": "شريط ضوء دافئ مخفي في حافة السقف، بالمتر.",
+        "desc_fr": "Ruban à lumière chaude, dissimulé en bordure du plafond, au mètre."
       },
       {
         "img": 4,
         "cat": "eclairage",
         "name": "فانوس نحاس منقوش",
+        "name_fr": "Lanterne en cuivre ciselé",
         "price": 380,
-        "desc": "فانوس تقليدي من النحاس المثقوب، يرسم الضوء على الحيط."
+        "desc": "فانوس تقليدي من النحاس المثقوب، يرسم الضوء على الحيط.",
+        "desc_fr": "Lanterne traditionnelle en cuivre ajouré, qui dessine la lumière sur le mur."
       }
     ],
     "tagline": "إنارة خارجية، لمبادير وفوانيس نحاس",
+    "tagline_fr": "Éclairage extérieur, lampadaires et lanternes en cuivre",
     "tags": [
       "إنارة خارجية",
       "لمبادير",
@@ -629,39 +757,50 @@
     "trade": "cuisine",
     "gov": "61",
     "company": "مطابخ العصر (مثال)",
+    "company_fr": "Cuisines Modernes (exemple)",
     "presentation": "شركة مثال من صنع اللَّبنة، ليست شركة حقيقية. مطابخ مجهّزة على القياس: عصرية، بالخشب، كلاسيكية، وبجزيرة في الوسط. هكّا تظهر شركتك وسلعتك للحريف.",
+    "presentation_fr": "Entreprise fictive créée par AL LABINA, ce n'est pas une vraie entreprise. Cuisines équipées sur mesure : modernes, en bois, classiques et avec îlot central. Voici comment votre entreprise et vos produits apparaissent au client.",
     "banner": "مطابخ العصر: كوجينة على القياس",
     "articles": [
       {
         "img": 1,
         "cat": "cuisine",
         "name": "مطبخ أبيض عصري بلا مقابض",
+        "name_fr": "Cuisine blanche moderne sans poignées",
         "price": 9800,
-        "desc": "واجهات بيضاء ملساء وسطح بمظهر الرخام."
+        "desc": "واجهات بيضاء ملساء وسطح بمظهر الرخام.",
+        "desc_fr": "Façades blanches lisses et plan de travail aspect marbre."
       },
       {
         "img": 2,
         "cat": "cuisine",
         "name": "مطبخ بلّوط وأسود مطفي",
+        "name_fr": "Cuisine chêne et noir mat",
         "price": 11500,
-        "desc": "خشب البلّوط مع الأسود المطفي، على شكل ركن."
+        "desc": "خشب البلّوط مع الأسود المطفي، على شكل ركن.",
+        "desc_fr": "Bois de chêne associé au noir mat, en angle."
       },
       {
         "img": 3,
         "cat": "cuisine",
         "name": "مطبخ كلاسيكي بلون الكريمة",
+        "name_fr": "Cuisine classique couleur crème",
         "price": 8900,
-        "desc": "واجهات بإطار كلاسيكي وسطح من الخشب."
+        "desc": "واجهات بإطار كلاسيكي وسطح من الخشب.",
+        "desc_fr": "Façades à cadre classique et plan de travail en bois."
       },
       {
         "img": 4,
         "cat": "cuisine",
         "name": "مطبخ رمادي بجزيرة",
+        "name_fr": "Cuisine grise avec îlot",
         "price": 13800,
-        "desc": "واجهات رمادية مطفية وجزيرة في الوسط بكراسي."
+        "desc": "واجهات رمادية مطفية وجزيرة في الوسط بكراسي.",
+        "desc_fr": "Façades gris mat et îlot central avec tabourets."
       }
     ],
     "tagline": "مطابخ مجهّزة على القياس: عصرية، بالخشب وبجزيرة",
+    "tagline_fr": "Cuisines équipées sur mesure : modernes, en bois et avec îlot",
     "tags": [
       "مطبخ عصري",
       "جزيرة",
@@ -685,38 +824,49 @@
     "trade": "cuisine",
     "gov": "11",
     "company": "كوجينة الدار (مثال)",
+    "company_fr": "Cuisines Dar (exemple)",
     "presentation": "شركة مثال من صنع اللَّبنة، ليست شركة حقيقية. مطابخ للشقق وللديار: صغيرة على شكل ركن، ملوّنة، مفتوحة على الصالون، وبأفران مدمجة. هكّا تظهر شركتك وسلعتك للحريف.",
+    "presentation_fr": "Entreprise fictive créée par AL LABINA, ce n'est pas une vraie entreprise. Cuisines pour appartements et maisons : petites cuisines d'angle, colorées, ouvertes sur le salon et avec fours encastrés. Voici comment votre entreprise et vos produits apparaissent au client.",
     "articles": [
       {
         "img": 1,
         "cat": "cuisine",
         "name": "مطبخ صغير للشقّة",
+        "name_fr": "Petite cuisine d'appartement",
         "price": 6400,
-        "desc": "مطبخ على شكل ركن بخشب فاتح، للمساحات الصغيرة."
+        "desc": "مطبخ على شكل ركن بخشب فاتح، للمساحات الصغيرة.",
+        "desc_fr": "Cuisine d'angle en bois clair, pour les petits espaces."
       },
       {
         "img": 2,
         "cat": "cuisine",
         "name": "مطبخ أزرق بمقابض نحاسية",
+        "name_fr": "Cuisine bleue à poignées en cuivre",
         "price": 10900,
-        "desc": "واجهات زرقاء غامقة وسطح أسود."
+        "desc": "واجهات زرقاء غامقة وسطح أسود.",
+        "desc_fr": "Façades bleu foncé et plan de travail noir."
       },
       {
         "img": 3,
         "cat": "cuisine",
         "name": "مطبخ مفتوح ببار",
+        "name_fr": "Cuisine ouverte avec bar",
         "price": 9200,
-        "desc": "مطبخ مفتوح على الصالون ببار للفطور وكرسيين."
+        "desc": "مطبخ مفتوح على الصالون ببار للفطور وكرسيين.",
+        "desc_fr": "Cuisine ouverte sur le salon, avec un bar pour les repas et deux tabourets."
       },
       {
         "img": 4,
         "cat": "cuisine",
         "name": "حائط خزائن بفرنين مدمجين",
+        "name_fr": "Mur de colonnes avec deux fours encastrés",
         "price": 7800,
-        "desc": "خزائن طويلة بيضاء للمؤونة، بفرنين مدمجين."
+        "desc": "خزائن طويلة بيضاء للمؤونة، بفرنين مدمجين.",
+        "desc_fr": "Hautes colonnes blanches de rangement pour les provisions, avec deux fours encastrés."
       }
     ],
     "tagline": "مطابخ للشقق وللديار، مفتوحة وبأفران مدمجة",
+    "tagline_fr": "Cuisines pour appartements et maisons, ouvertes et avec fours encastrés",
     "tags": [
       "مطبخ صغير",
       "مطبخ مفتوح",
@@ -733,39 +883,50 @@
     "trade": "sanitaire",
     "gov": "51",
     "company": "صحّي الدار (مثال)",
+    "company_fr": "Sanitaire Dar (exemple)",
     "presentation": "شركة مثال من صنع اللَّبنة، ليست شركة حقيقية. كلّ ما يلزم بيت الاستحمام: كراسي معلّقة، لافابوات بخزانة، بانوات، ودوشات. هكّا تظهر شركتك وسلعتك للحريف.",
+    "presentation_fr": "Entreprise fictive créée par AL LABINA, ce n'est pas une vraie entreprise. Tout pour la salle de bain : WC suspendus, lavabos sur meuble, baignoires et douches. Voici comment votre entreprise et vos produits apparaissent au client.",
     "banner": "صحّي الدار: بيت استحمام كامل",
     "articles": [
       {
         "img": 1,
         "cat": "sanitaire",
         "name": "كرسي معلّق أبيض",
+        "name_fr": "WC suspendu blanc",
         "price": 520,
-        "desc": "كرسي معلّق بخزّان مخفي في الحيط."
+        "desc": "كرسي معلّق بخزّان مخفي في الحيط.",
+        "desc_fr": "WC suspendu avec réservoir encastré dans le mur."
       },
       {
         "img": 2,
         "cat": "sanitaire",
         "name": "لافابو بخزانة خشب ومراية",
+        "name_fr": "Lavabo sur meuble en bois avec miroir",
         "price": 890,
-        "desc": "خزانة معلّقة من الخشب المخطّط، بلافابو ومراية دائرية."
+        "desc": "خزانة معلّقة من الخشب المخطّط، بلافابو ومراية دائرية.",
+        "desc_fr": "Meuble suspendu en bois rainuré, avec lavabo et miroir rond."
       },
       {
         "img": 3,
         "cat": "sanitaire",
         "name": "بانو حرّ أبيض",
+        "name_fr": "Baignoire îlot blanche",
         "price": 2400,
-        "desc": "بانو بيضوي يتحطّ في وسط بيت الاستحمام."
+        "desc": "بانو بيضوي يتحطّ في وسط بيت الاستحمام.",
+        "desc_fr": "Baignoire ovale à poser au milieu de la salle de bain."
       },
       {
         "img": 4,
         "cat": "sanitaire",
         "name": "عمود دوش أسود",
+        "name_fr": "Colonne de douche noire",
         "price": 460,
-        "desc": "عمود دوش مطري أسود مطفي بدوش يدوي."
+        "desc": "عمود دوش مطري أسود مطفي بدوش يدوي.",
+        "desc_fr": "Colonne de douche à pomme de pluie, noir mat, avec douchette."
       }
     ],
     "tagline": "كلّ ما يلزم بيت الاستحمام: كراسي، لافابوات، بانوات ودوشات",
+    "tagline_fr": "Tout pour la salle de bain : WC, lavabos, baignoires et douches",
     "tags": [
       "كرسي معلّق",
       "لافابو",
@@ -789,38 +950,49 @@
     "trade": "sanitaire",
     "gov": "12",
     "company": "حمّامات العصر (مثال)",
+    "company_fr": "Bains Modernes (exemple)",
     "presentation": "شركة مثال من صنع اللَّبنة، ليست شركة حقيقية. لافابوات حجر، خزائن مزدوجة، صحون دوش، وخلّاطات. هكّا تظهر شركتك وسلعتك للحريف.",
+    "presentation_fr": "Entreprise fictive créée par AL LABINA, ce n'est pas une vraie entreprise. Vasques en pierre, meubles doubles, receveurs de douche et mitigeurs. Voici comment votre entreprise et vos produits apparaissent au client.",
     "articles": [
       {
         "img": 1,
         "cat": "sanitaire",
         "name": "لافابو حجر بخلّاط ذهبي",
+        "name_fr": "Vasque en pierre avec mitigeur doré",
         "price": 740,
-        "desc": "لافابو دائري من الحجر فوق خزانة، بخلّاط عالي ذهبي مطفي."
+        "desc": "لافابو دائري من الحجر فوق خزانة، بخلّاط عالي ذهبي مطفي.",
+        "desc_fr": "Vasque ronde en pierre posée sur meuble, avec mitigeur haut doré mat."
       },
       {
         "img": 2,
         "cat": "sanitaire",
         "name": "خزانة مزدوجة بمرايتين",
+        "name_fr": "Meuble double avec deux miroirs",
         "price": 1650,
-        "desc": "خزانة بلافابوين ومرايتين دائريتين."
+        "desc": "خزانة بلافابوين ومرايتين دائريتين.",
+        "desc_fr": "Meuble à deux lavabos et deux miroirs ronds."
       },
       {
         "img": 3,
         "cat": "sanitaire",
         "name": "صحن دوش أبيض بحاجز بلّار",
+        "name_fr": "Receveur de douche blanc avec paroi vitrée",
         "price": 820,
-        "desc": "صحن دوش مسطّح بحاجز بلّار شفّاف."
+        "desc": "صحن دوش مسطّح بحاجز بلّار شفّاف.",
+        "desc_fr": "Receveur de douche plat avec paroi en verre transparent."
       },
       {
         "img": 4,
         "cat": "sanitaire",
         "name": "خلّاط دوش ترموستاتي",
+        "name_fr": "Mitigeur de douche thermostatique",
         "price": 390,
-        "desc": "خلّاط كروم يثبّت الحرارة، بدوش يدوي."
+        "desc": "خلّاط كروم يثبّت الحرارة، بدوش يدوي.",
+        "desc_fr": "Mitigeur chromé qui maintient la température, avec douchette."
       }
     ],
     "tagline": "لافابوات حجر، خزائن مزدوجة، صحون دوش وخلّاطات",
+    "tagline_fr": "Vasques en pierre, meubles doubles, receveurs de douche et mitigeurs",
     "tags": [
       "لافابو حجر",
       "خلّاط",
@@ -837,39 +1009,50 @@
     "trade": "mobilier",
     "gov": "61",
     "company": "أثاث الدار (مثال)",
+    "company_fr": "Mobilier Dar (exemple)",
     "presentation": "شركة مثال من صنع اللَّبنة، ليست شركة حقيقية. أثاث للصالون ولبيوت النوم: كنبات، فروشات، طاولات فطور، وخزائن. هكّا تظهر شركتك وسلعتك للحريف.",
+    "presentation_fr": "Entreprise fictive créée par AL LABINA, ce n'est pas une vraie entreprise. Mobilier pour le salon et les chambres : canapés, lits, tables à manger et armoires. Voici comment votre entreprise et vos produits apparaissent au client.",
     "banner": "أثاث الدار: دارك كاملة",
     "articles": [
       {
         "img": 1,
         "cat": "mobilier",
         "name": "كنبة بثلاث بلايص",
+        "name_fr": "Canapé trois places",
         "price": 1850,
-        "desc": "كنبة قماش بيج بثلاث بلايص."
+        "desc": "كنبة قماش بيج بثلاث بلايص.",
+        "desc_fr": "Canapé en tissu beige, trois places."
       },
       {
         "img": 2,
         "cat": "mobilier",
         "name": "فرش بلّوط براس مبطّن",
+        "name_fr": "Lit en chêne à tête de lit rembourrée",
         "price": 1600,
-        "desc": "فرش لشخصين من البلّوط براس مبطّن بالقماش."
+        "desc": "فرش لشخصين من البلّوط براس مبطّن بالقماش.",
+        "desc_fr": "Lit deux places en chêne, avec tête de lit rembourrée en tissu."
       },
       {
         "img": 3,
         "cat": "mobilier",
         "name": "طاولة فطور بستّة كراسي",
+        "name_fr": "Table à manger avec six chaises",
         "price": 2300,
-        "desc": "طاولة خشب مستطيلة بستّة كراسي."
+        "desc": "طاولة خشب مستطيلة بستّة كراسي.",
+        "desc_fr": "Table rectangulaire en bois avec six chaises."
       },
       {
         "img": 4,
         "cat": "mobilier",
         "name": "خزانة بأبواب منزلقة",
+        "name_fr": "Armoire à portes coulissantes",
         "price": 2100,
-        "desc": "خزانة ثياب أبيض وخشب بأبواب منزلقة."
+        "desc": "خزانة ثياب أبيض وخشب بأبواب منزلقة.",
+        "desc_fr": "Armoire à vêtements blanc et bois, à portes coulissantes."
       }
     ],
     "tagline": "أثاث للصالون ولبيوت النوم",
+    "tagline_fr": "Mobilier pour le salon et les chambres",
     "tags": [
       "كنبة",
       "فرش",
@@ -893,38 +1076,49 @@
     "trade": "mobilier",
     "gov": "11",
     "company": "صالونات الراحة (مثال)",
+    "company_fr": "Salons Confort (exemple)",
     "presentation": "شركة مثال من صنع اللَّبنة، ليست شركة حقيقية. أثاث للصالون وللمكتب: ميبل تلفزة، فوتايات، مكاتب، وطاولات صالون. هكّا تظهر شركتك وسلعتك للحريف.",
+    "presentation_fr": "Entreprise fictive créée par AL LABINA, ce n'est pas une vraie entreprise. Mobilier pour le salon et le bureau : meubles TV, fauteuils, bureaux et tables basses. Voici comment votre entreprise et vos produits apparaissent au client.",
     "articles": [
       {
         "img": 1,
         "cat": "mobilier",
         "name": "ميبل تلفزة حائطي بلون الجوز",
+        "name_fr": "Meuble TV mural couleur noyer",
         "price": 1450,
-        "desc": "ميبل معلّق بلون الجوز برفوف جانبية."
+        "desc": "ميبل معلّق بلون الجوز برفوف جانبية.",
+        "desc_fr": "Meuble suspendu couleur noyer avec étagères latérales."
       },
       {
         "img": 2,
         "cat": "mobilier",
         "name": "فوتاي مخمل أخضر",
+        "name_fr": "Fauteuil en velours vert",
         "price": 780,
-        "desc": "فوتاي مريح بقماش مخمل أخضر وأرجل خشب."
+        "desc": "فوتاي مريح بقماش مخمل أخضر وأرجل خشب.",
+        "desc_fr": "Fauteuil confortable en velours vert, pieds en bois."
       },
       {
         "img": 3,
         "cat": "mobilier",
         "name": "مكتب برفوف",
+        "name_fr": "Bureau avec étagères",
         "price": 690,
-        "desc": "مكتب خشب للدار برفوف للكتب."
+        "desc": "مكتب خشب للدار برفوف للكتب.",
+        "desc_fr": "Bureau en bois pour la maison, avec étagères à livres."
       },
       {
         "img": 4,
         "cat": "mobilier",
         "name": "طاولة صالون رخام ونحاس",
+        "name_fr": "Table basse marbre et cuivre",
         "price": 560,
-        "desc": "طاولة دائرية بسطح رخام وقاعدة نحاسية."
+        "desc": "طاولة دائرية بسطح رخام وقاعدة نحاسية.",
+        "desc_fr": "Table ronde avec plateau en marbre et piètement en cuivre."
       }
     ],
     "tagline": "أثاث للصالون وللمكتب",
+    "tagline_fr": "Mobilier pour le salon et le bureau",
     "tags": [
       "ميبل تلفزة",
       "فوتاي",
@@ -941,39 +1135,50 @@
     "trade": "jardin",
     "gov": "21",
     "company": "حدائق الياسمين (مثال)",
+    "company_fr": "Les Jardins du Jasmin (exemple)",
     "presentation": "شركة مثال من صنع اللَّبنة، ليست شركة حقيقية. تهيئة الجنينة: عشب ونخل، برقولات، ممرّات حجر، ونافورات. هكّا تظهر شركتك وسلعتك للحريف.",
+    "presentation_fr": "Entreprise fictive créée par AL LABINA, ce n'est pas une vraie entreprise. Aménagement de jardin : gazon et palmiers, pergolas, allées en pierre et fontaines. Voici comment votre entreprise et vos produits apparaissent au client.",
     "banner": "حدائق الياسمين: جنينة تفرّح القلب",
     "articles": [
       {
         "img": 1,
         "cat": "jardin",
         "name": "جنينة عشب ونخل",
+        "name_fr": "Jardin gazon et palmiers",
         "price": 6500,
-        "desc": "عشب أخضر، نخل، وحاشية حجر قدّام الدار."
+        "desc": "عشب أخضر، نخل، وحاشية حجر قدّام الدار.",
+        "desc_fr": "Gazon vert, palmiers et bordure en pierre devant la maison."
       },
       {
         "img": 2,
         "cat": "jardin",
         "name": "برقولا خشب بالجهنّمية",
+        "name_fr": "Pergola en bois avec bougainvillier",
         "price": 4200,
-        "desc": "برقولا خشب فوق التيراس تتغطّى بالجهنّمية."
+        "desc": "برقولا خشب فوق التيراس تتغطّى بالجهنّمية.",
+        "desc_fr": "Pergola en bois au-dessus de la terrasse, couverte de bougainvillier."
       },
       {
         "img": 3,
         "cat": "jardin",
         "name": "ممرّ حجر بالخزامى والزيتون",
+        "name_fr": "Allée en pierre, lavande et oliviers",
         "price": 3800,
-        "desc": "ممرّ من الحجر الطبيعي بين الخزامى وأشجار الزيتون."
+        "desc": "ممرّ من الحجر الطبيعي بين الخزامى وأشجار الزيتون.",
+        "desc_fr": "Allée en pierre naturelle entre la lavande et les oliviers."
       },
       {
         "img": 4,
         "cat": "jardin",
         "name": "نافورة جليز للفناء",
+        "name_fr": "Fontaine en faïence pour patio",
         "price": 2900,
-        "desc": "نافورة حائطية صغيرة بالجليز الأزرق والأبيض."
+        "desc": "نافورة حائطية صغيرة بالجليز الأزرق والأبيض.",
+        "desc_fr": "Petite fontaine murale en faïence bleue et blanche."
       }
     ],
     "tagline": "تهيئة الجنينة: عشب، نخل، برقولات ونافورات",
+    "tagline_fr": "Aménagement de jardin : gazon, palmiers, pergolas et fontaines",
     "tags": [
       "عشب",
       "نخل",
@@ -991,38 +1196,49 @@
     "trade": "jardin",
     "gov": "51",
     "company": "جنان الزيتون (مثال)",
+    "company_fr": "Les Jardins de l'Olivier (exemple)",
     "presentation": "شركة مثال من صنع اللَّبنة، ليست شركة حقيقية. تيراسات بالقوارص، حيوط خضراء، تهيئة حول البيسين، وأفنية بالزيتون. هكّا تظهر شركتك وسلعتك للحريف.",
+    "presentation_fr": "Entreprise fictive créée par AL LABINA, ce n'est pas une vraie entreprise. Terrasses plantées d'agrumes, murs végétaux, aménagements autour de la piscine et patios avec oliviers. Voici comment votre entreprise et vos produits apparaissent au client.",
     "articles": [
       {
         "img": 1,
         "cat": "jardin",
         "name": "تيراس بالقوارص وجرار الفخّار",
+        "name_fr": "Terrasse d'agrumes en jarres de terre cuite",
         "price": 2600,
-        "desc": "أشجار ليمون وبرتقال في جرار فخّار كبيرة."
+        "desc": "أشجار ليمون وبرتقال في جرار فخّار كبيرة.",
+        "desc_fr": "Citronniers et orangers dans de grandes jarres en terre cuite."
       },
       {
         "img": 2,
         "cat": "jardin",
         "name": "حائط أخضر للفناء",
+        "name_fr": "Mur végétal pour patio",
         "price": 3400,
-        "desc": "حائط نباتات حيّة يزيّن الفناء."
+        "desc": "حائط نباتات حيّة يزيّن الفناء.",
+        "desc_fr": "Mur de plantes vivantes qui décore le patio."
       },
       {
         "img": 3,
         "cat": "jardin",
         "name": "تهيئة حول البيسين",
+        "name_fr": "Aménagement autour de la piscine",
         "price": 8900,
-        "desc": "نخل، نباتات، وأرضية خشب حول البيسين."
+        "desc": "نخل، نباتات، وأرضية خشب حول البيسين.",
+        "desc_fr": "Palmiers, plantes et sol en bois autour de la piscine."
       },
       {
         "img": 4,
         "cat": "jardin",
         "name": "فناء بزيتونة وحصى أبيض",
+        "name_fr": "Patio avec olivier et gravier blanc",
         "price": 5200,
-        "desc": "زيتونة قديمة في وسط الفناء، حصى أبيض وإنارة."
+        "desc": "زيتونة قديمة في وسط الفناء، حصى أبيض وإنارة.",
+        "desc_fr": "Un vieil olivier au centre du patio, gravier blanc et éclairage."
       }
     ],
     "tagline": "تيراسات بالقوارص، حيوط خضراء وتهيئة حول البيسين",
+    "tagline_fr": "Terrasses d'agrumes, murs végétaux et aménagement autour de la piscine",
     "tags": [
       "قوارص",
       "حائط أخضر",
@@ -1046,7 +1262,9 @@
     "trade": "materiaux",
     "gov": "61",
     "company": "موادّ البناء المتين (مثال)",
+    "company_fr": "Matériaux Bâti Solide (exemple)",
     "presentation": "شركة مثال من صنع اللَّبنة، ليست شركة حقيقية. مزوّد موادّ البناء: سيمان، ياجور، حديد، ورمل وحصى. هكّا تظهر شركتك للحريف وللمقاول.",
+    "presentation_fr": "Entreprise fictive créée par AL LABINA, ce n'est pas une vraie entreprise. Fournisseur de matériaux de construction : ciment, briques, fer, sable et gravier. Voici comment votre entreprise apparaît au client et à l'entrepreneur.",
     "banner": "موادّ البناء المتين: كلّ ما يلزم الحضيرة",
     "articles": [],
     "photos": [
@@ -1068,6 +1286,7 @@
       }
     ],
     "tagline": "سيمان، ياجور، حديد، ورمل وحصى للحضيرة",
+    "tagline_fr": "Ciment, briques, fer, sable et gravier pour le chantier",
     "tags": [
       "سيمان",
       "ياجور",
@@ -1092,7 +1311,9 @@
     "trade": "materiaux",
     "gov": "11",
     "company": "مستودع البلوك (مثال)",
+    "company_fr": "Le Dépôt des Blocs (exemple)",
     "presentation": "شركة مثال من صنع اللَّبنة، ليست شركة حقيقية. بلوك، بوترال وهوردي، عزل الماء، وبلوك خفيف. هكّا تظهر شركتك للحريف وللمقاول.",
+    "presentation_fr": "Entreprise fictive créée par AL LABINA, ce n'est pas une vraie entreprise. Blocs, poutrelles et hourdis, étanchéité et blocs légers. Voici comment votre entreprise apparaît au client et à l'entrepreneur.",
     "articles": [],
     "photos": [
       {
@@ -1113,6 +1334,7 @@
       }
     ],
     "tagline": "بلوك، بوترال وهوردي، عزل الماء وبلوك خفيف",
+    "tagline_fr": "Blocs, poutrelles et hourdis, étanchéité et blocs légers",
     "tags": [
       "بلوك",
       "بوترال",
@@ -1129,6 +1351,7 @@
     "trade": "architecte",
     "gov": "11",
     "company": "مكتب الدار للعمارة (مثال)",
+    "company_fr": "Bureau Dar d'Architecture (exemple)",
     "specialties": [
       "villa",
       "maison",
@@ -1136,6 +1359,7 @@
     ],
     "experience": 14,
     "presentation": "مكتب مثال من صنع اللَّبنة، ليس مكتباً حقيقياً. معماري يصمّم الفيلات والديار الفردية: عصرية، بفناء، وعلى الطراز التونسي، من المخطّط حتّى رخصة البناء. هكّا يظهر مكتبك وأعمالك للحريف.",
+    "presentation_fr": "Bureau fictif créé par AL LABINA, ce n'est pas un vrai bureau. Architecte qui conçoit des villas et des maisons individuelles : modernes, à patio et de style tunisien, du plan jusqu'au permis de bâtir. Voici comment votre bureau et vos réalisations apparaissent au client.",
     "banner": "مكتب الدار للعمارة: دارك من المخطّط حتّى الرخصة",
     "account": {
       "email": "archi1@labina.test",
@@ -1167,6 +1391,7 @@
       }
     ],
     "tagline": "معماري للفيلات والديار، من المخطّط حتّى رخصة البناء",
+    "tagline_fr": "Architecte de villas et de maisons, du plan au permis de bâtir",
     "tags": [
       "فيلا",
       "دار فردية",
@@ -1183,6 +1408,7 @@
     "trade": "architecte",
     "gov": "61",
     "company": "مكتب العمران للعمارة (مثال)",
+    "company_fr": "Bureau Omrane d'Architecture (exemple)",
     "specialties": [
       "immeuble",
       "sante",
@@ -1190,6 +1416,7 @@
     ],
     "experience": 18,
     "presentation": "مكتب مثال من صنع اللَّبنة، ليس مكتباً حقيقياً. معماري خبرته في العمارات السكنية، المصحّات والعيادات، والمكاتب والمحلّات. هكّا يظهر مكتبك وأعمالك للحريف.",
+    "presentation_fr": "Bureau fictif créé par AL LABINA, ce n'est pas un vrai bureau. Architecte expérimenté dans les immeubles d'habitation, les cliniques et cabinets médicaux, ainsi que les bureaux et locaux commerciaux. Voici comment votre bureau et vos réalisations apparaissent au client.",
     "account": {
       "email": "archi2@labina.test",
       "contact": "معمارية مثال (عمارات ومصحّات)"
@@ -1219,6 +1446,7 @@
       }
     ],
     "tagline": "عمارات سكنية، مصحّات وعيادات، ومكاتب",
+    "tagline_fr": "Immeubles d'habitation, cliniques, cabinets médicaux et bureaux",
     "tags": [
       "عمارة",
       "مصحّة",
@@ -1242,6 +1470,7 @@
     "trade": "architecte",
     "gov": "51",
     "company": "مكتب القوس للعمارة (مثال)",
+    "company_fr": "Bureau d'Architecture L'Arc (exemple)",
     "specialties": [
       "maison",
       "tourisme",
@@ -1249,6 +1478,7 @@
     ],
     "experience": 11,
     "presentation": "مكتب مثال من صنع اللَّبنة، ليس مكتباً حقيقياً. معماري يحبّ الطراز التونسي: نزل صغيرة ودور ضيافة، ترميم الديار القديمة، وتوسعة البناء الموجود. هكّا يظهر مكتبك وأعمالك للحريف.",
+    "presentation_fr": "Bureau fictif créé par AL LABINA, ce n'est pas un vrai bureau. Architecte passionné par le style tunisien : petits hôtels et maisons d'hôtes, restauration de maisons anciennes et extension de bâtiments existants. Voici comment votre bureau et vos réalisations apparaissent au client.",
     "account": {
       "email": "archi3@labina.test",
       "contact": "معماري مثال (ترميم وسياحة)"
@@ -1279,6 +1509,7 @@
       }
     ],
     "tagline": "نزل ودور ضيافة، ترميم الديار القديمة وتوسعة البناء",
+    "tagline_fr": "Hôtels et maisons d'hôtes, restauration de maisons anciennes et extensions",
     "tags": [
       "ترميم",
       "توسعة",
@@ -1295,12 +1526,14 @@
     "trade": "architecteinterieur",
     "gov": "11",
     "company": "دار الديكور (مثال)",
+    "company_fr": "La Maison du Décor (exemple)",
     "specialties": [
       "interieur",
       "renovation"
     ],
     "experience": 9,
     "presentation": "مكتب مثال من صنع اللَّبنة، ليس مكتباً حقيقياً. معمارية داخلية للديار: صالونات، كوجينات مفتوحة، بيوت نوم، وبيوت استحمام. هكّا يظهر مكتبك وأعمالك للحريف.",
+    "presentation_fr": "Bureau fictif créé par AL LABINA, ce n'est pas un vrai bureau. Architecte d'intérieur pour les maisons : salons, cuisines ouvertes, chambres et salles de bain. Voici comment votre bureau et vos réalisations apparaissent au client.",
     "banner": "دار الديكور: دارك على ذوقك",
     "account": {
       "email": "interieur1@labina.test",
@@ -1326,6 +1559,7 @@
       }
     ],
     "tagline": "ديكور الديار: صالونات، كوجينات، بيوت نوم وبيوت استحمام",
+    "tagline_fr": "Décoration de maisons : salons, cuisines, chambres et salles de bain",
     "tags": [
       "صالون",
       "كوجينة",
@@ -1342,12 +1576,14 @@
     "trade": "architecteinterieur",
     "gov": "61",
     "company": "فضاءات للتصميم الداخلي (مثال)",
+    "company_fr": "Espaces Design d'Intérieur (exemple)",
     "specialties": [
       "commerce",
       "interieur"
     ],
     "experience": 7,
     "presentation": "مكتب مثال من صنع اللَّبنة، ليس مكتباً حقيقياً. معماري داخلي للمحلّات والمكاتب: قهاوي، بوتيكات، استقبال الشركات، وعيادات. هكّا يظهر مكتبك وأعمالك للحريف.",
+    "presentation_fr": "Bureau fictif créé par AL LABINA, ce n'est pas un vrai bureau. Architecte d'intérieur pour commerces et bureaux : cafés, boutiques, accueils d'entreprise et cabinets médicaux. Voici comment votre bureau et vos réalisations apparaissent au client.",
     "account": {
       "email": "interieur2@labina.test",
       "contact": "معماري داخلي مثال (محلّات ومكاتب)"
@@ -1372,6 +1608,7 @@
       }
     ],
     "tagline": "تصميم المحلّات والمكاتب: قهاوي، بوتيكات واستقبال",
+    "tagline_fr": "Design de commerces et de bureaux : cafés, boutiques et espaces d'accueil",
     "tags": [
       "قهوة",
       "بوتيك",
@@ -1395,12 +1632,14 @@
     "trade": "architecteinterieur",
     "gov": "51",
     "company": "ورشة البيت للتصميم الداخلي (مثال)",
+    "company_fr": "Atelier Maison, Design d'Intérieur (exemple)",
     "specialties": [
       "renovation",
       "interieur"
     ],
     "experience": 12,
     "presentation": "مكتب مثال من صنع اللَّبنة، ليس مكتباً حقيقياً. معمارية داخلية للترميم وللمساحات الصغيرة: ديار تقليدية تتجدّد، ستوديوات، بيوت صغار، ومكتبات على القياس. هكّا يظهر مكتبك وأعمالك للحريف.",
+    "presentation_fr": "Bureau fictif créé par AL LABINA, ce n'est pas un vrai bureau. Architecte d'intérieur pour la rénovation et les petits espaces : maisons traditionnelles rénovées, studios, chambres d'enfants et bibliothèques sur mesure. Voici comment votre bureau et vos réalisations apparaissent au client.",
     "account": {
       "email": "interieur3@labina.test",
       "contact": "معمارية داخلية مثال (ترميم)"
@@ -1425,6 +1664,7 @@
       }
     ],
     "tagline": "ترميم الديار القديمة وتصميم المساحات الصغيرة",
+    "tagline_fr": "Rénovation de maisons anciennes et aménagement de petits espaces",
     "tags": [
       "ترميم",
       "ستوديو",

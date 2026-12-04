@@ -28,7 +28,7 @@ export const getShownAds = cache(async (): Promise<ShownAd[]> => {
 })
 
 /** منتَج شريك يدور في الواجهة: «اللي عندو برودوي زادة يبدا يدور» */
-export type ShowcaseProduct = { article_id: string; ref: string; name: string; price: number; company_name: string; partner_ref: string; cover: string | null }
+export type ShowcaseProduct = { article_id: string; ref: string; name: string; price: number; company_name: string; partner_ref: string; cover: string | null; name_fr: string | null; company_name_fr: string | null }
 
 const PRODUCTS_PER_PARTNER = 3
 const PRODUCTS_MAX = 18
@@ -42,7 +42,7 @@ export const getShowcaseProducts = cache(async (): Promise<ShowcaseProduct[]> =>
   if (partners.length === 0) return []
   const { data } = await sb()
     .from('choice_catalogue')
-    .select('article_id, ref, name, price, company_name, partner_ref, supplier_id, created_at')
+    .select('article_id, ref, name, price, company_name, partner_ref, supplier_id, created_at, name_fr, company_name_fr')
     .in(
       'supplier_id',
       partners.map((p) => p.supplier_id)
