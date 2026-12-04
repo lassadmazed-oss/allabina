@@ -36,7 +36,7 @@ export default async function PendingPicks({ locale, t }: { locale: Locale; t: D
             <span className="relative block size-12 shrink-0 overflow-hidden rounded-lg border border-line bg-surface">
               {a.cover && (
                 // eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور
-                <img {...fileImage(`/api/files/partner/${a.cover}`, 'card')} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
+                <img {...fileImage(`/api/files/partner/${a.cover}`, 'thumb')} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
               )}
             </span>
             <span className="min-w-0">

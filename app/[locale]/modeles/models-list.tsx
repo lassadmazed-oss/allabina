@@ -4,7 +4,7 @@ import ModelCard from '@/components/ModelCard'
 import ModelsRoll from '@/components/ModelsRoll'
 import PublicHeader from '@/components/PublicHeader'
 import { Empty, btnPrimary } from '@/components/ui'
-import { RAIL_CARD_SIZES, fileImage } from '@/lib/file-image'
+import { RAIL_CARD_SIZES, fileImage, gridSizes } from '@/lib/file-image'
 import { formatQuantity } from '@/lib/format'
 import { getDict, type Locale } from '@/lib/i18n'
 import { AREA_BANDS, bandOf, type AreaBand } from '@/lib/models'
@@ -47,7 +47,7 @@ export default async function ModelsList({ locale, band }: { locale: Locale; ban
         {!band && all.length > 3 && modelSettings.latest_count > 0 && (
           <section aria-label={t.models.latest} className="-mx-4 mt-4 sm:mx-0 sm:mt-6">
             <h2 className="display mb-2 px-4 text-sm font-bold text-gold sm:px-0">{t.models.latest}</h2>
-            <ModelsRoll models={firstModels(all, modelSettings.latest_count)} logos={logos} locale={locale} t={t} id="models-roll" />
+            <ModelsRoll models={firstModels(all, modelSettings.latest_count)} logos={logos} locale={locale} t={t} id="models-roll" priority />
           </section>
         )}
 
@@ -112,7 +112,7 @@ export default async function ModelsList({ locale, band }: { locale: Locale; ban
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      {...fileImage(`/api/files/model/${image.id}`, 'card')}
+                      {...fileImage(`/api/files/model/${image.id}`, 'card', gridSizes({ base: 2, lg: 3 }))}
                       alt={`${title} — ${t.models.kinds.interior}`}
                       loading="lazy"
                       className="aspect-[3/2] w-full object-cover transition duration-500 group-hover:scale-[1.03]"

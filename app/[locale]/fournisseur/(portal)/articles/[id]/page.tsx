@@ -9,7 +9,7 @@ import { MAX_ARTICLE_PHOTOS, articleSlug } from '@/lib/choices'
 import { formatQuantity, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { fileImage } from '@/lib/file-image'
+import { fileImage, gridSizes } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).choices.editTitle }
@@ -110,7 +110,7 @@ export default async function MyArticlePage({
               {media.map((m) => (
                 <li key={m.id} className="overflow-hidden rounded-xl border border-line bg-surface">
                   {/* eslint-disable-next-line @next/next/no-img-element -- صورة صاحبها، تُقرأ من /api/files بعد فحص الجلسة */}
-                  <img {...fileImage(`/api/files/partner/${m.id}`, 'card')} alt="" loading="lazy" className="aspect-square w-full object-cover" />
+                  <img {...fileImage(`/api/files/partner/${m.id}`, 'card', gridSizes({ base: 2, lg: 4 }))} alt="" loading="lazy" className="aspect-square w-full object-cover" />
                   <form action={removeArticlePhotoAction} className="p-2">
                     <input type="hidden" name="locale" value={locale} />
                     <input type="hidden" name="media_id" value={m.id} />
