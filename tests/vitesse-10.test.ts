@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { freshHref } from '@/lib/fresh-nav'
 import { RENDERED_PAGES } from '../scripts/warm-images.mjs'
+// @ts-expect-error -- next.config.mjs جافاسكريبت بلا تعريف أنواع
+import rawConfig from '../next.config.mjs'
 
 vi.mock('server-only', () => ({}))
 vi.mock('@/lib/supabase', () => ({ sb: () => ({ from: () => ({ select: async () => ({ count: 0 }) }) }) }))
@@ -111,8 +113,7 @@ describe('الضغطة الجاية على النسخة الجديدة', () => {
 
 describe('«/simulateur» بلا نوع يتحوّل في الحافّة', () => {
   it('نفس شرط الصفحة، تحويل دائم لـ«ابدأ مشروعك»', async () => {
-    const config = (await import('../next.config.mjs')).default as { redirects: () => Promise<unknown[]> }
-    const rules = await config.redirects()
+    const rules = await (rawConfig as { redirects: () => Promise<unknown[]> }).redirects()
     expect(rules).toContainEqual({
       source: '/:locale(ar|fr)/simulateur',
       missing: ['kind', 'type', 'area', 'floors', 'stage', 'method'].map((key) => ({ type: 'query', key })),
