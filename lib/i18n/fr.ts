@@ -1425,6 +1425,8 @@ export const fr: Dict = {
     storiesCountHint: 'Publiées seulement, les plus récentes d’abord, jusqu’à douze. Zéro = pas de section.',
     partnersCount: 'Partenaires sur la page d’accueil',
     partnersCountHint: 'Logos des partenaires dont le pack inclut le logo, les mis en avant d’abord. Sur ordinateur seulement. Jusqu’à quarante. Zéro = pas de section.',
+    architectsCount: 'Architectes sur la page d’accueil',
+    architectsCountHint: 'Ligne « Choisissez votre architecte » : visibles seulement, les mis en avant d’abord, jusqu’à douze. Zéro = pas de ligne, le bouton « Tous les architectes » reste.',
     homeTitle: 'Des modèles pour se faire une idée',
     homeLede: 'Façades, plans et décoration intérieure en images, de la petite maison à la villa.',
     ideasTitle: 'Idées d’aménagement intérieur',

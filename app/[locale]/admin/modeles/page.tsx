@@ -66,6 +66,10 @@ export default async function ModelsAdminPage({
             <Field label={t.models.partnersCount} hint={t.models.partnersCountHint}>
               <input id="ms-partners" name="partners_count" inputMode="numeric" dir="ltr" required defaultValue={settings.partners_count} disabled={!canManage} className="ui-input num" />
             </Field>
+            {/* «خلّي عدد المعماريين في الصفحة الأولى يتبدّل من الإدارة» (04/12/2026) */}
+            <Field label={t.models.architectsCount} hint={t.models.architectsCountHint}>
+              <input id="ms-architects" name="architects_count" inputMode="numeric" dir="ltr" required defaultValue={settings.architects_count} disabled={!canManage} className="ui-input num" />
+            </Field>
             {canManage && (
               <div>
                 <button type="submit" className={btnGhost}>

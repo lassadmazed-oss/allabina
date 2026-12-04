@@ -10,7 +10,7 @@ import { isUuid, opt, slugify, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { MODEL_SLUG, MODEL_STATUSES, isModelImageKind } from '@/lib/models'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
-import { PARTNERS_MAX, STORIES_MAX } from '@/lib/model-queries'
+import { ARCHITECTS_MAX, PARTNERS_MAX, STORIES_MAX } from '@/lib/model-queries'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -221,15 +221,18 @@ export async function saveModelSettingsAction(form: FormData): Promise<void> {
   // شعارات «شركاء اللَّبنة» في الصفحة الأولى (03/12/2026، «خلّي عدد الشركاء في الصفحة الأولى يتبدّل من الإدارة»)
   const partnersRaw = count('partners_count')
   const partners = partnersRaw !== null && partnersRaw <= PARTNERS_MAX ? partnersRaw : null
-  if (home === null || latest === null || ideas === null || stories === null || partners === null) redirect(`${withFlash(page, 'err', 'quantity_invalid')}#model-settings`)
+  // سطر «اختر معماريك» في الصفحة الأولى (04/12/2026، «خلّي عدد المعماريين في الصفحة الأولى يتبدّل من الإدارة»)
+  const architectsRaw = count('architects_count')
+  const architects = architectsRaw !== null && architectsRaw <= ARCHITECTS_MAX ? architectsRaw : null
+  if (home === null || latest === null || ideas === null || stories === null || partners === null || architects === null) redirect(`${withFlash(page, 'err', 'quantity_invalid')}#model-settings`)
 
-  const { data: before } = await sb().from('model_settings').select('home_count, latest_count, ideas_count, stories_count, partners_count').eq('id', true).maybeSingle()
+  const { data: before } = await sb().from('model_settings').select('home_count, latest_count, ideas_count, stories_count, partners_count, architects_count').eq('id', true).maybeSingle()
   const { error } = await sb()
     .from('model_settings')
-    .upsert({ id: true, home_count: home, latest_count: latest, ideas_count: ideas, stories_count: stories, partners_count: partners, updated_by: actor.userId, updated_at: new Date().toISOString() })
+    .upsert({ id: true, home_count: home, latest_count: latest, ideas_count: ideas, stories_count: stories, partners_count: partners, architects_count: architects, updated_by: actor.userId, updated_at: new Date().toISOString() })
   if (error) redirect(`${withFlash(page, 'err', 'generic')}#model-settings`)
 
-  await audit(actor, 'model.settings', 'house_model', null, { before, after: { home_count: home, latest_count: latest, ideas_count: ideas, stories_count: stories, partners_count: partners } })
+  await audit(actor, 'model.settings', 'house_model', null, { before, after: { home_count: home, latest_count: latest, ideas_count: ideas, stories_count: stories, partners_count: partners, architects_count: architects } })
   revalidatePublic(`/${locale}`)
   revalidatePublic(`/${locale}/modeles`)
   redirect(`${withFlash(page, 'ok', 'saved')}#model-settings`)
