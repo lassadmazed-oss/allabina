@@ -68,6 +68,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const [session, models, stories, architects, methods, banners, modelSettings] = await Promise.all([getSession(), publicModels(), publicStories(STORIES_MAX), publicDirectory('architecte', undefined, undefined), publicMethods(), publicBanners(), publicModelSettings()])
   // قصص النجاح: العدد من الإدارة (03/12/2026، كانت 3): «نماذج المساكن» ← العدد في الصفحات العمومية؛ صفر = بلا قسم
   const homeStories = stories.slice(0, modelSettings.stories_count)
+  const homeArchitects = architects.slice(0, modelSettings.architects_count)
   const a = t.accueil
   // شريط «أفكار للديكور»: صور من الداخل، متنوّعة الغرف (فناء، مطبخ، بيت استحمام، مكتب، غرفة نوم). العدد من الإدارة
   // (30/11/2026، كان خمسة): «نماذج المساكن» ← العدد في الصفحات العمومية؛ صفر = بلا شريط
@@ -259,10 +260,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             </Link>
           </div>
           {/* `grid-cols-1`: عمود لا يتمدّد مع نصّه — سطر اختصاصات طويل يُقصّ ولا يدفع الصفحة جانباً */}
-          {architects.length > 0 && (
+          {/* العدد من الإدارة (04/12/2026، «خلّي عدد المعماريين في الصفحة الأولى يتبدّل من الإدارة»): 0 = البلوك برك */}
+          {homeArchitects.length > 0 && (
             /* سطر واحد (25/11/2026): على الهاتف يتسحب بالصبع، ومن اللوحة الثلاثة جنب بعضهم */
             <ul id="home-architects-row" className="-mx-4 mt-3 flex snap-x gap-2.5 overflow-x-auto px-4 pb-1 swipe-row sm:mx-0 sm:mt-4 sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible sm:px-0 sm:pb-0">
-              {architects.slice(0, 3).map((x) => (
+              {homeArchitects.map((x) => (
                 <li key={x.supplier_id} className="w-[78%] shrink-0 snap-start sm:w-auto">
                   <Link href={`/${locale}/partenaires/${partnerSlug(x.ref)}`} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4 transition hover:border-brand">
                     <PartnerLogo id={x.logo_media_id} name={x.company_name} />
