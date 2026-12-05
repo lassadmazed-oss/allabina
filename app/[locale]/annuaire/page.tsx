@@ -35,14 +35,16 @@ export default async function DirectoryPage({ params }: { params: Promise<{ loca
 
   const cards: AnnuaireCard[] = entries.map((e) => {
     const gov = e.governorate_code ? governorates.find((g) => g.code === e.governorate_code) : null
-    const place = [gov ? nameOf(locale, gov) : null, e.address].filter(Boolean).join(' · ')
+    // الفرنسي (قرار 05/12/2026): الاسم والعنوان بالفرنسي؛ عنوان ناقص ← الولاية بالفرنسي برك، موش العربي
+    const place = [gov ? nameOf(locale, gov) : null, fr ? e.address_fr : e.address].filter(Boolean).join(' · ')
+    const name = fr ? (e.name_fr ?? e.name) : e.name
     return {
       id: e.id,
-      name: e.name,
-      badge: (fr ? e.badge_fr || e.badge_ar : e.badge_ar || e.badge_fr) ?? null,
+      name,
+      badge: (fr ? e.badge_fr : e.badge_ar || e.badge_fr) || null,
       cat: e.category,
       place: place ? isolateNumbers(place) : null,
-      regions: directoryRegions(hasiba.params, e.governorate_code, `${e.name} ${e.address ?? ''}`),
+      regions: directoryRegions(hasiba.params, e.governorate_code, [e.name, e.name_fr, e.address, e.address_fr].filter(Boolean).join(' ')),
       partnerHref: e.partner_ref ? `/${locale}/partenaires/${e.partner_ref}` : null,
       waHref: companyWhatsappHref(`${a.askText} ${e.name}`),
     }
@@ -63,7 +65,7 @@ export default async function DirectoryPage({ params }: { params: Promise<{ loca
             cards={cards}
             cats={cats}
             regions={regions}
-            text={{ all: a.all, category: a.category, region: a.region, partner: a.partner, page: a.page, ask: a.ask, empty: a.empty, count: a.count }}
+            text={{ all: a.all, category: a.category, region: a.region, search: a.search, partner: a.partner, page: a.page, ask: a.ask, empty: a.empty, count: a.count }}
           />
         </div>
 

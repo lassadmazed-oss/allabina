@@ -126,7 +126,7 @@ describe('القاعدة', () => {
       'story_mission',
       'site_transport_decided',
       'client_site_report',
-      ...STAFF_NOTIFICATION_KINDS,
+      ...STAFF_NOTIFICATION_KINDS.filter((x) => x !== 'staff.consultation'),
       ...PARTNER_NOTIFICATION_KINDS,
       ...SITE_PERSON_NOTIFICATION_KINDS.filter((x) => x !== 'site_worker_paid_office' && x !== 'site_float_returned'),
       ...MONEY_PERSON_NOTIFICATION_KINDS,

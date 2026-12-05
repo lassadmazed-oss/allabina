@@ -79,9 +79,17 @@ export default async function HasibaAdminPage({
         title={a.title}
         lede={a.lede}
         action={
-          <Link href={`/${locale}/simulateur?kind=construction`} className={btnGhost}>
-            {t.sim.openPublic}
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/${locale}/simulateur?kind=construction`} className={btnGhost}>
+              {t.sim.openPublic}
+            </Link>
+            {/* «احجز استشارة» (05/12/2026): اللي حجزو من نتيجة الحاسبة */}
+            {session.permissions.has('citizens.requests') && (
+              <Link id="h-consultations" href={`/${locale}/admin/consultations`} className={btnGhost}>
+                {t.consultAdmin.link}
+              </Link>
+            )}
+          </div>
         }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
@@ -164,8 +172,9 @@ export default async function HasibaAdminPage({
                 </select>
               </Field>
               {numberField('rangePercent', a.rangePercent, p.rangePercent)}
+              {numberField('pricesYear', a.pricesYear, p.pricesYear)}
             </div>
-            {(['go', 'tech', 'fin'] as const).map((group) => (
+            {(['go', 'tech', 'fin', 'floor'] as const).map((group) => (
               <fieldset key={group} className="mt-5 min-w-0 border-0 p-0">
                 <legend className="mb-2 text-sm font-bold text-brand">{a.groups[group]}</legend>
                 <div className="grid gap-3 sm:grid-cols-3">

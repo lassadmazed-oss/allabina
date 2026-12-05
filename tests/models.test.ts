@@ -132,7 +132,8 @@ describe('النموذج مثال توضيحي، ويُقال ذلك', () => {
     // المراحل الثلاث لهذا النموذج من حسابٍ واحد — لا مستويات تشطيب
     // بطريقة البناء المختارة في الصفحة (التقليدي إن لم يُختر شيء) — 19/11/2026
     // بكلّ طريقة مسبقاً، والزائر يبدّل في المتصفّح (components/ModelMethods.tsx, 04/12/2026)
-    expect(page).toContain("runSimulation({ type: model.housing_type, stage: '', area: model.area_m2, floors: model.floors, choices: {}, method: code })")
+    // وبالجهة الأرخص والأغلى كي الحاسبة الذكية مفتوحة («من… إلى…»، 05/12/2026)
+    expect(page).toContain("runSimulation({ type: model.housing_type, stage: '', area: model.area_m2, floors: model.floors, choices: wilaya ? { h_wil: wilaya } : {}, method: code })")
     expect(page).toContain('run.result.stages')
     expect(page).toContain('config.settings.published')
     expect(page).not.toMatch(/\d{4,}/)

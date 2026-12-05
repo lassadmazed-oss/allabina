@@ -101,6 +101,9 @@ export type DirectoryEntry = {
   category: DirectoryCat
   governorate_code: string | null
   address: string | null
+  /** الصفحة الفرنسية (20270323090000_annuaire_fr): فارغ ← الاسم العمومي / الولاية بالفرنسي برك */
+  name_fr: string | null
+  address_fr: string | null
   /** كي الشركة ولّات شريك ظاهر: مرجع صفحتها /partenaires/[ref] */
   partner_ref: string | null
 }
@@ -109,7 +112,7 @@ export type DirectoryEntry = {
 export async function loadDirectory(): Promise<DirectoryEntry[]> {
   const { data, error } = await sb()
     .from('partner_prospects')
-    .select('id, directory_name, directory_badge_ar, directory_badge_fr, directory_category, directory_address, governorate_code, supplier_id')
+    .select('id, directory_name, directory_name_fr, directory_badge_ar, directory_badge_fr, directory_category, directory_address, directory_address_fr, governorate_code, supplier_id')
     .eq('in_directory', true)
     .order('directory_name')
   if (error) throw new Error(`partner_prospects: ${error.code ?? 'read failed'}`)
@@ -131,6 +134,8 @@ export async function loadDirectory(): Promise<DirectoryEntry[]> {
       category: r.directory_category as DirectoryCat,
       governorate_code: (r.governorate_code as string | null) ?? null,
       address: (r.directory_address as string | null) ?? null,
+      name_fr: (r.directory_name_fr as string | null) ?? null,
+      address_fr: (r.directory_address_fr as string | null) ?? null,
       partner_ref: r.supplier_id ? (refs.get(r.supplier_id as string) ?? null) : null,
     }))
 }
@@ -201,12 +206,14 @@ export type ProspectDirectory = {
   directory_badge_fr: string | null
   directory_category: DirectoryCat | null
   directory_address: string | null
+  directory_name_fr: string | null
+  directory_address_fr: string | null
 }
 
 export async function getProspectDirectory(id: string): Promise<ProspectDirectory | null> {
   const { data, error } = await sb()
     .from('partner_prospects')
-    .select('in_directory, directory_name, directory_badge_ar, directory_badge_fr, directory_category, directory_address')
+    .select('in_directory, directory_name, directory_name_fr, directory_badge_ar, directory_badge_fr, directory_category, directory_address, directory_address_fr')
     .eq('id', id)
     .maybeSingle()
   // قاعدة قبل الترحيل: البطاقة تتعرض بلا خانة الدليل

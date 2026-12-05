@@ -34,7 +34,7 @@ export default async function HousingRequestsPage({
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
-  await requireStaff(locale, 'citizens.read')
+  const session = await requireStaff(locale, 'citizens.read')
   const base = `/${locale}/admin`
   const status = sp.status && (REQUEST_STATUSES as readonly string[]).includes(sp.status) ? sp.status : ''
 
@@ -50,7 +50,18 @@ export default async function HousingRequestsPage({
 
   return (
     <>
-      <PageHeader title={t.requests.title} lede={t.requests.lede} />
+      <PageHeader
+        title={t.requests.title}
+        lede={t.requests.lede}
+        action={
+          // «احجز استشارة» (05/12/2026): طلبات الاستشارة من نتيجة الحاسبة، لنفس اللي يتبعو المطالب
+          session.permissions.has('citizens.requests') ? (
+            <Link id="requests-consultations" href={`${base}/consultations`} className={btnGhost}>
+              {t.consultAdmin.link}
+            </Link>
+          ) : undefined
+        }
+      />
       <Flash ok={sp.ok} err={sp.err} t={t} />
 
       <Card className="mb-4">

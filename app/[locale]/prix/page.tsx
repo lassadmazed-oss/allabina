@@ -4,7 +4,7 @@ import PublicHeader from '@/components/PublicHeader'
 import { btnGold } from '@/components/ui'
 import { formatDate, isolateNumbers } from '@/lib/format'
 import { PRICE_WATCH_CATS } from '@/lib/hasiba-data'
-import { publicPriceWatch } from '@/lib/public-cache'
+import { publicHasiba, publicPriceWatch } from '@/lib/public-cache'
 import { getDict, toLocale } from '@/lib/i18n'
 import { pageSeo } from '@/lib/seo'
 
@@ -28,7 +28,7 @@ export default async function PriceWatchPage({ params }: { params: Promise<{ loc
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
   const p = t.prix
-  const rows = await publicPriceWatch()
+  const [rows, hasiba] = await Promise.all([publicPriceWatch(), publicHasiba()])
   const fr = locale === 'fr'
   const pick = (ar: string | null, frText: string | null) => isolateNumbers((fr && frText ? frText : ar) ?? '')
   const cats = PRICE_WATCH_CATS.filter((c) => rows.some((r) => r.cat === c))
@@ -40,6 +40,10 @@ export default async function PriceWatchPage({ params }: { params: Promise<{ loc
       <main id="contenu" className="mx-auto max-w-5xl px-4 py-8 sm:py-12">
         <h1 className="display text-3xl font-extrabold text-brand sm:text-4xl">{p.title}</h1>
         <p className="mt-3 max-w-2xl leading-7 text-ink-soft">{p.lede}</p>
+        {/* ملفّو: «محينه وفق أسعار تونس 2026» — العام من إعداد الحاسبة في الإدارة */}
+        <p id="prix-year" className="mt-3 inline-flex rounded-full border border-line bg-surface-2 px-3 py-1 text-xs font-semibold text-ink-soft">
+          {isolateNumbers(t.hasiba.pricesUpdated.replace('{year}', String(hasiba.params.pricesYear)))}
+        </p>
         {updated && (
           <p className="mt-2 text-xs text-muted">
             {p.updated}: <span className="num">{formatDate(updated)}</span>

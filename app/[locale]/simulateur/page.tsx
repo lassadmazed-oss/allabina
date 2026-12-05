@@ -785,6 +785,7 @@ export default async function SimulatorPage({
                       stage={run.stage}
                       wilayaName={wilayaName ? nameOf(locale, wilayaName) : null}
                       printHref={printHref}
+                      consultHref={`${path}/consultation?${query.toString()}`}
                       waText={waText}
                     />
                   )}

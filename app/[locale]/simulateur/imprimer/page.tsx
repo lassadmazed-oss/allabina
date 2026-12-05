@@ -8,7 +8,7 @@ import PublicHeader from '@/components/PublicHeader'
 import { btnGhost, btnGold } from '@/components/ui'
 import { getSession } from '@/lib/auth'
 import { COMPANY, companyPhoneLabel } from '@/lib/company'
-import { formatDate, formatMoney, formatPercent, formatQuantity, ltr } from '@/lib/format'
+import { formatDate, formatMoney, formatPercent, formatQuantity, ltr, isolateNumbers } from '@/lib/format'
 import { regionOf, wilayaPlace } from '@/lib/hasiba'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { paymentPlan } from '@/lib/payment-plan'
@@ -217,7 +217,9 @@ export default async function EstimatePrintPage({
             </p>
           )}
           {parts.includes('finitions') && <p className="mt-3 text-xs leading-6 text-ink-soft">{h.levelNote}</p>}
-          <p className="mt-3 rounded-lg bg-brand-soft px-3 py-2 text-xs leading-6 text-ink">{h.printNote}</p>
+          <p className="mt-3 rounded-lg bg-brand-soft px-3 py-2 text-xs leading-6 text-ink">
+            {isolateNumbers(h.pricesUpdated.replace('{year}', String(hasiba.params.pricesYear)))}. {h.printNote}
+          </p>
 
           <footer className="mt-6 border-t border-line pt-3 text-[11px] leading-5 text-muted">
             {COMPANY.legalName[locale]} · {COMPANY.form[locale]} · RNE {ltr(COMPANY.rne)}

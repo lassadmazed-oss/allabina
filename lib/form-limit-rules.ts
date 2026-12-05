@@ -23,6 +23,8 @@ export const FORM_LIMITS = {
   ad_request: { windowMinutes: 60, perKey: 5, perDay: 60 },
   // «ابعثلي رابط جديد» (تأكيد إيميل الشريك، 24/11/2026): كلّ ضغطة تنجّم تبعث إيميل
   partner_confirm: { windowMinutes: 60, perKey: 5, perDay: 60 },
+  // «احجز استشارة» من نتيجة الحاسبة (05/12/2026): ما يبعث شيء للزائر، الفريق يكلّمو
+  consultation: { windowMinutes: 60, perKey: 10, perDay: 200 },
 } as const satisfies Record<string, FormLimit>
 
 export type LimitedForm = keyof typeof FORM_LIMITS

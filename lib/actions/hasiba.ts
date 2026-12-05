@@ -53,6 +53,19 @@ function roofChecked<T extends { roofRdc: number; roofR1: number; roofR2: number
   return tech
 }
 
+/** عام الأسوام (2026): عدد صحيح بين 2000 و2100 */
+function yearOf(form: FormData): number {
+  const n = numberOf(form, 'pricesYear', 2100)
+  if (n < 2000 || !Number.isInteger(n)) throw new Invalid('pricesYear')
+  return n
+}
+
+/** سوم الأرضية «من – إلى»: «من» ما يفوتش «إلى» */
+function floorChecked<T extends { gres60Min: number; gres60Max: number; gres120Min: number; gres120Max: number; marbreMin: number; marbreMax: number }>(floor: T): T {
+  for (const key of ['gres60', 'gres120', 'marbre'] as const) if (floor[`${key}Min`] > floor[`${key}Max`]) throw new Invalid(`floor.${key}Min`)
+  return floor
+}
+
 const oneOf = <T extends string>(list: readonly T[], value: string, fallback: T): T => ((list as readonly string[]).includes(value) ? (value as T) : fallback)
 
 function apply(section: Section, form: FormData, p: HasibaParams): HasibaParams {
@@ -62,9 +75,11 @@ function apply(section: Section, form: FormData, p: HasibaParams): HasibaParams 
         ...p,
         pricesTax: str(form, 'pricesTax') === 'ht' ? 'ht' : 'ttc',
         rangePercent: numberOf(form, 'rangePercent', 50),
+        pricesYear: yearOf(form),
         go: numbers(form, 'go', p.go, 100_000),
         tech: roofChecked(numbers(form, 'tech', p.tech, 1_000_000)),
         fin: numbers(form, 'fin', p.fin, 1_000_000),
+        floor: floorChecked(numbers(form, 'floor', p.floor, 100_000)),
       }
     case 'regions': {
       const regions = p.regions.map((r) => ({
@@ -153,7 +168,7 @@ export async function saveHasibaAction(form: FormData): Promise<void> {
   try {
     next = normalizeParams(apply(section, form, current.params))
   } catch (e) {
-    if (e instanceof Invalid) redirect(withFlash(back, 'err', e.message === 'months' ? 'hasiba_months' : e.message.startsWith('tech.roof') ? 'hasiba_roof' : 'hasiba_number'))
+    if (e instanceof Invalid) redirect(withFlash(back, 'err', e.message === 'months' ? 'hasiba_months' : e.message.startsWith('tech.roof') ? 'hasiba_roof' : e.message === 'pricesYear' ? 'hasiba_year' : e.message.startsWith('floor.') ? 'hasiba_floor' : 'hasiba_number'))
     throw e
   }
   const { error } = await write(actor.userId, { params: next }, current)
@@ -271,13 +286,14 @@ export async function saveDirectoryAction(form: FormData): Promise<void> {
   const page = `/${locale}/admin/prospection/${encodeURIComponent(ref)}#annuaire`
   const { data: before } = await sb()
     .from('partner_prospects')
-    .select('id, in_directory, directory_name, directory_badge_ar, directory_badge_fr, directory_category, directory_address')
+    .select('id, in_directory, directory_name, directory_name_fr, directory_badge_ar, directory_badge_fr, directory_category, directory_address, directory_address_fr')
     .eq('ref', ref)
     .maybeSingle()
   if (!before) redirect(withFlash(`/${locale}/admin/prospection`, 'err', 'not_found'))
 
   const inDirectory = str(form, 'in_directory') === 'on'
   const name = str(form, 'directory_name').slice(0, 120)
+  const nameFr = str(form, 'directory_name_fr').slice(0, 120)
   const category = str(form, 'directory_category')
   const okCategory = DIRECTORY_CATS.includes(category as (typeof DIRECTORY_CATS)[number])
   if (inDirectory && (name.length < 2 || !okCategory)) redirect(withFlash(page, 'err', 'directory_invalid'))
@@ -288,6 +304,9 @@ export async function saveDirectoryAction(form: FormData): Promise<void> {
     directory_badge_fr: str(form, 'directory_badge_fr').slice(0, 160) || null,
     directory_category: okCategory ? category : null,
     directory_address: str(form, 'directory_address').slice(0, 300) || null,
+    // الصفحة الفرنسية: فارغ ← الاسم العمومي والولاية بالفرنسي
+    directory_name_fr: nameFr.length >= 2 ? nameFr : null,
+    directory_address_fr: str(form, 'directory_address_fr').slice(0, 300) || null,
     updated_by: actor.userId,
   }
   const { error } = await sb().from('partner_prospects').update(payload).eq('id', before.id)

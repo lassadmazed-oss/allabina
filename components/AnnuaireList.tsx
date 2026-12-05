@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { fold } from '@/lib/search-fold'
 import { useMemo, useState } from 'react'
 import Icon from '@/components/Icon'
 import { btnGhost } from '@/components/ui'
@@ -34,17 +35,27 @@ export default function AnnuaireList({
   cards: AnnuaireCard[]
   cats: Option[]
   regions: Option[]
-  text: { all: string; category: string; region: string; partner: string; page: string; ask: string; empty: string; count: string }
+  text: { all: string; category: string; region: string; search: string; partner: string; page: string; ask: string; empty: string; count: string }
 }) {
   const [cat, setCat] = useState('')
   const [region, setRegion] = useState('')
-  const shown = useMemo(() => cards.filter((c) => (!cat || c.cat === cat) && (!region || c.regions.includes(region))), [cards, cat, region])
+  // ملفّو: بحث بالاسم (قرار صاحب المشروع بعد أوديت 05/12/2026) — الاسم والنشاط، بلا فرق حروف كبار وصغار ولا علامات
+  const [query, setQuery] = useState('')
+  const needle = fold(query)
+  const shown = useMemo(
+    () => cards.filter((c) => (!cat || c.cat === cat) && (!region || c.regions.includes(region)) && (!needle || fold(`${c.name} ${c.badge ?? ''}`).includes(needle))),
+    [cards, cat, region, needle]
+  )
   const catLabel = (code: string) => cats.find((c) => c.code === code)?.label ?? ''
   const chip = (active: boolean) =>
     `inline-flex min-h-10 items-center rounded-full border px-3.5 text-sm font-semibold ${active ? 'border-brand bg-brand text-white' : 'border-line bg-surface text-ink hover:border-brand'}`
 
   return (
     <div id="annuaire-list">
+      <label className="mb-3 flex max-w-md flex-col gap-1 text-sm">
+        <span className="font-semibold text-ink-soft">{text.search}</span>
+        <input id="annuaire-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" className="ui-input" />
+      </label>
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label={text.category}>
         <button type="button" className={chip(!cat)} aria-pressed={!cat} onClick={() => setCat('')}>
           {text.all}

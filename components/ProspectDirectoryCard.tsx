@@ -49,6 +49,12 @@ export default function ProspectDirectoryCard({ locale, t, prospectRef, data, ca
                 <input name="directory_address" maxLength={300} defaultValue={data.directory_address ?? ''} className="ui-input" />
               </Field>
             </div>
+            <Field label={d.nameFr}>
+              <input id="dir-name-fr" name="directory_name_fr" maxLength={120} dir="ltr" defaultValue={data.directory_name_fr ?? ''} className="ui-input" />
+            </Field>
+            <Field label={d.addressFr}>
+              <input id="dir-address-fr" name="directory_address_fr" maxLength={300} dir="ltr" defaultValue={data.directory_address_fr ?? ''} className="ui-input" />
+            </Field>
             {canManage && (
               <div className="sm:col-span-2">
                 <button type="submit" className={btnPrimary}>

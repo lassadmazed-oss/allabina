@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import AmountWords from '@/components/AmountWords'
 import Icon, { type IconName } from '@/components/Icon'
 import { btnGold } from '@/components/ui'
-import { formatMoney, formatNumber, formatPercent, formatQuantity } from '@/lib/format'
+import { formatMoney, formatNumber, formatPercent, formatQuantity, isolateNumbers } from '@/lib/format'
 import {
   ALUS,
   DOORS,
@@ -150,6 +150,9 @@ export default function HasibaForm({
       <Tick square />
     </label>
   )
+  // ملفّو: سوم المتر تحت كلّ أرضية (35 – 55 د.ت/م²…) — للعرض برك، من الإدارة
+  const floorPrice = (x: (typeof FLOORINGS)[number]) =>
+    `${isolateNumbers(`${formatQuantity(params.floor[`${x}Min`])} – ${formatQuantity(params.floor[`${x}Max`])}`)} ${h.dtPerM2}`
   const named = (name: string, hint?: string) => (
     <span className="min-w-0 flex-1">
       <span className="block">{name}</span>
@@ -182,7 +185,13 @@ export default function HasibaForm({
       <div className="grid gap-4 lg:col-span-7">
         {/* نماذج ملفّو: يعبّيو كلّ الاختيارات بضغطة */}
         <div id="sim-presets" className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
-          <p className="display text-base font-bold text-ink">{h.presetsTitle}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="display text-base font-bold text-ink">{h.presetsTitle}</p>
+            {/* ملفّو: «محينه وفق أسعار تونس 2026» — العام من الإدارة */}
+            <span id="sim-prices-year" className="rounded-full border border-line bg-surface-2 px-3 py-1 text-xs font-semibold text-ink-soft">
+              {isolateNumbers(h.pricesUpdated.replace('{year}', String(params.pricesYear)))}
+            </span>
+          </div>
           <p className="mt-0.5 text-xs leading-6 text-muted">{h.presetsHint}</p>
           <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
             {PRESET_KEYS.map((key) => (
@@ -336,7 +345,7 @@ export default function HasibaForm({
             </fieldset>
             <fieldset>
               <legend className="mb-2 text-sm font-semibold text-ink">{h.flooring}</legend>
-              <div className="grid gap-2 sm:grid-cols-3">{FLOORINGS.map((x) => radio(HASIBA_KEYS.flooring, x, s.flooring, () => set({ flooring: x }), named(h.flooringOpts[x])))}</div>
+              <div className="grid gap-2 sm:grid-cols-3">{FLOORINGS.map((x) => radio(HASIBA_KEYS.flooring, x, s.flooring, () => set({ flooring: x }), named(h.flooringOpts[x], floorPrice(x))))}</div>
             </fieldset>
             <fieldset>
               <legend className="mb-2 text-sm font-semibold text-ink">{h.alu}</legend>

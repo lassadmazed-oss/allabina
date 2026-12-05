@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import Icon from '@/components/Icon'
-import { btnGhost } from '@/components/ui'
+import { btnGhost, btnPrimary } from '@/components/ui'
 import { companyWhatsappHref } from '@/lib/company'
 import { formatNumber } from '@/lib/format'
 import { regionOf, type HasibaParams, type HasibaSnapshot } from '@/lib/hasiba'
@@ -54,6 +54,7 @@ export default function HasibaResultBlock({
   stage,
   wilayaName,
   printHref,
+  consultHref,
   waText,
 }: {
   locale: Locale
@@ -63,6 +64,8 @@ export default function HasibaResultBlock({
   stage: Stage
   wilayaName: string | null
   printHref: string
+  /** «احجز استشارة» (05/12/2026): شاشة وحدها بنفس المدخلات */
+  consultHref: string
   waText: string
 }) {
   const h = t.hasiba
@@ -124,6 +127,10 @@ export default function HasibaResultBlock({
       {withFinishes && <p className="mt-3 rounded-lg bg-brand-soft px-3 py-2 text-xs leading-6 text-ink">{h.levelNote}</p>}
 
       <div className="mt-4 grid gap-2 sm:flex sm:flex-wrap">
+        <Link id="h-consult" href={consultHref} className={`${btnPrimary} min-h-12 gap-2`}>
+          <Icon name="phone" className="size-5" />
+          {h.consult}
+        </Link>
         <Link id="h-print" href={printHref} className={`${btnGhost} min-h-12 gap-2`}>
           <Icon name="file" className="size-5" />
           {h.print}

@@ -15,7 +15,8 @@ import { modelDescription, pageSeo } from '@/lib/seo'
 import { partnerSlug } from '@/lib/partners'
 import { getSimulatorConfig, readyStages, runSimulation } from '@/lib/simulator-data'
 import { fileImage } from '@/lib/file-image'
-import { publicMethods, publicModel, publicVisibleByIds } from '@/lib/public-cache'
+import { publicHasiba, publicMethods, publicModel, publicVisibleByIds } from '@/lib/public-cache'
+import { regionSpread } from '@/lib/hasiba'
 
 // تتحضّر مرّة وتتخبّى لكلّ زائر («سرعة الصفحات العمومية»، 4 ديسمبر)، أوّل ما يتطلب النموذج، وتتجدّد كي يتبدّل
 // نموذج ولّا المحاكي (revalidatePublic) ولّا بعد 5 دقايق على أقصى تقدير. ?methode= تتقرا في المتصفّح (ModelMethods)
@@ -54,8 +55,10 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
   const t = getDict(locale)
   if (!MODEL_SLUG.test(slug)) notFound()
   // السرعة (25/11): النموذج والإعدادات والطرق مع بعضهم، وصاحب التصميم والتقدير مع بعضهم — كانت خمس رحلات متتابعة
-  const [model, config, methods] = await Promise.all([publicModel(slug), getSimulatorConfig(), publicMethods()])
+  const [model, config, methods, hasiba] = await Promise.all([publicModel(slug), getSimulatorConfig(), publicMethods(), publicHasiba()])
   if (!model) notFound()
+  // «من… إلى…» حسب الجهات (قرار 5 ديسمبر): «من» بأرخص جهة و«إلى» بأغلاها؛ الحاسبة مسكّرة ولّا جهة وحدة ← كيف قبل
+  const spread = hasiba.enabled ? regionSpread(hasiba.params) : null
   // اسم مكتب المعماري بالفرنسية كي يكون (نشرة النصوص بالفرنسية)
   const architect = inLocale(locale, model, ['architect_name']).architect_name
   // التقدير بكلّ طريقة مسبقاً: الزائر يبدّل الطريقة في المتصفّح (components/ModelMethods.tsx)
@@ -66,7 +69,15 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
     model.architect_id ? publicVisibleByIds([model.architect_id]).then((m) => m.get(model.architect_id as string) ?? null) : Promise.resolve(null),
     // التقدير الاسترشادي: نفس حساب المحاكي — المرحلتان المعروضتان لهذا النموذج، كلٌّ شاملٌ اليد العاملة
     config.settings.published
-      ? Promise.all((codes.length > 0 ? codes : [defaultCode]).map((code) => runSimulation({ type: model.housing_type, stage: '', area: model.area_m2, floors: model.floors, choices: {}, method: code }).then((run) => ({ code, run }))))
+      ? Promise.all(
+          (codes.length > 0 ? codes : [defaultCode]).map(async (code) => {
+            const at = (wilaya: string | null) =>
+              runSimulation({ type: model.housing_type, stage: '', area: model.area_m2, floors: model.floors, choices: wilaya ? { h_wil: wilaya } : {}, method: code })
+            if (!spread) return { code, run: await at(null), high: null }
+            const [low, high] = await Promise.all([at(spread.low.wilaya), at(spread.high.wilaya)])
+            return { code, run: low, high }
+          })
+        )
       : Promise.resolve([]),
   ])
 
@@ -81,7 +92,15 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
 
   const ready = readyStages(config, config.settings.published)
   // كلّ زرّ وتقديرو (طريقة ما عادش موجودة يتحسب لها بالتقليدي، كيف المحاكي)
-  const estimatesBy = runs.flatMap(({ code, run }) => (run.ok ? [{ code, estimates: run.result.stages.filter((x) => ready.includes(x.stage)) }] : []))
+  // «من» = أدنى أرخص جهة، «إلى» = أعلى أغلى جهة (نفس المرحلة)
+  const estimatesBy = runs.flatMap(({ code, run, high }) => {
+    if (!run.ok) return []
+    const top = high?.ok ? high.result.stages : null
+    const estimates = run.result.stages
+      .filter((x) => ready.includes(x.stage))
+      .map((x) => ({ ...x, high: top?.find((y) => y.stage === x.stage)?.high ?? x.high }))
+    return [{ code, estimates }]
+  })
   const shown = estimatesBy.some((x) => x.estimates.length > 0)
 
   // الطريقة تتزاد في المتصفّح (MethodLink)
@@ -214,9 +233,9 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
                         <li key={e.stage}>
                           <span className="block font-semibold text-ink">{t.sim.stages[e.stage].name}</span>
                           <span className="text-ink-soft">
-                            {t.sim.between} <span className="num font-bold text-brand">{formatMoney(e.low, locale)}</span>
+                            {spread ? t.models.from : t.sim.between} <span className="num font-bold text-brand">{formatMoney(e.low, locale)}</span>
                             <AmountWords amount={e.low} locale={locale} className="mb-1" />
-                            {t.sim.and} <span className="num font-bold text-brand">{formatMoney(e.high, locale)}</span>
+                            {spread ? t.models.to : t.sim.and} <span className="num font-bold text-brand">{formatMoney(e.high, locale)}</span>
                             <AmountWords amount={e.high} locale={locale} />
                           </span>
                         </li>
@@ -224,6 +243,13 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
                     </ul>
                   </MethodPanel>
                 ))}
+                {spread && (
+                  <p id="model-regions" className="mt-3 text-xs leading-6 text-ink-soft">
+                    {t.models.regionSpread
+                      .replace('{low}', locale === 'fr' ? spread.low.region.label_fr : spread.low.region.label_ar)
+                      .replace('{high}', locale === 'fr' ? spread.high.region.label_fr : spread.high.region.label_ar)}
+                  </p>
+                )}
                 <p className="mt-3 text-xs leading-6 text-ink-soft">
                   {t.sim.laborIncluded} {config.settings.tax_mode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt}. {t.models.budgetNote}
                 </p>

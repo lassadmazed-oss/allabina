@@ -2,10 +2,12 @@
   "version": 1,
   "pricesTax": "ttc",
   "rangePercent": 6,
+  "pricesYear": 2026,
   "defaultRegion": "sfax",
   "go": { "base": 665, "r1": 35, "r2": 65, "briques": 0, "radier": 75, "bpe": 22 },
   "tech": { "std": 210, "pro": 285, "etanch": 34, "roofRdc": 1, "roofR1": 0.58, "roofR2": 0.4, "somfy": 45, "clim": 32, "solarFixed": 2900 },
   "fin": { "eco": 430, "moyen": 620, "haut": 940, "gres120": 55, "marbre": 115, "alu67": 55, "prestige": 135, "doorMassif": 2400, "doorTunisien": 5200 },
+  "floor": { "gres60Min": 35, "gres60Max": 55, "gres120Min": 65, "gres120Max": 95, "marbreMin": 80, "marbreMax": 115 },
   "regions": [
     {
       "code": "sfax",

@@ -134,7 +134,9 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
   // confirmPartnerEmailAction · resendPartnerConfirmAction (تأكيد إيميل الشريك، 24/11/2026): قبل الهويّة — الشريك ما
   // يدخل حتّى يأكّد. الأولى مفتاحها الرابط (32 بايت، بصمة، مرّة، يومين)، والثانية محدودة ونفس الجواب لكلّ إيميل —
   // محروستان في tests/confirmation-email.test.ts
-  const PUBLIC = ['requestPhoneCodeAction', 'resendPhoneCodeAction', 'verifyPhoneCodeAction', 'loginAction', 'logoutAction', 'devLoginAction', 'sendPartnerLeadAction', 'supplierSignupAction', 'citizenSignupAction', 'requestPasswordResetAction', 'redeemCodeAction', 'submitProApplicationAction', 'submitAdRequestAction', 'startChoicesAction', 'requestQuoteAction', 'pickArticleAction', 'unpickArticleAction', 'resetByEmailAction', 'resetByAgentAction', 'confirmPartnerEmailAction', 'resendPartnerConfirmAction']
+  // bookConsultationAction («احجز استشارة»، 05/12/2026): عمومية كيما sendPartnerLeadAction — خانة للروبوتات، حدّ بالساعة
+  // للرقم، Turnstile وحدّ الجهاز. ما تبعث للزائر شيء. محروسة في tests/qararat-0512.test.ts
+  const PUBLIC = ['requestPhoneCodeAction', 'resendPhoneCodeAction', 'verifyPhoneCodeAction', 'loginAction', 'logoutAction', 'devLoginAction', 'sendPartnerLeadAction', 'supplierSignupAction', 'citizenSignupAction', 'requestPasswordResetAction', 'redeemCodeAction', 'submitProApplicationAction', 'submitAdRequestAction', 'startChoicesAction', 'requestQuoteAction', 'pickArticleAction', 'unpickArticleAction', 'resetByEmailAction', 'resetByAgentAction', 'confirmPartnerEmailAction', 'resendPartnerConfirmAction', 'bookConsultationAction']
 
   it('كلّ عملية تطلب صلاحيتها هي، لا صلاحية أخفّ', () => {
     // الجدول مكتوب باليد عمداً: من يُرخي صلاحية عملية يجب أن يبدّل هذا السطر أيضاً
@@ -499,6 +501,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       savePriceWatchAction: "requireStaff(locale, 'prices.manage')",
       togglePriceWatchAction: "requireStaff(locale, 'prices.manage')",
       saveDirectoryAction: "requireStaff(locale, 'suppliers.followup')",
+      setConsultationStatusAction: "requireStaff(locale, 'citizens.requests')",
     }
     const seen: string[] = []
     for (const f of files.filter((p) => p.replace(/\\/g, '/').startsWith('lib/actions/'))) {

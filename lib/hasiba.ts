@@ -66,11 +66,15 @@ export type HasibaParams = {
   pricesTax: 'ttc' | 'ht'
   /** التقدير يبان مدى: ناقص وزايد هالنسبة */
   rangePercent: number
+  /** «محيّنة وفق أسعار تونس 2026» (ملفّو): عام الأسوام، يتبدّل من الإدارة */
+  pricesYear: number
   /** الجهة كي الولاية ما تتعرفش */
   defaultRegion: string
   go: { base: number; r1: number; r2: number; briques: number; radier: number; bpe: number }
   tech: { std: number; pro: number; etanch: number; roofRdc: number; roofR1: number; roofR2: number; somfy: number; clim: number; solarFixed: number }
   fin: { eco: number; moyen: number; haut: number; gres120: number; marbre: number; alu67: number; prestige: number; doorMassif: number; doorTunisien: number }
+  /** سوم المتر تحت كلّ أرضية في الحاسبة (ملفّو: 35–55، 65–95، 80–115 د.ت/م²) — للعرض برك، ما يدخلش في الحساب */
+  floor: { gres60Min: number; gres60Max: number; gres120Min: number; gres120Max: number; marbreMin: number; marbreMax: number }
   regions: HasibaRegion[]
   /** رمز الولاية (governorates.code) ← رمز الجهة */
   wilayas: Record<string, string>
@@ -185,10 +189,12 @@ export function normalizeParams(raw: unknown): HasibaParams {
     version: 1,
     pricesTax: src.pricesTax === 'ht' ? 'ht' : 'ttc',
     rangePercent: num(src.rangePercent, d.rangePercent, 0, 50),
+    pricesYear: Math.round(num(src.pricesYear, d.pricesYear, 2000, 2100)),
     defaultRegion,
     go: group(src.go, d.go),
     tech: { ...group(src.tech, d.tech), roofRdc: num((src.tech as Record<string, unknown> | undefined)?.roofRdc, d.tech.roofRdc, 0, 2), roofR1: num((src.tech as Record<string, unknown> | undefined)?.roofR1, d.tech.roofR1, 0, 2), roofR2: num((src.tech as Record<string, unknown> | undefined)?.roofR2, d.tech.roofR2, 0, 2) },
     fin: group(src.fin, d.fin),
+    floor: group(src.floor, d.floor, 100_000),
     regions,
     wilayas,
     durations: group(src.durations, d.durations, 100_000),
@@ -333,6 +339,22 @@ export function directoryRegions(params: HasibaParams, governorate: string | nul
   const own = params.wilayas[governorate]
   if (!placeOnly && own) regions.add(own)
   return [...regions]
+}
+
+/**
+ * صفحات النماذج «من… إلى…» حسب الجهات (قرار صاحب المشروع بعد أوديت 05/12/2026): أرخص جهة وأغلى جهة مربوطين بولاية،
+ * وولاية من كلّ وحدة (أصغر رمز) باش الحاسبة تحسب بيها. جهة وحدة ولّا نفس المعامل ← null (رقم واحد كيف قبل).
+ */
+export function regionSpread(params: HasibaParams): { low: { wilaya: string; region: HasibaRegion }; high: { wilaya: string; region: HasibaRegion } } | null {
+  const used: { wilaya: string; region: HasibaRegion }[] = []
+  for (const wilaya of Object.keys(params.wilayas).sort()) {
+    const region = params.regions.find((r) => r.code === params.wilayas[wilaya])
+    if (region && !used.some((u) => u.region.code === region.code)) used.push({ wilaya, region })
+  }
+  if (used.length < 2) return null
+  const low = used.reduce((a, b) => (b.region.factor < a.region.factor ? b : a))
+  const high = used.reduce((a, b) => (b.region.factor > a.region.factor ? b : a))
+  return low.region.factor === high.region.factor ? null : { low, high }
 }
 
 export const regionOf = (params: HasibaParams, wilaya: string): HasibaRegion => {

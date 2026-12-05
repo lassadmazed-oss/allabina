@@ -133,7 +133,9 @@ describe('الصفحات العمومية المخبّية', () => {
 
   it('صفحة النموذج: التقدير بكلّ طريقة مسبقاً، والطريقة تتبدّل في المتصفّح', () => {
     const page = read('app/[locale]/modeles/[slug]/page.tsx')
-    expect(page).toContain('method: code }).then((run) => ({ code, run }))')
+    // «من… إلى…» حسب الجهات (قرار 05/12/2026): بكلّ طريقة، بالجهة الأرخص والأغلى، مسبقاً
+    expect(page).toContain('if (!spread) return { code, run: await at(null), high: null }')
+    expect(page).toContain('const [low, high] = await Promise.all([at(spread.low.wilaya), at(spread.high.wilaya)])')
     expect(page).toContain('<MethodPanel key={code} code={code}>')
     expect(page).toContain('<MethodLink href={simulator}')
     // الحريف يمشي طول، الزائر يسجّل، والحساب اللي موش حريف ما يشوفش «يهمّني»
@@ -151,7 +153,8 @@ describe('الصفحات العمومية المخبّية', () => {
     expect(pages.length).toBeGreaterThan(25)
     for (const file of pages) {
       const source = read(file)
-      expect(source, file).toMatch(/pageSeo\(locale, |export const metadata = NOINDEX/)
+      // ولّا noindex بعنوان للتبويب («احجز استشارة»، 05/12/2026): { ...NOINDEX, title }
+      expect(source, file).toMatch(/pageSeo\(locale, |export const metadata = NOINDEX|return \{ \.\.\.NOINDEX, title: /)
       expect(source, file).not.toContain('seoFor(')
     }
     for (const layout of ['admin', 'citoyen', 'fournisseur', 'connexion']) expect(read(`app/[locale]/${layout}/layout.tsx`), layout).toContain('export const metadata = NOINDEX')

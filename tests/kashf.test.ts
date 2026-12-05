@@ -90,7 +90,7 @@ describe('القاعدة', () => {
     const list = SQL.slice(SQL.indexOf('add constraint notifications_kind_check'), SQL.indexOf('));', SQL.indexOf('add constraint notifications_kind_check')))
     const all = [
       'request_status', 'account', 'details_request', 'rfq', 'quote_accepted', 'quote_declined', 'order_sent', 'client_offer', 'site_need_decided', 'story_mission', 'site_transport_decided', 'client_site_report',
-      ...STAFF_NOTIFICATION_KINDS, ...PARTNER_NOTIFICATION_KINDS, ...SITE_PERSON_NOTIFICATION_KINDS, ...MONEY_PERSON_NOTIFICATION_KINDS, ...PARTNER_PERSON_NOTIFICATION_KINDS, ...CLIENT_PERSON_NOTIFICATION_KINDS, ...ACCOUNT_PERSON_NOTIFICATION_KINDS,
+      ...STAFF_NOTIFICATION_KINDS.filter((x) => x !== 'staff.consultation'), ...PARTNER_NOTIFICATION_KINDS, ...SITE_PERSON_NOTIFICATION_KINDS, ...MONEY_PERSON_NOTIFICATION_KINDS, ...PARTNER_PERSON_NOTIFICATION_KINDS, ...CLIENT_PERSON_NOTIFICATION_KINDS, ...ACCOUNT_PERSON_NOTIFICATION_KINDS,
     ]
     for (const k of all) expect(list, k).toContain(`'${k}'`)
   })

@@ -57,6 +57,8 @@ export const STAFF_NOTIFICATION_KINDS = [
   // خدّامة الحضيرة (30/11/2026): خدّام خدم وأجرتو ناقصة، نهار فات بلا تقرير — للإدارة
   'staff.site_worker_no_rate',
   'staff.site_no_report',
+  // «احجز استشارة» من نتيجة الحاسبة (05/12/2026): للّي يتبعو المطالب
+  'staff.consultation',
 ] as const
 
 /**
@@ -387,6 +389,7 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
     case 'staff.pro_application':
     case 'staff.ad_request':
     case 'staff.partner_lead':
+    case 'staff.consultation':
     case 'staff.password_reset':
     case 'staff.citizen_new':
     case 'partner.lead':
