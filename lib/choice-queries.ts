@@ -137,7 +137,9 @@ export type ArticleMedia = { id: string; caption: string | null }
 
 /** قطعة ظاهرة للعموم، بمرجعها. غير الظاهرة = غير موجودة */
 export async function getCatalogueArticle(ref: string): Promise<(CatalogueArticle & { media: ArticleMedia[] }) | null> {
-  const { data } = await sb().from('choice_catalogue').select(CATALOGUE).eq('ref', ref).maybeSingle()
+  const { data, error } = await sb().from('choice_catalogue').select(CATALOGUE).eq('ref', ref).maybeSingle()
+  // قراءة فشلت ≠ قطعة موش موجودة (أوديت 05/12/2026 العشية): ترمي، وما يتحفظش 404
+  if (error) throw new Error(`choice_catalogue: ${error.code ?? 'read failed'}`)
   if (!data) return null
   const row = toArticle(data as unknown as Raw)
   const media = await getArticleMedia(row.article_id)

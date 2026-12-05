@@ -209,7 +209,9 @@ export type PartnerMedia = { id: string; caption: string | null; sort: number }
 
 /** شريكٌ ظاهر للعموم، بمرجعه. غير الظاهر = غير موجود */
 export async function getVisiblePartner(ref: string): Promise<(PartnerCard & { media: PartnerMedia[]; branches: PartnerBranch[] }) | null> {
-  const { data } = await sb().from('partner_directory').select(DIRECTORY).eq('ref', ref).maybeSingle()
+  const { data, error } = await sb().from('partner_directory').select(DIRECTORY).eq('ref', ref).maybeSingle()
+  // قراءة فشلت ≠ شريك موش موجود (أوديت 05/12/2026 العشية): ترمي، باش الصفحة القديمة تقعد وما يتحفظش 404
+  if (error) throw new Error(`partner_directory: ${error.code ?? 'read failed'}`)
   if (!data) return null
   const row = withPlace(data as unknown as Omit<PartnerCard, 'cover'>)
   // الفروع للشركات والبنوك برك (04/12/2026): فروع معماري قديمة تقعد محفوظة وما تظهرش

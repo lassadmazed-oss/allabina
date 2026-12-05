@@ -2843,8 +2843,18 @@ body > div:not(.space-shell):has(> header.app-bar) {
   background: var(--color-gold-light);
   cursor: grab;
 }
+/* شرائط «لبنة بلبنة»: الشريط يقعد 8 بيكسل، أمّا بلاصة الصبع 44 (حشو شفّاف فوق وتحت) */
+.sim-range.lbina-range {
+  box-sizing: content-box;
+  padding-block: 18px;
+  background-clip: content-box;
+}
 .sim-preset {
+  display: inline-flex;
+  min-height: 2.75rem; /* 44 بيكسل للصبع (أوديت 05/12/2026 العشية) */
   cursor: pointer;
+  align-items: center;
+  justify-content: center;
   border: 1px solid var(--color-line-strong);
   border-radius: 999px;
   background: var(--color-surface);
@@ -3476,7 +3486,7 @@ a.story-cta {
 }
 .lbina-anchor {
   display: inline-flex;
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   align-items: center;
   border-radius: 999px;
   background: rgb(255 255 255 / 0.08);
@@ -3510,6 +3520,7 @@ a.story-cta {
 /* الفلوس الحاضرة: تتكتب داخل الحبّة الفحمية */
 .lbina-cash-input {
   width: 7.5ch;
+  min-height: 2.75rem; /* 44 بيكسل للصبع: الحبّة كاملة تتنقر */
   border: 0;
   border-bottom: 1px dashed rgb(255 255 255 / 0.35);
   background: transparent;
@@ -3523,6 +3534,11 @@ a.story-cta {
 .lbina-cash-input:focus {
   border-bottom-color: var(--color-gold-light);
   outline: none;
+}
+/* الخانة هي اللي تعطي الطول (44): الحبّة بلا حشو فوق وتحت */
+.sim-area-value:has(.lbina-cash-input) {
+  align-items: center;
+  padding-block: 0;
 }
 .sim-area-value:has(.lbina-cash-input:focus-visible) {
   outline: 3px solid var(--color-gold-light);
@@ -3657,7 +3673,8 @@ a.story-cta {
 /* العشرين مرحلة تحت الرسم: المموّلة خضراء، المختارة فحمية بالأصفر، ونقطة على محطّات التوقّف */
 .lbina-dots {
   display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
+  /* التليفون: خمسة في السطر = مرحلة كبيرة في كلّ سطر، والزرّ عرضو أكثر من 44 (كان 29) */
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.3rem;
 }
 .lbina-dot {

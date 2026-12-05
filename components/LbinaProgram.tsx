@@ -142,7 +142,7 @@ export default function LbinaProgram({
   // «ابدأ بأوّل لبنة»: استمارة الطلب، بالمساحة والفلوس معبّيين والملخّص في الوصف (الإدارة تقراه في الدوسي)
   const startHref = `${to('/citoyen/demandes/nouvelle')}?${new URLSearchParams({ travaux: 'construction', surface: String(plan.area), budget: String(plan.cash), lbina: lbinaToken(plan) }).toString()}`
   // الزائر (ولّا حساب بلا فضاء حريف) يتعدّى على التسجيل ويرجع للاستمارة بنفس الأرقام: الصفحة مخبّية، والحساب يتعرف في المتصفّح
-  const signupHref = `${to('/citoyen/inscription')}?next=${encodeURIComponent(startHref)}`
+  const signupHref = `${to('/citoyen/entrer')}?next=${encodeURIComponent(startHref)}`
   const waHref = companyWhatsappHref(lbinaWaText(t, plan))
   const shown = filterStages(params, plan, filter)
   const filters: [LbinaFilter, string][] = [
@@ -336,7 +336,7 @@ export default function LbinaProgram({
             </fieldset>
 
             <div className="mt-6">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="mb-0 flex flex-wrap items-center justify-between gap-2">
                 {stepHead(3, t.cashStep)}
                 <label className="sim-area-value">
                   <span className="sr-only">{t.cashLabel}</span>
@@ -360,9 +360,9 @@ export default function LbinaProgram({
                 value={plan.cash}
                 onChange={(e) => change({ cash: Number(e.target.value) })}
                 aria-label={t.cashLabel}
-                className="sim-range"
+                className="sim-range lbina-range"
               />
-              <AmountWords amount={plan.cash} locale={locale} className="mt-2" />
+              <AmountWords amount={plan.cash} locale={locale} />
               <div className="mt-3 flex flex-wrap gap-2">
                 {params.cash.quick.map((q) => (
                   <button key={q.amount} type="button" aria-pressed={plan.cash === q.amount} onClick={() => change({ cash: q.amount })} className="sim-preset">
@@ -373,7 +373,7 @@ export default function LbinaProgram({
             </div>
 
             <div className="mt-6">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="mb-0 flex flex-wrap items-center justify-between gap-2">
                 {stepHead(4, t.monthlyStep)}
                 <output htmlFor="lbina-monthly" className="sim-area-value" aria-live="polite">
                   <span className="num">{money(monthly)}</span>
@@ -389,7 +389,7 @@ export default function LbinaProgram({
                 value={monthly}
                 onChange={(e) => setMonthly(Number(e.target.value))}
                 aria-label={t.monthlyStep}
-                className="sim-range"
+                className="sim-range lbina-range"
               />
             </div>
           </div>
@@ -579,9 +579,9 @@ export default function LbinaProgram({
                 value={selected}
                 onChange={(e) => pick(Number(e.target.value))}
                 aria-label={t.scrub}
-                className="sim-range mt-3"
+                className="sim-range lbina-range"
               />
-              <div className="lbina-dots mt-3" role="group" aria-label={t.dots}>
+              <div className="lbina-dots" role="group" aria-label={t.dots}>
                 {params.stages.map((s) => (
                   <button
                     key={s.id}

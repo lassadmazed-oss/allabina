@@ -31,9 +31,17 @@ import { getPublishedStories, getPublishedStory, getStoriesByMethod, getStoryMed
 export { PUBLIC_TAG }
 const KEEP = { tags: [PUBLIC_TAG], revalidate: 300 }
 
+/**
+ * النشرة في المفتاح (أوديت 05/12/2026 العشية): حافظة Vercel تقعد من نشرة لنشرة، والنشرة الجديدة كانت تقرا اللي
+ * حفظتو القديمة بشكلها القديم — الحاسبة طاحت 500 دقيقة النشر («gres60Min»)، وجربة تحسبت كيف صفاقس 5 دقايق.
+ * كلّ نشرة تقرا وتحفظ متاعها برك. التفريغ (revalidatePublic) يمشي بالـtag، يعني يفرّغ النشرات الكلّ كيف قبل.
+ */
+export const KEEP_BUILD = process.env.VERCEL_DEPLOYMENT_ID || 'local'
+export const keepKey = (key: string): string[] => ['public', KEEP_BUILD, key]
+
 const kept = <A extends unknown[], R>(key: string, read: (...args: A) => Promise<R>) =>
   // React cache فوقها: نفس القراءة مرّتين في نفس الصفحة = مرّة وحدة
-  cache(unstable_cache(read, ['public', key], KEEP))
+  cache(unstable_cache(read, keepKey(key), KEEP))
 
 export const publicGovernorates = kept('governorates', () => getGovernorates())
 // «الحاسبة الذكية»، مرصد الأسعار ودليل الشركات (05/12/2026): أرقام الحاسبة، سطور /prix الظاهرة، والشركات اللي في الدليل
@@ -43,7 +51,7 @@ export const publicGovernorates = kept('governorates', () => getGovernorates())
  * مسكّرة، مرصد أسوام ودليل فارغين.
  */
 const keptOr = <R>(key: string, load: () => Promise<R>, fallback: () => R) => {
-  const stored = unstable_cache(load, ['public', key], KEEP)
+  const stored = unstable_cache(load, keepKey(key), KEEP)
   return cache(async (): Promise<R> => {
     try {
       return await stored()

@@ -230,7 +230,7 @@ export default async function PublicHeader({
               logoutLabel={t.common.logout}
               visitor={
                 <>
-                  <Link href={to('/citoyen/inscription')} className={link}>
+                  <Link href={to('/citoyen/entrer')} className={link}>
                     {t.auth.citizenSignup}
                   </Link>
                   <Link href={to('/connexion')} className={btnPrimary}>
@@ -259,7 +259,7 @@ export default async function PublicHeader({
               <Link href={to('/connexion')} className={`${btnPrimary} min-h-12`}>
                 {t.common.login}
               </Link>
-              <Link href={to('/citoyen/inscription')} className={`${btnGhost} min-h-12`}>
+              <Link href={to('/citoyen/entrer')} className={`${btnGhost} min-h-12`}>
                 {t.auth.citizenSignup}
               </Link>
             </div>

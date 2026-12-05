@@ -39,7 +39,7 @@ export default async function LoginPage({
   const withCode = (await codeFlow()) !== null
 
   const a = t.authScreen
-  const signupHref = `/${locale}/citoyen/inscription${typeof next === 'string' ? `?next=${encodeURIComponent(next)}` : ''}`
+  const signupHref = `/${locale}/citoyen/entrer${typeof next === 'string' ? `?next=${encodeURIComponent(next)}` : ''}`
   // على طريقة مزاد (03/12/2026): تصويرة على جنب، والكارت: التليفون بـ+216 وكلمة السرّ، «نسيت كلمة السرّ؟»، الكود، والتسجيل
   return (
     <AuthScreen

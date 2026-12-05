@@ -63,7 +63,7 @@ export default async function StartView({ locale, sp, session }: { locale: Local
   if (plan) carry.set('plan', plan)
   const target = `/${locale}/citoyen/demandes/nouvelle?${carry.toString()}`
   const citizen = !!session?.citizenId
-  const sendHref = citizen ? target : `/${locale}/citoyen/inscription?next=${encodeURIComponent(target)}`
+  const sendHref = citizen ? target : `/${locale}/citoyen/entrer?next=${encodeURIComponent(target)}`
   const loginHref = `/${locale}/connexion?next=${encodeURIComponent(target)}`
   // «بدّل»: نفس المعطيات في نموذج الخطوة 2 (travaux ← type)
   const editHref = `${path}?${new URLSearchParams([...carry.entries()].map(([k, v]) => [k === 'travaux' ? 'type' : k, v])).toString()}`

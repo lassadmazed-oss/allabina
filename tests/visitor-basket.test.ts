@@ -120,7 +120,7 @@ describe('الواجهة', () => {
   it('«ابعث مطلبك» في شريط الكاتالوج: زائرٌ اختار قطعاً يصل بلوحته، لا بشاشة التقدير التي تتجاهلها', () => {
     const list = read('app/[locale]/choix/page.tsx')
     expect(list.includes("const boardSend = project?.work_kind === 'amenagement' ? `/${locale}/citoyen/projet` : `/${locale}/citoyen/demandes/nouvelle?travaux=construction&projet=1`")).toBe(true)
-    expect(list.includes('`/${locale}/citoyen/inscription?next=${encodeURIComponent(mine.size > 0 ? boardSend : sendTarget)}`')).toBe(true)
+    expect(list.includes('`/${locale}/citoyen/entrer?next=${encodeURIComponent(mine.size > 0 ? boardSend : sendTarget)}`')).toBe(true)
     // والحريف الذي له لوحة: نفس الطريق
     expect(/: draft\n\s+\? boardSend\n\s+: isCitizen/.test(list)).toBe(true)
   })
@@ -129,7 +129,7 @@ describe('الواجهة', () => {
     const page = read('app/[locale]/projet/page.tsx')
     expect(page.includes("if (session?.citizenId) redirect(`/${locale}/citoyen/projet`)")).toBe(true)
     expect(page.includes('visitor amenagement={shop}')).toBe(true)
-    expect(page.includes('/citoyen/inscription?next=${encodeURIComponent(next)}')).toBe(true)
+    expect(page.includes('/citoyen/entrer?next=${encodeURIComponent(next)}')).toBe(true)
     expect(page.includes('robots: { index: false, follow: false }')).toBe(true)
   })
 

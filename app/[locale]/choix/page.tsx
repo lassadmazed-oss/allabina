@@ -137,7 +137,7 @@ export default async function ChoicesPage({
         ? sendTarget
         : // الزائر: بلا اختيارات يصل بداره كما حسبها؛ وإن اختار قطعاً (بانيه في متصفّحه) يصل بلوحته —
           // اختياراته تدخلها عند التسجيل (adoptVisitorBasket)، وشاشة «ابعثلنا» من التقدير لا تمرّ باللوحة
-          `/${locale}/citoyen/inscription?next=${encodeURIComponent(mine.size > 0 ? boardSend : sendTarget)}`
+          `/${locale}/citoyen/entrer?next=${encodeURIComponent(mine.size > 0 ? boardSend : sendTarget)}`
   const floorLabel = (n: number) => (n === 1 ? t.sim.floorGround : `${t.sim.floorPlus} ${n - 1}`)
 
   const verifiedBadge = (

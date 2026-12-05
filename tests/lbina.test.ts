@@ -332,7 +332,7 @@ describe('الصفحة العمومية والربط', () => {
 
   it('الزائر يتعدّى على التسجيل ويرجع للاستمارة بأرقامو: حتّى زرّ «ابدأ» ما يمشي للاستمارة طول', () => {
     // الصفحة مخبّية والحساب يتعرف في المتصفّح (CitizenLink)؛ برابط مباشر الزائر يوصل لـ /connexion وأرقامو تضيع
-    expect(ui).toContain("const signupHref = `${to('/citoyen/inscription')}?next=${encodeURIComponent(startHref)}`")
+    expect(ui).toContain("const signupHref = `${to('/citoyen/entrer')}?next=${encodeURIComponent(startHref)}`")
     expect(ui.match(/<CitizenLink [^>]*citizenHref=\{startHref\} visitorHref=\{signupHref\}/g)?.length).toBe(3)
     expect(ui).not.toContain('<Link id="lbina-start"')
     expect(ui).not.toMatch(/<Link href=\{startHref\}/)

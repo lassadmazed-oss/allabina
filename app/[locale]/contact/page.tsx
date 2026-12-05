@@ -90,7 +90,7 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
               {t.journey.title}
             </Link>
             {/* الحريف يمشي لمطلب جديد، والزائر يسجّل: يتختار في المتصفّح */}
-            <CitizenLink citizenHref={`/${locale}/citoyen/demandes/nouvelle`} visitorHref={`/${locale}/citoyen/inscription`} className={btnGhost}>
+            <CitizenLink citizenHref={`/${locale}/citoyen/demandes/nouvelle`} visitorHref={`/${locale}/citoyen/entrer`} className={btnGhost}>
               {t.site.heroSecond}
             </CitizenLink>
           </div>

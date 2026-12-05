@@ -107,7 +107,7 @@ export default async function VisitorProjectPage({ params, searchParams }: { par
               <h2 className="display text-base font-bold text-brand">{b.sendTitle}</h2>
               <p className="mt-1 text-sm leading-7 text-ink-soft">{b.sendBody}</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <Link id="basket-signup" href={`/${locale}/citoyen/inscription?next=${encodeURIComponent(next)}`} className={btnPrimary}>
+                <Link id="basket-signup" href={`/${locale}/citoyen/entrer?next=${encodeURIComponent(next)}`} className={btnPrimary}>
                   {b.signup}
                 </Link>
                 <Link href={`/${locale}/connexion?next=${encodeURIComponent(next)}`} className={btnGhost}>
