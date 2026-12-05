@@ -27,6 +27,13 @@ export type LbinaWho = (typeof LBINA_WHO)[number]
 export const LBINA_CATS = ['peinture', 'revetement-sol', 'faience', 'portes', 'fenetres', 'eclairage', 'cuisine', 'sanitaire', 'mobilier', 'jardin'] as const
 export type LbinaCat = (typeof LBINA_CATS)[number]
 
+/**
+ * أسوام المتر بالأداء ولّا بلاه (أوديت 05/12/2026 العشية، المشكل 4). ملفّو ما قالش؛ سألناه وجاوب «بالأداء TTC».
+ * يتبدّل من /admin/lbina، والصفحة تكتبو تحت الكلفة الجملية.
+ */
+export const LBINA_TAX = ['ttc', 'ht'] as const
+export type LbinaTax = (typeof LBINA_TAX)[number]
+
 export const LBINA_AREA_MIN = 30
 export const LBINA_AREA_MAX = 1000
 export const LBINA_RATE_MIN = 100
@@ -65,6 +72,8 @@ export type LbinaParams = {
   monthly: { min: number; max: number; step: number; start: number }
   /** «غلق الدار»: المرحلة اللي بعدها الدار تتسكّر بالمفتاح */
   lockStage: number
+  /** الأسوام بالأداء (ttc) ولّا بلاه (ht) */
+  tax: LbinaTax
   /** باقات الانطلاق: كلّ باقة من المرحلة 1 حتّى المرحلة هذي */
   packs: number[]
   phases: LbinaPhase[]
@@ -89,7 +98,7 @@ const roundPct = (n: number): number => Math.round(n * 100) / 100
 export const pctSum = (pcts: readonly number[]): number => roundPct(pcts.reduce((sum, n) => sum + n, 0))
 
 /** أرقام ملفّو بالضبط (lib/lbina-defaults.json، مخرّجة من 20.html) */
-export const LBINA_DEFAULTS: LbinaParams = defaults as LbinaParams
+export const LBINA_DEFAULTS: LbinaParams = { ...(defaults as Omit<LbinaParams, 'tax'>), tax: 'ttc' }
 
 /**
  * الإعداد كيما جا من القاعدة (jsonb): كلّ رقم في حدودو، وكلّ ناقص ياخذ قيمة ملفّو. ما يطيحش: إعداد مكسور يرجع للأصل
@@ -195,6 +204,8 @@ export function normalizeLbina(raw: unknown): LbinaParams {
     cash,
     monthly,
     lockStage: int(src.lockStage, d.lockStage, 1, LBINA_STAGES),
+    // إعداد قديم بلا المفتاح هذا ياخذ جوابو (TTC)
+    tax: (LBINA_TAX as readonly unknown[]).includes(src.tax) ? (src.tax as LbinaTax) : d.tax,
     packs: packs.length === 3 ? packs : d.packs,
     phases,
     stages,

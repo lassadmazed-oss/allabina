@@ -71,6 +71,7 @@ export function lbinaRequestText(t: Dict['lbina'], locale: Locale, p: LbinaParam
       area: plan.area,
       standing: standing ? labelOf(standing, locale) : '',
       total: formatNumber(plan.total),
+      tax: p.tax === 'ht' ? t.taxShortHt : t.taxShortTtc,
       cash: formatNumber(plan.cash),
       n: plan.unlocked,
       stages: LBINA_STAGES,

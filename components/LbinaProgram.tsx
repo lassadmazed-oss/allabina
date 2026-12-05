@@ -129,6 +129,10 @@ export default function LbinaProgram({
 
   const money = (n: number) => formatNumber(n)
   const dt = locale === 'fr' ? 'DT' : 'د.ت'
+  // أوديت 05/12/2026 العشية (المشكل 4): الأسوام بالأداء ولّا بلاه — صاحب المشروع: «بالأداء TTC»
+  const taxLabel = params.tax === 'ht' ? t.taxHt : t.taxTtc
+  // «كلفة هذه اللبنة: …» — الفرنسي فيه فراغ قبل النقطتين
+  const colon = locale === 'fr' ? ' : ' : ': '
   const stage = params.stages[selected - 1]
   const text = stageText(stage, locale)
   const status = stageStatus(plan, selected)
@@ -206,8 +210,11 @@ export default function LbinaProgram({
           </div>
           <div>
             <dt className="text-[10px] text-muted">{t.booklet.cash}</dt>
-            <dd className="num font-bold">
-              {money(plan.cash)} {dt}
+            <dd className="font-bold">
+              <span className="num">
+                {money(plan.cash)} {dt}
+              </span>
+              <AmountWords amount={plan.cash} locale={locale} className="text-[10px] leading-4" />
             </dd>
           </div>
           <div>
@@ -216,8 +223,12 @@ export default function LbinaProgram({
           </div>
           <div>
             <dt className="text-[10px] text-muted">{tpl(t.booklet.total, base)}</dt>
-            <dd className="num font-bold">
-              {money(plan.total)} {dt}
+            <dd className="font-bold">
+              <span className="num">
+                {money(plan.total)} {dt}
+              </span>
+              <AmountWords amount={plan.total} locale={locale} className="text-[10px] leading-4" />
+              <span className="block text-[10px] font-semibold">{taxLabel}</span>
             </dd>
           </div>
         </dl>
@@ -330,6 +341,7 @@ export default function LbinaProgram({
                     </span>
                     <span className="pe-6 text-sm leading-6 font-bold">{labelOf(s, locale)}</span>
                     <span className="text-xs text-muted">{tpl(t.rateHint, { rate: money(s.rate) })}</span>
+                    <AmountWords amount={s.rate} locale={locale} className="text-[11px]" />
                   </label>
                 ))}
               </div>
@@ -391,6 +403,7 @@ export default function LbinaProgram({
                 aria-label={t.monthlyStep}
                 className="sim-range lbina-range"
               />
+              <AmountWords amount={monthly} locale={locale} />
             </div>
           </div>
 
@@ -403,6 +416,9 @@ export default function LbinaProgram({
               </span>
             </div>
             <AmountWords amount={plan.total} locale={locale} className="-mt-3 text-end" />
+            <p id="lbina-tax" className="-mt-3 text-end text-xs font-semibold text-gold-light">
+              {taxLabel}
+            </p>
 
             <div>
               <p className="text-sm text-white/75">{t.canDo}</p>
@@ -634,7 +650,18 @@ export default function LbinaProgram({
                   <dd className="mt-0.5 text-sm font-extrabold text-ink">{tpl(t.days, { n: ltr(String(stage.days)) })}</dd>
                 </div>
               </dl>
-              <AmountWords amount={plan.costs[selected - 1]} locale={locale} className="-mt-2" />
+              <div id="lbina-spot-words" className="-mt-2 grid gap-1 text-xs leading-5 text-muted">
+                <p>
+                  {t.stageCost}
+                  {colon}
+                  <AmountWords amount={plan.costs[selected - 1]} locale={locale} block={false} />
+                </p>
+                <p>
+                  {t.cumul}
+                  {colon}
+                  <AmountWords amount={plan.cumul[selected - 1]} locale={locale} block={false} />
+                </p>
+              </div>
 
               <p className="text-sm leading-7 text-ink-soft">{isolateNumbers(text.desc)}</p>
 
@@ -762,12 +789,14 @@ export default function LbinaProgram({
                             <span className="num">{money(plan.costs[s.id - 1])}</span> {dt}
                           </strong>
                         </span>
+                        <AmountWords amount={plan.costs[s.id - 1]} locale={locale} className="text-end text-[11px]" />
                         <span className="mt-1 flex items-center justify-between gap-2 text-[11px] text-muted">
                           <span>
                             {t.cumulShort} <strong className="num text-ink-soft">{money(plan.cumul[s.id - 1])}</strong> {dt}
                           </span>
                           <span>{tpl(t.days, { n: ltr(String(s.days)) })}</span>
                         </span>
+                        <AmountWords amount={plan.cumul[s.id - 1]} locale={locale} className="text-[11px]" />
                       </span>
                     </button>
                   </li>
@@ -842,6 +871,7 @@ export default function LbinaProgram({
                       <span className="num">{money(plan.cumul[until - 1])}</span> <span className="text-sm">{dt}</span>
                     </p>
                     <AmountWords amount={plan.cumul[until - 1]} locale={locale} />
+                    <p className={`mt-1 text-[11px] font-semibold ${main ? 'text-white/75' : 'text-ink-soft'}`}>{taxLabel}</p>
                   </div>
                   <button type="button" onClick={() => preview(until)} className={`${main ? btnGold : btnGhost} mt-4 min-h-12 w-full gap-2 text-sm`}>
                     <Icon name="play" className="size-4" />
@@ -881,7 +911,9 @@ export default function LbinaProgram({
               </Link>
             </div>
           </div>
-          <p className="mt-4 rounded-lg bg-surface-2 px-4 py-3 text-xs leading-6 text-ink-soft">{t.note}</p>
+          <p className="mt-4 rounded-lg bg-surface-2 px-4 py-3 text-xs leading-6 text-ink-soft">
+            <strong className="text-ink">{taxLabel}.</strong> {t.note}
+          </p>
         </section>
       </div>
     </>

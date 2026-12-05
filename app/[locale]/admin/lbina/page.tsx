@@ -127,6 +127,7 @@ export default async function LbinaAdminPage({
             <p className="text-xs font-semibold text-muted">{a.tryTotal}</p>
             <p className="num display text-xl font-extrabold text-brand">{formatMoney(sample.total, locale)}</p>
             <AmountWords amount={sample.total} locale={locale} />
+            <p className="text-xs text-muted">{p.tax === 'ht' ? t.lbina.taxHt : t.lbina.taxTtc}</p>
           </div>
           <div>
             <p className="text-xs font-semibold text-muted">{a.tryUnlocked}</p>
@@ -179,6 +180,15 @@ export default async function LbinaAdminPage({
                     {textField(`standing.${s.code}.label_fr`, a.labelFr, s.label_fr, 'ltr')}
                   </div>
                 ))}
+                {/* أوديت 05/12/2026 العشية: الصفحة تكتب تحت الكلفة الجملية الأسوام بالأداء ولّا بلاه */}
+                <div className="max-w-sm">
+                  <Field label={a.tax} hint={a.taxHint}>
+                    <select id="l-tax" name="tax" defaultValue={p.tax} className="ui-input">
+                      <option value="ttc">{t.lbina.taxTtc}</option>
+                      <option value="ht">{t.lbina.taxHt}</option>
+                    </select>
+                  </Field>
+                </div>
               </div>,
             )}
             {group(

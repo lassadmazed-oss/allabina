@@ -6427,6 +6427,10 @@ export const fr: Dict = {
     areaStep: 'Choisissez la surface visée',
     standingStep: 'Niveau de finition',
     rateHint: '~{rate} DT/m²',
+    taxTtc: 'Prix TTC (toutes taxes comprises)',
+    taxHt: 'Prix hors taxes (HT)',
+    taxShortTtc: 'TTC',
+    taxShortHt: 'HT',
     cashStep: 'Combien avez-vous de disponible aujourd’hui pour commencer ?',
     cashLabel: 'Montant disponible en dinars',
     monthlyStep: 'Combien pouvez-vous épargner ou payer chaque mois pour la suite ?',
@@ -6586,7 +6590,7 @@ export const fr: Dict = {
       'Bonjour AL LABINA, j’ai simulé le programme « Brique par brique » pour un logement de {area} m².\nMon budget actuel : {cash} DT (il m’amène à l’étape {n}).\nJe souhaite des renseignements sur le démarrage des travaux et sur l’étape {stage} : ({title} — estimation {cost} DT).',
     requestBanner: 'Depuis le programme « Brique par brique »',
     requestNote:
-      'Programme « Brique par brique » : logement de {area} m², {standing} (coût estimatif {total} DT). J’ai aujourd’hui {cash} DT : ils couvrent {n} étapes complètes sur {stages}. Je peux épargner {monthly} DT par mois pour la suite. Je souhaite poser la première brique.',
+      'Programme « Brique par brique » : logement de {area} m², {standing} (coût estimatif {total} DT {tax}). J’ai aujourd’hui {cash} DT : ils couvrent {n} étapes complètes sur {stages}. Je peux épargner {monthly} DT par mois pour la suite. Je souhaite poser la première brique.',
   },
 
   lbinaAdmin: {
@@ -6616,6 +6620,8 @@ export const fr: Dict = {
     defaultArea: 'Surface choisie au départ (m²)',
     standings: 'Niveaux de finition',
     rate: 'Prix au m² (DT/m²)',
+    tax: 'Ces prix au m² sont',
+    taxHint: 'La page l’indique sous le coût total, sous chaque pack et dans le livret.',
     cash: 'Argent disponible',
     cashMin: 'Montant minimum (DT)',
     cashStep: 'Pas du curseur (DT)',

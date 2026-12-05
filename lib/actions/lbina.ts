@@ -16,11 +16,13 @@ import {
   LBINA_RATE_MAX,
   LBINA_RATE_MIN,
   LBINA_STAGES,
+  LBINA_TAX,
   LBINA_WHO,
   normalizeLbina,
   pctSum,
   type LbinaParams,
   type LbinaPhaseCode,
+  type LbinaTax,
 } from '@/lib/lbina'
 import { getLbinaFresh } from '@/lib/lbina-data'
 import { revalidatePublic } from '@/lib/revalidate'
@@ -100,6 +102,8 @@ function apply(section: Section, form: FormData, p: LbinaParams): LbinaParams {
       if (cash.start < cash.min || monthly.min > monthly.max || monthly.start < monthly.min || monthly.start > monthly.max) throw new Invalid('lbina_bounds')
       const packs = [0, 1, 2].map((i) => intOf(form, `pack.${i}`, 1, LBINA_STAGES))
       if (!(packs[0] < packs[1] && packs[1] < packs[2])) throw new Invalid('lbina_packs')
+      // الأسوام بالأداء ولّا بلاه: خانة ناقصة تخلّي اللي مسجّل
+      const tax = str(form, 'tax')
       const wanted = intOf(form, 'defaultArea', LBINA_AREA_MIN, LBINA_AREA_MAX)
       if (!areas.some((a) => a.m2 === wanted)) throw new Invalid('lbina_areas')
       return {
@@ -110,6 +114,7 @@ function apply(section: Section, form: FormData, p: LbinaParams): LbinaParams {
         cash,
         monthly,
         lockStage: intOf(form, 'lockStage', 1, LBINA_STAGES),
+        tax: (LBINA_TAX as readonly string[]).includes(tax) ? (tax as LbinaTax) : p.tax,
         packs,
         phases: p.phases.map((ph) => ({
           ...ph,

@@ -216,7 +216,10 @@ describe('الإعداد من الإدارة', () => {
     expect(sql).toContain('alter table lbina_settings enable row level security;')
     expect(sql).not.toMatch(/\b(drop|delete|truncate|alter table (?!lbina_settings))/i)
     const json = /values \(true, true, '(.*)'::jsonb\);/s.exec(sql)?.[1].replace(/''/g, "'")
-    expect(JSON.parse(json ?? 'null')).toEqual(P)
+    // «tax» موش في ملفّو: جوابو (05/12/2026 العشية) «بالأداء TTC»، والإعداد المسجّل بلاه ياخذو
+    const { tax, ...fromFile } = P
+    expect(tax).toBe('ttc')
+    expect(JSON.parse(json ?? 'null')).toEqual(fromFile)
   })
 
   it('الإدارة: الصفحة في القائمة وفي باب الكاتالوج', () => {
