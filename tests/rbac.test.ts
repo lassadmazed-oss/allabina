@@ -335,6 +335,11 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       addPartnerBranchAction: 'requireSupplier(locale)',
       removePartnerBranchAction: 'requireSupplier(locale)',
       requestPackAction: 'requireSupplier(locale)',
+      // «صفحتي للعموم» (05/12/2026): الحفظ، النشر، قطعة في سطر، والفعل اللي يقعد في الشاشة
+      savePartnerPageAction: 'requireSupplier(locale)',
+      publishPartnerPageAction: 'requireSupplier(locale)',
+      quickArticleAction: 'requireSupplier(locale)',
+      stayPartnerPageAction: 'requireSupplier(locale)',
       resubmitCompanyAction: 'requireSupplier(locale)',
       markLeadsSeenAction: 'requireSupplier(locale)',
       // «باش ما نضيّعو حدّ» (19/11/2026): مستوى جديد، ومتابعة الشركاء

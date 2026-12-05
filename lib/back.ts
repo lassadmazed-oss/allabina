@@ -68,6 +68,8 @@ const PARENTS: [pattern: string, parent: string][] = [
   ['/fournisseur/inscription', ''],
   // تأكيد إيميل الشريك (24/11/2026): الرابط من الإيميل يرجّع لـ«تثبّت من إيميلك»، وهذي للتسجيل
   ['/fournisseur/confirmer', '/fournisseur/inscription/verifier'],
+  // الفاتورة الأولية لطلب الباك (05/12/2026) تتحلّ من «صفحتي للعموم»، موش من «اشتراكي»
+  ['/fournisseur/abonnement/proforma', '/fournisseur/vitrine'],
   ['/projet/*', ''],
 ]
 

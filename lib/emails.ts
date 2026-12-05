@@ -8,6 +8,7 @@ import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
 import { getPackSettings, getPacks, getRunningPack } from '@/lib/partner-queries'
 import { daysBetween, isTrade, packFits, periodPrice, renewalOf, type Period } from '@/lib/partners'
+import type { PaymentPref } from '@/lib/partner-page'
 import { withholdingOf } from '@/lib/retenue'
 import { sb } from '@/lib/supabase'
 
@@ -279,7 +280,7 @@ export async function emailPartnerActivated(supplierId: string, actorId: string)
 }
 
 /** طلب باكاً (أو تجديداً) من فضائه: وصلٌ له، وتنبيهٌ للفريق — مرّة في اليوم لكلّ باك */
-export async function emailPackRequested(supplierId: string, packCode: string, period: Period = 'month'): Promise<void> {
+export async function emailPackRequested(supplierId: string, packCode: string, period: Period = 'month', payment: PaymentPref | null = null): Promise<void> {
   const [c, packs, settings] = await Promise.all([getPartnerContact(supplierId), getPacks(false), getPackSettings()])
   if (!c) return
   const pack = packs.find((x) => x.code === packCode)
@@ -292,10 +293,10 @@ export async function emailPackRequested(supplierId: string, packCode: string, p
     toName: c.company,
     supplierId,
     locale: c.locale,
-    data: { ...identity(c, c.locale), pack: packLabel(pack, c.locale), period, ...(yearly !== undefined ? { annualPrice: yearly } : { monthlyPrice: pack?.monthly_price }) },
+    data: { ...identity(c, c.locale), pack: packLabel(pack, c.locale), period, ...(payment ? { payment } : {}), ...(yearly !== undefined ? { annualPrice: yearly } : { monthlyPrice: pack?.monthly_price }) },
     dedupeKey: `pack.requested:${key}`,
   })
-  await notifyTeam('team.pack_request', c, { pack: packLabel(pack, 'ar'), period }, `team.pack_request:${key}`)
+  await notifyTeam('team.pack_request', c, { pack: packLabel(pack, 'ar'), period, ...(payment ? { payment } : {}) }, `team.pack_request:${key}`)
 }
 
 /** اشتُرك له وخرجت فاتورته: الملخّص الكامل — الباك، المدّة، الفاتورة، والمبالغ الثلاثة */

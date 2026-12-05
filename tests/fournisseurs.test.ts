@@ -116,6 +116,7 @@ describe('المزوّد يختار صنفه وقت التسجيل («يختار
     expect(read('components/CompanyLinkForm.tsx')).toContain('<select id="cl-category" name="category" required')
     expect(read('lib/actions/company-link.ts')).toContain("category: field('category', 30),")
     expect(read('lib/actions/auth.ts')).toContain("category: field('category', 30),")
-    expect(read('app/[locale]/fournisseur/(portal)/vitrine/page.tsx')).toContain('<select id="v-category" name="category" required')
+    // «صفحتي للعموم» (05/12/2026): الصنف ولّى بطاقات يختار منها بنقرة — نفس الخانة `category`
+    expect(read('app/[locale]/fournisseur/(portal)/vitrine/page.tsx')).toContain('<input type="radio" name="category" value={x} defaultChecked={trade === x}')
   })
 })

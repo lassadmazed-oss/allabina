@@ -48,6 +48,8 @@ export type EmailData = {
   /** اختياره في الطلب: بالشهر ولّا بالعام، وثمن العام دون أداء إذا اختار العام */
   period?: 'month' | 'year'
   annualPrice?: number
+  /** «صفحتي للعموم» (05/12/2026): كيفاش يحبّ يخلّص — تحويل، شيك، ولّا عند استلام الفاتورة */
+  payment?: 'transfer' | 'cheque' | 'invoice'
   startsOn?: string
   endsOn?: string
   months?: number
@@ -100,6 +102,10 @@ const AR: Words = {
   choice: 'الاختيار',
   byMonth: 'بالشهر',
   byYear: 'بالعام',
+  payment: 'طريقة الخلاص المفضّلة',
+  pay_transfer: 'تحويل بنكي',
+  pay_cheque: 'شيك',
+  pay_invoice: 'عند استلام الفاتورة',
   period: 'المدّة',
   from: 'من',
   to: 'إلى',
@@ -193,6 +199,10 @@ const FR: Words = {
   choice: 'Formule',
   byMonth: 'Au mois',
   byYear: 'À l’année',
+  payment: 'Mode de paiement souhaité',
+  pay_transfer: 'Virement bancaire',
+  pay_cheque: 'Chèque',
+  pay_invoice: 'À réception de la facture',
   period: 'Période',
   from: 'du',
   to: 'au',
@@ -305,6 +315,7 @@ function docOf(kind: EmailKind, locale: EmailLocale, d: EmailData, site: string)
           ...identity,
           ...pair(w.pack, d.pack),
           ...pair(w.choice, d.period ? (d.period === 'year' ? w.byYear : w.byMonth) : null),
+          ...pair(w.payment, d.payment ? w[`pay_${d.payment}`] : null),
           ...(d.monthlyPrice !== undefined ? ([[w.monthly, money(d.monthlyPrice, locale)]] as [string, string][]) : []),
           ...(d.annualPrice !== undefined ? ([[w.yearly, money(d.annualPrice, locale)]] as [string, string][]) : []),
         ],
@@ -372,7 +383,7 @@ function docOf(kind: EmailKind, locale: EmailLocale, d: EmailData, site: string)
       return {
         subject: `${w.teamRequestSubject}: ${d.company}${d.pack ? ` — «${d.pack}»` : ''}`,
         intro: [w.teamRequestIntro],
-        recap: [...identity, ...contact, ...pair(w.pack, d.pack), ...pair(w.choice, d.period ? (d.period === 'year' ? w.byYear : w.byMonth) : null)],
+        recap: [...identity, ...contact, ...pair(w.pack, d.pack), ...pair(w.choice, d.period ? (d.period === 'year' ? w.byYear : w.byMonth) : null), ...pair(w.payment, d.payment ? w[`pay_${d.payment}`] : null)],
         next: [w.teamRequestNext],
         // الطلب يتقبل من شاشة «طلبات الباكات» (21/11/2026)
         links: [[w.linkRequests, `${base}/admin/abonnements`]],

@@ -7,7 +7,8 @@ import { getLastEmails } from '@/lib/emails'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { todayIso } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getBranchCounts, getLaunchOffer, getPackFollowup, getPackSettings, getPacks, getRunningSubscriptions, type FollowupRow } from '@/lib/partner-queries'
+import { getBranchCounts, getLaunchOffer, getPackFollowup, getPackSettings, getPacks, getRequestedPayments, getRunningSubscriptions, type FollowupRow } from '@/lib/partner-queries'
+import { isPaymentPref } from '@/lib/partner-page'
 import { FOLLOWUP_KINDS, annualPriceFor, daysBetween, extraBranches, isPeriod, isTrade, launchOpen, packFits, periodMonths, phoneLabel, tradeHasBranches } from '@/lib/partners'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -35,7 +36,7 @@ export default async function PackRequestsPage({ params, searchParams }: { param
   const s = t.subs
 
   const [packs, settings, offer] = await Promise.all([getPacks(false), getPackSettings(), getLaunchOffer()])
-  const [followup, lastEmails, running] = await Promise.all([getPackFollowup(settings.renewal_notice_days), getLastEmails(), getRunningSubscriptions()])
+  const [followup, lastEmails, running, payments] = await Promise.all([getPackFollowup(settings.renewal_notice_days), getLastEmails(), getRunningSubscriptions(), getRequestedPayments()])
   const today = todayIso()
   const packName = (code: string | null) => (code ? nameOf(locale, packs.find((x) => x.code === code)) || code : '')
   const emKinds = p.emKinds as Record<string, string>
@@ -156,6 +157,7 @@ export default async function PackRequestsPage({ params, searchParams }: { param
                 }))
                 const period = isPeriod(r.requested_period) ? r.requested_period : null
                 const pending = r.status === 'pending'
+                const payment = payments.get(r.id)
                 return (
                   <li key={r.id} id={`demande-${r.id}`} className="@container scroll-mt-4 rounded-xl border border-gold/60 bg-surface p-4">
                     <div className="grid gap-4 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] @3xl:items-start">
@@ -165,6 +167,12 @@ export default async function PackRequestsPage({ params, searchParams }: { param
                           {s.asked}: «{packName(r.requested_pack)}»{period ? ` · ${period === 'year' ? s.byYear : s.byMonth}` : ''}
                         </p>
                         <p className="mt-0.5 text-xs text-ink-soft">{since(r.pack_requested_at)}</p>
+                        {/* «صفحتي للعموم» (05/12/2026): كيفاش يحبّ يخلّص — الفريق يحضّر قبل ما يتّصل */}
+                        {isPaymentPref(payment) && (
+                          <p id={`paiement-${r.id}`} className="mt-1 text-xs font-semibold text-ink">
+                            {s.payment}: {t.safhati.packs.pay[payment]}
+                          </p>
+                        )}
                         {pending && (
                           <p className="mt-2">
                             <Pill tone="blue">{s.pendingAccount}</Pill>

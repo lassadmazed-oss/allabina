@@ -270,7 +270,7 @@ async function subscribe(supplierId: string, pack: string, start: string, months
                 : 'generic',
     }
   }
-  await sb().from('suppliers').update({ requested_pack: null, pack_requested_at: null, requested_period: null }).eq('id', supplierId)
+  await sb().from('suppliers').update({ requested_pack: null, pack_requested_at: null, requested_period: null, requested_payment: null }).eq('id', supplierId)
   return { invoice: String(data) }
 }
 
@@ -367,7 +367,7 @@ export async function dismissPackRequestAction(form: FormData): Promise<void> {
 
   const { data: supplier } = await sb().from('suppliers').select('id, requested_pack').eq('id', supplierId).maybeSingle()
   if (!supplier?.requested_pack) redirect(withFlash(board, 'err', 'not_found'))
-  const { error } = await sb().from('suppliers').update({ requested_pack: null, pack_requested_at: null, requested_period: null }).eq('id', supplierId)
+  const { error } = await sb().from('suppliers').update({ requested_pack: null, pack_requested_at: null, requested_period: null, requested_payment: null }).eq('id', supplierId)
   if (error) redirect(withFlash(board, 'err', 'generic'))
 
   const note = `${getDict(locale).subs.dismissedNote}: ${reason}`.slice(0, 500)
@@ -566,7 +566,10 @@ export async function savePartnerProfileAction(form: FormData): Promise<void> {
   const { data: current } = await sb().from('suppliers').select('trade, status').eq('id', session.supplierId).maybeSingle()
   if (!current) redirect(withFlash(page, 'err', 'not_found'))
   // التسجيل بلا مهنة (24/11/2026): الشريك يختار نوعه (مزوّد، معماري، بنك…)، والمزوّد صنفه
-  const trade = tradeLocked(current.status as string) ? (current.trade as string) : tradeForKind(str(form, 'trade'), str(form, 'category'), current.trade as string)
+  // «صفحتي للعموم» (05/12/2026): النوع والصنف، السطر والكلمات ولّاو في شاشة التعمير (savePartnerPageAction).
+  // استمارة بلا خانة منهم ما تمسّهاش: معماري ما يولّيش «مزوّد»، والسطر ما يتفسّخش بحفظة «تفاصيل أخرى».
+  const asked = tradeLocked(current.status as string) ? (current.trade as string) : tradeForKind(str(form, 'trade'), str(form, 'category'), current.trade as string)
+  const trade = form.has('trade') ? asked : (current.trade as string)
   const website = str(form, 'website')
   if (!isTrade(trade)) redirect(withFlash(page, 'err', 'trade_required'))
   if (website && !/^https?:\/\/\S{3,200}$/.test(website)) redirect(withFlash(page, 'err', 'website_invalid'))
@@ -602,8 +605,8 @@ export async function savePartnerProfileAction(form: FormData): Promise<void> {
   const pin = form.has('lat') || form.has('lng') ? parsePin(form.get('lat'), form.get('lng')) : undefined
   if (pin === 'invalid') redirect(withFlash(page, 'err', 'pin_invalid'))
   const card = {
-    tagline: cleanLine(form.get('tagline'), TAGLINE_MAX),
-    tags: cleanTags(form.get('tags')),
+    ...(form.has('tagline') ? { tagline: cleanLine(form.get('tagline'), TAGLINE_MAX) } : {}),
+    ...(form.has('tags') ? { tags: cleanTags(form.get('tags')) } : {}),
     opening_hours: cleanLine(form.get('opening_hours'), HOURS_MAX),
     maps_url: maps,
     ...(pin === undefined ? {} : { lat: pin?.lat ?? null, lng: pin?.lng ?? null }),
@@ -684,16 +687,18 @@ export async function uploadPartnerPhotoAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await requireSupplier(locale)
   const page = `/${locale}/fournisseur/vitrine`
+  // «صفحتي للعموم» (05/12/2026): يرجع لبطاقة التصاور، موش لراس الصفحة — الرسالة قبل العلامة #
+  const at = (url: string) => `${url}#photos`
 
   const [pack, { count }, settings] = await Promise.all([
     getRunningPack(session.supplierId),
     sb().from('partner_media').select('id', { count: 'exact', head: true }).eq('supplier_id', session.supplierId).is('article_id', null).eq('is_logo', false),
     getPackSettings(),
   ])
-  if ((count ?? 0) >= photoAllowance(pack, settings.free_photos)) redirect(withFlash(page, 'err', 'photo_limit'))
+  if ((count ?? 0) >= photoAllowance(pack, settings.free_photos)) redirect(at(withFlash(page, 'err', 'photo_limit')))
 
   const stored = await storeUpload('partner', fileOf(form, 'photo'))
-  if (!stored.ok) redirect(withFlash(page, 'err', stored.error))
+  if (!stored.ok) redirect(at(withFlash(page, 'err', stored.error)))
 
   const { error } = await sb().from('partner_media').insert({
     supplier_id: session.supplierId,
@@ -705,27 +710,29 @@ export async function uploadPartnerPhotoAction(form: FormData): Promise<void> {
   })
   if (error) {
     await removeStored('partner', stored.file.path)
-    redirect(withFlash(page, 'err', 'generic'))
+    redirect(at(withFlash(page, 'err', 'generic')))
   }
   revalidatePublic(page)
-  redirect(withFlash(page, 'ok', 'photo_added'))
+  redirect(at(withFlash(page, 'ok', 'photo_added')))
 }
 
 export async function removePartnerPhotoAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await requireSupplier(locale)
   const page = `/${locale}/fournisseur/vitrine`
+  // «صفحتي للعموم» (05/12/2026): يرجع لبطاقة التصاور، موش لراس الصفحة — الرسالة قبل العلامة #
+  const at = (url: string) => `${url}#photos`
   const id = str(form, 'media_id')
-  if (!isUuid(id)) redirect(withFlash(page, 'err', 'not_found'))
+  if (!isUuid(id)) redirect(at(withFlash(page, 'err', 'not_found')))
 
   // صورته هو: المعرّف يُقرن بشركة الجلسة في نفس الطلب
   const { data: media } = await sb().from('partner_media').select('id, storage_path').eq('id', id).eq('supplier_id', session.supplierId).maybeSingle()
-  if (!media) redirect(withFlash(page, 'err', 'not_found'))
+  if (!media) redirect(at(withFlash(page, 'err', 'not_found')))
   const { error } = await sb().from('partner_media').delete().eq('id', id).eq('supplier_id', session.supplierId)
-  if (error) redirect(withFlash(page, 'err', 'generic'))
+  if (error) redirect(at(withFlash(page, 'err', 'generic')))
   await removeStored('partner', media.storage_path)
   revalidatePublic(page)
-  redirect(withFlash(page, 'ok', 'deleted'))
+  redirect(at(withFlash(page, 'ok', 'deleted')))
 }
 
 /** شعار الشريك: صورة واحدة، خارج معرض أعماله وخارج عدد صور باكه. الجديد يعوّض القديم. */
@@ -837,7 +844,7 @@ export async function requestPackAction(form: FormData): Promise<void> {
   const asked = str(form, 'period')
   const period = isPeriod(asked) && offered.includes(asked) ? asked : offered[0]
   if (!period) redirect(withFlash(page, 'err', 'pack_required'))
-  const { error } = await sb().from('suppliers').update({ requested_pack: pack, requested_period: period, pack_requested_at: new Date().toISOString() }).eq('id', session.supplierId)
+  const { error } = await sb().from('suppliers').update({ requested_pack: pack, requested_period: period, requested_payment: null, pack_requested_at: new Date().toISOString() }).eq('id', session.supplierId)
   if (error) redirect(withFlash(page, 'err', 'generic'))
 
   await audit(session, 'pack.request', 'supplier', session.supplierId, { after: { pack, period } })

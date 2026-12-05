@@ -504,6 +504,17 @@ function buildFollowup([{ data: supplierData }, { data: subData }, { data: noteD
   return rows
 }
 
+/**
+ * «صفحتي للعموم» (05/12/2026): طريقة الخلاص المفضّلة مع طلب الباك — تحويل، شيك، ولّا عند استلام الفاتورة.
+ * قراءة وحدها، خارج `readFollowup`: عدّاد المتابعة في قائمة الإدارة ما يتعلّقش بخانة جديدة.
+ */
+export async function getRequestedPayments(supplierId?: string): Promise<Map<string, string>> {
+  let query = sb().from('suppliers').select('id, requested_payment').not('requested_payment', 'is', null)
+  if (supplierId) query = query.eq('id', supplierId)
+  const { data } = await query.limit(1000)
+  return new Map(((data ?? []) as { id: string; requested_payment: string }[]).map((r) => [r.id, r.requested_payment]))
+}
+
 export type RunningSubscription = { id: string; supplier_id: string; company_name: string; ref: string; pack_code: string; starts_on: string; ends_on: string; months: number; invoice: { id: string; ref: string; status: string; amount_ttc: number } | null }
 
 /** الاشتراكات الجارية اليوم: شكون عندو أنا باك، وحتى لوقتاش، وفاتورتو تخلّصت ولّا لا */
