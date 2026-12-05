@@ -33,11 +33,15 @@ describe('الحساب: أرقام ملفّو', () => {
     expect(r.ht.total).toBeCloseTo(r.ht.p1 + r.ht.p2 + r.ht.p3, 3)
   })
 
-  it('الآجور أغلى من البلوك بـ28 دينار للمتر، والجهة تضرب في معاملها', () => {
+  it('الآجور بنفس كلفة البلوك (كلامو 05/12/2026: «البلوك والآجر نفس الكلفة، نحّي الـ 28»)، والجهة تضرب في معاملها', () => {
     const blocs = computeHasiba(house(), P, VAT)
     const briques = computeHasiba(house({ walls: 'briques' }), P, VAT)
-    expect(briques.ttc.p1 - blocs.ttc.p1).toBe(28 * 120)
-    expect(briques.ttc.p2).toBe(blocs.ttc.p2)
+    expect(P.go.briques).toBe(0)
+    expect(briques.ttc).toEqual(blocs.ttc)
+    // الزيادة تبقى خانة في الإدارة: كي تتكتب، تتزاد على الهيكل برك
+    const surcharged = computeHasiba(house({ walls: 'briques' }), { ...P, go: { ...P.go, briques: 28 } }, VAT)
+    expect(surcharged.ttc.p1 - blocs.ttc.p1).toBe(28 * 120)
+    expect(surcharged.ttc.p2).toBe(blocs.ttc.p2)
     const tunis = computeHasiba(house({ wilaya: '11' }), P, VAT)
     expect(regionOf(P, '11').code).toBe('tunis')
     expect(tunis.ttc.p1).toBeCloseTo(82_440 * 1.06, 3)
@@ -95,7 +99,8 @@ describe('الاختيارات في العنوان', () => {
     expect(snap.choices.walls).toBe('briques')
     expect(snap).not.toHaveProperty(['choices', 'area'])
     expect(snap.wilaya).toBe('61')
-    expect(snap.ttc.total).toBe(213_360 + 3_360)
+    // الآجور بنفس كلفة البلوك (05/12/2026): نفس مجموع الدار بالبلوك
+    expect(snap.ttc.total).toBe(213_360)
   })
 })
 
@@ -180,6 +185,13 @@ describe('الإدارة: الرقم يتبدّل من غادي، والدوسي
     expect(page).toContain('choices={board ? { total: board.totals.choices, tax: board.tax_mode } : null}')
     const block = read('components/HasibaRequestBlock.tsx')
     expect(block).not.toMatch(/'use server'|action=/)
+  })
+
+  it('الترحيل: زيادة الآجور ترجع صفر في القاعدة، وما يمسّ حتّى رقم آخر', () => {
+    const sql = read('supabase/migrations/20270321090000_hasiba_briques.sql')
+    expect(sql).toContain("set params = jsonb_set(params, '{go,briques}', '0'::jsonb)")
+    expect(sql.match(/jsonb_set/g)).toHaveLength(1)
+    expect(sql).not.toMatch(/delete from|drop|truncate/i)
   })
 
   it('الترحيل: جداول بـRLS، الدليل بخاناتو وحدو، وما يمحي حتّى سطر', () => {
