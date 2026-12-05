@@ -8,7 +8,8 @@ import type { MetadataRoute } from 'next'
  * أندرويد، أو Capacitor) اسمه وألوانه وأيقوناته. الأيقونات تُولَّد كلّها من مصدر واحد:
  * `npm run icons -- <الشعار>` (scripts/make-app-icons.mjs).
  */
-export const APP_COLORS = { theme: '#12313c', background: '#ffffff' } as const
+// الهويّة الصفراء (05/12/2026): لون التطبيق هو الفحمي متاع الرأس (#1b1f22)؛ الأيقونات تقعد على الأبيض
+export const APP_COLORS = { theme: '#1b1f22', background: '#ffffff' } as const
 
 export default function manifest(): MetadataRoute.Manifest {
   return {

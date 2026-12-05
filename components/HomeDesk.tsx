@@ -6,6 +6,7 @@ import type { Banner } from '@/lib/partner-queries'
 import { partnerSlug } from '@/lib/partners'
 import { fileImage } from '@/lib/file-image'
 import { inLocale } from '@/lib/french-text'
+import { btnGold } from '@/components/ui'
 
 /**
  * أقسام الصفحة الأولى على الحاسوب (24/11/2026) — «شفت الانترفاس نتاع البلاتفورم اللي على الاورديناتور،
@@ -28,28 +29,54 @@ function Arrow() {
   )
 }
 
-/** ── المراحل الثلاث تحت الواجهة: الأشغال الكبرى، الثانوية، والتشطيبات ── */
+/**
+ * ── «نحسبوها قبل ما نبنيوها.» (الهويّة الصفراء، 05/12/2026) ──
+ * البوست اللي بعثو صاحب المشروع، على الهاتف وعلى الحاسوب: العنوان على الفحمي و«نبنيوها» بالأصفر، ثلاث بطاقات
+ * بصورهم (الهيكل، التجهيز، التشطيب — الصور مقصوصة من البوست نفسو، public/accueil/calc-*) وخطّ أصفر تحت كلّ اسم، والزرّ
+ * الأصفر «قدّر كلفة مشروعك» للتقدير مباشرة. هي نفسها المراحل الثلاث اللي كانت هنا، بنفس كلامها (العنوان، التفصيل،
+ * والشرح من اللوحة فما فوق) ونفس روابطها.
+ */
+// في public/accueil: تتحفظ نهار في المتصفّح كيما بقيّة تصاور الصفحة الأولى (السرعة 16، next.config.mjs)
+const PHASE_PHOTOS = ['/accueil/calc-haykal.webp', '/accueil/calc-tajhiz.webp', '/accueil/calc-tashtib.webp']
+
 export function HomePhases({ locale, t }: { locale: Locale; t: Dict }) {
   const a = t.accueil
   // الكبرى والثانوية: صفحة الطريقتين (فيها الأرقام). التشطيبات: الكاتالوج
   const hrefs = [`/${locale}/methodes`, `/${locale}/methodes`, `/${locale}/choix`]
   return (
-    <section id="home-phases" aria-label={a.phasesLabel} className="home-phases hidden lg:block">
-      <div className="mx-auto grid max-w-6xl grid-cols-3 px-4">
-        {a.phases.map((p, i) => (
-          <div key={p.title} className="home-phase">
-            <div className="min-w-0">
-              <h2 className="home-phase-title">{p.title}</h2>
-              <p className="home-phase-sub">{p.sub}</p>
-              <p className="home-phase-body">{p.body}</p>
-            </div>
-            <Link href={hrefs[i]} aria-label={`${a.phaseMore} — ${p.title}`} className="home-plus">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="size-6">
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-            </Link>
-          </div>
-        ))}
+    <section id="home-phases" aria-labelledby="calc-title" className="calc-band">
+      <div className="calc-panel">
+        <div className="calc-head">
+          <h2 id="calc-title" className="calc-title">
+            {a.calcTitle} <span className="calc-hl">{a.calcTitleHl}</span>.
+          </h2>
+          <p className="calc-lede">{a.startHint}</p>
+        </div>
+      </div>
+      {/* البطاقات تطلع فوق طرف اللوحة الفحمية، والزرّ تحتها على الفاتح — كيما البوست وملفّ صاحب المشروع */}
+      <div className="calc-over">
+        <ul className="calc-cards" aria-label={a.phasesLabel}>
+          {a.phases.map((p, i) => (
+            <li key={p.title}>
+              <Link href={hrefs[i]} className="calc-card">
+                {/* eslint-disable-next-line @next/next/no-img-element -- صورة ثابتة صغيرة في public/accueil */}
+                <img src={PHASE_PHOTOS[i]} alt="" width={308} height={308} loading="lazy" decoding="async" className="calc-photo" />
+                <span className="calc-card-body">
+                  <span className="calc-label">{p.short}</span>
+                  <span className="calc-rule" aria-hidden="true" />
+                  <span className="calc-name">{p.title}</span>
+                  <span className="calc-sub">{p.sub}</span>
+                  <span className="calc-text">{p.body}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className="calc-cta-row">
+          <Link id="calc-cta" href={`/${locale}/simulateur?kind=construction`} className={`${btnGold} calc-cta`}>
+            {a.calcCta}
+          </Link>
+        </div>
       </div>
     </section>
   )

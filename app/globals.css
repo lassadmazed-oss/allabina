@@ -10,22 +10,26 @@
      الباهت، حبرٍ أعمق، خطوطٍ رفيعة دافئة، وذهبيٍّ نحاسي يُقرأ على الأبيض (تباين 5 على 1). */
   /* التصوّر الثاني (01/12/2026، نموذج AL_LABINA_Prototype_V2 اللي بعثو صاحب المشروع: «نطبّق الشكل على الموقع كلّو»):
      حبر أزرق مخضرّ عميق، ذهبي عنبري للفعل الأوّل، ورق دافئ وأبيض كريمي، خطوط رمادية خضراء رقيقة، وزوايا أنعم. */
-  --color-ink: #12313c;
-  --color-ink-soft: #254c56;
-  --color-muted: #52636a;
-  --color-faint: #8a979a;
-  --color-ground: #fffdf8;
-  --color-canvas: #f7f5ef;
-  --color-surface: #fffdf8;
-  --color-surface-2: #f2ede2;
-  --color-line: #dcded5;
-  --color-line-strong: #b9c4bb;
-  --color-brand: #12313c;
-  --color-brand-deep: #0b2530;
-  --color-brand-soft: #e3eeed;
-  --color-gold: #8a5928;
-  --color-gold-light: #e4af66;
-  --color-gold-soft: #f2e8d8;
+  /* الهويّة الصفراء (05/12/2026، لوحة الهويّة اللي بعثها صاحب المشروع): ثلاثة ألوان — الأصفر #f6c225، الفحمي #1b1f22،
+     والأبيض المكسور #efeee7 (مقيسة على اللوحة). الفحمي للكتابة والأفعال والرأس، الأصفر للفعل الأوّل وللخطوط والعلامات
+     على الفحمي. الأصفر ما يكونش كتابة على خلفية فاتحة (تباين 1.6 على 1): `gold` (الكتابة المميّزة) مغرة غامقة تتقرا
+     (6 على 1)، و`gold-light` هو الأصفر نفسو (خلفيات، خطوط، وكتابة على الفحمي: 10 على 1). */
+  --color-ink: #1b1f22;
+  --color-ink-soft: #3b4045;
+  --color-muted: #5a5f66;
+  --color-faint: #8e9197;
+  --color-ground: #f8f7f3;
+  --color-canvas: #efeee7;
+  --color-surface: #fffefb;
+  --color-surface-2: #f1f0ea;
+  --color-line: #e0ded6;
+  --color-line-strong: #c4c2b8;
+  --color-brand: #1b1f22;
+  --color-brand-deep: #121518;
+  --color-brand-soft: #ecebe4;
+  --color-gold: #7a5a00;
+  --color-gold-light: #f6c225;
+  --color-gold-soft: #fdf3cf;
   --color-ok: #365742;
   --color-ok-soft: #e6ede4;
   --color-warn: #71451e;
@@ -46,13 +50,13 @@
   --radius-4xl: 28px;
 
   /* الظلال: واسعة وخفيفة بلون الحبر الأخضر */
-  --shadow-2xs: 0 1px 0 rgb(25 57 58 / 0.03);
-  --shadow-xs: 0 1px 2px rgb(25 57 58 / 0.04);
-  --shadow-sm: 0 1px 2px rgb(25 57 58 / 0.04), 0 4px 14px -6px rgb(25 57 58 / 0.08);
-  --shadow-md: 0 12px 40px rgb(25 57 58 / 0.07);
-  --shadow-lg: 0 18px 46px -18px rgb(25 57 58 / 0.22);
-  --shadow-xl: 0 30px 60px -30px rgb(9 36 45 / 0.38);
-  --shadow-2xl: 0 40px 80px -36px rgb(9 36 45 / 0.45);
+  --shadow-2xs: 0 1px 0 rgb(27 31 34 / 0.03);
+  --shadow-xs: 0 1px 2px rgb(27 31 34 / 0.05);
+  --shadow-sm: 0 1px 2px rgb(27 31 34 / 0.05), 0 4px 14px -6px rgb(27 31 34 / 0.09);
+  --shadow-md: 0 12px 40px rgb(27 31 34 / 0.08);
+  --shadow-lg: 0 18px 46px -18px rgb(27 31 34 / 0.24);
+  --shadow-xl: 0 30px 60px -30px rgb(18 21 24 / 0.4);
+  --shadow-2xl: 0 40px 80px -36px rgb(18 21 24 / 0.48);
 }
 
 html {
@@ -2154,4 +2158,875 @@ ol.steps > li > .num {
     align-self: end;
     justify-self: end;
   }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════════════════════
+   الهويّة الصفراء (05/12/2026) — لوحة الهويّة والبوست «نحسبوها قبل ما نبنيوها.» اللي بعثهم صاحب المشروع: «نشوف
+   كيفاش نجموا نستعملوا الجو هذايا في الديزاين نتاع السيت ويب»، ثمّ «ابدا نسخة التجربة توّا». الألوان الثلاثة في
+   `@theme` فوق؛ وهنا اللي ما يكفيهوش لون: الرأس فحمي بالشعار الأصفر، الواجهة الأولى بظلّ فحمي، قسم «نحسبوها قبل ما
+   نبنيوها.» (components/HomeDesk.tsx، HomePhases)، الخطّ الأصفر فوق العناوين، والألوان المكتوبة باليد في الأقسام
+   اللي قبل (العنبري والأزرق المخضرّ). آخر الملفّ: يغلب اللي قبلو.
+   القاعدة: الأصفر خلفية، خطّ ولا علامة — ولا كتابة إلّا على الفحمي.
+   ══════════════════════════════════════════════════════════════════════════════════════════════ */
+::selection {
+  background: rgb(246 194 37 / 0.45);
+  color: var(--color-ink);
+}
+/* الحلقة عند التنقّل بالكلافيي: فحمية على الفاتح، وصفراء على الفحمي */
+:focus-visible,
+:is(a, button, summary):focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 3px;
+}
+:is(input, select, textarea):focus-visible {
+  border-color: var(--color-ink);
+  box-shadow: 0 0 0 3px rgb(246 194 37 / 0.5);
+}
+:is(:not(.space-shell) > header.app-bar, .site-footer, .space-shell > aside, section.home-hero, .calc-panel, .dash-today, .sim-dark) :is(a, button, summary):focus-visible {
+  outline-color: var(--color-gold-light);
+}
+
+/* ── الرأس العمومي: فحمي، الرمز أصفر، الاسم أبيض وتحتو AL LABINA ── */
+:not(.space-shell) > header.app-bar {
+  border-bottom-color: rgb(255 255 255 / 0.08);
+  background: rgb(27 31 34 / 0.97);
+  box-shadow: none;
+  color: #fff;
+}
+:not(.space-shell) > header.app-bar :is(.text-brand, .text-brand:hover) {
+  color: #fff;
+}
+:not(.space-shell) > header.app-bar .text-muted {
+  color: rgb(255 255 255 / 0.72);
+}
+:not(.space-shell) > header.app-bar .text-muted:hover {
+  color: #fff;
+}
+:not(.space-shell) > header.app-bar [class*='hover:bg-surface-2']:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+/* القائمة الصغيرة «اكتشف» تبقى ورقة فاتحة بكتابة فحمية */
+:not(.space-shell) > header.app-bar details ul {
+  color: var(--color-ink);
+}
+.brand-word {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.brand-word .display {
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+.brand-latin {
+  display: block;
+  margin-top: 0.1rem;
+  font-family: var(--font-inter), Inter, system-ui, sans-serif;
+  font-size: 0.6rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.16em;
+  color: rgb(255 255 255 / 0.88);
+}
+@media (min-width: 1024px) {
+  .brand-latin {
+    font-size: 0.68rem;
+  }
+  :not(.space-shell) > header.app-bar nav > a:not([class*='bg-']),
+  :not(.space-shell) > header.app-bar nav summary {
+    color: rgb(255 255 255 / 0.82);
+  }
+  :not(.space-shell) > header.app-bar nav > a:not([class*='bg-']):hover,
+  :not(.space-shell) > header.app-bar nav summary:hover,
+  :not(.space-shell) > header.app-bar nav > a[aria-current='page']:not([class*='bg-']) {
+    color: #fff;
+  }
+  :not(.space-shell) > header.app-bar nav > a:not([class*='bg-'])::after {
+    background: var(--color-gold-light);
+  }
+}
+/* «ابدأ مشروعك» والسلّة: حبّة صفراء بكتابة فحمية */
+:not(.space-shell) > header.app-bar a[class*='bg-gold-soft'] {
+  border-color: var(--color-gold-light);
+  background: var(--color-gold-light);
+  color: var(--color-ink);
+}
+:not(.space-shell) > header.app-bar a[class*='bg-gold-soft']:hover {
+  border-color: #ffd24a;
+  background: #ffd24a;
+}
+/* الدخول وفضائي (أزرار فحمية على رأس فحمي): إطار أبيض */
+:not(.space-shell) > header.app-bar a[class*='bg-brand'] {
+  border: 1px solid rgb(255 255 255 / 0.55);
+  background: transparent;
+  color: #fff;
+}
+:not(.space-shell) > header.app-bar a[class*='bg-brand']:hover {
+  border-color: #fff;
+  background: #fff;
+  color: var(--color-ink);
+}
+/* الحاسوب، الصفحة الأولى: الرأس يقعد شفّاف فوق صورة الحضيرة */
+@media (min-width: 1024px) {
+  .home-over > header.app-bar {
+    border-bottom-color: rgb(255 255 255 / 0.14);
+    background: transparent;
+  }
+  .home-over > header.app-bar nav > a[href$='/commencer'] {
+    border-radius: 14px;
+    color: var(--color-ink);
+  }
+}
+/* الشريط السفلي على الهاتف: الباب المفتوح بخطّ أصفر من فوق */
+.app-tabbar a[aria-current='page'] {
+  position: relative;
+}
+.app-tabbar a[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 32%;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--color-gold-light);
+}
+
+/* ── الواجهة الأولى: نفس صورة الحضيرة ونفس الكلام، بظلّ فحمي بلاصة الأزرق المخضرّ، والسطر الصغير أصفر ── */
+@media (max-width: 1023px) {
+  section.home-hero:has(#hero-actions) > div > div:first-child {
+    background:
+      linear-gradient(0deg, rgb(18 21 24 / 0.96) 20%, rgb(18 21 24 / 0.8) 58%, rgb(18 21 24 / 0.25) 85%, rgb(18 21 24 / 0.05) 100%),
+      var(--color-brand-deep) url('/accueil/chantier-hero.webp') center 40% / cover no-repeat;
+  }
+  section.home-hero:has(#hero-actions) > div > div:first-child > p:first-child {
+    color: var(--color-gold-light);
+  }
+  section.home-hero:has(#hero-actions) p:has(+ h1)::before {
+    background: var(--color-gold-light);
+  }
+  #home-quick-row a > span:first-child {
+    border-color: transparent;
+    background: var(--color-brand);
+    color: var(--color-gold-light);
+  }
+}
+@media (max-width: 479px) {
+  section.home-hero:has(#hero-actions) > div > div:first-child {
+    background-image:
+      linear-gradient(0deg, rgb(18 21 24 / 0.96) 20%, rgb(18 21 24 / 0.8) 58%, rgb(18 21 24 / 0.25) 85%, rgb(18 21 24 / 0.05) 100%),
+      url('/accueil/chantier-hero-phone.webp');
+  }
+}
+section.home-hero:has(#hero-actions) :is(#hero-start, #hero-team-link) {
+  border-radius: 14px;
+}
+@media (min-width: 1024px) {
+  section.home-hero:has(#hero-actions)::before {
+    background-image:
+      linear-gradient(to right, rgb(18 21 24 / 0.92) 0%, rgb(18 21 24 / 0.72) 42%, rgb(18 21 24 / 0.2) 100%),
+      linear-gradient(to top, rgb(18 21 24 / 0.45), transparent 45%);
+  }
+  [dir='rtl'] section.home-hero:has(#hero-actions)::before {
+    background-image:
+      linear-gradient(to left, rgb(18 21 24 / 0.92) 0%, rgb(18 21 24 / 0.72) 42%, rgb(18 21 24 / 0.2) 100%),
+      linear-gradient(to top, rgb(18 21 24 / 0.45), transparent 45%);
+  }
+  section.home-hero:has(#hero-actions) p:has(+ h1) {
+    color: var(--color-gold-light);
+  }
+  section.home-hero:has(#hero-actions) p:has(+ h1)::before {
+    background: var(--color-gold-light);
+  }
+  /* المراحل ما عادش طالعة فوق طرف الصورة: الواجهة ترجع لقدّها */
+  section.home-hero:has(#hero-actions) > div {
+    padding-bottom: 6rem;
+  }
+  section.home-hero:has(#hero-actions) .home-who {
+    box-shadow: 0 12px 40px rgb(18 21 24 / 0.2);
+  }
+}
+
+/* ── «نحسبوها قبل ما نبنيوها.»: لوحة فحمية، العنوان كبير و«نبنيوها» بالأصفر، ثلاث بطاقات بصورهم، والزرّ الأصفر ── */
+.calc-band {
+  padding-block: 1.75rem 1.25rem;
+}
+.calc-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--color-brand);
+  /* تحت: بلاصة للبطاقات اللي تطلع فوق الطرف، وخطّ أصفر كيما الشريط في ملفّ صاحب المشروع */
+  padding: 1.9rem 1rem 5.25rem;
+  box-shadow: inset 0 -4px 0 var(--color-gold-light);
+  color: #fff;
+}
+/* شبكة مخطَّط خفيفة، كيما البلان اللي ورا البطاقات في البوست */
+.calc-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px);
+  background-size: 2.5rem 2.5rem;
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, #000 20%, transparent 80%);
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, #000 20%, transparent 80%);
+}
+.calc-head {
+  text-align: center;
+}
+.calc-title {
+  color: #fff;
+  font-size: 2.05rem;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.calc-hl {
+  color: var(--color-gold-light);
+}
+.calc-lede {
+  margin-top: 0.45rem;
+  color: rgb(255 255 255 / 0.72);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+/* البطاقات والزرّ: يطلعو فوق طرف اللوحة الفحمية، والزرّ يقعد على الفاتح */
+.calc-over {
+  position: relative;
+  z-index: 1;
+  margin-top: -4rem;
+  padding-inline: 0.75rem;
+}
+.calc-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+.calc-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid var(--color-line);
+  background: #fbfaf6;
+  color: var(--color-ink);
+  box-shadow: 0 16px 32px -18px rgb(18 21 24 / 0.55);
+  transition: transform 0.25s ease;
+}
+.calc-card:hover {
+  transform: translateY(-3px);
+}
+.calc-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.calc-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.55rem 0.4rem 0.7rem;
+  text-align: center;
+}
+.calc-label {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.45;
+}
+/* الخطّ تحت الاسم كيما البوست: رقيق فحمي، وأوّلو أصفر أثقل */
+.calc-rule {
+  position: relative;
+  display: block;
+  width: 80%;
+  height: 1.5px;
+  margin-top: 0.3rem;
+  background: var(--color-ink);
+}
+.calc-rule::before {
+  content: '';
+  position: absolute;
+  inset-block: -1.5px;
+  inset-inline-start: 0;
+  width: 42%;
+  border-radius: 2px;
+  background: var(--color-gold-light);
+}
+.calc-name,
+.calc-sub,
+.calc-text {
+  display: none;
+}
+.calc-cta-row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: 1.5rem;
+}
+.calc-cta-row::before,
+.calc-cta-row::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  background: rgb(27 31 34 / 0.28);
+}
+.calc-cta-row::before,
+.calc-cta-row::after {
+  min-width: 0.75rem;
+}
+a.calc-cta {
+  min-height: 3.4rem;
+  padding-inline: 1.5rem;
+  border-radius: 18px;
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+  box-shadow: 0 12px 30px -12px rgb(246 194 37 / 0.55);
+}
+/* بالفرنسية الكلمات أطول («Équipements»، «Estimez le coût…»): درجة أصغر على التليفون باش تقعد في البطاقة */
+@media (max-width: 639px) {
+  html[lang='fr'] .calc-label {
+    font-size: 0.86rem;
+    letter-spacing: -0.01em;
+  }
+  html[lang='fr'] .calc-card-body {
+    padding-inline: 0.2rem;
+  }
+  html[lang='fr'] a.calc-cta {
+    font-size: 1rem;
+  }
+}
+@media (min-width: 640px) {
+  .calc-band {
+    padding: 3rem 1rem 2rem;
+  }
+  .calc-panel {
+    max-width: 70rem;
+    margin-inline: auto;
+    border-radius: 24px;
+    padding: 2.6rem 2rem 7.5rem;
+  }
+  .calc-over {
+    max-width: 70rem;
+    margin: -6rem auto 0;
+    padding-inline: 2rem;
+  }
+  .calc-title {
+    font-size: 2.7rem;
+  }
+  .calc-lede {
+    font-size: 1rem;
+  }
+  .calc-cards {
+    gap: 1rem;
+  }
+  .calc-card-body {
+    padding: 0.9rem 0.9rem 1.1rem;
+  }
+  .calc-label {
+    font-size: 1.4rem;
+  }
+  .calc-name {
+    display: block;
+    margin-top: 0.8rem;
+    color: var(--color-gold);
+    font-size: 0.8rem;
+    font-weight: 800;
+  }
+  .calc-sub {
+    display: block;
+    margin-top: 0.1rem;
+    color: var(--color-muted);
+    font-size: 0.8rem;
+    line-height: 1.6;
+  }
+  .calc-cta-row {
+    margin-top: 2rem;
+  }
+}
+@media (min-width: 1024px) {
+  .calc-band {
+    padding-top: 4.5rem;
+  }
+  .calc-panel {
+    padding: 3.2rem 3rem 9.5rem;
+  }
+  .calc-over {
+    margin-top: -7.5rem;
+    padding-inline: 3rem;
+  }
+  .calc-title {
+    font-size: 3.4rem;
+    line-height: 1.2;
+  }
+  .calc-cards {
+    gap: 1.4rem;
+  }
+  .calc-photo {
+    aspect-ratio: 16 / 11;
+  }
+  .calc-label {
+    font-size: 1.6rem;
+  }
+  .calc-text {
+    display: block;
+    margin-top: 0.55rem;
+    color: var(--color-ink-soft);
+    font-size: 0.86rem;
+    line-height: 1.7;
+  }
+  a.calc-cta {
+    min-height: 3.75rem;
+    padding-inline: 2.75rem;
+    font-size: 1.2rem;
+  }
+}
+
+/* ── الإمضاء فوق العناوين: خطّ أصفر أثقل، كيما الخطّ تحت «الهيكل» في البوست ── */
+.section-title::before,
+body > div:not(.space-shell) > main h1.display:first-child:not(.section-title)::before,
+:is(#home-models, #methods, #stories, #home-quick) h2::before,
+main > section.bg-brand-deep h2::before,
+main > section:has(> ol.steps) > h2::before {
+  width: 2.25rem;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-gold-light);
+}
+.v2-site .v2-eyebrow::before {
+  background: var(--color-gold-light);
+}
+/* الخطوات: الرقم في مربّع أصفر بكتابة فحمية */
+ol.steps > li > .num {
+  display: inline-block;
+  width: fit-content;
+  border-radius: 6px;
+  background: var(--color-gold-light);
+  padding: 0 0.45rem;
+  color: var(--color-ink);
+}
+@media (min-width: 1024px) {
+  /* سطر صغير فوق عناوين أقسام الحاسوب: مغرة تتقرا، وخطّ أصفر قبلها */
+  .home-eyebrow {
+    color: var(--color-gold);
+  }
+  .home-eyebrow::before {
+    height: 3px;
+    border-radius: 2px;
+    background: var(--color-gold-light);
+  }
+  .home-cta {
+    border-radius: 14px;
+    color: var(--color-ink);
+  }
+  .home-cta:hover {
+    border-color: #ffd24a;
+    background: #ffd24a;
+    color: var(--color-ink);
+  }
+  .home-cta--ghost {
+    border-color: var(--color-line-strong);
+    background: transparent;
+  }
+  .home-cta--ghost:hover {
+    border-color: var(--color-ink);
+    background: var(--color-brand-soft);
+  }
+  .home-card-shade {
+    background: linear-gradient(to right, rgb(18 21 24 / 0.9), rgb(18 21 24 / 0.55) 55%, rgb(18 21 24 / 0.14));
+  }
+  [dir='rtl'] .home-card-shade {
+    background: linear-gradient(to left, rgb(18 21 24 / 0.9), rgb(18 21 24 / 0.55) 55%, rgb(18 21 24 / 0.14));
+  }
+  .home-door-icon {
+    background: var(--color-brand);
+    color: var(--color-gold-light);
+  }
+}
+
+/* ── الفضاءات: القائمة الجانبية فحمية بحافّة صفراء خفيفة، و«شنوّة لازم تعمل توّا» فحمية بعلامات صفراء ── */
+@media (min-width: 1024px) {
+  .space-shell > aside {
+    background-image: linear-gradient(180deg, var(--color-brand) 0%, var(--color-brand-deep) 100%);
+    box-shadow: inset -1px 0 0 rgb(246 194 37 / 0.3);
+  }
+  [dir='rtl'] .space-shell > aside {
+    box-shadow: inset 1px 0 0 rgb(246 194 37 / 0.3);
+  }
+}
+.space-shell section.dash-today {
+  background:
+    radial-gradient(ellipse 60% 90% at 0% 0%, rgb(246 194 37 / 0.1), transparent 70%),
+    linear-gradient(135deg, #2b3035 0%, #1b1f22 55%, #121518 100%);
+  box-shadow: 0 12px 40px rgb(18 21 24 / 0.2);
+}
+.space-shell section.dash-today > div:first-child h2::before {
+  background: var(--color-gold-light);
+}
+.space-shell section.dash-today #dashboard-todo a:hover {
+  border-color: var(--color-gold-light);
+}
+.space-shell section.dash-today #dashboard-todo a svg {
+  color: var(--color-gold-light);
+}
+.space-shell section.dash-today #dashboard-todo a > .num {
+  background: var(--color-gold-light);
+  color: var(--color-ink);
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════════════════════
+   الهويّة الصفراء، الجزء الثاني (05/12/2026) — «ابدا بالخطوة 1 و2 … الديزاين انتي تمشي وتصلحو» بعد ما شاف ملفّ
+   al_labina.html: رقم الشركة في الرأس، شبكة البلان في خلفية الصفحات العمومية، والمحاكي بشكل الملفّ — بطاقات
+   اختيار بعلامة، شريط المساحة، أمثلة، ملخّص فحمي جنب النموذج، والتقدير في بطاقة فحمية بشريط التوزيع.
+   الأرقام كلّها من الإعدادات (lib/simulator-data.ts)، لا من الملفّ.
+   ══════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* ── رقم الشركة في رأس الحاسوب: حبّة شفّافة، الأيقونة صفراء ── */
+:not(.space-shell) > header.app-bar a.header-phone {
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background: rgb(255 255 255 / 0.05);
+  color: #fff;
+}
+:not(.space-shell) > header.app-bar a.header-phone:hover {
+  border-color: rgb(255 255 255 / 0.4);
+  background: rgb(255 255 255 / 0.12);
+}
+:not(.space-shell) > header.app-bar a.header-phone::after {
+  display: none;
+}
+a.header-phone svg {
+  color: var(--color-gold-light);
+}
+
+/* ── شبكة البلان: خطوط رقيقة على خلفية الصفحات العمومية، تبان وين ما تغطّيهاش البطاقات ── */
+body > div:not(.space-shell):has(> header.app-bar) {
+  background-image:
+    linear-gradient(to right, rgb(27 31 34 / 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(27 31 34 / 0.035) 1px, transparent 1px),
+    linear-gradient(to right, rgb(27 31 34 / 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(27 31 34 / 0.055) 1px, transparent 1px);
+  background-size:
+    24px 24px,
+    24px 24px,
+    120px 120px,
+    120px 120px;
+}
+
+/* ── المحاكي: رقم الخطوة في مربّع فحمي بكتابة صفراء ── */
+.sim-step-num {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 10px;
+  background: var(--color-ink);
+  color: var(--color-gold-light);
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+/* بطاقة اختيار: الدائرة الفارغة تتعبّى فحمي بعلامة صفراء، والبطاقة صفراء خفيفة بإطار فحمي */
+.sim-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  cursor: pointer;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 12px;
+  background: var(--color-surface);
+  padding: 0.75rem 0.9rem;
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.sim-choice:hover {
+  border-color: var(--color-ink);
+}
+.sim-choice:has(:checked) {
+  border-color: var(--color-ink);
+  background: var(--color-gold-soft);
+  box-shadow: inset 0 0 0 1px var(--color-ink);
+}
+.sim-choice:has(:focus-visible) {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+}
+.sim-choice-card {
+  align-items: flex-start;
+  padding: 0.9rem 1rem;
+}
+.sim-choice-tile {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.85rem 0.9rem;
+}
+.sim-choice-tile .sim-tick {
+  position: absolute;
+  top: 0.65rem;
+  inset-inline-end: 0.65rem;
+}
+/* الطوابق: عشرة اختيارات صغار، ثلاثة في السطر على التليفون — المختار يبان بلونو، بلا دائرة */
+.sim-choice-chip {
+  justify-content: center;
+  padding: 0.6rem 0.4rem;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  text-align: center;
+}
+.sim-choice-chip .sim-tick {
+  display: none;
+}
+.sim-choice-chip .num {
+  white-space: normal;
+}
+.sim-choice-icon {
+  color: var(--color-ink-soft);
+}
+.sim-tick {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 1.5px solid var(--color-line-strong);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: transparent;
+}
+.sim-choice-card .sim-tick {
+  margin-top: 0.1rem;
+}
+.sim-tick-square {
+  border-radius: 6px;
+}
+.sim-choice:has(:checked) .sim-tick {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-gold-light);
+}
+.sim-choice:has(:checked) .sim-choice-icon {
+  color: var(--color-ink);
+}
+
+/* المساحة: الرقم كبير في حبّة فحمية، شريط بمقبض أصفر، أمثلة بضغطة */
+.sim-area {
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  background: var(--color-ground);
+  padding: 1rem;
+}
+.sim-area-value {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  border-radius: 10px;
+  background: var(--color-ink);
+  padding: 0.3rem 0.85rem;
+  color: #fff;
+}
+.sim-area-value .num {
+  color: var(--color-gold-light);
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.sim-range {
+  display: block;
+  width: 100%;
+  height: 8px;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  border-radius: 999px;
+  background: var(--color-line);
+}
+.sim-range::-webkit-slider-thumb {
+  width: 26px;
+  height: 26px;
+  -webkit-appearance: none;
+  appearance: none;
+  border: 4px solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-gold-light);
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.25);
+  cursor: grab;
+}
+.sim-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 4px solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-gold-light);
+  cursor: grab;
+}
+.sim-preset {
+  cursor: pointer;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 999px;
+  background: var(--color-surface);
+  padding: 0.3rem 0.8rem;
+  color: var(--color-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.sim-preset:hover {
+  border-color: var(--color-ink);
+}
+.sim-preset[aria-pressed='true'] {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-gold-light);
+}
+
+/* «ابدأ من مثال» */
+.sim-example {
+  display: block;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-ground);
+  padding: 0.75rem 0.85rem;
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  transition: border-color 0.15s ease;
+}
+.sim-example:hover {
+  border-color: var(--color-ink);
+}
+.sim-example[aria-current='true'] {
+  border-color: var(--color-ink);
+  background: var(--color-gold-soft);
+  box-shadow: inset 0 0 0 1px var(--color-ink);
+}
+.sim-example-area {
+  border-radius: 6px;
+  background: rgb(27 31 34 / 0.07);
+  padding: 0.1rem 0.45rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.sim-example[aria-current='true'] .sim-example-area {
+  background: var(--color-gold-light);
+}
+
+/* ── البطاقة الفحمية: ملخّص النموذج، والتقدير — شبكة خفيفة، ضوء أصفر في الركن، وخطّ أصفر تحت ── */
+/* بلا position هنا: الصنف lg:sticky في الصفحة هو اللي يلصّقها (CSS خارج الطبقات يغلب Tailwind) */
+.sim-dark {
+  isolation: isolate;
+  overflow: hidden;
+  background-color: var(--color-brand);
+  background-image:
+    radial-gradient(circle at 12% 0%, rgb(246 194 37 / 0.11), transparent 45%),
+    linear-gradient(to right, rgb(255 255 255 / 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.03) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    32px 32px,
+    32px 32px;
+  box-shadow:
+    inset 0 -4px 0 var(--color-gold-light),
+    0 18px 40px -22px rgb(18 21 24 / 0.55);
+  color: #fff;
+}
+.sim-dark :is(.text-muted, .text-ink-soft, .text-faint) {
+  color: rgb(255 255 255 / 0.68);
+}
+.sim-dark :is(.text-ink, .text-brand, .text-brand-deep):not([class*='bg-gold']) {
+  color: #fff;
+}
+.sim-dark #sim-range {
+  color: var(--color-gold-light);
+}
+.sim-dark-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: rgb(255 255 255 / 0.88);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+.sim-dark-eyebrow::before {
+  content: '';
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 999px;
+  background: var(--color-gold-light);
+}
+.sim-dark-badge {
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.1);
+  padding: 0.2rem 0.7rem;
+  color: var(--color-gold-light);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.sim-dark-box {
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: rgb(255 255 255 / 0.05);
+}
+.sim-sum {
+  display: grid;
+  margin-top: 0.75rem;
+}
+.sim-sum > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px dashed rgb(255 255 255 / 0.14);
+  padding-block: 0.6rem;
+  font-size: 0.9rem;
+}
+.sim-sum dt {
+  color: rgb(255 255 255 / 0.65);
+}
+.sim-sum dd {
+  font-weight: 700;
+  text-align: end;
+}
+
+/* «كيف يتوزّع التقدير»: نفس الألوان في الشريط، في الملخّص وفي التفصيل */
+.sim-split-bar {
+  display: flex;
+  gap: 2px;
+  height: 0.95rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.08);
+  padding: 2px;
+}
+.sim-split-bar > span {
+  min-width: 4px;
+  border-radius: 999px;
+}
+.sim-swatch {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgb(27 31 34 / 0.2);
+}
+.sim-part-gros_oeuvre {
+  background: var(--color-gold-light);
+}
+.sim-part-second_oeuvre {
+  background: #efeee7;
+}
+.sim-part-finitions {
+  background: #9aa0a6;
+}
+.sim-part-extras {
+  background: #5c636a;
 }

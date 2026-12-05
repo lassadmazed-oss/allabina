@@ -10,6 +10,7 @@ import type { Session } from '@/lib/auth'
 import { readHeaderAccount } from '@/lib/header-account'
 import type { Dict, Locale } from '@/lib/i18n'
 import { btnGhost, btnPrimary } from '@/components/ui'
+import { companyPhoneHref, companyPhoneLabel } from '@/lib/company'
 
 /** ورقة القائمة على الهاتف */
 export const PUBLIC_MENU = 'app-menu'
@@ -109,7 +110,11 @@ export default async function PublicHeader({
             <HeaderBack initial={initial} label={t.common.back} className={`-ms-2.5 shrink-0 ${barButton}`} />
             <Link href={to('')} className="flex min-h-11 min-w-0 items-center gap-2">
               <BrandMark className="h-8 w-auto" />
-              <span className="display truncate text-xl font-extrabold text-brand">{t.brand}</span>
+              {/* الهويّة الصفراء (05/12/2026): الاسم بالعربي وتحتو AL LABINA، كيما اللوحة */}
+              <span className="brand-word min-w-0">
+                <span className="display block truncate text-xl font-extrabold text-brand">{t.brand}</span>
+                {locale === 'ar' && <span className="brand-latin">AL LABINA</span>}
+              </span>
             </Link>
           </div>
           <div className="flex items-center gap-0.5">
@@ -129,7 +134,10 @@ export default async function PublicHeader({
             <HeaderBack initial={initial} label={t.common.back} className={`-ms-2.5 shrink-0 ${barButton}`} />
             <Link href={to('')} className="flex items-center gap-2.5">
               <BrandMark className="h-10 w-auto" />
-              <span className="display text-2xl font-extrabold text-brand">{t.brand}</span>
+              <span className="brand-word">
+                <span className="display block text-2xl font-extrabold text-brand">{t.brand}</span>
+                {locale === 'ar' && <span className="brand-latin">AL LABINA</span>}
+              </span>
             </Link>
           </div>
           <nav className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -178,6 +186,14 @@ export default async function PublicHeader({
                 </li>
               </ul>
             </details>
+            {/* الهويّة الصفراء (05/12/2026): التليفون ظاهر في الرأس، كيما الملفّ اللي بعثو صاحب المشروع — رقم الشركة
+                (lib/company.ts)، الأرقام من اليسار لليمين باش ما يتقلبوش. في الشاشات العريضة برك: في 1024 القائمة تتعبّى */}
+            <a id="header-phone" href={companyPhoneHref()} aria-label={`${a.callUs} ${companyPhoneLabel()}`} className="header-phone hidden items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold xl:inline-flex">
+              <Icon name="phone" className="size-4" />
+              <span dir="ltr" className="num">
+                {companyPhoneLabel()}
+              </span>
+            </a>
             <LangLink href={`/${other}${path}`} other={other} className="text-sm font-medium text-muted hover:text-brand">
               {t.common.otherLang}
             </LangLink>

@@ -7,6 +7,8 @@ import { otherTax } from '@/lib/other-tax'
 import JourneySteps from '@/components/JourneySteps'
 import PhoneDoor from '@/components/PhoneDoor'
 import PublicHeader from '@/components/PublicHeader'
+import SimAreaInput from '@/components/SimAreaInput'
+import SimSummary from '@/components/SimSummary'
 import { Banner, Card, Field, Flash, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { startChoicesAction } from '@/lib/actions/board'
 import { saveSimulationAction } from '@/lib/actions/citizen-portal'
@@ -16,7 +18,7 @@ import { formatMoney, formatPercent, formatQuantity, ltr, parseDecimal } from '@
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { journeySteps } from '@/lib/journey'
 import { codeFlow, getSmsSettings } from '@/lib/phone-codes'
-import { AREA_MAX, AREA_MIN, FLOORS_MAX, HOUSING_TYPES, STAGE_PARTS, isStage } from '@/lib/simulator'
+import { AREA_MAX, AREA_MIN, FLOORS_MAX, HOUSING_TYPES, STAGE_PARTS, isStage, type HousingType } from '@/lib/simulator'
 import { choicesFrom, getSimulatorConfig, readyStages, runSimulation } from '@/lib/simulator-data'
 import { clientDoor } from '@/lib/sms'
 import { AMENAGEMENT_AREA, BUDGET_MAX, CLOTURE_LENGTH, SPACE_KINDS, clotureCost, isSpaceKind, isWorkKind, type WorkKind } from '@/lib/work-kinds'
@@ -32,14 +34,45 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 const one = (v: string | string[] | undefined): string => (typeof v === 'string' ? v : '')
 
-const choiceCls =
-  'flex cursor-pointer items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 py-3 text-sm font-semibold text-ink transition has-[:checked]:border-brand has-[:checked]:bg-brand-soft has-[:checked]:text-brand'
-
 /** اختيار صغير: عدّة اختيارات في سطر واحد (نوع السكن، الطوابق) */
 const chipCls =
   'flex cursor-pointer items-center gap-2 rounded-full border border-line-strong bg-surface px-3.5 py-2 text-sm font-semibold text-ink transition has-[:checked]:border-brand has-[:checked]:bg-brand-soft has-[:checked]:text-brand'
 
 const AREA_PRESETS = [50, 80, 100, 120, 150, 200, 250, 300]
+/** أيقونة كلّ نوع سكن في بطاقات الاختيار */
+const TYPE_ICONS: Record<HousingType, IconName> = { maison: 'home', villa: 'tree', duplex: 'layers', appartement: 'building', autre: 'more' }
+/**
+ * «ابدأ من مثال» (الهويّة الصفراء، 05/12/2026 — من ملفّ صاحب المشروع، «عجبتني l'expérience»): أمثلة يعبّيو النموذج
+ * برك (النوع، الطوابق، المساحة)؛ لا مستوى تشطيب ولا رقم فلوس. يبدّلهم كيف يحبّ
+ */
+const HOUSE_PRESETS: { type: HousingType; area: number; floors: number }[] = [
+  { type: 'maison', area: 100, floors: 1 },
+  { type: 'maison', area: 160, floors: 2 },
+  { type: 'duplex', area: 180, floors: 2 },
+  { type: 'villa', area: 220, floors: 2 },
+]
+
+/** خطوة من النموذج: رقمها في مربّع فحمي بكتابة صفراء، كيما ملفّ صاحب المشروع */
+function SimStep({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  return (
+    <section className="card sim-step rounded-2xl border border-line bg-surface p-4 sm:p-5">
+      <h2 className="display flex items-center gap-3 text-base font-bold text-ink sm:text-lg">
+        <span className="sim-step-num num">{String(n).padStart(2, '0')}</span>
+        {title}
+      </h2>
+      <div className="mt-4">{children}</div>
+    </section>
+  )
+}
+
+/** علامة الاختيار في البطاقة: دائرة (ولا مربّع للخانات) تتعبّى فحمي بعلامة صفراء كي يختار */
+function Tick({ square = false }: { square?: boolean }) {
+  return (
+    <span className={`sim-tick ${square ? 'sim-tick-square' : ''}`} aria-hidden="true">
+      <Icon name="check" className="size-3.5" />
+    </span>
+  )
+}
 const KIND_ICONS: Record<WorkKind, IconName> = { construction: 'home', cloture: 'bricks', amenagement: 'store' }
 /** الأمتار المقترحة للسور: من سور صغير إلى «380 متراً» مثال صاحب المشروع */
 const LENGTH_PRESETS = [20, 40, 60, 100, 150, 200, 380]
@@ -223,6 +256,29 @@ export default async function SimulatorPage({
       <Icon name="chevron" className="size-5 rtl:-scale-x-100" />
     </Link>
   )
+  // «ابدأ من مثال»: نفس النموذج معبّى بالمثال (edit=1: يبقى النموذج، والحساب كي يضغط)
+  const presetHref = (p: (typeof HOUSE_PRESETS)[number]) => {
+    const q = new URLSearchParams({ kind: 'construction', type: p.type, area: String(p.area), floors: String(p.floors) })
+    if (method) q.set('method', method)
+    if (stage) q.set('stage', stage)
+    q.set('edit', '1')
+    return `${path}?${q.toString()}#sim-form`
+  }
+  // «كيف يتوزّع التقدير» والتفصيل: أقسام المرحلة المختارة، والخيارات التكميلية إن اختير منها شيء
+  const splitParts = run?.ok
+    ? (
+        [
+          ['gros_oeuvre', t.sim.grosOeuvre, run.result.gros_oeuvre],
+          ['second_oeuvre', t.sim.secondOeuvre, run.result.second_oeuvre],
+          ['finitions', t.sim.finitions, run.result.finitions],
+          ['extras', t.sim.extras, run.result.extras],
+        ] as const
+      ).filter(([part, , amount]) => (part === 'extras' ? amount > 0 : (STAGE_PARTS[run.stage] as readonly string[]).includes(part)))
+    : []
+  const splitShare = (amount: number): number => (run?.ok && run.result.total > 0 ? (amount / run.result.total) * 100 : 0)
+  // الدار في الحاسوب: النموذج وملخّصه جنب بعضهم، والتقدير وبقيّة الشاشة جنب بعضهم
+  const wide = kind === 'construction' && stages.length > 0 && (view === 'form' || (view === 'result' && !gated && !!run?.ok))
+
   // المرحلة الأخرى لنفس الدار: رابط، لا رقم يُعرض بلا طلب
   const otherStages = run?.ok ? stages.filter((x) => x !== run.stage) : []
   const stageHref = (x: string) => {
@@ -235,7 +291,7 @@ export default async function SimulatorPage({
     <div className="min-h-dvh bg-canvas">
       <PublicHeader locale={locale} t={t} session={session} path="/simulateur" />
 
-      <main className="mx-auto max-w-3xl px-4 py-5 sm:py-10">
+      <main className={`mx-auto max-w-3xl px-4 py-5 sm:py-10 ${wide ? 'lg:max-w-6xl' : ''}`}>
         <h1 className="display text-2xl font-extrabold text-brand sm:text-3xl">{t.sim.title}</h1>
         <Flash ok={one(sp.ok)} err={one(sp.err)} t={t} />
         {preview && (
@@ -271,122 +327,177 @@ export default async function SimulatorPage({
                   </div>
                 </Card>
               ) : (
-                <form method="get" action={`${path}#sim-steps`} className="grid gap-4">
+                <form method="get" action={`${path}#sim-steps`} id="sim-form-el" className="grid gap-4 lg:grid-cols-12 lg:items-start lg:gap-6">
                   <input type="hidden" name="kind" value="construction" />
-                  <Card title={`1 · ${t.sim.step1}`}>
-                    <div className="flex flex-wrap gap-2">
-                      {HOUSING_TYPES.map((x) => (
-                        <label key={x} className={chipCls}>
-                          <input type="radio" name="type" value={x} defaultChecked={x === type} className="accent-brand" />
-                          {t.requests.types[x]}
-                        </label>
-                      ))}
+                  <div className="grid gap-4 lg:col-span-7">
+                    {/* «ابدأ من مثال» (ملفّ صاحب المشروع): نوع، طوابق ومساحة — يعبّيو النموذج برك، بلا رقم فلوس */}
+                    <div id="sim-presets" className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+                      <p className="display text-base font-bold text-ink">{t.sim.presetsTitle}</p>
+                      <p className="mt-0.5 text-xs leading-6 text-muted">{t.sim.presetsHint}</p>
+                      <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
+                        {HOUSE_PRESETS.map((p) => {
+                          const on = p.type === type && String(p.area) === area && String(p.floors) === floors
+                          return (
+                            <Link key={`${p.type}-${p.area}`} href={presetHref(p)} aria-current={on ? 'true' : undefined} className="sim-example">
+                              <span className="flex items-center justify-between gap-2">
+                                <Icon name={TYPE_ICONS[p.type]} className="size-5" />
+                                <span className="sim-example-area">
+                                  <span className="num">{formatQuantity(p.area)}</span> {t.projects.squareMeters}
+                                </span>
+                              </span>
+                              <span className="mt-2 block font-bold text-ink">{t.requests.types[p.type]}</span>
+                              <span className="num block text-xs text-muted">{floorLabel(p.floors)}</span>
+                            </Link>
+                          )
+                        })}
+                      </div>
                     </div>
-                  </Card>
 
-                  <Card title={`2 · ${t.sim.step2}`}>
-                    <div className="grid gap-4">
-                      <Field label={t.sim.area} hint={t.sim.areaHint}>
-                        <input id="sim-area" name="area" type="number" dir="ltr" required min={AREA_MIN} max={AREA_MAX} step="any" list="sim-area-presets" defaultValue={area} className="ui-input" />
-                        <datalist id="sim-area-presets">
-                          {AREA_PRESETS.map((n) => (
-                            <option key={n} value={n} />
-                          ))}
-                        </datalist>
-                      </Field>
-                      {/* العمارات والمشاريع الكبرى: الحدّ الأقصى يُقال، فلا يكتشفه الباعث العقاري برسالة خطأ */}
-                      <p className="-mt-2 text-xs text-muted">
-                        {t.sim.areaBig} <span className="num font-semibold text-ink-soft">{formatQuantity(AREA_MAX)}</span> {t.projects.squareMeters}.
-                      </p>
-                      <fieldset id="sim-floors">
-                        <legend className="mb-1.5 text-sm font-semibold text-ink">{t.sim.floors}</legend>
-                        <div className="flex flex-wrap gap-2">
-                          {Array.from({ length: FLOORS_MAX }, (_, i) => i + 1).map((n) => (
-                            <label key={n} className={chipCls}>
-                              <input type="radio" name="floors" value={n} defaultChecked={String(n) === floors} className="accent-brand" />
-                              <span className="num">{floorLabel(n)}</span>
-                            </label>
-                          ))}
-                        </div>
-                        <p className="mt-1.5 text-xs text-muted">{t.sim.floorsHint}</p>
-                      </fieldset>
-                    </div>
-                  </Card>
+                    <SimStep n={1} title={t.sim.step1}>
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+                        {HOUSING_TYPES.map((x) => (
+                          <label key={x} className="sim-choice sim-choice-tile">
+                            <input type="radio" name="type" value={x} defaultChecked={x === type} className="sr-only" />
+                            <Icon name={TYPE_ICONS[x]} className="sim-choice-icon size-6" />
+                            <span>{t.requests.types[x]}</span>
+                            <Tick />
+                          </label>
+                        ))}
+                      </div>
+                    </SimStep>
 
-                  {/* «عندنا زوز طرق في البناء»: التقليدي والبلوك — والبلوك أقلّ بالنسبة المكتوبة في اللوحة */}
-                  <Card title={`3 · ${t.build.label}`}>
-                    <div id="sim-methods" className="grid gap-2">
-                      {methods.map((x) => (
-                        <label key={x.code} className={`${choiceCls} items-start`}>
-                          <input type="radio" name="method" value={x.code} defaultChecked={x.code === method} className="mt-1 accent-brand" />
-                          <span>
-                            <span className="block">
-                              {nameOf(locale, x)}
+                    <SimStep n={2} title={t.sim.step2}>
+                      <div className="grid gap-5">
+                        <SimAreaInput
+                          id="sim-area"
+                          name="area"
+                          label={t.sim.areaShort}
+                          hint={t.sim.areaHint}
+                          exact={t.sim.areaExact}
+                          unit={t.projects.squareMeters}
+                          min={AREA_MIN}
+                          max={AREA_MAX}
+                          presets={AREA_PRESETS}
+                          listId="sim-area-presets"
+                          defaultValue={area}
+                        />
+                        {/* العمارات والمشاريع الكبرى: الحدّ الأقصى يُقال، فلا يكتشفه الباعث العقاري برسالة خطأ */}
+                        <p className="-mt-3 text-xs text-muted">
+                          {t.sim.areaBig} <span className="num font-semibold text-ink-soft">{formatQuantity(AREA_MAX)}</span> {t.projects.squareMeters}.
+                        </p>
+                        <fieldset id="sim-floors">
+                          <legend className="mb-2 text-sm font-semibold text-ink">{t.sim.floors}</legend>
+                          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+                            {Array.from({ length: FLOORS_MAX }, (_, i) => i + 1).map((n) => (
+                              // «طابق أرضي فقط» أطول من «أرضي + 1»: ياخو بلاصتين على التليفون
+                              <label key={n} className={`sim-choice sim-choice-chip ${n === 1 ? 'col-span-2 sm:col-span-1' : ''}`}>
+                                <input type="radio" name="floors" value={n} defaultChecked={String(n) === floors} className="sr-only" />
+                                <span className="num">{floorLabel(n)}</span>
+                                <Tick />
+                              </label>
+                            ))}
+                          </div>
+                          <p className="mt-2 text-xs text-muted">{t.sim.floorsHint}</p>
+                        </fieldset>
+                      </div>
+                    </SimStep>
+
+                    {/* «عندنا زوز طرق في البناء»: التقليدي والبلوك — والبلوك أقلّ بالنسبة المكتوبة في اللوحة */}
+                    <SimStep n={3} title={t.build.label}>
+                      <div id="sim-methods" className="grid gap-2 sm:grid-cols-2">
+                        {methods.map((x) => (
+                          <label key={x.code} className="sim-choice sim-choice-card">
+                            <input type="radio" name="method" value={x.code} defaultChecked={x.code === method} className="sr-only" />
+                            <span className="min-w-0 flex-1">
+                              <span className="block">{nameOf(locale, x)}</span>
                               {x.discount_rate > 0 && (
-                                <span className="ms-2 rounded-full bg-gold-soft px-2 py-0.5 text-[11px] font-bold text-gold">
+                                <span className="mt-1 inline-block rounded-full bg-gold-light px-2 py-0.5 text-[11px] font-bold text-ink">
                                   {t.build.cheaper} <span className="num">{formatPercent(x.discount_rate)}</span>
                                 </span>
                               )}
+                              <span className="mt-1 block text-xs leading-5 font-normal text-muted">{locale === 'fr' ? x.summary_fr : x.summary_ar}</span>
                             </span>
-                            <span className="mt-0.5 block text-xs font-normal text-muted">{locale === 'fr' ? x.summary_fr : x.summary_ar}</span>
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                    <p className="mt-3 text-xs">
-                      <Link href={`/${locale}/methodes`} className="font-semibold text-brand underline underline-offset-4">
-                        {t.build.compare}
-                      </Link>
-                    </p>
-                  </Card>
-
-                  <Card title={`4 · ${t.sim.step3}`}>
-                    <div className="grid gap-2">
-                      {stages.map((x) => (
-                        <label key={x} className={`${choiceCls} items-start`}>
-                          <input type="radio" name="stage" value={x} defaultChecked={x === stage} className="mt-1 accent-brand" />
-                          <span>
-                            <span className="block">{t.sim.stages[x].name}</span>
-                            <span className="mt-0.5 block text-xs font-normal text-muted">{t.sim.stages[x].hint}</span>
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                    <p className="mt-3 text-xs font-semibold text-ink-soft">{t.sim.laborIncluded}</p>
-                  </Card>
-
-                  {options.length > 0 && (
-                    <Card title={`5 · ${t.sim.step4}`}>
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        {options.map((o) =>
-                          o.input === 'count' ? (
-                            <Field key={o.code} label={nameOf(locale, o)} hint={`${t.sim.includedNote} ${formatQuantity(o.included)}`}>
-                              <input
-                                id={`sim-${o.code}`}
-                                name={`opt_${o.code}`}
-                                type="number"
-                                dir="ltr"
-                                min={0}
-                                max={o.max_count}
-                                step={1}
-                                defaultValue={one(sp[`opt_${o.code}`]) || String(o.included)}
-                                className="ui-input"
-                              />
-                            </Field>
-                          ) : (
-                            <label key={o.code} className={`${choiceCls} self-end`}>
-                              <input type="checkbox" name={`opt_${o.code}`} defaultChecked={one(sp[`opt_${o.code}`]) !== ''} className="accent-brand" />
-                              {nameOf(locale, o)}
-                            </label>
-                          )
-                        )}
+                            <Tick />
+                          </label>
+                        ))}
                       </div>
-                    </Card>
-                  )}
+                      <p className="mt-3 text-xs">
+                        <Link href={`/${locale}/methodes`} className="font-semibold text-brand underline underline-offset-4">
+                          {t.build.compare}
+                        </Link>
+                      </p>
+                    </SimStep>
 
-                  <button type="submit" className={`${btnGold} min-h-12 w-full text-base sm:w-auto`}>
-                    {t.sim.calculate}
-                  </button>
+                    <SimStep n={4} title={t.sim.step3}>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {stages.map((x) => (
+                          <label key={x} className="sim-choice sim-choice-card">
+                            <input type="radio" name="stage" value={x} defaultChecked={x === stage} className="sr-only" />
+                            <span className="min-w-0 flex-1">
+                              <span className="block">{t.sim.stages[x].name}</span>
+                              <span className="mt-1 block text-xs leading-5 font-normal text-muted">{t.sim.stages[x].hint}</span>
+                            </span>
+                            <Tick />
+                          </label>
+                        ))}
+                      </div>
+                      <p className="mt-3 text-xs font-semibold text-ink-soft">{t.sim.laborIncluded}</p>
+                    </SimStep>
+
+                    {options.length > 0 && (
+                      <SimStep n={5} title={t.sim.step4}>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          {options.map((o) =>
+                            o.input === 'count' ? (
+                              <Field key={o.code} label={nameOf(locale, o)} hint={`${t.sim.includedNote} ${formatQuantity(o.included)}`}>
+                                <input
+                                  id={`sim-${o.code}`}
+                                  name={`opt_${o.code}`}
+                                  type="number"
+                                  dir="ltr"
+                                  min={0}
+                                  max={o.max_count}
+                                  step={1}
+                                  defaultValue={one(sp[`opt_${o.code}`]) || String(o.included)}
+                                  className="ui-input"
+                                />
+                              </Field>
+                            ) : (
+                              <label key={o.code} className="sim-choice sim-choice-card self-end">
+                                <input type="checkbox" name={`opt_${o.code}`} defaultChecked={one(sp[`opt_${o.code}`]) !== ''} className="sr-only" />
+                                <span className="min-w-0 flex-1">{nameOf(locale, o)}</span>
+                                <Tick square />
+                              </label>
+                            )
+                          )}
+                        </div>
+                      </SimStep>
+                    )}
+                  </div>
+
+                  {/*
+                    «ملخّص مشروعك» (ملفّ صاحب المشروع): فحمي، لاصق جنب النموذج في الحاسوب، وفي التليفون في آخر النموذج
+                    بزرّ الحساب. يتبدّل مع كلّ اختيار — بلا أرقام فلوس: التقدير يتحسب في الخادم ويبان في الشاشة الجاية
+                  */}
+                  <aside id="sim-summary" className="sim-dark rounded-2xl p-5 sm:p-6 lg:sticky lg:top-24 lg:col-span-5">
+                    <p className="sim-dark-eyebrow">{t.sim.summaryTitle}</p>
+                    <SimSummary
+                      formId="sim-form-el"
+                      initial={{ type, area, floors, method, stage }}
+                      rows={[
+                        { name: 'type', label: t.sim.step1, kind: 'choice', options: Object.fromEntries(HOUSING_TYPES.map((x) => [x, t.requests.types[x]])) },
+                        { name: 'area', label: t.sim.areaShort, kind: 'area', unit: t.projects.squareMeters },
+                        { name: 'floors', label: t.sim.floors, kind: 'floors', ground: t.sim.floorGround, plus: t.sim.floorPlus },
+                        { name: 'method', label: t.build.label, kind: 'choice', options: Object.fromEntries(methods.map((x) => [x.code, nameOf(locale, x)])) },
+                        { name: 'stage', label: t.sim.stage, kind: 'choice', options: Object.fromEntries(stages.map((x) => [x, t.sim.stages[x].name])) },
+                      ]}
+                    />
+                    <button type="submit" className={`${btnGold} mt-5 min-h-13 w-full gap-2 text-base`}>
+                      {t.sim.calculate}
+                      <Icon name="chevron" className="size-5 rtl:-scale-x-100" />
+                    </button>
+                    <p className="mt-2.5 text-center text-xs leading-6 text-muted">{t.sim.summaryNote}</p>
+                  </aside>
                 </form>
               ))}
 
@@ -497,273 +608,304 @@ export default async function SimulatorPage({
         )}
 
         {view === 'result' && !gated && (
-          <section id="resultat" className="mt-4 grid scroll-mt-20 gap-4">
+          <section id="resultat" className={`mt-4 grid scroll-mt-20 gap-4 ${wide ? 'lg:grid-cols-12 lg:items-start lg:gap-6' : ''}`}>
             {kind === 'construction' && run?.ok && (
-              <Card title={t.sim.step5} className="border-gold-light">
-                <p className="text-sm text-ink-soft">
-                  {t.sim.project}: {t.requests.types[run.type]} · <span className="num">{formatQuantity(run.input.area)}</span> {t.projects.squareMeters} ·{' '}
-                  <span className="num">{floorLabel(run.input.floors)}</span> · {t.sim.stages[run.stage].name}
-                  {run.method && ` · ${nameOf(locale, run.method)}`}
-                </p>
+              <>
+                {/* ── التقدير في بطاقة فحمية: الرقم بالأصفر، لاصقة جنب الباقي في الحاسوب، وفي التليفون الأولى ── */}
+                <div id="sim-result-card" className="sim-dark rounded-2xl p-5 sm:p-6 lg:sticky lg:top-24 lg:col-span-5 lg:row-span-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="sim-dark-eyebrow">{t.sim.step5}</h2>
+                    <span className="sim-dark-badge">{t.sim.stages[run.stage].name}</span>
+                  </div>
+    <p className="mt-2 text-sm text-ink-soft">
+                      {t.sim.project}: {t.requests.types[run.type]} · <span className="num">{formatQuantity(run.input.area)}</span> {t.projects.squareMeters} ·{' '}
+                      <span className="num">{floorLabel(run.input.floors)}</span> · {t.sim.stages[run.stage].name}
+                      {run.method && ` · ${nameOf(locale, run.method)}`}
+                    </p>
 
-                <p className="mt-4 text-xs font-semibold text-muted">{t.sim.total}</p>
-                {/* «أيّ رقم، تحت منه … بلسان القلم» (21/11/2026): كلّ مبلغ وتحته حروفه — 106 920,000 مائة وستّة آلاف، لا ملايين */}
-                <p id="sim-range" className="display mt-1 text-xl font-extrabold text-brand sm:text-2xl">
-                  {t.sim.between} <span className="num">{formatMoney(run.result.low, locale)}</span>
-                  <AmountWords amount={run.result.low} locale={locale} className="mb-1.5 text-sm" />
-                  {t.sim.and} <span className="num">{formatMoney(run.result.high, locale)}</span>
-                  <AmountWords amount={run.result.high} locale={locale} className="text-sm" />
-                </p>
-                <p className="mt-1 text-xs text-muted">
-                  {config.settings.tax_mode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt} · {t.sim.perM2}: <span className="num font-semibold text-ink">{formatMoney(run.result.perM2, locale)}</span>
-                  <AmountWords amount={run.result.perM2} locale={locale} />
-                </p>
-                {/* «نعطيوها HT وTTC باش يفضوا» (30/11/2026): نفس الأرقام بالأساس الآخر، بنسبة الأداء متاع الإدارة */}
-                <div id="sim-other-tax" className="mt-3 rounded-xl border border-line bg-canvas px-3 py-2">
-                  <p className="text-xs font-semibold text-muted">
-                    {config.settings.tax_mode === 'ttc' ? t.sim.taxHt : t.sim.taxTtc} ({t.sim.vatRate} <span className="num">{formatPercent(config.settings.vat_rate)}</span>)
-                  </p>
-                  <p id="sim-other-range" className="mt-1 text-base font-bold text-ink">
-                    {t.sim.between} <span className="num">{formatMoney(otherTax(run.result.low, config.settings.tax_mode, config.settings.vat_rate), locale)}</span>
-                    <AmountWords amount={otherTax(run.result.low, config.settings.tax_mode, config.settings.vat_rate)} locale={locale} className="mb-1 text-xs font-normal" />
-                    {t.sim.and} <span className="num">{formatMoney(otherTax(run.result.high, config.settings.tax_mode, config.settings.vat_rate), locale)}</span>
-                    <AmountWords amount={otherTax(run.result.high, config.settings.tax_mode, config.settings.vat_rate)} locale={locale} className="text-xs font-normal" />
-                  </p>
-                  <p id="sim-other-m2" className="mt-1 text-xs text-muted">
-                    {t.sim.perM2}: <span className="num font-semibold text-ink">{formatMoney(otherTax(run.result.perM2, config.settings.tax_mode, config.settings.vat_rate), locale)}</span>
-                    <AmountWords amount={otherTax(run.result.perM2, config.settings.tax_mode, config.settings.vat_rate)} locale={locale} />
-                  </p>
+    <p className="mt-4 text-xs font-semibold text-muted">{t.sim.total}</p>
+                    {/* «أيّ رقم، تحت منه … بلسان القلم» (21/11/2026): كلّ مبلغ وتحته حروفه — 106 920,000 مائة وستّة آلاف، لا ملايين */}
+                    <p id="sim-range" className="display mt-1 text-2xl font-extrabold sm:text-3xl">
+                      {t.sim.between} <span className="num">{formatMoney(run.result.low, locale)}</span>
+                      <AmountWords amount={run.result.low} locale={locale} className="mb-1.5 text-sm" />
+                      {t.sim.and} <span className="num">{formatMoney(run.result.high, locale)}</span>
+                      <AmountWords amount={run.result.high} locale={locale} className="text-sm" />
+                    </p>
+                    <p className="mt-1 text-xs text-muted">
+                      {config.settings.tax_mode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt} · {t.sim.perM2}: <span className="num font-semibold text-ink">{formatMoney(run.result.perM2, locale)}</span>
+                      <AmountWords amount={run.result.perM2} locale={locale} />
+                    </p>
+                    {/* «نعطيوها HT وTTC باش يفضوا» (30/11/2026): نفس الأرقام بالأساس الآخر، بنسبة الأداء متاع الإدارة */}
+                    <div id="sim-other-tax" className="sim-dark-box mt-3 rounded-xl px-3 py-2">
+                      <p className="text-xs font-semibold text-muted">
+                        {config.settings.tax_mode === 'ttc' ? t.sim.taxHt : t.sim.taxTtc} ({t.sim.vatRate} <span className="num">{formatPercent(config.settings.vat_rate)}</span>)
+                      </p>
+                      <p id="sim-other-range" className="mt-1 text-base font-bold text-ink">
+                        {t.sim.between} <span className="num">{formatMoney(otherTax(run.result.low, config.settings.tax_mode, config.settings.vat_rate), locale)}</span>
+                        <AmountWords amount={otherTax(run.result.low, config.settings.tax_mode, config.settings.vat_rate)} locale={locale} className="mb-1 text-xs font-normal" />
+                        {t.sim.and} <span className="num">{formatMoney(otherTax(run.result.high, config.settings.tax_mode, config.settings.vat_rate), locale)}</span>
+                        <AmountWords amount={otherTax(run.result.high, config.settings.tax_mode, config.settings.vat_rate)} locale={locale} className="text-xs font-normal" />
+                      </p>
+                      <p id="sim-other-m2" className="mt-1 text-xs text-muted">
+                        {t.sim.perM2}: <span className="num font-semibold text-ink">{formatMoney(otherTax(run.result.perM2, config.settings.tax_mode, config.settings.vat_rate), locale)}</span>
+                        <AmountWords amount={otherTax(run.result.perM2, config.settings.tax_mode, config.settings.vat_rate)} locale={locale} />
+                      </p>
+                    </div>
+
+                    <p className="mt-2 text-xs font-semibold text-ink-soft">{t.sim.laborIncluded}</p>
+                    {run.method && run.saving > 0 && (
+                      <p id="sim-saving" className="sim-dark-box mt-3 rounded-xl px-3 py-2 text-sm">
+                        <strong>{nameOf(locale, run.method)}</strong>: {t.build.cheaper} <span className="num font-bold">{formatPercent(run.method.discount_rate)}</span> — {t.build.saving}{' '}
+                        <span className="num font-bold">{formatMoney(run.saving, locale)}</span>
+                        <AmountWords amount={run.saving} locale={locale} className="text-ink-soft" />
+                      </p>
+                    )}
+
+                    {/*
+                      «كيف يتوزّع التقدير» (الهويّة الصفراء، 05/12/2026، من ملفّ صاحب المشروع): شريط بأقسام التقدير نفسها
+                      ونسبة كلّ قسم من المجموع — أرقامنا (الإعدادات)، لا نسب مكتوبة. المبالغ بحروفها في التفصيل تحت.
+                    */}
+                    {splitParts.length > 0 && (
+                      <div id="sim-split" className="mt-5">
+                        <p className="text-xs font-semibold text-muted">{t.sim.splitTitle}</p>
+                        <div className="sim-split-bar mt-2" aria-hidden="true">
+                          {splitParts.map(([part, , amount]) => (
+                            <span key={part} className={`sim-part-${part}`} style={{ width: `${splitShare(amount)}%` }} />
+                          ))}
+                        </div>
+                        <ul className="mt-3 grid gap-1.5 text-sm">
+                          {splitParts.map(([part, label, amount]) => (
+                            <li key={part} className="flex items-center justify-between gap-3">
+                              <span className="flex items-center gap-2">
+                                <span className={`sim-swatch sim-part-${part}`} aria-hidden="true" />
+                                {label}
+                              </span>
+                              <span className="num font-bold">{formatPercent(Math.round(splitShare(amount)))}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                 </div>
 
-                <p className="mt-1 text-xs font-semibold text-ink-soft">{t.sim.laborIncluded}</p>
-                {run.method && run.saving > 0 && (
-                  <p id="sim-saving" className="mt-3 rounded-xl border border-gold-light bg-gold-soft px-3 py-2 text-sm text-brand-deep">
-                    <strong>{nameOf(locale, run.method)}</strong>: {t.build.cheaper} <span className="num font-bold">{formatPercent(run.method.discount_rate)}</span> — {t.build.saving}{' '}
-                    <span className="num font-bold">{formatMoney(run.saving, locale)}</span>
-                    <AmountWords amount={run.saving} locale={locale} className="text-ink-soft" />
-                  </p>
-                )}
-
-                {/*
-                  «كيفاش نخلّص؟» (24/11/2026) — «نزيد نظهروها خير» (25/11/2026): الجدول الكلّ يبان هنا مباشرة، بلا
-                  ضغطة: شريط يورّي كيفاش يتقسم المبلغ (التسبقة بالذهبي، والمراحل بالأزرق بترتيب الإنجاز)، وتحته كلّ
-                  خلصة وقتاش وقدّاش، بحروفها. الشاشة الكاملة (?pay=1) تبقى للتفاصيل والمقارنة مع اللي عندو توّا.
-                */}
-                {plan && plan.total > 0 && (
-                  <div id="sim-pay-summary" className="mt-4 rounded-2xl border border-brand/20 bg-brand-soft p-4 sm:p-5">
-                    <div className="flex items-start gap-3">
-                      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gold-soft text-gold" aria-hidden>
-                        <Icon name="coins" className="size-5" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="display text-lg font-extrabold text-brand-deep">{t.pay.howToPay}</p>
-                        <p className="text-sm leading-6 text-ink-soft">{t.pay.summaryLede}</p>
-                      </div>
-                    </div>
-
-                    <div id="sim-pay-bar" className="mt-4 flex h-3 gap-0.5 overflow-hidden rounded-full bg-surface" aria-hidden>
-                      <span className={PAY_TONES.advance} style={{ width: payShare(plan.advance) }} />
-                      {plan.steps.map((step) => (
-                        <span key={step.part} className={PAY_TONES[step.part]} style={{ width: payShare(step.amount) }} />
-                      ))}
-                    </div>
-
-                    <ol id="sim-pay-steps" className="mt-4 grid gap-2">
-                      <li id="sim-pay-step-advance" className="flex gap-3 rounded-xl border-2 border-gold-light bg-surface px-3.5 py-3">
-                        <span className={`mt-1.5 size-3 shrink-0 rounded-full ${PAY_TONES.advance}`} aria-hidden />
-                        <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                          <p className="text-sm font-semibold text-ink">
-                            <span className="num">1</span> · {t.pay.advanceWhen}
-                            <span className="ms-2 rounded-md bg-gold-soft px-1.5 py-0.5 text-xs font-bold text-gold">
-                              {t.pay.advanceLabel} <span className="num">{formatPercent(plan.percent)}</span>
-                            </span>
-                          </p>
-                          <div className="ms-auto text-end">
-                            <p className="num text-base font-extrabold text-brand">{formatMoney(plan.advance, locale)}</p>
-                            <AmountWords amount={plan.advance} locale={locale} className="text-ink-soft" />
+                <div className="grid gap-4 lg:col-span-7">
+    {/*
+                      «كيفاش نخلّص؟» (24/11/2026) — «نزيد نظهروها خير» (25/11/2026): الجدول الكلّ يبان هنا مباشرة، بلا
+                      ضغطة: شريط يورّي كيفاش يتقسم المبلغ (التسبقة بالذهبي، والمراحل بالأزرق بترتيب الإنجاز)، وتحته كلّ
+                      خلصة وقتاش وقدّاش، بحروفها. الشاشة الكاملة (?pay=1) تبقى للتفاصيل والمقارنة مع اللي عندو توّا.
+                    */}
+                    {plan && plan.total > 0 && (
+                      <div id="sim-pay-summary" className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+                        <div className="flex items-start gap-3">
+                          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gold-soft text-gold" aria-hidden>
+                            <Icon name="coins" className="size-5" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="display text-lg font-extrabold text-brand-deep">{t.pay.howToPay}</p>
+                            <p className="text-sm leading-6 text-ink-soft">{t.pay.summaryLede}</p>
                           </div>
                         </div>
-                      </li>
-                      {plan.steps.map((step, i) => (
-                        <li key={step.part} id={`sim-pay-step-${step.part}`} className="flex gap-3 rounded-xl border border-line bg-surface px-3.5 py-3">
-                          <span className={`mt-1.5 size-3 shrink-0 rounded-full ${PAY_TONES[step.part]}`} aria-hidden />
-                          <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                            <p className="text-sm font-semibold text-ink">
-                              <span className="num">{i + 2}</span> · {t.pay.when[step.part]}
-                            </p>
-                            <div className="ms-auto text-end">
-                              <p className="num text-base font-extrabold text-brand">{formatMoney(step.amount, locale)}</p>
-                              <AmountWords amount={step.amount} locale={locale} className="text-ink-soft" />
-                            </div>
-                          </div>
-                        </li>
-                      ))}
-                    </ol>
 
-                    <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-brand/20 pt-3">
-                      <p className="text-sm font-semibold text-ink">{t.pay.total}</p>
-                      <div className="ms-auto text-end">
-                        <p id="sim-pay-summary-total" className="num text-base font-extrabold text-brand-deep">{formatMoney(plan.total, locale)}</p>
-                        <AmountWords amount={plan.total} locale={locale} />
+                        <div id="sim-pay-bar" className="mt-4 flex h-3 gap-0.5 overflow-hidden rounded-full bg-surface" aria-hidden>
+                          <span className={PAY_TONES.advance} style={{ width: payShare(plan.advance) }} />
+                          {plan.steps.map((step) => (
+                            <span key={step.part} className={PAY_TONES[step.part]} style={{ width: payShare(step.amount) }} />
+                          ))}
+                        </div>
+
+                        <ol id="sim-pay-steps" className="mt-4 grid gap-2">
+                          <li id="sim-pay-step-advance" className="flex gap-3 rounded-xl border-2 border-gold-light bg-surface px-3.5 py-3">
+                            <span className={`mt-1.5 size-3 shrink-0 rounded-full ${PAY_TONES.advance}`} aria-hidden />
+                            <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                              <p className="text-sm font-semibold text-ink">
+                                <span className="num">1</span> · {t.pay.advanceWhen}
+                                <span className="ms-2 rounded-md bg-gold-soft px-1.5 py-0.5 text-xs font-bold text-gold">
+                                  {t.pay.advanceLabel} <span className="num">{formatPercent(plan.percent)}</span>
+                                </span>
+                              </p>
+                              <div className="ms-auto text-end">
+                                <p className="num text-base font-extrabold text-brand">{formatMoney(plan.advance, locale)}</p>
+                                <AmountWords amount={plan.advance} locale={locale} className="text-ink-soft" />
+                              </div>
+                            </div>
+                          </li>
+                          {plan.steps.map((step, i) => (
+                            <li key={step.part} id={`sim-pay-step-${step.part}`} className="flex gap-3 rounded-xl border border-line bg-surface px-3.5 py-3">
+                              <span className={`mt-1.5 size-3 shrink-0 rounded-full ${PAY_TONES[step.part]}`} aria-hidden />
+                              <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                                <p className="text-sm font-semibold text-ink">
+                                  <span className="num">{i + 2}</span> · {t.pay.when[step.part]}
+                                </p>
+                                <div className="ms-auto text-end">
+                                  <p className="num text-base font-extrabold text-brand">{formatMoney(step.amount, locale)}</p>
+                                  <AmountWords amount={step.amount} locale={locale} className="text-ink-soft" />
+                                </div>
+                              </div>
+                            </li>
+                          ))}
+                        </ol>
+
+                        <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-brand/20 pt-3">
+                          <p className="text-sm font-semibold text-ink">{t.pay.total}</p>
+                          <div className="ms-auto text-end">
+                            <p id="sim-pay-summary-total" className="num text-base font-extrabold text-brand-deep">{formatMoney(plan.total, locale)}</p>
+                            <AmountWords amount={plan.total} locale={locale} />
+                          </div>
+                        </div>
+                        <p className="mt-1 text-xs leading-5 text-muted">{t.pay.middle}</p>
+
+                        <Link id="sim-pay-link" href={payHref} className={`${btnGhost} mt-3 w-full gap-1.5 sm:w-auto`}>
+                          {t.pay.summaryMore}
+                          <Icon name="chevron" className="size-4 rtl:-scale-x-100" />
+                        </Link>
+                      </div>
+                    )}
+
+    {/*
+                      «شنوّة تحبّ تعمل توّا؟» (23/11/2026) — تحت الرقم مباشرة. «ابعث مطلبك توّا» هي الخطوة الجاية:
+                      من حاجتو بالأشغال هذي وحدها يبعث ويتعدّى. «اختار التشطيبات قبل» اختيارية، ومنها زادة يوصل لـ«ابعثلنا».
+                    */}
+                    <div id="sim-finish" className="rounded-2xl border-2 border-gold-light bg-gold-soft p-4 sm:p-5">
+                      <p className="display text-lg font-extrabold text-brand-deep sm:text-xl">{j.whatNow}</p>
+                      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                        <div id="sim-send-box" className="flex flex-col rounded-xl border border-gold bg-surface p-3.5">
+                          <p className="flex-1 text-sm leading-7 text-ink">{j.sendNowBody}</p>
+                          <div className="mt-3 grid sm:block">{sendButton('sim-send')}</div>
+                          {!session && <p className="mt-2 text-xs leading-6 text-muted">{j.recapLede}</p>}
+                          {otherAccount && (
+                            <p id="sim-send-other" className="mt-2 text-xs leading-6 text-muted">
+                              {j.sendOtherAccount}
+                            </p>
+                          )}
+                        </div>
+                        <div id="sim-choices-box" className="flex flex-col rounded-xl border border-line bg-surface p-3.5">
+                          <p className="flex-1 text-sm leading-7 text-ink-soft">
+                            <span className="me-1.5 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-bold text-ink-soft">{t.common.optional}</span>
+                            {j.choicesFirstBody}
+                          </p>
+                          <div className="mt-3">{choicesButton(houseFields, j.choicesFirst, 'sim-next', 'quiet')}</div>
+                        </div>
                       </div>
                     </div>
-                    <p className="mt-1 text-xs leading-5 text-muted">{t.pay.middle}</p>
 
-                    <Link id="sim-pay-link" href={payHref} className={`${btnGhost} mt-3 w-full gap-1.5 sm:w-auto`}>
-                      {t.pay.summaryMore}
-                      <Icon name="chevron" className="size-4 rtl:-scale-x-100" />
-                    </Link>
-                  </div>
-                )}
+    {/* «طلبت الأشغال الكبرى، تعطيني كان الأشغال الكبرى»: المرحلة الأخرى لا تُعرض؛ من يحبّ يقارن يفتحها */}
+                    {otherStages.length > 0 && (
+                      <p id="sim-other-stage" className="flex flex-wrap gap-x-4 gap-y-1 px-1 text-sm">
+                        {otherStages.map((x) => (
+                          <Link key={x} href={stageHref(x)} className="font-semibold text-brand underline underline-offset-4">
+                            {(j.otherStage as Record<string, string>)[x]}
+                          </Link>
+                        ))}
+                      </p>
+                    )}
 
-                {/*
-                  «شنوّة تحبّ تعمل توّا؟» (23/11/2026) — تحت الرقم مباشرة. «ابعث مطلبك توّا» هي الخطوة الجاية:
-                  من حاجتو بالأشغال هذي وحدها يبعث ويتعدّى. «اختار التشطيبات قبل» اختيارية، ومنها زادة يوصل لـ«ابعثلنا».
-                */}
-                <div id="sim-finish" className="mt-4 rounded-2xl border-2 border-gold bg-gold-soft p-4 sm:p-5">
-                  <p className="display text-lg font-extrabold text-brand-deep sm:text-xl">{j.whatNow}</p>
-                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                    <div id="sim-send-box" className="flex flex-col rounded-xl border border-gold bg-surface p-3.5">
-                      <p className="flex-1 text-sm leading-7 text-ink">{j.sendNowBody}</p>
-                      <div className="mt-3 grid sm:block">{sendButton('sim-send')}</div>
-                      {!session && <p className="mt-2 text-xs leading-6 text-muted">{j.recapLede}</p>}
-                      {otherAccount && (
-                        <p id="sim-send-other" className="mt-2 text-xs leading-6 text-muted">
-                          {j.sendOtherAccount}
+                  <Card>
+    <p className="text-xs font-semibold text-muted">{t.sim.detailTitle}</p>
+                    <dl className="mt-2 grid gap-1.5 text-sm">
+                      {/* القسم الذي لم تبلغه المرحلة لا يُعرض؛ والخيارات التكميلية تُعرض إن اختير منها شيء (splitParts) */}
+                      {splitParts.map(([part, label, amount]) => (
+                        // الحروف في سطر وحدها تحت السطر (خارج `.num`: لا ينكسر الرقم، والحروف ترجع للسطر)
+                        <div key={part} className="flex flex-wrap items-baseline justify-between gap-x-4">
+                          <dt className="flex items-center gap-2 text-ink-soft">
+                            <span className={`sim-swatch sim-part-${part}`} aria-hidden="true" />
+                            {label}
+                          </dt>
+                          <dd className="num font-semibold">{formatMoney(amount, locale)}</dd>
+                          <dd className="basis-full text-end">
+                            <AmountWords amount={amount} locale={locale} />
+                          </dd>
+                        </div>
+                      ))}
+                      <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-4 border-t border-line pt-2">
+                        <dt className="font-bold text-brand">{t.sim.total}</dt>
+                        <dd id="sim-total" className="num font-extrabold text-brand">
+                          {formatMoney(run.result.total, locale)}
+                        </dd>
+                        <dd className="basis-full text-end">
+                          <AmountWords amount={run.result.total} locale={locale} />
+                        </dd>
+                        <dd className="basis-full text-end">
+                          <OtherTax id="sim-total-other" amount={run.result.total} mode={config.settings.tax_mode} vatRate={config.settings.vat_rate} locale={locale} labels={{ taxHt: t.sim.taxHt, taxTtc: t.sim.taxTtc, vatRate: t.sim.vatRate }} />
+                        </dd>
+                      </div>
+                    </dl>
+
+                    {/*
+                      شنوّة داخل في المرحلة وشنوّة لا (التقرير الخارجي، 28/11/2026: «فسّر نصف جاهز بالأشغال الداخلة والمستثناة»):
+                      من لوطات الأشغال ومرحلة كلّ لوط (/admin/lots) — تتبدّل من غادي، موش مكتوبة هنا
+                    */}
+                    {stageLots.length > 0 && (
+                      <div id="sim-included" className="mt-4 grid gap-1.5 border-t border-line pt-3 text-sm leading-6">
+                        <p className="text-xs font-semibold text-muted">{t.sim.includedTitle}</p>
+                        {(['gros_oeuvre', 'second_oeuvre'] as const)
+                          .filter((part) => (STAGE_PARTS[run.stage] as readonly string[]).includes(part))
+                          .map((part) => (
+                            <p key={part}>
+                              <span className="font-semibold text-brand">{part === 'gros_oeuvre' ? t.sim.grosOeuvre : t.sim.secondOeuvre}:</span>{' '}
+                              {stageLots.filter((l) => l.stage_part === part).map((l) => nameOf(locale, l)).join(locale === 'ar' ? '، ' : ', ')}
+                            </p>
+                          ))}
+                        {stageLots.some((l) => !(STAGE_PARTS[run.stage] as readonly string[]).includes(l.stage_part ?? '')) && (
+                          <p className="text-ink-soft">
+                            <span className="font-semibold">{t.sim.notIncluded}:</span>{' '}
+                            {stageLots
+                              .filter((l) => !(STAGE_PARTS[run.stage] as readonly string[]).includes(l.stage_part ?? ''))
+                              .map((l) => nameOf(locale, l))
+                              .join(locale === 'ar' ? '، ' : ', ')}
+                          </p>
+                        )}
+                        <p className="text-xs text-muted">{t.sim.includedTaxNote}</p>
+                      </div>
+                    )}
+
+                    {run.result.optionLines.length > 0 && (
+                      <div className="mt-4 border-t border-line pt-3">
+                        <p className="text-xs font-semibold text-muted">{t.sim.optionsDetail}</p>
+                        <ul className="mt-1 grid gap-1 text-sm">
+                          {run.result.optionLines.map((line) => (
+                            <li key={line.code} className="flex flex-wrap items-baseline justify-between gap-x-4">
+                              <span className="text-ink-soft">
+                                {nameOf(locale, line)}
+                                {/* العدّاد: كم وحدة فوق المتضمَّنة */}
+                                {line.input === 'count' && <span className="num ms-1 text-xs text-faint">{ltr(`+${line.quantity}`)}</span>}
+                              </span>
+                              <span className="num">{formatMoney(line.amount, locale)}</span>
+                              <span className="basis-full text-end">
+                                <AmountWords amount={line.amount} locale={locale} />
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    <p className="mt-4 rounded-lg bg-surface-2 px-3 py-2 text-xs leading-6 text-ink-soft">{t.sim.disclaimer}</p>
+
+                    {/* ── الحفظ في ملفّه: للحريف وحده. البعث («ابعث مطلبك توّا») زرّه فوق وفي آخر الشاشة ── */}
+                    <div className="mt-4">
+                      {citizen ? (
+                        <form action={saveSimulationAction} className="flex flex-wrap gap-2">
+                          <input type="hidden" name="locale" value={locale} />
+                          {[...query.entries()].map(([key, value]) => (
+                            <input key={key} type="hidden" name={key} value={value} />
+                          ))}
+                          <button id="sim-save" type="submit" name="then" value="" className={`${btnGhost} ${btnSmall}`}>
+                            {t.sim.save}
+                          </button>
+                        </form>
+                      ) : session ? (
+                        <p className="text-xs text-muted">{t.sim.staffNote}</p>
+                      ) : (
+                        <p className="text-xs">
+                          <Link id="sim-login" href={`/${locale}/connexion?next=${encodeURIComponent(back)}`} className="font-semibold text-brand underline underline-offset-4">
+                            {j.haveAccount}
+                          </Link>
                         </p>
                       )}
                     </div>
-                    <div id="sim-choices-box" className="flex flex-col rounded-xl border border-line bg-surface p-3.5">
-                      <p className="flex-1 text-sm leading-7 text-ink-soft">
-                        <span className="me-1.5 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-bold text-ink-soft">{t.common.optional}</span>
-                        {j.choicesFirstBody}
-                      </p>
-                      <div className="mt-3">{choicesButton(houseFields, j.choicesFirst, 'sim-next', 'quiet')}</div>
-                    </div>
-                  </div>
+                  </Card>
                 </div>
-
-                {/* «طلبت الأشغال الكبرى، تعطيني كان الأشغال الكبرى»: المرحلة الأخرى لا تُعرض؛ من يحبّ يقارن يفتحها */}
-                {otherStages.length > 0 && (
-                  <p id="sim-other-stage" className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                    {otherStages.map((x) => (
-                      <Link key={x} href={stageHref(x)} className="font-semibold text-brand underline underline-offset-4">
-                        {(j.otherStage as Record<string, string>)[x]}
-                      </Link>
-                    ))}
-                  </p>
-                )}
-
-                <p className="mt-4 text-xs font-semibold text-muted">{t.sim.detailTitle}</p>
-                <dl className="mt-2 grid gap-1.5 text-sm">
-                  {(
-                    [
-                      ['gros_oeuvre', t.sim.grosOeuvre, run.result.gros_oeuvre],
-                      ['second_oeuvre', t.sim.secondOeuvre, run.result.second_oeuvre],
-                      ['finitions', t.sim.finitions, run.result.finitions],
-                      ['extras', t.sim.extras, run.result.extras],
-                    ] as const
-                  )
-                    // القسم الذي لم تبلغه المرحلة لا يُعرض؛ والخيارات التكميلية تُعرض إن اختير منها شيء
-                    .filter(([part, , amount]) => (part === 'extras' ? amount > 0 : (STAGE_PARTS[run.stage] as readonly string[]).includes(part)))
-                    .map(([, label, amount]) => (
-                      // الحروف في سطر وحدها تحت السطر (خارج `.num`: لا ينكسر الرقم، والحروف ترجع للسطر)
-                      <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-4">
-                        <dt className="text-ink-soft">{label}</dt>
-                        <dd className="num font-semibold">{formatMoney(amount, locale)}</dd>
-                        <dd className="basis-full text-end">
-                          <AmountWords amount={amount} locale={locale} />
-                        </dd>
-                      </div>
-                    ))}
-                  <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-4 border-t border-line pt-2">
-                    <dt className="font-bold text-brand">{t.sim.total}</dt>
-                    <dd id="sim-total" className="num font-extrabold text-brand">
-                      {formatMoney(run.result.total, locale)}
-                    </dd>
-                    <dd className="basis-full text-end">
-                      <AmountWords amount={run.result.total} locale={locale} />
-                    </dd>
-                    <dd className="basis-full text-end">
-                      <OtherTax id="sim-total-other" amount={run.result.total} mode={config.settings.tax_mode} vatRate={config.settings.vat_rate} locale={locale} labels={{ taxHt: t.sim.taxHt, taxTtc: t.sim.taxTtc, vatRate: t.sim.vatRate }} />
-                    </dd>
-                  </div>
-                </dl>
-
-                {/*
-                  شنوّة داخل في المرحلة وشنوّة لا (التقرير الخارجي، 28/11/2026: «فسّر نصف جاهز بالأشغال الداخلة والمستثناة»):
-                  من لوطات الأشغال ومرحلة كلّ لوط (/admin/lots) — تتبدّل من غادي، موش مكتوبة هنا
-                */}
-                {stageLots.length > 0 && (
-                  <div id="sim-included" className="mt-4 grid gap-1.5 border-t border-line pt-3 text-sm leading-6">
-                    <p className="text-xs font-semibold text-muted">{t.sim.includedTitle}</p>
-                    {(['gros_oeuvre', 'second_oeuvre'] as const)
-                      .filter((part) => (STAGE_PARTS[run.stage] as readonly string[]).includes(part))
-                      .map((part) => (
-                        <p key={part}>
-                          <span className="font-semibold text-brand">{part === 'gros_oeuvre' ? t.sim.grosOeuvre : t.sim.secondOeuvre}:</span>{' '}
-                          {stageLots.filter((l) => l.stage_part === part).map((l) => nameOf(locale, l)).join(locale === 'ar' ? '، ' : ', ')}
-                        </p>
-                      ))}
-                    {stageLots.some((l) => !(STAGE_PARTS[run.stage] as readonly string[]).includes(l.stage_part ?? '')) && (
-                      <p className="text-ink-soft">
-                        <span className="font-semibold">{t.sim.notIncluded}:</span>{' '}
-                        {stageLots
-                          .filter((l) => !(STAGE_PARTS[run.stage] as readonly string[]).includes(l.stage_part ?? ''))
-                          .map((l) => nameOf(locale, l))
-                          .join(locale === 'ar' ? '، ' : ', ')}
-                      </p>
-                    )}
-                    <p className="text-xs text-muted">{t.sim.includedTaxNote}</p>
-                  </div>
-                )}
-
-                {run.result.optionLines.length > 0 && (
-                  <div className="mt-4 border-t border-line pt-3">
-                    <p className="text-xs font-semibold text-muted">{t.sim.optionsDetail}</p>
-                    <ul className="mt-1 grid gap-1 text-sm">
-                      {run.result.optionLines.map((line) => (
-                        <li key={line.code} className="flex flex-wrap items-baseline justify-between gap-x-4">
-                          <span className="text-ink-soft">
-                            {nameOf(locale, line)}
-                            {/* العدّاد: كم وحدة فوق المتضمَّنة */}
-                            {line.input === 'count' && <span className="num ms-1 text-xs text-faint">{ltr(`+${line.quantity}`)}</span>}
-                          </span>
-                          <span className="num">{formatMoney(line.amount, locale)}</span>
-                          <span className="basis-full text-end">
-                            <AmountWords amount={line.amount} locale={locale} />
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                <p className="mt-4 rounded-lg bg-surface-2 px-3 py-2 text-xs leading-6 text-ink-soft">{t.sim.disclaimer}</p>
-
-                {/* ── الحفظ في ملفّه: للحريف وحده. البعث («ابعث مطلبك توّا») زرّه فوق وفي آخر الشاشة ── */}
-                <div className="mt-4">
-                  {citizen ? (
-                    <form action={saveSimulationAction} className="flex flex-wrap gap-2">
-                      <input type="hidden" name="locale" value={locale} />
-                      {[...query.entries()].map(([key, value]) => (
-                        <input key={key} type="hidden" name={key} value={value} />
-                      ))}
-                      <button id="sim-save" type="submit" name="then" value="" className={`${btnGhost} ${btnSmall}`}>
-                        {t.sim.save}
-                      </button>
-                    </form>
-                  ) : session ? (
-                    <p className="text-xs text-muted">{t.sim.staffNote}</p>
-                  ) : (
-                    <p className="text-xs">
-                      <Link id="sim-login" href={`/${locale}/connexion?next=${encodeURIComponent(back)}`} className="font-semibold text-brand underline underline-offset-4">
-                        {j.haveAccount}
-                      </Link>
-                    </p>
-                  )}
-                </div>
-              </Card>
+              </>
             )}
 
             {kind === 'cloture' && lengthOk && (
@@ -861,9 +1003,10 @@ export default async function SimulatorPage({
             {/*
               آخر الشاشة: من نزل إلى هنا يلقى الخطوة الجاية — «ابعث مطلبك توّا»، ثمّ «اختار التشطيبات قبل» —
               و«عدّل المعطيات» و«نوع آخر» رابطان صغيران تحتهما، لا زرّان يردّانه للوراء وحدهما.
-              للدار وحدها: شاشتها طويلة (التفصيل). السور والمحلّ بطاقتهما قصيرة والزرّ فيها ظاهر
+              للدار وحدها: شاشتها طويلة (التفصيل). السور والمحلّ بطاقتهما قصيرة والزرّ فيها ظاهر.
+              في الحاسوب تحت عمود الدار، والتقدير الفحمي لاصق جنبهم
             */}
-            <div id="sim-actions" className="grid gap-3">
+            <div id="sim-actions" className={`grid gap-3 ${wide ? 'lg:col-span-7 lg:col-start-6' : ''}`}>
               {kind === 'construction' && run?.ok && (
                 <div className="grid gap-2 sm:flex sm:flex-wrap sm:items-center">
                   {sendButton('sim-send-bottom')}

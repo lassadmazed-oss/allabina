@@ -12,14 +12,16 @@ import type { Dict } from '@/lib/i18n'
 export const inputCls =
   'w-full min-h-11 rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-faint transition focus:border-brand focus:outline-none'
 
+// الهويّة الصفراء (05/12/2026، لوحة صاحب المشروع): الفعل الأوّل أصفر بكتابة فحمية، والثاني فحمي بكتابة بيضاء،
+// وزوايا أنعم كيما زرّ «قدّر كلفة مشروعك» في البوست. الأصفر ما يكونش لون كتابة على خلفية فاتحة: ما يتقراش
 export const btnPrimary =
-  'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-bold text-white transition duration-200 hover:bg-[#245564] active:translate-y-px disabled:opacity-50'
+  'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[14px] bg-brand px-4 text-sm font-bold text-white transition duration-200 hover:bg-[#363b40] active:translate-y-px disabled:opacity-50'
 
 export const btnGhost =
-  'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#adbbb5] bg-transparent px-4 text-sm font-semibold text-ink transition duration-200 hover:bg-brand-soft active:translate-y-px'
+  'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[14px] border border-line-strong bg-transparent px-4 text-sm font-semibold text-ink transition duration-200 hover:border-ink hover:bg-brand-soft active:translate-y-px'
 
 export const btnGold =
-  'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-gold-light px-4 text-sm font-bold text-[#1f261e] transition duration-200 hover:bg-[#f0c085] active:translate-y-px'
+  'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[14px] bg-gold-light px-4 text-sm font-bold text-ink transition duration-200 hover:bg-[#ffd24a] active:translate-y-px'
 
 export const btnDanger =
   'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-bad/30 bg-surface px-4 text-sm font-semibold text-bad transition hover:bg-bad-soft'

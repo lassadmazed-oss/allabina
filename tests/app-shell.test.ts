@@ -282,19 +282,22 @@ describe('الشعار: «هاتو نبعثلك اللوجو» — وصل نفس
 
   it('أبعاد الصورتين مكتوبة كما هي في الملفّين: المتصفّح يحجز مكانهما فلا تقفز الصفحة', async () => {
     const sharp = (await import('sharp')).default
-    for (const [name, file] of [['MARK', 'public/brand/mark.webp'], ['LOGO', 'public/brand/logo.webp']] as const) {
+    // الرمز (BrandMark) ولّى SVG من لوحة الهويّة الصفراء (05/12/2026): ما عندو حتّى ملفّ؛ الشعار الكامل يقعد صورة
+    for (const [name, file] of [['LOGO', 'public/brand/logo.webp']] as const) {
       const meta = await sharp(file).metadata()
       expect(BRAND, name).toContain(`const ${name} = { src: '/${file.slice('public/'.length)}', width: ${meta.width}, height: ${meta.height} }`)
       expect(meta.hasAlpha, file).toBe(true)
     }
   })
 
-  it('في رأس كلّ صفحة: الرمز بجانب الاسم؛ وعلى الأزرق في مربّع أبيض', () => {
+  it('في رأس كلّ صفحة: الرمز بجانب الاسم؛ وفي المربّع أصفر على الفحمي', () => {
     expect(HEADER.match(/<BrandMark className="h-(8|10) w-auto" \/>/g)?.length).toBe(2)
     expect(SHELL.match(/<BrandMark tile className="size-(9|11)( shrink-0)?" \/>/g)?.length).toBe(2)
-    expect(BRAND).toContain('rounded-lg bg-white p-1')
+    // الهويّة الصفراء (05/12/2026): حلقة صفراء وفيها مربّع، مرسومة بـSVG من لوحة صاحب المشروع
+    expect(BRAND).toContain('<svg viewBox="0 0 100 100"')
+    expect(BRAND).toContain('rounded-lg bg-brand-deep p-1.5 text-gold-light')
     // الرمز زينة: الاسم المكتوب بجانبه هو الذي يُقرأ
-    expect(BRAND).toContain('alt="" aria-hidden="true"')
+    expect(BRAND).toContain('aria-hidden="true" focusable="false"')
   })
 
   it('الشعار كاملاً في الدخول والتسجيل وفي الوثائق المطبوعة، باسم المنصّة لمن لا يرى الصورة', () => {

@@ -68,7 +68,7 @@ export function generateStaticParams() {
   return [{ locale: 'ar' }, { locale: 'fr' }]
 }
 
-export const viewport: Viewport = { themeColor: '#12313c', width: 'device-width', initialScale: 1, viewportFit: 'cover' }
+export const viewport: Viewport = { themeColor: '#1b1f22', width: 'device-width', initialScale: 1, viewportFit: 'cover' }
 
 export default async function RootLayout({
   children,
