@@ -30,6 +30,7 @@ export const PUBLIC_PATHS = [
   '/annuaire',
   '/prix',
   '/etapes',
+  '/brique-par-brique',
   '/choix',
   '/realisations',
   '/methodes',

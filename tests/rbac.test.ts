@@ -498,6 +498,10 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       saveHasibaAction: "requireStaff(locale, 'rates.simulator')",
       toggleHasibaAction: "requireStaff(locale, 'rates.publish')",
       resetHasibaAction: "requireStaff(locale, 'rates.simulator')",
+      // برنامج «لبنة بلبنة»: نفس صلاحيات الحاسبة — الأرقام لصاحب الأسوام، والفتح والغلق لمن ينشر
+      saveLbinaAction: "requireStaff(locale, 'rates.simulator')",
+      toggleLbinaAction: "requireStaff(locale, 'rates.publish')",
+      resetLbinaAction: "requireStaff(locale, 'rates.simulator')",
       savePriceWatchAction: "requireStaff(locale, 'prices.manage')",
       togglePriceWatchAction: "requireStaff(locale, 'prices.manage')",
       saveDirectoryAction: "requireStaff(locale, 'suppliers.followup')",

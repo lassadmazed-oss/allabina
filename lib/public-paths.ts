@@ -11,6 +11,8 @@ export const PUBLIC_SECTIONS = [
   // «دليل الشركات»، «مراحل البناء» و«مرصد الأسعار» (05/12/2026)
   'annuaire',
   'architectes',
+  // برنامج «لبنة بلبنة» (05/12/2026)
+  'brique-par-brique',
   'choix',
   'comment-ca-marche',
   // «ابدأ مشروعك» (مسار الحريف، 20/11/2026)

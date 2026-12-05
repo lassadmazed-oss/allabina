@@ -11,6 +11,7 @@ import { getBanners, getBranchZones, getDirectory, getLaunchOffer, getPackSettin
 import { getLots } from '@/lib/estimates'
 import { getGovernorates } from '@/lib/queries'
 import { HASIBA_FALLBACK, loadDirectory, loadHasiba, loadPriceWatch } from '@/lib/hasiba-data'
+import { LBINA_FALLBACK, loadLbina } from '@/lib/lbina-data'
 import { getPublishedStories, getPublishedStory, getStoriesByMethod, getStoryMedia } from '@/lib/site-queries'
 
 /**
@@ -55,6 +56,8 @@ const keptOr = <R>(key: string, load: () => Promise<R>, fallback: () => R) => {
 export const publicHasiba = keptOr('hasiba', () => loadHasiba(), () => HASIBA_FALLBACK)
 export const publicPriceWatch = keptOr('price-watch', () => loadPriceWatch(false), () => [])
 export const publicDirectoryEntries = keptOr('annuaire', () => loadDirectory(), () => [])
+// برنامج «لبنة بلبنة» (05/12/2026): العشرين مرحلة وأرقامها — /brique-par-brique
+export const publicLbina = keptOr('lbina', () => loadLbina(), () => LBINA_FALLBACK)
 // «شنوّة داخل في نصف جاهز» تحت نتيجة الدار (التقرير الخارجي، 28/11/2026): اللوطات المفتوحة ومرحلتها، كيما في /admin/lots
 export const publicStageLots = kept('stage-lots', async () =>
   (await getLots()).filter((l) => l.is_active).map((l) => ({ code: l.code, name_ar: l.name_ar, name_fr: l.name_fr, stage_part: l.stage_part }))

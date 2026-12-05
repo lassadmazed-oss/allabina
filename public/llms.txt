@@ -23,6 +23,7 @@ Languages: Arabic (default, `/ar`) and French (`/fr`). Country: Tunisia. Head of
 - [Success stories](https://www.allabina.site/ar/realisations): real projects, phase by phase.
 - [Construction methods](https://www.allabina.site/ar/methodes) and [financing](https://www.allabina.site/ar/financement).
 - [Construction phases](https://www.allabina.site/ar/etapes): the six phases from the land to the keys, with each phase's share of the budget and duration.
+- [Brick by brick](https://www.allabina.site/ar/brique-par-brique): the house split into 20 stages with safe stopping points; enter the money available today and see how far it goes.
 - [Price observatory](https://www.allabina.site/ar/prix): indicative market prices (VAT included) of building materials and labour in Tunisia.
 - [Companies directory](https://www.allabina.site/ar/annuaire): building companies in Tunisia (concrete, cement, steel, sanitary, tiles, aluminium, studies); requests go through AL LABINA.
 - [How it works](https://www.allabina.site/ar/comment-ca-marche), [about us](https://www.allabina.site/ar/presentation), [contact](https://www.allabina.site/ar/contact).
