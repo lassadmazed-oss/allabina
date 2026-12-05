@@ -9,7 +9,7 @@ Languages: Arabic (default, `/ar`) and French (`/fr`). Country: Tunisia. Head of
 - Builds houses, villas and small buildings (gros œuvre and second œuvre), fences (priced per linear metre) and shop fit-outs, everywhere in Tunisia, starting from Sfax.
 - Gives a free construction cost estimate per m² for two stages: structural work only ("الأشغال الكبرى" / gros œuvre) or semi-finished ("نصف جاهز"). Finishes are priced from the materials the client actually chooses in the catalogue.
 - Payment plan: an advance of 30% at contract signature, then the rest according to the progress of the works ("le reste suivant l'avancement").
-- Two construction methods: traditional brick and concrete, or concrete blocks (block lowers the structural-work cost).
+- Two construction methods: traditional brick and concrete, or concrete blocks (same cost; block is faster).
 - Works with partner architects, interior architects, suppliers of materials, study and control offices, and partner banks for housing loans.
 - Follows every site with daily reports, photos and a public success story at the end.
 

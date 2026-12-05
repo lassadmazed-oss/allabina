@@ -19,6 +19,7 @@ import { partnerIn } from '@/lib/french-text'
 import { publicBanners, publicDirectory, publicMethods, publicModelSettings, publicModels, publicStories } from '@/lib/public-cache'
 import { STORIES_MAX, firstModels } from '@/lib/model-queries'
 import { architectLogos, architectWorks } from '@/lib/architect-works'
+import { isFaster, isHighlighted, isSameCost } from '@/lib/construction'
 import { IDEA_SIZES, RAIL_CARD_SIZES, fileImage } from '@/lib/file-image'
 
 /**
@@ -239,7 +240,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </section>
         )}
 
-        {/* «عندنا زوز طرق في البناء»: التقليدي والبلوك — والبلوك أقلّ بالنسبة المكتوبة في اللوحة */}
+        {/* «عندنا زوز طرق في البناء»: التقليدي والبلوك — «نفس الكلفة · أسرع» (05/12/2026)، ولّا «أقلّ بنسبة» كي ترجع نسبة في اللوحة */}
         {methods.length > 1 && (
           <section id="methods" className="mx-auto max-w-6xl px-4 pt-8 sm:pt-12">
             <SectionHead title={t.build.homeTitle} lede={t.build.homeLede} href={`/${locale}/methodes`} all={t.build.compare} seeAll={t.app.seeAll} />
@@ -248,14 +249,21 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 <li key={x.code}>
                   <Link
                     href={`/${locale}/simulateur?method=${x.code}`}
-                    className={`flex h-full flex-col gap-2 rounded-2xl border bg-surface p-3.5 transition hover:border-brand sm:p-5 ${x.discount_rate > 0 ? 'border-gold' : 'border-line'}`}
+                    className={`flex h-full flex-col gap-2 rounded-2xl border bg-surface p-3.5 transition hover:border-brand sm:p-5 ${isHighlighted(x) ? 'border-gold' : 'border-line'}`}
                   >
                     <span className="flex flex-wrap items-center justify-between gap-2">
                       <span className="display text-base font-bold text-brand sm:text-lg">{nameOf(locale, x)}</span>
-                      {x.discount_rate > 0 && (
+                      {x.discount_rate > 0 ? (
                         <span className="rounded-full bg-gold-soft px-2.5 py-0.5 text-xs font-bold text-gold">
                           {t.build.cheaper} <span className="num">{formatPercent(x.discount_rate)}</span>
                         </span>
+                      ) : (
+                        isSameCost(x) && (
+                          <span className="rounded-full bg-gold-soft px-2.5 py-0.5 text-xs font-bold text-gold">
+                            {t.build.sameCost}
+                            {isFaster(x) && ` · ${t.build.faster}`}
+                          </span>
+                        )
                       )}
                     </span>
                     {/* الشرح للشاشات الأوسع: على الهاتف الاسم، الفرق، والفعل */}

@@ -13,7 +13,7 @@ import { Banner, Card, Field, Flash, btnGhost, btnGold, btnPrimary, btnSmall, in
 import { startChoicesAction } from '@/lib/actions/board'
 import { saveSimulationAction } from '@/lib/actions/citizen-portal'
 import { getSession } from '@/lib/auth'
-import { pickMethod } from '@/lib/construction'
+import { isFaster, isSameCost, pickMethod } from '@/lib/construction'
 import { formatMoney, formatPercent, formatQuantity, ltr, parseDecimal } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { journeySteps } from '@/lib/journey'
@@ -402,7 +402,7 @@ export default async function SimulatorPage({
                       </div>
                     </SimStep>
 
-                    {/* «عندنا زوز طرق في البناء»: التقليدي والبلوك — والبلوك أقلّ بالنسبة المكتوبة في اللوحة */}
+                    {/* «عندنا زوز طرق في البناء»: التقليدي والبلوك — «نفس الكلفة · أسرع» (05/12/2026)، ولّا «أقلّ بنسبة» كي ترجع نسبة في اللوحة */}
                     <SimStep n={3} title={t.build.label}>
                       <div id="sim-methods" className="grid gap-2 sm:grid-cols-2">
                         {methods.map((x) => (
@@ -410,10 +410,17 @@ export default async function SimulatorPage({
                             <input type="radio" name="method" value={x.code} defaultChecked={x.code === method} className="sr-only" />
                             <span className="min-w-0 flex-1">
                               <span className="block">{nameOf(locale, x)}</span>
-                              {x.discount_rate > 0 && (
+                              {x.discount_rate > 0 ? (
                                 <span className="mt-1 inline-block rounded-full bg-gold-light px-2 py-0.5 text-[11px] font-bold text-ink">
                                   {t.build.cheaper} <span className="num">{formatPercent(x.discount_rate)}</span>
                                 </span>
+                              ) : (
+                                isSameCost(x) && (
+                                  <span className="mt-1 inline-block rounded-full bg-gold-light px-2 py-0.5 text-[11px] font-bold text-ink">
+                                    {t.build.sameCost}
+                                    {isFaster(x) && ` · ${t.build.faster}`}
+                                  </span>
+                                )
                               )}
                               <span className="mt-1 block text-xs leading-5 font-normal text-muted">{locale === 'fr' ? x.summary_fr : x.summary_ar}</span>
                             </span>
