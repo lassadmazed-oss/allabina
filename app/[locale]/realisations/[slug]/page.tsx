@@ -12,7 +12,9 @@ import { SpeakerLine } from '@/components/site'
 import { getPhases } from '@/lib/site-queries'
 import { videoLinks } from '@/lib/site-video'
 import { byPhase } from '@/lib/sites'
-import { averageRating, stars } from '@/lib/story-media'
+import { averageRating } from '@/lib/story-media'
+import Stars from '@/components/Stars'
+import Icon from '@/components/Icon'
 import { fileImage, gridSizes } from '@/lib/file-image'
 import { publicStory, publicStoryMedia } from '@/lib/public-cache'
 
@@ -95,7 +97,7 @@ export default async function StoryPage({ params }: { params: Promise<{ locale: 
       t.stories.satisfaction,
       <span className="flex items-center gap-1.5">
         <span className="text-gold" aria-hidden="true">
-          {stars(Math.round(satisfaction))}
+          <Stars rating={Math.round(satisfaction)} />
         </span>
         <span className="num" dir="ltr">
           {formatNumber(satisfaction, Number.isInteger(satisfaction) ? 0 : 1)}/5
@@ -197,7 +199,7 @@ export default async function StoryPage({ params }: { params: Promise<{ locale: 
                       className="flex items-center gap-3 rounded-xl bg-brand-deep px-4 py-4 text-white transition hover:brightness-110"
                     >
                       <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-gold-light text-lg text-brand-deep">
-                        ▶
+                        <Icon name="play" className="size-5 fill-current" />
                       </span>
                       <span className="min-w-0">
                         <span className="block text-sm font-bold">{v.caption ?? t.chantier.watchVideo}</span>

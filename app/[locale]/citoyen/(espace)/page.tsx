@@ -139,7 +139,7 @@ export default async function CitizenHome({
                   <Icon name={card.icon} className="size-5" />
                   {card.badge !== undefined && <span className="num absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-gold px-1 text-[11px] font-bold text-white">{card.badge}</span>}
                 </span>
-                <span aria-hidden className="text-lg text-muted transition group-hover:text-brand">↗</span>
+                <span aria-hidden className="text-muted transition group-hover:text-brand"><Icon name="external" className="size-5" /></span>
               </span>
               <span className="display mt-3 block text-sm font-extrabold text-ink sm:mt-4 sm:text-base">{card.title}</span>
               <span className="mt-1 block text-xs leading-5 text-muted sm:text-sm sm:leading-6">{card.body}</span>
