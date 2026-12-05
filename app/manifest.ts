@@ -5,10 +5,11 @@ import type { MetadataRoute } from 'next'
  * ستور» (صاحب المشروع، 19/11/2026).
  *
  * بها يُثبَّت الموقع على شاشة الهاتف ويُفتح بلا شريط المتصفّح، ومنها يأخذ غلاف المتجر (TWA على
- * أندرويد، أو Capacitor) اسمه وألوانه وأيقوناته. الأيقونات تُولَّد كلّها من مصدر واحد:
- * `npm run icons -- <الشعار>` (scripts/make-app-icons.mjs).
+ * أندرويد، أو Capacitor) اسمه وألوانه وأيقوناته. الأيقونات تُولَّد كلّها من رسم واحد:
+ * `npm run icons` (scripts/make-app-icons.mjs).
  */
-// الهويّة الصفراء (05/12/2026): لون التطبيق هو الفحمي متاع الرأس (#1b1f22)؛ الأيقونات تقعد على الأبيض
+// الهويّة الصفراء (05/12/2026): لون التطبيق هو الفحمي متاع الرأس (#1b1f22).
+// الشعار النهائي (06/12/2026): الأيقونات صفراء على الفحمي، بأسامي جديدة (`labina-*`) باش الهاتف يبدّل القديمة
 export const APP_COLORS = { theme: '#1b1f22', background: '#ffffff' } as const
 
 export default function manifest(): MetadataRoute.Manifest {
@@ -28,9 +29,9 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: APP_COLORS.theme,
     categories: ['lifestyle', 'business'],
     icons: [
-      { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-      { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      { src: '/icons/labina-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icons/labina-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/icons/labina-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
   }
 }

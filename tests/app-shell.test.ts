@@ -59,7 +59,7 @@ describe('بطاقة التطبيق: ما يأخذه الهاتف والمتجر
     // التبويب، شاشة الآيفون، وأيقونة المتجرين (1024) — كلّها من سكريبت واحد ومصدر واحد
     for (const file of ['app/icon.png', 'app/apple-icon.png', 'content/brand/store-icon-1024.png']) expect(existsSync(file), file).toBe(true)
     const script = read('scripts/make-app-icons.mjs')
-    for (const file of ['app/icon.png', 'app/apple-icon.png', 'public/icons/icon-192.png', 'public/icons/icon-512.png', 'public/icons/icon-maskable-512.png', 'content/brand/store-icon-1024.png']) expect(script, file).toContain(`'${file}'`)
+    for (const file of ['app/icon.png', 'app/apple-icon.png', 'public/icons/labina-192.png', 'public/icons/labina-512.png', 'public/icons/labina-maskable-512.png', 'content/brand/store-icon-1024.png']) expect(script, file).toContain(`'${file}'`)
     // بلا شفافية: الآيفون والمتجران يرفضانها
     expect(script).toContain('.flatten({ background })')
     expect(read('package.json')).toContain('"icons": "node scripts/make-app-icons.mjs"')
@@ -68,7 +68,7 @@ describe('بطاقة التطبيق: ما يأخذه الهاتف والمتجر
   it('البطاقة والأيقونات لا يحوّلها الوسيط إلى «/ar/…»', () => {
     const matcher = read('middleware.ts').match(/matcher: \['(.+)'\]/)![1].replace(/\\\\/g, '\\')
     const guarded = new RegExp(`^${matcher}$`)
-    for (const path of ['/manifest.webmanifest', '/icon.png', '/apple-icon.png', '/icons/icon-192.png', '/icons/icon-maskable-512.png']) expect(guarded.test(path), path).toBe(false)
+    for (const path of ['/manifest.webmanifest', '/icon.png', '/apple-icon.png', '/icons/labina-192.png', '/icons/labina-maskable-512.png', '/og-labina.jpg']) expect(guarded.test(path), path).toBe(false)
     // والصفحات تبقى محروسة
     for (const path of ['/', '/ar', '/admin', '/ar/citoyen']) expect(guarded.test(path), path).toBe(true)
   })
@@ -263,39 +263,26 @@ describe('«برشا كتيبة»: الصفحة الأولى على الهاتف
   })
 })
 
-describe('الشعار: «هاتو نبعثلك اللوجو» — وصل نفس الليلة', () => {
+describe('الشعار في الصفحات (النهائي، 06/12/2026 — تفاصيل الرسم في tests/logo.test.ts)', () => {
   const BRAND = read('components/Brand.tsx')
 
-  it('ملفّه الأصلي محفوظ كما هو، وكلّ قطعة تُولَّد منه بسكريبت', () => {
+  it('الشعار القديم (الدار والعمارات) ما عادش في الموقع: لا صور، لا سكريبت القصّ', () => {
+    // ملفّه الأصلي محفوظ في content/ (ما يتبعثش للزوّار)
     expect(existsSync('content/brand/logo-original.webp')).toBe(true)
-    const extract = read('scripts/extract-logo.mjs')
-    expect(extract).toContain("const SOURCE = 'content/brand/logo-original.webp'")
-    for (const out of ['content/brand/logo-mark.png', 'content/brand/logo-full.png', 'public/brand/mark.webp', 'public/brand/logo.webp']) {
-      expect(extract, out).toContain(`'${out}'`)
-      expect(existsSync(out), out).toBe(true)
+    for (const gone of ['scripts/extract-logo.mjs', 'content/brand/logo-mark.png', 'content/brand/logo-full.png', 'public/brand', 'content/brand/icone-provisoire.svg']) {
+      expect(existsSync(gone), gone).toBe(false)
     }
-    // والأيقونة المؤقّتة راحت: الأيقونات كلّها من رمز الشعار، على أبيض
-    expect(existsSync('content/brand/icone-provisoire.svg')).toBe(false)
+    // الأيقونات من الرسم نفسو: أصفر على الفحمي
     const icons = read('scripts/make-app-icons.mjs')
-    expect(icons).toContain("?? 'content/brand/logo-mark.png'")
-    expect(icons).toContain("?? '#ffffff'")
-  })
-
-  it('أبعاد الصورتين مكتوبة كما هي في الملفّين: المتصفّح يحجز مكانهما فلا تقفز الصفحة', async () => {
-    const sharp = (await import('sharp')).default
-    // الرمز (BrandMark) ولّى SVG من لوحة الهويّة الصفراء (05/12/2026): ما عندو حتّى ملفّ؛ الشعار الكامل يقعد صورة
-    for (const [name, file] of [['LOGO', 'public/brand/logo.webp']] as const) {
-      const meta = await sharp(file).metadata()
-      expect(BRAND, name).toContain(`const ${name} = { src: '/${file.slice('public/'.length)}', width: ${meta.width}, height: ${meta.height} }`)
-      expect(meta.hasAlpha, file).toBe(true)
-    }
+    expect(icons).toContain("?? '#1b1f22'")
+    expect(icons).toContain("?? '#f6c225'")
   })
 
   it('في رأس كلّ صفحة: الرمز بجانب الاسم؛ وفي المربّع أصفر على الفحمي', () => {
     expect(HEADER.match(/<BrandMark className="h-(8|10) w-auto" \/>/g)?.length).toBe(2)
     expect(SHELL.match(/<BrandMark tile className="size-(9|11)( shrink-0)?" \/>/g)?.length).toBe(2)
-    // الهويّة الصفراء (05/12/2026): حلقة صفراء وفيها مربّع، مرسومة بـSVG من لوحة صاحب المشروع
-    expect(BRAND).toContain('<svg viewBox="0 0 100 100"')
+    // مرسوم بـSVG (موش صورة): حادّ في كلّ قدّ وما يتحمّلش
+    expect(BRAND).toContain('<svg viewBox={MARK_BOX}')
     expect(BRAND).toContain('rounded-lg bg-brand-deep p-1.5 text-gold-light')
     // الرمز زينة: الاسم المكتوب بجانبه هو الذي يُقرأ
     expect(BRAND).toContain('aria-hidden="true" focusable="false"')

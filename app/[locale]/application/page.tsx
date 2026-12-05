@@ -30,7 +30,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ lo
       <main className="mx-auto max-w-3xl px-4 py-10 sm:py-14">
         <div className="flex items-center gap-4">
           {/* eslint-disable-next-line @next/next/no-img-element -- أيقونة ثابتة في public/icons */}
-          <img src="/icons/icon-192.png" alt="" width={72} height={72} className="size-16 shrink-0 rounded-2xl shadow-sm sm:size-18" />
+          <img src="/icons/labina-192.png" alt="" width={72} height={72} className="size-16 shrink-0 rounded-2xl shadow-sm sm:size-18" />
           <div>
             <h1 className="display text-2xl font-extrabold text-brand sm:text-3xl">{i.title}</h1>
             <p className="mt-1 text-sm leading-7 text-ink-soft sm:text-base">{i.lede}</p>

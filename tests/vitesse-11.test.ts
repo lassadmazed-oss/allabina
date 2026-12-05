@@ -10,12 +10,20 @@ import { describe, expect, it } from 'vitest'
 
 const read = (p: string) => readFileSync(p, 'utf8')
 
-describe('Inter ما يتحمّلش مسبّقاً', () => {
+describe('الخطوط: ما يتحمّل كان اللي يتستعمل', () => {
   const LAYOUT = read('app/[locale]/layout.tsx')
 
-  it('Inter بـpreload: false، والصفحات الفرنسية تطلبو كي تلقاه في الـCSS', () => {
-    expect(LAYOUT).toMatch(/const inter = Inter\(\{[^}]*preload: false/)
-    expect(read('app/globals.css')).toContain("html[lang='fr']")
+  // 04/12: Inter كان يتحمّل مسبّقاً في كلّ صفحة (48 كيلو) والصفحات العربية ما تستعملوش ← preload: false.
+  // 06/12 («اقلب بيها الكتيبة الكل»): خطّ واحد للّغتين، Cairo، بملفّين (عربي 31 كيلو، لاتيني 34) — Inter وNoto راحو.
+  it('خطّ واحد (Cairo) للعربية والفرنسية، وما فمّاش خطّ ثاني يتحمّل', () => {
+    expect(LAYOUT).toContain("import { Cairo } from 'next/font/google'")
+    expect(LAYOUT).toMatch(/const cairo = Cairo\(\{\s*subsets: \['arabic', 'latin'\],\s*variable: '--font-cairo',\s*display: 'swap',\s*\}\)/)
+    expect(LAYOUT).not.toMatch(/Inter\(|Noto_Sans_Arabic\(/)
+    const css = read('app/globals.css')
+    expect(css).not.toMatch(/--font-inter|--font-noto/)
+    expect(css).toContain('--font-body: var(--font-cairo), Cairo,')
+    // الفرنسية بنفس الخطّ: السطر برك أضيق
+    expect(css).toContain("html[lang='fr'] body {\n  line-height: 1.52;\n}")
   })
 })
 

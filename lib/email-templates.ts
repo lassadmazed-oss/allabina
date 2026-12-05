@@ -469,7 +469,8 @@ export function renderEmail(kind: EmailKind, locale: EmailLocale, data: EmailDat
   // (app/globals.css: الحبر #12313c، الورق #f7f5ef، اللوحة #fffdf8، العنبري #e4af66، الرملي #faf9f3).
   // الشكل وحدو: نفس الكلام، نفس الملخّص، نفس الروابط. أنماط مكتوبة في السطر: برامج البريد لا تقرأ ملفّ CSS.
   const C = { ink: '#12313c', muted: '#52636a', canvas: '#f7f5ef', surface: '#fffdf8', line: '#dcded5', rule: '#e0e2da', sand: '#faf9f3', amber: '#e4af66' }
-  const font = rtl ? `'Noto Sans Arabic',Tahoma,Arial,sans-serif` : `Inter,'Segoe UI',Arial,sans-serif`
+  // خطّ الموقع (Cairo، 06/12/2026) أوّل القائمة: يبان عند اللي عندو الخطّ؛ برامج البريد ما تحمّلش خطوط، فالبقية خطّ الجهاز
+  const font = rtl ? `Cairo,'Noto Sans Arabic',Tahoma,Arial,sans-serif` : `Cairo,Inter,'Segoe UI',Arial,sans-serif`
   const end = rtl ? 'left' : 'right'
   const p = (s: string, style = '') => `<p style="margin:0 0 12px;line-height:1.75;${style}">${richText(s)}</p>`
   const rows = doc.recap

@@ -26,7 +26,7 @@ describe('الرابط الأصلي واللغتين', () => {
     expect(meta.alternates?.canonical).toBe(`${SITE_URL}/fr/simulateur`)
     expect(meta.description).toBe(fr.seo.pages['/simulateur'])
     expect(meta.robots).toMatchObject({ index: true, follow: true })
-    expect(JSON.stringify(meta.openGraph)).toContain('/og.jpg')
+    expect(JSON.stringify(meta.openGraph)).toContain('/og-labina.jpg')
   })
 
   it('الفضاءات الخاصّة ما تدخلش للبحث', () => {

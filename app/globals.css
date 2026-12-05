@@ -36,8 +36,8 @@
   --color-warn-soft: #f5e4cf;
   --color-bad: #a84135;
   --color-bad-soft: #f5e1dc;
-  --font-display: var(--font-noto), "Noto Sans Arabic", Tahoma, sans-serif;
-  --font-body: var(--font-noto), "Noto Sans Arabic", Tahoma, "Segoe UI", system-ui, sans-serif;
+  --font-display: var(--font-cairo), Cairo, Tahoma, sans-serif;
+  --font-body: var(--font-cairo), Cairo, Tahoma, "Segoe UI", system-ui, sans-serif;
 
   /* الزوايا: أنعم (التصوّر الثاني) — الأزرار والخانات 10، البطاقات 18. كلّ `rounded-*` في الصفحات يتبدّل من هنا */
   --radius-xs: 4px;
@@ -821,14 +821,6 @@ a.ad-chip:hover {
   .home-over > header.app-bar .display {
     color: #fff;
   }
-  /* الرمز أزرق وذهبي: على الصورة يتحطّ في مربّع أبيض، وإلّا يغيب نصّه */
-  .home-over > header.app-bar img[src*='/brand/mark'] {
-    height: 3rem;
-    width: auto;
-    padding: 0.3rem;
-    border-radius: var(--radius-md);
-    background: #fff;
-  }
   .home-over > header.app-bar nav > a:not([class*='bg-']),
   .home-over > header.app-bar nav form button {
     color: rgb(255 255 255 / 0.86);
@@ -1332,12 +1324,9 @@ a.ad-chip:hover {
 body {
   line-height: 1.62;
 }
+/* الفرنسية بنفس الخطّ (Cairo، 06/12/2026): السطر برك أضيق شويّة، الحروف اللاتينية ما تحتاجش علوّ التشكيل */
 html[lang='fr'] body {
-  font-family: var(--font-inter), Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
   line-height: 1.52;
-}
-html[lang='fr'] :is(h1, h2, h3, .display) {
-  font-family: var(--font-inter), Inter, system-ui, sans-serif;
 }
 h1,
 h1.display {
@@ -2189,7 +2178,6 @@ ol.steps > li > .num {
 .brand-latin {
   display: block;
   margin-top: 0.1rem;
-  font-family: var(--font-inter), Inter, system-ui, sans-serif;
   font-size: 0.6rem;
   font-weight: 800;
   line-height: 1;

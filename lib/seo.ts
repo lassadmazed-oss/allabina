@@ -13,7 +13,8 @@ import type { Dict, Locale } from '@/lib/i18n'
  */
 
 export const SITE_URL = 'https://www.allabina.site'
-export const OG_IMAGE = '/og.jpg'
+/** صورة المشاركة بالشعار النهائي (06/12/2026): اسم جديد، باش الشبكات ما تقعدش على القديمة */
+export const OG_IMAGE = '/og-labina.jpg'
 export const SEO_LOCALES = ['ar', 'fr'] as const
 
 /**
@@ -128,7 +129,7 @@ export function organizationJsonLd(locale: Locale, t: Dict): Record<string, unkn
         legalName: COMPANY.legalName.fr,
         description: t.seo.organization,
         url: home,
-        logo: `${SITE_URL}/icons/icon-512.png`,
+        logo: `${SITE_URL}/icons/labina-512.png`,
         image: `${SITE_URL}${OG_IMAGE}`,
         telephone: `+216${COMPANY.phone}`,
         email: COMPANY.email,

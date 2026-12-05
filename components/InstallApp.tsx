@@ -240,7 +240,7 @@ export default function InstallApp({ texts, mode = 'auto' }: { texts: InstallTex
       {banner && !sheet && (
         <div id="install-banner" className="no-print fixed inset-x-3 bottom-[calc(3.5rem+env(safe-area-inset-bottom)+0.75rem)] z-40 flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 shadow-lg lg:hidden">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icons/icon-192.png" alt="" className="size-11 shrink-0 rounded-xl" />
+          <img src="/icons/labina-192.png" alt="" className="size-11 shrink-0 rounded-xl" />
           <p className="min-w-0 flex-1 text-sm leading-6 font-semibold text-ink">{texts.sheetTitle}</p>
           <button type="button" onClick={() => setSheet(true)} className="inline-flex min-h-10 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-white">
             {texts.install}
@@ -262,7 +262,7 @@ export default function InstallApp({ texts, mode = 'auto' }: { texts: InstallTex
           >
             <div className="mb-4 flex items-start gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/icons/icon-192.png" alt="" className="size-14 shrink-0 rounded-2xl" />
+              <img src="/icons/labina-192.png" alt="" className="size-14 shrink-0 rounded-2xl" />
               <div className="min-w-0 flex-1">
                 <p id="install-sheet-title" className="display text-lg font-extrabold text-brand-deep">
                   {texts.sheetTitle}

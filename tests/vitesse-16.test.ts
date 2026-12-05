@@ -27,7 +27,7 @@ function loadWorker(net: { fetch: (r: unknown) => Promise<Response> }) {
   }
   const caches = {
     open: vi.fn(() => Promise.resolve({ add: vi.fn(() => Promise.resolve()) })),
-    keys: vi.fn(() => Promise.resolve(['labina-offline-v1', 'labina-offline-v2'])),
+    keys: vi.fn(() => Promise.resolve(['labina-offline-v2', 'labina-offline-v3'])),
     delete: vi.fn(() => Promise.resolve(true)),
     match: vi.fn(() => Promise.resolve(offline)),
   }
@@ -50,8 +50,8 @@ describe('عامل الخدمة: navigation preload', () => {
     w.handlers.activate({ waitUntil: (p: Promise<unknown>) => (done = p) })
     await done
     expect(w.enable).toHaveBeenCalledOnce()
-    expect(w.caches.delete).toHaveBeenCalledWith('labina-offline-v1')
-    expect(w.caches.delete).not.toHaveBeenCalledWith('labina-offline-v2')
+    expect(w.caches.delete).toHaveBeenCalledWith('labina-offline-v2')
+    expect(w.caches.delete).not.toHaveBeenCalledWith('labina-offline-v3')
     expect(w.claim).toHaveBeenCalledOnce()
   })
 
@@ -83,13 +83,15 @@ describe('عامل الخدمة: navigation preload', () => {
   })
 })
 
-describe('الشعار وتصاور الرئيسية والأيقونات: المتصفّح يحفظهم', () => {
+describe('تصاور الرئيسية والأيقونات: المتصفّح يحفظهم', () => {
   it('نهار، ومن بعد يوري ويثبّت في الخلفية — موش «immutable» (الأسماء ما فيهاش بصمة)', () => {
     expect(PUBLIC_ASSET_CACHE).toBe('public, max-age=86400, stale-while-revalidate=604800')
     expect(PUBLIC_ASSET_CACHE).not.toContain('immutable')
   })
 
-  it('الهيدر يخرج للمجلّدات الثلاثة، والمجلّدات موجودة وفيها تصاور', async () => {
+  it('الهيدر يخرج للمجلّدين، والمجلّدين موجودين وفيهم تصاور', async () => {
+    // الشعار النهائي (06/12/2026) مرسوم SVG في الصفحة: مجلّد /brand ما عادش موجود
+    expect(PUBLIC_ASSETS).toEqual(['/accueil/:file*', '/icons/:file*'])
     const rules = await nextConfig.headers!()
     for (const source of PUBLIC_ASSETS as string[]) {
       const rule = rules.find((r) => r.source === source)

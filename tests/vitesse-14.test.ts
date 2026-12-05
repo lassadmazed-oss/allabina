@@ -76,12 +76,12 @@ describe('أيقونات التطبيق أخفّ، بنفس المقاسات', (
     return [b.readUInt32BE(16), b.readUInt32BE(20)]
   }
   it('192 و96 بـ256 لون، والبقية بلا خسارة', () => {
-    expect(statSync('public/icons/icon-192.png').size).toBeLessThan(8 * 1024)
+    expect(statSync('public/icons/labina-192.png').size).toBeLessThan(8 * 1024)
     expect(statSync('app/icon.png').size).toBeLessThan(4 * 1024)
-    expect(size('public/icons/icon-192.png')).toEqual([192, 192])
+    expect(size('public/icons/labina-192.png')).toEqual([192, 192])
     expect(size('app/icon.png')).toEqual([96, 96])
-    expect(size('public/icons/icon-512.png')).toEqual([512, 512])
-    expect(size('public/icons/icon-maskable-512.png')).toEqual([512, 512])
+    expect(size('public/icons/labina-512.png')).toEqual([512, 512])
+    expect(size('public/icons/labina-maskable-512.png')).toEqual([512, 512])
     expect(size('app/apple-icon.png')).toEqual([180, 180])
   })
 })

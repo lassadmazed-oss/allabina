@@ -4,13 +4,15 @@
 <meta charset="utf-8">
 <title>stage</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@500;700;800;900&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&display=block" rel="stylesheet">
 <style>
   /* الشكل الجديد V2 (02/12/2026، «طبّق الشكل الجديد على الفيديوات زادة»): ألوان الموقع وخطّو —
-     الحبر #12313c، العنبري #e4af66، الورق #fffdf8، Noto Sans Arabic. نفس الكلام ونفس المشاهد. */
+     الحبر #12313c، العنبري #e4af66، الورق #fffdf8. نفس الكلام ونفس المشاهد.
+     الشعار النهائي وخطّ Cairo (06/12/2026): الشعار مرسوم هنا SVG (نفس رسم components/Brand.tsx)؛ الفيديوات التسعة
+     القديمة مازالت بالشعار القديم حتّى تتعاود. */
   :root { --brand: #12313c; --deep: #0b2530; --gold: #e4af66; --gold2: #8a5928; --ink: #12313c; --on-gold: #1f261e; --cream: #fffdf8; --gold-text: #f0c894; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--deep); font-family: 'Noto Sans Arabic', sans-serif; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--deep); font-family: Cairo, sans-serif; }
   #stage { position: absolute; inset: 0; overflow: hidden;
     background: radial-gradient(1200px 900px at 85% 8%, rgba(228,175,102,.2), transparent 60%),
                 radial-gradient(900px 900px at 0% 100%, rgba(255,253,248,.06), transparent 60%),
@@ -27,7 +29,7 @@
   #hook .kicker { display: inline-block; font-size: 46px; font-weight: 800; color: var(--on-gold); background: var(--gold); border-radius: 18px; padding: 6px 28px 10px; }
   #hook h1 { margin-top: 26px; font-size: 92px; line-height: 1.22; font-weight: 900; letter-spacing: -.5px; text-shadow: 0 6px 30px rgba(0,0,0,.35); }
   #hook .brand { position: absolute; top: 90px; right: 80px; background: var(--cream); border-radius: 26px; padding: 18px 30px; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
-  #hook .brand img { position: static; display: block; width: 300px; height: auto; inset: auto; }
+  #hook .brand svg { display: block; width: 300px; height: auto; }
 
   /* الشرح فوق الهاتف */
   #caption { position: absolute; top: 70px; right: 70px; left: 70px; height: 330px; color: var(--cream); }
@@ -63,7 +65,7 @@
   /* الخاتمة */
   #outro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--cream); padding: 0 90px; }
   #outro .card { background: var(--cream); border-radius: 44px; padding: 50px 70px; box-shadow: 0 30px 90px rgba(0,0,0,.4); }
-  #outro .card img { display: block; width: 560px; height: auto; }
+  #outro .card svg { display: block; width: 560px; height: auto; }
   #outro .cta { margin-top: 80px; font-size: 76px; font-weight: 900; line-height: 1.25; }
   #outro .url { margin-top: 40px; display: inline-block; direction: ltr; unicode-bidi: isolate; font-size: 70px; font-weight: 800; color: var(--on-gold); background: var(--gold); border-radius: 26px; padding: 10px 50px 18px; }
   #outro .how { margin-top: 40px; font-size: 44px; font-weight: 700; color: rgba(255,253,248,.85); }
@@ -75,13 +77,13 @@
 <div id="stage">
   <div class="grid-bg"></div>
   <div id="hook"><img id="hookImg" alt=""><div class="shade"></div>
-    <div class="brand"><img src="../public/brand/logo.webp" alt=""></div>
+    <div class="brand"><svg viewBox="0 0 238 100" style="direction:ltr" aria-hidden="true"><svg x="0" y="0" width="100" height="100" viewBox="3.686 4 92 92"><path d="M 84.6 35 A 38 38 0 1 0 84.6 65" fill="none" stroke="#f6c225" stroke-width="16"/><rect x="39" y="39" width="22" height="22" fill="#f6c225"/></svg><text x="108.4" y="52.2" font-size="53.7" stroke="#1b1f22" stroke-width="0.35" fill="#1b1f22" style="font-family:Cairo;font-weight:900">اللّبنة</text><text x="110" y="89.5" font-size="27.45" textLength="127.1" lengthAdjust="spacingAndGlyphs" fill="#1b1f22" style="font-family:Cairo;font-weight:900">AL LABINA</text></svg></div>
     <div class="txt"><span class="kicker" id="hookKicker"></span><h1 id="hookTitle"></h1></div>
   </div>
   <div id="caption"><div class="step"><div class="num" id="capNum"></div><div class="dots" id="capDots"></div></div><div class="l1" id="capL1"></div><div class="l2" id="capL2"></div></div>
   <div id="phone"><div id="screen"><div class="notch"></div></div></div>
   <div id="benefits"><h2 id="benTitle"></h2><p class="sub" id="benSub"></p><ul id="benList"></ul></div>
-  <div id="outro"><div class="card"><img src="../public/brand/logo.webp" alt=""></div><p class="cta" id="outCta"></p><p class="url">allabina.site</p><p class="how" id="outHow"></p><p class="note" id="outNote"></p></div>
+  <div id="outro"><div class="card"><svg viewBox="0 0 238 100" style="direction:ltr" aria-hidden="true"><svg x="0" y="0" width="100" height="100" viewBox="3.686 4 92 92"><path d="M 84.6 35 A 38 38 0 1 0 84.6 65" fill="none" stroke="#f6c225" stroke-width="16"/><rect x="39" y="39" width="22" height="22" fill="#f6c225"/></svg><text x="108.4" y="52.2" font-size="53.7" stroke="#1b1f22" stroke-width="0.35" fill="#1b1f22" style="font-family:Cairo;font-weight:900">اللّبنة</text><text x="110" y="89.5" font-size="27.45" textLength="127.1" lengthAdjust="spacingAndGlyphs" fill="#1b1f22" style="font-family:Cairo;font-weight:900">AL LABINA</text></svg></div><p class="cta" id="outCta"></p><p class="url">allabina.site</p><p class="how" id="outHow"></p><p class="note" id="outNote"></p></div>
 </div>
 <script>
 // يُحقن من render.mjs: window.__CONFIG = { scenes, shots, base }

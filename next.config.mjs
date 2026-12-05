@@ -42,9 +42,22 @@ const csp = [
  * زيارة جديدة تسأل الخادم على كلّ وحدة قبل ما تبينها (رحلة كاملة على 4G). توّا المتصفّح يحفظهم نهار، ومن بعد
  * يوريهم ويثبّت في الخلفية (أسبوع). تصويرة تتبدّل بنفس الاسم تبان للّي زار من قبل في أقصى الحالات بعد نهار.
  * sw.js وoffline.html والـmanifest يقعدو كيما هوما (المتصفّح لازم يشوف عامل الخدمة الجديد).
+ * الشعار النهائي (06/12/2026) مرسوم SVG في الصفحة (components/Brand.tsx): مجلّد /brand ما عادش موجود.
  */
-export const PUBLIC_ASSETS = ['/brand/:file*', '/accueil/:file*', '/icons/:file*']
+export const PUBLIC_ASSETS = ['/accueil/:file*', '/icons/:file*']
 export const PUBLIC_ASSET_CACHE = 'public, max-age=86400, stale-while-revalidate=604800'
+
+/**
+ * الشعار النهائي (06/12/2026): أسامي الأيقونات وصورة المشاركة تبدّلت، والأسامي القديمة مازالت برّا الموقع — هواتف
+ * ثبّتت التطبيق بالـmanifest القديم، Google حافظ «/icons/icon-512.png» كشعار الشركة، وروابط تبعثت قبل فيها «/og.jpg».
+ * تتحوّل للجديدة (تحويل دائم) في عوض 404: اللي يطلب القديمة ياخذ الشعار الجديد.
+ */
+export const RETIRED_ASSETS = {
+  '/icons/icon-192.png': '/icons/labina-192.png',
+  '/icons/icon-512.png': '/icons/labina-512.png',
+  '/icons/icon-maskable-512.png': '/icons/labina-maskable-512.png',
+  '/og.jpg': '/og-labina.jpg',
+}
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -86,6 +99,7 @@ const nextConfig = {
         destination: '/:locale/commencer',
         permanent: true,
       },
+      ...Object.entries(RETIRED_ASSETS).map(([source, destination]) => ({ source, destination, permanent: true })),
     ]
   },
   async headers() {

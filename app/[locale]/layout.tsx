@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter, Noto_Sans_Arabic } from 'next/font/google'
+import { Cairo } from 'next/font/google'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 import { BareBack } from '@/components/BackArrow'
@@ -15,25 +15,15 @@ import { SITE_URL } from '@/lib/seo'
 import '../globals.css'
 
 /**
- * الخطّان (التصوّر الثاني، 01/12/2026 — نموذج AL_LABINA_Prototype_V2): «Noto Sans Arabic» للعربية، عناوين ونصّ، بأوزان
- * من 400 لـ 800؛ و«Inter» للفرنسية. نفس الخطّين اللي في النموذج.
+ * خطّ واحد للموقع الكلّ (06/12/2026): «Cairo»، الخطّ اللي في ملفّ صاحب المشروع `al_labina (2).html` — قال «اقلب بيها
+ * الكتيبة الكل». عناوين ونصّ، عربي وفرنسي وأرقام، من نفس العائلة؛ ملفّ متغيّر الوزن (200 لـ1000)، فكلّ الأوزان من
+ * ملفّ واحد لكلّ مجموعة حروف. قبل: «Noto Sans Arabic» للعربية و«Inter» للفرنسية (التصوّر الثاني، 01/12/2026).
+ * الزوز مجموعات (العربية واللاتينية) يتحمّلو مسبّقاً: كلّ صفحة عربية فيها أرقام و«AL LABINA».
  */
-const noto = Noto_Sans_Arabic({
-  subsets: ['arabic'],
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-noto',
+const cairo = Cairo({
+  subsets: ['arabic', 'latin'],
+  variable: '--font-cairo',
   display: 'swap',
-})
-/**
- * Inter ما يتحمّلش مسبّقاً (السرعة 11، 04/12/2026): كان يتحمّل في كلّ صفحة (48 كيلو) والصفحات العربية ما تستعملوش
- * (الحروف اللاتينية والأرقام فيها من Noto). الصفحات الفرنسية تطلبو وحدها كي تلقاه في الـCSS (`html[lang='fr']`).
- */
-const inter = Inter({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-inter',
-  display: 'swap',
-  preload: false,
 })
 
 export async function generateMetadata({
@@ -82,7 +72,7 @@ export default async function RootLayout({
 
   return (
     // suppressHydrationWarning: السكريبت اللي تحت يزيد علامة على <html> قبل ما React يركب (lib/account-hint.ts)
-    <html lang={locale} dir={dirOf(locale)} className={`${noto.variable} ${inter.variable}`} suppressHydrationWarning>
+    <html lang={locale} dir={dirOf(locale)} className={cairo.variable} suppressHydrationWarning>
       <body>
         {/* الصفحات العمومية المخبّية (04/12/2026): اللي عندو حساب ولّا سلّة ما يشوفش «ادخل» يبرق قبل ما يوصل حسابو */}
         <script dangerouslySetInnerHTML={{ __html: ACCOUNT_HINT_SCRIPT }} />
