@@ -24,6 +24,7 @@ import { flushNotificationEmails } from '@/lib/notify-emails'
 import { notifyStaffExcept } from '@/lib/notify-user'
 import { partnerResubmittedPayload } from '@/lib/notifications'
 import { humanCheck } from '@/lib/turnstile'
+import { parsePin } from '@/lib/shuraka'
 
 /**
  * الشركاء والباكات — المرحلة 1 (وجهة صاحب المشروع، 18/11/2026).
@@ -597,11 +598,15 @@ export async function savePartnerProfileAction(form: FormData): Promise<void> {
   // صفحة الشركة (23/11/2026): سطر تحت الاسم، كلمات تعرّفها، أوقات العمل، ورابط خريطتها
   const maps = cleanMapsUrl(form.get('maps_url'))
   if (maps === 'invalid') redirect(withFlash(page, 'err', 'maps_invalid'))
+  // «شركاء اللّبنة» (05/12/2026): دبّوس المقرّ — الزوز ولّا لا، وفي تونس. نموذج قديم بلا الخانات ما يمسّش البلاصة
+  const pin = form.has('lat') || form.has('lng') ? parsePin(form.get('lat'), form.get('lng')) : undefined
+  if (pin === 'invalid') redirect(withFlash(page, 'err', 'pin_invalid'))
   const card = {
     tagline: cleanLine(form.get('tagline'), TAGLINE_MAX),
     tags: cleanTags(form.get('tags')),
     opening_hours: cleanLine(form.get('opening_hours'), HOURS_MAX),
     maps_url: maps,
+    ...(pin === undefined ? {} : { lat: pin?.lat ?? null, lng: pin?.lng ?? null }),
   }
 
   const { error } = await sb()

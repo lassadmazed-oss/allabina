@@ -72,7 +72,8 @@ export async function middleware(request: NextRequest) {
 
 /** الفروز اللي تبعث الصفحة لتوأمها «…/filtre» (المرحلة 2 من الصفحات المخبّية، 04/12/2026) — نفس `sp` اللي تقراه */
 const FILTERED: Record<string, readonly string[]> = {
-  partenaires: ['metier', 'zone', 'q', 'p'],
+  // «شركاء اللّبنة» (05/12/2026): المجموعة، «امتياز» و«المميّزون» زادة
+  partenaires: ['metier', 'zone', 'q', 'p', 'groupe', 'avantage', 'vedette'],
   architectes: ['type', 'specialite', 'zone'],
   commencer: ['type', 'gov', 'ville', 'surface', 'etages', 'budget', 'plan', 'etape'],
 }

@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Banner, Card, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { PartnerFrenchInputs } from '@/components/SupplierFields'
+import MapPicker from '@/components/MapPicker'
 import { addPartnerBranchAction, removePartnerBranchAction, removePartnerLogoAction, removePartnerPhotoAction, saveBannerSloganAction, savePartnerProfileAction, uploadPartnerLogoAction, uploadPartnerPhotoAction } from '@/lib/actions/partners'
 import { BANNER_STRIP_VISIBLE } from '@/lib/ads'
 import { requireSupplier } from '@/lib/auth'
@@ -37,7 +38,7 @@ export default async function PartnerVitrinePage({
   const session = await requireSupplier(locale)
 
   const [{ data: supplier }, media, pack, logo, packSettings] = await Promise.all([
-    sb().from('suppliers').select('ref, company_name, trade, presentation, website, status, specialties, experience_years, order_number, banner_text, banner_status, banner_refuse_reason, tagline, tags, opening_hours, maps_url, zones, mission_types, availability, company_name_fr, tagline_fr, presentation_fr').eq('id', session.supplierId).maybeSingle(),
+    sb().from('suppliers').select('ref, company_name, trade, presentation, website, status, specialties, experience_years, order_number, banner_text, banner_status, banner_refuse_reason, tagline, tags, opening_hours, maps_url, lat, lng, zones, mission_types, availability, company_name_fr, tagline_fr, presentation_fr').eq('id', session.supplierId).maybeSingle(),
     getPartnerMedia(session.supplierId),
     getRunningPack(session.supplierId),
     getMyLogo(session.supplierId),
@@ -206,6 +207,12 @@ export default async function PartnerVitrinePage({
               <Field label={f.mapsUrl} optional={t.common.optional} hint={f.mapsUrlHint}>
                 <input id="v-maps" name="maps_url" type="url" dir="ltr" maxLength={300} defaultValue={(supplier?.maps_url as string | null) ?? ''} className="ui-input" />
               </Field>
+              {/* «شركاء اللّبنة» (05/12/2026): دبّوس المقرّ على خريطة الدليل */}
+              <div id="pin" className="grid scroll-mt-4 gap-1.5">
+                <p className="text-sm font-bold text-brand">{t.shuraka.pin.title}</p>
+                <p className="-mt-1 text-xs leading-6 text-ink-soft">{t.shuraka.pin.lede}</p>
+                <MapPicker idPrefix="v-pin" lat={supplier?.lat == null ? null : Number(supplier.lat)} lng={supplier?.lng == null ? null : Number(supplier.lng)} labels={t.shuraka.pin} />
+              </div>
             </div>
             <Field label={p.website} optional={t.common.optional} hint={p.websiteHint}>
               <input id="v-website" name="website" type="url" dir="ltr" maxLength={200} defaultValue={supplier?.website ?? ''} className="ui-input" />

@@ -25,7 +25,8 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}${turnstile}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  // خريطة «شركاء اللّبنة» (05/12/2026): مربّعات OpenStreetMap — تصاور برك، بلا سكريبت ولا اتّصال
+  "img-src 'self' data: blob: https://tile.openstreetmap.org",
   "font-src 'self' data:",
   `connect-src 'self'${storageOrigin}${dev ? ' ws: wss:' : ''}`,
   `media-src 'self' blob:${storageOrigin}`,

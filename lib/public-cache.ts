@@ -4,7 +4,7 @@ import { unstable_cache } from 'next/cache'
 import { PUBLIC_TAG } from '@/lib/revalidate'
 import { getAdSpaces, getShownAds, getShowcaseProducts } from '@/lib/ad-queries'
 import type { PartnerMeta } from '@/lib/catalogue'
-import { getCatalogue, getCatalogueArticle, getChoiceCategories, getPartnerMeta } from '@/lib/choice-queries'
+import { getCatalogue, getCatalogueArticle, getCatalogueCounts, getChoiceCategories, getPartnerMeta } from '@/lib/choice-queries'
 import { getConstructionMethods, getMethodDetail } from '@/lib/construction-queries'
 import { getDesignCounts, getModelSettings, getPublishedModel, getPublishedModels, getPublishedModelsOf } from '@/lib/model-queries'
 import { getBanners, getBranchZones, getDirectory, getLaunchOffer, getPackSettings, getPacks, getVisibleByIds, getVisiblePartner } from '@/lib/partner-queries'
@@ -93,6 +93,12 @@ export async function publicPartnerMeta(ids: readonly string[]): Promise<Map<str
 const branchZoneRows = kept('branch-zones', async (ids: string[]) => [...(await getBranchZones(ids)).entries()])
 export async function publicBranchZones(ids: readonly string[]): Promise<Map<string, string[]>> {
   return new Map(await branchZoneRows([...ids].sort()))
+}
+
+// «شركاء اللّبنة» (05/12/2026): عدد قطع الكاتالوج لكلّ شركة — نفس الحفظ
+const catalogueCountRows = kept('catalogue-counts', async (ids: string[]) => [...(await getCatalogueCounts(ids)).entries()])
+export async function publicCatalogueCounts(ids: readonly string[]): Promise<Map<string, number>> {
+  return new Map(await catalogueCountRows([...ids].sort()))
 }
 
 const designRows = kept('design-counts', async (ids: string[]) => [...(await getDesignCounts(ids)).entries()])

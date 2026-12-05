@@ -141,12 +141,20 @@ export type PartnerCard = {
   company_name_fr: string | null
   tagline_fr: string | null
   presentation_fr: string | null
+  /** «شركاء اللّبنة» (05/12/2026): بلاصة المقرّ على الخريطة — الزوز ولّا لا */
+  lat: number | null
+  lng: number | null
+  /** امتياز لحرفاء اللّبنة (تكتبو الإدارة برك): سطر قصير للبطاقة، والشرح لصفحة الشركة */
+  perk_label: string | null
+  perk_text: string | null
+  perk_label_fr: string | null
+  perk_text_fr: string | null
 }
 
 /** فرعٌ من فروع الشريك: مقرّ ثانٍ، معرض، مخزن… */
 export type PartnerBranch = { id: string; label: string; address: string | null; governorate_code: string | null; phone: string | null; opening_hours: string | null; maps_url: string | null; sort: number }
 
-const DIRECTORY = 'supplier_id, ref, company_name, trade, presentation, governorate_code, address, website, phone, pack_code, featured, max_photos, max_articles, pack_sort, ends_on, is_free, specialties, experience_years, order_number, logo_media_id, tagline, tags, opening_hours, maps_url, company_name_fr, tagline_fr, presentation_fr'
+const DIRECTORY = 'supplier_id, ref, company_name, trade, presentation, governorate_code, address, website, phone, pack_code, featured, max_photos, max_articles, pack_sort, ends_on, is_free, specialties, experience_years, order_number, logo_media_id, tagline, tags, opening_hours, maps_url, company_name_fr, tagline_fr, presentation_fr, lat, lng, perk_label, perk_text, perk_label_fr, perk_text_fr'
 
 async function withCovers(rows: Omit<PartnerCard, 'cover'>[]): Promise<PartnerCard[]> {
   if (rows.length === 0) return []
@@ -163,7 +171,28 @@ async function withCovers(rows: Omit<PartnerCard, 'cover'>[]): Promise<PartnerCa
     .order('created_at')
   const first = new Map<string, string>()
   for (const m of (data ?? []) as { id: string; supplier_id: string }[]) if (!first.has(m.supplier_id)) first.set(m.supplier_id, m.id)
-  return rows.map((r) => ({ ...r, tags: r.tags ?? [], cover: first.get(r.supplier_id) ?? null }))
+  return rows.map((r) => ({ ...withPlace(r), tags: r.tags ?? [], cover: first.get(r.supplier_id) ?? null }))
+}
+
+const coord = (v: unknown): number | null => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v))
+
+/**
+ * البلاصة والامتياز كما يلزم: الأرقام أرقام (numeric ينجم يجي نصّ)، والدبّوس الزوز ولّا لا. سطر قديم من الحفظ
+ * (قبل الترحيل 20270326090000_shuraka) ما فيهش الخانات: يرجعو null.
+ */
+function withPlace<T extends Partial<Pick<PartnerCard, 'lat' | 'lng' | 'perk_label' | 'perk_text' | 'perk_label_fr' | 'perk_text_fr'>>>(row: T): T & Pick<PartnerCard, 'lat' | 'lng' | 'perk_label' | 'perk_text' | 'perk_label_fr' | 'perk_text_fr'> {
+  const lat = coord(row.lat)
+  const lng = coord(row.lng)
+  const both = lat !== null && lng !== null
+  return {
+    ...row,
+    lat: both ? lat : null,
+    lng: both ? lng : null,
+    perk_label: row.perk_label ?? null,
+    perk_text: row.perk_text ?? null,
+    perk_label_fr: row.perk_label_fr ?? null,
+    perk_text_fr: row.perk_text_fr ?? null,
+  }
 }
 
 /** الدليل العمومي: المميَّز أوّلاً، ثمّ الباك الأعلى، ثمّ الاسم */
@@ -184,7 +213,7 @@ export async function getVisiblePartner(ref: string): Promise<(PartnerCard & { m
   // قراءة فشلت ≠ شريك موش موجود (أوديت 05/12/2026 العشية): ترمي، باش الصفحة القديمة تقعد وما يتحفظش 404
   if (error) throw new Error(`partner_directory: ${error.code ?? 'read failed'}`)
   if (!data) return null
-  const row = data as unknown as Omit<PartnerCard, 'cover'>
+  const row = withPlace(data as unknown as Omit<PartnerCard, 'cover'>)
   // الفروع للشركات والبنوك برك (04/12/2026): فروع معماري قديمة تقعد محفوظة وما تظهرش
   const [media, branches] = await Promise.all([
     getPartnerMedia(row.supplier_id, row.max_photos),

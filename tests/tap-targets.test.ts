@@ -41,9 +41,10 @@ describe('مساحة اللمس `tap`', () => {
   })
 
   it('«شوف» واسم الشريك في بطاقة الدليل، واسم القطعة في بطاقة الاختيارات', () => {
+    // «شركاء اللّبنة» (05/12/2026): اسم الشريك رابط يغطّي البطاقة الكلّ (::after) — البطاقة كاملة هي مساحة اللمس
     const partners = read('app/[locale]/partenaires/partenaires-view.tsx')
-    expect(partners).toContain('className="tap inline-flex shrink-0 items-center gap-1 text-sm font-bold text-brand')
-    expect(partners).toContain('className="tap inline-block underline-offset-4 hover:underline">\n                              {x.company_name}')
+    expect(partners).toContain('<Link href={href} className="shuraka-card-link underline-offset-4">\n                              {x.company_name}')
+    expect(CSS).toMatch(/\.shuraka-card-link::after \{\s*content: '';\s*position: absolute;\s*inset: 0;/)
     expect(read('app/[locale]/choix/page.tsx')).toContain('<Link href={href} className="tap inline-block underline-offset-4 hover:underline">\n              {a.name}')
   })
 
@@ -58,7 +59,7 @@ describe('مساحة اللمس `tap`', () => {
 
   it('الباقي بعد القيس المحلّي: اسم المعماري، الرجوع في صفحة الشريك، «أنت معماري؟»، الخصوصية في «اتّصل بنا»، «نسيت كلمة السرّ؟»', () => {
     expect(read('app/[locale]/architectes/architectes-view.tsx')).toContain('className="tap inline-block underline-offset-4 hover:underline">\n                              {x.company_name}')
-    expect(read('app/[locale]/partenaires/[ref]/page.tsx')).toContain('<Link href={back} className="tap inline-block')
+    expect(read('app/[locale]/partenaires/[ref]/page.tsx')).toContain('<Link href={back} className="tap inline-flex')
     expect(read('app/[locale]/modeles/[slug]/page.tsx')).toContain('className="tap mt-2 inline-block text-sm font-semibold text-brand underline underline-offset-4">\n                  {t.archi.exampleCta}')
     expect(read('app/[locale]/contact/page.tsx')).toContain('href={`/${locale}/confidentialite`} className="tap inline-block')
     expect(read('app/[locale]/connexion/page.tsx')).toContain('href={`/${locale}/citoyen/mot-de-passe`} className="tap inline-block')
@@ -83,8 +84,10 @@ describe('روابط تكبر بالحقّ (44 px)', () => {
 
   it('اسم اللَّبنة في الرأس، وأسطر «تفاصيل» في صفحة الشريك', () => {
     expect(HEADER).toContain('className="flex min-h-11 min-w-0 items-center gap-2"')
+    // «شركاء اللّبنة» (05/12/2026): الفروع مفتوحة في تبويب «العنوان»، والتبويبات نفسها طولها ≥ 44 px
     const partner = read('app/[locale]/partenaires/[ref]/page.tsx')
-    expect(partner.split('<summary className="flex min-h-11 cursor-pointer').length - 1).toBe(2)
+    expect(partner).not.toContain('<summary')
+    expect(CSS).toMatch(/\.shuraka-tabbar label \{[^}]*padding: 1rem 0\.25rem;/)
   })
 })
 
