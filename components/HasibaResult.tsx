@@ -135,6 +135,11 @@ export default function HasibaResultBlock({
         <Link href={`/${locale}/etapes`} className="inline-flex min-h-12 items-center px-2 text-sm font-semibold text-brand underline underline-offset-4">
           {h.phasesLink}
         </Link>
+        {/* برنامج «لبنة بلبنة» (05/12/2026): نفس الدار، مرحلة بمرحلة حسب الجيب */}
+        <Link id="h-lbina" href={`/${locale}/brique-par-brique`} className="inline-flex min-h-12 items-center gap-1.5 px-2 text-sm font-semibold text-brand underline underline-offset-4">
+          <Icon name="layers" className="size-4" />
+          {t.lbina.fromCalc}
+        </Link>
       </div>
     </div>
   )

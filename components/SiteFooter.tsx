@@ -19,6 +19,7 @@ export default function SiteFooter({ locale, t }: { locale: Locale; t: Dict }) {
     { href: to('/presentation'), label: t.site.about },
     { href: to('/comment-ca-marche'), label: t.site.how },
     { href: to('/etapes'), label: t.etapes.nav },
+    { href: to('/brique-par-brique'), label: t.lbina.nav },
     { href: to('/prix'), label: t.prix.nav },
     { href: to('/annuaire'), label: t.annuaire.nav },
     { href: to('/publicite'), label: t.app.advertise },

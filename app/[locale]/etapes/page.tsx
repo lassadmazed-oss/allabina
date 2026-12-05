@@ -81,6 +81,11 @@ export default async function PhasesPage({ params }: { params: Promise<{ locale:
           <Link href={`/${locale}/commencer`} className={`${btnGhost} min-h-12`}>
             {t.annuaire.start}
           </Link>
+          {/* برنامج «لبنة بلبنة» (05/12/2026): المراحل الستّة مفصّلة على 20 لبنة بكلفتها */}
+          <Link id="etapes-lbina" href={`/${locale}/brique-par-brique`} className={`${btnGhost} min-h-12 gap-2`}>
+            <Icon name="layers" className="size-5" />
+            {isolateNumbers(t.lbina.fromPhases)}
+          </Link>
         </div>
       </main>
     </div>

@@ -76,6 +76,8 @@ export async function adminNavItems(session: Session, t: Dict, base: string): Pr
   if (has('rates.simulator') || has('rates.publish')) items.push({ href: `${base}/simulateur`, label: t.nav.simulatorAdmin, icon: 'calc', group: g.study })
   // «الحاسبة الذكية» (05/12/2026): أرقام الحاسبة العمومية، الجهات، المدّة والمراحل
   if (has('rates.simulator') || has('rates.publish')) items.push({ href: `${base}/hasiba`, label: t.hasibaAdmin.nav, icon: 'calc', group: g.study })
+  // برنامج «لبنة بلبنة» (05/12/2026): نفس صلاحيات الحاسبة
+  if (has('rates.simulator') || has('rates.publish')) items.push({ href: `${base}/lbina`, label: t.lbinaAdmin.nav, icon: 'layers', group: g.study })
 
   // ── الإنجاز ──
   if (has('sites.work')) items.push({ href: `${base}/chantiers`, label: t.nav.sites, badge: reports || undefined, icon: 'helmet', group: fieldOnly ? undefined : g.works })

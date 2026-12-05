@@ -19,6 +19,9 @@ import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { governorateOfWilaya } from '@/lib/hasiba'
 import { journeySteps, publicStage, simulatorQuery } from '@/lib/journey'
+import { LBINA_STAGES, lbinaPlan, parseLbinaToken } from '@/lib/lbina'
+import { getLbinaFresh } from '@/lib/lbina-data'
+import { labelOf, lbinaRequestText, tpl } from '@/lib/lbina-text'
 import { getGovernorates } from '@/lib/queries'
 import { choicesFrom, runQuery, runSimulation } from '@/lib/simulator-data'
 import { sb } from '@/lib/supabase'
@@ -180,10 +183,17 @@ export default async function NewRequestPage({
       </select>
     </Field>
   )
+  // من برنامج «لبنة بلبنة» (05/12/2026، ?lbina=المساحة-السوم-الفلوس-الشهري): المساحة والفلوس يجيو معبّيين، وملخّص
+  // البرنامج يتكتب في الوصف — الإدارة تقراه في الدوسي. الأرقام تتعاود تتحسب هنا من إعداد اليوم، موش من نصّ في الرابط
+  const lbinaConfig = plain && !guided && sp.lbina ? await getLbinaFresh() : null
+  const lbinaInput = lbinaConfig?.enabled ? parseLbinaToken(sp.lbina, lbinaConfig.params) : null
+  const lbina = lbinaConfig && lbinaInput ? lbinaPlan(lbinaConfig.params, lbinaInput) : null
+  const lbinaStanding = lbinaConfig && lbina ? lbinaConfig.params.standings.find((x) => x.rate === lbina.rate) : null
+  const lbinaNote = lbinaConfig && lbina ? lbinaRequestText(t.lbina, locale, lbinaConfig.params, lbina) : ''
   const descriptionField = (
     <div className="sm:col-span-2">
       <Field label={t.requests.description} optional={t.common.optional}>
-        <textarea id="nr-description" name="description" rows={4} maxLength={1000} className="ui-input" />
+        <textarea id="nr-description" name="description" rows={4} maxLength={1000} defaultValue={lbinaNote} className="ui-input" />
       </Field>
     </div>
   )
@@ -394,6 +404,15 @@ export default async function NewRequestPage({
               </p>
             )}
 
+            {lbina && (
+              <p id="nr-lbina" className="rounded-lg border border-gold-light bg-gold-soft px-3 py-2 text-sm leading-7 text-ink sm:col-span-2">
+                <span className="font-semibold">{t.lbina.requestBanner}:</span>{' '}
+                {tpl(t.lbina.booklet.modelValue, { area: formatNumber(lbina.area), standing: lbinaStanding ? labelOf(lbinaStanding, locale) : '' })} ·{' '}
+                {tpl(t.lbina.booklet.unlockedValue, { n: formatNumber(lbina.unlocked), stages: LBINA_STAGES })} · <span className="num font-semibold">{formatMoney(lbina.cash, locale)}</span>
+                <AmountWords amount={lbina.cash} locale={locale} className="text-ink-soft" />
+              </p>
+            )}
+
             {simulation && (
               <p className="rounded-lg border border-gold-light bg-gold-soft px-3 py-2 text-sm text-ink sm:col-span-2">
                 <span className="font-semibold">{t.space.attachedSimulation}:</span> {t.sim.between}{' '}
@@ -423,7 +442,7 @@ export default async function NewRequestPage({
                     inputMode="decimal"
                     dir="ltr"
                     placeholder="120"
-                    defaultValue={simulation ? decimal(simulation.area_m2) : offer?.area_m2 ? decimal(offer.area_m2) : model ? decimal(model.area_m2) : ''}
+                    defaultValue={simulation ? decimal(simulation.area_m2) : offer?.area_m2 ? decimal(offer.area_m2) : model ? decimal(model.area_m2) : lbina ? decimal(lbina.area) : ''}
                     className="ui-input"
                   />
                 </Field>

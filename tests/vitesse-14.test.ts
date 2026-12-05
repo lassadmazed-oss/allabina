@@ -37,6 +37,10 @@ const PAGES = [
   'components/RequestPathCard.tsx',
   'components/PartnerSteps.tsx',
   'components/CompanyWizard.tsx',
+  // برنامج «لبنة بلبنة» (05/12/2026)
+  'app/[locale]/brique-par-brique/page.tsx',
+  'components/LbinaProgram.tsx',
+  'components/LbinaHouse.tsx',
 ]
 
 describe('بلا حروف تجيب ملفّ خطّ زايد', () => {

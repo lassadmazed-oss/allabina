@@ -77,6 +77,8 @@ export default async function PublicHeader({
         { href: to('/financement'), label: t.nav.financing, icon: 'bank' },
         // الحاسبة الذكية (05/12/2026): المراحل، مرصد الأسعار ودليل الشركات
         { href: to('/etapes'), label: t.etapes.nav, icon: 'route' },
+        // برنامج «لبنة بلبنة» (05/12/2026): الدار على 20 مرحلة حسب الجيب
+        { href: to('/brique-par-brique'), label: t.lbina.nav, icon: 'layers' },
         { href: to('/prix'), label: t.prix.nav, icon: 'tag' },
         { href: to('/annuaire'), label: t.annuaire.nav, icon: 'building' },
         { href: to('/contact'), label: t.legal.contactTitle, icon: 'mail' },
@@ -191,6 +193,11 @@ export default async function PublicHeader({
                 <li>
                   <Link href={to('/etapes')} className="block rounded-xl px-3 py-2 text-sm font-semibold text-ink hover:bg-surface-2">
                     {t.etapes.nav}
+                  </Link>
+                </li>
+                <li>
+                  <Link href={to('/brique-par-brique')} className="block rounded-xl px-3 py-2 text-sm font-semibold text-ink hover:bg-surface-2">
+                    {t.lbina.nav}
                   </Link>
                 </li>
                 <li>
