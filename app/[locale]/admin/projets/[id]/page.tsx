@@ -2,7 +2,7 @@ import AmountWords from '@/components/AmountWords'
 import ClientOffersList from '@/components/ClientOffersList'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ProjectDocuments } from '@/components/gestion'
+import { BudgetAlert, BudgetBar, ProjectDocuments } from '@/components/gestion'
 import MetresCard from '@/components/MetresCard'
 import { ContractCard, InstallmentsCard, ProjectFacts } from '@/components/ProjectCard'
 import { FileStagePill, ProjectFileHead, ProjectFileTabs, ProjectStagePanel } from '@/components/ProjectFile'
@@ -18,7 +18,8 @@ import { PROJECT_STATUSES } from '@/lib/estimate-rules'
 import { getLots } from '@/lib/estimates'
 import { formatDate, formatMoney, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
-import { getProjectDocuments } from '@/lib/gestion'
+import { budgetTotals } from '@/lib/budget'
+import { getBudgetRows, getProjectDocuments } from '@/lib/gestion'
 import { getDict, toLocale } from '@/lib/i18n'
 import { PROJECT_CARD_DOCUMENTS, contractAmounts } from '@/lib/project-card'
 import { currentVersion, fileStep, fileTabsFor, nextHrefOf, projectsOfClient, tabOf, type FileStep, type FileTab } from '@/lib/project-file'
@@ -270,6 +271,7 @@ export default async function ProjectPage({
   function EtudeTab() {
     return (
       <>
+        {canSeeEstimates && <StudySummary />}
         {canSeeEstimates && (
           <MetresCard
             projectId={id}
@@ -286,7 +288,62 @@ export default async function ProjectPage({
     )
   }
 
-  // ── الديفيات وإصداراتها، الأسوام اللي تمنع البعث، والعروض للحريف ──
+  /**
+   * ملخّص الدراسة كيما الماكيتة V3 (05/12/2026، «كمّل وانشر»): الإصدار الحالي وحالتو، الأسوام المؤقّتة ولّا الناقصة
+   * (نفس estimate_unconfirmed_lines اللي يمنع البعث)، و«افتح الديفي» + «العروض».
+   */
+  async function StudySummary() {
+    const current = currentVersion(projectFacts)
+    const [{ data: lineData }, { data: unconfirmedData }] = await Promise.all([
+      current ? sb().from('estimate_version_overview').select('id, ref, version_no, status').eq('id', current.id).maybeSingle() : Promise.resolve({ data: null }),
+      current && current.status !== 'refused' ? sb().rpc('estimate_unconfirmed_lines', { p_version: current.id }) : Promise.resolve({ data: 0 }),
+    ])
+    const line = lineData as { id: string; ref: string; version_no: number; status: string } | null
+    const unconfirmed = Number(unconfirmedData ?? 0) || 0
+    return (
+      <section id="file-study" className="rounded-2xl border border-line bg-surface px-4 py-3.5">
+        <h2 className="text-base font-extrabold text-ink">{f.studyTitle}</h2>
+        <p className="mt-1 text-sm text-muted">{f.studyHint}</p>
+        <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="text-xs text-muted">{f.currentVersion}</dt>
+            <dd className="mt-0.5 flex flex-wrap items-center gap-2 font-semibold">
+              {line ? (
+                <>
+                  <span className="num">{ltr(`${line.ref} v${line.version_no}`)}</span>
+                  <EstimateStatusPill status={line.status} t={t} />
+                </>
+              ) : (
+                '—'
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">{f.unconfirmedLabel}</dt>
+            <dd id="file-unconfirmed" className={`num mt-0.5 font-bold ${unconfirmed > 0 ? 'text-bad' : 'text-ink'}`}>
+              {line ? unconfirmed : '—'}
+            </dd>
+          </div>
+        </dl>
+        {(line || seesClients) && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {line && (
+              <Link id="file-open-devis" href={`/${locale}/admin/devis/${line.id}`} className={btnPrimary}>
+                {f.openDevis}
+              </Link>
+            )}
+            {seesClients && (
+              <Link href="#offres" className={btnGhost}>
+                {f.offers}
+              </Link>
+            )}
+          </div>
+        )}
+      </section>
+    )
+  }
+
+  // ── الديفيات وإصداراتها والعروض للحريف ──
   async function DevisPart() {
     const { data: estimateData } = canSeeEstimates
       ? await sb()
@@ -298,29 +355,9 @@ export default async function ProjectPage({
       : { data: [] }
     const versions = (estimateData ?? []) as VersionLine[]
     const offers = seesClients ? await getOffersByVersions(projectFacts.versions.map((v) => v.id)) : []
-    const current = currentVersion(projectFacts)
-    const currentLine = current ? versions.find((v) => v.id === current.id) : undefined
 
     return (
       <>
-        {canSeeEstimates && currentLine && step.stage === 'devis' && (
-          <div id="file-prices" className="mb-4">
-            <Banner tone={projectFacts.unconfirmed > 0 ? 'warn' : 'ok'}>
-              <span className="font-semibold">
-                {f.currentVersion}: <span className="num">{ltr(`${currentLine.ref} v${currentLine.version_no}`)}</span>
-              </span>{' '}
-              —{' '}
-              {projectFacts.unconfirmed > 0 ? (
-                <>
-                  <span className="num font-bold">{projectFacts.unconfirmed}</span> {f.blockedLines}
-                </>
-              ) : (
-                f.pricesOk
-              )}
-            </Banner>
-          </div>
-        )}
-
         {canSeeEstimates && (
           <Card title={t.projects.estimates}>
             {versions.length === 0 ? (
@@ -401,11 +438,15 @@ export default async function ProjectPage({
 
   // ── المالية: الميزانية والمصاريف (صفحتها)، مبلغ العقد، الأقساط، والوثائق ──
   async function FinanceTab() {
-    const [installments, documents, { data: phaseData }] = await Promise.all([
+    const [installments, documents, { data: phaseData }, budgetRows] = await Promise.all([
       canSeeEstimates ? getInstallments(id) : Promise.resolve([]),
       canSeeDocuments ? getProjectDocuments({ project_id: id }) : Promise.resolve([]),
       sb().from('project_phases').select('code, name_ar, name_fr').order('sort'),
+      has('budgets.read') ? getBudgetRows(id) : Promise.resolve([]),
     ])
+    // «الميزانية والدفعات» كيما الماكيتة V3: المحيَّنة، الملتزَم به، والمدفوع — نفس أرقام صفحة الميزانية
+    const hasBudget = budgetRows.some((r) => r.budget_id !== null)
+    const money = budgetTotals(budgetRows)
     const phases = (phaseData ?? []) as Phase[]
     const contract = canSeeEstimates
       ? contractAmounts({ amount: project!.contract_amount === null ? null : Number(project!.contract_amount), mode: project!.contract_tax_mode as string, vatRate: Number(project!.contract_vat_rate) })
@@ -424,12 +465,48 @@ export default async function ProjectPage({
     return (
       <>
         {has('budgets.read') && (
-          <div id="file-budget" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3.5">
-            <p className="text-sm text-ink-soft">{f.budgetHint}</p>
-            <Link href={`${here}/budget`} className={btnPrimary}>
+          <section id="file-budget" className="mb-5 rounded-2xl border border-line bg-surface px-4 py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-extrabold text-ink">{f.moneyTitle}</h2>
+              {hasBudget && <BudgetAlert status={money} t={t} />}
+            </div>
+            {hasBudget ? (
+              <>
+                <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
+                  <div>
+                    <dt className="text-xs text-muted">{t.budget.current}</dt>
+                    <dd className="num mt-0.5 font-bold text-ink">
+                      {formatMoney(money.current, locale)}
+                      <AmountWords amount={money.current} locale={locale} />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted">{t.budget.committed}</dt>
+                    <dd className="num mt-0.5 font-bold text-ink">
+                      {formatMoney(money.committed, locale)}
+                      <AmountWords amount={money.committed} locale={locale} />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted">{t.budget.paid}</dt>
+                    <dd className="num mt-0.5 font-bold text-ink">
+                      {formatMoney(money.paid, locale)}
+                      <AmountWords amount={money.paid} locale={locale} />
+                    </dd>
+                  </div>
+                </dl>
+                <div className="mt-3">
+                  <BudgetBar status={money} />
+                </div>
+              </>
+            ) : (
+              <p className="mt-1 text-sm text-muted">{t.budget.notAdopted}</p>
+            )}
+            <p className="mt-3 text-xs text-muted">{f.budgetHint}</p>
+            <Link href={`${here}/budget`} className={`${btnPrimary} mt-2`}>
               {t.projects.budgetLink}
             </Link>
-          </div>
+          </section>
         )}
 
         {canSeeEstimates && (
@@ -487,7 +564,7 @@ export default async function ProjectPage({
           <Card title={f.reports}>
             <div id="file-reports">
               {reports.length === 0 ? (
-                <Empty>{f.noReports}</Empty>
+                <Empty>{status === 'active' || step.stage === 'livre' ? f.noReports : f.reportsLater}</Empty>
               ) : (
                 <ul className="grid gap-2">
                   {reports.map((r) => (
