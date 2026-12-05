@@ -16,11 +16,11 @@ import { requireStaff } from '@/lib/auth'
 import { getOffersByVersions } from '@/lib/client-offer-queries'
 import { PROJECT_STATUSES } from '@/lib/estimate-rules'
 import { getLots } from '@/lib/estimates'
-import { formatDate, formatMoney, ltr } from '@/lib/format'
+import { formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { budgetTotals } from '@/lib/budget'
 import { getBudgetRows, getProjectDocuments } from '@/lib/gestion'
-import { getDict, toLocale } from '@/lib/i18n'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { PROJECT_CARD_DOCUMENTS, contractAmounts } from '@/lib/project-card'
 import { currentVersion, fileStep, fileTabsFor, nextHrefOf, projectsOfClient, tabOf, type FileStep, type FileTab } from '@/lib/project-file'
 import { getFileFacts } from '@/lib/project-file-queries'
@@ -108,10 +108,20 @@ export default async function ProjectPage({
   const wanted = tabOf(sp.tab)
   const tab: FileTab = wanted && tabs.includes(wanted) ? wanted : tabs[0]
   const leadName = (project.lead as unknown as { full_name: string } | null)?.full_name ?? '—'
+  // تحت العنوان كيما الماكيتة V3: المرجع · الولاية · المساحة، ثمّ تاريخ الإنشاء
+  const area = project.built_area_m2 === null ? null : Number(project.built_area_m2)
+  const lede = [
+    ltr(project.ref as string),
+    nameOf(locale, project.governorates as unknown as Named | null),
+    area === null ? '' : `${formatNumber(area, Number.isInteger(area) ? 0 : 2)} ${t.projects.squareMeters}`,
+    `${t.projects.createdAt}: ${formatDate(project.created_at)}`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
     <>
-      <PageHeader title={project.name} lede={`${project.ref} · ${t.projects.createdAt}: ${formatDate(project.created_at)}`} action={<FileStagePill stage={step.stage} t={t} />} />
+      <PageHeader title={project.name} lede={lede} action={<FileStagePill stage={step.stage} t={t} />} />
       <Flash ok={sp.ok} err={sp.err} t={t} />
       {/* السلّة (30/11/2026): في السلّة ← «رجّع» و«امسح نهائيًا…»؛ وإلّا «احذف…» (موش للمشروع «جارٍ») */}
       {(project.deleted_at || status !== 'active') && (
@@ -213,6 +223,8 @@ export default async function ProjectPage({
         />
         </div>
 
+        <FileDecisions />
+
         {(seesClients || others.length > 0) && (
           <details id="file-requests-fold" className="mt-5 rounded-2xl border border-line bg-surface">
             <summary className="cursor-pointer px-4 py-3 text-base font-extrabold text-ink">{f.requestsFold}</summary>
@@ -264,6 +276,80 @@ export default async function ProjectPage({
           </details>
         )}
       </>
+    )
+  }
+
+  /**
+   * «الوثائق والقرارات» كيما الماكيتة V3 (05/12/2026، «كمّل وانشر»): آخر ديفي مصادق عليه (estimates.read)، آخر رابور
+   * (للي عندو الحضيرة)، والميزانية الأصلية (budgets.read) — كلّ سطر بصلاحيتو، ومطويّة كيما الماكيتة.
+   */
+  async function FileDecisions() {
+    const seesBudget = has('budgets.read')
+    if (!canSeeEstimates && !siteAccess && !seesBudget) return null
+    // آخر رابور مهما كانت حالتو (الوقائع ما فيهاش كان المبعوثة)
+    const [{ data: validatedData }, { data: reportData }, budgetRows] = await Promise.all([
+      canSeeEstimates
+        ? sb().from('estimate_version_overview').select('id, ref, version_no').eq('project_id', id).eq('status', 'validated').order('created_at', { ascending: false }).limit(1).maybeSingle()
+        : Promise.resolve({ data: null }),
+      siteAccess ? sb().from('site_reports').select('report_date, status').eq('project_id', id).order('report_date', { ascending: false }).limit(1).maybeSingle() : Promise.resolve({ data: null }),
+      seesBudget ? getBudgetRows(id) : Promise.resolve([]),
+    ])
+    const validated = validatedData as { id: string; ref: string; version_no: number } | null
+    const lastReport = reportData as { report_date: string; status: string } | null
+    const hasBudget = budgetRows.some((r) => r.budget_id !== null)
+    const money = budgetTotals(budgetRows)
+    return (
+      <details id="file-decisions" className="mt-5 rounded-2xl border border-line bg-surface">
+        <summary className="cursor-pointer px-4 py-3 text-base font-extrabold text-ink">{f.decisionsTitle}</summary>
+        <dl className="grid gap-3 px-4 pb-4 text-sm sm:grid-cols-3">
+          {canSeeEstimates && (
+            <div>
+              <dt className="text-xs text-muted">{f.validatedVersion}</dt>
+              <dd className="mt-0.5 font-semibold">
+                {validated ? (
+                  <Link href={`/${locale}/admin/devis/${validated.id}`} className="num text-brand underline-offset-4 hover:underline">
+                    {ltr(`${validated.ref} v${validated.version_no}`)}
+                  </Link>
+                ) : (
+                  '—'
+                )}
+              </dd>
+            </div>
+          )}
+          {siteAccess && (
+            <div>
+              <dt className="text-xs text-muted">{f.lastReport}</dt>
+              <dd className="mt-0.5 flex flex-wrap items-center gap-2 font-semibold">
+                {lastReport ? (
+                  <>
+                    <Link href={`/${locale}/admin/chantiers/${id}/rapport/${lastReport.report_date}${lastReport.status === 'draft' ? '' : '?step=envoi'}`} className="num text-brand underline-offset-4 hover:underline">
+                      {formatDate(lastReport.report_date)}
+                    </Link>
+                    <Pill tone={REPORT_TONE[lastReport.status] ?? 'gray'}>{(t.chantier.reportStatus as Record<string, string>)[lastReport.status] ?? lastReport.status}</Pill>
+                  </>
+                ) : (
+                  '—'
+                )}
+              </dd>
+            </div>
+          )}
+          {seesBudget && (
+            <div>
+              <dt className="text-xs text-muted">{f.initialBudget}</dt>
+              <dd className="num mt-0.5 font-semibold">
+                {hasBudget ? (
+                  <>
+                    {formatMoney(money.initial, locale)}
+                    <AmountWords amount={money.initial} locale={locale} />
+                  </>
+                ) : (
+                  '—'
+                )}
+              </dd>
+            </div>
+          )}
+        </dl>
+      </details>
     )
   }
 
@@ -472,7 +558,14 @@ export default async function ProjectPage({
             </div>
             {hasBudget ? (
               <>
-                <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
+                <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+                  <div>
+                    <dt className="text-xs text-muted">{t.budget.initial}</dt>
+                    <dd className="num mt-0.5 font-bold text-ink">
+                      {formatMoney(money.initial, locale)}
+                      <AmountWords amount={money.initial} locale={locale} />
+                    </dd>
+                  </div>
                   <div>
                     <dt className="text-xs text-muted">{t.budget.current}</dt>
                     <dd className="num mt-0.5 font-bold text-ink">

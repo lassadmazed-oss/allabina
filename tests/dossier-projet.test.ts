@@ -225,6 +225,27 @@ describe('الخانات الأربعة كيما الماكيتة V3', () => {
     }
   })
 
+  it('الجزء الثالث كيما V3: المرجع · الولاية · المساحة، «الوثائق والقرارات»، و«الأصلية» في الميزانية', () => {
+    // تحت العنوان: المرجع · الولاية · المساحة · تاريخ الإنشاء
+    expect(PAGE).toContain('nameOf(locale, project.governorates as unknown as Named | null)')
+    expect(PAGE).toContain('<PageHeader title={project.name} lede={lede}')
+    // «الوثائق والقرارات» مطويّة في «نظرة عامّة»، كلّ سطر بصلاحيتو
+    expect(PAGE).toContain('<FileDecisions />')
+    expect(PAGE).toContain('<details id="file-decisions"')
+    expect(PAGE).toContain("if (!canSeeEstimates && !siteAccess && !seesBudget) return null")
+    expect(PAGE).toContain(".eq('status', 'validated').order('created_at', { ascending: false }).limit(1).maybeSingle()")
+    expect(PAGE).toContain('{canSeeEstimates && (\n            <div>\n              <dt className="text-xs text-muted">{f.validatedVersion}</dt>')
+    expect(PAGE).toContain('{siteAccess && (\n            <div>\n              <dt className="text-xs text-muted">{f.lastReport}</dt>')
+    expect(PAGE).toContain('{seesBudget && (\n            <div>\n              <dt className="text-xs text-muted">{f.initialBudget}</dt>')
+    // «المالية»: الأصلية قبل المحيَّنة
+    expect(PAGE.indexOf('{t.budget.initial}')).toBeGreaterThan(0)
+    expect(PAGE.indexOf('{t.budget.initial}')).toBeLessThan(PAGE.indexOf('{t.budget.current}'))
+    for (const k of ['decisionsTitle', 'validatedVersion', 'initialBudget'] as const) {
+      expect(ar.projectFile[k]).toBeTruthy()
+      expect(fr.projectFile[k]).toBeTruthy()
+    }
+  })
+
   it('الصلاحيات ما تتدمجش: كلّ خانة بصلاحيتها', () => {
     expect(PAGE).toContain('const tabs = fileTabsFor(has)')
     expect(FILE).toContain("if (tab === 'etude') return canSeeEstimates || has('citizens.read')")
