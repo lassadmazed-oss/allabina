@@ -122,6 +122,25 @@ describe('الأرقام ما تنقلبش', () => {
     expect(isolateNumbers('من 6 إلى 8 شهور')).toBe(`من ${iso('6')} إلى ${iso('8')} شهور`)
   })
 
+  it('أوديت 05/12/2026: القياسات، الساعات، التليفون، الناقص، وآخر الجملة', () => {
+    const iso = (s: string) => `⁦${s}⁩`
+    expect(isolateNumbers('جليز 60x60 ممتاز')).toBe(`جليز ${iso('60x60')} ممتاز`)
+    expect(isolateNumbers('جليز 60 x 120 ممتاز')).toBe(`جليز ${iso('60 x 120')} ممتاز`)
+    expect(isolateNumbers('الخدمة من 8:00 – 18:00 كلّ يوم')).toBe(`الخدمة من ${iso('8:00 – 18:00')} كلّ يوم`)
+    expect(isolateNumbers('الموعد 10h30 الصباح')).toBe(`الموعد ${iso('10h30')} الصباح`)
+    expect(isolateNumbers('اتّصل: +216 98 124 111 توّا')).toBe(`اتّصل: ${iso('+216 98 124 111')} توّا`)
+    expect(isolateNumbers('تخفيض -10% على الجليز')).toBe(`تخفيض ${iso('-10%')} على الجليز`)
+    expect(isolateNumbers('مساحة 120m2 تقريباً')).toBe(`مساحة ${iso('120m2')} تقريباً`)
+    // النقطة والفاصلة اللي تكمّل الجملة برّا العزل؛ الفاصلة العشرية تقعد داخلو
+    expect(isolateNumbers('تبدا في 2026.')).toBe(`تبدا في ${iso('2026')}.`)
+    expect(isolateNumbers('بين 6 و 8, وبعد')).toBe(`بين ${iso('6')} و ${iso('8')}, وبعد`)
+    expect(isolateNumbers('السوم 13,200 د.ت')).toBe(`السوم ${iso('13,200')} د.ت`)
+    // اللي يقعد كيما كان
+    expect(isolateNumbers('من 6 إلى 8 شهور')).toBe(`من ${iso('6')} إلى ${iso('8')} شهور`)
+    expect(isolateNumbers('محرّك Somfy: +190 إلى 320 د.ت')).toBe(`محرّك Somfy: +190 إلى ${iso('320')} د.ت`)
+    expect(isolateNumbers('1975–2024')).toBe(iso('1975–2024'))
+  })
+
   it('الترحيل: الآلاف بلا فاصلة (الفاصلة في تونس مليمات)، إلّا سوم الشكارة', () => {
     const sql = readFileSync('supabase/migrations/20270320090000_hasiba.sql', 'utf8')
     expect(sql).not.toContain('2,750')
@@ -156,7 +175,7 @@ describe('الصفحات العمومية الثلاث', () => {
 
   it('الدليل: لا تليفون، لا إيميل، لا اسم شخص ولا سوم يخرج من الإدارة', () => {
     const data = read('lib/hasiba-data.ts')
-    const select = data.slice(data.indexOf('export async function readDirectory'), data.indexOf('export async function readDirectory') + 700)
+    const select = data.slice(data.indexOf('export async function loadDirectory'), data.indexOf('export async function loadDirectory') + 700)
     for (const secret of ['phone', 'email', 'contact_name', 'market_note', 'source_contact', 'note']) expect(select, secret).not.toMatch(new RegExp(`[ ,']${secret}[,']`))
     expect(select).toContain(".eq('in_directory', true)")
     // الطلب يمشي عن طريق اللّبنة: واتساب الشركة، موش رقم الشركة المطلوبة
@@ -199,5 +218,40 @@ describe('الإدارة: الرقم يتبدّل من غادي، والدوسي
     for (const table of ['hasiba_settings', 'price_watch']) expect(sql).toContain(`alter table ${table} enable row level security;`)
     expect(sql).toContain('add column directory_address text')
     expect(sql).not.toMatch(/\bdelete from\b|\bdrop table\b|\btruncate\b/i)
+  })
+})
+
+describe('أوديت 05/12/2026: إصلاح الحاسبة', () => {
+  it('مدنين مع جهة قابس كيما ملفّو، والترحيل ما يمسّش ربط بدّلتو الإدارة', () => {
+    expect(regionOf(HASIBA_DEFAULTS, '82').code).toBe('gabes')
+    const sql = read('supabase/migrations/20270322090000_hasiba_audit.sql')
+    expect(sql).toContain(`where params->'wilayas'->>'82' = 'djerba'`)
+    expect(sql).toContain('add column if not exists estimate_choices jsonb')
+  })
+
+  it('مسار «اختار التشطيبات أوّلاً» يحسب باختياراتو، موش بالعادية وجهة صفاقس', () => {
+    const board = read('lib/actions/board.ts')
+    expect(board).toContain('choices: choicesFrom(board.project.estimate_choices ?? {})')
+    expect(board).not.toContain('choices: {}, method: board.project.construction_method')
+    expect(read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx')).toContain('choices: choicesFrom(draft.project.estimate_choices ?? {})')
+    expect(read('lib/board-draft.ts')).toContain('estimate_choices: carried.estimate_choices')
+    expect(read('app/[locale]/simulateur/page.tsx')).toContain('...Object.fromEntries(runQuery(run)),')
+    // الرجوع بعد غلطة يرجّع الخانات `h_…` زادة
+    expect(read('lib/actions/citizen-portal.ts').match(/isEstimateKey\(k(ey)?\)/g)?.length).toBe(2)
+  })
+
+  it('قراءة فاشلة: الإدارة ما تكتبش فوقها، والزائر ما يتحفظلوش', () => {
+    const actions = read('lib/actions/hasiba.ts')
+    expect(actions.match(/if \(current\.failed\) redirect/g)?.length).toBe(3)
+    const cache = read('lib/public-cache.ts')
+    expect(cache).toContain("keptOr('hasiba', () => loadHasiba(), () => HASIBA_FALLBACK)")
+    expect(cache).toContain("keptOr('price-watch', () => loadPriceWatch(false), () => [])")
+    expect(cache).toContain("keptOr('annuaire', () => loadDirectory(), () => [])")
+  })
+
+  it('معامل السطح فوق 2 يترفض برسالة، موش يتبدّل بالسكات', () => {
+    expect(read('lib/actions/hasiba.ts')).toContain("throw new Invalid(`tech.${key}`)")
+    expect(ar.err.hasiba_roof).toContain('0,58')
+    expect(fr.err.hasiba_roof).toContain('0,58')
   })
 })

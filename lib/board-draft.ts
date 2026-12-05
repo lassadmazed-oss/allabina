@@ -33,7 +33,7 @@ export async function ensureDraft(citizenId: string): Promise<BoardProject | nul
         space_kind: carried.space_kind,
         details_confirmed: true,
         ...(method ? { construction_method: method.code } : {}),
-        ...(carried.stage ? { completion_stage: carried.stage } : {}),
+        ...(carried.stage ? { completion_stage: carried.stage, estimate_choices: carried.estimate_choices } : {}),
       }
     : { ...BASKET_DEFAULTS, details_confirmed: false }
   const { error } = await sb().from('client_projects').insert({ ...start, citizen_id: citizenId })

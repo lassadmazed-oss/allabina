@@ -33,7 +33,7 @@ export default function JourneySteps({
         const href = on ? null : (hrefs[step] ?? null)
         const tone = on ? 'border-brand bg-brand text-white' : i < at ? 'border-gold-light bg-gold-soft text-brand-deep' : 'border-line bg-surface text-muted'
         // الحشو على الهاتف محسوب: الخمس («… التشطيبات، ابعثلنا») في سطر واحد حتّى في عرض 360
-        const cls = `inline-flex min-h-8 items-center gap-0.5 rounded-full border px-1.5 sm:gap-1 sm:px-3 ${tone}`
+        const cls = `inline-flex min-h-11 items-center gap-0.5 rounded-full border px-1.5 sm:min-h-8 sm:gap-1 sm:px-3 ${tone}`
         const body = (
           <>
             <span className="num">{ltr(String(i + 1))}</span> {t.journey.steps[step]}

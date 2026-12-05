@@ -26,6 +26,7 @@ import { parseDecimal } from '@/lib/format'
 import { citizenNext, isEmailAddress, isUuid, opt, str, withFlash } from '@/lib/form'
 import { takeFormSlot } from '@/lib/form-limits'
 import { toLocale, type Locale } from '@/lib/i18n'
+import { isEstimateKey } from '@/lib/journey'
 import { confirmPartnerAccount } from '@/lib/partner-confirm'
 import { codeFlow } from '@/lib/phone-codes'
 import { choicesFrom, runSimulation, storeSimulation } from '@/lib/simulator-data'
@@ -469,12 +470,15 @@ export async function changeMyPasswordAction(form: FormData): Promise<void> {
 
 // ───────────────────────────────────────────────── المحاكاة والمطلب
 
+/** مدخلات التقدير كما يكتبها المحاكي في عنوانه — ومعها `opt_<رمز>` لكلّ خيار و`h_…` للحاسبة الذكية (isEstimateKey) */
+const ESTIMATE_INPUTS = ['type', 'area', 'floors', 'stage', 'method']
+
 /** يحفظ محاكاة في ملفّه — محسوبة هنا من مدخلاتها، لا من مجموعٍ يرسله المتصفّح */
 export async function saveSimulationAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await requireCitizen(locale)
   // الخطأ يرجع إلى نفس النتيجة بمدخلاتها، لا إلى محاكٍ فارغ
-  const inputs = new URLSearchParams([['kind', 'construction'], ...[...form.entries()].filter(([k, v]) => typeof v === 'string' && (['type', 'area', 'floors', 'stage', 'method'].includes(k) || k.startsWith('opt_'))).map(([k, v]) => [k, String(v)] as [string, string])])
+  const inputs = new URLSearchParams([['kind', 'construction'], ...[...form.entries()].filter(([k, v]) => typeof v === 'string' && (ESTIMATE_INPUTS.includes(k) || isEstimateKey(k))).map(([k, v]) => [k, String(v)] as [string, string])])
   const simulator = `/${locale}/simulateur?${inputs.toString()}`
 
   const run = await runSimulation({ type: form.get('type'), stage: form.get('stage'), area: form.get('area'), floors: form.get('floors'), choices: choicesFrom(form), method: form.get('method') })
@@ -488,8 +492,6 @@ export async function saveSimulationAction(form: FormData): Promise<void> {
   redirect(withFlash(`/${locale}/citoyen`, 'ok', 'simulation_saved'))
 }
 
-/** مدخلات التقدير كما يكتبها المحاكي في عنوانه — ومعها `opt_<رمز>` لكلّ خيار */
-const ESTIMATE_INPUTS = ['type', 'area', 'floors', 'stage', 'method']
 
 export async function depositRequestAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
@@ -509,7 +511,8 @@ export async function depositRequestAction(form: FormData): Promise<void> {
   else if (offerId) again.set('offre', offerId)
   else if (modelId) again.set('modele', modelId)
   else if (isRequestWorkKind(workKind)) again.set('travaux', workKind)
-  if (fromEstimate) for (const [key, value] of form.entries()) if (typeof value === 'string' && (ESTIMATE_INPUTS.includes(key) || key.startsWith('opt_'))) again.set(key, value)
+  // ومعها اختيارات الحاسبة (`h_…`، أوديت 05/12/2026): قبل كانت تضيع والتقدير يرجع بالاختيارات العادية
+  if (fromEstimate) for (const [key, value] of form.entries()) if (typeof value === 'string' && (ESTIMATE_INPUTS.includes(key) || isEstimateKey(key))) again.set(key, value)
   const page = `/${locale}/citoyen/demandes/nouvelle${again.size ? `?${again.toString()}` : ''}`
   if (!isRequestWorkKind(workKind)) redirect(withFlash(page, 'err', 'generic'))
   const onPlan = isPlanWorkKind(workKind)

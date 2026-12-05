@@ -17,11 +17,11 @@ import { isHousingType } from '@/lib/citizens'
 import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
-import { cleanCarried, publicStage } from '@/lib/journey'
+import { cleanCarried, cleanEstimateChoices, publicStage } from '@/lib/journey'
 import { writeCarried } from '@/lib/journey-carry'
 import { AREA_MAX, AREA_MIN, FLOORS_MAX } from '@/lib/simulator'
 import { answerColumns, attachPlan, readPlanAnswers } from '@/lib/request-answers'
-import { runSimulation, storeSimulation } from '@/lib/simulator-data'
+import { choicesFrom, runSimulation, storeSimulation } from '@/lib/simulator-data'
 import { sb } from '@/lib/supabase'
 import { BUDGET_MAX } from '@/lib/work-kinds'
 import { flushNotificationEmails } from '@/lib/notify-emails'
@@ -64,6 +64,8 @@ export async function startChoicesAction(form: FormData): Promise<void> {
       floors: str(form, 'floors'),
       construction_method: str(form, 'construction_method'),
       stage: str(form, 'stage'),
+      // اختيارات الحاسبة (`h_…`) كيما حسبها: تمشي معاه حتّى «ابعثلنا»
+      estimate_choices: form,
     })
     if (project) await writeCarried(project)
   }
@@ -102,6 +104,9 @@ export async function saveBoardAction(form: FormData): Promise<void> {
   const method = pickMethod(await getConstructionMethods(), str(form, 'construction_method'))
   // المرحلة اللي اختارها في التقدير (23/11/2026): تُكتب كي تصل من المحاكي؛ نموذج اللوحة لا يحملها، فلا يمحوها
   const stage = shop ? '' : publicStage(str(form, 'stage'))
+  // ومعها اختيارات التقدير (`h_…`، `opt_…`، أوديت 05/12/2026): من المحاكي برك، بنفس الشرط — باش «ابعثلنا» والإدارة
+  // يحسبو نفس الرقم اللي شافو، موش الاختيارات العادية وجهة صفاقس
+  const choices = stage ? cleanEstimateChoices(form) : null
   const payload = {
     housing_type: type,
     area_m2: Math.round(area * 100) / 100,
@@ -110,7 +115,7 @@ export async function saveBoardAction(form: FormData): Promise<void> {
     space_kind: shop ? spaceKind : null,
     details_confirmed: true,
     ...(method ? { construction_method: method.code } : {}),
-    ...(stage ? { completion_stage: stage } : {}),
+    ...(stage ? { completion_stage: stage, estimate_choices: choices } : {}),
     ...(modelId ? { model_id: model } : {}),
   }
   const draft = await getMyDraft(session.citizenId)
@@ -237,7 +242,10 @@ export async function sendBoardAction(form: FormData): Promise<void> {
 
   // المرحلة اللي اختارها في التقدير: تقديرها يُعاد حسابه هنا ويُرفق بالمطلب. بلاها (لوحة فُتحت من الكاتالوج): لا تقدير يُخمَّن
   const stage = house ? publicStage(board.project.completion_stage) : ''
-  const run = stage ? await runSimulation({ type: board.project.housing_type, stage, area: board.project.area_m2, floors: board.project.floors, choices: {}, method: board.project.construction_method }) : null
+  // باختياراتو كيما حسبها (أوديت 05/12/2026)؛ لوحة قديمة بلاها = الاختيارات العادية كيف قبل
+  const run = stage
+    ? await runSimulation({ type: board.project.housing_type, stage, area: board.project.area_m2, floors: board.project.floors, choices: choicesFrom(board.project.estimate_choices ?? {}), method: board.project.construction_method })
+    : null
   const estimateId = run?.ok ? await storeSimulation(session.citizenId, run) : null
 
   // ما رآه يوم البعث: القطع المعروضة وحدها، بأثمان اليوم

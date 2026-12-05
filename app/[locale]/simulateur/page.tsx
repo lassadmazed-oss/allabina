@@ -250,7 +250,15 @@ export default async function SimulatorPage({
     </form>
   )
   const houseFields: Record<string, string> = run?.ok
-    ? { housing_type: run.type, area_m2: String(run.input.area), floors: String(run.input.floors), stage: run.stage, ...(run.method ? { construction_method: run.method.code } : {}) }
+    ? {
+        housing_type: run.type,
+        area_m2: String(run.input.area),
+        floors: String(run.input.floors),
+        stage: run.stage,
+        ...(run.method ? { construction_method: run.method.code } : {}),
+        // اختيارات الحاسبة (`h_…`) والخيارات (`opt_…`): تقعد مع داره حتّى «ابعثلنا» (أوديت 05/12/2026)
+        ...Object.fromEntries(runQuery(run)),
+      }
     : {}
   const shopFields: Record<string, string> = { work_kind: 'amenagement', space_kind: space, housing_type: 'autre', area_m2: String(surfaceValue ?? ''), floors: '1' }
   const clotureRequest = requestHref(`travaux=cloture&ml=${lengthValue}`)
@@ -274,6 +282,16 @@ export default async function SimulatorPage({
   // «كيف يتوزّع التقدير» والتفصيل: أقسام المرحلة المختارة، والخيارات التكميلية إن اختير منها شيء
   // الحاسبة الذكية: أسامي ركائزها (الهيكل، التجهيز والشبكات، التشطيب والنجارة)
   const snap = run?.ok ? (run.result.hasiba ?? null) : null
+  // المجموع بالأساس الآخر: ركائز المرحلة بالملّيم، كيما الطباعة والإدارة (موش تحويل المجموع — فرق مليم، أوديت 05/12/2026)
+  const snapOther =
+    snap && run?.ok
+      ? (() => {
+          const other = config.settings.tax_mode === 'ttc' ? snap.ht : snap.ttc
+          const parts = STAGE_PARTS[run.stage] as readonly string[]
+          const keys = [['p1', 'gros_oeuvre'], ['p2', 'second_oeuvre'], ['p3', 'finitions']] as const
+          return keys.filter(([, part]) => parts.includes(part)).reduce((acc, [key]) => acc + Math.round(other[key] * 1000), 0) / 1000
+        })()
+      : undefined
   const partNames = snap ? [t.hasiba.pillars.p1.title, t.hasiba.pillars.p2.title, t.hasiba.pillars.p3.title] : [t.sim.grosOeuvre, t.sim.secondOeuvre, t.sim.finitions]
   const splitParts = run?.ok
     ? (
@@ -873,7 +891,7 @@ export default async function SimulatorPage({
                     {otherStages.length > 0 && (
                       <p id="sim-other-stage" className="flex flex-wrap gap-x-4 gap-y-1 px-1 text-sm">
                         {otherStages.map((x) => (
-                          <Link key={x} href={stageHref(x)} className="font-semibold text-brand underline underline-offset-4">
+                          <Link key={x} href={stageHref(x)} className="inline-flex min-h-11 min-w-11 items-center font-semibold text-brand underline underline-offset-4">
                             {(j.otherStage as Record<string, string>)[x]}
                           </Link>
                         ))}
@@ -906,7 +924,7 @@ export default async function SimulatorPage({
                           <AmountWords amount={run.result.total} locale={locale} />
                         </dd>
                         <dd className="basis-full text-end">
-                          <OtherTax id="sim-total-other" amount={run.result.total} mode={config.settings.tax_mode} vatRate={config.settings.vat_rate} locale={locale} labels={{ taxHt: t.sim.taxHt, taxTtc: t.sim.taxTtc, vatRate: t.sim.vatRate }} />
+                          <OtherTax id="sim-total-other" amount={run.result.total} exact={snapOther} mode={config.settings.tax_mode} vatRate={config.settings.vat_rate} locale={locale} labels={{ taxHt: t.sim.taxHt, taxTtc: t.sim.taxTtc, vatRate: t.sim.vatRate }} />
                         </dd>
                       </div>
                     </dl>
@@ -1095,10 +1113,10 @@ export default async function SimulatorPage({
                 </div>
               )}
               <p className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-                <Link id="sim-edit" href={editHref} className="font-semibold text-brand underline underline-offset-4">
+                <Link id="sim-edit" href={editHref} className="inline-flex min-h-11 min-w-11 items-center font-semibold text-brand underline underline-offset-4">
                   {w.edit}
                 </Link>
-                <Link id="sim-other-kind" href={start} className="font-semibold text-brand underline underline-offset-4">
+                <Link id="sim-other-kind" href={start} className="inline-flex min-h-11 min-w-11 items-center font-semibold text-brand underline underline-offset-4">
                   {w.otherKind}
                 </Link>
               </p>

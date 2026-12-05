@@ -47,6 +47,12 @@ function numbers<T extends Record<string, number>>(form: FormData, prefix: strin
   return out
 }
 
+/** معاملات السطح بين 0 و 2 (0,58 = 58 %): «58» كانت تتقبل وتتبدّل بالسكات بقيمة ملفّو — توّا ترجع غلطة (أوديت 05/12/2026) */
+function roofChecked<T extends { roofRdc: number; roofR1: number; roofR2: number }>(tech: T): T {
+  for (const key of ['roofRdc', 'roofR1', 'roofR2'] as const) if (tech[key] > 2) throw new Invalid(`tech.${key}`)
+  return tech
+}
+
 const oneOf = <T extends string>(list: readonly T[], value: string, fallback: T): T => ((list as readonly string[]).includes(value) ? (value as T) : fallback)
 
 function apply(section: Section, form: FormData, p: HasibaParams): HasibaParams {
@@ -57,7 +63,7 @@ function apply(section: Section, form: FormData, p: HasibaParams): HasibaParams 
         pricesTax: str(form, 'pricesTax') === 'ht' ? 'ht' : 'ttc',
         rangePercent: numberOf(form, 'rangePercent', 50),
         go: numbers(form, 'go', p.go, 100_000),
-        tech: numbers(form, 'tech', p.tech, 1_000_000),
+        tech: roofChecked(numbers(form, 'tech', p.tech, 1_000_000)),
         fin: numbers(form, 'fin', p.fin, 1_000_000),
       }
     case 'regions': {
@@ -140,11 +146,13 @@ export async function saveHasibaAction(form: FormData): Promise<void> {
   const back = `${page}#h-${section}`
 
   const current = await getHasibaFresh()
+  // القاعدة ما جاوبتش: ما نكتبوش أرقام ملفّو فوق إعدادو (وما نسكّروش الحاسبة) — أوديت 05/12/2026
+  if (current.failed) redirect(withFlash(back, 'err', 'generic'))
   let next: HasibaParams
   try {
     next = normalizeParams(apply(section, form, current.params))
   } catch (e) {
-    if (e instanceof Invalid) redirect(withFlash(back, 'err', e.message === 'months' ? 'hasiba_months' : 'hasiba_number'))
+    if (e instanceof Invalid) redirect(withFlash(back, 'err', e.message === 'months' ? 'hasiba_months' : e.message.startsWith('tech.roof') ? 'hasiba_roof' : 'hasiba_number'))
     throw e
   }
   const { error } = await write(actor.userId, { params: next }, current)
@@ -159,6 +167,7 @@ export async function toggleHasibaAction(form: FormData): Promise<void> {
   const actor = await requireStaff(locale, 'rates.publish')
   const enabled = str(form, 'enabled') === '1'
   const current = await getHasibaFresh()
+  if (current.failed) redirect(withFlash(pageOf(locale), 'err', 'generic'))
   const { error } = await write(actor.userId, { enabled }, current)
   if (error) redirect(withFlash(pageOf(locale), 'err', 'generic'))
   await audit(actor, 'hasiba.toggle', 'hasiba', null, { before: current.enabled, after: enabled })
@@ -172,6 +181,8 @@ export async function resetHasibaAction(form: FormData): Promise<void> {
   const page = `${pageOf(locale)}#h-reset`
   if (str(form, 'confirm') !== 'on') redirect(withFlash(page, 'err', 'purge_confirm'))
   const current = await getHasibaFresh()
+  // السجلّ لازم يحفظ القديم الصحيح: بلاه ما نرجّعوش للأصل
+  if (current.failed) redirect(withFlash(page, 'err', 'generic'))
   const { error } = await write(actor.userId, { params: HASIBA_DEFAULTS }, current)
   if (error) redirect(withFlash(page, 'err', 'generic'))
   // القديم كامل في السجلّ: يتعاود يتكتب منّو كان لزم

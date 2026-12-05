@@ -4,7 +4,7 @@ import PublicHeader from '@/components/PublicHeader'
 import { Pill, btnGhost, btnGold, tdCls } from '@/components/ui'
 import { dimensionsCm, isSameCost } from '@/lib/construction'
 import StoryCard from '@/components/StoryCard'
-import { formatDate, formatNumber, formatPercent, formatQuantity, ltr } from '@/lib/format'
+import { formatDate, formatNumber, formatPercent, formatQuantity, isolateNumbers, ltr } from '@/lib/format'
 import { CODE_PATTERN } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { publicMethodDetail, publicStoriesByMethod } from '@/lib/public-cache'
@@ -124,7 +124,7 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
             <ol className="mt-3 grid gap-4">
               {history.map((h, i) => (
                 <li key={i} className="border-s-2 border-gold-light ps-4">
-                  <p className="num text-sm font-extrabold text-gold">{locale === 'fr' ? (h.year_fr ?? h.year) : h.year}</p>
+                  <p className="num text-sm font-extrabold text-gold">{/* «1975–2024» كان يبان «2024–1975» (أوديت 05/12/2026) */}{isolateNumbers(locale === 'fr' ? (h.year_fr ?? h.year) : h.year)}</p>
                   <p className="mt-1 text-sm leading-7 text-ink-soft">{locale === 'fr' ? (h.fr ?? h.ar) : h.ar}</p>
                   {h.src && (
                     <p className="mt-1 text-xs text-faint">

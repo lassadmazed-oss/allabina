@@ -103,14 +103,23 @@ export function parseDecimal(input: unknown): number | null {
  * كلام عربي يتعزل يسار-يمين، وإلّا النصّ العربي يقلب المدى («115 – 65»). الرقم الملصوق بكلمة («BA13»، «Ø8») ولّا اللي
  * بعد كلمة لاتينية («CEM II 32.5»، «Somfy: +190») يقعد في سطرها اللاتيني: هناك ما ينقلبش، والعزل هو اللي يقلبو.
  * الآلاف بفراغ («2 750») تقعد رقم واحد. الحاسبة الذكية، مرصد الأسعار ومراحل البناء (05/12/2026).
+ *
+ * أوديت 05/12/2026: «60x60»، «10h30»، «8:00 – 18:00»، «+216 98 124 111» و«-10%» يقعدو كلّ واحد مقطع واحد (قبل كانو
+ * يتقسّمو ويتقلبو)، والنقطة ولّا الفاصلة اللي تكمّل الجملة («… في 2026.») تقعد برّا العزل.
  */
-const NUMERIC_RUN = /\+?\d[\d.,\u202F]*(?:[ \u00A0]\d{3}(?!\d)[\d.,\u202F]*)*[A-Za-z]*(?: ?%)?(?:\s*[–—\-×/]\s*\+?\d[\d.,\u202F]*(?:[ \u00A0]\d{3}(?!\d)[\d.,\u202F]*)*[A-Za-z]*(?: ?%)?)*/g
+const ONE_NUMBER = String.raw`\d[\d.,\u202F]*(?:[ \u00A0]\d{3}(?!\d)[\d.,\u202F]*)*(?::\d{2})*(?:[A-Za-z]+(?:\d[\d.,]*)?)*(?: ?%)?`
+const PHONE = String.raw`\+\d{1,3}(?:[ \u00A0]\d{2,3}(?!\d))+`
+const ONE = String.raw`(?:${PHONE}|[+\-\u2212]?${ONE_NUMBER})`
+const NUMERIC_RUN = new RegExp(String.raw`${ONE}(?:\s*(?:[–—\-×/]|[xX](?=\s*\d))\s*${ONE})*`, 'g')
 const LAST_LETTER = /\p{L}(?=\P{L}*$)/u
 const LATIN = /[A-Za-z\u00C0-\u024F]/
 export const isolateNumbers = (text: string): string =>
-  text.replace(NUMERIC_RUN, (run: string, offset: number) => {
+  text.replace(NUMERIC_RUN, (match: string, offset: number) => {
     const before = text.slice(0, offset)
-    if (/[\p{L}\d.,]$/u.test(before)) return run
+    if (/[\p{L}\d.,]$/u.test(before)) return match
     const last = LAST_LETTER.exec(before)?.[0]
-    return last && LATIN.test(last) ? run : ltr(run)
+    if (last && LATIN.test(last)) return match
+    // ما يكمّل الجملة يقعد في سطرها: داخل العزل يبان في الجيهة الغالطة
+    const run = match.replace(/[.,\u202F]+$/, '')
+    return ltr(run) + match.slice(run.length)
   })

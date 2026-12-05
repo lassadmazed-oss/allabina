@@ -88,7 +88,7 @@ export default async function HasibaAdminPage({
 
       <div id="h-status" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4">
         <div className="min-w-0 flex-1">
-          <Banner tone={config.enabled ? 'ok' : 'warn'}>{config.enabled ? a.on : a.off}</Banner>
+          {config.failed ? <Banner tone="bad">{a.readFailed}</Banner> : <Banner tone={config.enabled ? 'ok' : 'warn'}>{config.enabled ? a.on : a.off}</Banner>}
           {config.updatedAt && (
             <p className="mt-2 text-xs text-muted">
               {a.updated}: <span className="num">{formatDate(config.updatedAt)}</span>
