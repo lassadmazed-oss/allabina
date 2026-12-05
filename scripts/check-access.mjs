@@ -617,7 +617,7 @@ const SAVE = 'id="sim-save"'
 const SEND = 'id="sim-send"'
 const SEND_TARGET = '/ar/citoyen/demandes/nouvelle?travaux=construction&type=maison&area=120&floors=1&stage=gros_oeuvre'
 const ESTIMATE = '/ar/simulateur?type=maison&area=120&floors=1&stage=gros_oeuvre'
-await pageCheck('المحاكي: الزائر يرى النتيجة، يبعث عبر التسجيل، ولا يجد زرّ حفظ', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'anonyme', (o, h) => o === 'ok' && h.includes('id="sim-total"') && h.includes('id="sim-next"') && h.includes(SEND) && h.includes('/ar/citoyen/inscription?next=') && !h.includes(SAVE))
+await pageCheck('المحاكي: الزائر يرى النتيجة، يبعث عبر التسجيل، ولا يجد زرّ حفظ', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'anonyme', (o, h) => o === 'ok' && h.includes('id="sim-total"') && h.includes('id="sim-next"') && h.includes(SEND) && h.includes('/ar/citoyen/entrer?next=') && !h.includes(SAVE))
 await pageCheck('المحاكي: المواطن يحفظ، ويبعث مطلبه مباشرة', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'citoyen', (o, h) => o === 'ok' && h.includes(SAVE) && h.includes(SEND) && h.includes('href="/ar/citoyen/demandes/nouvelle?travaux=construction&amp;type=maison'))
 // الزرّ يبان للموظّف كذلك (23/11/2026)، لكنّه لا يفتح «ابعثلنا»: يتعدّى على «أنت داخل بهذا الحساب» ليدخل بحساب حريف
 await pageCheck('المحاكي: الموظّف يراه ولا يحفظ؛ زرّ البعث يطلب منه حساب حريف', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'commercial', (o, h) => o === 'ok' && !h.includes(SAVE) && h.includes(SEND) && h.includes('href="/ar/connexion?next=') && h.includes('id="sim-send-other"') && !h.includes('href="/ar/citoyen/demandes/nouvelle?travaux=construction&amp;type=maison'))
@@ -660,7 +660,7 @@ await pageCheck('العروض السكنية: المسؤول التقني يرا
 // ── نماذج المساكن: المنشور للجميع، وإدارته بصلاحيتها ──
 const { data: liveModel } = await admin.from('house_models').select('id, slug, house_model_images(id)').eq('status', 'published').limit(1).maybeSingle()
 if (liveModel) {
-  await pageCheck('نموذج مسكن منشور: يراه الزائر بلا حساب، مع التنبيه أنّه توضيحي', `/ar/modeles/${liveModel.slug}`, 'anonyme', (o, h) => o === 'ok' && h.includes('الذكاء الاصطناعي') && h.includes('/citoyen/inscription'))
+  await pageCheck('نموذج مسكن منشور: يراه الزائر بلا حساب، مع التنبيه أنّه توضيحي', `/ar/modeles/${liveModel.slug}`, 'anonyme', (o, h) => o === 'ok' && h.includes('الذكاء الاصطناعي') && h.includes('/citoyen/entrer'))
   await pageCheck('نموذج مسكن: المواطن يودع به مطلباً', `/ar/modeles/${liveModel.slug}`, 'citoyen', (o, h) => o === 'ok' && h.includes(`/citoyen/demandes/nouvelle?modele=${liveModel.id}`))
   await pageCheck('إيداع مطلب على نموذج: النموذج مرفق بالمطلب', `/ar/citoyen/demandes/nouvelle?modele=${liveModel.id}`, 'citoyen', (o, h) => o === 'ok' && h.includes('name="model_id"'))
   if (liveModel.house_model_images[0]) await expectStatus('صورة نموذج منشور: يراها الزائر بلا جلسة', `/api/files/model/${liveModel.house_model_images[0].id}`, 'anonyme', 200)
