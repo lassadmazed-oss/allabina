@@ -13,6 +13,7 @@ import { sb } from '@/lib/supabase'
 import { emailPartnerActivated } from '@/lib/emails'
 import { notifyUser } from '@/lib/notify-user'
 import { partnerRejectedPayload } from '@/lib/notifications'
+import { parsePin } from '@/lib/shuraka'
 
 /** المزوّدون من جهة الإدارة — كرّاس الشروط §4.1 */
 
@@ -65,6 +66,53 @@ export async function saveSupplierAction(form: FormData): Promise<void> {
   await audit(actor, 'supplier.create', 'supplier', data.id, { after: { ref: data.ref, ...payload } })
   revalidatePublic(base)
   redirect(withFlash(`${base}/${data.id}`, 'ok', 'created'))
+}
+
+/** نصّ اختياري بين حدّين: فارغ = null، خارج الحدّين = غلطة */
+function bounded(form: FormData, key: string, min: number, max: number): string | null | 'invalid' {
+  const v = str(form, key).replace(/\s+/g, ' ').trim()
+  if (!v) return null
+  return v.length < min || v.length > max ? 'invalid' : v
+}
+
+/**
+ * «شركاء اللّبنة» (05/12/2026، قرارو: «الإدارة برك»): الامتياز لحرفاء اللّبنة وعد من الشركة — الفريق يكتبو كي
+ * يتّفق عليه، والشريك ما يكتبوش في «فضائي». والدبّوس على الخريطة: الشريك يحطّو في «فضائي» والفريق يصلّحو هنا.
+ * الشرح بلا سطر قصير ما يتقبلش (البطاقة والفلتر يخدمو بالسطر).
+ */
+export async function saveSupplierShowcaseAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.file')
+  const base = `/${locale}/admin/fournisseurs`
+  const id = str(form, 'id')
+  if (!isUuid(id)) redirect(withFlash(base, 'err', 'not_found'))
+  const page = `${base}/${id}`
+
+  const label = bounded(form, 'perk_label', 2, 60)
+  const text = bounded(form, 'perk_text', 2, 400)
+  const labelFr = bounded(form, 'perk_label_fr', 2, 60)
+  const textFr = bounded(form, 'perk_text_fr', 2, 400)
+  if ([label, text, labelFr, textFr].includes('invalid') || (!label && (text || labelFr || textFr))) {
+    redirect(withFlash(page, 'err', 'perk_invalid'))
+  }
+  const pin = parsePin(str(form, 'lat'), str(form, 'lng'))
+  if (pin === 'invalid') redirect(withFlash(page, 'err', 'pin_invalid'))
+
+  const payload = {
+    perk_label: label as string | null,
+    perk_text: text as string | null,
+    perk_label_fr: labelFr as string | null,
+    perk_text_fr: textFr as string | null,
+    lat: pin?.lat ?? null,
+    lng: pin?.lng ?? null,
+  }
+  const { data: before } = await sb().from('suppliers').select('perk_label, perk_text, perk_label_fr, perk_text_fr, lat, lng').eq('id', id).maybeSingle()
+  if (!before) redirect(withFlash(base, 'err', 'not_found'))
+  const { error } = await sb().from('suppliers').update(payload).eq('id', id)
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+  await audit(actor, 'supplier.showcase', 'supplier', id, { before, after: payload })
+  revalidatePublic(base)
+  redirect(withFlash(page, 'ok', 'saved'))
 }
 
 export async function setSupplierStatusAction(form: FormData): Promise<void> {

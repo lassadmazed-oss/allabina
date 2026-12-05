@@ -87,6 +87,19 @@ export async function getPartnerMeta(supplierIds: readonly string[]): Promise<Ma
   return out
 }
 
+/**
+ * كم قطعة ظاهرة في كاتالوج كلّ شركة («شركاء اللّبنة»، 05/12/2026: «N عناصر بالكتالوج» على البطاقة). من النظرة
+ * choice_catalogue: المنشور وحدو، وفي حدود باك الشركة — نفس اللي يشوفو الزائر في صفحتها.
+ */
+export async function getCatalogueCounts(supplierIds: readonly string[]): Promise<Map<string, number>> {
+  const out = new Map<string, number>()
+  const ids = [...new Set(supplierIds)]
+  if (ids.length === 0) return out
+  const { data } = await sb().from('choice_catalogue').select('supplier_id').in('supplier_id', ids)
+  for (const r of (data ?? []) as { supplier_id: string }[]) out.set(r.supplier_id, (out.get(r.supplier_id) ?? 0) + 1)
+  return out
+}
+
 export type CatalogueBrand = { supplier_id: string; partner_ref: string; company_name: string; logo_media_id: string | null; featured: boolean; articles: number; from: number; cover: string | null }
 
 /**

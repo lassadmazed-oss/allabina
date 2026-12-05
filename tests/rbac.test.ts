@@ -162,6 +162,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       setReferenceAction: "requireStaff(locale, 'prices.reference')",
       decidePriceAction: "requireStaff(locale, 'prices.validate')",
       saveSupplierAction: "requireStaff(locale, 'suppliers.file')",
+      saveSupplierShowcaseAction: "requireStaff(locale, 'suppliers.file')",
       setSupplierStatusAction: "requireStaff(locale, 'suppliers.approve')",
       rejectSupplierAction: "requireStaff(locale, 'suppliers.approve')",
       verifySupplierAction: "requireStaff(locale, 'suppliers.approve')",

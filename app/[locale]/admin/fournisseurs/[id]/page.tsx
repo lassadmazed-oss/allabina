@@ -3,12 +3,14 @@ import PartnerPackCard from '@/components/PartnerPackCard'
 import { MailHistory, SheetActions, SheetMailResult } from '@/components/MailHistory'
 import { notFound } from 'next/navigation'
 import { PriceStatusPill, PriceTag } from '@/components/price'
+import MapPicker from '@/components/MapPicker'
 import SupplierFields from '@/components/SupplierFields'
 import SupplierScope from '@/components/SupplierScope'
 import { Card, Empty, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, tdCls, type Tone } from '@/components/ui'
 import {
   removeSupplierZoneAction,
   saveSupplierAction,
+  saveSupplierShowcaseAction,
   saveSupplierZoneAction,
   setSupplierCategoriesAction,
   rejectSupplierAction,
@@ -200,6 +202,46 @@ export default async function SupplierPage({
           {canManage && (
             <div>
               <button type="submit" className={btnPrimary}>
+                {t.common.save}
+              </button>
+            </div>
+          )}
+        </form>
+      </Card>
+
+      {/* «شركاء اللّبنة» (05/12/2026): الامتياز تكتبو الإدارة برك، والدبّوس الشريك يحطّو والفريق يصلّحو */}
+      <Card title={t.shuraka.admin.title} className="mt-5">
+        <form id="vitrine-admin" action={saveSupplierShowcaseAction} className="grid gap-4">
+          <input type="hidden" name="locale" value={locale} />
+          <input type="hidden" name="id" value={id} />
+          <p className="text-sm leading-6 text-muted">{t.shuraka.admin.lede}</p>
+          <fieldset disabled={!canManage} className="grid gap-3 sm:grid-cols-2">
+            <label className="grid gap-1 text-xs font-semibold text-ink-soft">
+              {t.shuraka.admin.label}
+              <input id="perk-label" name="perk_label" maxLength={60} defaultValue={(supplier.perk_label as string | null) ?? ''} className="ui-input" />
+              <span className="font-normal text-muted">{t.shuraka.admin.labelHint}</span>
+            </label>
+            <label className="grid gap-1 text-xs font-semibold text-ink-soft">
+              {t.shuraka.admin.labelFr}
+              <input id="perk-label-fr" name="perk_label_fr" maxLength={60} dir="ltr" lang="fr" defaultValue={(supplier.perk_label_fr as string | null) ?? ''} className="ui-input" />
+            </label>
+            <label className="grid gap-1 text-xs font-semibold text-ink-soft">
+              {t.shuraka.admin.text}
+              <textarea id="perk-text" name="perk_text" maxLength={400} rows={3} defaultValue={(supplier.perk_text as string | null) ?? ''} className="ui-input" />
+              <span className="font-normal text-muted">{t.shuraka.admin.textHint}</span>
+            </label>
+            <label className="grid gap-1 text-xs font-semibold text-ink-soft">
+              {t.shuraka.admin.textFr}
+              <textarea id="perk-text-fr" name="perk_text_fr" maxLength={400} rows={3} dir="ltr" lang="fr" defaultValue={(supplier.perk_text_fr as string | null) ?? ''} className="ui-input" />
+            </label>
+          </fieldset>
+          <div id="pin" className="grid gap-2">
+            <p className="text-sm font-semibold text-ink">{t.shuraka.admin.pinTitle}</p>
+            <MapPicker idPrefix="a-pin" lat={supplier.lat === null || supplier.lat === undefined ? null : Number(supplier.lat)} lng={supplier.lng === null || supplier.lng === undefined ? null : Number(supplier.lng)} labels={t.shuraka.pin} disabled={!canManage} />
+          </div>
+          {canManage && (
+            <div>
+              <button id="vitrine-admin-save" type="submit" className={btnPrimary}>
                 {t.common.save}
               </button>
             </div>

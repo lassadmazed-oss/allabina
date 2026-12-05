@@ -91,6 +91,15 @@ const PATHS = {
 export type IconName = keyof typeof PATHS
 export const ICON_NAMES = Object.keys(PATHS) as IconName[]
 
+/**
+ * نفس الأيقونة نصّاً (SVG) لما يترسم برّا React — دبابيس الخريطة («شركاء اللّبنة»، 05/12/2026). المسارات ثابتة من
+ * هنا، ما فيها حتّى حاجة من المستعمل.
+ */
+export function iconMarkup(name: IconName, size = 18): string {
+  const paths = PATHS[name].map((d) => `<path d="${d}"/>`).join('')
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths}</svg>`
+}
+
 export default function Icon({ name, className = 'size-6' }: { name: IconName; className?: string }) {
   // النقط (h.01) تحتاج خطّاً أسمك حتّى تُرى
   const dots = name === 'more'

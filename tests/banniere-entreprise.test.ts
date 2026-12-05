@@ -2,27 +2,27 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 const PAGE = readFileSync('app/[locale]/partenaires/[ref]/page.tsx', 'utf8')
-const head = PAGE.slice(PAGE.indexOf('<section id="partner-head"'), PAGE.indexOf('{/* ── شريط الأفعال'))
+const head = PAGE.slice(PAGE.indexOf('<section id="partner-head"'), PAGE.indexOf('{/* ── صندوق الأفعال'))
 
-/** صفحة الشركة: الغلاف بانيير عريض كيما مزاد — صاحب المشروع، 03/12/2026 («إيه، اعمله») */
-describe('بانيير صفحة الشركة', () => {
-  it('الغلاف عريض فوق بطاقة الرأس، بالمقاس الكبير وبلا تأخير', () => {
-    expect(head).toContain("<img id=\"partner-banner\" {...fileImage(`/api/files/partner/${cover}`, 'wide'")
-    expect(head).toContain('className="aspect-[2/1] w-full object-cover sm:aspect-[3/1]"')
-    expect(head).toContain('fetchPriority="high"')
-    expect(head).not.toContain("fileImage(`/api/files/partner/${cover}`, 'small')")
+/**
+ * صفحة الشركة: الغلاف كان بانيير عريض كيما مزاد (03/12/2026، «إيه، اعمله»).
+ * ملفّو «شركاء اللّبنة» (05/12/2026، «كيف ما هي») يحطّ في بلاصتو مربّع الشعار في بطاقة الرأس:
+ * الشعار كي يكون، وإلّا صورة الغلاف (أوّل صورة من أعمالو، وإلّا صورة أوّل قطعة)، وإلّا الحرف الأوّل.
+ */
+describe('رأس صفحة الشركة: مربّع الشعار في بلاصة البانيير', () => {
+  it('ما بقاش بانيير عريض', () => {
+    expect(PAGE).not.toContain('id="partner-banner"')
+    expect(PAGE).not.toContain("'wide'")
   })
 
-  it('الشعار فوق البانيير في الركن، والحرف الأوّل كان ما عندوش شعار', () => {
-    expect(head).toContain('<span id="partner-banner-logo"')
+  it('الشعار، وإلّا صورة الغلاف بالمقاس الصغير وبلا تأخير، وإلّا الحرف الأوّل', () => {
+    expect(PAGE).toContain('const emblem = partner.logo_media_id ? null : (partner.media[0]?.id ?? articles.find((a) => a.cover)?.cover ?? null)')
+    expect(head).toContain("<img {...fileImage(`/api/files/partner/${emblem}`, 'thumb')} alt=\"\" fetchPriority=\"high\"")
     expect(head).toContain('<PartnerLogo id={partner.logo_media_id} name={partner.company_name} size="lg" />')
-    expect(head).toContain('-mt-14 mb-3 sm:-mt-16')
   })
 
-  it('بلا صورة: الخطّ الذهبي والشعار جنب الاسم كيف قبل', () => {
-    expect(head).toContain('<div className="h-1 bg-gold" aria-hidden="true" />')
-    expect(head).toContain('{!cover && <PartnerLogo id={partner.logo_media_id} name={partner.company_name} size="lg" />}')
-    // الغلاف نفسو: أوّل صورة من أعمالو (غلاف «افتح شركتك»)، وإلّا صورة أوّل قطعة
-    expect(PAGE).toContain('const cover = partner.media[0]?.id ?? articles.find((a) => a.cover)?.cover ?? null')
+  it('الخطّ الأصفر تحت الشريط الداكن، والاسم h1 وحيد', () => {
+    expect(head).toContain('border-b-4 border-gold-light bg-brand')
+    expect(PAGE.match(/<h1 /g)).toHaveLength(1)
   })
 })

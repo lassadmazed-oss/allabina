@@ -113,9 +113,12 @@ describe('الصفحة: الفكرة من هناك، والاتّصال من ا�
     expect(bar.indexOf('href="#contact"')).toBeLessThan(bar.indexOf('telOf(partner.phone)'))
   })
 
-  it('لا بريد ولا واتساب في الصفحة العمومية', () => {
-    expect(PAGE).not.toMatch(/mailto:|wa\.me|whatsapp/i)
+  it('لا بريد في الصفحة العمومية؛ واتساب على الرقم العمومي برك (ملفّو، 05/12/2026)', () => {
+    // «لا واتساب» كان اختياري (23/11)؛ من 04/12 الحريف والشركة مباشرة، وملفّو «شركاء اللّبنة» فيه «واتساب مباشر»
+    expect(PAGE).not.toMatch(/mailto:/)
     expect(PAGE).not.toMatch(/partner\.email/)
+    expect(PAGE).toContain('const whatsapp = whatsappOf(partner.phone)')
+    expect(PAGE.match(/wa\.me/g)).toHaveLength(1)
   })
 
   it('الروابط الخارجية لا تحمل الصفحة معها', () => {
@@ -131,7 +134,8 @@ describe('الصفحة: الفكرة من هناك، والاتّصال من ا�
   })
 
   it('البحث في الدليل يقرأ السطر والكلمات', () => {
-    expect(DIRECTORY).toContain('matchesSearch([x.company_name, x.tagline, x.presentation, p.trades[x.trade], ...x.tags], q)')
+    // «شركاء اللّبنة» (05/12/2026): العنوان والامتياز زادة
+    expect(DIRECTORY).toContain('matchesSearch([x.company_name, x.tagline, x.presentation, p.trades[x.trade], x.address, x.perk.label, ...x.tags], q)')
   })
 
   it('النصوص بالعربية والفرنسية', () => {

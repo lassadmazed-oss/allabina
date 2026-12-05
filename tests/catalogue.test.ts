@@ -126,7 +126,7 @@ describe('الشاشات: العمود، «موثّق»، والزرّان', () 
 
   it('نفس العمود في الكاتالوج وفي الدليل، وتحت زرّ في الهاتف — مرّة وحدة في الصفحة (السرعة 11)', () => {
     for (const page of [choix, directory]) {
-      expect(page.match(/<CatalogueFilters /g)).toHaveLength(1)
+      expect(page.match(/<CatalogueFilters\s/g)).toHaveLength(1)
       expect(page).toContain('<FilterColumn id=')
       expect(page).toContain('summary={<FilterSummary label={k.filters} active={active.length} />}')
       expect(page).not.toContain('<details')
