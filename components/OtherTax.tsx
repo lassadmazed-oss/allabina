@@ -17,6 +17,7 @@ export default function OtherTax({
   suffix,
   id,
   className = 'mt-1 text-xs text-muted',
+  exact,
 }: {
   amount: number
   mode: 'ht' | 'ttc'
@@ -27,8 +28,13 @@ export default function OtherTax({
   suffix?: string
   id?: string
   className?: string
+  /**
+   * الرقم بالأساس الآخر كي يكون محسوب من قبل (الحاسبة الذكية: مجموع ركائزها بالأداء وبلاش، أوديت 05/12/2026) —
+   * التحويل من المجموع يطلع بفرق مليم على الطباعة والإدارة
+   */
+  exact?: number
 }) {
-  const other = otherTax(amount, mode, vatRate)
+  const other = exact ?? otherTax(amount, mode, vatRate)
   return (
     <div id={id} className={className} data-other-tax={mode === 'ht' ? 'ttc' : 'ht'}>
       <p>

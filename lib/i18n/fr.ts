@@ -2404,6 +2404,7 @@ export const fr: Dict = {
 
   err: {
     hasiba_number: 'Nombre invalide dans le calculateur : saisissez un nombre positif (ex. 1,08).',
+    hasiba_roof: 'Coefficient de toiture entre 0 et 2 : saisissez 0,58 et non 58.',
     hasiba_months: 'Durée : « de » doit être inférieur ou égal à « à ».',
     price_watch_invalid: 'Ligne incomplète : la désignation et le prix en arabe sont obligatoires.',
     directory_invalid: 'Annuaire : le nom public (2 caractères au moins) et la spécialité sont obligatoires.',
@@ -6438,6 +6439,7 @@ export const fr: Dict = {
     resetConfirm: 'Oui, rétablir les chiffres d’origine (les anciens restent dans le journal)',
     tryTitle: 'Essai avec ces chiffres',
     tryLede: 'Maison de 120 m², plain-pied, Sfax, choix par défaut :',
+    readFailed: 'Lecture des réglages du calculateur impossible. Aucune modification ne sera enregistrée : rechargez la page dans un instant.',
     priceWatch: 'Observatoire des prix',
   },
 

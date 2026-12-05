@@ -10,7 +10,7 @@ import { getDesignCounts, getModelSettings, getPublishedModel, getPublishedModel
 import { getBanners, getBranchZones, getDirectory, getLaunchOffer, getPackSettings, getPacks, getVisibleByIds, getVisiblePartner } from '@/lib/partner-queries'
 import { getLots } from '@/lib/estimates'
 import { getGovernorates } from '@/lib/queries'
-import { readDirectory, readHasiba, readPriceWatch } from '@/lib/hasiba-data'
+import { HASIBA_FALLBACK, loadDirectory, loadHasiba, loadPriceWatch } from '@/lib/hasiba-data'
 import { getPublishedStories, getPublishedStory, getStoriesByMethod, getStoryMedia } from '@/lib/site-queries'
 
 /**
@@ -36,9 +36,25 @@ const kept = <A extends unknown[], R>(key: string, read: (...args: A) => Promise
 
 export const publicGovernorates = kept('governorates', () => getGovernorates())
 // «الحاسبة الذكية»، مرصد الأسعار ودليل الشركات (05/12/2026): أرقام الحاسبة، سطور /prix الظاهرة، والشركات اللي في الدليل
-export const publicHasiba = kept('hasiba', () => readHasiba())
-export const publicPriceWatch = kept('price-watch', () => readPriceWatch(false))
-export const publicDirectoryEntries = kept('annuaire', () => readDirectory())
+/**
+ * قراءة فشلت (القاعدة ما جاوبتش) ما تتحفظش (أوديت 05/12/2026): داخل الحافظة ترمي — ما يتكتب شيء، والنسخة اللي قبلها
+ * تقعد كان موجودة — وبرّا يرجع البديل للطلب هذا برك، والطلب الجاي يعاود يقرا. قبل، الفشل يتحفظ خمس دقايق: حاسبة
+ * مسكّرة، مرصد أسوام ودليل فارغين.
+ */
+const keptOr = <R>(key: string, load: () => Promise<R>, fallback: () => R) => {
+  const stored = unstable_cache(load, ['public', key], KEEP)
+  return cache(async (): Promise<R> => {
+    try {
+      return await stored()
+    } catch {
+      return fallback()
+    }
+  })
+}
+
+export const publicHasiba = keptOr('hasiba', () => loadHasiba(), () => HASIBA_FALLBACK)
+export const publicPriceWatch = keptOr('price-watch', () => loadPriceWatch(false), () => [])
+export const publicDirectoryEntries = keptOr('annuaire', () => loadDirectory(), () => [])
 // «شنوّة داخل في نصف جاهز» تحت نتيجة الدار (التقرير الخارجي، 28/11/2026): اللوطات المفتوحة ومرحلتها، كيما في /admin/lots
 export const publicStageLots = kept('stage-lots', async () =>
   (await getLots()).filter((l) => l.is_active).map((l) => ({ code: l.code, name_ar: l.name_ar, name_fr: l.name_fr, stage_part: l.stage_part }))

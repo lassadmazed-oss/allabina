@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
-import { JOURNEY_STEPS, cleanCarried, decodeCarried, encodeCarried, journeySteps, simulatorQuery } from '@/lib/journey'
+import { JOURNEY_STEPS, cleanCarried, cleanEstimateChoices, decodeCarried, encodeCarried, journeySteps, simulatorQuery } from '@/lib/journey'
 import { AREA_MAX, FLOORS_MAX } from '@/lib/simulator'
 import { PLAN_WORK_KINDS } from '@/lib/work-kinds'
 
@@ -103,7 +103,7 @@ describe('«كيفاش باش يدخل في الأكسيون؟» — الخطو�
     expect(bottom.indexOf("'sim-send-bottom'")).toBeGreaterThan(0)
     expect(bottom.indexOf("'sim-send-bottom'")).toBeLessThan(bottom.indexOf("'sim-next-bottom'"))
     expect(bottom.indexOf("'sim-next-bottom'")).toBeLessThan(bottom.indexOf('{w.edit}'))
-    expect(bottom).toContain('<Link id="sim-other-kind" href={start} className="font-semibold text-brand underline underline-offset-4">')
+    expect(bottom).toContain('<Link id="sim-other-kind" href={start} className="inline-flex min-h-11 min-w-11 items-center font-semibold text-brand underline underline-offset-4">')
     // الكلمة اختارها صاحب المشروع (21/11/2026): «اختار التشطيبات» — على الزرّ، في الشريط، وفي طريق الصفحة الأولى
     expect(ar.journey.nextChoices).toBe('اختار التشطيبات')
     expect(ar.journey.steps.choices).toBe('التشطيبات')
@@ -128,11 +128,11 @@ describe('«كيفاش باش يدخل في الأكسيون؟» — الخطو�
 
 describe('دار الزائر لا تضيع بين التقدير والاختيارات', () => {
   it('ما يُحمل: نفس حدود لوحة «مشروعي»', () => {
-    expect(cleanCarried({ housing_type: 'maison', area_m2: '120', floors: '1', construction_method: 'bloc' })).toEqual({ work_kind: 'construction', housing_type: 'maison', area_m2: 120, floors: 1, construction_method: 'bloc', space_kind: null, stage: '' })
+    expect(cleanCarried({ housing_type: 'maison', area_m2: '120', floors: '1', construction_method: 'bloc' })).toEqual({ work_kind: 'construction', housing_type: 'maison', area_m2: 120, floors: 1, construction_method: 'bloc', space_kind: null, stage: '', estimate_choices: {} })
     // الدوبلكس طابقان على الأقلّ
     expect(cleanCarried({ housing_type: 'duplex', area_m2: '180', floors: '1' })?.floors).toBe(2)
     // تهيئة محلّ: نوعه 'autre'، طابق واحد، ونوع المحلّ واجب
-    expect(cleanCarried({ work_kind: 'amenagement', space_kind: 'cafe', housing_type: 'villa', area_m2: '90', floors: '4' })).toEqual({ work_kind: 'amenagement', housing_type: 'autre', area_m2: 90, floors: 1, construction_method: '', space_kind: 'cafe', stage: '' })
+    expect(cleanCarried({ work_kind: 'amenagement', space_kind: 'cafe', housing_type: 'villa', area_m2: '90', floors: '4' })).toEqual({ work_kind: 'amenagement', housing_type: 'autre', area_m2: 90, floors: 1, construction_method: '', space_kind: 'cafe', stage: '', estimate_choices: {} })
     expect(cleanCarried({ work_kind: 'amenagement', space_kind: 'x', area_m2: '90' })).toBeNull()
     // ما لا يصلح لا يُحمل
     expect(cleanCarried({ housing_type: 'chateau', area_m2: '120', floors: '1' })).toBeNull()
@@ -145,7 +145,7 @@ describe('دار الزائر لا تضيع بين التقدير والاختي
     const project = cleanCarried({ housing_type: 'villa', area_m2: '220', floors: '2', construction_method: 'traditionnel' })
     expect(project).not.toBeNull()
     expect(decodeCarried(encodeCarried(project!))).toEqual(project)
-    expect(Object.keys(project!).sort()).toEqual(['area_m2', 'construction_method', 'floors', 'housing_type', 'space_kind', 'stage', 'work_kind'])
+    expect(Object.keys(project!).sort()).toEqual(['area_m2', 'construction_method', 'estimate_choices', 'floors', 'housing_type', 'space_kind', 'stage', 'work_kind'])
     for (const junk of [undefined, '', 'x', '[]', '{"housing_type":"maison","area_m2":-5,"floors":1}', 'a'.repeat(500)]) expect(decodeCarried(junk), String(junk)).toBeNull()
     const carry = read('lib/journey-carry.ts')
     expect(carry).toContain("{ httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: THIRTY_DAYS }")
@@ -154,6 +154,16 @@ describe('دار الزائر لا تضيع بين التقدير والاختي
   it('رابط التقدير يُبنى من المشروع', () => {
     expect(simulatorQuery({ work_kind: 'construction', housing_type: 'maison', area_m2: 120, floors: 1, construction_method: 'bloc', space_kind: null })).toBe('kind=construction&type=maison&area=120&floors=1&method=bloc')
     expect(simulatorQuery({ work_kind: 'amenagement', housing_type: 'autre', area_m2: 90, floors: 1, space_kind: 'cafe' })).toBe('kind=amenagement&espace=cafe&surface=90')
+    // أوديت 05/12/2026: اختيارات الحاسبة (`h_…`) تمشي مع الدار للكعكة واللوحة والمحاكي — والخانات الغريبة ما تدخلش
+    const form = new FormData()
+    for (const [k, v] of [['housing_type', 'maison'], ['area_m2', '200'], ['floors', '1'], ['stage', 'fini'], ['h_wil', '11'], ['h_std', 'haut'], ['h_door', 'tunisien'], ['opt_piscine', '1'], ['h_wil2', '<x>'], ['locale', 'ar'], ['$ACTION_ID_1', '']]) form.append(k, v)
+    const carried = cleanCarried({ housing_type: 'maison', area_m2: '200', floors: '1', stage: 'fini', estimate_choices: form })
+    expect(carried?.estimate_choices).toEqual({ h_wil: '11', h_std: 'haut', h_door: 'tunisien', opt_piscine: '1' })
+    expect(decodeCarried(encodeCarried(carried!))).toEqual(carried)
+    expect(simulatorQuery({ ...carried!, construction_method: 'traditionnel' })).toBe('kind=construction&type=maison&area=200&floors=1&method=traditionnel&stage=fini&h_wil=11&h_std=haut&h_door=tunisien&opt_piscine=1')
+    expect(cleanCarried({ work_kind: 'amenagement', space_kind: 'cafe', area_m2: '90', estimate_choices: { h_wil: '11' } })?.estimate_choices).toEqual({})
+    expect(cleanEstimateChoices({ h_wil: '11', h_std: 'a b', opt_x: 2, other: '1' })).toEqual({ h_wil: '11', opt_x: '2' })
+    expect(cleanEstimateChoices(null)).toEqual({})
   })
 
   it('العملية: الزائر لا يكتب في القاعدة، والحريف يُحال إلى العملية المحروسة', () => {

@@ -105,9 +105,10 @@ export default function HasibaResultBlock({
           </p>
           <p className="text-xs text-muted">{h.durationNote}</p>
         </div>
-        <details id="h-result-quantities" className="rounded-xl bg-surface-2 px-3.5 py-3">
-          <summary className="cursor-pointer text-xs font-semibold text-muted">{h.quantities}</summary>
-          <dl className="mt-2 grid gap-1 text-sm">
+        <details id="h-result-quantities" className="rounded-xl bg-surface-2 px-3.5">
+          {/* 44 بكسل للصبع (أوديت 05/12/2026): الحشو على السطر نفسو، موش على الصندوق */}
+          <summary className="cursor-pointer py-3.5 text-xs font-semibold text-muted">{h.quantities}</summary>
+          <dl className="grid gap-1 pb-3 text-sm">
             {hasibaQuantityRows(snapshot, t).map(([label, value, unit]) => (
               <div key={label} className="flex justify-between gap-3">
                 <dt className="text-ink-soft">{label}</dt>

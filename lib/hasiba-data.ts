@@ -7,12 +7,31 @@ import { sb } from '@/lib/supabase'
  * إعداد «الحاسبة الذكية» من القاعدة (hasiba_settings، صفّ واحد): مفتاحها، وأرقامها اللي تتبدّل من الإدارة.
  * بلا صفّ (قاعدة قبل الترحيل): الحاسبة مسكّرة وأرقام ملفّو تقعد للعرض في الإدارة برك — المحاكي القديم يخدم كيف قبل.
  */
-export type HasibaConfig = { enabled: boolean; params: HasibaParams; updatedAt: string | null }
+export type HasibaConfig = {
+  enabled: boolean
+  params: HasibaParams
+  updatedAt: string | null
+  /** القاعدة ما جاوبتش (أوديت 05/12/2026): الإدارة ما تكتب شيء فوقها، والزائر ما يتحفظلوش */
+  failed?: boolean
+}
+
+/** كي القراءة تفشل: الحاسبة مسكّرة للطلب هذا برك (المحاكي القديم)، وأرقام ملفّو للعرض */
+export const HASIBA_FALLBACK: HasibaConfig = { enabled: false, params: HASIBA_DEFAULTS, updatedAt: null, failed: true }
+
+/** ترمي كي القاعدة ما تجاوبش — باش الفشل ما يتحفظش (lib/public-cache.ts) وما يتكتبش فوقو (lib/actions/hasiba.ts) */
+export async function loadHasiba(): Promise<HasibaConfig> {
+  const { data, error } = await sb().from('hasiba_settings').select('enabled, params, updated_at').eq('id', true).maybeSingle()
+  if (error) throw new Error(`hasiba_settings: ${error.code ?? 'read failed'}`)
+  if (!data) return { enabled: false, params: HASIBA_DEFAULTS, updatedAt: null }
+  return { enabled: !!data.enabled, params: normalizeParams(data.params), updatedAt: (data.updated_at as string | null) ?? null }
+}
 
 export async function readHasiba(): Promise<HasibaConfig> {
-  const { data, error } = await sb().from('hasiba_settings').select('enabled, params, updated_at').eq('id', true).maybeSingle()
-  if (error || !data) return { enabled: false, params: HASIBA_DEFAULTS, updatedAt: null }
-  return { enabled: !!data.enabled, params: normalizeParams(data.params), updatedAt: (data.updated_at as string | null) ?? null }
+  try {
+    return await loadHasiba()
+  } catch {
+    return HASIBA_FALLBACK
+  }
 }
 
 // للزوّار والحساب: publicHasiba في lib/public-cache.ts (محفوظ، ويتفرّغ كي الإدارة تسجّل — revalidatePublic)
@@ -46,14 +65,23 @@ export type PriceWatchRow = {
 const PRICE_WATCH_COLUMNS =
   'id, cat, name_ar, name_fr, spec_ar, spec_fr, unit_ar, unit_fr, price_ar, price_fr, note_ar, note_fr, material_id, sort, is_active, updated_at'
 
-export async function readPriceWatch(all: boolean): Promise<PriceWatchRow[]> {
+/** ترمي كي القاعدة ما تجاوبش (للحافظة العمومية: الفشل ما يتحفظش) */
+export async function loadPriceWatch(all: boolean): Promise<PriceWatchRow[]> {
   let q = sb().from('price_watch').select(PRICE_WATCH_COLUMNS).order('cat').order('sort').order('created_at')
   if (!all) q = q.eq('is_active', true)
   const { data, error } = await q
-  // قاعدة قبل الترحيل: الصفحة تقول «ما فمّاش أسوام» عوض ما تطيح
-  if (error) return []
+  if (error) throw new Error(`price_watch: ${error.code ?? 'read failed'}`)
   const order = (c: string) => PRICE_WATCH_CATS.indexOf(c as PriceWatchCat)
   return ((data ?? []) as PriceWatchRow[]).sort((a, b) => order(a.cat) - order(b.cat) || a.sort - b.sort)
+}
+
+/** قاعدة قبل الترحيل ولّا ما جاوبتش: الصفحة تقول «ما فمّاش أسوام» عوض ما تطيح */
+export async function readPriceWatch(all: boolean): Promise<PriceWatchRow[]> {
+  try {
+    return await loadPriceWatch(all)
+  } catch {
+    return []
+  }
 }
 
 // للزوّار (السطور الظاهرة برك): publicPriceWatch في lib/public-cache.ts
@@ -77,13 +105,15 @@ export type DirectoryEntry = {
   partner_ref: string | null
 }
 
-export async function readDirectory(): Promise<DirectoryEntry[]> {
+/** ترمي كي القاعدة ما تجاوبش (للحافظة العمومية: الفشل ما يتحفظش) */
+export async function loadDirectory(): Promise<DirectoryEntry[]> {
   const { data, error } = await sb()
     .from('partner_prospects')
     .select('id, directory_name, directory_badge_ar, directory_badge_fr, directory_category, directory_address, governorate_code, supplier_id')
     .eq('in_directory', true)
     .order('directory_name')
-  if (error || !data) return []
+  if (error) throw new Error(`partner_prospects: ${error.code ?? 'read failed'}`)
+  if (!data) return []
   const supplierIds = data.map((r) => r.supplier_id as string | null).filter((id): id is string => !!id)
   const refs = new Map<string, string>()
   if (supplierIds.length) {

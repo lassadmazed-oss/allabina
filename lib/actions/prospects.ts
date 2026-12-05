@@ -1,7 +1,7 @@
 'use server'
 
 import { randomBytes } from 'node:crypto'
-import { revalidatePath } from '@/lib/revalidate'
+import { revalidatePath, revalidatePublic } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
@@ -177,6 +177,8 @@ export async function saveProspectCardAction(form: FormData): Promise<void> {
     after: { ref: before.ref, company_name: after.company_name, trade: after.trade, phone, email, owner_id: after.owner_id },
   })
   revalidatePath(LIST(locale))
+  // الولاية تبان في «دليل الشركات»: يتحدّث في الحين، موش بعد خمس دقايق (أوديت 05/12/2026)
+  revalidatePublic('/annuaire')
   redirect(flash(page, 'ok', 'prospect_card'))
 }
 
@@ -340,6 +342,8 @@ export async function linkProspectPartnerAction(form: FormData): Promise<void> {
     await sb().from('partner_prospects').update({ supplier_id: null, updated_by: actor.userId }).eq('id', id)
     await audit(actor, 'prospect.unlink', 'partner_prospect', id, { before: { supplier_id: before.supplier_id }, after: { ref: before.ref } })
     revalidatePath(LIST(locale))
+    // رابط «صفحة الشريك» في الدليل
+    revalidatePublic('/annuaire')
     redirect(flash(page, 'ok', 'prospect_unlinked'))
   }
 
@@ -360,6 +364,7 @@ export async function linkProspectPartnerAction(form: FormData): Promise<void> {
 
   await audit(actor, 'prospect.link', 'partner_prospect', id, { before: { supplier_id: before.supplier_id }, after: { ref: before.ref, partner: partner.ref } })
   revalidatePath(LIST(locale))
+  revalidatePublic('/annuaire')
   redirect(flash(page, 'ok', 'prospect_linked'))
 }
 

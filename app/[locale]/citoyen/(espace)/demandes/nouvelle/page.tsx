@@ -113,7 +113,8 @@ export default async function NewRequestPage({
   const boardStage = draft ? publicStage(draft.project.completion_stage) : ''
   const run = draft
     ? boardStage
-      ? await runSimulation({ type: draft.project.housing_type, stage: boardStage, area: draft.project.area_m2, floors: draft.project.floors, choices: {}, method: draft.project.construction_method })
+      ? // باختياراتو كيما حسبها في المحاكي (أوديت 05/12/2026)، نفس الرقم اللي يوصل للإدارة
+        await runSimulation({ type: draft.project.housing_type, stage: boardStage, area: draft.project.area_m2, floors: draft.project.floors, choices: choicesFrom(draft.project.estimate_choices ?? {}), method: draft.project.construction_method })
       : null
     : plain && sp.area
       ? await runSimulation({ type: sp.type, stage: sp.stage, area: sp.area, floors: sp.floors, choices: choicesFrom(sp), method: sp.method })
@@ -159,7 +160,14 @@ export default async function NewRequestPage({
 
   const governorateField = (
     <Field label={t.requests.governorate}>
-      <select id="nr-gov" name="governorate_code" required defaultValue={offer?.governorate_code ?? (sp.gov && governorates.some((g) => g.code === sp.gov) ? sp.gov : null) ?? citizen?.governorate_code ?? ''} className="ui-input">
+      <select
+        id="nr-gov"
+        name="governorate_code"
+        required
+        // الولاية اللي اختارها في الحاسبة تجي معبّية (أوديت 05/12/2026)
+        defaultValue={offer?.governorate_code ?? [sp.gov, estimate?.hasiba?.choices.wilaya].find((code) => !!code && governorates.some((g) => g.code === code)) ?? citizen?.governorate_code ?? ''}
+        className="ui-input"
+      >
         <option value="" disabled>
           —
         </option>

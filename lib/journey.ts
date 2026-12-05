@@ -39,7 +39,34 @@ export type CarriedProject = {
    * الكبرى» (23/11/2026): تمشي معاه حتّى «ابعثلنا». فارغة لمن لم يمرّ بالتقدير، وللمحلّ.
    */
   stage: string
+  /**
+   * اختيارات التقدير كيما حسبها (أوديت 05/12/2026): `h_…` متاع «الحاسبة الذكية» و`opt_…` متاع المحاكي — تمشي معاه
+   * للّوحة وحتّى «ابعثلنا»، باش الإدارة تشوف نفس الرقم اللي شافو (قبل: الاختيارات العادية وجهة صفاقس).
+   */
+  estimate_choices: EstimateChoices
 }
+
+/** خانات التقدير كيما تتكتب في العنوان: `h_wil` → `23`، `opt_x` → `1` */
+export type EstimateChoices = Record<string, string>
+
+const ESTIMATE_KEY = /^(?:opt_[a-z0-9_]{1,40}|h_[a-z]{1,8})$/
+const ESTIMATE_VALUE = /^[A-Za-z0-9_.-]{0,40}$/
+
+/** من نموذج ولّا عنوان ولّا jsonb: الخانات `h_…` و`opt_…` الصالحة برك (40 على الأكثر) */
+export function cleanEstimateChoices(source: unknown): EstimateChoices {
+  const out: EstimateChoices = {}
+  if (!source || typeof source !== 'object') return out
+  const entries = source instanceof FormData ? [...source.entries()] : Object.entries(source as Record<string, unknown>)
+  for (const [key, value] of entries) {
+    if (Object.keys(out).length >= 40) break
+    const v = typeof value === 'number' ? String(value) : value
+    if (ESTIMATE_KEY.test(key) && typeof v === 'string' && ESTIMATE_VALUE.test(v)) out[key] = v
+  }
+  return out
+}
+
+/** خانة من خانات التقدير (للرجوع لنفس الشاشة بعد غلطة) */
+export const isEstimateKey = (key: string): boolean => ESTIMATE_KEY.test(key)
 
 /**
  * مرحلة معروفة، وإلّا فارغ. «مع التشطيب» (fini) تتحمل زادة من «الحاسبة الذكية» (05/12/2026، «تشطيب حسب المستوى، خذوا
@@ -70,13 +97,14 @@ export function cleanCarried(input: Record<string, unknown>): CarriedProject | n
     construction_method: /^[a-z0-9_-]{1,40}$/.test(method) ? method : '',
     space_kind: shop ? space : null,
     stage: shop ? '' : publicStage(text(input.stage)),
+    estimate_choices: shop ? {} : cleanEstimateChoices(input.estimate_choices),
   }
 }
 
 export const encodeCarried = (project: CarriedProject): string => JSON.stringify(project)
 
 export function decodeCarried(raw: string | undefined | null): CarriedProject | null {
-  if (!raw || raw.length > 400) return null
+  if (!raw || raw.length > 2000) return null
   try {
     const parsed: unknown = JSON.parse(raw)
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? cleanCarried(parsed as Record<string, unknown>) : null
@@ -87,7 +115,12 @@ export function decodeCarried(raw: string | undefined | null): CarriedProject | 
 
 /** عنوان تقدير هذا المشروع في المحاكي (بعد «/simulateur?») — يرجع إليه من الكاتالوج */
 export function simulatorQuery(
-  project: Pick<CarriedProject, 'work_kind' | 'housing_type' | 'area_m2' | 'floors' | 'space_kind'> & { construction_method?: string | null; stage?: string | null; completion_stage?: string | null }
+  project: Pick<CarriedProject, 'work_kind' | 'housing_type' | 'area_m2' | 'floors' | 'space_kind'> & {
+    construction_method?: string | null
+    stage?: string | null
+    completion_stage?: string | null
+    estimate_choices?: EstimateChoices | null
+  }
 ): string {
   if (project.work_kind === 'amenagement') return new URLSearchParams({ kind: 'amenagement', espace: project.space_kind ?? '', surface: String(project.area_m2) }).toString()
   const query = new URLSearchParams({ kind: 'construction', type: project.housing_type, area: String(project.area_m2), floors: String(project.floors) })
@@ -95,6 +128,8 @@ export function simulatorQuery(
   // المرحلة اللي اختارها: من الكعكة (stage) أو من لوحته (completion_stage). بلاها المحاكي يحسب أتمّ مرحلة
   const stage = publicStage(project.stage ?? project.completion_stage)
   if (stage) query.set('stage', stage)
+  // اختيارات الحاسبة كيما حسبها: نفس الرقم في المحاكي وفي «ابعثلنا»
+  for (const [key, value] of Object.entries(cleanEstimateChoices(project.estimate_choices))) query.set(key, value)
   return query.toString()
 }
 

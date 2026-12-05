@@ -26,6 +26,8 @@ export type BoardProject = {
   space_kind: string | null
   /** المرحلة اللي اختارها في التقدير (الأشغال الكبرى، نصف جاهز) — null لمن فتح لوحته بلا تقدير */
   completion_stage: string | null
+  /** اختيارات التقدير كيما حسبها في المحاكي (`h_…`، `opt_…`) — null للّوحات قبل 05/12/2026 */
+  estimate_choices: Record<string, string> | null
   model_id: string | null
   architect_id: string | null
   share_token: string
@@ -50,7 +52,7 @@ export type Board = {
   tax_mode: 'ht' | 'ttc'
 }
 
-const PROJECT = 'id, citizen_id, housing_type, area_m2, floors, construction_method, work_kind, space_kind, completion_stage, model_id, architect_id, share_token, status, details_confirmed, sent_at, request_id, estimate_id, sent_snapshot'
+const PROJECT = 'id, citizen_id, housing_type, area_m2, floors, construction_method, work_kind, space_kind, completion_stage, estimate_choices, model_id, architect_id, share_token, status, details_confirmed, sent_at, request_id, estimate_id, sent_snapshot'
 
 const toProject = (r: BoardProject): BoardProject => ({ ...r, area_m2: Number(r.area_m2), floors: Number(r.floors) })
 

@@ -135,9 +135,9 @@ describe('المرحلة اللي اختارها تمشي معاه حتّى «ا
     expect(SIM).toContain('stage: run.stage,')
     expect(BOARD).toContain("stage: str(form, 'stage'),")
     expect(BOARD).toContain("const stage = shop ? '' : publicStage(str(form, 'stage'))")
-    expect(BOARD).toContain('...(stage ? { completion_stage: stage } : {}),')
-    expect(readFileSync('lib/board-draft.ts', 'utf8')).toContain('...(carried.stage ? { completion_stage: carried.stage } : {}),')
-    expect(read('lib/board-queries.ts')).toContain('work_kind, space_kind, completion_stage, model_id,')
+    expect(BOARD).toContain('...(stage ? { completion_stage: stage, estimate_choices: choices } : {}),')
+    expect(readFileSync('lib/board-draft.ts', 'utf8')).toContain('...(carried.stage ? { completion_stage: carried.stage, estimate_choices: carried.estimate_choices } : {}),')
+    expect(read('lib/board-queries.ts')).toContain('work_kind, space_kind, completion_stage, estimate_choices, model_id,')
   })
 })
 
@@ -180,7 +180,7 @@ describe('البعث: ما يوصل للفريق هو ما حسبه الخادم
     expect(deposit).toContain('...(simulationId || estimateId ? { simulation_id: simulationId || estimateId } : {}),')
     expect(deposit).not.toMatch(/(form\.get|str\(form, )'(total|result|low|high)'/)
     // الخطأ يرجّعه لنفس الشاشة بنفس التقدير
-    expect(deposit).toContain("ESTIMATE_INPUTS.includes(key) || key.startsWith('opt_')")
+    expect(deposit).toContain('ESTIMATE_INPUTS.includes(key) || isEstimateKey(key)')
     // النوع والمساحة من الحساب، لا من خانة
     expect(deposit).toContain("const type = shopOrFence ? 'autre' : run ? run.type : str(form, 'housing_type')")
   })
