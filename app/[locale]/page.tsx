@@ -8,7 +8,7 @@ import PublicHeader from '@/components/PublicHeader'
 import Steps from '@/components/Steps'
 import ModelsRoll from '@/components/ModelsRoll'
 import PartnerLogo from '@/components/PartnerLogo'
-import StoryCard from '@/components/StoryCard'
+import StoryShow from '@/components/StoryShow'
 import TeamWho from '@/components/TeamWho'
 import { COMPANY, TEAM_PHOTO } from '@/lib/company'
 import { formatPercent } from '@/lib/format'
@@ -16,11 +16,13 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { partnerSlug } from '@/lib/partners'
 import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
 import { partnerIn } from '@/lib/french-text'
-import { publicBanners, publicDirectory, publicMethods, publicModelSettings, publicModels, publicStories } from '@/lib/public-cache'
+import { publicBanners, publicDirectory, publicMethods, publicModelSettings, publicModels, publicStories, publicStoryMedia } from '@/lib/public-cache'
+import { getPhases } from '@/lib/site-queries'
+import { buildShow } from '@/lib/story-show'
 import { STORIES_MAX, firstModels } from '@/lib/model-queries'
 import { architectLogos, architectWorks } from '@/lib/architect-works'
 import { isFaster, isHighlighted, isSameCost } from '@/lib/construction'
-import { IDEA_SIZES, RAIL_CARD_SIZES, fileImage } from '@/lib/file-image'
+import { IDEA_SIZES, fileImage } from '@/lib/file-image'
 
 /**
  * الصفحات العمومية المخبّية (السرعة، 04/12/2026، «سرعة الصفحات العمومية»): الصفحة الأولى ما تقراش الجلسة ولا رؤوس
@@ -32,6 +34,12 @@ export const revalidate = 300
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const locale = toLocale((await params).locale)
   return pageSeo(locale, '', getDict(locale))
+}
+
+/** مراحل الحضيرة وتصاور كلّ قصّة في الصفحة الأولى (مخبّية: publicStoryMedia) */
+async function loadShow(projectIds: string[]) {
+  const [phases, media] = await Promise.all([getPhases(), Promise.all(projectIds.map((id) => publicStoryMedia(id)))])
+  return { phases, media }
 }
 
 /** النماذج التي تُؤخذ صورها الداخلية أوّلاً لشريط الأفكار؛ وما نقص يُكمَّل من غيرها */
@@ -83,6 +91,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const [models, stories, architects, methods, banners, modelSettings] = await Promise.all([publicModels(), publicStories(STORIES_MAX), publicDirectory('architecte', undefined, undefined), publicMethods(), publicBanners(), publicModelSettings()])
   // قصص النجاح: العدد من الإدارة (03/12/2026، كانت 3): «نماذج المساكن» ← العدد في الصفحات العمومية؛ صفر = بلا قسم
   const homeStories = stories.slice(0, modelSettings.stories_count)
+  // «قصص النجاح» تدور (05/12/2026): تصاور كلّ قصّة بمراحلها وألوانها — lib/story-show.ts
+  const show =
+    homeStories.length > 0
+      ? buildShow({ stories: homeStories, ...(await loadShow(homeStories.map((s) => s.project_id))), locale, t })
+      : null
   // اسم المكتب وتقديمه بالفرنسية كي يكونو (النصوص بالفرنسية، 04/12/2026)
   const homeArchitects = architects.slice(0, modelSettings.architects_count).map((x) => partnerIn(locale, x))
   // «نماذج تعطيك فكرة» (04/12/2026): صورة وحدة من أعمال كلّ معماري ظاهر، باللوغو والاسم — lib/architect-works.ts
@@ -310,14 +323,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           )}
         </section>
 
-        {homeStories.length > 0 && (
+        {homeStories.length > 0 && show && (
           <section id="stories" className="mx-auto max-w-6xl px-4 pt-8 sm:pt-12">
             <SectionHead title={t.stories.homeTitle} lede={t.stories.homeLede} href={`/${locale}/realisations`} all={t.stories.all} seeAll={t.app.seeAll} />
-            <div className="rail">
-              {homeStories.map((s) => (
-                <StoryCard key={s.project_id} story={s} locale={locale} t={t} sizes={RAIL_CARD_SIZES} />
-              ))}
-            </div>
+            {/* «خلّي التصاور نتاع المراحل يدوروا … كي يوليو عندنا برشا قصص نجاح يوليو يدوروا هما» (05/12/2026) */}
+            <StoryShow slides={show.slides} stories={show.stories} t={t.stories} />
           </section>
         )}
 

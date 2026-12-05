@@ -4570,6 +4570,17 @@ export const fr: Dict = {
     homeTitle: 'Réalisations',
     homeLede: 'Chaque maison que nous construisons est une histoire : suivez-la en photos.',
     share: 'Partager la réalisation',
+    showEyebrow: 'Sur le chantier',
+    showRegion: 'Réalisations en photos',
+    showProgress: 'Avancement des travaux',
+    showStep: 'Étape {n} sur {total}',
+    showFound: 'Tel que trouvé',
+    showPrev: 'Photo précédente',
+    showNext: 'Photo suivante',
+    showSlide: 'Photo {n} sur {total}',
+    showPause: 'Mettre en pause',
+    showPlay: 'Reprendre le défilement',
+    showPhase: 'Voir les photos : {name}',
   },
 
   archi: {

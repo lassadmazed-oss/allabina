@@ -245,7 +245,8 @@ describe('«برشا كتيبة»: الصفحة الأولى على الهاتف
     expect(HOME).toContain('<ul id="home-quick-row" className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 swipe-row">')
     expect(HOME.indexOf('id="ad-showcase-phone"')).toBeLessThan(HOME.indexOf('<section id="home-quick"'))
     // النماذج ما عادش صفّ يتسحب: شريط يدور وحدو، الأحدث في الأوّل (29/11/2026) — tests/modeles-defile.test.ts
-    expect(HOME.match(/<div className="rail">/g)?.length).toBe(1)
+    // وقصص النجاح ما عادش صفّ: لوحة تدور (05/12/2026) — tests/histoires-show.test.ts
+    expect(HOME).not.toContain('<div className="rail">')
     // العدد من الإدارة (30/11/2026) — tests/modeles-nombre.test.ts
     expect(HOME).toContain('<ModelsRoll models={firstModels(models, modelSettings.home_count)} works={works} logos={logos} locale={locale} t={t} id="home-models-roll" />')
     expect(CSS).toMatch(/\.rail \{[^}]*scroll-snap-type: x mandatory;/)

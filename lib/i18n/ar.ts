@@ -4622,6 +4622,18 @@ export const ar = {
     homeTitle: 'قصص النجاح',
     homeLede: 'كلّ دار نبنيوها قصّة: تبّعها بالصور.',
     share: 'شارك القصّة',
+    // البلوك في الصفحة الأولى (05/12/2026، سيف): التصاور تدور، ولون لكلّ مرحلة — components/StoryShow.tsx
+    showEyebrow: 'من الحضيرة',
+    showRegion: 'قصص النجاح بالصور',
+    showProgress: 'تقدّم الأشغال',
+    showStep: 'المرحلة {n} من {total}',
+    showFound: 'كيف لقيناها',
+    showPrev: 'التصويرة اللي قبل',
+    showNext: 'التصويرة اللي بعد',
+    showSlide: 'تصويرة {n} من {total}',
+    showPause: 'وقّف الدوران',
+    showPlay: 'خلّيها تدور',
+    showPhase: 'شوف تصاور {name}',
   },
 
   archi: {

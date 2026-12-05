@@ -66,11 +66,16 @@ describe('القصص و«أفكار» في الصفحة الرئيسية بعر�
   const STORY = readFileSync('components/StoryCard.tsx', 'utf8')
   const SIZES = readFileSync('lib/file-image.ts', 'utf8')
 
-  it('القصص في `.rail`: 78 في المية على التليفون (كيما `.rail > *`)', () => {
+  it('بطاقات `.rail`: 78 في المية على التليفون (كيما `.rail > *`)؛ القصص في الصفحة الأولى تدور بعرض الشاشة', () => {
     expect(SIZES).toContain("export const RAIL_CARD_SIZES = '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 78vw'")
     expect(CSS).toMatch(/\.rail > \* \{\s*flex: 0 0 78%;/)
-    expect(HOME_PAGE).toContain('<StoryCard key={s.project_id} story={s} locale={locale} t={t} sizes={RAIL_CARD_SIZES} />')
     expect(STORY).toContain("fileImage(`/api/files/site/${story.cover}`, 'card', sizes)")
+    // 05/12/2026: «قصص النجاح» ما عادش `.rail` — لوحة تدور (7 من 12 على الحاسوب، الشاشة كاملة على التليفون)
+    const SHOW = readFileSync('lib/story-show.ts', 'utf8')
+    expect(HOME_PAGE).toContain('<StoryShow slides={show.slides} stories={show.stories} t={t.stories} />')
+    expect(HOME_PAGE).not.toContain('<StoryCard ')
+    expect(SHOW).toContain("export const STORY_SHOW_SIZES = '(min-width: 1152px) 40rem, (min-width: 1024px) 58vw, calc(100vw - 2rem)'")
+    expect(SHOW).toContain("fileImage(`/api/files/site/${p.id}`, 'half', STORY_SHOW_SIZES)")
   })
 
   it('«أفكار»: الصغيرة نصّ الشاشة على التليفون، والكبيرة الشاشة كاملة', () => {
