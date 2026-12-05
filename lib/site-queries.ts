@@ -527,7 +527,9 @@ export async function getStoriesByMethod(methodCode: string, limit = 6): Promise
 }
 
 export async function getPublishedStory(slug: string): Promise<PublicStory | null> {
-  const { data } = await sb().from('success_stories').select(STORY_PUBLIC).eq('slug', slug).eq('status', 'published').maybeSingle()
+  const { data, error } = await sb().from('success_stories').select(STORY_PUBLIC).eq('slug', slug).eq('status', 'published').maybeSingle()
+  // قراءة فشلت ≠ قصّة موش موجودة (أوديت 05/12/2026 العشية): ترمي، وما يتحفظش 404
+  if (error) throw new Error(`success_stories: ${error.code ?? 'read failed'}`)
   if (!data) return null
   return (await withCover([data as unknown as StoryJoin]))[0] ?? null
 }

@@ -60,7 +60,7 @@ export default async function OffersPage({ params }: { params: Promise<{ locale:
   const interest = (id: string): string => {
     const deposit = `/${locale}/citoyen/demandes/nouvelle?offre=${id}`
     if (session?.citizenId) return deposit
-    return `/${locale}/citoyen/inscription?next=${encodeURIComponent(deposit)}`
+    return `/${locale}/citoyen/entrer?next=${encodeURIComponent(deposit)}`
   }
 
   return (
@@ -77,7 +77,7 @@ export default async function OffersPage({ params }: { params: Promise<{ locale:
               <Link href={`/${locale}/commencer`} className={btnPrimary}>
                 {t.journey.title}
               </Link>
-              <Link href={session?.citizenId ? `/${locale}/citoyen/demandes/nouvelle` : `/${locale}/citoyen/inscription`} className={btnGhost}>
+              <Link href={session?.citizenId ? `/${locale}/citoyen/demandes/nouvelle` : `/${locale}/citoyen/entrer`} className={btnGhost}>
                 {t.site.heroSecond}
               </Link>
             </div>

@@ -81,7 +81,9 @@ export const getPublishedModels = cache(async (): Promise<HouseModel[]> => {
 
 /** نموذج منشور برمزه. غير المنشور ← null («غير موجود» للزائر). */
 export const getPublishedModel = cache(async (slug: string): Promise<HouseModel | null> => {
-  const { data } = await sb().from('house_models').select(FIELDS).eq('slug', slug).eq('status', 'published').maybeSingle()
+  const { data, error } = await sb().from('house_models').select(FIELDS).eq('slug', slug).eq('status', 'published').maybeSingle()
+  // قراءة فشلت ≠ نموذج موش موجود (أوديت 05/12/2026 العشية): ترمي، وما يتحفظش 404
+  if (error) throw new Error(`house_models: ${error.code ?? 'read failed'}`)
   return data ? shape(data as unknown as Raw) : null
 })
 

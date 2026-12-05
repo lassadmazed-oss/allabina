@@ -227,7 +227,7 @@ export default async function SimulatorPage({
   })() : null
   // المطلب بنفس المعطيات؛ ومن لم يدخل يمرّ بالتسجيل ثمّ يصل إليه
   const requestHref = (q: string) => `/${locale}/citoyen/demandes/nouvelle?${q}`
-  const viaSignup = (target: string) => `/${locale}/citoyen/inscription?next=${encodeURIComponent(target)}`
+  const viaSignup = (target: string) => `/${locale}/citoyen/entrer?next=${encodeURIComponent(target)}`
   // المطلب يتبعث بحساب حريف. الزرّ يبان لأيّ واحد (صاحب المشروع جرّب بحساب الفريق وما لقاهش، 23/11/2026):
   // الحريف يمشي مباشرة، الزائر يعمل حسابه، وحساب آخر (الفريق، شريك) يتعدّى على «أنت داخل بهذا الحساب» —
   // يخرج، يدخل بحساب حريف، ويرجع لنفس الشاشة (الوجهة تبقى معه: logoutAction)

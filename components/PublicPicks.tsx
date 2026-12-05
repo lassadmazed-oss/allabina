@@ -223,7 +223,7 @@ export function ArchitectChoice({
   return (
     <p className="text-sm leading-6 text-ink-soft">
       {labels.loginToChoose}{' '}
-      <Link href={`/${locale}/citoyen/inscription?next=${encodeURIComponent(back)}`} className="font-semibold text-brand underline underline-offset-4">
+      <Link href={`/${locale}/citoyen/entrer?next=${encodeURIComponent(back)}`} className="font-semibold text-brand underline underline-offset-4">
         {labels.signup}
       </Link>{' '}
       ·{' '}

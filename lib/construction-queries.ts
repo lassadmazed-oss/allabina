@@ -24,7 +24,9 @@ export const getConstructionMethods = cache(async (activeOnly = true): Promise<C
  * «العرض» (مصنّع × طريقة × جزء من المبنى) يُعرض متى كان منشوراً: المسودّة لم تكتمل وثائقها.
  */
 export async function getMethodDetail(code: string): Promise<MethodDetail | null> {
-  const { data: method } = await sb().from('construction_methods').select(`${METHOD}, history, constraints`).eq('code', code).eq('is_active', true).maybeSingle()
+  const { data: method, error } = await sb().from('construction_methods').select(`${METHOD}, history, constraints`).eq('code', code).eq('is_active', true).maybeSingle()
+  // قراءة فشلت ≠ طريقة موش موجودة (أوديت 05/12/2026 العشية): ترمي، وما يتحفظش 404
+  if (error) throw new Error(`construction_methods: ${error.code ?? 'read failed'}`)
   if (!method) return null
 
   const { data: offeringRows } = await sb()

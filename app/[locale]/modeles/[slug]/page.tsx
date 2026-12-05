@@ -107,10 +107,10 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
   const simulator = `/${locale}/simulateur?type=${model.housing_type}&area=${model.area_m2}&floors=${model.floors}`
   const deposit = `/${locale}/citoyen/demandes/nouvelle?modele=${model.id}`
   // الحريف اللي داخل يمشي طول، والزائر يسجّل قبل (CitizenLink: الحساب يتعرف في المتصفّح)
-  const interest = { citizenHref: deposit, visitorHref: `/${locale}/citoyen/inscription?next=${encodeURIComponent(deposit)}` }
+  const interest = { citizenHref: deposit, visitorHref: `/${locale}/citoyen/entrer?next=${encodeURIComponent(deposit)}` }
   // «عجبو البلان هذا يبدا يديفلوبي عليه»: لوحته تنطلق من معطيات هذا النموذج
   const start = `/${locale}/citoyen/projet?modele=${model.id}`
-  const board = { citizenHref: start, visitorHref: `/${locale}/citoyen/inscription?next=${encodeURIComponent(start)}` }
+  const board = { citizenHref: start, visitorHref: `/${locale}/citoyen/entrer?next=${encodeURIComponent(start)}` }
 
   const facts: [string, React.ReactNode][] = [
     [t.models.area, <><span className="num">{formatQuantity(model.area_m2)}</span> {t.projects.squareMeters}</>],
