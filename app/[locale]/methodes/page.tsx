@@ -2,7 +2,7 @@ import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
 import PublicHeader from '@/components/PublicHeader'
 import { Empty, Pill, btnGhost, btnGold, tdCls } from '@/components/ui'
-import type { ConstructionMethod } from '@/lib/construction'
+import { DEFAULT_METHOD, isFaster, isHighlighted, isSameCost, type ConstructionMethod } from '@/lib/construction'
 import { formatMoney, formatNumber, formatPercent, formatPercentDrop } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { runSimulation } from '@/lib/simulator-data'
@@ -29,6 +29,9 @@ const EXAMPLE_AREA = 120
  * ينجّم يلقى الفرق: كي يبدا بالبلوك يلقى 15% أقلّ من البناء العادي … والبناء بالبلوك أسرع:
  * تربّحنا وقت وتربّحنا فلوس. وهذوما يظهرو للمواطن باش يختار الطريقة هذه ولّا الطريقة هذه».
  *
+ * ثمّ (05/12/2026): «خليه لي فرد تكلفه اما اسرع وبرا» — النسبة صفر في القاعدة، فالبلوك «نفس الكلفة · أسرع»،
+ * والأشغال الكبرى «كيف كيف في الطريقتين» في الجدول. كي ترجع نسبة في اللوحة، يرجع «أقلّ بنسبة».
+ *
  * لا رقم مكتوب هنا: النسبة من القاعدة، والمثال يُحسب بالمحاكي نفسه. والفرق في الأشغال الكبرى
  * وحدها؛ الثانوية «كيف كيف»، والتشطيبات «حسب اختياراتك».
  */
@@ -42,7 +45,7 @@ export default async function MethodsPage({ params }: { params: Promise<{ locale
   const runs = await Promise.all(methods.map((m) => runSimulation({ type: 'maison', stage: 'semi_fini', area: EXAMPLE_AREA, floors: 1, choices: {}, method: m.code })))
   const example = methods.map((m, i) => ({ method: m, run: runs[i] })).filter((x): x is { method: ConstructionMethod; run: Extract<(typeof runs)[number], { ok: true }> } => x.run.ok)
   const timeNote = (m: ConstructionMethod) => (locale === 'fr' ? m.time_note_fr : m.time_note_ar)
-  const isFaster = (m: ConstructionMethod) => m.duration_gain_rate !== null || !!timeNote(m)
+  const discounted = methods.some((m) => m.discount_rate > 0)
 
   return (
     <div className="min-h-dvh bg-canvas">
@@ -59,7 +62,7 @@ export default async function MethodsPage({ params }: { params: Promise<{ locale
         ) : (
           <ul id="methods" className="mt-6 grid gap-5 lg:grid-cols-2">
             {methods.map((x) => (
-              <li key={x.code} className={`flex flex-col rounded-2xl border bg-surface p-5 sm:p-6 ${x.discount_rate > 0 ? 'border-gold' : 'border-line'}`}>
+              <li key={x.code} className={`flex flex-col rounded-2xl border bg-surface p-5 sm:p-6 ${isHighlighted(x) ? 'border-gold' : 'border-line'}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="display text-xl font-bold text-brand">{nameOf(locale, x)}</h2>
                   <span className="flex flex-wrap gap-1.5">
@@ -68,14 +71,15 @@ export default async function MethodsPage({ params }: { params: Promise<{ locale
                         {b.cheaper} {formatPercent(x.discount_rate)}
                       </Pill>
                     )}
+                    {isSameCost(x) && <Pill tone="gold">{b.sameCost}</Pill>}
                     {isFaster(x) && <Pill tone="green">{x.duration_gain_rate !== null ? `${b.fasterBy} ${formatPercent(x.duration_gain_rate)}` : b.faster}</Pill>}
                   </span>
                 </div>
                 <p className="mt-2 text-base leading-8 text-ink">{locale === 'fr' ? x.summary_fr : x.summary_ar}</p>
                 {timeNote(x) && <p className="mt-1 text-sm leading-7 text-ok">{timeNote(x)}</p>}
-                {x.discount_rate === 0 && <p className="mt-3 text-xs leading-6 text-faint">{b.reference}</p>}
+                {x.code === DEFAULT_METHOD && <p className="mt-3 text-xs leading-6 text-faint">{b.reference}</p>}
                 <div className="mt-auto flex flex-wrap gap-2 pt-5">
-                  <Link href={`/${locale}/simulateur?method=${x.code}`} className={x.discount_rate > 0 ? `${btnGold} min-h-12 px-6 text-base` : `${btnGhost} min-h-12 px-6 text-base`}>
+                  <Link href={`/${locale}/simulateur?method=${x.code}`} className={isHighlighted(x) ? `${btnGold} min-h-12 px-6 text-base` : `${btnGhost} min-h-12 px-6 text-base`}>
                     {b.simulate}
                   </Link>
                   <Link href={`/${locale}/methodes/${x.code}`} className={`${btnGhost} min-h-12 px-6 text-base`}>
@@ -112,11 +116,15 @@ export default async function MethodsPage({ params }: { params: Promise<{ locale
                     <th scope="row" className={`${tdCls} text-start font-semibold`}>
                       {t.sim.grosOeuvre}
                     </th>
-                    {example.map(({ method, run }) => (
+                    {example.map(({ method, run }, i) => (
                       <td key={method.code} className={`${tdCls} num ${method.discount_rate > 0 ? 'font-extrabold text-gold' : 'font-bold'}`}>
                         {formatMoney(run.result.gros_oeuvre, locale)}
                         <AmountWords amount={run.result.gros_oeuvre} locale={locale} className="mt-0.5 whitespace-normal" />
-                        {method.discount_rate > 0 && <span className="mt-0.5 block text-xs font-bold">{formatPercentDrop(method.discount_rate)}</span>}
+                        {method.discount_rate > 0 ? (
+                          <span className="mt-0.5 block text-xs font-bold">{formatPercentDrop(method.discount_rate)}</span>
+                        ) : (
+                          i > 0 && <span className="mt-0.5 block whitespace-normal text-xs font-normal text-muted">{b.same}</span>
+                        )}
                       </td>
                     ))}
                   </tr>
@@ -164,7 +172,8 @@ export default async function MethodsPage({ params }: { params: Promise<{ locale
           </section>
         )}
 
-        <p className="mt-6 rounded-lg bg-surface-2 px-4 py-3 text-xs leading-6 text-ink-soft">{b.applies}</p>
+        {/* «النسبة على الأشغال الكبرى وحدها»: تبان كان فمّا نسبة */}
+        {discounted && <p className="mt-6 rounded-lg bg-surface-2 px-4 py-3 text-xs leading-6 text-ink-soft">{b.applies}</p>}
       </main>
     </div>
   )

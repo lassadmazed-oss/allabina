@@ -8,6 +8,10 @@
  * الأشغال الثانوية «ما تتبدّلش ياسر»، والتشطيبات لا تُعطى ثمناً قبل أن يختار صاحبها: «يختار
  * باب بـ2500، نعطيه دفي في الباب نتاع 2500» — هي من الكاتالوج والسلّة، لا من طريقة بناء الجدار.
  *
+ * ثمّ رجع فيها (05/12/2026): «دونك فرد فيهم هو البناء التقليدي، اما هو اسرع … نحي لي الاشغال الكبرى اقل
+ * ب 15%، خليه لي فرد تكلفه اما اسرع وبرا». النسبة تولّت صفراً في القاعدة (تبقى إعداداً في اللوحة)، والبلوك
+ * يُعرض «نفس الكلفة · أسرع» — بلا رقم لربح الوقت ما دام ما عطاهوش.
+ *
  * والمعطيات الفنّية (المصنّعون، وثائقهم، عناصرهم، البحور القصوى) منقولة من الموقع القديم
  * بقاعدته: كلّ رقم هو رقم مصنّع بعينه في وثيقة بعينها — المنصّة تعرضه، والمهندس يقرّر.
  */
@@ -49,6 +53,17 @@ export const discountOk = (rate: number): boolean => Number.isFinite(rate) && ra
 /** ربح الوقت كما يُكتب في اللوحة: فارغ (لم يُحدَّد)، أو بين واحد وتسعين */
 export const DURATION_GAIN_MAX = 90
 export const durationGainOk = (rate: number | null): boolean => rate === null || (Number.isFinite(rate) && rate > 0 && rate <= DURATION_GAIN_MAX)
+
+type Shown = Pick<ConstructionMethod, 'code' | 'discount_rate' | 'duration_gain_rate' | 'time_note_ar' | 'time_note_fr'>
+
+/** «أسرع»: عندها نسبة ربح الوقت ولّا جملة الوقت */
+export const isFaster = (m: Pick<Shown, 'duration_gain_rate' | 'time_note_ar' | 'time_note_fr'>): boolean => m.duration_gain_rate !== null || !!m.time_note_ar || !!m.time_note_fr
+
+/** «نفس الكلفة»: طريقة غير المرجع وما تنقصش حتّى شيء (البلوك من 05/12/2026) */
+export const isSameCost = (m: Pick<Shown, 'code' | 'discount_rate'>): boolean => m.code !== DEFAULT_METHOD && m.discount_rate === 0
+
+/** الطريقة اللي تتبرز للحريف (إطار ذهبي، زرّ ذهبي): أقلّ كلفة ولّا أسرع من التقليدي */
+export const isHighlighted = (m: Shown): boolean => m.code !== DEFAULT_METHOD && (m.discount_rate > 0 || isFaster(m))
 
 // ───────────────────────────────────────────────── المعطيات الفنّية
 

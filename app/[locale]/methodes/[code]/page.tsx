@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import PublicHeader from '@/components/PublicHeader'
 import { Pill, btnGhost, btnGold, tdCls } from '@/components/ui'
-import { dimensionsCm } from '@/lib/construction'
+import { dimensionsCm, isSameCost } from '@/lib/construction'
 import StoryCard from '@/components/StoryCard'
 import { formatDate, formatNumber, formatPercent, formatQuantity, ltr } from '@/lib/format'
 import { CODE_PATTERN } from '@/lib/form'
@@ -80,6 +80,7 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
               {b.cheaper} {formatPercent(method.discount_rate)}
             </Pill>
           )}
+          {isSameCost(method) && <Pill tone="gold">{b.sameCost}</Pill>}
           {(method.duration_gain_rate !== null || timeNote) && <Pill tone="green">{method.duration_gain_rate !== null ? `${b.fasterBy} ${formatPercent(method.duration_gain_rate)}` : b.faster}</Pill>}
         </div>
         <h1 className="display mt-2 text-3xl font-extrabold text-brand sm:text-4xl">{nameOf(locale, method)}</h1>
@@ -298,7 +299,8 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
           </section>
         )}
 
-        <p className="mt-8 rounded-lg bg-surface-2 px-4 py-3 text-xs leading-6 text-ink-soft">{b.applies}</p>
+        {/* «النسبة على الأشغال الكبرى وحدها»: كان عند الطريقة هاذي نسبة برك (البلوك نفس الكلفة من 05/12/2026) */}
+        {method.discount_rate > 0 && <p className="mt-8 rounded-lg bg-surface-2 px-4 py-3 text-xs leading-6 text-ink-soft">{b.applies}</p>}
       </main>
     </div>
   )

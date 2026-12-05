@@ -152,7 +152,8 @@ export default async function MyProjectPage({
               </label>
             ))}
           </div>
-          <span className="mt-1 block text-xs leading-5 text-faint">{t.build.applies}</span>
+          {/* «النسبة على الأشغال الكبرى وحدها»: كان فمّا نسبة برك (البلوك نفس الكلفة من 05/12/2026) */}
+          {methods.some((m) => m.discount_rate > 0) && <span className="mt-1 block text-xs leading-5 text-faint">{t.build.applies}</span>}
         </fieldset>
       )}
         </>
