@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { citizenNext } from '@/lib/form'
+import { formatNumber } from '@/lib/format'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
 import {
@@ -376,5 +377,75 @@ describe('الصفحة العمومية والربط', () => {
     expect(stageText(P.stages[0], 'fr').title).toBe('Bornage, implantation et étude de sol')
     expect(stageText({ ...P.stages[0], title_fr: '' }, 'fr').title).toBe(P.stages[0].title_ar)
     expect(stageNo(5)).toBe('05')
+  })
+})
+
+/**
+ * بلوك البرنامج في الصفحة الرئيسية (05/12/2026، «زيد بلوك للبرنامج في الصفحة الرئيسية»). نحرسو: بلاصتو (تحت «مراحل
+ * الأشغال»)، يتخبّى كي البرنامج يتسكّر من الإدارة، أرقامو من إعداد الإدارة (موش مكتوبة)، والصفحة الرئيسية ما تثقالش.
+ */
+describe('بلوك البرنامج في الصفحة الرئيسية', () => {
+  const page = read('app/[locale]/page.tsx')
+  const block = read('components/HomeLbina.tsx')
+
+  it('تحت «مراحل الأشغال» وقبل «من نحن؟»، وكي يتسكّر البرنامج ما يظهرش', () => {
+    const phases = page.indexOf('<HomePhases ')
+    const lbina = page.indexOf('<HomeLbina ')
+    const about = page.indexOf('<HomeAbout ')
+    expect(phases).toBeGreaterThan(-1)
+    expect(lbina).toBeGreaterThan(phases)
+    expect(about).toBeGreaterThan(lbina)
+    expect(page).toContain('{lbina.enabled && <HomeLbina locale={locale} t={t} params={lbina.params} />}')
+    // نفس القراءة المخبّية متاع صفحة البرنامج، مع بقيّة قراءات الصفحة (موجة وحدة)
+    expect(page).toMatch(/await Promise\.all\(\[[^\]]*publicLbina\(\)[^\]]*\]\)/)
+  })
+
+  it('خفيف: بلا JavaScript في المتصفّح، بلا تصاور', () => {
+    expect(block).not.toContain("'use client'")
+    expect(block).not.toMatch(/<img|next\/image|fileImage|useState|useEffect/)
+    // الحيط زينة: الجملة تحتو تقول نفس الحاجة لقارئ الشاشة
+    expect(block).toContain('className="home-lbina-wall" aria-hidden="true"')
+  })
+
+  it('المثال = الحالة اللي تتحلّ بيها الحاسبة (إعداد الإدارة)، والمبلغ بحروفو', () => {
+    expect(block).toContain('lbinaPlan(params, { area: params.defaultArea, rate: standing.rate, cash: params.cash.start, monthly: params.monthly.start })')
+    expect(block).toContain('const standing = params.standings[0]')
+    expect(block).toContain('<AmountWords amount={plan.cash} locale={locale}')
+    // بأرقام ملفّو: 24 000 د.ت ← 4 مراحل كاملة، والخامسة معبّية بنسبتها
+    const plan = lbinaPlan(P, { area: P.defaultArea, rate: P.standings[0].rate, cash: P.cash.start, monthly: P.monthly.start })
+    expect(plan.cash).toBe(24_000)
+    expect(plan.unlocked).toBe(4)
+    expect(plan.next?.stage).toBe(5)
+    expect(plan.next?.pct).toBeGreaterThan(0)
+    expect(plan.next?.pct).toBeLessThan(100)
+    // الأرقام معزولة: ما تنقلبش وسط العربي
+    expect(block).toContain('const base = { stages: formatNumber(LBINA_STAGES), stops: formatNumber(checkpointCount(params.stages)) }')
+    expect(block).toContain('tpl(h.example, { ...base, cash: formatNumber(plan.cash), n: formatNumber(plan.unlocked) })')
+    const line = tpl(ar.lbina.home.example, { cash: formatNumber(plan.cash), n: formatNumber(plan.unlocked), stages: formatNumber(LBINA_STAGES) })
+    expect(line).toBe(`بـ ${LRI}24${NNBSP}000${PDI} د.ت تنجز ${LRI}4${PDI} مراحل كاملة من ${LRI}20${PDI}`)
+  })
+
+  it('الأزرار تحلّ الحاسبة والخارطة في صفحة البرنامج', () => {
+    const program = read('components/LbinaProgram.tsx')
+    expect(block).toContain('href={`${page}#pocket-config`}')
+    expect(block).toContain('href={`${page}#roadmap-20`}')
+    expect(block).toContain('const page = `/${locale}/brique-par-brique`')
+    expect(program).toContain('<section id="pocket-config"')
+    expect(program).toContain('<section id="roadmap-20"')
+  })
+
+  it('النصوص: جملة ملفّو، بالعربي والفرنسي بنفس المفاتيح، والمبلغ ما يتقصّش على سطرين', () => {
+    expect(Object.keys(fr.lbina.home)).toEqual(Object.keys(ar.lbina.home))
+    expect(`${ar.lbina.home.title} ${ar.lbina.home.titleHl}`).toBe('ما عادش تستنى 180 مليون باش تبدأ دارك!')
+    expect(fr.lbina.home.title).toContain('180 000 DT')
+    for (const h of [ar.lbina.home, fr.lbina.home]) {
+      expect(h.example).toContain('{cash}')
+      expect(h.example).toContain('{n}')
+      expect(h.example).toContain('{stages}')
+      expect(h.ctaStages).toContain('{stages}')
+      expect(h.legendStop).toContain('({stops})')
+      expect(h.exampleModel).toContain('{area}')
+      expect(h.exampleModel).toContain('{standing}')
+    }
   })
 })

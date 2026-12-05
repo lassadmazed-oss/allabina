@@ -3,6 +3,7 @@ import { organizationJsonLd, pageSeo } from '@/lib/seo'
 import Link from 'next/link'
 import AdShowcase from '@/components/AdShowcase'
 import { HomeAbout, HomeContact, HomeJoin, HomePartners, HomePhases, HomeToTop, HomeWorks } from '@/components/HomeDesk'
+import HomeLbina from '@/components/HomeLbina'
 import Icon, { type IconName } from '@/components/Icon'
 import PublicHeader from '@/components/PublicHeader'
 import Steps from '@/components/Steps'
@@ -16,7 +17,7 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { partnerSlug } from '@/lib/partners'
 import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
 import { partnerIn } from '@/lib/french-text'
-import { publicBanners, publicDirectory, publicMethods, publicModelSettings, publicModels, publicStories, publicStoryMedia } from '@/lib/public-cache'
+import { publicBanners, publicDirectory, publicLbina, publicMethods, publicModelSettings, publicModels, publicStories, publicStoryMedia } from '@/lib/public-cache'
 import { getPhases } from '@/lib/site-queries'
 import { buildShow } from '@/lib/story-show'
 import { STORIES_MAX, firstModels } from '@/lib/model-queries'
@@ -88,7 +89,7 @@ function SectionHead({ title, lede, href, all, seeAll, dark = false }: { title: 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
-  const [models, stories, architects, methods, banners, modelSettings] = await Promise.all([publicModels(), publicStories(STORIES_MAX), publicDirectory('architecte', undefined, undefined), publicMethods(), publicBanners(), publicModelSettings()])
+  const [models, stories, architects, methods, banners, modelSettings, lbina] = await Promise.all([publicModels(), publicStories(STORIES_MAX), publicDirectory('architecte', undefined, undefined), publicMethods(), publicBanners(), publicModelSettings(), publicLbina()])
   // قصص النجاح: العدد من الإدارة (03/12/2026، كانت 3): «نماذج المساكن» ← العدد في الصفحات العمومية؛ صفر = بلا قسم
   const homeStories = stories.slice(0, modelSettings.stories_count)
   // «قصص النجاح» تدور (05/12/2026): تصاور كلّ قصّة بمراحلها وألوانها — lib/story-show.ts
@@ -187,6 +188,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
         {/* الحاسوب: المراحل الثلاث تحت الواجهة، ثمّ «من نحن؟» */}
         <HomePhases locale={locale} t={t} />
+        {/* برنامج «لبنة بلبنة» (05/12/2026، «زيد بلوك للبرنامج في الصفحة الرئيسية»): تحت «مراحل الأشغال»؛ يتخبّى كي الإدارة تسكّر البرنامج */}
+        {lbina.enabled && <HomeLbina locale={locale} t={t} params={lbina.params} />}
         <HomeAbout locale={locale} t={t} />
 
         {/* الهاتف (25/11/2026، «حطّ واجهة الشركاء قبل من أين تبدأ؟»): الواجهة تطلع فوق الأبواب. الحاسوب يقعد كيما هو */}

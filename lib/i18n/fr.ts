@@ -6394,6 +6394,18 @@ export const fr: Dict = {
   // Programme « Brique par brique » (05/12/2026) : traduction des textes du fichier 20.html du porteur du projet
   lbina: {
     nav: 'Brique par brique',
+    // Bloc de la page d’accueil (05/12/2026) : sa phrase, et les chiffres du réglage de l’administration (components/HomeLbina.tsx)
+    home: {
+      eyebrow: 'Programme « Brique par brique »',
+      title: 'Plus besoin d’attendre 180\u00a0000\u00a0DT',
+      titleHl: 'pour commencer votre maison !',
+      cta: 'Essayer le calcul « selon votre budget »',
+      ctaStages: 'Voir les {stages} étapes',
+      example: 'Avec {cash} DT, vous réalisez {n} étapes complètes sur {stages}',
+      exampleModel: 'Exemple : logement de {area} m², {standing}',
+      legendFunded: 'Financée avec votre argent disponible',
+      legendStop: 'Point d’arrêt sûr ({stops})',
+    },
     title: 'Programme « Brique par brique » : votre maison en 20 étapes',
     closed: 'Le programme « Brique par brique » n’est pas disponible pour le moment. Estimez votre maison avec le calculateur, ou envoyez-nous votre demande.',
     eyebrow: 'Programme « Brique par brique » — plus besoin d’attendre 180 000 DT pour commencer votre maison !',

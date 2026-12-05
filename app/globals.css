@@ -3876,3 +3876,95 @@ a.story-cta {
     text-align: center;
   }
 }
+
+/* ── بلوك «لبنة بلبنة» في الصفحة الرئيسية (05/12/2026، components/HomeLbina.tsx): حيط بعشرين لبنة، بلا تصاور ── */
+.home-lbina {
+  display: grid;
+  gap: 1.5rem;
+  border-radius: 24px;
+  padding: 1.5rem 1.25rem;
+}
+@media (min-width: 1024px) {
+  .home-lbina {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    align-items: center;
+    gap: 2.5rem;
+    padding: 2.5rem;
+  }
+}
+.home-lbina-side {
+  min-width: 0;
+}
+/* الصفّ الأوّل (المراحل 1–5) لوطة: الحيط يتبنى من تحت */
+.home-lbina-wall {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.35rem;
+}
+.home-lbina-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+/* رصفة اللبن: صفّ ينزاح بنصف لبنة على اللي تحتو */
+.home-lbina-row:nth-child(odd) {
+  padding-inline-end: 9%;
+}
+.home-lbina-row:nth-child(even) {
+  padding-inline-start: 9%;
+}
+.home-lbina-brick {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 2.5rem;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: 7px;
+  background-color: rgb(255 255 255 / 0.05);
+  color: rgb(255 255 255 / 0.72);
+  font-size: 0.8rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.home-lbina-brick.is-funded {
+  border-color: var(--color-gold-light);
+  background-color: var(--color-gold-light);
+  color: var(--color-ink);
+}
+/* المرحلة الجاية: معبّية بقدر ما تغطّي الفلوس منها */
+.home-lbina-brick.is-partial {
+  border-color: rgb(246 194 37 / 0.75);
+  background-image: linear-gradient(to right, rgb(246 194 37 / 0.4) var(--fill, 0%), transparent var(--fill, 0%));
+  color: #fff;
+}
+[dir='rtl'] .home-lbina-brick.is-partial {
+  background-image: linear-gradient(to left, rgb(246 194 37 / 0.4) var(--fill, 0%), transparent var(--fill, 0%));
+}
+/* محطّة توقّف آمنة: نقطة في ركن اللبنة */
+.home-lbina-brick.is-stop::after,
+.home-lbina-key.is-stop::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 0.25rem;
+  inset-inline-end: 0.25rem;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 999px;
+  background: var(--color-gold-light);
+}
+.home-lbina-brick.is-funded.is-stop::after {
+  background: var(--color-ink);
+}
+.home-lbina-key {
+  position: relative;
+  display: inline-block;
+  width: 1.6rem;
+  height: 1rem;
+  flex-shrink: 0;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  border-radius: 4px;
+}
+.home-lbina-key.is-funded {
+  border-color: var(--color-gold-light);
+  background: var(--color-gold-light);
+}
