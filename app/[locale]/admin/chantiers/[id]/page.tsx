@@ -151,6 +151,7 @@ export default async function SitePage({
           state={myFloat ?? { given: 0, spent: 0, pending: 0, left: 0 }}
           pending={myPending}
           requestHref={holdsFloat && project.status !== 'archived' ? `${page}/ahda` : null}
+          statementHref={access.pay || access.validator || access.all ? `${page}/kashf` : null}
           locale={locale}
           t={t}
         />
@@ -187,6 +188,11 @@ export default async function SitePage({
         {(access.pay || access.validator || access.all) && (
           <Link id="nav-khlas" href={`${page}/khlas`} className="shrink-0 rounded-full border border-line-strong bg-surface px-3 py-1.5 font-medium text-brand hover:border-brand">
             {t.chantier.pay.nav}
+          </Link>
+        )}
+        {(access.pay || access.validator || access.all) && (
+          <Link id="nav-kashf" href={`${page}/kashf`} className="shrink-0 rounded-full border border-line-strong bg-surface px-3 py-1.5 font-medium text-brand hover:border-brand">
+            {t.chantier.pay.mine.nav}
           </Link>
         )}
         <Link href={`${page}/dossier`} className="shrink-0 rounded-full border border-line-strong bg-surface px-3 py-1.5 font-medium text-brand hover:border-brand">

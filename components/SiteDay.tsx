@@ -692,6 +692,7 @@ export function MyFloatCard({
   state,
   pending,
   requestHref,
+  statementHref = null,
   locale,
   t,
 }: {
@@ -700,6 +701,8 @@ export function MyFloatCard({
   pending: AdvanceRequest | null
   /** شاشة «اطلب عهدة»: لمن يسيّر الحضيرة وهو في فريقها */
   requestHref: string | null
+  /** «كشف حسابي» (05/12/2026): العهدة بالسطور والفرقة من الأوّل */
+  statementHref?: string | null
   locale: Locale
   t: Dict
 }) {
@@ -720,11 +723,18 @@ export function MyFloatCard({
             </p>
           )}
         </div>
-        {requestHref && !pending && (
-          <Link id="ahda-request" href={requestHref} className={`${btnGold} min-h-11`}>
-            {f.request}
-          </Link>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {statementHref && (
+            <Link id="ma-caisse-kashf" href={statementHref} className={`${btnGhost} min-h-11`}>
+              {t.chantier.pay.mine.open}
+            </Link>
+          )}
+          {requestHref && !pending && (
+            <Link id="ahda-request" href={requestHref} className={`${btnGold} min-h-11`}>
+              {f.request}
+            </Link>
+          )}
+        </div>
       </div>
       {!empty && (
         <dl className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3 sm:grid-cols-3">

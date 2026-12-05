@@ -110,7 +110,15 @@ export default async function SitePayPage({ params, searchParams }: { params: Pr
 
   return (
     <>
-      <PageHeader title={p.title} lede={`${project.ref} · ${project.name}`} />
+      <PageHeader
+        title={p.title}
+        lede={`${project.ref} · ${project.name}`}
+        action={
+          <Link id="pay-kashf-link" href={`/${locale}/admin/chantiers/${id}/kashf`} className={`${btnGhost} ${btnSmall} min-h-11`}>
+            {p.mine.nav}
+          </Link>
+        }
+      />
       <Flash ok={sp.ok} err={sp.err} t={t} />
 
       {sites.length > 1 && (
