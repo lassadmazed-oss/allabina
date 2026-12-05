@@ -2,7 +2,8 @@ import { Pill, type Tone } from '@/components/ui'
 import { formatDate, ltr } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 import type { Media } from '@/lib/site-queries'
-import { stars } from '@/lib/story-media'
+import Stars from '@/components/Stars'
+import Icon from '@/components/Icon'
 import { fileImage } from '@/lib/file-image'
 
 /** قطع متابعة الحضيرة — نفس اللون ونفس الكلمة في كلّ صفحة */
@@ -55,7 +56,7 @@ export function SpeakerLine({ speaker, rating, t }: { speaker: Media['speaker'];
       <Pill tone={speaker === 'client' ? 'green' : speaker === 'owner' ? 'amber' : 'blue'}>{t.chantier.speakers[speaker]}</Pill>
       {rating != null && (
         <span className="font-bold text-gold" aria-label={`${t.chantier.satisfaction} ${rating}/5`}>
-          {stars(rating)}
+          <Stars rating={rating} />
         </span>
       )}
     </span>
@@ -100,7 +101,7 @@ export function MediaTile({
         ) : (
           <span className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 bg-brand-deep text-white">
             <span aria-hidden="true" className="grid size-12 place-items-center rounded-full bg-gold-light text-xl text-brand-deep">
-              ▶
+              <Icon name="play" className="size-5 fill-current" />
             </span>
             <span className="text-sm font-semibold">{t.chantier.videoFile}</span>
           </span>
@@ -113,7 +114,7 @@ export function MediaTile({
           className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 bg-brand-deep text-white transition hover:brightness-110"
         >
           <span aria-hidden="true" className="grid size-12 place-items-center rounded-full bg-gold-light text-xl text-brand-deep">
-            ▶
+            <Icon name="play" className="size-5 fill-current" />
           </span>
           <span className="text-sm font-semibold">{t.chantier.watchVideo}</span>
         </a>

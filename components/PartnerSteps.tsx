@@ -4,6 +4,7 @@ import type { Dict, Locale } from '@/lib/i18n'
 import { getRunningPack } from '@/lib/partner-queries'
 import { partnerSlug } from '@/lib/partners'
 import { sb } from '@/lib/supabase'
+import Icon from '@/components/Icon'
 
 /**
  * «طريقك للظهور» — أين وصل الشريك، وما الخطوة التالية.
@@ -43,7 +44,7 @@ export default async function PartnerSteps({ supplierId, status, locale, t }: { 
               aria-hidden="true"
               className={`num grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold ${step.done ? 'bg-ok text-white' : 'border border-line-strong bg-surface text-muted'}`}
             >
-              {step.done ? '✓' : index + 1}
+              {step.done ? <Icon name="check" className="size-4" /> : index + 1}
             </span>
             <span className={`min-w-0 flex-1 ${step.done ? 'text-ink-soft' : 'font-semibold text-ink'}`}>{step.label}</span>
             {step.href && (!step.done || index === 3) && (

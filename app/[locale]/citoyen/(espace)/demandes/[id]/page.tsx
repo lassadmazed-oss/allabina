@@ -20,6 +20,7 @@ import { getFinishingLevels } from '@/lib/project-queries'
 import { getGovernorates } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
 import { workLabel } from '@/lib/work-kinds'
+import Icon from '@/components/Icon'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).requests.one }
@@ -282,7 +283,7 @@ export default async function MyRequestPage({
                           : 'border-line text-faint'
                 }`}
               >
-                <span className="num grid size-6 shrink-0 place-items-center rounded-full bg-surface text-xs font-bold">{done ? '✓' : i + 1}</span>
+                <span className="num grid size-6 shrink-0 place-items-center rounded-full bg-surface text-xs font-bold">{done ? <Icon name="check" className="size-4" /> : i + 1}</span>
                 <span className="min-w-0">{warn ? statusLabels.missing_documents : label}</span>
               </li>
             )

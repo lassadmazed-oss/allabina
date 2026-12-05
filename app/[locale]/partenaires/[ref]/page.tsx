@@ -24,6 +24,7 @@ import { fileImage, gridSizes } from '@/lib/file-image'
 import { publicCatalogue, publicChoiceCategories, publicGovernorates, publicModelSettings, publicModelsOf, publicPartner, publicPartnerMeta } from '@/lib/public-cache'
 import { articleIn, frenchMeta, hasArabic, partnerIn, partnerReadyInFrench, tagsIn } from '@/lib/french-text'
 import { firstModels } from '@/lib/model-queries'
+import DirArrow from '@/components/DirArrow'
 
 /**
  * صفحة عمومية مخبّية (04/12/2026، «سرعة الصفحات العمومية»، المرحلة 2): ما تقراش الجلسة ولا الطلب، فتتحضّر مرّة
@@ -160,7 +161,7 @@ export default async function PartnerPage({ params }: { params: Promise<{ locale
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
         <Link href={back} className="tap inline-block text-sm font-semibold text-brand underline-offset-4 hover:underline">
-          {locale === 'ar' ? '→' : '←'} {backLabel}
+          <DirArrow /> {backLabel}
         </Link>
 
         <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">

@@ -8,6 +8,7 @@ import BranchFields, { type BranchWords } from '@/components/BranchFields'
 import type { BranchDraft } from '@/lib/branch-drafts'
 import { tradeHasBranches } from '@/lib/partners'
 import { OWN_SIZE_ATTRIBUTE } from '@/components/UploadLimit'
+import Icon from '@/components/Icon'
 
 export type WizardPack = {
   code: string
@@ -196,7 +197,7 @@ export default function CompanyWizard({
                 onClick={() => (n === 1 || step === 2 ? go(n) : go(2))}
                 className={`flex min-h-12 w-full items-center gap-2.5 rounded-full border px-3 text-sm font-semibold ${on ? 'border-line-strong bg-surface-2 text-ink' : 'border-line bg-surface text-muted'}`}
               >
-                <span className={`num grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold ${done || on ? 'bg-brand text-white' : 'bg-canvas text-muted'}`}>{done ? '✓' : n}</span>
+                <span className={`num grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold ${done || on ? 'bg-brand text-white' : 'bg-canvas text-muted'}`}>{done ? <Icon name="check" className="size-4" /> : n}</span>
                 {label}
               </button>
             </li>
@@ -358,7 +359,7 @@ export default function CompanyWizard({
               {labels.back}
             </button>
             <button type="submit" id="cw-send" disabled={pending || preparing} className={btnPrimary}>
-              ✓ {labels.send}
+              <Icon name="check" className="size-4" /> {labels.send}
             </button>
           </div>
         </div>

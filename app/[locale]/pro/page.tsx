@@ -52,7 +52,7 @@ export default async function ProPage({ params }: { params: Promise<{ locale: st
               <LaunchOfferCard offer={offer} t={t} />
             </div>
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <SupplierLink id="pro-cta" {...cta} supplierLabel={<>{s.mySpace} ↗</>} visitorLabel={<>{s.cta} ↗</>} className={`${btnPrimary} min-h-12 px-6`} />
+              <SupplierLink id="pro-cta" {...cta} supplierLabel={<>{s.mySpace} <Icon name="external" className="size-4" /></>} visitorLabel={<>{s.cta} <Icon name="external" className="size-4" /></>} className={`${btnPrimary} min-h-12 px-6`} />
             </div>
             <p className="mt-4 text-sm text-muted">
               {s.question}{' '}
@@ -74,7 +74,7 @@ export default async function ProPage({ params }: { params: Promise<{ locale: st
               <span className="mt-8">
                 <span className="flex items-center gap-2">
                   <span className="display text-base font-extrabold text-ink">{s.previewName}</span>
-                  <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-white">✓ {s.previewVerified}</span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-white"><Icon name="check" className="size-3" /> {s.previewVerified}</span>
                 </span>
                 <span className="block text-xs text-muted">{s.previewItems}</span>
               </span>

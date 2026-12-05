@@ -10,6 +10,7 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { publicMethodDetail, publicStoriesByMethod } from '@/lib/public-cache'
 import { methodDescription, pageSeo } from '@/lib/seo'
 import { textIn } from '@/lib/french-text'
+import DirArrow from '@/components/DirArrow'
 
 /**
  * صفحة عمومية مخبّية (04/12/2026، «سرعة الصفحات العمومية»، المرحلة 2): ما تقراش الجلسة ولا الطلب، فتتحضّر مرّة
@@ -70,7 +71,7 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
 
       <main className="mx-auto max-w-5xl px-4 py-8 sm:py-10">
         <Link href={`/${locale}/methodes`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
-          {locale === 'ar' ? '→' : '←'} {b.title}
+          <DirArrow /> {b.title}
         </Link>
 
         <div className="mt-3 flex flex-wrap items-center gap-2">

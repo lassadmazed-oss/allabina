@@ -4,6 +4,7 @@ import { estimativeFromRequestAction, projectFromRequestAction } from '@/lib/act
 import { ltr } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 import { currentStep, type RequestPath } from '@/lib/request-project'
+import Icon from '@/components/Icon'
 
 /**
  * «من المطلب للديفي» في صفحة المطلب (26/11/2026): الخطوات الأربعة، وين وصلنا، والزرّ متاع كلّ خطوة.
@@ -43,7 +44,7 @@ export default function RequestPathCard({
           }`}
           aria-hidden
         >
-          {state === 'done' ? '✓' : n}
+          {state === 'done' ? <Icon name="check" className="size-4" /> : n}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">

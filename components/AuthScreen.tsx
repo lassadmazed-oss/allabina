@@ -2,6 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { BrandLogo } from '@/components/Brand'
 import type { Dict, Locale } from '@/lib/i18n'
+import Icon from '@/components/Icon'
 
 /**
  * شاشة الدخول والتسجيل على طريقة مزاد (صاحب المشروع، 03/12/2026: «ليتاب نتاع لا كرياسيون دو كونت نحبها كيما مزاد»):
@@ -21,7 +22,7 @@ export default function AuthScreen({ locale, t, title, wide = false, children, b
           <ul className="mt-6 grid gap-4">
             {a.points.map((p) => (
               <li key={p.title} className="flex items-center gap-3">
-                <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-white/15 text-lg backdrop-blur">✓</span>
+                <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-white/15 backdrop-blur"><Icon name="check" className="size-5" /></span>
                 <span>
                   <span className="block text-sm font-bold">{p.title}</span>
                   <span className="block text-xs text-white/80">{p.body}</span>

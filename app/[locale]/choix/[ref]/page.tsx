@@ -18,6 +18,7 @@ import { fileImage, gridSizes } from '@/lib/file-image'
 import { articleIn, articleReadyInFrench, frenchMeta, hasArabic } from '@/lib/french-text'
 import { getSmsSettings } from '@/lib/phone-codes'
 import { publicAllChoiceCategories, publicArticle, publicCatalogue, publicGovernorates, publicPartnerMeta } from '@/lib/public-cache'
+import DirArrow from '@/components/DirArrow'
 
 /**
  * صفحة عمومية مخبّية (04/12/2026، «سرعة الصفحات العمومية»، المرحلة 2): ما تقراش الجلسة ولا الطلب، فتتحضّر مرّة
@@ -100,19 +101,19 @@ export default async function ArticlePage({ params }: { params: Promise<{ locale
       <main className="mx-auto max-w-5xl px-4 py-8 sm:py-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link href={`/${locale}/choix?categorie=${article.category_code}`} className="tap inline-block text-sm font-semibold text-brand underline-offset-4 hover:underline">
-            {locale === 'ar' ? '→' : '←'} {nameOf(locale, category)}
+            <DirArrow /> {nameOf(locale, category)}
           </Link>
           {/* ── اللي قبلها واللي بعدها ── */}
           {(prev || next) && (
             <nav id="article-neighbours" aria-label={k.sameCompany} className="flex flex-wrap gap-2 text-sm">
               {prev && (
                 <Link href={`/${locale}/choix/${articleSlug(prev.ref)}`} className={`${btnGhost} ${btnSmall}`}>
-                  {locale === 'ar' ? '→' : '←'} {k.prev}
+                  <DirArrow /> {k.prev}
                 </Link>
               )}
               {next && (
                 <Link href={`/${locale}/choix/${articleSlug(next.ref)}`} className={`${btnGhost} ${btnSmall}`}>
-                  {k.next} {locale === 'ar' ? '←' : '→'}
+                  {k.next} <DirArrow to="next" />
                 </Link>
               )}
             </nav>

@@ -15,6 +15,7 @@ import { sb } from '@/lib/supabase'
 import Turnstile from '@/components/Turnstile'
 import { fileImage } from '@/lib/file-image'
 import { pageSeo } from '@/lib/seo'
+import DirArrow from '@/components/DirArrow'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; ref: string }> }) {
   const { locale: rawLocale, ref } = await params
@@ -93,7 +94,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
 
       <main className="mx-auto max-w-2xl px-4 py-8 sm:py-10">
         <Link href={back} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
-          {locale === 'ar' ? '→' : '←'} {article.name}
+          <DirArrow /> {article.name}
         </Link>
         <h1 className="display mt-3 text-2xl font-extrabold text-brand sm:text-3xl">{k.quote}</h1>
 
