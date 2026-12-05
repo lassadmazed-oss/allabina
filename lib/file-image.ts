@@ -63,6 +63,16 @@ export const RAIL_CARD_SIZES = '(min-width: 1024px) 33vw, (min-width: 640px) 50v
 /** «أفكار» في الصفحة الرئيسية: شبكة بجوز على التليفون وأربعة على الحاسوب؛ الكبيرة تاخو جوز خانات */
 export const IDEA_SIZES = { big: '(min-width: 1024px) 50vw, 100vw', small: '(min-width: 1024px) 25vw, 50vw' }
 
+/**
+ * «اختار ما يدخل دارك» (/choix) — السرعة 15 (05/12/2026): الشبكة جنب عمود الترشيح (17rem) في حاوية 72rem، ثلاثة في
+ * السطر بـ265 بيكسل. `card` يقول «33vw» (475 في شاشة 1440) فكانت تتحمّل 640 لبطاقة 265: 735 كيلو تصاور في الحاسوب.
+ * عمود واحد ← جوز من sm ← عمود الترشيح يطلع على الجنب من lg ← ثلاثة من xl (الحاوية مسكّرة على 1120).
+ */
+export const CATALOGUE_CARD_SIZES = '(min-width: 1280px) 17rem, (min-width: 1024px) calc(50vw - 10.5rem), (min-width: 640px) calc(50vw - 1.5rem), calc(100vw - 2rem)'
+
+/** «العروض» (/offres): حاوية 64rem، ثلاثة في السطر من lg (317 بيكسل، موش 33vw)، جوز من sm */
+export const OFFER_CARD_SIZES = '(min-width: 1024px) 20rem, (min-width: 640px) calc(50vw - 1.625rem), calc(100vw - 2rem)'
+
 /** نفس الرابط بالمقاس — كان موش من /api/files يرجع كيما هو */
 export function sizedFile(url: string, width: ImageWidth): string {
   if (!url.startsWith('/api/files/')) return url
