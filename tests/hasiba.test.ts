@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { hasibaWaText } from '@/lib/hasiba-text'
 import { isolateNumbers } from '@/lib/format'
-import { HASIBA_DEFAULTS, choicesFromRecord, choicesToQuery, computeHasiba, governorateOfWilaya, normalizeParams, regionOf, snapshotOf, wilayaChoices, wilayaPlace, type HasibaInput } from '@/lib/hasiba'
+import { HASIBA_DEFAULTS, choicesFromRecord, choicesToQuery, computeHasiba, directoryRegions, governorateOfWilaya, normalizeParams, regionOf, snapshotOf, wilayaChoices, wilayaPlace, type HasibaInput } from '@/lib/hasiba'
 import { cleanEstimateChoices } from '@/lib/journey'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
@@ -306,5 +306,33 @@ describe('جربة وحدها في قائمة الولايات (05/12/2026: «ز
     expect(read('app/[locale]/admin/hasiba/page.tsx')).toContain('wilayaChoices(governorates).map')
     for (const file of ['app/[locale]/simulateur/page.tsx', 'app/[locale]/simulateur/imprimer/page.tsx', 'app/[locale]/admin/demandes/[id]/page.tsx'])
       expect(read(file)).toContain('wilayaPlace(')
+  })
+})
+
+describe('دليل الشركات: شركات جربة تحت «جزيرة جربة» (05/12/2026: «باهي صلّحها، سجل وانشر»)', () => {
+  it('شركة في جربة برك (حومة السوق، ميدون…) ← جزيرة جربة وحدها', () => {
+    expect(directoryRegions(P, '82', 'SSB Construction Djerba نهج مغراوة، 4116 جربة ميدون')).toEqual(['djerba'])
+    expect(directoryRegions(P, '82', 'شركة البناء حومة السوق')).toEqual(['djerba'])
+    expect(directoryRegions(P, '82', 'Matériaux Midoun')).toEqual(['djerba'])
+  })
+
+  it('جرجيس وفرع في جربة ← الجهتين', () => {
+    expect(directoryRegions(P, '82', 'Zarzis Béton & Djerba جرجيس 4170 وفرع جزيرة جربة، مدنين').sort()).toEqual(['djerba', 'gabes'])
+  })
+
+  it('مدنين بلا جربة، ولايات أخرى، وبلا ولاية: كيف قبل', () => {
+    expect(directoryRegions(P, '82', 'مواد بناء بن قردان')).toEqual(['gabes'])
+    expect(directoryRegions(P, '61', 'Djerba Matériaux, Sfax')).toEqual(['sfax'])
+    expect(directoryRegions(P, null, 'جربة')).toEqual([])
+  })
+
+  it('الإدارة ربطت جربة بقابس: جهة وحدة، بلا تكرار', () => {
+    const params = normalizeParams({ ...P, wilayas: { ...P.wilayas, '82-djerba': 'gabes' } })
+    expect(directoryRegions(params, '82', 'جرجيس وجربة')).toEqual(['gabes'])
+  })
+
+  it('الصفحة والفلتر يخدمو بقائمة جهات', () => {
+    expect(read('app/[locale]/annuaire/page.tsx')).toContain('directoryRegions(hasiba.params, e.governorate_code')
+    expect(read('components/AnnuaireList.tsx')).toContain('c.regions.includes(region)')
   })
 })

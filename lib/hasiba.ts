@@ -274,8 +274,24 @@ export function choicesToQuery(choices: HasibaChoices & { wilaya: string }): [st
  * جربة: صاحب المشروع 05/12/2026 «زيد خيار جربة وحدو في الولايات» — مدنين تقعد مع قابس (ملفّو)، وجربة مع «جزيرة جربة».
  * الطلب والإدارة ياخذو الولاية الحقيقية (`governorateOfWilaya`): جربة ← مدنين (82).
  */
-export const HASIBA_PLACES: readonly { code: string; governorate: string; name_ar: string; name_fr: string }[] = [
-  { code: '82-djerba', governorate: '82', name_ar: 'جربة', name_fr: 'Djerba' },
+export const HASIBA_PLACES: readonly {
+  code: string
+  governorate: string
+  name_ar: string
+  name_fr: string
+  /** دليل الشركات: الاسم ولّا العنوان يذكر المكان ولّا مدينة منو */
+  match: RegExp
+  /** ويذكر زادة مدينة من الولاية برّا المكان ← الشركة تبان في الجهتين */
+  outside: RegExp
+}[] = [
+  {
+    code: '82-djerba',
+    governorate: '82',
+    name_ar: 'جربة',
+    name_fr: 'Djerba',
+    match: /جربة|djerba|jerba|حومة السوق|houmt|ميدون|midoun|أجيم|اجيم|ajim|قلالة|guellala/i,
+    outside: /جرجيس|zarzis|بن ?قردان|ben ?gu?ardane|بني خداش|beni ?khedache|سيدي مخلوف|sidi ?makhlouf/i,
+  },
 ]
 
 /** ولاية (رقمين) ولّا مكان من `HASIBA_PLACES` */
@@ -299,6 +315,25 @@ export function wilayaChoices(governorates: readonly GovernorateName[]): Governo
 /** اسم الاختيار في النتيجة والطباعة والإدارة (ولاية ولّا جربة)؛ ما يتعرفش ← null */
 export const wilayaPlace = (governorates: readonly GovernorateName[], code: string): GovernorateName | null =>
   wilayaChoices(governorates).find((g) => g.code === code) ?? null
+
+/**
+ * جهات شركة في «دليل الشركات» (صاحب المشروع 05/12/2026: «صلّحها»): جهة ولايتها؛ شركة في مدنين اسمها ولّا عنوانها
+ * يذكر جربة (حومة السوق، ميدون…) تبان تحت «جزيرة جربة»، وكي يذكر زادة مدينة برّا الجزيرة (جرجيس…) تبان في الزوز.
+ */
+export function directoryRegions(params: HasibaParams, governorate: string | null, text: string): string[] {
+  if (!governorate) return []
+  const regions = new Set<string>()
+  let placeOnly = false
+  for (const p of HASIBA_PLACES) {
+    const region = params.wilayas[p.code]
+    if (p.governorate !== governorate || !region || !p.match.test(text)) continue
+    regions.add(region)
+    if (!p.outside.test(text)) placeOnly = true
+  }
+  const own = params.wilayas[governorate]
+  if (!placeOnly && own) regions.add(own)
+  return [...regions]
+}
 
 export const regionOf = (params: HasibaParams, wilaya: string): HasibaRegion => {
   const code = params.wilayas[wilaya] ?? params.defaultRegion

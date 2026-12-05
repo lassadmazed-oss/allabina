@@ -12,7 +12,8 @@ export type AnnuaireCard = {
   cat: string
   /** «صفاقس · ساقية الزيت، طريق تونس كم 13» — الأرقام معزولة من الخادم */
   place: string | null
-  region: string | null
+  /** جهات الحاسبة (`directoryRegions`): وحدة عادةً، وزوز لشركة في جرجيس وجربة */
+  regions: string[]
   /** صفحة الشريك كي الشركة ولّات شريك ظاهر */
   partnerHref: string | null
   waHref: string
@@ -37,7 +38,7 @@ export default function AnnuaireList({
 }) {
   const [cat, setCat] = useState('')
   const [region, setRegion] = useState('')
-  const shown = useMemo(() => cards.filter((c) => (!cat || c.cat === cat) && (!region || c.region === region)), [cards, cat, region])
+  const shown = useMemo(() => cards.filter((c) => (!cat || c.cat === cat) && (!region || c.regions.includes(region))), [cards, cat, region])
   const catLabel = (code: string) => cats.find((c) => c.code === code)?.label ?? ''
   const chip = (active: boolean) =>
     `inline-flex min-h-10 items-center rounded-full border px-3.5 text-sm font-semibold ${active ? 'border-brand bg-brand text-white' : 'border-line bg-surface text-ink hover:border-brand'}`

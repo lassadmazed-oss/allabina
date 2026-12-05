@@ -5,6 +5,7 @@ import PublicHeader from '@/components/PublicHeader'
 import { btnGhost, btnGold } from '@/components/ui'
 import { companyWhatsappHref } from '@/lib/company'
 import { isolateNumbers } from '@/lib/format'
+import { directoryRegions } from '@/lib/hasiba'
 import { DIRECTORY_CATS } from '@/lib/hasiba-data'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { publicDirectoryEntries, publicGovernorates, publicHasiba } from '@/lib/public-cache'
@@ -31,7 +32,6 @@ export default async function DirectoryPage({ params }: { params: Promise<{ loca
   const a = t.annuaire
   const [entries, governorates, hasiba] = await Promise.all([publicDirectoryEntries(), publicGovernorates(), publicHasiba()])
   const fr = locale === 'fr'
-  const regionOfGov = (code: string | null) => (code ? (hasiba.params.wilayas[code] ?? null) : null)
 
   const cards: AnnuaireCard[] = entries.map((e) => {
     const gov = e.governorate_code ? governorates.find((g) => g.code === e.governorate_code) : null
@@ -42,12 +42,12 @@ export default async function DirectoryPage({ params }: { params: Promise<{ loca
       badge: (fr ? e.badge_fr || e.badge_ar : e.badge_ar || e.badge_fr) ?? null,
       cat: e.category,
       place: place ? isolateNumbers(place) : null,
-      region: regionOfGov(e.governorate_code),
+      regions: directoryRegions(hasiba.params, e.governorate_code, `${e.name} ${e.address ?? ''}`),
       partnerHref: e.partner_ref ? `/${locale}/partenaires/${e.partner_ref}` : null,
       waHref: companyWhatsappHref(`${a.askText} ${e.name}`),
     }
   })
-  const usedRegions = new Set(cards.map((c) => c.region).filter(Boolean))
+  const usedRegions = new Set(cards.flatMap((c) => c.regions))
   const regions = hasiba.params.regions.filter((r) => usedRegions.has(r.code)).map((r) => ({ code: r.code, label: fr ? r.label_fr : r.label_ar }))
   const cats = DIRECTORY_CATS.filter((c) => cards.some((x) => x.cat === c)).map((c) => ({ code: c, label: a.cats[c] }))
 
