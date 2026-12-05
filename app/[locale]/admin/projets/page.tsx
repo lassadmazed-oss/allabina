@@ -7,7 +7,7 @@ import { requireStaff } from '@/lib/auth'
 import { PROJECT_STATUSES } from '@/lib/estimate-rules'
 import { formatDate, formatNumber, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { FILE_STAGES } from '@/lib/project-file'
+import { FILE_STAGES, withContractPriced } from '@/lib/project-file'
 import { getFileSteps } from '@/lib/project-file-queries'
 import { safeSearch } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
@@ -26,6 +26,7 @@ type Row = {
   status: string
   created_at: string
   contract_signed_on: string | null
+  contract_amount: number | string | null
   project_types: Named | null
   governorates: Named | null
   lead: { full_name: string } | null
@@ -55,7 +56,7 @@ export default async function ProjectsPage({
   let query = sb()
     .from('projects')
     .select(
-      'id, ref, name, client_name, built_area_m2, status, created_at, contract_signed_on, project_types(name_ar, name_fr), governorates(name_ar, name_fr), lead:users!projects_technical_lead_id_fkey(full_name)'
+      'id, ref, name, client_name, built_area_m2, status, created_at, contract_signed_on, contract_amount, project_types(name_ar, name_fr), governorates(name_ar, name_fr), lead:users!projects_technical_lead_id_fkey(full_name)'
     )
   // اللي في السلّة ما يظهرش هنا («المحذوفات»)
   query = query.is('deleted_at', null)
@@ -65,7 +66,7 @@ export default async function ProjectsPage({
 
   const { data } = await query.order('created_at', { ascending: false }).limit(200)
   const all = (data ?? []) as unknown as Row[]
-  const steps = await getFileSteps(all)
+  const steps = await getFileSteps(all.map(withContractPriced))
   const rows = stage ? all.filter((p) => steps.get(p.id)?.stage === stage) : all
 
   return (

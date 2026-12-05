@@ -16,7 +16,7 @@ import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { sameEmail } from '@/lib/password-reset'
-import { projectsOfClient } from '@/lib/project-file'
+import { projectsOfClient, withContractPriced } from '@/lib/project-file'
 import { getFileSteps } from '@/lib/project-file-queries'
 import { getFinishingLevels } from '@/lib/project-queries'
 import { getGovernorates } from '@/lib/queries'
@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 type RequestLine = { id: string; ref: string; housing_type: string; status: string; created_at: string }
-type ClientProject = { id: string; ref: string; name: string; status: string; created_at: string; contract_signed_on: string | null }
+type ClientProject = { id: string; ref: string; name: string; status: string; created_at: string; contract_signed_on: string | null; contract_amount: number | string | null }
 type SimulationLine = { id: string; housing_type: string; area_m2: number; floors: number | null; completion_stage: string | null; construction_method: string | null; result: { low?: number; high?: number }; created_at: string }
 
 const decimal = (n: number | null | undefined): string => (n === null || n === undefined ? '' : String(Number(n)).replace('.', ','))
@@ -79,10 +79,10 @@ export default async function CitizenPage({
   // ملفّ المشروع الواحد (26/11/2026): «نفس الحريف ينجم يكون عنده أكثر من مشروع» — مشاريعو من مطالبو
   const seesProjects = has('projects.read')
   const { data: projectData } = seesProjects
-    ? await sb().from('housing_requests').select('project:projects(id, ref, name, status, created_at, contract_signed_on)').eq('citizen_id', id).not('project_id', 'is', null)
+    ? await sb().from('housing_requests').select('project:projects(id, ref, name, status, created_at, contract_signed_on, contract_amount)').eq('citizen_id', id).not('project_id', 'is', null)
     : { data: [] }
   const clientProjects = projectsOfClient((projectData ?? []) as unknown as { project: ClientProject | null }[])
-  const projectSteps = await getFileSteps(clientProjects)
+  const projectSteps = await getFileSteps(clientProjects.map(withContractPriced))
   const simulations = (simulationData ?? []) as SimulationLine[]
   // «كيفاش نخلّص؟» عند الفريق (24/11/2026): نسبة التسبقة متاع اليوم
   const advancePercent = simulations.length > 0 ? (await getSimulatorConfig()).settings.advance_percent : 0

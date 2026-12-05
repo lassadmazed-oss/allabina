@@ -126,10 +126,11 @@ describe('الأفعال', () => {
 
   it('في صفحة المشروع: بطاقة الميتري لمن يرى الديفيات، والبلانات وثائق المشروع من نوع «بلان»', () => {
     const project = read('app/[locale]/admin/projets/[id]/page.tsx')
-    // ملفّ المشروع (26/11/2026): الميتري في خانة «الدراسة والكمّيات»، والخانة لمن يرى الديفيات
-    expect(read('lib/project-file.ts')).toContain("if (tab === 'etude') return canSeeEstimates")
+    // ملفّ المشروع (26/11/2026): الميتري في خانة «الدراسة والكمّيات»، والخانة لمن يرى الديفيات؛
+    // كيما V3 (05/12/2026) الخانة «الدراسة والديفي» فيها الديفيات زادة، والميتري يبقى لمن يرى الديفيات
+    expect(read('lib/project-file.ts')).toContain("if (tab === 'etude') return canSeeEstimates || has('citizens.read')")
     expect(project).toContain("{tab === 'etude' && <EtudeTab />}")
-    expect(project).toMatch(/function EtudeTab\(\) \{\s*return \(\s*<MetresCard/)
+    expect(project).toMatch(/function EtudeTab\(\) \{\s*return \(\s*<>\s*\{canSeeEstimates && \(\s*<MetresCard/)
     const card = read('components/MetresCard.tsx')
     expect(card).toContain("docs.filter((d) => d.kind === 'plan')")
     expect(card).toContain("kinds={['plan']}")

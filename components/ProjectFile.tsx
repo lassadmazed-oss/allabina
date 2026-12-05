@@ -5,8 +5,8 @@ import type { Dict } from '@/lib/i18n'
 import { FILE_STAGES, type FileStage, type FileStep, type FileTab } from '@/lib/project-file'
 
 /**
- * ملفّ المشروع الواحد (26/11/2026): فوق الصفحة المرحلة، المسؤول، المطلوب الجاي وتاريخو؛ وتحتها
- * خمس خانات، كلّ وحدة شاشة («?tab=»). ما فيها حتّى مبلغ: الأرقام في الخانات، كلّ وحدة بصلاحيتها.
+ * ملفّ المشروع الواحد (26/11/2026): فوق الصفحة المطلوب الجاي، المسؤول وتاريخو؛ وتحتها أربع خانات كيما الماكيتة V3
+ * (05/12/2026)، كلّ وحدة شاشة («?tab=»). ما فيها حتّى مبلغ: الأرقام في الخانات، كلّ وحدة بصلاحيتها.
  */
 
 const STAGE_TONE: Record<FileStage, Tone> = {
@@ -55,15 +55,13 @@ export function NextActionLine({ step, t, compact = false }: { step: FileStep; t
 }
 
 /**
- * رأس الملفّ كيما النموذج V3 (صاحب المشروع، 02/12/2026): بطاقة داكنة «الخطوة الجاية» — شنوّة، علاش، شكون، وزرّ واحد —
- * ومن تحتها مرحلة المشروع: شريط، «مرحلة 3 من 8»، والمراحل الثمانية مطويّة («ثمانية»، ما تلمّوش في ستّة).
+ * رأس الملفّ كيما النموذج V3 (صاحب المشروع، 02/12/2026): بطاقة داكنة «الخطوة الجاية» — شنوّة، علاش، شكون، وزرّ واحد
+ * اسمو يقول شنوّة يعمل («كمّل الديفي»، «اكتب مبلغ العقد»…، 05/12/2026). مرحلة المشروع ولّات في «نظرة عامّة».
  */
 export function ProjectFileHead({ step, lead, href, t }: { step: FileStep; lead: string; href: string | null; t: Dict }) {
   const f = t.projectFile
   const v = t.admin3.file
   const counted = step.next === 'prices_confirm' || step.next === 'report_validate' ? step.count : 0
-  const at = FILE_STAGES.indexOf(step.stage)
-  const progress = Math.round(((at + 1) / FILE_STAGES.length) * 100)
   return (
     <section id="file-head" className="mb-4 grid gap-3">
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-brand px-5 py-4 text-white">
@@ -95,13 +93,24 @@ export function ProjectFileHead({ step, lead, href, t }: { step: FileStep; lead:
           </p>
         </div>
         {href && (
-          <Link id="file-next-open" href={href} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-surface px-5 font-bold text-brand transition hover:bg-gold-soft">
-            {f.open}
+          <Link id="file-next-open" href={href} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-gold-light px-5 font-bold text-brand-deep transition hover:bg-gold-soft">
+            {step.next ? f.go[step.next] : f.open}
           </Link>
         )}
       </div>
+    </section>
+  )
+}
 
-      <div className="rounded-2xl border border-line bg-surface px-4 py-3.5">
+/** مرحلة المشروع: شريط، «مرحلة 3 من 8»، والمراحل الثمانية مطويّة («ثمانية»، ما تلمّوش في ستّة) — في «نظرة عامّة» */
+export function ProjectStagePanel({ step, t }: { step: FileStep; t: Dict }) {
+  const f = t.projectFile
+  const v = t.admin3.file
+  const at = FILE_STAGES.indexOf(step.stage)
+  const progress = Math.round(((at + 1) / FILE_STAGES.length) * 100)
+  return (
+    <section id="file-stage-panel" className="rounded-2xl border border-line bg-surface px-4 py-3.5">
+      <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-extrabold text-ink">{v.stage}</h2>
           <span id="file-stage" data-stage={step.stage} className="flex items-center gap-2 text-sm text-muted">
@@ -130,11 +139,11 @@ export function ProjectFileHead({ step, lead, href, t }: { step: FileStep; lead:
   )
 }
 
-/** الخانات: روابط (كلّ خانة شاشة)، والحاليّة مميّزة */
+/** الخانات: روابط (كلّ خانة شاشة)، والحاليّة مميّزة — في التليفون جوز جوز، الأربعة باينين بلا سكرول */
 export function ProjectFileTabs({ tabs, active, base, t }: { tabs: readonly FileTab[]; active: FileTab; base: string; t: Dict }) {
   return (
-    <nav aria-label={t.projectFile.tabsLabel} className="-mx-1 mb-5 overflow-x-auto px-1 pb-1">
-      <ul id="file-tabs" className="flex min-w-max gap-1.5">
+    <nav aria-label={t.projectFile.tabsLabel} className="mb-5">
+      <ul id="file-tabs" className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
         {tabs.map((tab) => {
           const on = tab === active
           return (
@@ -143,7 +152,7 @@ export function ProjectFileTabs({ tabs, active, base, t }: { tabs: readonly File
                 id={`file-tab-${tab}`}
                 href={`${base}?tab=${tab}`}
                 aria-current={on ? 'page' : undefined}
-                className={`inline-flex min-h-10 items-center rounded-lg border px-3.5 text-sm font-bold transition ${on ? 'border-brand bg-brand text-white' : 'border-line bg-surface text-ink hover:bg-brand-soft'}`}
+                className={`flex min-h-10 items-center justify-center rounded-lg border px-3.5 text-sm font-bold transition sm:inline-flex ${on ? 'border-brand bg-brand text-white' : 'border-line bg-surface text-ink hover:bg-brand-soft'}`}
               >
                 {t.projectFile.tabs[tab]}
               </Link>

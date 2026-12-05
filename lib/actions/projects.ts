@@ -194,7 +194,7 @@ export async function addInstallmentAction(form: FormData): Promise<void> {
   const base = `/${locale}/admin/projets`
   const projectId = str(form, 'project_id')
   if (!isUuid(projectId)) redirect(withFlash(base, 'err', 'not_found'))
-  const page = `${base}/${projectId}?tab=contrat`
+  const page = `${base}/${projectId}?tab=finance`
   const back = (kind: 'ok' | 'err', code: string) => `${withFlash(page, kind, code)}#echeancier`
 
   const label = str(form, 'label')
@@ -252,7 +252,7 @@ export async function removeInstallmentAction(form: FormData): Promise<void> {
   const projectId = str(form, 'project_id')
   const id = str(form, 'id')
   if (!isUuid(projectId) || !isUuid(id)) redirect(withFlash(base, 'err', 'not_found'))
-  const page = `${base}/${projectId}?tab=contrat`
+  const page = `${base}/${projectId}?tab=finance`
   const back = (kind: 'ok' | 'err', code: string) => `${withFlash(page, kind, code)}#echeancier`
 
   const { data: before } = await sb().from('project_installments').select('id, label, amount, percent, due_date, phase_code').eq('id', id).eq('project_id', projectId).maybeSingle()

@@ -68,6 +68,7 @@ describe('حالة المشروع «مقبول»', () => {
       status: 'accepted',
       createdAt: '2026-11-20T09:00:00Z',
       contractSignedOn: null,
+      contractPriced: false,
       installments: 0,
       requests: [],
       metres: [],

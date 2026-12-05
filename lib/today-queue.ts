@@ -10,7 +10,7 @@ import { countToSort } from '@/lib/montage-queries'
 import { countPackFollowup } from '@/lib/partner-queries'
 import { countByStage } from '@/lib/pipeline-queries'
 import { countNewProApplications } from '@/lib/pro-queries'
-import { fileTabsFor, nextHrefOf, type FileStep, type NextAction } from '@/lib/project-file'
+import { fileTabsFor, nextHrefOf, withContractPriced, type FileStep, type NextAction } from '@/lib/project-file'
 import { getFileSteps } from '@/lib/project-file-queries'
 import { countPendingEstimates, countPendingNeeds, countPendingPrices, countPendingRequests, countPendingResets, countPendingTransports } from '@/lib/queries'
 import { getSites } from '@/lib/site-queries'
@@ -64,6 +64,7 @@ const STEP: Record<NextAction, { bucket: Bucket; team: Team; can: (has: Has) => 
   client_answer: { bucket: 'wait', team: 'clients', can: (h) => h('citizens.read') || h('estimates.read') },
   offer_rework: { bucket: 'todo', team: 'study', can: (h) => h('estimates.prepare') },
   contract_sign: { bucket: 'todo', team: 'clients', can: (h) => h('projects.file') },
+  contract_amount: { bucket: 'todo', team: 'clients', can: (h) => h('projects.file') && h('projects.contract') },
   installments_plan: { bucket: 'todo', team: 'finance', can: (h) => h('projects.file') },
   site_start: { bucket: 'todo', team: 'field', can: (h) => h('projects.status') },
   report_validate: null,
@@ -87,17 +88,17 @@ export async function todayTasks(session: Session, t: Dict, locale: Locale): Pro
       ((
         await sb()
           .from('projects')
-          .select('id, ref, name, status, created_at, contract_signed_on')
+          .select('id, ref, name, status, created_at, contract_signed_on, contract_amount')
           .is('deleted_at', null)
           .neq('status', 'archived')
           .order('created_at', { ascending: false })
           .limit(200)
-      ).data ?? []) as { id: string; ref: string; name: string; status: string; created_at: string; contract_signed_on: string | null }[],
+      ).data ?? []) as { id: string; ref: string; name: string; status: string; created_at: string; contract_signed_on: string | null; contract_amount: number | string | null }[],
     []
   )
   // الخطوة الجاية متاع كلّ ملفّ تبدا كي توصل قائمة المشاريع، موش كي يكمّل الكلّ (السرعة، 04/12/2026: كانت تستنّى
   // قائمة الحضائر — أربعة رحلات — وبعدها ثلاثة متاعها؛ توّا يمشيو مع بعضهم)
-  const stepsRead = projectsRead.then((list) => (list.length > 0 ? getFileSteps(list) : new Map<string, FileStep>()))
+  const stepsRead = projectsRead.then((list) => (list.length > 0 ? getFileSteps(list.map(withContractPriced)) : new Map<string, FileStep>()))
 
   const [projects, steps, sites, stages, resets, housingToDecide, packs, pros, ads, articles, models, suppliersPending, purchases, needs, transports, money, estimates, prices, materialsPending, withoutReference, social, toSort] =
     await Promise.all([
@@ -150,7 +151,7 @@ export async function todayTasks(session: Session, t: Dict, locale: Locale): Pro
         since: s.since,
         n: null,
         href: href ?? `${base}/projets/${p.id}`,
-        cta: href ? y.open : y.openFile,
+        cta: href ? f.go[s.next] : y.openFile,
       })
     }
   }
