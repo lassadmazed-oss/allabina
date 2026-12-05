@@ -200,8 +200,29 @@ describe('الخانات الأربعة كيما الماكيتة V3', () => {
     expect(PAGE).toContain('<details id="file-requests-fold"')
     // الأزرار الثلاثة اللي كانت فوق الخانات ولّات كلّ واحد في خانتو
     expect(PAGE).not.toContain('id="project-links"')
-    expect(PAGE).toContain('<div id="file-budget"')
+    expect(PAGE).toContain('<section id="file-budget"')
     expect(HEAD).toContain('export function ProjectStagePanel(')
+  })
+
+  it('ملخّص كلّ خانة كيما V3: الدراسة، الميزانية والدفعات، والحضيرة قبل ما تبدا', () => {
+    // «الدراسة والديفي»: النسخة الحاليّة + الأسوام المؤقّتة/الناقصة + «افتح الديفي» و«العروض»
+    expect(PAGE).toContain('{canSeeEstimates && <StudySummary />}')
+    expect(PAGE).toContain('<section id="file-study"')
+    expect(PAGE).toContain("rpc('estimate_unconfirmed_lines', { p_version: current.id })")
+    expect(PAGE).toContain('id="file-unconfirmed"')
+    expect(PAGE).toContain('id="file-open-devis" href={`/${locale}/admin/devis/${line.id}`}')
+    expect(PAGE).toContain('<Link href="#offres"')
+    expect(PAGE).toContain('<div id="offres"')
+    // «المالية»: المحيَّنة والملتزَم به والمدفوع من نفس حساب الميزانية
+    expect(PAGE).toContain("has('budgets.read') ? getBudgetRows(id) : Promise.resolve([])")
+    expect(PAGE).toContain('const money = budgetTotals(budgetRows)')
+    expect(PAGE).toContain('{f.moneyTitle}')
+    // الرابور: قبل ما تبدا الحضيرة نقولو وقتاش يتفتح
+    expect(PAGE).toContain("status === 'active' || step.stage === 'livre' ? f.noReports : f.reportsLater")
+    for (const k of ['studyTitle', 'studyHint', 'unconfirmedLabel', 'openDevis', 'moneyTitle', 'reportsLater'] as const) {
+      expect(ar.projectFile[k]).toBeTruthy()
+      expect(fr.projectFile[k]).toBeTruthy()
+    }
   })
 
   it('الصلاحيات ما تتدمجش: كلّ خانة بصلاحيتها', () => {

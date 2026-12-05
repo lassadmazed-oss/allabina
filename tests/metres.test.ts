@@ -130,7 +130,7 @@ describe('الأفعال', () => {
     // كيما V3 (05/12/2026) الخانة «الدراسة والديفي» فيها الديفيات زادة، والميتري يبقى لمن يرى الديفيات
     expect(read('lib/project-file.ts')).toContain("if (tab === 'etude') return canSeeEstimates || has('citizens.read')")
     expect(project).toContain("{tab === 'etude' && <EtudeTab />}")
-    expect(project).toMatch(/function EtudeTab\(\) \{\s*return \(\s*<>\s*\{canSeeEstimates && \(\s*<MetresCard/)
+    expect(project).toMatch(/function EtudeTab\(\) \{\s*return \(\s*<>\s*\{canSeeEstimates && <StudySummary \/>\}\s*\{canSeeEstimates && \(\s*<MetresCard/)
     const card = read('components/MetresCard.tsx')
     expect(card).toContain("docs.filter((d) => d.kind === 'plan')")
     expect(card).toContain("kinds={['plan']}")
