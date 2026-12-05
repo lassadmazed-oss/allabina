@@ -15,7 +15,7 @@ const HEADER = read('components/PublicHeader.tsx')
 
 describe('أوّل شاشة', () => {
   it('السؤال فوق جملة الفريق، والجملة ما تبدّلتش', () => {
-    expect(HOME.indexOf('id="hero-question"')).toBeLessThan(HOME.indexOf('{a.heroTitle}</h1>'))
+    expect(HOME.indexOf('id="hero-question"')).toBeLessThan(HOME.indexOf('<span className="hero-hl">{a.heroTitleHl}</span>'))
     expect(ar.accueil.heroQuestion).toBe('تحبّ تبني، تكمّل ولا تجدّد؟')
     expect(fr.accueil.heroQuestion).toBeTruthy()
   })
