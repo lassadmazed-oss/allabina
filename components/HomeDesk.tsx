@@ -47,8 +47,9 @@ export function HomePhases({ locale, t }: { locale: Locale; t: Dict }) {
     <section id="home-phases" aria-labelledby="calc-title" className="calc-band">
       <div className="calc-panel">
         <div className="calc-head">
+          {/* الشعار طلع للواجهة (05/12/2026): هنا اسم البطاقات، باش ما يتعاودش مرّتين في نفس الشاشة */}
           <h2 id="calc-title" className="calc-title">
-            {a.calcTitle} <span className="calc-hl">{a.calcTitleHl}</span>.
+            {a.phasesLabel}
           </h2>
           <p className="calc-lede">{a.startHint}</p>
         </div>

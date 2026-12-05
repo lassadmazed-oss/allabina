@@ -17,8 +17,11 @@ describe('الصفحة الأولى على الحاسوب', () => {
     for (const id of ['home-about', 'home-works', 'home-join', 'home-partners', 'home-contact']) {
       expect(DESK, id).toMatch(new RegExp(`<section id="${id}"[^>]*className="[^"]*\\bhidden\\b[^"]*\\blg:block\\b`))
     }
-    // الهويّة الصفراء (05/12/2026): «نحسبوها قبل ما نبنيوها.» يبان في كلّ الشاشات، التليفون زادة
+    // الهويّة الصفراء (05/12/2026): البلوك الفحمي بالبطاقات الثلاث يبان في كلّ الشاشات، التليفون زادة. الشعار
+    // «نحسبوها قبل ما نبنيوها.» طلع للواجهة (العنوان الكبير)، وهنا اسم البطاقات باش ما يتعاودش مرّتين
     expect(DESK).toContain('<section id="home-phases" aria-labelledby="calc-title" className="calc-band">')
+    expect(DESK).toContain('{a.phasesLabel}\n          </h2>')
+    expect(DESK).not.toContain('calcTitle')
     // تصاور البطاقات الثلاث في public/accueil (تتحفظ نهار، السرعة 16)
     for (const name of ['haykal', 'tajhiz', 'tashtib']) {
       expect(DESK).toContain(`'/accueil/calc-${name}.webp'`)

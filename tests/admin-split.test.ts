@@ -93,7 +93,8 @@ describe('لغة شركة تبني', () => {
     const arSrc = read('lib/i18n/ar.ts')
     expect(arSrc).not.toMatch(/مطلب سكن|مطالب السكن|مواطن/)
     expect(read('lib/i18n/fr.ts')).not.toMatch(/[Cc]itoyen|demande de logement/i)
-    expect(ar.tagline).toBe('ابنِ دارك وعلى كيفك')
+    // الشعار هو اسم الموقع (05/12/2026)
+    expect(ar.tagline).toBe('نحسبوها قبل ما نبنيوها')
   })
 
   it('«كيف تشتغل» نفس الخطوات السبع متاع «ابدأ مشروعك»', () => {

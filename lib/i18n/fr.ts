@@ -2,7 +2,7 @@ import type { Dict } from './ar'
 
 export const fr: Dict = {
   brand: 'AL LABINA',
-  tagline: 'Construisez votre maison, à votre façon',
+  tagline: 'On chiffre avant de construire',
 
   common: {
     save: 'Enregistrer',
@@ -3774,8 +3774,6 @@ export const fr: Dict = {
       { short: 'Finitions', title: 'Finitions', sub: 'Sols · Peinture · Menuiserie · Sanitaires', body: 'À choisir dans le catalogue des partenaires AL LABINA : chaque article avec son prix, le total suit vos choix.' },
     ],
     phaseMore: 'En savoir plus',
-    calcTitle: 'On chiffre avant de',
-    calcTitleHl: 'construire',
     calcCta: 'Estimez le coût de votre projet',
     aboutEyebrow: 'Qui sommes-nous ?',
     aboutPoints: [
@@ -3807,7 +3805,8 @@ export const fr: Dict = {
     // Premier écran (24/11/2026) : AL LABINA présentée comme l’équipe responsable du projet — ses mots, traduits
     heroQuestion: 'Vous voulez construire, terminer ou rénover ?',
     heroKind: 'Entreprise de bâtiment',
-    heroTitle: 'Vous signez avec AL LABINA, et vous savez qui suit votre projet',
+    heroTitle: 'On chiffre avant de',
+    heroTitleHl: 'construire',
     heroBody: 'Le contrat est avec AL LABINA. Nous convenons avec vous des travaux et du coût ; dès que le chantier démarre, le responsable de projet de notre équipe suit l’exécution et vous dit où nous en sommes, jusqu’à la livraison.',
     heroTalk: 'Parlez-nous de votre projet',
     heroTeam: 'Découvrir notre équipe',

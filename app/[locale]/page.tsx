@@ -139,7 +139,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               <p id="hero-question" className="display mt-2 text-lg font-bold text-ink sm:mt-3 sm:text-2xl">
                 {a.heroQuestion}
               </p>
-              <h1 className="display mt-1 max-w-3xl text-[1.7rem] font-extrabold text-brand sm:mt-2 sm:text-5xl">{a.heroTitle}</h1>
+              {/* الشعار (05/12/2026، سيف: «نحسبوها قبل ما نبنيوها … نوليو معروفين بالكلمتين هذو»): «نبنيوها» بالذهبي كيما البوست */}
+              <h1 className="display mt-1 max-w-3xl text-[1.7rem] font-extrabold text-brand sm:mt-2 sm:text-5xl">
+                {a.heroTitle} <span className="hero-hl">{a.heroTitleHl}</span>.
+              </h1>
               <p className="mt-3 max-w-2xl text-[0.95rem] leading-7 text-ink-soft sm:mt-4 sm:text-lg sm:leading-8">{a.heroBody}</p>
               {/*
                 الفعل الأوّل واحد (مسار واحد، 21/11/2026): «احكيلنا على مشروعك» يفتح «ابدأ مشروعك» — الكلفة

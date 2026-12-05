@@ -31,7 +31,8 @@ describe('أوّل شاشة: اللَّبنة كفريق مسؤول على مش�
   it('النصوص نصوصه، حرفاً بحرف', () => {
     const a = ar.accueil
     expect(`${COMPANY.legalName.ar} · ${a.heroKind}`).toBe('اللبنة للبناء والإعمار · مقاولة بناء')
-    expect(plain(a.heroTitle)).toBe(plain('تتعاقد مع اللبنة، وتعرف شكون يتابع مشروعك'))
+    // الشعار في الواجهة (05/12/2026، سيف: «نحسبوها قبل ما نبنيوها. دونك هي اللي نخليوها في بلاصه تتعاقد مع اللبنه»)
+    expect(`${a.heroTitle} ${a.heroTitleHl}.`).toBe('نحسبوها قبل ما نبنيوها.')
     expect(plain(a.heroBody)).toBe(plain('العقد مع اللبنة. نتّفقوا معاك على الأشغال والكلفة، وكي تبدأ الورشة، مسؤول المشروع من فريقنا يتابع التنفيذ ويعلّمك وين وصلنا حتى التسليم.'))
     expect(a.heroTalk).toBe('احكيلنا على مشروعك')
     expect(a.heroTeam).toBe('تعرّف على فريقنا')
@@ -40,15 +41,15 @@ describe('أوّل شاشة: اللَّبنة كفريق مسؤول على مش�
   })
 
   it('الفرنسية تحمل نفس المفاتيح ونفس عدد الأسطر', () => {
-    const keys = ['heroKind', 'heroTitle', 'heroBody', 'heroTalk', 'heroTeam', 'whoTitle', 'teamTitle', 'teamPhotoAlt'] as const
+    const keys = ['heroKind', 'heroTitle', 'heroTitleHl', 'heroBody', 'heroTalk', 'heroTeam', 'whoTitle', 'teamTitle', 'teamPhotoAlt'] as const
     for (const key of keys) expect(fr.accueil[key].length, key).toBeGreaterThan(3)
     expect(fr.accueil.whoLines).toHaveLength(2)
-    expect(fr.accueil.heroTitle).toContain('AL LABINA')
+    expect(`${fr.accueil.heroTitle} ${fr.accueil.heroTitleHl}.`).toBe('On chiffre avant de construire.')
   })
 
   it('الواجهة: الاسم الاجتماعي وما نحن، العنوان، الفقرة، فعلان، ثمّ التصويرة وبجنبها البطاقة', () => {
     const hero = HOME.slice(HOME.indexOf('<section className="home-hero'), HOME.indexOf('<HomePhases '))
-    const order = ['{COMPANY.legalName[locale]} · {a.heroKind}', '{a.heroTitle}</h1>', '{a.heroBody}</p>', '<Link id="hero-start" href={deposit}', '{a.heroTalk}', '<Link id="hero-team-link"', '{a.heroTeam}', '<figure id="hero-team"', '<img src={TEAM_PHOTO.src}', '<TeamWho t={t} />']
+    const order = ['{COMPANY.legalName[locale]} · {a.heroKind}', '{a.heroTitle} <span className="hero-hl">{a.heroTitleHl}</span>.\n              </h1>', '{a.heroBody}</p>', '<Link id="hero-start" href={deposit}', '{a.heroTalk}', '<Link id="hero-team-link"', '{a.heroTeam}', '<figure id="hero-team"', '<img src={TEAM_PHOTO.src}', '<TeamWho t={t} />']
     const at = order.map((piece) => hero.indexOf(piece))
     for (const [i, piece] of order.entries()) expect(at[i], piece).toBeGreaterThan(-1)
     expect([...at].sort((x, y) => x - y)).toEqual(at)

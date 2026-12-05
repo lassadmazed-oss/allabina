@@ -899,7 +899,7 @@ a.ad-chip:hover {
     position: relative;
     z-index: 2;
   }
-  /* العنوان الجديد أطول («تتعاقد مع اللَّبنة، وتعرف شكون يتابع مشروعك»): حرف أصغر درجة، وسطران أو ثلاثة */
+  /* العنوان: الشعار «نحسبوها قبل ما نبنيوها.» (05/12/2026)؛ «نبنيوها» بالذهبي (.hero-hl) */
   section.home-hero:has(#hero-actions) h1 {
     max-width: 21ch;
     color: #fff;
@@ -2382,6 +2382,10 @@ section.home-hero:has(#hero-actions) :is(#hero-start, #hero-team-link) {
   letter-spacing: -0.01em;
 }
 .calc-hl {
+  color: var(--color-gold-light);
+}
+/* الشعار في الواجهة (05/12/2026): «نبنيوها» بالذهبي كيما البوست */
+.hero-hl {
   color: var(--color-gold-light);
 }
 .calc-lede {
