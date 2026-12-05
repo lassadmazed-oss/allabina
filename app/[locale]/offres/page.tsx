@@ -9,7 +9,7 @@ import { getFinishingLevels } from '@/lib/project-queries'
 import { HOUSING_OFFERS_VISIBLE } from '@/lib/public-paths'
 import { sb } from '@/lib/supabase'
 import { publicGovernorates } from '@/lib/public-cache'
-import { fileImage } from '@/lib/file-image'
+import { OFFER_CARD_SIZES, fileImage } from '@/lib/file-image'
 import { pageSeo } from '@/lib/seo'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -92,7 +92,7 @@ export default async function OffersPage({ params }: { params: Promise<{ locale:
                 <li key={o.id} className="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface">
                   {o.photo_path ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img {...fileImage(`/api/files/offer/${o.id}?v=${encodeURIComponent(o.updated_at)}`, 'card')} alt={title} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                    <img {...fileImage(`/api/files/offer/${o.id}?v=${encodeURIComponent(o.updated_at)}`, 'card', OFFER_CARD_SIZES)} alt={title} loading="lazy" className="aspect-[4/3] w-full object-cover" />
                   ) : (
                     <div className="grid aspect-[4/3] w-full place-items-center bg-brand-soft" aria-hidden="true">
                       <span className="display text-3xl font-extrabold text-brand/30">{t.brand}</span>

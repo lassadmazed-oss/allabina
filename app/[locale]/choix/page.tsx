@@ -22,7 +22,7 @@ import { readCarried } from '@/lib/journey-carry'
 import { partnerSlug, refFromSlug } from '@/lib/partners'
 import { publicCatalogue, publicChoiceCategories, publicGovernorates, publicPartnerMeta } from '@/lib/public-cache'
 import { articleIn } from '@/lib/french-text'
-import { fileImage } from '@/lib/file-image'
+import { CATALOGUE_CARD_SIZES, fileImage } from '@/lib/file-image'
 import { pageSeo } from '@/lib/seo'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -156,7 +156,7 @@ export default async function ChoicesPage({
         <Link href={href} className="relative block aspect-[4/3] bg-surface-2">
           {a.cover && (
             // eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور
-            <img {...fileImage(`/api/files/partner/${a.cover}`, 'card')} alt={a.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+            <img {...fileImage(`/api/files/partner/${a.cover}`, 'card', CATALOGUE_CARD_SIZES)} alt={a.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
           )}
           {info?.verified && <span className="absolute start-2 top-2">{verifiedBadge}</span>}
         </Link>
