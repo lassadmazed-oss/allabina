@@ -123,7 +123,10 @@ describe('ثبّت التطبيق', () => {
   it('عامل الخدمة: التنقّل للأنترنت أوّلاً، وما يخبّي حتّى صفحة', () => {
     const sw = read('public/sw.js')
     expect(sw).toContain("if (request.mode !== 'navigate' || request.method !== 'GET') return")
-    expect(sw).toContain('event.respondWith(fetch(request).catch(() => caches.match(OFFLINE)))')
+    // السرعة 16: الطلب اللي بعثو المتصفّح وعامل الخدمة يفيق (navigation preload)، ولّا طلب جديد، والصفحة الصغيرة كي يطيح
+    expect(sw).toContain('return (await event.preloadResponse) || (await fetch(request))')
+    expect(sw).toContain('return (await caches.match(OFFLINE)) || Response.error()')
+    expect(sw).not.toMatch(/cache\.(put|addAll)\(/)
     expect(read('components/InstallApp.tsx')).toContain("navigator.serviceWorker.register('/sw.js')")
   })
 

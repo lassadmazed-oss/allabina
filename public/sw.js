@@ -5,6 +5,8 @@
  */
 // v2 (02/12/2026): صفحة «ما فمّاش أنترنت» بالشكل الجديد. الاسم الجديد يخلّي التليفونات اللي ثبّتت
 // التطبيق تاخذ الصفحة الجديدة، والذاكرة القديمة (v1) تتنحّى في «activate».
+// السرعة 16 (05/12/2026): «navigation preload». قبل، كلّ زيارة جديدة (ولّا فتحة التطبيق) تستنّى عامل الخدمة
+// يفيق باش يبعث طلب الصفحة؛ توّا المتصفّح يبعث الطلب وهو يفيق، وعامل الخدمة ياخذ الجواب اللي جا.
 const CACHE = 'labina-offline-v2'
 const OFFLINE = '/offline.html'
 
@@ -15,16 +17,25 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
-      .then(() => self.clients.claim()),
+    Promise.all([
+      self.registration.navigationPreload ? self.registration.navigationPreload.enable() : undefined,
+      caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))),
+    ]).then(() => self.clients.claim()),
   )
 })
 
 self.addEventListener('fetch', (event) => {
   const request = event.request
-  // التنقّل بين الصفحات (GET) برك: الأنترنت أوّلاً، والصفحة الصغيرة كي ما فمّاش
+  // التنقّل بين الصفحات (GET) برك: الأنترنت أوّلاً (الطلب اللي بعثو المتصفّح وعامل الخدمة يفيق، ولّا طلب جديد)،
+  // والصفحة الصغيرة كي ما فمّاش
   if (request.mode !== 'navigate' || request.method !== 'GET') return
-  event.respondWith(fetch(request).catch(() => caches.match(OFFLINE)))
+  event.respondWith(
+    (async () => {
+      try {
+        return (await event.preloadResponse) || (await fetch(request))
+      } catch {
+        return (await caches.match(OFFLINE)) || Response.error()
+      }
+    })(),
+  )
 })

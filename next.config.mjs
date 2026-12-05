@@ -36,6 +36,15 @@ const csp = [
   "frame-ancestors 'self'",
 ].join('; ')
 
+/**
+ * السرعة 16 (05/12/2026): الشعار وتصاور الرئيسية وأيقونات التطبيق (public/) كان Vercel يبعثهم «max-age=0»، فكلّ
+ * زيارة جديدة تسأل الخادم على كلّ وحدة قبل ما تبينها (رحلة كاملة على 4G). توّا المتصفّح يحفظهم نهار، ومن بعد
+ * يوريهم ويثبّت في الخلفية (أسبوع). تصويرة تتبدّل بنفس الاسم تبان للّي زار من قبل في أقصى الحالات بعد نهار.
+ * sw.js وoffline.html والـmanifest يقعدو كيما هوما (المتصفّح لازم يشوف عامل الخدمة الجديد).
+ */
+export const PUBLIC_ASSETS = ['/brand/:file*', '/accueil/:file*', '/icons/:file*']
+export const PUBLIC_ASSET_CACHE = 'public, max-age=86400, stale-while-revalidate=604800'
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
@@ -90,6 +99,7 @@ const nextConfig = {
         ],
       },
       { source: '/((?!api/).*)', headers: [{ key: 'Content-Security-Policy', value: csp }] },
+      ...PUBLIC_ASSETS.map((source) => ({ source, headers: [{ key: 'Cache-Control', value: PUBLIC_ASSET_CACHE }] })),
       // «زيد فيديو» لقصّة النجاح (24/11/2026): الصفحة هذي وحدها تنجم تطلب الكاميرا والميكرو (والمتصفّح يسأل صاحبو)
       {
         source: '/:locale/admin/chantiers/:id/histoire/video',
