@@ -41,6 +41,7 @@ const PAGES = [
   'app/[locale]/brique-par-brique/page.tsx',
   'components/LbinaProgram.tsx',
   'components/LbinaHouse.tsx',
+  'components/HomeLbina.tsx',
 ]
 
 describe('بلا حروف تجيب ملفّ خطّ زايد', () => {
