@@ -46,6 +46,8 @@ export const COMPANY = {
 /** الهاتف كما يُقرأ: «98 124 111»، ورابط الاتّصال به من الخارج */
 export const companyPhoneLabel = (): string => `${COMPANY.phone.slice(0, 2)} ${COMPANY.phone.slice(2, 5)} ${COMPANY.phone.slice(5)}`
 export const companyPhoneHref = (): string => `tel:+216${COMPANY.phone}`
+/** واتساب الشركة (نفس الرقم، «فيه واتساب» — صاحب المشروع، 05/12/2026)، برسالة جاهزة */
+export const companyWhatsappHref = (text = ''): string => `https://wa.me/216${COMPANY.phone}${text ? `?text=${encodeURIComponent(text)}` : ''}`
 
 /** رأس المال مكتوباً: «150 000 دينار» */
 export function capitalLabel(locale: Locale): string {

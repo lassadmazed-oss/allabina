@@ -8,6 +8,8 @@ export const PUBLIC_SECTIONS = [
   '',
   // «نزّل تطبيق اللَّبنة» (25/11/2026)
   'application',
+  // «دليل الشركات»، «مراحل البناء» و«مرصد الأسعار» (05/12/2026)
+  'annuaire',
   'architectes',
   'choix',
   'comment-ca-marche',
@@ -15,6 +17,7 @@ export const PUBLIC_SECTIONS = [
   'commencer',
   'confidentialite',
   'contact',
+  'etapes',
   'financement',
   'methodes',
   'modeles',
@@ -24,6 +27,7 @@ export const PUBLIC_SECTIONS = [
   'packs',
   'partenaires',
   'presentation',
+  'prix',
   'professionnels',
   'projet',
   'publicite',

@@ -1,6 +1,9 @@
 import Link from 'next/link'
 import { permanentRedirect } from 'next/navigation'
 import AmountWords from '@/components/AmountWords'
+import HasibaForm from '@/components/HasibaForm'
+import HasibaResultBlock from '@/components/HasibaResult'
+import { hasibaWaText } from '@/lib/hasiba-text'
 import Icon, { type IconName } from '@/components/Icon'
 import OtherTax from '@/components/OtherTax'
 import { otherTax } from '@/lib/other-tax'
@@ -19,12 +22,13 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { journeySteps } from '@/lib/journey'
 import { codeFlow, getSmsSettings } from '@/lib/phone-codes'
 import { AREA_MAX, AREA_MIN, FLOORS_MAX, HOUSING_TYPES, STAGE_PARTS, isStage, type HousingType } from '@/lib/simulator'
-import { choicesFrom, getSimulatorConfig, readyStages, runSimulation } from '@/lib/simulator-data'
+import { choicesFrom, getSimulatorConfig, readyStages, runQuery, runSimulation } from '@/lib/simulator-data'
 import { clientDoor } from '@/lib/sms'
 import { AMENAGEMENT_AREA, BUDGET_MAX, CLOTURE_LENGTH, SPACE_KINDS, clotureCost, isSpaceKind, isWorkKind, type WorkKind } from '@/lib/work-kinds'
 import { budgetVerdict, paymentPlan, type PayPart } from '@/lib/payment-plan'
-import { publicMethods, publicStageLots } from '@/lib/public-cache'
-import { pageSeo } from '@/lib/seo'
+import { publicGovernorates, publicHasiba, publicMethods, publicStageLots } from '@/lib/public-cache'
+import { choicesFromRecord } from '@/lib/hasiba'
+import { SITE_URL, pageSeo } from '@/lib/seo'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
@@ -117,12 +121,14 @@ export default async function SimulatorPage({
   const t = getDict(locale)
   const w = t.works
   const j = t.journey
-  const [session, config, methods, stageLots] = await Promise.all([getSession(), getSimulatorConfig(), publicMethods(), publicStageLots()])
+  const [session, config, methods, stageLots, hasiba, governorates] = await Promise.all([getSession(), getSimulatorConfig(), publicMethods(), publicStageLots(), publicHasiba(), publicGovernorates()])
 
   // من يدير الإعدادات يعاين قبل النشر؛ غيره لا يرى رقماً قبله
   const preview = !config.settings.published && session?.kind === 'staff' && (session.permissions.has('rates.simulator') || session.permissions.has('rates.publish'))
   const open = config.settings.published || preview
-  const stages = readyStages(config, open)
+  // «الحاسبة الذكية» (05/12/2026): مفتوحة من الإدارة ← شاشة ملفّ صاحب المشروع، والثلاث ركائز
+  const smart = hasiba.enabled
+  const stages = readyStages(config, open, hasiba)
   const options = config.options.filter((o) => o.is_active && o.amount > 0)
   const path = `/${locale}/simulateur`
   const citizen = !!session?.citizenId
@@ -159,7 +165,7 @@ export default async function SimulatorPage({
     query.set('floors', String(run.input.floors))
     query.set('stage', run.stage)
     if (run.method) query.set('method', run.method.code)
-    for (const [code, value] of Object.entries(run.input.choices)) query.set(`opt_${code}`, String(value))
+    for (const [key, value] of runQuery(run)) query.set(key, value)
   }
   const back = `${path}?${query.toString()}`
   const floorLabel = (n: number) => (n === 1 ? t.sim.floorGround : `${t.sim.floorPlus} ${n - 1}`)
@@ -199,7 +205,8 @@ export default async function SimulatorPage({
   const [smsSettings, flow] = await Promise.all([getSmsSettings(), codeFlow()])
   const resultHref = `${path}?${kindQuery}#sim-steps`
   // نفس الباب على «كيفاش نخلّص؟»: فيها أرقام التقدير
-  const gated = (view === 'result' || view === 'pay') && smsSettings.gate_estimate && !session && (kind === 'construction' || (kind === 'cloture' && clotureTotal !== null))
+  // الحاسبة الذكية: «المبلغ يبان بالكل، الكود بركة كي يبعث المطلب» (05/12/2026) — لا باب قبل التقدير متاع الدار
+  const gated = (view === 'result' || view === 'pay') && smsSettings.gate_estimate && !session && ((kind === 'construction' && !smart) || (kind === 'cloture' && clotureTotal !== null))
 
   // «30% تسبقة، والباقي حسب كلّ مرحلة تكمل» (24/11/2026): الجدول من التقدير نفسو (lib/payment-plan.ts)
   const plan = run?.ok ? paymentPlan({ gros_oeuvre: run.result.gros_oeuvre, second_oeuvre: run.result.second_oeuvre, finitions: run.result.finitions, extras: run.result.extras }, config.settings.advance_percent) : null
@@ -265,17 +272,33 @@ export default async function SimulatorPage({
     return `${path}?${q.toString()}#sim-form`
   }
   // «كيف يتوزّع التقدير» والتفصيل: أقسام المرحلة المختارة، والخيارات التكميلية إن اختير منها شيء
+  // الحاسبة الذكية: أسامي ركائزها (الهيكل، التجهيز والشبكات، التشطيب والنجارة)
+  const snap = run?.ok ? (run.result.hasiba ?? null) : null
+  const partNames = snap ? [t.hasiba.pillars.p1.title, t.hasiba.pillars.p2.title, t.hasiba.pillars.p3.title] : [t.sim.grosOeuvre, t.sim.secondOeuvre, t.sim.finitions]
   const splitParts = run?.ok
     ? (
         [
-          ['gros_oeuvre', t.sim.grosOeuvre, run.result.gros_oeuvre],
-          ['second_oeuvre', t.sim.secondOeuvre, run.result.second_oeuvre],
-          ['finitions', t.sim.finitions, run.result.finitions],
+          ['gros_oeuvre', partNames[0], run.result.gros_oeuvre],
+          ['second_oeuvre', partNames[1], run.result.second_oeuvre],
+          ['finitions', partNames[2], run.result.finitions],
           ['extras', t.sim.extras, run.result.extras],
         ] as const
       ).filter(([part, , amount]) => (part === 'extras' ? amount > 0 : (STAGE_PARTS[run.stage] as readonly string[]).includes(part)))
     : []
   const splitShare = (amount: number): number => (run?.ok && run.result.total > 0 ? (amount / run.result.total) * 100 : 0)
+  // «ملخّص التقدير» للطباعة، وواتساب الشركة بملخّص جاهز (نصّ عادي: بلا علامات العزل)
+  const printHref = `${path}/imprimer?${query.toString()}`
+  const wilayaName = snap?.wilaya ? (governorates.find((g) => g.code === snap.wilaya) ?? null) : null
+  const waText =
+    run?.ok && snap
+      ? hasibaWaText(t, locale, {
+          project: `${t.requests.types[run.type]} · ${formatQuantity(run.input.area)} ${t.projects.squareMeters} · ${floorLabel(run.input.floors)} · ${wilayaName ? `${nameOf(locale, wilayaName)} · ` : ''}${locale === 'fr' ? snap.region.label_fr : snap.region.label_ar}`,
+          stage: `${t.sim.stages[run.stage].name} · ${t.hasiba.standingOpts[snap.choices.standing].name}`,
+          total: run.result.total,
+          tax: config.settings.tax_mode,
+          url: `${SITE_URL}${back}`,
+        })
+      : ''
   // الدار في الحاسوب: النموذج وملخّصه جنب بعضهم، والتقدير وبقيّة الشاشة جنب بعضهم
   const wide = kind === 'construction' && stages.length > 0 && (view === 'form' || (view === 'result' && !gated && !!run?.ok))
 
@@ -326,6 +349,45 @@ export default async function SimulatorPage({
                     </Link>
                   </div>
                 </Card>
+              ) : smart ? (
+                <HasibaForm
+                  locale={locale}
+                  action={`${path}#sim-steps`}
+                  params={hasiba.params}
+                  vatRate={config.settings.vat_rate}
+                  taxMode={config.settings.tax_mode}
+                  initial={{
+                    ...choicesFromRecord(sp as Record<string, unknown>, hasiba.params),
+                    type: type as HousingType,
+                    area: Number(area) || 120,
+                    floors: Number(floors) || 1,
+                    method,
+                    stage,
+                  }}
+                  governorates={governorates.map((g) => ({ code: g.code, name: nameOf(locale, g) }))}
+                  methods={methods.map((x) => ({
+                    code: x.code,
+                    name: nameOf(locale, x),
+                    summary: (locale === 'fr' ? x.summary_fr : x.summary_ar) ?? '',
+                    badge: x.discount_rate > 0 ? null : isSameCost(x) ? (isFaster(x) ? 'same_faster' : 'same') : null,
+                    cheaper: x.discount_rate > 0 ? `${t.build.cheaper} ${formatPercent(x.discount_rate)}` : null,
+                  }))}
+                  stages={stages}
+                  text={{
+                    h: t.hasiba,
+                    types: t.requests.types,
+                    stages: t.sim.stages,
+                    squareMeters: t.projects.squareMeters,
+                    floorGround: t.sim.floorGround,
+                    floorPlus: t.sim.floorPlus,
+                    taxHt: t.sim.taxHt,
+                    taxTtc: t.sim.taxTtc,
+                    vatRate: t.sim.vatRate,
+                    methodTitle: t.build.label,
+                    sameCost: t.build.sameCost,
+                    faster: t.build.faster,
+                  }}
+                />
               ) : (
                 <form method="get" action={`${path}#sim-steps`} id="sim-form-el" className="grid gap-4 lg:grid-cols-12 lg:items-start lg:gap-6">
                   <input type="hidden" name="kind" value="construction" />
@@ -696,6 +758,18 @@ export default async function SimulatorPage({
                 </div>
 
                 <div className="grid gap-4 lg:col-span-7">
+                  {snap && hasiba && (
+                    <HasibaResultBlock
+                      locale={locale}
+                      t={t}
+                      snapshot={snap}
+                      params={hasiba.params}
+                      stage={run.stage}
+                      wilayaName={wilayaName ? nameOf(locale, wilayaName) : null}
+                      printHref={printHref}
+                      waText={waText}
+                    />
+                  )}
     {/*
                       «كيفاش نخلّص؟» (24/11/2026) — «نزيد نظهروها خير» (25/11/2026): الجدول الكلّ يبان هنا مباشرة، بلا
                       ضغطة: شريط يورّي كيفاش يتقسم المبلغ (التسبقة بالذهبي، والمراحل بالأزرق بترتيب الإنجاز)، وتحته كلّ

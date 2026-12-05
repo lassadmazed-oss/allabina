@@ -74,6 +74,8 @@ export async function adminNavItems(session: Session, t: Dict, base: string): Pr
   }
   if (has('projects.read')) items.push({ href: `${base}/lots`, label: t.nav.lots, icon: 'box', group: g.study })
   if (has('rates.simulator') || has('rates.publish')) items.push({ href: `${base}/simulateur`, label: t.nav.simulatorAdmin, icon: 'calc', group: g.study })
+  // «الحاسبة الذكية» (05/12/2026): أرقام الحاسبة العمومية، الجهات، المدّة والمراحل
+  if (has('rates.simulator') || has('rates.publish')) items.push({ href: `${base}/hasiba`, label: t.hasibaAdmin.nav, icon: 'calc', group: g.study })
 
   // ── الإنجاز ──
   if (has('sites.work')) items.push({ href: `${base}/chantiers`, label: t.nav.sites, badge: reports || undefined, icon: 'helmet', group: fieldOnly ? undefined : g.works })
@@ -112,6 +114,8 @@ export async function adminNavItems(session: Session, t: Dict, base: string): Pr
     items.push({ href: `${base}/unites`, label: t.nav.units, icon: 'tag', group: g.catalog })
   }
   if (has('prices.read')) items.push({ href: `${base}/prix`, label: t.nav.prices, badge: pricesPending || undefined, icon: 'coins', group: g.catalog })
+  // «مرصد الأسوام» (05/12/2026): الجدول العمومي /prix والمرجع
+  if (has('prices.manage')) items.push({ href: `${base}/prix-marche`, label: t.priceWatch.nav, icon: 'tag', group: g.catalog })
 
   // ── الإعدادات ──
   const settings = fieldOnly || session.mustChangePassword ? undefined : g.settings

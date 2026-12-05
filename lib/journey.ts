@@ -12,7 +12,7 @@
  */
 
 import { isHousingType } from '@/lib/citizens'
-import { AREA_MAX, AREA_MIN, FLOORS_MAX, PUBLIC_STAGES } from '@/lib/simulator'
+import { AREA_MAX, AREA_MIN, FLOORS_MAX, STAGES } from '@/lib/simulator'
 import { isPlanWorkKind, isSpaceKind } from '@/lib/work-kinds'
 
 export const JOURNEY_STEPS = ['project', 'data', 'estimate', 'recap', 'choices', 'send'] as const
@@ -41,8 +41,11 @@ export type CarriedProject = {
   stage: string
 }
 
-/** مرحلة معروضة في المحاكي، وإلّا فارغ: «تشطيب كامل» وما لا يُعرف لا يُحمل */
-export const publicStage = (v: unknown): string => (typeof v === 'string' && (PUBLIC_STAGES as readonly string[]).includes(v) ? v : '')
+/**
+ * مرحلة معروفة، وإلّا فارغ. «مع التشطيب» (fini) تتحمل زادة من «الحاسبة الذكية» (05/12/2026، «تشطيب حسب المستوى، خذوا
+ * كيف ما عنده»)؛ والمحاكي القديم، كي يرجع، يحسبها بأتمّ مرحلة معروضة عندو (runSimulation) — ما يعرضهاش.
+ */
+export const publicStage = (v: unknown): string => (typeof v === 'string' && (STAGES as readonly string[]).includes(v) ? v : '')
 
 const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '')
 

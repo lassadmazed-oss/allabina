@@ -5,11 +5,16 @@ import { getConstructionMethods } from '@/lib/construction-queries'
 import { DEVIS_VAT_RATE, baremePrice } from '@/lib/bordereau'
 import { convertTax } from '@/lib/calc'
 import { getLots } from '@/lib/estimates'
+import { choicesFromRecord, choicesToQuery, computeHasiba, snapshotOf, type HasibaChoices, type HasibaParams, type HasibaResult } from '@/lib/hasiba'
+import type { HasibaConfig } from '@/lib/hasiba-data'
+import { publicHasiba } from '@/lib/public-cache'
 import { getBordereauLibrary } from '@/lib/metre-queries'
 import {
   HOUSING_TYPES,
   PARTS,
   PUBLIC_STAGES,
+  STAGES,
+  STAGE_PARTS,
   canSimulate,
   cleanInput,
   isStage,
@@ -126,8 +131,9 @@ export const getSimulatorConfig = cache(async (): Promise<SimulatorConfig> => {
  * المراحل المعروضة التي لها أسعار، بترتيبها. `open`: منشور، أو معاينة لمن يدير الإعدادات.
  * «تشطيب كامل» ليس منها: ثمن التشطيبات من اختيارات صاحب الدار (PUBLIC_STAGES).
  */
-export const readyStages = (config: SimulatorConfig, open: boolean): Stage[] =>
-  canSimulate(open, config.rates) ? PUBLIC_STAGES.filter((stage) => stageReady(stage, config.rates)) : []
+export const readyStages = (config: SimulatorConfig, open: boolean, hasiba?: Pick<HasibaConfig, 'enabled'> | null): Stage[] =>
+  // «الحاسبة الذكية» مفتوحة: الثلاث ركائز كيما ملفّ صاحب المشروع («تشطيب حسب المستوى، خذوا كيف ما عنده»)
+  hasiba?.enabled ? [...STAGES] : canSimulate(open, config.rates) ? PUBLIC_STAGES.filter((stage) => stageReady(stage, config.rates)) : []
 
 export type SimulationRun =
   | {
@@ -141,6 +147,8 @@ export type SimulationRun =
       method: ConstructionMethod | null
       /** ما تنقصه هذه الطريقة عن التقليدي، للمرحلة المختارة — صفر للتقليدي */
       saving: number
+      /** «الحاسبة الذكية» هي اللي حسبت: اختياراتها (والخانات `h_…` اللي تمشي معها في كلّ رابط) */
+      hasiba: { choices: HasibaChoices & { wilaya: string }; query: [string, string][]; result: HasibaResult; params: HasibaParams } | null
     }
   | { ok: false; reason: 'unpublished' | 'invalid' }
 
@@ -153,11 +161,12 @@ export async function runSimulation(
   /** معاينة قبل النشر: لمن يدير الإعدادات وحده — الصفحة هي التي تقرّر */
   preview = false
 ): Promise<SimulationRun> {
-  const [config, methods] = await Promise.all([getSimulatorConfig(), getConstructionMethods()])
+  const [config, methods, hasiba] = await Promise.all([getSimulatorConfig(), getConstructionMethods(), publicHasiba()])
   const type = String(raw.type ?? '')
   if (!(HOUSING_TYPES as readonly string[]).includes(type)) return { ok: false, reason: 'invalid' }
   // طريقة غير معروفة في العنوان ← التقليدي: النتيجة لا تُحسب أبداً بنسبة من خارج القاعدة
   const method = pickMethod(methods, raw.method)
+  if (hasiba.enabled) return hasibaRun(raw, type as HousingType, method, config, hasiba)
 
   const ready = readyStages(config, config.settings.published || preview)
   if (ready.length === 0) return { ok: false, reason: 'unpublished' }
@@ -183,7 +192,65 @@ export async function runSimulation(
   const result = simulate(input, params)
   // «قدّاش نربح بالبلوك»: نفس المشروع بالتقليدي، ناقص هذا
   const saving = (params.methodDiscountRate ?? 0) > 0 ? Math.round((simulate(input, { ...params, methodDiscountRate: 0 }).total - result.total) * 1000) / 1000 : 0
-  return { ok: true, type: type as HousingType, stage, input, result, options, method, saving }
+  return { ok: true, type: type as HousingType, stage, input, result, options, method, saving, hasiba: null }
+}
+
+/**
+ * «الحاسبة الذكية» (05/12/2026): نفس الحساب متاع ملفّ صاحب المشروع (lib/hasiba.ts)، بأرقام الإدارة (hasiba_settings)،
+ * في نفس شكل النتيجة (SimResult) — باش المطلب، «كيفاش نخلّص؟»، الإدارة والدوسي يقراوها كيف قبل:
+ *   الهيكل ← الأشغال الكبرى · التجهيز والشبكات ← الأشغال الثانوية · التشطيب حسب المستوى ← التشطيبات.
+ * المراحل تتراكم (الهيكل، + التجهيز، + التشطيب)، والمدى ناقص/زايد نسبة الإدارة. الأرقام بأساس المحاكي (بالأداء ولّا
+ * بلاش) والآخر يبان تحتها. خيارات المحاكي القديم ونسبة الطريقة ما يدخلوش: الرقم هو رقم ملفّو.
+ */
+function hasibaRun(
+  raw: { stage: unknown; area: unknown; floors: unknown; choices: Record<string, unknown> },
+  type: HousingType,
+  method: ConstructionMethod | null,
+  config: SimulatorConfig,
+  hasiba: HasibaConfig
+): SimulationRun {
+  const asked = String(raw.stage ?? '')
+  const stage: Stage | null = asked === '' ? 'fini' : isStage(asked) ? asked : null
+  if (!stage) return { ok: false, reason: 'invalid' }
+  const cleaned = cleanInput({ area: raw.area, floors: raw.floors, choices: {} }, [])
+  if (!cleaned) return { ok: false, reason: 'invalid' }
+  const input: SimInput = { ...cleaned, floors: type === 'duplex' ? Math.max(2, cleaned.floors) : cleaned.floors, stage }
+
+  const { params } = hasiba
+  const choices = choicesFromRecord(raw.choices, params)
+  const hInput = { ...choices, area: input.area, floors: input.floors }
+  const computed = computeHasiba(hInput, params, config.settings.vat_rate)
+  const amounts = config.settings.tax_mode === 'ttc' ? computed.ttc : computed.ht
+  const mil = (n: number): number => Math.round(n * 1000)
+  const parts: Record<'gros_oeuvre' | 'second_oeuvre' | 'finitions', number> = { gros_oeuvre: mil(amounts.p1), second_oeuvre: mil(amounts.p2), finitions: mil(amounts.p3) }
+  const areaC = Math.round(input.area * 100)
+  const range = (x: Stage) => {
+    const total = STAGE_PARTS[x].reduce((sum, part) => sum + parts[part], 0)
+    const margin = Math.round((total * Math.round(params.rangePercent * 100)) / 10000)
+    return { stage: x, total: total / 1000, low: (total - margin) / 1000, high: (total + margin) / 1000, perM2: areaC > 0 ? Math.round((total * 100) / areaC) / 1000 : 0 }
+  }
+  const own = range(stage)
+  const included = (part: 'gros_oeuvre' | 'second_oeuvre' | 'finitions') => ((STAGE_PARTS[stage] as readonly string[]).includes(part) ? parts[part] / 1000 : 0)
+  const result: SimResult = {
+    stage,
+    gros_oeuvre: included('gros_oeuvre'),
+    second_oeuvre: included('second_oeuvre'),
+    finitions: included('finitions'),
+    extras: 0,
+    total: own.total,
+    low: own.low,
+    high: own.high,
+    perM2: own.perM2,
+    stages: STAGES.map(range),
+    optionLines: [],
+    hasiba: snapshotOf(hInput, computed, params),
+  }
+  return { ok: true, type, stage, input, result, options: [], method, saving: 0, hasiba: { choices, query: choicesToQuery(choices), result: computed, params } }
+}
+
+/** الخانات اللي تمشي مع المحاكاة في كلّ رابط ونموذج: `opt_<رمز>` للخيارات، و`h_…` للحاسبة الذكية */
+export function runQuery(run: Extract<SimulationRun, { ok: true }>): [string, string][] {
+  return [...Object.entries(run.input.choices).map(([code, value]): [string, string] => [`opt_${code}`, String(value)]), ...(run.hasiba?.query ?? [])]
 }
 
 /**
@@ -200,7 +267,8 @@ export async function storeSimulation(citizenId: string, run: Extract<Simulation
       floors: run.input.floors,
       completion_stage: run.stage,
       construction_method: run.method?.code ?? 'traditionnel',
-      options: run.input.choices,
+      // الحاسبة الذكية: اختياراتها (`h_…`) مع الخيارات، باش «عدّل» يرجّعها كيما كانت
+      options: { ...run.input.choices, ...Object.fromEntries(run.hasiba?.query ?? []) },
       result: run.result,
       total: run.result.total,
     })
@@ -209,12 +277,13 @@ export async function storeSimulation(citizenId: string, run: Extract<Simulation
   return error || !data ? null : (data.id as string)
 }
 
-/** مدخلات المحاكي من عنوان الصفحة: `opt_<رمز>` لكلّ خيار */
+/** مدخلات المحاكي من عنوان الصفحة: `opt_<رمز>` لكلّ خيار، و`h_…` للحاسبة الذكية (تقعد بإسمها) */
 export function choicesFrom(source: Record<string, string | string[] | undefined> | FormData): Record<string, unknown> {
   const out: Record<string, unknown> = {}
   const entries = source instanceof FormData ? [...source.entries()] : Object.entries(source)
   for (const [key, value] of entries) {
     if (key.startsWith('opt_') && typeof value === 'string') out[key.slice(4)] = value
+    else if (key.startsWith('h_') && typeof value === 'string') out[key] = value
   }
   return out
 }

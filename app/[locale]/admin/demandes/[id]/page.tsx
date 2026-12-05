@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import ClientOffersList from '@/components/ClientOffersList'
 import PaymentPlanTable from '@/components/PaymentPlanTable'
+import HasibaRequestBlock from '@/components/HasibaRequestBlock'
 import RequestPathCard from '@/components/RequestPathCard'
 import { HousingStatusPill } from '@/components/status'
 import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary } from '@/components/ui'
@@ -30,6 +31,8 @@ import { getOffersByRequest } from '@/lib/client-offer-queries'
 import { getActiveStaff, getFinishingLevels } from '@/lib/project-queries'
 import { getSimulatorConfig } from '@/lib/simulator-data'
 import { sb } from '@/lib/supabase'
+import type { HasibaSnapshot } from '@/lib/hasiba'
+import { getGovernorates } from '@/lib/queries'
 import { workLabel } from '@/lib/work-kinds'
 import type { RequestPath } from '@/lib/request-project'
 
@@ -110,12 +113,15 @@ export default async function HousingRequestPage({
   const citizen = request.citizens as unknown as { id: string; ref: string; full_name: string; phone: string; user_id: string | null }
   const project = request.projects as unknown as { id: string; ref: string; name: string } | null
   // محاكاة أرفقها المواطن بمطلبه (§6.3): ما حسبه هو — تقدير، لا ديفي
-  const simulation = request.housing_simulations as unknown as { area_m2: number; floors: number; result: { low?: number; high?: number }; completion_stage: string | null; construction_method: string | null } | null
+  const simulation = request.housing_simulations as unknown as { area_m2: number; floors: number; result: { low?: number; high?: number; hasiba?: HasibaSnapshot }; completion_stage: string | null; construction_method: string | null } | null
   // ما طلبه في التقدير (23/11/2026: «يوصللنا، نلقى أنا عامل رسمك وكذا»): المرحلة والطريقة — محاكاة قديمة بلا مرحلة لا تعرضهما
   const stageName = simulation?.completion_stage ? ((t.sim.stages as Record<string, { name: string }>)[simulation.completion_stage]?.name ?? '') : ''
   const simulationMethod = simulation?.completion_stage ? (methods.find((m) => m.code === simulation.construction_method) ?? null) : null
   // «كيفاش نخلّص؟» عند الفريق (24/11/2026): نسبة التسبقة متاع اليوم
   const advancePercent = simulation ? simulatorConfig.settings.advance_percent : 0
+  // «الحاسبة الذكية» (05/12/2026): الولاية اللي اختارها فيها (موش ولاية المطلب)
+  const hasibaSnap = simulation?.result?.hasiba ?? null
+  const hasibaWilaya = hasibaSnap?.wilaya ? ((await getGovernorates()).find((g) => g.code === hasibaSnap.wilaya) ?? null) : null
   const offer = request.housing_offers as unknown as { id: string; ref: string; title_ar: string; title_fr: string } | null
   const model = request.house_models as unknown as { id: string; ref: string; title_ar: string; title_fr: string } | null
   const history = (historyData ?? []) as unknown as History[]
@@ -302,6 +308,16 @@ export default async function HousingRequestPage({
                       locale={locale}
                       t={t}
                     />
+                    {hasibaSnap && (
+                      <HasibaRequestBlock
+                        locale={locale}
+                        t={t}
+                        snapshot={hasibaSnap}
+                        stage={simulation.completion_stage}
+                        wilayaName={hasibaWilaya ? nameOf(locale, hasibaWilaya) : null}
+                        choices={board ? { total: board.totals.choices, tax: board.tax_mode } : null}
+                      />
+                    )}
                   </dd>
                 </div>
               )}

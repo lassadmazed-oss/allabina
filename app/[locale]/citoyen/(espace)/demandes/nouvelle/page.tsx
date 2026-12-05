@@ -19,7 +19,7 @@ import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { journeySteps, publicStage, simulatorQuery } from '@/lib/journey'
 import { getGovernorates } from '@/lib/queries'
-import { choicesFrom, runSimulation } from '@/lib/simulator-data'
+import { choicesFrom, runQuery, runSimulation } from '@/lib/simulator-data'
 import { sb } from '@/lib/supabase'
 import {
   AMENAGEMENT_AREA,
@@ -135,7 +135,8 @@ export default async function NewRequestPage({
           ['floors', String(estimate.input.floors)],
           ['stage', estimate.stage],
           ...(estimate.method ? ([['method', estimate.method.code]] as [string, string][]) : []),
-          ...Object.entries(estimate.input.choices).map(([code, value]): [string, string] => [`opt_${code}`, String(value)]),
+          // الخيارات (`opt_…`) واختيارات الحاسبة الذكية (`h_…`)
+          ...runQuery(estimate),
         ]
       : []
   const simulator = draft

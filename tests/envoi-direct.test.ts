@@ -110,11 +110,14 @@ describe('المرحلة اللي اختارها تمشي معاه حتّى «ا
   it('الكعكة واللوحة يحملانها — وما لا يُعرض في المحاكي لا يُحمل', () => {
     expect(publicStage('gros_oeuvre')).toBe('gros_oeuvre')
     expect(publicStage('semi_fini')).toBe('semi_fini')
-    for (const junk of ['fini', '', 'x', null, undefined, 3]) expect(publicStage(junk), String(junk)).toBe('')
+    // «مع التشطيب» (05/12/2026): الحاسبة الذكية تحسب التشطيب بالمستوى، فالمرحلة تمشي معاه هي زادة (الأشطر الثلاثة)
+    expect(publicStage('fini')).toBe('fini')
+    for (const junk of ['', 'x', null, undefined, 3]) expect(publicStage(junk), String(junk)).toBe('')
     const carried = cleanCarried({ housing_type: 'maison', area_m2: '120', floors: '1', construction_method: 'bloc', stage: 'gros_oeuvre' })
     expect(carried?.stage).toBe('gros_oeuvre')
     expect(decodeCarried(encodeCarried(carried!))).toEqual(carried)
-    expect(cleanCarried({ housing_type: 'maison', area_m2: '120', floors: '1', stage: 'fini' })?.stage).toBe('')
+    expect(cleanCarried({ housing_type: 'maison', area_m2: '120', floors: '1', stage: 'fini' })?.stage).toBe('fini')
+    expect(cleanCarried({ housing_type: 'maison', area_m2: '120', floors: '1', stage: 'tout' })?.stage).toBe('')
     // المحلّ بلا أشغال كبرى: لا مرحلة
     expect(cleanCarried({ work_kind: 'amenagement', space_kind: 'cafe', area_m2: '90', stage: 'gros_oeuvre' })?.stage).toBe('')
     // كعكة قديمة بلا مرحلة تبقى صالحة

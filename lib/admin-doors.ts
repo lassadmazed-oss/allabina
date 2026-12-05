@@ -59,7 +59,7 @@ const SEGMENT_DOOR: Record<string, Door> = {
 /** الأدوات: أربع مجموعات كيما النموذج */
 export const TOOL_GROUPS = [
   { key: 'partners', icon: 'users', segments: ['fournisseurs', 'prospection', 'abonnements', 'packs', 'candidatures'] },
-  { key: 'catalog', icon: 'grid', segments: ['materiaux', 'categories', 'unites', 'prix', 'choix', 'postes', 'tarifs', 'lots', 'simulateur'] },
+  { key: 'catalog', icon: 'grid', segments: ['materiaux', 'categories', 'unites', 'prix', 'choix', 'postes', 'tarifs', 'lots', 'simulateur', 'hasiba', 'prix-marche'] },
   { key: 'site', icon: 'megaphone', segments: ['publications', 'modeles', 'montage', 'publicite'] },
   { key: 'settings', icon: 'settings', segments: ['utilisateurs', 'emails', 'sms', 'journal', 'corbeille', 'compte'] },
 ] as const satisfies readonly { key: string; icon: IconName; segments: readonly string[] }[]

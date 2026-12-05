@@ -492,6 +492,13 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       reopenSocialAction: "requireStaff(locale, 'media.publish')",
       retrySocialAction: "requireStaff(locale, 'media.publish')",
       markSocialDoneAction: "requireStaff(locale, 'media.publish')",
+      // «الحاسبة الذكية»، مرصد الأسوام ودليل الشركات (05/12/2026): نفس أبواب المحاكي، الأسوام ومتابعة الشركاء
+      saveHasibaAction: "requireStaff(locale, 'rates.simulator')",
+      toggleHasibaAction: "requireStaff(locale, 'rates.publish')",
+      resetHasibaAction: "requireStaff(locale, 'rates.simulator')",
+      savePriceWatchAction: "requireStaff(locale, 'prices.manage')",
+      togglePriceWatchAction: "requireStaff(locale, 'prices.manage')",
+      saveDirectoryAction: "requireStaff(locale, 'suppliers.followup')",
     }
     const seen: string[] = []
     for (const f of files.filter((p) => p.replace(/\\/g, '/').startsWith('lib/actions/'))) {

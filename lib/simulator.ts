@@ -14,7 +14,9 @@
  * وكلّ رقم فيها من إعدادات المحاكي — لا معامل مخفيّ. والحساب بالملّيم.
  */
 
-export const HOUSING_TYPES = ['maison', 'villa', 'duplex', 'appartement', 'autre'] as const
+import type { HasibaSnapshot } from '@/lib/hasiba'
+
+export const HOUSING_TYPES =['maison', 'villa', 'duplex', 'appartement', 'autre'] as const
 export type HousingType = (typeof HOUSING_TYPES)[number]
 
 export const AREA_MIN = 20
@@ -110,6 +112,8 @@ export type SimResult = {
   /** المراحل الثلاث لنفس المشروع، بنفس الخيارات */
   stages: SimStageTotal[]
   optionLines: SimOptionLine[]
+  /** «الحاسبة الذكية» (05/12/2026): كي تكون هي اللي حسبت — اختياراتها، جهتها، مدّتها وكمّياتها (lib/hasiba.ts) */
+  hasiba?: HasibaSnapshot
 }
 
 const m = (n: number): number => Math.round((Number.isFinite(n) ? n : 0) * 1000)

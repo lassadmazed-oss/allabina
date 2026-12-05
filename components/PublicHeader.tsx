@@ -75,6 +75,10 @@ export default async function PublicHeader({
         { href: to('/architectes'), label: t.nav.architects, icon: 'architect' },
         { href: to('/methodes'), label: a.methods, icon: 'bricks' },
         { href: to('/financement'), label: t.nav.financing, icon: 'bank' },
+        // الحاسبة الذكية (05/12/2026): المراحل، مرصد الأسعار ودليل الشركات
+        { href: to('/etapes'), label: t.etapes.nav, icon: 'route' },
+        { href: to('/prix'), label: t.prix.nav, icon: 'tag' },
+        { href: to('/annuaire'), label: t.annuaire.nav, icon: 'building' },
         { href: to('/contact'), label: t.legal.contactTitle, icon: 'mail' },
         { href: to('/confidentialite'), label: t.legal.privacyTitle, icon: 'shield' },
         // «ثبّت التطبيق» (25/11/2026): أندرويد وآيفون
@@ -182,6 +186,21 @@ export default async function PublicHeader({
                 <li>
                   <Link href={to('/financement')} className="block rounded-xl px-3 py-2 text-sm font-semibold text-ink hover:bg-surface-2">
                     {t.nav.financing}
+                  </Link>
+                </li>
+                <li>
+                  <Link href={to('/etapes')} className="block rounded-xl px-3 py-2 text-sm font-semibold text-ink hover:bg-surface-2">
+                    {t.etapes.nav}
+                  </Link>
+                </li>
+                <li>
+                  <Link href={to('/prix')} className="block rounded-xl px-3 py-2 text-sm font-semibold text-ink hover:bg-surface-2">
+                    {t.prix.nav}
+                  </Link>
+                </li>
+                <li>
+                  <Link href={to('/annuaire')} className="block rounded-xl px-3 py-2 text-sm font-semibold text-ink hover:bg-surface-2">
+                    {t.annuaire.nav}
                   </Link>
                 </li>
               </ul>

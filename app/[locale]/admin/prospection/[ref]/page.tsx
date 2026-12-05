@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import CopyText from '@/components/CopyText'
+import ProspectDirectoryCard from '@/components/ProspectDirectoryCard'
 import { Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { addProspectBranchAction, addProspectContactAction, inviteProspectAction, linkProspectPartnerAction, removeProspectBranchAction, saveProspectCardAction, setProspectStageAction } from '@/lib/actions/prospects'
 import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX } from '@/lib/partner-profile'
@@ -37,6 +38,7 @@ import { partnerSpaceOf } from '@/lib/partners'
 import { getReferrer } from '@/lib/opening-queries'
 import { activeReason } from '@/lib/missions'
 import { getGovernorates } from '@/lib/queries'
+import { getProspectDirectory } from '@/lib/hasiba-data'
 import { tunisToday } from '@/lib/sites'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; ref: string }> }) {
@@ -69,7 +71,7 @@ export default async function ProspectCardPage({
   // طلبات الأسعار (الدفعة السادسة): لمن يشوف الشراءات، ومشاريع «اطلب منو سعر» لمن يحلّ مطلب شراء
   const canSeeQuotes = session.permissions.has('purchases.read')
   const canAskQuote = session.permissions.has('purchases.request')
-  const [prospect, owners, governorates, candidates, contacts, partner, activity, referrer, quoteRequests, quoteProjects, branches] = await Promise.all([
+  const [prospect, owners, governorates, candidates, contacts, partner, activity, referrer, quoteRequests, quoteProjects, branches, directory] = await Promise.all([
     prospectRead,
     getProspectOwners(),
     getGovernorates(),
@@ -84,6 +86,8 @@ export default async function ProspectCardPage({
     canAskQuote ? getProjectsForMissions() : Promise.resolve([]),
     // «عندك شي مقرّ آخر؟» (04/12/2026)
     prospectRead.then((p) => (p ? getProspectBranches(p.id) : [])),
+    // «دليل الشركات» (05/12/2026)
+    prospectRead.then((p) => (p ? getProspectDirectory(p.id) : null)),
   ])
   if (!prospect) notFound()
   const today = tunisToday()
@@ -677,6 +681,9 @@ export default async function ProspectCardPage({
               )}
             </Card>
           </section>
+
+          {/* ── «دليل الشركات» (05/12/2026): يبان في /annuaire ولّا لا، بلا تليفون ولا سوم ── */}
+          {directory && <ProspectDirectoryCard locale={locale} t={t} prospectRef={prospect.ref} data={directory} canManage={canManage} />}
 
           {/* ── «عندك شي مقرّ آخر؟» (04/12/2026): الشركات والبنوك برك ── */}
           {prospectHasBranches(prospect.trade) && (

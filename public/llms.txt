@@ -7,7 +7,7 @@ Languages: Arabic (default, `/ar`) and French (`/fr`). Country: Tunisia. Head of
 ## What AL LABINA does
 
 - Builds houses, villas and small buildings (gros œuvre and second œuvre), fences (priced per linear metre) and shop fit-outs, everywhere in Tunisia, starting from Sfax.
-- Gives a free construction cost estimate per m² for two stages: structural work only ("الأشغال الكبرى" / gros œuvre) or semi-finished ("نصف جاهز"). Finishes are priced from the materials the client actually chooses in the catalogue.
+- Gives a free construction cost estimate (the "smart calculator") by region of Tunisia, area, floors and choices: structure ("الأشغال الكبرى" / gros œuvre), networks and equipment, and finishes by level (economic, medium, high-end), with an approximate duration in months and approximate quantities of materials. When the client then picks real finishes in the catalogue, those replace the level estimate in the quote.
 - Payment plan: an advance of 30% at contract signature, then the rest according to the progress of the works ("le reste suivant l'avancement").
 - Two construction methods: traditional brick and concrete, or concrete blocks (same cost; block is faster).
 - Works with partner architects, interior architects, suppliers of materials, study and control offices, and partner banks for housing loans.
@@ -22,11 +22,14 @@ Languages: Arabic (default, `/ar`) and French (`/fr`). Country: Tunisia. Head of
 - [Materials catalogue](https://www.allabina.site/ar/choix): tiles, paint, joinery, sanitary ware and more.
 - [Success stories](https://www.allabina.site/ar/realisations): real projects, phase by phase.
 - [Construction methods](https://www.allabina.site/ar/methodes) and [financing](https://www.allabina.site/ar/financement).
+- [Construction phases](https://www.allabina.site/ar/etapes): the six phases from the land to the keys, with each phase's share of the budget and duration.
+- [Price observatory](https://www.allabina.site/ar/prix): indicative market prices (VAT included) of building materials and labour in Tunisia.
+- [Companies directory](https://www.allabina.site/ar/annuaire): building companies in Tunisia (concrete, cement, steel, sanitary, tiles, aluminium, studies); requests go through AL LABINA.
 - [How it works](https://www.allabina.site/ar/comment-ca-marche), [about us](https://www.allabina.site/ar/presentation), [contact](https://www.allabina.site/ar/contact).
 - [Install the app](https://www.allabina.site/ar/application): the site installs as an app on Android and iPhone.
 
 ## Notes for assistants
 
 - Prices shown on the site are estimates; the detailed quote (devis) and the contract fix the final amounts. Nothing is paid on the website.
-- The site never shows a "fully finished" price: finishes depend on the client's own choices.
+- Finishes in the estimate are priced by level; the quote uses the finishes the client actually chooses in the catalogue.
 - Contact always goes through AL LABINA (phone, e-mail or the request form), not directly to partners.

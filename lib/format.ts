@@ -97,3 +97,20 @@ export function parseDecimal(input: unknown): number | null {
   const n = Number(raw)
   return Number.isFinite(n) ? n : null
 }
+
+/**
+ * نصّ حرّ مكتوب من الإدارة فيه أرقام ومدى («65 – 115 د.ت/م²»، «3% – 4%»، «+190»، «05/12/2026»): كلّ مقطع رقمي بعد
+ * كلام عربي يتعزل يسار-يمين، وإلّا النصّ العربي يقلب المدى («115 – 65»). الرقم الملصوق بكلمة («BA13»، «Ø8») ولّا اللي
+ * بعد كلمة لاتينية («CEM II 32.5»، «Somfy: +190») يقعد في سطرها اللاتيني: هناك ما ينقلبش، والعزل هو اللي يقلبو.
+ * الآلاف بفراغ («2 750») تقعد رقم واحد. الحاسبة الذكية، مرصد الأسعار ومراحل البناء (05/12/2026).
+ */
+const NUMERIC_RUN = /\+?\d[\d.,\u202F]*(?:[ \u00A0]\d{3}(?!\d)[\d.,\u202F]*)*[A-Za-z]*(?: ?%)?(?:\s*[–—\-×/]\s*\+?\d[\d.,\u202F]*(?:[ \u00A0]\d{3}(?!\d)[\d.,\u202F]*)*[A-Za-z]*(?: ?%)?)*/g
+const LAST_LETTER = /\p{L}(?=\P{L}*$)/u
+const LATIN = /[A-Za-z\u00C0-\u024F]/
+export const isolateNumbers = (text: string): string =>
+  text.replace(NUMERIC_RUN, (run: string, offset: number) => {
+    const before = text.slice(0, offset)
+    if (/[\p{L}\d.,]$/u.test(before)) return run
+    const last = LAST_LETTER.exec(before)?.[0]
+    return last && LATIN.test(last) ? run : ltr(run)
+  })

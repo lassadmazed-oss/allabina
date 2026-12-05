@@ -1,0 +1,191 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { hasibaWaText } from '@/lib/hasiba-text'
+import { isolateNumbers } from '@/lib/format'
+import { HASIBA_DEFAULTS, choicesFromRecord, choicesToQuery, computeHasiba, normalizeParams, regionOf, snapshotOf, type HasibaInput } from '@/lib/hasiba'
+import { ar } from '@/lib/i18n/ar'
+import { fr } from '@/lib/i18n/fr'
+import { PUBLIC_PATHS } from '@/lib/seo'
+import { PUBLIC_SECTIONS } from '@/lib/public-paths'
+
+/**
+ * «الحاسبة الذكية»، مراحل البناء، مرصد الأسعار ودليل الشركات (05/12/2026). صاحب المشروع بعث ملفّو (al_labina.html)
+ * وجاوب على النقاط: «الحاسبة متاعو تبيع على الزوار … نشوف الرقم متاعو حتى في الإدارة … الياجور اغلى من البلوك ب 28
+ * دينار … كل ولاية تتربط بجهة في الإدارة … المبلغ يبان بالكل. دونك الكود بركة كي يبعث المطلب … تليفوناتهم الإدارة بركة
+ * تشوفهم … الإدارة والدوزي والبوردرو كل ما نمسوهمش». الأرقام هنا أرقام ملفّو بالحرف.
+ */
+
+const read = (file: string) => readFileSync(file, 'utf8')
+// نسبة الأداء كيما في الإدارة (estimate_settings.vat_rate): بالمية
+const VAT = 19
+const P = HASIBA_DEFAULTS
+const house = (over: Partial<HasibaInput> = {}): HasibaInput => ({ ...P.defaults, area: 120, floors: 1, wilaya: '61', ...over })
+
+describe('الحساب: أرقام ملفّو', () => {
+  it('«دار عصرية متكاملة» 120 م² أرضي في صفاقس، بالاختيارات الأولى: نفس مجموع ملفّو بالأداء', () => {
+    const r = computeHasiba(house(), P, VAT)
+    // الهيكل: (665 + 22 خرسانة جاهزة) × 120 — التجهيز: (285 + 34 عزل + 45 + 32) × 120 — التشطيب: (620 + 55) × 120 + 2400 أبواب
+    expect(r.ttc).toEqual({ p1: 82_440, p2: 47_520, p3: 83_400, total: 213_360 })
+    expect(r.months).toEqual({ min: 6, max: 8 })
+    expect(r.region.code).toBe('sfax')
+    // بلا أداء: نفس الأرقام ÷ 1,19، بالملّيم
+    expect(Math.abs(r.ht.total - 213_360 / 1.19)).toBeLessThan(0.01)
+    expect(r.ht.total).toBeCloseTo(r.ht.p1 + r.ht.p2 + r.ht.p3, 3)
+  })
+
+  it('الآجور أغلى من البلوك بـ28 دينار للمتر، والجهة تضرب في معاملها', () => {
+    const blocs = computeHasiba(house(), P, VAT)
+    const briques = computeHasiba(house({ walls: 'briques' }), P, VAT)
+    expect(briques.ttc.p1 - blocs.ttc.p1).toBe(28 * 120)
+    expect(briques.ttc.p2).toBe(blocs.ttc.p2)
+    const tunis = computeHasiba(house({ wilaya: '11' }), P, VAT)
+    expect(regionOf(P, '11').code).toBe('tunis')
+    expect(tunis.ttc.p1).toBeCloseTo(82_440 * 1.06, 3)
+    // ولاية ما تتعرفش: الجهة الافتراضية
+    expect(regionOf(P, '').code).toBe(P.defaultRegion)
+  })
+
+  it('الطوابق، الفرش والمستوى الفاخر يطوّلو المدّة (تقريبية، من الإدارة)', () => {
+    expect(computeHasiba(house({ floors: 2 }), P, VAT).months).toEqual({ min: 9, max: 12 })
+    expect(computeHasiba(house({ standing: 'haut' }), P, VAT).months).toEqual({ min: 12, max: 16 })
+    expect(computeHasiba(house({ area: 300 }), P, VAT).months).toEqual({ min: 12, max: 16 })
+    const radier = computeHasiba(house({ foundation: 'radier' }), P, VAT)
+    expect(radier.ttc.p1 - 82_440).toBe(75 * 120)
+  })
+
+  it('الكمّيات تقريبية بنسب من الإدارة', () => {
+    const r = computeHasiba(house(), P, VAT)
+    expect(r.quantities.wallUnits).toBe(Math.round(120 * P.quantities.blocs))
+    expect(r.quantities.cementBags).toBe(Math.round(120 * P.quantities.cementBpe))
+    const custom = normalizeParams({ ...P, quantities: { ...P.quantities, blocs: 20 } })
+    expect(computeHasiba(house(), custom, VAT).quantities.wallUnits).toBe(2400)
+  })
+})
+
+describe('الإعداد من القاعدة ما يطيّحش الحاسبة', () => {
+  it('إعداد ناقص ولّا غالط يرجع لأرقام ملفّو', () => {
+    expect(normalizeParams(null).go).toEqual(P.go)
+    expect(normalizeParams({ go: { base: 'x' } }).go.base).toBe(P.go.base)
+    const broken = normalizeParams({ regions: [{ code: 'sfax', factor: 9 }] })
+    expect(broken.regions.find((r) => r.code === 'sfax')?.factor).toBe(1)
+    // ولاية مربوطة بجهة ما عادش موجودة: ما تتحسبش
+    expect(normalizeParams({ ...P, wilayas: { '61': 'nowhere' } }).wilayas['61']).toBeUndefined()
+  })
+})
+
+describe('الاختيارات في العنوان', () => {
+  it('النموذج يبعث h_set=1: الخانة اللي ما تعلّمتش = لا؛ الرابط بلاه ياخذ الاختيار الأوّل', () => {
+    expect(choicesFromRecord({ h_set: '1' }, P).bpe).toBe(false)
+    expect(choicesFromRecord({}, P).bpe).toBe(P.defaults.bpe)
+    expect(choicesFromRecord({ h_bpe: '0' }, P).bpe).toBe(false)
+    expect(choicesFromRecord({ h_set: '1', h_bpe: '1' }, P).bpe).toBe(true)
+    expect(choicesFromRecord({ h_walls: 'pierre', h_wil: 'tunis' }, P)).toMatchObject({ walls: P.defaults.walls, wilaya: '' })
+  })
+
+  it('الرابط يرجّع نفس الاختيارات كاملة (حتّى كي الاختيار الأوّل يتبدّل في الإدارة)', () => {
+    const c = choicesFromRecord({ h_wil: '82', h_walls: 'briques', h_set: '1', h_solar: '1' }, P)
+    const back = choicesFromRecord(Object.fromEntries(choicesToQuery(c)), P)
+    expect(back).toEqual(c)
+    expect(Object.fromEntries(choicesToQuery(c))).toMatchObject({ h_bpe: '0', h_solar: '1', h_wil: '82' })
+  })
+
+  it('اللقطة اللي تتحفظ مع المحاكاة: الاختيارات والأرقام، موش المساحة مرّتين', () => {
+    const input = house({ walls: 'briques' })
+    const snap = snapshotOf(input, computeHasiba(input, P, VAT), P)
+    expect(snap.choices.walls).toBe('briques')
+    expect(snap).not.toHaveProperty(['choices', 'area'])
+    expect(snap.wilaya).toBe('61')
+    expect(snap.ttc.total).toBe(213_360 + 3_360)
+  })
+})
+
+describe('الأرقام ما تنقلبش', () => {
+  it('المدى والسوم في نصّ عربي يتعزلو؛ الرقم داخل كلمة لاتينية يقعد كيما هو', () => {
+    const iso = (s: string) => `⁦${s}⁩`
+    expect(isolateNumbers('تالة: 65 – 115 د.ت/م²')).toBe(`تالة: ${iso('65 – 115')} د.ت/م²`)
+    expect(isolateNumbers('3% – 4% من الميزانية')).toBe(`${iso('3% – 4%')} من الميزانية`)
+    expect(isolateNumbers('لوحة BA13 راكبة')).toBe('لوحة BA13 راكبة')
+    expect(isolateNumbers('سطل 25kg')).toBe(`سطل ${iso('25kg')}`)
+    // بعد كلمة لاتينية الرقم يقعد في سطرها: العزل هو اللي يقلبو («32.5 CEM II»)
+    expect(isolateNumbers('إسمنت عادي CEM II 32.5')).toBe('إسمنت عادي CEM II 32.5')
+    expect(isolateNumbers('قضبان 12م (Ø8 إلى Ø20)')).toBe(`قضبان ${iso('12')}م (Ø8 إلى Ø20)`)
+    expect(isolateNumbers('محرّك Somfy: +190 إلى 320 د.ت')).toBe(`محرّك Somfy: +190 إلى ${iso('320')} د.ت`)
+    // الآلاف بفراغ (عادي ولّا صغير) تقعد رقم واحد في نفس العزلة، وإلّا «2 750» تولّي «750 2»
+    expect(isolateNumbers('سخان شمسي: 2 200 – 3 400 د.ت')).toBe(`سخان شمسي: ${iso('2 200 – 3 400')} د.ت`)
+    expect(isolateNumbers('الحديد: 2 750 – 3 050 د.ت')).toBe(`الحديد: ${iso('2 750 – 3 050')} د.ت`)
+    expect(isolateNumbers('إسمنت: 13,200 – 14,500 د.ت')).toBe(`إسمنت: ${iso('13,200 – 14,500')} د.ت`)
+    expect(isolateNumbers('من 6 إلى 8 شهور')).toBe(`من ${iso('6')} إلى ${iso('8')} شهور`)
+  })
+
+  it('الترحيل: الآلاف بلا فاصلة (الفاصلة في تونس مليمات)، إلّا سوم الشكارة', () => {
+    const sql = readFileSync('supabase/migrations/20270320090000_hasiba.sql', 'utf8')
+    expect(sql).not.toContain('2,750')
+    expect(sql).not.toContain('1,050')
+    expect(sql).toContain('2 750 – 3 050 د.ت')
+    expect(sql).toContain('13,200 – 14,500 د.ت')
+  })
+
+  it('رسالة واتساب: نصّ عادي، بالمبلغ وحروفه', () => {
+    const text = hasibaWaText(ar, 'ar', { project: 'دار', stage: 'مع التشطيب', total: 213_360, tax: 'ttc', url: 'https://www.allabina.site/ar/simulateur' })
+    expect(text).not.toMatch(/[⁦-⁩]/)
+    expect(text).toContain('213 360')
+    expect(text.split('\n')).toHaveLength(6)
+  })
+})
+
+describe('الصفحات العمومية الثلاث', () => {
+  const pages = { etapes: read('app/[locale]/etapes/page.tsx'), prix: read('app/[locale]/prix/page.tsx'), annuaire: read('app/[locale]/annuaire/page.tsx') }
+
+  it('مخبّية (بلا جلسة)، في الخريطة، بوصف باللغتين، وفي القائمة والأسفل', () => {
+    for (const [name, src] of Object.entries(pages)) {
+      expect(src, name).toContain('export const revalidate = 300')
+      expect(src, name).not.toMatch(/getSession|cookies\(\)|headers\(\)/)
+      expect(PUBLIC_PATHS as readonly string[]).toContain(`/${name}`)
+      expect(PUBLIC_SECTIONS as readonly string[]).toContain(name)
+      expect((ar.seo.pages as Record<string, string>)[`/${name}`]).toBeTruthy()
+      expect((fr.seo.pages as Record<string, string>)[`/${name}`]).toBeTruthy()
+    }
+    const header = read('components/PublicHeader.tsx')
+    for (const name of Object.keys(pages)) expect(header).toContain(`to('/${name}')`)
+  })
+
+  it('الدليل: لا تليفون، لا إيميل، لا اسم شخص ولا سوم يخرج من الإدارة', () => {
+    const data = read('lib/hasiba-data.ts')
+    const select = data.slice(data.indexOf('export async function readDirectory'), data.indexOf('export async function readDirectory') + 700)
+    for (const secret of ['phone', 'email', 'contact_name', 'market_note', 'source_contact', 'note']) expect(select, secret).not.toMatch(new RegExp(`[ ,']${secret}[,']`))
+    expect(select).toContain(".eq('in_directory', true)")
+    // الطلب يمشي عن طريق اللّبنة: واتساب الشركة، موش رقم الشركة المطلوبة
+    expect(pages.annuaire).toContain('companyWhatsappHref(')
+  })
+
+  it('مرصد الأسعار والمراحل: الأرقام في النصّ تتعزل', () => {
+    expect(pages.prix).toContain('isolateNumbers(')
+    expect(pages.etapes).toContain('isolateNumbers(')
+  })
+})
+
+describe('الإدارة: الرقم يتبدّل من غادي، والدوسي ما يتمسّش', () => {
+  it('كلّ قسم يتسجّل وحدو، والقديم في السجلّ قبل كلّ تبديل', () => {
+    const actions = read('lib/actions/hasiba.ts')
+    expect(actions).toContain("await audit(actor, 'hasiba.save', 'hasiba', null, { before: current.params, after: next, note: section })")
+    expect(actions).toContain("await audit(actor, 'hasiba.reset', 'hasiba', null, { before: current.params })")
+    // مرصد الأسوام: يتخبّى، ما يتمحاش
+    expect(actions).not.toMatch(/from\('price_watch'\)\.delete\(/)
+    expect(actions.match(/revalidatePublic\(/g)?.length ?? 0).toBeGreaterThan(4)
+  })
+
+  it('المطلب في الإدارة يورّي نفس رقم الحريف، والرقم الحقيقي كي يختار تشطيباتو', () => {
+    const page = read('app/[locale]/admin/demandes/[id]/page.tsx')
+    expect(page).toContain('<HasibaRequestBlock')
+    expect(page).toContain('choices={board ? { total: board.totals.choices, tax: board.tax_mode } : null}')
+    const block = read('components/HasibaRequestBlock.tsx')
+    expect(block).not.toMatch(/'use server'|action=/)
+  })
+
+  it('الترحيل: جداول بـRLS، الدليل بخاناتو وحدو، وما يمحي حتّى سطر', () => {
+    const sql = read('supabase/migrations/20270320090000_hasiba.sql')
+    for (const table of ['hasiba_settings', 'price_watch']) expect(sql).toContain(`alter table ${table} enable row level security;`)
+    expect(sql).toContain('add column directory_address text')
+    expect(sql).not.toMatch(/\bdelete from\b|\bdrop table\b|\btruncate\b/i)
+  })
+})

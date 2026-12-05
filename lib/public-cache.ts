@@ -10,6 +10,7 @@ import { getDesignCounts, getModelSettings, getPublishedModel, getPublishedModel
 import { getBanners, getBranchZones, getDirectory, getLaunchOffer, getPackSettings, getPacks, getVisibleByIds, getVisiblePartner } from '@/lib/partner-queries'
 import { getLots } from '@/lib/estimates'
 import { getGovernorates } from '@/lib/queries'
+import { readDirectory, readHasiba, readPriceWatch } from '@/lib/hasiba-data'
 import { getPublishedStories, getPublishedStory, getStoriesByMethod, getStoryMedia } from '@/lib/site-queries'
 
 /**
@@ -34,6 +35,10 @@ const kept = <A extends unknown[], R>(key: string, read: (...args: A) => Promise
   cache(unstable_cache(read, ['public', key], KEEP))
 
 export const publicGovernorates = kept('governorates', () => getGovernorates())
+// «الحاسبة الذكية»، مرصد الأسعار ودليل الشركات (05/12/2026): أرقام الحاسبة، سطور /prix الظاهرة، والشركات اللي في الدليل
+export const publicHasiba = kept('hasiba', () => readHasiba())
+export const publicPriceWatch = kept('price-watch', () => readPriceWatch(false))
+export const publicDirectoryEntries = kept('annuaire', () => readDirectory())
 // «شنوّة داخل في نصف جاهز» تحت نتيجة الدار (التقرير الخارجي، 28/11/2026): اللوطات المفتوحة ومرحلتها، كيما في /admin/lots
 export const publicStageLots = kept('stage-lots', async () =>
   (await getLots()).filter((l) => l.is_active).map((l) => ({ code: l.code, name_ar: l.name_ar, name_fr: l.name_fr, stage_part: l.stage_part }))
