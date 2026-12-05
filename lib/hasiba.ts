@@ -158,7 +158,9 @@ export function normalizeParams(raw: unknown): HasibaParams {
   const defaultRegion = codes.has(String(src.defaultRegion)) ? String(src.defaultRegion) : codes.has(d.defaultRegion) ? d.defaultRegion : regions[0].code
   const wilayasRaw = (src.wilayas && typeof src.wilayas === 'object' ? src.wilayas : d.wilayas) as Record<string, unknown>
   const wilayas: Record<string, string> = {}
-  for (const [wilaya, region] of Object.entries(wilayasRaw)) if (/^[0-9]{2}$/.test(wilaya) && codes.has(String(region))) wilayas[wilaya] = String(region)
+  for (const [wilaya, region] of Object.entries(wilayasRaw)) if (isWilayaCode(wilaya) && codes.has(String(region))) wilayas[wilaya] = String(region)
+  // مكان جديد (جربة 05/12/2026) ما زال موش في الإعداد المحفوظ: ياخذ جهتو من الملفّ حتّى تتسجّل من الإدارة
+  for (const { code } of HASIBA_PLACES) if (!(code in wilayasRaw) && codes.has(d.wilayas[code])) wilayas[code] = d.wilayas[code]
 
   const defaultsRaw = (src.defaults && typeof src.defaults === 'object' ? src.defaults : {}) as Record<string, unknown>
   const phasesRaw = Array.isArray(src.phases) ? (src.phases as Record<string, unknown>[]) : d.phases
@@ -242,7 +244,7 @@ export function choicesFromRecord(source: Record<string, unknown>, params: Hasib
   const flag = (key: string, fallback: boolean): boolean => (get(key) === '1' ? true : get(key) === '0' ? false : submitted ? false : fallback)
   const wilaya = get(HASIBA_KEYS.wilaya)
   return {
-    wilaya: /^[0-9]{2}$/.test(wilaya) ? wilaya : '',
+    wilaya: isWilayaCode(wilaya) ? wilaya : '',
     walls: pick(WALLS, get(HASIBA_KEYS.walls), d.walls),
     foundation: pick(FOUNDATIONS, get(HASIBA_KEYS.foundation), d.foundation),
     sanitary: pick(SANITARY, get(HASIBA_KEYS.sanitary), d.sanitary),
@@ -266,6 +268,37 @@ export function choicesToQuery(choices: HasibaChoices & { wilaya: string }): [st
   for (const toggle of TOGGLES) out.push([HASIBA_KEYS[toggle], choices[toggle] ? '1' : '0'])
   return out
 }
+
+/**
+ * أماكن تتختار في الحاسبة وحدها وهي موش ولاية: تجي في القائمة بعد ولايتها، وجهتها من `wilayas[code]` (تتبدّل من الإدارة).
+ * جربة: صاحب المشروع 05/12/2026 «زيد خيار جربة وحدو في الولايات» — مدنين تقعد مع قابس (ملفّو)، وجربة مع «جزيرة جربة».
+ * الطلب والإدارة ياخذو الولاية الحقيقية (`governorateOfWilaya`): جربة ← مدنين (82).
+ */
+export const HASIBA_PLACES: readonly { code: string; governorate: string; name_ar: string; name_fr: string }[] = [
+  { code: '82-djerba', governorate: '82', name_ar: 'جربة', name_fr: 'Djerba' },
+]
+
+/** ولاية (رقمين) ولّا مكان من `HASIBA_PLACES` */
+export const isWilayaCode = (code: string): boolean => /^[0-9]{2}$/.test(code) || HASIBA_PLACES.some((p) => p.code === code)
+
+/** الولاية الحقيقية متاع الاختيار: `82-djerba` ← `82`، والولاية تقعد كيما هي */
+export const governorateOfWilaya = (code: string): string => HASIBA_PLACES.find((p) => p.code === code)?.governorate ?? code
+
+type GovernorateName = { code: string; name_ar: string; name_fr: string }
+
+/** قائمة الحاسبة: الولايات، وكلّ مكان (جربة) بعد ولايتو مباشرة */
+export function wilayaChoices(governorates: readonly GovernorateName[]): GovernorateName[] {
+  const out: GovernorateName[] = []
+  for (const g of governorates) {
+    out.push({ code: g.code, name_ar: g.name_ar, name_fr: g.name_fr })
+    for (const p of HASIBA_PLACES) if (p.governorate === g.code) out.push({ code: p.code, name_ar: p.name_ar, name_fr: p.name_fr })
+  }
+  return out
+}
+
+/** اسم الاختيار في النتيجة والطباعة والإدارة (ولاية ولّا جربة)؛ ما يتعرفش ← null */
+export const wilayaPlace = (governorates: readonly GovernorateName[], code: string): GovernorateName | null =>
+  wilayaChoices(governorates).find((g) => g.code === code) ?? null
 
 export const regionOf = (params: HasibaParams, wilaya: string): HasibaRegion => {
   const code = params.wilayas[wilaya] ?? params.defaultRegion

@@ -17,6 +17,7 @@ import { formatMoney, formatNumber, formatQuantity, parseDecimal } from '@/lib/f
 import { getDirectory } from '@/lib/partner-queries'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { governorateOfWilaya } from '@/lib/hasiba'
 import { journeySteps, publicStage, simulatorQuery } from '@/lib/journey'
 import { getGovernorates } from '@/lib/queries'
 import { choicesFrom, runQuery, runSimulation } from '@/lib/simulator-data'
@@ -165,7 +166,7 @@ export default async function NewRequestPage({
         name="governorate_code"
         required
         // الولاية اللي اختارها في الحاسبة تجي معبّية (أوديت 05/12/2026)
-        defaultValue={offer?.governorate_code ?? [sp.gov, estimate?.hasiba?.choices.wilaya].find((code) => !!code && governorates.some((g) => g.code === code)) ?? citizen?.governorate_code ?? ''}
+        defaultValue={offer?.governorate_code ?? [sp.gov, estimate?.hasiba?.choices.wilaya ? governorateOfWilaya(estimate.hasiba.choices.wilaya) : null].find((code) => !!code && governorates.some((g) => g.code === code)) ?? citizen?.governorate_code ?? ''}
         className="ui-input"
       >
         <option value="" disabled>

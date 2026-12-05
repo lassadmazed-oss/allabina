@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { hasibaWaText } from '@/lib/hasiba-text'
 import { isolateNumbers } from '@/lib/format'
-import { HASIBA_DEFAULTS, choicesFromRecord, choicesToQuery, computeHasiba, normalizeParams, regionOf, snapshotOf, type HasibaInput } from '@/lib/hasiba'
+import { HASIBA_DEFAULTS, choicesFromRecord, choicesToQuery, computeHasiba, governorateOfWilaya, normalizeParams, regionOf, snapshotOf, wilayaChoices, wilayaPlace, type HasibaInput } from '@/lib/hasiba'
+import { cleanEstimateChoices } from '@/lib/journey'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
 import { PUBLIC_PATHS } from '@/lib/seo'
@@ -253,5 +254,57 @@ describe('أوديت 05/12/2026: إصلاح الحاسبة', () => {
     expect(read('lib/actions/hasiba.ts')).toContain("throw new Invalid(`tech.${key}`)")
     expect(ar.err.hasiba_roof).toContain('0,58')
     expect(fr.err.hasiba_roof).toContain('0,58')
+  })
+})
+
+describe('جربة وحدها في قائمة الولايات (05/12/2026: «زيد خيار جربة وحدو في الولايات»)', () => {
+  const govs = [
+    { code: '81', name_ar: 'قابس', name_fr: 'Gabès' },
+    { code: '82', name_ar: 'مدنين', name_fr: 'Médenine' },
+    { code: '83', name_ar: 'تطاوين', name_fr: 'Tataouine' },
+  ]
+
+  it('جربة تجي في القائمة بعد مدنين مباشرة، ومدنين تقعد', () => {
+    expect(wilayaChoices(govs).map((g) => g.code)).toEqual(['81', '82', '82-djerba', '83'])
+    expect(wilayaPlace(govs, '82-djerba')).toMatchObject({ name_ar: 'جربة', name_fr: 'Djerba' })
+    expect(wilayaPlace(govs, '82')?.name_ar).toBe('مدنين')
+    expect(wilayaPlace(govs, '99')).toBeNull()
+  })
+
+  it('جربة ← «جزيرة جربة» (1,08)، ومدنين ← قابس (0,99) كيما ملفّو', () => {
+    expect(regionOf(P, '82-djerba')).toMatchObject({ code: 'djerba', factor: 1.08 })
+    expect(regionOf(P, '82').code).toBe('gabes')
+    const djerba = computeHasiba(house({ wilaya: '82-djerba' }), P, VAT)
+    const medenine = computeHasiba(house({ wilaya: '82' }), P, VAT)
+    expect(djerba.ttc.total).toBeGreaterThan(medenine.ttc.total)
+  })
+
+  it('إعداد محفوظ قبل جربة (موش فيه الخانة): جربة تاخذ جهتها من الملفّ، والباقي ما يتبدّلش', () => {
+    const { ['82-djerba']: _djerba, ...stored } = P.wilayas
+    const params = normalizeParams({ ...P, wilayas: { ...stored, 82: 'gabes', 11: 'sfax' } })
+    expect(params.wilayas['82-djerba']).toBe('djerba')
+    expect(params.wilayas['82']).toBe('gabes')
+    expect(params.wilayas['11']).toBe('sfax')
+    // الإدارة بدّلتها: تقعد كيما بدّلتها
+    expect(normalizeParams({ ...P, wilayas: { ...P.wilayas, '82-djerba': 'gabes' } }).wilayas['82-djerba']).toBe('gabes')
+  })
+
+  it('الاختيار يتقرا من العنوان ويرجع، والكود الغالط يتنحّى', () => {
+    const c = choicesFromRecord({ h_wil: '82-djerba' }, P)
+    expect(c.wilaya).toBe('82-djerba')
+    expect(choicesToQuery(c)).toContainEqual(['h_wil', '82-djerba'])
+    expect(choicesFromRecord({ h_wil: '82-zarzis' }, P).wilaya).toBe('')
+    expect(choicesFromRecord({ h_wil: 'djerba' }, P).wilaya).toBe('')
+    expect(cleanEstimateChoices({ h_wil: '82-djerba' })).toEqual({ h_wil: '82-djerba' })
+  })
+
+  it('الطلب والإدارة ياخذو الولاية الحقيقية: جربة ← مدنين (82)', () => {
+    expect(governorateOfWilaya('82-djerba')).toBe('82')
+    expect(governorateOfWilaya('61')).toBe('61')
+    expect(read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx')).toContain('governorateOfWilaya(estimate.hasiba.choices.wilaya)')
+    expect(read('lib/actions/hasiba.ts')).toContain('isWilayaCode(m[1])')
+    expect(read('app/[locale]/admin/hasiba/page.tsx')).toContain('wilayaChoices(governorates).map')
+    for (const file of ['app/[locale]/simulateur/page.tsx', 'app/[locale]/simulateur/imprimer/page.tsx', 'app/[locale]/admin/demandes/[id]/page.tsx'])
+      expect(read(file)).toContain('wilayaPlace(')
   })
 })

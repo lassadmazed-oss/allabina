@@ -31,7 +31,7 @@ import { getOffersByRequest } from '@/lib/client-offer-queries'
 import { getActiveStaff, getFinishingLevels } from '@/lib/project-queries'
 import { getSimulatorConfig } from '@/lib/simulator-data'
 import { sb } from '@/lib/supabase'
-import type { HasibaSnapshot } from '@/lib/hasiba'
+import { wilayaPlace, type HasibaSnapshot } from '@/lib/hasiba'
 import { getGovernorates } from '@/lib/queries'
 import { workLabel } from '@/lib/work-kinds'
 import type { RequestPath } from '@/lib/request-project'
@@ -121,7 +121,7 @@ export default async function HousingRequestPage({
   const advancePercent = simulation ? simulatorConfig.settings.advance_percent : 0
   // «الحاسبة الذكية» (05/12/2026): الولاية اللي اختارها فيها (موش ولاية المطلب)
   const hasibaSnap = simulation?.result?.hasiba ?? null
-  const hasibaWilaya = hasibaSnap?.wilaya ? ((await getGovernorates()).find((g) => g.code === hasibaSnap.wilaya) ?? null) : null
+  const hasibaWilaya = hasibaSnap?.wilaya ? wilayaPlace(await getGovernorates(), hasibaSnap.wilaya) : null
   const offer = request.housing_offers as unknown as { id: string; ref: string; title_ar: string; title_fr: string } | null
   const model = request.house_models as unknown as { id: string; ref: string; title_ar: string; title_fr: string } | null
   const history = (historyData ?? []) as unknown as History[]

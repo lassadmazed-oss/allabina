@@ -5,7 +5,7 @@ import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
 import { parseDecimal } from '@/lib/format'
 import { str, withFlash } from '@/lib/form'
-import { ALUS, DOORS, FLOORINGS, FOUNDATIONS, HASIBA_DEFAULTS, SANITARY, STANDINGS, TOGGLES, WALLS, normalizeParams, type HasibaParams } from '@/lib/hasiba'
+import { ALUS, DOORS, FLOORINGS, FOUNDATIONS, HASIBA_DEFAULTS, SANITARY, STANDINGS, TOGGLES, WALLS, isWilayaCode, normalizeParams, type HasibaParams } from '@/lib/hasiba'
 import { DIRECTORY_CATS, PRICE_WATCH_CATS, getHasibaFresh } from '@/lib/hasiba-data'
 import { toLocale } from '@/lib/i18n'
 import { revalidatePublic } from '@/lib/revalidate'
@@ -80,8 +80,9 @@ function apply(section: Section, form: FormData, p: HasibaParams): HasibaParams 
       const codes = regions.map((r) => r.code)
       const wilayas: Record<string, string> = {}
       for (const [key, value] of form.entries()) {
-        const m = /^wilaya\.([0-9]{2})$/.exec(key)
-        if (m && typeof value === 'string' && codes.includes(value)) wilayas[m[1]] = value
+        // ولاية (رقمين) ولّا مكان كيما جربة (`82-djerba`)
+        const m = /^wilaya\.([0-9a-z-]{2,20})$/.exec(key)
+        if (m && isWilayaCode(m[1]) && typeof value === 'string' && codes.includes(value)) wilayas[m[1]] = value
       }
       return { ...p, regions, wilayas, defaultRegion: oneOf(codes, str(form, 'defaultRegion'), p.defaultRegion) }
     }

@@ -27,7 +27,7 @@ import { clientDoor } from '@/lib/sms'
 import { AMENAGEMENT_AREA, BUDGET_MAX, CLOTURE_LENGTH, SPACE_KINDS, clotureCost, isSpaceKind, isWorkKind, type WorkKind } from '@/lib/work-kinds'
 import { budgetVerdict, paymentPlan, type PayPart } from '@/lib/payment-plan'
 import { publicGovernorates, publicHasiba, publicMethods, publicStageLots } from '@/lib/public-cache'
-import { choicesFromRecord } from '@/lib/hasiba'
+import { choicesFromRecord, wilayaChoices, wilayaPlace } from '@/lib/hasiba'
 import { SITE_URL, pageSeo } from '@/lib/seo'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -306,7 +306,7 @@ export default async function SimulatorPage({
   const splitShare = (amount: number): number => (run?.ok && run.result.total > 0 ? (amount / run.result.total) * 100 : 0)
   // «ملخّص التقدير» للطباعة، وواتساب الشركة بملخّص جاهز (نصّ عادي: بلا علامات العزل)
   const printHref = `${path}/imprimer?${query.toString()}`
-  const wilayaName = snap?.wilaya ? (governorates.find((g) => g.code === snap.wilaya) ?? null) : null
+  const wilayaName = snap?.wilaya ? wilayaPlace(governorates, snap.wilaya) : null
   const waText =
     run?.ok && snap
       ? hasibaWaText(t, locale, {
@@ -382,7 +382,7 @@ export default async function SimulatorPage({
                     method,
                     stage,
                   }}
-                  governorates={governorates.map((g) => ({ code: g.code, name: nameOf(locale, g) }))}
+                  governorates={wilayaChoices(governorates).map((g) => ({ code: g.code, name: nameOf(locale, g) }))}
                   methods={methods.map((x) => ({
                     code: x.code,
                     name: nameOf(locale, x),

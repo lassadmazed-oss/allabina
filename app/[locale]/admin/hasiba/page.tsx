@@ -5,7 +5,7 @@ import { Banner, Card, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, b
 import { resetHasibaAction, saveHasibaAction, toggleHasibaAction } from '@/lib/actions/hasiba'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatMoney } from '@/lib/format'
-import { ALUS, DOORS, FLOORINGS, FOUNDATIONS, SANITARY, STANDINGS, TOGGLES, WALLS, computeHasiba } from '@/lib/hasiba'
+import { ALUS, DOORS, FLOORINGS, FOUNDATIONS, SANITARY, STANDINGS, TOGGLES, WALLS, computeHasiba, wilayaChoices } from '@/lib/hasiba'
 import { getHasibaFresh } from '@/lib/hasiba-data'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getGovernorates } from '@/lib/queries'
@@ -211,7 +211,7 @@ export default async function HasibaAdminPage({
             </div>
             <h3 className="mt-5 text-sm font-bold text-brand">{a.wilayas}</h3>
             <div id="h-wilayas" className="mt-2 grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              {governorates.map((g) => (
+              {wilayaChoices(governorates).map((g) => (
                 <Field key={g.code} label={nameOf(locale, g)}>
                   <select name={`wilaya.${g.code}`} defaultValue={p.wilayas[g.code] ?? p.defaultRegion} className="ui-input">
                     {p.regions.map((r) => (

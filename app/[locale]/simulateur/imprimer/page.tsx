@@ -9,7 +9,7 @@ import { btnGhost, btnGold } from '@/components/ui'
 import { getSession } from '@/lib/auth'
 import { COMPANY, companyPhoneLabel } from '@/lib/company'
 import { formatDate, formatMoney, formatPercent, formatQuantity, ltr } from '@/lib/format'
-import { regionOf } from '@/lib/hasiba'
+import { regionOf, wilayaPlace } from '@/lib/hasiba'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { paymentPlan } from '@/lib/payment-plan'
 import { publicGovernorates, publicHasiba } from '@/lib/public-cache'
@@ -63,7 +63,7 @@ export default async function EstimatePrintPage({
   const totalHt = sum(snap.ht)
   const totalTtc = sum(snap.ttc)
   const vat = Math.round((totalTtc - totalHt) * 1000) / 1000
-  const wilaya = snap.wilaya ? governorates.find((g) => g.code === snap.wilaya) : null
+  const wilaya = snap.wilaya ? wilayaPlace(governorates, snap.wilaya) : null
   const region = regionOf(hasiba.params, snap.wilaya)
   const advice = locale === 'fr' ? region.advice_fr : region.advice_ar
   const floorLabel = (n: number) => (n === 1 ? t.sim.floorGround : `${t.sim.floorPlus} ${n - 1}`)
