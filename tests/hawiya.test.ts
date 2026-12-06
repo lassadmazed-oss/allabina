@@ -9,7 +9,7 @@ import { fr } from '@/lib/i18n/fr'
  */
 
 const read = (file: string) => readFileSync(file, 'utf8')
-const SIM = read('app/[locale]/simulateur/page.tsx')
+const SIM = read('app/[locale]/simulateur/simulateur-view.tsx')
 const SUMMARY = read('components/SimSummary.tsx')
 const AREA = read('components/SimAreaInput.tsx')
 const HEADER = read('components/PublicHeader.tsx')

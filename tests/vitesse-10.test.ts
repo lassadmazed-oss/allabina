@@ -121,7 +121,7 @@ describe('«/simulateur» بلا نوع يتحوّل في الحافّة', () =>
       permanent: true,
     })
     // الصفحة تقعد تحوّل اللي يفلت (kind غالط)
-    expect(read('app/[locale]/simulateur/page.tsx')).toContain('if (asked0 === null) permanentRedirect(start)')
+    expect(read('app/[locale]/simulateur/simulateur-view.tsx')).toContain('if (asked0 === null) permanentRedirect(start)')
   })
 
   it('روابط الموقع تمشي لـ«ابدأ مشروعك» طول', () => {

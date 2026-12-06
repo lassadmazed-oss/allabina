@@ -236,7 +236,7 @@ describe('أوديت 05/12/2026: إصلاح الحاسبة', () => {
     expect(board).not.toContain('choices: {}, method: board.project.construction_method')
     expect(read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx')).toContain('choices: choicesFrom(draft.project.estimate_choices ?? {})')
     expect(read('lib/board-draft.ts')).toContain('estimate_choices: carried.estimate_choices')
-    expect(read('app/[locale]/simulateur/page.tsx')).toContain('...Object.fromEntries(runQuery(run)),')
+    expect(read('app/[locale]/simulateur/simulateur-view.tsx')).toContain('...Object.fromEntries(runQuery(run)),')
     // الرجوع بعد غلطة يرجّع الخانات `h_…` زادة
     expect(read('lib/actions/citizen-portal.ts').match(/isEstimateKey\(k(ey)?\)/g)?.length).toBe(2)
   })
@@ -304,7 +304,7 @@ describe('جربة وحدها في قائمة الولايات (05/12/2026: «ز
     expect(read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx')).toContain('governorateOfWilaya(estimate.hasiba.choices.wilaya)')
     expect(read('lib/actions/hasiba.ts')).toContain('isWilayaCode(m[1])')
     expect(read('app/[locale]/admin/hasiba/page.tsx')).toContain('wilayaChoices(governorates).map')
-    for (const file of ['app/[locale]/simulateur/page.tsx', 'app/[locale]/simulateur/imprimer/page.tsx', 'app/[locale]/admin/demandes/[id]/page.tsx'])
+    for (const file of ['app/[locale]/simulateur/simulateur-view.tsx', 'app/[locale]/simulateur/imprimer/page.tsx', 'app/[locale]/admin/demandes/[id]/page.tsx'])
       expect(read(file)).toContain('wilayaPlace(')
   })
 })

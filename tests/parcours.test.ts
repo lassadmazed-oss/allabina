@@ -26,7 +26,7 @@ describe('الأنواع', () => {
     expect(isRequestWorkKind('usine')).toBe(true)
     expect(asksFloors('immeuble') && asksFloors('extension') && asksFloors('existant')).toBe(true)
     expect(asksFloors('usine')).toBe(false)
-    const simulator = read('app/[locale]/simulateur/page.tsx')
+    const simulator = read('app/[locale]/simulateur/simulateur-view.tsx')
     expect(simulator).not.toMatch(/PLAN_WORK_KINDS|planKinds/)
   })
 

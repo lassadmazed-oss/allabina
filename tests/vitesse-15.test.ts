@@ -60,7 +60,7 @@ describe('«/choix»: الصورة بعرض البطاقة الحقيقي', () =
   })
 
   it('الصفحة تستعمل الـsizes الجديدة', () => {
-    expect(read('app/[locale]/choix/page.tsx')).toContain("'card', CATALOGUE_CARD_SIZES)} alt={a.name}")
+    expect(read('app/[locale]/choix/choix-view.tsx')).toContain("'card', CATALOGUE_CARD_SIZES)} alt={a.name}")
   })
 })
 

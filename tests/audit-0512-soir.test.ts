@@ -82,14 +82,14 @@ describe('أوديت 05/12 العشية — المشكل 8: روابط التس�
     'components/LbinaProgram.tsx',
     'components/PublicHeader.tsx',
     'components/PublicPicks.tsx',
-    'app/[locale]/choix/page.tsx',
+    'app/[locale]/choix/choix-view.tsx',
     'app/[locale]/commencer/commencer-view.tsx',
     'app/[locale]/connexion/page.tsx',
     'app/[locale]/contact/page.tsx',
     'app/[locale]/modeles/[slug]/page.tsx',
     'app/[locale]/offres/page.tsx',
     'app/[locale]/projet/page.tsx',
-    'app/[locale]/simulateur/page.tsx',
+    'app/[locale]/simulateur/simulateur-view.tsx',
   ]
   it('صفحات الزوّار ما تبعثش لـ /citoyen/inscription (تحويلة 307 لـ /citoyen/entrer)', () => {
     for (const f of files) {

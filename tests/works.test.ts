@@ -17,7 +17,7 @@ import { AMENAGEMENT_AREA, CLOTURE_LENGTH, SPACE_KINDS, WORK_KINDS, clotureCost,
 const read = (file: string) => readFileSync(file, 'utf8')
 const strip = (s: string) => s.replace(/[⁦-⁩]/g, '')
 const SQL = read('supabase/migrations/20261130090000_travaux.sql')
-const SIM = read('app/[locale]/simulateur/page.tsx')
+const SIM = read('app/[locale]/simulateur/simulateur-view.tsx')
 const REQUEST = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx')
 const PORTAL = read('lib/actions/citizen-portal.ts')
 const bodyOf = (src: string, name: string) => {

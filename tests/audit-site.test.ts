@@ -61,7 +61,7 @@ describe('مطلب واحد ولو يتبعث مرّتين', () => {
 })
 
 describe('الحاسبة أوضح', () => {
-  const SIM = read('app/[locale]/simulateur/page.tsx')
+  const SIM = read('app/[locale]/simulateur/simulateur-view.tsx')
 
   it('المحلّ: «ابدا دراسة التهيئة» هي الخطوة الجاية، بلا رقم مخترع', () => {
     const shop = SIM.slice(SIM.indexOf("{kind === 'amenagement' && space && surfaceOk && ("), SIM.indexOf('<div id="sim-actions"'))

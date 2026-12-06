@@ -149,7 +149,7 @@ describe('الصفحات العمومية: رأس قصير، خمسة أبواب
     // الكلفة والاختيارات خطوتان داخل «ابدأ مشروعك»: لا باب لكلّ واحدة، والباب يبقى معلَّماً فيهما
     expect(tabs).toContain("{ href: to('/commencer'), label: a.tabStart, icon: 'helmet', also: [to('/simulateur'), to('/choix')] },")
     expect(tabs).toContain("{ href: to(''), label: a.tabHome, icon: 'home', exact: true },")
-    expect(read('lib/header-account.ts')).toContain('user: session ? { fullName: session.fullName, home: homeOf(session, locale), citizen: !!session.citizenId, supplier: !!session.supplierId } : null,')
+    expect(read('lib/header-account.ts')).toContain('fullName: session.fullName,\n          home: homeOf(session, locale),\n          citizen: !!session.citizenId,\n          supplier: !!session.supplierId,')
   })
 
   it('الورقة فيها كلّ الصفحات العمومية، في ثلاث مجموعات', () => {

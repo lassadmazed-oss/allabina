@@ -118,9 +118,9 @@ describe('الإيكونات: واحدة لكلّ صنف ولكلّ مهنة', (
 })
 
 describe('الشاشات: العمود، «موثّق»، والزرّان', () => {
-  const choix = read('app/[locale]/choix/page.tsx')
+  const choix = read('app/[locale]/choix/choix-view.tsx')
   const article = read('app/[locale]/choix/[ref]/page.tsx')
-  const quote = read('app/[locale]/choix/[ref]/devis/page.tsx')
+  const quote = read('app/[locale]/choix/[ref]/devis/quote-view.tsx')
   const directory = read('app/[locale]/partenaires/partenaires-view.tsx')
   const action = read('lib/actions/quotes.ts')
 

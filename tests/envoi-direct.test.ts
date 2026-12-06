@@ -17,7 +17,7 @@ import { PUBLIC_STAGES } from '@/lib/simulator'
  */
 
 const read = (file: string) => readFileSync(file, 'utf8')
-const SIM = read('app/[locale]/simulateur/page.tsx')
+const SIM = read('app/[locale]/simulateur/simulateur-view.tsx')
 const FORM = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx')
 const PORTAL = read('lib/actions/citizen-portal.ts')
 const BOARD = read('lib/actions/board.ts')
@@ -25,7 +25,7 @@ const ANSWERS = read('lib/request-answers.ts')
 const MINE = read('app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx')
 const ADMIN = read('app/[locale]/admin/demandes/[id]/page.tsx')
 const PROJECT = read('app/[locale]/citoyen/(espace)/projet/page.tsx')
-const CATALOGUE = read('app/[locale]/choix/page.tsx')
+const CATALOGUE = read('app/[locale]/choix/choix-view.tsx')
 const SQL = read('supabase/migrations/20261218090000_envoi_direct.sql')
 
 const deposit = PORTAL.slice(PORTAL.indexOf('export async function depositRequestAction('), PORTAL.indexOf('export async function uploadMyDocumentAction('))

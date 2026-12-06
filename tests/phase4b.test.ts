@@ -136,12 +136,12 @@ describe('المحاكي: مرجع أسعار المتر المربّع من ك�
     expect(PRICES).not.toMatch(/published\s*=\s*true/)
     // أثمان الخيارات ليست في أيّ قائمة: تبقى صفراً، فلا تُعرض للمواطن حتّى تُكتب
     expect(PRICES).not.toMatch(/update simulator_options/)
-    expect(read('app/[locale]/simulateur/page.tsx')).toContain('o.is_active && o.amount > 0')
+    expect(read('app/[locale]/simulateur/simulateur-view.tsx')).toContain('o.is_active && o.amount > 0')
   })
 
   it('المواطن يُقال له: بالأداء أم دونه', () => {
     expect(PRICES).toMatch(/tax_mode text not null default 'ht' check \(tax_mode in \('ht', 'ttc'\)\)/)
-    expect(read('app/[locale]/simulateur/page.tsx')).toMatch(/tax_mode === 'ttc' \? t\.sim\.taxTtc : t\.sim\.taxHt/)
+    expect(read('app/[locale]/simulateur/simulateur-view.tsx')).toMatch(/tax_mode === 'ttc' \? t\.sim\.taxTtc : t\.sim\.taxHt/)
   })
 
   it('بذرة التجربة لا تحمل أرقام محاكي: تنشر محلّياً فقط', () => {

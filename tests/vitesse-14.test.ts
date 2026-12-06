@@ -25,7 +25,7 @@ const ODD = /[←-⇿⌀-➿⤀-⯿℀-↏]/u
 
 const PAGES = [
   'app/[locale]/choix/[ref]/page.tsx',
-  'app/[locale]/choix/[ref]/devis/page.tsx',
+  'app/[locale]/choix/[ref]/devis/quote-view.tsx',
   'app/[locale]/methodes/[code]/page.tsx',
   'app/[locale]/partenaires/[ref]/page.tsx',
   'app/[locale]/pro/page.tsx',

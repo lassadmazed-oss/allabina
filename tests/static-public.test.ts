@@ -78,9 +78,13 @@ describe('الصفحات العمومية المخبّية', () => {
     expect(view).toContain('<SupplierLink {...cta} className={pack.featured ? btnGold : btnPrimary} />')
   })
 
-  it('القوائم بالفرز: بلا فرز مخبّية، بالفرز للتوأم «…/filtre» اللي يترسم في كلّ طلب', () => {
+  it('القوائم بالفرز: بلا فرز مخبّية، الفرز بالرموز مخبّي («…/f/<قطعة>»)، والكلام الحرّ للتوأم «…/filtre»', () => {
     const mw = read('middleware.ts')
-    expect(mw).toContain("return keys && keys.some((key) => (params.get(key) ?? '').trim() !== '') ? to(`${page}/filtre`) : null")
+    // السرعة (06/12/2026): الفرز بالرموز ← «…/f/<قطعة>» (tests/routes-statiques.test.ts)، الباقي ← «…/filtre» كيف قبل
+    expect(mw).toContain("if (!keys || !keys.some((key) => (params.get(key) ?? '').trim() !== '')) return null")
+    expect(mw).toContain("const key = page === 'commencer' && signedIn ? null : filterKey(page as FilterPage, params)")
+    expect(mw).toContain('const url = to(`${page}/f/${key}`)')
+    expect(mw).toContain('return to(`${page}/filtre`)')
     for (const page of TWINS) {
       const dir = `app/[locale]/${page}`
       const view = read(`${dir}/${page}-view.tsx`)

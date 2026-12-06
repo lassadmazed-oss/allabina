@@ -128,7 +128,7 @@ describe('الـ sitemap والـ favicon', () => {
   it('/simulateur موش في الـ sitemap، ويحوّل دائماً', () => {
     expect(PUBLIC_PATHS as readonly string[]).not.toContain('/simulateur')
     expect(read('app/sitemap.ts')).not.toContain("'/simulateur'")
-    expect(read('app/[locale]/simulateur/page.tsx')).toContain('permanentRedirect(start)')
+    expect(read('app/[locale]/simulateur/simulateur-view.tsx')).toContain('permanentRedirect(start)')
   })
 
   it('/favicon.ico موجود (ICO باللي فيه 3 قياسات)', () => {

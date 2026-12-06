@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import { ACCOUNT_HINT_COOKIE, BASKET_COOKIE_NAME, hintChange } from './lib/account-hint'
+import { ACCOUNT_HINT_COOKIE, BASKET_COOKIE_NAME, CARRY_COOKIE_NAME, hintChange } from './lib/account-hint'
+import { filterKey, type FilterPage } from './lib/filter-key'
 import { isAreaBand } from './lib/models'
 import { packAudience } from './lib/partners'
 import { SESSION_COOKIE_OPTIONS } from './lib/session-cookie'
@@ -77,20 +78,34 @@ const FILTERED: Record<string, readonly string[]> = {
   partenaires: ['metier', 'zone', 'q', 'p', 'groupe', 'avantage', 'vedette'],
   architectes: ['type', 'specialite', 'zone'],
   commencer: ['type', 'gov', 'ville', 'surface', 'etages', 'budget', 'plan', 'etape'],
+  // الكاتالوج (06/12/2026): للزائر بلا سلّة برك — الشخصي في «/choix/filtre» ديما (تحت)
+  choix: ['categorie', 'partenaire', 'zone', 'q', 'tri', 'p'],
 }
 
 /**
  * الصفحة العمومية المخبّية اللي تجاوب على الفرز (العنوان في المتصفّح ما يتبدّلش، ويقعد _rsc متاع التنقّل داخل الموقع):
  *   · «/ar/modeles?s=medium» ← «/ar/modeles/s/medium» (فرز النماذج بالمساحة، المرحلة 1). فرز غالط: الكلّ كيف قبل.
  *   · «/ar/packs?metier=banque» ← «/ar/packs/m/bank» (كلّ جمهور يتحضّر مرّة). مهنة أخرى ولّا غالطة: المزوّدين (/packs).
- *   · «/ar/partenaires?zone=…» وأخواتها ← «/ar/partenaires/filtre?zone=…»: تترسم في كلّ طلب كيف قبل. فرز فارغ
+ *   · «/ar/partenaires?metier=…» وأخواتها ← «/ar/partenaires/f/metier.…» (06/12/2026): كلّ فرز يتحضّر مرّة ويتخبّى.
+ *     البحث بالكلام (?q=…) والقيم الغريبة ← «/ar/partenaires/filtre?…» يترسم في كلّ طلب كيف قبل. فرز فارغ
  *     (`?q=`): الصفحة المخبّية، هي نفسها. والروابط من برّا (?utm_…، ?fbclid=…) تقعد على المخبّية.
+ *   · «/ar/choix/<ref>/devis?demande=…» ← «…/devis/suite?demande=…» (بعد البعث، يترسم في كلّ طلب). بلا «?…»: المخبّية.
+ *   · «/ar/choix» للزائر بلا سلّة: المخبّية (بالفرز «/choix/f/…»). صاحب الحساب ولّا السلّة ولّا المشروع: «/choix/filtre».
+ *   · «/ar/simulateur?type=villa&area=220&floors=2» للزائر بلا جلسة ← «/ar/simulateur/r/type.villa~area.220~floors.2».
  */
 function cachedTwin(request: NextRequest, signedIn: boolean): URL | null {
+  const params = request.nextUrl.searchParams
+  // «اطلب ديفي» (06/12/2026): النموذج الفارغ مخبّي؛ بعد البعث (?demande=…، ?err=…) ← «…/devis/suite» يقرا الطلب والجلسة
+  const quote = /^\/(ar|fr)\/choix\/([^/]+)\/devis\/?$/.exec(request.nextUrl.pathname)
+  if (quote) {
+    if (![...params.keys()].some((k) => !outside(k))) return null
+    const url = request.nextUrl.clone()
+    url.pathname = `/${quote[1]}/choix/${quote[2]}/devis/suite`
+    return url
+  }
   const match = /^\/(ar|fr)\/([a-z]+)\/?$/.exec(request.nextUrl.pathname)
   if (!match) return null
   const [, locale, page] = match
-  const params = request.nextUrl.searchParams
   const to = (path: string, drop?: string) => {
     const url = request.nextUrl.clone()
     url.pathname = `/${locale}/${path}`
@@ -107,13 +122,37 @@ function cachedTwin(request: NextRequest, signedIn: boolean): URL | null {
   }
   if (page === 'simulateur' && !signedIn) {
     const kind = params.get('kind')
-    if (kind && isWorkKind(kind) && [...params.keys()].every((k) => k === 'kind' || k.startsWith('utm_') || k === 'fbclid' || k === 'gclid')) {
+    if (kind && isWorkKind(kind) && [...params.keys()].every((k) => k === 'kind' || outside(k))) {
       return to(`simulateur/k/${kind}`, 'kind')
     }
+    // التقدير بمعطيات روابط النماذج (?type=…&area=…&floors=…، 06/12/2026) ← «/simulateur/r/<قطعة>» مخبّي
+    const key = filterKey('simulateur', params)
+    if (key) {
+      const url = to(`simulateur/r/${key}`)
+      url.search = ''
+      return url
+    }
+    return null
+  }
+  // الكاتالوج الشخصي: صاحب الحساب، السلّة، المشروع المحمول، ولّا الجواب بعد «زيد لمشروعي» (?ok=…، ?err=…)
+  if (page === 'choix' && (signedIn || request.cookies.has(BASKET_COOKIE_NAME) || request.cookies.has(CARRY_COOKIE_NAME) || params.has('ok') || params.has('err'))) {
+    return to('choix/filtre')
   }
   const keys = FILTERED[page]
-  return keys && keys.some((key) => (params.get(key) ?? '').trim() !== '') ? to(`${page}/filtre`) : null
+  if (!keys || !keys.some((key) => (params.get(key) ?? '').trim() !== '')) return null
+  // السرعة (06/12/2026): الفرز بالرموز (روابط الصفحات الكلّ) ← صفحتو المخبّية «…/f/<قطعة>» (lib/filter-key.ts) —
+  // تتحضّر مرّة وتتخبّى. الكلام الحرّ (q، مدينة)، و«ابدأ مشروعك» لصاحب حساب (يقرا جلستو) ← «…/filtre» في كلّ طلب
+  const key = page === 'commencer' && signedIn ? null : filterKey(page as FilterPage, params)
+  if (key) {
+    const url = to(`${page}/f/${key}`)
+    url.search = ''
+    return url
+  }
+  return to(`${page}/filtre`)
 }
+
+/** مفاتيح الروابط من برّا (الإشهار، فيسبوك، Google): ما تبدّل شيء في الصفحة */
+const outside = (key: string): boolean => key.startsWith('utm_') || key === 'fbclid' || key === 'gclid'
 
 /** العلامة المقروءة «عندو حساب ولّا سلّة» (lib/account-hint.ts): تتحطّ ولّا تتنحّى كي تتبدّل برك */
 function withHint(response: NextResponse, request: NextRequest, signedIn: boolean): NextResponse {

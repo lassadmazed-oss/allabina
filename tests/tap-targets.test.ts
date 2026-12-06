@@ -33,7 +33,7 @@ describe('مساحة اللمس `tap`', () => {
   it.each([
     ['app/[locale]/architectes/architectes-view.tsx', "const chip = 'tap "],
     ['app/[locale]/modeles/models-list.tsx', '`tap rounded-full border px-4 py-1.5'],
-    ['app/[locale]/choix/page.tsx', "const chip = 'tap "],
+    ['app/[locale]/choix/choix-view.tsx', "const chip = 'tap "],
     ['app/[locale]/partenaires/partenaires-view.tsx', "const chip = 'tap "],
     ['components/ModelMethods.tsx', '`tap cursor-pointer rounded-full border px-3 py-1 text-xs'],
   ])('فلاتر %s تاخذ `tap`', (file, needle) => {
@@ -45,7 +45,7 @@ describe('مساحة اللمس `tap`', () => {
     const partners = read('app/[locale]/partenaires/partenaires-view.tsx')
     expect(partners).toContain('<Link href={href} className="shuraka-card-link underline-offset-4">\n                              {x.company_name}')
     expect(CSS).toMatch(/\.shuraka-card-link::after \{\s*content: '';\s*position: absolute;\s*inset: 0;/)
-    expect(read('app/[locale]/choix/page.tsx')).toContain('<Link href={href} className="tap inline-block underline-offset-4 hover:underline">\n              {a.name}')
+    expect(read('app/[locale]/choix/choix-view.tsx')).toContain('<Link href={href} className="tap inline-block underline-offset-4 hover:underline">\n              {a.name}')
   })
 
   it('«سلّتي» في الرأس، «الكلّ» في الأولى، «أعلن هنا»، رقم الشريك وروابط الرجوع فوق العنوان', () => {

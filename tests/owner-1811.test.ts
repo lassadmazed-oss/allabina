@@ -41,7 +41,7 @@ describe('المحاكي يقبل مشروع الباعث العقاري', () =>
   })
 
   it('الحدّ الأقصى يُقال في الصفحة، والنتيجة تبقى «تقديراً»', () => {
-    const page = read('app/[locale]/simulateur/page.tsx')
+    const page = read('app/[locale]/simulateur/simulateur-view.tsx')
     expect(page).toContain('formatQuantity(AREA_MAX)')
     expect(page).toContain('max={AREA_MAX}')
     expect(page).toContain('t.sim.disclaimer')
@@ -77,7 +77,7 @@ describe('الديفي يتكتب دون أداء، ويعطي المجموع د
   })
 
   it('وكلّ سعر يراه الزائر يقول إنّه دون أداءات', () => {
-    expect(read('app/[locale]/simulateur/page.tsx')).toContain('t.sim.taxHt')
+    expect(read('app/[locale]/simulateur/simulateur-view.tsx')).toContain('t.sim.taxHt')
     expect(read('app/[locale]/modeles/[slug]/page.tsx')).toContain('t.sim.taxHt')
     expect(read('app/[locale]/offres/page.tsx')).toContain('t.sim.taxHt')
   })

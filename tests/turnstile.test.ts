@@ -43,7 +43,7 @@ const FORMS: [string, number][] = [
   ['components/CitizenForms.tsx', 1],
   ['app/[locale]/citoyen/mot-de-passe/page.tsx', 4],
   ['app/[locale]/partenaires/[ref]/page.tsx', 1],
-  ['app/[locale]/choix/[ref]/devis/page.tsx', 1],
+  ['app/[locale]/choix/[ref]/devis/quote-view.tsx', 1],
   ['app/[locale]/professionnels/page.tsx', 1],
   ['app/[locale]/publicite/page.tsx', 1],
   ['app/[locale]/fournisseur/inscription/verifier/page.tsx', 1],

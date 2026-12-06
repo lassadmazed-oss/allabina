@@ -8,7 +8,7 @@ import { fr } from '@/lib/i18n/fr'
  * وسيف (28/11/2026): «بالنسبة لفرضية السور دونك المعمول به». نفس تركيبة البند 10.1 في مكتبة البنود.
  */
 
-const SIM = readFileSync('app/[locale]/simulateur/page.tsx', 'utf8')
+const SIM = readFileSync('app/[locale]/simulateur/simulateur-view.tsx', 'utf8')
 
 describe('السور: على شنوّة مبني الحساب، وشنوّة موش داخل', () => {
   it('الفرضيات تحت الرقم، بالعربي والفرنسي', () => {
