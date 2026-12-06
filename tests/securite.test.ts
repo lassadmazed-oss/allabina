@@ -116,8 +116,14 @@ describe('4. الكوكي وحماية الصفحات', () => {
     expect(config).toContain("{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }")
     expect(config).toContain("{ key: 'X-Content-Type-Options', value: 'nosniff' }")
     // عنوانين من برّا وبركة: Cloudflare Turnstile، وكان مفتاح الموقع موجود وقت البناء (24/11/2026)؛
-    // ومربّعات خريطة «شركاء اللّبنة» (05/12/2026) — تصاور برك (img-src)، لا سكريبت ولا اتّصال
-    expect(config.match(/https?:\/\/(?!localhost)[^\s'"`]+/g)).toEqual(['https://challenges.cloudflare.com', 'https://tile.openstreetmap.org'])
+    // ومربّعات خريطة «شركاء اللّبنة» (05/12/2026) — تصاور برك (img-src)، لا سكريبت ولا اتّصال؛
+    // وخطّ Google للعروض التجارية في /presentations وحدها (06/12/2026، tests/presentations.test.ts يثبّت إنّو موش للموقع)
+    expect(config.match(/https?:\/\/(?!localhost)[^\s'"`]+/g)).toEqual([
+      'https://challenges.cloudflare.com',
+      'https://tile.openstreetmap.org',
+      'https://fonts.googleapis.com',
+      'https://fonts.gstatic.com',
+    ])
     expect(config).toContain(`"img-src 'self' data: blob: https://tile.openstreetmap.org"`)
     expect(config).toContain("const turnstile = (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '').trim() ? ' https://challenges.cloudflare.com' : ''")
   })

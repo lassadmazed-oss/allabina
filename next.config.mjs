@@ -45,6 +45,18 @@ const csp = [
  * sw.js وoffline.html والـmanifest يقعدو كيما هوما (المتصفّح لازم يشوف عامل الخدمة الجديد).
  * الشعار النهائي (06/12/2026) مرسوم SVG في الصفحة (components/Brand.tsx): مجلّد /brand ما عادش موجود.
  */
+/**
+ * العروض التجارية للتابلات (06/12/2026، «نحبّ نحلّهم على التابلات … في البراوزر»): ملفّات HTML جاهزة في
+ * public/presentations (عرض الحريف، المزوّدين، المعماريين + صفحة الاختيار). الروابط القصيرة تتحوّل للملفّ
+ * (قبل الـmiddleware، اللي كان يحوّلها لـ/ar/… ويطيح في 404). العروض تاخذ خطّ Readex Pro من Google:
+ * الـCSP متاعها وحدها تسمح بـfonts.googleapis.com وfonts.gstatic.com، وباقي الموقع ما يتبدّلش.
+ * noindex: ما تطلعش في Google (موش صفحات الموقع، وما فيهاش عربي).
+ */
+export const PRESENTATION_DECKS = ['client', 'fournisseurs', 'architectes']
+const presentationsCsp = csp
+  .replace("style-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com")
+  .replace("font-src 'self' data:", "font-src 'self' data: https://fonts.gstatic.com")
+
 export const PUBLIC_ASSETS = ['/accueil/:file*', '/icons/:file*']
 export const PUBLIC_ASSET_CACHE = 'public, max-age=86400, stale-while-revalidate=604800'
 
@@ -112,6 +124,9 @@ const nextConfig = {
         permanent: true,
       },
       ...Object.entries(RETIRED_ASSETS).map(([source, destination]) => ({ source, destination, permanent: true })),
+      // العروض التجارية: allabina.site/presentations ← صفحة الاختيار، و/presentations/client… ← العرض
+      { source: '/presentations', destination: '/presentations/index.html', permanent: false },
+      { source: `/presentations/:deck(${PRESENTATION_DECKS.join('|')})`, destination: '/presentations/:deck.html', permanent: false },
     ]
   },
   async headers() {
@@ -128,6 +143,14 @@ const nextConfig = {
         ],
       },
       { source: '/((?!api/).*)', headers: [{ key: 'Content-Security-Policy', value: csp }] },
+      // بعد اللي فوق: Next ياخذ آخر قيمة لنفس الرأس
+      {
+        source: '/presentations/:path*',
+        headers: [
+          { key: 'Content-Security-Policy', value: presentationsCsp },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+        ],
+      },
       ...PUBLIC_ASSETS.map((source) => ({ source, headers: [{ key: 'Cache-Control', value: PUBLIC_ASSET_CACHE }] })),
       // «زيد فيديو» لقصّة النجاح (24/11/2026): الصفحة هذي وحدها تنجم تطلب الكاميرا والميكرو (والمتصفّح يسأل صاحبو)
       {

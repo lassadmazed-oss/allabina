@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AL LABINA — Présentations commerciales</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 48 48%27%3E%3Crect width=%2748%27 height=%2748%27 rx=%2711%27 fill=%27%2314171A%27/%3E%3Cg transform=%27translate(6 6) scale(.75)%27 fill=%27%23EDB84A%27%3E%3Cpath d=%27M44.86 17A22 22 0 1 0 44.86 31H36.7A14.5 14.5 0 1 1 36.7 17Z%27/%3E%3Ccircle cx=%2724%27 cy=%2724%27 r=%276.3%27/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #14171A; --ink-2: #1B1F23; --ink-3: #23282D; --ink-4: #2E343A;
+    --yellow: #F6C324; --yellow-2: #FFD54A; --paper: #F7F5EF; --muted-dark: #B4BAC1;
+    --font: "Readex Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --ease-out: cubic-bezier(.16, 1, .3, 1);
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .7 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: var(--ink); }
+  body { margin: 0; min-height: 100vh; font-family: var(--font); color: #fff; -webkit-font-smoothing: antialiased; position: relative; overflow-x: hidden; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+    background:
+      radial-gradient(900px 600px at 12% -10%, rgba(246, 195, 36, .16), transparent 60%),
+      radial-gradient(700px 500px at 100% 110%, rgba(246, 195, 36, .10), transparent 60%),
+      linear-gradient(rgba(255, 255, 255, .035) 1px, transparent 1px) 0 0 / 56px 56px,
+      linear-gradient(90deg, rgba(255, 255, 255, .035) 1px, transparent 1px) 0 0 / 56px 56px; }
+  body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--grain); opacity: .06; mix-blend-mode: overlay; }
+  img, svg { display: block; max-width: 100%; }
+  a { color: inherit; text-decoration: none; }
+  h1, h2, h3, p { margin: 0; }
+  .wrap { width: min(1320px, 100% - 64px); margin-inline: auto; }
+
+  /* header */
+  header { display: flex; align-items: center; justify-content: space-between; padding-block: 34px; }
+  .brand { display: inline-flex; align-items: center; gap: 12px; }
+  .brand svg { width: 44px; height: 44px; filter: drop-shadow(0 6px 14px rgba(232, 179, 71, .3)); }
+  .brand-text { display: flex; flex-direction: column; gap: 5px; padding-inline-start: 12px; border-inline-start: 2px solid #E2AC45; }
+  .brand-ar { font-weight: 700; font-size: 25px; line-height: 1; }
+  .brand-en { font-weight: 500; font-size: 9px; letter-spacing: .36em; line-height: 1; opacity: .8; }
+  .pill { display: inline-flex; align-items: center; gap: 10px; height: 42px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .04); font-size: 15px; font-weight: 500; }
+  .pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--yellow); box-shadow: 0 0 0 4px rgba(246, 195, 36, .18); }
+
+  /* hero */
+  .hero { padding: 46px 0 44px; display: grid; grid-template-columns: 1.7fr 1fr; gap: 40px; align-items: end; }
+  .tag { display: inline-flex; align-items: center; gap: 10px; height: 38px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(246, 195, 36, .35); background: rgba(246, 195, 36, .08); color: var(--yellow); font-size: 15px; font-weight: 500; margin-bottom: 22px; }
+  .tag i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  h1 { font-size: clamp(44px, 6vw, 84px); line-height: 1; letter-spacing: -.03em; font-weight: 600; }
+  h1 span { color: var(--yellow); }
+  .hero p { font-size: 19px; line-height: 1.55; color: var(--muted-dark); font-weight: 300; max-width: 460px; justify-self: end; }
+
+  /* cards */
+  .decks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding-bottom: 40px; }
+  .deck { position: relative; display: flex; flex-direction: column; border-radius: 28px; background: var(--ink-2); border: 1px solid rgba(255, 255, 255, .08); overflow: hidden; transition: transform .6s var(--ease-out), border-color .4s, box-shadow .6s var(--ease-out); }
+  .deck:hover { transform: translateY(-8px); border-color: rgba(246, 195, 36, .55); box-shadow: 0 40px 80px -34px rgba(0, 0, 0, .8), 0 0 0 1px rgba(246, 195, 36, .25); }
+  .deck figure { position: relative; margin: 0; height: 250px; overflow: hidden; background: var(--ink-3); }
+  .deck figure img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.02); transition: transform 1.4s var(--ease-out); }
+  .deck:hover figure img { transform: scale(1.1); }
+  .deck figure::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20, 23, 26, .1) 30%, rgba(27, 31, 35, .95)); }
+  .deck .num { position: absolute; z-index: 1; left: 22px; top: 20px; min-width: 46px; height: 32px; padding: 0 12px; border-radius: 10px; background: var(--yellow); color: var(--ink); display: grid; place-items: center; font-weight: 700; font-size: 15px; }
+  .deck .count { position: absolute; z-index: 1; right: 20px; top: 20px; height: 32px; padding: 0 14px; border-radius: 999px; background: rgba(20, 23, 26, .6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: inline-flex; align-items: center; font-size: 14px; font-weight: 500; border: 1px solid rgba(255, 255, 255, .14); }
+  .deck .body { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 0 26px 26px; margin-top: -54px; z-index: 1; flex: 1; }
+  .deck small { font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--yellow); }
+  .deck h2 { font-size: 30px; line-height: 1.1; font-weight: 600; letter-spacing: -.01em; }
+  .deck p { font-size: 16px; line-height: 1.5; color: var(--muted-dark); font-weight: 300; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips span { height: 30px; padding: 0 12px; border-radius: 999px; background: var(--ink-3); border: 1px solid rgba(255, 255, 255, .08); display: inline-flex; align-items: center; font-size: 13px; color: #DDE1E5; }
+  .acts { margin-top: auto; padding-top: 8px; display: flex; gap: 10px; align-items: center; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; height: 50px; padding: 0 22px; border-radius: 999px; background: var(--yellow); color: var(--ink); font-weight: 600; font-size: 16px; box-shadow: 0 14px 30px -14px rgba(246, 195, 36, .7); transition: background .3s, transform .3s; }
+  .btn svg { width: 18px; height: 18px; transition: transform .4s var(--ease-out); }
+  .btn:hover { background: var(--yellow-2); }
+  .btn:hover svg { transform: translateX(4px); }
+  .btn-ghost { display: inline-flex; align-items: center; height: 50px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .16); font-size: 14px; color: #DDE1E5; transition: border-color .3s, color .3s; }
+  .btn-ghost:hover { border-color: var(--yellow); color: #fff; }
+  .deck .edge { position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--yellow); transform: scaleX(0); transform-origin: left; transition: transform .7s var(--ease-out); z-index: 2; }
+  .deck:hover .edge { transform: scaleX(1); }
+
+  /* tips + footer */
+  .tips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; padding: 22px; border-radius: 24px; background: rgba(255, 255, 255, .03); border: 1px solid rgba(255, 255, 255, .08); margin-bottom: 30px; }
+  .tip { display: flex; align-items: center; gap: 14px; font-size: 15px; color: var(--muted-dark); line-height: 1.35; }
+  .tip b { color: #fff; font-weight: 500; display: block; }
+  kbd { min-width: 44px; height: 40px; padding: 0 10px; border-radius: 10px; background: var(--ink-3); border: 1px solid rgba(255, 255, 255, .14); border-bottom-width: 3px; display: inline-grid; place-items: center; font-family: inherit; font-size: 15px; font-weight: 600; color: var(--yellow); flex-shrink: 0; }
+  footer { display: flex; justify-content: space-between; gap: 20px; padding: 6px 0 36px; font-size: 14px; color: var(--muted-dark); }
+  footer span b { color: #fff; font-weight: 500; }
+
+  /* entrance */
+  .in { opacity: 0; transform: translateY(26px); animation: rise .9s var(--ease-out) forwards; animation-delay: var(--d, 0s); }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .in { animation: none; opacity: 1; transform: none; } }
+
+  @media (max-width: 1080px) {
+    .decks { grid-template-columns: 1fr; max-width: 560px; margin-inline: auto; }
+    .hero { grid-template-columns: 1fr; }
+    .hero p { justify-self: start; }
+    .tips { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 560px) {
+    .tips { grid-template-columns: 1fr; }
+    header .pill { display: none; }
+    footer { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs><linearGradient id="lg-gold" x1="8" y1="44" x2="42" y2="4" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F7CD5C"/><stop offset=".55" stop-color="#E8B347"/><stop offset="1" stop-color="#C98F2E"/></linearGradient></defs>
+  <symbol id="i-logo" viewBox="0 0 48 48"><path d="M44.86 17A22 22 0 1 0 44.86 31H36.7A14.5 14.5 0 1 1 36.7 17Z" fill="url(#lg-gold)"/><circle cx="24" cy="24" r="6.3" fill="url(#lg-gold)"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header class="in">
+    <span class="brand"><svg><use href="#i-logo"/></svg><span class="brand-text"><span class="brand-ar">اللّبنة</span><span class="brand-en">AL LABINA</span></span></span>
+    <span class="pill"><i></i>Équipe commerciale</span>
+  </header>
+
+  <section class="hero">
+    <div>
+      <span class="tag in" style="--d:.05s"><i></i>Présentations commerciales · FR</span>
+      <h1 class="in" style="--d:.12s">Une présentation<br><span>pour chaque public.</span></h1>
+    </div>
+    <p class="in" style="--d:.24s">Animées, en plein écran, à présenter sur ordinateur, télévision ou projecteur. Chaque présentation s’exporte aussi en PDF.</p>
+  </section>
+
+  <section class="decks">
+    <a class="deck in" style="--d:.3s" href="client.html">
+      <span class="edge"></span>
+      <figure><img src="images/chantier-hero-960.webp" alt=""><span class="num">01</span><span class="count">7 écrans</span></figure>
+      <div class="body">
+        <small>Clients</small>
+        <h2>On calcule avant de bâtir.</h2>
+        <p>Pour les particuliers qui veulent construire ou rénover.</p>
+        <div class="chips"><span>Simulateur</span><span>Brique par brique</span><span>Catalogue</span><span>Garantie</span></div>
+        <div class="acts"><span class="btn">Présenter<svg><use href="#i-arrow"/></svg></span></div>
+      </div>
+    </a>
+    <a class="deck in" style="--d:.42s" href="fournisseurs.html">
+      <span class="edge"></span>
+      <figure><img src="img/cover-shop.webp" alt=""><span class="num">02</span><span class="count">8 écrans</span></figure>
+      <div class="body">
+        <small>Fournisseurs &amp; sociétés</small>
+        <h2>Placez vos produits au cœur des chantiers.</h2>
+        <p>Pour les fournisseurs de matériaux et les sociétés du bâtiment.</p>
+        <div class="chips"><span>Devis</span><span>Annuaire</span><span>Clients qualifiés</span><span>Packs</span></div>
+        <div class="acts"><span class="btn">Présenter<svg><use href="#i-arrow"/></svg></span></div>
+      </div>
+    </a>
+    <a class="deck in" style="--d:.54s" href="architectes.html">
+      <span class="edge"></span>
+      <figure><img src="img/cover-house.webp" alt=""><span class="num">03</span><span class="count">7 écrans</span></figure>
+      <div class="body">
+        <small>Architectes</small>
+        <h2>Des clients qualifiés, prêts à lancer leur projet.</h2>
+        <p>Pour les architectes et les architectes d’intérieur.</p>
+        <div class="chips"><span>Demandes</span><span>Annuaire</span><span>Modèles</span><span>Packs</span></div>
+        <div class="acts"><span class="btn">Présenter<svg><use href="#i-arrow"/></svg></span></div>
+      </div>
+    </a>
+  </section>
+
+  <section class="tips in" style="--d:.7s">
+    <div class="tip"><kbd>→</kbd><p><b>Avancer</b>Flèche, espace, clic ou télécommande</p></div>
+    <div class="tip"><kbd>←</kbd><p><b>Revenir</b>Flèche gauche ou clic droit</p></div>
+    <div class="tip"><kbd>F</kbd><p><b>Plein écran</b>Appuyez sur F pendant la présentation</p></div>
+    <div class="tip"><kbd>Ctrl P</kbd><p><b>Exporter en PDF</b>Enregistrer au format PDF</p></div>
+  </section>
+
+  <footer class="in" style="--d:.8s">
+    <span><b>www.allabina.site</b> · 98 124 111 · contact@allabina.site</span>
+    <span>PC lent ? Ajoutez <b>?still</b> à l’adresse pour une version sans animation.</span>
+  </footer>
+</div>
+</body>
+</html>
