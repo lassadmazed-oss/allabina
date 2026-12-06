@@ -128,7 +128,7 @@ describe('«احجز استشارة»', () => {
 
   it('شاشة وحدها تحت الحاسبة، والزرّ تحت النتيجة بنفس المدخلات', () => {
     expect(read('components/HasibaResult.tsx')).toContain('id="h-consult" href={consultHref}')
-    expect(read('app/[locale]/simulateur/page.tsx')).toContain('consultHref={`${path}/consultation?${query.toString()}`}')
+    expect(read('app/[locale]/simulateur/simulateur-view.tsx')).toContain('consultHref={`${path}/consultation?${query.toString()}`}')
     const page = read('app/[locale]/simulateur/consultation/page.tsx')
     expect(page).toContain('return { ...NOINDEX, title: getDict(toLocale((await params).locale)).consult.title }')
     expect(page).toContain('<AmountWords amount={ok.result.low}')

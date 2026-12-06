@@ -73,9 +73,9 @@ describe('فضاءات الحساب', () => {
   it('ما بقاتش بلاصة تفرز الحريف ولّا الشركة بنوع الحساب', () => {
     for (const f of [
       'app/api/files/[kind]/[id]/route.ts',
-      'app/[locale]/choix/page.tsx',
+      'app/[locale]/choix/choix-view.tsx',
       'app/[locale]/choix/[ref]/page.tsx',
-      'app/[locale]/choix/[ref]/devis/page.tsx',
+      'app/[locale]/choix/[ref]/devis/quote-view.tsx',
       'app/[locale]/commencer/page.tsx',
       'app/[locale]/contact/page.tsx',
       'app/[locale]/modeles/[slug]/page.tsx',
@@ -83,7 +83,7 @@ describe('فضاءات الحساب', () => {
       'app/[locale]/packs/page.tsx',
       'app/[locale]/partenaires/[ref]/page.tsx',
       'app/[locale]/projet/page.tsx',
-      'app/[locale]/simulateur/page.tsx',
+      'app/[locale]/simulateur/simulateur-view.tsx',
       'app/[locale]/citoyen/entrer/page.tsx',
       'app/[locale]/citoyen/entrer/code/page.tsx',
       'lib/actions/basket.ts',

@@ -109,7 +109,7 @@ describe('الفورمات اللي تبعث إيميل تتسكّر كي الع
 describe('البنوك: الكلام عليهم يبان كي يمضي أوّل بنك', () => {
   it('publicHasBanks من الدليل المخبّي، ويوصل للرئيسية، «لبنة بلبنة»، السيمولاتور وملفّ الحريف', () => {
     expect(read('lib/public-cache.ts')).toContain("(await publicDirectory('banque', undefined, undefined)).length > 0")
-    for (const page of ['app/[locale]/page.tsx', 'app/[locale]/brique-par-brique/page.tsx', 'app/[locale]/simulateur/page.tsx']) {
+    for (const page of ['app/[locale]/page.tsx', 'app/[locale]/brique-par-brique/page.tsx', 'app/[locale]/simulateur/simulateur-view.tsx']) {
       expect(read(page), page).toContain('publicHasBanks()')
     }
     // فضاء الحريف: من القاعدة مباشرة (موش من حافظة الواجهة)
@@ -155,7 +155,7 @@ describe('النصوص', () => {
     expect(read('lib/i18n/ar.ts')).toContain('ستّ مراحل')
   })
   it('السيمولاتور: الأداء يتقال مرّة (HT ولّا TTC حسب الإعداد)، والملاحظة ما تناقضوش', () => {
-    const sim = read('app/[locale]/simulateur/page.tsx')
+    const sim = read('app/[locale]/simulateur/simulateur-view.tsx')
     expect(sim).toContain("config.settings.tax_mode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt")
     expect(ar.sim.includedTaxNote).not.toMatch(/دون أداء|الأداء/)
     expect(fr.sim.includedTaxNote).not.toMatch(/hors taxes|TVA/)

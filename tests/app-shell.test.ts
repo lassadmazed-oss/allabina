@@ -154,7 +154,7 @@ describe('الصفحات العمومية: رأس التصميم، روابطه�
     expect(HEADER).toContain("<Link className=\"nav-cta magnetic\" href={to('/commencer')}>")
     expect(HEADER).toContain("<Link className=\"btn btn-primary\" href={to('/commencer')}>")
     for (const step of ['/simulateur', '/choix']) expect(HEADER + FOOTER, step).not.toContain(`to('${step}')`)
-    expect(read('lib/header-account.ts')).toContain('user: session ? { fullName: session.fullName, home: homeOf(session, locale), citizen: !!session.citizenId, supplier: !!session.supplierId } : null,')
+    expect(read('lib/header-account.ts')).toContain('fullName: session.fullName,\n          home: homeOf(session, locale),\n          citizen: !!session.citizenId,\n          supplier: !!session.supplierId,')
   })
 
   it('كلّ الصفحات العمومية: في الرأس (الروابط، «اكتشف»، القائمة) ولّا في أسفل الصفحة', () => {

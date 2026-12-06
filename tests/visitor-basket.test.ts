@@ -112,13 +112,13 @@ describe('الواجهة', () => {
     expect(picks.includes('{labels.staffNote}')).toBe(true)
     // لم يعد الزائر يُرسَل إلى التسجيل ليختار
     expect(article.includes('c.loginToChoose')).toBe(false)
-    const list = read('app/[locale]/choix/page.tsx')
+    const list = read('app/[locale]/choix/choix-view.tsx')
     expect(list.includes('<form action={pickArticleAction}>')).toBe(true)
     expect(list.includes("const canPick = !session || !!session.citizenId")).toBe(true)
   })
 
   it('«ابعث مطلبك» في شريط الكاتالوج: زائرٌ اختار قطعاً يصل بلوحته، لا بشاشة التقدير التي تتجاهلها', () => {
-    const list = read('app/[locale]/choix/page.tsx')
+    const list = read('app/[locale]/choix/choix-view.tsx')
     expect(list.includes("const boardSend = project?.work_kind === 'amenagement' ? `/${locale}/citoyen/projet` : `/${locale}/citoyen/demandes/nouvelle?travaux=construction&projet=1`")).toBe(true)
     expect(list.includes('`/${locale}/citoyen/entrer?next=${encodeURIComponent(mine.size > 0 ? boardSend : sendTarget)}`')).toBe(true)
     // والحريف الذي له لوحة: نفس الطريق

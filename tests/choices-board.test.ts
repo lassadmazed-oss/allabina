@@ -37,7 +37,7 @@ describe('كاتالوج الاختيارات: ما يراه الحريف مرّ
     expect(CATALOGUE).toMatch(/create view choice_catalogue\s+with \(security_invoker = true\)/)
     expect(CATALOGUE).toContain('join partner_directory d on d.supplier_id = a.supplier_id')
     expect(CATALOGUE).toContain("where a.status = 'published';")
-    for (const file of ['app/[locale]/choix/page.tsx', 'app/[locale]/choix/[ref]/page.tsx']) {
+    for (const file of ['app/[locale]/choix/choix-view.tsx', 'app/[locale]/choix/[ref]/page.tsx']) {
       expect(read(file), file).not.toContain("from('partner_articles')")
     }
     expect(read('lib/choice-queries.ts').match(/from\('choice_catalogue'\)/g)?.length).toBeGreaterThanOrEqual(3)
@@ -78,7 +78,7 @@ describe('كاتالوج الاختيارات: ما يراه الحريف مرّ
   })
 
   it('كلّ ثمن يراه الحريف يقول إنّه دون أداءات، ووحدته بجانبه', () => {
-    for (const file of ['app/[locale]/choix/page.tsx', 'app/[locale]/choix/[ref]/page.tsx', 'components/BoardView.tsx']) {
+    for (const file of ['app/[locale]/choix/choix-view.tsx', 'app/[locale]/choix/[ref]/page.tsx', 'components/BoardView.tsx']) {
       expect(read(file), file).toContain('t.sim.taxHt')
       expect(read(file), file).toContain('c.unit[')
     }

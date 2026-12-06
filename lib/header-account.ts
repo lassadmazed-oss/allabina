@@ -11,7 +11,14 @@ import { readBasket } from '@/lib/visitor-basket'
  */
 export type HeaderAccount = {
   /** null: ما دخلش */
-  user: { fullName: string; home: string; /** عندو ملفّ حريف */ citizen: boolean; /** عندو شركة (فضاء الشريك) */ supplier: boolean } | null
+  user: {
+    fullName: string
+    home: string
+    /** عندو ملفّ حريف */ citizen: boolean
+    /** عندو شركة (فضاء الشريك) */ supplier: boolean
+    /** إيميلو الحقيقي (حسابات التليفون عندها إيميل داخلي .invalid ما يتعطاش)، للنماذج في الصفحات المخبّية */
+    email: string | null
+  } | null
   /** «كلّ ما يختارو يمشيلو للباني نتاعو»: عدد قطع سلّتو، ولّا null كي ما يلزمش يبان */
   basket: number | null
   basketHref: string
@@ -22,7 +29,15 @@ export async function readHeaderAccount(session: Session | null, locale: Locale)
   const visitorBasket = session ? 0 : (await readBasket()).length
   const basket = session?.citizenId ? await countMyChoices(session.citizenId) : visitorBasket > 0 ? visitorBasket : null
   return {
-    user: session ? { fullName: session.fullName, home: homeOf(session, locale), citizen: !!session.citizenId, supplier: !!session.supplierId } : null,
+    user: session
+      ? {
+          fullName: session.fullName,
+          home: homeOf(session, locale),
+          citizen: !!session.citizenId,
+          supplier: !!session.supplierId,
+          email: session.citizenId && session.email && !session.email.endsWith('.invalid') ? session.email : null,
+        }
+      : null,
     basket,
     basketHref: session ? '/citoyen/projet' : '/projet',
   }

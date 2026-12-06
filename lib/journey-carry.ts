@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers'
+import { CARRY_COOKIE_NAME } from '@/lib/account-hint'
 import { decodeCarried, encodeCarried, type CarriedProject } from '@/lib/journey'
 
 /**
@@ -6,7 +7,8 @@ import { decodeCarried, encodeCarried, type CarriedProject } from '@/lib/journey
  * وحده (httpOnly). تُكتب حين يضغط «اختار ما يدخل لدارك» بلا حساب، وتُمحى حين تُفتح لوحته بها.
  * لا اسم ولا هاتف ولا ثمن فيها: نوع الدار، مساحتها، طوابقها، طريقة البناء، واختيارات الحاسبة (`h_…`، أوديت 05/12/2026).
  */
-export const CARRY_COOKIE = 'labina-projet'
+/** الاسم في lib/account-hint.ts: الـmiddleware يقراه (الكاتالوج الشخصي) وما ينجّمش يستورد هذا الملفّ */
+export const CARRY_COOKIE = CARRY_COOKIE_NAME
 const THIRTY_DAYS = 60 * 60 * 24 * 30
 
 export async function readCarried(): Promise<CarriedProject | null> {

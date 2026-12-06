@@ -50,8 +50,8 @@ describe('الضغطة تبان فوراً، بلا كلفة على الخادم
 })
 
 describe('صفحة تحلّت من شويّة ترجع فوراً', () => {
-  it('Next يحفظ الصفحة 30 ثانية في المتصفّح (كيما Next 14)', () => {
-    expect(read('next.config.mjs')).toContain('staleTimes: { dynamic: 30, static: 30 },')
+  it('Next يحفظ الصفحة 30 ثانية في المتصفّح (كيما Next 14)، والعمومية المحضّرة خمس دقايق (06/12/2026)', () => {
+    expect(read('next.config.mjs')).toContain('staleTimes: { dynamic: 30, static: 300 },')
   })
 })
 
@@ -167,7 +167,7 @@ describe('حافظة الواجهة العمومية', () => {
     expect(HOME).toMatch(/await Promise\.all\(\[\s*publicBanners\(\),\s*publicModelSettings\(\),\s*publicLbina\(\),\s*publicHasBanks\(\),\s*publicCatalogue\(undefined, undefined\),\s*publicChoiceCategories\(\),\s*publicAds\(\),\s*\]\)/)
     expect(HOME).toContain('export const revalidate = 300')
     expect(HOME).not.toMatch(/\b(getPublishedModels|getDirectory|getBanners|getConstructionMethods)\(/)
-    expect(read('app/[locale]/choix/page.tsx')).toContain('publicChoiceCategories(), publicCatalogue(undefined, undefined), publicGovernorates()')
+    expect(read('app/[locale]/choix/choix-view.tsx')).toContain('publicChoiceCategories(), publicCatalogue(undefined, undefined), publicGovernorates()')
     expect(read('app/[locale]/partenaires/partenaires-view.tsx')).toContain('publicDirectory(undefined, undefined, undefined)')
     expect(read('components/AdShowcase.tsx')).toContain('publicAds(), publicShowcaseProducts()')
     expect(read('components/BannerStrip.tsx')).toContain('publicAds(), publicBanners()')

@@ -16,8 +16,8 @@ const read = (file: string) => readFileSync(file, 'utf8')
 const HOME = read('app/[locale]/page.tsx')
 const HEADER = read('components/PublicHeader.tsx')
 const START = read('app/[locale]/commencer/commencer-view.tsx')
-const SIM = read('app/[locale]/simulateur/page.tsx')
-const CATALOGUE = read('app/[locale]/choix/page.tsx')
+const SIM = read('app/[locale]/simulateur/simulateur-view.tsx')
+const CATALOGUE = read('app/[locale]/choix/choix-view.tsx')
 const BOARD_ACTIONS = read('lib/actions/board.ts')
 
 describe('باب واحد: «ابدأ مشروعك»', () => {
@@ -196,7 +196,8 @@ describe('دار الزائر لا تضيع بين التقدير والاختي
   })
 
   it('الكاتالوج يعرض مشروعه فوق — ومن وصل بلا مشروع يُدعى إلى «ابدأ مشروعك»', () => {
-    expect(CATALOGUE).toContain('const project = draft ? draft.project : !session || (isCitizen && !board) ? await readCarried() : null')
+    // المخبّية (الزائر بلا كعكات، السرعة 06/12/2026): بلا مشروع محمول؛ اللي عندو واحد ياخذ الشخصي (middleware)
+    expect(CATALOGUE).toContain('const project = draft ? draft.project : personal && (!session || (isCitizen && !board)) ? await readCarried() : null')
     expect(CATALOGUE).toContain('<section id="journey-project"')
     expect(CATALOGUE).toContain('<p id="journey-start"')
     // الكلفة الكلّية من لوحته المحسوبة في الخادم، لا من الكعكة

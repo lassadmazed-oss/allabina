@@ -148,7 +148,7 @@ describe('الشعار ومجموعات الكاتالوج', () => {
   })
 
   it('الصنف يفتح على شركاته، والشركة على كاتالوجها بمجموعاته', () => {
-    const page = read('app/[locale]/choix/page.tsx')
+    const page = read('app/[locale]/choix/choix-view.tsx')
     // العرض الجديد (المرحلة 5، 21/11/2026): الشركات من الترشيح الجاري، ومجموعات الشركة من قطعها المعروضة
     expect(page).toContain('brandsOf(inCategory)')
     expect(page).toContain('byFamily(shown)')

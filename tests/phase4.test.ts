@@ -92,7 +92,7 @@ describe('المحاكي: حسابٌ يُتحقَّق منه باليد (§6 · 
     const r = run(120, 1, 'fini')
     expect('labor' in r).toBe(false)
     expect(Object.keys(PARAMS.rates)).toEqual(['gros_oeuvre_m2', 'second_oeuvre_m2', 'finitions_m2'])
-    const page = readFileSync('app/[locale]/simulateur/page.tsx', 'utf8')
+    const page = readFileSync('app/[locale]/simulateur/simulateur-view.tsx', 'utf8')
     expect(page).not.toMatch(/t\.sim\.labor\b/)
     expect(page).toContain('t.sim.laborIncluded')
     expect(ar.sim.laborIncluded).toContain('اليد العاملة')
@@ -221,7 +221,7 @@ describe('المحاكي لا يُري المواطن رقماً قبل النش
     // رابط قديم يحمل «fini» لا ينكسر: يُحسب إلى أتمّ مرحلة معروضة
     expect(data).toContain("asked === '' || asked === 'fini' ? ready[ready.length - 1]")
     // الصفحات تقرأ المراحل من نفس الدالّة، ولا واحدة تكتب «fini»
-    for (const page of ['app/[locale]/simulateur/page.tsx', 'app/[locale]/modeles/[slug]/page.tsx', 'app/[locale]/methodes/page.tsx', 'app/[locale]/admin/simulateur/page.tsx']) {
+    for (const page of ['app/[locale]/simulateur/simulateur-view.tsx', 'app/[locale]/modeles/[slug]/page.tsx', 'app/[locale]/methodes/page.tsx', 'app/[locale]/admin/simulateur/page.tsx']) {
       expect(readFileSync(page, 'utf8'), page).not.toMatch(/['"]fini['"]/)
     }
     // ولوحة الحريف لا تعرض تقديراً قياسياً للتشطيب بجانب اختياراته
@@ -231,7 +231,7 @@ describe('المحاكي لا يُري المواطن رقماً قبل النش
   })
 
   it('المحاكي والاختيارات مربوطان: النتيجة تأخذه إلى «اختر ما يدخل دارك» بمعطيات داره', () => {
-    const page = readFileSync('app/[locale]/simulateur/page.tsx', 'utf8')
+    const page = readFileSync('app/[locale]/simulateur/simulateur-view.tsx', 'utf8')
     expect(page).toContain('id="sim-finish"')
     // مسار واحد (21/11/2026): نفس الزرّ للحريف (لوحته) وللزائر (متصفّحه إلى أن يعمل حسابه)
     expect(page).toContain('<form action={startChoicesAction} className="grid sm:block">')
@@ -280,7 +280,7 @@ describe('المحاكي لا يُري المواطن رقماً قبل النش
   })
 
   it('ولا رقم مكتوب في البرنامج: الصفحة العمومية تقرأ الإعدادات', () => {
-    const page = readFileSync('app/[locale]/simulateur/page.tsx', 'utf8')
+    const page = readFileSync('app/[locale]/simulateur/simulateur-view.tsx', 'utf8')
     expect(page).toContain('getSimulatorConfig()')
     expect(page).toContain('runSimulation(')
     expect(page).not.toMatch(/'use client'/)

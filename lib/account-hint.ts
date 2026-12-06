@@ -14,6 +14,9 @@ export const ACCOUNT_HINT_CLASS = 'has-account'
 /** نفس اسم كعكة سلّة الزائر (lib/visitor-basket.ts BASKET_COOKIE) — الـmiddleware ما ينجّمش يستورد ذاك الملف */
 export const BASKET_COOKIE_NAME = 'labina-panier'
 
+/** نفس اسم كعكة المشروع المحمول من التقدير (lib/journey-carry.ts CARRY_COOKIE): الكاتالوج يقراها، فاللي عندو واحدة ياخذ الشخصي */
+export const CARRY_COOKIE_NAME = 'labina-projet'
+
 export const hasAccountHint = (cookieHeader: string): boolean => cookieHeader.split(/;\s*/).includes(`${ACCOUNT_HINT_COOKIE}=1`)
 
 /** في المتصفّح: الكعكة الوحيدة اللي تتقرا بالجافاسكريبت (مذكورة في سياسة الخصوصية، legal.cookies) */

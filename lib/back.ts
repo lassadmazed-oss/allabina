@@ -55,6 +55,12 @@ export const GAPS = [
   '/packs/m',
   // نموذج المحاكي المخبّى (/simulateur?kind=… يمشي لـ/simulateur/k/<النوع>): «k» موش صفحة، أمّها المحاكي
   '/simulateur/k',
+  // الفروز المخبّية (/architectes?specialite=… يمشي لـ/architectes/f/<الفرز>، السرعة 06/12/2026): «f» موش صفحة، أمّها الصفحة
+  '/architectes/f',
+  '/choix/f',
+  '/commencer/f',
+  '/partenaires/f',
+  '/simulateur/r',
 ]
 
 /**

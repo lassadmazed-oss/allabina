@@ -47,6 +47,12 @@ function internalTarget(target: EventTarget | null): string | null {
  */
 const OPENS_NOTIFICATION = /^\/(ar|fr)\/notifications\/\d/
 
+/** الفضاءات والدخول: ما تتحضّرش وقت الفراغ (تقرا الجلسة، وتترسم في كلّ طلب) */
+const PRIVATE = /^\/(ar|fr)\/(admin|citoyen|fournisseur|connexion|tache|notifications)(\/|$)/
+/** وقت الفراغ: قدّاش من صفحة، وقدّاش بين وحدة ووحدة */
+const IDLE_MAX = 18
+const IDLE_GAP_MS = 150
+
 /** عملية خادم (form action={…}): React يحطّ مدخلات $ACTION_ في النموذج */
 function isActionForm(form: HTMLFormElement): boolean {
   return (form.getAttribute('action') ?? '').startsWith('javascript:') || !!form.querySelector('input[name^="$ACTION_"]')
@@ -217,23 +223,41 @@ export default function NavProgress() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, search])
 
-  // تحضير ذكيّ وقت فراغ المتصفّح لأهمّ الأبواب العمومية (على الاتّصال الجيّد فقط، بلا saveData)
+  // تحضير وقت فراغ المتصفّح (على الاتّصال الجيّد فقط، بلا saveData): كلّ صفحة في الرأس وقائمة التليفون («كيف موقع
+  // ثابت»، 06/12/2026) — قبل كانو أربعة برك، وقائمة التليفون مخبّية فـNext ما يحضّرهاش. وحدة وحدة باش ما تزاحمش
+  // الصور، والمحضّر يقعد خمس دقايق (staleTimes.static في next.config.mjs). روابط الأسفل والصفحة: Next وقت يبانو.
   useEffect(() => {
     const match = /^\/(ar|fr)(?:\/|$)/.exec(pathname)
-    if (!match || /^\/(ar|fr)\/(admin|citoyen|fournisseur|connexion)(\/|$)/.test(pathname)) return
+    if (!match || PRIVATE.test(pathname)) return
     const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
     if (nav.connection?.saveData || nav.connection?.effectiveType === '2g' || nav.connection?.effectiveType === 'slow-2g') return
     const locale = match[1]
-    const primary = [`/${locale}`, `/${locale}/commencer`, `/${locale}/modeles`, `/${locale}/partenaires`].filter((p) => p !== pathname)
+    let timer = 0
     const run = () => {
-      for (const href of primary) router.prefetch(href, { kind: PrefetchKind.AUTO })
+      const list = new Set([`/${locale}`, `/${locale}/commencer`, `/${locale}/modeles`, `/${locale}/partenaires`])
+      for (const a of document.querySelectorAll<HTMLAnchorElement>('header a[href], #mobile-menu a[href]')) {
+        const href = internalTarget(a)
+        if (href && !PRIVATE.test(href) && href.startsWith(`/${locale}`)) list.add(href)
+      }
+      list.delete(pathname)
+      const queue = [...list].slice(0, IDLE_MAX)
+      const step = () => {
+        const href = queue.shift()
+        if (!href) return
+        router.prefetch(href, { kind: PrefetchKind.AUTO })
+        timer = window.setTimeout(step, IDLE_GAP_MS)
+      }
+      step()
     }
     const w = window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void }
     if (w.requestIdleCallback) {
       const id = w.requestIdleCallback(run, { timeout: 2500 })
-      return () => w.cancelIdleCallback?.(id)
+      return () => {
+        w.cancelIdleCallback?.(id)
+        window.clearTimeout(timer)
+      }
     }
-    const timer = window.setTimeout(run, 1200)
+    timer = window.setTimeout(run, 1200)
     return () => window.clearTimeout(timer)
   }, [pathname, router])
 

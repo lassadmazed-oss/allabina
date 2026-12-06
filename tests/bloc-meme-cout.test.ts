@@ -64,7 +64,7 @@ describe('العرض: «نفس الكلفة · أسرع»', () => {
   it('الصفحات: «نفس الكلفة» في كلّ بطاقة، المرجع بالرمز موش بالنسبة، وجملة النسبة كي فمّا نسبة برك', () => {
     // الصفحة الأولى ما عادش فيها بطاقات الطرق (06/12/2026، «الصفحات اللي صمّمتها استعملهم كيما هوما»): البطاقات في /methodes
     expect(read('app/[locale]/page.tsx')).not.toContain('publicMethods(')
-    for (const page of ['app/[locale]/simulateur/page.tsx', 'app/[locale]/methodes/page.tsx', 'app/[locale]/methodes/[code]/page.tsx']) {
+    for (const page of ['app/[locale]/simulateur/simulateur-view.tsx', 'app/[locale]/methodes/page.tsx', 'app/[locale]/methodes/[code]/page.tsx']) {
       expect(read(page), page).toContain('isSameCost(')
     }
     const methods = read('app/[locale]/methodes/page.tsx')
