@@ -100,6 +100,14 @@ describe('التطبيق والموقع يعرفو بعضهم', () => {
     expect(MANIFEST).toContain('android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"')
   })
 
+  it('ما تبانش الشاشة الرئيسية بين المدخل والموقع (المحاكي 06/12/2026)', () => {
+    // LauncherActivity يسكّر المدخل قبل ما Chrome يرسم: نقعدو تحتو حتّى يغطّينا، ونسكّرو في الحين كان رجع المستعمل
+    const java = read('android/app/src/main/java/site/allabina/app/IntroActivity.java')
+    expect(java).toMatch(/public void finish\(\) \{\s+if \(siteOpened && !stopped && !closeWhenCovered\) \{/)
+    expect(java).toMatch(/protected void onStop\(\) \{[\s\S]*?if \(closeWhenCovered\) super\.finish\(\);/)
+    expect(java).toMatch(/protected void onResume\(\) \{[\s\S]*?if \(closeWhenCovered\) \{\s+super\.finish\(\);/)
+  })
+
   it('مفتاح الإمضاء ما يدخلش للمشروع', () => {
     const ignore = read('android/.gitignore')
     for (const rule of ['*.jks', '*.keystore', 'cle.properties', 'build/', '.gradle/']) expect(ignore).toContain(rule)

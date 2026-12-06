@@ -44,8 +44,11 @@ public class IntroActivity extends LauncherActivity {
     private View mark;
     private View words;
     private boolean resumed;
+    private boolean stopped;
     private boolean introDone;
     private boolean siteOpened;
+    /** LauncherActivity طلب يسكّر الشاشة بعد ما حلّ Chrome، ونحن نستنّاو Chrome يغطّيها */
+    private boolean closeWhenCovered;
 
     /** الموقع يتحلّ كي يوفى المدخل، موش في الحين */
     @Override
@@ -130,10 +133,35 @@ public class IntroActivity extends LauncherActivity {
         return value * getResources().getDisplayMetrics().density;
     }
 
+    /**
+     * LauncherActivity يسكّر هذي الشاشة في نفس اللحظة اللي يطلب فيها Chrome، قبل ما Chrome يرسم حتّى شيء:
+     * بيناتهم الشاشة الرئيسية متاع التليفون تبان لحظة (خلفية + الأيقونات) — شفناها في المحاكي 06/12/2026.
+     * الحلّ: نقعدو تحت Chrome (نفس الشعار في نفس البلاصة) حتّى يغطّينا كامل، ومن بعد نسكّرو.
+     * كان رجع المستعمل قبل (رجوع، ولّا Chrome سكّر)، نسكّرو في الحين كيف العادة.
+     */
+    @Override
+    public void finish() {
+        if (siteOpened && !stopped && !closeWhenCovered) {
+            closeWhenCovered = true;
+            return;
+        }
+        super.finish();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        stopped = false;
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
         resumed = true;
+        if (closeWhenCovered) {
+            super.finish();
+            return;
+        }
         openSite();
     }
 
@@ -141,6 +169,13 @@ public class IntroActivity extends LauncherActivity {
     protected void onPause() {
         resumed = false;
         super.onPause();
+    }
+
+    @Override
+    protected void onStop() {
+        stopped = true;
+        super.onStop();
+        if (closeWhenCovered) super.finish();
     }
 
     @Override
