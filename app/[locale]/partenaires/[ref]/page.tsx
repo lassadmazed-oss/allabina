@@ -22,7 +22,8 @@ import { displayPhone } from '@/lib/citizens'
 import { formatMoney, formatNumber, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { taglineOf } from '@/lib/partner-profile'
-import { LOAN_YEARS, leadKindOf, partnerSlug, refFromSlug } from '@/lib/partners'
+import { ARCHITECT_TRADES, LOAN_YEARS, leadKindOf, partnerSlug, refFromSlug } from '@/lib/partners'
+import { getArchitectCollections, getPartnerProjects } from '@/lib/portfolio-queries'
 import { pageSeo, partnerDescription } from '@/lib/seo'
 import Turnstile from '@/components/Turnstile'
 import { fileImage, gridSizes } from '@/lib/file-image'
@@ -114,10 +115,24 @@ export default async function PartnerPage({ params }: { params: Promise<{ locale
       : localized
   const kind = leadKindOf(partner.trade)
   const isArchitect = partner.trade === 'architecte'
-  const [catalogue, designs, meta] = await Promise.all([
+  const isAnyArchitect = (ARCHITECT_TRADES as readonly string[]).includes(partner.trade)
+  const [catalogue, designs, meta, portfolioCollections, portfolioProjects, refProjects] = await Promise.all([
     publicCatalogue(undefined, partner.supplier_id),
     isArchitect ? publicModelsOf(partner.supplier_id) : Promise.resolve([]),
     publicPartnerMeta([partner.supplier_id]),
+    isAnyArchitect ? getArchitectCollections(partner.supplier_id, partner.max_collections ?? 2) : Promise.resolve([]),
+    isAnyArchitect
+      ? getPartnerProjects(partner.supplier_id, 'portfolio', {
+          maxProjects: partner.max_projects ?? 6,
+          maxPhotosPerProject: partner.max_project_photos ?? 8,
+        })
+      : Promise.resolve([]),
+    !isAnyArchitect && kind !== 'financing'
+      ? getPartnerProjects(partner.supplier_id, 'reference', {
+          maxProjects: partner.max_ref_projects ?? 3,
+          maxPhotosPerProject: partner.max_article_photos ?? 4,
+        })
+      : Promise.resolve([]),
   ])
   const articles = catalogue.slice(0, partner.max_articles).map((a) => articleIn(locale, a))
   const verified = meta.get(partner.supplier_id)?.verified ?? false
@@ -467,6 +482,100 @@ export default async function PartnerPage({ params }: { params: Promise<{ locale
                   <dd className="mt-1 text-sm font-semibold text-ink">{partner.order_number ? ltr(partner.order_number) : '—'}</dd>
                 </div>
               </dl>
+            )}
+
+            {isAnyArchitect && (partner.mission_types?.length ?? 0) > 0 && (
+              <section id="architect-services" className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="display text-lg font-bold text-brand">{t.nav.servicesOfferedTitle}</h2>
+                  <a href="#contact" className={`${btnPrimary} ${btnSmall}`}>
+                    {t.nav.bookMeetingCta}
+                  </a>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {(partner.mission_types ?? []).map((mt) => (
+                    <Pill key={mt} tone="blue">
+                      {(t.archi.missions as Record<string, string>)[mt] ?? mt}
+                    </Pill>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {isAnyArchitect && portfolioProjects.length > 0 && (
+              <section id="architect-portfolio" className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="display text-lg font-bold text-brand">{t.nav.portfolioTitle}</h2>
+                  <a href="#contact" className={`${btnGhost} ${btnSmall}`}>
+                    {t.nav.bookMeetingCta}
+                  </a>
+                </div>
+                {portfolioCollections.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {portfolioCollections.map((c) => (
+                      <Pill key={c.id} tone="gray">
+                        {locale === 'fr' && c.name_fr ? c.name_fr : c.name}
+                      </Pill>
+                    ))}
+                  </div>
+                )}
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  {portfolioProjects.map((proj) => {
+                    const col = portfolioCollections.find((c) => c.id === proj.collection_id)
+                    return (
+                      <article key={proj.id} className="overflow-hidden rounded-xl border border-line bg-surface-2">
+                        {proj.photos[0] && (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img {...fileImage(`/api/files/partner/${proj.photos[0].id}`, 'card', gridSizes({ base: 1, sm: 2 }))} alt={proj.title} loading="lazy" className="aspect-[16/10] w-full object-cover" />
+                        )}
+                        <div className="p-3.5">
+                          <h3 className="display text-base font-bold text-brand">{locale === 'fr' && proj.title_fr ? proj.title_fr : proj.title}</h3>
+                          <p className="mt-0.5 text-xs text-muted">
+                            {[col ? (locale === 'fr' && col.name_fr ? col.name_fr : col.name) : null, zoneOf(proj.governorate_code), proj.year ? String(proj.year) : null, proj.area_m2 ? `${formatNumber(proj.area_m2)} m²` : null]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
+                          {proj.roles.length > 0 && (
+                            <div className="mt-2 flex flex-wrap gap-1">
+                              {proj.roles.map((r) => (
+                                <Pill key={r} tone="gold">
+                                  {t.nav.projectRoles[r]}
+                                </Pill>
+                              ))}
+                            </div>
+                          )}
+                          {proj.summary && <p className="mt-2 line-clamp-3 text-xs leading-6 text-ink-soft">{proj.summary}</p>}
+                        </div>
+                      </article>
+                    )
+                  })}
+                </div>
+              </section>
+            )}
+
+            {!isAnyArchitect && refProjects.length > 0 && (
+              <section id="supplier-ref-projects" className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+                <h2 className="display text-lg font-bold text-brand">{t.nav.refProjectsTitle}</h2>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  {refProjects.map((proj) => (
+                    <article key={proj.id} className="overflow-hidden rounded-xl border border-line bg-surface-2">
+                      {proj.photos[0] && (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img {...fileImage(`/api/files/partner/${proj.photos[0].id}`, 'card', gridSizes({ base: 1, sm: 2 }))} alt={proj.title} loading="lazy" className="aspect-[16/10] w-full object-cover" />
+                      )}
+                      <div className="p-3.5">
+                        <h3 className="display text-base font-bold text-brand">{locale === 'fr' && proj.title_fr ? proj.title_fr : proj.title}</h3>
+                        <p className="mt-0.5 text-xs text-muted">
+                          {[proj.supply_mode ? t.nav.rfqModes[proj.supply_mode] : null, zoneOf(proj.governorate_code), proj.year ? String(proj.year) : null]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                        {proj.summary && <p className="mt-2 line-clamp-3 text-xs leading-6 text-ink-soft">{proj.summary}</p>}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
             )}
 
             {isArchitect && (

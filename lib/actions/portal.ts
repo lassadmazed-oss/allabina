@@ -11,6 +11,7 @@ import { toLocale } from '@/lib/i18n'
 import { readPriceForm } from '@/lib/prices'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
 import { removeZone, replaceCategories, saveZone } from '@/lib/supplier-scope'
+import { notifyStaffExcept } from '@/lib/notify-user'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -393,13 +394,14 @@ export async function submitQuoteAction(form: FormData): Promise<void> {
   const page = `${list}/${requestId}`
   if (session.supplierStatus !== 'active') redirect(withFlash(page, 'err', 'supplier_inactive'))
 
-  const lines: { item: string; price: number }[] = []
+  const lines: { item: string; price: number; alternative?: string }[] = []
   for (const [key, value] of form.entries()) {
     if (!key.startsWith('price_') || typeof value !== 'string' || !value.trim()) continue
     const item = key.slice(6)
     const price = parseDecimal(value)
     if (!isUuid(item) || price === null || price <= 0 || price > 10_000_000) redirect(withFlash(page, 'err', 'amount_invalid'))
-    lines.push({ item, price })
+    const alt = str(form, `alt_${item}`).slice(0, 300)
+    lines.push(alt ? { item, price, alternative: alt } : { item, price })
   }
   if (lines.length === 0) redirect(withFlash(page, 'err', 'quote_empty'))
 
@@ -408,6 +410,8 @@ export async function submitQuoteAction(form: FormData): Promise<void> {
   if (days !== null && (!Number.isFinite(days) || days < 0 || days > 365)) redirect(withFlash(page, 'err', 'days_invalid'))
   const validUntil = str(form, 'valid_until')
   if (validUntil && (!/^\d{4}-\d{2}-\d{2}$/.test(validUntil) || validUntil < todayIso())) redirect(withFlash(page, 'err', 'date_invalid'))
+  const responseKind = str(form, 'response_kind') === 'alternative' || lines.some((l) => !!l.alternative) ? 'alternative' : 'quote'
+  const supplyMode = str(form, 'supply_mode') === 'supply_install' ? 'supply_install' : 'supply_only'
 
   const { data, error } = await sb().rpc('submit_supplier_quote', {
     p_request: requestId,
@@ -418,6 +422,8 @@ export async function submitQuoteAction(form: FormData): Promise<void> {
     p_note: str(form, 'note').slice(0, 1000) || null,
     p_lines: lines,
     p_actor: session.userId,
+    p_response_kind: responseKind,
+    p_supply_mode: supplyMode,
   })
   if (error || !data) {
     const message = error?.message ?? ''
@@ -433,9 +439,79 @@ export async function submitQuoteAction(form: FormData): Promise<void> {
     redirect(withFlash(code === 'not_found' ? list : page, 'err', code))
   }
 
-  await audit(session, 'supplier.quote', 'supplier_quote', String(data), { after: { request: requestId, lines: lines.length } })
+  await audit(session, 'supplier.quote', 'supplier_quote', String(data), { after: { request: requestId, lines: lines.length, response_kind: responseKind, supply_mode: supplyMode } })
   revalidatePath(page)
   redirect(withFlash(page, 'ok', 'quote_sent'))
+}
+
+/** المزوّد يطلب تفاصيل على طلب تسعيرة قبل ما يبعث سومو */
+export async function requestRfqDetailsAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const list = `/${locale}/fournisseur/demandes`
+  const requestId = str(form, 'request_id')
+  if (!isUuid(requestId)) redirect(withFlash(list, 'err', 'not_found'))
+  const page = `${list}/${requestId}`
+  if (session.supplierStatus !== 'active') redirect(withFlash(page, 'err', 'supplier_inactive'))
+
+  const body = str(form, 'body').slice(0, 1000)
+  if (body.length < 2) redirect(withFlash(page, 'err', 'message_required'))
+
+  const { data: req } = await sb().from('purchase_requests').select('id, ref, status').eq('id', requestId).maybeSingle()
+  const { data: consulted } = await sb().from('purchase_request_suppliers').select('request_id').eq('request_id', requestId).eq('supplier_id', session.supplierId).maybeSingle()
+  if (!req || !consulted) redirect(withFlash(list, 'err', 'not_found'))
+  if (!['submitted', 'validated'].includes(req.status as string)) redirect(withFlash(page, 'err', 'quote_closed'))
+
+  const { error } = await sb().from('rfq_messages').insert({
+    request_id: requestId,
+    supplier_id: session.supplierId,
+    sender_kind: 'supplier',
+    sender_id: session.userId,
+    body,
+  })
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+
+  await sb()
+    .from('purchase_request_suppliers')
+    .update({ response_kind: 'details', response_note: body, responded_at: new Date().toISOString(), responded_by: session.userId })
+    .eq('request_id', requestId)
+    .eq('supplier_id', session.supplierId)
+
+  await notifyStaffExcept('purchases.request', 'staff.rfq_response', { ref: req.ref, response: 'details', supplier: session.fullName }, `/admin/achats/${requestId}`, session.userId)
+  await audit(session, 'supplier.rfq_details', 'purchase_request', requestId, { after: { body } })
+  revalidatePath(page)
+  redirect(withFlash(`${page}#rfq-details`, 'ok', 'rfq_details_sent'))
+}
+
+/** المزوّد يعتذر على طلب التسعيرة بسبب واضح باش الفريق يوجّهو لبديل */
+export async function declineRfqAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const list = `/${locale}/fournisseur/demandes`
+  const requestId = str(form, 'request_id')
+  if (!isUuid(requestId)) redirect(withFlash(list, 'err', 'not_found'))
+  const page = `${list}/${requestId}`
+  if (session.supplierStatus !== 'active') redirect(withFlash(page, 'err', 'supplier_inactive'))
+
+  const reason = str(form, 'reason').slice(0, 1000)
+  if (reason.length < 3) redirect(withFlash(page, 'err', 'reason_required'))
+
+  const { data: req } = await sb().from('purchase_requests').select('id, ref, status').eq('id', requestId).maybeSingle()
+  const { data: consulted } = await sb().from('purchase_request_suppliers').select('request_id').eq('request_id', requestId).eq('supplier_id', session.supplierId).maybeSingle()
+  if (!req || !consulted) redirect(withFlash(list, 'err', 'not_found'))
+  if (!['submitted', 'validated'].includes(req.status as string)) redirect(withFlash(page, 'err', 'quote_closed'))
+
+  const { error } = await sb()
+    .from('purchase_request_suppliers')
+    .update({ response_kind: 'declined', response_note: reason, responded_at: new Date().toISOString(), responded_by: session.userId })
+    .eq('request_id', requestId)
+    .eq('supplier_id', session.supplierId)
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+
+  await notifyStaffExcept('purchases.request', 'staff.rfq_response', { ref: req.ref, response: 'declined', supplier: session.fullName }, `/admin/achats/${requestId}`, session.userId)
+  await audit(session, 'supplier.rfq_decline', 'purchase_request', requestId, { after: { reason } })
+  revalidatePath(page)
+  redirect(withFlash(page, 'ok', 'rfq_declined'))
 }
 
 export async function markSupplierNotificationsReadAction(form: FormData): Promise<void> {

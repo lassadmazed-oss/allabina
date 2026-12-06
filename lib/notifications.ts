@@ -61,6 +61,9 @@ export const STAFF_NOTIFICATION_KINDS = [
   'staff.consultation',
 ] as const
 
+/** إشعارات ردود طلبات التسعيرة (تفاصيل / بديل / اعتذار وردّ الفريق) */
+export const RFQ_NOTIFICATION_KINDS = ['staff.rfq_response', 'rfq_team_reply'] as const
+
 /**
  * إشعارات الحضيرة لشخص بعينو (28/11/2026، «ديما تجي نوتيفيكاسيون أي حاجة»): التقرير رجع ولّا تصادق عليه،
  * مهمّة تعطاتلو ولّا كملت، تزاد لفريق، تسبقة باسمو.
@@ -409,6 +412,7 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       break
     }
     case 'rfq':
+    case 'rfq_team_reply':
     case 'quote_accepted':
     case 'quote_declined':
     case 'order_sent': {

@@ -89,7 +89,7 @@ export default async function PacksView({ locale, audience }: { locale: Locale; 
                 <PackPrice pack={pack} annualRate={settings.annual_discount_rate} locale={locale} t={t} large />
               )}
               <div className="mt-4">
-                <PackBenefits pack={pack} audience={audience} t={t} />
+                <PackBenefits pack={pack} audience={audience} locale={locale} t={t} />
               </div>
               <div className="mt-auto pt-5">
                 <SupplierLink {...cta} className={pack.featured ? btnGold : btnPrimary} />
@@ -97,6 +97,10 @@ export default async function PacksView({ locale, audience }: { locale: Locale; 
             </li>
           ))}
         </ul>
+
+        {(audience === 'architect' || audience === 'interior') && (
+          <p className="mt-4 rounded-xl border border-gold/40 bg-gold-soft/40 px-4 py-3 text-sm text-ink">{p.bArchOptionalSub}</p>
+        )}
 
         {/* «في ليزوفر ما فمّاش مهني»: من يبحث عن عمل لا يشري باكاً — يبعث طلبه للإدارة */}
         <p id="packs-pros" className="mt-6 rounded-xl border border-dashed border-line-strong bg-surface px-4 py-3 text-sm text-ink-soft">

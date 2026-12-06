@@ -7,17 +7,19 @@
  * دوالّ صافية: لا قاعدة ولا شبكة.
  */
 
-export const MISSION_STATUSES = ['sent', 'offered', 'accepted', 'delivered', 'done', 'declined', 'refused', 'cancelled'] as const
+export const MISSION_STATUSES = ['sent', 'clarification', 'provisional', 'offered', 'accepted', 'delivered', 'done', 'declined', 'refused', 'cancelled'] as const
 export type MissionStatus = (typeof MISSION_STATUSES)[number]
 export const isMissionStatus = (v: string): v is MissionStatus => (MISSION_STATUSES as readonly string[]).includes(v)
 
 /** نفس أنواع المهام اللي يختارها المعماري في فضاءو (lib/prospects.ts MISSION_TYPES) */
-export const MISSION_KINDS = ['etude', 'coordination', 'suivi'] as const
+export const MISSION_KINDS = ['avant_projet', 'etude', 'design_interieur', 'coordination', 'suivi'] as const
 export type MissionKind = (typeof MISSION_KINDS)[number]
 export const isMissionKind = (v: string): v is MissionKind => (MISSION_KINDS as readonly string[]).includes(v)
 
 export const MISSION_TONE: Record<MissionStatus, 'gold' | 'blue' | 'amber' | 'gray' | 'green' | 'red'> = {
   sent: 'amber',
+  clarification: 'amber',
+  provisional: 'blue',
   offered: 'gold',
   accepted: 'blue',
   delivered: 'gold',
@@ -28,16 +30,17 @@ export const MISSION_TONE: Record<MissionStatus, 'gold' | 'blue' | 'amber' | 'gr
 }
 
 /** شكون يعمل شنوّة، في أنا حالة */
-export type ArchitectStep = 'offer' | 'decline' | 'upload' | 'deliver'
-export type TeamStep = 'accept' | 'refuse' | 'close' | 'return' | 'cancel' | 'share'
+export type ArchitectStep = 'offer' | 'clarify' | 'provisional' | 'decline' | 'upload' | 'deliver'
+export type TeamStep = 'accept' | 'refuse' | 'close' | 'return' | 'cancel' | 'share' | 'reply'
 
 export function architectCan(status: string, step: ArchitectStep): boolean {
   switch (step) {
-    // يبعث عرضو، ويبدّلو ما دامت اللَّبنة ما قرّرتش
+    // يطلب معطيات، يقبل مبدئياً، يبعث عرضو (ويبدّلو)، ولّا يعتذر ما دامت اللَّبنة ما قرّرتش
     case 'offer':
-      return status === 'sent' || status === 'offered'
+    case 'clarify':
+    case 'provisional':
     case 'decline':
-      return status === 'sent' || status === 'offered'
+      return status === 'sent' || status === 'clarification' || status === 'provisional' || status === 'offered'
     // البلانات والتقارير: بعد ما يتقبل عرضو، وحتّى بعد ما يسلّم (اللَّبنة رجّعتهالو ولّا زاد وثيقة)
     case 'upload':
       return status === 'accepted' || status === 'delivered'
@@ -56,15 +59,18 @@ export function teamCan(status: string, step: TeamStep): boolean {
     case 'return':
       return status === 'delivered'
     case 'cancel':
-      return status === 'sent' || status === 'offered' || status === 'accepted'
+      return status === 'sent' || status === 'clarification' || status === 'provisional' || status === 'offered' || status === 'accepted'
+    case 'reply':
+      return status === 'sent' || status === 'clarification' || status === 'provisional' || status === 'offered' || status === 'accepted'
     // الوثائق اللي يشوفها: ما دامت المهمة ما تسكّرتش
     case 'share':
-      return status === 'sent' || status === 'offered' || status === 'accepted' || status === 'delivered'
+      return status === 'sent' || status === 'clarification' || status === 'provisional' || status === 'offered' || status === 'accepted' || status === 'delivered'
   }
 }
 
 /** المهمة مازالت تستنّى حدّ (موش مسكّرة) */
-export const isMissionOpen = (status: string): boolean => status === 'sent' || status === 'offered' || status === 'accepted' || status === 'delivered'
+export const isMissionOpen = (status: string): boolean =>
+  status === 'sent' || status === 'clarification' || status === 'provisional' || status === 'offered' || status === 'accepted' || status === 'delivered'
 
 /** «النشط تعامل مع مهمة فعلية»: عرضو تقبل (مقبولة، مسلّمة ولّا مكمّلة) */
 export const isWorkedMission = (status: string): boolean => status === 'accepted' || status === 'delivered' || status === 'done'

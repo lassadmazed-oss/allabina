@@ -26,19 +26,34 @@ type SelectedOffer =
   | { kind: 'pack'; code: string; name: string; priceText: string; benefits: string[]; link: string }
   | { kind: 'ad'; code: string; name: string; priceText: string; summary: string; link: string }
 
-function packBenefitsList(pack: Pack, audience: PackAudience, t: Dict): string[] {
+function packBenefitsList(pack: Pack, audience: PackAudience, t: Dict, locale: Locale): string[] {
   const p = t.partners
+  const isArch = audience === 'architect' || audience === 'interior'
   const out: string[] = []
   if (audience === 'architect') out.push(p.bArchPage)
   if (audience === 'interior') out.push(p.bIntPage)
-  if (pack.max_photos > 0) out.push(`${p.bPhotos[audience]} ${formatQuantity(pack.max_photos)}`)
-  if (audience === 'catalogue' && pack.max_articles > 0) {
-    out.push(isUnlimited(pack.max_articles) ? p.articlesUnlimited : `${p.articlesUpTo} ${formatQuantity(pack.max_articles)}`)
-    out.push(p.bCatBasket)
+  if (isArch && (pack.max_projects ?? 0) > 0) {
+    out.push(`${p.bArchProjects} ${formatQuantity(pack.max_projects ?? 0)}`)
+    if ((pack.max_project_photos ?? 0) > 0) out.push(`${p.bArchProjectPhotos} ${formatQuantity(pack.max_project_photos ?? 0)}`)
+    if ((pack.max_collections ?? 0) > 0) out.push(`${p.bArchCollections} ${formatQuantity(pack.max_collections ?? 0)}`)
+  } else if (pack.max_photos > 0) {
+    out.push(`${p.bPhotos[audience]} ${formatQuantity(pack.max_photos)}`)
+  }
+  if (audience === 'catalogue') {
+    if ((pack.max_catalogs ?? 0) > 0) out.push(`${p.bCatalogs} ${formatQuantity(pack.max_catalogs ?? 0)}`)
+    if (pack.max_articles > 0) {
+      out.push(isUnlimited(pack.max_articles) ? p.articlesUnlimited : `${p.articlesUpTo} ${formatQuantity(pack.max_articles)}`)
+      if ((pack.max_article_photos ?? 0) > 0) out.push(`${p.bArticlePhotos} ${formatQuantity(pack.max_article_photos ?? 4)}`)
+      out.push(p.bCatBasket)
+    }
+    if ((pack.max_ref_projects ?? 0) > 0) out.push(`${p.bRefProjects} ${formatQuantity(pack.max_ref_projects ?? 0)}`)
+    out.push(p.bRfqAllPacks)
   }
   if (audience === 'architect') out.push(p.bArchDesigns)
-  out.push(audience === 'architect' || audience === 'interior' ? p.bArchLeads : p.bCatLeads)
+  out.push(isArch ? p.bArchLeads : p.bCatLeads)
   out.push(pack.shows_phone ? p.showsPhone : p.leadsOnly)
+  const service = locale === 'fr' ? (pack.service_fr || pack.service_ar) : (pack.service_ar || pack.service_fr)
+  if (service) out.push(`${p.bServicePlus} ${service}`)
   if (pack.has_banner) out.push(p.bBanner)
   if (pack.featured) out.push(p.bFeatured[audience])
   return out
@@ -111,8 +126,9 @@ export default function CommercialPitch({
     return `${origin}/${locale}/packs`
   }
 
-  const priceOfPack = (pack: Pack): { main: number; label: string; struck: number | null; free: boolean } => {
+  const priceOfPack = (pack: Pack): { main: number; label: string; struck: number | null; free: boolean; onRequest?: boolean } => {
     if (pack.is_free) return { main: 0, label: c.free, struck: null, free: true }
+    if (pack.price_on_request) return { main: 0, label: p.priceOnRequestTag, struck: null, free: false, onRequest: true }
     const yearPrice = pack.sells_annual ? periodPrice(pack, 'year', annualRate) : null
     if (billing === 'year' && yearPrice !== null) {
       const twelve = Math.round(pack.monthly_price * 12 * 1000) / 1000
@@ -135,8 +151,8 @@ export default function CommercialPitch({
     if (!pk) return null
     const name = locale === 'fr' ? pk.name_fr : pk.name_ar
     const pr = priceOfPack(pk)
-    const priceText = pr.free ? c.free : `${formatMoney(pr.main, locale)} ${pr.label} (${c.htNote})`
-    return { kind: 'pack', code: pk.code, name, priceText, benefits: packBenefitsList(pk, tab, t), link: publicLinkFor(tab) }
+    const priceText = pr.free ? c.free : pr.onRequest ? p.priceOnRequestTag : `${formatMoney(pr.main, locale)} ${pr.label} (${c.htNote})`
+    return { kind: 'pack', code: pk.code, name, priceText, benefits: packBenefitsList(pk, tab, t, locale), link: publicLinkFor(tab) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, billing, pickedKey, audiencePacks, adSpaces, locale, annualRate])
 
@@ -359,7 +375,7 @@ export default function CommercialPitch({
               const active = selectedOffer?.kind === 'pack' && selectedOffer.code === pack.code
               const pr = priceOfPack(pack)
               const name = locale === 'fr' ? pack.name_fr : pack.name_ar
-              const benefits = packBenefitsList(pack, tab, t)
+              const benefits = packBenefitsList(pack, tab, t, locale)
               const dark = pack.featured
               return (
                 <li
@@ -378,6 +394,11 @@ export default function CommercialPitch({
                   <div className="mt-3 border-b pb-4" style={{ borderColor: dark ? 'rgba(255,255,255,0.14)' : 'var(--color-line)' }}>
                     {pr.free ? (
                       <p className={`display text-3xl font-extrabold ${dark ? 'text-gold-light' : 'text-ok'}`}>{c.free}</p>
+                    ) : pr.onRequest ? (
+                      <>
+                        <p className={`display text-xl font-extrabold ${dark ? 'text-gold-light' : 'text-gold'}`}>{p.priceOnRequestTag}</p>
+                        <p className={`mt-1 text-xs ${dark ? 'text-white/75' : 'text-muted'}`}>{p.priceOnRequestNote}</p>
+                      </>
                     ) : (
                       <>
                         <p className="flex flex-wrap items-baseline gap-1.5">

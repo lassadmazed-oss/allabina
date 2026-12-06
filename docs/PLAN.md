@@ -3475,6 +3475,23 @@
 - **عند صاحب المشروع:** أندرويد ما يبدّلش إعدادات تطبيق مثبّت في الحين، فلازم يفسخ التطبيق القديم من التابلات ويعاود يثبّتو من كروم.
 - **الحدّ:** ما تتنشرش بناية أقدم من `8765285`.
 
+## سعة الباكات الجديدة + ملفّ أعمال المعماري وكاتالوغ المزوّد + الردود الأربعة + الربط بملفّ المشروع والديفي (06/12/2026 — **محلّي فقط، غير منشور بعد على allabina.site**)
+
+- **الترحيلان (إضافة فقط — مطبّقان محلّياً على القاعدة `127.0.0.1:56332`، بانتظار الترحيل على الإنتاج عند النشر):**
+  - `supabase/migrations/20270330090000_packs_portfolio_reponses.sql`: توسيع جدول `packs` (`audience`، `max_catalogs`، `max_article_photos`، `max_ref_projects`، `max_collections`، `max_projects`، `max_project_photos`، `service_ar`/`service_fr`، `price_on_request`)؛ ترقية سعات باقات المزوّدين مع الإبقاء على الأسعار المرجعية (`essentiel` 59 د.ت: 2 كاتالوغات / 25 منتوج / 4 صور / 3 مشاريع مرجعية؛ `pro` 119 د.ت: 5 / 120 / 6 / 10؛ `premium` 199 د.ت: 12 / بلا سقف / 10 / 25)؛ إضافة عروض المعماريين (`architect-free` مجّاني ومفعّل: 6 مشاريع / 8 صور / مجموعتين؛ `architect-studio`: 20 / 15 / 5 بسعر يُثبّت بعد تجربة صفاقس؛ `architect-bureau`: 50 / 20 / 10 معطّل مؤقّتاً). إضافة جداول `architect_collections`، `supplier_catalogs`، `partner_projects`، `rfq_messages`، `mission_messages`، وخانات `supply_mode`/`availability`/`delivery_note`/`stage_code`، وتوسيع حالات الردّ على طلبات التسعيرة والمهام، وتحديث `partner_directory` و`choice_catalogue`.
+  - `supabase/migrations/20270331090000_phase2_projet_devis_lien.sql`: إضافة `projects.architect_id` (مع تعبئة تلقائية من `housing_requests`)، `partner_leads.project_id`/`preferred_date`/`meeting_mode`، وربط `supplier_quotes` بـ`estimate_items` و`estimate_item_materials` (`devis_approved_at`، `devis_version_id`، `devis_item_id`، `supplier_quote_id`، و`price_origin = 'supplier_quote'` مع الإبقاء على `'choice'`).
+- **الباقات وملفّ الأعمال والكاتالوغات:**
+  - تحديث `/[locale]/packs` (تبويب المزوّدين والمعماريين مع إخفاء `Bureau` المعطّل)، `/admin/packs`، `PackBenefits`، `PackPrice`، و`CommercialPitch`.
+  - إضافة `/fournisseur/portfolio` للمعماريين (مجموعات + مشاريع مرجعية بدور المعماري الدقيق في كلّ مشروع)، و`/fournisseur/projets` للمزوّدين (مشاريع التوريد/التركيب المرجعية)، وتحديث `/fournisseur/articles` بالكاتالوغات ونمط التوريد (`supply_only` / `supply_install` / `both`) والتوفّر والتوصيل ومرحلة البناء، وعرضها في الصفحة العمومية `/partenaires/[ref]`.
+- **حريّة الردّ قبل الالتزام (في الباكات الكلّ):**
+  - للمزوّد في `/fournisseur/demandes/[id]`: أربعة اختيارات («نقدّم عرض» · «نطلب تفاصيل» · «نقترح بديل» · «نعتذر»)، مع مسار توجيه الطلب لبديل من `/admin/achats/[id]` والردّ على طلبات التفاصيل (`lib/admin-rfq-queries.ts` منفصل عن `lib/supplier-rfq.ts`).
+  - للمعماري في `/fournisseur/missions/[ref]` و`/admin/missions/[ref]`: طلب معطيات (`clarification`)، اقتراح خدمة/أجل/أتعاب (`offered`)، قبول مبدئي (`provisional`)، أو اعتذار (`declined`)، مع توسيع الخدمات (`avant_projet`، `design_interieur`).
+- **المرحلة 2 — الربط بملفّ المشروع والديفي:**
+  - طلب لقاء مع معماري من ملفّ المطلب/المشروع (`requestArchitectMeetingAction` في `lib/actions/board.ts` و`app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx`)، وبطاقة «المعماري ومهام التصميم» (`#file-architect`) في `/admin/projets/[id]?tab=etude`.
+  - اعتماد عرض المزوّد وإدخاله مباشرة كسطر مسعّر في إصدار ديفي مفتوح (`importQuoteToDevisAction` في `lib/actions/estimates.ts` من داخل `/admin/achats/[id]`).
+- **العروض التقديمية الثابتة:** تحديث `public/presentations/fournisseurs.html` و`public/presentations/architectes.html` بسعات الباكات الجديدة وخيارات الردّ الأربعة.
+- **التحقّق المحلّي:** `tsc --noEmit` 0 أخطاء، `vitest` 197/197 ملف · 2636/2636 اختباراً (بما فيها `tests/packs-portfolio-reponses.test.ts` الجديد)، وتطبيق الترحيلين على القاعدة المحلّية، وفحص حيّ على `http://localhost:3300` لصفحات الباكات، العروض، فضاء المعماري، فضاء المزوّد، وفضاء الإدارة (HTTP 200 و0 أخطاء hydration/console).
+
 ## التشغيل
 
 ```bash

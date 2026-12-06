@@ -55,6 +55,7 @@ type RequestRow = {
   floors: number | null
   finishing_level_code: string | null
   project_id: string | null
+  architect_id: string | null
   linear_meters: number | null
   space_kind: string | null
   budget_amount: number | null
@@ -63,7 +64,7 @@ type RequestRow = {
 }
 
 const REQUEST_SELECT =
-  'id, ref, work_kind, housing_type, governorate_code, desired_area_m2, floors, finishing_level_code, project_id, linear_meters, space_kind, budget_amount, citizens(full_name, phone), housing_simulations(area_m2, floors, construction_method, completion_stage, options)'
+  'id, ref, work_kind, housing_type, governorate_code, desired_area_m2, floors, finishing_level_code, project_id, architect_id, linear_meters, space_kind, budget_amount, citizens(full_name, phone), housing_simulations(area_m2, floors, construction_method, completion_stage, options)'
 
 /** المشروع من المطلب (نفس «اعمل مشروع من المطلب»): يرجّع معرّفو وقدّاش بلان تنسخ؛ غلطة ← redirect للصفحة */
 async function makeProject(
@@ -125,6 +126,7 @@ async function makeProject(
       space_kind: (request.space_kind as string | null)?.slice(0, 60) ?? null,
       rooms: count(sim?.options?.chambres),
       bathrooms: count(sim?.options?.['salles-bain']),
+      architect_id: request.architect_id ?? null,
     })
     .select('id, ref')
     .single()

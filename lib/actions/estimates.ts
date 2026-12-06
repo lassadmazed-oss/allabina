@@ -625,3 +625,105 @@ export async function saveEstimateSettingsAction(form: FormData): Promise<void> 
   revalidatePath(page)
   redirect(`${withFlash(page, 'ok', 'estimate_settings_saved')}#estimate-settings`)
 }
+
+/**
+ * اعتماد عرض مزوّد على طلب تسعيرة وإدخاله كسطر مسعّر في إصدار ديفي مفتوح لنفس المشروع
+ * بعد مراجعة فريق اللَّبنة (المرحلة 2 — حلقة ملفّ المشروع والديفي).
+ */
+export async function importQuoteToDevisAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'estimates.prepare')
+  const requestId = str(form, 'request_id')
+  const quoteId = str(form, 'quote_id')
+  const versionId = str(form, 'version_id')
+  const lotId = str(form, 'work_category_id')
+  const back = isUuid(requestId) ? `/${locale}/admin/achats/${requestId}#quotes` : `/${locale}/admin/achats`
+  if (!isUuid(requestId) || !isUuid(quoteId) || !isUuid(versionId) || !isUuid(lotId)) redirect(withFlash(back, 'err', 'not_found'))
+
+  const [{ data: quote }, version] = await Promise.all([
+    sb()
+      .from('supplier_quotes')
+      .select('id, ref, request_id, supplier_id, note, response_kind, supply_mode, devis_version_id, suppliers(company_name), purchase_requests(project_id, ref, reason), supplier_quote_items(request_item_id, unit_price, alternative_text, purchase_request_items(material_id, unit_code, quantity))')
+      .eq('id', quoteId)
+      .eq('request_id', requestId)
+      .maybeSingle(),
+    versionOf(versionId),
+  ])
+  if (!quote || !version) redirect(withFlash(back, 'err', 'not_found'))
+  if (quote.devis_version_id) redirect(withFlash(back, 'err', 'quote_already_imported'))
+  if (!isEditable(version.status)) redirect(withFlash(back, 'err', 'estimate_frozen'))
+
+  const reqInfo = quote.purchase_requests as unknown as { project_id: string; ref: string; reason: string } | null
+  const { data: est } = await sb().from('cost_estimates').select('project_id').eq('id', version.estimate_id).maybeSingle()
+  if (!reqInfo || !est || reqInfo.project_id !== est.project_id) redirect(withFlash(back, 'err', 'devis_wrong_project'))
+
+  const lines = (quote.supplier_quote_items ?? []) as unknown as {
+    request_item_id: string
+    unit_price: number | string
+    alternative_text: string | null
+    purchase_request_items: { material_id: string; unit_code: string; quantity: number | string } | null
+  }[]
+  const validLines = lines.filter((l) => l.purchase_request_items && Number(l.unit_price) > 0)
+  if (validLines.length === 0) redirect(withFlash(back, 'err', 'quote_empty'))
+
+  const supplierName = (quote.suppliers as unknown as { company_name: string } | null)?.company_name ?? '—'
+  const alts = validLines.map((l) => l.alternative_text).filter(Boolean)
+  const noteParts = [
+    `${quote.ref} (${reqInfo.ref})`,
+    quote.supply_mode === 'supply_install' ? 'Fourniture + pose' : 'Fourniture',
+    alts.length > 0 ? `Alt: ${alts.join(' · ')}` : null,
+    (quote.note as string | null) ?? null,
+  ].filter(Boolean)
+
+  const { data: tail } = await sb().from('estimate_items').select('sort').eq('version_id', version.id).order('sort', { ascending: false }).limit(1).maybeSingle()
+  const { data: newItem, error: itemErr } = await sb()
+    .from('estimate_items')
+    .insert({
+      version_id: version.id,
+      work_category_id: lotId,
+      designation: `${reqInfo.reason} — ${supplierName}`.slice(0, 160),
+      note: noteParts.join(' · ').slice(0, 1000),
+      supplier_quote_id: quote.id,
+      sort: ((tail?.sort as number | undefined) ?? 0) + 10,
+    })
+    .select('id')
+    .single()
+  if (itemErr || !newItem) redirect(withFlash(back, 'err', itemErr?.message.includes('frozen') ? 'estimate_frozen' : 'generic'))
+
+  // سعر العرض بالأداء (TTC): يتحوّل لدون أداء كي يكون إصدار الديفي HT
+  const factor = version.tax_mode === 'HT' ? 1 + version.vat_rate / 100 : 1
+  const matRows = validLines.map((l, idx) => ({
+    item_id: newItem.id as string,
+    material_id: l.purchase_request_items!.material_id,
+    unit_code: l.purchase_request_items!.unit_code,
+    quantity: Number(l.purchase_request_items!.quantity),
+    waste_rate: 0,
+    unit_price: Math.round((Number(l.unit_price) / factor) * 1000) / 1000,
+    price_origin: 'supplier_quote',
+    price_ref_id: null,
+    supplier_quote_id: quote.id as string,
+    sort: (idx + 1) * 10,
+  }))
+  const { error: matErr } = await sb().from('estimate_item_materials').insert(matRows)
+  if (matErr) {
+    await sb().from('estimate_items').delete().eq('id', newItem.id)
+    redirect(withFlash(back, 'err', 'generic'))
+  }
+
+  await sb()
+    .from('supplier_quotes')
+    .update({
+      devis_approved_at: new Date().toISOString(),
+      devis_approved_by: actor.userId,
+      devis_version_id: version.id,
+      devis_item_id: newItem.id as string,
+    })
+    .eq('id', quote.id)
+
+  await audit(actor, 'estimate.import_quote', 'estimate_version', version.id, {
+    after: { quote_ref: quote.ref, supplier: supplierName, lines: matRows.length, item_id: newItem.id },
+  })
+  revalidatePath(back)
+  revalidatePath(pageOf(locale, version.id))
+  redirect(withFlash(`${pageOf(locale, version.id)}#item-${newItem.id}`, 'ok', 'quote_imported_devis'))
+}

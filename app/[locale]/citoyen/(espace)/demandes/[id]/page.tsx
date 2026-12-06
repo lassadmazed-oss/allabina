@@ -14,7 +14,9 @@ import { getConstructionMethods } from '@/lib/construction-queries'
 import LargeFileInput from '@/components/LargeFileInput'
 import { acceptOf, fileTypeLabel, sizeLabel } from '@/lib/files'
 import { formatDate, formatMoney, formatNumber, formatQuantity, ltr } from '@/lib/format'
-import { isUuid } from '@/lib/form'
+import { requestArchitectMeetingAction } from '@/lib/actions/board'
+import { partnerSlug } from '@/lib/partners'
+import { isUuid, todayIso } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getFinishingLevels } from '@/lib/project-queries'
 import { getGovernorates } from '@/lib/queries'
@@ -83,7 +85,7 @@ export default async function MyRequestPage({
       : Promise.resolve({ data: null }),
     // «وصلنا مطلبك» (23/11/2026): ملخّصه الكامل — الطريقة، المعماري اللي اختارو، واختياراته إن بعث من «مشروعي»
     getConstructionMethods(false),
-    request.architect_id ? sb().from('suppliers').select('company_name').eq('id', request.architect_id).maybeSingle() : Promise.resolve({ data: null }),
+    request.architect_id ? sb().from('suppliers').select('ref, company_name').eq('id', request.architect_id).maybeSingle() : Promise.resolve({ data: null }),
     sb().from('client_projects').select('sent_snapshot').eq('request_id', id).eq('citizen_id', session.citizenId).maybeSingle(),
     // عرض الأشغال (21/11/2026): المطلب مطلبُه، فعروضه عروضُه — الأحدث أوّلاً
     getOffersByRequest(id),
@@ -99,7 +101,8 @@ export default async function MyRequestPage({
   // ما حسبه في التقدير: المرحلة اللي طلبها والطريقة (محاكاة قديمة بلا مرحلة لا تعرض شيئاً)
   const stageName = simulation?.completion_stage ? ((t.sim.stages as Record<string, { name: string }>)[simulation.completion_stage as string]?.name ?? '') : ''
   const method = simulation?.completion_stage ? (methods.find((m) => m.code === simulation.construction_method) ?? null) : null
-  const architectName = (architect as { company_name: string } | null)?.company_name ?? ''
+  const architectName = (architect as { ref?: string; company_name: string } | null)?.company_name ?? ''
+  const architectRef = (architect as { ref?: string; company_name: string } | null)?.ref ?? ''
   const choicesCount = ((sentBoard?.sent_snapshot as { lines?: unknown[] } | null)?.lines ?? []).length
   // أوّل ما يوصل: «وصلنا مطلبك» برقمه وملخّصه في أعلى الشاشة — والرسالة العابرة لا تتكرّر فوقها
   const fresh = status === 'new'
@@ -178,9 +181,45 @@ export default async function MyRequestPage({
         </div>
       )}
       {architectName && (
-        <div>
+        <div className="sm:col-span-2">
           <dt className="text-xs text-muted">{t.journey.pickArchitect}</dt>
-          <dd className="font-semibold">{architectName}</dd>
+          <dd className="mt-1 flex flex-wrap items-center gap-2 font-semibold">
+            {architectRef ? (
+              <Link href={`/${locale}/partenaires/${partnerSlug(architectRef)}#architect-portfolio`} className="text-brand underline-offset-4 hover:underline">
+                {architectName}
+              </Link>
+            ) : (
+              architectName
+            )}
+          </dd>
+          <details className="mt-2 rounded-xl border border-line bg-surface-2 p-3">
+            <summary className="cursor-pointer text-xs font-bold text-brand">{t.nav.meetingRequestTitle}</summary>
+            <form action={requestArchitectMeetingAction} className="mt-3 grid gap-2 sm:grid-cols-2">
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="request_id" value={request.id} />
+              <label className="grid gap-1 text-xs text-muted">
+                {t.nav.meetingDate}
+                <input name="preferred_date" type="date" dir="ltr" min={todayIso()} className="ui-input text-sm" />
+              </label>
+              <label className="grid gap-1 text-xs text-muted">
+                {t.nav.meetingMode}
+                <select name="meeting_mode" defaultValue="call" className="ui-input text-sm">
+                  <option value="call">{t.nav.meetingModes.call}</option>
+                  <option value="visit">{t.nav.meetingModes.visit}</option>
+                  <option value="video">{t.nav.meetingModes.video}</option>
+                </select>
+              </label>
+              <label className="grid gap-1 text-xs text-muted sm:col-span-2">
+                {t.nav.meetingNote}
+                <input name="message" maxLength={1000} className="ui-input text-sm" />
+              </label>
+              <div className="sm:col-span-2">
+                <button type="submit" className={btnPrimary}>
+                  {t.nav.meetingSubmit}
+                </button>
+              </div>
+            </form>
+          </details>
         </div>
       )}
       {stageName && (

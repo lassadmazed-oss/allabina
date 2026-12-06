@@ -12,6 +12,7 @@ import { priceRequestItems } from '@/lib/gestion'
 import { toLocale } from '@/lib/i18n'
 import { isTaxMode } from '@/lib/prices'
 import { partnerSpaceOf } from '@/lib/partners'
+import { notifyUser } from '@/lib/notify-user'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -165,6 +166,63 @@ export async function setRequestSuppliersAction(form: FormData): Promise<void> {
 
   revalidatePath(page)
   redirect(withFlash(page, 'ok', 'saved'))
+}
+
+/** توجيه طلب تسعيرة مفتوح (submitted/validated) لمزوّد بديل كي يعتذر مزوّد ولّا نحتاجو عروض أخرى */
+export async function addAlternativeSupplierAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'purchases.request')
+  const request = await requestOf(str(form, 'request_id'))
+  if (!request) redirect(withFlash(`/${locale}/admin/achats`, 'err', 'not_found'))
+  const page = requestPage(locale, request.id)
+  if (!['submitted', 'validated'].includes(request.status)) redirect(withFlash(page, 'err', 'request_locked'))
+
+  const supplierId = str(form, 'supplier_id')
+  if (!isUuid(supplierId)) redirect(withFlash(page, 'err', 'supplier_required'))
+  const { data: sup } = await sb().from('suppliers').select('id, ref, status').eq('id', supplierId).maybeSingle()
+  if (!sup || sup.status !== 'active') redirect(withFlash(page, 'err', 'supplier_inactive'))
+
+  const { data: exists } = await sb().from('purchase_request_suppliers').select('supplier_id').eq('request_id', request.id).eq('supplier_id', supplierId).maybeSingle()
+  if (exists) redirect(withFlash(page, 'err', 'rfq_already_consulted'))
+
+  const { error } = await sb().from('purchase_request_suppliers').insert({ request_id: request.id, supplier_id: supplierId })
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+
+  await audit(actor, 'purchase.route_alternative', 'purchase_request', request.id, { after: { supplier_id: supplierId, supplier_ref: sup.ref } })
+  revalidatePath(page)
+  redirect(withFlash(`${page}#quotes`, 'ok', 'rfq_routed'))
+}
+
+/** ردّ الفريق على طلب تفاصيل بعثو مزوّد على طلب تسعيرة */
+export async function replyRfqMessageAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'purchases.request')
+  const request = await requestOf(str(form, 'request_id'))
+  if (!request) redirect(withFlash(`/${locale}/admin/achats`, 'err', 'not_found'))
+  const page = requestPage(locale, request.id)
+
+  const supplierId = str(form, 'supplier_id')
+  const body = str(form, 'body').slice(0, 1000)
+  if (!isUuid(supplierId)) redirect(withFlash(page, 'err', 'supplier_required'))
+  if (body.length < 2) redirect(withFlash(page, 'err', 'message_required'))
+
+  const { error } = await sb().from('rfq_messages').insert({
+    request_id: request.id,
+    supplier_id: supplierId,
+    sender_kind: 'team',
+    sender_id: actor.userId,
+    body,
+  })
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+
+  const { data: sup } = await sb().from('suppliers').select('user_id').eq('id', supplierId).maybeSingle()
+  if (sup?.user_id) {
+    await notifyUser(sup.user_id as string, 'rfq_team_reply', { request: request.id }, `/fournisseur/demandes/${request.id}`)
+  }
+
+  await audit(actor, 'purchase.rfq_reply', 'purchase_request', request.id, { after: { supplier_id: supplierId, body } })
+  revalidatePath(page)
+  redirect(withFlash(`${page}#quotes`, 'ok', 'rfq_reply_sent'))
 }
 
 /** كلفة المطلب بالأسعار المرجعية يوم الإرسال */
