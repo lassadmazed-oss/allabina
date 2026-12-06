@@ -3456,6 +3456,17 @@
 - **التحقّق والتسخين:** `tsc` 0 أخطاء، `vitest` 194/194 ملف · 2615/2615 اختباراً (بما فيها `tests/design-system-v2.test.ts`)، `next build` (258/258 صفحة + باتش React hydration #418 في `4bd1b696-139174b95e843013.js`). بعد الترقية: تسخين من تونس 324/324 صفحة (200)، `warm-images.mjs`: 977 تصويرة بالمقاس (890 تسخّنو بوسط 480 ms · 87 كانو سخونين · 0 غلطات)، و`indexnow.mjs`: 324 URL (HTTP 200).
 - **الحدّ:** ما تتنشرش بناية أقدم من `869f0db` (والرجوع لـ`al-labina-bo5ilvj58` سالم لأنّ ترحيلة `citizen_feedback` إضافة فقط).
 
+## فضاء المهمّة الواحدة (`/[locale]/tache/*`) + تحديث بصري 60/30/10 للباك-أوفيس (06/12/2026 — **منشور على allabina.site** بقوله «ok»: الالتزام `0f680d6` مرفوع لـGitHub فرع `v1`، بلا ترحيل (`v1` تقعد 150)، الحيّ `al-labina-285voavva` (`dpl_Bm5zydRSCEcDufU8cePuDYfTYzxL`)، الرجوع `al-labina-il5m3104s` (`dpl_6BMcf7hJaQYRxu2LN8xeregfezuN`) سالم بلا ترحيل)
+
+- **التحديث البصري 60/30/10 للفضاءات الداخلية:** ترقية `components/Shell.tsx` (أرضية حجرية صافية `bg-ground`، شارة الدور بالذهبي) و`components/ui.tsx` (بطاقات `rounded-2xl shadow-xs`، شارات `rounded-full`، لافتات `rounded-2xl`) لتمتدّ الهوية الجديدة إلى فضاءات الحريف والشريك والإدارة.
+- **فضاء المهمّة الواحدة الحقيقي (`/[locale]/tache/*` — 8 شاشات صافية بلا قائمة جانبية):**
+  - إضافة `lib/tache.ts` (`TACHE_DEFS`، `allowedTaches`، `todayIso`)، حماية المسار في `middleware.ts` (`PROTECTED`)، وتخطيط صافٍ في `app/[locale]/tache/layout.tsx` (`NOINDEX` + شريط فحمي خفيف مع `BackArrow` واسم الموظّف والخروج).
+  - المدخل `app/[locale]/tache/page.tsx` يوجّه تلقائياً نحو المهمّة الوحيدة إذا كان للموظّف مهمّة واحدة فقط، أو يعرض بطاقات مهامه المصغّرة فقط.
+  - الشاشات الثماني المربوطة مباشرة بقاعدة البيانات: `/tache/photo` (`sites.work` مع تصغير الصور تلقائياً بلا حدّ للعدد)، `/tache/histoires` (`media.publish` — فيديوهات «اقتراحي» ومشاريع المونتاج)، `/tache/commercial` (`suppliers.read` — اختيار الشركة + `CommercialPitch` للباقات والعروض + رابط `/presentations`)، `/tache/khlas` (`sites.pay`)، `/tache/besoins` (`sites.supply`)، `/tache/rapport` (`sites.work`)، `/tache/achats` (`purchases.read`)، `/tache/devis` (`estimates.read`).
+  - ربط الدخول السريع من `/admin` (`/${locale}/tache`) وإضافة زرّ «عاين الشاشة ↗» على كلّ مهمّة في `components/TaskPresetPicker.tsx` داخل `/admin/utilisateurs/[id]`، مع مفاتيح `tache` المتطابقة في `ar.ts` و`fr.ts`.
+- **التحقّق والتسخين:** `tsc` 0 أخطاء، `vitest` 195/195 ملف · 2617/2617 اختباراً (بما فيها `tests/tache-screens.test.ts` وحراس `app-shell` و`retour` و`static-public`)، `next build` سليم (مع باتش React hydration #418 في `4bd1b696-139174b95e843013.js`). قبل الترقية: `/api/version` = `dpl_Bm5zydRSCEcDufU8cePuDYfTYzxL`، `/ar` 200، `/ar/tache` و`/ar/tache/commercial` 307 إلى `/ar/connexion`، `/pitch/demo.html` 404. بعد الترقية والتسخين من تونس: 324/324 صفحة (200)، `warm-images.mjs`: 977 تصويرة بالمقاس (972 تسخّنو بوسط 466 ms · 5 كانو سخونين · 0 غلطات)، و`indexnow.mjs`: 324 URL (HTTP 200). ما تبعث حتّى فورم على الإنتاج.
+- **الحدّ:** ما تتنشرش بناية أقدم من `0f680d6` (والرجوع لـ`al-labina-il5m3104s` سالم بلا ترحيل).
+
 ## التشغيل
 
 ```bash
