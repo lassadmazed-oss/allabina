@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import TaskPresetPicker from '@/components/TaskPresetPicker'
 import { Banner, Card, Empty, Flash, PageHeader, Pill, btnGhost, btnPrimary } from '@/components/ui'
 import { resetUserPermissionsAction, setUserPermissionsAction } from '@/lib/actions/users'
 import { requireStaff } from '@/lib/auth'
@@ -177,14 +178,17 @@ export default async function UserRightsPage({
       </Card>
 
       {editable ? (
-        <form action={setUserPermissionsAction} id="rights-form">
-          <input type="hidden" name="locale" value={locale} />
-          <input type="hidden" name="user_id" value={user.id} />
-          {/* الأزرار في أوّل البطاقة وآخرها، في مجرى الصفحة: شريط لاصق يتغطّى بأبواب الهاتف السفلية */}
-          {buttons('top')}
-          {rows}
-          {buttons('bottom')}
-        </form>
+        <>
+          <TaskPresetPicker formId="rights-form" t={t} />
+          <form action={setUserPermissionsAction} id="rights-form">
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="user_id" value={user.id} />
+            {/* الأزرار في أوّل البطاقة وآخرها، في مجرى الصفحة: شريط لاصق يتغطّى بأبواب الهاتف السفلية */}
+            {buttons('top')}
+            {rows}
+            {buttons('bottom')}
+          </form>
+        </>
       ) : (
         rows
       )}

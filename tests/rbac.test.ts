@@ -512,6 +512,10 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       togglePriceWatchAction: "requireStaff(locale, 'prices.manage')",
       saveDirectoryAction: "requireStaff(locale, 'suppliers.followup')",
       setConsultationStatusAction: "requireStaff(locale, 'citizens.requests')",
+      // «اقتراحي وتجربتي» (06/12/2026): الحريف يبعث تقييمه وفيديو تجربته، والمونتاج يدير النشر
+      prepareIqtirahiVideoAction: 'requireCitizen(locale)',
+      submitIqtirahiAction: 'requireCitizen(locale)',
+      updateIqtirahiStatusAction: "requireStaff(locale, 'media.publish')",
     }
     const seen: string[] = []
     for (const f of files.filter((p) => p.replace(/\\/g, '/').startsWith('lib/actions/'))) {

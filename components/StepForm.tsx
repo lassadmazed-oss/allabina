@@ -168,12 +168,20 @@ export default function StepForm({
             </button>
           )}
           {!isLast ? (
-            <button type="button" onClick={() => goTo(index + 1)} className={`${btnPrimary} min-h-12 gap-1.5 px-6`}>
+            <button
+              key="wiz-next"
+              type="button"
+              onClick={(e) => {
+                e.preventDefault()
+                goTo(index + 1)
+              }}
+              className={`${btnPrimary} min-h-12 gap-1.5 px-6`}
+            >
               {labels.next}
               <Icon name="chevron" className="size-4 rtl:-scale-x-100" />
             </button>
           ) : (
-            <button type="submit" className={`${submitTone === 'gold' ? btnGold : btnPrimary} min-h-12 gap-1.5 px-6 text-base`}>
+            <button key="wiz-submit" type="submit" className={`${submitTone === 'gold' ? btnGold : btnPrimary} min-h-12 gap-1.5 px-6 text-base`}>
               {labels.submit}
               <Icon name="chevron" className="size-4 rtl:-scale-x-100" />
             </button>

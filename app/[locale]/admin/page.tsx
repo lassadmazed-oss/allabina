@@ -77,16 +77,23 @@ export default async function TodayPage({ params, searchParams }: { params: Prom
     return s ? `${base}?${s}#today-list` : `${base}#today-list`
   }
 
-  // مسار العمل السريع حسب صلاحيات صاحب الحساب: كلّ واحد يبدا من خدمتو بضغطة وحدة، حاجة تعدّي لحاجة
+  // مسار العمل السريع حسب صلاحيات صاحب الحساب: كلّ واحد يبدا من مهمّتو المخصّصة فقط بضغطة وحدة، حاجة تعدّي لحاجة
   const fs = y.flowSteps
   const flowSteps: { href: string; label: string; icon: IconName; accent?: boolean }[] = []
   if (has('suppliers.read')) {
     flowSteps.push(
       { href: `${base}/prospection/presentation`, label: fs.pitch, icon: 'star', accent: true },
       { href: `${base}/prospection`, label: fs.prospects, icon: 'phone' },
-      { href: `${base}/abonnements`, label: fs.subs, icon: 'store' },
-      { href: `${base}/publicite`, label: fs.ads, icon: 'megaphone' },
     )
+    if (has('suppliers.subscribe') || has('suppliers.packs')) {
+      flowSteps.push({ href: `${base}/abonnements`, label: fs.subs, icon: 'store' })
+    }
+    if (has('suppliers.ads')) {
+      flowSteps.push({ href: `${base}/publicite`, label: fs.ads, icon: 'megaphone' })
+    }
+  }
+  if (has('media.publish')) {
+    flowSteps.push({ href: `${base}/montage`, label: t.nav.montage, icon: 'camera', accent: flowSteps.length === 0 })
   }
   if (has('citizens.read')) {
     flowSteps.push(
@@ -94,11 +101,17 @@ export default async function TodayPage({ params, searchParams }: { params: Prom
       { href: `${base}/suivi`, label: fs.pipeline, icon: 'kanban' },
     )
   }
+  if (has('estimates.read') && !has('citizens.read')) {
+    flowSteps.push({ href: `${base}/devis`, label: t.nav.estimates, icon: 'calc', accent: flowSteps.length === 0 })
+  }
+  if (has('purchases.read') && !has('budgets.read')) {
+    flowSteps.push({ href: `${base}/achats`, label: t.nav.purchases, icon: 'basket', accent: flowSteps.length === 0 })
+  }
   if (has('projects.read')) {
     flowSteps.push({ href: `${base}/projets`, label: fs.projects, icon: 'building' })
   }
   if (has('sites.work')) {
-    flowSteps.push({ href: `${base}/chantiers`, label: fs.sites, icon: 'helmet', accent: !has('suppliers.read') })
+    flowSteps.push({ href: `${base}/chantiers`, label: fs.sites, icon: 'helmet', accent: flowSteps.length === 0 })
   }
   if (has('budgets.read')) {
     flowSteps.push(

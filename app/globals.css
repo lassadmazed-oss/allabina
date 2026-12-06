@@ -15,27 +15,27 @@
      على الفحمي. الأصفر ما يكونش كتابة على خلفية فاتحة (تباين 1.6 على 1): `gold` (الكتابة المميّزة) مغرة غامقة تتقرا
      (6 على 1)، و`gold-light` هو الأصفر نفسو (خلفيات، خطوط، وكتابة على الفحمي: 10 على 1). */
   --color-ink: #1b1f22;
-  --color-ink-soft: #3b4045;
-  --color-muted: #5a5f66;
-  --color-faint: #8e9197;
-  --color-ground: #f8f7f3;
-  --color-canvas: #efeee7;
-  --color-surface: #fffefb;
-  --color-surface-2: #f1f0ea;
-  --color-line: #e0ded6;
-  --color-line-strong: #c4c2b8;
+  --color-ink-soft: #434952;
+  --color-muted: #646b76;
+  --color-faint: #8c929c;
+  --color-ground: #f5f4f0;
+  --color-canvas: #eceae3;
+  --color-surface: #ffffff;
+  --color-surface-2: #faf9f6;
+  --color-line: #e4e1d8;
+  --color-line-strong: #ccc8bc;
   --color-brand: #1b1f22;
   --color-brand-deep: #121518;
-  --color-brand-soft: #ecebe4;
-  --color-gold: #7a5a00;
+  --color-brand-soft: #eceae3;
+  --color-gold: #8a6200;
   --color-gold-light: #f6c225;
-  --color-gold-soft: #fdf3cf;
-  --color-ok: #365742;
-  --color-ok-soft: #e6ede4;
-  --color-warn: #71451e;
-  --color-warn-soft: #f5e4cf;
-  --color-bad: #a84135;
-  --color-bad-soft: #f5e1dc;
+  --color-gold-soft: #fff7db;
+  --color-ok: #1e6b4b;
+  --color-ok-soft: #e8f5ee;
+  --color-warn: #9a5b13;
+  --color-warn-soft: #fef3e2;
+  --color-bad: #b42318;
+  --color-bad-soft: #fdeceb;
   --font-display: var(--font-cairo), Cairo, Tahoma, sans-serif;
   --font-body: var(--font-cairo), Cairo, Tahoma, "Segoe UI", system-ui, sans-serif;
 
@@ -496,9 +496,9 @@ input[type='range'] {
 
 /* القائمة المنسدلة: سهم مرسوم بدل سهم المتصفّح، في آخر الخانة حسب اتّجاه الكتابة */
 select:not([multiple]):not([size]) {
-  appearance: none;
-  -webkit-appearance: none;
-  -moz-appearance: none;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c6873' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-size: 1rem;
@@ -2741,7 +2741,8 @@ body > div:not(.space-shell):has(> header.app-bar) {
 .sim-choice:hover {
   border-color: var(--color-ink);
 }
-.sim-choice:has(:checked) {
+.sim-choice:has(:checked),
+.sim-choice-on {
   border-color: var(--color-ink);
   background: var(--color-gold-soft);
   box-shadow: inset 0 0 0 1px var(--color-ink);
@@ -2799,12 +2800,14 @@ body > div:not(.space-shell):has(> header.app-bar) {
 .sim-tick-square {
   border-radius: 6px;
 }
-.sim-choice:has(:checked) .sim-tick {
+.sim-choice:has(:checked) .sim-tick,
+.sim-choice-on .sim-tick {
   border-color: var(--color-ink);
   background: var(--color-ink);
   color: var(--color-gold-light);
 }
-.sim-choice:has(:checked) .sim-choice-icon {
+.sim-choice:has(:checked) .sim-choice-icon,
+.sim-choice-on .sim-choice-icon {
   color: var(--color-ink);
 }
 

@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
+import IqtirahiCard from '@/components/IqtirahiCard'
 import { HousingStatusPill } from '@/components/status'
 import Icon, { type IconName } from '@/components/Icon'
 import { Card, Empty, Flash, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
@@ -11,6 +12,7 @@ import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { notificationLine, type NotificationRow as BellRow } from '@/lib/notifications'
 import { getFinishingLevels } from '@/lib/project-queries'
+import { getCitizenFeedback } from '@/lib/iqtirahi-queries'
 import { getGovernorates } from '@/lib/queries'
 import { isStage } from '@/lib/simulator'
 import { emailStep } from '@/lib/sms'
@@ -56,7 +58,7 @@ export default async function CitizenHome({
   const session = await requireCitizen(locale)
   const base = `/${locale}/citoyen`
 
-  const [{ data: me }, { data: requestData }, { data: notificationData }, { data: simulationData }, governorates, levels] = await Promise.all([
+  const [{ data: me }, { data: requestData }, { data: notificationData }, { data: simulationData }, governorates, levels, feedback] = await Promise.all([
     sb().from('citizens').select('email, phone').eq('id', session.citizenId).maybeSingle(),
     sb().from('housing_requests').select('id, ref, housing_type, work_kind, linear_meters, space_kind, governorate_code, status, created_at').eq('citizen_id', session.citizenId).order('created_at', { ascending: false }),
     // إشعارات الحريف برك (04/12/2026، صاحب المشروع على إشعارات الإدارة اللي طلعت هنا: «اعملها»): متاع الشركة
@@ -70,6 +72,7 @@ export default async function CitizenHome({
       .limit(10),
     getGovernorates(),
     getFinishingLevels(),
+    getCitizenFeedback(session.citizenId),
   ])
   const requests = (requestData ?? []) as RequestRow[]
   const notifications = (notificationData ?? []) as NotificationRow[]
@@ -149,6 +152,7 @@ export default async function CitizenHome({
       </ul>
 
       <h2 className="mt-8 mb-3 text-xs font-bold tracking-[0.18em] text-muted uppercase">{c.recent}</h2>
+      <IqtirahiCard locale={locale} t={t} history={feedback} />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
         <div id="requests" className="scroll-mt-24">
         <Card title={t.space.myRequests}>

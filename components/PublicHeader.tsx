@@ -100,7 +100,7 @@ export default async function PublicHeader({
     },
   ]
 
-  const link = 'text-sm font-semibold text-brand underline-offset-4 hover:underline'
+  const link = 'shrink-0 whitespace-nowrap text-sm font-semibold text-brand underline-offset-4 hover:underline'
   const barButton = 'grid size-11 cursor-pointer place-items-center rounded-full text-brand hover:bg-surface-2'
 
   return (
@@ -136,10 +136,10 @@ export default async function PublicHeader({
         </div>
 
         {/* الحاسوب: القائمة العادية */}
-        <div className="mx-auto hidden max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4 lg:flex">
-          <div className="flex items-center gap-1">
+        <div className="mx-auto hidden max-w-6xl items-center justify-between gap-x-3 gap-y-2 px-4 py-3.5 lg:flex">
+          <div className="flex shrink-0 items-center gap-1">
             <HeaderBack initial={initial} label={t.common.back} className={`-ms-2.5 shrink-0 ${barButton}`} />
-            <Link href={to('')} className="flex items-center gap-2.5">
+            <Link href={to('')} className="flex shrink-0 items-center gap-2.5">
               <BrandMark className="h-10 w-auto" />
               <span className="brand-word">
                 <span className="display block text-2xl font-extrabold text-brand">{t.brand}</span>
@@ -149,7 +149,7 @@ export default async function PublicHeader({
           </div>
           <nav className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {/* مسار واحد (21/11/2026): الكلفة والاختيارات داخل «ابدأ مشروعك» */}
-            <Link href={to('/commencer')} className="rounded-full border border-gold bg-gold-soft px-3 py-1 text-sm font-bold text-brand-deep hover:border-brand">
+            <Link href={to('/commencer')} className="shrink-0 whitespace-nowrap rounded-full border border-gold bg-gold-soft px-3 py-1 text-sm font-bold text-brand-deep hover:border-brand">
               {t.journey.title}
             </Link>
             <Link href={to('/partenaires')} className={link}>
@@ -221,7 +221,7 @@ export default async function PublicHeader({
                 {companyPhoneLabel()}
               </span>
             </a>
-            <LangLink href={`/${other}${path}`} other={other} className="text-sm font-medium text-muted hover:text-brand">
+            <LangLink href={`/${other}${path}`} other={other} className="shrink-0 whitespace-nowrap text-sm font-medium text-muted hover:text-brand">
               {t.common.otherLang}
             </LangLink>
             <HeaderBasket locale={locale} initial={initial} variant="nav" label={t.nav.basket} />
@@ -234,7 +234,7 @@ export default async function PublicHeader({
                   <Link href={to('/citoyen/entrer')} className={link}>
                     {t.auth.citizenSignup}
                   </Link>
-                  <Link href={to('/connexion')} className={btnPrimary}>
+                  <Link href={to('/connexion')} className={`${btnPrimary} shrink-0 whitespace-nowrap`}>
                     {t.common.login}
                   </Link>
                 </>

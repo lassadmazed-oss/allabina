@@ -143,14 +143,14 @@ export default function HasibaForm({
   const floorLabel = (n: number) => (n === 1 ? text.floorGround : `${text.floorPlus} ${n - 1}`)
 
   const radio = <T extends string>(name: string, value: T, current: T, onPick: () => void, body: React.ReactNode, cls = 'sim-choice sim-choice-card') => (
-    <label key={value} className={cls}>
+    <label key={value} className={`${cls}${current === value ? ' sim-choice-on' : ''}`}>
       <input type="radio" name={name} value={value} checked={current === value} onChange={onPick} className="sr-only" />
       {body}
       <Tick />
     </label>
   )
   const toggle = (key: 'bpe' | 'etanch' | 'somfy' | 'clim' | 'solar', icon: IconName, tag?: string) => (
-    <label key={key} className="sim-choice sim-choice-card">
+    <label key={key} className={`sim-choice sim-choice-card${s[key] ? ' sim-choice-on' : ''}`}>
       <input type="checkbox" name={HASIBA_KEYS[key]} value="1" checked={s[key]} onChange={(e) => set({ [key]: e.target.checked } as Partial<State>)} className="sr-only" />
       <Icon name={icon} className="sim-choice-icon size-5 shrink-0" />
       <span className="min-w-0 flex-1">
@@ -176,7 +176,7 @@ export default function HasibaForm({
     return (
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="display flex items-center gap-2.5 text-lg font-extrabold text-ink">
-          <span className="sim-step-num num">{String(n).padStart(2, '0')}</span>
+          <span className="sim-step-num num">{String(n + 1).padStart(2, '0')}</span>
           <span>{h.pillars[key].title}</span>
         </h2>
         <span className={`rounded-full px-3 py-1 text-xs font-bold ${on ? 'bg-gold-soft text-ink' : 'bg-surface-2 text-muted'}`}>
@@ -447,12 +447,20 @@ export default function HasibaForm({
               <span />
             )}
             {step < stepTabs.length - 1 ? (
-              <button type="button" onClick={() => goTo(step + 1)} className={`${btnPrimary} min-h-12 gap-1.5 px-6`}>
+              <button
+                key="hasiba-next"
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault()
+                  goTo(step + 1)
+                }}
+                className={`${btnPrimary} min-h-12 gap-1.5 px-6`}
+              >
                 {wizard.next}
                 <Icon name="chevron" className="size-4 rtl:-scale-x-100" />
               </button>
             ) : (
-              <button type="submit" disabled={!areaOk} className={`${btnGold} min-h-12 gap-1.5 px-6 text-base disabled:opacity-60`}>
+              <button key="hasiba-submit" type="submit" disabled={!areaOk} className={`${btnGold} min-h-12 gap-1.5 px-6 text-base disabled:opacity-60`}>
                 {h.see}
                 <Icon name="chevron" className="size-4 rtl:-scale-x-100" />
               </button>

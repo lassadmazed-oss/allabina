@@ -1,12 +1,16 @@
 import Link from 'next/link'
+import Icon from '@/components/Icon'
 import MetaLinkCard from '@/components/MetaLinkCard'
-import { Empty, Flash, PageHeader, Pill } from '@/components/ui'
+import { Card, Empty, Flash, PageHeader, Pill, btnGhost, btnGold, btnSmall } from '@/components/ui'
 import { dayLabel } from '@/components/site'
+import { updateIqtirahiStatusAction } from '@/lib/actions/iqtirahi'
 import { requireStaff } from '@/lib/auth'
-import { formatNumber } from '@/lib/format'
+import { formatDate, formatNumber } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
+import { getMontageFeedback } from '@/lib/iqtirahi-queries'
 import { getMetaConnection, metaReady } from '@/lib/meta'
 import { getMontageProjects } from '@/lib/montage-queries'
+import { videoDownloadLinks, videoLinks } from '@/lib/site-video'
 import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -24,8 +28,11 @@ export default async function MontagePage({ params, searchParams }: { params: Pr
   const t = getDict(locale)
   const m = t.montage
   await requireStaff(locale, 'media.publish')
-  const [projects, meta] = await Promise.all([getMontageProjects(), getMetaConnection()])
+  const [projects, meta, feedbacks] = await Promise.all([getMontageProjects(), getMetaConnection(), getMontageFeedback()])
+  const feedbackPaths = feedbacks.map((f) => f.video_path).filter((p): p is string => Boolean(p))
+  const [feedbackPlay, feedbackDown] = feedbackPaths.length > 0 ? await Promise.all([videoLinks(feedbackPaths), videoDownloadLinks(feedbackPaths)]) : [new Map<string, string>(), new Map<string, string>()]
   const ready = metaReady()
+  const q = t.iqtirahi
 
   return (
     <>
@@ -34,6 +41,65 @@ export default async function MontagePage({ params, searchParams }: { params: Pr
 
       {/* ── الربط مع فيسبوك وإنستغرام (25/11/2026، «i want a full link»): مرّة وحدة، ومن بعد كلّ فيديو بضغطة ── */}
       <MetaLinkCard locale={locale} t={t} meta={meta} ready={ready} className="mb-5" />
+
+      {/* ── شهادات وتقييمات الحرفاء («اقتراحي») الجاهزة للمونتاج والسوشيال ميديا ── */}
+      {feedbacks.length > 0 && (
+        <div id="montage-iqtirahi" className="mb-5">
+        <Card title={q.montageTitle} hint={q.montageLede}>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {feedbacks.map((fb) => {
+              const playUrl = fb.video_path ? feedbackPlay.get(fb.video_path) : undefined
+              const downUrl = fb.video_path ? feedbackDown.get(fb.video_path) : undefined
+              return (
+                <li key={fb.id} className="grid gap-3 rounded-2xl border border-line bg-surface-2 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="font-bold text-ink">{fb.citizen_name || '—'}</p>
+                      <p className="text-xs text-muted">{formatDate(fb.created_at)}</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Pill tone="gold">
+                        <Icon name="star" className="me-1 size-3.5" />
+                        <span className="num">{fb.rating}/5</span>
+                      </Pill>
+                      <Pill tone={fb.allow_social ? 'green' : 'gray'}>{fb.allow_social ? q.socialAllowed : q.internalOnly}</Pill>
+                    </div>
+                  </div>
+                  {fb.message && <p className="text-sm leading-6 text-ink-soft">{fb.message}</p>}
+                  {playUrl && <video src={playUrl} controls playsInline preload="metadata" className="aspect-video w-full rounded-xl bg-brand" />}
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {downUrl && (
+                      <a href={downUrl} className={`${btnGold} ${btnSmall} gap-1.5`}>
+                        <Icon name="external" className="size-3.5" />
+                        {q.downloadVideo}
+                      </a>
+                    )}
+                    {fb.status !== 'published' && (
+                      <form action={updateIqtirahiStatusAction}>
+                        <input type="hidden" name="locale" value={locale} />
+                        <input type="hidden" name="id" value={fb.id} />
+                        <input type="hidden" name="status" value="published" />
+                        <button type="submit" className={`${btnGhost} ${btnSmall}`}>
+                          {q.markPublished}
+                        </button>
+                      </form>
+                    )}
+                    <form action={updateIqtirahiStatusAction}>
+                      <input type="hidden" name="locale" value={locale} />
+                      <input type="hidden" name="id" value={fb.id} />
+                      <input type="hidden" name="status" value="archived" />
+                      <button type="submit" className={`${btnGhost} ${btnSmall}`}>
+                        {q.markArchived}
+                      </button>
+                    </form>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </Card>
+        </div>
+      )}
 
       {projects.length === 0 ? (
         <Empty>{m.empty}</Empty>

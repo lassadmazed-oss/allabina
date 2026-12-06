@@ -18,3 +18,9 @@ tests/**
 content/brand/**
 # فيديوهات الديمو وأدواتها (أكثر من 150 م.ب): لا شيء منها في الموقع
 demo-videos/**
+# مسودّات تصميم واستوديو محلي (تبقى على الحاسوب ولا تُرفع إلى الإنتاج)
+public/brand-direction.html
+public/brand-icons/**
+public/brand-icons-light/**
+public/pitch/demo.html
+public/pitch/design-proposal.html
