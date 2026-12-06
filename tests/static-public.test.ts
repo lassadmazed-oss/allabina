@@ -148,7 +148,7 @@ describe('الصفحات العمومية المخبّية', () => {
   })
 
   it('كلّ صفحة عمومية تعطي مسارها للبحث، والفضاءات الخاصّة noindex', () => {
-    const PRIVATE = /\/(admin|citoyen|fournisseur|connexion)\//
+    const PRIVATE = /\/(admin|citoyen|fournisseur|tache|connexion)\//
     const pages = pagesUnder('app/[locale]').filter((file) => !PRIVATE.test(file))
     expect(pages.length).toBeGreaterThan(25)
     for (const file of pages) {
@@ -157,7 +157,7 @@ describe('الصفحات العمومية المخبّية', () => {
       expect(source, file).toMatch(/pageSeo\(locale, |export const metadata = NOINDEX|return \{ \.\.\.NOINDEX, title: /)
       expect(source, file).not.toContain('seoFor(')
     }
-    for (const layout of ['admin', 'citoyen', 'fournisseur', 'connexion']) expect(read(`app/[locale]/${layout}/layout.tsx`), layout).toContain('export const metadata = NOINDEX')
+    for (const layout of ['admin', 'citoyen', 'fournisseur', 'tache', 'connexion']) expect(read(`app/[locale]/${layout}/layout.tsx`), layout).toContain('export const metadata = NOINDEX')
     const root = read('app/[locale]/layout.tsx')
     expect(root).toContain("return [{ locale: 'ar' }, { locale: 'fr' }]")
     expect(root).not.toMatch(/headers\(\)|getSession|cookies\(\)/)

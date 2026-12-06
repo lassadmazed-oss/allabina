@@ -256,7 +256,7 @@ describe('الفلاش في كلّ صفحة', () => {
       const path = `/${page.parts.join('/')}`
       // العناوين المكسورة: الصفحة ترمي notFound() برك، و«ما لقيناهاش» فيها فلاشها (الاختبار اللي بعدو)
       if (page.file.endsWith('/[...introuvable]/page.tsx')) continue
-      const inSpace = page.file.includes('/admin/') || page.file.includes('/(espace)/') || page.file.includes('/(portal)/')
+      const inSpace = page.file.includes('/admin/') || page.file.includes('/tache/') || page.file.includes('/(espace)/') || page.file.includes('/(portal)/')
       // الرأس في الملفّ المشترك كي يكون (./models-list، ./partenaires-view…، 04/12/2026)
       if (inSpace || withShared(page.file).includes('PublicHeader')) {
         expect(isBarePath(`/ar${path}`), page.file).toBe(false)

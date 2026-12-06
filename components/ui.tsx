@@ -60,7 +60,7 @@ export function Card({
   className?: string
 }) {
   return (
-    <section className={`card rounded-xl border border-line bg-surface p-4 sm:p-5 ${className}`}>
+    <section className={`card rounded-2xl border border-line bg-surface p-4 shadow-xs sm:p-5 ${className}`}>
       {title && (
         <div className="mb-4">
           <h2 className="display text-base font-bold text-brand">{title}</h2>
@@ -110,7 +110,7 @@ const TONES: Record<Tone, string> = {
 export function Pill({ tone = 'gray', children }: { tone?: Tone; children: React.ReactNode }) {
   return (
     <span
-      className={`pill pill-${tone} inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${TONES[tone]}`}
+      className={`pill pill-${tone} inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap ${TONES[tone]}`}
     >
       {children}
     </span>
@@ -127,7 +127,7 @@ export function Banner({ tone, children }: { tone: 'ok' | 'bad' | 'warn' | 'info
           ? 'border-warn/25 bg-warn-soft text-warn'
           : 'border-brand/15 bg-brand-soft text-brand'
   return (
-    <p role={tone === 'bad' ? 'alert' : 'status'} className={`callout callout-${tone} rounded-lg border px-4 py-2.5 text-sm font-medium ${cls}`}>
+    <p role={tone === 'bad' ? 'alert' : 'status'} className={`callout callout-${tone} rounded-2xl border px-4 py-3 text-sm font-semibold ${cls}`}>
       {children}
     </p>
   )

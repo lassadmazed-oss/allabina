@@ -20,7 +20,7 @@ import { isWorkKind } from './lib/work-kinds'
  */
 
 const LOCALES = ['ar', 'fr']
-const PROTECTED = /^\/(ar|fr)\/(admin|fournisseur|citoyen|connexion)(\/|$)/
+const PROTECTED = /^\/(ar|fr)\/(admin|fournisseur|citoyen|connexion|tache)(\/|$)/
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl

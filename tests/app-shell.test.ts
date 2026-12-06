@@ -158,7 +158,7 @@ describe('الصفحات العمومية: رأس قصير، خمسة أبواب
     // والمحاكي والكاتالوج (خطوتان داخل «ابدأ مشروعك»: «مسار واحد»، 21/11/2026) — تُفتح من الورقة.
     // و«[...introuvable]» موش صفحة: يلقف العناوين المكسورة لـ«ما لقيناهاش» (25/11/2026)
     // و«notifications» موش صفحة: فتح إشعار يعلّمو مقروء ويحوّل لصفحتو (29/11/2026)
-    const folders = readdirSync('app/[locale]').filter((name) => statSync(`app/[locale]/${name}`).isDirectory() && !['admin', 'citoyen', 'fournisseur', 'connexion', 'interdit', 'projet', 'offres', 'simulateur', 'choix', '[...introuvable]', 'notifications'].includes(name))
+    const folders = readdirSync('app/[locale]').filter((name) => statSync(`app/[locale]/${name}`).isDirectory() && !['admin', 'citoyen', 'fournisseur', 'tache', 'connexion', 'interdit', 'projet', 'offres', 'simulateur', 'choix', '[...introuvable]', 'notifications'].includes(name))
     expect(linked).not.toContain('/offres')
     expect(linked).not.toContain('/simulateur')
     expect(linked).not.toContain('/choix')
@@ -170,7 +170,7 @@ describe('الصفحات العمومية: رأس قصير، خمسة أبواب
   it('كلّ صفحة عمومية تحمل هذا الرأس — فتحمل الأبواب والورقة', () => {
     const pages = tsxFiles('app/[locale]')
       .map((p) => p.replace(/\\/g, '/'))
-      .filter((p) => p.endsWith('/page.tsx') && !/\/(admin|citoyen|fournisseur|connexion|interdit|\[\.\.\.introuvable\])\//.test(p))
+      .filter((p) => p.endsWith('/page.tsx') && !/\/(admin|citoyen|fournisseur|tache|connexion|interdit|\[\.\.\.introuvable\])\//.test(p))
     expect(pages.length).toBeGreaterThanOrEqual(20)
     // الصفحات المخبّية (revalidate، 04/12/2026): الرأس بلا جلسة، الحساب في المتصفّح؛ الباقي (والتوائم «…/filtre») يعطيه
     // الجلسة. الرأس ينجّم يكون في الملفّ المشترك (./models-list، ./partenaires-view…)

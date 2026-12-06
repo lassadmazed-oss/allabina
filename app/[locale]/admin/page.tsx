@@ -79,10 +79,12 @@ export default async function TodayPage({ params, searchParams }: { params: Prom
 
   // مسار العمل السريع حسب صلاحيات صاحب الحساب: كلّ واحد يبدا من مهمّتو المخصّصة فقط بضغطة وحدة، حاجة تعدّي لحاجة
   const fs = y.flowSteps
-  const flowSteps: { href: string; label: string; icon: IconName; accent?: boolean }[] = []
+  const flowSteps: { href: string; label: string; icon: IconName; accent?: boolean }[] = [
+    { href: `/${locale}/tache`, label: t.tache.openTaskMode, icon: 'grid', accent: true },
+  ]
   if (has('suppliers.read')) {
     flowSteps.push(
-      { href: `${base}/prospection/presentation`, label: fs.pitch, icon: 'star', accent: true },
+      { href: `${base}/prospection/presentation`, label: fs.pitch, icon: 'star' },
       { href: `${base}/prospection`, label: fs.prospects, icon: 'phone' },
     )
     if (has('suppliers.subscribe') || has('suppliers.packs')) {

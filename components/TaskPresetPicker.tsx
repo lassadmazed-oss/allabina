@@ -1,9 +1,10 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import Icon, { type IconName } from '@/components/Icon'
-import { btnGhost, btnSmall } from '@/components/ui'
-import type { Dict } from '@/lib/i18n'
+import { btnGhost, btnGold, btnSmall } from '@/components/ui'
+import type { Dict, Locale } from '@/lib/i18n'
 
 type PresetKey = 'photo' | 'montage' | 'commercial' | 'khlas' | 'needs' | 'report' | 'purchases' | 'devis'
 
@@ -29,14 +30,25 @@ const PRESET_ICONS: Record<PresetKey, IconName> = {
   devis: 'calc',
 }
 
+const PRESET_ROUTES: Record<PresetKey, string> = {
+  photo: 'photo',
+  montage: 'histoires',
+  commercial: 'commercial',
+  khlas: 'khlas',
+  needs: 'besoins',
+  report: 'rapport',
+  purchases: 'achats',
+  devis: 'devis',
+}
+
 const PRESET_ORDER: readonly PresetKey[] = ['photo', 'montage', 'commercial', 'khlas', 'needs', 'report', 'purchases', 'devis']
 
 /**
  * شريط التوزيع السريع للمهام بالكعبة (مهمّة واحدة = شاشة واحدة صافية) داخل بطاقة صلاحيات الشخص:
  * يضغط المدير على مهمّة واحدة فيعلّم صلاحياتها بالضبط (وحدها أو بإضافتها لمهامه الحالية)،
- * مع إمكانية ضبط أيّ خانة فردية يدوياً أدناه.
+ * مع رابط مباشر لمعاينة شاشة المهمّة (`/tache/...`).
  */
-export default function TaskPresetPicker({ formId, t }: { formId: string; t: Dict }) {
+export default function TaskPresetPicker({ formId, locale, t }: { formId: string; locale: Locale; t: Dict }) {
   const tp = t.rights.taskPresets
   const [mode, setMode] = useState<'only' | 'add'>('only')
   const [activeKey, setActiveKey] = useState<PresetKey | null>(null)
@@ -88,6 +100,17 @@ export default function TaskPresetPicker({ formId, t }: { formId: string; t: Dic
           <p className="mt-0.5 text-xs leading-5 text-ink-soft">{tp.lede}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {activeKey && (
+            <Link
+              href={`/${locale}/tache/${PRESET_ROUTES[activeKey]}`}
+              target="_blank"
+              rel="opener"
+              className={`${btnGold} ${btnSmall} gap-1.5`}
+            >
+              <Icon name="external" className="size-3.5" />
+              {t.tache.previewScreen}
+            </Link>
+          )}
           {count !== null && (
             <span className="num rounded-full bg-brand px-3 py-1 text-xs font-extrabold text-gold-light">
               {count} {tp.activeCount}

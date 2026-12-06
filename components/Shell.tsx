@@ -113,7 +113,7 @@ export default function Shell({
   const displayWords = { button: d.button, title: d.title, text: d.text, smaller: d.smaller, larger: d.larger, side: d.side, sideHint: d.sideHint, page: d.page, pageNormal: d.pageNormal, pageWide: d.pageWide, pageFull: d.pageFull, reset: d.reset, close: a.close }
 
   return (
-    <div className="space-shell min-h-dvh bg-canvas lg:flex" data-scale={display ? String(display.scale) : undefined} style={display ? (shellVars(display) as React.CSSProperties) : undefined}>
+    <div className="space-shell min-h-dvh bg-ground lg:flex" data-scale={display ? String(display.scale) : undefined} style={display ? (shellVars(display) as React.CSSProperties) : undefined}>
       {/* الوصول (04/12/2026): «انتقل إلى المحتوى» يفوت الرأس والقائمة الجانبية */}
       <a href="#contenu" className="skip-link">
         {t.common.skip}
@@ -156,7 +156,7 @@ export default function Shell({
             </Link>
             {bell && <BellButton unread={bell.data.unread} label={t.notify.title} className="shrink-0" />}
           </div>
-          <span className="block text-xs leading-5 font-medium text-gold-light">{spaceLabel}</span>
+          <span className="inline-flex w-fit items-center rounded-lg border border-gold-light/30 bg-gold-light/12 px-2.5 py-0.5 text-xs leading-5 font-bold text-gold-light">{spaceLabel}</span>
           {many && (
             <div className="mt-1.5">
               <SpaceSwitch spaces={many} title={t.spaces.title} id="space-switch" tone="dark" unreadLabel={t.notify.unread} />

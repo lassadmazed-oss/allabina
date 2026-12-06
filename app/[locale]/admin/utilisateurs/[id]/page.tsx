@@ -179,7 +179,7 @@ export default async function UserRightsPage({
 
       {editable ? (
         <>
-          <TaskPresetPicker formId="rights-form" t={t} />
+          <TaskPresetPicker formId="rights-form" locale={locale} t={t} />
           <form action={setUserPermissionsAction} id="rights-form">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="user_id" value={user.id} />
