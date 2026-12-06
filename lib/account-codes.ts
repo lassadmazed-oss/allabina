@@ -68,6 +68,29 @@ async function claimAttempt(owner: { citizenId: string } | { userId: string }): 
 }
 
 /**
+ * يتثبّت من رمز مواطن بلا استهلاك (كلّ محاولة تُحسب قبل المقارنة)، ثمّ يُستهلك بـ`spendCode`
+ * بعد التحقّق من شروط كلمة السرّ (مثل 12 حرفاً لعضو فريق).
+ */
+export async function checkCode(citizenId: string, code: string): Promise<{ ok: true; rowId: string; purpose: 'activation' | 'reset'; sentTo: string | null } | { ok: false }> {
+  const row = await claimAttempt({ citizenId })
+  if (!row) return { ok: false }
+  if (!/^\d{8}$/.test(code) || !sameHash(row.claimed_hash, hashOf(citizenId, code))) return { ok: false }
+  return { ok: true, rowId: row.claimed_id, purpose: row.claimed_purpose as 'activation' | 'reset', sentTo: row.claimed_sent_to ?? null }
+}
+
+/** يستهلك رمز مواطن مرّة واحدة: التحديث مشروط بأنّه لم يُستعمل بعد */
+export async function spendCode(rowId: string): Promise<boolean> {
+  const { data: used } = await sb()
+    .from('account_codes')
+    .update({ used_at: new Date().toISOString() })
+    .eq('id', rowId)
+    .is('used_at', null)
+    .select('id')
+    .maybeSingle()
+  return Boolean(used)
+}
+
+/**
  * يتثبّت من رمز ويستهلكه. نفس الجواب («غير صالح») لرقم غير معروف، لرمز
  * خاطئ، لرمز منتهٍ، ولرمز استُنفدت محاولاته: الصفحة لا تقول أيّها.
  */

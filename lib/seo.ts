@@ -45,6 +45,7 @@ export const PUBLIC_PATHS = [
   '/publicite',
   '/application',
   '/confidentialite',
+  '/conditions',
 ] as const
 
 /** الفضاءات الخاصّة والنماذج: ما تدخلش للبحث */

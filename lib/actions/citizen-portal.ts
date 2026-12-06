@@ -5,7 +5,7 @@ import { after } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { revalidatePath } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
-import { checkUserCode, consumeCode, spendUserCode } from '@/lib/account-codes'
+import { checkCode, checkUserCode, spendCode, spendUserCode } from '@/lib/account-codes'
 import { isEmail } from '@/lib/email-core'
 import { decideEmail, isAccountIdentifier, normalizeEmail, sameEmail } from '@/lib/password-reset'
 import { askAgent, emailAccountCode, emailResetCode, getResetRequest } from '@/lib/reset-flow'
@@ -233,6 +233,8 @@ export async function resetByAgentAction(form: FormData): Promise<void> {
   if (!isUuid(id)) redirect(page)
   // Cloudflare Turnstile (24/11/2026): إنسان موش روبوت — يتقبل وحدو ما دام المفاتيح موش موجودين
   if (!(await humanCheck(form))) redirect(withFlash(`${page}?demande=${id}`, 'err', 'human_check'))
+  const slot = await takeFormSlot('password_reset')
+  if (slot !== 'ok') redirect(withFlash(`${page}?demande=${id}`, 'err', slot === 'busy' ? 'form_busy' : 'form_too_many'))
 
   after(async () => {
     try {
@@ -249,7 +251,7 @@ export async function resetByAgentAction(form: FormData): Promise<void> {
 }
 
 export type RedeemState = {
-  error?: 'phone_invalid' | 'email_invalid' | 'password_short' | 'password_short_staff' | 'password_mismatch' | 'account_code_invalid' | 'generic'
+  error?: 'phone_invalid' | 'email_invalid' | 'password_short' | 'password_short_staff' | 'password_mismatch' | 'account_code_invalid' | 'form_too_many' | 'form_busy' | 'generic'
   phone?: string
 }
 
@@ -317,6 +319,9 @@ export async function redeemCodeAction(_prev: RedeemState, form: FormData): Prom
   const code = str(form, 'code').replace(/\s/g, '')
   const password = String(form.get('password') ?? '')
 
+  const slot = await takeFormSlot('password_reset')
+  if (slot !== 'ok') return { error: slot === 'busy' ? 'form_busy' : 'form_too_many', phone: rawPhone }
+
   // شريك ولّا عضو فريق: الرمز وصلو على إيميل دخوله
   if (isAccountIdentifier(rawPhone)) return redeemAccountCode(locale, rawPhone, code, password, String(form.get('password2') ?? ''))
   if (!phone) return { error: 'phone_invalid', phone: rawPhone }
@@ -326,12 +331,16 @@ export async function redeemCodeAction(_prev: RedeemState, form: FormData): Prom
   // رقم غير معروف ورمز خاطئ: نفس الجواب
   const { data: citizen } = await sb().from('citizens').select('id, user_id, full_name, email').eq('phone', phone).maybeSingle()
   if (!citizen) return { error: 'account_code_invalid', phone: rawPhone }
-  const checked = await consumeCode(citizen.id as string, code)
+  const checked = await checkCode(citizen.id as string, code)
   if (!checked.ok) return { error: 'account_code_invalid', phone: rawPhone }
 
   let userId = citizen.user_id as string | null
+  const ownerRow = userId ? (await sb().from('users').select('kind').eq('id', userId).maybeSingle()).data : null
+  if (ownerRow?.kind === 'staff' && password.length < STAFF_PASSWORD_MIN) return { error: 'password_short_staff', phone: rawPhone }
+  if (!(await spendCode(checked.rowId))) return { error: 'account_code_invalid', phone: rawPhone }
+
   if (userId) {
-    const { error } = await sb().auth.admin.updateUserById(userId, { password })
+    const { error } = await sb().auth.admin.updateUserById(userId, { password, app_metadata: { temp_password: false } })
     if (error) return { error: 'generic', phone: rawPhone }
   } else {
     // ملفّ فتحته الإدارة: الرمز يثبت أنّ العون تثبّت من صاحبه — يُنشأ الحساب ويُربط

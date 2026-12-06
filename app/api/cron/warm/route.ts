@@ -1,6 +1,13 @@
+import { timingSafeEqual } from 'node:crypto'
 import { warmUp } from '@/lib/warm'
 
 export const dynamic = 'force-dynamic'
+
+function sameBearer(header: string | null, secret: string): boolean {
+  const expected = Buffer.from(`Bearer ${secret}`)
+  const actual = Buffer.from(header ?? '')
+  return actual.length === expected.length && timingSafeEqual(actual, expected)
+}
 
 /**
  * الخادم يقعد سخون (السرعة، 03/12/2026 — صاحب المشروع: «الابليكاسيون رزينا ياسر»).
@@ -16,7 +23,7 @@ export async function GET(request: Request): Promise<Response> {
   if (!secret && process.env.NODE_ENV === 'production') {
     return new Response(null, { status: 401 })
   }
-  if (secret && request.headers.get('authorization') !== `Bearer ${secret}`) {
+  if (secret && !sameBearer(request.headers.get('authorization'), secret)) {
     return new Response(null, { status: 401 })
   }
   await warmUp()

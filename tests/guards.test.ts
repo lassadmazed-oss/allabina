@@ -140,7 +140,7 @@ describe('المفاتيح والفضاءات', () => {
     }
     const tracked = walk('.').filter((f) => !isEnvFile(f))
     for (const f of tracked) {
-      if (/\.(png|jpg|webp|ico|woff2?)$/.test(f) || f.endsWith('package-lock.json')) continue
+      if (/\.(png|jpg|jpeg|webp|gif|ico|woff2?|mp4|webm|mov|pdf|zip|xlsx|docx)$/i.test(f) || f.endsWith('package-lock.json')) continue
       // نتيجة الفحص وحدها تُعرض عند الفشل، لا محتوى الملفّ: الحارس لا يطبع المفتاح الذي وجده
       expect(/sb_secret_[A-Za-z0-9]{8,}/.test(readFileSync(f, 'utf8')), f).toBe(false)
     }

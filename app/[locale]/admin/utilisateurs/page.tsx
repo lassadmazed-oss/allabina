@@ -180,7 +180,7 @@ export default async function UsersPage({
               <input id="u-email" name="email" type="email" dir="ltr" required autoComplete="off" className="ui-input" />
             </Field>
             <Field label={t.users.password} hint={t.users.passwordHint}>
-              <input id="u-password" name="password" type="password" dir="ltr" required minLength={8} autoComplete="new-password" className="ui-input" />
+              <input id="u-password" name="password" type="password" dir="ltr" required minLength={12} autoComplete="new-password" className="ui-input" />
             </Field>
           </div>
           <fieldset>

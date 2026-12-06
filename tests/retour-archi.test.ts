@@ -146,6 +146,6 @@ describe('«ثبّت في أيّ حاجة كيف من هكا»: تبويب جد�
       }
     }
     expect(missing).toEqual([])
-    expect(read('components/PhoneDoor.tsx').match(/target="_blank" rel="opener"/g)).toHaveLength(2)
+    expect(read('components/PhoneDoor.tsx').match(/target="_blank" rel="opener"/g)).toHaveLength(4)
   })
 })

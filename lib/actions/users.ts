@@ -3,7 +3,7 @@
 import { revalidatePath } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
-import { requireStaff } from '@/lib/auth'
+import { STAFF_PASSWORD_MIN, requireStaff } from '@/lib/auth'
 import { isEmailAddress, isUuid, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { EDITABLE_ROLES, ROLE_MATRIX, STAFF_ROLES, effectivePermissions, normalizeGrant, overridesFor } from '@/lib/rbac'
@@ -41,13 +41,14 @@ export async function createStaffAction(form: FormData): Promise<void> {
 
   if (fullName.length < 2) redirect(withFlash(page, 'err', 'name_required'))
   if (!isEmailAddress(email)) redirect(withFlash(page, 'err', 'email_invalid'))
-  if (password.length < 8) redirect(withFlash(page, 'err', 'password_short'))
+  if (password.length < STAFF_PASSWORD_MIN) redirect(withFlash(page, 'err', 'password_short_staff'))
   if (roles.length === 0) redirect(withFlash(page, 'err', 'role_required'))
 
   const { data: created, error: createError } = await sb().auth.admin.createUser({
     email,
     password,
     email_confirm: true,
+    app_metadata: { temp_password: true },
   })
   if (createError || !created.user) {
     const taken = /already|registered|exists/i.test(createError?.message ?? '')

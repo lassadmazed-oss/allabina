@@ -10,7 +10,12 @@ import { openWith, sealWith } from '@/lib/meta-core'
 
 const COOKIE = 'labina-door'
 const TTL_SECONDS = 15 * 60
-const secret = (): string => `door-signup:${process.env.SUPABASE_SECRET_KEY ?? ''}`
+const rawKey = (): string => (process.env.DOOR_COOKIE_SECRET ?? process.env.SUPABASE_SECRET_KEY ?? '').trim()
+const secret = (): string => {
+  const key = rawKey()
+  if (!key) throw new Error('DOOR_COOKIE_SECRET or SUPABASE_SECRET_KEY is required')
+  return `door-signup:${key}`
+}
 
 export type DoorSignup = { codeId: string; password: string; governorate: string | null }
 
@@ -26,6 +31,7 @@ export async function keepDoorSignup(value: DoorSignup): Promise<void> {
 
 /** المعطيات متاع هذا الطلب بالضبط، ولّا لا شيء */
 export async function readDoorSignup(codeId: string): Promise<DoorSignup | null> {
+  if (!rawKey()) return null
   const raw = (await cookies()).get(COOKIE)?.value
   if (!raw) return null
   const opened = openWith(secret(), raw)

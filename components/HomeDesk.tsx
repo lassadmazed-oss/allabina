@@ -61,7 +61,7 @@ export function HomePhases({ locale, t }: { locale: Locale; t: Dict }) {
             <li key={p.title}>
               <Link href={hrefs[i]} className="calc-card">
                 {/* eslint-disable-next-line @next/next/no-img-element -- صورة ثابتة صغيرة في public/accueil */}
-                <img src={PHASE_PHOTOS[i]} alt="" width={308} height={308} loading="lazy" decoding="async" className="calc-photo" />
+                <img src={PHASE_PHOTOS[i]} alt={p.title} width={308} height={308} loading="lazy" decoding="async" className="calc-photo" />
                 <span className="calc-card-body">
                   <span className="calc-label">{p.short}</span>
                   <span className="calc-rule" aria-hidden="true" />
@@ -101,7 +101,7 @@ export function HomeAbout({ locale, t }: { locale: Locale; t: Dict }) {
       <div className="mx-auto grid max-w-6xl grid-cols-2 items-center gap-16 px-4 py-24">
         <figure>
           {/* eslint-disable-next-line @next/next/no-img-element -- صورة ثابتة في public/accueil */}
-          <img src="/accueil/apropos.webp" srcSet={ABOUT_SRCSET} sizes={ABOUT_SIZES} alt="" width={1300} height={813} loading="lazy" className="aspect-[16/10] w-full object-cover shadow-lg" />
+          <img src="/accueil/apropos.webp" srcSet={ABOUT_SRCSET} sizes={ABOUT_SIZES} alt={COMPANY.legalName[locale]} width={1300} height={813} loading="lazy" className="aspect-[16/10] w-full object-cover shadow-lg" />
           <span className="home-tribar" aria-hidden="true" />
         </figure>
         <div className="min-w-0">

@@ -299,7 +299,8 @@ describe('البعث: يُكتب قبل أن يُبعث، ولا يكسر عمل
     expect(EMAILS).toContain("if (renewal.kind === 'soon' && supplier.requested_pack) continue")
     expect(EMAILS).toContain("if (renewal.kind === 'ended' && daysBetween(renewal.date, today) > ENDED_WINDOW_DAYS) continue")
     const route = read('app/api/cron/emails/route.ts')
-    expect(route).toContain('if (secret && request.headers.get(\'authorization\') !== `Bearer ${secret}`)')
+    expect(route).toContain('timingSafeEqual')
+    expect(route).toContain("if (secret && !sameBearer(request.headers.get('authorization'), secret))")
     expect(route).toContain('status: 401')
     // وتقرير الجمعة للمدير العامّ (25/11/2026): الجمعة على 16:00 UTC (الخامسة العشيّة بتونس)
     expect(JSON.parse(read('vercel.json')).crons).toEqual([

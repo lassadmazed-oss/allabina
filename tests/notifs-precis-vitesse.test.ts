@@ -90,7 +90,8 @@ describe('السرعة', () => {
     const crons = JSON.parse(read('vercel.json')).crons as { path: string; schedule: string }[]
     expect(crons).toContainEqual({ path: '/api/cron/warm', schedule: '*/5 * * * *' })
     const route = read('app/api/cron/warm/route.ts')
-    expect(route).toContain("request.headers.get('authorization') !== `Bearer ${secret}`")
+    expect(route).toContain('timingSafeEqual')
+    expect(route).toContain("if (secret && !sameBearer(request.headers.get('authorization'), secret))")
     expect(route).toContain("if (!secret && process.env.NODE_ENV === 'production')")
     expect(read('lib/warm.ts')).toContain("select('code', { count: 'exact', head: true })")
   })

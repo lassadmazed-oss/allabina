@@ -3903,6 +3903,46 @@ export const fr: Dict = {
     deleteNote: 'Nous supprimons votre compte et vos données, sauf ce que la loi impose de conserver (factures).',
     changesTitle: 'Modifications',
     changes: 'Si cette politique change, la date de dernière mise à jour ci-dessus change aussi.',
+    termsTitle: 'Conditions d’utilisation',
+    termsLede: 'Les règles qui encadrent l’usage de la plateforme AL LABINA : estimations, comptes, espace partenaires, droits et responsabilités.',
+    termsAnd: 'et la',
+    termsSections: [
+      {
+        id: 'objet',
+        title: 'Objet de la plateforme',
+        body: 'La plateforme AL LABINA (allabina.site) est éditée par la société « LABINA pour la Construction et la Reconstitution » (SARL, identifiant unique 2005254J, Sfax). Elle permet d’estimer le coût de projets de construction ou rénovation, d’explorer modèles et matériaux, de déposer une demande, de suivre un chantier et de contacter des partenaires (architectes, fournisseurs, banques).',
+      },
+      {
+        id: 'estimations',
+        title: 'Estimations et observatoire des prix',
+        body: 'Les chiffres fournis par le simulateur, le programme « Brique par Brique » et l’observatoire des prix du marché sont purement indicatifs pour aider à planifier un budget et ne constituent pas un engagement contractuel. Seuls le devis détaillé et le contrat signés avec LABINA fixent le prix définitif, les délais et les conditions d’exécution.',
+      },
+      {
+        id: 'comptes',
+        title: 'Comptes et obligations de l’utilisateur',
+        body: 'Chaque utilisateur s’engage à fournir des informations exactes lors de la création de son compte ou du dépôt d’une demande, et à préserver la confidentialité de son mot de passe. Tout usage abusif, faux dossier ou contenu illicite est interdit et peut entraîner la suspension du compte.',
+      },
+      {
+        id: 'partenaires',
+        title: 'Partenaires, professionnels et publicité',
+        body: 'Chaque partenaire (fournisseur, architecte, banque) reste pleinement responsable de l’exactitude de ses informations, photos, catalogue et engagements publiés sur sa page. Les packs partenaires et espaces publicitaires sont soumis à validation de l’équipe et réglés hors plateforme ; AL LABINA peut refuser ou retirer tout contenu trompeur ou non conforme.',
+      },
+      {
+        id: 'propriete',
+        title: 'Propriété intellectuelle',
+        body: 'La marque AL LABINA, le logo, les textes, les interfaces et les modèles publiés sont protégés par les droits de propriété intellectuelle de la société ou des architectes et partenaires concernés. Toute reproduction ou exploitation commerciale sans autorisation écrite préalable est interdite.',
+      },
+      {
+        id: 'responsabilite',
+        title: 'Responsabilité et disponibilité',
+        body: 'AL LABINA veille au bon fonctionnement et à la sécurité de la plateforme sans garantie d’absence d’interruption temporaire pour maintenance ou incident externe. La société n’est pas responsable des décisions d’octroi de crédit bancaire ni des accords conclus directement en dehors de ses contrats.',
+      },
+      {
+        id: 'loi',
+        title: 'Droit applicable et modifications',
+        body: 'Les présentes conditions sont régies par le droit tunisien ; à défaut de règlement amiable, les tribunaux de Sfax sont compétents. Elles peuvent être mises à jour au fil de l’évolution de la plateforme, selon la date indiquée ci-dessus.',
+      },
+    ],
     rightsReserved: 'Tous droits réservés',
   },
   app: {
@@ -5736,6 +5776,7 @@ export const fr: Dict = {
       '/packs': 'Packs partenaires : soyez visible auprès des clients dans le catalogue et l’annuaire AL LABINA, au mois ou à l’année.',
       '/publicite': 'Publicité sur AL LABINA : espaces publicitaires pour les entreprises sur la vitrine de la plateforme.',
       '/confidentialite': 'Politique de confidentialité d’AL LABINA : les données collectées, pourquoi, et comment elles sont protégées.',
+      '/conditions': 'Conditions générales d’utilisation d’AL LABINA : règles d’usage du simulateur, des comptes, des partenaires et responsabilités.',
       '/application': 'Installez l’application AL LABINA sur votre téléphone, Android ou iPhone, en quelques secondes et sans store.',
     },
     // Descriptions des pages de détail (audit du 04/12/2026) — lib/seo.ts : « tête. texte. appel. » en ≤ 155 caractères

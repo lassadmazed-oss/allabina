@@ -2,6 +2,7 @@
 
 import { requireSession } from '@/lib/auth'
 import { declaredMime, isLargeKind, type FileMime } from '@/lib/files'
+import { keyHash, takeFormSlot } from '@/lib/form-limits'
 import { toLocale } from '@/lib/i18n'
 import { prepareLargeUpload } from '@/lib/large-files'
 
@@ -21,6 +22,8 @@ export async function prepareLargeUploadAction(
   if (!isLargeKind(kind)) return { ok: false, error: 'file_type' }
   const allowed = kind === 'citizen' ? Boolean(session.citizenId) || session.kind === 'staff' : session.kind === 'staff' || Boolean(session.supplierId)
   if (!allowed) return { ok: false, error: 'forbidden' }
+  const slot = await takeFormSlot('large_upload', keyHash(`upload:${session.userId}`))
+  if (slot !== 'ok') return { ok: false, error: slot === 'busy' ? 'form_busy' : 'form_too_many' }
 
   const mime: FileMime | null = declaredMime(kind, String(form.get('name') ?? ''), String(form.get('mime') ?? ''))
   if (!mime) return { ok: false, error: 'file_type' }

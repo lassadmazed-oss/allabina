@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto'
 import { runDailyEmails } from '@/lib/emails'
 import { flushNotificationEmails } from '@/lib/notify-emails'
 import { runDueSocialPosts } from '@/lib/social-publish'
@@ -5,6 +6,12 @@ import { runSiteAlerts } from '@/lib/site-alerts'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
+
+function sameBearer(header: string | null, secret: string): boolean {
+  const expected = Buffer.from(`Bearer ${secret}`)
+  const actual = Buffer.from(header ?? '')
+  return actual.length === expected.length && timingSafeEqual(actual, expected)
+}
 
 /**
  * التذكير اليومي بالإيميل — يناديه Vercel Cron مرّة في اليوم (vercel.json).
@@ -20,7 +27,7 @@ export async function GET(request: Request): Promise<Response> {
   if (!secret && process.env.NODE_ENV === 'production') {
     return Response.json({ error: 'unauthorized' }, { status: 401 })
   }
-  if (secret && request.headers.get('authorization') !== `Bearer ${secret}`) {
+  if (secret && !sameBearer(request.headers.get('authorization'), secret)) {
     return Response.json({ error: 'unauthorized' }, { status: 401 })
   }
   const result = await runDailyEmails()

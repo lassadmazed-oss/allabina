@@ -1,7 +1,14 @@
+import { timingSafeEqual } from 'node:crypto'
 import { sendWeeklyReport } from '@/lib/weekly-report'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
+
+function sameBearer(header: string | null, secret: string): boolean {
+  const expected = Buffer.from(`Bearer ${secret}`)
+  const actual = Buffer.from(header ?? '')
+  return actual.length === expected.length && timingSafeEqual(actual, expected)
+}
 
 /**
  * تقرير الجمعة بالإيميل للمدير العامّ (الـCRM، 25/11/2026) — يناديه Vercel Cron نهار الجمعة العشيّة (vercel.json).
@@ -13,7 +20,7 @@ export async function GET(request: Request): Promise<Response> {
   if (!secret && process.env.NODE_ENV === 'production') {
     return Response.json({ error: 'unauthorized' }, { status: 401 })
   }
-  if (secret && request.headers.get('authorization') !== `Bearer ${secret}`) {
+  if (secret && !sameBearer(request.headers.get('authorization'), secret)) {
     return Response.json({ error: 'unauthorized' }, { status: 401 })
   }
   const result = await sendWeeklyReport()

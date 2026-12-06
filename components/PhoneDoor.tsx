@@ -62,7 +62,7 @@ export default function PhoneDoor({
       {full ? (
         <>
           <Field label={a.governorate}>
-            <select id={`${idPrefix}-gov`} name="governorate" required defaultValue="" className="ui-input">
+            <select id={`${idPrefix}-gov`} name="governorate" required defaultValue="" className="ui-input appearance-none">
               <option value="" disabled>
                 {a.governorateChoose}
               </option>
@@ -80,6 +80,10 @@ export default function PhoneDoor({
             <input id={`${idPrefix}-terms`} type="checkbox" name="accepted" required className="mt-1 size-4 shrink-0 accent-[#12313c]" />
             <span>
               {a.termsA}{' '}
+              <Link href={`/${locale}/conditions`} target="_blank" rel="opener" className="font-semibold text-ink underline underline-offset-4">
+                {t.legal.termsTitle}
+              </Link>{' '}
+              {t.legal.termsAnd}{' '}
               <Link href={`/${locale}/confidentialite`} target="_blank" rel="opener" className="font-semibold text-ink underline underline-offset-4">
                 {a.termsLink}
               </Link>
@@ -100,6 +104,10 @@ export default function PhoneDoor({
           </button>
           <p className="text-xs leading-6 text-muted">
             {s.consent}{' '}
+            <Link href={`/${locale}/conditions`} target="_blank" rel="opener" className="font-semibold text-brand underline underline-offset-4">
+              {t.legal.termsTitle}
+            </Link>{' '}
+            {t.legal.termsAnd}{' '}
             <Link href={`/${locale}/confidentialite`} target="_blank" rel="opener" className="font-semibold text-brand underline underline-offset-4">
               {t.legal.privacyTitle}
             </Link>

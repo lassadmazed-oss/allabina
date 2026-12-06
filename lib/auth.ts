@@ -143,6 +143,7 @@ export async function requireStaff(locale: Locale, permission?: Permission, opti
 export async function requireSession(locale: Locale): Promise<Session> {
   const session = await getSession()
   if (!session) redirect(`/${locale}/connexion`)
+  if (session.mustChangePassword && session.kind === 'staff') redirect(`/${locale}/admin/compte`)
   return session
 }
 
@@ -150,6 +151,7 @@ export async function requireSession(locale: Locale): Promise<Session> {
 export async function requireSupplier(locale: Locale): Promise<Session & { supplierId: string }> {
   const session = await getSession()
   if (!session) redirect(`/${locale}/connexion`)
+  if (session.mustChangePassword && session.kind === 'staff') redirect(`/${locale}/admin/compte`)
   // الحساب الواحد (26/11/2026): شركة مربوطة بالحساب ودور المزوّد — حريف ولّا فريق عندو شركة يدخل فضاءها
   if (!session.supplierId || !session.permissions.has('supplier.self')) redirect(`/${locale}/interdit`)
   return session as Session & { supplierId: string }
@@ -162,6 +164,7 @@ export async function requireSupplier(locale: Locale): Promise<Session & { suppl
 export async function requireCitizen(locale: Locale): Promise<Session & { citizenId: string }> {
   const session = await getSession()
   if (!session) redirect(`/${locale}/connexion`)
+  if (session.mustChangePassword && session.kind === 'staff') redirect(`/${locale}/admin/compte`)
   // الحساب الواحد (26/11/2026): ملفّ حريف مربوط بالحساب — عضو فريق ولّا شركة عندهم ملفّ يدخلوه. ما عندوش؟
   // «افتح فضاء الحريف» في نفس الحساب (الدفعة الثانية)، موش «ممنوع»
   if (!session.citizenId) redirect(`/${locale}/citoyen/inscription`)

@@ -12,10 +12,11 @@ import { sb } from '@/lib/supabase'
 /** بصمة قيمة (عنوان الشبكة، معرّف الدخول): للحدّ، لا للتعرّف — القيمة نفسها لا تُخزَّن */
 export const keyHash = (value: string): string => createHash('sha256').update(`${value}:${process.env.SUPABASE_SECRET_KEY ?? ''}`).digest('hex')
 
-/** بصمة عنوان الشبكة اللي جا منّو الطلب (Vercel يكتب x-forwarded-for بنفسه)، ولّا لا شيء */
+/** بصمة عنوان الشبكة اللي جا منّو الطلب (Vercel يكتب x-vercel-forwarded-for / x-real-ip بنفسه)، ولّا لا شيء */
 export async function clientIpHash(): Promise<string | null> {
-  const forwarded = (await headers()).get('x-forwarded-for') ?? ''
-  const ip = forwarded.split(',')[0]?.trim()
+  const h = await headers()
+  const raw = h.get('x-vercel-forwarded-for') ?? h.get('x-real-ip') ?? h.get('x-forwarded-for') ?? ''
+  const ip = raw.split(',')[0]?.trim()
   return ip ? keyHash(ip) : null
 }
 

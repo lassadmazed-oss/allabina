@@ -186,16 +186,15 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
     const published = inStory || Boolean(post)
     if (!published && !viewer) return notFound()
     const mime = (media.mime ?? 'image/jpeg') as FileMime
-    const stored = firstRead('site', media.storage_path, mime, want)
     if (!published && viewer) {
       // مسؤول النشر والمونتاج يشوف تصاوير الحضائر الكلّ، واللي يصوّر لقصّة يشوف تصاويرها (25/11/2026)
       const publisher = viewer.kind === 'staff' && viewer.permissions.has('media.publish')
       const team = publisher || (await getSiteAccess(viewer, media.project_id)) || (await getStoryAccess(viewer, media.project_id))
       // الحريف يتفرّج برك: تصاور التقارير المصادق عليها في مشروعو (lib/client-site.ts)
       const client = !team && !!viewer.citizenId && (await citizenSeesSiteMedia(viewer.citizenId, media))
-      // (readStored ما يرمي حتّى غلطة: الملفّ اللي تجاب يتنسى)
       if (!team && !client) return notFound()
     }
+    const stored = firstRead('site', media.storage_path, mime, want)
     // الصورة ما تتبدّلش تحت نفس المعرّف: الخاصّة تتحفظ في تليفون صاحبها نهار (كانت عشر دقايق، وكلّ رجوع للتقرير
     // يعاود يطلب التصاور الكلّ) — كيما تصاور الكاتالوج
     return imageResponse('site', media.storage_path, mime, `chantier-${media.id.slice(0, 8)}.${extensionOf(mime)}`, published ? 'public, max-age=86400' : 'private, max-age=86400, immutable', want, stored)
@@ -203,6 +202,7 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
 
   const session = await getSession()
   if (!session) return new Response(null, { status: 401 })
+  if (session.mustChangePassword) return new Response(null, { status: 401 })
 
   if (kind === 'photo') {
     if (!/^\d{1,12}$/.test(id)) return notFound()
@@ -232,7 +232,6 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
     const allowed =
       staffCanRead(session) ||
       (!!session.supplierId &&
-        !!session.supplierId &&
         (doc.supplier_id === session.supplierId || (doc.supplier_id === null && supplierSeesMaterial(session, material))))
     if (!allowed) return notFound()
 
@@ -256,10 +255,12 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
       .eq('id', id)
       .maybeSingle()
     if (!doc) return notFound()
-    if (asOwner) {
-      const owner = (doc.housing_requests as unknown as { citizen_id: string } | null)?.citizen_id
+    const owner = (doc.housing_requests as unknown as { citizen_id: string } | null)?.citizen_id
+    if (!asStaff) {
       if (owner !== session.citizenId) return notFound()
-    } else if (isFinancialDocument(doc.kind) && !session.permissions.has('citizens.finance')) return notFound()
+    } else if (owner !== session.citizenId && isFinancialDocument(doc.kind) && !session.permissions.has('citizens.finance')) {
+      return notFound()
+    }
     const mime = doc.mime as FileMime
     const name = `piece-${doc.id.slice(0, 8)}.${extensionOf(mime)}`
     if (Number(doc.size_bytes) > SERVE_DIRECT_ABOVE) return bigFile('citizen', doc.storage_path, mime, name)

@@ -16,6 +16,7 @@ export default function SiteFooter({ locale, t }: { locale: Locale; t: Dict }) {
   const links = [
     { href: to('/contact'), label: l.contactTitle },
     { href: to('/confidentialite'), label: l.privacyTitle },
+    { href: to('/conditions'), label: l.termsTitle },
     { href: to('/presentation'), label: t.site.about },
     { href: to('/comment-ca-marche'), label: t.site.how },
     { href: to('/etapes'), label: t.etapes.nav },

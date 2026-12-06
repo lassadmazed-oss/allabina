@@ -923,12 +923,23 @@ export async function sendPartnerLeadAction(form: FormData): Promise<void> {
   const slot = await takeFormSlot('partner_lead')
   if (slot !== 'ok') redirect(fail(slot === 'busy' ? 'form_busy' : 'form_too_many'))
 
-  const articleId = str(form, 'article_id')
+  const rawArticleId = str(form, 'article_id')
+  let articleId: string | null = null
+  if (isUuid(rawArticleId)) {
+    const { data: art } = await sb()
+      .from('partner_articles')
+      .select('id')
+      .eq('id', rawArticleId)
+      .eq('supplier_id', partner.supplier_id)
+      .eq('status', 'published')
+      .maybeSingle()
+    articleId = (art?.id as string | undefined) ?? null
+  }
   const session = await getSession()
   const { error } = await sb().from('partner_leads').insert({
     supplier_id: partner.supplier_id,
     citizen_id: session?.citizenId ?? null,
-    article_id: isUuid(articleId) ? articleId : null,
+    article_id: articleId,
     full_name: name.slice(0, 120),
     phone,
     message: opt(form, 'message')?.slice(0, 600) ?? null,

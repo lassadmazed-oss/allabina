@@ -17,6 +17,7 @@ export const PUBLIC_SECTIONS = [
   'comment-ca-marche',
   // «ابدأ مشروعك» (مسار الحريف، 20/11/2026)
   'commencer',
+  'conditions',
   'confidentialite',
   'contact',
   'etapes',
