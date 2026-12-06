@@ -127,3 +127,11 @@ body:has(.ds-chrome) { background: #F7F5EF; }
   :where(.ds) .nav-util { height: 52px; }
   :where(.ds) .nu-item { height: 44px; }
 }
+
+/* السرعة (06/12/2026): الأقسام تحت الشاشة ما تترتّبش وما تترسمش حتّى يقرب ليها السكرول. الصفحة الأولى فيها 3000 عنصر
+   و211 صورة: بعد كلّ ضغطة كانت واقفة ~340 ms (قيست على بناء محلّي)، وبهذا ~140 ms. كلّ قسم هنا عندو overflow مخفي
+   (ولّا ما يخرج منو شيء)، فالـpaint containment ما يقصّ شيء. الطول المحفوظ (auto) يمنع القفز بعد أوّل مرّة. */
+:where(.ds) main > :is(section, .ribbons):not(:first-child) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}

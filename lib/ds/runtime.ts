@@ -380,27 +380,32 @@ export function runDesign() {
     const ribbons = $('.ribbons');
     if (ribbons) {
       const tracks = $$('.rb-track', ribbons).map((el) => ({ el, html: el.innerHTML, dir: Number(el.dataset.dir) || 1, x: 0, period: 0 }));
-      const build = () => {
+      // السرعة (06/12/2026): قيسة وحدة لكلّ شريط والنسخ الكلّ في كتبة وحدة (قبل: قيسة بعد كلّ نسخة، كلّ وحدة تعاود
+      // ترتيب الصفحة الكلّ). وكي الخطوط توصل وما تبدّل شيء، ما يتعاود شيء. نفس عدد النسخ كيف قبل.
+      const build = (force) => {
         tracks.forEach((t) => {
+          const fill = t.el.parentElement.clientWidth;
+          if (!force && t.period && fill === t.fill && Math.abs(t.el.children[t.count].offsetLeft - t.el.children[0].offsetLeft - t.period) < 0.5) return;
           t.el.innerHTML = t.html;
           const set = [...t.el.children];
-          const first = set[0];
-          const fill = t.el.parentElement.clientWidth;
+          t.count = set.length;
+          t.fill = fill;
+          t.period = 0;
+          if (!set.length) return;
+          const copy = () => { const f = document.createDocumentFragment(); set.forEach((n) => f.appendChild(n.cloneNode(true))); return f; };
+          t.el.appendChild(copy());
+          t.period = t.el.children[set.length].offsetLeft - set[0].offsetLeft;
           // copy the words until the band is covered twice over
-          let copies = 0;
-          do {
-            set.forEach((n) => t.el.appendChild(n.cloneNode(true)));
-            copies++;
-            t.period = t.el.children[set.length].offsetLeft - first.offsetLeft;
-          } while (t.period * copies < fill + t.period && copies < 12);
+          const copies = t.period > 0 ? Math.min(12, Math.ceil((fill + t.period) / t.period)) : 1;
+          if (copies > 1) { const f = document.createDocumentFragment(); for (let i = 1; i < copies; i++) f.appendChild(copy()); t.el.appendChild(f); }
           t.x = -Math.random() * t.period;
           t.el.style.transform = `translate3d(${t.x}px,0,0)`;
         });
       };
-      build();
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => state.alive && build());
+      build(true);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => state.alive && build(false));
       let rw = window.innerWidth;
-      window.addEventListener('resize', () => { if (window.innerWidth !== rw) { rw = window.innerWidth; build(); } }, L());
+      window.addEventListener('resize', () => { if (window.innerWidth !== rw) { rw = window.innerWidth; build(true); } }, L());
 
       if (!reduce) {
         let raf = 0;
@@ -435,33 +440,43 @@ export function runDesign() {
       x: 0, period: 0, k: 1, slow: false, seen: false,
     }));
     if (loops.length) {
-      const fit = (t) => {
+      // السرعة (06/12/2026): قيسة وحدة لكلّ صفّ والنسخ الكلّ في كتبة وحدة. قبل، قيسة بعد كلّ نسخة (حتّى 40)، وكلّ
+      // قيسة تعاود ترتيب الصفحة الكلّ، وثلاث مرّات (البداية، الخطوط، التحميل): 250–500 ms الصفحة الأولى واقفة بعد
+      // كلّ ضغطة. توّا كي الخطوط ولّا التحميل ما يبدّلو العرض، النسخ والصور يقعدو كيما هوما. نفس عدد النسخ كيف قبل.
+      const fit = (t, force) => {
+        const room = t.box.clientWidth;
+        if (!force && t.period && room === t.room && Math.abs(t.el.children[t.count].offsetLeft - t.el.children[0].offsetLeft - t.period) < 0.5) return;
         const phase = t.period ? t.x / t.period : -Math.random(); // keep the place on refit, random start the first time
         t.el.innerHTML = t.html;
         const set = [...t.el.children];
+        t.count = set.length;
+        t.room = room;
         t.period = 0;
         if (!set.length) return;
-        const room = t.box.clientWidth;
-        let sets = 1;
-        do {
+        const copy = () => {
+          const f = document.createDocumentFragment();
           set.forEach((n) => {
             const c = n.cloneNode(true);
             c.setAttribute('aria-hidden', 'true');
             if (c.matches('a, button')) c.tabIndex = -1;
-            t.el.appendChild(c);
+            f.appendChild(c);
           });
-          sets++;
-          t.period = t.el.children[set.length].offsetLeft - set[0].offsetLeft;
-        } while (t.period > 0 && t.period * (sets - 1) < room + 4 && sets < 40);
+          return f;
+        };
+        t.el.appendChild(copy());
+        t.period = t.el.children[set.length].offsetLeft - set[0].offsetLeft;
+        // as many sets as cover the row with a whole set to spare (period × copies ≥ room + 4), at most 39
+        const copies = t.period > 0 ? Math.min(39, Math.ceil((room + 4) / t.period)) : 1;
+        if (copies > 1) { const f = document.createDocumentFragment(); for (let i = 1; i < copies; i++) f.appendChild(copy()); t.el.appendChild(f); }
         t.x = Math.max(-t.period, Math.min(0, phase * t.period));
         t.el.style.transform = `translate3d(${t.x.toFixed(2)}px,0,0)`;
       };
-      const fitAll = () => loops.forEach(fit);
-      fitAll();
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => state.alive && fitAll());
-      onLoad(fitAll);
+      const fitAll = (force) => loops.forEach((t) => fit(t, force));
+      fitAll(true);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => state.alive && fitAll(false));
+      onLoad(() => fitAll(false));
       let lw = window.innerWidth;
-      window.addEventListener('resize', () => { if (window.innerWidth !== lw) { lw = window.innerWidth; fitAll(); } }, L());
+      window.addEventListener('resize', () => { if (window.innerWidth !== lw) { lw = window.innerWidth; fitAll(true); } }, L());
 
       if (!reduce) {
         let raf = 0;
