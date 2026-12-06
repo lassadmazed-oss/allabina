@@ -1,6 +1,7 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import Icon from '@/components/Icon'
 import PrintButton from '@/components/PrintButton'
 import { ReportStatusPill } from '@/components/site'
 import { Card, Empty, PageHeader, Pill, btnGhost, btnSmall } from '@/components/ui'
@@ -96,12 +97,25 @@ export default async function MySiteStatementPage({ params }: { params: Promise<
     <>
       <div className="no-print">
         <PageHeader title={m.title} lede={`${ltr(project.ref)} · ${project.name}`} />
-        <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
-          <Link id="kashf-week-link" href={`${page}/khlas`} className={`${btnGhost} ${btnSmall}`}>
-            {m.weekLink}
-          </Link>
-          <PrintButton label={m.print} className={`${btnGhost} ${btnSmall}`} />
-        </div>
+        <nav id="chef-account-tabs" aria-label={t.admin3.sites.accountTabs} className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+          <div className="flex flex-wrap gap-2">
+            <Link id="kashf-week-link" href={`${page}/khlas`} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 font-bold text-ink transition hover:border-brand">
+              <Icon name="coins" className="size-4 text-brand" />
+              {t.admin3.sites.tabFriday}
+            </Link>
+            <span aria-current="page" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-brand bg-brand px-4 font-bold text-white">
+              <Icon name="file" className="size-4 text-gold-light" />
+              {t.admin3.sites.tabStatement}
+            </span>
+            {access.costs && access.member && project.status !== 'archived' && (
+              <Link href={`${page}/ahda`} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 font-bold text-ink transition hover:border-brand">
+                <Icon name="plus" className="size-4 text-gold" />
+                {t.admin3.sites.tabAdvance}
+              </Link>
+            )}
+          </div>
+          <PrintButton label={m.print} className={`${btnGhost} ${btnSmall} min-h-11`} />
+        </nav>
       </div>
 
       <article id="kashf-mine" className="print-doc rounded-xl border border-line bg-white p-4 sm:p-8">

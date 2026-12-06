@@ -10,6 +10,7 @@ import { getDesignCounts, getModelSettings, getPublishedModel, getPublishedModel
 import { getBanners, getBranchZones, getDirectory, getLaunchOffer, getPackSettings, getPacks, getVisibleByIds, getVisiblePartner } from '@/lib/partner-queries'
 import { getLots } from '@/lib/estimates'
 import { getGovernorates } from '@/lib/queries'
+import { getSimulatorConfig } from '@/lib/simulator-data'
 import { HASIBA_FALLBACK, loadDirectory, loadHasiba, loadPriceWatch } from '@/lib/hasiba-data'
 import { LBINA_FALLBACK, loadLbina } from '@/lib/lbina-data'
 import { getPublishedStories, getPublishedStory, getStoriesByMethod, getStoryMedia } from '@/lib/site-queries'
@@ -44,6 +45,7 @@ const kept = <A extends unknown[], R>(key: string, read: (...args: A) => Promise
   cache(unstable_cache(read, keepKey(key), KEEP))
 
 export const publicGovernorates = kept('governorates', () => getGovernorates())
+export const publicSimulatorConfig = kept('simulator-config', () => getSimulatorConfig())
 // «الحاسبة الذكية»، مرصد الأسعار ودليل الشركات (05/12/2026): أرقام الحاسبة، سطور /prix الظاهرة، والشركات اللي في الدليل
 /**
  * قراءة فشلت (القاعدة ما جاوبتش) ما تتحفظش (أوديت 05/12/2026): داخل الحافظة ترمي — ما يتكتب شيء، والنسخة اللي قبلها

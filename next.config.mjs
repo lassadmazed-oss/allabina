@@ -63,6 +63,10 @@ export const RETIRED_ASSETS = {
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  images: {
+    formats: ['image/avif', 'image/webp'],
+    minimumCacheTTL: 604800,
+  },
   // جذر المشروع هو هذا المجلّد، لا أوّل package-lock يُعثر عليه فوقه
   outputFileTracingRoot: dirname(fileURLToPath(import.meta.url)),
   // بناء تجريبي في مجلّد آخر (NEXT_DIST_DIR=.next-check) لا يكسر خادم التطوير الشغّال

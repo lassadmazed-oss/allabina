@@ -1,7 +1,9 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import Icon from '@/components/Icon'
+import QuickWorkerMove from '@/components/QuickWorkerMove'
+import { Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { addSiteWorkerAction, recordWorkerMoveAction } from '@/lib/actions/site-workers'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
@@ -83,6 +85,9 @@ export default async function SitePayPage({ params, searchParams }: { params: Pr
     left: sum((r) => payableOf(r.week)),
   }
   const myFloat = floats.get(session.userId) ?? null
+  const s3 = t.admin3.sites
+  const shortfall = canPay && myFloat && totals.left > 0 ? Math.max(0, Math.round((totals.left - myFloat.left) * 1000) / 1000) : 0
+  const siteBase = `/${locale}/admin/chantiers/${id}`
   // عهدة الفريق: للمكتب اللي موش في الفريق (الشيف يشوف عهدتو هو فوق)
   const nameOfUser = (userId: string) => people.find((m) => m.id === userId)?.full_name ?? '—'
   const canStatement = session.permissions.has('budgets.read')
@@ -120,6 +125,24 @@ export default async function SitePayPage({ params, searchParams }: { params: Pr
         }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
+
+      {/* ── شريط حساب رئيس المشروع: آخر الجمعة ↔ كشف حسابي ↔ اطلب عهدة ── */}
+      <nav id="chef-account-tabs" aria-label={s3.accountTabs} className="mb-4 flex flex-wrap gap-2 text-sm">
+        <span aria-current="page" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-brand bg-brand px-4 font-bold text-white">
+          <Icon name="coins" className="size-4 text-gold-light" />
+          {s3.tabFriday}
+        </span>
+        <Link href={`${siteBase}/kashf`} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 font-bold text-ink transition hover:border-brand">
+          <Icon name="file" className="size-4 text-brand" />
+          {s3.tabStatement}
+        </Link>
+        {canPay && (
+          <Link href={`${siteBase}/ahda`} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 font-bold text-ink transition hover:border-brand">
+            <Icon name="plus" className="size-4 text-gold" />
+            {s3.tabAdvance}
+          </Link>
+        )}
+      </nav>
 
       {sites.length > 1 && (
         <nav id="pay-sites" aria-label={p.sites} className="mb-4 flex gap-2 overflow-x-auto pb-1 text-sm">
@@ -179,12 +202,34 @@ export default async function SitePayPage({ params, searchParams }: { params: Pr
         ))}
       </nav>
 
-      <section id="pay-week" className="mb-4 rounded-xl border border-line bg-surface p-4">
-        <p className="v2-eyebrow text-xs font-semibold text-muted">
-          {p.week}: {formatDate(weekStartOf(saturday))} ← {formatDate(saturday)}
-        </p>
-        <p className="mt-1 text-sm text-ink">{p.totalDue}</p>
-        <p className="num display mt-1 text-2xl font-extrabold text-brand">{money(totals.left)}</p>
+      <section id="pay-week" className="mb-4 rounded-2xl border border-line bg-surface p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="v2-eyebrow text-xs font-semibold text-muted">
+              {p.week}: {formatDate(weekStartOf(saturday))} ← {formatDate(saturday)}
+            </p>
+            <p className="mt-1 text-sm text-ink">{p.totalDue}</p>
+            <p className="num display mt-1 text-2xl font-extrabold text-brand">{money(totals.left)}</p>
+          </div>
+          {canPay && myFloat && totals.left > 0 && (
+            <div className={`rounded-xl border px-3.5 py-2.5 text-sm ${shortfall > 0 ? 'border-gold bg-gold-soft' : 'border-ok/30 bg-ok-soft'}`}>
+              {shortfall > 0 ? (
+                <div className="grid gap-2">
+                  <p className="text-xs font-bold text-ink">{s3.floatShort}</p>
+                  <p className="num display text-lg font-extrabold text-brand">{money(shortfall)}</p>
+                  <Link href={`${siteBase}/ahda?montant=${shortfall}`} className={`${btnGold} ${btnSmall} min-h-10`}>
+                    {s3.requestMissing}
+                  </Link>
+                </div>
+              ) : (
+                <p className="flex items-center gap-2 font-bold text-ok">
+                  <Icon name="check" className="size-4 shrink-0" />
+                  {s3.floatEnough}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
         {totals.pendingQuantity > 0 && (
           <p className="mt-2 text-xs font-semibold text-warn">
             {p.pendingAll}: <span className="num">{formatQuantity(totals.pendingQuantity)}</span>
@@ -197,69 +242,128 @@ export default async function SitePayPage({ params, searchParams }: { params: Pr
           {rows.length === 0 ? (
             <Empty>{p.noWorkers}</Empty>
           ) : (
-            <div className="overflow-x-auto">
-              <table id="forqa-table" className="w-full min-w-[40rem]">
-                <thead>
-                  <tr>
-                    <th className="ui-th">{p.colWorker}</th>
-                    <th className="ui-th">{p.colDays}</th>
-                    <th className="ui-th">{p.colEarned}</th>
-                    <th className="ui-th">{p.colAdvances}</th>
-                    <th className="ui-th">{p.colPaid}</th>
-                    <th className="ui-th">{p.colLeft}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map(({ w, week, paid }) => (
-                    <tr key={w.id} id={`w-${w.id}`} className={`scroll-mt-4 ${w.active ? '' : 'opacity-70'}`}>
-                      <td className="ui-td">
-                        <Link href={`/${locale}/admin/chantiers/${id}/khlas/${w.id}`} className="font-bold text-brand underline-offset-4 hover:underline">
-                          {w.name}
-                        </Link>
-                        <span className="block text-xs text-muted">
-                          {nameOf(
-                            locale,
-                            labor.find((x) => x.id === w.labor_category_id)
-                          )}
-                        </span>
-                        <span className="mt-1 flex flex-wrap gap-1">
+            <>
+              {/* ── بطاقات الخدّامة للهاتف: واضحة وبأزرار سريعة «+ أكونت» و«خلّص الباقي» ── */}
+              <ul id="forqa-cards" className="grid gap-3 md:hidden">
+                {rows.map(({ w, week, paid }) => {
+                  const leftPayable = payableOf(week)
+                  return (
+                    <li key={w.id} className={`rounded-2xl border border-line bg-canvas p-4 ${w.active ? '' : 'opacity-70'}`}>
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <Link href={`/${locale}/admin/chantiers/${id}/khlas/${w.id}`} className="display text-base font-extrabold text-brand underline-offset-4 hover:underline">
+                            {w.name}
+                          </Link>
+                          <p className="text-xs text-muted">
+                            {nameOf(locale, labor.find((x) => x.id === w.labor_category_id))} · <span className="num font-bold text-ink">{formatQuantity(week.quantity)}</span> {units[w.unit] ?? w.unit}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap gap-1">
                           {w.day_rate === 0 && <Pill tone="red">{p.rateMissing}</Pill>}
-                          {!w.active && <Pill tone="gray">{p.inactive}</Pill>}
                           {paid && <Pill tone="green">{p.paidPill}</Pill>}
-                        </span>
-                      </td>
-                      <td className="ui-td">
-                        <span className="num font-semibold text-ink">{formatQuantity(week.quantity)}</span> <span className="text-xs text-muted">{units[w.unit] ?? w.unit}</span>
-                        {week.pendingQuantity > 0 && (
-                          <span className="block text-xs font-semibold text-warn">
-                            + <span className="num">{formatQuantity(week.pendingQuantity)}</span> {p.pending}
-                          </span>
-                        )}
-                      </td>
-                      <td className="ui-td num">{cell(week.earned)}</td>
-                      <td className="ui-td num">{cell(week.advances)}</td>
-                      <td className="ui-td num">{cell(week.paid + week.settled)}</td>
-                      <td className={`ui-td num font-bold ${week.due < 0 ? 'text-warn' : 'text-brand'}`}>
-                        {week.due < 0 && <span className="block text-xs font-normal">{p.over}</span>}
-                        {money(Math.abs(week.due))}
-                      </td>
+                        </div>
+                      </div>
+
+                      <dl className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-surface p-2.5 text-xs">
+                        <div>
+                          <dt className="text-muted">{p.colEarned}</dt>
+                          <dd className="num mt-0.5 font-bold text-ink">{cell(week.earned)}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-muted">{p.colAdvances}</dt>
+                          <dd className="num mt-0.5 font-bold text-ink">{cell(week.advances)}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-muted">{p.colLeft}</dt>
+                          <dd className={`num mt-0.5 font-extrabold ${week.due < 0 ? 'text-warn' : 'text-brand'}`}>{money(Math.abs(week.due))}</dd>
+                        </div>
+                      </dl>
+
+                      {(canPay || canOffice) && (
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          <QuickWorkerMove workerId={w.id} kind="advance" label={s3.quickAdvance} />
+                          {!paid && leftPayable > 0 && <QuickWorkerMove workerId={w.id} kind="pay" amount={leftPayable} label={s3.quickPayLeft} tone="gold" />}
+                        </div>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+
+              {/* ── جدول الفرقة للحاسوب والطباعة ── */}
+              <div className="hidden overflow-x-auto md:block">
+                <table id="forqa-table" className="w-full min-w-[40rem]">
+                  <thead>
+                    <tr>
+                      <th className="ui-th">{p.colWorker}</th>
+                      <th className="ui-th">{p.colDays}</th>
+                      <th className="ui-th">{p.colEarned}</th>
+                      <th className="ui-th">{p.colAdvances}</th>
+                      <th className="ui-th">{p.colPaid}</th>
+                      <th className="ui-th">{p.colLeft}</th>
                     </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr className="bg-canvas">
-                    <th scope="row" className="ui-td text-start font-bold text-ink">
-                      {p.total}
-                    </th>
-                    <td className="ui-td num font-bold">{formatQuantity(totals.quantity)}</td>
-                    <td className="ui-td num font-bold">{cell(totals.earned)}</td>
-                    <td className="ui-td num font-bold">{cell(totals.advances)}</td>
-                    <td className="ui-td num font-bold">{cell(totals.paid)}</td>
-                    <td className="ui-td num font-extrabold text-brand">{money(totals.left)}</td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {rows.map(({ w, week, paid }) => {
+                      const leftPayable = payableOf(week)
+                      return (
+                        <tr key={w.id} id={`w-${w.id}`} className={`scroll-mt-4 ${w.active ? '' : 'opacity-70'}`}>
+                          <td className="ui-td">
+                            <Link href={`/${locale}/admin/chantiers/${id}/khlas/${w.id}`} className="font-bold text-brand underline-offset-4 hover:underline">
+                              {w.name}
+                            </Link>
+                            <span className="block text-xs text-muted">
+                              {nameOf(
+                                locale,
+                                labor.find((x) => x.id === w.labor_category_id)
+                              )}
+                            </span>
+                            <span className="mt-1 flex flex-wrap gap-1">
+                              {w.day_rate === 0 && <Pill tone="red">{p.rateMissing}</Pill>}
+                              {!w.active && <Pill tone="gray">{p.inactive}</Pill>}
+                              {paid && <Pill tone="green">{p.paidPill}</Pill>}
+                            </span>
+                            {(canPay || canOffice) && (
+                              <span className="mt-2 flex flex-wrap gap-1.5">
+                                <QuickWorkerMove workerId={w.id} kind="advance" label={s3.quickAdvance} />
+                                {!paid && leftPayable > 0 && <QuickWorkerMove workerId={w.id} kind="pay" amount={leftPayable} label={s3.quickPayLeft} tone="gold" />}
+                              </span>
+                            )}
+                          </td>
+                          <td className="ui-td">
+                            <span className="num font-semibold text-ink">{formatQuantity(week.quantity)}</span> <span className="text-xs text-muted">{units[w.unit] ?? w.unit}</span>
+                            {week.pendingQuantity > 0 && (
+                              <span className="block text-xs font-semibold text-warn">
+                                + <span className="num">{formatQuantity(week.pendingQuantity)}</span> {p.pending}
+                              </span>
+                            )}
+                          </td>
+                          <td className="ui-td num">{cell(week.earned)}</td>
+                          <td className="ui-td num">{cell(week.advances)}</td>
+                          <td className="ui-td num">{cell(week.paid + week.settled)}</td>
+                          <td className={`ui-td num font-bold ${week.due < 0 ? 'text-warn' : 'text-brand'}`}>
+                            {week.due < 0 && <span className="block text-xs font-normal">{p.over}</span>}
+                            {money(Math.abs(week.due))}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                  <tfoot>
+                    <tr className="bg-canvas">
+                      <th scope="row" className="ui-td text-start font-bold text-ink">
+                        {p.total}
+                      </th>
+                      <td className="ui-td num font-bold">{formatQuantity(totals.quantity)}</td>
+                      <td className="ui-td num font-bold">{cell(totals.earned)}</td>
+                      <td className="ui-td num font-bold">{cell(totals.advances)}</td>
+                      <td className="ui-td num font-bold">{cell(totals.paid)}</td>
+                      <td className="ui-td num font-extrabold text-brand">{money(totals.left)}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </>
           )}
         </Card>
       </section>

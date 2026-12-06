@@ -3,7 +3,7 @@ import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import CopyText from '@/components/CopyText'
 import ProspectDirectoryCard from '@/components/ProspectDirectoryCard'
-import { Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { addProspectBranchAction, addProspectContactAction, inviteProspectAction, linkProspectPartnerAction, removeProspectBranchAction, saveProspectCardAction, setProspectStageAction } from '@/lib/actions/prospects'
 import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX } from '@/lib/partner-profile'
 import { requireStaff } from '@/lib/auth'
@@ -127,12 +127,43 @@ export default async function ProspectCardPage({
         title={prospect.company_name}
         lede={`${ltr(prospect.ref)} · ${tradeName(prospect.trade)}`}
         action={
-          <Link href={list} className={btnGhost}>
-            {p.title}
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link id="prospect-card-pitch" href={`${list}/presentation?ref=${encodeURIComponent(prospect.ref)}`} className={btnGold}>
+              {t.admin3.commercial.openPitch}
+            </Link>
+            <Link href={list} className={btnGhost}>
+              {p.title}
+            </Link>
+          </div>
         }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
+
+      {/* ── مسار المتابعة السريع: حاجة تعدّي لحاجة ── */}
+      <nav id="prospect-flow" aria-label={t.admin3.today.flowLabel} className="mb-4 flex gap-2 overflow-x-auto pb-1 text-xs font-bold">
+        <a href="#stage" className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 text-ink transition hover:border-brand">
+          <span className="num grid size-5 place-items-center rounded-full bg-brand-soft text-[11px] font-extrabold text-brand">1</span>
+          {t.admin3.commercial.cardFlow.stage}
+        </a>
+        <Link href={`${list}/presentation?ref=${encodeURIComponent(prospect.ref)}`} className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-gold bg-gold-soft px-3.5 text-ink transition hover:border-brand">
+          <span className="num grid size-5 place-items-center rounded-full bg-brand text-[11px] font-extrabold text-gold-light">2</span>
+          {t.admin3.commercial.cardFlow.pitch}
+        </Link>
+        <a href="#contacts" className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 text-ink transition hover:border-brand">
+          <span className="num grid size-5 place-items-center rounded-full bg-brand-soft text-[11px] font-extrabold text-brand">3</span>
+          {t.admin3.commercial.cardFlow.contacts}
+        </a>
+        {canManage && (
+          <a href="#invite" className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 text-ink transition hover:border-brand">
+            <span className="num grid size-5 place-items-center rounded-full bg-brand-soft text-[11px] font-extrabold text-brand">4</span>
+            {t.admin3.commercial.cardFlow.invite}
+          </a>
+        )}
+        <a href="#activation" className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 text-ink transition hover:border-brand">
+          <span className="num grid size-5 place-items-center rounded-full bg-brand-soft text-[11px] font-extrabold text-brand">{canManage ? 5 : 4}</span>
+          {t.admin3.commercial.cardFlow.activation}
+        </a>
+      </nav>
 
       <div id="prospect-summary" className="mb-4 flex flex-wrap items-center gap-2 text-sm">
         <Pill tone={STAGE_TONE[stage]}>{p.statuses[stage]}</Pill>

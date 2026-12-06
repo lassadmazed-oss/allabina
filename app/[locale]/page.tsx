@@ -133,6 +133,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
   return (
     <div id="top" className="min-h-dvh bg-ground">
+      {/* تسريع LCP: تحميل صورة الواجهة مسبقاً بالتوازي مع الـ CSS (نسخة الهاتف أو الحاسوب حسب العرض) */}
+      {TEAM_PHOTO.phone && <link rel="preload" as="image" href={TEAM_PHOTO.phone} media="(max-width: 479px)" fetchPriority="high" />}
+      <link rel="preload" as="image" href={TEAM_PHOTO.src} media={TEAM_PHOTO.phone ? '(min-width: 480px)' : undefined} fetchPriority="high" />
       {/* البحث (25/11/2026): بطاقة الشركة لجوجل وبينغ ومحرّكات الذكاء الاصطناعي — lib/seo.ts */}
       <script id="seo-organization" type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd(locale, t)) }} />
       {/* على الحاسوب: الشريط الإشهاري فوق، والرأس شفّاف فوق صورة الواجهة (app/globals.css، «.home-over»). بلا

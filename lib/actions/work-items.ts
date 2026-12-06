@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from '@/lib/revalidate'
+import { revalidatePublic } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
@@ -71,7 +71,7 @@ export async function saveWorkItemPricesAction(form: FormData): Promise<void> {
   if (results.some((r) => r.error)) redirect(withFlash(page, 'err', 'generic'))
 
   if (changes.length > 0) await audit(actor, 'workitem.prices', 'work_item', null, { after: { changed: changes.length, items: changes } })
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(withFlash(page, 'ok', 'saved'))
 }
 
@@ -118,7 +118,7 @@ export async function saveWorkItemAction(form: FormData): Promise<void> {
     await audit(actor, 'workitem.create', 'work_item', data.id, { after: { code } })
   }
 
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(withFlash(page, 'ok', id ? 'saved' : 'created'))
 }
 
@@ -154,6 +154,6 @@ export async function saveEstimateRatiosAction(form: FormData): Promise<void> {
     if (error) redirect(withFlash(page, 'err', 'generic'))
   }
   if (wanted.length > 0) await audit(actor, 'ratios.save', 'work_item', null, { after: { changed: wanted.length, items: wanted } })
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(withFlash(page, 'ok', 'ratios_saved'))
 }

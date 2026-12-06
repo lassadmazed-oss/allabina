@@ -1,6 +1,7 @@
 import { headers } from 'next/headers'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import Icon from '@/components/Icon'
 import { MediaTile, dayLabel } from '@/components/site'
 import { StoryTeamCard } from '@/components/StoryTeam'
 import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
@@ -114,106 +115,152 @@ export default async function SiteStoryPage({
         </div>
       )}
 
-      {/* ── زيد للقصّة: تصاور (كاميرا ولّا تليفون) وفيديو لقاء — كلّ بوطون شاشتو (24/11/2026) ── */}
+      {/* ── مسار قصّة النجاح بخطوات واضحة لمسؤول النشر ── */}
+      {!closed && (
+        <nav id="story-steps" aria-label={t.chantier.storyTitle} className="mb-4 flex flex-wrap gap-2 text-xs font-bold">
+          <a href="#story-media" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 text-ink transition hover:border-brand">
+            <span className="num grid size-5 place-items-center rounded-full bg-brand text-[11px] font-extrabold text-gold-light">1</span>
+            {t.admin3.sites.storyStepMedia}
+          </a>
+          <a href="#story-info" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 text-ink transition hover:border-brand">
+            <span className="num grid size-5 place-items-center rounded-full bg-brand-soft text-[11px] font-extrabold text-brand">2</span>
+            {t.admin3.sites.storyStepInfo}
+          </a>
+          <a href="#story-publish" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-gold bg-gold-soft px-3.5 text-ink transition hover:border-brand">
+            <span className="num grid size-5 place-items-center rounded-full bg-brand text-[11px] font-extrabold text-gold-light">3</span>
+            {t.admin3.sites.storyStepPublish}
+          </a>
+        </nav>
+      )}
+
+      {/* ── زيد للقصّة: تصاور وفيديو لقاء — كلّ بوطون شاشتو ── */}
       <StoryTeamCard projectId={id} members={team} candidates={staff} canManage={access.manage} me={session.userId} locale={locale} t={t} />
 
       {access.prepare && (
         <div id="story-add" className="mb-5 grid gap-3 sm:grid-cols-2">
           <Link id="story-add-photos" href={`${site}/histoire/photos`} className={addTile}>
-            <span aria-hidden="true" className="text-3xl">
-              📷
+            <span aria-hidden="true" className="grid size-12 place-items-center rounded-2xl bg-brand text-gold-light">
+              <Icon name="camera" className="size-6" />
             </span>
-            <span className="display text-lg font-bold text-brand">{t.chantier.storyAddPhotos}</span>
+            <span className="display mt-1 text-lg font-bold text-brand">{t.chantier.storyAddPhotos}</span>
             <span className="text-xs text-muted">{t.chantier.storyAddPhotosHint}</span>
           </Link>
           <Link id="story-add-video" href={`${site}/histoire/video`} className={addTile}>
-            <span aria-hidden="true" className="text-3xl">
-              🎥
+            <span aria-hidden="true" className="grid size-12 place-items-center rounded-2xl bg-gold-soft text-gold">
+              <Icon name="play" className="size-6" />
             </span>
-            <span className="display text-lg font-bold text-brand">{t.chantier.storyAddVideo}</span>
+            <span className="display mt-1 text-lg font-bold text-brand">{t.chantier.storyAddVideo}</span>
             <span className="text-xs text-muted">{t.chantier.storyAddVideoHint}</span>
           </Link>
         </div>
       )}
 
-      {/* ── العنوان والتقديم ── */}
-      <Card title={t.chantier.storyTitle} hint={t.chantier.storyLede}>
-        <form action={saveStoryAction} className="grid gap-4">
-          {hidden}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t.chantier.storyTitleAr} hint={t.chantier.storyTitleHint}>
-              <input id="story-title-ar" name="title_ar" dir="rtl" required minLength={2} maxLength={120} defaultValue={story?.title_ar ?? ''} disabled={closed} className="ui-input" />
-            </Field>
-            <Field label={t.chantier.storyTitleFr}>
-              <input id="story-title-fr" name="title_fr" dir="ltr" required minLength={2} maxLength={120} defaultValue={story?.title_fr ?? ''} disabled={closed} className="ui-input" />
-            </Field>
-            <Field label={t.chantier.storySummaryAr} optional={t.common.optional}>
-              <textarea id="story-summary-ar" name="summary_ar" dir="rtl" rows={5} maxLength={1500} defaultValue={story?.summary_ar ?? ''} disabled={closed} className={`${inputCls} leading-7`} />
-            </Field>
-            <Field label={t.chantier.storySummaryFr} optional={t.common.optional}>
-              <textarea id="story-summary-fr" name="summary_fr" dir="ltr" rows={5} maxLength={1500} defaultValue={story?.summary_fr ?? ''} disabled={closed} className={`${inputCls} leading-7`} />
-            </Field>
-          </div>
-
-          {chosenPhotos.length > 0 && (
-            <fieldset>
-              <legend className="mb-2 block text-xs font-semibold text-ink-soft">{t.chantier.cover}</legend>
-              <div className="flex flex-wrap gap-2">
-                <label className="cursor-pointer">
-                  <input type="radio" name="cover_media_id" value="" defaultChecked={!story?.cover_media_id} disabled={closed} className="peer sr-only" />
-                  <span className="grid h-20 w-28 place-items-center rounded-lg border-2 border-line-strong bg-canvas px-2 text-center text-xs font-medium text-muted peer-checked:border-gold peer-checked:text-brand">
-                    {t.chantier.coverAuto}
-                  </span>
-                </label>
-                {chosenPhotos.map((m) => (
-                  <label key={m.id} className="cursor-pointer">
-                    <input type="radio" name="cover_media_id" value={m.id} defaultChecked={story?.cover_media_id === m.id} disabled={closed} className="peer sr-only" />
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img {...fileImage(`/api/files/site/${m.id}`, 'small')} alt={m.caption ?? ''} loading="lazy" className="h-20 w-28 rounded-lg border-2 border-transparent object-cover peer-checked:border-gold" />
-                  </label>
-                ))}
+      {/* ── العنوان والتقديم: مطويّ للمصوّر باش شاشتو تقعد خفيفة، ومفتوح لمسؤول النشر ── */}
+      {closed ? (
+        <details id="story-info" className="rounded-2xl border border-line bg-surface">
+          <summary className="cursor-pointer px-4 py-3.5 text-sm font-bold text-ink">{t.admin3.sites.storyDetailsToggle}</summary>
+          <div className="border-t border-line p-4">
+            <form action={saveStoryAction} className="grid gap-4">
+              {hidden}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label={t.chantier.storyTitleAr} hint={t.chantier.storyTitleHint}>
+                  <input id="story-title-ar" name="title_ar" dir="rtl" required minLength={2} maxLength={120} defaultValue={story?.title_ar ?? ''} disabled={closed} className="ui-input" />
+                </Field>
+                <Field label={t.chantier.storyTitleFr}>
+                  <input id="story-title-fr" name="title_fr" dir="ltr" required minLength={2} maxLength={120} defaultValue={story?.title_fr ?? ''} disabled={closed} className="ui-input" />
+                </Field>
+                <Field label={t.chantier.storySummaryAr} optional={t.common.optional}>
+                  <textarea id="story-summary-ar" name="summary_ar" dir="rtl" rows={4} maxLength={1500} defaultValue={story?.summary_ar ?? ''} disabled={closed} className={`${inputCls} leading-7`} />
+                </Field>
+                <Field label={t.chantier.storySummaryFr} optional={t.common.optional}>
+                  <textarea id="story-summary-fr" name="summary_fr" dir="ltr" rows={4} maxLength={1500} defaultValue={story?.summary_fr ?? ''} disabled={closed} className={`${inputCls} leading-7`} />
+                </Field>
               </div>
-            </fieldset>
-          )}
+            </form>
+          </div>
+        </details>
+      ) : (
+        <div id="story-info" className="scroll-mt-4">
+          <Card title={t.chantier.storyTitle} hint={t.chantier.storyLede}>
+            <form action={saveStoryAction} className="grid gap-4">
+              {hidden}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label={t.chantier.storyTitleAr} hint={t.chantier.storyTitleHint}>
+                  <input id="story-title-ar" name="title_ar" dir="rtl" required minLength={2} maxLength={120} defaultValue={story?.title_ar ?? ''} disabled={closed} className="ui-input" />
+                </Field>
+                <Field label={t.chantier.storyTitleFr}>
+                  <input id="story-title-fr" name="title_fr" dir="ltr" required minLength={2} maxLength={120} defaultValue={story?.title_fr ?? ''} disabled={closed} className="ui-input" />
+                </Field>
+                <Field label={t.chantier.storySummaryAr} optional={t.common.optional}>
+                  <textarea id="story-summary-ar" name="summary_ar" dir="rtl" rows={5} maxLength={1500} defaultValue={story?.summary_ar ?? ''} disabled={closed} className={`${inputCls} leading-7`} />
+                </Field>
+                <Field label={t.chantier.storySummaryFr} optional={t.common.optional}>
+                  <textarea id="story-summary-fr" name="summary_fr" dir="ltr" rows={5} maxLength={1500} defaultValue={story?.summary_fr ?? ''} disabled={closed} className={`${inputCls} leading-7`} />
+                </Field>
+              </div>
 
-          {!closed && (
-            <div>
-              <button type="submit" className={btnPrimary}>
-                {t.common.save}
-              </button>
-            </div>
-          )}
-        </form>
-      </Card>
+              {chosenPhotos.length > 0 && (
+                <fieldset>
+                  <legend className="mb-2 block text-xs font-semibold text-ink-soft">{t.chantier.cover}</legend>
+                  <div className="flex flex-wrap gap-2">
+                    <label className="cursor-pointer">
+                      <input type="radio" name="cover_media_id" value="" defaultChecked={!story?.cover_media_id} disabled={closed} className="peer sr-only" />
+                      <span className="grid h-20 w-28 place-items-center rounded-lg border-2 border-line-strong bg-canvas px-2 text-center text-xs font-medium text-muted peer-checked:border-gold peer-checked:text-brand">
+                        {t.chantier.coverAuto}
+                      </span>
+                    </label>
+                    {chosenPhotos.map((m) => (
+                      <label key={m.id} className="cursor-pointer">
+                        <input type="radio" name="cover_media_id" value={m.id} defaultChecked={story?.cover_media_id === m.id} disabled={closed} className="peer sr-only" />
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img {...fileImage(`/api/files/site/${m.id}`, 'small')} alt={m.caption ?? ''} loading="lazy" className="h-20 w-28 rounded-lg border-2 border-transparent object-cover peer-checked:border-gold" />
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+
+              <div>
+                <button type="submit" className={btnPrimary}>
+                  {t.common.save}
+                </button>
+              </div>
+            </form>
+          </Card>
+        </div>
+      )}
 
       {/* ── النشر والمشاركة ── */}
-      <Card className="mt-5">
-        {!ready && <p className="text-sm text-muted">{t.err.story_incomplete}</p>}
-        {ready && !access.publisher && !published && <p className="text-sm text-muted">{t.chantier.publishByDirection}</p>}
-        {story && access.publisher && (ready || published) && (
-          <form action={publishStoryAction} className="flex flex-wrap items-center gap-3">
-            {hidden}
-            <input type="hidden" name="to" value={published ? 'draft' : 'published'} />
-            <button type="submit" className={published ? btnDanger : `${btnGold} min-h-12 px-6 text-base`}>
-              {published ? t.chantier.unpublish : t.chantier.publish}
-            </button>
-          </form>
-        )}
-        {published && (
-          <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
-            <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(publicUrl)}`} target="_blank" rel="noopener noreferrer" className={btnPrimary}>
-              {t.chantier.shareFacebook}
-            </a>
-            <a href={`https://wa.me/?text=${encodeURIComponent(`${shareTitle} ${publicUrl}`)}`} target="_blank" rel="noopener noreferrer" className={btnGhost}>
-              {t.chantier.shareWhatsapp}
-            </a>
-          </div>
-        )}
-        <p className="mt-4 text-xs leading-6 text-faint">{t.chantier.socialLater}</p>
-      </Card>
+      <div id="story-publish" className="mt-5 scroll-mt-4">
+        <Card>
+          {!ready && <p className="text-sm text-muted">{t.err.story_incomplete}</p>}
+          {ready && !access.publisher && !published && <p className="text-sm text-muted">{t.chantier.publishByDirection}</p>}
+          {story && access.publisher && (ready || published) && (
+            <form action={publishStoryAction} className="flex flex-wrap items-center gap-3">
+              {hidden}
+              <input type="hidden" name="to" value={published ? 'draft' : 'published'} />
+              <button type="submit" className={published ? btnDanger : `${btnGold} min-h-12 px-6 text-base`}>
+                {published ? t.chantier.unpublish : t.chantier.publish}
+              </button>
+            </form>
+          )}
+          {published && (
+            <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
+              <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(publicUrl)}`} target="_blank" rel="noopener noreferrer" className={btnPrimary}>
+                {t.chantier.shareFacebook}
+              </a>
+              <a href={`https://wa.me/?text=${encodeURIComponent(`${shareTitle} ${publicUrl}`)}`} target="_blank" rel="noopener noreferrer" className={btnGhost}>
+                {t.chantier.shareWhatsapp}
+              </a>
+            </div>
+          )}
+          <p className="mt-4 text-xs leading-6 text-faint">{t.chantier.socialLater}</p>
+        </Card>
+      </div>
 
       {/* ── صور القصّة ── */}
-      <Card title={t.chantier.pickTitle} hint={t.chantier.pickHint} className="mt-5">
+      <div id="story-media" className="mt-5 scroll-mt-4">
+        <Card title={t.chantier.pickTitle} hint={t.chantier.pickHint}>
         {!story ? (
           <Empty>{t.chantier.saveFirst}</Empty>
         ) : media.length === 0 ? (
@@ -263,7 +310,8 @@ export default async function SiteStoryPage({
             })}
           </div>
         )}
-      </Card>
+        </Card>
+      </div>
     </>
   )
 }

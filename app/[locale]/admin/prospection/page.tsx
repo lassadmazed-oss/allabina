@@ -2,7 +2,7 @@ import Link from 'next/link'
 import AddProspectForm from '@/components/AddProspectForm'
 import SelectAll from '@/components/SelectAll'
 import { assignProspectsAction } from '@/lib/actions/prospects'
-import { Banner, Card, Empty, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
+import { Banner, Card, Empty, Flash, PageHeader, Pill, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -160,6 +160,9 @@ export default async function ProspectsPage({
         lede={p.lede}
         action={
           <div className="flex flex-wrap gap-2">
+            <Link id="prospect-pitch-link" href={`${path}/presentation`} className={btnGold}>
+              {t.admin3.commercial.openPitch}
+            </Link>
             <Link id="prospect-opening-link" href={`${path}/ouverture`} className={btnGhost}>
               {t.opening.link}
             </Link>

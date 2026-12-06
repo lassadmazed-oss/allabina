@@ -65,7 +65,7 @@ export default async function ChoicesPage({
   const t = getDict(locale)
   const c = t.choices
   const k = t.cat
-  const [session, categories, catalogue, governorates] = await Promise.all([getSession(), publicChoiceCategories(), publicCatalogue(undefined, undefined), publicGovernorates()])
+  const [session, categories, catalogue, governorates] = await Promise.all([getSession(), publicChoiceCategories(), publicCatalogue(undefined, undefined), publicGovernorates(), getSmsSettings()])
   // النصوص بالفرنسية (04/12/2026): الاسم والوصف والشركة بالفرنسية كي يكونو — والبحث يلقاهم زادة
   const everything = catalogue.map((a) => articleIn(locale, a))
   const [meta, mine] = await Promise.all([

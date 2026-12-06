@@ -4,6 +4,7 @@ import { ACCOUNT_HINT_COOKIE, BASKET_COOKIE_NAME, hintChange } from './lib/accou
 import { isAreaBand } from './lib/models'
 import { packAudience } from './lib/partners'
 import { SESSION_COOKIE_OPTIONS } from './lib/session-cookie'
+import { isWorkKind } from './lib/work-kinds'
 
 /**
  * أشغال قليلة:
@@ -34,7 +35,8 @@ export async function middleware(request: NextRequest) {
   const isProtected = PROTECTED.test(pathname)
   // الطلب يتبنى من رؤوسو كي يتحضّر الجواب، باش الكعكة المجدّدة (تحت) تمشي معاه للصفحة. قبل (حتّى 04/12/2026) كان
   // يزيد رأس x-labina-path للبحث؛ توّا كلّ صفحة تعطي مسارها هي (pageSeo)، باش الصفحات العمومية تتخبّى.
-  const twin = cachedTwin(request)
+  const signedIn = request.cookies.getAll().some((c) => c.name.startsWith(SESSION_COOKIE_OPTIONS.name))
+  const twin = cachedTwin(request, signedIn)
   const next = () => {
     const init = { request: { headers: new Headers(request.headers) } }
     return twin ? NextResponse.rewrite(twin, init) : NextResponse.next(init)
@@ -43,7 +45,6 @@ export async function middleware(request: NextRequest) {
   // السرعة (الدفعة الرابعة، 25/11/2026): الصفحات العمومية زادة، كي يكون الزائر داخل بحسابو. قبل، رمز الدخول كي
   // يوفى (ساعة) الخادم يجدّدو في كلّ صفحة عمومية وما ينجّمش يكتبو (مكوّنات الخادم ما تكتبش كعكات) — فيعاود يجدّد
   // في الصفحة اللي بعدها: قرابة 250 ms زايدة على كلّ صفحة لصاحب الحساب (قيست على الموقع). الزائر بلا حساب ما يدفع شيء.
-  const signedIn = request.cookies.getAll().some((c) => c.name.startsWith(SESSION_COOKIE_OPTIONS.name))
   const action = request.method === 'POST' && request.headers.has('next-action')
   const done = (response: NextResponse) => withHint(afterAction(response, action), request, signedIn)
   if (!isProtected && !signedIn) return done(next())
@@ -85,7 +86,7 @@ const FILTERED: Record<string, readonly string[]> = {
  *   · «/ar/partenaires?zone=…» وأخواتها ← «/ar/partenaires/filtre?zone=…»: تترسم في كلّ طلب كيف قبل. فرز فارغ
  *     (`?q=`): الصفحة المخبّية، هي نفسها. والروابط من برّا (?utm_…، ?fbclid=…) تقعد على المخبّية.
  */
-function cachedTwin(request: NextRequest): URL | null {
+function cachedTwin(request: NextRequest, signedIn: boolean): URL | null {
   const match = /^\/(ar|fr)\/([a-z]+)\/?$/.exec(request.nextUrl.pathname)
   if (!match) return null
   const [, locale, page] = match
@@ -103,6 +104,12 @@ function cachedTwin(request: NextRequest): URL | null {
   if (page === 'packs') {
     const audience = packAudience(params.get('metier'))
     return audience === 'catalogue' ? null : to(`packs/m/${audience}`, 'metier')
+  }
+  if (page === 'simulateur' && !signedIn) {
+    const kind = params.get('kind')
+    if (kind && isWorkKind(kind) && [...params.keys()].every((k) => k === 'kind' || k.startsWith('utm_') || k === 'fbclid' || k === 'gclid')) {
+      return to(`simulateur/k/${kind}`, 'kind')
+    }
   }
   const keys = FILTERED[page]
   return keys && keys.some((key) => (params.get(key) ?? '').trim() !== '') ? to(`${page}/filtre`) : null

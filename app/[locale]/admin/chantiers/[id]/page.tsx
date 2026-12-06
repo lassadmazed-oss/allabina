@@ -1,6 +1,7 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
+import Icon from '@/components/Icon'
 import { ProgressBar, ReportStatusPill, TaskStatusPill, dayLabel } from '@/components/site'
 import { StoryMissionLanding } from '@/components/StoryTeam'
 import { MyFloatCard, SiteNeedsCard, SiteTransportsCard } from '@/components/SiteDay'
@@ -205,33 +206,86 @@ export default async function SitePage({
         )}
       </nav>
 
-      {/* ── اليوم ── */}
-      <section className="rounded-xl border border-line bg-surface p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="v2-eyebrow text-xs font-semibold text-muted">{dayLabel(today, locale)}</p>
-            <p className="mt-1 flex flex-wrap items-center gap-2">
-              <span className="display text-lg font-bold text-brand">{t.chantier.todayReport}</span>
-              <ReportStatusPill status={todayReport?.status ?? null} t={t} />
-              <ProjectStatusPill status={project.status} t={t} />
-            </p>
-            <p className="mt-1 text-sm text-muted">
-              {t.chantier.phaseNow}: <strong className="text-ink">{nameOf(locale, phase)}</strong>
-            </p>
+      {/* ── لوحة العمل اليومية للحضيرة: حاجة تعدّي لحاجة ── */}
+      <div id="site-hub" className="grid gap-4 lg:grid-cols-12">
+        <section className={`rounded-2xl border border-line bg-surface p-4 sm:p-5 ${access.pay || access.validator || access.all ? 'lg:col-span-7' : 'lg:col-span-8'}`}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="v2-eyebrow text-xs font-semibold text-muted">{dayLabel(today, locale)}</p>
+              <p className="mt-1 flex flex-wrap items-center gap-2">
+                <span className="display text-lg font-bold text-brand">{t.chantier.todayReport}</span>
+                <ReportStatusPill status={todayReport?.status ?? null} t={t} />
+                <ProjectStatusPill status={project.status} t={t} />
+              </p>
+              <p className="mt-1 text-sm text-muted">
+                {t.chantier.phaseNow}: <strong className="text-ink">{nameOf(locale, phase)}</strong>
+              </p>
+            </div>
+            <Link href={`${page}/rapport/${today}`} className={`${todayReport ? btnPrimary : btnGold} min-h-12 w-full px-6 text-base sm:w-auto`}>
+              {!todayReport ? t.chantier.writeToday : todayReport.status === 'draft' ? t.chantier.continueToday : t.chantier.seeToday}
+            </Link>
           </div>
-          <Link href={`${page}/rapport/${today}`} className={`${todayReport ? btnPrimary : btnGold} min-h-12 w-full px-6 text-base sm:w-auto`}>
-            {!todayReport ? t.chantier.writeToday : todayReport.status === 'draft' ? t.chantier.continueToday : t.chantier.seeToday}
-          </Link>
+          <form className="mt-4 flex flex-wrap items-end gap-2 border-t border-line pt-4">
+            <Field label={t.chantier.otherDay}>
+              <input id="other-day" name="jour" type="date" dir="ltr" max={today} required className={`${inputCls} w-44`} />
+            </Field>
+            <button type="submit" className={btnGhost}>
+              {t.chantier.go}
+            </button>
+          </form>
+        </section>
+
+        <div className={`grid gap-4 ${access.pay || access.validator || access.all ? 'lg:col-span-5' : 'lg:col-span-4'}`}>
+          {(access.pay || access.validator || access.all) && (
+            <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+              <div className="flex items-center gap-2.5">
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand text-gold-light">
+                  <Icon name="coins" className="size-4" />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="display text-base font-extrabold text-ink">{t.admin3.sites.hubAccount}</h2>
+                  <p className="text-xs text-muted">{t.admin3.sites.hubAccountHint}</p>
+                </div>
+              </div>
+              <div className="mt-3.5 flex flex-wrap gap-2">
+                <Link href={`${page}/khlas`} className={`${btnPrimary} min-h-11 flex-1 text-sm`}>
+                  {t.admin3.sites.tabFriday}
+                </Link>
+                <Link href={`${page}/kashf`} className={`${btnGhost} min-h-11 text-sm`}>
+                  {t.admin3.sites.tabStatement}
+                </Link>
+              </div>
+            </section>
+          )}
+
+          <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+            <div className="flex items-center gap-2.5">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-gold-soft text-gold">
+                <Icon name="helmet" className="size-4" />
+              </span>
+              <h2 className="display text-base font-extrabold text-ink">{t.admin3.sites.hubWork}</h2>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-bold">
+              <a href="#taches" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-canvas px-3 text-ink transition hover:bg-brand-soft">
+                <span className="num text-brand">{formatNumber(open.length)}</span>
+                <span>{t.admin3.sites.hubOpenTasks}</span>
+              </a>
+              {showGoods && (
+                <a href="#livraisons" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-canvas px-3 text-ink transition hover:bg-brand-soft">
+                  <span className="num text-gold">{formatNumber(orders.length)}</span>
+                  <span>{t.admin3.sites.hubIncoming}</span>
+                </a>
+              )}
+              {canStory && (
+                <Link href={`${page}/histoire`} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-gold bg-gold-soft px-3 text-ink transition hover:border-brand">
+                  <Icon name="camera" className="size-3.5 text-gold" />
+                  <span>{t.chantier.story}</span>
+                </Link>
+              )}
+            </div>
+          </section>
         </div>
-        <form className="mt-4 flex flex-wrap items-end gap-2 border-t border-line pt-4">
-          <Field label={t.chantier.otherDay}>
-            <input id="other-day" name="jour" type="date" dir="ltr" max={today} required className={`${inputCls} w-44`} />
-          </Field>
-          <button type="submit" className={btnGhost}>
-            {t.chantier.go}
-          </button>
-        </form>
-      </section>
+      </div>
 
       {/* ── سلعة تنتظر الوصول: طلبية واحدة ← شاشة استلامها مباشرة ── */}
       {canReceive && orders.length > 0 && (

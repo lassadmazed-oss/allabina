@@ -1,13 +1,12 @@
 import 'server-only'
 import { cache } from 'react'
 import { pickMethod, type ConstructionMethod } from '@/lib/construction'
-import { getConstructionMethods } from '@/lib/construction-queries'
 import { DEVIS_VAT_RATE, baremePrice } from '@/lib/bordereau'
 import { convertTax } from '@/lib/calc'
 import { getLots } from '@/lib/estimates'
 import { choicesFromRecord, choicesToQuery, computeHasiba, snapshotOf, type HasibaChoices, type HasibaParams, type HasibaResult } from '@/lib/hasiba'
 import type { HasibaConfig } from '@/lib/hasiba-data'
-import { publicHasiba } from '@/lib/public-cache'
+import { publicHasiba, publicMethods, publicSimulatorConfig } from '@/lib/public-cache'
 import { getBordereauLibrary } from '@/lib/metre-queries'
 import {
   HOUSING_TYPES,
@@ -161,7 +160,7 @@ export async function runSimulation(
   /** معاينة قبل النشر: لمن يدير الإعدادات وحده — الصفحة هي التي تقرّر */
   preview = false
 ): Promise<SimulationRun> {
-  const [config, methods, hasiba] = await Promise.all([getSimulatorConfig(), getConstructionMethods(), publicHasiba()])
+  const [config, methods, hasiba] = await Promise.all([preview ? getSimulatorConfig() : publicSimulatorConfig(), publicMethods(), publicHasiba()])
   const type = String(raw.type ?? '')
   if (!(HOUSING_TYPES as readonly string[]).includes(type)) return { ok: false, reason: 'invalid' }
   // طريقة غير معروفة في العنوان ← التقليدي: النتيجة لا تُحسب أبداً بنسبة من خارج القاعدة

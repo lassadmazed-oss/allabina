@@ -190,14 +190,52 @@ export default function NavProgress() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // كلّ صفحة تفتح من الأعلى (تجنّباً لسلوك Next.js مع الرأس المثبّت sticky واسترجاع التمرير القديم)
+  useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual'
+    }
+    if (!window.location.hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior })
+    }
+  }, [])
+
   // الصفحة الجديدة وصلت
   useEffect(() => {
     const now = `${pathname}?${search}`
     if (now === where.current) return
     where.current = now
     finish()
+    if (!window.location.hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior })
+      window.requestAnimationFrame(() => {
+        if (!window.location.hash) {
+          window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior })
+        }
+      })
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, search])
+
+  // تحضير ذكيّ وقت فراغ المتصفّح لأهمّ الأبواب العمومية (على الاتّصال الجيّد فقط، بلا saveData)
+  useEffect(() => {
+    const match = /^\/(ar|fr)(?:\/|$)/.exec(pathname)
+    if (!match || /^\/(ar|fr)\/(admin|citoyen|fournisseur|connexion)(\/|$)/.test(pathname)) return
+    const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
+    if (nav.connection?.saveData || nav.connection?.effectiveType === '2g' || nav.connection?.effectiveType === 'slow-2g') return
+    const locale = match[1]
+    const primary = [`/${locale}`, `/${locale}/commencer`, `/${locale}/modeles`, `/${locale}/partenaires`].filter((p) => p !== pathname)
+    const run = () => {
+      for (const href of primary) router.prefetch(href, { kind: PrefetchKind.AUTO })
+    }
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void }
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(run, { timeout: 2500 })
+      return () => w.cancelIdleCallback?.(id)
+    }
+    const timer = window.setTimeout(run, 1200)
+    return () => window.clearTimeout(timer)
+  }, [pathname, router])
 
   if (phase === 'idle' || phase === 'wait') return null
   const rtl = document.documentElement.dir === 'rtl'

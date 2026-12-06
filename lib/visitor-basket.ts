@@ -2,14 +2,13 @@ import 'server-only'
 import { cookies } from 'next/headers'
 import { decodeBasket, encodeBasket } from '@/lib/basket'
 import { boardLineAmount, boardTotals, BASKET_DEFAULTS, type BoardLine, type BoardTotals } from '@/lib/board'
-import { getCatalogueByIds, getChoiceCategories } from '@/lib/choice-queries'
+import { getCatalogueByIds } from '@/lib/choice-queries'
 import { defaultQuantity, type ChoiceCategory } from '@/lib/choices'
 import { pickMethod } from '@/lib/construction'
-import { getConstructionMethods } from '@/lib/construction-queries'
 import type { CarriedProject } from '@/lib/journey'
 import { readCarried } from '@/lib/journey-carry'
+import { publicAllChoiceCategories, publicMethods, publicSimulatorConfig } from '@/lib/public-cache'
 import type { HousingType } from '@/lib/simulator'
-import { getSimulatorConfig } from '@/lib/simulator-data'
 
 /**
  * باني الزائر في متصفّحه (lib/basket.ts): كعكة httpOnly، تُقرأ في الخادم وحده.
@@ -48,7 +47,7 @@ export type VisitorBoard = {
  * قطعة لم تعد معروضة تسقط من العرض.
  */
 export async function getVisitorBoard(): Promise<VisitorBoard> {
-  const [ids, carried, categories, config, methods] = await Promise.all([readBasket(), readCarried(), getChoiceCategories(false), getSimulatorConfig(), getConstructionMethods()])
+  const [ids, carried, categories, config, methods] = await Promise.all([readBasket(), readCarried(), publicAllChoiceCategories(), publicSimulatorConfig(), publicMethods()])
   const house = carried
     ? { housing_type: carried.housing_type as HousingType, area_m2: carried.area_m2, floors: carried.floors, work_kind: carried.work_kind, space_kind: carried.space_kind }
     : { ...BASKET_DEFAULTS, housing_type: BASKET_DEFAULTS.housing_type as HousingType, work_kind: 'construction' as const, space_kind: null }

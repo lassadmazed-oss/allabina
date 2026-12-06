@@ -1,9 +1,9 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import AmountWords from '@/components/AmountWords'
 import Icon, { type IconName } from '@/components/Icon'
-import { btnGold } from '@/components/ui'
+import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
 import { formatMoney, formatNumber, formatPercent, formatQuantity, isolateNumbers } from '@/lib/format'
 import {
   ALUS,
@@ -32,7 +32,6 @@ const PRESETS: Record<'eco80' | 'mod120' | 'villa180' | 'lux260', Partial<State>
   lux260: { area: 260, floors: 2, walls: 'briques', foundation: 'radier', sanitary: 'pro', standing: 'haut', flooring: 'marbre', bpe: true, etanch: true, somfy: true, clim: true, solar: true, alu: 'prestige', door: 'tunisien' },
 }
 const PRESET_KEYS = Object.keys(PRESETS) as (keyof typeof PRESETS)[]
-/** الشريط كيما ملفّو (60 → 450)؛ ما فوقو يتكتب في الخانة */
 const SLIDE = { min: 60, max: 450, step: 5 }
 const TYPE_ICONS: Record<HousingType, IconName> = { maison: 'home', villa: 'tree', duplex: 'layers', appartement: 'building', autre: 'more' }
 
@@ -40,6 +39,7 @@ export type HasibaFormText = {
   h: Dict['hasiba']
   types: Record<HousingType, string>
   stages: Record<Stage, { name: string; hint: string }>
+  wizard: Dict['journey']['wizard']
   squareMeters: string
   floorGround: string
   floorPlus: string
@@ -60,10 +60,8 @@ function Tick({ square = false }: { square?: boolean }) {
 }
 
 /**
- * «الحاسبة الذكية» (05/12/2026) — شاشة ملفّ صاحب المشروع على نظامنا: ثلاث ركائز (الهيكل، التجهيز، التشطيب)، الاختيارات
- * متاعو بالحرف، والمبلغ يبان حيّ للكلّ («المبلغ يبان بالكل، الكود بركة كي يبعث المطلب»). نفس الحساب (lib/hasiba.ts)
- * يتعاود في الخادم كي يضغط «شوف التقدير المفصّل»: الرقم اللي يتحفظ ويوصل للإدارة ما يجيش من المتصفّح.
- * النموذج GET عادي: بلا جافاسكريبت يتبعث كيف ما هو.
+ * «الحاسبة الذكية» — مقسّمة إلى 4 خطوات مركّزة (المشروع ← الهيكل ← التجهيز ← التشطيب) بدل نموذج طويل واحد،
+ * مع تقدير حيّ يتحدّث مع كلّ ضغطة وإبقاء كلّ الحقول داخل GET form.
  */
 export default function HasibaForm({
   locale,
@@ -88,10 +86,26 @@ export default function HasibaForm({
   stages: Stage[]
   text: HasibaFormText
 }) {
-  const { h } = text
+  const { h, wizard } = text
   const [s, setS] = useState<State>(initial)
   const [areaText, setAreaText] = useState(String(initial.area))
   const [preset, setPreset] = useState<string | null>(null)
+  const [step, setStep] = useState(0)
+  const topRef = useRef<HTMLDivElement>(null)
+
+  const stepTabs = [
+    { id: 'base', label: wizard.stepBase },
+    { id: 'p1', label: wizard.stepStructure },
+    { id: 'p2', label: wizard.stepEquip },
+    { id: 'p3', label: wizard.stepFinish },
+  ] as const
+
+  const goTo = (next: number) => {
+    const clamped = Math.max(0, Math.min(stepTabs.length - 1, next))
+    setStep(clamped)
+    window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
+  }
+
   const set = (patch: Partial<State>) => {
     setPreset(null)
     setS((prev) => ({ ...prev, ...patch }))
@@ -119,7 +133,6 @@ export default function HasibaForm({
   const sum = (key: 'amount' | 'otherAmount') => pillars.filter((p) => parts.includes(p.part)).reduce((acc, p) => acc + mil(p[key]), 0) / 1000
   const total = sum('amount')
   const totalOther = sum('otherAmount')
-  // نفس المدى متاع الخادم (runSimulation): بالملّيم
   const marginMil = Math.round((mil(total) * Math.round(params.rangePercent * 100)) / 10000)
   const low = (mil(total) - marginMil) / 1000
   const high = (mil(total) + marginMil) / 1000
@@ -145,31 +158,26 @@ export default function HasibaForm({
           {h.toggles[key].name}
           {tag && <span className="ms-2 rounded-full bg-gold-light px-2 py-0.5 text-[11px] font-bold text-ink">{tag}</span>}
         </span>
-        <span className="mt-1 block text-xs leading-5 font-normal text-muted">{h.toggles[key].hint}</span>
       </span>
       <Tick square />
     </label>
   )
-  // ملفّو: سوم المتر تحت كلّ أرضية (35 – 55 د.ت/م²…) — للعرض برك، من الإدارة
   const floorPrice = (x: (typeof FLOORINGS)[number]) =>
     `${isolateNumbers(`${formatQuantity(params.floor[`${x}Min`])} – ${formatQuantity(params.floor[`${x}Max`])}`)} ${h.dtPerM2}`
-  const named = (name: string, hint?: string) => (
+  const named = (name: string, sub?: string) => (
     <span className="min-w-0 flex-1">
       <span className="block">{name}</span>
-      {hint && <span className="mt-1 block text-xs leading-5 font-normal text-muted">{hint}</span>}
+      {sub && <span className="mt-0.5 block text-xs font-normal text-muted">{sub}</span>}
     </span>
   )
   const pillarHead = (n: 1 | 2 | 3, key: 'p1' | 'p2' | 'p3') => {
     const p = pillars[n - 1]
     const on = parts.includes(p.part)
     return (
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <h2 className="display flex items-center gap-3 text-base font-bold text-ink sm:text-lg">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="display flex items-center gap-2.5 text-lg font-extrabold text-ink">
           <span className="sim-step-num num">{String(n).padStart(2, '0')}</span>
-          <span>
-            <span className="block">{h.pillars[key].title}</span>
-            <span className="block text-xs font-normal text-muted">{h.pillars[key].sub}</span>
-          </span>
+          <span>{h.pillars[key].title}</span>
         </h2>
         <span className={`rounded-full px-3 py-1 text-xs font-bold ${on ? 'bg-gold-soft text-ink' : 'bg-surface-2 text-muted'}`}>
           {on ? <span className="num">{formatMoney(p.amount, locale)}</span> : h.notIncluded}
@@ -178,56 +186,102 @@ export default function HasibaForm({
     )
   }
 
+  const pct = Math.round(((step + 1) / stepTabs.length) * 100)
+
   return (
-    <form method="get" action={action} id="sim-form-el" className="grid gap-4 lg:grid-cols-12 lg:items-start lg:gap-6">
+    <form method="get" action={action} id="sim-form-el" className="grid gap-5 lg:grid-cols-12 lg:items-start lg:gap-6">
       <input type="hidden" name="kind" value="construction" />
       <input type="hidden" name={HASIBA_KEYS.set} value="1" />
-      <div className="grid gap-4 lg:col-span-7">
-        {/* نماذج ملفّو: يعبّيو كلّ الاختيارات بضغطة */}
-        <div id="sim-presets" className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="display text-base font-bold text-ink">{h.presetsTitle}</p>
-            {/* ملفّو: «محينه وفق أسعار تونس 2026» — العام من الإدارة */}
-            <span id="sim-prices-year" className="rounded-full border border-line bg-surface-2 px-3 py-1 text-xs font-semibold text-ink-soft">
-              {isolateNumbers(h.pricesUpdated.replace('{year}', String(params.pricesYear)))}
-            </span>
+
+      <div ref={topRef} className="grid gap-4 lg:col-span-7">
+        {/* شريط التقدير المصغّر على الهاتف باش المستخدم يشوف الرقم يتبدّل في كلّ خطوة */}
+        <div className="flex items-center justify-between gap-3 rounded-2xl bg-ink px-4 py-3 text-white lg:hidden">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold text-white/70">
+              {h.total} · {taxLabel}
+            </p>
+            <p className="display num truncate text-xl font-extrabold text-gold-light">{formatMoney(total, locale)}</p>
           </div>
-          <p className="mt-0.5 text-xs leading-6 text-muted">{h.presetsHint}</p>
-          <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
-            {PRESET_KEYS.map((key) => (
-              <button key={key} id={`preset-${key}`} type="button" onClick={() => applyPreset(key)} aria-pressed={preset === key} className="sim-example text-start" aria-current={preset === key ? 'true' : undefined}>
-                <span className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold text-muted">{h.presets[key].tag}</span>
-                  <span className="sim-example-area">
-                    <span className="num">{formatQuantity(PRESETS[key].area ?? 0)}</span> {text.squareMeters}
-                  </span>
-                </span>
-                <span className="mt-2 block font-bold text-ink">{h.presets[key].name}</span>
-              </button>
-            ))}
-          </div>
+          <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-white/90">
+            <span className="num">{formatQuantity(s.area)}</span> {text.squareMeters}
+          </span>
         </div>
 
-        <section className="card sim-step rounded-2xl border border-line bg-surface p-4 sm:p-5">
-          <h2 className="display text-base font-bold text-ink sm:text-lg">{h.typeTitle}</h2>
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-            {(Object.keys(text.types) as HousingType[]).map((x) =>
-              radio('type', x, s.type, () => set({ type: x }), (
-                <>
-                  <Icon name={TYPE_ICONS[x]} className="sim-choice-icon size-6" />
-                  <span>{text.types[x]}</span>
-                </>
-              ), 'sim-choice sim-choice-tile')
-            )}
+        {/* غلاف المعالج ذو 4 خطوات */}
+        <div className="wiz-shell rounded-3xl border border-line bg-surface p-4 shadow-[var(--shadow-sm)] sm:p-6">
+          {/* شريط التنقّل بين الخطوات */}
+          <div className="mb-5">
+            <div className="flex items-center justify-between gap-2">
+              <ol className="flex flex-wrap items-center gap-1.5">
+                {stepTabs.map((tab, i) => {
+                  const done = i < step
+                  const active = i === step
+                  return (
+                    <li key={tab.id}>
+                      <button
+                        type="button"
+                        onClick={() => goTo(i)}
+                        aria-current={active ? 'step' : undefined}
+                        className={`wiz-pill ${active ? 'wiz-pill-on' : done ? 'wiz-pill-done' : ''}`}
+                      >
+                        <span className="wiz-pill-dot num">
+                          {done ? <Icon name="check" className="size-3" /> : formatQuantity(i + 1)}
+                        </span>
+                        <span className={active ? 'inline' : 'hidden sm:inline'}>{tab.label}</span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ol>
+              <span className="num shrink-0 text-xs font-bold text-muted" dir="ltr">
+                {step + 1} / {stepTabs.length}
+              </span>
+            </div>
+            <div className="wiz-track mt-3" aria-hidden="true">
+              <div className="wiz-bar" style={{ width: `${pct}%` }} />
+            </div>
           </div>
-        </section>
 
-        {/* ── 01 الهيكل ── */}
-        <section id="pillar-p1" className="card sim-step rounded-2xl border border-line bg-surface p-4 sm:p-5">
-          {pillarHead(1, 'p1')}
-          <div className="mt-4 grid gap-5">
+          {/* ── الخطوة 1: الأساس (أمثلة سريعة + النوع + الولاية + المساحة + الطوابق) ── */}
+          <div hidden={step !== 0} className={step === 0 ? 'wiz-pane grid gap-5' : undefined}>
+            <div id="sim-presets" className="grid gap-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-bold text-muted">{h.presetsTitle}</p>
+                <span id="sim-prices-year" className="rounded-full border border-line bg-ground px-2.5 py-0.5 text-[11px] font-semibold text-ink-soft">
+                  {isolateNumbers(h.pricesUpdated.replace('{year}', String(params.pricesYear)))}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {PRESET_KEYS.map((key) => (
+                  <button key={key} id={`preset-${key}`} type="button" onClick={() => applyPreset(key)} aria-pressed={preset === key} className="sim-example text-start" aria-current={preset === key ? 'true' : undefined}>
+                    <span className="flex items-center justify-between gap-1.5">
+                      <span className="text-[11px] font-bold text-muted">{h.presets[key].tag}</span>
+                      <span className="sim-example-area">
+                        <span className="num">{formatQuantity(PRESETS[key].area ?? 0)}</span> {text.squareMeters}
+                      </span>
+                    </span>
+                    <span className="mt-1.5 block text-sm font-bold text-ink">{h.presets[key].name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <fieldset>
+              <legend className="mb-2 text-sm font-bold text-ink">{h.typeTitle}</legend>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                {(Object.keys(text.types) as HousingType[]).map((x) =>
+                  radio('type', x, s.type, () => set({ type: x }), (
+                    <>
+                      <Icon name={TYPE_ICONS[x]} className="sim-choice-icon size-5" />
+                      <span>{text.types[x]}</span>
+                    </>
+                  ), 'sim-choice sim-choice-tile')
+                )}
+              </div>
+            </fieldset>
+
             <div>
-              <label htmlFor="h-wil" className="mb-2 block text-sm font-semibold text-ink">
+              <label htmlFor="h-wil" className="mb-1.5 block text-sm font-bold text-ink">
                 {h.wilaya}
               </label>
               <select id="h-wil" name={HASIBA_KEYS.wilaya} value={s.wilaya} onChange={(e) => set({ wilaya: e.target.value })} className="ui-input">
@@ -238,21 +292,20 @@ export default function HasibaForm({
                   </option>
                 ))}
               </select>
-              <div id="h-advice" className="mt-2 rounded-xl border border-gold-light bg-gold-soft px-3.5 py-2.5 text-sm leading-7 text-ink">
-                <p className="flex flex-wrap items-center gap-2 text-xs font-bold text-ink-soft">
-                  <Icon name="bulb" className="size-4" />
-                  {h.advice} · {locale === 'fr' ? region.label_fr : region.label_ar}
+              {s.wilaya && (
+                <p id="h-advice" className="mt-2 flex items-start gap-2 rounded-xl bg-gold-soft px-3 py-2 text-xs leading-5 text-ink">
+                  <Icon name="bulb" className="mt-0.5 size-4 shrink-0" />
+                  <span>{locale === 'fr' ? region.advice_fr : region.advice_ar}</span>
                 </p>
-                <p className="mt-1">{locale === 'fr' ? region.advice_fr : region.advice_ar}</p>
-              </div>
+              )}
             </div>
 
-            <div>
-              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-                <label htmlFor="h-area" className="text-sm font-semibold text-ink">
+            <div className="rounded-2xl bg-ground p-4">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor="h-area" className="text-sm font-bold text-ink">
                   {h.area}
                 </label>
-                <span className="rounded-full bg-ink px-3 py-1 text-lg font-extrabold text-gold-light">
+                <span className="rounded-full bg-ink px-3 py-1 text-base font-extrabold text-gold-light">
                   <span className="num">{formatQuantity(s.area)}</span> {text.squareMeters}
                 </span>
               </div>
@@ -269,62 +322,86 @@ export default function HasibaForm({
                 aria-label={h.area}
                 className="w-full accent-[var(--color-ink)]"
               />
-              <div className="mt-1 flex justify-between text-[11px] text-muted" dir="ltr">
-                <span className="num">{SLIDE.min} m²</span>
-                <span className="num">{SLIDE.max} m²</span>
+              <div className="mt-2 flex items-center justify-between gap-3">
+                <span className="text-xs text-muted">{h.areaExact}</span>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    id="h-area"
+                    name="area"
+                    type="number"
+                    dir="ltr"
+                    inputMode="decimal"
+                    min={AREA_MIN}
+                    max={AREA_MAX}
+                    step="any"
+                    required
+                    value={areaText}
+                    onChange={(e) => {
+                      setAreaText(e.target.value)
+                      const n = Number(e.target.value.replace(',', '.'))
+                      if (Number.isFinite(n) && n > 0) set({ area: n })
+                    }}
+                    className="ui-input num w-24 py-1.5"
+                  />
+                  <span className="text-xs font-semibold text-muted">{text.squareMeters}</span>
+                </div>
               </div>
-              <label className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted">
-                {h.areaExact}
-                <input
-                  id="h-area"
-                  name="area"
-                  type="number"
-                  dir="ltr"
-                  inputMode="decimal"
-                  min={AREA_MIN}
-                  max={AREA_MAX}
-                  step="any"
-                  required
-                  value={areaText}
-                  onChange={(e) => {
-                    setAreaText(e.target.value)
-                    const n = Number(e.target.value.replace(',', '.'))
-                    if (Number.isFinite(n) && n > 0) set({ area: n })
-                  }}
-                  className="ui-input num w-32"
-                />
-                {text.squareMeters}
-              </label>
             </div>
 
             <fieldset id="sim-floors">
-              <legend className="mb-2 text-sm font-semibold text-ink">{h.floors}</legend>
+              <legend className="mb-2 text-sm font-bold text-ink">{h.floors}</legend>
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                 {Array.from({ length: FLOORS_MAX }, (_, i) => i + 1).map((n) =>
                   radio('floors', String(n), String(s.floors), () => set({ floors: n }), <span className="num">{floorLabel(n)}</span>, `sim-choice sim-choice-chip ${n === 1 ? 'col-span-2 sm:col-span-1' : ''}`)
                 )}
               </div>
             </fieldset>
+          </div>
 
+          {/* ── الخطوة 2: الهيكل وطريقة البناء ── */}
+          <section id="pillar-p1" hidden={step !== 1} className={step === 1 ? 'wiz-pane grid gap-5' : undefined}>
+            {pillarHead(1, 'p1')}
             <fieldset>
-              <legend className="mb-2 text-sm font-semibold text-ink">{h.walls}</legend>
-              <div className="grid gap-2 sm:grid-cols-2">{WALLS.map((x) => radio(HASIBA_KEYS.walls, x, s.walls, () => set({ walls: x }), named(h.wallsOpts[x].name, h.wallsOpts[x].hint)))}</div>
+              <legend className="mb-2 text-sm font-bold text-ink">{h.walls}</legend>
+              <div className="grid gap-2 sm:grid-cols-2">{WALLS.map((x) => radio(HASIBA_KEYS.walls, x, s.walls, () => set({ walls: x }), named(h.wallsOpts[x].name)))}</div>
             </fieldset>
             <fieldset>
-              <legend className="mb-2 text-sm font-semibold text-ink">{h.foundation}</legend>
-              <div className="grid gap-2 sm:grid-cols-2">{FOUNDATIONS.map((x) => radio(HASIBA_KEYS.foundation, x, s.foundation, () => set({ foundation: x }), named(h.foundationOpts[x].name, h.foundationOpts[x].hint)))}</div>
+              <legend className="mb-2 text-sm font-bold text-ink">{h.foundation}</legend>
+              <div className="grid gap-2 sm:grid-cols-2">{FOUNDATIONS.map((x) => radio(HASIBA_KEYS.foundation, x, s.foundation, () => set({ foundation: x }), named(h.foundationOpts[x].name)))}</div>
             </fieldset>
             {toggle('bpe', 'mixer', h.bpe.tag)}
-          </div>
-        </section>
+            {methods.length > 0 && (
+              <fieldset>
+                <legend className="mb-2 text-sm font-bold text-ink">{text.methodTitle}</legend>
+                <div id="sim-methods" className="grid gap-2 sm:grid-cols-2">
+                  {methods.map((x) =>
+                    radio('method', x.code, s.method, () => set({ method: x.code }), (
+                      <span className="min-w-0 flex-1">
+                        <span className="block">{x.name}</span>
+                        {x.cheaper ? (
+                          <span className="mt-1 inline-block rounded-full bg-gold-light px-2 py-0.5 text-[11px] font-bold text-ink">{x.cheaper}</span>
+                        ) : (
+                          x.badge && (
+                            <span className="mt-1 inline-block rounded-full bg-gold-light px-2 py-0.5 text-[11px] font-bold text-ink">
+                              {text.sameCost}
+                              {x.badge === 'same_faster' && ` · ${text.faster}`}
+                            </span>
+                          )
+                        )}
+                      </span>
+                    ))
+                  )}
+                </div>
+              </fieldset>
+            )}
+          </section>
 
-        {/* ── 02 التجهيز ── */}
-        <section id="pillar-p2" className="card sim-step rounded-2xl border border-line bg-surface p-4 sm:p-5">
-          {pillarHead(2, 'p2')}
-          <div className="mt-4 grid gap-5">
+          {/* ── الخطوة 3: التجهيز والشبكات ── */}
+          <section id="pillar-p2" hidden={step !== 2} className={step === 2 ? 'wiz-pane grid gap-5' : undefined}>
+            {pillarHead(2, 'p2')}
             <fieldset>
-              <legend className="mb-2 text-sm font-semibold text-ink">{h.sanitary}</legend>
-              <div className="grid gap-2 sm:grid-cols-2">{SANITARY.map((x) => radio(HASIBA_KEYS.sanitary, x, s.sanitary, () => set({ sanitary: x }), named(h.sanitaryOpts[x].name, h.sanitaryOpts[x].hint)))}</div>
+              <legend className="mb-2 text-sm font-bold text-ink">{h.sanitary}</legend>
+              <div className="grid gap-2 sm:grid-cols-2">{SANITARY.map((x) => radio(HASIBA_KEYS.sanitary, x, s.sanitary, () => set({ sanitary: x }), named(h.sanitaryOpts[x].name)))}</div>
             </fieldset>
             <div className="grid gap-2 sm:grid-cols-2">
               {toggle('etanch', 'roof')}
@@ -332,70 +409,60 @@ export default function HasibaForm({
               {toggle('clim', 'snow')}
               {toggle('solar', 'sun')}
             </div>
-          </div>
-        </section>
+          </section>
 
-        {/* ── 03 التشطيب ── */}
-        <section id="pillar-p3" className="card sim-step rounded-2xl border border-line bg-surface p-4 sm:p-5">
-          {pillarHead(3, 'p3')}
-          <div className="mt-4 grid gap-5">
+          {/* ── الخطوة 4: التشطيب والمرحلة ── */}
+          <section id="pillar-p3" hidden={step !== 3} className={step === 3 ? 'wiz-pane grid gap-5' : undefined}>
+            {pillarHead(3, 'p3')}
             <fieldset>
-              <legend className="mb-2 text-sm font-semibold text-ink">{h.standing}</legend>
-              <div className="grid gap-2 sm:grid-cols-3">{STANDINGS.map((x) => radio(HASIBA_KEYS.standing, x, s.standing, () => set({ standing: x }), named(h.standingOpts[x].name, h.standingOpts[x].hint)))}</div>
+              <legend className="mb-2 text-sm font-bold text-ink">{h.standing}</legend>
+              <div className="grid gap-2 sm:grid-cols-3">{STANDINGS.map((x) => radio(HASIBA_KEYS.standing, x, s.standing, () => set({ standing: x }), named(h.standingOpts[x].name)))}</div>
             </fieldset>
             <fieldset>
-              <legend className="mb-2 text-sm font-semibold text-ink">{h.flooring}</legend>
+              <legend className="mb-2 text-sm font-bold text-ink">{h.flooring}</legend>
               <div className="grid gap-2 sm:grid-cols-3">{FLOORINGS.map((x) => radio(HASIBA_KEYS.flooring, x, s.flooring, () => set({ flooring: x }), named(h.flooringOpts[x], floorPrice(x))))}</div>
             </fieldset>
             <fieldset>
-              <legend className="mb-2 text-sm font-semibold text-ink">{h.alu}</legend>
-              <div className="grid gap-2">{ALUS.map((x) => radio(HASIBA_KEYS.alu, x, s.alu, () => set({ alu: x }), named(h.aluOpts[x])))}</div>
+              <legend className="mb-2 text-sm font-bold text-ink">{h.alu}</legend>
+              <div className="grid gap-2 sm:grid-cols-3">{ALUS.map((x) => radio(HASIBA_KEYS.alu, x, s.alu, () => set({ alu: x }), named(h.aluOpts[x])))}</div>
             </fieldset>
             <fieldset>
-              <legend className="mb-2 text-sm font-semibold text-ink">{h.door}</legend>
-              <div className="grid gap-2">{DOORS.map((x) => radio(HASIBA_KEYS.door, x, s.door, () => set({ door: x }), named(h.doorOpts[x])))}</div>
+              <legend className="mb-2 text-sm font-bold text-ink">{h.door}</legend>
+              <div className="grid gap-2 sm:grid-cols-3">{DOORS.map((x) => radio(HASIBA_KEYS.door, x, s.door, () => set({ door: x }), named(h.doorOpts[x])))}</div>
             </fieldset>
-          </div>
-        </section>
-
-        {/* طريقة البناء (التقليدي والبلوك): ما تبدّلش الرقم («نفس الكلفة · أسرع») — تمشي مع المطلب والمشروع */}
-        {methods.length > 0 && (
-          <section className="card sim-step rounded-2xl border border-line bg-surface p-4 sm:p-5">
-            <h2 className="display text-base font-bold text-ink sm:text-lg">{text.methodTitle}</h2>
-            <div id="sim-methods" className="mt-4 grid gap-2 sm:grid-cols-2">
-              {methods.map((x) =>
-                radio('method', x.code, s.method, () => set({ method: x.code }), (
-                  <span className="min-w-0 flex-1">
-                    <span className="block">{x.name}</span>
-                    {x.cheaper ? (
-                      <span className="mt-1 inline-block rounded-full bg-gold-light px-2 py-0.5 text-[11px] font-bold text-ink">{x.cheaper}</span>
-                    ) : (
-                      x.badge && (
-                        <span className="mt-1 inline-block rounded-full bg-gold-light px-2 py-0.5 text-[11px] font-bold text-ink">
-                          {text.sameCost}
-                          {x.badge === 'same_faster' && ` · ${text.faster}`}
-                        </span>
-                      )
-                    )}
-                    <span className="mt-1 block text-xs leading-5 font-normal text-muted">{x.summary}</span>
-                  </span>
-                ))
-              )}
-            </div>
+            <fieldset>
+              <legend className="mb-2 text-sm font-bold text-ink">{h.scope}</legend>
+              <div className="grid gap-2 sm:grid-cols-3">{stages.map((x) => radio('stage', x, s.stage, () => set({ stage: x }), named(text.stages[x].name)))}</div>
+            </fieldset>
           </section>
-        )}
 
-        <section className="card sim-step rounded-2xl border border-line bg-surface p-4 sm:p-5">
-          <h2 className="display text-base font-bold text-ink sm:text-lg">{h.scope}</h2>
-          <p className="mt-1 text-xs leading-6 text-muted">{h.scopeHint}</p>
-          <div className="mt-4 grid gap-2 sm:grid-cols-3">
-            {stages.map((x) => radio('stage', x, s.stage, () => set({ stage: x }), named(text.stages[x].name, text.stages[x].hint)))}
+          {/* أزرار السابق / التالي */}
+          <div className="mt-6 flex items-center justify-between gap-2.5 border-t border-line pt-4">
+            {step > 0 ? (
+              <button type="button" onClick={() => goTo(step - 1)} className={`${btnGhost} min-h-12 gap-1.5 px-4`}>
+                <Icon name="back" className="size-4 rtl:-scale-x-100" />
+                {wizard.back}
+              </button>
+            ) : (
+              <span />
+            )}
+            {step < stepTabs.length - 1 ? (
+              <button type="button" onClick={() => goTo(step + 1)} className={`${btnPrimary} min-h-12 gap-1.5 px-6`}>
+                {wizard.next}
+                <Icon name="chevron" className="size-4 rtl:-scale-x-100" />
+              </button>
+            ) : (
+              <button type="submit" disabled={!areaOk} className={`${btnGold} min-h-12 gap-1.5 px-6 text-base disabled:opacity-60`}>
+                {h.see}
+                <Icon name="chevron" className="size-4 rtl:-scale-x-100" />
+              </button>
+            )}
           </div>
-        </section>
+        </div>
       </div>
 
-      {/* ── التقدير الحيني: فحمي، لاصق جنب النموذج في الحاسوب، وفي التليفون في آخر النموذج ── */}
-      <aside id="sim-summary" className="sim-dark rounded-2xl p-5 sm:p-6 lg:sticky lg:top-24 lg:col-span-5">
+      {/* ── التقدير الحيني: فحمي، لاصق جنب الخطوات على الحاسوب ── */}
+      <aside id="sim-summary" className="sim-dark rounded-3xl p-5 sm:p-6 lg:sticky lg:top-24 lg:col-span-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="sim-dark-eyebrow">{h.live}</p>
           <span id="h-region" className="sim-dark-badge">
@@ -416,7 +483,6 @@ export default function HasibaForm({
           <p>
             {otherLabel} ({text.vatRate} <span className="num">{formatPercent(vatRate)}</span>): <span id="h-total-other" className="num font-bold text-ink">{formatMoney(totalOther, locale)}</span>
           </p>
-          <AmountWords amount={totalOther} locale={locale} />
           <p className="mt-1">
             {h.range}: {h.between} <span className="num font-bold text-ink">{formatMoney(low, locale)}</span> {h.and} <span className="num font-bold text-ink">{formatMoney(high, locale)}</span>
           </p>
@@ -432,8 +498,7 @@ export default function HasibaForm({
         </div>
 
         <div id="sim-split" className="mt-5">
-          <p className="text-xs font-semibold text-muted">{h.split}</p>
-          <div className="sim-split-bar mt-2" aria-hidden="true">
+          <div className="sim-split-bar" aria-hidden="true">
             {pillars
               .filter((p) => parts.includes(p.part))
               .map((p) => (
@@ -453,7 +518,6 @@ export default function HasibaForm({
                     </span>
                     <span className="num font-bold">{on ? formatMoney(p.amount, locale) : h.notIncluded}</span>
                   </span>
-                  {on && <AmountWords amount={p.amount} locale={locale} className="text-end" />}
                 </li>
               )
             })}
@@ -487,8 +551,6 @@ export default function HasibaForm({
           {h.see}
           <Icon name="chevron" className="size-5 rtl:-scale-x-100" />
         </button>
-        <p className="mt-2.5 text-center text-xs leading-6 text-muted">{h.liveNote}</p>
-        {parts.includes('finitions') && <p className="mt-1 text-center text-[11px] leading-5 text-muted">{h.levelNote}</p>}
       </aside>
     </form>
   )

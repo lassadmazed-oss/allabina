@@ -12,6 +12,7 @@ import PhoneDoor from '@/components/PhoneDoor'
 import PublicHeader from '@/components/PublicHeader'
 import SimAreaInput from '@/components/SimAreaInput'
 import SimSummary from '@/components/SimSummary'
+import StepForm, { QuickChips } from '@/components/StepForm'
 import { Banner, Card, Field, Flash, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { startChoicesAction } from '@/lib/actions/board'
 import { saveSimulationAction } from '@/lib/actions/citizen-portal'
@@ -26,7 +27,7 @@ import { choicesFrom, getSimulatorConfig, readyStages, runQuery, runSimulation }
 import { clientDoor } from '@/lib/sms'
 import { AMENAGEMENT_AREA, BUDGET_MAX, CLOTURE_LENGTH, SPACE_KINDS, clotureCost, isSpaceKind, isWorkKind, type WorkKind } from '@/lib/work-kinds'
 import { budgetVerdict, paymentPlan, type PayPart } from '@/lib/payment-plan'
-import { publicGovernorates, publicHasiba, publicMethods, publicStageLots } from '@/lib/public-cache'
+import { publicGovernorates, publicHasiba, publicMethods, publicSimulatorConfig, publicStageLots } from '@/lib/public-cache'
 import { choicesFromRecord, wilayaChoices, wilayaPlace } from '@/lib/hasiba'
 import { SITE_URL, pageSeo } from '@/lib/seo'
 
@@ -37,10 +38,6 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 const one = (v: string | string[] | undefined): string => (typeof v === 'string' ? v : '')
-
-/** اختيار صغير: عدّة اختيارات في سطر واحد (نوع السكن، الطوابق) */
-const chipCls =
-  'flex cursor-pointer items-center gap-2 rounded-full border border-line-strong bg-surface px-3.5 py-2 text-sm font-semibold text-ink transition has-[:checked]:border-brand has-[:checked]:bg-brand-soft has-[:checked]:text-brand'
 
 const AREA_PRESETS = [50, 80, 100, 120, 150, 200, 250, 300]
 /** أيقونة كلّ نوع سكن في بطاقات الاختيار */
@@ -121,7 +118,16 @@ export default async function SimulatorPage({
   const t = getDict(locale)
   const w = t.works
   const j = t.journey
-  const [session, config, methods, stageLots, hasiba, governorates] = await Promise.all([getSession(), getSimulatorConfig(), publicMethods(), publicStageLots(), publicHasiba(), publicGovernorates()])
+  const [session, cachedConfig, methods, stageLots, hasiba, governorates, smsSettings] = await Promise.all([
+    getSession(),
+    publicSimulatorConfig(),
+    publicMethods(),
+    publicStageLots(),
+    publicHasiba(),
+    publicGovernorates(),
+    getSmsSettings(),
+  ])
+  const config = session?.kind === 'staff' ? await getSimulatorConfig() : cachedConfig
 
   // من يدير الإعدادات يعاين قبل النشر؛ غيره لا يرى رقماً قبله
   const preview = !config.settings.published && session?.kind === 'staff' && (session.permissions.has('rates.simulator') || session.permissions.has('rates.publish'))
@@ -202,11 +208,11 @@ export default async function SimulatorPage({
   // «نطلبو منه اسمه ورقم التليفون … نتبعوه من أوّل لحظة» (23/11/2026): إن فتحت الإدارة الباب، الزائر يكتب
   // داره ثمّ اسمه ورقمه، ويشوف التقدير بعد الكود. الحساب يُعاد هنا بعد الدخول: لا رقم يُعرض قبله.
   // من هو داخل (حريف، فريق، شريك) معروف: يشوف مباشرة. والمحلّ بلا رقم: لا باب عليه.
-  const [smsSettings, flow] = await Promise.all([getSmsSettings(), codeFlow()])
   const resultHref = `${path}?${kindQuery}#sim-steps`
   // نفس الباب على «كيفاش نخلّص؟»: فيها أرقام التقدير
   // الحاسبة الذكية: «المبلغ يبان بالكل، الكود بركة كي يبعث المطلب» (05/12/2026) — لا باب قبل التقدير متاع الدار
   const gated = (view === 'result' || view === 'pay') && smsSettings.gate_estimate && !session && ((kind === 'construction' && !smart) || (kind === 'cloture' && clotureTotal !== null))
+  const flow = gated ? await codeFlow() : null
 
   // «30% تسبقة، والباقي حسب كلّ مرحلة تكمل» (24/11/2026): الجدول من التقدير نفسو (lib/payment-plan.ts)
   const plan = run?.ok ? paymentPlan({ gros_oeuvre: run.result.gros_oeuvre, second_oeuvre: run.result.second_oeuvre, finitions: run.result.finitions, extras: run.result.extras }, config.settings.advance_percent) : null
@@ -395,6 +401,7 @@ export default async function SimulatorPage({
                     h: t.hasiba,
                     types: t.requests.types,
                     stages: t.sim.stages,
+                    wizard: t.journey.wizard,
                     squareMeters: t.projects.squareMeters,
                     floorGround: t.sim.floorGround,
                     floorPlus: t.sim.floorPlus,
@@ -591,8 +598,8 @@ export default async function SimulatorPage({
             {kind === 'cloture' && (
               <form method="get" action={`${path}#sim-steps`} className="grid gap-4">
                 <input type="hidden" name="kind" value="cloture" />
-                <Card>
-                  <Field label={w.length} hint={w.lengthHint}>
+                <div className="wiz-shell rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-sm)] sm:p-7">
+                  <Field label={w.length}>
                     <input
                       id="sim-ml"
                       name="ml"
@@ -604,7 +611,7 @@ export default async function SimulatorPage({
                       step="any"
                       list="sim-ml-presets"
                       defaultValue={lengthRaw || '100'}
-                      className="ui-input"
+                      className="ui-input num text-lg font-bold"
                     />
                     <datalist id="sim-ml-presets">
                       {LENGTH_PRESETS.map((n) => (
@@ -612,44 +619,65 @@ export default async function SimulatorPage({
                       ))}
                     </datalist>
                   </Field>
-                </Card>
-                <button type="submit" className={`${btnGold} min-h-12 w-full text-base sm:w-auto`}>
-                  {t.sim.calculate}
-                </button>
+                  <QuickChips
+                    targetId="sim-ml"
+                    options={LENGTH_PRESETS.map((n) => ({ value: String(n), label: `${formatQuantity(n)} ${w.mlUnit}` }))}
+                  />
+                  <div className="mt-6 flex justify-end border-t border-line pt-5">
+                    <button type="submit" className={`${btnGold} min-h-12 w-full gap-2 px-6 text-base sm:w-auto`}>
+                      {t.sim.calculate}
+                      <Icon name="chevron" className="size-4 rtl:-scale-x-100" />
+                    </button>
+                  </div>
+                </div>
               </form>
             )}
 
             {kind === 'amenagement' && (
               <form method="get" action={`${path}#sim-steps`} className="grid gap-4">
                 <input type="hidden" name="kind" value="amenagement" />
-                <Card title={`1 · ${w.space}`}>
-                  <div id="sim-spaces" className="flex flex-wrap gap-2">
-                    {SPACE_KINDS.map((x, i) => (
-                      <label key={x} className={chipCls}>
-                        <input type="radio" name="espace" value={x} required defaultChecked={space ? x === space : i === 0} className="accent-brand" />
-                        {w.spaces[x]}
-                      </label>
-                    ))}
+                <StepForm
+                  steps={[
+                    { id: 'space', label: j.wizard.stepSpace, required: ['espace'] },
+                    { id: 'surface', label: j.wizard.stepSurface, required: ['surface'] },
+                  ]}
+                  labels={{ back: j.wizard.back, next: j.wizard.next, skip: j.wizard.skip, submit: t.sim.calculate }}
+                  cancelHref={start}
+                  cancelLabel={j.otherProject}
+                >
+                  <fieldset className="grid gap-3">
+                    <legend className="display text-xl font-extrabold text-ink">{w.space}</legend>
+                    <div id="sim-spaces" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                      {SPACE_KINDS.map((x, i) => (
+                        <label key={x} className="sim-choice sim-choice-card justify-between">
+                          <input type="radio" name="espace" value={x} required defaultChecked={space ? x === space : i === 0} className="sr-only" />
+                          <span>{w.spaces[x]}</span>
+                          <Tick />
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <div className="grid gap-3">
+                    <h3 className="display text-xl font-extrabold text-ink">{w.surface}</h3>
+                    <input
+                      id="sim-surface"
+                      name="surface"
+                      type="number"
+                      dir="ltr"
+                      required
+                      min={AMENAGEMENT_AREA.min}
+                      max={AMENAGEMENT_AREA.max}
+                      step="any"
+                      aria-label={w.surface}
+                      defaultValue={surfaceRaw || '100'}
+                      className="ui-input num text-lg font-bold"
+                    />
+                    <QuickChips
+                      targetId="sim-surface"
+                      options={[40, 80, 120, 200, 350].map((n) => ({ value: String(n), label: `${formatQuantity(n)} ${t.projects.squareMeters}` }))}
+                    />
                   </div>
-                </Card>
-                <Card title={`2 · ${w.surface}`}>
-                  <input
-                    id="sim-surface"
-                    name="surface"
-                    type="number"
-                    dir="ltr"
-                    required
-                    min={AMENAGEMENT_AREA.min}
-                    max={AMENAGEMENT_AREA.max}
-                    step="any"
-                    aria-label={w.surface}
-                    defaultValue={surfaceRaw || '100'}
-                    className="ui-input"
-                  />
-                </Card>
-                <button type="submit" className={`${btnGold} min-h-12 w-full text-base sm:w-auto`}>
-                  {t.sim.calculate}
-                </button>
+                </StepForm>
               </form>
             )}
           </section>

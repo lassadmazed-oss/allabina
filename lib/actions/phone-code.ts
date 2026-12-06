@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from '@/lib/revalidate'
+import { revalidatePath, revalidatePublic } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireCitizen, requireStaff } from '@/lib/auth'
@@ -188,6 +188,6 @@ export async function saveSmsSettingsAction(form: FormData): Promise<void> {
   if (error) redirect(withFlash(page, 'err', 'generic'))
 
   await audit(actor, 'sms.settings', 'sms_settings', null, { before, after: { enabled: values.enabled, gate_estimate: values.gate_estimate, sender: values.sender, daily_cap: values.daily_cap } })
-  revalidatePath(page)
+  revalidatePublic(page)
   redirect(withFlash(page, 'ok', 'saved'))
 }

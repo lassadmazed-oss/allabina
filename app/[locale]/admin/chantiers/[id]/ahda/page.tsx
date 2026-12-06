@@ -1,9 +1,11 @@
 import AmountWords from '@/components/AmountWords'
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import Icon from '@/components/Icon'
 import { Banner, Card, Field, Flash, PageHeader, Pill, btnDanger, btnPrimary, btnSmall, inputCls, type Tone } from '@/components/ui'
 import { cancelSiteAdvanceRequestAction, requestSiteAdvanceAction } from '@/lib/actions/site-money'
 import { requireStaff } from '@/lib/auth'
-import { formatDate, formatMoney, ltr } from '@/lib/format'
+import { formatDate, formatMoney, ltr, parseDecimal } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getAdvanceRequests, getFloats } from '@/lib/site-day-queries'
@@ -25,7 +27,7 @@ export default async function SiteAdvanceRequestPage({
   searchParams,
 }: {
   params: Promise<{ locale: string; id: string }>
-  searchParams: Promise<{ ok?: string; err?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; montant?: string }>
 }) {
   const { locale: rawLocale, id } = await params
   const locale = toLocale(rawLocale)
@@ -40,6 +42,10 @@ export default async function SiteAdvanceRequestPage({
   if (!project) notFound()
 
   const f = t.chantier.float
+  const s3 = t.admin3.sites
+  const siteBase = `/${locale}/admin/chantiers/${id}`
+  const parsedHint = sp.montant ? parseDecimal(sp.montant) : null
+  const prefillAmount = parsedHint !== null && parsedHint > 0 && parsedHint <= 10000000 ? String(parsedHint).replace('.', ',') : ''
   const state = floats.get(session.userId) ?? { given: 0, spent: 0, pending: 0, left: 0 }
   const pending = requests.find((r) => r.status === 'pending') ?? null
   const status = f.requestStatus as Record<string, string>
@@ -54,6 +60,23 @@ export default async function SiteAdvanceRequestPage({
     <>
       <PageHeader title={f.requestTitle} lede={`${project.ref} · ${project.name}`} />
       <Flash ok={sp.ok} err={sp.err} t={t} />
+
+      {(access.pay || access.validator || access.all) && (
+        <nav id="chef-account-tabs" aria-label={s3.accountTabs} className="mb-4 flex flex-wrap gap-2 text-sm">
+          <Link href={`${siteBase}/khlas`} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 font-bold text-ink transition hover:border-brand">
+            <Icon name="coins" className="size-4 text-brand" />
+            {s3.tabFriday}
+          </Link>
+          <Link href={`${siteBase}/kashf`} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 font-bold text-ink transition hover:border-brand">
+            <Icon name="file" className="size-4 text-brand" />
+            {s3.tabStatement}
+          </Link>
+          <span aria-current="page" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-brand bg-brand px-4 font-bold text-white">
+            <Icon name="plus" className="size-4 text-gold-light" />
+            {s3.tabAdvance}
+          </span>
+        </nav>
+      )}
 
       <section id="ahda-now" className={`mb-4 rounded-xl border p-4 ${state.left < 0 ? 'border-warn/40 bg-warn-soft' : 'border-brand/20 bg-surface'}`}>
         <p className="text-xs font-semibold text-muted">{state.left < 0 ? f.inHandOver : f.inHand}</p>
@@ -89,7 +112,7 @@ export default async function SiteAdvanceRequestPage({
           <form id="ahda-form" action={requestSiteAdvanceAction} className="grid gap-4">
             {hidden}
             <Field label={f.requestAmount}>
-              <input id="ahda-amount" name="amount" required inputMode="decimal" dir="ltr" autoComplete="off" className={`${inputCls} num min-h-12 text-lg sm:w-56`} />
+              <input id="ahda-amount" name="amount" required inputMode="decimal" dir="ltr" autoComplete="off" defaultValue={prefillAmount} className={`${inputCls} num min-h-12 text-lg sm:w-56`} />
             </Field>
             <Field label={f.requestReason} optional={t.common.optional} hint={f.requestReasonHint}>
               <input id="ahda-reason" name="reason" maxLength={ADVANCE_REQUEST_REASON_MAX} className={`${inputCls} min-h-11`} />

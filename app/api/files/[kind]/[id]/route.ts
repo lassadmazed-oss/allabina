@@ -145,7 +145,7 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
       if (!owner && !staff) return notFound()
     }
     const mime = media.mime as FileMime
-    return imageResponse('partner', media.storage_path, mime, `partenaire-${media.id.slice(0, 8)}.${extensionOf(mime)}`, published ? 'public, max-age=86400' : 'private, no-store', want)
+    return imageResponse('partner', media.storage_path, mime, `partenaire-${media.id.slice(0, 8)}.${extensionOf(mime)}`, published ? 'public, max-age=604800, immutable' : 'private, no-store', want)
   }
 
   // صورة إعلان (المساحات الإشهارية): للعموم متى كان الإعلان ظاهراً اليوم — مفعَّل، في مدّته، في
@@ -343,6 +343,6 @@ async function imageResponse(
 async function resize(original: Buffer, width: ImageWidth, ext: VariantExt): Promise<Uint8Array<ArrayBuffer>> {
   const { default: sharp } = await import('sharp')
   const resized = sharp(original).rotate().resize({ width, withoutEnlargement: true })
-  const out = ext === 'jpg' ? await resized.flatten({ background: '#ffffff' }).jpeg({ quality: 86, mozjpeg: true }).toBuffer() : await resized.webp({ quality: 72 }).toBuffer()
+  const out = ext === 'jpg' ? await resized.flatten({ background: '#ffffff' }).jpeg({ quality: 86, mozjpeg: true }).toBuffer() : await resized.webp({ quality: 72, effort: 5, smartSubsample: true }).toBuffer()
   return new Uint8Array(out)
 }

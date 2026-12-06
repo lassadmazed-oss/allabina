@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import Icon from '@/components/Icon'
+import Icon, { type IconName } from '@/components/Icon'
 import SubmitOnChange from '@/components/SubmitOnChange'
 import { Stat, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
@@ -77,6 +77,36 @@ export default async function TodayPage({ params, searchParams }: { params: Prom
     return s ? `${base}?${s}#today-list` : `${base}#today-list`
   }
 
+  // مسار العمل السريع حسب صلاحيات صاحب الحساب: كلّ واحد يبدا من خدمتو بضغطة وحدة، حاجة تعدّي لحاجة
+  const fs = y.flowSteps
+  const flowSteps: { href: string; label: string; icon: IconName; accent?: boolean }[] = []
+  if (has('suppliers.read')) {
+    flowSteps.push(
+      { href: `${base}/prospection/presentation`, label: fs.pitch, icon: 'star', accent: true },
+      { href: `${base}/prospection`, label: fs.prospects, icon: 'phone' },
+      { href: `${base}/abonnements`, label: fs.subs, icon: 'store' },
+      { href: `${base}/publicite`, label: fs.ads, icon: 'megaphone' },
+    )
+  }
+  if (has('citizens.read')) {
+    flowSteps.push(
+      { href: `${base}/demandes`, label: fs.requests, icon: 'file' },
+      { href: `${base}/suivi`, label: fs.pipeline, icon: 'kanban' },
+    )
+  }
+  if (has('projects.read')) {
+    flowSteps.push({ href: `${base}/projets`, label: fs.projects, icon: 'building' })
+  }
+  if (has('sites.work')) {
+    flowSteps.push({ href: `${base}/chantiers`, label: fs.sites, icon: 'helmet', accent: !has('suppliers.read') })
+  }
+  if (has('budgets.read')) {
+    flowSteps.push(
+      { href: `${base}/finances`, label: fs.finance, icon: 'coins' },
+      { href: `${base}/kashf`, label: fs.statement, icon: 'file' },
+    )
+  }
+
   return (
     <>
       <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
@@ -99,6 +129,27 @@ export default async function TodayPage({ params, searchParams }: { params: Prom
           </form>
         )}
       </header>
+
+      {/* ── مسار العمل السريع حسب الدور: حاجة تعدّي لحاجة ── */}
+      {flowSteps.length > 0 && (
+        <nav id="today-flow" aria-label={y.flowLabel} className="mb-4 flex gap-2 overflow-x-auto pb-1">
+          {flowSteps.map((step, i) => (
+            <Link
+              key={step.href}
+              href={step.href}
+              className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3.5 text-sm font-bold transition ${
+                step.accent
+                  ? 'border-gold bg-gold-light text-brand-deep hover:brightness-95'
+                  : 'border-line bg-surface text-ink hover:border-brand hover:bg-brand-soft'
+              }`}
+            >
+              <Icon name={step.icon} className="size-4 shrink-0" />
+              <span>{step.label}</span>
+              {i < flowSteps.length - 1 && <Icon name="chevron" className="size-3.5 opacity-45 rtl:-scale-x-100" />}
+            </Link>
+          ))}
+        </nav>
+      )}
 
       {/* ── الإشارة: كم حاجة تستنّى تدخّل ── */}
       <section id="today-signal" className="mb-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 rounded-2xl border border-brand/15 bg-brand-soft px-4 py-4">

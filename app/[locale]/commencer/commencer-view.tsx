@@ -3,7 +3,8 @@ import AmountWords from '@/components/AmountWords'
 import Icon, { type IconName } from '@/components/Icon'
 import JourneySteps from '@/components/JourneySteps'
 import PublicHeader from '@/components/PublicHeader'
-import { Field, btnGhost, btnGold, btnPrimary, inputCls } from '@/components/ui'
+import StepForm, { QuickChips } from '@/components/StepForm'
+import { Field, btnGhost, btnGold, inputCls } from '@/components/ui'
 import type { Session } from '@/lib/auth'
 import { formatMoney, formatQuantity, parseDecimal } from '@/lib/format'
 import { getDict, nameOf, type Locale } from '@/lib/i18n'
@@ -14,30 +15,24 @@ import { publicGovernorates } from '@/lib/public-cache'
 const CALC_ICONS: Record<WorkKind, IconName> = { construction: 'home', cloture: 'bricks', amenagement: 'store' }
 const PLAN_ICONS: Record<PlanWorkKind, IconName> = { immeuble: 'building', usine: 'box', extension: 'plus', existant: 'helmet' }
 
+const SURFACE_CHIPS = [150, 250, 400, 800]
+const FLOOR_CHIPS = [1, 2, 3, 4, 5]
+const BUDGET_CHIPS = [100000, 250000, 500000, 1000000]
+
 const one = (v: string | string[] | undefined): string => (Array.isArray(v) ? (v[0] ?? '') : (v ?? '')).trim()
 
 export type StartQuery = Record<string, string | string[] | undefined>
 
 /**
- * «ابدأ مشروعك» — مسار الحريف (صاحب المشروع، 20/11/2026): «تحبّ تبني، تكمّل ولا تجدّد؟ مع اللَّبنة تبدأ
- * تتصوّر مشروعك وتعرف الخطوات اللي تستنّاك».
- *
- * مسار واحد (21/11/2026): هذه بابه الوحيد — «تحبّ تبني، تكمّل ولا تجدّد؟ وبعد تظهر عنده هذه الكلّها:
- * بناء، سور، تهيئة، عمارة، مصنع». كلّ الأنواع في شبكة واحدة، وشريط الخطوات نفسه إلى «ابعثلنا».
- *
- * - المحسوب (دار، سور، تهيئة): إلى المحاكي كما هو («المحاكي هذاك يقعد»).
- * - على البلان (عمارة، مصنع، توسعة، بناء موجود): وين، قدّاش عندك، عندك بلان؟ ← الملخّص ← «ابعثلنا».
- * لا شيء يُحفظ قبل الإرسال: المعطيات تمشي في العنوان، والحساب يتعمل وقت «ابعثلنا» («قدّاش عندك …
- * قبل ما يعمل كونت»). الإرسال نفسه في فضاء الحريف: النموذج معمّر، فيه رفع البلان واختيار المعماري.
- *
- * صفحة عمومية مخبّية (04/12/2026، «سرعة الصفحات العمومية»، المرحلة 2): «/commencer» بلا فرز تتحضّر مرّة وتتخبّى
- * (./page.tsx، الحساب في المتصفّح)؛ بالفرز (type · gov · ville · surface · etages · budget · plan · etape) الـmiddleware يبعثها لـ«/commencer/filtre» اللي تترسم في
- * كلّ طلب كيف قبل (./filtre/page.tsx، بالجلسة).
+ * «ابدأ مشروعك» — مسار الحريف: واجهة حديثة ومختصرة بأقلّ نصّ ممكن.
+ * - المحسوب (دار، سور، تهيئة): إلى المحاكي بخطواته التفاعلية.
+ * - على البلان (عمارة، مصنع، توسعة، بناء موجود): معالج من 4 خطوات مركّزة (الموقع ← القياس ← الميزانية ← البلان) ← الملخّص ← «ابعثلنا».
  */
 export default async function StartView({ locale, sp, session }: { locale: Locale; sp: StartQuery; session?: Session | null }) {
   const t = getDict(locale)
   const j = t.journey
   const w = t.works
+  const wiz = j.wizard
   const governorates = await publicGovernorates()
   const path = `/${locale}/commencer`
 
@@ -65,55 +60,88 @@ export default async function StartView({ locale, sp, session }: { locale: Local
   const citizen = !!session?.citizenId
   const sendHref = citizen ? target : `/${locale}/citoyen/entrer?next=${encodeURIComponent(target)}`
   const loginHref = `/${locale}/connexion?next=${encodeURIComponent(target)}`
-  // «بدّل»: نفس المعطيات في نموذج الخطوة 2 (travaux ← type)
   const editHref = `${path}?${new URLSearchParams([...carry.entries()].map(([k, v]) => [k === 'travaux' ? 'type' : k, v])).toString()}`
 
   // كلّ الأنواع في شبكة واحدة: المحسوبة تمشي للمحاكي، والتي على البلان للخطوة الثانية هنا
-  const kinds: { key: string; href: string; icon: IconName; title: string; hint: string; calc: boolean }[] = [
-    ...WORK_KINDS.map((k) => ({ key: k, href: `/${locale}/simulateur?kind=${k}`, icon: CALC_ICONS[k], title: w.kinds[k], hint: w.kindHints[k], calc: true })),
-    ...PLAN_WORK_KINDS.map((k) => ({ key: k, href: `${path}?type=${k}`, icon: PLAN_ICONS[k], title: w.planKinds[k], hint: w.planKindHints[k], calc: false })),
+  const kinds: { key: string; href: string; icon: IconName; title: string; calc: boolean }[] = [
+    ...WORK_KINDS.map((k) => ({ key: k, href: `/${locale}/simulateur?kind=${k}`, icon: CALC_ICONS[k], title: w.kinds[k], calc: true })),
+    ...PLAN_WORK_KINDS.map((k) => ({ key: k, href: `${path}?type=${k}`, icon: PLAN_ICONS[k], title: w.planKinds[k], calc: false })),
   ]
   const steps = journeySteps(kind)
 
   return (
     <div className="min-h-dvh bg-canvas">
       <PublicHeader locale={locale} t={t} session={session} path="/commencer" />
-      <main className="mx-auto max-w-5xl px-4 py-5 sm:py-12">
+      <main className="mx-auto max-w-4xl px-4 py-6 sm:py-12">
         {kind === null ? (
           <>
-            {/* ── 1. اختار مشروعك ── */}
-            <h1 className="display text-2xl font-extrabold text-brand sm:text-4xl">{j.headline}</h1>
-            <p className="mt-2 hidden max-w-3xl leading-7 text-ink-soft sm:block">{j.lede}</p>
-            <JourneySteps t={t} steps={steps} current="project" />
+            {/* ── 1. اختار مشروعك: عنوان واضح وبلا حشو ── */}
+            <header className="max-w-2xl">
+              <h1 className="display text-2xl font-extrabold tracking-tight text-ink sm:text-4xl">{j.headline}</h1>
+              <JourneySteps t={t} steps={steps} current="project" />
+            </header>
 
-            {/* الهاتف: بلاطات بعمودين (الأيقونة، الاسم، وكيف يُحسب)؛ الشرح من اللوحة فما فوق */}
-            <ul id="project-kinds" className="mt-5 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
+            <ul id="project-kinds" className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:grid-cols-3 sm:gap-4">
               {kinds.map((x) => (
                 <li key={x.key}>
-                  <Link
-                    href={x.href}
-                    className="flex h-full flex-col items-center gap-2 rounded-2xl border border-line bg-surface p-3.5 text-center transition hover:border-brand sm:flex-row sm:items-start sm:gap-4 sm:p-5 sm:text-start"
-                  >
-                    <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand">
-                      <Icon name={x.icon} className="size-7" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="display block text-base font-bold text-brand sm:text-lg">{x.title}</span>
-                      <span className="mt-0.5 hidden text-sm leading-6 text-ink-soft sm:block">{x.hint}</span>
-                      <span className={`mt-1.5 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${x.calc ? 'bg-gold-soft text-gold' : 'bg-brand-soft text-brand'}`}>{x.calc ? j.tagCalc : j.tagPlan}</span>
+                  <Link href={x.href} className={`wiz-kind-card group ${x.calc ? 'wiz-kind-calc' : ''}`}>
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span className={`wiz-kind-icon ${x.calc ? 'wiz-kind-icon-calc' : ''}`}>
+                        <Icon name={x.icon} className="size-6 sm:size-7" />
+                      </span>
+                      <Icon name="chevron" className="size-4 text-muted transition group-hover:text-ink rtl:-scale-x-100" />
+                    </div>
+                    <span className="display mt-4 block text-base font-extrabold text-ink sm:text-lg">{x.title}</span>
+                    <span className={`mt-2 inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${x.calc ? 'bg-gold-soft text-ink' : 'bg-surface-2 text-ink-soft'}`}>
+                      {x.calc ? j.tagCalc : j.tagPlan}
                     </span>
                   </Link>
                 </li>
               ))}
             </ul>
+
+            {/* ── كيفاش تمشي الحكاية: مطويّة بأناقة باش الصفحة تقعد خفيفة ── */}
+            <details id="journey-how" className="wiz-how mt-10">
+              <summary className="wiz-how-summary">
+                <span className="flex items-center gap-2.5">
+                  <span className="grid size-8 place-items-center rounded-xl bg-surface-2 text-ink">
+                    <Icon name="info" className="size-4" />
+                  </span>
+                  <span className="display text-sm font-bold text-ink sm:text-base">{j.howTitle}</span>
+                  <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-[11px] font-bold text-muted">
+                    <span className="num">{formatQuantity(j.how.length)}</span> {wiz.howSteps}
+                  </span>
+                </span>
+                <Icon name="chevron" className="wiz-how-arrow size-4 text-muted" />
+              </summary>
+              <div className="border-t border-line px-4 pt-4 pb-5 sm:px-6">
+                <ol className="grid gap-3 sm:grid-cols-2">
+                  {j.how.map((s, i) => (
+                    <li key={s.title} className="flex items-start gap-3 rounded-xl bg-ground p-3.5">
+                      <span className="num grid size-7 shrink-0 place-items-center rounded-lg bg-ink text-xs font-extrabold text-gold-light">{formatQuantity(i + 1)}</span>
+                      <div className="min-w-0">
+                        <h3 className="display text-sm font-bold text-ink">{s.title}</h3>
+                        <p className="mt-0.5 text-xs leading-5 text-ink-soft">{s.body}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+                <p className="mt-4 text-center text-xs font-semibold text-muted">{j.closing}</p>
+              </div>
+            </details>
           </>
         ) : recap ? (
-          <>
+          <div className="mx-auto max-w-2xl">
             {/* ── 3. الملخّص ثمّ «ابعثلنا» ── */}
-            <h1 className="display text-3xl font-extrabold text-brand">{j.recapTitle}</h1>
-            <p className="mt-2 max-w-3xl leading-7 text-ink-soft">{j.recapLede}</p>
+            <div className="flex items-center gap-2.5">
+              <span className="grid size-10 place-items-center rounded-xl bg-ink text-gold-light">
+                <Icon name={PLAN_ICONS[kind]} className="size-5" />
+              </span>
+              <h1 className="display text-2xl font-extrabold text-ink sm:text-3xl">{j.recapTitle}</h1>
+            </div>
             <JourneySteps t={t} steps={steps} current="recap" hrefs={{ project: path, data: editHref }} />
-            <section id="recap" className="mt-6 rounded-2xl border border-gold-light bg-surface p-5">
+
+            <section id="recap" className="mt-6 rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-sm)] sm:p-7">
               <dl className="grid gap-3 text-sm sm:grid-cols-2">
                 {(
                   [
@@ -126,116 +154,151 @@ export default async function StartView({ locale, sp, session }: { locale: Local
                     [w.hasPlan, plan === 'oui' ? w.planYes : w.planNo],
                   ] as [string, string][]
                 ).map(([label, value]) => (
-                  <div key={label}>
-                    <dt className="text-xs text-muted">{label}</dt>
-                    <dd className="font-semibold text-ink">{value}</dd>
-                    {/* «أيّ رقم، تحت منه … بلسان القلم» (21/11/2026) */}
+                  <div key={label} className="rounded-2xl bg-ground px-4 py-3">
+                    <dt className="text-[11px] font-semibold text-muted">{label}</dt>
+                    <dd className="mt-0.5 font-bold text-ink">{value}</dd>
                     {label === w.budget && budget !== null && (
-                      <dd>
+                      <dd className="mt-0.5">
                         <AmountWords amount={budget} locale={locale} />
                       </dd>
                     )}
                   </div>
                 ))}
               </dl>
-              <div className="mt-5 flex flex-wrap gap-2">
-                <Link id="journey-send" href={sendHref} className={`${btnGold} min-h-12 px-6 text-base`}>
+
+              <div className="mt-6 flex flex-wrap items-center gap-2.5">
+                <Link id="journey-send" href={sendHref} className={`${btnGold} min-h-12 flex-1 gap-2 px-6 text-base sm:flex-none`}>
                   {j.send}
+                  <Icon name="chevron" className="size-4 rtl:-scale-x-100" />
+                </Link>
+                <Link href={editHref} className={`${btnGhost} min-h-12`}>
+                  {j.edit}
                 </Link>
                 {!citizen && (
                   <Link href={loginHref} className={`${btnGhost} min-h-12`}>
                     {j.haveAccount}
                   </Link>
                 )}
-                <Link href={editHref} className={`${btnGhost} min-h-12`}>
-                  {j.edit}
-                </Link>
               </div>
+
               {plan === 'non' && (
-                <p className="mt-4 text-sm text-ink-soft">
+                <p className="mt-4 rounded-xl bg-gold-soft px-4 py-3 text-xs leading-6 text-ink">
                   {w.chooseArchitectHint}{' '}
-                  <Link href={`/${locale}/architectes`} className="font-semibold text-brand underline underline-offset-4">
+                  <Link href={`/${locale}/architectes`} className="font-bold text-ink underline underline-offset-4">
                     {w.seeArchitects}
                   </Link>
                 </p>
               )}
             </section>
-          </>
+          </div>
         ) : (
-          <>
-            {/* ── 2. وين، قدّاش عندك، عندك بلان؟ ── */}
-            <p className="text-sm font-semibold text-gold">{w.planKinds[kind]}</p>
-            <h1 className="display mt-1 text-3xl font-extrabold text-brand">{j.detailsTitle}</h1>
-            <p className="mt-2 max-w-3xl leading-7 text-ink-soft">{w.planKindHints[kind]}</p>
+          <div className="mx-auto max-w-2xl">
+            {/* ── 2. معالج الخطوات (الموقع ← القياس ← الميزانية ← البلان) ── */}
+            <div className="flex items-center gap-3">
+              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-ink text-gold-light">
+                <Icon name={PLAN_ICONS[kind]} className="size-5" />
+              </span>
+              <div>
+                <h1 className="display text-2xl font-extrabold text-ink sm:text-3xl">{w.planKinds[kind]}</h1>
+              </div>
+            </div>
             <JourneySteps t={t} steps={steps} current="data" hrefs={{ project: path }} />
-            <form method="get" action={path} className="mt-6 grid gap-4 rounded-2xl border border-line bg-surface p-5 sm:grid-cols-2">
+
+            <form method="get" action={path} className="mt-5">
               <input type="hidden" name="type" value={kind} />
               <input type="hidden" name="etape" value="recap" />
-              <Field label={t.requests.governorate}>
-                <select id="j-gov" name="gov" required defaultValue={gov} className="ui-input">
-                  <option value="" disabled>
-                    —
-                  </option>
-                  {governorates.map((g) => (
-                    <option key={g.code} value={g.code}>
-                      {nameOf(locale, g)}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label={w.city} hint={w.cityHint} optional={t.common.optional}>
-                <input id="j-city" name="ville" maxLength={120} defaultValue={city} className="ui-input" />
-              </Field>
-              <Field label={w.areaApprox} optional={t.common.optional}>
-                <input id="j-surface" name="surface" inputMode="decimal" dir="ltr" defaultValue={surface ?? ''} className={`${inputCls} num`} />
-              </Field>
-              {asksFloors(kind) && (
-                <Field label={w.floors} hint={w.floorsHint} optional={t.common.optional}>
-                  <input id="j-floors" name="etages" type="number" min={1} max={50} dir="ltr" defaultValue={floors ?? ''} className={`${inputCls} num`} />
-                </Field>
-              )}
-              <div className="sm:col-span-2">
-                <Field label={w.budget} hint={w.budgetHint} optional={t.common.optional}>
-                  <input id="j-budget" name="budget" inputMode="decimal" dir="ltr" defaultValue={budget ?? ''} className={`${inputCls} num`} />
-                </Field>
-              </div>
-              <fieldset className="sm:col-span-2">
-                <legend className="mb-2 text-sm font-semibold text-ink">{w.hasPlan}</legend>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {(['oui', 'non'] as const).map((v) => (
-                    <label key={v} className="flex items-center gap-3 rounded-xl border border-line p-3 has-[:checked]:border-brand has-[:checked]:bg-brand-soft">
-                      <input type="radio" name="plan" value={v} required defaultChecked={plan === v} className="accent-brand" />
-                      <span className="text-sm font-semibold">{v === 'oui' ? w.planYes : w.planNo}</span>
-                    </label>
-                  ))}
+              <StepForm
+                steps={[
+                  { id: 'where', label: wiz.stepLocation, required: ['gov'] },
+                  { id: 'size', label: wiz.stepSize, optional: true },
+                  { id: 'budget', label: wiz.stepBudget, optional: true },
+                  { id: 'plan', label: wiz.stepPlan, required: ['plan'] },
+                ]}
+                labels={{ back: wiz.back, next: wiz.next, skip: wiz.skip, submit: j.next }}
+                cancelHref={path}
+                cancelLabel={j.otherProject}
+              >
+                {/* الخطوة 1: الموقع */}
+                <div className="grid gap-4">
+                  <h2 className="display text-xl font-extrabold text-ink">{wiz.stepLocation}</h2>
+                  <Field label={t.requests.governorate}>
+                    <select id="j-gov" name="gov" required defaultValue={gov} className="ui-input">
+                      <option value="" disabled>
+                        —
+                      </option>
+                      {governorates.map((g) => (
+                        <option key={g.code} value={g.code}>
+                          {nameOf(locale, g)}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label={w.city} optional={t.common.optional}>
+                    <input id="j-city" name="ville" maxLength={120} defaultValue={city} placeholder={w.cityHint} className="ui-input" />
+                  </Field>
                 </div>
-              </fieldset>
-              <div className="flex flex-wrap gap-2 sm:col-span-2">
-                <button type="submit" className={`${btnPrimary} min-h-12 px-6`}>
-                  {j.next}
-                </button>
-                <Link href={path} className={`${btnGhost} min-h-12`}>
-                  {j.otherProject}
-                </Link>
-              </div>
-            </form>
-          </>
-        )}
 
-        {/* ── كيفاش تمشي الحكاية: من الفكرة للتسليم ── */}
-        <section id="journey-how" className="mt-12">
-          <h2 className="display text-2xl font-bold text-brand">{j.howTitle}</h2>
-          <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {j.how.map((s, i) => (
-              <li key={s.title} className="rounded-2xl border border-line bg-surface p-4">
-                <span className="num grid size-8 place-items-center rounded-full bg-brand text-sm font-bold text-white">{formatQuantity(i + 1)}</span>
-                <h3 className="display mt-2 font-bold text-brand">{s.title}</h3>
-                <p className="mt-1 text-sm leading-6 text-ink-soft">{s.body}</p>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-6 text-center font-semibold text-ink-soft">{j.closing}</p>
-        </section>
+                {/* الخطوة 2: المساحة والطوابق */}
+                <div className="grid gap-5">
+                  <h2 className="display text-xl font-extrabold text-ink">{wiz.stepSize}</h2>
+                  <div>
+                    <Field label={w.areaApprox} optional={t.common.optional}>
+                      <input id="j-surface" name="surface" inputMode="decimal" dir="ltr" defaultValue={surface ?? ''} className={`${inputCls} num`} />
+                    </Field>
+                    <QuickChips
+                      targetId="j-surface"
+                      options={SURFACE_CHIPS.map((n) => ({ value: String(n), label: `${formatQuantity(n)} ${t.projects.squareMeters}` }))}
+                    />
+                  </div>
+                  {asksFloors(kind) && (
+                    <div>
+                      <Field label={w.floors} optional={t.common.optional}>
+                        <input id="j-floors" name="etages" type="number" min={1} max={50} dir="ltr" defaultValue={floors ?? ''} className={`${inputCls} num`} />
+                      </Field>
+                      <QuickChips
+                        targetId="j-floors"
+                        options={FLOOR_CHIPS.map((n) => ({ value: String(n), label: formatQuantity(n) }))}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* الخطوة 3: الميزانية */}
+                <div className="grid gap-4">
+                  <h2 className="display text-xl font-extrabold text-ink">{wiz.stepBudget}</h2>
+                  <div>
+                    <Field label={w.budget} optional={t.common.optional}>
+                      <input id="j-budget" name="budget" inputMode="decimal" dir="ltr" defaultValue={budget ?? ''} className={`${inputCls} num`} />
+                    </Field>
+                    <QuickChips
+                      targetId="j-budget"
+                      options={BUDGET_CHIPS.map((n) => ({ value: String(n), label: formatMoney(n, locale) }))}
+                    />
+                  </div>
+                </div>
+
+                {/* الخطوة 4: البلان */}
+                <fieldset className="grid gap-4">
+                  <legend className="display text-xl font-extrabold text-ink">{w.hasPlan}</legend>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {(['oui', 'non'] as const).map((v) => (
+                      <label key={v} className="sim-choice sim-choice-tile min-h-28 justify-between p-5">
+                        <input type="radio" name="plan" value={v} required defaultChecked={plan === v} className="sr-only" />
+                        <span className="grid size-11 place-items-center rounded-xl bg-surface-2 text-ink">
+                          <Icon name={v === 'oui' ? 'plan' : 'architect'} className="size-6" />
+                        </span>
+                        <span className="text-base font-bold text-ink">{v === 'oui' ? w.planYes : w.planNo}</span>
+                        <span className="sim-tick" aria-hidden="true">
+                          <Icon name="check" className="size-3.5" />
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              </StepForm>
+            </form>
+          </div>
+        )}
       </main>
     </div>
   )

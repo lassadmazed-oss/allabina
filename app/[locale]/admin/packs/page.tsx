@@ -2,7 +2,7 @@ import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
 import PackPrice from '@/components/PackPrice'
 import { COMPANY } from '@/lib/company'
-import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
+import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnGold, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
 import { createPackAction, decideBannerSloganAction, savePackAction, savePackSettingsAction, sendTestEmailAction } from '@/lib/actions/partners'
 import { BANNER_STRIP_VISIBLE } from '@/lib/ads'
 import { emailReady, getOutbox } from '@/lib/emails'
@@ -144,6 +144,9 @@ export default async function PacksAdminPage({
         lede={p.adminLede}
         action={
           <div className="flex flex-wrap gap-2">
+            <Link href={`/${locale}/admin/prospection/presentation`} className={btnGold}>
+              {t.admin3.commercial.openPitch}
+            </Link>
             <Link href={`/${locale}/admin/abonnements`} className={btnGhost}>
               {s.title}
             </Link>

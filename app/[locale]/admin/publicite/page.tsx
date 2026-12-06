@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { createAdAction, saveAdSpaceAction, setAdActiveAction, setAdRequestStatusAction } from '@/lib/actions/ads'
 import { getAdRequests, getAdSpaces, getAds, getShownAds } from '@/lib/ad-queries'
 import { AD_REQUEST_STATUSES, isAdRequestStatus, isAdSpace, isSpaceShown } from '@/lib/ads'
@@ -41,9 +41,14 @@ export default async function AdsAdminPage({ params, searchParams }: { params: P
         title={a.adminTitle}
         lede={a.adminLede}
         action={
-          <Link href={`/${locale}/publicite`} className={btnGhost}>
-            {a.title}
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/${locale}/admin/prospection/presentation?tab=ads`} className={btnGold}>
+              {t.admin3.commercial.openPitch}
+            </Link>
+            <Link href={`/${locale}/publicite`} className={btnGhost}>
+              {a.title}
+            </Link>
+          </div>
         }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />

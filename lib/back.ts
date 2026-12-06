@@ -53,6 +53,8 @@ export const GAPS = [
   '/modeles/s',
   // الباكات لجمهور (/packs?metier=… يمشي لـ/packs/m/<الجمهور>، المرحلة 2، 04/12/2026): «m» موش صفحة، أمّها الباكات
   '/packs/m',
+  // نموذج المحاكي المخبّى (/simulateur?kind=… يمشي لـ/simulateur/k/<النوع>): «k» موش صفحة، أمّها المحاكي
+  '/simulateur/k',
 ]
 
 /**
