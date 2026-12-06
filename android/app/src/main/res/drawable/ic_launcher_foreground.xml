@@ -1,24 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  أيقونة التطبيق: نفس الشعار، 58dp في وسط مربّع 108dp (الدائرة الآمنة 66dp) — كيف public/icons/labina-maskable-512.png.
-  مركز دائرة القوس (49.686، 50) يجي في (54، 54): 54 − 49.686 × 0.63 = 22.70، و54 − 50 × 0.63 = 22.5.
+  أيقونة التطبيق: الشعار الجديد (قطرو 44 من 48) في 60dp وسط مربّع 108dp (الدائرة الآمنة 66dp):
+  السلّم 60 ÷ 44 = 1.364، والمركز (24، 24) يجي في (54، 54): 54 − 24 × 1.364 = 21.27.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <group
-        android:scaleX="0.63"
-        android:scaleY="0.63"
-        android:translateX="22.70"
-        android:translateY="22.5">
-        <path
-            android:pathData="M 84.6 35 A 38 38 0 1 0 84.6 65"
-            android:strokeWidth="16"
-            android:strokeColor="@color/yellow" />
-        <path
-            android:fillColor="@color/yellow"
-            android:pathData="M39,39h22v22h-22z" />
+        android:scaleX="1.364"
+        android:scaleY="1.364"
+        android:translateX="21.27"
+        android:translateY="21.27">
+        <path android:pathData="M44.86,17A22,22 0,1 0,44.86 31H36.7A14.5,14.5 0,1 1,36.7 17Z">
+            <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="8" android:startY="44" android:endX="42" android:endY="4">
+                        <item android:offset="0" android:color="@color/gold_light" />
+                        <item android:offset="0.55" android:color="@color/gold" />
+                        <item android:offset="1" android:color="@color/gold_deep" />
+                    </gradient>
+            </aapt:attr>
+        </path>
+        <path android:pathData="M17.7,24a6.3,6.3 0,1 0,12.6 0a6.3,6.3 0,1 0,-12.6 0Z">
+            <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="8" android:startY="44" android:endX="42" android:endY="4">
+                        <item android:offset="0" android:color="@color/gold_light" />
+                        <item android:offset="0.55" android:color="@color/gold" />
+                        <item android:offset="1" android:color="@color/gold_deep" />
+                    </gradient>
+            </aapt:attr>
+        </path>
     </group>
 </vector>

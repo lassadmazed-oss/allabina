@@ -1,74 +1,76 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  المدخل: القوس يترسم (0.7 ث)، والمربّع يطلع في وسطو ويدور شويّة (من 0.38 ث). في الآخر نفس drawable/mark.xml بالضبط.
+  المدخل بالشعار الجديد: الحلقة تدور وتكبر وتبان (حركة التصميم: الشعار يدور -90° في الرأس)، ومن بعد النقطة تطلع في
+  الوسط. في الآخر نفس drawable/mark.xml بالضبط (نفس المقاس، نفس التدرّج).
 -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt">
     <aapt:attr name="android:drawable">
         <vector
-            android:width="112dp"
-            android:height="112dp"
-            android:viewportWidth="100"
-            android:viewportHeight="100">
-            <path
-                android:name="arc"
-                android:pathData="M 84.6 35 A 38 38 0 1 0 84.6 65"
-                android:strokeWidth="16"
-                android:strokeColor="@color/yellow"
-                android:trimPathEnd="0" />
+            android:width="@dimen/mark_size"
+            android:height="@dimen/mark_size"
+            android:viewportWidth="48"
+            android:viewportHeight="48">
             <group
-                android:name="square"
-                android:pivotX="50"
-                android:pivotY="50"
-                android:rotation="-45"
+                android:name="ring"
+                android:pivotX="24"
+                android:pivotY="24"
+                android:rotation="-150"
+                android:scaleX="0.55"
+                android:scaleY="0.55">
+                <path
+                    android:name="ring_path"
+                    android:fillAlpha="0"
+                    android:pathData="M44.86,17A22,22 0,1 0,44.86 31H36.7A14.5,14.5 0,1 1,36.7 17Z">
+                    <aapt:attr name="android:fillColor">
+                    <gradient android:type="linear" android:startX="8" android:startY="44" android:endX="42" android:endY="4">
+                        <item android:offset="0" android:color="@color/gold_light" />
+                        <item android:offset="0.55" android:color="@color/gold" />
+                        <item android:offset="1" android:color="@color/gold_deep" />
+                    </gradient>
+                    </aapt:attr>
+                </path>
+            </group>
+            <group
+                android:name="dot"
+                android:pivotX="24"
+                android:pivotY="24"
                 android:scaleX="0"
                 android:scaleY="0">
-                <path
-                    android:fillColor="@color/yellow"
-                    android:pathData="M39,39h22v22h-22z" />
+                <path android:pathData="M17.7,24a6.3,6.3 0,1 0,12.6 0a6.3,6.3 0,1 0,-12.6 0Z">
+                    <aapt:attr name="android:fillColor">
+                    <gradient android:type="linear" android:startX="8" android:startY="44" android:endX="42" android:endY="4">
+                        <item android:offset="0" android:color="@color/gold_light" />
+                        <item android:offset="0.55" android:color="@color/gold" />
+                        <item android:offset="1" android:color="@color/gold_deep" />
+                    </gradient>
+                    </aapt:attr>
+                </path>
             </group>
         </vector>
     </aapt:attr>
 
-    <target android:name="arc">
+    <target android:name="ring">
         <aapt:attr name="android:animation">
-            <objectAnimator
-                android:duration="700"
-                android:interpolator="@android:interpolator/fast_out_slow_in"
-                android:propertyName="trimPathEnd"
-                android:valueFrom="0"
-                android:valueTo="1"
-                android:valueType="floatType" />
+            <set>
+                <objectAnimator android:duration="820" android:interpolator="@android:interpolator/fast_out_slow_in" android:propertyName="rotation" android:valueFrom="-150" android:valueTo="0" android:valueType="floatType" />
+                <objectAnimator android:duration="820" android:interpolator="@android:interpolator/fast_out_slow_in" android:propertyName="scaleX" android:valueFrom="0.55" android:valueTo="1" android:valueType="floatType" />
+                <objectAnimator android:duration="820" android:interpolator="@android:interpolator/fast_out_slow_in" android:propertyName="scaleY" android:valueFrom="0.55" android:valueTo="1" android:valueType="floatType" />
+            </set>
         </aapt:attr>
     </target>
 
-    <target android:name="square">
+    <target android:name="ring_path">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:duration="360" android:interpolator="@android:interpolator/linear" android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+
+    <target android:name="dot">
         <aapt:attr name="android:animation">
             <set>
-                <objectAnimator
-                    android:duration="460"
-                    android:interpolator="@android:anim/overshoot_interpolator"
-                    android:propertyName="scaleX"
-                    android:startOffset="380"
-                    android:valueFrom="0"
-                    android:valueTo="1"
-                    android:valueType="floatType" />
-                <objectAnimator
-                    android:duration="460"
-                    android:interpolator="@android:anim/overshoot_interpolator"
-                    android:propertyName="scaleY"
-                    android:startOffset="380"
-                    android:valueFrom="0"
-                    android:valueTo="1"
-                    android:valueType="floatType" />
-                <objectAnimator
-                    android:duration="520"
-                    android:interpolator="@android:interpolator/fast_out_slow_in"
-                    android:propertyName="rotation"
-                    android:startOffset="380"
-                    android:valueFrom="-45"
-                    android:valueTo="0"
-                    android:valueType="floatType" />
+                <objectAnimator android:duration="480" android:interpolator="@android:anim/overshoot_interpolator" android:propertyName="scaleX" android:startOffset="500" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" />
+                <objectAnimator android:duration="480" android:interpolator="@android:anim/overshoot_interpolator" android:propertyName="scaleY" android:startOffset="500" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" />
             </set>
         </aapt:attr>
     </target>
