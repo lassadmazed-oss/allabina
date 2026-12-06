@@ -62,7 +62,7 @@ describe('العرض: «نفس الكلفة · أسرع»', () => {
   })
 
   it('الصفحات: «نفس الكلفة» في كلّ بطاقة، المرجع بالرمز موش بالنسبة، وجملة النسبة كي فمّا نسبة برك', () => {
-    for (const page of ['app/[locale]/page.tsx', 'app/[locale]/simulateur/page.tsx', 'app/[locale]/methodes/page.tsx', 'app/[locale]/methodes/[code]/page.tsx']) {
+    for (const page of ['app/[locale]/page.tsx', 'app/[locale]/simulateur/simulateur-view.tsx', 'app/[locale]/methodes/page.tsx', 'app/[locale]/methodes/[code]/page.tsx']) {
       expect(read(page), page).toContain('isSameCost(')
     }
     const methods = read('app/[locale]/methodes/page.tsx')

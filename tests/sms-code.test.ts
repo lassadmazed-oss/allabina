@@ -23,7 +23,7 @@ const ACTIONS = read('lib/actions/phone-code.ts')
 const DOOR = read('app/[locale]/citoyen/entrer/page.tsx')
 const CODE_PAGE = read('app/[locale]/citoyen/entrer/code/page.tsx')
 const FORM = read('components/PhoneDoor.tsx')
-const SIM = read('app/[locale]/simulateur/page.tsx')
+const SIM = read('app/[locale]/simulateur/simulateur-view.tsx')
 const ADMIN = read('app/[locale]/admin/sms/page.tsx')
 
 describe('كلّ رسالة بالفلوس', () => {
@@ -150,7 +150,7 @@ describe('الحساب من أوّل لحظة', () => {
     // «أنشئ حسابك» على طريقة مزاد (03/12/2026): كلمة السرّ والولاية والموافقة في النموذج الكامل برك — المحاكي يقعد قصير
     expect(FORM).toContain('{full ? (')
     expect(FORM.indexOf('name="password"')).toBeGreaterThan(FORM.indexOf('{full ? ('))
-    expect(read('app/[locale]/simulateur/page.tsx')).toContain('<PhoneDoor locale={locale} t={t} next={resultHref} idPrefix="gate" submit={t.sms.gateSubmit} />')
+    expect(read('app/[locale]/simulateur/simulateur-view.tsx')).toContain('<PhoneDoor locale={locale} t={t} next={resultHref} idPrefix="gate" submit={t.sms.gateSubmit} />')
     expect(FORM).toContain('{s.consent}')
   })
 

@@ -123,7 +123,7 @@ describe('المحاكي دون أداء وبالأداء', () => {
   })
 
   it('الصفحة العمومية: النطاق والمتر والمجموع والسور بالأساس الآخر، بحروفهم', () => {
-    const page = read('app/[locale]/simulateur/page.tsx')
+    const page = read('app/[locale]/simulateur/simulateur-view.tsx')
     for (const id of ['id="sim-other-tax"', 'id="sim-other-range"', 'id="sim-other-m2"', 'id="sim-total-other"', 'id="sim-cloture-other"']) expect(page, id).toContain(id)
     expect(read('components/OtherTax.tsx')).toContain('<AmountWords amount={other} locale={locale} />')
     // «تشطيب كامل» يقعد مخبّي

@@ -35,7 +35,7 @@ describe('مفتاح واحد مع التقدير', () => {
     expect(SMS_DEFAULTS.gate_estimate).toBe(false)
     expect('gate_choices' in SMS_DEFAULTS).toBe(false)
     expect(read('lib/phone-codes.ts')).toContain(".select('enabled, gate_estimate, sender, code_ttl_minutes, per_phone_hour, per_phone_day, per_ip_hour, daily_cap')")
-    for (const source of [BASKET, PROJECT, ACTIONS, ADMIN, read('lib/phone-codes.ts'), read('app/[locale]/choix/page.tsx'), read('app/[locale]/choix/[ref]/page.tsx')]) expect(source).not.toMatch(/gate_choices|gateChoices/)
+    for (const source of [BASKET, PROJECT, ACTIONS, ADMIN, read('lib/phone-codes.ts'), read('app/[locale]/choix/choix-view.tsx'), read('app/[locale]/choix/[ref]/page.tsx')]) expect(source).not.toMatch(/gate_choices|gateChoices/)
   })
 
   it('شاشة «الرسائل القصيرة»: مربّعان لا ثلاثة، وكلمة المفتاح تذكر الاختيار', () => {
@@ -128,8 +128,8 @@ describe('الباب يعرض ما اختاره، وبعد الكود يُقال
     // وما ضغط عليه ثمّ رجع بلا ما يكتب اسمه: يستنّى، ولا يُسمّى «في مشروعك» — في صفحة القطعة وفي القائمة
     expect(picks).toContain('{needAccount ? labels.pendingPick : labels.inProject}')
     expect(article).toContain('pendingPick: t.basket.pendingPick')
-    const list = read('app/[locale]/choix/page.tsx')
-    expect(list).toContain('const needAccount = !session && (await getSmsSettings()).gate_estimate')
+    const list = read('app/[locale]/choix/choix-view.tsx')
+    expect(list).toContain('const needAccount = !session && sms.gate_estimate')
     expect(list).toContain('{needAccount ? t.basket.pendingPick : k.inProject}')
   })
 })

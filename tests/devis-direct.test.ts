@@ -29,7 +29,7 @@ describe('الديفي مباشرة للشركة', () => {
     expect(action).toContain("if (!isEmailAddress(email)) redirect(withFlash(page, 'err', 'email_invalid'))")
     expect(action.indexOf('isEmailAddress(email)')).toBeLessThan(action.indexOf('.insert({'))
     expect(action).toMatch(/phone,\n\s+email,\n\s+message,/)
-    const page = read('app/[locale]/choix/[ref]/devis/page.tsx')
+    const page = read('app/[locale]/choix/[ref]/devis/quote-view.tsx')
     expect(page).toContain('<input id="quote-email" name="email" type="email" dir="ltr" required')
     // في الملخّص: مخبّي كيف التليفون (الرابط ينجم يتبعث لغير صاحبو)
     expect(page).toContain('{ltr(maskEmail(lead.email))}')

@@ -143,8 +143,8 @@ describe('تحت كلّ مبلغ يراه الحريف', () => {
 
   // شاشات الحريف والزائر التي تعرض مبالغ: التقدير، الكاتالوج، «مشروعي»، العرض، الديفي، النماذج، طرق البناء
   const SCREENS = [
-    'app/[locale]/simulateur/page.tsx',
-    'app/[locale]/choix/page.tsx',
+    'app/[locale]/simulateur/simulateur-view.tsx',
+    'app/[locale]/choix/choix-view.tsx',
     'app/[locale]/choix/[ref]/page.tsx',
     'app/[locale]/partenaires/[ref]/page.tsx',
     'app/[locale]/modeles/[slug]/page.tsx',

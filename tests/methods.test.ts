@@ -128,13 +128,13 @@ describe('الطريقة تُقرأ من القاعدة، لا من العنوا
     expect(read('lib/board-queries.ts')).toContain('const chosen = pickMethod(methods, project.construction_method)')
     expect(read('lib/board-queries.ts')).toContain('getChoiceCategories(false),\n    getConstructionMethods(),')
     expect(read('lib/actions/board.ts')).toContain("pickMethod(await getConstructionMethods(), str(form, 'construction_method'))")
-    for (const page of ['app/[locale]/simulateur/page.tsx', 'app/[locale]/methodes/page.tsx', 'app/[locale]/modeles/[slug]/page.tsx', 'app/[locale]/citoyen/(espace)/projet/page.tsx']) {
+    for (const page of ['app/[locale]/simulateur/simulateur-view.tsx', 'app/[locale]/methodes/page.tsx', 'app/[locale]/modeles/[slug]/page.tsx', 'app/[locale]/citoyen/(espace)/projet/page.tsx']) {
       expect(read(page), page).not.toMatch(/sp\.(discount|rate|remise)/)
     }
   })
 
   it('ولا رقم «15» مكتوب في الشفرة: هو إعدادٌ في القاعدة', () => {
-    for (const file of ['lib/construction.ts', 'lib/simulator.ts', 'lib/simulator-data.ts', 'lib/board.ts', 'app/[locale]/methodes/page.tsx', 'app/[locale]/methodes/[code]/page.tsx', 'app/[locale]/simulateur/page.tsx']) {
+    for (const file of ['lib/construction.ts', 'lib/simulator.ts', 'lib/simulator-data.ts', 'lib/board.ts', 'app/[locale]/methodes/page.tsx', 'app/[locale]/methodes/[code]/page.tsx', 'app/[locale]/simulateur/simulateur-view.tsx']) {
       const code = read(file)
         .replace(/\/\*[\s\S]*?\*\//g, '')
         .replace(/\/\/[^\n]*/g, '')
@@ -271,7 +271,7 @@ describe('العرض', () => {
   })
 
   it('المحاكي يعرض الطريقة خطوةً، وما تربحه في النتيجة؛ والمقارنة تقول «كيف كيف» و«حسب اختياراتك»', () => {
-    const page = read('app/[locale]/simulateur/page.tsx')
+    const page = read('app/[locale]/simulateur/simulateur-view.tsx')
     expect(page).toContain('name="method"')
     expect(page).toContain('id="sim-saving"')
     expect(page).toContain("query.set('method', run.method.code)")

@@ -38,7 +38,7 @@ describe('عند الفريق (24/11/2026، «زيد الجدول في ملفّ 
  */
 
 const read = (p: string) => readFileSync(p, 'utf8')
-const SIM = read('app/[locale]/simulateur/page.tsx')
+const SIM = read('app/[locale]/simulateur/simulateur-view.tsx')
 const SQL = read('supabase/migrations/20270104090000_tasbiqa.sql')
 const sum = (xs: number[]) => Math.round(xs.reduce((a, b) => a + b * 1000, 0)) / 1000
 
