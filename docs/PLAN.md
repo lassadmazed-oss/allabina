@@ -3437,6 +3437,16 @@
 - **التحقّق:** `tsc` 0، `vitest` 192/192 ملف · 2605/2605. النشر من worktree `al-labina-cat/audit-0612` على `d0a2d28`. قبل promote: 2 preload متاع خطّ في `/ar`، شنك `4bd1b696-139174b95e843013.js` فيه إصلاح #418، `/pitch/*.pdf` 200 (application/pdf)، `/pitch/demo.html` و`/brand-direction.html` 404، `/ar/admin/prospection/presentation` 307 للدخول، `/.git/config` 404، `security.txt` 200. صفحة العرض ما تشافتش على الإنتاج (تحتاج دخول الإدارة). التسخين: 324/324 صفحة 200، 977 تصويرة (970 تسخّنو بوسط 461 ms · 7 كانو سخونين · 0 غلطات)، `indexnow.mjs` 324 URL (HTTP 200).
 - **الحدّ:** ما تتنشرش بناية أقدم من `d0a2d28`.
 
+## العروض التجارية الثلاثة على التابلات: `allabina.site/presentations` (06/12/2026 العشية — **منشور على allabina.site** بطلبو «للثلاثة عروض نحبّ نحلّهم على التابلات … زيد راوتر باش نحلّهم في البراوزر … اعمل اللي يلزم»: الالتزام `39fe35c` (fast-forward فوق `8208f19`)، مرفوع لـGitHub فرع `v1`، بلا ترحيل (`v1` تقعد 149)، الحيّ `al-labina-bo5ilvj58` (`dpl_4PMUQNF5YJy5yUByHu3CSHGwygNq`، بناء `--prod --skip-domain` ثمّ promote)، الرجوع `al-labina-feck3ospk`)
+
+- **شنوّة:** دوسي `Desktop\allabina-presentations` (ما عملتوش حتّى جلسة Claude؛ عروض HTML بالفرنسي، 1920×1080 تتصغّر على الشاشة، صبع/ضغطة/أسهم، F شاشة كاملة، `?still` بلا حركة) في `public/presentations/` كيما هو: `index.html` (صفحة الاختيار)، `client.html`، `fournisseurs.html`، `architectes.html`، `deck.css/js`، `demos.js`، والتصاور في `icons/` (كانت `../icons/ai/`)، `images/` (كانت `../images/`)، `img/`. التبديل الوحيد في الملفّات: الروابط «../».
+- **الروابط:** `/presentations` ← `/presentations/index.html`، و`/presentations/client|fournisseurs|architectes` ← `….html` (redirects 307 في `next.config.mjs`، قبل الـmiddleware اللي كان يبعث أيّ رابط بلا امتداد لـ`/ar/…`). قائمة العروض `PRESENTATION_DECKS`.
+- **الخطّ:** العروض تاخذ Readex Pro من Google (كيما ملفّاتو). `presentationsCsp` تزيد `fonts.googleapis.com` (style) و`fonts.gstatic.com` (font) على `/presentations/:path*` وحدها، بعد قاعدة الموقع (Next ياخذ آخر قيمة)؛ باقي الموقع ما تبدّلش (Cairo من الموقع). موش Cairo: خيارو، ما تبدّلش.
+- **Google:** `X-Robots-Tag: noindex, nofollow` على `/presentations/*`؛ موش في الـsitemap.
+- **ردّ بالك:** العروض فيها أمثلة أسوام (179 294 د.ت للدار 120 م² في صفاقس، 59/119/199 د.ت للباكات = متاع القاعدة) و«Garantie 10 ans» (موجودة زادة في CommercialDeck الحيّ) — كلّ من عندو الرابط يشوفهم. ما يتبدّلوش وحدهم كي تتبدّل الأسوام من الإدارة.
+- **التحقّق:** `tsc` 0، `vitest` 193/193 · 2610/2610 (`tests/presentations.test.ts` جديد؛ `tests/securite.test.ts` يقبل عنواني الخطّ). المتصفّح محلّياً (1180×820): الروابط القصيرة، الخطّ محمّل، 0 تصويرة مكسورة في الثلاثة، الضغطة تعدّي، 0 غلطة. قبل promote: 307 + Location للأربعة، 200 للصفحات والتصاور، CSP بالخطّ على العروض وبلاه على `/ar`، 2 preload خطّ في `/ar`، شنك `4bd1b696-139174b95e843013.js` فيه الإصلاح، `/brand-direction.html` و`/pitch/demo.html` 404. بعد promote على www.allabina.site: `/presentations` و`/presentations/client` 200 بعد التحويل، الرؤوس كيما فوق.
+- **الحدّ:** ما تتنشرش بناية أقدم من `39fe35c`.
+
 ## التشغيل
 
 ```bash
