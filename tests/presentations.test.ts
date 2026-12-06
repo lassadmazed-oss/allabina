@@ -118,4 +118,34 @@ describe('العروض التجارية (public/presentations)', () => {
       for (const name of AR) expect(ar).toContain(`href="${name}-ar.html"`)
     })
   })
+
+  // Packs v2 (afcd229, 06/12): نفس السعات بالفرنسي وبالعربي، والمعماري بروفايل مجّاني + Studio بلا «−20 %».
+  describe('الباكات v2 في العروض', () => {
+    const page = (name: string) => readFileSync(join(DIR, `${name}.html`), 'utf8').replace(/<!--[\s\S]*?-->/g, '')
+    it('المزوّدين: 25 / 120 / بلا حدّ، والبروفايل المجّاني تحت الباكات، في الزوز', () => {
+      for (const name of ['fournisseurs', 'fournisseurs-ar']) {
+        const html = page(name)
+        expect(html, name).toContain('class="free-band"')
+        expect(html, name).not.toMatch(/(?:10 articles|10 قطع|60 articles|60 قطعة)/)
+      }
+      expect(page('fournisseurs')).toContain('2 catalogues · 25 produits')
+      expect(page('fournisseurs-ar')).toContain('2 كاتالوج · 25 منتوج')
+    })
+    it('المعماريين: بروفايل مجّاني + Studio، وما عادش «−20 %» في حتّى بلاصة', () => {
+      for (const name of ['architectes', 'architectes-ar']) {
+        const html = page(name)
+        expect(html, name).toContain('Studio')
+        expect(html, name).not.toMatch(/−20|20 ?%/)
+      }
+      expect(page('architectes')).toContain('Profil gratuit')
+      expect(page('architectes-ar')).toContain('بروفايل مجّاني')
+    })
+    it('صورة الجليز الإسمنتي الجديدة في العروض الأربعة، والقديمة ما عادش', () => {
+      for (const name of ['client', 'client-ar', 'fournisseurs', 'fournisseurs-ar']) {
+        const html = page(name)
+        expect(html, name).toContain('img/tiles-cour-')
+        expect(html, name).not.toMatch(/tiles-700|tile-marble-300/)
+      }
+    })
+  })
 })
