@@ -125,9 +125,11 @@ describe('الصفحة والمكوّن', () => {
   const SHOW = read('components/StoryShow.tsx')
   const CSS = read('app/globals.css')
 
-  it('الصفحة الأولى تقرا تصاور القصص المخبّية والمراحل، وتبعثهم للمكوّن', () => {
-    expect(HOME).toContain('Promise.all(projectIds.map((id) => publicStoryMedia(id)))')
-    expect(HOME).toContain('<StoryShow slides={show.slides} stories={show.stories} t={t.stories} />')
+  // الصفحة الأولى ولّات index.html متاع التصميم (06/12/2026، «الصفحات اللي صمّمتها استعملهم كيما هوما»): ما فيهاش «قصص
+  // النجاح»، فالمكوّن ما عادش يتحطّ فيها (يقعد جاهز كي يرجع في التصميم)
+  it('الصفحة الأولى ما عادش تحطّ العرض ولا تقرا تصاور القصص', () => {
+    expect(HOME).not.toContain('<StoryShow ')
+    expect(HOME).not.toContain('publicStoryMedia(')
   })
 
   it('تدور وحدها وتوقف: الفأرة، الصبع، التركيز بالكلافيي، «حركة أقلّ»، وزرّ «وقّف»', () => {

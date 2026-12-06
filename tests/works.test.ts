@@ -147,7 +147,8 @@ describe('«كلّ بوطون يهزّك لانترفاس أخرى»', () => {
 
   it('روابط قديمة (?type=…، ?method=bloc) تفتح الدار مباشرة', () => {
     expect(SIM).toContain("const legacy = ['type', 'area', 'floors', 'stage', 'method'].some((k) => one(sp[k]) !== '')")
-    expect(read('app/[locale]/page.tsx')).toContain('href={`/${locale}/simulateur?method=${x.code}`}')
+    // الصفحة الأولى ما عادش فيها بطاقات الطرق (التصميم، 06/12/2026): الروابط ?method= في /methodes
+    expect(read('app/[locale]/methodes/page.tsx')).toContain('href={`/${locale}/simulateur?method=${x.code}`}')
   })
 
   it('المطلب: النوع شاشة، ثمّ نموذجه — ومن المحاكي يصل بمعطياته', () => {

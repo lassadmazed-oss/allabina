@@ -21,11 +21,12 @@ describe('عدد تصاور «أفكار للديكور» من الإدارة', 
     }
   })
 
-  it('الصفحة الأولى تقصّ بالعدد، وصفر = بلا شريط', () => {
+  // شريط «أفكار للديكور» خرج من الصفحة الأولى (06/12/2026، «الصفحات اللي صمّمتها استعملهم كيما هوما»): التصميم ما
+  // فيهوش. العدد يقعد محفوظ في الإدارة، أما الصفحة الأولى ما عادش تقراه
+  it('الإعداد يقعد محفوظ، والصفحة الأولى ما عادش فيها الشريط', () => {
     const home = read('app/[locale]/page.tsx')
-    expect(home).toContain('.slice(0, modelSettings.ideas_count)')
-    expect(home).not.toContain('.slice(0, 5)')
-    expect(home).toContain('{ideas.length > 0 && ideas.length >= Math.min(3, modelSettings.ideas_count) && (')
+    expect(home).not.toContain('ideas_count')
+    expect(home).not.toContain('IDEA_SLUGS')
     expect(read('lib/model-queries.ts')).toContain('ideas_count: Number(data.ideas_count ?? 5)')
   })
 

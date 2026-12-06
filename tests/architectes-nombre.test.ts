@@ -23,15 +23,12 @@ describe('عدد المعماريين في الصفحة الأولى من الإ
     }
   })
 
-  it('السطر يقصّ بالعدد؛ صفر = البلوك الذهبي برك', () => {
+  // سطر المعماريين خرج من الصفحة الأولى (06/12/2026، «الصفحات اللي صمّمتها استعملهم كيما هوما»): التصميم ما فيهوش؛
+  // المعماريين في /architectes. العدد يقعد محفوظ في الإدارة، أما الصفحة الأولى ما عادش تقراه
+  it('الإعداد يقعد محفوظ (بين 0 و12)، والصفحة الأولى ما عادش فيها سطر المعماريين', () => {
     const page = read('app/[locale]/page.tsx')
-    expect(page).toContain('const homeArchitects = architects.slice(0, modelSettings.architects_count)')
-    expect(page).toContain('{homeArchitects.length > 0 && (')
-    expect(page).toContain('{homeArchitects.map((x) => (')
-    expect(page).not.toContain('architects.slice(0, 3)')
-    // البلوك وزرّ «كلّ المعماريين» برّا الشرط: يقعدو حتّى كي العدد صفر
-    const section = page.slice(page.indexOf('<section id="architects"'), page.indexOf('{homeArchitects.length > 0 && ('))
-    expect(section).toContain('{t.archi.all}')
+    expect(page).not.toContain('architects_count')
+    expect(page).not.toContain('<section id="architects"')
     const q = read('lib/model-queries.ts')
     expect(q).toContain('export const ARCHITECTS_MAX = 12')
     expect(q).toContain('architects_count: Number(data.architects_count ?? 3)')

@@ -30,8 +30,13 @@ describe('الشريط الدوّار مخبّى بمفتاح واحد', () => {
     expect(read('lib/actions/partners.ts')).toContain('banner_text')
   })
 
-  it('«الواجهة الكبيرة» في الصفحة الأولى وفي «أعلن معنا» لم تُمسّ', () => {
-    expect(read('app/[locale]/page.tsx')).toContain('<AdShowcase locale={locale} t={t} className="max-sm:hidden" media="(min-width: 640px)" />')
+  it('«الواجهة الكبيرة» في «أعلن معنا» لم تُمسّ، وإعلانها الأوّل في «واجهة الشركاء» بالصفحة الأولى', () => {
+    // الصفحة الأولى = تصميمو (06/12/2026، «الصفحات اللي صمّمتها استعملهم كيما هوما»): بطاقة إعلان «الواجهة» بلاصة AdShowcase
+    const home = read('app/[locale]/page.tsx')
+    expect(home).toContain("const ad = ads.find((x) => x.space_code === 'vitrine') ?? null")
+    expect(home).toContain('{showcase.length > 0 && <HomeOffers locale={locale} articles={showcase} categories={categories} stageOf={stageOf} ad={ad} />}')
+    // وعد الباك (ar.partners.bBanner): قطع الشركاء اللي باكهم فيه البانيير برك، موش الكاتالوج الكلّ
+    expect(home).toContain('const showcase = catalogue.filter((a) => packPartners.has(a.supplier_id))')
     expect(read('app/[locale]/publicite/page.tsx')).toContain('<AdShowcase locale={locale} t={t} />')
     expect(isSpaceShown('vitrine')).toBe(true)
   })
@@ -79,6 +84,7 @@ describe('ما كان يعد بالشريط يتبدّل معه', () => {
     expect(fr.partners.bBanner).toContain('vitrine des partenaires')
     expect(read('lib/ad-queries.ts')).toContain('const partners = await getBanners()')
     // العدد من الإدارة (03/12/2026) — tests/partenaires-nombre.test.ts
-    expect(read('app/[locale]/page.tsx')).toContain('<HomePartners locale={locale} t={t} partners={banners} count={modelSettings.partners_count} hasBanks={hasBanks} />')
+    // الصفحة الأولى = تصميمو (06/12/2026): شعارات الشركاء في HomePartnersDs، بالعدد متاع الإدارة
+    expect(read('app/[locale]/page.tsx')).toContain('<HomePartnersDs locale={locale} t={t} partners={banners.slice(0, modelSettings.partners_count)} hasBanks={hasBanks} />')
   })
 })

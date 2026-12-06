@@ -48,9 +48,10 @@ describe('مساحة اللمس `tap`', () => {
     expect(read('app/[locale]/choix/page.tsx')).toContain('<Link href={href} className="tap inline-block underline-offset-4 hover:underline">\n              {a.name}')
   })
 
-  it('«سلّتي» في الرأس، «الكلّ» في الأولى، «أعلن هنا»، رقم الشريك وروابط الرجوع فوق العنوان', () => {
+  it('«سلّتي» في الرأس، «أعلن هنا»، رقم الشريك وروابط الرجوع فوق العنوان', () => {
     expect(read('components/HeaderAccount.tsx')).toContain('className="tap me-1 inline-flex min-h-9')
-    expect(read('app/[locale]/page.tsx')).toContain('className={`tap inline-flex min-h-9 shrink-0')
+    // «الكلّ» في رأس أقسام الأولى القديمة راح مع الأقسام (06/12/2026، «الصفحات اللي صمّمتها استعملهم كيما هوما»)
+    expect(read('app/[locale]/page.tsx')).not.toContain('SectionHead')
     expect(read('components/AdShowcase.tsx')).toContain('className="ad-cta tap ')
     expect(read('app/[locale]/partenaires/[ref]/page.tsx')).toContain('<a href={telOf(phone)} className="tap num ')
     expect(read('app/[locale]/modeles/[slug]/page.tsx')).toContain('href={`/${locale}/modeles`} className="tap inline-block')
@@ -69,12 +70,19 @@ describe('مساحة اللمس `tap`', () => {
 })
 
 describe('روابط تكبر بالحقّ (44 px)', () => {
-  it('الأسفل: التليفون والإيميل وروابط الشركة، وما بقاش فيه `min-h-9`', () => {
-    expect(FOOTER).toContain('className="num inline-flex min-h-11 items-center text-sm font-semibold text-gold-light')
-    expect(FOOTER).toContain('className="inline-flex min-h-11 items-center text-sm font-semibold text-gold-light')
-    expect(FOOTER).toContain('className="inline-flex min-h-11 items-center text-sm font-medium text-white/75')
+  it('الأسفل: التليفون والإيميل والمكتب — الرابط يغطّي البطاقة الكلّ (أسفل التصميم، 06/12/2026)', () => {
+    const DS = read('styles/ds/style.css')
+    expect(FOOTER.match(/className="fc-link"/g)?.length).toBe(3)
+    expect(DS).toContain(':where(.ds) .fc-link::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 24px; }')
     expect(FOOTER).not.toContain('min-h-9')
-    expect(FOOTER).not.toContain('inline-block')
+  })
+
+  // التصميم (06/12/2026) خلّاهم بطول السطر (~24 px): في الشاشات باللمس يكبرو لـ 44 px، والحاسوب يقعد كيما التصميم
+  it('الأسفل: روابط الأعمدة والروابط القانونية تكبر لـ 44 px (باللمس)', () => {
+    const EXTRA = read('styles/ds-extra.css')
+    const touch = EXTRA.slice(EXTRA.indexOf('@media (pointer: coarse) {'))
+    expect(touch).toContain(':where(.ds) .site-footer ul { gap: 0; }')
+    expect(touch).toContain(':where(.ds) .site-footer ul a, :where(.ds) .ft-legal a { display: inline-flex; align-items: center; min-height: 44px; }')
   })
 
   it('أسطر الفلاتر (الأصناف والمهن) واحد تحت الآخر: الطول بالحقّ، موش مساحة شفّافة تركب على الجار', () => {
@@ -82,8 +90,17 @@ describe('روابط تكبر بالحقّ (44 px)', () => {
     expect(FILTERS).not.toContain(' tap ')
   })
 
-  it('اسم اللَّبنة في الرأس، وأسطر «تفاصيل» في صفحة الشريك', () => {
-    expect(HEADER).toContain('className="flex min-h-11 min-w-0 items-center gap-2"')
+  // «.brand» في التصميم ~34 px، و«.nu-item» (التليفون، السلّة، اللغة، الدخول) 36 px: باللمس 44 px؛ والسلّة في التليفون دائرة 44 px
+  it('اسم اللَّبنة وكبسولة الرأس (التليفون، السلّة، اللغة، الدخول) بطول 44 px', () => {
+    const EXTRA = read('styles/ds-extra.css')
+    const touch = EXTRA.slice(EXTRA.indexOf('@media (pointer: coarse) {'))
+    expect(touch).toContain(':where(.ds) .brand { min-height: 44px; }')
+    expect(touch).toContain(':where(.ds) .nu-item { height: 44px; }')
+    expect(EXTRA).toMatch(/\.ds-basket-phone \{[^}]*height: 44px; min-width: 44px;/)
+    expect(HEADER).toContain('<DsBasket locale={locale} initial={initial} label={t.nav.basket} className="ds-basket-phone" />')
+  })
+
+  it('أسطر «تفاصيل» في صفحة الشريك', () => {
     // «شركاء اللّبنة» (05/12/2026): الفروع مفتوحة في تبويب «العنوان»، والتبويبات نفسها طولها ≥ 44 px
     const partner = read('app/[locale]/partenaires/[ref]/page.tsx')
     expect(partner).not.toContain('<summary')
@@ -97,14 +114,19 @@ describe('«انتقل إلى المحتوى»', () => {
     expect(fr.common.skip).toBe('Aller au contenu')
   })
 
-  it('الرأس العمومي: أوّل رابط، والهدف بعد الشريط السفلي والورقة (والا Tab يطيح في «الرئيسية» موش في المحتوى)', () => {
+  it('الرأس العمومي: أوّل رابط، والهدف بعد الرأس وقائمة الهاتف (والا Tab يطيح في «الرئيسية» موش في المحتوى)', () => {
+    // رأس التصميم (06/12/2026): ما عادش فمّا شريط سفلي ولا ورقة؛ قائمة الهاتف (.mobile-menu) هي اللي قبل المحتوى
     const body = HEADER.slice(HEADER.indexOf('  return (\n    <>'))
-    expect(body.indexOf('<a href="#contenu" className="skip-link">')).toBeGreaterThan(0)
-    expect(body.indexOf('<a href="#contenu"')).toBeLessThan(body.indexOf('<header'))
-    const target = body.indexOf('<span id="contenu" className="block scroll-mt-16" />')
-    expect(target).toBeGreaterThan(body.indexOf('<TabBar '))
-    expect(target).toBeGreaterThan(body.indexOf('</Sheet>'))
-    expect(body.slice(target)).toMatch(/^<span id="contenu" className="block scroll-mt-16" \/>\s*<\/>/)
+    const skip = body.indexOf('<a className="skip-link" href="#contenu">')
+    expect(skip).toBeGreaterThan(0)
+    expect(skip).toBeLessThan(body.indexOf('<header'))
+    expect(body.slice(0, skip)).not.toMatch(/<(a|Link|button)\b/)
+    const target = body.indexOf('<span id="contenu" className="block scroll-mt-24" />')
+    expect(target).toBeGreaterThan(body.indexOf('<div className="mobile-menu"'))
+    expect(target).toBeGreaterThan(body.indexOf('<AccountLoader '))
+    expect(body.slice(target)).toMatch(/^<span id="contenu" className="block scroll-mt-24" \/>\s*<\/>/)
+    // والتصميم يخبّيه حتّى يوصلو الكلافيي
+    expect(read('styles/ds/style.css')).toContain(':where(.ds) .skip-link:focus { top: 12px; }')
   })
 
   it('الفضاءات: أوّل رابط في الغلاف، والهدف هو المحتوى', () => {

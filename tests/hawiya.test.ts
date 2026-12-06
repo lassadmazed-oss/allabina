@@ -17,8 +17,11 @@ const CSS = read('app/globals.css')
 
 describe('الهويّة الصفراء: الرأس والحاسبة', () => {
   it('رقم الشركة في الرأس يتكتب من اليسار لليمين (ما يتقلبش)، وكي تضغط عليه يطلبو', () => {
-    expect(HEADER).toContain('<a id="header-phone" href={companyPhoneHref()}')
-    expect(HEADER).toMatch(/<span dir="ltr" className="num">\s*\{companyPhoneLabel\(\)\}\s*<\/span>/)
+    // رأس التصميم (06/12/2026): الرقم في كبسولة الزجاج (nu-phone) وفي قائمة الهاتف، الزوز روابط tel: ومن اليسار لليمين
+    expect(HEADER).toContain('const phone = companyPhoneLabel()')
+    expect(HEADER).toContain('<a className="nu-item nu-phone" href={companyPhoneHref()}')
+    expect(HEADER).toMatch(/<span className="nu-num" dir="ltr">\s*\{phone\}\s*<\/span>/)
+    expect(HEADER).toMatch(/<a href=\{companyPhoneHref\(\)\}>[\s\S]*?<span dir="ltr">\{phone\}<\/span>/)
   })
 
   it('«ملخّص مشروعك» بلا فلوس: التقدير يتحسب في الخادم ويبان في الشاشة الجاية (وباب الكود قبلو للزائر)', () => {

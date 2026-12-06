@@ -278,8 +278,10 @@ describe('الصفحة العمومية والربط', () => {
 
   it('في القائمة، في أسفل الصفحة، في البحث وفي llms.txt', () => {
     const header = read('components/PublicHeader.tsx')
+    // في الرأس: «اكتشف» وبطاقة البرنامج فيه (التصميم، 06/12/2026)
     expect(header.match(/to\('\/brique-par-brique'\)/g)).toHaveLength(2)
-    expect(read('components/SiteFooter.tsx')).toContain("to('/brique-par-brique')")
+    // أسفل الصفحة = أسفل التصميم، والبرنامج تزاد فيه في عمود «اكتشف» (قطعة ناقصة، 06/12/2026)
+    expect(read('components/SiteFooter.tsx')).toContain("{ href: to('/brique-par-brique'), label: L('لبنة بلبنة', t.lbina.nav) }")
     expect(read('lib/public-paths.ts')).toContain("'brique-par-brique',")
     expect(read('lib/seo.ts')).toContain("'/brique-par-brique',")
     expect(ar.seo.pages['/brique-par-brique']).toBeTruthy()
@@ -391,14 +393,19 @@ describe('بلوك البرنامج في الصفحة الرئيسية', () => {
   const page = read('app/[locale]/page.tsx')
   const block = read('components/HomeLbina.tsx')
 
-  it('تحت «مراحل الأشغال» وقبل «من نحن؟»، وكي يتسكّر البرنامج ما يظهرش', () => {
-    const phases = page.indexOf('<HomePhases ')
-    const lbina = page.indexOf('<HomeLbina ')
-    const about = page.indexOf('<HomeAbout ')
-    expect(phases).toBeGreaterThan(-1)
-    expect(lbina).toBeGreaterThan(phases)
-    expect(about).toBeGreaterThan(lbina)
-    expect(page).toContain('{lbina.enabled && <HomeLbina locale={locale} t={t} params={lbina.params} />}')
+  // الصفحة الأولى = index.html متاع التصميم (06/12/2026): البرنامج (زوز أقسام، components/ds/home/HomeLbinaDs.tsx) بعد
+  // «تحبّ تبني، تكمّل ولا تجدّد؟» وقبل «مراحل الأشغال»، والأرقام من نفس إعداد الإدارة
+  it('بعد المشاريع وقبل «مراحل الأشغال»، وكي يتسكّر البرنامج ما يظهرش', () => {
+    const projects = page.indexOf('<HomeProjects ')
+    const lbina = page.indexOf('<HomeLbinaDs ')
+    const phases = page.indexOf('<HomePhasesDs ')
+    expect(projects).toBeGreaterThan(-1)
+    expect(lbina).toBeGreaterThan(projects)
+    expect(phases).toBeGreaterThan(lbina)
+    expect(page).toContain('{lbina.enabled && <HomeLbinaDs locale={locale} params={lbina.params} />}')
+    const ds = read('components/ds/home/HomeLbinaDs.tsx')
+    expect(ds).toContain('lbinaPlan(params, { area: params.defaultArea, rate: standing.rate, cash: params.cash.start, monthly: params.monthly.start })')
+    expect(ds).toContain('<AmountWords amount={plan.cash} locale={locale}')
     // نفس القراءة المخبّية متاع صفحة البرنامج، مع بقيّة قراءات الصفحة (موجة وحدة)
     expect(page).toMatch(/await Promise\.all\(\[[^\]]*publicLbina\(\)[^\]]*\]\)/)
   })

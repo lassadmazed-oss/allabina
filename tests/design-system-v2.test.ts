@@ -8,9 +8,11 @@ const read = (p: string) => readFileSync(p, 'utf8')
 describe('تطبيق الهوية الموحّدة 60/30/10 + التصغير التلقائي + اقتراحي + مهام بالكعبة', () => {
   it('الألوان الموحّدة وإصلاح السهم المزدوج وتحديد الخطوة 4 في globals.css', () => {
     const css = read('app/globals.css')
-    expect(css).toContain('--color-ground: #f5f4f0;')
+    // ألوان التصميم الجديد (06/12/2026، allabina-desing): الأرضية #F7F5EF، الفحمي #14171A، الأصفر #F6C324
+    expect(css).toContain('--color-ground: #f7f5ef;')
+    expect(css).toContain('--color-ink: #14171a;')
     expect(css).toContain('--color-surface: #ffffff;')
-    expect(css).toContain('--color-gold-light: #f6c225;')
+    expect(css).toContain('--color-gold-light: #f6c324;')
     expect(css).toContain('appearance: none !important;')
     expect(css).toContain('.sim-choice-on')
   })

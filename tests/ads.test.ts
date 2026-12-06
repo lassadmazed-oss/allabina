@@ -75,8 +75,18 @@ describe('المساحات الإشهارية: مساحتان تبيعهما ا�
     expect(SHOWCASE).toContain('`/${locale}/choix/${articleSlug(x.ref)}`')
   })
 
-  it('الواجهة الكبيرة في الصفحة الأولى، والشريط تحت رأس كلّ صفحة عمومية', () => {
-    expect(read('app/[locale]/page.tsx')).toContain('<AdShowcase locale={locale} t={t} className="max-sm:hidden" media="(min-width: 640px)" />')
+  it('الواجهة الكبيرة في «أعلن معنا»، إعلانها الأوّل في «واجهة الشركاء» بالصفحة الأولى، والشريط تحت رأس كلّ صفحة عمومية', () => {
+    // الصفحة الأولى = تصميمو (06/12/2026، «الصفحات اللي صمّمتها استعملهم كيما هوما»): بطاقة الإعلان في «واجهة الشركاء»
+    // تاخو أوّل إعلان «الواجهة الكبيرة»، والواجهة الدوّارة كاملة تقعد في «أعلن معنا»
+    const home = read('app/[locale]/page.tsx')
+    expect(home).toContain("const ad = ads.find((x) => x.space_code === 'vitrine') ?? null")
+    expect(home).toContain('ad={ad}')
+    const offers = read('components/ds/home/HomeBottom.tsx')
+    expect(offers).toContain('src={sizedFile(`/api/files/ad/${ad.id}`, 160)}')
+    // إعلان التجربة بنفس العلامة متاع «أعلن معنا» (AdShowcase): «تجربة · TEST»
+    expect(offers).toContain("{ad && !ad.is_test ? L('إعلان', 'Publicité') : L('تجربة · TEST', 'Essai · TEST')}")
+    expect(offers).toContain('const link = ad ? adHref(ad, locale) : null')
+    expect(PUBLIC_PAGE).toContain('<AdShowcase locale={locale} t={t} />')
     expect(read('components/PublicHeader.tsx')).toContain('<BannerStrip locale={locale} t={t}')
     // الواجهة: إعلانات «الواجهة الكبيرة» وحدها؛ الشريط: كلّ الإعلانات
     expect(SHOWCASE).toContain("const big = ads.filter((x) => x.space_code === 'vitrine')")

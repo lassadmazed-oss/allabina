@@ -35,9 +35,11 @@ describe('عدد النماذج من الإدارة', () => {
     expect(firstModels([1, 2], 5)).toEqual([1, 2])
   })
 
-  it('الصفحة الأولى والمعرض يقراو العدد من الحافظة العمومية', () => {
+  // الصفحة الأولى ما عادش فيها شريط النماذج (06/12/2026، «الصفحات اللي صمّمتها استعملهم كيما هوما»): home_count يقعد
+  // محفوظ في الإدارة أما ما عادش يبدّل شيء فيها؛ المعرض يقرا latest_count كيما قبل
+  it('المعرض يقرا العدد من الحافظة العمومية، والصفحة الأولى ما عادش تقرا home_count', () => {
     expect(read('lib/public-cache.ts')).toContain("export const publicModelSettings = kept('model-settings', () => getModelSettings())")
-    expect(read('app/[locale]/page.tsx')).toContain('<ModelsRoll models={firstModels(models, modelSettings.home_count)}')
+    expect(read('app/[locale]/page.tsx')).not.toContain('home_count')
     const gallery = read('app/[locale]/modeles/models-list.tsx')
     expect(gallery).toContain('modelSettings.latest_count > 0')
     expect(gallery).toContain('<ModelsRoll models={firstModels(all, modelSettings.latest_count)}')

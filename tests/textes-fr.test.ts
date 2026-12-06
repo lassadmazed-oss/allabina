@@ -138,7 +138,11 @@ describe('اسم المعماري تحت النماذج وفي الأولى', ()
     expect(read('lib/model-queries.ts')).toContain('architect_name_fr: suppliers?.company_name_fr ?? null')
     expect(read('components/ModelCard.tsx')).toContain("const architect = inLocale(locale, model, ['architect_name']).architect_name")
     expect(read('app/[locale]/modeles/[slug]/page.tsx')).toContain("const architect = inLocale(locale, model, ['architect_name']).architect_name")
-    expect(read('app/[locale]/page.tsx')).toContain('.map((x) => partnerIn(locale, x))')
+    // الأولى = أقسام التصميم (06/12/2026، «الصفحات اللي صمّمتها استعملهم كيما هوما»): شريط المعماريين ما عادش فيها؛
+    // الأسماء اللي تبان فيها (الشركاء والقطع) تتقرا بالفرنسية كي تكون
+    const bottom = read('components/ds/home/HomeBottom.tsx')
+    expect(bottom).toContain("const shown = partners.map((p) => inLocale(locale, p, ['company_name']))")
+    expect(bottom).toContain("a: inLocale(locale, a, ['name', 'company_name'])")
   })
 })
 

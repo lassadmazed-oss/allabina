@@ -246,7 +246,13 @@ describe('الفلاش في كلّ صفحة', () => {
 
   it('الصفحات العمومية: في رأس الهاتف ورأس الحاسوب، ويعرف إن كان صاحبها داخلاً', () => {
     // الحساب يتعرف في الخادم ولّا في المتصفّح (الصفحات المخبّية، 04/12/2026): HeaderBack
-    expect(count(HEADER, '<HeaderBack ')).toBe(2)
+    // رأس التصميم (06/12/2026) واحد لكلّ الشاشات: فلاش واحد قبل العلامة، برّا الروابط اللي تتخبّى تحت 1100px
+    expect(count(HEADER, '<HeaderBack ')).toBe(1)
+    const nav = HEADER.slice(HEADER.indexOf('<div className="nav">'), HEADER.indexOf('<Link className="brand"'))
+    expect(nav).toContain('<HeaderBack initial={initial} label={t.common.back} className="nav-back" />')
+    const css = read('styles/ds-extra.css')
+    expect(css).toMatch(/:where\(\.ds\) \.nav-back \{\s+display: grid;/)
+    expect(css).not.toMatch(/\.nav-back[^{]*\{[^}]*display: none/)
     expect(read('components/HeaderAccount.tsx')).toContain('<BackArrow label={label} signedIn={!!account?.user} className={className} />')
   })
 

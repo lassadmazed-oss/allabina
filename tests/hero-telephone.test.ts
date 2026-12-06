@@ -30,15 +30,18 @@ describe('الواجهة على التليفون', () => {
     expect(CSS).toContain(`${SHADE},\n      var(--color-brand-deep) url('/accueil/chantier-hero.webp') center 40% / cover no-repeat;`)
   })
 
-  it('التصويرة المخبّية في «مع شكون تتعامل؟» تاخو على التليفون نفس النسخة المقصوصة، وإلّا يحمّل الكاملة زادة', () => {
+  it('واجهة التصميم (06/12/2026): التليفون ياخو أصغر نسخة من صورة الورشة، والنسخة AVIF تتحمّل مع الـCSS', () => {
+    // الصفحة الأولى = index.html متاع التصميم كيما هو: صورة الواجهة بأربع نسخ (640 → 2000) بدل التصويرة المخبّية
     expect(TEAM_PHOTO.phone).toBe('/accueil/chantier-hero-phone.webp')
-    expect(HOME).toContain("srcSet: `${TEAM_PHOTO.phone} 1040w, ${TEAM_PHOTO.src} 2000w`, sizes: '(max-width: 479px) 340px, 2000px'")
-    // 340 × 3 (آيفون) = 1020 ≤ 1040: حتّى التليفون العالي ياخو المقصوصة
-    expect(340 * 3).toBeLessThanOrEqual(1040)
-    // فوق 479 «2000px»: حتّى حاسوب بعرض 1024 (أقلّ من 1040) ياخو الكاملة، نفس اللي تحمّلت للخلفية، موش الزوز
-    expect(HOME).not.toContain("340px, 100vw'")
-    expect(HOME).not.toMatch(/<img\s+src=\{TEAM_PHOTO\.src\}[^>]*loading="lazy"/)
-    expect(CSS).toMatch(/\.home-hero-team > img \{\s*display: none;/)
+    const TOP = readFileSync('components/ds/home/HomeTop.tsx', 'utf8')
+    expect(TOP).toContain("export const HERO_SIZES = '(max-width: 640px) 160vw, 100vw'")
+    expect(TOP).toContain("export const HERO_AVIF = set('chantier-hero', [640, 960, 1440, 2000], 'avif')")
+    expect(TOP).toMatch(/<img className="hero-img"[^>]*fetchPriority="high" loading="eager"/)
+    expect(HOME).toContain('<link rel="preload" as="image" type="image/avif" fetchPriority="high" imageSrcSet={HERO_AVIF} imageSizes={HERO_SIZES} />')
+    expect(HOME).not.toContain('TEAM_PHOTO')
+    // أصغر نسخة خفيفة برشا (تليفون 375 × 160vw = 600)
+    expect(statSync('public/ds/images/chantier-hero-640.avif').size).toBeLessThan(40 * 1024)
+    expect(statSync('public/ds/images/chantier-hero-640.webp').size).toBeLessThan(60 * 1024)
   })
 })
 
@@ -66,21 +69,21 @@ describe('القصص و«أفكار» في الصفحة الرئيسية بعر�
   const STORY = readFileSync('components/StoryCard.tsx', 'utf8')
   const SIZES = readFileSync('lib/file-image.ts', 'utf8')
 
-  it('بطاقات `.rail`: 78 في المية على التليفون (كيما `.rail > *`)؛ القصص في الصفحة الأولى تدور بعرض الشاشة', () => {
+  it('بطاقات `.rail`: 78 في المية على التليفون (كيما `.rail > *`)؛ لوحة القصص تقعد بمقاساتها', () => {
     expect(SIZES).toContain("export const RAIL_CARD_SIZES = '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 78vw'")
     expect(CSS).toMatch(/\.rail > \* \{\s*flex: 0 0 78%;/)
     expect(STORY).toContain("fileImage(`/api/files/site/${story.cover}`, 'card', sizes)")
-    // 05/12/2026: «قصص النجاح» ما عادش `.rail` — لوحة تدور (7 من 12 على الحاسوب، الشاشة كاملة على التليفون)
     const SHOW = readFileSync('lib/story-show.ts', 'utf8')
-    expect(HOME_PAGE).toContain('<StoryShow slides={show.slides} stories={show.stories} t={t.stories} />')
-    expect(HOME_PAGE).not.toContain('<StoryCard ')
     expect(SHOW).toContain("export const STORY_SHOW_SIZES = '(min-width: 1152px) 40rem, (min-width: 1024px) 58vw, calc(100vw - 2rem)'")
     expect(SHOW).toContain("fileImage(`/api/files/site/${p.id}`, 'half', STORY_SHOW_SIZES)")
+    // الصفحة الأولى = تصميمو (06/12/2026، «الصفحات اللي صمّمتها استعملهم كيما هوما»): ما فيهاش قسم «قصص النجاح»
+    expect(HOME_PAGE).not.toContain('StoryShow')
+    expect(HOME_PAGE).not.toContain('<StoryCard ')
   })
 
-  it('«أفكار»: الصغيرة نصّ الشاشة على التليفون، والكبيرة الشاشة كاملة', () => {
+  it('«أفكار»: الصغيرة نصّ الشاشة على التليفون، والكبيرة الشاشة كاملة (المقاسات تقعد، والقسم خرج من الأولى)', () => {
     expect(SIZES).toContain("export const IDEA_SIZES = { big: '(min-width: 1024px) 50vw, 100vw', small: '(min-width: 1024px) 25vw, 50vw' }")
-    expect(HOME_PAGE).toContain("fileImage(`/api/files/model/${image.id}`, 'half', big ? IDEA_SIZES.big : IDEA_SIZES.small)")
-    expect(HOME_PAGE).toContain('<div className="grid grid-cols-2 gap-3 lg:grid-cols-4">')
+    // تصميم 06/12/2026: الصفحة الأولى بلا شريط «أفكار للديكور»
+    expect(HOME_PAGE).not.toContain('IDEA_SIZES')
   })
 })

@@ -14,14 +14,27 @@ describe('الخطوط: ما يتحمّل كان اللي يتستعمل', () =>
   const LAYOUT = read('app/[locale]/layout.tsx')
 
   // 04/12: Inter كان يتحمّل مسبّقاً في كلّ صفحة (48 كيلو) والصفحات العربية ما تستعملوش ← preload: false.
-  // 06/12 («اقلب بيها الكتيبة الكل»): خطّ واحد للّغتين، Cairo، بملفّين (عربي 31 كيلو، لاتيني 34) — Inter وNoto راحو.
-  it('خطّ واحد (Cairo) للعربية والفرنسية، وما فمّاش خطّ ثاني يتحمّل', () => {
-    expect(LAYOUT).toContain("import { Cairo } from 'next/font/google'")
-    expect(LAYOUT).toMatch(/const cairo = Cairo\(\{\s*subsets: \['arabic', 'latin'\],\s*variable: '--font-cairo',\s*display: 'swap',\s*\}\)/)
-    expect(LAYOUT).not.toMatch(/Inter\(|Noto_Sans_Arabic\(/)
+  // 06/12 الصباح: Cairo وحدو. 06/12 («الصفحات اللي صمّمتها استعملهم كيما هوما»): خطوط التصميم، Readex Pro للعناوين
+  // وIBM Plex Sans Arabic للنصّ — زوز خطوط برك، من موقعنا (next/font)، والتحميل المسبّق للمجموعة العربية برك.
+  it('زوز خطوط برك (Readex Pro + IBM Plex Sans Arabic)، وما فمّاش خطّ ثالث يتحمّل', () => {
+    expect(LAYOUT).toContain("import { IBM_Plex_Sans_Arabic, Readex_Pro } from 'next/font/google'")
+    expect(LAYOUT).toMatch(/const readex = Readex_Pro\(\{\s*subsets: \['arabic'\],\s*variable: '--font-readex',\s*display: 'swap',\s*weight: 'variable',\s*\}\)/)
+    expect(LAYOUT).toMatch(/const plex = IBM_Plex_Sans_Arabic\(\{\s*subsets: \['arabic'\],\s*variable: '--font-plex',\s*display: 'swap',\s*weight: \['400', '500', '600'\],\s*\}\)/)
+    expect(LAYOUT).toContain('className={`${readex.variable} ${plex.variable}`}')
+    // خطّين برك: ما فمّاش استدعاء خطّ ثالث (Cairo، Inter، Noto…)
+    expect(LAYOUT.match(/^const \w+ = [A-Z]\w*\(\{$/gm)).toEqual(['const readex = Readex_Pro({', 'const plex = IBM_Plex_Sans_Arabic({'])
+    expect(LAYOUT).not.toMatch(/Cairo\(|Inter\(|Noto_Sans_Arabic\(/)
     const css = read('app/globals.css')
-    expect(css).not.toMatch(/--font-inter|--font-noto/)
-    expect(css).toContain('--font-body: var(--font-cairo), Cairo,')
+    expect(css).not.toMatch(/--font-inter|--font-noto|--font-cairo/)
+    expect(css).toContain('--font-body: var(--font-plex), Tahoma,')
+    expect(css).toContain('--font-display: var(--font-readex), var(--font-plex), Tahoma,')
+    const ds = read('styles/ds/style.css')
+    expect(ds).toContain('--font-head: var(--font-readex), var(--font-plex), system-ui, sans-serif;')
+    expect(ds).toContain('--font-body: var(--font-plex), system-ui, sans-serif;')
+    // ولا CSS متاع Google خارج /presentations (التصميم كان يجيبهم من fonts.googleapis.com)
+    for (const f of ['app/[locale]/layout.tsx', 'app/globals.css', 'styles/ds/style.css', 'styles/ds-extra.css']) {
+      expect(read(f), f).not.toMatch(/fonts\.googleapis\.com|fonts\.gstatic\.com/)
+    }
     // الفرنسية بنفس الخطّ: السطر برك أضيق
     expect(css).toContain("html[lang='fr'] body {\n  line-height: 1.52;\n}")
   })
@@ -39,9 +52,13 @@ describe('واجهة الإشهار: النسخة المخبّية ما تحمّ
     expect(ADS).toContain('if (!media) return <img {...img} alt={alt} loading="lazy" className={cls} />')
   })
 
-  it('الصفحة الأولى: كلّ نسخة بالشاشة اللي تبان فيها، نفس حدود الكلاسات (sm = 640)', () => {
-    expect(HOME).toContain('<AdShowcase locale={locale} t={t} id="ad-showcase-phone" className="sm:hidden" media="(max-width: 639.98px)" />')
-    expect(HOME).toContain('<AdShowcase locale={locale} t={t} className="max-sm:hidden" media="(min-width: 640px)" />')
+  // الصفحة الأولى = تصميمو (06/12/2026، «الصفحات اللي صمّمتها استعملهم كيما هوما»): ما فيهاش واجهة الإشهار الدوّارة،
+  // إعلان «الواجهة» الأوّل برك في بطاقة صغيرة (160 px، lazy) — ما عادش فمّا نسخة مخبّية تحمّل تصاور
+  it('الصفحة الأولى بلا AdShowcase، وإعلانها صورة وحدة صغيرة lazy؛ «أعلن معنا» تقعد بنسخة وحدة', () => {
+    expect(HOME).not.toContain('AdShowcase')
+    const BOTTOM = read('components/ds/home/HomeBottom.tsx')
+    expect(BOTTOM).not.toContain('AdShowcase')
+    expect(BOTTOM).toContain('<img className="ds-ad-img" src={sizedFile(`/api/files/ad/${ad.id}`, 160)} alt="" loading="lazy" decoding="async" />')
     expect(read('app/[locale]/publicite/page.tsx')).toContain('<AdShowcase locale={locale} t={t} />')
   })
 })

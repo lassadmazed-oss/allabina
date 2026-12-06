@@ -155,11 +155,13 @@ describe('النماذج تُدار من اللوحة، والمنشور وحد�
     // الحافظة العمومية (السرعة، 25/11/2026) تقرا نفس الدالّة
     expect(read('lib/public-cache.ts')).toContain("kept('models', () => getPublishedModels())")
     expect(published.match(/\.eq\('status', 'published'\)/g)?.length).toBe(2)
-    for (const page of ['app/[locale]/modeles/models-list.tsx', 'app/[locale]/modeles/[slug]/page.tsx', 'app/[locale]/page.tsx']) {
+    for (const page of ['app/[locale]/modeles/models-list.tsx', 'app/[locale]/modeles/[slug]/page.tsx']) {
       const src = read(page)
       expect(src, page).toMatch(/getPublishedModels?\(|publicModels?\(/)
       expect(src, page).not.toMatch(/getAllModels|getModelById|from\('house_models'\)/)
     }
+    // الصفحة الأولى (التصميم، 06/12/2026) ما عادش تعرض نماذج؛ وما تقراش الجدول مباشرة
+    expect(read('app/[locale]/page.tsx')).not.toMatch(/getAllModels|getModelById|from\('house_models'\)/)
   })
 
   it('كلّ عملية بصلاحية معالجة المطالب؛ ونموذج بلا صورة لا يُنشر', () => {

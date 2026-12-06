@@ -24,6 +24,10 @@ const HOME = read('app/[locale]/page.tsx')
 const ABOUT = read('app/[locale]/presentation/page.tsx')
 const WHO = read('components/TeamWho.tsx')
 const HEADER = read('components/PublicHeader.tsx')
+/** الصفحة الأولى = index.html متاع التصميم (06/12/2026، «الصفحات اللي صمّمتها استعملهم كيما هوما»): أقسامها في components/ds/home */
+const TOP = read('components/ds/home/HomeTop.tsx')
+const MIDDLE = read('components/ds/home/HomeMiddle.tsx')
+const BOTTOM = read('components/ds/home/HomeBottom.tsx')
 /** اسم العلامة يُكتب بشدّته في الموقع كلّه: المقارنة بكلامه تتجاهل الحركات */
 const plain = (text: string) => text.replace(/[ً-ْ]/g, '')
 
@@ -47,14 +51,13 @@ describe('أوّل شاشة: اللَّبنة كفريق مسؤول على مش�
     expect(`${fr.accueil.heroTitle} ${fr.accueil.heroTitleHl}.`).toBe('On chiffre avant de construire.')
   })
 
-  it('الواجهة: الاسم الاجتماعي وما نحن، العنوان، الفقرة، فعلان، ثمّ التصويرة وبجنبها البطاقة', () => {
-    const hero = HOME.slice(HOME.indexOf('<section className="home-hero'), HOME.indexOf('<HomePhases '))
-    const order = ['{COMPANY.legalName[locale]} · {a.heroKind}', '{a.heroTitle} <span className="hero-hl">{a.heroTitleHl}</span>.\n              </h1>', '{a.heroBody}</p>', '<Link id="hero-start" href={deposit}', '{a.heroTalk}', '<Link id="hero-team-link"', '{a.heroTeam}', '<figure id="hero-team"', '<img src={TEAM_PHOTO.src}', '<TeamWho t={t} />']
+  // التصميم (06/12/2026): الواجهة بلا الاسم الاجتماعي ولا بطاقة «مع شكون تتعامل؟» — «مع شكون تتعامل؟» قسم وحدو تحت (#team)
+  it('الواجهة كيما التصميم: السؤال، «نحسبوها قبل ما نبنيوها»، جملة العقد، فعلان، ثمّ صور الورشة', () => {
+    const hero = TOP.slice(TOP.indexOf('export function HomeHero'), TOP.indexOf('RIBBONS'))
+    const order = ['<p className="hero-chip">', "'تحبّ تبني، تكمّل ولا تجدّد؟'", '<h1 className="hero-title" id="hero-title">', '<span>نحسبوها</span>', '<span>نبنيوها</span>', '<p className="hero-lead">', "'العقد مع اللّبنة: نتّفقوا معاك على الأشغال والكلفة", "<Link className=\"btn-hero magnetic\" href={to('/commencer')}>", "'احكيلنا على مشروعك'", '<a className="btn-glass" href="#team">', "'تعرّف على فريقنا'", '<div className="hero-slides"']
     const at = order.map((piece) => hero.indexOf(piece))
     for (const [i, piece] of order.entries()) expect(at[i], piece).toBeGreaterThan(-1)
     expect([...at].sort((x, y) => x - y)).toEqual(at)
-    // «احكيلنا على مشروعك» يفتح «ابدأ مشروعك»
-    expect(HOME).toContain('const deposit = `/${locale}/commencer`')
     // لا موّرد ولا نموذج في أوّل شاشة
     expect(hero).not.toMatch(/AdShowcase|HomePartners|\/partenaires|\/modeles|featured/)
   })
@@ -72,7 +75,12 @@ describe('التصويرة: الحقيقية وحدها تُقدَّم على أ
   it('ما دامت لم تصل: لا وصف «فريق اللَّبنة» على صورة مصنوعة، ولا تُعرض تحت عنوان الفريق', () => {
     expect(TEAM_PHOTO.isTeam).toBe(false)
     expect(TEAM_PHOTO.src).toBe('/accueil/chantier-hero.webp')
-    expect(HOME).toContain("alt={TEAM_PHOTO.isTeam ? a.teamPhotoAlt : ''}")
+    // الصفحة الأولى (التصميم): صور الورشة زينة (aria-hidden، alt فارغ)، وما فمّاش تصويرة تحت «مع شكون تتعامل؟»
+    expect(HOME).not.toContain('TEAM_PHOTO')
+    expect(TOP).toContain('<div className="hero-media" aria-hidden="true">')
+    expect(TOP).toMatch(/<img className="hero-img"[^>]* alt=""/)
+    const team = MIDDLE.slice(MIDDLE.indexOf('export function HomeTeam'))
+    expect(team).not.toMatch(/<img |TEAM_PHOTO|teamPhotoAlt/)
     // في «من نحن؟» التصويرة تحت عنوان «فريق اللَّبنة»: تُعرض للتصويرة الحقيقية فقط
     expect(ABOUT).toContain('{TEAM_PHOTO.isTeam && (')
     expect(ABOUT.split('<img ').length - 1).toBe(1)
@@ -81,7 +89,9 @@ describe('التصويرة: الحقيقية وحدها تُقدَّم على أ
 
 describe('«تعرّف على فريقنا» يفتح شاشة جديدة: «من نحن؟» على الفريق', () => {
   it('الرابط إلى القسم، والقسم بكلامه', () => {
-    expect(HOME).toContain('<Link id="hero-team-link" href={`/${locale}/presentation#equipe`}')
+    // التصميم (06/12/2026): «تعرّف على فريقنا» ينزل لـ«مع شكون تتعامل؟» في نفس الصفحة؛ «من نحن؟» تقعد بقسم الفريق
+    expect(TOP).toContain('<a className="btn-glass" href="#team">')
+    expect(MIDDLE).toContain('<section className="team" id="team" aria-labelledby="team-title" data-animate>')
     expect(ABOUT).toContain('<section id="equipe" className="mt-8 scroll-mt-24')
     expect(ABOUT).toContain('{t.accueil.teamTitle}')
     expect(ABOUT).toContain('{t.accueil.heroBody}')
@@ -90,22 +100,23 @@ describe('«تعرّف على فريقنا» يفتح شاشة جديدة: «م�
 })
 
 describe('المورّدون بعد الفريق وأعماله، والقائمة كما هي', () => {
-  it('واجهة الشركاء والإعلانات تنزل تحت المشاريع والنماذج والقصص؛ وشعارات الشركاء في آخر الصفحة', () => {
-    // الحاسوب واللوحة: الواجهة بعد الفريق وأعماله كيما هي (24/11). الهاتف (25/11، «حطّ واجهة الشركاء قبل من أين تبدأ؟»): قبل الأبواب
-    const order = ['<section className="home-hero', '<HomeAbout ', '<HomeWorks ', 'id="home-models"', 'id="stories"', '<AdShowcase locale={locale} t={t} className="max-sm:hidden" media="(min-width: 640px)" />', '<HomeJoin ', '<HomePartners ', '<HomeContact ']
+  it('الشركاء وواجهتهم ينزلو تحت الفريق: أقسام التصميم بالترتيب', () => {
+    // التصميم (06/12/2026): نفس القاعدة متاع 24/11 — الحريف يعرف شكون يخدم معاه قبل ما يشوف شكون يزوّد المواد
+    const order = ['<HomeHero ', '<HomeProjects ', '<HomeLbinaDs ', '<HomePhasesDs ', '<HomeJourney ', '<HomeTeam ', '<HomePartnersDs ', '<HomeOffers ', '<HomeCta ']
     const at = order.map((piece) => HOME.indexOf(piece))
     for (const [i, piece] of order.entries()) expect(at[i], piece).toBeGreaterThan(-1)
     expect([...at].sort((x, y) => x - y)).toEqual(at)
-    expect(HOME.split('<AdShowcase ').length - 1).toBe(2)
-    expect(HOME).toContain('<AdShowcase locale={locale} t={t} id="ad-showcase-phone" className="sm:hidden" media="(max-width: 639.98px)" />')
-    expect(HOME.indexOf('id="ad-showcase-phone"')).toBeLessThan(HOME.indexOf('<section id="home-quick"'))
+    // الواجهة الكبيرة القديمة ولّات «واجهة الشركاء» متاع التصميم
+    expect(HOME).not.toContain('<AdShowcase ')
+    expect(BOTTOM).toContain('<section className="offers" id="offers"')
   })
 
   it('«الكاتالوج يبقى ظاهر في القائمة»: القائمة لم تُمسّ — الشركاء فيها، والاختيارات داخل «ابدأ مشروعك»', () => {
-    expect(HEADER).toContain("<Link href={to('/partenaires')} className={link}>")
-    expect(HEADER).toContain("{ href: to('/partenaires'), label: t.partners.nav, icon: 'store' },")
-    expect(HEADER).toContain("{ href: to('/commencer'), label: a.tabStart, icon: 'helmet', also: [to('/simulateur'), to('/choix')] },")
-    // وفي أبواب الهاتف تحت الواجهة
-    expect(HOME).toContain("{ href: `/${locale}/partenaires`, label: t.partners.nav, icon: 'store' },")
+    // رأس التصميم: «الشركاء» أوّل رابط على الحاسوب وأوّل سطر في قائمة الهاتف، و«ابدأ مشروعك» الفعل
+    expect(HEADER).toContain("<Link href={to('/partenaires')}>{L('الشركاء', t.partners.nav)}</Link>")
+    expect(HEADER).toContain("{ href: to('/partenaires'), label: L('الشركاء', t.partners.nav), icon: 'handshake' },")
+    expect(HEADER).toContain("<Link className=\"nav-cta magnetic\" href={to('/commencer')}>")
+    // وفي الصفحة الأولى: «كلّ الشركاء» تحت شعاراتهم
+    expect(BOTTOM).toContain("<Link className=\"pt-all\" href={to('/partenaires')}>")
   })
 })

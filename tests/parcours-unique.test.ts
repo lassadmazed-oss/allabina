@@ -21,26 +21,34 @@ const CATALOGUE = read('app/[locale]/choix/page.tsx')
 const BOARD_ACTIONS = read('lib/actions/board.ts')
 
 describe('باب واحد: «ابدأ مشروعك»', () => {
-  it('الصفحة الأولى: فعلٌ واحد للمشروع في الأعلى، والطريق في أربع خطوات تحت', () => {
+  it('الصفحة الأولى: فعلٌ واحد للمشروع في الأعلى، والطريق بخطواته تحت', () => {
     // 24/11/2026: الواجهة تقدّم الفريق؛ الفعل الأوّل يبقى واحداً («احكيلنا على مشروعك» ← «ابدأ مشروعك»)،
-    // والثاني يعرّف بالفريق ولا يفتح باباً آخر للمشروع
-    const hero = HOME.slice(HOME.indexOf('<div id="hero-actions"'), HOME.indexOf('<figure id="hero-team"'))
+    // والثاني يعرّف بالفريق ولا يفتح باباً آخر للمشروع. الواجهة = واجهة التصميم (06/12/2026): components/ds/home/HomeTop.tsx
+    const top = read('components/ds/home/HomeTop.tsx')
+    const hero = top.slice(top.indexOf('<div className="hero-ctas">'), top.indexOf('<div className="hero-slides"'))
     expect(hero.length).toBeGreaterThan(100)
-    expect(hero).toContain('<Link id="hero-start" href={deposit}')
-    expect(hero.split('<Link ').length - 1).toBe(2)
-    expect(hero).toContain('href={`/${locale}/presentation#equipe`}')
+    expect(hero).toContain("<Link className=\"btn-hero magnetic\" href={to('/commencer')}>")
+    expect(hero.split('<Link ').length - 1).toBe(1)
+    expect(hero).toContain('<a className="btn-glass" href="#team">')
     expect(hero).not.toContain('/simulateur')
     expect(hero).not.toContain('/choix')
-    // الطريق في أربع خطوات: في قسمه تحت، وفي «ابدأ مشروعك»
-    expect(HOME).toContain('<Steps t={t} compact />')
+    // الطريق: قسم التصميم «من فكرتك… إلى دارك» تحت (خطواته السبعة متاعو، 06/12/2026) ويوفى بـ«ابدأ مشروعك»؛
+    // و«ابدأ مشروعك» نفسها تبقى في أربع خطوات
+    const middle = read('components/ds/home/HomeMiddle.tsx')
+    const road = middle.slice(middle.indexOf('export function HomeJourney'), middle.indexOf('export function HomeTeam'))
+    expect(HOME).toContain('<HomeJourney locale={locale} />')
+    expect(road).toContain('<Link className="btn-hero magnetic" href={`/${locale}/commencer`}>')
+    expect(road).not.toMatch(/\/simulateur|\/choix/)
     for (const dict of [ar, fr]) expect(dict.journey.trail.length).toBe(4)
   })
 
-  it('الرأس والورقة والشريط السفلي: لا «المحاكي» ولا «الاختيارات» وحدهما', () => {
+  it('الرأس وقائمته: لا «المحاكي» ولا «الاختيارات» وحدهما', () => {
     expect(HEADER).not.toContain("href={to('/simulateur')}")
     expect(HEADER).not.toContain("href={to('/choix')}")
     expect(HEADER).not.toMatch(/\{ href: to\('\/(simulateur|choix)'\)/)
-    expect(HEADER).toContain("<Link href={to('/commencer')}")
+    // التصميم (06/12/2026): «ابدأ مشروعك» فعل الرأس (nav-cta) وأوّل زرّ في قائمة الهاتف
+    expect(HEADER).toContain("<Link className=\"nav-cta magnetic\" href={to('/commencer')}>")
+    expect(HEADER).toContain("<Link className=\"btn btn-primary\" href={to('/commencer')}>")
     // الباب يبقى معلَّماً في خطوتيه
     expect(read('components/AppNav.tsx')).toContain('for (const path of [href.split(\'?\')[0], ...also]) {')
     expect(read('app/[locale]/citoyen/(espace)/layout.tsx')).toContain("{ href: `/${locale}/commencer`, label: t.journey.title, icon: 'helmet', short: t.app.tabStart },")

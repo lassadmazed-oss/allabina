@@ -21,14 +21,12 @@ describe('عدد قصص النجاح في الصفحة الأولى من الإ�
     }
   })
 
-  it('الصفحة الأولى تجيب حتّى 12 وتقصّ بالعدد؛ صفر = بلا قسم', () => {
+  // «قصص النجاح» خرجت من الصفحة الأولى (06/12/2026، «الصفحات اللي صمّمتها استعملهم كيما هوما»): التصميم ما فيهاش؛
+  // القصص في /realisations. العدد يقعد محفوظ في الإدارة، أما الصفحة الأولى ما عادش تقراه
+  it('الإعداد يقعد محفوظ (حتّى 12)، والصفحة الأولى ما عادش تقرا القصص', () => {
     const home = read('app/[locale]/page.tsx')
-    expect(home).toContain('publicStories(STORIES_MAX)')
-    expect(home).not.toContain('publicStories(3)')
-    expect(home).toContain('const homeStories = stories.slice(0, modelSettings.stories_count)')
-    expect(home).toContain('{homeStories.length > 0 && show && (')
-    // القصص اللي تبان هي اللي تدور (05/12/2026، components/StoryShow.tsx)
-    expect(home).toContain('buildShow({ stories: homeStories, ')
+    expect(home).not.toContain('publicStories(')
+    expect(home).not.toContain('stories_count')
     const q = read('lib/model-queries.ts')
     expect(q).toContain('export const STORIES_MAX = 12')
     expect(q).toContain('stories_count: Number(data.stories_count ?? 3)')

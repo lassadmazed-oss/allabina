@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Cairo } from 'next/font/google'
+import { IBM_Plex_Sans_Arabic, Readex_Pro } from 'next/font/google'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 import { BareBack } from '@/components/BackArrow'
@@ -16,15 +16,22 @@ import { SITE_URL } from '@/lib/seo'
 import '../globals.css'
 
 /**
- * خطّ واحد للموقع الكلّ (06/12/2026): «Cairo»، الخطّ اللي في ملفّ صاحب المشروع `al_labina (2).html` — قال «اقلب بيها
- * الكتيبة الكل». عناوين ونصّ، عربي وفرنسي وأرقام، من نفس العائلة؛ ملفّ متغيّر الوزن (200 لـ1000)، فكلّ الأوزان من
- * ملفّ واحد لكلّ مجموعة حروف. قبل: «Noto Sans Arabic» للعربية و«Inter» للفرنسية (التصوّر الثاني، 01/12/2026).
- * الزوز مجموعات (العربية واللاتينية) يتحمّلو مسبّقاً: كلّ صفحة عربية فيها أرقام و«AL LABINA».
+ * الخطوط (06/12/2026، التصميم الجديد allabina-desing): «Readex Pro» للعناوين و«IBM Plex Sans Arabic» للنصّ،
+ * عربي وفرنسي وأرقام — كيما التصميم بالضبط، وتتحمّل من موقعنا (next/font)، لا من Google. قبل: «Cairo» وحدو
+ * (06/12/2026 الصباح). التحميل المسبّق: المجموعة العربية برك (`subsets`)؛ اللاتينية (الأرقام وAL LABINA) تجي وقت
+ * تلزم (unicode-range). Readex ملفّ متغيّر الوزن (300 لـ700)، وPlex بالأوزان اللي يستعملها التصميم (400، 500، 600).
  */
-const cairo = Cairo({
-  subsets: ['arabic', 'latin'],
-  variable: '--font-cairo',
+const readex = Readex_Pro({
+  subsets: ['arabic'],
+  variable: '--font-readex',
   display: 'swap',
+  weight: 'variable',
+})
+const plex = IBM_Plex_Sans_Arabic({
+  subsets: ['arabic'],
+  variable: '--font-plex',
+  display: 'swap',
+  weight: ['400', '500', '600'],
 })
 
 export async function generateMetadata({
@@ -60,6 +67,8 @@ export function generateStaticParams() {
   return [{ locale: 'ar' }, { locale: 'fr' }]
 }
 
+// لون المتصفّح = لون التطبيق (app/manifest.ts، الأيقونات، offline.html) — #1b1f22 يقعد حتّى تتعاود الأيقونات بحبر التصميم #14171A
+// (نفس الدرجة تقريب؛ التبديل يلزمو أيقونات جديدة واسم CACHE جديد في sw.js وAPK)
 export const viewport: Viewport = { themeColor: '#1b1f22', width: 'device-width', initialScale: 1, viewportFit: 'cover' }
 
 export default async function RootLayout({
@@ -74,7 +83,7 @@ export default async function RootLayout({
 
   return (
     // suppressHydrationWarning: السكريبت اللي تحت يزيد علامة على <html> قبل ما React يركب (lib/account-hint.ts)
-    <html lang={locale} dir={dirOf(locale)} className={cairo.variable} suppressHydrationWarning>
+    <html lang={locale} dir={dirOf(locale)} className={`${readex.variable} ${plex.variable}`} suppressHydrationWarning>
       <body>
         {/* الصفحات العمومية المخبّية (04/12/2026): اللي عندو حساب ولّا سلّة ما يشوفش «ادخل» يبرق قبل ما يوصل حسابو */}
         <script dangerouslySetInnerHTML={{ __html: ACCOUNT_HINT_SCRIPT }} />

@@ -36,6 +36,8 @@ export const COMPANY = {
     ar: `شارع الهادي نويرة، عمارة لكوران، الطابق ${ltr('6')}، مكتب ${ltr('B02')}، ${ltr('3027')} صفاقس المدينة، صفاقس`,
     fr: 'Avenue Hédi Nouira, Immeuble La Couronne, 6e étage, bureau B02, 3027 Sfax Ville, Sfax',
   },
+  /** العنوان القصير (بطاقة «المكتب» في أسفل الصفحة)؛ الكامل في /contact والفواتير */
+  addressShort: { ar: 'شارع الهادي نويرة، صفاقس', fr: 'Avenue Hédi Nouira, Sfax' },
   city: { ar: 'صفاقس', fr: 'Sfax' },
   /** هاتف الشركة — أعطاه صاحب المشروع (20/11/2026): «98124111» */
   phone: '98124111',

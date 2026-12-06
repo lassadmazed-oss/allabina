@@ -50,12 +50,14 @@ describe('الأنواع', () => {
 })
 
 describe('«ابدأ مشروعك» — عمومية، بلا حساب', () => {
-  it('صفحة عمومية بالرأس والأسفل، في الورقة، وفي الصفحة الأولى', () => {
+  it('صفحة عمومية بالرأس والأسفل، في الرأس وقائمته، وفي الصفحة الأولى', () => {
     expect(PUBLIC_SECTIONS as readonly string[]).toContain('commencer')
-    expect(read('components/PublicHeader.tsx')).toContain("{ href: to('/commencer'), label: t.journey.title, icon: 'home' },")
-    const home = read('app/[locale]/page.tsx')
-    expect(home).toContain('const deposit = `/${locale}/commencer`')
-    expect(home).toContain('id="hero-start"')
+    // رأس التصميم (06/12/2026): «ابدأ مشروعك» فعل الرأس وأوّل زرّ في قائمة الهاتف؛ وفي الأولى أوّل فعل في الواجهة
+    const header = read('components/PublicHeader.tsx')
+    expect(header).toContain("<Link className=\"nav-cta magnetic\" href={to('/commencer')}>")
+    expect(header).toContain("<Link className=\"btn btn-primary\" href={to('/commencer')}>\n              {L('ابدأ مشروعك', t.journey.title)}")
+    expect(read('app/[locale]/page.tsx')).toContain('<HomeHero locale={locale} />')
+    expect(read('components/ds/home/HomeTop.tsx')).toContain("<Link className=\"btn-hero magnetic\" href={to('/commencer')}>")
     expect(START).not.toMatch(/requireCitizen|requireStaff|from\('housing_requests'\)/)
   })
 

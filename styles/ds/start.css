@@ -1,0 +1,165 @@
+/* منقول كيما هو من التصميم allabina-desing@2818933 (start.css) بـscripts/ds-sync.mjs — ما تبدّلش هنا: بدّل في التصميم وعاود السكريبت */
+/* Al Labina — "ابدأ مشروعك" page (commencer.html). Loaded after style.css, uses its tokens, header and footer. */
+
+/* =========================================================
+   HERO: where you are in the request + the question
+   ========================================================= */
+:where(.ds-c-start) .st-hero {
+  position: relative; isolation: isolate; overflow: hidden;
+  padding: calc(var(--header-h) + 64px) 0 176px; text-align: center; color: #fff;
+  background: radial-gradient(48% 70% at 50% 100%, rgba(246, 195, 36, .16), transparent 70%), var(--ink);
+}
+:where(.ds-c-start) .st-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background-image: var(--tx-concrete); background-size: cover; opacity: .07; }
+/* faint blueprint grid fading downward */
+:where(.ds-c-start) .st-hero::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image: linear-gradient(rgba(255, 255, 255, .045) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .045) 1px, transparent 1px);
+  background-size: 48px 48px; background-position: center top;
+  -webkit-mask-image: radial-gradient(70% 80% at 50% 0%, #000, transparent 80%);
+  mask-image: radial-gradient(70% 80% at 50% 0%, #000, transparent 80%);
+}
+:where(.ds-c-start) .st-steps {
+  display: inline-flex; align-items: center; margin: 0 0 30px; padding: 7px 8px; list-style: none; border-radius: 999px;
+  background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .1);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+:where(.ds-c-start) .st-steps li { display: flex; align-items: center; gap: 10px; padding-inline: 6px 14px; font-family: var(--font-head); font-weight: 500; font-size: 14.5px; color: rgba(255, 255, 255, .55); }
+:where(.ds-c-start) .st-steps li+li::before { content: ""; width: 34px; height: 2px; margin-inline-end: 4px; border-radius: 2px; background: rgba(255, 255, 255, .14); }
+/* the line right after the current step keeps filling: "this is where you are" */
+:where(.ds-c-start) .st-steps li.is-on+li::before {
+  background: linear-gradient(var(--yellow), var(--yellow)) right / 0 100% no-repeat, rgba(255, 255, 255, .14);
+  animation: ds-stCrawl 2.4s var(--ease-io) infinite;
+}
+@keyframes ds-stCrawl { 60%, 100% { background-size: 100% 100%, auto; } }
+:where(.ds-c-start) .st-steps b {
+  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .22);
+  font-weight: 600; font-size: 14px; color: rgba(255, 255, 255, .72);
+}
+:where(.ds-c-start) .st-steps li.is-on { color: #fff; }
+:where(.ds-c-start) .st-steps li.is-on b { background: var(--yellow); border-color: var(--yellow); color: var(--ink); animation: ds-stPulse 2.2s ease-out infinite; }
+@keyframes ds-stPulse { from { box-shadow: 0 0 0 0 rgba(246, 195, 36, .55); } to { box-shadow: 0 0 0 12px rgba(246, 195, 36, 0); } }
+:where(.ds-c-start) .st-hero h1 { font-size: clamp(36px, 4.6vw, 64px); font-weight: 700; line-height: 1.15; }
+:where(.ds-c-start) .st-hl { color: var(--yellow); }
+
+/* =========================================================
+   BODY: project cards (right) + how it goes (left), floating over the hero's edge
+   ========================================================= */
+:where(.ds-c-start) .st-body { position: relative; z-index: 1; margin-top: -116px; padding-bottom: 150px; }
+:where(.ds-c-start) .st-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+:where(.ds-c-start) .st-pick { display: grid; gap: 16px; }
+:where(.ds-c-start) .st-cards { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+:where(.ds-c-start) .st-cards--now { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+:where(.ds-c-start) .st-cards--plan { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:where(.ds-c-start) .st-link {
+  position: relative; isolation: isolate; overflow: hidden; display: flex; height: 100%;
+  border-radius: 26px; background: #fff; border: 1px solid var(--line); color: var(--ink); text-decoration: none;
+  box-shadow: 0 1px 2px rgba(20, 23, 26, .05), 0 24px 44px -30px rgba(20, 23, 26, .45);
+  transition: transform .5s var(--ease-out), border-color .35s, box-shadow .5s var(--ease-out);
+}
+/* a yellow wash rises in on hover */
+:where(.ds-c-start) .st-link::before {
+  content: ""; position: absolute; inset: auto 0 0; z-index: -1; height: 0;
+  background: linear-gradient(to top, rgba(246, 195, 36, .18), rgba(246, 195, 36, 0)); transition: height .55s var(--ease-out);
+}
+:where(.ds-c-start) .st-link:hover { transform: translateY(-5px); border-color: var(--yellow); box-shadow: 0 1px 2px rgba(20, 23, 26, .05), 0 34px 54px -30px rgba(20, 23, 26, .55); }
+:where(.ds-c-start) .st-link:hover::before { height: 100%; }
+:where(.ds-c-start) .st-link:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+:where(.ds-c-start) .st-card--now .st-link { flex-direction: column; align-items: flex-start; gap: 20px; min-height: 252px; padding: 22px; }
+:where(.ds-c-start) .st-card--plan .st-link { align-items: center; gap: 16px; min-height: 104px; padding: 16px 18px 16px 16px; }
+:where(.ds-c-start) .st-ic {
+  flex-shrink: 0; display: block; padding: 8px; border-radius: 50%; background: #FBF3DC;
+  transition: background-color .4s, transform .6s cubic-bezier(.34, 1.56, .64, 1);
+}
+:where(.ds-c-start) .st-card--now .st-ic { width: 94px; height: 94px; }
+:where(.ds-c-start) .st-card--plan .st-ic { width: 66px; height: 66px; padding: 6px; }
+:where(.ds-c-start) .st-link:hover .st-ic { background: var(--yellow); transform: rotate(-8deg) scale(1.06); }
+:where(.ds-c-start) .st-txt { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; flex: 1; min-width: 0; }
+:where(.ds-c-start) .st-card--now .st-txt { margin-top: auto; }
+:where(.ds-c-start) .st-name { font-family: var(--font-head); font-weight: 700; font-size: 22px; line-height: 1.3; }
+:where(.ds-c-start) .st-card--plan .st-name { font-size: 18px; }
+:where(.ds-c-start) .st-tag {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 999px; white-space: nowrap;
+  font-family: var(--font-head); font-weight: 500; font-size: 12.5px;
+}
+:where(.ds-c-start) .st-tag-ic { flex-shrink: 0; display: grid; place-items: center; width: 22px; height: 22px; margin-inline-start: -8px; padding: 2px; border-radius: 50%; background: #fff; }
+:where(.ds-c-start) .st-tag--now { background: var(--yellow); color: var(--ink); --ia: var(--ink); }
+:where(.ds-c-start) .st-tag--plan { background: var(--ink); color: #fff; --ia: var(--yellow); }
+:where(.ds-c-start) .st-go {
+  flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%;
+  border: 1.5px solid var(--line); color: var(--ink); transition: background-color .3s, border-color .3s, color .3s;
+}
+:where(.ds-c-start) .st-go .i { width: 18px; height: 18px; transition: transform .45s var(--ease-out); }
+:where(.ds-c-start) .st-card--now .st-go { position: absolute; top: 20px; inset-inline-end: 20px; }
+:where(.ds-c-start) .st-link:hover .st-go { background: var(--ink); border-color: var(--ink); color: var(--yellow); }
+:where(.ds-c-start) .st-link:hover .st-go .i { transform: translateX(-3px); }
+
+/* how it goes: 7 steps; the yellow line walks down them one by one (main.js) */
+:where(.ds-c-start) .st-how {
+  padding: 26px 24px 22px; border-radius: 30px; background: #fff; border: 1px solid var(--line);
+  box-shadow: 0 1px 2px rgba(20, 23, 26, .05), 0 24px 44px -30px rgba(20, 23, 26, .45);
+}
+:where(.ds-c-start) .st-how-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+:where(.ds-c-start) .st-how-head h2 { font-size: 23px; font-weight: 700; line-height: 1.3; }
+:where(.ds-c-start) .st-count { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 999px; background: #FCEBC2; font-family: var(--font-head); font-weight: 500; font-size: 13.5px; white-space: nowrap; }
+:where(.ds-c-start) .st-count b { font-size: 15px; }
+:where(.ds-c-start) .st-tl { --top: 20px; --end: 20px; --fill: 20px; position: relative; display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+:where(.ds-c-start) .st-tl::before, :where(.ds-c-start) .st-tl::after { content: ""; position: absolute; top: var(--top); inset-inline-start: 15px; width: 2px; border-radius: 2px; }
+:where(.ds-c-start) .st-tl::before { height: calc(var(--end) - var(--top)); background: var(--line); }
+:where(.ds-c-start) .st-tl::after { height: calc(var(--fill) - var(--top)); background: var(--yellow); box-shadow: 0 0 10px rgba(246, 195, 36, .6); transition: height .8s var(--ease-io); }
+:where(.ds-c-start) .st-tl li { display: flex; align-items: flex-start; gap: 10px; }
+:where(.ds-c-start) .st-n {
+  position: relative; z-index: 1; flex-shrink: 0; display: grid; place-items: center; width: 32px; height: 32px; margin-top: 4px; border-radius: 50%;
+  background: #fff; border: 1.5px solid var(--line); font-family: var(--font-head); font-weight: 600; font-size: 14px; color: var(--muted);
+  transition: background-color .4s, border-color .4s, color .4s, transform .5s cubic-bezier(.34, 1.56, .64, 1), box-shadow .4s;
+}
+:where(.ds-c-start) .st-tl li>div { flex: 1; padding: 6px 12px 8px; border-radius: 16px; transition: background-color .4s; }
+:where(.ds-c-start) .st-tl h3 { font-size: 16px; font-weight: 600; line-height: 1.55; }
+:where(.ds-c-start) .st-tl p { font-size: 14px; line-height: 1.7; color: var(--muted); }
+:where(.ds-c-start) .st-tl li.is-done .st-n { border-color: var(--yellow); color: var(--ink); }
+:where(.ds-c-start) .st-tl li.is-on .st-n { background: var(--yellow); border-color: var(--yellow); color: var(--ink); transform: scale(1.12); box-shadow: 0 0 0 6px rgba(246, 195, 36, .2); }
+:where(.ds-c-start) .st-tl li.is-on>div { background: #FBF3DC; }
+:where(.ds-c-start) .st-end {
+  display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 14px 16px; border-radius: 20px;
+  background: var(--ink); color: #fff; font-size: 14.5px; line-height: 1.7;
+}
+:where(.ds-c-start) .st-end-mark { flex-shrink: 0; width: 34px; height: 34px; filter: drop-shadow(0 2px 6px rgba(201, 143, 46, .45)); }
+
+/* entrance: the icons pop after their card rises */
+.anim-ready :where(.ds-c-start) .st-body[data-animate] .st-ic { scale: 0; transition: scale .7s cubic-bezier(.34, 1.56, .64, 1) calc(var(--d, 0s) + .35s), background-color .4s, transform .6s cubic-bezier(.34, 1.56, .64, 1); }
+.anim-ready :where(.ds-c-start) .st-body[data-animate].is-in .st-ic { scale: 1; }
+
+/* =========================================================
+   Smaller screens
+   ========================================================= */
+@media (max-width: 1100px) {
+  :where(.ds-c-start) .st-grid { grid-template-columns: minmax(0, 1fr); }
+}
+/* phones: compact tiles, two per row (the odd "now" card runs the full width) */
+@media (max-width: 760px) {
+  :where(.ds-c-start) .st-pick, :where(.ds-c-start) .st-cards { gap: 10px; }
+  :where(.ds-c-start) .st-cards--now, :where(.ds-c-start) .st-cards--plan { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :where(.ds-c-start) .st-card--now .st-link, :where(.ds-c-start) .st-card--plan .st-link { flex-direction: column; align-items: flex-start; gap: 12px; min-height: 0; padding: 14px; border-radius: 20px; }
+  :where(.ds-c-start) .st-card--now .st-ic, :where(.ds-c-start) .st-card--plan .st-ic { width: 58px; height: 58px; padding: 5px; }
+  :where(.ds-c-start) .st-txt, :where(.ds-c-start) .st-card--now .st-txt { gap: 7px; margin-top: auto; }
+  :where(.ds-c-start) .st-name, :where(.ds-c-start) .st-card--plan .st-name { font-size: 16px; line-height: 1.35; }
+  :where(.ds-c-start) .st-tag { height: 25px; padding: 0 9px; font-size: 11.5px; }
+  :where(.ds-c-start) .st-tag-ic { width: 20px; height: 20px; margin-inline-start: -6px; }
+  :where(.ds-c-start) .st-go, :where(.ds-c-start) .st-card--now .st-go { position: absolute; top: 12px; inset-inline-end: 12px; width: 34px; height: 34px; }
+  :where(.ds-c-start) .st-go .i { width: 15px; height: 15px; }
+  :where(.ds-c-start) .st-cards--now>li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  :where(.ds-c-start) .st-cards--now>li:last-child:nth-child(odd) .st-link { flex-direction: row; align-items: center; gap: 14px; }
+  :where(.ds-c-start) .st-cards--now>li:last-child:nth-child(odd) .st-txt { margin-top: 0; }
+  :where(.ds-c-start) .st-cards--now>li:last-child:nth-child(odd) .st-go { top: 50%; translate: 0 -50%; }
+}
+@media (max-width: 640px) {
+  :where(.ds-c-start) .st-hero { padding: calc(var(--header-h) + 34px) 0 128px; }
+  :where(.ds-c-start) .st-steps { display: flex; justify-content: space-between; width: 100%; padding: 8px 6px; border-radius: 22px; }
+  :where(.ds-c-start) .st-steps li { flex-direction: column; gap: 5px; padding: 0; font-size: 11.5px; }
+  :where(.ds-c-start) .st-steps li+li::before { display: none; }
+  :where(.ds-c-start) .st-steps b { width: 30px; height: 30px; font-size: 13px; }
+  :where(.ds-c-start) .st-hero h1 { font-size: clamp(30px, 8.4vw, 38px); }
+  :where(.ds-c-start) .st-body { margin-top: -84px; padding-bottom: 120px; }
+  :where(.ds-c-start) .st-cards { gap: 12px; }
+  :where(.ds-c-start) .st-how { padding: 22px 16px 18px; border-radius: 26px; }
+  :where(.ds-c-start) .st-how-head h2 { font-size: 20px; }
+}

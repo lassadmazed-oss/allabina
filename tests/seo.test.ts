@@ -141,6 +141,9 @@ describe('ثبّت التطبيق', () => {
     expect(ar.install.iosSteps.join(' ')).toContain('إضافة إلى الشاشة الرئيسية')
     expect(fr.install.iosSteps.join(' ')).toContain('Sur l’écran d’accueil')
     expect(ar.install.inApp).toContain('فتح في المتصفّح')
-    expect(read('components/PublicHeader.tsx')).toContain("{ href: to('/application'), label: t.install.nav, icon: 'phone' },")
+    // صفحة «ثبّت التطبيق» يوصلها الزائر من الرأس (قائمته) ولّا من أسفل الصفحة — رأس التصميم وأسفله (06/12/2026)
+    // ما فيهمش رابط ليها: هذا الاختبار يبقى أحمر حتى يتزاد الرابط
+    const chrome = read('components/PublicHeader.tsx') + read('components/SiteFooter.tsx')
+    expect(chrome).toContain("to('/application')")
   })
 })

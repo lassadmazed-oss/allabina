@@ -50,7 +50,7 @@ describe('هوية الشركة كما في السجلّ', () => {
 
   it('لا اسم الوكيل ولا هاتف السجلّ في الموقع: لا حاجة للأوّل، والثاني ليس هاتف الشركة', () => {
     // الهوية خالية من أيّ شخص: اسم الوكيل في المضمون لا يُنقل إلى الشفرة (ولا إلى هذا الاختبار)
-    expect(Object.keys(COMPANY).sort()).toEqual(['activity', 'activityCode', 'address', 'capital', 'city', 'email', 'form', 'legalName', 'phone', 'rne', 'website'])
+    expect(Object.keys(COMPANY).sort()).toEqual(['activity', 'activityCode', 'address', 'addressShort', 'capital', 'city', 'email', 'form', 'legalName', 'phone', 'rne', 'website'])
     for (const file of [...files('app', /\.tsx?$/), ...files('components', /\.tsx$/), ...files('lib', /\.ts$/)]) {
       // +216 70 248 170 / 172: هاتف السجلّ الوطني للمؤسسات، مطبوع أسفل المضمون
       expect(read(file), file).not.toMatch(/70\s?248\s?17[02]/)
@@ -61,11 +61,14 @@ describe('هوية الشركة كما في السجلّ', () => {
     expect(COMPANY.phone).toBe('98124111')
     expect(companyPhoneLabel()).toBe('98 124 111')
     expect(companyPhoneHref()).toBe('tel:+21698124111')
-    for (const file of ['app/[locale]/contact/page.tsx', 'components/SiteFooter.tsx']) {
-      const src = read(file)
-      expect(src, file).toContain('href={companyPhoneHref()}')
-      expect(src, file).toMatch(/dir="ltr" className="num[^"]*"[^>]*>\s*\{companyPhoneLabel\(\)\}/)
-    }
+    const contact = read('app/[locale]/contact/page.tsx')
+    expect(contact).toContain('href={companyPhoneHref()}')
+    expect(contact).toMatch(/dir="ltr" className="num[^"]*"[^>]*>\s*\{companyPhoneLabel\(\)\}/)
+    // الأسفل = أسفل التصميم (06/12/2026): بطاقة «اتّصل بنا» — الرقم رابط يطلب، من اليسار لليمين، وزرّ «انسخ» بنفس الرقم
+    const footer = read('components/SiteFooter.tsx')
+    expect(footer).toContain('const phone = companyPhoneLabel()')
+    expect(footer).toMatch(/<a className="fc-link" href=\{companyPhoneHref\(\)\} dir="ltr">\s*\{phone\}\s*<\/a>/)
+    expect(footer).toContain('data-copy={phone}')
   })
 })
 
@@ -105,8 +108,11 @@ describe('أسفل الصفحات العمومية', () => {
     const layout = read('app/[locale]/layout.tsx')
     expect(layout).toMatch(/<PublicOnly>\s+<SiteFooter locale=\{locale\} t=\{getDict\(locale\)\} \/>\s+<\/PublicOnly>/)
     const footer = read('components/SiteFooter.tsx')
-    for (const piece of ['COMPANY.legalName[locale]', 'COMPANY.form[locale]', 'ltr(COMPANY.rne)', 'COMPANY.address[locale]', 'mailto:${COMPANY.email}', "to('/contact')", "to('/confidentialite')"]) expect(footer, piece).toContain(piece)
-    expect(footer).toContain('className="no-print')
+    // أسفل التصميم (06/12/2026): المعرّف معزول بـ<bdi>، والمكتب سطر قصير يفتح «اتّصل بنا» (العنوان كامل غادي)
+    for (const piece of ['COMPANY.legalName[locale]', 'COMPANY.form[locale]', '<bdi>{COMPANY.rne}</bdi>', 'mailto:${COMPANY.email}', "to('/contact')", "to('/confidentialite')"]) expect(footer, piece).toContain(piece)
+    expect(footer).toMatch(/<Link className="fc-link" href=\{to\('\/contact'\)\}>/)
+    expect(read('app/[locale]/contact/page.tsx')).toContain('COMPANY.address[locale]')
+    expect(footer).toContain('className="ds ds-chrome ds-foot no-print"')
   })
 })
 
@@ -149,9 +155,11 @@ describe('«اتّصل بنا» و«سياسة الخصوصية»: الرابط�
     expect(privacy).not.toMatch(/export const PRIVACY_UPDATED/)
   })
 
-  it('في ورقة القائمة على الهاتف وفي أسفل كلّ صفحة', () => {
-    const header = read('components/PublicHeader.tsx')
-    expect(header).toContain("{ href: to('/contact'), label: t.legal.contactTitle, icon: 'mail' },")
-    expect(header).toContain("{ href: to('/confidentialite'), label: t.legal.privacyTitle, icon: 'shield' },")
+  it('في أسفل كلّ صفحة (والأسفل يبان على الهاتف زادة)', () => {
+    // قائمة الهاتف ولّات الستّة متاع التصميم (06/12/2026، «الصفحات اللي صمّمتها استعملهم كيما هوما»)؛ الرابطان في الأسفل
+    const footer = read('components/SiteFooter.tsx')
+    expect(footer).toContain("{ href: to('/contact'), label: L('اتّصل بنا', t.legal.contactTitle) },")
+    expect(footer).toContain("<Link href={to('/confidentialite')}>{L('سياسة الخصوصية', t.legal.privacyTitle)}</Link>")
+    expect(footer).toContain("<Link href={to('/conditions')}>{L('شروط الاستخدام', t.legal.termsTitle)}</Link>")
   })
 })

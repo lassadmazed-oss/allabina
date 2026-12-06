@@ -48,10 +48,10 @@ describe('بطاقة التطبيق: ما يأخذه الهاتف والمتجر
     expect(m.dir).toBe('rtl')
     expect(m.short_name).toBe('اللَّبنة')
     expect(m.name).toContain('AL LABINA')
-    // نفس لون الهوية في البطاقة وفي رأس الصفحة
+    // نفس لون الهوية في البطاقة وفي رأس الصفحة (اللون هو القاعدة، موش حجم الحروف: #14171A = #14171a)
     expect(m.theme_color).toBe(APP_COLORS.theme)
-    expect(LAYOUT).toContain(`themeColor: '${APP_COLORS.theme}'`)
-    expect(CSS).toContain(`--color-brand: ${APP_COLORS.theme};`)
+    expect(LAYOUT.toLowerCase()).toContain(`themecolor: '${APP_COLORS.theme.toLowerCase()}'`)
+    expect(CSS.toLowerCase()).toContain(`--color-brand: ${APP_COLORS.theme.toLowerCase()};`)
   })
 
   it('الأيقونات كلّها موجودة، ومنها واحدة «maskable» لأندرويد', () => {
@@ -130,37 +130,41 @@ describe('الحواف الآمنة واللمس', () => {
   })
 })
 
-describe('الصفحات العمومية: رأس قصير، خمسة أبواب، وورقة للباقي', () => {
-  it('الهاتف له رأسه، والحاسوب قائمته كما كانت', () => {
-    expect(HEADER).toContain('<header className="app-bar sticky top-0 z-30 border-b border-line bg-surface lg:static">')
-    expect(HEADER).toContain('<div className="flex h-14 items-center justify-between gap-2 ps-4 pe-2 lg:hidden">')
-    expect(HEADER).toMatch(/<div className="mx-auto hidden max-w-6xl [^"]* lg:flex">/)
-    expect(HEADER).toContain('<SheetButton target={PUBLIC_MENU} label={a.menu}')
-    expect(HEADER).toContain('<Sheet id={PUBLIC_MENU} title={a.menu} closeLabel={a.close}>')
-    // الباب الأخير (حسابو ولّا الدخول) يتعرف في المتصفّح: الصفحات المخبّية (04/12/2026)
-    expect(HEADER).toContain("<HeaderTabBar initial={initial} tabs={tabs} visitorTab={{ href: to('/connexion'), label: a.tabLogin, icon: 'user' }} accountLabel={a.tabAccount} label={a.tabs} />")
-    expect(read('components/HeaderAccount.tsx')).toContain('<TabBar tabs={[...tabs, user ? { href: user.home, label: accountLabel, icon: \'user\' } : visitorTab]} label={label} />')
+describe('الصفحات العمومية: رأس التصميم، روابطه، وقائمته', () => {
+  // رأس التصميم (06/12/2026، «الصفحات اللي صمّمتها استعملهم كيما هوما»): رأس واحد لكلّ الشاشات — روابط على الحاسوب،
+  // وزرّ يحلّ «القائمة» (mobile-menu) تحت 1100px. ما عادش شريط أبواب تحت ولا ورقة PUBLIC_MENU في الصفحات العمومية.
+  const FOOTER = read('components/SiteFooter.tsx')
+  const DS_CSS = read('styles/ds/style.css')
+
+  it('الهاتف له زرّ قائمته، والحاسوب روابطه: نفس الرأس', () => {
+    expect(HEADER).toContain("<header className={`site-header${solid ? ' hdr-solid' : ''}`} id=\"top\">")
+    expect(HEADER).toContain('<nav className="nav-links" aria-label=')
+    expect(HEADER).toContain('aria-controls="mobile-menu"')
+    expect(HEADER).toContain('<div className="mobile-menu" id="mobile-menu">')
+    expect(DS_CSS).toMatch(/@media \(max-width: 1100px\) \{\s+:where\(\.ds\) \.nav-links, :where\(\.ds\) \.nav-util \{ display: none; \}\s+:where\(\.ds\) \.nav-toggle \{ display: inline-flex; \}/)
+    expect(HEADER).not.toMatch(/HeaderTabBar|PUBLIC_MENU|<Sheet[ >]/)
+    // حسابو ولّا الدخول يتعرف في المتصفّح: الصفحات المخبّية (04/12/2026)
+    expect(HEADER).toMatch(/<DsLogin\s+initial=\{initial\}/)
+    expect(HEADER).toMatch(/<DsMenuAccount\s+locale=\{locale\}\s+initial=\{initial\}/)
+    expect(HEADER).toContain('<AccountLoader locale={locale} initial={initial} />')
+    expect(read('components/ds/DsAccount.tsx')).toContain('const user = useHeaderAccount(initial)?.user')
   })
 
-  it('الأبواب أربعة: الرئيسية، مشروعك (مسار واحد، 21/11/2026)، النماذج، وحسابه أو الدخول', () => {
-    const tabs = HEADER.slice(HEADER.indexOf('const tabs: Tab[] = ['), HEADER.indexOf('// الورقة:'))
-    // الرابع (حسابو ولّا الدخول) في <HeaderTabBar> (الاختبار اللي قبلو)
-    expect(tabs.match(/icon: '\w+'/g)).toEqual(["icon: 'home'", "icon: 'helmet'", "icon: 'plan'"])
-    // الكلفة والاختيارات خطوتان داخل «ابدأ مشروعك»: لا باب لكلّ واحدة، والباب يبقى معلَّماً فيهما
-    expect(tabs).toContain("{ href: to('/commencer'), label: a.tabStart, icon: 'helmet', also: [to('/simulateur'), to('/choix')] },")
-    expect(tabs).toContain("{ href: to(''), label: a.tabHome, icon: 'home', exact: true },")
+  it('مسار واحد (21/11/2026): «ابدأ مشروعك» فعل الرأس وأوّل زرّ في القائمة، والكلفة والاختيارات خطوتان داخله', () => {
+    expect(HEADER).toContain("<Link className=\"nav-cta magnetic\" href={to('/commencer')}>")
+    expect(HEADER).toContain("<Link className=\"btn btn-primary\" href={to('/commencer')}>")
+    for (const step of ['/simulateur', '/choix']) expect(HEADER + FOOTER, step).not.toContain(`to('${step}')`)
     expect(read('lib/header-account.ts')).toContain('user: session ? { fullName: session.fullName, home: homeOf(session, locale), citizen: !!session.citizenId, supplier: !!session.supplierId } : null,')
   })
 
-  it('الورقة فيها كلّ الصفحات العمومية، في ثلاث مجموعات', () => {
-    const groups = HEADER.slice(HEADER.indexOf('const groups:'), HEADER.indexOf("const link = '"))
-    expect(groups.match(/title: a\.\w+/g)).toEqual(['title: a.groupBuild', 'title: a.groupDiscover', 'title: a.groupPros'])
-    const linked = [...groups.matchAll(/to\('(\/[a-z/-]+)'\)/g)].map((x) => x[1])
+  it('كلّ الصفحات العمومية: في الرأس (الروابط، «اكتشف»، القائمة) ولّا في أسفل الصفحة', () => {
+    const linked = [...(HEADER + FOOTER).matchAll(/to\('(\/[a-z/-]+)'\)/g)].map((x) => x[1])
     // كلّ صفحة عمومية لها مجلّد — ما عدا التتبّع (رابط خاصّ)، العروض السكنية (مخبّاة بكلمته، 21/11/2026)،
-    // والمحاكي والكاتالوج (خطوتان داخل «ابدأ مشروعك»: «مسار واحد»، 21/11/2026) — تُفتح من الورقة.
+    // والمحاكي والكاتالوج (خطوتان داخل «ابدأ مشروعك»: «مسار واحد»، 21/11/2026).
     // و«[...introuvable]» موش صفحة: يلقف العناوين المكسورة لـ«ما لقيناهاش» (25/11/2026)
     // و«notifications» موش صفحة: فتح إشعار يعلّمو مقروء ويحوّل لصفحتو (29/11/2026)
-    const folders = readdirSync('app/[locale]').filter((name) => statSync(`app/[locale]/${name}`).isDirectory() && !['admin', 'citoyen', 'fournisseur', 'tache', 'connexion', 'interdit', 'projet', 'offres', 'simulateur', 'choix', '[...introuvable]', 'notifications'].includes(name))
+    // و«application»: رأس التصميم وأسفله ما فيهمش رابط ليها — القاعدة محروسة في tests/seo.test.ts («ثبّت التطبيق»)
+    const folders = readdirSync('app/[locale]').filter((name) => statSync(`app/[locale]/${name}`).isDirectory() && !['admin', 'citoyen', 'fournisseur', 'tache', 'connexion', 'interdit', 'projet', 'offres', 'simulateur', 'choix', '[...introuvable]', 'notifications', 'application'].includes(name))
     expect(linked).not.toContain('/offres')
     expect(linked).not.toContain('/simulateur')
     expect(linked).not.toContain('/choix')
@@ -236,26 +240,24 @@ describe('الورقة والشريط: ما يحتاج المتصفّح وحده
 })
 
 describe('«برشا كتيبة»: الصفحة الأولى على الهاتف', () => {
+  // الواجهة = واجهة التصميم (06/12/2026، «الصفحات اللي صمّمتها استعملهم كيما هوما») في components/ds/home/HomeTop.tsx؛
+  // نصّها وترتيبها حرفاً بحرف في tests/accueil-equipe.test.ts
+  const TOP = read('components/ds/home/HomeTop.tsx')
+
   it('أوّل شاشة: سطر صغير، عنوان، فقرة واحدة، وفعلان', () => {
-    // 24/11/2026: نصّ الواجهة كتبه صاحب المشروع (فقرة واحدة لكلّ الشاشات) — tests/accueil-equipe.test.ts
-    expect(HOME).toContain('<h1 className="display mt-1 max-w-3xl text-[1.7rem] font-extrabold text-brand sm:mt-2 sm:text-5xl">\n                {a.heroTitle} <span className="hero-hl">{a.heroTitleHl}</span>.\n              </h1>')
-    expect(HOME).toContain('<p className="mt-3 max-w-2xl text-[0.95rem] leading-7 text-ink-soft sm:mt-4 sm:text-lg sm:leading-8">{a.heroBody}</p>')
+    const hero = TOP.slice(TOP.indexOf('export function HomeHero'), TOP.indexOf('RIBBONS'))
+    expect(hero.match(/<p className="hero-chip">/g)).toHaveLength(1)
+    expect(hero.match(/<h1 /g)).toHaveLength(1)
+    expect(hero.match(/<p className="hero-lead">/g)).toHaveLength(1)
+    const ctas = hero.slice(hero.indexOf('<div className="hero-ctas">'))
+    expect(ctas.match(/className="(btn-hero magnetic|btn-glass)"/g)).toEqual(['className="btn-hero magnetic"', 'className="btn-glass"'])
     for (const dict of [ar, fr]) expect(dict.accueil.heroBody.length).toBeLessThan(260)
   })
 
-  it('أبواب بالأيقونات، صفوف تُسحب، وشرح الأقسام للشاشات الأوسع', () => {
-    expect(HOME).toContain('<section id="home-quick" aria-label={t.app.quickTitle} className="mx-auto max-w-6xl px-4 pt-6 sm:hidden">')
-    // في سطر واحد يتسحب، والواجهة قبلو على الهاتف (25/11/2026)
-    expect(HOME).toContain('<ul id="home-quick-row" className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 swipe-row">')
-    expect(HOME.indexOf('id="ad-showcase-phone"')).toBeLessThan(HOME.indexOf('<section id="home-quick"'))
-    // النماذج ما عادش صفّ يتسحب: شريط يدور وحدو، الأحدث في الأوّل (29/11/2026) — tests/modeles-defile.test.ts
-    // وقصص النجاح ما عادش صفّ: لوحة تدور (05/12/2026) — tests/histoires-show.test.ts
-    expect(HOME).not.toContain('<div className="rail">')
-    // العدد من الإدارة (30/11/2026) — tests/modeles-nombre.test.ts
-    expect(HOME).toContain('<ModelsRoll models={firstModels(models, modelSettings.home_count)} works={works} logos={logos} locale={locale} t={t} id="home-models-roll" />')
-    expect(CSS).toMatch(/\.rail \{[^}]*scroll-snap-type: x mandatory;/)
-    expect(HOME).toContain('{lede && <p className={`mt-1 hidden max-w-2xl text-sm sm:block')
-    expect(HOME).toContain('<Steps t={t} compact />')
+  // التصميم (06/12/2026، «الصفحات اللي صمّمتها استعملهم كيما هوما»): الأبواب السريعة وشريط النماذج و«الخطوات»
+  // ما عادش في الأولى — أقسامها هي أقسام التصميم، وكلّ واحد عندو صفحتو (/modeles، /comment-ca-marche…)
+  it('الأقسام القديمة (الأبواب السريعة، شريط النماذج، الخطوات) ما عادش في الصفحة الأولى', () => {
+    for (const gone of ['home-quick', '<ModelsRoll ', '<Steps ', '<div className="rail">']) expect(HOME, gone).not.toContain(gone)
   })
 
   it('المعرض: صفّ قصير لكلّ نموذج على الهاتف، و«مثال» تبقى ظاهرة', () => {
@@ -283,7 +285,14 @@ describe('الشعار في الصفحات (النهائي، 06/12/2026 — تف
   })
 
   it('في رأس كلّ صفحة: الرمز بجانب الاسم؛ وفي المربّع أصفر على الفحمي', () => {
-    expect(HEADER.match(/<BrandMark className="h-(8|10) w-auto" \/>/g)?.length).toBe(2)
+    // الصفحات العمومية (التصميم، 06/12/2026): علامة التصميم — رمز الشريحة (#i-logo) بجانب «اللَّبنة» و«AL LABINA»،
+    // رأس واحد لكلّ الشاشات فمرّة وحدة في الرأس ومرّة في الأسفل
+    for (const [name, file] of [['header', HEADER], ['footer', read('components/SiteFooter.tsx')]] as const) {
+      expect(file.match(/<Link className="brand" href=\{to\(''\)\}/g)?.length, name).toBe(1)
+      expect(file, name).toMatch(/<svg className="brand-mark" aria-hidden="true">\s+<use href="#i-logo" \/>/)
+      expect(file, name).toContain('<span className="brand-ar">{BRAND_AR}</span>')
+    }
+    expect(read('components/ds/sprite.generated.ts')).toMatch(/<symbol id=\\?"i-logo\\?"/)
     expect(SHELL.match(/<BrandMark tile className="size-(9|11)( shrink-0)?" \/>/g)?.length).toBe(2)
     // مرسوم بـSVG (موش صورة): حادّ في كلّ قدّ وما يتحمّلش
     expect(BRAND).toContain('<svg viewBox={MARK_BOX}')

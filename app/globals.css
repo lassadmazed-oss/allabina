@@ -14,21 +14,24 @@
      والأبيض المكسور #efeee7 (مقيسة على اللوحة). الفحمي للكتابة والأفعال والرأس، الأصفر للفعل الأوّل وللخطوط والعلامات
      على الفحمي. الأصفر ما يكونش كتابة على خلفية فاتحة (تباين 1.6 على 1): `gold` (الكتابة المميّزة) مغرة غامقة تتقرا
      (6 على 1)، و`gold-light` هو الأصفر نفسو (خلفيات، خطوط، وكتابة على الفحمي: 10 على 1). */
-  --color-ink: #1b1f22;
+  /* التصميم الجديد (06/12/2026، allabina-desing، style.css): حبر #14171A، أصفر #F6C324، ورق #F7F5EF، خطّ #E4E0D6،
+     نصّ رمادي #4B5158 — نفس الهويّة الصفراء، بالأرقام متاع التصميم */
+  --color-ink: #14171a;
   --color-ink-soft: #434952;
-  --color-muted: #646b76;
+  --color-muted: #4b5158;
   --color-faint: #8c929c;
-  --color-ground: #f5f4f0;
+  --color-ground: #f7f5ef;
   --color-canvas: #eceae3;
   --color-surface: #ffffff;
   --color-surface-2: #faf9f6;
-  --color-line: #e4e1d8;
+  --color-line: #e4e0d6;
   --color-line-strong: #ccc8bc;
+  /* لون الهويّة = لون التطبيق (app/manifest.ts، الأيقونات، offline.html) — يقعد #1b1f22 حتّى تتعاود الأيقونات بحبر التصميم */
   --color-brand: #1b1f22;
   --color-brand-deep: #121518;
   --color-brand-soft: #eceae3;
   --color-gold: #8a6200;
-  --color-gold-light: #f6c225;
+  --color-gold-light: #f6c324;
   --color-gold-soft: #fff7db;
   --color-ok: #1e6b4b;
   --color-ok-soft: #e8f5ee;
@@ -36,8 +39,9 @@
   --color-warn-soft: #fef3e2;
   --color-bad: #b42318;
   --color-bad-soft: #fdeceb;
-  --font-display: var(--font-cairo), Cairo, Tahoma, sans-serif;
-  --font-body: var(--font-cairo), Cairo, Tahoma, "Segoe UI", system-ui, sans-serif;
+  /* التصميم الجديد (06/12/2026، allabina-desing): Readex Pro للعناوين، IBM Plex Sans Arabic للنصّ */
+  --font-display: var(--font-readex), var(--font-plex), Tahoma, sans-serif;
+  --font-body: var(--font-plex), Tahoma, "Segoe UI", system-ui, sans-serif;
 
   /* الزوايا: أنعم (التصوّر الثاني) — الأزرار والخانات 10، البطاقات 18. كلّ `rounded-*` في الصفحات يتبدّل من هنا */
   --radius-xs: 4px;

@@ -17,7 +17,8 @@ describe('صفحة «شركتك عندها فترينة في اللَّبنة»'
   it('صفحة عمومية: في الخريطة، في الورقة، وبوصف باللغتين', () => {
     expect(PUBLIC_SECTIONS).toContain('pro')
     expect(PUBLIC_PATHS).toContain('/pro')
-    expect(read('components/PublicHeader.tsx')).toContain("{ href: to('/pro'), label: t.proSpace.title, icon: 'store' },")
+    // قائمة الرأس ولّات قائمة التصميم (06/12/2026)؛ «اللّبنة للشركاء» في عمود «للمهنيين» أسفل كلّ صفحة
+    expect(read('components/SiteFooter.tsx')).toContain("{ href: to('/pro'), label: L('اللّبنة للشركاء', t.proSpace.title) },")
     expect(ar.proSpace.heroTitle).toBe('شركتك عندها فترينة في اللَّبنة')
     expect(fr.proSpace.cta).toBe('Ouvrir mon entreprise')
   })

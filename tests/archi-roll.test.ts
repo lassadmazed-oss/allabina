@@ -57,11 +57,14 @@ describe('أعمال المعماريين في «نماذج تعطيك فكرة�
     expect(mixRoll([], [])).toEqual([])
   })
 
-  it('الصفحة الأولى: المعماريين الظاهرين في الشريط، واللوغو على تصاميمهم', () => {
-    const home = read('app/[locale]/page.tsx')
-    expect(home).toContain('const works = architectWorks(architects)')
-    expect(home).toContain("publicDirectory('architecte', undefined, undefined)")
-    expect(home).toContain('{(models.length > 0 || works.length > 0) && (')
+  // الصفحة الأولى ولّات index.html متاع التصميم (06/12/2026، «الصفحات اللي صمّمتها استعملهم كيما هوما»): ما فيهاش شريط
+  // النماذج؛ أعمال المعماريين واللوغو على تصاميمهم يقعدو في المعرض (/modeles)
+  it('المعرض: المعماريين الظاهرين في «من أعمال المعماريين»، واللوغو على تصاميمهم', () => {
+    const gallery = read('app/[locale]/modeles/models-list.tsx')
+    expect(gallery).toContain('const works = architectWorks(architects)')
+    expect(gallery).toContain("publicDirectory('architecte', undefined, undefined)")
+    expect(gallery).toContain('{!band && works.length > 0 && (')
+    expect(read('app/[locale]/page.tsx')).not.toContain('ModelsRoll')
     const roll = read('components/ModelsRoll.tsx')
     expect(roll).toContain('const items = mixRoll(models, works)')
     expect(roll).toContain('<ArchitectWorkCard work={x.work} locale={locale} t={t} hidden={hidden} sizes={ROLL_CARD_SIZES} />')
