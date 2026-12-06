@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- أندرويد 12+: شاشة النظام قبل التطبيق تقعد فحمي فارغة، والشعار يترسم في المدخل متاعنا (ما يبانش مرّتين) -->
+    <style name="Theme.Labina" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/charcoal</item>
+        <item name="android:colorBackground">@color/charcoal</item>
+        <item name="android:statusBarColor">@color/charcoal</item>
+        <item name="android:navigationBarColor">@color/charcoal</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowSplashScreenBackground">@color/charcoal</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/blank</item>
+    </style>
+</resources>

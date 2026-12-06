@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import Icon from '@/components/Icon'
+import { APK_PATH, inApp } from '@/lib/in-app'
 import { browserOf, deviceOf, fromAd, quietPath, type Browser, type Device } from '@/lib/install-prompt'
 
 /**
@@ -14,8 +15,9 @@ import { browserOf, deviceOf, fromAd, quietPath, type Browser, type Device } fro
  *   تليفونك» في القائمة. ما يتحفظ حتّى شيء على الجهاز (سياسة الخصوصية: الكعكة الوحيدة هي الجلسة) — ذاكرة الزيارة برك
  *   (sessionStorage، تتفسخ كي تتسكّر الصفحة).
  * - في صفحة /application (mode="inline"): زرّ التثبيت والتعليمات الزوز ديما ظاهرة.
- * أندرويد: زرّ «ثبّت التطبيق» (نافذة Chrome نفسها) ولّا الخطوات. آيفون: خطوات Safari الجديدة («⋯» ← مشاركة ← الشاشة
- * الرئيسية). داخل فيسبوك/إنستغرام: «حلّ في المتصفّح» ونسخ الرابط. مثبّت من قبل: ما يبان شيء.
+ * أندرويد (06/12/2026، «ما عادش PWA… زيد زرّ تثبيت في الموقع كان الجهاز أندرويد»): زرّ «حمّل التطبيق» يجيب الـAPK
+ * (lib/in-app.ts APK_PATH) والخطوات متاعو — موش نافذة Chrome. آيفون: خطوات Safari الجديدة («⋯» ← مشاركة ← الشاشة
+ * الرئيسية). داخل فيسبوك/إنستغرام: «حلّ في المتصفّح» ونسخ الرابط. داخل التطبيق ولّا مثبّت من قبل: ما يبان شيء.
  */
 
 export type InstallTexts = {
@@ -28,6 +30,7 @@ export type InstallTexts = {
   installed: string
   android: string
   iphone: string
+  apk: string
   androidTitle: string
   androidSteps: readonly string[]
   iosTitle: string
@@ -71,7 +74,7 @@ const visit = {
 }
 
 function standalone(): boolean {
-  return window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
+  return inApp() || window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
 }
 
 /** زرّ المشاركة متاع الآيفون: مربّع وسهم للفوق */
@@ -124,7 +127,16 @@ function InstallBody({ texts, device, browser, canPrompt, onInstall, both }: { t
       </div>
     )
   }
-  const android = <Steps title={texts.androidTitle} steps={texts.androidSteps} />
+  // أندرويد: الـAPK متاع التطبيق (بالمدخل)، موش نافذة Chrome
+  const android = (
+    <div className="grid gap-3">
+      <a id="install-apk" href={APK_PATH} download="allabina.apk" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-brand px-5 text-base font-semibold text-white hover:bg-brand-deep">
+        <Icon name="phone" className="size-5" />
+        {texts.apk}
+      </a>
+      <Steps title={texts.androidTitle} steps={texts.androidSteps} />
+    </div>
+  )
   const ios = (
     <div className="grid gap-2">
       <Steps title={texts.iosTitle} steps={texts.iosSteps} glyph />
@@ -133,7 +145,7 @@ function InstallBody({ texts, device, browser, canPrompt, onInstall, both }: { t
   )
   return (
     <div className="grid gap-4">
-      {canPrompt && (
+      {canPrompt && device !== 'android' && (
         <button id="install-now" type="button" onClick={onInstall} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-brand px-5 text-base font-semibold text-white hover:bg-brand-deep">
           <Icon name="phone" className="size-5" />
           {texts.installNow}
@@ -147,7 +159,7 @@ function InstallBody({ texts, device, browser, canPrompt, onInstall, both }: { t
       ) : device === 'ios' ? (
         ios
       ) : device === 'android' ? (
-        !canPrompt && android
+        android
       ) : (
         <p className="text-sm leading-7 text-ink-soft">{texts.desktop}</p>
       )}
@@ -199,6 +211,9 @@ export default function InstallApp({ texts, mode = 'auto' }: { texts: InstallTex
         } else if (visit.get('labina-install-later') !== '1') {
           timers.push(window.setTimeout(() => setBanner(true), 1500))
         }
+      } else if (dev === 'android' && visit.get('labina-install-later') !== '1') {
+        // أندرويد (06/12/2026): كلّ زائر يلقى زرّ «ثبّت» للتطبيق، حتّى اللي ما جاش من الإشهار — حتّى يسكّرو
+        timers.push(window.setTimeout(() => setBanner(true), 1500))
       }
     }
     return () => {
@@ -238,7 +253,11 @@ export default function InstallApp({ texts, mode = 'auto' }: { texts: InstallTex
   return (
     <>
       {banner && !sheet && (
-        <div id="install-banner" className="no-print fixed inset-x-3 bottom-[calc(3.5rem+env(safe-area-inset-bottom)+0.75rem)] z-40 flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 shadow-lg lg:hidden">
+        <div
+          id="install-banner"
+          // التابلات أندرويد بالعرض (lg) ما عندهمش أبواب من تحت: الشريط في الركن، موش مخبّي
+          className={`no-print fixed inset-x-3 bottom-[calc(3.5rem+env(safe-area-inset-bottom)+0.75rem)] z-40 flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 shadow-lg ${device === 'android' ? 'lg:inset-x-auto lg:end-4 lg:bottom-4 lg:w-[26rem]' : 'lg:hidden'}`}
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icons/labina-192.png" alt="" className="size-11 shrink-0 rounded-xl" />
           <p className="min-w-0 flex-1 text-sm leading-6 font-semibold text-ink">{texts.sheetTitle}</p>

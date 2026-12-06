@@ -152,6 +152,18 @@ const nextConfig = {
         ],
       },
       ...PUBLIC_ASSETS.map((source) => ({ source, headers: [{ key: 'Cache-Control', value: PUBLIC_ASSET_CACHE }] })),
+      // تطبيق أندرويد (06/12/2026، lib/in-app.ts): الملفّ يتحمّل (موش يتحلّ)، ودايماً آخر نسخة — نفس الاسم لكلّ نسخة
+      {
+        source: '/app/:file*',
+        headers: [
+          { key: 'Content-Type', value: 'application/vnd.android.package-archive' },
+          { key: 'Content-Disposition', value: 'attachment; filename="allabina.apk"' },
+          { key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' },
+          { key: 'X-Robots-Tag', value: 'noindex' },
+        ],
+      },
+      // Chrome وأندرويد يقراو هذا باش يعرفو التطبيق متاع الموقع (بلاه يطلع شريط العنوان فوق الموقع في التطبيق)
+      { source: '/.well-known/assetlinks.json', headers: [{ key: 'Content-Type', value: 'application/json' }] },
       // «زيد فيديو» لقصّة النجاح (24/11/2026): الصفحة هذي وحدها تنجم تطلب الكاميرا والميكرو (والمتصفّح يسأل صاحبو)
       {
         source: '/:locale/admin/chantiers/:id/histoire/video',

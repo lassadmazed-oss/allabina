@@ -20,6 +20,7 @@
     "seed:models": "node scripts/seed-models.mjs",
     "seed:ads-test": "node scripts/seed-ads-test.mjs",
     "icons": "node scripts/make-app-icons.mjs",
+    "apk": "node scripts/build-apk.mjs",
     "check:access": "node scripts/check-access.mjs"
   },
   "dependencies": {

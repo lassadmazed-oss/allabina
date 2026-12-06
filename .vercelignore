@@ -24,3 +24,5 @@ public/brand-icons/**
 public/brand-icons-light/**
 public/pitch/demo.html
 public/pitch/design-proposal.html
+# تطبيق أندرويد (06/12/2026): المصدر يقعد على الحاسوب وفي GitHub؛ الموقع يبعث الـAPK برك (public/app/allabina.apk)
+android/**

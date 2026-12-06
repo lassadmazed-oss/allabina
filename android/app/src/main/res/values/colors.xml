@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ألوان الموقع: الفحمي متاع الرأس (APP_COLORS.theme) والأصفر متاع الشعار -->
+    <color name="charcoal">#1B1F22</color>
+    <color name="yellow">#F6C225</color>
+    <color name="white">#FFFFFF</color>
+    <color name="soft">#B3FFFFFF</color>
+</resources>

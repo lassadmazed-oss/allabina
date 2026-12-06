@@ -5917,8 +5917,10 @@ export const fr: Dict = {
     installed: 'Application installée : retrouvez-la sur l’écran de votre téléphone.',
     android: 'Android',
     iphone: 'iPhone',
-    androidTitle: 'Sur Android (Chrome)',
-    androidSteps: ['Ouvrez allabina.site dans Chrome.', 'Touchez ⋮ en haut à droite.', 'Choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ».', 'Confirmez avec « Installer » : l’icône apparaît sur votre écran.'],
+    // Application Android (06/12/2026) : un fichier APK, plus la fenêtre de Chrome
+    apk: 'Télécharger l’application Android',
+    androidTitle: 'Sur Android',
+    androidSteps: ['Touchez « Télécharger l’application ». Si Chrome vous demande confirmation, choisissez « Télécharger ».', 'Ouvrez allabina.apk depuis la notification ou « Téléchargements ».', 'La première fois seulement : Android demande l’autorisation — autorisez Chrome à « installer des applis inconnues », puis revenez.', 'Touchez « Installer », puis ouvrez AL LABINA depuis votre écran.'],
     iosTitle: 'Sur iPhone (Safari)',
     iosSteps: ['Ouvrez allabina.site dans Safari.', 'Touchez « ⋯ » en bas dans la barre d’adresse — sur les iPhone plus anciens, touchez directement le bouton Partager (carré avec une flèche vers le haut).', 'Choisissez « Partager », puis faites défiler et touchez « Sur l’écran d’accueil ».', 'Laissez « Ouvrir comme app web » activé et touchez « Ajouter ».'],
     iosOther: 'Dans Chrome ou un autre navigateur sur iPhone : touchez le bouton Partager dans la barre d’adresse, puis « Sur l’écran d’accueil ».',

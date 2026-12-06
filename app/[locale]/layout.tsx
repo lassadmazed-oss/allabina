@@ -11,6 +11,7 @@ import SiteFooter from '@/components/SiteFooter'
 import UploadLimit from '@/components/UploadLimit'
 import { dirOf, getDict, isLocale } from '@/lib/i18n'
 import { ACCOUNT_HINT_SCRIPT } from '@/lib/account-hint'
+import { IN_APP_SCRIPT } from '@/lib/in-app'
 import { SITE_URL } from '@/lib/seo'
 import '../globals.css'
 
@@ -51,7 +52,8 @@ export async function generateMetadata({
 
 /**
  * `viewportFit: 'cover'`: الصفحة تمتدّ تحت نتوء الآيفون وخطّه السفلي، والأشرطة تبتعد عنهما
- * بـ`env(safe-area-inset-*)` (app/globals.css). التكبير بالإصبعين يبقى مفتوحاً.
+ * بـ`env(safe-area-inset-*)` (app/globals.css). التكبير بالإصبعين يبقى مفتوحاً في المتصفّح؛ داخل تطبيق أندرويد
+ * يتقفل بـIN_APP_SCRIPT (lib/in-app.ts)، موش هنا.
  */
 /** اللغتين تتحضّرو وقت البناء: الصفحات اللي ما تقراش الجلسة تتخبّى وتتبعث جاهزة */
 export function generateStaticParams() {
@@ -76,6 +78,8 @@ export default async function RootLayout({
       <body>
         {/* الصفحات العمومية المخبّية (04/12/2026): اللي عندو حساب ولّا سلّة ما يشوفش «ادخل» يبرق قبل ما يوصل حسابو */}
         <script dangerouslySetInnerHTML={{ __html: ACCOUNT_HINT_SCRIPT }} />
+        {/* داخل تطبيق أندرويد (ولّا مثبّت): بلا تكبير (lib/in-app.ts) — في المتصفّح التكبير يقعد */}
+        <script dangerouslySetInnerHTML={{ __html: IN_APP_SCRIPT }} />
         {/* السرعة (25/11/2026): خيط فوق الشاشة من الضغطة حتّى توصل الصفحة — يقرا العنوان، فيلزمو Suspense وحدو */}
         <Suspense fallback={null}>
           <NavProgress />

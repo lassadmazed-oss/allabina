@@ -279,6 +279,11 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
+/* داخل تطبيق أندرويد (lib/in-app.ts، 06/12/2026 «نحّي الزوم»): السكرول يقعد، التكبير بالإصبعين وبالضغطتين لا.
+   الموقع في المتصفّح يقعد يتكبّر. الخرائط تكبّر وحدها (Leaflet). */
+html.in-app {
+  touch-action: pan-x pan-y;
+}
 a,
 button,
 summary,

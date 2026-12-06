@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  أيقونة التطبيق: نفس الشعار، 58dp في وسط مربّع 108dp (الدائرة الآمنة 66dp) — كيف public/icons/labina-maskable-512.png.
+  مركز دائرة القوس (49.686، 50) يجي في (54، 54): 54 − 49.686 × 0.63 = 22.70، و54 − 50 × 0.63 = 22.5.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.63"
+        android:scaleY="0.63"
+        android:translateX="22.70"
+        android:translateY="22.5">
+        <path
+            android:pathData="M 84.6 35 A 38 38 0 1 0 84.6 65"
+            android:strokeWidth="16"
+            android:strokeColor="@color/yellow" />
+        <path
+            android:fillColor="@color/yellow"
+            android:pathData="M39,39h22v22h-22z" />
+    </group>
+</vector>

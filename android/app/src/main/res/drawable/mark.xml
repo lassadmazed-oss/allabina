@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  الشعار النهائي (06/12/2026): نفس رسم content/brand/labina-mark.svg و components/Brand.tsx — قوس أصفر مفتوح من اليمين
+  وفي وسطو مربّع. هذي الصورة الثابتة: آخر لقطة في المدخل، وهي اللي يورّيها Chrome حتّى يوصل الموقع.
+  نفس المقاس (112dp) والرسم في mark_intro.xml، باش الانتقال ما يتحسّش.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="112dp"
+    android:height="112dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:pathData="M 84.6 35 A 38 38 0 1 0 84.6 65"
+        android:strokeWidth="16"
+        android:strokeColor="@color/yellow" />
+    <path
+        android:fillColor="@color/yellow"
+        android:pathData="M39,39h22v22h-22z" />
+</vector>

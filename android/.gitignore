@@ -1,0 +1,11 @@
+# ما يتولّد وقت البناء — ما يمشيش لـGitHub
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+# مفتاح الإمضاء ما يدخلش للمشروع أبداً (يقعد في Desktop\al-labina-android-cle)
+*.jks
+*.keystore
+cle.properties

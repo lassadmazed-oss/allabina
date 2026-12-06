@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "site.allabina.app",
+      "sha256_cert_fingerprints": ["DE:1C:05:99:73:A8:45:70:BD:7C:05:3F:F8:19:E2:D7:53:2E:99:70:2B:12:70:20:80:5A:8F:DE:1F:44:81:AD"]
+    }
+  }
+]
