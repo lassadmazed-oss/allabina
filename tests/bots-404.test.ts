@@ -19,18 +19,22 @@ const afterFiles = async (): Promise<Rewrite[]> => {
   return rewrites?.afterFiles ?? []
 }
 // نفس المعنى متاع :path(…) في Next: المسار كامل بلا «/» الأولى
-const caught = async (path: string) => {
-  const [rule] = await afterFiles()
-  const inner = /^\/:path\((.*)\)$/.exec(rule.source)?.[1] ?? ''
-  return new RegExp(`^(?:${inner})$`).test(path.slice(1))
-}
+const caught = async (path: string) =>
+  (await afterFiles()).some((rule) => {
+    const inner = /^\/:path\((.*)\)$/.exec(rule.source)?.[1] ?? ''
+    return new RegExp(`^(?:${inner})$`).test(path.slice(1))
+  })
 
 describe('روابط الروبوات: صفحة 404 صغيرة', () => {
-  it('الروابط بامتداد اللي برّا اللغات تمشي لـ/api/introuvable، بعد الملفّات الحقيقية', async () => {
+  it('الروابط بامتداد اللي برّا اللغات، والدوسيات اللي تبدا بنقطة، تمشي لـ/api/introuvable، بعد الملفّات الحقيقية', async () => {
     const rules = await afterFiles()
-    expect(rules).toHaveLength(1)
-    expect(rules[0].destination).toBe('/api/introuvable')
+    expect(rules).toHaveLength(2)
+    for (const rule of rules) expect(rule.destination).toBe('/api/introuvable')
     for (const path of ['/wp-login.php', '/.env', '/xmlrpc.php', '/wp-admin/install.php', '/backup.sql', '/.git/config.bak']) {
+      expect(await caught(path), path).toBe(true)
+    }
+    // أوديت 06/12/2026: بلا امتداد في الآخر، حتّى تحت /ar
+    for (const path of ['/.git/config', '/.git/HEAD', '/.aws/credentials', '/ar/.git/HEAD', '/fr/.env', '/.well-known/nothing']) {
       expect(await caught(path), path).toBe(true)
     }
     // صفحات الموقع، الـAPI وملفّات Next ما تتمسّش (الملفّات الحقيقية تتبعث قبل afterFiles أصلاً)

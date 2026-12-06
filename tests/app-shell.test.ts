@@ -70,7 +70,9 @@ describe('بطاقة التطبيق: ما يأخذه الهاتف والمتجر
     const guarded = new RegExp(`^${matcher}$`)
     for (const path of ['/manifest.webmanifest', '/icon.png', '/apple-icon.png', '/icons/labina-192.png', '/icons/labina-maskable-512.png', '/og-labina.jpg']) expect(guarded.test(path), path).toBe(false)
     // والصفحات تبقى محروسة
-    for (const path of ['/', '/ar', '/admin', '/ar/citoyen']) expect(guarded.test(path), path).toBe(true)
+    for (const path of ['/', '/ar', '/admin', '/ar/citoyen', '/ar/partenaires/frn-0007']) expect(guarded.test(path), path).toBe(true)
+    // الدوسيات اللي تبدا بنقطة تمشي للـ404 الصغيرة، موش لـ«/ar/…» (أوديت 06/12/2026)
+    for (const path of ['/.git/config', '/.aws/credentials', '/ar/.git/HEAD']) expect(guarded.test(path), path).toBe(false)
   })
 
   it('رأس الصفحة: يمتدّ تحت نتوء الآيفون، يُثبَّت كتطبيق، والتكبير يبقى مفتوحاً', () => {

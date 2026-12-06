@@ -85,6 +85,14 @@ export const publicDirectory = kept('directory', (trade: string | undefined, gov
   getDirectory({ trade, governorate, specialty }),
 )
 
+/**
+ * فمّا بنك شريك ظاهر في الدليل؟ (أوديت 06/12/2026): الموقع كان يوعد بـ«البنوك الشريكة» في الرئيسية و«لبنة بلبنة»
+ * و/financement وحتّى بنك ما فمّا. الكلام على البنوك يبان كي يمضي أوّل بنك، وحدو — بلا ما حدّ يبدّل شيء.
+ */
+export async function publicHasBanks(): Promise<boolean> {
+  return (await publicDirectory('banque', undefined, undefined)).length > 0
+}
+
 // الخريطة (Map) ما تتحفظش كيما هي: تتحفظ قائمة، وترجع خريطة
 const metaRows = kept('partner-meta', async (ids: string[]) => [...(await getPartnerMeta(ids)).entries()])
 export async function publicPartnerMeta(ids: readonly string[]): Promise<Map<string, PartnerMeta>> {

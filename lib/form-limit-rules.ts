@@ -36,3 +36,12 @@ export type SlotAnswer = 'ok' | 'too_many' | 'busy'
 
 /** ما ترجعو القاعدة → الجواب. أيّ شيء آخر (خطأ، قاعدة قديمة) يتقبل: الحدّ ما يحبسش حريف حقيقي كي يطيح */
 export const slotAnswer = (db: unknown): SlotAnswer => (db === 'key' ? 'too_many' : db === 'day' ? 'busy' : 'ok')
+
+/**
+ * الفورمات اللي تبعث إيميل لعنوان يكتبو الزائر (أوديت 06/12/2026): كي العدّ يطيح (القاعدة ما جاوبتش) ما تتعدّاش،
+ * وإلّا روبو ينجم يبعث بلا حدّ وقت اللي القاعدة طايحة. الباقي (الدخول، التسجيل بالكود، الاستشارة…) يقعد يتقبل.
+ */
+export const FAIL_CLOSED_FORMS: ReadonlySet<LimitedForm> = new Set<LimitedForm>(['partner_signup', 'password_reset', 'partner_lead', 'quote_request', 'partner_confirm'])
+
+/** الجواب كي العدّ ما خدمش */
+export const slotOnError = (form: LimitedForm): SlotAnswer => (FAIL_CLOSED_FORMS.has(form) ? 'busy' : 'ok')

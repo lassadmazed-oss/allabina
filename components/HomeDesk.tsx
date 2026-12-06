@@ -202,7 +202,7 @@ export function HomeJoin({ locale, t }: { locale: Locale; t: Dict }) {
  * الاسم تحت الشعار ديما: شريك «مثال» يبان باسمه «(مثال)»، ما يتقدّمش كأنّه شركة حقيقية.
  */
 /** count: من الإدارة (03/12/2026، كانت 12): «نماذج المساكن» ← العدد في الصفحات العمومية؛ صفر = بلا قسم */
-export function HomePartners({ locale, t, partners, count }: { locale: Locale; t: Dict; partners: Banner[]; count: number }) {
+export function HomePartners({ locale, t, partners, count, hasBanks }: { locale: Locale; t: Dict; partners: Banner[]; count: number; hasBanks: boolean }) {
   const a = t.accueil
   const shown = partners
     .filter((p) => p.logo_media_id)
@@ -214,7 +214,8 @@ export function HomePartners({ locale, t, partners, count }: { locale: Locale; t
       <div className="mx-auto max-w-6xl px-4 py-24 text-center">
         <p className="home-eyebrow">{a.partnersEyebrow}</p>
         <h2 className="home-title">{t.partners.title}</h2>
-        <p className="mx-auto mt-4 max-w-2xl leading-7 text-ink-soft">{t.partners.lede}</p>
+        {/* «وبنوك» كي يكون فمّا بنك شريك برك (أوديت 06/12/2026) */}
+        <p className="mx-auto mt-4 max-w-2xl leading-7 text-ink-soft">{hasBanks ? t.partners.lede : t.partners.ledeNoBanks}</p>
         <ul className="mt-12 grid grid-cols-6 gap-x-6 gap-y-10">
           {shown.map((p) => (
             <li key={p.supplier_id} className="min-w-0">

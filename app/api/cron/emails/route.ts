@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto'
 import { runDailyEmails } from '@/lib/emails'
+import { sweepPendingUploads } from '@/lib/large-files'
 import { flushNotificationEmails } from '@/lib/notify-emails'
 import { runDueSocialPosts } from '@/lib/social-publish'
 import { runSiteAlerts } from '@/lib/site-alerts'
@@ -37,5 +38,7 @@ export async function GET(request: Request): Promise<Response> {
   const social = await runDueSocialPosts(5).catch(() => 0)
   // الحضيرة (30/11/2026): نهار البارح بلا تقرير ← الإدارة؛ السبت ← اللي يخلّصو الخدّامة
   const site = await runSiteAlerts().catch(() => ({ missing: 0, payDay: 0 }))
-  return Response.json({ ...result, notifications, social, site }, { headers: { 'Cache-Control': 'no-store' } })
+  // الملفّات الكبار اللي طلعت وما تسجّلتش، أقدم من نهار (أوديت 06/12/2026)
+  const pending = await sweepPendingUploads().catch(() => ({ removed: 0 }))
+  return Response.json({ ...result, notifications, social, site, pending }, { headers: { 'Cache-Control': 'no-store' } })
 }

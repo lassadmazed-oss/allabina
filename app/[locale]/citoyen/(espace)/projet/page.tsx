@@ -45,7 +45,7 @@ export default async function MyProjectPage({
   const session = await requireCitizen(locale)
 
   // السرعة (25/11/2026): اللوحة والنموذج والمعماريين والطرق مع بعضهم، موش وحدة ورا وحدة
-  const [board, { data: modelRow }, everyArchitect, methods, carriedCookie] = await Promise.all([
+  const [board, { data: modelRow }, everyArchitect, methods, carriedCookie, hasBanks] = await Promise.all([
     getMyBoard(session.citizenId),
     // انطلاقٌ من نموذج: معطياته تُقترح في النموذج (والحريف يؤكّدها)
     sp.modele && isUuid(sp.modele)
@@ -54,6 +54,8 @@ export default async function MyProjectPage({
     getDirectory({ trade: 'architecte' }),
     getConstructionMethods(),
     readCarried(),
+    // فضاء الحريف يقرا من القاعدة مباشرة، موش من حافظة الواجهة (tests/vitesse.test.ts)
+    getDirectory({ trade: 'banque' }).then((banks) => banks.length > 0),
   ])
   const draft = board?.project.status === 'draft'
   const sent = board?.project.status === 'sent'
@@ -306,11 +308,14 @@ export default async function MyProjectPage({
               </p>
             </Card>
 
-            <p>
-              <Link href={`/${locale}/financement`} className="text-sm font-semibold text-brand underline underline-offset-4">
-                {t.bank.boardCta}
-              </Link>
-            </p>
+            {/* «شوف البنوك الشريكة» كي يكون فمّا بنك شريك برك (أوديت 06/12/2026) */}
+            {hasBanks && (
+              <p>
+                <Link href={`/${locale}/financement`} className="text-sm font-semibold text-brand underline underline-offset-4">
+                  {t.bank.boardCta}
+                </Link>
+              </p>
+            )}
 
             {/*
               الدار (23/11/2026): «ابعث» يفتح شاشة «ابعثلنا» (وين الأرض، عندك بلان؟ عندك معماري؟) — وتُبعث ولو

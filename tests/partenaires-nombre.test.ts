@@ -23,12 +23,13 @@ describe('عدد الشركاء في الصفحة الأولى من الإدار
 
   it('البلوك يقصّ بالعدد اللي يجيه؛ صفر = بلا قسم', () => {
     const desk = read('components/HomeDesk.tsx')
-    expect(desk).toContain('export function HomePartners({ locale, t, partners, count }: { locale: Locale; t: Dict; partners: Banner[]; count: number })')
+    // hasBanks (أوديت 06/12/2026): «وبنوك» في الجملة كي يكون فمّا بنك برك
+    expect(desk).toContain('export function HomePartners({ locale, t, partners, count, hasBanks }: { locale: Locale; t: Dict; partners: Banner[]; count: number; hasBanks: boolean })')
     // الاسم بالفرنسية على الصفحة الفرنسية (04/12/2026): نفس القصّ، ثمّ inLocale
     expect(desk).toContain('  const shown = partners\n    .filter((p) => p.logo_media_id)\n    .slice(0, count)\n')
     expect(desk).not.toContain('.slice(0, 12)')
     expect(desk).toContain('if (shown.length === 0) return null')
-    expect(read('app/[locale]/page.tsx')).toContain('<HomePartners locale={locale} t={t} partners={banners} count={modelSettings.partners_count} />')
+    expect(read('app/[locale]/page.tsx')).toContain('<HomePartners locale={locale} t={t} partners={banners} count={modelSettings.partners_count} hasBanks={hasBanks} />')
     const q = read('lib/model-queries.ts')
     expect(q).toContain('export const PARTNERS_MAX = 40')
     expect(q).toContain('partners_count: Number(data.partners_count ?? 12)')

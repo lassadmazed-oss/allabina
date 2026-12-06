@@ -38,7 +38,8 @@ export default async function FinancingPage({ params }: { params: Promise<{ loca
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
         <h1 className="display text-2xl font-extrabold text-brand sm:text-3xl">{b.title}</h1>
-        <p className="mt-1 max-w-2xl text-sm leading-7 text-muted">{b.lede}</p>
+        {/* «بنوك شريكة… اختر البنك» وحتّى بنك ما فمّا كان يناقض «ما ثمّ بنوك» تحتو (أوديت 06/12/2026) */}
+        <p className="mt-1 max-w-2xl text-sm leading-7 text-muted">{banks.length > 0 ? b.lede : b.ledeSoon}</p>
 
         {banks.length === 0 ? (
           <div className="mt-6">

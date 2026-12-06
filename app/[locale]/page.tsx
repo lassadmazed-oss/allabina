@@ -17,7 +17,7 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { partnerSlug } from '@/lib/partners'
 import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
 import { partnerIn } from '@/lib/french-text'
-import { publicBanners, publicDirectory, publicLbina, publicMethods, publicModelSettings, publicModels, publicStories, publicStoryMedia } from '@/lib/public-cache'
+import { publicBanners, publicDirectory, publicHasBanks, publicLbina, publicMethods, publicModelSettings, publicModels, publicStories, publicStoryMedia } from '@/lib/public-cache'
 import { getPhases } from '@/lib/site-queries'
 import { buildShow } from '@/lib/story-show'
 import { STORIES_MAX, firstModels } from '@/lib/model-queries'
@@ -89,7 +89,7 @@ function SectionHead({ title, lede, href, all, seeAll, dark = false }: { title: 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
-  const [models, stories, architects, methods, banners, modelSettings, lbina] = await Promise.all([publicModels(), publicStories(STORIES_MAX), publicDirectory('architecte', undefined, undefined), publicMethods(), publicBanners(), publicModelSettings(), publicLbina()])
+  const [models, stories, architects, methods, banners, modelSettings, lbina, hasBanks] = await Promise.all([publicModels(), publicStories(STORIES_MAX), publicDirectory('architecte', undefined, undefined), publicMethods(), publicBanners(), publicModelSettings(), publicLbina(), publicHasBanks()])
   // قصص النجاح: العدد من الإدارة (03/12/2026، كانت 3): «نماذج المساكن» ← العدد في الصفحات العمومية؛ صفر = بلا قسم
   const homeStories = stories.slice(0, modelSettings.stories_count)
   // «قصص النجاح» تدور (05/12/2026): تصاور كلّ قصّة بمراحلها وألوانها — lib/story-show.ts
@@ -364,7 +364,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
         {/* الحاسوب: المهنيين، الشركاء بشعاراتهم، و«اتّصل بنا» — في بلاصة الأبواب الثلاثة */}
         <HomeJoin locale={locale} t={t} />
-        <HomePartners locale={locale} t={t} partners={banners} count={modelSettings.partners_count} />
+        <HomePartners locale={locale} t={t} partners={banners} count={modelSettings.partners_count} hasBanks={hasBanks} />
         <HomeContact locale={locale} t={t} />
 
         <section className="border-t border-line bg-canvas lg:hidden">

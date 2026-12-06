@@ -52,8 +52,9 @@ describe('القاعدة: العدّ والكتابة في نفس اللحظة',
     expect(slotAnswer('key')).toBe('too_many')
     expect(slotAnswer('day')).toBe('busy')
     expect(slotAnswer(undefined)).toBe('ok')
-    expect(LIMITS).toContain("return error ? 'ok' : slotAnswer(data)")
-    expect(LIMITS).toContain("} catch {\n    return 'ok'")
+    // أوديت 06/12/2026: الفورمات اللي تبعث إيميل تتسكّر كي القاعدة تطيح (slotOnError، tests/audit-0612.test.ts)
+    expect(LIMITS).toContain('return error ? slotOnError(form) : slotAnswer(data)')
+    expect(LIMITS).toContain('} catch {\n    return slotOnError(form)')
   })
 
   it('الحدود: الجهاز واسع، والسقف اليومي هو اللي يحبس — والدخول بلا سقف يومي', () => {

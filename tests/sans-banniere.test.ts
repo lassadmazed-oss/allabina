@@ -79,6 +79,6 @@ describe('ما كان يعد بالشريط يتبدّل معه', () => {
     expect(fr.partners.bBanner).toContain('vitrine des partenaires')
     expect(read('lib/ad-queries.ts')).toContain('const partners = await getBanners()')
     // العدد من الإدارة (03/12/2026) — tests/partenaires-nombre.test.ts
-    expect(read('app/[locale]/page.tsx')).toContain('<HomePartners locale={locale} t={t} partners={banners} count={modelSettings.partners_count} />')
+    expect(read('app/[locale]/page.tsx')).toContain('<HomePartners locale={locale} t={t} partners={banners} count={modelSettings.partners_count} hasBanks={hasBanks} />')
   })
 })

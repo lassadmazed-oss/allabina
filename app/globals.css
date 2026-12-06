@@ -3097,9 +3097,12 @@ body > div:not(.space-shell):has(> header.app-bar) {
   gap: 4px;
 }
 .story-bar {
+  /* 24 px على الأقلّ في الطول (أوديت 06/12/2026، WCAG 2.5.8): قبل كانت 22 */
+  display: flex;
+  align-items: center;
   flex: 1 1 0;
   min-width: 0;
-  padding-block: 0.6rem;
+  min-height: 1.5rem;
   cursor: pointer;
 }
 .story-bar[data-next-story] {
@@ -3107,6 +3110,7 @@ body > div:not(.space-shell):has(> header.app-bar) {
 }
 .story-bar-track {
   display: block;
+  flex: 1 1 auto;
   height: 3px;
   overflow: hidden;
   border-radius: 2px;

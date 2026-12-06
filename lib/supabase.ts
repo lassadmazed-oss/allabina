@@ -2,6 +2,7 @@ import 'server-only'
 import { createServerClient } from '@supabase/ssr'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
+import { retryOnPgrst303 } from './retry-fetch'
 import { SESSION_COOKIE_OPTIONS } from './session-cookie'
 
 /**
@@ -39,6 +40,8 @@ export function sb(): SupabaseClient {
     // الاسم يأتي من البيئة لا من الأنواع: العميل يُعامَل كعميل `public`
     db: { schema: dbSchema() as 'public' },
     auth: { persistSession: false, autoRefreshToken: false },
+    // PGRST303 مرّة بمرّة (أوديت 06/12/2026): محاولة ثانية وحدة (lib/retry-fetch.ts)
+    global: { fetch: retryOnPgrst303() },
   })
   return admin
 }
