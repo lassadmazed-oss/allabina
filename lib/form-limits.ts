@@ -1,7 +1,7 @@
 import 'server-only'
 import { createHash } from 'node:crypto'
 import { headers } from 'next/headers'
-import { FORM_LIMITS, slotAnswer, type LimitedForm, type SlotAnswer } from '@/lib/form-limit-rules'
+import { FORM_LIMITS, slotAnswer, slotOnError, type LimitedForm, type SlotAnswer } from '@/lib/form-limit-rules'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -22,7 +22,8 @@ export async function clientIpHash(): Promise<string | null> {
 
 /**
  * يحجز مرّة لفورم. `key`: بصمة تتعدّ (افتراضاً عنوان الشبكة). القاعدة تطيح ولّا ما تجاوبش: يتقبل —
- * الحماية ما تحبسش حريف حقيقي، والحدود القديمة (بالرقم) تبقى تخدم.
+ * الحماية ما تحبسش حريف حقيقي، والحدود القديمة (بالرقم) تبقى تخدم. إلّا الفورمات اللي تبعث إيميل
+ * (FAIL_CLOSED_FORMS، أوديت 06/12/2026): «busy».
  */
 export async function takeFormSlot(form: LimitedForm, key?: string | null): Promise<SlotAnswer> {
   const limit = FORM_LIMITS[form]
@@ -35,8 +36,8 @@ export async function takeFormSlot(form: LimitedForm, key?: string | null): Prom
       p_per_key: limit.perKey,
       p_per_day: limit.perDay,
     })
-    return error ? 'ok' : slotAnswer(data)
+    return error ? slotOnError(form) : slotAnswer(data)
   } catch {
-    return 'ok'
+    return slotOnError(form)
   }
 }

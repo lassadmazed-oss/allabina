@@ -122,6 +122,17 @@ export default async function PartnersView({ locale, sp, session }: { locale: Lo
 
   const groupPill = (on: boolean) => `shuraka-pill ${on ? 'is-on' : ''}`
 
+  /**
+   * ما نوعدوش بحاجة ما فمّاش (أوديت 06/12/2026): زرّ «البنوك» وحتّى بنك ما فمّا كان يعطي صفحة فارغة، و«بلايصهم على
+   * الخريطة» وحتّى شريك ما حطّ بلاصتو كانت تعطي خريطة فارغة. المجموعة والخريطة يبانو وحدهم كي يجي أوّل واحد.
+   */
+  const anyPin = everyone.some((x) => x.lat !== null && x.lng !== null)
+  const hasBanks = everyone.some((x) => x.trade === 'banque')
+  const groupsShown = PARTNER_GROUPS.filter((g) => g === group || everyone.some((x) => groupOf(x.trade) === g))
+  const lede = hasBanks ? (anyPin ? s.lede : s.ledeNoMap) : anyPin ? s.ledeNoBanks : s.ledeNoBanksNoMap
+  // فرز ما لقى شيء ← «حتّى شريك يوافق الفرز»؛ مجموعة فارغة (رابط قديم) ولّا دليل فارغ ← «مازال ما فمّاش شركاء»
+  const filtered = !!(trade || zone || q || perkOnly || featuredOnly)
+
   return (
     <div className="shuraka-bg min-h-dvh">
       <PublicHeader locale={locale} t={t} session={session} path="/partenaires" />
@@ -131,14 +142,14 @@ export default async function PartnersView({ locale, sp, session }: { locale: Lo
           <div>
             <span className="mb-2.5 block h-1 w-9 rounded-full bg-gold-light" aria-hidden="true" />
             <h1 className="display text-3xl font-extrabold tracking-tight text-brand sm:text-4xl">{p.title}</h1>
-            <p className="mt-1.5 max-w-2xl text-sm text-muted sm:text-base">{s.lede}</p>
+            <p className="mt-1.5 max-w-2xl text-sm text-muted sm:text-base">{lede}</p>
           </div>
           {/* المجموعات الكبار (ملفّو): «هندسة مدنية وقيس أراضي» ما عندهاش صنف عندنا بعد */}
           <nav aria-label={s.groupsLabel} id="partner-groups" className="flex flex-wrap items-center gap-2">
             <Link href={listHref(path, state, { groupe: '', metier: '' })} aria-current={group === '' ? 'true' : undefined} className={groupPill(group === '')}>
               {s.groups.all}
             </Link>
-            {PARTNER_GROUPS.map((g) => (
+            {groupsShown.map((g) => (
               <Link key={g} href={listHref(path, state, { groupe: g, metier: '' })} aria-current={group === g ? 'true' : undefined} className={groupPill(group === g)}>
                 {s.groups[g]}
               </Link>
@@ -179,8 +190,9 @@ export default async function PartnersView({ locale, sp, session }: { locale: Lo
             {/* العدد وطريقة العرض: ثلاثة أزرار راديو، والـCSS يخبّي (app/globals.css «.shuraka-dir:has(…)») */}
             <div id="directory-head" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface/80 px-4 py-3">
               <p className="text-sm text-ink">
-                <span className="num display text-lg font-extrabold text-brand">{formatNumber(list.length)}</span> {k.partners} <span className="hidden text-xs text-muted sm:inline">{s.summary}</span>
+                <span className="num display text-lg font-extrabold text-brand">{formatNumber(list.length)}</span> {k.partners} <span className="hidden text-xs text-muted sm:inline">{anyPin ? s.summary : s.summaryNoMap}</span>
               </p>
+              {anyPin && (
               <fieldset className="shuraka-layout">
                 <legend className="sr-only">{s.layout.label}</legend>
                 {(['split', 'grid', 'map'] as const).map((mode) => (
@@ -191,6 +203,7 @@ export default async function PartnersView({ locale, sp, session }: { locale: Lo
                   </label>
                 ))}
               </fieldset>
+              )}
             </div>
 
             {active.length > 0 && (
@@ -213,6 +226,7 @@ export default async function PartnersView({ locale, sp, session }: { locale: Lo
               </ul>
             )}
 
+            {anyPin && (
             <section id="partners-map" aria-label={s.map.title} className="shuraka-map-panel rounded-3xl border border-line-strong bg-surface p-2.5">
               <p className="flex flex-wrap items-center gap-2 px-2 pt-1 pb-2 text-xs font-bold text-ink">
                 <Icon name="pin" className="size-4 text-gold" />
@@ -226,10 +240,11 @@ export default async function PartnersView({ locale, sp, session }: { locale: Lo
                 labels={{ open: s.map.open, loading: s.map.loading, empty: s.map.empty, regions: s.map.regions, all: s.map.all }}
               />
             </section>
+            )}
 
             {list.length === 0 ? (
               <div className="shuraka-cards">
-                <Empty>{everyone.length === 0 ? p.empty : k.none}</Empty>
+                <Empty>{filtered ? k.none : p.empty}</Empty>
               </div>
             ) : (
               <ul id="partners" className="shuraka-cards grid gap-4 md:grid-cols-2 xl:grid-cols-3">

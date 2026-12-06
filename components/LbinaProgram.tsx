@@ -48,12 +48,15 @@ export default function LbinaProgram({
   locale,
   t,
   params,
+  hasBanks,
   cats,
   company,
 }: {
   locale: Locale
   t: Dict['lbina']
   params: LbinaParams
+  /** فمّا بنك شريك في الدليل؟ بلاش، «البنوك الشريكة» ورابط التمويل ما يبانوش (أوديت 06/12/2026) */
+  hasBanks: boolean
   /** أصناف الكاتالوج الظاهرة: الرمز ← الاسم */
   cats: Record<string, string>
   company: LbinaCompany
@@ -134,6 +137,8 @@ export default function LbinaProgram({
   // «كلفة هذه اللبنة: …» — الفرنسي فيه فراغ قبل النقطتين
   const colon = locale === 'fr' ? ' : ' : ': '
   const stage = params.stages[selected - 1]
+  // البنوك (أوديت 06/12/2026): ما نوعدوش بـ«البنوك الشريكة» قبل ما يمضي أوّل بنك
+  const whoShown = (list: readonly LbinaWho[]): LbinaWho[] => list.filter((w) => hasBanks || w !== 'banque')
   const text = stageText(stage, locale)
   const status = stageStatus(plan, selected)
   const phaseOf = (code: string) => {
@@ -500,7 +505,7 @@ export default function LbinaProgram({
                 <dd className="mt-1 text-sm font-bold text-white">{plan.monthsToKey === 0 ? tpl(t.fundedKey) : tpl(t.overMonths, { months: ltr(String(plan.monthsToKey)) })}</dd>
               </div>
             </dl>
-            {plan.monthsToKey > 0 && (
+            {plan.monthsToKey > 0 && hasBanks && (
               <Link href={to('/financement')} className="-mt-1 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-gold-light underline underline-offset-4">
                 <Icon name="bank" className="size-4" />
                 {t.bankLink}
@@ -679,11 +684,11 @@ export default function LbinaProgram({
               )}
 
               {/* tous les intervenants: كلّ مرحلة بناسها، وكلّ واحد بصفحتو في المنصّة */}
-              {stage.who.length > 0 && (
+              {whoShown(stage.who).length > 0 && (
                 <div id="lbina-spot-who">
                   <p className="text-xs font-bold text-ink">{t.whoTitle}</p>
                   <ul className="mt-2 flex flex-wrap gap-1.5">
-                    {stage.who.map((w) => (
+                    {whoShown(stage.who).map((w) => (
                       <li key={w}>
                         <Link href={to(LBINA_WHO_PATH[w])} className="lbina-chip">
                           <Icon name={WHO_ICONS[w]} className="size-4" />
@@ -811,8 +816,8 @@ export default function LbinaProgram({
           <p className="lbina-kicker">{t.whoEyebrow}</p>
           <h2 className="display mt-1 text-2xl font-extrabold text-brand-deep sm:text-3xl">{t.whoHeading}</h2>
           <p className="mt-2 max-w-3xl text-sm leading-7 text-ink-soft">{t.whoLede}</p>
-          <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {LBINA_WHO.map((w) => {
+          <ul className={`mt-5 grid gap-3 sm:grid-cols-2 ${hasBanks ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
+            {whoShown(LBINA_WHO).map((w) => {
               const ids = params.stages.filter((s) => s.who.includes(w)).map((s) => s.id)
               return (
                 <li key={w}>

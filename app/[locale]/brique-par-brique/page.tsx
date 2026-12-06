@@ -6,7 +6,7 @@ import { btnGhost, btnGold } from '@/components/ui'
 import { COMPANY, companyPhoneLabel } from '@/lib/company'
 import { ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { publicChoiceCategories, publicLbina } from '@/lib/public-cache'
+import { publicChoiceCategories, publicHasBanks, publicLbina } from '@/lib/public-cache'
 import { NOINDEX, pageSeo } from '@/lib/seo'
 
 /** صفحة عمومية مخبّية (كيما /etapes): الأرقام والنصوص تتبدّل من الإدارة («لبنة بلبنة») ← revalidatePublic */
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function LbinaPage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
-  const [config, categories] = await Promise.all([publicLbina(), publicChoiceCategories()])
+  const [config, categories, hasBanks] = await Promise.all([publicLbina(), publicChoiceCategories(), publicHasBanks()])
 
   if (!config.enabled) {
     // مسكّر من الإدارة (ولّا القاعدة ما جاوبتش): ما نورّيوش أرقام موش مثبّتة
@@ -63,6 +63,7 @@ export default async function LbinaPage({ params }: { params: Promise<{ locale: 
           locale={locale}
           t={t.lbina}
           params={config.params}
+          hasBanks={hasBanks}
           cats={Object.fromEntries(categories.map((c) => [c.code, nameOf(locale, c)]))}
           company={{
             name: COMPANY.legalName[locale],

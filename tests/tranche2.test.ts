@@ -152,7 +152,9 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
       expect(src, f).toContain('await runDueSocialPosts(5)')
       // وتنبيهات الحضيرة متاع الصباح (30/11/2026): نهار بلا تقرير، السبت — أعداد برك
       expect(src, f).toContain('await runSiteAlerts()')
-      expect(src, f).toContain('return Response.json({ ...result, notifications, social, site }')
+      // وpending/ (أوديت 06/12/2026): الملفّات الكبار اللي ما تكمّلتش — عدد برك
+      expect(src, f).toContain('await sweepPendingUploads()')
+      expect(src, f).toContain('return Response.json({ ...result, notifications, social, site, pending }')
     }
   })
 

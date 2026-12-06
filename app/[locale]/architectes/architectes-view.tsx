@@ -124,7 +124,7 @@ export default async function ArchitectsView({ locale, sp, session }: { locale: 
                 const zoneName = nameOf(locale, governorates.find((g) => g.code === x.governorate_code))
                 return (
                   <li key={x.supplier_id} className={`flex flex-col overflow-hidden rounded-2xl border bg-surface ${x.featured ? 'border-gold' : 'border-line'}`}>
-                    <Link href={`/${locale}/partenaires/${partnerSlug(x.ref)}`} className="block aspect-[3/2] bg-brand-soft">
+                    <Link href={`/${locale}/partenaires/${partnerSlug(x.ref)}`} aria-label={x.company_name} className="block aspect-[3/2] bg-brand-soft">
                       {x.cover ? (
                         // eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور
                         <img {...fileImage(`/api/files/partner/${x.cover}`, 'card')} alt={x.company_name} loading="lazy" className="size-full object-cover" />

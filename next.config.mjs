@@ -84,10 +84,17 @@ const nextConfig = {
    * الـmiddleware ما يشوفهاش (الملفّات مستثناة)، فكانت تطيح في [locale] بلغة غالطة وترجّع قشرة Next الفارغة
    * (قريب 266 كيلو لكلّ روبو). afterFiles: الملفّات الحقيقية (public، sitemap.xml، robots.txt، الأيقونات…) تتبعث
    * قبل، وهذا يمسك اللي بقى برك ويبعثو لصفحة 404 صغيرة (app/api/introuvable/route.ts).
+   *
+   * أوديت 06/12/2026: الروابط اللي فيها دوسي يبدا بنقطة (/.git/config، /.aws/credentials، /ar/.git/HEAD) ما عندهاش
+   * امتداد في آخرها، فكانت تتحوّل لـ/ar/… وتاخذ صفحة 404 كاملة (21 كيلو، ما تتخبّاش). توّا نفس الـ404 الصغيرة،
+   * والـmiddleware ما يشوفهاش (middleware.ts). /.well-known/security.txt ملفّ حقيقي: يتبعث قبل.
    */
   async rewrites() {
     return {
-      afterFiles: [{ source: '/:path((?!ar/|fr/|api/|_next/).*\\.[a-zA-Z0-9]+)', destination: '/api/introuvable' }],
+      afterFiles: [
+        { source: '/:path((?!ar/|fr/|api/|_next/).*\\.[a-zA-Z0-9]+)', destination: '/api/introuvable' },
+        { source: '/:path((?:.*/)?\\.[^/]+(?:/.*)?)', destination: '/api/introuvable' },
+      ],
     }
   },
   /**

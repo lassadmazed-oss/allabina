@@ -104,6 +104,19 @@ export const mimeOfPendingPath = (path: string): FileMime | null => {
   return m ? BY_EXTENSION[m[1]] ?? null : null
 }
 
+/** عمر الملفّ اللي طلع لـ«pending/» وما تسجّلش قبل ما يتفسخ (أوديت 06/12/2026): نهار كامل يكفي لأيّ فورم */
+export const PENDING_MAX_AGE_MS = 24 * 60 * 60 * 1000
+
+/**
+ * أسماء الملفّات اليتيمة في «pending/» (أوديت 06/12/2026): ملفّ يطلع بالرابط الموقّع وما تسجّلش يقعد في التخزين
+ * للأبد. الملفّ أقدم من نهار يتفسخ. الدوسيات (بلا معرّف) واللي ما عندوش تاريخ يتخلّاو.
+ */
+export function stalePendingNames(items: readonly { name: string; id?: string | null; created_at?: string | null }[], now: Date, maxAgeMs = PENDING_MAX_AGE_MS): string[] {
+  return items
+    .filter((x) => !!x.id && !!x.created_at && now.getTime() - new Date(x.created_at).getTime() > maxAgeMs)
+    .map((x) => x.name)
+}
+
 /** خانة accept في نموذج الرفع: الأنواع، وزادة الامتداد (ويندوز ما يعرفش نوع .glb) */
 export function acceptOf(kind: UploadKind): string {
   return UPLOAD_RULES[kind].accept.flatMap((m) => (m === XLSX_MIME || m === GLB_MIME ? [m, `.${EXTENSION[m]}`] : [m])).join(',')

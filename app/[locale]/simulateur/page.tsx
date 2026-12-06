@@ -27,7 +27,7 @@ import { choicesFrom, getSimulatorConfig, readyStages, runQuery, runSimulation }
 import { clientDoor } from '@/lib/sms'
 import { AMENAGEMENT_AREA, BUDGET_MAX, CLOTURE_LENGTH, SPACE_KINDS, clotureCost, isSpaceKind, isWorkKind, type WorkKind } from '@/lib/work-kinds'
 import { budgetVerdict, paymentPlan, type PayPart } from '@/lib/payment-plan'
-import { publicGovernorates, publicHasiba, publicMethods, publicSimulatorConfig, publicStageLots } from '@/lib/public-cache'
+import { publicGovernorates, publicHasBanks, publicHasiba, publicMethods, publicSimulatorConfig, publicStageLots } from '@/lib/public-cache'
 import { choicesFromRecord, wilayaChoices, wilayaPlace } from '@/lib/hasiba'
 import { SITE_URL, pageSeo } from '@/lib/seo'
 
@@ -118,7 +118,7 @@ export default async function SimulatorPage({
   const t = getDict(locale)
   const w = t.works
   const j = t.journey
-  const [session, cachedConfig, methods, stageLots, hasiba, governorates, smsSettings] = await Promise.all([
+  const [session, cachedConfig, methods, stageLots, hasiba, governorates, smsSettings, hasBanks] = await Promise.all([
     getSession(),
     publicSimulatorConfig(),
     publicMethods(),
@@ -126,6 +126,7 @@ export default async function SimulatorPage({
     publicHasiba(),
     publicGovernorates(),
     getSmsSettings(),
+    publicHasBanks(),
   ])
   const config = session?.kind === 'staff' ? await getSimulatorConfig() : cachedConfig
 
@@ -880,7 +881,10 @@ export default async function SimulatorPage({
                             <AmountWords amount={plan.total} locale={locale} />
                           </div>
                         </div>
-                        <p className="mt-1 text-xs leading-5 text-muted">{t.pay.middle}</p>
+                        {/* المبالغ هنا بأساس الإدارة (HT ولّا TTC): نقولوه، كيف الجدول الكامل تحت (أوديت 06/12/2026) */}
+                        <p className="mt-1 text-xs leading-5 text-muted">
+                          {config.settings.tax_mode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt} · {t.pay.middle}
+                        </p>
 
                         <Link id="sim-pay-link" href={payHref} className={`${btnGhost} mt-3 w-full gap-1.5 sm:w-auto`}>
                           {t.pay.summaryMore}
@@ -982,7 +986,10 @@ export default async function SimulatorPage({
                               .join(locale === 'ar' ? '، ' : ', ')}
                           </p>
                         )}
-                        <p className="text-xs text-muted">{t.sim.includedTaxNote}</p>
+                        {/* «الأسوام دون أداء… الأداء يجي في الديفي» كان يناقض المبلغ بالأداء اللي فوق (أوديت 06/12/2026) */}
+                        <p className="text-xs text-muted">
+                          {config.settings.tax_mode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt}. {t.sim.includedTaxNote}
+                        </p>
                       </div>
                     )}
 
@@ -1244,11 +1251,14 @@ export default async function SimulatorPage({
                         </Link>
                       </li>
                     )}
-                    <li>
-                      <Link id="sim-pay-financing" href={`/${locale}/financement`} className="font-semibold text-brand underline underline-offset-4">
-                        {t.pay.financing}
-                      </Link>
-                    </li>
+                    {/* «اطلب تمويل من بنك شريك» كي يكون فمّا بنك شريك برك (أوديت 06/12/2026) */}
+                    {hasBanks && (
+                      <li>
+                        <Link id="sim-pay-financing" href={`/${locale}/financement`} className="font-semibold text-brand underline underline-offset-4">
+                          {t.pay.financing}
+                        </Link>
+                      </li>
+                    )}
                     <li className="text-ink-soft">{t.pay.talkToUs}</li>
                   </ul>
                 </div>

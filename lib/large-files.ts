@@ -1,6 +1,6 @@
 import 'server-only'
 import { randomUUID } from 'node:crypto'
-import { LARGE_MAX_BYTES, UPLOAD_RULES, extensionOf, isLargeKind, mimeOfPendingPath, titleFromFilename, type FileMime, type LargeKind, type UploadError, type UploadKind } from '@/lib/files'
+import { LARGE_KINDS, LARGE_MAX_BYTES, UPLOAD_RULES, extensionOf, isLargeKind, mimeOfPendingPath, stalePendingNames, titleFromFilename, type FileMime, type LargeKind, type UploadError, type UploadKind } from '@/lib/files'
 import { BUCKET, ensureBucket, fileOf, storeUpload, verifyBytes, type StoreResult, type Stored } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
 
@@ -84,6 +84,31 @@ export async function claimLargeUpload(kind: LargeKind, path: string): Promise<S
     return { ok: false, error: 'generic' }
   }
   return { ok: true, file: { path: final, mime, size } }
+}
+
+/**
+ * تنظيف «pending/» (أوديت 06/12/2026): الملفّ اللي طلع بالرابط الموقّع وما تسجّلش (الفورم ما تبعثتش، الحريف سكّر
+ * الصفحة…) يقعد في التخزين للأبد، وSupabase يتخلّص عليه. الـcron اليومي (app/api/cron/emails) يفسخ اللي فات عليه
+ * نهار. 1000 في السلّة في المرّة، 100 في كلّ طلب فسخ.
+ */
+export async function sweepPendingUploads(now = new Date()): Promise<{ removed: number }> {
+  let removed = 0
+  for (const kind of LARGE_KINDS) {
+    const store = sb().storage.from(BUCKET[kind])
+    const { data, error } = await store.list('pending', { limit: 1000, sortBy: { column: 'created_at', order: 'asc' } })
+    if (error || !data) {
+      if (error && !/not found/i.test(error.message)) console.error('pending sweep list', kind, error.message)
+      continue
+    }
+    const stale = stalePendingNames(data, now).map((name) => `pending/${name}`)
+    for (let i = 0; i < stale.length; i += 100) {
+      const batch = stale.slice(i, i + 100)
+      const { error: removeError } = await store.remove(batch)
+      if (removeError) console.error('pending sweep remove', kind, removeError.message)
+      else removed += batch.length
+    }
+  }
+  return { removed }
 }
 
 /**

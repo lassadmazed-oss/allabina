@@ -141,6 +141,7 @@ function afterAction(response: NextResponse, action: boolean): NextResponse {
 }
 
 export const config = {
-  // كلّ شيء إلّا ملفّات Next والـAPI والملفّات الثابتة
-  matcher: ['/((?!_next/|api/|.*\\.[a-zA-Z0-9]+$).*)'],
+  // كلّ شيء إلّا ملفّات Next والـAPI والملفّات الثابتة، والدوسيات اللي تبدا بنقطة (/.git/…، أوديت 06/12/2026:
+  // تمشي للـ404 الصغيرة في next.config.mjs)
+  matcher: ['/((?!_next/|api/|.*\\.[a-zA-Z0-9]+$|(?:.*/)?\\.).*)'],
 }

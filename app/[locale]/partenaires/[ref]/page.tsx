@@ -231,7 +231,7 @@ export default async function PartnerPage({ params }: { params: Promise<{ locale
             {stageIds.length > 0 && (
               <Link id="partner-stages" href={`/${locale}/brique-par-brique`} className="inline-flex items-center gap-1.5 text-xs font-bold text-gold-light underline-offset-4 hover:underline">
                 <Icon name="layers" className="size-4" />
-                {s.stagesLink} <span className="num">{stageList(stageIds)}</span>
+                {stageIds.length === 1 ? s.stagesLinkOne : s.stagesLink} <span className="num">{stageList(stageIds)}</span>
               </Link>
             )}
           </div>
