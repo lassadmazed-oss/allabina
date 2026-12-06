@@ -6997,7 +6997,7 @@ export const fr: Dict = {
     featuredOnly: 'Partenaires mis en avant uniquement',
     reset: 'Réinitialiser',
     summary: '— leurs adresses sur la carte et leurs catalogues avec prix',
-    summaryNoMap: '— et leurs catalogues avec prix',
+    summaryNoMap: '— avec leurs catalogues et leurs prix',
     layout: { label: 'Affichage', split: 'Cartes + carte', grid: 'Cartes seules', map: 'Grande carte' },
     map: {
       title: 'La carte interactive des partenaires AL LABINA',
