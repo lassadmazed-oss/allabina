@@ -1,5 +1,6 @@
 package site.allabina.app;
 
+import android.graphics.Typeface;
 import android.graphics.drawable.Animatable;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
@@ -17,21 +18,30 @@ import com.google.androidbrowserhelper.trusted.LauncherActivity;
 import com.google.androidbrowserhelper.trusted.TwaProviderPicker;
 
 /**
- * المدخل (06/12/2026، «نحبّو مدخل للتطبيق، حاجة مودرن ونظيفة»).
+ * المدخل (06/12/2026، «نحبّو مدخل للتطبيق، حاجة مودرن ونظيفة»؛ ونفس الليلة: «الأنيماسيون موش في الوسط،
+ * الكتيبة صغيرة، واستعمل اللوغو الجديد»).
  *
- * الشعار يترسم (drawable/mark_intro.xml)، «اللَّبنة» والشعار يطلعو تحتو، من بعد يتخبّاو ويقعد الشعار وحدو في الوسط —
- * نفس التصويرة اللي يورّيها Chrome (SPLASH_IMAGE_DRAWABLE = @drawable/mark) حتّى يوصل الموقع، فالانتقال ما يتحسّش.
+ * المجموعة الكلّ (الشعار + «اللّبنة» + «AL LABINA» + «نحسبوها قبل ما نبنيوها.») في وسط الشاشة بالضبط.
+ * الحلقة الذهبية تدور وتتحلّ (drawable/mark_intro.xml) والنقطة تطلع، الكلام يطلع تحتها؛ من بعد الكلام يتخبّى
+ * والشعار ينزل وحدو لوسط الشاشة — بالضبط وين Chrome يورّي @drawable/mark (SPLASH_IMAGE_DRAWABLE) حتّى يوصل
+ * الموقع، فالانتقال ما يتحسّش.
  *
  * الباقي الكلّ متاع LauncherActivity (androidbrowserhelper متاع Google): يحلّ الموقع في Chrome كتطبيق، يحلّ الروابط
  * اللي تجي من واتساب ولّا الإيمايل، ويسكّر التطبيق كي ترجع من الصفحة الأولى.
  */
 public class IntroActivity extends LauncherActivity {
 
-    /** وقتاش الكلام يبدا يتخبّى (ms من البداية) */
-    private static final long WORDS_OUT_AT = 1350;
-    private static final long WORDS_OUT_FOR = 220;
+    /** وقتاش الكلام يبدا يتخبّى (ms من البداية): وقت يكفي باش يتقرا */
+    private static final long WORDS_OUT_AT = 1800;
+    private static final long WORDS_OUT_FOR = 380;
+
+    private static final PathInterpolator EASE = new PathInterpolator(0.2f, 0f, 0f, 1f);
+    private static final PathInterpolator GLIDE = new PathInterpolator(0.4f, 0f, 0.2f, 1f);
 
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private View stage;
+    private View group;
+    private View mark;
     private View words;
     private boolean resumed;
     private boolean introDone;
@@ -50,36 +60,48 @@ public class IntroActivity extends LauncherActivity {
         if (isFinishing()) return;
 
         setContentView(R.layout.intro);
-        TextView name = findViewById(R.id.name);
-        TextView tagline = findViewById(R.id.tagline);
-        name.setTypeface(ResourcesCompat.getFont(this, R.font.cairo_bold));
-        tagline.setTypeface(ResourcesCompat.getFont(this, R.font.cairo_semibold));
+        Typeface bold = ResourcesCompat.getFont(this, R.font.readex_bold);
+        Typeface medium = ResourcesCompat.getFont(this, R.font.readex_medium);
+        ((TextView) findViewById(R.id.name)).setTypeface(bold);
+        ((TextView) findViewById(R.id.latin)).setTypeface(medium);
+        ((TextView) findViewById(R.id.tagline)).setTypeface(medium);
 
-        ImageView mark = findViewById(R.id.mark);
-        Drawable drawing = mark.getDrawable();
+        stage = findViewById(R.id.stage);
+        group = findViewById(R.id.group);
+        mark = findViewById(R.id.mark);
+        Drawable drawing = ((ImageView) mark).getDrawable();
         if (drawing instanceof Animatable) ((Animatable) drawing).start();
 
         words = findViewById(R.id.words);
         words.setAlpha(0f);
-        words.setTranslationY(dp(16));
+        words.setTranslationY(dp(18));
         words.animate()
                 .alpha(1f)
                 .translationY(0f)
                 .setStartDelay(560)
-                .setDuration(480)
-                .setInterpolator(new PathInterpolator(0.2f, 0f, 0f, 1f))
+                .setDuration(520)
+                .setInterpolator(EASE)
                 .start();
 
         warmUpBrowser();
-        handler.postDelayed(this::hideWords, WORDS_OUT_AT);
+        handler.postDelayed(this::leave, WORDS_OUT_AT);
     }
 
-    private void hideWords() {
+    /** الكلام يتخبّى والشعار ينزل لوسط الشاشة (وين يبدا Chrome)، ومن بعد الموقع */
+    private void leave() {
+        float markCenter = group.getTop() + mark.getTop() + mark.getHeight() / 2f;
+        float toCenter = stage.getHeight() / 2f - markCenter;
+
         words.animate()
                 .alpha(0f)
-                .translationY(-dp(6))
                 .setStartDelay(0)
+                .setDuration(WORDS_OUT_FOR * 2 / 3)
+                .setInterpolator(GLIDE)
+                .start();
+        group.animate()
+                .translationY(toCenter)
                 .setDuration(WORDS_OUT_FOR)
+                .setInterpolator(GLIDE)
                 .withEndAction(() -> {
                     introDone = true;
                     openSite();

@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ألوان الموقع: الفحمي متاع الرأس (APP_COLORS.theme) والأصفر متاع الشعار -->
-    <color name="charcoal">#1B1F22</color>
-    <color name="yellow">#F6C225</color>
-    <color name="white">#FFFFFF</color>
+    <!-- التصميم الجديد (Desktop\allabina-desing\style.css): الحبر الغامق، الأصفر والذهبي متاع الشعار -->
+    <color name="ink">#14171A</color>
+    <color name="gold_light">#F7CD5C</color>
+    <color name="gold">#E8B347</color>
+    <color name="gold_deep">#C98F2E</color>
+    <color name="latin">#E6E9EC</color>
     <color name="soft">#B3FFFFFF</color>
+    <color name="white">#FFFFFF</color>
+    <!-- رأس الموقع الحالي (APP_COLORS.theme): شريط الساعة فوق الموقع -->
+    <color name="charcoal">#1B1F22</color>
 </resources>

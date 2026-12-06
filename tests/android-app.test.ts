@@ -60,7 +60,44 @@ describe('التطبيق والموقع يعرفو بعضهم', () => {
     expect(MANIFEST).not.toContain('trusted.SCREEN_ORIENTATION')
     // آخر لقطة في المدخل = التصويرة اللي يورّيها Chrome حتّى يوصل الموقع
     expect(MANIFEST).toContain('android:resource="@drawable/mark"')
-    expect(read('android/app/src/main/res/layout/intro.xml')).toContain('android:layout_centerInParent="true"')
+  })
+
+  it('المدخل في الوسط، بالكتيبة الكبيرة واللوغو الجديد (06/12/2026: «موش في الوسط، الكتيبة صغيرة، اللوغو الجديد»)', () => {
+    const res = 'android/app/src/main/res/'
+    const intro = read(`${res}layout/intro.xml`)
+    const java = read('android/app/src/main/java/site/allabina/app/IntroActivity.java')
+    // المجموعة الكلّ (شعار + اسم + شعار مكتوب) في وسط الشاشة، والشعار ينزل لوسطها قبل Chrome
+    expect(intro).toMatch(/android:id="@\+id\/group"[\s\S]*?android:layout_gravity="center"/)
+    expect(intro.indexOf('@+id/mark')).toBeGreaterThan(intro.indexOf('@+id/group'))
+    expect(java).toContain('stage.getHeight() / 2f - markCenter')
+    // نفس اللون في المدخل وفي تصويرة Chrome: ما يبانش «قفزة»
+    expect(intro).toContain('android:background="@color/ink"')
+    expect(MANIFEST).toMatch(/SPLASH_SCREEN_BACKGROUND_COLOR"\s+android:resource="@color\/ink"/)
+    // اللوغو متاع allabina-desing (#i-logo): الحلقة + النقطة، بالذهبي
+    const logo = 'M44.86,17A22,22 0,1 0,44.86 31H36.7A14.5,14.5 0,1 1,36.7 17Z'
+    for (const f of ['mark.xml', 'mark_intro.xml', 'ic_launcher_foreground.xml']) {
+      const xml = read(`${res}drawable/${f}`)
+      expect(xml).toContain(logo)
+      expect(xml).toContain('@color/gold_light')
+    }
+    expect(read(`${res}values/colors.xml`)).toContain('<color name="ink">#14171A</color>')
+    expect(read(`${res}values/colors.xml`)).toContain('<color name="gold_light">#F7CD5C</color>')
+    // Readex Pro كيف التصميم، وما بقاش Cairo
+    expect(java).toContain('R.font.readex_bold')
+    expect(java).not.toContain('cairo')
+    expect(intro).toContain('@string/wordmark_latin')
+    // الكتيبة كبيرة على التليفون، وأكبر على التابلات
+    const size = (dir: string, name: string) => Number(read(`${res}${dir}/dimens.xml`).match(new RegExp(`name="${name}">(\\d+)`))![1])
+    expect(size('values', 'name_size')).toBeGreaterThanOrEqual(48)
+    expect(size('values', 'tagline_size')).toBeGreaterThanOrEqual(20)
+    for (const name of ['mark_size', 'name_size', 'tagline_size']) expect(size('values-sw600dp', name)).toBeGreaterThan(size('values', name))
+  })
+
+  it('شاشة «إعدادات الموقع» مصرّح بيها: بلاها التطبيق يتسكّر كي يحلّ Chrome (06/12/2026)', () => {
+    // LauncherActivity.launchTwa() ← ManageDataLauncherActivity.addSiteSettingsShortcut() ← setComponentEnabledSetting
+    expect(MANIFEST).toContain('<activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity">')
+    expect(MANIFEST).toContain('android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL"')
+    expect(MANIFEST).toContain('android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"')
   })
 
   it('مفتاح الإمضاء ما يدخلش للمشروع', () => {

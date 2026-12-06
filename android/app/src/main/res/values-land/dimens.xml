@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- تليفون بالعرض: الطول قصير، المجموعة تصغر شويّة باش تدخل الكلّ في الوسط (التابلات تاخو values-sw600dp قبل هذا) -->
+    <dimen name="mark_size">88dp</dimen>
+    <dimen name="mark_gap">16dp</dimen>
+    <dimen name="name_size">38sp</dimen>
+    <dimen name="latin_size">12sp</dimen>
+    <dimen name="latin_gap">6dp</dimen>
+    <dimen name="tagline_size">18sp</dimen>
+    <dimen name="tagline_gap">12dp</dimen>
+</resources>

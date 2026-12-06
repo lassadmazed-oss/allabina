@@ -23,8 +23,8 @@ android {
         minSdk = 24
         targetSdk = 36
         // كلّ نسخة جديدة: زيد واحد لـversionCode وبدّل versionName (scripts/build-apk.mjs يقرا الزوز)
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
     }
 
     signingConfigs {
