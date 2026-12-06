@@ -50,9 +50,11 @@ const csp = [
  * public/presentations (عرض الحريف، المزوّدين، المعماريين + صفحة الاختيار). الروابط القصيرة تتحوّل للملفّ
  * (قبل الـmiddleware، اللي كان يحوّلها لـ/ar/… ويطيح في 404). العروض تاخذ خطّ Readex Pro من Google:
  * الـCSP متاعها وحدها تسمح بـfonts.googleapis.com وfonts.gstatic.com، وباقي الموقع ما يتبدّلش.
- * noindex: ما تطلعش في Google (موش صفحات الموقع، وما فيهاش عربي).
+ * noindex: ما تطلعش في Google (موش صفحات الموقع).
+ * النسخ العربية (07/12/2026، «create ar vertion»): client-ar، fournisseurs-ar، architectes-ar وصفحة اختيارها
+ * index-ar، من اليمين لليسار (deck-rtl.css)؛ allabina.site/presentations/ar ← صفحة الاختيار بالعربي.
  */
-export const PRESENTATION_DECKS = ['client', 'fournisseurs', 'architectes']
+export const PRESENTATION_DECKS = ['client', 'fournisseurs', 'architectes', 'client-ar', 'fournisseurs-ar', 'architectes-ar']
 const presentationsCsp = csp
   .replace("style-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com")
   .replace("font-src 'self' data:", "font-src 'self' data: https://fonts.gstatic.com")
@@ -126,6 +128,7 @@ const nextConfig = {
       ...Object.entries(RETIRED_ASSETS).map(([source, destination]) => ({ source, destination, permanent: true })),
       // العروض التجارية: allabina.site/presentations ← صفحة الاختيار، و/presentations/client… ← العرض
       { source: '/presentations', destination: '/presentations/index.html', permanent: false },
+      { source: '/presentations/ar', destination: '/presentations/index-ar.html', permanent: false },
       { source: `/presentations/:deck(${PRESENTATION_DECKS.join('|')})`, destination: '/presentations/:deck.html', permanent: false },
     ]
   },
