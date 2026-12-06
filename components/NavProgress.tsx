@@ -224,8 +224,8 @@ export default function NavProgress() {
   }, [pathname, search])
 
   // تحضير وقت فراغ المتصفّح (على الاتّصال الجيّد فقط، بلا saveData): كلّ صفحة في الرأس وقائمة التليفون («كيف موقع
-  // ثابت»، 06/12/2026) — قبل كانو أربعة برك، وقائمة التليفون مخبّية فـNext ما يحضّرهاش. وحدة وحدة باش ما تزاحمش
-  // الصور، والمحضّر يقعد خمس دقايق (staleTimes.static في next.config.mjs). روابط الأسفل والصفحة: Next وقت يبانو.
+  // ثابت»، 06/12/2026؛ القائمة #mobile-menu في رأس التصميم، #app-menu في الرأس القديم) — قبل كانو أربعة برك، وقائمة
+  // التليفون مخبّية فـNext ما يحضّرهاش. وحدة وحدة باش ما تزاحمش الصور، والمحضّر يقعد خمس دقايق (staleTimes.static في next.config.mjs). روابط الأسفل والصفحة: Next وقت يبانو.
   useEffect(() => {
     const match = /^\/(ar|fr)(?:\/|$)/.exec(pathname)
     if (!match || PRIVATE.test(pathname)) return
@@ -235,7 +235,7 @@ export default function NavProgress() {
     let timer = 0
     const run = () => {
       const list = new Set([`/${locale}`, `/${locale}/commencer`, `/${locale}/modeles`, `/${locale}/partenaires`])
-      for (const a of document.querySelectorAll<HTMLAnchorElement>('header a[href], #mobile-menu a[href]')) {
+      for (const a of document.querySelectorAll<HTMLAnchorElement>('header a[href], #mobile-menu a[href], #app-menu a[href]')) {
         const href = internalTarget(a)
         if (href && !PRIVATE.test(href) && href.startsWith(`/${locale}`)) list.add(href)
       }
