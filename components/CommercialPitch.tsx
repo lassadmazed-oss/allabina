@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useMemo, useRef, useState } from 'react'
 import AdPlacement from '@/components/AdPlacement'
 import AmountWords from '@/components/AmountWords'
+import CommercialDeck, { type DeckAudience, type DeckOfferTarget } from '@/components/CommercialDeck'
 import Icon from '@/components/Icon'
 import { btnGhost, btnGold, btnPrimary, inputCls } from '@/components/ui'
 import type { AdSpace } from '@/lib/ads'
@@ -55,6 +56,8 @@ export default function CommercialPitch({
   annualRate,
   offer,
   initialTab,
+  initialAudience,
+  initialMode = 'deck',
   prospect,
   t,
 }: {
@@ -65,12 +68,15 @@ export default function CommercialPitch({
   annualRate: number
   offer: LaunchOffer
   initialTab: PitchTab
+  initialAudience?: DeckAudience
+  initialMode?: 'deck' | 'offers'
   prospect: PitchProspect | null
   t: Dict
 }) {
   const c = t.admin3.commercial
   const p = t.partners
   const s = t.subs
+  const [mode, setMode] = useState<'deck' | 'offers'>(initialMode)
   const [tab, setTab] = useState<PitchTab>(initialTab)
   const [billing, setBilling] = useState<'month' | 'year'>('month')
   const [pickedKey, setPickedKey] = useState<string>('')
@@ -78,6 +84,19 @@ export default function CommercialPitch({
   const [phone, setPhone] = useState<string>(prospect?.phone ?? '')
   const [copied, setCopied] = useState(false)
   const sendRef = useRef<HTMLDivElement>(null)
+  const offersTopRef = useRef<HTMLDivElement>(null)
+
+  const resolvedAudience: DeckAudience =
+    initialAudience ?? (initialTab === 'architect' || initialTab === 'interior' ? 'architect' : 'supplier')
+
+  const openOffersFromDeck = (target: DeckOfferTarget) => {
+    setTab(target)
+    setPickedKey('')
+    setMode('offers')
+    window.setTimeout(() => {
+      offersTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 40)
+  }
 
   const audiencePacks = useMemo(() => {
     if (tab === 'ads') return []
@@ -164,8 +183,46 @@ export default function CommercialPitch({
   const hasMonthly = audiencePacks.some((x) => !x.is_free && x.sells_monthly)
 
   return (
-    <div className="grid gap-6">
-      {/* ── الخطوة 1: لمن تعرض توّا؟ ── */}
+    <div ref={offersTopRef} className="grid gap-6">
+      {/* ── تبديل سريع: العرض التقديمي شاشة بشاشة ↔ الباكات والإشهار والواتساب ── */}
+      <div id="pitch-mode" className="grid grid-cols-1 gap-2 rounded-2xl border border-line bg-surface p-2 sm:inline-grid sm:grid-cols-2 sm:self-start">
+        <button
+          type="button"
+          onClick={() => setMode('deck')}
+          aria-pressed={mode === 'deck'}
+          className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-extrabold transition ${
+            mode === 'deck' ? 'bg-brand text-white shadow-xs' : 'text-ink-soft hover:bg-canvas hover:text-ink'
+          }`}
+        >
+          <Icon name="layers" className={`size-4 ${mode === 'deck' ? 'text-gold-light' : 'text-brand'}`} />
+          <span>{c.deck.modeDeck}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMode('offers')}
+          aria-pressed={mode === 'offers'}
+          className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-extrabold transition ${
+            mode === 'offers' ? 'bg-brand text-white shadow-xs' : 'text-ink-soft hover:bg-canvas hover:text-ink'
+          }`}
+        >
+          <Icon name="tag" className={`size-4 ${mode === 'offers' ? 'text-gold-light' : 'text-brand'}`} />
+          <span>{c.deck.modeOffers}</span>
+        </button>
+      </div>
+
+      {mode === 'deck' ? (
+        <CommercialDeck
+          locale={locale}
+          origin={origin}
+          initialAudience={resolvedAudience}
+          prospectName={prospect?.companyName}
+          prospectPhone={prospect?.phone}
+          onOpenOffers={openOffersFromDeck}
+          t={t}
+        />
+      ) : (
+        <>
+          {/* ── الخطوة 1: لمن تعرض توّا؟ ── */}
       <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -420,6 +477,8 @@ export default function CommercialPitch({
             )}
           </div>
         </section>
+      )}
+        </>
       )}
     </div>
   )

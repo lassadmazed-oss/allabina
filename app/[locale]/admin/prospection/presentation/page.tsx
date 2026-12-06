@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { headers } from 'next/headers'
+import type { DeckAudience } from '@/components/CommercialDeck'
 import CommercialPitch, { type PitchTab } from '@/components/CommercialPitch'
 import { PageHeader, btnGhost } from '@/components/ui'
 import { getAdSpaces } from '@/lib/ad-queries'
@@ -23,16 +24,23 @@ function initialTabOf(rawTab: string | undefined, trade: string | null | undefin
   return 'catalogue'
 }
 
+function initialAudienceOf(rawAudience: string | undefined, tab: PitchTab): DeckAudience {
+  if (rawAudience === 'supplier' || rawAudience === 'architect' || rawAudience === 'client') return rawAudience
+  if (tab === 'architect' || tab === 'interior') return 'architect'
+  return 'supplier'
+}
+
 /**
- * واجهة العرض التجاري للكوميرسيال: الباكات (`les packs`) للمزوّدين والمعماريين + مساحات الإشهار والبانيير (`publicité`)
- * في شاشة واحدة بسيطة وعصرية، مع إرسال مباشر عبر واتساب وربط تلقائي ببطاقة الشريك إن فُتحت منها (`?ref=PRS-...`).
+ * واجهة العرض التجاري للكوميرسيال:
+ * 1) عرض تقديمي مرئي شاشة بشاشة (للمزوّدين والشركات · للمعماريين · للحريف) بلقطات حقيقية من المنصّة.
+ * 2) الباكات (`les packs`) + مساحات الإشهار والبانيير (`publicité`) مع إرسال مباشر عبر واتساب.
  */
 export default async function CommercialPresentationPage({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ tab?: string; ref?: string }>
+  searchParams: Promise<{ tab?: string; ref?: string; audience?: string; mode?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -53,6 +61,8 @@ export default async function CommercialPresentationPage({
   const origin = `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('x-forwarded-host') ?? h.get('host') ?? 'www.allabina.site'}`
   const inviteLink = prospect?.invite_token ? `${origin}/${locale}/fournisseur/inscription?invitation=${prospect.invite_token}` : null
   const initialTab = initialTabOf(sp.tab, prospect?.trade)
+  const initialAudience = initialAudienceOf(sp.audience, initialTab)
+  const initialMode: 'deck' | 'offers' = sp.mode === 'offers' || (sp.tab === 'ads' && sp.mode !== 'deck') ? 'offers' : 'deck'
 
   return (
     <>
@@ -79,6 +89,8 @@ export default async function CommercialPresentationPage({
         annualRate={settings.annual_discount_rate}
         offer={offer}
         initialTab={initialTab}
+        initialAudience={initialAudience}
+        initialMode={initialMode}
         prospect={prospect ? { ref: prospect.ref, companyName: prospect.company_name, phone: prospect.phone, inviteLink } : null}
         t={t}
       />
