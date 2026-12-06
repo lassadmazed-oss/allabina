@@ -40,6 +40,8 @@ describe('بطاقة التطبيق: ما يأخذه الهاتف والمتجر
 
   it('يُثبَّت ويُفتح بلا شريط المتصفّح، بالعربية ومن اليمين', () => {
     expect(m.display).toBe('standalone')
+    // بلا قفل دوران: «portrait» يحطّ التطبيق بين جنبين كحل في التابلات بالعرض (06/12/2026)
+    expect(m.orientation).toBeUndefined()
     expect(m.start_url).toBe('/ar')
     expect(m.scope).toBe('/')
     expect(m.lang).toBe('ar')

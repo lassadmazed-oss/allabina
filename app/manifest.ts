@@ -22,7 +22,10 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/ar',
     scope: '/',
     display: 'standalone',
-    orientation: 'portrait',
+    // بلا `orientation` (06/12/2026، «في التابلات يطلع كيف التليفون، جنبين كحل»): «portrait» كان يقفل
+    // التطبيق واقف، فأندرويد يحطّو في شبّاك تليفون بين زوز خطوط كحلة كي التابلات بالعرض. بلاها يدور
+    // مع الجهاز كيف المتصفّح، ويحترم قفل الدوران متاع الهاتف. ما تحطّش «any»: كروم يدوّر بيها حتّى
+    // كي الدوران مقفول.
     lang: 'ar',
     dir: 'rtl',
     background_color: APP_COLORS.background,
