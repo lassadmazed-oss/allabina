@@ -161,10 +161,14 @@ describe('القاعدة والإعدادات', () => {
     expect(read('components/StoryVideoInput.tsx')).toContain('navigator.mediaDevices.getUserMedia(')
   })
 
-  it('الصفحة العمومية: الفيديو في مرحلتو، وشكون يحكي، ورضا الحريف', () => {
+  it('الصفحة العمومية: الفيديو في نهارو، وشكون يحكي، ورضا الحريف', () => {
     const page = read('app/[locale]/realisations/[slug]/page.tsx')
     expect(page).toContain('const links = await videoLinks(fileVideos.map((v) => v.storage_path as string))')
-    expect(page).toContain('<SpeakerLine speaker={v.speaker} rating={v.rating} t={t} />')
+    // التصميم (07/12/2026): الفيديو المرفوع في نهار القصّة (موش في مرحلتو)، بشكون يحكي ونجومو بلغة التصميم
+    expect(page).toContain("const own = talks.filter((vd) => vd.taken_on.slice(0, 10) === d.iso)")
+    expect(page).toContain('<video src={links.get(vd.storage_path as string)} controls playsInline preload="metadata" />')
+    expect(page).toContain('{vd.speaker && <span className="rz-tag">{t.chantier.speakers[vd.speaker]}</span>}')
+    expect(page).toContain('<Stars rating={vd.rating} />')
     expect(page).toContain("averageRating(fileVideos.filter((v) => v.speaker === 'client').map((v) => v.rating))")
   })
 

@@ -33,9 +33,25 @@ describe('gridSizes: عرض الصورة حسب أعمدة الشبكة', () => 
   })
 })
 
+describe('قصّة النجاح كيما التصميم (07/12/2026): شبكة النهار بأعمدتها', () => {
+  it('4 أعمدة (3 في التليفون): الخانة العريضة 560 / 92vw، والصغيرة 280 / 31vw — 375 × 31 % × 2 = 233 ≤ 640', async () => {
+    const { tileClasses, tileSizes } = await import('@/components/ds/realisations/days')
+    const page = read('app/[locale]/realisations/[slug]/page.tsx')
+    expect(page).toContain('<ul className="rz-grid">')
+    expect(page).toContain('<img src={sizedFile(`/api/files/site/${p.id}`, 640)} sizes={tileSizes(cls)}')
+    expect(tileSizes('rz-ph rz-ph--big')).toBe('(max-width: 760px) 92vw, 560px')
+    expect(tileSizes('rz-ph')).toBe('(max-width: 760px) 31vw, 280px')
+    // نفس كلاسات التصميم للأيّام اللي فيه: 5، 9، 16 و4 صور
+    expect(tileClasses(5)[4]).toBe('rz-ph rz-ph--p3')
+    expect(tileClasses(9)[8]).toBe('rz-ph rz-ph--p2')
+    expect(tileClasses(16)[15]).toBe('rz-ph rz-ph--wide')
+    expect(tileClasses(4)[3]).toBe('rz-ph rz-ph--wide')
+    expect(tileClasses(1)).toEqual(['rz-ph rz-ph--big'])
+  })
+})
+
 describe('كلّ شبكة بأعمدتها', () => {
   const cases: [string, string, string][] = [
-    ['app/[locale]/realisations/[slug]/page.tsx', 'grid-cols-2 gap-3 md:grid-cols-3', "fileImage(`/api/files/site/${m.id}`, 'card', gridSizes({ base: 2, md: 3 }))"],
     ['app/[locale]/modeles/models-list.tsx', 'grid-cols-2 gap-2.5 sm:mt-5 sm:gap-4 lg:grid-cols-3', "fileImage(`/api/files/model/${image.id}`, 'card', gridSizes({ base: 2, lg: 3 }))"],
     ['app/[locale]/partenaires/[ref]/page.tsx', 'grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4', "fileImage(`/api/files/partner/${m.id}`, 'card', gridSizes({ base: 2, sm: 3, xl: 4 }))"],
     // «شركاء اللّبنة» (05/12/2026): الكاتالوج في صفحة الشركة على ملفّو — عمود، زوز، أربعة

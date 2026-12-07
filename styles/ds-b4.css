@@ -69,7 +69,9 @@
   [dir='ltr'] :where(.ds-c-presentation) .ap-for-ph figcaption { right: auto; left: 8px; }
 }
 
-/* ---------- قصص النجاح (realisations.css) ---------- */
+/* ---------- قصص النجاح (realisations.css وrealisation.css) ---------- */
+/* «25/11 → 01/12»: السهم مرسوم (components/ds/realisations/Period.tsx) */
+:where(.ds) .ds-to { display: inline-block; width: .95em; height: .62em; margin-inline: .1em; vertical-align: .08em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 /* ما فمّا حتّى قصّة منشورة (التصميم ما عندوش الحالة هاذي) */
 :where(.ds-c-realisations) .rs-empty { padding: 34px; border: 1px dashed var(--line); border-radius: 26px; background: #fff; color: var(--muted); font-size: 16px; text-align: center; }
 /* قصّة فيها أقلّ من ثلاث صور (التصميم دايماً بثلاثة): السطر الثاني الفارغ يتنحّى */
@@ -94,3 +96,34 @@
 @media (pointer: coarse) {
   :where(.ds-c-realisations) .rs-day { min-height: 44px; }
 }
+
+/* ---------- قصّة وحدة (realisation.css): الزيادات على التصميم ---------- */
+/* نجوم رضا الحريف (Stars مرسومة) حذا الرقم */
+:where(.ds-c-realisation) .rz-stars { display: inline-flex; align-items: center; gap: 6px; color: #C99A06; }
+:where(.ds-c-realisation) .rz-stars svg { display: inline-block; width: 14px; height: 14px; }
+:where(.ds-c-realisation) .rz-stars bdi { color: var(--ink); }
+/* الفيديو المرفوع في نهارو: لقاء مع الحريف ولّا مول المحلّ، بشكون يحكي ونجومو */
+:where(.ds-c-realisation) .rz-talks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+:where(.ds-c-realisation) .rz-talk { margin: 0; overflow: hidden; border-radius: 18px; background: var(--ink); }
+:where(.ds-c-realisation) .rz-talk video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; object-fit: contain; }
+:where(.ds-c-realisation) .rz-talk figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; color: rgba(255, 255, 255, .85); font-size: 13.5px; }
+:where(.ds-c-realisation) .rz-talk .rz-stars { color: var(--yellow); }
+:where(.ds-c-realisation) .rz-talk-cap { flex-basis: 100%; color: #fff; }
+/* «بالفيديو»: الروابط (يوتيوب، فيسبوك…) */
+:where(.ds-c-realisation) .rz-vid-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 10px; max-width: 1080px; margin: 0 auto; padding: 0; list-style: none; }
+:where(.ds-c-realisation) .rz-vid { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 16px 10px 10px; border-radius: 20px; background: var(--ink); color: #fff; text-decoration: none; transition: translate .3s var(--ease-out); }
+:where(.ds-c-realisation) .rz-vid:hover { translate: 0 -2px; }
+:where(.ds-c-realisation) .rz-vid-play { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--yellow); color: var(--ink); }
+:where(.ds-c-realisation) .rz-vid-play svg { width: 20px; height: 20px; }
+:where(.ds-c-realisation) .rz-vid b { display: block; font: 600 15px/1.35 var(--font-head); }
+:where(.ds-c-realisation) .rz-vid small { color: rgba(255, 255, 255, .62); font-size: 12.5px; }
+/* برشا أيّام: الشريط يتمرّر بالعرض في عوض ما يخرج من الشاشة */
+:where(.ds-c-realisation) .rz-rail[data-many] { max-width: 100%; }
+:where(.ds-c-realisation) .rz-rail[data-many] ol { overflow-x: auto; scrollbar-width: none; }
+@media (max-width: 760px) {
+  :where(.ds-c-realisation) .rz-rail[data-many] li { flex: none; min-width: 56px; }
+}
+/* الفرنسي بالمراية */
+[dir='ltr'] :where(.ds-c-realisation) .rz-sun { left: auto; right: -200px; }
+[dir='ltr'] :where(.ds-c-realisation) .rz-cta::after { left: auto; right: -60px; }
+[dir='ltr'] :where(.ds-c-realisation) .rz-pass-b:hover { translate: 4px 0; }

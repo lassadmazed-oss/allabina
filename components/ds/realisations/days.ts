@@ -44,22 +44,28 @@ export function gapLabel(from: string, to: string, locale: Locale): string {
   return n <= 10 ? `بعد ${n} أيّام` : `بعد ${n} يوم`
 }
 
-/** «25/11 → 01/12/2026» */
-export const periodLabel = (days: readonly StoryDay[]) => (days.length ? `${days[0].dm} → ${fullDate(days[days.length - 1].iso)}` : '')
-
 /**
- * شبكة نهار في صفحة القصّة (4 أعمدة، و3 في التليفون): الأولى كبيرة، والأخيرة تكمّل السطر —
- * «wide» (زوز خانات) في الحاسوب كي يقعد فراغ، و«p2»/«p3» في التليفون. نفس الكلاسات اللي في التصميم.
+ * شبكة نهار في صفحة القصّة (4 أعمدة، و3 في التليفون): الأولى كبيرة، والأخيرات يكمّلو السطر بكلاسات التصميم —
+ * في الحاسوب «wide» (زوز خانات) ولّا «big» كي يقعد فراغ، وفي التليفون «p2»/«p3» على آخر خانة صغيرة. نفس اللي في
+ * التصميم للأيّام اللي فيه (5، 9، 16، 4 صور)، والباقي بنفس المنطق.
  */
-export function tileClass(k: number, n: number): string {
-  if (k === 0) return 'rz-ph rz-ph--big'
-  if (k !== n - 1) return 'rz-ph'
-  const rest = n - 1
-  const mods: string[] = []
-  if (rest % 4 === 3) mods.push('rz-ph--wide')
-  if (rest % 3 === 1) mods.push('rz-ph--p3')
-  else if (rest % 3 === 2) mods.push('rz-ph--p2')
-  return ['rz-ph', ...mods].join(' ')
+export function tileClasses(n: number): string[] {
+  const out = Array.from({ length: n }, (_, k) => (k === 0 ? ['rz-ph', 'rz-ph--big'] : ['rz-ph']))
+  if (n > 1) {
+    const r4 = (n - 1) % 4
+    if (r4 === 3) out[n - 1].push('rz-ph--wide')
+    else if (r4 === 2) {
+      out[n - 1].push('rz-ph--wide')
+      out[n - 2].push('rz-ph--wide')
+    } else if (r4 === 1) out[n - 1].push('rz-ph--big')
+    const singles = out.map((c, k) => (k > 0 && !c.includes('rz-ph--big') ? k : -1)).filter((k) => k > 0)
+    const last = singles[singles.length - 1]
+    if (last !== undefined) {
+      if (singles.length % 3 === 1) out[last].push('rz-ph--p3')
+      else if (singles.length % 3 === 2) out[last].push('rz-ph--p2')
+    }
+  }
+  return out.map((c) => c.join(' '))
 }
 
 /** الخانات العريضة تاخو صورة أعرض في التليفون */

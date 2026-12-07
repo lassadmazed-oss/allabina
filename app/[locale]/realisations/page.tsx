@@ -5,7 +5,8 @@ import PublicHeader from '@/components/PublicHeader'
 import { ArrowSwap } from '@/components/ds/bits'
 import { Ic3d, Ico, pick, v } from '@/components/ds/parts'
 import RealisationsRuntime, { type StoryPhotoRef } from '@/components/ds/realisations/RealisationsRuntime'
-import { dayMonth, fullDate, periodLabel, photosLabel, storyDays, typeIcon } from '@/components/ds/realisations/days'
+import { dayMonth, fullDate, photosLabel, storyDays, typeIcon } from '@/components/ds/realisations/days'
+import Period from '@/components/ds/realisations/Period'
 import { companyPhoneHref, companyPhoneLabel } from '@/lib/company'
 import { sizedFile } from '@/lib/file-image'
 import { formatNumber } from '@/lib/format'
@@ -263,7 +264,7 @@ export default async function StoriesPage({ params }: { params: Promise<{ locale
                           <b>{phase ? phase.name : photosLabel(photos.length, locale)}</b>
                         </span>
                         <span className="rs-phase-d">
-                          <bdi dir="ltr">{periodLabel(days)}</bdi>
+                          <Period days={days} />
                         </span>
                       </div>
                     )}
