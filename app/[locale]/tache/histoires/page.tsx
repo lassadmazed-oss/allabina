@@ -10,7 +10,7 @@ import { SITE_URL } from '@/lib/seo'
 import { getPhases } from '@/lib/site-queries'
 import { storyReady } from '@/lib/sites'
 import { pickSite, requireTask, taskSites } from '@/lib/tache-access'
-import { feedbackInbox, storyInbox } from '@/lib/tache-queries'
+import { feedbackInbox, freshMedia, storyInbox } from '@/lib/tache-queries'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: equipeDict(toLocale((await params).locale)).tasks.histoires.label }
@@ -27,8 +27,9 @@ export default async function TacheStoriesPage({ params, searchParams }: { param
   const w = equipeDict(locale)
   const x = w.t2
   const { session, scope } = await requireTask(locale, 'histoires')
-  const sites = await taskSites(scope)
-  const site = pickSite(sites, sp.chantier)
+  const [sites, arrived] = await Promise.all([taskSites(scope), freshMedia(scope)])
+  // بلا اختيار: الورشة اللي وصل منها آخر شيء
+  const site = pickSite(sites, sp.chantier ?? arrived.latest ?? undefined)
   const [inbox, feedback, phases] = await Promise.all([site ? storyInbox(site.id) : Promise.resolve(null), feedbackInbox(scope), getPhases()])
   const canPublish = session.kind === 'staff' && (session.permissions.has('media.publish') || session.permissions.has('users.manage'))
   const here = (id: string) => `/${locale}/tache/histoires?chantier=${id}`
@@ -38,7 +39,7 @@ export default async function TacheStoriesPage({ params, searchParams }: { param
   const story = inbox?.story ?? null
   const storyPhotos = media.filter((m) => m.kind === 'photo' && m.in_story)
   const ready = storyReady(story, storyPhotos.length)
-  const fresh = media.filter((m) => !m.in_story && Date.now() - Date.parse(m.created_at) < 7 * 86_400_000).length
+  const fresh = arrived.count
   const newFeedback = feedback.filter((f) => f.status === 'new').length
   const publicUrl = story ? `${SITE_URL}/${locale}/realisations/${story.slug}` : ''
   const title = story ? (locale === 'fr' ? story.title_fr : story.title_ar) : ''

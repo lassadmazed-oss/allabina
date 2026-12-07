@@ -7,9 +7,9 @@ import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
 import { equipeDict } from '@/lib/i18n/esp-equipe'
 import { tunisToday } from '@/lib/sites'
-import { NEED_STAGE_TONE, inScope } from '@/lib/tache'
+import { NEED_STAGE_TONE, QUICK_MATERIALS, inScope } from '@/lib/tache'
 import { requireTask } from '@/lib/tache-access'
-import { needOf, offersFor, purchaseQueue, type NeedRow, type PriceOffer } from '@/lib/tache-queries'
+import { needOf, offersFor, purchaseQueue, unitNamer, type NeedRow, type PriceOffer } from '@/lib/tache-queries'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: equipeDict(toLocale((await params).locale)).tasks.achats.label }
@@ -34,9 +34,10 @@ export default async function TachePurchasesPage({
   const x = w.t7
   const m5 = w.t5
   const { scope } = await requireTask(locale, 'achats')
+  const unitName = await unitNamer(locale)
   const base = `/${locale}/tache/achats`
   const what = (n: NeedRow) => (n.material_key && n.material_key !== 'autre' ? m5.materials[n.material_key as keyof typeof m5.materials] : n.need.split(' — ')[0])
-  const qty = (n: NeedRow) => (n.quantity !== null ? `${formatQuantity(n.quantity)} ${n.unit ?? ''}` : '—')
+  const qty = (n: NeedRow) => (n.quantity !== null ? `${formatQuantity(n.quantity)} ${unitName(n.unit)}` : '—')
 
   // ── شاشة وحدها: المقارنة ولّا الكميون لطلب
   const need = sp.besoin && isUuid(sp.besoin) ? await needOf(sp.besoin) : null
@@ -89,11 +90,14 @@ export default async function TachePurchasesPage({
     }
 
     const { offers, reference, materials, suppliers } = await offersFor(need)
+    // طلب قديم بلا كمّية ولا وحدة: تتكتب مع البون اليدوي
+    const noQty = need.quantity === null || !need.unit
+    const unitCodes = [...new Set(QUICK_MATERIALS.flatMap((m) => [...m.units]))]
     const row = (o: PriceOffer, buy: boolean) => (
       <tr key={o.key} data-offer={o.best ? 'best' : buy ? 'offer' : 'reference'} className={o.best ? 'bg-gold-soft' : ''}>
         <td className="ui-td">
           <span className="block font-display font-medium text-ink">{buy ? o.supplier : x.reference}</span>
-          <span className="text-[11px] text-muted">{o.material}</span>
+          <span className="text-[11px] text-muted">{locale === 'fr' ? o.material : o.materialAr || o.material}</span>
           {o.best && (
             <span className="mt-1 block">
               <Pill tone="gold">★ {x.best}</Pill>
@@ -130,6 +134,7 @@ export default async function TachePurchasesPage({
           <Banner tone="info">{m5.stages[need.stage]}</Banner>
         ) : (
           <div className="grid gap-4">
+            {noQty && <Banner tone="warn">{x.qtyMissing}</Banner>}
             <Card title={x.offersTitle}>
               {offers.length === 0 && <p className="mb-3 text-sm text-muted">{x.noOffers}</p>}
               {(offers.length > 0 || reference) && (
@@ -184,8 +189,26 @@ export default async function TachePurchasesPage({
                       ))}
                     </select>
                   </label>
+                  {noQty && (
+                    <div className="grid grid-cols-2 gap-3">
+                      <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
+                        {x.qty}
+                        <input id="t7-qty" name="quantity" required inputMode="decimal" dir="ltr" className="ui-input num" />
+                      </label>
+                      <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
+                        {x.unit}
+                        <select id="t7-unit" name="unit" required className="ui-input">
+                          {unitCodes.map((c) => (
+                            <option key={c} value={c}>
+                              {unitName(c)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                  )}
                   <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
-                    {x.unitPrice} ({need.unit})
+                    {noQty ? x.unitPrice : `${x.unitPrice} (${unitName(need.unit)})`}
                     <input id="t7-price" name="unit_price" required inputMode="decimal" dir="ltr" className="ui-input num" />
                   </label>
                   <button type="submit" className={btnPrimary}>
@@ -194,6 +217,7 @@ export default async function TachePurchasesPage({
                 </form>
               </Card>
 
+              {need.status === 'sent' && (
               <Card title={x.refuse}>
                 <form action={tacheNeedRefuseAction} className="grid gap-3">
                   <input type="hidden" name="locale" value={locale} />
@@ -207,6 +231,7 @@ export default async function TachePurchasesPage({
                   </button>
                 </form>
               </Card>
+              )}
             </div>
           </div>
         )}

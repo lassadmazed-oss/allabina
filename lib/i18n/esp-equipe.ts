@@ -315,6 +315,9 @@ const ar = {
     materialPick: 'اختار المادّة',
     refuse: 'ارفض الطلب',
     refuseReason: 'السبب',
+    qty: 'الكمّية',
+    unit: 'الوحدة',
+    qtyMissing: 'الطلب هذا تكتب بلا كمّية: اكتب الكمّية والوحدة مع البون.',
   },
 
   // ───────────── T8
@@ -342,14 +345,14 @@ const ar = {
     paste: 'الصق من Excel (الرمز ← الكمّية)',
     pasteGo: 'دخّل السطور',
     cost: 'التكلفة المحسوبة (قبل الهامش)',
-    send: 'سلّم الديفي للمدير للموافقة',
+    send: 'ابعث الديفي للمدير للموافقة',
     sent: 'مبعوث للمدير',
     lines: 'سطر',
     open: 'افتح الملفّ',
   },
 
   ok: {
-    tasks_saved: 'تسجّلت المهام: الشخص يشوف شاشاتها برك من دخلتو الجاية.',
+    tasks_saved: 'تسجّلت المهام: شاشاتها تبانلو في «مهامي» من الصفحة الجاية.',
     media_sent: 'وصلو للمونتاج وقصص النجاح وتقرير الجمعة.',
     story_saved: 'تسجّلت القصّة.',
     story_sent: 'تبعثت القصّة للمدير للموافقة والنشر.',
@@ -723,6 +726,9 @@ const fr: EquipeDict = {
     materialPick: 'Choisir le matériau',
     refuse: 'Refuser la demande',
     refuseReason: 'Motif',
+    qty: 'Quantité',
+    unit: 'Unité',
+    qtyMissing: 'Demande écrite sans quantité : saisissez la quantité et l’unité avec le bon.',
   },
 
   t8: {
@@ -749,14 +755,14 @@ const fr: EquipeDict = {
     paste: 'Coller depuis Excel (code → quantité)',
     pasteGo: 'Importer les lignes',
     cost: 'Coût calculé (avant marge)',
-    send: 'Remettre le devis au directeur pour accord',
+    send: 'Envoyer le devis au directeur pour accord',
     sent: 'Envoyé au directeur',
     lines: 'ligne(s)',
     open: 'Ouvrir le dossier',
   },
 
   ok: {
-    tasks_saved: 'Tâches enregistrées : la personne ne verra que leurs écrans dès sa prochaine visite.',
+    tasks_saved: 'Tâches enregistrées : leurs écrans apparaissent dans « Mes tâches » dès sa prochaine page.',
     media_sent: 'Envoyés au montage, aux histoires et au rapport du vendredi.',
     story_saved: 'Histoire enregistrée.',
     story_sent: 'Histoire envoyée au directeur pour accord et publication.',

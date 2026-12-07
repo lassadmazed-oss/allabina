@@ -88,7 +88,8 @@ export async function waitingCounts(session: Session): Promise<Partial<Record<Ta
   if (keys.has('achats') && achats && !empty(achats))
     put('achats', async () => {
       const [{ count: fresh }, { count: noTruck }] = await Promise.all([
-        scoped(sb().from('site_needs').select('id', { count: 'exact', head: true }).eq('status', 'sent'), achats),
+        // «sent» من T5، ولّا «approved» من الإدارة وما تشراش بعد
+        scoped(sb().from('site_needs').select('id', { count: 'exact', head: true }).or('status.eq.sent,and(status.eq.approved,order_id.is.null,arrived_at.is.null)'), achats),
         scoped(sb().from('site_needs').select('id', { count: 'exact', head: true }).not('order_id', 'is', null).is('transport_id', null).is('arrived_at', null), achats),
       ])
       return (fresh ?? 0) + (noTruck ?? 0)
@@ -143,6 +144,17 @@ export async function phasesOf(projectId: string) {
 
 export type InboxMedia = MediaThumb & { phase_code: string | null; taken_on: string; play: string | null }
 export type InboxFeedback = { id: string; rating: number | null; message: string | null; status: string; created_at: string; allow_social: boolean; citizen: string; play: string | null }
+
+/** اللي وصل من الورشات (7 أيّام، موش في قصّة بعد): العدد في النطاق الكلّ، وآخر ورشة وصل منها — الشاشة تتحلّ عليها */
+export async function freshMedia(scope: TaskScope): Promise<{ count: number; latest: string | null }> {
+  if (empty(scope)) return { count: 0, latest: null }
+  const since = new Date(Date.now() - 7 * DAY).toISOString()
+  const { data, count } = await scoped(
+    sb().from('site_media').select('project_id', { count: 'exact' }).eq('in_story', false).is('discarded_at', null).gte('created_at', since).order('created_at', { ascending: false }).limit(1),
+    scope
+  )
+  return { count: count ?? 0, latest: ((data ?? []) as { project_id: string }[])[0]?.project_id ?? null }
+}
 
 /** الخام متاع الورشة (تصاور وفيديوهات)، القصّة، والفيديوهات بروابط مشاهدة قصيرة */
 export async function storyInbox(projectId: string) {
@@ -351,7 +363,14 @@ export async function needOf(id: string): Promise<NeedRow | null> {
   return data ? toNeed(data as unknown as NeedData) : null
 }
 
-export type PriceOffer = Offer & { priceId: string; supplierId: string; supplier: string; materialId: string; material: string; transportIncluded: boolean; total: number; best: boolean }
+/** إسم الوحدة للشاشة (SAC ← كيس): الكود يقعد في القاعدة، والإسم يبان */
+export async function unitNamer(locale: 'ar' | 'fr'): Promise<(code: string | null) => string> {
+  const { data } = await sb().from('material_units').select('code, name_ar, name_fr')
+  const names = new Map(((data ?? []) as { code: string; name_ar: string; name_fr: string }[]).map((u) => [u.code, locale === 'fr' ? u.name_fr : u.name_ar]))
+  return (code) => (code ? (names.get(code) ?? code) : '')
+}
+
+export type PriceOffer = Offer & { priceId: string; supplierId: string; supplier: string; materialId: string; material: string; materialAr: string; transportIncluded: boolean; total: number; best: boolean }
 export type MaterialPick = { id: string; name_ar: string; name_fr: string; unit_code: string }
 export type SupplierPick = { id: string; company_name: string }
 
@@ -397,6 +416,7 @@ export async function offersFor(need: NeedRow): Promise<{ offers: PriceOffer[]; 
     suppliers: { company_name: string; status: string } | null
   }
   const nameOf = new Map(materials.map((m) => [m.id, m.name_fr]))
+  const nameAr = new Map(materials.map((m) => [m.id, m.name_ar]))
   const quantity = need.quantity ?? 0
   const all = ((data ?? []) as unknown as Row[])
     .filter((r) => r.amount !== null && Number(r.amount) > 0)
@@ -409,6 +429,7 @@ export async function offersFor(need: NeedRow): Promise<{ offers: PriceOffer[]; 
         supplier: r.suppliers?.company_name ?? '',
         materialId: r.material_id,
         material: nameOf.get(r.material_id) ?? '',
+        materialAr: nameAr.get(r.material_id) ?? '',
         unitPrice: Number(r.amount),
         transport: r.transport_included ? 0 : Number(r.transport_cost ?? 0),
         transportIncluded: !!r.transport_included,

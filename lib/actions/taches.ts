@@ -749,10 +749,13 @@ export async function tacheOrderAction(form: FormData): Promise<void> {
   await requireTask(locale, 'achats')
   const { session, need, site, list } = await buyNeed(locale, form)
   const screen = page(locale, 'achats', { besoin: need.id })
-  if (need.status !== 'sent' || need.order_id) fail(list, 'already_decided')
-  const quantity = Number(need.quantity)
-  const unit = String(need.unit ?? '')
-  if (!(quantity > 0) || !unit) fail(screen, 'quantity_invalid')
+  // «sent» من T5، ولّا «approved» من شاشة الإدارة القديمة وما تشراش بعد (بلا بون كموند)
+  if ((need.status !== 'sent' && need.status !== 'approved') || need.order_id) fail(list, 'already_decided')
+  // طلب قديم بلا كمّية ولا وحدة (نصّ حرّ): المشتريات تكمّلهم في نفس البون
+  const given = need.quantity === null || !need.unit
+  const quantity = given ? Number(str(form, 'quantity').replace(',', '.')) : Number(need.quantity)
+  const unit = given ? str(form, 'unit') : String(need.unit ?? '')
+  if (!(quantity > 0) || quantity > 1_000_000 || !unit) fail(screen, 'quantity_invalid')
 
   let supplierId = str(form, 'supplier_id')
   let materialId = str(form, 'material_id')
@@ -814,11 +817,13 @@ export async function tacheOrderAction(form: FormData): Promise<void> {
   const { error: sendError } = await sb().from('purchase_orders').update({ status: 'sent', sent_by: session.userId, sent_at: new Date().toISOString() }).eq('id', order!.id).eq('status', 'draft')
   if (sendError) fail(screen, 'generic')
   const now = new Date().toISOString()
+  const decided = need.status === 'sent' ? { status: 'approved', decided_by: session.userId, decided_at: now } : {}
   const { error: needError } = await sb()
     .from('site_needs')
-    .update({ status: 'approved', decided_by: session.userId, decided_at: now, order_id: order!.id, material_id: materialId, supplier_id: supplierId })
+    .update({ ...decided, ...(given ? { quantity, unit } : {}), order_id: order!.id, material_id: materialId, supplier_id: supplierId })
     .eq('id', need.id)
-    .eq('status', 'sent')
+    .eq('status', need.status)
+    .is('order_id', null)
   if (needError) fail(screen, 'generic')
   await audit(session, 'purchase.order_create', 'purchase_order', order!.id as string, { after: { ref: order!.ref, need: need.ref, supplier_id: supplierId, unit_price: unitPrice, quantity, via: 'tache' } })
   touchTache(locale, 'besoins')

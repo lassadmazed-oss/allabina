@@ -216,7 +216,11 @@ describe('السلاسل', () => {
     expect(order).toContain(".from('purchase_orders')")
     expect(order).toContain(".from('purchase_order_items')")
     expect(order).toContain("update({ status: 'sent', sent_by: session.userId")
-    expect(order).toContain("update({ status: 'approved', decided_by: session.userId, decided_at: now, order_id: order!.id")
+    // الطلب الجديد (sent) يتقبل ويتربط؛ اللي تقبل من الإدارة القديمة بلا بون يتربط برك، والسطر محمي من بون ثاني
+    expect(order).toContain("need.status === 'sent' ? { status: 'approved', decided_by: session.userId, decided_at: now } : {}")
+    expect(order).toContain('order_id: order!.id, material_id: materialId, supplier_id: supplierId')
+    expect(order).toContain(".is('order_id', null)")
+    expect(order).toContain("if ((need.status !== 'sent' && need.status !== 'approved') || need.order_id) fail(list, 'already_decided')")
     // الكميون: نقلة مقرّرة، والطلب يتربط بيها ← الشاف يشوف «في الطريق»
     const truck = body('tacheTruckAction')
     expect(truck).toContain(".from('site_transports')")
