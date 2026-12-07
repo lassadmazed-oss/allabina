@@ -142,4 +142,10 @@ describe('«انتقل إلى المحتوى»', () => {
     expect(rule).toContain('focus:translate-y-0')
     expect(rule).toContain('z-[70]')
   })
+
+  it('ما يتطبعش: الطابعة كانت تحطّو في آخر كلّ ورقة (07/12/2026)', () => {
+    const start = CSS.indexOf('@media print {')
+    const hidden = CSS.slice(start, CSS.indexOf('display: none !important;', start))
+    expect(hidden).toContain('.skip-link,')
+  })
 })

@@ -11,6 +11,16 @@ import { periodPrice, type Pack } from '@/lib/partners'
 export default function PackPrice({ pack, annualRate, locale, t, large = false }: { pack: Pack; annualRate: number; locale: Locale; t: Dict; large?: boolean }) {
   const p = t.partners
   const s = t.subs
+  if (pack.price_on_request) {
+    return (
+      <>
+        <p className={large ? 'mt-2' : 'mt-1'}>
+          <span className={`display font-extrabold text-gold ${large ? 'text-2xl' : 'text-lg'}`}>{p.priceOnRequestTag}</span>
+        </p>
+        <p className="text-xs text-muted">{p.priceOnRequestNote}</p>
+      </>
+    )
+  }
   const year = pack.sells_annual ? periodPrice(pack, 'year', annualRate) : null
   const twelve = Math.round(pack.monthly_price * 12 * 1000) / 1000
   const big = `num display font-extrabold text-gold ${large ? 'text-3xl' : 'text-2xl'}`

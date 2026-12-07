@@ -55,7 +55,9 @@ describe('جاهزية الفتح', () => {
       partner({ trade: 'architecte', mission_types: ['coordination'], availability: 'limited', activated: false }),
     ]
     expect(architectCoverage(partners, null)).toEqual([
+      { type: 'avant_projet', available: 0, ok: false },
       { type: 'etude', available: 1, ok: true },
+      { type: 'design_interieur', available: 0, ok: false },
       { type: 'coordination', available: 0, ok: false },
       { type: 'suivi', available: 1, ok: true },
     ])

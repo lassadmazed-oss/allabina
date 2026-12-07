@@ -159,7 +159,7 @@ export async function offerMissionAction(form: FormData): Promise<void> {
       updated_at: now,
     })
     .eq('id', mission.id)
-    .in('status', ['sent', 'offered'])
+    .in('status', ['sent', 'clarification', 'provisional', 'offered'])
     .select('id')
     .maybeSingle()
   if (error || !done) redirect(withFlash(page, 'err', 'mission_changed'))
@@ -167,6 +167,82 @@ export async function offerMissionAction(form: FormData): Promise<void> {
   await audit({ userId: session.userId, fullName: session.fullName }, 'mission.offer', 'architect_mission', mission.id, { after: { ref: mission.ref, offer_due: due, offer_fee_ht: fee } })
   revalidatePath(page)
   redirect(withFlash(page, 'ok', 'mission_offered'))
+}
+
+/** المعماري يطلب معطيات قبل ما يلتزم ولا يعطي أتعاب */
+export async function clarifyMissionAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const mission = await partnerMission(locale, session, str(form, 'ref'), 'clarify')
+  const page = PARTNER(locale, mission.ref)
+  const body = str(form, 'body').slice(0, 1000)
+  if (body.length < 2) redirect(withFlash(page, 'err', 'message_required'))
+
+  const { error } = await sb().from('mission_messages').insert({
+    mission_id: mission.id,
+    sender_kind: 'architect',
+    sender_id: session.userId,
+    body,
+  })
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+
+  const now = new Date().toISOString()
+  await sb()
+    .from('architect_missions')
+    .update({ status: 'clarification', updated_at: now })
+    .eq('id', mission.id)
+    .in('status', ['sent', 'clarification', 'provisional', 'offered'])
+
+  await notifyTeam(mission.ref, 'clarification')
+  await audit({ userId: session.userId, fullName: session.fullName }, 'mission.clarify', 'architect_mission', mission.id, { after: { ref: mission.ref, body } })
+  revalidatePath(page)
+  redirect(withFlash(`${page}#clarify`, 'ok', 'mission_clarification_sent'))
+}
+
+/** المعماري يقبل مبدئياً قبل تثبيت الأتعاب والآجال */
+export async function provisionalMissionAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const mission = await partnerMission(locale, session, str(form, 'ref'), 'provisional')
+  const page = PARTNER(locale, mission.ref)
+  const note = opt(form, 'note')?.slice(0, 1000) ?? null
+  const now = new Date().toISOString()
+  const { data: done } = await sb()
+    .from('architect_missions')
+    .update({ status: 'provisional', offer_note: note ?? mission.offer_note, updated_at: now })
+    .eq('id', mission.id)
+    .in('status', ['sent', 'clarification', 'provisional', 'offered'])
+    .select('id')
+    .maybeSingle()
+  if (!done) redirect(withFlash(page, 'err', 'mission_changed'))
+
+  await notifyTeam(mission.ref, 'provisional')
+  await audit({ userId: session.userId, fullName: session.fullName }, 'mission.provisional', 'architect_mission', mission.id, { after: { ref: mission.ref, note } })
+  revalidatePath(page)
+  redirect(withFlash(page, 'ok', 'mission_provisional_sent'))
+}
+
+/** الفريق يجاوب المعماري على طلب المعطيات */
+export async function replyMissionMessageAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'projects.missions')
+  const mission = await teamMission(locale, str(form, 'ref'), 'reply')
+  const page = TEAM(locale, mission.ref)
+  const body = str(form, 'body').slice(0, 1000)
+  if (body.length < 2) redirect(withFlash(page, 'err', 'message_required'))
+
+  const { error } = await sb().from('mission_messages').insert({
+    mission_id: mission.id,
+    sender_kind: 'team',
+    sender_id: actor.userId,
+    body,
+  })
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+
+  await notifyPartner(mission.supplier_id, mission.ref, 'reply')
+  await audit(actor, 'mission.reply', 'architect_mission', mission.id, { after: { ref: mission.ref, body } })
+  revalidatePath(page)
+  redirect(withFlash(`${page}#messages`, 'ok', 'mission_reply_sent'))
 }
 
 /** يعتذر، بسبب يقراه الفريق */
@@ -182,7 +258,7 @@ export async function declineMissionAction(form: FormData): Promise<void> {
     .from('architect_missions')
     .update({ status: 'declined', decision_note: note, decided_at: now, updated_at: now })
     .eq('id', mission.id)
-    .in('status', ['sent', 'offered'])
+    .in('status', ['sent', 'clarification', 'provisional', 'offered'])
     .select('id')
     .maybeSingle()
   if (!done) redirect(withFlash(page, 'err', 'mission_changed'))

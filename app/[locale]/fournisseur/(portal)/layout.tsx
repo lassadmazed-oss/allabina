@@ -49,13 +49,23 @@ export default async function SupplierLayout({
       : []),
     // طلبات الاتّصال: للمعماري «الحرفاء اللي يطلبوك»، للبنك «طلبات التمويل»
     { href: `${base}/contacts`, label: space === 'bank' ? n.leadsBank : space === 'architect' ? n.leadsArchitect : n.leads, badge: leads || undefined, icon: 'users' as const, short: space === 'supplier' ? undefined : t.app.short.leads },
-    // «المهام المسندة» (خطّة الشركاء، 25/11/2026): للمعماري والمعماري الداخلي
-    ...(space === 'architect' ? [{ href: `${base}/missions`, label: n.myMissions, badge: missions || undefined, icon: 'file' as const }] : []),
+    // «المهام المسندة» و«ملفّ أعمالي»: للمعماري والمعماري الداخلي
+    ...(space === 'architect'
+      ? [
+          { href: `${base}/missions`, label: n.myMissions, badge: missions || undefined, icon: 'file' as const },
+          { href: `${base}/portfolio`, label: n.myPortfolio, icon: 'briefcase' as const },
+        ]
+      : []),
     // تصاميم المعماري: نماذج مساكن تحمل اسمه وشعاره
     ...(supplier?.trade === 'architecte' ? [{ href: `${base}/modeles`, label: n.myDesigns, icon: 'home' as const }] : []),
     { href: `${base}/entreprise`, label: n.company, icon: 'building' as const },
     { href: `${base}/vitrine`, label: n.vitrine, icon: 'store' as const },
-    ...(space === 'supplier' ? [{ href: `${base}/articles`, label: n.myArticles, icon: 'choices' as const }] : []),
+    ...(space === 'supplier'
+      ? [
+          { href: `${base}/articles`, label: n.myArticles, icon: 'choices' as const },
+          { href: `${base}/projets`, label: n.myRefProjects, icon: 'briefcase' as const },
+        ]
+      : []),
     { href: `${base}/abonnement`, label: n.subscription, icon: 'star' as const },
     // «كل شريك ينجم يعرّفنا على شريك آخر» (الـCRM، 25/11/2026)
     { href: `${base}/parrainage`, label: n.refer, icon: 'plus' as const },

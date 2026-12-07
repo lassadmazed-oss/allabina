@@ -518,6 +518,25 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       prepareIqtirahiVideoAction: 'requireCitizen(locale)',
       submitIqtirahiAction: 'requireCitizen(locale)',
       updateIqtirahiStatusAction: "requireStaff(locale, 'media.publish')",
+      // المرحلة 1 — ملفّ الأعمال، كاتالوغات ومشاريع المزوّد، والردود الأربعة على الطلبات والمهام
+      createCollectionAction: 'requireSupplier(locale)',
+      deleteCollectionAction: 'requireSupplier(locale)',
+      createCatalogAction: 'requireSupplier(locale)',
+      deleteCatalogAction: 'requireSupplier(locale)',
+      createPartnerProjectAction: 'requireSupplier(locale)',
+      deletePartnerProjectAction: 'requireSupplier(locale)',
+      uploadProjectPhotoAction: 'requireSupplier(locale)',
+      removeProjectPhotoAction: 'requireSupplier(locale)',
+      requestRfqDetailsAction: 'requireSupplier(locale)',
+      declineRfqAction: 'requireSupplier(locale)',
+      addAlternativeSupplierAction: "requireStaff(locale, 'purchases.request')",
+      replyRfqMessageAction: "requireStaff(locale, 'purchases.request')",
+      clarifyMissionAction: 'requireSupplier(locale)',
+      provisionalMissionAction: 'requireSupplier(locale)',
+      replyMissionMessageAction: "requireStaff(locale, 'projects.missions')",
+      // المرحلة 2 — طلب لقاء المعماري من ملفّ الحريف، واعتماد عرض المزوّد لإدخاله في الديفي
+      requestArchitectMeetingAction: 'requireCitizen(locale)',
+      importQuoteToDevisAction: "requireStaff(locale, 'estimates.prepare')",
     }
     const seen: string[] = []
     for (const f of files.filter((p) => p.replace(/\\/g, '/').startsWith('lib/actions/'))) {

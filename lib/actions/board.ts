@@ -201,6 +201,51 @@ export async function chooseArchitectAction(form: FormData): Promise<void> {
   redirect(`${withFlash(page, 'ok', 'project_saved')}#architecte`)
 }
 
+/** الحريف يطلب لقاء مع المعماري المختار مباشرة من ملفّ مطلبه */
+export async function requestArchitectMeetingAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  after(() => flushNotificationEmails())
+  const session = await requireCitizen(locale)
+  const requestId = str(form, 'request_id')
+  const base = `/${locale}/citoyen/demandes`
+  if (!isUuid(requestId)) redirect(withFlash(base, 'err', 'not_found'))
+  const page = `${base}/${requestId}`
+
+  const { data: req } = await sb()
+    .from('housing_requests')
+    .select('id, architect_id, project_id')
+    .eq('id', requestId)
+    .eq('citizen_id', session.citizenId)
+    .maybeSingle()
+  if (!req || !req.architect_id) redirect(withFlash(page, 'err', 'not_found'))
+
+  const { data: citizen } = await sb().from('citizens').select('full_name, phone, email').eq('id', session.citizenId).maybeSingle()
+  if (!citizen?.phone) redirect(withFlash(page, 'err', 'generic'))
+
+  const prefDate = str(form, 'preferred_date')
+  const modeRaw = str(form, 'meeting_mode')
+  const mode = modeRaw === 'call' || modeRaw === 'visit' || modeRaw === 'video' ? modeRaw : 'call'
+  const message = str(form, 'message').slice(0, 1000)
+
+  const { error } = await sb().from('partner_leads').insert({
+    supplier_id: req.architect_id,
+    citizen_id: session.citizenId,
+    request_id: req.id,
+    project_id: (req.project_id as string | null) ?? null,
+    kind: 'consultation',
+    full_name: citizen.full_name,
+    phone: citizen.phone,
+    email: (citizen.email as string | null) ?? null,
+    preferred_date: /^\d{4}-\d{2}-\d{2}$/.test(prefDate) ? prefDate : null,
+    meeting_mode: mode,
+    message: message || null,
+  })
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+
+  revalidatePath(page)
+  redirect(withFlash(page, 'ok', 'meeting_requested'))
+}
+
 /**
  * «ابعث مشروعي للَّبنة»: يُفتح مطلبٌ عادي (نفس دالّة القاعدة التي يفتح بها أيّ مطلب)،
  * تُنسخ اللوحة كما رآها الحريف، وتتجمّد. «اللَّبنة هي اللي تعمل الإكزيكيسيون».
