@@ -181,6 +181,24 @@ export const v4adminAr = {
     moreFacts: 'المزيد ({n})',
     /** the four tabs, short enough to sit on one row of a 375 phone */
     tabs: { resume: 'نظرة عامّة', etude: 'الدراسة والديفي', chantier: 'الحضيرة', finance: 'المالية' },
+    /** order F (07/12): one page per file, the rest folded */
+    all: 'كلّ التفاصيل',
+    storyTitle: 'شنوّة صار',
+    story: {
+      opened: 'الملفّ تحلّ',
+      request: 'المطلب وصل',
+      metre: 'الميتري تصادق',
+      devisSent: 'الديفي تبعث للمصادقة',
+      devisOk: 'الديفي تصادق',
+      offerSent: 'العرض تبعث للحريف',
+      offerYes: 'الحريف قبل العرض',
+      offerNo: 'الحريف رفض العرض',
+      contract: 'العقد تمضى',
+      report: 'تقرير الحضيرة وصل',
+      received: 'المشروع تسلّم',
+    },
+    call: 'كلّم',
+    whatsapp: 'واتساب',
   },
   /** the kit */
   kit: {
@@ -380,6 +398,23 @@ export const v4adminFr: typeof v4adminAr = {
     moreFacts: 'Plus ({n})',
     /** the four tabs, short enough to sit on one row of a 375 phone */
     tabs: { resume: 'Aperçu', etude: 'Étude et devis', chantier: 'Chantier', finance: 'Finances' },
+    all: 'Tous les détails',
+    storyTitle: 'Ce qui s’est passé',
+    story: {
+      opened: 'Dossier ouvert',
+      request: 'Demande reçue',
+      metre: 'Métré validé',
+      devisSent: 'Devis soumis',
+      devisOk: 'Devis validé',
+      offerSent: 'Offre envoyée',
+      offerYes: 'Offre acceptée',
+      offerNo: 'Offre refusée',
+      contract: 'Contrat signé',
+      report: 'Rapport reçu',
+      received: 'Projet livré',
+    },
+    call: 'Appeler',
+    whatsapp: 'WhatsApp',
   },
   kit: {
     all: 'Tout',

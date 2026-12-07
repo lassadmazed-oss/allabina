@@ -2,9 +2,15 @@ import ClientOffersList from '@/components/ClientOffersList'
 import Link from 'next/link'
 import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
-import { Btn, btn, Card, Empty, Field, FileSkeleton, FormActions, Input, MoreItem, Money, Notice, PageHead, Select, Sheet, Skel, Stat, Stats, Submit, Table, Tabs, withN } from '@/components/admin/kit'
+import { Btn, btn, Card, Empty, Field, FileSkeleton, FormActions, Input, MoreItem, Money, Notice, Select, Sheet, SheetButton, Skel, Stat, Stats, Submit, Table, Tabs, withN } from '@/components/admin/kit'
 import { FileFacts, FileNext, FileStages } from '@/components/admin/projects/FileParts'
-import { getProjectFormData } from '@/components/admin/projects/queries'
+import { FileHero, FileStory, FileWho } from '@/components/admin/projects/FileTop'
+import { TYPE_PHOTO } from '@/components/admin/projects/files'
+import { getProjectCovers, getProjectFormData } from '@/components/admin/projects/queries'
+import { fileStory } from '@/components/admin/projects/story'
+import { PHOTOS, photoFile } from '@/components/ds/v4/photos'
+import { fileImage } from '@/lib/file-image'
+import { tunisToday } from '@/lib/sites'
 import { TrashProjectSheet } from '@/components/admin/projects/TrashProject'
 import { BudgetAlert, BudgetBar, ProjectDocuments } from '@/components/gestion'
 import MetresCard from '@/components/MetresCard'
@@ -16,6 +22,7 @@ import { FileStagePill } from '@/components/ProjectFile'
 import { ProjectPhases, ProjectPurchases, type Phase, type PhaseProgress, type RequestLine } from '@/components/ProjectTracking'
 import { EstimateStatusPill, HousingStatusPill, ProjectStatusPill } from '@/components/status'
 import TrashBar from '@/components/TrashBar'
+import Icon from '@/components/Icon'
 import { Pill, type Tone } from '@/components/ui'
 import { createEstimateAction } from '@/lib/actions/estimates'
 import { setProjectStatusAction } from '@/lib/actions/projects'
@@ -64,6 +71,7 @@ type ReportLine = { ref: string; report_date: string; status: string }
 
 const REPORT_TONE: Record<string, Tone> = { draft: 'gray', submitted: 'amber', validated: 'green' }
 const EDIT_SHEET = 'ak-edit-project'
+const MORE_SHEET = 'ak-file-more'
 const ESTIMATE_SHEET = 'ak-new-estimate'
 
 /**
@@ -106,13 +114,15 @@ export default async function ProjectPage({
   // requests, offers and clients: the same permission as the request page
   const seesClients = has('citizens.read')
 
-  // the tabs this account sees: overview and worksite for all (projects.read), the rest by permission
+  // the parts this account sees under «كلّ التفاصيل»: overview and worksite for all (projects.read), the rest by permission
   const tabs = fileTabsFor(has)
-  // no ?tab= opens the overview; old links (?tab=devis…) open the tab their content moved to
+  // order F (07/12): no ?tab= = the file alone, every part folded (nothing more is read); ?tab=x opens that part (old links
+  // ?tab=devis… and the next-step button open the part their content moved to)
   const wanted = tabOf(sp.tab)
-  const tab: FileTab = wanted && tabs.includes(wanted) ? wanted : tabs[0]
-  // the page as it is without a sheet: where the edit sheet closes to (the open tab stays open)
-  const page = tab === tabs[0] ? here : `${here}?tab=${tab}`
+  const open: FileTab | null = wanted && tabs.includes(wanted) ? wanted : null
+  const tab: FileTab = open ?? tabs[0]
+  // the page as it is without a sheet: where the edit sheet closes to (the open part stays open)
+  const page = open ? `${here}?tab=${open}` : here
   const sheetHref = (key: 'modifier' | 'supprimer') => `${page}${page.includes('?') ? '&' : '?'}${key}=1`
   const editHref = sheetHref('modifier')
   const editing = canManage && sp.modifier === '1'
@@ -122,7 +132,9 @@ export default async function ProjectPage({
   // speed (V4, 07/12): the worksite access starts with the project, and the head paints as soon as the project is read.
   // The step (facts) and the open tab are read together after it and come in Suspense.
   const accessRead = getSiteAccess(session, id)
-  const [{ data: project }, form, footprint] = await Promise.all([
+  // the file's photo: the last worksite photo for those the file route lets see it, else the photo of its kind of building
+  const seesPhotos = has('sites.all') || has('media.publish')
+  const [{ data: project }, form, footprint, covers] = await Promise.all([
     sb()
       .from('projects')
       .select('*, project_types(name_ar, name_fr), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), construction_methods(name_ar, name_fr), lead:users!projects_technical_lead_id_fkey(full_name), contract_offer:client_offers!projects_contract_offer_id_fkey(ref, amount_ht)')
@@ -130,6 +142,7 @@ export default async function ProjectPage({
       .maybeSingle(),
     editing ? getProjectFormData() : Promise.resolve(null),
     trashing ? getProjectFootprint(id) : Promise.resolve(null),
+    seesPhotos ? getProjectCovers([id]) : Promise.resolve(new Map<string, string>()),
   ])
   if (!project) notFound()
   const status = project.status as string
@@ -139,6 +152,8 @@ export default async function ProjectPage({
     (facts) => facts.get(id)!,
   )
   const stepRead = factsRead.then(fileStep)
+  // who the file is for: read once, for the top (call · WhatsApp) and the card under «كلّ التفاصيل»
+  const clientRead = getProjectClient({ id, client_name: project.client_name as string | null, client_phone: project.client_phone as string | null }, seesClients)
   const leadName = (project.lead as unknown as { full_name: string } | null)?.full_name ?? '—'
   // under the title: ref · city · area (the creation date is on the card)
   const area = project.built_area_m2 === null ? null : Number(project.built_area_m2)
@@ -151,40 +166,73 @@ export default async function ProjectPage({
     .join(' · ')
   // the bin (30/11/2026): an "active" project (the one being built) does not go to the bin; change its status first
   const canTrash = has('projects.delete') && !deletedAt && status !== 'active'
+  const cover = covers.get(id)
+  const typePhoto = TYPE_PHOTO[(project.project_type_code as string | null) ?? ''] ?? 'chantier-3'
+  const heroPhoto = cover
+    ? { ...fileImage(`/api/files/site/${cover}`, 'wide'), alt: v.projects.sitePhoto.replace('{name}', project.name as string) }
+    : {
+        src: photoFile(typePhoto, PHOTOS[typePhoto].widths[0], 'webp'),
+        srcSet: PHOTOS[typePhoto].widths.map((w) => `${photoFile(typePhoto, w, 'webp')} ${w}w`).join(', '),
+        alt: v.projects.typePhoto.replace('{type}', nameOf(locale, project.project_types as unknown as Named | null)),
+      }
 
   return (
     <>
-      <PageHead
-        back={{ href: base, label: t.projects.title }}
-        title={project.name}
+      <FileHero
+        photo={heroPhoto}
+        name={project.name as string}
         sub={lede}
-        more={canTrash ? <MoreItem href={sheetHref('supprimer')} label={`${t.trash.deleteProject}…`} hint={t.trash.confirmProjectLede} /> : undefined}
-        moreLabel={v.more}
-        closeLabel={v.close}
-        moreId="ak-file-more"
-      >
-        <Suspense fallback={<Skel h="12px" r="4px" />}>
-          <Stages />
-        </Suspense>
-      </PageHead>
+        more={
+          canManage || canTrash ? (
+            <SheetButton target={MORE_SHEET} label={v.more} className="ak-hero-btn">
+              <Icon name="more" />
+            </SheetButton>
+          ) : undefined
+        }
+      />
       {editing || trashing ? null : <Notice ok={sp.ok} err={sp.err} t={t} />}
       {/* in the bin: "restore" and "erase for good…" (deleting a project that is not in the bin is in "more") */}
       {deletedAt ? <TrashBar kind="project" id={id} deletedAt={deletedAt} canDelete={has('projects.delete')} locale={locale} t={t} /> : null}
 
+      <Suspense fallback={null}>
+        <Who />
+      </Suspense>
+      <Suspense fallback={<Skel h="12px" r="4px" />}>
+        <Stages />
+      </Suspense>
       <Suspense fallback={<Skel h="4.75rem" r="18px" className="ak-next-skel" />}>
         <NextStep />
       </Suspense>
+      <Suspense fallback={null}>
+        <Story />
+      </Suspense>
 
-      <Tabs label={f.tabsLabel} items={tabs.map((x) => ({ id: `file-tab-${x}`, href: `${here}?tab=${x}`, label: v.file.tabs[x], on: x === tab }))} />
+      {/* everything else, folded: the four parts of the file, one open at a time (?tab=) */}
+      <details id="file-all" className="ak-fold ak-file-all" open={open !== null}>
+        <summary>{v.file.all}</summary>
+        <div>
+          <Tabs label={f.tabsLabel} items={tabs.map((x) => ({ id: `file-tab-${x}`, href: x === open ? here : `${here}?tab=${x}`, label: v.file.tabs[x], on: x === open }))} />
+          {open ? (
+            <div className="ak-stack" data-tab={open}>
+              <Suspense fallback={<FileSkeleton />}>
+                {open === 'resume' && <ResumeTab />}
+                {open === 'etude' && <EtudeTab />}
+                {open === 'chantier' && <ChantierTab />}
+                {open === 'finance' && <FinanceTab />}
+              </Suspense>
+            </div>
+          ) : null}
+        </div>
+      </details>
 
-      <div className="ak-stack" data-tab={tab}>
-        <Suspense fallback={<FileSkeleton />}>
-          {tab === 'resume' && <ResumeTab />}
-          {tab === 'etude' && <EtudeTab />}
-          {tab === 'chantier' && <ChantierTab />}
-          {tab === 'finance' && <FinanceTab />}
-        </Suspense>
-      </div>
+      {canManage || canTrash ? (
+        <Sheet id={MORE_SHEET} title={v.more} kicker={project.name as string} closeLabel={v.close}>
+          <div className="ak-more">
+            {canManage ? <MoreItem href={editHref} ai="blueprint" label={t.projects.editCard} /> : null}
+            {canTrash ? <MoreItem href={sheetHref('supprimer')} label={`${t.trash.deleteProject}…`} hint={t.trash.confirmProjectLede} /> : null}
+          </div>
+        </Sheet>
+      ) : null}
 
       {form ? (
         <Sheet id={EDIT_SHEET} title={t.projects.editCard} kicker={ltr(project.ref as string)} size="wide" defaultOpen closeHref={page} closeLabel={v.close}>
@@ -219,6 +267,15 @@ export default async function ProjectPage({
     return <FileStages step={await stepRead} t={t} />
   }
 
+  async function Who() {
+    return <FileWho client={await clientRead} t={t} />
+  }
+
+  /** «شنوّة صار»: read from the facts the step already loads (no extra query) */
+  async function Story() {
+    return <FileStory items={fileStory(await factsRead)} today={tunisToday()} t={t} />
+  }
+
   /** the next step: its button opens the screen where the step is, when this account may see it (lib/project-file.ts) */
   async function NextStep() {
     const [step, siteAccess] = await Promise.all([stepRead, accessRead])
@@ -228,7 +285,7 @@ export default async function ProjectPage({
   // ── overview: where it stands (3 tiles), the card (what, for whom, where) with its status, then requests folded ──
   async function ResumeTab() {
     const [client, { data: requestData }] = await Promise.all([
-      getProjectClient({ id, client_name: project!.client_name as string | null, client_phone: project!.client_phone as string | null }, seesClients),
+      clientRead,
       seesClients
         ? sb().from('housing_requests').select('id, ref, status, created_at, citizen_id, citizens(full_name)').eq('project_id', id).order('created_at', { ascending: false })
         : Promise.resolve({ data: [] }),
