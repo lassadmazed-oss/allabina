@@ -139,6 +139,9 @@
 :where(.ds) .v4-sec { padding-block: 44px; }
 :where(.ds) .v4-sec + .v4-sec { padding-top: 8px; }
 :where(.ds) .v4-sec--end { padding-bottom: 72px; }
+/* واجهة هي آخر قسم: الفوتر يطلع 40px فوقها (style.css .site-footer)، فما يغطّيش آخر سطر */
+:where(.ds) main > .v4-hero:last-child .v4-hero-in { padding-bottom: 80px; }
+@media (min-width: 960px) { :where(.ds) main > .v4-hero:last-child .v4-hero-in { padding-bottom: 96px; } }
 :where(.ds) .v4-sec-head { margin-bottom: 18px; }
 :where(.ds) .v4-sec-head h2 { font-size: clamp(24px, 2.6vw, 36px); font-weight: 700; line-height: 1.3; }
 :where(.ds) .v4-sec-head p { margin-top: 6px; font-size: 15.5px; line-height: 1.75; color: var(--muted); }

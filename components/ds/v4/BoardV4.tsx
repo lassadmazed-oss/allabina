@@ -128,87 +128,90 @@ export default function BoardV4({
         {actions}
       </PhotoHero>
 
-      <section className="v4-sec" aria-labelledby="pj-picks">
-        <div className="container">
-          <SecHead
-            id="pj-picks"
-            title={
-              <>
-                {c.myChoices}{' '}
-                <span className="v4-pj-count num">
-                  {formatQuantity(chosen)} / {formatQuantity(shown.length)}
-                </span>
-              </>
-            }
-            sub={x.picksSub}
-          />
-          <ul id="board-categories" className="v4-picks">
-            {lines.map((l) => {
-              const cat = byCode.get(l.category_code)
-              const icon = iconOf(l.category_code)
-              return (
-                <li key={l.article_id} className={`v4-pick${l.available ? '' : ' is-off'}`}>
-                  <div className="v4-pick-media">
-                    {l.cover ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- تُقرأ من /api/files بعد فحص الظهور
-                      <img
-                        {...fileImage(`/api/files/partner/${l.cover}`, 'card', '(min-width: 1100px) 270px, (min-width: 700px) 30vw, 46vw')}
-                        className="v4-pick-img"
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    ) : (
-                      <Ic3d name={icon} size={64} />
-                    )}
-                    <span className="v4-pick-cat">
-                      <Ic3d name={icon} size={22} />
-                      {cat ? nameOf(locale, cat) : l.category_code}
-                    </span>
-                    {visitor && (
-                      <form action={unpickArticleAction} className="v4-pick-x">
-                        <input type="hidden" name="locale" value={locale} />
-                        <input type="hidden" name="article_id" value={l.article_id} />
-                        <button type="submit" aria-label={`${c.remove} — ${l.name}`} title={c.remove}>
-                          <Ico id="close" className="i" />
-                        </button>
-                      </form>
-                    )}
-                  </div>
-                  <div className="v4-pick-b">
-                    <p className="v4-pick-n">{l.available ? <Link href={`/${locale}/choix/${articleSlug(l.ref)}`}>{l.name}</Link> : l.name}</p>
-                    <p className="v4-pick-by">
-                      {c.by} {l.available && l.partner_ref ? <Link href={`/${locale}/partenaires/${partnerSlug(l.partner_ref)}`}>{l.company_name}</Link> : l.company_name}
-                    </p>
-                    {l.available ? (
-                      <>
-                        <Money value={l.amount} locale={locale} className="v4-pick-amt" />
-                        <p className="v4-pick-unit">
-                          <span className="num">{formatMoney(l.price, locale)}</span> {c.unit[l.quantity_mode]}
-                          {l.quantity_mode !== 'fixed' && (
-                            <>
-                              {' '}
-                              × <span className="num">{formatQuantity(l.quantity)}</span>
-                            </>
-                          )}
-                          <AmountWords amount={l.price} locale={locale} />
-                        </p>
-                      </>
-                    ) : (
-                      <p className="v4-pick-off">{c.unavailable}</p>
-                    )}
-                    {visitor && (
-                      <Link href={`/${locale}/choix?categorie=${l.category_code}`} className="v4-link v4-pick-change">
-                        {c.change}
-                      </Link>
-                    )}
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-        </div>
-      </section>
+      {/* دار محسوبة بلا قطع: ما فمّاش قائمة فارغة، الأصناف تحت («مازال ما اخترتش») تكفي */}
+      {lines.length > 0 && (
+        <section className="v4-sec" aria-labelledby="pj-picks">
+          <div className="container">
+            <SecHead
+              id="pj-picks"
+              title={
+                <>
+                  {c.myChoices}{' '}
+                  <span className="v4-pj-count num">
+                    {formatQuantity(chosen)} / {formatQuantity(shown.length)}
+                  </span>
+                </>
+              }
+              sub={x.picksSub}
+            />
+            <ul id="board-categories" className="v4-picks">
+              {lines.map((l) => {
+                const cat = byCode.get(l.category_code)
+                const icon = iconOf(l.category_code)
+                return (
+                  <li key={l.article_id} className={`v4-pick${l.available ? '' : ' is-off'}`}>
+                    <div className="v4-pick-media">
+                      {l.cover ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- تُقرأ من /api/files بعد فحص الظهور
+                        <img
+                          {...fileImage(`/api/files/partner/${l.cover}`, 'card', '(min-width: 1100px) 270px, (min-width: 700px) 30vw, 46vw')}
+                          className="v4-pick-img"
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      ) : (
+                        <Ic3d name={icon} size={64} />
+                      )}
+                      <span className="v4-pick-cat">
+                        <Ic3d name={icon} size={22} />
+                        {cat ? nameOf(locale, cat) : l.category_code}
+                      </span>
+                      {visitor && (
+                        <form action={unpickArticleAction} className="v4-pick-x">
+                          <input type="hidden" name="locale" value={locale} />
+                          <input type="hidden" name="article_id" value={l.article_id} />
+                          <button type="submit" aria-label={`${c.remove} — ${l.name}`} title={c.remove}>
+                            <Ico id="close" className="i" />
+                          </button>
+                        </form>
+                      )}
+                    </div>
+                    <div className="v4-pick-b">
+                      <p className="v4-pick-n">{l.available ? <Link href={`/${locale}/choix/${articleSlug(l.ref)}`}>{l.name}</Link> : l.name}</p>
+                      <p className="v4-pick-by">
+                        {c.by} {l.available && l.partner_ref ? <Link href={`/${locale}/partenaires/${partnerSlug(l.partner_ref)}`}>{l.company_name}</Link> : l.company_name}
+                      </p>
+                      {l.available ? (
+                        <>
+                          <Money value={l.amount} locale={locale} className="v4-pick-amt" />
+                          <p className="v4-pick-unit">
+                            <span className="num">{formatMoney(l.price, locale)}</span> {c.unit[l.quantity_mode]}
+                            {l.quantity_mode !== 'fixed' && (
+                              <>
+                                {' '}
+                                × <span className="num">{formatQuantity(l.quantity)}</span>
+                              </>
+                            )}
+                            <AmountWords amount={l.price} locale={locale} />
+                          </p>
+                        </>
+                      ) : (
+                        <p className="v4-pick-off">{c.unavailable}</p>
+                      )}
+                      {visitor && (
+                        <Link href={`/${locale}/choix?categorie=${l.category_code}`} className="v4-link v4-pick-change">
+                          {c.change}
+                        </Link>
+                      )}
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        </section>
+      )}
 
       {visitor && open.length > 0 && (
         <section className="v4-sec" aria-labelledby="pj-open">
