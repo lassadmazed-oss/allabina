@@ -3,3 +3,15 @@
  * «اتّصل بنا» والصفحتين القانونيتين. كلّ قاعدة هنا تزيد حاجة ما فماش منها في التصميم (رسالة غلطة، خانة، الفرنسي
  * بالمراية…) بنفس لغتو البصرية — ما تبدّل حتّى قاعدة من قواعدو (styles/ds/*.css منقولين كيما هوما).
  */
+
+/* ---------- الصفحات القانونية و«اتّصل بنا» (legal.css) — الفرنسي بالمراية ---------- */
+[dir='ltr'] :where(.ds-c-legal) .lg-hero .pt-sun { left: auto; right: -210px; }
+[dir='ltr'] :where(.ds-c-legal) .lg-hero .pt-dotgrid { right: auto; left: 42px; }
+[dir='ltr'] :where(.ds-c-legal) .lg-short-card::after { left: auto; right: -90px; }
+[dir='ltr'] :where(.ds-c-legal) .lg-ask::after { right: auto; left: -60px; }
+[dir='ltr'] :where(.ds-c-legal) .ct-way-v { text-align: left; }
+/* 44 px باللمس (كيما روابط الأسفل في ds-extra.css): روابط المواضيع، «عيّط/اكتبلنا…» و«انسخ» */
+@media (pointer: coarse) {
+  :where(.ds-c-legal) .ct-topic-acts a, :where(.ds-c-legal) .ct-go { height: 44px; }
+  :where(.ds-c-legal) .ct-copy, :where(.ds-c-legal) .ct-dl .ct-copy { width: 44px; height: 44px; }
+}
