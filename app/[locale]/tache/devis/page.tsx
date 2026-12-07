@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 /**
  * T8 «المتري وإعداد الديفي»: الملفّات اللي تستنّى المتري برك، بالبلان واختيارات الحريف من الكاتالوج. جدول المتري مربوط
- * بأسوام المرجع (مكتبة البنود: يد عاملة + سلعة — موش سوم البيع)، و«سلّم الديفي للمدير للموافقة». بلا كوميرسيال ولا
+ * بأسوام المرجع (مكتبة البنود: يد عاملة + سلعة — موش سوم البيع)، و«ابعث الديفي للمدير للموافقة». بلا كوميرسيال ولا
  * مالية: الديفي وحسابو (الهامش، الأسوام النهائية) يقعدو عند اللي يصادق.
  */
 export default async function TacheDevisPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ metre?: string; ok?: string; err?: string }> }) {

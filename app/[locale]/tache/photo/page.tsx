@@ -13,7 +13,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: equipeDict(toLocale((await params).locale)).tasks.photo.label }
 }
 
-const sizeOk = (v: string | undefined) => (v && /^\d{1,5}(\.\d)?$/.test(v) ? v.replace('.', ',') : null)
+// أقلّ من 0,1 ميغا: ما فمّاش فايدة نورّيو الحجم
+const sizeOk = (v: string | undefined) => (v && /^\d{1,5}(\.\d)?$/.test(v) && Number(v) >= 0.1 ? v.replace('.', ',') : null)
 
 /**
  * T1 «التصوير الميداني للورشة»: اختار الورشة ← صوّر ولّا حمّل (ضغط تلقائي) ← تمّ الإرسال. تصاور وفيديوهات بلا عدد،

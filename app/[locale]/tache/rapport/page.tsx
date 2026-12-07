@@ -7,7 +7,7 @@ import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { equipeDict } from '@/lib/i18n/esp-equipe'
 import { getPhases } from '@/lib/site-queries'
-import { WEEKLY_MEDIA_MAX, WEEKLY_SUMMARY_MAX, WEEKLY_SUMMARY_MIN } from '@/lib/tache'
+import { WEEKLY_SUMMARY_MAX, WEEKLY_SUMMARY_MIN } from '@/lib/tache'
 import { pickSite, requireRapport, taskSites } from '@/lib/tache-access'
 import { weeklyBoard, weeklyToValidate, type WeeklyRow } from '@/lib/tache-queries'
 
@@ -172,9 +172,6 @@ export default async function TacheWeeklyPage({ params, searchParams }: { params
                           ))}
                         </ul>
                       )}
-                      <p className="mt-1 text-[11px] text-muted">
-                        <span className="num">{WEEKLY_MEDIA_MAX}</span> {x.max}
-                      </p>
                     </fieldset>
 
                     <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
