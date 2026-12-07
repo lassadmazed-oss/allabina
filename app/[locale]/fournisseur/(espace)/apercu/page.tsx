@@ -115,7 +115,6 @@ export default async function PartnerMock({ params, searchParams }: { params: Pr
             <section className="mb-3">
               <div className="es-sec-h">
                 <h2>{v.steps.title}</h2>
-                <span className="es-words">1/3</span>
               </div>
               <Steps compact steps={steps} doneLabel={v.steps.done} render={(step, index, b, cls) => <SheetOpen target="x" className={cls}>{b}</SheetOpen>} />
               <SheetOpen target="x" className="es-steps-next">
@@ -140,10 +139,14 @@ export default async function PartnerMock({ params, searchParams }: { params: Pr
                 <h2>{t.space.notifications}</h2>
               </div>
               <ul className="es-rows">
-                {[1, 2].map((n) => (
-                  <li key={n} className={`es-row${n === 1 ? ' is-unread' : ''}`} style={{ gridTemplateColumns: '1fr auto' }}>
-                    <span className="min-w-0 text-sm leading-6">{fr ? 'Votre article « Grès cérame 60×60 » est publié.' : 'منتوجك «جليز بورسلان 60×60» تنشر.'}</span>
-                    <small className="es-words">06/12/2026</small>
+                {/* two different news: the same news twice is grouped (components/espaces/notices.ts) */}
+                {[
+                  { text: fr ? 'Votre article « Grès cérame 60×60 » est publié.' : 'منتوجك «جليز بورسلان 60×60» تنشر.', at: '06/12/2026', unread: true },
+                  { text: fr ? 'Votre pack Pro est actif jusqu’au 31/12/2026.' : 'باقتك «برو» خدّامة حتّى 31/12/2026.', at: '01/12/2026', unread: false },
+                ].map((n) => (
+                  <li key={n.text} className={`es-row${n.unread ? ' is-unread' : ''}`} style={{ gridTemplateColumns: '1fr auto' }}>
+                    <span className="min-w-0 text-sm leading-6">{n.text}</span>
+                    <small className="es-words">{n.at}</small>
                   </li>
                 ))}
               </ul>
@@ -155,12 +158,20 @@ export default async function PartnerMock({ params, searchParams }: { params: Pr
         return (
           <>
             <DoorHead title={r.title} lead={r.lead}>
-              <button type="button" className="es-btn es-btn-line es-btn-sm">
-                {r.seenAll}
-              </button>
+              {!sp.lead && (
+                <a href={`${at('requests')}&lead=${leads[0].id}`} className="es-btn es-btn-yellow es-btn-sm">
+                  {r.replyNewest}
+                </a>
+              )}
             </DoorHead>
             <RequestsTabs locale={locale} t={t} kind="supplier" on="new" counts={{ new: 3, replied: 5, closed: 12, rfq: 1, missions: 0 }} />
             <LeadList leads={leads} locale={locale} t={t} page={at('requests')} open={sp.lead} empty={r.empty.new} id="leads" />
+            <details className="es-more mt-3">
+              <summary className="es-btn es-btn-ghost es-btn-sm">{v.frame.more}</summary>
+              <button type="button" className="es-btn es-btn-line es-btn-sm mt-2">
+                {r.seenAll}
+              </button>
+            </details>
           </>
         )
       case 'catalogue':

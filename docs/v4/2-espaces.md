@@ -161,6 +161,16 @@ Until then the proof is one static shot per page type at 375 (+1366, +fr) with s
   - Tests changed on purpose (old structure): `safhati` (StayForm page checks became sheet and form checks: every form
     posts a session-guarded action, the Flash says the result; the quick-add field ids now live in the Catalogue's add sheet),
     `sans-banniere` (slogan row + sheet gated by the strip), `vitesse-12` (photo grids), `admin-split` (no tiles on Today).
+- Batch 3, the manager's four fixes (after `git merge v4/base`, which also fixed ds-b4):
+  - Same news twice: the same words + reference + link make one line with ×N (`components/espaces/notices.ts`,
+    `tests/v4-espaces-notices.test.ts`). The mock's news are now two different events.
+  - Requests' main action: «reply to the newest» opens the newest waiting request in its sheet. «Mark all read» moved
+    behind «more» under the list.
+  - One measure: completeness % only, on the Today door (it counts more than the 3 steps: items and the team's
+    approval). The page has no second count; its cells say which step is done.
+  - No cut text: the head gives its line the whole width and never cuts it. Every lead line was measured in the real head at
+    375 in ar and fr (none wraps); `tests/v4-espaces-leads.test.ts` keeps them ≤ 52 characters with no «…».
+    The company's own line on its card wraps instead of being cut.
 
 ## Next
 

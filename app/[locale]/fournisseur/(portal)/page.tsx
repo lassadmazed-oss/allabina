@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import NotificationLink from '@/components/NotificationLink'
+import { groupNotices } from '@/components/espaces/notices'
 import RenewalNotice from '@/components/RenewalNotice'
 import { SheetOpen } from '@/components/espaces/Sheet'
 import { DoorHead, Empty, Flash, Pill, Row, Steps } from '@/components/espaces/kit'
@@ -48,6 +49,7 @@ export default async function PartnerToday({ params, searchParams }: { params: P
   ])
   const visible = state.status === 'active' && !!state.pack
   const unread = notifications.filter((n) => !n.read).length
+  const news = groupNotices(notifications)
   const next = state.next
   const nextStep = next ? stepOf(next) : null
 
@@ -77,10 +79,8 @@ export default async function PartnerToday({ params, searchParams }: { params: P
       {nextStep && (
         <section aria-labelledby="partner-steps-title" id="partner-progress" className="mb-3">
           <div className="es-sec-h">
+            {/* one measure: the % sits on the Today door; here the cells say which step is done, with no second count */}
             <h2 id="partner-steps-title">{v.steps.title}</h2>
-            <span className="es-words">
-              {steps.filter((s) => s.done).length}/{steps.length}
-            </span>
           </div>
           <Steps
             id="partner-steps"
@@ -157,16 +157,23 @@ export default async function PartnerToday({ params, searchParams }: { params: P
             </form>
           )}
         </div>
-        {notifications.length === 0 ? (
+        {news.length === 0 ? (
           <p className="es-words">{t.space.noNotifications}</p>
         ) : (
           <ul className="es-rows">
-            {notifications.map((n) => (
+            {news.map((n) => (
               <li key={n.id} className={`es-row${n.read ? '' : ' is-unread'}`} style={{ gridTemplateColumns: '1fr auto' }}>
                 <NotificationLink id={n.id} href={n.href ?? base} locale={locale} read={n.read} className="min-w-0 text-sm leading-6">
                   {n.text} {n.ref && <span className="num">{ltr(n.ref)}</span>}
                 </NotificationLink>
-                <small className="es-words">{formatDate(n.at)}</small>
+                <small className="es-words">
+                  {n.count > 1 && (
+                    <span className="num" dir="ltr">
+                      ×{n.count}{' '}
+                    </span>
+                  )}
+                  {formatDate(n.at)}
+                </small>
               </li>
             ))}
           </ul>
