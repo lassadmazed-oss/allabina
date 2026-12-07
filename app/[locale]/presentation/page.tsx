@@ -24,8 +24,11 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { ...pageSeo(locale, '/presentation', t), title: t.site.about }
 }
 
-/** نسخة صغيرة من تصويرة التصميم (unsplash)، كيما هي في presentation.html */
-const un = (id: string, w: number) => `https://images.unsplash.com/photo-${id}?w=${w}&q=70&auto=format&fit=crop`
+/**
+ * تصاور التصميم كانت من unsplash، والموقع ما يحمّلش تصاور من برّا (CSP، وخصوصية الزائر): عوضها تصاور الموقع
+ * بنفس الموضوع من public/ds/images/px (نسخ 240 و480)
+ */
+const un = (name: string, w: number) => `/ds/images/px/${name}-${w <= 240 ? 240 : 480}.webp`
 /** كي ما فماش منتجات شركاء بتصاورها: تصاور التصميم */
 const SHOP_FALLBACK = ['/ds/images/px/tiles-trad-480.webp', '/ds/images/px/breaker-panel-480.webp', '/ds/images/px/concrete-pour-240.webp', '/ds/images/px/phase-finish-240.webp']
 
@@ -67,7 +70,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
 
   const path: { img: string; w: number; h: number; tag: 'web' | 'site'; icon: string; title: string; body: string; go: { href: string; label: string } }[] = [
     {
-      img: un('1554224155-6726b3ff858f', 520),
+      img: un('phase-structure', 520),
       w: 520,
       h: 347,
       tag: 'web',
@@ -363,8 +366,8 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
                   <ul className="ap-roles">
                     <li data-up style={v({ '--d': '.16s' })}>
                       <span className="ap-role-ph">
-                        {/* eslint-disable-next-line @next/next/no-img-element -- تصويرة التصميم كيما هي (unsplash) */}
-                        <img src={un('1503387762-592deb58ef4e', 200)} alt="" width={200} height={133} loading="lazy" decoding="async" />
+                        {/* eslint-disable-next-line @next/next/no-img-element -- تصويرة بنفس موضوع التصميم */}
+                        <img src={un('apropos', 200)} alt="" width={200} height={133} loading="lazy" decoding="async" />
                         <i>
                           <Ic3d name="headset" size={64} />
                         </i>
@@ -397,8 +400,8 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
                     )}
                   </figure>
                   <figure className="ap-deal-ph ap-deal-ph--sm">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- تصويرة التصميم كيما هي (unsplash) */}
-                    <img src={un('1521791136064-7986c2920216', 360)} alt="" width={360} height={240} loading="lazy" decoding="async" />
+                    {/* eslint-disable-next-line @next/next/no-img-element -- تصويرة بنفس موضوع التصميم */}
+                    <img src={un('chantier-hero', 360)} alt="" width={360} height={240} loading="lazy" decoding="async" />
                   </figure>
                   <div className="ap-paper" aria-hidden="true">
                     <p className="ap-paper-h">
@@ -605,8 +608,8 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
               <ul className="ap-rules">
                 <li data-up style={v({ '--d': '0.08s' })}>
                   <figure className="ap-rule-ph">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- تصويرة التصميم كيما هي (unsplash) */}
-                    <img src={un('1745909247906-123b53b70e06', 520)} alt="" width={520} height={347} loading="lazy" decoding="async" />
+                    {/* eslint-disable-next-line @next/next/no-img-element -- تصويرة بنفس موضوع التصميم */}
+                    <img src={un('chantier-2', 520)} alt="" width={520} height={347} loading="lazy" decoding="async" />
                     <span className="ap-viz ap-viz--qty" aria-hidden="true">
                       <i>
                         <em>{L('بلوك', 'Blocs')}</em>
@@ -630,8 +633,8 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
                 </li>
                 <li data-up style={v({ '--d': '0.15s' })}>
                   <figure className="ap-rule-ph">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- تصويرة التصميم كيما هي (unsplash) */}
-                    <img src={un('1773394089934-3e29f2a3d6a9', 520)} alt="" width={520} height={347} loading="lazy" decoding="async" />
+                    {/* eslint-disable-next-line @next/next/no-img-element -- تصويرة بنفس موضوع التصميم */}
+                    <img src={un('concrete-pour', 520)} alt="" width={520} height={347} loading="lazy" decoding="async" />
                     <span className="ap-viz ap-viz--date" aria-hidden="true">
                       <small>{L('سوم محيّن', 'Prix à jour')}</small>
                       <b dir="ltr" data-today>
@@ -647,8 +650,8 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
                 </li>
                 <li data-up style={v({ '--d': '0.22s' })}>
                   <figure className="ap-rule-ph">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- تصويرة التصميم كيما هي (unsplash) */}
-                    <img src={un('1503387837-b154d5074bd2', 520)} alt="" width={520} height={347} loading="lazy" decoding="async" />
+                    {/* eslint-disable-next-line @next/next/no-img-element -- تصويرة بنفس موضوع التصميم */}
+                    <img src={un('chantier-3', 520)} alt="" width={520} height={347} loading="lazy" decoding="async" />
                     <span className="ap-viz ap-viz--lock" aria-hidden="true">
                       <svg viewBox="0 0 24 24">
                         <path className="ap-shackle" d="M8 11V8a4 4 0 0 1 8 0v3" />
@@ -666,8 +669,8 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
                 </li>
                 <li data-up style={v({ '--d': '0.29s' })}>
                   <figure className="ap-rule-ph">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- تصويرة التصميم كيما هي (unsplash) */}
-                    <img src={un('1581092160562-40aa08e78837', 520)} alt="" width={520} height={347} loading="lazy" decoding="async" />
+                    {/* eslint-disable-next-line @next/next/no-img-element -- تصويرة بنفس موضوع التصميم */}
+                    <img src={un('chantier-1', 520)} alt="" width={520} height={347} loading="lazy" decoding="async" />
                     <span className="ap-viz ap-viz--human" aria-hidden="true">
                       <span className="ap-dots">
                         <i></i>

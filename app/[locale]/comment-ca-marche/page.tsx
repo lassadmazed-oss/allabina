@@ -456,12 +456,12 @@ export default async function HowItWorksPage({ params }: { params: Promise<{ loc
                     <li className="cm-mo cm-mo--send" style={v({ '--k': '1' })}>
                       <span className="cm-mo-when">{L('وقت تبعث', 'À l’envoi')}</span>
                       <figure className="cm-mo-ph">
-                        {/* eslint-disable-next-line @next/next/no-img-element -- تصويرة التصميم كيما هي (unsplash) */}
+                        {/* eslint-disable-next-line @next/next/no-img-element -- تصويرة الموقع بنفس موضوع التصميم (unsplash ما يتحمّلش: CSP) */}
                         <img
-                          src="https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=480&q=70&auto=format&fit=crop"
-                          srcSet="https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=320&q=70&auto=format&fit=crop 320w, https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=640&q=70&auto=format&fit=crop 640w"
+                          src="/ds/images/px/calc-haykal-308.webp"
+                          srcSet="/ds/images/px/calc-haykal-240.webp 240w, /ds/images/px/calc-haykal-308.webp 308w"
                           sizes="(max-width: 760px) 31vw, 230px"
-                          alt={L('تليفون على طاولة', 'Un téléphone sur une table')}
+                          alt={L('عمود خرسانة بحديدو: الحساب يبدا من الهيكل', 'Un poteau en béton armé : le calcul part de la structure')}
                           width={640}
                           height={480}
                           loading="lazy"
@@ -480,12 +480,12 @@ export default async function HowItWorksPage({ params }: { params: Promise<{ loc
                     <li className="cm-mo cm-mo--after" style={v({ '--k': '2' })}>
                       <span className="cm-mo-when">{L('بعد', 'Ensuite')}</span>
                       <figure className="cm-mo-ph">
-                        {/* eslint-disable-next-line @next/next/no-img-element -- تصويرة التصميم كيما هي (unsplash) */}
+                        {/* eslint-disable-next-line @next/next/no-img-element -- تصويرة الموقع بنفس موضوع التصميم (unsplash ما يتحمّلش: CSP) */}
                         <img
-                          src="https://images.unsplash.com/photo-1503387837-b154d5074bd2?w=480&q=70&auto=format&fit=crop"
-                          srcSet="https://images.unsplash.com/photo-1503387837-b154d5074bd2?w=320&q=70&auto=format&fit=crop 320w, https://images.unsplash.com/photo-1503387837-b154d5074bd2?w=640&q=70&auto=format&fit=crop 640w"
+                          src="/ds/images/px/apropos-480.webp"
+                          srcSet="/ds/images/px/apropos-240.webp 240w, /ds/images/px/apropos-480.webp 480w"
                           sizes="(max-width: 760px) 31vw, 230px"
-                          alt={L('يد ترسم بلان بالمسطرة', 'Une main dessine un plan à la règle')}
+                          alt={L('المهندس يراجع البلان مع صاحب الدار في الورشة', 'L’ingénieur revoit le plan avec le client sur le chantier')}
                           width={640}
                           height={480}
                           loading="lazy"
