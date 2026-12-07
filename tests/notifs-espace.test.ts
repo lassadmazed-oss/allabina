@@ -51,7 +51,9 @@ describe('الجرس كلّ فضاء وحدو', () => {
       expect(src, file).toContain(`getBell(session.userId, t, locale, '${space}')`)
       expect(src, file).toContain(`getUnreadElsewhere(session.userId, '${space}', spacesOf(session))`)
       expect(src, file).toContain(`spaceLinks(session, locale, t.spaces, '${space}', elsewhere)`)
-      expect(src, file).toContain(`space: '${space}'`)
+      // V4 (07/12/2026): the admin's frame is components/admin/AdminShell.tsx
+      if (space === 'admin') expect(read('components/admin/AdminShell.tsx')).toContain('space="admin"')
+      else expect(src, file).toContain(`space: '${space}'`)
     }
     expect(read('app/[locale]/admin/notifications/page.tsx')).toContain("getMyNotifications(session.userId, t, locale, 'admin')")
     expect(read('app/[locale]/fournisseur/(portal)/page.tsx')).toContain("getMyNotifications(session.userId, t, locale, 'company', 10)")
