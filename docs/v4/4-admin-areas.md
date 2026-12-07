@@ -1,13 +1,424 @@
 # Agent 4, admin partners / catalogue / money / messages / settings
 
+Branch `v4/4-admin-areas` · port 3314 · my files: the 36 sections listed in `TRACKS.md`, `components/admin/areas/**`, `styles/v4/admin-areas.css`, `lib/i18n/v4/adminAreas.ts`.
+
 ## Plan
+
+### The map in one look
+
+**57 pages → 17 screens (30 %).** 2 of the 17 are print documents. The other 40 addresses stay alive as thin redirects to a tab or an open sheet, because notifications stored in the database, emails, the Friday cron and the Today list point at them.
+
+| # | Screen (URL kept) | Replaces | Door |
+|---|---|---|---|
+| 1 | **Partners board** `/admin/fournisseurs` | fournisseurs, prospection, abonnements, candidatures, prestataires, prospection/import, choix (queue) | Partners & showcase |
+| 2 | **Partner file** `/admin/fournisseurs/[id]` = `/admin/prospection/[ref]` (one component, two URLs) | fournisseurs/[id], fournisseurs/[id]/email, prospection/[ref] | Partners & showcase |
+| 3 | **Pitch** `/admin/prospection/presentation` (full screen, now records "pack shown") | prospection/presentation | Partners & showcase |
+| 4 | **Partners weekly report** `/admin/prospection/rapport` | rapport, ouverture | Partners & showcase → more |
+| 5 | **Showcase** `/admin/publications`: posts · ads · models · listings | publications, publicite, modeles, modeles/[id], offres, offres/[id] | Partners & showcase |
+| 6 | **Money** `/admin/finances`: this month · packs & banners · invoices · project money | finances, factures, depenses, packs, packs/factures/[id] | Money |
+| 7 | Invoice document `/admin/factures/[id]` (print) | factures/[id] | Money |
+| 8 | **Purchases** `/admin/achats`: my next steps · requests · orders | achats | Money |
+| 9 | **Purchase file** `/admin/achats/[id]` = `/admin/commandes/[id]` (one file, step strip request → validate → order → receive → invoice → pay) | achats/[id], commandes/[id] | Money |
+| 10 | Purchase order document `/admin/commandes/[id]/imprimer` (print) | commandes/[id]/imprimer | Money |
+| 11 | **Catalogue & prices** `/admin/materiaux`: to handle · materials · price lists · calculators · settings | materiaux, materiaux/nouveau, prix, prix-marche ×3, postes ×2, tarifs, lots, categories, unites, choix (categories), simulateur, hasiba, lbina | Catalogue & prices |
+| 12 | **Material card** `/admin/materiaux/[id]` (blocks fold into tabs) | materiaux/[id] | Catalogue & prices |
+| 13 | **Team** `/admin/utilisateurs` (a person's rights open in a sheet) | utilisateurs, utilisateurs/[id] | Settings |
+| 14 | **Settings** `/admin/outils`: log · trash · sending | outils, journal, corbeille ×3, emails, sms | Settings |
+| 15 | **My account** `/admin/compte` (URL fixed: temporary-password gate) | compte | under the user's name |
+| 16 | **Notifications** `/admin/notifications` (the bell's "see all") | notifications | bell |
+| 17 | **Client answers** `/admin/reponses`, until agent 3 folds it into the Files door | reponses | Files (agent 3) |
+
+### Rules for every screen
+
+- **One main action per screen**, in the kit's page header. Everything else is a row action, a sheet or "more".
+- **Side trips open in the sheet**: log a call, invite, email, subscribe, approve, reject, mark paid, new material, edit a row, purge.
+  - Deep links open the list with the sheet already open: `?open=<id>` (and `?sheet=<kind>`).
+  - So `modeles/[id]`, `offres/[id]`, `utilisateurs/[id]`, `corbeille/[id]` and the email page become redirects.
+- **Tabs come from the URL** (`?tab=`), and only the active tab is rendered and queried.
+- **Lists:** 50 per page, compact rows, inline actions, filter chips in one row.
+- **Amounts:** every dinar amount keeps its amount in words (`.ds-words`). Tables use the compact form.
+- **Photos lead.** Partner logos and work photos on the board and on file headers, material photos in the catalogue, ad images in the showcase, post previews. Icons only from `public/ds`.
+- **Budget:** at most 1500 DOM elements and 120 KB of data per page.
+- **Texts:** derja + French in `lib/i18n/v4/adminAreas.ts`. New queries and actions go in new files under `components/admin/areas/**` (shared `lib/*-queries.ts` and `lib/actions/**` stay untouched).
+- **Permissions are not changed by this track.** Every screen keeps the same `requireStaff(…, perm)` gates. A tab or button that needs a right the person doesn't have is not shown, rather than shown disabled.
+
+### 1. Partners as one flow (most used: prospection daily, fournisseurs and abonnements daily to weekly)
+
+**The 5 steps**, computed from data that exists today (one new additive view, see Migrations):
+
+| Step | From the CRM (`partner_prospects.stage`) | From the company (`suppliers`, subscriptions, `pack_invoices`) |
+|---|---|---|
+| 1 candidate | new, qualified | signed up, `pending`, no pack asked |
+| 2 contacted | contacted, meeting | n/a |
+| 3 pack shown | agreed, invited, or the new `pack_shown_at` is set | `requested_pack` set, request waiting |
+| 4 paying | review (signed up through the invite) | request approved, invoice `issued`, not paid |
+| 5 live | active | supplier `active` + running subscription (free pack shows "live · free") |
+| exits chip | postponed, refused | rejected, suspended, cancelled, ended |
+
+- Renewal ("ends in ≤ 30 days") is a flag on live partners, not a 6th step.
+- The step is computed, never typed. This also fixes 2 bugs found in the audit:
+  - the CRM stage `active` never moved when the company was activated;
+  - pending companies are counted twice on Today.
+
+**Screen 1, Partners board** (`/admin/fournisseurs`)
+- **Top: "to handle" strip**, one tile each with its count and photo; a tile opens a filtered list or the item's sheet:
+  - pack requests;
+  - overdue next steps (today invisible);
+  - partner articles to publish (the `choix` queue);
+  - craftsmen applications.
+- **Then the 5 steps as tabs**, with counts. Each row shows:
+  - logo, name, trade, region;
+  - the 5-step strip with the current step lit;
+  - next step and its date, owner.
+- **Main action:** "Add a company". It opens a sheet with the duplicate check and creates the CRM card. The separate "add supplier" form goes.
+- **More:**
+  - import (sheet);
+  - bulk-assign an owner (select mode);
+  - weekly report;
+  - labs & inspection offices (today's `prestataires`, a compact list with edit in a sheet).
+- **Badge** = pack requests + overdue next steps + articles + applications.
+
+**Screen 2, Partner file** (`fournisseurs/[id]`, and `prospection/[ref]` renders the same component)
+- **Header:** logo/photos, name, phone and WhatsApp, the 5-step strip.
+- **One main button that changes with the step:**
+  - Log a call (1, 2)
+  - Show the pack (2): opens the pitch, which records it
+  - Invite (3)
+  - Approve the pack (3): the request's existing one-click approve, which activates, subscribes and invoices
+  - Mark paid (4)
+  - nothing at 5, only "renew" when it ends
+- **Below, 3 short blocks:**
+  - one contact log, merging `partner_followups` and `partner_prospect_contacts` in one timeline (read both, write to the matching one);
+  - pack and invoices;
+  - what they sell (articles, products).
+- **Sheets:** contact, stage/next step, invite, email (today a separate page), subscribe, reject, cancel subscription.
+- **More:**
+  - identity
+  - branches
+  - categories/regions (24 checkboxes)
+  - perk and map pin
+  - directory entry
+  - price history
+  - price requests
+  - emails sent
+
+**Screen 3, Pitch**
+- Stays full screen (shared with `/tache/commercial`).
+- New: a "this is the pack I showed" button on each pack, which writes `pack_shown_*` and moves the step.
+
+**Screen 4, Partners weekly report**
+- The Friday report; launch readiness (`ouverture`) becomes its first section.
+- The URL is kept because the Friday cron emails it.
+
+**Redirects:**
+
+| Old | New |
+|---|---|
+| `prospection` | `fournisseurs` with the same filters |
+| `abonnements` | `fournisseurs?todo=packs` |
+| `candidatures` | `fournisseurs?todo=applications` |
+| `prestataires` | `fournisseurs?more=labs` |
+| `prospection/import` | `?sheet=import` |
+| `prospection/ouverture` | `rapport#ouverture` |
+| `fournisseurs/[id]/email` | `fournisseurs/[id]?sheet=email` |
+
+### 2. Money (finances is the door's home; achats daily)
+
+**Screen 6, Money** (`/admin/finances`)
+- **Tiles:** collected this month (pack invoices by `paid_on`), invoiced this month, still due, active ads (live, not test).
+- **Tab "Packs & banners"** (default):
+  - running subscriptions joined with their invoice;
+  - banners and live ads in one table: partner, pack or space, end date, invoice state.
+  - Clicking a row opens the invoice in a sheet: print, mark paid, cancel with a reason.
+- **Tab "Invoices":** today's `factures` list as filters (state, month, search) + the CSV export. The 20-column CSV, the `FAC-YYYY-NNNNN` numbering and the withholding rule are kept exactly.
+- **Tab "Project money"** (`budgets.read`):
+  - open projects' budget / committed / paid;
+  - the expense ledger (today's `depenses`), with a month filter;
+  - "add a direct expense" in a sheet.
+- **More:** pack prices and pack settings (today's 527-line `packs` page), split into 3 sheets: packs · billing details · emails & launch offer.
+- **Redirects:**
+  - `factures` → `?tab=invoices`
+  - `depenses` → `?tab=projects`
+  - `packs` → `?sheet=packs`
+  - `packs/factures/[id]` stays a redirect
+
+**Screen 7, Invoice document** (`factures/[id]`): unchanged as a printable legal document. Its actions also live in the Money sheet.
+
+**Screen 8, Purchases** (`/admin/achats`)
+- **"My next steps" first**, filtered by the person's rights:
+  - goods requests and transports to decide (`#besoins` and `#transports` anchors kept);
+  - requests to validate;
+  - orders to receive;
+  - supplier invoices to pay.
+- **Then tabs:** Requests · Orders, 50 per page.
+- **Main action:** "New request".
+
+**Screen 9, Purchase file** (`achats/[id]`; `commandes/[id]` opens the same file at its order step)
+- **Step strip:** request → validate → order → receive → invoice → pay.
+- Only the current step's form is open. Quotes, catalogue prices and documents fold behind "more".
+- Delivery, supplier invoice and payment are recorded in sheets. Supplier invoices stay append-only and payments cancel-only.
+
+**Screen 10, Purchase order document:** unchanged.
+
+### 3. Catalogue & prices: one door, 5 tabs (screen 11, `/admin/materiaux`)
+
+1. **To handle** (badge):
+   - supplier price offers;
+   - materials waiting for approval;
+   - materials with no reference price.
+   - Each row opens a sheet: approve or refuse an offer **and** make it the reference price in the same step (today that needs 2 pages), or approve or refuse a material.
+2. **Materials:** the photo list with a "reference" filter (replaces the `prix-marche` reference table). "New material" opens in a sheet.
+3. **Price lists:** 3 switchable views, edits in sheets:
+   - work items, with the per-m² amounts (`nisab`) as extra columns;
+   - labour & equipment rates;
+   - public `/prix` rows.
+4. **Calculators:** `simulateur`, `hasiba`, `lbina` as 3 views sharing one "published / closed" strip and one test box. Reset to defaults goes behind more.
+5. **Settings:** categories, units and conversions, lots, choice categories (moved from `choix`). All edits in sheets.
+
+**Screen 12, Material card** (`materiaux/[id]`)
+- Kept, since notifications link to it.
+- The 12 stacked blocks become tabs: card · prices & offers · sellers · documents.
+
+**Redirects:**
+- `prix` → `?tab=todo`
+- `prix-marche`, `postes`, `postes/nisab`, `tarifs` → `?tab=prices&list=…`
+- `categories`, `unites`, `lots` → `?tab=settings&s=…`
+- `simulateur`, `hasiba`, `lbina` → `?tab=calc&c=…`
+- `materiaux/nouveau` → `?sheet=new`
+- `prix-marche/[id]` and `nouveau` → the sheet
+
+**Also:**
+- The `lots` usage count stops loading every `estimate_items` row: a grouped count instead.
+- Who sees what is unchanged:
+  - 4 roles see catalogue settings read-only today;
+  - the Settings tab hides for them, since there is nothing they can do there.
+
+### 4. Messages & showcase (screen 5, `/admin/publications`)
+
+- **Posts** (default, daily for admins):
+  - tabs review · queue · published · refused;
+  - "accounts" moves to more.
+  - Previews are lazy, one image per card.
+- **Ads:**
+  - requests list (new / contacted / closed) with status + note inline;
+  - live ads with their photo, show/hide.
+  - "New ad" and "space price" open in sheets.
+- **Models:**
+  - architects' proposals to publish or refuse (badge);
+  - the published models.
+  - A model opens in a sheet (`modeles/[id]` → `?tab=models&open=<id>`).
+  - The 7 home-page counters that sat on `modeles` move to more.
+- **Listings** (`offres`, hidden from the public today): behind more, until the owner decides.
+- **Emails and SMS are settings, not daily messages:** they go to Settings → Sending (super_admin only, like today). The email on/off switch and team email move there from pack settings.
+- **Notifications:** the bell is agent 3's. The page stays as the compact "see all" list (screen 16).
+- **Client answers** (`reponses`) are about clients, not partners: they belong in the Files door. Until agent 3 takes them into `suivi`, I keep a compact list (screen 17).
+
+### 5. Settings
+
+**Screen 13, Team** (`/admin/utilisateurs`)
+- One row per member: photo/initials, name, role chip, "adjusted" tag, status.
+- **A row opens the person's sheet:**
+  - role presets: one tap = exactly that role;
+  - the 10 permission groups as on / partial / off, with a group opening only to tick its rights;
+  - an **Exceptions** list (+added / −removed, each with ×);
+  - "back to role";
+  - sites they belong to;
+  - suspend / remove.
+- **Main action:** "Add member". It opens a sheet: phone lookup first, email + password as an option inside it.
+- **More:** the role matrix (12 roles × 78 rights), and the 8 task presets.
+- `utilisateurs/[id]` → `?open=<id>`. The `name="grant"` boxes stay inside a form, so `check:access` keeps passing.
+
+**Screen 14, Settings** (`/admin/outils`)
+- **Log:** `audit_logs` with filters (who, what, when), 50 per page, links to the record.
+- **Trash:** one list with a type chip (projects · clients · requests).
+  - Restore is a row action.
+  - Purge opens a sheet that shows what will go before the final confirm.
+  - `corbeille/[id]` and `corbeille/projet/[id]` → `?tab=trash&purge=…`
+- **Sending:** emails + SMS (super_admin).
+- Today's "tools" link list goes, because the new menu lists the doors directly. Its search box moves to the menu, if agent 3 wants it.
+
+**Screen 15, My account:** unchanged URL and gate. Opened from the user's name in the header.
+
+### Each common job in 3 clicks or fewer
+
+| Job | Clicks |
+|---|---|
+| Approve a pack request | Partners (1) → "pack requests" tile, row's Approve (2) → confirm in sheet (3) |
+| Log a call with a prospect | Partners (1) → the company (2) → Log a call, save in sheet (3) |
+| Mark a pack invoice paid | Money (1) → the row, sheet opens (2) → Mark paid (3) |
+| Decide a supplier price and make it the reference | Catalogue (1) → To handle row (2) → "Approve + reference" (3) |
+| Approve and schedule a post | Showcase (1) → post (2) → Approve & schedule (3) |
+| Validate a purchase request | Money → Purchases (1) → "My next steps" row (2) → Validate (3) |
+| Change a member's role | Settings → Team (1) → row (2) → role chip, save (3) |
+| Restore something from the trash | Settings (1) → Trash (2) → Restore (3) |
+
+### What each test account should see (checked on every screen before commit)
+
+| Account | Partners & showcase | Money | Catalogue & prices | Settings |
+|---|---|---|---|---|
+| `admin@` (admin) | everything; can act | everything | everything | log + account (no team, sending or trash: super_admin rights) |
+| `finance@` (resp_financier) | partners read-only; showcase: models read-only | project money (acts), purchases (validate, goods, transports), invoices read-only | read-only, no calculators | log + account |
+| `achats@` (resp_achats) | partners: acts on everything; no showcase | invoices (mark paid), pack settings, purchases (request, order, receive), project money read-only | to handle (decides prices), materials read, price lists read | account |
+| `commercial@` (agent_commercial) | partners read-only (CRM view); showcase: models and listings (acts), ads read-only | invoices tile read-only | materials read, no prices | account |
+
+`direction@` (super_admin) is also checked once per screen, since team, sending and trash are only theirs.
+
+### Order of building (after "kit is in v4/base" and `git merge v4/base`)
+
+1. **Partners:** view + board + partner file + pitch record + redirects.
+2. **Money:** finances home + invoice sheet, then purchases + purchase file.
+3. **Catalogue & prices:** the door, then the material card.
+4. **Showcase & messages:** publications hub, notifications list, client answers.
+5. **Settings:** team + rights sheet, settings hub, account.
+
+**After each screen:**
+- 1366 and 375 px, ar and fr, signed in as the 4 accounts;
+- `npx tsc --noEmit` plus the related tests (31 test files touch my sections; I update each one to the new behaviour, I never delete one);
+- commit.
+
+## Inventory (audit of 07/12, read only, on `v1`)
+
+Who: **all 7** = super_admin, admin, resp_financier, resp_technique, ingenieur, resp_achats, agent_commercial. **P3** = super_admin, admin, resp_achats (all partner write rights). **SA** = super_admin. Use is a guess from nav badges, notifications that link in, Today items and `PLAN.md`.
+
+### Partners (11 pages)
+| Route | For | Opens / acts | Use | Wrong today |
+|---|---|---|---|---|
+| fournisseurs | approval queue + list of companies | all 7 / P3 | weekly | add form duplicates the CRM; no badge |
+| fournisseurs/[id] | one company: status, identity, pack, invoices, scope, products, prices, emails | all 7 / P3 | daily–weekly (most-linked page) | 9 stacked cards; subscribe and email leave the page; a second contact log |
+| fournisseurs/[id]/email | write an email | P3 | rare | a page for a sheet |
+| prestataires | soil labs and inspection offices (not partners) | all 7 / SA, A, resp_technique | rare (5 rows) | every row an open form; belongs to projects |
+| candidatures | craftsmen applications | all 7 / P3 | weekly (badge, email) | not part of the partner flow; no search |
+| prospection | partner CRM: 10 stages, filters, week tiles | all 7 / P3 | **daily** (500 + 50 target) | 6 rows of controls before the first company; overdue steps never reach Today |
+| prospection/[ref] | one prospect: log, stage, script, invite, checklist, card | all 7 / P3 | **daily** | 10 cards; duplicates fournisseurs/[id] |
+| prospection/import | CSV import | P3 | rare | a page for a sheet |
+| prospection/ouverture | launch readiness + goals | all 7 | rare | repeats rapport |
+| prospection/presentation | pitch deck + pack offers | all 7 | weekly | records nothing |
+| prospection/rapport | Friday report (cron emails it) | all 7 | weekly | repeats the week tiles |
+
+### Packs, ads, showcase (8 pages)
+| Route | For | Opens / acts | Use | Wrong today |
+|---|---|---|---|---|
+| packs | pack setup + 16-field settings + last 30 emails | all 7 / P3 | rare | 4 header buttons; billing, email and pricing mixed |
+| packs/factures/[id] | redirect for old links | n/a | n/a | n/a |
+| abonnements | pack requests, follow-up, running subscriptions | all 7 / P3 | daily–weekly (badge, Today, notification) | long scroll; note form repeated on every row |
+| publicite | ad requests, ads, space prices | all 7 / P3 | weekly | 3 long cards; ads carry no amount |
+| publications | social posts: review, queue, published, refused, accounts | SA, A | **daily** (first in nav) | heavy cards; accounts tab mixed with work |
+| reponses | clients' answers to price offers | citizens.read / SA, A | daily for sales | belongs to client files; same list on 3 other pages |
+| offres | housing listings (hidden from the public) | citizens.read / SA, A, commercial | unused | n/a |
+| offres/[id] | one listing | same | unused | n/a |
+
+### Catalogue & prices (19 pages)
+| Route | For | Opens / acts | Use | Wrong today |
+|---|---|---|---|---|
+| materiaux | material list with reference/indicative price | all 7 / SA, A, RT | daily–weekly (Today) | pending queue hidden behind a filter |
+| materiaux/[id] | full material card, 12 blocks | all 7 / various | daily–weekly (notification) | 576 lines of scrolling |
+| materiaux/nouveau | one form | SA, A, RT | rare | a page for a sheet |
+| prix | supplier offers to decide | 6 (not commercial) / P3 | daily–weekly (badge) | can't make an offer the reference here |
+| prix-marche ×3 | public `/prix` rows + reference table | SA, A, RT, achats | rare | 3 pages for ~19 rows |
+| postes | work-item price library | 6 / SA, A, RT | monthly | n/a |
+| postes/nisab | per-m² amounts per item | SA, A, RT | monthly | same list again on another page |
+| tarifs | day rates per trade/region, equipment | 6 / SA, A, RT | rare (2 real rates) | overlaps postes |
+| lots | the 14 work lots | all 7 / SA, A, RT | rare | loads every estimate line to count |
+| categories | material category tree | all 7 / SA, A, RT | rare | read-only for 4 roles |
+| unites | units and conversions | all 7 / SA, A, RT | rare | per-material list repeats the card |
+| choix | partner articles to publish + choice categories | all 7 / P3 | weekly (badge) | queue belongs with partners |
+| simulateur | settings of `/commencer` | SA, A, RT | rare | 3 calculators, 3 switches |
+| hasiba | settings of the construction calculator, own price list | SA, A, RT | rare | a 3rd price source |
+| lbina | settings of "brick by brick" | SA, A, RT | rare | same |
+| modeles | house models + architects' proposals | SA, A, RF, RT, commercial / SA, A, commercial | weekly (badge) | 7 home-page counters inside |
+| modeles/[id] | one model | same | weekly (notification) | a page for a sheet |
+
+### Money (8 pages + CSV route)
+| Route | For | Opens / acts | Use | Wrong today |
+|---|---|---|---|---|
+| finances | door home: budget tiles, pack invoices due, links | any staff | daily glance | no income, no ads, no packs; links card repeats the menu |
+| factures | partner pack invoices only | all 7 / P3 (mark paid) | weekly + monthly CSV | 8 tiles, 9 wide columns |
+| factures/[id] | printable invoice + mark paid / cancel | all 7 / P3 | weekly | keep as document |
+| depenses | project expense ledger | 6 / SA, A, RF (direct expense) | rare | no month filter; big form |
+| achats | purchase inbox: goods, transports, requests, orders | 6 / per step | **daily** (badge, notifications) | 2 tables of 200 rows, no "my next step" |
+| achats/[id] | one request: 8 cards | 6 / per step | **daily** | 688 lines; quotes and prices overlap |
+| commandes/[id] | one order: lines, deliveries, invoices, payments | 6 / per step | weekly | second half of achats/[id] |
+| commandes/[id]/imprimer | printed order | 6 | weekly | keep as document |
+
+### Messages (3 pages)
+| Route | For | Opens / acts | Use |
+|---|---|---|---|
+| emails | sending status, sender per role, last 40 | SA | rare |
+| sms | login-by-code settings, counts, last 40 (each SMS costs) | SA | rare |
+| notifications | the person's own inbox behind the bell | any staff | daily via the bell |
+
+### Settings (8 pages)
+| Route | For | Opens / acts | Use | Wrong today |
+|---|---|---|---|---|
+| utilisateurs | team, add member, role matrix (~850 boxes) | SA | rare (4 active staff) | 3 permission screens, 2 add-member flows |
+| utilisateurs/[id] | one person's 78 rights | SA | rare | role can't be changed here; buttons twice |
+| compte | name, email, password | all staff incl. field; the temporary-password gate | rare but forced | a menu slot for one form |
+| journal | last 150 audit rows | SA, A, RF | rare | no filter, no paging, no links |
+| corbeille | deleted projects, clients, requests | SA | rare (test clean-up) | no limit on queries |
+| corbeille/[id] | purge a client (confirm) | SA | rare | a page for a confirm |
+| corbeille/projet/[id] | purge a project (confirm) | SA | rare | same |
+| outils | the "tools" door: search + 4 link groups | any staff | weekly | repeats the menu and recomputes its 15 badges |
 
 ## Done
 
+- 07/12: audit of the 57 pages, the map above, the menu proposal below. No code yet (waiting for the admin kit).
+
 ## Next
+
+- Wait for "kit is in v4/base" → `git merge v4/base` → build in the order above.
+- Before that, without the kit: write the partner-flow view migration and its test, the derja/French texts, and the pure step function (`components/admin/areas/partners/flow.ts`) with unit tests.
 
 ## Migrations (local only)
 
+Planned, none written yet:
+- `2027…_v4_4_admin_areas_partner_flow.sql`:
+  - `partner_prospects.pack_shown_id` (uuid, null, → packs) and `pack_shown_at` (timestamptz, null). PLAN.md already planned "the pack shown to the prospect".
+  - A view `v4_partner_flow`: one row per company (CRM card and/or supplier), with its step 1–5 or exit, renewal flag, next step date and owner. The board reads 50 rows from it.
+  - Additive only.
+- Maybe an index for the log filters (`audit_logs (created_at desc, actor)`), if it measures slow.
+
 ## Needs from other tracks
 
+**Agent 3: the menu (`lib/admin-nav.ts`, `lib/admin-doors.ts`).** My proposal for how my sections fit the doors, following PLAN's A-series ("partners and showcase one door; packs and ads under money"):
+
+| Door | Home | Inside (from my sections) | Door badge |
+|---|---|---|---|
+| Partners & showcase | `/admin/fournisseurs` | partners board, partner files, pitch, weekly report, showcase (`/admin/publications`) | pack requests + overdue next steps + articles + applications + posts to do + ad requests + model proposals |
+| Money | `/admin/finances` | money (packs, banners, invoices, project money), purchases `/admin/achats` | purchases waiting (today's achats badge) + invoices due |
+| Catalogue & prices | `/admin/materiaux` | everything in tab form | prices to decide + materials pending |
+| Settings (in "more" or under the user's name, not a door) | `/admin/outils` | team, log, trash, sending; my account | none |
+
+- `reponses` belongs to the Files door; `notifications` to the bell; `prestataires` (labs & offices) is reached from the Partners board's more, and could also be linked from the project file.
+- All old segments (`prospection`, `abonnements`, `candidatures`, `prestataires`, `packs`, `factures`, `depenses`, `commandes`, `prix`, `prix-marche`, `postes`, `tarifs`, `lots`, `categories`, `unites`, `choix`, `simulateur`, `hasiba`, `lbina`, `modeles`, `offres`, `publicite`, `emails`, `sms`, `journal`, `corbeille`, `utilisateurs`) must map to the right door, so the door stays lit after a redirect lands.
+- Which doors each role sees: Partners & showcase for anyone with `suppliers.read` or `media.publish`; Money for `budgets.read`, `purchases.read` or `suppliers.invoices`; Catalogue for `catalog.read` or `prices.read`.
+- PLAN says "team under finance". I read "team" there as team payments (Saturday's pay line, agent 3's). I put staff accounts in Settings. Agent 3 / owner: say if you read it differently.
+
+**Agent 3: the admin kit.** Beyond the list in the brief, my screens need:
+- URL-driven tabs (`?tab=`) that render only the active tab, server side;
+- a sheet that can be **open on first render** from the URL (`?open=` / `?sheet=`) and closes by dropping the param, so deep links from notifications land on an open sheet;
+- a row "select mode" for bulk actions (bulk-assign an owner);
+- a small step-strip component, unless the kit has one: I'll build `components/admin/areas/FlowStrip` and agent 3 can lift it.
+
+**Manager:**
+- `scripts/check-access.mjs`: once my redirects land, its table needs the new expectations. It doesn't follow redirects, so old URLs will read as "redirect", not "ok". I'll write the exact rows in this log; I don't own the script.
+- `lib/today-queue.ts` (not in any track's list): its links point at old URLs (they keep working through redirects). Also: pending suppliers are counted twice there (lines ~111 and 116, plus `countPackFollowup`). One-line fix, whoever owns it.
+- Confirm that new server-only query and action files for my screens may live under `components/admin/areas/**` (`data.ts`, `actions.ts`), since `lib/*-queries.ts` and `lib/actions/**` are shared.
+
+**Agent 2:** none so far. `/tache/commercial` reuses the pitch component; I keep its props unchanged.
+
 ## Ask the owner
+
+Nothing here is removed or changed without a yes. Permissions are data (the role matrix), so 1–2 need no code.
+
+1. **Sales agent:** today `commercial@` can see the partners CRM but can't log a call, move a stage or invite. Give them those rights?
+2. **Finance manager:** today `finance@` can't mark a pack invoice paid (only admin and purchasing can). With packs under Money, should finance do it?
+3. **Ad income:** ads have no price and no payment record. For "this month's income", is "live ads × space list price" enough, or do you want a real ad payment (a new table)?
+4. **"Live" partner:** today a company goes live on the free pack too, before any invoice is paid. Should "live" need a paid invoice?
+5. **Prospect stages:** fold the 10 CRM stages into the 5 steps + exits (qualified, meeting and review disappear as names)?
+6. Remove the hidden **housing listings** (`offres`)?
+7. Remove the **banner slogan** approval (the strip is hidden and its notification lands on nothing) and the unused `bandeau` ad space?
+8. **Calculators:** keep both `/commencer` (simulateur) and the construction calculator (hasiba)? Should hasiba read the catalogue's reference prices instead of its own list?
+9. Remove the **day rates per trade** (`tarifs`): only 2 real rates exist, and work items already carry labour prices?
+10. Remove the **reference table** in `prix-marche` and the **per-material conversions** list in `unites`? Both repeat data shown elsewhere.
+11. **Team:** remove the role matrix (850 boxes) in favour of presets + exceptions? Remove "email + password" member creation now that phone lookup exists? Remove the 8 task presets?
+12. Remove the standalone **expenses** page and the links card on Money? Remove `ouverture` (launch readiness) after launch?
