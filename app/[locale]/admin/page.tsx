@@ -1,28 +1,21 @@
 import Link from 'next/link'
-import Icon, { type IconName } from '@/components/Icon'
+import Icon from '@/components/Icon'
 import { SpaceIcon } from '@/components/SpaceIcon'
 import SubmitOnChange from '@/components/SubmitOnChange'
-import { Stat, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
+import { Kpi, NextBanner, Tag, type KpiTone } from '@/components/EspAdminParts'
+import { btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
-import { OPEN_PROJECT_STATUSES } from '@/lib/estimate-rules'
+import { adminRoleOf } from '@/lib/esp-admin'
+import { prospectsFollow } from '@/lib/esp-admin-queries'
 import { formatDate, formatNumber, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
-import { PIPELINE_STAGES } from '@/lib/pipeline'
-import { countByStage } from '@/lib/pipeline-queries'
-import { sb } from '@/lib/supabase'
-import { BUCKETS, TEAMS, todayTasks, type Bucket, type Team, type TodayTask } from '@/lib/today-queue'
+import { espAdmin } from '@/lib/i18n/esp-admin'
+import { fill } from '@/lib/lbina-text'
+import { tunisToday } from '@/lib/sites'
+import { BUCKETS, TEAMS, todayBoard, type Bucket, type Team, type TodayTask } from '@/lib/today-queue'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: getDict(toLocale((await params).locale)).admin3.doors.today }
-}
-
-/** منشئ فلتر PostgREST — بلا أنواع مولَّدة للقاعدة بعد، فنوعه مفتوح */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Filter = any
-
-const count = async (table: string, filter: (q: Filter) => Filter): Promise<number> => {
-  const { count: n } = await filter(sb().from(table).select('id', { count: 'exact', head: true }))
-  return n ?? 0
+  return { title: espAdmin(toLocale((await params).locale)).doors.today }
 }
 
 // لغة التصميم (الدفعة 5): للمصادقة قرص أصفر، يلزم يتعمل قرص فحمي بأيقونة صفراء، والانتظار قرص ورقي
@@ -31,36 +24,30 @@ const BUCKET_TILE: Record<Bucket, string> = {
   todo: 'bg-ink text-gold-light',
   wait: 'bg-ground text-muted',
 }
+const BUCKET_TAG: Record<Bucket, KpiTone> = { review: 'gold', todo: 'warn', wait: 'gray' }
 
 /**
- * «اليوم» (النموذج V3، صاحب المشروع، 02/12/2026: «التجربة متاع الإدارة تكون هكا وإلا أسهل»): بلاصة لوحة القيادة،
- * قائمة خدمة وحدة. فوق: كم حاجة تستنّى تدخّل. تحتها الفرز (الكلّ · يلزم يتعمل · للمصادقة · في الانتظار) و«منظور
- * الفريق»، وكلّ سطر بزرّ واحد يحلّ الشاشة. الأرقام اللي كانت في اللوحة (الحرفاء والكاتالوج) ما تنحّاتش: تحت، مطويّة.
- * الميزانيات مشات للمالية.
+ * «اليوم» كيما «استوديو التصميم» (صاحب المشروع، 07/12/2026، A1): بلا زحمة — فوق «الخطوة الجاية اليوم» بجملة حسب
+ * الدور (المدير · الكوميرسيال · رئيس الحضيرة) وزرّ ولّا زوز؛ تحتها ثلاث عدّادات برك (ملفّات تستنّى ديفي · ورشات في
+ * التنفيذ · شركاء في المتابعة)؛ ومن بعد «جدول مهام اليوم»: الملف · المسؤول · الحالة · الخطوة الجاية، وكلّ سطر بزرّ
+ * واحد يهزّك للخدمة — فيه خلاص السبت والشركاء اللي جا وقتهم. الفرز ومنظور الفريق قعدو.
+ * قبل (V3، 02/12/2026) كان فمّا مسار روابط، بطاقة فحمية بالعدد، والأرقام القديمة مطويّة — تنحّاو، الأرقام في صفحاتها.
  */
 export default async function TodayPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ f?: string; v?: string }> }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
   const y = t.admin3.today
+  const e = espAdmin(locale)
+  const o = e.today
   const session = await requireStaff(locale)
   const has = (p: string) => session.permissions.has(p)
   const base = `/${locale}/admin`
-  const numbersOn = has('catalog.read')
+  const role = adminRoleOf(has)
+  const today = tunisToday()
 
-  const [tasks, numbers] = await Promise.all([
-    todayTasks(session, t, locale),
-    numbersOn
-      ? Promise.all([
-          count('materials', (q) => q.eq('status', 'validated')),
-          count('material_categories', (q) => q.eq('is_active', true)),
-          count('suppliers', (q) => q.eq('status', 'active')),
-          has('projects.read') ? count('projects', (q) => q.in('status', [...OPEN_PROJECT_STATUSES])) : Promise.resolve(0),
-          has('citizens.read') ? count('housing_requests', (q) => q.not('status', 'in', '(refused,completed)')) : Promise.resolve(0),
-          has('citizens.read') ? countByStage() : Promise.resolve(null),
-        ])
-      : Promise.resolve(null),
-  ])
+  const [board, follow] = await Promise.all([todayBoard(session, t, locale), has('suppliers.read') ? prospectsFollow() : Promise.resolve(null)])
+  const tasks = board.tasks
 
   // «منظور الفريق»: الفرق اللي عندها سطور عند صاحب الحساب برك — كلّ واحد يشوف فريقو
   const teams = TEAMS.filter((team) => tasks.some((x) => x.team === team))
@@ -70,7 +57,6 @@ export default async function TodayPage({ params, searchParams }: { params: Prom
   for (const x of inView) counts[x.bucket]++
   const bucket: Bucket | 'all' = (BUCKETS as readonly string[]).includes(sp.f ?? '') ? (sp.f as Bucket) : 'all'
   const shown = bucket === 'all' ? inView : inView.filter((x) => x.bucket === bucket)
-  const toAct = counts.todo + counts.review
   const hrefOf = (f: Bucket | 'all') => {
     const q = new URLSearchParams()
     if (f !== 'all') q.set('f', f)
@@ -79,49 +65,41 @@ export default async function TodayPage({ params, searchParams }: { params: Prom
     return s ? `${base}?${s}#today-list` : `${base}#today-list`
   }
 
-  // مسار العمل السريع حسب صلاحيات صاحب الحساب: كلّ واحد يبدا من مهمّتو المخصّصة فقط بضغطة وحدة، حاجة تعدّي لحاجة
-  const fs = y.flowSteps
-  const flowSteps: { href: string; label: string; icon: IconName; accent?: boolean }[] = [
-    { href: `/${locale}/tache`, label: t.tache.openTaskMode, icon: 'grid', accent: true },
-  ]
-  if (has('suppliers.read')) {
-    flowSteps.push(
-      { href: `${base}/prospection/presentation`, label: fs.pitch, icon: 'star' },
-      { href: `${base}/prospection`, label: fs.prospects, icon: 'phone' },
-    )
-    if (has('suppliers.subscribe') || has('suppliers.packs')) {
-      flowSteps.push({ href: `${base}/abonnements`, label: fs.subs, icon: 'store' })
-    }
-    if (has('suppliers.ads')) {
-      flowSteps.push({ href: `${base}/publicite`, label: fs.ads, icon: 'megaphone' })
-    }
+  // ── «الخطوة الجاية اليوم»: شنوّة يستنّى، بالأرقام، وزرّ الدور ──
+  const n = (v: number) => String(v)
+  const report = board.sites?.first && (board.sites.first.todayStatus === null || board.sites.first.todayStatus === 'draft') ? board.sites.first : null
+  const review = tasks.filter((x) => x.bucket === 'review').reduce((sum, x) => sum + (x.n ?? 1), 0)
+  const parts: string[] = []
+  if (role === 'chief' && report) parts.push(fill(o.parts.report, { site: report.name }))
+  if (role === 'director' && review > 0) parts.push(fill(o.parts.validate, { n: n(review) }))
+  if (board.awaiting) parts.push(fill(o.parts.files, { n: n(board.awaiting) }))
+  if (board.pay.length > 0) parts.push(fill(o.parts.pay, { n: n(board.pay.length) }))
+  if (board.prospects.length > 0) parts.push(fill(o.parts.partners, { n: n(board.prospects.length) }))
+
+  const pitch = has('suppliers.read') && role !== 'chief' ? { href: `${base}/prospection/presentation`, label: o.btn.pitch } : null
+  const pay = board.pay[0] ? { href: `${base}/chantiers/${board.pay[0].id}/khlas`, label: o.btn.pay } : null
+  const todayReport = report ? { href: `${base}/chantiers/${report.id}/rapport/${today}`, label: o.btn.report } : null
+  // الزرّ الأصفر للدور: الكوميرسيال والمدير العرض، الشاف تقرير اليوم؛ والثاني فحمي (خلاص السبت)
+  const gold = role === 'chief' ? (todayReport ?? pay) : (pitch ?? todayReport)
+  const dark = pay && pay !== gold ? pay : null
+
+  // ── العدّادات الثلاثة ──
+  const kpis: { id: string; label: string; value: number; href: string; badge: { tone: KpiTone; text: string } }[] = []
+  if (board.awaiting !== null) {
+    kpis.push({ id: 'kpi-files', label: o.kpi.files, value: board.awaiting, href: `${base}/projets`, badge: board.awaiting > 0 ? { tone: 'bad', text: o.kpi.filesUrgent } : { tone: 'ok', text: o.kpi.filesNone } })
   }
-  if (has('media.publish')) {
-    flowSteps.push({ href: `${base}/montage`, label: t.nav.montage, icon: 'camera', accent: flowSteps.length === 0 })
+  if (board.sites) {
+    const s = board.sites
+    kpis.push({
+      id: 'kpi-sites',
+      label: o.kpi.sites,
+      value: s.active,
+      href: `${base}/chantiers`,
+      badge: s.active === 0 ? { tone: 'gray', text: o.kpi.sitesNone } : s.noReport > 0 ? { tone: 'warn', text: fill(o.kpi.sitesNoReport, { n: n(s.noReport) }) } : { tone: 'ok', text: o.kpi.sitesAll },
+    })
   }
-  if (has('citizens.read')) {
-    flowSteps.push(
-      { href: `${base}/demandes`, label: fs.requests, icon: 'file' },
-      { href: `${base}/suivi`, label: fs.pipeline, icon: 'kanban' },
-    )
-  }
-  if (has('estimates.read') && !has('citizens.read')) {
-    flowSteps.push({ href: `${base}/devis`, label: t.nav.estimates, icon: 'calc', accent: flowSteps.length === 0 })
-  }
-  if (has('purchases.read') && !has('budgets.read')) {
-    flowSteps.push({ href: `${base}/achats`, label: t.nav.purchases, icon: 'basket', accent: flowSteps.length === 0 })
-  }
-  if (has('projects.read')) {
-    flowSteps.push({ href: `${base}/projets`, label: fs.projects, icon: 'building' })
-  }
-  if (has('sites.work')) {
-    flowSteps.push({ href: `${base}/chantiers`, label: fs.sites, icon: 'helmet', accent: flowSteps.length === 0 })
-  }
-  if (has('budgets.read')) {
-    flowSteps.push(
-      { href: `${base}/finances`, label: fs.finance, icon: 'coins' },
-      { href: `${base}/kashf`, label: fs.statement, icon: 'file' },
-    )
+  if (follow) {
+    kpis.push({ id: 'kpi-partners', label: o.kpi.partners, value: follow.follow, href: `${base}/prospection`, badge: follow.near > 0 ? { tone: 'gold', text: fill(o.kpi.partnersNear, { n: n(follow.near) }) } : { tone: 'gray', text: o.kpi.partnersNone } })
   }
 
   return (
@@ -130,7 +108,7 @@ export default async function TodayPage({ params, searchParams }: { params: Prom
         <div className="min-w-0">
           {/* التصميم: لبنة صفراء صغيرة فوق العنوان (.brick) */}
           <span className="mb-3 block h-[9px] w-4 rounded-[2px] bg-gold-light" aria-hidden="true" />
-          <h1 className="display text-3xl font-extrabold text-ink sm:text-4xl">{t.admin3.doors.today}</h1>
+          <h1 className="display text-3xl font-extrabold text-ink sm:text-4xl">{e.doors.today}</h1>
           <p className="mt-2 max-w-[72ch] text-muted">{y.lede}</p>
         </div>
         {teams.length > 1 && (
@@ -149,46 +127,33 @@ export default async function TodayPage({ params, searchParams }: { params: Prom
         )}
       </header>
 
-      {/* ── مسار العمل السريع حسب الدور: حاجة تعدّي لحاجة ── */}
-      {flowSteps.length > 0 && (
-        <nav id="today-flow" aria-label={y.flowLabel} className="mb-4 flex gap-2 overflow-x-auto pb-1">
-          {flowSteps.map((step, i) => (
-            <Link
-              key={step.href}
-              href={step.href}
-              className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border-[1.5px] px-4 font-display text-sm font-medium transition ${
-                step.accent
-                  ? 'border-gold-light bg-gold-light text-ink hover:bg-[#ffd54a]'
-                  : 'border-line bg-white text-ink hover:border-ink'
-              }`}
-            >
-              <Icon name={step.icon} className="size-4 shrink-0" />
-              <span>{step.label}</span>
-              {i < flowSteps.length - 1 && <Icon name="chevron" className="size-3.5 opacity-45 rtl:-scale-x-100" />}
-            </Link>
+      {/* ── A1 · «الخطوة الجاية اليوم» حسب الدور ── */}
+      <NextBanner id="today-next" kicker={`${o.kicker} · ${e.roles[role]}`} title={parts.length > 0 ? parts.join(' · ') : o.parts.nothing} lead={o.lead[role]}>
+        {gold && (
+          <Link id="today-next-gold" href={gold.href} className={`${btnGold} ${btnSmall}`}>
+            {gold.label}
+          </Link>
+        )}
+        {dark && (
+          <Link id="today-next-dark" href={dark.href} className={`${btnPrimary} ${btnSmall}`}>
+            {dark.label}
+          </Link>
+        )}
+      </NextBanner>
+
+      {/* ── ثلاث عدّادات مهمّة برك ── */}
+      {kpis.length > 0 && (
+        <div id="today-kpis" className="mb-4 grid grid-cols-1 gap-2.5 sm:gap-3 @md:grid-cols-3">
+          {kpis.map((k) => (
+            <Kpi key={k.id} id={k.id} label={k.label} value={formatNumber(k.value)} href={k.href} badge={k.badge} />
           ))}
-        </nav>
+        </div>
       )}
 
-      {/* ── الإشارة: كم حاجة تستنّى تدخّل ── */}
-      {/* التصميم (.dd-feature / .m-dark): بطاقة فحمية، الأيقونة على قرص أبيض، والرقم كبير بالأصفر */}
-      <section id="today-signal" className="relative mb-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 overflow-hidden rounded-[24px] bg-[linear-gradient(155deg,#14171a_0%,#23282d_100%)] px-4 py-4 text-white shadow-[0_30px_60px_-40px_rgb(20_23_26/0.7)] sm:px-5">
-        <span className="grid size-12 place-items-center rounded-full bg-white">
-          <SpaceIcon name={toAct > 0 ? 'clock' : 'star'} size={32} />
-        </span>
-        <div className="min-w-0">
-          <strong className="display block text-[1.05rem] font-semibold text-white">{toAct > 0 ? y.signalOn : y.signalOff}</strong>
-          <p className="mt-0.5 text-sm text-[#b4bac1]">{y.signalHint}</p>
-        </div>
-        <span id="today-count" className="num display border-s border-white/15 ps-4 text-4xl leading-none font-bold text-gold-light">
-          {formatNumber(toAct)}
-        </span>
-      </section>
-
-      {/* ── قائمة العمل ── */}
+      {/* ── جدول مهام اليوم ── */}
       <section id="today-list" className="scroll-mt-24 overflow-hidden rounded-[22px] border border-line bg-surface">
         <div className="px-4 pt-4 pb-2.5 sm:px-5">
-          <h2 className="text-lg font-extrabold text-ink">{y.list}</h2>
+          <h2 className="text-lg font-extrabold text-ink">{o.table.title}</h2>
         </div>
         <nav aria-label={y.filters} className="border-b border-line px-4 pb-3.5 sm:px-5">
           <ul id="today-buckets" className="flex flex-wrap gap-1.5">
@@ -216,71 +181,69 @@ export default async function TodayPage({ params, searchParams }: { params: Prom
             {y.empty}
           </p>
         ) : (
-          <ul id="today-tasks">
-            {shown.map((x) => (
-              <TaskRow key={x.key} x={x} since={y.since} />
-            ))}
-          </ul>
+          // جدول على الحاسوب، وعلى التليفون كلّ سطر بطاقة (نفس الخانات)
+          <table id="today-tasks" className="block w-full border-collapse @3xl:table">
+            <thead className="hidden @3xl:table-header-group">
+              <tr>
+                <th className="ui-th">{o.table.file}</th>
+                <th className="ui-th">{o.table.who}</th>
+                <th className="ui-th">{o.table.state}</th>
+                <th className="ui-th text-end">{o.table.next}</th>
+              </tr>
+            </thead>
+            <tbody className="block @3xl:table-row-group">
+              {shown.map((x) => (
+                <TaskRow key={x.key} x={x} since={y.since} state={y.buckets[x.bucket]} />
+              ))}
+            </tbody>
+          </table>
         )}
       </section>
-
-      {/* ── الأرقام اللي كانت في اللوحة: مطويّة، ما تنحّاتش ── */}
-      {numbers && (
-        <details id="today-numbers" className="mt-5 rounded-[22px] border border-line bg-surface">
-          <summary className="cursor-pointer px-4 py-3.5 font-display font-medium text-ink sm:px-5">{y.numbers}</summary>
-          <div className="grid gap-4 px-4 pb-4">
-            {numbers[5] && (
-              <ol id="dashboard-pipeline" className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8">
-                {PIPELINE_STAGES.map((s) => (
-                  <li key={s}>
-                    <Link href={`${base}/suivi#stage-${s}`} className="flex h-full flex-col rounded-[14px] border border-line px-3 py-2 transition hover:border-ink">
-                      <span className="text-xs text-muted">{t.pipeline.stages[s]}</span>
-                      <span className="num display text-xl font-bold text-ink">{formatNumber(numbers[5]?.[s] ?? 0)}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            )}
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-5">
-              <Stat value={formatNumber(numbers[0])} label={t.dashboard.materials} href={`${base}/materiaux`} />
-              <Stat value={formatNumber(numbers[1])} label={t.dashboard.categories} href={`${base}/categories`} />
-              <Stat value={formatNumber(numbers[2])} label={t.dashboard.suppliers} href={`${base}/fournisseurs`} />
-              {has('projects.read') && <Stat value={formatNumber(numbers[3])} label={t.dashboard.projectsActive} href={`${base}/projets`} tone="gold" />}
-              {has('citizens.read') && <Stat value={formatNumber(numbers[4])} label={t.dashboard.housingRequests} href={`${base}/demandes`} tone="gold" />}
-            </div>
-          </div>
-        </details>
-      )}
     </>
   )
 }
 
-/** سطر في قائمة العمل: الإيكونة حسب الحالة، شنوّة وعلاش، المرجع وشكون، والزرّ */
-function TaskRow({ x, since }: { x: TodayTask; since: string }) {
+/** سطر في جدول مهام اليوم: الملف (شنوّة وعلاش)، المسؤول، الحالة، وزرّ واحد */
+function TaskRow({ x, since, state }: { x: TodayTask; since: string; state: string }) {
+  const button = x.bucket === 'review' ? btnGold : x.bucket === 'todo' ? btnPrimary : btnGhost
   return (
-    <li data-task={x.key} data-bucket={x.bucket} data-team={x.team} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 border-t border-line px-4 py-3.5 transition first:border-t-0 hover:bg-[#fbf8ef] sm:px-5 @xl:grid-cols-[auto_minmax(0,1fr)_auto]">
-      <span className={`grid size-10 place-items-center rounded-full ${BUCKET_TILE[x.bucket]}`}>
-        <Icon name={x.icon} className="size-5" />
-      </span>
-      <div className="min-w-0">
-        <h3 className="text-base leading-6 font-bold text-ink">
-          {x.title}
-          {x.n !== null && <span className="num ms-2 rounded-full bg-gold-light px-2 text-sm font-bold text-ink">{formatNumber(x.n)}</span>}
-        </h3>
-        {x.reason && <p className="mt-0.5 text-sm leading-6 text-muted">{x.reason}</p>}
-        <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
-          {x.ref && <span className="num rounded-full bg-ground px-2 py-0.5 font-display font-medium text-ink-soft">{ltr(x.ref)}</span>}
-          <span>{x.who}</span>
-          {x.since && (
-            <span>
-              {since} <span className="num">{formatDate(x.since)}</span>
-            </span>
-          )}
-        </p>
-      </div>
-      <Link href={x.href} className={`${x.bucket === 'review' ? btnPrimary : btnGhost} ${btnSmall} col-span-2 justify-self-start @xl:col-span-1 @xl:justify-self-end`}>
-        {x.cta}
-      </Link>
-    </li>
+    <tr
+      data-task={x.key}
+      data-bucket={x.bucket}
+      data-team={x.team}
+      className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 border-t border-line px-4 py-3.5 transition first:border-t-0 hover:bg-[#fbf8ef] @3xl:table-row @3xl:p-0"
+    >
+      <td className="ui-td col-span-2 block border-0 p-0 @3xl:table-cell @3xl:border-b @3xl:px-4 @3xl:py-3 @3xl:align-middle">
+        <div className="flex items-start gap-3">
+          <span className={`grid size-10 shrink-0 place-items-center rounded-full ${BUCKET_TILE[x.bucket]}`}>
+            <Icon name={x.icon} className="size-5" />
+          </span>
+          <div className="min-w-0">
+            <strong className="block text-base leading-6 font-bold text-ink">
+              {x.title}
+              {x.n !== null && <span className="num ms-2 rounded-full bg-gold-light px-2 text-sm font-bold text-ink">{formatNumber(x.n)}</span>}
+            </strong>
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-6 text-muted">
+              {x.ref && <span className="num rounded-full bg-ground px-2 py-0.5 font-display text-xs font-medium text-ink-soft">{ltr(x.ref)}</span>}
+              {x.reason && <span className="min-w-0">{x.reason}</span>}
+            </p>
+          </div>
+        </div>
+      </td>
+      <td className="ui-td block border-0 p-0 text-sm text-ink-soft @3xl:table-cell @3xl:border-b @3xl:px-3 @3xl:py-3 @3xl:align-middle">{x.who}</td>
+      <td className="ui-td block border-0 p-0 text-end @3xl:table-cell @3xl:border-b @3xl:px-3 @3xl:py-3 @3xl:text-start @3xl:align-middle">
+        <Tag tone={BUCKET_TAG[x.bucket]}>{state}</Tag>
+        {x.since && (
+          <small className="mt-1 block text-xs text-muted">
+            {since} <span className="num">{formatDate(x.since)}</span>
+          </small>
+        )}
+      </td>
+      <td className="ui-td col-span-2 block border-0 p-0 @3xl:table-cell @3xl:border-b @3xl:px-4 @3xl:py-3 @3xl:text-end @3xl:align-middle">
+        <Link href={x.href} className={`${button} ${btnSmall} whitespace-nowrap`}>
+          {x.cta}
+        </Link>
+      </td>
+    </tr>
   )
 }
