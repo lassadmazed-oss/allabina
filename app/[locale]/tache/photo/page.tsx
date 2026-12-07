@@ -1,105 +1,105 @@
-import Link from 'next/link'
-import Icon from '@/components/Icon'
-import StoryPhotoInput from '@/components/StoryPhotoInput'
-import { Card, Empty, Flash, PageHeader, btnGhost, btnGold, btnSmall } from '@/components/ui'
-import { requireStaff } from '@/lib/auth'
+import FieldUpload from '@/components/tache/FieldUpload'
+import { SitePicker, Steps, TacheFlash, TaskHead } from '@/components/tache/Parts'
+import { Card, Empty } from '@/components/ui'
+import { fileImage } from '@/lib/file-image'
+import { ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getPhaseRows, getPhases, getSites, getStoryAccess } from '@/lib/site-queries'
-import { PHOTOS_PER_UPLOAD, currentPhase } from '@/lib/sites'
-import { todayIso } from '@/lib/tache'
+import { equipeDict } from '@/lib/i18n/esp-equipe'
+import { PHOTOS_PER_UPLOAD } from '@/lib/sites'
+import { pickSite, requireTask, taskSites } from '@/lib/tache-access'
+import { myMediaToday, phasesOf } from '@/lib/tache-queries'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: getDict(toLocale((await params).locale)).tache.cards.photo.title }
+  return { title: equipeDict(toLocale((await params).locale)).tasks.photo.label }
 }
 
+const sizeOk = (v: string | undefined) => (v && /^\d{1,5}(\.\d)?$/.test(v) ? v.replace('.', ',') : null)
+
 /**
- * شاشة التصوير الميداني المستقلة (T1 — مهمّة واحدة = شاشة واحدة صافية):
- * اختار الورشة ← صوّر قدّ ما تحبّ (تصغير تلقائي في المتصفّح) ← تترفع مباشرة للمونتاج وقصص النجاح.
+ * T1 «التصوير الميداني للورشة»: اختار الورشة ← صوّر ولّا حمّل (ضغط تلقائي) ← تمّ الإرسال. تصاور وفيديوهات بلا عدد،
+ * توصل للمونتاج وقصص النجاح وتقرير الجمعة. تحتها: اللي بعثو اليوم في هذي الورشة.
  */
 export default async function TachePhotoPage({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ site?: string; ok?: string; err?: string }>
+  searchParams: Promise<{ chantier?: string; ok?: string; err?: string; n?: string; v?: string; avant?: string; apres?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
-  const c = t.chantier
-  const tc = t.tache
-  const session = await requireStaff(locale, 'sites.work')
-
-  const sites = await getSites(session, todayIso())
-  const picked = sites.find((s) => s.id === sp.site) ?? sites[0] ?? null
-  const [access, phases, phaseRows] = picked
-    ? await Promise.all([getStoryAccess(session, picked.id), getPhases(), getPhaseRows(picked.id)])
-    : [null, [], []]
+  const w = equipeDict(locale)
+  const x = w.t1
+  const { session, scope } = await requireTask(locale, 'photo')
+  const sites = await taskSites(scope)
+  const site = pickSite(sites, sp.chantier)
+  const [phaseInfo, today] = site ? await Promise.all([phasesOf(site.id), myMediaToday(site.id, session.userId)]) : [null, []]
+  const here = (id: string) => `/${locale}/tache/photo?chantier=${id}`
+  const before = sizeOk(sp.avant)
+  const after = sizeOk(sp.apres)
+  const photos = today.filter((m) => m.kind === 'photo')
+  const videos = today.filter((m) => m.kind === 'video')
 
   return (
     <>
-      <PageHeader title={tc.cards.photo.title} lede={tc.cards.photo.desc} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <TaskHead code="T1" title={w.tasks.photo.label} lede={w.tasks.photo.desc}>
+        <span className="inline-flex min-h-9 items-center rounded-full bg-ok-soft px-3.5 font-display text-xs font-medium text-ok">{x.shrinkOn}</span>
+      </TaskHead>
+      <TacheFlash ok={sp.ok} err={sp.err} w={w} t={t} />
+      {sp.ok === 'media_sent' && before && after && (
+        <p id="tache-photo-sizes" className="-mt-2 mb-4 text-sm text-ink-soft">
+          {x.sizeDone}: <span className="num font-bold text-ink">{after}</span> {x.mb} {x.instead} <span className="num">{before}</span> {x.mb}
+        </p>
+      )}
+      <Steps steps={x.steps} at={!site ? 0 : sp.ok === 'media_sent' ? 2 : 1} />
+      <SitePicker sites={sites} current={site?.id ?? null} href={here} w={w} />
 
-      <div className="mb-5 flex flex-wrap items-center gap-2 rounded-2xl border border-ok/25 bg-ok-soft px-4 py-3 text-xs font-bold text-ok">
-        <Icon name="check" className="size-4 shrink-0" />
-        <span>{tc.autoShrinkNote}</span>
-      </div>
-
-      {sites.length === 0 ? (
-        <Empty>{tc.noSites}</Empty>
+      {!site ? (
+        <Empty>{w.site.none}</Empty>
       ) : (
-        <div className="grid gap-5">
-          <Card title={tc.pickSite}>
-            <div className="flex flex-wrap gap-2">
-              {sites.map((s) => {
-                const on = picked?.id === s.id
-                return (
-                  <Link
-                    key={s.id}
-                    href={`/${locale}/tache/photo?site=${s.id}`}
-                    className={`${on ? btnGold : btnGhost} ${btnSmall}`}
-                  >
-                    <span className="num">{s.ref}</span> · {s.name}
-                  </Link>
-                )
-              })}
-            </div>
+        <div className="grid gap-4">
+          <Card title={`${x.today}: ${site.name}`} hint={ltr(site.ref)}>
+            <FieldUpload
+              locale={locale}
+              projectId={site.id}
+              phases={(phaseInfo?.phases ?? []).map((p) => ({ code: p.code, name: nameOf(locale, p) }))}
+              defaultPhase={phaseInfo?.current?.code ?? ''}
+              perUpload={PHOTOS_PER_UPLOAD}
+              donePath={here(site.id)}
+              labels={x}
+              errors={{ ...(t.err as Record<string, string>), ...(w.err as Record<string, string>) }}
+            />
           </Card>
 
-          {picked && access?.prepare ? (
-            <Card title={`${picked.name} · ${picked.ref}`}>
-              <StoryPhotoInput
-                locale={locale}
-                projectId={picked.id}
-                phases={phases.map((p) => ({ code: p.code, name: nameOf(locale, p) }))}
-                defaultPhase={currentPhase(phases, phaseRows)?.code ?? ''}
-                perUpload={PHOTOS_PER_UPLOAD}
-                donePath={`/${locale}/tache/photo?site=${picked.id}&ok=story_photos_added`}
-                labels={{
-                  phase: c.mediaPhase,
-                  noPhase: c.noPhase,
-                  take: c.takePhoto,
-                  takeHint: c.takePhotoHint,
-                  pick: c.storyPickPhotos,
-                  pickHint: c.storyPickPhotosHint,
-                  chosen: c.storyPhotosChosen,
-                  clear: c.clearChosen,
-                  caption: c.photoCaption,
-                  send: c.sendToStory,
-                  preparing: c.preparing,
-                  sending: c.sending,
-                }}
-                errors={t.err}
-              />
-            </Card>
-          ) : picked ? (
-            <Card title={`${picked.name} · ${picked.ref}`}>
-              <Link href={`/${locale}/admin/chantiers/${picked.id}/rapport/${todayIso()}`} className={`${btnGold} ${btnSmall}`}>
-                {tc.rapportToday}
-              </Link>
-            </Card>
-          ) : null}
+          <Card title={x.sentTitle}>
+            {today.length === 0 ? (
+              <p className="text-sm text-muted">{x.sentNone}</p>
+            ) : (
+              <>
+                <p id="tache-photo-today" className="mb-3 text-sm font-semibold text-ink">
+                  <span className="num">{photos.length}</span> {x.photos}
+                  {videos.length > 0 && (
+                    <>
+                      {' · '}
+                      <span className="num">{videos.length}</span> {x.videos}
+                    </>
+                  )}
+                </p>
+                <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                  {today.map((m) => (
+                    <li key={m.id} className="overflow-hidden rounded-[14px] border border-line bg-surface-2">
+                      {m.kind === 'photo' ? (
+                        <img {...fileImage(`/api/files/site/${m.id}`, 'small')} alt={m.caption ?? ''} loading="lazy" decoding="async" className="aspect-square w-full object-cover" />
+                      ) : (
+                        <span className="grid aspect-square w-full place-items-center bg-ink font-display text-xs font-medium text-white">▶ {x.videos}</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </Card>
         </div>
       )}
     </>

@@ -1,55 +1,207 @@
-import Link from 'next/link'
-import { Card, Empty, PageHeader, Pill, btnGhost, btnGold, btnSmall } from '@/components/ui'
-import { requireStaff } from '@/lib/auth'
+import { SitePicker, TacheFlash, TaskHead } from '@/components/tache/Parts'
+import { Banner, Card, Empty, Pill, btnGhost, btnGold, btnSmall } from '@/components/ui'
+import { tacheWeeklyDecideAction, tacheWeeklySendAction } from '@/lib/actions/taches'
+import { fileImage } from '@/lib/file-image'
+import { formatDate, ltr } from '@/lib/format'
+import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getSites } from '@/lib/site-queries'
-import { todayIso } from '@/lib/tache'
+import { equipeDict } from '@/lib/i18n/esp-equipe'
+import { getPhases } from '@/lib/site-queries'
+import { WEEKLY_MEDIA_MAX, WEEKLY_SUMMARY_MAX, WEEKLY_SUMMARY_MIN } from '@/lib/tache'
+import { pickSite, requireRapport, taskSites } from '@/lib/tache-access'
+import { weeklyBoard, weeklyToValidate, type WeeklyRow } from '@/lib/tache-queries'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: getDict(toLocale((await params).locale)).tache.cards.rapport.title }
+  return { title: equipeDict(toLocale((await params).locale)).tasks.rapport.label }
 }
 
-/** شاشة تقرير الجمعة وتقدّم المراحل المستقلة (T6). */
-export default async function TacheRapportPage({ params }: { params: Promise<{ locale: string }> }) {
-  const locale = toLocale((await params).locale)
-  const t = getDict(locale)
-  const tc = t.tache
-  const session = await requireStaff(locale, 'sites.work')
-  const today = todayIso()
-  const sites = await getSites(session, today)
+const TONE: Record<WeeklyRow['status'], 'blue' | 'green' | 'red'> = { sent: 'blue', validated: 'green', returned: 'red' }
 
-  return (
-    <>
-      <PageHeader title={tc.cards.rapport.title} lede={tc.cards.rapport.desc} />
-      {sites.length === 0 ? (
-        <Empty>{tc.noSites}</Empty>
-      ) : (
-        <ul className="grid gap-4 sm:grid-cols-2">
-          {sites.map((s) => (
-            <li key={s.id}>
-              <Card>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="num text-xs font-bold text-muted">{s.ref}</p>
-                    <h2 className="display text-lg font-extrabold text-ink">{s.name}</h2>
-                    {s.phase && <p className="mt-1 text-xs font-semibold text-ink-soft">{nameOf(locale, s.phase)}</p>}
-                  </div>
-                  <Pill tone="gold">
-                    <span className="num">{s.progress}%</span>
-                  </Pill>
-                </div>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Link href={`/${locale}/admin/chantiers/${s.id}/rapport/${today}`} className={`${btnGold} ${btnSmall}`}>
-                    {tc.rapportToday}
-                  </Link>
-                  <Link href={`/${locale}/admin/chantiers/${s.id}/etapes`} className={`${btnGhost} ${btnSmall}`}>
-                    {tc.etapesOpen}
-                  </Link>
-                </div>
-              </Card>
+/**
+ * T6 «تقرير الجمعة وتقدّم المراحل»: المرحلة اللي تكمّلت هذا الأسبوع (من مراحل القاعدة — العدد ما يتكتبش)، تصاور من
+ * التصوير الميداني بلا إعادة رفع، وسطرين للحريف ← «ابعث التقرير لفضاء الحريف». يبان في «صور الورشة» متاع الحريف كي
+ * يتصادق عليه (نفس قاعدة تقرير اليوم). اللي يصادق يلقى التقارير المبعوثة فوق (?chantier=… من بطاقة الورشة).
+ */
+export default async function TacheWeeklyPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ chantier?: string; ok?: string; err?: string }> }) {
+  const locale = toLocale((await params).locale)
+  const sp = await searchParams
+  const t = getDict(locale)
+  const w = equipeDict(locale)
+  const x = w.t6
+  const { session, scope, writes } = await requireRapport(locale)
+  const validator = session.kind === 'staff' && session.permissions.has('sites.validate')
+  const sites = writes ? await taskSites(scope) : []
+  const site = writes ? pickSite(sites, sp.chantier) : null
+  const [board, pendingAll, phases] = await Promise.all([site ? weeklyBoard(site.id) : Promise.resolve(null), validator ? weeklyToValidate(scope, session.userId) : Promise.resolve([]), getPhases()])
+  const wanted = sp.chantier && isUuid(sp.chantier) ? sp.chantier : null
+  const pending = wanted ? [...pendingAll.filter((r) => r.project_id === wanted), ...pendingAll.filter((r) => r.project_id !== wanted)] : pendingAll
+  const here = (id: string) => `/${locale}/tache/rapport?chantier=${id}`
+  const phaseLabel = (code: string | null) => {
+    const i = phases.findIndex((p) => p.code === code)
+    return i < 0 ? '—' : `${nameOf(locale, phases[i])} (${i + 1}${x.of}${phases.length})`
+  }
+  const mine = board?.thisWeek ?? null
+  const canSend = !!board && (!mine || mine.status === 'returned')
+  const currentIndex = board?.current ? phases.findIndex((p) => p.code === board.current?.code) : -1
+
+  const reportCard = (r: WeeklyRow, decide: boolean) => (
+    <li key={r.id} id={`jma-${r.id}`} className="grid gap-2 rounded-[18px] border border-line bg-surface p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-display text-sm font-medium text-ink">
+          {r.site ? `${r.site.name} · ` : ''}
+          {x.week} {formatDate(r.week_end)}
+          <span className="num ms-2 text-xs text-muted">{ltr(r.ref)}</span>
+        </p>
+        <Pill tone={TONE[r.status]}>{r.status === 'sent' ? x.statusSent : r.status === 'validated' ? x.statusValidated : x.statusReturned}</Pill>
+      </div>
+      <p className="text-xs text-muted">
+        {x.stage}: <span className="font-semibold text-ink">{phaseLabel(r.phase_code)}</span>
+        {r.sender ? ` · ${r.sender}` : ''}
+      </p>
+      <p className="text-sm leading-6 whitespace-pre-line text-ink-soft">{r.summary}</p>
+      {r.media_ids.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5">
+          {r.media_ids.map((id) => (
+            <li key={id}>
+              <img {...fileImage(`/api/files/site/${id}`, 'thumb')} alt="" loading="lazy" className="size-16 rounded-[10px] object-cover" />
             </li>
           ))}
         </ul>
+      )}
+      {r.status === 'returned' && r.return_note && (
+        <p className="text-xs text-bad">
+          {x.returnNote}: {r.return_note}
+        </p>
+      )}
+      {decide && (
+        <div className="grid gap-2 border-t border-line pt-3 sm:grid-cols-[auto_1fr]">
+          <form action={tacheWeeklyDecideAction}>
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="id" value={r.id} />
+            <input type="hidden" name="to" value="validated" />
+            <button type="submit" data-decide="validated" className={`${btnGold} ${btnSmall} w-full`}>
+              {x.validate}
+            </button>
+          </form>
+          <form action={tacheWeeklyDecideAction} className="flex gap-2">
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="id" value={r.id} />
+            <input type="hidden" name="to" value="returned" />
+            <input name="note" required minLength={3} maxLength={400} placeholder={x.reason} className="ui-input min-h-9 text-xs" />
+            <button type="submit" data-decide="returned" className={`${btnGhost} ${btnSmall} shrink-0`}>
+              {x.returnIt}
+            </button>
+          </form>
+        </div>
+      )}
+    </li>
+  )
+
+  return (
+    <>
+      <TaskHead code="T6" title={w.tasks.rapport.label} lede={w.tasks.rapport.desc} />
+      <TacheFlash ok={sp.ok} err={sp.err} w={w} t={t} />
+
+      {validator && pending.length > 0 && (
+        <section id="t6-validate" className="mb-5">
+          <h2 className="display mb-3 text-lg font-extrabold text-ink">
+            {x.toValidate} <span className="num">({pending.length})</span>
+          </h2>
+          <ul className="grid gap-3 lg:grid-cols-2">{pending.map((r) => reportCard(r, true))}</ul>
+        </section>
+      )}
+
+      {writes && (
+        <>
+          <SitePicker sites={sites} current={site?.id ?? null} href={here} w={w} />
+          {!site || !board ? (
+            <Empty>{w.site.none}</Empty>
+          ) : (
+            <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+              <Card title={`${x.week} — ${formatDate(board.weekEnd)}`} hint={`${site.name} · ${ltr(site.ref)}`}>
+                {mine && (
+                  <div className="mb-4">
+                    <Banner tone={mine.status === 'validated' ? 'ok' : mine.status === 'returned' ? 'bad' : 'info'}>
+                      {mine.status === 'sent' ? x.statusSent : mine.status === 'validated' ? x.statusValidated : `${x.statusReturned} — ${mine.return_note ?? ''}`}
+                    </Banner>
+                  </div>
+                )}
+                {canSend ? (
+                  <form id="t6-form" action={tacheWeeklySendAction} className="grid gap-4">
+                    <input type="hidden" name="locale" value={locale} />
+                    <input type="hidden" name="project_id" value={site.id} />
+                    <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
+                      {x.pickStage}
+                      <select id="t6-stage" name="phase_code" required defaultValue={mine?.phase_code ?? board.current?.code ?? ''} className="ui-input">
+                        <option value="" disabled>
+                          {x.stage}
+                        </option>
+                        {phases.map((p, i) => (
+                          <option key={p.code} value={p.code}>
+                            {i + 1}
+                            {x.of}
+                            {phases.length} — {nameOf(locale, p)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {currentIndex >= 0 && (
+                      <div aria-hidden="true" className="flex gap-0.5">
+                        {phases.map((p, i) => (
+                          <span key={p.code} className={`h-1.5 flex-1 rounded-full ${i < currentIndex ? 'bg-ok' : i === currentIndex ? 'bg-gold-light' : 'bg-line'}`} />
+                        ))}
+                      </div>
+                    )}
+
+                    <fieldset>
+                      <legend className="mb-2 font-display text-[0.8125rem] font-medium text-ink">
+                        {x.photos} <span className="font-normal text-faint">({x.max})</span>
+                      </legend>
+                      {board.photos.length === 0 ? (
+                        <p className="text-xs text-muted">{x.photosNone}</p>
+                      ) : (
+                        <ul id="t6-photos" className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+                          {board.photos.map((m, i) => (
+                            <li key={m.id}>
+                              <label className="relative block cursor-pointer">
+                                <input type="checkbox" name="media" value={m.id} defaultChecked={mine ? mine.media_ids.includes(m.id) : i < 4} className="peer sr-only" />
+                                <img {...fileImage(`/api/files/site/${m.id}`, 'thumb')} alt={m.caption ?? ''} loading="lazy" className="aspect-square w-full rounded-[12px] border-[2.5px] border-transparent object-cover opacity-60 transition peer-checked:border-gold-light peer-checked:opacity-100" />
+                                <span className="absolute end-1 top-1 hidden size-5 place-items-center rounded-full bg-gold-light text-[11px] font-bold text-ink peer-checked:grid">✓</span>
+                              </label>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <p className="mt-1 text-[11px] text-muted">
+                        <span className="num">{WEEKLY_MEDIA_MAX}</span> {x.max}
+                      </p>
+                    </fieldset>
+
+                    <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
+                      {x.summary}
+                      <textarea id="t6-summary" name="summary" required rows={3} minLength={WEEKLY_SUMMARY_MIN} maxLength={WEEKLY_SUMMARY_MAX} defaultValue={mine?.summary ?? ''} className="ui-input" />
+                    </label>
+                    <button id="t6-send" type="submit" className={`${btnGold} w-full`}>
+                      {mine?.status === 'returned' ? x.resend : x.send}
+                    </button>
+                  </form>
+                ) : (
+                  mine && <ul className="grid">{reportCard(mine, false)}</ul>
+                )}
+              </Card>
+
+              <Card title={x.history}>
+                {board.history.length === 0 ? <p className="text-sm text-muted">—</p> : <ul className="grid gap-3">{board.history.map((r) => reportCard(r, false))}</ul>}
+              </Card>
+            </div>
+          )}
+        </>
+      )}
+
+      {!writes && pending.length === 0 && (
+        <Empty>
+          {x.toValidate}: <span className="num">0</span>
+        </Empty>
       )}
     </>
   )

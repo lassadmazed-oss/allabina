@@ -1,120 +1,241 @@
 import Link from 'next/link'
-import { headers } from 'next/headers'
-import CommercialPitch, { type PitchTab } from '@/components/CommercialPitch'
-import type { DeckAudience } from '@/components/CommercialDeck'
-import Icon from '@/components/Icon'
-import { Card, PageHeader, btnGhost, btnGold, btnSmall } from '@/components/ui'
-import { getAdSpaces } from '@/lib/ad-queries'
-import { requireStaff } from '@/lib/auth'
-import { getDict, toLocale } from '@/lib/i18n'
-import { getLaunchOffer, getPackSettings, getPacks } from '@/lib/partner-queries'
-import { getProspectByRef, getProspects } from '@/lib/prospect-queries'
-import { prospectGroup } from '@/lib/prospects'
+import { Amount, Steps, TacheFlash, TaskHead } from '@/components/tache/Parts'
+import { Card, Pill, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
+import { tachePackOfferAction, tacheProspectCreateAction, tacheVisitResultAction } from '@/lib/actions/taches'
+import { displayPhone } from '@/lib/citizens'
+import { formatMoney, ltr } from '@/lib/format'
+import { isUuid } from '@/lib/form'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { equipeDict } from '@/lib/i18n/esp-equipe'
+import { whatsappNumber } from '@/lib/prospects'
+import { SITE_URL } from '@/lib/seo'
+import { tunisToday } from '@/lib/sites'
+import { VISIT_RESULTS, deckPath, pitchPdfPath } from '@/lib/tache'
+import { requireTask } from '@/lib/tache-access'
+import { findProspects, packChoices, prospectCard, visitsToday } from '@/lib/tache-queries'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: getDict(toLocale((await params).locale)).tache.cards.commercial.title }
-}
-
-function initialTabOf(rawTab: string | undefined, trade: string | null | undefined): PitchTab {
-  if (rawTab === 'catalogue' || rawTab === 'architect' || rawTab === 'interior' || rawTab === 'ads') return rawTab
-  if (trade) {
-    const g = prospectGroup(trade)
-    if (g === 'architectes') return 'architect'
-    if (g === 'interieur') return 'interior'
-  }
-  return 'catalogue'
+  return { title: equipeDict(toLocale((await params).locale)).tasks.commercial.label }
 }
 
 /**
- * شاشة الكوميرسيال الميداني المستقلة (T3 — مهمّة واحدة: عرض الشركات فقط):
- * بلا 100 قائمة إدارة — يختار شركة، يفتح العرض التفاعلي (ملء الشاشة) + PDF، يوري الباكات الحيّة، ويبعث بالواتساب.
+ * T3 «عرض الشركات» في 4 ضغطات: (1) يختار الشركة ولّا يكتب اسمها ونومروها، (2) يحلّ العرض التفاعلي ملء الشاشة،
+ * (3) يختار الباك ويبعث الرابط + الـPDF بالواتساب (wa.me: الرسالة مكتوبة، هو اللي يبعث)، (4) نتيجة الزيارة بضغطة
+ * في متابعة الشركاء. بلا قوائم الإدارة.
  */
 export default async function TacheCommercialPage({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ ref?: string; audience?: string; tab?: string; mode?: string }>
+  searchParams: Promise<{ q?: string; p?: string; pack?: string; ok?: string; err?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
-  const tc = t.tache
-  await requireStaff(locale, 'suppliers.read')
+  const w = equipeDict(locale)
+  const x = w.t3
+  const { session } = await requireTask(locale, 'commercial')
+  const base = `/${locale}/tache/commercial`
+  const prospect = sp.p && isUuid(sp.p) ? await prospectCard(sp.p) : null
+  const [found, packs, visits] = await Promise.all([prospect ? Promise.resolve([]) : findProspects(sp.q ?? '', session.userId), packChoices(), visitsToday(session.userId)])
 
-  const ref = sp.ref?.trim() || ''
-  const [packs, settings, offer, adSpaces, prospect, allProspects, h] = await Promise.all([
-    getPacks(true),
-    getPackSettings(),
-    getLaunchOffer(),
-    getAdSpaces(true),
-    ref ? getProspectByRef(ref) : Promise.resolve(null),
-    getProspects(),
-    headers(),
-  ])
-
-  const recentProspects = allProspects.filter((p) => !p.supplier_id && p.status !== 'refused').slice(0, 12)
-  const origin = `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('x-forwarded-host') ?? h.get('host') ?? 'www.allabina.site'}`
-  const inviteLink = prospect?.invite_token ? `${origin}/${locale}/fournisseur/inscription?invitation=${prospect.invite_token}` : null
-  const initialTab = initialTabOf(sp.tab, prospect?.trade)
-  const initialAudience: DeckAudience =
-    sp.audience === 'supplier' || sp.audience === 'architect' || sp.audience === 'client'
-      ? sp.audience
-      : initialTab === 'architect' || initialTab === 'interior'
-        ? 'architect'
-        : 'supplier'
-  const initialMode: 'deck' | 'offers' = sp.mode === 'offers' ? 'offers' : 'deck'
+  const architect = prospect?.trade === 'architecte' || prospect?.trade === 'architecteinterieur'
+  const audience = architect ? 'architectes' : 'fournisseurs'
+  const offer = packs.filter((p) => p.audience === (architect ? 'architect' : 'supplier'))
+  const chosen = offer.find((p) => p.code === (sp.pack || prospect?.offered_pack)) ?? null
+  const deck = deckPath(audience, locale)
+  const pdf = pitchPdfPath(audience, locale)
+  const wa = prospect ? whatsappNumber(prospect.phone) : null
+  const message = prospect
+    ? [
+        `${x.msgHello} ${prospect.company_name}${locale === 'fr' ? ',' : '،'}`,
+        `${x.msgIntro}:`,
+        chosen ? `${x.msgPack}: ${nameOf(locale, chosen)}${chosen.monthly_price && !chosen.price_on_request ? ` — ${formatMoney(chosen.monthly_price, locale)} ${x.perMonth}` : ''}` : null,
+        `${x.msgDeck}: ${SITE_URL}${deck}`,
+        `${x.msgPdf}: ${SITE_URL}${pdf}`,
+        `${x.msgPackLink}: ${SITE_URL}/${locale}/packs`,
+      ]
+        .filter(Boolean)
+        .join('\n')
+    : ''
+  const step = !prospect ? 0 : sp.ok === 'visit_saved' ? 4 : chosen ? 3 : 1
+  const interested = visits.filter((v) => ['agreed', 'invited', 'review', 'active'].includes(v.status)).length
+  const signed = visits.filter((v) => ['review', 'active'].includes(v.status)).length
 
   return (
     <>
-      <PageHeader
-        title={tc.cards.commercial.title}
-        lede={prospect ? `${prospect.company_name} · ${prospect.ref}` : tc.cards.commercial.desc}
-        action={
-          <div className="flex flex-wrap gap-2">
-            <a href="/presentations" target="_blank" rel="noopener noreferrer" className={`${btnGold} ${btnSmall} gap-1.5`}>
-              <Icon name="external" className="size-3.5" />
-              {tc.commercialTabletDecks}
-            </a>
-            <Link href={`/${locale}/admin/prospection`} className={`${btnGhost} ${btnSmall}`}>
-              {tc.commercialAddProspect}
-            </Link>
-          </div>
-        }
-      />
+      <TaskHead code="T3" title={w.tasks.commercial.label} lede={w.tasks.commercial.desc} />
+      <TacheFlash ok={sp.ok} err={sp.err} w={w} t={t} />
 
-      {recentProspects.length > 0 && (
-        <Card title={tc.commercialPickProspect} className="mb-5">
-          <div className="flex flex-wrap gap-2">
-            <Link href={`/${locale}/tache/commercial`} className={`${!prospect ? btnGold : btnGhost} ${btnSmall}`}>
-              {tc.commercialAllGeneral}
-            </Link>
-            {recentProspects.map((pr) => (
-              <Link
-                key={pr.ref}
-                href={`/${locale}/tache/commercial?ref=${encodeURIComponent(pr.ref)}`}
-                className={`${prospect?.ref === pr.ref ? btnGold : btnGhost} ${btnSmall}`}
-              >
-                {pr.company_name}
+      <dl id="tache-visits" className="mb-4 grid grid-cols-3 gap-2 sm:max-w-md">
+        {[
+          [x.companies, visits.length],
+          [x.interestedN, interested],
+          [x.signedN, signed],
+        ].map(([label, n]) => (
+          <div key={label as string} className="rounded-[16px] border border-line bg-surface px-3 py-2 text-center">
+            <dt className="text-[11px] text-muted">{label}</dt>
+            <dd className="num display text-xl font-extrabold text-ink">{n}</dd>
+          </div>
+        ))}
+      </dl>
+      <Steps steps={x.steps} at={step} />
+
+      {!prospect ? (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Card title={x.pickCompany}>
+            <form method="get" action={base} className="mb-3 flex gap-2">
+              <input id="t3-search" name="q" defaultValue={sp.q ?? ''} placeholder={x.search} className="ui-input" />
+              <button type="submit" className={`${btnPrimary} shrink-0`}>
+                {x.searchGo}
+              </button>
+            </form>
+            {!sp.q && found.length > 0 && <p className="mb-2 text-xs font-semibold text-muted">{x.recent}</p>}
+            {found.length === 0 ? (
+              <p className="text-sm text-muted">{x.noneFound}</p>
+            ) : (
+              <ul id="t3-results" className="grid gap-2">
+                {found.map((p) => (
+                  <li key={p.id}>
+                    <Link href={`${base}?p=${p.id}`} className="flex items-center justify-between gap-2 rounded-[14px] border-[1.5px] border-line bg-white px-3.5 py-2.5 transition hover:border-ink">
+                      <span className="min-w-0">
+                        <span className="block truncate font-display text-sm font-medium text-ink">{p.company_name}</span>
+                        <span className="num text-xs text-muted">
+                          {ltr(p.ref)}
+                          {p.phone ? ` · ${ltr(displayPhone(p.phone))}` : ''}
+                        </span>
+                      </span>
+                      <Pill tone="gray">{(t.prospects.statuses as Record<string, string>)[p.status] ?? p.status}</Pill>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+
+          <Card title={x.newCompany}>
+            <form action={tacheProspectCreateAction} className="grid gap-3">
+              <input type="hidden" name="locale" value={locale} />
+              <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
+                {x.company}
+                <input id="t3-name" name="company_name" required minLength={2} maxLength={160} className="ui-input" />
+              </label>
+              <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
+                {x.phone}
+                <input id="t3-phone" name="phone" required inputMode="tel" dir="ltr" pattern="[0-9 ]{8,11}" className="ui-input" />
+              </label>
+              <fieldset className="flex flex-wrap gap-2">
+                <legend className="mb-1.5 font-display text-[0.8125rem] font-medium text-ink">{x.trade}</legend>
+                {[
+                  ['fournisseur', x.tradeSupplier],
+                  ['architecte', x.tradeArchitect],
+                ].map(([value, label], i) => (
+                  <label key={value} className="cursor-pointer">
+                    <input type="radio" name="trade" value={value} defaultChecked={i === 0} className="peer sr-only" />
+                    <span className="inline-flex min-h-10 items-center rounded-full border-[1.5px] border-line bg-white px-4 font-display text-xs font-medium text-ink peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white">{label}</span>
+                  </label>
+                ))}
+              </fieldset>
+              <button id="t3-create" type="submit" className={btnGold}>
+                {x.create}
+              </button>
+            </form>
+          </Card>
+        </div>
+      ) : (
+        <div className="grid gap-4">
+          <section id="t3-facing" className="rounded-[22px] bg-ink p-5 text-white">
+            <p className="font-display text-xs font-medium text-gold-light">{x.facing}</p>
+            <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="display text-2xl font-extrabold">{prospect.company_name}</h2>
+                <p className="num text-sm text-white/70">
+                  {ltr(prospect.ref)}
+                  {prospect.phone ? ` · ${ltr(displayPhone(prospect.phone))}` : ''}
+                </p>
+              </div>
+              <Link href={base} className="inline-flex min-h-10 items-center rounded-full border border-white/25 px-4 font-display text-xs font-medium text-white hover:bg-white/10">
+                {x.change}
               </Link>
-            ))}
-          </div>
-        </Card>
-      )}
+            </div>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-white/80">{x.facingHint}</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <a id="t3-deck" href={deck} target="_blank" rel="opener" className={btnGold}>
+                {x.openDeck}
+              </a>
+              <a id="t3-pdf" href={pdf} target="_blank" rel="opener" className="inline-flex min-h-11 items-center justify-center rounded-full border-[1.5px] border-white/30 px-5 font-display text-sm font-medium text-white hover:bg-white/10">
+                {x.pdf}
+              </a>
+            </div>
+          </section>
 
-      <CommercialPitch
-        locale={locale}
-        origin={origin}
-        packs={packs}
-        adSpaces={adSpaces}
-        annualRate={settings.annual_discount_rate}
-        offer={offer}
-        initialTab={initialTab}
-        initialAudience={initialAudience}
-        initialMode={initialMode}
-        prospect={prospect ? { ref: prospect.ref, companyName: prospect.company_name, phone: prospect.phone, inviteLink } : null}
-        t={t}
-      />
+          <Card title={x.packs}>
+            <ul id="t3-packs" className="grid gap-3 sm:grid-cols-3">
+              {offer.map((p) => {
+                const on = chosen?.code === p.code
+                return (
+                  <li key={p.code}>
+                    <form action={tachePackOfferAction} className="h-full">
+                      <input type="hidden" name="locale" value={locale} />
+                      <input type="hidden" name="id" value={prospect.id} />
+                      <input type="hidden" name="pack" value={p.code} />
+                      <button type="submit" data-pack={p.code} aria-pressed={on} className={`flex h-full w-full cursor-pointer flex-col gap-1 rounded-[18px] border-[1.5px] p-4 text-start transition ${on ? 'border-gold-light bg-gold-soft' : 'border-line bg-white hover:border-ink'}`}>
+                        <span className="display text-lg font-extrabold text-ink">{nameOf(locale, p)}</span>
+                        {p.price_on_request || !p.monthly_price ? (
+                          <span className="text-sm text-muted">{x.onRequest}</span>
+                        ) : (
+                          <span className="text-ink">
+                            <Amount n={p.monthly_price} locale={locale} />
+                            <span className="text-xs text-muted">{x.perMonth}</span>
+                          </span>
+                        )}
+                      </button>
+                    </form>
+                  </li>
+                )
+              })}
+            </ul>
+
+            <div id="whatsapp" className="mt-4 grid gap-2">
+              {wa ? (
+                <a id="t3-whatsapp" href={`https://wa.me/${wa}?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#1f9d55] px-5 font-display text-base font-medium text-white hover:bg-[#178a49] sm:w-fit">
+                  {x.whatsapp}
+                </a>
+              ) : (
+                <p className="text-sm text-bad">{x.noPhone}</p>
+              )}
+              <p className="text-xs leading-5 text-muted">{x.whatsappNote}</p>
+            </div>
+          </Card>
+
+          <section id="visite" className="card rounded-[22px] border border-line bg-surface p-4 shadow-xs sm:p-5">
+            <h2 className="display mb-3 text-[1.05rem] font-semibold text-ink">{x.result}</h2>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {VISIT_RESULTS.map((result) => (
+                <form key={result} action={tacheVisitResultAction} className="grid gap-2 rounded-[16px] border border-line bg-white p-3">
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="id" value={prospect.id} />
+                  <input type="hidden" name="pack" value={chosen?.code ?? ''} />
+                  <input type="hidden" name="result" value={result} />
+                  {result === 'second_meeting' && (
+                    <label className="grid gap-1 text-xs text-muted">
+                      {x.meetingOn}
+                      <input type="date" name="next_step_on" min={tunisToday()} className="ui-input" />
+                    </label>
+                  )}
+                  <button type="submit" data-result={result} className={`${result === 'signed_up' ? btnGold : result === 'interested' ? btnPrimary : btnGhost} ${btnSmall} w-full`}>
+                    {result === 'interested' ? x.interested : result === 'second_meeting' ? x.secondMeeting : x.signedUp}
+                  </button>
+                </form>
+              ))}
+            </div>
+            <p className="mt-3 text-xs text-muted">
+              {x.stage}: <span className="font-semibold text-ink">{(t.prospects.statuses as Record<string, string>)[prospect.status] ?? prospect.status}</span>
+            </p>
+          </section>
+        </div>
+      )}
     </>
   )
 }

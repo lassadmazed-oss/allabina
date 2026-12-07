@@ -1,56 +1,176 @@
-import Link from 'next/link'
-import { Card, Empty, PageHeader, Pill, btnGhost, btnGold, btnSmall } from '@/components/ui'
-import { requireStaff } from '@/lib/auth'
-import { formatNumber } from '@/lib/format'
+import { SitePicker, TacheFlash, TaskHead } from '@/components/tache/Parts'
+import { Card, Empty, Pill, btnGold, btnPrimary, btnSmall } from '@/components/ui'
+import { tacheNeedAction, tacheNeedArrivedAction } from '@/lib/actions/taches'
+import { formatDate, formatQuantity, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
-import { getSites } from '@/lib/site-queries'
-import { todayIso } from '@/lib/tache'
+import { equipeDict } from '@/lib/i18n/esp-equipe'
+import { tunisToday } from '@/lib/sites'
+import { sb } from '@/lib/supabase'
+import { NEED_STAGE_TONE, QUICK_MATERIALS } from '@/lib/tache'
+import { pickSite, requireTask, taskSites } from '@/lib/tache-access'
+import { siteNeeds } from '@/lib/tache-queries'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: getDict(toLocale((await params).locale)).tache.cards.besoins.title }
+  return { title: equipeDict(toLocale((await params).locale)).tasks.besoins.label }
 }
 
-/** شاشة احتياجات الورشة والنقل المستقلة (T5). */
-export default async function TacheBesoinsPage({ params }: { params: Promise<{ locale: string }> }) {
+/**
+ * T5 «طلب مواد الورشة والنقل»: في 15 ثانية — زرّ المادّة (سمنت · رمل · قرافيي · حديد · آجر)، الكمّية، الوحدة، ونهار
+ * الحاجة. يوصل وحدو لشاشة المشتريات (T7). تحتو الطلبات بألوانها: في الانتظار · تمّ الشراء · الكميون في الطريق ·
+ * وصلت للورشة — و«✓ وصلت» يسجّل الاستلام.
+ */
+export default async function TacheNeedsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ chantier?: string; ok?: string; err?: string }> }) {
   const locale = toLocale((await params).locale)
+  const sp = await searchParams
   const t = getDict(locale)
-  const tc = t.tache
-  const session = await requireStaff(locale, 'sites.supply')
-  const sites = await getSites(session, todayIso())
+  const w = equipeDict(locale)
+  const x = w.t5
+  const { scope } = await requireTask(locale, 'besoins')
+  const sites = await taskSites(scope)
+  const site = pickSite(sites, sp.chantier)
+  const here = (id: string) => `/${locale}/tache/besoins?chantier=${id}`
+  const codes = [...new Set(QUICK_MATERIALS.flatMap((m) => [...m.units]))]
+  const [needs, { data: unitData }] = await Promise.all([site ? siteNeeds(site.id) : Promise.resolve([]), sb().from('material_units').select('code, symbol, name_ar, name_fr').in('code', codes)])
+  const units = new Map(((unitData ?? []) as { code: string; symbol: string | null; name_ar: string; name_fr: string }[]).map((u) => [u.code, u]))
+  const unitLabel = (code: string | null) => {
+    const u = code ? units.get(code) : undefined
+    return u ? (locale === 'fr' ? u.name_fr : u.name_ar) : (code ?? '')
+  }
 
   return (
     <>
-      <PageHeader title={tc.cards.besoins.title} lede={tc.cards.besoins.desc} />
-      {sites.length === 0 ? (
-        <Empty>{tc.noSites}</Empty>
+      <TaskHead code="T5" title={w.tasks.besoins.label} lede={w.tasks.besoins.desc} />
+      <TacheFlash ok={sp.ok} err={sp.err} w={w} t={t} />
+      <SitePicker sites={sites} current={site?.id ?? null} href={here} w={w} />
+
+      {!site ? (
+        <Empty>{w.site.none}</Empty>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2">
-          {sites.map((s) => (
-            <li key={s.id}>
-              <Card>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="num text-xs font-bold text-muted">{s.ref}</p>
-                    <h2 className="display text-lg font-extrabold text-ink">{s.name}</h2>
-                  </div>
-                  {s.incoming > 0 && (
-                    <Pill tone="gold">
-                      <span className="num">{formatNumber(s.incoming)}</span>
-                    </Pill>
-                  )}
+        <div className="grid gap-4 lg:grid-cols-[1fr_1.3fr]">
+          <Card title={x.newTitle} hint={`${site.name} · ${ltr(site.ref)}`}>
+            <form id="t5-form" action={tacheNeedAction} className="grid gap-3">
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="project_id" value={site.id} />
+              <fieldset>
+                <legend className="mb-2 font-display text-[0.8125rem] font-medium text-ink">{x.material}</legend>
+                <div className="grid grid-cols-3 gap-2">
+                  {QUICK_MATERIALS.map((m, i) => (
+                    <label key={m.key} className="cursor-pointer">
+                      <input type="radio" name="material_key" value={m.key} required defaultChecked={i === 0} className="peer sr-only" />
+                      <span
+                        data-material={m.key}
+                        className="flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-[16px] border-[1.5px] border-line bg-white px-2 text-center font-display text-sm font-medium text-ink transition peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-gold-light"
+                      >
+                        {x.materials[m.key]}
+                        <span className="text-[10px] font-normal opacity-70">{m.units.slice(0, 3).map(unitLabel).join(' · ')}</span>
+                      </span>
+                    </label>
+                  ))}
                 </div>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Link href={`/${locale}/admin/chantiers/${s.id}/besoin`} className={`${btnGold} ${btnSmall}`}>
-                    {tc.besoinOpen}
-                  </Link>
-                  <Link href={`/${locale}/admin/chantiers/${s.id}/transport`} className={`${btnGhost} ${btnSmall}`}>
-                    {tc.transportOpen}
-                  </Link>
-                </div>
-              </Card>
-            </li>
-          ))}
-        </ul>
+              </fieldset>
+              <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
+                {x.other}
+                <input name="other" maxLength={120} className="ui-input" />
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
+                  {x.quantity}
+                  <input id="t5-qty" name="quantity" required inputMode="decimal" dir="ltr" className="ui-input num" />
+                </label>
+                <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
+                  {x.unit}
+                  <select id="t5-unit" name="unit" required className="ui-input">
+                    {codes.map((c) => (
+                      <option key={c} value={c}>
+                        {unitLabel(c)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
+                {x.neededOn}
+                <input id="t5-date" type="date" name="needed_on" min={tunisToday()} className="ui-input" />
+              </label>
+              <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
+                {x.note}
+                <input name="note" maxLength={400} className="ui-input" />
+              </label>
+              <button id="t5-send" type="submit" className={`${btnGold} w-full`}>
+                {x.send}
+              </button>
+            </form>
+          </Card>
+
+          <Card title={x.list}>
+            {needs.length === 0 ? (
+              <p className="text-sm text-muted">{x.none}</p>
+            ) : (
+              <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+                <table id="t5-needs" className="w-full min-w-[34rem] border-collapse">
+                  <thead>
+                    <tr>
+                      <th className="ui-th">{x.colMaterial}</th>
+                      <th className="ui-th">{x.colQty}</th>
+                      <th className="ui-th">{x.colStatus}</th>
+                      <th className="ui-th">{x.colAction}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {needs.map((n) => (
+                      <tr key={n.id} id={`n-${n.id}`}>
+                        <td className="ui-td">
+                          <span className="block font-display font-medium text-ink">{n.material_key ? (n.material_key === 'autre' ? n.need.split(' — ')[0] : x.materials[n.material_key as keyof typeof x.materials]) : n.need}</span>
+                          <span className="num text-[11px] text-muted">{ltr(n.ref)}</span>
+                          {n.needed_on && (
+                            <span className="block text-[11px] text-muted">
+                              {x.needed} {formatDate(n.needed_on)}
+                            </span>
+                          )}
+                        </td>
+                        <td className="ui-td num whitespace-nowrap">{n.quantity !== null ? `${formatQuantity(n.quantity)} ${unitLabel(n.unit)}` : '—'}</td>
+                        <td className="ui-td">
+                          <span data-stage={n.stage}>
+                            <Pill tone={NEED_STAGE_TONE[n.stage]}>{x.stages[n.stage]}</Pill>
+                          </span>
+                          {n.supplier && (
+                            <span className="mt-1 block text-[11px] text-muted">
+                              {x.supplier}: {n.supplier}
+                            </span>
+                          )}
+                          {n.transport && (
+                            <span className="block text-[11px] text-muted">
+                              {x.carrier}: {n.transport.carrier}
+                              {n.transport.needed_on ? ` · ${formatDate(n.transport.needed_on)}` : ''}
+                            </span>
+                          )}
+                          {n.stage === 'refused' && n.decision_note && <span className="mt-1 block text-[11px] text-bad">{n.decision_note}</span>}
+                          {n.arrived_at && (
+                            <span className="block text-[11px] text-muted">
+                              {x.arrivedOn} {formatDate(n.arrived_at)}
+                            </span>
+                          )}
+                        </td>
+                        <td className="ui-td">
+                          {(n.stage === 'bought' || n.stage === 'on_the_way') && (
+                            <form action={tacheNeedArrivedAction}>
+                              <input type="hidden" name="locale" value={locale} />
+                              <input type="hidden" name="project_id" value={site.id} />
+                              <input type="hidden" name="need_id" value={n.id} />
+                              <button type="submit" className={`${n.stage === 'on_the_way' ? btnGold : btnPrimary} ${btnSmall} whitespace-nowrap`}>
+                                {x.arrived}
+                              </button>
+                            </form>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        </div>
       )}
     </>
   )
