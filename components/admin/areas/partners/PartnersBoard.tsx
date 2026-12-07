@@ -1,6 +1,6 @@
 import AddProspectForm from '@/components/AddProspectForm'
 import SupplierFields from '@/components/SupplierFields'
-import { BulkForm, Btn, Choice, Chips, Empty, Field, FormActions, FormGrid, Input, MoreItem, Notice, PageHead, Pager, Pill, Section, Select, Sheet, Stat, Stats, Submit, Table, Tabs, Textarea, withParam, type Row, type Tone } from '@/components/admin/kit'
+import { BulkForm, Btn, Choice, Chips, Empty, Field, FormActions, FormGrid, MoreItem, Notice, PageHead, Pager, Pill, Search, Section, Select, Sheet, Stat, Stats, Submit, Table, Tabs, Textarea, withParam, type Row, type Tone } from '@/components/admin/kit'
 import { assignProspectsAction } from '@/lib/actions/prospects'
 import { saveSupplierAction } from '@/lib/actions/suppliers'
 import { setProApplicationStatusAction } from '@/lib/actions/pros'
@@ -235,19 +235,28 @@ export default async function PartnersBoard({ locale, t, session, sp }: { locale
         moreLabel={v.more}
         closeLabel={v.close}
       >
-        <form className="aa-search" action={path} role="search">
-          {group ? <input type="hidden" name="groupe" value={group} /> : null}
-          {mine ? <input type="hidden" name="moi" value="1" /> : null}
-          {sp.tab && isBoardTab(sp.tab) ? <input type="hidden" name="tab" value={sp.tab} /> : null}
-          {kept(['todo', 'categorie', 'wilaya', 'responsable', 'source', 'statut'])}
-          <Input type="search" name="q" defaultValue={q} placeholder={w.searchHint} aria-label={w.search} maxLength={80} />
-          <Btn type="submit" kind="line" size="sm">
-            {w.search}
-          </Btn>
+        <div className="aa-search">
+          <Search
+            action={path}
+            q={q}
+            placeholder={w.searchHint}
+            label={w.search}
+            keep={{
+              groupe: group ?? undefined,
+              moi: mine ? '1' : undefined,
+              tab: sp.tab && isBoardTab(sp.tab) ? sp.tab : undefined,
+              todo: sp.todo,
+              categorie: sp.categorie,
+              wilaya: sp.wilaya,
+              responsable: sp.responsable,
+              source: sp.source,
+              statut: sp.statut,
+            }}
+          />
           <Btn sheet="filters" kind={nFilters ? 'primary' : 'quiet'} size="sm">
             {nFilters ? `${v.kit.filters} · ${nFilters}` : v.kit.filters}
           </Btn>
-        </form>
+        </div>
         <Chips label={w.groupsLabel} items={groupChips} />
       </PageHead>
 
