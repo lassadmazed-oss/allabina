@@ -149,7 +149,9 @@ describe('«شركاء اللّبنة»: المجموعة الفارغة وال�
     expect(view).toContain('emptyDirectory: p.empty,')
   })
   it('مرحلة وحدة: «المرحلة» موش «المراحل»', () => {
-    expect(read('app/[locale]/partenaires/[ref]/page.tsx')).toContain('stageIds.length === 1 ? s.stagesLinkOne : s.stagesLink')
+    // صفحة الشريك = partenaire.html (07/12/2026): «تبان في المرحلة» / «تبان في المراحل»؛ المعماري: «المرحلة» / «المراحل»
+    expect(read('components/ds/partenaire/PartnerDs.tsx')).toContain("stageIds.length > 1 ? L('تبان في المراحل', 'Présent aux étapes') : L('تبان في المرحلة', 'Présent à l’étape')")
+    expect(read('components/ds/architecte/ArchitectDs.tsx')).toContain("stageIds.length === 1 ? L('المرحلة ', 'étape ') : L('المراحل ', 'étapes ')")
     expect(ar.shuraka.stagesLinkOne).toMatch(/المرحلة$/)
     expect(fr.shuraka.stagesLinkOne).toMatch(/étape$/)
   })

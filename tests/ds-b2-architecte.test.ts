@@ -19,7 +19,7 @@ const PAGE = read('app/[locale]/partenaires/[ref]/page.tsx')
 
 describe('صفحة المعماري كيما التصميم', () => {
   it('المعماري برك يمشي لـArchitectDs، والمعماري الداخلي يقعد على صفحة الشريك (التصميم يبعثو لـpartenaire.html)', () => {
-    expect(PAGE).toContain("return raw.trade === 'architecte' ? <ArchitectDs locale={locale} slug={slug} /> : <PartnerDs locale={locale} slug={slug} />")
+    expect(PAGE).toContain("{raw.trade === 'architecte' ? <ArchitectDs locale={locale} slug={slug} /> : <PartnerDs locale={locale} slug={slug} />}")
     expect(DS).not.toContain('PartnerLegacy')
   })
 
@@ -115,7 +115,9 @@ describe('صفحة المعماري كيما التصميم', () => {
 
   it('صفحة مخبّية: بلا جلسة ولا كوكيز ولا عنوان في الخادم', () => {
     expect(DS).not.toMatch(/getSession|cookies\(|headers\(|searchParams/)
-    expect(DS).toContain('<PublicHeader locale={locale} t={t} path={`/partenaires/${partnerSlug(partner.ref)}`} overlay solid />')
+    // الرأس الطافي في الصفحة (للزوز: المعماري والشريك)
+    expect(PAGE).toContain('<PublicHeader locale={locale} t={t} path={`/partenaires/${partnerSlug(raw.ref)}`} overlay solid />')
+    expect(PAGE).not.toMatch(/getSession|cookies\(|headers\(/)
   })
 
   it('البلايص متاع main (Packs v2، portfolio architecte): #architect-services و#architect-portfolio جاهزين', () => {

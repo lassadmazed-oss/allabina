@@ -194,6 +194,7 @@ describe('طلب الاتّصال من زائرٍ بلا حساب', () => {
     expect(body).toContain('LEADS_PER_HOUR')
     // من تجاوز الحدّ أو ملأ الخانة يرى جواب النجاح نفسه، ولا يُكتب شيء
     expect(body.indexOf("if (str(form, 'company_url') !== '') redirect(done)")).toBeLessThan(body.indexOf("from('partner_leads').insert"))
-    expect(read('app/[locale]/partenaires/[ref]/page.tsx')).toContain('name="company_url"')
+    // الفورم متاع partenaire.html (PartnerAsk) والمعماري (ArchitectAsk)
+    for (const f of ['components/ds/partenaire/PartnerAsk.tsx', 'components/ds/architecte/ArchitectAsk.tsx']) expect(read(f), f).toContain('name="company_url"')
   })
 })

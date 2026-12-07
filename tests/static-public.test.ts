@@ -126,15 +126,26 @@ describe('الصفحات العمومية المخبّية', () => {
     expect(api).toContain('session?.citizenId ? await myPicks(session.citizenId) : { articles: session ? [] : await readBasket(), architect: null }')
     const article = read('app/[locale]/choix/[ref]/page.tsx')
     expect(article).toContain('export function generateStaticParams(): { ref: string }[] {')
+    expect(article).toContain('<UrlFlash')
+    expect(article).toContain('flashTexts(')
+    expect(article).not.toContain('<Flash ')
     const partner = read('app/[locale]/partenaires/[ref]/page.tsx')
     expect(partner).toContain('export function generateStaticParams(): { ref: string }[] {')
-    expect(partner).toContain('<ArchitectChoice')
-    expect(partner).toContain('<CitizenNameInput id="lead-name"')
-    // ?ok= و?err= بعد الفعل: النصوص اللي تلزم برك، موش القاموس الكلّ
-    for (const page of [article, partner]) {
-      expect(page).toContain('<UrlFlash')
+    // صفحة الشريك والمعماري = partenaire.html وarchitecte.html (07/12/2026): «اختارو» واللي اختارو و«+» في المتصفّح،
+    // والاسم معبّي للحريف، و?ok=/?err= يتقراو في المتصفّح بالنصوص اللي تلزم برك (flashTexts)، موش القاموس الكلّ
+    const archi = read('components/ds/architecte/ArchitectDs.tsx')
+    const ds = read('components/ds/partenaire/PartnerDs.tsx')
+    expect(archi).toContain('<ArchitectPick locale={locale} architectId={partner.supplier_id} back={here}')
+    expect(ds).toContain('<PvAdd locale={locale} articleId={a.article_id} back={here}')
+    for (const ask of ['components/ds/architecte/ArchitectAsk.tsx', 'components/ds/partenaire/PartnerAsk.tsx']) {
+      const src = read(ask)
+      expect(src, ask).toContain('if (user?.citizen && user.fullName) setName((n) => n || user.fullName)')
+      expect(src, ask).toContain('useSearchParams()')
+    }
+    for (const page of [archi, ds]) {
       expect(page).toContain('flashTexts(')
       expect(page).not.toContain('<Flash ')
+      expect(page).not.toMatch(/getSession|cookies\(|headers\(/)
     }
   })
 

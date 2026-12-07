@@ -31,7 +31,8 @@ const SQL = read('supabase/migrations/20270326090000_shuraka.sql')
 const OLD_VIEW = read('supabase/migrations/20270313090000_textes_francais.sql')
 // الدليل = partenaires.html (07/12/2026): الصفحة في الخادم، والحركة في PartnersDirectory
 const DIRECTORY = [read('app/[locale]/partenaires/partenaires-view.tsx'), read('components/ds/partenaires/PartnersDirectory.tsx')].join('\n')
-const PAGE = read('app/[locale]/partenaires/[ref]/page.tsx')
+// صفحة الشركة = partenaire.html (07/12/2026): الصفحة + PartnerDs (الخادم) + PartnerLive (الحركة)
+const PAGE = ['app/[locale]/partenaires/[ref]/page.tsx', 'components/ds/partenaire/PartnerDs.tsx', 'components/ds/partenaire/PartnerLive.tsx'].map(read).join(' ')
 const MAP = read('components/PartnersMap.tsx')
 const PICKER = read('components/MapPicker.tsx')
 const CSS = read('app/globals.css')
@@ -94,7 +95,8 @@ describe('الهاتف وواتساب', () => {
   })
 
   it('على الرقم العمومي (اللي يبان كي الباك فيه «الهاتف»)', () => {
-    expect(PAGE).toContain('const whatsapp = whatsappOf(partner.phone)')
+    // الشركة «مثال» ما عندهاش رقم حقيقي: واتساب اللّبنة
+    expect(PAGE).toContain('const whatsapp = example ? null : whatsappOf(partner.phone)')
     expect(OLD_VIEW).toContain('case when p.shows_phone then s.phone end as phone')
   })
 })
@@ -239,20 +241,23 @@ describe('الخريطة: السرعة والأمان', () => {
 })
 
 describe('صفحة الشركة', () => {
-  it('ثلاثة تبويبات بالراديو، والتبويب الأوّل محلول', () => {
-    expect(PAGE).toContain('id="tab-main" value="main" defaultChecked')
-    for (const panel of ['main', 'location', 'trust']) expect(PAGE).toContain(`data-panel="${panel}"`)
-    expect(CSS).toContain(".shuraka-tabs:has(#tab-main:checked) [data-panel]:not([data-panel='main'])")
+  // التصميم (partenaire.html، 07/12/2026) ما عندوش تبويبات: الأقسام تحت بعضها، بنفس المعرّفات (#location، #trust)
+  it('الأقسام تحت بعضها: المنتجات، «عن الشركة» والمربّعات (#trust)، «وين تلقاهم» بالخريطة (#location)', () => {
+    const order = ['id="partner-articles"', 'id="architect-designs"', '<dl className="pv-facts" id="trust">', '<section className="pv-sec" id="location"', 'id="pv-others-t"'].map((x) => PAGE.indexOf(x))
+    expect(order.every((i) => i > 0)).toBe(true)
+    expect([...order].sort((a, b) => a - b)).toEqual(order)
+    expect(PAGE).toContain('<PartnersMap pins={pin} mode="single"')
   })
 
-  it('«اطلب أن يتّصلوا بك» popover، ويتحلّ بـ #contact (حتّى بعد الإرسال)', () => {
-    expect(PAGE).toContain('<aside id="contact" popover="auto"')
-    expect(PAGE).toContain('<OpenOnHash id="contact" />')
-    expect(PAGE).toContain('<a href="#contact" className="shuraka-cta">')
+  it('«اطلب» يهزّ لبطاقة الطلب #contact اللي تتبعك (وفي التليفون الشريط)', () => {
+    expect(PAGE).toContain('<aside className="pv-side" id="contact" aria-labelledby="pv-ask-title">')
+    expect(PAGE).toContain('<a className="btn-hero magnetic pv-ask" href="#contact" data-ask-btn>')
+    expect(PAGE).toContain('<a className="pv-dock-ask" href="#contact" data-ask-btn tabIndex={-1}>')
+    expect(PAGE).toContain("const a = (e.target as Element).closest('[data-ask-btn]')")
   })
 
   it('بلا تقييمات مكتوبة بالقلم', () => {
-    expect(PAGE).toContain('s.trust.reviewsSoon')
+    expect(PAGE).toContain("L('الآراء تجي كي يكمّل الحريف مشروعه معاهم.'")
     expect(PAGE).not.toMatch(/rating|★/i)
   })
 

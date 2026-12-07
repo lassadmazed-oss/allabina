@@ -52,7 +52,8 @@ describe('مساحة اللمس `tap`', () => {
     // «الكلّ» في رأس أقسام الأولى القديمة راح مع الأقسام (06/12/2026، «الصفحات اللي صمّمتها استعملهم كيما هوما»)
     expect(read('app/[locale]/page.tsx')).not.toContain('SectionHead')
     expect(read('components/AdShowcase.tsx')).toContain('className="ad-cta tap ')
-    expect(read('app/[locale]/partenaires/[ref]/page.tsx')).toContain('<a href={telOf(phone)} className="tap num ')
+    // صفحة الشريك = partenaire.html (07/12/2026): رقم الفرع 44 px في الشاشات باللمس (رقم الشركة: زرّ التصميم 52 px)
+    expect(read('styles/ds-b2/partenaire.css')).toContain(':where(.ds-c-partenaire) .ds-pv-branches small a { display: inline-flex; align-items: center; min-height: 44px; }')
     expect(read('app/[locale]/modeles/[slug]/page.tsx')).toContain('href={`/${locale}/modeles`} className="tap inline-block')
     expect(read('app/[locale]/choix/[ref]/page.tsx')).toContain('className="tap inline-block text-sm font-semibold text-brand')
   })
@@ -60,7 +61,8 @@ describe('مساحة اللمس `tap`', () => {
   it('الباقي بعد القيس المحلّي: اسم المعماري، الرجوع في صفحة الشريك، «أنت معماري؟»، الخصوصية في «اتّصل بنا»، «نسيت كلمة السرّ؟»', () => {
     // «شكون باش يرسم دارك؟» = architectes.html (07/12/2026): الأزرار والروابط 44 px في الشاشات باللمس (الاختصاصات 46–50 في التصميم)
     expect(read('styles/ds-b2/architectes.css')).toContain(':where(.ds-c-architectes) .ah-go, :where(.ds-c-architectes) .ah-alt, :where(.ds-c-architectes) .ah-seg button { min-height: 44px; }')
-    expect(read('app/[locale]/partenaires/[ref]/page.tsx')).toContain('<Link href={back} className="tap inline-flex')
+    // الرجوع في صفحة الشريك = مسار التصميم («الشركاء › الصنف»)، 44 px باللمس
+    expect(read('styles/ds-b2/partenaire.css')).toContain(':where(.ds-c-partenaire) .pv-bc a, :where(.ds-c-partenaire) .ds-pv-print, ')
     expect(read('app/[locale]/modeles/[slug]/page.tsx')).toContain('className="tap mt-2 inline-block text-sm font-semibold text-brand underline underline-offset-4">\n                  {t.archi.exampleCta}')
     expect(read('app/[locale]/contact/page.tsx')).toContain('href={`/${locale}/confidentialite`} className="tap inline-block')
     expect(read('app/[locale]/connexion/page.tsx')).toContain('href={`/${locale}/citoyen/mot-de-passe`} className="tap inline-block')

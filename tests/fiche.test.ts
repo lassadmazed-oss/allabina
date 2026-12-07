@@ -10,7 +10,8 @@ import { BRANCHES_MAX, TAGS_MAX, cleanLine, cleanMapsUrl, cleanTags, isMapsUrl, 
 
 const read = (p: string) => readFileSync(p, 'utf8')
 const SQL = read('supabase/migrations/20261221090000_fiche_entreprise.sql')
-const PAGE = read('app/[locale]/partenaires/[ref]/page.tsx')
+// صفحة الشريك = partenaire.html (07/12/2026): الصفحة + PartnerDs (الخادم) + الفورم و«+» (المتصفّح)
+const PAGE = ['app/[locale]/partenaires/[ref]/page.tsx', 'components/ds/partenaire/PartnerDs.tsx', 'components/ds/partenaire/PartnerAsk.tsx', 'components/ds/partenaire/PartnerPick.tsx'].map(read).join(' ')
 const DIRECTORY = read('app/[locale]/partenaires/partenaires-view.tsx')
 const ACTIONS = read('lib/actions/partners.ts')
 const bodyOf = (name: string) => {
@@ -110,14 +111,15 @@ describe('الصفحة: الفكرة من هناك، والاتّصال من ا�
   it('أوّل زرّ في شريط الأفعال «اطلب ديفي من اللَّبنة» (أو الاستشارة، أو التمويل)', () => {
     const bar = PAGE.slice(PAGE.indexOf('id="partner-actions"'))
     expect(bar.indexOf('href="#contact"')).toBeGreaterThan(-1)
-    expect(bar.indexOf('href="#contact"')).toBeLessThan(bar.indexOf('telOf(partner.phone)'))
+    expect(bar.indexOf('href="#contact"')).toBeLessThan(bar.indexOf('href={telHref}'))
   })
 
   it('لا بريد في الصفحة العمومية؛ واتساب على الرقم العمومي برك (ملفّو، 05/12/2026)', () => {
     // «لا واتساب» كان اختياري (23/11)؛ من 04/12 الحريف والشركة مباشرة، وملفّو «شركاء اللّبنة» فيه «واتساب مباشر»
     expect(PAGE).not.toMatch(/mailto:/)
     expect(PAGE).not.toMatch(/partner\.email/)
-    expect(PAGE).toContain('const whatsapp = whatsappOf(partner.phone)')
+    // الشركة «مثال» ما عندهاش رقم حقيقي: واتساب اللّبنة (companyWhatsappHref)
+    expect(PAGE).toContain('const whatsapp = example ? null : whatsappOf(partner.phone)')
     expect(PAGE.match(/wa\.me/g)).toHaveLength(1)
   })
 
@@ -127,9 +129,10 @@ describe('الصفحة: الفكرة من هناك، والاتّصال من ا�
 
   it('الكاتالوج في صفحة الشركة يختار للزائر كذلك', () => {
     // الصفحة مخبّية (04/12/2026): الزرّ يتعرف في المتصفّح — الحريف والزائر يختارو، غيرهما لا
-    expect(PAGE).toContain('<CardPick locale={locale} articleId={a.article_id} back={here}')
-    const picks = read('components/PublicPicks.tsx')
-    expect(picks).toContain('<form action={pickArticleAction}>')
+    // «+» متاع التصميم على السلّة الحقيقية (PartnerPick، 07/12/2026)
+    expect(PAGE).toContain('<PvAdd locale={locale} articleId={a.article_id} back={here}')
+    const picks = read('components/ds/partenaire/PartnerPick.tsx')
+    expect(picks).toContain('<form action={pickArticleAction} className="ds-pv-addf">')
     expect(picks).toContain('if (user && !user.citizen) return null')
   })
 

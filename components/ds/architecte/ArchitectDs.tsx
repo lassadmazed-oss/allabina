@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation'
 import { Suspense, type ReactNode } from 'react'
 import AmountWords from '@/components/AmountWords'
 import PartnersMap from '@/components/PartnersMap'
-import PublicHeader from '@/components/PublicHeader'
 import { WhenParam } from '@/components/UrlFlash'
 import ArchitectAsk from '@/components/ds/architecte/ArchitectAsk'
 import ArchitectLive, { type DsGalleryItem } from '@/components/ds/architecte/ArchitectLive'
@@ -340,7 +339,6 @@ export default async function ArchitectDs({ locale, slug }: { locale: Locale; sl
 
   return (
     <>
-      <PublicHeader locale={locale} t={t} path={`/partenaires/${partnerSlug(partner.ref)}`} overlay solid />
       <div className="ds ds-c-architecte">
         <main id="main" className="aq" data-aq>
           {/* ============ ARCHITECT: who they are, and their work at a glance ============ */}

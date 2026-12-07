@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import PublicHeader from '@/components/PublicHeader'
 import ArchitectDs from '@/components/ds/architecte/ArchitectDs'
 import PartnerDs from '@/components/ds/partenaire/PartnerDs'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -55,5 +56,12 @@ export default async function PartnerPage({ params }: { params: Promise<{ locale
   if (!ref) notFound()
   const raw = await publicPartner(ref)
   if (!raw) notFound()
-  return raw.trade === 'architecte' ? <ArchitectDs locale={locale} slug={slug} /> : <PartnerDs locale={locale} slug={slug} />
+  const t = getDict(locale)
+  // الرأس الطافي فوق الصفحتين (التصميم: body.hdr-solid)
+  return (
+    <>
+      <PublicHeader locale={locale} t={t} path={`/partenaires/${partnerSlug(raw.ref)}`} overlay solid />
+      {raw.trade === 'architecte' ? <ArchitectDs locale={locale} slug={slug} /> : <PartnerDs locale={locale} slug={slug} />}
+    </>
+  )
 }
