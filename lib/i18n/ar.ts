@@ -3716,6 +3716,7 @@ export const ar = {
       planYes: 'عنده بلان',
       planNo: 'ما عندوش بلان: معماري يعملهولو',
       architect: 'المعماري اللي اختارو',
+      wantedStart: 'يحبّ يبدا',
       description: 'وصفه',
       offer: 'العرض',
       client: 'الحريف',

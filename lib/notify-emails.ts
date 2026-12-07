@@ -43,6 +43,27 @@ export async function flushNotificationEmails(limit = 25): Promise<number> {
   }
 }
 
+/**
+ * «مطلب جديد» يتكتب في الطابور وقت الإنشاء (on_request_created)، قبل ما توصل الطوابق والميزانية والبلان والمعماري
+ * ونوع الأشغال وشهر البداية (تحديثات بعد الإنشاء — V4، وجدها agent 3، 07/12/2026). وقت البعث نقراو الملخّص من المطلب
+ * من جديد: الـflush يمشي في after() وفي الـcron، والتحديثات تمّت. القراءة تفشل ← نبعثو اللي في الطابور، كيما قبل.
+ */
+const FRESH_TEAM_KINDS = new Set(['request_new', 'complement'])
+const REQUEST_LINK = /^\/admin\/demandes\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/
+
+export async function freshPayload(q: QueueRow): Promise<Record<string, unknown>> {
+  const stored = q.payload ?? {}
+  if (q.audience !== 'team' || !FRESH_TEAM_KINDS.has(q.kind)) return stored
+  const id = REQUEST_LINK.exec(q.link ?? '')?.[1]
+  if (!id) return stored
+  try {
+    const { data, error } = await sb().rpc('request_digest_by_id', { p_request: id })
+    return !error && data && typeof data === 'object' && !Array.isArray(data) ? { ...stored, ...(data as Record<string, unknown>) } : stored
+  } catch {
+    return stored
+  }
+}
+
 async function deliver(
   q: QueueRow & { id: number; citizen_id: string | null; supplier_id: string | null },
   governorate: (code: string, locale: Locale) => string | null
@@ -69,7 +90,7 @@ async function deliver(
   }
   if (!to) return 'no_address'
 
-  const notice = buildNotice(q, { t: getDict(locale), locale, site: siteUrl(), governorate: (code) => governorate(code, locale), name })
+  const notice = buildNotice({ ...q, payload: await freshPayload(q) }, { t: getDict(locale), locale, site: siteUrl(), governorate: (code) => governorate(code, locale), name })
   if (!notice) return 'unknown_kind'
   const kind = q.audience === 'team' ? 'notify.team' : q.audience === 'citizen' ? 'notify.client' : 'notify.partner'
   return sendEmail({
