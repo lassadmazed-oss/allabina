@@ -29,7 +29,7 @@ const ADD = 'add-item-sheet'
  * Partner space, door 3 «Catalogue» (supplier, V4, compact). One job: keep my items up to date. One main action:
  * «add an item», a sheet with one short form (name, kind with its unit, price, photo). The items in photo cards,
  * 2 per row on a phone, 4 on a computer, filtered by state in one row of tabs (the reference prices at its end).
- * The x/y quota is on the door, and again only in the add sheet. Named catalogues are a side trip (sheet). Each item
+ * The x/y quota is the head's one line (the door carries no number: nothing waits there). Named catalogues are a side trip (sheet). Each item
  * opens its own page.
  */
 export default async function MyItemsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ etat?: string; n?: string; ok?: string; err?: string }> }) {
@@ -65,7 +65,7 @@ export default async function MyItemsPage({ params, searchParams }: { params: Pr
 
   return (
     <>
-      <DoorHead title={k.title} lead={k.lead}>
+      <DoorHead title={k.title} lead={quota}>
         {full ? (
           <Link href={`/${locale}/fournisseur/abonnement`} className="es-btn es-btn-line es-btn-sm">
             {k.bigger}

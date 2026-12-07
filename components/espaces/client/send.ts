@@ -1,0 +1,43 @@
+import { boardLineAmount, type BoardLine } from '@/lib/board'
+import type { Board } from '@/lib/board-queries'
+import { defaultQuantity, sumAmounts } from '@/lib/choices'
+import { parseWantedStart, wantedStartMonths } from '@/lib/wanted-start'
+
+/**
+ * «ابعثلنا» (V4 agent 2, step 5 of the closed loop): what the send page shows before the client sends.
+ * Pure helpers, so the page and its tests read the same rules.
+ */
+
+/** «وقتاش تحبّ تبدا؟»: the months as the client reads them (month name and year); the value is `YYYY-MM`, as the send actions read it */
+export function startOptions(months: readonly string[], now: Date = new Date()): { value: string; label: string }[] {
+  return wantedStartMonths(now).map((value) => ({ value, label: `${months[Number(value.slice(5, 7)) - 1]} ${value.slice(0, 4)}` }))
+}
+
+/** `?wanted_start=YYYY-MM` from the link (the estimate, the on-plan quote): chosen when in range, else «ما نعرفش توّا» (empty) */
+export function startPreset(raw: string | undefined, now: Date = new Date()): string {
+  const value = (raw ?? '').trim()
+  return parseWantedStart(value, now) ? value : ''
+}
+
+export type SendPicks = { lines: BoardLine[]; total: number; left: number }
+
+const NONE: SendPicks = { lines: [], total: 0, left: 0 }
+
+/**
+ * The pieces that go with the request, as the send actions take them: the board being prepared, a house (a shop board
+ * stays as it is), the pieces still listed (boardSnapshot). A board opened with a suggested area gets its quantities
+ * again on the house's area, as sendDraftWithRequest does when the client sends from the estimate.
+ */
+export function picksToSend(board: Board | null, area: number | null): SendPicks {
+  if (!board || board.project.status !== 'draft' || board.project.work_kind === 'amenagement') return NONE
+  const resize = !board.project.details_confirmed && area !== null && area > 0
+  const lines = board.lines
+    .filter((l) => l.available)
+    .map((l) => {
+      const category = resize ? board.categories.find((c) => c.code === l.category_code) : undefined
+      if (!category || area === null) return l
+      const quantity = defaultQuantity(category, Math.round(area * 100) / 100)
+      return { ...l, quantity, amount: boardLineAmount(l.price, quantity) }
+    })
+  return { lines, total: sumAmounts(lines.map((l) => l.amount)), left: board.lines.length - lines.length }
+}

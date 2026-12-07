@@ -12,22 +12,22 @@ import { logoutAction } from '@/lib/actions/auth'
 import { shellVars, type Display } from '@/lib/display'
 import type { Dict, Locale } from '@/lib/i18n'
 import type { BellData } from '@/lib/notification-queries'
-import { BottomDoors, MoreLinks, PathLine, PhonePages, RailDoors, TopTitle } from './AdminNav'
-import type { AdminMenu } from './doors'
+import { BottomDoors, MoreTiles, PathLine, PhonePages, RailDoors, TopTitle } from './AdminNav'
+import { MORE_SHEET, type AdminMenu } from './doors'
 import { Skel } from './kit/Skeleton'
 import Sheet, { SheetButton } from './kit/Sheet'
 
 export type SpaceLink = { key: string; href: string; label: string; current: boolean; unread?: number }
 
-/** the account sheet's id: rare things live there (other spaces, settings, display, language, log out) */
-export const ACCOUNT_SHEET = 'ak-account'
-
 /**
  * The admin's own frame (V4, 07/12/2026). The admin no longer uses components/Shell.tsx (the client and partner spaces keep it).
  *
- * - Desktop: a slim dark rail with the doors (the open door's pages under it), the bell, and the account at the bottom.
- * - Phone: a short top bar (back, brand, the door's name, bell, account), the open door's pages as one row of chips, and the
- *   doors in a bottom bar.
+ * - Order F (owner 07/12/2026, "10 or 100 times easier"): 3 doors, «توّا» · «الملفّات» · «المزيد». «المزيد» is one sheet:
+ *   the tiles (every other page, nothing deleted), then the account (other spaces, display, language, site, log out). The
+ *   «المزيد» door and the avatar both open it.
+ * - Desktop: a slim dark rail with the 3 doors (inside a tile, its pages under «المزيد»), the bell, the account at the bottom.
+ * - Phone: a short top bar (back, brand, the door's or tile's name, bell, account), a tile's pages as one row of chips, and
+ *   the 3 doors in a bottom bar.
  * - Speed: the frame paints as soon as the session is known. The counters (menu), the bell, the role names and the other
  *   spaces are promises: each part streams in on its own, and the page never waits for them.
  */
@@ -76,7 +76,7 @@ export default function AdminShell({
           <Suspense fallback={null}>
             <BellSlot bell={bell} label={t.notify.title} />
           </Suspense>
-          <SheetButton target={ACCOUNT_SHEET} label={v.accountOpen} className="ak-me">
+          <SheetButton target={MORE_SHEET} label={v.accountOpen} className="ak-me">
             <span aria-hidden="true">{initial}</span>
           </SheetButton>
         </span>
@@ -99,7 +99,7 @@ export default function AdminShell({
         <Suspense fallback={<RailSkeleton />}>
           <RailSlot menu={menu} label={v.doorsLabel} pagesLabel={v.pagesLabel} />
         </Suspense>
-        <SheetButton target={ACCOUNT_SHEET} label={v.accountOpen} className="ak-rail-me">
+        <SheetButton target={MORE_SHEET} label={v.accountOpen} className="ak-rail-me">
           <span className="ak-me" aria-hidden="true">
             {initial}
           </span>
@@ -130,13 +130,13 @@ export default function AdminShell({
         <BottomSlot menu={menu} label={v.doorsLabel} />
       </Suspense>
 
-      <Sheet id={ACCOUNT_SHEET} title={userName} kicker={v.accountOpen} closeLabel={v.close}>
+      <Sheet id={MORE_SHEET} title={v.nav.more} kicker={userName} closeLabel={v.close}>
         <div className="ak-account">
+          <Suspense fallback={<Skel h="12rem" r="18px" />}>
+            <MoreSlot menu={menu} label={v.nav.more} />
+          </Suspense>
           <Suspense fallback={null}>
             <SpacesSlot spaces={spaces} title={v.otherSpaces} unreadLabel={t.notify.unread} />
-          </Suspense>
-          <Suspense fallback={<Skel h="6rem" r="18px" />}>
-            <MoreSlot menu={menu} label={v.settings} />
           </Suspense>
           <div className="ak-account-row">
             <DisplaySettings initial={display} locale={locale} w={displayWords} />
@@ -188,7 +188,7 @@ async function TopTitleSlot({ menu, fallback }: { menu: Promise<AdminMenu>; fall
   return <TopTitle menu={await menu} fallback={fallback} />
 }
 async function MoreSlot({ menu, label }: { menu: Promise<AdminMenu>; label: string }) {
-  return <MoreLinks menu={await menu} label={label} />
+  return <MoreTiles menu={await menu} label={label} />
 }
 async function RoleSlot({ role, fallback }: { role: Promise<string>; fallback: string }) {
   return <small>{(await role) || fallback}</small>
@@ -240,7 +240,7 @@ async function SpacesSlot({ spaces, title, unreadLabel }: { spaces: Promise<Spac
 function RailSkeleton() {
   return (
     <div className="ak-rail-nav" aria-hidden="true">
-      {Array.from({ length: 5 }, (_, i) => (
+      {Array.from({ length: 3 }, (_, i) => (
         <span key={i} className="ak-door ak-door--skel">
           <span className="ak-door-ic" />
           <span className="ak-skel ak-skel--dark" style={{ width: `${50 + ((i * 13) % 30)}%`, height: '.75rem' }} />

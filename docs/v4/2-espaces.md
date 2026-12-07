@@ -76,6 +76,46 @@ referral link, WhatsApp) → 3. team tasks (screens, then gaps 1–6) → 4. cli
 - shared space code: `components/espaces/**`;
 - texts: `lib/i18n/v4/espaces.ts` (`dict.v4espaces`); styles: `styles/v4/espaces.css`.
 
+## F6 proposal, 07/12 (owner's order F; waiting for the owner's go)
+
+Dev-only page `/fournisseur/apercu/f` (`?p=partner`, `?p=client`, `?p=client&at=site`), built from the real kit and the
+home shapes shared with the admin (agent 3, rule 9): `components/espaces/HomeParts.tsx` (house photo, 7 bars +
+«المرحلة n من 7», ONE dark «الخطوة الجاية» band with ONE gold button, who is with me (call · WhatsApp), «شنوّة صار»).
+`SpaceFrame lean` (off for every real page): no back arrow on a door's home, the language moves into the account sheet.
+`LeadList waiting` (no «جديد» pill in a list of waiting ones) and `rowsFrom` (the band's request is not listed twice).
+Shots in `shots/2-espaces/`: `MOCK-before-partner-{today,requests}-375-{ar,fr}`, `MOCK-F-partner-*`, `MOCK-F-client-*`.
+
+**F5 counts** (headless Chrome, 375 × 812, Arabic, first screen; taps = every link/button/field on it, frame included):
+
+| Screen | Taps | Gold | Words | Doors | Pages |
+|---|---|---|---|---|---|
+| Partner home: Today → Requests home | 19 → 10 (−47%) | 0 → 1 | 83 → 30 (−64%) | 5 → 3 | 26 → 3 doors (+ sheets) |
+| Partner Requests → Requests home | 23 → 10 (−57%) | 1 → 1 | 85 → 30 (−65%) | | |
+| Architect home: Today → «مشاريعي» (the project being designed) | 19 → 10 | 0 → 1 | 83 → 58 | 5 → 3 | missions + requests + designs + page fold into 3 doors |
+| Client home → «مشروعي» | before: needs the database (old shell) | → 1 | → 42 | 5 → 3 | 16 → 3 doors + sign-in |
+
+- Architect (`?p=architect`): home = the house being designed (photo, 7 bars «المرحلة 2 من 7 · الدراسة»), the band
+  «سلّم التصميم الأوّلي» + «ارفع», the team engineer (call · WhatsApp), «يستنّاوك (2)» (a new mission, a client request),
+  «شنوّة صار». Doors: مشاريعي (missions + client requests) · تصاميمي وصفحتي (designs, portfolio, page) · الحساب.
+  Before = the partner Today, measured on the supplier version (same page and frame for an architect).
+- Partner main task, reply to a request: Today → Requests door → «جاوب على الأحدث» → 3 fields → send (3 taps, 2 pages) →
+  «جاوب» on home → 3 fields → send (2 taps, 1 page). The reply sheet keeps its 3 fields (price, delay, note).
+- Client main task, accept the quote: «الديفي» door → the offer row → the offer page → «نوافق» (3 taps, 3 pages) →
+  «شوفو» → «نوافق» in a sheet (2 taps, 1 page).
+- French mirrors (34 / 50 words); no sideways scroll at 375 or 1366; no console errors.
+
+**Forms that ask twice (owner, 07/12: "a lot of forms are repeating stuff")**, on the client's way to «ابعثلنا»:
+- name + phone: the simulator's consultation form asks the phone even when signed in (agent 1); «ابعثلنا» now reads them
+  from the account (done, step 5).
+- governorate: the smart calculator, «ابدأ مشروعك», the profile, then a field again on «ابعثلنا» (prefilled).
+- budget and «عندك بلان؟»: «ابدأ مشروعك», then fields again on «ابعثلنا» (prefilled).
+- the architect: chosen on the board or the architect's page, then «عندك معماري؟» + a list again on «ابعثلنا».
+- when to start: the on-plan quote (`start`), the consultation (`start_when`), «ابعثلنا» (`wanted_start`, carried by the
+  link since agent 1's fd0bbcd).
+- Proposed for «ابعثلنا» after go: what is known shows as one line with «بدّل»; only the unknown is asked (start month,
+  plan yes/no, architect yes/no when not chosen); city, plan file, budget and note behind «المزيد». Guided house path:
+  9 questions today → 1 to 3.
+
 ## Coverage
 
 From `docs/v4/PAGES.md` (50 rows + new pages). Status: todo · wip · unverified · done · kept · redirect · blocked.
@@ -171,8 +211,34 @@ Until then the proof is one static shot per page type at 375 (+1366, +fr) with s
   - No cut text: the head gives its line the whole width and never cuts it. Every lead line was measured in the real head at
     375 in ar and fr (none wraps); `tests/v4-espaces-leads.test.ts` keeps them ≤ 52 characters with no «…».
     The company's own line on its card wraps instead of being cut.
+- Batch 4a fixes (3913d5b): door badges are 16px at the icon's corner and carry a number only where something waits
+  (Requests: waiting; Pack: days left, only at ≤ 15 days). Completeness % sits on Today, quotas (8 / 25, 6 / 10) on
+  their own pages. One mock source tells one story. «More» is a real small secondary button. The dev «N» is hidden in
+  the shots. The Company file lost its «My page» row; the hint is its head line.
 
 ## Next
+
+**Order after the restart (manager, 07/12, order F in base `docs/v4/TRACKS.md`, rules F1–F6):**
+`git merge v4/base` and read order F → finish step 5 (below) → F proposal: MOCK shots before → after of (a) the
+partner's Requests home with 3 doors (Requests home, Items + page, Account; Today folded into «more») and (b) the client's
+one «مشروعي» page with sheets, plus the F5 counts (pages, buttons, words on the first screen, fields, taps to finish), sent
+to the manager → rebuild only after the owner says go (fold, never delete: Today's route redirects, removals on the
+checklist).
+
+**NEXT after restart:** finish step 5 (owner order B, «ابعثلنا» `app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx`).
+Done and committed (WIP): `components/espaces/client/send.ts` (`startOptions`, `startPreset`, `picksToSend`),
+`components/espaces/client/SendPicks.tsx` (photo, name, qty · firm, price today + words, 4 then «see the rest»), words
+`v4espaces.send` (ar/fr). Still to do, in the page:
+1. citizen select `governorate_code, full_name, phone`;
+2. from the estimate (`estimate && !draft`): `getMyBoard(session.citizenId)`; picks =
+   `picksToSend(draft ?? estimateBoard, draft ? null : estimate.input.area)`, replacing `lines` and the `send-choices`
+   paragraph with `<SendPicksList>` (keep `{j.noFinishes}` when there are none);
+3. in all four forms, before submit: the `wanted_start` select (`startOptions(t.v4espaces.send.months)`, first option
+   «ما نعرفش توّا» value "", `defaultValue={startPreset(sp.wanted_start)}`), then the read-only contact line
+   (name + `displayPhone(phone)`, «بدّل» → `/citoyen/profil`);
+4. tsc, `tests/v4-espaces-send.test.ts`, full vitest; shots 375/1366 (real ones once the DB is ready); twin diff vs the
+   design's send view in `wizard.js` (there: name/phone inputs, start as 4 pills; here, by the manager's order: a
+   read-only contact line and a month list); commit; report to the manager. Then projets / portfolio.
 
 - My page & work: projets / portfolio (My work, `addProjectPhotosAction`),
   Pack & account (abonnement, facture, kashf, proforma, parrainage), modeles, the detail pages.

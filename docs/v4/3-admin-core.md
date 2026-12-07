@@ -1,10 +1,54 @@
 # Agent 3, admin frame, kit, speed, clients / projects / worksite
 
-> **NEXT after restart (07/12):** demandes/[id]: show «يحبّ يبدا: …» in the top meta row (`#request-start`, only when
-> `wanted_start` is not null, gold when `startsSoon`) with the WIP helper `components/admin/requests/wanted.ts`; texts
-> `v4admin.requests.{wantedStartLine, soon}` (ar «يحبّ يبدا: {month}» / «يبدا قريب», fr «Début souhaité : {month}» /
-> «Début proche»); a «يبدا قريب» pill in the requests list for open requests; a unit test. Picks on both paths: checked in
-> the code (see Needs: the team email is the real gap). Then the kit rebuild of demandes / suivi / citoyens.
+> **NEXT (07/12, owner's go on F6: "Yes, build it", manager confirmed):** build F6 in steps, each committed with shots,
+> tests and F5 counts. 1. Frame: 3 doors + «المزيد» tiles **done** (see Done). 2. «توّا»: one list, first line gold, search
+> on top, waits folded, no hello / counters / pay / partner cards. 3. «الملفّات»: projects + requests without a project at
+> stage «المطلب», one search + 4 chips. 4. The file on one page (demandes/[id] in the same layout, with «يحبّ يبدا» from
+> `components/admin/requests/wanted.ts`). 5. Sheets: approve + send the quote first, with a validated `back` on each shared
+> action used (backTo pattern, listed under Needs). On "database ready": the main admin for 58 415 520, check-access, speed,
+> and the live look of the frame (its row stays `unverified` until then).
+
+## F6 proposal, 07/12: the admin 10x simpler (owner's order F; owner's go 07/12, building)
+
+MOCK shots in `Desktop\allabina-v4\shots\3-admin-core\proposal-simple\`:
+- `F6-before-after-375.png`: Today, projects list, project file, before and after, with the counts under each.
+- `board.png` (6 phones: «توّا», the sheet, «الملفّات», the file, «المزيد», the client), `desk-1366.png` (after) next to
+  `before-desk-1366.png`; one PNG per phone screen; sources `phones.html`, `desk.html`, `compare.html`.
+- "Before" is the current code rendered with sample data (kit parts + dictionary), framed in the admin shell.
+
+**Rules (my proposal for F, all spaces):**
+1. **Home = «توّا».** One list of what waits for me (my role only), most urgent first. Each line: who + what (≤ 3 words) +
+   one verb. Only the first line is gold; the others are quiet. Empty = «ما فمّا شي». No hello, no date, no counters.
+2. **One person = one file.** The request, the client and the project are one page through the 7 stages (المطلب → التسليم):
+   photo, who (call · WhatsApp), the 7 bars, the next-step band with its one gold button, «شنوّة صار» (a short timeline),
+   then «كلّ التفاصيل» folded. No tabs.
+3. **Every action in a sheet.** The verb opens a sheet over the page: the amount (with its words), at most 2 facts, one gold
+   button, one quiet link. Defaults pre-filled, 0 to 3 fields shown, the rest behind «المزيد».
+4. **3 doors:** «توّا» · «الملفّات» · «المزيد». Everything rare (catalogue, prices, partners, money, worksites, team,
+   publishing, models, settings) is a tile in «المزيد». Nothing is deleted: every current page stays reachable there or
+   from inside the file.
+5. **Search at the top** (name, phone, ref): the fastest way into any file.
+6. **No reading:** labels ≤ 3 words, no sentences, big numbers. Lists show no amounts; where an amount shows, its words stay.
+7. **Lists = photo cards**, 2 per row on a phone, 4 on a desktop: photo + stage pill + name + who · city + 7 bars. No
+   next-step text on cards (that is «توّا»'s job). Filters: one search + 4 chips.
+8. **Desktop = the same, side by side:** the list on one side, the open file on the other. You never change page.
+9. **Same rule for the client, architect and partner:** home = my project, its 7 bars, my next step + one button, who is
+   with me (call · WhatsApp), «شنوّة صار». 3 doors.
+
+**F5 counts** (measured in headless Chrome at 375 × 812, Arabic; "choices" = taps outside the list items):
+
+| Screen | Words, 1st screen | Choices, 1st screen | Loud buttons | Height | Other |
+|---|---|---|---|---|---|
+| Today → «توّا» | 140 → 68 (−51%) | 25 → 5 (−80%) | 5 → 1 | 2 screens → 1 | doors 6 → 3 |
+| Projects → «الملفّات» | 99 → 51 (−48%) | 12 → 9 (−25%, **miss**) | 1 → 0 | 2 screens → 1 | projects seen 2 → 6 |
+| Project file | 128 → 53 (−59%) | 24 → 5 (−79%) | 1 → 1 | 1.2 → 1 | tabs 4 → 0; pages per client 3 → 1 |
+
+- The list misses half on choices: it was already cut in batch 2. What is left is search + 4 chips + the 3 doors + me.
+- Main task "approve a quote and send it to the client": today Today → quote page «صادق» → back to the file → «ابعث العرض»
+  → offer page (3 fields) → «ابعث» = 4 pages, 4 taps, 3 fields. After: «وافق» → sheet «وافق وابعثو للحريف» = 1 page,
+  2 taps, 0 fields (length and validity pre-filled, the message behind «المزيد»). For someone without `citizens.offer` the
+  sheet only approves.
+- Menu for the super admin: 6 doors + the open door's pages (46 links in all) → 3 doors + 9 tiles.
 
 ## Plan
 
@@ -62,6 +106,21 @@ reception in sheets) → missions, montage, kashf.
 - Every screen: 1366 and 375 px, ar and fr, tsc, tests, then a commit.
 
 ## Done
+
+- **07/12 · F6 step 1, the frame: 3 doors** (tsc clean, vitest 222 files · 2987 tests green; MOCK shots, the database is not
+  up: `shots/3-admin-core/f-frame/frame-{today,more,tile}-{ar,fr}-{375,1366}.png`):
+  - Menu = «توّا» · «الملفّات» · «المزيد» (`components/admin/doors.ts`: `NAV_DOORS`, `navDoorOf`, `groupOf`, new
+    `buildAdminMenu` → `{doors, groups}`). «الملفّات» opens the first of projects / requests / clients the account has, and
+    stays lit on the detail page of any file section (projets, demandes, citoyens, devis, metres, chantiers, missions,
+    consultations). No counters on the doors: what waits is a line in «توّا»; the tiles keep their pages' counters.
+  - «المزيد» = one sheet (the door and the avatar open it): 6 tiles (clients, sites, partners + showcase, catalogue + prices,
+    money, settings), then other spaces, display, language, site, log out. Every page is still in a tile: nothing deleted
+    (test: every menu page reachable, the trash once).
+  - Inside a tile: the rail shows «المزيد» lit, the tile name and its pages; the phone shows the tile name on top and its
+    pages as one chip row. `adminDoorOf` and the six groups stay (agent 4's tests, the tile map).
+  - Counts (super admin): first-level menu 6 doors → 3; bottom bar 6 → 3; links in the menu at once 46 → 3 doors, then
+    6 tiles in one tap. The clients tile is «الحرفاء» (not «الحرفاء والملفات»: «الملفّات» is a door now).
+  - Not changed: `lib/admin-nav.ts` (who sees which page), the old `lib/admin-doors.ts` (tests still import it).
 
 - **07/12 · Scope A, the admin frame and kit** (tsc clean, vitest 208 files · 2816 tests green):
   - `components/admin/AdminShell.tsx` + `AdminNav.tsx`: own frame. Desktop rail = 6 doors (open door's pages under it) + bell +
@@ -316,6 +375,22 @@ None yet.
 ## Ask the owner
 
 - To confirm (projects list, 07/12, done by the manager's rule): the technical lead as a 22px initial in the card's corner,
-  and a «مشاريعي» chip (the projects I lead). Keep both?
+  and a «مشاريعي» chip (the projects I lead). Keep both? (The F6 proposal keeps «مشاريعي» and drops the initial.)
+- **58 415 520 as the main admin** (owner, 07/12; local database first, the live site is the owner's call). Read in the
+  code, to test on "database ready":
+  - Keeps the client space: yes. Spaces follow the rows tied to the account (`citizens.user_id`), not `users.kind`
+    (`lib/auth.ts` getSession, `requireCitizen`). After login he lands in `/admin`; the client space is in the space switcher.
+  - Login by SMS code stops: `signInByPhone` refuses a `staff` account (`lib/phone-login.ts`, by design: a team account logs
+    in with its password). Login with phone + password keeps working (`phoneAlias`). If the account was opened by code
+    only, its password is random: he sets one first (in «معطياتي», before the switch, or locally with
+    `scripts/set-password.mjs`, typing it himself).
+  - Do it the way the app does it for a client who joins the team (`openAdminAction`, `lib/actions/team.ts`): add the
+    role, then `kind='staff'` only if the account is an active client, then remove the `citoyen` role, plus an audit row.
+    Then «أوقف من الفريق» (`closeAdminAction`) can undo it. The two-line version keeps the `citoyen` role, so the undo path
+    and the team page see a mixed account.
+  - The role is `super_admin`, which the team page cannot give (`EDITABLE_ROLES`), so it is a one-time SQL or script.
+  - He receives every staff notification (all permissions).
+  - The account must exist in that database: the one he made on the design site lives only in his browser
+    («مثال: الحساب محفوظ في هالمتصفّح برك»).
 
 - (none for now: the manager confirmed the door list, 07/12)

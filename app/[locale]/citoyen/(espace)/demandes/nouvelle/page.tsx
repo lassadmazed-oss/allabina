@@ -5,12 +5,14 @@ import JourneySteps from '@/components/JourneySteps'
 import KeepAnswers from '@/components/KeepAnswers'
 import StepTop from '@/components/StepTop'
 import SubmitOnce from '@/components/SubmitOnce'
+import SendPicksList from '@/components/espaces/client/SendPicks'
+import { picksToSend, startOptions, startPreset } from '@/components/espaces/client/send'
 import { Card, Field, Flash, PageHeader, btnGold, inputCls } from '@/components/ui'
 import { sendBoardAction } from '@/lib/actions/board'
 import { depositRequestAction } from '@/lib/actions/citizen-portal'
 import { requireCitizen } from '@/lib/auth'
 import { getMyBoard, getMyDraft } from '@/lib/board-queries'
-import { HOUSING_TYPES } from '@/lib/citizens'
+import { HOUSING_TYPES, displayPhone } from '@/lib/citizens'
 import LargeFileInput from '@/components/LargeFileInput'
 import { acceptOf } from '@/lib/files'
 import { formatMoney, formatNumber, formatQuantity, parseDecimal } from '@/lib/format'
@@ -92,7 +94,8 @@ export default async function NewRequestPage({
   const planKind = kind && isPlanWorkKind(kind) ? kind : null
 
   const [{ data: citizen }, governorates, { data: simulationData }, { data: offerData }, { data: modelData }, architects] = await Promise.all([
-    sb().from('citizens').select('governorate_code').eq('id', session.citizenId).maybeSingle(),
+    // الاسم والتليفون من الحساب: يتقراو، ما يتسألوش مرّة أخرى (V4، الحلقة المغلقة)
+    sb().from('citizens').select('governorate_code, full_name, phone').eq('id', session.citizenId).maybeSingle(),
     getGovernorates(),
     simulationId
       ? // محاكاته هو: محاكاة غيره لا تُقرأ ولو كُتب معرّفها في العنوان
@@ -149,7 +152,9 @@ export default async function NewRequestPage({
     : estimate
       ? `/${locale}/simulateur?${new URLSearchParams([['kind', 'construction'], ...estimateFields]).toString()}`
       : ''
-  const lines = draft ? draft.lines.filter((l) => l.available) : []
+  // ما يمشي مع المطلب (V4، الحلقة المغلقة): قطع لوحته، من «مشروعي» أو من التقدير (sendDraftWithRequest)، كما يبعثها الخادم
+  const estimateBoard = estimate && !draft ? await getMyBoard(session.citizenId) : null
+  const picks = picksToSend(draft ?? estimateBoard, draft ? null : (estimate?.input.area ?? null))
   const floorLabel = (n: number) => (n === 1 ? t.sim.floorGround : `${t.sim.floorPlus} ${n - 1}`)
 
   // ما جاء من المحاكي، إن كان صالحاً
@@ -206,6 +211,39 @@ export default async function NewRequestPage({
         <input id="nr-budget" name="budget_amount" inputMode="decimal" dir="ltr" defaultValue={budget !== null ? decimal(budget) : ''} className={`${inputCls} num`} />
       </Field>
     </div>
+  )
+  const s = t.v4espaces.send
+  // «وقتاش تحبّ تبدا؟» (V4، 07/12/2026): شهر من هذا الشهر إلى 24 بعده (lib/wanted-start.ts)، وإلّا «ما نعرفش توّا».
+  // الرابط ينجم يجيبو معبّي (?wanted_start=YYYY-MM، من «ديفي على البلان»)
+  const startField = (
+    <div className="sm:col-span-2">
+      <Field label={s.start}>
+        <select id="nr-start" name="wanted_start" defaultValue={startPreset(sp.wanted_start)} className="ui-input">
+          <option value="">{s.startUnknown}</option>
+          {startOptions(s.months).map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </Field>
+    </div>
+  )
+  // الاتّصال من الحساب، يتقرا برك: ما نسألوش على حاجة نعرفوها. «بدّل» يمشي لمعطياته
+  const phone = (citizen?.phone as string | null | undefined) ?? ''
+  const contactLine = (
+    <p id="nr-contact" className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-line bg-surface-2 px-3 py-2 text-sm sm:col-span-2">
+      <span className="text-ink-soft">{s.contact}</span>
+      <b className="font-semibold text-ink">{(citizen?.full_name as string | null | undefined) || session.fullName}</b>
+      {phone && (
+        <span className="num text-ink" dir="ltr">
+          {displayPhone(phone)}
+        </span>
+      )}
+      <Link id="nr-contact-change" href={`${base}/profil`} className="ms-auto font-semibold text-brand underline underline-offset-4">
+        {s.contactChange}
+      </Link>
+    </p>
   )
   const radioCls = 'flex items-center gap-3 rounded-xl border border-line p-3 has-[:checked]:border-brand has-[:checked]:bg-brand-soft'
   // المعماري اللي اختارو في لوحته يبقى مختاراً في القائمة؛ يبدّلو ولّا يخلّيها للفريق. ومن أيّ باب (التقدير،
@@ -318,11 +356,8 @@ export default async function NewRequestPage({
                 <AmountWords amount={estimate.result.high} locale={locale} />
               </p>
             )}
-            {lines.length > 0 && draft ? (
-              <p id="send-choices" className="mt-2 text-sm text-ink-soft">
-                {j.withChoices}: <span className="num font-semibold text-ink">{formatNumber(lines.length)}</span> {j.pieces} · <span className="num font-semibold text-brand">{formatMoney(draft.totals.choices, locale)}</span>
-                <AmountWords amount={draft.totals.choices} locale={locale} />
-              </p>
+            {picks.lines.length > 0 ? (
+              <SendPicksList picks={picks} locale={locale} t={t} />
             ) : (
               <p id="send-no-finishes" className="mt-2 text-sm text-ink-soft">
                 {j.noFinishes}
@@ -459,7 +494,9 @@ export default async function NewRequestPage({
             {/* «اقتصادي / متوسّط / رفيع» لم يعد يُسأل عنه المواطن (18/11/2026). عرضٌ له مستوى يحمله إلى المطلب بلا سؤال */}
             {offer?.finishing_level_code && <input type="hidden" name="finishing_level_code" value={offer.finishing_level_code} />}
             {budgetField}
+            {startField}
             {descriptionField}
+            {contactLine}
             {submit(guided ? j.sendSubmit : w.depositConstruction)}
           </form>
         </Card>
@@ -475,7 +512,9 @@ export default async function NewRequestPage({
             </Field>
             {governorateField}
             {budgetField}
+            {startField}
             {descriptionField}
+            {contactLine}
             {submit(w.depositCloture)}
           </form>
         </Card>
@@ -500,7 +539,9 @@ export default async function NewRequestPage({
             </Field>
             {governorateField}
             {budgetField}
+            {startField}
             {descriptionField}
+            {contactLine}
             {submit(w.depositAmenagement)}
           </form>
         </Card>
@@ -556,7 +597,9 @@ export default async function NewRequestPage({
                 {w.seeArchitects}
               </Link>
             </p>
+            {startField}
             {descriptionField}
+            {contactLine}
             {submit(w.depositPlan)}
           </form>
         </Card>

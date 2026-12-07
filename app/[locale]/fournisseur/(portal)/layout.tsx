@@ -4,8 +4,10 @@ import { requireSupplier, spaceLinks, spacesOf } from '@/lib/auth'
 import { formatNumber } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getBell, getUnreadElsewhere } from '@/lib/notification-queries'
-import { isUnlimited } from '@/lib/partners'
-import { MIN_PHOTOS, getPartnerState } from '../_lib/state'
+import { getPartnerState } from '../_lib/state'
+
+/** the pack's door shows its days left only when renewing is near: then something waits for the partner */
+const RENEW_SOON_DAYS = 15
 
 /**
  * The partner space (V4): five doors instead of 6 to 14 links, the same for a supplier, an architect and a bank,
@@ -38,25 +40,28 @@ export default async function PartnerLayout({
   const space = state.kind
   const c = state.counts
   const n = t.nav
-  const of = (x: number, max: number) => `${formatNumber(x)}/${isUnlimited(max) ? '∞' : formatNumber(max)}`
 
   const third: Door =
     space === 'supplier'
-      ? { href: `${base}/articles`, label: d.doors.catalogue, short: d.short.catalogue, ai: 'pricetag', count: { value: of(c.items, c.itemsMax) }, hint: `${formatNumber(c.items)} ${d.hints.items}`, also: [`${base}/produits`] }
+      ? { href: `${base}/articles`, label: d.doors.catalogue, short: d.short.catalogue, ai: 'pricetag', also: [`${base}/produits`] }
       : space === 'architect'
-        ? { href: `${base}/modeles`, label: d.doors.designs, short: d.short.designs, ai: 'blueprint', count: { value: c.designs }, hint: `${formatNumber(c.designs)} ${d.hints.designs}` }
-        : { href: `${base}/clients`, label: d.doors.clients, short: d.short.clients, ai: 'handshake', count: { value: c.clients } }
+        ? { href: `${base}/modeles`, label: d.doors.designs, short: d.short.designs, ai: 'blueprint' }
+        : { href: `${base}/clients`, label: d.doors.clients, short: d.short.clients, ai: 'handshake' }
 
+  // a door carries a number only when something waits for the partner (manager, 07/12: the badges hid the icons, and
+  // the %, the quotas and the days left are each said on their own page): requests to answer, a pack to renew soon.
+  // The number is the badge; the hint only says what it counts, never the number again.
   const days = state.pack?.daysLeft
+  const renewSoon = days !== null && days !== undefined && days <= RENEW_SOON_DAYS
   const doors: Door[] = [
-    { href: base, exact: true, label: d.doors.today, short: d.short.today, ai: 'flag', count: { value: `${state.percent}%`, hot: state.percent < 100 }, hint: `${state.percent}% ${d.hints.complete}` },
+    { href: base, exact: true, label: d.doors.today, short: d.short.today, ai: 'flag' },
     {
       href: `${base}/contacts`,
       label: d.doors.requests,
       short: d.short.requests,
       ai: 'mail',
-      count: { value: c.waiting, hot: c.waiting > 0 },
-      hint: `${formatNumber(c.waiting)} ${d.hints.waiting}`,
+      count: c.waiting > 0 ? { value: c.waiting, hot: true } : undefined,
+      hint: c.waiting > 0 ? d.hints.waiting : undefined,
       also: [`${base}/demandes`, `${base}/commandes`, `${base}/missions`],
     },
     third,
@@ -65,8 +70,6 @@ export default async function PartnerLayout({
       label: space === 'bank' ? d.doors.pageBank : d.doors.page,
       short: d.short.page,
       ai: 'shop',
-      count: { value: of(c.photos, c.photosMax), hot: c.photos < MIN_PHOTOS },
-      hint: `${formatNumber(c.photos)} ${d.hints.photos}`,
       also: [`${base}/entreprise`, `${base}/portfolio`, `${base}/projets`],
     },
     {
@@ -74,8 +77,8 @@ export default async function PartnerLayout({
       label: d.doors.pack,
       short: d.short.pack,
       ai: 'medal',
-      count: days !== null && days !== undefined ? { value: formatNumber(Math.max(0, days)), hot: days <= 15 } : undefined,
-      hint: days !== null && days !== undefined ? `${formatNumber(Math.max(0, days))} ${d.hints.daysLeft}` : state.pack?.is_free ? undefined : d.hints.noPack,
+      count: renewSoon ? { value: formatNumber(Math.max(0, days)), hot: true } : undefined,
+      hint: renewSoon ? d.hints.daysLeft : days === null || days === undefined ? (state.pack?.is_free ? undefined : d.hints.noPack) : undefined,
       also: [`${base}/parrainage`],
     },
   ]

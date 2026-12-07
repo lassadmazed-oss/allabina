@@ -17,7 +17,7 @@ export function leadAbout(l: PartnerLead, locale: Locale): string | null {
  * in a sheet by its address (`?lead=<id>`): the message, call / WhatsApp / e-mail, the answer inside the platform,
  * «went ahead» or «did not». Only the open one renders its forms.
  */
-export default function LeadList({ leads, locale, t, page, open, empty, id }: { leads: PartnerLead[]; locale: Locale; t: Dict; page: string; open?: string; empty: string; id: string }) {
+export default function LeadList({ leads, locale, t, page, open, empty, id, waiting = false, rowsFrom = 0 }: { leads: PartnerLead[]; locale: Locale; t: Dict; page: string; open?: string; empty: string; id: string; /** a list of the waiting ones only: «new» on each row would repeat the list's name */ waiting?: boolean; /** the first rows already show above (the «الخطوة الجاية» band): skipped here, their sheet still opens */ rowsFrom?: number }) {
   const r = t.v4espaces.requests
   const join = page.includes('?') ? '&' : '?'
   const shown = open ? (leads.find((l) => l.id === open) ?? null) : null
@@ -25,7 +25,7 @@ export default function LeadList({ leads, locale, t, page, open, empty, id }: { 
   return (
     <>
       <div className="es-rows" id={id}>
-        {leads.map((l) => (
+        {leads.slice(rowsFrom).map((l) => (
           <Row
             key={l.id}
             id={`lead-${l.id}`}
@@ -37,7 +37,7 @@ export default function LeadList({ leads, locale, t, page, open, empty, id }: { 
             sub={leadAbout(l, locale) ?? l.message ?? ''}
             end={
               <>
-                {l.status === 'new' ? (
+                {waiting ? null : l.status === 'new' ? (
                   <Pill tone="hot">{t.partners.newLead}</Pill>
                 ) : l.status === 'replied' ? (
                   <Pill tone="ink">{r.repliedPill}</Pill>
