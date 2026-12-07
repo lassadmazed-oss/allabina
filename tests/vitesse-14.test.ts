@@ -62,7 +62,7 @@ describe('بلا حروف تجيب ملفّ خطّ زايد', () => {
     const article = read('app/[locale]/choix/[ref]/page.tsx')
     expect(article).toContain('<Ico id="arrow" className="i ds-art-back" /> {k.prev}')
     expect(article).toContain('{k.next} <Ico id="arrow" className="i" />')
-    expect(read('styles/ds-extra.css')).toContain("[dir='ltr'] :where(.ds) :not(.arrow-swap) > svg:has(> use[href='#i-arrow']) { scale: -1 1; }")
+    expect(read('styles/ds-extra.css')).toContain("[dir='ltr'] :where(.ds) :not(.arrow-swap) > svg:has(> use[href$='#i-arrow']) { scale: -1 1; }")
     expect(read('styles/ds-extra.css')).toContain("[dir='ltr'] :where(.ds) .arrow-swap { scale: -1 1; }")
   })
 

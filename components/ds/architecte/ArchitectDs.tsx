@@ -30,6 +30,7 @@ import { readyStages, runSimulation } from '@/lib/simulator-data'
 import '@/styles/ds/architecte.css'
 import '@/styles/ds/gallery.css'
 import '@/styles/ds-b2/architecte.css'
+import { iconHref } from '@/components/ds/sprite-url'
 
 /**
  * صفحة المعماري = architecte.html متاع التصميم كيما هو (07/12/2026، «use every design I made exactly… a full remake»):
@@ -928,7 +929,7 @@ export default async function ArchitectDs({ locale, slug }: { locale: Locale; sl
                       <span className="aq-stars" aria-label={L('ما فمّاش تقييمات للتوّ', 'Pas encore d’avis')}>
                         {[0, 1, 2, 3, 4].map((k) => (
                           <svg key={k} className="aq-star" aria-hidden="true">
-                            <use href="#i-star" />
+                            <use href={iconHref('star')} />
                           </svg>
                         ))}
                       </span>

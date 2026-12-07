@@ -11,3 +11,10 @@ export { pick, BRAND_AR, v, Ico, Arrow, Ic3d } from '@/components/ds/light'
 export function DsSprite() {
   return <svg className="sprite" aria-hidden="true" focusable="false" dangerouslySetInnerHTML={{ __html: DS_SPRITE }} />
 }
+
+/** الشريحة بلا الرموز: الأيقونات تجي من public/ds/sprite.svg (components/ds/sprite-url)، وهنا يبقى كان
+ *  اللي تستعملو الصفحة بـurl(#…) (حيط الياجور bricks-dark): 7 وسوم عوض 359 في كلّ صفحة */
+const SPRITE_DEFS = DS_SPRITE.replace(/<symbol[\s\S]*?<\/symbol>\s*/g, '')
+export function DsSpriteDefs() {
+  return <svg className="sprite" aria-hidden="true" focusable="false" dangerouslySetInnerHTML={{ __html: SPRITE_DEFS }} />
+}

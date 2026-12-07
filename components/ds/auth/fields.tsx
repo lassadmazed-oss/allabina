@@ -1,3 +1,4 @@
+import { iconHref } from '@/components/ds/sprite-url'
 /**
  * خانات connexion.html وinscription.html (07/12/2026) بنفس الـmarkup، مشتركة بين الفورمولارات (الخادم والمتصفّح).
  * ما تستورد شيء من components/ds/parts (فيه شريحة الأيقونات الكلّ): الأيقونات الملوّنة (Ic3d) تجي من الصفحة.
@@ -11,7 +12,7 @@ export function AxOk() {
   return (
     <span className="ax-ok" aria-hidden="true">
       <svg className="i" aria-hidden="true">
-        <use href="#i-check" />
+        <use href={iconHref('check')} />
       </svg>
     </span>
   )
@@ -29,7 +30,7 @@ export function AxErr({ id }: { id: string }) {
 export function AxCheck() {
   return (
     <svg className="i" aria-hidden="true">
-      <use href="#i-check" />
+      <use href={iconHref('check')} />
     </svg>
   )
 }
@@ -71,7 +72,7 @@ export function TelField({
       <div className={`ax-box${readOnly ? ' is-locked' : ''}`} dir="ltr">
         <span className="ax-cc">
           <svg aria-hidden="true">
-            <use href="#i-tn" />
+            <use href={iconHref('tn')} />
           </svg>
           +216
         </span>
@@ -207,10 +208,10 @@ export function PassField({
         />
         <button className="ax-eye" type="button" data-eye aria-pressed="false" aria-label={L('ورّي كلمة السرّ', 'Afficher le mot de passe')}>
           <svg className="i i-a" aria-hidden="true">
-            <use href="#i-eye" />
+            <use href={iconHref('eye')} />
           </svg>
           <svg className="i i-b" aria-hidden="true">
-            <use href="#i-eye-off" />
+            <use href={iconHref('eye-off')} />
           </svg>
         </button>
       </div>

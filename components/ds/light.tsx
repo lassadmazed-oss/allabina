@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { Locale } from '@/lib/i18n'
+import { iconHref } from '@/components/ds/sprite-url'
 
 /**
  * قطع التصميم الخفاف (pick، v، Ico، Ic3d): بلا شريحة الأيقونات (32 KB)، باش ملفّات المتصفّح ('use client') تنجّم تستعملهم.
@@ -18,11 +19,11 @@ export const BRAND_AR = 'اللَّبنة'
 
 export const v = (vars: Record<string, string | number>): CSSProperties => vars as CSSProperties
 
-/** أيقونة من الشريحة: `<svg class="ico"><use href="#i-house"/></svg>` */
+/** أيقونة من الشريحة: `<svg class="ico"><use href={iconHref('house')}/></svg>` */
 export function Ico({ id, className = 'ico', style }: { id: string; className?: string; style?: CSSProperties }) {
   return (
     <svg className={className} aria-hidden="true" style={style}>
-      <use href={`#i-${id}`} />
+      <use href={iconHref(id)} />
     </svg>
   )
 }

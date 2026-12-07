@@ -2,7 +2,7 @@
 
 Branch `v4/1-public`, port 3311. New texts in `lib/i18n/v4/public.ts` (`dict.v4public`), new public styles in `styles/ds*`.
 
-**NEXT:** the order F proposal is sent (section below), waiting for the owner's go. Now the side-by-side pass: first the icon sprite out of the page (plan in «Side-by-side pass»), then page by page against the design twins (home DOM must go under 1500). When the manager says «database ready»: shoot the real home with real partners, the priced /projet, and fill the `unverified` rows.
+**NEXT:** the order F proposal is sent (section below), waiting for the owner's go. The icon sprite is out of the page (home 1404 → 1051 elements, «Side-by-side pass»). Now page by page against the design twins at 375 and 1366: list each difference, fix, re-shoot (choix / partenaires / modeles ≤120 KB; connexion `kept` only if it truly matches). Then the leftovers: /partenaires?zone caching, premium architects showing 0 projects, emails in the new style. When the manager says «database ready»: shoot the real home with real partners, the priced /projet, and fill the `unverified` rows.
 
 ## Plan
 
@@ -282,6 +282,23 @@ Element counts include header and footer, on the dev server. KB is measured on a
   in the «ابعثلنا» link (`carry()`), with `wantedStartMonths()`: «في أقرب وقت» = this month, «خلال 3 شهور» = +3, «خلال 6 شهور» =
   +6, «مازلت نخمّم» = no param. The answer stays in the note too. Agent 2's step-5 field reads it. Test in
   `tests/v4-public.test.ts` (each value passes `parseWantedStart`). Full suite 2983/2983, `tsc` clean.
+- **Icon sprite out of the page (side-by-side pass, 08/12).** The design's 67 icons were inline in every public page
+  (`svg.sprite`, 359 elements, in the HTML and again in the page data). Now one cached file, `public/ds/sprite.svg`
+  (28,981 bytes, served as `image/svg+xml`), and every icon is `<use href="/ds/sprite.svg?v=e22a833aa0#i-x">` through
+  `iconHref()` (`components/ds/sprite-url.ts`; `?v=` = first 10 of the file's sha1, so a new sprite gets a new link).
+  The header keeps only the brick-wall pattern inline (`DsSpriteDefs`, 8 elements: `url(#bricks-dark)` is used in the page).
+  `AuthShell` keeps the full sprite: agent 2's sign-in pages (`citoyen/entrer/*`, `mot-de-passe`) and `SignupForm` still
+  use `#i-…` and are not mine. The French arrow rule is now `use[href$='#i-arrow']`. Touched: `Ico` (light.tsx), the runtime
+  (phone-menu toggle and the sheet's 3 buttons), `ArchitectPick`'s sheet arrow, and the 9 app pages + 20 components with
+  direct links.
+  **Measured (dev server, no database):** home `/ar` 1404 → **1051** elements at 375 (1091 at 1366); HTML 426,165 →
+  364,196 bytes (−62 KB, dev mode); every public page loses the same 351 elements. **Checked in the browser:** 0 blank icons
+  among the visible ones (home ar 77 at 375 / 92 at 1366, fr 77, /presentation 36), phone menu icon menu → close → menu,
+  French: 14 arrows flipped, the 6 inside `.arrow-swap` left as the design has them; the sheet's back arrow drawn and
+  flipped in French, close drawn; `/ar/connexion` and agent 2's `/ar/citoyen/mot-de-passe` draw (its raw `#i-arrow` too).
+  0 console errors, 0 overflow. Shots: `shots/1-public/sprite/` (home-ar-375|1366, home-fr-375, presentation-ar-375).
+  Test `tests/v4-sprite.test.ts` (file = sprite, version = hash, no `#i-` left in my files, every icon id exists, header
+  without symbols); 7 tests moved to the new links (`app-shell`, `auth-mazed`, the arrow rule in 5). Full suite 2991/2991, `tsc` clean.
 
 ## Side-by-side pass
 
@@ -289,7 +306,7 @@ Element counts include header and footer, on the dev server. KB is measured on a
 
 | Part | Design `index.html` | App (no database) |
 | --- | --- | --- |
-| Icon sprite (inline `svg.sprite`, every public page) | 347 | 359 |
+| Icon sprite (inline `svg.sprite`, every public page) | 347 | 359 → **8** (now `/ds/sprite.svg`, done 08/12) |
 | Header + phone menu | 74 + 34 | 75 + 36 |
 | Hero / ribbons | 64 / 122 | 64 / 122 |
 | «شركاؤنا» | 126 (8 sample cards) | 20 (join card only; about 126 with 8 partners) |
@@ -297,12 +314,12 @@ Element counts include header and footer, on the dev server. KB is measured on a
 | «طرق البناء» / «لبنة بلبنة» / old partners strip / «واجهة الشركاء» | 122 / 178 / 273 / 1051 | not on the app home / needs the database / folded into «شركاؤنا» / needs the database |
 | Footer | 122 | 128 |
 | Scripts (dev mode) | 2 | 159 |
-| **Total** | **2906** | **1404** |
+| **Total** | **2906** | **1404 → 1051** |
 
 The port matches the design section for section; the weight is the design's own. With the database the app home also gets
 «لبنة بلبنة» and «واجهة الشركاء», so it will pass 1500. The one cut that changes nothing on screen: **the icon sprite out of
 the page** (`<use href="/ds/sprite.svg?v=…#i-x">`, one cached file): −359 elements and about −32 KB of HTML (twice that with the
-page data) on every public page. Plan: `public/ds/sprite.svg` generated from `components/ds/sprite.generated.ts` (a test
+page data) on every public page. Done 08/12 (entry in «Done», 1404 → 1051), as planned: `public/ds/sprite.svg` generated from `components/ds/sprite.generated.ts` (a test
 keeps them equal); `Ico` and the 71 direct `#i-…` links in my files point to it; a tiny inline `<defs>` stays for
 `url(#bricks-dark)` and `url(#lg-gold)`; the French arrow rule becomes `use[href$='#i-arrow']`; `AuthShell` keeps the inline
 sprite for agent 2's sign-in pages (`citoyen/entrer/*`, `mot-de-passe`) and `SignupForm`, which are not mine.

@@ -1,15 +1,16 @@
 import type { CSSProperties } from 'react'
+import { iconHref } from '@/components/ds/sprite-url'
 
 /**
  * قطع صغار متاع التصميم للصفحات اللي فيها جافاسكريبت (الباكات، «أعلن معنا»): نفس Ic3d وIco متاع components/ds/parts.tsx،
  * أما من غير ما يجرّو الشريحة (sprite.generated، 50 كيلو) لحزمة المتصفّح — الشريحة يرسمها الرأس مرّة في كلّ صفحة.
  */
 
-/** أيقونة من الشريحة: `<svg class="i"><use href="#i-arrow"/></svg>` */
+/** أيقونة من الشريحة: `<svg class="i"><use href={iconHref('arrow')}/></svg>` */
 export function Ico({ id, className = 'i', style }: { id: string; className?: string; style?: CSSProperties }) {
   return (
     <svg className={className} aria-hidden="true" style={style}>
-      <use href={`#i-${id}`} />
+      <use href={iconHref(id)} />
     </svg>
   )
 }

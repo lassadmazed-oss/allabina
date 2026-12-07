@@ -7,6 +7,7 @@ import '@/styles/ds/style.css'
 import '@/styles/ds/auth.css'
 import '@/styles/ds/picker.css'
 import '@/styles/ds-b4.css'
+import { iconHref } from '@/components/ds/sprite-url'
 
 /**
  * الإطار متاع connexion.html وinscription.html كيما هو (07/12/2026): الرأس (العلامة و«رجوع للموقع»)، العمود متاع
@@ -44,7 +45,7 @@ export default function AuthShell({
           <header className="ax-top">
             <Link className="brand" href={`/${locale}`} aria-label={L(`${BRAND_AR} — الصفحة الرئيسية`, 'AL LABINA — Accueil')}>
               <svg className="brand-mark" aria-hidden="true">
-                <use href="#i-logo" />
+                <use href={iconHref('logo')} />
               </svg>
               <span className="brand-text">
                 <span className="brand-ar">{BRAND_AR}</span>
@@ -53,7 +54,7 @@ export default function AuthShell({
             </Link>
             <BackArrow label={L('رجوع للموقع', 'Retour au site')} text className="ax-back">
               <svg className="i" aria-hidden="true">
-                <use href="#i-arrow" />
+                <use href={iconHref('arrow')} />
               </svg>
               <span>{L('رجوع للموقع', 'Retour au site')}</span>
             </BackArrow>
@@ -89,7 +90,7 @@ export default function AuthShell({
         <div className="ax-toast" role="status" aria-live="polite" data-toast={toast || undefined}>
           <b aria-hidden="true">
             <svg className="i" aria-hidden="true">
-              <use href="#i-check" />
+              <use href={iconHref('check')} />
             </svg>
           </b>
           <span></span>
@@ -110,7 +111,7 @@ export function SignupSteps({ locale, at }: { locale: Locale; at: 1 | 2 | 3 }) {
           <b>
             <span>{i + 1}</span>
             <svg className="i" aria-hidden="true">
-              <use href="#i-check" />
+              <use href={iconHref('check')} />
             </svg>
           </b>
           <span>{name}</span>

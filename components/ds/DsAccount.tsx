@@ -6,6 +6,7 @@ import { logoutAction } from '@/lib/actions/auth'
 import { formatNumber } from '@/lib/format'
 import type { HeaderAccount } from '@/lib/header-account'
 import type { Locale } from '@/lib/i18n'
+import { iconHref } from '@/components/ds/sprite-url'
 
 /**
  * الحساب في رأس التصميم (القطع اللي ناقصة في التصميم، بنفس شكلو): «دخول» يولّي اسم صاحب الحساب ورابط فضائه،
@@ -34,7 +35,7 @@ export function DsBasket({ locale, initial, label, className = 'nu-item nu-baske
   return (
     <Link className={className} href={`/${locale}${account.basketHref}`} aria-label={`${label}: ${formatNumber(account.basket)}`}>
       <svg className="i" aria-hidden="true">
-        <use href="#i-shop" />
+        <use href={iconHref('shop')} />
       </svg>
       <span className="num">{formatNumber(account.basket)}</span>
     </Link>

@@ -14,6 +14,7 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { publicStories, publicStoryMedia } from '@/lib/public-cache'
 import { pageSeo } from '@/lib/seo'
 import { getPhases } from '@/lib/site-queries'
+import { iconHref } from '@/components/ds/sprite-url'
 
 /**
  * صفحة عمومية مخبّية (04/12/2026، «سرعة الصفحات العمومية»، المرحلة 2): ما تقراش الجلسة ولا الطلب، فتتحضّر مرّة
@@ -199,7 +200,7 @@ export default async function StoriesPage({ params }: { params: Promise<{ locale
                         <span className="rs-stamp">{dayMonth(cover.taken_on)}</span>
                         <span className="rs-zoom" aria-hidden="true">
                           <svg className="i">
-                            <use href="#i-plus" />
+                            <use href={iconHref('plus')} />
                           </svg>
                         </span>
                       </button>

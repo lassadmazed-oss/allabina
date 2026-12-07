@@ -63,7 +63,7 @@ describe('«دليل الشركات» كيما التصميم', () => {
     expect(PAGE).toContain('const L = pick(locale)')
     expect(PAGE).toContain('const name = fr ? (e.name_fr ?? e.name) : e.name')
     // الأسهم في الفرنسي: قاعدة وحدة للموقع الكلّ (styles/ds-extra.css)، بلا قلب ثاني في الصفحة (يتقلبو مرّتين)
-    expect(read('styles/ds-extra.css')).toContain("[dir='ltr'] :where(.ds) :not(.arrow-swap) > svg:has(> use[href='#i-arrow']) { scale: -1 1; }")
+    expect(read('styles/ds-extra.css')).toContain("[dir='ltr'] :where(.ds) :not(.arrow-swap) > svg:has(> use[href$='#i-arrow']) { scale: -1 1; }")
     expect(CSS).not.toMatch(/\[dir='ltr'\][^{]*(arrow-swap|i-arrow|\.i)[^{]*\{ (scale|transform: (scaleX|translateX))/)
     expect(CSS).toMatch(/@media \(pointer: coarse\) \{[^}]*min-height: 44px;/)
     for (const line of CSS.split('\n').filter((l) => /^[^\s/@}*].*\{/.test(l))) expect(line, line).toContain(':where(.ds-c-annuaire)')
