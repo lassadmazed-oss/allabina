@@ -212,12 +212,12 @@ export function HomeProjects({ locale }: { locale: Locale }) {
   const cards = [
     {
       kind: 'house',
-      img: 'proj-house',
+      img: 'proj-villa',
       widths: [480, 800, 1200],
       w: 1200,
-      h: 800,
+      h: 1800,
       big: '420px',
-      pos: '42% 50%',
+      pos: '50% 50%',
       ic: 'house',
       title: L('بناء دار', 'Construire une maison'),
       body: L('دار، فيلا أو دوبلكس: الأشغال الكبرى، نصف جاهز، ثمّ اختياراتك.', 'Maison, villa ou duplex : le gros œuvre, le semi-fini, puis vos choix.'),
@@ -225,7 +225,7 @@ export function HomeProjects({ locale }: { locale: Locale }) {
     },
     {
       kind: 'building',
-      img: 'proj-building',
+      img: 'proj-immeuble',
       widths: [480, 800, 1200],
       w: 1200,
       h: 800,
@@ -238,7 +238,7 @@ export function HomeProjects({ locale }: { locale: Locale }) {
     },
     {
       kind: 'shop',
-      img: 'proj-shop',
+      img: 'proj-cafe',
       widths: [480, 800],
       w: 800,
       h: 1200,
@@ -327,9 +327,9 @@ export function HomeProjects({ locale }: { locale: Locale }) {
           ))}
           <article className="pj-card pj-card--all" style={v({ '--i': '3' })}>
             <picture className="pj-media">
-              <source type="image/avif" srcSet="/ds/images/proj-extension-480.avif 480w, /ds/images/proj-extension-800.avif 800w" sizes="(max-width: 640px) 84vw, (max-width: 1024px) 100vw, 390px" />
+              <source type="image/avif" srcSet="/ds/images/proj-renovation-480.avif 480w, /ds/images/proj-renovation-800.avif 800w" sizes="(max-width: 640px) 84vw, (max-width: 1024px) 100vw, 390px" />
               {/* eslint-disable-next-line @next/next/no-img-element -- صور التصميم بنسخها، كيما هي */}
-              <img className="pj-img" src="/ds/images/proj-extension-800.webp" srcSet="/ds/images/proj-extension-480.webp 480w, /ds/images/proj-extension-800.webp 800w" sizes="(max-width: 640px) 84vw, (max-width: 1024px) 100vw, 390px" width={800} height={665} alt="" loading="lazy" decoding="async" style={v({ '--pos': '50% 40%' })} />
+              <img className="pj-img" src="/ds/images/proj-renovation-800.webp" srcSet="/ds/images/proj-renovation-480.webp 480w, /ds/images/proj-renovation-800.webp 800w" sizes="(max-width: 640px) 84vw, (max-width: 1024px) 100vw, 390px" width={800} height={665} alt="" loading="lazy" decoding="async" style={v({ '--pos': '50% 40%' })} />
             </picture>
             <span className="pj-ic" aria-hidden="true">
               <Ic3d name="paint" size={60} />
