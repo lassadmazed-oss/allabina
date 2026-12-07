@@ -13,6 +13,7 @@ import { devLoginEnabled } from '@/lib/dev-login'
 import { codeFlow } from '@/lib/phone-codes'
 import { clientDoor } from '@/lib/sms'
 import { getDict, toLocale } from '@/lib/i18n'
+import { iconHref } from '@/components/ds/sprite-url'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).auth.title }
@@ -108,7 +109,7 @@ export default async function LoginPage({
               </span>
               <span className="ax-card-go" aria-hidden="true">
                 <svg className="i">
-                  <use href="#i-arrow" />
+                  <use href={iconHref('arrow')} />
                 </svg>
               </span>
             </Link>
@@ -127,7 +128,7 @@ export default async function LoginPage({
       <section className="ax-view" data-view="reset" hidden aria-labelledby="v-reset-h">
         <button className="ax-backv" type="button" data-back>
           <svg className="i" aria-hidden="true">
-            <use href="#i-arrow" />
+            <use href={iconHref('arrow')} />
           </svg>
           {L('رجوع', 'Retour')}
         </button>

@@ -11,6 +11,8 @@
  * ما تبدّلش الحركات هنا: بدّلها في التصميم وعاود انقلها.
  */
 
+import { iconHref } from '@/components/ds/sprite-url'
+
 const FR = () => typeof document !== 'undefined' && document.documentElement.lang === 'fr'
 const words = () =>
   FR()
@@ -188,7 +190,7 @@ export function runDesign() {
       document.body.classList.toggle('no-scroll', open);
       toggle.setAttribute('aria-expanded', String(open));
       toggle.setAttribute('aria-label', open ? toggle.dataset.closeLabel : toggle.dataset.openLabel);
-      $('use', toggle).setAttribute('href', open ? '#i-close' : '#i-menu');
+      $('use', toggle).setAttribute('href', iconHref(open ? 'close' : 'menu'));
     };
     toggle.addEventListener('click', () => setMenu(!menu.classList.contains('is-open')), L());
     menu.addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false); }, L());
@@ -1059,10 +1061,10 @@ export function installSheet() {
         <section class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
           <header class="sheet-bar">
             <span class="sheet-grab" aria-hidden="true"></span>
-            <button class="sheet-btn sheet-back" type="button" aria-label="${W.back}" data-sheet-back hidden><svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            <button class="sheet-btn sheet-back" type="button" aria-label="${W.back}" data-sheet-back hidden><svg class="i" aria-hidden="true"><use href="${iconHref('arrow')}"/></svg></button>
             <div class="sheet-ttl"><small data-sheet-kicker></small><b id="sheet-title" data-sheet-title></b></div>
-            <a class="sheet-full" href="#" target="_blank" rel="noopener" data-sheet-full hidden><span>${W.full}</span><svg class="i" aria-hidden="true"><use href="#i-external"/></svg></a>
-            <button class="sheet-btn sheet-x" type="button" aria-label="${W.close}" data-sheet-x><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+            <a class="sheet-full" href="#" target="_blank" rel="noopener" data-sheet-full hidden><span>${W.full}</span><svg class="i" aria-hidden="true"><use href="${iconHref('external')}"/></svg></a>
+            <button class="sheet-btn sheet-x" type="button" aria-label="${W.close}" data-sheet-x><svg class="i" aria-hidden="true"><use href="${iconHref('close')}"/></svg></button>
           </header>
           <div class="sheet-body" data-sheet-body></div>
           <p class="sheet-keep" data-sheet-keep hidden><span class="sheet-keep-dot" aria-hidden="true"></span>${W.keep}</p>

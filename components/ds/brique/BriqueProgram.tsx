@@ -14,6 +14,7 @@ import { formatNumber } from '@/lib/format'
 import type { Locale } from '@/lib/i18n'
 import { LBINA_STAGES, lbinaToken, stageNo, stageStatus } from '@/lib/lbina'
 import { fill, plain } from '@/lib/lbina-text'
+import { iconHref } from '@/components/ds/sprite-url'
 
 /** العرض التلقائي متاع رسم الدار: قدّاش تقعد كلّ لبنة (كيما ملفّو 20.html) */
 export const AUTO_MS = 1350
@@ -32,7 +33,7 @@ export type BqCopy = {
 /** سهم الشريحة (#i-arrow): يشير لقدّام في العربي، والفرنسي يتقلب (styles/ds-b3.css) */
 const ico = (id: string, className = 'i') => (
   <svg className={className} aria-hidden="true">
-    <use href={`#i-${id}`} />
+    <use href={iconHref(id)} />
   </svg>
 )
 

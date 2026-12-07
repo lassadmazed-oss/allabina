@@ -10,6 +10,7 @@ import { publicStories } from '@/lib/public-cache'
 import { pageSeo } from '@/lib/seo'
 import '@/styles/ds/comment.css'
 import '@/styles/ds-b4.css'
+import { iconHref } from '@/components/ds/sprite-url'
 
 /**
  * صفحة عمومية مخبّية (04/12/2026، «سرعة الصفحات العمومية»، المرحلة 2): ما تقراش الجلسة ولا الطلب، فتتحضّر مرّة
@@ -246,7 +247,7 @@ export default async function HowItWorksPage({ params }: { params: Promise<{ loc
                   <header className="cm-file-h">
                     <span className="cm-file-logo">
                       <svg className="cm-logo" viewBox="0 0 48 48" aria-hidden="true">
-                        <use href="#i-logo" />
+                        <use href={iconHref('logo')} />
                       </svg>
                     </span>
                     <span className="cm-file-t">

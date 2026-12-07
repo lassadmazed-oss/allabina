@@ -6,6 +6,7 @@ import { ltr } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 import '@/styles/ds/style.css'
 import '@/styles/ds-extra.css'
+import { iconHref } from '@/components/ds/sprite-url'
 
 /** حسابات اللّبنة كيما في التصميم */
 const SOCIAL = {
@@ -80,7 +81,7 @@ export default function SiteFooter({ locale, t }: { locale: Locale; t: Dict }) {
             <div className="ft-brand">
               <Link className="brand" href={to('')} aria-label={L('اللّبنة — الصفحة الرئيسية', 'Al Labina — accueil')}>
                 <svg className="brand-mark" aria-hidden="true">
-                  <use href="#i-logo" />
+                  <use href={iconHref('logo')} />
                 </svg>
                 <span className="brand-text">
                   <span className="brand-ar">{BRAND_AR}</span>

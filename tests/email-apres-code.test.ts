@@ -75,7 +75,9 @@ describe('2. حفظ الإيميل', () => {
 
 describe('3. التذكير والنصوص', () => {
   it('التذكير في فضاء الحريف يحلّ شاشة الإيميل', () => {
-    expect(SPACE).toContain('id="add-email-open" href={emailStep(locale, base)}')
+    // order F (07/12): one quiet line under the home's band (components/espaces/client/ClientHome.tsx)
+    expect(SPACE).toContain('addEmail={me && !me.email ? emailStep(locale, base) : null}')
+    expect(read('components/espaces/client/ClientHome.tsx')).toContain('<a href={p.addEmail} id="add-email-open">')
   })
   it('النصوص تقول إنّ الديفي يوصل بالإيميل، بالعربي والفرنسي', () => {
     expect(ar.sms.emailHint).toContain('الديفي')

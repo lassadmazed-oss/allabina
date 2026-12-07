@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Fragment } from 'react'
 import { Ic3d, Ico, pick, v } from '@/components/ds/parts'
 import type { Locale } from '@/lib/i18n'
+import { iconHref } from '@/components/ds/sprite-url'
 
 /**
  * أوّل الصفحة الأولى = index.html في التصميم (06/12/2026، allabina-desing) كيما هو: الواجهة بصورها الخمسة،
@@ -199,7 +200,7 @@ function Ribbon({ text }: { text: string }) {
     <>
       <span>{text}</span>
       <svg className="rb-star">
-        <use href="#i-star" />
+        <use href={iconHref('star')} />
       </svg>
     </>
   )
@@ -283,7 +284,7 @@ export function HomeProjects({ locale }: { locale: Locale }) {
               </text>
             </svg>
             <svg className="pj-seal-mark">
-              <use href="#i-logo" />
+              <use href={iconHref('logo')} />
             </svg>
           </span>
         </div>
@@ -360,7 +361,7 @@ export function HomeProjects({ locale }: { locale: Locale }) {
                   <Fragment key={ar}>
                     <span>{L(ar, fr)}</span>
                     <svg className="pj-star">
-                      <use href="#i-star" />
+                      <use href={iconHref('star')} />
                     </svg>
                   </Fragment>
                 ))}

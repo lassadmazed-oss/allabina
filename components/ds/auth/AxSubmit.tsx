@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { useFormStatus } from 'react-dom'
+import { iconHref } from '@/components/ds/sprite-url'
 
 /**
  * الزرّ الأصفر متاع الفورمولار (`.ax-btn`، connexion.html/inscription.html): الكلمة والسهمين، والدوّارة وقت الخادم
@@ -18,10 +19,10 @@ export default function AxSubmit({ label, id, kind }: { label: string; id?: stri
       <span className="ax-btn-t">{label}</span>
       <span className="arrow-swap" aria-hidden="true">
         <svg className="i">
-          <use href="#i-arrow" />
+          <use href={iconHref('arrow')} />
         </svg>
         <svg className="i">
-          <use href="#i-arrow" />
+          <use href={iconHref('arrow')} />
         </svg>
       </span>
       <span className="ax-spin" aria-hidden="true"></span>

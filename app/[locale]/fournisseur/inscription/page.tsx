@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { BrandLogo } from '@/components/Brand'
-import CompanyWizard, { type WizardPack } from '@/components/CompanyWizard'
+import { type WizardPack } from '@/components/CompanyWizard'
+import CompanySignupView from '@/components/ds/auth/CompanySignupView'
 import AuthRuntime from '@/components/ds/auth/AuthRuntime'
 import AuthShell, { errsOf } from '@/components/ds/auth/AuthShell'
 import { SiteArt } from '@/components/ds/auth/AuthArt'
@@ -83,97 +83,80 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
     optional: t.common.optional,
     hint: pb.branchHint,
   }
-  // الخطوة الثانية (على طريقة مزاد، 03/12/2026): بطاقة لكلّ باك يتباع، باللغة متاع كلّ نشاط (المعماري يقرا تصاميمه،
-  // البنك طلبات التمويل، المزوّد قطعو). الخادم يعاود يثبّت إنّو الباك يصلح لنشاطو كي يتبعث المطلب.
+  // الباك في الخطوة الأخيرة (على طريقة مزاد، 03/12/2026؛ مطوي من 07/12/2026): الاسم والثمن في سطر، وشنوّا يعطي باللغة
+  // متاع كلّ نشاط (المعماري يقرا تصاميمه، البنك طلبات التمويل، المزوّد قطعو). الخادم يعاود يثبّت إنّو الباك يصلح لنشاطو.
   const wizardPacks: WizardPack[] = allPacks
     .filter((pack) => !pack.is_free && packPeriods(pack).length > 0)
     .map((pack) => ({
       code: pack.code,
       featured: pack.featured,
-      periods: packPeriods(pack),
-      cards: Object.fromEntries(
-        SIGNUP_KINDS.filter((k) => packFitsAudience(pack, packAudience(k))).map((k) => [
-          k,
-          <span key={k} className="grid gap-2">
-            <span className="display text-lg font-extrabold text-brand">{nameOf(locale, pack)}</span>
-            <PackPrice pack={pack} annualRate={settings.annual_discount_rate} locale={locale} t={t} />
-            <PackBenefits pack={pack} audience={packAudience(k)} t={t} dense />
-          </span>,
-        ]),
+      // سعر ما تثبّتش: «بالشهر / بالعام» ما يعنيو شيء — الطريقة الأولى برك
+      periods: pack.price_on_request ? packPeriods(pack).slice(0, 1) : packPeriods(pack),
+      name: nameOf(locale, pack),
+      // «سعر يُثبّت بعد التجربة»: الكلمة برك في السطر (الشرح الطويل يقعد في صفحة الباكات)
+      price: pack.price_on_request ? <span className="cw-pk-tag">{t.partners.priceOnRequestTag}</span> : <PackPrice pack={pack} annualRate={settings.annual_discount_rate} locale={locale} t={t} />,
+      perks: Object.fromEntries(
+        SIGNUP_KINDS.filter((k) => packFitsAudience(pack, packAudience(k))).map((k) => [k, <PackBenefits key={k} pack={pack} audience={packAudience(k)} t={t} dense locale={locale} />]),
       ),
     }))
-
   if (session) {
     const s = t.proSpace
     return (
-      <div className="min-h-dvh bg-canvas px-4 py-8 sm:py-10">
-        <main className="mx-auto max-w-2xl">
-          <Link href={`/${locale}/pro`} className="mb-6 block w-fit">
-            <BrandLogo alt={t.brand} className="h-12 w-auto sm:h-14" />
-          </Link>
-          <h1 className="display text-2xl font-extrabold text-ink sm:text-3xl">{s.wizardTitle}</h1>
-          <p className="mt-1 mb-5 text-sm leading-6 text-muted">{s.wizardLede}</p>
-          {invited && (
-            <p id="su-invited" className="mb-5 rounded-lg border border-brand/20 bg-brand-soft px-4 py-2.5 text-sm text-brand">
-              {t.portal.invitedFor} <bdi className="font-semibold">{invited.company_name}</bdi>
-            </p>
-          )}
-          <CompanyWizard
-            locale={locale}
-            labels={{
-              logo: s.logo,
-              cover: s.cover,
-              mediaHint: s.mediaHint,
-              removePhoto: s.removePhoto,
-              preparing: s.preparing,
-              stepCompany: s.stepCompany,
-              stepPack: s.stepPack,
-              company: t.suppliers.company,
-              myName: s.myName,
-              kind: s.kind,
-              category: t.partners.trade,
-              contact: t.suppliers.contact,
-              phone: t.portal.companyPhone,
-              governorate: t.suppliers.governorate,
-              email: t.portal.companyEmail,
-              optional: t.common.optional,
-              next: s.next,
-              back: s.back,
-              choosePack: s.choosePack,
-              later: s.later,
-              laterHint: s.laterHint,
-              byMonth: s.byMonth,
-              byYear: s.byYear,
-              payLater: s.payLater,
-              send: s.send,
-              noPacks: s.noPacks,
-            }}
-            errors={t.err}
-            governorates={govs}
-            kinds={trades}
-            defaultKind={defaultTrade}
-            categories={categories}
-            defaultCategory={defaultCategory}
-            invitation={invited ? sp.invitation : undefined}
-            prefill={{
-              company: invited?.company_name ?? '',
-              contact: invited?.contact_name ?? session.fullName,
-              email: invited?.email ?? '',
-              phone: invited?.phone ?? ((me?.phone as string | null | undefined) ?? ''),
-              governorate: invited?.governorate_code ?? '',
-              branches: invitedBranches,
-            }}
-            myName={session.fullName}
-            packs={wizardPacks}
-            launch={<LaunchOfferCard offer={offer} t={t} id="wiz-launch" />}
-            coverAllowed={photoAllowance(null, settings.free_photos) > 0}
-            branchWords={branchWords}
-          />
-        </main>
-      </div>
+      <CompanySignupView
+        locale={locale}
+        title={s.wizardTitle}
+        invitedFor={
+          invited ? (
+            <>
+              {t.portal.invitedFor} <bdi>{invited.company_name}</bdi>
+            </>
+          ) : undefined
+        }
+        wizard={{
+          locale,
+          labels: {
+            logo: s.logo,
+            cover: s.cover,
+            removePhoto: s.removePhoto,
+            preparing: s.preparing,
+            company: t.suppliers.company,
+            myName: s.myName,
+            category: t.partners.trade,
+            contact: t.suppliers.contact,
+            phone: t.portal.companyPhone,
+            governorate: t.suppliers.governorate,
+            email: t.portal.companyEmail,
+            optional: t.common.optional,
+            next: s.next,
+            back: s.back,
+            byMonth: s.byMonth,
+            byYear: s.byYear,
+            noPacks: s.noPacks,
+          },
+          errors: t.err,
+          governorates: govs,
+          kinds: trades,
+          defaultKind: defaultTrade,
+          categories,
+          defaultCategory,
+          invitation: invited ? sp.invitation : undefined,
+          prefill: {
+            company: invited?.company_name ?? '',
+            contact: invited?.contact_name ?? session.fullName,
+            email: invited?.email ?? '',
+            phone: invited?.phone ?? ((me?.phone as string | null | undefined) ?? ''),
+            governorate: invited?.governorate_code ?? '',
+            branches: invitedBranches,
+          },
+          myName: session.fullName,
+          packs: wizardPacks,
+          launch: <LaunchOfferCard offer={offer} t={t} id="wiz-launch" />,
+          coverAllowed: photoAllowance(null, settings.free_photos) > 0,
+          branchWords,
+        }}
+      />
     )
   }
-
   // الزائر، في إطار connexion.html (07/12/2026): الفورمولار في العمود والحضيرة على جنب — نفس الخانات والفعل
   return (
     <AuthShell locale={locale} flow="signup" art={<SiteArt locale={locale} />}>

@@ -36,9 +36,12 @@ describe('تطبيق الهوية الموحّدة 60/30/10 + التصغير ا�
 
   it('«اقتراحي وتجربتي» مربوطة في فضاء الحريف وفي المونتاج مع ترحيلة الإضافة فقط', () => {
     expect(existsSync('supabase/migrations/20270329090000_iqtirahi.sql')).toBe(true)
-    const cit = read('app/[locale]/citoyen/(espace)/page.tsx')
+    // order F (07/12): «اقتراحي وتجربتي» left the first screen; its page is one tap from the home («⋯») and under «حسابي»
+    const cit = read('app/[locale]/citoyen/(espace)/avis/page.tsx')
     const mon = read('app/[locale]/admin/montage/page.tsx')
     expect(cit).toContain('<IqtirahiCard')
+    expect(read('app/[locale]/citoyen/(espace)/page.tsx')).toContain("{ id: 'more-voice', href: `${base}/avis`, label: d.doors.voice }")
+    expect(read('app/[locale]/citoyen/(espace)/layout.tsx')).toContain('also: [`${base}/avis`]')
     expect(mon).toContain('id="montage-iqtirahi"')
     expect(ar.iqtirahi.title).toBeTruthy()
     expect(fr.iqtirahi.title).toBeTruthy()

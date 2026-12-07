@@ -221,10 +221,10 @@ describe('الفضاءات (المواطن، المزوّد، الإدارة) ع
     expect(SHELL).toContain('<aside className="relative hidden bg-brand text-white lg:sticky lg:top-0 lg:flex')
   })
 
-  it('فضاء المواطن: صفحاته الخمس هي الأبواب الخمسة، بأيقوناتها', () => {
-    // «استوديو التصميم» C1 (07/12/2026): تقدّم مشروعي · الديفي والعقد · صور الورشة · اختياراتي وحسابي · اقتراحي وتجربتي
+  it('فضاء المواطن: ثلاثة أبواب، بأيقوناتها الثلاثية الأبعاد', () => {
+    // order F (owner's go, 07/12/2026): مشروعي · اختياراتي · حسابي (was five: «استوديو التصميم» C1)
     const layout = read('app/[locale]/citoyen/(espace)/layout.tsx')
-    expect(layout.match(/icon: '(\w+)'/g)).toEqual(["icon: 'home'", "icon: 'file'", "icon: 'camera'", "icon: 'basket'", "icon: 'star'"])
+    expect(layout.match(/ai: '(\w+)'/g)).toEqual(["ai: 'house'", "ai: 'sofa'", "ai: 'avatar'"])
   })
 })
 
@@ -300,7 +300,7 @@ describe('الشعار في الصفحات (النهائي، 06/12/2026 — تف
     // رأس واحد لكلّ الشاشات فمرّة وحدة في الرأس ومرّة في الأسفل
     for (const [name, file] of [['header', HEADER], ['footer', read('components/SiteFooter.tsx')]] as const) {
       expect(file.match(/<Link className="brand" href=\{to\(''\)\}/g)?.length, name).toBe(1)
-      expect(file, name).toMatch(/<svg className="brand-mark" aria-hidden="true">\s+<use href="#i-logo" \/>/)
+      expect(file, name).toMatch(/<svg className="brand-mark" aria-hidden="true">\s+<use href=\{iconHref\('logo'\)\} \/>/)
       expect(file, name).toContain('<span className="brand-ar">{BRAND_AR}</span>')
     }
     expect(read('components/ds/sprite.generated.ts')).toMatch(/<symbol id=\\?"i-logo\\?"/)

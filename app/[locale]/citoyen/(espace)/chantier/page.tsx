@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import ClientReports from '@/components/client/ClientReports'
-import { LeadCard, NextStepCard, PaymentsStatement, StageStrip } from '@/components/client/ClientParts'
+import { ClientKpis, LeadCard, NextStepCard, PaymentsStatement, StageStrip } from '@/components/client/ClientParts'
 import { Card, Empty, Flash, PageHeader } from '@/components/ui'
 import { requireCitizen } from '@/lib/auth'
 import { getClientReports } from '@/lib/client-site'
@@ -29,7 +29,7 @@ export default async function ClientSiteDoor({ params, searchParams }: { params:
   const session = await requireCitizen(locale)
   const base = `/${locale}/citoyen`
 
-  const { request, project, stages, statement } = await getClientOverview(session.citizenId)
+  const { request, project, stages, statement, progress } = await getClientOverview(session.citizenId)
   if (!project || !request) {
     return (
       <>
@@ -50,6 +50,8 @@ export default async function ClientSiteDoor({ params, searchParams }: { params:
       <PageHeader title={d.doors.photos} lede={d.siteLede} />
       <Flash ok={sp.ok} err={sp.err} t={t} />
       <div className="grid gap-4">
+        {/* order F (07/12): the three figures left the home («مشروعي» = one next step) and live here, with the stages */}
+        <ClientKpis project={project} paid={statement?.paid ?? 0} progress={progress} locale={locale} t={t} />
         <Card title={d.stagesTitle}>
           <StageStrip stages={stages} locale={locale} t={t} />
         </Card>

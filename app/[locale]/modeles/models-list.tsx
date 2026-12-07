@@ -16,6 +16,7 @@ import { publicDirectory, publicHasiba, publicMethods, publicModelSettings, publ
 import { readyStages, runSimulation } from '@/lib/simulator-data'
 import '@/styles/ds/modeles.css'
 import '@/styles/ds/picker.css'
+import { iconHref } from '@/components/ds/sprite-url'
 
 /**
  * النماذج = modeles.html متاع التصميم (07/12/2026، «use every design I made exactly»): الواجهة (md-hero) بأرقامها والمروحة،
@@ -180,10 +181,10 @@ export default async function ModelsList({ locale, band }: { locale: Locale; ban
                     <span>{L('تفرّج في النماذج', 'Voir les modèles')}</span>
                     <span className="arrow-swap" aria-hidden="true">
                       <svg className="i">
-                        <use href="#i-arrow" />
+                        <use href={iconHref('arrow')} />
                       </svg>
                       <svg className="i">
-                        <use href="#i-arrow" />
+                        <use href={iconHref('arrow')} />
                       </svg>
                     </span>
                   </a>

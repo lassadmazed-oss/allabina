@@ -32,6 +32,7 @@ import { AMENAGEMENT_AREA, BUDGET_MAX, CLOTURE_LENGTH, SPACE_KINDS, clotureCost,
 import { NEW_PROJECT_QUERY } from '@/lib/ds/journey-resume'
 import '@/styles/ds/start.css'
 import '@/styles/ds/wizard.css'
+import { iconHref } from '@/components/ds/sprite-url'
 
 const one = (v: string | string[] | undefined): string => (typeof v === 'string' ? v : '')
 
@@ -248,7 +249,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
     <header className="sheet-head">
       <div className="sheet-brand">
         <svg aria-hidden="true">
-          <use href="#i-logo" />
+          <use href={iconHref('logo')} />
         </svg>
         <div>
           <h2 id="sheet-title">{title}</h2>

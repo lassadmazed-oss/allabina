@@ -4,7 +4,7 @@ import { AccountLoader, HeaderBack } from '@/components/HeaderAccount'
 import LangLink from '@/components/LangLink'
 import DsRuntime from '@/components/ds/DsRuntime'
 import { DsBasket, DsLogin, DsMenuAccount, DsVisitorOnly } from '@/components/ds/DsAccount'
-import { BRAND_AR, DsSprite, Ic3d, Ico, pick, v } from '@/components/ds/parts'
+import { BRAND_AR, DsSpriteDefs, Ic3d, Ico, pick, v } from '@/components/ds/parts'
 import { BANNER_STRIP_VISIBLE } from '@/lib/ads'
 import type { Session } from '@/lib/auth'
 import { companyPhoneHref, companyPhoneLabel } from '@/lib/company'
@@ -12,6 +12,7 @@ import { readHeaderAccount } from '@/lib/header-account'
 import type { Dict, Locale } from '@/lib/i18n'
 import '@/styles/ds/style.css'
 import '@/styles/ds-extra.css'
+import { iconHref } from '@/components/ds/sprite-url'
 
 /**
  * رأس الصفحات العمومية = رأس التصميم الجديد (06/12/2026، مستودع allabina-desing، index.html): نفس الوسوم ونفس
@@ -77,7 +78,8 @@ export default async function PublicHeader({
   return (
     <>
       <div className={`ds ds-chrome${overlay ? '' : ' ds-chrome--push'}`}>
-        <DsSprite />
+        {/* الأيقونات من /ds/sprite.svg (iconHref)؛ هنا كان حيط الياجور اللي تستعملو الصفحة */}
+        <DsSpriteDefs />
         {/* الوصول (04/12/2026، الأوديت المشكل 9): أوّل زرّ في الصفحة يقفز على القائمة للمحتوى — يبان كان بالكلافيي */}
         <a className="skip-link" href="#contenu">
           {t.common.skip}
@@ -89,7 +91,7 @@ export default async function PublicHeader({
               <HeaderBack initial={initial} label={t.common.back} className="nav-back" />
               <Link className="brand" href={to('')} aria-label={home}>
                 <svg className="brand-mark" aria-hidden="true">
-                  <use href="#i-logo" />
+                  <use href={iconHref('logo')} />
                 </svg>
                 <span className="brand-text">
                   <span className="brand-ar">{BRAND_AR}</span>
@@ -106,7 +108,7 @@ export default async function PublicHeader({
                   <button className="dd-btn" type="button" aria-expanded="false" aria-controls="dd-discover">
                     {L('اكتشف', t.app.groupDiscover)}{' '}
                     <svg className="chev" aria-hidden="true">
-                      <use href="#i-chev" />
+                      <use href={iconHref('chev')} />
                     </svg>
                   </button>
                   <div className="dd-panel" id="dd-discover">
@@ -179,7 +181,7 @@ export default async function PublicHeader({
                   data-close-label={L('سكّر القائمة', 'Fermer le menu')}
                 >
                   <svg aria-hidden="true">
-                    <use href="#i-menu" />
+                    <use href={iconHref('menu')} />
                   </svg>
                 </button>
               </div>

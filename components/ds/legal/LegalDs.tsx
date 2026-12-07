@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { ArrowI } from '@/components/ds/bits'
 import { Ic3d, pick, v } from '@/components/ds/parts'
 import type { Locale } from '@/lib/i18n'
+import { iconHref } from '@/components/ds/sprite-url'
 
 /**
  * الصفحات القانونية = conditions.html وconfidentialite.html متاع التصميم (07/12/2026): الواجهة («اطبع الصفحة» والتاريخ)،
@@ -75,7 +76,7 @@ export function LegalHero({
           </span>
           <button type="button" data-print>
             <svg className="ico" aria-hidden="true">
-              <use href="#i-contract" />
+              <use href={iconHref('contract')} />
             </svg>
             {L('اطبع الصفحة', 'Imprimer la page')}
           </button>
