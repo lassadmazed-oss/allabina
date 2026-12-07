@@ -361,19 +361,24 @@ Who: **all 7** = super_admin, admin, resp_financier, resp_technique, ingenieur, 
 
 ## Done
 
-- 07/12: audit of the 57 pages, the map above, the menu proposal below. No code yet (waiting for the admin kit).
+- 07/12: audit of the 57 pages, the map above, the menu proposal below. Map approved by the manager for the owner.
+- 07/12: the partner flow's rules, before the kit:
+  - `components/admin/areas/partners/flow.ts`: `partnerFlowOf()` gives step 1–5 or exit, `waiting` (pack request / invoice), `visible`, `free`, `renewal`. The 10 CRM stages map onto the 5 steps, with no data change.
+  - Migration `20270402100004` (written, **not applied**: no local database yet): `pack_shown_*` on the CRM card + view `v4_partner_flow`.
+  - `tests/v4-admin-areas-flow.test.ts`: 23 tests, including SQL ↔ TS parity of the stage map, additive-only, and closed to the public key. `tsc` clean.
 
 ## Next
 
 - Map approved by the manager for the owner (07/12). Wait for "kit is in v4/base" → `git merge v4/base` → build in the order above.
-- Before that, without the kit: the pure step function (`components/admin/areas/partners/flow.ts`) with unit tests, `FlowStrip` (agent 3 may lift it into the kit), the partner-flow migration (written, applied once the local database exists), and the derja/French texts.
+- Done before the kit: the step function, its tests, the migration.
+- Still before the kit: `FlowStrip` (agent 3 may lift it into the kit) and the derja/French texts for the Partners screens.
+- When the local database is up: apply `20270402100004` locally and check the view against the seed (step counts per tab).
 
 ## Migrations (local only)
 
-Planned, none written yet:
-- `2027…_v4_4_admin_areas_partner_flow.sql`:
-  - `partner_prospects.pack_shown_id` (uuid, null, → packs) and `pack_shown_at` (timestamptz, null). PLAN.md already planned "the pack shown to the prospect".
-  - A view `v4_partner_flow`: one row per company (CRM card and/or supplier), with its step 1–5 or exit, renewal flag, next step date and owner. The board reads 50 rows from it.
+- `20270402100004_v4_4_admin_areas_partner_flow.sql`: **written, not applied yet** (no local database). Apply locally once the manager's Docker database is up.
+  - `partner_prospects.pack_shown_code` (→ `packs.code`; packs are keyed by code, not id), `pack_shown_at`, `pack_shown_by`, all nullable, with a pair check. PLAN.md already planned "the pack shown to the prospect".
+  - View `v4_partner_flow` (`security_invoker`, revoked from anon/authenticated): one row per company (CRM card and/or account) with `flow_n` / `flow_step` or `flow_exit`, `waiting`, `visible`, `free`, `renewal_on`, owner and next step. The board reads 50 rows from it.
   - Additive only.
 - Maybe an index for the log filters (`audit_logs (created_at desc, actor)`), if it measures slow.
 
