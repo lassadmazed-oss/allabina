@@ -1676,6 +1676,27 @@
   background: var(--ak-yellow);
   color: var(--ak-ink);
 }
+/* the technical lead's initial, 22px, in the other top corner; gold when it is me */
+.ak-pc-lead {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--ak-ink);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 0 0 2px #fff;
+}
+.ak-pc-lead--me {
+  background: var(--ak-yellow);
+  color: var(--ak-ink);
+}
 .ak-pc-body {
   display: grid;
   gap: 4px;
@@ -2298,8 +2319,29 @@ a.ak-more-item:hover {
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
 }
-#file-card .ak-card-ttl small {
-  display: flex;
+.ak-file-sub {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+/* the card's other facts, folded: a quiet link-like line under the key facts */
+.ak-facts-more {
+  margin-top: 4px;
+}
+.ak-facts-more > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ak-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--ak-yellow);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  cursor: pointer;
 }
 
 /* ── V4 compact on phones (owner 07/12: "a lot more compact, less bullshit, simpler") ──

@@ -248,7 +248,12 @@ export default async function ProjectPage({
           id="file-card"
           ai="blueprint"
           title={t.projects.card}
-          sub={<ProjectStatusPill status={status} t={t} />}
+          sub={
+            <span className="ak-file-sub">
+              {nameOf(locale, project!.project_types as unknown as Named | null)}
+              <ProjectStatusPill status={status} t={t} />
+            </span>
+          }
           action={
             canManage ? (
               <Link id="project-edit" href={editHref} scroll={false} className={btn('line', 'sm')}>
@@ -275,7 +280,6 @@ export default async function ProjectPage({
               bathrooms: project!.bathrooms as number | null,
               created_at: project!.created_at as string,
             }}
-            type={project!.project_types as unknown as Named | null}
             governorate={project!.governorates as unknown as Named | null}
             level={project!.finishing_levels as unknown as Named | null}
             method={project!.construction_methods as unknown as Named | null}
@@ -392,13 +396,14 @@ export default async function ProjectPage({
               href={validated ? `/${locale}/admin/devis/${validated.id}` : undefined}
             />
           )}
-          {siteAccess && (
+          {/* no report yet: no empty tile (manager 07/12), the worksite tab says when reports start */}
+          {siteAccess && lastReport && (
             <Stat
               ai="hardhat"
               label={f.lastReport}
-              value={lastReport ? formatDate(lastReport.report_date) : '—'}
-              hint={lastReport ? ((t.chantier.reportStatus as Record<string, string>)[lastReport.status] ?? lastReport.status) : undefined}
-              href={lastReport ? `/${locale}/admin/chantiers/${id}/rapport/${lastReport.report_date}${lastReport.status === 'draft' ? '' : '?step=envoi'}` : undefined}
+              value={formatDate(lastReport.report_date)}
+              hint={(t.chantier.reportStatus as Record<string, string>)[lastReport.status] ?? lastReport.status}
+              href={`/${locale}/admin/chantiers/${id}/rapport/${lastReport.report_date}${lastReport.status === 'draft' ? '' : '?step=envoi'}`}
             />
           )}
           {seesBudget && (

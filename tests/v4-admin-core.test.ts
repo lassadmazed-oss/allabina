@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { SHORT_SESSION_COOKIE, sessionOnly } from '@/lib/ds/remember'
+import { withParam } from '@/components/admin/kit/params'
 
 const read = (p: string) => readFileSync(p, 'utf8')
 
@@ -126,6 +127,30 @@ describe('never twice: a page head never repeats the door name (the top bar and 
   })
 })
 
+describe('projects list, 07/12 (manager): the lead as an initial, «مشاريعي», links never get a second ?', () => {
+  const list = read('app/[locale]/admin/projets/page.tsx')
+  it('the lead: a 22px initial in the photo corner, full name on hover and for screen readers, gold when it is me', () => {
+    expect(read('components/admin/projects/queries.ts')).toContain('technical_lead_id, lead:users!projects_technical_lead_id_fkey(full_name)')
+    expect(list).toContain("<span className={`ak-pc-lead${p.technical_lead_id === me ? ' ak-pc-lead--me' : ''}`} title={p.lead.full_name}>")
+    expect(list).toContain('<span className="sr-only">{`${t.admin3.file.lead}: ${p.lead.full_name}`}</span>')
+    expect(read('styles/v4/admin.css')).toMatch(/\.ak-pc-lead \{[^}]*width: 22px;[^}]*height: 22px;/)
+  })
+  it('«مشاريعي» keeps the projects I lead (out of the tab\'s rows, no extra query); the stage chips count inside it', () => {
+    expect(list).toContain("const mine = sp.moi === '1'")
+    expect(list).toContain('const scoped = mine ? all.filter((p) => p.technical_lead_id === me) : all')
+    expect(list).toContain("if (mineCount > 0 || mine) chips.push({ href: linkWith('moi', mine ? null : '1'), label: w.mine, count: mineCount, on: mine })")
+    expect(list).toContain("keep={{ status: exact ?? undefined, etape: stage ?? undefined, moi: mine ? '1' : undefined }}")
+  })
+  it('every link of the list is built from the bare path (was `?status=done?status=done&etape=…`)', () => {
+    expect(list).not.toContain('withParam(here,')
+    expect(list).toContain('const linkWith = (key: string, value: string | null) => withParam(base, query, key, value)')
+    const sp = { status: 'done', q: 'villa', nouveau: undefined, page: '3', ok: 'saved' }
+    const href = withParam('/ar/admin/projets', sp, 'etape', 'devis')
+    expect(href.split('?')).toHaveLength(2)
+    expect(href).toBe('/ar/admin/projets?status=done&q=villa&etape=devis')
+  })
+})
+
 describe('the project file with the kit (V4, 07/12): one band, sheets for edit and delete, compact on phones', () => {
   const file = read('app/[locale]/admin/projets/[id]/page.tsx')
   const parts = read('components/admin/projects/FileParts.tsx')
@@ -158,6 +183,16 @@ describe('the project file with the kit (V4, 07/12): one band, sheets for edit a
     expect(file).toContain('id: `file-tab-${x}`')
     expect(read('components/admin/kit/Chips.tsx')).toContain('<Link id={c.id} href={c.href} scroll={false}')
     expect(read('lib/i18n/v4/admin.ts')).toContain("tabs: { resume: 'Aperçu', etude: 'Étude et devis', chantier: 'Chantier', finance: 'Finances' }")
+  })
+  it('review 07/12: two budgets never share a name, no empty report tile, 6 key facts then «المزيد»', () => {
+    expect(parts).toContain('label: t.v4admin.file.clientBudget, value: <Money value={project.budget_amount}')
+    expect(parts).not.toContain('label: s.budget,')
+    expect(read('lib/i18n/v4/admin.ts')).toContain("clientBudget: 'ميزانية الحريف',")
+    expect(file).toContain('{siteAccess && lastReport && (')
+    expect(parts).toContain('<details id="project-facts-more" className="ak-facts-more">')
+    const key = parts.slice(parts.indexOf('const key: Item[] = ['), parts.indexOf('const rest: Item[] = []'))
+    for (const label of ['p.cardClient', 'p.place', 'p.area', 'p.cardCalendar', 't.v4admin.file.clientBudget', 't.build.label']) expect(key).toContain(`label: ${label}`)
+    expect(key.match(/label: /g)).toHaveLength(6)
   })
   it('the shared cards keep their look but the stack spaces them (no double margins)', () => {
     expect(file).toContain('<div className="ak-stack" data-tab={tab}>')
