@@ -1,59 +1,58 @@
-import Link from 'next/link'
-import { Card, Empty, Flash, PageHeader, Pill } from '@/components/ui'
+import { notFound } from 'next/navigation'
+import { DoorHead, Empty, Flash, Pill, Row } from '@/components/espaces/kit'
+import RequestsTabs from '@/components/espaces/partner/RequestsTabs'
 import { requireSupplier } from '@/lib/auth'
 import { formatDate, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getPartnerMissions } from '@/lib/mission-queries'
 import { MISSION_TONE, isMissionStatus } from '@/lib/missions'
+import { countLeadTabs } from '@/components/espaces/server/leads'
+import { getPartnerState } from '../../_lib/state'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).missions.partnerTitle }
 }
 
-/** «المهام المسندة» في فضاء المعماري: مهامو هو برك */
+/** the shared mission colours, in the kit's tones */
+const TONE = { gold: 'hot', amber: 'hot', blue: 'ink', green: 'ok', red: 'bad', gray: undefined } as const
+
+/** Partner space, door 2 «Requests», missions tab (architects): the missions the team gave him, his own only */
 export default async function PartnerMissionsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ ok?: string; err?: string }> }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
   const m = t.missions
   const session = await requireSupplier(locale)
-  const missions = await getPartnerMissions(session.supplierId)
+  const [state, leadTabs, missions] = await Promise.all([getPartnerState(session.supplierId, session.supplierStatus), countLeadTabs(session.supplierId), getPartnerMissions(session.supplierId)])
+  if (state.kind !== 'architect') notFound()
 
   return (
     <>
-      <PageHeader title={m.partnerTitle} lede={m.partnerLede} />
+      <DoorHead title={m.partnerTitle} lead={t.v4espaces.requests.missionsLead} />
       <Flash ok={sp.ok} err={sp.err} t={t} />
+      <RequestsTabs locale={locale} t={t} kind={state.kind} on="missions" counts={{ new: leadTabs.new, rfq: 0, missions: state.counts.missionsAwaiting }} />
       {missions.length === 0 ? (
-        <Card>
-          <Empty>{m.none}</Empty>
-        </Card>
+        <Empty icon="compass" title={m.none} />
       ) : (
-        <ul id="partner-missions" className="grid gap-3">
+        <div id="partner-missions" className="es-rows">
           {missions.map((x) => {
             const st = isMissionStatus(x.status) ? x.status : 'sent'
             return (
-              <li key={x.id} className="rounded-xl border border-line bg-surface p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="display text-lg font-bold text-brand">
-                      <Link href={`/${locale}/fournisseur/missions/${x.ref}`} className="hover:underline">
-                        <bdi>{x.title}</bdi>
-                      </Link>{' '}
-                      <span className="num text-xs font-normal text-muted">{ltr(x.ref)}</span>
-                    </p>
-                    <p className="mt-0.5 text-sm text-ink">{m.kinds[x.kind as keyof typeof m.kinds] ?? x.kind}</p>
-                  </div>
-                  <div className="text-end">
-                    <Pill tone={MISSION_TONE[st]}>{m.partnerStatuses[st]}</Pill>
-                    <p className="mt-1 text-xs text-muted">
-                      {m.sentOn} <span className="num">{formatDate(x.created_at)}</span>
-                    </p>
-                  </div>
-                </div>
-              </li>
+              <Row
+                key={x.id}
+                href={`/${locale}/fournisseur/missions/${x.ref}`}
+                icon="blueprint"
+                title={<bdi>{x.title}</bdi>}
+                sub={
+                  <>
+                    {m.kinds[x.kind as keyof typeof m.kinds] ?? x.kind} · <span className="num">{ltr(x.ref)}</span> · {m.sentOn} {formatDate(x.created_at)}
+                  </>
+                }
+                end={<Pill tone={TONE[MISSION_TONE[st]]}>{m.partnerStatuses[st]}</Pill>}
+              />
             )
           })}
-        </ul>
+        </div>
       )}
     </>
   )

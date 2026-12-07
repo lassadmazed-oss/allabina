@@ -56,8 +56,10 @@ describe('كلّ شبكة بأعمدتها', () => {
     ['components/ds/modeles/ModelsDs.tsx', 'className="md-grid"', 'sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 290px"'],
     // صفحة القطعة (catalogue.html، 07/12/2026): «قطع أخرى» ch-list بأربعة أعمدة (زوز تحت 1000 px، ds-extra.css)
     ['app/[locale]/choix/[ref]/page.tsx', 'className="ch-list ds-art-list"', "fileImage(`/api/files/partner/${a.cover}`, 'card', '(max-width: 1000px) 46vw, 290px')"],
-    ['app/[locale]/fournisseur/(portal)/articles/[id]/page.tsx', 'mb-4 grid grid-cols-2 gap-3', "fileImage(`/api/files/partner/${m.id}`, 'card', gridSizes({ base: 2, lg: 4 }))"],
-    ['app/[locale]/fournisseur/(portal)/vitrine/page.tsx', 'mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3', "fileImage(`/api/files/partner/${m.id}`, 'card', gridSizes({ base: 2, sm: 3 }))"],
+    // V4 (agent 2): the item's photos in the spaces' grid (es-grid: 2 on a phone, 4 from 900 px), in the split's wide column
+    ['app/[locale]/fournisseur/(portal)/articles/[id]/page.tsx', '<ul id="article-photos" className="es-grid">', "fileImage(`/api/files/partner/${m.id}`, 'card', PHOTO_SIZES)"],
+    // V4 (agent 2): «My page» photos in the same spaces' grid (2 on a phone, 4 from 900 px)
+    ['app/[locale]/fournisseur/(portal)/vitrine/page.tsx', '<ul id="my-photos" className="es-grid">', "fileImage(`/api/files/partner/${m.id}`, 'card', '(min-width: 900px) 22vw, 46vw')"],
   ]
   it.each(cases)('%s', (file, grid, call) => {
     const src = read(file)
@@ -80,7 +82,9 @@ describe('كلّ شبكة بأعمدتها', () => {
 
   it('الصور الصغيرة (48 بيكسل) بـthumb (160)', () => {
     expect(read('components/PendingPicks.tsx')).toContain("fileImage(`/api/files/partner/${a.cover}`, 'thumb')")
-    expect(read('app/[locale]/fournisseur/(portal)/articles/page.tsx')).toContain("fileImage(`/api/files/partner/${covers.get(a.id)}`, 'thumb')")
+    // V4 (07/12/2026): the items are photo cards (2 / 4 per row): the card size, never the full photo
+    expect(read('components/espaces/kit.tsx')).toContain("fileImage(src, 'card', '(min-width: 900px) 25vw, 50vw')")
+    expect(read('components/espaces/kit.tsx')).toContain("fileImage(img, 'thumb')")
   })
 })
 
