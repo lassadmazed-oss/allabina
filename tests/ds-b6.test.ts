@@ -63,19 +63,21 @@ describe('«مهني وتحبّ تخدم مع اللَّبنة؟»', () => {
 })
 
 describe('«مشروعك» ورابط المشاركة', () => {
-  const board = read('components/ds/b6/DsBoard.tsx')
+  // V4 (07/12/2026): لوحة جديدة components/ds/v4/BoardV4.tsx (DsBoard تنحّات)
+  const board = read('components/ds/v4/BoardV4.tsx')
 
   it('كلّ مبلغ وتحته حروفه', () => {
     expect(count(board, '<AmountWords ')).toBe(count(board, 'formatMoney('))
   })
 
-  it('الزائر ينزع ويختار؛ رابط المشاركة للقراءة وحدها', () => {
-    expect(board).toContain('{visitor && (\n                              <form action={unpickArticleAction}>')
-    expect(board).toContain('{visitor && (\n                      <Link href={`/${locale}/choix?categorie=${cat.code}`}')
+  it('الزائر ينحّي ويبدّل ويختار؛ رابط المشاركة للقراءة وحدها', () => {
+    expect(board).toMatch(/\{visitor && \(\s*<form action=\{unpickArticleAction\} className="v4-pick-x">/)
+    expect(board).toMatch(/\{visitor && \(\s*<Link\s+href=\{`\/\$\{locale\}\/choix\?categorie=\$\{l\.category_code\}`\}/)
+    expect(board).toContain('{visitor && open.length > 0 && (')
     const shared = read('app/[locale]/projet/[token]/page.tsx')
-    expect(shared).toContain('<DsBoard')
+    expect(shared).toContain('<BoardV4')
     expect(shared).not.toMatch(/\svisitor\b/)
-    expect(read('app/[locale]/projet/page.tsx')).toContain('<DsBoard')
+    expect(read('app/[locale]/projet/page.tsx')).toContain('<BoardV4')
   })
 
   it('لوحة الفضاءات والإدارة (BoardView) ما تبدّلتش', () => {

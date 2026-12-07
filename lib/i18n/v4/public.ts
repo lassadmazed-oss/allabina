@@ -61,6 +61,20 @@ export const v4publicAr = {
     company: 'عندك شركة تبيع ولّا تخدم؟',
     companyLink: 'افتح فترينتها في اللَّبنة',
   },
+
+  // «مشروعك» (/projet) ورابط المشاركة (/projet/[token])
+  projet: {
+    chip: 'اختياراتك من الكاتالوج',
+    totalAria: 'المجموع',
+    picksSub: 'كلّ قطعة بثمنها على قدّ دارك.',
+    toChoose: 'مازال ما اخترتش',
+    toChooseSub: 'كلّ صنف يحلّ الكاتالوج على قطعو.',
+    detail: 'كيفاش تتحسب',
+    sharedChip: 'رابط مشاركة',
+    readOnly: 'للقراءة',
+    sharedCta: 'ابدأ مشروعك إنت زادة',
+    send: 'ابعثلنا',
+  },
 }
 
 export const v4publicFr: typeof v4publicAr = {
@@ -115,5 +129,18 @@ export const v4publicFr: typeof v4publicAr = {
     moreSub: 'Expérience, gouvernorat, photo ou CV, e-mail',
     company: 'Vous avez une entreprise qui vend ou réalise ?',
     companyLink: 'Ouvrez sa vitrine sur Al Labina',
+  },
+
+  projet: {
+    chip: 'Vos choix du catalogue',
+    totalAria: 'Le total',
+    picksSub: 'Chaque pièce à son prix, à la taille de votre maison.',
+    toChoose: 'Encore à choisir',
+    toChooseSub: 'Chaque famille ouvre le catalogue sur ses pièces.',
+    detail: 'Le détail du total',
+    sharedChip: 'Lien partagé',
+    readOnly: 'En lecture',
+    sharedCta: 'Démarrer mon projet aussi',
+    send: 'Envoyer',
   },
 }

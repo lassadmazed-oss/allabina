@@ -221,3 +221,135 @@
   :where(.ds) .v4-pro-card { padding: 30px 32px; }
   :where(.ds) .v4-crafts ul { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
+
+/* ---------- «مشروعك» (/projet، /projet/[token]): المجموع في الواجهة، القطع بتصاورها، والحساب ---------- */
+:where(.ds) .v4-pj-hero .v4-hero-in { min-height: min(620px, 80svh); }
+:where(.ds) .v4-pj-hero h1 { margin-bottom: 6px; }
+:where(.ds) .v4-pj-house { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; margin-top: 4px; font-family: var(--font-head); font-size: 15.5px; color: rgba(255, 255, 255, .9); }
+:where(.ds) .v4-pj-house > span + span::before { content: "·"; margin-inline: 10px; color: var(--yellow); }
+:where(.ds) .v4-pj-house a { color: #fff; }
+:where(.ds) .v4-pj-house .v4-link { margin-inline-start: 14px; font-size: 14px; color: #fff; }
+:where(.ds) .v4-pj-house--sug { max-width: 36em; font-family: inherit; font-size: 14.5px; line-height: 1.7; }
+:where(.ds) .v4-pj-total { display: flex; flex-direction: column; margin-top: 18px; }
+:where(.ds) .v4-pj-total-l { font-size: 14px; color: rgba(255, 255, 255, .74); }
+:where(.ds) .v4-pj-total b { font-family: var(--font-head); font-size: clamp(36px, 5vw, 60px); font-weight: 700; line-height: 1.15; color: var(--yellow); }
+:where(.ds) .v4-pj-hero [data-words].v4-pj-words { max-width: 30em; font-size: 14px; color: rgba(255, 255, 255, .8); }
+:where(.ds) .v4-pj-hero .b6-flash { margin-top: 14px; }
+:where(.ds) .v4-pj-acts { display: flex; flex-direction: column; align-items: flex-start; }
+:where(.ds) .v4-pj-note { max-width: 34em; margin-top: 12px; font-size: 14px; line-height: 1.7; color: rgba(255, 255, 255, .78); }
+:where(.ds) .v4-pj-note .v4-link { margin-inline-start: 6px; font-size: 14px; color: #fff; }
+:where(.ds) .v4-pj-count { margin-inline-start: 6px; padding: 2px 10px; border-radius: 999px; background: var(--yellow); font-size: .5em; vertical-align: middle; }
+
+/* القطع: زوز في التليفون، أربعة في الحاسوب */
+:where(.ds) .v4-money { display: grid; gap: 1px; }
+:where(.ds) .v4-money b { font-family: var(--font-head); font-weight: 700; white-space: nowrap; }
+:where(.ds) .v4-money [data-words] { font-size: 11.5px; line-height: 1.55; color: var(--muted); }
+:where(.ds) .v4-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+:where(.ds) .v4-pick { display: flex; flex-direction: column; overflow: hidden; border-radius: 20px; background: #fff; border: 1px solid var(--line); }
+:where(.ds) .v4-pick.is-off { opacity: .62; }
+:where(.ds) .v4-pick-media { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; background: #EFEBE1; }
+:where(.ds) .v4-pick-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+:where(.ds) .v4-pick-media > .ic3d { width: 72px; height: 72px; }
+:where(.ds) .v4-pick-cat {
+  position: absolute; bottom: 8px; inset-inline-start: 8px; display: inline-flex; align-items: center; gap: 4px; max-width: calc(100% - 16px);
+  padding: 3px 10px 3px 4px; border-radius: 999px; background: rgba(255, 255, 255, .94); font-family: var(--font-head); font-size: 12px; font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+[dir='rtl'] :where(.ds) .v4-pick-cat { padding: 3px 4px 3px 10px; }
+:where(.ds) .v4-pick-cat .ic3d { flex: none; width: 22px; height: 22px; }
+:where(.ds) .v4-pick-x { position: absolute; top: 8px; inset-inline-end: 8px; }
+:where(.ds) .v4-pick-x button {
+  display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: rgba(20, 23, 26, .72); color: #fff; cursor: pointer;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: background-color .25s;
+}
+:where(.ds) .v4-pick-x button:hover { background: #B3261E; }
+:where(.ds) .v4-pick-x button:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+:where(.ds) .v4-pick-x .i { width: 14px; height: 14px; --is: 2.4; }
+:where(.ds) .v4-pick-b { display: flex; flex: 1; flex-direction: column; gap: 4px; padding: 10px 12px 12px; }
+:where(.ds) .v4-pick-n { font-family: var(--font-head); font-size: 15px; font-weight: 600; line-height: 1.35; }
+:where(.ds) .v4-pick-n a { color: inherit; text-decoration: none; }
+:where(.ds) .v4-pick-n a:hover { text-decoration: underline; text-decoration-color: var(--yellow); }
+:where(.ds) .v4-pick-by { font-size: 12.5px; color: var(--muted); }
+:where(.ds) .v4-pick-by a { color: inherit; }
+:where(.ds) .v4-pick-amt { margin-top: 4px; }
+:where(.ds) .v4-pick-amt b { font-size: 18px; }
+:where(.ds) .v4-pick-unit { font-size: 12px; line-height: 1.5; color: var(--muted); }
+:where(.ds) .v4-pick-unit [data-words] { display: block; font-size: 11px; }
+:where(.ds) .v4-pick-off { font-size: 12.5px; line-height: 1.6; color: #912018; }
+:where(.ds) .v4-pick-change { align-self: flex-start; margin-top: auto; padding-top: 6px; font-size: 13.5px; }
+@media (min-width: 700px) {
+  :where(.ds) .v4-picks { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+}
+@media (min-width: 1100px) {
+  :where(.ds) .v4-picks { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* الأصناف اللي مازالت: أبواب صغار للكاتالوج */
+:where(.ds) .v4-cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+:where(.ds) .v4-cat {
+  position: relative; display: flex; align-items: center; gap: 10px; min-height: 68px; padding: 10px 44px 10px 10px; border-radius: 18px;
+  background: #fff; border: 1px solid var(--line); color: var(--ink); text-decoration: none; transition: border-color .25s, translate .35s var(--ease-out);
+}
+[dir='rtl'] :where(.ds) .v4-cat { padding: 10px 10px 10px 44px; }
+:where(.ds) .v4-cat:hover { border-color: var(--yellow); translate: 0 -2px; }
+:where(.ds) .v4-cat:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+:where(.ds) .v4-cat .ic3d { flex: none; width: 44px; height: 44px; }
+:where(.ds) .v4-cat b { font-family: var(--font-head); font-size: 14.5px; font-weight: 600; line-height: 1.35; }
+:where(.ds) .v4-cat-go {
+  position: absolute; top: 50%; inset-inline-end: 10px; translate: 0 -50%; display: grid; place-items: center; width: 28px; height: 28px;
+  border-radius: 50%; background: var(--yellow);
+}
+:where(.ds) .v4-cat-go .i { width: 14px; height: 14px; }
+[dir='ltr'] :where(.ds) .v4-cat-go .i { scale: -1 1; }
+@media (min-width: 900px) {
+  :where(.ds) .v4-cats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+}
+
+/* «كيفاش تتحسب»، وحذاه في الحاسوب نفس الزرّ */
+:where(.ds) .v4-pj-end { display: grid; gap: 14px; align-items: start; }
+:where(.ds) .v4-pj-close { display: none; }
+@media (min-width: 760px) {
+  :where(.ds) .v4-pj-end { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px; }
+  :where(.ds) .v4-pj-close {
+    position: sticky; top: calc(var(--header-h) + 16px); display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+    padding: 24px; border-radius: 24px; background: var(--yellow); color: var(--ink);
+  }
+  :where(.ds) .v4-pj-close .ic3d { width: 64px; height: 64px; }
+  :where(.ds) .v4-pj-close h3 { font-size: 22px; font-weight: 700; line-height: 1.3; }
+  :where(.ds) .v4-pj-close p { font-size: 14.5px; line-height: 1.7; }
+  :where(.ds) .v4-pj-close .btn { margin-top: 8px; background: var(--ink); color: #fff; }
+}
+:where(.ds) .v4-sum { padding: 18px; border-radius: 24px; background: var(--ink); color: #fff; }
+:where(.ds) .v4-sum-note { margin-bottom: 10px; font-size: 14.5px; line-height: 1.7; color: #D3D8DD; }
+:where(.ds) .v4-sum-note b { color: #fff; }
+:where(.ds) .v4-sum-bar { display: flex; gap: 3px; height: 10px; margin-bottom: 8px; border-radius: 10px; overflow: hidden; background: rgba(255, 255, 255, .06); }
+:where(.ds) .v4-sum-bar span { flex: 1 1 0; min-width: 0; }
+:where(.ds) .v4-sum .c-1 { background: var(--yellow); }
+:where(.ds) .v4-sum .c-2 { background: #C98F2E; }
+:where(.ds) .v4-sum-rows li { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(255, 255, 255, .1); }
+:where(.ds) .v4-sum-rows i { flex: none; width: 10px; height: 10px; margin-top: 7px; border-radius: 3px; }
+:where(.ds) .v4-sum-rows li > span { flex: 1; font-size: 14.5px; color: #D3D8DD; }
+:where(.ds) .v4-sum-rows .v4-money { justify-items: end; text-align: end; }
+:where(.ds) .v4-sum-rows .v4-money b { font-size: 16px; }
+:where(.ds) .v4-sum-rows .v4-money [data-words] { max-width: 16em; color: #8E969F; }
+:where(.ds) .v4-sum-total > span { font-family: var(--font-head); font-weight: 600; color: #fff !important; }
+:where(.ds) .v4-sum-total .v4-money b { font-size: 22px; color: var(--yellow); }
+:where(.ds) .v4-sum-m2 { border-bottom: 0 !important; }
+:where(.ds) .v4-sum-foot { margin-top: 8px; font-size: 12.5px; line-height: 1.7; color: #8E969F; }
+@media (min-width: 900px) {
+  :where(.ds) .v4-sum { padding: 26px 28px; }
+}
+
+/* التليفون: المجموع والزرّ لاصقين تحت */
+:where(.ds) .v4-pj-bar { display: none; }
+@media (max-width: 759px) {
+  :where(.ds) .v4-pj-bar {
+    position: sticky; bottom: 0; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(20, 23, 26, .96); color: #fff; box-shadow: 0 -12px 28px -18px rgba(0, 0, 0, .6);
+  }
+  :where(.ds) .v4-pj-bar > span { display: grid; flex: 1; min-width: 0; }
+  :where(.ds) .v4-pj-bar small { font-size: 11.5px; color: rgba(255, 255, 255, .7); }
+  :where(.ds) .v4-pj-bar b { font-family: var(--font-head); font-size: 18px; font-weight: 700; color: var(--yellow); white-space: nowrap; }
+  :where(.ds) .v4-pj-bar [data-words].v4-pj-bar-w { overflow: hidden; font-size: 11px; line-height: 1.4; color: rgba(255, 255, 255, .7); white-space: nowrap; text-overflow: ellipsis; }
+  :where(.ds) .v4-pj-bar .btn { --h: 46px; flex: none; padding-inline: 18px; font-size: 15px; }
+}
