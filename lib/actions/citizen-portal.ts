@@ -38,6 +38,7 @@ import { storeFormFile } from '@/lib/large-files'
 import { authClient, sb } from '@/lib/supabase'
 import { flushNotificationEmails } from '@/lib/notify-emails'
 import { humanCheck } from '@/lib/turnstile'
+import { markSignedIn } from '@/lib/signed-in-hint'
 
 /**
  * بوّابة المواطن — كرّاس الشروط §2.1 و§9.
@@ -138,7 +139,8 @@ export async function citizenSignupAction(_prev: CitizenSignupState, form: FormD
 
   await audit({ userId, fullName: values.fullName }, 'citizen.signup', 'citizen', citizen.id, { after: { ref: citizen.ref } })
   const client = await authClient()
-  await client.auth.signInWithPassword({ email: phoneAlias(phone), password })
+  const { error: signInError } = await client.auth.signInWithPassword({ email: phoneAlias(phone), password })
+  if (!signInError) await markSignedIn()
   await rememberDevice(citizen.id as string)
   // الاختيار بلا حساب (23/11/2026): ما اختاره زائراً يدخل لوحته الآن
   await adoptVisitorBasket(citizen.id)
@@ -309,7 +311,8 @@ async function redeemAccountCode(locale: Locale, rawEmail: string, code: string,
   await audit({ userId: user.id, fullName: user.full_name }, 'user.password_reset', 'user', user.id)
 
   const client = await authClient()
-  await client.auth.signInWithPassword({ email, password })
+  const { error: signInError } = await client.auth.signInWithPassword({ email, password })
+  if (!signInError) await markSignedIn()
   redirect(withFlash(user.kind === 'staff' ? `/${locale}/admin/compte` : `/${locale}/fournisseur/entreprise`, 'ok', 'password_set'))
 }
 
@@ -376,7 +379,8 @@ export async function redeemCodeAction(_prev: RedeemState, form: FormData): Prom
   await audit({ userId, fullName: citizen.full_name as string }, checked.purpose === 'activation' ? 'citizen.account_activate' : 'citizen.password_reset', 'citizen', citizen.id as string)
 
   const client = await authClient()
-  await client.auth.signInWithPassword({ email: phoneAlias(phone), password })
+  const { error: signInError } = await client.auth.signInWithPassword({ email: phoneAlias(phone), password })
+  if (!signInError) await markSignedIn()
   await rememberDevice(citizen.id as string)
   // عضو فريق جاء من حساب عادي (24/11/2026): يرجع لـ«حسابي» في الإدارة، موش لفضاء الحريف
   const { data: owner } = await sb().from('users').select('kind').eq('id', userId).maybeSingle()
@@ -479,7 +483,8 @@ export async function changeMyPasswordAction(form: FormData): Promise<void> {
 
   // تبديل الكلمة يُسقط كلّ الجلسات القديمة (ومنها هذه): يدخل من جديد بالكلمة الجديدة
   const client = await authClient()
-  await client.auth.signInWithPassword({ email: phoneAlias(me.phone as string), password })
+  const { error: signInError } = await client.auth.signInWithPassword({ email: phoneAlias(me.phone as string), password })
+  if (!signInError) await markSignedIn()
 
   await audit(session, 'citizen.password_change', 'citizen', session.citizenId)
   redirect(`${withFlash(page, 'ok', 'password_set')}#password`)

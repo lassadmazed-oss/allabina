@@ -5,6 +5,7 @@ import { cookies } from 'next/headers'
 import { loginAction, type LoginState } from '@/lib/actions/auth'
 import { SESSION_COOKIE_OPTIONS } from '@/lib/session-cookie'
 import { HINT_COOKIE, SHORT_SESSION_COOKIE, hintOptions, isSessionCookie, sessionOnly, wantsShortSession } from '@/lib/ds/remember'
+import { FULL_SESSION_MAX_AGE } from '@/lib/signed-in-hint'
 
 /**
  * «ادخل» بـ«خلّيني داخل في الجهاز هذا» (V4، 07/12/2026). نفس الدخول (loginAction، ما تبدّل فيه حتّى شيء)، ومن بعد:
@@ -26,6 +27,9 @@ export async function loginRememberAction(prev: LoginState, form: FormData): Pro
         for (const c of store.getAll()) if (isSessionCookie(c.name) && c.value) store.set(c.name, c.value, sessionOnly(base))
         store.set(SHORT_SESSION_COOKIE, '1', { ...base })
       } else if (store.get(SHORT_SESSION_COOKIE)) {
+        // العلامة القديمة كانت مازالت هنا وقت الدخول، فـauthClient كتب الكعكات بلا مدّة: نرجّعولها الـ400 يوم
+        const { name: _name, ...base } = SESSION_COOKIE_OPTIONS
+        for (const c of store.getAll()) if (isSessionCookie(c.name) && c.value) store.set(c.name, c.value, { ...base, maxAge: FULL_SESSION_MAX_AGE })
         store.delete(SHORT_SESSION_COOKIE)
       }
       // الرأس يعرف اللي دخل من الصفحة الأولى (lib/ds/remember.ts hintOptions)

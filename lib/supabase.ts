@@ -4,6 +4,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
 import { retryOnPgrst303 } from './retry-fetch'
 import { SESSION_COOKIE_OPTIONS } from './session-cookie'
+import { SHORT_SESSION_COOKIE, sessionOnly } from './ds/remember'
 
 /**
  * عميلان، ولكلٍّ شغله:
@@ -54,7 +55,10 @@ export async function authClient() {
       getAll: () => store.getAll(),
       setAll: (list) => {
         try {
-          for (const { name, value, options } of list) store.set(name, value, options)
+          // «ما تخلّينيش داخل» (V4، 07/12/2026): الجلسة القصيرة تقعد قصيرة كي تتجدّد من /api (كيما الـmiddleware)؛
+          // الكعكة الفارغة (مسح) تخلّي مدّتها 0
+          const short = store.has(SHORT_SESSION_COOKIE)
+          for (const { name, value, options } of list) store.set(name, value, short && value ? sessionOnly(options) : options)
         } catch {
           // من مكوّن خادم لا تُكتب الكعكات؛ الـmiddleware هو من يجدّد الجلسة
         }
