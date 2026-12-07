@@ -3632,6 +3632,8 @@ export const fr: Dict = {
       estimate_decided: 'Décision sur votre devis',
       estimate_validated_mine: 'Votre devis est validé',
       estimate_refused_mine: 'Votre devis est refusé',
+      lead_replied: 'Réponse à votre demande',
+      lead_replied_days: 'délai {n} jours',
       'staff.estimate_validated': 'Devis validé, prêt à envoyer au client',
       'staff.metre_validated': 'Métré validé, prêt pour le devis',
       account_rights_changed: 'Vos droits dans l’administration ont changé',

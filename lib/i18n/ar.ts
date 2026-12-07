@@ -3664,6 +3664,9 @@ export const ar = {
       estimate_decided: 'قرار في الديفي متاعك',
       estimate_validated_mine: 'الديفي متاعك تصادق عليه',
       estimate_refused_mine: 'الديفي متاعك ترفض',
+      // V4 (07/12/2026): الشريك جاوب على مطلبك من المنصّة
+      lead_replied: 'جاك ردّ على مطلبك',
+      lead_replied_days: 'المدّة {n} يوم',
       'staff.estimate_validated': 'ديفي تصادق عليه، تنجّم تبعث العرض للحريف',
       'staff.metre_validated': 'ميتري تصادق عليه، تنجّم تحضّر الديفي',
       // الحسابات والمتابعة (28/11/2026)
