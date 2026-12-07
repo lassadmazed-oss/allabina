@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { SHORT_SESSION_COOKIE, sessionOnly } from '@/lib/ds/remember'
 import { withParam } from '@/components/admin/kit/params'
 import { buildAdminMenu, groupOf, navDoorOf } from '@/components/admin/doors'
+import { FILE_CHIPS, chipHref, newestFirst, requestMatches, requestPhoto } from '@/components/admin/projects/files'
 import { v4adminAr, v4adminFr } from '@/lib/i18n/v4/admin'
 import { LATE_DAYS, TEAM_AI, daysSince, lineText, lineVerb, sinceLabel, splitNow } from '@/components/admin/today/lines'
 import { existsSync } from 'node:fs'
@@ -72,25 +73,27 @@ describe('V4 speed: every section answers at once with its own shape', () => {
 })
 
 describe('V4 projets: photo cards, one job, the sheet for a new project', () => {
-  const list = read('app/[locale]/admin/projets/page.tsx')
+  const list = read('app/[locale]/admin/projets/page.tsx') + read('components/admin/projects/FileCards.tsx')
   const q = read('components/admin/projects/queries.ts')
-  it('three tabs, stage chips, 48 cards a page, the count from the same query', () => {
+  it('one search and 4 chips (F6.7), 48 cards a page, the count from the same query', () => {
     expect(q).toContain("export const PROJECT_TABS = ['open', 'done', 'archived'] as const")
     expect(q).toContain(".select(COLUMNS, { count: 'exact' })")
     expect(list).toContain('const PER_PAGE = 48')
-    expect(list).toContain('<Tabs label={w.statusLabel}')
+    expect(list).toContain('const chips: Chip[] = FILE_CHIPS.map(')
+    expect(list).not.toContain('<Tabs')
     expect(list).toContain('className="ak-pcards"')
   })
   it('a worksite photo only for those the file route lets see it, else the photo of the kind of building', () => {
     expect(list).toContain("const seesPhotos = session.permissions.has('sites.all') || session.permissions.has('media.publish')")
     expect(list).toContain('fileImage(`/api/files/site/${cover}`')
     expect(list).toContain("TYPE_PHOTO[p.project_type_code ?? ''] ?? 'chantier-3'")
+    expect(list).toContain('const photo = requestPhoto(r)')
     const view = read('supabase/migrations/20270407090000_v4_3_admin_core_project_covers.sql')
     expect(view).toContain('with (security_invoker = true)')
     expect(view).toContain('revoke all on project_covers from anon, authenticated;')
   })
   it('two waits after the session: rows with counts, then steps with photos; the form only when the sheet is open', () => {
-    expect(list).toContain("await Promise.all([getProjectList({ q, tab, status }), creating ? getProjectFormData() : Promise.resolve(null)])")
+    expect(list).toContain('getProjectList({ q, tab, status }),\n    creating ? getProjectFormData() : Promise.resolve(null),\n    withRequests ? getOpenRequests(q) : Promise.resolve([] as RequestCardRow[]),')
     expect(list).toContain('const [steps, covers] = await Promise.all([')
     expect(list).toContain('defaultOpen closeHref={here}')
     expect(read('app/[locale]/admin/projets/nouveau/page.tsx')).toContain("const q = new URLSearchParams({ nouveau: '1' })")
@@ -144,19 +147,45 @@ describe('Today: the Saturday pay card fills its own placeholders (withN only fi
   })
 })
 
-describe('projects list, 07/12 (manager): the lead as an initial, «مشاريعي», links never get a second ?', () => {
-  const list = read('app/[locale]/admin/projets/page.tsx')
-  it('the lead: a 22px initial in the photo corner, full name on hover and for screen readers, gold when it is me', () => {
-    expect(read('components/admin/projects/queries.ts')).toContain('technical_lead_id, lead:users!projects_technical_lead_id_fkey(full_name)')
-    expect(list).toContain("<span className={`ak-pc-lead${p.technical_lead_id === me ? ' ak-pc-lead--me' : ''}`} title={p.lead.full_name}>")
-    expect(list).toContain('<span className="sr-only">{`${t.admin3.file.lead}: ${p.lead.full_name}`}</span>')
-    expect(read('styles/v4/admin.css')).toMatch(/\.ak-pc-lead \{[^}]*width: 22px;[^}]*height: 22px;/)
+describe('«الملفّات» (order F, F6.7): projects and requests in one list, «مشاريعي», links never get a second ?', () => {
+  const list = read('app/[locale]/admin/projets/page.tsx') + read('components/admin/projects/FileCards.tsx')
+  const q = read('components/admin/projects/queries.ts')
+  it('a request without a project is a file at stage «المطلب» (open, not deleted, not refused or completed)', () => {
+    expect(q).toContain(".is('project_id', null)")
+    expect(q).toContain(".not('status', 'in', '(refused,completed)')")
+    expect(q).toContain(".is('deleted_at', null)")
+    expect(list).toContain('const withRequests = seesRequests && !status')
+    expect(list).toContain("<span className=\"ak-pc-stage ak-pc-stage--req\">{t.projectFile.stages.demande}</span>")
+    expect(list).toContain('href={`/${locale}/admin/demandes/${c.r.id}`}')
+    expect(newestFirst([{ at: '2026-12-01', k: 'p1' }], [{ at: '2026-12-05', k: 'r1' }, { at: '2026-11-20', k: 'r2' }]).map((x) => x.k)).toEqual(['r1', 'p1', 'r2'])
+    expect(requestMatches({ ref: 'DEM-2026-0042', citizens: { full_name: 'Amel Ben Ali' } }, 'amel')).toBe(true)
+    expect(requestMatches({ ref: 'DEM-2026-0042', citizens: null }, '0042')).toBe(true)
+    expect(requestMatches({ ref: 'DEM-2026-0042', citizens: null }, 'villa')).toBe(false)
   })
-  it('«مشاريعي» keeps the projects I lead (out of the tab\'s rows, no extra query); the stage chips count inside it', () => {
-    expect(list).toContain("const mine = sp.moi === '1'")
-    expect(list).toContain('const scoped = mine ? all.filter((p) => p.technical_lead_id === me) : all')
-    expect(list).toContain("if (mineCount > 0 || mine) chips.push({ href: linkWith('moi', mine ? null : '1'), label: w.mine, count: mineCount, on: mine })")
-    expect(list).toContain("keep={{ status: exact ?? undefined, etape: stage ?? undefined, moi: mine ? '1' : undefined }}")
+  it('the photo of a request: its work kind first, else its house type', () => {
+    expect(requestPhoto({ housing_type: 'maison', work_kind: 'cloture', space_kind: null })).toBe('tile-garden')
+    expect(requestPhoto({ housing_type: 'autre', work_kind: 'amenagement', space_kind: 'cafe' })).toBe('proj-cafe')
+    expect(requestPhoto({ housing_type: 'villa', work_kind: 'construction', space_kind: null })).toBe('proj-villa')
+    expect(requestPhoto({ housing_type: 'autre', work_kind: null, space_kind: null })).toBe('chantier-3')
+  })
+  it('4 chips: open files · mine · handed over · archive; the search words stay', () => {
+    expect(FILE_CHIPS).toEqual(['all', 'mine', 'done', 'archived'])
+    expect(chipHref('/ar/admin/projets', 'all', '')).toBe('/ar/admin/projets')
+    expect(chipHref('/ar/admin/projets', 'mine', 'villa')).toBe('/ar/admin/projets?q=villa&moi=1')
+    expect(chipHref('/ar/admin/projets', 'done', '')).toBe('/ar/admin/projets?status=done')
+  })
+  it('«مشاريعي» = the projects I lead and the requests given to me, out of the rows already read', () => {
+    expect(list).toContain('const myProjects = all.filter((p) => p.technical_lead_id === me)')
+    expect(list).toContain('const myRequests = requests.filter((r) => r.assigned_to === me)')
+  })
+  it('cards: photo + stage + name + who + 7 bars; no next step, no numbers, no initial; a name wraps, never cut', () => {
+    for (const gone of ['f.actions[step.next]', 'ak-pc-lead', 'ak-pc-meta', 'built_area_m2']) expect(list, gone).not.toContain(gone)
+    const css = read('styles/v4/admin.css')
+    const name = css.slice(css.indexOf('.ak-pc-name {'), css.indexOf('.ak-pc-who {'))
+    expect(name).not.toMatch(/line-clamp|ellipsis|nowrap/)
+    expect(css).not.toContain('.ak-pc-lead {')
+    const now = css.slice(css.indexOf('.ak-now-tx b > span,'), css.indexOf('.ak-now-tx small {\n  font-size'))
+    expect(now).not.toMatch(/ellipsis|nowrap/)
   })
   it('every link of the list is built from the bare path (was `?status=done?status=done&etape=…`)', () => {
     expect(list).not.toContain('withParam(here,')

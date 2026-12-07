@@ -4,6 +4,7 @@ import { OPEN_PROJECT_STATUSES } from '@/lib/estimate-rules'
 import { getActiveStaff, getFinishingLevels, getProjectTypes } from '@/lib/project-queries'
 import { getGovernorates, safeSearch } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
+import { requestMatches } from './files'
 import { getVatRate } from '@/lib/vat-settings'
 
 /**
@@ -62,6 +63,37 @@ export async function getProjectList(input: { q: string; tab: ProjectTab; status
   const total = (count as number | null) ?? 0
   const tabs = Object.fromEntries(PROJECT_TABS.map((tab, i) => [tab, counts[i] === -1 ? total : (counts[i] as number)])) as Record<ProjectTab, number>
   return { rows: (data ?? []) as unknown as ProjectCardRow[], total, tabs }
+}
+
+/** a request that has no project yet: a file at the first stage («المطلب») in «الملفّات» */
+export type RequestCardRow = {
+  id: string
+  ref: string
+  housing_type: string
+  work_kind: string | null
+  linear_meters: number | string | null
+  space_kind: string | null
+  status: string
+  created_at: string
+  assigned_to: string | null
+  citizens: { full_name: string } | null
+  governorates: Named | null
+}
+
+/**
+ * The open requests without a project (not deleted, not refused or completed), newest first, searched by ref or client
+ * name. One query; at most LIST_CAP.
+ */
+export async function getOpenRequests(q: string): Promise<RequestCardRow[]> {
+  const { data } = await sb()
+    .from('housing_requests')
+    .select('id, ref, housing_type, work_kind, linear_meters, space_kind, status, created_at, assigned_to, citizens(full_name), governorates(name_ar, name_fr)')
+    .is('deleted_at', null)
+    .is('project_id', null)
+    .not('status', 'in', '(refused,completed)')
+    .order('created_at', { ascending: false })
+    .limit(LIST_CAP)
+  return ((data ?? []) as unknown as RequestCardRow[]).filter((r) => requestMatches(r, q))
 }
 
 /** the latest worksite photo of each project (view project_covers, migration 20270407090000) */
