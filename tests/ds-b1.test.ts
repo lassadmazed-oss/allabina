@@ -37,6 +37,13 @@ describe('كلّ صفحة بغلاف التصميم والـCSS متاعو', () 
     expect(extra).toContain("[dir='ltr'] :where(.ds-c-choix) .ch-acts { flex-direction: column;")
     expect(extra).toContain("[dir='ltr'] :where(.ds-c-catalogue) .ds-art-card .ch-qv-acts > * { flex: 1 1 100%; }")
   })
+
+  it('القائمة المنسدلة بسهم التصميم ما تاخذش سهم ثاني من globals.css', () => {
+    // globals.css يرسم سهم كخلفية على كلّ select بخصوصيّة أعلى من :where متاع التصميم؛ الكاتالوج والشركاء
+    // والمعماريين والمحاكي عندهم svg «chev» جنب الـselect — كان يطلع سهمين.
+    expect(read('app/globals.css')).toContain('select:not([multiple]):not([size]) {')
+    expect(read('styles/ds-extra.css')).toContain(".ds select:not([multiple]):not([size]):has(~ svg[class*='chev']) { background-image: none; }")
+  })
 })
 
 describe('السرعة: الصفحات المخبّية ما تقراش الجلسة', () => {
