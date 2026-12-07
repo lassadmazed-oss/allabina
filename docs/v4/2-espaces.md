@@ -167,6 +167,21 @@ F5 after (headless Chrome, 375 × 812, Arabic, first screen, sample data; shots 
 Proven on screen: the views and the frame with sample data. Waits for the test database: the real pages (`/fournisseur`
 as supplier / bank / architect, `/citoyen` at each stage), the band chosen from real data, the news sheet, the reply sheet.
 
+## Pages under the tabs, 07/12 (manager: "build them for real, same shapes as the homes")
+
+Batch 1, the client's quote (`/citoyen/demandes/[id]/offre/[offre]`): 3 screens → 1. On top, `OfferView`
+(`components/espaces/client/OfferView.tsx`, also rendered by the dev-only `/fournisseur/apercu/f?p=offer`): «الديفي
+متاعك», both amounts with their words, the duration, valid until, the team's word, ONE gold «نوافق» and a quiet «عندي
+ملاحظات». Each opens its sheet on the same page (accept: the summary + «نعم، نقبل العرض»; remarks: the note + send), so
+accepting is 2 taps with no page load. Under it, «الديفي بالتفصيل» = the full quote as it prints (unchanged). The old
+addresses `?etape=accepter` · `?etape=remarques` (the C2 page's buttons, e-mails) open the same sheet on arrival.
+Same action, same rule (`respondClientOfferAction`, `canRespond`), nothing a client can do changed. `SheetOpen` gained
+an `id`. Tests moved: `offre-client`, `offre-duree`, `devis-ttc`, `amount-words` read `OfferView` where the markup went.
+F5 after (375 × 812, ar, sample data): 7 taps, 66 words, 1 gold; the sheet open: 2 gold (open + confirm). Before: the
+same top then a separate accept screen (a page load) and a separate remarks screen. French 80 words; 1366 fine; no
+sideways scroll, no console errors. Shots `MOCK-F-offer-375-ar`, `MOCK-F-offer-sheet-375-ar`, `MOCK-F-offer-375-fr`,
+`MOCK-F-offer-1366-ar`. Waits for the test database: a real offer (sent, accepted, declined, expired), the confirm.
+
 ## Coverage
 
 From `docs/v4/PAGES.md` (50 rows + new pages). Status: todo · wip · unverified · done · kept · redirect · blocked.
@@ -180,7 +195,7 @@ Until then the proof is one static shot per page type at 375 (+1366, +fr) with s
 | `/citoyen/(espace)/chantier` | todo |  | |
 | `/citoyen/(espace)/demandes/[id]/chantier` | todo |  | |
 | `/citoyen/(espace)/demandes/[id]/complement` | todo |  | |
-| `/citoyen/(espace)/demandes/[id]/offre/[offre]` | todo |  | |
+| `/citoyen/(espace)/demandes/[id]/offre/[offre]` | unverified | Order F: 3 screens → 1; «نوافق» and «عندي ملاحظات» open their sheets on the page (old `?etape=` addresses open them on arrival); the full quote below | `MOCK-F-offer-375-ar`, `MOCK-F-offer-sheet-375-ar`, `MOCK-F-offer-375-fr`, `MOCK-F-offer-1366-ar` |
 | `/citoyen/(espace)/demandes/[id]` | todo |  | |
 | `/citoyen/(espace)/demandes/nouvelle` | todo |  | |
 | `/citoyen/(espace)/devis` | todo |  | |
@@ -269,10 +284,10 @@ Until then the proof is one static shot per page type at 375 (+1366, +fr) with s
 
 ## Next
 
-**NEXT (07/12 night):** the three homes are built (order F, owner's go) and reported to the manager. Then, as the manager
-orders: «ابعثلنا» asks only the unknown (with agent 1's path, the manager shows them together); the old pages under the
-new doors get the `.es` look (client: devis, chantier, demandes, projet, profil, avis; partner: modeles, portfolio,
-projets, abonnement, missions/[ref]); once the test database is up, every `unverified` row first.
+**NEXT (07/12 night):** the three homes are built and merged; the client's quote is built (batch 1). Then, in the
+manager's order, same shapes (one gold, actions in sheets, old routes → their sheet or tab): devis, demandes/[id],
+chantier; then the partner tabs missions/[ref], modeles, portfolio/projets, abonnement. «ابعثلنا» asking only the unknown
+waits for the owner's go. Once the test database is up, every `unverified` row first.
 
 - My page & work: projets / portfolio (My work, `addProjectPhotosAction`),
   Pack & account (abonnement, facture, kashf, proforma, parrainage), modeles, the detail pages.

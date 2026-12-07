@@ -70,8 +70,11 @@ describe('الفريق يكتبها قبل الإرسال', () => {
 
 describe('الحريف يشوفها', () => {
   it('صفحة العرض: فوق ومع ملخّص القبول، تبدا بعد العقد والتسبقة', () => {
-    expect(CLIENT).toContain('<OfferDuration id="offer-duration"')
-    expect(CLIENT).toContain('<OfferDuration id="offer-accept-duration"')
+    // order F (07/12): the quote's top and its accept sheet are `OfferView`, on the same page
+    expect(CLIENT).toContain('<OfferView')
+    const view = readFileSync('components/espaces/client/OfferView.tsx', 'utf8')
+    expect(view).toContain('<OfferDuration id="offer-duration"')
+    expect(view).toContain('<OfferDuration id="offer-accept-duration"')
     expect(BOX).toContain('{o.durationStart}')
   })
   it('صفحة المطلب وقائمة العروض متاع الفريق', () => {

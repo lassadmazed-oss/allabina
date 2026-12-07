@@ -143,10 +143,16 @@ describe('الشاشات والعمليات', () => {
     expect(read('app/[locale]/admin/devis/[id]/page.tsx')).toContain('/offre?demande=')
   })
 
-  it('الحريف: النتيجة فوق، القبول والملاحظات كلّ واحد شاشة وحده، والعرض عرضُه', () => {
+  it('الحريف: النتيجة فوق، القبول والملاحظات كلّ واحد في ورقته (order F: صفحة وحدة)، والعرض عرضُه', () => {
     expect(CLIENT).toContain('getOfferForCitizen(offre, id, session.citizenId)')
+    // the old screens' addresses open their sheet on arrival
     expect(CLIENT).toContain("sp.etape === 'accepter' || sp.etape === 'remarques'")
-    expect(CLIENT.indexOf('id="offer-amount"')).toBeLessThan(CLIENT.indexOf('<EstimateDocument'))
+    const view = read('components/espaces/client/OfferView.tsx')
+    expect(view).toContain("<Sheet id={ACCEPT_SHEET} param={step === 'accepter' ? 'etape' : undefined}")
+    expect(view).toContain("<Sheet id={REMARKS_SHEET} param={step === 'remarques' ? 'etape' : undefined}")
+    expect(view).toContain('<SheetOpen id="offer-accept" target={ACCEPT_SHEET} className="es-btn es-btn-yellow">')
+    expect(view).toContain('id="offer-amount"')
+    expect(CLIENT.indexOf('<OfferView')).toBeLessThan(CLIENT.indexOf('<EstimateDocument'))
     expect(CLIENT).toContain('audience="client"')
     expect(read('lib/client-offer-queries.ts')).toContain('offer.request?.citizen_id !== citizenId')
   })

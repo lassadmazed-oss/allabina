@@ -35,9 +35,9 @@ function useCloseOnMove(ref: React.RefObject<HTMLDialogElement | null>) {
 }
 
 /** A button that opens a sheet of this page */
-export function SheetOpen({ target, className, label, children }: { target: string; className?: string; label?: string; children: React.ReactNode }) {
+export function SheetOpen({ target, className, label, id, children }: { target: string; className?: string; label?: string; id?: string; children: React.ReactNode }) {
   return (
-    <button type="button" className={className} aria-haspopup="dialog" aria-controls={target} aria-label={label} onClick={() => openDialog(target)}>
+    <button type="button" id={id} className={className} aria-haspopup="dialog" aria-controls={target} aria-label={label} onClick={() => openDialog(target)}>
       {children}
     </button>
   )

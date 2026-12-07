@@ -155,6 +155,7 @@ describe('تحت كلّ مبلغ يراه الحريف', () => {
     'app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx',
     'app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx',
     'app/[locale]/citoyen/(espace)/demandes/[id]/offre/[offre]/page.tsx',
+    'components/espaces/client/OfferView.tsx',
     // فضاء الحريف كيما «استوديو التصميم» (07/12/2026)
     'app/[locale]/citoyen/(espace)/devis/page.tsx',
     'components/client/ClientParts.tsx',
