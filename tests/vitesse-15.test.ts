@@ -65,15 +65,16 @@ describe('«/choix»: الصورة بعرض البطاقة الحقيقي', () =
 })
 
 describe('«/offres»', () => {
-  it('ثلاثة في سطر 64rem ← 320، والعرض ≥ البطاقة', () => {
-    expect(slot(OFFER_CARD_SIZES, 1440)).toBe(320)
+  // بلبنات التصميم (الدفعة 6، 07/12/2026): حاوية 1240 بحواشي 28 (18 في التليفون)، ثلاثة من 1000 بفراغ 18، زوز من 641 بفراغ 16
+  it('ثلاثة في سطر 1240 ← 384، والعرض ≥ البطاقة', () => {
+    expect(slot(OFFER_CARD_SIZES, 1440)).toBe(384)
     const real = (vw: number) => {
-      const box = Math.min(vw, 1024) - 32
-      if (vw >= 1024) return (box - 40) / 3
-      if (vw >= 640) return (box - 20) / 2
-      return box
+      if (vw <= 640) return vw - 36
+      const box = Math.min(vw, 1240) - 56
+      if (vw >= 1000) return (box - 36) / 3
+      return (box - 16) / 2
     }
-    for (const vw of [375, 640, 900, 1023, 1024, 1440]) expect(slot(OFFER_CARD_SIZES, vw), String(vw)).toBeGreaterThanOrEqual(real(vw) - 0.5)
+    for (const vw of [360, 375, 640, 641, 900, 999, 1000, 1024, 1295, 1296, 1440, 1920]) expect(slot(OFFER_CARD_SIZES, vw), String(vw)).toBeGreaterThanOrEqual(real(vw) - 0.5)
     expect(read('app/[locale]/offres/page.tsx')).toContain("'card', OFFER_CARD_SIZES)} alt={title}")
   })
 })

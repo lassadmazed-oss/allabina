@@ -352,3 +352,31 @@
   :where(.ds-c-wizard) .b6-solo { padding: 28px 16px; }
   :where(.ds-c-wizard) .b6-projet .wz-chip small { flex-basis: 100%; padding: 0; border: 0; text-align: center; }
 }
+
+/* =========================================================
+   «العروض السكنية» (/offres) — بطاقات «النماذج» (modeles.css)
+   ثلاثة في السطر من 1000، زوز من 641، وحدة في التليفون (OFFER_CARD_SIZES في lib/file-image.ts يتبع هذا)
+   ========================================================= */
+:where(.ds) .b6-offers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
+:where(.ds-c-modeles) .b6-offer { cursor: default; }
+:where(.ds-c-modeles) .b6-offer:hover { translate: none; }
+:where(.ds) .b6-offer-noph { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(60% 60% at 50% 40%, #FFF3CC, #EFEBE2); }
+:where(.ds) .b6-offer-noph .ic3d { width: 96px; height: 96px; }
+:where(.ds-c-modeles) .b6-offer .md-body { gap: 8px; padding: 16px 18px 18px; }
+:where(.ds-c-modeles) .b6-offer .md-by .ico { flex: none; width: 16px; height: 16px; --ia: var(--yellow); }
+:where(.ds) .b6-offer-t { font-size: 19px; font-weight: 600; line-height: 1.45; }
+:where(.ds) .b6-offer-sum { font-size: 14px; line-height: 1.75; color: var(--muted); }
+:where(.ds-c-modeles) .b6-offer .md-specs { margin-top: 0; }
+:where(.ds) .b6-offer-price { display: grid; gap: 2px; margin-top: auto; padding: 12px 14px; border-radius: 16px; background: #FBF9F4; box-shadow: inset 0 0 0 1px var(--line); }
+:where(.ds) .b6-offer-price small { font-size: 12.5px; color: var(--muted); }
+:where(.ds-c-modeles) .b6-offer-price b { display: block; overflow: visible; font-family: var(--font-head); font-size: 24px; font-weight: 700; line-height: 1.3; color: var(--ink); white-space: nowrap; }
+:where(.ds-c-modeles) .b6-offer-price b.b6-offer-study { font-size: 17px; font-weight: 600; white-space: normal; }
+:where(.ds) .b6-offer-price [data-words] { font-size: 12.5px; line-height: 1.65; color: var(--muted); }
+:where(.ds) .b6-offer-price em { font-style: normal; font-size: 12px; color: var(--muted); }
+:where(.ds-c-modeles) .b6-offer-go { width: 100%; justify-content: space-between; margin-top: 6px; padding-inline-start: 20px; }
+@media (max-width: 999px) {
+  :where(.ds) .b6-offers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+}
+@media (max-width: 640px) {
+  :where(.ds) .b6-offers { grid-template-columns: minmax(0, 1fr); }
+}
