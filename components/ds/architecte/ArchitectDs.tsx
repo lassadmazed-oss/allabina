@@ -332,7 +332,9 @@ export default async function ArchitectDs({ locale, slug }: { locale: Locale; sl
   const coverage = [...new Set([zone, ...partner.branches.map((b) => zoneOf(b.governorate_code))].filter(Boolean))]
   const askPhoto = works.length ? { kind: 'partner' as const, id: works[works.length - 1].id } : null
   // الأقسام اللي جات مع main afcd229 (الخدمات وملفّ الأعمال): البلايص جاهزين، فارغين حتّى يتدمج — ArchitectPortfolio.tsx
-  const missions: string[] = []
+  // TODO عند الدمج: services ← أسامي partner.mission_types باللغة · collections ← getArchitectCollections(partner.supplier_id, max_collections)
+  // · projects ← getPartnerProjects(partner.supplier_id, 'portfolio', { maxProjects, maxPhotosPerProject }) في شكل DsProject
+  const services: string[] = []
   const collections: string[] = []
   const projects: DsProject[] = []
 
@@ -765,7 +767,7 @@ export default async function ArchitectDs({ locale, slug }: { locale: Locale; sl
                   </ul>
                 </>
               )}
-              <ArchitectServices locale={locale} missions={missions} />
+              <ArchitectServices locale={locale} services={services} />
               {partner.presentation && partner.presentation !== tagline && (
                 <div id="partner-about" className="ds-aq-about">
                   <h3 className="aq-sub-h">{L('على المكتب', 'À propos du bureau')}</h3>

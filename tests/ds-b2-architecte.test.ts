@@ -121,7 +121,7 @@ describe('صفحة المعماري كيما التصميم', () => {
   it('البلايص متاع main (Packs v2، portfolio architecte): #architect-services و#architect-portfolio جاهزين', () => {
     expect(SLOTS).toContain('<div id="architect-services" className="ds-aq-services">')
     expect(SLOTS).toContain('<div id="architect-portfolio" className="ds-aq-portfolio">')
-    expect(DS).toContain('<ArchitectServices locale={locale} missions={missions} />')
+    expect(DS).toContain('<ArchitectServices locale={locale} services={services} />')
     expect(DS).toContain('<ArchitectPortfolio locale={locale} collections={collections} projects={projects} />')
   })
 

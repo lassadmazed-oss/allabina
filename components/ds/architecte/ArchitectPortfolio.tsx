@@ -10,19 +10,19 @@ import type { Locale } from '@/lib/i18n'
  * (#architect-services و#architect-portfolio) باش الروابط تقعد تخدم.
  */
 
-/** مشروع من ملفّ الأعمال كيما يتعرض: النصوص باللغة، الصورة الأولى، والسطر (المجموعة · الولاية · العام · المساحة) */
+/** مشروع من ملفّ الأعمال كيما يتعرض: النصوص باللغة، الصورة الأولى (`/api/files/<kind>/<id>`)، والسطر (المجموعة · الولاية · العام · المساحة) */
 export type DsProject = { id: string; title: string; photo: string | null; line: string[]; roles: string[]; summary: string | null }
 
 /** «الخدمات اللي يقدّمها» (mission_types) و«احجز موعد» للفورم */
-export function ArchitectServices({ locale, missions }: { locale: Locale; missions: string[] }) {
-  if (missions.length === 0) return null
+export function ArchitectServices({ locale, services = [] }: { locale: Locale; services?: readonly string[] }) {
+  if (services.length === 0) return null
   const L = pick(locale)
   return (
     <div id="architect-services" className="ds-aq-services">
       <h3 className="aq-sub-h">{L('الخدمات اللي يقدّمها', 'Les services qu’il propose')}</h3>
       <div className="ds-aq-services-in">
         <ul className="aq-sp" aria-label={L('الخدمات', 'Services')}>
-          {missions.map((m) => (
+          {services.map((m) => (
             <li key={m}>
               <span className="ds-aq-chip">
                 <span className="aq-sp-ic">
@@ -46,7 +46,7 @@ export function ArchitectServices({ locale, missions }: { locale: Locale; missio
 }
 
 /** «ملفّ أعمالو»: المجموعات كبسولات، والمشاريع بطاقات (الصورة، العنوان، السطر، الأدوار، والملخّص) */
-export function ArchitectPortfolio({ locale, collections, projects }: { locale: Locale; collections: string[]; projects: DsProject[] }) {
+export function ArchitectPortfolio({ locale, collections = [], projects = [] }: { locale: Locale; collections?: readonly string[]; projects?: readonly DsProject[] }) {
   if (projects.length === 0) return null
   const L = pick(locale)
   return (
@@ -82,7 +82,7 @@ export function ArchitectPortfolio({ locale, collections, projects }: { locale: 
                 {p.line.length > 0 && (
                   <small>
                     {p.line.map((x, k) => (
-                      <span key={x}>
+                      <span key={k}>
                         {k > 0 && <i>·</i>}
                         {x}
                       </span>
