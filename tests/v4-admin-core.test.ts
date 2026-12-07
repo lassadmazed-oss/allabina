@@ -127,6 +127,19 @@ describe('never twice: a page head never repeats the door name (the top bar and 
   })
 })
 
+describe('Today: the Saturday pay card fills its own placeholders (withN only fills {n})', () => {
+  it('no «{date}» or «{w}» left on the card (found by the mock render, 07/12)', () => {
+    const page = read('app/[locale]/admin/page.tsx')
+    expect(page).not.toContain('withN(w.pay')
+    expect(page).toContain("w.pay.replace('{date}', formatDate(pay.saturday))")
+    expect(page).toContain("w.payWho.replace('{w}', formatNumber(pay.workers)).replace('{s}', formatNumber(pay.sites))")
+    // every other {x} placeholder in the admin texts is {n} (withN) or filled by name where it is used
+    const texts = read('lib/i18n/v4/admin.ts')
+    const named = [...new Set([...texts.matchAll(/\{([a-z]+)\}/g)].map((m) => m[1]))].sort()
+    expect(named).toEqual(['date', 'n', 'name', 'r', 's', 'type', 'w'])
+  })
+})
+
 describe('projects list, 07/12 (manager): the lead as an initial, «مشاريعي», links never get a second ?', () => {
   const list = read('app/[locale]/admin/projets/page.tsx')
   it('the lead: a 22px initial in the photo corner, full name on hover and for screen readers, gold when it is me', () => {
