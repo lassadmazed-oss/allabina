@@ -82,7 +82,8 @@ export default function DisplaySettings({ initial, locale, w, withSide = true }:
     const now = SCALES.indexOf(current.current.scale as (typeof SCALES)[number])
     commit({ scale: SCALES[Math.min(SCALES.length - 1, Math.max(0, (now < 0 ? SCALES.indexOf(1) : now) + delta))] })
   }
-  const chip = (on: boolean) => `min-h-9 flex-1 cursor-pointer rounded-lg border px-2 text-xs font-semibold leading-5 ${on ? 'border-brand bg-brand text-white' : 'border-line bg-surface text-ink hover:bg-surface-2'}`
+  // لغة التصميم (الدفعة 5): حبّات — المختار حبر بكتابة بيضاء
+  const chip = (on: boolean) => `min-h-9 flex-1 cursor-pointer rounded-full border-[1.5px] px-2 font-display text-xs font-medium leading-5 ${on ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink hover:border-ink'}`
 
   return (
     <div ref={panel} className="relative">
@@ -91,15 +92,15 @@ export default function DisplaySettings({ initial, locale, w, withSide = true }:
         id="display-settings"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex cursor-pointer items-center gap-1.5 rounded-md border border-white/20 px-2.5 py-1 text-xs font-medium text-white/85 hover:bg-white/10"
+        className="flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border border-white/20 px-3 font-display text-xs font-medium text-white/85 hover:bg-white/10 hover:text-white"
       >
         <Icon name="settings" className="size-4" />
         {w.button}
       </button>
       {open && (
-        <div role="dialog" aria-label={w.title} className="absolute bottom-full start-0 z-50 mb-2 w-72 max-w-[85vw] rounded-2xl border border-line bg-surface p-4 text-ink shadow-xl">
+        <div role="dialog" aria-label={w.title} className="absolute bottom-full start-0 z-50 mb-2 w-72 max-w-[85vw] rounded-[22px] border border-line bg-surface p-4 text-ink shadow-[0_0_0_1px_rgb(20_23_26/0.06),0_40px_80px_-28px_rgb(0_0_0/0.6)]">
           <div className="mb-3 flex items-start justify-between gap-2">
-            <p className="text-sm font-bold text-brand">{w.title}</p>
+            <p className="font-display text-sm font-semibold text-ink">{w.title}</p>
             <button type="button" onClick={() => setOpen(false)} aria-label={w.close} className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-surface-2">
               <Icon name="close" className="size-4" />
             </button>
@@ -107,13 +108,13 @@ export default function DisplaySettings({ initial, locale, w, withSide = true }:
 
           <p className="mb-1.5 text-xs font-semibold text-muted">{w.text}</p>
           <div className="mb-4 flex items-center gap-2">
-            <button type="button" id="text-smaller" onClick={() => step(-1)} disabled={at <= 0} aria-label={w.smaller} className="grid size-9 cursor-pointer place-items-center rounded-lg border border-line text-sm font-bold hover:bg-surface-2 disabled:cursor-default disabled:opacity-40">
+            <button type="button" id="text-smaller" onClick={() => step(-1)} disabled={at <= 0} aria-label={w.smaller} className="grid size-9 cursor-pointer place-items-center rounded-full border-[1.5px] border-line text-sm font-bold hover:border-ink disabled:cursor-default disabled:opacity-40">
               A−
             </button>
             <span id="text-scale" className="num flex-1 text-center text-sm font-semibold" dir="ltr">
               {Math.round(d.scale * 100)}%
             </span>
-            <button type="button" id="text-larger" onClick={() => step(1)} disabled={at >= SCALES.length - 1} aria-label={w.larger} className="grid size-9 cursor-pointer place-items-center rounded-lg border border-line text-base font-bold hover:bg-surface-2 disabled:cursor-default disabled:opacity-40">
+            <button type="button" id="text-larger" onClick={() => step(1)} disabled={at >= SCALES.length - 1} aria-label={w.larger} className="grid size-9 cursor-pointer place-items-center rounded-full border-[1.5px] border-line text-base font-bold hover:border-ink disabled:cursor-default disabled:opacity-40">
               A+
             </button>
           </div>
@@ -123,7 +124,7 @@ export default function DisplaySettings({ initial, locale, w, withSide = true }:
               <label htmlFor="side-width" className="mb-1.5 block text-xs font-semibold text-muted">
                 {w.side}
               </label>
-              <input id="side-width" type="range" min={SIDE_MIN} max={SIDE_MAX} step={10} value={d.side} onChange={(e) => commit({ side: Number(e.target.value) })} className="mb-1 w-full accent-brand" />
+              <input id="side-width" type="range" min={SIDE_MIN} max={SIDE_MAX} step={10} value={d.side} onChange={(e) => commit({ side: Number(e.target.value) })} className="mb-1 w-full accent-gold-light" />
               <p className="mb-4 text-xs text-muted">{w.sideHint}</p>
             </>
           )}
@@ -143,7 +144,7 @@ export default function DisplaySettings({ initial, locale, w, withSide = true }:
             ))}
           </div>
 
-          <button type="button" id="display-reset" onClick={() => commit(DEFAULT_DISPLAY)} className="w-full cursor-pointer rounded-lg border border-line py-2 text-xs font-semibold text-ink-soft hover:bg-surface-2">
+          <button type="button" id="display-reset" onClick={() => commit(DEFAULT_DISPLAY)} className="w-full cursor-pointer rounded-full border-[1.5px] border-ink/20 py-2 font-display text-xs font-medium text-ink hover:border-ink">
             {w.reset}
           </button>
         </div>

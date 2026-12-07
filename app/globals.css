@@ -5508,3 +5508,25 @@ a.story-cta {
   border-color: var(--color-ink);
   background: #fbf5e4;
 }
+
+/* ── اللي مكتوب باليد في الصفحات (موش من components/ui.tsx): نفس الأشكال بلا ما نمسّو كلّ صفحة ──
+   الخانات بزوايا 14 وإطار 1.5 بلون الخطّ؛ الأزرار المليانة والحبّات المؤطّرة (inline-flex) حبّات بخطّ Readex.
+   البطاقات والأسطر (flex/grid بإطار) ما تتمسّش: الحبّة تتعمل للكلمة القصيرة، موش لسطر فيه برشا كلام. */
+.space-shell :is(input:not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='color'], [type='hidden'], [type='submit'], [type='button']), select, textarea):is(.rounded, .rounded-md, .rounded-lg, .rounded-xl) {
+  border-radius: 14px;
+}
+.space-shell :is(input:not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='color'], [type='hidden'], [type='submit'], [type='button']), select, textarea).border {
+  border-width: 1.5px;
+}
+.space-shell :is(input, select, textarea).border-line-strong:not(:focus-visible) {
+  border-color: var(--color-line);
+}
+.space-shell :is(input, select, textarea).border-line-strong:not(:focus-visible):hover {
+  border-color: #cfc8b6;
+}
+.space-shell main :is(a, button, summary):is(.bg-brand, .bg-gold-light, .bg-ink):is(.rounded, .rounded-md, .rounded-lg, .rounded-xl),
+.space-shell main :is(a, button).inline-flex.border:is(.rounded, .rounded-md, .rounded-lg, .rounded-xl) {
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-weight: 500;
+}
