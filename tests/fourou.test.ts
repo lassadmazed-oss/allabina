@@ -112,7 +112,8 @@ describe('«عندك شي مقرّ آخر؟»', () => {
 
 describe('الظهور والبحث', () => {
   it('فضاء الشريك والصفحة العمومية: المعماري ما عندوش فروع (القديمة تقعد محفوظة)', () => {
-    expect(read('app/[locale]/fournisseur/(portal)/vitrine/page.tsx')).toContain('{tradeHasBranches(supplier?.trade) && (')
+    // الفروع في الخطوة 2 «أوقات العمل والموقع» (P2، 07/12/2026)
+    expect(read('app/[locale]/fournisseur/(portal)/vitrine/lieu/page.tsx')).toContain('{tradeHasBranches(trade) && (')
     expect(read('lib/actions/partners.ts')).toContain("if (!tradeHasBranches(me?.trade as string | undefined)) redirect(at(withFlash(page, 'err', 'branches_trade')))")
     expect(read('lib/partner-queries.ts')).toContain('tradeHasBranches(row.trade) ? getPartnerBranches(row.supplier_id) : Promise.resolve([] as PartnerBranch[])')
   })

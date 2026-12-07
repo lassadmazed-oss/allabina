@@ -206,7 +206,8 @@ describe('قرارات 21/11/2026 بعد المراجعة', () => {
     expect(SQL).toContain("v_direct := s.trade in ('architecte', 'architecteinterieur', 'banque');")
     expect(read('lib/partners.ts')).not.toContain('DIRECT_CONTACT_TRADES')
     expect(read('lib/partner-queries.ts')).not.toContain('withPhone')
-    expect(read('app/[locale]/fournisseur/(portal)/contacts/page.tsx')).toContain('const leads = await getLeads(session.supplierId)')
+    // كلّ الطلبات بتليفون الحريف (P4، 07/12/2026: مع طلبات الأسعار والكموند في نفس القراءة)
+    expect(read('app/[locale]/fournisseur/(portal)/contacts/page.tsx')).toContain('await Promise.all([getLeads(session.supplierId),')
   })
 
   it('تليفون الشريك للعموم في الباكات الكلّ («خليه للباكيت الكل»)، والخانة تقعد في الإدارة', () => {

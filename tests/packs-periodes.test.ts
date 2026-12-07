@@ -97,7 +97,8 @@ describe('الباك بالشهر ولّا بالعام', () => {
     const request = bodyOf('requestPackAction')
     expect(request).toContain('const period = isPeriod(asked) && offered.includes(asked) ? asked : offered[0]')
     expect(request).toContain('requested_period: period')
-    const page = read('app/[locale]/fournisseur/(portal)/abonnement/page.tsx')
+    // اختيار الباك في شاشتو «اختار الباك» (P5، 07/12/2026)
+    const page = read('app/[locale]/fournisseur/(portal)/abonnement/packs/page.tsx')
     expect(page).toContain('type="radio" name="period" value={period}')
     expect(page).toContain('<PackPrice pack={pack} annualRate={settings.annual_discount_rate}')
     // الصفحة العمومية = packs.html (07/12/2026): ثمن العام كان الباك يتباع بالعام، والشهر كان يتباع بالشهر

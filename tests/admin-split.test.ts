@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { partnerDoors } from '@/lib/esp-partenaire'
 import { ar } from '@/lib/i18n/ar'
+import { ep } from '@/lib/i18n/esp-partenaire'
 import { fr } from '@/lib/i18n/fr'
 import { partnerSpaceOf } from '@/lib/partners'
 import { PIPELINE_STAGES, TEAM_ACTION_STAGES, pipelineStage } from '@/lib/pipeline'
@@ -82,9 +84,16 @@ describe('فضاء الشريك حسب مهنته', () => {
 
   it('طلبات الأسعار والطلبيات والمنتجات للمزوّد وحده', () => {
     const layout = read('app/[locale]/fournisseur/(portal)/layout.tsx')
-    expect(layout).toMatch(/space === 'supplier'\s+\? \[\s+\{ href: `\$\{base\}\/demandes`/)
+    // الأبواب الخمسة (P1–P5، 07/12/2026): طلبات الأسعار والقطع للمزوّد؛ المعماري والبنك يلقاو الاتّصالات، والبنك بلا قطع
+    expect(layout).toContain('partnerDoors(base, space,')
+    const counters = { completion: 50, items: { count: 1, max: 10 }, requests: 0 }
+    const hrefs = (space: 'supplier' | 'architect' | 'bank', trade: string) => partnerDoors('/ar/fournisseur', space, trade, counters, ep('ar')).map((x) => x.href)
+    expect(hrefs('supplier', 'fournisseur')).toEqual(expect.arrayContaining(['/ar/fournisseur/demandes', '/ar/fournisseur/articles']))
+    expect(hrefs('architect', 'architecte')).not.toContain('/ar/fournisseur/demandes')
+    expect(hrefs('architect', 'architecte')).not.toContain('/ar/fournisseur/articles')
+    expect(hrefs('bank', 'banque')).not.toContain('/ar/fournisseur/articles')
     expect(layout).toContain("spaceLabel={space === 'bank' ? n.bankSpace : space === 'architect' ? n.architectSpace : n.supplierSpace}")
-    expect(read('app/[locale]/fournisseur/(portal)/page.tsx')).toContain("{space === 'supplier' ? (")
+    expect(read('app/[locale]/fournisseur/(portal)/page.tsx')).toContain("const requests = space === 'supplier' ? st.newPriceRequests : st.newRequests")
   })
 })
 

@@ -21,6 +21,12 @@ const PAGE = read('app/[locale]/fournisseur/(portal)/vitrine/page.tsx')
 const LIVE = read('components/PartnerPageLive.tsx')
 const ACTIONS = read('lib/actions/partner-page.ts')
 const PARTNERS = read('lib/actions/partners.ts')
+// من 07/12/2026 (فضاء الشريك P1–P5): «صفحتي وواجهتي» في ثلاث خطوات، القطع في شاشتها، والباك في شاشتو —
+// الكلّ بنفس StayForm، والفعل في lib/actions/esp-partenaire.ts (`stayEspaceAction`)
+const PORTAL_DIR = 'app/[locale]/fournisseur/(portal)'
+const SCREENS = ['vitrine', 'vitrine/lieu', 'vitrine/photos', 'articles', 'abonnement/packs'].map((x) => `${PORTAL_DIR}/${x}/page.tsx`)
+const STEPS = SCREENS.map(read).join('\n')
+const ESP = read('lib/actions/esp-partenaire.ts')
 const bodyOf = (source: string, name: string) => {
   const start = source.indexOf(`export async function ${name}(`)
   expect(start, name).toBeGreaterThan(-1)
@@ -196,7 +202,7 @@ describe('الفعل يقعد في الشاشة', () => {
     for (const [code, field] of Object.entries(STAY_FIELDS)) {
       expect((ar.err as Record<string, string>)[code], code).toBeTruthy()
       expect((fr.err as Record<string, string>)[code], code).toBeTruthy()
-      expect(PAGE.includes(`id="${field}"`) || LIVE.includes(`id="${field}"`), `${code} → ${field}`).toBe(true)
+      expect(STEPS.includes(`id="${field}"`) || LIVE.includes(`id="${field}"`), `${code} → ${field}`).toBe(true)
     }
     for (const code of ['article_added', 'pack_requested', 'photo_added', 'saved']) {
       expect((ar.msg as Record<string, string>)[code], code).toBeTruthy()
@@ -212,21 +218,35 @@ describe('الفعل يقعد في الشاشة', () => {
     expect(stay).toContain("if (!run) return { tone: 'bad', text: t.err.generic }")
     expect(stay).toContain('if (target === null) throw error')
     expect(stay).toContain('if (flash.path !== `/${locale}/fournisseur/vitrine`) throw error')
-    // كلّ اسم في الشاشة عندو أكسيونو، وكلّ أكسيون يحرس روحو بالجلسة
-    const names = [...PAGE.matchAll(/<StayForm (?:id=[^ ]+ )?name="(\w+)"/g)].map((m) => m[1])
-    expect(names.length).toBe(10)
     const table = ACTIONS.slice(ACTIONS.indexOf('const STAY:'), ACTIONS.indexOf('export async function stayPartnerPageAction('))
-    for (const name of [...names, 'publish']) expect(table, name).toMatch(new RegExp(`\\n  ${name}: \\w+Action,`))
-    for (const [, action] of table.matchAll(/: (\w+Action),/g)) {
-      const source = ACTIONS.includes(`export async function ${action}(`) ? ACTIONS : PARTNERS
-      expect(bodyOf(source, action), action).toContain('await requireSupplier(locale)')
+    expect(table).toMatch(/\n {2}publish: \w+Action,/)
+    // الشاشات الجديدة (07/12/2026): كلّ اسم (ولّا data-do) عندو أكسيونو في جدول stayEspaceAction
+    const esp = bodyOf(ESP, 'stayEspaceAction')
+    expect(esp.indexOf('await requireSupplier(locale)')).toBeLessThan(esp.indexOf('await run(form)'))
+    expect(esp).toContain("const run = STAY[str(form, 'do')]")
+    expect(esp).toContain("if (next === 'leave') throw error")
+    const names = [...STEPS.matchAll(/<StayForm (?:id=[^ ]+ )?name="(\w+)"/g), ...STEPS.matchAll(/data-do="(\w+)"/g)].map((m) => m[1])
+    expect(names.length).toBeGreaterThan(10)
+    const espTable = ESP.slice(ESP.indexOf('const STAY:'), ESP.indexOf('export async function stayEspaceAction('))
+    for (const name of new Set(names)) expect(espTable, name).toMatch(new RegExp(`\\n  ${name}: \\w+Action,`))
+    // وكلّ أكسيون في الجدولين يحرس روحو بالجلسة
+    const SOURCES = [ACTIONS, PARTNERS, ESP, ...['articles', 'portfolio', 'referrals'].map((x) => read(`lib/actions/${x}.ts`))]
+    for (const [, action] of [...table.matchAll(/: (\w+Action),/g), ...espTable.matchAll(/: (\w+Action),/g)]) {
+      const source = SOURCES.find((s) => s.includes(`export async function ${action}(`))
+      expect(source, action).toBeTruthy()
+      expect(bodyOf(source as string, action), action).toContain('await requireSupplier(locale)')
     }
   })
 
   it('الصفحة: ولا نموذج يخرج منها، والنموذج يخدم بلا جافاسكريبت زادة', () => {
-    expect(PAGE).not.toContain('<form')
-    expect(PAGE.split('stay={stayPartnerPageAction}').length - 1).toBe(10)
-    expect(PAGE).toContain('<StayToast close={k.packs.close} />')
+    // كلّ شاشة: لا نموذج عادي، كلّ StayForm بفعل الفضاء، والرسالة في StayToast
+    for (const file of SCREENS) {
+      const src = read(file)
+      expect(src, file).not.toContain('<form')
+      expect(src.split('<StayForm ').length - 1, file).toBeGreaterThan(0)
+      expect(src.split('<StayForm ').length, file).toBe(src.split('stay={stayEspaceAction}').length)
+      expect(src, file).toContain('<StayToast close=')
+    }
     // `action` يقعد على النموذج: قبل ما تتحمّل الجافاسكريبت يبعث كيف العادة
     expect(LIVE).toContain('action={action}')
     expect(LIVE).toContain('event.preventDefault()')
@@ -246,8 +266,9 @@ describe('الشاشة', () => {
   })
 
   it('الباكات والحدود من الإدارة: ولا ثمن ولا عدد مكتوب في الصفحة', () => {
-    expect(PAGE).toContain('photoAllowance(pack, packSettings.free_photos)')
-    expect(PAGE).not.toMatch(/\b(59|119|199)\b/)
+    // الحدّ من getPartnerState (photoAllowance بإعداد الإدارة — tests/majjani.test.ts)
+    expect(read(`${PORTAL_DIR}/vitrine/photos/page.tsx`)).toContain('const allowed = st.photosAllowed')
+    expect(STEPS).not.toMatch(/\b(59|119|199)\b/)
     expect(LIVE).not.toMatch(/formatMoney|getDict/)
     // ثمن العام: «عوض …» كان وقت التخفيض حقيقي
     expect(read('components/PackChoicePrice.tsx')).toContain("period === 'year' && yearSaving(pack.monthly_price, price) > 0")
@@ -264,9 +285,9 @@ describe('الشاشة', () => {
     expect(doc).toContain('{k.proforma.note}')
     expect(doc).not.toMatch(/timbre|invoice_number|invoice\.number/)
     for (const text of [ar.safhati.proforma.note, fr.safhati.proforma.note]) expect(text.length).toBeGreaterThan(40)
-    // فلاش واحد يرجّع، ويرجّع لـ«صفحتي للعموم»
+    // فلاش واحد يرجّع، ويرجّع لـ«الباك والفواتير» (P5، 07/12/2026: منها تتحلّ)
     expect(page).not.toContain('k.proforma.back')
-    expect(parentOf('/ar/fournisseur/abonnement/proforma')).toBe('/ar/fournisseur/vitrine')
+    expect(parentOf('/ar/fournisseur/abonnement/proforma')).toBe('/ar/fournisseur/abonnement')
   })
 
   it('القاموسان بنفس المفاتيح', () => {
