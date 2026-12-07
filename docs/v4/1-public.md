@@ -78,6 +78,15 @@ Per page:
   rewritten as browser-session cookies (gone when the browser closes) and a `labina-short` marker is set.
   `lib/ds/login-action.ts` wraps the unchanged `loginAction`; pure helpers in `lib/ds/remember.ts`; test `tests/v4-public.test.ts`.
   Two source tests updated to the wrapper (`auth-mazed`, `ds-b4`). Not yet clicked through: needs the local database.
+- **V4 kit** (`components/ds/v4/kit.tsx`, `photos.ts`, `styles/ds-v4.css`): `Photo` (avif + webp from `public/ds/images`),
+  `PhotoTile` / `TileGrid` (the home page's project-card language, compact: 2 per row on phones, 4 on desktop), `doorTiles`
+  (start, models, catalogue, partners) and `DoorScreen` (photo on one side on desktop, a photo band on phones).
+- **404** (`not-found.tsx` → `components/ds/v4/NotFoundV4.tsx`, still loaded only when a page is really missing): construction
+  photo with «404» and the gold mark, one main button (home, or "my space" when signed in), "contact us" as a link, and the 4
+  door tiles for visitors. 174 elements. Checked at 1100 and 375 px, ar and fr, no horizontal scroll.
+- **interdit**: same door screen (structure photo, shield), one button (my space / sign in), contact link. Checked ar/fr.
+- `lib/ds/runtime.ts`: `$` / `$$` accept a missing parent instead of throwing (a missing section stopped every animation).
+- The old `components/NotFoundView.tsx` / `components/NotFoundDs.tsx` are no longer used (not my files to delete: manager).
 
 ## Next
 

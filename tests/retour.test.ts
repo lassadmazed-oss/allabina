@@ -280,8 +280,9 @@ describe('الفلاش في كلّ صفحة', () => {
     const CATCH = read('app/[locale]/[...introuvable]/page.tsx')
     expect(CATCH).toContain('notFound()')
     expect(CATCH).not.toContain('PublicHeader')
-    const VIEW = read('components/NotFoundDs.tsx')
-    expect(read('app/[locale]/not-found.tsx')).toContain('<NotFoundView ')
+    // V4: الشاشة الجديدة (components/ds/v4/NotFoundV4.tsx)
+    const VIEW = read('components/ds/v4/NotFoundV4.tsx')
+    expect(read('app/[locale]/not-found.tsx')).toContain('<NotFoundV4View ')
     expect(VIEW).toContain('<BackArrow label={x.back} signedIn={signedIn}')
     // زرّ «رجوع» ثاني ممنوع: الفلاش برك
     expect(VIEW).not.toContain('common.back}</')

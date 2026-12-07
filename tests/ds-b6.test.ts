@@ -12,13 +12,16 @@ const count = (s: string, needle: string) => s.split(needle).length - 1
 
 describe('«ما لقيناهاش» و«ممنوع»', () => {
   it('بلبنات التصميم، والحساب يتعرف في المتصفّح (الصفحات العمومية تبقى مخبّية)', () => {
-    const view = read('components/NotFoundDs.tsx')
-    expect(view).toContain('<div className="ds">')
+    // V4: شاشة «باب» (components/ds/v4/kit.tsx DoorScreen)
+    const view = read('components/ds/v4/NotFoundV4.tsx')
+    expect(read('components/ds/v4/kit.tsx')).toContain('<div className="ds">')
+    expect(view).toContain('<DoorScreen')
     expect(view).toContain('<AccountLoader locale={locale} />')
     expect(view).toContain('id="introuvable-home"')
     expect(view).toContain('id="introuvable-contact"')
     expect(view).toContain('<BackArrow label={x.back} signedIn={signedIn} />')
     const forbidden = read('app/[locale]/interdit/page.tsx')
+    expect(forbidden).toContain('<DoorScreen')
     expect(forbidden).toContain('export const metadata = NOINDEX')
     expect(forbidden).not.toMatch(/getSession|cookies\(|headers\(/)
     const actions = read('components/ds/b6/ForbiddenActions.tsx')
@@ -115,9 +118,11 @@ describe('الإيميلات', () => {
 
 
 it('«ما لقيناهاش» تتحضّر مع كلّ صفحة: الورقة الخفيفة بلا CSS التصميم ولا الشريحة، والثقيل يتحمّل وقت يلزم', () => {
-  const view = read('components/NotFoundView.tsx')
-  expect(view).toContain("const NotFoundDs = dynamic(() => import('@/components/NotFoundDs'))")
+  // V4: نفس الطريقة، بالشاشة الجديدة
+  expect(read('app/[locale]/not-found.tsx')).toContain("import NotFoundV4View, { type NotFoundV4Texts } from '@/components/ds/v4/NotFoundV4View'")
+  const view = read('components/ds/v4/NotFoundV4View.tsx')
+  expect(view).toContain("const NotFoundV4 = dynamic(() => import('@/components/ds/v4/NotFoundV4'))")
   expect(view).not.toMatch(/import '[^']+\.css'/)
   expect(view).not.toContain('components/ds/parts')
-  expect(read('components/NotFoundDs.tsx')).toContain("import '@/styles/ds/style.css'")
+  expect(read('components/ds/v4/NotFoundV4.tsx')).toContain("import '@/styles/ds/style.css'")
 })

@@ -1,5 +1,6 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { PHOTOS, photoFile, type PhotoName } from '@/components/ds/v4/photos'
 import { SHORT_SESSION_COOKIE, isSessionCookie, sessionOnly, wantsShortSession } from '@/lib/ds/remember'
 import { SESSION_COOKIE_OPTIONS } from '@/lib/session-cookie'
 
@@ -41,5 +42,25 @@ describe('«خلّيني داخل في الجهاز هذا» (الدخول)', ()
     const a = read('lib/ds/login-action.ts')
     expect(a).toContain('return await loginAction(prev, form)')
     expect(a).toContain('throw error')
+  })
+})
+
+describe('لبنات V4 (components/ds/v4)', () => {
+  it('كلّ تصويرة في PHOTOS موجودة بكلّ عروضها (webp، وavif وين مكتوب)', () => {
+    for (const [name, p] of Object.entries(PHOTOS)) {
+      for (const w of p.widths) {
+        expect(existsSync(`public${photoFile(name as PhotoName, w, 'webp')}`), `${name}-${w}.webp`).toBe(true)
+        if (p.avif) expect(existsSync(`public${photoFile(name as PhotoName, w, 'avif')}`), `${name}-${w}.avif`).toBe(true)
+      }
+    }
+  })
+
+  it('«ما لقيناهاش» و«ممنوع»: شاشة «باب» بالتصويرة، زرّ رئيسي واحد، وبلا جلسة في الخادم', () => {
+    const nf = read('components/ds/v4/NotFoundV4.tsx')
+    expect(nf.split('btn btn-primary').length - 1).toBe(1)
+    expect(nf).toContain('<TileGrid tiles={doorTiles(locale, x.doors)}')
+    const forbidden = read('app/[locale]/interdit/page.tsx')
+    expect(forbidden).toContain('photo="phase-structure"')
+    expect(forbidden).not.toMatch(/getSession|cookies\(|headers\(/)
   })
 })
