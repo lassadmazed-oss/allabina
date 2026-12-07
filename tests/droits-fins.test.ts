@@ -215,8 +215,10 @@ describe('الصفحات: كلّ نموذج يظهر لمن يحمل علامت�
     expect(choices).toContain("const canManage = session.permissions.has('suppliers.choices')")
     expect(choices).toContain('{canDecide && (\n                    <div className="grid gap-2">\n                      <form action={decideArticleAction}>')
     expect(read(`${A}/publicite/page.tsx`)).toContain("session.permissions.has('suppliers.ads')")
-    for (const page of ['candidatures', 'prospection']) expect(read(`${A}/${page}/page.tsx`), page).toContain("session.permissions.has('suppliers.followup')")
-    expect(read(`${A}/fournisseurs/page.tsx`)).toContain("session.permissions.has('suppliers.file')")
+    // V4 (agent 4): the CRM list and the applications are the Partners board now
+    expect(read('components/admin/areas/partners/PartnersBoard.tsx')).toContain("const canManage = session.permissions.has('suppliers.followup')")
+    // V4 (agent 4): the list is the Partners board; "a partner with an account, directly" sits behind "more"
+    expect(read('components/admin/areas/partners/PartnersBoard.tsx')).toContain("const canFile = session.permissions.has('suppliers.file')")
   })
 
   it('بطاقة الحريف ومطلبه: التسجيل، رمز الدخول، المطلب، الإيميل، القرار، والعرض', () => {

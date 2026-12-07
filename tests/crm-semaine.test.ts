@@ -18,7 +18,10 @@ const ACTIONS = read('lib/actions/prospects.ts')
 const INVITE = read('lib/prospect-invite.ts')
 const AUTH = read('lib/actions/auth.ts')
 const QUERIES = read('lib/prospect-queries.ts')
-const LIST = read('app/[locale]/admin/prospection/page.tsx')
+/** V4 (agent 4): the CRM list is now the Partners board (the old address forwards to it with its filters) */
+const LIST = read('components/admin/areas/partners/PartnersBoard.tsx')
+const RULES = read('components/admin/areas/partners/board.ts')
+const OLD = read('app/[locale]/admin/prospection/page.tsx')
 const CARD = read('app/[locale]/admin/prospection/[ref]/page.tsx')
 const IMPORT = read('app/[locale]/admin/prospection/import/page.tsx')
 const REPORT = read('app/[locale]/admin/prospection/rapport/page.tsx')
@@ -135,15 +138,20 @@ describe('التوزيع', () => {
     expect(body).toContain('(await getProspectOwners()).some((o) => o.id === owner)')
     expect(body).toContain("audit(actor, 'prospect.assign'")
     expect(ACTIONS).toContain('back.startsWith(`${base}?`) || back === base')
-    // الخانات تابعة لاستمارة التوزيع، والاستمارة كان لمن يتابع
-    expect(LIST).toContain('form="assign-form"')
-    expect(LIST).toContain('{canManage && (\n          <form id="assign-form" action={assignProspectsAction}')
+    // الخانات تابعة لاستمارة التوزيع (BulkForm)، والاستمارة كان لمن يتابع، والرجوع للقائمة القديمة يحوّل للّوحة بفلاترها
+    expect(LIST).toContain('{canManage && tableRows.some((r) => r.select) ? (')
+    expect(LIST).toContain('<Submit formAction={assignProspectsAction}')
+    expect(LIST).toContain("select: canManage && r.prospect_id ? r.prospect_id : undefined")
+    expect(LIST).toContain('<input type="hidden" name="back" value={withParam(`${base}/prospection`, params, \'page\', page > 1 ? String(page) : null)} />')
+    expect(OLD).toContain("keep: ['groupe', 'moi', 'categorie', 'wilaya', 'responsable', 'source', 'statut']")
   })
 
   it('الفلاتر: الصنف، الولاية (ولّا التغطية)، المسؤول («بلا مسؤول» زادة)، والدفعة', () => {
-    expect(LIST).toContain("(!wilaya || x.governorate_code === wilaya || x.coverage.includes(wilaya))")
-    expect(LIST).toContain("(responsible === 'aucun' ? !x.owner_id : x.owner_id === responsible)")
-    expect(LIST).toContain('(!source || x.source === source)')
+    // V4: in the board's Filters sheet (tests/v4-admin-areas-board.test.ts runs them on rows)
+    expect(RULES).toContain('(!f.wilaya || r.governorate_code === f.wilaya || (r.coverage ?? []).includes(f.wilaya))')
+    expect(RULES).toContain("(!f.owner || (f.owner === 'none' ? !r.owner_id : r.owner_id === f.owner))")
+    expect(RULES).toContain('(!f.source || r.source === f.source)')
+    expect(LIST).toContain("const owner = sp.responsable === 'aucun' ? 'none'")
   })
 })
 

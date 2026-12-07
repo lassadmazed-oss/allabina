@@ -53,6 +53,11 @@ companies as (
     p.next_step_on,
     p.last_contact_at,
     coalesce(s.created_at, p.created_at) as created_at,
+    -- signed up but never clicked the link in the e-mail (the old list's «e-mail not confirmed»)
+    (s.user_id is not null and s.email_confirmed_at is null) as email_unconfirmed,
+    -- the CRM's filters (where it works, where we found it)
+    p.coverage,
+    p.source,
     -- CRM stage → step number (flow.ts PROSPECT_STEP)
     case p.status
       when 'new' then 1
@@ -121,7 +126,10 @@ select
   case
     when f.supplier_status = 'active' and f.covered_until <= current_date + (select renewal_notice_days from pack_settings limit 1)
       then f.covered_until
-  end as renewal_on
+  end as renewal_on,
+  coalesce(f.email_unconfirmed, false) as email_unconfirmed,
+  f.coverage,
+  f.source
 from flow f;
 
 -- the team reads it on the server (service role), never the public key

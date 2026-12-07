@@ -26,7 +26,9 @@ import { fr } from '@/lib/i18n/fr'
 const read = (file: string) => readFileSync(file, 'utf8')
 const SQL = read('supabase/migrations/20270108120000_crm_partenaires.sql')
 const ACTIONS = read('lib/actions/prospects.ts')
-const LIST = read('app/[locale]/admin/prospection/page.tsx')
+/** V4 (agent 4): the CRM list is now the Partners board; the week's numbers are in the Friday report */
+const LIST = read('components/admin/areas/partners/PartnersBoard.tsx')
+const REPORT = read('app/[locale]/admin/prospection/rapport/page.tsx')
 const CARD = read('app/[locale]/admin/prospection/[ref]/page.tsx')
 
 const supplier: ActivationInput = {
@@ -182,12 +184,13 @@ describe('القاعدة والصفحات', () => {
     expect(read('scripts/check-access.mjs')).toContain("'/ar/admin/prospection/PRS-0001'")
   })
 
-  it('القائمة: أرقام الأسبوع، المسار، جهاتي، والخطوة اللي فاتت', () => {
-    for (const id of ['id="week-contacts"', 'id="week-activated"', 'id="week-overdue"', 'id="week-stale"', 'id="prospect-pipeline"']) {
-      expect(LIST.includes(id) || LIST.includes(id.replace('id="', "id: '").replace(/"$/, "'")), id).toBe(true)
-    }
-    expect(LIST).toContain('{p.mine}')
-    expect(LIST).toContain('{p.overdueOnly}')
+  it('اللوحة: المسار (الخطوات بعددها)، جهاتي، الخطوة اللي فاتت، وبلا اتصال؛ أرقام الأسبوع في تقرير الجمعة', () => {
+    expect(LIST).toContain('count: view.tabs[x]')
+    expect(LIST).toContain("label: w.mine, on: !!mine")
+    expect(LIST).toContain("label={w.todo.late}")
+    expect(LIST).toContain("label={w.todo.stale}")
+    expect(REPORT).toContain("tile('rc-contacts'")
+    expect(REPORT).toContain('id="report-activated"')
   })
 
   it('فضاء المعماري: مناطق التدخّل، المهام، والتوفّر — يتحفظو للمعماري وللداخلي وحدهم', () => {

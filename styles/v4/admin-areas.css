@@ -1,1 +1,125 @@
-/* V4 (agent 4): this track's styles. Use the design tokens of styles/ds; keep selectors scoped to this space. */
+/* V4 (agent 4): this track's styles, prefix `aa-`. They sit inside the admin frame, so they use its tokens (--ak-ink,
+   --ak-yellow, --ak-line…, styles/v4/admin.css). Only what the kit doesn't have: the 5-bar step on a board row, a company
+   cell with its logo, the search box. RTL first, logical properties only. */
+
+/* ── the partner's 5 steps on one row ── */
+.aa-dots {
+  display: inline-grid;
+  gap: 4px;
+  min-width: 6.5rem;
+}
+.aa-dots-bars {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+}
+.aa-dots-bars i {
+  display: block;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--ak-line);
+}
+.aa-dots-bars i.is-done {
+  background: var(--ak-ink);
+}
+.aa-dots-bars i.is-now {
+  background: var(--ak-yellow);
+  box-shadow: 0 0 0 1px rgb(20 23 26 / 0.18) inset;
+}
+.aa-dots-txt {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ak-ink);
+  white-space: nowrap;
+}
+.aa-dots--out .aa-dots-bars i {
+  background: var(--ak-line);
+}
+.aa-dots--out .aa-dots-txt {
+  color: var(--ak-faint);
+}
+
+/* ── a company: logo (or its family's 3D icon), name, reference ── */
+.aa-co {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.aa-co-pic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 38px;
+  block-size: 38px;
+  border-radius: 12px;
+  background: var(--ak-paper);
+  border: 1px solid var(--ak-line);
+  overflow: hidden;
+}
+.aa-co-pic img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+.aa-co-pic img.aa-co-ic {
+  inline-size: 28px;
+  block-size: 28px;
+}
+.aa-co-txt {
+  display: grid;
+  min-width: 0;
+}
+.aa-co-txt b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.aa-co-txt small {
+  font-size: 0.72rem;
+  color: var(--ak-faint);
+}
+
+/* ── next step: its date, red when it has passed ── */
+.aa-next {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.aa-next small {
+  font-size: 0.72rem;
+  color: var(--ak-faint);
+}
+.aa-next--late small {
+  color: var(--ak-bad);
+  font-weight: 600;
+}
+.aa-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-block-start: 4px;
+}
+
+/* ── the board's search box, in the header row of chips ── */
+.aa-search {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-block-end: 8px;
+}
+.aa-search input {
+  flex: 1;
+  min-width: 0;
+  max-inline-size: 22rem;
+}
+
+/* ── the bulk bar's owner picker ── */
+.aa-assign {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.aa-assign select {
+  max-inline-size: 12rem;
+}

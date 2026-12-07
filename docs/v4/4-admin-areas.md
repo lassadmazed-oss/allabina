@@ -359,6 +359,86 @@ Who: **all 7** = super_admin, admin, resp_financier, resp_technique, ingenieur, 
 | corbeille/projet/[id] | purge a project (confirm) | SA | rare | same |
 | outils | the "tools" door: search + 4 link groups | any staff | weekly | repeats the menu and recomputes its 15 badges |
 
+## Coverage
+
+From base `docs/v4/PAGES.md` (57 rows). "Skeleton" = a `loading.tsx` shaped like the screen (`components/admin/areas/Skeletons.tsx`: board, file, money, tabs, list, form, doc), so every click answers at once.
+
+| Route | Status | What changed | Proof |
+|---|---|---|---|
+| `/admin/abonnements` | todo | Skeleton. Redirect lands with screen 2 (the partner file takes the approve / subscribe / renew / remind sheets), so no step is lost meanwhile. |  |
+| `/admin/achats/[id]` | todo | Skeleton. |  |
+| `/admin/achats` | todo | Skeleton. |  |
+| `/admin/candidatures` | redirect | → `/admin/fournisseurs?todo=applications` after the session check; `statut` → `etat` (status chips); each application decided in a sheet (`?open=<id>`). | `forwardHref` tested; check:access rows below. |
+| `/admin/categories` | todo | Skeleton. |  |
+| `/admin/choix` | todo | Skeleton. |  |
+| `/admin/commandes/[id]/imprimer` | todo | Skeleton. |  |
+| `/admin/commandes/[id]` | todo | Skeleton. |  |
+| `/admin/compte` | todo | Skeleton. |  |
+| `/admin/corbeille/[id]` | todo | Skeleton. |  |
+| `/admin/corbeille` | todo | Skeleton. |  |
+| `/admin/corbeille/projet/[id]` | todo | Skeleton. |  |
+| `/admin/depenses` | todo | Skeleton. |  |
+| `/admin/emails` | todo | Skeleton. |  |
+| `/admin/factures/[id]` | todo | Skeleton. |  |
+| `/admin/factures` | todo | Skeleton. |  |
+| `/admin/finances` | todo | Skeleton. |  |
+| `/admin/fournisseurs/[id]/email` | todo | Skeleton. |  |
+| `/admin/fournisseurs/[id]` | todo | Skeleton. |  |
+| `/admin/fournisseurs` | unverified | Screen 1, the Partners board: CRM + approval queue + pack requests + applications in one list; tabs = the 5 steps (+ out of the flow); 4 "to handle" tiles (pack requests, late, no contact 7 days, applications); search; Filters sheet (stage, trade, governorate, owner, source); bulk assign; "add a company" sheet; "a partner with an account, directly" and pitch/report/opening/import/articles/labs behind "more". Skeleton. | No local DB yet. tsc clean; 2854 tests green; `tests/v4-admin-areas-board.test.ts` (15) runs the board rules on rows. |
+| `/admin/hasiba` | todo | Skeleton. |  |
+| `/admin/journal` | todo | Skeleton. |  |
+| `/admin/lbina` | todo | Skeleton. |  |
+| `/admin/lots` | todo | Skeleton. |  |
+| `/admin/materiaux/[id]` | todo | Skeleton. |  |
+| `/admin/materiaux/nouveau` | todo | Skeleton. |  |
+| `/admin/materiaux` | todo | Skeleton. |  |
+| `/admin/modeles/[id]` | todo | Skeleton. |  |
+| `/admin/modeles` | todo | Skeleton. |  |
+| `/admin/notifications` | todo | Skeleton. |  |
+| `/admin/offres/[id]` | todo | Skeleton. |  |
+| `/admin/offres` | todo | Skeleton. |  |
+| `/admin/outils` | todo | Skeleton. |  |
+| `/admin/packs/factures/[id]` | todo | Skeleton. |  |
+| `/admin/packs` | todo | Skeleton. |  |
+| `/admin/postes/nisab` | todo | Skeleton. |  |
+| `/admin/postes` | todo | Skeleton. |  |
+| `/admin/prestataires` | todo | Skeleton. |  |
+| `/admin/prix-marche/[id]` | todo | Skeleton. |  |
+| `/admin/prix-marche/nouveau` | todo | Skeleton. |  |
+| `/admin/prix-marche` | todo | Skeleton. |  |
+| `/admin/prix` | todo | Skeleton. |  |
+| `/admin/prospection/[ref]` | todo | Skeleton. |  |
+| `/admin/prospection/import` | todo | Skeleton. |  |
+| `/admin/prospection/ouverture` | todo | Skeleton. |  |
+| `/admin/prospection` | redirect | → `/admin/fournisseurs` after the session check; keeps groupe, moi, categorie, wilaya, responsable, source, statut, ok/err; `retard=1` → `todo=late`; `p` → `page`. Week numbers live in the Friday report. | `forwardHref` tested; check:access rows below. |
+| `/admin/prospection/presentation` | todo | Skeleton. |  |
+| `/admin/prospection/rapport` | todo | Skeleton. |  |
+| `/admin/publications` | todo | Skeleton. |  |
+| `/admin/publicite` | todo | Skeleton. |  |
+| `/admin/reponses` | todo | Skeleton. |  |
+| `/admin/simulateur` | todo | Skeleton. |  |
+| `/admin/sms` | todo | Skeleton. |  |
+| `/admin/tarifs` | todo | Skeleton. |  |
+| `/admin/unites` | todo | Skeleton. |  |
+| `/admin/utilisateurs/[id]` | todo | Skeleton. |  |
+| `/admin/utilisateurs` | todo | Skeleton. |  |
+
+### check:access rows (for the manager to add)
+
+Redirected pages answer staff with a 307 after the session check, so `check-access.mjs` reads `→ <path>` for staff; outsiders keep `forbidden` / `login`.
+
+```js
+// helper next to ALL_STAFF / only():
+const to = (path) => Object.fromEntries(STAFF.map((s) => [s, `→ ${path}`]))
+// replace the two rows (181, 179):
+['/ar/admin/prospection', { ...to('/ar/admin/fournisseurs'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+['/ar/admin/candidatures', { ...to('/ar/admin/fournisseurs'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+// new: the board's views
+['/ar/admin/fournisseurs?todo=applications', { ...ALL_STAFF, fournisseur: 'forbidden', anonyme: 'login' }],
+['/ar/admin/fournisseurs?todo=packs', { ...ALL_STAFF, fournisseur: 'forbidden', anonyme: 'login' }],
+['/ar/admin/fournisseurs?groupe=architectes&statut=meeting', { ...ALL_STAFF, fournisseur: 'forbidden', anonyme: 'login' }],
+```
+
 ## Done
 
 - 07/12: audit of the 57 pages, the map above, the menu proposal below. Map approved by the manager for the owner.
@@ -366,19 +446,23 @@ Who: **all 7** = super_admin, admin, resp_financier, resp_technique, ingenieur, 
   - `components/admin/areas/partners/flow.ts`: `partnerFlowOf()` gives step 1–5 or exit, `waiting` (pack request / invoice), `visible`, `free`, `renewal`. The 10 CRM stages map onto the 5 steps, with no data change.
   - Migration `20270402100004` (written, **not applied**: no local database yet): `pack_shown_*` on the CRM card + view `v4_partner_flow`.
   - `tests/v4-admin-areas-flow.test.ts`: 23 tests, including SQL ↔ TS parity of the stage map, additive-only, and closed to the public key. `tsc` clean.
+- 07/12 (after `git merge v4/base`): skeletons on all 57 routes; **screen 1, the Partners board** (`/admin/fournisseurs`, unverified: no DB yet); `prospection` and `candidatures` now redirect to it. Nothing the old lists did is lost:
+  - CRM list: groups, "mine", late, search, its 4 filters + stage (Filters sheet), bulk assign (same action, same `back`), add a company, 50 a page, newest first (same import order). The week's numbers: the Friday report ("more").
+  - Approval queue: pending accounts are step 1–3 with "pack requested: <pack>" and "e-mail not confirmed"; rejected / suspended are under "out of the flow". "New supplier" form: "more" → "a partner with an account, directly" (`suppliers.file`).
+  - Applications: `?todo=applications`, status chips, the decision in a sheet.
+  - Moved test assertions (same checks, new files): confirmation-email, droits-fins, partenaires-refus, crm, crm-semaine, prospects, vitesse (the logo goes through `fileImage`). New: `tests/v4-admin-areas-board.test.ts`.
 
 ## Next
 
-- Map approved by the manager for the owner (07/12). Wait for "kit is in v4/base" → `git merge v4/base` → build in the order above.
-- Done before the kit: the step function, its tests, the migration.
-- Still before the kit: `FlowStrip` (agent 3 may lift it into the kit) and the derja/French texts for the Partners screens.
-- When the local database is up: apply `20270402100004` locally and check the view against the seed (step counts per tab).
+- Screen 2, the partner file (`fournisseurs/[id]` = `prospection/[ref]`): header, the kit's `Steps`, one main action per step, 3 blocks, sheets (call, stage, invite, approve pack, paid, reject), rare sections as `?open=` sheets. Then redirect `abonnements` → `fournisseurs?todo=packs` and `fournisseurs/[id]/email` → `?open=email`.
+- Then Money, Purchases, Catalogue, Showcase & messages, Settings.
+- When the local database is up: apply `20270402100004` locally, check the view against the seed (step counts per tab), then screenshots at 375 / 1366 for every unverified screen, DOM and KB, 4 roles.
 
 ## Migrations (local only)
 
 - `20270402100004_v4_4_admin_areas_partner_flow.sql`: **written, not applied yet** (no local database). Apply locally once the manager's Docker database is up.
   - `partner_prospects.pack_shown_code` (→ `packs.code`; packs are keyed by code, not id), `pack_shown_at`, `pack_shown_by`, all nullable, with a pair check. PLAN.md already planned "the pack shown to the prospect".
-  - View `v4_partner_flow` (`security_invoker`, revoked from anon/authenticated): one row per company (CRM card and/or account) with `flow_n` / `flow_step` or `flow_exit`, `waiting`, `visible`, `free`, `renewal_on`, owner and next step. The board reads 50 rows from it.
+  - View `v4_partner_flow` (`security_invoker`, revoked from anon/authenticated): one row per company (CRM card and/or account) with `flow_n` / `flow_step` or `flow_exit`, `waiting`, `visible`, `free`, `renewal_on`, owner and next step, plus `email_unconfirmed`, `coverage` and `source` (the old lists' flag and filters). The board reads every row once, renders 50.
   - Additive only.
 - Maybe an index for the log filters (`audit_logs (created_at desc, actor)`), if it measures slow.
 
