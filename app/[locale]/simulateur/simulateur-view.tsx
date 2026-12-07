@@ -29,6 +29,7 @@ import { HOUSING_TYPES, STAGE_PARTS, isStage, type Stage } from '@/lib/simulator
 import { choicesFrom, getSimulatorConfig, readyStages, runQuery, runSimulation } from '@/lib/simulator-data'
 import { clientDoor } from '@/lib/sms'
 import { AMENAGEMENT_AREA, BUDGET_MAX, CLOTURE_LENGTH, SPACE_KINDS, clotureCost, isSpaceKind, isWorkKind, type WorkKind } from '@/lib/work-kinds'
+import { NEW_PROJECT_QUERY } from '@/lib/ds/journey-resume'
 import '@/styles/ds/start.css'
 import '@/styles/ds/wizard.css'
 
@@ -92,6 +93,8 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
   const start = `/${locale}/commencer`
   // دائم (308، أوديت 04/12/2026): Google ما يعاودش يعدّو صفحة
   if (asked0 === null) permanentRedirect(start)
+  // «مشروعك» (الخطوة 1)، «نوع آخر»، «مشروع آخر»: البداية ديما، حتّى لمن عندو مشروع («ابدأ مشروعك» وحدها تكمّل، lib/ds/journey-resume.ts)
+  const startNew = `${start}?${NEW_PROJECT_QUERY}`
   const kind: WorkKind = asked0
   const editing = one(sp.edit) === '1'
 
@@ -218,7 +221,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
   const after = view !== 'form' && !gated
   const heroSteps: WzStep[] = steps.map((key) =>
     key === 'project'
-      ? { key, label: j.steps.project, state: 'done', href: start }
+      ? { key, label: j.steps.project, state: 'done', href: startNew }
       : key === 'data'
         ? { key, label: j.steps.data, state: view === 'form' ? 'on' : 'done', href: view === 'form' ? null : editHref }
         : key === 'estimate'
@@ -609,7 +612,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
               {(j.otherStage as Record<string, string>)[x]} <Ico id="arrow" className="i" />
             </Link>
           ))}
-          <Link className="fin-link" id="sim-other-kind" href={start}>
+          <Link className="fin-link" id="sim-other-kind" href={startNew}>
             {w.otherKind} <Ico id="arrow" className="i" />
           </Link>
         </p>
@@ -828,7 +831,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
       )}
       {accountNote}
       <p className="ds-sim-links">
-        <Link className="fin-link" id="sim-other-kind" href={start}>
+        <Link className="fin-link" id="sim-other-kind" href={startNew}>
           {w.otherKind} <Ico id="arrow" className="i" />
         </Link>
       </p>
@@ -868,7 +871,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
         <Link className="fin-link" href={`/${locale}/architectes`}>
           {w.architect} <Ico id="arrow" className="i" />
         </Link>
-        <Link className="fin-link" id="sim-other-kind" href={start}>
+        <Link className="fin-link" id="sim-other-kind" href={startNew}>
           {w.otherKind} <Ico id="arrow" className="i" />
         </Link>
       </p>
@@ -934,7 +937,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
         locale={locale}
         kind={kind}
         path={path}
-        startHref={start}
+        startHref={startNew}
         fresh={fresh}
         taxMode={mode}
         vatRate={vat}
@@ -1039,7 +1042,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
                     </div>
                   </div>
                   <div className="wz-nav">
-                    <Link className="wz-back" href={start}>
+                    <Link className="wz-back" href={startNew}>
                       <Ico id="arrow" className="i" />
                       {j.otherProject}
                     </Link>

@@ -9,11 +9,13 @@ import { Ic3d, Ico, v } from '@/components/ds/light'
 import { amountWords } from '@/lib/amount-words'
 import type { Locale } from '@/lib/i18n'
 import type { PlanWorkKind } from '@/lib/work-kinds'
+import { NEW_PROJECT_QUERY } from '@/lib/ds/journey-resume'
+import { forgetWizard, readWizard, writeWizard } from '@/lib/ds/wizard-memory'
 
 /**
  * «ديفي على البلان» = devis.html + wizard.js (MODE 'devis') متاع التصميم (07/12/2026) كيما هو: مراحل الطلب فوق، البطاقة البيضاء
  * بمراحلها الأربعة (الموقع، القياس، الميزانية، البلان) بنفس الأسئلة لكلّ نوع (DEVIS)، «مشروعك» يتعبّى جنبها، ثمّ «ملخّص مشروعك».
- * نفس الحركة: الخطوة تدخل من جنبها، الولاية لازمة قبل ما نكمّلو، والمعطيات تتحفظ في المتصفّح (sessionStorage، نفس المفتاح).
+ * نفس الحركة: الخطوة تدخل من جنبها، الولاية لازمة قبل ما نكمّلو، والمعطيات تتحفظ في المتصفّح (lib/ds/wizard-memory.ts: 30 يوم، حتّى كي تتسكّر الصفحة).
  *
  * الباكاند: «ابعثلنا» = نموذج الطلب في فضاء الحريف (/citoyen/demandes/nouvelle) معبّي: الولاية، المدينة، المساحة، الطوابق،
  * الميزانية (كي يكتبها بالضبط)، البلان؛ والأجوبة اللي ما عندهاش خانة في الطلب (الشقق، تحت الأرض، الهيكل، التمويل، وقتاش يبدا،
@@ -208,9 +210,9 @@ export default function PlanWizard({
     reduce.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (!fresh) return
     try {
-      const raw = sessionStorage.getItem(KEY)
-      if (!raw) return
-      const saved = JSON.parse(raw) as { s?: Partial<S>; step?: number; done?: number[] }
+      // تقعد كي تتسكّر الصفحة (lib/ds/wizard-memory.ts)
+      const saved = readWizard<{ s?: Partial<S>; step?: number; done?: number[] }>(KEY)
+      if (!saved) return
       if (saved.s && typeof saved.s === 'object') {
         const base = start(initial)
         setS({ ...base, ...saved.s, m: { ...base.m, ...(saved.s.m ?? {}) } })
@@ -224,11 +226,7 @@ export default function PlanWizard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   useEffect(() => {
-    try {
-      sessionStorage.setItem(KEY, JSON.stringify({ s, step, done }))
-    } catch {
-      // بلا ذاكرة
-    }
+    writeWizard(KEY, { s, step, done })
   }, [KEY, s, step, done])
 
   const set = (patch: Partial<S>) => {
@@ -294,6 +292,8 @@ export default function PlanWizard({
     }
     window.history.replaceState(window.history.state, '', `${path}?${q.toString()}`)
   }
+  // «مشروعك» و«مشروع آخر»: البداية ديما، موش «كمّل مشروعك» («المسار المسكّر»، lib/ds/journey-resume.ts)
+  const startNew = `${path}?${NEW_PROJECT_QUERY}`
   const target = `/${locale}/citoyen/demandes/nouvelle?${new URLSearchParams([['travaux', kind], ...carry(), ['note', note()]]).toString()}`
   const sendHref = citizen ? target : `/${locale}/citoyen/entrer?next=${encodeURIComponent(target)}`
   const loginHref = `/${locale}/connexion?next=${encodeURIComponent(target)}`
@@ -332,11 +332,7 @@ export default function PlanWizard({
     else go('recap')
   }
   const reset = () => {
-    try {
-      sessionStorage.removeItem(KEY)
-    } catch {
-      // بلا ذاكرة
-    }
+    forgetWizard(KEY)
     setS(start({ gov: '', city: '', surface: null, floors: null, budget: null, plan: '' }))
     setDone([])
     setBad(false)
@@ -428,7 +424,7 @@ export default function PlanWizard({
   ]
 
   const heroSteps: WzStep[] = [
-    { key: 'project', label: L('مشروعك', 'Votre projet'), state: 'done', href: path },
+    { key: 'project', label: L('مشروعك', 'Votre projet'), state: 'done', href: startNew },
     { key: 'data', label: L('المعطيات', 'Les données'), state: view === 'data' ? 'on' : 'done', onClick: () => go('data') },
     { key: 'recap', label: L('الملخّص', 'Le récapitulatif'), state: view === 'recap' ? 'on' : 'todo', onClick: done.length === 4 ? () => go('recap') : null },
     { key: 'send', label: L('ابعثلنا', 'Envoyez-nous'), state: 'todo', href: view === 'recap' ? sendHref : null },
@@ -461,7 +457,7 @@ export default function PlanWizard({
                     </form>
                     <div className="wz-nav" data-nav="">
                       {step === 0 ? (
-                        <Link className="wz-back" href={path}>
+                        <Link className="wz-back" href={startNew}>
                           <Ico id="arrow" className="i" />
                           {L('مشروع آخر', 'Un autre projet')}
                         </Link>

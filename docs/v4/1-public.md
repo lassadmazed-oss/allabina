@@ -92,10 +92,11 @@ Element counts include header and footer, on the dev server. KB is measured on a
 | `/choix/[ref]` | todo | | |
 | `/choix/f/[key]` | todo | | |
 | `/choix/filtre` | todo | | |
-| `/choix` | todo | | |
+| `/choix` | todo | Layout not rebuilt yet. Closed loop (07/12): «ابدأ مشروعك» in «مشروعي» (picks, no house yet) opens the start of the estimate; picks stay | |
 | `/commencer/f/[key]` | todo | | |
 | `/commencer/filtre` | todo | | |
-| `/commencer` | todo | | |
+| `/commencer` | todo | Layout not rebuilt yet. Closed loop (07/12): its wizard answers now last 30 days in the browser | |
+| `/commencer/suite` | unverified | New (closed loop): «ابدأ مشروعك» for someone with a project goes to the next unfinished step (`lib/ds/journey-resume.ts`); nothing to resume = the normal start | needs the database, and agent 3's middleware line (Needs) |
 | `/comment-ca-marche` | todo | | |
 | `/conditions` | todo | | |
 | `/confidentialite` | todo | | |
@@ -129,7 +130,7 @@ Element counts include header and footer, on the dev server. KB is measured on a
 | `/simulateur/consultation` | todo | | |
 | `/simulateur/imprimer` | todo | | |
 | `/simulateur/k/[kind]` | todo | | |
-| `/simulateur` | todo | | |
+| `/simulateur` | todo | Layout not rebuilt yet. Closed loop (07/12): answers last 30 days; «another kind / another project» links always start fresh | |
 | `/simulateur/r/[key]` | todo | | |
 
 ## Done
@@ -192,6 +193,50 @@ Element counts include header and footer, on the dev server. KB is measured on a
   still in, header shows the name; then unchecked → out) waits for the local database. What the code cannot show is under
   «Ask the owner» (production auth settings) and «Needs» (other sign-in paths).
 
+- **Closed loop, app side (owner's order B, 07/12 night)**. Map below («Closed loop: where each piece lands»). Fixed in my files:
+  1. **Answers survive closing the tab.** Both wizards (`SimWizard`: house estimate; `PlanWizard`: quote on plan) kept their
+     answers in `sessionStorage`, which the browser wipes when the tab closes. Now `localStorage` through
+     `lib/ds/wizard-memory.ts` (stored with the time, forgotten after 30 days like the project and basket cookies; «start
+     again» clears it). Test `tests/v4-wizard-memory.test.ts`.
+  2. **«ابدأ مشروعك» resumes.** New `app/[locale]/commencer/suite` (dynamic, noindex) + pure `resumeTarget` in
+     `lib/ds/journey-resume.ts`: citizen with a draft board and a confirmed house → step 5 «ابعثلنا» with the board
+     (`?travaux=construction&projet=1`, picks attached); shop board, board with picks but a suggested house, or a carried
+     estimate → «مشروعي» in their space; visitor with a carried house or picks → `/projet` (house, total, picks, one button);
+     nothing → the normal start. It works the moment agent 3 adds one middleware line (Needs). Every link that means «another
+     kind / another project / work out my house» now carries `?nouveau=1`, so it can never bounce back: simulator step bar
+     «1 مشروعك», «نوع آخر», «مشروع آخر»; `/projet` «احسب دارك»; the catalogue's «ابدأ مشروعك» when no house is known.
+     One old pinned link in `tests/parcours-unique.test.ts` updated to `startNew`.
+  3. **No restart at step 5.** `/projet` sent a visitor with a worked-out house but no picks to `nouvelle?projet=1`. The sign-up
+     only opens a board when there are picks (`adoptVisitorBasket`), so step 5 found no board and asked type and area again.
+     Now the same rule as the catalogue: picks → the board path; house without picks → step 5 with the house in the URL
+     (`sendQuery`), estimate recomputed there.
+  Same for the on-plan wizard: its step «مشروعك» and «مشروع آخر» now go to `/commencer?nouveau=1`.
+  Tests: `tests/v4-public.test.ts` (resume rules, the links, the `/projet` rule, no `sessionStorage` in the wizards). Full
+  suite 2870/2870, `tsc` clean. Two pinned links in `tests/parcours-unique.test.ts` updated to `startNew`.
+  **Proven without the database** (dev server, 07/12): `/ar/commencer/suite` with no cookie → 200, the normal start; with a
+  carried house (`labina-projet`) → 307 `/ar/projet`; `/fr/commencer/suite` with only picks (`labina-panier`) → 307
+  `/fr/projet`; a broken carry cookie → 200, the normal start; `noindex, nofollow`; `/ar/commencer?nouveau=1` → 200. On-plan
+  wizard (`/ar/commencer?type=immeuble`): typed a city, closed the tab, opened a new tab (empty `sessionStorage`): the city
+  field came back from `localStorage` (`{at, v}`), no console errors. **Unverified** until the database: the citizen cases of
+  the resume page, the house wizard (the simulator shows its «closed» screen without the database), and walking the loop
+  end to end, reading each row.
+
+## Closed loop: where each piece lands (07/12, from the code; to be walked on the local database)
+
+| Step | What the person gives | Where it is kept | Survives closing the tab |
+| --- | --- | --- | --- |
+| 1 مشروعك (`/commencer`) | the kind (house, fence, shop, or on plan) | the URL | yes, now (wizards remember the last kind's answers) |
+| 2 المعطيات (`/simulateur?kind=…`, `SimWizard`) | type, area, floors, method, region, the smart-calculator choices (`h_…`) or the old options (`opt_…`) | browser `localStorage` `alb-sim-<kind>` = `{at, v: {hs or bs, len, shop, step}}`, 30 days | **yes, since 07/12** (was `sessionStorage`) |
+| On plan (`/commencer?type=…`, `PlanWizard`) | governorate, city, surface, floors, budget, plan yes/no, the other answers | `localStorage` `alb-devis-<kind>` = `{at, v: {s, step, done}}`, 30 days; the recap in the URL | **yes, since 07/12** |
+| 3 التقدير (`/simulateur?type&area&floors&method&stage&h_…#resultat`) | nothing new: the estimate is computed on the server from the URL | the URL | the answers yes (step 2); the result is recomputed |
+| 4 التشطيبات: «اختار التشطيبات» (`startChoicesAction`) | the house as estimated | visitor: cookie `labina-projet` (httpOnly, 30 days) = `{work_kind, housing_type, area_m2, floors, construction_method, space_kind, stage, estimate_choices}`; citizen: `client_projects` draft | yes |
+| Catalogue «زيد لمشروعي» (`pickArticleAction`) | a piece | visitor: cookie `labina-panier` (httpOnly, 30 days) = article ids; citizen: `client_project_choices (project_id, article_id, quantity)` | yes |
+| «مشروعي» (`/projet`, catalogue sheet) | nothing: both cookies read and priced with today's prices | — | yes |
+| Sign-up / sign-in (`adoptVisitorBasket` → `ensureDraft`, `lib/board-draft.ts`) | name, phone, password | `citizens`, `users`; the cookies become `client_projects` (draft, `details_confirmed=true` when an estimate was carried, `completion_stage`, `estimate_choices`, `construction_method`) + `client_project_choices`; both cookies cleared | yes. **Gap**: with an estimate but no picks, no board is opened (Needs 2) |
+| 5 ابعثلنا, board path (`/citoyen/demandes/nouvelle?travaux=construction&projet=1` → `sendBoardAction`) | governorate, city, plan yes/no + file, architect yes/no + which, budget, note | `housing_requests` (`citizen_id`, `housing_type`, `governorate_code`, `area`, `description` = note, `floors`, `city`, `has_plan`, `has_architect`, `architect_id`, `budget_amount`, `simulation_id` → `housing_simulations` = estimate recomputed with the same stage and choices, `model_id`; shop: `work_kind`, `space_kind`); plan file → `application_documents`; `client_projects` → `status='sent'`, `sent_at`, `request_id`, `sent_snapshot = {house, method, lines[], totals, architect, model, tax_mode}`; contact = the citizen's `full_name` and `phone` through `citizen_id` | — |
+| 5 ابعثلنا, estimate path (`…nouvelle?travaux=construction&type=…&area=…` → `depositRequestAction`) | same answers | same `housing_requests` columns + `simulation_id`; **no board link: picks already in a draft board are left behind** (Needs 3) | — |
+| Not asked anywhere | **start date** | nothing (Needs 4) | — |
+
 ## Next
 
 - Waiting for the local database (manager) to check pages in the browser and measure them.
@@ -212,14 +257,41 @@ None yet.
   `response.cookies.set(name, value, request.cookies.has(SHORT_SESSION_COOKIE) ? sessionOnly(options) : options)`.
   Without it, an unchecked sign-in becomes a normal 400-day session after the first token refresh (about 1 hour).
 - **Manager (`lib/actions/auth.ts`, `logoutAction`)**, optional: delete `labina-short` on sign-out. Done by agent 3 (d703fee).
-- **Manager (`lib/actions/**`, `lib/phone-login.ts`)**, staying signed in (order C): every other action that creates a session
+- **Manager (`lib/actions/**`, `lib/phone-login.ts`)**, done by the manager (6afa06f, `lib/signed-in-hint.ts markSignedIn`), staying signed in (order C): every other action that creates a session
   and then redirects should also set the header hint, or the first page after it shows «sign in» on cached pages (same cause
   as the login fix above). One line after the successful sign-in:
   `(await cookies()).set(HINT_COOKIE, '1', hintOptions(false))` (from `lib/ds/remember.ts`). The places: sign-up and
   re-sign-ins in `lib/actions/citizen-portal.ts` (lines 141, 312, 379, 482), `lib/actions/auth.ts` (122, 252),
   `lib/actions/account.ts` (48), `lib/phone-login.ts` (108, 123, 138). Optional: `logoutAction` deletes `labina-hint` too
   (today the next page clears it, after one extra `/api/session` call).
-- **Manager or agent 3 (`lib/supabase.ts`, `authClient`)**, staying signed in: its `setAll` writes refreshed session cookies
+- **Closed loop (order B), what the app side can't do alone.** Exact shapes; the map is above.
+  1. **Agent 3 (`middleware.ts`)**: send «ابدأ مشروعك» to the resume page when there is something to resume. In
+     `cachedTwin`, before `const keys = FILTERED[page]`:
+     `if (page === 'commencer' && [...params.keys()].every(outside) && (signedIn || request.cookies.has(BASKET_COOKIE_NAME) || request.cookies.has(CARRY_COOKIE_NAME))) return to('commencer/suite')`.
+     A rewrite: the address stays `/commencer`, new visitors keep the cached page, `?nouveau=1` (a param) always gets the
+     normal start. `/commencer/suite` is built and tested (`app/[locale]/commencer/suite/page.tsx`).
+  2. **Manager (`lib/board-draft.ts`, `adoptVisitorBasket`)**: when the basket is empty but an estimate was carried, still
+     open the board, so the estimate is never left in a cookie after sign-up:
+     `if (ids.length === 0) { if (await readCarried()) await ensureDraft(citizenId); return 0 }`. (My `/projet` already
+     avoids the trap; phone-code and client-link sign-ins go through the same function.)
+  3. **Manager (`lib/actions/citizen-portal.ts`, `depositRequestAction`, estimate path)**: if the citizen has a draft board
+     with available picks, the picks must go with the request: write the house from the estimate into the draft (as
+     `saveBoardAction` does) and send through the board (`sendBoardAction`'s snapshot + `request_id`), or at least set
+     `client_projects.status='sent', request_id, sent_snapshot` on that draft. Today a visitor who picked pieces and then
+     pressed «ابعث مطلبك توّا» on the estimate gets a request without them.
+  4. **Start date** («وقتاش تحبّ تبدا؟», owner's order: «+ start date + note»):
+     - agent 3, additive migration `2027…_v4_admin_request_start.sql`:
+       `alter table housing_requests add column wanted_start date null check (wanted_start is null or wanted_start = date_trunc('month', wanted_start)::date);`
+       (the first day of the month the client wants to start; null = «I don't know yet»); show it on the admin request
+       page and in the new-request email;
+     - manager: `sendBoardAction` and `depositRequestAction` read `wanted_start` (`YYYY-MM`, this month to +24 months) and
+       write `wanted_start: '<YYYY-MM>-01'`;
+     - the on-plan wizard already asks «when do you want to start» (`start`: `m3`… in `PlanWizard`) but it only reaches the
+       request as text inside the note; once the column exists I map it to `wanted_start` in the link to step 5;
+     - agent 2 (`citoyen/(espace)/demandes/nouvelle`): the field (a month list + «ما نعرفش بعد»), and on the same screen
+       the contact line (name and phone from the account, «بدّل» → profile) and the picks as a list (name, firm, amount),
+       not only their count. The note is already there (`description`).
+- **Manager or agent 3 (`lib/supabase.ts`, `authClient`)**, done by the manager (6afa06f), staying signed in: its `setAll` writes refreshed session cookies
   for 400 days even when `labina-short` is there. It refreshes only outside the middleware (`/api/*` routes such as
   `/api/session`), so it is rare, but an unchecked sign-in could then survive closing the browser. Same line as the
   middleware: `store.set(name, value, store.has(SHORT_SESSION_COOKIE) && value ? sessionOnly(options) : options)`.
