@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { Count } from './Bits'
 
-export type Chip = { href: string; label: string; count?: number | string | null; on?: boolean }
+/** `id`: a stable hook for tests and anchors (a project file's tabs) */
+export type Chip = { href: string; label: string; count?: number | string | null; on?: boolean; id?: string }
 
 /**
  * Filter chips in ONE row (it scrolls sideways on a phone, never wraps into three lines). Links: the server reads the
@@ -34,7 +35,7 @@ export function Tabs({ items, label }: { items: readonly Chip[]; label: string }
       <ul>
         {items.map((c) => (
           <li key={c.href}>
-            <Link href={c.href} scroll={false} aria-current={c.on ? 'page' : undefined} className="ak-tab">
+            <Link id={c.id} href={c.href} scroll={false} aria-current={c.on ? 'page' : undefined} className="ak-tab">
               <span>{c.label}</span>
               <Count n={c.count} tone="ink" />
             </Link>

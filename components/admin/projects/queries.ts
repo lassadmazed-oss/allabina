@@ -1,7 +1,10 @@
 import 'server-only'
+import { getConstructionMethods } from '@/lib/construction-queries'
 import { OPEN_PROJECT_STATUSES } from '@/lib/estimate-rules'
-import { safeSearch } from '@/lib/queries'
+import { getActiveStaff, getFinishingLevels, getProjectTypes } from '@/lib/project-queries'
+import { getGovernorates, safeSearch } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
+import { getVatRate } from '@/lib/vat-settings'
 
 /**
  * Reads for the projects list (V4, agent 3). New reads live here, not in the shared lib/*-queries.ts (TRACKS.md).
@@ -63,4 +66,13 @@ export async function getProjectCovers(ids: readonly string[]): Promise<Map<stri
   if (!ids.length) return new Map()
   const { data } = await sb().from('project_covers').select('project_id, media_id').in('project_id', [...ids])
   return new Map(((data ?? []) as { project_id: string; media_id: string }[]).map((c) => [c.project_id, c.media_id]))
+}
+
+/**
+ * What the project form needs (new project on the list, edit on the file): read only when its sheet is open
+ * (`?nouveau=1`, `?modifier=1`), in one wait.
+ */
+export async function getProjectFormData() {
+  const [types, levels, governorates, staff, defaultVat, methods] = await Promise.all([getProjectTypes(), getFinishingLevels(), getGovernorates(), getActiveStaff(), getVatRate(), getConstructionMethods(false)])
+  return { types, levels, governorates, staff, defaultVat, methods }
 }
