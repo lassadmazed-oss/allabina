@@ -110,10 +110,10 @@ export default async function SupplierReferenceProjectsPage({
           ) : (
             <div className="grid gap-5">
               {projects.map((proj) => (
-                <article key={proj.id} id={`project-${proj.id}`} className="scroll-mt-4 rounded-xl border border-line bg-surface p-4">
+                <article key={proj.id} id={`project-${proj.id}`} className="scroll-mt-4 rounded-[18px] border-[1.5px] border-line bg-surface p-4 shadow-xs">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <h3 className="display text-base font-bold text-brand">{locale === 'fr' && proj.title_fr ? proj.title_fr : proj.title}</h3>
+                      <h3 className="display text-base font-semibold text-ink">{locale === 'fr' && proj.title_fr ? proj.title_fr : proj.title}</h3>
                       <p className="mt-0.5 text-xs text-muted">
                         {[proj.supply_mode ? n.rfqModes[proj.supply_mode] : null, govName(proj.governorate_code), proj.year ? String(proj.year) : null]
                           .filter(Boolean)
@@ -134,7 +134,7 @@ export default async function SupplierReferenceProjectsPage({
                   {proj.photos.length > 0 && (
                     <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                       {proj.photos.map((ph) => (
-                        <li key={ph.id} className="overflow-hidden rounded-lg border border-line bg-surface-2">
+                        <li key={ph.id} className="overflow-hidden rounded-[14px] border border-line bg-surface-2">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img {...fileImage(`/api/files/partner/${ph.id}`, 'card', gridSizes({ base: 2, sm: 4 }))} alt={ph.caption ?? proj.title} loading="lazy" className="aspect-[4/3] w-full object-cover" />
                           <div className="flex items-center justify-between gap-1 px-2 py-1 text-xs">

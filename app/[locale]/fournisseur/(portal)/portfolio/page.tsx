@@ -83,8 +83,8 @@ export default async function ArchitectPortfolioPage({
           {collections.length > 0 && (
             <ul id="portfolio-collections" className="mb-4 flex flex-wrap gap-2">
               {collections.map((c) => (
-                <li key={c.id} className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-2 px-3 py-1.5 text-sm">
-                  <span className="font-semibold text-ink">{locale === 'fr' && c.name_fr ? c.name_fr : c.name}</span>
+                <li key={c.id} className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-line bg-white px-3.5 py-1.5 font-display text-sm">
+                  <span className="font-medium text-ink">{locale === 'fr' && c.name_fr ? c.name_fr : c.name}</span>
                   <span className="text-xs text-muted">· {n.collectionCategories[c.category]}</span>
                   <form action={deleteCollectionAction}>
                     <input type="hidden" name="locale" value={locale} />
@@ -164,10 +164,10 @@ export default async function ArchitectPortfolioPage({
                 <input name="area_m2" type="number" min={10} max={100000} dir="ltr" className="ui-input" />
               </Field>
               <div className="sm:col-span-2">
-                <p className="mb-1.5 text-xs font-semibold text-muted">{n.projectRolesLabel}</p>
+                <p className="mb-1.5 font-display text-[0.8125rem] font-medium text-ink">{n.projectRolesLabel}</p>
                 <div className="flex flex-wrap gap-3">
                   {ARCHITECT_ROLES.map((r) => (
-                    <label key={r} className="flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-sm text-ink">
+                    <label key={r} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-[1.5px] border-line bg-white px-3.5 py-1.5 font-display text-sm text-ink transition hover:border-[#cfc8b6] has-[:checked]:border-ink has-[:checked]:bg-gold-soft">
                       <input type="checkbox" name="roles" value={r} className="accent-brand" />
                       {n.projectRoles[r]}
                     </label>
@@ -197,10 +197,10 @@ export default async function ArchitectPortfolioPage({
               {projects.map((proj) => {
                 const col = collections.find((c) => c.id === proj.collection_id)
                 return (
-                  <article key={proj.id} id={`project-${proj.id}`} className="scroll-mt-4 rounded-xl border border-line bg-surface p-4">
+                  <article key={proj.id} id={`project-${proj.id}`} className="scroll-mt-4 rounded-[18px] border-[1.5px] border-line bg-surface p-4 shadow-xs">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <h3 className="display text-base font-bold text-brand">{locale === 'fr' && proj.title_fr ? proj.title_fr : proj.title}</h3>
+                        <h3 className="display text-base font-semibold text-ink">{locale === 'fr' && proj.title_fr ? proj.title_fr : proj.title}</h3>
                         <p className="mt-0.5 text-xs text-muted">
                           {[col ? (locale === 'fr' && col.name_fr ? col.name_fr : col.name) : null, govName(proj.governorate_code), proj.year ? String(proj.year) : null, proj.area_m2 ? `${formatQuantity(proj.area_m2)} m²` : null]
                             .filter(Boolean)
@@ -230,7 +230,7 @@ export default async function ArchitectPortfolioPage({
                     {proj.photos.length > 0 && (
                       <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                         {proj.photos.map((ph) => (
-                          <li key={ph.id} className="overflow-hidden rounded-lg border border-line bg-surface-2">
+                          <li key={ph.id} className="overflow-hidden rounded-[14px] border border-line bg-surface-2">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img {...fileImage(`/api/files/partner/${ph.id}`, 'card', gridSizes({ base: 2, sm: 4 }))} alt={ph.caption ?? proj.title} loading="lazy" className="aspect-[4/3] w-full object-cover" />
                             <div className="flex items-center justify-between gap-1 px-2 py-1 text-xs">

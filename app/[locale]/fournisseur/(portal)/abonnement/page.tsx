@@ -67,7 +67,7 @@ export default async function PartnerSubscriptionPage({
       <div className="mb-5 rounded-xl border border-line bg-surface p-4">
         <p className="text-xs text-muted">{p.currentPack}</p>
         {running && !running.is_free ? (
-          <p id="my-pack" className="display text-lg font-bold text-brand">
+          <p id="my-pack" className="display text-lg font-semibold text-ink">
             {packName(running.pack_code)} <span className="text-sm font-medium text-ink-soft">· {p.until}</span> <span className="num text-sm text-ink-soft">{formatDate(running.ends_on)}</span>
           </p>
         ) : running ? (
@@ -95,8 +95,8 @@ export default async function PartnerSubscriptionPage({
 
       <ul id="pack-choices" className={`grid gap-4 ${COLUMNS[packs.length] ?? 'md:grid-cols-3'}`}>
         {packs.map((pack) => (
-          <li key={pack.code} className={`flex flex-col rounded-2xl border bg-surface p-4 ${running?.pack_code === pack.code ? 'border-brand' : pack.featured ? 'border-gold' : 'border-line'}`}>
-            <h2 className="display text-lg font-bold text-brand">{nameOf(locale, pack)}</h2>
+          <li key={pack.code} className={`flex flex-col rounded-[22px] border-[1.5px] bg-surface p-5 shadow-xs ${running?.pack_code === pack.code ? 'border-ink' : pack.featured ? 'border-gold-light' : 'border-line'}`}>
+            <h2 className="display text-lg font-semibold text-ink">{nameOf(locale, pack)}</h2>
             {pack.is_free ? (
               <>
                 <p className="mt-1">
@@ -120,9 +120,9 @@ export default async function PartnerSubscriptionPage({
                   {/* «هو يختار»: بالشهر ولّا بالعام — كان الباك يتباع بالاثنين */}
                   {packPeriods(pack).length > 1 ? (
                     <fieldset className="grid gap-1.5">
-                      <legend className="mb-1 text-xs font-semibold text-muted">{s.choose}</legend>
+                      <legend className="mb-1 font-display text-[0.8125rem] font-medium text-ink">{s.choose}</legend>
                       {packPeriods(pack).map((period, index) => (
-                        <label key={period} className="flex cursor-pointer items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm has-[:checked]:border-brand has-[:checked]:bg-canvas">
+                        <label key={period} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[14px] border-[1.5px] border-line bg-white px-3 py-2 text-sm transition hover:border-[#cfc8b6] has-[:checked]:border-ink has-[:checked]:bg-gold-soft">
                           <input id={`period-${pack.code}-${period}`} type="radio" name="period" value={period} defaultChecked={index === 0} className="accent-brand" />
                           <span className="min-w-0 flex-1 font-semibold text-ink">{period === 'year' ? s.byYear : s.byMonth}</span>
                           <span className="num shrink-0 text-ink-soft">{formatMoney(periodPrice(pack, period, settings.annual_discount_rate), locale)}
