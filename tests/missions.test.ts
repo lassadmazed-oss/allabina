@@ -17,7 +17,8 @@ const QUERIES = read('lib/mission-queries.ts')
 const ROUTE = read('app/api/files/[kind]/[id]/route.ts')
 const PARTNER_PAGE = read('app/[locale]/fournisseur/(portal)/missions/[ref]/page.tsx')
 const PORTAL = read('app/[locale]/fournisseur/(portal)/layout.tsx')
-const CARD = read('app/[locale]/admin/prospection/[ref]/page.tsx')
+/** V4 (agent 4): the CRM card and the account are one partner file now (both addresses render PartnerFile) */
+const CARD = [read('app/[locale]/admin/prospection/[ref]/page.tsx'), read('components/admin/areas/partners/PartnerFile.tsx'), read('components/admin/areas/partners/FileSection.tsx')].join('\n')
 const bodyOf = (source: string, name: string) => {
   const start = source.indexOf(`export async function ${name}(`)
   const next = source.indexOf('\nexport async function ', start + 10)
@@ -132,7 +133,9 @@ describe('الصلاحية والأقفال', () => {
   it('الإشعارات داخل المنصّة برك، والقائمة للمعماري وحدو', () => {
     expect(ACTIONS).not.toMatch(/sendEmail|queue_email|sendSms|winsms/i)
     expect(SQL).toContain("'partner.mission', 'staff.mission'")
-    expect(PORTAL).toContain("{ href: `${base}/missions`")
+    // V4 (07/12/2026): missions are a tab of the «Requests» door, for architects
+    expect(PORTAL).toContain('`${base}/missions`]')
+    expect(read('components/espaces/partner/RequestsTabs.tsx')).toContain("{ href: `${base}/missions`, label: r.missions")
     for (const d of [ar, fr]) {
       const k = d.notify.kinds as Record<string, string>
       for (const key of ['mission_sent', 'mission_accepted', 'mission_refused', 'mission_done', 'mission_returned', 'mission_cancelled', 'mission_staff_offer', 'mission_staff_declined', 'mission_staff_delivered']) expect(k[key], key).toBeTruthy()

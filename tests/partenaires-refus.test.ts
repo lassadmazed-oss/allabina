@@ -5,8 +5,12 @@ import { fr } from '@/lib/i18n/fr'
 
 const read = (p: string) => readFileSync(p, 'utf8')
 const SQL = read('supabase/migrations/20270310090000_partenaires_refus.sql')
-const LIST = read('app/[locale]/admin/fournisseurs/page.tsx')
-const FILE = read('app/[locale]/admin/fournisseurs/[id]/page.tsx')
+/** V4 (agent 4): the queue is now the Partners board (its rules in board.ts, the step of each company in the view) */
+const LIST = read('components/admin/areas/partners/PartnersBoard.tsx')
+const BOARD = read('components/admin/areas/partners/board.ts')
+const FLOW = read('supabase/migrations/20270402100004_v4_4_admin_areas_partner_flow.sql')
+/** V4 (agent 4): the account's page renders the partner file */
+const FILE = [read('app/[locale]/admin/fournisseurs/[id]/page.tsx'), read('components/admin/areas/partners/PartnerFile.tsx'), read('components/admin/areas/partners/FileSection.tsx')].join('\n')
 const ADMIN = read('lib/actions/suppliers.ts')
 const PARTNER = read('lib/actions/partners.ts')
 const PORTAL = read('app/[locale]/fournisseur/(portal)/layout.tsx')
@@ -19,17 +23,19 @@ describe('طابور الشركاء بتبويبات', () => {
     expect(SQL).toContain('rejected_at timestamptz')
   })
 
-  it('خمسة تبويبات بالعدد، «للمراجعة» الأوّل، و«الكلّ» بالاسم', () => {
-    expect(LIST).toContain("const TABS = ['pending', 'active', 'suspended', 'rejected', 'all'] as const")
-    expect(LIST).toContain(": 'pending'")
-    expect(LIST).toContain("sb().from('suppliers').select('status')")
-    expect(LIST).toContain('{pq.tabs[x]}')
+  it('التبويبات: الخمس مراحل بالعدد، والموقوف والمرفوض في «خارج المسار»', () => {
+    expect(BOARD).toContain("export const BOARD_TABS = [...FLOW_STEPS, 'exits'] as const")
+    expect(LIST).toContain('count: view.tabs[x]')
+    expect(FLOW).toContain("when c.supplier_status = 'rejected' then 'rejected'")
+    expect(FLOW).toContain("when c.supplier_status = 'suspended' then 'suspended'")
+    // the old queue's words stay (the partner file still uses them)
     expect(ar.partnerQueue.tabs.pending).toBe('للمراجعة')
     expect(fr.partnerQueue.tabs.rejected).toBe('Non retenus')
   })
 
   it('الطلب يبان بالباك اللي اختارو في «افتح شركتك»', () => {
-    expect(LIST).toContain("{s.status === 'pending' && s.requested_pack && (")
+    expect(FLOW).toContain("when f.requested_pack is not null and f.supplier_status in ('pending', 'active') then 'pack_request'")
+    expect(LIST).toContain("r.waiting === 'pack_request' && r.requested_pack ? `${f.waiting.pack_request}: ${packName(r.requested_pack)}`")
   })
 })
 

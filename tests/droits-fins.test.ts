@@ -185,11 +185,12 @@ describe('كلّ عملية بعلامتها: من يفعل هذا ليس من �
 
 describe('الصفحات: كلّ نموذج يظهر لمن يحمل علامته', () => {
   it('بطاقة الشريك: التعديل، التفعيل، الاشتراك، المتابعة، والإيميل', () => {
-    const page = read(`${A}/fournisseurs/[id]/page.tsx`)
+    // V4 (agent 4): the account's page is the partner file; the rare forms are its "more" sections
+    const page = [read('components/admin/areas/partners/PartnerFile.tsx'), read('components/admin/areas/partners/FileSection.tsx')].join('\n')
     expect(page).toContain("const canManage = session.permissions.has('suppliers.file')")
     expect(page).toContain("const canApprove = session.permissions.has('suppliers.approve')")
-    expect(page).toContain("canWrite={session.permissions.has('suppliers.email')}")
-    expect(page).toContain('{canApprove && (\n          <div className="ms-auto flex flex-wrap gap-2">')
+    expect(page).toContain("{id && session.permissions.has('suppliers.email') ? <MoreItem href={`${base}/fournisseurs/${id}/email`}")
+    expect(page).toContain('{canApprove && id ? (\n        <MoreItem label={w.account}>')
     expect(page).toContain("rights={{ trade: canApprove, subscribe: session.permissions.has('suppliers.subscribe'), followup: session.permissions.has('suppliers.followup') }}")
     const card = read('components/PartnerPackCard.tsx')
     expect(card).toContain('rights: { trade: boolean; subscribe: boolean; followup: boolean }')
@@ -215,8 +216,10 @@ describe('الصفحات: كلّ نموذج يظهر لمن يحمل علامت�
     expect(choices).toContain("const canManage = session.permissions.has('suppliers.choices')")
     expect(choices).toContain('{canDecide && (\n                    <div className="grid gap-2">\n                      <form action={decideArticleAction}>')
     expect(read(`${A}/publicite/page.tsx`)).toContain("session.permissions.has('suppliers.ads')")
-    for (const page of ['candidatures', 'prospection']) expect(read(`${A}/${page}/page.tsx`), page).toContain("session.permissions.has('suppliers.followup')")
-    expect(read(`${A}/fournisseurs/page.tsx`)).toContain("session.permissions.has('suppliers.file')")
+    // V4 (agent 4): the CRM list and the applications are the Partners board now
+    expect(read('components/admin/areas/partners/PartnersBoard.tsx')).toContain("const canManage = session.permissions.has('suppliers.followup')")
+    // V4 (agent 4): the list is the Partners board; "a partner with an account, directly" sits behind "more"
+    expect(read('components/admin/areas/partners/PartnersBoard.tsx')).toContain("const canFile = session.permissions.has('suppliers.file')")
   })
 
   it('بطاقة الحريف ومطلبه: التسجيل، رمز الدخول، المطلب، الإيميل، القرار، والعرض', () => {

@@ -1,1 +1,378 @@
-/* V4 (agent 4): this track's styles. Use the design tokens of styles/ds; keep selectors scoped to this space. */
+/* V4 (agent 4): this track's styles, prefix `aa-`. They sit inside the admin frame, so they use its tokens (--ak-ink,
+   --ak-yellow, --ak-line…, styles/v4/admin.css). Only what the kit doesn't have: the 5-bar step on a board row, a company
+   cell with its logo, the search box. RTL first, logical properties only. */
+
+/* ── the partner's 5 steps on one row ── */
+.aa-dots {
+  display: inline-grid;
+  gap: 4px;
+  min-width: 6.5rem;
+}
+.aa-dots-bars {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+}
+.aa-dots-bars i {
+  display: block;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--ak-line);
+}
+.aa-dots-bars i.is-done {
+  background: var(--ak-ink);
+}
+.aa-dots-bars i.is-now {
+  background: var(--ak-yellow);
+  box-shadow: 0 0 0 1px rgb(20 23 26 / 0.18) inset;
+}
+.aa-dots-txt {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ak-ink);
+  white-space: nowrap;
+}
+.aa-dots--out .aa-dots-bars i {
+  background: var(--ak-line);
+}
+.aa-dots--out .aa-dots-txt {
+  color: var(--ak-faint);
+}
+
+/* ── a company: logo (or its family's 3D icon), name, reference ── */
+.aa-co {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.aa-co-pic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 38px;
+  block-size: 38px;
+  border-radius: 12px;
+  background: var(--ak-paper);
+  border: 1px solid var(--ak-line);
+  overflow: hidden;
+}
+.aa-co-pic img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+.aa-co-pic img.aa-co-ic {
+  inline-size: 28px;
+  block-size: 28px;
+}
+.aa-co-txt {
+  display: grid;
+  min-width: 0;
+}
+.aa-co-txt b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.aa-co-txt small {
+  font-size: 0.72rem;
+  color: var(--ak-faint);
+}
+
+/* ── next step: its date, red when it has passed ── */
+.aa-next {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.aa-next small {
+  font-size: 0.72rem;
+  color: var(--ak-faint);
+}
+.aa-next--late small {
+  color: var(--ak-bad);
+  font-weight: 600;
+}
+.aa-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-block-start: 4px;
+}
+
+/* ── the board's search box, in the header row of chips ── */
+.aa-search {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-block-end: 8px;
+}
+.aa-search input {
+  flex: 1;
+  min-width: 0;
+  max-inline-size: 22rem;
+}
+
+/* ── the bulk bar's owner picker ── */
+.aa-assign {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.aa-assign select {
+  max-inline-size: 12rem;
+}
+
+/* ═══ screen 2: the partner file ═══ */
+
+/* a line of buttons under a block */
+.aa-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-block-start: 10px;
+}
+
+/* a short note above the blocks: who sent it to us, a likely double, why it was refused */
+.aa-note {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: var(--ak-r);
+  border: 1px solid var(--ak-line);
+  background: var(--ak-paper);
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+.aa-note a {
+  font-weight: 700;
+  color: var(--ak-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.aa-note ul {
+  margin: 4px 0 0;
+  padding-inline-start: 18px;
+}
+.aa-note--warn {
+  background: var(--ak-warn-bg);
+  border-color: transparent;
+}
+.aa-note--dim {
+  color: var(--ak-muted);
+}
+
+/* late: a date that passed, too many calls with no answer, a promise not to make */
+.aa-late {
+  color: var(--ak-bad);
+  font-weight: 600;
+}
+.aa-ok {
+  color: var(--ak-ok);
+  font-weight: 600;
+  margin-block: 8px 0;
+}
+
+/* the log: one line per call, visit or stage change */
+.aa-log {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.aa-log li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--ak-line);
+  border-radius: 12px;
+  font-size: 0.86rem;
+}
+.aa-log li > small {
+  margin-inline-start: auto;
+  font-size: 0.74rem;
+  color: var(--ak-faint);
+}
+.aa-log-note {
+  flex-basis: 100%;
+  color: var(--ak-muted);
+}
+.aa-log form {
+  margin-inline-start: auto;
+}
+
+/* the space's checklist: what is ready, what is missing */
+.aa-checks {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 0.86rem;
+}
+.aa-checks small {
+  color: var(--ak-faint);
+}
+
+/* the call script, on top of the call sheet */
+.aa-script {
+  margin-block-end: 14px;
+  padding: 12px 14px;
+  border-radius: var(--ak-r);
+  background: var(--ak-paper);
+}
+.aa-script blockquote {
+  margin: 0 0 8px;
+  padding-inline-start: 12px;
+  border-inline-start: 4px solid var(--ak-yellow);
+  line-height: 1.7;
+}
+
+/* the invitation: the message ready to copy, the link, the ways to send it */
+.aa-invite {
+  display: grid;
+  gap: 6px;
+  margin-block-end: 12px;
+}
+.aa-invite p {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--ak-paper);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.aa-invite small {
+  color: var(--ak-faint);
+}
+
+/* the account's controls, inside "more" */
+.aa-file-ctl {
+  display: grid;
+  gap: 10px;
+  inline-size: 100%;
+}
+.aa-file-reject {
+  display: grid;
+  gap: 6px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--ak-line);
+}
+
+/* the old forms inside a sheet keep their own fields; no frame around them */
+.aa-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+.aa-checkgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 6px 12px;
+  font-size: 0.86rem;
+}
+.aa-checkgrid label {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.aa-checkgrid input {
+  accent-color: var(--ak-ink);
+}
+.aa-source {
+  margin: 12px 0 0;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--ak-line);
+  font-size: 0.86rem;
+}
+.aa-source small {
+  display: block;
+  color: var(--ak-faint);
+}
+.aa-source a {
+  font-weight: 700;
+  color: var(--ak-ink);
+  white-space: nowrap;
+}
+.aa-pin {
+  display: grid;
+  gap: 6px;
+  margin-block-start: 12px;
+}
+
+/* ═══ phones (owner's order, 07/12 night): the first screen shows the main action and at least 4 real rows.
+   Only this track's own pieces; the kit's head, tabs, chips, tiles and rows get compact in the kit itself. ═══ */
+@media (max-width: 767px) {
+  .aa-search {
+    gap: 6px;
+    margin-block-end: 6px;
+  }
+  .aa-search input {
+    max-inline-size: none;
+    min-block-size: 38px;
+  }
+  .aa-co {
+    gap: 8px;
+  }
+  .aa-co-pic {
+    inline-size: 32px;
+    block-size: 32px;
+    border-radius: 10px;
+  }
+  .aa-co-pic img.aa-co-ic {
+    inline-size: 24px;
+    block-size: 24px;
+  }
+  .aa-dots {
+    min-width: 5rem;
+    gap: 3px;
+  }
+  .aa-dots-bars i {
+    height: 4px;
+  }
+  .aa-tags {
+    margin-block-start: 3px;
+  }
+  .aa-row {
+    gap: 6px;
+    margin-block-start: 8px;
+  }
+  .aa-note {
+    margin-block-end: 8px;
+    padding: 8px 10px;
+    font-size: 0.84rem;
+    line-height: 1.5;
+  }
+  .aa-log {
+    margin-block-start: 8px;
+    gap: 4px;
+  }
+  .aa-log li {
+    padding: 6px 8px;
+    gap: 2px 6px;
+    font-size: 0.82rem;
+  }
+  .aa-checks {
+    margin-block-start: 8px;
+    font-size: 0.82rem;
+  }
+  .aa-script {
+    margin-block-end: 10px;
+    padding: 8px 10px;
+  }
+  .aa-script blockquote {
+    line-height: 1.6;
+  }
+  .aa-invite p {
+    padding: 6px 10px;
+  }
+  .aa-source {
+    margin-block-start: 8px;
+    padding-block-start: 8px;
+  }
+}

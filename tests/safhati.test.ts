@@ -21,6 +21,9 @@ const PAGE = read('app/[locale]/fournisseur/(portal)/vitrine/page.tsx')
 const LIVE = read('components/PartnerPageLive.tsx')
 const ACTIONS = read('lib/actions/partner-page.ts')
 const PARTNERS = read('lib/actions/partners.ts')
+// V4 (agent 2): the one-line item add moved to the Catalogue door; the partner space's own actions live next to it
+const CATALOGUE = read('app/[locale]/fournisseur/(portal)/articles/page.tsx')
+const OWN = read('app/[locale]/fournisseur/_lib/actions.ts')
 const bodyOf = (source: string, name: string) => {
   const start = source.indexOf(`export async function ${name}(`)
   expect(start, name).toBeGreaterThan(-1)
@@ -196,7 +199,7 @@ describe('الفعل يقعد في الشاشة', () => {
     for (const [code, field] of Object.entries(STAY_FIELDS)) {
       expect((ar.err as Record<string, string>)[code], code).toBeTruthy()
       expect((fr.err as Record<string, string>)[code], code).toBeTruthy()
-      expect(PAGE.includes(`id="${field}"`) || LIVE.includes(`id="${field}"`), `${code} → ${field}`).toBe(true)
+      expect(PAGE.includes(`id="${field}"`) || CATALOGUE.includes(`id="${field}"`) || LIVE.includes(`id="${field}"`), `${code} → ${field}`).toBe(true)
     }
     for (const code of ['article_added', 'pack_requested', 'photo_added', 'saved']) {
       expect((ar.msg as Record<string, string>)[code], code).toBeTruthy()
@@ -212,21 +215,30 @@ describe('الفعل يقعد في الشاشة', () => {
     expect(stay).toContain("if (!run) return { tone: 'bad', text: t.err.generic }")
     expect(stay).toContain('if (target === null) throw error')
     expect(stay).toContain('if (flash.path !== `/${locale}/fournisseur/vitrine`) throw error')
-    // كلّ اسم في الشاشة عندو أكسيونو، وكلّ أكسيون يحرس روحو بالجلسة
-    const names = [...PAGE.matchAll(/<StayForm (?:id=[^ ]+ )?name="(\w+)"/g)].map((m) => m[1])
-    expect(names.length).toBe(10)
+    // كلّ أكسيون في الجدول يحرس روحو بالجلسة (V4: الصفحة ما عادش تبعث له؛ نماذجها تتثبّت في الاختبار اللي بعدو)
     const table = ACTIONS.slice(ACTIONS.indexOf('const STAY:'), ACTIONS.indexOf('export async function stayPartnerPageAction('))
-    for (const name of [...names, 'publish']) expect(table, name).toMatch(new RegExp(`\\n  ${name}: \\w+Action,`))
+    expect(table).toMatch(/\n {2}publish: \w+Action,/)
     for (const [, action] of table.matchAll(/: (\w+Action),/g)) {
       const source = ACTIONS.includes(`export async function ${action}(`) ? ACTIONS : PARTNERS
       expect(bodyOf(source, action), action).toContain('await requireSupplier(locale)')
     }
   })
 
-  it('الصفحة: ولا نموذج يخرج منها، والنموذج يخدم بلا جافاسكريبت زادة', () => {
-    expect(PAGE).not.toContain('<form')
-    expect(PAGE.split('stay={stayPartnerPageAction}').length - 1).toBe(10)
-    expect(PAGE).toContain('<StayToast close={k.packs.close} />')
+  it('الصفحة: كلّ نموذج في ورقتو يخدم بلا جافاسكريبت، ويرجع لنفس الصفحة بالرسالة', () => {
+    // V4 (agent 2, the owner's compact bar of 07/12): the screen-long StayForm page gave way to a short page whose
+    // edits open in sheets; a plain form posts, comes back to «My page» with ?ok=/?err= and the Flash says it
+    expect(PAGE).not.toContain('<StayForm')
+    expect(PAGE).toContain('<Flash ok={sp.ok} err={sp.err} t={t} />')
+    const forms = PAGE.match(/<form[^>]*>/g) ?? []
+    expect(forms.length).toBeGreaterThanOrEqual(9)
+    for (const form of forms) expect(form).toMatch(/\baction=\{\w+Action\}/)
+    // every action the page posts is guarded by the session
+    const posted = new Set([...PAGE.matchAll(/\baction=\{(\w+Action)\}/g)].map((m) => m[1]))
+    for (const action of posted) {
+      const source = [ACTIONS, PARTNERS, OWN].find((x) => x.includes(`export async function ${action}(`))
+      expect(source, action).toBeTruthy()
+      expect(bodyOf(source as string, action), action).toContain('await requireSupplier(locale)')
+    }
     // `action` يقعد على النموذج: قبل ما تتحمّل الجافاسكريبت يبعث كيف العادة
     expect(LIVE).toContain('action={action}')
     expect(LIVE).toContain('event.preventDefault()')
@@ -240,7 +252,7 @@ describe('الفعل يقعد في الشاشة', () => {
 
 describe('الشاشة', () => {
   it('الصنف بطاقات (راديو)، يبان للمزوّد برك، والنوع مقفول بعد القبول', () => {
-    expect(PAGE).toContain('<input type="radio" name="category" value={x} defaultChecked={trade === x} data-live="category"')
+    expect(PAGE).toContain('<input type="radio" name="category" value={x} defaultChecked={trade === x} className="sr-only" />')
     expect(PAGE).toContain('tradeLocked(supplier?.status as string | undefined) ?')
     expect(read('app/globals.css')).toContain(".safhati-trade:not(:has(#v-trade option[value='fournisseur']:checked)) .safhati-cats {")
   })

@@ -1,110 +1,186 @@
-import PartnerSteps from '@/components/PartnerSteps'
-import RenewalNotice from '@/components/RenewalNotice'
-import { Card, Empty, Flash, PageHeader, Stat, btnGhost, btnSmall } from '@/components/ui'
-import { requireSupplier } from '@/lib/auth'
-import { formatDate, formatNumber, ltr } from '@/lib/format'
-import { markMyNotificationsReadAction } from '@/lib/actions/notifications'
-import { getMyNotifications } from '@/lib/notification-queries'
-import { partnerSpaceOf } from '@/lib/partners'
-import { getDict, toLocale } from '@/lib/i18n'
-import { getRenewalState } from '@/lib/partner-queries'
-import { sb } from '@/lib/supabase'
-import { getOrdersFor, getRfqsFor, isRfqOpen } from '@/lib/supplier-rfq'
+import Link from 'next/link'
 import NotificationLink from '@/components/NotificationLink'
+import { groupNotices } from '@/components/espaces/notices'
+import RenewalNotice from '@/components/RenewalNotice'
+import { SheetOpen } from '@/components/espaces/Sheet'
+import { DoorHead, Empty, Flash, Pill, Row, Steps } from '@/components/espaces/kit'
+import StepSheets, { STEP_SHEET, type StepKey } from '@/components/espaces/partner/StepSheets'
+import { markMyNotificationsReadAction } from '@/lib/actions/notifications'
+import { requireSupplier } from '@/lib/auth'
+import { formatDate, ltr } from '@/lib/format'
+import { getDict, toLocale } from '@/lib/i18n'
+import { getMyNotifications } from '@/lib/notification-queries'
+import { getRenewalState } from '@/lib/partner-queries'
+import { partnerSlug } from '@/lib/partners'
+import { getGovernorates } from '@/lib/queries'
+import { getPartnerLeads } from '@/components/espaces/server/leads'
+import { STEP_CHECKS, getPartnerState, type Check } from '../_lib/state'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).nav.supplierSpace }
 }
 
-/** لوحة المزوّد (§12.3): ما ينتظر منه جواباً، طلبياته الجارية، أسعاره، وإشعاراته */
-export default async function SupplierDashboard({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ ok?: string; err?: string }> }) {
+/** which onboarding step holds a missing check (items live in the catalogue, the account is the team's part) */
+function stepOf(check: Check): StepKey | null {
+  for (const [step, checks] of Object.entries(STEP_CHECKS) as [StepKey, readonly Check[]][]) if (checks.includes(check)) return step
+  return null
+}
+
+/**
+ * Partner space, door 1 «Today» (V4, compact): the three onboarding steps while one is missing (each opens in a
+ * sheet, the page stays; the step that is next says what is missing), the newest client requests, the latest news
+ * (the bell's «see all» lands here). How complete the page is shows on the door itself, not again here.
+ */
+export default async function PartnerToday({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ ok?: string; err?: string }> }) {
   const locale = toLocale((await params).locale)
-  // «إيميلك تأكّد» بعد الرابط (تأكيد الإيميل، 24/11/2026)، وكلّ رسالة توصل لهنا
   const sp = await searchParams
   const t = getDict(locale)
+  const v = t.v4espaces
+  const w = v.today
   const session = await requireSupplier(locale)
   const base = `/${locale}/fournisseur`
 
-  const priceCount = async (status: string) => {
-    const { count } = await sb()
-      .from('material_prices')
-      .select('id', { count: 'exact', head: true })
-      .eq('supplier_id', session.supplierId)
-      .eq('status', status)
-    return count ?? 0
-  }
-
-  const [{ count: products }, pending, validated, refused, rfqs, orders, notifications, renewal, { data: me }, { count: leadsNew }, { count: leadsAll }, { count: designs }] = await Promise.all([
-    sb().from('supplier_products').select('id', { count: 'exact', head: true }).eq('supplier_id', session.supplierId),
-    priceCount('pending'),
-    priceCount('validated'),
-    priceCount('refused'),
-    getRfqsFor(session.supplierId),
-    getOrdersFor(session.supplierId),
+  const [state, leads, notifications, renewal, governorates] = await Promise.all([
+    getPartnerState(session.supplierId, session.supplierStatus),
+    getPartnerLeads(session.supplierId, 'new', 4),
     getMyNotifications(session.userId, t, locale, 'company', 10),
     getRenewalState(session.supplierId),
-    sb().from('suppliers').select('trade').eq('id', session.supplierId).maybeSingle(),
-    sb().from('partner_leads').select('id', { count: 'exact', head: true }).eq('supplier_id', session.supplierId).eq('status', 'new'),
-    sb().from('partner_leads').select('id', { count: 'exact', head: true }).eq('supplier_id', session.supplierId),
-    sb().from('house_models').select('id', { count: 'exact', head: true }).eq('architect_id', session.supplierId),
+    getGovernorates(),
   ])
-  // المزوّد، المعماري، أو البنك: كلّ واحد أرقامه (21/11/2026)
-  const space = partnerSpaceOf(me?.trade as string | null)
-  const awaiting = rfqs.filter((r) => isRfqOpen(r.status) && !r.quote).length
-  const ordersOpen = orders.filter((o) => o.status === 'sent' || o.status === 'partially_received').length
+  const visible = state.status === 'active' && !!state.pack
   const unread = notifications.filter((n) => !n.read).length
+  const news = groupNotices(notifications)
+  const next = state.next
+  const nextStep = next ? stepOf(next) : null
 
+  // the step that holds the next missing thing says exactly what is missing
+  const steps = (['details', 'place', 'work'] as const).map((key) => ({
+    key,
+    title: v.steps[key].title,
+    text: key === nextStep && next ? v.checks[next] : v.steps[key].text,
+    done: STEP_CHECKS[key].every((check) => state.checks[check]),
+  }))
+
+  // compact (owner, 07/12 night): the doors' numbers are on the doors, so no tiles and no big meter here; the page
+  // is what to do next, the newest requests, the news
   return (
     <>
-      <PageHeader title={`${t.portal.dashboardTitle} — ${session.fullName}`} />
+      <DoorHead title={w.hello.replace('{name}', state.name || session.fullName)} lead={visible ? w.leadLive : w.leadDraft}>
+        {visible && state.ref && (
+          <Link href={`/${locale}/partenaires/${partnerSlug(state.ref)}`} className="es-btn es-btn-line es-btn-sm" id="partner-public-page">
+            {w.viewPage}
+          </Link>
+        )}
+      </DoorHead>
       <Flash ok={sp.ok} err={sp.err} t={t} />
       <RenewalNotice state={renewal} locale={locale} t={t} />
-      <PartnerSteps supplierId={session.supplierId} status={session.supplierStatus} locale={locale} t={t} />
-      {space === 'supplier' ? (
-        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
-          <Stat value={formatNumber(awaiting)} label={t.portal.rfqAwaiting} tone="gold" href={`${base}/demandes`} />
-          <Stat value={formatNumber(ordersOpen)} label={t.portal.ordersOpen} href={`${base}/commandes`} />
-          <Stat value={formatNumber(products ?? 0)} label={t.portal.myProducts} href={`${base}/produits`} />
-          <Stat value={formatNumber(pending)} label={t.portal.pricesPending} tone="gold" href={`${base}/produits`} />
-          <Stat value={formatNumber(validated)} label={t.portal.pricesValidated} href={`${base}/produits`} />
-          <Stat value={formatNumber(refused)} label={t.portal.pricesRefused} href={`${base}/produits`} />
-        </div>
-      ) : (
-        <div id="partner-stats" className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
-          <Stat value={formatNumber(leadsNew ?? 0)} label={space === 'bank' ? t.portal.financingNew : t.portal.clientsNew} tone="gold" href={`${base}/contacts`} />
-          <Stat value={formatNumber(leadsAll ?? 0)} label={space === 'bank' ? t.nav.leadsBank : t.nav.leadsArchitect} href={`${base}/contacts`} />
-          {me?.trade === 'architecte' && <Stat value={formatNumber(designs ?? 0)} label={t.nav.myDesigns} href={`${base}/modeles`} />}
+
+      {/* the three onboarding steps while one is missing, each in its sheet (the page stays) */}
+      {nextStep && (
+        <section aria-labelledby="partner-steps-title" id="partner-progress" className="mb-3">
+          <div className="es-sec-h">
+            {/* one measure: the % sits on the Today door; here the cells say which step is done, with no second count */}
+            <h2 id="partner-steps-title">{v.steps.title}</h2>
+          </div>
+          <Steps
+            id="partner-steps"
+            compact
+            steps={steps}
+            doneLabel={v.steps.done}
+            render={(step, index, body, cls) => (
+              <SheetOpen target={STEP_SHEET[steps[index].key]} className={cls}>
+                {body}
+              </SheetOpen>
+            )}
+          />
+          {/* the one thing missing, said once */}
+          <SheetOpen target={STEP_SHEET[nextStep]} className="es-steps-next">
+            {w.next} <b>{steps.find((s) => s.key === nextStep)?.text}</b>
+          </SheetOpen>
+        </section>
+      )}
+      {/* the steps are done: what is left is in a door (items) or with the team (activation) */}
+      {!nextStep && next && (
+        <div className="es-rows mb-3" id="partner-progress">
+          {next === 'items' ? (
+            <Row href={`${base}/articles`} icon="pricetag" title={v.checks.items} end={<span className="es-btn es-btn-yellow es-btn-sm">{w.fix}</span>} />
+          ) : (
+            <p className="es-note is-warn">{v.checks[next]}</p>
+          )}
         </div>
       )}
 
-      <Card title={t.space.notifications} className="mt-6">
-        {notifications.length === 0 ? (
-          <Empty>{t.space.noNotifications}</Empty>
+      {/* the newest client requests: answered from the Requests door */}
+      <section aria-labelledby="partner-newest-title" id="partner-newest">
+        <div className="es-sec-h">
+          <h2 id="partner-newest-title">{w.newest}</h2>
+          <Link href={`${base}/contacts`} className="es-btn es-btn-ghost es-btn-sm">
+            {w.allRequests}
+          </Link>
+        </div>
+        {leads.length === 0 ? (
+          <Empty icon="mail" title={w.noRequests} />
         ) : (
-          <>
-            <ul className="grid gap-2">
-              {notifications.map((n) => (
-                <li key={n.id} className={`rounded-lg border px-3 py-2 text-sm ${n.read ? 'border-line text-ink-soft' : 'border-gold-light bg-gold-soft font-semibold text-ink'}`}>
-                  <NotificationLink id={n.id} href={n.href ?? base} locale={locale} read={n.read} className="underline-offset-4 hover:underline">
-                    {n.text} {n.ref && <span className="num">{ltr(n.ref)}</span>}
-                  </NotificationLink>
-                  <span className="ms-2 text-xs font-normal text-faint">{formatDate(n.at)}</span>
-                </li>
-              ))}
-            </ul>
-            {unread > 0 && (
-              <form action={markMyNotificationsReadAction} className="mt-3">
-                <input type="hidden" name="locale" value={locale} />
-                <input type="hidden" name="back" value={base} />
-                <input type="hidden" name="space" value="company" />
-                <button type="submit" className={`${btnGhost} ${btnSmall}`}>
-                  {t.space.markRead}
-                </button>
-              </form>
-            )}
-          </>
+          <div className="es-rows">
+            {leads.map((l) => (
+              <Row
+                key={l.id}
+                href={`${base}/contacts?lead=${l.id}`}
+                img={l.cover}
+                icon="avatar"
+                title={l.full_name}
+                sub={(locale === 'fr' ? (l.article?.name_fr ?? l.article?.name) : l.article?.name) ?? l.message ?? ''}
+                end={
+                  <>
+                    {l.status === 'new' && <Pill tone="hot">{t.partners.newLead}</Pill>}
+                    <small className="es-words">{formatDate(l.created_at)}</small>
+                  </>
+                }
+              />
+            ))}
+          </div>
         )}
-      </Card>
+      </section>
+
+      {/* the latest news: the bell's «see all» lands here */}
+      <section aria-labelledby="partner-news-title" id="partner-news" className="mt-3">
+        <div className="es-sec-h">
+          <h2 id="partner-news-title">{t.space.notifications}</h2>
+          {unread > 0 && (
+            <form action={markMyNotificationsReadAction}>
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="back" value={base} />
+              <input type="hidden" name="space" value="company" />
+              <button type="submit" className="es-btn es-btn-ghost es-btn-sm">
+                {t.space.markRead}
+              </button>
+            </form>
+          )}
+        </div>
+        {news.length === 0 ? (
+          <p className="es-words">{t.space.noNotifications}</p>
+        ) : (
+          <ul className="es-rows">
+            {news.map((n) => (
+              <li key={n.id} className={`es-row${n.read ? '' : ' is-unread'}`} style={{ gridTemplateColumns: '1fr auto' }}>
+                <NotificationLink id={n.id} href={n.href ?? base} locale={locale} read={n.read} className="min-w-0 text-sm leading-6">
+                  {n.text} {n.ref && <span className="num">{ltr(n.ref)}</span>}
+                </NotificationLink>
+                <small className="es-words">
+                  {n.count > 1 && (
+                    <span className="num" dir="ltr">
+                      ×{n.count}{' '}
+                    </span>
+                  )}
+                  {formatDate(n.at)}
+                </small>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <StepSheets locale={locale} t={t} state={state} governorates={governorates} back={base} />
     </>
   )
 }

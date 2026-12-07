@@ -26,10 +26,12 @@ describe('«خلّيني داخل في الجهاز هذا»: التجديد و�
 
   it('logging out also removes the short-session mark', () => {
     const auth = read('lib/actions/auth.ts')
-    expect(auth).toContain("import { SHORT_SESSION_COOKIE } from '@/lib/ds/remember'")
+    expect(auth).toContain("import { HINT_COOKIE, SHORT_SESSION_COOKIE } from '@/lib/ds/remember'")
     const logout = auth.slice(auth.indexOf('export async function logoutAction'), auth.indexOf('export async function devLoginAction'))
     expect(logout).toContain('store.delete(SHORT_SESSION_COOKIE)')
     expect(logout.indexOf('signOut()')).toBeLessThan(logout.indexOf('store.delete(SHORT_SESSION_COOKIE)'))
+    // the signed-in hint goes too (manager, 07/12/2026: tests/v4-signed-in-hint.test.ts)
+    expect(logout.indexOf('signOut()')).toBeLessThan(logout.indexOf('store.delete(HINT_COOKIE)'))
     expect(SHORT_SESSION_COOKIE).toBe('labina-short')
   })
 })

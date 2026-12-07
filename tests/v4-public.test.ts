@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { PHOTOS, photoFile, type PhotoName } from '@/components/ds/v4/photos'
-import { SHORT_SESSION_COOKIE, isSessionCookie, sessionOnly, wantsShortSession } from '@/lib/ds/remember'
+import { NEW_PROJECT_QUERY, resumeTarget } from '@/lib/ds/journey-resume'
+import { HINT_COOKIE, SHORT_SESSION_COOKIE, hintOptions, isSessionCookie, sessionOnly, wantsShortSession } from '@/lib/ds/remember'
 import { SESSION_COOKIE_OPTIONS } from '@/lib/session-cookie'
 
 /**
@@ -43,6 +44,16 @@ describe('«خلّيني داخل في الجهاز هذا» (الدخول)', ()
     expect(a).toContain('return await loginAction(prev, form)')
     expect(a).toContain('throw error')
   })
+
+  it('الدخول يحطّ علامة «عندو حساب» بنفسو (Next يرمي كعكات الصفحة اللي بعد العملية)، بنفس خصائص الـmiddleware', () => {
+    expect(HINT_COOKIE).toBe('labina-hint')
+    expect(hintOptions(false)).toMatchObject({ path: '/', sameSite: 'lax', httpOnly: false, maxAge: 60 * 60 * 24 * 30 })
+    expect(hintOptions(true)).not.toHaveProperty('maxAge')
+    expect(hintOptions(true)).toMatchObject({ path: '/', httpOnly: false })
+    expect(read('lib/ds/login-action.ts')).toContain("store.set(HINT_COOKIE, '1', hintOptions(short))")
+    // نفس العلامة اللي يحطّها الـmiddleware (withHint): كان تتبدّل غادي، تتبدّل هنا زادة
+    expect(read('middleware.ts')).toContain("response.cookies.set(ACCOUNT_HINT_COOKIE, '1', { path: '/', sameSite: 'lax', secure: process.env.NODE_ENV === 'production', httpOnly: false, maxAge: 60 * 60 * 24 * 30 })")
+  })
 })
 
 describe('لبنات V4 (components/ds/v4)', () => {
@@ -59,8 +70,63 @@ describe('لبنات V4 (components/ds/v4)', () => {
     const nf = read('components/ds/v4/NotFoundV4.tsx')
     expect(nf.split('btn btn-primary').length - 1).toBe(1)
     expect(nf).toContain('<TileGrid tiles={doorTiles(locale, x.doors)}')
+    // الشريحة (32 KB) في قطعة وحدها، تتحمّل كي الرابط المكسور تحت قسم عمومي برك؛ ولا في not-found.tsx (يتبعث مع كلّ صفحة)
+    expect(nf).toContain("dynamic(() => import('@/components/ds/parts').then((m) => m.DsSprite))")
+    expect(nf).toContain('{isPublicPath(pathname) && <LazySprite />}')
+    expect(read('app/[locale]/not-found.tsx')).not.toContain('DsSprite')
     const forbidden = read('app/[locale]/interdit/page.tsx')
     expect(forbidden).toContain('photo="phase-structure"')
     expect(forbidden).not.toMatch(/getSession|cookies\(|headers\(/)
   })
 })
+
+describe('«المسار المسكّر» (أمر صاحب المشروع، 07/12): الأجوبة تقعد، و«ابدأ مشروعك» يكمّل', () => {
+  it('«ابدأ مشروعك» يرجع للخطوة الجاية اللي ما كمّلهاش، موش من الصفر', () => {
+    const send = '/ar/citoyen/demandes/nouvelle?travaux=construction&projet=1'
+    expect(resumeTarget('ar', { who: 'citizen', draft: { work_kind: 'construction', details_confirmed: true, picks: 0 }, carried: false })).toBe(send)
+    expect(resumeTarget('ar', { who: 'citizen', draft: { work_kind: 'construction', details_confirmed: true, picks: 3 }, carried: false })).toBe(send)
+    expect(resumeTarget('ar', { who: 'citizen', draft: { work_kind: 'amenagement', details_confirmed: true, picks: 2 }, carried: false })).toBe('/ar/citoyen/projet')
+    expect(resumeTarget('ar', { who: 'citizen', draft: { work_kind: 'construction', details_confirmed: false, picks: 2 }, carried: false })).toBe('/ar/citoyen/projet')
+    expect(resumeTarget('fr', { who: 'citizen', draft: null, carried: true })).toBe('/fr/citoyen/projet')
+    // لوحة فارغة بلا دار، ولّا ما عندو شيء: البداية العادية
+    expect(resumeTarget('ar', { who: 'citizen', draft: { work_kind: 'construction', details_confirmed: false, picks: 0 }, carried: false })).toBeNull()
+    expect(resumeTarget('ar', { who: 'citizen', draft: null, carried: false })).toBeNull()
+    expect(resumeTarget('ar', { who: 'visitor', carried: true, picks: 0 })).toBe('/ar/projet')
+    expect(resumeTarget('ar', { who: 'visitor', carried: false, picks: 4 })).toBe('/ar/projet')
+    expect(resumeTarget('ar', { who: 'visitor', carried: false, picks: 0 })).toBeNull()
+    expect(resumeTarget('ar', { who: 'other' })).toBeNull()
+  })
+
+  it('الصفحة «/commencer/suite» تحوّل ولّا ترسم البداية، و«مشروع آخر» ديما للبداية', () => {
+    const page = read('app/[locale]/commencer/suite/page.tsx')
+    expect(page).toContain('if (target) redirect(target)')
+    expect(page).toContain('<StartView locale={locale} sp={{}} session={session} />')
+    expect(page).toContain('robots: { index: false, follow: false }')
+    expect(NEW_PROJECT_QUERY).toBe('nouveau=1')
+    // روابط «نوع آخر / مشروع آخر / احسب دارك»: البداية ديما (ما يرجعوش لـ«كمّل»)
+    const sim = read('app/[locale]/simulateur/simulateur-view.tsx')
+    expect(sim).toContain('const startNew = `${start}?${NEW_PROJECT_QUERY}`')
+    expect(sim).not.toMatch(/href=\{start\}|href: start\b|startHref=\{start\}/)
+    expect(read('app/[locale]/projet/page.tsx')).toContain('href={`/${locale}/commencer?${NEW_PROJECT_QUERY}`}')
+    const plan = read('components/ds/wizard/PlanWizard.tsx')
+    expect(plan).toContain('const startNew = `${path}?${NEW_PROJECT_QUERY}`')
+    expect(plan).not.toMatch(/href=\{path\}|href: path\b/)
+    const choix = read('app/[locale]/choix/choix-view.tsx')
+    expect(choix).toContain('const startHouse = `/${locale}/commencer?${NEW_PROJECT_QUERY}`')
+    expect(choix).not.toContain('href={`/${locale}/commencer`}')
+  })
+
+  it('«مشروعك»: دار بلا قطع توصل لـ«ابعثلنا» بداره في العنوان (التسجيل ما يفتحش لوحة بلا قطع)', () => {
+    const page = read('app/[locale]/projet/page.tsx')
+    expect(page).toMatch(/board\.lines\.length > 0\s*\?\s*`\/\$\{locale\}\/citoyen\/demandes\/nouvelle\?travaux=construction&projet=1`\s*:\s*`\/\$\{locale\}\/citoyen\/demandes\/nouvelle\?\$\{sendQuery\(house\)\}`/)
+  })
+
+  it('أجوبة المعالجين في localStorage 30 يوم (sessionStorage تتمسح كي تتسكّر الصفحة)', () => {
+    for (const f of ['components/ds/wizard/SimWizard.tsx', 'components/ds/wizard/PlanWizard.tsx']) {
+      const src = read(f)
+      expect(src, f).not.toContain('sessionStorage')
+      expect(src, f).toContain("import { forgetWizard, readWizard, writeWizard } from '@/lib/ds/wizard-memory'")
+    }
+  })
+})
+

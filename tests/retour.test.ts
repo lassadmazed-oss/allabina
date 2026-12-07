@@ -236,7 +236,10 @@ describe('الفلاش في كلّ صفحة', () => {
   const count = (source: string, piece: string) => source.split(piece).length - 1
 
   it('الفضاءات الثلاثة تمرّ بهيكل واحد، وفيه الفلاش: في رأس الهاتف وفوق الصفحة على الحاسوب', () => {
-    for (const layout of ['app/[locale]/citoyen/(espace)/layout.tsx', 'app/[locale]/fournisseur/(portal)/layout.tsx']) expect(read(layout), layout).toContain('<Shell')
+    // V4 (07/12/2026): the client and partner spaces move to one frame (components/espaces/SpaceFrame.tsx)
+    for (const layout of ['app/[locale]/citoyen/(espace)/layout.tsx']) expect(read(layout), layout).toContain('<Shell')
+    expect(read('app/[locale]/fournisseur/(portal)/layout.tsx')).toContain('<SpaceFrame')
+    expect(read('components/espaces/SpaceFrame.tsx')).toContain('<BackArrow label={t.common.back} signedIn className="es-round" />')
     // V4 (07/12/2026): the admin has its own frame, with the same arrow in the phone's top bar and above the page on a desktop
     expect(read('app/[locale]/admin/layout.tsx')).toContain('<AdminShell')
     expect(read('components/admin/AdminShell.tsx')).toContain('<BackArrow label={v.back} signedIn className="ak-top-btn" />')

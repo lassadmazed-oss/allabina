@@ -12,10 +12,15 @@ import { GROUP_TRADE, PROSPECT_EXTRA_TRADES, PROSPECT_GROUPS, PROSPECT_STATUSES,
 
 const read = (file: string) => readFileSync(file, 'utf8')
 const SQL = read('supabase/migrations/20261203090000_prospection.sql')
+/** V4 (agent 4): the CRM list is now the Partners board; the old address checks the session, then forwards */
 const PAGE = read('app/[locale]/admin/prospection/page.tsx')
+const BOARD = read('components/admin/areas/partners/PartnersBoard.tsx')
+const DATA = read('components/admin/areas/partners/data.ts')
+const RULES = read('components/admin/areas/partners/board.ts')
 const ACTIONS = read('lib/actions/prospects.ts')
 // بطاقة الشريك (الـCRM، 25/11/2026): التفاصيل والأرقام المصدرية تبانو فيها
-const CARD = read('app/[locale]/admin/prospection/[ref]/page.tsx')
+/** V4 (agent 4): the CRM card and the account are one partner file now (both addresses render PartnerFile) */
+const CARD = [read('app/[locale]/admin/prospection/[ref]/page.tsx'), read('components/admin/areas/partners/PartnerFile.tsx'), read('components/admin/areas/partners/FileSection.tsx')].join('\n')
 const CRM = read('supabase/migrations/20270108120000_crm_partenaires.sql')
 const bodyOf = (source: string, name: string) => {
   const start = source.indexOf(`export async function ${name}(`)
@@ -111,8 +116,8 @@ describe('شركات نتّصل بها', () => {
     for (const x of [...TRADES, ...PROSPECT_EXTRA_TRADES]) expect(LAST.split('partner_prospects_trade_check check')[1], x).toContain(`'${x}'`)
     // لا شيء كتبه الفريق يضيع في النقل
     expect(ABWAB).toContain("and (status <> 'new' or phone is not null or email is not null or note is not null or created_by is not null)")
-    expect(PAGE).toContain('PROSPECT_GROUPS.map((g) =>')
-    expect(PAGE).toContain('defaultTrade={GROUP_TRADE[group]}')
+    expect(BOARD).toContain('PROSPECT_GROUPS.map((g) =>')
+    expect(BOARD).toContain("defaultTrade={GROUP_TRADE[group ?? 'societes']}")
     expect(bodyOf(ACTIONS, 'addProspectAction')).toContain('!isProspectTrade(trade)')
   })
 
@@ -128,31 +133,32 @@ describe('شركات نتّصل بها', () => {
   })
 
   it('النصوص الفرنسية والمواقع تُعرض باتّجاهها: لا رقم ينقلب في السطر العربي', () => {
-    expect(CARD).toContain('<p className="mt-3 text-xs text-ink-soft" dir="auto">')
-    expect(CARD).toContain('<input name="website" dir="ltr"')
-    expect(CARD).toContain('<p className="mt-4 border-t border-line pt-3 text-sm" dir="ltr">')
+    expect(CARD).toContain('<p className="aa-source" dir="auto">')
+    expect(CARD).toContain('name="website" dir="ltr"')
+    expect(CARD).toContain('<p className="aa-source" dir="ltr">')
   })
 })
 
 describe('القائمة في صفحات (25/11/2026: «قسّم الشركاء المحتملين لصفحات»)', () => {
   it('خمسين في الصفحة، والقائمة ترسم الصفحة برك', () => {
-    expect(PAGE).toContain('const PAGE_SIZE = 50')
-    expect(PAGE).toContain('const shown = prospects.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)')
-    expect(PAGE).toContain('{shown.map((x) => {')
-    expect(PAGE).not.toContain('{prospects.map((x) => {')
+    expect(BOARD).toContain('export const PAGE_SIZE = 50')
+    expect(BOARD).toContain('const shown = view.shown.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)')
+    expect(BOARD).toContain('const tableRows: Row[] = shown.map((r) => {')
+    expect(BOARD).not.toContain('view.shown.map(')
     // صفحة برّا المدى ترجع لأقرب صفحة موجودة
-    expect(PAGE).toContain("const page = Math.min(pageCount, Math.max(1, Number.parseInt(sp.p ?? '1', 10) || 1))")
+    expect(BOARD).toContain("const page = Math.min(pageCount, Math.max(1, Number.parseInt(sp.page ?? '1', 10) || 1))")
+    expect(PAGE).toContain("rename: { p: 'page' }")
   })
 
   it('الأرقام فوق تقعد على الكلّ، والفلاتر تقعد في روابط الصفحات', () => {
-    expect(PAGE).toContain('for (const x of everyone) stageCounts[x.status] = (stageCounts[x.status] ?? 0) + 1')
-    expect(PAGE).toContain('for (const x of inGroup) counts[x.status] = (counts[x.status] ?? 0) + 1')
-    expect(PAGE).toContain("const pageLink = (n: number) => `${query({ p: n > 1 ? String(n) : undefined })}#prospects`")
+    // V4: the tabs count what the filters keep, and the pages keep the filters
+    expect(RULES).toContain('for (const r of scoped) tabs[tabOf(r)] += 1')
+    expect(BOARD).toContain("hrefOf={(n) => withParam(path, params, 'page', n > 1 ? String(n) : null)}")
   })
 
   it('«علّم الكلّ» على الصفحة، والتوزيع يرجّع لنفس الصفحة', () => {
     expect(ar.prospects.assign.selectAll).toBe('علّم الكلّ في الصفحة')
-    expect(PAGE).toContain('<input type="hidden" name="back" value={query({ p: page > 1 ? String(page) : undefined })} />')
+    expect(BOARD).toContain('<input type="hidden" name="back" value={withParam(`${base}/prospection`, params, \'page\', page > 1 ? String(page) : null)} />')
   })
 
   it('الكلمات بالعربي والفرنسي', () => {
@@ -183,7 +189,8 @@ describe('الجدد في الأوّل (25/11/2026: «خلّي الجدد يطل
   })
 
   it('الصفحة ترتّب القائمة قبل ما تقسّمها لصفحات', () => {
-    expect(PAGE).toContain('const prospects = newestFirst(status ? inGroup.filter((x) => x.status === status) : inGroup)')
-    expect(PAGE.indexOf('const prospects = newestFirst(')).toBeLessThan(PAGE.indexOf('const shown = prospects.slice('))
+    // V4: the rows come sorted (data.ts), the board cuts them into pages
+    expect(DATA).toContain('return newestFirst(')
+    expect(BOARD).toContain('const shown = view.shown.slice(')
   })
 })

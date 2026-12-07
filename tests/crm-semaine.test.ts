@@ -18,8 +18,12 @@ const ACTIONS = read('lib/actions/prospects.ts')
 const INVITE = read('lib/prospect-invite.ts')
 const AUTH = read('lib/actions/auth.ts')
 const QUERIES = read('lib/prospect-queries.ts')
-const LIST = read('app/[locale]/admin/prospection/page.tsx')
-const CARD = read('app/[locale]/admin/prospection/[ref]/page.tsx')
+/** V4 (agent 4): the CRM list is now the Partners board (the old address forwards to it with its filters) */
+const LIST = read('components/admin/areas/partners/PartnersBoard.tsx')
+const RULES = read('components/admin/areas/partners/board.ts')
+const OLD = read('app/[locale]/admin/prospection/page.tsx')
+/** V4 (agent 4): the CRM card and the account are one partner file now (both addresses render PartnerFile) */
+const CARD = [read('app/[locale]/admin/prospection/[ref]/page.tsx'), read('components/admin/areas/partners/PartnerFile.tsx'), read('components/admin/areas/partners/FileSection.tsx')].join('\n')
 const IMPORT = read('app/[locale]/admin/prospection/import/page.tsx')
 const REPORT = read('app/[locale]/admin/prospection/rapport/page.tsx')
 const SIGNUP = read('app/[locale]/fournisseur/inscription/page.tsx')
@@ -135,15 +139,20 @@ describe('التوزيع', () => {
     expect(body).toContain('(await getProspectOwners()).some((o) => o.id === owner)')
     expect(body).toContain("audit(actor, 'prospect.assign'")
     expect(ACTIONS).toContain('back.startsWith(`${base}?`) || back === base')
-    // الخانات تابعة لاستمارة التوزيع، والاستمارة كان لمن يتابع
-    expect(LIST).toContain('form="assign-form"')
-    expect(LIST).toContain('{canManage && (\n          <form id="assign-form" action={assignProspectsAction}')
+    // الخانات تابعة لاستمارة التوزيع (BulkForm)، والاستمارة كان لمن يتابع، والرجوع للقائمة القديمة يحوّل للّوحة بفلاترها
+    expect(LIST).toContain('{canManage && tableRows.some((r) => r.select) ? (')
+    expect(LIST).toContain('<Submit formAction={assignProspectsAction}')
+    expect(LIST).toContain("select: canManage && r.prospect_id ? r.prospect_id : undefined")
+    expect(LIST).toContain('<input type="hidden" name="back" value={withParam(`${base}/prospection`, params, \'page\', page > 1 ? String(page) : null)} />')
+    expect(OLD).toContain("keep: ['groupe', 'moi', 'categorie', 'wilaya', 'responsable', 'source', 'statut']")
   })
 
   it('الفلاتر: الصنف، الولاية (ولّا التغطية)، المسؤول («بلا مسؤول» زادة)، والدفعة', () => {
-    expect(LIST).toContain("(!wilaya || x.governorate_code === wilaya || x.coverage.includes(wilaya))")
-    expect(LIST).toContain("(responsible === 'aucun' ? !x.owner_id : x.owner_id === responsible)")
-    expect(LIST).toContain('(!source || x.source === source)')
+    // V4: in the board's Filters sheet (tests/v4-admin-areas-board.test.ts runs them on rows)
+    expect(RULES).toContain('(!f.wilaya || r.governorate_code === f.wilaya || (r.coverage ?? []).includes(f.wilaya))')
+    expect(RULES).toContain("(!f.owner || (f.owner === 'none' ? !r.owner_id : r.owner_id === f.owner))")
+    expect(RULES).toContain('(!f.source || r.source === f.source)')
+    expect(LIST).toContain("const owner = sp.responsable === 'aucun' ? 'none'")
   })
 })
 
@@ -201,7 +210,9 @@ describe('الدعوة للفضاء', () => {
   })
 
   it('في البطاقة: الرسالة جاهزة للنسخ، واتساب والإيميل من جهاز الفريق؛ ما تبانش كي البطاقة مربوطة', () => {
-    expect(CARD).toContain('{!partner && (\n            <section id="invite">')
+    // V4: the invitation is a sheet, built only for a card with no account
+    expect(CARD).toContain('if (prospect && !account) {')
+    expect(CARD).toContain('{prospect && invite ? (\n        <Sheet id="invite"')
     expect(CARD).toContain('https://wa.me/')
     expect(CARD).toContain('mailto:')
     for (const d of [ar, fr]) {

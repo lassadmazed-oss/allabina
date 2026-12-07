@@ -21,6 +21,7 @@ import { partnerSlug, refFromSlug } from '@/lib/partners'
 import { publicCatalogue, publicChoiceCategories, publicGovernorates, publicPartnerMeta } from '@/lib/public-cache'
 import { articleIn } from '@/lib/french-text'
 import { CATALOGUE_CARD_SIZES, fileImage } from '@/lib/file-image'
+import { NEW_PROJECT_QUERY } from '@/lib/ds/journey-resume'
 import '@/styles/ds/choix.css'
 
 /** choix.js: 12 قطعة في المرّة، و«شوف أكثر» تزيد 12 */
@@ -128,6 +129,9 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
   const floorLabel = (n: number) => (n === 1 ? t.sim.floorGround : `${t.sim.floorPlus} ${n - 1}`)
   const steps = project ? journeySteps(project.work_kind) : []
   const loginHere = `/${locale}/connexion?next=${encodeURIComponent(here)}`
+  // بلا دار بعد: الخطوة الجاية اللي ما كمّلهاش هي نوع مشروعو ومساحتو (1-2). القطع تقعد في سلّتو ولّا لوحتو؛ والبداية ديما،
+  // موش «كمّل مشروعك» اللي يرجّعو لهنا («المسار المسكّر»، 07/12/2026، lib/ds/journey-resume.ts)
+  const startHouse = `/${locale}/commencer?${NEW_PROJECT_QUERY}`
 
   const verified = (
     <span className="ds-ch-ok" title={k.verifiedHint}>
@@ -373,7 +377,7 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
                     <p className="ch-proj-t" id="journey-start">
                       {j.noProject}
                     </p>
-                    <Link className="btn btn-primary ch-proj-go magnetic" href={`/${locale}/commencer`}>
+                    <Link className="btn btn-primary ch-proj-go magnetic" href={startHouse}>
                       {j.title} <Ico id="arrow" className="i" />
                     </Link>
                     {isCitizen ? (
@@ -621,7 +625,7 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
                     {j.sendShort} <Ico id="arrow" className="i" />
                   </Link>
                 ) : (
-                  <Link className="btn btn-primary ch-sheet-go" href={`/${locale}/commencer`}>
+                  <Link className="btn btn-primary ch-sheet-go" href={startHouse}>
                     {j.title} <Ico id="arrow" className="i" />
                   </Link>
                 )}

@@ -72,6 +72,67 @@ Per page:
 7. Side-by-side pass on every designed page (needs the local database), fix what's off, then the measurement table and
    `warm:pages` on a local production build.
 
+## Coverage
+
+Copied from `docs/v4/PAGES.md` (manager, 07/12 evening). Status: todo / kept / wip / done / redirect / blocked / unverified.
+Shots: `C:\Users\Med Saief Allah\Desktop\allabina-v4\shots\1-public` (`<page>-<lang>-<width>.png`; design twins in `design`).
+Element counts include header and footer, on the dev server. KB is measured on a production build (pending).
+
+| Route | Status | What changed | Proof |
+|---|---|---|---|
+| `/[...introuvable]` | done | Door screen: photo + 404 mark, one button, 4 door tiles; icon sheet loads lazily | introuvable-ar-375/1366, introuvable-fr-375; 182 el; only the expected 404 status |
+| `/annuaire` | todo | | |
+| `/application` | done | Photo hero, one install button that knows the phone, 4 photo cards, 2 step cards, help line | application-ar-375/1366, application-fr-375/1366; 874 el; 0 console errors; no overflow |
+| `/architectes/f/[key]` | todo | | |
+| `/architectes/filtre` | todo | | |
+| `/architectes` | todo | | |
+| `/brique-par-brique` | todo | | |
+| `/choix/[ref]/devis` | todo | | |
+| `/choix/[ref]/devis/suite` | todo | | |
+| `/choix/[ref]` | todo | | |
+| `/choix/f/[key]` | todo | | |
+| `/choix/filtre` | todo | | |
+| `/choix` | todo | Layout not rebuilt yet. Closed loop (07/12): «ابدأ مشروعك» in «مشروعي» (picks, no house yet) opens the start of the estimate; picks stay | |
+| `/commencer/f/[key]` | todo | | |
+| `/commencer/filtre` | todo | | |
+| `/commencer` | todo | Layout not rebuilt yet. Closed loop (07/12): its wizard answers now last 30 days in the browser | |
+| `/commencer/suite` | unverified | New (closed loop): «ابدأ مشروعك» for someone with a project goes to the next unfinished step (`lib/ds/journey-resume.ts`); nothing to resume = the normal start | needs the database, and agent 3's middleware line (Needs) |
+| `/comment-ca-marche` | todo | | |
+| `/conditions` | todo | | |
+| `/confidentialite` | todo | | |
+| `/connexion` | wip | Keep me signed in added; sign-in now sets the header's «has account» hint itself (unverified: needs the database); side-by-side with connexion.html pending | connexion-ar-375/1366; 787 el (dev quick-login panel included); 0 errors |
+| `/contact` | todo | | |
+| `/etapes` | todo | | |
+| `/financement` | todo | | |
+| `/interdit` | done | Door screen: structure photo + shield, one button, contact link | interdit-ar-375/1366; 128 el; 0 errors |
+| `/methodes/[code]` | todo | | |
+| `/methodes` | todo | | |
+| `/modeles/[slug]` | todo | | |
+| `/modeles` | todo | | |
+| `/modeles/s/[band]` | todo | | |
+| `/offres` | todo | | |
+| `/packs/m/[audience]` | todo | | |
+| `/packs` | todo | | |
+| `/ (home)` | todo | | |
+| `/partenaires/[ref]` | todo | | |
+| `/partenaires/f/[key]` | todo | | |
+| `/partenaires/filtre` | todo | | |
+| `/partenaires` | todo | | |
+| `/presentation` | todo | | |
+| `/prix` | todo | | |
+| `/pro` | todo | | |
+| `/professionnels` | done | Photo hero, one CTA, trades as a 15-chip picker, optional fields folded | professionnels-ar-375/1366; 976 el; 0 errors; no overflow |
+| `/projet/[token]` | unverified | Same new board, read only: house photo, owner, total in words, one button «start mine too» | needs a shared token (database) |
+| `/projet` | unverified | Rebuilt: photo hero with the house line, big total in words, one button; picks as photo cards (2/4 per row) with remove/change; open families as doors; «how it adds up» + closing card; sticky total bar on phones. Empty state: hero + catalogue button + family doors | projet-empty-ar-375/1366, projet-empty-fr-375 (real route, no DB: empty state); projet-sample-ar-375/1366, projet-sample-fr-1366 (sample data, temporary route, not committed); 865 el; 0 errors; no overflow. Sticky bar: `projet-scroll/` (viewport shots while scrolling, ar and fr 375: every card fully visible at some point, the bar back in the flow at the end) |
+| `/publicite` | todo | | |
+| `/realisations/[slug]` | todo | | |
+| `/realisations` | todo | | |
+| `/simulateur/consultation` | todo | | |
+| `/simulateur/imprimer` | todo | | |
+| `/simulateur/k/[kind]` | todo | | |
+| `/simulateur` | todo | Layout not rebuilt yet. Closed loop (07/12): answers last 30 days; «another kind / another project» links always start fresh | |
+| `/simulateur/r/[key]` | todo | | |
+
 ## Done
 
 - **Keep me signed in (`connexion`)**: the design's checkbox is back, checked by default. Unchecked: the session cookies are
@@ -84,6 +145,9 @@ Per page:
 - **404** (`not-found.tsx` → `components/ds/v4/NotFoundV4.tsx`, still loaded only when a page is really missing): construction
   photo with «404» and the gold mark, one main button (home, or "my space" when signed in), "contact us" as a link, and the 4
   door tiles for visitors. 174 elements. Checked at 1100 and 375 px, ar and fr, no horizontal scroll.
+- **Proof tool** (07/12, outside git): `shoot.mjs` in my scratchpad drives headless Chrome (throwaway profile): full-page PNG,
+  element count, console errors, horizontal overflow, document size. Shots go to `allabina-v4/shots/1-public/`, design
+  twins to `shots/1-public/design/` (from the read-only design folder, file URLs).
 - **interdit**: same door screen (structure photo, shield), one button (my space / sign in), contact link. Checked ar/fr.
 - `lib/ds/runtime.ts`: `$` / `$$` accept a missing parent instead of throwing (a missing section stopped every animation).
 - **application**: phone first. Dark photo hero (finished villa) under the see-through header, with **one** button that knows
@@ -91,7 +155,87 @@ Per page:
   prompt when Chrome offers it, inside Facebook/Instagram = "copy the link", installed = "installed". Then 4 photo cards
   (what's inside), the 2 step cards with your phone first, and one help line with the phone number. Same texts and same APK.
   Checked at 1366 and 375 (Android emulation picks the APK), no horizontal scroll; 874 elements with header and footer.
+- **professionnels**: photo hero (engineer and worker over a plan), one button down to the form, the 3 steps in one line.
+  The trades **are** the picker now: 15 chips with 3D icons (radio `craft`) instead of a dropdown, "other" opens its field
+  (CSS `:has`). Required first (trade, name, phone, what you do), the rest folded under "more about you" (still submitted).
+  Same field names, same action, same anti-spam. Link to `/pro` for companies. Checked ar 375 and fr 1366, no overflow,
+  ~970 elements with header and footer.
+- **projet + projet/[token]** (`components/ds/v4/BoardV4.tsx`, old `components/ds/b6/DsBoard.tsx` removed): one job, «what my house
+  costs with my choices, and send it». Photo hero by house type (villa, house, flat, shop), the house in one line with «edit»,
+  the grand total big in yellow with its words, and **one** button («create my account and continue», same `next` as before).
+  Picks are photo cards (partner cover, family chip, amount + words, unit price + words, remove ×, «change»): 2 per row on
+  phones, 3 on tablets, 4 on desktop. Families not chosen yet are small doors to `/choix?categorie=…`. «How it adds up»: base
+  (structure, finishing works) + choices = total, per m², the colour bar, tax note and disclaimer; on desktop the closing card
+  with the same button sits next to it; on phones a sticky bar keeps the total and the button. Empty: same hero with «open the
+  catalogue» and the family doors. Same redirects (citizen → own board, SMS gate before any computing), same flash, same
+  staff note, same unpick action. Shared link: same board read only, owner's name, architect link, one button to `/commencer`.
+  No more `start.css` / `wizard.css` on these pages. Checked with sample data (temporary route) at 375 and 1366; the real
+  route shows its empty state without the database. `unverified` until real boards are opened.
 - The old `components/NotFoundView.tsx` / `components/NotFoundDs.tsx` are no longer used (not my files to delete: manager).
+- **Phone menu (owner's order D, 07/12 night)**, commit bff061c: the tile icons in the menu sheet were lazy images inside a
+  grid track. A lazy image that has not loaded yet has no size, and `.ic3d {width:100%;height:100%}` cannot resolve in an auto
+  track, so Chrome drew the 300×300 broken-image box with its border: the «broken icons and lines». The menu icons are now
+  `eager` (`components/PublicHeader.tsx`) and `.mm-ic` / `.mm-dot` are blocks (`styles/ds-extra.css`), so even an icon that
+  fails stays 40 px. Proof at 375, ar and fr, after a fresh load, after navigating, and with an icon forced to fail:
+  `shots/1-public/menu/`.
+- **Staying signed in (owner's order C, 07/12 night)**: read the whole path (login form → `lib/ds/login-action.ts` →
+  `loginAction` → middleware → `lib/auth.ts getSession` → header `components/HeaderAccount.tsx` → `/api/session`). What holds:
+  the session cookie is written for 400 days by `@supabase/ssr` (login and every refresh in the middleware); the box is checked
+  by default and its fields reach the server; unchecked = browser-session cookies, and agent 3's middleware keeps them that way
+  on refresh (d703fee); `getSession` never deletes cookies (a failed check only answers «not signed in» for that request).
+  **Found and fixed**: the public pages are cached and the header learns the account in the browser only when the readable
+  hint `labina-hint` is there. The middleware sets it on the request *after* sign-in, but the page the sign-in sends you to is
+  fetched by Next internally and its `Set-Cookie` is thrown away (`set-cookie` is in `actionsForbiddenHeaders`,
+  `next/dist/server/app-render/action-handler.js`, Next 15.5.29). So right after signing in, a cached page showed «sign in»
+  and «sign up». Now the sign-in itself sets the hint, with the middleware's exact options (30 days, or browser-session when
+  unchecked): `hintOptions` in `lib/ds/remember.ts`, test in `tests/v4-public.test.ts` (it also pins the middleware's options so
+  the two cannot drift). **Unverified**: the click-through on a production build (checked → close the browser → reopen →
+  still in, header shows the name; then unchecked → out) waits for the local database. What the code cannot show is under
+  «Ask the owner» (production auth settings) and «Needs» (other sign-in paths).
+
+- **Closed loop, app side (owner's order B, 07/12 night)**. Map below («Closed loop: where each piece lands»). Fixed in my files:
+  1. **Answers survive closing the tab.** Both wizards (`SimWizard`: house estimate; `PlanWizard`: quote on plan) kept their
+     answers in `sessionStorage`, which the browser wipes when the tab closes. Now `localStorage` through
+     `lib/ds/wizard-memory.ts` (stored with the time, forgotten after 30 days like the project and basket cookies; «start
+     again» clears it). Test `tests/v4-wizard-memory.test.ts`.
+  2. **«ابدأ مشروعك» resumes.** New `app/[locale]/commencer/suite` (dynamic, noindex) + pure `resumeTarget` in
+     `lib/ds/journey-resume.ts`: citizen with a draft board and a confirmed house → step 5 «ابعثلنا» with the board
+     (`?travaux=construction&projet=1`, picks attached); shop board, board with picks but a suggested house, or a carried
+     estimate → «مشروعي» in their space; visitor with a carried house or picks → `/projet` (house, total, picks, one button);
+     nothing → the normal start. It works the moment agent 3 adds one middleware line (Needs). Every link that means «another
+     kind / another project / work out my house» now carries `?nouveau=1`, so it can never bounce back: simulator step bar
+     «1 مشروعك», «نوع آخر», «مشروع آخر»; `/projet` «احسب دارك»; the catalogue's «ابدأ مشروعك» when no house is known.
+     One old pinned link in `tests/parcours-unique.test.ts` updated to `startNew`.
+  3. **No restart at step 5.** `/projet` sent a visitor with a worked-out house but no picks to `nouvelle?projet=1`. The sign-up
+     only opens a board when there are picks (`adoptVisitorBasket`), so step 5 found no board and asked type and area again.
+     Now the same rule as the catalogue: picks → the board path; house without picks → step 5 with the house in the URL
+     (`sendQuery`), estimate recomputed there.
+  Same for the on-plan wizard: its step «مشروعك» and «مشروع آخر» now go to `/commencer?nouveau=1`.
+  Tests: `tests/v4-public.test.ts` (resume rules, the links, the `/projet` rule, no `sessionStorage` in the wizards). Full
+  suite 2870/2870, `tsc` clean. Two pinned links in `tests/parcours-unique.test.ts` updated to `startNew`.
+  **Proven without the database** (dev server, 07/12): `/ar/commencer/suite` with no cookie → 200, the normal start; with a
+  carried house (`labina-projet`) → 307 `/ar/projet`; `/fr/commencer/suite` with only picks (`labina-panier`) → 307
+  `/fr/projet`; a broken carry cookie → 200, the normal start; `noindex, nofollow`; `/ar/commencer?nouveau=1` → 200. On-plan
+  wizard (`/ar/commencer?type=immeuble`): typed a city, closed the tab, opened a new tab (empty `sessionStorage`): the city
+  field came back from `localStorage` (`{at, v}`), no console errors. **Unverified** until the database: the citizen cases of
+  the resume page, the house wizard (the simulator shows its «closed» screen without the database), and walking the loop
+  end to end, reading each row.
+
+## Closed loop: where each piece lands (07/12, from the code; to be walked on the local database)
+
+| Step | What the person gives | Where it is kept | Survives closing the tab |
+| --- | --- | --- | --- |
+| 1 مشروعك (`/commencer`) | the kind (house, fence, shop, or on plan) | the URL | yes, now (wizards remember the last kind's answers) |
+| 2 المعطيات (`/simulateur?kind=…`, `SimWizard`) | type, area, floors, method, region, the smart-calculator choices (`h_…`) or the old options (`opt_…`) | browser `localStorage` `alb-sim-<kind>` = `{at, v: {hs or bs, len, shop, step}}`, 30 days | **yes, since 07/12** (was `sessionStorage`) |
+| On plan (`/commencer?type=…`, `PlanWizard`) | governorate, city, surface, floors, budget, plan yes/no, the other answers | `localStorage` `alb-devis-<kind>` = `{at, v: {s, step, done}}`, 30 days; the recap in the URL | **yes, since 07/12** |
+| 3 التقدير (`/simulateur?type&area&floors&method&stage&h_…#resultat`) | nothing new: the estimate is computed on the server from the URL | the URL | the answers yes (step 2); the result is recomputed |
+| 4 التشطيبات: «اختار التشطيبات» (`startChoicesAction`) | the house as estimated | visitor: cookie `labina-projet` (httpOnly, 30 days) = `{work_kind, housing_type, area_m2, floors, construction_method, space_kind, stage, estimate_choices}`; citizen: `client_projects` draft | yes |
+| Catalogue «زيد لمشروعي» (`pickArticleAction`) | a piece | visitor: cookie `labina-panier` (httpOnly, 30 days) = article ids; citizen: `client_project_choices (project_id, article_id, quantity)` | yes |
+| «مشروعي» (`/projet`, catalogue sheet) | nothing: both cookies read and priced with today's prices | — | yes |
+| Sign-up / sign-in (`adoptVisitorBasket` → `ensureDraft`, `lib/board-draft.ts`) | name, phone, password | `citizens`, `users`; the cookies become `client_projects` (draft, `details_confirmed=true` when an estimate was carried, `completion_stage`, `estimate_choices`, `construction_method`) + `client_project_choices`; both cookies cleared | yes. **Gap**: with an estimate but no picks, no board is opened (Needs 2) |
+| 5 ابعثلنا, board path (`/citoyen/demandes/nouvelle?travaux=construction&projet=1` → `sendBoardAction`) | governorate, city, plan yes/no + file, architect yes/no + which, budget, note | `housing_requests` (`citizen_id`, `housing_type`, `governorate_code`, `area`, `description` = note, `floors`, `city`, `has_plan`, `has_architect`, `architect_id`, `budget_amount`, `simulation_id` → `housing_simulations` = estimate recomputed with the same stage and choices, `model_id`; shop: `work_kind`, `space_kind`); plan file → `application_documents`; `client_projects` → `status='sent'`, `sent_at`, `request_id`, `sent_snapshot = {house, method, lines[], totals, architect, model, tax_mode}`; contact = the citizen's `full_name` and `phone` through `citizen_id` | — |
+| 5 ابعثلنا, estimate path (`…nouvelle?travaux=construction&type=…&area=…` → `depositRequestAction`) | same answers | same `housing_requests` columns + `simulation_id`; **no board link: picks already in a draft board are left behind** (Needs 3) | — |
+| Not asked anywhere | **start date** | nothing (Needs 4) | — |
 
 ## Next
 
@@ -107,15 +251,58 @@ None yet.
 
 ## Needs from other tracks
 
-- **Agent 3 (`middleware.ts`)**, for "keep me signed in": when the request has the cookie `labina-short`
+- **Agent 3 (`middleware.ts`)**, done by agent 3 (d703fee, merged 07/12), for "keep me signed in": when the request has the cookie `labina-short`
   (`SHORT_SESSION_COOKIE` in `lib/ds/remember.ts`), write the refreshed session cookies without a lifetime. In the
   `setAll` of the middleware's `createServerClient`:
   `response.cookies.set(name, value, request.cookies.has(SHORT_SESSION_COOKIE) ? sessionOnly(options) : options)`.
   Without it, an unchecked sign-in becomes a normal 400-day session after the first token refresh (about 1 hour).
-- **Manager (`lib/actions/auth.ts`, `logoutAction`)**, optional: delete `labina-short` on sign-out. Harmless if left
-  (it dies with the browser session, and a checked sign-in removes it).
+- **Manager (`lib/actions/auth.ts`, `logoutAction`)**, optional: delete `labina-short` on sign-out. Done by agent 3 (d703fee).
+- **Manager (`lib/actions/**`, `lib/phone-login.ts`)**, done by the manager (6afa06f, `lib/signed-in-hint.ts markSignedIn`), staying signed in (order C): every other action that creates a session
+  and then redirects should also set the header hint, or the first page after it shows «sign in» on cached pages (same cause
+  as the login fix above). One line after the successful sign-in:
+  `(await cookies()).set(HINT_COOKIE, '1', hintOptions(false))` (from `lib/ds/remember.ts`). The places: sign-up and
+  re-sign-ins in `lib/actions/citizen-portal.ts` (lines 141, 312, 379, 482), `lib/actions/auth.ts` (122, 252),
+  `lib/actions/account.ts` (48), `lib/phone-login.ts` (108, 123, 138). Optional: `logoutAction` deletes `labina-hint` too
+  (today the next page clears it, after one extra `/api/session` call).
+- **Closed loop (order B), what the app side can't do alone.** Exact shapes; the map is above.
+  1. **Agent 3 (`middleware.ts`)**: send «ابدأ مشروعك» to the resume page when there is something to resume. In
+     `cachedTwin`, before `const keys = FILTERED[page]`:
+     `if (page === 'commencer' && [...params.keys()].every(outside) && (signedIn || request.cookies.has(BASKET_COOKIE_NAME) || request.cookies.has(CARRY_COOKIE_NAME))) return to('commencer/suite')`.
+     A rewrite: the address stays `/commencer`, new visitors keep the cached page, `?nouveau=1` (a param) always gets the
+     normal start. `/commencer/suite` is built and tested (`app/[locale]/commencer/suite/page.tsx`).
+  2. **Manager (`lib/board-draft.ts`, `adoptVisitorBasket`)**: when the basket is empty but an estimate was carried, still
+     open the board, so the estimate is never left in a cookie after sign-up:
+     `if (ids.length === 0) { if (await readCarried()) await ensureDraft(citizenId); return 0 }`. (My `/projet` already
+     avoids the trap; phone-code and client-link sign-ins go through the same function.)
+  3. **Manager (`lib/actions/citizen-portal.ts`, `depositRequestAction`, estimate path)**: if the citizen has a draft board
+     with available picks, the picks must go with the request: write the house from the estimate into the draft (as
+     `saveBoardAction` does) and send through the board (`sendBoardAction`'s snapshot + `request_id`), or at least set
+     `client_projects.status='sent', request_id, sent_snapshot` on that draft. Today a visitor who picked pieces and then
+     pressed «ابعث مطلبك توّا» on the estimate gets a request without them.
+  4. **Start date** («وقتاش تحبّ تبدا؟», owner's order: «+ start date + note»):
+     - agent 3, additive migration `2027…_v4_admin_request_start.sql`:
+       `alter table housing_requests add column wanted_start date null check (wanted_start is null or wanted_start = date_trunc('month', wanted_start)::date);`
+       (the first day of the month the client wants to start; null = «I don't know yet»); show it on the admin request
+       page and in the new-request email;
+     - manager: `sendBoardAction` and `depositRequestAction` read `wanted_start` (`YYYY-MM`, this month to +24 months) and
+       write `wanted_start: '<YYYY-MM>-01'`;
+     - the on-plan wizard already asks «when do you want to start» (`start`: `m3`… in `PlanWizard`) but it only reaches the
+       request as text inside the note; once the column exists I map it to `wanted_start` in the link to step 5;
+     - agent 2 (`citoyen/(espace)/demandes/nouvelle`): the field (a month list + «ما نعرفش بعد»), and on the same screen
+       the contact line (name and phone from the account, «بدّل» → profile) and the picks as a list (name, firm, amount),
+       not only their count. The note is already there (`description`).
+- **Manager or agent 3 (`lib/supabase.ts`, `authClient`)**, done by the manager (6afa06f), staying signed in: its `setAll` writes refreshed session cookies
+  for 400 days even when `labina-short` is there. It refreshes only outside the middleware (`/api/*` routes such as
+  `/api/session`), so it is rare, but an unchecked sign-in could then survive closing the browser. Same line as the
+  middleware: `store.set(name, value, store.has(SHORT_SESSION_COOKIE) && value ? sessionOnly(options) : options)`.
 
 ## Ask the owner
+
+- **Staying signed in on the live site** (order C): the live site does not have V4 yet, and its code already keeps the session
+  for 400 days, so if you get signed out there the cause is probably a setting in the **production** Supabase project, which I
+  must not open. Please check in the Supabase dashboard → Authentication → Sessions: «Time-box user sessions» and «Inactivity
+  timeout» should both be off (0); and in Authentication → JWT: expiry 3600 s, refresh token reuse interval 10 s (same as
+  local). Also: on which phone or browser, and after how long, did it sign you out?
 
 ## Notes
 
