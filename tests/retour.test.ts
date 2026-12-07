@@ -236,7 +236,11 @@ describe('الفلاش في كلّ صفحة', () => {
   const count = (source: string, piece: string) => source.split(piece).length - 1
 
   it('الفضاءات الثلاثة تمرّ بهيكل واحد، وفيه الفلاش: في رأس الهاتف وفوق الصفحة على الحاسوب', () => {
-    for (const layout of ['app/[locale]/admin/layout.tsx', 'app/[locale]/citoyen/(espace)/layout.tsx', 'app/[locale]/fournisseur/(portal)/layout.tsx']) expect(read(layout), layout).toContain('<Shell')
+    for (const layout of ['app/[locale]/citoyen/(espace)/layout.tsx', 'app/[locale]/fournisseur/(portal)/layout.tsx']) expect(read(layout), layout).toContain('<Shell')
+    // V4 (07/12/2026): the admin has its own frame, with the same arrow in the phone's top bar and above the page on a desktop
+    expect(read('app/[locale]/admin/layout.tsx')).toContain('<AdminShell')
+    expect(read('components/admin/AdminShell.tsx')).toContain('<BackArrow label={v.back} signedIn className="ak-top-btn" />')
+    expect(read('components/admin/AdminNav.tsx')).toContain('<BackArrow label={back} signedIn className="ak-path-back" />')
     expect(count(SHELL, '<BackArrow')).toBe(2)
     expect(SHELL).toContain('<BackArrow label={t.common.back} signedIn className=')
     expect(SHELL).toContain('<BackArrow label={t.common.back} signedIn text className=')
@@ -280,8 +284,9 @@ describe('الفلاش في كلّ صفحة', () => {
     const CATCH = read('app/[locale]/[...introuvable]/page.tsx')
     expect(CATCH).toContain('notFound()')
     expect(CATCH).not.toContain('PublicHeader')
-    const VIEW = read('components/NotFoundDs.tsx')
-    expect(read('app/[locale]/not-found.tsx')).toContain('<NotFoundView ')
+    // V4: الشاشة الجديدة (components/ds/v4/NotFoundV4.tsx)
+    const VIEW = read('components/ds/v4/NotFoundV4.tsx')
+    expect(read('app/[locale]/not-found.tsx')).toContain('<NotFoundV4View ')
     expect(VIEW).toContain('<BackArrow label={x.back} signedIn={signedIn}')
     // زرّ «رجوع» ثاني ممنوع: الفلاش برك
     expect(VIEW).not.toContain('common.back}</')

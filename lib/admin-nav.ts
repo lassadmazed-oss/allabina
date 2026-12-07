@@ -89,6 +89,8 @@ export async function adminNavItems(session: Session, t: Dict, base: string): Pr
     const waiting = requestsWaiting + needsWaiting + transportsWaiting
     items.push({ href: `${base}/achats`, label: t.nav.purchases, badge: waiting || undefined, icon: 'basket', group: g.works })
   }
+  // V4 (07/12/2026): the money door opens on its overview page (agent 4 rebuilds it), for whoever may open it
+  if (has('budgets.read') || has('suppliers.read')) items.push({ href: `${base}/finances`, label: t.v4admin.moneyHome, icon: 'coins', group: g.works })
   if (has('budgets.read')) items.push({ href: `${base}/depenses`, label: t.nav.expenses, icon: 'coins', group: g.works })
   // «كشف الحساب» (30/11/2026)
   if (has('budgets.read')) items.push({ href: `${base}/kashf`, label: t.nav.statement, icon: 'file', group: g.works })
@@ -126,6 +128,8 @@ export async function adminNavItems(session: Session, t: Dict, base: string): Pr
   if (has('users.manage')) items.push({ href: `${base}/sms`, label: t.nav.sms, icon: 'phone', group: settings })
   if (has('audit.read')) items.push({ href: `${base}/journal`, label: t.nav.journal, icon: 'file', group: settings })
   items.push({ href: `${base}/compte`, label: t.nav.account, icon: 'user', group: settings })
+  // V4 (07/12/2026): every setting in one place, from the account sheet
+  if (!fieldOnly && !session.mustChangePassword) items.push({ href: `${base}/outils`, label: t.v4admin.allSettings, icon: 'settings', group: settings })
 
   return items
 }

@@ -18,6 +18,17 @@ The manager is the Claude chat open in the `allabina desing` folder (the one tha
 - **Dev server.** Run it with the `.claude/launch.json` entry that has your port (`v4-1-public` … `v4-4-admin-areas`). If your chat still lives in `allabina desing`, use the entry with the same name in that folder's launch file.
 - **Getting the others' work.** When the manager says so, run `git merge v4/base` in your folder. That's how you receive the others' work (for example the admin kit). Never merge another agent's branch directly.
 
+## Questions go to the manager, not the owner
+
+The owner asked the manager to answer the agents. Send any question about coordination, files, ownership or technical choices to the manager with SendMessage (the «صفحة اللبنة» chat in `allabina desing`).
+
+Only the owner's own decisions go to the user: money, real data, removing a feature, design taste.
+
+**Never leave anyone waiting.** Send owner-level questions to the manager too. The manager decides them, or bundles them, so you don't block. The rule while simplifying:
+- fold or hide, never delete;
+- never change rights or stored data;
+- list every proposed removal under **"Owner checklist: remove?"** in your log; the owner ticks the whole list once, at review.
+
 ## Your files (everything else is read only for you)
 
 **Agent 1, public pages:**
@@ -37,19 +48,22 @@ The manager is the Claude chat open in the `allabina desing` folder (the one tha
 - `app/[locale]/admin/layout.tsx`, `app/[locale]/admin/page.tsx`, `app/[locale]/admin/loading.tsx`
 - these sections: `projets`, `demandes`, `citoyens`, `devis`, `consultations`, `metres`, `missions`, `montage`, `suivi`, `kashf`, `chantiers`
 - `components/admin/**` except `components/admin/areas/**`
-- `lib/admin-nav.ts`, `lib/auth.ts`, `lib/rbac.ts`, `middleware.ts`, `next.config.mjs`
+- `lib/admin-nav.ts`, `lib/auth.ts`, `lib/actions/auth.ts`, `lib/rbac.ts`, `lib/today-queue.ts`, `middleware.ts`, `next.config.mjs`
+- `lib/admin-doors.ts` and `components/AdminDoors.tsx`: delete them once nothing imports them
+  - `lib/today-queue.ts` counts pending suppliers twice (found by agent 4).
 - `styles/v4/admin.css`, `lib/i18n/v4/admin.ts`
 
 **Agent 4, admin areas:**
 - these sections, with their `loading.tsx` files: `fournisseurs`, `prestataires`, `candidatures`, `prospection`, `reponses`, `offres`, `packs`, `abonnements`, `publicite`, `publications`, `choix`, `categories`, `materiaux`, `lots`, `postes`, `prix`, `prix-marche`, `tarifs`, `unites`, `hasiba`, `lbina`, `modeles`, `simulateur`, `finances`, `factures`, `depenses`, `achats`, `commandes`, `emails`, `sms`, `notifications`, `utilisateurs`, `compte`, `journal`, `corbeille`, `outils`
-- `components/admin/areas/**`
+- `components/admin/areas/**`. Server-only queries and actions may live here too, each starting with `import 'server-only'`.
 - `styles/v4/admin-areas.css`, `lib/i18n/v4/adminAreas.ts`
 
 **The manager only:**
 - `lib/i18n/ar.ts`, `lib/i18n/fr.ts`, `lib/i18n/index.ts`
 - `app/[locale]/layout.tsx`, `app/globals.css`, `components/ui*`
 - `lib/actions/**` and `lib/*-queries.ts`: they are shared, so add new functions in new files inside your own area instead of changing these
-- `package.json`, `supabase/config.toml`, `docs/PLAN.md`, this file
+- `package.json`, `supabase/config.toml`, `docs/PLAN.md`, `scripts/check-access.mjs`, this file
+  - For check-access: put the new rows your redirects need in your log, and the manager adds them.
 
 If you need any of these changed, write it under "Needs from other tracks" in your log and tell the user. Don't edit.
 

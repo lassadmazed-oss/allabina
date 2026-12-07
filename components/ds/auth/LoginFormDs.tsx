@@ -2,7 +2,8 @@
 
 import { useActionState } from 'react'
 import AxSubmit from '@/components/ds/auth/AxSubmit'
-import { loginAction, type LoginState } from '@/lib/actions/auth'
+import type { LoginState } from '@/lib/actions/auth'
+import { loginRememberAction } from '@/lib/ds/login-action'
 
 export type LoginTexts = {
   by: string
@@ -20,6 +21,8 @@ export type LoginTexts = {
   tooMany: string
   unconfirmed: string
   unconfirmedLink: string
+  /** «خلّيني داخل في الجهاز هذا» */
+  remember: string
 }
 
 /**
@@ -29,10 +32,11 @@ export type LoginTexts = {
  *
  * الأيقونات (Ic3d) تجي من الصفحة: components/ds/parts فيه شريحة الأيقونات الكلّ، ما تدخلش للمتصفّح.
  *
- * «خلّيني داخل في الجهاز هذا» ما فماش منها: الجلسة ديما تقعد في الجهاز، وزرّ ما يبدّل شيء يغلّط — في التقرير.
+ * «خلّيني داخل في الجهاز هذا» (V4، 07/12/2026) كيما التصميم، محلولة افتراضياً: تنحّيها = الجلسة تتمسح كي يسكّر
+ * المتصفّح (lib/ds/login-action.ts). `remember_shown` يقول للخادم اللي الخانة كانت قدّامو (خانة منحّية ما تتبعثش).
  */
 export default function LoginFormDs({ locale, next, forgotHref, x, icons }: { locale: string; next?: string; forgotHref: string; x: LoginTexts; icons: { mail: React.ReactNode; key: React.ReactNode } }) {
-  const [state, action] = useActionState<LoginState, FormData>(loginAction, {})
+  const [state, action] = useActionState<LoginState, FormData>(loginRememberAction, {})
   // رجع بغلطة بعد ما دخل بالإيميل: الإيميل يقعد هو المحلول
   const byMail = (state.email ?? '').includes('@')
   const typed = state.email ?? ''
@@ -55,6 +59,7 @@ export default function LoginFormDs({ locale, next, forgotHref, x, icons }: { lo
   return (
     <form className="ax-form" data-form="login" action={action}>
       <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="remember_shown" value="1" />
       {next && <input type="hidden" name="next" value={next} />}
       <div className="ax-seg" role="radiogroup" aria-label={x.by}>
         <span className="ax-seg-thumb" aria-hidden="true"></span>
@@ -173,6 +178,15 @@ export default function LoginFormDs({ locale, next, forgotHref, x, icons }: { lo
           {err}
         </p>
       )}
+      <label className="ax-check">
+        <input type="checkbox" name="remember" defaultChecked />
+        <span className="ax-cb" aria-hidden="true">
+          <svg className="i" aria-hidden="true">
+            <use href="#i-check" />
+          </svg>
+        </span>
+        <span>{x.remember}</span>
+      </label>
       <AxSubmit label={x.submit} kind="login" />
     </form>
   )

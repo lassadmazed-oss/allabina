@@ -1,12 +1,12 @@
 import PublicHeader from '@/components/PublicHeader'
-import InstallDs from '@/components/ds/b6/InstallDs'
-import { Swoosh } from '@/components/ds/b6/parts'
-import { Ic3d, Ico, pick, v } from '@/components/ds/parts'
+import { InstallCards, InstallMain } from '@/components/ds/v4/InstallV4'
+import { PhotoHero, SecHead, TileList, type Tile } from '@/components/ds/v4/kit'
+import { Ic3d } from '@/components/ds/parts'
 import { companyPhoneHref, companyPhoneLabel } from '@/lib/company'
 import { getDict, toLocale } from '@/lib/i18n'
 import { pageSeo } from '@/lib/seo'
-import '@/styles/ds/legal.css'
 import '@/styles/ds-b6.css'
+import '@/styles/ds-v4.css'
 
 /**
  * صفحة عمومية مخبّية (04/12/2026، «سرعة الصفحات العمومية»، المرحلة 2): ما تقراش الجلسة ولا الطلب، فتتحضّر مرّة
@@ -20,103 +20,72 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { ...pageSeo(locale, '/application', t), title: t.install.title }
 }
 
-/** الفوائد الثلاثة بأيقوناتها (نفس ترتيب t.install.benefits) */
-const BENEFIT_ICONS = ['blueprint', 'hardhat', 'stopwatch']
+/** البطاقات الأربعة بالتصاور (نفس ترتيب v4public.app.cards) */
+const CARDS: Omit<Tile, 'title' | 'sub'>[] = [
+  { photo: 'proj-house', icon: 'calculator' },
+  { photo: 'apropos', icon: 'hardhat', pos: '30% 50%' },
+  { photo: 'tile-interior', icon: 'sofa' },
+  { photo: 'proj-villa', icon: 'phone', pos: '50% 78%' },
+]
 
 /**
- * «نزّل تطبيق اللَّبنة» (25/11/2026) — صفحة يجيها الإشهار مباشرة («ثبّت التطبيق»)، ومن القائمة: زرّ التثبيت متاع
- * أندرويد كي يكون Chrome جاهز، والتعليمات الزوز (أندرويد وآيفون) ديما ظاهرة، ونصيحة لمن هو داخل فيسبوك/إنستغرام.
+ * «نزّل تطبيق اللَّبنة» (25/11/2026) — الإشهار يجي هنا مباشرة («ثبّت التطبيق»)، أغلبو من التليفون.
  *
- * بلبنات التصميم الجديد (الدفعة 6، 07/12/2026)، كيما «اتّصل بنا»: الواجهة الدافية بالشمس والنقاط، أيقونة التطبيق
- * والشريحة الصفراء والعنوان بكلمتو الذهبية، الفوائد في ثلاث بطاقات بأيقوناتها، «اختار تليفونك» بزوز بطاقات (أندرويد
- * بالـAPK وخطواتو، الآيفون بخطوات Safari — components/ds/b6/InstallDs.tsx)، و«عندك مشكل؟» في البطاقة الغامقة.
+ * V4 (07/12/2026، «تبديل كامل»): التليفون قبل كلّ شيء. الواجهة الغامقة بتصويرة دار مكمّلة، وفيها زرّ واحد يعرف تليفونك
+ * (أندرويد: الـAPK مباشرة؛ آيفون: الخطوات؛ داخل فيسبوك: «انسخ الرابط» — components/ds/v4/InstallV4.tsx)؛ شنوّة تلقى
+ * فيه في أربعة بطاقات بالتصاور؛ البطاقتين بالخطوات (تليفونك الأوّل)؛ وسطر المساعدة بالتليفون.
  */
 export default async function ApplicationPage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
   const i = t.install
-  const L = pick(locale)
+  const x = t.v4public.app
+  const v4 = { iosCta: x.iosCta, mine: x.mine, free: x.free }
 
   return (
     <>
-      <PublicHeader locale={locale} t={t} path="/application" overlay solid />
-      <div className="ds ds-c-legal">
-        <main id="main" className="lg b6-app">
-          <section className="lg-hero" aria-labelledby="lg-title" data-animate>
-            <span className="pt-sun" aria-hidden="true"></span>
-            <span className="pt-dotgrid" aria-hidden="true"></span>
-            <div className="container lg-hero-in">
+      <PublicHeader locale={locale} t={t} path="/application" overlay />
+      <div className="ds">
+        <main id="main" className="v4-app">
+          <PhotoHero photo="proj-villa" pos="50% 70%" labelledBy="app-title">
+            <div className="v4-app-id">
               {/* eslint-disable-next-line @next/next/no-img-element -- أيقونة التطبيق الثابتة في public/icons */}
-              <img src="/icons/labina-192.png" alt="" width={96} height={96} className="b6-app-icon" data-up />
-              <p className="pt-chip b6-chip-gap" data-up style={v({ '--d': '.04s' })}>
-                <Ic3d name="phone" size={36} eager />
-                {i.nav}
-              </p>
-              <h1 id="lg-title" data-up style={v({ '--d': '.08s' })}>
-                {L('نزّل تطبيق', 'Installez l’application')}{' '}
-                <span className="pt-gold">
-                  {L('اللَّبنة', 'AL LABINA')}
-                  <Swoosh />
-                </span>
-              </h1>
-              <p className="lg-lead" data-up style={v({ '--d': '.12s' })}>
-                {i.lede}
-              </p>
-              <p className="b6-hero-acts" data-up style={v({ '--d': '.16s' })}>
-                <a className="btn btn-primary btn-lg magnetic" href="#installer">
-                  {i.installNow}
-                  <Ico id="arrow" className="i i-move b6-flip" />
+              <img src="/icons/labina-192.png" alt="" width={64} height={64} className="v4-app-icon" />
+              <span>
+                <b>{t.brand}</b>
+                <small dir="ltr">allabina.site</small>
+              </span>
+            </div>
+            <h1 id="app-title">
+              {x.titleA} <span className="v4-gold">{x.titleB}</span>
+            </h1>
+            <p className="v4-hero-lead">{i.lede}</p>
+            <InstallMain texts={i} v4={v4} />
+          </PhotoHero>
+
+          <section className="v4-sec" aria-labelledby="app-what">
+            <div className="container">
+              <SecHead id="app-what" title={x.whatTitle} />
+              <TileList label={x.whatTitle} tiles={CARDS.map((c, k) => ({ ...c, title: x.cards[k].title, sub: x.cards[k].sub }))} />
+            </div>
+          </section>
+
+          <section id="installer" className="v4-sec" aria-labelledby="installer-t">
+            <div className="container">
+              <SecHead id="installer-t" title={x.stepsTitle} sub={x.stepsSub} />
+              <InstallCards texts={i} v4={v4} />
+            </div>
+          </section>
+
+          <section className="v4-sec v4-sec--end" aria-label={x.help}>
+            <div className="container">
+              <div className="v4-help">
+                <Ic3d name="headset" size={46} />
+                <p>{x.help}</p>
+                <a className="btn btn-dark" href={companyPhoneHref()}>
+                  <span dir="ltr">{companyPhoneLabel()}</span>
                 </a>
-              </p>
-              <ul className="ct-ways b6-benefits" data-up style={v({ '--d': '.2s' })}>
-                {i.benefits.map((benefit, k) => (
-                  <li key={benefit} className={`ct-way${k === 0 ? ' ct-way--y' : ''}`}>
-                    <div className="ct-way-top">
-                      <span className="ct-way-ic" aria-hidden="true">
-                        <Ic3d name={BENEFIT_ICONS[k] ?? 'phone'} size={54} eager />
-                      </span>
-                    </div>
-                    <p className="b6-benefit">{benefit}</p>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </section>
-
-          <section id="installer" className="b6-sec" aria-labelledby="installer-t">
-            <div className="container">
-              <div className="ct-head" data-reveal>
-                <h2 id="installer-t">
-                  {L('اختار', 'Choisissez')} <span>{L('تليفونك', 'votre téléphone')}</span>
-                </h2>
-                <p>{L('دقيقة وحدة، وتلقى اللَّبنة على شاشتك كيف أيّ تطبيق.', 'Une minute, et AL LABINA est sur votre écran comme n’importe quelle application.')}</p>
               </div>
-              <InstallDs texts={i} locale={locale} />
-            </div>
-          </section>
-
-          <section className="b6-sec b6-sec--end" aria-label={L('عندك مشكل في التثبيت؟', 'Un souci d’installation ?')}>
-            <div className="container">
-              <aside className="lg-ask">
-                <span className="lg-ask-ic" aria-hidden="true">
-                  <Ic3d name="headset" size={64} />
-                </span>
-                <div>
-                  <h2>{L('عندك مشكل في التثبيت؟', 'Un souci pour installer ?')}</h2>
-                  <p>{L('عيّطلنا ولّا اكتبلنا، فريق اللّبنة يعاونك خطوة بخطوة.', 'Appelez-nous ou écrivez-nous : l’équipe Al Labina vous guide pas à pas.')}</p>
-                </div>
-                <div className="lg-ask-acts">
-                  <a className="lg-btn lg-btn--y" href={companyPhoneHref()}>
-                    <span dir="ltr">{companyPhoneLabel()}</span>
-                    <span className="lg-btn-ar" aria-hidden="true">
-                      <Ico id="phone" className="i" />
-                    </span>
-                  </a>
-                  <a className="lg-btn lg-btn--ghost" href={`/${locale}/contact`}>
-                    {L('اتّصل بنا', t.legal.contactTitle)}
-                  </a>
-                </div>
-              </aside>
             </div>
           </section>
         </main>

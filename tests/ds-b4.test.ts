@@ -80,7 +80,9 @@ describe('الدخول (connexion.html): نفس الخلفية، نفس الحم
   const page = read(PAGES.login)
 
   it('loginAction كيما قبل: الوجهة في خانة مخفيّة والخادم يتثبّت منها، والغلطات الأربعة', () => {
-    expect(LOGIN_FORM).toContain("import { loginAction, type LoginState } from '@/lib/actions/auth'")
+    expect(LOGIN_FORM).toContain("import type { LoginState } from '@/lib/actions/auth'")
+    // V4: loginAction ملفوف في «خلّيني داخل في الجهاز هذا»
+    expect(LOGIN_FORM).toContain("import { loginRememberAction } from '@/lib/ds/login-action'")
     expect(LOGIN_FORM).toContain('{next && <input type="hidden" name="next" value={next} />}')
     expect(page).toContain('next={typeof next === \'string\' ? next : undefined}')
     for (const e of ["state.error === 'unconfirmed'", "state.error === 'suspended'", "state.error === 'too_many'"]) expect(LOGIN_FORM).toContain(e)
