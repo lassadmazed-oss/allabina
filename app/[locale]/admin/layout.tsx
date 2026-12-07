@@ -43,7 +43,7 @@ export default async function AdminLayout({
   // المنشورات المبرمجة اللي جا وقتها: ما عادش تتنشر ورا صفحات الإدارة (السرعة 6، 03/12/2026) — الكرون
   // متاع السخونة يتفقّدها كلّ خمس دقايق (lib/warm.ts)، والتليفون ما يتقاسم الخادم مع Meta
 
-  // الأبواب الخمسة (النموذج V3، 02/12/2026): اليوم · الملفات · الحضائر · المالية · الأدوات — كلّ باب بصفحاتو
+  // الأبواب الخمسة كيما «استوديو التصميم» (07/12/2026): اليوم · الحرفاء والديفي · الورشات · الشركاء والعرض · المالية والباقات
   const doors = adminDoors(items, t, base, session.mustChangePassword)
   const roleLabel = (roleRows ?? []).map((r) => nameOf(locale, r)).join(' · ')
   const display = cleanDisplay(prefs?.display_prefs)

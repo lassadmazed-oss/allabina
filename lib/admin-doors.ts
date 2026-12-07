@@ -1,38 +1,43 @@
 import type { IconName } from '@/components/Icon'
 
 /**
- * الإدارة بخمسة أبواب (النموذج V3، صاحب المشروع، 02/12/2026: «التجربة متاع الإدارة تكون هكا وإلا أسهل»): اليوم ·
- * الملفات · الحضائر · المالية · الأدوات — بلاصة قرابة أربعين رابط في القائمة. الروابط نفسها ما تبدّلتش (الإشعارات
- * والإيميلات تبقى تخدم): كلّ صفحة تتبع باب حسب أوّل كلمة في مسارها، والباب يبان كان فيه صفحة يحقّلك تحلّها.
+ * الإدارة بخمسة أبواب بالضبط كيما «استوديو التصميم» (صاحب المشروع، 07/12/2026: «اعملها بالضبط … التنظيم والوظائف»،
+ * A1–A7 في public/pitch/design-proposal.html): اليوم · الحرفاء والديفي · الورشات · الشركاء والعرض · المالية والباقات.
+ * قبل (V3، 02/12/2026) كانو: اليوم · الملفات · الحضائر · المالية · الأدوات — «الأدوات» تفرّقت على الأبواب، والشركاء ولّاو
+ * باب وحدو، والباكات والإشهار والفريق والإعدادات تحت المالية. الروابط نفسها ما تبدّلتش (الإشعارات والإيميلات تبقى تخدم):
+ * كلّ صفحة تتبع باب حسب أوّل كلمة في مسارها، والباب يبان كان فيه صفحة يحقّلك تحلّها.
  *
  * دوال صافية، بلا قاعدة.
  */
 
-export const DOORS = ['today', 'files', 'sites', 'finance', 'tools'] as const
+export const DOORS = ['today', 'files', 'sites', 'partners', 'finance'] as const
 export type Door = (typeof DOORS)[number]
 
 export const DOOR_ICON: Record<Door, IconName> = {
   today: 'home',
   files: 'file',
   sites: 'helmet',
+  partners: 'users',
   finance: 'coins',
-  tools: 'grid',
 }
 
-/** الصفحة اللي يحلّها الباب (بعد `/{locale}/admin`) — «الملفات» تبدّلها layout كان المشاريع موش من حقّك */
+/** الصفحة اللي يحلّها الباب (بعد `/{locale}/admin`) — كان موش من حقّك، الباب يحلّ أوّل صفحة فيه تحقّلك */
 export const DOOR_HOME: Record<Door, string> = {
   today: '',
   files: '/projets',
   sites: '/chantiers',
+  partners: '/prospection',
   finance: '/finances',
-  tools: '/outils',
 }
 
 /** أوّل كلمة في المسار ← الباب */
 const SEGMENT_DOOR: Record<string, Door> = {
+  // اليوم: قائمة الخدمة، الإشعارات، حسابي، وكلّ الصفحات
   '': 'today',
   notifications: 'today',
-  // الملفات: من المطلب للعرض والعقد
+  compte: 'today',
+  outils: 'today',
+  // الحرفاء والديفي (A3): من المطلب للمتري والديفي والعرض — ومكتبة الديفي والأسعار
   projets: 'files',
   suivi: 'files',
   demandes: 'files',
@@ -41,29 +46,57 @@ const SEGMENT_DOOR: Record<string, Door> = {
   devis: 'files',
   metres: 'files',
   offres: 'files',
-  // الحضائر
+  modeles: 'files',
+  corbeille: 'files',
+  postes: 'files',
+  tarifs: 'files',
+  lots: 'files',
+  simulateur: 'files',
+  hasiba: 'files',
+  lbina: 'files',
+  materiaux: 'files',
+  categories: 'files',
+  unites: 'files',
+  prix: 'files',
+  'prix-marche': 'files',
+  // الورشات (A4–A6): الحضيرة، الخلاص والعهدة، القصّة والمونتاج والمنشورات
   chantiers: 'sites',
   missions: 'sites',
   prestataires: 'sites',
-  // المالية
+  montage: 'sites',
+  publications: 'sites',
+  // الشركاء والعرض (A2): المتابعة التجارية، العرض، الشركاء ومحتواهم
+  prospection: 'partners',
+  fournisseurs: 'partners',
+  candidatures: 'partners',
+  choix: 'partners',
+  // المالية والباقات (A7): الفلوس، الباكات والفواتير، الإشهار، الفريق والإعدادات
   finances: 'finance',
   depenses: 'finance',
   achats: 'finance',
   commandes: 'finance',
   kashf: 'finance',
   factures: 'finance',
-  // الأدوات: الباقي الكلّ
-  outils: 'tools',
+  abonnements: 'finance',
+  packs: 'finance',
+  publicite: 'finance',
+  utilisateurs: 'finance',
+  emails: 'finance',
+  sms: 'finance',
+  journal: 'finance',
 }
 
-/** الأدوات: أربع مجموعات كيما النموذج */
-export const TOOL_GROUPS = [
-  { key: 'partners', icon: 'users', segments: ['fournisseurs', 'prospection', 'abonnements', 'packs', 'candidatures'] },
-  { key: 'catalog', icon: 'grid', segments: ['materiaux', 'categories', 'unites', 'prix', 'choix', 'postes', 'tarifs', 'lots', 'simulateur', 'hasiba', 'lbina', 'prix-marche'] },
-  { key: 'site', icon: 'megaphone', segments: ['publications', 'modeles', 'montage', 'publicite'] },
-  { key: 'settings', icon: 'settings', segments: ['utilisateurs', 'emails', 'sms', 'journal', 'corbeille', 'compte'] },
-] as const satisfies readonly { key: string; icon: IconName; segments: readonly string[] }[]
-export type ToolGroup = (typeof TOOL_GROUPS)[number]['key']
+/**
+ * صفحات الباب اللي ما تتحلّش كلّ يوم (المكتبة، الإعدادات): في سطر صفحات الباب تتطوى تحت «أدوات أخرى» باش السطر يقعد
+ * قصير — نفس الصفحات ونفس الروابط.
+ */
+export const DOOR_MORE: Record<Door, readonly string[]> = {
+  today: [],
+  files: ['corbeille', 'postes', 'tarifs', 'lots', 'simulateur', 'materiaux', 'categories', 'unites', 'prix', 'hasiba', 'lbina', 'prix-marche'],
+  sites: ['prestataires'],
+  partners: [],
+  finance: ['emails', 'sms', 'journal'],
+}
 
 /** أوّل كلمة بعد `/{locale}/admin` — '' للوحة نفسها، null كان المسار موش في الإدارة */
 export function adminSegment(pathname: string): string | null {
@@ -72,21 +105,21 @@ export function adminSegment(pathname: string): string | null {
   return m[1] ?? ''
 }
 
-/** الباب متاع أيّ صفحة في الإدارة: اللي موش معروف يمشي للأدوات */
+/** الباب متاع أيّ صفحة في الإدارة: اللي موش معروف يمشي للمالية والإعدادات */
 export function doorOf(pathname: string): Door | null {
   const seg = adminSegment(pathname)
   if (seg === null) return null
-  return SEGMENT_DOOR[seg] ?? 'tools'
+  return SEGMENT_DOOR[seg] ?? 'finance'
 }
 
-/** المجموعة متاع صفحة في الأدوات */
-export function toolGroupOf(pathname: string): ToolGroup | null {
+/** صفحة من «أدوات أخرى» في بابها؟ */
+export function isMorePage(pathname: string): boolean {
   const seg = adminSegment(pathname)
-  if (seg === null) return null
-  return TOOL_GROUPS.find((g) => (g.segments as readonly string[]).includes(seg))?.key ?? null
+  const door = doorOf(pathname)
+  return seg !== null && door !== null && DOOR_MORE[door].includes(seg)
 }
 
-/** للبحث في الأدوات: بلا شكل ولا همزات، والحروف الصغار */
+/** للبحث في «كلّ الصفحات»: بلا شكل ولا همزات، والحروف الصغار */
 export function normalizeSearch(s: string): string {
   return s
     .normalize('NFD')

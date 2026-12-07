@@ -5,13 +5,18 @@ import { usePathname } from 'next/navigation'
 import Icon from '@/components/Icon'
 import type { NavItem } from '@/components/NavLinks'
 import { SpaceIcon } from '@/components/SpaceIcon'
-import { doorOf, longestMatch, type Door } from '@/lib/admin-doors'
+import { doorOf, isMorePage, longestMatch, type Door } from '@/lib/admin-doors'
 import type { DoorItem } from '@/lib/admin-nav'
 
 /**
- * الأبواب الخمسة في الإدارة (النموذج V3، صاحب المشروع، 02/12/2026): على الحاسوب في القائمة الجانبية، وعلى التليفون
- * سطر فوق تحت الرأس («فوق كيما النموذج»). الباب المفتوح = الباب متاع الصفحة (lib/admin-doors.ts)، موش أطول رابط.
+ * الأبواب الخمسة في الإدارة كيما «استوديو التصميم» (07/12/2026): اليوم · الحرفاء والديفي · الورشات · الشركاء والعرض ·
+ * المالية والباقات. على الحاسوب في القائمة الجانبية (وتحتها «كلّ الصفحات»)، وعلى التليفون سطر فوق تحت الرأس. الباب
+ * المفتوح = الباب متاع الصفحة (lib/admin-doors.ts)، موش أطول رابط.
  */
+
+/** الكلمات القليلة متاع المكوّن (موش في القاموس الكبير، باش ما يتقلش على التليفون) */
+const L = (pathname: string) =>
+  pathname.startsWith('/fr/') ? { all: 'Toutes les pages', more: 'Autres outils' } : { all: 'كلّ الصفحات', more: 'أدوات أخرى' }
 
 const badgeCls = 'num shrink-0 rounded-full bg-gold-light px-2 text-xs font-bold text-ink'
 
@@ -19,6 +24,7 @@ const badgeCls = 'num shrink-0 rounded-full bg-gold-light px-2 text-xs font-bold
 export function DoorRail({ doors, label }: { doors: readonly DoorItem[]; label: string }) {
   const pathname = usePathname()
   const current = doorOf(pathname)
+  const home = doors.find((d) => d.key === 'today')?.href
   return (
     <nav id="admin-doors" aria-label={label} className="grid gap-1 px-3 pb-3">
       {doors.map((d) => {
@@ -43,6 +49,18 @@ export function DoorRail({ doors, label }: { doors: readonly DoorItem[]; label: 
           </Link>
         )
       })}
+      {/* «كلّ الصفحات»: البحث في الصفحات الكلّ مقسومة على الأبواب — موش باب سادس */}
+      {home && (
+        <Link
+          id="door-all"
+          href={`${home}/outils`}
+          aria-current={pathname === `${home}/outils` ? 'page' : undefined}
+          className={`mt-1 flex min-h-10 items-center gap-2 rounded-xl px-3 font-display text-sm transition ${pathname === `${home}/outils` ? 'text-gold-light' : 'text-white/60 hover:text-white'}`}
+        >
+          <Icon name="search" className="size-4" />
+          {L(pathname).all}
+        </Link>
+      )}
     </nav>
   )
 }
@@ -76,12 +94,12 @@ export function DoorTabs({ doors, label }: { doors: readonly DoorItem[]; label: 
   )
 }
 
-/** الأبواب اللي عندها صفحات تتبدّل بيناتها بسطر تحت المسار (كيما «عروض الملفات» في النموذج) */
-const SUBNAV: readonly Door[] = ['files', 'sites', 'finance']
+/** كلّ باب (غير «اليوم») عندو سطر صفحاتو تحت المسار، كيما «عروض الملفات» في النموذج */
+const SUBNAV: readonly Door[] = ['files', 'sites', 'partners', 'finance']
 
 /**
- * فوق كلّ صفحة موش باب: «الباب / الصفحة» — والباب رابط يرجّعك. وفي الملفات والحضائر والمالية: صفحات الباب في سطر،
- * والمفتوحة معلّمة. الأدوات فيها برشا صفحات: صفحتها هي البحث والمجموعات.
+ * فوق كلّ صفحة موش باب: «الباب / الصفحة» — والباب رابط يرجّعك. وتحتو صفحات الباب في سطر، والمفتوحة معلّمة. الصفحات
+ * اللي ما تتحلّش كلّ يوم (المكتبة، الإعدادات) تتطوى في آخر السطر تحت «أدوات أخرى» ← «كلّ الصفحات» متاع الباب.
  */
 export function DoorPath({
   doors,
@@ -99,10 +117,15 @@ export function DoorPath({
 
   const inside = items.filter((i) => doorOf(i.href) === key)
   // المالية: «نظرة عامّة» هي صفحة الباب نفسها (موش في القائمة القديمة)
-  const pages: NavItem[] = key === 'finance' && !inside.some((i) => i.href === door.href) ? [{ href: door.href, label: labels.overview }, ...inside] : inside
-  const page = longestMatch(pathname, pages)
+  const all: NavItem[] = key === 'finance' && !inside.some((i) => i.href === door.href) ? [{ href: door.href, label: labels.overview }, ...inside] : inside
+  const page = longestMatch(pathname, all)
+  const more = all.filter((i) => isMorePage(i.href))
+  // الصفحة المفتوحة من «أدوات أخرى» تبان في السطر باش تعرف وين إنت
+  const pages = all.filter((i) => !isMorePage(i.href) || i.href === page?.href)
   const onDoor = pathname === door.href
-  const subnav = !!key && SUBNAV.includes(key) && pages.length > 1
+  const subnav = !!key && SUBNAV.includes(key) && all.length > 1
+  const today = doors.find((d) => d.key === 'today')?.href
+  const moreBadge = more.reduce((sum, i) => sum + (typeof i.badge === 'number' && i.href !== page?.href ? i.badge : 0), 0)
 
   return (
     <div className="no-print mb-4 grid gap-2.5">
@@ -140,6 +163,19 @@ export function DoorPath({
                 </li>
               )
             })}
+            {more.length > 0 && today && (
+              <li>
+                <Link
+                  id="admin-subnav-more"
+                  href={`${today}/outils?door=${key}`}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-full border-[1.5px] border-dashed border-line bg-white px-4 font-display text-sm font-medium whitespace-nowrap text-ink-soft transition hover:border-ink hover:text-ink"
+                >
+                  {L(pathname).more}
+                  <small className="num text-muted">{more.length}</small>
+                  {moreBadge ? <span className={badgeCls}>{moreBadge}</span> : null}
+                </Link>
+              </li>
+            )}
           </ul>
         </nav>
       )}

@@ -1,17 +1,18 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { DOORS, DOOR_HOME, TOOL_GROUPS, adminSegment, doorOf, longestMatch, normalizeSearch, toolGroupOf } from '@/lib/admin-doors'
+import { DOORS, DOOR_HOME, DOOR_MORE, adminSegment, doorOf, isMorePage, longestMatch, normalizeSearch } from '@/lib/admin-doors'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
 
 /**
  * الإدارة V3 (النموذج AL_LABINA_Administration_V3، صاحب المشروع، 02/12/2026: «عملها من الكل»): خمسة أبواب، كلّ صفحة
- * تتبع باب بأوّل كلمة في مسارها، والروابط ما تتبدّلش.
+ * تتبع باب بأوّل كلمة في مسارها، والروابط ما تتبدّلش. من 07/12/2026 الأبواب هي متاع «استوديو التصميم» (A1–A7):
+ * «الأدوات» تفرّقت على الأبواب و«الشركاء والعرض» ولّى باب — تبديل مقصود (tests/espaces-admin.test.ts).
  */
 const read = (file: string) => readFileSync(file, 'utf8')
 
 describe('الأبواب الخمسة', () => {
-  it('كلّ صفحة تتبع بابها، واللي موش معروف للأدوات', () => {
+  it('كلّ صفحة تتبع بابها، واللي موش معروف للمالية والإعدادات', () => {
     expect(adminSegment('/ar/admin')).toBe('')
     expect(adminSegment('/fr/admin/projets/x')).toBe('projets')
     expect(adminSegment('/ar/citoyen')).toBeNull()
@@ -22,8 +23,8 @@ describe('الأبواب الخمسة', () => {
     expect(doorOf('/ar/admin/chantiers/abc/rapport/2026-12-02')).toBe('sites')
     expect(doorOf('/ar/admin/factures')).toBe('finance')
     expect(doorOf('/ar/admin/kashf')).toBe('finance')
-    expect(doorOf('/ar/admin/materiaux')).toBe('tools')
-    expect(doorOf('/ar/admin/page-jdida')).toBe('tools')
+    expect(doorOf('/ar/admin/materiaux')).toBe('files')
+    expect(doorOf('/ar/admin/page-jdida')).toBe('finance')
     expect(doorOf('/ar/fournisseur')).toBeNull()
   })
 
@@ -31,13 +32,12 @@ describe('الأبواب الخمسة', () => {
     for (const d of DOORS) expect(doorOf(`/ar/admin${DOOR_HOME[d]}`), d).toBe(d)
   })
 
-  it('الأدوات أربع مجموعات، وكلّ صفحة في مجموعة وحدة برك', () => {
-    const all = TOOL_GROUPS.flatMap((g) => g.segments as readonly string[])
+  it('«أدوات أخرى» في كلّ باب: صفحات من نفس الباب، وكلّ صفحة مرّة وحدة', () => {
+    const all = DOORS.flatMap((d) => DOOR_MORE[d] as readonly string[])
     expect(new Set(all).size).toBe(all.length)
-    for (const seg of all) expect(doorOf(`/ar/admin/${seg}`), seg).toBe('tools')
-    expect(toolGroupOf('/ar/admin/publications')).toBe('site')
-    expect(toolGroupOf('/ar/admin/utilisateurs/x')).toBe('settings')
-    for (const g of TOOL_GROUPS) for (const d of [ar, fr]) expect(d.admin3.tools.groups[g.key], g.key).toBeTruthy()
+    for (const d of DOORS) for (const seg of DOOR_MORE[d]) expect(doorOf(`/ar/admin/${seg}`), seg).toBe(d)
+    expect(isMorePage('/ar/admin/materiaux/x')).toBe(true)
+    expect(isMorePage('/ar/admin/projets')).toBe(false)
   })
 
   it('البحث بلا شكل ولا همزات، والرابط الأطول يغلب', () => {
