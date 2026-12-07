@@ -230,6 +230,16 @@ export const v4espacesAr = {
     qtyArea: '{n} م²',
     qtyCount: '× {n}',
     qtyFixed: 'جزافي',
+    // «ابعثلنا» order F (owner, 07/12 23:35: "Yes, only what's missing"): what is known on one line, only the rest asked
+    knownTitle: 'بدّل المعطيات',
+    change: 'بدّل',
+    done: 'تمّ',
+    more: 'زيد تفاصيل',
+    startsIn: 'يبدا ',
+    ml: 'متر',
+    floorsN: 'طوابق',
+    picksSee: 'اختياراتك ({n})',
+    houseChange: 'بدّل الدار',
   },
   /** order F: the client's quote page — the answer in a sheet, the full quote under it */
   offer: {
@@ -565,6 +575,15 @@ export const v4espacesFr: typeof v4espacesAr = {
     qtyArea: '{n} m²',
     qtyCount: '× {n}',
     qtyFixed: 'forfait',
+    knownTitle: 'Modifier les données',
+    change: 'Modifier',
+    done: 'OK',
+    more: 'Plus de détails',
+    startsIn: 'Début : ',
+    ml: 'm',
+    floorsN: 'niveaux',
+    picksSee: 'Vos choix ({n})',
+    houseChange: 'Modifier la maison',
   },
   offer: {
     title: 'Votre devis',

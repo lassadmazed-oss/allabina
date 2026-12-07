@@ -43,6 +43,15 @@ export function SheetOpen({ target, className, label, id, children }: { target: 
   )
 }
 
+/** A button that closes a sheet of this page («تمّ» under fields changed in place) */
+export function SheetClose({ target, className, children }: { target: string; className?: string; children: React.ReactNode }) {
+  return (
+    <button type="button" className={className} onClick={() => (document.getElementById(target) as HTMLDialogElement | null)?.close()}>
+      {children}
+    </button>
+  )
+}
+
 function Bar({ kicker, title, close, closeLabel, full, fullLabel }: { kicker?: string; title: string; close: () => void; closeLabel: string; full?: string; fullLabel?: string }) {
   return (
     <div className="es-sheet-bar">
