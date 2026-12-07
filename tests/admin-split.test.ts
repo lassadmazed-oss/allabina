@@ -82,7 +82,9 @@ describe('فضاء الشريك حسب مهنته', () => {
 
   it('طلبات الأسعار والطلبيات والمنتجات للمزوّد وحده', () => {
     const layout = read('app/[locale]/fournisseur/(portal)/layout.tsx')
-    expect(layout).toMatch(/space === 'supplier'\s+\? \[\s+\{ href: `\$\{base\}\/demandes`/)
+    // V4 (07/12/2026): five doors; the catalogue door is the supplier's, team quotes and orders are tabs of «Requests»
+    expect(layout).toMatch(/space === 'supplier'\s+\? \{ href: `\$\{base\}\/articles`/)
+    expect(read('components/espaces/partner/RequestsTabs.tsx')).toMatch(/kind === 'supplier'\s+\? \[\s+\{ href: `\$\{base\}\/demandes`/)
     expect(layout).toContain("spaceLabel={space === 'bank' ? n.bankSpace : space === 'architect' ? n.architectSpace : n.supplierSpace}")
     expect(read('app/[locale]/fournisseur/(portal)/page.tsx')).toContain("{space === 'supplier' ? (")
   })

@@ -76,29 +76,95 @@ referral link, WhatsApp) → 3. team tasks (screens, then gaps 1–6) → 4. cli
 - shared space code: `components/espaces/**`;
 - texts: `lib/i18n/v4/espaces.ts` (`dict.v4espaces`); styles: `styles/v4/espaces.css`.
 
+## Coverage
+
+From `docs/v4/PAGES.md` (50 rows + new pages). Status: todo · wip · unverified · done · kept · redirect · blocked.
+No local database yet: every data page is `unverified` until it is seen at 375 / 1366 with the test accounts.
+
+| Route | Status | What changed | Proof |
+|---|---|---|---|
+| `/citoyen/(espace)/avis` | todo |  | |
+| `/citoyen/(espace)/chantier` | todo |  | |
+| `/citoyen/(espace)/demandes/[id]/chantier` | todo |  | |
+| `/citoyen/(espace)/demandes/[id]/complement` | todo |  | |
+| `/citoyen/(espace)/demandes/[id]/offre/[offre]` | todo |  | |
+| `/citoyen/(espace)/demandes/[id]` | todo |  | |
+| `/citoyen/(espace)/demandes/nouvelle` | todo |  | |
+| `/citoyen/(espace)/devis` | todo |  | |
+| `/citoyen/(espace)` | todo |  | |
+| `/citoyen/(espace)/profil` | todo |  | |
+| `/citoyen/(espace)/projet` | todo |  | |
+| `/citoyen/entrer/code` | todo |  | |
+| `/citoyen/entrer/email` | todo |  | |
+| `/citoyen/entrer` | todo |  | |
+| `/citoyen/inscription` | todo |  | |
+| `/citoyen/mot-de-passe` | todo |  | |
+| `/fournisseur/(portal)/abonnement/facture/[id]` | todo |  | |
+| `/fournisseur/(portal)/abonnement/kashf` | todo |  | |
+| `/fournisseur/(portal)/abonnement` | todo |  | |
+| `/fournisseur/(portal)/abonnement/proforma` | todo |  | |
+| `/fournisseur/(portal)/articles/[id]` | todo |  | |
+| `/fournisseur/(portal)/articles` | todo |  | |
+| `/fournisseur/(portal)/commandes/[id]` | todo |  | |
+| `/fournisseur/(portal)/clients` (new) | unverified | Bank, third door «my clients»: requests marked «went ahead» | |
+| `/fournisseur/(portal)/commandes` | unverified | Requests door, confirmed orders tab: rows | |
+| `/fournisseur/(portal)/contacts` | unverified | Requests door, clients tab: to answer / answered / closed; reply with price, delay, note inside the platform; call, WhatsApp, e-mail | |
+| `/fournisseur/(portal)/demandes/[id]` | todo |  | |
+| `/fournisseur/(portal)/demandes` | unverified | Requests door, team quotes tab: rows with status and quote (amount + words) | |
+| `/fournisseur/(portal)/entreprise` | todo |  | |
+| `/fournisseur/(portal)/missions/[ref]` | todo |  | |
+| `/fournisseur/(portal)/missions` | unverified | Requests door, missions tab (architects): rows | |
+| `/fournisseur/(portal)/modeles/[id]` | todo |  | |
+| `/fournisseur/(portal)/modeles` | todo |  | |
+| `/fournisseur/(portal)` | unverified | Today: completeness % + next step, 3 onboarding steps in sheets, newest requests, 4 door numbers, news | |
+| `/fournisseur/(portal)/parrainage` | todo |  | |
+| `/fournisseur/(portal)/portfolio` | todo |  | |
+| `/fournisseur/(portal)/produits` | todo |  | |
+| `/fournisseur/(portal)/projets` | todo |  | |
+| `/fournisseur/(portal)/vitrine` | todo |  | |
+| `/fournisseur/confirmer` | todo |  | |
+| `/fournisseur/inscription` | todo |  | |
+| `/fournisseur/inscription/verifier` | todo |  | |
+| `/tache/achats` | todo |  | |
+| `/tache/besoins` | todo |  | |
+| `/tache/commercial` | todo |  | |
+| `/tache/devis` | todo |  | |
+| `/tache/histoires` | todo |  | |
+| `/tache/khlas` | todo |  | |
+| `/tache` | todo |  | |
+| `/tache/photo` | todo |  | |
+| `/tache/rapport` | todo |  | |
+
 ## Done
 
 - Inventory of the 50 routes (above).
+- Frame and kit (`components/espaces`): slim bar, five doors with counters (rail / tab bar), account sheet, page
+  sheet (`?embed=1`), kit. Partner layout on it, labels per kind. tsc clean. **Not yet seen in a browser.**
+- Batch 1 (partner Today + Requests door), unverified: see Coverage.
 
 ## Next
 
-- The frame and kit, then the partner layout with its five doors.
+- Catalogue door (articles, articles/[id], produits), My page & work (vitrine, entreprise, portfolio, projets),
+  Pack & account (abonnement, facture, kashf, proforma, parrainage), modeles, the detail pages.
+- Then team tasks, then the client space, then the sign-in / sign-up pages.
 
 ## Migrations (local only)
 
-Planned, additive only, none written yet:
-- partner: `partner_leads` reply columns (`reply_price`, `reply_delay_days`, `reply_note`, `replied_at`) + statuses
-  replied / won / lost; `partner_articles.unit_code` + `draft` status; `suppliers.referral_code`, `suppliers.whatsapp`.
-- tasks: `user_tasks`; `site_needs` (material, quantity, unit, links, statuses); `site_transports` links;
+- `20270402100000_v4_espaces_partenaires.sql`: `suppliers.whatsapp`, `suppliers.referred_by_supplier`;
+  `partner_leads` reply columns (`reply_price`, `reply_delay_days`, `reply_note`, `replied_at`, `closed_at`) and
+  statuses widened to new / seen / replied / won / lost. (The item's unit comes from its category: no new column.)
+- planned, tasks: `user_tasks`; `site_needs` (material, quantity, unit, links, statuses); `site_transports` links;
   `site_weekly_reports`; review step for posts.
 
 ## Needs from other tracks
 
-- Agent 3 / manager: when `AdminShell` is in `v4/base`, `components/Shell.tsx` can go (or stay as a thin wrapper); tell me.
+- Done by the manager: notification kind `lead_replied` (payload company, price?, delay_days?; link /citoyen/projet).
+  The partner's reply action already sends it.
 - Manager: a "tasks only" account must land on `/tache` after sign-in: `homeOf()` (`lib/auth.ts`) and the login redirect
   (`lib/actions/auth.ts`) belong to agent 3 / the manager. I'll send the exact change when gap 1 is ready.
 
-## Ask the owner
+## Owner checklist (decided by the manager, owner to confirm)
 
-- Banks have no catalogue: is "my clients" (accepted requests) the right third door for a bank?
-- 20 stages or 8 on the client's stages bar? (data, not code, already asked in `docs/PLAN.md`)
+- Bank's third door = «my clients» (the requests marked «went ahead»). Confirm.
+- Client stages bar = the 8 big stages; the 20 detailed steps fold inside their big stage (tap to open), mapped in
+  code, no data change. Confirm.

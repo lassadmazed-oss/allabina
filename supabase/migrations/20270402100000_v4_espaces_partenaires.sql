@@ -20,6 +20,3 @@ alter table partner_leads drop constraint if exists partner_leads_status_check;
 alter table partner_leads add constraint partner_leads_status_check
   check (status in ('new', 'seen', 'replied', 'won', 'lost'));
 create index if not exists partner_leads_status_idx on partner_leads (supplier_id, status, created_at desc);
-
--- 4. An item added in one line carries its unit (m², piece, bag…), from the same list as the materials.
-alter table partner_articles add column if not exists unit_code text references material_units (code);

@@ -1,21 +1,23 @@
-import AmountWords from '@/components/AmountWords'
-import Link from 'next/link'
-import { Card, Empty, Flash, PageHeader, Pill, tdCls, type Tone } from '@/components/ui'
+import { DoorHead, Empty, Flash, Money, Pill, Row } from '@/components/espaces/kit'
+import RequestsTabs from '@/components/espaces/partner/RequestsTabs'
 import { requireSupplier } from '@/lib/auth'
-import { formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
+import { formatDate, formatNumber, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { countLeadTabs } from '../../_lib/leads'
+import { getPartnerState } from '../../_lib/state'
 import { getGovernorates } from '@/lib/queries'
 import { getRfqsFor, isRfqOpen } from '@/lib/supplier-rfq'
+import { notFound } from 'next/navigation'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).portal.rfqTitle }
 }
 
-const QUOTE_TONE: Record<string, Tone> = { submitted: 'blue', accepted: 'green', declined: 'gray' }
+const QUOTE_TONE: Record<string, 'ink' | 'ok' | undefined> = { submitted: 'ink', accepted: 'ok' }
 
 /**
- * «Demandes de devis» (§12.3) و«Historique des offres commerciales» (§2.3):
- * كلّ ما استُشير فيه هذا المزوّد، مفتوحاً كان أو مغلقاً، وعرضه عليه ومآله.
+ * Partner space, door 2 «Requests», team quotes tab (supplier only): every price request the team sent this supplier,
+ * open or closed, with his quote and what became of it (§12.3, §2.3).
  */
 export default async function SupplierRfqsPage({
   params,
@@ -27,72 +29,55 @@ export default async function SupplierRfqsPage({
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
+  const r = t.v4espaces.requests
   const session = await requireSupplier(locale)
   const base = `/${locale}/fournisseur/demandes`
 
-  const [rfqs, governorates] = await Promise.all([getRfqsFor(session.supplierId), getGovernorates()])
+  const [state, leadTabs, rfqs, governorates] = await Promise.all([
+    getPartnerState(session.supplierId, session.supplierStatus),
+    countLeadTabs(session.supplierId),
+    getRfqsFor(session.supplierId),
+    getGovernorates(),
+  ])
+  // team price requests are a supplier's business only
+  if (state.kind !== 'supplier') notFound()
 
   return (
     <>
-      <PageHeader title={t.portal.rfqTitle} lede={t.portal.rfqLede} />
+      <DoorHead kicker={t.v4espaces.partner.doors.requests} title={t.portal.rfqTitle} lead={r.rfqLead} />
       <Flash ok={sp.ok} err={sp.err} t={t} />
-
-      <Card>
-        {rfqs.length === 0 ? (
-          <Empty>{t.portal.rfqEmpty}</Empty>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th className="ui-th">{t.portal.rfqOne}</th>
-                  <th className="ui-th">{t.common.status}</th>
-                  <th className="ui-th">{t.portal.deliveryTo}</th>
-                  <th className="ui-th">{t.portal.neededBy}</th>
-                  <th className="ui-th">{t.portal.itemsCount}</th>
-                  <th className="ui-th">{t.portal.quoteTitle}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rfqs.map((r) => {
-                  const open = isRfqOpen(r.status)
-                  return (
-                    <tr key={r.id}>
-                      <td className="ui-td">
-                        <Link href={`${base}/${r.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
-                          {ltr(r.ref)}
-                        </Link>
-                        <span className="block text-xs text-faint">{formatDate(r.submitted_at)}</span>
-                      </td>
-                      <td className="ui-td">
-                        <Pill tone={open ? 'amber' : 'gray'}>{open ? t.portal.rfqStateOpen : t.portal.rfqStateClosed}</Pill>
-                      </td>
-                      <td className={`${tdCls} text-muted`}>{r.governorate_code ? nameOf(locale, governorates.find((g) => g.code === r.governorate_code)) : '—'}</td>
-                      <td className={`${tdCls} text-muted`}>{formatDate(r.needed_by)}</td>
-                      <td className={`${tdCls} num`}>{formatNumber(r.items)}</td>
-                      <td className="ui-td">
-                        {r.quote ? (
-                          <span className="flex flex-wrap items-center gap-2">
-                            <Pill tone={QUOTE_TONE[r.quote.status] ?? 'gray'}>{(t.portal.quoteStatus as Record<string, string>)[r.quote.status] ?? r.quote.status}</Pill>
-                            <span className="num text-sm font-semibold">{formatMoney(r.quote.total, locale)}
-                            <AmountWords amount={r.quote.total} locale={locale} /></span>
-                          </span>
-                        ) : open ? (
-                          <Link href={`${base}/${r.id}`} className="text-sm font-semibold text-gold underline underline-offset-4">
-                            {t.portal.answer}
-                          </Link>
-                        ) : (
-                          <span className="text-sm text-faint">{t.portal.notAnswered}</span>
-                        )}
-                      </td>
-                    </tr>
+      <RequestsTabs locale={locale} t={t} kind={state.kind} on="rfq" counts={{ clients: leadTabs.new, rfq: state.counts.rfqAwaiting, missions: 0 }} />
+      {rfqs.length === 0 ? (
+        <Empty icon="calculator" title={t.portal.rfqEmpty} />
+      ) : (
+        <div className="es-rows" id="rfqs">
+          {rfqs.map((x) => {
+            const open = isRfqOpen(x.status)
+            const where = x.governorate_code ? nameOf(locale, governorates.find((g) => g.code === x.governorate_code)) : null
+            return (
+              <Row
+                key={x.id}
+                href={`${base}/${x.id}`}
+                icon={open && !x.quote ? 'calculator' : 'addressbook'}
+                title={<span className="num">{ltr(x.ref)}</span>}
+                sub={[formatDate(x.submitted_at), where, x.needed_by ? `${r.neededBy} ${formatDate(x.needed_by)}` : null, `${formatNumber(x.items)} ${r.items}`].filter(Boolean).join(' · ')}
+                end={
+                  x.quote ? (
+                    <>
+                      <Pill tone={QUOTE_TONE[x.quote.status]}>{(t.portal.quoteStatus as Record<string, string>)[x.quote.status] ?? x.quote.status}</Pill>
+                      <Money amount={x.quote.total} locale={locale} />
+                    </>
+                  ) : open ? (
+                    <Pill tone="hot">{t.portal.answer}</Pill>
+                  ) : (
+                    <Pill>{t.portal.notAnswered}</Pill>
                   )
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
+                }
+              />
+            )
+          })}
+        </div>
+      )}
     </>
   )
 }

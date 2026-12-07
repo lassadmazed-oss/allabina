@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireSupplier } from '@/lib/auth'
 import { normalizePhone } from '@/lib/citizens'
+import { notifyUser } from '@/lib/notify-user'
+import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { HOURS_MAX, cleanLine, cleanMapsUrl } from '@/lib/partner-profile'
@@ -166,4 +168,71 @@ export async function captionPhotoAction(form: FormData): Promise<void> {
   if (error) redirect(withFlash(page, 'err', 'generic'))
   revalidatePublic(page)
   redirect(withFlash(page, 'ok', 'saved'))
+}
+
+const PRICE_MAX = 100_000_000
+const NOTE_MAX = 600
+
+/**
+ * The answer to a client's request, inside the platform: a price, a delay in days, a note. At least one of them.
+ * The request moves to «answered»; the client reads it in their space.
+ */
+export async function replyLeadAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const page = backOf(form, locale)
+  const id = str(form, 'lead_id')
+  if (!isUuid(id)) redirect(withFlash(page, 'err', 'not_found'))
+
+  const rawPrice = str(form, 'price')
+  const price = rawPrice ? parseDecimal(rawPrice) : null
+  if (rawPrice && (price === null || price <= 0 || price > PRICE_MAX)) redirect(withFlash(page, 'err', 'amount_invalid'))
+  const rawDelay = str(form, 'delay')
+  const delay = rawDelay ? Number.parseInt(rawDelay, 10) : null
+  if (rawDelay && (delay === null || !Number.isFinite(delay) || delay < 0 || delay > 365)) redirect(withFlash(page, 'err', 'generic'))
+  const note = opt(form, 'note')?.slice(0, NOTE_MAX) ?? null
+  if (price === null && delay === null && !note) redirect(withFlash(page, 'err', 'generic'))
+
+  // his own request: the id is tied to the session's company in the same write
+  const { data, error } = await sb()
+    .from('partner_leads')
+    .update({ reply_price: price, reply_delay_days: delay, reply_note: note, replied_at: new Date().toISOString(), status: 'replied' })
+    .eq('id', id)
+    .eq('supplier_id', session.supplierId)
+    .select('id, citizen_id')
+    .maybeSingle()
+  if (error || !data) redirect(withFlash(page, 'err', error ? 'generic' : 'not_found'))
+  await audit(session, 'lead.reply', 'partner_lead', id, { after: { price, delay } })
+
+  // the client hears it in their space (kind added to the shared list by the manager, 07/12/2026)
+  if (data.citizen_id) {
+    const [{ data: citizen }, { data: company }] = await Promise.all([
+      sb().from('citizens').select('user_id').eq('id', data.citizen_id).maybeSingle(),
+      sb().from('suppliers').select('company_name').eq('id', session.supplierId).maybeSingle(),
+    ])
+    if (citizen?.user_id) {
+      await notifyUser(citizen.user_id as string, 'lead_replied', { company: company?.company_name ?? null, ...(price !== null ? { price } : {}), ...(delay !== null ? { delay_days: delay } : {}) }, '/citoyen/projet')
+    }
+  }
+  redirect(withFlash(`${page}?onglet=replied`, 'ok', 'reply_sent'))
+}
+
+/** The request's end: the client went ahead (won) or not (lost) */
+export async function closeLeadAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const page = backOf(form, locale)
+  const id = str(form, 'lead_id')
+  const outcome = str(form, 'outcome')
+  if (!isUuid(id) || (outcome !== 'won' && outcome !== 'lost')) redirect(withFlash(page, 'err', 'not_found'))
+  const { data, error } = await sb()
+    .from('partner_leads')
+    .update({ status: outcome, closed_at: new Date().toISOString() })
+    .eq('id', id)
+    .eq('supplier_id', session.supplierId)
+    .select('id')
+    .maybeSingle()
+  if (error || !data) redirect(withFlash(page, 'err', error ? 'generic' : 'not_found'))
+  await audit(session, `lead.${outcome}`, 'partner_lead', id)
+  redirect(withFlash(`${page}?onglet=closed`, 'ok', 'lead_closed'))
 }
