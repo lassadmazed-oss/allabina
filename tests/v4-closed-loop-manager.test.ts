@@ -87,3 +87,17 @@ describe('«ابعث مطلبك توّا» from the estimate takes the board pic
     expect(draft).toContain('lines: board.lines.filter((l) => l.available)')
   })
 })
+
+describe('«ابدأ مشروعك» resumes where the client stopped', () => {
+  const mw = src('middleware.ts')
+  const line = "if (page === 'commencer' && [...params.keys()].every(outside) && (signedIn || request.cookies.has(BASKET_COOKIE_NAME) || request.cookies.has(CARRY_COOKIE_NAME))) return to('commencer/suite')"
+
+  it('an account, a basket or a carried estimate goes to /commencer/suite, before the filter pages', () => {
+    expect(mw).toContain(line)
+    expect(mw.indexOf(line)).toBeLessThan(mw.indexOf('const keys = FILTERED[page]'))
+  })
+
+  it('the resume page exists', () => {
+    expect(src('app/[locale]/commencer/suite/page.tsx').length).toBeGreaterThan(0)
+  })
+})

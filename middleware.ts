@@ -142,6 +142,9 @@ function cachedTwin(request: NextRequest, signedIn: boolean): URL | null {
   if (page === 'choix' && (signedIn || request.cookies.has(BASKET_COOKIE_NAME) || request.cookies.has(CARRY_COOKIE_NAME) || params.has('ok') || params.has('err'))) {
     return to('choix/filtre')
   }
+  // «ابدأ مشروعك» يكمّل (V4، الحلقة المغلقة، 07/12/2026): صاحب الحساب، السلّة، ولّا التقدير المحمول ← «/commencer/suite»
+  // يقرا وين وصل. العنوان يقعد «/commencer»؛ الزائر الجديد يقعد على المخبّية، و«?nouveau=1» يبدا من الأوّل ديما
+  if (page === 'commencer' && [...params.keys()].every(outside) && (signedIn || request.cookies.has(BASKET_COOKIE_NAME) || request.cookies.has(CARRY_COOKIE_NAME))) return to('commencer/suite')
   const keys = FILTERED[page]
   if (!keys || !keys.some((key) => (params.get(key) ?? '').trim() !== '')) return null
   // السرعة (06/12/2026): الفرز بالرموز (روابط الصفحات الكلّ) ← صفحتو المخبّية «…/f/<قطعة>» (lib/filter-key.ts) —
