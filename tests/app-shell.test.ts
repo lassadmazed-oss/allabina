@@ -316,17 +316,17 @@ describe('الشعار في الصفحات (النهائي، 06/12/2026 — تف
   })
 
   it('الشعار كاملاً في الدخول والتسجيل وفي الوثائق المطبوعة، باسم المنصّة لمن لا يرى الصورة', () => {
-    for (const file of ['app/[locale]/citoyen/mot-de-passe/page.tsx', 'components/AccountGate.tsx']) {
-      expect(read(file), file).toContain('<BrandLogo alt={t.brand} className="h-16 w-auto sm:h-20" />')
-    }
-    // الدخول والتسجيل على طريقة مزاد (03/12/2026): الشعار في كارت AuthScreen
-    expect(read('components/AuthScreen.tsx')).toContain('<BrandLogo alt={t.brand} className="h-14 w-auto sm:h-16" />')
-    for (const file of ['app/[locale]/citoyen/inscription/page.tsx', 'app/[locale]/fournisseur/inscription/page.tsx']) {
-      expect(read(file), file).toContain('<AuthScreen')
-    }
-    // الدخول، «أنشئ حسابك» والكود في إطار التصميم (connexion.html وinscription.html، 07/12/2026): العلامة رسمة (aria-hidden)،
-    // والاسم مكتوب بجنبها وفي اسم الرابط
-    for (const file of ['app/[locale]/connexion/page.tsx', 'app/[locale]/citoyen/entrer/page.tsx', 'app/[locale]/citoyen/entrer/code/page.tsx']) {
+    expect(read('components/AccountGate.tsx')).toContain('<BrandLogo alt={t.brand} className="h-16 w-auto sm:h-20" />')
+    // الدخول، «أنشئ حسابك»، الكود، «نسيت كلمة السرّ» و«سجّل شركتك» في إطار التصميم (connexion.html وinscription.html،
+    // 07/12/2026): العلامة رسمة (aria-hidden)، والاسم مكتوب بجنبها وفي اسم الرابط
+    for (const file of [
+      'app/[locale]/connexion/page.tsx',
+      'app/[locale]/citoyen/entrer/page.tsx',
+      'app/[locale]/citoyen/entrer/code/page.tsx',
+      'app/[locale]/citoyen/inscription/page.tsx',
+      'app/[locale]/citoyen/mot-de-passe/page.tsx',
+      'app/[locale]/fournisseur/inscription/page.tsx',
+    ]) {
       expect(read(file), file).toContain('<AuthShell')
     }
     const shell = read('components/ds/auth/AuthShell.tsx')

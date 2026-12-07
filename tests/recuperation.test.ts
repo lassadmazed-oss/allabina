@@ -202,8 +202,8 @@ describe('الصفحة لا تكشف من له ملفّ ولا أيّ إيميل
     expect(PAGE).toContain('<a href={companyPhoneHref()}')
     // النتيجة فوق النموذج
     const result = PAGE.slice(PAGE.indexOf("{(step === 'agent' || step === 'code') && ("))
-    expect(result.indexOf('{s.resetAgentSent}')).toBeLessThan(result.indexOf('{codeForm}'))
-    expect(result.indexOf('{s.resetEmailSent}')).toBeLessThan(result.indexOf('{codeForm}'))
+    expect(result.indexOf('{s.resetAgentSent}')).toBeLessThan(result.indexOf('{redeem('))
+    expect(result.indexOf('{s.resetEmailSent}')).toBeLessThan(result.indexOf('{redeem('))
   })
 })
 
@@ -342,7 +342,7 @@ describe('«إيه، زيدهم»: الشركاء والفريق برمز على
     expect(helper.match(/redirect\(/g)?.length).toBe(2)
     expect(PAGE).toContain("const forAccount = sp.via === 'compte'")
     const result = PAGE.slice(PAGE.indexOf("{(step === 'agent' || step === 'code') && ("))
-    expect(result.indexOf('{s.resetAccountSent}')).toBeLessThan(result.indexOf('{codeForm}'))
+    expect(result.indexOf('{s.resetAccountSent}')).toBeLessThan(result.indexOf('{redeem('))
   })
 
   it('الرمز: بصمة مفصولة عن الحريف، يتثبّت منه قبل قاعدة الطول، ويُستهلك مرّة واحدة', () => {

@@ -1,15 +1,13 @@
 import { headers } from 'next/headers'
 import Link from 'next/link'
 import { DevLogin } from '@/components/AccountGate'
-import Turnstile from '@/components/Turnstile'
 import AlreadyInDs from '@/components/ds/auth/AlreadyInDs'
 import AuthRuntime from '@/components/ds/auth/AuthRuntime'
 import AuthShell from '@/components/ds/auth/AuthShell'
 import { SiteArt } from '@/components/ds/auth/AuthArt'
-import AxSubmit from '@/components/ds/auth/AxSubmit'
 import LoginFormDs from '@/components/ds/auth/LoginFormDs'
+import ResetRequestFormDs from '@/components/ds/auth/ResetRequestFormDs'
 import { Ic3d, pick } from '@/components/ds/parts'
-import { requestPasswordResetAction } from '@/lib/actions/citizen-portal'
 import { getSession } from '@/lib/auth'
 import { devLoginEnabled } from '@/lib/dev-login'
 import { codeFlow } from '@/lib/phone-codes'
@@ -55,13 +53,6 @@ export default async function LoginPage({
 
   const withCode = (await codeFlow()) !== null
   const signupHref = `/${locale}/citoyen/entrer${typeof next === 'string' ? `?next=${encodeURIComponent(next)}` : ''}`
-  const ok = (
-    <span className="ax-ok" aria-hidden="true">
-      <svg className="i" aria-hidden="true">
-        <use href="#i-check" />
-      </svg>
-    </span>
-  )
 
   return (
     <AuthShell locale={locale} flow="login" art={<SiteArt locale={locale} />}>
@@ -151,56 +142,7 @@ export default async function LoginPage({
             'Ça arrive à tout le monde. Saisissez votre numéro, puis choisissez : un code par e-mail, ou un agent AL LABINA qui vous appelle.',
           )}
         </p>
-        <form className="ax-form" data-form="reset" action={requestPasswordResetAction}>
-          <input type="hidden" name="locale" value={locale} />
-          <div className="ax-seg" role="radiogroup" aria-label={L('بأشنوّة تدخل؟', 'Vous entrez avec…')}>
-            <span className="ax-seg-thumb" aria-hidden="true"></span>
-            <label>
-              <input type="radio" name="by" value="phone" defaultChecked />
-              <span>{L('بالتليفون', 'Par téléphone')}</span>
-            </label>
-            <label>
-              <input type="radio" name="by" value="mail" />
-              <span>{L('بالإيميل', 'Par e-mail')}</span>
-            </label>
-          </div>
-          <div className="ax-f" data-by="phone">
-            <label className="ax-l" htmlFor="rs-phone">
-              {L('نمرة التليفون', 'Numéro de téléphone')}
-            </label>
-            <div className="ax-box" dir="ltr">
-              <span className="ax-cc">
-                <svg aria-hidden="true">
-                  <use href="#i-tn" />
-                </svg>
-                +216
-              </span>
-              <input className="ax-in ax-tel" id="rs-phone" name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="20 123 456" required data-tel data-autofocus aria-describedby="rs-phone-err" />
-              {ok}
-            </div>
-            <p className="ax-err" id="rs-phone-err">
-              <span></span>
-            </p>
-          </div>
-          {/* الشريك وفريق اللّبنة يدخلو بالإيميل: الرمز يمشيلهم على إيميل الدخول (نفس الخانة للخادم) */}
-          <div className="ax-f" data-by="mail" hidden>
-            <label className="ax-l" htmlFor="rs-mail">
-              {L('الإيميل اللي تدخل بيه', 'L’e-mail de connexion')}
-            </label>
-            <div className="ax-box" dir="ltr">
-              <span className="ax-ic">
-                <Ic3d name="mail" size={24} />
-              </span>
-              <input className="ax-in" id="rs-mail" name="phone" type="email" inputMode="email" autoComplete="username" placeholder="nom@exemple.com" required maxLength={254} disabled data-mail data-autofocus aria-describedby="rs-mail-err" />
-              {ok}
-            </div>
-            <p className="ax-err" id="rs-mail-err">
-              <span></span>
-            </p>
-          </div>
-          <AxSubmit label={L('كمّل', 'Continuer')} kind="reset" />
-          <Turnstile />
-        </form>
+        <ResetRequestFormDs locale={locale} />
       </section>
       <AuthRuntime fr={locale === 'fr'} />
     </AuthShell>

@@ -100,7 +100,7 @@ describe('الباب يعرض ما اختاره، وبعد الكود يُقال
     expect(door.indexOf('<PendingPicks')).toBeLessThan(door.indexOf('<SignupFormDs locale={locale} next={next} governorates={govs} />'))
     const signup = read('app/[locale]/citoyen/inscription/page.tsx')
     expect(signup.indexOf('<PendingPicks locale={locale} t={t} />')).toBeGreaterThan(-1)
-    expect(signup.indexOf('<PendingPicks')).toBeLessThan(signup.indexOf('<CitizenSignupForm'))
+    expect(signup.indexOf('<PendingPicks')).toBeLessThan(signup.indexOf('<SignupPassFormDs'))
   })
 
   it('القطع من الكاتالوج المنشور اليوم، بلا ثمن ولا كتابة', () => {

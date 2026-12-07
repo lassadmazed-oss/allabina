@@ -5,6 +5,7 @@ import { companyPhoneHref, companyPhoneLabel } from '@/lib/company'
 import type { Dict, Locale } from '@/lib/i18n'
 import '@/styles/ds/style.css'
 import '@/styles/ds/auth.css'
+import '@/styles/ds/picker.css'
 import '@/styles/ds-b4.css'
 
 /**
@@ -33,7 +34,7 @@ export default function AuthShell({
 }) {
   const L = pick(locale)
   return (
-    <div className="ds ds-c-auth">
+    <div className="ds ds-c-auth ds-c-picker">
       <div className="ax-page" data-auth={flow}>
         <DsSprite />
         <a className="skip-link" href="#ax-main">
@@ -140,3 +141,12 @@ export const flashOk = (t: Dict, ok?: string): string | undefined => (ok ? (t.ms
 
 /** بالفرنساوي: «:» و«?» و«!» ما يطيحوش وحدهم في أوّل السطر (فراغ رقيق ما يتقسمش قبلهم، U+202F) */
 export const nbsp = (fr: boolean, text: string): string => (fr ? text.replace(/ ([:;!?»])/g, '\u202F$1').replace(/« /g, '«\u202F') : text)
+
+/**
+ * كلام الغلطات اللي ينجم يرجّعهم فعل واحد برك (موش t.err الكلّ، عشرات الكيلوات) للفورمولار اللي في المتصفّح.
+ * «generic» ديما معاهم.
+ */
+export const errsOf = (t: Dict, keys: readonly string[]): Record<string, string> => {
+  const all = t.err as Record<string, string>
+  return Object.fromEntries([...keys, 'generic'].filter((k) => all[k]).map((k) => [k, all[k]]))
+}

@@ -1,8 +1,11 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { BrandLogo } from '@/components/Brand'
-import AuthScreen from '@/components/AuthScreen'
 import CompanyWizard, { type WizardPack } from '@/components/CompanyWizard'
+import AuthRuntime from '@/components/ds/auth/AuthRuntime'
+import AuthShell, { errsOf } from '@/components/ds/auth/AuthShell'
+import { SiteArt } from '@/components/ds/auth/AuthArt'
+import { Ic3d } from '@/components/ds/parts'
 import LaunchOfferCard from '@/components/LaunchOfferCard'
 import PackBenefits from '@/components/PackBenefits'
 import PackPrice from '@/components/PackPrice'
@@ -171,58 +174,62 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
     )
   }
 
+  // الزائر، في إطار connexion.html (07/12/2026): الفورمولار في العمود والحضيرة على جنب — نفس الخانات والفعل
   return (
-    <AuthScreen locale={locale} t={t} wide>
-      <div>
-          <h1 className="display text-xl font-bold text-brand">{t.portal.signupTitle}</h1>
-          <p className="mt-1 mb-5 text-sm text-muted">{t.portal.signupLede}</p>
-          {invited && (
-            <p id="su-invited" className="mb-5 rounded-lg border border-brand/20 bg-brand-soft px-4 py-2.5 text-sm text-brand">
-              {t.portal.invitedFor} <bdi className="font-semibold">{invited.company_name}</bdi>
-            </p>
-          )}
-          <SignupForm
-              locale={locale}
-              labels={{
-                company: t.suppliers.company,
-                contact: t.suppliers.contact,
-                email: t.portal.companyEmail,
-                phone: t.suppliers.phone,
-                phoneHint: t.portal.phoneLoginHint,
-                governorate: t.suppliers.governorate,
-                password: t.auth.password,
-                passwordHint: t.err.password_short,
-                password2: t.space.password2,
-                optional: t.common.optional,
-                submit: t.portal.signupSubmit,
-                trade: t.partners.kind,
-                category: t.partners.trade,
-                phoneKnownLogin: t.portal.phoneKnownLogin,
-              }}
-              loginHref={loginHref}
-              trades={trades}
-              defaultTrade={defaultTrade}
-              categories={categories}
-              defaultCategory={defaultCategory}
-              errors={t.err}
-              invitation={invited ? sp.invitation : undefined}
-              prefill={
-                invited
-                  ? { company: invited.company_name, contact: invited.contact_name ?? '', email: invited.email ?? '', phone: invited.phone ?? '', governorate: invited.governorate_code ?? '', branches: invitedBranches }
-                  : undefined
-              }
-              governorates={govs}
-              branchWords={branchWords}
-            />
-        </div>
-        {!session && (
-          <p className="mt-4 text-center text-sm text-muted">
-            {t.portal.haveAccount}{' '}
-            <Link href={loginHref} className="font-semibold text-brand underline underline-offset-4">
-              {t.common.login}
-            </Link>
+    <AuthShell locale={locale} flow="signup" art={<SiteArt locale={locale} />}>
+      <section className="ax-view" data-view="company" data-root aria-labelledby="v-company-h">
+        <span className="ax-badge-ic" aria-hidden="true">
+          <Ic3d name="shop" size={64} eager />
+        </span>
+        <h1 className="ax-h" id="v-company-h" tabIndex={-1}>
+          {t.portal.signupTitle}
+        </h1>
+        <p className="ax-sub">{t.portal.signupLede}</p>
+        {invited && (
+          <p id="su-invited" className="ax-alert ax-alert--ok">
+            {t.portal.invitedFor} <bdi>{invited.company_name}</bdi>
           </p>
         )}
-    </AuthScreen>
+        <SignupForm
+          locale={locale}
+          labels={{
+            company: t.suppliers.company,
+            contact: t.suppliers.contact,
+            email: t.portal.companyEmail,
+            phone: t.suppliers.phone,
+            phoneHint: t.portal.phoneLoginHint,
+            governorate: t.suppliers.governorate,
+            password: t.auth.password,
+            password2: t.space.password2,
+            optional: t.common.optional,
+            submit: t.portal.signupSubmit,
+            trade: t.partners.kind,
+            category: t.partners.trade,
+            phoneKnownLogin: t.portal.phoneKnownLogin,
+          }}
+          loginHref={loginHref}
+          trades={trades}
+          defaultTrade={defaultTrade}
+          categories={categories}
+          defaultCategory={defaultCategory}
+          errors={errsOf(t, ['company_required', 'name_required', 'phone_invalid', 'email_invalid', 'password_short', 'password_mismatch', 'branch_label', 'human_check', 'form_too_many', 'form_busy', 'phone_known'])}
+          invitation={invited ? sp.invitation : undefined}
+          prefill={
+            invited
+              ? { company: invited.company_name, contact: invited.contact_name ?? '', email: invited.email ?? '', phone: invited.phone ?? '', governorate: invited.governorate_code ?? '', branches: invitedBranches }
+              : undefined
+          }
+          governorates={govs}
+          branchWords={branchWords}
+        />
+        <p className="ax-swap">
+          {t.portal.haveAccount}{' '}
+          <Link id="su-have-account" href={loginHref}>
+            {t.common.login}
+          </Link>
+        </p>
+      </section>
+      <AuthRuntime fr={locale === 'fr'} />
+    </AuthShell>
   )
 }

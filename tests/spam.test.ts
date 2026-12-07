@@ -100,9 +100,11 @@ describe('كلّ فورم عمومي', () => {
   })
 
   it('الخانة المخبّية للروبوت في فورمات التسجيل، والسيرفر يقراها', () => {
-    for (const f of ['components/SignupForm.tsx', 'components/CitizenForms.tsx', 'components/PhoneDoor.tsx', 'components/ds/auth/SignupFormDs.tsx']) {
+    for (const f of ['components/SignupForm.tsx', 'components/PhoneDoor.tsx', 'components/ds/auth/SignupFormDs.tsx', 'components/ds/auth/fields.tsx']) {
       expect(read(f), f).toContain('<input name="company_url" tabIndex={-1} autoComplete="off" />')
     }
+    // التسجيل بكلمة السرّ و«افتح فضاء الحريف» (07/12/2026): نفس الخانة من fields.tsx
+    for (const f of ['components/ds/auth/SignupPassFormDs.tsx', 'components/ds/auth/ClientLinkFormDs.tsx']) expect(read(f), f).toContain('<BotField />')
     expect(bodyOf('lib/actions/auth.ts', 'supplierSignupAction')).toContain("if (String(form.get('company_url') ?? '') !== '') return { error: 'generic', values }")
     expect(bodyOf('lib/actions/citizen-portal.ts', 'citizenSignupAction')).toContain("if (str(form, 'company_url') !== '') return { error: 'generic', values }")
   })

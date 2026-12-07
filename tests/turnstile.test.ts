@@ -39,12 +39,14 @@ const ACTIONS: [file: string, name: string, before: string][] = [
 const FORMS: [string, number][] = [
   ['components/PhoneDoor.tsx', 1],
   ['app/[locale]/citoyen/entrer/code/page.tsx', 1],
-  // التصميم (07/12/2026): «أنشئ حسابك» (inscription.html) و«نسيت كلمة السرّ؟» في شاشة الدخول (connexion.html)
+  // التصميم (07/12/2026): «أنشئ حسابك» (inscription.html)، و«نسيت كلمة السرّ؟» (الرقم ولّا الإيميل) في شاشة الدخول
+  // (connexion.html) وفي أوّل /citoyen/mot-de-passe — نفس الفورمولار ResetRequestFormDs
   ['components/ds/auth/SignupFormDs.tsx', 1],
-  ['app/[locale]/connexion/page.tsx', 1],
+  ['components/ds/auth/ResetRequestFormDs.tsx', 1],
   ['components/SignupForm.tsx', 1],
-  ['components/CitizenForms.tsx', 1],
-  ['app/[locale]/citoyen/mot-de-passe/page.tsx', 4],
+  ['components/ds/auth/SignupPassFormDs.tsx', 1],
+  // الاختيار (عون يكلّمني)، الإيميل، و«عون يكلّمني» تحت الرمز
+  ['app/[locale]/citoyen/mot-de-passe/page.tsx', 3],
   ['app/[locale]/partenaires/[ref]/page.tsx', 1],
   ['app/[locale]/choix/[ref]/devis/quote-view.tsx', 1],
   ['app/[locale]/professionnels/page.tsx', 1],
