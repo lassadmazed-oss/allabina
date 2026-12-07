@@ -10,7 +10,7 @@ import { requireStaff } from '@/lib/auth'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getLaunchOffer, getPackSettings, getPacks, getPendingSlogans } from '@/lib/partner-queries'
-import { isUnlimited, launchOpen, type Pack } from '@/lib/partners'
+import { PACK_AUDIENCE_GROUPS, isUnlimited, launchOpen, type Pack } from '@/lib/partners'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).partners.adminTitle }
@@ -109,11 +109,61 @@ export default async function PacksAdminPage({
         </>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={p.packAudienceLabel}>
+          <select id={`pk-audience-${pack.code}`} name="audience" defaultValue={pack.audience ?? 'supplier'} disabled={!canManage} className="ui-input">
+            {PACK_AUDIENCE_GROUPS.map((g) => (
+              <option key={g} value={g}>
+                {p.packAudienceGroups[g]}
+              </option>
+            ))}
+          </select>
+        </Field>
+        {!pack.is_free && (
+          <label className="flex items-center gap-2 self-end pb-2 text-sm text-ink">
+            <input id={`pk-onreq-${pack.code}`} type="checkbox" name="price_on_request" defaultChecked={!!pack.price_on_request} disabled={!canManage} className="accent-brand" />
+            {p.priceOnRequest}
+          </label>
+        )}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
         <Field label={p.maxPhotos}>
           <input id={`pk-photos-${pack.code}`} name="max_photos" inputMode="numeric" dir="ltr" required defaultValue={pack.max_photos} disabled={!canManage} className="ui-input" />
         </Field>
         <Field label={p.maxArticles} hint={p.unlimitedHint}>
           <input id={`pk-articles-${pack.code}`} name="max_articles" inputMode="numeric" dir="ltr" required defaultValue={pack.max_articles} disabled={!canManage} className="ui-input" />
+        </Field>
+      </div>
+      {(pack.audience ?? 'supplier') !== 'architect' ? (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label={p.maxCatalogs}>
+            <input id={`pk-catalogs-${pack.code}`} name="max_catalogs" inputMode="numeric" dir="ltr" defaultValue={pack.max_catalogs ?? 0} disabled={!canManage} className="ui-input" />
+          </Field>
+          <Field label={p.maxArticlePhotos}>
+            <input id={`pk-artphotos-${pack.code}`} name="max_article_photos" inputMode="numeric" dir="ltr" defaultValue={pack.max_article_photos ?? 4} disabled={!canManage} className="ui-input" />
+          </Field>
+          <Field label={p.maxRefProjects}>
+            <input id={`pk-refproj-${pack.code}`} name="max_ref_projects" inputMode="numeric" dir="ltr" defaultValue={pack.max_ref_projects ?? 0} disabled={!canManage} className="ui-input" />
+          </Field>
+        </div>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label={p.maxProjects}>
+            <input id={`pk-projects-${pack.code}`} name="max_projects" inputMode="numeric" dir="ltr" defaultValue={pack.max_projects ?? 6} disabled={!canManage} className="ui-input" />
+          </Field>
+          <Field label={p.maxProjectPhotos}>
+            <input id={`pk-projphotos-${pack.code}`} name="max_project_photos" inputMode="numeric" dir="ltr" defaultValue={pack.max_project_photos ?? 8} disabled={!canManage} className="ui-input" />
+          </Field>
+          <Field label={p.maxCollections}>
+            <input id={`pk-collections-${pack.code}`} name="max_collections" inputMode="numeric" dir="ltr" defaultValue={pack.max_collections ?? 2} disabled={!canManage} className="ui-input" />
+          </Field>
+        </div>
+      )}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={p.serviceAr} optional={t.common.optional}>
+          <textarea id={`pk-service-ar-${pack.code}`} name="service_ar" rows={2} maxLength={400} defaultValue={pack.service_ar ?? ''} disabled={!canManage} className="ui-input" />
+        </Field>
+        <Field label={p.serviceFr} optional={t.common.optional}>
+          <textarea id={`pk-service-fr-${pack.code}`} name="service_fr" dir="ltr" lang="fr" rows={2} maxLength={400} defaultValue={pack.service_fr ?? ''} disabled={!canManage} className="ui-input" />
         </Field>
       </div>
       {(
@@ -357,9 +407,22 @@ export default async function PacksAdminPage({
                     <Field label={p.maxArticles}>
                       <input id="np-articles" name="max_articles" inputMode="numeric" dir="ltr" required className="ui-input" />
                     </Field>
+                    <Field label={p.packAudienceLabel}>
+                      <select id="np-audience" name="audience" defaultValue="supplier" className="ui-input">
+                        {PACK_AUDIENCE_GROUPS.map((g) => (
+                          <option key={g} value={g}>
+                            {p.packAudienceGroups[g]}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                    <Field label={p.serviceAr} optional={t.common.optional}>
+                      <input id="np-service-ar" name="service_ar" maxLength={400} className="ui-input" />
+                    </Field>
                     <div className="flex flex-wrap gap-x-5 gap-y-2 sm:col-span-2">
                       {(
                         [
+                          ['price_on_request', p.priceOnRequest, false],
                           ['sells_monthly', s.sellsMonthly, true],
                           ['sells_annual', s.sellsAnnual, true],
                           // تليفون الشريك يبان في الباكات الكلّ (صاحب المشروع، 21/11/2026: «خليه للباكيت الكل»)

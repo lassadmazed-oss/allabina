@@ -25,6 +25,9 @@ import { PROJECT_CARD_DOCUMENTS, contractAmounts } from '@/lib/project-card'
 import { currentVersion, fileStep, fileTabsFor, nextHrefOf, projectsOfClient, tabOf, type FileStep, type FileTab } from '@/lib/project-file'
 import { getFileFacts } from '@/lib/project-file-queries'
 import { getActiveStaff, getInstallments, getProjectClient } from '@/lib/project-queries'
+import { getMissions } from '@/lib/mission-queries'
+import { MISSION_TONE, isMissionStatus } from '@/lib/missions'
+import { partnerSlug } from '@/lib/partners'
 import { getSiteAccess } from '@/lib/site-queries'
 import { sb } from '@/lib/supabase'
 
@@ -353,7 +356,7 @@ export default async function ProjectPage({
     )
   }
 
-  // ── الدراسة والديفي: البلانات والميتريات (من البلان إلى الديفي)، ثمّ الديفيات والعروض للحريف ──
+  // ── الدراسة والديفي: البلانات والميتريات (من البلان إلى الديفي)، ثمّ الديفيات والعروض للحريف، والمعماري ومهامه ──
   function EtudeTab() {
     return (
       <>
@@ -368,9 +371,79 @@ export default async function ProjectPage({
           />
         )}
         <div className="mt-5">
+          <ArchitectPart />
+        </div>
+        <div className="mt-5">
           <DevisPart />
         </div>
       </>
+    )
+  }
+
+  /** المعماري المختار، مهام التصميم على هذا المشروع، وزرّ سريع لطلب تسعيرة من مزوّد */
+  async function ArchitectPart() {
+    const architectId = (project!.architect_id as string | null) ?? null
+    const [{ data: architect }, missions] = await Promise.all([
+      architectId ? sb().from('suppliers').select('id, ref, company_name').eq('id', architectId).maybeSingle() : Promise.resolve({ data: null }),
+      getMissions({ projectId: id }),
+    ])
+    const arch = architect as { id: string; ref: string; company_name: string } | null
+    return (
+      <section id="file-architect" className="scroll-mt-4">
+        <Card title={t.nav.projectArchitectTitle}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {arch ? (
+              <p className="text-sm text-ink">
+                <Link href={`/${locale}/admin/fournisseurs/${arch.id}`} className="font-bold text-brand underline-offset-4 hover:underline">
+                  {arch.company_name}
+                </Link>{' '}
+                <span className="num text-xs text-muted">{ltr(arch.ref)}</span>{' '}
+                ·{' '}
+                <Link href={`/${locale}/partenaires/${partnerSlug(arch.ref)}#architect-portfolio`} target="_blank" rel="opener" className="text-xs font-semibold text-gold underline-offset-4 hover:underline">
+                  {t.nav.portfolioTitle}
+                </Link>
+              </p>
+            ) : (
+              <p className="text-sm text-muted">{t.nav.projectArchitectNone}</p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              {has('projects.missions') && (
+                <Link href={`/${locale}/admin/missions`} className={btnGhost}>
+                  {t.nav.assignMissionCta}
+                </Link>
+              )}
+              {has('purchases.request') && (
+                <Link href={`${here}?tab=chantier#achats`} className={btnGhost}>
+                  {t.nav.requestSupplierQuoteCta}
+                </Link>
+              )}
+            </div>
+          </div>
+          {missions.length > 0 && (
+            <ul className="mt-3 grid gap-2 border-t border-line pt-3">
+              {missions.map((ms) => {
+                const st = isMissionStatus(ms.status) ? ms.status : 'sent'
+                return (
+                  <li key={ms.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <Link href={`/${locale}/admin/missions/${ms.ref}`} className="font-semibold text-brand underline-offset-4 hover:underline">
+                      <span className="num">{ltr(ms.ref)}</span> · {ms.title}
+                    </Link>
+                    <span className="flex items-center gap-2">
+                      {ms.offer_fee_ht !== null && (
+                        <span className="text-end">
+                          <span className="num text-xs font-bold text-ink">{formatMoney(ms.offer_fee_ht, locale)}</span>
+                          <AmountWords amount={ms.offer_fee_ht} locale={locale} />
+                        </span>
+                      )}
+                      <Pill tone={MISSION_TONE[st]}>{t.missions.statuses[st]}</Pill>
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </Card>
+      </section>
     )
   }
 

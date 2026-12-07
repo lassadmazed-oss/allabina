@@ -13,7 +13,10 @@ import { sb } from '@/lib/supabase'
 const num = (v: unknown): number => Number(v ?? 0)
 
 export const getPacks = cache(async (activeOnly = true): Promise<Pack[]> => {
-  let query = sb().from('packs').select('code, name_ar, name_fr, monthly_price, annual_price, sells_monthly, sells_annual, max_photos, max_articles, shows_phone, featured, sort, is_active, is_free, trades, has_banner').order('sort')
+  let query = sb()
+    .from('packs')
+    .select('code, name_ar, name_fr, monthly_price, annual_price, sells_monthly, sells_annual, max_photos, max_articles, shows_phone, featured, sort, is_active, is_free, trades, has_banner, audience, max_catalogs, max_article_photos, max_ref_projects, max_collections, max_projects, max_project_photos, service_ar, service_fr, price_on_request')
+    .order('sort')
   if (activeOnly) query = query.eq('is_active', true)
   const { data } = await query
   return ((data ?? []) as Pack[]).map((p) => ({
@@ -25,6 +28,16 @@ export const getPacks = cache(async (activeOnly = true): Promise<Pack[]> => {
     is_free: !!p.is_free,
     trades: p.trades && p.trades.length > 0 ? p.trades : null,
     has_banner: !!p.has_banner,
+    audience: p.audience ?? 'supplier',
+    max_catalogs: num(p.max_catalogs),
+    max_article_photos: p.max_article_photos == null ? 4 : num(p.max_article_photos),
+    max_ref_projects: num(p.max_ref_projects),
+    max_collections: num(p.max_collections),
+    max_projects: num(p.max_projects),
+    max_project_photos: p.max_project_photos == null ? 8 : num(p.max_project_photos),
+    service_ar: p.service_ar ?? null,
+    service_fr: p.service_fr ?? null,
+    price_on_request: !!p.price_on_request,
   }))
 })
 
@@ -149,12 +162,23 @@ export type PartnerCard = {
   perk_text: string | null
   perk_label_fr: string | null
   perk_text_fr: string | null
+  /** خدمات المعماري وطريقة التوريد للمزوّد + حدود الباك الموسّعة */
+  mission_types?: string[]
+  availability?: string | null
+  supply_mode?: string | null
+  max_catalogs?: number
+  max_article_photos?: number
+  max_ref_projects?: number
+  max_collections?: number
+  max_projects?: number
+  max_project_photos?: number
 }
 
 /** فرعٌ من فروع الشريك: مقرّ ثانٍ، معرض، مخزن… */
 export type PartnerBranch = { id: string; label: string; address: string | null; governorate_code: string | null; phone: string | null; opening_hours: string | null; maps_url: string | null; sort: number }
 
-const DIRECTORY = 'supplier_id, ref, company_name, trade, presentation, governorate_code, address, website, phone, pack_code, featured, max_photos, max_articles, pack_sort, ends_on, is_free, specialties, experience_years, order_number, logo_media_id, tagline, tags, opening_hours, maps_url, company_name_fr, tagline_fr, presentation_fr, lat, lng, perk_label, perk_text, perk_label_fr, perk_text_fr'
+const DIRECTORY_BASE = 'supplier_id, ref, company_name, trade, presentation, governorate_code, address, website, phone, pack_code, featured, max_photos, max_articles, pack_sort, ends_on, is_free, specialties, experience_years, order_number, logo_media_id, tagline, tags, opening_hours, maps_url, company_name_fr, tagline_fr, presentation_fr, lat, lng, perk_label, perk_text, perk_label_fr, perk_text_fr'
+const DIRECTORY = `${DIRECTORY_BASE}, mission_types, availability, supply_mode, max_catalogs, max_article_photos, max_ref_projects, max_collections, max_projects, max_project_photos`
 
 async function withCovers(rows: Omit<PartnerCard, 'cover'>[]): Promise<PartnerCard[]> {
   if (rows.length === 0) return []
@@ -166,6 +190,7 @@ async function withCovers(rows: Omit<PartnerCard, 'cover'>[]): Promise<PartnerCa
       rows.map((r) => r.supplier_id)
     )
     .is('article_id', null)
+    .is('project_id', null)
     .eq('is_logo', false)
     .order('sort')
     .order('created_at')
@@ -230,9 +255,9 @@ export async function getPartnerBranches(supplierId: string): Promise<PartnerBra
   return (data ?? []) as PartnerBranch[]
 }
 
-/** صور الشريك (غير صور القطع). `limit`: ما يسمح به باكه — الزائد محفوظ ولا يُعرض */
+/** صور الشريك (غير صور القطع والمشاريع). `limit`: ما يسمح به باكه — الزائد محفوظ ولا يُعرض */
 export async function getPartnerMedia(supplierId: string, limit?: number): Promise<PartnerMedia[]> {
-  let query = sb().from('partner_media').select('id, caption, sort').eq('supplier_id', supplierId).is('article_id', null).eq('is_logo', false).order('sort').order('created_at')
+  let query = sb().from('partner_media').select('id, caption, sort').eq('supplier_id', supplierId).is('article_id', null).is('project_id', null).eq('is_logo', false).order('sort').order('created_at')
   if (limit !== undefined) query = query.limit(limit)
   const { data } = await query
   return (data ?? []) as PartnerMedia[]
@@ -423,14 +448,30 @@ export async function countLeads(supplierId: string): Promise<{ total: number; r
   return { total: all.count ?? 0, recent: recent.count ?? 0 }
 }
 
-export type RunningPack = { pack_code: string; max_photos: number; max_articles: number; ends_on: string | null; is_free: boolean }
+export type RunningPack = {
+  pack_code: string
+  max_photos: number
+  max_articles: number
+  ends_on: string | null
+  is_free: boolean
+  max_catalogs?: number
+  max_article_photos?: number
+  max_ref_projects?: number
+  max_collections?: number
+  max_projects?: number
+  max_project_photos?: number
+}
 
 /**
  * المستوى الذي يظهر به شريك اليوم، أو null إن كان لا يظهر — من النظرة نفسها التي تقرّر الظهور.
  * باكٌ مدفوع جارٍ، أو المستوى المجّاني إن كان مشغَّلاً (وعندها `ends_on` فارغ).
  */
 export async function getRunningPack(supplierId: string): Promise<RunningPack | null> {
-  const { data } = await sb().from('partner_directory').select('pack_code, max_photos, max_articles, ends_on, is_free').eq('supplier_id', supplierId).maybeSingle()
+  const { data } = await sb()
+    .from('partner_directory')
+    .select('pack_code, max_photos, max_articles, ends_on, is_free, max_catalogs, max_article_photos, max_ref_projects, max_collections, max_projects, max_project_photos')
+    .eq('supplier_id', supplierId)
+    .maybeSingle()
   return (data as RunningPack | null) ?? null
 }
 

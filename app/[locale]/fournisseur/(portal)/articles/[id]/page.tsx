@@ -5,7 +5,10 @@ import FrenchFields from '@/components/FrenchFields'
 import { removeArticlePhotoAction, saveArticleAction, uploadArticlePhotoAction } from '@/lib/actions/articles'
 import { requireSupplier } from '@/lib/auth'
 import { getArticleMedia, getChoiceCategories, getMyArticle } from '@/lib/choice-queries'
-import { MAX_ARTICLE_PHOTOS, articleSlug } from '@/lib/choices'
+import { articleSlug } from '@/lib/choices'
+import { getRunningPack } from '@/lib/partner-queries'
+import { ARTICLE_AVAILABILITIES, BUILD_STAGES, SUPPLY_MODES, articlePhotoAllowance } from '@/lib/partners'
+import { getSupplierCatalogs } from '@/lib/portfolio-queries'
 import { formatQuantity, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -31,8 +34,16 @@ export default async function MyArticlePage({
   const session = await requireSupplier(locale)
   if (!isUuid(id)) notFound()
 
-  const [article, categories, media] = await Promise.all([getMyArticle(session.supplierId, id), getChoiceCategories(false), getArticleMedia(id)])
+  const [article, categories, media, pack, catalogs] = await Promise.all([
+    getMyArticle(session.supplierId, id),
+    getChoiceCategories(false),
+    getArticleMedia(id),
+    getRunningPack(session.supplierId),
+    getSupplierCatalogs(session.supplierId),
+  ])
   if (!article) notFound()
+  const maxPhotos = articlePhotoAllowance(pack)
+  const n = t.nav
   const tone = { pending: 'amber', published: 'green', refused: 'red', archived: 'gray' } as const
 
   return (
@@ -82,6 +93,51 @@ export default async function MyArticlePage({
             <Field label={c.price} hint={c.priceHint}>
               <input id="a-price" name="price" inputMode="decimal" dir="ltr" required defaultValue={String(article.price).replace('.', ',')} className="ui-input" />
             </Field>
+            <Field label={n.catalogSelect} optional={t.common.optional}>
+              <select id="a-catalog" name="catalog_id" defaultValue={article.catalog_id ?? ''} className="ui-input">
+                <option value="">{n.catalogNone}</option>
+                {catalogs.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {locale === 'fr' && cat.name_fr ? cat.name_fr : cat.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label={n.supplyModeLabel}>
+                <select id="a-supply-mode" name="supply_mode" defaultValue={article.supply_mode ?? 'supply_only'} className="ui-input">
+                  {SUPPLY_MODES.map((m) => (
+                    <option key={m} value={m}>
+                      {n.rfqModes[m]}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label={n.availabilityLabel}>
+                <select id="a-availability" name="availability" defaultValue={article.availability ?? 'in_stock'} className="ui-input">
+                  {ARTICLE_AVAILABILITIES.map((av) => (
+                    <option key={av} value={av}>
+                      {n.availabilities[av]}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label={n.stageLabel} optional={t.common.optional}>
+                <select id="a-stage" name="stage_code" defaultValue={article.stage_code ?? ''} className="ui-input">
+                  <option value="">—</option>
+                  {BUILD_STAGES.map((st) => (
+                    <option key={st} value={st}>
+                      {n.stages[st]}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label={n.deliveryNoteLabel} optional={t.common.optional}>
+                <input id="a-delivery" name="delivery_note" maxLength={160} defaultValue={article.delivery_note ?? ''} className="ui-input" />
+              </Field>
+            </div>
             <Field label={c.family} optional={t.common.optional} hint={c.familyHint}>
               <input id="a-family" name="family" maxLength={60} defaultValue={article.family ?? ''} className="ui-input" />
             </Field>
@@ -104,7 +160,7 @@ export default async function MyArticlePage({
           </form>
         </Card>
 
-        <Card title={c.photos} hint={`${formatQuantity(media.length)} / ${formatQuantity(MAX_ARTICLE_PHOTOS)}`}>
+        <Card title={c.photos} hint={`${formatQuantity(media.length)} / ${formatQuantity(maxPhotos)}`}>
           {media.length > 0 && (
             <ul id="article-photos" className="mb-4 grid grid-cols-2 gap-3">
               {media.map((m) => (
@@ -122,7 +178,7 @@ export default async function MyArticlePage({
               ))}
             </ul>
           )}
-          {media.length < MAX_ARTICLE_PHOTOS ? (
+          {media.length < maxPhotos ? (
             <form action={uploadArticlePhotoAction} className="grid gap-3">
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="article_id" value={article.id} />

@@ -4,12 +4,15 @@ import { notFound } from 'next/navigation'
 import { ProjectDocuments, RequestStatusPill } from '@/components/gestion'
 import { PriceTag } from '@/components/price'
 import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, tdCls } from '@/components/ui'
+import { importQuoteToDevisAction } from '@/lib/actions/estimates'
 import {
+  addAlternativeSupplierAction,
   addRequestItemAction,
   createOrderAction,
   decideRequestAction,
   deleteRequestItemAction,
   moveRequestAction,
+  replyRfqMessageAction,
   setRequestSuppliersAction,
 } from '@/lib/actions/purchases'
 import { requireStaff } from '@/lib/auth'
@@ -20,7 +23,8 @@ import { getBudgetRows, getProjectDocuments, priceRequestItems } from '@/lib/ges
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getAllUnits, getGovernorates } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
-import { quoteTotal } from '@/lib/supplier-rfq'
+import { getRfqResponsesForAdmin } from '@/lib/admin-rfq-queries'
+import { quoteTotal, type RfqResponseKind } from '@/lib/supplier-rfq'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).purchases.title }
@@ -36,6 +40,7 @@ type Quote = {
   payment_terms: string | null
   note: string | null
   submitted_at: string
+  devis_version_id?: string | null
   supplier_quote_items: { request_item_id: string; unit_price: number }[]
 }
 
@@ -83,7 +88,7 @@ export default async function PurchaseRequestPage({
 
   // السرعة (25/11/2026): كلّ ما يلزمو المعرّف برك يتقرا مع المطلب، والباقي (اللي يلزمو المطلب ولّا أسطرو) في
   // رحلة ثانية — كانت أربعة رحلات متتابعة.
-  const [{ data: request }, { data: itemData }, { data: consultedData }, { data: supplierData }, lots, units, governorates, { data: orderData }, docs, { data: quoteData }] =
+  const [{ data: request }, { data: itemData }, { data: consultedData }, { data: supplierData }, lots, units, governorates, { data: orderData }, docs, { data: quoteData }, rfqResponses] =
     await Promise.all([
       sb()
         .from('purchase_requests')
@@ -104,9 +109,10 @@ export default async function PurchaseRequestPage({
       has('prices.read')
         ? sb()
             .from('supplier_quotes')
-            .select('id, ref, supplier_id, status, delivery_days, valid_until, payment_terms, note, submitted_at, supplier_quote_items(request_item_id, unit_price)')
+            .select('id, ref, supplier_id, status, delivery_days, valid_until, payment_terms, note, submitted_at, devis_version_id, supplier_quote_items(request_item_id, unit_price)')
             .eq('request_id', id)
         : Promise.resolve({ data: [] }),
+      getRfqResponsesForAdmin(id),
     ])
   if (!request) notFound()
   const project = request.projects as unknown as { id: string; ref: string; name: string; governorate_code: string }
@@ -119,7 +125,7 @@ export default async function PurchaseRequestPage({
   const order = orderData as { id: string; ref: string; status: string } | null
 
   // ── فحص الميزانية: كلفة المطلب بالمرجعي، مقابل ما بقي في اللوط
-  const [{ data: catalogueData }, pricing, budgetRows, { data: offerData }] = await Promise.all([
+  const [{ data: catalogueData }, pricing, budgetRows, { data: offerData }, { data: openDevisData }] = await Promise.all([
     editable
       ? sb().from('materials').select('ref, name_ar, name_fr').eq('status', 'validated').order('name_fr').limit(3000)
       : Promise.resolve({ data: [] }),
@@ -137,7 +143,16 @@ export default async function PurchaseRequestPage({
           .eq('status', 'validated')
           .order('amount')
       : Promise.resolve({ data: [] }),
+    has('estimates.prepare')
+      ? sb()
+          .from('estimate_version_overview')
+          .select('id, ref, version_no, title, status')
+          .eq('project_id', project.id)
+          .in('status', ['draft', 'in_preparation'])
+          .order('created_at', { ascending: false })
+      : Promise.resolve({ data: [] }),
   ])
+  const openDevisVersions = (openDevisData ?? []) as { id: string; ref: string; version_no: number; title: string; status: string }[]
   const offers = (offerData ?? []) as unknown as Offer[]
   const catalogue = (catalogueData ?? []) as { ref: string; name_ar: string; name_fr: string }[]
   const quotes = (quoteData ?? []) as unknown as Quote[]
@@ -422,14 +437,44 @@ export default async function PurchaseRequestPage({
         ) : consulted.size === 0 ? (
           <Empty>{t.purchases.noSuppliers}</Empty>
         ) : (
-          <div className="flex flex-wrap gap-1.5">
-            {suppliers
-              .filter((s) => consulted.has(s.id))
-              .map((s) => (
-                <Pill key={s.id} tone="blue">
-                  {s.company_name}
-                </Pill>
-              ))}
+          <div className="grid gap-3">
+            <div className="flex flex-wrap gap-1.5">
+              {suppliers
+                .filter((s) => consulted.has(s.id))
+                .map((s) => {
+                  const st = rfqResponses.get(s.id)
+                  const rk: RfqResponseKind = st?.response_kind ?? 'pending'
+                  const tone = rk === 'quote' ? 'green' : rk === 'alternative' ? 'gold' : rk === 'details' ? 'blue' : rk === 'declined' ? 'red' : 'gray'
+                  return (
+                    <Pill key={s.id} tone={tone}>
+                      {s.company_name} · {t.nav.rfqResponses[rk]}
+                    </Pill>
+                  )
+                })}
+            </div>
+            {(status === 'submitted' || status === 'validated') && has('purchases.request') && (
+              <form action={addAlternativeSupplierAction} className="flex flex-wrap items-end gap-2 border-t border-line pt-3">
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="request_id" value={id} />
+                <Field label={t.nav.rfqRouteAlternative} hint={t.nav.rfqRouteHint}>
+                  <select name="supplier_id" required defaultValue="" className="ui-input min-w-56">
+                    <option value="" disabled>
+                      —
+                    </option>
+                    {suppliers
+                      .filter((s) => !consulted.has(s.id))
+                      .map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.company_name} ({s.ref})
+                        </option>
+                      ))}
+                  </select>
+                </Field>
+                <button type="submit" className={`${btnGhost} ${btnSmall} min-h-10`}>
+                  {t.nav.rfqRouteSubmit}
+                </button>
+              </form>
+            )}
           </div>
         )}
       </Card>
@@ -450,42 +495,117 @@ export default async function PurchaseRequestPage({
                 </tr>
               </thead>
               <tbody>
-                {quoteRows.map(({ supplier, quote, total, covered }) => (
-                  <tr key={supplier.id}>
-                    <td className="ui-td">
-                      <span className="font-semibold">{supplier.company_name}</span>
-                      {quote && <span className="ms-2 text-xs text-faint">{ltr(quote.ref)}</span>}
-                      {quote?.status === 'accepted' && (
+                {quoteRows.map(({ supplier, quote, total, covered }) => {
+                  const st = rfqResponses.get(supplier.id)
+                  const rk: RfqResponseKind = st?.response_kind ?? (quote ? 'quote' : 'pending')
+                  const rkTone = rk === 'quote' ? 'green' : rk === 'alternative' ? 'gold' : rk === 'details' ? 'blue' : rk === 'declined' ? 'red' : 'gray'
+                  return (
+                    <tr key={supplier.id}>
+                      <td className="ui-td">
+                        <span className="font-semibold">{supplier.company_name}</span>
+                        {quote && <span className="ms-2 text-xs text-faint">{ltr(quote.ref)}</span>}
                         <span className="ms-2">
-                          <Pill tone="green">{t.portal.quoteStatus.accepted}</Pill>
+                          <Pill tone={rkTone}>{t.nav.rfqResponses[rk]}</Pill>
                         </span>
-                      )}
-                      {quote?.note && <span className="mt-0.5 block text-xs text-muted">{quote.note}</span>}
-                    </td>
-                    {quote ? (
-                      <>
-                        <td className={`${tdCls} num font-bold text-brand`}>{formatMoney(total, locale)}
-                        <AmountWords amount={total} locale={locale} /></td>
-                        <td className={`${tdCls} num ${covered < items.length ? 'font-semibold text-warn' : ''}`}>{ltr(`${covered} / ${items.length}`)}</td>
-                        <td className={`${tdCls} whitespace-nowrap`}>
-                          {quote.delivery_days !== null ? (
-                            <>
-                              <span className="num">{formatNumber(quote.delivery_days)}</span> {t.purchases.days}
-                            </>
+                        {st?.supply_mode && <span className="ms-2 text-xs text-muted">· {t.nav.rfqModes[st.supply_mode]}</span>}
+                        {quote?.status === 'accepted' && (
+                          <span className="ms-2">
+                            <Pill tone="green">{t.portal.quoteStatus.accepted}</Pill>
+                          </span>
+                        )}
+                        {quote?.devis_version_id && (
+                          <span className="ms-2">
+                            <Link href={`/${locale}/admin/devis/${quote.devis_version_id}`} className="inline-block">
+                              <Pill tone="green">{t.nav.importQuoteDone}</Pill>
+                            </Link>
+                          </span>
+                        )}
+                        {quote && !quote.devis_version_id && has('estimates.prepare') && (
+                          openDevisVersions.length > 0 ? (
+                            <form action={importQuoteToDevisAction} className="mt-2 flex flex-wrap items-center gap-1.5 rounded-lg border border-gold/40 bg-gold-soft/30 p-2">
+                              <input type="hidden" name="locale" value={locale} />
+                              <input type="hidden" name="request_id" value={id} />
+                              <input type="hidden" name="quote_id" value={quote.id} />
+                              <select name="version_id" aria-label={t.nav.importQuoteVersion} defaultValue={openDevisVersions[0].id} className="ui-input text-xs">
+                                {openDevisVersions.map((v) => (
+                                  <option key={v.id} value={v.id}>
+                                    {v.ref} v{v.version_no}
+                                  </option>
+                                ))}
+                              </select>
+                              <select name="work_category_id" aria-label={t.nav.importQuoteLot} defaultValue={lotId ?? lots[0]?.id ?? ''} className="ui-input text-xs">
+                                {lots.map((l) => (
+                                  <option key={l.id} value={l.id}>
+                                    {nameOf(locale, l)}
+                                  </option>
+                                ))}
+                              </select>
+                              <button type="submit" className={`${btnPrimary} ${btnSmall}`}>
+                                {t.nav.importQuoteCta}
+                              </button>
+                            </form>
                           ) : (
-                            '—'
-                          )}
-                        </td>
-                        <td className={`${tdCls} text-muted`}>{formatDate(quote.valid_until)}</td>
-                        <td className={`${tdCls} text-muted`}>{quote.payment_terms ?? '—'}</td>
-                      </>
-                    ) : (
-                      <td colSpan={5} className={`${tdCls} text-faint`}>
-                        {t.purchases.noQuote}
+                            <span className="mt-1 block text-xs text-muted">{t.nav.importQuoteNoOpenDevis}</span>
+                          )
+                        )}
+                        {st?.alternatives && st.alternatives.length > 0 && (
+                          <ul className="mt-1 grid gap-0.5 text-xs font-semibold text-gold">
+                            {st.alternatives.map((a) => (
+                              <li key={a.request_item_id}>↺ {a.alternative_text}</li>
+                            ))}
+                          </ul>
+                        )}
+                        {quote?.note && <span className="mt-0.5 block text-xs text-muted">{quote.note}</span>}
+                        {!quote && st?.response_note && <span className="mt-0.5 block text-xs text-ink-soft">{st.response_note}</span>}
+                        {st && st.messages.length > 0 && (
+                          <div className="mt-2 grid gap-1.5 rounded-lg border border-line bg-surface-2 p-2">
+                            {st.messages.map((m) => (
+                              <p key={m.id} className="text-xs text-ink">
+                                <span className="font-bold text-muted">{m.sender_kind === 'team' ? t.nav.rfqTeamReply : supplier.company_name}: </span>
+                                {m.body}
+                              </p>
+                            ))}
+                            {has('purchases.request') && (status === 'submitted' || status === 'validated') && (
+                              <form action={replyRfqMessageAction} className="mt-1 flex gap-1.5">
+                                <input type="hidden" name="locale" value={locale} />
+                                <input type="hidden" name="request_id" value={id} />
+                                <input type="hidden" name="supplier_id" value={supplier.id} />
+                                <input name="body" required minLength={2} maxLength={1000} placeholder={t.nav.rfqReplyPlaceholder} className="ui-input text-xs" />
+                                <button type="submit" className={`${btnPrimary} ${btnSmall}`}>
+                                  {t.nav.rfqSendReply}
+                                </button>
+                              </form>
+                            )}
+                          </div>
+                        )}
                       </td>
-                    )}
-                  </tr>
-                ))}
+                      {quote ? (
+                        <>
+                          <td className={`${tdCls} num font-bold text-brand`}>
+                            {formatMoney(total, locale)}
+                            <AmountWords amount={total} locale={locale} />
+                          </td>
+                          <td className={`${tdCls} num ${covered < items.length ? 'font-semibold text-warn' : ''}`}>{ltr(`${covered} / ${items.length}`)}</td>
+                          <td className={`${tdCls} whitespace-nowrap`}>
+                            {quote.delivery_days !== null ? (
+                              <>
+                                <span className="num">{formatNumber(quote.delivery_days)}</span> {t.purchases.days}
+                              </>
+                            ) : (
+                              '—'
+                            )}
+                          </td>
+                          <td className={`${tdCls} text-muted`}>{formatDate(quote.valid_until)}</td>
+                          <td className={`${tdCls} text-muted`}>{quote.payment_terms ?? '—'}</td>
+                        </>
+                      ) : (
+                        <td colSpan={5} className={`${tdCls} text-faint`}>
+                          {rk === 'declined' ? t.nav.rfqResponses.declined : rk === 'details' ? t.nav.rfqResponses.details : t.purchases.noQuote}
+                        </td>
+                      )}
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>

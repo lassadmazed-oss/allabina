@@ -15,7 +15,7 @@ import { takeFormSlot } from '@/lib/form-limits'
 import { partnerFrenchFrom } from '@/lib/french-text'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getPackSettings, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
-import { LOAN_YEARS, cleanSpecialties, isPeriod, isTrade, leadKindOf, packCodeOf, packFits, packPeriods, photoAllowance, refFromSlug, renewalOf, tradeForKind, tradeHasBranches, tradeLocked } from '@/lib/partners'
+import { LOAN_YEARS, cleanSpecialties, isPackAudienceGroup, isPeriod, isSupplyMode, isTrade, leadKindOf, packCodeOf, packFits, packPeriods, photoAllowance, refFromSlug, renewalOf, tradeForKind, tradeHasBranches, tradeLocked } from '@/lib/partners'
 import { AVAILABILITY, MISSION_TYPES } from '@/lib/prospects'
 import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX, HOURS_MAX, TAGLINE_MAX, cleanLine, cleanMapsUrl, cleanTags } from '@/lib/partner-profile'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
@@ -96,14 +96,34 @@ export async function savePackAction(form: FormData): Promise<void> {
   const price = parseDecimal(str(form, 'monthly_price'))
   const photos = whole(form, 'max_photos', 0, 500)
   const articles = whole(form, 'max_articles', 0, 5000)
+  const catalogs = form.has('max_catalogs') ? whole(form, 'max_catalogs', 0, 200) : null
+  const articlePhotos = form.has('max_article_photos') ? whole(form, 'max_article_photos', 1, 30) : null
+  const refProjects = form.has('max_ref_projects') ? whole(form, 'max_ref_projects', 0, 200) : null
+  const collections = form.has('max_collections') ? whole(form, 'max_collections', 0, 50) : null
+  const projects = form.has('max_projects') ? whole(form, 'max_projects', 0, 200) : null
+  const projectPhotos = form.has('max_project_photos') ? whole(form, 'max_project_photos', 1, 50) : null
   if (nameAr.length < 2 || nameFr.length < 2) redirect(withFlash(back, 'err', 'name_required'))
   if (price === null || price < 0 || price > 100_000) redirect(withFlash(back, 'err', 'amount_invalid'))
   if (photos === null || articles === null) redirect(withFlash(back, 'err', 'quantity_invalid'))
+  if (
+    (form.has('max_catalogs') && catalogs === null) ||
+    (form.has('max_article_photos') && articlePhotos === null) ||
+    (form.has('max_ref_projects') && refProjects === null) ||
+    (form.has('max_collections') && collections === null) ||
+    (form.has('max_projects') && projects === null) ||
+    (form.has('max_project_photos') && projectPhotos === null)
+  ) {
+    redirect(withFlash(back, 'err', 'quantity_invalid'))
+  }
 
-  const { data: before } = await sb().from('packs').select('code, monthly_price, annual_price, sells_monthly, sells_annual, max_photos, max_articles, is_free, is_active, trades').eq('code', code).maybeSingle()
+  const { data: before } = await sb().from('packs').select('code, monthly_price, annual_price, sells_monthly, sells_annual, max_photos, max_articles, is_free, is_active, trades, audience, price_on_request').eq('code', code).maybeSingle()
   if (!before) redirect(withFlash(back, 'err', 'not_found'))
-  const periods = periodFields(form, price, !!before.is_free)
+  const priceOnRequest = !before.is_free && str(form, 'price_on_request') === 'on'
+  const periods = periodFields(form, price, !!before.is_free || priceOnRequest)
   if ('error' in periods) redirect(withFlash(back, 'err', periods.error))
+
+  const audienceRaw = str(form, 'audience')
+  const audience = isPackAudienceGroup(audienceRaw) ? audienceRaw : ((before.audience as string | null) ?? 'supplier')
 
   const payload = {
     name_ar: nameAr.slice(0, 60),
@@ -114,8 +134,18 @@ export async function savePackAction(form: FormData): Promise<void> {
     has_banner: before.is_free ? false : str(form, 'has_banner') === 'on',
     // الباكات بلا مهنة (24/11/2026): لكلّ المهن ديما
     trades: null,
+    audience,
+    price_on_request: priceOnRequest,
     max_photos: photos,
     max_articles: articles,
+    ...(catalogs !== null ? { max_catalogs: catalogs } : {}),
+    ...(articlePhotos !== null ? { max_article_photos: articlePhotos } : {}),
+    ...(refProjects !== null ? { max_ref_projects: refProjects } : {}),
+    ...(collections !== null ? { max_collections: collections } : {}),
+    ...(projects !== null ? { max_projects: projects } : {}),
+    ...(projectPhotos !== null ? { max_project_photos: projectPhotos } : {}),
+    ...(form.has('service_ar') ? { service_ar: opt(form, 'service_ar')?.slice(0, 400) ?? null } : {}),
+    ...(form.has('service_fr') ? { service_fr: opt(form, 'service_fr')?.slice(0, 400) ?? null } : {}),
     shows_phone: str(form, 'shows_phone') === 'on',
     featured: str(form, 'featured') === 'on',
     is_active: str(form, 'is_active') === 'on',
@@ -148,18 +178,21 @@ export async function createPackAction(form: FormData): Promise<void> {
   const price = parseDecimal(str(form, 'monthly_price'))
   const photos = whole(form, 'max_photos', 0, 500)
   const articles = whole(form, 'max_articles', 0, 5000)
+  const priceOnRequest = str(form, 'price_on_request') === 'on'
   if (nameAr.length < 2 || nameFr.length < 2) redirect(fail('name_required'))
   if (price === null || price <= 0 || price > 100_000) redirect(fail('amount_invalid'))
   if (photos === null || articles === null) redirect(fail('quantity_invalid'))
   const code = packCodeOf(nameFr)
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(code)) redirect(fail('name_required'))
-  const periods = periodFields(form, price, false)
+  const periods = periodFields(form, price, priceOnRequest)
   if ('error' in periods) redirect(fail(periods.error))
 
   const { data: existing } = await sb().from('packs').select('code, sort')
   const rows = (existing ?? []) as { code: string; sort: number }[]
   if (rows.some((r) => r.code === code)) redirect(fail('pack_exists'))
 
+  const audienceRaw = str(form, 'audience')
+  const audience = isPackAudienceGroup(audienceRaw) ? audienceRaw : 'supplier'
   const payload = {
     code,
     name_ar: nameAr.slice(0, 60),
@@ -168,6 +201,16 @@ export async function createPackAction(form: FormData): Promise<void> {
     ...periods,
     max_photos: photos,
     max_articles: articles,
+    audience,
+    price_on_request: priceOnRequest,
+    max_catalogs: whole(form, 'max_catalogs', 0, 200) ?? 0,
+    max_article_photos: whole(form, 'max_article_photos', 1, 30) ?? 4,
+    max_ref_projects: whole(form, 'max_ref_projects', 0, 200) ?? 0,
+    max_collections: whole(form, 'max_collections', 0, 50) ?? 0,
+    max_projects: whole(form, 'max_projects', 0, 200) ?? 0,
+    max_project_photos: whole(form, 'max_project_photos', 1, 50) ?? 8,
+    service_ar: opt(form, 'service_ar')?.slice(0, 400) ?? null,
+    service_fr: opt(form, 'service_fr')?.slice(0, 400) ?? null,
     shows_phone: str(form, 'shows_phone') === 'on',
     featured: str(form, 'featured') === 'on',
     is_active: str(form, 'is_active') === 'on',

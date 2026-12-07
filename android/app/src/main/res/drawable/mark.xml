@@ -1,19 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  الشعار النهائي (06/12/2026): نفس رسم content/brand/labina-mark.svg و components/Brand.tsx — قوس أصفر مفتوح من اليمين
-  وفي وسطو مربّع. هذي الصورة الثابتة: آخر لقطة في المدخل، وهي اللي يورّيها Chrome حتّى يوصل الموقع.
-  نفس المقاس (112dp) والرسم في mark_intro.xml، باش الانتقال ما يتحسّش.
+  الشعار الجديد (التصميم الجديد، Desktop\allabina-desing\index.html `#i-logo`): حلقة «C» ذهبية مفتوحة من اليمين وفي
+  وسطها نقطة، بتدرّج #F7CD5C ← #E8B347 ← #C98F2E. هذي الصورة الثابتة: آخر لقطة في المدخل، وهي اللي يورّيها Chrome
+  حتّى يوصل الموقع — نفس المقاس (@dimen/mark_size) ونفس الرسم متاع mark_intro.xml.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="112dp"
-    android:height="112dp"
-    android:viewportWidth="100"
-    android:viewportHeight="100">
-    <path
-        android:pathData="M 84.6 35 A 38 38 0 1 0 84.6 65"
-        android:strokeWidth="16"
-        android:strokeColor="@color/yellow" />
-    <path
-        android:fillColor="@color/yellow"
-        android:pathData="M39,39h22v22h-22z" />
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="@dimen/mark_size"
+    android:height="@dimen/mark_size"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path android:pathData="M44.86,17A22,22 0,1 0,44.86 31H36.7A14.5,14.5 0,1 1,36.7 17Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="8" android:startY="44" android:endX="42" android:endY="4">
+                <item android:offset="0" android:color="@color/gold_light" />
+                <item android:offset="0.55" android:color="@color/gold" />
+                <item android:offset="1" android:color="@color/gold_deep" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M17.7,24a6.3,6.3 0,1 0,12.6 0a6.3,6.3 0,1 0,-12.6 0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="8" android:startY="44" android:endX="42" android:endY="4">
+                <item android:offset="0" android:color="@color/gold_light" />
+                <item android:offset="0.55" android:color="@color/gold" />
+                <item android:offset="1" android:color="@color/gold_deep" />
+            </gradient>
+        </aapt:attr>
+    </path>
 </vector>

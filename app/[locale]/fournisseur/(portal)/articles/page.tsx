@@ -3,12 +3,15 @@ import Link from 'next/link'
 import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, tdCls } from '@/components/ui'
 import FrenchFields from '@/components/FrenchFields'
 import { saveArticleAction, setArticleArchivedAction } from '@/lib/actions/articles'
+import { createCatalogAction, deleteCatalogAction } from '@/lib/actions/portfolio'
 import { requireSupplier } from '@/lib/auth'
 import { coversOf, getChoiceCategories, getMyArticles } from '@/lib/choice-queries'
 import { articleAllowance } from '@/lib/choices'
 import { formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getPackSettings, getRunningPack } from '@/lib/partner-queries'
+import { ARTICLE_AVAILABILITIES, BUILD_STAGES, SUPPLY_MODES, catalogAllowance } from '@/lib/partners'
+import { getSupplierCatalogs } from '@/lib/portfolio-queries'
 import { fileImage } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -33,10 +36,18 @@ export default async function MyArticlesPage({
   const session = await requireSupplier(locale)
   const base = `/${locale}/fournisseur/articles`
 
-  const [articles, categories, pack, settings] = await Promise.all([getMyArticles(session.supplierId), getChoiceCategories(false), getRunningPack(session.supplierId), getPackSettings()])
+  const [articles, categories, pack, settings, catalogs] = await Promise.all([
+    getMyArticles(session.supplierId),
+    getChoiceCategories(false),
+    getRunningPack(session.supplierId),
+    getPackSettings(),
+    getSupplierCatalogs(session.supplierId),
+  ])
   const covers = await coversOf(articles.map((a) => a.id))
   const allowed = articleAllowance(pack, settings.free_articles)
+  const maxCatalogs = catalogAllowance(pack)
   const shown = articles.filter((a) => a.status !== 'archived').length
+  const n = t.nav
   const category = (code: string) => categories.find((x) => x.code === code)
   const tone = { pending: 'amber', published: 'green', refused: 'red', archived: 'gray' } as const
 
@@ -49,6 +60,44 @@ export default async function MyArticlesPage({
           <Banner tone="warn">{t.partners.notVisible}</Banner>
         </div>
       )}
+
+      <Card title={n.catalogsTitle} hint={`${n.catalogsHint} (${formatQuantity(catalogs.length)} / ${formatQuantity(maxCatalogs)})`} className="mb-5">
+        {catalogs.length > 0 && (
+          <ul id="supplier-catalogs" className="mb-4 flex flex-wrap gap-2">
+            {catalogs.map((cat) => (
+              <li key={cat.id} className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-2 px-3 py-1.5 text-sm">
+                <span className="font-semibold text-ink">{locale === 'fr' && cat.name_fr ? cat.name_fr : cat.name}</span>
+                <form action={deleteCatalogAction}>
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="id" value={cat.id} />
+                  <button type="submit" className="text-xs font-semibold text-bad hover:underline">
+                    ×
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+        {catalogs.length < maxCatalogs && (
+          <form action={createCatalogAction} className="grid gap-3 sm:grid-cols-3">
+            <input type="hidden" name="locale" value={locale} />
+            <Field label={n.catalogName}>
+              <input name="name" required minLength={2} maxLength={80} className="ui-input" />
+            </Field>
+            <Field label={n.catalogNameFr} optional={t.common.optional}>
+              <input name="name_fr" dir="ltr" lang="fr" maxLength={80} className="ui-input" />
+            </Field>
+            <Field label={n.catalogDesc} optional={t.common.optional}>
+              <input name="description" maxLength={400} className="ui-input" />
+            </Field>
+            <div className="sm:col-span-3">
+              <button type="submit" className={btnGhost}>
+                {n.catalogAdd}
+              </button>
+            </div>
+          </form>
+        )}
+      </Card>
 
       <Card
         hint={`${c.count}: ${formatQuantity(shown)} · ${c.allowed}: ${formatQuantity(allowed)}`}
@@ -145,6 +194,47 @@ export default async function MyArticlesPage({
             </Field>
             <Field label={c.price} hint={c.priceHint}>
               <input id="a-price" name="price" inputMode="decimal" dir="ltr" required placeholder="0,000" className="ui-input" />
+            </Field>
+            <Field label={n.catalogSelect} optional={t.common.optional}>
+              <select id="a-catalog" name="catalog_id" defaultValue="" className="ui-input">
+                <option value="">{n.catalogNone}</option>
+                {catalogs.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {locale === 'fr' && cat.name_fr ? cat.name_fr : cat.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={n.supplyModeLabel}>
+              <select id="a-supply-mode" name="supply_mode" defaultValue="supply_only" className="ui-input">
+                {SUPPLY_MODES.map((m) => (
+                  <option key={m} value={m}>
+                    {n.rfqModes[m]}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={n.availabilityLabel}>
+              <select id="a-availability" name="availability" defaultValue="in_stock" className="ui-input">
+                {ARTICLE_AVAILABILITIES.map((av) => (
+                  <option key={av} value={av}>
+                    {n.availabilities[av]}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={n.stageLabel} optional={t.common.optional}>
+              <select id="a-stage" name="stage_code" defaultValue="" className="ui-input">
+                <option value="">—</option>
+                {BUILD_STAGES.map((st) => (
+                  <option key={st} value={st}>
+                    {n.stages[st]}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={n.deliveryNoteLabel} optional={t.common.optional}>
+              <input id="a-delivery" name="delivery_note" maxLength={160} className="ui-input" />
             </Field>
             <div className="sm:col-span-2">
               <Field label={c.family} optional={t.common.optional} hint={c.familyHint}>

@@ -7,6 +7,30 @@
 (() => {
   const D = window.Deck;
   const fmt = (v, d = 0) => D.fmt(v, d);
+  /* words the demos write themselves (the rest is in each deck's HTML) */
+  const L = D.lang === 'ar' ? {
+    dt: 'د.ت', m2: 'م²',
+    safe: k => `محطّة توقّف آمنة رقم ${k}: ترتاح بلا خطر`,
+    add: 'زيد', added: 'تزاد',
+    cartEmpty: 'زيد قطع باش تتبّع مجموع مشروعك',
+    addProject: 'زيد لمشروعي', addedProject: 'تزادت للمشروع',
+    online: 'منشورة ✓', step: k => `الخطوة ${k} من 3`,
+    perYear: 'د.ت في العام', perMonth: 'د.ت في الشهر',
+    wasYear: full => `دون أداء · عوض <s>${full} د.ت</s><em dir="ltr">−20%</em>`,
+    wasMonth: year => `دون أداء · ولّا ${year} د.ت في العام<em dir="ltr">−20%</em>`,
+    interior: 'تصميم داخلي', villas: 'فيلات وديار',
+  } : {
+    dt: 'DT', m2: 'm²',
+    safe: k => `Palier sûr n°${k} : pause sans risque`,
+    add: 'Ajouter', added: 'Ajouté',
+    cartEmpty: 'Ajoutez des articles pour suivre le total de votre projet',
+    addProject: 'Ajouter à mon projet', addedProject: 'Ajouté au projet',
+    online: 'En ligne ✓', step: k => `Étape ${k} / 3`,
+    perYear: 'DT / an', perMonth: 'DT / mois',
+    wasYear: full => `HT · au lieu de <s>${full} DT</s><em>−20 %</em>`,
+    wasMonth: year => `HT · ou ${year} DT à l’année<em>−20 %</em>`,
+    interior: 'Architecture d’intérieur', villas: 'Villas & maisons',
+  };
 
   /* ---------- client · project picker ---------- */
   D.demo('start', async c => {
@@ -43,8 +67,8 @@
     const big = c.$('[data-big]'), ttc = c.$('[data-ttc]'), segs = c.$$('.stack i'), shows = c.$$('[data-show]');
     const reset = () => {
       mdls.forEach((m, i) => m.classList.toggle('sel', i === 0));
-      range.style.setProperty('--p', '22%'); surf.textContent = '80 m²';
-      big.textContent = '0'; ttc.textContent = '0 DT';
+      range.style.setProperty('--p', '22%'); surf.textContent = `80 ${L.m2}`;
+      big.textContent = '0'; ttc.textContent = `0 ${L.dt}`;
       segs.forEach(s => s.style.setProperty('--w', '0%'));
       shows.forEach(s => s.classList.add('off'));
     };
@@ -55,12 +79,12 @@
       await c.tap(cur);
       mdls[0].classList.remove('sel'); mdls[1].classList.add('sel');
       range.style.setProperty('--p', '46%');
-      c.count(surf, 120, { from: 80, dur: 1200, suf: ' m²' });
+      c.count(surf, 120, { from: 80, dur: 1200, suf: ` ${L.m2}` });
       await c.point(cur, range.querySelector('.thumb'), box, { dur: 1200 });
       c.count(big, 179294, { dur: 1700 });
       await c.wait(500);
       shows[0].classList.remove('off');
-      c.count(ttc, 213360, { dur: 1300, suf: ' DT' });
+      c.count(ttc, 213360, { dur: 1300, suf: ` ${L.dt}` });
       for (const s of segs) { s.style.setProperty('--w', s.dataset.w); await c.wait(200); }
       shows[1].classList.remove('off');
       cur.classList.remove('on');
@@ -95,7 +119,7 @@
         const k = STOPS.indexOf(n);
         if (k >= 0) {
           bricks[n - 1].classList.add('hit');
-          safeT.textContent = `Palier sûr n°${k + 1} : pause sans risque`;
+          safeT.textContent = L.safe(k + 1);
           safe.style.opacity = 1;
         }
         await c.wait(2400);
@@ -110,11 +134,11 @@
     const prods = c.$$('.prod'), list = c.$('.cart-items'), total = c.$('[data-total]'), n = c.$('[data-n]');
     const cart = c.$('.cart');
     const picks = [0, 4, 1];
-    const addHTML = '<svg><use href="#i-plus"/></svg>Ajouter', doneHTML = '<svg><use href="#i-check"/></svg>Ajouté';
+    const addHTML = `<svg><use href="#i-plus"/></svg>${L.add}`, doneHTML = `<svg><use href="#i-check"/></svg>${L.added}`;
     const meta = picks.map(i => prods[i].querySelector('.add').dataset);
     const reset = () => {
       prods.forEach(p => { p.classList.remove('hot'); const a = p.querySelector('.add'); a.classList.remove('done'); a.innerHTML = addHTML; });
-      list.innerHTML = '<li class="ph">Ajoutez des articles pour suivre le total de votre projet</li>';
+      list.innerHTML = `<li class="ph">${L.cartEmpty}</li>`;
       total.textContent = '0'; n.textContent = '0';
     };
     while (c.alive) {
@@ -138,7 +162,7 @@
         await c.wait(800);
         f.remove();
         if (k === 0) list.innerHTML = '';
-        list.insertAdjacentHTML('beforeend', `<li><img src="${img.getAttribute('src')}" alt=""><p><b>${m.name}</b><span>${m.q} · ${fmt(+m.v)} DT</span></p></li>`);
+        list.insertAdjacentHTML('beforeend', `<li><img src="${img.getAttribute('src')}" alt=""><p><b>${m.name}</b><span>${m.q} · ${fmt(+m.v)} ${L.dt}</span></p></li>`);
         n.textContent = k + 1; n.classList.add('bump'); setTimeout(() => n.classList.remove('bump'), 300);
         c.count(total, sum + +m.v, { from: sum, dur: 900 });
         sum += +m.v;
@@ -190,7 +214,7 @@
   D.demo('quote', async c => {
     const box = c.$('.win-body'), cur = c.$('.cursor'), btn = c.$('[data-add]'), row = c.$('[data-new]');
     const total = c.$('[data-total]'), toast = c.$('[data-toast]'), img = c.$('.big-prod img'), tbody = c.$('.doc tbody');
-    const addHTML = '<svg><use href="#i-plus"/></svg>Ajouter à mon projet', doneHTML = '<svg><use href="#i-check"/></svg>Ajouté au projet';
+    const addHTML = `<svg><use href="#i-plus"/></svg>${L.addProject}`, doneHTML = `<svg><use href="#i-check"/></svg>${L.addedProject}`;
     const reset = () => {
       btn.classList.remove('done'); btn.innerHTML = addHTML;
       row.style.display = 'none'; row.classList.remove('in');
@@ -251,7 +275,7 @@
     const setStep = k => {
       steps.forEach((s, i) => { s.classList.toggle('on', i === k); s.classList.toggle('done', i < k); });
       bars.forEach((b, i) => b.classList.toggle('on', i <= k));
-      n.textContent = k > 2 ? 'En ligne ✓' : `Étape ${k + 1} / 3`;
+      n.textContent = k > 2 ? L.online : L.step(k + 1);
     };
     const show = k => panes.forEach((p, i) => { p.classList.toggle('off', i > k); p.classList.toggle('gone', i < k); });
     const reset = () => {
@@ -331,8 +355,8 @@
       knob.style.setProperty('--l', `${o.offsetLeft}px`); knob.style.setProperty('--w', `${o.offsetWidth}px`);
       opts.forEach(x => x.classList.toggle('on', x === o));
       amts.forEach(a => { a.textContent = y ? a.dataset.y : a.dataset.m; a.classList.remove('flip'); void a.offsetWidth; a.classList.add('flip'); });
-      pers.forEach(p => { p.textContent = y ? 'DT / an' : 'DT / mois'; });
-      was.forEach(w => { w.innerHTML = y ? `HT · au lieu de <s>${w.dataset.full} DT</s><em>−20 %</em>` : `HT · ou ${w.dataset.year} DT à l’année<em>−20 %</em>`; });
+      pers.forEach(p => { p.textContent = y ? L.perYear : L.perMonth; });
+      was.forEach(w => { w.innerHTML = y ? L.wasYear(w.dataset.full) : L.wasMonth(w.dataset.year); });
     };
     mode(false);
     while (c.alive) {
@@ -388,10 +412,10 @@
     while (c.alive) {
       await c.wait(1700);
       await c.point(cur, tabs[1], box); await c.tap(cur);
-      view(1, 3, 'Architecture d’intérieur');
+      view(1, 3, L.interior);
       await c.wait(2300);
       await c.point(cur, tabs[0], box); await c.tap(cur);
-      view(0, 0, 'Villas & maisons');
+      view(0, 0, L.villas);
       await c.wait(1200);
       cur.classList.remove('on');
       for (const r of roles) { r.classList.add('hot'); await c.wait(650); }
@@ -405,9 +429,9 @@
     const box = c.$('.win-body'), cur = c.$('.cursor'), track = c.$('.car-track'), models = c.$$('.model');
     const pop = c.$('[data-pop]'), bar = c.$('.sim-pop .bar i'), pre = c.$$('.sim-pop .pre b');
     const info = models.map(m => {
-      const t = m.querySelector('.mi span').textContent;
-      const count = t.match(/(\d+) (chambres|appartements)/);
-      return [t.split(' · ')[0], m.querySelector('.m2').textContent, count ? count[1] : '—'];
+      const parts = m.querySelector('.mi span').textContent.split(' · ');
+      const count = (parts[1] || '').match(/\d+/);
+      return [parts[0], m.querySelector('.m2').textContent, count ? count[0] : '—'];
     });
     const reset = () => {
       track.style.transform = 'translateX(0)';

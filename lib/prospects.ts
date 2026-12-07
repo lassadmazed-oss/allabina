@@ -80,7 +80,7 @@ export function stageProblem(
  * - «طريقة استقبال المهام»: المهام اللي ياخذها (دراسة، تنسيق، متابعة) وتوفّره.
  */
 export const MIN_PRODUCTS = 3
-export const MISSION_TYPES = ['etude', 'coordination', 'suivi'] as const
+export const MISSION_TYPES = ['avant_projet', 'etude', 'design_interieur', 'coordination', 'suivi'] as const
 export type MissionType = (typeof MISSION_TYPES)[number]
 export const AVAILABILITY = ['available', 'limited', 'busy'] as const
 export type Availability = (typeof AVAILABILITY)[number]
