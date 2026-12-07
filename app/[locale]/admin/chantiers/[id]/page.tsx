@@ -200,7 +200,7 @@ export default async function SitePage({
           {t.chantier.dossier}
         </Link>
         {canStory && (
-          <Link href={`${page}/histoire`} className="shrink-0 rounded-full border border-gold/40 bg-gold-soft px-3 py-1.5 font-semibold text-gold hover:border-gold">
+          <Link href={`${page}/histoire`} className="shrink-0 rounded-full border border-[#f2d77e] bg-gold-soft px-3 py-1.5 font-semibold text-gold hover:border-gold-light">
             {t.chantier.story}
           </Link>
         )}
@@ -277,7 +277,7 @@ export default async function SitePage({
                 </a>
               )}
               {canStory && (
-                <Link href={`${page}/histoire`} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-gold bg-gold-soft px-3 text-ink transition hover:border-brand">
+                <Link href={`${page}/histoire`} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-gold-light bg-gold-soft px-3 text-ink transition hover:border-brand">
                   <Icon name="camera" className="size-3.5 text-gold" />
                   <span>{t.chantier.story}</span>
                 </Link>
@@ -292,7 +292,7 @@ export default async function SitePage({
         <Link
           id="goods-banner"
           href={orders.length === 1 ? `${page}/reception/${orders[0].id}` : '#livraisons'}
-          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gold/40 bg-gold-soft px-4 py-3 transition hover:border-gold"
+          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#f2d77e] bg-gold-soft px-4 py-3 transition hover:border-gold-light"
         >
           <span className="text-sm font-bold text-gold">
             {t.chantier.goods.banner}: <span className="num">{formatNumber(orders.length)}</span>

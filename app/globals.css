@@ -5530,3 +5530,13 @@ a.story-cta {
   font-family: var(--font-display);
   font-weight: 500;
 }
+
+/* الورقة: لا أرضية ولا ظلال متاع الفضاءات — الدوسي، الفاتورة والكشف يطبعو أبيض نظيف كيما قبل */
+@media print {
+  .space-shell {
+    background: #fff;
+  }
+  .space-shell :is(.card, .stat, section, article, li, a, button) {
+    box-shadow: none !important;
+  }
+}

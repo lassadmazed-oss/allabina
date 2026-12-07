@@ -231,7 +231,7 @@ export default function StoryVideoInput({
   }
 
   const card = (on: boolean) =>
-    `flex min-h-14 cursor-pointer items-center justify-center rounded-xl border-2 px-3 text-center text-base font-bold transition ${on ? 'border-gold bg-gold-light/30 text-brand' : 'border-line-strong bg-surface text-ink-soft hover:border-brand'}`
+    `flex min-h-14 cursor-pointer items-center justify-center rounded-xl border-2 px-3 text-center text-base font-bold transition ${on ? 'border-gold-light bg-gold-light/30 text-brand' : 'border-line-strong bg-surface text-ink-soft hover:border-brand'}`
   const tile = 'flex min-h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-line-strong bg-canvas px-4 py-5 text-center transition hover:border-brand'
   const primary = 'inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-5 text-base font-semibold text-white transition hover:bg-brand-deep disabled:opacity-50'
   const ghost = 'inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface px-5 text-base font-semibold text-brand transition hover:border-brand disabled:opacity-50'

@@ -126,7 +126,7 @@ export default async function SiteStoryPage({
             <span className="num grid size-5 place-items-center rounded-full bg-brand-soft text-[11px] font-extrabold text-brand">2</span>
             {t.admin3.sites.storyStepInfo}
           </a>
-          <a href="#story-publish" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-gold bg-gold-soft px-3.5 text-ink transition hover:border-brand">
+          <a href="#story-publish" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-gold-light bg-gold-soft px-3.5 text-ink transition hover:border-brand">
             <span className="num grid size-5 place-items-center rounded-full bg-brand text-[11px] font-extrabold text-gold-light">3</span>
             {t.admin3.sites.storyStepPublish}
           </a>
@@ -205,7 +205,7 @@ export default async function SiteStoryPage({
                   <div className="flex flex-wrap gap-2">
                     <label className="cursor-pointer">
                       <input type="radio" name="cover_media_id" value="" defaultChecked={!story?.cover_media_id} disabled={closed} className="peer sr-only" />
-                      <span className="grid h-20 w-28 place-items-center rounded-lg border-2 border-line-strong bg-canvas px-2 text-center text-xs font-medium text-muted peer-checked:border-gold peer-checked:text-brand">
+                      <span className="grid h-20 w-28 place-items-center rounded-lg border-2 border-line-strong bg-canvas px-2 text-center text-xs font-medium text-muted peer-checked:border-gold-light peer-checked:text-brand">
                         {t.chantier.coverAuto}
                       </span>
                     </label>
@@ -213,7 +213,7 @@ export default async function SiteStoryPage({
                       <label key={m.id} className="cursor-pointer">
                         <input type="radio" name="cover_media_id" value={m.id} defaultChecked={story?.cover_media_id === m.id} disabled={closed} className="peer sr-only" />
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img {...fileImage(`/api/files/site/${m.id}`, 'small')} alt={m.caption ?? ''} loading="lazy" className="h-20 w-28 rounded-lg border-2 border-transparent object-cover peer-checked:border-gold" />
+                        <img {...fileImage(`/api/files/site/${m.id}`, 'small')} alt={m.caption ?? ''} loading="lazy" className="h-20 w-28 rounded-lg border-2 border-transparent object-cover peer-checked:border-gold-light" />
                       </label>
                     ))}
                   </div>

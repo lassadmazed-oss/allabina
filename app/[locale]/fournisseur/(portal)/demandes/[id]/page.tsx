@@ -259,7 +259,7 @@ export default async function SupplierRfqPage({
             {messages.length > 0 && (
               <ul className="mb-4 grid gap-2">
                 {messages.map((msg) => (
-                  <li key={msg.id} className={`rounded-xl border px-3.5 py-2.5 text-sm ${msg.sender_kind === 'team' ? 'border-gold/40 bg-gold-soft/40' : 'border-line bg-surface-2'}`}>
+                  <li key={msg.id} className={`rounded-xl border px-3.5 py-2.5 text-sm ${msg.sender_kind === 'team' ? 'border-[#f2d77e] bg-gold-soft/40' : 'border-line bg-surface-2'}`}>
                     <span className="block text-xs font-bold text-muted">
                       {msg.sender_kind === 'team' ? n.rfqTeamReply : t.portal.quoteTitle} · <span className="num font-normal">{formatDate(msg.created_at)}</span>
                     </span>

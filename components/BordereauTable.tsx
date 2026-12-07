@@ -12,7 +12,7 @@ const STATE_TONE = { ready: 'green', qty_missing: 'gold', price_missing: 'gold',
 const ORIGIN_TONE = { plan: 'green', ratio: 'gold', hypothesis: 'gray' } as const
 const decimal = (n: number | null): string => (n === null ? '' : String(n).replace('.', ','))
 /** خانة ناقصة: صفرة كيما الماكيت */
-const missingCls = 'border-gold bg-gold-soft'
+const missingCls = 'border-gold-light bg-gold-soft'
 /** تشطيب تبدّل للمشروع هذا (موش كيما اختارو الحريف) */
 const editedCls = 'border-brand bg-brand-soft'
 const cellInput = 'ui-input num h-10 text-center font-semibold'

@@ -522,7 +522,7 @@ export default async function PurchaseRequestPage({
                         )}
                         {quote && !quote.devis_version_id && has('estimates.prepare') && (
                           openDevisVersions.length > 0 ? (
-                            <form action={importQuoteToDevisAction} className="mt-2 flex flex-wrap items-center gap-1.5 rounded-lg border border-gold/40 bg-gold-soft/30 p-2">
+                            <form action={importQuoteToDevisAction} className="mt-2 flex flex-wrap items-center gap-1.5 rounded-lg border border-[#f2d77e] bg-gold-soft/30 p-2">
                               <input type="hidden" name="locale" value={locale} />
                               <input type="hidden" name="request_id" value={id} />
                               <input type="hidden" name="quote_id" value={quote.id} />
