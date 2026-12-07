@@ -106,9 +106,9 @@ export default function Shell({
   const many = spaces && spaces.length > 1 ? spaces : null
   // كلّ الصفحات تدخل الشريط إن كانت خمساً أو أقلّ؛ وإلّا الأربع الأولى ثمّ «المزيد»
   const all = items.length <= TABS_MAX
-  const tabs: Tab[] = items.slice(0, all ? TABS_MAX : TABS_MAX - 1).map((item) => ({ href: item.href, label: item.short ?? item.label, icon: item.icon ?? 'file', badge: item.badge }))
+  const tabs: Tab[] = items.slice(0, all ? TABS_MAX : TABS_MAX - 1).map((item) => ({ href: item.href, label: item.short ?? item.label, icon: item.icon ?? 'file', badge: item.badge, exact: item.exact, also: item.also }))
   // رقمٌ ينتظر في صفحةٍ ليست في الشريط: يظهر على «المزيد» حتّى لا يُنسى
-  const hidden = all ? 0 : items.slice(TABS_MAX - 1).reduce((sum, item) => sum + (item.badge ?? 0), 0)
+  const hidden = all ? 0 : items.slice(TABS_MAX - 1).reduce((sum, item) => sum + (typeof item.badge === 'number' ? item.badge : 0), 0)
   const d = t.display
   const displayWords = { button: d.button, title: d.title, text: d.text, smaller: d.smaller, larger: d.larger, side: d.side, sideHint: d.sideHint, page: d.page, pageNormal: d.pageNormal, pageWide: d.pageWide, pageFull: d.pageFull, reset: d.reset, close: a.close }
 

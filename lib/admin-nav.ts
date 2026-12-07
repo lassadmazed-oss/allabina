@@ -147,7 +147,7 @@ export function adminDoors(items: readonly NavItem[], t: Dict, base: string, mus
     // «الملفات» تحلّ المشاريع، وإلّا أوّل صفحة يحقّلو فيها (متابعة الحرفاء…)
     const home = `${base}${DOOR_HOME[key]}`
     const href = key === 'files' && !inside.some((i) => i.href === home) ? inside[0].href : key === 'sites' && !inside.some((i) => i.href === home) ? inside[0].href : home
-    const badge = key === 'today' ? 0 : inside.reduce((sum, i) => sum + (i.badge ?? 0), 0)
+    const badge = key === 'today' ? 0 : inside.reduce((sum, i) => sum + (typeof i.badge === 'number' ? i.badge : 0), 0)
     out.push({ key, href, label: t.admin3.doors[key], icon: DOOR_ICON[key], badge: badge || undefined })
   }
   return out

@@ -5,6 +5,8 @@ import { notFound } from 'next/navigation'
 import { BudgetAlert, BudgetBar, ProjectDocuments } from '@/components/gestion'
 import MetresCard from '@/components/MetresCard'
 import { ContractCard, InstallmentsCard, ProjectFacts } from '@/components/ProjectCard'
+import ClientPaymentsCard from '@/components/client/ClientPaymentsCard'
+import type { PaymentIn } from '@/lib/client-space-calc'
 import { FileStagePill, ProjectFileHead, ProjectFileTabs, ProjectStagePanel } from '@/components/ProjectFile'
 import { ProjectPhases, ProjectPurchases, type Phase, type PhaseProgress, type RequestLine } from '@/components/ProjectTracking'
 import { EstimateStatusPill, HousingStatusPill, ProjectStatusPill } from '@/components/status'
@@ -524,12 +526,17 @@ export default async function ProjectPage({
 
   // ── المالية: الميزانية والمصاريف (صفحتها)، مبلغ العقد، الأقساط، والوثائق ──
   async function FinanceTab() {
-    const [installments, documents, { data: phaseData }, budgetRows] = await Promise.all([
+    const [installments, documents, { data: phaseData }, budgetRows, { data: paymentData }] = await Promise.all([
       canSeeEstimates ? getInstallments(id) : Promise.resolve([]),
       canSeeDocuments ? getProjectDocuments({ project_id: id }) : Promise.resolve([]),
       sb().from('project_phases').select('code, name_ar, name_fr').order('sort'),
       has('budgets.read') ? getBudgetRows(id) : Promise.resolve([]),
+      // المقبوض من الحريف (07/12/2026): يعمّر «المدفوع» و«كشف الدفعات» في فضاءه
+      canSeeEstimates
+        ? sb().from('client_payments').select('id, installment_id, amount, paid_on, method, reference, cancelled_at').eq('project_id', id).order('paid_on', { ascending: false }).order('created_at', { ascending: false })
+        : Promise.resolve({ data: [] }),
     ])
+    const payments = ((paymentData ?? []) as PaymentIn[]).map((r) => ({ ...r, amount: Number(r.amount) }))
     // «الميزانية والدفعات» كيما الماكيتة V3: المحيَّنة، الملتزَم به، والمدفوع — نفس أرقام صفحة الميزانية
     const hasBudget = budgetRows.some((r) => r.budget_id !== null)
     const money = budgetTotals(budgetRows)
@@ -615,6 +622,15 @@ export default async function ProjectPage({
               t={t}
             />
             <InstallmentsCard projectId={id} rows={installments} contractTtc={contract?.ttc ?? null} phases={phases} canManage={canPlanPayments} locale={locale} t={t} />
+            <ClientPaymentsCard
+              projectId={id}
+              installments={installments.map((r, i) => ({ id: r.id, label: r.label, amount: r.amount, due_date: r.due_date, phase_code: r.phase_code, sort: i }))}
+              payments={payments}
+              contractTtc={contract?.ttc ?? null}
+              canManage={canPlanPayments}
+              locale={locale}
+              t={t}
+            />
           </>
         )}
 

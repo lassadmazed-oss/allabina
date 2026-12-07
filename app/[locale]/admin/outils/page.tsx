@@ -59,7 +59,7 @@ export default async function ToolsPage({ params, searchParams }: { params: Prom
       ) : (
         <div id="tools-groups" className="grid items-start gap-3 @3xl:grid-cols-2">
           {groups.map((g) => {
-            const waiting = g.inside.reduce((sum, i) => sum + (i.badge ?? 0), 0)
+            const waiting = g.inside.reduce((sum, i) => sum + (typeof i.badge === 'number' ? i.badge : 0), 0)
             return (
               <details key={g.key} id={`tools-${g.key}`} open={!!q || waiting > 0 || groups.length === 1} className="group rounded-2xl border border-line bg-surface">
                 <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">

@@ -42,8 +42,10 @@ describe('باب واحد: «ابدأ مشروعك»', () => {
     expect(HEADER).not.toMatch(/\{ href: to\('\/(simulateur|choix)'\)/)
     expect(HEADER).toContain("<Link href={to('/commencer')}")
     // الباب يبقى معلَّماً في خطوتيه
-    expect(read('components/AppNav.tsx')).toContain('for (const path of [href.split(\'?\')[0], ...also]) {')
-    expect(read('app/[locale]/citoyen/(espace)/layout.tsx')).toContain("{ href: `/${locale}/commencer`, label: t.journey.title, icon: 'helmet', short: t.app.tabStart },")
+    expect(read('lib/nav-match.ts')).toContain('...(item.also ?? []).map((p) => [p, false] as const)')
+    // فضاء الحريف خمسة أبواب «استوديو التصميم» (07/12/2026): «ابدأ مشروعك» من «مطالبي» (حساب جديد) — موش باب
+    expect(read('app/[locale]/citoyen/(espace)/layout.tsx')).not.toMatch(/href: `\/\$\{locale\}\/(simulateur|choix)`/)
+    expect(read('components/client/RequestsBlock.tsx')).toContain('href={`/${locale}/commencer`}')
   })
 
   it('الصفحات الجانبية تبعث إلى «ابدأ مشروعك»، لا إلى محاكٍ بلا نوع', () => {

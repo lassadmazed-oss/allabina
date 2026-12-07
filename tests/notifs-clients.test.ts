@@ -76,7 +76,8 @@ describe('الجمل', () => {
   })
 
   it('صفحة الحريف: باقي الأنواع (بلا مطلب) بنفس جملة الجرس ورابطها، موش فارغين', () => {
-    const page = readFileSync('app/[locale]/citoyen/(espace)/page.tsx', 'utf8')
+    // «مطالبي» وإشعاراتها في باب «الديفي والعقد» (07/12/2026)
+    const page = readFileSync('components/client/RequestsBlock.tsx', 'utf8')
     expect(page).toContain("select('id, kind, request_id, payload, link, read_at, created_at')")
     expect(page).toContain('const line = notificationLine(n as unknown as BellRow, t, locale)')
   })

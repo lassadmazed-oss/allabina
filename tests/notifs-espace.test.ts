@@ -55,7 +55,7 @@ describe('الجرس كلّ فضاء وحدو', () => {
     }
     expect(read('app/[locale]/admin/notifications/page.tsx')).toContain("getMyNotifications(session.userId, t, locale, 'admin')")
     expect(read('app/[locale]/fournisseur/(portal)/page.tsx')).toContain("getMyNotifications(session.userId, t, locale, 'company', 10)")
-    expect(read('app/[locale]/citoyen/(espace)/page.tsx')).toContain(".eq('user_id', session.userId).eq('space', 'client')")
+    expect(read('components/client/RequestsBlock.tsx')).toContain(".eq('user_id', userId).eq('space', 'client')")
   })
 
   it('«علّمهم مقروءين» يمسّ الفضاء اللي جا منو برك', () => {

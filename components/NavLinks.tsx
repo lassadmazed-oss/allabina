@@ -4,24 +4,27 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import Icon, { type IconName } from '@/components/Icon'
 import LangLink from '@/components/LangLink'
+import { activeNav } from '@/lib/nav-match'
 
 /** `icon` و`short`: للشريط السفلي على الهاتف (components/Shell.tsx) — الأيقونة، وتسمية تدخل في خانة ضيّقة */
-export type NavItem = { href: string; label: string; badge?: number; icon?: IconName; short?: string; group?: string }
-
-/** أطول بادئة مطابقة هي المفتوحة: «/admin» لا يبتلع «/admin/materiaux» */
-function activeHref(pathname: string, items: NavItem[]): string | null {
-  let best: string | null = null
-  for (const { href } of items) {
-    if (pathname === href || pathname.startsWith(`${href}/`)) {
-      if (!best || href.length > best.length) best = href
-    }
-  }
-  return best
+export type NavItem = {
+  href: string
+  label: string
+  /** رقم ينتظر، ولّا علامة الباب («35%»، «★») — 07/12/2026 */
+  badge?: number | string
+  icon?: IconName
+  short?: string
+  group?: string
+  /** الباب مفتوح على مسارو وحدو، موش على اللي تحتو */
+  exact?: boolean
+  /** مسارات أخرى تعلّم هذا الباب (`*` = قطعة وحدة) — lib/nav-match.ts */
+  also?: string[]
 }
 
 export default function NavLinks({ items }: { items: NavItem[] }) {
   const pathname = usePathname()
-  const active = activeHref(pathname, items)
+  // أطول مطابقة هي المفتوحة: «/admin» لا يبتلع «/admin/materiaux»، والباب يتعلّم حتّى على مساراتو التابعة
+  const active = activeNav(pathname, items)
 
   return (
     <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:overflow-visible lg:pb-0">

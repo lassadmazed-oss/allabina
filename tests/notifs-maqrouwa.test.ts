@@ -54,8 +54,8 @@ describe('الإشعار يتعلّم مقروء كي يتحلّ', () => {
     expect(center).toContain('ref.current?.close()')
     expect(read('app/[locale]/admin/notifications/page.tsx')).toContain('<NotificationLink id={n.id} href={n.href} locale={locale} read={n.read}')
     expect(read('app/[locale]/fournisseur/(portal)/page.tsx')).toContain('<NotificationLink id={n.id} href={n.href ?? base} locale={locale} read={n.read}')
-    expect(read('app/[locale]/citoyen/(espace)/page.tsx')).toContain('<NotificationLink id={n.id} href={line.href} locale={locale} read={line.read}')
-    for (const f of ['components/NotificationCenter.tsx', 'app/[locale]/admin/notifications/page.tsx', 'app/[locale]/fournisseur/(portal)/page.tsx', 'app/[locale]/citoyen/(espace)/page.tsx'])
+    expect(read('components/client/RequestsBlock.tsx')).toContain('<NotificationLink id={n.id} href={line.href} locale={locale} read={line.read}')
+    for (const f of ['components/NotificationCenter.tsx', 'app/[locale]/admin/notifications/page.tsx', 'app/[locale]/fournisseur/(portal)/page.tsx', 'components/client/RequestsBlock.tsx'])
       expect(read(f), f).not.toMatch(/href=\{`\/\$\{locale\}\/notifications\/\$\{n\.id\}`/)
     // POST: من نفس الموقع، صاحب الجلسة، والجواب فارغ ديما
     expect(route).toContain('if (!/^\\d{1,15}$/.test(id) || !sameOrigin(request)) return done')
@@ -83,7 +83,7 @@ describe('الإشعار يتعلّم مقروء كي يتحلّ', () => {
 
 describe('«ملفّي» عند الحريف', () => {
   it('كان الحالة والتكملة والعرض تتقرا «مطلبك DEM-…»، والباقي («حضيرتك»…) بجملة الجرس', () => {
-    const page = read('app/[locale]/citoyen/(espace)/page.tsx')
+    const page = read('components/client/RequestsBlock.tsx')
     expect(page).toContain("const REQUEST_KINDS = new Set(['request_status', 'details_request', 'client_offer'])")
     expect(page).toContain('const label = REQUEST_KINDS.has(n.kind) ? (')
   })
