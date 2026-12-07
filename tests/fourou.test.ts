@@ -105,7 +105,8 @@ describe('«عندك شي مقرّ آخر؟»', () => {
     const actions = read('lib/actions/prospects.ts')
     expect(actions).toContain("if (!prospectHasBranches(prospect.trade as string | null)) redirect(flash(page, 'err', 'branches_trade'))")
     expect(actions).toContain(".delete().eq('id', branchId).eq('prospect_id', id)")
-    expect(read('app/[locale]/admin/prospection/[ref]/page.tsx')).toContain('{prospectHasBranches(prospect.trade) && (')
+    // V4: the branches open from the file's "more", only where the trade has branches
+    expect(read('components/admin/areas/partners/PartnerFile.tsx')).toContain('branches: !!prospect && prospectHasBranches(prospect.trade),')
     expect(read('app/[locale]/fournisseur/inscription/page.tsx')).toContain('branches: invitedBranches')
   })
 })

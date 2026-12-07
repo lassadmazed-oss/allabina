@@ -178,7 +178,7 @@ describe('خانات النموذج', () => {
   it('الواجهة وبطاقة المزوّد في الإدارة يحفظو الاسم والجملة والتقديم بالفرنسية', () => {
     expect(read('lib/actions/partners.ts')).toContain('...partnerFrenchFrom(form)')
     expect(read('lib/actions/suppliers.ts')).toContain('...partnerFrenchFrom(form)')
-    expect(read('app/[locale]/admin/fournisseurs/[id]/page.tsx')).toContain('values={supplier} french />')
+    expect(read('components/admin/areas/partners/FileSection.tsx')).toContain('values={supplier} french />')
     expect(read('app/[locale]/fournisseur/(portal)/vitrine/page.tsx')).toContain('<PartnerFrenchInputs')
   })
 

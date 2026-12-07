@@ -131,7 +131,7 @@ describe('الدبّوس', () => {
     expect(read('app/[locale]/fournisseur/(portal)/vitrine/page.tsx')).toContain('<MapPicker idPrefix="v-pin"')
     const partnerActions = read('lib/actions/partners.ts')
     expect(partnerActions).toContain("if (pin === 'invalid') redirect(withFlash(")
-    expect(read('app/[locale]/admin/fournisseurs/[id]/page.tsx')).toContain('<MapPicker idPrefix="a-pin"')
+    expect(read('components/admin/areas/partners/FileSection.tsx')).toContain('<MapPicker idPrefix="a-pin"')
   })
 })
 
