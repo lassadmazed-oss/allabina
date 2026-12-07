@@ -1556,6 +1556,168 @@
   }
 }
 
+/* one search box for a list (kit/Search.tsx) */
+.ak-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-bottom: 10px;
+  padding: 4px 4px 4px 12px;
+  border: 1px solid var(--ak-line);
+  border-radius: 999px;
+  background: #fff;
+}
+[dir='rtl'] .ak-search {
+  padding: 4px 12px 4px 4px;
+}
+.ak-search:focus-within {
+  border-color: var(--ak-ink);
+  box-shadow: 0 0 0 3px rgb(246 195 36 / 0.35);
+}
+.ak-search-in {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--ak-ink);
+  outline: none;
+}
+.ak-search-go {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ak-yellow);
+  cursor: pointer;
+}
+
+/* project cards (admin/projets): photo first, then the name, where it is and what is next */
+.ak-pcards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+@container (min-width: 44rem) {
+  .ak-pcards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+.ak-pc {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--ak-line);
+  border-radius: 18px;
+  background: #fff;
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.ak-pc:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--ak-shadow);
+}
+.ak-pc:focus-visible {
+  outline: 3px solid var(--ak-ink);
+  outline-offset: 2px;
+}
+.ak-pc-photo {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  background: var(--ak-paper);
+  overflow: hidden;
+}
+.ak-pc-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ak-pc-photo--type img {
+  filter: saturate(0.75);
+}
+.ak-pc-stage {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-start: 8px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--ak-ink);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+.ak-pc-stage--now {
+  background: var(--ak-yellow);
+  color: var(--ak-ink);
+}
+.ak-pc-body {
+  display: grid;
+  gap: 4px;
+  padding: 9px 11px 11px;
+  min-width: 0;
+}
+.ak-pc-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.ak-pc-who,
+.ak-pc-meta {
+  overflow: hidden;
+  font-size: 0.76rem;
+  color: #5d6166;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ak-pc-dots {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  margin: 3px 0 1px;
+}
+.ak-pc-dots i {
+  height: 5px;
+  border-radius: 999px;
+  background: #e8e4da;
+}
+.ak-pc-dots i.on {
+  background: var(--ak-ink);
+}
+.ak-pc-dots i.now {
+  background: var(--ak-yellow);
+}
+.ak-pc-next {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.ak-pc-next small {
+  font-weight: 500;
+  color: #5d6166;
+}
+
 /* skeletons */
 .ak-skel {
   display: block;

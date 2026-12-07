@@ -62,3 +62,36 @@ describe('V4 speed: every section answers at once with its own shape', () => {
     expect(src).not.toMatch(/\bawait\b|\basync\b|sb\(\)/)
   })
 })
+
+describe('V4 projets: photo cards, one job, the sheet for a new project', () => {
+  const list = read('app/[locale]/admin/projets/page.tsx')
+  const q = read('components/admin/projects/queries.ts')
+  it('three tabs, stage chips, 48 cards a page, the count from the same query', () => {
+    expect(q).toContain("export const PROJECT_TABS = ['open', 'done', 'archived'] as const")
+    expect(q).toContain(".select(COLUMNS, { count: 'exact' })")
+    expect(list).toContain('const PER_PAGE = 48')
+    expect(list).toContain('<Tabs label={w.statusLabel}')
+    expect(list).toContain('className="ak-pcards"')
+  })
+  it('a worksite photo only for those the file route lets see it, else the photo of the kind of building', () => {
+    expect(list).toContain("const seesPhotos = session.permissions.has('sites.all') || session.permissions.has('media.publish')")
+    expect(list).toContain('fileImage(`/api/files/site/${cover}`')
+    expect(list).toContain("TYPE_PHOTO[p.project_type_code ?? ''] ?? 'chantier-3'")
+    const view = read('supabase/migrations/20270407090000_v4_3_admin_core_project_covers.sql')
+    expect(view).toContain('with (security_invoker = true)')
+    expect(view).toContain('revoke all on project_covers from anon, authenticated;')
+  })
+  it('two waits after the session: rows with counts, then steps with photos; the form only when the sheet is open', () => {
+    expect(list).toContain("await Promise.all([getProjectList({ q, tab, status }), creating ? newProjectForm() : Promise.resolve(null)])")
+    expect(list).toContain('const [steps, covers] = await Promise.all([')
+    expect(list).toContain('defaultOpen closeHref={here}')
+    expect(read('app/[locale]/admin/projets/nouveau/page.tsx')).toContain("const q = new URLSearchParams({ nouveau: '1' })")
+  })
+  it('the project file paints its head with the project, the step and the tab stream in', () => {
+    const file = read('app/[locale]/admin/projets/[id]/page.tsx')
+    expect(file).toContain('const accessRead = getSiteAccess(session, id)')
+    expect(file).toContain('const stepRead = factsRead.then(fileStep)')
+    expect(file).toContain('<Suspense fallback={<FileSkeleton />}>')
+    expect(file).not.toContain('const [facts, siteAccess] = await Promise.all([')
+  })
+})

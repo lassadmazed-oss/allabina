@@ -5,6 +5,7 @@
 export { default as PageHead, MoreItem } from './PageHead'
 export { default as Table, type Col, type Row } from './Table'
 export { Chips, Tabs, withParam, type Chip } from './Chips'
+export { Search } from './Search'
 export { Stats, Stat } from './Stats'
 export { Card, Grid, Section, Facts } from './Card'
 export { FormGrid, Field, Input, Select, Textarea, FormActions, Choice } from './Form'

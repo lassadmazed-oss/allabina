@@ -90,6 +90,18 @@ reception in sheets) → missions, montage, kashf.
     (`sessionOnly`); a deletion (empty value, maxAge 0) is left as it is, or the cookie would never be removed.
   - `logoutAction` deletes `labina-short` after signOut. Tests: `tests/v4-admin-core.test.ts`.
 
+- **07/12 · projets, batch 2** (tsc clean, vitest green except agent 1's ds-b4):
+  - List rebuilt with the kit: photo cards (last worksite photo for `sites.all` / `media.publish`, the only ones `/api/files/site`
+    lets see it; else the design photo of the building type), name, client · city, 7-step bar, next step, ref · m².
+    Tabs in progress / handed over / archive (old `?status=` links still work), stage chips with counts, one search box.
+    48 cards a page (full rows of 4 and 2; the manager said 50). Rows and total from the same query, tab sizes as head counts.
+  - New project: in the sheet (`?nouveau=1`), its form data read only when the sheet is open; `/projets/nouveau` redirects.
+  - Delete moved off the list: it stays on the file (trash bar, `projects.delete`, not for "active").
+  - The technical lead is no longer on the card (it is on the file's head). Ask the owner if it must come back.
+  - Project file, speed: site access starts with the project read; the head paints at once; the step, the next-step box and
+    the open tab stream in parallel (were project → facts → tab). Offers read with the versions. Visual rebuild next.
+  - Tests changed on purpose: corbeille-projets, dossier-projet, fiche-projet, droits-etude, tva-contrat.
+
 ## Next
 
 - Look at the frame and kit in the browser (1366 / 375, ar / fr) as soon as the local database is up.
@@ -210,13 +222,16 @@ My 52 rows from `docs/v4/PAGES.md` (07/12). Status: todo · wip · unverified ·
 | `/admin/projets/[id]/budget/ahda/[rid]` | todo | | |
 | `/admin/projets/[id]/budget` | todo | | |
 | `/admin/projets/[id]/modifier` | todo | | |
-| `/admin/projets/[id]` | todo | | |
+| `/admin/projets/[id]` | wip | speed done (head paints with the project; step, next step and the open tab stream in parallel); kit redesign next | needs local DB |
 | `/admin/projets/[id]/supprimer` | todo | | |
-| `/admin/projets/nouveau` | todo | | |
-| `/admin/projets` | todo | | |
+| `/admin/projets/nouveau` | redirect | → `/admin/projets?nouveau=1` (the sheet), keeps `?err=` from the save action | – |
+| `/admin/projets` | unverified | photo cards (2/4 per row), 3 tabs + stage chips, one search, 48 a page, new project in the sheet; delete moved to the file's trash bar | needs local DB |
 | `/admin/suivi` | todo | | |
 
 ## Migrations (local only)
+
+- `20270407090000_v4_3_admin_core_project_covers.sql`: view `project_covers` (latest worksite photo per project), security_invoker,
+  closed to anon/authenticated. Not applied yet (no local database).
 
 None yet.
 
