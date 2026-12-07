@@ -63,7 +63,9 @@ describe('هوية الشركة كما في السجلّ', () => {
     expect(companyPhoneHref()).toBe('tel:+21698124111')
     const contact = read('app/[locale]/contact/page.tsx')
     expect(contact).toContain('href={companyPhoneHref()}')
-    expect(contact).toMatch(/dir="ltr" className="num[^"]*"[^>]*>\s*\{companyPhoneLabel\(\)\}/)
+    // contact.html متاع التصميم (07/12/2026): الرقم في بطاقة «عيّطلنا» وبطاقة واتساب، معزول من اليسار لليمين
+    expect(contact).toContain('const phone = companyPhoneLabel()')
+    expect(contact).toMatch(/<bdi className="ct-way-v" dir="ltr">\s*\{phone\}\s*<\/bdi>/)
     // الأسفل = أسفل التصميم (06/12/2026): بطاقة «اتّصل بنا» — الرقم رابط يطلب، من اليسار لليمين، وزرّ «انسخ» بنفس الرقم
     const footer = read('components/SiteFooter.tsx')
     expect(footer).toContain('const phone = companyPhoneLabel()')
@@ -128,7 +130,9 @@ describe('«اتّصل بنا» و«سياسة الخصوصية»: الرابط�
 
   it('صفحة الاتّصال: البريد، العنوان، والمعطيات القانونية كلّها', () => {
     expect(contact).toContain('href={`mailto:${COMPANY.email}`}')
-    for (const piece of ['COMPANY.legalName.ar', 'COMPANY.form[locale]', 'capitalLabel(locale)', 'ltr(COMPANY.rne)', 'COMPANY.activity[locale]', 'COMPANY.address[locale]']) expect(contact, piece).toContain(piece)
+    // المعطيات القانونية كيما contact.html (07/12/2026): رأس المال والمعرّف الوحيد معزولين في <bdi>
+    for (const piece of ['COMPANY.legalName.ar', 'COMPANY.form[locale]', '<bdi>{formatNumber(COMPANY.capital)}</bdi>', '<bdi>{COMPANY.rne}</bdi>', 'COMPANY.activity[locale]', 'COMPANY.address[locale]']) expect(contact, piece).toContain(piece)
+    expect(contact).toContain('id="legal"')
     expect(contact).toContain('id="mentions"')
   })
 
@@ -150,7 +154,10 @@ describe('«اتّصل بنا» و«سياسة الخصوصية»: الرابط�
     expect(ar.legal.collect.join(' ')).toContain('بطاقة التعريف')
     // الحقوق، والبريد لطلبها، وتاريخ آخر تحديث
     expect(ar.legal.rights).toContain('عدد 63 لسنة 2004')
-    expect(privacy).toContain('href={`mailto:${COMPANY.email}`}')
+    expect(privacy).toContain('mailto:${COMPANY.email}')
+    // confidentialite.html (07/12/2026): نفس المضمون مكتوب في الصفحة — الكعكات الخمسة، المزوّدون الثلاثة، المعطيات المالية والقانون
+    for (const piece of ['Vercel', 'Supabase', 'Hostinger', 'مداخيلك', 'بطاقة التعريف', 'لا كعكات إشهار', '<bdi>63</bdi>']) expect(privacy, piece).toContain(piece)
+    expect(privacy.match(/\{cookie\(/g)?.length).toBe(5)
     expect(privacy).toMatch(/const PRIVACY_UPDATED = '\d{4}-\d{2}-\d{2}'/)
     expect(privacy).not.toMatch(/export const PRIVACY_UPDATED/)
   })

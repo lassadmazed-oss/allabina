@@ -82,8 +82,11 @@ describe('التصويرة: الحقيقية وحدها تُقدَّم على أ
     const team = MIDDLE.slice(MIDDLE.indexOf('export function HomeTeam'))
     expect(team).not.toMatch(/<img |TEAM_PHOTO|teamPhotoAlt/)
     // في «من نحن؟» التصويرة تحت عنوان «فريق اللَّبنة»: تُعرض للتصويرة الحقيقية فقط
-    expect(ABOUT).toContain('{TEAM_PHOTO.isTeam && (')
-    expect(ABOUT.split('<img ').length - 1).toBe(1)
+    // «من نحن» = presentation.html (07/12/2026): جنب «فريق اللّبنة» التصويرة الحقيقية وحدها بوصفها، وإلّا تصويرة التصميم زينة (alt فارغ)
+    expect(ABOUT).toContain('{TEAM_PHOTO.isTeam ? (')
+    expect(ABOUT).toContain('<img src={TEAM_PHOTO.src} alt={t.accueil.teamPhotoAlt}')
+    expect(ABOUT).toMatch(/<img src="\/ds\/images\/px\/chantier-3-1000\.webp"[^>]* alt=""/)
+    expect(ABOUT).not.toMatch(/فريق من الخدّامة/)
   })
 })
 
@@ -92,10 +95,11 @@ describe('«تعرّف على فريقنا» يفتح شاشة جديدة: «م�
     // التصميم (06/12/2026): «تعرّف على فريقنا» ينزل لـ«مع شكون تتعامل؟» في نفس الصفحة؛ «من نحن؟» تقعد بقسم الفريق
     expect(TOP).toContain('<a className="btn-glass" href="#team">')
     expect(MIDDLE).toContain('<section className="team" id="team" aria-labelledby="team-title" data-animate>')
-    expect(ABOUT).toContain('<section id="equipe" className="mt-8 scroll-mt-24')
-    expect(ABOUT).toContain('{t.accueil.teamTitle}')
-    expect(ABOUT).toContain('{t.accueil.heroBody}')
-    expect(ABOUT).toContain('<TeamWho t={t} as="h3"')
+    // «من نحن» = presentation.html: القسم #equipe متاع التصميم، و«مع شكون تتعامل؟» سطرين بكلامو (نفس accueil.whoLines)
+    expect(ABOUT).toContain('<section className="ap-team" id="equipe" aria-labelledby="ap-team-t" data-animate>')
+    expect(ABOUT).toContain("{L('فريق اللّبنة', t.accueil.teamTitle)}")
+    expect(ABOUT.match(/<li data-up style=\{v\(\{ '--d': '\.(16|22)s' \}\)\}>/g)?.length).toBe(2)
+    expect(ar.accueil.whoLines.join(' ')).toMatch(/الديفي والعقد/)
   })
 })
 

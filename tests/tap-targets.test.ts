@@ -62,10 +62,17 @@ describe('مساحة اللمس `tap`', () => {
     expect(read('app/[locale]/architectes/architectes-view.tsx')).toContain('className="tap inline-block underline-offset-4 hover:underline">\n                              {x.company_name}')
     expect(read('app/[locale]/partenaires/[ref]/page.tsx')).toContain('<Link href={back} className="tap inline-flex')
     expect(read('app/[locale]/modeles/[slug]/page.tsx')).toContain('className="tap mt-2 inline-block text-sm font-semibold text-brand underline underline-offset-4">\n                  {t.archi.exampleCta}')
-    expect(read('app/[locale]/contact/page.tsx')).toContain('href={`/${locale}/confidentialite`} className="tap inline-block')
-    expect(read('app/[locale]/connexion/page.tsx')).toContain('href={`/${locale}/citoyen/mot-de-passe`} className="tap inline-block')
-    // زرّ «ادخل بالإيميل / بالتليفون» تحت «ادخل»: طول بالحقّ، باش المساحة ما تركبش على الزرّ الكبير
-    expect(read('components/LoginForm.tsx')).toContain('id="login-switch" onClick={() => setByEmail((v) => !v)} className="min-h-11 ')
+    // «اتّصل بنا» = contact.html (07/12/2026): الخصوصية زرّ .lg-btn (48 px)، وروابط المواضيع و«انسخ» 44 px باللمس (ds-b4.css)
+    expect(read('app/[locale]/contact/page.tsx')).toContain('<Link className="lg-btn lg-btn--line" href={`/${locale}/confidentialite`}>')
+    expect(read('styles/ds-b4.css')).toMatch(/@media \(pointer: coarse\) \{[^}]*\.ct-topic-acts a[^}]*height: 44px/)
+    // الدخول = connexion.html (07/12/2026): «نسيتها؟» رابط .ax-link (يحلّ الشاشة هنا، وبلا سكريبت صفحة الاسترجاع)،
+    // و«بالتليفون / بالإيميل» خيارين (ax-seg) بطولهم في التصميم. باللمس: الروابط الصغار والعين 44 px (ds-b4.css)
+    expect(read('app/[locale]/connexion/page.tsx')).toContain('forgotHref={`/${locale}/citoyen/mot-de-passe`}')
+    expect(read('components/ds/auth/LoginFormDs.tsx')).toContain('<a className="ax-link" href={forgotHref} data-go="reset">')
+    expect(read('components/ds/auth/LoginFormDs.tsx')).toContain('<div className="ax-seg" role="radiogroup" aria-label={x.by}>')
+    const touch = read('styles/ds-b4.css')
+    expect(touch).toContain(':where(.ds-c-auth) .ax-l .ax-link, :where(.ds-c-auth) .ax-swap a, :where(.ds-c-auth) .ax-help a, :where(.ds-c-auth) .ax-sub .ax-link { display: inline-block; padding-block: 12px; margin-block: -12px; }')
+    expect(touch).toContain(':where(.ds-c-auth) .ax-eye { width: 44px; height: 44px; margin-inline-end: -10px; }')
   })
 })
 

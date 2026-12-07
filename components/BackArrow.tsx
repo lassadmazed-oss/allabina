@@ -39,8 +39,9 @@ function openedByUs(): boolean {
  *
  * `signedIn`: صاحب الحساب داخل (الفضاءات دائماً؛ الصفحات العمومية حسب الجلسة).
  * `text`: الكلمة بجانب السهم (الحاسوب). بلاها السهم وحده، والكلمة لقارئ الشاشة.
+ * `children`: سهم وكلمة بشكل آخر (صفحات الدخول متاع التصميم، «رجوع للموقع»، 07/12/2026) — نفس الرجوع.
  */
-export default function BackArrow({ label, signedIn = false, text = false, className = '' }: { label: string; signedIn?: boolean; text?: boolean; className?: string }) {
+export default function BackArrow({ label, signedIn = false, text = false, className = '', children }: { label: string; signedIn?: boolean; text?: boolean; className?: string; children?: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
   const parent = parentOf(pathname)
@@ -101,8 +102,12 @@ export default function BackArrow({ label, signedIn = false, text = false, class
 
   return (
     <Link href={up} replace prefetch={false} onClick={back} data-back aria-label={text ? undefined : label} title={text ? undefined : label} className={className}>
-      <Icon name="back" className="size-6 rtl:-scale-x-100" />
-      {text && <span>{label}</span>}
+      {children ?? (
+        <>
+          <Icon name="back" className="size-6 rtl:-scale-x-100" />
+          {text && <span>{label}</span>}
+        </>
+      )}
     </Link>
   )
 }

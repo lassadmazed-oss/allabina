@@ -183,7 +183,10 @@ describe('الصفحات العمومية: رأس التصميم، روابطه�
     for (const page of pages) {
       const own = read(page)
       const source = withShared(page)
-      if (own.includes('export const revalidate = 300')) {
+      // صفحة القصّة (realisation.html، 07/12/2026) ما تتخبّاش على خاطر روابط الفيديو الموقّعة، أما ما تقراش الجلسة
+      // زادة: الرأس بلا جلسة والحساب في المتصفّح، كيما الصفحات المخبّية
+      const sessionless = own.includes("export const dynamic = 'force-dynamic'") && !own.includes('getSession(')
+      if (own.includes('export const revalidate = 300') || sessionless) {
         expect(source, page).toContain('<PublicHeader locale={locale} t={t} ')
         expect(own, page).not.toContain('session={')
       } else expect(source, page).toContain('<PublicHeader locale={locale} t={t} session={session}')
@@ -314,9 +317,18 @@ describe('الشعار في الصفحات (النهائي، 06/12/2026 — تف
     }
     // الدخول والتسجيل على طريقة مزاد (03/12/2026): الشعار في كارت AuthScreen
     expect(read('components/AuthScreen.tsx')).toContain('<BrandLogo alt={t.brand} className="h-14 w-auto sm:h-16" />')
-    for (const file of ['app/[locale]/connexion/page.tsx', 'app/[locale]/citoyen/inscription/page.tsx', 'app/[locale]/citoyen/entrer/page.tsx', 'app/[locale]/citoyen/entrer/code/page.tsx', 'app/[locale]/fournisseur/inscription/page.tsx']) {
+    for (const file of ['app/[locale]/citoyen/inscription/page.tsx', 'app/[locale]/fournisseur/inscription/page.tsx']) {
       expect(read(file), file).toContain('<AuthScreen')
     }
+    // الدخول، «أنشئ حسابك» والكود في إطار التصميم (connexion.html وinscription.html، 07/12/2026): العلامة رسمة (aria-hidden)،
+    // والاسم مكتوب بجنبها وفي اسم الرابط
+    for (const file of ['app/[locale]/connexion/page.tsx', 'app/[locale]/citoyen/entrer/page.tsx', 'app/[locale]/citoyen/entrer/code/page.tsx']) {
+      expect(read(file), file).toContain('<AuthShell')
+    }
+    const shell = read('components/ds/auth/AuthShell.tsx')
+    expect(shell).toContain('<svg className="brand-mark" aria-hidden="true">')
+    expect(shell).toContain('<span className="brand-ar">{BRAND_AR}</span>')
+    expect(shell).toContain("aria-label={L(`${BRAND_AR} — الصفحة الرئيسية`, 'AL LABINA — Accueil')}")
     for (const file of ['components/PackInvoice.tsx', 'app/[locale]/admin/commandes/[id]/imprimer/page.tsx', 'components/EstimateDocument.tsx']) {
       expect(read(file), file).toContain('<BrandLogo alt={t.brand} className="h-14 w-auto" />')
     }

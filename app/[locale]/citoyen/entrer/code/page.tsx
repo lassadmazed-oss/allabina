@@ -1,8 +1,11 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import AuthScreen from '@/components/AuthScreen'
-import Icon from '@/components/Icon'
-import { Banner, Flash, btnGhost, btnPrimary, inputCls } from '@/components/ui'
+import Turnstile from '@/components/Turnstile'
+import AuthRuntime from '@/components/ds/auth/AuthRuntime'
+import AuthShell, { AxAlert, AxFlash, SignupSteps, flashOk } from '@/components/ds/auth/AuthShell'
+import { BadgeArt } from '@/components/ds/auth/AuthArt'
+import AxSubmit from '@/components/ds/auth/AxSubmit'
+import { Ic3d, pick } from '@/components/ds/parts'
 import { resendPhoneCodeAction, verifyPhoneCodeAction } from '@/lib/actions/phone-code'
 import { getSession } from '@/lib/auth'
 import { ltr } from '@/lib/format'
@@ -10,21 +13,24 @@ import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
 import { devCodeFor, getPendingCode } from '@/lib/phone-codes'
 import { CODE_DIGITS, clientDoor, maskPhone } from '@/lib/sms'
-import Turnstile from '@/components/Turnstile'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).sms.codeTitle, robots: { index: false, follow: false } }
 }
 
 /**
- * شاشة الكود: الرقم مخبّي (أوّل رقمين وآخر ثلاثة)، خانة واحدة، و«عاود ابعث». العنوان يحمل معرّف طلب
- * الكود وحدو — لا رقم ولا اسم. كود استُعمل أو طلب غير معروف يرجّع للباب.
+ * «اكتب الكود» = شاشة الكود متاع inscription.html كيما هي (07/12/2026): الخانات الستّة (تتعبّى، تتلصق، وتبعث وحدها
+ * كي تكمل)، «عاود ابعثو» بالعدّاد، والبطاقة على جنب تستنّى الطابع. الرقم مخبّي (أوّل رقمين وآخر ثلاثة)، والعنوان
+ * يحمل معرّف طلب الكود وحدو — لا رقم ولا اسم (البطاقة ما تكتبش الاسم). كود استُعمل أو طلب غير معروف يرجّع للباب.
+ *
+ * ما فماش في التصميم وتزاد بشكلو: غلطة الخادم، «الكود وفى وقتو»، والكود على الشاشة في جهاز التطوير وحدو.
  */
 export default async function CodePage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ c?: string; ok?: string; err?: string }> }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
   const s = t.sms
+  const L = pick(locale)
 
   const session = await getSession()
   if (session?.citizenId) redirect(`/${locale}/citoyen`)
@@ -33,77 +39,90 @@ export default async function CodePage({ params, searchParams }: { params: Promi
   const expired = new Date(pending.expires_at).getTime() < Date.now()
   // جهاز التطوير وحده: الكود على الشاشة، ولا رسالة خرجت
   const devCode = await devCodeFor(pending)
+  const masked = ltr(maskPhone(pending.phone))
+  const door = clientDoor(locale, pending.next ?? '', true)
 
-  // على طريقة مزاد (03/12/2026): «ثبّت رقمك» في كارت وحدو — أيقونة، الرقم مخبّي، الكود، «عاود ابعث» و«بدّل معلوماتي»
-  const a = t.authScreen
   return (
-    <AuthScreen
+    <AuthShell
       locale={locale}
-      t={t}
-      title={a.verifyTitle}
-      below={
-        <p>
-          <Link id="code-edit" href={clientDoor(locale, pending.next ?? '', true)} className="font-semibold text-ink underline underline-offset-4">
-            {a.editInfo}
+      flow="signup"
+      steps={<SignupSteps locale={locale} at={2} />}
+      art={<BadgeArt locale={locale} state="wait" done={6} name={L('حسابك الجديد', 'Votre nouveau compte')} tel={`+216 ${masked}`} />}
+      toast={flashOk(t, sp.ok)}
+    >
+      {/* 2 · الكود */}
+      <section className="ax-view" data-view="code" data-root aria-labelledby="v-code-h">
+        <Link className="ax-backv" href={door}>
+          <svg className="i" aria-hidden="true">
+            <use href="#i-arrow" />
+          </svg>
+          {L('رجوع', 'Retour')}
+        </Link>
+        <span className="ax-badge-ic" aria-hidden="true">
+          <Ic3d name="mail" size={64} eager />
+        </span>
+        <h1 className="ax-h" id="v-code-h" tabIndex={-1}>
+          {L('اكتب الكود', 'Saisissez le code')}
+        </h1>
+        <p id="code-sent-to" className="ax-sub">
+          {L('بعثنا 6 أرقام للنمرة', 'Nous avons envoyé 6 chiffres au')} <b dir="ltr">{masked}</b>
+          {L('، باش نتأكّدو إنها متاعك.', ', pour vérifier qu’il est bien à vous.')}{' '}
+          <Link id="code-edit" className="ax-link" href={door}>
+            {L('بدّل النمرة', 'Changer de numéro')}
           </Link>
         </p>
-      }
-    >
-      <div className="rounded-2xl border border-line bg-surface-2 p-5 text-center">
-        <span className="mx-auto grid size-12 place-items-center rounded-full bg-brand text-white">
-          <Icon name="phone" className="size-6" />
-        </span>
-        <p id="code-sent-to" className="mt-3 text-sm leading-7 text-ink-soft">
-          {a.verifyLede} <span className="num font-bold text-ink">{ltr(maskPhone(pending.phone))}</span>
-        </p>
-      </div>
-      <div className="mt-4">
-        <Flash ok={sp.ok} err={sp.err} t={t} />
-      </div>
-      {expired && (
-        <div className="mb-4">
-          <Banner tone="warn">{s.codeExpired}</Banner>
-        </div>
-      )}
-      {devCode && (
-        <p id="code-dev" className="mb-4 rounded-xl border border-dashed border-gold bg-gold-soft px-3 py-2 text-sm text-brand-deep">
-          {s.devNote} <span className="num font-bold">{ltr(devCode)}</span>
-        </p>
-      )}
-
-      <form id="code-form" action={verifyPhoneCodeAction} className="grid gap-3">
-        <input type="hidden" name="locale" value={locale} />
-        <input type="hidden" name="code_id" value={pending.id} />
-        <label className="block">
-          <span className="sr-only">{s.code}</span>
-          <input
-            id="code-input"
-            name="code"
-            required
-            inputMode="numeric"
-            pattern="[0-9]*"
-            autoComplete="one-time-code"
-            minLength={CODE_DIGITS}
-            maxLength={CODE_DIGITS}
-            dir="ltr"
-            placeholder={'•'.repeat(CODE_DIGITS)}
-            className={`${inputCls} num min-h-14 text-center text-2xl font-bold tracking-[0.5em]`}
-          />
-        </label>
-        <button id="code-submit" type="submit" className={`${btnPrimary} min-h-12 w-full text-base`}>
-          {a.verifySubmit}
-        </button>
-      </form>
-
-      <form action={resendPhoneCodeAction} className="mt-3">
-        <input type="hidden" name="locale" value={locale} />
-        <input type="hidden" name="code_id" value={pending.id} />
-        <button id="code-resend" type="submit" className={`${btnGhost} w-full`}>
-          {s.resend}
-        </button>
-        <p className="mt-2 text-center text-xs leading-6 text-muted">{s.resendHint}</p>
-        <Turnstile />
-      </form>
-    </AuthScreen>
+        <AxFlash err={sp.err} t={t} />
+        {expired && <AxAlert tone="warn">{s.codeExpired}</AxAlert>}
+        {devCode && (
+          <AxAlert tone="warn" id="code-dev">
+            {s.devNote} <b dir="ltr">{ltr(devCode)}</b>
+          </AxAlert>
+        )}
+        <form id="code-form" className="ax-form" data-form="code" action={verifyPhoneCodeAction}>
+          <input type="hidden" name="locale" value={locale} />
+          <input type="hidden" name="code_id" value={pending.id} />
+          <div className="ax-f">
+            <p className="ax-l" id="otp-l">
+              {L('الكود اللي وصلك', 'Le code reçu')}
+            </p>
+            {/* ستّة خانات بنفس الاسم: الخادم يلمّهم (وبلا سكريبت، الكود الكلّ في الأولى يكفي) */}
+            <div className="ax-otp" dir="ltr" data-otp role="group" aria-labelledby="otp-l" aria-describedby="otp-err">
+              {Array.from({ length: CODE_DIGITS }, (_, i) => (
+                <input
+                  key={i}
+                  id={i === 0 ? 'code-input' : `code-${i + 1}`}
+                  name="code"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={CODE_DIGITS}
+                  autoComplete={i === 0 ? 'one-time-code' : 'off'}
+                  required={i === 0}
+                  aria-label={L(`الرقم ${i + 1} من ${CODE_DIGITS}`, `Chiffre ${i + 1} sur ${CODE_DIGITS}`)}
+                  data-autofocus={i === 0 ? 'always' : undefined}
+                />
+              ))}
+            </div>
+            <p className="ax-err" id="otp-err">
+              <span></span>
+            </p>
+          </div>
+          <p className="ax-resend">
+            {L('ما وصلكش؟', 'Pas reçu ?')}{' '}
+            {/* «عاود ابعثو»: فورمولار وحدو (تحت)، بنفس الحدود وTurnstile — يستنّى 45 ثانية كي الكود توّا خرج */}
+            <button id="code-resend" className="ax-link" type="submit" form="code-resend-form" data-resend data-wait={expired ? 0 : 45}>
+              {L('عاود ابعثو', 'Renvoyer')}
+            </button>
+          </p>
+          <AxSubmit id="code-submit" label={L('تأكيد', 'Confirmer')} kind="code" />
+        </form>
+        <form id="code-resend-form" action={resendPhoneCodeAction}>
+          <input type="hidden" name="locale" value={locale} />
+          <input type="hidden" name="code_id" value={pending.id} />
+          <Turnstile />
+        </form>
+      </section>
+      <AuthRuntime key={`${sp.err ?? ''}|${sp.ok ?? ''}|${pending.id}`} fr={locale === 'fr'} />
+    </AuthShell>
   )
 }

@@ -1,0 +1,177 @@
+/*
+ * القطع الناقصة في صفحات الدفعة 4 من التصميم (07/12/2026): «كيف تشتغل»، «من نحن»، قصص النجاح، الدخول والتسجيل،
+ * «اتّصل بنا» والصفحتين القانونيتين. كلّ قاعدة هنا تزيد حاجة ما فماش منها في التصميم (رسالة غلطة، خانة، الفرنسي
+ * بالمراية…) بنفس لغتو البصرية — ما تبدّل حتّى قاعدة من قواعدو (styles/ds/*.css منقولين كيما هوما).
+ */
+
+/* ---------- الصفحات القانونية و«اتّصل بنا» (legal.css) — الفرنسي بالمراية ---------- */
+[dir='ltr'] :where(.ds-c-legal) .lg-hero .pt-sun { left: auto; right: -210px; }
+[dir='ltr'] :where(.ds-c-legal) .lg-hero .pt-dotgrid { right: auto; left: 42px; }
+[dir='ltr'] :where(.ds-c-legal) .lg-short-card::after { left: auto; right: -90px; }
+[dir='ltr'] :where(.ds-c-legal) .lg-ask::after { right: auto; left: -60px; }
+[dir='ltr'] :where(.ds-c-legal) .ct-way-v { text-align: left; }
+/* 44 px باللمس (كيما روابط الأسفل في ds-extra.css): روابط المواضيع، «عيّط/اكتبلنا…» و«انسخ» */
+@media (pointer: coarse) {
+  :where(.ds-c-legal) .ct-topic-acts a, :where(.ds-c-legal) .ct-go { height: 44px; }
+  :where(.ds-c-legal) .ct-copy, :where(.ds-c-legal) .ct-dl .ct-copy { width: 44px; height: 44px; }
+}
+
+/* ---------- «كيف تشتغل» (comment.css) — الفرنسي بالمراية ---------- */
+[dir='ltr'] :where(.ds-c-comment) .cm-strip ol::after { right: auto; left: 7.14%; transform-origin: left; }
+[dir='ltr'] :where(.ds-c-comment) .cm-steps::before, [dir='ltr'] :where(.ds-c-comment) .cm-steps::after { right: auto; left: 21.5px; }
+[dir='ltr'] :where(.ds-c-comment) .cm-rows li::after { right: 14px; left: 116px; }
+[dir='ltr'] :where(.ds-c-comment) .cm-key { background: radial-gradient(90% 70% at 100% 100%, rgba(246, 195, 36, .2), transparent 60%), #14171A; }
+[dir='ltr'] :where(.ds-c-comment) .cm-go::before { background: linear-gradient(to right, rgba(20, 23, 26, .92) 0%, rgba(20, 23, 26, .7) 42%, rgba(20, 23, 26, .15) 100%); }
+@media (max-width: 760px) {
+  [dir='ltr'] :where(.ds-c-comment) .cm-steps::before, [dir='ltr'] :where(.ds-c-comment) .cm-steps::after { right: auto; left: 17px; }
+}
+
+/* ---------- «من نحن» (presentation.css) — الفرنسي بالمراية: التصاور والشارات والخطّ واللّبنة اللي تجري ---------- */
+[dir='ltr'] :where(.ds-c-presentation) .ap-ph--main { right: auto; left: 0; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-ph--a { left: auto; right: 0; rotate: 3deg; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-ph--b { right: auto; left: 13%; rotate: -1.5deg; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-ph figcaption { right: auto; left: 9px; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-ph--main figcaption { right: auto; left: 12px; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-float--a { left: auto; right: 1%; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-float--b { left: auto; right: 2%; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-float--c { right: auto; left: -3%; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-facts li::before { right: auto; left: 16px; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-strip-track span { right: auto; left: 8px; padding: 0 4px 0 11px; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-rail>i { right: auto; left: 0; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-rail>b { right: auto; left: calc(var(--fill) * 100%); margin: -17px 0 0 -17px; transition: left .9s var(--ease-io); }
+[dir='ltr'] :where(.ds-c-presentation) .ap-step-n { right: auto; left: 8px; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-step-ph .ap-tag { left: auto; right: 8px; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-step-ic { right: auto; left: 8px; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-role-ph>i { left: auto; right: -6px; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-deal-ph { right: 13%; left: 0; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-deal-ph--sm { right: 0; left: auto; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-paper { right: auto; left: 6%; rotate: 3deg; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-lines i { transform-origin: left; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-stamp { left: auto; right: 16px; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-deal-chip--a { right: auto; left: 4%; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-deal-chip--b { left: auto; right: 2%; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-switch-pill { right: auto; left: 5px; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-switch.is-pro .ap-switch-pill { transform: translateX(100%); }
+[dir='ltr'] :where(.ds-c-presentation) .ap-for-ph figcaption { right: auto; left: 12px; padding-inline: 4px 14px; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-copied { left: auto; right: 16px; }
+@media (max-width: 760px) {
+  [dir='ltr'] :where(.ds-c-presentation) .ap-ph figcaption { right: auto; left: 6px; }
+  [dir='ltr'] :where(.ds-c-presentation) .ap-ph--main figcaption { right: auto; left: 8px; }
+  [dir='ltr'] :where(.ds-c-presentation) .ap-float--a, [dir='ltr'] :where(.ds-c-presentation) .ap-float--b { left: auto; right: 0; }
+  [dir='ltr'] :where(.ds-c-presentation) .ap-float--c { right: auto; left: -1%; }
+  [dir='ltr'] :where(.ds-c-presentation) .ap-strip-track span { right: auto; left: 6px; padding: 0 3px 0 9px; }
+  [dir='ltr'] :where(.ds-c-presentation) .ap-step-n { right: auto; left: 6px; }
+  [dir='ltr'] :where(.ds-c-presentation) .ap-step-ph .ap-tag { left: auto; right: 6px; }
+  [dir='ltr'] :where(.ds-c-presentation) .ap-step-ic { right: auto; left: 6px; }
+  [dir='ltr'] :where(.ds-c-presentation) .ap-paper { left: auto; right: 4px; }
+  [dir='ltr'] :where(.ds-c-presentation) .ap-deal-chip--a { right: auto; left: 8px; }
+  [dir='ltr'] :where(.ds-c-presentation) .ap-deal-chip--b { right: auto; left: 8px; }
+  [dir='ltr'] :where(.ds-c-presentation) .ap-for-ph figcaption { right: auto; left: 8px; }
+}
+
+/* ---------- قصص النجاح (realisations.css وrealisation.css) ---------- */
+/* «25/11 → 01/12»: السهم مرسوم (components/ds/realisations/Period.tsx) */
+:where(.ds) .ds-to { display: inline-block; width: .95em; height: .62em; margin-inline: .1em; vertical-align: .08em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+/* ما فمّا حتّى قصّة منشورة (التصميم ما عندوش الحالة هاذي) */
+:where(.ds-c-realisations) .rs-empty { padding: 34px; border: 1px dashed var(--line); border-radius: 26px; background: #fff; color: var(--muted); font-size: 16px; text-align: center; }
+/* قصّة فيها أقلّ من ثلاث صور (التصميم دايماً بثلاثة): السطر الثاني الفارغ يتنحّى */
+:where(.ds-c-realisations) .rs-media:is([data-n='1'], [data-n='2']) { grid-template-rows: minmax(0, 1fr); min-height: 420px; }
+:where(.ds-c-realisations) .rs-media[data-n='1'] { grid-template-columns: minmax(0, 1fr); }
+:where(.ds-c-realisations) .rs-media[data-n='0'] { display: none; }
+@media (max-width: 1100px) {
+  :where(.ds-c-realisations) .rs-media:is([data-n='1'], [data-n='2']) { min-height: 0; grid-template-rows: 300px; }
+}
+/* الفرنسي بالمراية: الخطّ يتعمّر من اليسار واللّبنة تجري لليمين، «كبّر» والتاريخ في الجهة الأخرى */
+[dir='ltr'] :where(.ds-c-realisations) .rl-line i { right: auto; left: 0; }
+[dir='ltr'] :where(.ds-c-realisations) .rl-line b { right: auto; left: 0; margin: -5px 0 0 -7px; animation-name: ds-rlBrickLtr; }
+@keyframes ds-rlBrickLtr { 0% { left: 0; opacity: 1; } 70% { left: 100%; opacity: 1; } 88%, 100% { left: 100%; opacity: 0; } }
+[dir='ltr'] :where(.ds-c-realisations) .rl-ribbons { rotate: 2.5deg; }
+[dir='ltr'] :where(.ds-c-realisations) .rl-ph figcaption { left: auto; right: 8px; }
+[dir='ltr'] :where(.ds-c-realisations) .rs-zoom { left: auto; right: 14px; }
+/* «Premier jour … Remise des clés» أطول من العربي: في التليفون الخطّ يقصر باش يدخل الكلّ */
+@media (max-width: 420px) {
+  [dir='ltr'] :where(.ds-c-realisations) .rl-rail { gap: 10px; font-size: 13.5px; }
+  [dir='ltr'] :where(.ds-c-realisations) .rl-line { width: 64px; }
+}
+@media (pointer: coarse) {
+  :where(.ds-c-realisations) .rs-day { min-height: 44px; }
+}
+
+/* ---------- قصّة وحدة (realisation.css): الزيادات على التصميم ---------- */
+/* نجوم رضا الحريف (Stars مرسومة) حذا الرقم */
+:where(.ds-c-realisation) .rz-stars { display: inline-flex; align-items: center; gap: 6px; color: #C99A06; }
+:where(.ds-c-realisation) .rz-stars svg { display: inline-block; width: 14px; height: 14px; }
+:where(.ds-c-realisation) .rz-stars bdi { color: var(--ink); }
+/* الفيديو المرفوع في نهارو: لقاء مع الحريف ولّا مول المحلّ، بشكون يحكي ونجومو */
+:where(.ds-c-realisation) .rz-talks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+:where(.ds-c-realisation) .rz-talk { margin: 0; overflow: hidden; border-radius: 18px; background: var(--ink); }
+:where(.ds-c-realisation) .rz-talk video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; object-fit: contain; }
+:where(.ds-c-realisation) .rz-talk figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; color: rgba(255, 255, 255, .85); font-size: 13.5px; }
+:where(.ds-c-realisation) .rz-talk .rz-stars { color: var(--yellow); }
+:where(.ds-c-realisation) .rz-talk-cap { flex-basis: 100%; color: #fff; }
+/* «بالفيديو»: الروابط (يوتيوب، فيسبوك…) */
+:where(.ds-c-realisation) .rz-vid-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 10px; max-width: 1080px; margin: 0 auto; padding: 0; list-style: none; }
+:where(.ds-c-realisation) .rz-vid { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 16px 10px 10px; border-radius: 20px; background: var(--ink); color: #fff; text-decoration: none; transition: translate .3s var(--ease-out); }
+:where(.ds-c-realisation) .rz-vid:hover { translate: 0 -2px; }
+:where(.ds-c-realisation) .rz-vid-play { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--yellow); color: var(--ink); }
+:where(.ds-c-realisation) .rz-vid-play svg { width: 20px; height: 20px; }
+:where(.ds-c-realisation) .rz-vid b { display: block; font: 600 15px/1.35 var(--font-head); }
+:where(.ds-c-realisation) .rz-vid small { color: rgba(255, 255, 255, .62); font-size: 12.5px; }
+/* برشا أيّام: الشريط يتمرّر بالعرض في عوض ما يخرج من الشاشة */
+:where(.ds-c-realisation) .rz-rail[data-many] { max-width: 100%; }
+:where(.ds-c-realisation) .rz-rail[data-many] ol { overflow-x: auto; scrollbar-width: none; }
+@media (max-width: 760px) {
+  :where(.ds-c-realisation) .rz-rail[data-many] li { flex: none; min-width: 56px; }
+}
+/* الفرنسي بالمراية */
+[dir='ltr'] :where(.ds-c-realisation) .rz-sun { left: auto; right: -200px; }
+[dir='ltr'] :where(.ds-c-realisation) .rz-cta::after { left: auto; right: -60px; }
+[dir='ltr'] :where(.ds-c-realisation) .rz-pass-b:hover { translate: 4px 0; }
+
+/* ---------- الدخول والتسجيل (auth.css) ---------- */
+/* رسالة الخادم (غالط، موقوف، الكود غالط، «تمّ»…) — بألوان الغلطة متاع الخانات */
+:where(.ds-c-auth) .ax-alert { margin: 0; padding: 11px 14px; border-radius: 14px; font-size: 14px; line-height: 1.6; }
+:where(.ds-c-auth) .ax-view > .ax-alert, :where(.ds-c-auth) .ax-view > #door-picks { margin-bottom: 16px; }
+:where(.ds-c-auth) .ax-alert--bad { background: #FEF3F2; box-shadow: inset 0 0 0 1.5px #FDA29B; color: #B42318; }
+:where(.ds-c-auth) .ax-alert--warn { background: #FFF8DC; box-shadow: inset 0 0 0 1.5px var(--yellow); color: #8A5A00; }
+:where(.ds-c-auth) .ax-alert--ok { background: #E3F4EA; box-shadow: inset 0 0 0 1.5px #A6DFC0; color: #1E7A4C; }
+:where(.ds-c-auth) .ax-alert a, :where(.ds-c-auth) .ax-check a { color: inherit; font-weight: 600; text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+:where(.ds-c-auth) .ax-check a { color: var(--ink); }
+:where(.ds-c-auth) .ax-alert b { font-family: var(--font-head); letter-spacing: .04em; }
+/* الإيميل اللي تسجّل (شاشة الإيميل بعد الكود) */
+:where(.ds-c-auth) .ax-shown { margin: 0 0 18px; padding: 14px 16px; border-radius: 14px; background: #FFF8DC; box-shadow: inset 0 0 0 1.5px var(--yellow); font: 600 16px/1.4 var(--font-head); text-align: center; overflow-wrap: anywhere; }
+/* «من بعد» تحت الزرّ */
+:where(.ds-c-auth) .ax-later { margin: 18px 0 0; padding-top: 16px; border-top: 1.5px dashed var(--line); font-size: 13.5px; line-height: 1.6; color: var(--muted); }
+:where(.ds-c-auth) .ax-later .ax-ghost { margin-top: 10px; }
+/* الحساب اللي داخل بيه توّا */
+:where(.ds-c-auth) .ax-who { display: grid; gap: 4px; margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--line); }
+:where(.ds-c-auth) .ax-who b { font: 600 16px/1.3 var(--font-head); }
+:where(.ds-c-auth) .ax-who small { font-size: 13px; color: var(--muted); }
+:where(.ds-c-auth) .ax-acts form { display: grid; }
+:where(.ds-c-auth) .ax-acts button.ax-ghost { width: 100%; border: 0; background: none; cursor: pointer; font: 500 15px/1 var(--font-head); }
+/* فلاش الرجوع الطاير متاع صفحات الدخول (BareBack): هنا «رجوع للموقع» في الرأس يعمل خدمتو */
+body:has(.ds-c-auth .ax-back) > .no-print.fixed:has(> a[data-back]) { display: none; }
+/* 44 px باللمس: «نسيتها؟»، العين، الروابط الصغار */
+@media (pointer: coarse) {
+  :where(.ds-c-auth) .ax-l .ax-link, :where(.ds-c-auth) .ax-swap a, :where(.ds-c-auth) .ax-help a, :where(.ds-c-auth) .ax-sub .ax-link { display: inline-block; padding-block: 12px; margin-block: -12px; }
+  :where(.ds-c-auth) .ax-eye { width: 44px; height: 44px; margin-inline-end: -10px; }
+}
+/* الفرنسي بالمراية: «رجوع» يشوف لليسار، والأسهم لقدّام لليمين؛ الكروت والمفتاح على الجنب الآخر */
+[dir='ltr'] :where(.ds-c-auth) .ax-back .i, [dir='ltr'] :where(.ds-c-auth) .ax-backv .i { transform: none; }
+[dir='ltr'] :where(.ds-c-auth) .ax-back:hover .i { translate: -3px 0; }
+[dir='ltr'] :where(.ds-c-auth) .ax-btn .arrow-swap, [dir='ltr'] :where(.ds-c-auth) .ax-card-go .i { transform: scaleX(-1); }
+[dir='ltr'] :where(.ds-c-auth) .ax-card:hover .ax-card-go { translate: 3px 0; }
+[dir='ltr'] :where(.ds-c-auth) .ax-seg:has(input[value="mail"]:checked) .ax-seg-thumb { translate: 100% 0; }
+[dir='ltr'] :where(.ds-c-auth) .bd-rows dd[dir="ltr"] { text-align: left; }
+[dir='ltr'] :where(.ds-c-auth) .st-chip--a { right: auto; left: 9%; }
+[dir='ltr'] :where(.ds-c-auth) .st-chip--b { left: auto; right: 9%; }
+[dir='ltr'] :where(.ds-c-auth) .st-chip--c { right: auto; left: 13%; }
+[dir='ltr'] :where(.ds-c-auth) .st-key { left: auto; right: 14%; --kx: -150%; }
+[dir='ltr'] :where(.ds-c-auth) .bd-float--a { left: auto; right: 7%; }
+[dir='ltr'] :where(.ds-c-auth) .bd-float--b { right: auto; left: 7%; }
+@media (max-width: 980px) {
+  [dir='ltr'] :where(.ds-c-auth) .st-key { left: auto; right: 106px; }
+}
+:where(.ds-c-auth) a.ax-backv { text-decoration: none; }
+/* حلقة الموقع على الخانات (globals.css) ما تدخلش للصندوق: الصندوق (.ax-box:focus-within) هو اللي يشعل، كيما التصميم */
+:where(.ds-c-auth) .ax-box .ax-in:focus-visible { outline: none; box-shadow: none; }

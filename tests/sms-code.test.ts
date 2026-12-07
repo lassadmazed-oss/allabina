@@ -128,7 +128,9 @@ describe('الكود مفتاح حساب', () => {
     expect(maskPhone('20123456')).toBe('20 ••• 456')
     expect(CODE_PAGE).toContain('ltr(maskPhone(pending.phone))')
     expect(CODE_PAGE.match(/pending\.phone/g)).toHaveLength(1)
-    expect(CODE_PAGE).toContain('autoComplete="one-time-code"')
+    // ستّة خانات (inscription.html، 07/12/2026): الأولى تاخذ الكود من الرسالة، والخادم يلمّ الخانات
+    expect(CODE_PAGE).toContain("autoComplete={i === 0 ? 'one-time-code' : 'off'}")
+    expect(ACTIONS).toContain(".getAll('code')")
   })
 
   it('العمليات العمومية محروسة: خانة للروبوتات، والوجهة وجهة حريف من الموقع وحدها', () => {
@@ -137,6 +139,7 @@ describe('الكود مفتاح حساب', () => {
     expect(request.indexOf('if (!(await codeFlow()))')).toBeLessThan(request.indexOf('await requestCode('))
     expect(ACTIONS).toContain("const safeNext = (next: string, locale: string): string => (next !== '' && next.length <= 600 && citizenNext(next, locale) === next ? next : '')")
     expect(FORM).toContain('<input name="company_url" tabIndex={-1} autoComplete="off" />')
+    expect(read('components/ds/auth/SignupFormDs.tsx')).toContain('<input name="company_url" tabIndex={-1} autoComplete="off" />')
     expect(clientDoor('ar', '/ar/simulateur?kind=construction', true)).toBe('/ar/citoyen/entrer?next=%2Far%2Fsimulateur%3Fkind%3Dconstruction')
     expect(clientDoor('ar', '', false)).toBe('/ar/citoyen/inscription')
   })

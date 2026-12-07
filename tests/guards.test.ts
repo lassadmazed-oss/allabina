@@ -222,9 +222,13 @@ describe('من هو داخلٌ لا يُرمى إلى فضائه بلا كلمة
     // «سجّل شركتك» ما عادش يطلب الخروج (الحساب الواحد، 26/11/2026): الشركة تتربط بنفس الحساب — tests/compte-unique.test.ts
     for (const f of ['app/[locale]/connexion/page.tsx', 'app/[locale]/citoyen/inscription/page.tsx']) {
       const src = readFileSync(f, 'utf8')
-      expect(src, f).toMatch(/<AlreadyIn /)
+      // الدخول في شكل التصميم (07/12/2026): AlreadyInDs، بنفس الكلام ونفس الخروج
+      expect(src, f).toMatch(/<AlreadyIn(Ds)? /)
       expect(src, f).not.toMatch(/redirect\(homeOf\(/)
     }
+    const ds = readFileSync('components/ds/auth/AlreadyInDs.tsx', 'utf8')
+    expect(ds).toContain('<form action={logoutAction}')
+    expect(ds).toContain('{t.auth.switchAccount}')
   })
 
   it('الخروج لا يرسل إلّا إلى صفحة من صفحاتنا الثلاث', () => {

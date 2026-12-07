@@ -37,7 +37,8 @@ export async function requestPhoneCodeAction(form: FormData): Promise<void> {
   // خانة لا يراها الناس: من ملأها روبوت — نفس الجواب بلا كود ولا رسالة
   if (str(form, 'company_url') !== '') redirect(door)
 
-  const fullName = str(form, 'full_name').slice(0, 120)
+  // «أنشئ حسابك» كيما التصميم (inscription.html، 07/12/2026): الاسم واللقب في خانتين — يتلمّو في اسم واحد، بنفس الفحص
+  const fullName = (str(form, 'full_name') || `${str(form, 'first')} ${str(form, 'last')}`.trim()).slice(0, 120)
   const phone = normalizePhone(str(form, 'phone'))
   const email = str(form, 'email').toLowerCase()
   if (fullName.length < 2) redirect(withFlash(door, 'err', 'your_name_required'))
@@ -79,7 +80,13 @@ export async function verifyPhoneCodeAction(form: FormData): Promise<void> {
   const id = str(form, 'code_id')
   if (!isUuid(id)) redirect(clientDoor(locale, '', true))
   const page = `/${locale}/citoyen/entrer/code?c=${id}`
-  const code = str(form, 'code').replace(/\s/g, '')
+  // خانة وحدة (المحاكي) ولّا ستّة بنفس الاسم (شاشة الكود متاع التصميم، 07/12/2026): الأرقام تتلمّ
+  const code = form
+    .getAll('code')
+    .map((v) => String(v))
+    .join('')
+    .replace(/\s/g, '')
+    .slice(0, 32)
 
   const pending = await verifyCode(id, code)
   if (!pending) redirect(withFlash(page, 'err', 'sms_code_invalid'))
