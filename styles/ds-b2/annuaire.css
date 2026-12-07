@@ -28,6 +28,5 @@
   :where(.ds-c-annuaire) .an-ask { height: 44px; }
 }
 
-/* الفرنسي (من اليسار لليمين): الأسهم تشوف لقدّام */
-[dir='ltr'] :where(.ds-c-annuaire) .an-ask .i, [dir='ltr'] :where(.ds-c-annuaire) .ds-an-page .i, [dir='ltr'] :where(.ds-c-annuaire) .an-btn .arrow-swap .i { scale: -1 1; }
+/* الفرنسي: الأسهم تتقلب في الموقع الكلّ (styles/ds-extra.css)؛ هنا حركتها كي تعدّي الفارة (translate ما يتقلبش معاها) */
 [dir='ltr'] :where(.ds-c-annuaire) .an-ask:hover .i, [dir='ltr'] :where(.ds-c-annuaire) .an-ask:focus-visible .i { translate: 3px 0; }

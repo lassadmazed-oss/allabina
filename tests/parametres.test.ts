@@ -124,7 +124,12 @@ describe('المحاكي دون أداء وبالأداء', () => {
 
   it('الصفحة العمومية: النطاق والمتر والمجموع والسور بالأساس الآخر، بحروفهم', () => {
     const page = read('app/[locale]/simulateur/simulateur-view.tsx')
-    for (const id of ['id="sim-other-tax"', 'id="sim-other-range"', 'id="sim-other-m2"', 'id="sim-total-other"', 'id="sim-cloture-other"']) expect(page, id).toContain(id)
+    for (const id of ['id="sim-other-tax"', 'id="sim-other-range"', 'id="sim-other-m2"']) expect(page, id).toContain(id)
+    // التصميم (07/12/2026): المجموع دون أداءات · الأداء · بالأداء (`totals`)، والسطر اللي موش أساس الإعداد ياخو الـid
+    expect(page).toContain("otherId = 'sim-total-other'")
+    expect(page).toContain("otherId: 'sim-cloture-other'")
+    expect(page).toContain("[L('المجموع بالأداء', 'Total TTC'), ttc, true, mode === 'ht' ? otherId : undefined]")
+    expect(page).toContain('<Words v={otherTax(run.result.perM2, mode, vat)} locale={locale} />')
     expect(read('components/OtherTax.tsx')).toContain('<AmountWords amount={other} locale={locale} />')
     // «تشطيب كامل» يقعد مخبّي
     expect(read('lib/simulator.ts')).toContain("export const PUBLIC_STAGES = ['gros_oeuvre', 'semi_fini'] as const")

@@ -136,7 +136,7 @@ describe('التأكيد من بلايص أخرى', () => {
     expect(login).toContain('if (partner && !partner.email_confirmed_at) {')
     expect(login.indexOf("await client.auth.signOut({ scope: 'local' })")).toBeGreaterThan(login.indexOf('if (partner && !partner.email_confirmed_at) {'))
     expect(login.indexOf("return { error: 'unconfirmed', email }", login.indexOf('if (partner && !partner.email_confirmed_at) {'))).toBeGreaterThan(-1)
-    expect(read('components/LoginForm.tsx')).toContain('/fournisseur/inscription/verifier#resend')
+    expect(read('components/ds/auth/LoginFormDs.tsx')).toContain('/fournisseur/inscription/verifier#resend')
   })
 
   it('الإدارة تشوف «الإيميل ما تأكّدش»', () => {

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react'
 import PartnersMap from '@/components/PartnersMap'
-import { Ic3d, Ico, v } from '@/components/ds/parts'
+import { Ic3d, Ico, v } from '@/components/ds/light'
 import { fits, type DirRow, type DirState } from '@/components/ds/partenaires/filter'
 import { listHref, normalizeSearch } from '@/lib/catalogue'
 import type { MapPin, MapRegion } from '@/lib/shuraka'

@@ -74,7 +74,7 @@ export default async function NewRequestPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const locale = toLocale((await params).locale)
-  // simulation، offre، modele، travaux، ml، espace، surface، gov، ville، etages، budget، plan، projet —
+  // simulation، offre، modele، travaux، ml، espace، surface، gov، ville، etages، budget، plan، note، projet —
   // ومن التقدير: type، area، floors، stage، method و`opt_<رمز>`. قيمة مكرّرة في العنوان لا تُقرأ
   const sp: Record<string, string | undefined> = Object.fromEntries(Object.entries(await searchParams).map(([key, value]) => [key, typeof value === 'string' ? value : undefined]))
   const t = getDict(locale)
@@ -190,10 +190,12 @@ export default async function NewRequestPage({
   const lbina = lbinaConfig && lbinaInput ? lbinaPlan(lbinaConfig.params, lbinaInput) : null
   const lbinaStanding = lbinaConfig && lbina ? lbinaConfig.params.standings.find((x) => x.rate === lbina.rate) : null
   const lbinaNote = lbinaConfig && lbina ? lbinaRequestText(t.lbina, locale, lbinaConfig.params, lbina) : ''
+  // من «ديفي على البلان» (التصميم، 07/12/2026): الأجوبة اللي ما عندهاش خانة هنا (الشقق، الهيكل، التمويل، الرخصة…) تجي في الوصف
+  const planNote = planKind && sp.note ? sp.note.slice(0, 1000) : ''
   const descriptionField = (
     <div className="sm:col-span-2">
       <Field label={t.requests.description} optional={t.common.optional}>
-        <textarea id="nr-description" name="description" rows={4} maxLength={1000} defaultValue={lbinaNote} className="ui-input" />
+        <textarea id="nr-description" name="description" rows={4} maxLength={1000} defaultValue={lbinaNote || planNote} className="ui-input" />
       </Field>
     </div>
   )

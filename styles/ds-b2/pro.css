@@ -37,8 +37,7 @@
   :where(.ds-c-pro) .po-launch { margin-top: 12px; }
 }
 
-/* الفرنسي (من اليسار لليمين): الأسهم تشير لليمين، و«الباك المختار» في الخطوة 2 يمشي لليمين */
-[dir='ltr'] :where(.ds-c-pro) svg.i:has(> use[href='#i-arrow']) { scale: -1 1; }
+/* الفرنسي (من اليسار لليمين): «الباك المختار» في الخطوة 2 يمشي لليمين (الأسهم: styles/ds-extra.css) */
 [dir='ltr'] :where(.ds-c-pro) .po-st-i.is-on .po-m-pick { animation-name: ds-poPickL; }
 @keyframes ds-poPickL { 0% { opacity: 0; transform: translateX(0); } 20% { opacity: 1; transform: translateX(0); } 55% { transform: translateX(calc(200% - 2px)); } 100% { opacity: 1; transform: translateX(calc(100% - 1px)); } }
 /* حيط الأصناف: في الفرنسي الصفّ يبدا من اليسار، فيمشي لليسار */

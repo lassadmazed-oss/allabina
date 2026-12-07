@@ -1,0 +1,142 @@
+import Link from 'next/link'
+import BackArrow from '@/components/BackArrow'
+import { BRAND_AR, DsSprite, Ic3d, pick } from '@/components/ds/parts'
+import { companyPhoneHref, companyPhoneLabel } from '@/lib/company'
+import type { Dict, Locale } from '@/lib/i18n'
+import '@/styles/ds/style.css'
+import '@/styles/ds/auth.css'
+import '@/styles/ds-b4.css'
+
+/**
+ * الإطار متاع connexion.html وinscription.html كيما هو (07/12/2026): الرأس (العلامة و«رجوع للموقع»)، العمود متاع
+ * الفورمولار (المراحل، المسرح، الأسفل: «تحتاج معاونة؟» و«فضاء المحترفين»)، الرسمة على جنب، والتوست.
+ *
+ * «رجوع للموقع» هو فلاش الرجوع متاع الموقع (components/BackArrow.tsx): يرجّع للصفحة اللي قبلها بمنطق التطبيق، وإلّا
+ * للأولى — والفلاش الطاير متاع صفحات الدخول يتخبّى هنا (ds-b4.css)، باش ما يقعدوش زوز «رجوع».
+ */
+export default function AuthShell({
+  locale,
+  flow,
+  art,
+  steps,
+  toast,
+  children,
+}: {
+  locale: Locale
+  flow: 'login' | 'signup'
+  art: React.ReactNode
+  /** مراحل التسجيل (inscription.html) */
+  steps?: React.ReactNode
+  /** رسالة «تمّ» تطلع في التوست كي تتحلّ الصفحة */
+  toast?: string
+  children: React.ReactNode
+}) {
+  const L = pick(locale)
+  return (
+    <div className="ds ds-c-auth">
+      <div className="ax-page" data-auth={flow}>
+        <DsSprite />
+        <a className="skip-link" href="#ax-main">
+          {L('انزل للفورمولار', 'Aller au formulaire')}
+        </a>
+        <div className="ax">
+          <header className="ax-top">
+            <Link className="brand" href={`/${locale}`} aria-label={L(`${BRAND_AR} — الصفحة الرئيسية`, 'AL LABINA — Accueil')}>
+              <svg className="brand-mark" aria-hidden="true">
+                <use href="#i-logo" />
+              </svg>
+              <span className="brand-text">
+                <span className="brand-ar">{BRAND_AR}</span>
+                <span className="brand-en">AL LABINA</span>
+              </span>
+            </Link>
+            <BackArrow label={L('رجوع للموقع', 'Retour au site')} text className="ax-back">
+              <svg className="i" aria-hidden="true">
+                <use href="#i-arrow" />
+              </svg>
+              <span>{L('رجوع للموقع', 'Retour au site')}</span>
+            </BackArrow>
+          </header>
+
+          <main className="ax-main" id="ax-main">
+            {steps}
+            <div className="ax-stage" data-stage>
+              {children}
+            </div>
+            <footer className="ax-foot">
+              <span className="ax-help">
+                <span className="ax-tile ax-tile--s" aria-hidden="true">
+                  <Ic3d name="headset" size={33} eager />
+                </span>
+                {L('تحتاج معاونة؟', 'Besoin d’aide ?')}{' '}
+                <a href={companyPhoneHref()} dir="ltr">
+                  {companyPhoneLabel()}
+                </a>
+              </span>
+              <Link className="ax-pro" href={`/${locale}/pro`}>
+                <span className="ax-tile ax-tile--s" aria-hidden="true">
+                  <Ic3d name="shop" size={33} eager />
+                </span>
+                {L('عندك شركة بناء؟', 'Vous avez une entreprise ?')} <b>{L('فضاء المحترفين', 'Espace pros')}</b>
+              </Link>
+            </footer>
+          </main>
+
+          {art}
+        </div>
+
+        <div className="ax-toast" role="status" aria-live="polite" data-toast={toast || undefined}>
+          <b aria-hidden="true">
+            <svg className="i" aria-hidden="true">
+              <use href="#i-check" />
+            </svg>
+          </b>
+          <span></span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** مراحل التسجيل (inscription.html): معلوماتك · الكود · جاهز — `at` المرحلة اللي فيها */
+export function SignupSteps({ locale, at }: { locale: Locale; at: 1 | 2 | 3 }) {
+  const L = pick(locale)
+  const names = [L('معلوماتك', 'Vos infos'), L('الكود', 'Le code'), L('جاهز', 'Prêt')]
+  return (
+    <ol className="ax-steps" data-steps aria-label={L('مراحل التسجيل', 'Étapes de l’inscription')}>
+      {names.map((name, i) => (
+        <li key={name} className={i + 1 < at ? 'is-done' : i + 1 === at ? 'is-on' : undefined} aria-current={i + 1 === at ? 'step' : undefined}>
+          <b>
+            <span>{i + 1}</span>
+            <svg className="i" aria-hidden="true">
+              <use href="#i-check" />
+            </svg>
+          </b>
+          <span>{name}</span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/** رسالة من الخادم (غلطة ولّا «تمّ») بلغة التصميم: فوق الفورمولار، بلون الغلطة متاع الخانات */
+export function AxAlert({ tone = 'bad', id, children }: { tone?: 'bad' | 'warn' | 'ok'; id?: string; children: React.ReactNode }) {
+  return (
+    <p id={id} className={`ax-alert ax-alert--${tone}`} role={tone === 'bad' ? 'alert' : 'status'}>
+      {children}
+    </p>
+  )
+}
+
+/** نتيجة الخادم في العنوان (`?err=` / `?ok=`، withFlash) بنفس كلام Flash — في شكل AxAlert */
+export function AxFlash({ ok, err, t }: { ok?: string; err?: string; t: Dict }) {
+  if (err) return <AxAlert tone="bad">{(t.err as Record<string, string>)[err] ?? t.err.generic}</AxAlert>
+  const text = ok ? (t.msg as Record<string, string>)[ok] : undefined
+  return text ? <AxAlert tone="ok">{text}</AxAlert> : null
+}
+
+/** «تمّ» من الخادم للتوست (كيما «بعثنالك كود جديد.» في التصميم) */
+export const flashOk = (t: Dict, ok?: string): string | undefined => (ok ? (t.msg as Record<string, string>)[ok] : undefined)
+
+/** بالفرنساوي: «:» و«?» و«!» ما يطيحوش وحدهم في أوّل السطر (فراغ رقيق ما يتقسمش قبلهم، U+202F) */
+export const nbsp = (fr: boolean, text: string): string => (fr ? text.replace(/ ([:;!?»])/g, '\u202F$1').replace(/« /g, '«\u202F') : text)

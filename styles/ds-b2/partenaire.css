@@ -96,11 +96,8 @@
   :where(.ds-c-partenaire) .ds-pv-branches small a { display: inline-flex; align-items: center; min-height: 44px; }
 }
 
-/* الفرنسية: المراية — الأسهم تتقلب، والحاجات اللي على اليمين تمشي لليسار */
-[dir='ltr'] :where(.ds-c-partenaire) .arrow-swap { scale: -1 1; }
+/* الفرنسية: المراية — الشيفرون يدور، والحاجات اللي على اليمين تمشي لليسار (الأسهم: styles/ds-extra.css) */
 [dir='ltr'] :where(.ds-c-partenaire) .pv-bc .i { transform: rotate(-90deg); }
-[dir='ltr'] :where(.ds-c-partenaire) :is(.pv-more, .pv-basket-go, .pv-start, .pv-dock-ask, .pv-facts-wide dd, .ds-pv-maplink) .i { scale: -1 1; }
-[dir='ltr'] :where(.ds-c-partenaire) .pv-send:is(:hover, :focus-visible) > .arrow-swap > svg:first-child { transform: translateX(160%); }
 [dir='ltr'] :where(.ds-c-partenaire) .pv-sun { left: auto; right: -180px; }
 [dir='ltr'] :where(.ds-c-partenaire) .pv-cv-t { right: auto; left: 14px; }
 [dir='ltr'] :where(.ds-c-partenaire) .pv-cover .gv-more { left: auto; right: 16px; }

@@ -69,12 +69,9 @@
   :where(.ds-c-partenaires) .pp-zero .pp-cat { min-height: 44px; }
 }
 
-/* الفرنسي (من اليسار لليمين): الصنف والنجمة يتبدّلو جنب، والأسهم تشوف لقدّام */
+/* الفرنسي (من اليسار لليمين): الصنف والنجمة يتبدّلو جنب (الأسهم: styles/ds-extra.css) */
 [dir='ltr'] :where(.ds-c-partenaires) .pc-cat { right: auto; left: 10px; }
 [dir='ltr'] :where(.ds-c-partenaires) .pc-star { left: auto; right: 10px; }
-[dir='ltr'] :where(.ds-c-partenaires) .pc-go .i, [dir='ltr'] :where(.ds-c-partenaires) .pp-go .i, [dir='ltr'] :where(.ds-c-partenaires) .pp-join-acts .i { scale: -1 1; }
-[dir='ltr'] :where(.ds-c-partenaires) .pc:hover .pc-go .i { transform: translateX(3px); }
-[dir='ltr'] :where(.ds-c-partenaires) .pp-go:hover .i { transform: translateX(4px); }
 [dir='ltr'] :where(.ds-c-partenaires) .pp-join-bricks { -webkit-mask-image: linear-gradient(to right, #000, transparent 70%); mask-image: linear-gradient(to right, #000, transparent 70%); }
 @media (max-width: 700px) {
   [dir='ltr'] :where(.ds-c-partenaires) .pc-cat { left: 7px; right: auto; }

@@ -95,12 +95,12 @@ describe('كلّ فورم عمومي', () => {
     expect(login).toContain("await takeFormSlot('login_id', keyHash(`login:${phone ?? email}`))")
     expect(login.indexOf("takeFormSlot('login_id'")).toBeLessThan(login.indexOf('signInWithPassword('))
     expect(login).toContain("return { error: 'too_many', email }")
-    expect(read('components/LoginForm.tsx')).toContain("state.error === 'too_many' ? labels.tooMany")
+    expect(read('components/ds/auth/LoginFormDs.tsx')).toMatch(/state\.error === 'too_many' \? \(\s+x\.tooMany\s+\)/)
     expect(read('app/[locale]/connexion/page.tsx')).toContain('tooMany: t.auth.tooMany,')
   })
 
   it('الخانة المخبّية للروبوت في فورمات التسجيل، والسيرفر يقراها', () => {
-    for (const f of ['components/SignupForm.tsx', 'components/CitizenForms.tsx', 'components/PhoneDoor.tsx']) {
+    for (const f of ['components/SignupForm.tsx', 'components/CitizenForms.tsx', 'components/PhoneDoor.tsx', 'components/ds/auth/SignupFormDs.tsx']) {
       expect(read(f), f).toContain('<input name="company_url" tabIndex={-1} autoComplete="off" />')
     }
     expect(bodyOf('lib/actions/auth.ts', 'supplierSignupAction')).toContain("if (String(form.get('company_url') ?? '') !== '') return { error: 'generic', values }")

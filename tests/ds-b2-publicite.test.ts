@@ -84,7 +84,9 @@ describe('«أعلن معنا» كيما التصميم', () => {
   })
 
   it('الفرنسي كالمراية، و44 px للصبع', () => {
-    expect(CSS).toContain("[dir='ltr'] :where(.ds-c-publicite) svg.i:has(> use[href='#i-arrow']) { scale: -1 1; }")
+    // الأسهم في الفرنسي: قاعدة وحدة للموقع الكلّ (styles/ds-extra.css)، بلا قلب ثاني في الصفحة (يتقلبو مرّتين)
+    expect(read('styles/ds-extra.css')).toContain("[dir='ltr'] :where(.ds) :not(.arrow-swap) > svg:has(> use[href='#i-arrow']) { scale: -1 1; }")
+    expect(CSS).not.toMatch(/\[dir='ltr'\][^{]*(arrow-swap|i-arrow|\.i)[^{]*\{ (scale|transform: (scaleX|translateX))/)
     expect(CSS).toContain("[dir='ltr'] :where(.ds-c-publicite) .pb-win { transform: rotateY(-9deg) rotateX(4deg); }")
     expect(CSS).toMatch(/@media \(pointer: coarse\) \{[^}]*\.pb-choice span/)
     // كلّ قاعدة زدناها في نطاق الصفحة

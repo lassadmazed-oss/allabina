@@ -85,9 +85,7 @@
   :where(.ds-c-architecte) .aq-rows a { display: inline-flex; align-items: center; min-height: 44px; }
 }
 
-/* الفرنسية: الأسهم تتقلب وتمشي للجيهة الأخرى */
-[dir='ltr'] :where(.ds-c-architecte) .arrow-swap { scale: -1 1; }
-[dir='ltr'] :where(.ds-c-architecte) :is(.aq-textlink, .aq-dz-go, .aq-spec small, .ds-aq-all) .i { scale: -1 1; }
+/* الفرنسية: الأسهم تتقلب في الموقع الكلّ (styles/ds-extra.css)؛ هنا حركتها كي تعدّي الفارة (translate ما يتقلبش معاها) */
 [dir='ltr'] :where(.ds-c-architecte) .aq-textlink:hover .i, [dir='ltr'] :where(.ds-c-architecte) .aq-dz-go:hover .i { translate: 4px 0; }
 
 @media print {

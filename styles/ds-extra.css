@@ -159,3 +159,144 @@ body:has(.ds-chrome) { background: #F7F5EF; }
   }
   [dir='ltr'] :where(.ds) .ds-basket-phone .i { width: 18px; height: 18px; color: var(--yellow); }
 }
+
+/* «بدّل» في ملخّص المعالج (devis.html): الأيقونة `.i` ما عندهاش قياس في التصميم فتطلع 300 px — نعطيوها قياس الكتيبة */
+:where(.ds-c-wizard) .recap-edit .i { width: 15px; height: 15px; }
+/* المسطرة بالفرنساوي: تمتلى من اليسار (التصميم يحطّها rtl وتمتلى من اليمين) */
+[dir='ltr'] :where(.ds-c-wizard) .rng input[type='range'] { direction: ltr; }
+[dir='ltr'] :where(.ds-c-wizard) .rng input[type='range']::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--yellow) var(--p), #E6E1D5 var(--p)); }
+
+/* المحاكي (simulateur.html، 07/12/2026) — زايد على التصميم في نفس لغتو: حروف المبالغ تحت اللوطات والمجاميع، «كيفاش نخلّص؟»،
+   الروابط تحت «التقدير المفصّل» والتنبيهات فوق البطاقة */
+:where(.ds-c-wizard) .ds-sim-notes { display: grid; gap: 10px; margin-bottom: 16px; position: relative; z-index: 1; }
+:where(.ds-c-wizard) .ds-sim-notes .sheet-note { margin-top: 0; }
+:where(.ds-c-wizard) .lot > .ds-lot-words { padding: 0 18px 10px; background: #FBF9F4; text-align: end; }
+:where(.ds-c-wizard) .lot li b .ds-words { text-align: end; }
+:where(.ds-c-wizard) .lot li .ds-lot-check { width: 16px; height: 16px; color: #1F8A4C; }
+:where(.ds-c-wizard) .totals li b { display: grid; justify-items: end; gap: 2px; }
+:where(.ds-c-wizard) .totals li b .ds-words { max-width: 230px; text-align: end; }
+:where(.ds-c-wizard) .totals li.ds-totals-note { padding-top: 10px; font-size: 13px; line-height: 1.75; color: #A9B0B8; }
+:where(.ds-c-wizard) .totals li.ds-totals-note b { display: inline; color: #fff; }
+:where(.ds-c-wizard) .sheet-box > .ds-words { margin-top: 4px; }
+:where(.ds-c-wizard) .ds-pay { margin: 4px 0 10px; }
+:where(.ds-c-wizard) .ds-pay li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 9px 0; font-size: 14px; }
+:where(.ds-c-wizard) .ds-pay li + li { border-top: 1px dashed #E6E1D5; }
+:where(.ds-c-wizard) .ds-pay li span { flex: 1; color: var(--muted); }
+:where(.ds-c-wizard) .ds-pay li b { font-family: var(--font-head); font-weight: 600; white-space: nowrap; }
+:where(.ds-c-wizard) .ds-pay li .ds-words { flex-basis: 100%; text-align: end; }
+:where(.ds-c-wizard) .ds-pay-form { display: grid; gap: 8px; justify-items: start; }
+:where(.ds-c-wizard) .ds-pay-form .num-in input { width: 160px; }
+:where(.ds-c-wizard) .ds-sim-links { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: 18px; }
+:where(.ds-c-wizard) .sheet > .est-note { margin-top: 12px; text-align: start; color: var(--muted); }
+:where(.ds-c-wizard) .sheet > .est-note a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+:where(.ds) .ds-dt { white-space: nowrap; }
+:where(.ds-c-wizard) .ds-pay-bar { display: flex; gap: 3px; height: 8px; margin: 12px 0 2px; border-radius: 8px; overflow: hidden; background: #EFEBE2; }
+:where(.ds-c-wizard) .ds-pay-bar i { flex: 0 1 0; min-width: 4px; height: 100%; }
+:where(.ds-c-wizard) .ds-pay-bar i:nth-child(4n + 1) { background: var(--yellow); }
+:where(.ds-c-wizard) .ds-pay-bar i:nth-child(4n + 2) { background: #C98F2E; }
+:where(.ds-c-wizard) .ds-pay-bar i:nth-child(4n + 3) { background: var(--ink); }
+:where(.ds-c-wizard) .ds-pay-bar i:nth-child(4n + 4) { background: #8E969F; }
+
+/* الكاتالوج (choix.html، 07/12/2026) — زايد على التصميم في نفس لغتو: «زيد لمشروعي» نموذج يمشي للخادم، «موثّق» والمجموعة
+   في البطاقة، مشروعه في المسار في البطاقة الفحمية، والحروف تحت كلّ ثمن حتّى في التليفون (التصميم يخبّيها) */
+:where(.ds-c-choix) .ch-acts > form { display: flex; flex: 1; min-width: 0; margin: 0; }
+:where(.ds-c-choix) .ch-pick > form { display: contents; }
+:where(.ds-c-choix) .ch-price .ch-price-w { display: block; }
+:where(.ds-c-choix) .ch-city { flex-wrap: wrap; }
+:where(.ds-c-choix) .ds-ch-ok { display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px 1px 7px; border-radius: 999px; background: #E7F4EC; color: #1F8A4C; font-family: var(--font-head); font-weight: 600; font-size: 11.5px; }
+:where(.ds-c-choix) .ds-ch-ok .i { width: 12px; height: 12px; }
+:where(.ds-c-choix) .ds-ch-fam { padding: 1px 8px; border-radius: 999px; background: #F1EDE3; color: var(--ink); font-size: 11.5px; }
+:where(.ds-c-choix) .ch-firm-city .ds-ch-ok { margin-inline-start: 6px; }
+:where(.ds-c-choix) .ds-ch-step { display: block; margin-bottom: 2px; color: var(--yellow); font-size: 12px; font-weight: 600; }
+:where(.ds-c-choix) .ds-ch-total { grid-column: 1 / -1; margin: 0; font-size: 13.5px; color: #C9CED4; }
+:where(.ds-c-choix) .ds-ch-total b { color: #fff; font-family: var(--font-head); font-weight: 600; }
+:where(.ds-c-choix) .ds-ch-group + .ds-ch-group { margin-top: 26px; }
+:where(.ds-c-choix) .ds-ch-group-h { margin: 0 0 12px; font-family: var(--font-head); font-weight: 700; font-size: 17px; color: var(--ink); }
+:where(.ds-c-choix) .ch-sheet-foot > .ds-words { margin-top: -6px; text-align: end; }
+:where(.ds-c-choix) .ch-pick-t > .ds-words { font-size: 11px; font-weight: 400; color: var(--muted); }
+/* بالفرنساوي الكلام أطول من التصميم: اسم الصنف يتقسم على سطرين، و«Ajouter à mon projet» تاخذ السطر الكلّ كيما التليفون */
+[dir='ltr'] :where(.ds-c-choix) .ch-cat-n { white-space: normal; text-align: center; font-size: 12.5px; }
+[dir='ltr'] :where(.ds-c-choix) .ch-acts { flex-direction: column; align-items: stretch; gap: 6px; }
+[dir='ltr'] :where(.ds-c-choix) .ch-see { justify-content: center; }
+[dir='ltr'] :where(.ds-c-choix) .ch-add { height: auto; min-height: 38px; padding-block: 5px; line-height: 1.25; text-align: center; }
+
+/* صفحة القطعة = «شوف القطعة» (.ch-qv) متاع catalogue.html كصفحة (07/12/2026): النافذة تقعد فوق الأرضية الكريمية، والزايد
+   على التصميم (التصاور الكلّ وصغارها، الصنف والقطعة اللي قبلها/بعدها، ملاحظة الزائر، روابط الشركة) في نفس لغتو */
+:where(.ds-c-catalogue) .ch-hero.ds-art { padding-bottom: 56px; }
+:where(.ds-c-catalogue) .ds-art-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; width: min(980px, 100%); }
+:where(.ds-c-catalogue) .ds-art-cat { color: var(--ink); text-decoration: none; transition: box-shadow .3s; }
+:where(.ds-c-catalogue) .ds-art-cat:hover { box-shadow: 0 0 0 2px var(--yellow); }
+:where(.ds-c-catalogue) .ds-art-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+:where(.ds-c-catalogue) .ds-art-nav .ch-sbtn { height: 40px; padding: 0 14px; font-size: 13.5px; }
+:where(.ds-c-catalogue) .ds-art-back { transform: scaleX(-1); }
+:where(.ds-c-catalogue) .ds-art-nav .ch-sbtn:hover .ds-art-back { transform: scaleX(-1) translateX(-4px); }
+:where(.ds-c-catalogue) .ds-art-flash { width: min(980px, 100%); margin-top: 12px; text-align: start; }
+:where(.ds-c-catalogue) .ds-art-card { width: min(980px, 100%); margin-top: 6px; text-align: start; }
+:where(.ds-c-catalogue) .ds-art-card .ch-qv-ph { min-height: 420px; }
+:where(.ds-c-catalogue) .ds-art-card .ch-qv-txt h1 { display: block; margin: 0; font-size: clamp(22px, 2.4vw, 30px); font-weight: 700; line-height: 1.3; }
+:where(.ds-c-catalogue) .ch-qv-desc { white-space: pre-line; }
+:where(.ds-c-catalogue) .ds-art-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+:where(.ds-c-catalogue) .ds-art-fam { padding-inline: 10px; }
+:where(.ds-c-catalogue) .ch-qv-firm small:first-child { display: block; font-size: 11.5px; }
+:where(.ds-c-catalogue) .ds-art-city { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+:where(.ds-c-catalogue) .ds-art-ok { display: inline-flex; align-items: center; gap: 3px; padding: 0 8px 0 7px; border-radius: 999px; background: #E7F4EC; color: #1F8A4C; font-family: var(--font-head); font-weight: 600; font-size: 11.5px; }
+:where(.ds-c-catalogue) .ds-art-ok .i { width: 12px; height: 12px; }
+/* التصاور: تتسحب جنب لجنب، والصغار فوقها في الركن */
+:where(.ds-c-catalogue) .ds-art-photos { position: absolute; inset: 0; display: flex; margin: 0; padding: 0; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+:where(.ds-c-catalogue) .ds-art-photos::-webkit-scrollbar { display: none; }
+:where(.ds-c-catalogue) .ds-art-photos li { position: relative; flex: 0 0 100%; scroll-snap-align: center; }
+:where(.ds-c-catalogue) .ds-art-thumbs { position: absolute; bottom: 12px; inset-inline-start: 12px; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+:where(.ds-c-catalogue) .ds-art-thumbs a { position: relative; display: block; width: 46px; height: 46px; overflow: hidden; border-radius: 12px; box-shadow: 0 0 0 2px #fff, 0 8px 18px -8px rgba(20, 23, 26, .6); }
+:where(.ds-c-catalogue) .ds-art-thumbs a:hover, :where(.ds-c-catalogue) .ds-art-thumbs a:focus-visible { box-shadow: 0 0 0 2px var(--yellow); outline: none; }
+:where(.ds-c-catalogue) .ds-art-thumbs img { animation: none; }
+/* «زيد لمشروعي» نموذج يمشي للخادم: ياخذ بلاصة الزرّ في السطر */
+:where(.ds-c-catalogue) .ds-art-add { display: flex; flex: 1; min-width: 0; margin: 0; }
+:where(.ds-c-catalogue) .ds-art-add .ch-add { width: 100%; }
+:where(.ds-c-catalogue) .ds-art-staff { flex: 1; margin: 0; padding: 10px 14px; border-radius: 16px; background: #F8F5EE; font-size: 13px; line-height: 1.7; color: var(--muted); }
+:where(.ds-c-catalogue) .ds-art-note { margin: 0; font-size: 12.5px; line-height: 1.7; color: var(--muted); }
+:where(.ds-c-catalogue) .ds-art-note a, :where(.ds-c-catalogue) .ds-art-links a { color: var(--ink); font-family: var(--font-head); font-weight: 600; text-decoration: none; border-bottom: 2px solid var(--yellow); }
+:where(.ds-c-catalogue) .ds-art-links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 2px 0 0; font-size: 13px; }
+:where(.ds-c-catalogue) .ch-body.ds-art-others { padding-top: 40px; }
+:where(.ds-c-catalogue) .ds-art-others .ch-head { justify-content: space-between; }
+:where(.ds-c-catalogue) .ds-art-others .ch-count { margin: 0; font-weight: 700; font-size: 21px; }
+:where(.ds-c-catalogue) .ds-art-all .i { width: 16px; height: 16px; }
+:where(.ds-c-catalogue) .ch-list.ds-art-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+:where(.ds-c-catalogue) .ds-art-list .ch-view { flex: 1; }
+@media (max-width: 1000px) {
+  :where(.ds-c-catalogue) .ch-list.ds-art-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 860px) {
+  :where(.ds-c-catalogue) .ds-art-card .ch-qv-ph { min-height: 0; }
+}
+/* بالفرنساوي: «Ajouter…» و«Demander un devis…» أطول — كلّ زرّ سطرو (كيما التليفون في التصميم)، وأسهم قبل/بعد تتقلب */
+[dir='ltr'] :where(.ds-c-catalogue) .ds-art-card .ch-qv-acts > * { flex: 1 1 100%; }
+
+/* «اطلب ديفي» على قطعة (07/12/2026): ما عندهاش تصميم، فتاخذ «ابعثلنا» متاع المعالج (send-head، send-form، done، recap)؛
+   هنا برك القطعة اللي يسأل عليها والملخّص */
+:where(.ds-c-wizard) .ds-q-card { max-width: 860px; margin-inline: auto; }
+:where(.ds-c-wizard) .ds-q-card > .mb-4 { margin-bottom: 18px; }
+:where(.ds-c-wizard) .ds-q-product { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; padding: 10px; border-radius: 20px; border: 1px solid var(--line); background: #FBF9F4; }
+:where(.ds-c-wizard) .ds-q-ph { display: grid; place-items: center; flex-shrink: 0; width: 96px; height: 96px; overflow: hidden; border-radius: 14px; background: #EDE9DF; }
+:where(.ds-c-wizard) .ds-q-ph img { width: 100%; height: 100%; object-fit: cover; }
+:where(.ds-c-wizard) .ds-q-txt { display: grid; gap: 1px; min-width: 0; }
+:where(.ds-c-wizard) .ds-q-txt small, :where(.ds-c-wizard) .ds-q-by { font-size: 12.5px; color: var(--muted); }
+:where(.ds-c-wizard) .ds-q-txt a { color: var(--ink); font-family: var(--font-head); font-weight: 600; font-size: 16px; line-height: 1.4; text-decoration: none; }
+:where(.ds-c-wizard) .ds-q-txt a:hover { text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+:where(.ds-c-wizard) .ds-q-price { margin: 4px 0 0; font-family: var(--font-head); font-weight: 700; font-size: 17px; }
+:where(.ds-c-wizard) .ds-q-unit { font-family: var(--font-body); font-weight: 400; font-size: 12.5px; color: var(--muted); }
+:where(.ds-c-wizard) .ds-q-recap { max-width: 620px; margin: 26px auto 0; text-align: start; }
+:where(.ds-c-wizard) .ds-q-recap .recap-head b .i { width: 15px; height: 15px; }
+:where(.ds-c-wizard) .ds-q-recap dd { min-width: 0; overflow-wrap: anywhere; }
+:where(.ds-c-wizard) .ds-q-ref { font-family: var(--font-body); font-weight: 400; font-size: 12px; color: var(--muted); }
+:where(.ds-c-wizard) .ds-q-mail { direction: ltr; text-align: end; }
+[dir='ltr'] :where(.ds-c-wizard) .ds-q-mail { text-align: start; }
+:where(.ds-c-wizard) .ds-q-note { white-space: pre-line; }
+:where(.ds-c-wizard) .ds-q-more { margin: 18px 0 0; font-size: 14.5px; color: var(--muted); }
+:where(.ds-c-wizard) .ds-q-more a { color: var(--ink); font-family: var(--font-head); font-weight: 600; text-decoration: none; border-bottom: 2px solid var(--yellow); }
+:where(.ds-c-wizard) .ds-q-card .wz-row2 > .wz-q { align-content: start; }
+
+/* الأسهم في الفرنسي (07/12/2026): سهم التصميم (#i-arrow) مرسوم لليسار، «لقدّام» في العربي. في الفرنسي يتقلب للموقع الكلّ
+   بـ`scale` (موش transform): حركة الفارة (translateX) تتقلب معاه، وأسهم «رجوع» اللي التصميم يقلبها بـscaleX(-1) ترجع
+   لليسار وحدها. «السهمين اللي يتبادلو» (.arrow-swap) يتقلبو كمجموعة، والسهم اللي في وسطهم ما يتقلبش مرّة أخرى. */
+[dir='ltr'] :where(.ds) .arrow-swap { scale: -1 1; }
+[dir='ltr'] :where(.ds) :not(.arrow-swap) > svg:has(> use[href='#i-arrow']) { scale: -1 1; }

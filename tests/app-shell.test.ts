@@ -183,7 +183,10 @@ describe('الصفحات العمومية: رأس التصميم، روابطه�
     for (const page of pages) {
       const own = read(page)
       const source = withShared(page)
-      if (own.includes('export const revalidate = 300')) {
+      // صفحة القصّة (realisation.html، 07/12/2026) ما تتخبّاش على خاطر روابط الفيديو الموقّعة، أما ما تقراش الجلسة
+      // زادة: الرأس بلا جلسة والحساب في المتصفّح، كيما الصفحات المخبّية
+      const sessionless = own.includes("export const dynamic = 'force-dynamic'") && !own.includes('getSession(')
+      if (own.includes('export const revalidate = 300') || sessionless) {
         expect(source, page).toContain('<PublicHeader locale={locale} t={t} ')
         expect(own, page).not.toContain('session={')
       } else expect(source, page).toContain('<PublicHeader locale={locale} t={t} session={session}')
@@ -264,8 +267,12 @@ describe('«برشا كتيبة»: الصفحة الأولى على الهاتف
     for (const gone of ['home-quick', '<ModelsRoll ', '<Steps ', '<div className="rail">']) expect(HOME, gone).not.toContain(gone)
   })
 
-  it('المعرض: صفّ قصير لكلّ نموذج على الهاتف، و«مثال» تبقى ظاهرة', () => {
-    expect(read('app/[locale]/modeles/models-list.tsx')).toContain('<ModelCard key={m.id} model={m} logo={m.architect_id ? logos.get(m.architect_id) : null} locale={locale} t={t} row />')
+  // المعرض = modeles.html متاع التصميم (07/12/2026): بطاقة md-card، و«مثال» (md-tag) تبقى ظاهرة في كلّ مقاس
+  it('المعرض: بطاقات التصميم، و«مثال» تبقى ظاهرة', () => {
+    expect(read('app/[locale]/modeles/models-list.tsx')).toContain('<ModelsDs locale={locale} models={models}')
+    const ds = read('components/ds/modeles/ModelsDs.tsx')
+    expect(ds).toContain('<li key={m.s} className="md-card is-new"')
+    expect(ds).toContain("{m.ex && <em className=\"md-tag\">{L('مثال', 'Exemple')}</em>}")
     const card = read('components/ModelCard.tsx')
     expect(card).toContain("row ? 'grid grid-cols-[42%_minmax(0,1fr)] grid-rows-[auto_1fr] sm:flex sm:flex-col' : 'flex flex-col'")
     // شارة «مثال» لا تُخفى في أيّ مقاس
@@ -314,9 +321,18 @@ describe('الشعار في الصفحات (النهائي، 06/12/2026 — تف
     }
     // الدخول والتسجيل على طريقة مزاد (03/12/2026): الشعار في كارت AuthScreen
     expect(read('components/AuthScreen.tsx')).toContain('<BrandLogo alt={t.brand} className="h-14 w-auto sm:h-16" />')
-    for (const file of ['app/[locale]/connexion/page.tsx', 'app/[locale]/citoyen/inscription/page.tsx', 'app/[locale]/citoyen/entrer/page.tsx', 'app/[locale]/citoyen/entrer/code/page.tsx', 'app/[locale]/fournisseur/inscription/page.tsx']) {
+    for (const file of ['app/[locale]/citoyen/inscription/page.tsx', 'app/[locale]/fournisseur/inscription/page.tsx']) {
       expect(read(file), file).toContain('<AuthScreen')
     }
+    // الدخول، «أنشئ حسابك» والكود في إطار التصميم (connexion.html وinscription.html، 07/12/2026): العلامة رسمة (aria-hidden)،
+    // والاسم مكتوب بجنبها وفي اسم الرابط
+    for (const file of ['app/[locale]/connexion/page.tsx', 'app/[locale]/citoyen/entrer/page.tsx', 'app/[locale]/citoyen/entrer/code/page.tsx']) {
+      expect(read(file), file).toContain('<AuthShell')
+    }
+    const shell = read('components/ds/auth/AuthShell.tsx')
+    expect(shell).toContain('<svg className="brand-mark" aria-hidden="true">')
+    expect(shell).toContain('<span className="brand-ar">{BRAND_AR}</span>')
+    expect(shell).toContain("aria-label={L(`${BRAND_AR} — الصفحة الرئيسية`, 'AL LABINA — Accueil')}")
     for (const file of ['components/PackInvoice.tsx', 'app/[locale]/admin/commandes/[id]/imprimer/page.tsx', 'components/EstimateDocument.tsx']) {
       expect(read(file), file).toContain('<BrandLogo alt={t.brand} className="h-14 w-auto" />')
     }

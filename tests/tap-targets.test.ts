@@ -31,8 +31,9 @@ describe('مساحة اللمس `tap`', () => {
   })
 
   it.each([
-    ['app/[locale]/modeles/models-list.tsx', '`tap rounded-full border px-4 py-1.5'],
-    ['app/[locale]/choix/choix-view.tsx', "const chip = 'tap "],
+    ['components/ds/modeles/ModelsDs.tsx', 'className="md-chip tap"'],
+    ['app/[locale]/choix/choix-view.tsx', 'className="ch-chip tap"'],
+    ['components/ds/choix/ChoixClient.tsx', 'className="tap" href={x.href}'],
     ['components/ModelMethods.tsx', '`tap cursor-pointer rounded-full border px-3 py-1 text-xs'],
   ])('فلاتر %s تاخذ `tap`', (file, needle) => {
     expect(read(file)).toContain(needle)
@@ -44,7 +45,9 @@ describe('مساحة اللمس `tap`', () => {
     expect(partners).toContain("<a className={`pc${p.word ? ' pc--real' : ''}`} href={href}")
     // الفلاتر في الدليل (الأزرار المختارة، طريقة العرض، «أصناف أخرى»): 44 px في الشاشات باللمس
     expect(read('styles/ds-b2/partenaires.css')).toMatch(/@media \(pointer: coarse\) \{\s*:where\(\.ds-c-partenaires\) \.pp-chip, :where\(\.ds-c-partenaires\) \.ds-pp-layout label \{ min-height: 44px; \}/)
-    expect(read('app/[locale]/choix/choix-view.tsx')).toContain('<Link href={href} className="tap inline-block underline-offset-4 hover:underline">\n              {a.name}')
+    // الكاتالوج (choix.html، 07/12/2026): اسم القطعة و«شوف القطعة» ياخذو `tap` بلا ما يتبدّل شكل التصميم
+    expect(read('app/[locale]/choix/choix-view.tsx')).toContain('<Link className="tap" href={href}>\n              {a.name}')
+    expect(read('app/[locale]/choix/choix-view.tsx')).toContain('<Link className="ch-see tap" href={href}>')
   })
 
   it('«سلّتي» في الرأس، «أعلن هنا»، رقم الشريك وروابط الرجوع فوق العنوان', () => {
@@ -55,7 +58,9 @@ describe('مساحة اللمس `tap`', () => {
     // صفحة الشريك = partenaire.html (07/12/2026): رقم الفرع 44 px في الشاشات باللمس (رقم الشركة: زرّ التصميم 52 px)
     expect(read('styles/ds-b2/partenaire.css')).toContain(':where(.ds-c-partenaire) .ds-pv-branches small a { display: inline-flex; align-items: center; min-height: 44px; }')
     expect(read('app/[locale]/modeles/[slug]/page.tsx')).toContain('href={`/${locale}/modeles`} className="tap inline-block')
-    expect(read('app/[locale]/choix/[ref]/page.tsx')).toContain('className="tap inline-block text-sm font-semibold text-brand')
+    // صفحة القطعة (catalogue.html، 07/12/2026): الرجوع للصنف حبّة التصميم (44 px)، وروابط الشركة تاخذ `tap`
+    expect(read('app/[locale]/choix/[ref]/page.tsx')).toContain('<Link className="pt-chip ds-art-cat" href={`/${locale}/choix?categorie=${article.category_code}`}>')
+    expect(read('app/[locale]/choix/[ref]/page.tsx')).toContain('<Link className="tap" href={companyCatalogue}>')
   })
 
   it('الباقي بعد القيس المحلّي: اسم المعماري، الرجوع في صفحة الشريك، «أنت معماري؟»، الخصوصية في «اتّصل بنا»، «نسيت كلمة السرّ؟»', () => {
@@ -64,10 +69,17 @@ describe('مساحة اللمس `tap`', () => {
     // الرجوع في صفحة الشريك = مسار التصميم («الشركاء › الصنف»)، 44 px باللمس
     expect(read('styles/ds-b2/partenaire.css')).toContain(':where(.ds-c-partenaire) .pv-bc a, :where(.ds-c-partenaire) .ds-pv-print, ')
     expect(read('app/[locale]/modeles/[slug]/page.tsx')).toContain('className="tap mt-2 inline-block text-sm font-semibold text-brand underline underline-offset-4">\n                  {t.archi.exampleCta}')
-    expect(read('app/[locale]/contact/page.tsx')).toContain('href={`/${locale}/confidentialite`} className="tap inline-block')
-    expect(read('app/[locale]/connexion/page.tsx')).toContain('href={`/${locale}/citoyen/mot-de-passe`} className="tap inline-block')
-    // زرّ «ادخل بالإيميل / بالتليفون» تحت «ادخل»: طول بالحقّ، باش المساحة ما تركبش على الزرّ الكبير
-    expect(read('components/LoginForm.tsx')).toContain('id="login-switch" onClick={() => setByEmail((v) => !v)} className="min-h-11 ')
+    // «اتّصل بنا» = contact.html (07/12/2026): الخصوصية زرّ .lg-btn (48 px)، وروابط المواضيع و«انسخ» 44 px باللمس (ds-b4.css)
+    expect(read('app/[locale]/contact/page.tsx')).toContain('<Link className="lg-btn lg-btn--line" href={`/${locale}/confidentialite`}>')
+    expect(read('styles/ds-b4.css')).toMatch(/@media \(pointer: coarse\) \{[^}]*\.ct-topic-acts a[^}]*height: 44px/)
+    // الدخول = connexion.html (07/12/2026): «نسيتها؟» رابط .ax-link (يحلّ الشاشة هنا، وبلا سكريبت صفحة الاسترجاع)،
+    // و«بالتليفون / بالإيميل» خيارين (ax-seg) بطولهم في التصميم. باللمس: الروابط الصغار والعين 44 px (ds-b4.css)
+    expect(read('app/[locale]/connexion/page.tsx')).toContain('forgotHref={`/${locale}/citoyen/mot-de-passe`}')
+    expect(read('components/ds/auth/LoginFormDs.tsx')).toContain('<a className="ax-link" href={forgotHref} data-go="reset">')
+    expect(read('components/ds/auth/LoginFormDs.tsx')).toContain('<div className="ax-seg" role="radiogroup" aria-label={x.by}>')
+    const touch = read('styles/ds-b4.css')
+    expect(touch).toContain(':where(.ds-c-auth) .ax-l .ax-link, :where(.ds-c-auth) .ax-swap a, :where(.ds-c-auth) .ax-help a, :where(.ds-c-auth) .ax-sub .ax-link { display: inline-block; padding-block: 12px; margin-block: -12px; }')
+    expect(touch).toContain(':where(.ds-c-auth) .ax-eye { width: 44px; height: 44px; margin-inline-end: -10px; }')
   })
 })
 

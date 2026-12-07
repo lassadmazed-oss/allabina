@@ -132,7 +132,9 @@ describe('صفحة المعماري كيما التصميم', () => {
   })
 
   it('الفرنسية بالمراية، و44 px للصبع', () => {
-    expect(CSS).toContain("[dir='ltr'] :where(.ds-c-architecte) .arrow-swap { scale: -1 1; }")
+    // الأسهم في الفرنسي: قاعدة وحدة للموقع الكلّ (styles/ds-extra.css)، بلا قلب ثاني في الصفحة (يتقلبو مرّتين)
+    expect(read('styles/ds-extra.css')).toContain("[dir='ltr'] :where(.ds) :not(.arrow-swap) > svg:has(> use[href='#i-arrow']) { scale: -1 1; }")
+    expect(CSS).not.toMatch(/\[dir='ltr'\][^{]*(arrow-swap|i-arrow|\.i)[^{]*\{ (scale|transform: (scaleX|translateX))/)
     expect(CSS).toContain('@media (pointer: coarse)')
     expect(DS).toMatch(/L\('استشيرو', 'Le consulter'\)/)
   })

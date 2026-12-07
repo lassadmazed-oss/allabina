@@ -98,19 +98,23 @@ describe('الشاشات', () => {
   it('سطر تحت التقدير، والجدول في شاشة وحدها (?pay=1)', () => {
     expect(SIM).toContain("const paying = one(sp.pay) === '1' && kind === 'construction'")
     expect(SIM).toContain("const view: 'form' | 'result' | 'pay' = done && !editing ? (paying ? 'pay' : 'result') : 'form'")
-    expect(SIM).toContain('<div id="sim-pay-summary"')
-    expect(SIM).toContain('<Link id="sim-pay-link" href={payHref}')
-    expect(SIM).toContain("{view === 'pay' && !gated && run?.ok && plan && (")
+    // التصميم (07/12/2026): «كيفاش نخلّص؟» صندوق في «التقدير المفصّل»، والجدول بطاقة وحدها (paySheet)
+    expect(SIM).toContain('<div className="sheet-box" id="sim-pay-summary">')
+    expect(SIM).toContain('<Link className="fin-link" id="sim-pay-link" href={payHref}>')
+    expect(SIM).toContain("{!gated && view === 'pay' && paySheet()}")
+    expect(SIM).toContain('if (!run?.ok || !plan) return null')
   })
 
   it('«نزيد نظهروها خير» (25/11/2026): الجدول الكلّ تحت التقدير، بشريط، وكلّ مبلغ بحروفه', () => {
-    const summary = SIM.slice(SIM.indexOf('<div id="sim-pay-summary"'), SIM.indexOf('<Link id="sim-pay-link"'))
-    for (const amount of ['plan.advance', 'step.amount', 'plan.total']) expect(summary, amount).toContain(`<AmountWords amount={${amount}}`)
+    const summary = SIM.slice(SIM.indexOf('id="sim-pay-summary"'), SIM.indexOf('id="sim-pay-link"'))
+    for (const amount of ['plan.advance', 'step.amount']) expect(summary, amount).toContain(`<Words v={${amount}} locale={locale} />`)
     expect(summary).toContain('{plan.steps.map((step, i) => (')
-    expect(summary).toContain('<div id="sim-pay-bar"')
+    expect(summary).toContain('<div className="ds-pay-bar" id="sim-pay-bar" aria-hidden="true">')
     expect(summary).toContain('{formatPercent(plan.percent)}')
-    // الشريط من نفس الجدول: كلّ خلصة نسبتها من المجموع
-    expect(SIM).toContain('`${(amount / plan.total) * 100}%`')
+    // الشريط من نفس الجدول: كلّ خلصة قدّاش من المجموع
+    expect(summary).toContain('<i key={i} style={{ flexGrow: amount / plan.total }} />')
+    // والمجموع بحروفو في شاشة الجدول
+    expect(SIM).toContain('<Words v={plan.total} locale={locale} dark />')
   })
 
   it('نفس الباب (الاسم والرقم) على شاشة الخلاص — فيها أرقام التقدير', () => {
@@ -122,26 +126,26 @@ describe('الشاشات', () => {
   })
 
   it('كلّ مبلغ بحروفه، والنسبة معزولة', () => {
-    const pay = SIM.slice(SIM.indexOf('<section id="sim-pay"'))
-    for (const amount of ['plan.advance', 'step.amount', 'plan.total', 'verdict.missing']) expect(pay, amount).toContain(`<AmountWords amount={${amount}}`)
+    const pay = SIM.slice(SIM.indexOf('const paySheet = () =>'), SIM.indexOf('const clotureSheet = () =>'))
+    for (const amount of ['plan.advance', 'step.amount', 'plan.total', 'verdict.missing']) expect(pay, amount).toContain(`<Words v={${amount}} locale={locale}`)
     expect(SIM).toContain('{formatPercent(plan.percent)}')
   })
 
   it('«قدّاش عندك»: فورم GET (رقم في العنوان برك)، ما يتسجّل في حتّى بلاصة', () => {
-    expect(SIM).toContain('<form id="sim-pay-budget" action={`${path}#sim-pay`} method="get"')
+    expect(SIM).toContain('<form id="sim-pay-budget" action={`${path}#resultat`} method="get"')
     expect(SIM).toMatch(/const budget = budgetParsed !== null && budgetParsed >= 0 && budgetParsed <= BUDGET_MAX/)
   })
 
   it('تقدير برك، وما يتخلّص حتّى شيء على الموقع', () => {
     expect(ar.pay.note).toContain('ما تخلّص حتّى شيء على الموقع')
     expect(fr.pay.note).toContain('Vous ne payez rien sur le site')
-    expect(SIM.slice(SIM.indexOf('<section id="sim-pay"'))).not.toMatch(/action=\{[a-zA-Z]+Action\}/)
+    expect(SIM.slice(SIM.indexOf('const paySheet = () =>'), SIM.indexOf('const clotureSheet = () =>'))).not.toMatch(/action=\{[a-zA-Z]+Action\}/)
   })
 
   it('ما عندوش التسبقة: الأشغال الكبرى وحدها، تمويل من بنك، ولّا يبعث مطلبو', () => {
     expect(SIM).toContain('id="sim-pay-smaller"')
     expect(SIM).toContain('id="sim-pay-financing" href={`/${locale}/financement`}')
-    expect(SIM).toContain("{sendButton('sim-pay-send')}")
+    expect(SIM).toContain('<Link className="wz-next wz-next--dark" id="sim-pay-send" href={sendHref}>')
   })
 })
 

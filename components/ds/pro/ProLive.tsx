@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import AmountWords from '@/components/AmountWords'
 import { SupplierLink } from '@/components/HeaderAccount'
-import { Ic3d, Ico, pick, v } from '@/components/ds/parts'
+import { Ic3d, Ico, pick, v } from '@/components/ds/light'
 import { currencyLabel, formatNumber } from '@/lib/format'
 import type { Locale } from '@/lib/i18n'
 import { PRO_TRADES, type ProPack, type ProPic, type ProTrade } from '@/components/ds/pro/pro-data'

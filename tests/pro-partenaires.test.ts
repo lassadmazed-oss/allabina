@@ -33,7 +33,9 @@ describe('صفحة «شركتك عندها فترينة في اللَّبنة»'
     expect(PRO).toContain("{heroCta('pro-cta')}")
     expect(read('components/HeaderAccount.tsx')).toContain('const supplier = !!useHeaderAccount()?.user?.supplier')
     expect(PRO).toContain('phone={{ href: companyPhoneHref(), label: companyPhoneLabel() }}')
-    expect(read('app/[locale]/connexion/page.tsx')).toContain('<Link href={`/${locale}/pro`}')
+    // الدخول (connexion.html، 07/12/2026): «عندك شركة بناء؟ فضاء المحترفين» في أسفل الإطار
+    expect(read('app/[locale]/connexion/page.tsx')).toContain('<AuthShell')
+    expect(read('components/ds/auth/AuthShell.tsx')).toContain('<Link className="ax-pro" href={`/${locale}/pro`}>')
   })
 
   it('عرض الانطلاق من «الباكات والأثمان» برك: مسكّر ← ولا كلمة؛ 100 % ← «N أشهر بلاش»', () => {

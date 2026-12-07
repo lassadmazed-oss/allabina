@@ -1,29 +1,28 @@
 import Link from 'next/link'
 import { Suspense } from 'react'
-import AmountWords from '@/components/AmountWords'
 import { notFound } from 'next/navigation'
-import Icon from '@/components/Icon'
-import PartnerLogo from '@/components/PartnerLogo'
+import { ArticleAdd, ArticleAddNote } from '@/components/ds/choix/ArticleAdd'
+import { catIc } from '@/components/ds/choix/cat-icons'
+import { Ic3d, Ico, pick, v } from '@/components/ds/parts'
+import { Words, fmt } from '@/components/ds/wizard/money'
 import PublicHeader from '@/components/PublicHeader'
-import { ArticlePick } from '@/components/PublicPicks'
 import { UrlFlash } from '@/components/UrlFlash'
-import { Pill, btnGhost, btnGold, btnSmall } from '@/components/ui'
 import { flashTexts } from '@/lib/form'
 import { articleSlug, refFromArticleSlug } from '@/lib/choices'
-import { formatMoney, formatNumber } from '@/lib/format'
+import { formatNumber } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { partnerSlug } from '@/lib/partners'
 import { articleDescription, pageSeo } from '@/lib/seo'
-import { fileImage, gridSizes } from '@/lib/file-image'
+import { fileImage } from '@/lib/file-image'
 import { articleIn, articleReadyInFrench, frenchMeta, hasArabic } from '@/lib/french-text'
 import { getSmsSettings } from '@/lib/phone-codes'
 import { publicAllChoiceCategories, publicArticle, publicCatalogue, publicGovernorates, publicPartnerMeta } from '@/lib/public-cache'
-import DirArrow from '@/components/DirArrow'
+import '@/styles/ds/catalogue.css'
 
 /**
  * صفحة عمومية مخبّية (04/12/2026، «سرعة الصفحات العمومية»، المرحلة 2): ما تقراش الجلسة ولا الطلب، فتتحضّر مرّة
  * وتتبعث جاهزة؛ تتجدّد كي الإدارة تبدّل (revalidatePublic) وإلّا كلّ خمس دقايق. الحساب واللي اختارو يجيو في
- * المتصفّح (components/PublicPicks.tsx)، وسطر «تمّ» من العنوان (components/UrlFlash.tsx).
+ * المتصفّح (components/ds/choix/ArticleAdd.tsx)، وسطر «تمّ» من العنوان (components/UrlFlash.tsx).
  */
 export const revalidate = 300
 
@@ -54,16 +53,20 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 /**
- * قطعة من الكاتالوج: صورها، وصفها، ثمنها دون أداءات، ومن يعرضها. غير المعروضة = غير موجودة.
+ * قطعة من الكاتالوج = «شوف القطعة» (`.ch-qv`) متاع catalogue.html (07/12/2026، «use every design I made exactly»): في
+ * التصميم نافذة فوق القائمة، هنا صفحة — التصويرة على جنب، والصنف والاسم والوصف والشركة والثمن والزرّين على الجنب
+ * الآخر، فوق الأرضية الكريمية متاع الكاتالوج. غير المعروضة = غير موجودة. لا تليفون الشريك هنا: الاتّصال من اللَّبنة.
  *
- * العرض الجديد (المرحلة 5 من خطّة 21/11/2026 — أفكار elbatima.tn بألوان اللَّبنة): التصاور تتقلّب (سحب،
- * بلا جافاسكريبت)، «مقترح من» الشركة ببطاقتها، القطعة اللي قبلها واللي بعدها عند نفس الشركة، وزرّان:
- * «زيد لمشروعي» و«اطلب ديفي من اللَّبنة». لا تليفون الشريك هنا: الاتّصال يتعدّى ديما من اللَّبنة.
+ * زايد على التصميم (اللي كانت الصفحة تعملو): التصاور الكلّ تتسحب وصغارها فوقها، الصنف رابط يرجع لقائمتو، القطعة
+ * اللي قبلها واللي بعدها عند نفس الشركة، «موثّق» والمجموعة، كاتالوج الشركة بعددو، و«قطع أخرى عند نفس الشركة»
+ * ببطاقات الكاتالوج. «اطلب ديفي» يمشي لشاشة الديفي متاع القطعة (./devis) كيف قبل. «×» متاع النافذة ما يلزمش:
+ * سهم الرجوع في الرأس (ديما سهم واحد، 24/11/2026).
  */
 export default async function ArticlePage({ params }: { params: Promise<{ locale: string; ref: string }> }) {
   const { locale: rawLocale, ref: slug } = await params
   const locale = toLocale(rawLocale)
   const t = getDict(locale)
+  const L = pick(locale)
   const c = t.choices
   const k = t.cat
   const ref = refFromArticleSlug(slug)
@@ -86,6 +89,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ locale
   const category = categories.find((x) => x.code === article.category_code)
   const info = meta.get(article.supplier_id)
   const zone = info?.governorate_code ? governorates.find((g) => g.code === info.governorate_code) : undefined
+  const city = zone ? nameOf(locale, zone) : ''
   // اللي قبلها واللي بعدها عند نفس الشركة، بترتيب كاتالوجها
   const at = siblings.findIndex((a) => a.article_id === article.article_id)
   const prev = at > 0 ? siblings[at - 1] : null
@@ -93,163 +97,226 @@ export default async function ArticlePage({ params }: { params: Promise<{ locale
   const others = siblings.filter((a) => a.article_id !== article.article_id).slice(0, 4)
   const company = `/${locale}/partenaires/${partnerSlug(article.partner_ref)}`
   const companyCatalogue = `/${locale}/choix?partenaire=${partnerSlug(article.partner_ref)}`
+  const dt = L('د.ت', 'DT')
+  const labels = {
+    add: k.add,
+    inProject: k.inProject,
+    pendingPick: t.basket.pendingPick,
+    needAccountNote: t.basket.needAccountNote,
+    noAccountNote: t.basket.noAccountNote,
+    staffNote: t.basket.staffNote,
+    myProject: t.nav.myProject,
+  }
 
   return (
-    <div className="min-h-dvh bg-canvas">
-      <PublicHeader locale={locale} t={t} path={`/choix/${articleSlug(article.ref)}`} />
-
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:py-10">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link href={`/${locale}/choix?categorie=${article.category_code}`} className="tap inline-block text-sm font-semibold text-brand underline-offset-4 hover:underline">
-            <DirArrow /> {nameOf(locale, category)}
-          </Link>
-          {/* ── اللي قبلها واللي بعدها ── */}
-          {(prev || next) && (
-            <nav id="article-neighbours" aria-label={k.sameCompany} className="flex flex-wrap gap-2 text-sm">
-              {prev && (
-                <Link href={`/${locale}/choix/${articleSlug(prev.ref)}`} className={`${btnGhost} ${btnSmall}`}>
-                  <DirArrow /> {k.prev}
+    <>
+      <PublicHeader locale={locale} t={t} path={`/choix/${articleSlug(article.ref)}`} overlay />
+      <div className="ds ds-c-catalogue">
+        <main id="main" className="ch">
+          <section className="ch-hero ds-art" aria-labelledby="ch-qv-name" data-animate="">
+            <span className="pt-sun" aria-hidden="true"></span>
+            <span className="pt-dotgrid" aria-hidden="true"></span>
+            <span className="pt-hands ch-ghost" aria-hidden="true">
+              <Ic3d name={catIc(article.category_code)} size={330} eager className="" />
+            </span>
+            <div className="container ch-hero-in">
+              {/* فوق: الصنف (يرجع لقائمتو في الكاتالوج)، واللي قبلها واللي بعدها */}
+              <div className="ds-art-top" data-up="">
+                <Link className="pt-chip ds-art-cat" href={`/${locale}/choix?categorie=${article.category_code}`}>
+                  <Ic3d name={catIc(article.category_code)} size={36} eager />
+                  {L('الكاتالوج', 'Le catalogue')} · {nameOf(locale, category)}
                 </Link>
-              )}
-              {next && (
-                <Link href={`/${locale}/choix/${articleSlug(next.ref)}`} className={`${btnGhost} ${btnSmall}`}>
-                  {k.next} <DirArrow to="next" />
-                </Link>
-              )}
-            </nav>
-          )}
-        </div>
-        <div className="mt-3">
-          <Suspense fallback={null}>
-            <UrlFlash texts={flashTexts(t, ['choice_saved'], ['choice_client_only', 'not_found', 'article_gone', 'basket_full', 'generic'])} />
-          </Suspense>
-        </div>
-
-        <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-          {/* ── التصاور: وحدة كبيرة تتسحب، وتحتها الصغار ── */}
-          <div className="min-w-0">
-            {article.media.length === 0 ? (
-              <div className="aspect-square rounded-2xl bg-surface-2" />
-            ) : (
-              <>
-                <ul id="article-photos" className="flex snap-x snap-mandatory overflow-x-auto rounded-2xl border border-line bg-surface">
-                  {article.media.map((m, index) => (
-                    <li key={m.id} id={`photo-${index + 1}`} className="w-full shrink-0 snap-center">
-                      {/* eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور */}
-                      <img {...fileImage(`/api/files/partner/${m.id}`, 'half')} alt={m.caption ?? article.name} loading={index === 0 ? 'eager' : 'lazy'} className="aspect-square w-full object-cover" />
-                    </li>
-                  ))}
-                </ul>
-                {article.media.length > 1 && (
-                  <ul id="article-thumbs" className="mt-2.5 flex flex-wrap gap-2">
-                    {article.media.map((m, index) => (
-                      <li key={m.id}>
-                        <a href={`#photo-${index + 1}`} aria-label={`${k.photo} ${formatNumber(index + 1)}`} className="block size-16 overflow-hidden rounded-lg border border-line bg-surface hover:border-brand">
-                          {/* eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور */}
-                          <img {...fileImage(`/api/files/partner/${m.id}`, 'thumb')} alt="" loading="lazy" className="size-full object-cover" />
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
+                {(prev || next) && (
+                  <nav id="article-neighbours" className="ds-art-nav" aria-label={k.sameCompany}>
+                    {prev && (
+                      <Link className="ch-sbtn ch-sbtn--w" href={`/${locale}/choix/${articleSlug(prev.ref)}`}>
+                        <Ico id="arrow" className="i ds-art-back" /> {k.prev}
+                      </Link>
+                    )}
+                    {next && (
+                      <Link className="ch-sbtn ch-sbtn--w" href={`/${locale}/choix/${articleSlug(next.ref)}`}>
+                        {k.next} <Ico id="arrow" className="i" />
+                      </Link>
+                    )}
+                  </nav>
                 )}
-              </>
-            )}
-          </div>
-
-          <div className="grid min-w-0 gap-4">
-            <div className="rounded-2xl border border-line bg-surface p-5">
-              <div className="flex flex-wrap items-center gap-2">
-                <Pill tone="blue">{nameOf(locale, category)}</Pill>
-                {article.family && <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-semibold text-ink-soft">{article.family}</span>}
               </div>
-              <h1 lang={textLang(article.name)} className="display mt-2 text-2xl font-extrabold break-words text-brand">{article.name}</h1>
-              <p className="mt-4">
-                <span id="article-price" className="num display text-3xl font-extrabold text-gold">
-                  {formatMoney(article.price, locale)}
-                </span>{' '}
-                <span className="text-sm text-muted">{c.unit[article.quantity_mode]}</span>
-                <AmountWords amount={article.price} locale={locale} className="text-sm" />
-              </p>
-              <p className="text-xs text-muted">{t.sim.taxHt}</p>
-              {article.description && <p lang={textLang(article.description)} className="mt-4 text-sm leading-7 whitespace-pre-line text-ink-soft">{article.description}</p>}
-
-              {/* ── الزرّان: «زيد لمشروعي» و«اطلب ديفي من اللَّبنة» ── */}
-              <div id="article-actions" className="mt-5 grid gap-2.5 border-t border-line pt-4">
-                {/* الحريف: لوحته. الزائر: بانيه في متصفّحه (23/11/2026). غيرهما لا يختار — يتعرف في المتصفّح */}
-                <ArticlePick
-                  locale={locale}
-                  articleId={article.article_id}
-                  back={here}
-                  gate={sms.gate_estimate}
-                  labels={{ add: k.add, inProject: k.inProject, pendingPick: t.basket.pendingPick, needAccountNote: t.basket.needAccountNote, noAccountNote: t.basket.noAccountNote, staffNote: t.basket.staffNote }}
-                />
-                <Link id="article-quote" href={`${here}/devis`} className={`${btnGold} min-h-12 text-base`}>
-                  {k.quote}
-                </Link>
+              <div className="ds-art-flash">
+                <Suspense fallback={null}>
+                  <UrlFlash texts={flashTexts(t, ['choice_saved', 'choice_removed'], ['choice_client_only', 'not_found', 'article_gone', 'basket_full', 'generic'])} />
+                </Suspense>
               </div>
-            </div>
 
-            {/* ── «مقترح من»: بطاقة الشركة ── */}
-            <section id="article-company" className="rounded-2xl border border-line bg-surface p-4">
-              <p className="text-xs font-semibold text-muted">{k.proposedBy}</p>
-              <div className="mt-2 flex items-start gap-3">
-                <PartnerLogo id={article.logo_media_id} name={article.company_name} />
-                <div className="min-w-0">
-                  <p className="display text-lg leading-6 font-bold break-words text-brand">{article.company_name}</p>
-                  <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-ink-soft">
-                    {info?.verified && (
-                      <span title={k.verifiedHint} className="inline-flex items-center gap-1 rounded-full bg-ok-soft px-2 py-0.5 font-bold text-ok">
-                        <Icon name="shield" className="size-3.5" />
-                        {k.verified}
-                      </span>
-                    )}
-                    {zone && (
-                      <span className="inline-flex items-center gap-1">
-                        <Icon name="pin" className="size-3.5" />
-                        {nameOf(locale, zone)}
-                      </span>
-                    )}
-                  </p>
+              <article className="ch-qv-in ds-art-card" data-up="" style={v({ '--d': '.08s' })}>
+                {/* التصاور: وحدة كبيرة تتسحب (بلا جافاسكريبت)، وصغارها فوقها */}
+                <div className="ch-qv-ph">
+                  {article.media.length > 0 && (
+                    <ul id="article-photos" className="ds-art-photos">
+                      {article.media.map((m, index) => (
+                        <li key={m.id} id={`photo-${index + 1}`}>
+                          {/* eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور */}
+                          <img {...fileImage(`/api/files/partner/${m.id}`, 'half')} alt={m.caption ?? article.name} loading={index === 0 ? 'eager' : 'lazy'} />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {article.media.length > 1 && (
+                    <ul id="article-thumbs" className="ds-art-thumbs">
+                      {article.media.map((m, index) => (
+                        <li key={m.id}>
+                          <a href={`#photo-${index + 1}`} aria-label={`${k.photo} ${formatNumber(index + 1)}`}>
+                            {/* eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور */}
+                            <img {...fileImage(`/api/files/partner/${m.id}`, 'thumb')} alt="" loading="lazy" />
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
-              </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Link href={company} className={`${btnGhost} ${btnSmall}`}>
-                  {k.seeCompany}
-                </Link>
-                <Link href={companyCatalogue} className={`${btnGhost} ${btnSmall}`}>
-                  {k.itsCatalogue} <span className="num ms-1">{formatNumber(siblings.length)}</span>
-                </Link>
-              </div>
-            </section>
-          </div>
-        </div>
-
-        {/* ── قطع أخرى عند نفس الشركة ── */}
-        {others.length > 0 && (
-          <section id="article-others" className="mt-10">
-            <h2 className="display text-lg font-bold text-brand">{k.sameCompany}</h2>
-            <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {others.map((a) => (
-                <li key={a.article_id} className="overflow-hidden rounded-xl border border-line bg-surface">
-                  <Link href={`/${locale}/choix/${articleSlug(a.ref)}`} className="block">
-                    <span className="block aspect-square bg-surface-2">
-                      {a.cover && (
-                        // eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور
-                        <img {...fileImage(`/api/files/partner/${a.cover}`, 'card', gridSizes({ base: 2, sm: 4 }))} alt={a.name} loading="lazy" className="h-full w-full object-cover" />
+                <div className="ch-qv-txt">
+                  <p className="ds-art-tags">
+                    <span className="ch-tag">
+                      <span className="ch-tag-ic">
+                        <Ic3d name={catIc(article.category_code)} size={20} eager />
+                      </span>
+                      {nameOf(locale, category)}
+                    </span>
+                    {article.family && <span className="ch-tag ds-art-fam">{article.family}</span>}
+                  </p>
+                  <h1 id="ch-qv-name" lang={textLang(article.name)}>
+                    {article.name}
+                  </h1>
+                  {article.description && (
+                    <p className="ch-qv-desc" lang={textLang(article.description)}>
+                      {article.description}
+                    </p>
+                  )}
+                  {/* «مقترح من»: الشركة، مدينتها و«موثّق» — رابط لصفحتها */}
+                  <Link className="ch-qv-firm" id="article-company" href={company}>
+                    <span className="ch-qv-lg">
+                      {article.logo_media_id ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- الشعار يُقرأ من /api/files بعد فحص الظهور
+                        <img {...fileImage(`/api/files/partner/${article.logo_media_id}`, 'thumb')} alt="" width={160} height={160} loading="lazy" decoding="async" />
+                      ) : (
+                        <Ic3d name="shop" size={36} />
                       )}
                     </span>
-                    <span className="block px-2.5 pt-2 text-sm leading-5 font-semibold break-words text-ink">{a.name}</span>
-                    <span className="block px-2.5 pb-2.5 text-sm">
-                      <span className="num font-bold text-gold">{formatMoney(a.price, locale)}</span> <span className="text-xs text-muted">{c.unit[a.quantity_mode]}</span>
-                      <AmountWords amount={a.price} locale={locale} />
+                    <span>
+                      <small>{k.proposedBy}</small>
+                      <b>{article.company_name}</b>
+                      {(city || info?.verified) && (
+                        <small className="ds-art-city">
+                          {city}
+                          {info?.verified && (
+                            <span className="ds-art-ok" title={k.verifiedHint}>
+                              <Ico id="shield" className="i" />
+                              {k.verified}
+                            </span>
+                          )}
+                        </small>
+                      )}
                     </span>
+                    <Ico id="arrow" className="i" />
                   </Link>
-                </li>
-              ))}
-            </ul>
+                  <div className="ch-price ch-price--big">
+                    <p className="ch-price-v">
+                      <b>
+                        <bdi dir="ltr" id="article-price">
+                          {fmt(article.price)}
+                        </bdi>
+                      </b>
+                      <small>{dt}</small>
+                      <span className="ch-unit">{c.unit[article.quantity_mode]}</span>
+                    </p>
+                    {/* «أيّ رقم، تحت منه … بلسان القلم» (21/11/2026) */}
+                    <Words v={article.price} locale={locale} className="ch-price-w" />
+                    <span className="ch-price-t">{t.sim.taxHt}</span>
+                  </div>
+                  {/* الزرّين: «زيد لمشروعي» (الحريف: لوحته، الزائر: بانيه في متصفّحه) و«اطلب ديفي» */}
+                  <div className="ch-qv-acts" id="article-actions">
+                    <ArticleAdd locale={locale} articleId={article.article_id} back={here} gate={sms.gate_estimate} labels={labels} />
+                    <Link className="ch-sbtn ch-sbtn--w" id="article-quote" href={`${here}/devis`}>
+                      {k.quote}
+                    </Link>
+                  </div>
+                  <ArticleAddNote locale={locale} articleId={article.article_id} gate={sms.gate_estimate} labels={labels} />
+                  <p className="ds-art-links">
+                    <Link className="tap" href={company}>
+                      {k.seeCompany}
+                    </Link>
+                    <Link className="tap" href={companyCatalogue}>
+                      {k.itsCatalogue} <bdi>{formatNumber(siblings.length)}</bdi>
+                    </Link>
+                  </p>
+                </div>
+              </article>
+            </div>
           </section>
-        )}
-      </main>
-    </div>
+
+          {/* قطع أخرى عند نفس الشركة: بطاقات الكاتالوج */}
+          {others.length > 0 && (
+            <section className="ch-body ds-art-others" id="article-others" aria-labelledby="article-others-h">
+              <div className="container">
+                <div className="ch-head">
+                  <h2 className="ch-count" id="article-others-h">
+                    {k.sameCompany}
+                  </h2>
+                  <Link className="ch-sbtn ch-sbtn--w ds-art-all" href={companyCatalogue}>
+                    {k.itsCatalogue} <bdi>{formatNumber(siblings.length)}</bdi> <Ico id="arrow" className="i" />
+                  </Link>
+                </div>
+                <ul className="ch-list ds-art-list">
+                  {others.map((a, index) => {
+                    const href = `/${locale}/choix/${articleSlug(a.ref)}`
+                    return (
+                      <li key={a.article_id} className="is-new" style={v({ '--i': index })}>
+                        <article className="ch-card">
+                          <Link className="ch-ph" href={href} tabIndex={-1} aria-hidden="true">
+                            {a.cover && (
+                              // eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور
+                              <img {...fileImage(`/api/files/partner/${a.cover}`, 'card', '(max-width: 1000px) 46vw, 290px')} alt={a.name} loading="lazy" />
+                            )}
+                            <span className="ch-tag">
+                              <span className="ch-tag-ic">
+                                <Ic3d name={catIc(a.category_code)} size={20} />
+                              </span>
+                              {nameOf(locale, categories.find((x) => x.code === a.category_code))}
+                            </span>
+                          </Link>
+                          <div className="ch-txt">
+                            <h3 className="ch-name">
+                              <Link className="tap" href={href}>
+                                {a.name}
+                              </Link>
+                            </h3>
+                            {a.description && <p className="ch-desc">{a.description}</p>}
+                          </div>
+                          <div className="ch-price">
+                            <p className="ch-price-v">
+                              <b>
+                                <bdi dir="ltr">{fmt(a.price)}</bdi>
+                              </b>
+                              <small>{dt}</small>
+                              <span className="ch-unit">{c.unit[a.quantity_mode]}</span>
+                            </p>
+                            <Words v={a.price} locale={locale} className="ch-price-w" />
+                            <span className="ch-price-t">{t.sim.taxHt}</span>
+                          </div>
+                          <div className="ch-acts">
+                            <Link className="ch-view" href={href}>
+                              {c.see}
+                            </Link>
+                          </div>
+                        </article>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            </section>
+          )}
+        </main>
+      </div>
+    </>
   )
 }

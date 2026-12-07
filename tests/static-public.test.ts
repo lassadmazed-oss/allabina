@@ -59,8 +59,9 @@ describe('الصفحات العمومية المخبّية', () => {
     expect(band).toContain('AREA_BANDS.map((band) => ({ band }))')
     expect(band).toContain("pageSeo(locale, '/modeles', t)")
     expect(AREA_BANDS).toEqual(['small', 'medium', 'large'])
-    // الأزرار تقعد روابط ?s= كيف قبل
-    expect(read('app/[locale]/modeles/models-list.tsx')).toContain('href={`${base}?s=${b}`}')
+    // التصميم (07/12/2026): الأزرار تفرز في المتصفّح وتكتب ?s= في العنوان (كيما modeles.js)، والنسخة المخبّية تبدا منو
+    expect(read('app/[locale]/modeles/models-list.tsx')).toContain("initialSize={band ?? ''}")
+    expect(read('components/ds/modeles/ModelsDs.tsx')).toContain("([['s', st.size], ['t', st.type], ['a', st.arch], ['m', model]] as const)")
   })
 
   it('الباكات: كلّ جمهور صفحة مخبّية (?metier= ← /packs/m/…)، والمزوّد يقعد على /packs', () => {

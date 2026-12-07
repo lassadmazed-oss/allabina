@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Ico } from '@/components/ds/parts'
+import { Ico } from '@/components/ds/light'
 import type { Locale } from '@/lib/i18n'
 
 /**

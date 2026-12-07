@@ -5,8 +5,10 @@ import { fr } from '@/lib/i18n/fr'
 
 const read = (p: string) => readFileSync(p, 'utf8')
 const SCREEN = read('components/AuthScreen.tsx')
-const LOGIN = read('components/LoginForm.tsx')
-const DOOR = read('components/PhoneDoor.tsx')
+// التصميم (connexion.html وinscription.html، 07/12/2026): الإطار والفورمولارين في components/ds/auth
+const SHELL = read('components/ds/auth/AuthShell.tsx')
+const LOGIN = read('components/ds/auth/LoginFormDs.tsx')
+const DOOR = read('components/ds/auth/SignupFormDs.tsx')
 const ACTION = read('lib/actions/phone-code.ts')
 const KEEP = read('lib/door-signup.ts')
 const PHONE_LOGIN = read('lib/phone-login.ts')
@@ -14,30 +16,45 @@ const PHONE_LOGIN = read('lib/phone-login.ts')
 /** الدخول والتسجيل على طريقة مزاد — صاحب المشروع، 03/12/2026: «حتى ليتاب نتاع لا كرياسيون دو كونت نحبها كيما مزاد» */
 describe('شاشة الدخول والتسجيل', () => {
   it('تصويرة على جنب (فوق في التليفون) والكارت على الجنب الآخر؛ النقاط حاجات موجودة، بلا أرقام', () => {
+    // الشاشات اللي ما تبدّلتش بالتصميم (التسجيل بكلمة السرّ كي الكود مسكّر، والشريك) تقعد على AuthScreen
     expect(SCREEN).toContain('lg:grid lg:grid-cols-2')
     expect(SCREEN).toContain('src="/accueil/maison.webp"')
     expect(ar.authScreen.points).toHaveLength(3)
     for (const p of [...ar.authScreen.points, ...fr.authScreen.points]) expect(p.title + p.body).not.toMatch(/\d{3,}/)
-    for (const f of ['app/[locale]/connexion/page.tsx', 'app/[locale]/citoyen/entrer/page.tsx', 'app/[locale]/citoyen/entrer/code/page.tsx', 'app/[locale]/citoyen/entrer/email/page.tsx', 'app/[locale]/citoyen/inscription/page.tsx']) {
-      expect(read(f), f).toContain('<AuthScreen')
+    expect(read('app/[locale]/citoyen/inscription/page.tsx')).toContain('<AuthScreen')
+    // الدخول، «أنشئ حسابك»، الكود والإيميل: إطار التصميم — الفورمولار في عمود، والرسمة على جنب (aria-hidden)
+    expect(SHELL).toContain('<main className="ax-main" id="ax-main">')
+    expect(SHELL).toContain('{art}')
+    expect(read('components/ds/auth/AuthArt.tsx')).toContain('<aside className="ax-art st" data-art="site" aria-hidden="true">')
+    for (const f of ['app/[locale]/connexion/page.tsx', 'app/[locale]/citoyen/entrer/page.tsx', 'app/[locale]/citoyen/entrer/code/page.tsx', 'app/[locale]/citoyen/entrer/email/page.tsx']) {
+      expect(read(f), f).toContain('<AuthShell')
     }
   })
 
   it('الدخول: التليفون بـ+216، والإيميل بنقرة (فريق اللَّبنة) — نفس الخانة للخادم', () => {
-    expect(LOGIN).toContain('>+216</span>')
-    expect(LOGIN).toContain('onClick={() => setByEmail((v) => !v)}')
+    expect(LOGIN).toMatch(/<use href="#i-tn" \/>\s+<\/svg>\s+\+216\s+<\/span>/)
+    // زوز خيارات (ax-seg): الخانة المخبّية مسكّرة، ما تتبعثش
+    expect(LOGIN).toContain('<input type="radio" name="by" value="mail" defaultChecked={byMail} />')
+    expect(LOGIN).toContain('disabled={byMail}')
+    expect(LOGIN).toContain('disabled={!byMail}')
     expect(LOGIN.split('name="email"').length - 1).toBe(2)
+    expect(LOGIN).toContain('useActionState<LoginState, FormData>(loginAction, {})')
     expect(ar.authScreen.welcome).toBe('مرحبا بيك في اللَّبنة')
   })
 })
 
 describe('«أنشئ حسابك» ثمّ الكود', () => {
   it('النموذج الكامل: الاسم، +216، الولاية، كلمة السرّ (8+)، والموافقة واجبة', () => {
+    expect(DOOR).toContain('action={requestPhoneCodeAction}')
     expect(DOOR).toContain('<input type="hidden" name="door" value="full" />')
     expect(DOOR).toContain('name="governorate" required')
-    expect(DOOR).toContain('name="password" type="password" dir="ltr" required minLength={8}')
+    expect(DOOR).toContain('name="password" type="password" dir="ltr" required minLength={8} maxLength={72}')
     expect(DOOR).toContain('type="checkbox" name="accepted" required')
-    expect(read('app/[locale]/citoyen/entrer/page.tsx')).toContain('<PhoneDoor locale={locale} t={t} next={next} full governorates={govs} />')
+    // الاسم واللقب في خانتين (التصميم)، والخادم يلمّهم في اسم واحد بنفس الحدّ (حرفين على الأقلّ)
+    expect(DOOR).toContain('name="first" required minLength={2}')
+    expect(DOOR).toContain('name="last" required minLength={2}')
+    expect(ACTION).toContain("const fullName = (str(form, 'full_name') || `${str(form, 'first')} ${str(form, 'last')}`.trim()).slice(0, 120)")
+    expect(read('app/[locale]/citoyen/entrer/page.tsx')).toContain('<SignupFormDs locale={locale} next={next} governorates={govs} />')
   })
 
   it('الخادم يثبّت قبل ما يخرج أيّ كود: كلمة السرّ والموافقة', () => {

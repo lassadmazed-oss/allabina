@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { reloadHeaderAccount, useHeaderAccount } from '@/components/HeaderAccount'
-import { Ic3d, Ico } from '@/components/ds/parts'
+import { Ic3d, Ico } from '@/components/ds/light'
 import { readAccountHint } from '@/lib/account-hint'
 import { chooseArchitectAction } from '@/lib/actions/board'
 import { openBelow, withLocale, withoutFlash } from '@/lib/back'

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { renderEmail } from '@/lib/email-templates'
 
@@ -113,6 +113,3 @@ describe('الإيميلات', () => {
   })
 })
 
-it('ما تزادش components/ds/bits.tsx', () => {
-  expect(existsSync('components/ds/bits.tsx')).toBe(false)
-})

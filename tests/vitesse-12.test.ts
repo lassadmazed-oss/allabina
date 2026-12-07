@@ -33,11 +33,29 @@ describe('gridSizes: عرض الصورة حسب أعمدة الشبكة', () => 
   })
 })
 
+describe('قصّة النجاح كيما التصميم (07/12/2026): شبكة النهار بأعمدتها', () => {
+  it('4 أعمدة (3 في التليفون): الخانة العريضة 560 / 92vw، والصغيرة 280 / 31vw — 375 × 31 % × 2 = 233 ≤ 640', async () => {
+    const { tileClasses, tileSizes } = await import('@/components/ds/realisations/days')
+    const page = read('app/[locale]/realisations/[slug]/page.tsx')
+    expect(page).toContain('<ul className="rz-grid">')
+    expect(page).toContain('<img src={sizedFile(`/api/files/site/${p.id}`, 640)} sizes={tileSizes(cls)}')
+    expect(tileSizes('rz-ph rz-ph--big')).toBe('(max-width: 760px) 92vw, 560px')
+    expect(tileSizes('rz-ph')).toBe('(max-width: 760px) 31vw, 280px')
+    // نفس كلاسات التصميم للأيّام اللي فيه: 5، 9، 16 و4 صور
+    expect(tileClasses(5)[4]).toBe('rz-ph rz-ph--p3')
+    expect(tileClasses(9)[8]).toBe('rz-ph rz-ph--p2')
+    expect(tileClasses(16)[15]).toBe('rz-ph rz-ph--wide')
+    expect(tileClasses(4)[3]).toBe('rz-ph rz-ph--wide')
+    expect(tileClasses(1)).toEqual(['rz-ph rz-ph--big'])
+  })
+})
+
 describe('كلّ شبكة بأعمدتها', () => {
   const cases: [string, string, string][] = [
-    ['app/[locale]/realisations/[slug]/page.tsx', 'grid-cols-2 gap-3 md:grid-cols-3', "fileImage(`/api/files/site/${m.id}`, 'card', gridSizes({ base: 2, md: 3 }))"],
-    ['app/[locale]/modeles/models-list.tsx', 'grid-cols-2 gap-2.5 sm:mt-5 sm:gap-4 lg:grid-cols-3', "fileImage(`/api/files/model/${image.id}`, 'card', gridSizes({ base: 2, lg: 3 }))"],
-    ['app/[locale]/choix/[ref]/page.tsx', 'grid-cols-2 gap-3 sm:grid-cols-4', "fileImage(`/api/files/partner/${a.cover}`, 'card', gridSizes({ base: 2, sm: 4 }))"],
+    // المعرض = modeles.html (07/12/2026): شبكة md-grid (زوز، ثلاثة، أربعة) والمقاسات كيما التصميم
+    ['components/ds/modeles/ModelsDs.tsx', 'className="md-grid"', 'sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 290px"'],
+    // صفحة القطعة (catalogue.html، 07/12/2026): «قطع أخرى» ch-list بأربعة أعمدة (زوز تحت 1000 px، ds-extra.css)
+    ['app/[locale]/choix/[ref]/page.tsx', 'className="ch-list ds-art-list"', "fileImage(`/api/files/partner/${a.cover}`, 'card', '(max-width: 1000px) 46vw, 290px')"],
     ['app/[locale]/fournisseur/(portal)/articles/[id]/page.tsx', 'mb-4 grid grid-cols-2 gap-3', "fileImage(`/api/files/partner/${m.id}`, 'card', gridSizes({ base: 2, lg: 4 }))"],
     ['app/[locale]/fournisseur/(portal)/vitrine/page.tsx', 'mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3', "fileImage(`/api/files/partner/${m.id}`, 'card', gridSizes({ base: 2, sm: 3 }))"],
   ]
@@ -68,7 +86,9 @@ describe('كلّ شبكة بأعمدتها', () => {
 
 describe('«النماذج»: أوّل صورة في الشريط ما تستنّاش', () => {
   it('الشريط فوق الصفحة بـpriority: الأولى high، الثانية eager، والباقي lazy', () => {
-    expect(read('app/[locale]/modeles/models-list.tsx')).toContain('id="models-roll" priority />')
+    // المعرض = modeles.html (07/12/2026): صورة الواجهة (المروحة) هي اللي ما تستنّاش؛ الشريط تحتها lazy
+    expect(read('app/[locale]/modeles/models-list.tsx')).toContain('fetchPriority="high" decoding="async" loading="eager"')
+    expect(read('components/ds/modeles/ModelsLatestDs.tsx')).toContain('loading="lazy"')
     const roll = read('components/ModelsRoll.tsx')
     expect(roll).toContain("!priority || i > 1 ? undefined : i === 0 ? 'high' : 'eager'")
     expect(roll).toContain('sizes={ROLL_CARD_SIZES} priority={first} />')

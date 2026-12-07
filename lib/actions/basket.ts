@@ -55,7 +55,8 @@ export async function unpickArticleAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await getSession()
   if (session?.citizenId) return removeChoiceAction(form)
-  const page = `/${locale}/projet`
+  // «مشروعي» في الكاتالوج (التصميم، 07/12/2026) ينحّي ويرجع لنفس الصفحة (`back`)؛ بلاش ← «مشروعك» كيف قبل
+  const page = backTo(form, locale)
   if (session) redirect(withFlash(page, 'err', 'choice_client_only'))
 
   const articleId = str(form, 'article_id')

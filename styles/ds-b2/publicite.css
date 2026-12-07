@@ -28,8 +28,7 @@
   :where(.ds-c-publicite) .pb-call-mail { display: inline-flex; align-items: center; min-height: 44px; }
 }
 
-/* الفرنسي (من اليسار لليمين): الصفحة كالمراية — الأسهم تشوف لقدّام، والقطع اللي في جنب تتبدّل */
-[dir='ltr'] :where(.ds-c-publicite) svg.i:has(> use[href='#i-arrow']) { scale: -1 1; }
+/* الفرنسي (من اليسار لليمين): الصفحة كالمراية — القطع اللي في جنب تتبدّل (الأسهم: styles/ds-extra.css) */
 [dir='ltr'] :where(.ds-c-publicite) .pb-win { transform: rotateY(-9deg) rotateX(4deg); }
 [dir='ltr'] :where(.ds-c-publicite) .pb-stage:hover .pb-win { transform: rotateY(-3deg) rotateX(1deg); }
 [dir='ltr'].anim-ready :where(.ds-c-publicite) .pb-hero .pb-win { transform: rotateY(-24deg) rotateX(10deg) translateY(30px); }

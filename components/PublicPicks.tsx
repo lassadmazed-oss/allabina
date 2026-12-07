@@ -40,8 +40,8 @@ function setPicks(next: Picks): void {
   for (const listener of listeners) listener()
 }
 
-/** طلب واحد للصفحة الكلّ (بطاقات الكاتالوج الكلّ تناديه مع بعضها) */
-function loadPicks(force: boolean): void {
+/** طلب واحد للصفحة الكلّ (بطاقات الكاتالوج الكلّ تناديه مع بعضها) — وصفحة القطعة (components/ds/choix/ArticleAdd.tsx) */
+export function loadPicks(force: boolean): void {
   if (loading) return
   if (!force && Date.now() - loadedAt < 2000) return
   if (!force && !readAccountHint()) {
@@ -58,7 +58,7 @@ function loadPicks(force: boolean): void {
 }
 
 /** اللي اختارو صاحب الصفحة؛ undefined: مازال ما وصلش (كيف الخادم: زائر ما اختار شيء) */
-function usePicks(): Picks | undefined {
+export function usePicks(): Picks | undefined {
   const value = useSyncExternalStore(
     subscribe,
     () => picks,
@@ -91,54 +91,7 @@ function PickButton({ locale, id, className, children }: { locale: Locale; id?: 
 
 type PickLabels = { add: string; inProject: string }
 
-/** صفحة القطعة: «زيد لمشروعي» بملاحظتها، ولّا «في مشروعي»، ولّا ملاحظة الفريق */
-export function ArticlePick({
-  locale,
-  articleId,
-  back,
-  gate,
-  labels,
-}: {
-  locale: Locale
-  articleId: string
-  back: string
-  /** الاسم والرقم قبل الاختيار (sms_settings.gate_estimate) */
-  gate: boolean
-  labels: PickLabels & { pendingPick: string; needAccountNote: string; noAccountNote: string; staffNote: string }
-}) {
-  const user = useHeaderAccount()?.user ?? null
-  const mine = usePicks()
-  const needAccount = !user && gate
-  if (mine?.articles.includes(articleId)) {
-    return (
-      <Link id="article-in-project" href={`/${locale}/${user?.citizen ? 'citoyen/projet' : 'projet'}`} className={`${btnGhost} min-h-12 text-base`}>
-        {needAccount ? labels.pendingPick : labels.inProject}
-      </Link>
-    )
-  }
-  if (user && !user.citizen) {
-    return (
-      <p id="article-staff-note" className="rounded-lg bg-surface-2 px-3 py-2 text-xs leading-6 text-ink-soft">
-        {labels.staffNote}
-      </p>
-    )
-  }
-  return (
-    <form action={pickArticleAction} className="grid gap-1.5">
-      <input type="hidden" name="locale" value={locale} />
-      <input type="hidden" name="article_id" value={articleId} />
-      <input type="hidden" name="back" value={back} />
-      <PickButton locale={locale} id="article-add" className={`${btnPrimary} min-h-12 w-full text-base`}>
-        {labels.add}
-      </PickButton>
-      {!user && (
-        <p id="article-add-note" className="text-xs leading-6 text-muted">
-          {needAccount ? labels.needAccountNote : labels.noAccountNote}
-        </p>
-      )}
-    </form>
-  )
-}
+// صفحة القطعة (07/12/2026، catalogue.html): زرّها في components/ds/choix/ArticleAdd.tsx بنفس usePicks وloadPicks
 
 /** بطاقة في كاتالوج الشريك: إطارها ذهبي كي تكون في مشروعو */
 export function PickedCard({ articleId, className, children }: { articleId: string; className: string; children: React.ReactNode }) {

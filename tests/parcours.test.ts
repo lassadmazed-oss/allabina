@@ -13,6 +13,7 @@ import { PLAN_WORK_KINDS, REQUEST_WORK_KINDS, WORK_KINDS, asksFloors, isPlanWork
 const read = (file: string) => readFileSync(file, 'utf8')
 const SQL = read('supabase/migrations/20261213090000_parcours.sql')
 const START = read('app/[locale]/commencer/commencer-view.tsx')
+const PLAN = read('components/ds/wizard/PlanWizard.tsx')
 const FORM = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx')
 const ACTIONS = read('lib/actions/citizen-portal.ts')
 const deposit = ACTIONS.slice(ACTIONS.indexOf('export async function depositRequestAction('), ACTIONS.indexOf('export async function uploadMyDocumentAction('))
@@ -63,13 +64,21 @@ describe('«ابدأ مشروعك» — عمومية، بلا حساب', () => {
 
   it('المحسوب إلى المحاكي كما هو؛ على البلان: وين، قدّاش عندك، عندك بلان؟ ثمّ الملخّص', () => {
     expect(START).toContain('`/${locale}/simulateur?kind=${k}`')
-    for (const field of ['name="gov"', 'name="ville"', 'name="surface"', 'name="etages"', 'name="budget"', 'name="plan"']) expect(START, field).toContain(field)
-    expect(START).toContain('<form method="get" action={path}')
+    // devis.html (07/12/2026): المعالج في المتصفّح؛ نفس المعطيات تمشي في العنوان (الملخّص يتشارك) وفي نموذج الطلب
+    expect(START).toContain('<PlanWizard')
+    for (const field of ['name="gov"', 'name="ville"']) expect(PLAN, field).toContain(field)
+    for (const key of ['surface', 'etages', 'budget', 'plan']) expect(PLAN, key).toContain(`q.set('${key}'`)
+    expect(PLAN).toContain("q.set('etape', 'recap')")
+    expect(PLAN).toContain("window.history.replaceState(window.history.state, '', `${path}?${q.toString()}`)")
+    // الروابط القديمة (?gov=…&surface=…&etape=recap) تبدا منها
+    for (const key of ['sp.gov', 'sp.surface', 'sp.etages', 'sp.budget', 'sp.plan', 'sp.etape']) expect(START, key).toContain(key)
   })
 
   it('«ابعثلنا»: الحساب وقته — التسجيل ثمّ النموذج معمّراً في فضاء الحريف', () => {
-    expect(START).toContain('const sendHref = citizen ? target : `/${locale}/citoyen/entrer?next=${encodeURIComponent(target)}`')
-    expect(START).toContain("const target = `/${locale}/citoyen/demandes/nouvelle?${carry.toString()}`")
+    expect(PLAN).toContain('const sendHref = citizen ? target : `/${locale}/citoyen/entrer?next=${encodeURIComponent(target)}`')
+    expect(PLAN).toContain("const target = `/${locale}/citoyen/demandes/nouvelle?${new URLSearchParams([['travaux', kind], ...carry(), ['note', note()]]).toString()}`")
+    // الحريف يتعرف في المتصفّح: الصفحة تتخبّى لكلّ زائر
+    expect(PLAN).toContain('const citizen = !!user?.citizen')
     expect(read('lib/form.ts')).toContain('(citoyen|simulateur|choix|fournisseur/inscription)')
   })
 })

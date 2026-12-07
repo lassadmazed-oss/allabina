@@ -57,6 +57,5 @@
   .ds-c-packs .ds-pa-launch { width: 100%; border-radius: 22px; }
 }
 
-/* الفرنسي (من اليسار لليمين): الزرّ الأصفر متاع «عام كامل» يمشي لليمين، والأسهم تتقلب كالمراية */
+/* الفرنسي (من اليسار لليمين): الزرّ الأصفر متاع «عام كامل» يمشي لليمين (الأسهم: styles/ds-extra.css) */
 [dir='ltr'] .ds-c-packs .pa-bill[data-v='year'] .pa-bill-thumb { transform: translateX(100%); }
-[dir='ltr'] .ds-c-packs svg:has(> use[href='#i-arrow']) { scale: -1 1; }

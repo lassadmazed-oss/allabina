@@ -37,8 +37,10 @@ describe('نماذج المساكن تدور، والأحدث في الأوّل'
   // النماذج؛ يقعد في المعرض برك
   it('في المعرض آخر عشرة فوق (بلا فرز برك) — العدد من الإدارة (30/11/2026)؛ الصفحة الأولى بلا شريط', () => {
     expect(HOME).not.toContain('<ModelsRoll ')
-    expect(GALLERY).toContain('{!band && all.length > 3 && modelSettings.latest_count > 0 && (')
-    expect(GALLERY).toContain('<ModelsRoll models={firstModels(all, modelSettings.latest_count)} logos={logos} locale={locale} t={t} id="models-roll" priority />')
+    expect(GALLERY).toContain('!band && all.length > 3 && modelSettings.latest_count > 0 ? firstModels(all, modelSettings.latest_count)')
+    expect(GALLERY).toContain('{latest.length > 0 && <ModelsLatestDs models={latest} locale={locale} t={t} />}')
+    // يدوروا بنفس LoopTrack (يتسحب، يوقف تحت الصبع، يرجع بعد 4 ثواني)
+    expect(read('components/ds/modeles/ModelsLatestDs.tsx')).toContain('<LoopTrack id="models-roll"')
     expect(ar.models.latest).toBe('آخر النماذج')
     expect(fr.models.latest).toBe('Les derniers modèles')
   })

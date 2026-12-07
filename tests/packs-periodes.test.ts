@@ -101,7 +101,8 @@ describe('الباك بالشهر ولّا بالعام', () => {
     expect(page).toContain('type="radio" name="period" value={period}')
     expect(page).toContain('<PackPrice pack={pack} annualRate={settings.annual_discount_rate}')
     // الصفحة العمومية = packs.html (07/12/2026): ثمن العام كان الباك يتباع بالعام، والشهر كان يتباع بالشهر
-    expect(read('app/[locale]/packs/packs-view.tsx')).toContain("year: p.sells_annual ? periodPrice(p, 'year', settings.annual_discount_rate) : null,")
+    // «سعر يُثبّت بعد التجربة» (Packs v2): بلا ثمن عام
+    expect(read('app/[locale]/packs/packs-view.tsx')).toContain("year: p.sells_annual && !p.price_on_request ? periodPrice(p, 'year', settings.annual_discount_rate) : null,")
     const ds = read('components/ds/packs/PacksDs.tsx')
     expect(ds).toContain("if (year && p.sellsAnnual && p.year !== null) return { v: p.year, per: 'year' }")
     expect(ds).toContain("if (p.sellsMonthly || p.year === null) return { v: p.monthly, per: 'month' }")

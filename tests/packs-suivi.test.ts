@@ -124,7 +124,10 @@ describe('الباك يحكي بلغة كلّ مهنة', () => {
     expect(perks).toContain("if (audience === 'catalogue' && pack.max_articles > 0) {")
     expect(perks).toContain("if (audience === 'bank') rows.push({ ic: 'wallet', t: L('طلبات التمويل توصل لفضاءك")
     expect(perks).toContain("else rows.push({ ic: 'mail', t: L('طلبات الاستشارة توصل لفضاءك'")
-    expect(read('components/ds/packs/PacksDs.tsx')).toContain('perkRows({ max_photos: p.photos, max_articles: p.articles, shows_phone: p.showsPhone, has_banner: p.hasBanner, featured: p.featured }, aud, locale)')
+    const ds = read('components/ds/packs/PacksDs.tsx')
+    expect(ds).toContain('const rows = perkRows(')
+    for (const k of ['max_photos: p.photos,', 'max_articles: p.articles,', 'shows_phone: p.showsPhone,', 'has_banner: p.hasBanner,', 'featured: p.featured,', 'max_projects: p.projects,', 'service_ar: p.service,']) expect(ds).toContain(k)
+    expect(ds).toMatch(/\},\s*aud,\s*locale,\s*\)/)
   })
 
   it('باكٌ قد يُخصَّص لمهن: لا يُعرض ولا يُطلب ولا يُشترك فيه لغيرها', () => {

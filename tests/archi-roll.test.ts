@@ -63,7 +63,9 @@ describe('أعمال المعماريين في «نماذج تعطيك فكرة�
     const gallery = read('app/[locale]/modeles/models-list.tsx')
     expect(gallery).toContain('const works = architectWorks(architects)')
     expect(gallery).toContain("publicDirectory('architecte', undefined, undefined)")
-    expect(gallery).toContain('{!band && works.length > 0 && (')
+    // التصميم (07/12/2026): «شكون رسم النماذج هاذي؟» (md-archs) بشعار كلّ معماري، والنموذج مربوط بمعماريه (a) كي يكون ظاهر
+    expect(gallery).toContain('logo: w.logo_media_id')
+    expect(gallery).toContain("a: arch && shown.has(arch.supplier_id) ? partnerSlug(arch.ref) : ''")
     expect(read('app/[locale]/page.tsx')).not.toContain('ModelsRoll')
     const roll = read('components/ModelsRoll.tsx')
     expect(roll).toContain('const items = mixRoll(models, works)')
@@ -85,11 +87,11 @@ describe('أعمال المعماريين في «نماذج تعطيك فكرة�
     expect(read('components/ds/architecte/ArchitectDs.tsx')).toContain('<section className="aq-sec aq-works" id="works"')
   })
 
-  it('صفحة «النماذج»: قسم «من أعمال المعماريين» (بلا فرز)، بالعربي وبالفرنسي', () => {
-    const list = read('app/[locale]/modeles/models-list.tsx')
-    expect(list).toContain('{!band && works.length > 0 && (')
-    expect(list).toContain('<section id="archi-works"')
-    expect(list).toContain('<ArchitectWorkCard work={w} locale={locale} t={t} sizes={RAIL_CARD_SIZES} />')
+  it('صفحة «النماذج»: قسم المعماريين تحت الشبكة (md-archs)، بالعربي وبالفرنسي', () => {
+    const list = read('components/ds/modeles/ModelsDs.tsx')
+    expect(list).toContain('{archs.length > 0 && (')
+    expect(list).toContain('<section className="md-archs" id="archi-works"')
+    expect(list).toContain("href={to(`/partenaires/${a.s}#works`)}")
     expect(list.indexOf('id="archi-works"')).toBeGreaterThan(list.indexOf('id="models-list"'))
     expect(ar.models.archiWorksTitle).toBe('من أعمال المعماريين')
     expect(fr.models.archiWorksTitle).toBe('Réalisations des architectes')
