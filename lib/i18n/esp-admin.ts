@@ -244,6 +244,8 @@ const AR = {
     ready: 'مسودّة جاهزة للنشر',
     notReady: 'مازال ناقص قبل النشر',
     published: 'منشورة في قصص النجاح',
+    addTile: '+ زيد صورة / فيديو',
+    noneChosen: 'ما فمّاش تصويرة مختارة للقصّة بعد',
   },
 
   // ── A7 المالية والباقات ──
@@ -531,6 +533,8 @@ const FR: EspAdminDict = {
     ready: 'Brouillon prêt à publier',
     notReady: 'Il manque encore des éléments',
     published: 'Publiée dans les réussites',
+    addTile: '+ Ajouter photo / vidéo',
+    noneChosen: 'Aucune photo choisie pour l’histoire',
   },
 
   finance: {
