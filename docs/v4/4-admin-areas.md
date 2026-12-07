@@ -459,6 +459,14 @@ const to = (path) => Object.fromEntries(STAFF.map((s) => [s, `→ ${path}`]))
 
 ## Next
 
+**NEXT after restart:** `git merge v4/base`, then fix the Partners board width at 375 and 320 (the manager's review of `MOCK-partners-board-375.png`):
+1. find why the page is wider than 375 (`document.documentElement.scrollWidth` must be 375 on the page alone); the chips scroll inside their own row, the search row and the 4 tiles fit, also at 320;
+2. a list card ≤ 96px tall on the phone: name, type, one status line, the lead;
+3. "select all" (bulk) behind "⋯";
+4. re-shoot board, file (card) and file (account) at 375 and 1366, ar and fr, inside the real frame (top bar and bottom bar): on the local DB when the manager says "database ready", else the mock tool in `shots/4-admin-areas/_mock-tools/` (copy the test into `tests/`, run `npx vitest run --config <that folder>/vitest.mock.config.mjs` with `MOCK_OUT` set, delete it after; never commit it). Write each shot's `scrollWidth` and DOM count here.
+Then screen 3.
+
+- 07/12 night, after the compact kit (`git merge v4/base`, ecb754c): the board's search is the kit's `Search` (keeps every filter), the Filters button beside it; `admin-areas.css` phone block moved to the kit's breakpoint (< 1024px) with its numbers (padding 8/10, gaps 6); the door-name kickers are gone. Mock render at 375 (no DB, sample rows): board 373 elements, file card 167, file account 109.
 - Screen 3, the pitch: record "pack shown" (`pack_shown_*`, the migration's columns) from the pitch, so a card moves to step 3 when the pack is shown.
 - Screen 6, Money: its packs & banners table takes the abonnements renewals list and reminder e-mails; then `abonnements` → redirect.
 - Then Purchases, Catalogue, Showcase & messages, Settings.

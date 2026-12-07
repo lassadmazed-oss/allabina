@@ -101,17 +101,16 @@
   margin-block-start: 4px;
 }
 
-/* ── the board's search box, in the header row of chips ── */
+/* ── the board's search: the kit's box, and the Filters button on the same row ── */
 .aa-search {
   display: flex;
   gap: 6px;
   align-items: center;
-  margin-block-end: 8px;
 }
-.aa-search input {
-  flex: 1;
-  min-width: 0;
-  max-inline-size: 22rem;
+.aa-search > .ak-search {
+  flex: 1 1 0;
+  max-inline-size: 26rem;
+  margin: 0;
 }
 
 /* ── the bulk bar's owner picker ── */
@@ -305,16 +304,11 @@
   margin-block-start: 12px;
 }
 
-/* ═══ phones (owner's order, 07/12 night): the first screen shows the main action and at least 4 real rows.
-   Only this track's own pieces; the kit's head, tabs, chips, tiles and rows get compact in the kit itself. ═══ */
-@media (max-width: 767px) {
-  .aa-search {
-    gap: 6px;
-    margin-block-end: 6px;
-  }
-  .aa-search input {
+/* ═══ phones and tablets, with the kit's compact block (below 1024px: padding 8/10, gaps 6). Only this track's own
+   pieces; the kit already makes its head, search, chips, tabs, tiles, cards and notices compact. ═══ */
+@media (max-width: 1023.98px) {
+  .aa-search > .ak-search {
     max-inline-size: none;
-    min-block-size: 38px;
   }
   .aa-co {
     gap: 8px;
@@ -339,34 +333,29 @@
     margin-block-start: 3px;
   }
   .aa-row {
-    gap: 6px;
     margin-block-start: 8px;
   }
   .aa-note {
     margin-block-end: 8px;
     padding: 8px 10px;
-    font-size: 0.84rem;
+    font-size: 0.82rem;
     line-height: 1.5;
   }
-  .aa-log {
+  .aa-log,
+  .aa-checks {
     margin-block-start: 8px;
-    gap: 4px;
   }
   .aa-log li {
-    padding: 6px 8px;
+    padding: 6px 10px;
     gap: 2px 6px;
     font-size: 0.82rem;
   }
   .aa-checks {
-    margin-block-start: 8px;
     font-size: 0.82rem;
   }
   .aa-script {
-    margin-block-end: 10px;
+    margin-block-end: 8px;
     padding: 8px 10px;
-  }
-  .aa-script blockquote {
-    line-height: 1.6;
   }
   .aa-invite p {
     padding: 6px 10px;
