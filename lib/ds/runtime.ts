@@ -80,8 +80,9 @@ export function runDesign() {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     const motion = !reduce && finePointer;
-    const $ = (s, el = document) => el.querySelector(s);
-    const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+    // V4: قسم ناقص (معطيات فارغة، غلطة رسم) ما يطيّحش الحركات الكلّ — قبل، $$(…, null) يرمي ويطفّي الصفحة
+    const $ = (s, el = document) => (el ? el.querySelector(s) : null);
+    const $$ = (s, el = document) => (el ? [...el.querySelectorAll(s)] : []);
     const pad = (n) => String(n).padStart(2, '0');
     /* restart a CSS animation (used for the number / caption swaps) */
     const swap = (el, text) => {
