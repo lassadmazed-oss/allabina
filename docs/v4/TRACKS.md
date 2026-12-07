@@ -24,6 +24,11 @@ The owner asked the manager to answer the agents. Send any question about coordi
 
 Only the owner's own decisions go to the user: money, real data, removing a feature, design taste.
 
+**Never leave anyone waiting.** Send owner-level questions to the manager too. The manager decides them, or bundles them, so you don't block. The rule while simplifying:
+- fold or hide, never delete;
+- never change rights or stored data;
+- list every proposed removal under **"Owner checklist: remove?"** in your log; the owner ticks the whole list once, at review.
+
 ## Your files (everything else is read only for you)
 
 **Agent 1, public pages:**
@@ -43,7 +48,8 @@ Only the owner's own decisions go to the user: money, real data, removing a feat
 - `app/[locale]/admin/layout.tsx`, `app/[locale]/admin/page.tsx`, `app/[locale]/admin/loading.tsx`
 - these sections: `projets`, `demandes`, `citoyens`, `devis`, `consultations`, `metres`, `missions`, `montage`, `suivi`, `kashf`, `chantiers`
 - `components/admin/**` except `components/admin/areas/**`
-- `lib/admin-nav.ts`, `lib/auth.ts`, `lib/rbac.ts`, `lib/today-queue.ts`, `middleware.ts`, `next.config.mjs`
+- `lib/admin-nav.ts`, `lib/auth.ts`, `lib/actions/auth.ts`, `lib/rbac.ts`, `lib/today-queue.ts`, `middleware.ts`, `next.config.mjs`
+- `lib/admin-doors.ts` and `components/AdminDoors.tsx`: delete them once nothing imports them
   - `lib/today-queue.ts` counts pending suppliers twice (found by agent 4).
 - `styles/v4/admin.css`, `lib/i18n/v4/admin.ts`
 
