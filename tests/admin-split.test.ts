@@ -59,7 +59,8 @@ describe('الإدارة مقسومة', () => {
   })
 
   it('«اليوم» (V3، 02/12/2026): قائمة العمل فوق، والأرقام تحت مطويّة؛ والحرفاء والشركاء فيها', () => {
-    const page = read('app/[locale]/admin/page.tsx')
+    // F6 (07/12): the list and the fold are drawn by components/admin/today/Now.tsx
+    const page = read('components/admin/today/Now.tsx')
     const queue = read('lib/today-queue.ts')
     expect(page.indexOf('id="today-list"')).toBeGreaterThan(0)
     expect(page.indexOf('id="today-list"')).toBeLessThan(page.indexOf('id="today-numbers"'))

@@ -47,6 +47,8 @@ export type TodayTask = {
   n: number | null
   href: string
   cta: string
+  /** a file line: its next step (lets «توّا» say it in ≤ 3 words) */
+  step?: NextAction
 }
 
 type Has = (p: string) => boolean
@@ -152,6 +154,7 @@ export async function todayTasks(session: Session, t: Dict, locale: Locale): Pro
         n: null,
         href: href ?? `${base}/projets/${p.id}`,
         cta: href ? f.go[s.next] : y.openFile,
+        step: s.next,
       })
     }
   }

@@ -1,8 +1,7 @@
 # Agent 3, admin frame, kit, speed, clients / projects / worksite
 
 > **NEXT (07/12, owner's go on F6: "Yes, build it", manager confirmed):** build F6 in steps, each committed with shots,
-> tests and F5 counts. 1. Frame: 3 doors + «المزيد» tiles **done** (see Done). 2. «توّا»: one list, first line gold, search
-> on top, waits folded, no hello / counters / pay / partner cards. 3. «الملفّات»: projects + requests without a project at
+> tests and F5 counts. 1. Frame: 3 doors + «المزيد» tiles **done**. 2. «توّا» **done** (see Done). 3. «الملفّات»: projects + requests without a project at
 > stage «المطلب», one search + 4 chips. 4. The file on one page (demandes/[id] in the same layout, with «يحبّ يبدا» from
 > `components/admin/requests/wanted.ts`). 5. Sheets: approve + send the quote first, with a validated `back` on each shared
 > action used (backTo pattern, listed under Needs). On "database ready": the main admin for 58 415 520, check-access, speed,
@@ -106,6 +105,22 @@ reception in sheets) → missions, montage, kashf.
 - Every screen: 1366 and 375 px, ar and fr, tsc, tests, then a commit.
 
 ## Done
+
+- **07/12 · F6 step 2, «توّا»** (tsc clean, vitest 223 files · 3007 tests green; MOCK shots with the same sample work list as the "before":
+  `shots/3-admin-core/f-now/frame-today-{ar,fr}-{375,1366}.png`, before = `proposal-simple/before-today-375.png`):
+  - `components/admin/today/Now.tsx` draws the home: search (name or ref, opens «الملفّات»), a big number «9 حاجات تستنّاك»,
+    one line per thing to do (the whole line is one tap), only the first line dark with the gold verb. What waits on
+    someone else is folded («عند غيرك»). Saturday's pay is one line (money people; the amounts are on «كشف»).
+  - Every line is ≤ 3 words + one verb: `v4admin.now.what` / `now.go` give a short name to each file step, site line and
+    count (the shared dashboard titles are sentences, ar.ts is not mine), with a test that every kind the queue makes has
+    one in both languages. `lib/today-queue.ts`: file lines carry their `step` (optional field).
+  - Gone from the first screen: hello, date, role sentence, team chips, the 3 counters, the pay card, the partner card
+    (its lines are already in the list), the gold «task mode» button (now a quiet link at the bottom). The old numbers
+    stay folded at the bottom (`#today-numbers`).
+  - F5 counts (375, Arabic, same sample): words on the first screen 140 → 65 (−54%), choices outside the list 25 → 8
+    (−68%), gold buttons 5 → 1, page height 1589 → 1157 px.
+  - Also touched: `tests/admin-split.test.ts` reads the list from `Now.tsx` now (same check: the list above the numbers).
+  - Waits for the database: the real lines of each role, the pay line, the search landing (`unverified`).
 
 - **07/12 · F6 step 1, the frame: 3 doors** (tsc clean, vitest 222 files · 2987 tests green; MOCK shots, the database is not
   up: `shots/3-admin-core/f-frame/frame-{today,more,tile}-{ar,fr}-{375,1366}.png`):
