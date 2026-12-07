@@ -32,7 +32,7 @@ describe('مساحة اللمس `tap`', () => {
 
   it.each([
     ['app/[locale]/architectes/architectes-view.tsx', "const chip = 'tap "],
-    ['app/[locale]/modeles/models-list.tsx', '`tap rounded-full border px-4 py-1.5'],
+    ['components/ds/modeles/ModelsDs.tsx', 'className="md-chip tap"'],
     ['app/[locale]/choix/choix-view.tsx', "const chip = 'tap "],
     ['app/[locale]/partenaires/partenaires-view.tsx', "const chip = 'tap "],
     ['components/ModelMethods.tsx', '`tap cursor-pointer rounded-full border px-3 py-1 text-xs'],

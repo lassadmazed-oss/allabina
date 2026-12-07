@@ -59,7 +59,8 @@ describe('باب واحد: «ابدأ مشروعك»', () => {
       // النماذج: القائمة المشتركة (بلا فرز وبالفرز، 04/12/2026)
       const src = read(page === 'modeles' ? 'app/[locale]/modeles/models-list.tsx' : `app/[locale]/${page}/page.tsx`)
       expect(src, page).not.toContain('href={`/${locale}/simulateur`}')
-      expect(src, page).toContain('href={`/${locale}/commencer`}')
+      // النماذج = modeles.html (07/12/2026): «ابدأ مشروعك» في «عجبك نموذج؟» بـto('/commencer')
+      expect(src, page).toContain(page === 'modeles' ? "href={to('/commencer')}" : 'href={`/${locale}/commencer`}')
     }
   })
 

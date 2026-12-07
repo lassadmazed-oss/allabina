@@ -86,9 +86,10 @@ describe('النماذج في المستودع', () => {
   it('ولكلّ نموذج صورة من الداخل: «أمثلة ديكور للبيوت» طلبٌ من صاحب المشروع', () => {
     for (const m of CONTENT) expect(existsSync(join('content', 'modeles', m.slug, 'interior.webp')), m.slug).toBe(true)
     // صفحة النماذج تجمعها في قسم واحد، وصفحة النموذج تعرضها بعرض الصفحة بعد المخطّطين
-    const list = read('app/[locale]/modeles/models-list.tsx')
-    expect(list).toContain("model.images.filter((i) => i.kind === 'interior')")
-    expect(list).toContain('t.models.ideasTitle')
+    // التصميم (07/12/2026): «أفكار للداخل» (md-inside) من صور الداخل، والضغطة تحلّ نموذجها
+    const list = read('components/ds/modeles/ModelsDs.tsx')
+    expect(list).toContain('m.g.filter((x) => x[1] === 3)')
+    expect(list).toContain("{L('أفكار للداخل', 'Des idées pour l’intérieur')}")
     const page = read('app/[locale]/modeles/[slug]/page.tsx')
     expect(page.indexOf('plans.map(')).toBeGreaterThan(-1)
     expect(page.indexOf('views.map(')).toBeGreaterThan(page.indexOf('plans.map('))
@@ -120,7 +121,11 @@ describe('الصورة التي تمثّل النموذج وترتيب المع�
 
 describe('النموذج مثال توضيحي، ويُقال ذلك', () => {
   it('الصفحتان العموميتان تحملان التنبيه: صور توضيحية بالذكاء الاصطناعي، لا مخطّطات تنفيذية', () => {
-    for (const page of ['app/[locale]/modeles/models-list.tsx', 'app/[locale]/modeles/[slug]/page.tsx']) expect(read(page), page).toContain('t.models.disclaimer')
+    expect(read('app/[locale]/modeles/[slug]/page.tsx')).toContain('t.models.disclaimer')
+    // المعرض = modeles.html (07/12/2026): نفس التنبيه بكلام التصميم (md-note)، بالعربي وبالفرنسي
+    const note = read('components/ds/modeles/ModelsDs.tsx')
+    expect(note).toContain('تصاور النماذج معمولة بالذكاء الاصطناعي')
+    expect(note).toContain('générées par intelligence artificielle')
     expect(ar.models.disclaimer).toMatch(/توضيحية/)
     expect(ar.models.disclaimer).toMatch(/الذكاء الاصطناعي/)
     expect(ar.models.disclaimer).toMatch(/ليست مخطّطات تنفيذية/)

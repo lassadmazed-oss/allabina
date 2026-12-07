@@ -1,139 +1,239 @@
-import Link from 'next/link'
-import ArchitectWorkCard from '@/components/ArchitectWorkCard'
-import ModelCard from '@/components/ModelCard'
-import ModelsRoll from '@/components/ModelsRoll'
+import ModelsDs from '@/components/ds/modeles/ModelsDs'
+import ModelsLatestDs from '@/components/ds/modeles/ModelsLatestDs'
+import { KIND_INDEX, type DsArch, type DsModel } from '@/components/ds/modeles/model-data'
+import { Ic3d, pick, v } from '@/components/ds/parts'
 import PublicHeader from '@/components/PublicHeader'
-import { Empty, btnPrimary } from '@/components/ui'
-import { RAIL_CARD_SIZES, fileImage, gridSizes } from '@/lib/file-image'
-import { formatQuantity } from '@/lib/format'
+import { architectWorks } from '@/lib/architect-works'
+import { pickMethod } from '@/lib/construction'
+import { inLocale } from '@/lib/french-text'
+import { regionSpread } from '@/lib/hasiba'
 import { getDict, type Locale } from '@/lib/i18n'
-import { AREA_BANDS, bandOf, type AreaBand } from '@/lib/models'
-import { firstModels } from '@/lib/model-queries'
-import { publicDirectory, publicModelSettings, publicModels } from '@/lib/public-cache'
-import { architectLogos, architectWorks } from '@/lib/architect-works'
+import { galleryOrder, type AreaBand } from '@/lib/models'
+import { firstModels, type HouseModel } from '@/lib/model-queries'
+import { isExampleName } from '@/lib/opening'
+import { partnerSlug } from '@/lib/partners'
+import { publicDirectory, publicHasiba, publicMethods, publicModelSettings, publicModels, publicSimulatorConfig } from '@/lib/public-cache'
+import { readyStages, runSimulation } from '@/lib/simulator-data'
+import '@/styles/ds/modeles.css'
+import '@/styles/ds/picker.css'
 
 /**
- * نماذج المساكن: أمثلة توضيحية بصور 3D و2D حسب المساحة — «صورة جميلة للّي
- * يخمّم ويحبّ يعمل فكرة». المنشور فقط، بلا حساب. والفرز بالمساحة رابط،
- * لا شفرة في المتصفّح.
+ * النماذج = modeles.html متاع التصميم (07/12/2026، «use every design I made exactly»): الواجهة (md-hero) بأرقامها والمروحة،
+ * الشبكة بفروزها، «شكون رسم النماذج هاذي؟»، «أفكار للداخل»، «عجبك نموذج؟» والنافذة — components/ds/modeles/ModelsDs.tsx.
  *
- * الصفحة تتحضّر مرّة وتتخبّى لكلّ زائر (04/12/2026، «سرعة الصفحات العمومية»): /modeles بلا فرز، و/modeles?s=…
- * الـmiddleware يبعثها لـ/modeles/s/<الفرز> — كلّ فرز صفحة مخبّية وحدها، والرابط اللي يشوفو الزائر ما تبدّلش.
+ * من القاعدة: النماذج المنشورة (الأحدث في الأوّل)، المعماريين الظاهرين في الدليل (صورة من أعمالهم وشعارهم)، والكلفة
+ * بنفس حساب صفحة النموذج (runSimulation): «من» بأرخص جهة و«إلى» بأغلاها، كلّ مرحلة معروضة، بالطريقة الأولى.
+ * زايد على التصميم: «آخر النماذج» يدوروا (عددهم من الإدارة، 0 = بلا شريط) والمبلغ بالحروف تحت كلّ كلفة.
+ *
+ * مخبّية لكلّ زائر: بلا جلسة، والفرز بالمساحة (/modeles?s=…) نسخة مخبّية وحدها (./s/[band]).
  */
 export default async function ModelsList({ locale, band }: { locale: Locale; band: AreaBand | null }) {
   const t = getDict(locale)
-  const [all, modelSettings, architects] = await Promise.all([publicModels(), publicModelSettings(), publicDirectory('architecte', undefined, undefined)])
-  // «من أعمال المعماريين» (04/12/2026): صورة وحدة لكلّ معماري ظاهر، واللوغو على تصاميمهم — lib/architect-works.ts
+  const L = pick(locale)
+  const to = (p: string) => `/${locale}${p}`
+  const [all, modelSettings, architects, config, methods, hasiba] = await Promise.all([
+    publicModels(),
+    publicModelSettings(),
+    publicDirectory('architecte', undefined, undefined),
+    publicSimulatorConfig(),
+    publicMethods(),
+    publicHasiba(),
+  ])
+
+  // الكلفة التقريبية لكلّ نموذج (نفس صفحة النموذج): المراحل المنشورة، «من» بأرخص جهة و«إلى» بأغلاها
+  const spread = hasiba.enabled ? regionSpread(hasiba.params) : null
+  const ready = readyStages(config, config.settings.published)
+  const method = pickMethod(methods, undefined)?.code ?? ''
+  const costOf = async (m: HouseModel): Promise<DsModel['c']> => {
+    if (!config.settings.published) return []
+    const at = (wilaya: string | null) => runSimulation({ type: m.housing_type, stage: '', area: m.area_m2, floors: m.floors, choices: wilaya ? { h_wil: wilaya } : {}, method })
+    const [low, high] = spread ? await Promise.all([at(spread.low.wilaya), at(spread.high.wilaya)]) : [await at(null), null]
+    if (!low.ok) return []
+    const top = high?.ok ? high.result.stages : null
+    return low.result.stages.filter((x) => ready.includes(x.stage)).map((x) => [x.stage, x.low, top?.find((y) => y.stage === x.stage)?.high ?? x.high])
+  }
+
+  // المعماريين الظاهرين: صورة من أعمالهم، شعارهم، واختصاصاتهم
   const works = architectWorks(architects)
-  const logos = architectLogos(architects)
-  const models = band ? all.filter((m) => bandOf(m.area_m2) === band) : all
-  // أفكار الديكور: صورة الداخل من كلّ نموذج معروض، تقود إلى نموذجها
-  const interiors = models.flatMap((model) => model.images.filter((i) => i.kind === 'interior').map((image) => ({ image, model })))
-  const base = `/${locale}/modeles`
-  const chip = (on: boolean) =>
-    `tap rounded-full border px-4 py-1.5 text-sm font-semibold transition ${on ? 'border-brand bg-brand text-white' : 'border-line-strong bg-surface text-ink-soft hover:border-brand hover:text-brand'}`
+  const visible = new Map(architects.map((a) => [a.supplier_id, a]))
+  const archs: DsArch[] = works.map((w) => ({
+    s: partnerSlug(w.ref),
+    n: inLocale(locale, { company_name: w.company_name, company_name_fr: w.company_name_fr }, ['company_name']).company_name,
+    ex: isExampleName(w.company_name),
+    does: w.specialties.map((s) => (t.archi.specialties as Record<string, string>)[s] ?? s).join(' · '),
+    cover: w.cover,
+    logo: w.logo_media_id,
+  }))
+  const shown = new Set(works.map((w) => w.supplier_id))
+
+  const models: DsModel[] = await Promise.all(
+    all.map(async (m) => {
+      const arch = m.architect_id ? visible.get(m.architect_id) : undefined
+      return {
+        id: m.id,
+        s: m.slug,
+        t: locale === 'fr' ? m.title_fr : m.title_ar,
+        d: locale === 'fr' ? m.summary_fr : m.summary_ar,
+        m2: m.area_m2,
+        ty: m.housing_type,
+        fl: m.floors,
+        bd: m.bedrooms,
+        bt: m.bathrooms,
+        // بلا معماري: «المعماري X» بعلامة «مثال» كيما التصميم (تصاميم اللَّبنة، صور بالذكاء الاصطناعي)
+        by: m.architect_id ? (locale === 'fr' && m.architect_name_fr ? m.architect_name_fr : (m.architect_name ?? '')) : L('المعماري X', 'Architecte X'),
+        ex: !m.architect_id || isExampleName(m.architect_name ?? ''),
+        a: arch && shown.has(arch.supplier_id) ? partnerSlug(arch.ref) : '',
+        g: galleryOrder(m.images).map((i) => [i.id, KIND_INDEX[i.kind] ?? 0] as [string, number]),
+        c: await costOf(m),
+      }
+    })
+  )
+
+  // الواجهة: أوّل نموذج عندو الواجهة والبلان 3D والداخل (التصميم: الفيلا المتوسّطية)
+  const fan = models.find((m) => [0, 1, 3].every((k) => m.g.some((x) => x[1] === k))) ?? models.find((m) => m.g.some((x) => x[1] === 0)) ?? null
+  const img = (m: DsModel, k: number) => m.g.find((x) => x[1] === k)?.[0] ?? null
+  const file = (id: string, w: number) => `/api/files/model/${id}?w=${w}`
+  const front = fan ? (img(fan, 0) ?? fan.g[0]?.[0] ?? null) : null
+  const areas = models.map((m) => m.m2)
+  const types = ['villa', 'maison', 'duplex', 'appartement', 'autre'].filter((x) => models.some((m) => m.ty === x))
+  const typeNames: Record<string, string> = { villa: L('فيلا', 'villa'), maison: L('دار', 'maison'), duplex: L('دوبلكس', 'duplex'), appartement: L('شقّة', 'appartement'), autre: L('نوع آخر', 'autre') }
+  const latest = !band && all.length > 3 && modelSettings.latest_count > 0 ? firstModels(all, modelSettings.latest_count).flatMap((m) => models.filter((x) => x.id === m.id)) : []
+  const regionNote = spread ? t.models.regionSpread.replace('{low}', locale === 'fr' ? spread.low.region.label_fr : spread.low.region.label_ar).replace('{high}', locale === 'fr' ? spread.high.region.label_fr : spread.high.region.label_ar) : null
+
+  const cta = (
+    <section className="md-cta" aria-labelledby="md-cta-t" data-animate="">
+      <div className="container">
+        <div className="md-cta-box" data-up="">
+          <Ic3d name="key" size={96} className="md-cta-ic ic3d" />
+          <div>
+            <h2 id="md-cta-t">{L('عجبك نموذج؟ نبنيوهولك.', 'Un modèle vous plaît ? On vous le construit.')}</h2>
+            <p>{L('قلّنا على أرضك وشنوّة تحب، ونحسبوها معاك قبل ما نبنيوها. ولا ابدأ بالحاسبة باش تعرف وين ماشي.', 'Parlez-nous de votre terrain et de vos envies : on chiffre avec vous avant de construire. Ou commencez par le simulateur pour savoir où vous allez.')}</p>
+          </div>
+          <div className="md-cta-acts">
+            <a className="md-btn md-btn--y" href={to('/commencer')}>
+              {L('ابدأ مشروعك', 'Lancer votre projet')}
+            </a>
+            <a className="md-btn md-btn--glass" href={to('/simulateur?kind=construction')}>
+              {L('احسب الكلفة', 'Calculer le coût')}
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
 
   return (
-    <div className="min-h-dvh bg-canvas">
-      <PublicHeader locale={locale} t={t} path="/modeles" />
-      <main className="mx-auto max-w-6xl px-4 py-5 sm:py-12">
-        {/* الهاتف: العنوان ثمّ الأزرار؛ الشرح للشاشات الأوسع */}
-        <p className="hidden text-sm font-semibold text-gold sm:block">{t.models.eyebrow}</p>
-        <h1 className="display text-2xl font-extrabold text-brand sm:mt-1 sm:text-4xl">{t.models.title}</h1>
-        <p className="mt-2 hidden max-w-2xl text-ink-soft sm:block">{t.models.lede}</p>
-
-        {/* الأحدث يدوروا وحدهم فوق (29/11/2026، «نحبهم يقعدوا ديما يمشيوا ويدوروا … الأولين») — بلا فرز برك */}
-        {/* العدد من الإدارة (30/11/2026): 0 = بلا شريط */}
-        {!band && all.length > 3 && modelSettings.latest_count > 0 && (
-          <section aria-label={t.models.latest} className="-mx-4 mt-4 sm:mx-0 sm:mt-6">
-            <h2 className="display mb-2 px-4 text-sm font-bold text-gold sm:px-0">{t.models.latest}</h2>
-            <ModelsRoll models={firstModels(all, modelSettings.latest_count)} logos={logos} locale={locale} t={t} id="models-roll" priority />
-          </section>
-        )}
-
-        {all.length > 0 && (
-          <nav className="chips mt-3 sm:mt-6" aria-label={t.models.filter}>
-            <Link href={base} className={chip(!band)}>
-              {t.common.all}
-            </Link>
-            {AREA_BANDS.filter((b) => all.some((m) => bandOf(m.area_m2) === b)).map((b) => (
-              <Link key={b} href={`${base}?s=${b}`} className={chip(band === b)}>
-                {t.models.bands[b]}
-              </Link>
-            ))}
-          </nav>
-        )}
-
-        <div className="mt-4 sm:mt-6">
-          {models.length === 0 ? (
-            <Empty>{t.models.empty}</Empty>
-          ) : (
-            <div id="models-list" className="grid gap-3 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
-              {models.map((m) => (
-                <ModelCard key={m.id} model={m} logo={m.architect_id ? logos.get(m.architect_id) : null} locale={locale} t={t} row />
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* «من أعمال المعماريين» (04/12/2026، «نزيدو أعمال المعماريين في صفحة النماذج»): صورة وحدة لكلّ معماري،
-            تهزّ لـ«من أعماله» في صفحتو. بلا فرز برك: الصور موش مفروزة بالمساحة */}
-        {!band && works.length > 0 && (
-          <section id="archi-works" className="mt-8 sm:mt-12" aria-labelledby="archi-works-title">
-            <h2 id="archi-works-title" className="display text-lg font-extrabold text-brand sm:text-3xl">
-              {t.models.archiWorksTitle}
-            </h2>
-            <p className="mt-1 text-sm text-ink-soft">{t.models.archiWorksLede}</p>
-            {/* الهاتف: سطر يتسحب بالصبع؛ من اللوحة: شبكة */}
-            <ul id="archi-works-list" className="-mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-1 swipe-row sm:mx-0 sm:mt-5 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
-              {works.map((w) => (
-                <li key={w.supplier_id} className="grid w-[78%] shrink-0 snap-start sm:w-auto">
-                  <ArchitectWorkCard work={w} locale={locale} t={t} sizes={RAIL_CARD_SIZES} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {interiors.length > 0 && (
-          <section className="mt-8 sm:mt-12" aria-labelledby="ideas">
-            <h2 id="ideas" className="display text-lg font-extrabold text-brand sm:text-3xl">
-              {t.models.ideasTitle}
-            </h2>
-            <p className="mt-1 hidden max-w-2xl text-sm text-ink-soft sm:block">{t.models.ideasLede}</p>
-            <div className="mt-3 grid grid-cols-2 gap-2.5 sm:mt-5 sm:gap-4 lg:grid-cols-3">
-              {interiors.map(({ image, model }) => {
-                const title = locale === 'fr' ? model.title_fr : model.title_ar
-                return (
-                  <Link
-                    key={image.id}
-                    href={`/${locale}/modeles/${model.slug}`}
-                    className="group relative block overflow-hidden rounded-2xl border border-line bg-brand-soft shadow-sm transition hover:border-gold-light hover:shadow-lg"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      {...fileImage(`/api/files/model/${image.id}`, 'card', gridSizes({ base: 2, lg: 3 }))}
-                      alt={`${title} — ${t.models.kinds.interior}`}
-                      loading="lazy"
-                      className="aspect-[3/2] w-full object-cover transition duration-500 group-hover:scale-[1.03]"
-                    />
-                    <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-2.5 pt-8 pb-2 text-xs font-semibold text-white sm:px-4 sm:pt-12 sm:pb-3 sm:text-sm">
-                      {title} · <span className="num">{formatQuantity(model.area_m2)}</span> {t.projects.squareMeters}
+    <>
+      <PublicHeader locale={locale} t={t} path="/modeles" solid />
+      <div className="ds ds-c-modeles ds-c-picker">
+        <main id="main" className="md">
+          <section className="md-hero" aria-labelledby="md-title" data-animate="">
+            <span className="pt-sun" aria-hidden="true"></span>
+            <span className="pt-dotgrid" aria-hidden="true"></span>
+            <div className="container md-hero-in">
+              <div>
+                <p className="pt-chip" data-up="">
+                  <Ic3d name="blueprint" size={36} eager />
+                  {L('نماذج ديار من عند معماريين', 'Des modèles de maisons signés par des architectes')}
+                </p>
+                <h1 id="md-title" data-up="" style={v({ '--d': '.06s' })}>
+                  {L('لقى دار', 'Trouvez une maison')}{' '}
+                  <span className="pt-gold">
+                    {L('على ذوقك', 'à votre goût')}
+                    <svg className="pt-swoosh" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true">
+                      <path d="M2 31C70 14 170 7 298 15c-120 1-214 9-290 24Z" />
+                    </svg>
+                  </span>
+                  <span className="pt-spark" aria-hidden="true">
+                    <i></i>
+                    <i></i>
+                  </span>
+                </h1>
+                <p className="md-lead" data-up="" style={v({ '--d': '.12s' })}>
+                  {L(
+                    'من دار صغيرة لفيلا بمسبح: حلّ أي نموذج تشوف الواجهة، البلان والداخل، وقدّاش يتكلّف تقريبا. عجبك؟ خوذو فكرة لدارك، والمعماري يبدّل فيه على قدّ أرضك وجيبك.',
+                    'De la petite maison à la villa avec piscine : ouvrez un modèle pour voir la façade, le plan, l’intérieur et son coût approximatif. Il vous plaît ? Prenez-le comme idée : l’architecte l’adapte à votre terrain et à votre budget.'
+                  )}
+                </p>
+                {models.length > 0 && (
+                  <ul className="md-facts" data-up="" style={v({ '--d': '.18s' })}>
+                    <li>
+                      <b>{models.length}</b>
+                      <span>{L('نموذج', models.length > 1 ? 'modèles' : 'modèle')}</span>
+                    </li>
+                    <li>
+                      <b>
+                        <bdi>{Math.min(...areas)}</bdi>–<bdi>{Math.max(...areas)}</bdi>
+                      </b>
+                      <span>{L('م²', 'm²')}</span>
+                    </li>
+                    <li>
+                      <b>{types.length}</b>
+                      <span>
+                        {L('أنواع', 'types')}: {types.map((x) => typeNames[x]).join(L('، ', ', '))}
+                      </span>
+                    </li>
+                  </ul>
+                )}
+                <div className="md-hero-cta" data-up="" style={v({ '--d': '.24s' })}>
+                  <a className="md-btn md-btn--ink" href="#md-list">
+                    <span>{L('تفرّج في النماذج', 'Voir les modèles')}</span>
+                    <span className="arrow-swap" aria-hidden="true">
+                      <svg className="i">
+                        <use href="#i-arrow" />
+                      </svg>
+                      <svg className="i">
+                        <use href="#i-arrow" />
+                      </svg>
                     </span>
-                  </Link>
-                )
-              })}
+                  </a>
+                  <a className="md-btn md-btn--line" href={to('/simulateur?kind=construction')}>
+                    <Ic3d name="calculator" size={30} eager />
+                    {L('احسب كلفة دارك', 'Calculer le coût de votre maison')}
+                  </a>
+                </div>
+              </div>
+
+              {fan && front && (
+                <a className="md-hero-art" href={to(`/modeles/${fan.s}`)} data-hero-m={fan.s} aria-label={L(`حلّ ${fan.t}: الواجهة، البلان والداخل`, `Ouvrir ${fan.t} : façade, plan et intérieur`)} data-up="" style={v({ '--d': '.1s' })}>
+                  {img(fan, 1) && (
+                    <figure className="md-fan md-fan--b">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- تصاور النماذج من /api/files بمقاساتها */}
+                      <img src={file(img(fan, 1) as string, 640)} alt="" width={640} height={480} decoding="async" loading="eager" />
+                      <figcaption>
+                        <i></i>
+                        {L('البلان 3D', 'Le plan 3D')}
+                      </figcaption>
+                    </figure>
+                  )}
+                  <figure className="md-fan md-fan--a">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- صورة الواجهة الكبيرة (LCP) */}
+                    <img src={file(front, 1280)} srcSet={`${file(front, 640)} 640w, ${file(front, 1280)} 1280w`} sizes="(max-width: 900px) 62vw, 360px" alt="" width={1280} height={960} fetchPriority="high" decoding="async" loading="eager" />
+                    <figcaption>
+                      <i></i>
+                      {L('الواجهة', 'La façade')}
+                    </figcaption>
+                  </figure>
+                  {img(fan, 3) && (
+                    <figure className="md-fan md-fan--c">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- من الداخل */}
+                      <img src={file(img(fan, 3) as string, 640)} alt="" width={640} height={480} decoding="async" loading="eager" />
+                      <figcaption>
+                        <i></i>
+                        {L('من الداخل', 'L’intérieur')}
+                      </figcaption>
+                    </figure>
+                  )}
+                </a>
+              )}
             </div>
           </section>
-        )}
 
-        <p className="mt-8 rounded-lg bg-surface-2 px-4 py-3 text-xs leading-6 text-ink-soft">{t.models.disclaimer}</p>
-        <div className="mt-6">
-          <Link href={`/${locale}/commencer`} className={btnPrimary}>
-            {t.journey.title}
-          </Link>
-        </div>
-      </main>
-    </div>
+          {latest.length > 0 && <ModelsLatestDs models={latest} locale={locale} t={t} />}
+
+          <ModelsDs locale={locale} models={models} archs={archs} initialSize={band ?? ''} ttc={config.settings.tax_mode === 'ttc'} regionNote={regionNote} cta={cta} />
+        </main>
+      </div>
+    </>
   )
 }

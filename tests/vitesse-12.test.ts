@@ -36,7 +36,8 @@ describe('gridSizes: عرض الصورة حسب أعمدة الشبكة', () => 
 describe('كلّ شبكة بأعمدتها', () => {
   const cases: [string, string, string][] = [
     ['app/[locale]/realisations/[slug]/page.tsx', 'grid-cols-2 gap-3 md:grid-cols-3', "fileImage(`/api/files/site/${m.id}`, 'card', gridSizes({ base: 2, md: 3 }))"],
-    ['app/[locale]/modeles/models-list.tsx', 'grid-cols-2 gap-2.5 sm:mt-5 sm:gap-4 lg:grid-cols-3', "fileImage(`/api/files/model/${image.id}`, 'card', gridSizes({ base: 2, lg: 3 }))"],
+    // المعرض = modeles.html (07/12/2026): شبكة md-grid (زوز، ثلاثة، أربعة) والمقاسات كيما التصميم
+    ['components/ds/modeles/ModelsDs.tsx', 'className="md-grid"', 'sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 290px"'],
     ['app/[locale]/partenaires/[ref]/page.tsx', 'grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4', "fileImage(`/api/files/partner/${m.id}`, 'card', gridSizes({ base: 2, sm: 3, xl: 4 }))"],
     // «شركاء اللّبنة» (05/12/2026): الكاتالوج في صفحة الشركة على ملفّو — عمود، زوز، أربعة
     ['app/[locale]/partenaires/[ref]/page.tsx', 'grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4', "fileImage(`/api/files/partner/${a.cover}`, 'card', gridSizes({ base: 1, sm: 2, lg: 4 }))"],
@@ -58,7 +59,9 @@ describe('كلّ شبكة بأعمدتها', () => {
 
 describe('«النماذج»: أوّل صورة في الشريط ما تستنّاش', () => {
   it('الشريط فوق الصفحة بـpriority: الأولى high، الثانية eager، والباقي lazy', () => {
-    expect(read('app/[locale]/modeles/models-list.tsx')).toContain('id="models-roll" priority />')
+    // المعرض = modeles.html (07/12/2026): صورة الواجهة (المروحة) هي اللي ما تستنّاش؛ الشريط تحتها lazy
+    expect(read('app/[locale]/modeles/models-list.tsx')).toContain('fetchPriority="high" decoding="async" loading="eager"')
+    expect(read('components/ds/modeles/ModelsLatestDs.tsx')).toContain('loading="lazy"')
     const roll = read('components/ModelsRoll.tsx')
     expect(roll).toContain("!priority || i > 1 ? undefined : i === 0 ? 'high' : 'eager'")
     expect(roll).toContain('sizes={ROLL_CARD_SIZES} priority={first} />')

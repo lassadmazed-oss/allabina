@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { CitizenLink } from '@/components/HeaderAccount'
 import { amountWords } from '@/lib/amount-words'
 import { installPicker } from '@/lib/ds/picker'
@@ -506,7 +506,7 @@ export default function ModelsDs({
               {SIZE_KEYS.map((x) => {
                 const n = base.filter((m) => sizeOk(x, m.m2)).length
                 return (
-                  <button key={x || 'all'} className="md-chip" type="button" aria-pressed={S.size === x} disabled={!n && !!x} onClick={() => update({ size: x })}>
+                  <button key={x || 'all'} className="md-chip tap" type="button" aria-pressed={S.size === x} disabled={!n && !!x} onClick={() => update({ size: x })}>
                     {SIZES[x]}
                     <small>{n}</small>
                   </button>
@@ -669,7 +669,8 @@ export default function ModelsDs({
         </section>
       )}
 
-      {cta}
+      {/* عنصر من الخادم وسط إخوتو: في غلاف بمفتاح (والا React يشكي من المفتاح) */}
+      <Fragment key="cta">{cta}</Fragment>
 
       {/* النموذج في نافذة (modeles.js) */}
       <div className={`md-pop${isOpen ? ' is-open' : ''}`} ref={popRef} hidden={hidden}>
