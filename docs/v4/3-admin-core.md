@@ -74,6 +74,21 @@ reception in sheets) → missions, montage, kashf.
     Notice, Steps, Pager, skeletons. Guide: `docs/v4/admin-kit.md`.
   - Tests changed on purpose (the frame is new): `compte-unique`, `display`, `notifs-espace`, `retour`, `vitesse`.
   - Not yet seen in a browser: no local database yet (the admin needs a session). First thing when the database is up.
+- **07/12 · «اليوم» (Today) rebuilt with the kit** (commit ccadd18, tsc clean, vitest green):
+  - Top: hello + first name, the role, one sentence ("you have N, R wait for your decision"); main action = task mode (/tache).
+    The old per-role "quick path" links moved behind "more".
+  - The 3 counters (for approval · to do · waiting) ARE the list's filters (`?f=`, a second click shows all); team view chips
+    (`?v=`) only when the account sees more than one team.
+  - Saturday's pay card (budgets.read): this week, all sites, earned (validated days) / paid / days waiting, amounts in words;
+    opens kashf. Partners card (suppliers.read): the partner lines as chips. Both stream in; the list never waits for them.
+  - Work list = kit Table (cards on phones), review lines in gold, one button per line. Old dashboard numbers kept, folded.
+  - `lib/today-queue.ts` fix: pending partners were counted twice (also inside "packs"); packs now = packs - pending partners.
+  - New reads in `components/admin/today/queries.ts` (server-only). Test changed on purpose: `mashrou3-maqboul`.
+  - Status: **unverified** (no local database yet, the admin needs a session).
+- **07/12 · Keep me signed in (for agent 1), after `git merge v4/base`:**
+  - `middleware.ts` setAll: with the `labina-short` mark, the refreshed session cookie is written without a lifetime
+    (`sessionOnly`); a deletion (empty value, maxAge 0) is left as it is, or the cookie would never be removed.
+  - `logoutAction` deletes `labina-short` after signOut. Tests: `tests/v4-admin-core.test.ts`.
 
 ## Next
 

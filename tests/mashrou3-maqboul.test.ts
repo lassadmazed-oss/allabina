@@ -59,7 +59,8 @@ describe('حالة المشروع «مقبول»', () => {
   })
 
   it('العدّادات تحسب «مقبول» مع المشاريع المفتوحة', () => {
-    expect(read('app/[locale]/admin/page.tsx')).toContain("count('projects', (q) => q.in('status', [...OPEN_PROJECT_STATUSES]))")
+    // V4 (agent 3): the folded numbers of «اليوم» are read in components/admin/today/queries.ts
+    expect(read('components/admin/today/queries.ts')).toContain("count('projects', (q) => q.in('status', [...OPEN_PROJECT_STATUSES]))")
     expect(read('lib/gestion.ts')).toContain(".in('status', [...OPEN_PROJECT_STATUSES])")
   })
 
