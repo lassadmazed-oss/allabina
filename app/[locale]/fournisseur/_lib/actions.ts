@@ -5,7 +5,7 @@ import { audit } from '@/lib/audit'
 import { requireSupplier } from '@/lib/auth'
 import { notifyLeadReplied, phoneOf } from '@/components/espaces/server/partner'
 import { parseDecimal } from '@/lib/format'
-import { isUuid, opt, str, withFlash } from '@/lib/form'
+import { isEmailAddress, isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { HOURS_MAX, cleanLine, cleanMapsUrl } from '@/lib/partner-profile'
 import { getPackSettings, getRunningPack } from '@/lib/partner-queries'
@@ -27,6 +27,9 @@ const NAME_MAX = 120
 const PRESENTATION_MAX = 1500
 const ADDRESS_MAX = 200
 const CAPTION_MAX = 120
+const CONTACT_MAX = 120
+const TAX_ID_MAX = 40
+const TERMS_MAX = 300
 
 function backOf(form: FormData, locale: string): string {
   const base = `/${locale}/fournisseur`
@@ -76,6 +79,43 @@ export async function saveDetailsAction(form: FormData): Promise<void> {
   }
 
   await audit(session, 'partner.details', 'supplier', session.supplierId, { after: { company_name: name, logo: !!logo } })
+  revalidatePublic(page)
+  redirect(withFlash(page, 'ok', 'saved'))
+}
+
+/**
+ * Company file: the people and the papers — contact person, e-mail, WhatsApp, tax id, payment terms. Name, phone,
+ * address and about belong to «My page»; this form never touches them (the older company form rewrote all nine).
+ * A new tax id or e-mail: the team's earlier check no longer vouches for them.
+ */
+export async function saveBusinessAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const page = `/${locale}/fournisseur/entreprise`
+
+  const email = str(form, 'email').toLowerCase()
+  if (email && !isEmailAddress(email)) redirect(withFlash(page, 'err', 'email_invalid'))
+  const rawWa = str(form, 'whatsapp')
+  const whatsapp = rawWa ? phoneOf(rawWa) : null
+  if (rawWa && !whatsapp) redirect(withFlash(page, 'err', 'phone_invalid'))
+  const payload: Record<string, unknown> = {
+    contact_name: opt(form, 'contact_name')?.slice(0, CONTACT_MAX) ?? null,
+    email: email || null,
+    whatsapp,
+    tax_id: opt(form, 'tax_id')?.slice(0, TAX_ID_MAX) ?? null,
+    payment_terms: opt(form, 'payment_terms')?.slice(0, TERMS_MAX) ?? null,
+  }
+
+  const { data: before } = await sb().from('suppliers').select('contact_name, email, whatsapp, tax_id, payment_terms').eq('id', session.supplierId).maybeSingle()
+  if (!before) redirect(withFlash(page, 'err', 'not_found'))
+  if ((['tax_id', 'email'] as const).some((key) => ((before[key] as string | null) ?? null) !== payload[key])) {
+    payload.coordinates_verified_at = null
+    payload.coordinates_verified_by = null
+  }
+  const { error } = await sb().from('suppliers').update(payload).eq('id', session.supplierId)
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+
+  await audit(session, 'supplier.self_update', 'supplier', session.supplierId, { before, after: payload })
   revalidatePublic(page)
   redirect(withFlash(page, 'ok', 'saved'))
 }

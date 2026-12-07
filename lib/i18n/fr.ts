@@ -3682,6 +3682,7 @@ export const fr: Dict = {
       planYes: 'Il a un plan',
       planNo: 'Pas de plan : un architecte le fera',
       architect: 'Architecte choisi',
+      wantedStart: 'Début souhaité',
       description: 'Description',
       offer: 'Offre',
       client: 'Client',

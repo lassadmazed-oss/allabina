@@ -2,6 +2,8 @@
 
 Branch `v4/1-public`, port 3311. New texts in `lib/i18n/v4/public.ts` (`dict.v4public`), new public styles in `styles/ds*`.
 
+**NEXT after restart:** the manager's step (b): prove the resume on the dev server by reading the body, not the status (it is a rewrite): `/ar/commencer` with the basket cookie → suite page; with the carry cookie → suite page; no cookie → the normal start; `?nouveau=1` → fresh start; `?utm_source=x` + basket → still the suite. Write the 5 results here, then shoot the resume page at 375 and 1366, ar and fr. Then (c) map PlanWizard's `start` (m3…) to `wanted_start=YYYY-MM` in the step-5 link with `wantedStartMonths()[n]` («ما نعرفش» = no param). Then the side-by-side pass, page by page against the design twins. E (home «شركاؤنا») is committed; when the manager says «database ready», shoot the real home with real partners and fill the `unverified` rows.
+
 ## Plan
 
 ### Inventory (07/12/2026)
@@ -12,6 +14,7 @@ several equal buttons.
 
 | Route | What it is for | Who | What's wrong today |
 |---|---|---|---|
+| `/` (home, «شركاؤنا» only) | unverified | 2nd section = the design's #shuraka: real published partners only (no «مثال»), /partenaires order, 8 on desktop / 6 on phones, «عندك شركة؟» card under 4; the old logo strip under the team is folded in | sample route shots `home-shuraka/` (ar+fr, 375+1366, few, zero, no-photo); real home without DB shows the join card only; home DOM 1406/1446 without partners; needs the database for real cards and photo KB |
 | `/projet` | the visitor's project: what they picked in the catalogue, priced, then "send it" (sign up) | visitor without an account | wizard hero + long recap; the total and the one action ("send it to us") are not the obvious thing; no photo of the house or the pieces |
 | `/projet/[token]` | read-only share link of a client's board ("he and his wife pick together") | family of a client | same block as above; nothing says "this is someone's choice, start your own" |
 | `/offres` | housing offers for sale | visitor | **hidden** (`HOUSING_OFFERS_VISIBLE = false`, owner 21/11). Rebuilt light, stays hidden |
@@ -220,6 +223,38 @@ Element counts include header and footer, on the dev server. KB is measured on a
   field came back from `localStorage` (`{at, v}`), no console errors. **Unverified** until the database: the citizen cases of
   the resume page, the house wizard (the simulator shows its «closed» screen without the database), and walking the loop
   end to end, reading each row.
+
+- **Home «شركاؤنا» (order E, 07/12).** The design's 2nd section (#shuraka, `partners-home.css` ported by hand with
+  `:where(.ds)` on every rule, `styles/ds/partners-home.css`) right after the hero, `components/ds/home/HomeShuraka.tsx`:
+  photo, logo on the photo's edge, name (latin names: first word big, like the design), trade with its 3D icon, city;
+  featured = yellow border + «شريك مميّز». Card → `/partenaires/<ref>`, «كلّ الشركاء» → `/partenaires`, «عندك شركة؟» → `/pro`.
+  Who shows (`lib/ds/home-partners.ts`, pure): published partners from the same cached directory as `/partenaires`
+  (`publicDirectory`, no extra query when `/partenaires` is warm), never a name ending «(مثال)»; order featured → paying
+  (`is_free === false`, higher pack first) → newest (the ref number, `frn-0032` > `frn-0025`, refs are sequential).
+  Photo = the partner's cover, else the first catalogue piece with a photo (like `/partenaires`); a free partner without
+  any photo is left out; a featured or paying one stays with its trade icon in the photo's place (the banner pack promises
+  «شعارك بين شركاء اللَّبنة»). Count = the admin's `partners_count` (0 = no section), capped at 8; 7th and 8th hidden on
+  phones; fewer than 4 → the real ones + the «عندك شركة؟» card, else a «عندك شركة؟» link under the grid.
+  The old logo strip (`HomePartnersDs`, under the team) is folded in: removed with its carousel script (`lib/ds/runtime.ts`)
+  and its CSS (`styles/ds-extra.css`); the home no longer reads `publicHasBanks` (the design's lead names no banks).
+  Photos: `/api/files` srcset with `sizes` = the real card width (`SHURAKA_SIZES`: 50vw−23 / 50vw−36 / 25vw−26 / 284px).
+  Texts: `v4public.home` (ar, fr as the manager wrote them; trades from `t.partners.trades`).
+  Note: with more than 8 paying partners, the home shows the first 8 by the order above; the others stay on `/partenaires`.
+  The owner's 24/11 rule «partners after the team» is replaced by this newer order; «واجهة الشركاء» (pieces) stays under the team.
+  Tests: new `tests/v4-home-partners.test.ts`; updated `accueil`, `accueil-equipe` (order), `partenaires-nombre`,
+  `sans-banniere`, `audit-0612` (home has no bank wording now), `textes-fr`, `vitesse` (the home's one Promise.all).
+  Full suite 2960/2960 (220 files), `tsc` clean.
+  **Proof without the database** (temporary sample route with 8 local photos, deleted before the commit), shots in
+  `shots/1-public/home-shuraka/`: `shuraka-sample-ar|fr-375|1366` (8 cards desktop, 6 phone, featured first),
+  `shuraka-few-ar-375|1366` (2 cards + the join card), `shuraka-zero-fr-375` (join card only), `shuraka-icon-ar-*` (a paying
+  partner without a photo), `home-ar-375|1366` (the real home: no database → the join card only). All 200, 0 console errors,
+  0 overflow. Side by side with the design shots (`pn/shuraka-1366.jpg`, `-375.jpg`): same grid, card, logo, badge, head
+  and «كلّ الشركاء» placement; the app has no «مثال» badges by order. DOM: sample 1045 (375) / 1085 (1366) with 8 cards;
+  real home 1406 / 1446 with the join card only, so with 8 cards about 1550: **over the 1500 bar, to cut in the
+  side-by-side pass**. Links clicked in the browser: «كلّ الشركاء» → `/ar/partenaires` (200), «عندك شركة؟» → `/ar/pro`
+  (200), the featured card → `/fr/partenaires/frn-0032`; every card href read from the page (ar and fr, 8 each) is
+  `/partenaires/<ref>`. Partner pages answer 500 without the database (the page throws on a failed read, by design).
+  **Unverified**: real cards, real photo widths and KB (needs the database).
 
 ## Closed loop: where each piece lands (07/12, from the code; to be walked on the local database)
 

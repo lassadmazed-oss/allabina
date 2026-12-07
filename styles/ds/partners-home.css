@@ -1,0 +1,97 @@
+/* «شركاؤنا» في الصفحة الأولى (#shuraka): منقول من التصميم allabina-desing@42a2a06 (partners-home.css)، باليد كيما يعمل
+   scripts/ds-sync.mjs: كلّ قاعدة في :where(.ds) (الصفحة الأولى ما عندهاش كلاس صفحة). تبديلات التطبيق: بلا «مثال» (.pn-ex)
+   ولا ملاحظة FATISKA (.pn-note) — شركات حقيقية برك؛ «المميّز» = .pn-card--star (في التصميم .pn-card--real). وزايد في الآخر
+   (التطبيق، موش التصميم): بطاقة «عندك شركة؟» كي يكونو أقلّ من 4، وشريك بلا شعار. */
+:where(.ds) .pn { position: relative; padding: 76px 0 72px; background: var(--paper); }
+:where(.ds) .pn-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 28px; }
+:where(.ds) .pn-kicker { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; font-family: var(--font-head); font-weight: 500; font-size: 15px; color: #7A5D00; }
+:where(.ds) .pn-kicker span { width: 34px; height: 3px; border-radius: 3px; background: var(--yellow); }
+:where(.ds) .pn h2 { font-size: clamp(32px, 3.6vw, 52px); font-weight: 700; line-height: 1.15; }
+:where(.ds) .pn-lead { max-width: 58ch; margin-top: 10px; color: var(--muted); font-size: 16.5px; line-height: 1.7; }
+:where(.ds) .pn-all {
+  flex: none; display: inline-flex; align-items: center; gap: 10px; height: 50px; padding: 0 22px; border-radius: 999px;
+  border: 1.5px solid var(--ink); color: var(--ink); text-decoration: none; font-family: var(--font-head); font-weight: 600; font-size: 15.5px;
+  transition: background .25s, color .25s;
+}
+:where(.ds) .pn-all .i { width: 18px; height: 18px; transition: transform .3s var(--ease); }
+:where(.ds) .pn-all:hover { background: var(--ink); color: #fff; }
+:where(.ds) .pn-all:hover .i { transform: translateX(-5px); }
+
+:where(.ds) .pn-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+:where(.ds) .pn-card {
+  display: flex; flex-direction: column; height: 100%; overflow: hidden; border-radius: 22px; background: #fff;
+  border: 1px solid var(--line); color: inherit; text-decoration: none;
+  transition: transform .35s var(--ease), box-shadow .35s var(--ease), border-color .35s;
+}
+:where(.ds) .pn-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); border-color: #D8D1BF; }
+:where(.ds) .pn-card--star { border-color: var(--yellow); box-shadow: inset 0 0 0 1px var(--yellow); }
+:where(.ds) .pn-card--star:hover { border-color: var(--yellow); box-shadow: inset 0 0 0 1px var(--yellow), var(--shadow); }
+:where(.ds) .pn-ph { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: #EDE8DC; }
+:where(.ds) .pn-ph img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--ease-out); }
+:where(.ds) .pn-card:hover .pn-ph img { transform: scale(1.05); }
+:where(.ds) .pn-flag {
+  position: absolute; top: 10px; inset-inline-start: 10px; padding: 2px 10px; border-radius: 999px;
+  font-family: var(--font-head); font-size: 12.5px; font-weight: 600; line-height: 1.7;
+}
+:where(.ds) .pn-flag { background: var(--yellow); color: var(--ink); }
+:where(.ds) .pn-logo {
+  position: relative; z-index: 1; display: grid; place-items: center; width: 58px; height: 58px; margin: -29px 14px 0;
+  overflow: hidden; border-radius: 16px; background: #fff; box-shadow: 0 0 0 3px #fff, 0 8px 18px -10px rgba(20, 23, 26, .45);
+}
+:where(.ds) .pn-logo img { width: 100%; height: 100%; object-fit: contain; }
+:where(.ds) .pn-body { display: grid; gap: 2px; padding: 8px 14px 14px; min-width: 0; }
+:where(.ds) .pn-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: var(--font-head); font-weight: 600; font-size: 16.5px; line-height: 1.35; }
+:where(.ds) .pn-name--word { font-weight: 700; letter-spacing: .06em; text-align: right; }
+:where(.ds) .pn-name--word small { font-size: 12.5px; font-weight: 500; letter-spacing: .02em; color: var(--muted); }
+:where(.ds) .pn-trade, :where(.ds) .pn-city { display: flex; align-items: center; gap: 6px; min-width: 0; }
+:where(.ds) .pn-trade { font-size: 14px; font-weight: 600; }
+:where(.ds) .pn-trade img { width: 22px; height: 22px; flex: none; }
+:where(.ds) .pn-city { font-size: 13px; color: var(--muted); }
+:where(.ds) .pn-city img { width: 16px; height: 16px; flex: none; }
+
+:where(.ds) .pn-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-top: 22px; }
+:where(.ds) .pn-join { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 600; font-size: 15px; text-decoration: none; border-bottom: 2px solid var(--yellow); padding-bottom: 2px; }
+:where(.ds) .pn-join .i { width: 16px; height: 16px; transition: transform .3s var(--ease); }
+:where(.ds) .pn-join:hover .i { transform: translateX(-4px); }
+
+@media (max-width: 820px) {
+  :where(.ds) .pn-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  :where(.ds) .pn { padding: 48px 0 44px; }
+  :where(.ds) .pn-head { flex-direction: column; align-items: stretch; gap: 14px; margin-bottom: 20px; }
+  :where(.ds) .pn-lead { font-size: 15px; }
+  :where(.ds) .pn-all { align-self: flex-start; height: 44px; padding: 0 18px; font-size: 14.5px; }
+  :where(.ds) .pn-grid { gap: 10px; }
+  :where(.ds) .pn-more { display: none; }
+  :where(.ds) .pn-card { border-radius: 16px; }
+  :where(.ds) .pn-flag { top: 7px; inset-inline-start: 7px; padding: 1px 8px; font-size: 11.5px; }
+  :where(.ds) .pn-logo { width: 44px; height: 44px; margin: -22px 10px 0; border-radius: 12px; }
+  :where(.ds) .pn-body { padding: 6px 10px 10px; }
+  :where(.ds) .pn-name { font-size: 14.5px; }
+  :where(.ds) .pn-trade { font-size: 12.5px; gap: 5px; }
+  :where(.ds) .pn-trade img { width: 18px; height: 18px; }
+  :where(.ds) .pn-city { font-size: 12px; }
+  :where(.ds) .pn-city img { width: 14px; height: 14px; }
+  :where(.ds) .pn-foot { flex-direction: column; align-items: flex-start; margin-top: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.ds) .pn-card, :where(.ds) .pn-ph img, :where(.ds) .pn-all .i, :where(.ds) .pn-join .i { transition: none; }
+}
+
+/* ── التطبيق (موش في التصميم) ── */
+/* بطاقة «عندك شركة؟» كي يكونو أقلّ من 4 شركاء: نفس الإطار، الأيقونة في بلاصة التصويرة */
+:where(.ds) .pn-card--join { background: #FFF8DE; border-style: dashed; border-color: #E9C65A; }
+:where(.ds) .pn-join-ic { display: grid; place-items: center; aspect-ratio: 4 / 3; background: #FCEFC0; }
+:where(.ds) .pn-join-ic img { display: block; width: 72px; height: 72px; }
+/* شريك يخلّص بلا تصويرة: أيقونة مهنتو في بلاصتها */
+:where(.ds) .pn-ph--icon { display: grid; place-items: center; }
+:where(.ds) .pn-ph--icon img { width: 72px; height: 72px; object-fit: contain; }
+:where(.ds) .pn-card:hover .pn-ph--icon img { transform: none; }
+:where(.ds) .pn-name--wrap { white-space: normal; }
+/* بلا شعار: الاسم ما يلصقش في التصويرة */
+:where(.ds) .pn-body--nologo { padding-top: 12px; }
+@media (max-width: 640px) {
+  :where(.ds) .pn-join-ic img, :where(.ds) .pn-ph--icon img { width: 56px; height: 56px; }
+  :where(.ds) .pn-body--nologo { padding-top: 10px; }
+}

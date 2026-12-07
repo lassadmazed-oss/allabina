@@ -1,6 +1,7 @@
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 import { workLabel } from '@/lib/work-kinds'
+import { wantedStartLabel } from '@/components/admin/requests/wanted'
 
 /**
  * نصّ إيميلات الإشعار (المرحلة الثانية، 21/11/2026): «قبل ما تبعث حاجة، ملخّص بكلّ التفاصيل» — كلّ
@@ -41,6 +42,8 @@ function projectRows(p: Record<string, unknown>, c: Ctx): [string, string][] {
     ...row(e.budget, budget !== null ? formatMoney(budget, c.locale) : null),
     ...row(e.plan, typeof p.has_plan === 'boolean' ? (p.has_plan ? e.planYes : e.planNo) : null),
     ...row(e.architect, s(p.architect)),
+    // «وقتاش تحبّ تبدا؟» (V4): أوّل يوم في الشهر ← «مارس 2027»؛ «ما نعرفش توّا» ما يظهرش
+    ...row(e.wantedStart, wantedStartLabel(s(p.wanted_start), c.locale)),
     ...row(e.description, s(p.description)),
   ]
 }

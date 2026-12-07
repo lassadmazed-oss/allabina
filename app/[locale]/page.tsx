@@ -1,11 +1,14 @@
 import type { Metadata } from 'next'
-import { HomeCta, HomeOffers, HomePartnersDs } from '@/components/ds/home/HomeBottom'
+import { HomeCta, HomeOffers } from '@/components/ds/home/HomeBottom'
+import HomeShuraka, { type ShurakaCard } from '@/components/ds/home/HomeShuraka'
 import { HERO_AVIF, HERO_SIZES, HomeHero, HomeProjects } from '@/components/ds/home/HomeTop'
 import HomeLbinaDs from '@/components/ds/home/HomeLbinaDs'
 import { HomeJourney, HomePhasesDs, HomeTeam } from '@/components/ds/home/HomeMiddle'
 import PublicHeader from '@/components/PublicHeader'
-import { getDict, toLocale } from '@/lib/i18n'
-import { publicAds, publicBanners, publicCatalogue, publicChoiceCategories, publicHasBanks, publicLbina, publicModelSettings } from '@/lib/public-cache'
+import { homePartnersLimit, pickHomePartners } from '@/lib/ds/home-partners'
+import { partnerIn } from '@/lib/french-text'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { publicAds, publicBanners, publicCatalogue, publicChoiceCategories, publicDirectory, publicGovernorates, publicLbina, publicModelSettings } from '@/lib/public-cache'
 import { organizationJsonLd, pageSeo } from '@/lib/seo'
 
 /**
@@ -23,24 +26,27 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 /**
  * الصفحة الأولى = index.html متاع التصميم الجديد (06/12/2026، allabina-desing: «الصفحات اللي صمّمتها استعملهم كيما هوما،
  * زيد كان القطع الناقصة، والباكاند يتربط نظيف»). نفس الأقسام بنفس الترتيب ونفس الكلاسات والحركة:
- * الواجهة والشريطين ← «تحبّ تبني، تكمّل ولا تجدّد؟» ← «لبنة بلبنة» (زوز أقسام) ← «مراحل الأشغال» ← «من فكرتك… إلى
- * دارك» ← «مع شكون تتعامل؟» ← «شركاء اللَّبنة» ← «واجهة الشركاء» ← «عندك مشروع؟».
+ * الواجهة والشريطين ← «شركاؤنا» (القسم الثاني، أمر صاحب المشروع 07/12/2026: عوّض شريط «شركاء اللَّبنة» اللي كان تحت) ←
+ * «تحبّ تبني، تكمّل ولا تجدّد؟» ← «لبنة بلبنة» (زوز أقسام) ← «مراحل الأشغال» ← «من فكرتك… إلى دارك» ← «مع شكون تتعامل؟» ←
+ * «واجهة الشركاء» ← «عندك مشروع؟».
  *
- * المربوط بالقاعدة: أرقام «لبنة بلبنة» (إعداد الإدارة، والقسمين يتخبّاو كي البرنامج مسكّر)، الشركاء (شريط البانيير،
- * العدد من الإدارة: 0 = بلا قسم)، القطع (الكاتالوج المنشور متاع الشركاء اللي باكهم فيه الواجهة) ومرحلة كلّ صنف، والإعلان. الباقي نصوص التصميم بالعربي
+ * المربوط بالقاعدة: أرقام «لبنة بلبنة» (إعداد الإدارة، والقسمين يتخبّاو كي البرنامج مسكّر)، «شركاؤنا» (الدليل كيما
+ * /partenaires، بلا شركات «مثال»، lib/ds/home-partners.ts؛ العدد من الإدارة: 0 = بلا قسم، وأكثر شيء 8)، القطع (الكاتالوج المنشور متاع الشركاء اللي باكهم فيه الواجهة) ومرحلة كلّ صنف، والإعلان. الباقي نصوص التصميم بالعربي
  * وبالفرنسي. الأقسام القديمة اللي ما فماش منها في التصميم (قصص النجاح، النماذج، المعماريين، طرق البناء…) عندها صفحاتها.
  */
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
-  const [banners, modelSettings, lbina, hasBanks, catalogue, categories, ads] = await Promise.all([
+  const [banners, modelSettings, lbina, catalogue, categories, ads, directory, governorates] = await Promise.all([
     publicBanners(),
     publicModelSettings(),
     publicLbina(),
-    publicHasBanks(),
     publicCatalogue(undefined, undefined),
     publicChoiceCategories(),
     publicAds(),
+    // «شركاؤنا»: نفس الدليل المخبّي متاع /partenaires (ما يزيدش طلب للقاعدة كي /partenaires يكون تحضّر)
+    publicDirectory(undefined, undefined, undefined),
+    publicGovernorates(),
   ])
   // مرحلة كلّ صنف في البرنامج («المرحلة 19» فوق القطعة): أوّل مرحلة تربط الصنف في إعداد «لبنة بلبنة»
   const stageOf = new Map<string, number>()
@@ -50,6 +56,26 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   // الصفحة الأولى» — ar.partners.bBanner)، كيما الواجهة القديمة (getShowcaseProducts). موش الكاتالوج الكلّ بلاش.
   const packPartners = new Set(banners.map((b) => b.supplier_id))
   const showcase = catalogue.filter((a) => packPartners.has(a.supplier_id))
+  // «شركاؤنا»: الغلاف = تصويرة الشريك، ولّا أوّل قطعة بتصويرتها في كتالوجو (كيما /partenaires)
+  const pieceCover = new Map<string, string>()
+  for (const a of catalogue) if (a.cover && !pieceCover.has(a.supplier_id)) pieceCover.set(a.supplier_id, a.cover)
+  const coverOf = (x: { supplier_id: string; cover: string | null }) => {
+    const id = x.cover ?? pieceCover.get(x.supplier_id)
+    return id ? `/api/files/partner/${id}` : null
+  }
+  const shuraka: ShurakaCard[] = pickHomePartners(directory, coverOf, homePartnersLimit(modelSettings.partners_count)).map((x) => {
+    const place = governorates.find((g) => g.code === x.governorate_code)
+    return {
+      id: x.supplier_id,
+      ref: x.ref,
+      name: partnerIn(locale, x).company_name,
+      trade: x.trade,
+      city: place ? nameOf(locale, place) : '',
+      photo: x.photo,
+      logo: x.logo_media_id ? `/api/files/partner/${x.logo_media_id}` : null,
+      featured: x.featured,
+    }
+  })
 
   return (
     <>
@@ -62,12 +88,12 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <div className="ds">
         <main id="main">
           <HomeHero locale={locale} />
+          {modelSettings.partners_count > 0 && <HomeShuraka locale={locale} t={t} cards={shuraka} />}
           <HomeProjects locale={locale} />
           {lbina.enabled && <HomeLbinaDs locale={locale} params={lbina.params} />}
           <HomePhasesDs locale={locale} />
           <HomeJourney locale={locale} />
           <HomeTeam locale={locale} />
-          {modelSettings.partners_count > 0 && <HomePartnersDs locale={locale} t={t} partners={banners.slice(0, modelSettings.partners_count)} hasBanks={hasBanks} />}
           {showcase.length > 0 && <HomeOffers locale={locale} articles={showcase} categories={categories} stageOf={stageOf} ad={ad} />}
           <HomeCta locale={locale} />
         </main>
