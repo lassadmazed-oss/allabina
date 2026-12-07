@@ -84,6 +84,12 @@ export const v4adminAr = {
     sitePhoto: 'آخر صورة من الحضيرة: {name}',
     progress: 'المرحلة {n} من 7',
   },
+  /** the project file */
+  file: {
+    versions: 'الإصدارات: {n}',
+    /** the four tabs, short enough to sit on one row of a 375 phone */
+    tabs: { resume: 'نظرة عامّة', etude: 'الدراسة والديفي', chantier: 'الحضيرة', finance: 'المالية' },
+  },
   /** the kit */
   kit: {
     all: 'الكلّ',
@@ -190,6 +196,12 @@ export const v4adminFr: typeof v4adminAr = {
     typePhoto: 'Photo indicative : {type}',
     sitePhoto: 'Dernière photo du chantier : {name}',
     progress: 'Étape {n} sur 7',
+  },
+  /** the project file */
+  file: {
+    versions: 'Versions : {n}',
+    /** the four tabs, short enough to sit on one row of a 375 phone */
+    tabs: { resume: 'Aperçu', etude: 'Étude et devis', chantier: 'Chantier', finance: 'Finances' },
   },
   kit: {
     all: 'Tout',

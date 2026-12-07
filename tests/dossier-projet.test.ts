@@ -18,6 +18,9 @@ const LIST = read('app/[locale]/admin/projets/page.tsx')
 const CLIENT = read('app/[locale]/admin/citoyens/[id]/page.tsx')
 const LAYOUT = (read('app/[locale]/admin/layout.tsx') + read('lib/admin-nav.ts'))
 const HEAD = read('components/ProjectFile.tsx')
+// V4 (agent 3): the file's head, stage strip and card, drawn with the admin kit
+const PARTS = read('components/admin/projects/FileParts.tsx')
+const BAND = PARTS.slice(PARTS.indexOf('export function FileStages'), PARTS.indexOf('export type FileFactsData'))
 const QUERIES = read('lib/project-file-queries.ts')
 // الخانات و«افتح» متاع الخطوة الجاية: نفس الحساب في الملفّ وفي «اليوم» (V3، 02/12/2026)
 const FILE = read('lib/project-file.ts')
@@ -180,8 +183,8 @@ describe('الخانات الأربعة كيما الماكيتة V3', () => {
   })
 
   it('كلّ خانة شاشة (?tab=) والخانة الحاليّة مميّزة', () => {
-    expect(HEAD).toContain('href={`${base}?tab=${tab}`}')
-    expect(HEAD).toContain("aria-current={on ? 'page' : undefined}")
+    expect(PAGE).toContain('items={tabs.map((x) => ({ id: `file-tab-${x}`, href: `${here}?tab=${x}`, label: v.file.tabs[x], on: x === tab }))}')
+    expect(read('components/admin/kit/Chips.tsx')).toContain("aria-current={c.on ? 'page' : undefined}")
     expect(PAGE).toContain("{tab === 'resume' && <ResumeTab />}")
     expect(PAGE).toContain("{tab === 'etude' && <EtudeTab />}")
     expect(PAGE).toContain("{tab === 'chantier' && <ChantierTab />}")
@@ -193,26 +196,27 @@ describe('الخانات الأربعة كيما الماكيتة V3', () => {
     expect(PAGE).toContain('const tab: FileTab = wanted && tabs.includes(wanted) ? wanted : tabs[0]')
   })
 
-  it('«نظرة عامّة»: المرحلة والحالة جنب بعضهم، البطاقة، والمطالب مطويّة', () => {
-    expect(PAGE).toContain('<ProjectStagePanel step={step} t={t} />')
-    expect(PAGE).toContain('id="project-status"')
-    expect(PAGE).toContain('<select id="prj-status" name="to"')
+  it('«نظرة عامّة»: المرحلة فوق (شريط)، البطاقة بحالتها، والمطالب مطويّة', () => {
+    // V4 (agent 3): the stage is the 7-step strip under the title, on every tab
+    expect(PAGE).toContain('<FileStages step={await stepRead} t={t} />')
+    expect(PARTS).toContain('export function FileStages(')
+    expect(PAGE).toContain('<form id="project-status" action={setProjectStatusAction}')
+    expect(PAGE).toContain('<Select id="prj-status" name="to"')
     expect(PAGE).toContain('<details id="file-requests-fold"')
     // الأزرار الثلاثة اللي كانت فوق الخانات ولّات كلّ واحد في خانتو
     expect(PAGE).not.toContain('id="project-links"')
-    expect(PAGE).toContain('<section id="file-budget"')
-    expect(HEAD).toContain('export function ProjectStagePanel(')
+    expect(PAGE).toContain('id="file-budget"')
   })
 
   it('ملخّص كلّ خانة كيما V3: الدراسة، الميزانية والدفعات، والحضيرة قبل ما تبدا', () => {
     // «الدراسة والديفي»: النسخة الحاليّة + الأسوام المؤقّتة/الناقصة + «افتح الديفي» و«العروض»
     expect(PAGE).toContain('{canSeeEstimates && <StudySummary />}')
-    expect(PAGE).toContain('<section id="file-study"')
+    expect(PAGE).toContain('id="file-study"')
     expect(PAGE).toContain("rpc('estimate_unconfirmed_lines', { p_version: current.id })")
     expect(PAGE).toContain('id="file-unconfirmed"')
     expect(PAGE).toContain('id="file-open-devis" href={`/${locale}/admin/devis/${line.id}`}')
     expect(PAGE).toContain('<Link href="#offres"')
-    expect(PAGE).toContain('<div id="offres"')
+    expect(PAGE).toContain('<Card id="offres"')
     // «المالية»: المحيَّنة والملتزَم به والمدفوع من نفس حساب الميزانية
     expect(PAGE).toContain("has('budgets.read') ? getBudgetRows(id) : Promise.resolve([])")
     expect(PAGE).toContain('const money = budgetTotals(budgetRows)')
@@ -226,20 +230,21 @@ describe('الخانات الأربعة كيما الماكيتة V3', () => {
   })
 
   it('الجزء الثالث كيما V3: المرجع · الولاية · المساحة، «الوثائق والقرارات»، و«الأصلية» في الميزانية', () => {
-    // تحت العنوان: المرجع · الولاية · المساحة · تاريخ الإنشاء
+    // تحت العنوان: المرجع · الولاية · المساحة (V4: the creation date is on the card)
     expect(PAGE).toContain('nameOf(locale, project.governorates as unknown as Named | null)')
-    expect(PAGE).toContain('<PageHeader\n        title={project.name}\n        lede={lede}')
-    // «الوثائق والقرارات» مطويّة في «نظرة عامّة»، كلّ سطر بصلاحيتو
+    expect(PAGE).toContain('back={{ href: base, label: t.projects.title }}\n        title={project.name}\n        sub={lede}')
+    expect(PARTS).toContain('{ label: p.createdAt, value:')
+    // «الوثائق والقرارات» في «نظرة عامّة» (V4: three tiles), كلّ واحدة بصلاحيتها
     expect(PAGE).toContain('<FileDecisions />')
-    expect(PAGE).toContain('<details id="file-decisions"')
+    expect(PAGE).toContain('<div id="file-decisions">')
     expect(PAGE).toContain("if (!canSeeEstimates && !siteAccess && !seesBudget) return null")
     expect(PAGE).toContain(".eq('status', 'validated').order('created_at', { ascending: false }).limit(1).maybeSingle()")
-    expect(PAGE).toContain('{canSeeEstimates && (\n            <div>\n              <dt className="text-xs text-muted">{f.validatedVersion}</dt>')
-    expect(PAGE).toContain('{siteAccess && (\n            <div>\n              <dt className="text-xs text-muted">{f.lastReport}</dt>')
-    expect(PAGE).toContain('{seesBudget && (\n            <div>\n              <dt className="text-xs text-muted">{f.initialBudget}</dt>')
+    expect(PAGE).toContain('{canSeeEstimates && (\n            <Stat\n              ai="calculator"\n              label={f.validatedVersion}')
+    expect(PAGE).toContain('{siteAccess && (\n            <Stat\n              ai="hardhat"\n              label={f.lastReport}')
+    expect(PAGE).toContain('{seesBudget && (\n            <Stat\n              ai="wallet"\n              label={f.initialBudget}')
     // «المالية»: الأصلية قبل المحيَّنة
-    expect(PAGE.indexOf('{t.budget.initial}')).toBeGreaterThan(0)
-    expect(PAGE.indexOf('{t.budget.initial}')).toBeLessThan(PAGE.indexOf('{t.budget.current}'))
+    expect(PAGE.indexOf('label={t.budget.initial}')).toBeGreaterThan(0)
+    expect(PAGE.indexOf('label={t.budget.initial}')).toBeLessThan(PAGE.indexOf('label={t.budget.current}'))
     for (const k of ['decisionsTitle', 'validatedVersion', 'initialBudget'] as const) {
       expect(ar.projectFile[k]).toBeTruthy()
       expect(fr.projectFile[k]).toBeTruthy()
@@ -258,19 +263,21 @@ describe('الخانات الأربعة كيما الماكيتة V3', () => {
     // V4 speed (agent 3): the offers are read with the versions, not after them
     expect(PAGE).toContain("seesClients ? factsRead.then((pf) => getOffersByVersions(pf.versions.map((v) => v.id))) : Promise.resolve([])")
     expect(PAGE).toContain("siteAccess ? sb().from('site_reports')")
-    // الرأس بلا مبالغ
-    expect(HEAD).not.toMatch(/formatMoney|AmountWords|amount/)
+    // الرأس بلا مبالغ (V4: the stage strip and the next-step band)
+    expect(BAND.length).toBeGreaterThan(500)
+    expect(BAND).not.toMatch(/formatMoney|AmountWords|Money|amount/)
     expect(QUERIES).not.toMatch(/contract_amount|total|amount_ht/)
   })
 
   it('الرأس: المرحلة، المسؤول، المطلوب الجاي وتاريخه، وزرّ للشاشة اللي فيها الخطوة', () => {
-    expect(HEAD).toContain('id="file-stage"')
-    expect(HEAD).toContain('id="file-lead"')
-    expect(HEAD).toContain('id="file-next"')
-    expect(HEAD).toContain('id="file-next-open"')
+    expect(BAND).toContain('id="file-stage"')
+    expect(BAND).toContain('id="file-lead"')
+    expect(BAND).toContain('id="file-next"')
+    expect(BAND).toContain('id="file-next-open"')
+    expect(BAND).toContain('<section id="file-head"')
     // V4 speed (agent 3): the head streams in (Suspense) once the step and the site access are read
     expect(PAGE).toContain('const [step, siteAccess] = await Promise.all([stepRead, accessRead])')
-    expect(PAGE).toContain('<ProjectFileHead step={step} lead={leadName} href={nextHrefOf(step, { locale, projectId: id, tabs, has, siteAccess: !!siteAccess })} t={t} />')
+    expect(PAGE).toContain('<FileNext step={step} lead={leadName} href={nextHrefOf(step, { locale, projectId: id, tabs, has, siteAccess: !!siteAccess })} t={t} />')
     expect(FILE).toContain("return devis && c.has('citizens.offer') ? `${devis}/offre` : devis")
   })
 })

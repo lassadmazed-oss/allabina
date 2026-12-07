@@ -2122,6 +2122,186 @@ a.ak-more-item:hover {
   padding: 0 14px 14px;
 }
 
+/* ── the project file (V4, 07/12): head + 7-stage strip, ONE dark "next step" band, tabs, one stack of cards ── */
+.ak-steps--bars {
+  margin-top: 2px;
+}
+@container (max-width: 43.99rem) {
+  /* 7 names never fit a phone: bars only, the band under the head says which stage it is */
+  .ak-steps--bars {
+    gap: 3px;
+    margin-bottom: 4px;
+  }
+  .ak-steps--bars .ak-step > :is(a, span) {
+    padding-top: 0;
+  }
+  .ak-steps--bars .ak-step-txt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+.ak-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 12px;
+  padding: 12px 16px;
+  border-radius: var(--ak-r);
+  background: var(--ak-ink);
+  color: #fff;
+}
+.ak-next-txt {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.ak-next-txt small {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ak-yellow);
+}
+.ak-next-txt b {
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.ak-next-n {
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: #d5d9dd;
+}
+.ak-next-txt > span {
+  font-size: 0.8rem;
+  color: #c9ced3;
+}
+.ak-next-txt strong {
+  color: #fff;
+}
+.ak-next .ak-btn {
+  flex: none;
+}
+.ak-next-skel {
+  display: block;
+  margin-bottom: 12px;
+}
+.ak-next + .ak-tabs,
+.ak-next-skel + .ak-tabs {
+  margin-bottom: 12px;
+}
+.ak-stack {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+/* the shared cards (metres, phases, purchases, contract…) bring their own outer margins: the stack spaces them */
+.ak-stack > *,
+.ak-stack > * > :is(section, div):first-child {
+  margin-block: 0;
+}
+.ak-stack .ak-stats,
+.ak-stack .ak-fold,
+.ak-stack .ak-grid {
+  margin-bottom: 0;
+}
+.ak-anchor,
+.ak-stack > [id] {
+  scroll-margin-top: calc(var(--ak-bar-h, 64px) + 12px);
+}
+.ak-file-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #efece4;
+}
+.ak-file-status label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ak-muted);
+}
+.ak-file-status select {
+  width: auto;
+  min-width: 10rem;
+}
+.ak-file-notes {
+  display: grid;
+  gap: 2px;
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--ak-paper);
+  font-size: 0.86rem;
+  white-space: pre-line;
+}
+.ak-file-notes b {
+  font-size: 0.76rem;
+  color: var(--ak-muted);
+  white-space: normal;
+}
+.ak-file-h3 {
+  margin: 12px 0 6px;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.ak-file-line {
+  margin: 0 0 8px;
+  font-size: 0.88rem;
+}
+.ak-file-line a {
+  text-decoration: underline;
+  text-decoration-color: var(--ak-yellow);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.ak-dim {
+  color: var(--ak-muted);
+  font-size: 0.8em;
+}
+.ak-bad {
+  color: var(--ak-bad);
+}
+.ak-file-acts,
+.ak-file-trash {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.ak-file-trash .ak-notice {
+  flex-basis: 100%;
+  margin: 0;
+}
+.ak-file-study {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  font-size: 0.86rem;
+}
+.ak-file-jump {
+  margin-inline-start: auto;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--ak-yellow);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+#file-card .ak-card-ttl small {
+  display: flex;
+}
+
 /* ── V4 compact on phones (owner 07/12: "a lot more compact, less bullshit, simpler") ──
    The first screen of a 375 phone shows the title, the main action on the same row, and real content: no hints, no
    second line of intro, tight spacing. Desktop keeps its room. */
@@ -2251,5 +2431,29 @@ a.ak-more-item:hover {
     margin-bottom: 8px;
     padding: 8px 12px;
     font-size: 0.82rem;
+  }
+}
+
+/* the project file on a phone: the band is one tight block, its button the full width under the text */
+@media (max-width: 1023.98px) {
+  .ak-next {
+    gap: 8px;
+    margin-bottom: 8px;
+    padding: 10px 12px;
+  }
+  .ak-next-txt b {
+    font-size: 1rem;
+  }
+  .ak-next .ak-btn {
+    flex: 1 1 100%;
+    min-height: 38px;
+  }
+  .ak-next + .ak-tabs,
+  .ak-next-skel + .ak-tabs {
+    margin-bottom: 8px;
+  }
+  .ak-stack {
+    gap: 8px;
+    margin-top: 8px;
   }
 }

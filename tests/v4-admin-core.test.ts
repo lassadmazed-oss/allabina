@@ -85,7 +85,7 @@ describe('V4 projets: photo cards, one job, the sheet for a new project', () => 
     expect(view).toContain('revoke all on project_covers from anon, authenticated;')
   })
   it('two waits after the session: rows with counts, then steps with photos; the form only when the sheet is open', () => {
-    expect(list).toContain("await Promise.all([getProjectList({ q, tab, status }), creating ? newProjectForm() : Promise.resolve(null)])")
+    expect(list).toContain("await Promise.all([getProjectList({ q, tab, status }), creating ? getProjectFormData() : Promise.resolve(null)])")
     expect(list).toContain('const [steps, covers] = await Promise.all([')
     expect(list).toContain('defaultOpen closeHref={here}')
     expect(read('app/[locale]/admin/projets/nouveau/page.tsx')).toContain("const q = new URLSearchParams({ nouveau: '1' })")
@@ -123,5 +123,44 @@ describe('never twice: a page head never repeats the door name (the top bar and 
   it.each(['app/[locale]/admin', 'components/admin'])('no kicker={…doors.…} under %s', (dir) => {
     const bad = files(dir).filter((f) => /kicker=\{[^}]*\bdoors\./.test(read(f)))
     expect(bad).toEqual([])
+  })
+})
+
+describe('the project file with the kit (V4, 07/12): one band, sheets for edit and delete, compact on phones', () => {
+  const file = read('app/[locale]/admin/projets/[id]/page.tsx')
+  const parts = read('components/admin/projects/FileParts.tsx')
+  const trash = read('components/admin/projects/TrashProject.tsx')
+  const css = read('styles/v4/admin.css')
+  it('the head: back to the list, ref · city · m², the 7 stages as a strip (bars only on a phone)', () => {
+    expect(file).toContain('back={{ href: base, label: t.projects.title }}')
+    expect(parts).toContain("export const FILE_PATH: readonly FileStage[] = FILE_STAGES.filter((s) => s !== 'archive')")
+    expect(parts).toContain('<Steps\n        bars')
+    expect(css).toMatch(/@container \(max-width: 43\.99rem\) \{[\s\S]*?\.ak-steps--bars \.ak-step-txt \{\s+position: absolute;/)
+  })
+  it('ONE dark band says the next step and holds its one button; the lead is on it, not twice on the card', () => {
+    expect(parts).toContain('<section id="file-head" className="ak-next"')
+    expect(parts).toContain("className={btn('gold')}")
+    expect(parts).not.toContain('{ label: p.lead, value: lead }')
+    expect(file).not.toContain('lead={leadName}\n            client={client}')
+  })
+  it('edit and delete open in the sheet, their data read only when open; old addresses check the right first', () => {
+    expect(file).toContain("const editing = canManage && sp.modifier === '1'")
+    expect(file).toContain("const trashing = !editing && has('projects.delete') && sp.supprimer === '1'")
+    expect(file).toContain('trashing ? getProjectFootprint(id) : Promise.resolve(null)')
+    expect(file).toContain('defaultOpen closeHref={page}')
+    expect(trash).toContain('defaultOpen closeHref={closeHref}')
+    expect(read('app/[locale]/admin/projets/[id]/modifier/page.tsx')).toMatch(/await requireStaff\(locale, 'projects\.file'\)[\s\S]*redirect\(/)
+    expect(read('app/[locale]/admin/projets/[id]/supprimer/page.tsx')).toMatch(/await requireStaff\(locale, 'projects\.delete'\)[\s\S]*redirect\(/)
+    expect(read('app/[locale]/admin/projets/nouveau/page.tsx')).toMatch(/await requireStaff\(locale, 'projects\.file'\)[\s\S]*redirect\(/)
+  })
+  it('a new quote opens in the sheet; the four tabs keep their ids and fit one phone row', () => {
+    expect(file).toContain('<Btn sheet={ESTIMATE_SHEET} kind="line" size="sm">')
+    expect(file).toContain('id: `file-tab-${x}`')
+    expect(read('components/admin/kit/Chips.tsx')).toContain('<Link id={c.id} href={c.href} scroll={false}')
+    expect(read('lib/i18n/v4/admin.ts')).toContain("tabs: { resume: 'Aperçu', etude: 'Étude et devis', chantier: 'Chantier', finance: 'Finances' }")
+  })
+  it('the shared cards keep their look but the stack spaces them (no double margins)', () => {
+    expect(file).toContain('<div className="ak-stack" data-tab={tab}>')
+    expect(css).toContain('.ak-stack > *,\n.ak-stack > * > :is(section, div):first-child {\n  margin-block: 0;\n}')
   })
 })

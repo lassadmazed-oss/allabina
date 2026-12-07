@@ -110,15 +110,21 @@ describe('العمليات والشاشات', () => {
     expect(list).toContain(".select(COLUMNS, { count: 'exact' }).is('deleted_at', null)")
     expect(list).toContain(".select('id', { count: 'exact', head: true }).is('deleted_at', null)")
     const file = read('app/[locale]/admin/projets/[id]/page.tsx')
-    expect(file).toContain("{(project.deleted_at || status !== 'active') && (")
-    expect(file).toContain("canDelete={has('projects.delete')}")
+    // V4 (agent 3): in the bin → the trash bar; otherwise «احذف…» in the "more" sheet, never for an "active" project
+    expect(file).toContain("const canTrash = has('projects.delete') && !deletedAt && status !== 'active'")
+    expect(file).toContain("{deletedAt ? <TrashBar kind=\"project\" id={id} deletedAt={deletedAt} canDelete={has('projects.delete')}")
+    expect(file).toContain("const trashing = !editing && has('projects.delete') && sp.supprimer === '1'")
   })
 
   it('شاشة التأكيد تقول شنوّة مربوط، والمشروع «جارٍ» بلا زرّ', () => {
+    // V4 (agent 3): the confirmation opens in the file's sheet; the old address checks the permission, then opens it
     const page = read('app/[locale]/admin/projets/[id]/supprimer/page.tsx')
     expect(page).toContain("await requireStaff(locale, 'projects.delete')")
-    expect(page).toContain('<ProjectFootprint footprint={footprint} t={t} />')
-    expect(page).toContain("const active = p.status === 'active'")
+    expect(page).toContain('redirect(`/${locale}/admin/projets/${id}?supprimer=1`)')
+    const sheet = read('components/admin/projects/TrashProject.tsx')
+    expect(sheet).toContain('<ProjectFootprint footprint={footprint} t={t} />')
+    expect(sheet).toContain("const active = project.status === 'active'")
+    expect(sheet).toContain('<form action={trashProjectAction}')
   })
 
   it('«المحذوفات»: المشاريع لمن عندو projects.delete، والحرفاء لمن عندو citizens.delete', () => {

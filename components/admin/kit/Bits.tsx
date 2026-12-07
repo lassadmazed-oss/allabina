@@ -139,10 +139,13 @@ export function Notice({ ok, err, t }: { ok?: string; err?: string; t: Dict }) {
 
 export type Step = { label: string; state: 'done' | 'now' | 'next'; href?: string; hint?: string }
 
-/** a short step strip (a partner's 5 steps, a client file's 5 steps): where the job is, at a glance */
-export function Steps({ steps, label, words }: { steps: readonly Step[]; label: string; words: { stepDone: string; stepNow: string; stepNext: string } }) {
+/**
+ * a short step strip (a partner's 5 steps, a client file's 5 steps): where the job is, at a glance.
+ * `bars`: on a narrow screen only the bars show (the names go to screen readers): for 6+ steps, say the current one elsewhere.
+ */
+export function Steps({ steps, label, words, bars = false }: { steps: readonly Step[]; label: string; words: { stepDone: string; stepNow: string; stepNext: string }; bars?: boolean }) {
   return (
-    <ol className="ak-steps" aria-label={label} style={{ '--n': steps.length } as React.CSSProperties}>
+    <ol className={`ak-steps${bars ? ' ak-steps--bars' : ''}`} aria-label={label} style={{ '--n': steps.length } as React.CSSProperties}>
       {steps.map((s, i) => {
         const state = s.state === 'done' ? words.stepDone : s.state === 'now' ? words.stepNow : words.stepNext
         const body = (

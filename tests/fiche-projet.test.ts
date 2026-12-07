@@ -164,10 +164,14 @@ describe('النموذج: الأشغال، الحريف، العقد، الرز�
 })
 
 describe('الصفحة: البطاقة للقراءة، والتعديل في شاشته', () => {
-  it('«عدّل البطاقة» شاشة وحدها، لمن يدير المشاريع؛ بعد الحفظ لا يُرجَع إلى النموذج', () => {
-    expect(EDIT).toContain("const session = await requireStaff(locale, 'projects.file')")
-    expect(PAGE).not.toContain('<ProjectForm')
-    expect(PAGE).toContain('{canManage && (\n                <Link id="project-edit" href={`${here}/modifier`} className={`${btnGhost} ms-auto`}>')
+  it('«عدّل البطاقة» في الورقة (V4)، لمن يدير المشاريع؛ بعد الحفظ لا يُرجَع إلى النموذج', () => {
+    // V4 (agent 3): the edit opens in the file's sheet (`?modifier=1`), its form data read only then; the old address
+    // checks the permission and opens the sheet (with the save action's `?err=`)
+    expect(EDIT).toContain("await requireStaff(locale, 'projects.file')")
+    expect(EDIT).toContain("const q = new URLSearchParams({ modifier: '1' })")
+    expect(PAGE).toContain("const editing = canManage && sp.modifier === '1'")
+    expect(PAGE).toContain('editing ? getProjectFormData() : Promise.resolve(null)')
+    expect(PAGE).toContain('<Link id="project-edit" href={editHref}')
     expect(ACTIONS).toContain('const page = id ? `${base}/${id}/modifier` : `${base}/nouveau`')
     expect(ACTIONS).toContain("redirect(withFlash(`${base}/${id}`, 'ok', 'saved'))")
     expect(parentOf('/ar/admin/projets/abc/modifier')).toBe('/ar/admin/projets/abc')
