@@ -6,6 +6,7 @@ import { amountWords } from '@/lib/amount-words'
 import { installPicker } from '@/lib/ds/picker'
 import type { Locale } from '@/lib/i18n'
 import { dsCover, type DsArch, type DsModel } from '@/components/ds/modeles/model-data'
+import { iconHref } from '@/components/ds/sprite-url'
 
 /**
  * النماذج = modeles.html متاع التصميم (07/12/2026، allabina-desing): الشريط (المساحة، النوع، الترتيب)، الشبكة، «شكون رسم
@@ -32,7 +33,7 @@ function Ic3d({ name, size }: { name: string; size: number }) {
 }
 const Glyph = ({ id, className = 'i' }: { id: string; className?: string }) => (
   <svg className={className} aria-hidden="true">
-    <use href={`#i-${id}`} />
+    <use href={iconHref(id)} />
   </svg>
 )
 

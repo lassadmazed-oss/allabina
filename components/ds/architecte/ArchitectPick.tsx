@@ -9,6 +9,7 @@ import { chooseArchitectAction } from '@/lib/actions/board'
 import { openBelow, withLocale, withoutFlash } from '@/lib/back'
 import type { Locale } from '@/lib/i18n'
 import { readTrail } from '@/lib/nav-trail'
+import { iconHref } from '@/components/ds/sprite-url'
 
 /**
  * «اختارو لمشروعي» (architecte.html: الزرّ الصغير تحت «استشيرو»، والورقة تطلب حساب) — نفس قواعد ArchitectChoice
@@ -109,7 +110,7 @@ export default function ArchitectPick({ locale, architectId, back, name, latin, 
   const open = (e: React.MouseEvent<HTMLButtonElement>) => {
     const next = encodeURIComponent(back)
     const title = latin ? `<bdi lang="en" dir="ltr">${esc(name)}</bdi>` : esc(name)
-    const arrow = '<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg>'
+    const arrow = `<svg class="i" aria-hidden="true"><use href="${iconHref('arrow')}"/></svg>`
     // الورقة تتحلّ في جذر الرأس: نلفّوها بكلاس الصفحة باش ياخذ شكل architecte.css
     const node = document.createElement('div')
     node.className = 'ds-c-architecte'

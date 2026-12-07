@@ -1,5 +1,6 @@
 import { BRAND_AR, Ic3d, pick } from '@/components/ds/parts'
 import type { Locale } from '@/lib/i18n'
+import { iconHref } from '@/components/ds/sprite-url'
 
 /**
  * الرسمة اللي على جنب الفورمولار (connexion.html وinscription.html كيما هوما، 07/12/2026). زينة برك (aria-hidden):
@@ -172,7 +173,7 @@ export function BadgeArt({ locale, state, name, wil, tel, done = 0, confirm = fa
           <span className="bd-clip"></span>
           <div className="bd-head">
             <svg className="bd-logo">
-              <use href="#i-logo" />
+              <use href={iconHref('logo')} />
             </svg>
             <b>{BRAND_AR}</b>
             <span>{L('بطاقة حريف', 'Carte client')}</span>

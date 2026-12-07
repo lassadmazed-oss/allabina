@@ -7,6 +7,7 @@ import { ArrowSwap, Ic3d, Ico, fmt, money } from '@/components/ds/packs/bits'
 import { perkRows, photosWord, projectsWord } from '@/components/ds/packs/perks'
 import type { Locale } from '@/lib/i18n'
 import { isUnlimited, packFitsAudience, quoteSubscription, type PackAudience, type PackAudienceGroup } from '@/lib/partners'
+import { iconHref } from '@/components/ds/sprite-url'
 
 /**
  * «باكات الشركاء» = packs.html + packs.js متاع التصميم كيما هوما (07/12/2026، «use every design I made exactly»): المهنة
@@ -548,7 +549,7 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
                 <div className="pa-inv-h">
                   <span className="pa-inv-logo">
                     <svg aria-hidden="true">
-                      <use href="#i-logo" />
+                      <use href={iconHref('logo')} />
                     </svg>
                   </span>
                   <span>

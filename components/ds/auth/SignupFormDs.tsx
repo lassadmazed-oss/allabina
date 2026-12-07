@@ -4,6 +4,7 @@ import AxSubmit from '@/components/ds/auth/AxSubmit'
 import { Ic3d, pick } from '@/components/ds/parts'
 import { requestPhoneCodeAction } from '@/lib/actions/phone-code'
 import type { Locale } from '@/lib/i18n'
+import { iconHref } from '@/components/ds/sprite-url'
 
 /**
  * فورمولار «أنشئ حسابك» (inscription.html كيما هو، 07/12/2026): الاسم واللقب، النمرة بـ+216، الولاية، كلمة السرّ
@@ -16,7 +17,7 @@ export default function SignupFormDs({ locale, next, governorates }: { locale: L
   const ok = (
     <span className="ax-ok" aria-hidden="true">
       <svg className="i" aria-hidden="true">
-        <use href="#i-check" />
+        <use href={iconHref('check')} />
       </svg>
     </span>
   )
@@ -27,7 +28,7 @@ export default function SignupFormDs({ locale, next, governorates }: { locale: L
   )
   const check = (
     <svg className="i" aria-hidden="true">
-      <use href="#i-check" />
+      <use href={iconHref('check')} />
     </svg>
   )
   return (
@@ -71,7 +72,7 @@ export default function SignupFormDs({ locale, next, governorates }: { locale: L
         <div className="ax-box" dir="ltr">
           <span className="ax-cc">
             <svg aria-hidden="true">
-              <use href="#i-tn" />
+              <use href={iconHref('tn')} />
             </svg>
             +216
           </span>
@@ -110,10 +111,10 @@ export default function SignupFormDs({ locale, next, governorates }: { locale: L
           <input className="ax-in" id="door-password" name="password" type="password" dir="ltr" required minLength={8} maxLength={72} autoComplete="new-password" placeholder="••••••••" data-strength aria-describedby="door-password-err" />
           <button className="ax-eye" type="button" data-eye aria-pressed="false" aria-label={L('ورّي كلمة السرّ', 'Afficher le mot de passe')}>
             <svg className="i i-a" aria-hidden="true">
-              <use href="#i-eye" />
+              <use href={iconHref('eye')} />
             </svg>
             <svg className="i i-b" aria-hidden="true">
-              <use href="#i-eye-off" />
+              <use href={iconHref('eye-off')} />
             </svg>
           </button>
         </div>

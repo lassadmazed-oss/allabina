@@ -2,7 +2,7 @@
 
 Branch `v4/1-public`, port 3311. New texts in `lib/i18n/v4/public.ts` (`dict.v4public`), new public styles in `styles/ds*`.
 
-**NEXT:** order F proposal for the manager (count the visitor's path home → «ابعثلنا»: pages, taps, fields, words on each first screen; MOCK before → after + F5 counts; rules F1–F6 in TRACKS.md), then the side-by-side pass page by page against the design twins (home DOM must go under 1500). When the manager says «database ready»: shoot the real home with real partners, the priced /projet, and fill the `unverified` rows.
+**NEXT:** the order F proposal is sent (section below), waiting for the owner's go. The icon sprite is out of the page (home 1404 → 1051 elements, «Side-by-side pass»). Now page by page against the design twins at 375 and 1366: list each difference, fix, re-shoot (choix / partenaires / modeles ≤120 KB; connexion `kept` only if it truly matches). Then the leftovers: /partenaires?zone caching, premium architects showing 0 projects, emails in the new style. When the manager says «database ready»: shoot the real home with real partners, the priced /projet, and fill the `unverified` rows.
 
 ## Plan
 
@@ -282,6 +282,114 @@ Element counts include header and footer, on the dev server. KB is measured on a
   in the «ابعثلنا» link (`carry()`), with `wantedStartMonths()`: «في أقرب وقت» = this month, «خلال 3 شهور» = +3, «خلال 6 شهور» =
   +6, «مازلت نخمّم» = no param. The answer stays in the note too. Agent 2's step-5 field reads it. Test in
   `tests/v4-public.test.ts` (each value passes `parseWantedStart`). Full suite 2983/2983, `tsc` clean.
+- **Icon sprite out of the page (side-by-side pass, 08/12).** The design's 67 icons were inline in every public page
+  (`svg.sprite`, 359 elements, in the HTML and again in the page data). Now one cached file, `public/ds/sprite.svg`
+  (28,981 bytes, served as `image/svg+xml`), and every icon is `<use href="/ds/sprite.svg?v=e22a833aa0#i-x">` through
+  `iconHref()` (`components/ds/sprite-url.ts`; `?v=` = first 10 of the file's sha1, so a new sprite gets a new link).
+  The header keeps only the brick-wall pattern inline (`DsSpriteDefs`, 8 elements: `url(#bricks-dark)` is used in the page).
+  `AuthShell` keeps the full sprite: agent 2's sign-in pages (`citoyen/entrer/*`, `mot-de-passe`) and `SignupForm` still
+  use `#i-…` and are not mine. The French arrow rule is now `use[href$='#i-arrow']`. Touched: `Ico` (light.tsx), the runtime
+  (phone-menu toggle and the sheet's 3 buttons), `ArchitectPick`'s sheet arrow, and the 9 app pages + 20 components with
+  direct links.
+  **Measured (dev server, no database):** home `/ar` 1404 → **1051** elements at 375 (1091 at 1366); HTML 426,165 →
+  364,196 bytes (−62 KB, dev mode); every public page loses the same 351 elements. **Checked in the browser:** 0 blank icons
+  among the visible ones (home ar 77 at 375 / 92 at 1366, fr 77, /presentation 36), phone menu icon menu → close → menu,
+  French: 14 arrows flipped, the 6 inside `.arrow-swap` left as the design has them; the sheet's back arrow drawn and
+  flipped in French, close drawn; `/ar/connexion` and agent 2's `/ar/citoyen/mot-de-passe` draw (its raw `#i-arrow` too).
+  0 console errors, 0 overflow. Shots: `shots/1-public/sprite/` (home-ar-375|1366, home-fr-375, presentation-ar-375).
+  Test `tests/v4-sprite.test.ts` (file = sprite, version = hash, no `#i-` left in my files, every icon id exists, header
+  without symbols); 7 tests moved to the new links (`app-shell`, `auth-mazed`, the arrow rule in 5). Full suite 2991/2991, `tsc` clean.
+
+## Side-by-side pass
+
+### Home `/` (08/12): element count, section by section (375, dev server, same script `scratchpad/dom3.js`)
+
+| Part | Design `index.html` | App (no database) |
+| --- | --- | --- |
+| Icon sprite (inline `svg.sprite`, every public page) | 347 | 359 → **8** (now `/ds/sprite.svg`, done 08/12) |
+| Header + phone menu | 74 + 34 | 75 + 36 |
+| Hero / ribbons | 64 / 122 | 64 / 122 |
+| «شركاؤنا» | 126 (8 sample cards) | 20 (join card only; about 126 with 8 partners) |
+| Projects / phases / journey / team / CTA | 105 / 79 / 106 / 51 / 29 | 106 / 82 / 106 / 51 / 29 |
+| «طرق البناء» / «لبنة بلبنة» / old partners strip / «واجهة الشركاء» | 122 / 178 / 273 / 1051 | not on the app home / needs the database / folded into «شركاؤنا» / needs the database |
+| Footer | 122 | 128 |
+| Scripts (dev mode) | 2 | 159 |
+| **Total** | **2906** | **1404 → 1051** |
+
+The port matches the design section for section; the weight is the design's own. With the database the app home also gets
+«لبنة بلبنة» and «واجهة الشركاء», so it will pass 1500. The one cut that changes nothing on screen: **the icon sprite out of
+the page** (`<use href="/ds/sprite.svg?v=…#i-x">`, one cached file): −359 elements and about −32 KB of HTML (twice that with the
+page data) on every public page. Done 08/12 (entry in «Done», 1404 → 1051), as planned: `public/ds/sprite.svg` generated from `components/ds/sprite.generated.ts` (a test
+keeps them equal); `Ico` and the 71 direct `#i-…` links in my files point to it; a tiny inline `<defs>` stays for
+`url(#bricks-dark)` and `url(#lg-gold)`; the French arrow rule becomes `use[href$='#i-arrow']`; `AuthShell` keeps the inline
+sprite for agent 2's sign-in pages (`citoyen/entrer/*`, `mot-de-passe`) and `SignupForm`, which are not mine.
+
+## Order F proposal: the visitor's path, home → «ابعثلنا» (08/12, waiting for the owner's go)
+
+Measured on the dev server at 375 px (phone), Arabic, house path («بناء دار»), a visitor with no account, every default accepted.
+Words = words visible on the first screen; taps = taps to move on (typing not counted). Same measuring script for before and
+after (`scratchpad/measure.js`). Shots in `shots/1-public/f-path/` (`before-*`, `after-*`). The simulator panes can't open
+without the database (they show «قيد التحضير»), so their questions are counted from the code (`SimWizard.tsx`) and the
+first-screen count comes from the design twin `simulateur.html`, which the app ports as is. Step 5 needs an account: counted
+from the code (agent 2's page).
+
+**Before (today):**
+
+| # | Screen | Page | Words on first screen | Gold buttons | Questions | Taps to move on |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Home | `/` | 44 (+ the install banner) | 2 (both to `/commencer`) | 0 | 1 |
+| 2 | Pick a project | `/commencer` | 43 | 1 (the header's «ابدأ مشروعك», on the page it opens) | 1 (7 cards) | 1 |
+| 3 | Simulator pane 1 «المشروع» | `/simulateur` | 70 (design twin), 5.4 screens tall | 1 | 5: presets, type, governorate, area, floors | 1 |
+| 4 | Pane 2 «الأشغال الكبرى» | same | — | 1 | 4: walls, foundation, ready-mix, method | 1 |
+| 5 | Pane 3 «الثانوية» | same | — | 1 | 2 (5 controls): plumbing, 4 extras | 1 |
+| 6 | Pane 4 «التشطيبات» | same | — | 1 | 5: finish level, floors, windows, doors, scope | 1 |
+| 7 | Estimate | same (`#resultat`) | — | 2 («اختار التشطيبات», «ابعث») | 0 | 1 |
+| 8 | Sign-up | `/citoyen/inscription` | 42 | 1 | 6: first name, last name, phone, governorate, password, password again (+ email) | 1 |
+| 9 | Step 5 «ابعثلنا» | `/citoyen/demandes/nouvelle` | (needs an account) | 1 | 8: type, area, governorate, city, plan y/n (+ file), architect y/n (+ which), budget, note; + start month (coming) | 3 (2 required radios + send) |
+
+Totals: **5 pages, 9 screens, 30 questions (31 with the start month), 11 taps**, 42–70 words per first screen. The governorate
+is asked 3 times (wizard, sign-up, step 5); type and area twice. The optional catalogue detour adds 2 pages (`/choix`, `/projet`).
+
+**After (proposal, mock shots `after-1-home`, `after-2-calc`, `after-3-result`, `after-4-send`):**
+
+| # | Screen | Page | Words on first screen | Gold buttons | Questions | Taps |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Home: title, «احسب داري», quiet link «مشروع آخر» | `/` | 9 | 1 | 0 | 1 |
+| 2 | Calculator: type (دار / فيلا / عمارة), area, floors; quiet «المزيد» | `/commencer` (house by default) | 15 | 1 «احسب» | 3 | 1 |
+| 3 | Estimate: the total in figures and words, finish level (default «متوسّط»), quiet «بدّل» | same page | 18 | 1 «ابعثلنا» | 1 (pre-chosen) | 1 |
+| 4 | Send sheet over the estimate: name, phone, governorate | same page (sheet) | 5 of its own | 1 «ابعث» | 3 | 1 |
+
+Totals: **2 pages, 4 screens, 6 questions (+1 pre-chosen), 4 taps**, 9–18 words per first screen, each question asked once.
+
+| F5 count | Before | After | Cut |
+| --- | --- | --- | --- |
+| Pages | 5 (7 with the catalogue) | 2 | −60 % |
+| Screens | 9 | 4 | −56 % |
+| Questions | 30 | 6 (+1 pre-chosen) | −80 % |
+| Taps to send | 11 | 4 | −64 % |
+| Words on a first screen | 42–70 | 9–18 | −60 to −85 % |
+| Gold buttons per screen | up to 2 | 1 | |
+
+**Nothing is deleted (fold or hide):**
+- The 13 other simulator questions (presets, walls, foundation, ready-mix, method, plumbing, the 4 extras, floors, windows,
+  doors, scope) move behind «المزيد» on the calculator, the same panes in a sheet. The finish level picks their defaults
+  (the simulator already links level → floors, windows, doors: `LEVEL_LINK`).
+- `/commencer`'s 7 project kinds: «احسب داري» goes straight to the house; the others (fence, shop, building, factory,
+  extension, existing) stay one tap away behind «مشروع آخر» (today's page).
+- The home's lead paragraph, «تعرّف على فريقنا», the photo counter and the 3 badges leave the first screen only (they stay
+  lower on the home).
+- Step 5's city, plan, architect, budget, note and start month become optional («زيد تفاصيل» in the sheet, or later in the
+  client space); the team calls the client anyway.
+- Sign-up: one name field; no password repeat; email stays optional behind «المزيد».
+- The catalogue (`/choix`, `/projet`) stays as an optional detour from «بدّل».
+
+**What it needs from others (not built until the owner says go):**
+- Owner decision (security): send from the sheet with name + phone, no password typed there. The account gets its password
+  later (SMS code where it is on, or «اختار كلمة سرّ» in the client space). Today a password is required to sign up.
+- Agent 3 / manager (auth and actions): one action that creates the account and the request together from the sheet; the
+  `gate_estimate` setting (account before the estimate) would have to move to the send step.
+- Agent 2: step 5 with only the governorate required, the rest optional.
+- Agent 1 (me): home hero, the one-screen calculator, the estimate, the send sheet; port to the design files after the go.
 
 ## Closed loop: where each piece lands (07/12, from the code; to be walked on the local database)
 

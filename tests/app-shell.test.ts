@@ -300,7 +300,7 @@ describe('الشعار في الصفحات (النهائي، 06/12/2026 — تف
     // رأس واحد لكلّ الشاشات فمرّة وحدة في الرأس ومرّة في الأسفل
     for (const [name, file] of [['header', HEADER], ['footer', read('components/SiteFooter.tsx')]] as const) {
       expect(file.match(/<Link className="brand" href=\{to\(''\)\}/g)?.length, name).toBe(1)
-      expect(file, name).toMatch(/<svg className="brand-mark" aria-hidden="true">\s+<use href="#i-logo" \/>/)
+      expect(file, name).toMatch(/<svg className="brand-mark" aria-hidden="true">\s+<use href=\{iconHref\('logo'\)\} \/>/)
       expect(file, name).toContain('<span className="brand-ar">{BRAND_AR}</span>')
     }
     expect(read('components/ds/sprite.generated.ts')).toMatch(/<symbol id=\\?"i-logo\\?"/)

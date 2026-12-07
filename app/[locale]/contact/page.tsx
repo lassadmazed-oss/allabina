@@ -11,6 +11,7 @@ import { getDict, toLocale } from '@/lib/i18n'
 import { pageSeo } from '@/lib/seo'
 import '@/styles/ds/legal.css'
 import '@/styles/ds-b4.css'
+import { iconHref } from '@/components/ds/sprite-url'
 
 /**
  * صفحة عمومية مخبّية (04/12/2026، «سرعة الصفحات العمومية»، المرحلة 2): ما تقراش الجلسة ولا الطلب، فتتحضّر مرّة
@@ -28,7 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 const plain = (s: string) => s.replace(/[⁦-⁩]/g, '')
 const Arrow = () => (
   <svg className="i" aria-hidden="true">
-    <use href="#i-arrow" />
+    <use href={iconHref('arrow')} />
   </svg>
 )
 

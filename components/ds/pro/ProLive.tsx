@@ -7,6 +7,7 @@ import { Ic3d, Ico, pick, v } from '@/components/ds/light'
 import { currencyLabel, formatNumber } from '@/lib/format'
 import type { Locale } from '@/lib/i18n'
 import { PRO_TRADES, type ProPack, type ProPic, type ProTrade } from '@/components/ds/pro/pro-data'
+import { iconHref } from '@/components/ds/sprite-url'
 
 /**
  * قلب «اللّبنة للشركاء» = pro.html + pro.js متاع التصميم كيما هوما (07/12/2026، إعادة التصميم الكاملة): الواجهة
@@ -770,10 +771,10 @@ function ArrowSwap() {
   return (
     <span className="arrow-swap" aria-hidden="true">
       <svg className="i">
-        <use href="#i-arrow" />
+        <use href={iconHref('arrow')} />
       </svg>
       <svg className="i">
-        <use href="#i-arrow" />
+        <use href={iconHref('arrow')} />
       </svg>
     </span>
   )

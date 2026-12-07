@@ -265,7 +265,7 @@ body:has(.ds-chrome) { background: #F7F5EF; }
    بـ`scale` (موش transform): حركة الفارة (translateX) تتقلب معاه، وأسهم «رجوع» اللي التصميم يقلبها بـscaleX(-1) ترجع
    لليسار وحدها. «السهمين اللي يتبادلو» (.arrow-swap) يتقلبو كمجموعة، والسهم اللي في وسطهم ما يتقلبش مرّة أخرى. */
 [dir='ltr'] :where(.ds) .arrow-swap { scale: -1 1; }
-[dir='ltr'] :where(.ds) :not(.arrow-swap) > svg:has(> use[href='#i-arrow']) { scale: -1 1; }
+[dir='ltr'] :where(.ds) :not(.arrow-swap) > svg:has(> use[href$='#i-arrow']) { scale: -1 1; }
 
 /* العناوين في صفحات التصميم بلا تضييق الحروف: app/globals.css يعطي h1 ‎-0.03em وh2 ‎-0.015em للفضاءات، وكان يدخل
    لصفحات التصميم ويبدّل وين ينقصّ العنوان (التصميم ما يضيّقش إلّا في كلاسات معيّنة، وهاذوما يغلبو هالقاعدة). */

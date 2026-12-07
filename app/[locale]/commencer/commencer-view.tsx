@@ -10,6 +10,7 @@ import { publicGovernorates } from '@/lib/public-cache'
 import { BUDGET_MAX, PLAN_WORK_KINDS, WORK_KINDS, isPlanWorkKind, type PlanWorkKind, type WorkKind } from '@/lib/work-kinds'
 import '@/styles/ds/start.css'
 import '@/styles/ds/wizard.css'
+import { iconHref } from '@/components/ds/sprite-url'
 
 const one = (v: string | string[] | undefined): string => (Array.isArray(v) ? (v[0] ?? '') : (v ?? '')).trim()
 
@@ -159,7 +160,7 @@ export default async function StartView({ locale, sp, session }: { locale: Local
                 </ol>
                 <p className="st-end">
                   <svg className="st-end-mark" aria-hidden="true">
-                    <use href="#i-logo" />
+                    <use href={iconHref('logo')} />
                   </svg>
                   <span>{L('مشروعك يبدا بفكرة ويولّي واقع خطوة بخطوة. من الفكرة للتنفيذ وحتّى التسليم.', 'Votre projet commence par une idée et devient réalité pas à pas : de l’idée au chantier, jusqu’à la livraison.')}</span>
                 </p>

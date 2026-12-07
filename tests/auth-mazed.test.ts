@@ -38,7 +38,7 @@ describe('شاشة الدخول والتسجيل', () => {
   })
 
   it('الدخول: التليفون بـ+216، والإيميل بنقرة (فريق اللَّبنة) — نفس الخانة للخادم', () => {
-    expect(LOGIN).toMatch(/<use href="#i-tn" \/>\s+<\/svg>\s+\+216\s+<\/span>/)
+    expect(LOGIN).toMatch(/<use href=\{iconHref\('tn'\)\} \/>\s+<\/svg>\s+\+216\s+<\/span>/)
     // زوز خيارات (ax-seg): الخانة المخبّية مسكّرة، ما تتبعثش
     expect(LOGIN).toContain('<input type="radio" name="by" value="mail" defaultChecked={byMail} />')
     expect(LOGIN).toContain('disabled={byMail}')

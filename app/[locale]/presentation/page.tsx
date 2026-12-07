@@ -11,6 +11,7 @@ import { publicCatalogue, publicLbina } from '@/lib/public-cache'
 import { pageSeo } from '@/lib/seo'
 import '@/styles/ds/presentation.css'
 import '@/styles/ds-b4.css'
+import { iconHref } from '@/components/ds/sprite-url'
 
 /**
  * صفحة عمومية مخبّية (04/12/2026، «سرعة الصفحات العمومية»، المرحلة 2): ما تقراش الجلسة ولا الطلب، فتتحضّر مرّة
@@ -114,10 +115,10 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
   const copy = (value: string, label: string) => (
     <button className="ap-copy" type="button" data-copy={value} aria-label={label}>
       <svg className="ico ap-copy-a" aria-hidden="true">
-        <use href="#i-copy" />
+        <use href={iconHref('copy')} />
       </svg>
       <svg className="ico ap-copy-b" aria-hidden="true">
-        <use href="#i-check" />
+        <use href={iconHref('check')} />
       </svg>
     </button>
   )
@@ -150,7 +151,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
                 </h1>
                 <p className="ap-motto" data-up style={v({ '--d': '.12s' })}>
                   <svg className="ap-logo" viewBox="0 0 48 48" aria-hidden="true">
-                    <use href="#i-logo" />
+                    <use href={iconHref('logo')} />
                   </svg>
                   <span>{L('نحسبوها قبل ما نبنيوها', 'On chiffre avant de construire')}</span>
                 </p>
@@ -406,7 +407,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
                   <div className="ap-paper" aria-hidden="true">
                     <p className="ap-paper-h">
                       <svg className="ap-logo" viewBox="0 0 48 48" aria-hidden="true">
-                        <use href="#i-logo" />
+                        <use href={iconHref('logo')} />
                       </svg>
                       <b>{L('عقد إنجاز', 'Contrat de travaux')}</b>
                       <small dir="ltr" data-today>
@@ -444,7 +445,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
                     </div>
                     <span className="ap-stamp">
                       <svg className="ap-logo" viewBox="0 0 48 48" aria-hidden="true">
-                        <use href="#i-logo" />
+                        <use href={iconHref('logo')} />
                       </svg>
                       <b>{L('مصادق', 'Validé')}</b>
                     </span>
@@ -745,7 +746,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
                   <header className="ap-card-h">
                     <span className="ap-card-logo">
                       <svg className="ap-logo" viewBox="0 0 48 48" aria-hidden="true">
-                        <use href="#i-logo" />
+                        <use href={iconHref('logo')} />
                       </svg>
                     </span>
                     <span>

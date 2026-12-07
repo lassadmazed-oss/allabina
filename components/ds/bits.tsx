@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { iconHref } from '@/components/ds/sprite-url'
 
 /**
  * قطع صغار يرجعو في برشا صفحات من التصميم (allabina-desing، 07/12/2026): السهمين اللي يتبادلو، زرّ «انسخ»، وتصاور
@@ -10,20 +11,20 @@ export function ArrowSwap() {
   return (
     <span className="arrow-swap" aria-hidden="true">
       <svg className="i" aria-hidden="true">
-        <use href="#i-arrow" />
+        <use href={iconHref('arrow')} />
       </svg>
       <svg className="i" aria-hidden="true">
-        <use href="#i-arrow" />
+        <use href={iconHref('arrow')} />
       </svg>
     </span>
   )
 }
 
-/** سهم وحدو (`<svg class="i"><use href="#i-arrow"/></svg>`) */
+/** سهم وحدو (`<svg class="i"><use href={iconHref('arrow')}/></svg>`) */
 export function ArrowI({ className = 'i' }: { className?: string }) {
   return (
     <svg className={className} aria-hidden="true">
-      <use href="#i-arrow" />
+      <use href={iconHref('arrow')} />
     </svg>
   )
 }
@@ -36,10 +37,10 @@ export function CopyBtn({ value, label, prefix = 'ct' }: { value: string; label:
   return (
     <button className={`${prefix}-copy`} type="button" data-copy={value} aria-label={label}>
       <svg className={`ico ${prefix}-copy-a`} aria-hidden="true">
-        <use href="#i-copy" />
+        <use href={iconHref('copy')} />
       </svg>
       <svg className={`ico ${prefix}-copy-b`} aria-hidden="true">
-        <use href="#i-check" />
+        <use href={iconHref('check')} />
       </svg>
     </button>
   )

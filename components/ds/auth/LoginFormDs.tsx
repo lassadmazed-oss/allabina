@@ -4,6 +4,7 @@ import { useActionState } from 'react'
 import AxSubmit from '@/components/ds/auth/AxSubmit'
 import type { LoginState } from '@/lib/actions/auth'
 import { loginRememberAction } from '@/lib/ds/login-action'
+import { iconHref } from '@/components/ds/sprite-url'
 
 export type LoginTexts = {
   by: string
@@ -79,7 +80,7 @@ export default function LoginFormDs({ locale, next, forgotHref, x, icons }: { lo
         <div className="ax-box" dir="ltr">
           <span className="ax-cc">
             <svg aria-hidden="true">
-              <use href="#i-tn" />
+              <use href={iconHref('tn')} />
             </svg>
             +216
           </span>
@@ -100,7 +101,7 @@ export default function LoginFormDs({ locale, next, forgotHref, x, icons }: { lo
           />
           <span className="ax-ok" aria-hidden="true">
             <svg className="i" aria-hidden="true">
-              <use href="#i-check" />
+              <use href={iconHref('check')} />
             </svg>
           </span>
         </div>
@@ -136,7 +137,7 @@ export default function LoginFormDs({ locale, next, forgotHref, x, icons }: { lo
           />
           <span className="ax-ok" aria-hidden="true">
             <svg className="i" aria-hidden="true">
-              <use href="#i-check" />
+              <use href={iconHref('check')} />
             </svg>
           </span>
         </div>
@@ -159,10 +160,10 @@ export default function LoginFormDs({ locale, next, forgotHref, x, icons }: { lo
           <input className="ax-in" id="login-password" name="password" type="password" autoComplete="current-password" placeholder="••••••••" required aria-describedby="login-password-err" />
           <button className="ax-eye" type="button" data-eye aria-pressed="false" aria-label={x.showPass}>
             <svg className="i i-a" aria-hidden="true">
-              <use href="#i-eye" />
+              <use href={iconHref('eye')} />
             </svg>
             <svg className="i i-b" aria-hidden="true">
-              <use href="#i-eye-off" />
+              <use href={iconHref('eye-off')} />
             </svg>
           </button>
         </div>
@@ -182,7 +183,7 @@ export default function LoginFormDs({ locale, next, forgotHref, x, icons }: { lo
         <input type="checkbox" name="remember" defaultChecked />
         <span className="ax-cb" aria-hidden="true">
           <svg className="i" aria-hidden="true">
-            <use href="#i-check" />
+            <use href={iconHref('check')} />
           </svg>
         </span>
         <span>{x.remember}</span>

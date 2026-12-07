@@ -16,6 +16,7 @@ import { publicAdSpaces, publicAds } from '@/lib/public-cache'
 import { pageSeo } from '@/lib/seo'
 import '@/styles/ds/publicite.css'
 import '@/styles/ds-b2/publicite.css'
+import { iconHref } from '@/components/ds/sprite-url'
 
 /**
  * صفحة عمومية مخبّية (04/12/2026، «سرعة الصفحات العمومية»، المرحلة 2): ما تقراش الجلسة ولا الطلب، فتتحضّر مرّة
@@ -124,7 +125,7 @@ export default async function AdvertisePage({ params }: { params: Promise<{ loca
                   <div className="pb-win-page">
                     <div className="pb-win-nav">
                       <svg className="pb-logo" viewBox="0 0 48 48" aria-hidden="true">
-                        <use href="#i-logo" />
+                        <use href={iconHref('logo')} />
                       </svg>
                       <i />
                       <i />
