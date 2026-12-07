@@ -1,0 +1,83 @@
+/*
+ * الدفعة 6 من إعادة التصميم (07/12/2026، «اخدم على الصفحات اللي ما صمّمتهاش باش يتماشاو مع الجديد»): الصفحات اللي
+ * ما عندهاش توأم في allabina-desing — ما لقيناهاش، ممنوع، التطبيق، المهنيين، مشروعك، العروض — مبنيين بلبنات التصميم
+ * (style.css: الألوان، الخطوط، .btn، .chip، .pt-chip/.pt-gold/.pt-sun، .section-head؛ legal.css: .lg-hero، .ct-way…).
+ * هنا برك القطع اللي ما فماش منها في التصميم، بنفس شكلو. كلّ كلاس يبدا بـb6-.
+ */
+
+/* ---------- الفرنسي: الأسهم تمشي للقدّام (التصميم مرسوم للعربي، السهم يشوف للشمال) ---------- */
+[dir='ltr'] :where(.ds) .b6-flip { scale: -1 1; }
+
+/* ---------- الصفحات بلا رأس: ما لقيناهاش (404) وممنوع ---------- */
+:where(.ds) .b6-bare {
+  position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; min-height: 100dvh;
+  background: linear-gradient(180deg, #FBF8F2, #F6F1E6);
+}
+:where(.ds) .b6-bare .pt-sun { top: auto; bottom: -290px; left: -210px; }
+:where(.ds) .b6-bare .pt-dotgrid { top: 130px; left: auto; right: 42px; }
+[dir='ltr'] :where(.ds) .b6-bare .pt-sun { left: auto; right: -210px; }
+[dir='ltr'] :where(.ds) .b6-bare .pt-dotgrid { right: auto; left: 42px; }
+:where(.ds) .b6-bare-top { position: relative; z-index: 2; display: flex; justify-content: center; padding-top: max(18px, env(safe-area-inset-top)); }
+:where(.ds) .b6-bare-in {
+  position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding-block: 36px 84px; text-align: center;
+}
+:where(.ds) .b6-bare h1 { margin: 16px 0 10px; font-size: clamp(30px, 3.8vw, 50px); font-weight: 700; line-height: 1.3; }
+:where(.ds) .b6-bare .b6-lead { max-width: 34em; font-size: 17px; line-height: 1.85; color: var(--muted); }
+:where(.ds) .b6-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 28px; }
+:where(.ds) .b6-acts .btn { --h: 54px; }
+
+/* العلامة والاسم (كيما رأس صفحات الدخول متاع التصميم، .ax-top .brand) */
+:where(.ds) .b6-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--ink); text-decoration: none; }
+:where(.ds) .b6-brand-mark { width: 40px; height: 40px; flex: none; transition: rotate .6s var(--ease-out); }
+:where(.ds) .b6-brand:hover .b6-brand-mark { rotate: -30deg; }
+:where(.ds) .b6-brand-text { display: flex; flex-direction: column; align-items: flex-start; padding-inline-start: 10px; border-inline-start: 1.5px solid var(--yellow); line-height: 1; }
+:where(.ds) .b6-brand-ar { font-family: var(--font-head); font-size: 22px; font-weight: 700; line-height: 1.15; }
+:where(.ds) .b6-brand-en { margin-top: 3px; font-family: var(--font-head); font-size: 9.5px; font-weight: 600; letter-spacing: .32em; color: var(--muted); }
+
+/* «404»: الصفر هو علامة اللَّبنة الذهبية، تدور شويّة */
+:where(.ds) .b6-code {
+  display: inline-flex; align-items: center; gap: .04em; direction: ltr; margin: 0;
+  font-family: var(--font-head); font-size: clamp(104px, 17vw, 210px); font-weight: 700; line-height: 1; letter-spacing: -.02em; color: var(--ink);
+}
+:where(.ds) .b6-code-o { width: .78em; height: .78em; flex: none; animation: ds-b6Spin 14s linear infinite; }
+@keyframes ds-b6Spin { to { rotate: 360deg; } }
+
+/* أيقونة كبيرة في لوحة (ممنوع) */
+:where(.ds) .b6-tile {
+  display: grid; place-items: center; width: 128px; height: 128px; padding: 14px; border-radius: 36px;
+  background: #fff; border: 1px solid var(--line); box-shadow: 0 30px 60px -40px rgba(20, 23, 26, .6);
+}
+:where(.ds) .b6-tile .ic3d { animation: ds-icFloat 5s ease-in-out infinite; }
+
+/* «ولّا امشي لـ»: شرائح بأيقونات ثلاثية الأبعاد */
+:where(.ds) .b6-quick { margin-top: 40px; }
+:where(.ds) .b6-quick-t { font-family: var(--font-head); font-size: 14px; font-weight: 500; color: var(--muted); }
+:where(.ds) .b6-quick ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+:where(.ds) .b6-quick .chip { text-decoration: none; transition: border-color .25s, translate .35s var(--ease-out); }
+:where(.ds) .b6-quick .chip:hover { border-color: var(--ink); translate: 0 -2px; }
+
+/* سهم الرجوع اللي يطفى فوق (BackArrow): دائرة بيضاء بخطّ التصميم */
+:where(.ds) .b6-back {
+  position: fixed; inset-inline-start: 14px; top: max(14px, env(safe-area-inset-top)); z-index: 30;
+}
+:where(.ds) .b6-back a {
+  display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; color: var(--ink); text-decoration: none;
+  background: #fff; border: 1px solid var(--line); box-shadow: 0 10px 24px -16px rgba(20, 23, 26, .55); transition: border-color .25s;
+}
+:where(.ds) .b6-back a:hover { border-color: var(--ink); }
+
+@media (max-width: 760px) {
+  :where(.ds) .b6-bare .pt-dotgrid { display: none; }
+  :where(.ds) .b6-bare-in { padding-block: 28px 64px; }
+  :where(.ds) .b6-bare h1 { font-size: clamp(26px, 7.6vw, 34px); }
+  :where(.ds) .b6-bare .b6-lead { font-size: 15.5px; }
+  :where(.ds) .b6-acts { flex-direction: column; align-items: stretch; width: 100%; max-width: 360px; }
+  :where(.ds) .b6-tile { width: 108px; height: 108px; border-radius: 30px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.ds) .b6-code-o, :where(.ds) .b6-tile .ic3d { animation: none; }
+}
+
+/* ممنوع: الشريحة الصفراء تحت اللوحة */
+:where(.ds) .b6-bare .b6-chip-top { margin-top: 22px; }
