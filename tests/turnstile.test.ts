@@ -39,7 +39,8 @@ const ACTIONS: [file: string, name: string, before: string][] = [
 const FORMS: [string, number][] = [
   ['components/PhoneDoor.tsx', 1],
   ['app/[locale]/citoyen/entrer/code/page.tsx', 1],
-  // «نسيت كلمة السرّ؟» في شاشة الدخول (connexion.html، 07/12/2026)
+  // التصميم (07/12/2026): «أنشئ حسابك» (inscription.html) و«نسيت كلمة السرّ؟» في شاشة الدخول (connexion.html)
+  ['components/ds/auth/SignupFormDs.tsx', 1],
   ['app/[locale]/connexion/page.tsx', 1],
   ['components/SignupForm.tsx', 1],
   ['components/CitizenForms.tsx', 1],

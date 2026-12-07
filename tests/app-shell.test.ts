@@ -310,11 +310,14 @@ describe('الشعار في الصفحات (النهائي، 06/12/2026 — تف
     }
     // الدخول والتسجيل على طريقة مزاد (03/12/2026): الشعار في كارت AuthScreen
     expect(read('components/AuthScreen.tsx')).toContain('<BrandLogo alt={t.brand} className="h-14 w-auto sm:h-16" />')
-    for (const file of ['app/[locale]/citoyen/inscription/page.tsx', 'app/[locale]/citoyen/entrer/page.tsx', 'app/[locale]/citoyen/entrer/code/page.tsx', 'app/[locale]/fournisseur/inscription/page.tsx']) {
+    for (const file of ['app/[locale]/citoyen/inscription/page.tsx', 'app/[locale]/fournisseur/inscription/page.tsx']) {
       expect(read(file), file).toContain('<AuthScreen')
     }
-    // الدخول في إطار التصميم (connexion.html، 07/12/2026): العلامة رسمة (aria-hidden)، والاسم مكتوب بجنبها وفي اسم الرابط
-    expect(read('app/[locale]/connexion/page.tsx')).toContain('<AuthShell')
+    // الدخول، «أنشئ حسابك» والكود في إطار التصميم (connexion.html وinscription.html، 07/12/2026): العلامة رسمة (aria-hidden)،
+    // والاسم مكتوب بجنبها وفي اسم الرابط
+    for (const file of ['app/[locale]/connexion/page.tsx', 'app/[locale]/citoyen/entrer/page.tsx', 'app/[locale]/citoyen/entrer/code/page.tsx']) {
+      expect(read(file), file).toContain('<AuthShell')
+    }
     const shell = read('components/ds/auth/AuthShell.tsx')
     expect(shell).toContain('<svg className="brand-mark" aria-hidden="true">')
     expect(shell).toContain('<span className="brand-ar">{BRAND_AR}</span>')

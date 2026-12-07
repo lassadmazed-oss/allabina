@@ -1,9 +1,11 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import PendingPicks from '@/components/PendingPicks'
-import AuthScreen from '@/components/AuthScreen'
-import PhoneDoor from '@/components/PhoneDoor'
-import { Flash } from '@/components/ui'
+import AuthRuntime from '@/components/ds/auth/AuthRuntime'
+import AuthShell, { AxFlash, SignupSteps } from '@/components/ds/auth/AuthShell'
+import { BadgeArt, MiniCard } from '@/components/ds/auth/AuthArt'
+import SignupFormDs from '@/components/ds/auth/SignupFormDs'
+import { pick } from '@/components/ds/parts'
 import { getSession } from '@/lib/auth'
 import { citizenNext } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -16,15 +18,18 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 /**
- * «ادخل برقمك» — باب الحريف بكود SMS (23/11/2026): الاسم والرقم، يجيه كود، يدخلو، وعندو حساب من أوّل
- * لحظة — بلا كلمة سرّ. رقم جديد يُفتح له ملفّ؛ رقم معروف يدخل لحسابه.
+ * «أنشئ حسابك» = inscription.html متاع التصميم كيما هو (07/12/2026): المراحل الثلاثة، الفورمولار، والبطاقة اللي
+ * تتطبع على جنب (في التليفون: البطاقة الصغيرة بحيطها فوق الفورمولار). باب الحريف بكود SMS (23/11/2026): الاسم
+ * والرقم والولاية وكلمة السرّ والموافقة، يجيه كود (entrer/code)، يدخلو، وعندو حساب من أوّل لحظة.
  * الكود مسكّر (الإدارة، أو المفتاح ناقص)؟ الباب القديم: التسجيل بكلمة السرّ، بنفس الوجهة.
+ *
+ * ما فماش في التصميم وتزاد بشكلو: غلطة الخادم فوق الفورمولار، و«اللي اخترتو» (القطع اللي اختارها زائراً).
  */
 export default async function EnterPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ next?: string; ok?: string; err?: string }> }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
-  const s = t.sms
+  const L = pick(locale)
   const asked = typeof sp.next === 'string' ? sp.next : ''
   // وجهة حريف من الموقع وحدها؛ غيرها يُرمى
   const next = asked !== '' && citizenNext(asked, locale) === asked ? asked : ''
@@ -35,26 +40,27 @@ export default async function EnterPage({ params, searchParams }: { params: Prom
   if (session) redirect(clientDoor(locale, next, false))
   if (!(await codeFlow())) redirect(clientDoor(locale, next, false))
 
-  // «أنشئ حسابك» على طريقة مزاد (03/12/2026): الاسم، التليفون بـ+216، الولاية، كلمة السرّ، الموافقة — ثمّ الكود
-  const a = t.authScreen
   const govs = (await getGovernorates()).map((g) => ({ code: g.code, name: nameOf(locale, g) }))
   return (
-    <AuthScreen
-      locale={locale}
-      t={t}
-      title={a.signupTitle}
-      below={
-        <p>
-          {a.haveAccount}{' '}
-          <Link id="door-password" href={`/${locale}/connexion${next ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-semibold text-ink underline underline-offset-4">
-            {a.login}
+    <AuthShell locale={locale} flow="signup" steps={<SignupSteps locale={locale} at={1} />} art={<BadgeArt locale={locale} />}>
+      {/* 1 · معلوماتك */}
+      <section className="ax-view" data-view="info" data-root aria-labelledby="v-info-h">
+        <h1 className="ax-h" id="v-info-h" tabIndex={-1}>
+          {L('أنشئ حسابك', 'Créez votre compte')}
+        </h1>
+        <p className="ax-sub">{L('ستّة حاجات صغار، وحسابك يتبنى حجرة بحجرة.', 'Six petites choses, et votre compte se construit brique par brique.')}</p>
+        <MiniCard locale={locale} />
+        <AxFlash ok={sp.ok} err={sp.err} t={t} />
+        <PendingPicks locale={locale} t={t} />
+        <SignupFormDs locale={locale} next={next} governorates={govs} />
+        <p className="ax-swap">
+          {L('عندك حساب؟', 'Vous avez un compte ?')}{' '}
+          <Link id="door-password" href={`/${locale}/connexion${next ? `?next=${encodeURIComponent(next)}` : ''}`}>
+            {L('ادخل', 'Entrer')}
           </Link>
         </p>
-      }
-    >
-      <Flash ok={sp.ok} err={sp.err} t={t} />
-      <PendingPicks locale={locale} t={t} />
-      <PhoneDoor locale={locale} t={t} next={next} full governorates={govs} />
-    </AuthScreen>
+      </section>
+      <AuthRuntime key={`${sp.err ?? ''}|${sp.ok ?? ''}`} fr={locale === 'fr'} />
+    </AuthShell>
   )
 }

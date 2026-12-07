@@ -66,8 +66,9 @@ describe('2. حفظ الإيميل', () => {
     // الوجهة ما ترجعش للشاشة هذي، وما تخرجش من فضاء الحريف
     expect(PAGE).toContain('citizenNext(asked, locale)')
     expect(PAGE).toContain('!asked.startsWith(`/${locale}/citoyen/entrer`)')
-    // الرسالة فوق العنوان
-    expect(PAGE.indexOf('<Flash')).toBeLessThan(PAGE.indexOf('{s.emailTitle}</h1>'))
+    // الرسالة فوق العنوان (AxFlash: نفس كلام Flash في شكل التصميم)
+    expect(PAGE).toContain('<AxFlash ok={sp.ok} err={sp.err} t={t} />')
+    expect(PAGE.indexOf('<AxFlash')).toBeLessThan(PAGE.indexOf("{nbsp(locale === 'fr', s.emailTitle)}"))
     expect(PAGE).toContain('robots: { index: false, follow: false }')
   })
 })
