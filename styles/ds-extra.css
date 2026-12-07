@@ -279,3 +279,9 @@ body:has(.ds-chrome) { background: #F7F5EF; }
    عرضه auto، «width: 100%» متاع .ic3d ما يتحسبش، فالتصويرة اللي ما تحمّلتش (ولّا ما زالت) تاخو 300×300 بإطار وتفيض على
    القائمة الكلّ. صندوق عادي (block) يخلّي الـ100% تتحسب على الصندوق: محمّلة ولّا لا، تقعد في بلاصتها (34 px). */
 :where(.ds) .mm-ic, :where(.ds) .mm-dot { display: block; }
+
+/* «رجوع للموقع» في التليفون (جولة المقارنة 08/12): التصميم يخبّي الكلمة بـdisplay:none (auth.css)، والرابط يولّي بلا اسم
+   لقارئ الشاشة. نفس الشكل، الكلمة تتخبّى من الشاشة برك. */
+@media (max-width: 420px) {
+  :where(.ds-c-auth) .ax-back > span:not(.i) { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

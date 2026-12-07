@@ -95,7 +95,7 @@ Element counts include header and footer, on the dev server. KB is measured on a
 | `/choix/[ref]` | todo | | |
 | `/choix/f/[key]` | todo | | |
 | `/choix/filtre` | todo | | |
-| `/choix` | todo | Layout not rebuilt yet. Closed loop (07/12): «ابدأ مشروعك» in «مشروعي» (picks, no house yet) opens the start of the estimate; picks stay | |
+| `/choix` | unverified | Side-by-side 08/12: shell matches choix.html; chips, cards and basket are data. Closed loop (07/12): «ابدأ مشروعك» in «مشروعي» (picks, no house yet) opens the start of the estimate; picks stay | |
 | `/commencer/f/[key]` | todo | | |
 | `/commencer/filtre` | todo | | |
 | `/commencer` | todo | Layout not rebuilt yet. Closed loop (07/12): its wizard answers now last 30 days in the browser | |
@@ -103,7 +103,7 @@ Element counts include header and footer, on the dev server. KB is measured on a
 | `/comment-ca-marche` | todo | | |
 | `/conditions` | todo | | |
 | `/confidentialite` | todo | | |
-| `/connexion` | wip | Keep me signed in added; sign-in now sets the header's «has account» hint itself (unverified: needs the database); side-by-side with connexion.html pending | connexion-ar-375/1366; 787 el (dev quick-login panel included); 0 errors |
+| `/connexion` | kept | Keep me signed in added; sign-in sets the header's «has account» hint itself (unverified: needs the database). Side-by-side 08/12: matches connexion.html at 375 and 1366; back link named on phones. «ادخل بكود SMS» card shows only with SMS codes on (unverified) | side/app-connexion-ar-375/1366, -fr-375 vs side/design-connexion-375/1366; 0 errors, 0 overflow |
 | `/contact` | todo | | |
 | `/etapes` | todo | | |
 | `/financement` | todo | | |
@@ -111,7 +111,7 @@ Element counts include header and footer, on the dev server. KB is measured on a
 | `/methodes/[code]` | todo | | |
 | `/methodes` | todo | | |
 | `/modeles/[slug]` | todo | | |
-| `/modeles` | todo | | |
+| `/modeles` | unverified | Side-by-side 08/12: shell matches modeles.html (hero, list, CTA); every other section is data | side/app-modeles vs side/design-modeles-375 |
 | `/modeles/s/[band]` | todo | | |
 | `/offres` | todo | | |
 | `/packs/m/[audience]` | todo | | |
@@ -120,7 +120,7 @@ Element counts include header and footer, on the dev server. KB is measured on a
 | `/partenaires/[ref]` | todo | | |
 | `/partenaires/f/[key]` | todo | | |
 | `/partenaires/filtre` | todo | | |
-| `/partenaires` | todo | | |
+| `/partenaires` | unverified | Side-by-side 08/12: shell matches partenaires.html; cards and map are data. Weight suspect: `hay` carries each full presentation | side/app-partenaires vs side/design-partenaires |
 | `/presentation` | todo | | |
 | `/prix` | todo | | |
 | `/pro` | todo | | |
@@ -323,6 +323,33 @@ page data) on every public page. Done 08/12 (entry in «Done», 1404 → 1051), 
 keeps them equal); `Ico` and the 71 direct `#i-…` links in my files point to it; a tiny inline `<defs>` stays for
 `url(#bricks-dark)` and `url(#lg-gold)`; the French arrow rule becomes `use[href$='#i-arrow']`; `AuthShell` keeps the inline
 sprite for agent 2's sign-in pages (`citoyen/entrer/*`, `mot-de-passe`) and `SignupForm`, which are not mine.
+
+### connexion, modeles, partenaires, choix (08/12, dev server, no database)
+
+Same script on both sides (`scratchpad/sections.js`: elements per top-level section). Design served on localhost:5500.
+Shots in `shots/1-public/side/` (`design-*` and `app-*`, 375 and 1366; connexion also in French).
+
+| Page | Design 375 (elements) | App 375, no database | Verdict |
+| --- | --- | --- | --- |
+| `connexion` | 386 (stage 282: login + SMS + reset + code views) | 787, of which ~400 is the dev-only quick-login box | **Matches** screen for screen at 375 and 1366 (header, hero art, segmented phone/e-mail, password, «خلّيني داخل», «ادخل», «أنشئ واحد», help line, pro link). Two parts differ by design: the «ادخل بكود SMS» card shows only when SMS codes are on (admin setting, **unverified** until the database), and the quick-login box exists on the dev machine only. |
+| `modeles` | 1517 (hero 50, list 625, architects 50, inside 166) | 492 (hero 25, list 45) | Shell matches (hero, list, «عجبك نموذج؟»). Everything else is data: the hero fan, the facts, the cards, «شكون رسم», «أفكار للداخل». **Unverified.** The design itself is over 1500 at 375. |
+| `partenaires` | 1262 (hero 62, body 580) | 699 (hero 36, body 252) | Shell matches (hero, groups, filters, «عندك شركة؟»); the cards and the map are data. **Unverified.** |
+| `choix` | 1370 (hero 111, body 624) | 487 (hero 46, body 41) | Shell matches (hero, body); the category chips, cards and basket are data. **Unverified.** |
+
+**Fixed:** on phones the design hides «رجوع للموقع» with `display: none`, which leaves the back link with no name for a
+screen reader. The words are now hidden only from the screen (`styles/ds-extra.css`; `auth.css` stays the design's
+copy). Same 38 px circle, name read in the page tree, no overflow. Test `tests/v4-side.test.ts`.
+
+**The 120 KB budget (data per page) cannot be measured without rows.** Dev-mode HTML today, empty: connexion 268 KB,
+modeles 171, partenaires 178, choix 183 (dev scripts included, not comparable to a production build). What will weigh, from
+the code, to measure first when the database is up:
+- `partenaires`: every partner is sent to the browser, each with `hay`, the search text built from name, tagline, **the
+  full presentation**, trade, address, perk and tags. With long presentations this is likely most of the page.
+- `modeles`: every published model is sent (short keys, gallery ids, cost per stage at the cheap and dear ends).
+- `choix`: 12 cards per page, rendered on the server; bounded by the page size.
+
+Design `modeles.html` at 1366 crashes headless Chrome (twice, even with the capture capped at 6000 px); its 375 shot is
+fine. The shoot script now stops cleanly when Chrome dies instead of hanging.
 
 ## Order F proposal: the visitor's path, home → «ابعثلنا» (08/12, waiting for the owner's go)
 
