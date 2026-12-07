@@ -29,7 +29,9 @@ describe('اختيارات العرض', () => {
     const action = read('lib/actions/display.ts')
     expect(action).toContain('await requireSession(locale)')
     expect(action).toContain("update({ display_prefs: cleanDisplay(input) }).eq('id', session.userId)")
-    expect(read('app/[locale]/admin/layout.tsx')).toContain('const display = cleanDisplay(prefs?.display_prefs)')
+    // V4 (07/12/2026): read with the session's profile (one query less per admin page)
+    expect(read('lib/auth.ts')).toContain("select('id, kind, full_name, email, status, display_prefs')")
+    expect(read('app/[locale]/admin/layout.tsx')).toContain('display={cleanDisplay(session.displayPrefs)}')
   })
 
   it('كلّ درجة كتابة عندها قاعدتها، والقائمة والصفحة تقرا المتغيّرات من الخادم', () => {
