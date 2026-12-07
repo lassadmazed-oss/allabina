@@ -188,7 +188,9 @@ describe('الصفحات العمومية الثلاث', () => {
     const prixParts = read('components/ds/prix/PrixParts.tsx')
     expect(prixParts).toContain('<b dir="ltr">')
     expect(prixParts).toContain('latinRuns(')
-    expect(pages.etapes).toContain('isolateNumbers(')
+    // «مراحل البناء» بالتصميم الجديد (07/12/2026): نصوص الإدارة تمرّ بـ<Latin> (اللاتيني والأرقام في <bdi dir="ltr">)
+    expect(pages.etapes).toContain('<Latin text={x.what} fr={fr} />')
+    expect(pages.etapes).toContain('<Latin text={x.tip} fr={fr} />')
   })
 })
 

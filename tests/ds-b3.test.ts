@@ -1,10 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { designOr, nb3, rangeWords } from '@/lib/ds/copy'
+import { ET_KEY, ET_W, etRound, etSays, etTotal } from '@/lib/ds/etapes'
+import { ET_DESIGN, etDur, etFacts, etPhases, splitDur } from '@/lib/ds/etapes-design'
 import { MT_CARD, MX, designed, mxKind, richRuns, splitName, splitRef } from '@/lib/ds/methods-design'
 import { METHOD_ORIGINAL } from '@/lib/ds/methods-original'
 import { numberRuns, parseNote, parsePrice, pxNorm, pxPlural, rangeStart, splitLabel } from '@/lib/ds/prix'
 import { PX_GROUPS, PX_PHOTOS, PX_ROWS, shortName } from '@/lib/ds/prix-design'
+import { HASIBA_DEFAULTS } from '@/lib/hasiba'
 /** lib/hasiba-data.ts فيه server-only: نفس الأقسام هنا */
 const PRICE_WATCH_CATS = ['gros', 'tech', 'fin', 'mo'] as const
 
@@ -181,5 +184,95 @@ describe('«الطريقة» (methode-bloc.html، methode-traditionnel.html)', (
     expect(page).toContain("(k === 'traditionnel' ? method.code === DEFAULT_METHOD : isSameCost(method) && faster)")
     expect(page).toContain('{isSameCost(method) && faster && (')
     expect(page).not.toMatch(/fini['"]/)
+  })
+})
+
+describe('«مراحل البناء» (etapes.html)', () => {
+  const page = read('app/[locale]/etapes/page.tsx')
+  const script = read('components/ds/etapes/EtapesScript.tsx')
+  const D = HASIBA_DEFAULTS.phases
+
+  it('المراحل من الإدارة بكلام التصميم وأرقامو (PH في etapes.js بالحرف)', () => {
+    const list = etPhases(D, false)
+    expect(list.map((x) => x.title)).toEqual(ET_DESIGN.map((x) => x.title))
+    expect(list.map((x) => x.row)).toEqual(['الأرض والتربة', 'البلان والرخصة', 'الأساسات والهيكل الأسود', 'الماء، الضوء والعزل', 'الجليز، الجبس والنجارة', 'الدهن والتسليم'])
+    expect(list.map((x) => [x.ph.lo, x.ph.hi])).toEqual([[2, 2], [3, 4], [38, 42], [18, 22], [28, 33], [6, 8]])
+    expect(list[0].ph.d.map((d) => +d.toFixed(4))).toEqual([2 / ET_W, 3 / ET_W, 4 / ET_W].map((d) => +d.toFixed(4)))
+    expect(list.slice(1, 5).map((x) => x.ph.d)).toEqual([[1, 2, 3], [3, 4, 5], [1.5, 2, 2.5], [2, 2.75, 3.5]])
+    expect(list.map((x) => x.ph.t)).toEqual([
+      ['2 أسابيع', '3 أسابيع', '4 أسابيع'],
+      ['شهر', 'شهرين', '3 أشهر'],
+      ['3 أشهر', '4 أشهر', '5 أشهر'],
+      ['شهر ونص', 'شهرين', 'شهرين ونص'],
+      ['شهرين', 'قرابة 3 أشهر', '3 أشهر ونص'],
+      ['3 أسابيع', '4 أسابيع', '5 أسابيع'],
+    ])
+    expect(list.map((x) => x.share)).toEqual(['2%', '3 – 4%', '38 – 42%', '18 – 22%', '28 – 33%', '6 – 8%'])
+    expect(list.map((x) => x.dur)).toEqual([['2 – 4', 'أسابيع'], ['1 – 3', 'أشهر'], ['3 – 5', 'أشهر'], ['1.5 – 2.5', 'شهر'], ['2 – 3.5', 'أشهر'], ['3 – 5', 'أسابيع']])
+    expect(list.filter((x) => x.big).map((x) => x.no)).toEqual([3])
+    // الواجهة: 6 مراحل، 9 – 16 شهر، 40%، والجدول الزمني لـ17 شهر و«قرابة 12 شهر»
+    const f = etFacts(list)
+    expect([f.count, f.fast, f.slow, f.usual, f.max, f.bigPct]).toEqual([6, 9, 16, 12, 17, 40])
+    expect(etTotal(f.usual, false)).toBe('قرابة 12 شهر')
+    expect(etTotal(9, false)).toBe('قرابة 9 أشهر')
+  })
+
+  it('المبالغ كيما التصميم (180 000): مدوّرة، وبالحروف', () => {
+    expect(etSays(3600, 3600, true)).toBe('3 600')
+    expect(etSays(68400, 75600, false)).toBe('68 400 – 75 600')
+    expect(etRound(4321)).toBe(4320)
+    expect(etRound(82540)).toBe(82500)
+    expect(rangeWords(etRound(5400), etRound(7200), 'ar')).toContain('إلى')
+    expect(ET_KEY).toBe('alb-etapes-budget')
+  })
+
+  it('كي الإدارة تبدّل، يبان كلامها، والكلمات القصيرة متاع التصميم تتنحّى', () => {
+    const edited = D.map((p, i) => (i === 2 ? { ...p, title_ar: 'الهيكل', desc_ar: 'شرح جديد', share_ar: '45% – 50% من الميزانية', duration_ar: '4 – 6 أشهر' } : p))
+    const list = etPhases(edited, false)
+    expect(list[2]).toMatchObject({ title: 'الهيكل', what: 'شرح جديد', row: 'الهيكل', gantt: 'الهيكل', tags: [], share: '45 – 50%', designed: false })
+    expect(list[2].ph.d).toEqual([4, 5, 6])
+    expect(list[0].title).toBe(ET_DESIGN[0].title)
+    expect(etFacts(list).bigPct).toBe(48)
+    // مرحلة سابعة: تتبنى بأيقونة وتصويرة، بلا كلام التصميم
+    const more = etPhases([...D, { ...D[5], num: '07', title_ar: 'الحديقة' }], false)
+    expect(more).toHaveLength(7)
+    expect(more[6]).toMatchObject({ title: 'الحديقة', tags: [], num: '07' })
+  })
+
+  it('بالفرنسي: نصوص الإدارة *_fr ومدد بالفرنسي', () => {
+    const list = etPhases(D, true)
+    expect(list[2].title).toBe(D[2].title_fr)
+    expect(list[3].ph.t).toEqual(['1,5 mois', '2 mois', '2,5 mois'])
+    expect(list[4].ph.t[1]).toBe('environ 3 mois')
+    expect(list[0].ph.t[0]).toBe('2 semaines')
+    expect(list[2].share).toBe('38 – 42 %')
+    expect(splitDur('2 à 4 semaines')).toEqual(['2 à 4', 'semaines'])
+    expect(etDur(1, true, true)).toBe('1 semaine')
+    expect(etTotal(12, true)).toBe('environ 12 mois')
+  })
+
+  it('الصفحة: مخبّية، أقسام التصميم، وما ضاع حتّى رابط من القديمة', () => {
+    cached(page)
+    expect(page).toContain('<div className="ds ds-c-etapes">')
+    expect(page).toContain("import '@/styles/ds/etapes.css'")
+    for (const cls of ['et-hero', 'et-facts-row', 'et-plan', 'et-budget', 'et-range', 'et-presets', 'et-bar', 'et-rows', 'et-plan-f', 'et-phases', 'et-grid', 'et-card', 'et-badge', 'et-tags', 'et-tip', 'et-more', 'et-note', 'et-time', 'et-pace', 'et-gantt', 'et-axis', 'et-end'])
+      expect(page, cls).toContain(cls)
+    expect(page).toContain('href={`/${locale}/simulateur?kind=construction`}')
+    expect(page).toContain('href={`/${locale}/commencer`}')
+    expect(page).toContain('<Link id="etapes-lbina" className="et-link" href={`/${locale}/brique-par-brique`}>')
+    expect(page).toContain('etPhases(hp.phases, fr)')
+    // المبلغ بالحروف تحت الميزانية وتحت «من ميزانيتك»
+    expect(page).toContain('data-bw')
+    expect(page).toContain('data-aw={i}')
+    expect(page).not.toContain('<AmountWords ')
+  })
+
+  it('etapes.js: الميزانية محفوظة، الورقة في التليفون، والجدول الزمني بالسرعات الثلاثة', () => {
+    expect(script).toContain("'use client'")
+    expect(script).toContain('localStorage.setItem(ET_KEY')
+    expect(script).toContain('ALB_SHEET')
+    expect(script).toContain("wrap.className = 'ds-c-etapes'")
+    expect(script).toContain('rangeWords(etRound(')
+    expect(script).toContain("const fwd = fr ? 'ArrowRight' : 'ArrowLeft'")
   })
 })

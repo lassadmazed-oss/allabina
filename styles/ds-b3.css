@@ -119,3 +119,30 @@
   [dir='ltr'] :where(.ds-c-methode) .mx-col-main { inset: 0 12% 14% 0; }
   [dir='ltr'] :where(.ds-c-methode) .mx-sum { padding: 12px; }
 }
+
+/* «مراحل البناء» (etapes.html): المعالم تتبع آخر الجدول الزمني (التصميم كتب 17؛ هنا --max من مدّة المراحل في الإدارة) */
+:where(.ds-c-etapes) .et-ticks i { inset-inline-start: calc(var(--m) / var(--max, 17) * 100%); }
+/* المبلغ بالحروف (زيادة على التصميم): تحت الميزانية، وتحت «من ميزانيتك» في البطاقة */
+:where(.ds-c-etapes) .et-budget > .ds-words { margin-top: -1px; padding-inline: 4px; }
+:where(.ds-c-etapes) .et-amt + .ds-words { margin-top: -6px; }
+:where(.ds-c-etapes) .et-sheet .ds-words { margin-top: -8px; }
+/* بالفرنسي الصفحة بالمراية: المسطرة تتعبّى من اليسار، الجدول الزمني يبدا من اليسار، والأسهم يمشيو لليمين */
+[dir='ltr'] :where(.ds-c-etapes) .et-hero .pt-sun { left: auto; right: -150px; }
+[dir='ltr'] :where(.ds-c-etapes) .et-hero .pt-dotgrid { left: auto; right: 46px; }
+[dir='ltr'] :where(.ds-c-etapes) .et-hl { background-position: left 0 bottom .1em; }
+.anim-ready[dir='ltr'] :where(.ds-c-etapes) [data-animate] .et-gold .pt-swoosh { clip-path: inset(0 100% 0 0); }
+.anim-ready[dir='ltr'] :where(.ds-c-etapes) [data-animate].is-in .et-gold .pt-swoosh { clip-path: inset(0); }
+[dir='ltr'] :where(.ds-c-etapes) .et-range::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--yellow) var(--p), #EEE9DD var(--p)); }
+[dir='ltr'] :where(.ds-c-etapes) .et-range::-moz-range-track { background: linear-gradient(to right, var(--yellow) var(--p), #EEE9DD var(--p)); }
+[dir='ltr'] :where(.ds-c-etapes) .et-ra, [dir='ltr'] :where(.ds-c-etapes) .et-total, [dir='ltr'] :where(.ds-c-etapes) .et-ax-l { text-align: right; }
+[dir='ltr'] :where(.ds-c-etapes) .et-plan-f a:hover .i, [dir='ltr'] :where(.ds-c-etapes) .et-dark:hover .i, [dir='ltr'] :where(.ds-c-etapes) .et-light:hover .i { translate: 3px 0; }
+[dir='ltr'] :where(.ds-c-etapes) .et-time::before { left: auto; right: -120px; }
+[dir='ltr'] :where(.ds-c-etapes) .et-gt { background: linear-gradient(to right, rgba(255, 255, 255, .1) 1px, transparent 1px) left / calc(200% / var(--max)) 100% repeat-x, rgba(255, 255, 255, .03); }
+[dir='ltr'] :where(.ds-c-etapes) .et-gt i { transform-origin: left; }
+[dir='ltr'] :where(.ds-c-etapes) .et-ticks i { translate: -50% 0; }
+[dir='ltr'] :where(.ds-c-etapes) .et-ticks i:first-child { translate: 0 0; }
+[dir='ltr'] :where(.ds-c-etapes) .et-end-card::after { -webkit-mask-image: linear-gradient(270deg, #000, transparent 55%); mask-image: linear-gradient(270deg, #000, transparent 55%); }
+@media (max-width: 640px) {
+  :where(.ds-c-etapes) .et-amt + .ds-words { margin-top: -4px; font-size: 10.5px; }
+  [dir='ltr'] :where(.ds-c-etapes) .et-hero .pt-sun { right: -120px; }
+}
