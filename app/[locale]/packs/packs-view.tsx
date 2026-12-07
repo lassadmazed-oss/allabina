@@ -49,12 +49,13 @@ export default async function PacksView({ locale, audience }: { locale: Locale; 
     publicDirectory(undefined, undefined, undefined),
   ])
 
-  // الباكات الكلّ (للمهن الأربعة): المهنة تتبدّل في المتصفّح، وكلّ مهنة تشوف اللي يخصّها (packFitsAudience)
+  // الباكات الكلّ (للمهن الأربعة): المهنة تتبدّل في المتصفّح، وكلّ مهنة تشوف اللي يخصّها (packFitsAudience بـ`audience` متاع
+  // Packs v2). publicPacks ← getPacks() يجيب المفعّلين برك: «Bureau» المؤجّل (is_active = false) ما يبانش
   const packs: DsPack[] = allPacks.map((p) => ({
     code: p.code,
     name: nameOf(locale, p),
     monthly: p.monthly_price,
-    year: p.sells_annual ? periodPrice(p, 'year', settings.annual_discount_rate) : null,
+    year: p.sells_annual && !p.price_on_request ? periodPrice(p, 'year', settings.annual_discount_rate) : null,
     annualPrice: p.annual_price,
     sellsMonthly: p.sells_monthly,
     sellsAnnual: p.sells_annual,
@@ -65,9 +66,18 @@ export default async function PacksView({ locale, audience }: { locale: Locale; 
     showsPhone: p.shows_phone,
     hasBanner: p.has_banner,
     trades: p.trades,
+    audience: p.audience,
+    catalogs: p.max_catalogs ?? 0,
+    articlePhotos: p.max_article_photos ?? 0,
+    refProjects: p.max_ref_projects ?? 0,
+    collections: p.max_collections ?? 0,
+    projects: p.max_projects ?? 0,
+    projectPhotos: p.max_project_photos ?? 0,
+    service: (locale === 'fr' ? p.service_fr || p.service_ar : p.service_ar || p.service_fr) || null,
+    priceOnRequest: p.price_on_request === true,
   }))
   // «عام كامل −…»: أكبر تخفيض للعام بين الباكات (التخفيض العامّ، ولّا ثمن العام المكتوب أقلّ من 12 شهر). ما يتعلنش كان موجب
-  const offs = packs.filter((p) => !p.isFree && p.monthly > 0 && p.year !== null).map((p) => 1 - (p.year as number) / (p.monthly * 12))
+  const offs = packs.filter((p) => !p.isFree && !p.priceOnRequest && p.monthly > 0 && p.year !== null).map((p) => 1 - (p.year as number) / (p.monthly * 12))
   const written = offs.some((x) => x > 0.004)
   const yearOff = settings.annual_discount_rate > 0 || written ? Math.max(settings.annual_discount_rate / 100, ...offs) : 0
 
@@ -100,6 +110,7 @@ export default async function PacksView({ locale, audience }: { locale: Locale; 
             yearOff={yearOff}
             launch={launchOpen(offer) ? { rate: offer.rate, months: offer.months, left: launchLeft(offer) } : null}
             branch={settings.branch_monthly_price !== null && settings.branch_monthly_price > 0 ? { included: settings.branches_included, price: settings.branch_monthly_price } : null}
+            notes={{ architect: t.partners.bArchOptionalSub, interior: t.partners.bArchOptionalSub }}
           />
 
           <section className="pa-more" aria-label={L('أسئلة أخرى', 'Autres questions')} data-animate>

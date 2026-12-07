@@ -7,7 +7,7 @@ import { WhenParam } from '@/components/UrlFlash'
 import PartnerAsk from '@/components/ds/partenaire/PartnerAsk'
 import PartnerLive, { type PvPhoto } from '@/components/ds/partenaire/PartnerLive'
 import { PvAdd, PvBasket } from '@/components/ds/partenaire/PartnerPick'
-import { PartnerPortfolio, PartnerReferences, PartnerServices, type PvProject } from '@/components/ds/partenaire/PartnerSlots'
+import { PartnerPortfolio, PartnerReferences, PartnerServices } from '@/components/ds/partenaire/PartnerSlots'
 import { metierIcon } from '@/components/ds/partenaires/metiers'
 import { Ic3d, Ico, pick, v } from '@/components/ds/parts'
 import { TRADE_ICONS } from '@/lib/catalogue'
@@ -15,6 +15,7 @@ import { articleSlug } from '@/lib/choices'
 import { displayPhone } from '@/lib/citizens'
 import { companyPhoneHref, companyPhoneLabel, companyWhatsappHref } from '@/lib/company'
 import { sizedFile, type ImageWidth } from '@/lib/file-image'
+import { architectWorks, referenceWorks } from '@/lib/ds/portfolio'
 import { flashTexts } from '@/lib/form'
 import { currencyLabel, formatNumber } from '@/lib/format'
 import { articleIn, hasArabic, partnerIn, tagsIn } from '@/lib/french-text'
@@ -124,11 +125,14 @@ export default async function PartnerDs({ locale, slug }: { locale: Locale; slug
   const trade = t.partners.trades[partner.trade]
   const icon = metierIcon(partner.trade)
 
-  const [catalogue, designs, meta] = await Promise.all([
+  // Packs v2 (lib/ds/portfolio.ts): المعماري الداخلي ← الخدمات وملفّ الأعمال؛ الشركات الأخرى (موش البنك) ← المشاريع المرجعية
+  const [catalogue, designs, meta, works] = await Promise.all([
     publicCatalogue(undefined, partner.supplier_id),
     arch ? publicModelsOf(partner.supplier_id) : Promise.resolve([] as HouseModel[]),
     publicPartnerMeta([partner.supplier_id]),
+    arch ? architectWorks(partner, locale, t, zoneOf) : kind !== 'financing' ? referenceWorks(partner, locale, t, zoneOf).then((projects) => ({ services: [], collections: [], projects })) : Promise.resolve({ services: [], collections: [], projects: [] }),
   ])
+  const { services, collections, projects } = works
   const articles = catalogue.slice(0, partner.max_articles).map((a) => articleIn(locale, a))
   const verified = meta.get(partner.supplier_id)?.verified ?? false
   const tagline = taglineOf(partner)
@@ -214,13 +218,6 @@ export default async function PartnerDs({ locale, slug }: { locale: Locale; slug
     const n = nameOf(locale, categories.find((c) => c.code === code))
     return n === '—' ? '' : n
   }
-
-  // البلايص اللي جات مع main afcd229 (Packs v2): فارغين حتّى يتدمج — PartnerSlots.tsx
-  // TODO عند الدمج: services ← أسامي partner.mission_types باللغة · collections ← getArchitectCollections(partner.supplier_id, max_collections)
-  // · projects ← getPartnerProjects(partner.supplier_id, arch ? 'portfolio' : 'reference', …) في شكل PvProject (lib/portfolio-queries.ts)
-  const services: string[] = []
-  const collections: string[] = []
-  const projects: PvProject[] = []
 
   const modelCard = (m: HouseModel, k: number) => {
     const c = coverOf(m.images)

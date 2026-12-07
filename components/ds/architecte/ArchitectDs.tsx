@@ -7,11 +7,12 @@ import { WhenParam } from '@/components/UrlFlash'
 import ArchitectAsk from '@/components/ds/architecte/ArchitectAsk'
 import ArchitectLive, { type DsGalleryItem } from '@/components/ds/architecte/ArchitectLive'
 import ArchitectPick from '@/components/ds/architecte/ArchitectPick'
-import { ArchitectPortfolio, ArchitectServices, type DsProject } from '@/components/ds/architecte/ArchitectPortfolio'
+import { ArchitectPortfolio, ArchitectServices } from '@/components/ds/architecte/ArchitectPortfolio'
 import { Ic3d, Ico, pick, v } from '@/components/ds/parts'
 import { displayPhone } from '@/lib/citizens'
 import { COMPANY, companyPhoneHref, companyPhoneLabel, companyWhatsappHref } from '@/lib/company'
 import { pickMethod } from '@/lib/construction'
+import { architectWorks } from '@/lib/ds/portfolio'
 import { sizedFile, type ImageWidth } from '@/lib/file-image'
 import { flashTexts } from '@/lib/form'
 import { currencyLabel, formatNumber } from '@/lib/format'
@@ -148,7 +149,8 @@ export default async function ArchitectDs({ locale, slug }: { locale: Locale; sl
   const zone = zoneOf(partner.governorate_code)
   const specName = (s: string) => (t.archi.specialties as Record<string, string>)[s] ?? s
   const specs = partner.specialties.filter((s) => SPEC[s])
-  const [allDesigns, meta] = await Promise.all([publicModelsOf(partner.supplier_id), publicPartnerMeta([partner.supplier_id])])
+  // Packs v2: الخدمات (mission_types)، المجموعات، ومشاريع ملفّ الأعمال — بحدود باكو (lib/ds/portfolio.ts)
+  const [allDesigns, meta, { services, collections, projects }] = await Promise.all([publicModelsOf(partner.supplier_id), publicPartnerMeta([partner.supplier_id]), architectWorks(partner, locale, t, zoneOf)])
   const verified = meta.get(partner.supplier_id)?.verified ?? false
   const tagline = taglineOf(partner)
   const perk = perkIn(locale, partner)
@@ -330,12 +332,6 @@ export default async function ArchitectDs({ locale, slug }: { locale: Locale; sl
       : []
   const coverage = [...new Set([zone, ...partner.branches.map((b) => zoneOf(b.governorate_code))].filter(Boolean))]
   const askPhoto = works.length ? { kind: 'partner' as const, id: works[works.length - 1].id } : null
-  // الأقسام اللي جات مع main afcd229 (الخدمات وملفّ الأعمال): البلايص جاهزين، فارغين حتّى يتدمج — ArchitectPortfolio.tsx
-  // TODO عند الدمج: services ← أسامي partner.mission_types باللغة · collections ← getArchitectCollections(partner.supplier_id, max_collections)
-  // · projects ← getPartnerProjects(partner.supplier_id, 'portfolio', { maxProjects, maxPhotosPerProject }) في شكل DsProject
-  const services: string[] = []
-  const collections: string[] = []
-  const projects: DsProject[] = []
 
   return (
     <>

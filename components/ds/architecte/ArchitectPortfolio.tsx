@@ -3,11 +3,10 @@ import { sizedFile } from '@/lib/file-image'
 import type { Locale } from '@/lib/i18n'
 
 /**
- * زوز بلايص جاهزين في صفحة المعماري (architecte.html) لـ«Packs v2، portfolio architecte» (main afcd229، 07/12/2026):
- * الفرع هذا ما فيهش lib/portfolio-queries.ts ولا mission_types، فالقسمين يجيو فارغين ويتخبّاو؛ كي يتدمج main، الصفحة
- * تعدّيلهم المعطيات (getArchitectCollections · getPartnerProjects(…, 'portfolio') · partner.mission_types) والشكل جاهز
- * بلغة التصميم: «الخدمات» كبسولات كيف الاختصاصات، و«ملفّ أعمالو» بطاقات كيف «من خدمتو». نفس المعرّفات القديمة
- * (#architect-services و#architect-portfolio) باش الروابط تقعد تخدم.
+ * زوز أقسام في صفحة المعماري (architecte.html) لـ«Packs v2، portfolio architecte» (main afcd229، 07/12/2026): المعطيات
+ * تجي من lib/ds/portfolio.ts (partner.mission_types · getArchitectCollections · getPartnerProjects(…, 'portfolio'))، والشكل
+ * بلغة التصميم: «الخدمات» كبسولات كيف الاختصاصات، و«ملفّ أعمالو» بطاقات كيف «من خدمتو». كلّ قسم يتخبّى كي يكون فارغ.
+ * نفس المعرّفات القديمة (#architect-services و#architect-portfolio) باش الروابط تقعد تخدم.
  */
 
 /** مشروع من ملفّ الأعمال كيما يتعرض: النصوص باللغة، الصورة الأولى (`/api/files/<kind>/<id>`)، والسطر (المجموعة · الولاية · العام · المساحة) */

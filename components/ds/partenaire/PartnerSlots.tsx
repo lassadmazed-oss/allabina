@@ -3,12 +3,12 @@ import { sizedFile } from '@/lib/file-image'
 import type { Locale } from '@/lib/i18n'
 
 /**
- * بلايص الأقسام اللي جات مع Packs v2 في main (`afcd229`، يتدمج من بعد) — بلغة partenaire.html، فارغة توّا:
+ * الأقسام اللي جات مع Packs v2 في main (`afcd229`) — بلغة partenaire.html:
  *   · `#architect-services`  (المعماري الداخلي هنا؛ المعماري في ArchitectPortfolio.tsx): أنواع المهمّات و«احجز موعد» لـ#contact؛
  *   · `#architect-portfolio`: المجموعات (أزرار) وبطاقات المشاريع (تصويرة، عنوان، المجموعة/الولاية/العام/المساحة، الأدوار، ملخّص)؛
  *   · `#partner-references`: المشاريع المرجعية للشركات الأخرى (موش البنوك).
- * المعطيات في الدمج: mission_types · getArchitectCollections · getPartnerProjects(…, 'portfolio' | 'reference') — lib/portfolio-queries.ts.
- * بلا معطيات: ما يبان شيء.
+ * المعطيات من lib/ds/portfolio.ts: mission_types · getArchitectCollections · getPartnerProjects(…, 'portfolio' | 'reference')،
+ * بحدود باك الشريك. بلا معطيات: ما يبان شيء.
  */
 
 /** مشروع: `photo` = '/api/files/<kind>/<id>' ولّا null؛ `line` = المجموعة · الولاية · العام · المساحة */

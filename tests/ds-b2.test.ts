@@ -35,9 +35,26 @@ describe('«باكات الشركاء» = packs.html', () => {
     expect(VIEW + DS).not.toMatch(/from ['"].*packs-data/)
     expect(DS).toContain('<AmountWords amount={price.v} locale={locale} className="ds-words" />')
   })
-  it('بلاصة Packs v2: ملاحظة تحت باكات المعماري (`notes`)', () => {
-    expect(DS).toContain('notes?: Partial<Record<PackAudience, string>>')
+  it('Packs v2: الجمهور، الحدود الجديدة، الخدمة باللغة، «سعر بعد التجربة»، والملاحظة تحت باكات المعماري', () => {
+    const PERKS = read('components/ds/packs/perks.ts')
+    // الجمهور يفرز (المعماري ما يشوفش باكات المزوّد)، و«Bureau» المطفي ما يجيش: publicPacks ← getPacks() بالمفعّلين برك
+    expect(VIEW).toContain('audience: p.audience,')
+    expect(DS).toContain('all.filter((p) => packFitsAudience(p, aud))')
+    expect(read('lib/public-cache.ts')).toContain("export const publicPacks = kept('packs', () => getPacks())")
+    expect(read('lib/partner-queries.ts')).toMatch(/getPacks = cache\(async \(activeOnly = true\)[\s\S]{0,600}if \(activeOnly\) query = query\.eq\('is_active', true\)/)
+    // الحدود: المزوّد (كاتالوجات، تصاور كلّ قطعة، مشاريع مرجعية، طلبات التسعيرة) والمعماري (مشاريع، تصاور كلّ مشروع، مجموعات)
+    for (const k of ['pack.max_catalogs', 'pack.max_article_photos', 'pack.max_ref_projects', 'pack.max_projects', 'pack.max_project_photos', 'pack.max_collections']) expect(PERKS).toContain(k)
+    expect(PERKS).toContain("const service = locale === 'fr' ? pack.service_fr || pack.service_ar : pack.service_ar || pack.service_fr")
+    expect(VIEW).toContain("service: (locale === 'fr' ? p.service_fr || p.service_ar : p.service_ar || p.service_fr) || null,")
+    // «سعر يُثبّت بعد التجربة»: لا رقم، لا فاتورة، لا عام
+    expect(VIEW).toContain("year: p.sells_annual && !p.price_on_request ? periodPrice(p, 'year', settings.annual_discount_rate) : null,")
+    expect(DS).toContain('const quote = pack && !pack.isFree && !pack.priceOnRequest ? quoteSubscription(')
+    expect(DS).toContain("<b>{L('سعر يُثبّت بعد التجربة', 'Tarif pilote / sur demande')}</b>")
+    // الملاحظة للمعماري والمعماري الداخلي
     expect(DS).toContain('<p className="pa-foot ds-pa-note" id="packs-arch-note">')
+    expect(VIEW).toContain('notes={{ architect: t.partners.bArchOptionalSub, interior: t.partners.bArchOptionalSub }}')
+    // كلّ مبلغ بحروفو: التخفيض في الفاتورة زادة
+    expect(DS).toContain('<AmountWords amount={quote.discount} locale={locale} className="ds-words" />')
   })
 })
 
@@ -156,10 +173,19 @@ describe('صفحة الشريك = partenaire.html', () => {
     expect(DS).toContain('<Link id="architect-designs-all" className="pv-more" href={`${here}?tous=1#architect-designs`}>')
   })
 
-  it('بلايص Packs v2 بنفس المعرّفات، فارغين حتّى يتدمج main', () => {
+  it('Packs v2 بنفس المعرّفات: خدمات وملفّ أعمال المعماري الداخلي، ومشاريع مرجعية للباقين (موش البنك)', () => {
     for (const id of ['id="architect-services"', 'id="architect-portfolio"', 'id="partner-references"']) expect(SLOTS).toContain(id)
     expect(DS).toContain('<PartnerServices locale={locale} services={services} />')
     expect(DS).toContain("kind !== 'financing' && <PartnerReferences locale={locale} projects={projects} />")
+    expect(DS).toContain("arch ? architectWorks(partner, locale, t, zoneOf) : kind !== 'financing' ? referenceWorks(partner, locale, t, zoneOf)")
+    const WORKS = read('lib/ds/portfolio.ts')
+    // نفس الحدود متاع الصفحة القديمة (afcd229)
+    expect(WORKS).toContain('getArchitectCollections(partner.supplier_id, partner.max_collections ?? 2)')
+    expect(WORKS).toContain("getPartnerProjects(partner.supplier_id, 'portfolio', { maxProjects: partner.max_projects ?? 6, maxPhotosPerProject: partner.max_project_photos ?? 8 })")
+    expect(WORKS).toContain("getPartnerProjects(partner.supplier_id, 'reference', { maxProjects: partner.max_ref_projects ?? 3, maxPhotosPerProject: partner.max_article_photos ?? 4 })")
+    expect(WORKS).toContain('t.nav.rfqModes[p.supply_mode]')
+    expect(WORKS).toContain('t.nav.projectRoles[r]')
+    expect(WORKS).not.toMatch(NO_SESSION)
   })
 
   it('الفرنسية بالمراية، و44 px للصبع', () => {

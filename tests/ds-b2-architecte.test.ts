@@ -120,11 +120,15 @@ describe('صفحة المعماري كيما التصميم', () => {
     expect(PAGE).not.toMatch(/getSession|cookies\(|headers\(/)
   })
 
-  it('البلايص متاع main (Packs v2، portfolio architecte): #architect-services و#architect-portfolio جاهزين', () => {
+  it('Packs v2 (portfolio architecte): الخدمات من mission_types، المجموعات ومشاريع ملفّ الأعمال', () => {
     expect(SLOTS).toContain('<div id="architect-services" className="ds-aq-services">')
     expect(SLOTS).toContain('<div id="architect-portfolio" className="ds-aq-portfolio">')
     expect(DS).toContain('<ArchitectServices locale={locale} services={services} />')
     expect(DS).toContain('<ArchitectPortfolio locale={locale} collections={collections} projects={projects} />')
+    expect(DS).toContain('architectWorks(partner, locale, t, zoneOf)')
+    const WORKS = read('lib/ds/portfolio.ts')
+    expect(WORKS).toContain('const missions = t.archi.missions as Record<string, string>')
+    expect(WORKS).toContain('partner.mission_types ?? []')
   })
 
   it('الفرنسية بالمراية، و44 px للصبع', () => {

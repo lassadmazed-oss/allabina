@@ -4,9 +4,9 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type Keyboard
 import AmountWords from '@/components/AmountWords'
 import { SupplierLink } from '@/components/HeaderAccount'
 import { ArrowSwap, Ic3d, Ico, fmt, money } from '@/components/ds/packs/bits'
-import { perkRows, photosWord } from '@/components/ds/packs/perks'
+import { perkRows, photosWord, projectsWord } from '@/components/ds/packs/perks'
 import type { Locale } from '@/lib/i18n'
-import { isUnlimited, packFitsAudience, quoteSubscription, type PackAudience } from '@/lib/partners'
+import { isUnlimited, packFitsAudience, quoteSubscription, type PackAudience, type PackAudienceGroup } from '@/lib/partners'
 
 /**
  * «باكات الشركاء» = packs.html + packs.js متاع التصميم كيما هوما (07/12/2026، «use every design I made exactly»): المهنة
@@ -35,6 +35,18 @@ export type DsPack = {
   showsPhone: boolean
   hasBanner: boolean
   trades: string[] | null
+  /** Packs v2: جمهور الباك (مزوّد / معماري / الكلّ) — packFitsAudience يفرز بيه */
+  audience?: PackAudienceGroup
+  catalogs: number
+  articlePhotos: number
+  refProjects: number
+  collections: number
+  projects: number
+  projectPhotos: number
+  /** الخدمة المضافة بلغة الصفحة (service_ar / service_fr) */
+  service: string | null
+  /** «سعر يُثبّت بعد التجربة»: بلا ثمن، بلا فاتورة */
+  priceOnRequest: boolean
 }
 export type FanPic = { src: string; cap: string }
 export type PacksDsProps = {
@@ -47,10 +59,7 @@ export type PacksDsProps = {
   yearOff: number
   launch: { rate: number; months: number; left: number } | null
   branch: { included: number; price: number } | null
-  /**
-   * ملاحظة تحت الباكات لجمهور (Packs v2 في main، `p.bArchOptionalSub` للمعماري والمعماري الداخلي): بلاصة فارغة توّا،
-   * تتعبّى في الدمج — نفس شكل `.pa-foot`، id="packs-arch-note"
-   */
+  /** ملاحظة تحت الباكات لجمهور (Packs v2: `t.partners.bArchOptionalSub` للمعماري والمعماري الداخلي) — نفس شكل `.pa-foot`، id="packs-arch-note" */
   notes?: Partial<Record<PackAudience, string>>
 }
 
@@ -139,7 +148,7 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
   const fallback = packs[Math.floor((packs.length - 1) / 2)]?.code ?? ''
   const sel = packs.some((p) => p.code === picked) ? (picked as string) : fallback
   const pack = packs.find((p) => p.code === sel) ?? null
-  const anyYear = packs.some((p) => p.sellsAnnual && p.year !== null && !p.isFree)
+  const anyYear = packs.some((p) => p.sellsAnnual && p.year !== null && !p.isFree && !p.priceOnRequest)
   const yearOn = year && anyYear
   const trade = tradeOf(aud)
   const signup = to(`/fournisseur/inscription${aud === 'catalogue' ? '' : `?metier=${trade.k}`}`)
@@ -196,13 +205,13 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
   }
 
   // «من … في الشهر» في المروحة: أرخص باك بالفلوس
-  const paid = packs.filter((p) => !p.isFree && p.monthly > 0)
+  const paid = packs.filter((p) => !p.isFree && !p.priceOnRequest && p.monthly > 0)
   const fromPrice = paid.length > 0 ? Math.min(...paid.map((p) => (yearOn && p.sellsAnnual && p.year !== null ? p.year / 12 : p.monthly))) : null
   const offPct = Math.round(yearOff * 100)
 
   // الفاتورة: نفس حساب القاعدة (quoteSubscription) — شهر ولّا عام، عرض الانطلاق ولّا تخفيض العام (الأكبر)
   const months = yearOn && pack?.sellsAnnual ? 12 : 1
-  const quote = pack && !pack.isFree ? quoteSubscription(pack.monthly, months, 0, launch ? { rate: launch.rate, months: launch.months } : null, annualRate, pack.sellsAnnual ? pack.annualPrice : null) : null
+  const quote = pack && !pack.isFree && !pack.priceOnRequest ? quoteSubscription(pack.monthly, months, 0, launch ? { rate: launch.rate, months: launch.months } : null, annualRate, pack.sellsAnnual ? pack.annualPrice : null) : null
 
   // في التليفون: كلّ مربّع في سطرو، والباك المحلول تحت سطر المربّع المختار (ds-b2/packs.css)
   const n = packs.length
@@ -308,7 +317,27 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
               const price = shownPrice(p, yearOn)
               const m = money(price.v)
               const isSel = p.code === sel
-              const rows = perkRows({ max_photos: p.photos, max_articles: p.articles, shows_phone: p.showsPhone, has_banner: p.hasBanner, featured: p.featured }, aud, locale)
+              const rows = perkRows(
+                {
+                  max_photos: p.photos,
+                  max_articles: p.articles,
+                  shows_phone: p.showsPhone,
+                  has_banner: p.hasBanner,
+                  featured: p.featured,
+                  max_catalogs: p.catalogs,
+                  max_article_photos: p.articlePhotos,
+                  max_ref_projects: p.refProjects,
+                  max_collections: p.collections,
+                  max_projects: p.projects,
+                  max_project_photos: p.projectPhotos,
+                  service_ar: p.service,
+                },
+                aud,
+                locale,
+              )
+              // التصويرة: المعماري يقرا مشاريع ملفّ أعمالو (Packs v2)، والباقين التصاور في صفحتهم
+              const archPf = (aud === 'architect' || aud === 'interior') && p.projects > 0
+              const shots = archPf ? p.projects : p.photos
               const twelve = Math.round(p.monthly * 12 * 1000) / 1000
               const pic = list[k % list.length]
               const words = <AmountWords amount={price.v} locale={locale} className="ds-words" />
@@ -332,6 +361,14 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
                           <b>{L('مجّاني', 'Gratuit')}</b>
                         </span>
                         <span className="pa-per">{L('بلا اشتراك ولا فاتورة', 'Sans abonnement ni facture')}</span>
+                      </>
+                    ) : p.priceOnRequest ? (
+                      // Packs v2: الثمن يتثبّت بعد التجربة — لا رقم، لا حروف
+                      <>
+                        <span className="pa-price ds-pa-pilot">
+                          <b>{L('سعر يُثبّت بعد التجربة', 'Tarif pilote / sur demande')}</b>
+                        </span>
+                        <span className="pa-per">{L('نثبّتوا السعر بعد ما نجرّبوا الخدمة مع الشركاء.', 'Le tarif définitif sera fixé après le pilote avec les partenaires.')}</span>
                       </>
                     ) : (
                       <>
@@ -377,20 +414,20 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
                   <div className="pa-body">
                     {p.isFree ? (
                       <p className="ds-pa-free">{L('كلّ شركة مفعّلة تبان بيه، بلا اشتراك ولا فاتورة.', 'Toute entreprise activée y figure, sans abonnement ni facture.')}</p>
-                    ) : (
+                    ) : p.priceOnRequest ? null : (
                       <span className="ds-pa-words-sm">
                         {words}
                         {yearWords}
                       </span>
                     )}
-                    {p.photos > 0 && (
+                    {shots > 0 && (
                       <div className="pa-mosaic" data-mosaic style={pic ? { backgroundImage: `url("${pic.src}")` } : undefined}>
                         {RANK.map((r, c) => (
-                          <i key={c} className={r < p.photos ? 'on' : undefined} style={{ '--r': r } as CSSProperties} />
+                          <i key={c} className={r < shots ? 'on' : undefined} style={{ '--r': r } as CSSProperties} />
                         ))}
                         <span className="pa-mosaic-t">
-                          <b>{p.photos}</b>
-                          <span>{photosWord(p.photos, locale)}</span>
+                          <b>{shots}</b>
+                          <span>{archPf ? projectsWord(shots, locale) : photosWord(shots, locale)}</span>
                         </span>
                       </div>
                     )}
@@ -412,7 +449,10 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
                           <span className="pa-perk-ic">
                             <Ic3d name={r.ic} size={48} />
                           </span>
-                          <span>{r.href !== undefined ? <a href={to(r.href)}>{r.t}</a> : r.t}</span>
+                          <span>
+                            {r.lead && <b className="ds-pa-lead">{r.lead} </b>}
+                            {r.href !== undefined ? <a href={to(r.href)}>{r.t}</a> : r.t}
+                          </span>
                         </li>
                       ))}
                     </ul>
@@ -534,13 +574,14 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
                       <dt>{quote.kind === 'launch' ? L('عرض الانطلاق', 'Offre de lancement') : L('تخفيض العام', 'Remise annuelle')}</dt>
                       <dd>
                         <bdi>{fmt(quote.discount)}</bdi> {cur}−
+                        <AmountWords amount={quote.discount} locale={locale} className="ds-words" />
                       </dd>
                     </div>
                   )}
                 </dl>
                 <div className="pa-inv-tot">
                   <span>{L('المجموع، من غير الأداءات', 'Total, hors taxes')}</span>
-                  <b>{quote ? <><bdi data-inv-tot>{fmt(quote.ht)}</bdi> {cur}</> : L('مجّاني', 'Gratuit')}</b>
+                  <b>{quote ? <><bdi data-inv-tot>{fmt(quote.ht)}</bdi> {cur}</> : pack.priceOnRequest ? L('سعر يُثبّت بعد التجربة', 'Tarif pilote / sur demande') : L('مجّاني', 'Gratuit')}</b>
                 </div>
                 {quote && <AmountWords amount={quote.ht} locale={locale} className="ds-words ds-pa-inv-words" />}
                 <p className="pa-inv-stamp">
