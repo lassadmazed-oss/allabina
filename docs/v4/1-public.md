@@ -1,13 +1,109 @@
 # Agent 1, public pages
 
+Branch `v4/1-public`, port 3311. New texts in `lib/i18n/v4/public.ts` (`dict.v4public`), new public styles in `styles/ds*`.
+
 ## Plan
+
+### Inventory (07/12/2026)
+
+**A. Pages with no twin in the design folder.** Batch 6 (07/12) re-dressed them with classes borrowed from other designed pages
+(the legal hero, `ct-way` cards, the wizard hero). They read as the old pages in new paint: icon-only, text-heavy, no photos,
+several equal buttons.
+
+| Route | What it is for | Who | What's wrong today |
+|---|---|---|---|
+| `/projet` | the visitor's project: what they picked in the catalogue, priced, then "send it" (sign up) | visitor without an account | wizard hero + long recap; the total and the one action ("send it to us") are not the obvious thing; no photo of the house or the pieces |
+| `/projet/[token]` | read-only share link of a client's board ("he and his wife pick together") | family of a client | same block as above; nothing says "this is someone's choice, start your own" |
+| `/offres` | housing offers for sale | visitor | **hidden** (`HOUSING_OFFERS_VISIBLE = false`, owner 21/11). Rebuilt light, stays hidden |
+| `/application` | install the app (ads land here) | visitor from Facebook/Instagram ads | 3 icon cards + 2 instruction cards + help box; the install button is not the first thing on a phone |
+| `/professionnels` | a craftsman sends their profile to the team (not a pack, not public) | tradesmen, drivers | long legal-style page, form far down, ~320 lines |
+| `/interdit` | "this door is not yours" | anyone who hits a closed space | icon tile on dotted ground; fine but bare |
+| `[...introuvable]` + `not-found.tsx` | 404 | anyone | same as above; no way forward except home |
+
+**B. Designed pages (ported from `allabina desing`).** To compare side by side at 1366/375, ar/fr, once the local database runs.
+
+| Group | Routes | Twin |
+|---|---|---|
+| Client path | `/`, `commencer`, `simulateur` (+ `consultation`, `imprimer`), `choix` (+ `[ref]`, `[ref]/devis`), `modeles` (+ `[slug]`) | index, commencer, simulateur, choix, catalogue, devis, modeles |
+| Partners | `partenaires` (+ `[ref]`), `architectes` (+ `f`), `annuaire`, `packs` (+ `m/[audience]`), `pro`, `publicite` | partenaires, partenaire, architectes, architecte, annuaire, packs, pro, publicite |
+| Understand | `methodes` (+ `[code]`), `etapes`, `prix`, `brique-par-brique`, `financement`, `comment-ca-marche`, `presentation`, `realisations` (+ `[slug]`) | methodes, methode-bloc/-traditionnel, etapes, prix, brique-par-brique, financement, comment-ca-marche, presentation, realisations, realisation |
+| Account & legal | `connexion`, `contact`, `conditions`, `confidentialite` (+ the auth screens used by `citoyen/inscription`, `fournisseur/inscription`: `components/ds/auth`) | connexion, inscription, contact, conditions, confidentialite |
+
+Known leftovers (`docs/PLAN.md`, 07/12):
+1. `connexion`: "keep me signed in on this device" was dropped from the port because the session always stays. The design has it.
+2. Home page ~3300 DOM elements (budget 1500).
+3. `choix` (catalogue), `partenaires`, `modeles` ~210 KB (budget 120 KB).
+4. `/partenaires?zone=…` is rendered on every request.
+5. Architects in the supplier `premium` pack show 0 projects.
+6. Notification emails: old layout, no amount in words.
+
+**C. Emails.** `lib/email-templates.ts` (layout + partner/pack/team mails) and `lib/notify-email-text.ts` / `lib/weekly-email.ts`
+(notification text). All kinds in `EMAIL_KINDS`.
+
+### New structure (the rules I apply to every no-twin page)
+
+- One photo-led hero (real photo from `public/ds/images/px`), one title, one line, **one main button**. Secondary things go in a
+  "more" row or a sheet.
+- Compact cards: 2 per row on phones, 4 on desktop, each with a photo or a 3D icon from `public/ds/icons/ai`.
+- Amounts: big number + `.ds-words` under it.
+- Server components; the only client code is what already exists (install prompt, account hint, sheet runtime).
+- New shared bits go in `components/ds/v4/*`, their CSS in `styles/ds-v4.css`, texts in `dict.v4public`.
+
+Per page:
+- **404 / interdit**: one screen, photo on the side (desktop) or top (phone), title, one main button (home or "my space" in the
+  browser), and 4 quick doors (start a project, catalogue, partners, contact) as photo tiles.
+- **application**: phone-first: the install button is the hero's main action (Android: install / APK; iPhone: the 3 Safari steps in
+  a sheet). Benefits become 4 photo tiles. Help = one line with the phone.
+- **professionnels**: hero with a worksite photo and the 3 steps inline; the form right under it, short (required fields first,
+  "more about you" folded). Same action, same field names.
+- **projet**: a "your house" card with the model photo, the total in big with words, the pieces as compact photo rows grouped by
+  category, and one sticky action "send it to us". Empty state = photo tiles of catalogue categories.
+- **projet/[token]**: same board, read-only, with the owner's name and one action "start your own project".
+- **offres**: rebuilt with the same card as `modeles`, stays hidden.
+
+### Order
+
+1. `connexion` keep-me-signed-in (small, visible, no database needed to code).
+2. 404 + interdit (seen from every broken link).
+3. `projet` + `projet/[token]` (client path).
+4. `application` (ads land there), then `professionnels`, then `offres`.
+5. Speed: home DOM, catalogue/partners/models weight, `/partenaires?zone` cache, premium architects.
+6. Emails.
+7. Side-by-side pass on every designed page (needs the local database), fix what's off, then the measurement table and
+   `warm:pages` on a local production build.
 
 ## Done
 
+- **Keep me signed in (`connexion`)**: the design's checkbox is back, checked by default. Unchecked: the session cookies are
+  rewritten as browser-session cookies (gone when the browser closes) and a `labina-short` marker is set.
+  `lib/ds/login-action.ts` wraps the unchanged `loginAction`; pure helpers in `lib/ds/remember.ts`; test `tests/v4-public.test.ts`.
+  Two source tests updated to the wrapper (`auth-mazed`, `ds-b4`). Not yet clicked through: needs the local database.
+
 ## Next
+
+- Waiting for the local database (manager) to check pages in the browser and measure them.
+
+## Pages: elements and KB (before → after)
+
+Filled in once the local database runs (`npm run build`, `npx next start -p 3311`).
 
 ## Migrations (local only)
 
+None yet.
+
 ## Needs from other tracks
 
+- **Agent 3 (`middleware.ts`)**, for "keep me signed in": when the request has the cookie `labina-short`
+  (`SHORT_SESSION_COOKIE` in `lib/ds/remember.ts`), write the refreshed session cookies without a lifetime. In the
+  `setAll` of the middleware's `createServerClient`:
+  `response.cookies.set(name, value, request.cookies.has(SHORT_SESSION_COOKIE) ? sessionOnly(options) : options)`.
+  Without it, an unchecked sign-in becomes a normal 400-day session after the first token refresh (about 1 hour).
+- **Manager (`lib/actions/auth.ts`, `logoutAction`)**, optional: delete `labina-short` on sign-out. Harmless if left
+  (it dies with the browser session, and a checked sign-in removes it).
+
 ## Ask the owner
+
+## Notes
+
+- Baseline (07/12, before any change): `tsc` clean; vitest 2814/2816. The 2 failures are 5-second timeouts in
+  file-walking tests (`guards`, `vitesse`) while four tracks build at once. They pass alone.

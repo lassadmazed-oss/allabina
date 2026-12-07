@@ -89,6 +89,7 @@ export default async function LoginPage({
             tooMany: t.auth.tooMany,
             unconfirmed: t.auth.unconfirmed,
             unconfirmedLink: t.auth.unconfirmedLink,
+            remember: t.v4public.rememberDevice,
           }}
         />
         {withCode && (
