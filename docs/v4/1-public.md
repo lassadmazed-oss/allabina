@@ -86,6 +86,11 @@ Per page:
   door tiles for visitors. 174 elements. Checked at 1100 and 375 px, ar and fr, no horizontal scroll.
 - **interdit**: same door screen (structure photo, shield), one button (my space / sign in), contact link. Checked ar/fr.
 - `lib/ds/runtime.ts`: `$` / `$$` accept a missing parent instead of throwing (a missing section stopped every animation).
+- **application**: phone first. Dark photo hero (finished villa) under the see-through header, with **one** button that knows
+  the phone (`components/ds/v4/InstallV4.tsx`): Android = APK download, iPhone = jump to the Safari steps, desktop = the install
+  prompt when Chrome offers it, inside Facebook/Instagram = "copy the link", installed = "installed". Then 4 photo cards
+  (what's inside), the 2 step cards with your phone first, and one help line with the phone number. Same texts and same APK.
+  Checked at 1366 and 375 (Android emulation picks the APK), no horizontal scroll; 874 elements with header and footer.
 - The old `components/NotFoundView.tsx` / `components/NotFoundDs.tsx` are no longer used (not my files to delete: manager).
 
 ## Next

@@ -34,8 +34,11 @@ describe('«نزّل تطبيق اللَّبنة»', () => {
   it('مخبّية، والأندرويد بالـAPK، والآيفون بخطوات Safari', () => {
     const page = read('app/[locale]/application/page.tsx')
     expect(page).toContain('export const revalidate = 300')
-    expect(page).toContain('<PublicHeader locale={locale} t={t} path="/application" overlay solid />')
-    const install = read('components/ds/b6/InstallDs.tsx')
+    // V4: الواجهة الغامقة بالتصويرة تحت الرأس الشفّاف، والزرّ الوحيد يعرف التليفون (components/ds/v4/InstallV4.tsx)
+    expect(page).toContain('<PublicHeader locale={locale} t={t} path="/application" overlay />')
+    expect(page).toContain('<InstallMain texts={i} v4={v4} />')
+    const install = read('components/ds/v4/InstallV4.tsx')
+    expect(install).toContain("} else if (device === 'android') {")
     expect(install).toContain('<a id="install-apk" href={APK_PATH} download="allabina.apk"')
     expect(install).toContain('<Steps steps={texts.iosSteps} />')
     expect(install).toContain('useInstallState()')

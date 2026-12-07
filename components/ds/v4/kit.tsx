@@ -39,12 +39,13 @@ export function Photo({ name, sizes, alt = '', eager = false, className, style }
   )
 }
 
-export type Tile = { href: string; photo: PhotoName; icon: string; title: string; sub?: string; pos?: string; id?: string }
+/** `href` غايب: بطاقة للقراءة برك (بلا سهم) */
+export type Tile = { href?: string; photo: PhotoName; icon: string; title: string; sub?: string; pos?: string; id?: string }
 
 /** بطاقة بالتصويرة: البطاقة الكلّ رابط، الأيقونة فوق، العنوان والسطر تحت، والسهم في الدائرة الصفراء */
 export function PhotoTile({ tile, sizes = '(min-width: 1100px) 300px, (min-width: 700px) 45vw, 50vw', eager = false }: { tile: Tile; sizes?: string; eager?: boolean }) {
-  return (
-    <Link className="v4-tile" href={tile.href} id={tile.id}>
+  const inner = (
+    <>
       <Photo name={tile.photo} sizes={sizes} eager={eager} className="v4-tile-img" style={tile.pos ? ({ '--pos': tile.pos } as CSSProperties) : undefined} />
       <span className="v4-tile-ic" aria-hidden="true">
         <Ic3d name={tile.icon} size={34} eager={eager} />
@@ -53,10 +54,37 @@ export function PhotoTile({ tile, sizes = '(min-width: 1100px) 300px, (min-width
         <b>{tile.title}</b>
         {tile.sub && <small>{tile.sub}</small>}
       </span>
+    </>
+  )
+  if (!tile.href) {
+    return (
+      <div className="v4-tile v4-tile--still" id={tile.id}>
+        {inner}
+      </div>
+    )
+  }
+  return (
+    <Link className="v4-tile" href={tile.href} id={tile.id}>
+      {inner}
       <span className="v4-tile-go" aria-hidden="true">
         <ArrowGlyph className="i" />
       </span>
     </Link>
+  )
+}
+
+/** بطاقات للقراءة (بلا روابط): نفس الشبكة، في قائمة عادية */
+export function TileList({ tiles, label }: { tiles: Tile[]; label: string }) {
+  return (
+    <div className="v4-tiles v4-tiles--4">
+      <ul aria-label={label}>
+        {tiles.map((tile) => (
+          <li key={tile.title}>
+            <PhotoTile tile={tile} />
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
@@ -66,7 +94,7 @@ export function TileGrid({ tiles, label, cols = 4, eager = false }: { tiles: Til
     <nav className={`v4-tiles v4-tiles--${cols}`} aria-label={label}>
       <ul>
         {tiles.map((tile) => (
-          <li key={tile.href}>
+          <li key={tile.href ?? tile.title}>
             <PhotoTile tile={tile} eager={eager} sizes={cols === 2 ? '(min-width: 960px) 260px, 46vw' : undefined} />
           </li>
         ))}
@@ -83,6 +111,31 @@ export function doorTiles(locale: Locale, x: { start: string; startSub: string; 
     { href: `/${locale}/choix`, photo: 'tile-interior', icon: 'sofa', title: x.catalogue, sub: x.catalogueSub },
     { href: `/${locale}/partenaires`, photo: 'chantier-3', icon: 'handshake', title: x.partners, sub: x.partnersSub },
   ]
+}
+
+/**
+ * الواجهة الغامقة بالتصويرة (كيما الصفحة الأولى، تحت الرأس الشفّاف `overlay`): التصويرة على العرض الكلّ، ظلّ من جنب
+ * الكلام، والمحتوى أبيض. `children`: الشريحة، العنوان، السطر، والزرّ الوحيد.
+ */
+export function PhotoHero({ photo, pos, labelledBy, className = '', children }: { photo: PhotoName; pos?: string; labelledBy: string; className?: string; children: ReactNode }) {
+  return (
+    <section className={`v4-hero ${className}`} aria-labelledby={labelledBy}>
+      <div className="v4-hero-media" aria-hidden="true">
+        <Photo name={photo} sizes="100vw" eager className="v4-hero-img" style={pos ? ({ '--pos': pos } as CSSProperties) : undefined} />
+      </div>
+      <div className="container v4-hero-in">{children}</div>
+    </section>
+  )
+}
+
+/** رأس قسم: العنوان والسطر تحتو */
+export function SecHead({ id, title, sub }: { id: string; title: ReactNode; sub?: ReactNode }) {
+  return (
+    <div className="v4-sec-head">
+      <h2 id={id}>{title}</h2>
+      {sub && <p>{sub}</p>}
+    </div>
+  )
 }
 
 /**
