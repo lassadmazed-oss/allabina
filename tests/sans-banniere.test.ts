@@ -71,7 +71,8 @@ describe('ما كان يعد بالشريط يتبدّل معه', () => {
   })
 
   it('جملة البانيير: لا تُطلب من الشريك، ولا تنتظر مصادقة في الإدارة', () => {
-    expect(read('app/[locale]/fournisseur/(portal)/vitrine/page.tsx')).toContain('{BANNER_STRIP_VISIBLE && (\n        <div id="banniere" className="scroll-mt-4">')
+    // الخطوة 3 «صور أعمالك» (P2، 07/12/2026)
+    expect(read('app/[locale]/fournisseur/(portal)/vitrine/photos/page.tsx')).toContain('{BANNER_STRIP_VISIBLE && (\n        <section id="banniere"')
     expect(read('app/[locale]/admin/packs/page.tsx')).toContain('{BANNER_STRIP_VISIBLE && slogans.length > 0 && (')
   })
 

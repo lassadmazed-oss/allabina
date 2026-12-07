@@ -10,7 +10,8 @@
 export const QUANTITY_MODES = ['area', 'count', 'fixed'] as const
 export type QuantityMode = (typeof QUANTITY_MODES)[number]
 
-export const ARTICLE_STATUSES = ['pending', 'published', 'refused', 'archived'] as const
+// «مسودّة» (07/12/2026، P3): عند الشريك برك — ما تمشيش للفريق وما تبانش للعموم (20270402090000_espace_partenaire.sql)
+export const ARTICLE_STATUSES = ['draft', 'pending', 'published', 'refused', 'archived'] as const
 export type ArticleStatus = (typeof ARTICLE_STATUSES)[number]
 
 export type ChoiceCategory = {

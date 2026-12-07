@@ -112,7 +112,9 @@ describe('الإحالات', () => {
   })
 
   it('في فضاء كلّ شريك، وفي البطاقة «جات بإحالة من»؛ لا وعد ولا مقابل', () => {
-    expect(PORTAL).toContain('{ href: `${base}/parrainage`, label: n.refer')
+    // تحت باب «الباك والفواتير» (P5، 07/12/2026): الرابط الشخصي في /abonnement، والاستمارة في /parrainage
+    expect(read('lib/esp-partenaire.ts')).toContain("also: [`${base}/parrainage`]")
+    expect(read('app/[locale]/fournisseur/(portal)/abonnement/page.tsx')).toContain('<Link id="to-referral-form" href={`${portal}/parrainage`}')
     expect(CARD).toContain('id="prospect-referrer"')
     expect(ar.referral.noPromise).toContain('ما فمّا حتّى وعد ولا مقابل')
     expect(fr.referral.noPromise).toContain('Aucune promesse')

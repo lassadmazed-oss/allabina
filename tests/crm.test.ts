@@ -191,12 +191,16 @@ describe('القاعدة والصفحات', () => {
   })
 
   it('فضاء المعماري: مناطق التدخّل، المهام، والتوفّر — يتحفظو للمعماري وللداخلي وحدهم', () => {
-    const vitrine = read('app/[locale]/fournisseur/(portal)/vitrine/page.tsx')
-    expect(vitrine).toContain("const takesMissions = isArchitect || supplier?.trade === 'architecteinterieur'")
+    // من 07/12/2026 (P2): في الخطوة 2 «أوقات العمل والموقع»، وتتحفظ بـsavePageStepAction
+    const vitrine = read('app/[locale]/fournisseur/(portal)/vitrine/lieu/page.tsx')
+    expect(vitrine).toContain("const takesMissions = trade === 'architecte' || trade === 'architecteinterieur'")
     for (const n of ['name="zones"', 'name="mission_types"', 'name="availability"']) expect(vitrine, n).toContain(n)
     const save = read('lib/actions/partners.ts')
     expect(save).toContain("if (trade === 'architecte' || trade === 'architecteinterieur') {")
     expect(save).toContain('mission_types: MISSION_TYPES.filter(')
+    const step = read('lib/actions/esp-partenaire.ts')
+    expect(step).toContain("if (form.has('missions') && (trade === 'architecte' || trade === 'architecteinterieur')) {")
+    expect(step).toContain('payload.mission_types = MISSION_TYPES.filter(')
     expect(SQL).toContain("add column mission_types text[] not null default '{}' check (mission_types <@ array['etude', 'coordination', 'suivi']::text[])")
   })
 })

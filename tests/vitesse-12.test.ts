@@ -57,7 +57,8 @@ describe('كلّ شبكة بأعمدتها', () => {
     // صفحة القطعة (catalogue.html، 07/12/2026): «قطع أخرى» ch-list بأربعة أعمدة (زوز تحت 1000 px، ds-extra.css)
     ['app/[locale]/choix/[ref]/page.tsx', 'className="ch-list ds-art-list"', "fileImage(`/api/files/partner/${a.cover}`, 'card', '(max-width: 1000px) 46vw, 290px')"],
     ['app/[locale]/fournisseur/(portal)/articles/[id]/page.tsx', 'mb-4 grid grid-cols-2 gap-3', "fileImage(`/api/files/partner/${m.id}`, 'card', gridSizes({ base: 2, lg: 4 }))"],
-    ['app/[locale]/fournisseur/(portal)/vitrine/page.tsx', 'mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3', "fileImage(`/api/files/partner/${m.id}`, 'card', gridSizes({ base: 2, sm: 3 }))"],
+    // الخطوة 3 «صور أعمالك» (P2، 07/12/2026): زوز، ثلاثة، أربعة
+    ['app/[locale]/fournisseur/(portal)/vitrine/photos/page.tsx', 'mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4', "fileImage(`/api/files/partner/${m.id}`, 'card', gridSizes({ base: 2, sm: 3, lg: 4 }))"],
   ]
   it.each(cases)('%s', (file, grid, call) => {
     const src = read(file)

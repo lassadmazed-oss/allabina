@@ -12,6 +12,10 @@ import { getSupplierCatalogs } from '@/lib/portfolio-queries'
 import { formatQuantity, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { ep, withEspMessages } from '@/lib/i18n/esp-partenaire'
+import { ITEM_TONE, itemNextState } from '@/lib/esp-partenaire'
+import { draftItemAction, publishItemAction, stayEspaceAction } from '@/lib/actions/esp-partenaire'
+import { StayForm, StayToast } from '@/components/PartnerPageLive'
 import { fileImage, gridSizes } from '@/lib/file-image'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -44,7 +48,10 @@ export default async function MyArticlePage({
   if (!article) notFound()
   const maxPhotos = articlePhotoAllowance(pack)
   const n = t.nav
-  const tone = { pending: 'amber', published: 'green', refused: 'red', archived: 'gray' } as const
+  const e = ep(locale).items
+  // «انشر» ولّا «رجّعها مسودّة» (P3): نفس الأفعال متاع القائمة
+  const toPublish = itemNextState(article.status, 'publish')
+  const toDraft = itemNextState(article.status, 'draft')
 
   return (
     <>
@@ -61,9 +68,18 @@ export default async function MyArticlePage({
           </span>
         }
       />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <Flash ok={sp.ok} err={sp.err} t={withEspMessages(t, locale)} />
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Pill tone={tone[article.status]}>{c.statuses[article.status]}</Pill>
+        <Pill tone={ITEM_TONE[article.status]}>{e.states[article.status]}</Pill>
+        {(toPublish || toDraft) && (
+          <StayForm name={toPublish ? 'item_publish' : 'item_to_draft'} stay={stayEspaceAction} action={toPublish ? publishItemAction : draftItemAction}>
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="id" value={article.id} />
+            <button type="submit" id="item-state" className={`${toPublish ? btnPrimary : btnGhost} ${btnSmall}`}>
+              {toPublish ? e.toPublish : e.toDraft}
+            </button>
+          </StayForm>
+        )}
         {article.status === 'refused' && article.refuse_reason && (
           <span className="text-sm text-bad">
             {c.refusedBecause}: {article.refuse_reason}
@@ -196,6 +212,7 @@ export default async function MyArticlePage({
           )}
         </Card>
       </div>
+      <StayToast close={t.safhati.packs.close} />
     </>
   )
 }

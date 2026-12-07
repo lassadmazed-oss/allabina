@@ -6,7 +6,7 @@ import { getSession } from '@/lib/auth'
 import { normalizePhone } from '@/lib/citizens'
 import { refFromArticleSlug } from '@/lib/choices'
 import { isEmailAddress, opt, str, withFlash } from '@/lib/form'
-import { ltr } from '@/lib/format'
+import { ltr, parseDecimal } from '@/lib/format'
 import { takeFormSlot } from '@/lib/form-limits'
 import { getDict, toLocale } from '@/lib/i18n'
 import { flushNotificationEmails } from '@/lib/notify-emails'
@@ -40,6 +40,11 @@ export async function requestQuoteAction(form: FormData): Promise<void> {
   if (name.length < 2) redirect(withFlash(page, 'err', 'citizen_name'))
   if (!phone) redirect(withFlash(page, 'err', 'phone_invalid'))
   if (!isEmailAddress(email)) redirect(withFlash(page, 'err', 'email_invalid'))
+  // الكمّية اللي يحبّها (فضاء الشريك P4، 07/12/2026): اختيارية؛ الشركة تردّ بالسوم على قدّها
+  const rawQuantity = str(form, 'quantity')
+  const quantity = rawQuantity === '' ? null : parseDecimal(rawQuantity)
+  if (quantity !== null && (quantity <= 0 || quantity > 100_000)) redirect(withFlash(page, 'err', 'quantity_invalid'))
+  if (rawQuantity !== '' && quantity === null) redirect(withFlash(page, 'err', 'quantity_invalid'))
 
   // القطعة لازم تكون ظاهرة للعموم توّا: غير الظاهرة = غير موجودة
   const { data: article } = await sb().from('choice_catalogue').select('article_id, ref, name, supplier_id').eq('ref', ref).maybeSingle()
@@ -70,6 +75,7 @@ export async function requestQuoteAction(form: FormData): Promise<void> {
       email,
       message,
       kind: 'contact',
+      quantity,
     })
     .select('id')
     .single()

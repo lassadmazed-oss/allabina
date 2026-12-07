@@ -10,6 +10,7 @@ import { toLocale } from '@/lib/i18n'
 import { getPackSettings } from '@/lib/partner-queries'
 import { isPeriod, packFits, packPeriods, photoAllowance, tradeForKind } from '@/lib/partners'
 import { linkInvitedSignup } from '@/lib/prospect-invite'
+import { adoptReferral } from '@/lib/esp-partenaire-referral'
 import { fileOf, removeStored, storeUpload, type Stored } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
 import { branchDraftsFrom, type BranchDraft } from '@/lib/branch-drafts'
@@ -165,6 +166,8 @@ export async function linkCompanyAction(_prev: CompanyLinkState, form: FormData)
   await saveSignupBranches(supplier.id as string, tradeForKind(values.trade, values.category), values.branches)
   const invitation = field('invitation', 40)
   if (invitation) await linkInvitedSignup(invitation, { id: supplier.id as string, ref: supplier.ref as string })
+  // رابط الإحالة الشخصي (فضاء الشريك P5، 07/12/2026): «جات من عند فلان»
+  await adoptReferral(supplier.id as string)
   // الترحيب (لإيميل الشركة إن كتبو) وتنبيه الفريق — كيما بعد تأكيد الإيميل في التسجيل العادي
   await emailPartnerSignup(supplier.id as string)
   redirect(withFlash(space, 'ok', 'company_linked'))

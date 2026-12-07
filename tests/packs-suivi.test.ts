@@ -50,7 +50,7 @@ describe('لا وعد تجاري من عندنا: ما زيد يبدأ مطفأ�
 
   it('التخفيض السنوي صفر إلى أن يُكتب، ولا يُعلَن إلّا موجباً', () => {
     expect(SQL).toMatch(/annual_discount_rate numeric\(5, 2\) not null default 0/)
-    for (const file of ['app/[locale]/fournisseur/(portal)/abonnement/page.tsx', 'components/PartnerPackCard.tsx']) {
+    for (const file of ['app/[locale]/fournisseur/(portal)/abonnement/packs/page.tsx', 'components/PartnerPackCard.tsx']) {
       expect(read(file), file).toContain('settings.annual_discount_rate > 0 && (')
     }
     // الصفحة العمومية (packs.html، 07/12/2026): «عام كامل −…» ما يتكتبش كان التخفيض موجب (الإدارة ولّا ثمن العام المكتوب)
@@ -118,7 +118,7 @@ describe('الباك يحكي بلغة كلّ مهنة', () => {
     expect(ar.partners.bBankLeads).toContain('التمويل')
     expect(ar.partners.bArchLeads).toContain('الاستشارة')
     // نفس المكوّن في الصفحة العمومية وفي فضاء الشريك
-    expect(read('app/[locale]/fournisseur/(portal)/abonnement/page.tsx')).toContain('<PackBenefits pack={pack} audience={audience}')
+    expect(read('app/[locale]/fournisseur/(portal)/abonnement/packs/page.tsx')).toContain('<PackBenefits pack={pack} audience={audience}')
     // الصفحة العمومية (packs.html، 07/12/2026) تحكي بنفس القواعد في components/ds/packs/perks.ts
     const perks = read('components/ds/packs/perks.ts')
     expect(perks).toContain("if (audience === 'catalogue' && pack.max_articles > 0) {")

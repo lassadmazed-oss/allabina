@@ -128,7 +128,9 @@ describe('الدبّوس', () => {
   })
 
   it('الشريك يحطّو من «فضائي»، والإدارة تصلّحو', () => {
-    expect(read('app/[locale]/fournisseur/(portal)/vitrine/page.tsx')).toContain('<MapPicker idPrefix="v-pin"')
+    // الخطوة 2 «أوقات العمل والموقع» (P2، 07/12/2026)، تتحفظ بـsavePageStepAction بنفس القاعدة
+    expect(read('app/[locale]/fournisseur/(portal)/vitrine/lieu/page.tsx')).toContain('<MapPicker idPrefix="v-pin"')
+    expect(read('lib/actions/esp-partenaire.ts')).toContain("if (pin === 'invalid') redirect(")
     const partnerActions = read('lib/actions/partners.ts')
     expect(partnerActions).toContain("if (pin === 'invalid') redirect(withFlash(")
     expect(read('app/[locale]/admin/fournisseurs/[id]/page.tsx')).toContain('<MapPicker idPrefix="a-pin"')

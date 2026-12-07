@@ -14,6 +14,7 @@ import { toLocale } from '@/lib/i18n'
 import { tradeForKind } from '@/lib/partners'
 import { codeFlow } from '@/lib/phone-codes'
 import { linkInvitedSignup } from '@/lib/prospect-invite'
+import { adoptReferral } from '@/lib/esp-partenaire-referral'
 import { clientDoor } from '@/lib/sms'
 import { companySignupPath } from '@/lib/spaces'
 import { authClient, sb } from '@/lib/supabase'
@@ -242,6 +243,8 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
   await saveSignupBranches(supplier.id as string, tradeForKind(values.trade, values.category), values.branches)
   // من رابط الدعوة (الـCRM، 25/11/2026): البطاقة متاع الجهة تتربط بالحساب وحدها
   if (invitation) await linkInvitedSignup(invitation, { id: supplier.id as string, ref: supplier.ref as string })
+  // رابط الإحالة الشخصي (فضاء الشريك P5، 07/12/2026): «جات من عند فلان»
+  await adoptReferral(supplier.id as string)
   await emailPartnerSignup(supplier.id as string, { welcome: false })
 
   const client = await authClient()

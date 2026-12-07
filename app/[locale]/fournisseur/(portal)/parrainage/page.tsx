@@ -1,4 +1,6 @@
 import { Card, Empty, Field, Flash, PageHeader, Pill, btnPrimary, inputCls } from '@/components/ui'
+import { StayForm, StayToast } from '@/components/PartnerPageLive'
+import { stayEspaceAction } from '@/lib/actions/esp-partenaire'
 import { referPartnerAction } from '@/lib/actions/referrals'
 import { requireSupplier } from '@/lib/auth'
 import { formatDate } from '@/lib/format'
@@ -29,7 +31,7 @@ export default async function ReferralPage({ params, searchParams }: { params: P
       <Flash ok={sp.ok} err={sp.err} t={t} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2 lg:items-start">
         <Card title={r.formTitle} hint={r.hint}>
-          <form id="referral-form" action={referPartnerAction} className="grid gap-3 sm:grid-cols-2">
+          <StayForm id="referral-form" name="refer" stay={stayEspaceAction} action={referPartnerAction} className="grid gap-3 sm:grid-cols-2">
             <input type="hidden" name="locale" value={locale} />
             <div className="sm:col-span-2">
               <Field label={r.company}>
@@ -82,7 +84,7 @@ export default async function ReferralPage({ params, searchParams }: { params: P
                 {r.submit}
               </button>
             </div>
-          </form>
+          </StayForm>
         </Card>
 
         <Card title={r.mine}>
@@ -103,6 +105,7 @@ export default async function ReferralPage({ params, searchParams }: { params: P
           )}
         </Card>
       </div>
+      <StayToast close={t.safhati.packs.close} />
     </>
   )
 }

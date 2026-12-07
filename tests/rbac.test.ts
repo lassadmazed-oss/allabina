@@ -342,6 +342,17 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       publishPartnerPageAction: 'requireSupplier(locale)',
       quickArticleAction: 'requireSupplier(locale)',
       stayPartnerPageAction: 'requireSupplier(locale)',
+      // فضاء الشريك كيما «استوديو التصميم» (P1–P5، 07/12/2026): الخطوات، القطع، النموذج، الردّ على الطلب
+      savePageStepAction: 'requireSupplier(locale)',
+      quickItemAction: 'requireSupplier(locale)',
+      quickDraftItemAction: 'requireSupplier(locale)',
+      publishItemAction: 'requireSupplier(locale)',
+      draftItemAction: 'requireSupplier(locale)',
+      itemPriceAction: 'requireSupplier(locale)',
+      quickModelAction: 'requireSupplier(locale)',
+      replyLeadAction: 'requireSupplier(locale)',
+      declineLeadAction: 'requireSupplier(locale)',
+      stayEspaceAction: 'requireSupplier(locale)',
       resubmitCompanyAction: 'requireSupplier(locale)',
       markLeadsSeenAction: 'requireSupplier(locale)',
       // «باش ما نضيّعو حدّ» (19/11/2026): مستوى جديد، ومتابعة الشركاء
