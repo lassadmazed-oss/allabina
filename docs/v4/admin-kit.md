@@ -57,7 +57,6 @@ import { PageHead, MoreItem, Btn, Chips, Tabs, withParam, Stats, Stat, Table, Ca
 
 ```tsx
 <PageHead
-  kicker={v.doors.partners}
   title="الشركاء"
   sub="من أوّل اتّصال للباك المدفوع."
   action={<Btn sheet="new-partner" kind="gold" ai="handshake">زيد شريك</Btn>}
@@ -69,6 +68,8 @@ import { PageHead, MoreItem, Btn, Chips, Tabs, withParam, Stats, Stat, Table, Ca
 </PageHead>
 ```
 
+- `kicker`: only extra context the frame doesn't show (Today's date, a file's ref). **Never the door name**: the top bar
+  (phone) and the rail (desktop) already show it, and the owner wants nothing twice. `tests/v4-admin-core.test.ts` checks it.
 - `back={{ href, label }}`: on a detail screen, the list it came from.
 - `Btn` takes one of three targets:
   - `href`: a link;
