@@ -1,0 +1,75 @@
+import type { Locale } from '@/lib/i18n'
+import type { StoryMedia } from '@/lib/site-queries'
+
+/**
+ * قصّة النجاح «نهار بنهار» كيما في التصميم (realisations.html وrealisation.html، 07/12/2026): الصور مرتّبة بنهار
+ * التصوير، وكلّ نهار بعددو، اسمو (الإربعاء…)، وقدّاش بعد اللي قبلو. نفس الحساب للقائمة ولصفحة القصّة.
+ */
+
+export type StoryDay = { iso: string; dm: string; first: number; count: number }
+
+const WD_AR = ['الأحد', 'الإثنين', 'الثلاثاء', 'الإربعاء', 'الخميس', 'الجمعة', 'السبت']
+const WD_FR = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
+
+const day = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`)
+
+/** «25/11» */
+export const dayMonth = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
+/** «25/11/2026» */
+export const fullDate = (iso: string) => `${dayMonth(iso)}/${iso.slice(0, 4)}`
+
+export const weekday = (iso: string, locale: Locale) => (locale === 'fr' ? WD_FR : WD_AR)[day(iso).getUTCDay()]
+
+/** الصور (مرتّبة بنهار التصوير) ← الأيّام، كلّ نهار من وين يبدا وقدّاش فيه */
+export function storyDays(photos: readonly Pick<StoryMedia, 'taken_on'>[]): StoryDay[] {
+  const out: StoryDay[] = []
+  photos.forEach((p, i) => {
+    const iso = p.taken_on.slice(0, 10)
+    const last = out[out.length - 1]
+    if (last && last.iso === iso) last.count++
+    else out.push({ iso, dm: dayMonth(iso), first: i, count: 1 })
+  })
+  return out
+}
+
+/** «5 صور»، «16 صورة» (كيما التصميم: صورة وحدة ولّا أكثر من عشرة = صورة) */
+export const photosLabel = (n: number, locale: Locale) => (locale === 'fr' ? `${n} photo${n > 1 ? 's' : ''}` : `${n} ${n === 1 || n > 10 ? 'صورة' : 'صور'}`)
+
+/** بين نهارين: «غدوة»، «بعد 3 أيّام» */
+export function gapLabel(from: string, to: string, locale: Locale): string {
+  const n = Math.round((day(to).getTime() - day(from).getTime()) / 86400000)
+  if (locale === 'fr') return n <= 1 ? 'Le lendemain' : `${n} jours plus tard`
+  if (n <= 1) return 'غدوة'
+  if (n === 2) return 'بعد يومين'
+  return n <= 10 ? `بعد ${n} أيّام` : `بعد ${n} يوم`
+}
+
+/** «25/11 → 01/12/2026» */
+export const periodLabel = (days: readonly StoryDay[]) => (days.length ? `${days[0].dm} → ${fullDate(days[days.length - 1].iso)}` : '')
+
+/**
+ * شبكة نهار في صفحة القصّة (4 أعمدة، و3 في التليفون): الأولى كبيرة، والأخيرة تكمّل السطر —
+ * «wide» (زوز خانات) في الحاسوب كي يقعد فراغ، و«p2»/«p3» في التليفون. نفس الكلاسات اللي في التصميم.
+ */
+export function tileClass(k: number, n: number): string {
+  if (k === 0) return 'rz-ph rz-ph--big'
+  if (k !== n - 1) return 'rz-ph'
+  const rest = n - 1
+  const mods: string[] = []
+  if (rest % 4 === 3) mods.push('rz-ph--wide')
+  if (rest % 3 === 1) mods.push('rz-ph--p3')
+  else if (rest % 3 === 2) mods.push('rz-ph--p2')
+  return ['rz-ph', ...mods].join(' ')
+}
+
+/** الخانات العريضة تاخو صورة أعرض في التليفون */
+export const tileSizes = (cls: string) => (/--big|--wide|--p3/.test(cls) ? '(max-width: 760px) 92vw, 560px' : '(max-width: 760px) 31vw, 280px')
+
+/** أيقونة نوع البناء (3D): محلّ، سور، ولّا دار */
+export function typeIcon(name: string | null | undefined): string {
+  const s = (name ?? '').toLowerCase()
+  if (/محل|محلّ|commerce|local|boutique|café|مقهى|تهيئة|aménagement/.test(s)) return 'shop'
+  if (/سور|clôture|mur/.test(s)) return 'wall'
+  if (/عمارة|immeuble|شقق|appartement/.test(s)) return 'factory'
+  return 'house'
+}

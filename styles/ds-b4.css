@@ -68,3 +68,29 @@
   [dir='ltr'] :where(.ds-c-presentation) .ap-deal-chip--b { right: auto; left: 8px; }
   [dir='ltr'] :where(.ds-c-presentation) .ap-for-ph figcaption { right: auto; left: 8px; }
 }
+
+/* ---------- قصص النجاح (realisations.css) ---------- */
+/* ما فمّا حتّى قصّة منشورة (التصميم ما عندوش الحالة هاذي) */
+:where(.ds-c-realisations) .rs-empty { padding: 34px; border: 1px dashed var(--line); border-radius: 26px; background: #fff; color: var(--muted); font-size: 16px; text-align: center; }
+/* قصّة فيها أقلّ من ثلاث صور (التصميم دايماً بثلاثة): السطر الثاني الفارغ يتنحّى */
+:where(.ds-c-realisations) .rs-media:is([data-n='1'], [data-n='2']) { grid-template-rows: minmax(0, 1fr); min-height: 420px; }
+:where(.ds-c-realisations) .rs-media[data-n='1'] { grid-template-columns: minmax(0, 1fr); }
+:where(.ds-c-realisations) .rs-media[data-n='0'] { display: none; }
+@media (max-width: 1100px) {
+  :where(.ds-c-realisations) .rs-media:is([data-n='1'], [data-n='2']) { min-height: 0; grid-template-rows: 300px; }
+}
+/* الفرنسي بالمراية: الخطّ يتعمّر من اليسار واللّبنة تجري لليمين، «كبّر» والتاريخ في الجهة الأخرى */
+[dir='ltr'] :where(.ds-c-realisations) .rl-line i { right: auto; left: 0; }
+[dir='ltr'] :where(.ds-c-realisations) .rl-line b { right: auto; left: 0; margin: -5px 0 0 -7px; animation-name: ds-rlBrickLtr; }
+@keyframes ds-rlBrickLtr { 0% { left: 0; opacity: 1; } 70% { left: 100%; opacity: 1; } 88%, 100% { left: 100%; opacity: 0; } }
+[dir='ltr'] :where(.ds-c-realisations) .rl-ribbons { rotate: 2.5deg; }
+[dir='ltr'] :where(.ds-c-realisations) .rl-ph figcaption { left: auto; right: 8px; }
+[dir='ltr'] :where(.ds-c-realisations) .rs-zoom { left: auto; right: 14px; }
+/* «Premier jour … Remise des clés» أطول من العربي: في التليفون الخطّ يقصر باش يدخل الكلّ */
+@media (max-width: 420px) {
+  [dir='ltr'] :where(.ds-c-realisations) .rl-rail { gap: 10px; font-size: 13.5px; }
+  [dir='ltr'] :where(.ds-c-realisations) .rl-line { width: 64px; }
+}
+@media (pointer: coarse) {
+  :where(.ds-c-realisations) .rs-day { min-height: 44px; }
+}
