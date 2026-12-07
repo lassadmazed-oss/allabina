@@ -24,7 +24,8 @@ export default async function PackProformaPage({ params }: { params: Promise<{ l
   const t = getDict(locale)
   const k = t.safhati
   const session = await requireSupplier(locale)
-  const back = `/${locale}/fournisseur/vitrine`
+  // ما ثمّاش باك مطلوب: اختيار الباك ولّا في «الباك والفواتير» (07/12/2026)
+  const back = `/${locale}/fournisseur/abonnement/packs`
 
   const [{ data: supplier }, packs, settings, offer, subscriptions, branchCounts, payments] = await Promise.all([
     sb().from('suppliers').select('ref, company_name, tax_id, address, trade, requested_pack, requested_period').eq('id', session.supplierId).maybeSingle(),
@@ -43,7 +44,7 @@ export default async function PackProformaPage({ params }: { params: Promise<{ l
       <>
         <Banner tone="info">{k.proforma.none}</Banner>
         <p className="mt-4">
-          <Link href={`${back}#packs`} className={btnGhost}>
+          <Link href={back} className={btnGhost}>
             {k.proforma.choose}
           </Link>
         </p>
@@ -62,7 +63,7 @@ export default async function PackProformaPage({ params }: { params: Promise<{ l
 
   return (
     <>
-      {/* الرجوع بفلاش راس الشاشة وحدو (lib/back.ts: أمّ هذي الشاشة «صفحتي للعموم») */}
+      {/* الرجوع بفلاش راس الشاشة وحدو (lib/back.ts: أمّ هذي الشاشة «الباك والفواتير») */}
       <div className="no-print mb-4">
         <PrintButton label={t.partners.print} className={btnGold} />
       </div>

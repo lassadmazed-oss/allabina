@@ -5,7 +5,6 @@ import { audit } from '@/lib/audit'
 import { requireSupplier } from '@/lib/auth'
 import { articleAllowance } from '@/lib/choices'
 import { normalizePhone } from '@/lib/citizens'
-import { emailPackRequested } from '@/lib/emails'
 import { cleanDays, isPageStep, itemNextState, isItemState, nextAfterStep, stayOrGo, stepHref, stepsDone } from '@/lib/esp-partenaire'
 import { getPartnerState } from '@/lib/esp-partenaire-queries'
 import { parseDecimal } from '@/lib/format'
@@ -13,10 +12,10 @@ import { isUuid, opt, slugify, str, withFlash } from '@/lib/form'
 import { partnerFrenchFrom } from '@/lib/french-text'
 import { getDict, toLocale } from '@/lib/i18n'
 import { withEspMessages } from '@/lib/i18n/esp-partenaire'
-import { flashOf, isPaymentPref, redirectTargetOf, stayResultOf, type StayResult } from '@/lib/partner-page'
+import { flashOf, redirectTargetOf, stayResultOf, type StayResult } from '@/lib/partner-page'
 import { HOURS_MAX, TAGLINE_MAX, cleanLine, cleanMapsUrl, cleanTags } from '@/lib/partner-profile'
 import { getPackSettings, getRunningPack } from '@/lib/partner-queries'
-import { cleanSpecialties, isPeriod, isTrade, packFits, packPeriods, tradeForKind, tradeLocked } from '@/lib/partners'
+import { cleanSpecialties, isTrade, tradeForKind, tradeLocked } from '@/lib/partners'
 import { AVAILABILITY, MISSION_TYPES } from '@/lib/prospects'
 import { revalidatePublic } from '@/lib/revalidate'
 import { parsePin } from '@/lib/shuraka'
@@ -24,8 +23,10 @@ import { fileOf, removeStored, storeUpload } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
 import { saveArticleAction, setArticleArchivedAction } from '@/lib/actions/articles'
 import { createCatalogAction, deleteCatalogAction } from '@/lib/actions/portfolio'
+import { referPartnerAction } from '@/lib/actions/referrals'
 import {
   markLeadsSeenAction,
+  requestPackAction,
   addPartnerBranchAction,
   removePartnerBranchAction,
   removePartnerLogoAction,
@@ -43,7 +44,6 @@ import {
  *   · P3: قطعة في سطر (تصويرة + اسم + صنف ووحدة + سوم) «انشر» ولّا «مسودّة»؛ تبديل الحالة والسوم من القائمة؛
  *         نموذج دار في دقيقة للمعماري.
  *   · P4: الردّ على طلب سعر حريف بالسوم والأجل (ولّا الاعتذار).
- *   · P5: طلب الباك من شاشة الباكات (نفس أقفال «صفحتي للعموم»، بلا حفظ معطيات).
  *
  * كلّها تمشي من `stayEspaceAction` (النموذج يقعد في الشاشة كي تغلط خانة، والنجاح يمشي لشاشتو بالنتيجة فوق).
  */
@@ -372,42 +372,6 @@ export async function declineLeadAction(form: FormData): Promise<void> {
   redirect(withFlash(list, 'ok', 'lead_declined'))
 }
 
-// ───────────────────────────────────────────────── P5: طلب الباك
-
-/**
- * «ترقية» من شاشة الباكات: نفس أقفال «أكّد الباك وانشر صفحتي» (publishPartnerPageAction) — باك فعّال موش المجّاني،
- * يصلح لنشاطو، وبطريقة يتباع بيها — بلا حفظ معطيات الشركة. الطلب يمشي لـ«طلبات الباكات» عند الإدارة؛ لا خلاص
- * على المنصّة. النتيجة في راس «الباك والفواتير» («#merci»).
- */
-export async function requestPackStudioAction(form: FormData): Promise<void> {
-  const locale = toLocale(form.get('locale'))
-  const session = await requireSupplier(locale)
-  const page = `${portal(locale)}/abonnement/packs`
-  const at = (url: string) => `${url}#packs`
-
-  const pack = str(form, 'pack_code')
-  const [{ data: row }, { data: me }] = await Promise.all([
-    sb().from('packs').select('code, is_free, trades, sells_monthly, sells_annual').eq('code', pack).eq('is_active', true).maybeSingle(),
-    sb().from('suppliers').select('trade').eq('id', session.supplierId).maybeSingle(),
-  ])
-  if (!row || row.is_free) redirect(at(withFlash(page, 'err', 'pack_required')))
-  if (!packFits({ trades: (row.trades as string[] | null) ?? null }, (me?.trade as string | undefined) ?? null)) redirect(at(withFlash(page, 'err', 'pack_trade')))
-  const offered = packPeriods({ is_free: false, sells_monthly: row.sells_monthly !== false, sells_annual: row.sells_annual !== false })
-  const wanted = str(form, 'period')
-  const period = isPeriod(wanted) && offered.includes(wanted) ? wanted : offered[0]
-  if (!period) redirect(at(withFlash(page, 'err', 'pack_required')))
-  const preferred = str(form, 'payment')
-  const payment = isPaymentPref(preferred) ? preferred : null
-
-  const { error } = await sb().from('suppliers').update({ requested_pack: pack, requested_period: period, requested_payment: payment, pack_requested_at: new Date().toISOString() }).eq('id', session.supplierId)
-  if (error) redirect(at(withFlash(page, 'err', 'generic')))
-  await audit(session, 'pack.request', 'supplier', session.supplierId, { after: { pack, period, payment } })
-  // وصلٌ للشريك بملخّص طلبه، وتنبيهٌ للفريق ليتّصل به (صندوق الإيميلات كيما «صفحتي للعموم»)
-  await emailPackRequested(session.supplierId, pack, period, payment)
-  revalidatePublic(page)
-  redirect(`${withFlash(`${portal(locale)}/abonnement`, 'ok', 'pack_requested')}#merci`)
-}
-
 // ───────────────────────────────────────────────── الفعل يقعد في الشاشة
 
 /** كلّ أفعال شاشات الفضاء، بأسمائها (`data-do` ولّا اسم النموذج). الأكسيونات نفسها بقواعدها وحراسها. */
@@ -433,7 +397,8 @@ const STAY: Record<string, (form: FormData) => Promise<void>> = {
   reply: replyLeadAction,
   decline: declineLeadAction,
   seen: markLeadsSeenAction,
-  pack: requestPackStudioAction,
+  pack_request: requestPackAction,
+  refer: referPartnerAction,
 }
 
 /**
