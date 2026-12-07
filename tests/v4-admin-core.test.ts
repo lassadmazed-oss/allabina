@@ -5,6 +5,8 @@ import { SHORT_SESSION_COOKIE, sessionOnly } from '@/lib/ds/remember'
 import { withParam } from '@/components/admin/kit/params'
 import { buildAdminMenu, groupOf, navDoorOf } from '@/components/admin/doors'
 import { v4adminAr, v4adminFr } from '@/lib/i18n/v4/admin'
+import { LATE_DAYS, TEAM_AI, daysSince, lineText, lineVerb, sinceLabel, splitNow } from '@/components/admin/today/lines'
+import { existsSync } from 'node:fs'
 
 const read = (p: string) => readFileSync(p, 'utf8')
 
@@ -130,8 +132,8 @@ describe('never twice: a page head never repeats the door name (the top bar and 
 })
 
 describe('Today: the Saturday pay card fills its own placeholders (withN only fills {n})', () => {
-  it('no «{date}» or «{w}» left on the card (found by the mock render, 07/12)', () => {
-    const page = read('app/[locale]/admin/page.tsx')
+  it('no «{date}» or «{w}» left on the card (found by the mock render, 07/12; a line of «توّا» since F6)', () => {
+    const page = read('components/admin/today/Now.tsx')
     expect(page).not.toContain('withN(w.pay')
     expect(page).toContain("w.pay.replace('{date}', formatDate(pay.saturday))")
     expect(page).toContain("w.payWho.replace('{w}', formatNumber(pay.workers)).replace('{s}', formatNumber(pay.sites))")
@@ -274,5 +276,64 @@ describe('order F frame (owner 07/12: "10 or 100 times easier"): 3 doors, the re
   })
   it('the door names are short, in both languages', () => {
     for (const nav of [v4adminAr.nav, v4adminFr.nav]) for (const w of Object.values(nav)) expect(w.split(/\s+/).length).toBeLessThanOrEqual(2)
+  })
+})
+
+describe('«توّا» (order F, F6.1): one list, the first line gold, no reading', () => {
+  it('a line: the project or site in bold, what it is in ≤ 3 words under it; a count line has only its short name', () => {
+    const w = v4adminAr.now
+    expect(lineText({ key: 'file-1', step: 'devis_validate', title: 'صادق ولّا رجّع الديفي', reason: 'فيلا بالمنزه' }, w)).toEqual({ main: 'فيلا بالمنزه', sub: 'ديفي يستنّاك' })
+    expect(lineText({ key: 'validate-9', title: 'صادق على التقارير', reason: 'دار عائلة الطرابلسي · تقارير بعثها فريق الحضيرة' }, w)).toEqual({ main: 'دار عائلة الطرابلسي', sub: 'تقارير تستنّاك' })
+    expect(lineText({ key: 'purchases', title: 'مطالب شراء تنتظر المصادقة', reason: null }, w)).toEqual({ main: 'طلبات شراء', sub: null })
+    expect(lineText({ key: 'unknown', title: 'Titre long', reason: null }, w)).toEqual({ main: 'Titre long', sub: null })
+    // the verb: a file step keeps its own, a count gets one word
+    expect(lineVerb({ key: 'file-1', step: 'devis_validate', cta: 'راجع الديفي' }, w)).toBe('راجع الديفي')
+    expect(lineVerb({ key: 'suppliers', cta: 'افتح' }, w)).toBe('فعّل')
+  })
+  it('every kind of line the queue makes has a short name (≤ 3 words) in both languages; every count and site line a verb', () => {
+    const queue = read('lib/today-queue.ts')
+    const counts = [...queue.matchAll(/count\('([a-z]+)'/g)].map((m) => m[1])
+    const sites = [...queue.matchAll(/key: `([a-z]+)-\$\{c\.id\}`/g)].map((m) => m[1])
+    const steps = [...queue.slice(queue.indexOf('const STEP'), queue.indexOf('const ICON')).matchAll(/^  ([a-z_]+): /gm)].map((m) => m[1])
+    expect(counts.length).toBeGreaterThan(15)
+    expect(new Set(sites)).toEqual(new Set(['validate', 'report', 'tasks', 'incoming']))
+    expect(steps.length).toBe(16)
+    for (const now of [v4adminAr.now, v4adminFr.now]) {
+      for (const k of [...counts, ...sites, ...steps]) {
+        expect(now.what[k], k).toBeTruthy()
+        expect(now.what[k].split(/\s+/).length, k).toBeLessThanOrEqual(3)
+      }
+      for (const k of [...counts, ...sites]) expect(now.go[k], k).toBeTruthy()
+    }
+    expect(Object.keys(v4adminFr.now.what).sort()).toEqual(Object.keys(v4adminAr.now.what).sort())
+    expect(Object.keys(v4adminFr.now.go).sort()).toEqual(Object.keys(v4adminAr.now.go).sort())
+  })
+  it('since when, in days (Tunis dates), red from 3 days', () => {
+    expect(daysSince('2026-12-07', '2026-12-07')).toBe(0)
+    expect(daysSince('2026-12-06T23:10:00+01:00', '2026-12-07')).toBe(1)
+    expect(daysSince('2026-11-29', '2026-12-07')).toBe(8)
+    expect(daysSince(null, '2026-12-07')).toBeNull()
+    const w = v4adminAr.now
+    expect([0, 1, 4].map((d) => sinceLabel(d, w))).toEqual(['اليوم', 'البارح', '4 أيّام'])
+    expect(sinceLabel(2, v4adminFr.now)).toBe('2 j')
+    expect(LATE_DAYS).toBe(3)
+  })
+  it('what waits on someone else is folded, the rest keeps its order', () => {
+    const tasks = [{ key: 'a', bucket: 'review' }, { key: 'b', bucket: 'wait' }, { key: 'c', bucket: 'todo' }] as const
+    const { now, wait } = splitNow(tasks)
+    expect(now.map((x) => x.key)).toEqual(['a', 'c'])
+    expect(wait.map((x) => x.key)).toEqual(['b'])
+  })
+  it('every team has a 3D icon of the set', () => {
+    for (const ai of Object.values(TEAM_AI)) expect(existsSync(`public/ds/icons/ai/${ai}-128.webp`), ai).toBe(true)
+  })
+  it('the page: search on top, one gold button (the first line), no hello / counters / cards', () => {
+    const page = read('components/admin/today/Now.tsx') + read('app/[locale]/admin/page.tsx')
+    expect(page.indexOf('<Search')).toBeLessThan(page.indexOf('id="today-list"'))
+    expect(page).toContain("btn(first ? 'gold' : 'line', 'sm')")
+    expect(page.match(/'gold'/g)).toHaveLength(1)
+    for (const gone of ['<PageHead', 'w.morning', '<Stats label={w.counters}', '<Card', '<Chips', 'kind="gold"']) expect(page, gone).not.toContain(gone)
+    expect(page).toContain('className="ak-fold ak-now-wait"')
+    expect(page).toContain('t.tache.openTaskMode')
   })
 })
