@@ -374,7 +374,9 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
         'input',
         (e) => {
           let v = digits(b.value)
-          if (v.length > 1 && (e as InputEvent).inputType === 'insertText') v = v.slice(-1)
+          // رقم يتكتب فوق رقم: يقعد الجديد. أما الكود الكلّ في ضربة (تعبئة التليفون من الرسالة): يتفرّق على الخانات
+          const typed = (e as InputEvent).data ?? ''
+          if (v.length > 1 && (e as InputEvent).inputType === 'insertText' && typed.length <= 1) v = v.slice(-1)
           if (v.length > 1) {
             fill(v.length >= 6 ? 0 : i, v)
             return

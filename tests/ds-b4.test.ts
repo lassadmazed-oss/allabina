@@ -154,6 +154,8 @@ describe('«أنشئ حسابك» ثمّ الكود ثمّ الإيميل (inscr
 
   it('الشيفرة تمنع الإرسال كي الخانات غالطة، وما تبعثش وحدها كان الزرّ يخدم', () => {
     expect(RUNTIME).toContain("if (f && !f.querySelector('.ax-btn.is-busy')) f.requestSubmit()")
+    // الكود الكلّ في ضربة (تعبئة التليفون من الرسالة) يتفرّق على الخانات؛ رقم فوق رقم يقعد الجديد
+    expect(RUNTIME).toContain("if (v.length > 1 && (e as InputEvent).inputType === 'insertText' && typed.length <= 1) v = v.slice(-1)")
     expect(RUNTIME).toMatch(/e\.preventDefault\(\)/)
   })
 })
