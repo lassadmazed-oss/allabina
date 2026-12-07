@@ -10,6 +10,7 @@ import { amountWords } from '@/lib/amount-words'
 import type { Locale } from '@/lib/i18n'
 import type { PlanWorkKind } from '@/lib/work-kinds'
 import { NEW_PROJECT_QUERY } from '@/lib/ds/journey-resume'
+import { planWantedStart } from '@/lib/ds/plan-start'
 import { forgetWizard, readWizard, writeWizard } from '@/lib/ds/wizard-memory'
 
 /**
@@ -281,6 +282,9 @@ export default function PlanWizard({
     if (K.levels) q.set('etages', String(Number(s.m[K.levels]) + 1))
     if (s.exact !== null) q.set('budget', String(s.exact))
     q.set('plan', s.plan === 'no' ? 'non' : 'oui')
+    // «وقتاش تحبّ تبدا؟» ← الشهر في خانة «ابعثلنا» (lib/ds/plan-start.ts)؛ «مازلت نخمّم» = بلا تاريخ
+    const month = planWantedStart(s.start)
+    if (month) q.set('wanted_start', month)
     return q
   }
   const note = () => [`${L('ديفي على البلان', 'Devis sur plan')} · ${name}`, ...rows.slice(1).flat().map(([a, b]) => `${a.replace(/\s*[؟?]\s*$/, '')}: ${b}`)].join('\n').slice(0, 1000)

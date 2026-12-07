@@ -1,5 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { planWantedStart } from '@/lib/ds/plan-start'
+import { parseWantedStart } from '@/lib/wanted-start'
 import { PHOTOS, photoFile, type PhotoName } from '@/components/ds/v4/photos'
 import { NEW_PROJECT_QUERY, resumeTarget } from '@/lib/ds/journey-resume'
 import { HINT_COOKIE, SHORT_SESSION_COOKIE, hintOptions, isSessionCookie, sessionOnly, wantsShortSession } from '@/lib/ds/remember'
@@ -121,6 +123,15 @@ describe('«المسار المسكّر» (أمر صاحب المشروع، 07/1
     expect(page).toMatch(/board\.lines\.length > 0\s*\?\s*`\/\$\{locale\}\/citoyen\/demandes\/nouvelle\?travaux=construction&projet=1`\s*:\s*`\/\$\{locale\}\/citoyen\/demandes\/nouvelle\?\$\{sendQuery\(house\)\}`/)
   })
 
+  it('«مشروعك»: دار محسوبة بلا قطع تبان باللوحة (دارو، مجموعها، «ابعثلنا») — موش «ما اخترت شي» (08/12/2026)', () => {
+    // «ابدأ مشروعك» يرجّع الزائر اللي حسب دارو لـ/projet: كانت تورّيلو الصفحة الفارغة وتنسى دارو
+    expect(read('app/[locale]/projet/page.tsx')).toContain('if (session || (board.lines.length === 0 && !house)) {')
+    // واللوحة ما تورّيش قائمة «اختياراتي» فارغة
+    expect(read('components/ds/v4/BoardV4.tsx')).toMatch(/\{lines\.length > 0 && \(\s*<section className="v4-sec" aria-labelledby="pj-picks">/)
+    // واجهة هي آخر قسم: الفوتر (margin-top: -40px) ما يغطّيش آخر سطر
+    expect(read('styles/ds-v4.css')).toContain(':where(.ds) main > .v4-hero:last-child .v4-hero-in { padding-bottom: 80px; }')
+  })
+
   it('أجوبة المعالجين في localStorage 30 يوم (sessionStorage تتمسح كي تتسكّر الصفحة)', () => {
     for (const f of ['components/ds/wizard/SimWizard.tsx', 'components/ds/wizard/PlanWizard.tsx']) {
       const src = read(f)
@@ -130,3 +141,16 @@ describe('«المسار المسكّر» (أمر صاحب المشروع، 07/1
   })
 })
 
+describe('«وقتاش تحبّ تبدا؟» يوصل لـ«ابعثلنا» (الحلقة المسكّرة، 08/12/2026)', () => {
+  const now = new Date('2026-12-15T12:00:00Z')
+  it('في أقرب وقت = هذا الشهر، 3 شهور = +3، 6 شهور = +6، «مازلت نخمّم» = بلا تاريخ', () => {
+    expect(['now', 'm3', 'm6', 'later', '', 'x'].map((v) => planWantedStart(v, now))).toEqual(['2026-12', '2027-03', '2027-06', null, null, null])
+    // نفس الصيغة اللي يقبلها «ابعثلنا» (lib/wanted-start.ts)
+    for (const v of ['now', 'm3', 'm6']) expect(parseWantedStart(planWantedStart(v, now), now)).toMatch(/^\d{4}-\d{2}-01$/)
+  })
+  it('المعالج يحطّو في رابط «ابعثلنا» مع البقيّة (carry)', () => {
+    const src = read('components/ds/wizard/PlanWizard.tsx')
+    expect(src).toMatch(/const month = planWantedStart\(s\.start\)\s+if \(month\) q\.set\('wanted_start', month\)/)
+    expect(src).toContain("const target = `/${locale}/citoyen/demandes/nouvelle?${new URLSearchParams([['travaux', kind], ...carry(), ['note', note()]]).toString()}`")
+  })
+})

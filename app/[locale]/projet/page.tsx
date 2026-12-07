@@ -83,8 +83,9 @@ export default async function VisitorProjectPage({ params, searchParams }: { par
     </>
   )
 
-  // حساب إدارة أو شريك: لا باني له. ولّا ما اختار شي: الواجهة بزرّ الكاتالوج والأصناف كأبواب
-  if (session || board.lines.length === 0) {
+  // حساب إدارة أو شريك: لا باني له. ولّا ما اختار شي وما حسبش دارو: الواجهة بزرّ الكاتالوج والأصناف كأبواب.
+  // حسب دارو وما اختارش قطع (يرجع من «ابدأ مشروعك»، 08/12/2026): اللوحة بدارو ومجموعها و«ابعثلنا» — موش «ما اخترت شي»
+  if (session || (board.lines.length === 0 && !house)) {
     const open = board.categories.filter((cat) => cat.is_active)
     return (
       <>

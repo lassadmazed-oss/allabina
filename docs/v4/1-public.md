@@ -2,7 +2,7 @@
 
 Branch `v4/1-public`, port 3311. New texts in `lib/i18n/v4/public.ts` (`dict.v4public`), new public styles in `styles/ds*`.
 
-**NEXT after restart:** the manager's step (b): prove the resume on the dev server by reading the body, not the status (it is a rewrite): `/ar/commencer` with the basket cookie → suite page; with the carry cookie → suite page; no cookie → the normal start; `?nouveau=1` → fresh start; `?utm_source=x` + basket → still the suite. Write the 5 results here, then shoot the resume page at 375 and 1366, ar and fr. Then (c) map PlanWizard's `start` (m3…) to `wanted_start=YYYY-MM` in the step-5 link with `wantedStartMonths()[n]` («ما نعرفش» = no param). Then the side-by-side pass, page by page against the design twins. E (home «شركاؤنا») is committed; when the manager says «database ready», shoot the real home with real partners and fill the `unverified` rows.
+**NEXT:** order F proposal for the manager (count the visitor's path home → «ابعثلنا»: pages, taps, fields, words on each first screen; MOCK before → after + F5 counts; rules F1–F6 in TRACKS.md), then the side-by-side pass page by page against the design twins (home DOM must go under 1500). When the manager says «database ready»: shoot the real home with real partners, the priced /projet, and fill the `unverified` rows.
 
 ## Plan
 
@@ -99,7 +99,7 @@ Element counts include header and footer, on the dev server. KB is measured on a
 | `/commencer/f/[key]` | todo | | |
 | `/commencer/filtre` | todo | | |
 | `/commencer` | todo | Layout not rebuilt yet. Closed loop (07/12): its wizard answers now last 30 days in the browser | |
-| `/commencer/suite` | unverified | New (closed loop): «ابدأ مشروعك» for someone with a project goes to the next unfinished step (`lib/ds/journey-resume.ts`); nothing to resume = the normal start | needs the database, and agent 3's middleware line (Needs) |
+| `/commencer/suite` | unverified (citizen cases) | New (closed loop): «ابدأ مشروعك» for someone with a project goes to the next unfinished step (`lib/ds/journey-resume.ts`); nothing to resume = the normal start | needs the database, and agent 3's middleware line (Needs) |
 | `/comment-ca-marche` | todo | | |
 | `/conditions` | todo | | |
 | `/confidentialite` | todo | | |
@@ -255,6 +255,33 @@ Element counts include header and footer, on the dev server. KB is measured on a
   (200), the featured card → `/fr/partenaires/frn-0032`; every card href read from the page (ar and fr, 8 each) is
   `/partenaires/<ref>`. Partner pages answer 500 without the database (the page throws on a failed read, by design).
   **Unverified**: real cards, real photo widths and KB (needs the database).
+
+- **Resume proven on the dev server (08/12, manager's step b).** The middleware line (agent 3, ff47cb4) rewrites
+  `/commencer` to `/commencer/suite`; the suite page then sends the visitor on. Read from the response (headers + body), not
+  the status alone (`scratchpad/resume.sh`):
+
+  | Case | Result |
+  | --- | --- |
+  | `/ar/commencer` + basket cookie (`labina-panier`) | rewrite → `/ar/commencer/suite` (`x-middleware-rewrite`), body = the suite page (`noindex`), which answers 307 → `/ar/projet` |
+  | `/ar/commencer` + carry cookie (`labina-projet`) | same: rewrite → suite → 307 `/ar/projet`; fr: 307 `/fr/projet` |
+  | `/ar/commencer`, no cookie | 200, no rewrite, the cached start page (`index, follow`), h1 «تحبّ تبني، تكمّل ولا تجدّد؟» |
+  | `/ar/commencer?nouveau=1` + basket | 200, no rewrite, the fresh start page (`index, follow`) |
+  | `/ar/commencer?utm_source=x` + basket | rewrite → `/ar/commencer/suite?utm_source=x` → 307 `/ar/projet` |
+  | extra: broken basket cookie | rewrite → suite, nothing to resume → the normal start rendered by the suite page (`noindex`), 200 |
+
+  Shots: `resume-carry-ar|fr-375|1366` (lands on `/ar|fr/projet`), `resume-empty-ar|fr-375|1366` (the start page from the
+  suite). 0 console errors, 0 overflow; DOM 806/808 (projet), 931 (start).
+  **Bug found by the shots, fixed:** a visitor who worked out a house but picked nothing landed on `/projet` showing
+  «مازلت ما اخترت شي» (the empty catalogue screen), the house forgotten, no send button. So the B rule «house without
+  picks → step 5 with the house» was unreachable. Now `/projet` shows the board when a house was carried, even with no
+  picks (house line, total, «أنشئ حسابي وكمّل» → step 5 with the house in the URL, «كيفاش تتحسب»), and `BoardV4` hides the
+  empty «اختياراتي» list (the categories still to choose stay). Also: a hero that is the last section was covered by the
+  footer's −40px top (phone, empty state): it now keeps 80px (96px desktop) at the bottom. Totals read 0 without the
+  database (no prices): **unverified** until then. Test in `tests/v4-public.test.ts`.
+- **Start month (manager's step c, 08/12).** `lib/ds/plan-start.ts`: the on-plan wizard's «وقتاش تحبّ تبدا؟» → `wanted_start=YYYY-MM`
+  in the «ابعثلنا» link (`carry()`), with `wantedStartMonths()`: «في أقرب وقت» = this month, «خلال 3 شهور» = +3, «خلال 6 شهور» =
+  +6, «مازلت نخمّم» = no param. The answer stays in the note too. Agent 2's step-5 field reads it. Test in
+  `tests/v4-public.test.ts` (each value passes `parseWantedStart`). Full suite 2983/2983, `tsc` clean.
 
 ## Closed loop: where each piece lands (07/12, from the code; to be walked on the local database)
 
