@@ -95,3 +95,21 @@ describe('V4 projets: photo cards, one job, the sheet for a new project', () => 
     expect(file).not.toContain('const [facts, siteAccess] = await Promise.all([')
   })
 })
+
+describe('V4 compact on phones (owner 07/12: "a lot more compact, less bullshit")', () => {
+  const css = read('styles/v4/admin.css')
+  const phone = css.slice(css.indexOf('/* ── V4 compact on phones'))
+  it('one phone block: tight bars, title and main action on one row, one line of intro, no hints', () => {
+    expect(phone).toContain('@media (max-width: 1023.98px) {')
+    expect(phone).toContain('--ak-bar-h: 50px;')
+    expect(phone).toContain('padding: 8px 10px calc(var(--ak-tab-h) + 14px + env(safe-area-inset-bottom));')
+    expect(phone).toContain('flex-wrap: nowrap;')
+    expect(phone).toContain('font-size: 1.18rem;')
+    expect(phone).toContain('-webkit-line-clamp: 1;')
+    expect(phone).toMatch(/\.ak-stat-h \{\s+display: none;/)
+  })
+  it('tabs are separate pills, the open one marked', () => {
+    expect(css).toContain('/* tabs: one segmented row of separate pills')
+    expect(css).toMatch(/\.ak-tab\[aria-current\] \{\s+background: #fff;/)
+  })
+})

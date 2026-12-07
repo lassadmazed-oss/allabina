@@ -819,31 +819,38 @@
   border-color: var(--ak-ink);
   color: #fff;
 }
+/* tabs: one segmented row of separate pills, the open one white and marked (manager 07/12: "three tabs at a glance") */
 .ak-tabs ul {
-  gap: 2px;
-  border-bottom: 1.5px solid var(--ak-line);
+  display: inline-flex;
+  max-width: 100%;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #ebe7dc;
 }
 .ak-tab {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 40px;
-  padding-inline: 12px;
-  margin-bottom: -1.5px;
-  border-bottom: 3px solid transparent;
+  min-height: 36px;
+  padding-inline: 14px;
+  border-radius: 999px;
   font-family: var(--font-display);
   font-size: 0.86rem;
   font-weight: 500;
-  color: var(--ak-muted);
+  color: #4a4e53;
   white-space: nowrap;
+  transition: background-color 0.15s, color 0.15s;
 }
 .ak-tab:hover {
   color: var(--ak-ink);
+  background: rgb(255 255 255 / 0.55);
 }
 .ak-tab[aria-current] {
+  background: #fff;
   color: var(--ak-ink);
-  border-bottom-color: var(--ak-yellow);
-  font-weight: 600;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgb(20 23 26 / 0.12), inset 0 -2.5px 0 var(--ak-yellow);
 }
 
 /* stat tiles: 2 per row on a phone, 4 on a wide screen */
@@ -2113,4 +2120,136 @@ a.ak-more-item:hover {
 }
 .ak-fold > div {
   padding: 0 14px 14px;
+}
+
+/* ── V4 compact on phones (owner 07/12: "a lot more compact, less bullshit, simpler") ──
+   The first screen of a 375 phone shows the title, the main action on the same row, and real content: no hints, no
+   second line of intro, tight spacing. Desktop keeps its room. */
+@media (max-width: 1023.98px) {
+  .ak-shell {
+    --ak-bar-h: 50px;
+    --ak-tab-h: 56px;
+    --ak-r: 14px;
+  }
+  .ak-main {
+    padding: 8px 10px calc(var(--ak-tab-h) + 14px + env(safe-area-inset-bottom));
+  }
+  .ak-head {
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .ak-head-row {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .ak-head-txt {
+    flex: 1 1 0;
+    gap: 1px;
+  }
+  .ak-kicker,
+  .ak-head-back {
+    font-size: 0.7rem;
+  }
+  .ak-shell .ak-title {
+    font-size: 1.18rem;
+    line-height: 1.25;
+  }
+  .ak-sub {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    font-size: 0.8rem;
+    line-height: 1.4;
+  }
+  .ak-head-act {
+    flex: none;
+    gap: 6px;
+  }
+  .ak-head-act .ak-btn {
+    min-height: 36px;
+    padding-inline: 12px;
+    font-size: 0.8rem;
+  }
+  .ak-head-act .ak-btn--icon {
+    width: 36px;
+    padding: 0;
+  }
+  .ak-head-act .ak-btn img {
+    width: 20px;
+    height: 20px;
+  }
+  .ak-head-under {
+    gap: 6px;
+  }
+  .ak-chip {
+    min-height: 32px;
+    padding-inline: 11px;
+    font-size: 0.78rem;
+  }
+  .ak-tab {
+    min-height: 32px;
+    padding-inline: 11px;
+    font-size: 0.8rem;
+  }
+  .ak-search {
+    margin-bottom: 0;
+  }
+  .ak-search-in {
+    height: 34px;
+    font-size: 0.88rem;
+  }
+  .ak-search-go {
+    width: 34px;
+    height: 34px;
+  }
+  .ak-stats {
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .ak-stat {
+    padding: 9px 11px;
+  }
+  .ak-stat-ic {
+    width: 26px;
+    height: 26px;
+  }
+  .ak-stat-h {
+    display: none;
+  }
+  .ak-grid {
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .ak-card-head {
+    gap: 8px;
+    padding: 10px 12px 0;
+  }
+  .ak-card-body {
+    padding: 8px 12px 12px;
+    font-size: 0.84rem;
+  }
+  .ak-section {
+    margin-bottom: 12px;
+  }
+  .ak-pcards {
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .ak-pc {
+    border-radius: 14px;
+  }
+  .ak-pc-body {
+    gap: 3px;
+    padding: 7px 9px 9px;
+  }
+  .ak-pc-name {
+    font-size: 0.85rem;
+  }
+  .ak-notice {
+    margin-bottom: 8px;
+    padding: 8px 12px;
+    font-size: 0.82rem;
+  }
 }

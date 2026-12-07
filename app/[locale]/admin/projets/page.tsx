@@ -96,7 +96,6 @@ export default async function ProjectsPage({
   return (
     <>
       <PageHead
-        kicker={v.doors.clients}
         title={t.projects.title}
         sub={withN(w.count, formatNumber(total))}
         action={
