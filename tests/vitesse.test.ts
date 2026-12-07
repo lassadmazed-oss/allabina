@@ -172,7 +172,8 @@ describe('حافظة الواجهة العمومية', () => {
   it('الصفحات العمومية الثقيلة تقرا من الحافظة', () => {
     const HOME = read('app/[locale]/page.tsx')
     // الصفحة الأولى = تصميمو (06/12/2026، «الصفحات اللي صمّمتها استعملهم كيما هوما»): أقسامها الجديدة، كلّها من الحافظة
-    expect(HOME).toMatch(/await Promise\.all\(\[\s*publicBanners\(\),\s*publicModelSettings\(\),\s*publicLbina\(\),\s*publicHasBanks\(\),\s*publicCatalogue\(undefined, undefined\),\s*publicChoiceCategories\(\),\s*publicAds\(\),\s*\]\)/)
+    // «شركاؤنا» (07/12/2026): نفس الدليل المخبّي متاع /partenaires والولايات، في نفس الطلب
+    expect(HOME).toMatch(/await Promise\.all\(\[\s*publicBanners\(\),\s*publicModelSettings\(\),\s*publicLbina\(\),\s*publicCatalogue\(undefined, undefined\),\s*publicChoiceCategories\(\),\s*publicAds\(\),\s*(\/\/[^\n]*\n\s*)?publicDirectory\(undefined, undefined, undefined\),\s*publicGovernorates\(\),\s*\]\)/)
     expect(HOME).toContain('export const revalidate = 300')
     expect(HOME).not.toMatch(/\b(getPublishedModels|getDirectory|getBanners|getConstructionMethods)\(/)
     expect(read('app/[locale]/choix/choix-view.tsx')).toContain('publicChoiceCategories(), publicCatalogue(undefined, undefined), publicGovernorates()')

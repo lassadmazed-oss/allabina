@@ -109,7 +109,11 @@ describe('الفورمات اللي تبعث إيميل تتسكّر كي الع
 describe('البنوك: الكلام عليهم يبان كي يمضي أوّل بنك', () => {
   it('publicHasBanks من الدليل المخبّي، ويوصل للرئيسية، «لبنة بلبنة»، السيمولاتور وملفّ الحريف', () => {
     expect(read('lib/public-cache.ts')).toContain("(await publicDirectory('banque', undefined, undefined)).length > 0")
-    for (const page of ['app/[locale]/page.tsx', 'app/[locale]/brique-par-brique/page.tsx', 'app/[locale]/simulateur/simulateur-view.tsx']) {
+    // الصفحة الأولى ما عادش تحكي على البنوك (07/12/2026): «شركاؤنا» كلام التصميم «معماريين، مزوّدين وصنايعية»، والشريط
+    // القديم («…وبنوك» كي يكون فمّا بنك) تلمّ فيه — فما تحتاجش publicHasBanks
+    for (const dict of [ar, fr]) expect(Object.values(dict.v4public.home).join(' ')).not.toMatch(/بنك|بنوك|banque/i)
+    expect(read('app/[locale]/page.tsx')).not.toContain('publicHasBanks')
+    for (const page of ['app/[locale]/brique-par-brique/page.tsx', 'app/[locale]/simulateur/simulateur-view.tsx']) {
       expect(read(page), page).toContain('publicHasBanks()')
     }
     // فضاء الحريف: من القاعدة مباشرة (موش من حافظة الواجهة)
