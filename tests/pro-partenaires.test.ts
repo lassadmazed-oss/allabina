@@ -45,26 +45,29 @@ describe('صفحة «شركتك عندها فترينة في اللَّبنة»'
   })
 })
 
-describe('«افتح شركتك» في زوز خطوات', () => {
-  it('الخطوة الأولى: الاسم بزرّ «اسمي»، النشاط بأزرار، والصنف للمزوّد', () => {
+// ثلاث خطوات من 07/12/2026 (صاحب المشروع: «this workflow is so dumb … confusing»): نشاطك · شركتك · صفحتك
+describe('«افتح شركتك» في ثلاث خطوات', () => {
+  it('الخطوات: النشاط ببطاقات، الشركة بزرّ «اسمي»، والصنف للمزوّد برك', () => {
     expect(WIZARD).toContain('onClick={() => setCompany(myName)}')
     expect(WIZARD).toContain('role="radio" aria-checked={kind === k.code}')
-    expect(WIZARD).toContain("{kind === 'fournisseur' && (")
+    expect(WIZARD).toContain("hidden={kind !== 'fournisseur'}")
+    expect(WIZARD).toContain("required={kind === 'fournisseur'}")
     expect(WIZARD).toContain('<input type="hidden" name="trade" value={kind} />')
   })
 
-  it('ما تتعدّاش للخطوة الثانية كان الخانات الواجبة معمّرة؛ وغلطة في الشركة ترجّعك للأولى', () => {
-    expect(WIZARD).toContain('bad.reportValidity()')
-    expect(WIZARD).toContain('if (state.error && STEP1_ERRORS.has(state.error)) setStep(1)')
+  it('ما تتعدّاش لخطوة كان اللي قبلها صحيحة؛ وغلطة من الخادم ترجّعك للخطوة اللي فيها الخانة', () => {
+    expect(WIZARD).toContain('if (to > step) for (let n = step; n < to; n++) if (!checkStep(n as Step)) return move(n as Step)')
+    expect(WIZARD).toContain('for (const n of [1, 2] as Step[]) if (!checkStep(n)) return move(n)')
+    expect(WIZARD).toContain('const to = state.error ? STEP_OF_ERROR[state.error] : undefined')
   })
 
-  it('الخطوة الثانية: عرض الانطلاق، الباكات اللي تصلح للنشاط، «نختار من بعد»، و«ابعث مطلبي»', () => {
-    expect(WIZARD).toContain('const fitting = packs.filter((p) => p.cards[kind] !== undefined)')
+  it('الخطوة الأخيرة: عرض الانطلاق، الباكات اللي تصلح للنشاط، «من بعد»، و«افتح شركتك»', () => {
+    expect(WIZARD).toContain('const fitting = packs.filter((p) => p.perks[kind] !== undefined)')
     expect(WIZARD).toContain('<input type="radio" name="pack_code" value="" checked={pack === \'\'}')
-    expect(WIZARD).toContain('{labels.send}')
+    expect(WIZARD).toContain(`<AxSubmit id="cw-send" label={L('افتح شركتك', 'Ouvrir mon entreprise')} kind="signup" />`)
     expect(PAGE).toContain('SIGNUP_KINDS.filter((k) => packFitsAudience(pack, packAudience(k)))')
     expect(PAGE).toContain('.filter((pack) => !pack.is_free && packPeriods(pack).length > 0)')
-    expect(PAGE).toContain('launch={<LaunchOfferCard offer={offer} t={t} id="wiz-launch" />}')
+    expect(PAGE).toContain('launch: <LaunchOfferCard offer={offer} t={t} id="wiz-launch" />,')
   })
 
   it('الحفظ: الشركة تستنّى التفعيل، والباك المختار يولّي مطلب باك بنفس أقفال «اشتراكي»', () => {

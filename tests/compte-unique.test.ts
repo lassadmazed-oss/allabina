@@ -107,12 +107,16 @@ describe('«سجّل شركتك» وهو داخل', () => {
     expect(page).toContain("if (session && owned) redirect(`/${locale}/fournisseur`)")
     // «افتح شركتك» في زوز خطوات (على طريقة مزاد، 03/12/2026): نفس الحفظ، بلا كلمة سرّ
     expect(page).toContain('if (session) {')
-    expect(page).toContain('<CompanyWizard')
+    // «افتح شركتك» في إطار الدخول (07/12/2026): الصفحة تحضّر، والعرض يحطّ الويزارد
+    expect(page).toContain('<CompanySignupView')
+    expect(read('components/ds/auth/CompanySignupView.tsx')).toContain('<CompanyWizard {...wizard} />')
     expect(page).toContain("contact: invited?.contact_name ?? session.fullName,")
     // بلا كلمة سرّ ولا إيميل دخول
     const form = read('components/CompanyWizard.tsx')
     expect(form).not.toMatch(/name="password"/)
-    expect(form).toContain('<Field label={labels.email} optional={labels.optional}>')
+    // إيميل الشركة اختياري، مطوي تحت «زيد إيميل الشركة»
+    expect(form).toContain('id="cw-email" name="email" type="email"')
+    expect(form).toContain('<span>{labels.email}</span> {optional}')
   })
 
   it('الشركة تتربط بالحساب اللي هو داخل بيه، تستنّى التفعيل، والفريق يتنبّه', () => {

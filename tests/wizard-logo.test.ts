@@ -10,9 +10,10 @@ const PAGE = read('app/[locale]/fournisseur/inscription/page.tsx')
 
 /** الشركاء على طريقة مزاد، الجزء السادس — صاحب المشروع، 03/12/2026 («Ouvrir mon agence»: الشعار والغلاف في الخطوة الأولى) */
 describe('«افتح شركتك»: الشعار وصورة الغلاف', () => {
-  it('الخطوة الأولى تبدا بالغلاف والشعار، اختياريين، والغلاف يتخبّى كان صور «بلا باك» صفر', () => {
+  // من 07/12/2026: الغلاف والشعار يتزادو على معاينة الصفحة في الخطوة الأخيرة («هكّا تبان صفحتك»)
+  it('الغلاف والشعار على معاينة الصفحة، اختياريين، والغلاف يتخبّى كان صور «بلا باك» صفر', () => {
     expect(WIZARD).toContain('<div id="cw-media"')
-    expect(WIZARD).toContain('{coverAllowed && (')
+    expect(WIZARD).toContain('{coverAllowed ? (')
     expect(WIZARD).toContain('<input id="cw-cover" type="file" accept={PHOTO_ACCEPT}')
     expect(WIZARD).toContain('<input id="cw-logo" type="file" accept={PHOTO_ACCEPT}')
     expect(WIZARD).toContain("const PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp'")
@@ -21,7 +22,7 @@ describe('«افتح شركتك»: الشعار وصورة الغلاف', () => 
     expect(WIZARD).toContain("if (logo) form.set('logo', logo.file)")
     expect(WIZARD).toContain("if (cover && coverAllowed) form.set('cover', cover.file)")
     expect(WIZARD).toContain('<form id="company-wizard" action={submit}')
-    expect(PAGE).toContain('coverAllowed={photoAllowance(null, settings.free_photos) > 0}')
+    expect(PAGE).toContain('coverAllowed: photoAllowance(null, settings.free_photos) > 0,')
   })
 
   it('الصورة تتصغّر في الهاتف، الشعار الصغير يقعد كيف ما هو، والزوز تحت سقف الاستضافة', () => {
@@ -29,12 +30,12 @@ describe('«افتح شركتك»: الشعار وصورة الغلاف', () => 
     expect(WIZARD).toContain('if (file.size + (other?.file.size ?? 0) > MAX_BATCH_BYTES) {')
     // حارس الحجم العامّ ما يحسبهمش (يتصغّرو وحدهم)
     expect(WIZARD).toContain('const ownSize = { [OWN_SIZE_ATTRIBUTE]: \'\' }')
-    expect(WIZARD).toContain('disabled={pending || preparing}')
+    // الصورة مازالت تتصغّر: «افتح شركتك» يستنّى
+    expect(WIZARD).toContain('if (preparing) return')
   })
 
-  it('صورة غالطة ترجّع للخطوة الأولى', () => {
-    // الفروع (04/12/2026) في الخطوة الأولى زادة
-    expect(WIZARD).toContain("const STEP1_ERRORS = new Set(['company_required', 'name_required', 'email_invalid', 'file_type', 'file_too_big', 'branch_label'])")
+  it('غلطة من الخادم ترجّع للخطوة اللي فيها الخانة (الصورة للأخيرة، الشركة والفروع للثانية)', () => {
+    expect(WIZARD).toContain("const STEP_OF_ERROR: Record<string, Step> = { company_required: 2, name_required: 2, email_invalid: 2, branch_label: 2, file_type: 3, file_too_big: 3 }")
     expect(ACTION).toContain("'email_invalid' | 'file_type' | 'file_too_big' |")
   })
 
