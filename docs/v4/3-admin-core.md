@@ -1,5 +1,11 @@
 # Agent 3, admin frame, kit, speed, clients / projects / worksite
 
+> **NEXT after restart (07/12):** demandes/[id]: show «يحبّ يبدا: …» in the top meta row (`#request-start`, only when
+> `wanted_start` is not null, gold when `startsSoon`) with the WIP helper `components/admin/requests/wanted.ts`; texts
+> `v4admin.requests.{wantedStartLine, soon}` (ar «يحبّ يبدا: {month}» / «يبدا قريب», fr «Début souhaité : {month}» /
+> «Début proche»); a «يبدا قريب» pill in the requests list for open requests; a unit test. Picks on both paths: checked in
+> the code (see Needs: the team email is the real gap). Then the kit rebuild of demandes / suivi / citoyens.
+
 ## Plan
 
 ### What is there today (inventory, 07/12)
@@ -273,6 +279,22 @@ My 52 rows from `docs/v4/PAGES.md` (07/12). Status: todo · wip · unverified ·
 None yet.
 
 ## Needs from other tracks
+
+- **Manager (+ agent 1 for the email text): the team's «مطلب جديد» email misses most of the request** (found 07/12, read
+  in the code, not run). `on_request_created()` (20261215090000_notifications.sql) queues `request_digest(new)` into
+  `notification_emails` at INSERT time, and `lib/notify-emails.ts` sends that frozen payload. But both client paths
+  (`lib/actions/board.ts` «ابعث مشروعي», `lib/actions/citizen-portal.ts` «ابدأ مشروعك» / the estimate) call
+  `create_housing_request` with type, place, area, level and note only, then write floors, budget, plan, architect,
+  work kind (fence / shop), linear metres and `wanted_start` with later UPDATEs. So the email has none of them, and a
+  fence or shop request reads as a house. Proposed fix (none of these files is mine):
+  1. Migration `2027…_v4_request_digest_fresh.sql`: `create or replace function request_digest(r housing_requests)` adding
+     `'wanted_start', to_char(r.wanted_start, 'YYYY-MM')`, plus `create function request_digest_by_id(p_id uuid) returns
+     jsonb` = `select request_digest(r) from housing_requests r where r.id = p_id`.
+  2. `lib/notify-emails.ts` `deliver()`: for `team:request_new` (and `team:complement`), take the id from `q.link`
+     (`/admin/demandes/<uuid>`), call `sb().rpc('request_digest_by_id', { p_id })` and use `{ ...q.payload, ...fresh }`.
+     The flush runs in `after()` and in the daily cron, so the action's updates are committed by then.
+  3. `lib/notify-email-text.ts` `projectRows()`: a row «يحبّ يبدا» / «Début souhaité» with the month name (same format as
+     `components/admin/requests/wanted.ts` `wantedStartLabel`), text keys in `t.notify.email`.
 
 - **Manager, `scripts/check-access.mjs`** (it does not follow redirects): `/projets/nouveau` and `/projets/[id]/modifier` now
   check the right, then redirect to their sheet. Rows to change:
