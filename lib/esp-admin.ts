@@ -126,6 +126,20 @@ export function fileBarIndex(stage: FileStage): number {
   }
 }
 
+/** نفس الشريط في صفحة المطلب: بلا مشروع ← طلب جديد؛ عرض مبعوث ← عرض مرسَل؛ ديفي مصادق ← ديفي جاهز؛ وإلّا دراسة */
+export function requestBarIndex(path: { project: unknown; estimate: { status: string } | null; offers: number }, projectActive: boolean): number {
+  if (!path.project) return 0
+  if (projectActive) return 4
+  if (path.offers > 0) return 3
+  if (path.estimate?.status === 'validated') return 2
+  return 1
+}
+
+/** حالات الخطوات الخمسة من الرقم (5 = الكلّ تمّ) */
+export function barStates(index: number, count = 5): StepState[] {
+  return Array.from({ length: count }, (_, i) => (i < index ? 'done' : i === index ? 'now' : 'later'))
+}
+
 /** الزرّ الذهبي متاع الخطوة الجاية: «ولّد العرض وابعث للحريف» ولّا «حوّله لورشة» — الباقي بأساميه القديمة */
 export const GOLD_NEXT = ['offer_send', 'site_start'] as const
 export type GoldNext = (typeof GOLD_NEXT)[number]

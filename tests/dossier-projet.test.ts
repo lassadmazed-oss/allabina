@@ -267,7 +267,8 @@ describe('الخانات الأربعة كيما الماكيتة V3', () => {
     expect(HEAD).toContain('id="file-lead"')
     expect(HEAD).toContain('id="file-next"')
     expect(HEAD).toContain('id="file-next-open"')
-    expect(PAGE).toContain('<ProjectFileHead step={step} lead={leadName} href={nextHref(step)} t={t} />')
+    // «استوديو التصميم» (A3، 07/12/2026): الزرّ الذهبي بكلام الخطوة («ولّد العرض وابعث للحريف»، «حوّله لورشة») — tests/espaces-admin.test.ts
+    expect(PAGE).toContain('<ProjectFileHead step={step} lead={leadName} href={nextHref(step)} t={t} goLabels={e.file.go} />')
     expect(PAGE).toContain('return nextHrefOf(s, { locale, projectId: id, tabs, has, siteAccess: !!siteAccess })')
     expect(FILE).toContain("return devis && c.has('citizens.offer') ? `${devis}/offre` : devis")
   })

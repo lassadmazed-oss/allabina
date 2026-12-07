@@ -3,6 +3,9 @@ import { cache } from 'react'
 import { getWorkerLedgers, getWorkerList } from '@/lib/site-day-queries'
 import { addDays, payableOf, weekEndOf, workerWeek } from '@/lib/sites'
 import { sb } from '@/lib/supabase'
+import { versionTotals } from '@/lib/calc'
+import { loadVersion } from '@/lib/estimates'
+import { unconfirmedCount } from '@/lib/price-status'
 import { FOLLOW_STAGES, NEAR_STAGES, OPEN_STAGES, monthStartOf } from '@/lib/esp-admin'
 
 /**
@@ -84,6 +87,57 @@ export async function payReadySites(sites: readonly { id: string; ref: string; n
     })
   )
   return out.filter((s) => s.workers > 0)
+}
+
+// ─────────────────────────────────────────── A3 · ملخّص الحريف
+
+export type FileSummary = {
+  /** القطع اللي اختارها الحريف من الكاتالوج (لوحتو المربوطة بمطلب المشروع) — null = ما يشوفش الحرفاء */
+  choices: number | null
+  /** آخر ديفي مصادق عليه (وإلّا آخر إصدار) بمجاميعو — نفس الحساب متاع صفحة الديفي (versionTotals)، بلا تبديل */
+  devis: { id: string; ref: string; version_no: number; status: string; ht: number; vat: number; ttc: number; margin: number; partial: boolean } | null
+}
+
+export async function fileSummary(projectId: string, can: { clients: boolean; estimates: boolean }): Promise<FileSummary> {
+  const [choices, latest] = await Promise.all([
+    can.clients
+      ? sb()
+          .from('housing_requests')
+          .select('id')
+          .eq('project_id', projectId)
+          .then(async ({ data }) => {
+            const ids = (data ?? []).map((r) => r.id as string)
+            if (ids.length === 0) return 0
+            const { data: boards } = await sb().from('client_projects').select('id').in('request_id', ids)
+            const boardIds = (boards ?? []).map((b) => b.id as string)
+            if (boardIds.length === 0) return 0
+            const { count } = await sb().from('client_project_choices').select('article_id', { count: 'exact', head: true }).in('project_id', boardIds)
+            return count ?? 0
+          })
+      : Promise.resolve(null),
+    can.estimates
+      ? sb()
+          .from('estimate_version_overview')
+          .select('id, ref, version_no, status')
+          .eq('project_id', projectId)
+          .neq('status', 'archived')
+          .order('created_at', { ascending: false })
+          .limit(20)
+          .then(({ data }) => {
+            const rows = (data ?? []) as { id: string; ref: string; version_no: number; status: string }[]
+            return rows.find((r) => r.status === 'validated') ?? rows[0] ?? null
+          })
+      : Promise.resolve(null),
+  ])
+  if (!latest) return { choices, devis: null }
+  const loaded = await loadVersion(latest.id)
+  if (!loaded) return { choices, devis: null }
+  const totals = versionTotals(loaded.items, loaded.version)
+  const open = unconfirmedCount(loaded.items)
+  return {
+    choices,
+    devis: { ...latest, ht: totals.ht, vat: totals.vat, ttc: totals.ttc, margin: totals.margin, partial: open.provisional + open.missing > 0 },
+  }
 }
 
 // ─────────────────────────────────────────── A4 · تقرير الجمعة ومحضر التسليم

@@ -32,6 +32,11 @@ import { MISSION_TONE, isMissionStatus } from '@/lib/missions'
 import { partnerSlug } from '@/lib/partners'
 import { getSiteAccess } from '@/lib/site-queries'
 import { sb } from '@/lib/supabase'
+import { StepBar } from '@/components/EspAdminParts'
+import { barStates, fileBarIndex } from '@/lib/esp-admin'
+import { fileSummary } from '@/lib/esp-admin-queries'
+import { espAdmin } from '@/lib/i18n/esp-admin'
+import { fill } from '@/lib/lbina-text'
 
 // عنوان القسم، لا اسم المشروع: العنوان يُحسب قبل فحص الصلاحية
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -94,6 +99,7 @@ export default async function ProjectPage({
 
   // الخانات اللي يشوفها: المطلب والحظيرة للكلّ (projects.read)، والباقي بصلاحيتو
   const tabs = fileTabsFor(has)
+  const e = espAdmin(locale)
 
   const { data: project } = await sb()
     .from('projects')
@@ -133,7 +139,15 @@ export default async function ProjectPage({
         <TrashBar kind="project" id={id} deletedAt={(project.deleted_at as string | null) ?? null} canDelete={has('projects.delete')} locale={locale} t={t} />
       )}
 
-      <ProjectFileHead step={step} lead={leadName} href={nextHref(step)} t={t} />
+      {/* «استوديو التصميم» (A3، 07/12/2026): وين وصل الملفّ — طلب جديد ← دراسة ومتري ← ديفي جاهز ← عرض مرسَل ← ورشة */}
+      <StepBar
+        id="file-progress"
+        label={e.file.barLabel}
+        stateLabel={e.pitch.stepState}
+        steps={barStates(fileBarIndex(step.stage)).map((state, i) => ({ key: String(i), label: e.file.bar[i], state }))}
+      />
+
+      <ProjectFileHead step={step} lead={leadName} href={nextHref(step)} t={t} goLabels={e.file.go} />
 
       <ProjectFileTabs tabs={tabs} active={tab} base={here} t={t} />
 
@@ -151,11 +165,13 @@ export default async function ProjectPage({
 
   // ── نظرة عامّة: مرحلة المشروع وحالتو، البطاقة (ما هو، لمن، أين)، ومطالبو ومشاريع الحريف الأخرى مطويّة ──
   async function ResumeTab() {
-    const [client, { data: requestData }] = await Promise.all([
+    const [client, { data: requestData }, summary] = await Promise.all([
       getProjectClient({ id, client_name: project!.client_name as string | null, client_phone: project!.client_phone as string | null }, seesClients),
       seesClients
         ? sb().from('housing_requests').select('id, ref, status, created_at, citizen_id, citizens(full_name)').eq('project_id', id).order('created_at', { ascending: false })
         : Promise.resolve({ data: [] }),
+      // A3: ملخّص الحريف — اختياراتو من الكاتالوج، ومجاميع آخر ديفي (نفس الحساب، بلا تبديل)
+      fileSummary(id, { clients: seesClients, estimates: canSeeEstimates }),
     ])
     const linked = (requestData ?? []) as unknown as LinkedRequest[]
     const citizenIds = [...new Set(linked.map((r) => r.citizen_id))]
@@ -164,8 +180,69 @@ export default async function ProjectPage({
       : { data: [] }
     const others = projectsOfClient((otherData ?? []) as unknown as { project: OtherProject | null }[])
 
+    const d = summary.devis
+    const ef = e.file
+    const money = (v: number, big = false) => (
+      <>
+        <span className={`num ${big ? 'display block text-3xl leading-tight font-bold text-gold-light' : 'font-semibold text-white'}`}>{formatMoney(v, locale)}</span>
+        <AmountWords amount={v} locale={locale} className={big ? 'text-xs text-white/75' : 'text-[11px] text-white/65'} />
+      </>
+    )
+
     return (
       <>
+        {/* ── A3 · ملخّص الحريف: شكون، اختياراتو من الكاتالوج، وإجمالي العرض بالهامش والأداء ── */}
+        <div id="file-summary" className="mb-4 grid gap-3 @3xl:grid-cols-2">
+          <section className="rounded-[22px] border border-line bg-surface p-4 shadow-xs sm:p-5">
+            <h2 className="display text-[1.05rem] font-semibold text-ink">
+              {ef.summary} · <span className="num">{ltr(project!.ref as string)}</span> · {project!.name as string}
+            </h2>
+            <p className="mt-1.5 text-sm leading-6 text-ink-soft">
+              {ef.client}: <strong className="text-ink">{client?.name ?? ef.noClient}</strong>
+              {summary.choices !== null && <> · {summary.choices > 0 ? fill(ef.choices, { n: summary.choices }) : ef.noChoices}</>}
+            </p>
+            {d && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Link id="file-summary-devis" href={`/${locale}/admin/devis/${d.id}`} className={`${btnGhost} min-h-9 px-3.5 text-xs`}>
+                  {ef.openDevis} <span className="num">{ltr(`${d.ref} v${d.version_no}`)}</span>
+                </Link>
+                <Link id="file-summary-print" href={`/${locale}/admin/devis/${d.id}/imprimer`} className={`${btnGhost} min-h-9 px-3.5 text-xs`}>
+                  {ef.print}
+                </Link>
+              </div>
+            )}
+          </section>
+          {canSeeEstimates && (
+            <section id="file-total" className="rounded-[22px] bg-[linear-gradient(155deg,#14171a_0%,#23282d_100%)] p-4 text-white shadow-[0_30px_60px_-40px_rgb(20_23_26/0.7)] sm:p-5">
+              <small className="font-display text-xs text-white/70">{ef.totalTitle}</small>
+              {d ? (
+                <>
+                  <div className="mt-1">{money(d.ttc, true)}</div>
+                  <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
+                    <div>
+                      <dt className="text-white/60">{ef.ht}</dt>
+                      <dd>{money(d.ht)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-white/60">{ef.vat}</dt>
+                      <dd>{money(d.vat)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-white/60">{ef.margin}</dt>
+                      <dd>{money(d.margin)}</dd>
+                    </div>
+                  </dl>
+                  <p className="mt-2.5 text-xs text-white/75">
+                    {d.partial ? ef.partial : ef.marginOk} · {fill(ef.fromVersion, { ref: `${d.ref} v${d.version_no}` })}
+                  </p>
+                </>
+              ) : (
+                <p className="mt-2 text-sm text-white/80">{ef.noDevis}</p>
+              )}
+            </section>
+          )}
+        </div>
+
         <div className="grid gap-4 lg:grid-cols-2">
           <ProjectStagePanel step={step} t={t} />
           <section id="project-status" className="rounded-2xl border border-line bg-surface px-4 py-3.5">
