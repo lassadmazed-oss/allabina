@@ -2,7 +2,7 @@
 
 Branch `v4/1-public`, port 3311. New texts in `lib/i18n/v4/public.ts` (`dict.v4public`), new public styles in `styles/ds*`.
 
-**NEXT:** the order F proposal is sent (section below), waiting for the owner's go. Now the side-by-side pass page by page against the design twins (home DOM must go under 1500). When the manager says «database ready»: shoot the real home with real partners, the priced /projet, and fill the `unverified` rows.
+**NEXT:** the order F proposal is sent (section below), waiting for the owner's go. Now the side-by-side pass: first the icon sprite out of the page (plan in «Side-by-side pass»), then page by page against the design twins (home DOM must go under 1500). When the manager says «database ready»: shoot the real home with real partners, the priced /projet, and fill the `unverified` rows.
 
 ## Plan
 
@@ -282,6 +282,30 @@ Element counts include header and footer, on the dev server. KB is measured on a
   in the «ابعثلنا» link (`carry()`), with `wantedStartMonths()`: «في أقرب وقت» = this month, «خلال 3 شهور» = +3, «خلال 6 شهور» =
   +6, «مازلت نخمّم» = no param. The answer stays in the note too. Agent 2's step-5 field reads it. Test in
   `tests/v4-public.test.ts` (each value passes `parseWantedStart`). Full suite 2983/2983, `tsc` clean.
+
+## Side-by-side pass
+
+### Home `/` (08/12): element count, section by section (375, dev server, same script `scratchpad/dom3.js`)
+
+| Part | Design `index.html` | App (no database) |
+| --- | --- | --- |
+| Icon sprite (inline `svg.sprite`, every public page) | 347 | 359 |
+| Header + phone menu | 74 + 34 | 75 + 36 |
+| Hero / ribbons | 64 / 122 | 64 / 122 |
+| «شركاؤنا» | 126 (8 sample cards) | 20 (join card only; about 126 with 8 partners) |
+| Projects / phases / journey / team / CTA | 105 / 79 / 106 / 51 / 29 | 106 / 82 / 106 / 51 / 29 |
+| «طرق البناء» / «لبنة بلبنة» / old partners strip / «واجهة الشركاء» | 122 / 178 / 273 / 1051 | not on the app home / needs the database / folded into «شركاؤنا» / needs the database |
+| Footer | 122 | 128 |
+| Scripts (dev mode) | 2 | 159 |
+| **Total** | **2906** | **1404** |
+
+The port matches the design section for section; the weight is the design's own. With the database the app home also gets
+«لبنة بلبنة» and «واجهة الشركاء», so it will pass 1500. The one cut that changes nothing on screen: **the icon sprite out of
+the page** (`<use href="/ds/sprite.svg?v=…#i-x">`, one cached file): −359 elements and about −32 KB of HTML (twice that with the
+page data) on every public page. Plan: `public/ds/sprite.svg` generated from `components/ds/sprite.generated.ts` (a test
+keeps them equal); `Ico` and the 71 direct `#i-…` links in my files point to it; a tiny inline `<defs>` stays for
+`url(#bricks-dark)` and `url(#lg-gold)`; the French arrow rule becomes `use[href$='#i-arrow']`; `AuthShell` keeps the inline
+sprite for agent 2's sign-in pages (`citoyen/entrer/*`, `mot-de-passe`) and `SignupForm`, which are not mine.
 
 ## Order F proposal: the visitor's path, home → «ابعثلنا» (08/12, waiting for the owner's go)
 
