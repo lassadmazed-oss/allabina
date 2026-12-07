@@ -168,7 +168,7 @@ export default async function UserRightsPage({
         <h2 className="display text-xl font-extrabold text-ink">{t0.title}</h2>
         <p className="mt-1 max-w-3xl text-sm leading-6 text-muted">{t0.lede}</p>
       </div>
-      <TacheFlash ok={sp.ok === 'tasks_saved' ? sp.ok : undefined} err={sp.err && sp.err.startsWith('tasks_') ? sp.err : undefined} w={w} t={t} />
+      <TacheFlash ok={sp.ok === 'tasks_saved' || sp.ok === 'tasks_cleared' ? sp.ok : undefined} err={sp.err && sp.err.startsWith('tasks_') ? sp.err : undefined} w={w} t={t} />
       <div className="mb-4 grid gap-3 lg:grid-cols-[1.25fr_1fr]">
         <nav aria-label={t0.pickPerson}>
           <p className="mb-2 font-display text-xs font-medium text-muted">{t0.pickPerson}</p>
@@ -240,7 +240,7 @@ export default async function UserRightsPage({
   return (
     <>
       <PageHeader title={r.title} lede={`${user.full_name}${user.email ? ` · ${ltr(user.email)}` : ''}`} />
-      <Flash ok={sp.ok === 'tasks_saved' ? undefined : sp.ok} err={sp.err?.startsWith('tasks_') ? undefined : sp.err} t={t} />
+      <Flash ok={sp.ok === 'tasks_saved' || sp.ok === 'tasks_cleared' ? undefined : sp.ok} err={sp.err?.startsWith('tasks_') ? undefined : sp.err} t={t} />
       {tasksPanel}
 
       <Card className="mb-4">

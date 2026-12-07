@@ -353,6 +353,7 @@ const ar = {
 
   ok: {
     tasks_saved: 'تسجّلت المهام: شاشاتها تبانلو في «مهامي» من الصفحة الجاية.',
+    tasks_cleared: 'تنحّاو المهام الكلّ: ما عادش يشوف «مهامي».',
     media_sent: 'وصلو للمونتاج وقصص النجاح وتقرير الجمعة.',
     story_saved: 'تسجّلت القصّة.',
     story_sent: 'تبعثت القصّة للمدير للموافقة والنشر.',
@@ -473,7 +474,7 @@ const fr: EquipeDict = {
     save: 'Enregistrer les tâches',
     previewTitle: 'Aperçu en direct du téléphone de la personne',
     previewOnly: 'Ne voit que ceci',
-    previewEmpty: 'Aucune tâche active — touchez une tâche à droite pour la voir apparaître ici !',
+    previewEmpty: 'Aucune tâche active — touchez une tâche de la liste pour la voir apparaître ici !',
     tasksOnly: 'Compte normal : il n’entre que dans ses écrans de tâches ; l’administration lui reste fermée.',
     withAdmin: 'Il a aussi l’administration selon ses droits : les tâches ajoutent leurs écrans sans rien lui retirer.',
     directorNote: 'Le directeur a déjà les huit tâches : inutile de les lui donner.',
@@ -763,6 +764,7 @@ const fr: EquipeDict = {
 
   ok: {
     tasks_saved: 'Tâches enregistrées : leurs écrans apparaissent dans « Mes tâches » dès sa prochaine page.',
+    tasks_cleared: 'Toutes les tâches sont retirées : « Mes tâches » disparaît pour cette personne.',
     media_sent: 'Envoyés au montage, aux histoires et au rapport du vendredi.',
     story_saved: 'Histoire enregistrée.',
     story_sent: 'Histoire envoyée au directeur pour accord et publication.',

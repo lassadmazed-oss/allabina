@@ -140,10 +140,11 @@ export async function saveUserTasksAction(form: FormData): Promise<void> {
     await audit(actor, 'tache.assign', 'user', userId, { before: old, after })
     // الشخص يعرف: حساب مهام برك ← شاشات مهامو؛ عضو فريق ← الإدارة (فيها باب «مهامي» وفي فضاءاتو)
     const admin = hasTeamRights({ kind: user!.kind as string, permissions })
-    await notifyUser(userId, 'account_rights_changed', { tasks: after.map((g) => g.task) }, admin ? '/admin' : '/tache')
+    // تنحّاو المهام الكلّ لحساب عادي: ما عادش «مهامي»، الإشعار بلا رابط
+    await notifyUser(userId, 'account_rights_changed', { tasks: after.map((g) => g.task) }, admin ? '/admin' : after.length > 0 ? '/tache' : null)
   }
   revalidatePath(back)
-  redirect(anchor(withFlash(back, 'ok', 'tasks_saved')))
+  redirect(anchor(withFlash(back, 'ok', after.length > 0 ? 'tasks_saved' : 'tasks_cleared')))
 }
 
 // ═════════════════════════════════════════════════ T1: التصوير الميداني
