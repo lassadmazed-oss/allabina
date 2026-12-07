@@ -13,12 +13,15 @@ export default function QuickWorkerMove({
   amount,
   label,
   tone = 'ghost',
+  wide = false,
 }: {
   workerId: string
   kind: 'advance' | 'pay'
   amount?: number
   label: string
   tone?: 'ghost' | 'gold'
+  /** A5 (07/12/2026): على بطاقة الهاتف الزرّين ياخذو العرض الكلّ، كبار للصبع */
+  wide?: boolean
 }) {
   const fill = () => {
     const workerEl = document.getElementById('rec-worker') as HTMLSelectElement | null
@@ -49,7 +52,7 @@ export default function QuickWorkerMove({
   }
 
   return (
-    <button type="button" onClick={fill} className={`${tone === 'gold' ? btnGold : btnGhost} ${btnSmall} min-h-10`}>
+    <button type="button" onClick={fill} className={`${tone === 'gold' ? btnGold : btnGhost} ${wide ? 'min-h-11 flex-1' : `${btnSmall} min-h-10`}`}>
       {label}
     </button>
   )

@@ -1,7 +1,7 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import Icon from '@/components/Icon'
+import { ChefTabs, Tag } from '@/components/EspAdminParts'
 import QuickWorkerMove from '@/components/QuickWorkerMove'
 import { Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { addSiteWorkerAction, recordWorkerMoveAction } from '@/lib/actions/site-workers'
@@ -9,6 +9,8 @@ import { requireStaff } from '@/lib/auth'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { payShortfall } from '@/lib/esp-admin'
+import { espAdmin } from '@/lib/i18n/esp-admin'
 import { getFloatHolders, getFloats, getPaySites, getWorkerLedgers, getWorkerList } from '@/lib/site-day-queries'
 import { getLaborChoices, getSiteAccess, getSiteProject } from '@/lib/site-queries'
 import { OFFICE_METHODS, addDays, isSaturday, payableOf, recentSaturdays, tunisToday, weekEndOf, weekStartOf, workerWeek } from '@/lib/sites'
@@ -24,6 +26,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * كونت، عندي اخر الجمعة حساب نكملو … يخرج لي طول قداش نكملو»، كيما الماكيتة V2): الحضائر شيبات فوق؛ تختار السبت؛ جدول
  * واحد: العامل، الأيام، المستحق، التسبقات، الخلاص المدفوع، الباقي — والمجموع تحت. «سجّل عملية في الكشف» في نفس الصفحة:
  * تسبقة ولّا خلاص، من العهدة (الشيف) ولّا من المكتب. النهار يبان كيف يكتبو الشيف، ويدخل في الفلوس بعد المصادقة.
+ *
+ * «استوديو التصميم» A5 (07/12/2026): مبدّل واحد فوق (خلاص الفرقة · كشف الشاف · العهدة)؛ تنبيه أحمر كي العهدة أقلّ من
+ * خلاص السبت، وزرّو يعبّي الناقص في طلب العهدة (الشاف) ولّا في «اعطي عهدة» (المكتب)؛ وبطاقات الخدّامة على الهاتف
+ * بزرّين كبار «+ أكونت» و«خلّص الباقي»، واللي تخلّص «شوف كشف العامل».
  */
 export default async function SitePayPage({ params, searchParams }: { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ ok?: string; err?: string; samedi?: string }> }) {
   const { locale: rawLocale, id } = await params
@@ -86,8 +92,9 @@ export default async function SitePayPage({ params, searchParams }: { params: Pr
   }
   const myFloat = floats.get(session.userId) ?? null
   const s3 = t.admin3.sites
-  const shortfall = canPay && myFloat && totals.left > 0 ? Math.max(0, Math.round((totals.left - myFloat.left) * 1000) / 1000) : 0
+  const e = espAdmin(locale).pay
   const siteBase = `/${locale}/admin/chantiers/${id}`
+  const canGive = session.permissions.has('expenses.advance') && open
   // عهدة الفريق: للمكتب اللي موش في الفريق (الشيف يشوف عهدتو هو فوق)
   const nameOfUser = (userId: string) => people.find((m) => m.id === userId)?.full_name ?? '—'
   const canStatement = session.permissions.has('budgets.read')
@@ -95,6 +102,15 @@ export default async function SitePayPage({ params, searchParams }: { params: Pr
   const holders = canPay
     ? []
     : [...floats.entries()].filter(([userId, f]) => people.some((x) => x.id === userId) && (f.given > 0 || f.left !== 0)).map(([userId, f]) => ({ userId, name: nameOfUser(userId), left: f.left }))
+  // A5 · العهدة قدّام خلاص السبت: عهدة الشاف (هو)، ولّا عهدة الفريق الكلّ للمكتب. الناقص يتعبّى في الطلب ولّا في «اعطي عهدة»
+  const teamFloat = holders.reduce((s, h) => s + Math.round(Math.max(0, h.left) * 1000), 0) / 1000
+  const floatNow = canPay ? (myFloat?.left ?? 0) : people.length > 0 ? teamFloat : null
+  const shortfall = open ? payShortfall(totals.left, floatNow) : 0
+  const shortHref = canPay && access.costs ? `${siteBase}/ahda?montant=${shortfall}` : canGive ? `/${locale}/admin/projets/${id}/ahda?montant=${shortfall}` : null
+  const ahdaHref = access.costs && access.member && open ? `${siteBase}/ahda` : canGive ? `/${locale}/admin/projets/${id}/ahda` : null
+  const shortText = formatMoney(shortfall, locale)
+  const [shortA, shortB] = e.short.split('{amount}')
+  const [goA, goB] = e.shortGo.split('{amount}')
   const units = t.chantier.units as Record<string, string>
   const methods = t.chantier.float.methods as Record<string, string>
   const money = (v: number) => (
@@ -115,34 +131,11 @@ export default async function SitePayPage({ params, searchParams }: { params: Pr
 
   return (
     <>
-      <PageHeader
-        title={p.title}
-        lede={`${project.ref} · ${project.name}`}
-        action={
-          <Link id="pay-kashf-link" href={`/${locale}/admin/chantiers/${id}/kashf`} className={`${btnGhost} ${btnSmall} min-h-11`}>
-            {p.mine.nav}
-          </Link>
-        }
-      />
+      <PageHeader title={p.title} lede={`${project.ref} · ${project.name}`} />
       <Flash ok={sp.ok} err={sp.err} t={t} />
 
-      {/* ── شريط حساب رئيس المشروع: آخر الجمعة ↔ كشف حسابي ↔ اطلب عهدة ── */}
-      <nav id="chef-account-tabs" aria-label={s3.accountTabs} className="mb-4 flex flex-wrap gap-2 text-sm">
-        <span aria-current="page" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-brand bg-brand px-4 font-bold text-white">
-          <Icon name="coins" className="size-4 text-gold-light" />
-          {s3.tabFriday}
-        </span>
-        <Link href={`${siteBase}/kashf`} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 font-bold text-ink transition hover:border-brand">
-          <Icon name="file" className="size-4 text-brand" />
-          {s3.tabStatement}
-        </Link>
-        {canPay && (
-          <Link href={`${siteBase}/ahda`} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 font-bold text-ink transition hover:border-brand">
-            <Icon name="plus" className="size-4 text-gold" />
-            {s3.tabAdvance}
-          </Link>
-        )}
-      </nav>
+      {/* ── A5: مبدّل واحد — خلاص الفرقة · كشف الشاف · العهدة ── */}
+      <ChefTabs locale={locale} siteId={id} on="khlas" ahdaHref={ahdaHref} />
 
       {sites.length > 1 && (
         <nav id="pay-sites" aria-label={p.sites} className="mb-4 flex gap-2 overflow-x-auto pb-1 text-sm">
@@ -159,7 +152,43 @@ export default async function SitePayPage({ params, searchParams }: { params: Pr
         </nav>
       )}
 
-      {canPay && myFloat && (
+      {/* ── A5: العهدة أقلّ من خلاص السبت ← تنبيه، والزرّ يعبّي الناقص ── */}
+      {shortfall > 0 && floatNow !== null && (
+        <section id="pay-short" role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-bad/30 bg-bad-soft px-4 py-3.5">
+          <div className="min-w-0 flex-1 basis-64">
+            <strong className="block font-display text-[0.95rem] leading-7 font-semibold text-bad">
+              {shortA}
+              <span className="num">{shortText}</span>
+              {shortB}
+            </strong>
+            <AmountWords amount={shortfall} locale={locale} className="text-bad/80" />
+            <dl className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-soft">
+              <div>
+                <dt className="inline">{canPay ? e.shortFloat : e.shortFloatTeam}: </dt>
+                <dd className="num inline font-semibold text-ink">
+                  {floatNow < 0 && <span className="font-normal text-warn">{t.chantier.float.over} · </span>}
+                  {money(Math.abs(floatNow))}
+                </dd>
+              </div>
+              <div>
+                <dt className="inline">{e.shortDue}: </dt>
+                <dd className="num inline font-semibold text-ink">{money(totals.left)}</dd>
+              </div>
+            </dl>
+          </div>
+          {shortHref && (
+            <Link id="pay-short-go" href={shortHref} className={`${btnGold} min-h-11`}>
+              <span>
+                {goA}
+                <span className="num">{shortText}</span>
+                {goB}
+              </span>
+            </Link>
+          )}
+        </section>
+      )}
+
+      {canPay && myFloat && shortfall === 0 && (
         <Link href={`/${locale}/admin/chantiers/${id}#ma-caisse`} className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand/20 bg-surface px-4 py-3">
           <span className="text-sm font-semibold text-muted">{myFloat.left < 0 ? t.chantier.float.inHandOver : t.chantier.float.inHand}</span>
           <span className={`num display text-xl font-extrabold ${myFloat.left < 0 ? 'text-warn' : 'text-brand'}`}>{money(Math.abs(myFloat.left))}</span>
@@ -211,24 +240,7 @@ export default async function SitePayPage({ params, searchParams }: { params: Pr
             <p className="mt-1 text-sm text-ink">{p.totalDue}</p>
             <p className="num display mt-1 text-2xl font-extrabold text-brand">{money(totals.left)}</p>
           </div>
-          {canPay && myFloat && totals.left > 0 && (
-            <div className={`rounded-xl border px-3.5 py-2.5 text-sm ${shortfall > 0 ? 'border-gold-light bg-gold-soft' : 'border-ok/30 bg-ok-soft'}`}>
-              {shortfall > 0 ? (
-                <div className="grid gap-2">
-                  <p className="text-xs font-bold text-ink">{s3.floatShort}</p>
-                  <p className="num display text-lg font-extrabold text-brand">{money(shortfall)}</p>
-                  <Link href={`${siteBase}/ahda?montant=${shortfall}`} className={`${btnGold} ${btnSmall} min-h-10`}>
-                    {s3.requestMissing}
-                  </Link>
-                </div>
-              ) : (
-                <p className="flex items-center gap-2 font-bold text-ok">
-                  <Icon name="check" className="size-4 shrink-0" />
-                  {s3.floatEnough}
-                </p>
-              )}
-            </div>
-          )}
+          {floatNow !== null && totals.left > 0 && shortfall === 0 && <Tag tone="ok">✓ {e.enough}</Tag>}
         </div>
         {totals.pendingQuantity > 0 && (
           <p className="mt-2 text-xs font-semibold text-warn">
@@ -243,47 +255,80 @@ export default async function SitePayPage({ params, searchParams }: { params: Pr
             <Empty>{p.noWorkers}</Empty>
           ) : (
             <>
-              {/* ── بطاقات الخدّامة للهاتف: واضحة وبأزرار سريعة «+ أكونت» و«خلّص الباقي» ── */}
+              {/* ── A5: بطاقات الخدّامة للهاتف — «+ أكونت» و«خلّص الباقي» كبار، واللي تخلّص «شوف كشف العامل» ── */}
               <ul id="forqa-cards" className="grid gap-3 md:hidden">
                 {rows.map(({ w, week, paid }) => {
                   const leftPayable = payableOf(week)
+                  const workerHref = `/${locale}/admin/chantiers/${id}/khlas/${w.id}`
                   return (
-                    <li key={w.id} className={`rounded-2xl border border-line bg-canvas p-4 ${w.active ? '' : 'opacity-70'}`}>
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div>
-                          <Link href={`/${locale}/admin/chantiers/${id}/khlas/${w.id}`} className="display text-base font-extrabold text-brand underline-offset-4 hover:underline">
+                    <li key={w.id} data-worker={w.id} className={`grid gap-2.5 rounded-[18px] border border-line bg-white p-4 shadow-xs ${w.active ? '' : 'opacity-70'}`}>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <Link href={workerHref} className="display text-base font-bold text-ink underline-offset-4 hover:underline">
                             {w.name}
-                          </Link>
-                          <p className="text-xs text-muted">
-                            {nameOf(locale, labor.find((x) => x.id === w.labor_category_id))} · <span className="num font-bold text-ink">{formatQuantity(week.quantity)}</span> {units[w.unit] ?? w.unit}
-                          </p>
+                          </Link>{' '}
+                          <span className="text-sm text-muted">({nameOf(locale, labor.find((x) => x.id === w.labor_category_id))})</span>
+                          {w.day_rate === 0 && (
+                            <span className="mt-1 block">
+                              <Pill tone="red">{p.rateMissing}</Pill>
+                            </span>
+                          )}
                         </div>
-                        <div className="flex flex-wrap gap-1">
-                          {w.day_rate === 0 && <Pill tone="red">{p.rateMissing}</Pill>}
-                          {paid && <Pill tone="green">{p.paidPill}</Pill>}
+                        <div className="grid shrink-0 justify-items-end text-end">
+                          {paid ? (
+                            <Tag tone="ok">{e.paid}</Tag>
+                          ) : week.due < 0 ? (
+                            <>
+                              <Tag tone="bad">
+                                {p.over} <span className="num">{formatMoney(Math.abs(week.due), locale)}</span>
+                              </Tag>
+                              <AmountWords amount={Math.abs(week.due)} locale={locale} className="max-w-40" />
+                            </>
+                          ) : leftPayable > 0 ? (
+                            <>
+                              <Tag tone="warn">
+                                {e.left} <span className="num">{formatMoney(leftPayable, locale)}</span>
+                              </Tag>
+                              <AmountWords amount={leftPayable} locale={locale} className="max-w-40" />
+                            </>
+                          ) : null}
                         </div>
                       </div>
 
-                      <dl className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-surface p-2.5 text-xs">
-                        <div>
-                          <dt className="text-muted">{p.colEarned}</dt>
-                          <dd className="num mt-0.5 font-bold text-ink">{cell(week.earned)}</dd>
-                        </div>
-                        <div>
-                          <dt className="text-muted">{p.colAdvances}</dt>
-                          <dd className="num mt-0.5 font-bold text-ink">{cell(week.advances)}</dd>
-                        </div>
-                        <div>
-                          <dt className="text-muted">{p.colLeft}</dt>
-                          <dd className={`num mt-0.5 font-extrabold ${week.due < 0 ? 'text-warn' : 'text-brand'}`}>{money(Math.abs(week.due))}</dd>
-                        </div>
-                      </dl>
+                      <div className="grid grid-cols-2 gap-2 text-xs text-muted">
+                        <p>
+                          <span className="num font-semibold text-ink">{formatQuantity(week.quantity)}</span> {units[w.unit] ?? w.unit} ×{' '}
+                          <span className="num font-semibold text-ink">{money(w.day_rate)}</span>
+                          {week.pendingQuantity > 0 && (
+                            <span className="block font-semibold text-warn">
+                              + <span className="num">{formatQuantity(week.pendingQuantity)}</span> {p.pending}
+                            </span>
+                          )}
+                        </p>
+                        <p>
+                          {paid ? (
+                            <>
+                              <span className="num font-semibold text-ink">{money(week.paid + week.settled)}</span> {e.paidAmount}
+                            </>
+                          ) : (
+                            <>
+                              {e.advance} <span className="num font-semibold text-ink">{cell(week.advances)}</span>
+                            </>
+                          )}
+                        </p>
+                      </div>
 
-                      {(canPay || canOffice) && (
-                        <div className="mt-3 flex flex-wrap gap-2">
-                          <QuickWorkerMove workerId={w.id} kind="advance" label={s3.quickAdvance} />
-                          {!paid && leftPayable > 0 && <QuickWorkerMove workerId={w.id} kind="pay" amount={leftPayable} label={s3.quickPayLeft} tone="gold" />}
-                        </div>
+                      {paid ? (
+                        <Link href={workerHref} className={`${btnGhost} min-h-11 w-full`}>
+                          {e.seeWorker}
+                        </Link>
+                      ) : (
+                        (canPay || canOffice) && (
+                          <div className="flex gap-2">
+                            <QuickWorkerMove workerId={w.id} kind="advance" label={s3.quickAdvance} wide />
+                            {leftPayable > 0 && <QuickWorkerMove workerId={w.id} kind="pay" amount={leftPayable} label={s3.quickPayLeft} tone="gold" wide />}
+                          </div>
+                        )
                       )}
                     </li>
                   )

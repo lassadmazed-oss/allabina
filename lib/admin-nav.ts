@@ -150,7 +150,7 @@ function byDoor(items: NavItem[], lang: 'ar' | 'fr'): NavItem[] {
 }
 
 /** باب من الأبواب الخمسة، كيما يتعرض في القائمة */
-export type DoorItem = { key: Door; href: string; label: string; icon: (typeof DOOR_ICON)[Door]; badge?: number }
+export type DoorItem = { key: Door; href: string; label: string; short: string; icon: (typeof DOOR_ICON)[Door]; badge?: number }
 
 /**
  * الأبواب الخمسة من الصفحات اللي يحقّلو يحلّها: الباب يبان كان فيه صفحة وحدة على الأقلّ، والرقم متاعو = مجموع
@@ -159,7 +159,7 @@ export type DoorItem = { key: Door; href: string; label: string; icon: (typeof D
  */
 export function adminDoors(items: readonly NavItem[], t: Dict, base: string, mustChangePassword: boolean): DoorItem[] {
   if (mustChangePassword) return []
-  const label = espAdmin(locale(base)).doors
+  const { doors: label, doorsShort: short } = espAdmin(locale(base))
   const sumOf = (list: readonly NavItem[]) => list.reduce((sum, i) => sum + (typeof i.badge === 'number' ? i.badge : 0), 0)
   const out: DoorItem[] = []
   for (const key of DOORS) {
@@ -169,7 +169,7 @@ export function adminDoors(items: readonly NavItem[], t: Dict, base: string, mus
     // «المالية والباقات» صفحتها نظرة عامّة (A7) تبان لكلّ من عندو صفحة فيها؛ الباقي: صفحة الباب ولّا أوّل صفحة تحقّلك
     const href = key === 'today' || key === 'finance' || inside.some((i) => i.href === home) ? home : inside[0].href
     const badge = key === 'today' ? sumOf(items.filter((i) => doorOf(i.href) !== 'today')) : sumOf(inside)
-    out.push({ key, href, label: label[key], icon: DOOR_ICON[key], badge: badge || undefined })
+    out.push({ key, href, label: label[key], short: short[key], icon: DOOR_ICON[key], badge: badge || undefined })
   }
   return out
 }

@@ -86,7 +86,9 @@ export function DoorTabs({ doors, label }: { doors: readonly DoorItem[]; label: 
               <Icon name={d.icon} className="size-[1.15rem]" />
               {d.badge ? <span className={`num absolute -end-3 -top-1.5 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 font-bold ${on ? 'bg-ink text-gold-light' : 'bg-gold-light text-ink'}`}>{d.badge}</span> : null}
             </span>
-            <span className="max-w-full truncate">{d.label}</span>
+            <span className="max-w-full truncate" title={d.label}>
+              {d.short}
+            </span>
           </Link>
         )
       })}

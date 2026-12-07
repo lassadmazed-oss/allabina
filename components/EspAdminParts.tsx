@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { ltr } from '@/lib/format'
 import type { StepState } from '@/lib/esp-admin'
+import type { Locale } from '@/lib/i18n'
+import { espAdmin } from '@/lib/i18n/esp-admin'
 
 /**
  * قطع باك-أوفيس الإدارة كيما «استوديو التصميم» (07/12/2026، A1–A7): شريط الخطوات، بانر «الخطوة الجاية»، بطاقة
@@ -93,22 +95,37 @@ export function Tag({ tone, children, className = '' }: { tone: KpiTone; childre
   return <span className={`inline-flex w-fit items-center gap-1 self-start rounded-full px-2.5 py-0.5 font-display text-xs font-semibold whitespace-nowrap ${KPI_TONE[tone]} ${className}`}>{children}</span>
 }
 
-/** سطر تبويبات (روابط): كلّ تبويب شاشة، والمفتوح فحمي */
+/** سطر تبويبات (روابط) كيما الماكيت: حبّات في سطر واحد — المفتوحة فحمية والباقي خفيفة؛ يتسحب كان ضاق الهاتف */
 export function TabLinks({ id, label, tabs }: { id: string; label: string; tabs: readonly { key: string; label: string; href: string; on: boolean; badge?: React.ReactNode }[] }) {
   return (
-    <nav id={id} aria-label={label} className="mb-4 grid gap-1 rounded-full border border-line bg-white p-1 shadow-xs" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+    <nav id={id} aria-label={label} className="-mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1">
       {tabs.map((tab) => (
         <Link
           key={tab.key}
           id={`${id}-${tab.key}`}
           href={tab.href}
           aria-current={tab.on ? 'page' : undefined}
-          className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full px-2 text-center font-display text-sm font-medium transition ${tab.on ? 'bg-ink text-white' : 'text-ink hover:bg-ground'}`}
+          className={`inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border-[1.5px] px-3.5 font-display text-sm font-medium whitespace-nowrap transition ${tab.on ? 'border-ink bg-ink text-white' : 'border-ink/20 bg-white/70 text-ink hover:border-ink'}`}
         >
-          <span className="truncate">{tab.label}</span>
+          {tab.label}
           {tab.badge}
         </Link>
       ))}
     </nav>
   )
+}
+
+/**
+ * A5 · مبدّل حساب الشاف الموحّد فوق الشاشات الثلاث، بالترتيب: «خلاص الفرقة · كشف الشاف · العهدة». العهدة: طلب الشاف
+ * (`/chantiers/[id]/ahda`) كان هو في الفريق ويكتب المصاريف، ولّا «اعطي عهدة» للمكتب (`/projets/[id]/ahda`)، ولّا ما تبانش.
+ */
+export function ChefTabs({ locale, siteId, on, ahdaHref }: { locale: Locale; siteId: string; on: 'khlas' | 'kashf' | 'ahda'; ahdaHref: string | null }) {
+  const p = espAdmin(locale).pay
+  const base = `/${locale}/admin/chantiers/${siteId}`
+  const list = [
+    { key: 'khlas', label: p.tabs.khlas, href: `${base}/khlas` },
+    { key: 'kashf', label: p.tabs.kashf, href: `${base}/kashf` },
+    ...(ahdaHref ? [{ key: 'ahda', label: p.tabs.ahda, href: ahdaHref }] : []),
+  ]
+  return <TabLinks id="chef-account-tabs" label={p.tabsLabel} tabs={list.map((x) => ({ ...x, on: x.key === on }))} />
 }

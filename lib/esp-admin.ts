@@ -167,6 +167,17 @@ export const reserveLines = (text: string | null): string[] =>
     .map((l) => l.trim())
     .filter(Boolean)
 
+// ─────────────────────────────────────────── A5 · العهدة قدّام خلاص السبت
+
+/**
+ * الناقص في العهدة باش يتخلّص السبت: المستحقّ ناقص العهدة (العهدة السالبة — صرف أكثر ممّا تسلّم — تتحسب صفر). بالملّيم،
+ * وما يرجعش أقلّ من صفر. `float === null`: ما فمّاش عهدة نقارنو بيها (لا شاف ولا فريق) ← صفر، ما فمّاش تنبيه.
+ */
+export function payShortfall(due: number, float: number | null): number {
+  if (float === null || due <= 0) return 0
+  return Math.max(0, Math.round(due * 1000) - Math.round(Math.max(0, float) * 1000)) / 1000
+}
+
 // ─────────────────────────────────────────── A6 · مراقبة الجودة
 
 export type QualityCheck = { key: 'titles' | 'photos' | 'summary' | 'cover' | 'three' | 'phases' | 'video'; required: boolean; ok: boolean }
