@@ -2,6 +2,58 @@
 
 The manager is the Claude chat open in the `allabina desing` folder (the one that wrote `v4-agents/*.md`). It builds this base, merges every track into `v4/base`, runs the checks, and publishes only when the owner says "سجل وانشر".
 
+## The bar (owner, 07/12 evening). Read it before every step
+
+The owner checked progress. After the first hour, 6 of the app's 210 pages had been touched. He is sure the work is much bigger than the tracks think, especially in three places:
+- the design of the **whole** website;
+- how slow the admin is;
+- the admin's design.
+
+His request, in his words (translated):
+- "Design every page we did not design, or that I did not finish designing."
+- "Keep our simplified style and the modern feel. Not just apply it: a complete change. Aggressive, a complete change to match the new direction, but smart. Real change."
+- For the admin: "the first look should be super simple and compact, less hassle. The functionality should be simpler too, and the routing is so slow."
+
+1. **Don't assume.** Before you change a page, open it in the browser and read its code. Know:
+   - what every button and link does;
+   - who sees the page (roles);
+   - every data state: empty, one, many, error.
+
+   After the change, click every button and link again. "tsc passes" and "tests pass" prove nothing about design or speed.
+2. **Prove it, don't claim it.** A page is `done` only with all of these:
+   - screenshots at 375 px and 1366 px in Arabic, plus French for one page per batch, saved in `C:\Users\Med Saief Allah\Desktop\allabina-v4\shots\<your folder>\` (outside git, so the manager can check them);
+   - no console errors;
+   - a side-by-side check against its twin in the design folder (`allabina desing`, read only), or against the closest designed page if it has no twin;
+   - at most 1500 DOM elements and 120 KB of data.
+3. **Before every next step:**
+   - re-read the owner's request (above) and your brief;
+   - check the step you just did against them;
+   - write in your log what is verified and what isn't;
+   - only then move on.
+4. **"Already ported" is not "done".** A page ported earlier counts as `kept` only after the side-by-side check proves it meets this bar. Otherwise it is `todo`. The known leftovers in your log are your work too, for example the home page at 3300 DOM elements and the 210 KB pages.
+5. **Aggressive means rethinking the page's job, not repainting it.** Each page gets:
+   - one job and one main action;
+   - photo-led sections with real photos;
+   - compact grids: 2 per row on phones, 4 on desktop;
+   - side trips in the in-page sheet;
+   - about half the text.
+
+   Never dress the old layout in new classes. Never copy the old site's layout or wording.
+6. **The whole scope, not a sample.** `docs/v4/PAGES.md` lists all 210 pages by track. Copy your section into your log as `## Coverage` and keep it current. You are finished only when every row is `done`, `kept` or `redirect`.
+7. **Speed in numbers.** For each route, keep a before/after table in your log:
+   - first visible response;
+   - full page;
+   - server time;
+   - number of queries.
+
+   Admin targets: visible in under 100 ms, cached page under 300 ms, cold page under 1 s.
+8. **While there is no local database:**
+   - build everything that doesn't need it;
+   - write the code for the rest and mark it `unverified`, never `done`;
+   - when the database arrives, your first job is to verify every `unverified` row.
+9. **Report after each batch.** Send the manager one message: "batch N: these rows → done (shots in …), these unverified, next: …". The manager looks at the shots before merging.
+10. **Plans are finished. Build.** No more planning-only stretches. Commit per page or per small batch.
+
 ## Folders, branches, ports
 
 | Agent | Folder (git worktree) | Branch | Dev server |
