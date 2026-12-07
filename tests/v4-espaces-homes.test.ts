@@ -151,4 +151,12 @@ describe('the pages under the tabs', () => {
     expect(view.indexOf('<Sheet id={ACCEPT_SHEET}')).toBeLessThan(view.indexOf('id="offer-accept-confirm"'))
     for (const d of [ar, fr]) expect(d.v4espaces.offer.accept.trim().split(/\s+/).length).toBeLessThanOrEqual(3)
   })
+
+  it('«الديفي والعقد»: the same answer sheets as the quote, ONE gold on the page, «مطالبي» behind «⋯»', () => {
+    const view = read('components/espaces/client/DevisView.tsx')
+    expect(count(view, 'es-btn-yellow')).toBe(1)
+    expect(view).toContain("import { ACCEPT_SHEET, OfferSheets, REMARKS_SHEET")
+    expect(read('components/espaces/client/OfferView.tsx')).toContain('{answerable && <OfferSheets ')
+    expect(view).toContain('<MoreSheet id={DEVIS_MORE}')
+  })
 })

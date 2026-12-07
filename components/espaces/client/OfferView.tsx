@@ -110,83 +110,96 @@ export default function OfferView({ locale, t, offer, requestId, amountTtc, esti
         )}
       </section>
 
+      {answerable && <OfferSheets locale={locale} t={t} offer={offer} requestId={requestId} amountTtc={amountTtc} estimateRef={estimateRef} estimateTitle={estimateTitle} step={step} />}
+    </>
+  )
+}
+
+export type OfferSheetsProps = Pick<OfferViewProps, 'locale' | 't' | 'offer' | 'requestId' | 'amountTtc' | 'estimateRef' | 'estimateTitle' | 'step'>
+
+/**
+ * The two answers to a quote, each in its sheet: accept (what is accepted, then the button) and remarks (the note).
+ * Opened by `<SheetOpen target={ACCEPT_SHEET | REMARKS_SHEET}>` on the offer page and on «الديفي والعقد»; the old
+ * addresses `?etape=accepter|remarques` open them on arrival. Render only when the offer is answerable (`canRespond`).
+ */
+export function OfferSheets({ locale, t, offer, requestId, amountTtc, estimateRef, estimateTitle, step }: OfferSheetsProps) {
+  const o = t.clientOffer
+  const v = t.v4espaces
+  return (
+    <>
       {/* ── the accept sheet: what is accepted, then the button ── */}
-      {answerable && (
-        <Sheet id={ACCEPT_SHEET} param={step === 'accepter' ? 'etape' : undefined} title={o.acceptTitle} closeLabel={v.frame.close}>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+      <Sheet id={ACCEPT_SHEET} param={step === 'accepter' ? 'etape' : undefined} title={o.acceptTitle} closeLabel={v.frame.close}>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+          <div>
+            <dt className="es-words">{o.title}</dt>
+            <dd className="num font-semibold">{ltr(offer.ref)}</dd>
+          </div>
+          <div>
+            <dt className="es-words">{o.estimate}</dt>
+            <dd className="num font-semibold">{estimateRef}</dd>
+          </div>
+          <div className="col-span-2">
+            <dd className="font-semibold">{estimateTitle}</dd>
+          </div>
+          <div>
+            <dt className="es-words">{o.amount}</dt>
+            <dd className="es-price num">{formatMoney(offer.amount_ht, locale)}</dd>
+            <dd>
+              <AmountWords amount={offer.amount_ht} locale={locale} className="es-words" />
+            </dd>
+          </div>
+          <div>
+            <dt className="es-words">{o.amountTTC}</dt>
+            <dd className="es-price num">{formatMoney(amountTtc, locale)}</dd>
+            <dd>
+              <AmountWords amount={amountTtc} locale={locale} className="es-words" />
+            </dd>
+          </div>
+          <div>
+            <dt className="es-words">{o.sentOn}</dt>
+            <dd className="font-semibold">{formatDate(offer.sent_at)}</dd>
+          </div>
+          {offer.valid_until && (
             <div>
-              <dt className="es-words">{o.title}</dt>
-              <dd className="num font-semibold">{ltr(offer.ref)}</dd>
+              <dt className="es-words">{o.validUntil}</dt>
+              <dd className="font-semibold">{formatDate(offer.valid_until)}</dd>
             </div>
-            <div>
-              <dt className="es-words">{o.estimate}</dt>
-              <dd className="num font-semibold">{estimateRef}</dd>
-            </div>
+          )}
+          {offer.duration_days !== null && (
             <div className="col-span-2">
-              <dd className="font-semibold">{estimateTitle}</dd>
+              <OfferDuration id="offer-accept-duration" days={offer.duration_days} advance={offer.advance_percent} t={t} />
             </div>
-            <div>
-              <dt className="es-words">{o.amount}</dt>
-              <dd className="es-price num">{formatMoney(offer.amount_ht, locale)}</dd>
-              <dd>
-                <AmountWords amount={offer.amount_ht} locale={locale} className="es-words" />
-              </dd>
-            </div>
-            <div>
-              <dt className="es-words">{o.amountTTC}</dt>
-              <dd className="es-price num">{formatMoney(amountTtc, locale)}</dd>
-              <dd>
-                <AmountWords amount={amountTtc} locale={locale} className="es-words" />
-              </dd>
-            </div>
-            <div>
-              <dt className="es-words">{o.sentOn}</dt>
-              <dd className="font-semibold">{formatDate(offer.sent_at)}</dd>
-            </div>
-            {offer.valid_until && (
-              <div>
-                <dt className="es-words">{o.validUntil}</dt>
-                <dd className="font-semibold">{formatDate(offer.valid_until)}</dd>
-              </div>
-            )}
-            {offer.duration_days !== null && (
-              <div className="col-span-2">
-                <OfferDuration id="offer-accept-duration" days={offer.duration_days} advance={offer.advance_percent} t={t} />
-              </div>
-            )}
-          </dl>
-          <p className="es-note mt-3">{o.acceptAfter}</p>
-          <p className="es-words">{t.estimates.documentNote}</p>
-          <form action={respondClientOfferAction} className="mt-3">
-            <input type="hidden" name="locale" value={locale} />
-            <input type="hidden" name="offer_id" value={offer.id} />
-            <input type="hidden" name="request_id" value={requestId} />
-            <input type="hidden" name="decision" value="accept" />
-            <button id="offer-accept-confirm" type="submit" className="es-btn es-btn-yellow es-btn-block">
-              {o.acceptConfirm}
-            </button>
-          </form>
-        </Sheet>
-      )}
+          )}
+        </dl>
+        <p className="es-note mt-3">{o.acceptAfter}</p>
+        <p className="es-words">{t.estimates.documentNote}</p>
+        <form action={respondClientOfferAction} className="mt-3">
+          <input type="hidden" name="locale" value={locale} />
+          <input type="hidden" name="offer_id" value={offer.id} />
+          <input type="hidden" name="request_id" value={requestId} />
+          <input type="hidden" name="decision" value="accept" />
+          <button id="offer-accept-confirm" type="submit" className="es-btn es-btn-yellow es-btn-block">
+            {o.acceptConfirm}
+          </button>
+        </form>
+      </Sheet>
 
       {/* ── the remarks sheet ── */}
-      {answerable && (
-        <Sheet id={REMARKS_SHEET} param={step === 'remarques' ? 'etape' : undefined} title={o.remarksTitle} closeLabel={v.frame.close}>
-          <form action={respondClientOfferAction} className="grid gap-3">
-            <input type="hidden" name="locale" value={locale} />
-            <input type="hidden" name="offer_id" value={offer.id} />
-            <input type="hidden" name="request_id" value={requestId} />
-            <input type="hidden" name="decision" value="decline" />
-            <label htmlFor="offer-note-field" className="es-words">
-              {o.remarksField}
-            </label>
-            <textarea id="offer-note-field" name="note" rows={4} required minLength={OFFER_NOTE_MIN} maxLength={OFFER_TEXT_MAX} className="ui-input" />
-            <button id="offer-remarks-send" type="submit" className="es-btn es-btn-ink es-btn-block">
-              {o.remarksSend}
-            </button>
-          </form>
-        </Sheet>
-      )}
+      <Sheet id={REMARKS_SHEET} param={step === 'remarques' ? 'etape' : undefined} title={o.remarksTitle} closeLabel={v.frame.close}>
+        <form action={respondClientOfferAction} className="grid gap-3">
+          <input type="hidden" name="locale" value={locale} />
+          <input type="hidden" name="offer_id" value={offer.id} />
+          <input type="hidden" name="request_id" value={requestId} />
+          <input type="hidden" name="decision" value="decline" />
+          <label htmlFor="offer-note-field" className="es-words">
+            {o.remarksField}
+          </label>
+          <textarea id="offer-note-field" name="note" rows={4} required minLength={OFFER_NOTE_MIN} maxLength={OFFER_TEXT_MAX} className="ui-input" />
+          <button id="offer-remarks-send" type="submit" className="es-btn es-btn-ink es-btn-block">
+            {o.remarksSend}
+          </button>
+        </form>
+      </Sheet>
     </>
   )
 }

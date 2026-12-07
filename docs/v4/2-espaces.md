@@ -182,6 +182,18 @@ same top then a separate accept screen (a page load) and a separate remarks scre
 sideways scroll, no console errors. Shots `MOCK-F-offer-375-ar`, `MOCK-F-offer-sheet-375-ar`, `MOCK-F-offer-375-fr`,
 `MOCK-F-offer-1366-ar`. Waits for the test database: a real offer (sent, accepted, declined, expired), the confirm.
 
+Batch 2, «الديفي والعقد» (`/citoyen/devis`, `DevisView`, also `/fournisseur/apercu/f?p=devis`): the final amount first
+on a soft gold with its words, then without tax and the tax (words), the duration; ONE gold «نوافق» and a quiet «عندي
+ملاحظات» open the SAME sheets as the offer page (`OfferSheets`, split out of `OfferView`): 2 taps, no page change (before:
+each went to the offer page's own screen). A quiet «الديفي بالتفصيل» link to the full quote. The big parts: a table →
+one bar per part (share %, amount + words; 2 columns on a computer). The contract under it. «مطالبي» (requests,
+notifications, simulations, `RequestsBlock`) was the bottom half of the page → a sheet from «⋯» (`?demandes=1`, read
+only when asked) and also a row in the home's «⋯»; «مطلب جديد» → «⋯». No quote yet: one band (quiet: the request; or
+gold «مطلب جديد» when there is none). The lede line is gone (the pill says the status). Same action, same rule.
+F5 after (375, ar, sample data): 9 taps, 111 words (the 4 parts' amounts in words make most of them), 1 gold; French
+114; no sideways scroll, no console errors. Shots `MOCK-F-devis-375-ar`, `MOCK-F-devis-375-fr`, `MOCK-F-devis-1366-ar`.
+Waits for the test database: real quotes, the requests sheet on real rows, the no-quote bands.
+
 ## Coverage
 
 From `docs/v4/PAGES.md` (50 rows + new pages). Status: todo · wip · unverified · done · kept · redirect · blocked.
@@ -198,7 +210,7 @@ Until then the proof is one static shot per page type at 375 (+1366, +fr) with s
 | `/citoyen/(espace)/demandes/[id]/offre/[offre]` | unverified | Order F: 3 screens → 1; «نوافق» and «عندي ملاحظات» open their sheets on the page (old `?etape=` addresses open them on arrival); the full quote below | `MOCK-F-offer-375-ar`, `MOCK-F-offer-sheet-375-ar`, `MOCK-F-offer-375-fr`, `MOCK-F-offer-1366-ar` |
 | `/citoyen/(espace)/demandes/[id]` | todo |  | |
 | `/citoyen/(espace)/demandes/nouvelle` | todo |  | |
-| `/citoyen/(espace)/devis` | todo |  | |
+| `/citoyen/(espace)/devis` | unverified | Order F: final amount first, «نوافق» / «عندي ملاحظات» open the offer page's sheets here, the parts as bars, «مطالبي» in a sheet from «⋯» | `MOCK-F-devis-375-ar`, `MOCK-F-devis-375-fr`, `MOCK-F-devis-1366-ar` |
 | `/citoyen/(espace)` | unverified | Order F: «مشروعي» home (house, 7 file bars, one band, project lead, «شنوّة صار», «⋯»); the space in `SpaceFrame lean` with 3 doors | `MOCK-B-client-375-ar`, `MOCK-B-client-site-375-ar`, `MOCK-B-client-375-fr`, `MOCK-B-client-1366-ar` |
 | `/citoyen/(espace)/profil` | todo |  | |
 | `/citoyen/(espace)/projet` | todo |  | |
@@ -284,10 +296,9 @@ Until then the proof is one static shot per page type at 375 (+1366, +fr) with s
 
 ## Next
 
-**NEXT (07/12 night):** the three homes are built and merged; the client's quote is built (batch 1). Then, in the
-manager's order, same shapes (one gold, actions in sheets, old routes → their sheet or tab): devis, demandes/[id],
-chantier; then the partner tabs missions/[ref], modeles, portfolio/projets, abonnement. «ابعثلنا» asking only the unknown
-waits for the owner's go. Once the test database is up, every `unverified` row first.
+**NEXT (07/12 night):** the three homes are built and merged; the client's quote (batch 1) and «الديفي والعقد» (batch 2)
+are built. Next: step 5 «ابعثلنا» asking only what's missing (owner's go 23:35, the manager's 5 points); then, same
+shapes (one gold, actions in sheets, old routes → their sheet or tab): demandes/[id], chantier; then the partner tabs missions/[ref], modeles, portfolio/projets, abonnement. Once the test database is up, every `unverified` row first.
 
 - My page & work: projets / portfolio (My work, `addProjectPhotosAction`),
   Pack & account (abonnement, facture, kashf, proforma, parrainage), modeles, the detail pages.
