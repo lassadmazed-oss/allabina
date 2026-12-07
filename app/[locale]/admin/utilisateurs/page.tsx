@@ -196,13 +196,13 @@ export default async function UsersPage({
             </li>
           ))}
         </ul>
-        <div className="mt-4 hidden overflow-x-auto @3xl:block">
+        <div className="relative mt-4 hidden overflow-x-auto @3xl:block">
           <table id="roles-matrix-table" className="w-full">
             <thead>
               <tr>
                 <th className="ui-th">{mx.role}</th>
                 {sectionOptions.map((sec) => (
-                  <th key={sec.key} className={`${thCls} text-center`}>
+                  <th key={sec.key} className="ui-th min-w-18 px-2 text-center align-bottom leading-5 whitespace-normal">
                     {sec.label}
                   </th>
                 ))}
