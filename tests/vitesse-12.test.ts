@@ -57,8 +57,9 @@ describe('كلّ شبكة بأعمدتها', () => {
     // صفحة القطعة (catalogue.html، 07/12/2026): «قطع أخرى» ch-list بأربعة أعمدة (زوز تحت 1000 px، ds-extra.css)
     ['app/[locale]/choix/[ref]/page.tsx', 'className="ch-list ds-art-list"', "fileImage(`/api/files/partner/${a.cover}`, 'card', '(max-width: 1000px) 46vw, 290px')"],
     // V4 (agent 2): the item's photos in the spaces' grid (es-grid: 2 on a phone, 4 from 900 px), in the split's wide column
-    ['app/[locale]/fournisseur/(portal)/articles/[id]/page.tsx', 'className="es-grid mb-4"', "fileImage(`/api/files/partner/${m.id}`, 'card', PHOTO_SIZES)"],
-    ['app/[locale]/fournisseur/(portal)/vitrine/page.tsx', 'mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3', "fileImage(`/api/files/partner/${m.id}`, 'card', gridSizes({ base: 2, sm: 3 }))"],
+    ['app/[locale]/fournisseur/(portal)/articles/[id]/page.tsx', '<ul id="article-photos" className="es-grid">', "fileImage(`/api/files/partner/${m.id}`, 'card', PHOTO_SIZES)"],
+    // V4 (agent 2): «My page» photos in the same spaces' grid (2 on a phone, 4 from 900 px)
+    ['app/[locale]/fournisseur/(portal)/vitrine/page.tsx', '<ul id="my-photos" className="es-grid">', "fileImage(`/api/files/partner/${m.id}`, 'card', '(min-width: 900px) 22vw, 46vw')"],
   ]
   it.each(cases)('%s', (file, grid, call) => {
     const src = read(file)

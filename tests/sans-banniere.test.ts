@@ -71,7 +71,10 @@ describe('ما كان يعد بالشريط يتبدّل معه', () => {
   })
 
   it('جملة البانيير: لا تُطلب من الشريك، ولا تنتظر مصادقة في الإدارة', () => {
-    expect(read('app/[locale]/fournisseur/(portal)/vitrine/page.tsx')).toContain('{BANNER_STRIP_VISIBLE && (\n        <div id="banniere" className="scroll-mt-4">')
+    // V4 (agent 2): the slogan is a row under «more» that opens its sheet; row and sheet only while the strip shows
+    const page = read('app/[locale]/fournisseur/(portal)/vitrine/page.tsx')
+    expect(page).toContain('{BANNER_STRIP_VISIBLE && (\n          <SheetOpen target={SLOGAN} className="es-row">')
+    expect(page).toContain('{BANNER_STRIP_VISIBLE && (\n        <Sheet id={SLOGAN}')
     expect(read('app/[locale]/admin/packs/page.tsx')).toContain('{BANNER_STRIP_VISIBLE && slogans.length > 0 && (')
   })
 
