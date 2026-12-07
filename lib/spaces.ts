@@ -1,5 +1,6 @@
 import type { Session } from '@/lib/auth'
 import type { Locale } from '@/lib/i18n'
+import { equipeDict } from '@/lib/i18n/esp-equipe'
 
 /**
  * الحساب الواحد (26/11/2026، صاحب المشروع: «the same account can be a cleint an admin a copmy»): فضاءات نفس الحساب
@@ -33,8 +34,17 @@ export function spaceLinks(
   labels: Record<SpaceKey, string>,
   current: SpaceKey,
   unread: Partial<Record<SpaceKey, number>> = {}
-): { key: SpaceKey; href: string; label: string; current: boolean; unread: number }[] {
-  return spacesOf(session).map((key) => ({ key, href: spaceHref(key, locale), label: labels[key], current: key === current, unread: key === current ? 0 : (unread[key] ?? 0) }))
+): { key: SpaceKey | 'tache'; href: string; label: string; current: boolean; unread: number }[] {
+  const links: { key: SpaceKey | 'tache'; href: string; label: string; current: boolean; unread: number }[] = spacesOf(session).map((key) => ({
+    key,
+    href: spaceHref(key, locale),
+    label: labels[key],
+    current: key === current,
+    unread: key === current ? 0 : (unread[key] ?? 0),
+  }))
+  // «مهامي» (المهام بالكعبة، 07/12/2026): لمن عندو مهمّة مخزّنة — باب لشاشات مهامو من أيّ فضاء
+  if ((session.tasks?.length ?? 0) > 0) links.push({ key: 'tache', href: `/${locale}/tache`, label: equipeDict(locale).space, current: false, unread: 0 })
+  return links
 }
 
 /**
