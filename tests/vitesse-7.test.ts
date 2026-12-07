@@ -66,7 +66,7 @@ describe('صور الحضيرة بالمقاس اللي تتعرض بيه', () =
       'app/[locale]/admin/montage/[id]/page.tsx',
     ])
       expect(read(page)).toContain('<ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">')
-    for (const page of ['app/[locale]/admin/chantiers/[id]/dossier/page.tsx', 'app/[locale]/citoyen/(espace)/demandes/[id]/chantier/page.tsx'])
+    for (const page of ['app/[locale]/admin/chantiers/[id]/dossier/page.tsx', 'components/client/ClientReports.tsx'])
       expect(read(page)).toContain('grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">')
   })
 })

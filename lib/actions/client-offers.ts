@@ -101,5 +101,6 @@ export async function respondClientOfferAction(form: FormData): Promise<void> {
   await audit(session, accept ? 'client_offer.accept' : 'client_offer.decline', 'client_offer', offerId, { note: accept ? null : note })
   revalidatePath(page)
   revalidatePath(`${home}/demandes/${requestId}`)
-  redirect(withFlash(page, 'ok', accept ? 'offer_accepted' : 'offer_declined'))
+  // «بمجرد قبول العرض تتحوّل الشاشة لمتابعة الورشة» (07/12/2026، «استوديو التصميم» C2): القبول يفتح باب «صور الورشة»
+  redirect(accept ? withFlash(`${home}/chantier`, 'ok', 'offer_accepted') : withFlash(page, 'ok', 'offer_declined'))
 }

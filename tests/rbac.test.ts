@@ -190,6 +190,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       // «يدير المشاريع أو الميزانية» — الفحص نفسه محروس في tests/fiche-projet.test.ts
       addInstallmentAction: "requireStaff(locale, 'projects.read')",
       removeInstallmentAction: "requireStaff(locale, 'projects.read')",
+      addClientPaymentAction: "requireStaff(locale, 'projects.read')",
+      cancelClientPaymentAction: "requireStaff(locale, 'projects.read')",
       saveLotAction: "requireStaff(locale, 'projects.lots')",
       toggleLotAction: "requireStaff(locale, 'projects.lots')",
       deleteLotAction: "requireStaff(locale, 'projects.lots')",

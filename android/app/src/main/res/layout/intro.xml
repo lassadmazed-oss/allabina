@@ -1,45 +1,69 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- الشعار في وسط الشاشة بالضبط (كيف تصويرة Chrome اللي تجي بعدو)، والكلام تحتو -->
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+  المدخل (06/12/2026، «الأنيماسيون موش في الوسط والكتيبة صغيرة، واستعمل اللوغو الجديد»):
+  الشعار والاسم والشعار المكتوب مجموعة وحدة في وسط الشاشة بالضبط، بالتصميم الجديد (allabina-desing):
+  الحلقة الذهبية + النقطة، «اللّبنة» بـReadex Pro، «AL LABINA» متباعدة، على الحبري #14171A.
+  المقاسات في values/dimens.xml (تليفون) و values-sw600dp (تابلات) و values-land (تليفون بالعرض).
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/stage"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/charcoal">
-
-    <ImageView
-        android:id="@+id/mark"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_centerInParent="true"
-        android:importantForAccessibility="no"
-        android:src="@drawable/mark_intro" />
+    android:background="@color/ink">
 
     <LinearLayout
-        android:id="@+id/words"
+        android:id="@+id/group"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_below="@id/mark"
-        android:layout_centerHorizontal="true"
-        android:layout_marginTop="26dp"
+        android:layout_gravity="center"
         android:gravity="center_horizontal"
         android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/name"
+        <ImageView
+            android:id="@+id/mark"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:includeFontPadding="false"
-            android:text="@string/app_name"
-            android:textColor="@color/white"
-            android:textSize="34sp" />
+            android:importantForAccessibility="no"
+            android:src="@drawable/mark_intro" />
 
-        <TextView
-            android:id="@+id/tagline"
+        <LinearLayout
+            android:id="@+id/words"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:includeFontPadding="false"
-            android:text="@string/tagline"
-            android:textColor="@color/soft"
-            android:textSize="16sp" />
+            android:layout_marginTop="@dimen/mark_gap"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:text="@string/wordmark"
+                android:textColor="@color/white"
+                android:textSize="@dimen/name_size" />
+
+            <TextView
+                android:id="@+id/latin"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/latin_gap"
+                android:includeFontPadding="false"
+                android:letterSpacing="0.34"
+                android:text="@string/wordmark_latin"
+                android:textColor="@color/latin"
+                android:textSize="@dimen/latin_size" />
+
+            <TextView
+                android:id="@+id/tagline"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/tagline_gap"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:text="@string/tagline"
+                android:textColor="@color/soft"
+                android:textSize="@dimen/tagline_size" />
+        </LinearLayout>
     </LinearLayout>
-</RelativeLayout>
+</FrameLayout>

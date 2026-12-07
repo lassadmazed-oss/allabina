@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">اللَّبنة</string>
+    <!-- الاسم كيف يتكتب في التصميم الجديد (allabina-desing) -->
+    <string name="wordmark" translatable="false">اللّبنة</string>
+    <string name="wordmark_latin" translatable="false">AL LABINA</string>
     <string name="tagline">نحسبوها قبل ما نبنيوها.</string>
     <!-- نفس start_url متاع app/manifest.ts -->
     <string name="launch_url" translatable="false">https://www.allabina.site/ar</string>

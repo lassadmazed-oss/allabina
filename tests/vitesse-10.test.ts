@@ -125,7 +125,7 @@ describe('«/simulateur» بلا نوع يتحوّل في الحافّة', () =>
   })
 
   it('روابط الموقع تمشي لـ«ابدأ مشروعك» طول', () => {
-    for (const page of ['app/[locale]/admin/simulateur/page.tsx', 'app/[locale]/citoyen/(espace)/page.tsx']) {
+    for (const page of ['app/[locale]/admin/simulateur/page.tsx', 'components/client/RequestsBlock.tsx']) {
       expect(read(page), page).not.toContain('href={`/${locale}/simulateur`}')
       expect(read(page), page).toContain('href={`/${locale}/commencer`}')
     }

@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import BoardView from '@/components/BoardView'
+import AccountCard from '@/components/client/AccountCard'
 import JourneySteps from '@/components/JourneySteps'
 import SubmitOnce from '@/components/SubmitOnce'
 import { Banner, Card, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
@@ -352,6 +353,8 @@ export default async function MyProjectPage({
           </div>
         </div>
       )}
+      {/* C4 «اختياراتي وحسابي» (07/12/2026، «استوديو التصميم»): معطياتي تحت السلّة */}
+      <AccountCard citizenId={session.citizenId} supplierId={session.supplierId ?? null} locale={locale} t={t} />
     </>
   )
 }

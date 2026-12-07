@@ -76,7 +76,7 @@ describe('كلّ عملية بعلامتها', () => {
   })
 
   it('أقساط الحريف: لمن يكتب العقد أو يكتب الأقساط — زيادةً ونزعاً', () => {
-    for (const name of ['addInstallmentAction', 'removeInstallmentAction']) {
+    for (const name of ['addInstallmentAction', 'removeInstallmentAction', 'addClientPaymentAction', 'cancelClientPaymentAction']) {
       expect(bodyOf('lib/actions/projects.ts', name), name).toContain("if (!actor.permissions.has('projects.contract') && !actor.permissions.has('budgets.instalments')) redirect(`/${locale}/interdit`)")
     }
   })

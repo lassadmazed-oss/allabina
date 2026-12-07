@@ -54,7 +54,7 @@ describe('ثلاثة أنواع: دار، سور، تهيئة محلّ', () => {
     expect(workLabel({ work_kind: 'construction', housing_type: 'villa' }, ar)).toBe(ar.requests.types.villa)
     // مطالب قديمة بلا نوع: دار
     expect(workLabel({ housing_type: 'maison' }, fr)).toBe(fr.requests.types.maison)
-    for (const file of ['app/[locale]/admin/demandes/page.tsx', 'app/[locale]/admin/demandes/[id]/page.tsx', 'app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx', 'app/[locale]/citoyen/(espace)/page.tsx', 'app/[locale]/admin/citoyens/[id]/page.tsx']) {
+    for (const file of ['app/[locale]/admin/demandes/page.tsx', 'app/[locale]/admin/demandes/[id]/page.tsx', 'app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx', 'components/client/RequestsBlock.tsx', 'app/[locale]/admin/citoyens/[id]/page.tsx']) {
       const src = read(file)
       expect(src, file).toMatch(/workLabel\((r|request), t\)/)
       expect(src, file).not.toMatch(/types as Record<string, string>\)\[(r|request)\.housing_type\]/)

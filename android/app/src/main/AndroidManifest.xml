@@ -11,8 +11,20 @@
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
         android:supportsRtl="true"
         android:theme="@style/Theme.Labina">
+
+        <!--
+          لازم يكون مصرّح بيه (06/12/2026، «التطبيق يتسكّر وحدو»): كي يحلّ Chrome، LauncherActivity يبدّل حالة هذي الشاشة
+          (اختصار «إعدادات الموقع») — كان موش موجودة أندرويد يرمي غلطة والتطبيق يتسكّر في نفس اللحظة اللي Chrome يبدا يتحلّ.
+          Bubblewrap يزيدها ديما؛ tests/android-app.test.ts يثبّتها.
+        -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity">
+            <meta-data
+                android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL"
+                android:value="@string/launch_url" />
+        </activity>
 
         <!-- الموقع يعرف التطبيق: نفس الجملة في public/.well-known/assetlinks.json (البصمة متاع مفتاح الإمضاء) -->
         <meta-data
@@ -40,7 +52,7 @@
                 android:resource="@drawable/mark" />
             <meta-data
                 android:name="android.support.customtabs.trusted.SPLASH_SCREEN_BACKGROUND_COLOR"
-                android:resource="@color/charcoal" />
+                android:resource="@color/ink" />
             <meta-data
                 android:name="android.support.customtabs.trusted.SPLASH_SCREEN_FADE_OUT_DURATION"
                 android:value="300" />
@@ -64,7 +76,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Chrome ياخو تصويرة الشاشة الأولى (الشعار على الفحمي) من هنا، باش ما يبانش أبيض قبل ما يوصل الموقع -->
+        <!-- Chrome ياخو تصويرة الشاشة الأولى (الشعار على الحبري، نفس آخر لقطة في المدخل) من هنا، باش ما يبانش أبيض قبل ما يوصل الموقع -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="@string/provider_authority"

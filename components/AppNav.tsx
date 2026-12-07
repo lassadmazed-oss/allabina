@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 import Icon, { type IconName } from '@/components/Icon'
+import { activeNav } from '@/lib/nav-match'
 
 /**
  * واجهة الهاتف كتطبيق (19/11/2026) — «كتيبة برشا وماهيش منظّمة … نحبّوها منظّمة من الأوّل، تتقبل
@@ -68,27 +69,11 @@ export type Tab = {
   href: string
   label: string
   icon: IconName
-  badge?: number
+  badge?: number | string
   /** الباب مفتوح على هذا المسار وحده، لا على ما تحته (الصفحة الأولى) */
   exact?: boolean
   /** مسارات أخرى تُعلِّم هذا الباب: خطوات «ابدأ مشروعك» (المحاكي، الكاتالوج) */
   also?: string[]
-}
-
-/** أطول مسار مطابق هو المفتوح: «/ar» لا يبتلع «/ar/choix» */
-function activeTab(pathname: string, tabs: Tab[]): string | null {
-  let best: string | null = null
-  let length = 0
-  for (const { href, exact, also = [] } of tabs) {
-    for (const path of [href.split('?')[0], ...also]) {
-      const on = exact ? pathname === path : pathname === path || pathname.startsWith(`${path}/`)
-      if (on && path.length > length) {
-        best = href
-        length = path.length
-      }
-    }
-  }
-  return best
 }
 
 /**
@@ -98,7 +83,8 @@ function activeTab(pathname: string, tabs: Tab[]): string | null {
  */
 export function TabBar({ tabs, label, more }: { tabs: Tab[]; label: string; more?: { target: string; label: string; /** أرقام تنتظر في صفحات خارج الشريط */ badge?: number } }) {
   const pathname = usePathname()
-  const active = activeTab(pathname, tabs)
+  // أطول مسار مطابق هو المفتوح: «/ar» لا يبتلع «/ar/choix» (lib/nav-match.ts)
+  const active = activeNav(pathname, tabs)
   const cell = 'relative flex min-h-14 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 px-1 pt-1.5 pb-1 text-[11px] leading-4 font-semibold'
 
   return (

@@ -12,6 +12,7 @@ import { nameOf, toLocale } from '@/lib/i18n'
 import { cleanScope, isScopePart } from '@/lib/price-status'
 import { getVatRate } from '@/lib/vat-settings'
 import { MAX_CONTRACT, contractAmounts, defaultProjectName, fitsContract, installmentAmount, isContractMode, isInstallmentUnit } from '@/lib/project-card'
+import { isPaymentMethod } from '@/lib/client-space-calc'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -264,6 +265,71 @@ export async function removeInstallmentAction(form: FormData): Promise<void> {
   await audit(actor, 'project.installment_remove', 'project', projectId, { before })
   revalidatePath(page)
   redirect(back('ok', 'installment_removed'))
+}
+
+// ───────────────────────────────────────────────── المقبوض من الحريف
+
+/**
+ * دفعة وصلت من الحريف (07/12/2026، «استوديو التصميم» C1 · C3): تتسجّل مرّة، ومربوطة بقسط ولّا لا. الحريف يشوفها
+ * في «كشف الدفعات»، و«المدفوع إلى اليوم» يتحسب منها. نفس صلاحيات الأقساط.
+ */
+export async function addClientPaymentAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'projects.read')
+  if (!actor.permissions.has('projects.contract') && !actor.permissions.has('budgets.instalments')) redirect(`/${locale}/interdit`)
+  const base = `/${locale}/admin/projets`
+  const projectId = str(form, 'project_id')
+  if (!isUuid(projectId)) redirect(withFlash(base, 'err', 'not_found'))
+  const page = `${base}/${projectId}?tab=finance`
+  const back = (kind: 'ok' | 'err', code: string) => `${withFlash(page, kind, code)}#mqboudh`
+
+  const amount = parseDecimal(str(form, 'amount'))
+  const paidOn = str(form, 'paid_on') || null
+  const method = str(form, 'method')
+  const installmentId = str(form, 'installment_id') || null
+  const reference = opt(form, 'reference')?.slice(0, 80) ?? null
+  if (amount === null || !(amount > 0) || amount > MAX_CONTRACT) redirect(back('err', 'payment_amount'))
+  if (!paidOn || !isDate(paidOn)) redirect(back('err', 'date_bad'))
+  if (!isPaymentMethod(method)) redirect(back('err', 'payment_method'))
+  if (installmentId && !isUuid(installmentId)) redirect(back('err', 'not_found'))
+
+  const [{ data: project }, { data: installment }] = await Promise.all([
+    sb().from('projects').select('id, status').eq('id', projectId).maybeSingle(),
+    installmentId ? sb().from('project_installments').select('id').eq('id', installmentId).eq('project_id', projectId).maybeSingle() : Promise.resolve({ data: null }),
+  ])
+  if (!project || project.status === 'archived') redirect(withFlash(base, 'err', 'not_found'))
+  if (installmentId && !installment) redirect(back('err', 'not_found'))
+
+  const row = { project_id: projectId, installment_id: installmentId, amount: Math.round(amount * 1000) / 1000, paid_on: paidOn, method, reference, created_by: actor.userId }
+  const { data, error } = await sb().from('client_payments').insert(row).select('id').single()
+  if (error || !data) redirect(back('err', 'generic'))
+
+  await audit(actor, 'project.payment_add', 'project', projectId, { after: { payment: data.id, installment: installmentId, amount: row.amount, paid_on: paidOn, method, reference } })
+  revalidatePath(page)
+  redirect(back('ok', 'payment_added'))
+}
+
+/** دفعة تسجّلت خطأً تتلغى (ما تتفسخش): تقعد في الجدول والسجلّ، وما تتحسبش في الكشف. */
+export async function cancelClientPaymentAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'projects.read')
+  if (!actor.permissions.has('projects.contract') && !actor.permissions.has('budgets.instalments')) redirect(`/${locale}/interdit`)
+  const base = `/${locale}/admin/projets`
+  const projectId = str(form, 'project_id')
+  const id = str(form, 'id')
+  if (!isUuid(projectId) || !isUuid(id)) redirect(withFlash(base, 'err', 'not_found'))
+  const page = `${base}/${projectId}?tab=finance`
+  const back = (kind: 'ok' | 'err', code: string) => `${withFlash(page, kind, code)}#mqboudh`
+
+  const { data: before } = await sb().from('client_payments').select('id, installment_id, amount, paid_on, method, reference').eq('id', id).eq('project_id', projectId).is('cancelled_at', null).maybeSingle()
+  if (!before) redirect(back('err', 'not_found'))
+
+  const { error } = await sb().from('client_payments').update({ cancelled_at: new Date().toISOString(), cancelled_by: actor.userId }).eq('id', id).eq('project_id', projectId).is('cancelled_at', null)
+  if (error) redirect(back('err', 'generic'))
+
+  await audit(actor, 'project.payment_cancel', 'project', projectId, { before })
+  revalidatePath(page)
+  redirect(back('ok', 'payment_cancelled'))
 }
 
 // ───────────────────────────────────────────────── اللوطات

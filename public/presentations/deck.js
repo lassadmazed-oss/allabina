@@ -5,13 +5,27 @@
    Ctrl+P prints every slide in its final state (Save as PDF).
    ========================================================= */
 (() => {
+  /* French by default; the Arabic decks say <html lang="ar" dir="rtl"> */
+  const AR = document.documentElement.lang === 'ar';
+  const RTL = document.documentElement.dir === 'rtl';
+  const T = AR ? {
+    deck: 'عرض', slide: 'الشاشة', index: 'index-ar.html', nav: 'التنقّل', all: 'كلّ العروض',
+    prev: 'السابقة (←)', next: 'التالية (→)', fs: 'ملء الشاشة (F)', brand: 'اللّبنة',
+    hint: 'السهم <kbd>→</kbd> أو نقرة للتقدّم · <kbd>F</kbd> ملء الشاشة',
+  } : {
+    deck: 'Présentation', slide: 'Diapositive', index: 'index.html', nav: 'Navigation', all: 'Toutes les présentations',
+    prev: 'Précédente (←)', next: 'Suivante (→)', fs: 'Plein écran (F)', brand: 'AL LABINA',
+    hint: 'Flèches <kbd>← →</kbd> ou clic pour avancer · <kbd>F</kbd> plein écran',
+  };
+  /* "forward" arrows point the way the reading goes */
+  const FWD = 'M5 12h14M13 6l6 6-6 6', BACK = 'M19 12H5M11 6l-6 6 6 6';
   const SPRITE = `<svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <defs><linearGradient id="lg-gold" x1="8" y1="44" x2="42" y2="4" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F7CD5C"/><stop offset=".55" stop-color="#E8B347"/><stop offset="1" stop-color="#C98F2E"/></linearGradient></defs>
   <symbol id="i-logo" viewBox="0 0 48 48"><path d="M44.86 17A22 22 0 1 0 44.86 31H36.7A14.5 14.5 0 1 1 36.7 17Z" fill="url(#lg-gold)"/><circle cx="24" cy="24" r="6.3" fill="url(#lg-gold)"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 1.5c.7 5.6 4.9 9.8 10.5 10.5-5.6.7-9.8 4.9-10.5 10.5C11.3 16.9 7.1 12.7 1.5 12 7.1 11.3 11.3 7.1 12 1.5z" fill="currentColor"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="${RTL ? BACK : FWD}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="${RTL ? FWD : BACK}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.6 3.5h2.6l1.4 4.2-2 1.4a12 12 0 0 0 6.3 6.3l1.4-2 4.2 1.4v2.6a2.2 2.2 0 0 1-2.4 2.2A16.8 16.8 0 0 1 4.4 5.9a2.2 2.2 0 0 1 2.2-2.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
@@ -43,11 +57,11 @@
     if (!s.hasAttribute('data-no-top')) {
       s.insertAdjacentHTML('afterbegin', `<header class="chrome-top">
         <span class="brand"><svg class="brand-mark"><use href="#i-logo"/></svg><span class="brand-text"><span class="brand-ar">اللّبنة</span><span class="brand-en">AL LABINA</span></span></span>
-        <span class="aud-pill"><i></i>Présentation · ${audience}</span></header>`);
+        <span class="aud-pill"><i></i>${T.deck} · ${audience}</span></header>`);
     }
-    const bricks = slides.map((t, j) => `<button type="button" data-go="${j}" class="${j < i ? 'on' : j === i ? 'cur' : ''}" title="${pad(j + 1)} · ${t.dataset.title || ''}" aria-label="Diapositive ${j + 1}"></button>`).join('');
+    const bricks = slides.map((t, j) => `<button type="button" data-go="${j}" class="${j < i ? 'on' : j === i ? 'cur' : ''}" title="${pad(j + 1)} · ${t.dataset.title || ''}" aria-label="${T.slide} ${j + 1}"></button>`).join('');
     s.insertAdjacentHTML('beforeend', `<footer class="chrome-bot">
-      <span class="site">www.allabina.site<i></i>98 124 111</span>
+      <span class="site">www.allabina.site<i></i><span dir="ltr">98 124 111</span></span>
       <span class="prog"><span class="bricks">${bricks}</span><span class="pg">${pad(i + 1)} <small>/ ${pad(N)}</small></span></span></footer>`);
   });
   stage.insertAdjacentHTML('beforeend', '<i class="wipe" aria-hidden="true"></i>');
@@ -55,13 +69,13 @@
   const pristine = stage.innerHTML; // final state of every slide, used for printing
 
   /* ---------- presenter controls ---------- */
-  document.body.insertAdjacentHTML('beforeend', `<nav class="ctrl" aria-label="Navigation">
-    <a href="index.html" title="Toutes les présentations"><svg class="ico" style="width:18px;height:18px"><use href="#i-grid"/></svg></a>
-    <button type="button" data-prev title="Précédente (←)"><svg><use href="#i-left"/></svg></button>
+  document.body.insertAdjacentHTML('beforeend', `<nav class="ctrl" aria-label="${T.nav}">
+    <a href="${T.index}" title="${T.all}"><svg class="ico" style="width:18px;height:18px"><use href="#i-grid"/></svg></a>
+    <button type="button" data-prev title="${T.prev}"><svg><use href="#i-left"/></svg></button>
     <span class="ctrl-n"></span>
-    <button type="button" data-next title="Suivante (→)"><svg><use href="#i-arrow"/></svg></button>
-    <button type="button" data-fs title="Plein écran (F)"><svg><use href="#i-expand"/></svg></button></nav>
-    <div class="hint">Flèches <kbd>← →</kbd> ou clic pour avancer · <kbd>F</kbd> plein écran</div>`);
+    <button type="button" data-next title="${T.next}"><svg><use href="#i-arrow"/></svg></button>
+    <button type="button" data-fs title="${T.fs}"><svg><use href="#i-expand"/></svg></button></nav>
+    <div class="hint">${T.hint}</div>`);
   const ctrlN = document.querySelector('.ctrl-n');
   setTimeout(() => document.querySelector('.hint').classList.add('gone'), 4200);
 
@@ -70,6 +84,8 @@
   const still = new URLSearchParams(location.search).has('still');
   if (still) document.documentElement.classList.add('still');
   const Deck = window.Deck = window.Deck || { demos: {} };
+  Deck.lang = AR ? 'ar' : 'fr';
+  Deck.rtl = RTL;
   Deck.demo = (name, fn) => { Deck.demos[name] = fn; };
   Deck.scale = 1;
   const fit = () => {
@@ -82,7 +98,10 @@
   /* ---------- demo runner: each slide may name a demo in data-demo ---------- */
   const fmt = new Map();
   const nf = dec => fmt.get(dec) || fmt.set(dec, new Intl.NumberFormat('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec })).get(dec);
-  Deck.fmt = (v, dec = 0) => nf(dec).format(v).replace(/ | /g, ' ');
+  /* thousands: a thin space in French; in Arabic a narrow no-break space, because a plain or thin
+     space splits "179 294" into two numbers that show in reverse order right to left */
+  const GROUP = AR ? '\u202F' : '\u2009';
+  Deck.fmt = (v, dec = 0) => nf(dec).format(v).replace(/[\u202F\u00A0]/g, GROUP);
   function makeCtx(slide) {
     const timers = new Set();
     const c = {
@@ -165,7 +184,7 @@
     cur = i;
     ctrlN.textContent = `${pad(i + 1)} / ${pad(N)}`;
     history.replaceState(null, '', `#${i + 1}`);
-    document.title = `${next.dataset.title || ''} — AL LABINA · ${audience}`;
+    document.title = `${next.dataset.title || ''} — ${T.brand} · ${audience}`;
     startDemo(next);
   }
   Deck.go = go;
@@ -198,7 +217,7 @@
   addEventListener('touchend', e => {
     if (sx == null) return;
     const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { e.preventDefault(); dx < 0 ? nextS() : prevS(); }
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { e.preventDefault(); (RTL ? dx > 0 : dx < 0) ? nextS() : prevS(); }
     sx = null;
   });
 
