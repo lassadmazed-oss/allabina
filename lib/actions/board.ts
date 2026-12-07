@@ -6,8 +6,7 @@ import { isSpaceKind } from '@/lib/work-kinds'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { getSession, requireCitizen } from '@/lib/auth'
-import type { BoardSnapshot } from '@/lib/board'
-import { ensureDraft } from '@/lib/board-draft'
+import { boardSnapshot, ensureDraft } from '@/lib/board-draft'
 import { getMyBoard, getMyDraft } from '@/lib/board-queries'
 import { getCatalogueByIds } from '@/lib/choice-queries'
 import { pickMethod } from '@/lib/construction'
@@ -25,6 +24,7 @@ import { choicesFrom, runSimulation, storeSimulation } from '@/lib/simulator-dat
 import { sb } from '@/lib/supabase'
 import { BUDGET_MAX } from '@/lib/work-kinds'
 import { flushNotificationEmails } from '@/lib/notify-emails'
+import { parseWantedStart } from '@/lib/wanted-start'
 
 /**
  * «مشروعي» — لوحة الحريف (المرحلة 3 من وجهة صاحب المشروع، 18/11/2026).
@@ -295,15 +295,9 @@ export async function sendBoardAction(form: FormData): Promise<void> {
   const estimateId = run?.ok ? await storeSimulation(session.citizenId, run) : null
 
   // ما رآه يوم البعث: القطع المعروضة وحدها، بأثمان اليوم
-  const snapshot: BoardSnapshot = {
-    house: { housing_type: board.project.housing_type, area_m2: board.project.area_m2, floors: board.project.floors, construction_method: board.project.construction_method, work_kind: board.project.work_kind, space_kind: board.project.space_kind },
-    method: board.method,
-    lines: board.lines.filter((l) => l.available),
-    totals: board.totals,
-    architect: board.architect,
-    model: board.model,
-    tax_mode: board.tax_mode,
-  }
+  const snapshot = boardSnapshot(board)
+  // «وقتاش تحبّ تبدا؟» (V4، 07/12/2026): شهر من هذا الشهر إلى 24 بعده، وإلّا «ما نعرفش توّا»
+  const wantedStart = parseWantedStart(str(form, 'wanted_start'))
 
   const { data: requestId, error } = await sb().rpc('create_housing_request', {
     p_citizen: session.citizenId,
@@ -329,6 +323,7 @@ export async function sendBoardAction(form: FormData): Promise<void> {
     await attachPlan(String(requestId), answers?.plan ?? null, session.userId)
   }
   if (board.project.model_id) await sb().from('housing_requests').update({ model_id: board.project.model_id }).eq('id', requestId).eq('citizen_id', session.citizenId)
+  if (wantedStart) await sb().from('housing_requests').update({ wanted_start: wantedStart }).eq('id', requestId).eq('citizen_id', session.citizenId)
   // تهيئة محلّ: المطلب يقولها، بنوع المحلّ
   if (board.project.work_kind === 'amenagement') await sb().from('housing_requests').update({ work_kind: 'amenagement', space_kind: board.project.space_kind }).eq('id', requestId).eq('citizen_id', session.citizenId)
 
