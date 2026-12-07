@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react'
+import { useRouter } from 'next/navigation'
 import { useFormStatus } from 'react-dom'
 import type { StayResult } from '@/lib/partner-page'
 
@@ -75,6 +76,7 @@ export function StayForm({
 }) {
   const [, start] = useTransition()
   const busy = useRef(false)
+  const router = useRouter()
   return (
     <form
       id={id}
@@ -92,6 +94,12 @@ export function StayForm({
         start(async () => {
           try {
             const result = await stay(data)
+            // شاشة جديدة بالنتيجة فوق (فضاء الشريك، 07/12/2026): اللي تكتب يتفرّغ، ونمشيو
+            if (result.go) {
+              form.reset()
+              router.push(result.go)
+              return
+            }
             if (result.tone === 'ok' && reset) form.reset()
             announce(result)
           } finally {
