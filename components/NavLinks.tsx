@@ -2,8 +2,9 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import Icon, { type IconName } from '@/components/Icon'
+import { type IconName } from '@/components/Icon'
 import LangLink from '@/components/LangLink'
+import { SpaceIcon } from '@/components/SpaceIcon'
 import { activeNav } from '@/lib/nav-match'
 
 /** `icon` و`short`: للشريط السفلي على الهاتف (components/Shell.tsx) — الأيقونة، وتسمية تدخل في خانة ضيّقة */
@@ -27,6 +28,7 @@ export default function NavLinks({ items }: { items: NavItem[] }) {
   const active = activeNav(pathname, items)
 
   return (
+    // التصميم (الدفعة 5): كلّ باب أيقونتو ثلاثية الأبعاد على قرص أبيض، والمفتوح حبّة صفراء بكتابة فحمية (كيما «استوديو التصميم»)
     <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:overflow-visible lg:pb-0">
       {items.map((item, index) => {
         const on = item.href === active
@@ -34,21 +36,29 @@ export default function NavLinks({ items }: { items: NavItem[] }) {
         const heading = item.group && item.group !== items[index - 1]?.group ? item.group : null
         return (
           <div key={item.href} className="contents">
-          {heading && <span className="hidden px-3 pt-4 pb-1 text-[0.7rem] leading-4 font-bold tracking-wide break-words text-gold-light/80 lg:block">{heading}</span>}
+          {heading && (
+            <span className="hidden items-center gap-2 px-3 pt-4 pb-1 font-display text-[0.72rem] leading-4 font-medium break-words text-[#b4bac1] lg:flex">
+              <span className="h-[7px] w-3 shrink-0 rounded-[2px] bg-gold-light" aria-hidden="true" />
+              {heading}
+            </span>
+          )}
           <Link
             href={item.href}
             aria-current={on ? 'page' : undefined}
-            className={`flex shrink-0 items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm whitespace-nowrap transition lg:whitespace-normal ${
-              on ? 'bg-white/12 font-bold text-white' : 'text-white/75 hover:bg-white/8 hover:text-white'
+            className={`flex min-h-11 shrink-0 items-center justify-between gap-3 rounded-2xl py-1.5 ps-1.5 pe-3 font-display text-sm whitespace-nowrap transition lg:whitespace-normal ${
+              on ? 'bg-gold-light font-medium text-ink' : 'text-white/80 hover:bg-white/8 hover:text-white'
             }`}
           >
-            <span className="flex min-w-0 items-center gap-2">
-              <span className={`h-4 w-1 shrink-0 rounded-full ${on ? 'bg-gold-light' : 'bg-transparent'}`} aria-hidden="true" />
-              {item.icon && <Icon name={item.icon} className="size-4 shrink-0 opacity-80" />}
+            <span className="flex min-w-0 items-center gap-2.5">
+              {item.icon && (
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white">
+                  <SpaceIcon name={item.icon} size={22} />
+                </span>
+              )}
               <span className="min-w-0 leading-5 break-words">{item.label}</span>
             </span>
             {item.badge ? (
-              <span className="num shrink-0 rounded-full bg-gold-light px-2 text-xs font-bold text-brand-deep">{item.badge}</span>
+              <span className={`num shrink-0 rounded-full px-2 text-xs font-bold ${on ? 'bg-ink text-gold-light' : 'bg-white/15 text-white'}`}>{item.badge}</span>
             ) : null}
           </Link>
           </div>
@@ -64,7 +74,7 @@ export function LangSwitch({ locale, label }: { locale: string; label: string })
   const other = locale === 'ar' ? 'fr' : 'ar'
   const href = pathname.replace(/^\/(ar|fr)(?=\/|$)/, `/${other}`)
   return (
-    <LangLink href={href} other={other} className="text-xs font-medium text-white/70 underline-offset-4 hover:text-white hover:underline">
+    <LangLink href={href} other={other} className="font-display text-xs font-medium tracking-wide text-white/75 underline-offset-4 hover:text-white hover:underline">
       {label}
     </LangLink>
   )

@@ -297,7 +297,10 @@ describe('الشعار في الصفحات (النهائي، 06/12/2026 — تف
       expect(file, name).toContain('<span className="brand-ar">{BRAND_AR}</span>')
     }
     expect(read('components/ds/sprite.generated.ts')).toMatch(/<symbol id=\\?"i-logo\\?"/)
-    expect(SHELL.match(/<BrandMark tile className="size-(9|11)( shrink-0)?" \/>/g)?.length).toBe(2)
+    // الفضاءات (الدفعة 5، 07/12/2026): نفس علامة التصميم — الرمز الأصفر بجانب «اللَّبنة» فوق «AL LABINA»، في الرأس وفي القائمة
+    expect(SHELL.match(/<SpaceBrand locale=\{locale\}( small)? \/>/g)?.length).toBe(2)
+    expect(SHELL).toContain("<BrandMark className={small ? 'size-[30px]' : 'size-[34px]'} />")
+    expect(SHELL).toMatch(/\{BRAND_AR\}<\/span>\s+<span[^>]*dir="ltr">\s+AL LABINA/)
     // مرسوم بـSVG (موش صورة): حادّ في كلّ قدّ وما يتحمّلش
     expect(BRAND).toContain('<svg viewBox={MARK_BOX}')
     expect(BRAND).toContain('rounded-lg bg-brand-deep p-1.5 text-gold-light')

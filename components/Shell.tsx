@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { Sheet, SheetButton, TabBar, type Tab } from '@/components/AppNav'
 import BackArrow from '@/components/BackArrow'
 import { BrandMark } from '@/components/Brand'
+import { BRAND_AR } from '@/components/ds/parts'
+import { SpaceIcon } from '@/components/SpaceIcon'
 import DisplaySettings, { SideResizer } from '@/components/DisplaySettings'
 import Icon from '@/components/Icon'
 import NavLinks, { LangSwitch, type NavItem } from '@/components/NavLinks'
@@ -23,17 +25,18 @@ export type SpaceLink = { key: string; href: string; label: string; current: boo
  * على باب الفضاء الآخر رقم صغير بإشعاراتو اللي ما تقراوش، باش ما يفوتك شيء.
  */
 function SpaceSwitch({ spaces, title, id, tone, unreadLabel }: { spaces: SpaceLink[]; title: string; id: string; tone: 'dark' | 'light'; unreadLabel: string }) {
+  // التصميم: حبّات — المفتوح أصفر على الفحمي وفحمي على الفاتح (.po-trades)
   const pill = (current: boolean): string =>
     tone === 'dark'
       ? current
-        ? 'bg-gold-light text-brand-deep'
-        : 'border border-white/25 text-white hover:bg-white/10'
+        ? 'bg-gold-light text-ink'
+        : 'border border-white/20 text-white/85 hover:bg-white/10 hover:text-white'
       : current
-        ? 'bg-brand text-white'
-        : 'border border-line bg-surface text-ink-soft'
+        ? 'bg-ink text-white'
+        : 'border-[1.5px] border-line bg-white text-ink hover:border-ink'
   return (
     <nav id={id} aria-label={title} className="grid gap-1.5">
-      <span className={`block text-xs font-bold ${tone === 'dark' ? 'text-white/60' : 'text-muted'}`}>{title}</span>
+      <span className={`block font-display text-xs font-medium ${tone === 'dark' ? 'text-[#b4bac1]' : 'text-muted'}`}>{title}</span>
       <ul className="flex flex-wrap gap-1.5">
         {spaces.map((s) => (
           <li key={s.key}>
@@ -42,11 +45,11 @@ function SpaceSwitch({ spaces, title, id, tone, unreadLabel }: { spaces: SpaceLi
               aria-current={s.current ? 'page' : undefined}
               aria-label={s.unread ? `${s.label} · ${unreadLabel} ${s.unread}` : undefined}
               data-space={s.key}
-              className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold ${pill(s.current)}`}
+              className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 font-display text-xs font-medium transition ${pill(s.current)}`}
             >
               <span>{s.label}</span>
               {s.unread ? (
-                <span data-space-unread={s.key} className="num min-w-5 rounded-full bg-gold-light px-1 text-center text-[11px] leading-5 font-bold text-brand-deep" aria-hidden="true">
+                <span data-space-unread={s.key} className={`num min-w-5 rounded-full px-1 text-center text-[11px] leading-5 font-bold ${s.current && tone === 'dark' ? 'bg-ink text-gold-light' : 'bg-gold-light text-ink'}`} aria-hidden="true">
                   {s.unread > 99 ? '99+' : s.unread}
                 </span>
               ) : null}
@@ -55,6 +58,21 @@ function SpaceSwitch({ spaces, title, id, tone, unreadLabel }: { spaces: SpaceLi
         ))}
       </ul>
     </nav>
+  )
+}
+
+/** العلامة كيما رأس التصميم (style.css .brand): الرمز الأصفر، وجنبو «اللَّبنة» فوق «AL LABINA» بخطّ أصفر قبلهم */
+function SpaceBrand({ locale, small = false }: { locale: Locale; small?: boolean }) {
+  return (
+    <Link href={`/${locale}`} className="sp-brand flex min-w-0 shrink-0 items-center gap-2.5">
+      <BrandMark className={small ? 'size-[30px]' : 'size-[34px]'} />
+      <span className="grid gap-[5px] border-s-[1.5px] border-[#e2ac45] ps-2.5">
+        <span className={`display leading-none font-bold whitespace-nowrap ${small ? 'text-[1.15rem]' : 'text-[1.3rem]'}`}>{BRAND_AR}</span>
+        <span className="text-[0.5rem] leading-none font-medium tracking-[0.34em] whitespace-nowrap text-[#e6e9ec]" dir="ltr">
+          AL LABINA
+        </span>
+      </span>
+    </Link>
   )
 }
 
@@ -120,24 +138,22 @@ export default function Shell({
       </a>
       {/* الهاتف واللوحة: رأس تطبيق */}
       <header className="app-bar sticky top-0 z-30 bg-brand text-white lg:hidden">
-        <div className="flex h-14 items-center justify-between gap-2 ps-4 pe-2">
+        <div className="flex h-16 items-center justify-between gap-2 ps-3 pe-2">
           {/* «ديما ثمّ فلاش يرجّعني» (24/11/2026): أوّل ما في الرأس، في كلّ صفحة من الفضاء */}
-          <div className="flex min-w-0 items-center">
-            <BackArrow label={t.common.back} signedIn className="-ms-2.5 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-white/10" />
-            <Link href={`/${locale}`} className="flex min-w-0 items-center gap-2">
-              <BrandMark tile className="size-9" />
-              <span className="display text-xl font-extrabold">{t.brand}</span>
-              <span className="truncate text-xs font-medium text-gold-light">{spaceLabel}</span>
-            </Link>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <BackArrow label={t.common.back} signedIn className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-white/15 bg-white/5 hover:bg-white/10" />
+            <SpaceBrand locale={locale} small />
+            <span className="ms-1 hidden min-w-0 truncate rounded-full bg-gold-light/12 px-2.5 py-0.5 font-display text-[0.7rem] font-medium text-gold-light min-[400px]:inline">{spaceLabel}</span>
           </div>
           <div className="flex shrink-0 items-center gap-1">
             {bell && <BellButton unread={bell.data.unread} label={t.notify.title} />}
-            <span className="grid min-h-11 place-items-center px-2">
+            <span className="grid min-h-11 place-items-center px-1.5">
               <LangSwitch locale={locale} label={a.langShort} />
             </span>
-            <SheetButton target={SPACE_MENU} label={a.menu} className="relative grid size-11 cursor-pointer place-items-center rounded-full hover:bg-white/10">
+            {/* التصميم (.nav-toggle): دائرة بإطار رقيق */}
+            <SheetButton target={SPACE_MENU} label={a.menu} className="relative grid size-11 cursor-pointer place-items-center rounded-full border border-white/20 bg-white/5 hover:bg-white/10">
               <Icon name="menu" />
-              {hidden > 0 && <span className="absolute end-1.5 top-1.5 size-2.5 rounded-full bg-gold-light" aria-hidden="true" />}
+              {hidden > 0 && <span className="absolute end-1 top-1 size-2.5 rounded-full bg-gold-light" aria-hidden="true" />}
             </SheetButton>
           </div>
         </div>
@@ -148,15 +164,16 @@ export default function Shell({
       <aside className="relative hidden bg-brand text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-(--side-w,15rem) lg:shrink-0 lg:flex-col">
         {display && <SideResizer label={d.resize} />}
         {/* اسم الفضاء في سطرو تحت الشعار: يقعد كامل مهما كان عرض القائمة وحجم الكتابة */}
-        <div className="grid gap-1.5 px-5 py-4">
+        <div className="grid gap-3 px-4 pt-5 pb-4">
           <div className="flex items-center justify-between gap-3">
-            <Link href={`/${locale}`} className="flex min-w-0 items-center gap-3">
-              <BrandMark tile className="size-11 shrink-0" />
-              <span className="display min-w-0 text-xl leading-7 font-extrabold">{t.brand}</span>
-            </Link>
+            <SpaceBrand locale={locale} />
             {bell && <BellButton unread={bell.data.unread} label={t.notify.title} className="shrink-0" />}
           </div>
-          <span className="inline-flex w-fit items-center rounded-lg border border-gold-light/30 bg-gold-light/12 px-2.5 py-0.5 text-xs leading-5 font-bold text-gold-light">{spaceLabel}</span>
+          {/* كيما .kicker في التصميم: لبنة صفراء صغيرة قبل اسم الفضاء */}
+          <span className="inline-flex w-fit items-center gap-2 rounded-full border border-gold-light/25 bg-gold-light/10 py-1 ps-2.5 pe-3 font-display text-xs leading-5 font-medium text-gold-light">
+            <span className="h-[7px] w-3 shrink-0 rounded-[2px] bg-gold-light" aria-hidden="true" />
+            {spaceLabel}
+          </span>
           {many && (
             <div className="mt-1.5">
               <SpaceSwitch spaces={many} title={t.spaces.title} id="space-switch" tone="dark" unreadLabel={t.notify.unread} />
@@ -168,17 +185,24 @@ export default function Shell({
           {doors ? <DoorRail doors={doors} label={t.admin3.doorsLabel} /> : <NavLinks items={items} />}
         </div>
 
-        <div className="grid gap-2.5 border-t border-white/10 px-5 py-3">
-          <div className="min-w-0">
-            <span className="block text-sm leading-6 font-semibold break-words">{userName}</span>
-            {userRole && <span className="block text-xs leading-5 break-words text-white/60">{userRole}</span>}
+        {/* صاحب الحساب: قرص فاتح بأيقونتو، الاسم بـReadex، والأفعال حبّات رقيقة */}
+        <div className="grid gap-3 border-t border-white/10 px-4 py-4">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white">
+              <SpaceIcon name="user" size={24} />
+            </span>
+            <span className="min-w-0">
+              <span className="block font-display text-sm leading-6 font-medium break-words">{userName}</span>
+              {userRole && <span className="block text-xs leading-5 break-words text-[#b4bac1]">{userRole}</span>}
+            </span>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             {display && <DisplaySettings initial={display} locale={locale} w={displayWords} />}
             <LangSwitch locale={locale} label={t.common.otherLang} />
             <form action={logoutAction}>
               <input type="hidden" name="locale" value={locale} />
-              <button type="submit" className="cursor-pointer rounded-md border border-white/20 px-2.5 py-1 text-xs font-medium text-white/85 hover:bg-white/10">
+              <button type="submit" className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border border-white/20 px-3 font-display text-xs font-medium text-white/85 hover:bg-white/10 hover:text-white">
+                <Icon name="logout" className="size-3.5" />
                 {t.common.logout}
               </button>
             </form>
@@ -191,7 +215,8 @@ export default function Shell({
         <div className="@container mx-auto max-w-(--page-max,72rem)">
           {/* الحاسوب: الفلاش فوق عنوان الصفحة (على الهاتف هو في الرأس). الإخفاء على الغلاف: `inline-flex` يغلب `hidden` */}
           <div className="no-print mb-3 hidden lg:block">
-            <BackArrow label={t.common.back} signedIn text className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface ps-2 pe-3.5 text-sm font-semibold text-ink-soft hover:border-brand hover:text-brand" />
+            {/* التصميم (auth.css .ax-back): حبّة بيضاء بإطار رقيق */}
+            <BackArrow label={t.common.back} signedIn text className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full bg-white ps-2.5 pe-4 font-display text-sm font-medium text-ink shadow-[inset_0_0_0_1.5px_var(--color-line)] transition hover:shadow-[inset_0_0_0_1.5px_var(--color-ink)]" />
           </div>
           {doors && <DoorPath doors={doors} items={items} labels={{ path: t.admin3.path, subnav: t.admin3.subnav, overview: t.admin3.overview }} />}
           {children}
@@ -200,13 +225,14 @@ export default function Shell({
 
       {/* ورقة الفضاء: صاحب الحساب، كلّ الصفحات بأرقامها، الموقع العمومي، والخروج */}
       <Sheet id={SPACE_MENU} title={spaceLabel} closeLabel={a.close}>
-        <div className="flex items-center gap-2.5 rounded-2xl border border-line bg-canvas p-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand text-white">
-            <Icon name="user" className="size-5" />
+        {/* صاحب الحساب: بطاقة فحمية كيما .dd-feature في التصميم */}
+        <div className="flex items-center gap-3 rounded-[20px] bg-ink p-3.5 text-white">
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white">
+            <SpaceIcon name="user" size={30} />
           </span>
           <span className="min-w-0">
-            <span className="display block text-sm font-bold break-words text-brand">{userName}</span>
-            {userRole && <span className="block text-xs break-words text-muted">{userRole}</span>}
+            <span className="display block text-sm font-semibold break-words">{userName}</span>
+            {userRole && <span className="block text-xs break-words text-[#b4bac1]">{userRole}</span>}
           </span>
         </div>
 
@@ -220,26 +246,36 @@ export default function Shell({
           {items.map((item, index) => (
             <li key={item.href} className={item.group && item.group !== items[index - 1]?.group ? 'contents' : undefined}>
               {/* عنوان المجموعة على الهاتف أيضاً (21/11/2026): سطر كامل فوق أوّل باب فيها */}
-              {item.group && item.group !== items[index - 1]?.group && <span className="col-span-2 mt-2 block text-xs font-bold text-muted">{item.group}</span>}
-              <Link href={item.href} className="flex h-full min-h-12 items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm leading-5 font-semibold text-ink active:bg-surface-2">
-                <span className="flex min-w-0 items-center gap-2">
-                  {item.icon && <Icon name={item.icon} className="size-5 text-brand" />}
+              {item.group && item.group !== items[index - 1]?.group && (
+                <span className="col-span-2 mt-2 flex items-center gap-2 font-display text-xs font-medium text-muted">
+                  <span className="h-[7px] w-3 shrink-0 rounded-[2px] bg-gold-light" aria-hidden="true" />
+                  {item.group}
+                </span>
+              )}
+              {/* التصميم (.dd-link): الأيقونة ثلاثية الأبعاد على مربّع ورقي، والسطر يصفار شويّة عند الضغط */}
+              <Link href={item.href} className="flex h-full min-h-14 items-center justify-between gap-2 rounded-[18px] border border-line bg-white p-2 pe-3 font-display text-sm leading-5 font-medium text-ink transition active:bg-[#fbf5e4]">
+                <span className="flex min-w-0 items-center gap-2.5">
+                  {item.icon && (
+                    <span className="grid size-10 shrink-0 place-items-center rounded-[13px] bg-ground">
+                      <SpaceIcon name={item.icon} size={28} />
+                    </span>
+                  )}
                   <span className="min-w-0">{item.label}</span>
                 </span>
-                {item.badge ? <span className="num shrink-0 rounded-full bg-gold-light px-2 text-xs font-bold text-brand-deep">{item.badge}</span> : null}
+                {item.badge ? <span className="num shrink-0 rounded-full bg-gold-light px-2 text-xs font-bold text-ink">{item.badge}</span> : null}
               </Link>
             </li>
           ))}
         </ul>
 
         <div className="mt-5 grid grid-cols-2 gap-2">
-          <Link href={`/${locale}`} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line text-sm font-semibold text-ink-soft">
+          <Link href={`/${locale}`} className="flex min-h-12 items-center justify-center gap-2 rounded-full border-[1.5px] border-ink/20 font-display text-sm font-medium text-ink">
             <Icon name="home" className="size-5" />
             {a.publicSite}
           </Link>
           <form action={logoutAction}>
             <input type="hidden" name="locale" value={locale} />
-            <button type="submit" className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-line text-sm font-semibold text-ink-soft">
+            <button type="submit" className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full border-[1.5px] border-ink/20 font-display text-sm font-medium text-ink">
               <Icon name="logout" className="size-5" />
               {t.common.logout}
             </button>
