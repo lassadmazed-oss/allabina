@@ -28,6 +28,12 @@
   color: var(--ak-ink);
 }
 
+.ak-shell *,
+.ak-shell *::before,
+.ak-shell *::after {
+  box-sizing: border-box;
+}
+
 /* ═══════════════ the frame ═══════════════ */
 
 /* phone and tablet: top bar */
@@ -873,11 +879,12 @@
 }
 .ak-stat-v {
   font-family: var(--font-display);
-  font-size: 1.5rem;
+  /* amounts stay on one line: the size follows the page width (2 tiles per row on a phone) */
+  font-size: clamp(1.05rem, 4.4cqi, 1.5rem);
   font-weight: 700;
   line-height: 1.15;
   min-width: 0;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 .ak-stat-l {
   font-size: 0.8rem;
@@ -909,6 +916,10 @@
 .ak-stat--warn {
   border-color: #f1d3a6;
   background: #fffaf1;
+}
+.ak-stat--on {
+  outline: 2.5px solid var(--ak-ink);
+  outline-offset: 2px;
 }
 .ak-stat--skel {
   gap: 10px;
@@ -1780,4 +1791,70 @@ a.ak-more-item:hover {
   .ak-main {
     padding: 0;
   }
+}
+
+/* ═══════════════ Today ═══════════════ */
+.ak-today-line .ak-card-body {
+  display: grid;
+  gap: 8px;
+}
+.ak-today-money {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.ak-today-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ak-today-chips a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding-inline: 12px 6px;
+  border-radius: 999px;
+  background: var(--ak-paper);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.ak-today-chips a:hover {
+  background: #efece2;
+}
+.ak-task {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.ak-task b {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ak-task small {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--ak-muted);
+}
+.ak-fold {
+  margin-bottom: 18px;
+  border: 1px solid var(--ak-line);
+  border-radius: var(--ak-r);
+  background: #fff;
+}
+.ak-fold > summary {
+  padding: 12px 16px;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.ak-fold > div {
+  padding: 0 14px 14px;
 }
