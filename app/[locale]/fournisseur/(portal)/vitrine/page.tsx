@@ -205,7 +205,10 @@ export default async function PartnerVitrinePage({ params, searchParams }: { par
       {/* the work photos, the page's main content: the first is the cover; the room where «my photos» (with tags) will grow */}
       <section className="scroll-mt-28" aria-labelledby="photos-title" id="photos">
         <div className="es-sec-h">
-          <h2 id="photos-title">{w.photos}</h2>
+          {/* the photos' x/y is said here, on their own page (the door carries no number) */}
+          <h2 id="photos-title">
+            {w.photos} <span className="es-words num">{quota}</span>
+          </h2>
           {!atPhotoLimit ? (
             <SheetOpen target={PHOTOS} className="es-btn es-btn-yellow es-btn-sm">
               {w.addPhotos}

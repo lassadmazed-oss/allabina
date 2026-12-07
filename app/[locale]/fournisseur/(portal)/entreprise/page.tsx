@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import SupplierScope from '@/components/SupplierScope'
 import { Ai } from '@/components/espaces/Ai'
 import { DoorHead, Flash, Pill } from '@/components/espaces/kit'
@@ -23,8 +22,8 @@ const SCOPE = 'scope-sheet'
 /**
  * Partner space, door «My page», tab «Company file» (V4, compact): the people and the papers the team checks — contact
  * person, e-mail, WhatsApp, tax id, payment terms — in one short form, with the «checked» state in the head. Name,
- * phone, address and about are «My page»'s (said once, with a link: never the same field in two places). Suppliers
- * also keep what they sell and where they deliver, one row that opens its sheet.
+ * phone, address and about are «My page»'s: the head's one line says so, and the tab above leads there (never the same
+ * thing twice). Suppliers also keep what they sell and where they deliver, one row that opens its sheet.
  */
 export default async function CompanyFilePage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ ok?: string; err?: string }> }) {
   const locale = toLocale((await params).locale)
@@ -59,65 +58,55 @@ export default async function CompanyFilePage({ params, searchParams }: { params
       <PageTabs locale={locale} t={t} kind={state.kind} on="company" />
 
       <div className="es-split">
-      {/* the one form of the page: five fields and one save */}
-      <section className="es-card" aria-labelledby="company-form-title">
-        <h2 id="company-form-title" className="sr-only">
-          {w.contact}
-        </h2>
-        <form action={saveBusinessAction} className="es-form" id="company-form">
-          <input type="hidden" name="locale" value={locale} />
-          <div className="es-form-row">
+        {/* the one form of the page: five fields and one save */}
+        <section className="es-card" aria-labelledby="company-form-title">
+          <h2 id="company-form-title" className="sr-only">
+            {w.contact}
+          </h2>
+          <form action={saveBusinessAction} className="es-form" id="company-form">
+            <input type="hidden" name="locale" value={locale} />
+            <div className="es-form-row">
+              <label className="es-field">
+                <span>{s.contact}</span>
+                <input id="c-contact" name="contact_name" maxLength={120} defaultValue={(supplier?.contact_name as string | null) ?? ''} className="es-input" autoComplete="name" />
+              </label>
+              <label className="es-field">
+                <span>{w.whatsapp}</span>
+                <input id="c-whatsapp" name="whatsapp" inputMode="tel" dir="ltr" defaultValue={(supplier?.whatsapp as string | null) ?? ''} className="es-input" />
+              </label>
+            </div>
             <label className="es-field">
-              <span>{s.contact}</span>
-              <input id="c-contact" name="contact_name" maxLength={120} defaultValue={(supplier?.contact_name as string | null) ?? ''} className="es-input" autoComplete="name" />
+              <span>{s.email}</span>
+              <input id="c-email" name="email" type="email" dir="ltr" defaultValue={(supplier?.email as string | null) ?? ''} className="es-input" autoComplete="email" />
             </label>
             <label className="es-field">
-              <span>{w.whatsapp}</span>
-              <input id="c-whatsapp" name="whatsapp" inputMode="tel" dir="ltr" defaultValue={(supplier?.whatsapp as string | null) ?? ''} className="es-input" />
+              <span>{s.taxId}</span>
+              <input id="c-tax" name="tax_id" dir="ltr" maxLength={40} defaultValue={(supplier?.tax_id as string | null) ?? ''} className="es-input" />
             </label>
-          </div>
-          <label className="es-field">
-            <span>{s.email}</span>
-            <input id="c-email" name="email" type="email" dir="ltr" defaultValue={(supplier?.email as string | null) ?? ''} className="es-input" autoComplete="email" />
-          </label>
-          <label className="es-field">
-            <span>{s.taxId}</span>
-            <input id="c-tax" name="tax_id" dir="ltr" maxLength={40} defaultValue={(supplier?.tax_id as string | null) ?? ''} className="es-input" />
-          </label>
-          <label className="es-field">
-            <span>{s.paymentTerms}</span>
-            <input id="c-terms" name="payment_terms" maxLength={300} defaultValue={(supplier?.payment_terms as string | null) ?? ''} className="es-input" />
-          </label>
-          <p className="es-words">{w.recheck}</p>
-          <button type="submit" className="es-btn es-btn-yellow es-btn-block">
-            {t.common.save}
-          </button>
-        </form>
-      </section>
+            <label className="es-field">
+              <span>{s.paymentTerms}</span>
+              <input id="c-terms" name="payment_terms" maxLength={300} defaultValue={(supplier?.payment_terms as string | null) ?? ''} className="es-input" />
+            </label>
+            <p className="es-words">{w.recheck}</p>
+            <button type="submit" className="es-btn es-btn-yellow es-btn-block">
+              {t.common.save}
+            </button>
+          </form>
+        </section>
 
-      <div className="es-rows content-start" id="company-more">
         {scope && (
-          <SheetOpen target={SCOPE} className="es-row">
-            <span className="es-row-ic">
-              <Ai name="pin" size={30} />
-            </span>
-            <span className="es-row-txt">
-              <b>{w.scope}</b>
-              <small>{w.scopeLine.replace('{c}', formatNumber(sold)).replace('{z}', formatNumber(scope.zones.length))}</small>
-            </span>
-          </SheetOpen>
+          <div className="es-rows content-start" id="company-more">
+            <SheetOpen target={SCOPE} className="es-row">
+              <span className="es-row-ic">
+                <Ai name="pin" size={30} />
+              </span>
+              <span className="es-row-txt">
+                <b>{w.scope}</b>
+                <small>{w.scopeLine.replace('{c}', formatNumber(sold)).replace('{z}', formatNumber(scope.zones.length))}</small>
+              </span>
+            </SheetOpen>
+          </div>
         )}
-        {/* name, phone, address and about live on «My page»: this row only says so and leads there */}
-        <Link href={`${base}/vitrine`} className="es-row" id="company-to-page">
-          <span className="es-row-ic">
-            <Ai name="shop" size={30} />
-          </span>
-          <span className="es-row-txt">
-            <b>{w.toPage}</b>
-            <small>{w.note}</small>
-          </span>
-        </Link>
-      </div>
       </div>
 
       {scope && (

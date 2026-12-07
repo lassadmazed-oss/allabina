@@ -79,8 +79,11 @@ export default async function PartnerToday({ params, searchParams }: { params: P
       {nextStep && (
         <section aria-labelledby="partner-steps-title" id="partner-progress" className="mb-3">
           <div className="es-sec-h">
-            {/* one measure: the % sits on the Today door; here the cells say which step is done, with no second count */}
+            {/* one measure, said once: the page's % here (the door carries no number); the cells only say which step is done */}
             <h2 id="partner-steps-title">{v.steps.title}</h2>
+            <span className="es-words num" id="partner-percent" aria-label={`${w.completeOf} ${state.percent}%`}>
+              {state.percent}%
+            </span>
           </div>
           <Steps
             id="partner-steps"
@@ -103,7 +106,7 @@ export default async function PartnerToday({ params, searchParams }: { params: P
       {!nextStep && next && (
         <div className="es-rows mb-3" id="partner-progress">
           {next === 'items' ? (
-            <Row href={`${base}/articles`} icon="pricetag" title={v.checks.items} end={<span className="es-btn es-btn-yellow es-btn-sm">{w.fix}</span>} />
+            <Row href={`${base}/articles`} icon="pricetag" title={v.checks.items} sub={`${w.completeOf} ${state.percent}%`} end={<span className="es-btn es-btn-yellow es-btn-sm">{w.fix}</span>} />
           ) : (
             <p className="es-note is-warn">{v.checks[next]}</p>
           )}

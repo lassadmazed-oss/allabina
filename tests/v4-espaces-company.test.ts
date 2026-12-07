@@ -41,13 +41,19 @@ describe('Company file', () => {
     expect(body).toContain("if (rawWa && !whatsapp) redirect(withFlash(page, 'err', 'phone_invalid'))")
   })
 
+  it('«My page» is the tab above and the head line, never a row again', () => {
+    expect(PAGE).not.toContain('/vitrine`}')
+    expect(PAGE).toContain('<DoorHead title={w.title} lead={w.lead}>')
+    expect(PAGE).toContain('<PageTabs locale={locale} t={t} kind={state.kind} on="company" />')
+  })
+
   it('what is sold and where it goes: suppliers only, in its sheet', () => {
     expect(PAGE).toContain("supplierKind ? getScope(session.supplierId) : Promise.resolve(null)")
     expect(PAGE).toContain('<Sheet id={SCOPE}')
   })
 
   it('both languages say it', () => {
-    for (const key of ['title', 'lead', 'whatsapp', 'note', 'toPage', 'scope', 'scopeLine', 'recheck'] as const) {
+    for (const key of ['title', 'lead', 'whatsapp', 'scope', 'scopeLine', 'recheck'] as const) {
       expect(v4espacesAr.company[key], key).toBeTruthy()
       expect(v4espacesFr.company[key], key).toBeTruthy()
     }
