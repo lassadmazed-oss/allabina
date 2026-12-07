@@ -24,6 +24,9 @@ export type ProjectCardRow = {
   project_type_code: string | null
   project_types: Named | null
   governorates: Named | null
+  /** the technical lead: an initials avatar in the card's corner, and the «مشاريعي» chip */
+  technical_lead_id: string | null
+  lead: { full_name: string } | null
 }
 
 /** the three tabs of the list: work in progress, handed over, archived */
@@ -35,7 +38,7 @@ const STATUSES_OF: Record<ProjectTab, readonly string[]> = { open: OPEN_PROJECT_
 export const LIST_CAP = 200
 
 const COLUMNS =
-  'id, ref, name, client_name, built_area_m2, status, created_at, contract_signed_on, contract_amount, project_type_code, project_types(name_ar, name_fr), governorates(name_ar, name_fr)'
+  'id, ref, name, client_name, built_area_m2, status, created_at, contract_signed_on, contract_amount, project_type_code, project_types(name_ar, name_fr), governorates(name_ar, name_fr), technical_lead_id, lead:users!projects_technical_lead_id_fkey(full_name)'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- PostgREST filter builder without generated types
 type Filter = any

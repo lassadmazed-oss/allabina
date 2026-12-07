@@ -1,5 +1,11 @@
 # Agent 3, admin frame, kit, speed, clients / projects / worksite
 
+> **NEXT after restart (07/12):** demandes/[id]: show «يحبّ يبدا: …» in the top meta row (`#request-start`, only when
+> `wanted_start` is not null, gold when `startsSoon`) with the WIP helper `components/admin/requests/wanted.ts`; texts
+> `v4admin.requests.{wantedStartLine, soon}` (ar «يحبّ يبدا: {month}» / «يبدا قريب», fr «Début souhaité : {month}» /
+> «Début proche»); a «يبدا قريب» pill in the requests list for open requests; a unit test. Picks on both paths: checked in
+> the code (see Needs: the team email is the real gap). Then the kit rebuild of demandes / suivi / citoyens.
+
 ## Plan
 
 ### What is there today (inventory, 07/12)
@@ -125,6 +131,20 @@ reception in sheets) → missions, montage, kashf.
   - Tests changed on purpose: amount-words (a kit `<Stat amount>` tile carries the words, counted in kit pages only),
     corbeille-projets, dossier-projet, fiche-projet, droits-etude, tva-contrat. New block in `tests/v4-admin-core.test.ts`.
 
+- **07/12 · the manager's review of the file** (96a4ec5): the client's budget is «ميزانية الحريف» / «Budget du client» (the
+  adopted budget keeps «الميزانية»); no empty "last report" tile before the first report; the card shows 6 key facts (client,
+  place, area, dates, client's budget, method) then «المزيد (n)»; the kind and the status on the card's sub line. The amount in
+  words stays everywhere (owner's rule; the manager withdrew that point).
+
+- **07/12 · projects list: the lead and «مشاريعي»** (tsc clean, vitest 2956 green; mock shots `MOCK-projets-lead-ar-*.png`):
+  - The technical lead as a 22px initial in the photo's other corner (full name on hover and for screen readers), gold when
+    it is me. Read in the same query (`lead:users!projects_technical_lead_id_fkey(full_name)`), no extra trip.
+  - «مشاريعي» chip first in the chip row (only when I lead at least one project in this tab): keeps the projects I lead; the
+    stage chips then count inside it. Search and pages keep it (`?moi=1`).
+  - Bug fixed on the way: the chip, page and "new project" links were built from a URL that already had its `?`
+    (`?status=done?status=done&etape=…`). All built from the bare path now (`linkWith`), with a unit test.
+  - `withParam` moved to `components/admin/kit/params.ts` (plain TS, so tests can call it); the kit still exports it.
+
 ## Next
 
 - Look at the frame and kit in the browser (1366 / 375, ar / fr) as soon as the local database is up.
@@ -248,7 +268,7 @@ My 52 rows from `docs/v4/PAGES.md` (07/12). Status: todo · wip · unverified ·
 | `/admin/projets/[id]` | unverified | kit rebuild: head + 7-stage strip, one next-step band, 4 tabs, edit / delete / new quote in sheets; speed: head paints with the project, step and tab stream | mock shots `MOCK-projet-file-*.png`; needs local DB |
 | `/admin/projets/[id]/supprimer` | redirect | → the file's delete sheet (`?supprimer=1`), after `projects.delete` | – |
 | `/admin/projets/nouveau` | redirect | → `/admin/projets?nouveau=1` (the sheet), keeps `?err=` from the save action | – |
-| `/admin/projets` | unverified | photo cards (2/4 per row), 3 tabs + stage chips, one search, 48 a page, new project in the sheet; delete moved to the file's trash bar | needs local DB |
+| `/admin/projets` | unverified | photo cards (2/4 per row) with the lead's initial, 3 tabs + «مشاريعي» + stage chips, one search, 48 a page, new project in the sheet; delete on the file ("more") | mock shots `MOCK-projets-lead-ar-*.png`; needs local DB |
 | `/admin/suivi` | todo | | |
 
 ## Migrations (local only)
@@ -259,6 +279,22 @@ My 52 rows from `docs/v4/PAGES.md` (07/12). Status: todo · wip · unverified ·
 None yet.
 
 ## Needs from other tracks
+
+- **Manager (+ agent 1 for the email text): the team's «مطلب جديد» email misses most of the request** (found 07/12, read
+  in the code, not run). `on_request_created()` (20261215090000_notifications.sql) queues `request_digest(new)` into
+  `notification_emails` at INSERT time, and `lib/notify-emails.ts` sends that frozen payload. But both client paths
+  (`lib/actions/board.ts` «ابعث مشروعي», `lib/actions/citizen-portal.ts` «ابدأ مشروعك» / the estimate) call
+  `create_housing_request` with type, place, area, level and note only, then write floors, budget, plan, architect,
+  work kind (fence / shop), linear metres and `wanted_start` with later UPDATEs. So the email has none of them, and a
+  fence or shop request reads as a house. Proposed fix (none of these files is mine):
+  1. Migration `2027…_v4_request_digest_fresh.sql`: `create or replace function request_digest(r housing_requests)` adding
+     `'wanted_start', to_char(r.wanted_start, 'YYYY-MM')`, plus `create function request_digest_by_id(p_id uuid) returns
+     jsonb` = `select request_digest(r) from housing_requests r where r.id = p_id`.
+  2. `lib/notify-emails.ts` `deliver()`: for `team:request_new` (and `team:complement`), take the id from `q.link`
+     (`/admin/demandes/<uuid>`), call `sb().rpc('request_digest_by_id', { p_id })` and use `{ ...q.payload, ...fresh }`.
+     The flush runs in `after()` and in the daily cron, so the action's updates are committed by then.
+  3. `lib/notify-email-text.ts` `projectRows()`: a row «يحبّ يبدا» / «Début souhaité» with the month name (same format as
+     `components/admin/requests/wanted.ts` `wantedStartLabel`), text keys in `t.notify.email`.
 
 - **Manager, `scripts/check-access.mjs`** (it does not follow redirects): `/projets/nouveau` and `/projets/[id]/modifier` now
   check the right, then redirect to their sheet. Rows to change:
@@ -279,7 +315,7 @@ None yet.
 
 ## Ask the owner
 
-- Projects list (07/12): the card no longer shows the technical lead (it is on the project file). Must it come back on the card,
-  or as a "my projects" chip?
+- To confirm (projects list, 07/12, done by the manager's rule): the technical lead as a 22px initial in the card's corner,
+  and a «مشاريعي» chip (the projects I lead). Keep both?
 
 - (none for now: the manager confirmed the door list, 07/12)

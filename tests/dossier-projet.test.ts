@@ -240,7 +240,7 @@ describe('الخانات الأربعة كيما الماكيتة V3', () => {
     expect(PAGE).toContain("if (!canSeeEstimates && !siteAccess && !seesBudget) return null")
     expect(PAGE).toContain(".eq('status', 'validated').order('created_at', { ascending: false }).limit(1).maybeSingle()")
     expect(PAGE).toContain('{canSeeEstimates && (\n            <Stat\n              ai="calculator"\n              label={f.validatedVersion}')
-    expect(PAGE).toContain('{siteAccess && (\n            <Stat\n              ai="hardhat"\n              label={f.lastReport}')
+    expect(PAGE).toContain('{siteAccess && lastReport && (\n            <Stat\n              ai="hardhat"\n              label={f.lastReport}')
     expect(PAGE).toContain('{seesBudget && (\n            <Stat\n              ai="wallet"\n              label={f.initialBudget}')
     // «المالية»: الأصلية قبل المحيَّنة
     expect(PAGE.indexOf('label={t.budget.initial}')).toBeGreaterThan(0)
@@ -294,7 +294,7 @@ describe('القائمة، الحريف والرجوع', () => {
   it('قائمة المشاريع: المرحلة والمطلوب الجاي، ومرشّح بالمرحلة', () => {
     // V4 (agent 3): photo cards; the stage is a chip row and a badge on the photo, the next step under the name
     expect(LIST).toContain('getFileSteps(all.map(withContractPriced))')
-    expect(LIST).toContain("href: withParam(here, sp, 'etape', s), label: t.projectFile.stages[s]")
+    expect(LIST).toContain("chips.push({ href: linkWith('etape', s), label: t.projectFile.stages[s]")
     expect(LIST).toContain('{step?.next ? f.actions[step.next] : f.none}')
   })
 
