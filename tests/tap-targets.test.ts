@@ -31,7 +31,6 @@ describe('مساحة اللمس `tap`', () => {
   })
 
   it.each([
-    ['app/[locale]/architectes/architectes-view.tsx', "const chip = 'tap "],
     ['app/[locale]/modeles/models-list.tsx', '`tap rounded-full border px-4 py-1.5'],
     ['app/[locale]/choix/choix-view.tsx', "const chip = 'tap "],
     ['components/ModelMethods.tsx', '`tap cursor-pointer rounded-full border px-3 py-1 text-xs'],
@@ -59,7 +58,8 @@ describe('مساحة اللمس `tap`', () => {
   })
 
   it('الباقي بعد القيس المحلّي: اسم المعماري، الرجوع في صفحة الشريك، «أنت معماري؟»، الخصوصية في «اتّصل بنا»، «نسيت كلمة السرّ؟»', () => {
-    expect(read('app/[locale]/architectes/architectes-view.tsx')).toContain('className="tap inline-block underline-offset-4 hover:underline">\n                              {x.company_name}')
+    // «شكون باش يرسم دارك؟» = architectes.html (07/12/2026): الأزرار والروابط 44 px في الشاشات باللمس (الاختصاصات 46–50 في التصميم)
+    expect(read('styles/ds-b2/architectes.css')).toContain(':where(.ds-c-architectes) .ah-go, :where(.ds-c-architectes) .ah-alt, :where(.ds-c-architectes) .ah-seg button { min-height: 44px; }')
     expect(read('app/[locale]/partenaires/[ref]/page.tsx')).toContain('<Link href={back} className="tap inline-flex')
     expect(read('app/[locale]/modeles/[slug]/page.tsx')).toContain('className="tap mt-2 inline-block text-sm font-semibold text-brand underline underline-offset-4">\n                  {t.archi.exampleCta}')
     expect(read('app/[locale]/contact/page.tsx')).toContain('href={`/${locale}/confidentialite`} className="tap inline-block')

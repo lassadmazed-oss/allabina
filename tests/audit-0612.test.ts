@@ -180,6 +180,10 @@ describe('الصغار', () => {
     expect(read('app/globals.css')).toMatch(/\.story-bar \{[^}]*min-height: 1\.5rem;/)
   })
   it('رابط تصويرة المعماري عندو اسم حتّى كي ما فمّاش تصويرة', () => {
-    expect(read('app/[locale]/architectes/architectes-view.tsx')).toContain('aria-label={x.company_name} className="block aspect-[3/2] bg-brand-soft"')
+    // architectes.html (07/12/2026): التصويرة موش رابط؛ عندها وصفها، وبلاها الحرف الأوّل وجملة، والروابط تحت بكلامها
+    const view = read('app/[locale]/architectes/architectes-view.tsx')
+    expect(view).toContain("alt={L(`من خدمة ${name}`, `Un travail de ${name}`)}")
+    expect(view).toContain("<small>{L('ما زال ما نزّلش تصاميمو', 'Pas encore de conceptions')}</small>")
+    expect(view).toContain("{L('شوف صفحتو', 'Voir sa page')}")
   })
 })

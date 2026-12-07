@@ -26,7 +26,7 @@
 /* 44 px للصبع */
 @media (pointer: coarse) {
   :where(.ds-c-architectes) .ds-ah-zone, :where(.ds-c-architectes) .ah-clear { height: 44px; }
-  :where(.ds-c-architectes) .ah-go, :where(.ds-c-architectes) .ah-alt { min-height: 44px; }
+  :where(.ds-c-architectes) .ah-go, :where(.ds-c-architectes) .ah-alt, :where(.ds-c-architectes) .ah-seg button { min-height: 44px; }
 }
 
 /* الفرنسي (من اليسار لليمين): الأسهم تشوف لقدّام */
