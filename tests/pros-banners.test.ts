@@ -205,7 +205,9 @@ describe('العرض الحقيقي: حضائر بُنيت بالطريقة، ف
     // من حافظة الواجهة (السرعة، 25/11/2026)، اللي تقرا getStoriesByMethod نفسها
     expect(page).toContain('publicStoriesByMethod(code)')
     expect(read('lib/public-cache.ts')).toContain("kept('stories-by-method', (code: string) => getStoriesByMethod(code))")
-    expect(page).toContain('{b.storiesEmpty}')
+    // التصميم (methode-*.html، 07/12/2026): بطاقة «قريباً» في «شنوّا بعد» حتّى توصل أوّل قصّة، وبعدها القصص في قسمها
+    expect(page).toContain('const storyCard = stories.length === 0 ? (')
+    expect(page).toContain('{stories.length > 0 && (')
     for (const dict of [ar, fr]) expect(dict.build.storiesTitle).toBeTruthy()
   })
 })

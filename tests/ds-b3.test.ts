@@ -142,3 +142,44 @@ describe('«طرق البناء» (methodes.html)', () => {
     expect(richRuns('كنيسة {{Le Vésinet}} ({{1855–1864}})').filter((r) => r.bdi).map((r) => r.text)).toEqual(['Le Vésinet', '1855–1864'])
   })
 })
+
+describe('«الطريقة» (methode-bloc.html، methode-traditionnel.html)', () => {
+  const page = read('app/[locale]/methodes/[code]/page.tsx')
+
+  it('صفحة وحدة بقالبين: مخبّية، من القاعدة، وكلّ قسم من التصميم', () => {
+    cached(page)
+    expect(page).toContain('<div className="ds ds-c-methode">')
+    expect(page).toContain("import '@/styles/ds/methode.css'")
+    expect(page).toContain('const k = mxKind(method)')
+    for (const cls of ['mx-hero', 'mx-back', 'mx-tags', 'mx-collage', 'mx-steps', 'mx-sum', 'mx-spec-band', 'mx-tile', 'mx-tile--warn', 'mx-maker', 'mx-docs', 'mx-doc-ref', 'mx-doc-has', 'mx-fine', 'mx-story', 'mx-tl', 'mx-ev--now', 'mx-stat', 'mx-ref', 'mx-more', 'mx-pcard', 'mx-cta'])
+      expect(page, cls).toContain(cls)
+    // المراحل الأربعة بكلام التصميم كي المبدأ في القاعدة مازال الأصل، وإلّا نصّ الإدارة
+    expect(page).toContain('const steps = known && same(method.principle_ar, o?.principle_ar) ? c.how.steps : []')
+    expect(page).toContain('<p className="mx-principle" data-reveal>')
+  })
+
+  it('ما يضيع شي من الصفحة القديمة: الكتالوج بجداولو (يتبنى كي يتحلّ)، الموقع، والقصص بتصاورها', () => {
+    const cat = read('components/ds/methodes/MxCatalogue.tsx')
+    expect(cat).toContain("'use client'")
+    expect(cat).toContain('{open && (')
+    for (const k of ['components', 'spans', 'rules']) expect(cat, k).toContain(`rows.${k}.map(`)
+    expect(page).toContain('maker.website')
+    expect(page).toContain('publicStoryMedia(s.project_id)')
+    expect(page).toContain("fileImage(`/api/files/site/${id}`, 'card'")
+  })
+
+  it('التاريخ: عنوان التصميم وكلامو كي نصّ القاعدة مازال الأصل، والمرجع ديما من القاعدة', () => {
+    expect(page).toContain('const d = ev && o && same(h.ar, o.history[h.year]) ? ev : undefined')
+    expect(page).toContain('{h.src && (')
+    for (const kind of ['bloc', 'traditionnel'] as const) {
+      for (const ev of Object.values(MX[kind].hist.events)) expect(ev.title[1]).toBeTruthy()
+      expect(MX[kind].how.steps).toHaveLength(4)
+    }
+  })
+
+  it('ولا ادّعاء ما تقولوش الأرقام: «نفس الكلفة · أسرع» من القاعدة', () => {
+    expect(page).toContain("(k === 'traditionnel' ? method.code === DEFAULT_METHOD : isSameCost(method) && faster)")
+    expect(page).toContain('{isSameCost(method) && faster && (')
+    expect(page).not.toMatch(/fini['"]/)
+  })
+})
