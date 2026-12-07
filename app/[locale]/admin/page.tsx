@@ -204,7 +204,7 @@ async function PayCard({ locale, t, base }: { locale: Locale; t: Dict; base: str
   const w = t.v4admin.today
   const pay = await getSaturdayPay(tunisToday())
   return (
-    <Card title={withN(w.pay, formatDate(pay.saturday))} sub={pay.workers > 0 ? withN(w.payWho, pay.workers).replace('{s}', String(pay.sites)) : undefined} ai="wallet" action={<Btn href={`${base}/kashf`} size="sm" kind="line">{w.payOpen}</Btn>}>
+    <Card title={w.pay.replace('{date}', formatDate(pay.saturday))} sub={pay.workers > 0 ? w.payWho.replace('{w}', formatNumber(pay.workers)).replace('{s}', formatNumber(pay.sites)) : undefined} ai="wallet" action={<Btn href={`${base}/kashf`} size="sm" kind="line">{w.payOpen}</Btn>}>
       {pay.workers === 0 ? (
         <p className="ak-sub">{w.payNone}</p>
       ) : (

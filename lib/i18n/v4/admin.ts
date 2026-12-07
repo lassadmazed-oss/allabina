@@ -23,6 +23,8 @@ export const v4adminAr = {
     catalog: 'الكاتالوج',
     money: 'المالية',
   },
+  /** order F (07/12): the 3 doors of the menu; the six groups above are the tiles of «المزيد» */
+  nav: { today: 'توّا', files: 'الملفّات', more: 'المزيد' },
   doorsLabel: 'أبواب الإدارة',
   pagesLabel: 'صفحات الباب',
   moneyHome: 'نظرة على الفلوس',
@@ -144,6 +146,7 @@ export const v4adminFr: typeof v4adminAr = {
     catalog: 'Catalogue',
     money: 'Finances',
   },
+  nav: { today: 'À faire', files: 'Dossiers', more: 'Plus' },
   doorsLabel: "Portes de l'administration",
   pagesLabel: 'Pages de la porte',
   moneyHome: "Vue d'ensemble",

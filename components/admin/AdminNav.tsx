@@ -3,52 +3,76 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import BackArrow from '@/components/BackArrow'
-import { SpaceIcon } from '@/components/SpaceIcon'
-import { adminDoorOf, pageOf, type AdminMenu } from './doors'
+import { MORE_SHEET, groupOf, navDoorOf, pageOf, type AdminMenu, type MenuDoor } from './doors'
 import { Count, Ic3d } from './kit/Bits'
+import { openSheet } from './kit/Sheet'
 
 /**
- * The moving parts of the admin frame (they need the current path): the doors on the desktop rail (with the open door's pages
- * under it), the doors in the phone's bottom bar, the open door's pages as one row of chips on the phone, and the path line
- * on the desktop. One menu (lib/admin-nav.ts → components/admin/doors.ts), four views of it.
+ * The moving parts of the admin frame (they need the current path). Order F (owner 07/12/2026: "10 or 100 times easier"):
+ * 3 doors, «توّا» · «الملفّات» · «المزيد». «المزيد» opens a sheet of tiles (the old doors); inside a tile, the rail shows its
+ * pages under «المزيد» and the phone shows them as one row of chips. One menu (lib/admin-nav.ts → components/admin/doors.ts).
  */
 
 function useCurrent(menu: AdminMenu) {
   const pathname = usePathname()
-  const key = adminDoorOf(pathname)
-  const door = menu.doors.find((d) => d.key === key) ?? null
-  const page = door ? pageOf(pathname, door.pages) : pageOf(pathname, menu.more)
-  return { pathname, key, door, page }
+  const key = navDoorOf(pathname)
+  const group = key === 'more' ? (menu.groups.find((g) => g.key === groupOf(pathname)) ?? null) : null
+  const page = group ? pageOf(pathname, group.pages) : null
+  return { pathname, key, group, page }
 }
 
-/** desktop: the doors, and under the open one its pages */
+const current = (on: boolean, here: boolean): 'page' | 'location' | undefined => (on ? (here ? 'page' : 'location') : undefined)
+
+/** one door: a link, or the «المزيد» button that opens the sheet */
+function Door({ d, on, here, className, children }: { d: MenuDoor; on: boolean; here: boolean; className: string; children: React.ReactNode }) {
+  if (d.key === 'more')
+    return (
+      <button type="button" className={className} id={`ak-door-${d.key}`} aria-haspopup="dialog" aria-controls={MORE_SHEET} aria-current={current(on, false)} onClick={() => openSheet(MORE_SHEET)}>
+        {children}
+      </button>
+    )
+  return (
+    <Link href={d.href} className={className} id={`ak-door-${d.key}`} aria-current={current(on, here)}>
+      {children}
+    </Link>
+  )
+}
+
+/** desktop: the 3 doors; under «المزيد», the open tile and its pages */
 export function RailDoors({ menu, label, pagesLabel }: { menu: AdminMenu; label: string; pagesLabel: string }) {
-  const { pathname, door: open, page } = useCurrent(menu)
+  const { pathname, key, group, page } = useCurrent(menu)
   return (
     <nav className="ak-rail-nav" aria-label={label}>
       <ul className="ak-doors">
         {menu.doors.map((d) => {
-          const on = d.key === open?.key
+          const on = d.key === key
           return (
             <li key={d.key}>
-              <Link href={d.href} className="ak-door" id={`ak-door-${d.key}`} aria-current={on ? (pathname === d.href ? 'page' : 'location') : undefined}>
+              <Door d={d} on={on} here={pathname === d.href} className="ak-door">
                 <span className="ak-door-ic">
                   <Ic3d name={d.ai} size={24} />
                 </span>
                 <span className="ak-door-l">{d.label}</span>
-                <Count n={d.badge} tone={on ? 'ink' : 'gold'} />
-              </Link>
-              {on && d.pages.length > 1 ? (
-                <ul className="ak-door-pages" aria-label={pagesLabel}>
-                  {d.pages.map((p) => (
-                    <li key={p.href}>
-                      <Link href={p.href} className="ak-door-page" aria-current={page?.href === p.href ? 'page' : undefined}>
-                        <span>{p.label}</span>
-                        <Count n={p.badge} tone="gold" />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+              </Door>
+              {on && d.key === 'more' && group ? (
+                <div className="ak-door-group">
+                  <Link href={group.href} className="ak-door-group-l" aria-current={pathname === group.href ? 'page' : undefined}>
+                    <Ic3d name={group.ai} size={20} />
+                    <span>{group.label}</span>
+                  </Link>
+                  {group.pages.length > 1 ? (
+                    <ul className="ak-door-pages" aria-label={pagesLabel}>
+                      {group.pages.map((p) => (
+                        <li key={p.href}>
+                          <Link href={p.href} className="ak-door-page" aria-current={page?.href === p.href ? 'page' : undefined}>
+                            <span>{p.label}</span>
+                            <Count n={p.badge} tone="gold" />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
               ) : null}
             </li>
           )
@@ -58,36 +82,32 @@ export function RailDoors({ menu, label, pagesLabel }: { menu: AdminMenu; label:
   )
 }
 
-/** phone: the doors in the bottom bar */
+/** phone: the 3 doors in the bottom bar */
 export function BottomDoors({ menu, label }: { menu: AdminMenu; label: string }) {
-  const { pathname, door: open } = useCurrent(menu)
+  const { pathname, key } = useCurrent(menu)
   if (menu.doors.length < 2) return null
   return (
     <nav className="ak-tabbar" aria-label={label} style={{ '--n': menu.doors.length } as React.CSSProperties}>
-      {menu.doors.map((d) => {
-        const on = d.key === open?.key
-        return (
-          <Link key={d.key} href={d.href} className="ak-tab-door" aria-current={on ? (pathname === d.href ? 'page' : 'location') : undefined}>
-            <span className="ak-tab-ic">
-              <Ic3d name={d.ai} size={24} />
-              <Count n={d.badge} tone="ink" />
-            </span>
-            <span className="ak-tab-l">{d.short}</span>
-          </Link>
-        )
-      })}
+      {menu.doors.map((d) => (
+        <Door key={d.key} d={d} on={d.key === key} here={pathname === d.href} className="ak-tab-door">
+          <span className="ak-tab-ic">
+            <Ic3d name={d.ai} size={24} />
+          </span>
+          <span className="ak-tab-l">{d.label}</span>
+        </Door>
+      ))}
     </nav>
   )
 }
 
-/** phone: the open door's pages, one row of chips under the top bar */
+/** phone: inside a tile of «المزيد», its pages as one row of chips under the top bar */
 export function PhonePages({ menu, label }: { menu: AdminMenu; label: string }) {
-  const { door, page } = useCurrent(menu)
-  if (!door || door.pages.length < 2) return null
+  const { group, page } = useCurrent(menu)
+  if (!group || group.pages.length < 2) return null
   return (
     <nav className="ak-phone-pages ak-chips" aria-label={label}>
       <ul>
-        {door.pages.map((p) => (
+        {group.pages.map((p) => (
           <li key={p.href}>
             <Link href={p.href} className="ak-chip" aria-current={page?.href === p.href ? 'page' : undefined}>
               <span>{p.label}</span>
@@ -100,23 +120,23 @@ export function PhonePages({ menu, label }: { menu: AdminMenu; label: string }) 
   )
 }
 
-/** phone top bar: the open door's name */
+/** phone top bar: the open door's name, or the open tile's */
 export function TopTitle({ menu, fallback }: { menu: AdminMenu; fallback: string }) {
-  const { door, page } = useCurrent(menu)
-  return <span className="ak-top-title">{door?.label ?? page?.label ?? fallback}</span>
+  const { key, group } = useCurrent(menu)
+  return <span className="ak-top-title">{group?.label ?? menu.doors.find((d) => d.key === key)?.label ?? fallback}</span>
 }
 
-/** desktop: back, then «door / page» — the door is a link home */
+/** desktop: back, then «tile / page» inside «المزيد», or «الملفّات» on a file — the first part is a link */
 export function PathLine({ menu, back, label }: { menu: AdminMenu; back: string; label: string }) {
-  const { pathname, door, page } = useCurrent(menu)
-  const onHome = door ? pathname === door.href : false
+  const { pathname, key, group, page } = useCurrent(menu)
+  const root = group ? { href: group.href, label: group.label } : key === 'files' ? (menu.doors.find((d) => d.key === 'files') ?? null) : null
   return (
     <div className="ak-path no-print">
       <BackArrow label={back} signedIn className="ak-path-back" />
-      {door && !onHome ? (
+      {root && pathname !== root.href ? (
         <nav aria-label={label} className="ak-path-trail">
-          <Link href={door.href}>{door.label}</Link>
-          {page && page.href !== door.href ? (
+          <Link href={root.href}>{root.label}</Link>
+          {page && page.href !== root.href ? (
             <>
               <span aria-hidden="true">/</span>
               <span>{page.label}</span>
@@ -128,19 +148,19 @@ export function PathLine({ menu, back, label }: { menu: AdminMenu; back: string;
   )
 }
 
-/** the account sheet: the rare pages (settings), two per row */
-export function MoreLinks({ menu, label }: { menu: AdminMenu; label: string }) {
-  const { page } = useCurrent(menu)
-  if (menu.more.length === 0) return null
+/** the «المزيد» sheet: one tile per group (the old doors and the settings), with the counters of its pages */
+export function MoreTiles({ menu, label }: { menu: AdminMenu; label: string }) {
+  const { group } = useCurrent(menu)
+  if (menu.groups.length === 0) return null
   return (
     <nav aria-label={label}>
-      <ul className="ak-more-grid">
-        {menu.more.map((p) => (
-          <li key={p.href}>
-            <Link href={p.href} className="ak-more-link" aria-current={page?.href === p.href ? 'page' : undefined}>
-              <span className="ak-more-ic">{p.icon ? <SpaceIcon name={p.icon} size={24} /> : null}</span>
-              <span>{p.label}</span>
-              <Count n={p.badge} />
+      <ul className="ak-tiles">
+        {menu.groups.map((g) => (
+          <li key={g.key}>
+            <Link href={g.href} className="ak-tile" id={`ak-tile-${g.key}`} aria-current={group?.key === g.key ? 'location' : undefined}>
+              <Ic3d name={g.ai} size={40} />
+              <span>{g.label}</span>
+              <Count n={g.badge} />
             </Link>
           </li>
         ))}
