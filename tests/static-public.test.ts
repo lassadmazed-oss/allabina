@@ -72,10 +72,13 @@ describe('الصفحات العمومية المخبّية', () => {
     expect(audience).toContain('PACK_AUDIENCES.map((audience) => ({ audience }))')
     expect(audience).toContain("pageSeo(locale, '/packs', t)")
     expect(read('app/[locale]/packs/page.tsx')).toContain('<PacksView locale={toLocale((await params).locale)} audience="catalogue" />')
-    // الأزرار تقعد روابط ?metier= كيف قبل، و«اشتراكي» للشريك يتختار في المتصفّح
-    const view = read('app/[locale]/packs/packs-view.tsx')
-    expect(view).toContain("const href = `/${locale}/packs${TRADE_OF[a] ? `?metier=${TRADE_OF[a]}` : ''}`")
-    expect(view).toContain('<SupplierLink {...cta} className={pack.featured ? btnGold : btnPrimary} />')
+    // packs.html (07/12/2026): المهنة تتبدّل في المتصفّح والعنوان يتبدّل معاها (?metier=…، نفس الروابط المخبّية)، و«اشتراكي»
+    // للشريك يتختار في المتصفّح
+    expect(read('app/[locale]/packs/packs-view.tsx')).toContain('<PacksDs')
+    const ds = read('components/ds/packs/PacksDs.tsx')
+    expect(ds).toContain("u.searchParams.set('metier', tradeOf(a).k)")
+    expect(ds).toContain("supplierHref={to('/fournisseur/abonnement')}")
+    expect(ds).toContain('visitorHref={signup}')
   })
 
   it('القوائم بالفرز: بلا فرز مخبّية، الفرز بالرموز مخبّي («…/f/<قطعة>»)، والكلام الحرّ للتوأم «…/filtre»', () => {

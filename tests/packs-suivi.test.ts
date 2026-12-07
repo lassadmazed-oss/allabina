@@ -50,13 +50,16 @@ describe('لا وعد تجاري من عندنا: ما زيد يبدأ مطفأ�
 
   it('التخفيض السنوي صفر إلى أن يُكتب، ولا يُعلَن إلّا موجباً', () => {
     expect(SQL).toMatch(/annual_discount_rate numeric\(5, 2\) not null default 0/)
-    for (const file of ['app/[locale]/packs/packs-view.tsx', 'app/[locale]/fournisseur/(portal)/abonnement/page.tsx', 'components/PartnerPackCard.tsx']) {
+    for (const file of ['app/[locale]/fournisseur/(portal)/abonnement/page.tsx', 'components/PartnerPackCard.tsx']) {
       expect(read(file), file).toContain('settings.annual_discount_rate > 0 && (')
     }
+    // الصفحة العمومية (packs.html، 07/12/2026): «عام كامل −…» ما يتكتبش كان التخفيض موجب (الإدارة ولّا ثمن العام المكتوب)
+    expect(read('app/[locale]/packs/packs-view.tsx')).toContain('const yearOff = settings.annual_discount_rate > 0 || written ? ')
+    expect(read('components/ds/packs/PacksDs.tsx')).toContain("{offPct > 0 && <b dir=\"ltr\">−{offPct}%</b>}")
   })
 
   it('ولا رقم مكتوب في الصفحات: الأثمان والنسب من الإدارة', () => {
-    for (const file of ['app/[locale]/packs/packs-view.tsx', 'components/PackBenefits.tsx', 'components/RenewalNotice.tsx', 'components/PartnerSteps.tsx']) {
+    for (const file of ['app/[locale]/packs/packs-view.tsx', 'components/ds/packs/PacksDs.tsx', 'components/ds/packs/perks.ts', 'components/PackBenefits.tsx', 'components/RenewalNotice.tsx', 'components/PartnerSteps.tsx']) {
       expect(read(file), file).not.toMatch(/\b(59|119|199)\b/)
       expect(read(file), file).not.toMatch(/\d+\s*%/)
     }
@@ -115,7 +118,13 @@ describe('الباك يحكي بلغة كلّ مهنة', () => {
     expect(ar.partners.bBankLeads).toContain('التمويل')
     expect(ar.partners.bArchLeads).toContain('الاستشارة')
     // نفس المكوّن في الصفحة العمومية وفي فضاء الشريك
-    for (const file of ['app/[locale]/packs/packs-view.tsx', 'app/[locale]/fournisseur/(portal)/abonnement/page.tsx']) expect(read(file), file).toContain('<PackBenefits pack={pack} audience={audience}')
+    expect(read('app/[locale]/fournisseur/(portal)/abonnement/page.tsx')).toContain('<PackBenefits pack={pack} audience={audience}')
+    // الصفحة العمومية (packs.html، 07/12/2026) تحكي بنفس القواعد في components/ds/packs/perks.ts
+    const perks = read('components/ds/packs/perks.ts')
+    expect(perks).toContain("if (audience === 'catalogue' && pack.max_articles > 0) {")
+    expect(perks).toContain("if (audience === 'bank') rows.push({ ic: 'wallet', t: L('طلبات التمويل توصل لفضاءك")
+    expect(perks).toContain("else rows.push({ ic: 'mail', t: L('طلبات الاستشارة توصل لفضاءك'")
+    expect(read('components/ds/packs/PacksDs.tsx')).toContain('perkRows({ max_photos: p.photos, max_articles: p.articles, shows_phone: p.showsPhone, has_banner: p.hasBanner, featured: p.featured }, aud, locale)')
   })
 
   it('باكٌ قد يُخصَّص لمهن: لا يُعرض ولا يُطلب ولا يُشترك فيه لغيرها', () => {

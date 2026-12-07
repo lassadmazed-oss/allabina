@@ -47,6 +47,11 @@ export type PacksDsProps = {
   yearOff: number
   launch: { rate: number; months: number; left: number } | null
   branch: { included: number; price: number } | null
+  /**
+   * ملاحظة تحت الباكات لجمهور (Packs v2 في main، `p.bArchOptionalSub` للمعماري والمعماري الداخلي): بلاصة فارغة توّا،
+   * تتعبّى في الدمج — نفس شكل `.pa-foot`، id="packs-arch-note"
+   */
+  notes?: Partial<Record<PackAudience, string>>
 }
 
 /** المهن الأربعة كيما التصميم (data-trade) ← جمهور الباكات */
@@ -118,7 +123,7 @@ function CountNum({ value }: { value: number }) {
   )
 }
 
-export default function PacksDs({ locale, audience: first, packs: all, pics, annualRate, yearOff, launch, branch }: PacksDsProps) {
+export default function PacksDs({ locale, audience: first, packs: all, pics, annualRate, yearOff, launch, branch, notes }: PacksDsProps) {
   const L = (ar: string, fr: string) => (locale === 'fr' ? fr : ar)
   const to = (p: string) => `/${locale}${p}`
   const cur = L('د.ت', 'DT')
@@ -436,6 +441,11 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
             {L('الأسوام بالدينار التونسي، من غير الأداءات. كلّ الباكات فيها صفحتك وطلبات الحرفاء', 'Prix en dinars tunisiens, hors taxes. Chaque pack comprend votre page et les demandes des clients')}
             {packs.filter((p) => !p.isFree).every((p) => p.showsPhone) ? L('، ونمرة تليفونك.', ', et votre numéro de téléphone.') : '.'}
           </p>
+          {notes?.[aud] && (
+            <p className="pa-foot ds-pa-note" id="packs-arch-note">
+              {notes[aud]}
+            </p>
+          )}
           {/* سوم الفرع الزايد (موش في التصميم): للمزوّد والبنك، كي يكون مكتوب في الإدارة برك */}
           {branch && (aud === 'catalogue' || aud === 'bank') && (
             <p className="pa-foot ds-pa-branch" id="branch-price">

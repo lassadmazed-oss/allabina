@@ -52,7 +52,8 @@ describe('عرض الانطلاق: «أوّل 100 شركة» — والشروط 
     expect(launchOpen({ slots: 100, used: 100, rate: 50, months: 3 })).toBe(false)
     expect(launchLeft({ slots: 100, used: 37, rate: 50, months: 3 })).toBe(63)
     // الصفحة العمومية لا تعرض العرض إلّا مفتوحاً
-    expect(read('app/[locale]/packs/packs-view.tsx')).toContain('{launchOpen(offer) && (')
+    expect(read('app/[locale]/packs/packs-view.tsx')).toContain('launch={launchOpen(offer) ? { rate: offer.rate, months: offer.months, left: launchLeft(offer) } : null}')
+    expect(read('components/ds/packs/PacksDs.tsx')).toContain('{launch && (')
   })
 
   it('لأوّل اشتراكٍ لشريك فقط، وما دامت الأماكن لم تنفد — في القاعدة', () => {
