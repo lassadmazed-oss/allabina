@@ -173,3 +173,49 @@ body:has(.ds-c-auth .ax-back) > .no-print.fixed:has(> a[data-back]) { display: n
 :where(.ds-c-auth) a.ax-backv { text-decoration: none; }
 /* حلقة الموقع على الخانات (globals.css) ما تدخلش للصندوق: الصندوق (.ax-box:focus-within) هو اللي يشعل، كيما التصميم */
 :where(.ds-c-auth) .ax-box .ax-in:focus-visible { outline: none; box-shadow: none; }
+
+/* ---------- «نسيت كلمة السرّ» و«عندي رمز» (/citoyen/mot-de-passe) والتسجيل بكلمة السرّ: الزيادات ---------- */
+/* رمز الاسترجاع ثمانية أرقام (lib/account-codes.ts) في عوض ستّة متاع SMS */
+:where(.ds-c-auth) .ax-otp[data-n='8'] { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+:where(.ds-c-auth) .ax-otp[data-n='8'] input:nth-child(7) { animation-delay: 300ms; }
+:where(.ds-c-auth) .ax-otp[data-n='8'] input:nth-child(8) { animation-delay: 350ms; }
+@media (max-width: 420px) {
+  :where(.ds-c-auth) .ax-otp[data-n='8'] { gap: 4px; }
+  :where(.ds-c-auth) .ax-otp[data-n='8'] input { height: 46px; font-size: 18px; }
+}
+/* «كيفاش تحبّ ترجّع حسابك؟»: زوز بطاقات (رابط وزرّ في فورمولار) */
+:where(.ds-c-auth) .ax-choices { display: grid; gap: 10px; }
+:where(.ds-c-auth) .ax-choices form { display: grid; }
+/* ما صار (الطلب تبعث): الرسالة ورقم الشركة فوق العنوان */
+:where(.ds-c-auth) .ax-sent { display: grid; gap: 8px; margin: 0 0 18px; }
+:where(.ds-c-auth) .ax-call { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--muted); }
+:where(.ds-c-auth) .ax-call a { color: var(--ink); font: 600 14px/1 var(--font-head); text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+/* طرق أخرى تحت الفورمولار: «ابعثلي على الإيميل» و«عون يكلّمني» */
+:where(.ds-c-auth) .ax-alt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 18px 0 0; padding-top: 14px; border-top: 1.5px dashed var(--line); font-size: 14px; }
+:where(.ds-c-auth) .ax-alt form { display: contents; }
+:where(.ds-c-auth) .ax-alt button.ax-link { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+/* الرقم اللي يدخل بيه الحساب (افتح فضاء الحريف): ثابت */
+:where(.ds-c-auth) .ax-box.is-locked { background: #F6F4EE; }
+:where(.ds-c-auth) .ax-box.is-locked .ax-in { color: var(--muted); }
+@media (pointer: coarse) {
+  :where(.ds-c-auth) .ax-alt a, :where(.ds-c-auth) .ax-alt button.ax-link, :where(.ds-c-auth) .ax-call a { display: inline-block; padding-block: 12px; margin-block: -12px; }
+}
+/* «سجّل شركتك» (/fournisseur/inscription) في إطار الدخول: «(اختياري)» في العنوان، النوع وحدو كي ما فماش صنف */
+:where(.ds-c-auth) .ax-l .ax-opt { margin-inline-start: 4px; font: 400 12.5px/1 var(--font-body); color: var(--muted); }
+:where(.ds-c-auth) .ax-l:has(.ax-opt) { justify-content: flex-start; }
+:where(.ds-c-auth) .ax-two:has(> .ax-f:only-child) { grid-template-columns: minmax(0, 1fr); }
+/* «عندك شي مقرّ آخر؟» (components/BranchFields، مشتركة مع «افتح شركتك» وهو داخل): بلغة الخانات هنا */
+:where(.ds-c-auth) #su-branches { margin: 0; padding: 12px 14px 14px; border: 0; border-radius: 18px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--line); }
+:where(.ds-c-auth) #su-branches legend { float: left; width: 100%; margin: 0 0 8px; padding: 0; font: 500 13.5px/1.2 var(--font-head); color: var(--ink); }
+:where(.ds-c-auth) #su-branches legend + * { clear: both; }
+:where(.ds-c-auth) #su-branches input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--ink); }
+:where(.ds-c-auth) #su-branches .ui-input { height: 48px; padding-inline: 12px; border: 0; border-radius: 12px; background: #FBFAF7; box-shadow: inset 0 0 0 1.5px var(--line); font: 500 15px/1 var(--font-body); }
+:where(.ds-c-auth) #su-branches .ui-input:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px var(--ink), 0 0 0 4px rgba(246, 195, 36, .38); }
+/* النوع والصنف أطول من الاسم واللقب: في التليفون كلّ واحد في سطرو */
+@media (max-width: 560px) {
+  :where(.ds-c-auth) .ax-two[data-picker] { grid-template-columns: minmax(0, 1fr); }
+}
+/* قوّة كلمة السرّ: الشروط بالفرنسي («8 caractères · un chiffre · une lettre») أطول من العربي — في التليفون تنزل تحت الخطوط
+   في عوض ما تخرج من الشاشة */
+:where(.ds-c-auth) .ax-meter { flex-wrap: wrap; row-gap: 7px; }
+:where(.ds-c-auth) .ax-rules { flex-wrap: wrap; max-width: 100%; }

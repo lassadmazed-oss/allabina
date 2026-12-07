@@ -1,17 +1,20 @@
 import Link from 'next/link'
-import { BrandLogo } from '@/components/Brand'
 import { redirect } from 'next/navigation'
-import { RedeemCodeForm } from '@/components/CitizenForms'
-import Icon, { type IconName } from '@/components/Icon'
-import { Banner, Field, Flash, btnGold } from '@/components/ui'
-import { requestPasswordResetAction, resetByAgentAction, resetByEmailAction } from '@/lib/actions/citizen-portal'
+import Turnstile from '@/components/Turnstile'
+import AuthRuntime from '@/components/ds/auth/AuthRuntime'
+import AuthShell, { AxAlert, AxFlash, errsOf } from '@/components/ds/auth/AuthShell'
+import { SiteArt } from '@/components/ds/auth/AuthArt'
+import AxSubmit from '@/components/ds/auth/AxSubmit'
+import { MailField } from '@/components/ds/auth/fields'
+import RedeemFormDs from '@/components/ds/auth/RedeemFormDs'
+import ResetRequestFormDs from '@/components/ds/auth/ResetRequestFormDs'
+import { Ic3d, pick } from '@/components/ds/parts'
+import { resetByAgentAction, resetByEmailAction } from '@/lib/actions/citizen-portal'
 import { getSession, homeOf } from '@/lib/auth'
 import { companyPhoneHref, companyPhoneLabel } from '@/lib/company'
-import { ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
 import { isResetStep, type ResetStep } from '@/lib/password-reset'
-import Turnstile from '@/components/Turnstile'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).space.forgotTitle }
@@ -30,6 +33,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * الصفحة لا تقرأ الطلب من القاعدة أصلاً: نفس الشاشات لرقم له ملفّ، لرقم بلا ملفّ، ولإيميل مسجّل أو لا —
  * لا تكشف من له ملفّ ولا أيّ إيميل مسجّل. العنوان يحمل معرّف الطلب وحده، لا رقماً ولا إيميلاً.
  * ونفس الصفحة تفعّل حساب من فتحت له الإدارة ملفّاً («عندي رمز»).
+ *
+ * في إطار connexion.html (07/12/2026): «نسيت كلمة السرّ؟»، «اكتب الكود» و«كلمة سرّ جديدة» (في فورمولار واحد: الخادم
+ * ياخذهم مع بعض)، والحضيرة على جنب. «تبدّلت كلمة السرّ» هي الرسالة في الفضاء اللي يدخللو (الفعل يدخّلو وحدو).
+ * «عندي رمز» من الشاشة الأولى ولّى شاشة وحدها (?etape=code بلا طلب).
  */
 export default async function ForgotPasswordPage({
   params,
@@ -42,6 +49,7 @@ export default async function ForgotPasswordPage({
   const sp = await searchParams
   const t = getDict(locale)
   const s = t.space
+  const L = pick(locale)
 
   const session = await getSession()
   if (session) redirect(homeOf(session, locale))
@@ -51,193 +59,221 @@ export default async function ForgotPasswordPage({
   // شريك ولّا عضو فريق («إيه، زيدهم»، 23/11/2026): كتب إيميل دخوله في الخطوة الأولى — لا طلب ولا اختيار،
   // الرمز يمشي لإيميل الدخول، ونفس الشاشة سواء كان للإيميل حساب ولّا لا
   const forAccount = sp.via === 'compte'
-  const step: 'phone' | ResetStep = forAccount ? 'code' : !id ? 'phone' : isResetStep(sp.etape ?? '') ? (sp.etape as ResetStep) : 'choix'
+  // «عندي رمز» بلا طلب (رمز أملاه عون، ولّا تفعيل ملفّ فتحتو الإدارة): الرقم ولّا الإيميل، الرمز وكلمة السرّ
+  const haveCode = !forAccount && !id && sp.etape === 'code'
+  const step: 'phone' | 'have' | ResetStep = forAccount ? 'code' : !id ? (haveCode ? 'have' : 'phone') : isResetStep(sp.etape ?? '') ? (sp.etape as ResetStep) : 'choix'
   const at = (etape: ResetStep) => `${page}?demande=${id}&etape=${etape}`
   const byEmail = step === 'code' && sp.via === 'email'
 
-  const codeForm = (
-    <RedeemCodeForm
+  const icons = { mail: <Ic3d name="mail" size={24} />, key: <Ic3d name="key" size={24} eager /> }
+  const redeem = (identifier: 'phone' | 'email' | 'either') => (
+    <RedeemFormDs
       locale={locale}
-      identifier={forAccount ? 'email' : step === 'phone' ? 'either' : 'phone'}
-      labels={{
-        phone: forAccount ? s.resetAccountEmail : step === 'phone' ? s.resetIdentifier : t.citizens.phone,
+      identifier={identifier}
+      icons={icons}
+      errors={errsOf(t, ['phone_invalid', 'email_invalid', 'password_short', 'password_short_staff', 'password_mismatch', 'account_code_invalid', 'form_too_many', 'form_busy'])}
+      x={{
+        by: L('بأشنوّة تدخل؟', 'Vous entrez avec…'),
+        phone: identifier === 'phone' ? t.citizens.phone : L('نمرة التليفون', 'Numéro de téléphone'),
+        mail: forAccount ? s.resetAccountEmail : L('الإيميل اللي تدخل بيه', 'L’e-mail de connexion'),
         code: s.code,
         codeHint: s.codeHint,
+        digit: L('الرقم {i} من {n}', 'Chiffre {i} sur {n}'),
         password: s.newPassword,
-        passwordHint: forAccount ? s.resetAccountPasswordHint : t.err.password_short,
+        passwordHint: forAccount ? s.resetAccountPasswordHint : undefined,
         password2: s.password2,
         submit: s.codeSubmit,
       }}
-      errors={t.err}
     />
   )
   // «وإلّا هو يكلّم واحد عون من اللَّبنة»: رقم الشركة تحت كلّ نتيجة
   const callUs = (
-    <p id="reset-call" className="mt-3 text-sm text-ink-soft">
+    <p id="reset-call" className="ax-call">
       {s.resetCallUs}{' '}
-      <a href={companyPhoneHref()} className="num font-bold text-brand underline underline-offset-4">
-        {ltr(companyPhoneLabel())}
+      <a href={companyPhoneHref()} dir="ltr">
+        {companyPhoneLabel()}
       </a>
     </p>
   )
-  const choice = (icon: IconName, title: string, hint: string) => (
+  const back = (href: string) => (
+    <Link className="ax-backv" href={href}>
+      <svg className="i" aria-hidden="true">
+        <use href="#i-arrow" />
+      </svg>
+      {L('رجوع', 'Retour')}
+    </Link>
+  )
+  const badge = (name: string) => (
+    <span className="ax-badge-ic" aria-hidden="true">
+      <Ic3d name={name} size={64} eager />
+    </span>
+  )
+  const go = (
+    <span className="ax-card-go" aria-hidden="true">
+      <svg className="i">
+        <use href="#i-arrow" />
+      </svg>
+    </span>
+  )
+  const card = (icon: string, title: string, hint: string) => (
     <>
-      <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand">
-        <Icon name={icon} className="size-7" />
+      <span className="ax-tile" aria-hidden="true">
+        <Ic3d name={icon} size={33} eager />
       </span>
-      <span className="min-w-0 flex-1 text-start">
-        <span className="display block text-lg font-bold text-brand">{title}</span>
-        <span className="mt-0.5 block text-sm leading-6 text-ink-soft">{hint}</span>
+      <span className="ax-card-t">
+        <b>{title}</b>
+        <small>{hint}</small>
       </span>
-      <Icon name="chevron" className="size-5 shrink-0 text-faint rtl:-scale-x-100" />
+      {go}
     </>
   )
-  const choiceCls = 'flex w-full cursor-pointer items-center gap-4 rounded-2xl border border-line bg-surface p-4 transition hover:border-brand sm:p-5'
-  const card = 'mt-6 rounded-2xl border border-line bg-surface p-6'
-  const textLink = 'font-semibold text-brand underline underline-offset-4'
+  const login = (
+    <p className="ax-swap">
+      {L('تفكّرتها؟', 'Vous vous en souvenez ?')}{' '}
+      <Link href={`/${locale}/connexion`}>{t.common.login}</Link>
+    </p>
+  )
 
   return (
-    <div className="grid min-h-dvh place-items-center bg-canvas px-4 py-10">
-      <div className="w-full max-w-lg">
-        <Link href={`/${locale}`} className="mx-auto block w-fit">
-          <BrandLogo alt={t.brand} className="h-16 w-auto sm:h-20" />
-        </Link>
+    <AuthShell locale={locale} flow="login" art={<SiteArt locale={locale} />}>
+      {/* ── 1. الرقم ── */}
+      {step === 'phone' && (
+        <section className="ax-view" data-view="reset" data-root aria-labelledby="v-reset-h">
+          {back(`/${locale}/connexion`)}
+          {badge('key')}
+          <h1 className="ax-h" id="v-reset-h" tabIndex={-1}>
+            {s.forgotTitle}
+          </h1>
+          <p className="ax-sub">{s.forgotLede}</p>
+          <AxFlash err={sp.err} t={t} />
+          <ResetRequestFormDs locale={locale} idPrefix="fp" />
+          <p className="ax-or">
+            <span>{L('ولا', 'ou')}</span>
+          </p>
+          <Link id="reset-have-code" className="ax-card" href={`${page}?etape=code`}>
+            {card('shield', s.codeTitle, L('رمز من ثمانية أرقام، بالإيميل ولّا من عون اللّبنة', 'Un code à huit chiffres, par e-mail ou dicté par un agent'))}
+          </Link>
+          {login}
+        </section>
+      )}
 
-        {/* ── 1. الرقم ── */}
-        {step === 'phone' && (
-          <>
-            <div className={card}>
-              <h1 className="display text-xl font-bold text-brand">{s.forgotTitle}</h1>
-              <p className="mt-1 mb-5 text-sm text-muted">{s.forgotLede}</p>
-              <Flash err={sp.err} t={t} />
-              <form action={requestPasswordResetAction} className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
-                <input type="hidden" name="locale" value={locale} />
-                <Field label={s.resetIdentifier}>
-                  <input id="fp-phone" name="phone" type="text" dir="ltr" required maxLength={254} autoComplete="username" className="ui-input" />
-                </Field>
-                <button type="submit" className={`${btnGold} min-h-12 px-6`}>
-                  {s.forgotSubmit}
-                </button>
-                <Turnstile />
-              </form>
-            </div>
-            <div className="mt-4 rounded-2xl border border-line bg-surface p-6">
-              <h2 className="display text-lg font-bold text-brand">{s.codeTitle}</h2>
-              <p className="mt-1 mb-5 text-sm text-muted">{s.codeLede}</p>
-              {codeForm}
-            </div>
-          </>
-        )}
+      {/* ── «عندي رمز» ── */}
+      {step === 'have' && (
+        <section className="ax-view" data-view="code" data-root aria-labelledby="v-code-h">
+          {back(page)}
+          {badge('mail')}
+          <h1 className="ax-h" id="v-code-h" tabIndex={-1}>
+            {s.codeTitle}
+          </h1>
+          <p className="ax-sub">{s.codeLede}</p>
+          {redeem('either')}
+          {login}
+        </section>
+      )}
 
-        {/* ── 2. كيفاش تحبّ ترجّع حسابك؟ ── */}
-        {step === 'choix' && (
-          <div id="reset-choice" className="mt-6">
-            <h1 className="display text-xl font-bold text-brand">{s.resetChooseTitle}</h1>
-            <p className="mt-1 mb-4 text-sm text-muted">{s.resetChooseLede}</p>
-            <ul className="grid gap-3">
-              <li>
-                <Link id="reset-by-email" href={at('email')} className={choiceCls}>
-                  {choice('mail', s.resetByEmail, s.resetByEmailHint)}
-                </Link>
-              </li>
-              <li>
-                <form action={resetByAgentAction}>
-                  <input type="hidden" name="locale" value={locale} />
-                  <input type="hidden" name="demande" value={id ?? ''} />
-                  <button id="reset-by-agent" type="submit" className={choiceCls}>
-                    {choice('phone', s.resetByAgent, s.resetByAgentHint)}
-                  </button>
-                  <Turnstile />
-                </form>
-              </li>
-            </ul>
-            <p className="mt-4 text-sm">
-              <Link href={at('code')} className={textLink}>
-                {s.resetHaveCode}
-              </Link>
-            </p>
-          </div>
-        )}
-
-        {/* ── 3. الإيميل ── */}
-        {step === 'email' && (
-          <div className={card}>
-            <h1 className="display text-xl font-bold text-brand">{s.resetEmailTitle}</h1>
-            <p className="mt-1 mb-5 text-sm leading-7 text-muted">{s.resetEmailLede}</p>
-            <Flash err={sp.err} t={t} />
-            <form action={resetByEmailAction} className="grid gap-4">
+      {/* ── 2. كيفاش تحبّ ترجّع حسابك؟ ── */}
+      {step === 'choix' && (
+        <section className="ax-view" id="reset-choice" data-view="choice" data-root aria-labelledby="v-choice-h">
+          {back(page)}
+          {badge('key')}
+          <h1 className="ax-h" id="v-choice-h" tabIndex={-1}>
+            {s.resetChooseTitle}
+          </h1>
+          <p className="ax-sub">{s.resetChooseLede}</p>
+          <div className="ax-choices">
+            <Link id="reset-by-email" href={at('email')} className="ax-card">
+              {card('mail', s.resetByEmail, s.resetByEmailHint)}
+            </Link>
+            <form action={resetByAgentAction}>
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="demande" value={id ?? ''} />
-              <Field label={t.citizens.email}>
-                <input id="reset-email" name="email" type="email" dir="ltr" required maxLength={254} autoComplete="email" inputMode="email" className="ui-input" />
-              </Field>
-              <button type="submit" className={`${btnGold} min-h-12 px-6`}>
-                {s.resetEmailSubmit}
+              <button id="reset-by-agent" type="submit" className="ax-card">
+                {card('headset', s.resetByAgent, s.resetByAgentHint)}
               </button>
               <Turnstile />
             </form>
-            <p className="mt-4 text-sm">
-              <Link href={`${page}?demande=${id}`} className={textLink}>
-                {s.resetOtherWay}
-              </Link>
-            </p>
           </div>
-        )}
+          <p className="ax-swap">
+            <Link href={at('code')}>{s.resetHaveCode}</Link>
+          </p>
+        </section>
+      )}
 
-        {/* ── ما صار (فوق)، ثمّ 4: الرمز وكلمة السرّ الجديدة ── */}
-        {(step === 'agent' || step === 'code') && (
-          <div className={card}>
-            {step === 'agent' && (
-              <div id="reset-agent-sent" className="mb-5">
-                <Banner tone="ok">{s.resetAgentSent}</Banner>
-                {callUs}
-              </div>
-            )}
-            {byEmail && (
-              <div id="reset-email-sent" className="mb-5">
-                <Banner tone="ok">{s.resetEmailSent}</Banner>
-                {callUs}
-              </div>
-            )}
-            {forAccount && (
-              <div id="reset-account-sent" className="mb-5">
-                <Banner tone="ok">{s.resetAccountSent}</Banner>
-                {callUs}
-              </div>
-            )}
-            <h1 className="display text-xl font-bold text-brand">{s.resetCodeTitle}</h1>
-            <p className="mt-1 mb-5 text-sm text-muted">{forAccount ? s.resetAccountLede : s.codeLede}</p>
-            {codeForm}
-            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line pt-4 text-sm">
-              {forAccount ? (
-                <Link id="reset-account-again" href={page} className={textLink}>
-                  {s.resetResend}
-                </Link>
-              ) : (
-                <Link href={at('email')} className={textLink}>
-                  {byEmail ? s.resetResend : s.resetByEmail}
-                </Link>
-              )}
-              {step !== 'agent' && !forAccount && (
-                <form action={resetByAgentAction}>
-                  <input type="hidden" name="locale" value={locale} />
-                  <input type="hidden" name="demande" value={id ?? ''} />
-                  <button type="submit" className={`cursor-pointer ${textLink}`}>
-                    {s.resetByAgent}
-                  </button>
-                  <Turnstile />
-                </form>
-              )}
+      {/* ── 3. الإيميل ── */}
+      {step === 'email' && (
+        <section className="ax-view" data-view="email" data-root aria-labelledby="v-email-h">
+          {back(`${page}?demande=${id}`)}
+          {badge('mail')}
+          <h1 className="ax-h" id="v-email-h" tabIndex={-1}>
+            {s.resetEmailTitle}
+          </h1>
+          <p className="ax-sub">{s.resetEmailLede}</p>
+          <AxFlash err={sp.err} t={t} />
+          <form id="reset-email-form" className="ax-form" data-form="email" action={resetByEmailAction}>
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="demande" value={id ?? ''} />
+            <MailField id="reset-email" label={t.citizens.email} icon={icons.mail} required autoFocus />
+            <AxSubmit id="reset-email-submit" label={s.resetEmailSubmit} kind="reset" />
+            <Turnstile />
+          </form>
+          <p className="ax-swap">
+            <Link href={`${page}?demande=${id}`}>{s.resetOtherWay}</Link>
+          </p>
+        </section>
+      )}
+
+      {/* ── ما صار (فوق)، ثمّ 4: الرمز وكلمة السرّ الجديدة ── */}
+      {(step === 'agent' || step === 'code') && (
+        <section className="ax-view" data-view="code" data-root aria-labelledby="v-code-h">
+          {back(forAccount ? page : `${page}?demande=${id}`)}
+          {badge('mail')}
+          {step === 'agent' && (
+            <div id="reset-agent-sent" className="ax-sent">
+              <AxAlert tone="ok">{s.resetAgentSent}</AxAlert>
+              {callUs}
             </div>
+          )}
+          {byEmail && (
+            <div id="reset-email-sent" className="ax-sent">
+              <AxAlert tone="ok">{s.resetEmailSent}</AxAlert>
+              {callUs}
+            </div>
+          )}
+          {forAccount && (
+            <div id="reset-account-sent" className="ax-sent">
+              <AxAlert tone="ok">{s.resetAccountSent}</AxAlert>
+              {callUs}
+            </div>
+          )}
+          <h1 className="ax-h" id="v-code-h" tabIndex={-1}>
+            {s.resetCodeTitle}
+          </h1>
+          <p className="ax-sub">{forAccount ? s.resetAccountLede : s.codeLede}</p>
+          {redeem(forAccount ? 'email' : 'phone')}
+          <div className="ax-alt">
+            {forAccount ? (
+              <Link id="reset-account-again" href={page} className="ax-link">
+                {s.resetResend}
+              </Link>
+            ) : (
+              <Link href={at('email')} className="ax-link">
+                {byEmail ? s.resetResend : s.resetByEmail}
+              </Link>
+            )}
+            {step !== 'agent' && !forAccount && (
+              <form action={resetByAgentAction}>
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="demande" value={id ?? ''} />
+                <button type="submit" className="ax-link">
+                  {s.resetByAgent}
+                </button>
+                <Turnstile />
+              </form>
+            )}
           </div>
-        )}
-
-        <p className="mt-4 text-center text-sm text-muted">
-          <Link href={`/${locale}/connexion`} className={textLink}>
-            {t.common.login}
-          </Link>
-        </p>
-      </div>
-    </div>
+        </section>
+      )}
+      <AuthRuntime fr={locale === 'fr'} />
+    </AuthShell>
   )
 }

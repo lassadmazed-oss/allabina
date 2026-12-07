@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { installPicker } from '@/lib/ds/picker'
 
 /** كلام السكريبت بلغة الصفحة (العربية متاع auth.js كيما هي) */
 const M = {
@@ -19,7 +20,12 @@ const M = {
     last: 'اكتب لقبك.',
     wilaya: 'اختار ولايتك.',
     terms: 'وافق على الشروط باش تكمّل.',
-    code: 'كمّل الكود: 6 أرقام.',
+    code: (n: number) => `كمّل الكود: ${n} أرقام.`,
+    confirm: 'كلمة السرّ موش كيف كيف، عاود اكتبها.',
+    confirm0: 'عاود اكتب كلمة السرّ.',
+    fullName: 'اكتب اسمك ولقبك.',
+    company: 'اكتب اسم الشركة.',
+    category: 'اختار الصنف.',
     resendIn: 'عاود ابعثو بعد',
     resend: 'عاود ابعثو',
     ready: 'جاهز، اضغط «ادخل»',
@@ -32,7 +38,7 @@ const M = {
     busyLogin: 'نشعلو في الضو…',
     busySend: 'نبعثو في الطلب…',
     codeFull: 'الكود كامل…',
-    codeN: (n: number) => `الكود: ${n} من 6`,
+    codeN: (n: number, of = 6) => `الكود: ${n} من ${of}`,
     namePh: 'اسمك ولقبك',
     wilPh: 'الولاية',
     wallFull: 'الحيط كامل!',
@@ -56,7 +62,12 @@ const M = {
     last: 'Saisissez votre nom.',
     wilaya: 'Choisissez votre gouvernorat.',
     terms: 'Acceptez les conditions pour continuer.',
-    code: 'Complétez le code : 6 chiffres.',
+    code: (n: number) => `Complétez le code : ${n} chiffres.`,
+    confirm: 'Les deux mots de passe ne sont pas identiques.',
+    confirm0: 'Retapez le mot de passe.',
+    fullName: 'Saisissez votre prénom et votre nom.',
+    company: 'Saisissez le nom de la société.',
+    category: 'Choisissez la catégorie.',
     resendIn: 'Renvoyer dans',
     resend: 'Renvoyer',
     ready: 'Prêt, appuyez sur « Entrer »',
@@ -69,7 +80,7 @@ const M = {
     busyLogin: 'On allume la lumière…',
     busySend: 'Envoi en cours…',
     codeFull: 'Code complet…',
-    codeN: (n: number) => `Code : ${n} sur 6`,
+    codeN: (n: number, of = 6) => `Code : ${n} sur ${of}`,
     namePh: 'Prénom et nom',
     wilPh: 'Gouvernorat',
     wallFull: 'Le mur est complet !',
@@ -340,6 +351,8 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
     /* ---------- خانات الكود الستّة: تتعبّى وحدها، تتلصق، وتبعث وحدها كي تكمل ---------- */
     const otp = $<HTMLElement>('[data-otp]')
     const boxes = otp ? $$<HTMLInputElement>('input', otp) : []
+    // ستّة (كود SMS) ولّا ثمانية (رمز الاسترجاع): الطول هو عدد الخانات
+    const N = boxes.length || 6
     const code = () => boxes.map((b) => b.value).join('')
     const mark = (b: HTMLInputElement) => b.classList.toggle('is-filled', !!b.value)
     let auto = 0
@@ -347,11 +360,12 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
       if (!otp) return
       art.read()
       clearTimeout(auto)
-      if (code().length === 6) {
+      if (code().length === N) {
         otp.classList.add('is-done')
+        // يبعث وحدو في فورمولار الكود برك؛ رمز الاسترجاع معاه كلمة السرّ الجديدة، يستنّى الزرّ
         auto = window.setTimeout(() => {
           const f = otp.closest('form')
-          if (f && !f.querySelector('.ax-btn.is-busy')) f.requestSubmit()
+          if (f && f.dataset.form === 'code' && !f.querySelector('.ax-btn.is-busy')) f.requestSubmit()
         }, 420)
       } else otp.classList.remove('is-done')
     }
@@ -360,13 +374,13 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
       digits(str)
         .split('')
         .forEach((d) => {
-          if (i < 6) {
+          if (i < N) {
             boxes[i].value = d
             i++
           }
         })
       boxes.forEach(mark)
-      boxes[Math.min(i, 5)].focus()
+      boxes[Math.min(i, N - 1)].focus()
       full()
     }
     boxes.forEach((b, i) => {
@@ -378,12 +392,12 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
           const typed = (e as InputEvent).data ?? ''
           if (v.length > 1 && (e as InputEvent).inputType === 'insertText' && typed.length <= 1) v = v.slice(-1)
           if (v.length > 1) {
-            fill(v.length >= 6 ? 0 : i, v)
+            fill(v.length >= N ? 0 : i, v)
             return
           }
           b.value = v
           mark(b)
-          if (v && i < 5) boxes[i + 1].focus()
+          if (v && i < N - 1) boxes[i + 1].focus()
           full()
         },
         on,
@@ -400,7 +414,7 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
           } else if (e.key === 'ArrowLeft' && i > 0) {
             e.preventDefault()
             boxes[i - 1].focus()
-          } else if (e.key === 'ArrowRight' && i < 5) {
+          } else if (e.key === 'ArrowRight' && i < N - 1) {
             e.preventDefault()
             boxes[i + 1].focus()
           }
@@ -412,13 +426,23 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
         (e) => {
           e.preventDefault()
           const t = digits(e.clipboardData?.getData('text') ?? '')
-          if (t) fill(t.length >= 6 ? 0 : i, t)
+          if (t) fill(t.length >= N ? 0 : i, t)
         },
         on,
       )
       b.addEventListener('focus', () => later(() => b.select(), 0), on)
       mark(b)
     })
+    // الخادم ردّ بغلطة وReact فرّغ الفورمولار: الخانات ترجع فارغة بلونها
+    otp?.closest('form')?.addEventListener(
+      'reset',
+      () =>
+        later(() => {
+          boxes.forEach(mark)
+          full()
+        }, 0),
+      on,
+    )
 
     /* «عاود ابعثو» بالعدّاد: الكود توّا خرج — الزرّ يستنّى (الخادم عندو حدودو زادة) */
     const rs = $<HTMLButtonElement>('[data-resend]')
@@ -538,9 +562,14 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
           } else if (name === 'reset' && form) {
             const { score } = idOf(form)
             set(score, score === 1 ? W.resetOk : W.resetType)
+          } else if (name === 'email' && form) {
+            // «نسيت كلمة السرّ» ← الإيميل: الحضيرة تشعل مع الإيميل
+            const v = form.querySelector<HTMLInputElement>('input[type="email"]')?.value ?? ''
+            const score = okMail(v) ? 1 : Math.min(0.85, v.trim().length / 16)
+            set(score, score === 1 ? W.resetOk : W.typeMail)
           } else if (otp) {
             const n = code().length
-            set(n / 6, n === 6 ? W.codeFull : W.codeN(n))
+            set(n / N, n === N ? W.codeFull : W.codeN(n, N))
           }
         }
         stage.addEventListener('input', read, on)
@@ -592,8 +621,8 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
         if (!form) {
           if (otp && !badge.classList.contains('is-on')) {
             const n = code().length
-            badge.style.setProperty('--sp', (n / 6).toFixed(3))
-            if (stampB) stampB.textContent = `${n}/6`
+            badge.style.setProperty('--sp', (n / N).toFixed(3))
+            if (stampB) stampB.textContent = `${n}/${N}`
           }
           return
         }
@@ -604,18 +633,20 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
         $$<HTMLElement>('[data-b-ini]').forEach((o) => (o.textContent = ini))
         badge.classList.toggle('has-ini', !!first)
         $$<HTMLElement>('.ax-mini').forEach((m) => m.classList.toggle('has-ini', !!first))
-        const sel = form.elements.namedItem('governorate') as HTMLSelectElement | null
+        const sel = (form.elements.namedItem('governorate') ?? form.elements.namedItem('governorate_code')) as HTMLSelectElement | null
         put(wilOut, sel && sel.value ? (sel.selectedOptions[0]?.textContent ?? '') : '', W.wilPh)
         const d = local(val('phone'))
         if (telOut) telOut.textContent = `+216 ${fmtTel((d + '••••••••').slice(0, 8))}`
         const pass = (form.elements.namedItem('password') as HTMLInputElement | null)?.value ?? ''
+        const terms = form.elements.namedItem('accepted') as HTMLInputElement | null
+        const again = form.elements.namedItem('password2') as HTMLInputElement | null
         const ok: Record<string, boolean> = {
           first: first.length >= 2,
           last: lastName.length >= 2,
           phone: okTel(d),
           wilaya: !!sel?.value,
           pass: pass.length >= 8,
-          terms: !!(form.elements.namedItem('accepted') as HTMLInputElement | null)?.checked,
+          terms: terms ? terms.checked : !!again && pass.length >= 8 && again.value === pass,
         }
         let n = 0
         Object.keys(ok).forEach((k) => {
@@ -671,6 +702,12 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
       })
       return first as HTMLElement | null
     }
+    const againMsg = (form: HTMLFormElement) => {
+      const again = form.elements.namedItem('password2') as HTMLInputElement | null
+      const pass = form.elements.namedItem('password') as HTMLInputElement | null
+      if (!again) return ''
+      return !again.value ? W.confirm0 : again.value === pass?.value ? '' : W.confirm
+    }
     const byOf = (form: HTMLFormElement): [Field | null, string] => {
       const byMail = form.querySelector<HTMLInputElement>('.ax-seg input:checked')?.value === 'mail'
       const inp = form.querySelector<HTMLInputElement>(`[data-by="${byMail ? 'mail' : 'phone'}"] input`)
@@ -687,17 +724,66 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
         const pass = E('password')
         const mail = E('email')
         const terms = E('accepted') as HTMLInputElement | null
+        const gov = E('governorate') ?? E('governorate_code')
         return need([
           [E('first'), (E('first')?.value.trim().length ?? 0) >= 2 ? '' : W.first],
           [E('last'), (E('last')?.value.trim().length ?? 0) >= 2 ? '' : W.last],
           [E('phone'), E('phone') ? telMsg(E('phone')!) : ''],
-          [E('governorate'), E('governorate')?.value ? '' : W.wilaya],
+          [gov, gov?.value ? '' : W.wilaya],
           [pass, !pass ? '' : pass.value.length > 72 ? W.passLong : pass.value.length >= 8 ? '' : pass.value ? W.passShort : W.pass0],
+          [E('password2'), againMsg(form)],
           [mail, !mail || mail.closest('[hidden]') || (mail as HTMLInputElement).disabled ? '' : mailMsg(mail, true)],
           [terms, terms?.checked ? '' : W.terms],
         ])
       },
-      code: () => need([[boxes.find((b) => !b.value) || boxes[0], code().length === 6 ? '' : W.code]]),
+      // رمز الاسترجاع: التليفون ولّا الإيميل، الرمز بطولو، وكلمة السرّ الجديدة مرّتين
+      redeem: (form) => {
+        const pass = form.elements.namedItem('password') as Field | null
+        const one = form.querySelector<HTMLInputElement>('input[data-id]:not(:disabled)')
+        const idMsg = !one ? '' : one.type === 'email' ? mailMsg(one) : telMsg(one)
+        return need([
+          [one, idMsg],
+          [boxes.find((b) => !b.value) || boxes[0], code().length === N ? '' : W.code(N)],
+          [pass, !pass ? '' : pass.value.length >= 8 ? '' : pass.value ? W.passShort : W.pass0],
+          [form.elements.namedItem('password2') as Field | null, againMsg(form)],
+        ])
+      },
+      // «افتح فضاء الحريف» في نفس الحساب: الاسم، الرقم (ثابت كي يدخل بيه)، الولاية، والإيميل اختياري
+      link: (form) => {
+        const E = (n: string) => form.elements.namedItem(n) as Field | null
+        const phone = E('phone') as HTMLInputElement | null
+        const mail = E('email')
+        return need([
+          [E('full_name'), (E('full_name')?.value.trim().length ?? 0) >= 2 ? '' : W.fullName],
+          [phone, !phone || phone.readOnly ? '' : telMsg(phone)],
+          [E('governorate_code'), E('governorate_code')?.value ? '' : W.wilaya],
+          [mail, mail ? mailMsg(mail, true) : ''],
+        ])
+      },
+      // «سجّل شركتك» (الشريك): الشركة، الصنف كي يكون مزوّد، المسؤول، الرقم، الإيميل اختياري، كلمة السرّ مرّتين؛
+      // الفروع (BranchFields) بلا خانة غلطة: الخانة الأولى تتثبّت بكلام المتصفّح، والخادم يعاود يثبّت
+      company: (form) => {
+        const E = (n: string) => form.elements.namedItem(n) as Field | null
+        const pass = E('password')
+        const mail = E('email')
+        const first = need([
+          [E('company'), (E('company')?.value.trim().length ?? 0) >= 2 ? '' : W.company],
+          [E('category'), E('category')?.value ? '' : W.category],
+          [E('contact'), (E('contact')?.value.trim().length ?? 0) >= 2 ? '' : W.fullName],
+          [E('phone'), E('phone') ? telMsg(E('phone')!) : ''],
+          [mail, mail ? mailMsg(mail, true) : ''],
+          [pass, !pass ? '' : pass.value.length > 72 ? W.passLong : pass.value.length >= 8 ? '' : pass.value ? W.passShort : W.pass0],
+          [E('password2'), againMsg(form)],
+        ])
+        if (first) return first
+        const branch = form.querySelector<HTMLInputElement>('#su-branches input[required]')
+        if (branch && !branch.checkValidity()) {
+          branch.reportValidity()
+          return branch
+        }
+        return null
+      },
+      code: () => need([[boxes.find((b) => !b.value) || boxes[0], code().length === N ? '' : W.code(N)]]),
       email: (form) => {
         const mail = form.elements.namedItem('email') as Field | null
         return need([[mail, mail ? mailMsg(mail) : '']])
@@ -720,6 +806,11 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
       on,
     )
 
+    /* الولاية: «الاختيار» متاع التصميم (picker.js) — الـ<select> يقعد في الصفحة مخبّي، والفورمولار يبعثو كيما قبل */
+    const pickers: (() => void)[] = $$<HTMLElement>('[data-picker]', stage)
+      .filter((el) => !el.parentElement?.closest('[data-picker]'))
+      .map((el) => installPicker(el))
+
     /* الشاشة الأولى تدخل كيما الأخرين، والرابط #reset يحلّ «نسيت كلمة السرّ؟» طول */
     const first = curView()
     if (first) enter(first)
@@ -729,6 +820,7 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
 
     return () => {
       ac.abort()
+      pickers.forEach((off) => off())
       clearTimeout(auto)
       timers.forEach((id) => {
         clearTimeout(id)

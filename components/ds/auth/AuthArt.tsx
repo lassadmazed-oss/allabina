@@ -99,13 +99,16 @@ function Brick({ color }: { color: 'grey' | 'yellow' | 'dark' }) {
   )
 }
 
-/** الحيط: صفّين، اللي فوق مزحزح نصّ حجرة — حجرة لكلّ خانة تكمّلت. `set`: الحجرات اللي في بلاصتها من الأوّل */
-export function BrickWall({ locale, mini = false, set = false }: { locale: Locale; mini?: boolean; set?: boolean }) {
+/**
+ * الحيط: صفّين، اللي فوق مزحزح نصّ حجرة — حجرة لكلّ خانة تكمّلت. `set`: الحجرات اللي في بلاصتها من الأوّل.
+ * `confirm`: التسجيل بكلمة السرّ (ما فيهش موافقة على الشروط): الحجرة السادسة هي «التأكيد» (كلمة السرّ مرّتين).
+ */
+export function BrickWall({ locale, mini = false, set = false, confirm = false }: { locale: Locale; mini?: boolean; set?: boolean; confirm?: boolean }) {
   const L = pick(locale)
   const up: [string, 'grey' | 'yellow' | 'dark', string][] = [
     ['wilaya', 'grey', L('الولاية', 'Gouvernorat')],
     ['pass', 'yellow', L('السرّ', 'Secret')],
-    ['terms', 'dark', L('الشروط', 'Conditions')],
+    ['terms', 'dark', confirm ? L('التأكيد', 'Confirmation') : L('الشروط', 'Conditions')],
   ]
   const down: [string, 'grey' | 'yellow' | 'dark', string][] = [
     ['first', 'yellow', L('الاسم', 'Prénom')],
@@ -128,14 +131,14 @@ export function BrickWall({ locale, mini = false, set = false }: { locale: Local
 }
 
 /** التليفون: بطاقة صغيرة بالحيط فوق الفورمولار (ax-mini) */
-export function MiniCard({ locale, done = 0 }: { locale: Locale; done?: number }) {
+export function MiniCard({ locale, done = 0, confirm = false }: { locale: Locale; done?: number; confirm?: boolean }) {
   return (
     <div className={`ax-mini${done === 6 ? ' is-full' : ''}`} aria-hidden="true">
       <span className="ax-mini-av">
         <Ic3d name="avatar" size={31} eager />
         <b data-b-ini></b>
       </span>
-      <BrickWall locale={locale} mini set={done === 6} />
+      <BrickWall locale={locale} mini set={done === 6} confirm={confirm} />
       <p className="ax-mini-t" dir="ltr">
         <b data-b-n>{done}</b>/6
       </p>
@@ -147,7 +150,7 @@ export function MiniCard({ locale, done = 0 }: { locale: Locale; done?: number }
  * التسجيل: بطاقة الحريف اللي تتطبع وانت تكتب، بحيطها وطابع الـSMS. `state`: «wait» (الكود جاي) ولّا «on» (تفعّل).
  * `name`/`wil`/`tel`: ما يتكتب في البطاقة من الأوّل (في شاشة الكود: الرقم مخبّي، بلا اسم).
  */
-export function BadgeArt({ locale, state, name, wil, tel, done = 0 }: { locale: Locale; state?: 'wait' | 'on'; name?: string; wil?: string; tel?: string; done?: number }) {
+export function BadgeArt({ locale, state, name, wil, tel, done = 0, confirm = false }: { locale: Locale; state?: 'wait' | 'on'; name?: string; wil?: string; tel?: string; done?: number; confirm?: boolean }) {
   const L = pick(locale)
   const cls = ['ax-art', 'bd', state === 'wait' ? 'is-wait' : '', state === 'on' ? 'is-on' : '', done === 6 ? 'is-full' : ''].filter(Boolean).join(' ')
   return (
@@ -205,7 +208,7 @@ export function BadgeArt({ locale, state, name, wil, tel, done = 0 }: { locale: 
               <dd data-b-since>—</dd>
             </div>
           </dl>
-          <BrickWall locale={locale} set={done === 6} />
+          <BrickWall locale={locale} set={done === 6} confirm={confirm} />
           <p className="bd-count">
             <span dir="ltr">
               <b data-b-n>{done}</b>/6

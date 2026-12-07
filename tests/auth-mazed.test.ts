@@ -1,10 +1,9 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
 
 const read = (p: string) => readFileSync(p, 'utf8')
-const SCREEN = read('components/AuthScreen.tsx')
 // التصميم (connexion.html وinscription.html، 07/12/2026): الإطار والفورمولارين في components/ds/auth
 const SHELL = read('components/ds/auth/AuthShell.tsx')
 const LOGIN = read('components/ds/auth/LoginFormDs.tsx')
@@ -16,17 +15,24 @@ const PHONE_LOGIN = read('lib/phone-login.ts')
 /** الدخول والتسجيل على طريقة مزاد — صاحب المشروع، 03/12/2026: «حتى ليتاب نتاع لا كرياسيون دو كونت نحبها كيما مزاد» */
 describe('شاشة الدخول والتسجيل', () => {
   it('تصويرة على جنب (فوق في التليفون) والكارت على الجنب الآخر؛ النقاط حاجات موجودة، بلا أرقام', () => {
-    // الشاشات اللي ما تبدّلتش بالتصميم (التسجيل بكلمة السرّ كي الكود مسكّر، والشريك) تقعد على AuthScreen
-    expect(SCREEN).toContain('lg:grid lg:grid-cols-2')
-    expect(SCREEN).toContain('src="/accueil/maison.webp"')
+    // النقاط الثلاثة (PhoneDoor): حاجات موجودة، بلا أرقام
     expect(ar.authScreen.points).toHaveLength(3)
     for (const p of [...ar.authScreen.points, ...fr.authScreen.points]) expect(p.title + p.body).not.toMatch(/\d{3,}/)
-    expect(read('app/[locale]/citoyen/inscription/page.tsx')).toContain('<AuthScreen')
+    // ما بقاتش شاشة على AuthScreen (07/12/2026): التسجيل بكلمة السرّ، «نسيت كلمة السرّ» والشريك زادة في إطار التصميم
+    expect(existsSync('components/AuthScreen.tsx')).toBe(false)
     // الدخول، «أنشئ حسابك»، الكود والإيميل: إطار التصميم — الفورمولار في عمود، والرسمة على جنب (aria-hidden)
     expect(SHELL).toContain('<main className="ax-main" id="ax-main">')
     expect(SHELL).toContain('{art}')
     expect(read('components/ds/auth/AuthArt.tsx')).toContain('<aside className="ax-art st" data-art="site" aria-hidden="true">')
-    for (const f of ['app/[locale]/connexion/page.tsx', 'app/[locale]/citoyen/entrer/page.tsx', 'app/[locale]/citoyen/entrer/code/page.tsx', 'app/[locale]/citoyen/entrer/email/page.tsx']) {
+    for (const f of [
+      'app/[locale]/connexion/page.tsx',
+      'app/[locale]/citoyen/entrer/page.tsx',
+      'app/[locale]/citoyen/entrer/code/page.tsx',
+      'app/[locale]/citoyen/entrer/email/page.tsx',
+      'app/[locale]/citoyen/inscription/page.tsx',
+      'app/[locale]/citoyen/mot-de-passe/page.tsx',
+      'app/[locale]/fournisseur/inscription/page.tsx',
+    ]) {
       expect(read(f), f).toContain('<AuthShell')
     }
   })

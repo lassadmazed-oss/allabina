@@ -33,7 +33,9 @@ const PAGES = [
   'app/[locale]/citoyen/(espace)/page.tsx',
   'app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx',
   'components/site.tsx',
-  'components/AuthScreen.tsx',
+  // AuthScreen تنحّى (07/12/2026): صفحات الدخول والتسجيل والاسترجاع في إطار التصميم
+  'app/[locale]/citoyen/mot-de-passe/page.tsx',
+  'components/SignupForm.tsx',
   'components/RequestPathCard.tsx',
   'components/PartnerSteps.tsx',
   'components/CompanyWizard.tsx',

@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { tileClasses } from '@/components/ds/realisations/days'
 
@@ -96,8 +96,12 @@ describe('الدخول (connexion.html): نفس الخلفية، نفس الحم
   it('«ادخل بكود SMS» كي يكون الكود محلول برك؛ «نسيتها؟» للاسترجاع الحقيقي بـTurnstile', () => {
     expect(page).toContain('const withCode = (await codeFlow()) !== null')
     expect(page).toMatch(/\{withCode && \(/)
-    expect(page).toContain('<form className="ax-form" data-form="reset" action={requestPasswordResetAction}>')
-    expect(page.match(/<Turnstile \/>/g)).toHaveLength(1)
+    // «نسيتها؟»: الرقم ولّا الإيميل — نفس الفورمولار هنا وفي أوّل /citoyen/mot-de-passe (ResetRequestFormDs)
+    expect(page).toContain('<ResetRequestFormDs locale={locale} />')
+    const reset = read(`${AUTH}/ResetRequestFormDs.tsx`)
+    expect(reset).toContain('<form className="ax-form" data-form="reset" action={requestPasswordResetAction}>')
+    expect(reset.match(/<Turnstile \/>/g)).toHaveLength(1)
+    expect(page).not.toContain('<Turnstile />')
     // بلا سكريبت: «نسيتها؟» صفحة الاسترجاع؛ بالسكريبت: الشاشة هنا
     expect(page).toContain('forgotHref={`/${locale}/citoyen/mot-de-passe`}')
   })
@@ -153,7 +157,8 @@ describe('«أنشئ حسابك» ثمّ الكود ثمّ الإيميل (inscr
   })
 
   it('الشيفرة تمنع الإرسال كي الخانات غالطة، وما تبعثش وحدها كان الزرّ يخدم', () => {
-    expect(RUNTIME).toContain("if (f && !f.querySelector('.ax-btn.is-busy')) f.requestSubmit()")
+    // الكود متاع SMS برك يتبعث وحدو كي يكمل؛ رمز الاسترجاع يستنّى كلمة السرّ الجديدة والزرّ
+    expect(RUNTIME).toContain("if (f && f.dataset.form === 'code' && !f.querySelector('.ax-btn.is-busy')) f.requestSubmit()")
     // الكود الكلّ في ضربة (تعبئة التليفون من الرسالة) يتفرّق على الخانات؛ رقم فوق رقم يقعد الجديد
     expect(RUNTIME).toContain("if (v.length > 1 && (e as InputEvent).inputType === 'insertText' && typed.length <= 1) v = v.slice(-1)")
     expect(RUNTIME).toMatch(/e\.preventDefault\(\)/)
@@ -167,5 +172,75 @@ describe('ملفّات المتصفّح ما تجبدش شريحة الأيقو�
     const clients = walk('components/ds').filter((f) => /^'use client'/.test(read(f)))
     expect(clients.length).toBeGreaterThan(3)
     for (const f of clients) expect(read(f), f).not.toContain("from '@/components/ds/parts'")
+  })
+})
+
+describe('الشاشات اللي كانت على AuthScreen (07/12/2026): نفس الأفعال ونفس الحماية في إطار التصميم', () => {
+  const RESET = read('app/[locale]/citoyen/mot-de-passe/page.tsx')
+  const SIGNUP = read('app/[locale]/citoyen/inscription/page.tsx')
+  const PRO = read('app/[locale]/fournisseur/inscription/page.tsx')
+  const PORTAL = read('lib/actions/citizen-portal.ts')
+
+  it('AuthScreen والفورمولارات القدام تنحّاو، وما عادش حتّى صفحة تستعملهم', () => {
+    for (const f of ['components/AuthScreen.tsx', 'components/CitizenForms.tsx', 'components/ClientLinkForm.tsx']) expect(existsSync(f), f).toBe(false)
+    for (const src of [RESET, SIGNUP, PRO]) {
+      expect(src).toContain('<AuthShell')
+      expect(src).toContain("<AuthRuntime fr={locale === 'fr'} />")
+    }
+  })
+
+  it('«نسيت كلمة السرّ»: نفس الأفعال، والجلسة تمشي لفضاءها، والصفحة ما تقرا شيء من القاعدة', () => {
+    expect(RESET).toContain('if (session) redirect(homeOf(session, locale))')
+    expect(RESET).toContain('<ResetRequestFormDs locale={locale} idPrefix="fp" />')
+    expect(RESET.match(/action=\{resetByAgentAction\}/g)).toHaveLength(2)
+    expect(RESET).toContain('action={resetByEmailAction}')
+    expect(RESET).not.toMatch(/sb\(\)|from\('/)
+    // «عندي رمز» شاشة وحدها، بلا طلب في العنوان
+    expect(RESET).toContain("const haveCode = !forAccount && !id && sp.etape === 'code'")
+  })
+
+  it('الرمز (ثمانية أرقام) وكلمة السرّ الجديدة في فورمولار واحد؛ الخادم يلمّ الخانات', () => {
+    const redeem = read(`${AUTH}/RedeemFormDs.tsx`)
+    expect(redeem).toContain('useActionState<RedeemState, FormData>(redeemCodeAction, {})')
+    expect(redeem).toContain('digits = 8')
+    expect(redeem).toContain('name="code"')
+    expect(redeem).toContain('<PassField id="rc-password2" name="password2"')
+    expect(PORTAL).toMatch(/const code = form\s+\.getAll\('code'\)/)
+    expect(PORTAL).toContain("const slot = await takeFormSlot('password_reset')")
+    expect(RUNTIME).toContain('const N = boxes.length || 6')
+  })
+
+  it('التسجيل بكلمة السرّ: الاسم واللقب يتلمّو، الكود محلول يحوّل للباب، والغلطات اللي تلزم برك للمتصفّح', () => {
+    expect(PORTAL).toContain("const fullName = str(form, 'full_name') || `${str(form, 'first')} ${str(form, 'last')}`.trim()")
+    expect(PORTAL).toContain("if (str(form, 'company_url') !== '') return { error: 'generic', values }")
+    expect(SIGNUP).toContain("if (await codeFlow()) redirect(clientDoor(locale, asked !== '' && citizenNext(asked, locale) === asked ? asked : '', true))")
+    expect(SIGNUP).toContain('const next = citizenNext(asked, locale)')
+    expect(SIGNUP).toContain("errors={errsOf(t, ['citizen_name'")
+    expect(read(`${AUTH}/AuthShell.tsx`)).toContain("[...keys, 'generic']")
+    const link = read(`${AUTH}/ClientLinkFormDs.tsx`)
+    expect(link).toContain('useActionState')
+    expect(link).toContain('openClientSpaceAction')
+  })
+
+  it('«سجّل شركتك» للزائر: نفس الفعل، الخانة المخبّية وTurnstile، والغلطات من الخادم', () => {
+    const form = read('components/SignupForm.tsx')
+    expect(form).toContain('useActionState<SignupState, FormData>(supplierSignupAction, {})')
+    expect(form).toContain('data-form="company"')
+    expect(PRO).toContain('if (!session && (await codeFlow())) redirect(clientDoor(locale, back, true))')
+    expect(PRO).toContain("errors={errsOf(t, ['company_required'")
+    expect(RUNTIME).toContain("company: (form) => {")
+  })
+
+  it('الولاية والنوع والصنف: «الاختيار» متاع التصميم فوق <select> عادي (لوحة المفاتيح وقارئ الشاشة)', () => {
+    const picker = read('lib/ds/picker.ts')
+    expect(picker).toContain("btn.setAttribute('aria-haspopup', 'listbox')")
+    expect(picker).toContain("sel.setAttribute('aria-hidden', 'true')")
+    expect(picker).toContain('role="listbox"')
+    expect(read(`${AUTH}/fields.tsx`)).toContain('<div className="ax-f" data-picker>')
+    expect(read(`${AUTH}/SignupFormDs.tsx`)).toContain('<div className="ax-f" data-picker>')
+    expect(read(`${AUTH}/AuthShell.tsx`)).toContain('<div className="ds ds-c-auth ds-c-picker">')
+    expect(read(`${AUTH}/AuthShell.tsx`)).toContain("import '@/styles/ds/picker.css'")
+    expect(RUNTIME).toContain(".filter((el) => !el.parentElement?.closest('[data-picker]'))")
+    expect(RUNTIME).toContain('pickers.forEach((off) => off())')
   })
 })

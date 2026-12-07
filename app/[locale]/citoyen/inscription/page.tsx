@@ -1,14 +1,17 @@
 import Link from 'next/link'
-import AuthScreen from '@/components/AuthScreen'
-import { AlreadyIn } from '@/components/AccountGate'
-import PendingPicks from '@/components/PendingPicks'
-import { CitizenSignupForm } from '@/components/CitizenForms'
-import ClientLinkForm from '@/components/ClientLinkForm'
 import { redirect } from 'next/navigation'
+import PendingPicks from '@/components/PendingPicks'
+import AlreadyInDs from '@/components/ds/auth/AlreadyInDs'
+import AuthRuntime from '@/components/ds/auth/AuthRuntime'
+import AuthShell, { errsOf } from '@/components/ds/auth/AuthShell'
+import { BadgeArt, MiniCard } from '@/components/ds/auth/AuthArt'
+import ClientLinkFormDs from '@/components/ds/auth/ClientLinkFormDs'
+import SignupPassFormDs from '@/components/ds/auth/SignupPassFormDs'
+import { Ic3d, pick } from '@/components/ds/parts'
 import { getSession, type Session } from '@/lib/auth'
 import { phoneOfAlias } from '@/lib/citizens'
 import { citizenNext } from '@/lib/form'
-import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { getDict, nameOf, toLocale, type Locale } from '@/lib/i18n'
 import { codeFlow } from '@/lib/phone-codes'
 import { getGovernorates } from '@/lib/queries'
 import { clientDoor } from '@/lib/sms'
@@ -25,6 +28,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  *
  * الحساب الواحد (الدفعة الثانية، 26/11/2026): داخل بحساب ما فيهوش ملفّ حريف (شريك، فريق)؟ ما عادش «اخرج
  * وادخل بحساب آخر» — «افتح فضاء الحريف» في نفس الحساب، ويرجع للشاشة اللي كان يقصدها.
+ *
+ * في إطار inscription.html (07/12/2026): البطاقة اللي تتطبع على جنب، والحيط حجرة بحجرة — الحجرة السادسة «التأكيد»
+ * (كلمة السرّ مرّتين) في بلاصة الشروط، على خاطر الباب هذا ما فيهوش موافقة. الكود محلول؟ الباب بالكود (entrer).
  */
 export default async function CitizenSignupPage({
   params,
@@ -35,62 +41,74 @@ export default async function CitizenSignupPage({
 }) {
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
+  const L = pick(locale)
 
   const asked = String((await searchParams).next ?? '')
   const session = await getSession()
   if (session && !session.citizenId) return <OpenClientSpace locale={locale} session={session} next={citizenNext(asked, locale)} />
-  if (session) return <AlreadyIn locale={locale} t={t} session={session} back="citoyen/inscription" next={asked || undefined} />
+  if (session) return <AlreadyInDs locale={locale} t={t} session={session} back="citoyen/inscription" next={asked || undefined} />
 
   // الدخول بكود SMS مفتوح (23/11/2026): الباب هو «ادخل برقمك» — الاسم والرقم والكود، بلا كلمة سرّ.
   // مسكّر (الإدارة، المفتاح، أو السقف اليومي): هذه الصفحة كما كانت
   if (await codeFlow()) redirect(clientDoor(locale, asked !== '' && citizenNext(asked, locale) === asked ? asked : '', true))
 
   const next = citizenNext(asked, locale)
-  const governorates = await getGovernorates()
+  const governorates = (await getGovernorates()).map((g) => ({ code: g.code, name: nameOf(locale, g) }))
 
   return (
-    <AuthScreen locale={locale} t={t} wide>
-      <div>
-          <h1 className="display text-xl font-bold text-brand">{t.space.signupTitle}</h1>
-          <p className="mt-1 mb-5 text-sm text-muted">{t.space.signupLede}</p>
-          <PendingPicks locale={locale} t={t} />
-          <CitizenSignupForm
-            locale={locale}
-            next={next}
-            labels={{
-              fullName: t.citizens.fullName,
-              phone: t.citizens.phone,
-              phoneHint: t.citizens.phoneHint,
-              governorate: t.citizens.governorate,
-              email: t.citizens.email,
-              emailHint: t.notify.emailHint,
-              optional: t.common.optional,
-              password: t.auth.password,
-              passwordHint: t.err.password_short,
-              password2: t.space.password2,
-              submit: t.space.signupSubmit,
-            }}
-            errors={t.err}
-            governorates={governorates.map((g) => ({ code: g.code, name: nameOf(locale, g) }))}
-          />
-        </div>
-        <p className="mt-4 text-center text-sm text-muted">
+    <AuthShell locale={locale} flow="signup" art={<BadgeArt locale={locale} confirm />}>
+      <section className="ax-view" data-view="info" data-root aria-labelledby="v-info-h">
+        <h1 className="ax-h" id="v-info-h" tabIndex={-1}>
+          {t.space.signupTitle}
+        </h1>
+        <p className="ax-sub">{t.space.signupLede}</p>
+        <MiniCard locale={locale} confirm />
+        <PendingPicks locale={locale} t={t} />
+        <SignupPassFormDs
+          locale={locale}
+          next={next}
+          governorates={governorates}
+          errors={errsOf(t, ['citizen_name', 'phone_invalid', 'zone_required', 'email_invalid', 'password_short', 'password_mismatch', 'phone_known', 'form_too_many', 'form_busy', 'human_check'])}
+          icons={{ key: <Ic3d name="key" size={24} eager />, mail: <Ic3d name="mail" size={24} />, pin: <Ic3d name="pin" size={24} eager /> }}
+          x={{
+            first: L('الاسم', 'Prénom'),
+            firstPh: L('أمين', 'Amine'),
+            last: L('اللقب', 'Nom'),
+            lastPh: L('بن صالح', 'Ben Salah'),
+            phone: L('نمرة التليفون', 'Numéro de téléphone'),
+            phoneHint: L('بيها تدخل لحسابك.', 'C’est avec lui que vous entrerez.'),
+            governorate: t.citizens.governorate,
+            govTitle: L('وين باش تبني؟', 'Où allez-vous construire ?'),
+            password: L('كلمة السرّ', 'Mot de passe'),
+            password2: t.space.password2,
+            more: L('زيد إيميل', 'Ajouter un e-mail'),
+            moreHint: L('(اختياري، عليه يوصلك الديفي)', '(facultatif, le devis vous y arrive)'),
+            email: L('الإيميل', 'E-mail'),
+            emailHint: t.notify.emailHint,
+            submit: L('أنشئ حسابي', 'Créer mon compte'),
+            knownLink: L('ادخل', 'Entrer'),
+          }}
+        />
+        <p className="ax-swap">
           {t.space.haveAccount}{' '}
-          <Link href={`/${locale}/connexion?next=${encodeURIComponent(next)}`} className="font-semibold text-brand underline underline-offset-4">
+          <Link id="cs-login" href={`/${locale}/connexion?next=${encodeURIComponent(next)}`}>
             {t.common.login}
           </Link>
           {' · '}
-          <Link href={`/${locale}/citoyen/mot-de-passe`} className="font-semibold text-brand underline underline-offset-4">
+          <Link id="cs-forgot" href={`/${locale}/citoyen/mot-de-passe`}>
             {t.auth.forgot}
           </Link>
         </p>
-    </AuthScreen>
+      </section>
+      <AuthRuntime fr={locale === 'fr'} />
+    </AuthShell>
   )
 }
 
 /** «افتح فضاء الحريف» لحساب داخل بلا ملفّ: الاسم والرقم والولاية من حسابو وشركتو، يبدّلهم كي يحبّ */
-async function OpenClientSpace({ locale, session, next }: { locale: ReturnType<typeof toLocale>; session: Session; next: string }) {
+async function OpenClientSpace({ locale, session, next }: { locale: Locale; session: Session; next: string }) {
   const t = getDict(locale)
+  const L = pick(locale)
   const [governorates, { data: auth }, { data: me }, { data: company }] = await Promise.all([
     getGovernorates(),
     sb().auth.admin.getUserById(session.userId),
@@ -107,35 +125,41 @@ async function OpenClientSpace({ locale, session, next }: { locale: ReturnType<t
   }
 
   return (
-    <AuthScreen locale={locale} t={t} wide>
-      <div id="client-link">
-          <h1 className="display text-xl font-bold text-brand">{t.space.linkTitle}</h1>
-          <p className="mt-1 mb-5 text-sm leading-7 text-muted">{t.space.linkLede}</p>
-          <p id="kl-account" className="mb-5 rounded-lg bg-canvas px-4 py-2.5 text-sm">
-            <span className="block text-xs text-muted">{t.portal.linkAccount}</span>
-            <bdi className="block font-semibold text-ink">{session.fullName}</bdi>
-          </p>
-          <PendingPicks locale={locale} t={t} />
-          <ClientLinkForm
-            locale={locale}
-            next={next}
-            labels={{
-              fullName: t.citizens.fullName,
-              phone: t.citizens.phone,
-              phoneHint: t.citizens.phoneHint,
-              phoneLockedHint: t.space.linkPhoneLocked,
-              governorate: t.citizens.governorate,
-              email: t.citizens.email,
-              emailHint: t.notify.emailHint,
-              optional: t.common.optional,
-              submit: t.space.linkSubmit,
-            }}
-            errors={t.err}
-            governorates={governorates.map((g) => ({ code: g.code, name: nameOf(locale, g) }))}
-            prefill={prefill}
-            phoneLocked={!!loginPhone}
-          />
-        </div>
-    </AuthScreen>
+    <AuthShell locale={locale} flow="signup" art={<BadgeArt locale={locale} name={session.fullName} />}>
+      <section className="ax-view" id="client-link" data-view="link" data-root aria-labelledby="v-link-h">
+        <span className="ax-badge-ic" aria-hidden="true">
+          <Ic3d name="key" size={64} eager />
+        </span>
+        <h1 className="ax-h" id="v-link-h" tabIndex={-1}>
+          {t.space.linkTitle}
+        </h1>
+        <p className="ax-sub">{t.space.linkLede}</p>
+        <p id="kl-account" className="ax-who">
+          <small>{t.portal.linkAccount}</small> <bdi>{session.fullName}</bdi>
+        </p>
+        <PendingPicks locale={locale} t={t} />
+        <ClientLinkFormDs
+          locale={locale}
+          next={next}
+          governorates={governorates.map((g) => ({ code: g.code, name: nameOf(locale, g) }))}
+          prefill={prefill}
+          phoneLocked={!!loginPhone}
+          errors={errsOf(t, ['citizen_name', 'phone_invalid', 'phone_known', 'zone_required', 'email_invalid', 'form_too_many', 'form_busy'])}
+          icons={{ mail: <Ic3d name="mail" size={24} />, pin: <Ic3d name="pin" size={24} eager />, avatar: <Ic3d name="avatar" size={24} eager /> }}
+          x={{
+            fullName: t.citizens.fullName,
+            phone: t.citizens.phone,
+            phoneHint: t.citizens.phoneHint,
+            phoneLockedHint: t.space.linkPhoneLocked,
+            governorate: t.citizens.governorate,
+            govTitle: L('وين باش تبني؟', 'Où allez-vous construire ?'),
+            email: `${t.citizens.email} (${t.common.optional})`,
+            emailHint: t.notify.emailHint,
+            submit: t.space.linkSubmit,
+          }}
+        />
+      </section>
+      <AuthRuntime fr={locale === 'fr'} />
+    </AuthShell>
   )
 }

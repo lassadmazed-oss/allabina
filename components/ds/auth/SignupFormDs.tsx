@@ -80,7 +80,7 @@ export default function SignupFormDs({ locale, next, governorates }: { locale: L
         </div>
         {err('door-phone-err')}
       </div>
-      <div className="ax-f">
+      <div className="ax-f" data-picker>
         <label className="ax-l" htmlFor="door-gov">
           {L('الولاية', 'Gouvernorat')}
         </label>
@@ -88,7 +88,7 @@ export default function SignupFormDs({ locale, next, governorates }: { locale: L
           <span className="ax-ic">
             <Ic3d name="pin" size={24} eager />
           </span>
-          <select className="ax-in ax-sel" id="door-gov" name="governorate" required defaultValue="" aria-describedby="door-gov-err">
+          <select className="ax-in ax-sel" id="door-gov" name="governorate" required defaultValue="" data-pk-title={L('وين باش تبني؟', 'Où allez-vous construire ?')} aria-describedby="door-gov-err">
             <option value="">{L('وين باش تبني؟', 'Où allez-vous construire ?')}</option>
             {governorates.map((g) => (
               <option key={g.code} value={g.code}>

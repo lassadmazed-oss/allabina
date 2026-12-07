@@ -94,7 +94,9 @@ export async function citizenSignupAction(_prev: CitizenSignupState, form: FormD
     const asked = str(form, 'next')
     redirect(clientDoor(locale, asked !== '' && citizenNext(asked, locale) === asked ? asked : '', true))
   }
-  const values = { fullName: str(form, 'full_name'), phone: str(form, 'phone'), governorate: str(form, 'governorate_code'), email: str(form, 'email').toLowerCase() }
+  // «أنشئ حسابك» كيما التصميم (inscription.html، 07/12/2026): الاسم واللقب في خانتين — يتلمّو في اسم واحد، بنفس الفحص
+  const fullName = str(form, 'full_name') || `${str(form, 'first')} ${str(form, 'last')}`.trim()
+  const values = { fullName, phone: str(form, 'phone'), governorate: str(form, 'governorate_code'), email: str(form, 'email').toLowerCase() }
   const password = String(form.get('password') ?? '')
   const phone = normalizePhone(values.phone)
 
@@ -316,7 +318,13 @@ export async function redeemCodeAction(_prev: RedeemState, form: FormData): Prom
   const locale = toLocale(form.get('locale'))
   const rawPhone = str(form, 'phone')
   const phone = normalizePhone(rawPhone)
-  const code = str(form, 'code').replace(/\s/g, '')
+  // خانة وحدة ولّا ثمانية بنفس الاسم (شاشة الرمز متاع التصميم، 07/12/2026): الأرقام تتلمّ
+  const code = form
+    .getAll('code')
+    .map((v) => (typeof v === 'string' ? v : ''))
+    .join('')
+    .replace(/\s/g, '')
+    .slice(0, 32)
   const password = String(form.get('password') ?? '')
 
   const slot = await takeFormSlot('password_reset')
