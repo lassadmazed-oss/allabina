@@ -25,3 +25,46 @@
 @media (max-width: 760px) {
   [dir='ltr'] :where(.ds-c-comment) .cm-steps::before, [dir='ltr'] :where(.ds-c-comment) .cm-steps::after { right: auto; left: 17px; }
 }
+
+/* ---------- «من نحن» (presentation.css) — الفرنسي بالمراية: التصاور والشارات والخطّ واللّبنة اللي تجري ---------- */
+[dir='ltr'] :where(.ds-c-presentation) .ap-ph--main { right: auto; left: 0; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-ph--a { left: auto; right: 0; rotate: 3deg; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-ph--b { right: auto; left: 13%; rotate: -1.5deg; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-ph figcaption { right: auto; left: 9px; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-ph--main figcaption { right: auto; left: 12px; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-float--a { left: auto; right: 1%; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-float--b { left: auto; right: 2%; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-float--c { right: auto; left: -3%; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-facts li::before { right: auto; left: 16px; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-strip-track span { right: auto; left: 8px; padding: 0 4px 0 11px; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-rail>i { right: auto; left: 0; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-rail>b { right: auto; left: calc(var(--fill) * 100%); margin: -17px 0 0 -17px; transition: left .9s var(--ease-io); }
+[dir='ltr'] :where(.ds-c-presentation) .ap-step-n { right: auto; left: 8px; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-step-ph .ap-tag { left: auto; right: 8px; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-step-ic { right: auto; left: 8px; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-role-ph>i { left: auto; right: -6px; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-deal-ph { right: 13%; left: 0; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-deal-ph--sm { right: 0; left: auto; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-paper { right: auto; left: 6%; rotate: 3deg; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-lines i { transform-origin: left; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-stamp { left: auto; right: 16px; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-deal-chip--a { right: auto; left: 4%; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-deal-chip--b { left: auto; right: 2%; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-switch-pill { right: auto; left: 5px; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-switch.is-pro .ap-switch-pill { transform: translateX(100%); }
+[dir='ltr'] :where(.ds-c-presentation) .ap-for-ph figcaption { right: auto; left: 12px; padding-inline: 4px 14px; }
+[dir='ltr'] :where(.ds-c-presentation) .ap-copied { left: auto; right: 16px; }
+@media (max-width: 760px) {
+  [dir='ltr'] :where(.ds-c-presentation) .ap-ph figcaption { right: auto; left: 6px; }
+  [dir='ltr'] :where(.ds-c-presentation) .ap-ph--main figcaption { right: auto; left: 8px; }
+  [dir='ltr'] :where(.ds-c-presentation) .ap-float--a, [dir='ltr'] :where(.ds-c-presentation) .ap-float--b { left: auto; right: 0; }
+  [dir='ltr'] :where(.ds-c-presentation) .ap-float--c { right: auto; left: -1%; }
+  [dir='ltr'] :where(.ds-c-presentation) .ap-strip-track span { right: auto; left: 6px; padding: 0 3px 0 9px; }
+  [dir='ltr'] :where(.ds-c-presentation) .ap-step-n { right: auto; left: 6px; }
+  [dir='ltr'] :where(.ds-c-presentation) .ap-step-ph .ap-tag { left: auto; right: 6px; }
+  [dir='ltr'] :where(.ds-c-presentation) .ap-step-ic { right: auto; left: 6px; }
+  [dir='ltr'] :where(.ds-c-presentation) .ap-paper { left: auto; right: 4px; }
+  [dir='ltr'] :where(.ds-c-presentation) .ap-deal-chip--a { right: auto; left: 8px; }
+  [dir='ltr'] :where(.ds-c-presentation) .ap-deal-chip--b { right: auto; left: 8px; }
+  [dir='ltr'] :where(.ds-c-presentation) .ap-for-ph figcaption { right: auto; left: 8px; }
+}
