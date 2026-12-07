@@ -270,8 +270,6 @@ body:has(.ds-chrome) { background: #F7F5EF; }
 }
 /* بالفرنساوي: «Ajouter…» و«Demander un devis…» أطول — كلّ زرّ سطرو (كيما التليفون في التصميم)، وأسهم قبل/بعد تتقلب */
 [dir='ltr'] :where(.ds-c-catalogue) .ds-art-card .ch-qv-acts > * { flex: 1 1 100%; }
-[dir='ltr'] :where(.ds-c-catalogue) .ds-art-nav .i { transform: scaleX(-1); }
-[dir='ltr'] :where(.ds-c-catalogue) .ds-art-nav .ds-art-back { transform: none; }
 
 /* «اطلب ديفي» على قطعة (07/12/2026): ما عندهاش تصميم، فتاخذ «ابعثلنا» متاع المعالج (send-head، send-form، done، recap)؛
    هنا برك القطعة اللي يسأل عليها والملخّص */
@@ -296,3 +294,9 @@ body:has(.ds-chrome) { background: #F7F5EF; }
 :where(.ds-c-wizard) .ds-q-more { margin: 18px 0 0; font-size: 14.5px; color: var(--muted); }
 :where(.ds-c-wizard) .ds-q-more a { color: var(--ink); font-family: var(--font-head); font-weight: 600; text-decoration: none; border-bottom: 2px solid var(--yellow); }
 :where(.ds-c-wizard) .ds-q-card .wz-row2 > .wz-q { align-content: start; }
+
+/* الأسهم في الفرنسي (07/12/2026): سهم التصميم (#i-arrow) مرسوم لليسار، «لقدّام» في العربي. في الفرنسي يتقلب للموقع الكلّ
+   بـ`scale` (موش transform): حركة الفارة (translateX) تتقلب معاه، وأسهم «رجوع» اللي التصميم يقلبها بـscaleX(-1) ترجع
+   لليسار وحدها. «السهمين اللي يتبادلو» (.arrow-swap) يتقلبو كمجموعة، والسهم اللي في وسطهم ما يتقلبش مرّة أخرى. */
+[dir='ltr'] :where(.ds) .arrow-swap { scale: -1 1; }
+[dir='ltr'] :where(.ds) :not(.arrow-swap) > svg:has(> use[href='#i-arrow']) { scale: -1 1; }

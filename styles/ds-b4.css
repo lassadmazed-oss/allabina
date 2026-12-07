@@ -157,9 +157,7 @@ body:has(.ds-c-auth .ax-back) > .no-print.fixed:has(> a[data-back]) { display: n
   :where(.ds-c-auth) .ax-eye { width: 44px; height: 44px; margin-inline-end: -10px; }
 }
 /* الفرنسي بالمراية: «رجوع» يشوف لليسار، والأسهم لقدّام لليمين؛ الكروت والمفتاح على الجنب الآخر */
-[dir='ltr'] :where(.ds-c-auth) .ax-back .i, [dir='ltr'] :where(.ds-c-auth) .ax-backv .i { transform: none; }
-[dir='ltr'] :where(.ds-c-auth) .ax-back:hover .i { translate: -3px 0; }
-[dir='ltr'] :where(.ds-c-auth) .ax-btn .arrow-swap, [dir='ltr'] :where(.ds-c-auth) .ax-card-go .i { transform: scaleX(-1); }
+/* الأسهم (#i-arrow) تتقلب في الفرنسي مرّة وحدة للموقع الكلّ (styles/ds-extra.css)، بحركتها */
 [dir='ltr'] :where(.ds-c-auth) .ax-card:hover .ax-card-go { translate: 3px 0; }
 [dir='ltr'] :where(.ds-c-auth) .ax-seg:has(input[value="mail"]:checked) .ax-seg-thumb { translate: 100% 0; }
 [dir='ltr'] :where(.ds-c-auth) .bd-rows dd[dir="ltr"] { text-align: left; }
