@@ -36,9 +36,12 @@ describe('الديفي يتحلّ في الجدول', () => {
     expect(fitsTable([line({ work_item_id: null })])).toBe(false)
   })
   it('شاشة الديفي: الإصدار اللي يتكتب يمشي للجدول، و«?vue=detail» يحلّ القديمة', () => {
-    expect(DEVIS).toContain("if (isEditable(version.status) && sp.vue !== 'detail') {")
-    expect(DEVIS).toContain('const working = await workingMetreOf(id)')
-    expect(DEVIS).toContain('canOpen && fitsTable(items) ? await openWorkingMetre(')
+    // V4 speed (agent 3): the working sheet is looked up with the quote, in parallel, and the catalogue is not read when it redirects
+    expect(DEVIS).toContain("const detail = sp.vue === 'detail'")
+    expect(DEVIS).toContain('Promise.all([loadedRead, detail ? Promise.resolve(null) : workingMetreOf(id)])')
+    expect(DEVIS).toContain('if (!l || detail || !isEditable(l.version.status)) return null')
+    expect(DEVIS).toContain('canOpen && fitsTable(l.items) ? await openWorkingMetre(')
+    expect(DEVIS).toContain('const editorRead = Promise.all([loadedRead, metreRead]).then(([l, metre]) => !metre && editableOf(l))')
     expect(DEVIS).toContain('if (metreId) redirect(`/${locale}/admin/metres/${metreId}')
   })
   it('ميتري الخدمة: واحد لكلّ إصدار يتكتب، يبدا بسطور الإصدار والتشطيبات اللي خرجت قبل', () => {

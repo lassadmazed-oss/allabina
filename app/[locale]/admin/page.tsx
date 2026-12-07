@@ -2,13 +2,11 @@ import Link from 'next/link'
 import { Suspense } from 'react'
 import { Btn, Card, Chips, Count, Empty, Grid, MoreItem, Money, PageHead, Section, Skel, Stat, Stats, Table, withN, type Col, type Row } from '@/components/admin/kit'
 import { getSaturdayPay, getTodayNumbers } from '@/components/admin/today/queries'
-import { requireStaff } from '@/lib/auth'
+import { getStaffRoleNames, requireStaff } from '@/lib/auth'
 import { formatDate, formatNumber, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale, type Dict, type Locale } from '@/lib/i18n'
 import { PIPELINE_STAGES } from '@/lib/pipeline'
-import { STAFF_ROLES } from '@/lib/rbac'
 import { tunisToday } from '@/lib/sites'
-import { sb } from '@/lib/supabase'
 import { BUCKETS, TEAMS, todayTasks, type Bucket, type Team, type TodayTask } from '@/lib/today-queue'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -33,13 +31,10 @@ export default async function TodayPage({ params, searchParams }: { params: Prom
   const session = await requireStaff(locale)
   const has = (p: string) => session.permissions.has(p)
   const base = `/${locale}/admin`
-  const staffRoles = session.roles.filter((r) => (STAFF_ROLES as readonly string[]).includes(r))
 
   const [tasks, roleName] = await Promise.all([
     todayTasks(session, t, locale),
-    staffRoles.length
-      ? Promise.resolve(sb().from('roles').select('name_ar, name_fr, sort').in('code', staffRoles).order('sort').limit(1)).then(({ data }) => (data?.[0] ? nameOf(locale, data[0]) : null))
-      : Promise.resolve(null),
+    getStaffRoleNames().then((names) => (names[0] ? nameOf(locale, names[0]) : null)),
   ])
 
   // «منظور الفريق»: الفرق اللي عندها سطور عند صاحب الحساب برك

@@ -134,6 +134,28 @@ reception in sheets) → missions, montage, kashf.
 All 52 pages, same count: `projets/[id]` worst (11 waits, 14 direct queries, 804 lines), then `chantiers/[id]`, `chantiers/[id]/dossier`,
 `chantiers/[id]/histoire`, `devis/[id]/offre`, `kashf`, `metres/[id]`, `montage/[id]` (6 each). No page has its own skeleton yet.
 
+### Targets (manager, 07/12)
+
+- Database waits per page: the session + at most 2 (one `Promise.all`, plus one dependent read only where the data needs it).
+- At most 120 KB of RSC per page; long blocks the first screen doesn't need go behind `?tab=` (only the open tab is read).
+- Lists: 50 rows, the count from the same query, "more" as a link. Doors, chips and row links are `<Link>` (prefetch).
+- Timed on a prod build as admin@ AND a narrow role (chantier@ or achats@): visible < 100 ms, cached < 300 ms, cold < 1 s.
+
+### After, batch 1 (07/12, static: database waits in a row on the main path, session included; free `await params` not counted)
+
+| Route | before | after | what changed |
+|---|---|---|---|
+| all 19 section folders | no skeleton | own skeleton | `loading.tsx` per section and record, shaped like the page (list, cards, board, file, sheet) |
+| layout + `/admin` | 2 role reads | 1 | `getStaffRoleNames()` in `lib/auth.ts`, React `cache`: the frame and Today share one read |
+| `/admin/kashf` (site) | 4 | 2 | sites, workers, holders and the ledger in one `Promise.all` (ids from the URL; used only if they are in the lists) |
+| `/admin/kashf` (partner) | 3 | 2 | the partner's invoices read with the partner list |
+| `/admin/metres/[id]` | 5 | 3 | the path (requests, working sheets, their statuses) read with the table |
+| `/admin/devis/[id]` (open quote → sheet) | 3 + 3,000 catalogue rows | 2, no catalogue | the working sheet looked up with the quote; catalogue and library skipped when it redirects |
+| `/admin/chantiers/[id]` | 3 | 3 | already flat (session, access, one `Promise.all`) |
+| `/admin/projets/[id]` | 5 | – | flattened in its rebuild (next: session → project → facts → open tab) |
+
+Status: **unverified** (timing and payload need the local database).
+
 ## Coverage
 
 My 52 rows from `docs/v4/PAGES.md` (07/12). Status: todo · wip · unverified · done · kept · redirect · blocked. `done` needs shots at
