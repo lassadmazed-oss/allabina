@@ -52,7 +52,10 @@ describe('«مهني وتحبّ تخدم مع اللَّبنة؟»', () => {
     const page = read('app/[locale]/professionnels/page.tsx')
     expect(page).toContain('export const revalidate = 300')
     expect(page).not.toMatch(/getSession|cookies\(|headers\(/)
-    expect(page).toContain('<form action={submitProApplicationAction} className="ax-form">')
+    // V4: الحرف ولّاو هوما الاختيار (راديو craft)، والاختياري مطوي — نفس الأسامي ونفس الفعل
+    expect(page).toContain('<form action={submitProApplicationAction} className="ax-form v4-pro-form">')
+    expect(page).toContain('<input type="radio" name="craft" value={c} required={k === 0} />')
+    for (const name of ['full_name', 'phone', 'craft_other', 'about', 'experience_years', 'governorate', 'cv', 'email']) expect(page).toContain(`name="${name}"`)
     expect(page).toContain('<input name="company_url" tabIndex={-1} autoComplete="off" />')
     expect(count(page, '<Turnstile />')).toBe(1)
     expect(page).toContain('<WhenParam name="envoye" value="1" otherwise={form}>')

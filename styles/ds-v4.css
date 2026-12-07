@@ -175,3 +175,49 @@
 :where(.ds) .v4-help .ic3d { flex: none; width: 46px; height: 46px; }
 :where(.ds) .v4-help p { flex: 1 1 240px; font-size: 15px; line-height: 1.7; }
 :where(.ds) .v4-help .btn { --h: 46px; padding-inline: 20px; font-size: 15px; }
+
+/* ---------- الواجهة: الزرّ والخطوات الثلاثة في سطر ---------- */
+:where(.ds) .v4-hero-cta { margin-top: 22px; }
+:where(.ds) .v4-steps3 { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 22px; }
+:where(.ds) .v4-steps3 li { display: flex; align-items: center; gap: 8px; font-family: var(--font-head); font-size: 14.5px; font-weight: 500; color: rgba(255, 255, 255, .9); }
+:where(.ds) .v4-steps3 b { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--yellow); color: var(--ink); font-size: 13px; }
+@media (max-width: 520px) {
+  :where(.ds) .v4-hero-cta { width: 100%; }
+  /* التليفون: الواجهة أقصر، الفورم يبان أسرع */
+  :where(.ds) .v4-hero-in { min-height: min(580px, 76svh); padding-top: calc(var(--header-h) + 24px); padding-bottom: 28px; }
+}
+
+/* ---------- فورم المهنيين ---------- */
+:where(.ds) .v4-pro-card { max-width: 860px; margin-inline: auto; padding: 22px 18px; border-radius: 26px; background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow); }
+:where(.ds) .v4-pro-head h2 { font-size: clamp(22px, 2.4vw, 30px); font-weight: 700; }
+:where(.ds) .v4-pro-head p { margin: 6px 0 14px; font-size: 14.5px; line-height: 1.7; color: var(--muted); }
+:where(.ds) .v4-crafts { margin: 0; padding: 0; border: 0; min-width: 0; }
+:where(.ds) .v4-crafts legend { margin-bottom: 8px; padding: 0; }
+:where(.ds) .v4-crafts ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+:where(.ds) .v4-craft { position: relative; display: block; cursor: pointer; }
+:where(.ds) .v4-craft input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+:where(.ds) .v4-craft-in {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 84px; padding: 8px 6px;
+  border-radius: 16px; border: 1.5px solid var(--line); background: var(--paper); text-align: center;
+  font-family: var(--font-head); font-size: 13.5px; font-weight: 500; line-height: 1.3; transition: border-color .2s, background-color .2s, translate .3s var(--ease-out);
+}
+:where(.ds) .v4-craft-in .ic3d { width: 34px; height: 34px; }
+:where(.ds) .v4-craft:hover .v4-craft-in { border-color: var(--ink); }
+:where(.ds) .v4-craft input:checked + .v4-craft-in { border-color: var(--ink); background: var(--yellow); translate: 0 -2px; }
+:where(.ds) .v4-craft input:focus-visible + .v4-craft-in { outline: 3px solid var(--ink); outline-offset: 2px; }
+/* «حرفة أخرى»: الخانة تبان كي تتختار (بلا :has في متصفّح قديم: تقعد ديما ظاهرة) */
+:where(.ds) .v4-pro-form:not(:has(input[name='craft'][value='autre']:checked)) .v4-craft-other { display: none; }
+:where(.ds) .v4-more { border-radius: 18px; border: 1.5px dashed var(--line); background: var(--paper); }
+:where(.ds) .v4-more summary { display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; list-style: none; }
+:where(.ds) .v4-more summary::-webkit-details-marker { display: none; }
+:where(.ds) .v4-more summary .ic3d { flex: none; width: 28px; height: 28px; }
+:where(.ds) .v4-more summary > span { flex: 1; display: grid; }
+:where(.ds) .v4-more summary b { font-family: var(--font-head); font-size: 15px; font-weight: 600; }
+:where(.ds) .v4-more summary small { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+:where(.ds) .v4-more[open] summary .b6-chev { rotate: 180deg; }
+:where(.ds) .v4-more-in { display: grid; gap: 14px; padding: 0 14px 14px; }
+:where(.ds) .v4-pro-packs { max-width: 860px; margin: 16px auto 0; font-size: 14.5px; line-height: 1.8; color: var(--muted); text-align: center; }
+@media (min-width: 760px) {
+  :where(.ds) .v4-pro-card { padding: 30px 32px; }
+  :where(.ds) .v4-crafts ul { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}

@@ -91,6 +91,11 @@ Per page:
   prompt when Chrome offers it, inside Facebook/Instagram = "copy the link", installed = "installed". Then 4 photo cards
   (what's inside), the 2 step cards with your phone first, and one help line with the phone number. Same texts and same APK.
   Checked at 1366 and 375 (Android emulation picks the APK), no horizontal scroll; 874 elements with header and footer.
+- **professionnels**: photo hero (engineer and worker over a plan), one button down to the form, the 3 steps in one line.
+  The trades **are** the picker now: 15 chips with 3D icons (radio `craft`) instead of a dropdown, "other" opens its field
+  (CSS `:has`). Required first (trade, name, phone, what you do), the rest folded under "more about you" (still submitted).
+  Same field names, same action, same anti-spam. Link to `/pro` for companies. Checked ar 375 and fr 1366, no overflow,
+  ~970 elements with header and footer.
 - The old `components/NotFoundView.tsx` / `components/NotFoundDs.tsx` are no longer used (not my files to delete: manager).
 
 ## Next

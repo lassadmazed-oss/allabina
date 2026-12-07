@@ -47,6 +47,20 @@ export const v4publicAr = {
     stepsSub: 'تليفونك هو الأوّل: تبّع الخطوات بالترتيب.',
     help: 'عندك مشكل في التثبيت؟ عيّطلنا، نعاونوك خطوة بخطوة.',
   },
+
+  // «مهني وتحبّ تخدم مع اللَّبنة؟» (/professionnels)
+  pros: {
+    chip: 'للمهنيين',
+    titleA: 'مهني وتحبّ تخدم مع',
+    titleB: 'اللَّبنة؟',
+    stepsLabel: 'كيفاش يمشي',
+    steps: ['ابعث حرفتك', 'الإدارة تدرسها', 'نكلّموك'],
+    formTitle: 'عرّفنا بروحك',
+    more: 'زيد على روحك',
+    moreSub: 'الخبرة، الولاية، صورة من خدمتك ولّا السي في، الإيميل',
+    company: 'عندك شركة تبيع ولّا تخدم؟',
+    companyLink: 'افتح فترينتها في اللَّبنة',
+  },
 }
 
 export const v4publicFr: typeof v4publicAr = {
@@ -88,5 +102,18 @@ export const v4publicFr: typeof v4publicAr = {
     stepsTitle: 'Installez-la en une minute',
     stepsSub: 'Votre téléphone en premier : suivez les étapes dans l’ordre.',
     help: 'Un souci pour installer ? Appelez-nous, on vous guide pas à pas.',
+  },
+
+  pros: {
+    chip: 'Professionnels',
+    titleA: 'Professionnel du bâtiment :',
+    titleB: 'travaillez avec nous',
+    stepsLabel: 'Comment ça marche',
+    steps: ['Envoyez votre métier', 'La direction l’étudie', 'On vous appelle'],
+    formTitle: 'Présentez-vous',
+    more: 'En dire plus',
+    moreSub: 'Expérience, gouvernorat, photo ou CV, e-mail',
+    company: 'Vous avez une entreprise qui vend ou réalise ?',
+    companyLink: 'Ouvrez sa vitrine sur Al Labina',
   },
 }
