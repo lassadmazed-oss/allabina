@@ -399,10 +399,10 @@ Planned, none written yet:
 - a row "select mode" for bulk actions (bulk-assign an owner);
 - a small step-strip component, unless the kit has one: I'll build `components/admin/areas/FlowStrip` and agent 3 can lift it.
 
-**Manager:**
-- `scripts/check-access.mjs`: once my redirects land, its table needs the new expectations. It doesn't follow redirects, so old URLs will read as "redirect", not "ok". I'll write the exact rows in this log; I don't own the script.
-- `lib/today-queue.ts` (not in any track's list): its links point at old URLs (they keep working through redirects). Also: pending suppliers are counted twice there (lines ~111 and 116, plus `countPackFollowup`). One-line fix, whoever owns it.
-- Confirm that new server-only query and action files for my screens may live under `components/admin/areas/**` (`data.ts`, `actions.ts`), since `lib/*-queries.ts` and `lib/actions/**` are shared.
+**Manager** (answered 07/12):
+- `scripts/check-access.mjs` is the manager's. I keep the exact new rows for my redirects in this log (section "check:access rows", added as each redirect lands), and the manager adds them when merging.
+- `lib/today-queue.ts` goes to agent 3, who owns Today. The manager passed on the double count of pending suppliers (lines ~111 and 116, plus `countPackFollowup`). I don't edit it.
+- Confirmed: my server-only queries and actions live under `components/admin/areas/**`, each starting with `import 'server-only'`. Shared `lib/*-queries.ts` and `lib/actions/**` stay untouched.
 
 **Agent 2:** none so far. `/tache/commercial` reuses the pitch component; I keep its props unchanged.
 
