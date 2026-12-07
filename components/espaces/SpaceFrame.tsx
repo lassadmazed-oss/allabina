@@ -66,6 +66,7 @@ export default function SpaceFrame({
   spaces,
   notice,
   extra,
+  lean = false,
   children,
 }: {
   locale: Locale
@@ -83,6 +84,8 @@ export default function SpaceFrame({
   notice?: React.ReactNode
   /** more links in the account sheet (e.g. the admin, for a team member) */
   extra?: { href: string; label: string }[]
+  /** order F proposal (off until the owner says go): no back arrow on a door's home, the language in the account sheet */
+  lean?: boolean
   children: React.ReactNode
 }) {
   const f = t.v4espaces.frame
@@ -96,7 +99,7 @@ export default function SpaceFrame({
 
       <header className="es-top">
         <div className="es-top-in">
-          <BackArrow label={t.common.back} signedIn className="es-round" />
+          {!lean && <BackArrow label={t.common.back} signedIn className="es-round" />}
           <Link href={home} className="es-brand">
             <BrandMark className="size-[32px]" />
             <span className="es-brand-words">
@@ -111,9 +114,11 @@ export default function SpaceFrame({
           <span className="es-grow" />
           {many && <SpaceSwitch spaces={many} title={t.spaces.title} id="space-switch" unreadLabel={t.notify.unread} />}
           {bell && <BellButton unread={bell.data.unread} label={t.notify.title} className="es-bell" />}
-          <span className="es-lang">
-            <LangSwitch locale={locale} label={t.common.otherLang} />
-          </span>
+          {!lean && (
+            <span className="es-lang">
+              <LangSwitch locale={locale} label={t.common.otherLang} />
+            </span>
+          )}
           <SheetOpen target={ACCOUNT_SHEET} className="es-me" label={f.account}>
             <span className="es-me-disc">
               <Ai name="avatar" size={26} />
@@ -160,6 +165,11 @@ export default function SpaceFrame({
               {x.label}
             </Link>
           ))}
+          {lean && (
+            <span className="es-btn es-btn-line">
+              <LangSwitch locale={locale} label={t.common.otherLang} />
+            </span>
+          )}
           <Link href={`/${locale}`} className="es-btn es-btn-line">
             <Icon name="home" className="size-4" />
             {f.publicSite}

@@ -8,6 +8,7 @@ import LeadList from '@/components/espaces/partner/LeadList'
 import PageTabs from '@/components/espaces/partner/PageTabs'
 import RequestsTabs from '@/components/espaces/partner/RequestsTabs'
 import type { PartnerLead } from '@/components/espaces/server/leads'
+import { formatDate } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import type { Unit } from '@/lib/queries'
 
@@ -48,11 +49,12 @@ export default async function PartnerMock({ params, searchParams }: { params: Pr
   const at = (p: MockPage) => `${base}?p=${p}`
 
   const doors: Door[] = [
-    { href: at('today'), exact: true, label: d.doors.today, short: d.short.today, ai: 'flag', count: { value: '70%', hot: true }, hint: `70% ${d.hints.complete}` },
-    { href: at('requests'), label: d.doors.requests, short: d.short.requests, ai: 'mail', count: { value: 3, hot: true }, hint: `3 ${d.hints.waiting}` },
-    { href: at('catalogue'), label: d.doors.catalogue, short: d.short.catalogue, ai: 'pricetag', count: { value: '8/25' }, hint: `8 ${d.hints.items}` },
-    { href: at('page'), label: d.doors.page, short: d.short.page, ai: 'shop', count: { value: '6/10' }, hint: `6 ${d.hints.photos}` },
-    { href: `${base}?p=pack`, label: d.doors.pack, short: d.short.pack, ai: 'medal', count: { value: 24 }, hint: `24 ${d.hints.daysLeft}` },
+    // as the real layout: a number only where something waits (3 requests); 24 days left is not yet «renew soon»
+    { href: at('today'), exact: true, label: d.doors.today, short: d.short.today, ai: 'flag' },
+    { href: at('requests'), label: d.doors.requests, short: d.short.requests, ai: 'mail', count: { value: 3, hot: true }, hint: d.hints.waiting },
+    { href: at('catalogue'), label: d.doors.catalogue, short: d.short.catalogue, ai: 'pricetag' },
+    { href: at('page'), label: d.doors.page, short: d.short.page, ai: 'shop' },
+    { href: `${base}?p=pack`, label: d.doors.pack, short: d.short.pack, ai: 'medal' },
   ]
   // the frame marks the open door by address; the mock's doors differ only by `?p=`
   const current = page === 'item' ? 'catalogue' : page === 'prices' ? 'catalogue' : page === 'company' ? 'page' : page
@@ -115,6 +117,7 @@ export default async function PartnerMock({ params, searchParams }: { params: Pr
             <section className="mb-3">
               <div className="es-sec-h">
                 <h2>{v.steps.title}</h2>
+                <span className="es-words num">70%</span>
               </div>
               <Steps compact steps={steps} doneLabel={v.steps.done} render={(step, index, b, cls) => <SheetOpen target="x" className={cls}>{b}</SheetOpen>} />
               <SheetOpen target="x" className="es-steps-next">
@@ -130,7 +133,7 @@ export default async function PartnerMock({ params, searchParams }: { params: Pr
               </div>
               <div className="es-rows">
                 {leads.slice(0, 4).map((l) => (
-                  <Row key={l.id} href="#" img={l.cover} icon="avatar" title={l.full_name} sub={(fr ? l.article?.name_fr : l.article?.name) ?? l.message ?? ''} end={<>{l.status === 'new' && <Pill tone="hot">{t.partners.newLead}</Pill>}<small className="es-words">06/12/2026</small></>} />
+                  <Row key={l.id} href="#" img={l.cover} icon="avatar" title={l.full_name} sub={(fr ? l.article?.name_fr : l.article?.name) ?? l.message ?? ''} end={<>{l.status === 'new' && <Pill tone="hot">{t.partners.newLead}</Pill>}<small className="es-words">{formatDate(l.created_at)}</small></>} />
                 ))}
               </div>
             </section>
@@ -167,7 +170,7 @@ export default async function PartnerMock({ params, searchParams }: { params: Pr
             <RequestsTabs locale={locale} t={t} kind="supplier" on="new" counts={{ new: 3, replied: 5, closed: 12, rfq: 1, missions: 0 }} />
             <LeadList leads={leads} locale={locale} t={t} page={at('requests')} open={sp.lead} empty={r.empty.new} id="leads" />
             <details className="es-more mt-3">
-              <summary className="es-btn es-btn-ghost es-btn-sm">{v.frame.more}</summary>
+              <summary className="es-btn es-btn-line es-btn-sm">{v.frame.more}</summary>
               <button type="button" className="es-btn es-btn-line es-btn-sm mt-2">
                 {r.seenAll}
               </button>
@@ -177,7 +180,7 @@ export default async function PartnerMock({ params, searchParams }: { params: Pr
       case 'catalogue':
         return (
           <>
-            <DoorHead title={k.title} lead={k.lead}>
+            <DoorHead title={k.title} lead={k.quota.replace('{n}', '8').replace('{max}', '25')}>
               <button type="button" className="es-btn es-btn-yellow es-btn-sm">
                 {k.add}
               </button>
@@ -317,7 +320,9 @@ export default async function PartnerMock({ params, searchParams }: { params: Pr
             </section>
             <section>
               <div className="es-sec-h">
-                <h2>{v.page.photos}</h2>
+                <h2>
+                  {v.page.photos} <span className="es-words num">6 / 10</span>
+                </h2>
                 <button type="button" className="es-btn es-btn-yellow es-btn-sm">
                   {v.page.addPhotos}
                 </button>
@@ -384,7 +389,6 @@ export default async function PartnerMock({ params, searchParams }: { params: Pr
             </section>
             <div className="es-rows content-start">
               <Row href="#" icon="pin" title={v.company.scope} sub={v.company.scopeLine.replace('{c}', '3').replace('{z}', '5')} />
-              <Row href="#" icon="shop" title={v.company.toPage} sub={v.company.note} />
             </div>
             </div>
           </>

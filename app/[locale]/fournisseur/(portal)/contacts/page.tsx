@@ -51,7 +51,7 @@ export default async function PartnerRequestsPage({ params, searchParams }: { pa
       {/* rare: everything read at once, behind «more» */}
       {fresh && (
         <details className="es-more mt-3" id="leads-more">
-          <summary className="es-btn es-btn-ghost es-btn-sm">{t.v4espaces.frame.more}</summary>
+          <summary className="es-btn es-btn-line es-btn-sm">{t.v4espaces.frame.more}</summary>
           <form action={markLeadsSeenAction} className="mt-2">
             <input type="hidden" name="locale" value={locale} />
             <button type="submit" className="es-btn es-btn-line es-btn-sm">
