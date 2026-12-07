@@ -89,8 +89,8 @@ export function Kpi({ id, label, value, badge, href, sub }: { id: string; label:
 }
 
 /** علامة حبّة صغيرة بنفس ألوان العدّاد */
-export function Tag({ tone, children }: { tone: KpiTone; children: React.ReactNode }) {
-  return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-display text-xs font-semibold whitespace-nowrap ${KPI_TONE[tone]}`}>{children}</span>
+export function Tag({ tone, children, className = '' }: { tone: KpiTone; children: React.ReactNode; className?: string }) {
+  return <span className={`inline-flex w-fit items-center gap-1 self-start rounded-full px-2.5 py-0.5 font-display text-xs font-semibold whitespace-nowrap ${KPI_TONE[tone]} ${className}`}>{children}</span>
 }
 
 /** سطر تبويبات (روابط): كلّ تبويب شاشة، والمفتوح فحمي */

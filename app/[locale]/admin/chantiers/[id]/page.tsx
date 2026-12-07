@@ -16,6 +16,11 @@ import { getAllUnits } from '@/lib/queries'
 import { getAdvanceRequests, getFloats, getSiteArrivals, getSiteNeeds, getSiteOrders, getSiteTransports } from '@/lib/site-day-queries'
 import { getCosts, getMembers, getPhaseRows, getPhases, getReports, getSiteAccess, getSiteProject, getStoryMission, getTasks, type Task } from '@/lib/site-queries'
 import { costTotals, currentPhase, isIsoDate, isLate, overallProgress, seesGoods, seesTransports, tunisToday } from '@/lib/sites'
+import { NextBanner, Tag } from '@/components/EspAdminParts'
+import { handoverOpen, stageOf } from '@/lib/esp-admin'
+import { getHandover, lastApprovedReport } from '@/lib/esp-admin-queries'
+import { espAdmin } from '@/lib/i18n/esp-admin'
+import { fill } from '@/lib/lbina-text'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.title }
@@ -71,7 +76,7 @@ export default async function SitePage({
   const reportsRead = getReports(id, 30)
   // العهدة في أوّل الصفحة (30/11/2026): لمن يسيّر الحضيرة؛ «اطلب عهدة» لمن هو في فريقها
   const holdsFloat = access.costs && access.member
-  const [project, phases, phaseRows, members, tasks, reports, costs, needs, floats, transports, orders, arrivals, units, myRequests] = await Promise.all([
+  const [project, phases, phaseRows, members, tasks, reports, costs, needs, floats, transports, orders, arrivals, units, myRequests, approved, handover] = await Promise.all([
     getSiteProject(id),
     getPhases(),
     getPhaseRows(id),
@@ -86,6 +91,9 @@ export default async function SitePage({
     showGoods ? getSiteArrivals(id) : Promise.resolve([]),
     showGoods ? getAllUnits() : Promise.resolve([]),
     holdsFloat ? getAdvanceRequests(id, session.userId, 5) : Promise.resolve([]),
+    // «استوديو التصميم» (A4): آخر تقرير مصادق (تقرير الجمعة) ومحضر التسليم
+    lastApprovedReport(id),
+    getHandover(id),
   ])
   if (!project) notFound()
   const myFloat = floats.get(session.userId) ?? null
@@ -98,6 +106,12 @@ export default async function SitePage({
   }
 
   const phase = currentPhase(phases, phaseRows)
+  // «استوديو التصميم» (A4): المرحلة x من N — N يجي من project_phases (عشرين اليوم)، عمرو مكتوب باليد
+  const es = espAdmin(locale).site
+  const stage = stageOf(phases, phaseRows)
+  const canPayCard = access.pay || access.validator || access.all
+  const fridayHref = `/${locale}/tache/rapport?chantier=${id}`
+  const canHandover = (access.validator || access.all) && project.status !== 'archived' && handoverOpen(stage, project.status)
   const todayReport = reports.find((r) => r.report_date === today) ?? null
   const phaseName = (code: string | null) => nameOf(locale, phases.find((p) => p.code === code))
   const taskTitle = (task: Task) => (task.template ? nameOf(locale, task.template) : task.title)
@@ -206,9 +220,49 @@ export default async function SitePage({
         )}
       </nav>
 
-      {/* ── لوحة العمل اليومية للحضيرة: حاجة تعدّي لحاجة ── */}
-      <div id="site-hub" className="grid gap-4 lg:grid-cols-12">
-        <section className={`rounded-2xl border border-line bg-surface p-4 sm:p-5 ${access.pay || access.validator || access.all ? 'lg:col-span-7' : 'lg:col-span-8'}`}>
+      {/* ── «استوديو التصميم» (A4، 07/12/2026): العمل اليومي للورشة — ثلاث بطاقات بلاصة قائمة طويلة ── */}
+      <NextBanner id="site-banner" title={es.bannerTitle} lead={es.bannerHint}>
+        <ProjectStatusPill status={project.status} t={t} />
+      </NextBanner>
+      <div id="site-cards" className="mb-4 grid gap-3 @3xl:grid-cols-3">
+        <section id="site-card-pay" className="flex flex-col rounded-[22px] border-[1.5px] border-gold-light bg-surface p-4 shadow-xs">
+          <Tag tone="gold">{es.card1Badge}</Tag>
+          <h2 className="display mt-2.5 text-base font-semibold text-ink">{es.card1Title}</h2>
+          <p className="mt-1 mb-3 text-sm leading-6 text-muted">{es.card1Body}</p>
+          <Link href={canPayCard ? `${page}/khlas` : `${page}/rapport/${today}`} className={`${btnGold} mt-auto min-h-11 w-full text-sm`}>
+            {canPayCard ? es.card1Go : es.card1Report}
+          </Link>
+        </section>
+        <section id="site-card-story" className="flex flex-col rounded-[22px] border border-line bg-surface p-4 shadow-xs">
+          <Tag tone="gray">{es.card2Badge}</Tag>
+          <h2 className="display mt-2.5 text-base font-semibold text-ink">{es.card2Title}</h2>
+          <p className="mt-1 mb-3 text-sm leading-6 text-muted">{es.card2Body}</p>
+          <Link href={canStory ? `${page}/histoire` : fridayHref} className={`${btnPrimary} mt-auto min-h-11 w-full text-sm`}>
+            {canStory ? es.card2Go : es.fridayGo}
+          </Link>
+        </section>
+        <section id="site-card-needs" className="flex flex-col rounded-[22px] border border-line bg-surface p-4 shadow-xs">
+          <Tag tone="ok">{es.card3Badge}</Tag>
+          <h2 className="display mt-2.5 text-base font-semibold text-ink">{es.card3Title}</h2>
+          <p className="mt-1 mb-3 text-sm leading-6 text-muted">
+            {es.card3Body}{' '}
+            <span className="num font-semibold text-ink">{formatNumber(open.length)}</span> {t.admin3.sites.hubOpenTasks}
+            {showGoods && orders.length > 0 && (
+              <>
+                {' · '}
+                <span className="num font-semibold text-ink">{formatNumber(orders.length)}</span> {t.admin3.sites.hubIncoming}
+              </>
+            )}
+          </p>
+          <a href={seesNeeds ? '#besoins' : '#taches'} className={`${btnGhost} mt-auto min-h-11 w-full text-sm`}>
+            {seesNeeds ? es.card3Go : es.card3Tasks}
+          </a>
+        </section>
+      </div>
+
+      {/* ── تقرير اليوم: حاجة تعدّي لحاجة ── */}
+      <div id="site-hub" className="grid gap-4">
+        <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="v2-eyebrow text-xs font-semibold text-muted">{dayLabel(today, locale)}</p>
@@ -235,56 +289,69 @@ export default async function SitePage({
           </form>
         </section>
 
-        <div className={`grid gap-4 ${access.pay || access.validator || access.all ? 'lg:col-span-5' : 'lg:col-span-4'}`}>
-          {(access.pay || access.validator || access.all) && (
-            <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
-              <div className="flex items-center gap-2.5">
-                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand text-gold-light">
-                  <Icon name="coins" className="size-4" />
-                </span>
-                <div className="min-w-0">
-                  <h2 className="display text-base font-extrabold text-ink">{t.admin3.sites.hubAccount}</h2>
-                  <p className="text-xs text-muted">{t.admin3.sites.hubAccountHint}</p>
-                </div>
-              </div>
-              <div className="mt-3.5 flex flex-wrap gap-2">
-                <Link href={`${page}/khlas`} className={`${btnPrimary} min-h-11 flex-1 text-sm`}>
-                  {t.admin3.sites.tabFriday}
-                </Link>
-                <Link href={`${page}/kashf`} className={`${btnGhost} min-h-11 text-sm`}>
-                  {t.admin3.sites.tabStatement}
-                </Link>
-              </div>
-            </section>
-          )}
+      </div>
 
-          <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
-            <div className="flex items-center gap-2.5">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-gold-soft text-gold">
-                <Icon name="helmet" className="size-4" />
-              </span>
-              <h2 className="display text-base font-extrabold text-ink">{t.admin3.sites.hubWork}</h2>
-            </div>
-            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-bold">
-              <a href="#taches" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-canvas px-3 text-ink transition hover:bg-brand-soft">
-                <span className="num text-brand">{formatNumber(open.length)}</span>
-                <span>{t.admin3.sites.hubOpenTasks}</span>
-              </a>
-              {showGoods && (
-                <a href="#livraisons" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-canvas px-3 text-ink transition hover:bg-brand-soft">
-                  <span className="num text-gold">{formatNumber(orders.length)}</span>
-                  <span>{t.admin3.sites.hubIncoming}</span>
-                </a>
-              )}
-              {canStory && (
-                <Link href={`${page}/histoire`} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-gold-light bg-gold-soft px-3 text-ink transition hover:border-brand">
-                  <Icon name="camera" className="size-3.5 text-gold" />
-                  <span>{t.chantier.story}</span>
-                </Link>
-              )}
-            </div>
-          </section>
+      {/* ── شريط المراحل (من project_phases، عددها من القاعدة)، تقرير الجمعة، ومحضر التسليم ── */}
+      <section id="site-stages" className="mt-4 rounded-[22px] border border-line bg-surface p-4 shadow-xs sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="display text-base font-semibold text-ink">{es.stagesTitle}</h2>
+          <span id="site-stage-of" data-at={stage.at} data-total={stage.total} className="font-display text-sm font-medium text-ink-soft">
+            {stage.done ? es.stagesDone : fill(es.stageOf, { x: stage.at, n: stage.total })}
+            {!stage.done && phase && <> · <strong className="text-ink">{nameOf(locale, phase)}</strong></>}
+          </span>
         </div>
+        <ol aria-label={es.stagesTitle} className="mt-3 grid gap-1" style={{ gridTemplateColumns: `repeat(${Math.max(1, phases.length)}, minmax(0, 1fr))` }}>
+          {phases.map((ph, i) => {
+            const state = stage.done || i + 1 < stage.at ? 'done' : i + 1 === stage.at ? 'now' : 'later'
+            return (
+              <li
+                key={ph.code}
+                data-phase={ph.code}
+                data-state={state}
+                title={`${i + 1} · ${nameOf(locale, ph)}`}
+                className={`h-2.5 rounded-full ${state === 'done' ? 'bg-ok' : state === 'now' ? 'bg-gold-light ring-2 ring-ink/15' : 'bg-line'}`}
+              >
+                <span className="sr-only">
+                  {i + 1} · {nameOf(locale, ph)}
+                </span>
+              </li>
+            )
+          })}
+        </ol>
+      </section>
+
+      <div className="mt-4 grid gap-3 @3xl:grid-cols-2">
+        <section id="site-friday" className="flex flex-col rounded-[22px] border border-line bg-surface p-4 shadow-xs sm:p-5">
+          <h2 className="display text-base font-semibold text-ink">{es.friday}</h2>
+          <p className="mt-1 text-sm leading-6 text-muted">{es.fridayHint}</p>
+          <p className="mt-2 mb-3 text-sm text-ink-soft">
+            {approved ? (
+              <>
+                {fill(es.fridayLast, { date: formatDate(approved.report_date) })} · <span className="num">{ltr(approved.ref)}</span> · {fill(es.fridayPhotos, { n: approved.photos })}
+              </>
+            ) : (
+              es.fridayNone
+            )}
+          </p>
+          <Link id="site-friday-go" href={fridayHref} className={`${btnPrimary} mt-auto min-h-11 text-sm`}>
+            {es.fridayGo}
+          </Link>
+        </section>
+        <section id="site-handover" className="flex flex-col rounded-[22px] border border-line bg-surface p-4 shadow-xs sm:p-5">
+          <h2 className="display text-base font-semibold text-ink">{es.handover}</h2>
+          <p className="mt-1 mb-3 text-sm leading-6 text-muted">{handover ? fill(es.handoverDone, { date: formatDate(handover.handed_on) }) : canHandover ? es.handoverHint : es.handoverLater}</p>
+          {handover ? (
+            <Link id="site-handover-go" href={`${page}/tasleem`} className={`${btnGhost} mt-auto min-h-11 text-sm`}>
+              {es.handoverSee}
+            </Link>
+          ) : (
+            canHandover && (
+              <Link id="site-handover-go" href={`${page}/tasleem`} className={`${btnGold} mt-auto min-h-11 text-sm`}>
+                {es.handoverWrite}
+              </Link>
+            )
+          )}
+        </section>
       </div>
 
       {/* ── سلعة تنتظر الوصول: طلبية واحدة ← شاشة استلامها مباشرة ── */}
