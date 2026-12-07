@@ -3,12 +3,12 @@ import { Banner, btnPrimary, btnSmall } from '@/components/ui'
 import { resubmitCompanyAction } from '@/lib/actions/partners'
 import { requireSupplier, spaceLinks, spacesOf } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
-import { countNewLeads } from '@/lib/partner-queries'
 import { partnerSpaceOf } from '@/lib/partners'
 import { sb } from '@/lib/supabase'
-import { countRfqsAwaiting } from '@/lib/supplier-rfq'
 import { getBell, getUnreadElsewhere } from '@/lib/notification-queries'
-import { countMissionsAwaiting } from '@/lib/mission-queries'
+import { partnerDoors } from '@/lib/esp-partenaire'
+import { countersOf, getPartnerState } from '@/lib/esp-partenaire-queries'
+import { ep } from '@/lib/i18n/esp-partenaire'
 
 export default async function SupplierLayout({
   children,
@@ -22,54 +22,22 @@ export default async function SupplierLayout({
   const session = await requireSupplier(locale)
   const base = `/${locale}/fournisseur`
 
-  const [{ data: supplier }, awaiting, leads, bell, missions, elsewhere] = await Promise.all([
+  const [{ data: supplier }, bell, elsewhere, state] = await Promise.all([
     sb().from('suppliers').select('company_name, trade, rejection_reason').eq('id', session.supplierId).maybeSingle(),
-    // طلبات أسعار مفتوحة لم يُجب عنها: الرقم على القائمة
-    countRfqsAwaiting(session.supplierId),
-    countNewLeads(session.supplierId),
     // إشعارات الشركة برك (04/12/2026، «الجرس كلّ فضاء وحدو»)
     getBell(session.userId, t, locale, 'company'),
-    // مهام بعثها الفريق وما جاوبش عليها (الـCRM، 25/11/2026)
-    countMissionsAwaiting(session.supplierId),
     // وعلى باب الحريف والإدارة في «فضاءاتك»: اللي ما تقراش فيهم
     getUnreadElsewhere(session.userId, 'company', spacesOf(session)),
+    // علامات الأبواب: نفس القراءة اللي تستعملها الشاشة (cache)
+    getPartnerState(session.supplierId, base),
   ])
 
-  // المزوّد، المعماري، أو البنك: كلّ واحد قائمته (21/11/2026)
+  // المزوّد، المعماري، أو البنك (21/11/2026) — وخمسة أبواب بالضبط كيما «استوديو التصميم» (07/12/2026، P1–P5):
+  // لوحة الانطلاق · صفحتي وواجهتي (%) · قطعي ونماذجي (x/y) · طلبات الحرفاء (الجديدة) · الباك والفواتير.
+  // الصفحات القديمة (الكموند، الاتّصالات، المهام، المنتجات، الإحالة…) تقعد تحت بابها (lib/esp-partenaire.ts).
   const space = partnerSpaceOf(supplier?.trade as string | null)
+  const items = partnerDoors(base, space, (supplier?.trade as string | null) ?? null, countersOf(state), ep(locale))
   const n = t.nav
-  const items = [
-    { href: base, label: n.dashboard, icon: 'grid' as const, short: t.app.short.dashboard },
-    ...(space === 'supplier'
-      ? [
-          { href: `${base}/demandes`, label: n.rfq, badge: awaiting || undefined, icon: 'file' as const, short: t.app.short.rfq },
-          { href: `${base}/commandes`, label: n.myOrders, icon: 'box' as const, short: t.app.short.orders },
-          { href: `${base}/produits`, label: n.products, icon: 'tag' as const, short: t.app.short.products },
-        ]
-      : []),
-    // طلبات الاتّصال: للمعماري «الحرفاء اللي يطلبوك»، للبنك «طلبات التمويل»
-    { href: `${base}/contacts`, label: space === 'bank' ? n.leadsBank : space === 'architect' ? n.leadsArchitect : n.leads, badge: leads || undefined, icon: 'users' as const, short: space === 'supplier' ? undefined : t.app.short.leads },
-    // «المهام المسندة» و«ملفّ أعمالي»: للمعماري والمعماري الداخلي
-    ...(space === 'architect'
-      ? [
-          { href: `${base}/missions`, label: n.myMissions, badge: missions || undefined, icon: 'file' as const },
-          { href: `${base}/portfolio`, label: n.myPortfolio, icon: 'briefcase' as const },
-        ]
-      : []),
-    // تصاميم المعماري: نماذج مساكن تحمل اسمه وشعاره
-    ...(supplier?.trade === 'architecte' ? [{ href: `${base}/modeles`, label: n.myDesigns, icon: 'home' as const }] : []),
-    { href: `${base}/entreprise`, label: n.company, icon: 'building' as const },
-    { href: `${base}/vitrine`, label: n.vitrine, icon: 'store' as const },
-    ...(space === 'supplier'
-      ? [
-          { href: `${base}/articles`, label: n.myArticles, icon: 'choices' as const },
-          { href: `${base}/projets`, label: n.myRefProjects, icon: 'briefcase' as const },
-        ]
-      : []),
-    { href: `${base}/abonnement`, label: n.subscription, icon: 'star' as const },
-    // «كل شريك ينجم يعرّفنا على شريك آخر» (الـCRM، 25/11/2026)
-    { href: `${base}/parrainage`, label: n.refer, icon: 'plus' as const },
-  ]
 
   return (
     <Shell
