@@ -130,7 +130,7 @@ describe('الباب يعرض ما اختاره، وبعد الكود يُقال
     expect(article).toContain('pendingPick: t.basket.pendingPick')
     const list = read('app/[locale]/choix/choix-view.tsx')
     expect(list).toContain('const needAccount = !session && sms.gate_estimate')
-    expect(list).toContain('{needAccount ? t.basket.pendingPick : k.inProject}')
+    expect(list).toContain('(needAccount ? t.basket.pendingPick : k.inProject)')
   })
 })
 

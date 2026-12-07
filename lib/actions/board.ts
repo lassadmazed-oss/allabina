@@ -173,7 +173,8 @@ export async function removeChoiceAction(form: FormData): Promise<void> {
   const { error } = await sb().from('client_project_choices').delete().eq('project_id', draft.id).eq('article_id', articleId)
   if (error) redirect(withFlash(page, 'err', 'generic'))
   revalidatePath(page)
-  redirect(withFlash(page, 'ok', 'choice_removed'))
+  // من «مشروعي» في الكاتالوج: يرجع لنفس الصفحة (`back`)؛ بلاش ← لوحته كيف قبل
+  redirect(withFlash(backTo(form, locale), 'ok', 'choice_removed'))
 }
 
 /** يختار معمارياً من الدليل (شريكٌ ظاهر، مهنته «معماري»)، أو ينزع اختياره */

@@ -172,3 +172,26 @@ body:has(.ds-chrome) { background: #F7F5EF; }
 :where(.ds-c-wizard) .ds-pay-bar i:nth-child(4n + 2) { background: #C98F2E; }
 :where(.ds-c-wizard) .ds-pay-bar i:nth-child(4n + 3) { background: var(--ink); }
 :where(.ds-c-wizard) .ds-pay-bar i:nth-child(4n + 4) { background: #8E969F; }
+
+/* الكاتالوج (choix.html، 07/12/2026) — زايد على التصميم في نفس لغتو: «زيد لمشروعي» نموذج يمشي للخادم، «موثّق» والمجموعة
+   في البطاقة، مشروعه في المسار في البطاقة الفحمية، والحروف تحت كلّ ثمن حتّى في التليفون (التصميم يخبّيها) */
+:where(.ds-c-choix) .ch-acts > form { display: flex; flex: 1; min-width: 0; margin: 0; }
+:where(.ds-c-choix) .ch-pick > form { display: contents; }
+:where(.ds-c-choix) .ch-price .ch-price-w { display: block; }
+:where(.ds-c-choix) .ch-city { flex-wrap: wrap; }
+:where(.ds-c-choix) .ds-ch-ok { display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px 1px 7px; border-radius: 999px; background: #E7F4EC; color: #1F8A4C; font-family: var(--font-head); font-weight: 600; font-size: 11.5px; }
+:where(.ds-c-choix) .ds-ch-ok .i { width: 12px; height: 12px; }
+:where(.ds-c-choix) .ds-ch-fam { padding: 1px 8px; border-radius: 999px; background: #F1EDE3; color: var(--ink); font-size: 11.5px; }
+:where(.ds-c-choix) .ch-firm-city .ds-ch-ok { margin-inline-start: 6px; }
+:where(.ds-c-choix) .ds-ch-step { display: block; margin-bottom: 2px; color: var(--yellow); font-size: 12px; font-weight: 600; }
+:where(.ds-c-choix) .ds-ch-total { grid-column: 1 / -1; margin: 0; font-size: 13.5px; color: #C9CED4; }
+:where(.ds-c-choix) .ds-ch-total b { color: #fff; font-family: var(--font-head); font-weight: 600; }
+:where(.ds-c-choix) .ds-ch-group + .ds-ch-group { margin-top: 26px; }
+:where(.ds-c-choix) .ds-ch-group-h { margin: 0 0 12px; font-family: var(--font-head); font-weight: 700; font-size: 17px; color: var(--ink); }
+:where(.ds-c-choix) .ch-sheet-foot > .ds-words { margin-top: -6px; text-align: end; }
+:where(.ds-c-choix) .ch-pick-t > .ds-words { font-size: 11px; font-weight: 400; color: var(--muted); }
+/* بالفرنساوي الكلام أطول من التصميم: اسم الصنف يتقسم على سطرين، و«Ajouter à mon projet» تاخذ السطر الكلّ كيما التليفون */
+[dir='ltr'] :where(.ds-c-choix) .ch-cat-n { white-space: normal; text-align: center; font-size: 12.5px; }
+[dir='ltr'] :where(.ds-c-choix) .ch-acts { flex-direction: column; align-items: stretch; gap: 6px; }
+[dir='ltr'] :where(.ds-c-choix) .ch-see { justify-content: center; }
+[dir='ltr'] :where(.ds-c-choix) .ch-add { height: auto; min-height: 38px; padding-block: 5px; line-height: 1.25; text-align: center; }

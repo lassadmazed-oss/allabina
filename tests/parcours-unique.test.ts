@@ -101,7 +101,8 @@ describe('شريط الخطوات نفسه في المسار كلّه', () => {
     expect(SIM).toContain('const steps = journeySteps(kind)')
     expect(SIM).toContain("? { key, label: j.steps.data, state: view === 'form' ? 'on' : 'done', href: view === 'form' ? null : editHref }")
     expect(SIM).toContain("? { key, label: j.steps.estimate, state: view === 'form' ? 'todo' : 'on', href: view === 'pay' ? resultHref : null }")
-    expect(CATALOGUE).toContain('current="choices"')
+    // الكاتالوج (choix.html، 07/12/2026) بلا شريط: الخطوة مكتوبة في بطاقة المشروع من نفس journeySteps
+    expect(CATALOGUE).toContain("{steps.indexOf('choices') + 1}/{steps.length} · {j.steps.choices}")
     expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).toContain('current="send"')
     // المحاكي لم يعد يحمل قاموس خطواته
     expect('steps' in (ar.works as Record<string, unknown>)).toBe(false)
@@ -211,10 +212,10 @@ describe('دار الزائر لا تضيع بين التقدير والاختي
   it('الكاتالوج يعرض مشروعه فوق — ومن وصل بلا مشروع يُدعى إلى «ابدأ مشروعك»', () => {
     // المخبّية (الزائر بلا كعكات، السرعة 06/12/2026): بلا مشروع محمول؛ اللي عندو واحد ياخذ الشخصي (middleware)
     expect(CATALOGUE).toContain('const project = draft ? draft.project : personal && (!session || (isCitizen && !board)) ? await readCarried() : null')
-    expect(CATALOGUE).toContain('<section id="journey-project"')
-    expect(CATALOGUE).toContain('<p id="journey-start"')
+    expect(CATALOGUE).toContain('<section className="ch-proj" id="journey-project"')
+    expect(CATALOGUE).toContain('<p className="ch-proj-t" id="journey-start">')
     // الكلفة الكلّية من لوحته المحسوبة في الخادم، لا من الكعكة
-    expect(CATALOGUE).toContain('formatMoney(draft.totals.total, locale)')
+    expect(CATALOGUE).toContain('<Dt v={draft.totals.total} locale={locale} />')
   })
 
   it('سياسة الخصوصية تذكر الكعكة الثانية', () => {

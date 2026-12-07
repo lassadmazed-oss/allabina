@@ -113,7 +113,8 @@ describe('الواجهة', () => {
     // لم يعد الزائر يُرسَل إلى التسجيل ليختار
     expect(article.includes('c.loginToChoose')).toBe(false)
     const list = read('app/[locale]/choix/choix-view.tsx')
-    expect(list.includes('<form action={pickArticleAction}>')).toBe(true)
+    // choix.html (07/12/2026): نفس الزرّ يزيد ولّا ينحّي (toggle)
+    expect(list.includes('<form action={on ? unpickArticleAction : pickArticleAction}>')).toBe(true)
     expect(list.includes("const canPick = !session || !!session.citizenId")).toBe(true)
   })
 
