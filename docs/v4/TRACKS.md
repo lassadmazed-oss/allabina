@@ -54,6 +54,36 @@ His request, in his words (translated):
 9. **Report after each batch.** Send the manager one message: "batch N: these rows → done (shots in …), these unverified, next: …". The manager looks at the shots before merging.
 10. **Plans are finished. Build.** No more planning-only stretches. Commit per page or per small batch.
 
+## Owner's orders, 07/12 night (passed on by agent 3, confirmed by the manager). Quality, not speed
+
+**A. All spaces on phones: "a lot more compact, less bullshit, simpler workflow".** This covers the admin, client, architect and seller/partner spaces. The bar for every space page at 375 px:
+- The first screen shows the page's main action plus at least 4 real items (cards or rows).
+- No hero blocks and no explanatory paragraphs: at most 1 short line under the title.
+- Title at most 1.3rem, outer padding at most 12px, gaps 8px, 2 cards per row.
+- Rare actions go behind "more". Never the same information twice on one screen.
+- This applies to pages already built too. Redo them before building more.
+
+**B. Closed loop: never lose what the visitor did.** The journey: simulator (1 مشروعك → 2 المعطيات → 3 التقدير → 4 التشطيبات) → partner catalogue → "زيد لمشروعي" → basket «مشروعي» → "ابدأ مشروعك".
+- The answers and the picks survive leaving the site and closing the tab.
+- "ابدأ مشروعك" from the basket goes back into the project, at its next unfinished step (normally 5 ابعثلنا), with the picks attached. It never starts from zero.
+- The send step shows and sends everything: answers + estimate + picks + contact.
+- The admin request file shows all of it.
+
+**C. Login kept.** Log in with "keep me signed in" ticked, close the browser, reopen: the header and the person's space must show them signed in.
+
+**D. Phone menu broken.** 6 of 8 tile icons show as broken images, and thin outline lines cross the whole menu (owner's screenshot).
+
+**E. Home page: the second section is our partners.** Partner cards with photo or logo, trade and city, linking to the partners page. Only FATISKA is real; the others stay marked as examples.
+
+**Who does what, in this order:**
+
+| Agent | Order |
+|---|---|
+| 1 public | D (menu) → C (login, read and fix the code now, prove it on a production build when the database is up) → B, app side (the loop, the data saved on the request) → E (home partners section) → then the side-by-side pass |
+| 2 spaces | A on every page already built (partner Today, requests, catalogue), then keep building with A applied from the start |
+| 3 admin core | A on the kit and the frame first (agent 4 inherits them; tell the manager when it's done so it gets merged), then B's admin side (`demandes/[id]` shows answers + estimate + picks, reading the shape agent 1 writes in its log), then continue |
+| 4 admin areas | A on screens 1–2 in its own CSS now; merge v4/base when the manager says the compact kit is in; continue |
+
 ## Folders, branches, ports
 
 | Agent | Folder (git worktree) | Branch | Dev server |
