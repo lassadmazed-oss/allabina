@@ -75,6 +75,16 @@ export const v4publicAr = {
     sharedCta: 'ابدأ مشروعك إنت زادة',
     send: 'ابعثلنا',
   },
+  // الصفحة الأولى، القسم الثاني «شركاؤنا» (#shuraka في التصميم، أمر صاحب المشروع 07/12)
+  home: {
+    kicker: 'اللي يبنيو معانا',
+    title: 'شركاؤنا',
+    lead: 'معماريين، مزوّدين وصنايعية نخدمو معاهم من البلان للمفتاح. شوف خدمتهم وأسوامهم، واطلب منهم مباشرة.',
+    all: 'كلّ الشركاء',
+    featured: 'شريك مميّز',
+    join: 'عندك شركة؟ اعرضها معانا',
+    joinSub: 'معماري، مزوّد ولّا صنايعي: شركتك تبان هوني.',
+  },
 }
 
 export const v4publicFr: typeof v4publicAr = {
@@ -142,5 +152,14 @@ export const v4publicFr: typeof v4publicAr = {
     readOnly: 'En lecture',
     sharedCta: 'Démarrer mon projet aussi',
     send: 'Envoyer',
+  },
+  home: {
+    kicker: 'Ils construisent avec nous',
+    title: 'Nos partenaires',
+    lead: 'Architectes, fournisseurs et artisans avec qui nous travaillons, du plan à la remise des clés. Voyez leurs réalisations et leurs prix, et contactez-les directement.',
+    all: 'Tous les partenaires',
+    featured: 'Partenaire vedette',
+    join: 'Vous avez une entreprise ? Présentez-la avec nous',
+    joinSub: 'Architecte, fournisseur ou artisan : votre entreprise apparaît ici.',
   },
 }

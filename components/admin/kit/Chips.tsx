@@ -1,7 +1,9 @@
 import Link from 'next/link'
+export { withParam } from './params'
 import { Count } from './Bits'
 
-export type Chip = { href: string; label: string; count?: number | string | null; on?: boolean }
+/** `id`: a stable hook for tests and anchors (a project file's tabs) */
+export type Chip = { href: string; label: string; count?: number | string | null; on?: boolean; id?: string }
 
 /**
  * Filter chips in ONE row (it scrolls sideways on a phone, never wraps into three lines). Links: the server reads the
@@ -34,7 +36,7 @@ export function Tabs({ items, label }: { items: readonly Chip[]; label: string }
       <ul>
         {items.map((c) => (
           <li key={c.href}>
-            <Link href={c.href} scroll={false} aria-current={c.on ? 'page' : undefined} className="ak-tab">
+            <Link id={c.id} href={c.href} scroll={false} aria-current={c.on ? 'page' : undefined} className="ak-tab">
               <span>{c.label}</span>
               <Count n={c.count} tone="ink" />
             </Link>
@@ -43,16 +45,4 @@ export function Tabs({ items, label }: { items: readonly Chip[]; label: string }
       </ul>
     </nav>
   )
-}
-
-/** the same URL with one param set (or removed when `value` is empty); keeps the other params */
-export function withParam(path: string, params: Record<string, string | string[] | undefined>, key: string, value: string | null | undefined): string {
-  const q = new URLSearchParams()
-  for (const [k, v] of Object.entries(params)) {
-    if (k === key || k === 'ok' || k === 'err' || k === 'page' || v === undefined) continue
-    for (const one of Array.isArray(v) ? v : [v]) q.append(k, one)
-  }
-  if (value) q.set(key, value)
-  const s = q.toString()
-  return s ? `${path}?${s}` : path
 }

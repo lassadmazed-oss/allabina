@@ -1,7 +1,10 @@
 import 'server-only'
+import { getConstructionMethods } from '@/lib/construction-queries'
 import { OPEN_PROJECT_STATUSES } from '@/lib/estimate-rules'
-import { safeSearch } from '@/lib/queries'
+import { getActiveStaff, getFinishingLevels, getProjectTypes } from '@/lib/project-queries'
+import { getGovernorates, safeSearch } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
+import { getVatRate } from '@/lib/vat-settings'
 
 /**
  * Reads for the projects list (V4, agent 3). New reads live here, not in the shared lib/*-queries.ts (TRACKS.md).
@@ -21,6 +24,9 @@ export type ProjectCardRow = {
   project_type_code: string | null
   project_types: Named | null
   governorates: Named | null
+  /** the technical lead: an initials avatar in the card's corner, and the «مشاريعي» chip */
+  technical_lead_id: string | null
+  lead: { full_name: string } | null
 }
 
 /** the three tabs of the list: work in progress, handed over, archived */
@@ -32,7 +38,7 @@ const STATUSES_OF: Record<ProjectTab, readonly string[]> = { open: OPEN_PROJECT_
 export const LIST_CAP = 200
 
 const COLUMNS =
-  'id, ref, name, client_name, built_area_m2, status, created_at, contract_signed_on, contract_amount, project_type_code, project_types(name_ar, name_fr), governorates(name_ar, name_fr)'
+  'id, ref, name, client_name, built_area_m2, status, created_at, contract_signed_on, contract_amount, project_type_code, project_types(name_ar, name_fr), governorates(name_ar, name_fr), technical_lead_id, lead:users!projects_technical_lead_id_fkey(full_name)'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- PostgREST filter builder without generated types
 type Filter = any
@@ -63,4 +69,13 @@ export async function getProjectCovers(ids: readonly string[]): Promise<Map<stri
   if (!ids.length) return new Map()
   const { data } = await sb().from('project_covers').select('project_id, media_id').in('project_id', [...ids])
   return new Map(((data ?? []) as { project_id: string; media_id: string }[]).map((c) => [c.project_id, c.media_id]))
+}
+
+/**
+ * What the project form needs (new project on the list, edit on the file): read only when its sheet is open
+ * (`?nouveau=1`, `?modifier=1`), in one wait.
+ */
+export async function getProjectFormData() {
+  const [types, levels, governorates, staff, defaultVat, methods] = await Promise.all([getProjectTypes(), getFinishingLevels(), getGovernorates(), getActiveStaff(), getVatRate(), getConstructionMethods(false)])
+  return { types, levels, governorates, staff, defaultVat, methods }
 }

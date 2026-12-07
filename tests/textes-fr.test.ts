@@ -141,7 +141,8 @@ describe('اسم المعماري تحت النماذج وفي الأولى', ()
     // الأولى = أقسام التصميم (06/12/2026، «الصفحات اللي صمّمتها استعملهم كيما هوما»): شريط المعماريين ما عادش فيها؛
     // الأسماء اللي تبان فيها (الشركاء والقطع) تتقرا بالفرنسية كي تكون
     const bottom = read('components/ds/home/HomeBottom.tsx')
-    expect(bottom).toContain("const shown = partners.map((p) => inLocale(locale, p, ['company_name']))")
+    // «شركاؤنا» (07/12/2026): اسم الشريك بالفرنسية كي يكون
+    expect(read('app/[locale]/page.tsx')).toContain('name: partnerIn(locale, x).company_name,')
     expect(bottom).toContain("a: inLocale(locale, a, ['name', 'company_name'])")
   })
 })

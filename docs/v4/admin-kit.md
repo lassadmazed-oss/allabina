@@ -34,7 +34,8 @@ Agent 3 owns it. Ask for changes in your log under "Needs from other tracks".
 2. **Side trips (create, edit, details) open in the `Sheet`**, never as a new page.
 3. **Lists use `Table`.** It becomes cards on a phone.
    - Filters are `Chips`, in one row.
-   - Tabs are `Tabs` with `?tab=`. Render only the open tab.
+   - Tabs are `Tabs` with `?tab=`. Render only the open tab. An item can take an `id` (a stable hook for tests and anchors).
+     Keep the labels short enough for one row of a 375 phone (the project file has its own short names).
 4. **Every dinar amount uses `Money`** (the amount in words goes under it). Stat tiles take `amount` + `locale`.
 5. **Dense grids**: `Grid` gives 2 per row on a phone and 4 on a wide screen. `kind="wide"` gives 1 / 2.
 6. **Icons**: `Ic3d name="…"` uses the 3D set in `public/ds/icons/ai`. Never draw an icon, never use emoji.
@@ -57,7 +58,6 @@ import { PageHead, MoreItem, Btn, Chips, Tabs, withParam, Stats, Stat, Table, Ca
 
 ```tsx
 <PageHead
-  kicker={v.doors.partners}
   title="الشركاء"
   sub="من أوّل اتّصال للباك المدفوع."
   action={<Btn sheet="new-partner" kind="gold" ai="handshake">زيد شريك</Btn>}
@@ -69,6 +69,8 @@ import { PageHead, MoreItem, Btn, Chips, Tabs, withParam, Stats, Stat, Table, Ca
 </PageHead>
 ```
 
+- `kicker`: only extra context the frame doesn't show (Today's date, a file's ref). **Never the door name**: the top bar
+  (phone) and the rail (desktop) already show it, and the owner wants nothing twice. `tests/v4-admin-core.test.ts` checks it.
 - `back={{ href, label }}`: on a detail screen, the list it came from.
 - `Btn` takes one of three targets:
   - `href`: a link;
@@ -148,6 +150,7 @@ import { PageHead, MoreItem, Btn, Chips, Tabs, withParam, Stats, Stat, Table, Ca
   <Stat value={12} label="يستنّاو ردّك" tone="gold" href={…} ai="handshake" />
   <Stat value={formatMoney(total, locale)} amount={total} locale={locale} label="مداخيل الشهر" ai="coins" />
 </Stats>
+{/* `bars`: on a narrow screen only the bars (6+ steps); say the current step elsewhere, e.g. the project file's band */}
 <Steps label="مراحل الشريك" words={v.kit}
   steps={[{ label: 'مرشّح', state: 'done' }, { label: 'اتّصلنا', state: 'done' }, { label: 'الباك تعرض', state: 'now' },
           { label: 'يخلّص', state: 'next' }, { label: 'منشور', state: 'next' }]} />

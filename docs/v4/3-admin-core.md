@@ -1,5 +1,11 @@
 # Agent 3, admin frame, kit, speed, clients / projects / worksite
 
+> **NEXT after restart (07/12):** demandes/[id]: show «يحبّ يبدا: …» in the top meta row (`#request-start`, only when
+> `wanted_start` is not null, gold when `startsSoon`) with the WIP helper `components/admin/requests/wanted.ts`; texts
+> `v4admin.requests.{wantedStartLine, soon}` (ar «يحبّ يبدا: {month}» / «يبدا قريب», fr «Début souhaité : {month}» /
+> «Début proche»); a «يبدا قريب» pill in the requests list for open requests; a unit test. Picks on both paths: checked in
+> the code (see Needs: the team email is the real gap). Then the kit rebuild of demandes / suivi / citoyens.
+
 ## Plan
 
 ### What is there today (inventory, 07/12)
@@ -101,6 +107,43 @@ reception in sheets) → missions, montage, kashf.
   - Project file, speed: site access starts with the project read; the head paints at once; the step, the next-step box and
     the open tab stream in parallel (were project → facts → tab). Offers read with the versions. Visual rebuild next.
   - Tests changed on purpose: corbeille-projets, dossier-projet, fiche-projet, droits-etude, tva-contrat.
+
+- **07/12 · the project file rebuilt with the kit** (tsc clean, vitest green; mock shots, no database yet):
+  - Head: back to the list, name, ref · city · m², the 7 stages as a strip (names on wide screens, bars only on a phone).
+    Rare actions behind "more": only «احذف المشروع…» (projects.delete, not for "active", not when already in the bin).
+  - ONE dark band: the next step, how many, at whom, since when, the technical lead, and its one gold button (same target as
+    before, `nextHrefOf`). The lead is no longer repeated on the card.
+  - Four tabs as kit pills (ids `file-tab-*` kept; shorter French names so the four fit one 375 row: Aperçu · Étude et devis ·
+    Chantier · Finances).
+  - Overview: 3 tiles (last validated quote · last report · original budget, each by its permission), the card as label →
+    value lines with its status pill, «عدّل البطاقة» and the status form on it, requests and other projects folded (kit tables).
+  - Study: the study card (current version, prices blocking the send, open the quote, offers), metres (shared), quotes as a kit
+    table with «ديفي جديد» in a sheet, offers, architect and missions.
+  - Worksite: reports (kit table), phases (shared), delivery (facts), purchases (shared). Money: budget tiles + bar (link to the
+    budget page), contract, instalments, payments (shared), documents.
+  - Edit the card: in the sheet (`?modifier=1`, form data read only then); delete: in the sheet (`?supprimer=1`, footprint read
+    only then, `components/admin/projects/TrashProject.tsx`). `/modifier`, `/supprimer` and `/projets/nouveau` check the
+    permission first, then redirect to their sheet (forbidden stays «ممنوع»); the save action's `?err=` goes along.
+  - The trash bar shows only in the bin (restore / erase); «احذف…» moved to "more".
+  - Kit: `Tabs` items take an `id`; `Steps` takes `bars`. New parts in `components/admin/projects/FileParts.tsx`.
+  - The shared cards (MetresCard, ProjectPhases, ProjectPurchases, ContractCard, InstallmentsCard, ClientPaymentsCard,
+    ProjectDocuments, ClientOffersList, TrashBar) keep their old look: not my files. `.ak-stack` spaces them.
+  - Tests changed on purpose: amount-words (a kit `<Stat amount>` tile carries the words, counted in kit pages only),
+    corbeille-projets, dossier-projet, fiche-projet, droits-etude, tva-contrat. New block in `tests/v4-admin-core.test.ts`.
+
+- **07/12 · the manager's review of the file** (96a4ec5): the client's budget is «ميزانية الحريف» / «Budget du client» (the
+  adopted budget keeps «الميزانية»); no empty "last report" tile before the first report; the card shows 6 key facts (client,
+  place, area, dates, client's budget, method) then «المزيد (n)»; the kind and the status on the card's sub line. The amount in
+  words stays everywhere (owner's rule; the manager withdrew that point).
+
+- **07/12 · projects list: the lead and «مشاريعي»** (tsc clean, vitest 2956 green; mock shots `MOCK-projets-lead-ar-*.png`):
+  - The technical lead as a 22px initial in the photo's other corner (full name on hover and for screen readers), gold when
+    it is me. Read in the same query (`lead:users!projects_technical_lead_id_fkey(full_name)`), no extra trip.
+  - «مشاريعي» chip first in the chip row (only when I lead at least one project in this tab): keeps the projects I lead; the
+    stage chips then count inside it. Search and pages keep it (`?moi=1`).
+  - Bug fixed on the way: the chip, page and "new project" links were built from a URL that already had its `?`
+    (`?status=done?status=done&etape=…`). All built from the bare path now (`linkWith`), with a unit test.
+  - `withParam` moved to `components/admin/kit/params.ts` (plain TS, so tests can call it); the kit still exports it.
 
 ## Next
 
@@ -221,11 +264,11 @@ My 52 rows from `docs/v4/PAGES.md` (07/12). Status: todo · wip · unverified ·
 | `/admin/projets/[id]/ahda` | todo | | |
 | `/admin/projets/[id]/budget/ahda/[rid]` | todo | | |
 | `/admin/projets/[id]/budget` | todo | | |
-| `/admin/projets/[id]/modifier` | todo | | |
-| `/admin/projets/[id]` | wip | speed done (head paints with the project; step, next step and the open tab stream in parallel); kit redesign next | needs local DB |
-| `/admin/projets/[id]/supprimer` | todo | | |
+| `/admin/projets/[id]/modifier` | redirect | → the file's edit sheet (`?modifier=1`), after `projects.file`; keeps `?err=` | – |
+| `/admin/projets/[id]` | unverified | kit rebuild: head + 7-stage strip, one next-step band, 4 tabs, edit / delete / new quote in sheets; speed: head paints with the project, step and tab stream | mock shots `MOCK-projet-file-*.png`; needs local DB |
+| `/admin/projets/[id]/supprimer` | redirect | → the file's delete sheet (`?supprimer=1`), after `projects.delete` | – |
 | `/admin/projets/nouveau` | redirect | → `/admin/projets?nouveau=1` (the sheet), keeps `?err=` from the save action | – |
-| `/admin/projets` | unverified | photo cards (2/4 per row), 3 tabs + stage chips, one search, 48 a page, new project in the sheet; delete moved to the file's trash bar | needs local DB |
+| `/admin/projets` | unverified | photo cards (2/4 per row) with the lead's initial, 3 tabs + «مشاريعي» + stage chips, one search, 48 a page, new project in the sheet; delete on the file ("more") | mock shots `MOCK-projets-lead-ar-*.png`; needs local DB |
 | `/admin/suivi` | todo | | |
 
 ## Migrations (local only)
@@ -237,6 +280,33 @@ None yet.
 
 ## Needs from other tracks
 
+- **Manager (+ agent 1 for the email text): the team's «مطلب جديد» email misses most of the request** (found 07/12, read
+  in the code, not run). `on_request_created()` (20261215090000_notifications.sql) queues `request_digest(new)` into
+  `notification_emails` at INSERT time, and `lib/notify-emails.ts` sends that frozen payload. But both client paths
+  (`lib/actions/board.ts` «ابعث مشروعي», `lib/actions/citizen-portal.ts` «ابدأ مشروعك» / the estimate) call
+  `create_housing_request` with type, place, area, level and note only, then write floors, budget, plan, architect,
+  work kind (fence / shop), linear metres and `wanted_start` with later UPDATEs. So the email has none of them, and a
+  fence or shop request reads as a house. Proposed fix (none of these files is mine):
+  1. Migration `2027…_v4_request_digest_fresh.sql`: `create or replace function request_digest(r housing_requests)` adding
+     `'wanted_start', to_char(r.wanted_start, 'YYYY-MM')`, plus `create function request_digest_by_id(p_id uuid) returns
+     jsonb` = `select request_digest(r) from housing_requests r where r.id = p_id`.
+  2. `lib/notify-emails.ts` `deliver()`: for `team:request_new` (and `team:complement`), take the id from `q.link`
+     (`/admin/demandes/<uuid>`), call `sb().rpc('request_digest_by_id', { p_id })` and use `{ ...q.payload, ...fresh }`.
+     The flush runs in `after()` and in the daily cron, so the action's updates are committed by then.
+  3. `lib/notify-email-text.ts` `projectRows()`: a row «يحبّ يبدا» / «Début souhaité» with the month name (same format as
+     `components/admin/requests/wanted.ts` `wantedStartLabel`), text keys in `t.notify.email`.
+
+- **Manager, `scripts/check-access.mjs`** (it does not follow redirects): `/projets/nouveau` and `/projets/[id]/modifier` now
+  check the right, then redirect to their sheet. Rows to change:
+  - line 104 `['/ar/admin/projets/nouveau', …]`: direction/admin/technique now give `→ /ar/admin/projets`; fournisseur
+    `forbidden` and anonyme `login` stay.
+  - line 510 (technique sees the contract fields on "new project"): check `/ar/admin/projets?nouveau=1` instead.
+  - line 415 (direction opens «عدّل البطاقة»): check `${file}?modifier=1` (the form is in the sheet, `inForm` still works).
+    Lines 416-417 (ingenieur, commercial → forbidden) stay on `/modifier`. Optional: `${file}?modifier=1` as ingenieur → ok and
+    `!inForm(h, 'name="client_name"')`.
+  - line 405 (`?tab=demande` as commercial: `project-facts` + `file-head`) and 407 (`?tab=contrat`, no `file-tab-finance`,
+    no `file-budget`) still hold: the ids are kept.
+
 - `lib/admin-doors.ts`, `components/AdminDoors.tsx` (now mine, manager 07/12): the new frame doesn't use them. `outils`
   (agent 4) and `tests/admin-v3.test.ts`, `tests/guards.test.ts` still import `lib/admin-doors.ts`; I delete both files once
   agent 4's new `outils` drops the import.
@@ -245,7 +315,7 @@ None yet.
 
 ## Ask the owner
 
-- Projects list (07/12): the card no longer shows the technical lead (it is on the project file). Must it come back on the card,
-  or as a "my projects" chip?
+- To confirm (projects list, 07/12, done by the manager's rule): the technical lead as a 22px initial in the card's corner,
+  and a «مشاريعي» chip (the projects I lead). Keep both?
 
 - (none for now: the manager confirmed the door list, 07/12)

@@ -113,7 +113,8 @@ describe('الإحالات', () => {
   })
 
   it('في فضاء كلّ شريك، وفي البطاقة «جات بإحالة من»؛ لا وعد ولا مقابل', () => {
-    expect(PORTAL).toContain('{ href: `${base}/parrainage`, label: n.refer')
+    // V4 (07/12/2026): referring lives in the «Pack & account» door
+    expect(PORTAL).toContain('also: [`${base}/parrainage`]')
     expect(CARD).toContain('id="prospect-referrer"')
     expect(ar.referral.noPromise).toContain('ما فمّا حتّى وعد ولا مقابل')
     expect(fr.referral.noPromise).toContain('Aucune promesse')

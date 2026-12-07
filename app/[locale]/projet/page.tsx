@@ -5,11 +5,12 @@ import { ArrowGlyph } from '@/components/ds/b6/parts'
 import { DsFlashLine } from '@/components/ds/b6/DsFlash'
 import { Ic3d } from '@/components/ds/light'
 import BoardV4, { boardPhoto, iconOf } from '@/components/ds/v4/BoardV4'
+import { NEW_PROJECT_QUERY } from '@/lib/ds/journey-resume'
 import { PhotoHero, SecHead } from '@/components/ds/v4/kit'
 import { getSession } from '@/lib/auth'
 import { formatQuantity } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { simulatorQuery } from '@/lib/journey'
+import { sendQuery, simulatorQuery } from '@/lib/journey'
 import { codeFlow, getSmsSettings } from '@/lib/phone-codes'
 import { clientDoor } from '@/lib/sms'
 import { getVisitorBoard, readBasket } from '@/lib/visitor-basket'
@@ -59,8 +60,17 @@ export default async function VisitorProjectPage({ params, searchParams }: { par
   const house = board.carried
   const shop = board.house.work_kind === 'amenagement'
   const floorLabel = (n: number) => (n === 1 ? t.sim.floorGround : `${t.sim.floorPlus} ${n - 1}`)
-  // بعد الحساب: دارٌ حسبها تُبعث من شاشة «ابعثلنا» بلوحته؛ وغيرها يكمّل في لوحته (يكتب معطيات داره أوّلاً)
-  const next = house && !shop ? `/${locale}/citoyen/demandes/nouvelle?travaux=construction&projet=1` : `/${locale}/citoyen/projet`
+  // بعد الحساب يوصل لـ«ابعثلنا» بكلّ ما عملو، موش من الصفر («المسار المسكّر»، 07/12/2026) — نفس قاعدة الكاتالوج:
+  //   · دار حسبها وقطع ← «ابعثلنا» بلوحته (التسجيل يدخّل الدار والقطع للوحته، adoptVisitorBasket)
+  //   · دار بلا قطع ← «ابعثلنا» بداره كيما حسبها في العنوان: التسجيل ما يفتحش لوحة بلا قطع (lib/board-draft.ts)، فـ«?projet=1»
+  //     كان يوصّلو لنموذج فارغ يسألو على داره من جديد
+  //   · بلا دار، ولّا محلّ ← لوحته في فضاءه، يكتب فيها معطيات داره
+  const next =
+    house && !shop
+      ? board.lines.length > 0
+        ? `/${locale}/citoyen/demandes/nouvelle?travaux=construction&projet=1`
+        : `/${locale}/citoyen/demandes/nouvelle?${sendQuery(house)}`
+      : `/${locale}/citoyen/projet`
   const signupHref = `/${locale}/citoyen/entrer?next=${encodeURIComponent(next)}`
   // نفس كلمات Flash (components/ui.tsx): t.err للغلط، t.msg لـ«تمّ»
   const errText = sp.err ? ((t.err as Record<string, string>)[sp.err] ?? t.err.generic) : null
@@ -73,8 +83,9 @@ export default async function VisitorProjectPage({ params, searchParams }: { par
     </>
   )
 
-  // حساب إدارة أو شريك: لا باني له. ولّا ما اختار شي: الواجهة بزرّ الكاتالوج والأصناف كأبواب
-  if (session || board.lines.length === 0) {
+  // حساب إدارة أو شريك: لا باني له. ولّا ما اختار شي وما حسبش دارو: الواجهة بزرّ الكاتالوج والأصناف كأبواب.
+  // حسب دارو وما اختارش قطع (يرجع من «ابدأ مشروعك»، 08/12/2026): اللوحة بدارو ومجموعها و«ابعثلنا» — موش «ما اخترت شي»
+  if (session || (board.lines.length === 0 && !house)) {
     const open = board.categories.filter((cat) => cat.is_active)
     return (
       <>
@@ -158,7 +169,7 @@ export default async function VisitorProjectPage({ params, searchParams }: { par
               ) : (
                 <p id="basket-suggested" className="v4-pj-house v4-pj-house--sug">
                   <span>{b.suggested}</span>
-                  <Link href={`/${locale}/commencer`} className="v4-link">
+                  <Link href={`/${locale}/commencer?${NEW_PROJECT_QUERY}`} className="v4-link">
                     {b.startCta}
                   </Link>
                 </p>

@@ -1,16 +1,22 @@
-import Shell from '@/components/Shell'
-import { Banner, btnPrimary, btnSmall } from '@/components/ui'
+import SpaceFrame, { type Door } from '@/components/espaces/SpaceFrame'
 import { resubmitCompanyAction } from '@/lib/actions/partners'
 import { requireSupplier, spaceLinks, spacesOf } from '@/lib/auth'
+import { formatNumber } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
-import { countNewLeads } from '@/lib/partner-queries'
-import { partnerSpaceOf } from '@/lib/partners'
-import { sb } from '@/lib/supabase'
-import { countRfqsAwaiting } from '@/lib/supplier-rfq'
 import { getBell, getUnreadElsewhere } from '@/lib/notification-queries'
-import { countMissionsAwaiting } from '@/lib/mission-queries'
+import { isUnlimited } from '@/lib/partners'
+import { MIN_PHOTOS, getPartnerState } from '../_lib/state'
 
-export default async function SupplierLayout({
+/**
+ * The partner space (V4): five doors instead of 6 to 14 links, the same for a supplier, an architect and a bank,
+ * each with its live counter. Every older page keeps its address and lives under one door (`also`).
+ *  1. Today: how complete the page is (%)
+ *  2. Requests: clients · team quotes · confirmed orders · missions (new + waiting)
+ *  3. Catalogue (supplier, items x / y) · My designs (architect) · My clients (bank)
+ *  4. My page & work (photos x / y)
+ *  5. Pack & account (days left)
+ */
+export default async function PartnerLayout({
   children,
   params,
 }: {
@@ -21,96 +27,96 @@ export default async function SupplierLayout({
   const t = getDict(locale)
   const session = await requireSupplier(locale)
   const base = `/${locale}/fournisseur`
+  const d = t.v4espaces.partner
 
-  const [{ data: supplier }, awaiting, leads, bell, missions, elsewhere] = await Promise.all([
-    sb().from('suppliers').select('company_name, trade, rejection_reason').eq('id', session.supplierId).maybeSingle(),
-    // طلبات أسعار مفتوحة لم يُجب عنها: الرقم على القائمة
-    countRfqsAwaiting(session.supplierId),
-    countNewLeads(session.supplierId),
-    // إشعارات الشركة برك (04/12/2026، «الجرس كلّ فضاء وحدو»)
+  const [state, bell, elsewhere] = await Promise.all([
+    getPartnerState(session.supplierId, session.supplierStatus),
+    // the company's notifications only («الجرس كلّ فضاء وحدو»)
     getBell(session.userId, t, locale, 'company'),
-    // مهام بعثها الفريق وما جاوبش عليها (الـCRM، 25/11/2026)
-    countMissionsAwaiting(session.supplierId),
-    // وعلى باب الحريف والإدارة في «فضاءاتك»: اللي ما تقراش فيهم
     getUnreadElsewhere(session.userId, 'company', spacesOf(session)),
   ])
-
-  // المزوّد، المعماري، أو البنك: كلّ واحد قائمته (21/11/2026)
-  const space = partnerSpaceOf(supplier?.trade as string | null)
+  const space = state.kind
+  const c = state.counts
   const n = t.nav
-  const items = [
-    { href: base, label: n.dashboard, icon: 'grid' as const, short: t.app.short.dashboard },
-    ...(space === 'supplier'
-      ? [
-          { href: `${base}/demandes`, label: n.rfq, badge: awaiting || undefined, icon: 'file' as const, short: t.app.short.rfq },
-          { href: `${base}/commandes`, label: n.myOrders, icon: 'box' as const, short: t.app.short.orders },
-          { href: `${base}/produits`, label: n.products, icon: 'tag' as const, short: t.app.short.products },
-        ]
-      : []),
-    // طلبات الاتّصال: للمعماري «الحرفاء اللي يطلبوك»، للبنك «طلبات التمويل»
-    { href: `${base}/contacts`, label: space === 'bank' ? n.leadsBank : space === 'architect' ? n.leadsArchitect : n.leads, badge: leads || undefined, icon: 'users' as const, short: space === 'supplier' ? undefined : t.app.short.leads },
-    // «المهام المسندة» و«ملفّ أعمالي»: للمعماري والمعماري الداخلي
-    ...(space === 'architect'
-      ? [
-          { href: `${base}/missions`, label: n.myMissions, badge: missions || undefined, icon: 'file' as const },
-          { href: `${base}/portfolio`, label: n.myPortfolio, icon: 'briefcase' as const },
-        ]
-      : []),
-    // تصاميم المعماري: نماذج مساكن تحمل اسمه وشعاره
-    ...(supplier?.trade === 'architecte' ? [{ href: `${base}/modeles`, label: n.myDesigns, icon: 'home' as const }] : []),
-    { href: `${base}/entreprise`, label: n.company, icon: 'building' as const },
-    { href: `${base}/vitrine`, label: n.vitrine, icon: 'store' as const },
-    ...(space === 'supplier'
-      ? [
-          { href: `${base}/articles`, label: n.myArticles, icon: 'choices' as const },
-          { href: `${base}/projets`, label: n.myRefProjects, icon: 'briefcase' as const },
-        ]
-      : []),
-    { href: `${base}/abonnement`, label: n.subscription, icon: 'star' as const },
-    // «كل شريك ينجم يعرّفنا على شريك آخر» (الـCRM، 25/11/2026)
-    { href: `${base}/parrainage`, label: n.refer, icon: 'plus' as const },
+  const of = (x: number, max: number) => `${formatNumber(x)}/${isUnlimited(max) ? '∞' : formatNumber(max)}`
+
+  const third: Door =
+    space === 'supplier'
+      ? { href: `${base}/articles`, label: d.doors.catalogue, short: d.short.catalogue, ai: 'pricetag', count: { value: of(c.items, c.itemsMax) }, hint: `${formatNumber(c.items)} ${d.hints.items}`, also: [`${base}/produits`] }
+      : space === 'architect'
+        ? { href: `${base}/modeles`, label: d.doors.designs, short: d.short.designs, ai: 'blueprint', count: { value: c.designs }, hint: `${formatNumber(c.designs)} ${d.hints.designs}` }
+        : { href: `${base}/clients`, label: d.doors.clients, short: d.short.clients, ai: 'handshake', count: { value: c.clients } }
+
+  const days = state.pack?.daysLeft
+  const doors: Door[] = [
+    { href: base, exact: true, label: d.doors.today, short: d.short.today, ai: 'flag', count: { value: `${state.percent}%`, hot: state.percent < 100 }, hint: `${state.percent}% ${d.hints.complete}` },
+    {
+      href: `${base}/contacts`,
+      label: d.doors.requests,
+      short: d.short.requests,
+      ai: 'mail',
+      count: { value: c.waiting, hot: c.waiting > 0 },
+      hint: `${formatNumber(c.waiting)} ${d.hints.waiting}`,
+      also: [`${base}/demandes`, `${base}/commandes`, `${base}/missions`],
+    },
+    third,
+    {
+      href: `${base}/vitrine`,
+      label: space === 'bank' ? d.doors.pageBank : d.doors.page,
+      short: d.short.page,
+      ai: 'shop',
+      count: { value: of(c.photos, c.photosMax), hot: c.photos < MIN_PHOTOS },
+      hint: `${formatNumber(c.photos)} ${d.hints.photos}`,
+      also: [`${base}/entreprise`, `${base}/portfolio`, `${base}/projets`],
+    },
+    {
+      href: `${base}/abonnement`,
+      label: d.doors.pack,
+      short: d.short.pack,
+      ai: 'medal',
+      count: days !== null && days !== undefined ? { value: formatNumber(Math.max(0, days)), hot: days <= 15 } : undefined,
+      hint: days !== null && days !== undefined ? `${formatNumber(Math.max(0, days))} ${d.hints.daysLeft}` : state.pack?.is_free ? undefined : d.hints.noPack,
+      also: [`${base}/parrainage`],
+    },
   ]
 
+  // pending, refused (with its reason and a way to send again), suspended: above every page
+  const notice = (
+    <>
+      {session.supplierStatus === 'pending' && <div className="es-note is-warn">{t.portal.pendingBanner}</div>}
+      {session.supplierStatus === 'rejected' && (
+        <div id="company-rejected" className="es-note is-bad">
+          <p>
+            <b>{t.portal.rejectedBanner}</b> {state.rejectionReason ?? ''}
+          </p>
+          <p className="text-xs">{t.portal.rejectedHint}</p>
+          <form action={resubmitCompanyAction}>
+            <input type="hidden" name="locale" value={locale} />
+            <button id="company-resubmit" type="submit" className="es-btn es-btn-ink es-btn-sm">
+              {t.portal.resubmit}
+            </button>
+          </form>
+        </div>
+      )}
+      {session.supplierStatus === 'suspended' && <div className="es-note is-bad">{t.portal.suspendedBanner}</div>}
+    </>
+  )
+
   return (
-    <Shell
+    <SpaceFrame
       locale={locale}
       t={t}
+      space="company"
       spaceLabel={space === 'bank' ? n.bankSpace : space === 'architect' ? n.architectSpace : n.supplierSpace}
-      userName={supplier?.company_name ?? session.fullName}
+      home={base}
+      userName={state.name || session.fullName}
       userRole={session.fullName}
+      doors={doors}
       bell={{ data: bell, allHref: base, space: 'company' }}
-      items={items}
       spaces={spaceLinks(session, locale, t.spaces, 'company', elsewhere)}
+      notice={notice}
     >
-      {/* الشكل الجديد V2، المرحلة الخامسة (02/12/2026): نفس شكل شاشات الحضيرة (.v2-site) وزايد شكل الفضاءات (.v2-space) — app/globals.css */}
-      <div className="v2-site v2-space">
-        {session.supplierStatus === 'pending' && (
-          <div className="mb-5">
-            <Banner tone="warn">{t.portal.pendingBanner}</Banner>
-          </div>
-        )}
-        {/* «ما اتقبلش» بسبب (على طريقة مزاد، 03/12/2026): يقرا السبب، يصلّح، ويعاود يبعث */}
-        {session.supplierStatus === 'rejected' && (
-          <div id="company-rejected" className="mb-5 grid gap-3 rounded-2xl border border-bad/30 bg-bad-soft px-4 py-3">
-            <p className="text-sm leading-6 text-ink">
-              <span className="font-bold">{t.portal.rejectedBanner}</span> {(supplier?.rejection_reason as string | null | undefined) ?? ''}
-            </p>
-            <p className="text-xs leading-6 text-ink-soft">{t.portal.rejectedHint}</p>
-            <form action={resubmitCompanyAction}>
-              <input type="hidden" name="locale" value={locale} />
-              <button id="company-resubmit" type="submit" className={`${btnPrimary} ${btnSmall}`}>
-                {t.portal.resubmit}
-              </button>
-            </form>
-          </div>
-        )}
-        {session.supplierStatus === 'suspended' && (
-          <div className="mb-5">
-            <Banner tone="bad">{t.portal.suspendedBanner}</Banner>
-          </div>
-        )}
-        {children}
-      </div>
-    </Shell>
+      {children}
+    </SpaceFrame>
   )
 }

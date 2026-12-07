@@ -1,7 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { planWantedStart } from '@/lib/ds/plan-start'
+import { parseWantedStart } from '@/lib/wanted-start'
 import { PHOTOS, photoFile, type PhotoName } from '@/components/ds/v4/photos'
-import { SHORT_SESSION_COOKIE, isSessionCookie, sessionOnly, wantsShortSession } from '@/lib/ds/remember'
+import { NEW_PROJECT_QUERY, resumeTarget } from '@/lib/ds/journey-resume'
+import { HINT_COOKIE, SHORT_SESSION_COOKIE, hintOptions, isSessionCookie, sessionOnly, wantsShortSession } from '@/lib/ds/remember'
 import { SESSION_COOKIE_OPTIONS } from '@/lib/session-cookie'
 
 /**
@@ -43,6 +46,16 @@ describe('«خلّيني داخل في الجهاز هذا» (الدخول)', ()
     expect(a).toContain('return await loginAction(prev, form)')
     expect(a).toContain('throw error')
   })
+
+  it('الدخول يحطّ علامة «عندو حساب» بنفسو (Next يرمي كعكات الصفحة اللي بعد العملية)، بنفس خصائص الـmiddleware', () => {
+    expect(HINT_COOKIE).toBe('labina-hint')
+    expect(hintOptions(false)).toMatchObject({ path: '/', sameSite: 'lax', httpOnly: false, maxAge: 60 * 60 * 24 * 30 })
+    expect(hintOptions(true)).not.toHaveProperty('maxAge')
+    expect(hintOptions(true)).toMatchObject({ path: '/', httpOnly: false })
+    expect(read('lib/ds/login-action.ts')).toContain("store.set(HINT_COOKIE, '1', hintOptions(short))")
+    // نفس العلامة اللي يحطّها الـmiddleware (withHint): كان تتبدّل غادي، تتبدّل هنا زادة
+    expect(read('middleware.ts')).toContain("response.cookies.set(ACCOUNT_HINT_COOKIE, '1', { path: '/', sameSite: 'lax', secure: process.env.NODE_ENV === 'production', httpOnly: false, maxAge: 60 * 60 * 24 * 30 })")
+  })
 })
 
 describe('لبنات V4 (components/ds/v4)', () => {
@@ -66,5 +79,78 @@ describe('لبنات V4 (components/ds/v4)', () => {
     const forbidden = read('app/[locale]/interdit/page.tsx')
     expect(forbidden).toContain('photo="phase-structure"')
     expect(forbidden).not.toMatch(/getSession|cookies\(|headers\(/)
+  })
+})
+
+describe('«المسار المسكّر» (أمر صاحب المشروع، 07/12): الأجوبة تقعد، و«ابدأ مشروعك» يكمّل', () => {
+  it('«ابدأ مشروعك» يرجع للخطوة الجاية اللي ما كمّلهاش، موش من الصفر', () => {
+    const send = '/ar/citoyen/demandes/nouvelle?travaux=construction&projet=1'
+    expect(resumeTarget('ar', { who: 'citizen', draft: { work_kind: 'construction', details_confirmed: true, picks: 0 }, carried: false })).toBe(send)
+    expect(resumeTarget('ar', { who: 'citizen', draft: { work_kind: 'construction', details_confirmed: true, picks: 3 }, carried: false })).toBe(send)
+    expect(resumeTarget('ar', { who: 'citizen', draft: { work_kind: 'amenagement', details_confirmed: true, picks: 2 }, carried: false })).toBe('/ar/citoyen/projet')
+    expect(resumeTarget('ar', { who: 'citizen', draft: { work_kind: 'construction', details_confirmed: false, picks: 2 }, carried: false })).toBe('/ar/citoyen/projet')
+    expect(resumeTarget('fr', { who: 'citizen', draft: null, carried: true })).toBe('/fr/citoyen/projet')
+    // لوحة فارغة بلا دار، ولّا ما عندو شيء: البداية العادية
+    expect(resumeTarget('ar', { who: 'citizen', draft: { work_kind: 'construction', details_confirmed: false, picks: 0 }, carried: false })).toBeNull()
+    expect(resumeTarget('ar', { who: 'citizen', draft: null, carried: false })).toBeNull()
+    expect(resumeTarget('ar', { who: 'visitor', carried: true, picks: 0 })).toBe('/ar/projet')
+    expect(resumeTarget('ar', { who: 'visitor', carried: false, picks: 4 })).toBe('/ar/projet')
+    expect(resumeTarget('ar', { who: 'visitor', carried: false, picks: 0 })).toBeNull()
+    expect(resumeTarget('ar', { who: 'other' })).toBeNull()
+  })
+
+  it('الصفحة «/commencer/suite» تحوّل ولّا ترسم البداية، و«مشروع آخر» ديما للبداية', () => {
+    const page = read('app/[locale]/commencer/suite/page.tsx')
+    expect(page).toContain('if (target) redirect(target)')
+    expect(page).toContain('<StartView locale={locale} sp={{}} session={session} />')
+    expect(page).toContain('robots: { index: false, follow: false }')
+    expect(NEW_PROJECT_QUERY).toBe('nouveau=1')
+    // روابط «نوع آخر / مشروع آخر / احسب دارك»: البداية ديما (ما يرجعوش لـ«كمّل»)
+    const sim = read('app/[locale]/simulateur/simulateur-view.tsx')
+    expect(sim).toContain('const startNew = `${start}?${NEW_PROJECT_QUERY}`')
+    expect(sim).not.toMatch(/href=\{start\}|href: start\b|startHref=\{start\}/)
+    expect(read('app/[locale]/projet/page.tsx')).toContain('href={`/${locale}/commencer?${NEW_PROJECT_QUERY}`}')
+    const plan = read('components/ds/wizard/PlanWizard.tsx')
+    expect(plan).toContain('const startNew = `${path}?${NEW_PROJECT_QUERY}`')
+    expect(plan).not.toMatch(/href=\{path\}|href: path\b/)
+    const choix = read('app/[locale]/choix/choix-view.tsx')
+    expect(choix).toContain('const startHouse = `/${locale}/commencer?${NEW_PROJECT_QUERY}`')
+    expect(choix).not.toContain('href={`/${locale}/commencer`}')
+  })
+
+  it('«مشروعك»: دار بلا قطع توصل لـ«ابعثلنا» بداره في العنوان (التسجيل ما يفتحش لوحة بلا قطع)', () => {
+    const page = read('app/[locale]/projet/page.tsx')
+    expect(page).toMatch(/board\.lines\.length > 0\s*\?\s*`\/\$\{locale\}\/citoyen\/demandes\/nouvelle\?travaux=construction&projet=1`\s*:\s*`\/\$\{locale\}\/citoyen\/demandes\/nouvelle\?\$\{sendQuery\(house\)\}`/)
+  })
+
+  it('«مشروعك»: دار محسوبة بلا قطع تبان باللوحة (دارو، مجموعها، «ابعثلنا») — موش «ما اخترت شي» (08/12/2026)', () => {
+    // «ابدأ مشروعك» يرجّع الزائر اللي حسب دارو لـ/projet: كانت تورّيلو الصفحة الفارغة وتنسى دارو
+    expect(read('app/[locale]/projet/page.tsx')).toContain('if (session || (board.lines.length === 0 && !house)) {')
+    // واللوحة ما تورّيش قائمة «اختياراتي» فارغة
+    expect(read('components/ds/v4/BoardV4.tsx')).toMatch(/\{lines\.length > 0 && \(\s*<section className="v4-sec" aria-labelledby="pj-picks">/)
+    // واجهة هي آخر قسم: الفوتر (margin-top: -40px) ما يغطّيش آخر سطر
+    expect(read('styles/ds-v4.css')).toContain(':where(.ds) main > .v4-hero:last-child .v4-hero-in { padding-bottom: 80px; }')
+  })
+
+  it('أجوبة المعالجين في localStorage 30 يوم (sessionStorage تتمسح كي تتسكّر الصفحة)', () => {
+    for (const f of ['components/ds/wizard/SimWizard.tsx', 'components/ds/wizard/PlanWizard.tsx']) {
+      const src = read(f)
+      expect(src, f).not.toContain('sessionStorage')
+      expect(src, f).toContain("import { forgetWizard, readWizard, writeWizard } from '@/lib/ds/wizard-memory'")
+    }
+  })
+})
+
+describe('«وقتاش تحبّ تبدا؟» يوصل لـ«ابعثلنا» (الحلقة المسكّرة، 08/12/2026)', () => {
+  const now = new Date('2026-12-15T12:00:00Z')
+  it('في أقرب وقت = هذا الشهر، 3 شهور = +3، 6 شهور = +6، «مازلت نخمّم» = بلا تاريخ', () => {
+    expect(['now', 'm3', 'm6', 'later', '', 'x'].map((v) => planWantedStart(v, now))).toEqual(['2026-12', '2027-03', '2027-06', null, null, null])
+    // نفس الصيغة اللي يقبلها «ابعثلنا» (lib/wanted-start.ts)
+    for (const v of ['now', 'm3', 'm6']) expect(parseWantedStart(planWantedStart(v, now), now)).toMatch(/^\d{4}-\d{2}-01$/)
+  })
+  it('المعالج يحطّو في رابط «ابعثلنا» مع البقيّة (carry)', () => {
+    const src = read('components/ds/wizard/PlanWizard.tsx')
+    expect(src).toMatch(/const month = planWantedStart\(s\.start\)\s+if \(month\) q\.set\('wanted_start', month\)/)
+    expect(src).toContain("const target = `/${locale}/citoyen/demandes/nouvelle?${new URLSearchParams([['travaux', kind], ...carry(), ['note', note()]]).toString()}`")
   })
 })

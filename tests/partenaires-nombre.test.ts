@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
+import { homePartnersLimit } from '@/lib/ds/home-partners'
 
 /**
  * سيف، 03/12/2026: «خلّي عدد الشركاء في الصفحة الأولى يتبدّل من الإدارة» — بلوك «شركاء اللَّبنة» (الشعارات، الحاسوب)
@@ -22,21 +23,17 @@ describe('عدد الشركاء في الصفحة الأولى من الإدار
   })
 
   it('البلوك يقصّ بالعدد اللي يجيه؛ صفر = بلا قسم', () => {
-    // «شركاء اللَّبنة» متاع التصميم (06/12/2026، components/ds/home/HomeBottom.tsx): البطاقة اللي تدور والشريطين.
-    // شريك بلا شعار يتكتب بإسمو (بطاقة «الكلمة» متاع التصميم)، فما عادش يتنحّى
-    const block = read('components/ds/home/HomeBottom.tsx')
-    // hasBanks (أوديت 06/12/2026): «وبنوك» في الجملة كي يكون فمّا بنك برك
-    expect(block).toContain('export function HomePartnersDs({ locale, t, partners, hasBanks }: { locale: Locale; t: Dict; partners: Banner[]; hasBanks: boolean })')
-    // الاسم بالفرنسية على الصفحة الفرنسية (04/12/2026)
-    expect(block).toContain("const shown = partners.map((p) => inLocale(locale, p, ['company_name']))")
-    expect(block).toContain("{hasBanks ? L('معماريون، مزوّدون وبنوك'")
+    // 07/12/2026: «شركاء اللَّبنة» (الشعارات تحت الفريق) تلمّ في «شركاؤنا»، القسم الثاني (components/ds/home/HomeShuraka.tsx).
+    // نفس العدد متاع الإدارة، في حدود 8 بطاقات (أربعة في السطر، زوز سطور) — homePartnersLimit
     const page = read('app/[locale]/page.tsx')
-    expect(page).toContain('{modelSettings.partners_count > 0 && <HomePartnersDs locale={locale} t={t} partners={banners.slice(0, modelSettings.partners_count)} hasBanks={hasBanks} />}')
+    expect(page).toContain('{modelSettings.partners_count > 0 && <HomeShuraka locale={locale} t={t} cards={shuraka} />}')
+    expect(page).toContain('homePartnersLimit(modelSettings.partners_count)')
     expect(page).not.toContain('.slice(0, 12)')
+    expect([0, -3, 3, 8, 12, 40].map(homePartnersLimit)).toEqual([0, 0, 3, 8, 8, 8])
     const q = read('lib/model-queries.ts')
     expect(q).toContain('export const PARTNERS_MAX = 40')
     expect(q).toContain('partners_count: Number(data.partners_count ?? 12)')
-    // الحدّ نفسو متاع getBanners: ما فمّاش فايدة في عدد أكبر من اللي يجي من القاعدة
+    // getBanners يقعد لـ«واجهة الشركاء» (قطع أصحاب باك البانيير)، بنفس الحدّ
     expect(read('lib/partner-queries.ts')).toMatch(/\.from\('partner_banners'\)[\s\S]*?\.limit\(40\)/)
   })
 
@@ -58,28 +55,19 @@ describe('عدد الشركاء في الصفحة الأولى من الإدار
  * فالبطاقات تبان فارغة. توّا الشعار كبير وبألوانو فوق لوحة بيضاء، واسم الشركة تحتو، وفي الشريطين نفس الشيء.
  */
 describe('«شركاء اللَّبنة»: الشعارات تبان', () => {
-  const HOME = read('components/ds/home/HomeBottom.tsx')
-  const EXTRA = read('styles/ds-extra.css')
+  // 07/12/2026: نفس الطلب في «شركاؤنا» — الشعار بألوانو على طرف التصويرة، واسم الشركة والمهنة تحتو
+  const CARD = read('components/ds/home/HomeShuraka.tsx')
+  const CSS = read('styles/ds/partners-home.css')
 
-  it('البطاقة: الشعار في لوحة بيضاء + اسم الشركة + الصنف؛ وبلا شعار، الاسم مكتوب كبير', () => {
-    expect(HOME).toContain('<Link className="pt-card pt-card--logo" href={href(p)}>')
-    expect(HOME).toContain('<span className="ds-logo-tile">')
-    expect(HOME).toContain('srcSet={`${logo(p, 160)} 160w, ${src} 320w`}')
-    expect(HOME).toMatch(/<b className=\{`ds-pt-name\$\{arabic\(p\.company_name\) \? ' ds-ar' : ''\}`\} dir="auto">\s*\{p\.company_name\}/)
-    expect(HOME).toContain('<Link className="pt-card pt-card--word" href={href(p)}>')
+  it('البطاقة: الشعار على طرف التصويرة + اسم الشركة + الصنف؛ وبلا شعار، الاسم يطلع لفوق', () => {
+    expect(CARD).toContain('<span className="pn-logo">')
+    expect(CARD).toContain('src={sizedFile(c.logo, 160)} srcSet={`${sizedFile(c.logo, 320)} 2x`}')
+    expect(CARD).toContain("<span className={`pn-body${c.logo ? '' : ' pn-body--nologo'}`}>")
+    expect(CARD).toContain('{isTrade(c.trade) ? t.partners.trades[c.trade] : c.trade}')
   })
 
-  it('بألوانو، بلا رمادي ولا قلب للأبيض (حتّى في البطاقة السوداء في الوسط)، والبطاقة أطول باش يدخل', () => {
-    expect(EXTRA).toContain(':where(.ds) .pt-row .pt-card .ds-logo-tile img.ds-logo { width: auto; height: 100%; max-width: 100%; max-height: none; object-fit: contain; border-radius: calc(var(--cw) * .04); filter: none; }')
-    expect(EXTRA).toContain(':where(.ds) .pt-row li { height: calc(var(--cw) * .7); margin-top: calc(var(--cw) * -.35); }')
-    expect(EXTRA).not.toMatch(/ds-logo[^{]*\{[^}]*grayscale/)
-    // في التليفون البطاقة أعرض باش الشعار يكبر
-    expect(read('lib/ds/runtime.ts')).toContain('const cw = Math.min(250, row.clientWidth * (row.clientWidth < 520 ? 0.56 : 0.46));')
-  })
-
-  it('الشريطين: الشعار بألوانو + اسم الشركة + الصنف', () => {
-    expect(HOME).toContain('<img className="ds-logo" src={src} alt="" width={40} height={40} decoding="async" loading="lazy" />')
-    expect(HOME).toMatch(/<b className=\{`ds-pill-name\$\{arabic\(p\.company_name\) \? ' ds-ar' : ''\}`\} dir="auto">/)
-    expect(EXTRA).toContain(':where(.ds) .pt-pill img.ds-logo { width: 40px; height: 40px; object-fit: contain; border-radius: 10px; background: #fff; filter: none; opacity: 1; }')
+  it('بألوانو، بلا رمادي', () => {
+    expect(CSS).not.toMatch(/grayscale/)
+    expect(read('styles/ds-extra.css')).not.toMatch(/ds-logo[^{]*\{[^}]*grayscale/)
   })
 })

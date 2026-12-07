@@ -50,7 +50,8 @@ describe('الديفي مباشرة للشركة', () => {
   })
 
   it('فضاء الشركة: التليفون والإيميل لكلّ طلب، والإيميل اللي يوصلها فيه الإيميل زادة', () => {
-    const contacts = read('app/[locale]/fournisseur/(portal)/contacts/page.tsx')
+    // V4 (07/12/2026): each request is a card of its own (components/espaces/partner/LeadCard.tsx)
+    const contacts = read('components/espaces/partner/LeadCard.tsx')
     expect(contacts).toContain('href={`tel:+216${l.phone}`}')
     expect(contacts).toContain('href={`mailto:${l.email}`}')
     expect(contacts).not.toMatch(/getsClientPhone|leadViaTeam/)

@@ -101,7 +101,8 @@ const PAGES = [
   ['/ar/admin/projets', { ...ALL_STAFF, fournisseur: 'forbidden', anonyme: 'login' }],
   // المنشورات (30/11/2026): لمسؤول النشر والمونتاج (media.publish = المدير العامّ والإدارة) برك
   ['/ar/admin/publications', { ...only('direction', 'admin'), ...field('forbidden'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
-  ['/ar/admin/projets/nouveau', { ...only('direction', 'admin', 'technique'), fournisseur: 'forbidden', anonyme: 'login' }],
+  // V4 (07/12/2026، agent 3): «مشروع جديد» ولّى ورقة في شاشة المشاريع؛ العنوان القديم يفحص الحقّ ثمّ يحوّل لها
+  ['/ar/admin/projets/nouveau', { ...only('direction', 'admin', 'technique'), direction: '→ /ar/admin/projets', admin: '→ /ar/admin/projets', technique: '→ /ar/admin/projets', fournisseur: 'forbidden', anonyme: 'login' }],
   ['/ar/admin/lots', { ...ALL_STAFF, fournisseur: 'forbidden', anonyme: 'login' }],
   ['/ar/admin/devis', { ...only('direction', 'admin', 'technique', 'achats', 'finance', 'ingenieur'), fournisseur: 'forbidden', anonyme: 'login' }],
   ['/ar/admin/tarifs', { ...only('direction', 'admin', 'technique', 'achats', 'finance', 'ingenieur'), fournisseur: 'forbidden', anonyme: 'login' }],
@@ -412,7 +413,9 @@ if (frozenVersion) {
     await pageCheck('المشروع: المسؤول المالي يرى الأقساط ولا يعدّل البطاقة ولا العقد', `${file}?tab=contrat`, 'finance', (o, h) => o === 'ok' && h.includes('id="echeancier"') && !h.includes('/modifier') && !inForm(h, 'name="contract_amount"'))
     // رئيس الحظيرة ما يدخلش ملفّ المشروع (ما عندوش projects.read): يكتب التقرير من الحضيرة برك
     await pageCheck('ملفّ المشروع: رئيس الحظيرة ما يدخلوش', file, 'chantier', (o) => o === 'forbidden')
-    await pageCheck('«عدّل البطاقة»: المدير يفتحها', `/ar/admin/projets/${project.project_id}/modifier`, 'direction', (o, h) => o === 'ok' && inForm(h, 'name="client_name"') && inForm(h, 'name="contract_amount"'))
+    // V4 (07/12/2026): «عدّل البطاقة» ورقة في الملفّ (?modifier=1)؛ «/modifier» القديم يفحص الحقّ ثمّ يحوّل لها
+    await pageCheck('«عدّل البطاقة»: المدير يفتحها', `${file}?modifier=1`, 'direction', (o, h) => o === 'ok' && inForm(h, 'name="client_name"') && inForm(h, 'name="contract_amount"'))
+    await pageCheck('«عدّل البطاقة»: المهندس يشوف الملفّ بلا الورقة', `${file}?modifier=1`, 'ingenieur', (o, h) => o === 'ok' && !inForm(h, 'name="client_name"'))
     await pageCheck('«عدّل البطاقة»: المهندس لا يدخلها', `/ar/admin/projets/${project.project_id}/modifier`, 'ingenieur', (o) => o === 'forbidden')
     await pageCheck('«عدّل البطاقة»: العون التجاري لا يدخلها', `/ar/admin/projets/${project.project_id}/modifier`, 'commercial', (o) => o === 'forbidden')
   }
@@ -507,10 +510,10 @@ if (anyOrder) {
 }
 
 // تفصيل صلاحيات المشاريع والديفيات (25/11/2026): خانات العقد لمن يكتب العقد، والمحاكي لمن يبدّل أثمانه أو ينشره
-await pageCheck('مشروع جديد: المسؤول التقني يرى خانات العقد', '/ar/admin/projets/nouveau', 'technique', (o, h) => o === 'ok' && h.includes('id="prj-contract"') && h.includes('name="contract_amount"'))
+await pageCheck('مشروع جديد: المسؤول التقني يرى خانات العقد', '/ar/admin/projets?nouveau=1', 'technique', (o, h) => o === 'ok' && h.includes('id="prj-contract"') && h.includes('name="contract_amount"'))
 await pageCheck('المحاكي في الإدارة: المسؤول التقني يبدّل الأثمان وينشر', '/ar/admin/simulateur', 'technique', (o, h) => o === 'ok' && h.includes('name="publish"') && h.includes('id="sim-edit"') && !/id="sim-edit"[^>]*disabled/.test(h))
 await pageCheck('المحاكي في الإدارة: المهندس (يرى الديفيات، بلا الأسعار) ممنوع', '/ar/admin/simulateur', 'ingenieur', (o) => o === 'forbidden')
-await pageCheck('المتري: المهندس يرى شاشة المشاريع بلا «عدّل البطاقة»', '/ar/admin/projets', 'ingenieur', (o, h) => o === 'ok' && !h.includes('/admin/projets/nouveau'))
+await pageCheck('المتري: المهندس يرى شاشة المشاريع بلا «عدّل البطاقة»', '/ar/admin/projets', 'ingenieur', (o, h) => o === 'ok' && !h.includes('/admin/projets/nouveau') && !h.includes('projets?nouveau=1'))
 
 const { data: pendingRequest } = await admin.from('purchase_requests').select('id').eq('status', 'submitted').limit(1).maybeSingle()
 if (pendingRequest) {

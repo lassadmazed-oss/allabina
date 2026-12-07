@@ -4,6 +4,7 @@ import { cancelCodes } from '@/lib/account-codes'
 import { audit } from '@/lib/audit'
 import { phoneAlias } from '@/lib/citizens'
 import { authClient, sb } from '@/lib/supabase'
+import { markSignedIn } from '@/lib/signed-in-hint'
 
 /**
  * الدخول بالرقم بعد التثبّت بالكود — «يولّي عنده كونت … من أوّل لحظة» (23/11/2026).
@@ -107,6 +108,7 @@ export async function signInByPhone(input: { phone: string; fullName: string | n
   const client = await authClient()
   const { error: sessionError } = await client.auth.verifyOtp({ token_hash: token, type: 'magiclink' })
   if (sessionError || !citizenId) return { ok: false, error: 'generic' }
+  await markSignedIn()
   return { ok: true, citizenId, created, emailRemoved }
 }
 
@@ -121,6 +123,7 @@ export async function openSessionFor(loginEmail: string): Promise<boolean> {
   if (error || !token) return false
   const client = await authClient()
   const { error: sessionError } = await client.auth.verifyOtp({ token_hash: token, type: 'magiclink' })
+  if (!sessionError) await markSignedIn()
   return !sessionError
 }
 
@@ -137,5 +140,6 @@ export async function setFirstPassword(userId: string, phone: string, password: 
   const client = await authClient()
   const { error: sessionError } = await client.auth.signInWithPassword({ email: phoneAlias(phone), password })
   if (sessionError) console.error('door signup session', sessionError.message)
+  if (!sessionError) await markSignedIn()
   return !sessionError
 }

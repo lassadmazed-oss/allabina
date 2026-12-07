@@ -1,3 +1,4 @@
+import { ACCOUNT_HINT_COOKIE } from '@/lib/account-hint'
 import { SESSION_COOKIE } from '@/lib/session-cookie'
 
 /**
@@ -20,3 +21,15 @@ export function sessionOnly<T extends object>(options: T): Omit<T, 'maxAge' | 'e
 
 /** الخانة في الفورمولار: محلولة افتراضياً (كيما التصميم). «off» ولّا غايبة مع علامة الفورم = ما يحبّش يقعد */
 export const wantsShortSession = (form: FormData): boolean => form.get('remember_shown') === '1' && form.get('remember') !== 'on'
+
+/**
+ * العلامة المقروءة «عندو حساب» (lib/account-hint.ts) تتحطّ كي ينجح الدخول. قبل كان يحطّها الـmiddleware برك، في
+ * الطلب اللي بعد الدخول. أمّا الصفحة اللي يبعثلها الدخول (redirect من عملية)، Next يجيبها من الداخل ويرمي كعكات
+ * جوابها (set-cookie في actionsForbiddenHeaders، next 15.5 action-handler): الرأس في صفحة مخبّية كان يبان «ادخل»
+ * و«سجّل» حتّى تتحمّل صفحة أخرى. نفس خصائص الـmiddleware (withHint)؛ «ما تخلّينيش داخل» ← بلا مدّة كيف الجلسة.
+ */
+export const HINT_COOKIE = ACCOUNT_HINT_COOKIE
+export function hintOptions(short: boolean) {
+  const options = { path: '/', sameSite: 'lax' as const, secure: process.env.NODE_ENV === 'production', httpOnly: false, maxAge: 60 * 60 * 24 * 30 }
+  return short ? sessionOnly(options) : options
+}

@@ -1,19 +1,22 @@
-import AmountWords from '@/components/AmountWords'
 import ClientOffersList from '@/components/ClientOffersList'
 import Link from 'next/link'
 import { Suspense } from 'react'
-import { FileSkeleton, Skel } from '@/components/admin/kit/Skeleton'
 import { notFound } from 'next/navigation'
+import { Btn, btn, Card, Empty, Field, FileSkeleton, FormActions, Input, MoreItem, Money, Notice, PageHead, Select, Sheet, Skel, Stat, Stats, Submit, Table, Tabs, withN } from '@/components/admin/kit'
+import { FileFacts, FileNext, FileStages } from '@/components/admin/projects/FileParts'
+import { getProjectFormData } from '@/components/admin/projects/queries'
+import { TrashProjectSheet } from '@/components/admin/projects/TrashProject'
 import { BudgetAlert, BudgetBar, ProjectDocuments } from '@/components/gestion'
 import MetresCard from '@/components/MetresCard'
-import { ContractCard, InstallmentsCard, ProjectFacts } from '@/components/ProjectCard'
+import { ContractCard, InstallmentsCard } from '@/components/ProjectCard'
+import ProjectForm from '@/components/ProjectForm'
 import ClientPaymentsCard from '@/components/client/ClientPaymentsCard'
 import type { PaymentIn } from '@/lib/client-space-calc'
-import { FileStagePill, ProjectFileHead, ProjectFileTabs, ProjectStagePanel } from '@/components/ProjectFile'
+import { FileStagePill } from '@/components/ProjectFile'
 import { ProjectPhases, ProjectPurchases, type Phase, type PhaseProgress, type RequestLine } from '@/components/ProjectTracking'
 import { EstimateStatusPill, HousingStatusPill, ProjectStatusPill } from '@/components/status'
 import TrashBar from '@/components/TrashBar'
-import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, inputCls, tdCls, type Tone } from '@/components/ui'
+import { Pill, type Tone } from '@/components/ui'
 import { createEstimateAction } from '@/lib/actions/estimates'
 import { setProjectStatusAction } from '@/lib/actions/projects'
 import { requireStaff } from '@/lib/auth'
@@ -29,13 +32,14 @@ import { PROJECT_CARD_DOCUMENTS, contractAmounts } from '@/lib/project-card'
 import { currentVersion, fileStep, fileTabsFor, nextHrefOf, projectsOfClient, tabOf, type FileTab } from '@/lib/project-file'
 import { getFileFacts } from '@/lib/project-file-queries'
 import { getActiveStaff, getInstallments, getProjectClient } from '@/lib/project-queries'
+import { getProjectFootprint } from '@/lib/project-trash'
 import { getMissions } from '@/lib/mission-queries'
 import { MISSION_TONE, isMissionStatus } from '@/lib/missions'
 import { partnerSlug } from '@/lib/partners'
 import { getSiteAccess } from '@/lib/site-queries'
 import { sb } from '@/lib/supabase'
 
-// عنوان القسم، لا اسم المشروع: العنوان يُحسب قبل فحص الصلاحية
+// the section's title, not the project's name: the title is computed before the permission check
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).projects.title }
 }
@@ -59,120 +63,171 @@ type OtherProject = { id: string; ref: string; name: string; status: string; cre
 type ReportLine = { ref: string; report_date: string; status: string }
 
 const REPORT_TONE: Record<string, Tone> = { draft: 'gray', submitted: 'amber', validated: 'green' }
+const EDIT_SHEET = 'ak-edit-project'
+const ESTIMATE_SHEET = 'ak-new-estimate'
 
 /**
- * ملفّ المشروع الواحد (26/11/2026) — «تفتح رقم مشروع واحد وتلقى الديفي والعقد والتقرير من نفس الصفحة».
- * كيما الماكيتة V3 (05/12/2026، «الملفّ كيما V3»): فوق الخطوة الجاية بزرّ يقول شنوّة يعمل؛ تحت أربع خانات —
- * نظرة عامّة (المرحلة، الحالة، البطاقة، المطالب مطويّة) · الدراسة والديفي (الميتريات، الديفيات، العروض) ·
- * الحضيرة · المالية (الميزانية، العقد، الأقساط، الوثائق). كلّ خانة شاشة (?tab=) وكلّ جزء بصلاحيتو: الصلاحيات
- * ما تتدمجش («القوائم تشبه لبعضها» موش سبب).
+ * ONE project's file (V4, 07/12/2026, the admin kit). "Open one project number and find the quote, the contract and the
+ * report on the same page" (26/11), now compact (owner 07/12: "a lot more compact, less bullshit, simpler"):
+ * - head: back to the list, the name, ref · city · m², the 7 stages as a strip; rare actions (delete) behind "more".
+ * - ONE dark band: the next step, who has it, since when, and its one button (lib/project-file.ts says where it goes).
+ * - four tabs, each one screen (`?tab=`), each part behind its own permission (permissions are never merged).
+ * - editing the card opens in the sheet (`?modifier=1`, its form read only then); a new quote too.
+ * Speed: the worksite access starts with the project; the head paints with the project; the step and the open tab stream in
+ * parallel behind Suspense (session → project → facts → tab, never one after the other on the main path).
+ * The shared cards (metres, phases, purchases, contract, instalments, payments, documents, offers) keep their own look
+ * until their owners move them to the kit.
  */
 export default async function ProjectPage({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string; id: string }>
-  searchParams: Promise<{ ok?: string; err?: string; tab?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; tab?: string; modifier?: string; supprimer?: string }>
 }) {
   const { locale: rawLocale, id } = await params
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
   const f = t.projectFile
+  const v = t.v4admin
   const session = await requireStaff(locale, 'projects.read')
   const has = (p: string) => session.permissions.has(p)
   if (!isUuid(id)) notFound()
 
   const base = `/${locale}/admin/projets`
   const here = `${base}/${id}`
-  // بطاقة المشروع مفصّلة (25/11/2026): البطاقة، العقد، الحالة، والمراحل — كلٌّ بعلامته
+  // the project card in detail (25/11/2026): the card, the contract, the status and the phases, each by its own permission
   const canManage = has('projects.file')
-  // الديفيات ومبالغها — ومعها مبلغ العقد وأقساطه — لمن يحقّ له الاطّلاع عليها وحده
+  // quotes and their amounts (and with them the contract amount and its instalments): only for who may read them
   const canSeeEstimates = has('estimates.read')
-  // وثائق المشروع تُفتح بصلاحية الشراءات أو الميزانية (app/api/files)
+  // the project's documents open with the purchases or the budget permission (app/api/files)
   const canSeeDocuments = has('purchases.read') || has('budgets.read')
-  // المطالب والعروض والحرفاء: نفس صلاحية صفحة المطلب
+  // requests, offers and clients: the same permission as the request page
   const seesClients = has('citizens.read')
 
-  // الخانات اللي يشوفها: المطلب والحظيرة للكلّ (projects.read)، والباقي بصلاحيتو
+  // the tabs this account sees: overview and worksite for all (projects.read), the rest by permission
   const tabs = fileTabsFor(has)
+  // no ?tab= opens the overview; old links (?tab=devis…) open the tab their content moved to
+  const wanted = tabOf(sp.tab)
+  const tab: FileTab = wanted && tabs.includes(wanted) ? wanted : tabs[0]
+  // the page as it is without a sheet: where the edit sheet closes to (the open tab stays open)
+  const page = tab === tabs[0] ? here : `${here}?tab=${tab}`
+  const sheetHref = (key: 'modifier' | 'supprimer') => `${page}${page.includes('?') ? '&' : '?'}${key}=1`
+  const editHref = sheetHref('modifier')
+  const editing = canManage && sp.modifier === '1'
+  // the bin (30/11/2026), in the sheet since V4: `projects.delete` only; the sheet itself says when the project may not go
+  const trashing = !editing && has('projects.delete') && sp.supprimer === '1'
 
-  // السرعة (V4، 07/12): الحضيرة تتثبّت مع المشروع، ورأس الملفّ يترسم كيف يوصل المشروع. المرحلة (الوقائع) والخانة
-  // المحلولة يتقراو مع بعضهم وراه ويجيو في Suspense: كانت المشروع ← الوقائع ← الخانة، وحدة ورا وحدة.
+  // speed (V4, 07/12): the worksite access starts with the project, and the head paints as soon as the project is read.
+  // The step (facts) and the open tab are read together after it and come in Suspense.
   const accessRead = getSiteAccess(session, id)
-  const { data: project } = await sb()
-    .from('projects')
-    .select('*, project_types(name_ar, name_fr), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), construction_methods(name_ar, name_fr), lead:users!projects_technical_lead_id_fkey(full_name), contract_offer:client_offers!projects_contract_offer_id_fkey(ref, amount_ht)')
-    .eq('id', id)
-    .maybeSingle()
+  const [{ data: project }, form, footprint] = await Promise.all([
+    sb()
+      .from('projects')
+      .select('*, project_types(name_ar, name_fr), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), construction_methods(name_ar, name_fr), lead:users!projects_technical_lead_id_fkey(full_name), contract_offer:client_offers!projects_contract_offer_id_fkey(ref, amount_ht)')
+      .eq('id', id)
+      .maybeSingle(),
+    editing ? getProjectFormData() : Promise.resolve(null),
+    trashing ? getProjectFootprint(id) : Promise.resolve(null),
+  ])
   if (!project) notFound()
   const status = project.status as string
+  const deletedAt = (project.deleted_at as string | null) ?? null
 
   const factsRead = getFileFacts([{ id, status, created_at: project.created_at as string, contract_signed_on: project.contract_signed_on as string | null, contract_priced: project.contract_amount !== null }]).then(
     (facts) => facts.get(id)!,
   )
   const stepRead = factsRead.then(fileStep)
-  // بلا ?tab= تتحلّ «نظرة عامّة» (كيما الماكيتة)؛ الروابط القديمة (?tab=devis…) تحلّ الخانة اللي ولّى فيها محتواها
-  const wanted = tabOf(sp.tab)
-  const tab: FileTab = wanted && tabs.includes(wanted) ? wanted : tabs[0]
   const leadName = (project.lead as unknown as { full_name: string } | null)?.full_name ?? '—'
-  // تحت العنوان كيما الماكيتة V3: المرجع · الولاية · المساحة، ثمّ تاريخ الإنشاء
+  // under the title: ref · city · area (the creation date is on the card)
   const area = project.built_area_m2 === null ? null : Number(project.built_area_m2)
   const lede = [
     ltr(project.ref as string),
     nameOf(locale, project.governorates as unknown as Named | null),
     area === null ? '' : `${formatNumber(area, Number.isInteger(area) ? 0 : 2)} ${t.projects.squareMeters}`,
-    `${t.projects.createdAt}: ${formatDate(project.created_at)}`,
   ]
-    .filter(Boolean)
+    .filter((x) => x && x !== '—')
     .join(' · ')
+  // the bin (30/11/2026): an "active" project (the one being built) does not go to the bin; change its status first
+  const canTrash = has('projects.delete') && !deletedAt && status !== 'active'
 
   return (
     <>
-      <PageHeader
+      <PageHead
+        back={{ href: base, label: t.projects.title }}
         title={project.name}
-        lede={lede}
-        action={
-          <Suspense fallback={null}>
-            <StagePill />
-          </Suspense>
-        }
-      />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
-      {/* السلّة (30/11/2026): في السلّة ← «رجّع» و«امسح نهائيًا…»؛ وإلّا «احذف…» (موش للمشروع «جارٍ») */}
-      {(project.deleted_at || status !== 'active') && (
-        <TrashBar kind="project" id={id} deletedAt={(project.deleted_at as string | null) ?? null} canDelete={has('projects.delete')} locale={locale} t={t} />
-      )}
+        sub={lede}
+        more={canTrash ? <MoreItem href={sheetHref('supprimer')} label={`${t.trash.deleteProject}…`} hint={t.trash.confirmProjectLede} /> : undefined}
+        moreLabel={v.more}
+        closeLabel={v.close}
+        moreId="ak-file-more"
+      >
+        <Suspense fallback={<Skel h="12px" r="4px" />}>
+          <Stages />
+        </Suspense>
+      </PageHead>
+      {editing || trashing ? null : <Notice ok={sp.ok} err={sp.err} t={t} />}
+      {/* in the bin: "restore" and "erase for good…" (deleting a project that is not in the bin is in "more") */}
+      {deletedAt ? <TrashBar kind="project" id={id} deletedAt={deletedAt} canDelete={has('projects.delete')} locale={locale} t={t} /> : null}
 
-      <Suspense fallback={<Skel h="5.5rem" r="16px" />}>
+      <Suspense fallback={<Skel h="4.75rem" r="18px" className="ak-next-skel" />}>
         <NextStep />
       </Suspense>
 
-      <ProjectFileTabs tabs={tabs} active={tab} base={here} t={t} />
+      <Tabs label={f.tabsLabel} items={tabs.map((x) => ({ id: `file-tab-${x}`, href: `${here}?tab=${x}`, label: v.file.tabs[x], on: x === tab }))} />
 
-      <Suspense fallback={<FileSkeleton />}>
-        {tab === 'resume' && <ResumeTab />}
-        {tab === 'etude' && <EtudeTab />}
-        {tab === 'chantier' && <ChantierTab />}
-        {tab === 'finance' && <FinanceTab />}
-      </Suspense>
+      <div className="ak-stack" data-tab={tab}>
+        <Suspense fallback={<FileSkeleton />}>
+          {tab === 'resume' && <ResumeTab />}
+          {tab === 'etude' && <EtudeTab />}
+          {tab === 'chantier' && <ChantierTab />}
+          {tab === 'finance' && <FinanceTab />}
+        </Suspense>
+      </div>
+
+      {form ? (
+        <Sheet id={EDIT_SHEET} title={t.projects.editCard} kicker={ltr(project.ref as string)} size="wide" defaultOpen closeHref={page} closeLabel={v.close}>
+          <Notice err={sp.err} t={t} />
+          <ProjectForm
+            locale={locale}
+            t={t}
+            types={form.types}
+            levels={form.levels}
+            methods={form.methods}
+            governorates={form.governorates}
+            // the current technical lead stays in the list even if their account was stopped
+            staff={form.staff.some((u) => u.id === project.technical_lead_id) ? form.staff : [...form.staff, { id: project.technical_lead_id as string, full_name: '—' }]}
+            contract={has('projects.contract')}
+            values={{
+              ...project,
+              built_area_m2: area,
+              contract_amount: project.contract_amount === null ? null : Number(project.contract_amount),
+              // a contract not written yet (no amount) starts with the admin's rate; a written one keeps its own
+              contract_vat_rate: project.contract_amount === null ? form.defaultVat : Number(project.contract_vat_rate),
+            }}
+          />
+        </Sheet>
+      ) : null}
+      {footprint ? (
+        <TrashProjectSheet project={{ id, ref: project.ref as string, name: project.name as string, status, deleted_at: deletedAt }} footprint={footprint} closeHref={page} locale={locale} t={t} />
+      ) : null}
     </>
   )
 
-  async function StagePill() {
-    return <FileStagePill stage={(await stepRead).stage} t={t} />
+  async function Stages() {
+    return <FileStages step={await stepRead} t={t} />
   }
 
-  /** الخطوة الجاية: زرّها يحلّ الشاشة اللي فيها الخطوة — كان يحقّلو يشوفها (lib/project-file.ts) */
+  /** the next step: its button opens the screen where the step is, when this account may see it (lib/project-file.ts) */
   async function NextStep() {
     const [step, siteAccess] = await Promise.all([stepRead, accessRead])
-    return <ProjectFileHead step={step} lead={leadName} href={nextHrefOf(step, { locale, projectId: id, tabs, has, siteAccess: !!siteAccess })} t={t} />
+    return <FileNext step={step} lead={leadName} href={nextHrefOf(step, { locale, projectId: id, tabs, has, siteAccess: !!siteAccess })} t={t} />
   }
 
-  // ── نظرة عامّة: مرحلة المشروع وحالتو، البطاقة (ما هو، لمن، أين)، ومطالبو ومشاريع الحريف الأخرى مطويّة ──
+  // ── overview: where it stands (3 tiles), the card (what, for whom, where) with its status, then requests folded ──
   async function ResumeTab() {
-    const [step, client, { data: requestData }] = await Promise.all([
-      stepRead,
+    const [client, { data: requestData }] = await Promise.all([
       getProjectClient({ id, client_name: project!.client_name as string | null, client_phone: project!.client_phone as string | null }, seesClients),
       seesClients
         ? sb().from('housing_requests').select('id, ref, status, created_at, citizen_id, citizens(full_name)').eq('project_id', id).order('created_at', { ascending: false })
@@ -187,117 +242,121 @@ export default async function ProjectPage({
 
     return (
       <>
-        <div className="grid gap-4 lg:grid-cols-2">
-          <ProjectStagePanel step={step} t={t} />
-          <section id="project-status" className="rounded-2xl border border-line bg-surface px-4 py-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-extrabold text-ink">{f.statusTitle}</h2>
-              <ProjectStatusPill status={status} t={t} />
-            </div>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              {has('projects.status') && (
-                <form action={setProjectStatusAction} className="flex items-center gap-2">
-                  <input type="hidden" name="locale" value={locale} />
-                  <input type="hidden" name="id" value={id} />
-                  <select id="prj-status" name="to" defaultValue={status} aria-label={t.common.status} className={`${inputCls} w-44 scroll-mt-4`}>
-                    {PROJECT_STATUSES.map((s) => (
-                      <option key={s} value={s}>
-                        {t.projects.status[s]}
-                      </option>
-                    ))}
-                  </select>
-                  <button type="submit" className={`${btnGhost} whitespace-nowrap`}>
-                    {t.projects.setStatus}
-                  </button>
-                </form>
-              )}
-              {canManage && (
-                <Link id="project-edit" href={`${here}/modifier`} className={`${btnGhost} ms-auto`}>
-                  {t.projects.editCard}
-                </Link>
-              )}
-            </div>
-          </section>
-        </div>
-
-        <div className="mt-5">
-        <ProjectFacts
-          project={{
-            address: project!.address as string | null,
-            built_area_m2: project!.built_area_m2 === null ? null : Number(project!.built_area_m2),
-            floors: project!.floors as number | null,
-            dwellings: project!.dwellings as number | null,
-            land_reference: project!.land_reference as string | null,
-            planned_start: project!.planned_start as string | null,
-            planned_end: project!.planned_end as string | null,
-            notes: project!.notes as string | null,
-            work_scope: project!.work_scope as string[] | null,
-            budget_amount: project!.budget_amount === null ? null : Number(project!.budget_amount),
-            linear_meters: project!.linear_meters === null ? null : Number(project!.linear_meters),
-            space_kind: project!.space_kind as string | null,
-            rooms: project!.rooms as number | null,
-            bathrooms: project!.bathrooms as number | null,
-          }}
-          type={project!.project_types as unknown as Named | null}
-          governorate={project!.governorates as unknown as Named | null}
-          level={project!.finishing_levels as unknown as Named | null}
-          method={project!.construction_methods as unknown as Named | null}
-          lead={leadName}
-          client={client}
-          locale={locale}
-          t={t}
-        />
-        </div>
-
         <FileDecisions />
 
-        {(seesClients || others.length > 0) && (
-          <details id="file-requests-fold" className="mt-5 rounded-2xl border border-line bg-surface">
-            <summary className="cursor-pointer px-4 py-3 text-base font-extrabold text-ink">{f.requestsFold}</summary>
-            <div className="px-4 pb-4">
-        {seesClients && (
-          <Card title={f.requests}>
-            {linked.length === 0 ? (
-              <Empty>{f.noRequests}</Empty>
-            ) : (
-              <ul id="file-requests" className="grid gap-2">
-                {linked.map((r) => (
-                  <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-2">
-                    <span>
-                      <Link href={`/${locale}/admin/demandes/${r.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
-                        {ltr(r.ref)}
-                      </Link>
-                      {r.citizens && (
-                        <Link href={`/${locale}/admin/citoyens/${r.citizen_id}`} className="ms-2 text-sm text-ink-soft underline-offset-4 hover:underline">
-                          {r.citizens.full_name}
-                        </Link>
-                      )}
-                    </span>
-                    <span className="flex items-center gap-2">
-                      <HousingStatusPill status={r.status} t={t} />
-                      <span className="num text-xs text-faint">{formatDate(r.created_at)}</span>
-                    </span>
-                  </li>
+        <Card
+          id="file-card"
+          ai="blueprint"
+          title={t.projects.card}
+          sub={
+            <span className="ak-file-sub">
+              {nameOf(locale, project!.project_types as unknown as Named | null)}
+              <ProjectStatusPill status={status} t={t} />
+            </span>
+          }
+          action={
+            canManage ? (
+              <Link id="project-edit" href={editHref} scroll={false} className={btn('line', 'sm')}>
+                <span>{t.projects.editCard}</span>
+              </Link>
+            ) : undefined
+          }
+        >
+          <FileFacts
+            project={{
+              address: project!.address as string | null,
+              built_area_m2: area,
+              floors: project!.floors as number | null,
+              dwellings: project!.dwellings as number | null,
+              land_reference: project!.land_reference as string | null,
+              planned_start: project!.planned_start as string | null,
+              planned_end: project!.planned_end as string | null,
+              notes: project!.notes as string | null,
+              work_scope: project!.work_scope as string[] | null,
+              budget_amount: project!.budget_amount === null ? null : Number(project!.budget_amount),
+              linear_meters: project!.linear_meters === null ? null : Number(project!.linear_meters),
+              space_kind: project!.space_kind as string | null,
+              rooms: project!.rooms as number | null,
+              bathrooms: project!.bathrooms as number | null,
+              created_at: project!.created_at as string,
+            }}
+            governorate={project!.governorates as unknown as Named | null}
+            level={project!.finishing_levels as unknown as Named | null}
+            method={project!.construction_methods as unknown as Named | null}
+            client={client}
+            locale={locale}
+            t={t}
+          />
+          {has('projects.status') && (
+            <form id="project-status" action={setProjectStatusAction} className="ak-file-status">
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="id" value={id} />
+              <label htmlFor="prj-status">{f.statusTitle}</label>
+              <Select id="prj-status" name="to" defaultValue={status}>
+                {PROJECT_STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {t.projects.status[s]}
+                  </option>
                 ))}
-              </ul>
-            )}
-          </Card>
-        )}
+              </Select>
+              <Submit kind="line" size="sm" pending={v.kit.saving}>
+                {t.projects.setStatus}
+              </Submit>
+            </form>
+          )}
+        </Card>
 
-        {others.length > 0 && (
-          <Card title={f.otherProjects} className="mt-5">
-            <ul id="file-other-projects" className="grid gap-2">
-              {others.map((p) => (
-                <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-2">
-                  <Link href={`${base}/${p.id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
-                    {p.name} <span className="num text-xs text-faint">{ltr(p.ref)}</span>
-                  </Link>
-                  <ProjectStatusPill status={p.status} t={t} />
-                </li>
-              ))}
-            </ul>
-          </Card>
-        )}
+        {(seesClients || others.length > 0) && (
+          <details id="file-requests-fold" className="ak-fold">
+            <summary>
+              {f.requestsFold}
+              {linked.length + others.length > 0 ? <span className="num"> ({formatNumber(linked.length + others.length)})</span> : null}
+            </summary>
+            <div>
+              {seesClients && (
+                <div id="file-requests">
+                  <Table
+                    dense
+                    caption={f.requests}
+                    empty={<p className="ak-sub">{f.noRequests}</p>}
+                    cols={[
+                      { key: 'ref', label: f.requests, phone: 'title' },
+                      { key: 'who', label: t.projects.cardClient, phone: 'sub' },
+                      { key: 'status', label: t.common.status, phone: 'meta' },
+                      { key: 'date', label: t.common.date, phone: 'meta', num: true },
+                    ]}
+                    rows={linked.map((r) => ({
+                      key: r.id,
+                      href: `/${locale}/admin/demandes/${r.id}`,
+                      cells: {
+                        ref: <bdi className="num">{ltr(r.ref)}</bdi>,
+                        who: r.citizens?.full_name ?? '—',
+                        status: <HousingStatusPill status={r.status} t={t} />,
+                        date: formatDate(r.created_at),
+                      },
+                    }))}
+                  />
+                </div>
+              )}
+              {others.length > 0 && (
+                <div id="file-other-projects">
+                  <h3 className="ak-file-h3">{f.otherProjects}</h3>
+                  <Table
+                    dense
+                    caption={f.otherProjects}
+                    cols={[
+                      { key: 'name', label: t.projects.title, phone: 'title' },
+                      { key: 'ref', label: t.estimates.ref, phone: 'meta' },
+                      { key: 'status', label: t.common.status, phone: 'meta' },
+                    ]}
+                    rows={others.map((p) => ({
+                      key: p.id,
+                      href: `${base}/${p.id}`,
+                      cells: { name: p.name, ref: <bdi className="num">{ltr(p.ref)}</bdi>, status: <ProjectStatusPill status={p.status} t={t} /> },
+                    }))}
+                  />
+                </div>
+              )}
             </div>
           </details>
         )}
@@ -306,14 +365,14 @@ export default async function ProjectPage({
   }
 
   /**
-   * «الوثائق والقرارات» كيما الماكيتة V3 (05/12/2026، «كمّل وانشر»): آخر ديفي مصادق عليه (estimates.read)، آخر رابور
-   * (للي عندو الحضيرة)، والميزانية الأصلية (budgets.read) — كلّ سطر بصلاحيتو، ومطويّة كيما الماكيتة.
+   * «where it stands» (V3 mockup 05/12/2026): the last validated quote (estimates.read), the last report (worksite access) and
+   * the original budget (budgets.read), each tile by its own permission.
    */
   async function FileDecisions() {
     const siteAccess = await accessRead
     const seesBudget = has('budgets.read')
     if (!canSeeEstimates && !siteAccess && !seesBudget) return null
-    // آخر رابور مهما كانت حالتو (الوقائع ما فيهاش كان المبعوثة)
+    // the last report whatever its status (the facts only have the sent ones)
     const [{ data: validatedData }, { data: reportData }, budgetRows] = await Promise.all([
       canSeeEstimates
         ? sb().from('estimate_version_overview').select('id, ref, version_no').eq('project_id', id).eq('status', 'validated').order('created_at', { ascending: false }).limit(1).maybeSingle()
@@ -326,61 +385,43 @@ export default async function ProjectPage({
     const hasBudget = budgetRows.some((r) => r.budget_id !== null)
     const money = budgetTotals(budgetRows)
     return (
-      <details id="file-decisions" className="mt-5 rounded-2xl border border-line bg-surface">
-        <summary className="cursor-pointer px-4 py-3 text-base font-extrabold text-ink">{f.decisionsTitle}</summary>
-        <dl className="grid gap-3 px-4 pb-4 text-sm sm:grid-cols-3">
+      <div id="file-decisions">
+        <Stats label={f.decisionsTitle}>
           {canSeeEstimates && (
-            <div>
-              <dt className="text-xs text-muted">{f.validatedVersion}</dt>
-              <dd className="mt-0.5 font-semibold">
-                {validated ? (
-                  <Link href={`/${locale}/admin/devis/${validated.id}`} className="num text-brand underline-offset-4 hover:underline">
-                    {ltr(`${validated.ref} v${validated.version_no}`)}
-                  </Link>
-                ) : (
-                  '—'
-                )}
-              </dd>
-            </div>
+            <Stat
+              ai="calculator"
+              label={f.validatedVersion}
+              value={validated ? <bdi>{ltr(`v${validated.version_no}`)}</bdi> : '—'}
+              hint={validated ? <bdi className="num">{ltr(validated.ref)}</bdi> : undefined}
+              href={validated ? `/${locale}/admin/devis/${validated.id}` : undefined}
+            />
           )}
-          {siteAccess && (
-            <div>
-              <dt className="text-xs text-muted">{f.lastReport}</dt>
-              <dd className="mt-0.5 flex flex-wrap items-center gap-2 font-semibold">
-                {lastReport ? (
-                  <>
-                    <Link href={`/${locale}/admin/chantiers/${id}/rapport/${lastReport.report_date}${lastReport.status === 'draft' ? '' : '?step=envoi'}`} className="num text-brand underline-offset-4 hover:underline">
-                      {formatDate(lastReport.report_date)}
-                    </Link>
-                    <Pill tone={REPORT_TONE[lastReport.status] ?? 'gray'}>{(t.chantier.reportStatus as Record<string, string>)[lastReport.status] ?? lastReport.status}</Pill>
-                  </>
-                ) : (
-                  '—'
-                )}
-              </dd>
-            </div>
+          {/* no report yet: no empty tile (manager 07/12), the worksite tab says when reports start */}
+          {siteAccess && lastReport && (
+            <Stat
+              ai="hardhat"
+              label={f.lastReport}
+              value={formatDate(lastReport.report_date)}
+              hint={(t.chantier.reportStatus as Record<string, string>)[lastReport.status] ?? lastReport.status}
+              href={`/${locale}/admin/chantiers/${id}/rapport/${lastReport.report_date}${lastReport.status === 'draft' ? '' : '?step=envoi'}`}
+            />
           )}
           {seesBudget && (
-            <div>
-              <dt className="text-xs text-muted">{f.initialBudget}</dt>
-              <dd className="num mt-0.5 font-semibold">
-                {hasBudget ? (
-                  <>
-                    {formatMoney(money.initial, locale)}
-                    <AmountWords amount={money.initial} locale={locale} />
-                  </>
-                ) : (
-                  '—'
-                )}
-              </dd>
-            </div>
+            <Stat
+              ai="wallet"
+              label={f.initialBudget}
+              value={hasBudget ? formatMoney(money.initial, locale) : '—'}
+              amount={hasBudget ? money.initial : undefined}
+              locale={locale}
+              href={`${here}/budget`}
+            />
           )}
-        </dl>
-      </details>
+        </Stats>
+      </div>
     )
   }
 
-  // ── الدراسة والديفي: البلانات والميتريات (من البلان إلى الديفي)، ثمّ الديفيات والعروض للحريف، والمعماري ومهامه ──
+  // ── study and quote: the plans and metres (from the plan to the quote), the quotes and the client offers, the architect ──
   function EtudeTab() {
     return (
       <>
@@ -394,17 +435,13 @@ export default async function ProjectPage({
             canUpload={has('estimates.metre') && has('purchases.read') && status !== 'archived'}
           />
         )}
-        <div className="mt-5">
-          <ArchitectPart />
-        </div>
-        <div className="mt-5">
-          <DevisPart />
-        </div>
+        <DevisPart />
+        <ArchitectPart />
       </>
     )
   }
 
-  /** المعماري المختار، مهام التصميم على هذا المشروع، وزرّ سريع لطلب تسعيرة من مزوّد */
+  /** the chosen architect, the design missions on this project, and a quick link to ask a supplier for a price */
   async function ArchitectPart() {
     const architectId = (project!.architect_id as string | null) ?? null
     const [{ data: architect }, missions] = await Promise.all([
@@ -412,68 +449,68 @@ export default async function ProjectPage({
       getMissions({ projectId: id }),
     ])
     const arch = architect as { id: string; ref: string; company_name: string } | null
+    const actions = [
+      has('projects.missions') ? (
+        <Btn key="m" href={`/${locale}/admin/missions`} kind="line" size="sm">
+          {t.nav.assignMissionCta}
+        </Btn>
+      ) : null,
+      has('purchases.request') ? (
+        <Btn key="q" href={`${here}?tab=chantier#achats`} kind="quiet" size="sm">
+          {t.nav.requestSupplierQuoteCta}
+        </Btn>
+      ) : null,
+    ].filter(Boolean)
     return (
-      <section id="file-architect" className="scroll-mt-4">
-        <Card title={t.nav.projectArchitectTitle}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {arch ? (
-              <p className="text-sm text-ink">
-                <Link href={`/${locale}/admin/fournisseurs/${arch.id}`} className="font-bold text-brand underline-offset-4 hover:underline">
-                  {arch.company_name}
-                </Link>{' '}
-                <span className="num text-xs text-muted">{ltr(arch.ref)}</span>{' '}
-                ·{' '}
-                <Link href={`/${locale}/partenaires/${partnerSlug(arch.ref)}#architect-portfolio`} target="_blank" rel="opener" className="text-xs font-semibold text-gold underline-offset-4 hover:underline">
-                  {t.nav.portfolioTitle}
-                </Link>
-              </p>
-            ) : (
-              <p className="text-sm text-muted">{t.nav.projectArchitectNone}</p>
-            )}
-            <div className="flex flex-wrap gap-2">
-              {has('projects.missions') && (
-                <Link href={`/${locale}/admin/missions`} className={btnGhost}>
-                  {t.nav.assignMissionCta}
-                </Link>
-              )}
-              {has('purchases.request') && (
-                <Link href={`${here}?tab=chantier#achats`} className={btnGhost}>
-                  {t.nav.requestSupplierQuoteCta}
-                </Link>
-              )}
-            </div>
-          </div>
-          {missions.length > 0 && (
-            <ul className="mt-3 grid gap-2 border-t border-line pt-3">
-              {missions.map((ms) => {
-                const st = isMissionStatus(ms.status) ? ms.status : 'sent'
-                return (
-                  <li key={ms.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                    <Link href={`/${locale}/admin/missions/${ms.ref}`} className="font-semibold text-brand underline-offset-4 hover:underline">
-                      <span className="num">{ltr(ms.ref)}</span> · {ms.title}
-                    </Link>
-                    <span className="flex items-center gap-2">
-                      {ms.offer_fee_ht !== null && (
-                        <span className="text-end">
-                          <span className="num text-xs font-bold text-ink">{formatMoney(ms.offer_fee_ht, locale)}</span>
-                          <AmountWords amount={ms.offer_fee_ht} locale={locale} />
-                        </span>
-                      )}
-                      <Pill tone={MISSION_TONE[st]}>{t.missions.statuses[st]}</Pill>
-                    </span>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </Card>
-      </section>
+      <Card id="file-architect" ai="compass" title={t.nav.projectArchitectTitle}>
+        {arch ? (
+          <p className="ak-file-line">
+            <Link href={`/${locale}/admin/fournisseurs/${arch.id}`}>
+              <b>{arch.company_name}</b>
+            </Link>{' '}
+            <bdi className="num ak-dim">{ltr(arch.ref)}</bdi> ·{' '}
+            <Link href={`/${locale}/partenaires/${partnerSlug(arch.ref)}#architect-portfolio`} target="_blank" rel="opener">
+              {t.nav.portfolioTitle}
+            </Link>
+          </p>
+        ) : (
+          <p className="ak-sub">{t.nav.projectArchitectNone}</p>
+        )}
+        {missions.length > 0 && (
+          <Table
+            dense
+            caption={t.missions.title}
+            cols={[
+              { key: 'm', label: t.missions.title, phone: 'title' },
+              { key: 'fee', label: t.estimates.grandTotal, phone: 'sub', num: true },
+              { key: 'st', label: t.common.status, phone: 'meta' },
+            ]}
+            rows={missions.map((ms) => {
+              const st = isMissionStatus(ms.status) ? ms.status : 'sent'
+              return {
+                key: ms.id,
+                href: `/${locale}/admin/missions/${ms.ref}`,
+                cells: {
+                  m: (
+                    <>
+                      <bdi className="num">{ltr(ms.ref)}</bdi> · {ms.title}
+                    </>
+                  ),
+                  fee: ms.offer_fee_ht !== null ? <Money value={ms.offer_fee_ht} locale={locale} size="sm" /> : '—',
+                  st: <Pill tone={MISSION_TONE[st]}>{t.missions.statuses[st]}</Pill>,
+                },
+              }
+            })}
+          />
+        )}
+        {actions.length > 0 ? <div className="ak-file-acts">{actions}</div> : null}
+      </Card>
     )
   }
 
   /**
-   * ملخّص الدراسة كيما الماكيتة V3 (05/12/2026، «كمّل وانشر»): الإصدار الحالي وحالتو، الأسوام المؤقّتة ولّا الناقصة
-   * (نفس estimate_unconfirmed_lines اللي يمنع البعث)، و«افتح الديفي» + «العروض».
+   * the study at a glance (V3 mockup 05/12/2026): the current version and its status, the temporary or missing prices (the same
+   * estimate_unconfirmed_lines that blocks sending), and "open the quote" + "offers".
    */
   async function StudySummary() {
     const current = currentVersion(await factsRead)
@@ -484,51 +521,41 @@ export default async function ProjectPage({
     const line = lineData as { id: string; ref: string; version_no: number; status: string } | null
     const unconfirmed = Number(unconfirmedData ?? 0) || 0
     return (
-      <section id="file-study" className="rounded-2xl border border-line bg-surface px-4 py-3.5">
-        <h2 className="text-base font-extrabold text-ink">{f.studyTitle}</h2>
-        <p className="mt-1 text-sm text-muted">{f.studyHint}</p>
-        <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-xs text-muted">{f.currentVersion}</dt>
-            <dd className="mt-0.5 flex flex-wrap items-center gap-2 font-semibold">
-              {line ? (
-                <>
-                  <span className="num">{ltr(`${line.ref} v${line.version_no}`)}</span>
-                  <EstimateStatusPill status={line.status} t={t} />
-                </>
-              ) : (
-                '—'
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted">{f.unconfirmedLabel}</dt>
-            <dd id="file-unconfirmed" className={`num mt-0.5 font-bold ${unconfirmed > 0 ? 'text-bad' : 'text-ink'}`}>
+      <Card
+        id="file-study"
+        tone="gold"
+        ai="calculator"
+        title={f.studyTitle}
+        sub={line ? <bdi className="num">{ltr(`${line.ref} v${line.version_no}`)}</bdi> : f.studyHint}
+        action={
+          line ? (
+            <Link id="file-open-devis" href={`/${locale}/admin/devis/${line.id}`} className={btn('primary', 'sm')}>
+              <span>{f.openDevis}</span>
+            </Link>
+          ) : undefined
+        }
+      >
+        <div className="ak-file-study">
+          {line ? <EstimateStatusPill status={line.status} t={t} /> : null}
+          <span>
+            {f.unconfirmedLabel}:{' '}
+            <b id="file-unconfirmed" className={`num${unconfirmed > 0 ? ' ak-bad' : ''}`}>
               {line ? unconfirmed : '—'}
-            </dd>
-          </div>
-        </dl>
-        {(line || seesClients) && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {line && (
-              <Link id="file-open-devis" href={`/${locale}/admin/devis/${line.id}`} className={btnPrimary}>
-                {f.openDevis}
-              </Link>
-            )}
-            {seesClients && (
-              <Link href="#offres" className={btnGhost}>
-                {f.offers}
-              </Link>
-            )}
-          </div>
-        )}
-      </section>
+            </b>
+          </span>
+          {seesClients && (
+            <Link href="#offres" className="ak-file-jump">
+              {f.offers}
+            </Link>
+          )}
+        </div>
+      </Card>
     )
   }
 
-  // ── الديفيات وإصداراتها والعروض للحريف ──
+  // ── the quotes and their versions, and the offers to the client ──
   async function DevisPart() {
-    // السرعة (V4): الإصدارات والعروض مع بعضهم (العروض كانت تستنّى الإصدارات)
+    // speed (V4): versions and offers together (the offers used to wait for the versions)
     const [{ data: estimateData }, offers] = await Promise.all([
       canSeeEstimates
         ? sb()
@@ -541,170 +568,140 @@ export default async function ProjectPage({
       seesClients ? factsRead.then((pf) => getOffersByVersions(pf.versions.map((v) => v.id))) : Promise.resolve([]),
     ])
     const versions = (estimateData ?? []) as VersionLine[]
+    const canPrepare = has('estimates.prepare') && status !== 'archived'
 
     return (
       <>
         {canSeeEstimates && (
-          <Card title={t.projects.estimates}>
-            {versions.length === 0 ? (
-              <Empty>{t.projects.noEstimates}</Empty>
-            ) : (
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th className="ui-th">{t.estimates.ref}</th>
-                      <th className="ui-th">{t.projects.estimateTitle}</th>
-                      <th className="ui-th">{t.estimates.version}</th>
-                      <th className="ui-th">{t.common.status}</th>
-                      <th className="ui-th">{t.estimates.grandTotal}</th>
-                      <th className="ui-th">{t.common.date}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {versions.map((v, i) => {
-                      // مرجع الديفي وعنوانه مرّة واحدة، فوق إصداراته
-                      const first = i === 0 || versions[i - 1].estimate_id !== v.estimate_id
-                      return (
-                        <tr key={v.id} className={v.status === 'archived' ? 'text-muted' : ''}>
-                          <td className={`${tdCls} text-xs text-muted`}>{first ? ltr(v.ref) : ''}</td>
-                          <td className="ui-td">{first ? v.title : ''}</td>
-                          <td className="ui-td">
-                            <Link href={`/${locale}/admin/devis/${v.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
-                              {ltr(`v${v.version_no}`)}
-                            </Link>
-                          </td>
-                          <td className="ui-td">
-                            <EstimateStatusPill status={v.status} t={t} />
-                          </td>
-                          <td className={`${tdCls} num`}>
-                            {v.total !== null ? (
-                              <>
-                                {formatMoney(Number(v.total), locale)} <span dir="ltr" className="text-xs text-muted">{v.tax_mode}</span>
-                                <AmountWords amount={Number(v.total)} locale={locale} />
-                              </>
-                            ) : (
-                              <span className="text-faint">—</span>
-                            )}
-                          </td>
-                          <td className={`${tdCls} text-xs text-muted`}>{formatDate(v.created_at)}</td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {has('estimates.prepare') && status !== 'archived' && (
-              <form action={createEstimateAction} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-[1fr_auto] sm:items-end">
-                <input type="hidden" name="locale" value={locale} />
-                <input type="hidden" name="project_id" value={id} />
-                <Field label={t.projects.estimateTitle} hint={t.projects.estimateTitleHint}>
-                  <input id="est-title" name="title" required minLength={2} maxLength={160} className="ui-input" />
-                </Field>
-                <button type="submit" className={`${btnPrimary} sm:mb-6`}>
+          <Card
+            id="file-devis"
+            ai="pricetag"
+            title={t.projects.estimates}
+            sub={versions.length ? withN(v.file.versions, formatNumber(versions.length)) : undefined}
+            action={
+              canPrepare ? (
+                <Btn sheet={ESTIMATE_SHEET} kind="line" size="sm">
                   {t.projects.newEstimate}
-                </button>
-              </form>
-            )}
+                </Btn>
+              ) : undefined
+            }
+          >
+            <Table
+              dense
+              caption={t.projects.estimates}
+              empty={<Empty ai="calculator" title={t.projects.noEstimates} />}
+              cols={[
+                { key: 'v', label: t.estimates.version, phone: 'title' },
+                { key: 'title', label: t.projects.estimateTitle, phone: 'sub' },
+                { key: 'st', label: t.common.status, phone: 'meta' },
+                { key: 'total', label: t.estimates.grandTotal, phone: 'meta', num: true, align: 'end' },
+                { key: 'date', label: t.common.date, phone: 'hide', num: true },
+              ]}
+              rows={versions.map((x) => ({
+                key: x.id,
+                href: `/${locale}/admin/devis/${x.id}`,
+                tone: x.status === 'archived' ? ('dim' as const) : undefined,
+                cells: {
+                  v: <bdi className="num">{ltr(`${x.ref} v${x.version_no}`)}</bdi>,
+                  title: x.title,
+                  st: <EstimateStatusPill status={x.status} t={t} />,
+                  total:
+                    x.total !== null ? (
+                      <>
+                        <Money value={Number(x.total)} locale={locale} size="sm" /> <small dir="ltr">{x.tax_mode}</small>
+                      </>
+                    ) : (
+                      '—'
+                    ),
+                  date: formatDate(x.created_at),
+                },
+              }))}
+            />
           </Card>
         )}
 
+        {canSeeEstimates && canPrepare && (
+          <Sheet id={ESTIMATE_SHEET} title={t.projects.newEstimate} kicker={project!.name as string} closeLabel={v.close}>
+            <form action={createEstimateAction} className="ak-form-grid">
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="project_id" value={id} />
+              <Field label={t.projects.estimateTitle} hint={t.projects.estimateTitleHint} htmlFor="est-title" wide>
+                <Input id="est-title" name="title" required minLength={2} maxLength={160} />
+              </Field>
+              <FormActions>
+                <Submit pending={v.kit.saving}>{t.projects.newEstimate}</Submit>
+              </FormActions>
+            </form>
+          </Sheet>
+        )}
+
         {seesClients && (
-          <Card title={f.offers} className="mt-5">
-            <div id="offres" className="scroll-mt-4">
-              {offers.length === 0 ? <Empty>{f.noOffers}</Empty> : <ClientOffersList offers={offers} locale={locale} t={t} canWithdraw={has('citizens.offer')} show="request" />}
-            </div>
+          <Card id="offres" ai="handshake" title={f.offers}>
+            {offers.length === 0 ? <p className="ak-sub">{f.noOffers}</p> : <ClientOffersList offers={offers} locale={locale} t={t} canWithdraw={has('citizens.offer')} show="request" />}
           </Card>
         )}
       </>
     )
   }
 
-  // ── المالية: الميزانية والمصاريف (صفحتها)، مبلغ العقد، الأقساط، والوثائق ──
+  // ── money: the budget and spending (its own page), the contract amount, the instalments, the documents ──
   async function FinanceTab() {
     const [installments, documents, { data: phaseData }, budgetRows, { data: paymentData }] = await Promise.all([
       canSeeEstimates ? getInstallments(id) : Promise.resolve([]),
       canSeeDocuments ? getProjectDocuments({ project_id: id }) : Promise.resolve([]),
       sb().from('project_phases').select('code, name_ar, name_fr').order('sort'),
       has('budgets.read') ? getBudgetRows(id) : Promise.resolve([]),
-      // المقبوض من الحريف (07/12/2026): يعمّر «المدفوع» و«كشف الدفعات» في فضاءه
+      // paid by the client (07/12/2026): fills "paid" and the payments statement in their space
       canSeeEstimates
         ? sb().from('client_payments').select('id, installment_id, amount, paid_on, method, reference, cancelled_at').eq('project_id', id).order('paid_on', { ascending: false }).order('created_at', { ascending: false })
         : Promise.resolve({ data: [] }),
     ])
     const payments = ((paymentData ?? []) as PaymentIn[]).map((r) => ({ ...r, amount: Number(r.amount) }))
-    // «الميزانية والدفعات» كيما الماكيتة V3: المحيَّنة، الملتزَم به، والمدفوع — نفس أرقام صفحة الميزانية
+    // «budget and payments» (V3 mockup): current, committed and paid: the same numbers as the budget page
     const hasBudget = budgetRows.some((r) => r.budget_id !== null)
     const money = budgetTotals(budgetRows)
     const phases = (phaseData ?? []) as Phase[]
     const contract = canSeeEstimates
       ? contractAmounts({ amount: project!.contract_amount === null ? null : Number(project!.contract_amount), mode: project!.contract_tax_mode as string, vatRate: Number(project!.contract_vat_rate) })
       : null
-    // المبلغ تعمّر وحدو من العرض المقبول (30/11/2026): نقولو من وين جا، ما دام ما تبدّلش باليد
+    // the amount fills itself from the accepted offer (30/11/2026): say where it came from, as long as nobody changed it by hand
     const offerOfContract = project!.contract_offer as { ref: string; amount_ht: number | string } | null
     const fromOffer =
       offerOfContract && project!.contract_tax_mode === 'HT' && Math.round(Number(project!.contract_amount ?? 0) * 1000) === Math.round(Number(offerOfContract.amount_ht) * 1000)
         ? offerOfContract.ref
         : null
-    // وثائق البطاقة: ما عُلّق على المشروع نفسه (العقد، ديفي الحريف…)، لا على مطلب شراء أو طلبية أو مصروف.
-    // البلانات في خانة «الدراسة والكمّيات».
+    // the card's documents: what hangs on the project itself (contract, client quote…), not on a purchase, order or expense.
+    // The plans are in the study tab.
     const cardDocuments = documents.filter((d) => !d.request_id && !d.order_id && !d.expense_id && d.kind !== 'plan')
     const canPlanPayments = (has('projects.contract') || has('budgets.instalments')) && status !== 'archived'
 
     return (
       <>
         {has('budgets.read') && (
-          <section id="file-budget" className="mb-5 rounded-2xl border border-line bg-surface px-4 py-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-extrabold text-ink">{f.moneyTitle}</h2>
-              {hasBudget && <BudgetAlert status={money} t={t} />}
-            </div>
+          <Card
+            id="file-budget"
+            ai="wallet"
+            title={f.moneyTitle}
+            sub={hasBudget ? <BudgetAlert status={money} t={t} /> : t.budget.notAdopted}
+            action={
+              <Btn href={`${here}/budget`} kind="line" size="sm">
+                {t.projects.budgetLink}
+              </Btn>
+            }
+          >
             {hasBudget ? (
               <>
-                <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-                  <div>
-                    <dt className="text-xs text-muted">{t.budget.initial}</dt>
-                    <dd className="num mt-0.5 font-bold text-ink">
-                      {formatMoney(money.initial, locale)}
-                      <AmountWords amount={money.initial} locale={locale} />
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-muted">{t.budget.current}</dt>
-                    <dd className="num mt-0.5 font-bold text-ink">
-                      {formatMoney(money.current, locale)}
-                      <AmountWords amount={money.current} locale={locale} />
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-muted">{t.budget.committed}</dt>
-                    <dd className="num mt-0.5 font-bold text-ink">
-                      {formatMoney(money.committed, locale)}
-                      <AmountWords amount={money.committed} locale={locale} />
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-muted">{t.budget.paid}</dt>
-                    <dd className="num mt-0.5 font-bold text-ink">
-                      {formatMoney(money.paid, locale)}
-                      <AmountWords amount={money.paid} locale={locale} />
-                    </dd>
-                  </div>
-                </dl>
-                <div className="mt-3">
-                  <BudgetBar status={money} />
-                </div>
+                <Stats label={f.moneyTitle}>
+                  <Stat label={t.budget.initial} value={formatMoney(money.initial, locale)} amount={money.initial} locale={locale} />
+                  <Stat label={t.budget.current} value={formatMoney(money.current, locale)} amount={money.current} locale={locale} />
+                  <Stat label={t.budget.committed} value={formatMoney(money.committed, locale)} amount={money.committed} locale={locale} />
+                  <Stat label={t.budget.paid} value={formatMoney(money.paid, locale)} amount={money.paid} locale={locale} />
+                </Stats>
+                <BudgetBar status={money} />
               </>
-            ) : (
-              <p className="mt-1 text-sm text-muted">{t.budget.notAdopted}</p>
-            )}
-            <p className="mt-3 text-xs text-muted">{f.budgetHint}</p>
-            <Link href={`${here}/budget`} className={`${btnPrimary} mt-2`}>
-              {t.projects.budgetLink}
-            </Link>
-          </section>
+            ) : null}
+            <p className="ak-sub">{f.budgetHint}</p>
+          </Card>
         )}
 
         {canSeeEstimates && (
@@ -715,7 +712,7 @@ export default async function ProjectPage({
               signedOn={project!.contract_signed_on as string | null}
               contractRef={project!.contract_ref as string | null}
               fromOffer={fromOffer}
-              editHref={canManage ? `${here}/modifier` : null}
+              editHref={canManage ? editHref : null}
               locale={locale}
               t={t}
             />
@@ -733,20 +730,17 @@ export default async function ProjectPage({
         )}
 
         {canSeeDocuments && (
-          <Card title={t.projects.documents} hint={t.projects.documentsHint} className="mt-5">
-            <div id="documents" className="scroll-mt-4">
-              <ProjectDocuments docs={cardDocuments} locale={locale} t={t} canAdd={has('purchases.read') && status !== 'archived'} projectId={id} back={`${here}?tab=finance#documents`} kinds={PROJECT_CARD_DOCUMENTS} idPrefix="cdoc" />
-            </div>
+          <Card id="documents" ai="upload" title={t.projects.documents} sub={t.projects.documentsHint}>
+            <ProjectDocuments docs={cardDocuments} locale={locale} t={t} canAdd={has('purchases.read') && status !== 'archived'} projectId={id} back={`${here}?tab=finance#documents`} kinds={PROJECT_CARD_DOCUMENTS} idPrefix="cdoc" />
           </Card>
         )}
-
       </>
     )
   }
 
-  // ── الحظيرة والتسليم: المراحل، التقارير اليومية، الشراءات، والاستلام ──
+  // ── the worksite and the handover: the reports, the phases, the purchases, the reception ──
   async function ChantierTab() {
-    // الحضيرة تبدات مع المشروع (جاهزة غالباً)؛ المرحلة تتقرا مع سطور الخانة
+    // the worksite access started with the project (usually ready); the step is read with the tab's rows
     const siteAccess = await accessRead
     const [step, { data: phaseData }, { data: progressData }, { data: requestData }, lots, staff, { data: reportData }] = await Promise.all([
       stepRead,
@@ -764,64 +758,61 @@ export default async function ProjectPage({
     const requests = (requestData ?? []) as RequestLine[]
     const reports = (reportData ?? []) as ReportLine[]
     const reception = progress.find((p) => p.phase_code === 'reception')
-    // المسؤول التقني الحالي يبقى في القائمة ولو أُوقف حسابه
+    // the current technical lead stays in the list even if their account was stopped
     const lead = staff.some((u) => u.id === project!.technical_lead_id) ? staff : [...staff, { id: project!.technical_lead_id as string, full_name: '—' }]
     const site = `/${locale}/admin/chantiers/${id}`
+    const delivered = step.stage === 'livre'
 
     return (
       <>
         {siteAccess && (
-          <Card title={f.reports}>
-            <div id="file-reports">
-              {reports.length === 0 ? (
-                <Empty>{status === 'active' || step.stage === 'livre' ? f.noReports : f.reportsLater}</Empty>
-              ) : (
-                <ul className="grid gap-2">
-                  {reports.map((r) => (
-                    <li key={r.report_date}>
-                      <Link href={`${site}/rapport/${r.report_date}${r.status === 'draft' ? '' : '?step=envoi'}`} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line px-3 py-2 transition hover:border-brand">
-                        <span className="num text-sm font-semibold">{formatDate(r.report_date)}</span>
-                        <Pill tone={REPORT_TONE[r.status] ?? 'gray'}>{(t.chantier.reportStatus as Record<string, string>)[r.status] ?? r.status}</Pill>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {status !== 'archived' && (
-                <Link href={site} className={`${btnGhost} mt-3`}>
+          <Card
+            id="file-reports"
+            ai="hardhat"
+            title={f.reports}
+            action={
+              status !== 'archived' ? (
+                <Btn href={site} kind="line" size="sm">
                   {f.allReports}
-                </Link>
-              )}
-            </div>
+                </Btn>
+              ) : undefined
+            }
+          >
+            <Table
+              dense
+              caption={f.reports}
+              empty={<p className="ak-sub">{status === 'active' || step.stage === 'livre' ? f.noReports : f.reportsLater}</p>}
+              cols={[
+                { key: 'd', label: t.common.date, phone: 'title', num: true },
+                { key: 'st', label: t.common.status, phone: 'meta' },
+              ]}
+              rows={reports.map((r) => ({
+                key: r.report_date,
+                href: `${site}/rapport/${r.report_date}${r.status === 'draft' ? '' : '?step=envoi'}`,
+                cells: { d: formatDate(r.report_date), st: <Pill tone={REPORT_TONE[r.status] ?? 'gray'}>{(t.chantier.reportStatus as Record<string, string>)[r.status] ?? r.status}</Pill> },
+              }))}
+            />
           </Card>
         )}
 
         <ProjectPhases locale={locale} t={t} projectId={id} phases={phases} rows={progress} staff={lead} canManage={has('projects.phases')} />
 
-        <Card title={f.delivery} className="mt-5">
-          <div id="file-delivery">
-            {step.stage === 'livre' ? (
-              <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink">
-                <FileStagePill stage="livre" t={t} /> {f.delivered}
-              </p>
-            ) : (
-              <p className="mb-3 text-sm text-muted">{f.deliveryHow}</p>
-            )}
-            <dl className="grid gap-3 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="text-xs text-muted">{f.deliveryPlanned}</dt>
-                <dd className="num font-semibold">{reception?.planned_date ? formatDate(reception.planned_date) : '—'}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted">{f.deliveryActual}</dt>
-                <dd className="num font-semibold">{reception?.actual_date ? formatDate(reception.actual_date) : '—'}</dd>
-              </div>
-            </dl>
-          </div>
+        <Card id="file-delivery" ai="key-gold" title={f.delivery} sub={delivered ? undefined : f.deliveryHow} action={delivered ? <FileStagePill stage="livre" t={t} /> : undefined}>
+          {delivered ? <p className="ak-file-line">{f.delivered}</p> : null}
+          <dl className="ak-facts">
+            <div>
+              <dt>{f.deliveryPlanned}</dt>
+              <dd className="num">{reception?.planned_date ? formatDate(reception.planned_date) : '—'}</dd>
+            </div>
+            <div>
+              <dt>{f.deliveryActual}</dt>
+              <dd className="num">{reception?.actual_date ? formatDate(reception.actual_date) : '—'}</dd>
+            </div>
+          </dl>
         </Card>
 
         {has('purchases.read') && (
-          <div id="achats" className="scroll-mt-4">
+          <div id="achats" className="ak-anchor">
             <ProjectPurchases locale={locale} t={t} projectId={id} requests={requests} lots={lots} canCreate={has('purchases.request') && status !== 'archived'} />
           </div>
         )}
