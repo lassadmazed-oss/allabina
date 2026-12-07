@@ -76,6 +76,41 @@ referral link, WhatsApp) → 3. team tasks (screens, then gaps 1–6) → 4. cli
 - shared space code: `components/espaces/**`;
 - texts: `lib/i18n/v4/espaces.ts` (`dict.v4espaces`); styles: `styles/v4/espaces.css`.
 
+## F6 proposal, 07/12 (owner's order F; waiting for the owner's go)
+
+Dev-only page `/fournisseur/apercu/f` (`?p=partner`, `?p=client`, `?p=client&at=site`), built from the real kit and the
+home shapes shared with the admin (agent 3, rule 9): `components/espaces/HomeParts.tsx` (house photo, 7 bars +
+«المرحلة n من 7», ONE dark «الخطوة الجاية» band with ONE gold button, who is with me (call · WhatsApp), «شنوّة صار»).
+`SpaceFrame lean` (off for every real page): no back arrow on a door's home, the language moves into the account sheet.
+`LeadList waiting` (no «جديد» pill in a list of waiting ones) and `rowsFrom` (the band's request is not listed twice).
+Shots in `shots/2-espaces/`: `MOCK-before-partner-{today,requests}-375-{ar,fr}`, `MOCK-F-partner-*`, `MOCK-F-client-*`.
+
+**F5 counts** (headless Chrome, 375 × 812, Arabic, first screen; taps = every link/button/field on it, frame included):
+
+| Screen | Taps | Gold | Words | Doors | Pages |
+|---|---|---|---|---|---|
+| Partner home: Today → Requests home | 19 → 10 (−47%) | 0 → 1 | 83 → 30 (−64%) | 5 → 3 | 26 → 3 doors (+ sheets) |
+| Partner Requests → Requests home | 23 → 10 (−57%) | 1 → 1 | 85 → 30 (−65%) | | |
+| Client home → «مشروعي» | before: needs the database (old shell) | → 1 | → 42 | 5 → 3 | 16 → 3 doors + sign-in |
+
+- Partner main task, reply to a request: Today → Requests door → «جاوب على الأحدث» → 3 fields → send (3 taps, 2 pages) →
+  «جاوب» on home → 3 fields → send (2 taps, 1 page). The reply sheet keeps its 3 fields (price, delay, note).
+- Client main task, accept the quote: «الديفي» door → the offer row → the offer page → «نوافق» (3 taps, 3 pages) →
+  «شوفو» → «نوافق» in a sheet (2 taps, 1 page).
+- French mirrors (34 / 50 words); no sideways scroll at 375 or 1366; no console errors.
+
+**Forms that ask twice (owner, 07/12: "a lot of forms are repeating stuff")**, on the client's way to «ابعثلنا»:
+- name + phone: the simulator's consultation form asks the phone even when signed in (agent 1); «ابعثلنا» now reads them
+  from the account (done, step 5).
+- governorate: the smart calculator, «ابدأ مشروعك», the profile, then a field again on «ابعثلنا» (prefilled).
+- budget and «عندك بلان؟»: «ابدأ مشروعك», then fields again on «ابعثلنا» (prefilled).
+- the architect: chosen on the board or the architect's page, then «عندك معماري؟» + a list again on «ابعثلنا».
+- when to start: the on-plan quote (`start`), the consultation (`start_when`), «ابعثلنا» (`wanted_start`, carried by the
+  link since agent 1's fd0bbcd).
+- Proposed for «ابعثلنا» after go: what is known shows as one line with «بدّل»; only the unknown is asked (start month,
+  plan yes/no, architect yes/no when not chosen); city, plan file, budget and note behind «المزيد». Guided house path:
+  9 questions today → 1 to 3.
+
 ## Coverage
 
 From `docs/v4/PAGES.md` (50 rows + new pages). Status: todo · wip · unverified · done · kept · redirect · blocked.

@@ -447,3 +447,42 @@ fieldset.es-field > legend { font-family: var(--head); font-size: .82rem; font-w
 button.es-row { width: 100%; font: inherit; text-align: start; cursor: pointer; }
 button.es-row:hover { border-color: var(--ink); }
 .es-lead-top.is-compact { grid-template-columns: 1fr auto; }
+
+/* ---------- order F: the home shapes shared with the admin (agent 3's proposal, rule 9) ---------- */
+.es-home { display: grid; gap: 10px; align-items: start; }
+@media (min-width: 1024px) { .es-home { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; } }
+.es-hero { position: relative; height: 200px; margin: -10px -12px 0; overflow: hidden; background: var(--ink); }
+.es-hero > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.es-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(20, 23, 26, .85), rgba(20, 23, 26, 0) 60%); }
+.es-hero-ttl { position: absolute; z-index: 1; bottom: 12px; inset-inline: 14px; display: grid; gap: 2px; color: #fff; }
+.es-hero-ttl h1 { margin: 0; font: 700 1.3rem/1.25 var(--head); }
+.es-hero-ttl span { font-size: .85rem; opacity: .85; }
+@media (min-width: 1024px) { .es-hero { margin: 0; height: 240px; border-radius: 18px; } }
+.es-dots { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 6px; }
+.es-dots i { height: 6px; border-radius: 9px; background: var(--ink); }
+.es-dots i.is-now { background: var(--yellow); }
+.es-dots i.is-next { background: var(--line); }
+.es-stage { margin: 0; font-size: .85rem; color: var(--muted); }
+.es-stage b { color: var(--ink); font-family: var(--head); font-weight: 600; }
+.es-next { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 14px 16px; border-radius: 20px; background: var(--ink); color: #fff; }
+.es-next small { display: block; color: var(--yellow); font-size: .75rem; font-weight: 600; }
+.es-next b { font: 600 1.02rem/1.35 var(--head); }
+.es-next .es-btn { min-width: 84px; }
+.es-with { display: flex; align-items: center; gap: 10px; padding: 4px 2px; }
+.es-with-av { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 99px; background: var(--ink); color: var(--yellow); font: 700 1rem var(--head); flex-shrink: 0; }
+.es-with-txt { display: grid; flex: 1; min-width: 0; }
+.es-with-txt b { font: 600 .95rem/1.35 var(--head); }
+.es-with-txt span { font-size: .8rem; color: var(--muted); }
+.es-with-call { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); flex-shrink: 0; }
+.es-with-wa { display: grid; place-items: center; height: 44px; padding: 0 14px; border-radius: 99px; background: var(--ok-soft); color: var(--ok); font-size: .82rem; font-weight: 600; text-decoration: none; flex-shrink: 0; }
+.es-feed h2 { margin: 6px 0 4px; font: 600 .98rem var(--head); }
+.es-feed ol { list-style: none; margin: 0; padding: 0; }
+.es-feed li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; padding: 10px 2px; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.es-feed time { color: var(--muted); font-size: .8rem; }
+.es-quiet { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
+
+/* ---------- order F: a folded «Today» as one quiet line over the requests ---------- */
+.es-fold { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); font-size: .85rem; text-decoration: none; }
+.es-fold .es-bar { flex: 1; height: 6px; border-radius: 99px; background: var(--paper-2); overflow: hidden; }
+.es-fold .es-bar > i { display: block; height: 100%; background: var(--yellow); border-radius: inherit; }
+.es-fold b { font-family: var(--head); font-weight: 600; }
