@@ -171,8 +171,27 @@ Until then the proof is one static shot per page type at 375 (+1366, +fr) with s
   - No cut text: the head gives its line the whole width and never cuts it. Every lead line was measured in the real head at
     375 in ar and fr (none wraps); `tests/v4-espaces-leads.test.ts` keeps them ≤ 52 characters with no «…».
     The company's own line on its card wraps instead of being cut.
+- Batch 4a fixes (3913d5b): door badges are 16px at the icon's corner and carry a number only where something waits
+  (Requests: waiting; Pack: days left, only at ≤ 15 days). Completeness % sits on Today, quotas (8 / 25, 6 / 10) on
+  their own pages. One mock source tells one story. «More» is a real small secondary button. The dev «N» is hidden in
+  the shots. The Company file lost its «My page» row; the hint is its head line.
 
 ## Next
+
+**NEXT after restart:** finish step 5 (owner order B, «ابعثلنا» `app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx`).
+Done and committed (WIP): `components/espaces/client/send.ts` (`startOptions`, `startPreset`, `picksToSend`),
+`components/espaces/client/SendPicks.tsx` (photo, name, qty · firm, price today + words, 4 then «see the rest»), words
+`v4espaces.send` (ar/fr). Still to do, in the page:
+1. citizen select `governorate_code, full_name, phone`;
+2. from the estimate (`estimate && !draft`): `getMyBoard(session.citizenId)`; picks =
+   `picksToSend(draft ?? estimateBoard, draft ? null : estimate.input.area)`, replacing `lines` and the `send-choices`
+   paragraph with `<SendPicksList>` (keep `{j.noFinishes}` when there are none);
+3. in all four forms, before submit: the `wanted_start` select (`startOptions(t.v4espaces.send.months)`, first option
+   «ما نعرفش توّا» value "", `defaultValue={startPreset(sp.wanted_start)}`), then the read-only contact line
+   (name + `displayPhone(phone)`, «بدّل» → `/citoyen/profil`);
+4. tsc, `tests/v4-espaces-send.test.ts`, full vitest; shots 375/1366 (real ones once the DB is ready); twin diff vs the
+   design's send view in `wizard.js` (there: name/phone inputs, start as 4 pills; here, by the manager's order: a
+   read-only contact line and a month list); commit; report to the manager. Then projets / portfolio.
 
 - My page & work: projets / portfolio (My work, `addProjectPhotosAction`),
   Pack & account (abonnement, facture, kashf, proforma, parrainage), modeles, the detail pages.

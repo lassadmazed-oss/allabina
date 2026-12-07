@@ -217,6 +217,20 @@ export const v4espacesAr = {
     collections: 'المجموعات',
     open: 'افتح',
   },
+  send: {
+    start: 'وقتاش تحبّ تبدا؟',
+    startUnknown: 'ما نعرفش توّا',
+    months: ['جانفي', 'فيفري', 'مارس', 'أفريل', 'ماي', 'جوان', 'جويلية', 'أوت', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
+    contact: 'نتّصلو بيك:',
+    contactChange: 'بدّل',
+    picks: 'اختياراتك تمشي مع مطلبك',
+    picksAll: 'شوف الباقي ({n})',
+    picksTotal: 'ثمنهم اليوم',
+    picksLeft: '{n} ما عادش معروضين في الكاتالوج، ما يمشيوش.',
+    qtyArea: '{n} م²',
+    qtyCount: '× {n}',
+    qtyFixed: 'جزافي',
+  },
   partner: {
     doors: {
       today: 'اليوم',
@@ -454,6 +468,20 @@ export const v4espacesFr: typeof v4espacesAr = {
     remove: 'Supprimer le projet',
     collections: 'Collections',
     open: 'Ouvrir',
+  },
+  send: {
+    start: 'Quand voulez-vous commencer ?',
+    startUnknown: 'Je ne sais pas encore',
+    months: ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'],
+    contact: 'On vous appelle :',
+    contactChange: 'Modifier',
+    picks: 'Vos choix partent avec la demande',
+    picksAll: 'Voir les autres ({n})',
+    picksTotal: 'Leur prix du jour',
+    picksLeft: '{n} retirés du catalogue : ils ne partent pas.',
+    qtyArea: '{n} m²',
+    qtyCount: '× {n}',
+    qtyFixed: 'forfait',
   },
   partner: {
     doors: {
