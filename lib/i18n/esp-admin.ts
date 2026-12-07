@@ -294,6 +294,8 @@ const AR = {
   journal: {
     'site.handover': 'محضر تسليم ورشة',
     'prospect.pack_offer': 'باك معروض على شركة (مهمّة العون التجاري)',
+    'prospect.branch_add': 'فرع زاد لشركة في المتابعة',
+    'prospect.branch_remove': 'فرع تنحّى من شركة في المتابعة',
     'tache.assign': 'المهام المعطاة لشخص',
     'tache.video': 'فيديو من الورشة (مهمّة التصوير)',
     'tache.story_media_add': 'تصويرة زادت للقصّة',
@@ -602,6 +604,8 @@ const FR: EspAdminDict = {
   journal: {
     'site.handover': 'PV de réception d’un chantier',
     'prospect.pack_offer': 'Pack proposé à une entreprise (tâche commerciale)',
+    'prospect.branch_add': 'Succursale ajoutée à un prospect',
+    'prospect.branch_remove': 'Succursale retirée d’un prospect',
     'tache.assign': 'Tâches attribuées à une personne',
     'tache.video': 'Vidéo du chantier (tâche photo)',
     'tache.story_media_add': 'Photo ajoutée à l’histoire',
