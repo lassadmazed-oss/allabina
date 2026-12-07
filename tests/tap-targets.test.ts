@@ -31,21 +31,20 @@ describe('مساحة اللمس `tap`', () => {
   })
 
   it.each([
-    ['app/[locale]/architectes/architectes-view.tsx', "const chip = 'tap "],
     ['components/ds/modeles/ModelsDs.tsx', 'className="md-chip tap"'],
     ['app/[locale]/choix/choix-view.tsx', 'className="ch-chip tap"'],
     ['components/ds/choix/ChoixClient.tsx', 'className="tap" href={x.href}'],
-    ['app/[locale]/partenaires/partenaires-view.tsx', "const chip = 'tap "],
     ['components/ModelMethods.tsx', '`tap cursor-pointer rounded-full border px-3 py-1 text-xs'],
   ])('فلاتر %s تاخذ `tap`', (file, needle) => {
     expect(read(file)).toContain(needle)
   })
 
   it('«شوف» واسم الشريك في بطاقة الدليل، واسم القطعة في بطاقة الاختيارات', () => {
-    // «شركاء اللّبنة» (05/12/2026): اسم الشريك رابط يغطّي البطاقة الكلّ (::after) — البطاقة كاملة هي مساحة اللمس
-    const partners = read('app/[locale]/partenaires/partenaires-view.tsx')
-    expect(partners).toContain('<Link href={href} className="shuraka-card-link underline-offset-4">\n                              {x.company_name}')
-    expect(CSS).toMatch(/\.shuraka-card-link::after \{\s*content: '';\s*position: absolute;\s*inset: 0;/)
+    // «شركاء اللّبنة» = partenaires.html (07/12/2026): البطاقة كاملة رابط — البطاقة كاملة هي مساحة اللمس
+    const partners = read('components/ds/partenaires/PartnersDirectory.tsx')
+    expect(partners).toContain("<a className={`pc${p.word ? ' pc--real' : ''}`} href={href}")
+    // الفلاتر في الدليل (الأزرار المختارة، طريقة العرض، «أصناف أخرى»): 44 px في الشاشات باللمس
+    expect(read('styles/ds-b2/partenaires.css')).toMatch(/@media \(pointer: coarse\) \{\s*:where\(\.ds-c-partenaires\) \.pp-chip, :where\(\.ds-c-partenaires\) \.ds-pp-layout label \{ min-height: 44px; \}/)
     // الكاتالوج (choix.html، 07/12/2026): اسم القطعة و«شوف القطعة» ياخذو `tap` بلا ما يتبدّل شكل التصميم
     expect(read('app/[locale]/choix/choix-view.tsx')).toContain('<Link className="tap" href={href}>\n              {a.name}')
     expect(read('app/[locale]/choix/choix-view.tsx')).toContain('<Link className="ch-see tap" href={href}>')
@@ -56,7 +55,8 @@ describe('مساحة اللمس `tap`', () => {
     // «الكلّ» في رأس أقسام الأولى القديمة راح مع الأقسام (06/12/2026، «الصفحات اللي صمّمتها استعملهم كيما هوما»)
     expect(read('app/[locale]/page.tsx')).not.toContain('SectionHead')
     expect(read('components/AdShowcase.tsx')).toContain('className="ad-cta tap ')
-    expect(read('app/[locale]/partenaires/[ref]/page.tsx')).toContain('<a href={telOf(phone)} className="tap num ')
+    // صفحة الشريك = partenaire.html (07/12/2026): رقم الفرع 44 px في الشاشات باللمس (رقم الشركة: زرّ التصميم 52 px)
+    expect(read('styles/ds-b2/partenaire.css')).toContain(':where(.ds-c-partenaire) .ds-pv-branches small a { display: inline-flex; align-items: center; min-height: 44px; }')
     expect(read('app/[locale]/modeles/[slug]/page.tsx')).toContain('href={`/${locale}/modeles`} className="tap inline-block')
     // صفحة القطعة (catalogue.html، 07/12/2026): الرجوع للصنف حبّة التصميم (44 px)، وروابط الشركة تاخذ `tap`
     expect(read('app/[locale]/choix/[ref]/page.tsx')).toContain('<Link className="pt-chip ds-art-cat" href={`/${locale}/choix?categorie=${article.category_code}`}>')
@@ -64,8 +64,10 @@ describe('مساحة اللمس `tap`', () => {
   })
 
   it('الباقي بعد القيس المحلّي: اسم المعماري، الرجوع في صفحة الشريك، «أنت معماري؟»، الخصوصية في «اتّصل بنا»، «نسيت كلمة السرّ؟»', () => {
-    expect(read('app/[locale]/architectes/architectes-view.tsx')).toContain('className="tap inline-block underline-offset-4 hover:underline">\n                              {x.company_name}')
-    expect(read('app/[locale]/partenaires/[ref]/page.tsx')).toContain('<Link href={back} className="tap inline-flex')
+    // «شكون باش يرسم دارك؟» = architectes.html (07/12/2026): الأزرار والروابط 44 px في الشاشات باللمس (الاختصاصات 46–50 في التصميم)
+    expect(read('styles/ds-b2/architectes.css')).toContain(':where(.ds-c-architectes) .ah-go, :where(.ds-c-architectes) .ah-alt, :where(.ds-c-architectes) .ah-seg button { min-height: 44px; }')
+    // الرجوع في صفحة الشريك = مسار التصميم («الشركاء › الصنف»)، 44 px باللمس
+    expect(read('styles/ds-b2/partenaire.css')).toContain(':where(.ds-c-partenaire) .pv-bc a, :where(.ds-c-partenaire) .ds-pv-print, ')
     expect(read('app/[locale]/modeles/[slug]/page.tsx')).toContain('className="tap mt-2 inline-block text-sm font-semibold text-brand underline underline-offset-4">\n                  {t.archi.exampleCta}')
     // «اتّصل بنا» = contact.html (07/12/2026): الخصوصية زرّ .lg-btn (48 px)، وروابط المواضيع و«انسخ» 44 px باللمس (ds-b4.css)
     expect(read('app/[locale]/contact/page.tsx')).toContain('<Link className="lg-btn lg-btn--line" href={`/${locale}/confidentialite`}>')
@@ -116,7 +118,9 @@ describe('روابط تكبر بالحقّ (44 px)', () => {
     // «شركاء اللّبنة» (05/12/2026): الفروع مفتوحة في تبويب «العنوان»، والتبويبات نفسها طولها ≥ 44 px
     const partner = read('app/[locale]/partenaires/[ref]/page.tsx')
     expect(partner).not.toContain('<summary')
-    expect(CSS).toMatch(/\.shuraka-tabbar label \{[^}]*padding: 1rem 0\.25rem;/)
+    // الفروع (أسطر «تفاصيل» القديمة) مفتوحة في «وين تلقاهم»، وروابطها 44 px في الشاشات باللمس
+    expect(read('styles/ds-b2/partenaire.css')).toContain(':where(.ds-c-partenaire) .ds-pv-branches small a { display: inline-flex; align-items: center; min-height: 44px; }')
+    expect(CSS).not.toContain('.shuraka-tabbar')
   })
 })
 

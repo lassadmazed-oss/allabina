@@ -1,0 +1,51 @@
+/*
+ * «أعلن معنا» (publicite.html): القطع اللي ناقصة في التصميم وتلزم الموقع، بنفس شكلو (07/12/2026).
+ * styles/ds/publicite.css منقول كيما هو — هنا برك اللي زدناه.
+ */
+
+/* سطر الغلطة بعد الإرسال (`?err=`): نفس ألوان .pb-err، في كبسولة فوق الفورم */
+:where(.ds-c-publicite) .ds-pb-flash {
+  margin: 0; padding: 10px 14px; border-radius: 14px; border: 1.5px solid #F1B5B1; background: #FFF6F5;
+  color: #B3261E; font: 500 13.5px/1.6 var(--font-body);
+}
+:where(.ds-c-publicite) .ds-pb-flash[hidden] { display: none; }
+
+/* الزرّ يستنّى جواب الخادم */
+:where(.ds-c-publicite) .pb-send:disabled { opacity: .65; cursor: progress; }
+
+/* المساحة وسومها (كانت في الصفحة القديمة): بطاقة .pb-pay، والسوم سطر تحت الوصف */
+:where(.ds-c-publicite) .ds-pb-price { display: block; margin-top: 4px; font: 600 13.5px/1.4 var(--font-head); color: var(--ink); }
+:where(.ds-c-publicite) .ds-pb-price strong { font-weight: 700; }
+:where(.ds-c-publicite) .ds-pb-price .ds-words { margin-top: 2px; }
+@media (max-width: 1000px) {
+  :where(.ds-c-publicite) .ds-pb-space { grid-column: 1 / -1; }
+}
+
+/* 44 px للصبع */
+@media (pointer: coarse) {
+  :where(.ds-c-publicite) .pb-choice span, :where(.ds-c-publicite) .pb-again, :where(.ds-c-publicite) .pb-wall-go { min-height: 44px; }
+  :where(.ds-c-publicite) .pb-wall-foot a { min-height: 44px; }
+  :where(.ds-c-publicite) .pb-call-mail { display: inline-flex; align-items: center; min-height: 44px; }
+}
+
+/* الفرنسي (من اليسار لليمين): الصفحة كالمراية — القطع اللي في جنب تتبدّل (الأسهم: styles/ds-extra.css) */
+[dir='ltr'] :where(.ds-c-publicite) .pb-win { transform: rotateY(-9deg) rotateX(4deg); }
+[dir='ltr'] :where(.ds-c-publicite) .pb-stage:hover .pb-win { transform: rotateY(-3deg) rotateX(1deg); }
+[dir='ltr'].anim-ready :where(.ds-c-publicite) .pb-hero .pb-win { transform: rotateY(-24deg) rotateX(10deg) translateY(30px); }
+[dir='ltr'].anim-ready :where(.ds-c-publicite) .pb-hero.is-in .pb-win { transform: rotateY(-9deg) rotateX(4deg); }
+[dir='ltr'] :where(.ds-c-publicite) .pb-chip--a { right: auto; left: -2%; }
+[dir='ltr'] :where(.ds-c-publicite) .pb-chip--b { left: auto; right: -2%; }
+[dir='ltr'] :where(.ds-c-publicite) .pb-show-dots { left: auto; right: 10px; }
+[dir='ltr'] :where(.ds-c-publicite) .pb-spot b { right: auto; left: 16px; }
+[dir='ltr'] :where(.ds-c-publicite) .pb-ad { direction: ltr; }
+[dir='ltr'] :where(.ds-c-publicite) .pb-ad-tag { right: auto; left: 10px; }
+[dir='ltr'] :where(.ds-c-publicite) .pb-steps::after { right: auto; left: 10%; }
+[dir='ltr'] :where(.ds-c-publicite) .pb-step-ic i { left: auto; right: -3px; }
+[dir='ltr'] :where(.ds-c-publicite) .pb-call { background: radial-gradient(110% 100% at 100% 0%, #2A3036, var(--ink) 65%); }
+[dir='ltr'] :where(.ds-c-publicite) .pb-call::after { right: auto; left: -50px; }
+[dir='ltr'] :where(.ds-c-publicite) .pb-call-ic { left: auto; right: 14px; }
+[dir='ltr'] :where(.ds-c-publicite) .pb-wall-in { background: radial-gradient(110% 100% at 0% 0%, #2A3036, var(--ink) 60%); }
+@media (max-width: 760px) {
+  [dir='ltr'] :where(.ds-c-publicite) .pb-chip--a { left: 0; right: auto; }
+  [dir='ltr'] :where(.ds-c-publicite) .pb-chip--b { right: 0; left: auto; }
+}

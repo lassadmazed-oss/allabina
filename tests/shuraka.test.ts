@@ -29,8 +29,10 @@ import {
 const read = (p: string) => readFileSync(p, 'utf8')
 const SQL = read('supabase/migrations/20270326090000_shuraka.sql')
 const OLD_VIEW = read('supabase/migrations/20270313090000_textes_francais.sql')
-const DIRECTORY = read('app/[locale]/partenaires/partenaires-view.tsx')
-const PAGE = read('app/[locale]/partenaires/[ref]/page.tsx')
+// الدليل = partenaires.html (07/12/2026): الصفحة في الخادم، والحركة في PartnersDirectory
+const DIRECTORY = [read('app/[locale]/partenaires/partenaires-view.tsx'), read('components/ds/partenaires/PartnersDirectory.tsx')].join('\n')
+// صفحة الشركة = partenaire.html (07/12/2026): الصفحة + PartnerDs (الخادم) + PartnerLive (الحركة)
+const PAGE = ['app/[locale]/partenaires/[ref]/page.tsx', 'components/ds/partenaire/PartnerDs.tsx', 'components/ds/partenaire/PartnerLive.tsx'].map(read).join(' ')
 const MAP = read('components/PartnersMap.tsx')
 const PICKER = read('components/MapPicker.tsx')
 const CSS = read('app/globals.css')
@@ -93,7 +95,8 @@ describe('الهاتف وواتساب', () => {
   })
 
   it('على الرقم العمومي (اللي يبان كي الباك فيه «الهاتف»)', () => {
-    expect(PAGE).toContain('const whatsapp = whatsappOf(partner.phone)')
+    // الشركة «مثال» ما عندهاش رقم حقيقي: واتساب اللّبنة
+    expect(PAGE).toContain('const whatsapp = example ? null : whatsappOf(partner.phone)')
     expect(OLD_VIEW).toContain('case when p.shows_phone then s.phone end as phone')
   })
 })
@@ -194,16 +197,19 @@ describe('الدليل', () => {
     expect(DIRECTORY).toContain('id="f-vedette"')
   })
 
-  it('«بطاقات + خريطة» / «بطاقات فقط» / «خريطة كبيرة»: راديو وCSS، بلا جافاسكريبت', () => {
+  it('«بطاقات فقط» / «بطاقات + خريطة» / «خريطة كبيرة»: راديو، والخريطة ما تتحمّلش كان كي تختارها', () => {
+    // التصميم الجديد (07/12/2026): التصميم ما فيهش خريطة — البطاقات أوّلاً كيما هو، والخريطة بالاختيار
     expect(DIRECTORY).toContain('name="shuraka-layout"')
-    expect(DIRECTORY).toContain("defaultChecked={mode === 'split'}")
-    expect(CSS).toContain(".shuraka-dir:has(input[name='shuraka-layout'][value='grid']:checked) .shuraka-map-panel")
-    expect(CSS).toContain(".shuraka-dir:has(input[name='shuraka-layout'][value='map']:checked) .shuraka-cards")
-    expect(CSS).toContain('@supports not selector(:has(*))')
+    expect(DIRECTORY).toContain("useState<DirLayout>('grid')")
+    expect(DIRECTORY).toContain('checked={layout === mode}')
+    expect(DIRECTORY).toContain("{layout !== 'map' && (")
+    const css = read('styles/ds-b2/partenaires.css')
+    expect(css).toContain(':where(.ds-c-partenaires) .ds-pp-layout label:has(input:checked)')
+    expect(css).toContain(':where(.ds-c-partenaires) .ds-pp-map.is-big .ds-pp-map-box')
   })
 
   it('البطاقة تضوّي دبّوسها', () => {
-    expect(DIRECTORY).toContain('data-pin={x.lat !== null ? slug : undefined}')
+    expect(DIRECTORY).toContain('data-pin={p.pin ? p.slug : undefined}')
     expect(MAP).toContain("closest<HTMLElement>('[data-pin]')")
   })
 })
@@ -235,25 +241,33 @@ describe('الخريطة: السرعة والأمان', () => {
 })
 
 describe('صفحة الشركة', () => {
-  it('ثلاثة تبويبات بالراديو، والتبويب الأوّل محلول', () => {
-    expect(PAGE).toContain('id="tab-main" value="main" defaultChecked')
-    for (const panel of ['main', 'location', 'trust']) expect(PAGE).toContain(`data-panel="${panel}"`)
-    expect(CSS).toContain(".shuraka-tabs:has(#tab-main:checked) [data-panel]:not([data-panel='main'])")
+  // التصميم (partenaire.html، 07/12/2026) ما عندوش تبويبات: الأقسام تحت بعضها، بنفس المعرّفات (#location، #trust)
+  it('الأقسام تحت بعضها: المنتجات، «عن الشركة» والمربّعات (#trust)، «وين تلقاهم» بالخريطة (#location)', () => {
+    const order = ['id="partner-articles"', 'id="architect-designs"', '<dl className="pv-facts" id="trust">', '<section className="pv-sec" id="location"', 'id="pv-others-t"'].map((x) => PAGE.indexOf(x))
+    expect(order.every((i) => i > 0)).toBe(true)
+    expect([...order].sort((a, b) => a - b)).toEqual(order)
+    expect(PAGE).toContain('<PartnersMap pins={pin} mode="single"')
   })
 
-  it('«اطلب أن يتّصلوا بك» popover، ويتحلّ بـ #contact (حتّى بعد الإرسال)', () => {
-    expect(PAGE).toContain('<aside id="contact" popover="auto"')
-    expect(PAGE).toContain('<OpenOnHash id="contact" />')
-    expect(PAGE).toContain('<a href="#contact" className="shuraka-cta">')
+  it('«اطلب» يهزّ لبطاقة الطلب #contact اللي تتبعك (وفي التليفون الشريط)', () => {
+    expect(PAGE).toContain('<aside className="pv-side" id="contact" aria-labelledby="pv-ask-title">')
+    expect(PAGE).toContain('<a className="btn-hero magnetic pv-ask" href="#contact" data-ask-btn>')
+    expect(PAGE).toContain('<a className="pv-dock-ask" href="#contact" data-ask-btn tabIndex={-1}>')
+    expect(PAGE).toContain("const a = (e.target as Element).closest('[data-ask-btn]')")
   })
 
   it('بلا تقييمات مكتوبة بالقلم', () => {
-    expect(PAGE).toContain('s.trust.reviewsSoon')
+    expect(PAGE).toContain("L('الآراء تجي كي يكمّل الحريف مشروعه معاهم.'")
     expect(PAGE).not.toMatch(/rating|★/i)
   })
 
-  it('في الطباعة التبويبات الكلّ تبان', () => {
-    expect(CSS).toMatch(/@media print \{[^@]*\.shuraka-tabs \[data-panel\] \{\s*display: grid !important;/)
+  it('في الطباعة: الأقسام الكلّ تبان في عمود، بلا الأزرار والفورم والخريطة', () => {
+    // الصفحة ولّات أقسام (partenaire.html) عوض التبويبات: قواعد .shuraka-tabs القديمة تنحّات من globals.css
+    expect(CSS).not.toContain('.shuraka-tabs')
+    expect(CSS).toMatch(/@media print \{\s*\.shuraka-map \{\s*display: none !important;/)
+    const ds = read('styles/ds-b2/partenaire.css')
+    expect(ds).toContain(':where(.ds-c-partenaire) .pv-grid { grid-template-columns: minmax(0, 1fr); }')
+    expect(ds).toContain(':where(.ds-c-partenaire) .pv-side .pv-form, :where(.ds-c-partenaire) .pv-side .pv-done { display: none !important; }')
   })
 })
 

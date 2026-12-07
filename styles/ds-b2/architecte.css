@@ -1,0 +1,93 @@
+/*
+ * صفحة المعماري (architecte.html): القطع اللي ناقصة في التصميم وتلزم الموقع، بنفس شكلو (07/12/2026).
+ * styles/ds/architecte.css منقول كيما هو — هنا برك اللي زدناه.
+ */
+
+/* شعار ما ثمّاش: الحرف الأوّل في نفس الإطار */
+:where(.ds-c-architecte) .ds-aq-mono { display: grid; place-items: center; width: 100%; height: 100%; background: linear-gradient(160deg, #FFF3C8, #F6C324); color: var(--ink); font: 800 28px/1 var(--font-head); }
+:where(.ds-c-architecte) .aq-oc-logo .ds-aq-mono, :where(.ds-c-architecte) .aq-ask-logo .ds-aq-mono { font-size: 20px; }
+
+/* «مميّز» حذا «ناشط»، بنفس الكبسولة */
+:where(.ds-c-architecte) .ds-aq-tag-star { background: var(--ink); color: #fff; }
+:where(.ds-c-architecte) .ds-aq-tag-star .i { width: 13px; height: 13px; color: var(--yellow); }
+
+/* الكلمات اللي تعرّفو (كانت في الصفحة القديمة) */
+:where(.ds-c-architecte) .ds-aq-kw { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+:where(.ds-c-architecte) .ds-aq-kw li { padding: 5px 10px; border-radius: 999px; background: #F1EEE6; color: #4A4F55; font: 500 12px/1.2 var(--font-head); }
+
+/* امتياز لحرفاء اللّبنة */
+:where(.ds-c-architecte) .ds-aq-perk { display: grid; gap: 3px; margin: 12px 0 0; padding: 10px 14px; border-radius: 16px; background: #FFF8E3; box-shadow: inset 0 0 0 1px #F0D98A; font-size: 13px; line-height: 1.6; color: #33383E; }
+:where(.ds-c-architecte) .ds-aq-perk b { font: 700 13.5px/1.35 var(--font-head); color: var(--ink); }
+
+/* «اختارو لمشروعي»: الحريف (فورم) واللي اختارو قبل */
+:where(.ds-c-architecte) .ds-aq-pickform { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+:where(.ds-c-architecte) .ds-aq-pickform .aq-mini[disabled] { opacity: .6; cursor: progress; }
+:where(.ds-c-architecte) .ds-aq-pick-note { font-size: 11.5px; color: var(--muted); }
+:where(.ds-c-architecte) .ds-aq-chosen { background: #DDF3E3; color: #12622F; box-shadow: inset 0 0 0 1px #A9DDB9; cursor: default; padding-inline: 10px 12px; }
+:where(.ds-c-architecte) .ds-aq-chosen:hover { background: #DDF3E3; box-shadow: inset 0 0 0 1px #A9DDB9; }
+:where(.ds-c-architecte) .ds-aq-chosen .i { width: 15px; height: 15px; }
+
+/* الفورم جا من تصميم (?modele=): «على التصميم: …» فوق الخانات */
+:where(.ds-c-architecte) .ds-aq-about-model { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 8px 12px; border-radius: 14px; background: #FFF8E3; box-shadow: inset 0 0 0 1px #F0D98A; font-size: 13px; line-height: 1.5; color: #33383E; }
+:where(.ds-c-architecte) .ds-aq-about-model .ic3d { flex-shrink: 0; width: 26px; height: 26px; }
+:where(.ds-c-architecte) .ds-aq-about-model b { font-family: var(--font-head); font-weight: 700; color: var(--ink); }
+
+/* تصميم بلا صور، ومشروع بلا صورة */
+:where(.ds-c-architecte) .ds-aq-ph-none { position: absolute; inset: 0; display: grid; place-items: center; background: repeating-linear-gradient(0deg, transparent 0 23px, rgba(20, 23, 26, .05) 23px 24px), repeating-linear-gradient(90deg, transparent 0 23px, rgba(20, 23, 26, .05) 23px 24px), #F4F0E6; }
+:where(.ds-c-architecte) .ds-aq-ph-none .ic3d { width: 64px; height: 64px; }
+
+/* كلفة الهيكل بالحروف */
+:where(.ds-c-architecte) .aq-dz-cost .ds-words { margin-top: 2px; font-size: 11px; line-height: 1.45; }
+
+/* «شوف الكلّ» تحت التصاميم */
+:where(.ds-c-architecte) .ds-aq-all { display: flex; justify-content: center; margin: 18px 0 0; }
+:where(.ds-c-architecte) .ds-aq-all b { font-weight: 700; }
+
+/* «على المكتب» */
+:where(.ds-c-architecte) .ds-aq-about p { max-width: 72ch; margin: 0; font-size: 14.5px; line-height: 1.85; color: #33383E; white-space: pre-line; }
+
+/* الخدمات (mission_types) — بلاصة جاهزة لـmain */
+:where(.ds-c-architecte) .ds-aq-services-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 18px; }
+:where(.ds-c-architecte) .ds-aq-chip { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding-inline: 4px 12px; border-radius: 999px; background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); font: 500 13px/1 var(--font-head); }
+:where(.ds-c-architecte) .ds-aq-chip .aq-sp-ic { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #FFF3C8; }
+:where(.ds-c-architecte) .ds-aq-chip .i { width: 14px; height: 14px; color: #8A6A00; }
+:where(.ds-c-architecte) .ds-aq-cols .ds-aq-chip { padding-inline: 12px; }
+
+/* ملفّ الأعمال — بلاصة جاهزة لـmain */
+:where(.ds-c-architecte) .ds-aq-cols { margin-bottom: 14px; }
+:where(.ds-c-architecte) .ds-aq-projects .aq-oc { cursor: default; }
+:where(.ds-c-architecte) .ds-aq-projects .aq-oc-b { padding-top: 12px; }
+:where(.ds-c-architecte) .ds-aq-projects .aq-oc-b small span { display: inline-flex; gap: 4px; }
+:where(.ds-c-architecte) .ds-aq-sum { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
+
+/* الخريطة الحقيقية (Leaflet) في إطار التصميم، و«حلّ الخريطة» فوقها */
+:where(.ds-c-architecte) .ds-aq-map-live > .grid { height: 100%; }
+:where(.ds-c-architecte) .ds-aq-map-live .shuraka-map { height: 100%; min-height: 0; border: 0; border-radius: 0; }
+:where(.ds-c-architecte) .ds-aq-map-live .aq-map-open { z-index: 800; text-decoration: none; }
+/* بلا بلاصة: شبكة الخريطة والمدينة في الوسط (التصميم يحطّ iframe، والـCSP ما يسمحش) */
+:where(.ds-c-architecte) .ds-aq-map-none {
+  background:
+    radial-gradient(60% 70% at 50% 55%, rgba(246, 195, 36, .22), transparent 70%),
+    repeating-linear-gradient(0deg, transparent 0 31px, rgba(20, 23, 26, .07) 31px 32px),
+    repeating-linear-gradient(90deg, transparent 0 31px, rgba(20, 23, 26, .07) 31px 32px),
+    linear-gradient(160deg, #EEEADF, #E3DED0);
+}
+
+/* أسطر «وين تلقاه» الطويلة (العنوان، الفروع، الأوقات) تنزل لسطر ثاني */
+:where(.ds-c-architecte) .aq-rows li { flex-wrap: wrap; }
+:where(.ds-c-architecte) .aq-rows b { text-align: end; }
+
+/* 44 px للصبع */
+@media (pointer: coarse) {
+  :where(.ds-c-architecte) .aq-mini, :where(.ds-c-architecte) .aq-sp a, :where(.ds-c-architecte) .ds-aq-chip { min-height: 44px; }
+  :where(.ds-c-architecte) .aq-textlink, :where(.ds-c-architecte) .aq-dz-go, :where(.ds-c-architecte) .aq-dz-who, :where(.ds-c-architecte) .aq-crumb a { min-height: 44px; }
+  :where(.ds-c-architecte) .aq-tabs-in a { min-height: 44px; }
+  :where(.ds-c-architecte) .aq-rows a { display: inline-flex; align-items: center; min-height: 44px; }
+}
+
+/* الفرنسية: الأسهم تتقلب في الموقع الكلّ (styles/ds-extra.css)؛ هنا حركتها كي تعدّي الفارة (translate ما يتقلبش معاها) */
+[dir='ltr'] :where(.ds-c-architecte) .aq-textlink:hover .i, [dir='ltr'] :where(.ds-c-architecte) .aq-dz-go:hover .i { translate: 4px 0; }
+
+@media print {
+  :where(.ds-c-architecte) .ds-aq-pickform, :where(.ds-c-architecte) .ds-aq-all, :where(.ds-c-architecte) .ds-aq-services-in .aq-btn { display: none !important; }
+}

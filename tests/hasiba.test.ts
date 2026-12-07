@@ -338,6 +338,8 @@ describe('دليل الشركات: شركات جربة تحت «جزيرة جر�
 
   it('الصفحة والفلتر يخدمو بقائمة جهات', () => {
     expect(read('app/[locale]/annuaire/page.tsx')).toContain('directoryRegions(hasiba.params, e.governorate_code')
-    expect(read('components/AnnuaireList.tsx')).toContain('c.regions.includes(region)')
+    // التصميم الجديد (07/12/2026): الجهة في نفس قائمة الولاية (r:<الجهة>)، والبطاقة تحمل جهاتها (data-reg)
+    expect(read('app/[locale]/annuaire/page.tsx')).toContain('data-reg={c.regions.join(\' \')}')
+    expect(read('components/ds/annuaire/AnnuaireFilter.tsx')).toContain("(c.dataset.reg ?? '').split(' ').includes(S.w.slice(2))")
   })
 })

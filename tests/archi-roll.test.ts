@@ -83,7 +83,8 @@ describe('أعمال المعماريين في «نماذج تعطيك فكرة�
     expect(src).toContain('fileImage(`/api/files/partner/${work.cover}`')
     expect(src).toContain('tabIndex={hidden ? -1 : undefined}')
     expect(src).toContain("alt={hidden ? '' : `${p.works} — ${name}`}")
-    expect(read('app/[locale]/partenaires/[ref]/page.tsx')).toContain('<section id="works" className="scroll-mt-20')
+    // صفحة المعماري توّا architecte.html متاع التصميم (07/12/2026): «من خدمتو» بنفس المعرّف
+    expect(read('components/ds/architecte/ArchitectDs.tsx')).toContain('<section className="aq-sec aq-works" id="works"')
   })
 
   it('صفحة «النماذج»: قسم المعماريين تحت الشبكة (md-archs)، بالعربي وبالفرنسي', () => {

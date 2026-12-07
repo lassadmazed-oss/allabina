@@ -1,125 +1,159 @@
-import Link from 'next/link'
-import PackBenefits from '@/components/PackBenefits'
-import PackPrice from '@/components/PackPrice'
+import type { CSSProperties } from 'react'
 import PublicHeader from '@/components/PublicHeader'
-import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
-import { SupplierLink } from '@/components/HeaderAccount'
-import { formatPercent, formatQuantity, ltr } from '@/lib/format'
+import PacksDs, { type DsPack, type FanPic } from '@/components/ds/packs/PacksDs'
+import { Ic3d, Ico } from '@/components/ds/packs/bits'
+import { companyPhoneHref, companyPhoneLabel } from '@/lib/company'
+import { sizedFile } from '@/lib/file-image'
+import { articleIn, partnerIn } from '@/lib/french-text'
 import { getDict, nameOf, type Locale } from '@/lib/i18n'
-import { publicLaunchOffer, publicPackSettings, publicPacks } from '@/lib/public-cache'
-import { PACK_AUDIENCES, launchLeft, launchOpen, packFitsAudience, type PackAudience, type Trade } from '@/lib/partners'
-
-/** المهنة التي تمثّل كلّ جمهور في العنوان وفي نموذج التسجيل */
-const TRADE_OF: Record<PackAudience, Trade | null> = { catalogue: null, architect: 'architecte', interior: 'architecteinterieur', bank: 'banque' }
-const COLUMNS: Record<number, string> = { 1: '', 2: 'md:grid-cols-2', 3: 'md:grid-cols-3', 4: 'md:grid-cols-2 xl:grid-cols-4' }
+import { coverOf } from '@/lib/models'
+import { publicCatalogue, publicDirectory, publicLaunchOffer, publicModels, publicPackSettings, publicPacks } from '@/lib/public-cache'
+import { launchLeft, launchOpen, periodPrice, type PackAudience } from '@/lib/partners'
+import '@/styles/ds/packs.css'
+import '@/styles/ds-b2/packs.css'
 
 /**
- * باكات الشركاء — ما تبيعه المنصّة لمن عنده منتَج أو خدمة.
+ * «باكات الشركاء» = packs.html متاع التصميم (07/12/2026، إعادة التصميم الكاملة): الواجهة بالمهنة والشهر/العام ومروحة التصاور،
+ * الباكات، «كيفاش تشترك» بالفاتورة، والأسئلة الأخرى. الجزء اللي يتحرّك (المهنة، الباك، الفاتورة) في
+ * components/ds/packs/PacksDs.tsx (packs.js)، والباقي هنا.
  *
- * «نزيدو نجتهدو أكثر في لي باك باش ما نضيّعو حدّ» (صاحب المشروع، 19/11/2026): الزائر يختار
- * مهنته فيقرأ الباك بلغته — المعماري تصاميمه واستشاراته، البنك طلبات التمويل، المزوّد قطعه.
+ * «نزيدو نجتهدو أكثر في لي باك باش ما نضيّعو حدّ» (19/11/2026): الزائر يختار مهنتو فيقرا الباك بلغتو. الأثمان والحدود من
+ * الإدارة (/admin/packs)؛ عرض الانطلاق، المستوى المجّاني وتخفيض العام ما يتعلنو كان كي يتشغّلو ولّا تتكتب شروطهم غادي:
+ * لا وعد تجاري مكتوب في البرنامج. والاشتراك ما يتخلّصش هنا: يتطلب من فضاء الشريك، ويتفوتر باليد.
  *
- * الأثمان والحدود من الإدارة (/admin/packs). عرض الانطلاق، المستوى المجّاني وتخفيض الاشتراك
- * السنوي لا يُعلَن أيٌّ منها إلّا إذا شُغّل أو كُتبت شروطه هناك: لا وعد تجاري مكتوب في البرنامج.
- * والاشتراك لا يُدفع هنا: يُطلب من فضاء الشريك، ويُفوتَر باليد.
- *
- * صفحة عمومية مخبّية (04/12/2026، «سرعة الصفحات العمومية»، المرحلة 2): «/packs» للمزوّدين، و«/packs?metier=…» للمعماري
- * والمعماري الداخلي والبنك يبعثو الـmiddleware لـ«/packs/m/…» — كلّ جمهور يتحضّر مرّة. الحساب يجي في المتصفّح.
+ * صفحة عمومية مخبّية (04/12/2026): «/packs» للمزوّدين، و«/packs?metier=…» للمعماري والمعماري الداخلي والبنك يبعثهم
+ * الـmiddleware لـ«/packs/m/…» — كلّ جمهور يتحضّر مرّة. المهنة تتبدّل في المتصفّح بلا رجوع للخادم (الباكات الكلّ في
+ * الصفحة، صغار)، والعنوان يتبدّل معاها (?metier=…). الحساب (اشتراكي ولّا سجّل) يجي في المتصفّح.
  */
+
+/** تصاور التصميم (images/px) كي القاعدة ما فيهاش تصاور للمهنة — والبنك ديما بيهم (packs-data.js) */
+const LOCAL: { src: string; ar: string; fr: string }[] = [
+  { src: '/ds/images/px/proj-house-480.webp', ar: 'قرض بناء دار', fr: 'Prêt construction' },
+  { src: '/ds/images/px/maison-900.webp', ar: 'شراء أرض وبناء', fr: 'Terrain et construction' },
+  { src: '/ds/images/px/proj-extension-480.webp', ar: 'قرض توسعة', fr: 'Prêt extension' },
+  { src: '/ds/images/px/immeuble-480.webp', ar: 'تمويل عمارة', fr: 'Financement d’immeuble' },
+  { src: '/ds/images/px/apropos-480.webp', ar: 'مرافقة المشروع', fr: 'Accompagnement du projet' },
+  { src: '/ds/images/px/proj-building-480.webp', ar: 'قرض تهيئة', fr: 'Prêt aménagement' },
+]
+
 export default async function PacksView({ locale, audience }: { locale: Locale; audience: PackAudience }) {
   const t = getDict(locale)
-  const p = t.partners
-  const [allPacks, offer, settings] = await Promise.all([publicPacks(), publicLaunchOffer(), publicPackSettings()])
+  const L = (ar: string, fr: string) => (locale === 'fr' ? fr : ar)
+  const to = (p: string) => `/${locale}${p}`
+  const [allPacks, offer, settings, catalogue, models, directory] = await Promise.all([
+    publicPacks(),
+    publicLaunchOffer(),
+    publicPackSettings(),
+    publicCatalogue(undefined, undefined),
+    publicModels(),
+    publicDirectory(undefined, undefined, undefined),
+  ])
 
-  const packs = allPacks.filter((x) => packFitsAudience(x, audience))
-  const trade = TRADE_OF[audience]
-  const signup = `/${locale}/fournisseur/inscription${trade ? `?metier=${trade}` : ''}`
-  // الشريك يمشي لاشتراكو، والزائر يتسجّل: يتختار في المتصفّح
-  const cta = { supplierHref: `/${locale}/fournisseur/abonnement`, visitorHref: signup, supplierLabel: p.mySubscription, visitorLabel: p.signup }
+  // الباكات الكلّ (للمهن الأربعة): المهنة تتبدّل في المتصفّح، وكلّ مهنة تشوف اللي يخصّها (packFitsAudience بـ`audience` متاع
+  // Packs v2). publicPacks ← getPacks() يجيب المفعّلين برك: «Bureau» المؤجّل (is_active = false) ما يبانش
+  const packs: DsPack[] = allPacks.map((p) => ({
+    code: p.code,
+    name: nameOf(locale, p),
+    monthly: p.monthly_price,
+    year: p.sells_annual && !p.price_on_request ? periodPrice(p, 'year', settings.annual_discount_rate) : null,
+    annualPrice: p.annual_price,
+    sellsMonthly: p.sells_monthly,
+    sellsAnnual: p.sells_annual,
+    isFree: p.is_free,
+    featured: p.featured,
+    photos: p.max_photos,
+    articles: p.max_articles,
+    showsPhone: p.shows_phone,
+    hasBanner: p.has_banner,
+    trades: p.trades,
+    audience: p.audience,
+    catalogs: p.max_catalogs ?? 0,
+    articlePhotos: p.max_article_photos ?? 0,
+    refProjects: p.max_ref_projects ?? 0,
+    collections: p.max_collections ?? 0,
+    projects: p.max_projects ?? 0,
+    projectPhotos: p.max_project_photos ?? 0,
+    service: (locale === 'fr' ? p.service_fr || p.service_ar : p.service_ar || p.service_fr) || null,
+    priceOnRequest: p.price_on_request === true,
+  }))
+  // «عام كامل −…»: أكبر تخفيض للعام بين الباكات (التخفيض العامّ، ولّا ثمن العام المكتوب أقلّ من 12 شهر). ما يتعلنش كان موجب
+  const offs = packs.filter((p) => !p.isFree && !p.priceOnRequest && p.monthly > 0 && p.year !== null).map((p) => 1 - (p.year as number) / (p.monthly * 12))
+  const written = offs.some((x) => x > 0.004)
+  const yearOff = settings.annual_discount_rate > 0 || written ? Math.max(settings.annual_discount_rate / 100, ...offs) : 0
+
+  // المروحة وتصويرة كلّ باك: خدمة المهنة من القاعدة (قطع الكاتالوج، النماذج، أعمال المعماريين الداخليين)
+  const local = LOCAL.map((x) => ({ src: x.src, cap: L(x.ar, x.fr) }))
+  const fill = (real: FanPic[]): FanPic[] => (real.length >= 3 ? real.slice(0, 6) : [...real, ...local].slice(0, 6))
+  const pics: Record<PackAudience, FanPic[]> = {
+    catalogue: fill(catalogue.filter((a) => a.cover).map((a) => ({ src: sizedFile(`/api/files/partner/${a.cover}`, 640), cap: articleIn(locale, a).name }))),
+    architect: fill(
+      models.flatMap((m) => {
+        const cover = coverOf(m.images)
+        return cover ? [{ src: sizedFile(`/api/files/model/${cover.id}`, 640), cap: locale === 'fr' ? m.title_fr : m.title_ar }] : []
+      }),
+    ),
+    interior: fill(directory.filter((x) => x.trade === 'architecteinterieur' && x.cover).map((x) => ({ src: sizedFile(`/api/files/partner/${x.cover}`, 640), cap: partnerIn(locale, x).company_name }))),
+    bank: local,
+  }
 
   return (
-    <div className="min-h-dvh bg-canvas">
-      <PublicHeader locale={locale} t={t} path="/packs" />
+    <>
+      <PublicHeader locale={locale} t={t} path="/packs" overlay solid />
+      <div className="ds ds-c-packs">
+        <main id="main" className="pa">
+          <PacksDs
+            locale={locale}
+            audience={audience}
+            packs={packs}
+            pics={pics}
+            annualRate={settings.annual_discount_rate}
+            yearOff={yearOff}
+            launch={launchOpen(offer) ? { rate: offer.rate, months: offer.months, left: launchLeft(offer) } : null}
+            branch={settings.branch_monthly_price !== null && settings.branch_monthly_price > 0 ? { included: settings.branches_included, price: settings.branch_monthly_price } : null}
+            notes={{ architect: t.partners.bArchOptionalSub, interior: t.partners.bArchOptionalSub }}
+          />
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
-        <h1 className="display text-2xl font-extrabold text-brand sm:text-3xl">{p.packsTitle}</h1>
-        <p className="mt-1 max-w-2xl text-sm text-muted">{p.packsLede}</p>
-
-        <nav id="pack-audience" aria-label={p.audienceLabel} className="mt-5">
-          <p className="text-xs font-semibold text-muted">{p.audienceLabel}</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {PACK_AUDIENCES.map((a) => {
-              const href = `/${locale}/packs${TRADE_OF[a] ? `?metier=${TRADE_OF[a]}` : ''}`
-              return (
-                <Link key={a} href={href} aria-current={a === audience ? 'true' : undefined} className={`${a === audience ? btnPrimary : btnGhost} min-h-11 px-5`}>
-                  {p.audiences[a]}
-                </Link>
-              )
-            })}
-          </div>
-        </nav>
-
-        {launchOpen(offer) && (
-          <section id="launch-offer" className="mt-5 rounded-2xl border border-gold bg-gold-soft p-4">
-            <h2 className="display text-base font-bold text-brand-deep">{p.launchTitle}</h2>
-            <p className="mt-1 text-sm text-ink">
-              {p.launchRate} <span className="num font-bold">{ltr(`${formatQuantity(offer.rate)} %`)}</span> {p.launchMonths} <span className="num font-bold">{formatQuantity(offer.months)}</span>.{' '}
-              {p.launchLeft}: <span className="num font-bold">{formatQuantity(launchLeft(offer))}</span>
-            </p>
+          <section className="pa-more" aria-label={L('أسئلة أخرى', 'Autres questions')} data-animate>
+            <div className="container pa-more-g">
+              {/* «في ليزوفر ما فمّاش مهني»: اللي يخدم بيديه ما يشريش باك — يبعث طلبو للإدارة */}
+              <a className="pa-craft" href={`/${locale}/professionnels`} data-up>
+                {/* eslint-disable-next-line @next/next/no-img-element -- صورة التصميم كيما هي */}
+                <img className="pa-craft-ph" src="/ds/images/px/chantier-2-480.webp" alt="" width={480} height={640} loading="lazy" decoding="async" />
+                <span className="pa-craft-t">
+                  <b>{L('تخدم بيديك؟', 'Vous travaillez de vos mains ?')}</b>
+                  <small>{L('بنّاء، كهربائي، ناقل… الباكات للمزوّدين والمعماريين والبنوك، إنتي ما تشريش باك. ابعثلنا شنوّة تتقن.', 'Maçon, électricien, transporteur… Les packs sont pour les fournisseurs, les architectes et les banques : vous n’achetez pas de pack. Dites-nous ce que vous savez faire.')}</small>
+                  <span className="pa-go">
+                    {L('ابعثلنا', 'Écrivez-nous')} <Ico id="arrow" />
+                  </span>
+                </span>
+              </a>
+              <a className="pa-mini pa-mini--call" href={companyPhoneHref()} data-up style={{ '--d': '.06s' } as CSSProperties}>
+                <span className="pa-mini-ic">
+                  <Ic3d name="phone" size={48} />
+                </span>
+                <span>
+                  <b>{L('عندك سؤال على الباكات؟', 'Une question sur les packs ?')}</b>
+                  <small>
+                    {L('كلّمنا على', 'Appelez-nous au')} <bdi dir="ltr">{companyPhoneLabel()}</bdi>
+                  </small>
+                </span>
+              </a>
+              <a className="pa-mini" href={to('/pro')} data-up style={{ '--d': '.12s' } as CSSProperties}>
+                <span className="pa-mini-ic">
+                  <Ic3d name="shop" size={48} />
+                </span>
+                <span>
+                  <b>{L('شنوّة تربح كي تحلّ شركتك؟', 'Que gagnez-vous à ouvrir votre entreprise ?')}</b>
+                  <small>{L('صفحتك، وين تبان، وكيفاش تتحلّ.', 'Votre page, où elle apparaît, et comment l’ouvrir.')}</small>
+                </span>
+                <span className="pa-go" aria-hidden="true">
+                  <Ico id="arrow" />
+                </span>
+              </a>
+            </div>
           </section>
-        )}
-        {settings.annual_discount_rate > 0 && (
-          <p id="annual-offer" className="mt-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink">
-            {p.annualOffer} <span className="num font-bold text-gold">{formatPercent(settings.annual_discount_rate)}</span>
-          </p>
-        )}
-
-        <ul id="packs" className={`mt-6 grid gap-4 ${COLUMNS[packs.length] ?? 'md:grid-cols-3'}`}>
-          {packs.map((pack) => (
-            <li key={pack.code} className={`flex flex-col rounded-2xl border bg-surface p-5 ${pack.featured ? 'border-gold' : 'border-line'}`}>
-              <h2 className="display text-xl font-extrabold text-brand">{nameOf(locale, pack)}</h2>
-              {pack.is_free ? (
-                <>
-                  <p className="mt-2">
-                    <span className="display text-3xl font-extrabold text-ok">{p.freeTag}</span>
-                  </p>
-                  <p className="text-xs text-muted">{p.freeNote}</p>
-                </>
-              ) : (
-                <PackPrice pack={pack} annualRate={settings.annual_discount_rate} locale={locale} t={t} large />
-              )}
-              <div className="mt-4">
-                <PackBenefits pack={pack} audience={audience} locale={locale} t={t} />
-              </div>
-              <div className="mt-auto pt-5">
-                <SupplierLink {...cta} className={pack.featured ? btnGold : btnPrimary} />
-              </div>
-            </li>
-          ))}
-        </ul>
-
-        {(audience === 'architect' || audience === 'interior') && (
-          <p className="mt-4 rounded-xl border border-gold/40 bg-gold-soft/40 px-4 py-3 text-sm text-ink">{p.bArchOptionalSub}</p>
-        )}
-
-        {/* «في ليزوفر ما فمّاش مهني»: من يبحث عن عمل لا يشري باكاً — يبعث طلبه للإدارة */}
-        <p id="packs-pros" className="mt-6 rounded-xl border border-dashed border-line-strong bg-surface px-4 py-3 text-sm text-ink-soft">
-          {t.pros.packsNote}{' '}
-          <Link href={`/${locale}/professionnels`} className="font-semibold text-brand underline underline-offset-4">
-            {t.pros.cta}
-          </Link>
-        </p>
-
-        <section className="mt-8 rounded-2xl border border-line bg-surface p-5">
-          <h2 className="display text-lg font-bold text-brand">{p.howTitle}</h2>
-          <p className="mt-1 max-w-3xl text-sm leading-7 text-ink-soft">{p.howBody}</p>
-          <div className="mt-3">
-            <Link href={`/${locale}/partenaires`} className={btnGhost}>
-              {p.title}
-            </Link>
-          </div>
-        </section>
-      </main>
-    </div>
+        </main>
+      </div>
+    </>
   )
 }

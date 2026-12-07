@@ -40,10 +40,11 @@ describe('الشركاء: مزوّدون بكلّ أنواعهم، معماري�
   it('المعماري الداخلي مهنة قائمة بذاتها، تظهر في «اختر معماريك»', () => {
     expect([...ARCHITECT_TRADES]).toEqual(['architecte', 'architecteinterieur'])
     const page = read('app/[locale]/architectes/architectes-view.tsx')
-    expect(page).toContain("const kind = sp.type === 'interieur' ? 'architecteinterieur' : 'architecte'")
-    expect(page).toContain('{ARCHITECT_TRADES.map((k) => (')
-    // اختصاصات المعماري (فيلات، عمارات…) لا تُطبَّق على الداخلي
-    expect(page).toContain("const specialty = kind === 'architecte' && sp.specialite && isSpecialty(sp.specialite) ? sp.specialite : ''")
+    // architectes.html (07/12/2026): الزوز في نفس القائمة، و«تصميم داخلي» (?type=interieur) = المعماري الداخلي ولّا اختصاص الديكور
+    expect(page).toContain("publicDirectory('architecte', undefined, undefined), publicDirectory('architecteinterieur', undefined, undefined)")
+    expect(page).toContain("const isInterior = (x: Office) => x.trade === 'architecteinterieur' || x.specialties.includes('interieur')")
+    expect(page).toContain("const type = sp.type === 'interieur' ? 'interieur' : ''")
+    expect(page).toContain("const specialty = sp.specialite && isSpecialty(sp.specialite) ? sp.specialite : ''")
     for (const dict of [ar, fr]) for (const k of ARCHITECT_TRADES) expect(dict.archi.kinds[k], k).toBeTruthy()
     // ولوحة الحريف لا تقبل معمارياً للمشروع غير «architecte»: الداخلي لا يأخذ الرخصة
     expect(read('lib/actions/board.ts')).toContain(".eq('trade', 'architecte')")

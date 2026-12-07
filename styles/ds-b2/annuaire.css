@@ -1,0 +1,32 @@
+/*
+ * «دليل الشركات» (annuaire.html): القطع اللي ناقصة في التصميم وتلزم الموقع، بنفس شكلو (07/12/2026).
+ * styles/ds/annuaire.css منقول كيما هو — هنا برك اللي زدناه.
+ */
+
+/* «شريك» حذا الصنف، وصفحة الشركة فوق «اطلب عبر اللّبنة» (للشركة اللي ولّات شريك ظاهر) */
+:where(.ds-c-annuaire) .ds-an-tags { min-width: 0; display: inline-flex; align-items: center; gap: 6px; }
+:where(.ds-c-annuaire) .ds-an-partner {
+  flex-shrink: 0; display: inline-flex; align-items: center; height: 30px; padding: 0 10px; border-radius: 999px; background: var(--yellow); color: var(--ink);
+  font-family: var(--font-head); font-size: 12.5px; font-weight: 600;
+}
+:where(.ds-c-annuaire) .ds-an-page {
+  display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; min-height: 32px; margin: -6px 0 10px; color: var(--ink);
+  font-family: var(--font-head); font-size: 14px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 2px; text-underline-offset: 4px;
+}
+:where(.ds-c-annuaire) .ds-an-page .i { width: 14px; height: 14px; }
+:where(.ds-c-annuaire) .ds-an-page:hover { text-decoration-color: var(--ink); }
+:where(.ds-c-annuaire) .ds-an-page + .an-ask { margin-top: 0; }
+
+@media (max-width: 640px) {
+  :where(.ds-c-annuaire) .ds-an-partner { height: 28px; padding: 0 8px; font-size: 11px; }
+  :where(.ds-c-annuaire) .ds-an-page { font-size: 12.5px; }
+}
+
+/* 44 px للصبع */
+@media (pointer: coarse) {
+  :where(.ds-c-annuaire) .an-clear, :where(.ds-c-annuaire) .ds-an-page { min-height: 44px; }
+  :where(.ds-c-annuaire) .an-ask { height: 44px; }
+}
+
+/* الفرنسي: الأسهم تتقلب في الموقع الكلّ (styles/ds-extra.css)؛ هنا حركتها كي تعدّي الفارة (translate ما يتقلبش معاها) */
+[dir='ltr'] :where(.ds-c-annuaire) .an-ask:hover .i, [dir='ltr'] :where(.ds-c-annuaire) .an-ask:focus-visible .i { translate: 3px 0; }

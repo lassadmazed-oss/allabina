@@ -47,7 +47,9 @@ const FORMS: [string, number][] = [
   ['components/ds/auth/SignupPassFormDs.tsx', 1],
   // الاختيار (عون يكلّمني)، الإيميل، و«عون يكلّمني» تحت الرمز
   ['app/[locale]/citoyen/mot-de-passe/page.tsx', 3],
-  ['app/[locale]/partenaires/[ref]/page.tsx', 1],
+  // صفحة الشريك والمعماري (07/12/2026، partenaire.html وarchitecte.html): الفورم في ملفّو
+  ['components/ds/partenaire/PartnerAsk.tsx', 1],
+  ['components/ds/architecte/ArchitectAsk.tsx', 1],
   ['app/[locale]/choix/[ref]/devis/quote-view.tsx', 1],
   ['app/[locale]/professionnels/page.tsx', 1],
   ['app/[locale]/publicite/page.tsx', 1],

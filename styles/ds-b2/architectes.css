@@ -1,0 +1,30 @@
+/*
+ * «شكون باش يرسم دارك؟» (architectes.html): القطع اللي ناقصة في التصميم وتلزم الموقع، بنفس شكلو (07/12/2026).
+ * styles/ds/architectes.css منقول كيما هو — هنا برك اللي زدناه.
+ */
+
+/* الولاية (كانت في الصفحة القديمة) حذا «نحّي الفلاتر»، بنفس الكبسولة */
+:where(.ds-c-architectes) .ds-ah-head-end { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+:where(.ds-c-architectes) .ds-ah-zone {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; height: 38px; padding-inline: 12px 8px; border-radius: 999px;
+  border: 1px solid var(--line); background: #fff; color: var(--ink); font-family: var(--font-head); font-size: 14px; font-weight: 500;
+  transition: border-color .25s;
+}
+:where(.ds-c-architectes) .ds-ah-zone:hover, :where(.ds-c-architectes) .ds-ah-zone:focus-within { border-color: var(--ink); }
+:where(.ds-c-architectes) .ds-ah-zone .ico { width: 16px; height: 16px; color: var(--yellow-d, #B88A12); }
+:where(.ds-c-architectes) .ds-ah-zone select {
+  appearance: none; -webkit-appearance: none; min-width: 0; max-width: 11em; height: 100%; padding-inline-end: 18px; border: 0; background: none;
+  color: inherit; font: inherit; cursor: pointer; outline: none;
+}
+:where(.ds-c-architectes) .ds-ah-chev { position: absolute; inset-inline-end: 10px; width: 14px; height: 14px; pointer-events: none; --is: 2.2; }
+:where(.ds-c-architectes) .ah-count span { white-space: nowrap; }
+
+@media (max-width: 640px) {
+  :where(.ds-c-architectes) .ah-head { flex-wrap: wrap; }
+  :where(.ds-c-architectes) .ds-ah-head-end { width: 100%; justify-content: space-between; }
+}
+/* 44 px للصبع */
+@media (pointer: coarse) {
+  :where(.ds-c-architectes) .ds-ah-zone, :where(.ds-c-architectes) .ah-clear { height: 44px; }
+  :where(.ds-c-architectes) .ah-go, :where(.ds-c-architectes) .ah-alt, :where(.ds-c-architectes) .ah-seg button { min-height: 44px; }
+}

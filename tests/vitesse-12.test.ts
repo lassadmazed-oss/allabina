@@ -54,9 +54,6 @@ describe('كلّ شبكة بأعمدتها', () => {
   const cases: [string, string, string][] = [
     // المعرض = modeles.html (07/12/2026): شبكة md-grid (زوز، ثلاثة، أربعة) والمقاسات كيما التصميم
     ['components/ds/modeles/ModelsDs.tsx', 'className="md-grid"', 'sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 290px"'],
-    ['app/[locale]/partenaires/[ref]/page.tsx', 'grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4', "fileImage(`/api/files/partner/${m.id}`, 'card', gridSizes({ base: 2, sm: 3, xl: 4 }))"],
-    // «شركاء اللّبنة» (05/12/2026): الكاتالوج في صفحة الشركة على ملفّو — عمود، زوز، أربعة
-    ['app/[locale]/partenaires/[ref]/page.tsx', 'grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4', "fileImage(`/api/files/partner/${a.cover}`, 'card', gridSizes({ base: 1, sm: 2, lg: 4 }))"],
     // صفحة القطعة (catalogue.html، 07/12/2026): «قطع أخرى» ch-list بأربعة أعمدة (زوز تحت 1000 px، ds-extra.css)
     ['app/[locale]/choix/[ref]/page.tsx', 'className="ch-list ds-art-list"', "fileImage(`/api/files/partner/${a.cover}`, 'card', '(max-width: 1000px) 46vw, 290px')"],
     ['app/[locale]/fournisseur/(portal)/articles/[id]/page.tsx', 'mb-4 grid grid-cols-2 gap-3', "fileImage(`/api/files/partner/${m.id}`, 'card', gridSizes({ base: 2, lg: 4 }))"],
@@ -66,6 +63,19 @@ describe('كلّ شبكة بأعمدتها', () => {
     const src = read(file)
     expect(src).toContain(grid)
     expect(src).toContain(call)
+  })
+
+  it('صفحة الشريك (partenaire.html، 07/12/2026): sizes على أعمدة التصميم — زوز في التليفون، أربعة في الحاسوب', () => {
+    const ds = read('components/ds/partenaire/PartnerDs.tsx')
+    const css = read('styles/ds/partenaire.css')
+    expect(css).toContain(':where(.ds-c-partenaire) .pv-items { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }')
+    expect(css).toContain(':where(.ds-c-partenaire) .pv-items, :where(.ds-c-partenaire) .pv-models, :where(.ds-c-partenaire) .pv-others { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }')
+    // القطع والشركاء: نصّ الشاشة في التليفون، 200 px في الحاسوب؛ الغلاف: الأولى عرض الشاشة، والزوز الأخرين نصّها
+    expect(ds).toContain('<Pic kind="partner" id={a.cover} sizes="(max-width: 760px) 46vw, 200px" />')
+    expect(ds).toContain('sizes="(max-width: 760px) 100vw, 820px" eager first')
+    expect(ds).toContain('sizes="(max-width: 760px) 50vw, 420px"')
+    // كلّ صورة تحت الغلاف «auto» (lazy)
+    expect(ds).toContain("sizes={eager ? sizes : `auto, ${sizes}`}")
   })
 
   it('الصور الصغيرة (48 بيكسل) بـthumb (160)', () => {

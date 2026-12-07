@@ -118,7 +118,8 @@ describe('الدليل بالفرنسي، والبحث بالاسم', () => {
     expect(fold('مَدْرَسَة')).toBe(fold('مدرسه'))
     expect(fold('Béton ÉLITE')).toBe('beton elite')
     expect(fold('إسمنت آجر')).toBe(fold('اسمنت اجر'))
-    expect(read('components/AnnuaireList.tsx')).toContain('annuaire-search')
+    expect(read('app/[locale]/annuaire/page.tsx')).toContain('id="annuaire-search"')
+    expect(read('components/ds/annuaire/AnnuaireFilter.tsx')).toContain('const words = fold(S.q)')
   })
 })
 

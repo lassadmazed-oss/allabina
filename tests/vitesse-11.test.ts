@@ -59,6 +59,10 @@ describe('واجهة الإشهار: النسخة المخبّية ما تحمّ
     const BOTTOM = read('components/ds/home/HomeBottom.tsx')
     expect(BOTTOM).not.toContain('AdShowcase')
     expect(BOTTOM).toContain('<img className="ds-ad-img" src={sizedFile(`/api/files/ad/${ad.id}`, 160)} alt="" loading="lazy" decoding="async" />')
-    expect(read('app/[locale]/publicite/page.tsx')).toContain('<AdShowcase locale={locale} t={t} />')
+    // «أعلن معنا» = تصميمو (07/12/2026): شريط واحد بالإعلانات (lib/ds/runtime.ts ينسخو)، والتصاور lazy إلّا الأولى في الواجهة
+    const pub = read('app/[locale]/publicite/page.tsx')
+    expect(pub.split('data-loop=').length - 1).toBe(1)
+    expect(pub).toContain("loading={i === 0 ? 'eager' : 'lazy'}")
+    expect(pub).not.toContain('AdShowcase')
   })
 })

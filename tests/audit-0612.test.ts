@@ -132,12 +132,16 @@ describe('البنوك: الكلام عليهم يبان كي يمضي أوّل 
 
 describe('«شركاء اللّبنة»: المجموعة الفارغة والخريطة الفارغة ما يبانوش', () => {
   const view = read('app/[locale]/partenaires/partenaires-view.tsx')
+  // الحركة في المتصفّح (التصميم الجديد، 07/12/2026): التبويبات والخريطة وأزرار العرض في PartnersDirectory
+  const dir = read('components/ds/partenaires/PartnersDirectory.tsx')
   it('المجموعات اللي فيها شركاء برك (والمختارة)، والخريطة وأزرار العرض كي فمّا دبّوس', () => {
     expect(view).toContain('PARTNER_GROUPS.filter((g) => g === group || everyone.some((x) => groupOf(x.trade) === g))')
-    expect(view).toContain('{groupsShown.map((g) => (')
+    expect(view).toContain('groups={groupsShown}')
+    expect(dir).toContain("{['', ...groups].map((g) => (")
     expect(view).toContain('const anyPin = everyone.some((x) => x.lat !== null && x.lng !== null)')
-    expect(view).toMatch(/\{anyPin && \(\s*<fieldset className="shuraka-layout">/)
-    expect(view).toMatch(/\{anyPin && \(\s*<section id="partners-map"/)
+    expect(view).toContain('anyPin={anyPin}')
+    expect(dir).toMatch(/\{anyPin && \(\s*<fieldset className="ds-pp-layout">/)
+    expect(dir).toMatch(/\{anyPin && layout !== 'grid' && \(\s*<section id="partners-map"/)
     expect(view).toContain('anyPin ? s.summary : s.summaryNoMap')
   })
   it('بلا خريطة: النصّ ما يحكيش على الخريطة', () => {
@@ -145,10 +149,14 @@ describe('«شركاء اللّبنة»: المجموعة الفارغة وال�
     for (const text of [fr.shuraka.ledeNoMap, fr.shuraka.ledeNoBanksNoMap, fr.shuraka.summaryNoMap]) expect(text).not.toContain('carte')
   })
   it('فرز ما لقى شيء ← «حتّى شيء يوافق»؛ مجموعة فارغة ← «ما ثمّ شركاء بعد»', () => {
-    expect(view).toContain('{filtered ? k.none : p.empty}')
+    // الفرز ما لقى شيء ← نصّ التصميم «ما لقينا حتى شريك هنا» مع «نحّي الفلاتر»؛ الدليل فارغ ← «ما ثمّ شركاء بعد»
+    expect(dir).toContain('{total === 0 ? w.emptyDirectory : w.emptyTitle}')
+    expect(view).toContain('emptyDirectory: p.empty,')
   })
   it('مرحلة وحدة: «المرحلة» موش «المراحل»', () => {
-    expect(read('app/[locale]/partenaires/[ref]/page.tsx')).toContain('stageIds.length === 1 ? s.stagesLinkOne : s.stagesLink')
+    // صفحة الشريك = partenaire.html (07/12/2026): «تبان في المرحلة» / «تبان في المراحل»؛ المعماري: «المرحلة» / «المراحل»
+    expect(read('components/ds/partenaire/PartnerDs.tsx')).toContain("stageIds.length > 1 ? L('تبان في المراحل', 'Présent aux étapes') : L('تبان في المرحلة', 'Présent à l’étape')")
+    expect(read('components/ds/architecte/ArchitectDs.tsx')).toContain("stageIds.length === 1 ? L('المرحلة ', 'étape ') : L('المراحل ', 'étapes ')")
     expect(ar.shuraka.stagesLinkOne).toMatch(/المرحلة$/)
     expect(fr.shuraka.stagesLinkOne).toMatch(/étape$/)
   })
@@ -179,6 +187,10 @@ describe('الصغار', () => {
     expect(read('app/globals.css')).toMatch(/\.story-bar \{[^}]*min-height: 1\.5rem;/)
   })
   it('رابط تصويرة المعماري عندو اسم حتّى كي ما فمّاش تصويرة', () => {
-    expect(read('app/[locale]/architectes/architectes-view.tsx')).toContain('aria-label={x.company_name} className="block aspect-[3/2] bg-brand-soft"')
+    // architectes.html (07/12/2026): التصويرة موش رابط؛ عندها وصفها، وبلاها الحرف الأوّل وجملة، والروابط تحت بكلامها
+    const view = read('app/[locale]/architectes/architectes-view.tsx')
+    expect(view).toContain("alt={L(`من خدمة ${name}`, `Un travail de ${name}`)}")
+    expect(view).toContain("<small>{L('ما زال ما نزّلش تصاميمو', 'Pas encore de conceptions')}</small>")
+    expect(view).toContain("{L('شوف صفحتو', 'Voir sa page')}")
   })
 })

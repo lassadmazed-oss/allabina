@@ -124,15 +124,14 @@ describe('الشاشات: العمود، «موثّق»، والزرّان', () 
   const directory = read('app/[locale]/partenaires/partenaires-view.tsx')
   const action = read('lib/actions/quotes.ts')
 
-  it('نفس العمود في الدليل، وتحت زرّ في الهاتف — مرّة وحدة في الصفحة (السرعة 11)', () => {
-    for (const page of [directory]) {
-      expect(page.match(/<CatalogueFilters\s/g)).toHaveLength(1)
-      expect(page).toContain('<FilterColumn id=')
-      expect(page).toContain('summary={<FilterSummary label={k.filters} active={active.length} />}')
-      expect(page).not.toContain('<details')
-      expect(page).toContain('id="active-filters"')
-    }
-    expect(directory).toContain('itemParam="metier"')
+  it('الكاتالوج (choix.html) والدليل (partenaires.html) كيما التصميم: الأصناف مرّة وحدة في الصفحة، والفلاتر المختارة (السرعة 11)', () => {
+    // الدليل = partenaires.html (07/12/2026): عمود «الأصناف» مرّة وحدة، الفلاتر المختارة، والصنف في العنوان (?metier=)
+    const dir = read('components/ds/partenaires/PartnersDirectory.tsx')
+    expect(directory).toContain('<PartnersDirectory')
+    expect(dir.match(/<aside className="pp-cats"/g)).toHaveLength(1)
+    expect(dir).toContain('id="active-filters"')
+    expect(dir).toContain('metier: F.metier')
+    expect(dir).toContain('const href = listHref(path, state)')
     // الكاتالوج = choix.html (07/12/2026): البحث والولاية نموذج GET فوق، الأصناف روابط بإيكوناتها، والترشيح يتنحّى بنقرة
     expect(choix).toContain('<form className="ch-search" role="search" action={path} method="get"')
     expect(choix).toContain('href={`${listHref(path, state, { categorie: x.code })}#contenu`}')

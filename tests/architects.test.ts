@@ -191,8 +191,9 @@ describe('السلّة تُفتح بأوّل اختيار', () => {
 describe('الصفحات', () => {
   it('دليل المعماريين وصفحة التمويل يقرآن الدليل وحده', () => {
     for (const [page, trade] of [
-      // صفحة المعماريين تعرض نوعين (معماري، معماري داخلي): المهنة من متغيّر لا يأخذ غيرهما
-      ['app/[locale]/architectes/architectes-view.tsx', 'kind'],
+      // صفحة المعماريين تعرض نوعين (معماري، معماري داخلي) — architectes.html (07/12/2026): الزوز مع بعضهم، والفرز في المتصفّح
+      ['app/[locale]/architectes/architectes-view.tsx', "'architecte'"],
+      ['app/[locale]/architectes/architectes-view.tsx', "'architecteinterieur'"],
       ['app/[locale]/financement/page.tsx', "'banque'"],
     ] as const) {
       const src = read(page)

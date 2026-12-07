@@ -1,0 +1,119 @@
+/*
+ * صفحة الشريك (partenaire.html): القطع اللي ناقصة في التصميم وتلزم الموقع، بنفس شكلو (07/12/2026).
+ * styles/ds/partenaire.css منقول كيما هو — هنا برك اللي زدناه.
+ */
+
+/* المسار و«اطبع» في نفس السطر */
+:where(.ds-c-partenaire) .ds-pv-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+:where(.ds-c-partenaire) .ds-pv-top .pv-bc { margin: 0; min-width: 0; flex-wrap: wrap; }
+:where(.ds-c-partenaire) .ds-pv-print { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px 0 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font: 500 13px/1 var(--font-head); color: var(--ink); cursor: pointer; transition: border-color .2s; }
+:where(.ds-c-partenaire) .ds-pv-print:hover { border-color: var(--ink); }
+:where(.ds-c-partenaire) .ds-pv-print .ic3d { width: 22px; height: 22px; }
+
+/* امتياز لحرفاء اللّبنة، والكلمات اللي تعرّفهم (كانو في الصفحة القديمة) */
+:where(.ds-c-partenaire) .ds-pv-perk { display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; padding: 10px 14px; border-radius: 16px; background: #FFF8E3; box-shadow: inset 0 0 0 1px #F0D98A; font-size: 13.5px; line-height: 1.6; color: #33383E; }
+:where(.ds-c-partenaire) .ds-pv-perk .ic3d { flex: none; width: 28px; height: 28px; }
+:where(.ds-c-partenaire) .ds-pv-perk > span { display: grid; gap: 2px; }
+:where(.ds-c-partenaire) .ds-pv-perk b { font: 700 14px/1.35 var(--font-head); color: var(--ink); }
+:where(.ds-c-partenaire) .ds-pv-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+:where(.ds-c-partenaire) .ds-pv-tags li { padding: 5px 10px; border-radius: 999px; background: #F1EEE6; color: #4A4F55; font: 500 12px/1.2 var(--font-head); }
+
+/* «+» فورم حول الزرّ، والقطعة اللي في السلّة رابط لـ«سلّتي» */
+:where(.ds-c-partenaire) .ds-pv-addf { display: contents; }
+:where(.ds-c-partenaire) a.pv-add { text-decoration: none; }
+:where(.ds-c-partenaire) .pv-add.is-busy { opacity: .6; cursor: progress; }
+:where(.ds-c-partenaire) a.pv-basket-x { text-decoration: underline; }
+
+/* المبلغ بالحروف تحت كلّ ثمن */
+:where(.ds-c-partenaire) .pv-price .ds-words { margin-top: 3px; font-family: var(--font-body); font-weight: 400; font-size: 10.5px; line-height: 1.4; white-space: normal; color: var(--muted); }
+:where(.ds-c-partenaire) .pv-basket-t .ds-words { display: block; margin-top: 2px; font-size: 11.5px; line-height: 1.45; color: var(--muted-dark); }
+
+/* جواب «+» (?ok=choice_saved / ?err=…) والغلطة متاع الفورم */
+:where(.ds-c-partenaire) .ds-pv-flash { margin: 0 0 12px; padding: 10px 14px; border-radius: 14px; background: #E7F6EC; box-shadow: inset 0 0 0 1px #A9DDB9; font-size: 14px; line-height: 1.6; color: #12622F; }
+:where(.ds-c-partenaire) .ds-pv-flash.is-err { background: #FEF3F2; box-shadow: inset 0 0 0 1px #F5C2BC; color: #B42318; }
+:where(.ds-c-partenaire) .pv-form .ds-pv-flash { margin: 0; }
+
+/* «شوف الكلّ» تحت القائمة */
+:where(.ds-c-partenaire) .ds-pv-allrow { display: flex; justify-content: center; margin-top: 16px; }
+
+/* الفورم: «على التصميم: …» (?modele=)، المبلغ والمدّة للبنك، والملاحظة */
+:where(.ds-c-partenaire) .ds-pv-about-model { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 14px; background: #FFF8E3; box-shadow: inset 0 0 0 1px #F0D98A; font-size: 13px; line-height: 1.5; color: #33383E; }
+:where(.ds-c-partenaire) .ds-pv-about-model .ico { flex: none; width: 16px; height: 16px; }
+:where(.ds-c-partenaire) .ds-pv-about-model b { font-family: var(--font-head); font-weight: 700; color: var(--ink); }
+:where(.ds-c-partenaire) .ds-pv-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+:where(.ds-c-partenaire) select.pv-inp { appearance: none; padding-inline: 16px 36px; background: #FBF9F4 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314171A' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat left 12px center / 16px; cursor: pointer; }
+:where(.ds-c-partenaire) .ds-pv-note { margin-top: 12px; font-size: 12.5px; line-height: 1.65; color: var(--muted); }
+
+/* «وين»: الخريطة، واتساب والموقع */
+:where(.ds-c-partenaire) .ds-pv-maplink { display: inline-flex; align-items: center; gap: 6px; font: 500 13.5px/1.4 var(--font-head); color: var(--ink); text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+:where(.ds-c-partenaire) .ds-pv-maplink .i { width: 14px; height: 14px; }
+:where(.ds-c-partenaire) .ds-pv-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+:where(.ds-c-partenaire) .ds-pv-links a { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 34px; padding: 0 12px; border-radius: 999px; background: #F1EEE6; font: 500 13px/1 var(--font-head); color: var(--ink); text-decoration: none; transition: background-color .2s; }
+:where(.ds-c-partenaire) .ds-pv-links a:hover { background: #E8E2D4; }
+:where(.ds-c-partenaire) .ds-pv-links a[href^='https://wa.me'] { background: #DDF3E3; color: #12622F; }
+:where(.ds-c-partenaire) .ds-pv-links .i { flex: none; width: 15px; height: 15px; }
+:where(.ds-c-partenaire) .ds-pv-links bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* «وين تلقاهم»: الخريطة الحقيقية (Leaflet) في إطار التصميم، والفروع */
+:where(.ds-c-partenaire) .ds-pv-map { height: 340px; overflow: hidden; border-radius: 26px; border: 1px solid var(--line); background: #EEEADF; }
+:where(.ds-c-partenaire) .ds-pv-map > .grid, :where(.ds-c-partenaire) .ds-pv-map .ds-pv-leaflet { height: 100%; }
+:where(.ds-c-partenaire) .ds-pv-map .shuraka-map { height: 100%; min-height: 0; border: 0; border-radius: 0; }
+:where(.ds-c-partenaire) .ds-pv-branches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
+:where(.ds-c-partenaire) .ds-pv-branches li { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 22px; background: #fff; border: 1px solid var(--line); }
+:where(.ds-c-partenaire) .ds-pv-branches .pv-disc { width: 40px; height: 40px; padding: 5px; }
+:where(.ds-c-partenaire) .ds-pv-branches li > div { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+:where(.ds-c-partenaire) .ds-pv-branches b { font: 600 15px/1.4 var(--font-head); color: var(--ink); overflow-wrap: anywhere; }
+:where(.ds-c-partenaire) .ds-pv-branches small { font-size: 13px; line-height: 1.6; color: var(--muted); }
+:where(.ds-c-partenaire) .ds-pv-branches small a { color: var(--ink); font-family: var(--font-head); font-weight: 500; text-decoration: none; }
+
+/* «مثال» على بطاقة شريك آخر */
+:where(.ds-c-partenaire) .ds-pv-ex { margin-inline-start: 6px; padding: 1px 7px; border-radius: 6px; background: var(--ink); font: 500 10.5px/1.5 var(--font-head); font-style: normal; color: #fff; }
+
+/* بلايص Packs v2: الخدمات (أزرار)، المجموعات، والمشاريع */
+:where(.ds-c-partenaire) .ds-pv-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+:where(.ds-c-partenaire) .ds-pv-chips li { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px 0 8px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font: 500 14px/1 var(--font-head); color: var(--ink); }
+:where(.ds-c-partenaire) .ds-pv-chips li:not(:has(.ic3d)) { padding-inline: 14px; }
+:where(.ds-c-partenaire) .ds-pv-chips .ic3d { width: 28px; height: 28px; }
+:where(.ds-c-partenaire) .ds-pv-projects .pv-model { cursor: default; }
+:where(.ds-c-partenaire) .ds-pv-roles { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 8px 0; }
+:where(.ds-c-partenaire) .ds-pv-roles i { padding: 2px 8px; border-radius: 999px; background: #FBF3DC; font: 500 11px/1.5 var(--font-head); font-style: normal; color: #6B4E00; }
+:where(.ds-c-partenaire) .ds-pv-sum { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; padding: 4px 8px 0; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
+
+@media (max-width: 760px) {
+  :where(.ds-c-partenaire) .ds-pv-top { margin-bottom: 10px; }
+  :where(.ds-c-partenaire) .ds-pv-print { height: 32px; padding: 0 10px 0 8px; font-size: 12px; }
+  :where(.ds-c-partenaire) .ds-pv-perk { font-size: 13px; }
+  :where(.ds-c-partenaire) .ds-pv-map { height: 260px; border-radius: 20px; }
+  :where(.ds-c-partenaire) .ds-pv-branches { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  :where(.ds-c-partenaire) .ds-pv-branches li { padding: 12px 13px; border-radius: 18px; }
+  :where(.ds-c-partenaire) .pv-price .ds-words { font-size: 10px; }
+}
+
+/* 44 px للصبع */
+@media (pointer: coarse) {
+  :where(.ds-c-partenaire) .pv-bc a, :where(.ds-c-partenaire) .ds-pv-print, :where(.ds-c-partenaire) .ds-pv-maplink, :where(.ds-c-partenaire) .ds-pv-links a, :where(.ds-c-partenaire) .pv-basket-x, :where(.ds-c-partenaire) .pv-more { display: inline-flex; align-items: center; min-height: 44px; }
+  :where(.ds-c-partenaire) .pv-add { width: 44px; height: 44px; }
+  :where(.ds-c-partenaire) .ds-pv-branches small a { display: inline-flex; align-items: center; min-height: 44px; }
+}
+
+/* الفرنسية: المراية — الشيفرون يدور، والحاجات اللي على اليمين تمشي لليسار (الأسهم: styles/ds-extra.css) */
+[dir='ltr'] :where(.ds-c-partenaire) .pv-bc .i { transform: rotate(-90deg); }
+[dir='ltr'] :where(.ds-c-partenaire) .pv-sun { left: auto; right: -180px; }
+[dir='ltr'] :where(.ds-c-partenaire) .pv-cv-t { right: auto; left: 14px; }
+[dir='ltr'] :where(.ds-c-partenaire) .pv-cover .gv-more { left: auto; right: 16px; }
+[dir='ltr'] :where(.ds-c-partenaire) .pv-m2 { right: auto; left: 8px; }
+[dir='ltr'] :where(.ds-c-partenaire) .pv-pre > span { border-radius: 15px 0 0 15px; }
+[dir='ltr'] :where(.ds-c-partenaire) .pv-pre .pv-inp { border-radius: 0 15px 15px 0; text-align: left; }
+[dir='ltr'] :where(.ds-c-partenaire) .pv-start { padding: 12px 14px 12px 16px; }
+[dir='ltr'] :where(.ds-c-partenaire) select.pv-inp { background-position: right 12px center; }
+@media (max-width: 760px) {
+  [dir='ltr'] :where(.ds-c-partenaire) .pv-cover .gv-more { left: auto; right: 10px; }
+}
+
+@media print {
+  :where(.ds-c-partenaire) :is(.pv-dock, .ds-pv-print, .ds-pv-addf, .pv-add, .pv-basket, .ds-pv-flash, .gv-more, .pv-start, .pv-acts, .ds-pv-allrow) { display: none !important; }
+  :where(.ds-c-partenaire) .pv-grid { grid-template-columns: minmax(0, 1fr); }
+  :where(.ds-c-partenaire) .pv-side { position: static; }
+  :where(.ds-c-partenaire) .pv-side .pv-form, :where(.ds-c-partenaire) .pv-side .pv-done { display: none !important; }
+  :where(.ds-c-partenaire) .pv-item, :where(.ds-c-partenaire) .pv-models > li { animation: none; }
+}

@@ -52,7 +52,8 @@ describe('عرض الانطلاق: «أوّل 100 شركة» — والشروط 
     expect(launchOpen({ slots: 100, used: 100, rate: 50, months: 3 })).toBe(false)
     expect(launchLeft({ slots: 100, used: 37, rate: 50, months: 3 })).toBe(63)
     // الصفحة العمومية لا تعرض العرض إلّا مفتوحاً
-    expect(read('app/[locale]/packs/packs-view.tsx')).toContain('{launchOpen(offer) && (')
+    expect(read('app/[locale]/packs/packs-view.tsx')).toContain('launch={launchOpen(offer) ? { rate: offer.rate, months: offer.months, left: launchLeft(offer) } : null}')
+    expect(read('components/ds/packs/PacksDs.tsx')).toContain('{launch && (')
   })
 
   it('لأوّل اشتراكٍ لشريك فقط، وما دامت الأماكن لم تنفد — في القاعدة', () => {
@@ -193,6 +194,7 @@ describe('طلب الاتّصال من زائرٍ بلا حساب', () => {
     expect(body).toContain('LEADS_PER_HOUR')
     // من تجاوز الحدّ أو ملأ الخانة يرى جواب النجاح نفسه، ولا يُكتب شيء
     expect(body.indexOf("if (str(form, 'company_url') !== '') redirect(done)")).toBeLessThan(body.indexOf("from('partner_leads').insert"))
-    expect(read('app/[locale]/partenaires/[ref]/page.tsx')).toContain('name="company_url"')
+    // الفورم متاع partenaire.html (PartnerAsk) والمعماري (ArchitectAsk)
+    for (const f of ['components/ds/partenaire/PartnerAsk.tsx', 'components/ds/architecte/ArchitectAsk.tsx']) expect(read(f), f).toContain('name="company_url"')
   })
 })

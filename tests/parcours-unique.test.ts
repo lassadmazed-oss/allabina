@@ -60,7 +60,8 @@ describe('باب واحد: «ابدأ مشروعك»', () => {
   it('الصفحات الجانبية تبعث إلى «ابدأ مشروعك»، لا إلى محاكٍ بلا نوع', () => {
     for (const page of ['comment-ca-marche', 'contact', 'modeles', 'offres', 'partenaires/[ref]', 'presentation', 'realisations', 'realisations/[slug]']) {
       // النماذج: القائمة المشتركة (بلا فرز وبالفرز، 04/12/2026)
-      const src = read(page === 'modeles' ? 'app/[locale]/modeles/models-list.tsx' : `app/[locale]/${page}/page.tsx`)
+      // صفحة الشريك = partenaire.html (07/12/2026): «عندك مشروع كامل؟» في PartnerDs
+      const src = read(page === 'modeles' ? 'app/[locale]/modeles/models-list.tsx' : page === 'partenaires/[ref]' ? 'components/ds/partenaire/PartnerDs.tsx' : `app/[locale]/${page}/page.tsx`)
       expect(src, page).not.toContain('href={`/${locale}/simulateur`}')
       // الصفحات المنقولة من التصميم (07/12/2026) تكتب الروابط بـto('/…')
       expect(src.includes('href={`/${locale}/commencer`}') || src.includes("href={to('/commencer')}"), page).toBe(true)

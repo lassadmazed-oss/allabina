@@ -119,7 +119,9 @@ describe('الظهور والبحث', () => {
 
   it('البحث بالولاية يلقى الشركة بولاية أيّ فرع', () => {
     const view = read('app/[locale]/partenaires/partenaires-view.tsx')
-    expect(view).toContain('(!zone || zonesOf(x).includes(zone))')
+    // التصميم الجديد (07/12/2026): الولايات (المقرّ + الفروع) تمشي مع كلّ شريك، والمتصفّح يفرز بيها
+    expect(view).toContain('zones: zonesOf(x),')
+    expect(read('components/ds/partenaires/filter.ts')).toContain('(!F.zone || p.zones.includes(F.zone))')
     expect(view).toContain('const present = new Set(everyone.flatMap(zonesOf))')
   })
 
