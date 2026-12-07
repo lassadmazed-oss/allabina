@@ -159,6 +159,16 @@ describe('the project file with the kit (V4, 07/12): one band, sheets for edit a
     expect(read('components/admin/kit/Chips.tsx')).toContain('<Link id={c.id} href={c.href} scroll={false}')
     expect(read('lib/i18n/v4/admin.ts')).toContain("tabs: { resume: 'Aperçu', etude: 'Étude et devis', chantier: 'Chantier', finance: 'Finances' }")
   })
+  it('review 07/12: two budgets never share a name, no empty report tile, 6 key facts then «المزيد»', () => {
+    expect(parts).toContain('label: t.v4admin.file.clientBudget, value: <Money value={project.budget_amount}')
+    expect(parts).not.toContain('label: s.budget,')
+    expect(read('lib/i18n/v4/admin.ts')).toContain("clientBudget: 'ميزانية الحريف',")
+    expect(file).toContain('{siteAccess && lastReport && (')
+    expect(parts).toContain('<details id="project-facts-more" className="ak-facts-more">')
+    const key = parts.slice(parts.indexOf('const key: Item[] = ['), parts.indexOf('const rest: Item[] = []'))
+    for (const label of ['p.cardClient', 'p.place', 'p.area', 'p.cardCalendar', 't.v4admin.file.clientBudget', 't.build.label']) expect(key).toContain(`label: ${label}`)
+    expect(key.match(/label: /g)).toHaveLength(6)
+  })
   it('the shared cards keep their look but the stack spaces them (no double margins)', () => {
     expect(file).toContain('<div className="ak-stack" data-tab={tab}>')
     expect(css).toContain('.ak-stack > *,\n.ak-stack > * > :is(section, div):first-child {\n  margin-block: 0;\n}')

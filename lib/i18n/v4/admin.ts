@@ -87,6 +87,9 @@ export const v4adminAr = {
   /** the project file */
   file: {
     versions: 'الإصدارات: {n}',
+    /** what the client said they can spend (projects.budget_amount): never «الميزانية» alone, that is the adopted budget */
+    clientBudget: 'ميزانية الحريف',
+    moreFacts: 'المزيد ({n})',
     /** the four tabs, short enough to sit on one row of a 375 phone */
     tabs: { resume: 'نظرة عامّة', etude: 'الدراسة والديفي', chantier: 'الحضيرة', finance: 'المالية' },
   },
@@ -200,6 +203,8 @@ export const v4adminFr: typeof v4adminAr = {
   /** the project file */
   file: {
     versions: 'Versions : {n}',
+    clientBudget: 'Budget du client',
+    moreFacts: 'Plus ({n})',
     /** the four tabs, short enough to sit on one row of a 375 phone */
     tabs: { resume: 'Aperçu', etude: 'Étude et devis', chantier: 'Chantier', finance: 'Finances' },
   },

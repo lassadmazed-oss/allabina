@@ -96,10 +96,15 @@ export type FileFactsData = {
   created_at: string
 }
 
-/** the project card for reading (the old ProjectFacts' fields and rules, the lead aside): an empty field is not listed */
+/**
+ * The project card for reading (the old ProjectFacts' fields and rules): an empty field is not listed.
+ * Compact (manager 07/12): the 6 key facts first (client, place, area, dates, the client's budget, method); everything else
+ * behind «المزيد». The kind of building and the status are on the card's sub line, the technical lead on the band.
+ * The client's budget is what the client said they can spend (projects.budget_amount, from the request): its own name, never
+ * «الميزانية» alone (the adopted project budget is another number, on the money tab and the tiles).
+ */
 export function FileFacts({
   project,
-  type,
   governorate,
   level,
   method,
@@ -108,7 +113,6 @@ export function FileFacts({
   t,
 }: {
   project: FileFactsData
-  type: Named | null
   governorate: Named | null
   level: Named | null
   method: Named | null
@@ -121,8 +125,8 @@ export function FileFacts({
   const s = t.scope
   const area = project.built_area_m2
   const num = (n: number) => formatNumber(n, Number.isInteger(n) ? 0 : 2)
-  const items: { label: string; value: React.ReactNode }[] = [
-    { label: p.type, value: nameOf(locale, type) || '—' },
+  type Item = { label: string; value: React.ReactNode }
+  const key: Item[] = [
     {
       label: p.cardClient,
       value: client ? (
@@ -150,27 +154,30 @@ export function FileFacts({
       ),
     },
     { label: p.place, value: [nameOf(locale, governorate), project.address].filter(Boolean).join(' · ') || '—' },
-    {
-      label: p.cardCalendar,
-      value:
-        project.planned_start || project.planned_end ? (
-          <span className="num">
-            {/* the arrow follows the reading direction: from the start to the end */}
-            {formatDate(project.planned_start)} {locale === 'fr' ? '→' : '←'} {formatDate(project.planned_end)}
-          </span>
-        ) : (
-          '—'
-        ),
-    },
   ]
-  if (area !== null) items.push({ label: p.area, value: <span className="num">{`${num(area)} ${p.squareMeters}`}</span> })
-  if (project.floors !== null) items.push({ label: p.floors, value: <span className="num">{formatNumber(project.floors)}</span> })
-  if (project.dwellings !== null) items.push({ label: p.dwellings, value: <span className="num">{formatNumber(project.dwellings)}</span> })
-  if (level) items.push({ label: p.level, value: nameOf(locale, level) })
-  if (method && (project.floors !== null || area !== null)) items.push({ label: t.build.label, value: nameOf(locale, method) })
-  if (project.land_reference) items.push({ label: p.land, value: project.land_reference })
+  if (area !== null) key.push({ label: p.area, value: <span className="num">{`${num(area)} ${p.squareMeters}`}</span> })
+  key.push({
+    label: p.cardCalendar,
+    value:
+      project.planned_start || project.planned_end ? (
+        <span className="num">
+          {/* the arrow follows the reading direction: from the start to the end */}
+          {formatDate(project.planned_start)} {locale === 'fr' ? '→' : '←'} {formatDate(project.planned_end)}
+        </span>
+      ) : (
+        '—'
+      ),
+  })
+  if (project.budget_amount !== null) key.push({ label: t.v4admin.file.clientBudget, value: <Money value={project.budget_amount} locale={locale} size="sm" /> })
+  if (method && (project.floors !== null || area !== null)) key.push({ label: t.build.label, value: nameOf(locale, method) })
+
+  const rest: Item[] = []
+  if (project.floors !== null) rest.push({ label: p.floors, value: <span className="num">{formatNumber(project.floors)}</span> })
+  if (project.dwellings !== null) rest.push({ label: p.dwellings, value: <span className="num">{formatNumber(project.dwellings)}</span> })
+  if (level) rest.push({ label: p.level, value: nameOf(locale, level) })
+  if (project.land_reference) rest.push({ label: p.land, value: project.land_reference })
   // the works asked for (26/11/2026): the quote takes only their lots
-  items.push({
+  rest.push({
     label: s.title,
     value: (
       <span id="project-scope">
@@ -180,21 +187,24 @@ export function FileFacts({
       </span>
     ),
   })
-  if (project.budget_amount !== null) items.push({ label: s.budget, value: <Money value={project.budget_amount} locale={locale} size="sm" /> })
-  if (project.linear_meters !== null) items.push({ label: s.linearMeters, value: <span className="num">{`${num(project.linear_meters)} ${s.meters}`}</span> })
-  if (project.space_kind) items.push({ label: s.spaceKind, value: (t.works.spaces as Record<string, string>)[project.space_kind] ?? project.space_kind })
-  if (project.rooms !== null) items.push({ label: s.rooms, value: <span className="num">{formatNumber(project.rooms)}</span> })
-  if (project.bathrooms !== null) items.push({ label: s.bathrooms, value: <span className="num">{formatNumber(project.bathrooms)}</span> })
-  items.push({ label: p.createdAt, value: <span className="num">{formatDate(project.created_at)}</span> })
+  if (project.linear_meters !== null) rest.push({ label: s.linearMeters, value: <span className="num">{`${num(project.linear_meters)} ${s.meters}`}</span> })
+  if (project.space_kind) rest.push({ label: s.spaceKind, value: (t.works.spaces as Record<string, string>)[project.space_kind] ?? project.space_kind })
+  if (project.rooms !== null) rest.push({ label: s.rooms, value: <span className="num">{formatNumber(project.rooms)}</span> })
+  if (project.bathrooms !== null) rest.push({ label: s.bathrooms, value: <span className="num">{formatNumber(project.bathrooms)}</span> })
+  rest.push({ label: p.createdAt, value: <span className="num">{formatDate(project.created_at)}</span> })
   return (
     <div id="project-facts">
-      <Facts items={items} />
-      {project.notes ? (
-        <p className="ak-file-notes">
-          <b>{p.notes}</b>
-          {project.notes}
-        </p>
-      ) : null}
+      <Facts items={key} />
+      <details id="project-facts-more" className="ak-facts-more">
+        <summary>{withN(t.v4admin.file.moreFacts, rest.length + (project.notes ? 1 : 0))}</summary>
+        <Facts items={rest} />
+        {project.notes ? (
+          <p className="ak-file-notes">
+            <b>{p.notes}</b>
+            {project.notes}
+          </p>
+        ) : null}
+      </details>
     </div>
   )
 }
