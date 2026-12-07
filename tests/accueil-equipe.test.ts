@@ -104,12 +104,15 @@ describe('«تعرّف على فريقنا» يفتح شاشة جديدة: «م�
 })
 
 describe('المورّدون بعد الفريق وأعماله، والقائمة كما هي', () => {
-  it('الشركاء وواجهتهم ينزلو تحت الفريق: أقسام التصميم بالترتيب', () => {
-    // التصميم (06/12/2026): نفس القاعدة متاع 24/11 — الحريف يعرف شكون يخدم معاه قبل ما يشوف شكون يزوّد المواد
-    const order = ['<HomeHero ', '<HomeProjects ', '<HomeLbinaDs ', '<HomePhasesDs ', '<HomeJourney ', '<HomeTeam ', '<HomePartnersDs ', '<HomeOffers ', '<HomeCta ']
+  it('«شركاؤنا» القسم الثاني، و«واجهة الشركاء» (القطع والإعلانات) تحت الفريق: أقسام التصميم بالترتيب', () => {
+    // التصميم (06/12/2026): نفس القاعدة متاع 24/11 — الحريف يعرف شكون يخدم معاه قبل ما يشوف شكون يزوّد المواد.
+    // أمر صاحب المشروع 07/12/2026 (أحدث): «شركاؤنا» (#shuraka في index.html) القسم الثاني بعد الواجهة، وشريط
+    // الشعارات القديم اللي كان تحت الفريق تلمّ فيه (الشركاء ما يتعاودوش). الواجهة (HomeOffers) تقعد تحت الفريق.
+    const order = ['<HomeHero ', '<HomeShuraka ', '<HomeProjects ', '<HomeLbinaDs ', '<HomePhasesDs ', '<HomeJourney ', '<HomeTeam ', '<HomeOffers ', '<HomeCta ']
     const at = order.map((piece) => HOME.indexOf(piece))
     for (const [i, piece] of order.entries()) expect(at[i], piece).toBeGreaterThan(-1)
     expect([...at].sort((x, y) => x - y)).toEqual(at)
+    expect(HOME).not.toContain('<HomePartnersDs ')
     // الواجهة الكبيرة القديمة ولّات «واجهة الشركاء» متاع التصميم
     expect(HOME).not.toContain('<AdShowcase ')
     expect(BOTTOM).toContain('<section className="offers" id="offers"')
@@ -120,7 +123,7 @@ describe('المورّدون بعد الفريق وأعماله، والقائم
     expect(HEADER).toContain("<Link href={to('/partenaires')}>{L('الشركاء', t.partners.nav)}</Link>")
     expect(HEADER).toContain("{ href: to('/partenaires'), label: L('الشركاء', t.partners.nav), icon: 'handshake' },")
     expect(HEADER).toContain("<Link className=\"nav-cta magnetic\" href={to('/commencer')}>")
-    // وفي الصفحة الأولى: «كلّ الشركاء» تحت شعاراتهم
-    expect(BOTTOM).toContain("<Link className=\"pt-all\" href={to('/partenaires')}>")
+    // وفي الصفحة الأولى: «كلّ الشركاء» في رأس «شركاؤنا» (07/12/2026)
+    expect(read('components/ds/home/HomeShuraka.tsx')).toContain("<Link className=\"pn-all\" href={to('/partenaires')}>")
   })
 })
