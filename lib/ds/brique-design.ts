@@ -22,7 +22,7 @@ export const BQ_STAGES: readonly { ic: string; t: string; x: string; m: readonly
   { ic: 'shield', t: 'الميدة والفرشة المسلّحة', x: 'الميدة تربط القواعد، التوفة تتردم وتتدكّ، قنوات الصرف تتعدّى، والفرشة تتصبّ على شبكة ملحومة.', m: ['ميدة مسلّحة', 'توفة مدكوكة وبلاستيك', 'شبكة ملحومة'], y: 'أوّل محطة آمنة كبيرة: الساس مسكّر ومحمي، ترتاح وتلمّ على خاطرك.' },
   { ic: 'crane', t: 'الأعمدة', x: 'كوفراج مستقيم وكالات، وخرسانة تتصبّ وتترشّ بالماء باش تشدّ مليح.', m: ['حديد الأعمدة والكادرات', 'كوفراج وكالات', 'خرسانة 350 كغ/م³'], y: 'العرص واقفة: تولّي تشوف علو دارك ومساحتها بعينك.' },
   { ic: 'bricks', t: 'الحيوط وتقسيم البيوت', x: 'الحيوط من برّا والتقسيم من داخل: صالون، بيوت وكوجينة، بالبلوك المضغوط وأعتاب مسلّحة للشبابيك.', m: ['بلوك مضغوط', 'إسمنت وجير', 'أعتاب مسلّحة'], y: 'تدخل تمشي بين بيوتك وتشوف التقسيم في الواقع.' },
-  { ic: 'house', t: 'ضربان الضالة', x: 'هوردي، أعصاب، حديد وكمرة دايرة، وبعد خرسانة جاهزة بالمضخّة.', m: ['هوردي وأعصاب', 'حديد الضالة', 'خرسانة B25 بالمضخّة'], y: 'نهار كبير في كل بني تونسي: دارك ولّى عندها سقف.' },
+  { ic: 'house', t: 'صبّان الدالّة', x: 'هوردي، أعصاب، حديد وكمرة دايرة، وبعد خرسانة جاهزة بالمضخّة.', m: ['هوردي وأعصاب', 'حديد الدالّة', 'خرسانة B25 بالمضخّة'], y: 'نهار كبير في كل بني تونسي: دارك ولّى عندها سقف.' },
   { ic: 'extension', t: 'السترة وميول السطح', x: 'سترة تحمي حافّة السطح، وخرسانة ميول تمشّي ماء المطر للمزاريب.', m: ['سترة بلوك وخرسانة', 'خرسانة ميول', 'صفّايات المطر'], y: 'خطوة صغيرة في الفلوس، تحمي سطحك من كل قطرة.' },
   { ic: 'shield', t: 'عزل السطح والحمّامات', x: 'إمبرايمر، ورولوات Derbigum SP4 4mm بالحرق على السطح الكلّ، وعزل أرضيات الحمّامات.', m: ['Derbigum SP4 4mm', 'إمبرايمر بيتوميني', 'عزل سائل للحمّامات'], y: 'محطة ذهبية: هيكل مسقّف ومعزول، يستنّاك قدّ ما تحب.' },
   { ic: 'faucet', t: 'قنوات الماء والصرف', x: 'ماء سخون وبارد بأنابيب Multicouche وموزّعات، قنوات PVC للصرف، وتجربة ضغط قبل ما نسكّرو.', m: ['Multicouche وموزّعات', 'PVC صرف وضغط', 'تحضير نحاس المكيّفات'], y: 'الماء والصرف في بلاصتهم، بنظام يهنّيك من التسريب.' },
@@ -64,7 +64,7 @@ const BQ_CAT_IC: Record<string, string> = { portes: 'door', fenetres: 'house', '
 const BQ_PACKS: Record<number, { ic: string; tag: Two; best?: Two; title: Two; desc: Two }> = {
   2: { ic: 'blueprint', tag: ['أسهل بداية', 'Le départ le plus simple'], title: ['باقة الأوراق والأرض', 'Le pack papiers et terrain'], desc: ['قيس الأرض وحدودها، دراسة التربة، المثال بالـ 3D، دراسة الخرسانة والرخصة.', 'Relevé et limites du terrain, étude de sol, plan en 3D, étude du béton et permis.'] },
   5: { ic: 'shield', tag: ['تنتهي في محطة آمنة', 'Finit sur un arrêt sûr'], best: ['ننصحوك بيها', 'Notre conseil'], title: ['باقة الساس المتين', 'Le pack fondations solides'], desc: ['أرضك تولّي قاعدة مسلّحة: حفر، خرسانة نظافة، قواعد HRS، ميدة وفرشة.', 'Votre terrain devient une base armée : terrassement, béton de propreté, semelles HRS, longrines et dallage.'] },
-  10: { ic: 'house', tag: ['مسقّفة ومعزولة', 'Couverte et étanche'], title: ['باقة الدار الواقفة', 'Le pack maison debout'], desc: ['عرص، حيوط بلوك، ضالة بخرسانة جاهزة، وعزل Derbigum SP4 ضدّ المطر.', 'Poteaux, murs en agglos, dalle en béton prêt à l’emploi et étanchéité Derbigum SP4 contre la pluie.'] },
+  10: { ic: 'house', tag: ['مسقّفة ومعزولة', 'Couverte et étanche'], title: ['باقة الدار الواقفة', 'Le pack maison debout'], desc: ['عرص، حيوط بلوك، دالّة بخرسانة جاهزة، وعزل Derbigum SP4 ضدّ المطر.', 'Poteaux, murs en agglos, dalle en béton prêt à l’emploi et étanchéité Derbigum SP4 contre la pluie.'] },
 }
 
 export type BqLink = { href: string; ic: string; name: string }

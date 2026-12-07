@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { BQ_STAGES, BQ_WA, bqData, bqDays, bqMonths, bqNextSafe, bqPlan, crewStages } from '@/lib/ds/brique-design'
-import { designOr, nb3, rangeWords } from '@/lib/ds/copy'
+import { designOr, nb, nb3, rangeWords } from '@/lib/ds/copy'
 import { ET_KEY, ET_W, etRound, etSays, etTotal } from '@/lib/ds/etapes'
 import { ET_DESIGN, etDur, etFacts, etPhases, splitDur } from '@/lib/ds/etapes-design'
 import { MT_CARD, MX, designed, mxKind, richRuns, splitName, splitRef } from '@/lib/ds/methods-design'
@@ -118,9 +118,22 @@ describe('«طرق البناء» (methodes.html)', () => {
     expect(page).not.toContain('id="methods"')
   })
 
+  it('الرقم ما يتقلبش في السطر العربي: الآلاف بـU+00A0 موش بفراغ عادي (كرطابة اللبنة 08 كانت تكتب «800 13»)', () => {
+    expect(nb(13800)).toBe('13\u00a0800')
+    expect(nb(1234567)).toBe('1\u00a0234\u00a0567')
+    expect(nb(950)).toBe('950')
+    expect(read('components/ds/partenaire/PartnerPick.tsx')).toContain("/g, '\\u00a0')")
+  })
+
+  it('اللبنة 08 اسمها «صبّان الدالّة»، والدالّة بالدال في كلام التصميم', () => {
+    const design = read('lib/ds/brique-design.ts') + read('lib/ds/etapes-design.ts')
+    expect(design).toContain("t: 'صبّان الدالّة'")
+    expect(design).not.toMatch(/ضربان|ضال+ّ?ة/)
+  })
+
   it('«نفس السوم» و«=» من الأرقام، والقسمة بالنسب الحقيقية؛ كلّ مبلغ وحروفو تحتو', () => {
-    expect(nb3(109210.084)).toBe('109 210,084')
-    expect(nb3(39932.7731)).toBe('39 932,773')
+    expect(nb3(109210.084)).toBe('109\u00a0210,084')
+    expect(nb3(39932.7731)).toBe('39\u00a0932,773')
     expect(page).toContain('Math.round(totalOf(x) * 1000) === Math.round(totalOf(example[0]) * 1000)')
     expect(page).toContain("'--pa': `${pa.toFixed(2)}fr`")
     for (const n of ['totalOf(x)', 'gros', 'second']) expect(page, n).toContain(`<Words n={${n}} locale={locale} />`)
@@ -220,8 +233,8 @@ describe('«مراحل البناء» (etapes.html)', () => {
   })
 
   it('المبالغ كيما التصميم (180 000): مدوّرة، وبالحروف', () => {
-    expect(etSays(3600, 3600, true)).toBe('3 600')
-    expect(etSays(68400, 75600, false)).toBe('68 400 – 75 600')
+    expect(etSays(3600, 3600, true)).toBe('3\u00a0600')
+    expect(etSays(68400, 75600, false)).toBe('68\u00a0400 – 75\u00a0600')
     expect(etRound(4321)).toBe(4320)
     expect(etRound(82540)).toBe(82500)
     expect(rangeWords(etRound(5400), etRound(7200), 'ar')).toContain('إلى')

@@ -124,7 +124,7 @@ function BasketIn({ locale, name, items, flash, params }: BasketProps & { params
   const err = params?.get('err') ?? ''
   const okText = ok === 'choice_saved' ? flash.ok[ok] : ''
   const errText = err && flash.err[err] && ['choice_client_only', 'not_found', 'article_gone', 'basket_full'].includes(err) ? flash.err[err] : ''
-  const money = sum.toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).replace(/ | /g, ' ')
+  const money = sum.toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).replace(/ |\u00a0/g, '\u00a0') // U+00A0 موش فراغ عادي: الفراغ العادي يقلب الرقم في السطر العربي («800 13»)
   return (
     <>
       {(okText || errText) && (
