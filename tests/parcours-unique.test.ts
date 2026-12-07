@@ -125,7 +125,8 @@ describe('«كيفاش باش يدخل في الأكسيون؟» — الخطو�
     expect(acts.indexOf('id="sim-send"')).toBeGreaterThan(acts.indexOf('{editLink}'))
     expect(acts.indexOf('id="sim-send"')).toBeLessThan(acts.indexOf("{nextFinish('sim-next')}"))
     expect(acts.indexOf('id="sim-other-kind"')).toBeGreaterThan(acts.indexOf("{nextFinish('sim-next')}"))
-    expect(SIM).toContain('<Link className="fin-link" id="sim-other-kind" href={start}>')
+    // «نوع آخر» = البداية ديما، موش «كمّل مشروعك» (V4، «المسار المسكّر»، lib/ds/journey-resume.ts)
+    expect(SIM).toContain('<Link className="fin-link" id="sim-other-kind" href={startNew}>')
     // الكلمة اختارها صاحب المشروع (21/11/2026): «اختار التشطيبات» — على الزرّ، في الشريط، وفي طريق الصفحة الأولى
     expect(ar.journey.nextChoices).toBe('اختار التشطيبات')
     expect(ar.journey.steps.choices).toBe('التشطيبات')
