@@ -12,7 +12,7 @@ import { workLabel } from '@/lib/work-kinds'
  * One client request in the Requests door: who, about what, the message; call / WhatsApp / e-mail at hand;
  * the answer (price, delay, note) sent inside the platform; then «went ahead» or «did not».
  */
-export default function LeadCard({ lead: l, locale, t, back }: { lead: PartnerLead; locale: Locale; t: Dict; back: string }) {
+export default function LeadCard({ lead: l, locale, t, back, compact = false }: { lead: PartnerLead; locale: Locale; t: Dict; back: string; /** in its sheet: the sheet's title already names the client */ compact?: boolean }) {
   const r = t.v4espaces.requests
   const p = t.partners
   const about = l.article ? (locale === 'fr' ? (l.article.name_fr ?? l.article.name) : l.article.name) : l.model ? (locale === 'fr' ? l.model.title_fr : l.model.title_ar) : null
@@ -25,9 +25,34 @@ export default function LeadCard({ lead: l, locale, t, back }: { lead: PartnerLe
     </>
   )
 
+  // the answer, inside the platform: open at once in the request's sheet, behind «reply» on a card
+  const reply = (
+    <form action={replyLeadAction} className="es-form" aria-label={r.replyTitle}>
+      {hidden}
+      <div className="es-form-row">
+        <label className="es-field">
+          <span>{r.price}</span>
+          <input className="es-input" name="price" inputMode="decimal" dir="ltr" />
+        </label>
+        <label className="es-field">
+          <span>{r.delay}</span>
+          <input className="es-input" name="delay" type="number" min={0} max={365} inputMode="numeric" dir="ltr" />
+        </label>
+      </div>
+      <label className="es-field">
+        <span>{r.note}</span>
+        <textarea className="es-input" name="note" maxLength={600} rows={2} />
+      </label>
+      <button type="submit" className="es-btn es-btn-ink">
+        {r.send}
+      </button>
+    </form>
+  )
+
   return (
-    <article id={`lead-${l.id}`} className="es-card es-lead">
-      <div className="es-lead-top">
+    <article id={compact ? `lead-open-${l.id}` : `lead-${l.id}`} className={compact ? 'es-lead' : 'es-card es-lead'}>
+      <div className={compact ? 'es-lead-top is-compact' : 'es-lead-top'}>
+        {!compact && (
         <span className="es-lead-pic">
           {l.cover ? (
             // eslint-disable-next-line @next/next/no-img-element -- the item's stored photo
@@ -36,9 +61,10 @@ export default function LeadCard({ lead: l, locale, t, back }: { lead: PartnerLe
             <Ai name={l.kind === 'financing' ? 'wallet' : l.kind === 'consultation' ? 'compass' : 'avatar'} size={38} />
           )}
         </span>
+        )}
         <span className="min-w-0">
-          <b>{l.full_name}</b>
-          {about && (
+          {!compact && <b>{l.full_name}</b>}
+          {about && !compact && (
             <small>
               {r.about} {about}
             </small>
@@ -55,7 +81,7 @@ export default function LeadCard({ lead: l, locale, t, back }: { lead: PartnerLe
             </small>
           )}
         </span>
-        <span className="grid justify-items-end gap-1">
+        <span className={compact ? 'flex flex-wrap items-center gap-2' : 'grid justify-items-end gap-1'}>
           {l.status === 'new' && <Pill tone="hot">{p.newLead}</Pill>}
           {l.status === 'replied' && <Pill tone="ink">{r.repliedPill}</Pill>}
           {l.status === 'won' && <Pill tone="ok">{r.wonPill}</Pill>}
@@ -132,29 +158,11 @@ export default function LeadCard({ lead: l, locale, t, back }: { lead: PartnerLe
       )}
 
       {/* answer inside the platform */}
-      {open && (
+      {open && compact && reply}
+      {open && !compact && (
         <details className="es-more">
           <summary className="es-btn es-btn-yellow es-btn-sm">{r.reply}</summary>
-          <form action={replyLeadAction} className="es-form" aria-label={r.replyTitle}>
-            {hidden}
-            <div className="es-form-row">
-              <label className="es-field">
-                <span>{r.price}</span>
-                <input className="es-input" name="price" inputMode="decimal" dir="ltr" />
-              </label>
-              <label className="es-field">
-                <span>{r.delay}</span>
-                <input className="es-input" name="delay" type="number" min={0} max={365} inputMode="numeric" dir="ltr" />
-              </label>
-            </div>
-            <label className="es-field">
-              <span>{r.note}</span>
-              <textarea className="es-input" name="note" maxLength={600} rows={2} />
-            </label>
-            <button type="submit" className="es-btn es-btn-ink">
-              {r.send}
-            </button>
-          </form>
+          {reply}
         </details>
       )}
 

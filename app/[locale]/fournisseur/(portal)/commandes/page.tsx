@@ -24,8 +24,8 @@ export default async function SupplierOrdersPage({ params }: { params: Promise<{
 
   return (
     <>
-      <DoorHead kicker={t.v4espaces.partner.doors.requests} title={t.portal.ordersTitle} lead={r.ordersLead} />
-      <RequestsTabs locale={locale} t={t} kind={state.kind} on="orders" counts={{ clients: leadTabs.new, rfq: state.counts.rfqAwaiting, missions: 0 }} />
+      <DoorHead title={t.portal.ordersTitle} lead={r.ordersLead} />
+      <RequestsTabs locale={locale} t={t} kind={state.kind} on="orders" counts={{ new: leadTabs.new, rfq: state.counts.rfqAwaiting, missions: 0 }} />
       {orders.length === 0 ? (
         <Empty icon="toolbox" title={t.portal.ordersEmpty} />
       ) : (

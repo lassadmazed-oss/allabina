@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { DoorHead, Flash, Money, Pill } from '@/components/espaces/kit'
-import { Ai } from '@/components/espaces/Ai'
+import { Sheet, SheetOpen } from '@/components/espaces/Sheet'
+import { DoorHead, Empty, Flash, Pill } from '@/components/espaces/kit'
 import { removeArticlePhotoAction, saveArticleAction, setArticleArchivedAction, uploadArticlePhotoAction } from '@/lib/actions/articles'
 import { requireSupplier } from '@/lib/auth'
 import { getArticleMedia, getChoiceCategories, getMyArticle } from '@/lib/choice-queries'
@@ -20,6 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 const TONE = { pending: 'hot', published: 'ok', refused: 'bad', archived: undefined } as const
 /** a stored photo in the item's grid: 2 per row on a phone, 4 in the wide column on a computer */
+const ADD_PHOTO = 'add-photo-sheet'
 const PHOTO_SIZES = '(min-width: 1100px) 12vw, (min-width: 900px) 22vw, 46vw'
 
 /**
@@ -62,83 +63,59 @@ export default async function MyArticlePage({
 
   return (
     <>
-      <DoorHead kicker={v.partner.doors.catalogue} title={locale === 'fr' && article.name_fr ? article.name_fr : article.name} lead={`${k.item} ${ltr(article.ref)}${cat ? ` · ${nameOf(locale, cat)}` : ''}`}>
-        {article.status === 'published' && (
-          <Link href={`/${locale}/choix/${articleSlug(article.ref)}`} className="es-btn es-btn-line" id="article-live">
-            {k.seeLive}
-          </Link>
-        )}
+      <DoorHead title={locale === 'fr' && article.name_fr ? article.name_fr : article.name} lead={`${ltr(article.ref)}${cat ? ` · ${nameOf(locale, cat)} · ${c.unit[cat.quantity_mode]}` : ''}`}>
+        <span id="article-state">
+          <Pill tone={TONE[article.status]}>{c.statuses[article.status]}</Pill>
+        </span>
       </DoorHead>
       <Flash ok={sp.ok} err={sp.err} t={t} />
-      <div className="mb-4 flex flex-wrap items-center gap-2" id="article-state">
-        <Pill tone={TONE[article.status]}>{c.statuses[article.status]}</Pill>
-        <Money amount={article.price} locale={locale} />
-      </div>
       {article.status === 'refused' && article.refuse_reason && (
-        <p className="es-note is-bad mb-4">
+        <p className="es-note is-bad">
           {c.refusedBecause}: {article.refuse_reason}
         </p>
       )}
 
       <div className="es-split">
         {/* the photos: what the client sees first */}
-        <section className="es-card" aria-labelledby="article-photos-title">
-          <div className="es-card-h">
+        <section aria-labelledby="article-photos-title">
+          <div className="es-sec-h">
             <h2 id="article-photos-title">
-              <Ai name="upload" size={26} />
-              {c.photos}
+              {c.photos} <span className="es-words">{k.photosOf.replace('{n}', formatNumber(media.length)).replace('{max}', formatNumber(maxPhotos))}</span>
             </h2>
-            <span className="es-words">{k.photosOf.replace('{n}', formatNumber(media.length)).replace('{max}', formatNumber(maxPhotos))}</span>
+            {media.length < maxPhotos && (
+              <SheetOpen target={ADD_PHOTO} className="es-btn es-btn-yellow es-btn-sm">
+                {k.addPhoto}
+              </SheetOpen>
+            )}
           </div>
           {media.length > 0 ? (
-            <ul id="article-photos" className="es-grid mb-4">
+            <ul id="article-photos" className="es-grid">
               {media.map((m, i) => (
-                <li key={m.id} className="es-photo">
+                <li key={m.id} className="es-photo is-bare">
                   <span className="es-photo-img">
                     {/* eslint-disable-next-line @next/next/no-img-element -- the owner's photo, read from /api/files after the session check */}
                     <img {...fileImage(`/api/files/partner/${m.id}`, 'card', PHOTO_SIZES)} alt="" loading={i < 2 ? 'eager' : 'lazy'} decoding="async" />
                   </span>
-                  <form action={removeArticlePhotoAction} className="es-photo-body">
+                  <form action={removeArticlePhotoAction} className="es-photo-x">
                     <input type="hidden" name="locale" value={locale} />
                     <input type="hidden" name="media_id" value={m.id} />
-                    <button type="submit" className="es-btn es-btn-ghost es-btn-sm">
-                      {t.partners.remove}
-                    </button>
+                    <button type="submit">{t.partners.remove}</button>
                   </form>
                 </li>
               ))}
             </ul>
           ) : (
-            <div className="es-empty mb-4">
-              <Ai name="upload" size={64} />
-              <p>{t.materials.photosHint}</p>
-            </div>
+            <Empty icon="upload" title={t.materials.photosHint} />
           )}
-          {media.length < maxPhotos ? (
-            <form action={uploadArticlePhotoAction} className="es-inline" style={{ ['--cols' as string]: 1 }} encType="multipart/form-data" id="article-add-photo">
-              <input type="hidden" name="locale" value={locale} />
-              <input type="hidden" name="article_id" value={article.id} />
-              <label className="es-field">
-                <span>{k.addPhoto}</span>
-                <input name="photo" type="file" required accept="image/jpeg,image/png,image/webp" className="es-input" />
-              </label>
-              <button type="submit" className="es-btn es-btn-ink">
-                {k.addPhoto}
-              </button>
-            </form>
-          ) : (
-            <p className="es-note">{t.err.photo_limit}</p>
-          )}
+          {media.length >= maxPhotos && <p className="es-note mt-2">{t.err.photo_limit}</p>}
         </section>
 
         {/* the item itself: three fields and one save; the rest is folded */}
         <section className="es-card" aria-labelledby="article-edit-title">
-          <div className="es-card-h">
-            <h2 id="article-edit-title">
-              <Ai name="pricetag" size={26} />
-              {c.editTitle}
-            </h2>
-          </div>
+          {/* the page title already names the item: the card needs no heading of its own */}
+          <h2 id="article-edit-title" className="sr-only">
+            {c.editTitle}
+          </h2>
           <form action={saveArticleAction} className="es-form" id="article-form">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="id" value={article.id} />
@@ -243,17 +220,42 @@ export default async function MyArticlePage({
             </button>
           </form>
 
-          {/* out of the catalogue, or back in (it goes through the team again) */}
-          <form action={setArticleArchivedAction} className="mt-4" id="article-archive">
-            <input type="hidden" name="locale" value={locale} />
-            <input type="hidden" name="id" value={article.id} />
-            <input type="hidden" name="to" value={archived ? 'pending' : 'archived'} />
-            <button type="submit" className="es-btn es-btn-ghost es-btn-sm">
-              {archived ? k.restore : k.archive}
-            </button>
-          </form>
+          {/* the rarer moves, at the bottom: see it as the client does; out of the catalogue, or back in (it goes
+              through the team again) */}
+          <div className="es-foot-acts">
+            {article.status === 'published' && (
+              <Link href={`/${locale}/choix/${articleSlug(article.ref)}`} className="es-btn es-btn-line es-btn-sm" id="article-live">
+                {k.seeLive}
+              </Link>
+            )}
+            <form action={setArticleArchivedAction} id="article-archive">
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="id" value={article.id} />
+              <input type="hidden" name="to" value={archived ? 'pending' : 'archived'} />
+              <button type="submit" className="es-btn es-btn-ghost es-btn-sm">
+                {archived ? k.restore : k.archive}
+              </button>
+            </form>
+          </div>
         </section>
       </div>
+
+      {media.length < maxPhotos && (
+        <Sheet id={ADD_PHOTO} title={k.addPhoto} kicker={k.photosOf.replace('{n}', formatNumber(media.length)).replace('{max}', formatNumber(maxPhotos))} closeLabel={v.frame.close}>
+          <form action={uploadArticlePhotoAction} className="es-form" encType="multipart/form-data" id="article-add-photo">
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="article_id" value={article.id} />
+            <label className="es-field">
+              <span>{k.addPhoto}</span>
+              <input name="photo" type="file" required accept="image/jpeg,image/png,image/webp" className="es-input" />
+              <small className="es-words">{t.materials.photosHint}</small>
+            </label>
+            <button type="submit" className="es-btn es-btn-yellow es-btn-block">
+              {k.addPhoto}
+            </button>
+          </form>
+        </Sheet>
+      )}
     </>
   )
 }

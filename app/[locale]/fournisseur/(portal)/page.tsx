@@ -1,17 +1,16 @@
 import Link from 'next/link'
 import NotificationLink from '@/components/NotificationLink'
 import RenewalNotice from '@/components/RenewalNotice'
-import { Ai } from '@/components/espaces/Ai'
 import { SheetOpen } from '@/components/espaces/Sheet'
-import { Card, DoorHead, Empty, Flash, Meter, Row, Stat, Steps, Pill } from '@/components/espaces/kit'
+import { DoorHead, Empty, Flash, Pill, Row, Steps } from '@/components/espaces/kit'
 import StepSheets, { STEP_SHEET, type StepKey } from '@/components/espaces/partner/StepSheets'
 import { markMyNotificationsReadAction } from '@/lib/actions/notifications'
 import { requireSupplier } from '@/lib/auth'
-import { formatDate, formatNumber, ltr } from '@/lib/format'
+import { formatDate, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getMyNotifications } from '@/lib/notification-queries'
 import { getRenewalState } from '@/lib/partner-queries'
-import { isUnlimited, partnerSlug } from '@/lib/partners'
+import { partnerSlug } from '@/lib/partners'
 import { getGovernorates } from '@/lib/queries'
 import { getPartnerLeads } from '@/components/espaces/server/leads'
 import { STEP_CHECKS, getPartnerState, type Check } from '../_lib/state'
@@ -27,9 +26,9 @@ function stepOf(check: Check): StepKey | null {
 }
 
 /**
- * Partner space, door 1 «Today» (V4): how complete the page is and the one next thing to do, the three onboarding
- * steps (each opens in a sheet, the page stays), the newest client requests, and the four numbers of the doors.
- * The latest news stay at the bottom: the bell's «see all» lands here.
+ * Partner space, door 1 «Today» (V4, compact): the three onboarding steps while one is missing (each opens in a
+ * sheet, the page stays; the step that is next says what is missing), the newest client requests, the latest news
+ * (the bell's «see all» lands here). How complete the page is shows on the door itself, not again here.
  */
 export default async function PartnerToday({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ ok?: string; err?: string }> }) {
   const locale = toLocale((await params).locale)
@@ -47,26 +46,26 @@ export default async function PartnerToday({ params, searchParams }: { params: P
     getRenewalState(session.supplierId),
     getGovernorates(),
   ])
-  const space = state.kind
-  const c = state.counts
   const visible = state.status === 'active' && !!state.pack
   const unread = notifications.filter((n) => !n.read).length
   const next = state.next
   const nextStep = next ? stepOf(next) : null
-  const of = (x: number, max: number) => `${formatNumber(x)} / ${isUnlimited(max) ? '∞' : formatNumber(max)}`
 
+  // the step that holds the next missing thing says exactly what is missing
   const steps = (['details', 'place', 'work'] as const).map((key) => ({
     key,
     title: v.steps[key].title,
-    text: v.steps[key].text,
+    text: key === nextStep && next ? v.checks[next] : v.steps[key].text,
     done: STEP_CHECKS[key].every((check) => state.checks[check]),
   }))
 
+  // compact (owner, 07/12 night): the doors' numbers are on the doors, so no tiles and no big meter here; the page
+  // is what to do next, the newest requests, the news
   return (
     <>
-      <DoorHead kicker={v.partner.doors.today} title={w.hello.replace('{name}', state.name || session.fullName)} lead={visible ? w.leadLive : w.leadDraft}>
+      <DoorHead title={w.hello.replace('{name}', state.name || session.fullName)} lead={visible ? w.leadLive : w.leadDraft}>
         {visible && state.ref && (
-          <Link href={`/${locale}/partenaires/${partnerSlug(state.ref)}`} className="es-btn es-btn-line" id="partner-public-page">
+          <Link href={`/${locale}/partenaires/${partnerSlug(state.ref)}`} className="es-btn es-btn-line es-btn-sm" id="partner-public-page">
             {w.viewPage}
           </Link>
         )}
@@ -74,118 +73,105 @@ export default async function PartnerToday({ params, searchParams }: { params: P
       <Flash ok={sp.ok} err={sp.err} t={t} />
       <RenewalNotice state={renewal} locale={locale} t={t} />
 
-      <div className="es-split">
-        <div className="es-stack">
-          {/* how complete the page is, and the one next thing */}
-          <Card tone="dark" id="partner-progress">
-            <Meter value={state.percent} label={w.completeOf} />
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm leading-6">{next ? `${w.next} ${v.checks[next]}` : state.checks.active ? w.allDone : v.checks.active}</p>
-              {nextStep ? (
-                <SheetOpen target={STEP_SHEET[nextStep]} className="es-btn es-btn-yellow es-btn-sm">
-                  {w.fix}
-                </SheetOpen>
-              ) : next === 'items' ? (
-                <Link href={`${base}/articles`} className="es-btn es-btn-yellow es-btn-sm">
-                  {w.fix}
-                </Link>
-              ) : null}
-            </div>
-          </Card>
-
-          {/* the three onboarding steps, each in its sheet */}
-          <section aria-labelledby="partner-steps-title" className="es-stack">
-            <h2 id="partner-steps-title" className="es-kicker">
-              <span className="es-brick" aria-hidden="true" />
-              {v.steps.title}
-            </h2>
-            <Steps
-              id="partner-steps"
-              steps={steps}
-              doneLabel={v.steps.done}
-              render={(step, index, body, cls) => (
-                <SheetOpen target={STEP_SHEET[steps[index].key]} className={cls}>
-                  {body}
-                </SheetOpen>
-              )}
-            />
-          </section>
-
-          {/* the newest client requests: answered from the Requests door */}
-          <Card title={w.newest} icon="mail" more={{ href: `${base}/contacts`, label: w.allRequests }} id="partner-newest">
-            {leads.length === 0 ? (
-              <Empty icon="mail" title={w.noRequests} text={w.noRequestsText} />
-            ) : (
-              <div className="es-rows">
-                {leads.map((l) => (
-                  <Row
-                    key={l.id}
-                    href={`${base}/contacts#lead-${l.id}`}
-                    img={l.cover}
-                    icon="avatar"
-                    title={l.full_name}
-                    sub={(locale === 'fr' ? (l.article?.name_fr ?? l.article?.name) : l.article?.name) ?? l.message ?? ''}
-                    end={
-                      <>
-                        {l.status === 'new' && <Pill tone="hot">{t.partners.newLead}</Pill>}
-                        <small className="es-words">{formatDate(l.created_at)}</small>
-                      </>
-                    }
-                  />
-                ))}
-              </div>
+      {/* the three onboarding steps while one is missing, each in its sheet (the page stays) */}
+      {nextStep && (
+        <section aria-labelledby="partner-steps-title" id="partner-progress" className="mb-3">
+          <div className="es-sec-h">
+            <h2 id="partner-steps-title">{v.steps.title}</h2>
+            <span className="es-words">
+              {steps.filter((s) => s.done).length}/{steps.length}
+            </span>
+          </div>
+          <Steps
+            id="partner-steps"
+            compact
+            steps={steps}
+            doneLabel={v.steps.done}
+            render={(step, index, body, cls) => (
+              <SheetOpen target={STEP_SHEET[steps[index].key]} className={cls}>
+                {body}
+              </SheetOpen>
             )}
-          </Card>
-        </div>
-
-        {/* the doors' numbers, two by two */}
-        <div className="es-grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }} id="partner-stats">
-          <Stat value={formatNumber(c.waiting)} label={w.waiting} hot={c.waiting > 0} href={`${base}/contacts`} />
-          {space === 'supplier' ? (
-            <Stat value={of(c.items, c.itemsMax)} label={w.items} href={`${base}/articles`} />
-          ) : space === 'architect' ? (
-            <Stat value={formatNumber(c.designs)} label={w.designs} href={`${base}/modeles`} />
-          ) : (
-            <Stat value={formatNumber(c.clients)} label={w.clients} href={`${base}/clients`} />
-          )}
-          <Stat value={of(c.photos, c.photosMax)} label={w.photos} href={`${base}/vitrine`} />
-          <Stat
-            value={state.pack?.daysLeft !== null && state.pack?.daysLeft !== undefined ? formatNumber(Math.max(0, state.pack.daysLeft)) : <Ai name="medal" size={30} />}
-            label={state.pack?.daysLeft !== null && state.pack?.daysLeft !== undefined ? w.daysLeft : state.pack?.is_free ? w.free : w.noPack}
-            href={`${base}/abonnement`}
           />
+          {/* the one thing missing, said once */}
+          <SheetOpen target={STEP_SHEET[nextStep]} className="es-steps-next">
+            {w.next} <b>{steps.find((s) => s.key === nextStep)?.text}</b>
+          </SheetOpen>
+        </section>
+      )}
+      {/* the steps are done: what is left is in a door (items) or with the team (activation) */}
+      {!nextStep && next && (
+        <div className="es-rows mb-3" id="partner-progress">
+          {next === 'items' ? (
+            <Row href={`${base}/articles`} icon="pricetag" title={v.checks.items} end={<span className="es-btn es-btn-yellow es-btn-sm">{w.fix}</span>} />
+          ) : (
+            <p className="es-note is-warn">{v.checks[next]}</p>
+          )}
         </div>
-      </div>
+      )}
+
+      {/* the newest client requests: answered from the Requests door */}
+      <section aria-labelledby="partner-newest-title" id="partner-newest">
+        <div className="es-sec-h">
+          <h2 id="partner-newest-title">{w.newest}</h2>
+          <Link href={`${base}/contacts`} className="es-btn es-btn-ghost es-btn-sm">
+            {w.allRequests}
+          </Link>
+        </div>
+        {leads.length === 0 ? (
+          <Empty icon="mail" title={w.noRequests} />
+        ) : (
+          <div className="es-rows">
+            {leads.map((l) => (
+              <Row
+                key={l.id}
+                href={`${base}/contacts?lead=${l.id}`}
+                img={l.cover}
+                icon="avatar"
+                title={l.full_name}
+                sub={(locale === 'fr' ? (l.article?.name_fr ?? l.article?.name) : l.article?.name) ?? l.message ?? ''}
+                end={
+                  <>
+                    {l.status === 'new' && <Pill tone="hot">{t.partners.newLead}</Pill>}
+                    <small className="es-words">{formatDate(l.created_at)}</small>
+                  </>
+                }
+              />
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* the latest news: the bell's «see all» lands here */}
-      <Card title={t.space.notifications} icon="megaphone" className="mt-4" id="partner-news">
+      <section aria-labelledby="partner-news-title" id="partner-news" className="mt-3">
+        <div className="es-sec-h">
+          <h2 id="partner-news-title">{t.space.notifications}</h2>
+          {unread > 0 && (
+            <form action={markMyNotificationsReadAction}>
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="back" value={base} />
+              <input type="hidden" name="space" value="company" />
+              <button type="submit" className="es-btn es-btn-ghost es-btn-sm">
+                {t.space.markRead}
+              </button>
+            </form>
+          )}
+        </div>
         {notifications.length === 0 ? (
-          <p className="text-sm text-muted">{t.space.noNotifications}</p>
+          <p className="es-words">{t.space.noNotifications}</p>
         ) : (
-          <>
-            <ul className="es-rows">
-              {notifications.map((n) => (
-                <li key={n.id} className={`es-row${n.read ? '' : ' is-unread'}`} style={{ gridTemplateColumns: '1fr auto' }}>
-                  <NotificationLink id={n.id} href={n.href ?? base} locale={locale} read={n.read} className="min-w-0 text-sm leading-6">
-                    {n.text} {n.ref && <span className="num">{ltr(n.ref)}</span>}
-                  </NotificationLink>
-                  <small className="es-words">{formatDate(n.at)}</small>
-                </li>
-              ))}
-            </ul>
-            {unread > 0 && (
-              <form action={markMyNotificationsReadAction} className="mt-3">
-                <input type="hidden" name="locale" value={locale} />
-                <input type="hidden" name="back" value={base} />
-                <input type="hidden" name="space" value="company" />
-                <button type="submit" className="es-btn es-btn-ghost es-btn-sm">
-                  {t.space.markRead}
-                </button>
-              </form>
-            )}
-          </>
+          <ul className="es-rows">
+            {notifications.map((n) => (
+              <li key={n.id} className={`es-row${n.read ? '' : ' is-unread'}`} style={{ gridTemplateColumns: '1fr auto' }}>
+                <NotificationLink id={n.id} href={n.href ?? base} locale={locale} read={n.read} className="min-w-0 text-sm leading-6">
+                  {n.text} {n.ref && <span className="num">{ltr(n.ref)}</span>}
+                </NotificationLink>
+                <small className="es-words">{formatDate(n.at)}</small>
+              </li>
+            ))}
+          </ul>
         )}
-      </Card>
+      </section>
 
       <StepSheets locale={locale} t={t} state={state} governorates={governorates} back={base} />
     </>

@@ -48,6 +48,7 @@ type DocRow = { id: string; material_id: string; title: string; mime: string; si
 
 const PRICE_TONE = { pending: 'hot', validated: 'ok', refused: 'bad' } as const
 const NEW_MATERIAL = 'new-material-sheet'
+const ADD_MATERIAL = 'add-material-sheet'
 /** price lines on one screen before «show more» (the DOM budget) */
 const HISTORY_STEP = 20
 
@@ -131,76 +132,22 @@ export default async function SupplierProductsPage({
 
   return (
     <>
-      <DoorHead kicker={v.partner.doors.catalogue} title={k.refPrices} lead={t.portal.productsLede}>
-        {active && (
-          <SheetOpen target={NEW_MATERIAL} className="es-btn es-btn-line es-btn-sm">
-            {t.portal.proposeMaterial}
-          </SheetOpen>
-        )}
+      <DoorHead title={k.refPrices} lead={t.v4espaces.catalogue.refLead}>
+        <SheetOpen target={ADD_MATERIAL} className="es-btn es-btn-yellow es-btn-sm">
+          {t.common.add}
+        </SheetOpen>
       </DoorHead>
       <Flash ok={sp.ok} err={sp.err} t={t} />
       <TabLinks
         label={v.partner.doors.catalogue}
         tabs={[
           { href: `/${locale}/fournisseur/articles`, label: k.title, on: false },
-          { href: base, label: k.refPrices, count: products.length, on: true },
+          { href: base, label: k.refPrices, on: true },
         ]}
       />
-      {!active && <p className="es-note is-warn mb-4">{t.portal.needActive}</p>}
-
-      {/* the one main action: a material in one line */}
-      <section className="es-card es-card-quick" aria-labelledby="add-material-title" id="add-material">
-        <div className="es-card-h">
-          <h2 id="add-material-title">{t.portal.addProduct}</h2>
-        </div>
-        <form action={addProductAction} className="es-inline" style={{ ['--cols' as string]: 3 }}>
-          <input type="hidden" name="locale" value={locale} />
-          <label className="es-field">
-            <span>{t.prices.material}</span>
-            <select id="ap-material" name="material_id" required defaultValue="" className="es-input">
-              <option value="" disabled>
-                {t.portal.chooseMaterial}
-              </option>
-              {tree.map(({ parent }) => {
-                const items = available.filter((m) => parentOf(m.category_id) === parent.id)
-                if (items.length === 0) return null
-                return (
-                  <optgroup key={parent.id} label={nameOf(locale, parent)}>
-                    {items.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {nameOf(locale, m)}
-                      </option>
-                    ))}
-                  </optgroup>
-                )
-              })}
-            </select>
-          </label>
-          <label className="es-field">
-            <span>{t.portal.availability}</span>
-            <select id="ap-availability" name="availability" defaultValue="in_stock" className="es-input">
-              {(['in_stock', 'on_order', 'unavailable'] as const).map((a) => (
-                <option key={a} value={a}>
-                  {t.prices.availability[a]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="es-field">
-            <span>{t.prices.leadTime}</span>
-            <input id="ap-lead" name="lead_time_days" type="number" min={0} max={365} inputMode="numeric" dir="ltr" className="es-input" />
-          </label>
-          <button type="submit" className="es-btn es-btn-yellow">
-            {t.common.add}
-          </button>
-        </form>
-      </section>
+      {!active && <p className="es-note is-warn">{t.portal.needActive}</p>}
 
       {/* my materials: a card opens its sheet */}
-      <h2 className="es-kicker mt-6 mb-3">
-        <span className="es-brick" aria-hidden="true" />
-        {t.portal.myProducts}
-      </h2>
       {products.length === 0 ? (
         <Empty icon="bricks" title={t.portal.emptyProducts} />
       ) : (
@@ -239,11 +186,10 @@ export default async function SupplierProductsPage({
       )}
 
       {/* what I offered, and the team's answer */}
-      <section className="es-card mt-6" aria-labelledby="price-history-title" id="price-history">
-        <div className="es-card-h">
+      <section className="mt-4" aria-labelledby="price-history-title" id="price-history">
+        <div className="es-sec-h">
           <h2 id="price-history-title">{t.portal.historyTitle}</h2>
         </div>
-        <p className="es-words mb-3">{t.prices.historyNote}</p>
         {prices.length === 0 ? (
           <p className="text-sm text-muted">{t.portal.historyEmpty}</p>
         ) : (
@@ -380,6 +326,61 @@ export default async function SupplierProductsPage({
           })()}
         </Sheet>
       )}
+
+      {active && (
+        <div className="mt-3 flex justify-center">
+          <SheetOpen target={NEW_MATERIAL} className="es-btn es-btn-ghost es-btn-sm">
+            {t.portal.proposeMaterial}
+          </SheetOpen>
+        </div>
+      )}
+
+      {/* the one main action: a material in one short form */}
+      <Sheet id={ADD_MATERIAL} title={t.portal.addProduct} kicker={t.prices.historyNote} closeLabel={v.frame.close}>
+        <form action={addProductAction} className="es-form" id="add-material">
+          <input type="hidden" name="locale" value={locale} />
+          <label className="es-field">
+            <span>{t.prices.material}</span>
+            <select id="ap-material" name="material_id" required defaultValue="" className="es-input">
+              <option value="" disabled>
+                {t.portal.chooseMaterial}
+              </option>
+              {tree.map(({ parent }) => {
+                const items = available.filter((m) => parentOf(m.category_id) === parent.id)
+                if (items.length === 0) return null
+                return (
+                  <optgroup key={parent.id} label={nameOf(locale, parent)}>
+                    {items.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {nameOf(locale, m)}
+                      </option>
+                    ))}
+                  </optgroup>
+                )
+              })}
+            </select>
+          </label>
+          <div className="es-form-row">
+            <label className="es-field">
+              <span>{t.portal.availability}</span>
+              <select id="ap-availability" name="availability" defaultValue="in_stock" className="es-input">
+                {(['in_stock', 'on_order', 'unavailable'] as const).map((a) => (
+                  <option key={a} value={a}>
+                    {t.prices.availability[a]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="es-field">
+              <span>{t.prices.leadTime}</span>
+              <input id="ap-lead" name="lead_time_days" type="number" min={0} max={365} inputMode="numeric" dir="ltr" className="es-input" />
+            </label>
+          </div>
+          <button type="submit" className="es-btn es-btn-yellow es-btn-block">
+            {t.common.add}
+          </button>
+        </form>
+      </Sheet>
 
       {/* a material that is not in the list yet: proposed to the team */}
       {active && (

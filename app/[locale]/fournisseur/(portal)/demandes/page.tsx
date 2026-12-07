@@ -44,9 +44,9 @@ export default async function SupplierRfqsPage({
 
   return (
     <>
-      <DoorHead kicker={t.v4espaces.partner.doors.requests} title={t.portal.rfqTitle} lead={r.rfqLead} />
+      <DoorHead title={t.portal.rfqTitle} lead={r.rfqLead} />
       <Flash ok={sp.ok} err={sp.err} t={t} />
-      <RequestsTabs locale={locale} t={t} kind={state.kind} on="rfq" counts={{ clients: leadTabs.new, rfq: state.counts.rfqAwaiting, missions: 0 }} />
+      <RequestsTabs locale={locale} t={t} kind={state.kind} on="rfq" counts={{ new: leadTabs.new, rfq: state.counts.rfqAwaiting, missions: 0 }} />
       {rfqs.length === 0 ? (
         <Empty icon="calculator" title={t.portal.rfqEmpty} />
       ) : (

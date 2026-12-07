@@ -28,9 +28,9 @@ export default async function PartnerMissionsPage({ params, searchParams }: { pa
 
   return (
     <>
-      <DoorHead kicker={t.v4espaces.partner.doors.requests} title={m.partnerTitle} lead={t.v4espaces.requests.missionsLead} />
+      <DoorHead title={m.partnerTitle} lead={t.v4espaces.requests.missionsLead} />
       <Flash ok={sp.ok} err={sp.err} t={t} />
-      <RequestsTabs locale={locale} t={t} kind={state.kind} on="missions" counts={{ clients: leadTabs.new, rfq: 0, missions: state.counts.missionsAwaiting }} />
+      <RequestsTabs locale={locale} t={t} kind={state.kind} on="missions" counts={{ new: leadTabs.new, rfq: 0, missions: state.counts.missionsAwaiting }} />
       {missions.length === 0 ? (
         <Empty icon="compass" title={m.none} />
       ) : (

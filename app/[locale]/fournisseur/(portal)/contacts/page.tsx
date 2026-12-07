@@ -1,5 +1,5 @@
-import { DoorHead, Empty, Flash, TabLinks } from '@/components/espaces/kit'
-import LeadCard from '@/components/espaces/partner/LeadCard'
+import { DoorHead, Flash } from '@/components/espaces/kit'
+import LeadList from '@/components/espaces/partner/LeadList'
 import RequestsTabs from '@/components/espaces/partner/RequestsTabs'
 import { markLeadsSeenAction } from '@/lib/actions/partners'
 import { requireSupplier } from '@/lib/auth'
@@ -12,11 +12,12 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 /**
- * Partner space, door 2 «Requests», clients tab (V4): requests from the company's page or an item of the catalogue,
- * the company's own only. Three tabs: to answer · answered · closed. The answer (price, delay, note) is sent inside
- * the platform; phone, WhatsApp and e-mail stay at hand (the request goes straight to the company, 04/12/2026).
+ * Partner space, door 2 «Requests», clients' requests (V4, compact): from the company's page or an item of the
+ * catalogue, the company's own only, by state (to answer · answered · closed) in the door's one row of tabs. Rows; a
+ * row opens the request in a sheet, where the answer (price, delay, note) is sent inside the platform and phone,
+ * WhatsApp and e-mail stay at hand (the request goes straight to the company, 04/12/2026).
  */
-export default async function PartnerRequestsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ onglet?: string; ok?: string; err?: string }> }) {
+export default async function PartnerRequestsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ onglet?: string; lead?: string; ok?: string; err?: string }> }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
@@ -24,6 +25,7 @@ export default async function PartnerRequestsPage({ params, searchParams }: { pa
   const session = await requireSupplier(locale)
   const page = `/${locale}/fournisseur/contacts`
   const tab = isLeadTab(sp.onglet) ? sp.onglet : 'new'
+  const here = tab === 'new' ? page : `${page}?onglet=${tab}`
 
   const [state, counts, leads] = await Promise.all([
     getPartnerState(session.supplierId, session.supplierStatus),
@@ -34,7 +36,7 @@ export default async function PartnerRequestsPage({ params, searchParams }: { pa
 
   return (
     <>
-      <DoorHead kicker={t.v4espaces.partner.doors.requests} title={r.title} lead={state.kind === 'bank' ? r.leadBank : r.lead}>
+      <DoorHead title={r.title} lead={state.kind === 'bank' ? r.leadBank : r.lead}>
         {fresh && (
           <form action={markLeadsSeenAction}>
             <input type="hidden" name="locale" value={locale} />
@@ -45,21 +47,8 @@ export default async function PartnerRequestsPage({ params, searchParams }: { pa
         )}
       </DoorHead>
       <Flash ok={sp.ok} err={sp.err} t={t} />
-      <RequestsTabs locale={locale} t={t} kind={state.kind} on="clients" counts={{ clients: counts.new, rfq: state.counts.rfqAwaiting, missions: state.counts.missionsAwaiting }} />
-      <TabLinks
-        label={r.title}
-        id="leads-tabs"
-        tabs={(['new', 'replied', 'closed'] as const).map((k) => ({ href: k === 'new' ? page : `${page}?onglet=${k}`, label: r.sub[k], count: counts[k], hot: k === 'new' && counts.new > 0, on: tab === k }))}
-      />
-      {leads.length === 0 ? (
-        <Empty icon="mail" title={r.empty[tab]} />
-      ) : (
-        <div id="leads" className="es-grid-2">
-          {leads.map((l) => (
-            <LeadCard key={l.id} lead={l} locale={locale} t={t} back={page} />
-          ))}
-        </div>
-      )}
+      <RequestsTabs locale={locale} t={t} kind={state.kind} on={tab} counts={{ new: counts.new, replied: counts.replied, closed: counts.closed, rfq: state.counts.rfqAwaiting, missions: state.counts.missionsAwaiting }} />
+      <LeadList leads={leads} locale={locale} t={t} page={here} open={sp.lead} empty={r.empty[tab]} id="leads" />
     </>
   )
 }

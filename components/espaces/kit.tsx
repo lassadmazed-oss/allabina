@@ -13,14 +13,12 @@ import { Ai, type AiName } from './Ai'
  */
 
 /** The head of a door's screen: the door as kicker, the title, one line, the main action */
-export function DoorHead({ kicker, title, lead, children, id }: { kicker: string; title: string; lead?: React.ReactNode; children?: React.ReactNode; id?: string }) {
+export function DoorHead({ title, lead, children, id }: { title: string; lead?: React.ReactNode; children?: React.ReactNode; id?: string }) {
+  // compact (owner, 07/12 night): the door's name is already in the door bar, so no kicker; the title and the main
+  // action share one row; at most one short line under it
   return (
     <header className="es-head" id={id}>
       <div className="es-head-txt">
-        <span className="es-kicker">
-          <span className="es-brick" aria-hidden="true" />
-          {kicker}
-        </span>
         <h1>{title}</h1>
         {lead ? <p>{lead}</p> : null}
       </div>
@@ -116,10 +114,11 @@ export function Meter({ value, label, hint, id }: { value: number; label: string
 export type Step = { title: string; text: string; done: boolean; href?: string; sheet?: string }
 
 /** The onboarding steps: done in green, the next one marked */
-export function Steps({ steps, doneLabel, id, render }: { steps: Step[]; doneLabel: string; id?: string; render?: (step: Step, index: number, body: React.ReactNode, className: string) => React.ReactNode }) {
+/** Numbered steps. `compact`: one row of small cells (number + title); the page says the next step's detail once, under it */
+export function Steps({ steps, doneLabel, id, render, compact }: { steps: Step[]; doneLabel: string; id?: string; render?: (step: Step, index: number, body: React.ReactNode, className: string) => React.ReactNode; compact?: boolean }) {
   const next = steps.findIndex((s) => !s.done)
   return (
-    <ol className="es-steps" id={id}>
+    <ol className={compact ? 'es-steps is-compact' : 'es-steps'} id={id}>
       {steps.map((step, index) => {
         const cls = `es-step${step.done ? ' is-done' : ''}${index === next ? ' is-next' : ''}`
         const body = (
@@ -129,7 +128,7 @@ export function Steps({ steps, doneLabel, id, render }: { steps: Step[]; doneLab
             </span>
             <span>
               <b>{step.title}</b>
-              <small>{step.done ? doneLabel : step.text}</small>
+              {compact ? step.done && <small className="sr-only">{doneLabel}</small> : <small>{step.done ? doneLabel : step.text}</small>}
             </span>
           </>
         )
@@ -252,7 +251,7 @@ export function PhotoCard({
 }
 
 /** A row in a list: icon or thumbnail, two lines, something at the end */
-export function Row({ href, icon, img, title, sub, end, id }: { href?: string; icon?: AiName; img?: string | null; title: React.ReactNode; sub?: React.ReactNode; end?: React.ReactNode; id?: string }) {
+export function Row({ href, icon, img, title, sub, end, id, keepScroll = false }: { href?: string; icon?: AiName; img?: string | null; title: React.ReactNode; sub?: React.ReactNode; end?: React.ReactNode; id?: string; /** the link only opens a sheet of this page (`?param=`) */ keepScroll?: boolean }) {
   const body = (
     <>
       <span className="es-row-ic">
@@ -271,7 +270,7 @@ export function Row({ href, icon, img, title, sub, end, id }: { href?: string; i
     </>
   )
   return href ? (
-    <Link href={href} className="es-row" id={id}>
+    <Link href={href} className="es-row" id={id} scroll={keepScroll ? false : undefined}>
       {body}
     </Link>
   ) : (

@@ -23,11 +23,14 @@ const TONE = { pending: 'hot', published: 'ok', refused: 'bad', archived: undefi
 /** items on one screen before «show more» (the DOM budget) */
 const STEP = 48
 const COLLECTIONS = 'collections-sheet'
+const ADD = 'add-item-sheet'
 
 /**
- * Partner space, door 3 «Catalogue» (supplier, V4). One job: keep my items up to date. One main action: add an item
- * in one line (photo, name, kind with its unit, price). The items in photo cards, 2 per row on a phone, 4 on a
- * computer, filtered by state with link tabs. Named catalogues are a side trip (sheet). Each item opens its own page.
+ * Partner space, door 3 «Catalogue» (supplier, V4, compact). One job: keep my items up to date. One main action:
+ * «add an item», a sheet with one short form (name, kind with its unit, price, photo). The items in photo cards,
+ * 2 per row on a phone, 4 on a computer, filtered by state in one row of tabs (the reference prices at its end).
+ * The x/y quota is on the door, and again only in the add sheet. Named catalogues are a side trip (sheet). Each item
+ * opens its own page.
  */
 export default async function MyItemsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ etat?: string; n?: string; ok?: string; err?: string }> }) {
   const locale = toLocale((await params).locale)
@@ -62,74 +65,27 @@ export default async function MyItemsPage({ params, searchParams }: { params: Pr
 
   return (
     <>
-      <DoorHead kicker={v.partner.doors.catalogue} title={k.title} lead={k.lead}>
-        <SheetOpen target={COLLECTIONS} className="es-btn es-btn-line es-btn-sm">
-          {k.collections}
-        </SheetOpen>
+      <DoorHead title={k.title} lead={k.lead}>
+        {full ? (
+          <Link href={`/${locale}/fournisseur/abonnement`} className="es-btn es-btn-line es-btn-sm">
+            {k.bigger}
+          </Link>
+        ) : (
+          <SheetOpen target={ADD} className="es-btn es-btn-yellow es-btn-sm">
+            {k.add}
+          </SheetOpen>
+        )}
       </DoorHead>
       <Flash ok={sp.ok} err={sp.err} t={t} />
+      {/* one row: the items by state, then the reference prices (another page of the door) */}
       <TabLinks
-        label={v.partner.doors.catalogue}
+        label={k.title}
+        id="items-states"
         tabs={[
-          { href: base, label: k.title, count: c.items, on: true },
+          ...STATES.map((s) => ({ href: href(s), label: k.states[s], count: s === 'all' ? undefined : counts[s] || undefined, hot: s === 'refused' && counts.refused > 0, on: on === s })),
           { href: `/${locale}/fournisseur/produits`, label: k.refPrices, on: false },
         ]}
       />
-
-      {/* the one main action: an item in one line */}
-      <section className="es-card es-card-quick" aria-labelledby="quick-title" id="quick-item">
-        <div className="es-card-h">
-          <h2 id="quick-title">{k.addTitle}</h2>
-          <span className="es-words">{quota}</span>
-        </div>
-        {full ? (
-          <p className="es-note is-warn">
-            {k.full}{' '}
-            <Link href={`/${locale}/fournisseur/abonnement`} className="font-semibold underline">
-              {k.bigger}
-            </Link>
-          </p>
-        ) : (
-          <form action={quickItemAction} className="es-inline" style={{ ['--cols' as string]: 4 }} encType="multipart/form-data">
-            <input type="hidden" name="locale" value={locale} />
-            <input type="hidden" name="back" value={base} />
-            <label className="es-field">
-              <span>{k.photo}</span>
-              <input className="es-input" type="file" name="photo" accept="image/png,image/jpeg,image/webp" />
-            </label>
-            <label className="es-field">
-              <span>{k.name}</span>
-              <input className="es-input" name="name" required minLength={2} maxLength={120} />
-            </label>
-            <label className="es-field">
-              <span>{k.kind}</span>
-              <select className="es-input" name="category_code" required defaultValue="">
-                <option value="" disabled>
-                  {v.form.pick}
-                </option>
-                {categories
-                  .filter((x) => x.is_active)
-                  .map((x) => (
-                    <option key={x.code} value={x.code}>
-                      {`${nameOf(locale, x)} · ${t.choices.unit[x.quantity_mode]}`}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <label className="es-field">
-              <span>{k.price}</span>
-              <input className="es-input" name="price" inputMode="decimal" dir="ltr" required placeholder="0,000" />
-            </label>
-            <button type="submit" className="es-btn es-btn-yellow">
-              {k.add}
-            </button>
-          </form>
-        )}
-      </section>
-
-      <div className="mt-4">
-        <TabLinks label={k.title} id="items-states" tabs={STATES.map((s) => ({ href: href(s), label: k.states[s], count: counts[s], hot: s === 'refused' && counts.refused > 0, on: on === s }))} />
-      </div>
 
       {articles.length === 0 ? (
         <Empty icon="pricetag" title={k.empty} />
@@ -167,6 +123,54 @@ export default async function MyItemsPage({ params, searchParams }: { params: Pr
             {k.more}
           </Link>
         </div>
+      )}
+
+      <div className="mt-3 flex justify-center">
+        <SheetOpen target={COLLECTIONS} className="es-btn es-btn-ghost es-btn-sm">
+          {k.collections}
+        </SheetOpen>
+      </div>
+
+      {/* the one main action: an item in one line (photo, name, kind with its unit, price) */}
+      {!full && (
+        <Sheet id={ADD} title={k.addTitle} kicker={quota} closeLabel={v.frame.close}>
+          <form action={quickItemAction} className="es-form" encType="multipart/form-data" id="quick-item">
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="back" value={base} />
+            <label className="es-field">
+              <span>{k.name}</span>
+              <input id="q-name" className="es-input" name="name" required minLength={2} maxLength={120} />
+            </label>
+            <label className="es-field">
+              <span>{k.kind}</span>
+              <select id="q-category" className="es-input" name="category_code" required defaultValue="">
+                <option value="" disabled>
+                  {v.form.pick}
+                </option>
+                {categories
+                  .filter((x) => x.is_active)
+                  .map((x) => (
+                    <option key={x.code} value={x.code}>
+                      {`${nameOf(locale, x)} · ${t.choices.unit[x.quantity_mode]}`}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <div className="es-form-row">
+              <label className="es-field">
+                <span>{k.price}</span>
+                <input id="q-price" className="es-input" name="price" inputMode="decimal" dir="ltr" required placeholder="0,000" />
+              </label>
+              <label className="es-field">
+                <span>{k.photo}</span>
+                <input className="es-input" type="file" name="photo" accept="image/png,image/jpeg,image/webp" />
+              </label>
+            </div>
+            <button type="submit" className="es-btn es-btn-yellow es-btn-block">
+              {k.add}
+            </button>
+          </form>
+        </Sheet>
       )}
 
       {/* named catalogues: a side trip */}
