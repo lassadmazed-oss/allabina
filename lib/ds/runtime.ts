@@ -192,7 +192,9 @@ export function runDesign() {
     toggle.addEventListener('click', () => setMenu(!menu.classList.contains('is-open')), L());
     menu.addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false); }, L());
     closers.push(() => { if (menu.classList.contains('is-open')) setMenu(false); setDD(false); });
-    window.addEventListener('resize', () => { if (window.innerWidth > 1100 && menu.classList.contains('is-open')) setMenu(false); }, L());
+    // القائمة تتلمّ تحت 1100 (وفي الفرنسي تحت 1300، كلماتو أطول — styles/ds-extra.css)
+    const wide = () => window.innerWidth > (document.documentElement.dir === 'ltr' ? 1300 : 1100);
+    window.addEventListener('resize', () => { if (wide() && menu.classList.contains('is-open')) setMenu(false); }, L());
 
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;

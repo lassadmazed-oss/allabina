@@ -56,7 +56,8 @@ export default async function ProsPage({ params }: { params: Promise<{ locale: s
 
   const sentBox = (
     <section id="recu" className="b6-sec b6-sec--end" aria-labelledby="recu-t">
-      <div className="container">
+      {/* زرّ الرأس يمشي لـ#form: بعد الإرسال يوصل لـ«تمّ» عوض ما يقعد في بلاصتو */}
+      <div id="form" className="container">
         <div className="b6-done">
           <Ic3d name="medal" size={88} eager />
           <h2 id="recu-t">{p.sentTitle}</h2>
