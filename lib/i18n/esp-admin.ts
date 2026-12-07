@@ -289,6 +289,9 @@ const AR = {
     editRoles: 'تعديل الأدوار',
     moves: 'الحركات والإعدادات',
   },
+  // أسامي العمليات الجديدة في «سجلّ التدقيق» (تتزاد على t.journal.actions في صفحة السجلّ)
+  journal: { 'site.handover': 'محضر تسليم ورشة' },
+
   matrix: {
     title: 'مصفوفة صلاحيات الفريق',
     hint: 'كلّ دور شنوّة يحلّ: ✓ الكلّ، ◐ جزء، — لا. التعديل الدقيق في «قوالب الأدوار» تحت وفي بطاقة كلّ شخص.',
@@ -577,6 +580,8 @@ const FR: EspAdminDict = {
     editRoles: 'Modifier les rôles',
     moves: 'Mouvements et réglages',
   },
+  journal: { 'site.handover': 'PV de réception d’un chantier' },
+
   matrix: {
     title: 'Matrice des droits de l’équipe',
     hint: 'Ce que chaque rôle ouvre : ✓ tout, ◐ une partie, — non. Le détail se règle dans « Modèles de rôles » ci-dessous et sur la fiche de chaque personne.',
