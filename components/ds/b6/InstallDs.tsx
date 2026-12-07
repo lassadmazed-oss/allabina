@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useInstallState, type InstallTexts } from '@/components/InstallApp'
-import { Ic3d, Ico, pick } from '@/components/ds/parts'
+import { Ic3d, Ico, pick } from '@/components/ds/light'
 import { APK_PATH } from '@/lib/in-app'
 import type { Locale } from '@/lib/i18n'
 

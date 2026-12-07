@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useHeaderAccount } from '@/components/HeaderAccount'
-import { Ico } from '@/components/ds/parts'
+import { Ico } from '@/components/ds/light'
 
 /**
  * «يهمّني هذا العرض» في /offres المخبّية (الدفعة 6، 07/12/2026): الحساب يتعرف في المتصفّح (components/HeaderAccount.tsx)،
