@@ -203,11 +203,13 @@ export default async function PartnerFile({
   const hint = (s: OpenSection) => (s === 'log' || s === 'pack' ? undefined : w.more[`${s}Hint` as const])
   const more = (
     <>
-      {sections.map((s) => (
+      {sections
+        .filter((s) => s !== 'log' && s !== 'pack')
+        .map((s) => (
         <MoreItem key={s} href={`${here}?open=${s}`} ai={sectionIcon[s]} label={label(s)} hint={hint(s)} />
       ))}
       {id && session.permissions.has('suppliers.email') ? <MoreItem href={`${base}/fournisseurs/${id}/email`} ai="mail" label={w.more.write} hint={w.more.writeHint} /> : null}
-      <MoreItem href={pitchHref} ai="megaphone" label={t.admin3.commercial.openPitch} />
+      {account ? <MoreItem href={pitchHref} ai="megaphone" label={t.admin3.commercial.openPitch} /> : null}
       {/* the account's controls: confirm its details, suspend it, or refuse it with a reason */}
       {canApprove && id ? (
         <MoreItem label={w.account}>
@@ -266,7 +268,6 @@ export default async function PartnerFile({
   return (
     <>
       <PageHead
-        kicker={v.doors.partners}
         title={name}
         sub={[...[account?.ref, prospect?.ref].filter(Boolean).map((r) => ltr(r as string)), tradeName, govName(gov)].filter(Boolean).join(' · ')}
         back={{ href: boardHref(locale), label: w.back }}
@@ -374,7 +375,7 @@ export default async function PartnerFile({
                 </ol>
               )}
               <span className="aa-row">
-                {canFollow ? (
+                {canFollow && action !== 'resume-card' ? (
                   <Btn sheet="stage" kind="line" size="sm">
                     {w.setNext}
                   </Btn>
@@ -490,7 +491,7 @@ export default async function PartnerFile({
           ) : (
             <>
               <p className="ak-sub">{p.activation.noPartner}</p>
-              {invite && canFollow ? (
+              {invite && canFollow && action !== 'invite' ? (
                 <Btn sheet="invite" kind="line" size="sm" ai="mail">
                   {w.main.invite}
                 </Btn>

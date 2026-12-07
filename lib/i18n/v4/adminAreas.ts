@@ -19,7 +19,7 @@ export const v4adminAreasAr = {
   /** screen 1: the Partners board (/admin/fournisseurs) */
   board: {
     title: 'الشركاء',
-    sub: 'كلّ شركة من أوّل مكالمة حتّى تولّي ظاهرة في الموقع.',
+    sub: 'من أوّل مكالمة حتّى الظهور في الموقع.',
     add: 'زيد شركة',
     addTitle: 'شركة جديدة',
     addHint: 'تتسجّل في الـCRM وإنت المسؤول عليها. الحساب يتحلّ كي تسجّل هي من الدعوة.',
@@ -165,7 +165,7 @@ export const v4adminAreasFr: typeof v4adminAreasAr = {
   },
   board: {
     title: 'Partenaires',
-    sub: 'Chaque entreprise, du premier appel à sa mise en ligne.',
+    sub: 'Du premier appel à la mise en ligne.',
     add: 'Ajouter une entreprise',
     addTitle: 'Nouvelle entreprise',
     addHint: 'Elle entre dans le CRM et vous en êtes responsable. Le compte s’ouvre quand elle s’inscrit par l’invitation.',

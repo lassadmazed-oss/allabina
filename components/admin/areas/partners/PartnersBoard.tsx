@@ -218,7 +218,6 @@ export default async function PartnersBoard({ locale, t, session, sp }: { locale
   return (
     <>
       <PageHead
-        kicker={v.doors.partners}
         title={w.title}
         sub={w.sub}
         action={canManage ? <Btn sheet="new-company" kind="gold" ai="handshake">{w.add}</Btn> : undefined}
@@ -229,7 +228,6 @@ export default async function PartnersBoard({ locale, t, session, sp }: { locale
             <MoreItem href={`${base}/prospection/ouverture`} ai="flag" label={t.opening.link} hint={w.more.openingHint} />
             {has('suppliers.content') ? <MoreItem href={`${base}/choix`} ai="shop" label={articles ? `${w.todo.articles} · ${articles}` : w.todo.articles} hint={w.todoHint.articles} /> : null}
             {canManage ? <MoreItem href={`${base}/prospection/import`} ai="upload" label={w.more.import} hint={w.more.importHint} /> : null}
-            <MoreItem href={withParam(path, {}, 'todo', 'applications')} ai="hardhat" label={w.more.applications} hint={w.more.applicationsHint} />
             {canFile ? <MoreItem href={withParam(path, params, 'open', 'new-partner')} ai="key" label={w.more.direct} hint={w.more.directHint} /> : null}
             {has('projects.read') ? <MoreItem href={`${base}/prestataires`} ai="magnifier" label={w.more.labs} hint={w.more.labsHint} /> : null}
           </>
