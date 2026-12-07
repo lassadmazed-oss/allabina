@@ -2355,6 +2355,11 @@ a.ak-more-item:hover {
   .ak-main {
     padding: 8px 10px calc(var(--ak-tab-h) + 14px + env(safe-area-inset-bottom));
   }
+  /* the tile's chip row bleeds to the edge for the page's 10px padding here (it was -14px: 4px of sideways scroll) */
+  .ak-phone-pages {
+    margin-inline: -10px;
+    padding-inline: 10px;
+  }
   .ak-head {
     gap: 8px;
     margin-bottom: 10px;
