@@ -178,6 +178,13 @@ Until then the proof is one static shot per page type at 375 (+1366, +fr) with s
 
 ## Next
 
+**Order after the restart (manager, 07/12, order F in base `docs/v4/TRACKS.md`, rules F1–F6):**
+`git merge v4/base` and read order F → finish step 5 (below) → F proposal: MOCK shots before → after of (a) the
+partner's Requests home with 3 doors (Requests home, Items + page, Account; Today folded into «more») and (b) the client's
+one «مشروعي» page with sheets, plus the F5 counts (pages, buttons, words on the first screen, fields, taps to finish), sent
+to the manager → rebuild only after the owner says go (fold, never delete: Today's route redirects, removals on the
+checklist).
+
 **NEXT after restart:** finish step 5 (owner order B, «ابعثلنا» `app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx`).
 Done and committed (WIP): `components/espaces/client/send.ts` (`startOptions`, `startPreset`, `picksToSend`),
 `components/espaces/client/SendPicks.tsx` (photo, name, qty · firm, price today + words, 4 then «see the rest»), words
