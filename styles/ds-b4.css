@@ -15,3 +15,13 @@
   :where(.ds-c-legal) .ct-topic-acts a, :where(.ds-c-legal) .ct-go { height: 44px; }
   :where(.ds-c-legal) .ct-copy, :where(.ds-c-legal) .ct-dl .ct-copy { width: 44px; height: 44px; }
 }
+
+/* ---------- «كيف تشتغل» (comment.css) — الفرنسي بالمراية ---------- */
+[dir='ltr'] :where(.ds-c-comment) .cm-strip ol::after { right: auto; left: 7.14%; transform-origin: left; }
+[dir='ltr'] :where(.ds-c-comment) .cm-steps::before, [dir='ltr'] :where(.ds-c-comment) .cm-steps::after { right: auto; left: 21.5px; }
+[dir='ltr'] :where(.ds-c-comment) .cm-rows li::after { right: 14px; left: 116px; }
+[dir='ltr'] :where(.ds-c-comment) .cm-key { background: radial-gradient(90% 70% at 100% 100%, rgba(246, 195, 36, .2), transparent 60%), #14171A; }
+[dir='ltr'] :where(.ds-c-comment) .cm-go::before { background: linear-gradient(to right, rgba(20, 23, 26, .92) 0%, rgba(20, 23, 26, .7) 42%, rgba(20, 23, 26, .15) 100%); }
+@media (max-width: 760px) {
+  [dir='ltr'] :where(.ds-c-comment) .cm-steps::before, [dir='ltr'] :where(.ds-c-comment) .cm-steps::after { right: auto; left: 17px; }
+}
