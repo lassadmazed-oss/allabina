@@ -22,7 +22,7 @@ const FORM = read('components/ProjectForm.tsx')
 const CARD = read('components/ProjectCard.tsx')
 const PAGE = read('app/[locale]/admin/projets/[id]/page.tsx')
 const EDIT = read('app/[locale]/admin/projets/[id]/modifier/page.tsx')
-const LIST = read('app/[locale]/admin/projets/page.tsx')
+const LIST = read('app/[locale]/admin/projets/page.tsx') + read('components/admin/projects/FileCards.tsx')
 
 describe('العقد: رقمٌ واحد يُكتب، وثلاثة تُقرأ', () => {
   it('مكتوب دون أداء: الأداء يُزاد عليه', () => {
@@ -201,7 +201,8 @@ describe('الصفحة: البطاقة للقراءة، والتعديل في ش
     expect(read('components/EstimateDocument.tsx')).toContain('if (floors !== null) info.push([t.projects.floors, formatNumber(floors)])')
     expect(read('lib/site-queries.ts')).toContain('floors: r.projects?.floors == null ? null : Number(r.projects.floors),')
     expect(read('components/StoryCard.tsx')).toContain('{area !== null && area > 0 && (')
-    expect(LIST).toContain('const area = p.built_area_m2 === null ? null : Number(p.built_area_m2)')
+    // V4 F6 (07/12): the list cards show no numbers at all (the area is on the file)
+    expect(LIST).not.toContain('built_area_m2')
   })
 
   it('القائمة: الحريف تحت اسم المشروع، ويُبحث باسمه', () => {

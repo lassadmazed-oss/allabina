@@ -14,7 +14,7 @@ import { FILE_STAGES, FILE_TABS, NEXT_ACTIONS, TAB_OF, currentVersion, fileStep,
 
 const read = (file: string) => readFileSync(file, 'utf8')
 const PAGE = read('app/[locale]/admin/projets/[id]/page.tsx')
-const LIST = read('app/[locale]/admin/projets/page.tsx')
+const LIST = read('app/[locale]/admin/projets/page.tsx') + read('components/admin/projects/FileCards.tsx')
 const CLIENT = read('app/[locale]/admin/citoyens/[id]/page.tsx')
 const LAYOUT = (read('app/[locale]/admin/layout.tsx') + read('lib/admin-nav.ts'))
 const HEAD = read('components/ProjectFile.tsx')
@@ -291,11 +291,12 @@ describe('القائمة، الحريف والرجوع', () => {
     expect(LAYOUT.split('`${base}/projets`').length - 1).toBe(1)
   })
 
-  it('قائمة المشاريع: المرحلة والمطلوب الجاي، ومرشّح بالمرحلة', () => {
-    // V4 (agent 3): photo cards; the stage is a chip row and a badge on the photo, the next step under the name
+  it('قائمة المشاريع: المرحلة على الصورة، والمطلوب الجاي في «توّا»', () => {
+    // V4 F6 (owner's order F, 07/12): «الملفّات» = one search + 4 chips; the stage is a badge on the photo and the 7 bars;
+    // the next step is a line of «توّا», not a sentence on the card. Old `?etape=` links still filter.
     expect(LIST).toContain('getFileSteps(all.map(withContractPriced))')
-    expect(LIST).toContain("chips.push({ href: linkWith('etape', s), label: t.projectFile.stages[s]")
-    expect(LIST).toContain('{step?.next ? f.actions[step.next] : f.none}')
+    expect(LIST).toContain("{step ? <span className={`ak-pc-stage${step.next ? ' ak-pc-stage--now' : ''}`}>{f.stages[step.stage]}</span> : null}")
+    expect(LIST).toContain('(mine ? myProjects : all).filter((p) => !stage || steps.get(p.id)?.stage === stage)')
   })
 
   it('نفس الحريف ينجم يكون عنده أكثر من مشروع: الكلّ في صفحتو وفي ملفّ كلّ مشروع', () => {

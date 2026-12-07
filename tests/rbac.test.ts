@@ -136,7 +136,10 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
   // محروستان في tests/confirmation-email.test.ts
   // bookConsultationAction («احجز استشارة»، 05/12/2026): عمومية كيما sendPartnerLeadAction — خانة للروبوتات، حدّ بالساعة
   // للرقم، Turnstile وحدّ الجهاز. ما تبعث للزائر شيء. محروسة في tests/qararat-0512.test.ts
-  const PUBLIC = ['requestPhoneCodeAction', 'resendPhoneCodeAction', 'verifyPhoneCodeAction', 'loginAction', 'logoutAction', 'devLoginAction', 'sendPartnerLeadAction', 'supplierSignupAction', 'citizenSignupAction', 'requestPasswordResetAction', 'redeemCodeAction', 'submitProApplicationAction', 'submitAdRequestAction', 'startChoicesAction', 'requestQuoteAction', 'pickArticleAction', 'unpickArticleAction', 'resetByEmailAction', 'resetByAgentAction', 'confirmPartnerEmailAction', 'resendPartnerConfirmAction', 'bookConsultationAction']
+  // sendEstimateAction · verifyEstimateCodeAction · resendEstimateCodeAction («ابعثلنا» من التقدير بلا كلمة سرّ، V4
+  // 07/12/2026): قبل الهويّة كالتسجيل — خانة للروبوتات، Turnstile، حدّ الجهاز، والكود يثبت الرقم كي يكون محلول.
+  // داخل حسابو: requireCitizen وملفّو هو. محروسة في tests/v4-send-estimate.test.ts
+  const PUBLIC = ['sendEstimateAction', 'verifyEstimateCodeAction', 'resendEstimateCodeAction', 'requestPhoneCodeAction', 'resendPhoneCodeAction', 'verifyPhoneCodeAction', 'loginAction', 'logoutAction', 'devLoginAction', 'sendPartnerLeadAction', 'supplierSignupAction', 'citizenSignupAction', 'requestPasswordResetAction', 'redeemCodeAction', 'submitProApplicationAction', 'submitAdRequestAction', 'startChoicesAction', 'requestQuoteAction', 'pickArticleAction', 'unpickArticleAction', 'resetByEmailAction', 'resetByAgentAction', 'confirmPartnerEmailAction', 'resendPartnerConfirmAction', 'bookConsultationAction']
 
   it('كلّ عملية تطلب صلاحيتها هي، لا صلاحية أخفّ', () => {
     // الجدول مكتوب باليد عمداً: من يُرخي صلاحية عملية يجب أن يبدّل هذا السطر أيضاً

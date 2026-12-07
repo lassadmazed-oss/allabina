@@ -1,7 +1,7 @@
 # Agent 3, admin frame, kit, speed, clients / projects / worksite
 
 > **NEXT (07/12, owner's go on F6: "Yes, build it", manager confirmed):** build F6 in steps, each committed with shots,
-> tests and F5 counts. 1. Frame: 3 doors + «المزيد» tiles **done**. 2. «توّا» **done** (see Done). 3. «الملفّات»: projects + requests without a project at
+> tests and F5 counts. 1. Frame: 3 doors + «المزيد» tiles **done**. 2. «توّا» **done**. 3. «الملفّات» **done** (see Done). 3. «الملفّات»: projects + requests without a project at
 > stage «المطلب», one search + 4 chips. 4. The file on one page (demandes/[id] in the same layout, with «يحبّ يبدا» from
 > `components/admin/requests/wanted.ts`). 5. Sheets: approve + send the quote first, with a validated `back` on each shared
 > action used (backTo pattern, listed under Needs). On "database ready": the main admin for 58 415 520, check-access, speed,
@@ -105,6 +105,25 @@ reception in sheets) → missions, montage, kashf.
 - Every screen: 1366 and 375 px, ar and fr, tsc, tests, then a commit.
 
 ## Done
+
+- **07/12 · F6 step 3, «الملفّات»** (tsc clean, vitest 225 files · 3031 tests green; MOCK shots with 6 sample files:
+  `shots/3-admin-core/f-files/frame-files-{ar,fr}-{375,1366}.png`, before = `proposal-simple/before-list-375.png`):
+  - `/admin/projets` is «الملفّات»: one search (name, ref, client) with «مشروع جديد» as a quiet button beside it, and 4
+    chips: «الكلّ» · «مشاريعي» · «تسلّمت» · «الأرشيف» (the 3 tabs and the stage chips are gone; old `?etape=` and
+    `?status=` links still filter).
+  - A request with no project yet is a file at stage «المطلب» in the same list, newest first (`getOpenRequests`: not
+    deleted, not refused or completed, `project_id` null; for `citizens.read`). It opens `/admin/demandes/[id]` (the
+    «الملفّات» door stays lit). «مشاريعي» = the projects I lead + the requests given to me.
+  - Cards (`components/admin/projects/FileCards.tsx`): photo with the stage on it, the name, who · city, the 7 bars. No
+    next step (that is «توّا»), no ref / area / status line, no lead initial (F6 keeps «مشاريعي», drops the initial).
+    A request's photo follows its work kind, then its house type (`requestPhoto`).
+  - Names wrap, never cut (manager 07/12): `.ak-pc-name`, `.ak-pc-who` and the «توّا» lines lost their clamp/ellipsis.
+  - F5 counts (375, Arabic): words on the first screen 99 → 50 (−49%), gold buttons 1 → 0, page height 1496 → 973 px,
+    files seen on the first screen 2 → 6. Choices 12 → 13: **miss** (the new-project button is now beside the search
+    instead of in the head; what is left is the bars, search, 4 chips and «مشروع جديد»).
+  - Also touched: `tests/dossier-projet.test.ts`, `tests/fiche-projet.test.ts` (they described the old cards: stage chips,
+    next step and area on the card; now the stage is on the photo and the cards show no numbers).
+  - Waits for the database: real requests in the list, «مشاريعي» for requests, the search over both (`unverified`).
 
 - **07/12 · F6 step 2, «توّا»** (tsc clean, vitest 223 files · 3007 tests green; MOCK shots with the same sample work list as the "before":
   `shots/3-admin-core/f-now/frame-today-{ar,fr}-{375,1366}.png`, before = `proposal-simple/before-today-375.png`):
