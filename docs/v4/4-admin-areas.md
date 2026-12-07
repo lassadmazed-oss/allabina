@@ -365,8 +365,8 @@ Who: **all 7** = super_admin, admin, resp_financier, resp_technique, ingenieur, 
 
 ## Next
 
-- Wait for "kit is in v4/base" → `git merge v4/base` → build in the order above.
-- Before that, without the kit: write the partner-flow view migration and its test, the derja/French texts, and the pure step function (`components/admin/areas/partners/flow.ts`) with unit tests.
+- Map approved by the manager for the owner (07/12). Wait for "kit is in v4/base" → `git merge v4/base` → build in the order above.
+- Before that, without the kit: the pure step function (`components/admin/areas/partners/flow.ts`) with unit tests, `FlowStrip` (agent 3 may lift it into the kit), the partner-flow migration (written, applied once the local database exists), and the derja/French texts.
 
 ## Migrations (local only)
 
@@ -408,17 +408,38 @@ Planned, none written yet:
 
 ## Ask the owner
 
-Nothing here is removed or changed without a yes. Permissions are data (the role matrix), so 1–2 need no code.
+**Decided by the manager for the owner (07/12).** The rule: simplify by folding or hiding; never delete, never change rights or data. Every removal waits in the checklist below, which the owner ticks at review.
 
-1. **Sales agent:** today `commercial@` can see the partners CRM but can't log a call, move a stage or invite. Give them those rights?
-2. **Finance manager:** today `finance@` can't mark a pack invoice paid (only admin and purchasing can). With packs under Money, should finance do it?
-3. **Ad income:** ads have no price and no payment record. For "this month's income", is "live ads × space list price" enough, or do you want a real ad payment (a new table)?
-4. **"Live" partner:** today a company goes live on the free pack too, before any invoice is paid. Should "live" need a paid invoice?
-5. **Prospect stages:** fold the 10 CRM stages into the 5 steps + exits (qualified, meeting and review disappear as names)?
-6. Remove the hidden **housing listings** (`offres`)?
-7. Remove the **banner slogan** approval (the strip is hidden and its notification lands on nothing) and the unused `bandeau` ad space?
-8. **Calculators:** keep both `/commencer` (simulateur) and the construction calculator (hasiba)? Should hasiba read the catalogue's reference prices instead of its own list?
-9. Remove the **day rates per trade** (`tarifs`): only 2 real rates exist, and work items already carry labour prices?
-10. Remove the **reference table** in `prix-marche` and the **per-material conversions** list in `unites`? Both repeat data shown elsewhere.
-11. **Team:** remove the role matrix (850 boxes) in favour of presets + exceptions? Remove "email + password" member creation now that phone lookup exists? Remove the 8 task presets?
-12. Remove the standalone **expenses** page and the links card on Money? Remove `ouverture` (launch readiness) after launch?
+| # | Question | Decision now |
+|---|---|---|
+| 1–2 | Rights for `commercial@` (log calls, move stages) and `finance@` (mark pack invoices paid) | No change: today's role matrix stays. Checklist. |
+| 3 | Ad income | "Live ads × space list price", labelled **estimated**. No new table. |
+| 4 | Live on the free pack | Keep today's behaviour. Checklist. |
+| 5 | CRM stages | The UI shows the 5 steps + exits; the 10 stored stages map onto them. No data change. |
+| 6–7 | Housing listings (`offres`), banner slogan, `bandeau` space | Off the menu and the main screens; routes and data kept. I keep them reachable from a "more" item, so nothing the team might still use is lost. Checklist. |
+| 8 | Two calculators, hasiba's own price list | Keep both; hasiba keeps its list. Checklist: should hasiba read catalogue prices? |
+| 9–10 | `tarifs`, `prix-marche` reference table, `unites` per-material conversions | Folded into catalogue tabs, behind "more" when rare. Checklist. |
+| 11 | Team | Presets + exceptions first; the full matrix in an "advanced" sheet; email + password creation behind "more"; the 8 task presets kept. Checklist. |
+| 12 | Expenses page, `ouverture` | Expenses become a Money tab; `ouverture` goes behind "more" (in the weekly report). Checklist. |
+
+New owner-level questions go to the manager first, who decides them the same way or bundles them for the owner.
+
+### Owner checklist: remove?
+
+Nothing below is removed. Each item is already hidden or folded, and waits for the owner's tick at review.
+
+- [ ] Give `agent_commercial` the CRM rights (`suppliers.followup`: log a call, move a stage, invite)?
+- [ ] Give `resp_financier` the right to mark pack invoices paid (`suppliers.invoices`)?
+- [ ] Should "live" need a paid invoice (today the free pack goes live at once)?
+- [ ] Remove the housing listings (`offres`, hidden from the public since PLAN §12.1)?
+- [ ] Remove the banner slogan approval (strip hidden; its notification lands on nothing) and the `bandeau` ad space?
+- [ ] Should hasiba read the catalogue's reference prices instead of its own list?
+- [ ] Remove the day rates per trade (`tarifs`: 2 real rates, work items already carry labour prices)?
+- [ ] Remove the `prix-marche` reference table (it repeats the materials list with a filter)?
+- [ ] Remove the per-material conversions list in `unites` (it repeats the material card)?
+- [ ] Remove the full role matrix (12 roles × 78 rights) once presets + exceptions prove enough?
+- [ ] Remove "email + password" member creation (phone lookup covers it)?
+- [ ] Remove the 8 task presets on a person's rights?
+- [ ] Remove the standalone expenses view (now a Money tab) and the links card on Money?
+- [ ] Remove `ouverture` (launch readiness) after launch?
+- [ ] Merge the stored CRM stages qualified / meeting / review into the 5 steps in the data too?
