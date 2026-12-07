@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { SHORT_SESSION_COOKIE, sessionOnly } from '@/lib/ds/remember'
 
@@ -113,5 +114,14 @@ describe('V4 compact on phones (owner 07/12: "a lot more compact, less bullshit"
   it('tabs are separate pills, the open one marked', () => {
     expect(css).toContain('/* tabs: one segmented row of separate pills')
     expect(css).toMatch(/\.ak-tab\[aria-current\] \{\s+background: #fff;/)
+  })
+})
+
+describe('never twice: a page head never repeats the door name (the top bar and the rail show it)', () => {
+  const files = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : e.name.endsWith('.tsx') ? [join(dir, e.name)] : []))
+  it.each(['app/[locale]/admin', 'components/admin'])('no kicker={…doors.…} under %s', (dir) => {
+    const bad = files(dir).filter((f) => /kicker=\{[^}]*\bdoors\./.test(read(f)))
+    expect(bad).toEqual([])
   })
 })
