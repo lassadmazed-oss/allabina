@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { Suspense, useEffect, useRef, useSyncExternalStore } from 'react'
+import { Suspense, useEffect, useSyncExternalStore } from 'react'
 import { useFormStatus } from 'react-dom'
 import AmountWords from '@/components/AmountWords'
 import { reloadHeaderAccount, useHeaderAccount } from '@/components/HeaderAccount'
@@ -63,16 +63,23 @@ function usePicked(): Picks | undefined {
 
 const basketHref = (locale: Locale, citizen: boolean) => `/${locale}/${citizen ? 'citoyen/projet' : 'projet'}`
 
-/** الزرّ «+»: يستنّى الفعل، وكي يوفى يعاود يجيب اللي اختارو وعدد السلّة في الرأس */
+/**
+ * الزرّ «+»: يستنّى الفعل، وكي يوفى يعاود يجيب اللي اختارو وعدد السلّة في الرأس. الفعل يرجّع لـ«?ok=choice_saved»، والصفحة
+ * تتعاود تتركّب (الزرّ اللي تنقر يتبدّل بزرّ جديد) وتطلع لفوق: `awaiting` في الموديل باش أيّ زرّ (القديم ولّا الجديد) يكمّل
+ * الخدمة، ويرجّع الصفحة لبلاصتها (التصميم: «+» ما يبدّلش الصفحة). redirect متاع الفعل ما يهزّش «#…».
+ */
+let awaiting: number | null = null
 function AddButton({ locale, label }: { locale: Locale; label: string }) {
   const { pending } = useFormStatus()
-  const was = useRef(false)
   useEffect(() => {
-    if (was.current && !pending) {
+    if (pending) awaiting ??= window.scrollY
+    else if (awaiting !== null) {
+      const y = awaiting
+      awaiting = null
+      window.scrollTo({ top: y, behavior: 'instant' })
       load(true)
       reloadHeaderAccount(locale)
     }
-    was.current = pending
   }, [pending, locale])
   return (
     <button className={`pv-add${pending ? ' is-busy' : ''}`} type="submit" disabled={pending} aria-pressed="false" aria-label={label} title={label}>

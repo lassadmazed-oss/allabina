@@ -173,6 +173,13 @@ describe('صفحة الشريك = partenaire.html', () => {
     expect(DS).toContain('<Link id="architect-designs-all" className="pv-more" href={`${here}?tous=1#architect-designs`}>')
   })
 
+  it('«+» يخلّي الصفحة في بلاصتها، والسلّة تتعاود تتقرا حتّى كي الصفحة تتركّب من جديد', () => {
+    const PICK = read('components/ds/partenaire/PartnerPick.tsx')
+    expect(PICK).toContain('let awaiting: number | null = null')
+    expect(PICK).toContain('if (pending) awaiting ??= window.scrollY')
+    expect(PICK).toMatch(/window\.scrollTo\(\{ top: y, behavior: 'instant' \}\)\s*load\(true\)\s*reloadHeaderAccount\(locale\)/)
+  })
+
   it('Packs v2 بنفس المعرّفات: خدمات وملفّ أعمال المعماري الداخلي، ومشاريع مرجعية للباقين (موش البنك)', () => {
     for (const id of ['id="architect-services"', 'id="architect-portfolio"', 'id="partner-references"']) expect(SLOTS).toContain(id)
     expect(DS).toContain('<PartnerServices locale={locale} services={services} />')
