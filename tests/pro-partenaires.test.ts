@@ -6,7 +6,8 @@ import { PUBLIC_SECTIONS } from '@/lib/public-paths'
 import { PUBLIC_PATHS } from '@/lib/seo'
 
 const read = (p: string) => readFileSync(p, 'utf8')
-const PRO = read('app/[locale]/pro/page.tsx')
+// «اللّبنة للشركاء» = pro.html (07/12/2026): الصفحة + ProDs (الخادم) + ProLive (الحركة)
+const PRO = ['app/[locale]/pro/page.tsx', 'components/ds/pro/ProDs.tsx', 'components/ds/pro/ProLive.tsx'].map(read).join(' ')
 const WIZARD = read('components/CompanyWizard.tsx')
 const PAGE = read('app/[locale]/fournisseur/inscription/page.tsx')
 const ACTION = read('lib/actions/company-link.ts')
@@ -25,10 +26,13 @@ describe('صفحة «شركتك عندها فترينة في اللَّبنة»'
 
   it('«افتح شركتك» ولّا «فضاء شركتي» للّي عندو شركة؛ والتليفون متاع اللَّبنة', () => {
     // الصفحة مخبّية (04/12/2026): «فضاء شركتي» ولّا «افتح شركتك» يتختار في المتصفّح
-    expect(PRO).toContain("const cta = { supplierHref: `/${locale}/fournisseur`, visitorHref: `/${locale}/fournisseur/inscription`, supplierLabel: s.mySpace, visitorLabel: s.cta }")
-    expect(PRO).toContain('<SupplierLink id="pro-cta" {...cta}')
+    expect(PRO).toContain("supplierHref={to('/fournisseur')}")
+    expect(PRO).toContain("const signupHref = to(`/fournisseur/inscription${trade === 'fournisseur' ? '' : `?metier=${trade}`}`)")
+    expect(PRO).toContain("{L('فضاء شركتي', 'Mon espace entreprise')}")
+    expect(PRO).toContain("{L('افتح شركتك', 'Ouvrir mon entreprise')}")
+    expect(PRO).toContain("{heroCta('pro-cta')}")
     expect(read('components/HeaderAccount.tsx')).toContain('const supplier = !!useHeaderAccount()?.user?.supplier')
-    expect(PRO).toContain('href={companyPhoneHref()}')
+    expect(PRO).toContain('phone={{ href: companyPhoneHref(), label: companyPhoneLabel() }}')
     expect(read('app/[locale]/connexion/page.tsx')).toContain('<Link href={`/${locale}/pro`}')
   })
 

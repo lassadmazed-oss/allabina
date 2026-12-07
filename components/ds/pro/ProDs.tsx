@@ -326,7 +326,7 @@ export default async function ProDs({ locale }: { locale: Locale }) {
   return (
     <div className="ds ds-c-pro">
       <main id="main" className="po">
-        <ProLive locale={locale} pics={pics} packs={packs} where={where} facts={facts} launch={launch} wall={wall} phone={{ href: companyPhoneHref(), label: companyPhoneLabel() }} />
+        <ProLive locale={locale} pics={pics} packs={packs} where={<>{where}</>} facts={facts} launch={launch} wall={wall} phone={{ href: companyPhoneHref(), label: companyPhoneLabel() }} />
       </main>
     </div>
   )
