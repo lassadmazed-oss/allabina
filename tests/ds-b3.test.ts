@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { rangeWords } from '@/lib/ds/copy'
+import { designOr, nb3, rangeWords } from '@/lib/ds/copy'
+import { MT_CARD, MX, designed, mxKind, richRuns, splitName, splitRef } from '@/lib/ds/methods-design'
+import { METHOD_ORIGINAL } from '@/lib/ds/methods-original'
 import { numberRuns, parseNote, parsePrice, pxNorm, pxPlural, rangeStart, splitLabel } from '@/lib/ds/prix'
 import { PX_GROUPS, PX_PHOTOS, PX_ROWS, shortName } from '@/lib/ds/prix-design'
 /** lib/hasiba-data.ts فيه server-only: نفس الأقسام هنا */
@@ -93,5 +95,50 @@ describe('«التمويل» (financement.html)', () => {
     expect(page).toContain('companyWhatsappHref(')
     expect(page).toContain("to('/packs')")
     expect(read('styles/ds-b3.css')).toContain('.fn-slot--bank')
+  })
+})
+
+describe('«طرق البناء» (methodes.html)', () => {
+  const page = read('app/[locale]/methodes/page.tsx')
+  const method = { duration_gain_rate: null, time_note_ar: null, time_note_fr: null }
+
+  it('الصفحة = التوأم: مخبّية، الطرق من القاعدة والمثال بحساب المحاكي', () => {
+    cached(page)
+    expect(page).toContain('<div className="ds ds-c-methodes">')
+    expect(page).toContain("import '@/styles/ds/methodes.css'")
+    expect(page).toContain('publicMethods()')
+    expect(page).toContain("runSimulation({ type: 'maison', stage: 'semi_fini', area: EXAMPLE_AREA")
+    for (const cls of ['mt-hero', 'mt-duel', 'mt-card', 'mt-tags', 'mt-plus', 'mt-vs', 'mt-nums', 'mt-case', 'mt-tks', 'mt-pace', 'mt-eq', 'mt-split', 'mt-parts', 'mt-finish', 'sr-only', 'mt-next']) expect(page, cls).toContain(cls)
+    // id="methods" كان يجيب زخرفة الصفحة القديمة (globals.css: #methods h2::before)
+    expect(page).not.toContain('id="methods"')
+  })
+
+  it('«نفس السوم» و«=» من الأرقام، والقسمة بالنسب الحقيقية؛ كلّ مبلغ وحروفو تحتو', () => {
+    expect(nb3(109210.084)).toBe('109 210,084')
+    expect(nb3(39932.7731)).toBe('39 932,773')
+    expect(page).toContain('Math.round(totalOf(x) * 1000) === Math.round(totalOf(example[0]) * 1000)')
+    expect(page).toContain("'--pa': `${pa.toFixed(2)}fr`")
+    for (const n of ['totalOf(x)', 'gros', 'second']) expect(page, n).toContain(`<Words n={${n}} locale={locale} />`)
+    expect(read('styles/ds-b3.css')).toContain('grid-column: 1 / span var(--na, 63)')
+  })
+
+  it('كلام التصميم كي نصّ القاعدة مازال الأصل، وكلام الإدارة كي تبدّلو', () => {
+    const o = METHOD_ORIGINAL.bloc
+    expect(designOr(o.summary_ar, o.summary_ar, MT_CARD.bloc.desc[0])).toBe(MT_CARD.bloc.desc[0])
+    expect(designOr('نصّ جديد من الإدارة', o.summary_ar, MT_CARD.bloc.desc[0])).toBe('نصّ جديد من الإدارة')
+    expect(o.time_note_ar).toContain('أسرع')
+    expect(Object.keys(METHOD_ORIGINAL.traditionnel.history)).toEqual(Object.keys(MX.traditionnel.hist.events))
+    expect(Object.keys(METHOD_ORIGINAL.bloc.history)).toEqual(Object.keys(MX.bloc.hist.events))
+  })
+
+  it('القالب: البلوك والتقليدي، والطريقة الجديدة تاخذ الأقرب', () => {
+    expect(mxKind({ code: 'bloc', ...method })).toBe('bloc')
+    expect(mxKind({ code: 'traditionnel', ...method })).toBe('traditionnel')
+    expect(mxKind({ code: 'paille', ...method })).toBe('traditionnel')
+    expect(mxKind({ code: 'ossature', ...method, time_note_ar: 'أسرع' })).toBe('bloc')
+    expect(designed('paille')).toBe(false)
+    expect(splitName('البناء بالبلوك')).toEqual(['البناء ', 'بالبلوك'])
+    expect(splitRef('DRISS AGGLO-3-MCT/2023')).toEqual(['DRISS AGGLO', '3-MCT/2023'])
+    expect(richRuns('كنيسة {{Le Vésinet}} ({{1855–1864}})').filter((r) => r.bdi).map((r) => r.text)).toEqual(['Le Vésinet', '1855–1864'])
   })
 })

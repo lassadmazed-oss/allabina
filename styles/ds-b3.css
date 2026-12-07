@@ -33,3 +33,20 @@
 
 /* الفرنسي: السهم «لقدّام» يولّي لليمين (في التصميم يشير لليسار، اتّجاه العربي). `scale` موش `transform`: حركة الأزرار تقعد */
 [dir='ltr'] :where(.ds-c-prix, .ds-c-financement, .ds-c-methodes, .ds-c-methode, .ds-c-etapes, .ds-c-brique) svg:has(> use[href='#i-arrow']) { scale: -1 1; }
+
+/* «طرق البناء»: المبلغ بالحروف تحت كلّ رقم (قاعدة الموقع)، والقسمة بالنسب الحقيقية متاع الحساب (التصميم كتب 63.43/36.57) */
+:where(.ds-c-methodes) .mt-tk > .ds-words { max-width: 24em; margin-top: 4px; text-align: center; }
+:where(.ds-c-methodes) .mt-lgd .ds-words { margin-top: 2px; }
+.ds-c-methodes .mt-parts { grid-template-columns: var(--pa, 63.43fr) var(--pb, 36.57fr); }
+:where(.ds-c-methodes) .mt-applies { margin-top: 14px; padding: 12px 18px; border-radius: 20px; background: #FBFAF6; box-shadow: inset 0 0 0 1px #F0EBE0; font-size: 13.5px; line-height: 1.7; color: var(--muted); }
+[dir='ltr'] :where(.ds-c-methodes) .mt-finish { padding: 14px 20px 14px 14px; }
+[dir='ltr'] :where(.ds-c-methodes) .mt-next-card::after { left: auto; right: -90px; }
+[dir='ltr'] :where(.ds-c-methodes) .mt-go:hover .i, [dir='ltr'] :where(.ds-c-methodes) .mt-go:focus-visible .i, [dir='ltr'] :where(.ds-c-methodes) .mt-btn:hover .mt-btn-ar { translate: 3px 0; }
+@media (max-width: 640px) {
+  .ds-c-methodes .mt-parts { grid-template-columns: repeat(100, minmax(0, 1fr)); }
+  .ds-c-methodes .mt-part--a .mt-blk { grid-column: 1 / span var(--na, 63); }
+  .ds-c-methodes .mt-part--b .mt-blk { grid-column: var(--nb0, 64) / span var(--nb, 37); }
+  :where(.ds-c-methodes) .mt-tk > .ds-words { font-size: 10.5px; }
+  :where(.ds-c-methodes) .mt-applies { margin-top: 8px; padding: 10px 12px; border-radius: 16px; font-size: 12.5px; }
+  [dir='ltr'] :where(.ds-c-methodes) .mt-finish { padding: 14px; }
+}

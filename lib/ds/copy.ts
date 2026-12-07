@@ -21,3 +21,9 @@ export function rangeWords(lo: number, hi: number, locale: Locale): string {
 
 /** 24 000 كيما في التصميم: فراغ بين الآلاف (main.js والصفحات يكتبو بنفس الطريقة) */
 export const nb = (n: number): string => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
+
+/** «109 210,084» كيما في التصميم (methodes.html): دنانير وملّيمات، فراغ بين الآلاف، بلا علامات العزل متاع formatMoney */
+export function nb3(n: number): string {
+  const [int, frac] = (Math.round(n * 1000) / 1000).toFixed(3).split('.')
+  return `${nb(Number(int))},${frac}`
+}
