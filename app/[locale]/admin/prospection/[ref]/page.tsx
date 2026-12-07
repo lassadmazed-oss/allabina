@@ -1,13 +1,20 @@
 import Link from 'next/link'
 import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
+import AmountWords from '@/components/AmountWords'
 import CopyText from '@/components/CopyText'
+import { NextBanner, StepBar, Tag } from '@/components/EspAdminParts'
 import ProspectDirectoryCard from '@/components/ProspectDirectoryCard'
 import { Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { addProspectBranchAction, addProspectContactAction, inviteProspectAction, linkProspectPartnerAction, removeProspectBranchAction, saveProspectCardAction, setProspectStageAction } from '@/lib/actions/prospects'
 import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX } from '@/lib/partner-profile'
 import { requireStaff } from '@/lib/auth'
-import { formatDate, formatQuantity, ltr } from '@/lib/format'
+import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
+import { DECK_SLIDES, deckFor, deckHref, deckPdf, pitchMessage, pitchSteps } from '@/lib/esp-admin'
+import { espAdmin } from '@/lib/i18n/esp-admin'
+import { fill } from '@/lib/lbina-text'
+import { getPackSettings, getPacks } from '@/lib/partner-queries'
+import { offeredPackOf } from '@/lib/esp-admin-queries'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { TRADES, isTrade, phoneLabel } from '@/lib/partners'
 import { getDuplicateCandidates, getLinkedPartner, getPartnerQuoteRequests, getProspectBranches, getProspectByRef, getProspectContacts, getProspectOwners } from '@/lib/prospect-queries'
@@ -56,7 +63,7 @@ export default async function ProspectCardPage({
   searchParams,
 }: {
   params: Promise<{ locale: string; ref: string }>
-  searchParams: Promise<{ ok?: string; err?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; offre?: string }>
 }) {
   const { locale: raw, ref } = await params
   const locale = toLocale(raw)
@@ -71,7 +78,7 @@ export default async function ProspectCardPage({
   // طلبات الأسعار (الدفعة السادسة): لمن يشوف الشراءات، ومشاريع «اطلب منو سعر» لمن يحلّ مطلب شراء
   const canSeeQuotes = session.permissions.has('purchases.read')
   const canAskQuote = session.permissions.has('purchases.request')
-  const [prospect, owners, governorates, candidates, contacts, partner, activity, referrer, quoteRequests, quoteProjects, branches, directory] = await Promise.all([
+  const [prospect, owners, governorates, candidates, contacts, partner, activity, referrer, quoteRequests, quoteProjects, branches, directory, packs, packSettings, offeredCode] = await Promise.all([
     prospectRead,
     getProspectOwners(),
     getGovernorates(),
@@ -88,6 +95,10 @@ export default async function ProspectCardPage({
     prospectRead.then((p) => (p ? getProspectBranches(p.id) : [])),
     // «دليل الشركات» (05/12/2026)
     prospectRead.then((p) => (p ? getProspectDirectory(p.id) : null)),
+    // «عرض الباك» (A2، 07/12/2026): الأسوام الحقيقية من القاعدة
+    getPacks(true),
+    getPackSettings(),
+    prospectRead.then((p) => (p ? offeredPackOf(p.id) : null)),
   ])
   if (!prospect) notFound()
   const today = tunisToday()
@@ -121,6 +132,36 @@ export default async function ProspectCardPage({
   const inviteText = inviteLink ? p.invite.text.replace('{company}', prospect.company_name).replace('{link}', inviteLink) : ''
   const wa = whatsappNumber(prospect.phone)
 
+  // ── A2 «استوديو التصميم»: شريط الخطوات الخمسة، والعرض بالباك المعروض وسومو من القاعدة ──
+  const e = espAdmin(locale)
+  const pt = e.pitch
+  const card = `${list}/${encodeURIComponent(prospect.ref)}`
+  const offered = packs.find((x) => x.code === offeredCode) ?? null
+  const steps = pitchSteps({
+    status: stage,
+    offered_pack: offered?.code ?? null,
+    reached: contacts.some((c) => c.outcome === 'reached'),
+    invited: !!prospect.invited_at,
+    linked: !!partner,
+    activated,
+  })
+  const stepHref: Record<keyof typeof steps, string> = { stage: '#stage', pack: `${card}/pack`, contacts: '#contacts', invite: partner ? '#activation' : '#invite', activation: '#activation' }
+  const deck = deckFor(prospect.trade)
+  const deckUrl = `${origin}${deckHref(deck, locale)}`
+  const packName = offered ? nameOf(locale, offered) : null
+  const packPrice = offered && !offered.is_free && !offered.price_on_request ? formatMoney(offered.monthly_price, locale) : null
+  const offeredLine = !offered
+    ? pt.noPack
+    : offered.price_on_request
+      ? fill(pt.offeredOnRequest, { pack: packName ?? '' })
+      : offered.is_free
+        ? fill(pt.offeredFree, { pack: packName ?? '' })
+        : fill(pt.offered, { pack: packName ?? '', price: packPrice ?? '' })
+  const waPitch = pitchMessage(pt, { company: prospect.company_name, deck: deckUrl, pack: packName, price: packPrice, invite: inviteLink })
+  const waHref = wa ? `https://wa.me/${wa}?text=${encodeURIComponent(waPitch)}` : null
+  const annualRate = packSettings.annual_discount_rate
+  const govLabel = govName(prospect.governorate_code)
+
   return (
     <>
       <PageHeader
@@ -128,9 +169,6 @@ export default async function ProspectCardPage({
         lede={`${ltr(prospect.ref)} · ${tradeName(prospect.trade)}`}
         action={
           <div className="flex flex-wrap gap-2">
-            <Link id="prospect-card-pitch" href={`${list}/presentation?ref=${encodeURIComponent(prospect.ref)}`} className={btnGold}>
-              {t.admin3.commercial.openPitch}
-            </Link>
             <Link href={list} className={btnGhost}>
               {p.title}
             </Link>
@@ -139,31 +177,73 @@ export default async function ProspectCardPage({
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
 
-      {/* ── مسار المتابعة السريع: حاجة تعدّي لحاجة ── */}
-      <nav id="prospect-flow" aria-label={t.admin3.today.flowLabel} className="mb-4 flex gap-2 overflow-x-auto pb-1 text-xs font-bold">
-        <a href="#stage" className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 text-ink transition hover:border-brand">
-          <span className="num grid size-5 place-items-center rounded-full bg-brand-soft text-[11px] font-extrabold text-brand">1</span>
-          {t.admin3.commercial.cardFlow.stage}
+      {/* ── A2 · شريط الخطوات: المرحلة ← عرض الباك ← الاتّصالات ← الدعوة ← التفعيل ── */}
+      <StepBar
+        id="prospect-steps"
+        label={pt.stepsLabel}
+        stateLabel={pt.stepState}
+        steps={(Object.keys(steps) as (keyof typeof steps)[]).map((k) => ({ key: k, label: pt.steps[k], state: steps[k], href: stepHref[k] }))}
+      />
+
+      {sp.offre && (
+        <p id="prospect-offer-saved" role="status" className="mb-3 rounded-[14px] border border-ok/30 bg-ok-soft px-4 py-2.5 text-sm font-semibold text-ok">
+          {sp.offre === 'none' ? pt.packPage.cleared : pt.packPage.saved}
+        </p>
+      )}
+
+      {/* ── العرض: الباك المعروض بسومو، وزرّ واحد يحلّ العرض ملء الشاشة + الـPDF + واتساب جاهز (رابط برك) ── */}
+      <NextBanner
+        id="prospect-pitch"
+        title={
+          <>
+            <bdi>{prospect.company_name}</bdi>
+            {govLabel && ` · ${nameOf(locale, govLabel)}`} <span className="num text-sm font-medium text-muted">({ltr(prospect.ref)})</span>
+          </>
+        }
+        lead={
+          <>
+            <span id="prospect-offered">{offeredLine}</span>
+            {offered && packPrice && <AmountWords amount={offered.monthly_price} locale={locale} className="block text-xs text-ink-soft" />}
+          </>
+        }
+      >
+        <a id="pitch-open" href={deckHref(deck, locale)} target="_blank" rel="noopener" className={`${btnGold} ${btnSmall}`}>
+          {pt.openDeck}
         </a>
-        <Link href={`${list}/presentation?ref=${encodeURIComponent(prospect.ref)}`} className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-gold-light bg-gold-soft px-3.5 text-ink transition hover:border-brand">
-          <span className="num grid size-5 place-items-center rounded-full bg-brand text-[11px] font-extrabold text-gold-light">2</span>
-          {t.admin3.commercial.cardFlow.pitch}
-        </Link>
-        <a href="#contacts" className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 text-ink transition hover:border-brand">
-          <span className="num grid size-5 place-items-center rounded-full bg-brand-soft text-[11px] font-extrabold text-brand">3</span>
-          {t.admin3.commercial.cardFlow.contacts}
+        {waHref ? (
+          <a id="pitch-whatsapp" href={waHref} target="_blank" rel="noopener noreferrer" className={`${btnPrimary} ${btnSmall}`}>
+            {pt.whatsapp}
+          </a>
+        ) : (
+          <span className="self-center text-xs text-muted">{pt.whatsappNoPhone}</span>
+        )}
+        <a id="pitch-pdf" href={deckPdf(deck, locale)} download className={`${btnGhost} ${btnSmall}`}>
+          {pt.pdf}
         </a>
         {canManage && (
-          <a href="#invite" className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 text-ink transition hover:border-brand">
-            <span className="num grid size-5 place-items-center rounded-full bg-brand-soft text-[11px] font-extrabold text-brand">4</span>
-            {t.admin3.commercial.cardFlow.invite}
-          </a>
+          <Link id="pitch-pack" href={`${card}/pack`} className={`${btnGhost} ${btnSmall}`}>
+            {offered ? pt.changePack : pt.choosePack}
+          </Link>
         )}
-        <a href="#activation" className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 text-ink transition hover:border-brand">
-          <span className="num grid size-5 place-items-center rounded-full bg-brand-soft text-[11px] font-extrabold text-brand">{canManage ? 5 : 4}</span>
-          {t.admin3.commercial.cardFlow.activation}
+      </NextBanner>
+
+      <div id="pitch-cards" className="mb-4 grid gap-2.5 @2xl:grid-cols-3">
+        <Link href={`${list}/presentation?ref=${encodeURIComponent(prospect.ref)}`} className="block rounded-[18px] border border-line bg-surface p-4 shadow-xs transition hover:border-ink">
+          <strong className="display block text-ink">{pt.cards.deck}</strong>
+          <span className="mt-1 mb-2 block text-xs leading-5 text-muted">{fill(pt.cards.deckBody, { s: DECK_SLIDES.fournisseurs, a: DECK_SLIDES.architectes, c: DECK_SLIDES.client })}</span>
+          <Tag tone="gold">{pt.cards.deckBadge}</Tag>
+        </Link>
+        <Link href={`${card}/pack`} className="block rounded-[18px] border border-line bg-surface p-4 shadow-xs transition hover:border-ink">
+          <strong className="display block text-ink">{pt.cards.packs}</strong>
+          <span className="mt-1 mb-2 block text-xs leading-5 text-muted">{annualRate > 0 ? fill(pt.cards.packsBody, { rate: formatQuantity(annualRate) }) : pt.cards.packsBodyYear}</span>
+          <Tag tone="ok">{pt.cards.packsBadge}</Tag>
+        </Link>
+        <a href={partner ? '#activation' : '#invite'} className="block rounded-[18px] border border-line bg-surface p-4 shadow-xs transition hover:border-ink">
+          <strong className="display block text-ink">{pt.cards.invite}</strong>
+          <span className="mt-1 mb-2 block text-xs leading-5 text-muted">{pt.cards.inviteBody}</span>
+          <Tag tone={partner ? 'ok' : inviteLink ? 'gray' : 'warn'}>{partner ? pt.cards.inviteLinked : inviteLink ? pt.cards.inviteReady : pt.cards.inviteMake}</Tag>
         </a>
-      </nav>
+      </div>
 
       <div id="prospect-summary" className="mb-4 flex flex-wrap items-center gap-2 text-sm">
         <Pill tone={STAGE_TONE[stage]}>{p.statuses[stage]}</Pill>

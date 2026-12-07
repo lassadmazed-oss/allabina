@@ -1,7 +1,6 @@
 import AmountWords from '@/components/AmountWords'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import Icon from '@/components/Icon'
+import { ChefTabs } from '@/components/EspAdminParts'
 import { Banner, Card, Field, Flash, PageHeader, Pill, btnDanger, btnPrimary, btnSmall, inputCls, type Tone } from '@/components/ui'
 import { cancelSiteAdvanceRequestAction, requestSiteAdvanceAction } from '@/lib/actions/site-money'
 import { requireStaff } from '@/lib/auth'
@@ -42,7 +41,6 @@ export default async function SiteAdvanceRequestPage({
   if (!project) notFound()
 
   const f = t.chantier.float
-  const s3 = t.admin3.sites
   const siteBase = `/${locale}/admin/chantiers/${id}`
   const parsedHint = sp.montant ? parseDecimal(sp.montant) : null
   const prefillAmount = parsedHint !== null && parsedHint > 0 && parsedHint <= 10000000 ? String(parsedHint).replace('.', ',') : ''
@@ -61,22 +59,8 @@ export default async function SiteAdvanceRequestPage({
       <PageHeader title={f.requestTitle} lede={`${project.ref} · ${project.name}`} />
       <Flash ok={sp.ok} err={sp.err} t={t} />
 
-      {(access.pay || access.validator || access.all) && (
-        <nav id="chef-account-tabs" aria-label={s3.accountTabs} className="mb-4 flex flex-wrap gap-2 text-sm">
-          <Link href={`${siteBase}/khlas`} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 font-bold text-ink transition hover:border-brand">
-            <Icon name="coins" className="size-4 text-brand" />
-            {s3.tabFriday}
-          </Link>
-          <Link href={`${siteBase}/kashf`} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-surface px-4 font-bold text-ink transition hover:border-brand">
-            <Icon name="file" className="size-4 text-brand" />
-            {s3.tabStatement}
-          </Link>
-          <span aria-current="page" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-brand bg-brand px-4 font-bold text-white">
-            <Icon name="plus" className="size-4 text-gold-light" />
-            {s3.tabAdvance}
-          </span>
-        </nav>
-      )}
+      {/* A5: نفس المبدّل فوق الشاشات الثلاث (خلاص الفرقة · كشف الشاف · العهدة) */}
+      {(access.pay || access.validator || access.all) && <ChefTabs locale={locale} siteId={id} on="ahda" ahdaHref={`${siteBase}/ahda`} />}
 
       <section id="ahda-now" className={`mb-4 rounded-xl border p-4 ${state.left < 0 ? 'border-warn/40 bg-warn-soft' : 'border-brand/20 bg-surface'}`}>
         <p className="text-xs font-semibold text-muted">{state.left < 0 ? f.inHandOver : f.inHand}</p>

@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { Banner, Card, Empty, Field, Flash, PageHeader, btnPrimary, inputCls } from '@/components/ui'
 import { addSiteAdvanceAction } from '@/lib/actions/site-money'
 import { requireStaff } from '@/lib/auth'
-import { formatDate, formatMoney, ltr } from '@/lib/format'
+import { formatDate, formatMoney, ltr, parseDecimal } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getAdvanceRequests, getAdvances, getFloats } from '@/lib/site-day-queries'
@@ -26,7 +26,7 @@ export default async function GiveFloatPage({
   searchParams,
 }: {
   params: Promise<{ locale: string; id: string }>
-  searchParams: Promise<{ ok?: string; err?: string; pour?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; pour?: string; montant?: string }>
 }) {
   const { locale: rawLocale, id } = await params
   const locale = toLocale(rawLocale)
@@ -49,6 +49,9 @@ export default async function GiveFloatPage({
   const team = members.filter((m) => m.status === 'active')
   const chosen = sp.pour && team.some((m) => m.user_id === sp.pour) ? sp.pour : (team[0]?.user_id ?? '')
   const waiting = requests.filter((r) => r.status === 'pending')
+  // A5 (07/12/2026): «زيد الناقص في العهدة» من «خلاص الفرقة» يجي بالمبلغ معبّي
+  const hinted = sp.montant ? parseDecimal(sp.montant) : null
+  const prefill = hinted !== null && hinted > 0 && hinted <= 10000000 ? String(hinted).replace('.', ',') : ''
   const methods = f.methods as Record<string, string>
   const holders = [...floats.entries()].filter(([, s]) => s.given !== 0 || s.spent > 0 || s.pending > 0)
   // اللي كتب مصاريف وموش في الفريق توّا: اسمو من الحسابات
@@ -94,7 +97,7 @@ export default async function GiveFloatPage({
               </select>
             </Field>
             <Field label={f.amount}>
-              <input id="aati-amount" name="amount" required inputMode="decimal" dir="ltr" autoComplete="off" className={`${inputCls} num min-h-12 text-lg`} />
+              <input id="aati-amount" name="amount" required inputMode="decimal" dir="ltr" autoComplete="off" defaultValue={prefill} className={`${inputCls} num min-h-12 text-lg`} />
             </Field>
             <Field label={f.date}>
               <input id="aati-date" name="given_on" type="date" dir="ltr" required max={today} defaultValue={today} className="ui-input min-h-11" />

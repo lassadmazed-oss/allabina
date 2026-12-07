@@ -2,6 +2,7 @@ import { Card, Empty, PageHeader, tdCls } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
+import { espAdmin } from '@/lib/i18n/esp-admin'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -37,7 +38,8 @@ export default async function JournalPage({ params }: { params: Promise<{ locale
     .limit(150)
   const entries = (data ?? []) as Entry[]
   // رمزٌ بلا ترجمة يُعرض كما هو — لا يختفي سطرٌ من السجلّ
-  const actions = t.journal.actions as Record<string, string>
+  // + عمليات باك-أوفيس «استوديو التصميم» (محضر التسليم…) من قاموسها هي
+  const actions = { ...(t.journal.actions as Record<string, string>), ...espAdmin(locale).journal } as Record<string, string>
   const entities = t.journal.entities as Record<string, string>
 
   return (

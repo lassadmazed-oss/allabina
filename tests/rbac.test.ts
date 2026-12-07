@@ -548,6 +548,9 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       // المرحلة 2 — طلب لقاء المعماري من ملفّ الحريف، واعتماد عرض المزوّد لإدخاله في الديفي
       requestArchitectMeetingAction: 'requireCitizen(locale)',
       importQuoteToDevisAction: "requireStaff(locale, 'estimates.prepare')",
+      // باك-أوفيس «استوديو التصميم» (07/12/2026): الباك المعروض على الشريك (A2)، ومحضر التسليم (A4: + المصادقة ولّا الحضائر الكلّ)
+      offerPackAction: "requireStaff(locale, 'suppliers.followup')",
+      saveHandoverAction: "requireStaff(locale, 'sites.work')",
     }
     const seen: string[] = []
     for (const f of files.filter((p) => p.replace(/\\/g, '/').startsWith('lib/actions/'))) {

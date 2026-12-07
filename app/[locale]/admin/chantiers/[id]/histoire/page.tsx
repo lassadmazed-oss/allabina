@@ -1,15 +1,19 @@
 import { headers } from 'next/headers'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { StepBar, Tag } from '@/components/EspAdminParts'
 import Icon from '@/components/Icon'
 import { MediaTile, dayLabel } from '@/components/site'
 import { StoryTeamCard } from '@/components/StoryTeam'
 import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { publishStoryAction, removeSiteMediaAction, saveStoryAction, setStoryMediaAction } from '@/lib/actions/sites'
 import { requireStaff } from '@/lib/auth'
+import { storyQuality, storySteps } from '@/lib/esp-admin'
 import { formatNumber } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { espAdmin } from '@/lib/i18n/esp-admin'
+import { fill } from '@/lib/lbina-text'
 import { getMedia, getPhases, getSiteProject, getSiteStaff, getStory, getStoryAccess, getStoryMembers, isVideoFile } from '@/lib/site-queries'
 import { videoLinks } from '@/lib/site-video'
 import { byPhase, storyReady } from '@/lib/sites'
@@ -27,6 +31,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * القصّة مهمّة وحدها (25/11/2026): يدخلها من كُلّف بها ولو لم يكن في فريق أشغال الحضيرة، ومن يحضّر القصص
  * في حضيرة يدخلها، ومن يكلّف. المونتاج والنشر (25/11/2026): اللي يصوّر يبعث للخام برك؛ مسؤول النشر والمونتاج
  * (media.publish) وحدو يختار، يكتب العنوان، وينشر.
+ *
+ * «استوديو التصميم» A6 (07/12/2026): شريط 3 خطوات (التصاور والفيديو ← المعطيات والعنوان ← النشر)؛ فوق، لمسؤول النشر،
+ * بطاقة القصّة كيما الماكيت (التصاور المختارة + «زيد صورة / فيديو»، مراقبة الجودة، والزرّ الذهبي «انشر»)؛ وللمصوّر شاشة
+ * خفيفة: يرفع بضغطة، والإعدادات المقفولة مطويّة. شرط النشر ما تبدّلش (storyReady = اللازم في مراقبة الجودة).
  */
 export default async function SiteStoryPage({
   params,
@@ -58,6 +66,8 @@ export default async function SiteStoryPage({
   // الفيديو المرفوع يتشاف برابط موقّع قصير الأجل
   const links = await videoLinks(media.filter(isVideoFile).map((m) => m.storage_path as string))
 
+  const e = espAdmin(locale)
+  const st = e.story
   const published = story?.status === 'published'
   // الاختيار والكتابة والنشر لمسؤول النشر وحدو؛ غيرو يشوف ويبعث للخام
   const closed = !access.publisher
@@ -66,6 +76,13 @@ export default async function SiteStoryPage({
   const ready = storyReady(story, chosenPhotos.length)
   const mediaOf = byPhase(media)
   const sections = [...phases.map((p) => ({ code: p.code, name: nameOf(locale, p) })), { code: '', name: t.chantier.noPhase }]
+
+  // A6: مراقبة الجودة — اللازم هو شرط النشر نفسو، والمستحسن يحسّن القصّة
+  const quality = storyQuality(story, chosen)
+  const steps = storySteps(quality, published, media.length > 0)
+  const mine = media.filter((m) => m.uploaded_by === session.userId).length
+  const cover = chosenPhotos.find((m) => m.id === story?.cover_media_id) ?? chosenPhotos[0] ?? null
+  const thumbs = cover ? [cover, ...chosenPhotos.filter((m) => m.id !== cover.id)].slice(0, 3) : []
 
   const publicPath = story ? `/${locale}/realisations/${story.slug}` : ''
   const publicUrl = story ? `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('host') ?? ''}${publicPath}` : ''
@@ -77,7 +94,23 @@ export default async function SiteStoryPage({
       <input type="hidden" name="project_id" value={id} />
     </>
   )
-  const addTile = 'flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-line bg-surface px-4 py-5 text-center transition hover:border-brand'
+  const addTile = 'flex min-h-28 flex-col items-center justify-center gap-1 rounded-[18px] border-2 border-dashed border-line bg-surface px-4 py-5 text-center transition hover:border-ink'
+
+  // مراقبة الجودة: كلّ شرط بعلامتو — اللازم الناقص أحمر، المستحسن الناقص رمادي
+  const qualityList = (
+    <ul id="story-quality" aria-label={st.quality} className="grid gap-1.5 @2xl:grid-cols-2">
+      {quality.map((c) => (
+        <li key={c.key} data-check={c.key} data-ok={c.ok ? '1' : '0'} className="flex items-start gap-2 text-sm leading-6">
+          <span aria-hidden="true" className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-[11px] font-bold ${c.ok ? 'bg-ok-soft text-ok' : c.required ? 'bg-bad-soft text-bad' : 'bg-surface-2 text-muted'}`}>
+            {c.ok ? '✓' : c.required ? '!' : '·'}
+          </span>
+          <span className={`min-w-0 flex-1 ${c.ok ? 'text-ink' : c.required ? 'font-semibold text-bad' : 'text-muted'}`}>{st.checks[c.key]}</span>
+          <Tag tone={c.required ? (c.ok ? 'ok' : 'bad') : 'gray'}>{c.required ? st.required : st.advised}</Tag>
+        </li>
+      ))}
+    </ul>
+  )
+  const badge = published ? <Tag tone="ok">✓ {st.published}</Tag> : ready ? <Tag tone="gold">{st.ready}</Tag> : <Tag tone="warn">{st.notReady}</Tag>
 
   return (
     <>
@@ -89,14 +122,22 @@ export default async function SiteStoryPage({
             <Link id="story-montage" href={`/${locale}/admin/montage/${id}`} className={btnGhost}>
               {t.montage.openProject}
             </Link>
-          ) : access.site ? (
-            <Link href={site} className={btnGhost}>
-              {t.chantier.backToSite}
-            </Link>
           ) : undefined
         }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
+
+      {/* ── A6: ثلاث خطوات — التصاور والفيديو ← المعطيات والعنوان ← النشر ── */}
+      <StepBar
+        id="story-steps"
+        label={st.stepsLabel}
+        stateLabel={e.pitch.stepState}
+        steps={[
+          { key: 'media', label: `${st.steps.media} ${fill(st.mediaCount, { n: formatNumber(chosen.length) })}`, state: steps.media, href: closed ? undefined : '#story-media' },
+          { key: 'info', label: st.steps.info, state: steps.info, href: closed ? undefined : '#story-info' },
+          { key: 'publish', label: st.steps.publish, state: steps.publish, href: closed ? undefined : '#story-publish' },
+        ]}
+      />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <Pill tone={published ? 'green' : 'gray'}>{t.chantier.storyStatus[published ? 'published' : 'draft']}</Pill>
@@ -104,62 +145,106 @@ export default async function SiteStoryPage({
           {t.chantier.inStory}: <span className="num font-bold text-ink">{formatNumber(chosen.length)}</span>
         </span>
         {published && (
-          <Link href={publicPath} target="_blank" rel="opener" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
+          <Link href={publicPath} target="_blank" rel="opener" className="text-sm font-semibold text-ink underline underline-offset-4">
             {t.chantier.publicLink}
           </Link>
         )}
       </div>
-      {closed && (
-        <div id="story-raw-note" className="mb-4">
-          <Banner tone="info">{t.montage.rawNote}</Banner>
-        </div>
+
+      {closed ? (
+        <>
+          <div id="story-raw-note" className="mb-4">
+            <Banner tone="info">{t.montage.rawNote}</Banner>
+          </div>
+          {/* ── المصوّر: شاشة خفيفة — يصوّر ويرفع بضغطة ── */}
+          {access.prepare && (
+            <header id="story-shoot" className="mb-3">
+              <h2 className="display text-lg font-bold text-ink">{st.photographerTitle}</h2>
+              <p className="text-sm leading-6 text-muted">{st.photographerHint}</p>
+              {mine > 0 && <p className="mt-1 text-sm font-semibold text-ok">✓ {fill(st.mine, { n: formatNumber(mine) })}</p>}
+            </header>
+          )}
+        </>
+      ) : (
+        /* ── مسؤول النشر: بطاقة القصّة كيما الماكيت — التصاور، مراقبة الجودة، والزرّ الذهبي ── */
+        <section id="story-publish" className="mb-5 grid scroll-mt-4 gap-4 rounded-[22px] border border-line bg-surface p-4 shadow-xs sm:p-5">
+          <div className="grid grid-cols-3 gap-2.5 @2xl:grid-cols-4">
+            {thumbs.map((m) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={m.id} {...fileImage(`/api/files/site/${m.id}`, 'small')} alt={m.caption ?? ''} loading="lazy" className="h-24 w-full rounded-[14px] object-cover @2xl:h-28" />
+            ))}
+            {access.prepare && (
+              <Link id="story-now-add" href={`${site}/histoire/photos`} className="grid h-24 place-items-center rounded-[14px] border-2 border-dashed border-line-strong px-2 text-center font-display text-xs font-semibold text-muted transition hover:border-ink hover:text-ink @2xl:h-28">
+                {st.addTile}
+              </Link>
+            )}
+            {thumbs.length === 0 && <p className="col-span-2 self-center text-sm text-muted">{st.noneChosen}</p>}
+          </div>
+
+          <div>
+            <h2 className="font-display text-sm font-semibold text-ink">{st.quality}</h2>
+            <p className="mb-2 text-xs leading-5 text-muted">{st.qualityHint}</p>
+            {qualityList}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+            {badge}
+            {story && (ready || published) ? (
+              <form action={publishStoryAction} className="flex flex-wrap items-center gap-3">
+                {hidden}
+                <input type="hidden" name="to" value={published ? 'draft' : 'published'} />
+                <button id="story-publish-go" type="submit" className={published ? btnDanger : `${btnGold} min-h-12 px-6 text-base`}>
+                  {published ? t.chantier.unpublish : t.chantier.publish}
+                </button>
+              </form>
+            ) : (
+              <p className="text-sm text-muted">{t.err.story_incomplete}</p>
+            )}
+          </div>
+          {published && (
+            <div className="flex flex-wrap gap-2 border-t border-line pt-4">
+              <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(publicUrl)}`} target="_blank" rel="noopener noreferrer" className={btnPrimary}>
+                {t.chantier.shareFacebook}
+              </a>
+              <a href={`https://wa.me/?text=${encodeURIComponent(`${shareTitle} ${publicUrl}`)}`} target="_blank" rel="noopener noreferrer" className={btnGhost}>
+                {t.chantier.shareWhatsapp}
+              </a>
+            </div>
+          )}
+          <p className="text-xs leading-6 text-faint">{t.chantier.socialLater}</p>
+        </section>
       )}
 
-      {/* ── مسار قصّة النجاح بخطوات واضحة لمسؤول النشر ── */}
-      {!closed && (
-        <nav id="story-steps" aria-label={t.chantier.storyTitle} className="mb-4 flex flex-wrap gap-2 text-xs font-bold">
-          <a href="#story-media" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 text-ink transition hover:border-brand">
-            <span className="num grid size-5 place-items-center rounded-full bg-brand text-[11px] font-extrabold text-gold-light">1</span>
-            {t.admin3.sites.storyStepMedia}
-          </a>
-          <a href="#story-info" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 text-ink transition hover:border-brand">
-            <span className="num grid size-5 place-items-center rounded-full bg-brand-soft text-[11px] font-extrabold text-brand">2</span>
-            {t.admin3.sites.storyStepInfo}
-          </a>
-          <a href="#story-publish" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-gold-light bg-gold-soft px-3.5 text-ink transition hover:border-brand">
-            <span className="num grid size-5 place-items-center rounded-full bg-brand text-[11px] font-extrabold text-gold-light">3</span>
-            {t.admin3.sites.storyStepPublish}
-          </a>
-        </nav>
-      )}
-
-      {/* ── زيد للقصّة: تصاور وفيديو لقاء — كلّ بوطون شاشتو ── */}
-      <StoryTeamCard projectId={id} members={team} candidates={staff} canManage={access.manage} me={session.userId} locale={locale} t={t} />
-
+      {/* ── 1 · التصاور والفيديو: كلّ بوطون شاشتو ── */}
       {access.prepare && (
         <div id="story-add" className="mb-5 grid gap-3 sm:grid-cols-2">
           <Link id="story-add-photos" href={`${site}/histoire/photos`} className={addTile}>
-            <span aria-hidden="true" className="grid size-12 place-items-center rounded-2xl bg-brand text-gold-light">
+            <span aria-hidden="true" className="grid size-12 place-items-center rounded-2xl bg-ink text-gold-light">
               <Icon name="camera" className="size-6" />
             </span>
-            <span className="display mt-1 text-lg font-bold text-brand">{t.chantier.storyAddPhotos}</span>
+            <span className="display mt-1 text-lg font-bold text-ink">{t.chantier.storyAddPhotos}</span>
             <span className="text-xs text-muted">{t.chantier.storyAddPhotosHint}</span>
           </Link>
           <Link id="story-add-video" href={`${site}/histoire/video`} className={addTile}>
-            <span aria-hidden="true" className="grid size-12 place-items-center rounded-2xl bg-gold-soft text-gold">
+            <span aria-hidden="true" className="grid size-12 place-items-center rounded-2xl bg-gold-light text-ink">
               <Icon name="play" className="size-6" />
             </span>
-            <span className="display mt-1 text-lg font-bold text-brand">{t.chantier.storyAddVideo}</span>
+            <span className="display mt-1 text-lg font-bold text-ink">{t.chantier.storyAddVideo}</span>
             <span className="text-xs text-muted">{t.chantier.storyAddVideoHint}</span>
           </Link>
         </div>
       )}
 
-      {/* ── العنوان والتقديم: مطويّ للمصوّر باش شاشتو تقعد خفيفة، ومفتوح لمسؤول النشر ── */}
+      <StoryTeamCard projectId={id} members={team} candidates={staff} canManage={access.manage} me={session.userId} locale={locale} t={t} />
+
+      {/* ── 2 · المعطيات والعنوان: مطويّة ومقفولة للمصوّر (مع الجودة وحالة النشر)، ومفتوحة لمسؤول النشر ── */}
       {closed ? (
-        <details id="story-info" className="rounded-2xl border border-line bg-surface">
-          <summary className="cursor-pointer px-4 py-3.5 text-sm font-bold text-ink">{t.admin3.sites.storyDetailsToggle}</summary>
-          <div className="border-t border-line p-4">
+        <details id="story-info" className="mb-5 rounded-[18px] border border-line bg-surface">
+          <summary className="flex min-h-12 cursor-pointer items-center gap-2 px-4 py-3 font-display text-sm font-semibold text-ink">
+            <Icon name="lock" className="size-4 text-muted" />
+            {st.lockedFold}
+          </summary>
+          <div className="grid gap-5 border-t border-line p-4">
             <form action={saveStoryAction} className="grid gap-4">
               {hidden}
               <div className="grid gap-4 sm:grid-cols-2">
@@ -177,11 +262,19 @@ export default async function SiteStoryPage({
                 </Field>
               </div>
             </form>
+            <div>
+              <h3 className="mb-2 font-display text-sm font-semibold text-ink">{st.quality}</h3>
+              {qualityList}
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              {badge}
+              <span className="text-sm text-muted">{ready ? (published ? '' : t.chantier.publishByDirection) : t.err.story_incomplete}</span>
+            </div>
           </div>
         </details>
       ) : (
-        <div id="story-info" className="scroll-mt-4">
-          <Card title={t.chantier.storyTitle} hint={t.chantier.storyLede}>
+        <div id="story-info" className="mb-5 scroll-mt-4">
+          <Card title={st.steps.info} hint={t.chantier.storyLede}>
             <form action={saveStoryAction} className="grid gap-4">
               {hidden}
               <div className="grid gap-4 sm:grid-cols-2">
@@ -205,7 +298,7 @@ export default async function SiteStoryPage({
                   <div className="flex flex-wrap gap-2">
                     <label className="cursor-pointer">
                       <input type="radio" name="cover_media_id" value="" defaultChecked={!story?.cover_media_id} disabled={closed} className="peer sr-only" />
-                      <span className="grid h-20 w-28 place-items-center rounded-lg border-2 border-line-strong bg-canvas px-2 text-center text-xs font-medium text-muted peer-checked:border-gold-light peer-checked:text-brand">
+                      <span className="grid h-20 w-28 place-items-center rounded-lg border-2 border-line-strong bg-canvas px-2 text-center text-xs font-medium text-muted peer-checked:border-gold-light peer-checked:text-ink">
                         {t.chantier.coverAuto}
                       </span>
                     </label>
@@ -230,36 +323,8 @@ export default async function SiteStoryPage({
         </div>
       )}
 
-      {/* ── النشر والمشاركة ── */}
-      <div id="story-publish" className="mt-5 scroll-mt-4">
-        <Card>
-          {!ready && <p className="text-sm text-muted">{t.err.story_incomplete}</p>}
-          {ready && !access.publisher && !published && <p className="text-sm text-muted">{t.chantier.publishByDirection}</p>}
-          {story && access.publisher && (ready || published) && (
-            <form action={publishStoryAction} className="flex flex-wrap items-center gap-3">
-              {hidden}
-              <input type="hidden" name="to" value={published ? 'draft' : 'published'} />
-              <button type="submit" className={published ? btnDanger : `${btnGold} min-h-12 px-6 text-base`}>
-                {published ? t.chantier.unpublish : t.chantier.publish}
-              </button>
-            </form>
-          )}
-          {published && (
-            <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
-              <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(publicUrl)}`} target="_blank" rel="noopener noreferrer" className={btnPrimary}>
-                {t.chantier.shareFacebook}
-              </a>
-              <a href={`https://wa.me/?text=${encodeURIComponent(`${shareTitle} ${publicUrl}`)}`} target="_blank" rel="noopener noreferrer" className={btnGhost}>
-                {t.chantier.shareWhatsapp}
-              </a>
-            </div>
-          )}
-          <p className="mt-4 text-xs leading-6 text-faint">{t.chantier.socialLater}</p>
-        </Card>
-      </div>
-
-      {/* ── صور القصّة ── */}
-      <div id="story-media" className="mt-5 scroll-mt-4">
+      {/* ── صور القصّة: الاختيار لمسؤول النشر، والمصوّر يشوف وينحّي اللي رفعو ── */}
+      <div id="story-media" className="scroll-mt-4">
         <Card title={t.chantier.pickTitle} hint={t.chantier.pickHint}>
         {!story ? (
           <Empty>{t.chantier.saveFirst}</Empty>
@@ -272,7 +337,7 @@ export default async function SiteStoryPage({
               if (list.length === 0) return null
               return (
                 <section key={section.code || 'none'}>
-                  <h3 className="mb-2 text-sm font-bold text-brand">{section.name}</h3>
+                  <h3 className="mb-2 text-sm font-bold text-ink">{section.name}</h3>
                   <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
                     {list.map((m) => (
                       <li key={m.id} className={m.in_story ? 'rounded-xl ring-2 ring-gold' : ''}>

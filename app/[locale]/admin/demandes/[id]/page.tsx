@@ -35,6 +35,9 @@ import { wilayaPlace, type HasibaSnapshot } from '@/lib/hasiba'
 import { getGovernorates } from '@/lib/queries'
 import { workLabel } from '@/lib/work-kinds'
 import type { RequestPath } from '@/lib/request-project'
+import { StepBar } from '@/components/EspAdminParts'
+import { barStates, requestBarIndex } from '@/lib/esp-admin'
+import { espAdmin } from '@/lib/i18n/esp-admin'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).requests.title }
@@ -81,7 +84,7 @@ export default async function HousingRequestPage({
     sb()
       .from('housing_requests')
       .select(
-        '*, citizens(id, ref, full_name, phone, user_id), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), decider:users!housing_requests_decided_by_fkey(full_name), projects(id, ref, name), housing_simulations(area_m2, floors, result, completion_stage, construction_method), housing_offers(id, ref, title_ar, title_fr), house_models(id, ref, title_ar, title_fr), architect:suppliers!housing_requests_architect_id_fkey(ref, company_name)'
+        '*, citizens(id, ref, full_name, phone, user_id), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), decider:users!housing_requests_decided_by_fkey(full_name), projects(id, ref, name, status), housing_simulations(area_m2, floors, result, completion_stage, construction_method), housing_offers(id, ref, title_ar, title_fr), house_models(id, ref, title_ar, title_fr), architect:suppliers!housing_requests_architect_id_fkey(ref, company_name)'
       )
       .eq('id', id)
       .maybeSingle(),
@@ -111,7 +114,7 @@ export default async function HousingRequestPage({
   if (!request) notFound()
 
   const citizen = request.citizens as unknown as { id: string; ref: string; full_name: string; phone: string; user_id: string | null }
-  const project = request.projects as unknown as { id: string; ref: string; name: string } | null
+  const project = request.projects as unknown as { id: string; ref: string; name: string; status: string } | null
   // محاكاة أرفقها المواطن بمطلبه (§6.3): ما حسبه هو — تقدير، لا ديفي
   const simulation = request.housing_simulations as unknown as { area_m2: number; floors: number; result: { low?: number; high?: number; hasiba?: HasibaSnapshot }; completion_stage: string | null; construction_method: string | null } | null
   // ما طلبه في التقدير (23/11/2026: «يوصللنا، نلقى أنا عامل رسمك وكذا»): المرحلة والطريقة — محاكاة قديمة بلا مرحلة لا تعرضهما
@@ -178,6 +181,14 @@ export default async function HousingRequestPage({
           </Link>
         )}
       </div>
+
+      {/* «استوديو التصميم» (A3، 07/12/2026): نفس شريط الملفّ الخماسي */}
+      <StepBar
+        id="file-progress"
+        label={espAdmin(locale).file.barLabel}
+        stateLabel={espAdmin(locale).pitch.stepState}
+        steps={barStates(requestBarIndex(path, project?.status === 'active' || project?.status === 'done')).map((state, i) => ({ key: String(i), label: espAdmin(locale).file.bar[i], state }))}
+      />
 
       <RequestPathCard
         path={path}

@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { Pill, type Tone } from '@/components/ui'
 import { formatDate } from '@/lib/format'
 import type { Dict } from '@/lib/i18n'
-import { FILE_STAGES, type FileStage, type FileStep, type FileTab } from '@/lib/project-file'
+import { FILE_STAGES, type FileStage, type FileStep, type FileTab, type NextAction } from '@/lib/project-file'
 
 /**
  * ملفّ المشروع الواحد (26/11/2026): فوق الصفحة المطلوب الجاي، المسؤول وتاريخو؛ وتحتها أربع خانات كيما الماكيتة V3
@@ -58,8 +58,9 @@ export function NextActionLine({ step, t, compact = false }: { step: FileStep; t
  * رأس الملفّ كيما النموذج V3 (صاحب المشروع، 02/12/2026): بطاقة داكنة «الخطوة الجاية» — شنوّة، علاش، شكون، وزرّ واحد
  * اسمو يقول شنوّة يعمل («كمّل الديفي»، «اكتب مبلغ العقد»…، 05/12/2026). مرحلة المشروع ولّات في «نظرة عامّة».
  */
-export function ProjectFileHead({ step, lead, href, t }: { step: FileStep; lead: string; href: string | null; t: Dict }) {
-  const f = t.projectFile
+export function ProjectFileHead({ step, lead, href, t, goLabels }: { step: FileStep; lead: string; href: string | null; t: Dict; goLabels?: Partial<Record<NextAction, string>> }) {
+  // «استوديو التصميم» (A3، 07/12/2026): الزرّ الذهبي يقول الخطوة بكلامها — «ولّد العرض وابعث للحريف»، «حوّله لورشة»
+  const f = goLabels ? { ...t.projectFile, go: { ...t.projectFile.go, ...goLabels } } : t.projectFile
   const v = t.admin3.file
   const counted = step.next === 'prices_confirm' || step.next === 'report_validate' ? step.count : 0
   return (

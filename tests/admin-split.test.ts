@@ -60,11 +60,13 @@ describe('الإدارة مقسومة', () => {
     expect(read('app/[locale]/admin/reponses/page.tsx')).toContain("await requireStaff(locale, 'citizens.read')")
   })
 
-  it('«اليوم» (V3، 02/12/2026): قائمة العمل فوق، والأرقام تحت مطويّة؛ والحرفاء والشركاء فيها', () => {
+  it('«اليوم» (V3، 02/12/2026): قائمة العمل، والحرفاء والشركاء فيها', () => {
     const page = read('app/[locale]/admin/page.tsx')
     const queue = read('lib/today-queue.ts')
     expect(page.indexOf('id="today-list"')).toBeGreaterThan(0)
-    expect(page.indexOf('id="today-list"')).toBeLessThan(page.indexOf('id="today-numbers"'))
+    // «استوديو التصميم» (07/12/2026، A1): ثلاث عدّادات برك فوق الجدول — الأرقام القديمة المطويّة تنحّات (tests/espaces-admin.test.ts)
+    expect(page).not.toContain('id="today-numbers"')
+    expect(page.indexOf('id="today-kpis"')).toBeLessThan(page.indexOf('id="today-list"'))
     for (const k of ['todoNew', 'todoAccepted', 'todoRemarks', 'todoPacks', 'todoPros', 'todoAds', 'todoArticles', 'todoModels']) {
       expect(queue, k).toContain(`d.${k},`)
       expect((ar.dashboard as Record<string, string>)[k], k).toBeTruthy()
