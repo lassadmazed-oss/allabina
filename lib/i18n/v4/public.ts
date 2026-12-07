@@ -3,7 +3,90 @@
  * never in ar.ts / fr.ts. Read it as dict.v4public.<key>. The French object must have the same keys.
  */
 export const v4publicAr = {
+  // الدخول (connexion): «خلّيني داخل»
+  rememberDevice: 'خلّيني داخل في الجهاز هذا',
+
+  // الأبواب الأربعة (ما لقيناهاش، ممنوع، السلّة الفارغة)
+  doors: {
+    title: 'ولّا ابدأ من هنا',
+    start: 'ابدأ مشروعك',
+    startSub: 'احسب دارك في دقيقتين',
+    models: 'نماذج الديار',
+    modelsSub: 'مخطّطات جاهزة بثمنها',
+    catalogue: 'الكاتالوج',
+    catalogueSub: 'اختار كلّ قطعة في دارك',
+    partners: 'الشركاء',
+    partnersSub: 'مزوّدين ومعماريين ثقة',
+  },
+
+  // ما لقيناهاش (404)
+  notFound: {
+    chip: 'رابط مكسور',
+  },
+
+  // ممنوع
+  forbidden: {
+    chip: 'باب مسكّر',
+  },
+
+  // «نزّل تطبيق اللَّبنة» (/application)
+  app: {
+    titleA: 'نزّل تطبيق',
+    titleB: 'اللَّبنة',
+    free: 'مجّاني · بلا متجر · يتحدّث وحدو',
+    iosCta: 'كيفاش نزيدها للآيفون',
+    mine: 'تليفونك',
+    whatTitle: 'شنوّة تلقى فيه',
+    cards: [
+      { title: 'احسب دارك', sub: 'المحاكي بالثمن في دقيقتين' },
+      { title: 'تابع حضيرتك', sub: 'مطلبك وتقدّم الخدمة' },
+      { title: 'اختار قطعك', sub: 'الكاتالوج بثمن كلّ قطعة' },
+      { title: 'بلا متجر', sub: 'ما ياخذش بلاصة في تليفونك' },
+    ],
+    stepsTitle: 'ثبّتها في دقيقة',
+    stepsSub: 'تليفونك هو الأوّل: تبّع الخطوات بالترتيب.',
+    help: 'عندك مشكل في التثبيت؟ عيّطلنا، نعاونوك خطوة بخطوة.',
+  },
 }
 
 export const v4publicFr: typeof v4publicAr = {
+  rememberDevice: 'Rester connecté sur cet appareil',
+
+  doors: {
+    title: 'Ou repartez d’ici',
+    start: 'Démarrer mon projet',
+    startSub: 'Chiffrez votre maison en 2 minutes',
+    models: 'Modèles de maisons',
+    modelsSub: 'Des plans prêts, avec leur prix',
+    catalogue: 'Catalogue',
+    catalogueSub: 'Choisissez chaque pièce',
+    partners: 'Partenaires',
+    partnersSub: 'Fournisseurs et architectes de confiance',
+  },
+
+  notFound: {
+    chip: 'Lien introuvable',
+  },
+
+  forbidden: {
+    chip: 'Accès réservé',
+  },
+
+  app: {
+    titleA: 'Installez l’application',
+    titleB: 'AL LABINA',
+    free: 'Gratuite · sans store · toujours à jour',
+    iosCta: 'L’ajouter sur iPhone',
+    mine: 'Votre téléphone',
+    whatTitle: 'Ce que vous y trouvez',
+    cards: [
+      { title: 'Chiffrer sa maison', sub: 'Le simulateur, prix en 2 minutes' },
+      { title: 'Suivre son chantier', sub: 'Votre demande et l’avancement' },
+      { title: 'Choisir ses pièces', sub: 'Le catalogue, prix par pièce' },
+      { title: 'Sans store', sub: 'Presque aucune place sur le téléphone' },
+    ],
+    stepsTitle: 'Installez-la en une minute',
+    stepsSub: 'Votre téléphone en premier : suivez les étapes dans l’ordre.',
+    help: 'Un souci pour installer ? Appelez-nous, on vous guide pas à pas.',
+  },
 }
