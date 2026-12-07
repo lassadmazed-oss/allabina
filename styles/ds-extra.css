@@ -195,3 +195,56 @@ body:has(.ds-chrome) { background: #F7F5EF; }
 [dir='ltr'] :where(.ds-c-choix) .ch-acts { flex-direction: column; align-items: stretch; gap: 6px; }
 [dir='ltr'] :where(.ds-c-choix) .ch-see { justify-content: center; }
 [dir='ltr'] :where(.ds-c-choix) .ch-add { height: auto; min-height: 38px; padding-block: 5px; line-height: 1.25; text-align: center; }
+
+/* صفحة القطعة = «شوف القطعة» (.ch-qv) متاع catalogue.html كصفحة (07/12/2026): النافذة تقعد فوق الأرضية الكريمية، والزايد
+   على التصميم (التصاور الكلّ وصغارها، الصنف والقطعة اللي قبلها/بعدها، ملاحظة الزائر، روابط الشركة) في نفس لغتو */
+:where(.ds-c-catalogue) .ch-hero.ds-art { padding-bottom: 56px; }
+:where(.ds-c-catalogue) .ds-art-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; width: min(980px, 100%); }
+:where(.ds-c-catalogue) .ds-art-cat { color: var(--ink); text-decoration: none; transition: box-shadow .3s; }
+:where(.ds-c-catalogue) .ds-art-cat:hover { box-shadow: 0 0 0 2px var(--yellow); }
+:where(.ds-c-catalogue) .ds-art-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+:where(.ds-c-catalogue) .ds-art-nav .ch-sbtn { height: 40px; padding: 0 14px; font-size: 13.5px; }
+:where(.ds-c-catalogue) .ds-art-back { transform: scaleX(-1); }
+:where(.ds-c-catalogue) .ds-art-nav .ch-sbtn:hover .ds-art-back { transform: scaleX(-1) translateX(-4px); }
+:where(.ds-c-catalogue) .ds-art-flash { width: min(980px, 100%); margin-top: 12px; text-align: start; }
+:where(.ds-c-catalogue) .ds-art-card { width: min(980px, 100%); margin-top: 6px; text-align: start; }
+:where(.ds-c-catalogue) .ds-art-card .ch-qv-ph { min-height: 420px; }
+:where(.ds-c-catalogue) .ds-art-card .ch-qv-txt h1 { display: block; margin: 0; font-size: clamp(22px, 2.4vw, 30px); font-weight: 700; line-height: 1.3; }
+:where(.ds-c-catalogue) .ch-qv-desc { white-space: pre-line; }
+:where(.ds-c-catalogue) .ds-art-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+:where(.ds-c-catalogue) .ds-art-fam { padding-inline: 10px; }
+:where(.ds-c-catalogue) .ch-qv-firm small:first-child { display: block; font-size: 11.5px; }
+:where(.ds-c-catalogue) .ds-art-city { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+:where(.ds-c-catalogue) .ds-art-ok { display: inline-flex; align-items: center; gap: 3px; padding: 0 8px 0 7px; border-radius: 999px; background: #E7F4EC; color: #1F8A4C; font-family: var(--font-head); font-weight: 600; font-size: 11.5px; }
+:where(.ds-c-catalogue) .ds-art-ok .i { width: 12px; height: 12px; }
+/* التصاور: تتسحب جنب لجنب، والصغار فوقها في الركن */
+:where(.ds-c-catalogue) .ds-art-photos { position: absolute; inset: 0; display: flex; margin: 0; padding: 0; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+:where(.ds-c-catalogue) .ds-art-photos::-webkit-scrollbar { display: none; }
+:where(.ds-c-catalogue) .ds-art-photos li { position: relative; flex: 0 0 100%; scroll-snap-align: center; }
+:where(.ds-c-catalogue) .ds-art-thumbs { position: absolute; bottom: 12px; inset-inline-start: 12px; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+:where(.ds-c-catalogue) .ds-art-thumbs a { position: relative; display: block; width: 46px; height: 46px; overflow: hidden; border-radius: 12px; box-shadow: 0 0 0 2px #fff, 0 8px 18px -8px rgba(20, 23, 26, .6); }
+:where(.ds-c-catalogue) .ds-art-thumbs a:hover, :where(.ds-c-catalogue) .ds-art-thumbs a:focus-visible { box-shadow: 0 0 0 2px var(--yellow); outline: none; }
+:where(.ds-c-catalogue) .ds-art-thumbs img { animation: none; }
+/* «زيد لمشروعي» نموذج يمشي للخادم: ياخذ بلاصة الزرّ في السطر */
+:where(.ds-c-catalogue) .ds-art-add { display: flex; flex: 1; min-width: 0; margin: 0; }
+:where(.ds-c-catalogue) .ds-art-add .ch-add { width: 100%; }
+:where(.ds-c-catalogue) .ds-art-staff { flex: 1; margin: 0; padding: 10px 14px; border-radius: 16px; background: #F8F5EE; font-size: 13px; line-height: 1.7; color: var(--muted); }
+:where(.ds-c-catalogue) .ds-art-note { margin: 0; font-size: 12.5px; line-height: 1.7; color: var(--muted); }
+:where(.ds-c-catalogue) .ds-art-note a, :where(.ds-c-catalogue) .ds-art-links a { color: var(--ink); font-family: var(--font-head); font-weight: 600; text-decoration: none; border-bottom: 2px solid var(--yellow); }
+:where(.ds-c-catalogue) .ds-art-links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 2px 0 0; font-size: 13px; }
+:where(.ds-c-catalogue) .ch-body.ds-art-others { padding-top: 40px; }
+:where(.ds-c-catalogue) .ds-art-others .ch-head { justify-content: space-between; }
+:where(.ds-c-catalogue) .ds-art-others .ch-count { margin: 0; font-weight: 700; font-size: 21px; }
+:where(.ds-c-catalogue) .ds-art-all .i { width: 16px; height: 16px; }
+:where(.ds-c-catalogue) .ch-list.ds-art-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+:where(.ds-c-catalogue) .ds-art-list .ch-view { flex: 1; }
+@media (max-width: 1000px) {
+  :where(.ds-c-catalogue) .ch-list.ds-art-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 860px) {
+  :where(.ds-c-catalogue) .ds-art-card .ch-qv-ph { min-height: 0; }
+}
+/* بالفرنساوي: «Ajouter…» و«Demander un devis…» أطول — كلّ زرّ سطرو (كيما التليفون في التصميم)، وأسهم قبل/بعد تتقلب */
+[dir='ltr'] :where(.ds-c-catalogue) .ds-art-card .ch-qv-acts > * { flex: 1 1 100%; }
+[dir='ltr'] :where(.ds-c-catalogue) .ds-art-nav .i { transform: scaleX(-1); }
+[dir='ltr'] :where(.ds-c-catalogue) .ds-art-nav .ds-art-back { transform: none; }

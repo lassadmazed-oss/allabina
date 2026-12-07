@@ -58,7 +58,9 @@ describe('مساحة اللمس `tap`', () => {
     expect(read('components/AdShowcase.tsx')).toContain('className="ad-cta tap ')
     expect(read('app/[locale]/partenaires/[ref]/page.tsx')).toContain('<a href={telOf(phone)} className="tap num ')
     expect(read('app/[locale]/modeles/[slug]/page.tsx')).toContain('href={`/${locale}/modeles`} className="tap inline-block')
-    expect(read('app/[locale]/choix/[ref]/page.tsx')).toContain('className="tap inline-block text-sm font-semibold text-brand')
+    // صفحة القطعة (catalogue.html، 07/12/2026): الرجوع للصنف حبّة التصميم (44 px)، وروابط الشركة تاخذ `tap`
+    expect(read('app/[locale]/choix/[ref]/page.tsx')).toContain('<Link className="pt-chip ds-art-cat" href={`/${locale}/choix?categorie=${article.category_code}`}>')
+    expect(read('app/[locale]/choix/[ref]/page.tsx')).toContain('<Link className="tap" href={companyCatalogue}>')
   })
 
   it('الباقي بعد القيس المحلّي: اسم المعماري، الرجوع في صفحة الشريك، «أنت معماري؟»، الخصوصية في «اتّصل بنا»، «نسيت كلمة السرّ؟»', () => {

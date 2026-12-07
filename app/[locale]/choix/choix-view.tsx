@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { SortBar, Tray } from '@/components/ds/choix/ChoixClient'
+import { catIc } from '@/components/ds/choix/cat-icons'
 import { Ic3d, Ico, pick, v } from '@/components/ds/parts'
 import { Dt, Words, fmt } from '@/components/ds/wizard/money'
 import PublicHeader from '@/components/PublicHeader'
@@ -22,20 +23,6 @@ import { articleIn } from '@/lib/french-text'
 import { CATALOGUE_CARD_SIZES, fileImage } from '@/lib/file-image'
 import '@/styles/ds/choix.css'
 
-/** أيقونات الأصناف كيما choix-data.js في التصميم (icons/ai) */
-const CAT_IC: Readonly<Record<string, string>> = {
-  peinture: 'paint',
-  'revetement-sol': 'floor',
-  faience: 'wall',
-  portes: 'door',
-  fenetres: 'shop',
-  eclairage: 'bulb',
-  cuisine: 'faucet',
-  sanitaire: 'bathtub',
-  mobilier: 'sofa',
-  jardin: 'olive',
-}
-const catIc = (code: string) => CAT_IC[code] ?? 'toolbox'
 /** choix.js: 12 قطعة في المرّة، و«شوف أكثر» تزيد 12 */
 const CH_PAGE = 12
 
