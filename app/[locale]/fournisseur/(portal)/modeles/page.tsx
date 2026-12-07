@@ -71,14 +71,17 @@ export default async function MyDesignsPage({ params, searchParams }: { params: 
                   </option>
                 ))}
               </select>
-              <input id="m-area" name="area_m2" required inputMode="decimal" dir="ltr" aria-label={t.models.area} placeholder={`${t.models.area} (${t.projects.squareMeters})`} className="ui-input min-h-12" />
-              <select id="m-floors" name="floors" defaultValue="1" aria-label={t.sim.floors} className="ui-input min-h-12">
-                {[1, 2, 3, 4, 5].map((x) => (
-                  <option key={x} value={x}>
-                    {`${t.sim.floors}: ${formatNumber(x)}`}
-                  </option>
-                ))}
-              </select>
+              {/* في التليفون: المساحة والطوابق في سطر وحدهم (عمود «auto» ما يتّسعش)؛ في الكمبيوتر: خانات في نفس السطر */}
+              <div className="col-span-2 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2.5 lg:contents">
+                <input id="m-area" name="area_m2" required inputMode="decimal" dir="ltr" aria-label={t.models.area} placeholder={`${t.models.area} (${t.projects.squareMeters})`} className="ui-input min-h-12 min-w-0" />
+                <select id="m-floors" name="floors" defaultValue="1" aria-label={t.sim.floors} className="ui-input min-h-12 min-w-0">
+                  {[1, 2, 3, 4, 5].map((x) => (
+                    <option key={x} value={x}>
+                      {`${t.sim.floors}: ${formatNumber(x)}`}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <button type="submit" id="m-save" className={`${btnPrimary} col-span-2 min-h-12 lg:col-span-1`}>
                 {e.modelSave}
               </button>

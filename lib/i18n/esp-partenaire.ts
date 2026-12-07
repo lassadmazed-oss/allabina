@@ -181,6 +181,8 @@ const ar = {
     // شاشة الردّ
     replyTitle: 'ردّ على طلب السعر',
     replyLede: 'السوم والأجل يتسجّلو في المنصّة، وتبعثهم للحريف بضغطة على واتساب ولّا بالإيميل.',
+    contactTitle: 'طلب حريف',
+    contactLede: 'حريف طلب يتّصل بيك. كلّمو مباشرة بالتليفون ولّا على واتساب.',
     client: 'الحريف',
     asked: 'المطلوب',
     quantity: 'الكمّية',
@@ -434,6 +436,8 @@ const fr: EspPartenaire = {
     missionsLede: 'Les missions envoyées par l’équipe Al Labina ; vous répondez depuis la page de chaque mission.',
     replyTitle: 'Répondre à la demande de prix',
     replyLede: 'Le prix et le délai sont enregistrés sur la plateforme, puis vous les envoyez au client en un clic sur WhatsApp ou par e-mail.',
+    contactTitle: 'Demande d’un client',
+    contactLede: 'Un client a demandé à être contacté. Appelez-le directement ou écrivez-lui sur WhatsApp.',
     client: 'Client',
     asked: 'Demandé',
     quantity: 'Quantité',

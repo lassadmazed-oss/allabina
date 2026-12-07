@@ -177,6 +177,11 @@ export type PriceRequest = {
   message: string | null
   status: string
   created_at: string
+  /** contact · finance (بنك) · ... */
+  kind: string
+  /** طلب التمويل: المبلغ والمدّة */
+  amount: number | null
+  duration_years: number | null
   quantity: number | null
   reply_price: number | null
   reply_days: number | null
@@ -187,7 +192,7 @@ export type PriceRequest = {
 }
 
 const LEAD_FIELDS =
-  'id, full_name, phone, email, message, status, created_at, quantity, reply_price, reply_days, reply_note, replied_at, partner_articles(id, ref, name, price, choice_categories(quantity_mode)), project:housing_requests(work_kind, housing_type, city, desired_area_m2, floors, has_plan, linear_meters, space_kind, governorates(name_ar, name_fr))'
+  'id, full_name, phone, email, message, status, created_at, kind, amount, duration_years, quantity, reply_price, reply_days, reply_note, replied_at, partner_articles(id, ref, name, price, choice_categories(quantity_mode)), project:housing_requests(work_kind, housing_type, city, desired_area_m2, floors, has_plan, linear_meters, space_kind, governorates(name_ar, name_fr))'
 
 type LeadRow = Omit<PriceRequest, 'article'> & {
   partner_articles: { id: string; ref: string; name: string; price: number; choice_categories: { quantity_mode: 'area' | 'count' | 'fixed' } | null } | null
@@ -195,6 +200,7 @@ type LeadRow = Omit<PriceRequest, 'article'> & {
 
 const shapeLead = ({ partner_articles: a, ...l }: LeadRow): PriceRequest => ({
   ...l,
+  amount: l.amount === null ? null : Number(l.amount),
   quantity: l.quantity === null ? null : Number(l.quantity),
   reply_price: l.reply_price === null ? null : Number(l.reply_price),
   article: a ? { id: a.id, ref: a.ref, name: a.name, price: Number(a.price), quantity_mode: a.choice_categories?.quantity_mode ?? null } : null,

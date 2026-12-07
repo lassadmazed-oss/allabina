@@ -17,7 +17,7 @@ import { phoneLabel } from '@/lib/partners'
 import { workLabel } from '@/lib/work-kinds'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: ep(toLocale((await params).locale)).req.replyTitle }
+  return { title: ep(toLocale((await params).locale)).req.contactTitle }
 }
 
 /**
@@ -62,7 +62,7 @@ export default async function ReplyLeadPage({ params, searchParams }: { params: 
 
   return (
     <>
-      <PageHeader title={d.replyTitle} lede={d.replyLede} />
+      <PageHeader title={lead.article ? d.replyTitle : d.contactTitle} lede={lead.article ? d.replyLede : d.contactLede} />
       <Flash ok={sp.ok} err={sp.err} t={withEspMessages(t, locale)} />
 
       {/* النتيجة فوق: الردّ المسجّل وزرّين للحريف */}
@@ -117,12 +117,34 @@ export default async function ReplyLeadPage({ params, searchParams }: { params: 
                 </dd>
               </div>
             )}
-            <div>
-              <dt className="text-xs font-semibold text-muted">{d.quantity}</dt>
-              <dd id="lead-quantity" className="num mt-0.5 text-base font-extrabold text-ink">
-                {qty ? ltr(qty) : <span className="text-sm font-normal text-muted">{d.noQuantity}</span>}
-              </dd>
-            </div>
+            {lead.kind !== 'contact' && (
+              <div>
+                <Pill tone="blue">{(t.partners.leadKinds as Record<string, string>)[lead.kind] ?? lead.kind}</Pill>
+              </div>
+            )}
+            {/* طلب تمويل (البنك): المبلغ بالكلمات والمدّة */}
+            {lead.amount !== null && (
+              <div>
+                <dt className="text-xs font-semibold text-muted">{t.bank.amount}</dt>
+                <dd id="lead-amount" className="mt-0.5">
+                  <span className="num text-base font-extrabold text-ink">{formatMoney(lead.amount, locale)}</span>
+                  <AmountWords amount={lead.amount} locale={locale} />
+                  {lead.duration_years !== null && (
+                    <span className="mt-0.5 block text-sm text-ink-soft">
+                      {t.bank.duration}: <span className="num font-bold">{ltr(String(lead.duration_years))}</span> {t.bank.years}
+                    </span>
+                  )}
+                </dd>
+              </div>
+            )}
+            {(lead.article || lead.quantity !== null) && (
+              <div>
+                <dt className="text-xs font-semibold text-muted">{d.quantity}</dt>
+                <dd id="lead-quantity" className="num mt-0.5 text-base font-extrabold text-ink">
+                  {qty ? ltr(qty) : <span className="text-sm font-normal text-muted">{d.noQuantity}</span>}
+                </dd>
+              </div>
+            )}
             {lead.project && (
               <div>
                 <dt className="text-xs font-semibold text-muted">{d.colProject}</dt>
