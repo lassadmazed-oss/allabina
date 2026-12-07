@@ -98,7 +98,7 @@ describe('شريط الخطوات نفسه في المسار كلّه', () => {
     // التصميم (07/12/2026): «ابدأ مشروعك» يرسم `st-steps` متاعو (5 خطوات، الأولى is-on)، و«ديفي على البلان» WzHero بخطوات devis.html
     expect(START).toContain("<li key={s} className={i === 0 ? 'is-on' : undefined} aria-current={i === 0 ? 'step' : undefined}>")
     expect(START).toContain("L('ابعثلنا', 'Envoyez-nous')]")
-    expect(PLAN).toContain("{ key: 'project', label: L('مشروعك', 'Votre projet'), state: 'done', href: path }")
+    expect(PLAN).toContain("{ key: 'project', label: L('مشروعك', 'Votre projet'), state: 'done', href: startNew }") // «مشروعك» = البداية ديما (V4، «المسار المسكّر»)
     expect(PLAN).toContain("{ key: 'recap', label: L('الملخّص', 'Le récapitulatif'), state: view === 'recap' ? 'on' : 'todo', onClick: done.length === 4 ? () => go('recap') : null }")
     expect(PLAN).toContain("{ key: 'send', label: L('ابعثلنا', 'Envoyez-nous'), state: 'todo', href: view === 'recap' ? sendHref : null }")
     // والمحاكي WzHero بخطوات simulateur.html: نفس journeySteps(kind)، «المعطيات» ترجّع للمعطيات بعد التقدير

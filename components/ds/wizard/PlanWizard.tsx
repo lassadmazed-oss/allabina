@@ -9,6 +9,7 @@ import { Ic3d, Ico, v } from '@/components/ds/light'
 import { amountWords } from '@/lib/amount-words'
 import type { Locale } from '@/lib/i18n'
 import type { PlanWorkKind } from '@/lib/work-kinds'
+import { NEW_PROJECT_QUERY } from '@/lib/ds/journey-resume'
 import { forgetWizard, readWizard, writeWizard } from '@/lib/ds/wizard-memory'
 
 /**
@@ -291,6 +292,8 @@ export default function PlanWizard({
     }
     window.history.replaceState(window.history.state, '', `${path}?${q.toString()}`)
   }
+  // «مشروعك» و«مشروع آخر»: البداية ديما، موش «كمّل مشروعك» («المسار المسكّر»، lib/ds/journey-resume.ts)
+  const startNew = `${path}?${NEW_PROJECT_QUERY}`
   const target = `/${locale}/citoyen/demandes/nouvelle?${new URLSearchParams([['travaux', kind], ...carry(), ['note', note()]]).toString()}`
   const sendHref = citizen ? target : `/${locale}/citoyen/entrer?next=${encodeURIComponent(target)}`
   const loginHref = `/${locale}/connexion?next=${encodeURIComponent(target)}`
@@ -421,7 +424,7 @@ export default function PlanWizard({
   ]
 
   const heroSteps: WzStep[] = [
-    { key: 'project', label: L('مشروعك', 'Votre projet'), state: 'done', href: path },
+    { key: 'project', label: L('مشروعك', 'Votre projet'), state: 'done', href: startNew },
     { key: 'data', label: L('المعطيات', 'Les données'), state: view === 'data' ? 'on' : 'done', onClick: () => go('data') },
     { key: 'recap', label: L('الملخّص', 'Le récapitulatif'), state: view === 'recap' ? 'on' : 'todo', onClick: done.length === 4 ? () => go('recap') : null },
     { key: 'send', label: L('ابعثلنا', 'Envoyez-nous'), state: 'todo', href: view === 'recap' ? sendHref : null },
@@ -454,7 +457,7 @@ export default function PlanWizard({
                     </form>
                     <div className="wz-nav" data-nav="">
                       {step === 0 ? (
-                        <Link className="wz-back" href={path}>
+                        <Link className="wz-back" href={startNew}>
                           <Ico id="arrow" className="i" />
                           {L('مشروع آخر', 'Un autre projet')}
                         </Link>

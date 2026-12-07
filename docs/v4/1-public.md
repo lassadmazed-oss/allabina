@@ -210,8 +210,16 @@ Element counts include header and footer, on the dev server. KB is measured on a
      only opens a board when there are picks (`adoptVisitorBasket`), so step 5 found no board and asked type and area again.
      Now the same rule as the catalogue: picks → the board path; house without picks → step 5 with the house in the URL
      (`sendQuery`), estimate recomputed there.
+  Same for the on-plan wizard: its step «مشروعك» and «مشروع آخر» now go to `/commencer?nouveau=1`.
   Tests: `tests/v4-public.test.ts` (resume rules, the links, the `/projet` rule, no `sessionStorage` in the wizards). Full
-  suite 2870/2870, `tsc` clean. **Unverified** until the database: walking the loop end to end and reading each row.
+  suite 2870/2870, `tsc` clean. Two pinned links in `tests/parcours-unique.test.ts` updated to `startNew`.
+  **Proven without the database** (dev server, 07/12): `/ar/commencer/suite` with no cookie → 200, the normal start; with a
+  carried house (`labina-projet`) → 307 `/ar/projet`; `/fr/commencer/suite` with only picks (`labina-panier`) → 307
+  `/fr/projet`; a broken carry cookie → 200, the normal start; `noindex, nofollow`; `/ar/commencer?nouveau=1` → 200. On-plan
+  wizard (`/ar/commencer?type=immeuble`): typed a city, closed the tab, opened a new tab (empty `sessionStorage`): the city
+  field came back from `localStorage` (`{at, v}`), no console errors. **Unverified** until the database: the citizen cases of
+  the resume page, the house wizard (the simulator shows its «closed» screen without the database), and walking the loop
+  end to end, reading each row.
 
 ## Closed loop: where each piece lands (07/12, from the code; to be walked on the local database)
 
@@ -278,6 +286,8 @@ None yet.
        page and in the new-request email;
      - manager: `sendBoardAction` and `depositRequestAction` read `wanted_start` (`YYYY-MM`, this month to +24 months) and
        write `wanted_start: '<YYYY-MM>-01'`;
+     - the on-plan wizard already asks «when do you want to start» (`start`: `m3`… in `PlanWizard`) but it only reaches the
+       request as text inside the note; once the column exists I map it to `wanted_start` in the link to step 5;
      - agent 2 (`citoyen/(espace)/demandes/nouvelle`): the field (a month list + «ما نعرفش بعد»), and on the same screen
        the contact line (name and phone from the account, «بدّل» → profile) and the picks as a list (name, firm, amount),
        not only their count. The note is already there (`description`).
