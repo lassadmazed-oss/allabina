@@ -113,7 +113,7 @@ Until then the proof is one static shot per page type at 375 (+1366, +fr) with s
 | `/fournisseur/(portal)/contacts` | unverified | Requests door, clients tab. Compact: one tab row (to answer / answered / closed + team quotes, orders or missions). Requests as rows (6+ on the first screen). A row opens its sheet (`?lead=`) with the message, call / WhatsApp / e-mail and the reply form already open (price, delay, note); it is sent inside the platform | `MOCK-requests-375-ar`, `MOCK-requests-sheet-375-ar` (+ fr) |
 | `/fournisseur/(portal)/demandes/[id]` | todo |  | |
 | `/fournisseur/(portal)/demandes` | unverified | Requests door, team quotes tab: rows with status and quote (amount + words), under the single tab row | tabs as `MOCK-requests-375-ar` |
-| `/fournisseur/(portal)/entreprise` | todo |  | |
+| `/fournisseur/(portal)/entreprise` | unverified | My page door, tab «Company file». Compact: the head has the «checked / not checked» pill. One form with five fields (contact person, WhatsApp, e-mail, tax id, payment terms) and one save, through the new `saveBusinessAction`, which writes only those five; a new tax id or e-mail sends it back to the team's check. Suppliers get a «what I sell and where I deliver» row that opens its sheet (`SupplierScope`, same actions). Name, phone, address and about: one row leading to «My page», never a second form. Form and rows sit side by side from 1100 px | `MOCK-company-375-ar`, `MOCK-company-375-fr`, `MOCK-company-1366-ar` |
 | `/fournisseur/(portal)/missions/[ref]` | todo |  | |
 | `/fournisseur/(portal)/missions` | unverified | Requests door, missions tab (architects): rows, under the single tab row | tabs as `MOCK-requests-375-ar` |
 | `/fournisseur/(portal)/modeles/[id]` | todo |  | |
@@ -174,9 +174,13 @@ Until then the proof is one static shot per page type at 375 (+1366, +fr) with s
 
 ## Next
 
-- My page & work: entreprise (Company file, `saveBusinessAction`), projets / portfolio (My work, `addProjectPhotosAction`),
+- My page & work: projets / portfolio (My work, `addProjectPhotosAction`),
   Pack & account (abonnement, facture, kashf, proforma, parrainage), modeles, the detail pages.
 - Then team tasks, then the client space, then the sign-in / sign-up pages.
+
+- Company file (entreprise), unverified: see Coverage. `saveBusinessAction` (`_lib/actions.ts`, tested in
+  `tests/v4-espaces-company.test.ts`) replaces the shared `saveCompanyAction` on this page. That one stays in
+  `lib/actions/portal.ts` (not mine, unchanged) and nothing of mine calls it now.
 
 ## Migrations (local only)
 
