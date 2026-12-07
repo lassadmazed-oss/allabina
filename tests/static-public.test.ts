@@ -213,7 +213,7 @@ describe('الصفحات العمومية المخبّية', () => {
   })
 
   it('«ما لقيناهاش»: من هو داخل يرجع لفضائه، والحساب يتعرف في المتصفّح', () => {
-    const view = read('components/NotFoundView.tsx')
+    const view = read('components/NotFoundDs.tsx')
     expect(view).toContain('<AccountLoader locale={locale} />')
     expect(view).toContain('href={user ? user.home : `/${locale}`}')
     expect(view).toContain('{signedIn ? x.goHome : x.home}')

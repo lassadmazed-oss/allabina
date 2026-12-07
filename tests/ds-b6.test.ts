@@ -12,7 +12,7 @@ const count = (s: string, needle: string) => s.split(needle).length - 1
 
 describe('«ما لقيناهاش» و«ممنوع»', () => {
   it('بلبنات التصميم، والحساب يتعرف في المتصفّح (الصفحات العمومية تبقى مخبّية)', () => {
-    const view = read('components/NotFoundView.tsx')
+    const view = read('components/NotFoundDs.tsx')
     expect(view).toContain('<div className="ds">')
     expect(view).toContain('<AccountLoader locale={locale} />')
     expect(view).toContain('id="introuvable-home"')
@@ -113,3 +113,11 @@ describe('الإيميلات', () => {
   })
 })
 
+
+it('«ما لقيناهاش» تتحضّر مع كلّ صفحة: الورقة الخفيفة بلا CSS التصميم ولا الشريحة، والثقيل يتحمّل وقت يلزم', () => {
+  const view = read('components/NotFoundView.tsx')
+  expect(view).toContain("const NotFoundDs = dynamic(() => import('@/components/NotFoundDs'))")
+  expect(view).not.toMatch(/import '[^']+\.css'/)
+  expect(view).not.toContain('components/ds/parts')
+  expect(read('components/NotFoundDs.tsx')).toContain("import '@/styles/ds/style.css'")
+})
