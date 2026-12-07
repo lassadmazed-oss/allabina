@@ -59,7 +59,9 @@ describe('باب واحد: «ابدأ مشروعك»', () => {
       // النماذج: القائمة المشتركة (بلا فرز وبالفرز، 04/12/2026)
       const src = read(page === 'modeles' ? 'app/[locale]/modeles/models-list.tsx' : `app/[locale]/${page}/page.tsx`)
       expect(src, page).not.toContain('href={`/${locale}/simulateur`}')
-      expect(src, page).toContain('href={`/${locale}/commencer`}')
+      // الصفحات المنقولة من التصميم (07/12/2026) تكتب الروابط بـto('/…')
+      expect(src.includes('href={`/${locale}/commencer`}') || src.includes("href={to('/commencer')}"), page).toBe(true)
+      expect(src, page).not.toContain("href={to('/simulateur')}")
     }
   })
 

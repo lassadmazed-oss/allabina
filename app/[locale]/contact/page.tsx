@@ -5,7 +5,8 @@ import { CopyBtn } from '@/components/ds/bits'
 import { Swoosh } from '@/components/ds/legal/LegalDs'
 import LegalRuntime from '@/components/ds/legal/LegalRuntime'
 import { Ic3d, pick, v } from '@/components/ds/parts'
-import { COMPANY, capitalLabel, companyPhoneHref, companyPhoneLabel, companyWhatsappHref } from '@/lib/company'
+import { COMPANY, companyPhoneHref, companyPhoneLabel, companyWhatsappHref } from '@/lib/company'
+import { formatNumber } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { pageSeo } from '@/lib/seo'
 import '@/styles/ds/legal.css'
@@ -175,7 +176,8 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
                   <p>{L('احسب كلفة دارك قبل كلّ شي، ولا ابعث مطلبك ديراكت وفريقنا يدرسو ويكلّمك.', l.buildBody)}</p>
                   <p className="ct-topic-acts">
                     <Link href={to('/commencer')}>{L('ابدأ مشروعك', t.journey.title)}</Link>
-                    <Link href={to('/simulateur')}>{L('احسب الكلفة', 'Calculer le coût')}</Link>
+                    {/* باب واحد (21/11/2026): المحاكي بنوعو، كيما «احسب الكلفة» في الصفحة الأولى — موش محاكي بلا نوع */}
+                    <Link href={to('/simulateur?kind=construction')}>{L('احسب الكلفة', 'Calculer le coût')}</Link>
                     {/* الحريف يمشي لمطلب جديد، والزائر يسجّل: يتختار في المتصفّح */}
                     <CitizenLink citizenHref={to('/citoyen/demandes/nouvelle')} visitorHref={to('/citoyen/entrer')} className="">
                       {L('أودع مطلبك', 'Déposer ma demande')}
@@ -258,7 +260,9 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
                   </div>
                   <div>
                     <dt>{L('رأس المال', l.capital)}</dt>
-                    <dd>{capitalLabel(locale)}</dd>
+                    <dd>
+                      <bdi>{formatNumber(COMPANY.capital)}</bdi> {L('دينار', 'dinars')}
+                    </dd>
                   </div>
                   <div>
                     <dt>

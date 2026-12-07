@@ -62,7 +62,9 @@ describe('مساحة اللمس `tap`', () => {
     expect(read('app/[locale]/architectes/architectes-view.tsx')).toContain('className="tap inline-block underline-offset-4 hover:underline">\n                              {x.company_name}')
     expect(read('app/[locale]/partenaires/[ref]/page.tsx')).toContain('<Link href={back} className="tap inline-flex')
     expect(read('app/[locale]/modeles/[slug]/page.tsx')).toContain('className="tap mt-2 inline-block text-sm font-semibold text-brand underline underline-offset-4">\n                  {t.archi.exampleCta}')
-    expect(read('app/[locale]/contact/page.tsx')).toContain('href={`/${locale}/confidentialite`} className="tap inline-block')
+    // «اتّصل بنا» = contact.html (07/12/2026): الخصوصية زرّ .lg-btn (48 px)، وروابط المواضيع و«انسخ» 44 px باللمس (ds-b4.css)
+    expect(read('app/[locale]/contact/page.tsx')).toContain('<Link className="lg-btn lg-btn--line" href={`/${locale}/confidentialite`}>')
+    expect(read('styles/ds-b4.css')).toMatch(/@media \(pointer: coarse\) \{[^}]*\.ct-topic-acts a[^}]*height: 44px/)
     expect(read('app/[locale]/connexion/page.tsx')).toContain('href={`/${locale}/citoyen/mot-de-passe`} className="tap inline-block')
     // زرّ «ادخل بالإيميل / بالتليفون» تحت «ادخل»: طول بالحقّ، باش المساحة ما تركبش على الزرّ الكبير
     expect(read('components/LoginForm.tsx')).toContain('id="login-switch" onClick={() => setByEmail((v) => !v)} className="min-h-11 ')
