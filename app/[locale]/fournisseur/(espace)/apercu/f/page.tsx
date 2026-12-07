@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import ClientHome from '@/components/espaces/client/ClientHome'
+import DevisView from '@/components/espaces/client/DevisView'
 import OfferView from '@/components/espaces/client/OfferView'
 import { houseImage } from '@/components/espaces/homes'
 import SpaceFrame, { type Door } from '@/components/espaces/SpaceFrame'
@@ -25,7 +26,8 @@ const IMG = {
  * - `?p=partner` (default): a supplier's home = its requests (`&lead=<id>` opens one, `&nouvelles=1` the news);
  * - `?p=architect`: the mission in hand on top;
  * - `?p=client` (`&at=site`): «مشروعي».
- * - `?p=offer` (`&etape=accepter`): the client's quote, the answer in a sheet (`OfferView`).
+ * - `?p=offer` (`&etape=accepter`): the client's quote, the answer in a sheet (`OfferView`);
+ * - `?p=devis`: «الديفي والعقد», the same answer sheets (`DevisView`).
  * 404 everywhere but `next dev`. Shots: MOCK-F-*.
  */
 export default async function OrderFMock({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ p?: string; at?: string; lead?: string; nouvelles?: string; etape?: string }> }) {
@@ -41,40 +43,73 @@ export default async function OrderFMock({ params, searchParams }: { params: Pro
   const note = (id: number, text: string, at: string, read = true): NotificationLine => ({ id, text, ref: null, href: null, read, seen: read, at })
   const today = new Date().toISOString()
 
+  // the client's quote, shared by `?p=offer` and `?p=devis`
+  const sampleOffer = {
+    id: '00000000-0000-4000-8000-0000000000f1',
+    ref: 'OF-2026-0042',
+    status: 'sent' as const,
+    amount_ht: 248600,
+    valid_until: '2027-01-15',
+    duration_days: 240,
+    advance_percent: 20,
+    message: L('درسنا البلان متاعك، والعرض فيه التشطيب «مريح» اللي اخترتو.', 'Nous avons étudié votre plan ; l’offre inclut la finition « Confort » choisie.'),
+    sent_at: '2026-12-07T09:00:00Z',
+    responded_at: null,
+    response_note: null,
+  }
+  const sampleSheets = {
+    offer: sampleOffer,
+    requestId: '00000000-0000-4000-8000-0000000000e1',
+    amountTtc: 295834,
+    estimateRef: 'DV-2026-0117 · v2',
+    estimateTitle: L('فيلا R+1 · صفاقس', 'Villa R+1 · Sfax'),
+  }
+  const clientDoors = (here: string): Door[] => [
+    { href: `${base}?p=client`, exact: true, label: h.doors.project, short: h.short.project, ai: 'house', also: [here] },
+    { href: `${base}?p=choices`, label: h.doors.choices, short: h.short.choices, ai: 'sofa' },
+    { href: `${base}?p=me`, label: h.doors.me, short: h.short.me, ai: 'avatar' },
+  ]
+
   if (sp.p === 'offer') {
     // the client's quote (OfferView): «نوافق» opens its sheet (`&etape=accepter` opens it on arrival, as the old address)
-    const home = `${base}?p=client`
-    const doors: Door[] = [
-      { href: home, exact: true, label: h.doors.project, short: h.short.project, ai: 'house', also: [`${base}?p=offer`] },
-      { href: `${base}?p=choices`, label: h.doors.choices, short: h.short.choices, ai: 'sofa' },
-      { href: `${base}?p=me`, label: h.doors.me, short: h.short.me, ai: 'avatar' },
-    ]
     const step = sp.etape === 'accepter' || sp.etape === 'remarques' ? sp.etape : null
     return (
-      <SpaceFrame locale={locale} t={t} space="client" spaceLabel={t.nav.citizenSpace} home={home} userName={L('أمين بن صالح', 'Amine Ben Salah')} doors={doors} lean>
-        <OfferView
+      <SpaceFrame locale={locale} t={t} space="client" spaceLabel={t.nav.citizenSpace} home={`${base}?p=client`} userName={L('أمين بن صالح', 'Amine Ben Salah')} doors={clientDoors(`${base}?p=offer`)} lean>
+        <OfferView locale={locale} t={t} {...sampleSheets} answerable step={step} note={null} />
+      </SpaceFrame>
+    )
+  }
+
+  if (sp.p === 'devis') {
+    // «الديفي والعقد» (DevisView): the same answer sheets; the big parts as bars
+    return (
+      <SpaceFrame locale={locale} t={t} space="client" spaceLabel={t.nav.citizenSpace} home={`${base}?p=client`} userName={L('أمين بن صالح', 'Amine Ben Salah')} doors={clientDoors(`${base}?p=devis`)} lean>
+        <DevisView
           locale={locale}
           t={t}
-          offer={{
-            id: '00000000-0000-4000-8000-0000000000f1',
-            ref: 'OF-2026-0042',
+          quote={{
+            sheets: sampleSheets,
             status: 'sent',
-            amount_ht: 248600,
-            valid_until: '2027-01-15',
-            duration_days: 240,
-            advance_percent: 20,
-            message: L('درسنا البلان متاعك، والعرض فيه التشطيب «مريح» اللي اخترتو.', 'Nous avons étudié votre plan ; l’offre inclut la finition « Confort » choisie.'),
-            sent_at: '2026-12-07T09:00:00Z',
-            responded_at: null,
-            response_note: null,
+            ht: 248600,
+            tax: 47234,
+            ttc: 295834,
+            months: 8,
+            answerable: true,
+            page: `${base}?p=offer`,
+            sections: [
+              { part: 'gros_oeuvre', share: 46, amount: 136083.64 },
+              { part: 'second_oeuvre', share: 24, amount: 71000.16 },
+              { part: 'finitions', share: 22, amount: 65083.48 },
+              { part: 'exterieurs', share: 8, amount: 23666.72 },
+            ],
           }}
-          requestId="00000000-0000-4000-8000-0000000000e1"
-          amountTtc={295834}
-          estimateRef="DV-2026-0117 · v2"
-          estimateTitle={L('فيلا R+1 · صفاقس', 'Villa R+1 · Sfax')}
-          answerable
-          step={step}
-          note={null}
+          empty={null}
+          contract={null}
+          more={[
+            { id: 'more-requests', href: '#', label: t.clientSpace.myRequests },
+            { id: 'client-new-request', href: '#', label: t.clientSpace.newRequest },
+          ]}
+          requests={null}
         />
       </SpaceFrame>
     )
@@ -113,6 +148,7 @@ export default async function OrderFMock({ params, searchParams }: { params: Pro
           more={[
             { id: 'more-devis', href: '#', label: d.doors.devis },
             { id: 'more-photos', href: '#', label: d.doors.photos, count: site ? 24 : undefined },
+            { id: 'more-requests', href: '#', label: d.myRequests },
             { id: 'more-voice', href: '#', label: d.doors.voice },
             { id: 'more-news', href: `${home}&nouvelles=1`, label: h.news, count: 1 },
           ]}

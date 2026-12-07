@@ -127,12 +127,18 @@ describe('الشاشات', () => {
     expect(HOME).toContain('offre: { text: c.offre, action: { label: c.look, href: offer ? `${base}/demandes/${offer.request_id}/offre/${offer.id}` : `${base}/devis`, gold: true')
   })
 
-  it('C2: الثلاث مبالغ بالحروف، المدّة، الأبواب الكبرى، والزرّين لشاشاتهم', () => {
-    for (const id of ['id="client-offer-ht"', 'id="client-offer-vat"', 'id="client-offer-ttc"', 'id="client-offer-sections"']) expect(DEVIS).toContain(id)
-    expect(DEVIS).toContain('id="client-offer-accept" href={`${view.page}?etape=accepter`} className={btnGold}')
-    expect(DEVIS).toContain('id="client-offer-change" href={`${view.page}?etape=remarques`}')
+  it('C2: الثلاث مبالغ بالحروف، المدّة، الأبواب الكبرى، والزرّين يحلّو ورقتهم في نفس الصفحة (order F)', () => {
+    const view = read('components/espaces/client/DevisView.tsx')
+    for (const id of ['id="client-offer-ht"', 'id="client-offer-vat"', 'id="client-offer-ttc"', 'id="client-offer-sections"']) expect(view).toContain(id)
+    // the same two sheets as the offer page (same action, same rule): 2 taps, no page load
+    expect(view).toContain('<SheetOpen id="client-offer-accept" target={ACCEPT_SHEET} className="es-btn es-btn-yellow">')
+    expect(view).toContain('<SheetOpen id="client-offer-change" target={REMARKS_SHEET}')
+    expect(view).toContain('{quote?.answerable && <OfferSheets ')
     expect(DEVIS).toContain('answerable: canRespond(offer, loaded.version.status, todayIso())')
-    expect(DEVIS).toContain('<RequestsBlock ')
+    // «مطالبي» (requests, notifications, simulations): in a sheet from «⋯», read only when asked
+    expect(DEVIS).toContain('requests={sp.demandes ? <RequestsBlock ')
+    expect(view).toContain('<Sheet id={REQUESTS_SHEET} param="demandes"')
+    expect(HOME).toContain("{ id: 'more-requests', href: `${base}/devis?demandes=1`, label: d.myRequests }")
   })
 
   it('القبول يفتح باب «صور الورشة»؛ الملاحظات ترجع للعرض', () => {

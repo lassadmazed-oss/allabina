@@ -496,3 +496,13 @@ button.es-row:hover { border-color: var(--ink); }
 .es-next .es-btn-dark:hover { background: rgba(255, 255, 255, .1); }
 .es-quiet-line { margin: 6px 2px 0; font-size: .85rem; color: var(--muted); }
 .es-quiet-line a { color: var(--ink); font-weight: 600; }
+
+/* «الديفي والعقد» (order F): the final amount first, on a soft gold; the big parts as bars */
+.es-total { padding: 10px 12px; border-radius: 14px; background: var(--yellow-soft); }
+.es-total .es-price { margin: 2px 0; }
+.es-parts { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.es-parts li { display: grid; gap: 3px; }
+.es-parts-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: .9rem; }
+.es-parts .es-bar { display: block; height: 6px; border-radius: 99px; background: var(--paper-2); overflow: hidden; }
+.es-parts .es-bar > i { display: block; height: 100%; background: var(--yellow); border-radius: inherit; }
+@media (min-width: 1024px) { .es-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 28px; } }

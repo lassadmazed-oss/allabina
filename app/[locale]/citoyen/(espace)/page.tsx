@@ -102,6 +102,7 @@ export default async function CitizenHome({ params, searchParams }: { params: Pr
       more={[
         { id: 'more-devis', href: `${base}/devis`, label: d.doors.devis },
         { id: 'more-photos', href: `${base}/chantier`, label: d.doors.photos, count: overview.photos || undefined },
+        { id: 'more-requests', href: `${base}/devis?demandes=1`, label: d.myRequests },
         { id: 'more-voice', href: `${base}/avis`, label: d.doors.voice },
         { id: 'more-news', href: `${base}?nouvelles=1`, label: h.news, count: news.filter((n) => !n.read).length || undefined },
       ]}
