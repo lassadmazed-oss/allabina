@@ -70,37 +70,36 @@ export default async function EstimatePage({
   // يبداو كيف يوصل — كانت ثلاث رحلات متتابعة بعد الصلاحيات.
   const loadedRead = loadVersion(id)
   const editableOf = (l: Awaited<typeof loadedRead>) => !!l && canManage && isEditable(l.version.status)
-  const [loaded, units, laborCategories, equipment, offers, { data: catalogueData }, { data: libraryData }, { data: linkedData }] = await Promise.all([
+  // الديفي يتحضّر في «حضّر الديفي» (29/11/2026، صاحب المشروع: «ما تبدل حتى شيء في الانترفاس نتاع الدوفيات»): إصدار
+  // مازال يتكتب يتحلّ في الجدول (ميتري الخدمة متاعو). الشاشة المفصّلة القديمة تقعد بـ«?vue=detail» — ما تنحّاش.
+  // السرعة (V4، 07/12): الميتري يتلوّج مع الديفي (كان رحلة بعد الكلّ)، وكي الصفحة باش تتحوّل للجدول ما نقراوش
+  // الكاتالوج (3000 سلعة) ولا مكتبة البنود: كانو يتقراو ويترماو.
+  const detail = sp.vue === 'detail'
+  const canOpen = has('estimates.metre') || has('estimates.prices') || canManage
+  const metreRead = Promise.all([loadedRead, detail ? Promise.resolve(null) : workingMetreOf(id)]).then(async ([l, working]) => {
+    if (!l || detail || !isEditable(l.version.status)) return null
+    return working ?? (canOpen && fitsTable(l.items) ? await openWorkingMetre({ versionId: id, projectId: l.project.id, title: l.estimate.title, items: l.items, actor: session, locale }) : null)
+  })
+  const editorRead = Promise.all([loadedRead, metreRead]).then(([l, metre]) => !metre && editableOf(l))
+  const [loaded, metreId, units, laborCategories, equipment, offers, { data: catalogueData }, { data: libraryData }, { data: linkedData }] = await Promise.all([
     loadedRead,
+    metreRead,
     getAllUnits(),
     getLaborCategories(),
     getCurrentEquipment(),
     seeOffers ? getOffersByVersion(id) : Promise.resolve([]),
-    loadedRead.then(async (l) =>
-      editableOf(l) ? await sb().from('materials').select('ref, name_ar, name_fr').eq('status', 'validated').order('name_fr').limit(3000) : { data: [] }
-    ),
+    editorRead.then(async (editor) => (editor ? await sb().from('materials').select('ref, name_ar, name_fr').eq('status', 'validated').order('name_fr').limit(3000) : { data: [] })),
     // مكتبة البنود: تسمية ووحدة وسعر يد عاملة جاهزة (قائمة صاحب المشروع)
-    loadedRead.then(async (l) =>
-      editableOf(l)
-        ? await sb().from('work_items').select('id, code, work_category_id, name_ar, name_fr, unit, labor_min, labor_max, labor_rate').eq('is_active', true).order('sort')
-        : { data: [] }
+    editorRead.then(async (editor) =>
+      editor ? await sb().from('work_items').select('id, code, work_category_id, name_ar, name_fr, unit, labor_min, labor_max, labor_rate').eq('is_active', true).order('sort') : { data: [] }
     ),
     loadedRead.then(async (l) =>
       l && seeOffers ? await sb().from('housing_requests').select('id, ref, status, citizens(full_name)').eq('project_id', l.project.id).order('created_at', { ascending: false }) : { data: [] }
     ),
   ])
   if (!loaded) notFound()
+  if (metreId) redirect(`/${locale}/admin/metres/${metreId}${sp.ok ? `?ok=${encodeURIComponent(sp.ok)}` : ''}`)
   const { version, estimate, project, items, lots, siblings } = loaded
-
-  // الديفي يتحضّر في «حضّر الديفي» (29/11/2026، صاحب المشروع: «ما تبدل حتى شيء في الانترفاس نتاع الدوفيات»): إصدار
-  // مازال يتكتب يتحلّ في الجدول (ميتري الخدمة متاعو). الشاشة المفصّلة القديمة تقعد بـ«?vue=detail» — ما تنحّاش.
-  if (isEditable(version.status) && sp.vue !== 'detail') {
-    const working = await workingMetreOf(id)
-    const canOpen = has('estimates.metre') || has('estimates.prices') || canManage
-    const metreId =
-      working ?? (canOpen && fitsTable(items) ? await openWorkingMetre({ versionId: id, projectId: project.id, title: estimate.title, items, actor: session, locale }) : null)
-    if (metreId) redirect(`/${locale}/admin/metres/${metreId}${sp.ok ? `?ok=${encodeURIComponent(sp.ok)}` : ''}`)
-  }
   const editable = editableOf(loaded)
   const catalogue = (catalogueData ?? []) as CatalogueItem[]
   const library = (libraryData ?? []) as LibraryItem[]

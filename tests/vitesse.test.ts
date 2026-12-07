@@ -245,7 +245,7 @@ describe('الأنماط اللي تتعاود: اسم قصير، نفس الش�
     const alone = files.filter((f) => /className=\{(tdCls|thCls|inputCls)\}/.test(read(f)))
     expect(alone).toEqual([])
     expect(files.filter((f) => read(f).includes('className="ui-input"')).length).toBeGreaterThan(50)
-  })
+  }, 60_000) // يقرا كلّ ملفّات المستودع: 5 ثواني ما تكفيش كي يخدمو أربعة وكلاء على نفس الجهاز (V4، 07/12/2026)
 
   it('مصفوفة صلاحيات الأدوار يرسمها المتصفّح من معطيات قصيرة، بنفس الأسماء', () => {
     const page = read('app/[locale]/admin/utilisateurs/page.tsx')

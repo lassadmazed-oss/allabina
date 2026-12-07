@@ -4,6 +4,7 @@ import { ACCOUNT_HINT_COOKIE, BASKET_COOKIE_NAME, CARRY_COOKIE_NAME, hintChange 
 import { filterKey, type FilterPage } from './lib/filter-key'
 import { isAreaBand } from './lib/models'
 import { packAudience } from './lib/partners'
+import { SHORT_SESSION_COOKIE, sessionOnly } from './lib/ds/remember'
 import { SESSION_COOKIE_OPTIONS } from './lib/session-cookie'
 import { isWorkKind } from './lib/work-kinds'
 
@@ -62,7 +63,10 @@ export async function middleware(request: NextRequest) {
       setAll: (list) => {
         for (const { name, value } of list) request.cookies.set(name, value)
         response = next()
-        for (const { name, value, options } of list) response.cookies.set(name, value, options)
+        // «خلّيني داخل في الجهاز هذا» (V4، 07/12): حساب نحّى العلامة (`labina-short`) ← الرمز المتجدّد يتكتب بلا مدّة
+        // (يتمسح كي يسكّر المتصفّح). المسح (قيمة فارغة، maxAge 0) يبقى كيما هو، وإلّا الكعكة ما تتمسحش
+        const short = request.cookies.has(SHORT_SESSION_COOKIE)
+        for (const { name, value, options } of list) response.cookies.set(name, value, short && value ? sessionOnly(options) : options)
       },
     },
   })

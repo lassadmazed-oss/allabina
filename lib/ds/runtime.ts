@@ -665,8 +665,10 @@ export function runDesign() {
        The centre logo sits on the dark card; the others line up on both sides, smaller. Arrows, dots, swipe,
        and a click on a side card bring it to the centre. It moves on its own every 2.8 s (paused on hover,
        off screen or in a hidden tab). The two endless rows under it are pure CSS. */
+    // V4 (07/12/2026): only the carousel (row + arrows); `.partners` can be there with no partners and no arrows,
+    // and a null here stopped every animation after it and crashed the home page
     const partners = $('.partners');
-    if (partners) {
+    if (partners && $('.pt-row', partners) && $('.pt-next', partners) && $('.pt-prev', partners)) {
       const row = $('.pt-row', partners);
       const items = $$('li', row);
       const dots = $$('.pt-dots button', partners);
@@ -856,10 +858,12 @@ export function runDesign() {
     }
 
     /* ---------- footer: yellow light follows the cursor over the big wordmark ---------- */
+    // V4 (07/12/2026): the wordmark can sit outside `.site-footer` (the home page crashed on a null here)
     const word = $('.ft-word-in');
-    if (motion && word) {
+    const wordArea = word && (word.closest('.site-footer') || word.parentElement);
+    if (motion && word && wordArea) {
       let raf;
-      $('.site-footer').addEventListener('pointermove', (e) => {
+      wordArea.addEventListener('pointermove', (e) => {
         cancelAnimationFrame(raf);
         raf = T.raf(() => {
           const r = word.getBoundingClientRect();

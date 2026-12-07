@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { PHOTOS, photoFile, type PhotoName } from '@/components/ds/v4/photos'
-import { SHORT_SESSION_COOKIE, isSessionCookie, sessionOnly, wantsShortSession } from '@/lib/ds/remember'
+import { HINT_COOKIE, SHORT_SESSION_COOKIE, hintOptions, isSessionCookie, sessionOnly, wantsShortSession } from '@/lib/ds/remember'
 import { SESSION_COOKIE_OPTIONS } from '@/lib/session-cookie'
 
 /**
@@ -43,6 +43,16 @@ describe('«خلّيني داخل في الجهاز هذا» (الدخول)', ()
     expect(a).toContain('return await loginAction(prev, form)')
     expect(a).toContain('throw error')
   })
+
+  it('الدخول يحطّ علامة «عندو حساب» بنفسو (Next يرمي كعكات الصفحة اللي بعد العملية)، بنفس خصائص الـmiddleware', () => {
+    expect(HINT_COOKIE).toBe('labina-hint')
+    expect(hintOptions(false)).toMatchObject({ path: '/', sameSite: 'lax', httpOnly: false, maxAge: 60 * 60 * 24 * 30 })
+    expect(hintOptions(true)).not.toHaveProperty('maxAge')
+    expect(hintOptions(true)).toMatchObject({ path: '/', httpOnly: false })
+    expect(read('lib/ds/login-action.ts')).toContain("store.set(HINT_COOKIE, '1', hintOptions(short))")
+    // نفس العلامة اللي يحطّها الـmiddleware (withHint): كان تتبدّل غادي، تتبدّل هنا زادة
+    expect(read('middleware.ts')).toContain("response.cookies.set(ACCOUNT_HINT_COOKIE, '1', { path: '/', sameSite: 'lax', secure: process.env.NODE_ENV === 'production', httpOnly: false, maxAge: 60 * 60 * 24 * 30 })")
+  })
 })
 
 describe('لبنات V4 (components/ds/v4)', () => {
@@ -59,6 +69,10 @@ describe('لبنات V4 (components/ds/v4)', () => {
     const nf = read('components/ds/v4/NotFoundV4.tsx')
     expect(nf.split('btn btn-primary').length - 1).toBe(1)
     expect(nf).toContain('<TileGrid tiles={doorTiles(locale, x.doors)}')
+    // الشريحة (32 KB) في قطعة وحدها، تتحمّل كي الرابط المكسور تحت قسم عمومي برك؛ ولا في not-found.tsx (يتبعث مع كلّ صفحة)
+    expect(nf).toContain("dynamic(() => import('@/components/ds/parts').then((m) => m.DsSprite))")
+    expect(nf).toContain('{isPublicPath(pathname) && <LazySprite />}')
+    expect(read('app/[locale]/not-found.tsx')).not.toContain('DsSprite')
     const forbidden = read('app/[locale]/interdit/page.tsx')
     expect(forbidden).toContain('photo="phase-structure"')
     expect(forbidden).not.toMatch(/getSession|cookies\(|headers\(/)

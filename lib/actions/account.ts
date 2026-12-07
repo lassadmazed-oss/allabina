@@ -7,6 +7,7 @@ import { STAFF_PASSWORD_MIN, requireStaff } from '@/lib/auth'
 import { withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { authClient, sb } from '@/lib/supabase'
+import { markSignedIn } from '@/lib/signed-in-hint'
 
 /**
  * «حسابي» — الموظّف يبدّل كلمة سرّه بيده (طلب صاحب المشروع، 19/11/2026: «اعطيني تغيير مود
@@ -45,7 +46,8 @@ export async function changeStaffPasswordAction(form: FormData): Promise<void> {
 
   // تبديل الكلمة يُسقط الجلسات القديمة (ومنها هذه): يدخل من جديد بالكلمة الجديدة
   const client = await authClient()
-  await client.auth.signInWithPassword({ email: session.email, password })
+  const { error: signInError } = await client.auth.signInWithPassword({ email: session.email, password })
+  if (!signInError) await markSignedIn()
 
   await audit(session, 'user.password_change', 'user', session.userId)
   redirect(withFlash(page, 'ok', 'password_set'))

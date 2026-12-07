@@ -191,7 +191,8 @@ export default async function PublicHeader({
             {menu.map((item, k) => (
               <Link key={item.href} href={item.href} style={v({ '--k': k })}>
                 <span className="mm-ic">
-                  <Ic3d name={item.icon} size={40} />
+                  {/* V4 (07/12/2026، صورة صاحب المشروع): تتحمّل مع الصفحة، موش «lazy» داخل القائمة المسكّرة */}
+                  <Ic3d name={item.icon} size={40} eager />
                 </span>
                 {item.label}
               </Link>
@@ -217,20 +218,20 @@ export default async function PublicHeader({
             <DsVisitorOnly initial={initial}>
               <Link href={to('/citoyen/entrer')}>
                 <span className="mm-dot">
-                  <Ic3d name="avatar" size={24} />
+                  <Ic3d name="avatar" size={24} eager />
                 </span>
                 {L('أنشئ حسابك', t.auth.citizenSignup)}
               </Link>
             </DsVisitorOnly>
             <LangLink href={`/${other}${path}`} other={other}>
               <span className="mm-dot">
-                <Ic3d name="globe" size={24} />
+                <Ic3d name="globe" size={24} eager />
               </span>
               {t.common.otherLang}
             </LangLink>
             <a href={companyPhoneHref()}>
               <span className="mm-dot">
-                <Ic3d name="phone" size={24} />
+                <Ic3d name="phone" size={24} eager />
               </span>
               <span dir="ltr">{phone}</span>
             </a>

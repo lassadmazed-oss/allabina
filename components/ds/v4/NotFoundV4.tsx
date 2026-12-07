@@ -1,10 +1,10 @@
 'use client'
 
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import BackArrow from '@/components/BackArrow'
 import { AccountLoader, useHeaderAccount } from '@/components/HeaderAccount'
-import { DsSprite } from '@/components/ds/parts'
 import { Ic3d } from '@/components/ds/light'
 import { ArrowGlyph, BareBrand, LogoMark } from '@/components/ds/b6/parts'
 import { DoorScreen, TileGrid, doorTiles } from '@/components/ds/v4/kit'
@@ -14,6 +14,12 @@ import { isPublicPath } from '@/lib/public-paths'
 import '@/styles/ds/style.css'
 import '@/styles/ds-b6.css'
 import '@/styles/ds-v4.css'
+
+/**
+ * شريحة الأيقونات (32 KB) في قطعة وحدها: تتحمّل كي الرابط المكسور تحت قسم عمومي برك (أسفل الموقع يستعملها).
+ * موش في not-found.tsx (الخادم): Next يبعث عنصر not-found مع كلّ صفحة تحت [locale]، فكانت تزيد 32 KB لكلّ صفحة.
+ */
+const LazySprite = dynamic(() => import('@/components/ds/parts').then((m) => m.DsSprite))
 
 export type NotFoundV4Texts = {
   title: string
@@ -53,7 +59,7 @@ export default function NotFoundV4({ texts }: { texts: { ar: NotFoundV4Texts; fr
         <>
           <AccountLoader locale={locale} />
           {/* رابط مكسور تحت قسم عمومي (/ar/projet/…): أسفل الموقع يبان تحت، وأيقوناتو من الشريحة */}
-          {isPublicPath(pathname) && <DsSprite />}
+          {isPublicPath(pathname) && <LazySprite />}
           <div className="no-print b6-back">
             <BackArrow label={x.back} signedIn={signedIn} />
           </div>

@@ -24,6 +24,7 @@ export function Stat({
   tone,
   amount,
   locale,
+  on,
 }: {
   value: React.ReactNode
   label: string
@@ -34,6 +35,8 @@ export function Stat({
   tone?: 'gold' | 'ink' | 'warn'
   amount?: number | null
   locale?: Locale
+  /** the tile is the filter in use (a tile that filters the list below) */
+  on?: boolean
 }) {
   const body = (
     <>
@@ -46,9 +49,9 @@ export function Stat({
       {hint ? <span className="ak-stat-h">{hint}</span> : null}
     </>
   )
-  const cls = `ak-stat${tone ? ` ak-stat--${tone}` : ''}`
+  const cls = `ak-stat${tone ? ` ak-stat--${tone}` : ''}${on ? ' ak-stat--on' : ''}`
   return href ? (
-    <Link href={href} className={`${cls} ak-stat--link`}>
+    <Link href={href} className={`${cls} ak-stat--link`} aria-current={on ? 'true' : undefined} scroll={false}>
       {body}
     </Link>
   ) : (

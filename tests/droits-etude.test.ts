@@ -161,10 +161,12 @@ describe('الصفحات: كلّ نموذج يظهر لمن يحمل علامت�
     const edit = read(`${A}/projets/[id]/modifier/page.tsx`)
     expect(edit).toContain("const session = await requireStaff(locale, 'projects.file')")
     expect(edit).toContain("contract={session.permissions.has('projects.contract')}")
-    const create = read(`${A}/projets/nouveau/page.tsx`)
-    expect(create).toContain("await requireStaff(locale, 'projects.file')")
+    // V4 (agent 3): «مشروع جديد» opens in the list's sheet, only for projects.file (the save action checks it again)
+    const create = read(`${A}/projets/page.tsx`)
+    expect(create).toContain("const canManage = session.permissions.has('projects.file')")
+    expect(create).toContain("const creating = canManage && sp.nouveau === '1'")
     expect(create).toContain("contract={session.permissions.has('projects.contract')}")
-    expect(read(`${A}/projets/page.tsx`)).toContain("session.permissions.has('projects.file')")
+    expect(read(`${A}/projets/nouveau/page.tsx`)).toContain('redirect(`/${locale}/admin/projets?${q}`)')
   })
 
   it('اللوطات، المخابر، الديفي، المتري، والأسعار', () => {

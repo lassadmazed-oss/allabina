@@ -1,13 +1,14 @@
 'use server'
 
 import { rememberDevice } from '@/lib/citizen-devices'
-import { headers } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { emailPartnerSignup } from '@/lib/emails'
 import { adoptVisitorBasket } from '@/lib/board-draft'
 import { PASSWORD_MIN, normalizePhone, phoneAlias } from '@/lib/citizens'
 import { DEV_ACCOUNTS, devLoginEnabled } from '@/lib/dev-login'
+import { HINT_COOKIE, SHORT_SESSION_COOKIE } from '@/lib/ds/remember'
 import { citizenNext, EMAIL_MAX, isEmailAddress, withFlash } from '@/lib/form'
 import { keyHash, takeFormSlot } from '@/lib/form-limits'
 import { toLocale } from '@/lib/i18n'
@@ -20,6 +21,7 @@ import { authClient, sb } from '@/lib/supabase'
 import { humanCheck } from '@/lib/turnstile'
 import { branchDraftsFrom, type BranchDraft } from '@/lib/branch-drafts'
 import { saveSignupBranches } from '@/lib/signup-branches'
+import { markSignedIn } from '@/lib/signed-in-hint'
 
 /**
  * الدخول والخروج وتسجيل المزوّد.
@@ -99,6 +101,10 @@ export async function logoutAction(form: FormData): Promise<void> {
   const keep = next !== '' && citizenNext(next, locale) === next ? `?next=${encodeURIComponent(next)}` : ''
   const client = await authClient()
   await client.auth.signOut()
+  // «خلّيني داخل» (V4): العلامة تمشي مع الجلسة، والدخول الجاي يبدا من الافتراضي
+  const store = await cookies()
+  store.delete(SHORT_SESSION_COOKIE)
+  store.delete(HINT_COOKIE)
   redirect(`/${locale}/${AFTER_LOGOUT.includes(back) ? back : 'connexion'}${keep}`)
 }
 
@@ -120,6 +126,7 @@ export async function devLoginAction(form: FormData): Promise<void> {
     password: process.env.DEMO_PASSWORD ?? '',
   })
   if (error || !data.user) redirect(`${login}?dev=missing`)
+  await markSignedIn()
 
   const { data: profile } = await sb().from('users').select('kind').eq('id', data.user.id).maybeSingle()
   redirect(profile?.kind === 'staff' ? `/${locale}/admin` : profile?.kind === 'supplier' ? `/${locale}/fournisseur` : `/${locale}/citoyen`)
@@ -245,7 +252,8 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
   await emailPartnerSignup(supplier.id as string, { welcome: false })
 
   const client = await authClient()
-  await client.auth.signInWithPassword({ email: phoneAlias(phone), password })
+  const { error: signInError } = await client.auth.signInWithPassword({ email: phoneAlias(phone), password })
+  if (!signInError) await markSignedIn()
   // الجهاز المعروف: «نسيت كلمة السرّ» من هذا المتصفّح يمشي أسرع؛ وما اختارو زائراً يدخل لوحتو
   await rememberDevice(citizen.id as string)
   await adoptVisitorBasket(citizen.id as string)
