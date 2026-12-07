@@ -245,4 +245,7 @@ None yet.
 
 ## Ask the owner
 
+- Projects list (07/12): the card no longer shows the technical lead (it is on the project file). Must it come back on the card,
+  or as a "my projects" chip?
+
 - (none for now: the manager confirmed the door list, 07/12)
