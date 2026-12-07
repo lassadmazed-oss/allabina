@@ -81,3 +81,68 @@
 
 /* ممنوع: الشريحة الصفراء تحت اللوحة */
 :where(.ds) .b6-bare .b6-chip-top { margin-top: 22px; }
+
+/* ---------- الأقسام تحت الواجهة (صفحات الدفعة) ---------- */
+:where(.ds) .b6-sec { padding: 72px 0 24px; }
+:where(.ds) .b6-sec--end { padding: 40px 0 96px; }
+:where(.ds) .b6-chip-gap { margin-top: 22px; }
+:where(.ds) .b6-hero-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 24px; }
+
+/* ---------- التطبيق (/application) ---------- */
+:where(.ds) .b6-app-icon { width: 96px; height: 96px; border-radius: 26px; box-shadow: 0 0 0 6px #fff, 0 26px 48px -22px rgba(20, 23, 26, .7); }
+:where(.ds) .ct-ways.b6-benefits { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 980px; margin-inline: auto; }
+:where(.ds) .b6-benefit { margin-top: auto; font-family: var(--font-head); font-size: 17px; font-weight: 600; line-height: 1.5; }
+
+/* «اختار تليفونك»: بطاقة الأندرويد صفراء (كيما «عيّطلنا» في contact.html)، الآيفون بيضاء */
+:where(.ds) .b6-install { display: grid; gap: 14px; }
+:where(.ds) .b6-install-now { justify-self: center; }
+:where(.ds) .b6-devs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+:where(.ds) .b6-dev {
+  display: flex; flex-direction: column; gap: 18px; padding: 24px; border-radius: 28px; text-align: start;
+  background: #fff; border: 1px solid var(--line); box-shadow: 0 30px 60px -50px rgba(20, 23, 26, .6); transition: box-shadow .3s;
+}
+:where(.ds) .b6-dev--android { background: var(--yellow); border-color: var(--yellow); }
+:where(.ds) .b6-dev.is-mine { box-shadow: 0 0 0 3px var(--ink), 0 30px 60px -40px rgba(20, 23, 26, .7); }
+:where(.ds) .b6-dev-top { display: flex; align-items: center; gap: 14px; }
+:where(.ds) .b6-dev-ic { flex: none; width: 64px; height: 64px; padding: 6px; border-radius: 20px; background: #FBF3DC; }
+:where(.ds) .b6-dev--android .b6-dev-ic { background: rgba(255, 255, 255, .55); }
+:where(.ds) .b6-dev small { display: block; font-family: var(--font-head); font-size: 13px; font-weight: 500; color: var(--muted); }
+:where(.ds) .b6-dev--android small { color: rgba(20, 23, 26, .72); }
+:where(.ds) .b6-dev h3 { display: flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 700; }
+:where(.ds) .b6-share { flex: none; width: 22px; height: 22px; }
+:where(.ds) .b6-mine {
+  align-self: flex-start; margin-inline-start: auto; padding: 6px 12px; border-radius: 999px; background: var(--ink); color: #fff;
+  font-family: var(--font-head); font-size: 12.5px; font-weight: 600; line-height: 1.3; white-space: nowrap;
+}
+:where(.ds) .b6-dev-go { justify-content: space-between; width: 100%; }
+:where(.ds) .b6-steps { display: grid; gap: 12px; }
+:where(.ds) .b6-steps li { display: flex; align-items: flex-start; gap: 12px; font-size: 15px; line-height: 1.75; }
+:where(.ds) .b6-steps b {
+  display: grid; place-items: center; flex: none; width: 30px; height: 30px; margin-top: -1px; border-radius: 50%;
+  background: var(--ink); color: var(--yellow); font-family: var(--font-head); font-size: 14px; font-weight: 700; line-height: 1;
+}
+:where(.ds) .b6-dev-note { padding: 12px 14px; border-radius: 16px; background: #F4EFE3; font-size: 13.5px; line-height: 1.75; color: var(--muted); }
+:where(.ds) .b6-dev-desk { text-align: center; font-size: 14px; color: var(--muted); }
+/* مثبّت، ولّا داخل فيسبوك/إنستغرام */
+:where(.ds) .b6-note {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 16px; max-width: 760px; margin-inline: auto;
+  padding: 20px 22px; border-radius: 24px; background: #fff; border: 1px solid var(--line); text-align: start; font-size: 15.5px; line-height: 1.8;
+}
+:where(.ds) .b6-note .ic3d { flex: none; width: 48px; height: 48px; }
+:where(.ds) .b6-note p { flex: 1 1 260px; }
+:where(.ds) .b6-note--ok { background: #E3F4EA; border-color: #BFE3CD; color: #1E5B3C; font-family: var(--font-head); font-weight: 600; }
+
+@media (max-width: 760px) {
+  :where(.ds) .b6-sec { padding: 48px 0 16px; }
+  :where(.ds) .b6-sec--end { padding: 28px 0 72px; }
+  :where(.ds) .b6-app-icon { width: 80px; height: 80px; border-radius: 22px; }
+  :where(.ds) .ct-ways.b6-benefits { grid-template-columns: minmax(0, 1fr); }
+  :where(.ds) .b6-benefits .ct-way { flex-direction: row; align-items: center; gap: 12px; }
+  :where(.ds) .b6-benefit { margin: 0; font-size: 15px; }
+  :where(.ds) .b6-devs { grid-template-columns: minmax(0, 1fr); }
+  :where(.ds) .b6-dev { gap: 14px; padding: 18px 16px; border-radius: 22px; }
+  :where(.ds) .b6-dev-ic { width: 52px; height: 52px; border-radius: 16px; }
+  :where(.ds) .b6-dev h3 { font-size: 18px; }
+  :where(.ds) .b6-dev-go { --h: 54px; padding-block: 8px; padding-inline: 20px 14px; font-size: 15.5px; line-height: 1.3; white-space: normal; text-align: start; }
+  :where(.ds) .b6-steps li { font-size: 14.5px; }
+}
