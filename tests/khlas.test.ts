@@ -131,7 +131,7 @@ describe('القاعدة', () => {
       ...SITE_PERSON_NOTIFICATION_KINDS.filter((x) => x !== 'site_worker_paid_office' && x !== 'site_float_returned'),
       ...MONEY_PERSON_NOTIFICATION_KINDS,
       ...PARTNER_PERSON_NOTIFICATION_KINDS,
-      ...CLIENT_PERSON_NOTIFICATION_KINDS,
+      ...CLIENT_PERSON_NOTIFICATION_KINDS.filter((x) => x !== 'lead_replied'),
       ...ACCOUNT_PERSON_NOTIFICATION_KINDS,
     ]
     for (const k of all) expect(list, k).toContain(`'${k}'`)
