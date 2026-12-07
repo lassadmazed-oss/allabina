@@ -1,0 +1,383 @@
+/*
+ * الدفعة 6 من إعادة التصميم (07/12/2026، «اخدم على الصفحات اللي ما صمّمتهاش باش يتماشاو مع الجديد»): الصفحات اللي
+ * ما عندهاش توأم في allabina-desing — ما لقيناهاش، ممنوع، التطبيق، المهنيين، مشروعك، العروض — مبنيين بلبنات التصميم
+ * (style.css: الألوان، الخطوط، .btn، .chip، .pt-chip/.pt-gold/.pt-sun، .section-head؛ legal.css: .lg-hero، .ct-way…).
+ * هنا برك القطع اللي ما فماش منها في التصميم، بنفس شكلو. كلّ كلاس يبدا بـb6-.
+ */
+
+/* ---------- الفرنسي: الأسهم تمشي للقدّام (التصميم مرسوم للعربي، السهم يشوف للشمال) ---------- */
+[dir='ltr'] :where(.ds) .b6-flip { scale: -1 1; }
+
+/* ---------- الصفحات بلا رأس: ما لقيناهاش (404) وممنوع ---------- */
+:where(.ds) .b6-bare {
+  position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; min-height: 100dvh;
+  background: linear-gradient(180deg, #FBF8F2, #F6F1E6);
+}
+:where(.ds) .b6-bare .pt-sun { top: auto; bottom: -290px; left: -210px; }
+:where(.ds) .b6-bare .pt-dotgrid { top: 130px; left: auto; right: 42px; }
+[dir='ltr'] :where(.ds) .b6-bare .pt-sun { left: auto; right: -210px; }
+[dir='ltr'] :where(.ds) .b6-bare .pt-dotgrid { right: auto; left: 42px; }
+:where(.ds) .b6-bare-top { position: relative; z-index: 2; display: flex; justify-content: center; padding-top: max(18px, env(safe-area-inset-top)); }
+:where(.ds) .b6-bare-in {
+  position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding-block: 36px 84px; text-align: center;
+}
+:where(.ds) .b6-bare h1 { margin: 16px 0 10px; font-size: clamp(30px, 3.8vw, 50px); font-weight: 700; line-height: 1.3; }
+:where(.ds) .b6-bare .b6-lead { max-width: 34em; font-size: 17px; line-height: 1.85; color: var(--muted); }
+:where(.ds) .b6-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 28px; }
+:where(.ds) .b6-acts .btn { --h: 54px; }
+
+/* العلامة والاسم (كيما رأس صفحات الدخول متاع التصميم، .ax-top .brand) */
+:where(.ds) .b6-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--ink); text-decoration: none; }
+:where(.ds) .b6-brand-mark { width: 40px; height: 40px; flex: none; transition: rotate .6s var(--ease-out); }
+:where(.ds) .b6-brand:hover .b6-brand-mark { rotate: -30deg; }
+:where(.ds) .b6-brand-text { display: flex; flex-direction: column; align-items: flex-start; padding-inline-start: 10px; border-inline-start: 1.5px solid var(--yellow); line-height: 1; }
+:where(.ds) .b6-brand-ar { font-family: var(--font-head); font-size: 22px; font-weight: 700; line-height: 1.15; }
+:where(.ds) .b6-brand-en { margin-top: 3px; font-family: var(--font-head); font-size: 9.5px; font-weight: 600; letter-spacing: .32em; color: var(--muted); }
+
+/* «404»: الصفر هو علامة اللَّبنة الذهبية، تدور شويّة */
+:where(.ds) .b6-code {
+  display: inline-flex; align-items: center; gap: .04em; direction: ltr; margin: 0;
+  font-family: var(--font-head); font-size: clamp(104px, 17vw, 210px); font-weight: 700; line-height: 1; letter-spacing: -.02em; color: var(--ink);
+}
+:where(.ds) .b6-code-o { width: .78em; height: .78em; flex: none; animation: ds-b6Spin 14s linear infinite; }
+@keyframes ds-b6Spin { to { rotate: 360deg; } }
+
+/* أيقونة كبيرة في لوحة (ممنوع) */
+:where(.ds) .b6-tile {
+  display: grid; place-items: center; width: 128px; height: 128px; padding: 14px; border-radius: 36px;
+  background: #fff; border: 1px solid var(--line); box-shadow: 0 30px 60px -40px rgba(20, 23, 26, .6);
+}
+:where(.ds) .b6-tile .ic3d { animation: ds-icFloat 5s ease-in-out infinite; }
+
+/* «ولّا امشي لـ»: شرائح بأيقونات ثلاثية الأبعاد */
+:where(.ds) .b6-quick { margin-top: 40px; }
+:where(.ds) .b6-quick-t { font-family: var(--font-head); font-size: 14px; font-weight: 500; color: var(--muted); }
+:where(.ds) .b6-quick ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+:where(.ds) .b6-quick .chip { text-decoration: none; transition: border-color .25s, translate .35s var(--ease-out); }
+:where(.ds) .b6-quick .chip:hover { border-color: var(--ink); translate: 0 -2px; }
+
+/* سهم الرجوع اللي يطفى فوق (BackArrow): دائرة بيضاء بخطّ التصميم */
+:where(.ds) .b6-back {
+  position: fixed; inset-inline-start: 14px; top: max(14px, env(safe-area-inset-top)); z-index: 30;
+}
+:where(.ds) .b6-back a {
+  display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; color: var(--ink); text-decoration: none;
+  background: #fff; border: 1px solid var(--line); box-shadow: 0 10px 24px -16px rgba(20, 23, 26, .55); transition: border-color .25s;
+}
+:where(.ds) .b6-back a:hover { border-color: var(--ink); }
+
+@media (max-width: 760px) {
+  :where(.ds) .b6-bare .pt-dotgrid { display: none; }
+  :where(.ds) .b6-bare-in { padding-block: 28px 64px; }
+  :where(.ds) .b6-bare h1 { font-size: clamp(26px, 7.6vw, 34px); }
+  :where(.ds) .b6-bare .b6-lead { font-size: 15.5px; }
+  :where(.ds) .b6-acts { flex-direction: column; align-items: stretch; width: 100%; max-width: 360px; }
+  :where(.ds) .b6-tile { width: 108px; height: 108px; border-radius: 30px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.ds) .b6-code-o, :where(.ds) .b6-tile .ic3d { animation: none; }
+}
+
+/* ممنوع: الشريحة الصفراء تحت اللوحة */
+:where(.ds) .b6-bare .b6-chip-top { margin-top: 22px; }
+
+/* ---------- الأقسام تحت الواجهة (صفحات الدفعة) ---------- */
+:where(.ds) .b6-sec { padding: 72px 0 24px; }
+:where(.ds) .b6-sec--end { padding: 40px 0 96px; }
+:where(.ds) .b6-chip-gap { margin-top: 22px; }
+:where(.ds) .b6-hero-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 24px; }
+
+/* ---------- التطبيق (/application) ---------- */
+:where(.ds) .b6-app-icon { width: 96px; height: 96px; border-radius: 26px; box-shadow: 0 0 0 6px #fff, 0 26px 48px -22px rgba(20, 23, 26, .7); }
+:where(.ds) .ct-ways.b6-benefits { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 980px; margin-inline: auto; }
+:where(.ds) .b6-benefit { margin-top: auto; font-family: var(--font-head); font-size: 17px; font-weight: 600; line-height: 1.5; }
+
+/* «اختار تليفونك»: بطاقة الأندرويد صفراء (كيما «عيّطلنا» في contact.html)، الآيفون بيضاء */
+:where(.ds) .b6-install { display: grid; gap: 14px; }
+:where(.ds) .b6-install-now { justify-self: center; }
+:where(.ds) .b6-devs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+:where(.ds) .b6-dev {
+  display: flex; flex-direction: column; gap: 18px; padding: 24px; border-radius: 28px; text-align: start;
+  background: #fff; border: 1px solid var(--line); box-shadow: 0 30px 60px -50px rgba(20, 23, 26, .6); transition: box-shadow .3s;
+}
+:where(.ds) .b6-dev--android { background: var(--yellow); border-color: var(--yellow); }
+:where(.ds) .b6-dev.is-mine { box-shadow: 0 0 0 3px var(--ink), 0 30px 60px -40px rgba(20, 23, 26, .7); }
+:where(.ds) .b6-dev-top { display: flex; align-items: center; gap: 14px; }
+:where(.ds) .b6-dev-ic { flex: none; width: 64px; height: 64px; padding: 6px; border-radius: 20px; background: #FBF3DC; }
+:where(.ds) .b6-dev--android .b6-dev-ic { background: rgba(255, 255, 255, .55); }
+:where(.ds) .b6-dev small { display: block; font-family: var(--font-head); font-size: 13px; font-weight: 500; color: var(--muted); }
+:where(.ds) .b6-dev--android small { color: rgba(20, 23, 26, .72); }
+:where(.ds) .b6-dev h3 { display: flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 700; }
+:where(.ds) .b6-share { flex: none; width: 22px; height: 22px; }
+:where(.ds) .b6-mine {
+  align-self: flex-start; margin-inline-start: auto; padding: 6px 12px; border-radius: 999px; background: var(--ink); color: #fff;
+  font-family: var(--font-head); font-size: 12.5px; font-weight: 600; line-height: 1.3; white-space: nowrap;
+}
+:where(.ds) .b6-dev-go { justify-content: space-between; width: 100%; }
+:where(.ds) .b6-steps { display: grid; gap: 12px; }
+:where(.ds) .b6-steps li { display: flex; align-items: flex-start; gap: 12px; font-size: 15px; line-height: 1.75; }
+:where(.ds) .b6-steps b {
+  display: grid; place-items: center; flex: none; width: 30px; height: 30px; margin-top: -1px; border-radius: 50%;
+  background: var(--ink); color: var(--yellow); font-family: var(--font-head); font-size: 14px; font-weight: 700; line-height: 1;
+}
+:where(.ds) .b6-dev-note { padding: 12px 14px; border-radius: 16px; background: #F4EFE3; font-size: 13.5px; line-height: 1.75; color: var(--muted); }
+:where(.ds) .b6-dev-desk { text-align: center; font-size: 14px; color: var(--muted); }
+/* مثبّت، ولّا داخل فيسبوك/إنستغرام */
+:where(.ds) .b6-note {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 16px; max-width: 760px; margin-inline: auto;
+  padding: 20px 22px; border-radius: 24px; background: #fff; border: 1px solid var(--line); text-align: start; font-size: 15.5px; line-height: 1.8;
+}
+:where(.ds) .b6-note .ic3d { flex: none; width: 48px; height: 48px; }
+:where(.ds) .b6-note p { flex: 1 1 260px; }
+:where(.ds) .b6-note--ok { background: #E3F4EA; border-color: #BFE3CD; color: #1E5B3C; font-family: var(--font-head); font-weight: 600; }
+
+@media (max-width: 760px) {
+  :where(.ds) .b6-sec { padding: 48px 0 16px; }
+  :where(.ds) .b6-sec--end { padding: 28px 0 72px; }
+  :where(.ds) .b6-app-icon { width: 80px; height: 80px; border-radius: 22px; }
+  :where(.ds) .ct-ways.b6-benefits { grid-template-columns: minmax(0, 1fr); }
+  :where(.ds) .b6-benefits .ct-way { flex-direction: row; align-items: center; gap: 12px; }
+  :where(.ds) .b6-benefit { margin: 0; font-size: 15px; }
+  :where(.ds) .b6-devs { grid-template-columns: minmax(0, 1fr); }
+  :where(.ds) .b6-dev { gap: 14px; padding: 18px 16px; border-radius: 22px; }
+  :where(.ds) .b6-dev-ic { width: 52px; height: 52px; border-radius: 16px; }
+  :where(.ds) .b6-dev h3 { font-size: 18px; }
+  :where(.ds) .b6-dev-go { --h: 54px; padding-block: 8px; padding-inline: 20px 14px; font-size: 15.5px; line-height: 1.3; white-space: normal; text-align: start; }
+  :where(.ds) .b6-steps li { font-size: 14.5px; }
+}
+
+/* ---------- الكبسولة بعد فعل (?ok / ?err) ---------- */
+:where(.ds) .b6-flash {
+  display: flex; align-items: flex-start; gap: 10px; margin: 0 0 16px; padding: 12px 16px; border-radius: 18px;
+  font-family: var(--font-head); font-size: 14.5px; font-weight: 500; line-height: 1.6;
+}
+:where(.ds) .b6-flash .i { flex: none; width: 20px; height: 20px; margin-top: 2px; }
+:where(.ds) .b6-flash--bad { background: #FDECEA; color: #912018; box-shadow: inset 0 0 0 1.5px #F4C7C2; }
+:where(.ds) .b6-flash--ok { background: #E3F4EA; color: #1E5B3C; box-shadow: inset 0 0 0 1.5px #BFE3CD; }
+
+/* ---------- المهنيين (/professionnels) ---------- */
+/* «كيفاش يمشي»: نفس بطاقات الفوائد، برقم الخطوة */
+:where(.ds) .b6-step-n {
+  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--ink); color: var(--yellow);
+  font-family: var(--font-head); font-size: 15px; font-weight: 700; line-height: 1;
+}
+:where(.ds) .b6-step-b { margin-top: 4px; font-size: 14px; line-height: 1.7; color: var(--muted); }
+:where(.ds) .ct-way--y .b6-step-b { color: rgba(20, 23, 26, .78); }
+
+:where(.ds) .b6-pro-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+:where(.ds) .b6-form-card { padding: 28px; border-radius: 28px; background: #fff; border: 1px solid var(--line); box-shadow: 0 30px 60px -50px rgba(20, 23, 26, .6); }
+:where(.ds) .b6-form-head { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 20px; }
+:where(.ds) .b6-form-ic { flex: none; width: 60px; height: 60px; padding: 6px; border-radius: 18px; background: #FBF3DC; }
+:where(.ds) .b6-form-head h2 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 700; line-height: 1.3; }
+:where(.ds) .b6-form-head p { margin-top: 4px; font-size: 14px; line-height: 1.75; color: var(--muted); }
+:where(.ds) .b6-opt { font-family: var(--font-body); font-size: 12px; font-weight: 400; color: var(--muted); }
+:where(.ds) .b6-hint { margin: 6px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
+:where(.ds) .b6-chev { flex: none; width: 18px; height: 18px; color: var(--muted); pointer-events: none; }
+:where(.ds) .b6-flag { width: 22px; height: 15px; }
+:where(.ds) .b6-trap { position: absolute; inset-inline-start: -9999px; width: 1px; height: 1px; overflow: hidden; }
+:where(.ds-c-auth) .ax-box.b6-box-area { align-items: stretch; height: auto; padding-block: 12px; }
+:where(.ds-c-auth) .b6-box-area .ax-in { min-height: 132px; line-height: 1.75; resize: vertical; }
+:where(.ds-c-auth) .ax-box.b6-box-file { height: auto; min-height: 58px; padding-block: 8px; }
+:where(.ds-c-auth) .b6-box-file .ax-in { height: auto; font-size: 14px; cursor: pointer; }
+:where(.ds-c-auth) .b6-box-file .ax-in::file-selector-button {
+  margin-inline-end: 12px; padding: 9px 16px; border: 0; border-radius: 999px; background: var(--ink); color: #fff;
+  font: 600 13.5px/1 var(--font-head); cursor: pointer;
+}
+:where(.ds) .b6-form-card .ax-btn { margin-top: 6px; }
+
+:where(.ds) .b6-pro-side { display: grid; gap: 14px; position: sticky; top: calc(var(--header-h) + 18px); }
+:where(.ds) .b6-side-card { display: grid; gap: 12px; justify-items: start; padding: 22px; border-radius: 24px; background: #fff; border: 1px solid var(--line); }
+:where(.ds) .b6-side-card .ic3d { width: 48px; height: 48px; }
+:where(.ds) .b6-side-card p { font-size: 14.5px; line-height: 1.8; color: var(--muted); }
+:where(.ds) .b6-side-card--dark { position: relative; isolation: isolate; overflow: hidden; background: var(--ink); border-color: var(--ink); color: #fff; }
+:where(.ds) .b6-side-card--dark::after { content: ""; position: absolute; right: -70px; bottom: -110px; z-index: -1; width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle, rgba(246, 195, 36, .28), transparent 68%); }
+:where(.ds) .b6-side-card--dark h3 { font-size: 20px; font-weight: 700; }
+:where(.ds) .b6-side-card--dark p { color: var(--muted-dark); font-size: 13.5px; }
+:where(.ds) .b6-crafts { display: flex; flex-wrap: wrap; gap: 6px; }
+:where(.ds) .b6-crafts li {
+  padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14);
+  font-family: var(--font-head); font-size: 13.5px; font-weight: 500;
+}
+:where(.ds) .b6-crafts li:nth-child(3n + 1) { background: var(--yellow); box-shadow: none; color: var(--ink); }
+
+/* «وصل طلبك» */
+:where(.ds) .b6-done {
+  display: grid; justify-items: center; gap: 12px; max-width: 640px; margin-inline: auto; padding: 36px 28px; border-radius: 28px; text-align: center;
+  background: #fff; border: 1px solid var(--line); box-shadow: 0 30px 60px -50px rgba(20, 23, 26, .6);
+}
+:where(.ds) .b6-done .ic3d { width: 88px; height: 88px; }
+:where(.ds) .b6-done h2 { font-size: clamp(26px, 3vw, 36px); font-weight: 700; }
+:where(.ds) .b6-done p { max-width: 32em; font-size: 16px; line-height: 1.85; color: var(--muted); }
+:where(.ds) .b6-done .btn { margin-top: 8px; }
+
+@media (max-width: 1000px) {
+  :where(.ds) .b6-pro-grid { grid-template-columns: minmax(0, 1fr); }
+  :where(.ds) .b6-pro-side { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  :where(.ds) .b6-steps3 .ct-way { align-items: flex-start; }
+  :where(.ds) .b6-steps3 .ct-way-top { flex-direction: column; gap: 6px; }
+  :where(.ds) .b6-step-n { width: 28px; height: 28px; font-size: 13px; }
+  :where(.ds) .b6-form-card { padding: 18px 14px; border-radius: 22px; }
+  :where(.ds) .b6-form-ic { width: 50px; height: 50px; }
+  :where(.ds-c-auth) .ax-two { grid-template-columns: minmax(0, 1fr); }
+  :where(.ds) .b6-pro-side { grid-template-columns: minmax(0, 1fr); }
+  :where(.ds) .b6-done { padding: 26px 16px; border-radius: 22px; }
+}
+/* الخانة جوّا .ax-box: بلا سهم app/globals.css (عندنا سهمنا) وبلا حلقة ثانية (الحلقة على .ax-box) */
+:where(.ds) .b6-form-card select.ax-sel:not([multiple]):not([size]) { background-image: none; padding-inline-end: 0; }
+:where(.ds-c-auth) .ax-in:focus-visible { box-shadow: none; }
+
+/* =========================================================
+   «مشروعك» (/projet) ورابط المشاركة (/projet/[token]) — لبنات «ديفي على البلان» (wizard.css)
+   ========================================================= */
+:where(.ds-c-wizard) .b6-projet .wz-hero h1 { font-size: clamp(36px, 4.6vw, 60px); font-weight: 700; line-height: 1.15; }
+:where(.ds) .b6-wz-lead { max-width: 40em; margin-top: 12px; font-size: 16.5px; line-height: 1.85; color: #C9CED3; }
+:where(.ds) .b6-wz-lead a { color: var(--yellow); text-decoration: underline; text-underline-offset: 4px; }
+:where(.ds) .b6-wz-lead b { font-weight: 600; color: #fff; }
+:where(.ds-c-wizard) .b6-projet .wz-chip { height: auto; min-height: 44px; flex-wrap: wrap; justify-content: center; row-gap: 2px; padding-block: 4px; }
+:where(.ds-c-wizard) .b6-projet .wz-step span { white-space: nowrap; }
+:where(.ds) .b6-projet .wz-card > .b6-flash { margin-bottom: 14px; }
+
+/* الدار */
+:where(.ds) .b6-house { margin-bottom: 14px; }
+:where(.ds) .b6-house .recap-head b .i { width: 16px; height: 16px; }
+:where(.ds) .b6-house .recap-edit { text-decoration: none; }
+:where(.ds) .b6-house-sug { display: grid; justify-items: start; gap: 12px; padding: 12px 16px 16px; }
+:where(.ds) .b6-house-sug p { font-size: 14.5px; line-height: 1.8; color: var(--muted); }
+
+/* الأصناف */
+:where(.ds) .b6-lot .lot-head h3 small { margin-top: 2px; line-height: 1.65; }
+:where(.ds) .b6-cat-ic { display: grid; place-items: center; flex-shrink: 0; width: 46px; height: 46px; border-radius: 50%; background: #FBF3DC; }
+:where(.ds) .b6-cat-ic .ic3d { width: 36px; height: 36px; }
+:where(.ds) .b6-rows { display: grid; }
+:where(.ds-c-wizard) .b6-rows li { align-items: flex-start; border-top: 1px dashed #E6E1D5; }
+:where(.ds-c-wizard) .b6-rows li:first-child { border-top: 0; }
+:where(.ds) .b6-money { display: grid; justify-items: end; gap: 1px; text-align: end; }
+:where(.ds) .b6-money b { font-family: var(--font-head); font-weight: 600; color: var(--ink); white-space: nowrap; }
+:where(.ds-c-wizard) .lot li .b6-money { flex: none; color: var(--muted); }
+:where(.ds) .b6-money [data-words] { max-width: 22em; font-size: 12px; line-height: 1.6; color: var(--muted); }
+:where(.ds) .b6-board-t { margin: 26px 0 12px; }
+:where(.ds) .b6-board-t p b { color: var(--ink); }
+:where(.ds) .b6-cats { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+:where(.ds-c-wizard) .b6-cats .lot { margin: 0; animation: ds-wzIn .5s var(--ease-out) calc(var(--k, 0) * 40ms) both; }
+:where(.ds-c-wizard) .b6-cat .lot-head { background: #fff; }
+:where(.ds-c-wizard) .b6-cat.is-done { border-color: rgba(246, 195, 36, .55); }
+:where(.ds-c-wizard) .b6-cat.is-done .lot-head { background: #FFFBEF; }
+:where(.ds-c-wizard) .b6-cat:not(.is-done) .b6-cat-ic { background: #F3F1EC; }
+:where(.ds-c-wizard) .b6-cat:not(.is-done) .b6-cat-ic .ic3d { opacity: .7; filter: grayscale(.4); }
+:where(.ds-c-wizard) .b6-cat .recap-edit { flex-shrink: 0; text-decoration: none; }
+:where(.ds-c-wizard) .b6-cat .recap-edit .i { width: 15px; height: 15px; }
+:where(.ds-c-wizard) .b6-cat.is-done .recap-edit { background: transparent; }
+:where(.ds-c-wizard) .b6-cat:not(.is-done) .recap-edit { background: var(--ink); border-color: var(--ink); color: #fff; }
+:where(.ds-c-wizard) .b6-cat:not(.is-done) .recap-edit:hover { background: #2A2F34; }
+
+/* قطعة مختارة */
+:where(.ds) .b6-picks { display: grid; gap: 0; margin: 0; padding: 4px 18px 6px; list-style: none; }
+:where(.ds-c-wizard) .b6-picks .b6-pick { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: start; gap: 14px; padding: 14px 0; font-size: 14.5px; }
+:where(.ds-c-wizard) .b6-picks .b6-pick + .b6-pick { border-top: 1px dashed #E6E1D5; }
+:where(.ds) .b6-pick-img { display: grid; place-items: center; width: 64px; height: 64px; overflow: hidden; border-radius: 16px; background: #F3F1EC; }
+:where(.ds) .b6-pick-img img:not(.ic3d) { width: 100%; height: 100%; object-fit: cover; }
+:where(.ds) .b6-pick-img .ic3d { width: 44px; height: 44px; }
+:where(.ds) .b6-pick-b { display: grid; gap: 2px; min-width: 0; }
+:where(.ds) .b6-pick-n { font-family: var(--font-head); font-weight: 600; font-size: 15.5px; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
+:where(.ds) .b6-pick-n a { color: inherit; text-decoration: none; }
+:where(.ds) .b6-pick-n a:hover { text-decoration: underline; text-underline-offset: 4px; }
+:where(.ds) .b6-pick-by { font-size: 13px; color: var(--muted); }
+:where(.ds) .b6-pick-by a { font-weight: 600; color: var(--ink); text-decoration: none; }
+:where(.ds) .b6-pick-by a:hover { text-decoration: underline; text-underline-offset: 3px; }
+:where(.ds) .b6-pick-calc { margin-top: 4px; font-size: 13.5px; color: var(--muted); }
+:where(.ds) .b6-pick-calc .num { font-family: var(--font-head); font-weight: 500; color: var(--ink); }
+:where(.ds) .b6-pick-calc small { font-size: 12.5px; }
+:where(.ds) .b6-pick-calc [data-words] { font-size: 12px; line-height: 1.6; color: var(--muted); }
+:where(.ds) .b6-pick-off { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 6px 12px; border-radius: 999px; background: #FDF1E2; color: #8A4B08; font-size: 13px; font-weight: 600; }
+:where(.ds) .b6-pick-off .i { width: 16px; height: 16px; flex: none; }
+:where(.ds-c-wizard) .b6-pick.is-off .b6-pick-img { opacity: .5; }
+:where(.ds) .b6-pick-end { display: grid; justify-items: end; gap: 10px; }
+:where(.ds) .b6-pick-amt b { font-size: 17px; font-weight: 700; }
+:where(.ds) .b6-x {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1.5px solid #F1D3CF; background: #fff;
+  font-family: var(--font-head); font-size: 13px; font-weight: 500; color: #B3261E; cursor: pointer; transition: background-color .2s, border-color .2s;
+}
+:where(.ds) .b6-x:hover { background: #FDECEA; border-color: #E9A9A2; }
+:where(.ds) .b6-x:focus-visible { outline: 3px solid rgba(179, 38, 30, .3); outline-offset: 2px; }
+:where(.ds) .b6-x .i { width: 14px; height: 14px; --is: 2.4; }
+
+/* المجموع (البطاقة الغامقة) */
+:where(.ds-c-wizard) .b6-board-side { position: sticky; top: calc(var(--header-h) + 6px); display: grid; gap: 14px; }
+:where(.ds-c-wizard) .b6-board-side .est { position: relative; top: 0; }
+:where(.ds-c-wizard) .b6-board .est-total .num { white-space: nowrap; }
+:where(.ds-c-wizard) .b6-board .est-words { display: block; margin-top: 6px; font-size: 13px; line-height: 1.75; color: #A9B0B8; }
+:where(.ds-c-wizard) .b6-board .est-unit .num { color: #fff; }
+:where(.ds-c-wizard) .b6-board .est-unit + .est-words { margin-top: 4px; font-size: 12px; }
+:where(.ds-c-wizard) .b6-est-rows li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: start; column-gap: 10px; }
+:where(.ds-c-wizard) .b6-est-rows li > i { margin-top: 6px; }
+:where(.ds-c-wizard) .b6-est-rows .b6-money b { color: #fff; }
+:where(.ds-c-wizard) .b6-est-rows .b6-money [data-words] { max-width: 16em; color: #8E969F; font-size: 11.5px; }
+:where(.ds) .b6-send { margin-top: 18px; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, .1); }
+:where(.ds) .b6-send h2 { font-size: 19px; font-weight: 600; color: #fff; }
+:where(.ds) .b6-send > p:not(.b6-send-more) { margin-top: 4px; font-size: 14px; line-height: 1.75; color: #C9CED3; }
+:where(.ds-c-wizard) .b6-send .est-cta { height: auto; min-height: 56px; padding-block: 6px; line-height: 1.35; text-decoration: none; }
+:where(.ds-c-wizard) .b6-send .est-cta .arrow-swap { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: var(--yellow); overflow: hidden; }
+:where(.ds) .b6-send-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin-top: 12px; }
+:where(.ds) .b6-send-more a { font-family: var(--font-head); font-size: 14px; font-weight: 500; color: #fff; text-decoration: underline; text-decoration-color: rgba(246, 195, 36, .6); text-underline-offset: 5px; }
+:where(.ds) .b6-send-more a:hover { color: var(--yellow); }
+
+/* سلّة فارغة، ولّا حساب موش حريف */
+:where(.ds-c-wizard) .b6-solo { display: grid; justify-items: center; gap: 12px; max-width: 680px; margin-inline: auto; padding: 40px 32px 36px; text-align: center; animation: ds-wzRise .9s var(--ease-out) .25s both; }
+:where(.ds) .b6-solo .ic3d { width: 88px; height: 88px; }
+:where(.ds) .b6-solo h2 { font-size: clamp(24px, 2.8vw, 32px); font-weight: 700; }
+:where(.ds) .b6-solo p { max-width: 34em; font-size: 15.5px; line-height: 1.85; color: var(--muted); }
+:where(.ds) .b6-solo .btn { margin-top: 6px; }
+:where(.ds) .b6-solo .b6-flash { justify-self: stretch; text-align: start; }
+
+/* رابط المشاركة: المعماري */
+:where(.ds) .b6-house dd a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--yellow); text-underline-offset: 4px; }
+
+@media (max-width: 1100px) {
+  :where(.ds-c-wizard) .b6-board-side { position: relative; top: 0; }
+}
+@media (max-width: 640px) {
+  :where(.ds) .b6-picks { padding-inline: 14px; }
+  :where(.ds-c-wizard) .b6-picks .b6-pick { grid-template-columns: 52px minmax(0, 1fr); gap: 12px; }
+  :where(.ds) .b6-pick-img { width: 52px; height: 52px; border-radius: 14px; }
+  :where(.ds) .b6-pick-end { grid-column: 2; grid-template-columns: minmax(0, 1fr) auto; align-items: center; justify-items: start; }
+  :where(.ds) .b6-pick-end .b6-money { justify-items: start; text-align: start; }
+  :where(.ds-c-wizard) .b6-cat .lot-head { flex-wrap: wrap; }
+  :where(.ds-c-wizard) .b6-cat .lot-head h3 { min-width: 0; }
+  :where(.ds) .b6-cat-ic { width: 40px; height: 40px; }
+  :where(.ds) .b6-cat-ic .ic3d { width: 30px; height: 30px; }
+  :where(.ds-c-wizard) .lot li .b6-money { flex: 0 1 64%; min-width: 0; }
+  :where(.ds) .b6-rows .b6-money [data-words] { max-width: none; }
+  :where(.ds-c-wizard) .b6-solo { padding: 28px 16px; }
+  :where(.ds-c-wizard) .b6-projet .wz-chip small { flex-basis: 100%; padding: 0; border: 0; text-align: center; }
+}
+
+/* =========================================================
+   «العروض السكنية» (/offres) — بطاقات «النماذج» (modeles.css)
+   ثلاثة في السطر من 1000، زوز من 641، وحدة في التليفون (OFFER_CARD_SIZES في lib/file-image.ts يتبع هذا)
+   ========================================================= */
+:where(.ds) .b6-offers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
+:where(.ds-c-modeles) .b6-offer { cursor: default; }
+:where(.ds-c-modeles) .b6-offer:hover { translate: none; }
+:where(.ds) .b6-offer-noph { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(60% 60% at 50% 40%, #FFF3CC, #EFEBE2); }
+:where(.ds) .b6-offer-noph .ic3d { width: 96px; height: 96px; }
+:where(.ds-c-modeles) .b6-offer .md-body { gap: 8px; padding: 16px 18px 18px; }
+:where(.ds-c-modeles) .b6-offer .md-by .ico { flex: none; width: 16px; height: 16px; --ia: var(--yellow); }
+:where(.ds) .b6-offer-t { font-size: 19px; font-weight: 600; line-height: 1.45; }
+:where(.ds) .b6-offer-sum { font-size: 14px; line-height: 1.75; color: var(--muted); }
+:where(.ds-c-modeles) .b6-offer .md-specs { margin-top: 0; }
+:where(.ds) .b6-offer-price { display: grid; gap: 2px; margin-top: auto; padding: 12px 14px; border-radius: 16px; background: #FBF9F4; box-shadow: inset 0 0 0 1px var(--line); }
+:where(.ds) .b6-offer-price small { font-size: 12.5px; color: var(--muted); }
+:where(.ds-c-modeles) .b6-offer-price b { display: block; overflow: visible; font-family: var(--font-head); font-size: 24px; font-weight: 700; line-height: 1.3; color: var(--ink); white-space: nowrap; }
+:where(.ds-c-modeles) .b6-offer-price b.b6-offer-study { font-size: 17px; font-weight: 600; white-space: normal; }
+:where(.ds) .b6-offer-price [data-words] { font-size: 12.5px; line-height: 1.65; color: var(--muted); }
+:where(.ds) .b6-offer-price em { font-style: normal; font-size: 12px; color: var(--muted); }
+:where(.ds-c-modeles) .b6-offer-go { width: 100%; justify-content: space-between; margin-top: 6px; padding-inline-start: 20px; }
+@media (max-width: 999px) {
+  :where(.ds) .b6-offers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+}
+@media (max-width: 640px) {
+  :where(.ds) .b6-offers { grid-template-columns: minmax(0, 1fr); }
+}

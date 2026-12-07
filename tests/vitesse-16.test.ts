@@ -27,7 +27,7 @@ function loadWorker(net: { fetch: (r: unknown) => Promise<Response> }) {
   }
   const caches = {
     open: vi.fn(() => Promise.resolve({ add: vi.fn(() => Promise.resolve()) })),
-    keys: vi.fn(() => Promise.resolve(['labina-offline-v2', 'labina-offline-v3'])),
+    keys: vi.fn(() => Promise.resolve(['labina-offline-v3', 'labina-offline-v4'])),
     delete: vi.fn(() => Promise.resolve(true)),
     match: vi.fn(() => Promise.resolve(offline)),
   }
@@ -50,8 +50,8 @@ describe('عامل الخدمة: navigation preload', () => {
     w.handlers.activate({ waitUntil: (p: Promise<unknown>) => (done = p) })
     await done
     expect(w.enable).toHaveBeenCalledOnce()
-    expect(w.caches.delete).toHaveBeenCalledWith('labina-offline-v2')
-    expect(w.caches.delete).not.toHaveBeenCalledWith('labina-offline-v3')
+    expect(w.caches.delete).toHaveBeenCalledWith('labina-offline-v3')
+    expect(w.caches.delete).not.toHaveBeenCalledWith('labina-offline-v4')
     expect(w.claim).toHaveBeenCalledOnce()
   })
 
