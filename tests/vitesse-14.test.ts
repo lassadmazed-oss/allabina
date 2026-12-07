@@ -39,7 +39,9 @@ const PAGES = [
   'components/CompanyWizard.tsx',
   // برنامج «لبنة بلبنة» (05/12/2026)
   'app/[locale]/brique-par-brique/page.tsx',
-  'components/LbinaProgram.tsx',
+  // = brique-par-brique.html متاع التصميم (07/12/2026)
+  'components/ds/brique/BriqueProgram.tsx',
+  'lib/ds/brique-design.ts',
   'components/LbinaHouse.tsx',
   'components/HomeLbina.tsx',
 ]

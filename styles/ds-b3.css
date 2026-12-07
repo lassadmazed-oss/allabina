@@ -1,0 +1,242 @@
+/*
+ * إعادة التصميم الكاملة، الدفعة 3 (07/12/2026): القطع اللي ما فماش في التصميم وتلزم الموقع (الطرق، المراحل، الأسوام،
+ * «لبنة بلبنة»، التمويل)، بنفس رموز التصميم (style.css). الصفحات نفسها في styles/ds/<صفحة>.css كيما هي.
+ */
+
+/* «مرصد الأسوام» بالفرنسي: سطر الشريط من اليسار، والوحدة فوق التصويرة في الركن الآخر */
+[dir='ltr'] :where(.ds-c-prix) .px-tk { direction: ltr; padding: 0 4px 0 16px; }
+[dir='ltr'] :where(.ds-c-prix) .px-unit { right: auto; left: 10px; }
+@media (max-width: 640px) {
+  [dir='ltr'] :where(.ds-c-prix) .px-tk { padding: 0 3px 0 12px; }
+  [dir='ltr'] :where(.ds-c-prix) .px-unit { left: 7px; }
+}
+
+/* «التمويل»: البنك الشريك في بلاصتو من اللوحة (التصميم رسم البلايص فارغة): شعارو، اسمو وولايتو، والضغطة لصفحتو */
+:where(.ds-c-financement) .fn-slot--bank { padding: 0; border-style: solid; border-color: rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .06); transition: border-color .25s, background-color .25s; }
+:where(.ds-c-financement) .fn-slot--bank:hover { border-color: rgba(246, 195, 36, .6); background: rgba(246, 195, 36, .08); }
+:where(.ds-c-financement) .fn-slot--bank.is-featured { border-color: rgba(246, 195, 36, .45); }
+:where(.ds-c-financement) .fn-bank { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 68px; padding: 12px 14px; color: #fff; text-decoration: none; border-radius: inherit; }
+:where(.ds-c-financement) .fn-slot--bank .fn-slot-logo { display: grid; place-items: center; overflow: hidden; background: #fff; }
+:where(.ds-c-financement) .fn-slot--bank .fn-slot-logo img { width: 100%; height: 100%; object-fit: contain; }
+:where(.ds-c-financement) .fn-slot--bank .fn-slot-logo .ic3d { width: 34px; height: 34px; }
+:where(.ds-c-financement) .fn-bank-t { flex: 1; min-width: 0; display: grid; gap: 3px; }
+:where(.ds-c-financement) .fn-bank-t b { font-family: var(--font-head); font-size: 16px; font-weight: 600; line-height: 1.3; }
+:where(.ds-c-financement) .fn-bank-t small { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 12.5px; line-height: 1.5; color: var(--muted-dark); }
+:where(.ds-c-financement) .fn-slot--bank em { display: inline-flex; align-items: center; gap: 6px; color: var(--yellow); font-family: var(--font-head); font-weight: 600; }
+:where(.ds-c-financement) .fn-slot--bank em .i { width: 14px; height: 14px; }
+:where(.ds-c-financement) .fn-status--on .fn-dot, :where(.ds-c-financement) .fn-status--on .fn-dot::after { background: #3FB37F; border-color: #3FB37F; }
+:where(.ds-c-financement) .fn-status--on .fn-dot::after { background: transparent; }
+@media (max-width: 640px) {
+  :where(.ds-c-financement) .fn-bank { gap: 10px; min-height: 58px; padding: 10px 12px; }
+  :where(.ds-c-financement) .fn-slot--bank em { font-size: 12px; }
+}
+
+/* app/globals.css يعطي h1 و h2 «letter-spacing» سالب (الموقع القديم): التصميم ما فيهوش — العناوين تتقسم كيما التصميم */
+:where(.ds-c-prix, .ds-c-financement, .ds-c-methodes, .ds-c-methode, .ds-c-etapes, .ds-c-brique) :is(h1, h2) { letter-spacing: normal; }
+/* الفرنسي: السهم «لقدّام» يتقلب بقاعدة وحدة للموقع الكلّ في styles/ds-extra.css (design/v3، 07/12/2026) — ما نزيدوش قلبة هنا */
+
+/* «طرق البناء»: المبلغ بالحروف تحت كلّ رقم (قاعدة الموقع)، والقسمة بالنسب الحقيقية متاع الحساب (التصميم كتب 63.43/36.57) */
+:where(.ds-c-methodes) .mt-tk > .ds-words { max-width: 24em; margin-top: 4px; text-align: center; }
+:where(.ds-c-methodes) .mt-lgd .ds-words { margin-top: 2px; }
+.ds-c-methodes .mt-parts { grid-template-columns: var(--pa, 63.43fr) var(--pb, 36.57fr); }
+:where(.ds-c-methodes) .mt-applies { margin-top: 14px; padding: 12px 18px; border-radius: 20px; background: #FBFAF6; box-shadow: inset 0 0 0 1px #F0EBE0; font-size: 13.5px; line-height: 1.7; color: var(--muted); }
+[dir='ltr'] :where(.ds-c-methodes) .mt-finish { padding: 14px 20px 14px 14px; }
+[dir='ltr'] :where(.ds-c-methodes) .mt-next-card::after { left: auto; right: -90px; }
+[dir='ltr'] :where(.ds-c-methodes) .mt-go:hover .i, [dir='ltr'] :where(.ds-c-methodes) .mt-go:focus-visible .i, [dir='ltr'] :where(.ds-c-methodes) .mt-btn:hover .mt-btn-ar { translate: 3px 0; }
+@media (max-width: 640px) {
+  .ds-c-methodes .mt-parts { grid-template-columns: repeat(100, minmax(0, 1fr)); }
+  .ds-c-methodes .mt-part--a .mt-blk { grid-column: 1 / span var(--na, 63); }
+  .ds-c-methodes .mt-part--b .mt-blk { grid-column: var(--nb0, 64) / span var(--nb, 37); }
+  :where(.ds-c-methodes) .mt-tk > .ds-words { font-size: 10.5px; }
+  :where(.ds-c-methodes) .mt-applies { margin-top: 8px; padding: 10px 12px; border-radius: 16px; font-size: 12.5px; }
+  [dir='ltr'] :where(.ds-c-methodes) .mt-finish { padding: 14px; }
+}
+
+/* «الطريقة» (methode-*.html): المبدأ كي الإدارة تبدّلو (بلاصة المراحل الأربعة)، جملة النسبة، أكثر من قصّة، والكتالوج
+   (العناصر، البحور، الكمّيات) تحت بطاقات الوثائق — اللي كان في الصفحة القديمة وما رسموش التصميم — بنفس الألوان والحواف */
+:where(.ds-c-methode) .mx-principle { max-width: 52em; padding: 22px 26px; border-radius: 26px; background: #fff; border: 1px solid #ECE7DC; font-size: 16px; line-height: 1.9; color: #3A3F45; white-space: pre-line; }
+:where(.ds-c-methode) .mx-applies { margin-top: 16px; padding: 12px 20px; border-radius: 20px; background: #F1EDE3; font-size: 14px; line-height: 1.7; color: #30353B; }
+:where(.ds-c-methode) .mx-stories { display: grid; gap: 14px; }
+:where(.ds-c-methode) .mx-stat-ar { display: inline-block; width: .55em; height: .55em; vertical-align: middle; }
+/* قصّة بأقلّ من ثلاثة تصاور: الخانات على قدّها */
+:where(.ds-c-methode) .mx-story-ph[data-n='2'] { grid-template-columns: 1.25fr 1fr; }
+:where(.ds-c-methode) .mx-story-ph[data-n='1'] { grid-template-columns: 1fr; }
+:where(.ds-c-methode) .mx-story-ph[data-n='0'] { display: none; }
+:where(.ds-c-methode) .mx-maker-t small a { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+:where(.ds-c-methode) .mx-doc-ref + .mx-doc-fr + div .mx-doc-ref, :where(.ds-c-methode) .mx-doc > div + div .mx-doc-ref { margin-top: 10px; }
+:where(.ds-c-methode) .mx-cats { display: grid; gap: 10px; margin-top: 14px; }
+:where(.ds-c-methode) .mx-cat { border-radius: 22px; background: #fff; border: 1px solid #ECE7DC; }
+:where(.ds-c-methode) .mx-cat > summary { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 10px 18px; cursor: pointer; list-style: none; font-family: var(--font-head); font-size: 16px; font-weight: 600; }
+:where(.ds-c-methode) .mx-cat > summary::-webkit-details-marker { display: none; }
+:where(.ds-c-methode) .mx-cat > summary img { width: 32px; height: 32px; }
+:where(.ds-c-methode) .mx-cat > summary span { flex: 1; min-width: 0; }
+:where(.ds-c-methode) .mx-cat > summary b { display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 10px; border-radius: 999px; background: var(--yellow); font-size: 14px; }
+:where(.ds-c-methode) .mx-cat > summary::after { content: ""; flex-shrink: 0; width: 10px; height: 10px; margin-inline: 4px 6px; border-inline-end: 2px solid var(--ink); border-bottom: 2px solid var(--ink); rotate: 45deg; translate: 0 -3px; transition: rotate .25s; }
+:where(.ds-c-methode) .mx-cat[open] > summary::after { rotate: 225deg; translate: 0 3px; }
+:where(.ds-c-methode) .mx-cat[open] > summary { border-bottom: 1.5px dashed #E8E1D2; }
+:where(.ds-c-methode) .mx-tbl-h { margin: 14px 18px 0; font-family: var(--font-head); font-size: 14.5px; font-weight: 600; color: #8A6A12; }
+:where(.ds-c-methode) .mx-tbl-wrap { overflow-x: auto; padding: 8px 10px 12px; }
+:where(.ds-c-methode) .mx-tbl { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+:where(.ds-c-methode) .mx-tbl th { padding: 8px 10px; background: #F6F2E9; font-family: var(--font-head); font-size: 12.5px; font-weight: 600; color: var(--muted); text-align: start; white-space: nowrap; }
+:where(.ds-c-methode) .mx-tbl th:first-child { border-start-start-radius: 12px; border-end-start-radius: 12px; }
+:where(.ds-c-methode) .mx-tbl th:last-child { border-start-end-radius: 12px; border-end-end-radius: 12px; }
+:where(.ds-c-methode) .mx-tbl td { padding: 9px 10px; border-bottom: 1px solid #F0EBE0; color: #30353B; vertical-align: top; }
+:where(.ds-c-methode) .mx-tbl tr:last-child td { border-bottom: 0; }
+:where(.ds-c-methode) .mx-tbl-ref { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12.5px; font-weight: 600; white-space: nowrap; text-align: start; }
+:where(.ds-c-methode) .mx-tbl-tag { display: inline-block; margin-inline-start: 8px; padding: 1px 9px; border-radius: 999px; background: #FBF3DC; font-size: 11.5px; font-weight: 600; color: #8A6A12; }
+:where(.ds-c-methode) .mx-rules { display: grid; gap: 6px; margin: 8px 0 0; padding: 0 12px 14px; list-style: none; }
+:where(.ds-c-methode) .mx-rules li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; padding: 10px 14px; border-radius: 14px; background: #F8F5EE; font-size: 14px; }
+:where(.ds-c-methode) .mx-rules li > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
+:where(.ds-c-methode) .mx-rules small { font-size: 12.5px; color: var(--muted); }
+:where(.ds-c-methode) .mx-rules strong { font-family: var(--font-head); font-size: 16px; font-weight: 700; white-space: nowrap; }
+/* الفرنسي: التصميم مرسوم من اليمين — الزوايا والحواشي والسهام تتقلب */
+[dir='ltr'] :where(.ds-c-methode) .mx-back .i { scale: 1 1; }
+[dir='ltr'] :where(.ds-c-methode) .mx-hero .pt-sun { left: auto; right: -220px; }
+[dir='ltr'] :where(.ds-c-methode) .mx-hero .pt-dotgrid { right: auto; left: 30px; }
+[dir='ltr'] :where(.ds-c-methode) .mx-col-sm { left: auto; right: 0; }
+[dir='ltr'] :where(.ds-c-methode) .mx-col-main { inset: 0 15% 13% 0; }
+[dir='ltr'] :where(.ds-c-methode) .mx-cap { right: auto; left: 16px; padding: 6px 6px 6px 14px; }
+[dir='ltr'] :where(.ds-c-methode) .mx-sticker { left: auto; right: 4%; rotate: 6deg; }
+[dir='ltr'] :where(.ds-c-methode) .mx-sum { padding: 14px 22px 14px 14px; }
+[dir='ltr'] :where(.ds-c-methode) .mx-maker { padding: 14px 14px 14px 22px; }
+[dir='ltr'] :where(.ds-c-methode) .mx-fine { padding: 12px 20px 12px 12px; }
+[dir='ltr'] :where(.ds-c-methode) .mx-doc::before { left: auto; right: -1px; border-radius: 0 24px 0 12px; background: linear-gradient(225deg, var(--paper) 50%, #EAE3D3 50%); }
+[dir='ltr'] :where(.ds-c-methode) .mx-doc-meta dd { text-align: left; }
+[dir='ltr'] :where(.ds-c-methode) .mx-doc-has li { padding: 4px 4px 4px 10px; }
+[dir='ltr'] :where(.ds-c-methode) .mx-ev-ph .mx-ev-y, [dir='ltr'] :where(.ds-c-methode) .mx-stat .mx-ev-y { right: auto; left: 12px; }
+[dir='ltr'] :where(.ds-c-methode) .mx-pcard-tag { right: auto; left: 18px; }
+[dir='ltr'] :where(.ds-c-methode) .mx-cta::after { left: auto; right: -90px; }
+[dir='ltr'] :where(.ds-c-methode) .mx-btn:hover .mx-btn-ar, [dir='ltr'] :where(.ds-c-methode) .mx-story:hover .mx-story-go .mx-btn-ar { translate: 3px 0; }
+[dir='ltr'] :where(.ds-c-methode) .mx-pcard:hover .mx-pcard-go .i { translate: 4px 0; }
+@media (max-width: 640px) {
+  :where(.ds-c-methode) .mx-principle { padding: 16px 18px; border-radius: 20px; font-size: 14.5px; }
+  :where(.ds-c-methode) .mx-cat > summary { min-height: 52px; padding: 8px 14px; font-size: 14.5px; }
+  :where(.ds-c-methode) .mx-tbl { font-size: 13px; }
+  [dir='ltr'] :where(.ds-c-methode) .mx-cap { left: 10px; padding: 4px 4px 4px 10px; }
+  [dir='ltr'] :where(.ds-c-methode) .mx-ev-ph .mx-ev-y, [dir='ltr'] :where(.ds-c-methode) .mx-stat .mx-ev-y { left: 8px; }
+  [dir='ltr'] :where(.ds-c-methode) .mx-pcard-tag { left: 10px; }
+}
+@media (max-width: 640px) {
+  [dir='ltr'] :where(.ds-c-methode) .mx-col-main { inset: 0 12% 14% 0; }
+  [dir='ltr'] :where(.ds-c-methode) .mx-sum { padding: 12px; }
+}
+
+/* «مراحل البناء» (etapes.html): المعالم تتبع آخر الجدول الزمني (التصميم كتب 17؛ هنا --max من مدّة المراحل في الإدارة) */
+:where(.ds-c-etapes) .et-ticks i { inset-inline-start: calc(var(--m) / var(--max, 17) * 100%); }
+/* المبلغ بالحروف (زيادة على التصميم): تحت الميزانية، وتحت «من ميزانيتك» في البطاقة */
+:where(.ds-c-etapes) .et-budget > .ds-words { margin-top: -1px; padding-inline: 4px; }
+:where(.ds-c-etapes) .et-amt + .ds-words { margin-top: -6px; }
+:where(.ds-c-etapes) .et-sheet .ds-words { margin-top: -8px; }
+/* بالفرنسي الصفحة بالمراية: المسطرة تتعبّى من اليسار، الجدول الزمني يبدا من اليسار، والأسهم يمشيو لليمين */
+[dir='ltr'] :where(.ds-c-etapes) .et-hero .pt-sun { left: auto; right: -150px; }
+[dir='ltr'] :where(.ds-c-etapes) .et-hero .pt-dotgrid { left: auto; right: 46px; }
+[dir='ltr'] :where(.ds-c-etapes) .et-hl { background-position: left 0 bottom .1em; }
+.anim-ready[dir='ltr'] :where(.ds-c-etapes) [data-animate] .et-gold .pt-swoosh { clip-path: inset(0 100% 0 0); }
+.anim-ready[dir='ltr'] :where(.ds-c-etapes) [data-animate].is-in .et-gold .pt-swoosh { clip-path: inset(0); }
+[dir='ltr'] :where(.ds-c-etapes) .et-range::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--yellow) var(--p), #EEE9DD var(--p)); }
+[dir='ltr'] :where(.ds-c-etapes) .et-range::-moz-range-track { background: linear-gradient(to right, var(--yellow) var(--p), #EEE9DD var(--p)); }
+[dir='ltr'] :where(.ds-c-etapes) .et-ra, [dir='ltr'] :where(.ds-c-etapes) .et-total, [dir='ltr'] :where(.ds-c-etapes) .et-ax-l { text-align: right; }
+[dir='ltr'] :where(.ds-c-etapes) .et-plan-f a:hover .i, [dir='ltr'] :where(.ds-c-etapes) .et-dark:hover .i, [dir='ltr'] :where(.ds-c-etapes) .et-light:hover .i { translate: 3px 0; }
+[dir='ltr'] :where(.ds-c-etapes) .et-time::before { left: auto; right: -120px; }
+[dir='ltr'] :where(.ds-c-etapes) .et-gt { background: linear-gradient(to right, rgba(255, 255, 255, .1) 1px, transparent 1px) left / calc(200% / var(--max)) 100% repeat-x, rgba(255, 255, 255, .03); }
+[dir='ltr'] :where(.ds-c-etapes) .et-gt i { transform-origin: left; }
+[dir='ltr'] :where(.ds-c-etapes) .et-ticks i { translate: -50% 0; }
+[dir='ltr'] :where(.ds-c-etapes) .et-ticks i:first-child { translate: 0 0; }
+[dir='ltr'] :where(.ds-c-etapes) .et-end-card::after { -webkit-mask-image: linear-gradient(270deg, #000, transparent 55%); mask-image: linear-gradient(270deg, #000, transparent 55%); }
+@media (max-width: 640px) {
+  :where(.ds-c-etapes) .et-amt + .ds-words { margin-top: -4px; font-size: 10.5px; }
+  [dir='ltr'] :where(.ds-c-etapes) .et-hero .pt-sun { right: -120px; }
+}
+
+/* «لبنة بلبنة» (brique-par-brique.html): الفاصلة لاصقة في «20 لبنة»، والمبلغ بالحروف (زيادة على التصميم) تحت كلّ مبلغ وحدو */
+:where(.ds-c-brique) .bq-nw { white-space: nowrap; }
+:where(.ds-c-brique) .bq-q-words { margin-top: 6px; padding-inline: 4px; }
+:where(.ds-c-brique) .bq-tip .ds-words { margin-top: 2px; font-size: 11.5px; }
+:where(.ds-c-brique) .bq-total-w .ds-words { margin-top: 2px; }
+/* التفصيل: نصّ طويل (الفرنسي، ولّا نصّ الإدارة) ما يعرّضش اللوحة على الحيط */
+:where(.ds-c-brique) .bq-det > * { min-width: 0; }
+[dir='ltr'] :where(.ds-c-brique) .bq-det-wa { white-space: normal; line-height: 1.2; text-align: center; }
+:where(.ds-c-brique) .bq-det-words { display: grid; gap: 2px; margin-top: -8px; }
+:where(.ds-c-brique) .bq-pack-v + .ds-words { margin-top: -8px; }
+/* «اللبنات 01 ← 02»: السهم مرسوم (الحرف ← يجيب ملفّ خطّ زايد) */
+:where(.ds-c-brique) .bq-pack-top small .i { display: inline-block; width: 12px; height: 12px; vertical-align: -1px; }
+/* الحيط: البنوك الشريكة كي ما تكفيش الفلوس (زيادة)، والسهم يمشي لقدّام موش للتحت */
+:where(.ds-c-brique) .bq-bank { justify-content: flex-start; }
+:where(.ds-c-brique) .bq-bank .i { rotate: 0deg; }
+/* شكون معاك: خمسة كي تمضي البنوك */
+:where(.ds-c-brique) .bq-crew:has(> li:nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+/* رسم الدار اللي تتبنى (المصوّر القديم، زيادة): بطاقة تتحلّ تحت الحيط */
+:where(.ds-c-brique) .bq-house { margin-top: 22px; border-radius: 26px; background: #fff; border: 1px solid #ECE7DC; box-shadow: 0 30px 60px -46px rgba(20, 23, 26, .6); }
+:where(.ds-c-brique) .bq-house > summary { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 20px 10px 14px; list-style: none; cursor: pointer; font-family: var(--font-head); font-size: 16px; font-weight: 600; -webkit-tap-highlight-color: transparent; }
+:where(.ds-c-brique) .bq-house > summary::-webkit-details-marker { display: none; }
+:where(.ds-c-brique) .bq-house > summary img { flex-shrink: 0; width: 40px; height: 40px; }
+:where(.ds-c-brique) .bq-house > summary .i { flex-shrink: 0; width: 16px; height: 16px; margin-inline-start: auto; rotate: -90deg; transition: rotate .3s var(--ease-out); }
+:where(.ds-c-brique) .bq-house[open] > summary .i { rotate: 90deg; }
+:where(.ds-c-brique) .bq-house > summary:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; border-radius: 26px; }
+:where(.ds-c-brique) .bq-house-in { display: grid; gap: 12px; padding: 0 16px 16px; }
+:where(.ds-c-brique) .bq-house-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+:where(.ds-c-brique) .bq-house-bar button {
+  height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer;
+  font-family: var(--font-head); font-size: 13.5px; font-weight: 500; transition: background-color .25s, border-color .25s, color .25s;
+}
+:where(.ds-c-brique) .bq-house-bar button:hover { border-color: var(--ink); }
+:where(.ds-c-brique) .bq-house-bar button.is-on { background: var(--ink); border-color: var(--ink); color: #fff; }
+:where(.ds-c-brique) .bq-house-bar button:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+:where(.ds-c-brique) .bq-house-n { margin-inline-start: auto; font-family: var(--font-head); font-size: 14px; font-weight: 600; color: var(--muted); }
+:where(.ds-c-brique) .bq-house .lbina-canvas { border-radius: 18px; overflow: hidden; }
+/* البرنامج مسكّر من الإدارة: الواجهة برك بزرّين */
+:where(.ds-c-brique) .bq-closed-acts { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 26px; }
+:where(.ds-c-brique) .bq-closed-acts .bq-btn--ghost { color: var(--ink); border-color: var(--line); padding-inline: 18px; }
+:where(.ds-c-brique) .bq-closed-acts .bq-btn--ghost:hover { border-color: var(--ink); }
+/* بالفرنسي الصفحة بالمراية: الشرائط تتعبّى من اليسار، الشمس والنقاط والضوّ يتبدّلو، والأسهم اللي تدوّرت تقعد تشير للتحت */
+[dir='ltr'] :where(.ds-c-brique) .bq-hero .pt-sun { left: auto; right: -220px; }
+[dir='ltr'] :where(.ds-c-brique) .bq-hero .pt-dotgrid { right: auto; left: 40px; }
+[dir='ltr'] :where(.ds-c-brique) .bq-range { background-image: linear-gradient(to right, var(--yellow) var(--fill), #E9E3D6 var(--fill)); }
+[dir='ltr'] :where(.ds-c-brique) .bq-bar li.is-part { background: linear-gradient(to right, var(--yellow) var(--f), rgba(255, 255, 255, .12) var(--f)); }
+[dir='ltr'] :where(.ds-c-brique) .bq-legend i.is-part { background: linear-gradient(to right, var(--yellow) 50%, #fff 50%); }
+[dir='ltr'] :where(.ds-c-brique) .bq-btn:hover .bq-btn-ar, [dir='ltr'] :where(.ds-c-brique) .bq-crew-c:hover .bq-crew-go .i { translate: 3px 0; }
+[dir='ltr'] :where(.ds-c-brique) .bq-see .i, [dir='ltr'] :where(.ds-c-brique) .bq-pack-go .i, [dir='ltr'] :where(.ds-c-brique) .bq-house > summary .i { rotate: 90deg; }
+[dir='ltr'] :where(.ds-c-brique) .bq-house[open] > summary .i { rotate: -90deg; }
+[dir='ltr'] :where(.ds-c-brique) .bq-bank .i { rotate: 0deg; }
+[dir='ltr'] :where(.ds-c-brique) .bq-end-card::before { -webkit-mask-image: linear-gradient(270deg, transparent, #000); mask-image: linear-gradient(270deg, transparent, #000); }
+[dir='ltr'] :where(.ds-c-brique) .bq-end-card::after { left: auto; right: -90px; }
+/* أوديت 05/12 العشية (المشكل 6): بلاصة الصبع 44 في التليفون — الشكل يقعد كيما التصميم، والمساحة اللي تتلمس تكبر */
+:where(.ds-c-brique) .bq-quick button, :where(.ds-c-brique) .bq-pack-go { position: relative; }
+:where(.ds-c-brique) .bq-quick button::after, :where(.ds-c-brique) .bq-pack-go::after { content: ""; position: absolute; inset: -5px 0; }
+:where(.ds-c-brique) .bq-range { box-sizing: content-box; padding-block: 18px; margin: -4px 0 -18px; background-clip: content-box; }
+@media (max-width: 640px) {
+  :where(.ds-c-brique) .bq-house-bar button { min-height: 44px; }
+  :where(.ds-c-brique) .bq-house > summary { min-height: 56px; font-size: 14.5px; }
+  :where(.ds-c-brique) .bq-house-in { padding: 0 10px 12px; }
+  :where(.ds-c-brique) .bq-house-bar button { height: auto; padding: 0 11px; font-size: 12.5px; }
+  :where(.ds-c-brique) .bq-house-n { width: 100%; margin: 0; }
+  :where(.ds-c-brique) .bq-crew:has(> li:nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 1100px) and (min-width: 641px) {
+  :where(.ds-c-brique) .bq-crew:has(> li:nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* دفتر «لبنة بلبنة» المطبوع: برّا الصفحة (document.body)، يبان على الورقة برك — كيما .bq-print متاع التصميم، بهوية الشركة والختم */
+.bq-booklet { display: none; }
+/* برّا .ds ما فمّاش «bdi { direction: ltr }»: «2 070» يتقرا من اليسار */
+.bq-booklet bdi { direction: ltr; unicode-bidi: isolate; }
+@media print {
+  body:has(> .bq-booklet) > *:not(.bq-booklet) { display: none !important; }
+  .bq-booklet { display: block !important; padding: 0; font-size: 12px; line-height: 1.6; color: #000; }
+  .bq-booklet h2 { margin: 0 0 6px; font-size: 20px; font-weight: 700; }
+  .bq-booklet p { margin: 6px 0; }
+  .bq-booklet-head { display: flex; justify-content: space-between; gap: 16px; padding-bottom: 8px; border-bottom: 2px solid #000; }
+  .bq-booklet-head p { margin: 0; font-size: 11px; }
+  .bq-booklet-co { font-size: 15px !important; font-weight: 700; }
+  .bq-booklet-date { text-align: end; }
+  .bq-booklet-words { font-size: 10.5px; color: #333; }
+  .bq-booklet table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+  .bq-booklet th, .bq-booklet td { padding: 6px 8px; border: 1px solid #bbb; text-align: start; vertical-align: top; }
+  .bq-booklet th { background: #f3f0e8; }
+  .bq-booklet tr.is-safe td { background: #fff6d6; }
+  .bq-booklet td:nth-child(n + 3):nth-child(-n + 5) { white-space: nowrap; }
+  .bq-booklet-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 8px; border-top: 1px solid #bbb; break-inside: avoid; }
+  .bq-booklet-foot p { max-width: 36em; font-size: 10.5px; }
+  .bq-booklet-foot div { flex-shrink: 0; display: grid; gap: 2px; padding: 8px 18px; border: 1px solid #000; border-radius: 8px; text-align: center; font-size: 10px; }
+  .bq-booklet-foot strong { font-size: 11px; }
+}

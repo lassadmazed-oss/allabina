@@ -51,35 +51,32 @@ describe('أوديت 05/12 العشية — المشكل 2: قراءة فشلت 
 
 describe('أوديت 05/12 العشية — المشكل 6: أزرار «لبنة بلبنة» على التليفون', () => {
   const css = read('app/globals.css')
-  const ui = read('components/LbinaProgram.tsx')
   const rule = (selector: string) => {
     const at = css.indexOf(`${selector} {`)
     expect(at, selector).toBeGreaterThan(-1)
     return css.slice(at, css.indexOf('}', at))
   }
-  it('الأزرار السريعة والخانة 44 بيكسل', () => {
+  it('الأزرار السريعة (المحاكي) 44 بيكسل', () => {
     expect(rule('.sim-preset')).toContain('min-height: 2.75rem')
-    expect(rule('.lbina-anchor')).toContain('min-height: 2.75rem')
-    expect(rule('.lbina-cash-input')).toContain('min-height: 2.75rem')
-    expect(rule('.sim-area-value:has(.lbina-cash-input)')).toContain('padding-block: 0')
-  })
-  it('أزرار المراحل: خمسة في السطر على التليفون، عشرين من 640', () => {
-    expect(rule('.lbina-dots')).toContain('grid-template-columns: repeat(5, minmax(0, 1fr))')
-    expect(rule('.lbina-dot')).toContain('min-height: 2.75rem')
-    expect(css).toContain('grid-template-columns: repeat(20, minmax(0, 1fr))')
-  })
-  it('الشرائط الثلاثة: بلاصة الصبع 44 والشريط يقعد 8', () => {
-    const r = rule('.sim-range.lbina-range')
-    expect(r).toContain('padding-block: 18px')
-    expect(r).toContain('background-clip: content-box')
     expect(rule('.sim-range')).toContain('height: 8px')
-    expect(ui.match(/className="sim-range lbina-range"/g)?.length).toBe(3)
+  })
+  // الصفحة = brique-par-brique.html متاع التصميم (07/12/2026): الأزرار والشريط بشكل التصميم، والمساحة اللي تتلمس 44
+  it('«لبنة بلبنة» بالتصميم: المبالغ الجاهزة والباقات والشريط يتلمسو على 44', () => {
+    const ds = read('styles/ds-b3.css')
+    expect(ds).toContain(':where(.ds-c-brique) .bq-quick button::after, :where(.ds-c-brique) .bq-pack-go::after { content: ""; position: absolute; inset: -5px 0; }')
+    expect(ds).toContain(':where(.ds-c-brique) .bq-range { box-sizing: content-box; padding-block: 18px; margin: -4px 0 -18px; background-clip: content-box; }')
+    // الفرنسي يبدّل الصورة برك، موش الـclip
+    expect(ds).toContain("[dir='ltr'] :where(.ds-c-brique) .bq-range { background-image: linear-gradient(to right,")
+    const ui = read('components/ds/brique/BriqueProgram.tsx')
+    expect(ui).toContain('className="bq-range"')
+    // اللبنات في التليفون: 70 بيكسل في التصميم
+    expect(read('styles/ds/brique.css')).toMatch(/\.bq-brick \{ align-items: center; justify-content: center; gap: 2px; min-height: 70px;/)
   })
 })
 
 describe('أوديت 05/12 العشية — المشكل 8: روابط التسجيل طول', () => {
   const files = [
-    'components/LbinaProgram.tsx',
+    'components/ds/brique/BriqueProgram.tsx',
     'components/PublicHeader.tsx',
     'components/PublicPicks.tsx',
     'app/[locale]/choix/choix-view.tsx',

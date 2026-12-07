@@ -253,25 +253,29 @@ describe('الأرقام ما تنقلبش', () => {
     expect(lbinaWaText(fr.lbina, plan)).toContain(`24${NNBSP}000 DT`)
   })
 
-  it('المكوّن: كلّ مبلغ بـformatNumber، والمبالغ الكبار بحروفها', () => {
-    const ui = read('components/LbinaProgram.tsx')
-    expect(ui).toContain('const money = (n: number) => formatNumber(n)')
-    expect(ui).not.toMatch(/toLocaleString|Intl\.NumberFormat/)
+  // الصفحة = brique-par-brique.html متاع التصميم (07/12/2026): المبالغ بالفراغ كيما brique.js (nb)، ورسائل واتساب بـformatNumber
+  it('المكوّن: كلّ مبلغ بـnb (كيما التصميم)، واتساب بـformatNumber، والمبالغ الكبار بحروفها', () => {
+    const ui = read('components/ds/brique/BriqueProgram.tsx')
+    expect(ui).toContain("import { nb } from '@/lib/ds/copy'")
+    expect(ui).toContain('cash: formatNumber(plan.cash)')
+    expect(ui).not.toMatch(/toLocaleString\(|Intl\.NumberFormat/)
     expect(ui).not.toMatch(/localStorage|document\.cookie/)
-    expect(ui.match(/<AmountWords /g)?.length).toBeGreaterThanOrEqual(4)
+    expect(ui.match(/\{words\(/g)?.length).toBeGreaterThanOrEqual(8)
   })
 })
 
 describe('الصفحة العمومية والربط', () => {
   const page = read('app/[locale]/brique-par-brique/page.tsx')
-  const ui = read('components/LbinaProgram.tsx')
+  const ui = read('components/ds/brique/BriqueProgram.tsx')
+  const data = read('lib/ds/brique-design.ts')
 
   it('صفحة مخبّية تقرا من الحافظة، ومسكّرة ما تورّيش أرقام', () => {
     expect(page).toContain('export const revalidate = 300')
     expect(page).toContain("pageSeo(locale, '/brique-par-brique', t)")
     expect(page).toContain('publicLbina()')
     expect(page).toContain('if (!config.enabled)')
-    expect(page).toContain('<PublicHeader locale={locale} t={t} path="/brique-par-brique" />')
+    expect(page).toContain('<PublicHeader locale={locale} t={t} path="/brique-par-brique" overlay solid />')
+    expect(page).toContain('id="lbina-closed"')
     expect(read('lib/public-cache.ts')).toContain("keptOr('lbina', () => loadLbina(), () => LBINA_FALLBACK)")
     expect(read('lib/lbina-data.ts')).toContain('if (error) throw new Error(')
   })
@@ -289,15 +293,15 @@ describe('الصفحة العمومية والربط', () => {
     expect(read('public/llms.txt')).toContain('https://www.allabina.site/ar/brique-par-brique')
   })
 
-  it('أقسام ملفّو الكلّ موجودة', () => {
-    for (const id of ['lbina-booklet', 'lbina-hero', 'pocket-config', 'lbina-verdict', 'visual-simulator', 'lbina-spot', 'roadmap-20', 'starter-packs']) expect(ui, id).toContain(`id="${id}"`)
+  it('أقسام ملفّو الكلّ موجودة (بأقسام التصميم وبالروابط القديمة)', () => {
+    for (const id of ['pocket', 'pocket-config', 'lbina-verdict', 'house', 'roadmap-20', 'lbina-spot', 'visual-simulator', 'packs', 'starter-packs', 'team', 'intervenants', 'lbina-booklet']) expect(ui, id).toContain(`id="${id}"`)
     expect(ui).toContain('export const AUTO_MS = 1350')
     expect(ui).toContain('<LbinaHouse')
     expect(ui).toContain('window.print()')
-    // الدفتر يتطبع وحدو: الباقي الكلّ no-print
-    expect(ui).toContain('className="lbina-booklet print-doc"')
-    expect(ui).toContain('className="lbina-hero no-print"')
-    expect(ui).toContain('className="no-print mx-auto max-w-6xl px-4"')
+    // الدفتر يتطبع وحدو: برّا الصفحة (body)، والباقي الكلّ يتخبّى على الورقة
+    expect(ui).toContain('className="bq-booklet"')
+    expect(ui).toContain('document.body,')
+    expect(read('styles/ds-b3.css')).toContain('body:has(> .bq-booklet) > *:not(.bq-booklet) { display: none !important; }')
   })
 
   it('رسم الدار: العشرين طبقة، المفتاح مرسوم، والواجهة الخارجية من المرحلة 14', () => {
@@ -316,8 +320,8 @@ describe('الصفحة العمومية والربط', () => {
 
   it('tous les intervenants: كلّ متدخّل بصفحتو، والأصناف بالكاتالوج', () => {
     expect(ui).toContain('id="intervenants"')
-    expect(ui).toContain('href={to(LBINA_WHO_PATH[w])}')
-    expect(ui).toContain("href={`${to('/choix')}?categorie=${c}`}")
+    expect(data).toContain('href: to(LBINA_WHO_PATH[w])')
+    expect(data).toContain("href: `${to('/choix')}?categorie=${c}`")
     expect(ui).toContain("to('/financement')")
     const lib = read('lib/lbina.ts')
     for (const path of ['/presentation#equipe', '/architectes', '/annuaire', '/partenaires', '/financement']) expect(lib).toContain(`'${path}'`)
@@ -339,7 +343,9 @@ describe('الصفحة العمومية والربط', () => {
   it('الزائر يتعدّى على التسجيل ويرجع للاستمارة بأرقامو: حتّى زرّ «ابدأ» ما يمشي للاستمارة طول', () => {
     // الصفحة مخبّية والحساب يتعرف في المتصفّح (CitizenLink)؛ برابط مباشر الزائر يوصل لـ /connexion وأرقامو تضيع
     expect(ui).toContain("const signupHref = `${to('/citoyen/entrer')}?next=${encodeURIComponent(startHref)}`")
-    expect(ui.match(/<CitizenLink [^>]*citizenHref=\{startHref\} visitorHref=\{signupHref\}/g)?.length).toBe(3)
+    // زرّ واحد في الكود (startBtn) يتحطّ مرّتين كيما التصميم: في الجواب وفي النداء الأخير
+    expect(ui.match(/<CitizenLink [^>]*citizenHref=\{startHref\} visitorHref=\{signupHref\}/g)?.length).toBe(1)
+    expect(ui.match(/\{startBtn\(/g)?.length).toBe(2)
     expect(ui).not.toContain('<Link id="lbina-start"')
     expect(ui).not.toMatch(/<Link href=\{startHref\}/)
     // والتسجيل يقبل الوجهة هذي (lib/form.ts)
@@ -437,12 +443,13 @@ describe('بلوك البرنامج في الصفحة الرئيسية', () => {
   })
 
   it('الأزرار تحلّ الحاسبة والخارطة في صفحة البرنامج', () => {
-    const program = read('components/LbinaProgram.tsx')
+    const program = read('components/ds/brique/BriqueProgram.tsx')
     expect(block).toContain('href={`${page}#pocket-config`}')
     expect(block).toContain('href={`${page}#roadmap-20`}')
     expect(block).toContain('const page = `/${locale}/brique-par-brique`')
-    expect(program).toContain('<section id="pocket-config"')
-    expect(program).toContain('<section id="roadmap-20"')
+    // الصفحة بالتصميم الجديد: الروابط القديمة تقعد توصل (الحاسبة والحيط)
+    expect(program).toContain('<div className="bq-calc" id="pocket-config"')
+    expect(program).toContain('<div className="bq-plan-in" id="roadmap-20">')
   })
 
   it('النصوص: جملة ملفّو، بالعربي والفرنسي بنفس المفاتيح، والمبلغ ما يتقصّش على سطرين', () => {

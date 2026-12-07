@@ -280,7 +280,9 @@ describe('العرض', () => {
     expect(page).toContain("query.set('method', run.method.code)")
     const compare = read('app/[locale]/methodes/page.tsx')
     expect(compare).toContain('run.result.gros_oeuvre')
-    expect(compare).toContain('{b.same}')
+    // التصميم (methodes.html، 07/12/2026): «=» و«نفس السوم» كي المجموع هو بيدو للمليم، موش جملة مكتوبة
+    expect(compare).toContain('const same = example.length > 1 && example.every(')
+    expect(compare).toContain('{same && example.length === 2 && (')
     expect(compare).toContain('{b.byChoices}')
   })
 })
