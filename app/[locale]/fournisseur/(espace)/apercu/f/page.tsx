@@ -30,7 +30,7 @@ const IMG = {
  * - `?p=devis`: «الديفي والعقد», the same answer sheets (`DevisView`).
  * 404 everywhere but `next dev`. Shots: MOCK-F-*.
  */
-export default async function OrderFMock({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ p?: string; at?: string; lead?: string; nouvelles?: string; etape?: string }> }) {
+export default async function OrderFMock({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ p?: string; at?: string; lead?: string; nouvelles?: string; etape?: string; multi?: string }> }) {
   if (process.env.NODE_ENV !== 'development') notFound()
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -40,6 +40,14 @@ export default async function OrderFMock({ params, searchParams }: { params: Pro
   const fr = locale === 'fr'
   const L = (ar: string, frText: string) => (fr ? frText : ar)
   const base = `/${locale}/fournisseur/apercu/f`
+  // `&multi=1`: an account with a client file AND a company — the space's pill becomes the switch («فضاءاتك»)
+  const spacesOf = (current: 'client' | 'company') =>
+    sp.multi
+      ? [
+          { key: 'client', href: `${base}?p=client&multi=1`, label: t.spaces.client, current: current === 'client', unread: current === 'client' ? 0 : 2 },
+          { key: 'company', href: `${base}?p=architect&multi=1`, label: t.spaces.company, current: current === 'company', unread: current === 'company' ? 0 : 1 },
+        ]
+      : undefined
   const note = (id: number, text: string, at: string, read = true): NotificationLine => ({ id, text, ref: null, href: null, read, seen: read, at })
   const today = new Date().toISOString()
 
@@ -74,7 +82,7 @@ export default async function OrderFMock({ params, searchParams }: { params: Pro
     // the client's quote (OfferView): «نوافق» opens its sheet (`&etape=accepter` opens it on arrival, as the old address)
     const step = sp.etape === 'accepter' || sp.etape === 'remarques' ? sp.etape : null
     return (
-      <SpaceFrame locale={locale} t={t} space="client" spaceLabel={t.nav.citizenSpace} home={`${base}?p=client`} userName={L('أمين بن صالح', 'Amine Ben Salah')} doors={clientDoors(`${base}?p=offer`)} lean>
+      <SpaceFrame locale={locale} t={t} space="client" spaceLabel={t.nav.citizenSpace} home={`${base}?p=client`} userName={L('أمين بن صالح', 'Amine Ben Salah')} doors={clientDoors(`${base}?p=offer`)} spaces={spacesOf('client')} lean>
         <OfferView locale={locale} t={t} {...sampleSheets} answerable step={step} note={null} />
       </SpaceFrame>
     )
@@ -83,7 +91,7 @@ export default async function OrderFMock({ params, searchParams }: { params: Pro
   if (sp.p === 'devis') {
     // «الديفي والعقد» (DevisView): the same answer sheets; the big parts as bars
     return (
-      <SpaceFrame locale={locale} t={t} space="client" spaceLabel={t.nav.citizenSpace} home={`${base}?p=client`} userName={L('أمين بن صالح', 'Amine Ben Salah')} doors={clientDoors(`${base}?p=devis`)} lean>
+      <SpaceFrame locale={locale} t={t} space="client" spaceLabel={t.nav.citizenSpace} home={`${base}?p=client`} userName={L('أمين بن صالح', 'Amine Ben Salah')} doors={clientDoors(`${base}?p=devis`)} spaces={spacesOf('client')} lean>
         <DevisView
           locale={locale}
           t={t}
@@ -125,7 +133,7 @@ export default async function OrderFMock({ params, searchParams }: { params: Pro
     ]
     const d = t.clientSpace
     return (
-      <SpaceFrame locale={locale} t={t} space="client" spaceLabel={t.nav.citizenSpace} home={home} userName={L('أمين بن صالح', 'Amine Ben Salah')} doors={doors} lean>
+      <SpaceFrame locale={locale} t={t} space="client" spaceLabel={t.nav.citizenSpace} home={home} userName={L('أمين بن صالح', 'Amine Ben Salah')} doors={doors} spaces={spacesOf('client')} lean>
         <ClientHome
           locale={locale}
           t={t}
@@ -212,7 +220,7 @@ export default async function OrderFMock({ params, searchParams }: { params: Pro
   const m = t.missions
 
   return (
-    <SpaceFrame locale={locale} t={t} space="company" spaceLabel={architect ? t.nav.architectSpace : t.nav.supplierSpace} home={page} userName={architect ? L('مكتب الأمل للهندسة', 'Atelier El Amal') : L('سيراميك الأمل', 'Céramique El Amal')} doors={doors} lean>
+    <SpaceFrame locale={locale} t={t} space="company" spaceLabel={architect ? t.nav.architectSpace : t.nav.supplierSpace} home={page} userName={architect ? L('مكتب الأمل للهندسة', 'Atelier El Amal') : L('سيراميك الأمل', 'Céramique El Amal')} doors={doors} spaces={spacesOf('company')} lean>
       <PartnerHome
         locale={locale}
         t={t}

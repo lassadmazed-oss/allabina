@@ -20,14 +20,16 @@ export type { Door } from './DoorNav'
 
 /** The account sheet of the frame */
 export const ACCOUNT_SHEET = 'es-account'
+/** «فضاءاتك» in its own sheet: the space's pill opens it when the account has more than one space */
+export const SPACES_SHEET = 'es-spaces-sheet'
 
 /** A page opened inside the frame's sheet (`?embed=1`) shows without the bars, before the first paint */
 const EMBED = "if(/[?&]embed=1(&|$)/.test(location.search))document.documentElement.classList.add('is-embed')"
 
 /** «فضاءاتك»: one tap from a space to another of the same account, with what is unread there */
-function SpaceSwitch({ spaces, title, id, unreadLabel }: { spaces: SpaceLink[]; title: string; id: string; unreadLabel: string }) {
+function SpaceSwitch({ spaces, title, id, unreadLabel, big = false }: { spaces: SpaceLink[]; title: string; id: string; unreadLabel: string; big?: boolean }) {
   return (
-    <nav id={id} aria-label={title} className="es-spaces">
+    <nav id={id} aria-label={title} className={`es-spaces${big ? ' is-big' : ''}`}>
       {spaces.map((s) => (
         <Link
           key={s.key}
@@ -112,10 +114,21 @@ export default function SpaceFrame({
               <small dir="ltr">AL LABINA</small>
             </span>
           </Link>
-          <span className="es-chip">
-            <span className="es-brick" aria-hidden="true" />
-            {spaceLabel}
-          </span>
+          {many ? (
+            // the owner (07/12/2026, «how to access the spaces … it don't make any sense»): the pill looked like a
+            // button and did nothing. With more than one space it IS the switch, on a phone too
+            <SheetOpen id="space-chip" target={SPACES_SHEET} className="es-chip is-switch" label={`${spaceLabel} · ${t.spaces.title}`}>
+              <span className="es-brick" aria-hidden="true" />
+              {spaceLabel}
+              {many.some((s) => !s.current && s.unread) ? <span className="es-chip-dot" aria-hidden="true" /> : null}
+              <Icon name="chevron" className="es-chip-more size-3.5" />
+            </SheetOpen>
+          ) : (
+            <span className="es-chip">
+              <span className="es-brick" aria-hidden="true" />
+              {spaceLabel}
+            </span>
+          )}
           <span className="es-grow" />
           {many && <SpaceSwitch spaces={many} title={t.spaces.title} id="space-switch" unreadLabel={t.notify.unread} />}
           {bell && <BellButton unread={bell.data.unread} label={t.notify.title} className="es-bell" />}
@@ -188,6 +201,12 @@ export default function SpaceFrame({
           </form>
         </div>
       </Sheet>
+
+      {many && (
+        <Sheet id={SPACES_SHEET} title={t.spaces.title} closeLabel={f.close}>
+          <SpaceSwitch spaces={many} title={t.spaces.title} id="space-switch-sheet" unreadLabel={t.notify.unread} big />
+        </Sheet>
+      )}
 
       <UrlSheet closeLabel={f.close} fullLabel={f.fullPage} loadingLabel={f.loading} />
 
