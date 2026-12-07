@@ -1,19 +1,15 @@
 import Link from 'next/link'
 import { Btn, Chips, Empty, Notice, PageHead, Pager, Search, Sheet, Tabs, withN, withParam } from '@/components/admin/kit'
-import { getProjectCovers, getProjectList, LIST_CAP, PROJECT_TABS, type ProjectCardRow, type ProjectTab } from '@/components/admin/projects/queries'
+import { getProjectCovers, getProjectFormData, getProjectList, LIST_CAP, PROJECT_TABS, type ProjectCardRow, type ProjectTab } from '@/components/admin/projects/queries'
 import { PHOTOS, photoFile, type PhotoName } from '@/components/ds/v4/photos'
 import ProjectForm from '@/components/ProjectForm'
 import { requireStaff } from '@/lib/auth'
-import { getConstructionMethods } from '@/lib/construction-queries'
 import { PROJECT_STATUSES } from '@/lib/estimate-rules'
 import { fileImage } from '@/lib/file-image'
 import { formatNumber, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale, type Dict, type Locale } from '@/lib/i18n'
 import { FILE_STAGES, withContractPriced, type FileStage, type FileStep } from '@/lib/project-file'
 import { getFileSteps } from '@/lib/project-file-queries'
-import { getActiveStaff, getFinishingLevels, getProjectTypes } from '@/lib/project-queries'
-import { getGovernorates } from '@/lib/queries'
-import { getVatRate } from '@/lib/vat-settings'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).projects.title }
@@ -72,7 +68,7 @@ export default async function ProjectsPage({
   const page = Math.max(1, Math.min(50, Number.parseInt(sp.page ?? '1', 10) || 1))
   const creating = canManage && sp.nouveau === '1'
 
-  const [{ rows: all, total, tabs }, form] = await Promise.all([getProjectList({ q, tab, status }), creating ? newProjectForm() : Promise.resolve(null)])
+  const [{ rows: all, total, tabs }, form] = await Promise.all([getProjectList({ q, tab, status }), creating ? getProjectFormData() : Promise.resolve(null)])
   const ids = all.map((p) => p.id)
   const seesPhotos = session.permissions.has('sites.all') || session.permissions.has('media.publish')
   const [steps, covers] = await Promise.all([all.length ? getFileSteps(all.map(withContractPriced)) : Promise.resolve(new Map<string, FileStep>()), seesPhotos ? getProjectCovers(ids) : Promise.resolve(new Map<string, string>())])
@@ -142,12 +138,6 @@ export default async function ProjectsPage({
       ) : null}
     </>
   )
-}
-
-/** what the "new project" form needs: read only when the sheet is open (`?nouveau=1`) */
-async function newProjectForm() {
-  const [types, levels, governorates, staff, defaultVat, methods] = await Promise.all([getProjectTypes(), getFinishingLevels(), getGovernorates(), getActiveStaff(), getVatRate(), getConstructionMethods(false)])
-  return { types, levels, governorates, staff, defaultVat, methods }
 }
 
 /** one project: its photo, its name, client and city, the 7-step bar and what is next */

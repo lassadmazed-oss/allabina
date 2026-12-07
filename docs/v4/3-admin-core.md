@@ -102,6 +102,29 @@ reception in sheets) → missions, montage, kashf.
     the open tab stream in parallel (were project → facts → tab). Offers read with the versions. Visual rebuild next.
   - Tests changed on purpose: corbeille-projets, dossier-projet, fiche-projet, droits-etude, tva-contrat.
 
+- **07/12 · the project file rebuilt with the kit** (tsc clean, vitest green; mock shots, no database yet):
+  - Head: back to the list, name, ref · city · m², the 7 stages as a strip (names on wide screens, bars only on a phone).
+    Rare actions behind "more": only «احذف المشروع…» (projects.delete, not for "active", not when already in the bin).
+  - ONE dark band: the next step, how many, at whom, since when, the technical lead, and its one gold button (same target as
+    before, `nextHrefOf`). The lead is no longer repeated on the card.
+  - Four tabs as kit pills (ids `file-tab-*` kept; shorter French names so the four fit one 375 row: Aperçu · Étude et devis ·
+    Chantier · Finances).
+  - Overview: 3 tiles (last validated quote · last report · original budget, each by its permission), the card as label →
+    value lines with its status pill, «عدّل البطاقة» and the status form on it, requests and other projects folded (kit tables).
+  - Study: the study card (current version, prices blocking the send, open the quote, offers), metres (shared), quotes as a kit
+    table with «ديفي جديد» in a sheet, offers, architect and missions.
+  - Worksite: reports (kit table), phases (shared), delivery (facts), purchases (shared). Money: budget tiles + bar (link to the
+    budget page), contract, instalments, payments (shared), documents.
+  - Edit the card: in the sheet (`?modifier=1`, form data read only then); delete: in the sheet (`?supprimer=1`, footprint read
+    only then, `components/admin/projects/TrashProject.tsx`). `/modifier`, `/supprimer` and `/projets/nouveau` check the
+    permission first, then redirect to their sheet (forbidden stays «ممنوع»); the save action's `?err=` goes along.
+  - The trash bar shows only in the bin (restore / erase); «احذف…» moved to "more".
+  - Kit: `Tabs` items take an `id`; `Steps` takes `bars`. New parts in `components/admin/projects/FileParts.tsx`.
+  - The shared cards (MetresCard, ProjectPhases, ProjectPurchases, ContractCard, InstallmentsCard, ClientPaymentsCard,
+    ProjectDocuments, ClientOffersList, TrashBar) keep their old look: not my files. `.ak-stack` spaces them.
+  - Tests changed on purpose: amount-words (a kit `<Stat amount>` tile carries the words, counted in kit pages only),
+    corbeille-projets, dossier-projet, fiche-projet, droits-etude, tva-contrat. New block in `tests/v4-admin-core.test.ts`.
+
 ## Next
 
 - Look at the frame and kit in the browser (1366 / 375, ar / fr) as soon as the local database is up.
@@ -221,9 +244,9 @@ My 52 rows from `docs/v4/PAGES.md` (07/12). Status: todo · wip · unverified ·
 | `/admin/projets/[id]/ahda` | todo | | |
 | `/admin/projets/[id]/budget/ahda/[rid]` | todo | | |
 | `/admin/projets/[id]/budget` | todo | | |
-| `/admin/projets/[id]/modifier` | todo | | |
-| `/admin/projets/[id]` | wip | speed done (head paints with the project; step, next step and the open tab stream in parallel); kit redesign next | needs local DB |
-| `/admin/projets/[id]/supprimer` | todo | | |
+| `/admin/projets/[id]/modifier` | redirect | → the file's edit sheet (`?modifier=1`), after `projects.file`; keeps `?err=` | – |
+| `/admin/projets/[id]` | unverified | kit rebuild: head + 7-stage strip, one next-step band, 4 tabs, edit / delete / new quote in sheets; speed: head paints with the project, step and tab stream | mock shots `MOCK-projet-file-*.png`; needs local DB |
+| `/admin/projets/[id]/supprimer` | redirect | → the file's delete sheet (`?supprimer=1`), after `projects.delete` | – |
 | `/admin/projets/nouveau` | redirect | → `/admin/projets?nouveau=1` (the sheet), keeps `?err=` from the save action | – |
 | `/admin/projets` | unverified | photo cards (2/4 per row), 3 tabs + stage chips, one search, 48 a page, new project in the sheet; delete moved to the file's trash bar | needs local DB |
 | `/admin/suivi` | todo | | |
@@ -236,6 +259,17 @@ My 52 rows from `docs/v4/PAGES.md` (07/12). Status: todo · wip · unverified ·
 None yet.
 
 ## Needs from other tracks
+
+- **Manager, `scripts/check-access.mjs`** (it does not follow redirects): `/projets/nouveau` and `/projets/[id]/modifier` now
+  check the right, then redirect to their sheet. Rows to change:
+  - line 104 `['/ar/admin/projets/nouveau', …]`: direction/admin/technique now give `→ /ar/admin/projets`; fournisseur
+    `forbidden` and anonyme `login` stay.
+  - line 510 (technique sees the contract fields on "new project"): check `/ar/admin/projets?nouveau=1` instead.
+  - line 415 (direction opens «عدّل البطاقة»): check `${file}?modifier=1` (the form is in the sheet, `inForm` still works).
+    Lines 416-417 (ingenieur, commercial → forbidden) stay on `/modifier`. Optional: `${file}?modifier=1` as ingenieur → ok and
+    `!inForm(h, 'name="client_name"')`.
+  - line 405 (`?tab=demande` as commercial: `project-facts` + `file-head`) and 407 (`?tab=contrat`, no `file-tab-finance`,
+    no `file-budget`) still hold: the ids are kept.
 
 - `lib/admin-doors.ts`, `components/AdminDoors.tsx` (now mine, manager 07/12): the new frame doesn't use them. `outils`
   (agent 4) and `tests/admin-v3.test.ts`, `tests/guards.test.ts` still import `lib/admin-doors.ts`; I delete both files once

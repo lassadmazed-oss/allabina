@@ -212,7 +212,10 @@ describe('وفي الإدارة، فضاء الشريك، الباكات وال�
       const money = count(source, 'formatMoney(')
       if (money === 0) continue
       seen++
-      expect(count(source, '<AmountWords '), file).toBe(money - (WITHOUT[file] ?? 0))
+      // V4 kit (agent 3): the kit's <Stat … amount={…}> tile draws the words under its number (components/admin/kit/Stats.tsx)
+      const kitTiles = source.includes("from '@/components/admin/kit'") ? (source.match(/<Stat\b[^>]*?\bamount=\{/g) ?? []).length : 0
+      const words = count(source, '<AmountWords ') + kitTiles
+      expect(words, file).toBe(money - (WITHOUT[file] ?? 0))
     }
     expect(seen).toBeGreaterThan(30)
   })
