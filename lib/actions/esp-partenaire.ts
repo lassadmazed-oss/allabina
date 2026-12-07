@@ -10,7 +10,7 @@ import { getPartnerState } from '@/lib/esp-partenaire-queries'
 import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, slugify, str, withFlash } from '@/lib/form'
 import { partnerFrenchFrom } from '@/lib/french-text'
-import { getDict, toLocale } from '@/lib/i18n'
+import { type Locale, getDict, toLocale } from '@/lib/i18n'
 import { withEspMessages } from '@/lib/i18n/esp-partenaire'
 import { flashOf, redirectTargetOf, stayResultOf, type StayResult } from '@/lib/partner-page'
 import { HOURS_MAX, TAGLINE_MAX, cleanLine, cleanMapsUrl, cleanTags } from '@/lib/partner-profile'
@@ -163,9 +163,10 @@ export async function savePageStepAction(form: FormData): Promise<void> {
 
 // ───────────────────────────────────────────────── P3: القطع
 
-async function addItem(form: FormData, status: 'pending' | 'draft'): Promise<void> {
-  const locale = toLocale(form.get('locale'))
-  const session = await requireSupplier(locale)
+type Session = Awaited<ReturnType<typeof requireSupplier>>
+
+// الجلسة تتطلب في راس كلّ أكسيون مصدَّر (tests/rbac.test.ts)، والمساعد ياخذها
+async function addItem(form: FormData, status: 'pending' | 'draft', locale: Locale, session: Session): Promise<void> {
   const page = `${portal(locale)}/articles`
   const at = (url: string) => `${url}#quick`
 
@@ -209,17 +210,17 @@ async function addItem(form: FormData, status: 'pending' | 'draft'): Promise<voi
 
 /** «انشر في الكاتالوج»: تمشي للفريق («قيد المراجعة») وتبان كي يصادقو */
 export async function quickItemAction(form: FormData): Promise<void> {
-  await addItem(form, 'pending')
+  const locale = toLocale(form.get('locale'))
+  await addItem(form, 'pending', locale, await requireSupplier(locale))
 }
 
 /** «خلّيها مسودّة»: عندو برك، ما تمشيش للفريق */
 export async function quickDraftItemAction(form: FormData): Promise<void> {
-  await addItem(form, 'draft')
+  const locale = toLocale(form.get('locale'))
+  await addItem(form, 'draft', locale, await requireSupplier(locale))
 }
 
-async function moveItem(form: FormData, to: 'publish' | 'draft'): Promise<void> {
-  const locale = toLocale(form.get('locale'))
-  const session = await requireSupplier(locale)
+async function moveItem(form: FormData, to: 'publish' | 'draft', locale: Locale, session: Session): Promise<void> {
   const page = `${portal(locale)}/articles`
   const id = str(form, 'id')
   if (!isUuid(id)) redirect(withFlash(page, 'err', 'not_found'))
@@ -234,17 +235,20 @@ async function moveItem(form: FormData, to: 'publish' | 'draft'): Promise<void> 
     .eq('id', id)
     .eq('supplier_id', session.supplierId)
   if (error) redirect(withFlash(page, 'err', 'generic'))
-  await audit(session, to === 'publish' ? 'article.submit' : 'article.draft', 'partner_article', id, { before: { status: mine.status }, after: { status } })
+  // نفس اسم «تعديل قطعة» في السجلّ (الحالة قبل وبعد تقول انشر ولّا مسودّة)
+  await audit(session, 'article.update', 'partner_article', id, { before: { status: mine.status }, after: { status } })
   revalidatePublic(page)
   redirect(`${withFlash(page, 'ok', status === 'draft' ? 'article_draft' : 'article_sent')}#row-${id}`)
 }
 
 export async function publishItemAction(form: FormData): Promise<void> {
-  await moveItem(form, 'publish')
+  const locale = toLocale(form.get('locale'))
+  await moveItem(form, 'publish', locale, await requireSupplier(locale))
 }
 
 export async function draftItemAction(form: FormData): Promise<void> {
-  await moveItem(form, 'draft')
+  const locale = toLocale(form.get('locale'))
+  await moveItem(form, 'draft', locale, await requireSupplier(locale))
 }
 
 /**
@@ -351,7 +355,8 @@ export async function replyLeadAction(form: FormData): Promise<void> {
   const after = { status: 'answered', reply_price: price, reply_days: days, reply_note: note, replied_at: new Date().toISOString(), replied_by: session.userId }
   const { error } = await sb().from('partner_leads').update(after).eq('id', id).eq('supplier_id', session.supplierId)
   if (error) redirect(withFlash(page, 'err', 'generic'))
-  await audit(session, 'lead.reply', 'partner_lead', id, { before: { status: lead.status }, after: { status: 'answered', reply_price: price, reply_days: days } })
+  // في السجلّ: «المزوّد أرسل عرضاً على طلب سعر» على الشركة، والطلب في التفاصيل
+  await audit(session, 'supplier.quote', 'supplier', session.supplierId, { before: { lead: id, status: lead.status }, after: { lead: id, status: 'answered', reply_price: price, reply_days: days } })
   revalidatePublic(list)
   redirect(`${withFlash(page, 'ok', 'lead_replied')}#reply`)
 }
@@ -367,7 +372,7 @@ export async function declineLeadAction(form: FormData): Promise<void> {
   if (!lead) redirect(withFlash(list, 'err', 'not_found'))
   const { error } = await sb().from('partner_leads').update({ status: 'declined' }).eq('id', id).eq('supplier_id', session.supplierId)
   if (error) redirect(withFlash(`${portal(locale)}/contacts/${id}`, 'err', 'generic'))
-  await audit(session, 'lead.decline', 'partner_lead', id, { before: { status: lead.status }, after: { status: 'declined' } })
+  await audit(session, 'supplier.rfq_decline', 'supplier', session.supplierId, { before: { lead: id, status: lead.status }, after: { lead: id, status: 'declined' } })
   revalidatePublic(list)
   redirect(withFlash(list, 'ok', 'lead_declined'))
 }

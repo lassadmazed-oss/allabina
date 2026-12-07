@@ -69,9 +69,7 @@ export default async function ReplyLeadPage({ params, searchParams }: { params: 
       {answered && (
         <section id="reply" className="mb-5 scroll-mt-28 rounded-[20px] border-[1.5px] border-[#f2d77e] bg-gold-soft p-4 sm:p-5">
           <p className="text-sm font-bold text-ink">
-            {lead.reply_days !== null
-              ? fill(d.sent, { price: formatMoney(lead.reply_price as number, locale), days: formatNumber(lead.reply_days) })
-              : fill(d.sentNoDays, { price: formatMoney(lead.reply_price as number, locale) })}
+            {fill(lead.reply_days !== null ? d.sent : d.sentNoDays, { price: formatMoney(lead.reply_price as number, locale), days: lead.reply_days !== null ? formatNumber(lead.reply_days) : '' })}
           </p>
           <AmountWords amount={lead.reply_price as number} locale={locale} />
           {total !== null && (

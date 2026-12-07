@@ -40,7 +40,7 @@ export default function StepHead({
           <h1 className="display mt-1 text-2xl font-bold text-ink">{d.title}</h1>
           <p className="mt-1.5 max-w-2xl text-sm text-muted">{lede}</p>
         </div>
-        <Link id="view-public" href={publicHref} target="_blank" rel="noopener" className={`${btnGhost} ${btnSmall}`}>
+        <Link id="view-public" href={publicHref} target="_blank" rel="opener" className={`${btnGhost} ${btnSmall}`}>
           {d.viewPublic} <span aria-hidden="true">↗</span>
         </Link>
       </header>

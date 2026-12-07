@@ -130,7 +130,7 @@ export default async function PartnerDashboard({ params, searchParams }: { param
             <p className="text-sm leading-6 text-muted">{st.visible ? d.previewText : d.previewOff}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link id="dash-open-page" href={`/${locale}/partenaires/${slug}`} target="_blank" rel="noopener" className={`${btnPrimary} ${btnSmall}`}>
+            <Link id="dash-open-page" href={`/${locale}/partenaires/${slug}`} target="_blank" rel="opener" className={`${btnPrimary} ${btnSmall}`}>
               {d.openPage} <span aria-hidden="true">↗</span>
             </Link>
             {st.visible && (

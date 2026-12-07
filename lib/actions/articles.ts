@@ -75,9 +75,10 @@ export async function saveArticleAction(form: FormData): Promise<void> {
     const mine = await getMyArticle(session.supplierId, id)
     if (!mine) redirect(withFlash(base, 'err', 'not_found'))
     // ما تبدّل يمرّ على الفريق من جديد: الحريف لا يرى ثمناً لم يُصادَق عليه. المسودّة تقعد مسودّة (P3، 07/12/2026)
+    const review = mine.status === 'draft' ? { status: 'draft' } : { status: 'pending', refuse_reason: null, decided_by: null, decided_at: null }
     const { error } = await sb()
       .from('partner_articles')
-      .update({ ...payload, status: mine.status === 'draft' ? 'draft' : 'pending', refuse_reason: null, decided_by: null, decided_at: null })
+      .update({ ...payload, ...review })
       .eq('id', id)
       .eq('supplier_id', session.supplierId)
     if (error) redirect(withFlash(page, 'err', 'generic'))

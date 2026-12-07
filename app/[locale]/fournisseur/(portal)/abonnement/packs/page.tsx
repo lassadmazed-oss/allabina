@@ -65,6 +65,8 @@ export default async function PackChoicePage({ params, searchParams }: { params:
         </p>
       )}
 
+      {/* id="packs": غلطة طلب الباك (pack_required، pack_trade) تركّز هنا (lib/partner-page.ts STAY_FIELDS) */}
+      <section id="packs" className="scroll-mt-28">
       <ul id="pack-choices" className={`grid gap-4 scroll-mt-28 ${COLUMNS[packs.length] ?? 'md:grid-cols-3'}`}>
         {packs.map((pack) => (
           <li key={pack.code} className={`flex flex-col rounded-[22px] border-[1.5px] bg-surface p-5 shadow-xs ${running?.pack_code === pack.code ? 'border-ink' : pack.featured ? 'border-gold-light' : 'border-line'}`}>
@@ -118,6 +120,7 @@ export default async function PackChoicePage({ params, searchParams }: { params:
           </li>
         ))}
       </ul>
+      </section>
       <p className="mt-3 text-xs leading-6 text-muted">{p.howBody}</p>
       <StayToast close={t.safhati.packs.close} />
     </>
