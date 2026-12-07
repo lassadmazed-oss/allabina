@@ -71,8 +71,8 @@ export function StageStrip({ stages, locale, t }: { stages: StageView<Phase>[]; 
         <li
           key={s.code}
           data-stage={s.state}
-          className={`rounded-xl border px-3 py-2 text-xs ${
-            s.state === 'done' ? 'border-ok/30 bg-ok-soft text-ok' : s.state === 'current' ? 'border-gold bg-gold-soft font-bold text-ink' : 'border-line bg-canvas text-muted'
+          className={`rounded-[14px] border-[1.5px] px-3 py-2 text-xs ${
+            s.state === 'done' ? 'border-ok/30 bg-ok-soft text-ok' : s.state === 'current' ? 'border-gold-light bg-gold-soft font-display font-semibold text-ink' : 'border-line bg-canvas text-muted'
           }`}
         >
           <span className="num me-1 opacity-70">{ltr(String(i + 1))}</span>

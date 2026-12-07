@@ -66,7 +66,7 @@ export default async function ClientDevisPage({ params }: { params: Promise<{ lo
 
       {offer && view ? (
         <div className="grid gap-4">
-          <section id="client-offer" className="rounded-2xl border-[1.5px] border-gold bg-surface p-4 shadow-xs sm:p-5">
+          <section id="client-offer" className="card rounded-[22px] border-[1.5px] border-gold-light bg-surface p-4 shadow-xs sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="display text-lg font-extrabold text-ink">{offer.status === 'sent' ? d.offerReady : fill(d.offerOf, { ref: offer.ref })}</p>

@@ -279,7 +279,7 @@ export default async function MyRequestPage({
 
       {fresh && (
         <div id="request-received" className="mb-5">
-          <Card title={t.journey.receivedTitle} className="border-gold">
+          <Card title={t.journey.receivedTitle} className="border-gold-light">
             <p className="text-sm leading-7 text-ink">{t.journey.receivedBody}</p>
             <p className="mt-2 text-sm text-ink-soft">
               {t.journey.requestNumber}: <span className="num display text-lg font-extrabold text-brand">{ltr(request.ref)}</span>

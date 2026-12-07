@@ -59,7 +59,7 @@ export default async function CitizenHome({ params, searchParams }: { params: Pr
 
       {project ? (
         <div className="grid gap-4">
-          <section id="client-news" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-[1.5px] border-gold bg-gold-soft px-4 py-3">
+          <section id="client-news" className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] border-[1.5px] border-[#f2d77e] bg-gold-soft px-4 py-3">
             <div className="min-w-0">
               {stage && (
                 <h1 className="display text-base leading-7 font-extrabold text-ink sm:text-lg">

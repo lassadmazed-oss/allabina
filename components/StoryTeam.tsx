@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { SpaceIcon } from '@/components/SpaceIcon'
 import { Card, Empty, Field, PageHeader, btnDanger, btnGold, btnPrimary, btnSmall } from '@/components/ui'
 import { addStoryMemberAction, removeStoryMemberAction } from '@/lib/actions/sites'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
@@ -10,7 +11,7 @@ import { STORY_SHIFTS, isStoryShift } from '@/lib/sites'
  * واللي يمشي العشية، ونعطيها للاركتيكت اللي ماشي يصور وللانجينير اللي ماشي يصور … مش مربوطة بحاجتين».
  */
 
-const shiftPill = 'inline-flex items-center rounded-full border border-gold/40 bg-gold-soft px-2.5 py-0.5 text-xs font-semibold text-gold whitespace-nowrap'
+const shiftPill = 'inline-flex items-center rounded-full border border-[#f2d77e] bg-gold-soft px-2.5 py-0.5 font-display text-xs font-medium text-ink whitespace-nowrap'
 
 /** فريق القصّة في صفحتها: من كُلّف، بوقته — والتكليف والنزع لمن يكوّن الفريق */
 export function StoryTeamCard({
@@ -114,7 +115,7 @@ export function StoryTeamCard({
  */
 export function StoryMissionLanding({ project, shift, site, t }: { project: { name: string; ref: string }; shift: string; site: string; t: Dict }) {
   const s = t.chantier.storyTeam
-  const tile = 'flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-line bg-surface px-4 py-5 text-center transition hover:border-brand'
+  const tile = 'flex min-h-28 flex-col items-center justify-center gap-2 rounded-[22px] border-[1.5px] border-line bg-surface px-4 py-5 text-center shadow-xs transition hover:border-ink hover:bg-[#fbf5e4]'
   return (
     <>
       <PageHeader title={project.name} lede={project.ref} />
@@ -123,20 +124,20 @@ export function StoryMissionLanding({ project, shift, site, t }: { project: { na
           {s.yourShift}: <span className={shiftPill}>{s.shifts[isStoryShift(shift) ? shift : 'any']}</span>
         </p>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Link id="mission-story" href={`${site}/histoire`} className={`${btnGold} min-h-28 flex-col gap-1 rounded-2xl text-lg`}>
+          <Link id="mission-story" href={`${site}/histoire`} className={`${btnGold} min-h-28 flex-col gap-1 rounded-[22px] text-lg`}>
             {s.open}
           </Link>
           <Link id="mission-photos" href={`${site}/histoire/photos`} className={tile}>
-            <span aria-hidden="true" className="text-3xl">
-              📷
+            <span aria-hidden="true" className="grid size-14 place-items-center rounded-full bg-ground">
+              <SpaceIcon name="camera" ai="upload" size={36} />
             </span>
-            <span className="display text-lg font-bold text-brand">{t.chantier.storyAddPhotos}</span>
+            <span className="display text-lg font-semibold text-ink">{t.chantier.storyAddPhotos}</span>
           </Link>
           <Link id="mission-video" href={`${site}/histoire/video`} className={tile}>
-            <span aria-hidden="true" className="text-3xl">
-              🎥
+            <span aria-hidden="true" className="grid size-14 place-items-center rounded-full bg-ground">
+              <SpaceIcon name="camera" size={36} />
             </span>
-            <span className="display text-lg font-bold text-brand">{t.chantier.storyAddVideo}</span>
+            <span className="display text-lg font-semibold text-ink">{t.chantier.storyAddVideo}</span>
           </Link>
         </div>
       </Card>
