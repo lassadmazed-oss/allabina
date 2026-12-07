@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { Ic3d } from '@/components/admin/kit'
 import { daysSince, sinceLabel } from '@/components/admin/today/lines'
 import { displayPhone } from '@/lib/citizens'
@@ -39,8 +40,8 @@ export function FileHero({
   )
 }
 
-/** who the file is for: the initial, the name and number, and two round buttons (call, WhatsApp) */
-export function FileWho({ client, t }: { client: ProjectClient | null; t: Dict }) {
+/** who the file is for: the initial, the name and number, and two round buttons (call, WhatsApp); `href` = the client's page */
+export function FileWho({ client, t, href }: { client: Pick<ProjectClient, 'name' | 'phone'> | null; t: Dict; href?: string }) {
   const w = t.v4admin.file
   if (!client) return null
   const links = contactLinks(client.phone)
@@ -50,7 +51,13 @@ export function FileWho({ client, t }: { client: ProjectClient | null; t: Dict }
         {[...client.name.trim()][0] ?? '·'}
       </span>
       <span className="ak-who-txt">
-        <b>{client.name}</b>
+        {href ? (
+          <Link href={href} id="file-client">
+            <b>{client.name}</b>
+          </Link>
+        ) : (
+          <b>{client.name}</b>
+        )}
         {client.phone ? (
           <bdi className="num" dir="ltr">
             {displayPhone(client.phone)}
@@ -71,8 +78,11 @@ export function FileWho({ client, t }: { client: ProjectClient | null; t: Dict }
   )
 }
 
-/** «شنوّة صار»: the last things that happened, newest first (today / yesterday / n days, then the date) */
-export function FileStory({ items, today, t }: { items: readonly StoryItem[]; today: string; t: Dict }) {
+/**
+ * «شنوّة صار»: the last things that happened, newest first (today / yesterday / n days, then the date). A project line says
+ * its `key` (file.story); a request line brings its own `text` (its status, its note…).
+ */
+export function FileStory({ items, today, t }: { items: readonly (StoryItem | { key: string; at: string; text: string })[]; today: string; t: Dict }) {
   const w = t.v4admin.file
   if (items.length === 0) return null
   return (
@@ -86,7 +96,7 @@ export function FileStory({ items, today, t }: { items: readonly StoryItem[]; to
               <time dateTime={x.at.slice(0, 10)} className="num">
                 {days !== null && days < 7 ? sinceLabel(days, t.v4admin.now) : formatDate(x.at)}
               </time>
-              <span>{w.story[x.key]}</span>
+              <span>{'text' in x ? x.text : w.story[x.key]}</span>
             </li>
           )
         })}

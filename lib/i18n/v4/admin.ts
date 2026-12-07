@@ -200,6 +200,35 @@ export const v4adminAr = {
     call: 'كلّم',
     whatsapp: 'واتساب',
   },
+  /** one request = one file (order F, F6.2, step 4b): the same page as a project at stage «المطلب» */
+  request: {
+    /** «يحبّ يبدا: مارس 2027» (housing_requests.wanted_start), «قريب» when it is 3 months away or less */
+    start: 'يحبّ يبدا',
+    soon: 'قريب',
+    /** «…»: the client's page, change the status */
+    client: 'صفحة الحريف',
+    move: 'بدّل الحالة',
+    /** the bold line of the band */
+    next: {
+      deleted: 'المطلب في السلّة',
+      project: 'المطلب ولّى مشروع',
+      decide: 'المطلب يستنّى قرارك',
+      decisionWait: 'يستنّى قرار الإدارة',
+      make: 'اعمل المشروع وابدا الميتري',
+      new: 'كلّم الحريف وابدا الدراسة',
+      under_study: 'كمّل الدراسة وابعثو للقرار',
+      missing_documents: 'يستنّى وثائق الحريف',
+      accepted_conditional: 'تقبل: ابدا الأشغال',
+      in_progress: 'الأشغال جارية',
+      refused: 'المطلب ما تمّش',
+      completed: 'المطلب تسلّم',
+      wait: 'ما فمّا شي ليك توّا',
+    },
+    /** the gold button */
+    go: { project: 'افتح المشروع', decide: 'قرّر', make: 'اعمل المشروع' },
+    /** the gold button when it changes the status: by the status it goes to */
+    moveTo: { under_study: 'ابدا الدراسة', pending_decision: 'ابعث للقرار', missing_documents: 'اطلب وثائق', in_progress: 'ابدا الأشغال', completed: 'سكّر المطلب' },
+  },
   /** the kit */
   kit: {
     all: 'الكلّ',
@@ -415,6 +444,29 @@ export const v4adminFr: typeof v4adminAr = {
     },
     call: 'Appeler',
     whatsapp: 'WhatsApp',
+  },
+  request: {
+    start: 'Début souhaité',
+    soon: 'Bientôt',
+    client: 'Fiche client',
+    move: 'Changer le statut',
+    next: {
+      deleted: 'Demande à la corbeille',
+      project: 'La demande est devenue un projet',
+      decide: 'La demande attend votre décision',
+      decisionWait: 'En attente de la décision',
+      make: 'Créer le projet, lancer le métré',
+      new: 'Appeler le client, lancer l’étude',
+      under_study: 'Finir l’étude, l’envoyer en décision',
+      missing_documents: 'En attente des documents du client',
+      accepted_conditional: 'Acceptée : lancer les travaux',
+      in_progress: 'Travaux en cours',
+      refused: 'Demande non retenue',
+      completed: 'Demande livrée',
+      wait: 'Rien pour vous pour l’instant',
+    },
+    go: { project: 'Ouvrir le projet', decide: 'Décider', make: 'Créer le projet' },
+    moveTo: { under_study: 'Lancer l’étude', pending_decision: 'Envoyer en décision', missing_documents: 'Demander des pièces', in_progress: 'Lancer les travaux', completed: 'Clore la demande' },
   },
   kit: {
     all: 'Tout',
