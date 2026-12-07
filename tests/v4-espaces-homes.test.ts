@@ -160,3 +160,16 @@ describe('the pages under the tabs', () => {
     expect(view).toContain('<MoreSheet id={DEVIS_MORE}')
   })
 })
+
+describe('«فضاءاتك»: the space pill is the switch', () => {
+  it('with more than one space the pill opens them (phones too); with one it stays a label', () => {
+    const frame = read('components/espaces/SpaceFrame.tsx')
+    expect(frame).toContain('<SheetOpen id="space-chip" target={SPACES_SHEET} className="es-chip is-switch"')
+    expect(frame).toContain('<Sheet id={SPACES_SHEET} title={t.spaces.title}')
+    // the switch in the bar (computer) and in the account sheet stay
+    for (const id of ['id="space-switch"', 'id="space-switch-phone"', 'id="space-switch-sheet"']) expect(frame).toContain(id)
+    const css = read('styles/v4/espaces.css')
+    expect(css).toContain('.es-chip:not(.is-switch) { display: none; }')
+    expect(css).not.toMatch(/max-width: 420px\) \{\s*\.es-chip \{ display: none/)
+  })
+})

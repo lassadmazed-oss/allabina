@@ -139,8 +139,10 @@
   .es-spaces { display: flex; }
 }
 @media (max-width: 420px) {
-  .es-chip { display: none; }
+  .es-chip:not(.is-switch) { display: none; }
   .es-brand-words b { font-size: 1.05rem; }
+  /* the switch stays on a phone: the logo alone makes room for it */
+  .es-top:has(.es-chip.is-switch) .es-brand-words { display: none; }
 }
 
 /* ---------- the sheet (side trips over the page) ---------- */
@@ -506,3 +508,11 @@ button.es-row:hover { border-color: var(--ink); }
 .es-parts .es-bar { display: block; height: 6px; border-radius: 99px; background: var(--paper-2); overflow: hidden; }
 .es-parts .es-bar > i { display: block; height: 100%; background: var(--yellow); border-radius: inherit; }
 @media (min-width: 1024px) { .es-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 28px; } }
+
+/* «فضاءاتك» (owner, 07/12/2026): with more than one space the pill is a button that opens them, phones too */
+.es-chip.is-switch { cursor: pointer; border-color: rgba(246, 195, 36, .55); min-height: 34px; font: inherit; font-family: var(--head); font-size: .74rem; font-weight: 600; }
+.es-chip.is-switch:hover { background: rgba(246, 195, 36, .2); }
+.es-chip-more { flex-shrink: 0; transform: rotate(90deg); opacity: .9; }
+.es-chip-dot { width: 8px; height: 8px; flex-shrink: 0; border-radius: 99px; background: var(--bad); box-shadow: 0 0 0 2px var(--ink); }
+.es-sheet .es-spaces.is-big { display: grid; gap: 8px; }
+.es-sheet .es-spaces.is-big a { min-height: 52px; justify-content: space-between; padding-inline: 16px; border-radius: 14px; font-size: .95rem; }

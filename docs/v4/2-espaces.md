@@ -194,6 +194,14 @@ F5 after (375, ar, sample data): 9 taps, 111 words (the 4 parts' amounts in word
 114; no sideways scroll, no console errors. Shots `MOCK-F-devis-375-ar`, `MOCK-F-devis-375-fr`, `MOCK-F-devis-1366-ar`.
 Waits for the test database: real quotes, the requests sheet on real rows, the no-quote bands.
 
+«فضاءاتك» (owner, 07/12 night: "how to access the spaces … it don't make any sense"): the yellow pill in the frame's bar
+(«فضاء الحريف», «فضاء المعماري»…) looked like a button and did nothing; the switch was only in the bar on a computer and
+inside the account sheet on a phone. Now, with more than one space, the pill IS the switch (a button with ▾ and a red
+dot when another space has unread news) and opens «فضاءاتك» as big rows; on a phone the brand's words give it room.
+With one space it stays a label. The bar's switch (computer) and the account sheet's stay. Shots (`&multi=1` in the
+mock): `MOCK-F-spaces-client-375-ar`, `MOCK-F-spaces-sheet-375-ar`, `MOCK-F-spaces-architect-375-ar`,
+`MOCK-F-spaces-client-375-fr`, `MOCK-F-spaces-client-1366-ar`, `MOCK-F-spaces-one-375-ar` (one space: unchanged).
+
 ## Coverage
 
 From `docs/v4/PAGES.md` (50 rows + new pages). Status: todo · wip · unverified · done · kept · redirect · blocked.
@@ -317,6 +325,14 @@ shapes (one gold, actions in sheets, old routes → their sheet or tab): demande
   `site_weekly_reports`; review step for posts.
 
 ## Needs from other tracks
+
+- «How to access the spaces … it don't make any sense» (owner, 07/12 night). Mine is done: the space pill is the
+  switch (below). Not mine, for the manager to route:
+  - `/connexion` (one login for everyone) says «فضاء الحريف» on top, for partners and staff too.
+  - The landing is by `users.kind` only (`loginAction`, `homeOf`): a staff member who is also a client always lands in
+    the admin. With 2+ spaces, `/connexion` could show «فضاءاتك» (as `AlreadyInDs` already does when signed in).
+  - Admin (`AdminShell`): «فضاءاتك الأخرى» is buried in the «المزيد» sheet; the same pill-as-switch would fit there.
+  - `/tache` is in no «فضاءاتك» list (`lib/spaces.ts`), and the public header has no list (only «فضائي»).
 
 - Done by the manager: notification kind `lead_replied` (payload company, price?, delay_days?; link /citoyen/projet).
   The partner's reply action already sends it.
