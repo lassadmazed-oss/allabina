@@ -6,7 +6,16 @@ import PaymentPlanTable from '@/components/PaymentPlanTable'
 import HasibaRequestBlock from '@/components/HasibaRequestBlock'
 import RequestPathCard from '@/components/RequestPathCard'
 import { HousingStatusPill } from '@/components/status'
-import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary } from '@/components/ui'
+import { Banner, Card, Empty, Field, Flash, Pill, btnDanger, btnGhost, btnPrimary } from '@/components/ui'
+import { MoreItem, Sheet, SheetButton } from '@/components/admin/kit'
+import { FileStages } from '@/components/admin/projects/FileParts'
+import { FileHero, FileStory, FileWho } from '@/components/admin/projects/FileTop'
+import { requestPhoto } from '@/components/admin/projects/files'
+import { preferredMove, requestNext, requestStory, storyText } from '@/components/admin/requests/next'
+import { RequestNext, RequestStart } from '@/components/admin/requests/RequestTop'
+import { PHOTOS, photoFile } from '@/components/ds/v4/photos'
+import Icon from '@/components/Icon'
+import { tunisToday } from '@/lib/sites'
 import TrashBar from '@/components/TrashBar'
 import {
   addHistoryNoteAction,
@@ -55,9 +64,18 @@ type Doc = { id: string; kind: string; title: string; mime: string; size_bytes: 
 const fileCls =
   'block w-full text-sm text-muted file:me-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-brand-soft file:px-3 file:py-2 file:text-sm file:font-semibold file:text-brand'
 
+/** «…», the status sheet and the decision sheet of a request (order F: every action in a sheet over the page) */
+const MORE_SHEET = 'ak-request-more'
+const MOVE_SHEET = 'ak-request-move'
+const DECIDE_SHEET = 'ak-request-decide'
+
 /**
  * مطلب سكن (§9): دراسته خطوةً خطوة، القرار فيه بيد صاحبه، تاريخه الذي لا
  * يُمحى، ووثائقه. الوثيقة المالية تُذكر ولا تُفتح لمن لا يملك صلاحيتها.
+ *
+ * V4 (order F, F6.2, step 4b): one request = one file, the same page as a project at stage «المطلب»: the photo of the
+ * work with the client's name, who (call · WhatsApp), «يحبّ يبدا», the 7 bars, the next step with one gold button,
+ * «شنوّة صار», then «كلّ التفاصيل» folded (everything the page had). Status and decision open in sheets.
  */
 export default async function HousingRequestPage({
   params,
@@ -154,40 +172,60 @@ export default async function HousingRequestPage({
     offers: offers.length,
   }
 
+  const v = t.v4admin
+  const deletedAt = (request as { deleted_at?: string | null }).deleted_at ?? null
+  const clientHref = `/${locale}/admin/citoyens/${citizen.id}`
+  const what = workLabel(request, t)
+  const city = nameOf(locale, request.governorates as { name_ar: string; name_fr: string } | null)
+  const lede = [ltr(request.ref), what, city && city !== '—' ? city : ''].filter(Boolean).join(' · ')
+  const photo = requestPhoto(request as { housing_type: string; work_kind: string | null; space_kind: string | null })
+  const canCreate = has('projects.file') && canManage && status !== 'refused'
+  const next = requestNext({ status, deleted: !!deletedAt, hasProject: !!project, canManage, canDecide, canCreate, seesProjects: has('projects.read') })
+  const preferred = preferredMove(status)
+  // since when: the last status change, else the day it came
+  const since = history.find((h) => h.kind === 'status')?.created_at ?? (request.created_at as string)
+  const assigned = staff.find((u) => u.id === request.assigned_to)?.full_name ?? null
+  const story = requestStory(request.created_at as string, history).map((x) => ({
+    key: x.kind,
+    at: x.at,
+    text: storyText(x, { request: v.file.story.request, status: t.requests.status, kinds: t.requests.historyKinds }),
+  }))
+
   return (
     <>
-      <PageHeader
-        title={`${t.requests.one} ${ltr(request.ref)}`}
-        lede={`${citizen.full_name} · ${ltr(displayPhone(citizen.phone))}`}
-        action={
-          <Link href={`/${locale}/admin/citoyens/${citizen.id}`} className={btnGhost}>
-            {t.requests.citizen}
-          </Link>
+      <FileHero
+        photo={{
+          src: photoFile(photo, PHOTOS[photo].widths[0], 'webp'),
+          srcSet: PHOTOS[photo].widths.map((w) => `${photoFile(photo, w, 'webp')} ${w}w`).join(', '),
+          alt: v.projects.typePhoto.replace('{type}', what),
+        }}
+        name={citizen.full_name}
+        sub={lede}
+        more={
+          <SheetButton target={MORE_SHEET} label={v.more} className="ak-hero-btn">
+            <Icon name="more" />
+          </SheetButton>
         }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
-      {/* السلّة (29/11/2026): «احذف المطلب…» ولّا «في السلّة» و«رجّع» */}
-      <TrashBar kind="request" id={request.id} deletedAt={(request as { deleted_at?: string | null }).deleted_at ?? null} canDelete={has('citizens.delete')} locale={locale} t={t} />
+      {/* السلّة (29/11/2026): «في السلّة» و«رجّع» (V4: «احذف المطلب…» is in «…») */}
+      {deletedAt ? <TrashBar kind="request" id={request.id} deletedAt={deletedAt} canDelete={has('citizens.delete')} locale={locale} t={t} /> : null}
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <HousingStatusPill status={status} t={t} />
-        <span className="text-xs text-muted">{formatDate(request.created_at)}</span>
-        {project && has('projects.read') && (
-          <Link href={`/${locale}/admin/projets/${project.id}`} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
-            {project.name} <span className="text-xs text-faint">{ltr(project.ref)}</span>
-          </Link>
-        )}
-      </div>
-
-      <RequestPathCard
-        path={path}
+      <FileWho client={{ name: citizen.full_name, phone: citizen.phone }} href={clientHref} t={t} />
+      <RequestStart value={(request.wanted_start as string | null) ?? null} locale={locale} t={t} />
+      {project ? null : <FileStages step={{ stage: 'demande', tab: 'resume', next: null, who: null, since: null, versionId: null, metreId: null, count: 0 }} t={t} />}
+      <RequestNext
+        next={next}
+        hasProject={!!project}
+        status={statusName(status)}
+        since={since}
+        who={assigned}
+        projectHref={project ? `/${locale}/admin/projets/${project.id}` : null}
         requestId={id}
+        moveSheet={MOVE_SHEET}
+        decideSheet={DECIDE_SHEET}
         locale={locale}
         t={t}
-        canCreate={has('projects.file') && canManage && status !== 'refused'}
-        canSeeProjects={has('projects.read')}
-        canSeeEstimates={canSeeEstimates}
-        canEstimate={has('estimates.prepare') && status !== 'refused'}
       />
 
       {request.decision_note && (
@@ -199,8 +237,22 @@ export default async function HousingRequestPage({
         </div>
       )}
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="grid min-w-0 content-start gap-4">
+      <FileStory items={story} today={tunisToday()} t={t} />
+
+      {/* everything else, folded: the path to the quote, the details, the offer, the choices, documents, history */}
+      <details id="file-all" className="ak-fold ak-file-all">
+        <summary>{v.file.all}</summary>
+        <div className="ak-stack">
+      <RequestPathCard
+        path={path}
+        requestId={id}
+        locale={locale}
+        t={t}
+        canCreate={canCreate}
+        canSeeProjects={has('projects.read')}
+        canSeeEstimates={canSeeEstimates}
+        canEstimate={has('estimates.prepare') && status !== 'refused'}
+      />
           {/* ── معطيات المطلب ── */}
           <Card title={t.requests.details}>
             <dl className="mb-4 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
@@ -485,55 +537,6 @@ export default async function HousingRequestPage({
               )}
             </div>
           </Card>
-        </div>
-
-        <div className="grid min-w-0 content-start gap-4">
-          {/* ── الخطوة الجاية ── */}
-          {canManage && steps.length > 0 && (
-            <Card title={t.requests.next}>
-              <form action={moveHousingRequestAction} className="grid gap-3">
-                <input type="hidden" name="locale" value={locale} />
-                <input type="hidden" name="request_id" value={id} />
-                <Field label={t.common.status}>
-                  <select id="mv-to" name="to" defaultValue={steps[0]} className="ui-input">
-                    {steps.map((s) => (
-                      <option key={s} value={s}>
-                        {statusName(s)}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label={t.requests.moveNote} optional={steps.some(needsNote) ? undefined : t.common.optional} hint={steps.some(needsNote) ? t.requests.moveNoteHint : undefined}>
-                  <input id="mv-note" name="note" maxLength={1000} className="ui-input" />
-                </Field>
-                <div>
-                  <button type="submit" className={btnPrimary}>
-                    {t.common.save}
-                  </button>
-                </div>
-              </form>
-            </Card>
-          )}
-
-          {/* ── القرار: بيد إنسان (§9) ── */}
-          {status === 'pending_decision' && canDecide && (
-            <Card title={t.requests.decision} hint={t.requests.decisionHint} className="border-gold-light/60">
-              <form action={decideHousingRequestAction} className="grid gap-3">
-                <input type="hidden" name="locale" value={locale} />
-                <input type="hidden" name="request_id" value={id} />
-                <textarea id="dec-note" name="note" rows={3} required minLength={3} maxLength={1000} aria-label={t.requests.moveNote} className="ui-input" />
-                <div className="flex flex-wrap gap-2">
-                  <button type="submit" name="decision" value="accept" className={btnPrimary}>
-                    {t.requests.accept}
-                  </button>
-                  <button type="submit" name="decision" value="refuse" className={btnDanger}>
-                    {t.requests.refuse}
-                  </button>
-                </div>
-              </form>
-            </Card>
-          )}
-
           {/* ── تكملة المعطيات: مخبّاة (21/11/2026 — الملفّ العائلي والمالي في طلب التمويل وحده) ── */}
           {FAMILY_FINANCE_FILE && (
           <Card title={t.requests.complement} hint={t.requests.complementHint}>
@@ -625,7 +628,71 @@ export default async function HousingRequestPage({
             </div>
           </Card>
         </div>
-      </div>
+      </details>
+
+      <Sheet id={MORE_SHEET} title={v.more} kicker={citizen.full_name} closeLabel={v.close}>
+        <div className="ak-more">
+          <MoreItem href={clientHref} ai="addressbook" label={v.request.client} />
+          {canManage && steps.length > 0 && next.act !== 'move' ? (
+            <SheetButton target={MOVE_SHEET} className="ak-more-item">
+              <span className="ak-more-txt">
+                <b>{v.request.move}</b>
+                <small>{statusName(status)}</small>
+              </span>
+            </SheetButton>
+          ) : null}
+          {!deletedAt && has('citizens.delete') ? (
+            <MoreItem href={`/${locale}/admin/demandes/${id}/supprimer`} label={`${t.trash.deleteRequest}…`} hint={t.trash.confirmRequestLede} />
+          ) : null}
+        </div>
+      </Sheet>
+
+      {/* ── الخطوة الجاية: the status, in its sheet ── */}
+      {canManage && steps.length > 0 && (
+        <Sheet id={MOVE_SHEET} title={v.request.move} kicker={ltr(request.ref)} closeLabel={v.close}>
+          <form action={moveHousingRequestAction} className="grid gap-3">
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="request_id" value={id} />
+                <Field label={t.common.status}>
+                  <select id="mv-to" name="to" defaultValue={preferred ?? steps[0]} className="ui-input">
+                    {steps.map((s) => (
+                      <option key={s} value={s}>
+                        {statusName(s)}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label={t.requests.moveNote} optional={steps.some(needsNote) ? undefined : t.common.optional} hint={steps.some(needsNote) ? t.requests.moveNoteHint : undefined}>
+                  <input id="mv-note" name="note" maxLength={1000} className="ui-input" />
+                </Field>
+                <div>
+                  <button type="submit" className={btnPrimary}>
+                    {t.common.save}
+                  </button>
+                </div>
+              </form>
+        </Sheet>
+      )}
+
+      {/* ── القرار: بيد إنسان (§9), in its sheet ── */}
+      {status === 'pending_decision' && canDecide && (
+        <Sheet id={DECIDE_SHEET} title={t.requests.decision} kicker={ltr(request.ref)} closeLabel={v.close}>
+          <p className="mb-3 text-sm leading-6 text-muted">{t.requests.decisionHint}</p>
+          <form action={decideHousingRequestAction} className="grid gap-3">
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="request_id" value={id} />
+                <textarea id="dec-note" name="note" rows={3} required minLength={3} maxLength={1000} aria-label={t.requests.moveNote} className="ui-input" />
+                <div className="flex flex-wrap gap-2">
+                  <button type="submit" name="decision" value="accept" className={btnPrimary}>
+                    {t.requests.accept}
+                  </button>
+                  <button type="submit" name="decision" value="refuse" className={btnDanger}>
+                    {t.requests.refuse}
+                  </button>
+                </div>
+              </form>
+        </Sheet>
+      )}
     </>
   )
 }

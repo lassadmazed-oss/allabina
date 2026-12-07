@@ -6,6 +6,8 @@ import { withParam } from '@/components/admin/kit/params'
 import { buildAdminMenu, groupOf, navDoorOf } from '@/components/admin/doors'
 import { FILE_CHIPS, chipHref, newestFirst, requestMatches, requestPhoto } from '@/components/admin/projects/files'
 import { STORY_LINES, contactLinks, fileStory } from '@/components/admin/projects/story'
+import { REQUEST_STORY_LINES, firstWords, preferredMove, requestNext, requestStory, storyText, type RequestNextInput } from '@/components/admin/requests/next'
+import { REQUEST_STATUSES } from '@/lib/citizens'
 import type { FileFacts } from '@/lib/project-file'
 import { v4adminAr, v4adminFr } from '@/lib/i18n/v4/admin'
 import { LATE_DAYS, TEAM_AI, daysSince, lineText, lineVerb, sinceLabel, splitNow } from '@/components/admin/today/lines'
@@ -468,5 +470,93 @@ describe('one file on one page (order F, F6.2): photo, who, bars, next step, «�
       expect(block, sel).toContain('overflow-wrap: anywhere')
       expect(block, sel).not.toMatch(/ellipsis|line-clamp|nowrap/)
     }
+  })
+})
+
+describe('one request = one file (order F, F6.2, step 4b): the project page at stage «المطلب»', () => {
+  const page = read('app/[locale]/admin/demandes/[id]/page.tsx')
+  const top = read('components/admin/requests/RequestTop.tsx')
+  const base: RequestNextInput = { status: 'new', deleted: false, hasProject: false, canManage: true, canDecide: false, canCreate: true, seesProjects: true }
+
+  it('the band: one next step and one gold action, by what the request needs and what this account may do', () => {
+    expect(requestNext(base)).toEqual({ key: 'make', act: 'make', to: null })
+    expect(requestNext({ ...base, canCreate: false })).toEqual({ key: 'new', act: 'move', to: 'under_study' })
+    expect(requestNext({ ...base, canCreate: false, status: 'under_study' })).toEqual({ key: 'under_study', act: 'move', to: 'pending_decision' })
+    expect(requestNext({ ...base, canCreate: false, status: 'missing_documents' })).toEqual({ key: 'missing_documents', act: 'move', to: 'under_study' })
+    expect(requestNext({ ...base, status: 'pending_decision', canDecide: true })).toEqual({ key: 'decide', act: 'decide', to: null })
+    expect(requestNext({ ...base, status: 'pending_decision' })).toEqual({ key: 'decisionWait', act: null, to: null })
+    expect(requestNext({ ...base, hasProject: true })).toEqual({ key: 'project', act: 'project', to: null })
+    expect(requestNext({ ...base, hasProject: true, seesProjects: false }).act).toBeNull()
+    expect(requestNext({ ...base, status: 'refused' })).toEqual({ key: 'refused', act: null, to: null })
+    expect(requestNext({ ...base, deleted: true }).key).toBe('deleted')
+    expect(requestNext({ ...base, canManage: false, canCreate: false })).toEqual({ key: 'wait', act: null, to: null })
+    // a move never decides: accept / refuse stay with whoever has citizens.decide
+    for (const st of REQUEST_STATUSES) expect(['accepted_conditional', 'refused']).not.toContain(preferredMove(st))
+  })
+
+  it('every band line and verb has short words in ar and fr', () => {
+    const keys = ['deleted', 'project', 'decide', 'decisionWait', 'make', 'new', 'under_study', 'missing_documents', 'accepted_conditional', 'in_progress', 'refused', 'completed', 'wait']
+    for (const w of [v4adminAr, v4adminFr]) {
+      expect(Object.keys(w.request.next).sort()).toEqual([...keys].sort())
+      for (const k of keys) expect((w.request.next as Record<string, string>)[k].split(/\s+/).length, k).toBeLessThanOrEqual(7)
+      for (const st of REQUEST_STATUSES) {
+        const to = preferredMove(st)
+        if (to) expect((w.request.moveTo as Record<string, string>)[to], `${st} → ${to}`).toBeTruthy()
+      }
+      for (const g of Object.values(w.request.go)) expect(g.split(/\s+/).length).toBeLessThanOrEqual(3)
+    }
+    expect(v4adminAr.request.start).toBe('يحبّ يبدا')
+  })
+
+  it('«شنوّة صار»: the history newest first, «المطلب وصل» at the end, 5 lines, a note as its first words', () => {
+    const story = requestStory('2026-12-01T08:00:00Z', [
+      { kind: 'note', to_status: null, note: 'الحريف يحبّ يزيد بيت ثالثة فوق القاراج ويبدا في الربيع', created_at: '2026-12-04T09:00:00Z' },
+      { kind: 'status', to_status: 'under_study', note: null, created_at: '2026-12-03T09:00:00Z' },
+      { kind: 'contact', to_status: null, note: 'كلّمتو', created_at: '2026-12-02T09:00:00Z' },
+    ])
+    expect(story.map((x) => x.kind)).toEqual(['note', 'status', 'contact', 'request'])
+    expect(REQUEST_STORY_LINES).toBe(5)
+    const many = Array.from({ length: 9 }, (_, i) => ({ kind: 'note', to_status: null, note: 'x', created_at: `2026-12-0${i + 1}T09:00:00Z` }))
+    expect(requestStory('2026-11-30T08:00:00Z', many)).toHaveLength(5)
+    const w = { request: v4adminAr.file.story.request, status: { under_study: 'قيد الدراسة' }, kinds: { status: 'تبديل حالة', note: 'ملاحظة داخلية', contact: 'اتّصال بالحريف', document: 'وثيقة' } }
+    expect(story.map((x) => storyText(x, w))).toEqual(['ملاحظة داخلية: الحريف يحبّ يزيد بيت ثالثة فوق…', 'قيد الدراسة', 'اتّصال بالحريف: كلّمتو', 'المطلب وصل'])
+    expect(storyText({ kind: 'document', at: '', status: null, note: 'x' }, w)).toBe('وثيقة')
+    expect(firstWords('واحد اثنين')).toBe('واحد اثنين')
+  })
+
+  it('the order on the page: photo + client, who, «يحبّ يبدا», the 7 bars, the band, «شنوّة صار», then «كلّ التفاصيل» folded', () => {
+    const at = (x: string) => {
+      const i = page.indexOf(x)
+      expect(i, x).toBeGreaterThan(-1)
+      return i
+    }
+    const order = ['<FileHero', '<FileWho', '<RequestStart', '<FileStages', '<RequestNext', '<FileStory', '<details id="file-all"', '<RequestPathCard', '{/* ── معطيات المطلب ── */}', '{/* ── التاريخ ── */}', '</details>'].map(at)
+    expect([...order].sort((a, b) => a - b)).toEqual(order)
+    expect(page).not.toContain('<PageHeader')
+    expect(page).toContain('name={citizen.full_name}')
+    expect(page).toContain('href={clientHref}')
+    // a request that became a project: no bars here, the band opens the project
+    expect(page).toContain("{project ? null : <FileStages step={{ stage: 'demande'")
+  })
+
+  it('status and decision open in sheets over the page; client page and delete wait in «…»', () => {
+    expect(page.indexOf('<Sheet id={MOVE_SHEET}')).toBeLessThan(page.indexOf('<form action={moveHousingRequestAction}'))
+    expect(page.indexOf('<Sheet id={DECIDE_SHEET}')).toBeLessThan(page.indexOf('<form action={decideHousingRequestAction}'))
+    expect(page).toContain('defaultValue={preferred ?? steps[0]}')
+    expect(page).toMatch(/<Sheet id=\{MORE_SHEET\}[\s\S]*?<MoreItem href=\{clientHref\}[\s\S]*?<SheetButton target=\{MOVE_SHEET\}[\s\S]*?deleteRequest/)
+    // the bin still shows «في السلّة» and «رجّع» when the request is in it
+    expect(page).toContain('{deletedAt ? <TrashBar kind="request"')
+    // the band: «اعمل المشروع» is the path card's form; the others open the sheets or the project
+    expect(top).toContain('<form action={projectFromRequestAction} className="ak-next-form">')
+    expect(top).toContain('<button id="file-next-make" type="submit" className={gold}>')
+    expect(top).toContain('<SheetButton target={decideSheet} className={gold}>')
+    expect(top).toContain('<SheetButton target={moveSheet} className={gold}>')
+  })
+
+  it('«يحبّ يبدا» only when the client said a month, gold «قريب» when it is 3 months away or less', () => {
+    expect(top).toContain('const label = wantedStartLabel(value, locale)\n  if (!label) return null')
+    expect(top).toContain('<p id="request-start" className="ak-start" data-soon={soon ? \'1\' : undefined}>')
+    expect(top).toContain('{soon ? <span className="ak-start-soon">{w.soon}</span> : null}')
+    expect(page).toContain('<RequestStart value={(request.wanted_start as string | null) ?? null} locale={locale} t={t} />')
   })
 })

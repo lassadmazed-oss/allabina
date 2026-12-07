@@ -65,7 +65,10 @@ describe('الضغطة والبطاقة', () => {
   it('البطاقة في صفحة المطلب، فوق المعطيات', () => {
     const page = read('app/[locale]/admin/demandes/[id]/page.tsx')
     expect(page).toContain('<RequestPathCard')
-    expect(page).toContain("canCreate={has('projects.file') && canManage && status !== 'refused'}")
+    // V4 F6.2 (4b): one rule for the card and the band's gold «اعمل المشروع»
+    expect(page).toContain("const canCreate = has('projects.file') && canManage && status !== 'refused'")
+    expect(page).toContain('canCreate={canCreate}')
+    expect(page).toContain('const next = requestNext({ status, deleted: !!deletedAt, hasProject: !!project, canManage, canDecide, canCreate,')
     expect(page.indexOf('<RequestPathCard')).toBeLessThan(page.indexOf('{/* ── معطيات المطلب ── */}'))
   })
 

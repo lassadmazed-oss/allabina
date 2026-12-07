@@ -2799,6 +2799,52 @@ a.ak-more-item:hover {
 .ak-file-all {
   margin-top: 16px;
 }
+/* one request (F6.2, 4b): the client's name opens their page; «يحبّ يبدا» under who; the band's form button */
+.ak-who-txt a {
+  color: inherit;
+}
+.ak-who-txt a b {
+  text-decoration: underline;
+  text-decoration-color: var(--ak-yellow);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.ak-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0 2px 12px;
+  font-size: 0.9rem;
+}
+.ak-start > span:first-child {
+  color: var(--ak-muted);
+}
+.ak-start b {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.ak-start-soon {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--ak-yellow);
+  color: var(--ak-ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.ak-next-form {
+  display: contents;
+}
+button.ak-more-item {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+button.ak-more-item:hover {
+  border-color: var(--ak-ink);
+}
 .ak-file-all > div > .ak-stack {
   margin-top: 12px;
 }
