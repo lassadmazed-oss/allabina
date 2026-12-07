@@ -123,3 +123,184 @@
 .aa-assign select {
   max-inline-size: 12rem;
 }
+
+/* ═══ screen 2: the partner file ═══ */
+
+/* a line of buttons under a block */
+.aa-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-block-start: 10px;
+}
+
+/* a short note above the blocks: who sent it to us, a likely double, why it was refused */
+.aa-note {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: var(--ak-r);
+  border: 1px solid var(--ak-line);
+  background: var(--ak-paper);
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+.aa-note a {
+  font-weight: 700;
+  color: var(--ak-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.aa-note ul {
+  margin: 4px 0 0;
+  padding-inline-start: 18px;
+}
+.aa-note--warn {
+  background: var(--ak-warn-bg);
+  border-color: transparent;
+}
+.aa-note--dim {
+  color: var(--ak-muted);
+}
+
+/* late: a date that passed, too many calls with no answer, a promise not to make */
+.aa-late {
+  color: var(--ak-bad);
+  font-weight: 600;
+}
+.aa-ok {
+  color: var(--ak-ok);
+  font-weight: 600;
+  margin-block: 8px 0;
+}
+
+/* the log: one line per call, visit or stage change */
+.aa-log {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.aa-log li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--ak-line);
+  border-radius: 12px;
+  font-size: 0.86rem;
+}
+.aa-log li > small {
+  margin-inline-start: auto;
+  font-size: 0.74rem;
+  color: var(--ak-faint);
+}
+.aa-log-note {
+  flex-basis: 100%;
+  color: var(--ak-muted);
+}
+.aa-log form {
+  margin-inline-start: auto;
+}
+
+/* the space's checklist: what is ready, what is missing */
+.aa-checks {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 0.86rem;
+}
+.aa-checks small {
+  color: var(--ak-faint);
+}
+
+/* the call script, on top of the call sheet */
+.aa-script {
+  margin-block-end: 14px;
+  padding: 12px 14px;
+  border-radius: var(--ak-r);
+  background: var(--ak-paper);
+}
+.aa-script blockquote {
+  margin: 0 0 8px;
+  padding-inline-start: 12px;
+  border-inline-start: 4px solid var(--ak-yellow);
+  line-height: 1.7;
+}
+
+/* the invitation: the message ready to copy, the link, the ways to send it */
+.aa-invite {
+  display: grid;
+  gap: 6px;
+  margin-block-end: 12px;
+}
+.aa-invite p {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--ak-paper);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.aa-invite small {
+  color: var(--ak-faint);
+}
+
+/* the account's controls, inside "more" */
+.aa-file-ctl {
+  display: grid;
+  gap: 10px;
+  inline-size: 100%;
+}
+.aa-file-reject {
+  display: grid;
+  gap: 6px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--ak-line);
+}
+
+/* the old forms inside a sheet keep their own fields; no frame around them */
+.aa-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+.aa-checkgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 6px 12px;
+  font-size: 0.86rem;
+}
+.aa-checkgrid label {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.aa-checkgrid input {
+  accent-color: var(--ak-ink);
+}
+.aa-source {
+  margin: 12px 0 0;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--ak-line);
+  font-size: 0.86rem;
+}
+.aa-source small {
+  display: block;
+  color: var(--ak-faint);
+}
+.aa-source a {
+  font-weight: 700;
+  color: var(--ak-ink);
+  white-space: nowrap;
+}
+.aa-pin {
+  display: grid;
+  gap: 6px;
+  margin-block-start: 12px;
+}

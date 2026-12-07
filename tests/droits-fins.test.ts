@@ -185,11 +185,12 @@ describe('كلّ عملية بعلامتها: من يفعل هذا ليس من �
 
 describe('الصفحات: كلّ نموذج يظهر لمن يحمل علامته', () => {
   it('بطاقة الشريك: التعديل، التفعيل، الاشتراك، المتابعة، والإيميل', () => {
-    const page = read(`${A}/fournisseurs/[id]/page.tsx`)
+    // V4 (agent 4): the account's page is the partner file; the rare forms are its "more" sections
+    const page = [read('components/admin/areas/partners/PartnerFile.tsx'), read('components/admin/areas/partners/FileSection.tsx')].join('\n')
     expect(page).toContain("const canManage = session.permissions.has('suppliers.file')")
     expect(page).toContain("const canApprove = session.permissions.has('suppliers.approve')")
-    expect(page).toContain("canWrite={session.permissions.has('suppliers.email')}")
-    expect(page).toContain('{canApprove && (\n          <div className="ms-auto flex flex-wrap gap-2">')
+    expect(page).toContain("{id && session.permissions.has('suppliers.email') ? <MoreItem href={`${base}/fournisseurs/${id}/email`}")
+    expect(page).toContain('{canApprove && id ? (\n        <MoreItem label={w.account}>')
     expect(page).toContain("rights={{ trade: canApprove, subscribe: session.permissions.has('suppliers.subscribe'), followup: session.permissions.has('suppliers.followup') }}")
     const card = read('components/PartnerPackCard.tsx')
     expect(card).toContain('rights: { trade: boolean; subscribe: boolean; followup: boolean }')

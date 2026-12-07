@@ -21,6 +21,8 @@ const row = (over: Partial<FlowRow>): FlowRow => ({
   prospect_status: null,
   supplier_status: null,
   requested_pack: null,
+  pack_shown_code: null,
+  pack_shown_at: null,
   owner_id: null,
   next_step: null,
   next_step_on: null,

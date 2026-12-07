@@ -29,7 +29,8 @@ const ACTIONS = read('lib/actions/prospects.ts')
 /** V4 (agent 4): the CRM list is now the Partners board; the week's numbers are in the Friday report */
 const LIST = read('components/admin/areas/partners/PartnersBoard.tsx')
 const REPORT = read('app/[locale]/admin/prospection/rapport/page.tsx')
-const CARD = read('app/[locale]/admin/prospection/[ref]/page.tsx')
+/** V4 (agent 4): the CRM card and the account are one partner file now (both addresses render PartnerFile) */
+const CARD = [read('app/[locale]/admin/prospection/[ref]/page.tsx'), read('components/admin/areas/partners/PartnerFile.tsx'), read('components/admin/areas/partners/FileSection.tsx')].join('\n')
 
 const supplier: ActivationInput = {
   trade: 'materiaux',

@@ -22,7 +22,8 @@ const QUERIES = read('lib/prospect-queries.ts')
 const LIST = read('components/admin/areas/partners/PartnersBoard.tsx')
 const RULES = read('components/admin/areas/partners/board.ts')
 const OLD = read('app/[locale]/admin/prospection/page.tsx')
-const CARD = read('app/[locale]/admin/prospection/[ref]/page.tsx')
+/** V4 (agent 4): the CRM card and the account are one partner file now (both addresses render PartnerFile) */
+const CARD = [read('app/[locale]/admin/prospection/[ref]/page.tsx'), read('components/admin/areas/partners/PartnerFile.tsx'), read('components/admin/areas/partners/FileSection.tsx')].join('\n')
 const IMPORT = read('app/[locale]/admin/prospection/import/page.tsx')
 const REPORT = read('app/[locale]/admin/prospection/rapport/page.tsx')
 const SIGNUP = read('app/[locale]/fournisseur/inscription/page.tsx')
@@ -209,7 +210,9 @@ describe('الدعوة للفضاء', () => {
   })
 
   it('في البطاقة: الرسالة جاهزة للنسخ، واتساب والإيميل من جهاز الفريق؛ ما تبانش كي البطاقة مربوطة', () => {
-    expect(CARD).toContain('{!partner && (\n            <section id="invite">')
+    // V4: the invitation is a sheet, built only for a card with no account
+    expect(CARD).toContain('if (prospect && !account) {')
+    expect(CARD).toContain('{prospect && invite ? (\n        <Sheet id="invite"')
     expect(CARD).toContain('https://wa.me/')
     expect(CARD).toContain('mailto:')
     for (const d of [ar, fr]) {

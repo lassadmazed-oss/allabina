@@ -19,7 +19,8 @@ const DATA = read('components/admin/areas/partners/data.ts')
 const RULES = read('components/admin/areas/partners/board.ts')
 const ACTIONS = read('lib/actions/prospects.ts')
 // بطاقة الشريك (الـCRM، 25/11/2026): التفاصيل والأرقام المصدرية تبانو فيها
-const CARD = read('app/[locale]/admin/prospection/[ref]/page.tsx')
+/** V4 (agent 4): the CRM card and the account are one partner file now (both addresses render PartnerFile) */
+const CARD = [read('app/[locale]/admin/prospection/[ref]/page.tsx'), read('components/admin/areas/partners/PartnerFile.tsx'), read('components/admin/areas/partners/FileSection.tsx')].join('\n')
 const CRM = read('supabase/migrations/20270108120000_crm_partenaires.sql')
 const bodyOf = (source: string, name: string) => {
   const start = source.indexOf(`export async function ${name}(`)
@@ -132,9 +133,9 @@ describe('شركات نتّصل بها', () => {
   })
 
   it('النصوص الفرنسية والمواقع تُعرض باتّجاهها: لا رقم ينقلب في السطر العربي', () => {
-    expect(CARD).toContain('<p className="mt-3 text-xs text-ink-soft" dir="auto">')
-    expect(CARD).toContain('<input name="website" dir="ltr"')
-    expect(CARD).toContain('<p className="mt-4 border-t border-line pt-3 text-sm" dir="ltr">')
+    expect(CARD).toContain('<p className="aa-source" dir="auto">')
+    expect(CARD).toContain('name="website" dir="ltr"')
+    expect(CARD).toContain('<p className="aa-source" dir="ltr">')
   })
 })
 

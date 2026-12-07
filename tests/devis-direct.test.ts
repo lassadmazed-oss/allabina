@@ -65,8 +65,8 @@ describe('الديفي مباشرة للشركة', () => {
     const fn = queries.slice(queries.indexOf('export async function countLeads('))
     expect(fn).toContain("select('id', { count: 'exact', head: true })")
     expect(fn.slice(0, fn.indexOf('\n}\n'))).not.toMatch(/full_name|phone|email/)
-    const page = read('app/[locale]/admin/fournisseurs/[id]/page.tsx')
-    expect(page).toContain('countLeads(id),')
+    const page = read('components/admin/areas/partners/PartnerFile.tsx')
+    expect(page).toContain('id ? countLeads(id) : Promise.resolve(null),')
     expect(page).toContain('id="supplier-leads"')
     // الأرقام معزولة (ما تتقلبش)، والنصّ بلا أرقام
     expect(page).toContain('{formatNumber(leads.total)}')

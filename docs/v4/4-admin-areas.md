@@ -365,7 +365,7 @@ From base `docs/v4/PAGES.md` (57 rows). "Skeleton" = a `loading.tsx` shaped like
 
 | Route | Status | What changed | Proof |
 |---|---|---|---|
-| `/admin/abonnements` | todo | Skeleton. Redirect lands with screen 2 (the partner file takes the approve / subscribe / renew / remind sheets), so no step is lost meanwhile. |  |
+| `/admin/abonnements` | todo | Skeleton. Pack requests are now on the board (`?todo=packs`) and approved in the partner file; the page stays until Money (screen 6) takes its renewals list and the reminder e-mails, so no step is lost. |  |
 | `/admin/achats/[id]` | todo | Skeleton. |  |
 | `/admin/achats` | todo | Skeleton. |  |
 | `/admin/candidatures` | redirect | → `/admin/fournisseurs?todo=applications` after the session check; `statut` → `etat` (status chips); each application decided in a sheet (`?open=<id>`). | `forwardHref` tested; check:access rows below. |
@@ -382,8 +382,8 @@ From base `docs/v4/PAGES.md` (57 rows). "Skeleton" = a `loading.tsx` shaped like
 | `/admin/factures/[id]` | todo | Skeleton. |  |
 | `/admin/factures` | todo | Skeleton. |  |
 | `/admin/finances` | todo | Skeleton. |  |
-| `/admin/fournisseurs/[id]/email` | todo | Skeleton. |  |
-| `/admin/fournisseurs/[id]` | todo | Skeleton. |  |
+| `/admin/fournisseurs/[id]/email` | todo | Skeleton. Kept as its own page for now: it is the compose screen shared with the client file (`DirectEmailPage`); the partner file opens it from "more". |  |
+| `/admin/fournisseurs/[id]` | unverified | Screen 2, the partner file (same screen as `prospection/[ref]`): head with the step's one main action, the 5-step strip, 3 blocks (what happened, pack & invoices, what it sells), daily sheets (call with the script, stage, invite, approve the pack), 13 rare sections as `?open=` sheets, account controls (verify, suspend, refuse with reason) in "more". Skeleton. | No local DB yet. tsc clean; 2872 tests green; `tests/v4-admin-areas-file.test.ts` (18): both addresses, same door, same back link, card-only and account-only cases. |
 | `/admin/fournisseurs` | unverified | Screen 1, the Partners board: CRM + approval queue + pack requests + applications in one list; tabs = the 5 steps (+ out of the flow); 4 "to handle" tiles (pack requests, late, no contact 7 days, applications); search; Filters sheet (stage, trade, governorate, owner, source); bulk assign; "add a company" sheet; "a partner with an account, directly" and pitch/report/opening/import/articles/labs behind "more". Skeleton. | No local DB yet. tsc clean; 2854 tests green; `tests/v4-admin-areas-board.test.ts` (15) runs the board rules on rows. |
 | `/admin/hasiba` | todo | Skeleton. |  |
 | `/admin/journal` | todo | Skeleton. |  |
@@ -407,7 +407,7 @@ From base `docs/v4/PAGES.md` (57 rows). "Skeleton" = a `loading.tsx` shaped like
 | `/admin/prix-marche/nouveau` | todo | Skeleton. |  |
 | `/admin/prix-marche` | todo | Skeleton. |  |
 | `/admin/prix` | todo | Skeleton. |  |
-| `/admin/prospection/[ref]` | todo | Skeleton. |  |
+| `/admin/prospection/[ref]` | unverified | The CRM card's address of the partner file (screen 2): same component, the CRM's actions come back here. Skeleton. | Same as `fournisseurs/[id]`. |
 | `/admin/prospection/import` | todo | Skeleton. |  |
 | `/admin/prospection/ouverture` | todo | Skeleton. |  |
 | `/admin/prospection` | redirect | → `/admin/fournisseurs` after the session check; keeps groupe, moi, categorie, wilaya, responsable, source, statut, ok/err; `retard=1` → `todo=late`; `p` → `page`. Week numbers live in the Friday report. | `forwardHref` tested; check:access rows below. |
@@ -451,11 +451,17 @@ const to = (path) => Object.fromEntries(STAFF.map((s) => [s, `→ ${path}`]))
   - Approval queue: pending accounts are step 1–3 with "pack requested: <pack>" and "e-mail not confirmed"; rejected / suspended are under "out of the flow". "New supplier" form: "more" → "a partner with an account, directly" (`suppliers.file`).
   - Applications: `?todo=applications`, status chips, the decision in a sheet.
   - Moved test assertions (same checks, new files): confirmation-email, droits-fins, partenaires-refus, crm, crm-semaine, prospects, vitesse (the logo goes through `fileImage`). New: `tests/v4-admin-areas-board.test.ts`.
+- 07/12: **screen 2, the partner file** (unverified: no DB yet). `fournisseurs/[id]` and `prospection/[ref]` both render `components/admin/areas/partners/PartnerFile.tsx`; it reads the card from the account or the account from the card, so a card alone, an account alone, or both read the same way. Nothing the two old pages did is lost:
+  - CRM card: stage + next step, call log (last 4, all in "more"), attempts counter, call script (now on top of the call sheet), invitation (link, copy, WhatsApp, e-mail), referrer, likely doubles, card form, branches, directory, link to an account, quotes (see and ask).
+  - Account: status / verified / e-mail pills, verify, activate, suspend, refuse with reason, details form, perk + map pin, categories and zones, products, price history, e-mails, leads count, branches, the pack card (subscribe, notes, subscriptions, cancel), and the pack approval (same form as the requests list).
+  - The main action follows the step: call → invite → approve the pack / open the account → invoice paid → renew; out of the flow → its way back.
+  - Moved test assertions (same checks, new files): confirmation-email, crm, crm-devis, crm-semaine, devis-direct, droits-fins, fourou, missions, parrainage, partenaires-refus, prospects, shuraka, textes-fr. New: `tests/v4-admin-areas-file.test.ts`.
 
 ## Next
 
-- Screen 2, the partner file (`fournisseurs/[id]` = `prospection/[ref]`): header, the kit's `Steps`, one main action per step, 3 blocks, sheets (call, stage, invite, approve pack, paid, reject), rare sections as `?open=` sheets. Then redirect `abonnements` → `fournisseurs?todo=packs` and `fournisseurs/[id]/email` → `?open=email`.
-- Then Money, Purchases, Catalogue, Showcase & messages, Settings.
+- Screen 3, the pitch: record "pack shown" (`pack_shown_*`, the migration's columns) from the pitch, so a card moves to step 3 when the pack is shown.
+- Screen 6, Money: its packs & banners table takes the abonnements renewals list and reminder e-mails; then `abonnements` → redirect.
+- Then Purchases, Catalogue, Showcase & messages, Settings.
 - When the local database is up: apply `20270402100004` locally, check the view against the seed (step counts per tab), then screenshots at 375 / 1366 for every unverified screen, DOM and KB, 4 roles.
 
 ## Migrations (local only)

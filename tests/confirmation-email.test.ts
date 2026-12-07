@@ -145,7 +145,7 @@ describe('التأكيد من بلايص أخرى', () => {
     const board = read('components/admin/areas/partners/PartnersBoard.tsx')
     expect(board).toContain('r.email_unconfirmed ? (')
     expect(board).toContain('{t.suppliers.emailUnconfirmed}')
-    expect(read('app/[locale]/admin/fournisseurs/[id]/page.tsx')).toContain('supplier-email-unconfirmed')
+    expect(read('components/admin/areas/partners/PartnerFile.tsx')).toContain('<span id="supplier-email-unconfirmed">')
   })
 })
 

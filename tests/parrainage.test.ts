@@ -25,7 +25,8 @@ const SQL = read('supabase/migrations/20270116090000_parrainage_ouverture.sql')
 const ACTIONS = read('lib/actions/referrals.ts')
 const QUERIES = read('lib/opening-queries.ts')
 const PORTAL = read('app/[locale]/fournisseur/(portal)/layout.tsx')
-const CARD = read('app/[locale]/admin/prospection/[ref]/page.tsx')
+/** V4 (agent 4): the CRM card and the account are one partner file now (both addresses render PartnerFile) */
+const CARD = [read('app/[locale]/admin/prospection/[ref]/page.tsx'), read('components/admin/areas/partners/PartnerFile.tsx'), read('components/admin/areas/partners/FileSection.tsx')].join('\n')
 const bodyOf = (source: string, name: string) => {
   const start = source.indexOf(`export async function ${name}(`)
   const next = source.indexOf('\nexport async function ', start + 10)
