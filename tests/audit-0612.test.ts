@@ -116,7 +116,10 @@ describe('البنوك: الكلام عليهم يبان كي يمضي أوّل 
     expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).toContain("getDirectory({ trade: 'banque' }).then((banks) => banks.length > 0)")
     expect(read('components/HomeDesk.tsx')).toContain('hasBanks ? t.partners.lede : t.partners.ledeNoBanks')
     expect(read('components/LbinaProgram.tsx')).toContain("hasBanks || w !== 'banque'")
-    expect(read('app/[locale]/financement/page.tsx')).toContain('banks.length > 0 ? b.lede : b.ledeSoon')
+    // التمويل بالتصميم الجديد (07/12/2026): «بنوك شريكة… اختر البنك» كي فمّا بنك برك، وإلّا كلام التصميم «في الطريق»
+    const fn = read('app/[locale]/financement/page.tsx')
+    expect(fn).toContain('const has = banks.length > 0')
+    expect(fn).toMatch(/\{has\s*\?\s*b\.lede\s*:/)
   })
 
   it('النصوص بلا بنوك ما فيهاش «بنوك» ولا «banques»', () => {

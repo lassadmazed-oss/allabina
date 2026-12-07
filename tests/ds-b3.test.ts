@@ -76,3 +76,22 @@ describe('«مرصد الأسوام» (prix.html)', () => {
     expect(page).toContain('/annuaire')
   })
 })
+
+describe('«التمويل» (financement.html)', () => {
+  const page = read('app/[locale]/financement/page.tsx')
+  it('الصفحة = التوأم: مخبّية، والبنوك من الدليل', () => {
+    cached(page)
+    expect(page).toContain('<div className="ds ds-c-financement">')
+    expect(page).toContain("publicDirectory('banque', undefined, undefined)")
+    for (const cls of ['fn-hero', 'fn-board', 'fn-slots', 'fn-how', 'fn-steps', 'fn-note', 'fn-pro']) expect(page, cls).toContain(cls)
+  })
+  it('كلّ بنك في بلاصة من اللوحة، والضغطة لطلبو في صفحتو؛ البلايص الفارغة تقعد حتّى ثلاثة', () => {
+    expect(page).toContain("to(`/partenaires/${partnerSlug(x.ref)}#contact`)")
+    expect(page).toContain('const empty = Math.max(0, SEATS - banks.length)')
+    expect(page).toContain('const SEATS = 3')
+    // بلا بنك: «علّمني كي يوصل» على واتساب الشركة (موش رقم مكتوب باليد)
+    expect(page).toContain('companyWhatsappHref(')
+    expect(page).toContain("to('/packs')")
+    expect(read('styles/ds-b3.css')).toContain('.fn-slot--bank')
+  })
+})

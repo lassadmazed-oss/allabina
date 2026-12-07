@@ -10,3 +10,26 @@
   [dir='ltr'] :where(.ds-c-prix) .px-tk { padding: 0 3px 0 12px; }
   [dir='ltr'] :where(.ds-c-prix) .px-unit { left: 7px; }
 }
+
+/* «التمويل»: البنك الشريك في بلاصتو من اللوحة (التصميم رسم البلايص فارغة): شعارو، اسمو وولايتو، والضغطة لصفحتو */
+:where(.ds-c-financement) .fn-slot--bank { padding: 0; border-style: solid; border-color: rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .06); transition: border-color .25s, background-color .25s; }
+:where(.ds-c-financement) .fn-slot--bank:hover { border-color: rgba(246, 195, 36, .6); background: rgba(246, 195, 36, .08); }
+:where(.ds-c-financement) .fn-slot--bank.is-featured { border-color: rgba(246, 195, 36, .45); }
+:where(.ds-c-financement) .fn-bank { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 68px; padding: 12px 14px; color: #fff; text-decoration: none; border-radius: inherit; }
+:where(.ds-c-financement) .fn-slot--bank .fn-slot-logo { display: grid; place-items: center; overflow: hidden; background: #fff; }
+:where(.ds-c-financement) .fn-slot--bank .fn-slot-logo img { width: 100%; height: 100%; object-fit: contain; }
+:where(.ds-c-financement) .fn-slot--bank .fn-slot-logo .ic3d { width: 34px; height: 34px; }
+:where(.ds-c-financement) .fn-bank-t { flex: 1; min-width: 0; display: grid; gap: 3px; }
+:where(.ds-c-financement) .fn-bank-t b { font-family: var(--font-head); font-size: 16px; font-weight: 600; line-height: 1.3; }
+:where(.ds-c-financement) .fn-bank-t small { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 12.5px; line-height: 1.5; color: var(--muted-dark); }
+:where(.ds-c-financement) .fn-slot--bank em { display: inline-flex; align-items: center; gap: 6px; color: var(--yellow); font-family: var(--font-head); font-weight: 600; }
+:where(.ds-c-financement) .fn-slot--bank em .i { width: 14px; height: 14px; }
+:where(.ds-c-financement) .fn-status--on .fn-dot, :where(.ds-c-financement) .fn-status--on .fn-dot::after { background: #3FB37F; border-color: #3FB37F; }
+:where(.ds-c-financement) .fn-status--on .fn-dot::after { background: transparent; }
+@media (max-width: 640px) {
+  :where(.ds-c-financement) .fn-bank { gap: 10px; min-height: 58px; padding: 10px 12px; }
+  :where(.ds-c-financement) .fn-slot--bank em { font-size: 12px; }
+}
+
+/* الفرنسي: السهم «لقدّام» يولّي لليمين (في التصميم يشير لليسار، اتّجاه العربي). `scale` موش `transform`: حركة الأزرار تقعد */
+[dir='ltr'] :where(.ds-c-prix, .ds-c-financement, .ds-c-methodes, .ds-c-methode, .ds-c-etapes, .ds-c-brique) svg:has(> use[href='#i-arrow']) { scale: -1 1; }
