@@ -151,8 +151,9 @@ describe('الصفحات العمومية: رأس التصميم، روابطه�
   })
 
   it('مسار واحد (21/11/2026): «ابدأ مشروعك» فعل الرأس وأوّل زرّ في القائمة، والكلفة والاختيارات خطوتان داخله', () => {
-    expect(HEADER).toContain("<Link className=\"nav-cta magnetic\" href={to('/commencer')}>")
-    expect(HEADER).toContain("<Link className=\"btn btn-primary\" href={to('/commencer')}>")
+    // أمر F (07/12/2026): «ابدأ مشروعك» ← الحاسبة (/commencer/maison)، وتكمّل من وين وقف كيما /commencer قبل
+    expect(HEADER).toContain("<Link className=\"nav-cta magnetic\" href={to('/commencer/maison')}>")
+    expect(HEADER).toContain("<Link className=\"btn btn-primary\" href={to('/commencer/maison')}>")
     for (const step of ['/simulateur', '/choix']) expect(HEADER + FOOTER, step).not.toContain(`to('${step}')`)
     expect(read('lib/header-account.ts')).toContain('fullName: session.fullName,\n          home: homeOf(session, locale),\n          citizen: !!session.citizenId,\n          supplier: !!session.supplierId,')
   })
@@ -168,8 +169,9 @@ describe('الصفحات العمومية: رأس التصميم، روابطه�
     expect(linked).not.toContain('/offres')
     expect(linked).not.toContain('/simulateur')
     expect(linked).not.toContain('/choix')
-    expect(linked).toContain('/commencer')
-    for (const folder of folders) expect(linked, folder).toContain(`/${folder}`)
+    expect(linked).toContain('/commencer/maison')
+    // مجلّد = رابط ليه ولّا لصفحة فيه («ابدأ مشروعك» ← /commencer/maison، أمر F)
+    for (const folder of folders) expect(linked.some((l) => l === `/${folder}` || l.startsWith(`/${folder}/`)), folder).toBe(true)
     expect(linked).toContain('/fournisseur/inscription')
   })
 
@@ -251,13 +253,14 @@ describe('«برشا كتيبة»: الصفحة الأولى على الهاتف
   // نصّها وترتيبها حرفاً بحرف في tests/accueil-equipe.test.ts
   const TOP = read('components/ds/home/HomeTop.tsx')
 
-  it('أوّل شاشة: سطر صغير، عنوان، فقرة واحدة، وفعلان', () => {
+  // أمر F (07/12/2026): عنوان، زرّ ذهبي واحد «احسب داري»، و«مشروع آخر» هادي — السطر الصغير والفقرة في HomeIntro
+  it('أوّل شاشة (أمر F): عنوان، «احسب داري»، و«مشروع آخر» هادي', () => {
     const hero = TOP.slice(TOP.indexOf('export function HomeHero'), TOP.indexOf('RIBBONS'))
-    expect(hero.match(/<p className="hero-chip">/g)).toHaveLength(1)
     expect(hero.match(/<h1 /g)).toHaveLength(1)
-    expect(hero.match(/<p className="hero-lead">/g)).toHaveLength(1)
-    const ctas = hero.slice(hero.indexOf('<div className="hero-ctas">'))
-    expect(ctas.match(/className="(btn-hero magnetic|btn-glass)"/g)).toEqual(['className="btn-hero magnetic"', 'className="btn-glass"'])
+    expect(hero).not.toMatch(/hero-chip|hero-lead|btn-glass/)
+    const ctas = hero.slice(hero.indexOf('<div className="hero-ctas hero-ctas--calc">'), hero.indexOf('<div className="hero-slides"'))
+    expect(ctas.match(/className="(btn-hero magnetic|hero-other)"/g)).toEqual(['className="btn-hero magnetic"', 'className="hero-other"'])
+    expect(TOP).toContain('export function HomeIntro')
     for (const dict of [ar, fr]) expect(dict.accueil.heroBody.length).toBeLessThan(260)
   })
 

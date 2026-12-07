@@ -41,6 +41,8 @@ const ACTIONS: [file: string, name: string, before: string][] = [
 /** والفورمات اللي تبعثلهم: الويدجت فيهم (الملفّ، كم مرّة) */
 const FORMS: [string, number][] = [
   ['components/PhoneDoor.tsx', 1],
+  // «ابعثلنا» من التقدير (أمر F): الورقة والـ«عاود ابعث الكود»
+  ['components/ds/calc/EstimateSendSheet.tsx', 2],
   ['app/[locale]/citoyen/entrer/code/page.tsx', 1],
   // التصميم (07/12/2026): «أنشئ حسابك» (inscription.html)، و«نسيت كلمة السرّ؟» (الرقم ولّا الإيميل) في شاشة الدخول
   // (connexion.html) وفي أوّل /citoyen/mot-de-passe — نفس الفورمولار ResetRequestFormDs

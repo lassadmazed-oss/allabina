@@ -1,7 +1,9 @@
 import Link from 'next/link'
 import { Fragment } from 'react'
 import { Ic3d, Ico, pick, v } from '@/components/ds/parts'
+import { NEW_PROJECT_QUERY } from '@/lib/ds/journey-resume'
 import type { Locale } from '@/lib/i18n'
+import '@/styles/ds-v4.css'
 import { iconHref } from '@/components/ds/sprite-url'
 
 /**
@@ -29,7 +31,12 @@ const set = (name: string, widths: number[], ext: 'avif' | 'webp') => widths.map
 export const HERO_SIZES = '(max-width: 640px) 160vw, 100vw'
 export const HERO_AVIF = set('chantier-hero', [640, 960, 1440, 2000], 'avif')
 
-export function HomeHero({ locale }: { locale: Locale }) {
+/**
+ * أمر F (صاحب المشروع 07/12/2026، «Yes, no password»): الواجهة فيها العنوان وزرّ ذهبي واحد «احسب داري» ← /commencer/maison،
+ * و«مشروع آخر» هادي ← /commencer (الأنواع السبعة). الشريحة، الفقرة، «تعرّف على فريقنا» والشارات الثلاثة نزلو لـHomeIntro
+ * (قبل «فريقنا»): ما تنحّى حتّى شيء. عدّاد الصور يقعد في الواجهة: السلايدشو (runtime.ts) يحتاجو.
+ */
+export function HomeHero({ locale, words }: { locale: Locale; words: { cta: string; other: string } }) {
   const L = pick(locale)
   const to = (p: string) => `/${locale}${p}`
   const n = SLIDES.length
@@ -60,10 +67,6 @@ export function HomeHero({ locale }: { locale: Locale }) {
 
         <div className="container hero-inner">
           <div className="hero-copy">
-            <p className="hero-chip">
-              <span className="chip-dot" aria-hidden="true" />
-              {L('تحبّ تبني، تكمّل ولا تجدّد؟', 'Construire, terminer ou rénover ?')}
-            </p>
             <h1 className="hero-title" id="hero-title">
               {locale === 'fr' ? (
                 <>
@@ -99,20 +102,14 @@ export function HomeHero({ locale }: { locale: Locale }) {
                 </>
               )}
             </h1>
-            <p className="hero-lead">
-              {L(
-                'العقد مع اللّبنة: نتّفقوا معاك على الأشغال والكلفة، وكي تبدا الورشة مسؤول المشروع من فريقنا يتابع التنفيذ ويعلّمك وين وصلنا حتى التسليم.',
-                'Le contrat avec Al Labina : on se met d’accord avec vous sur les travaux et le coût, et dès que le chantier démarre, un responsable de notre équipe suit l’exécution et vous tient au courant jusqu’à la remise des clés.'
-              )}
-            </p>
-            <div className="hero-ctas">
-              <Link className="btn-hero magnetic" href={to('/commencer')}>
-                <span>{L('احكيلنا على مشروعك', 'Parlez-nous de votre projet')}</span>
+            <div className="hero-ctas hero-ctas--calc">
+              <Link className="btn-hero magnetic" href={to(`/commencer/maison?${NEW_PROJECT_QUERY}`)}>
+                <span>{words.cta}</span>
                 {ARROW_SWAP}
               </Link>
-              <a className="btn-glass" href="#team">
-                {L('تعرّف على فريقنا', 'Découvrir notre équipe')}
-              </a>
+              <Link className="hero-other" href={to(`/commencer?${NEW_PROJECT_QUERY}`)}>
+                {words.other}
+              </Link>
             </div>
 
             <div className="hero-slides" role="group" aria-label={L('صور من الورشة', 'Photos du chantier')}>
@@ -141,21 +138,6 @@ export function HomeHero({ locale }: { locale: Locale }) {
               </p>
             </div>
           </div>
-
-          <ul className="hero-badges">
-            {[
-              { ic: 'handshake', ar: 'شريك تثق فيه', fr: 'Un partenaire de confiance' },
-              { ic: 'stopwatch', ar: 'احترام الآجال', fr: 'Délais respectés' },
-              { ic: 'medal', ar: 'جودة مضمونة', fr: 'Qualité garantie' },
-            ].map((b, i) => (
-              <li key={b.ic} style={v({ '--i': String(i) })}>
-                <span className="hb-ic">
-                  <Ic3d name={b.ic} size={64} />
-                </span>
-                {L(b.ar, b.fr)}
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
 
@@ -195,6 +177,48 @@ export function HomeHero({ locale }: { locale: Locale }) {
   )
 }
 
+/**
+ * اللي كان في الواجهة قبل أمر F، كيما هو (الشريحة، الفقرة، «تعرّف على فريقنا» والشارات): شريط فاتح قبل «فريقنا»،
+ * و«تعرّف على فريقنا» يهبط للقسم اللي تحتو مباشرة.
+ */
+export function HomeIntro({ locale }: { locale: Locale }) {
+  const L = pick(locale)
+  return (
+    <section className="v4-intro" aria-labelledby="v4-intro-t" data-animate>
+      <div className="container v4-intro-in">
+        <div className="v4-intro-copy">
+          <p className="pj-kicker" data-up>
+            <span aria-hidden="true" />
+            {L('تحبّ تبني، تكمّل ولا تجدّد؟', 'Construire, terminer ou rénover ?')}
+          </p>
+          <p className="v4-intro-lead" id="v4-intro-t" data-up style={v({ '--d': '.06s' })}>
+            {L(
+              'العقد مع اللّبنة: نتّفقوا معاك على الأشغال والكلفة، وكي تبدا الورشة مسؤول المشروع من فريقنا يتابع التنفيذ ويعلّمك وين وصلنا حتى التسليم.',
+              'Le contrat avec Al Labina : on se met d’accord avec vous sur les travaux et le coût, et dès que le chantier démarre, un responsable de notre équipe suit l’exécution et vous tient au courant jusqu’à la remise des clés.'
+            )}
+          </p>
+          <a className="v4-intro-team" href="#team" data-up style={v({ '--d': '.12s' })}>
+            {L('تعرّف على فريقنا', 'Découvrir notre équipe')}
+            <Ico id="arrow" className="i" />
+          </a>
+        </div>
+        <ul className="v4-intro-badges">
+          {[
+            { ic: 'handshake', ar: 'شريك تثق فيه', fr: 'Un partenaire de confiance' },
+            { ic: 'stopwatch', ar: 'احترام الآجال', fr: 'Délais respectés' },
+            { ic: 'medal', ar: 'جودة مضمونة', fr: 'Qualité garantie' },
+          ].map((b, i) => (
+            <li key={b.ic} data-up style={v({ '--d': `${0.1 + i * 0.08}s` })}>
+              <Ic3d name={b.ic} size={56} />
+              {L(b.ar, b.fr)}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
 function Ribbon({ text }: { text: string }) {
   return (
     <>
@@ -222,7 +246,8 @@ export function HomeProjects({ locale }: { locale: Locale }) {
       ic: 'house',
       title: L('بناء دار', 'Construire une maison'),
       body: L('دار، فيلا أو دوبلكس: الأشغال الكبرى، نصف جاهز، ثمّ اختياراتك.', 'Maison, villa ou duplex : le gros œuvre, le semi-fini, puis vos choix.'),
-      href: to('/simulateur?kind=construction'),
+      // أمر F: الدار تمشي للحاسبة في شاشة وحدة (المحاكي الكامل من «المزيد»)
+      href: to(`/commencer/maison?${NEW_PROJECT_QUERY}`),
     },
     {
       kind: 'building',

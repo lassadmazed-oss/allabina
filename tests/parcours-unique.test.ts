@@ -25,12 +25,14 @@ describe('باب واحد: «ابدأ مشروعك»', () => {
   it('الصفحة الأولى: فعلٌ واحد للمشروع في الأعلى، والطريق بخطواته تحت', () => {
     // 24/11/2026: الواجهة تقدّم الفريق؛ الفعل الأوّل يبقى واحداً («احكيلنا على مشروعك» ← «ابدأ مشروعك»)،
     // والثاني يعرّف بالفريق ولا يفتح باباً آخر للمشروع. الواجهة = واجهة التصميم (06/12/2026): components/ds/home/HomeTop.tsx
+    // أمر F (07/12/2026): الفعل الواحد «احسب داري» ← الحاسبة، و«مشروع آخر» هادي ← الأنواع (/commencer، البداية ديما)
     const top = read('components/ds/home/HomeTop.tsx')
-    const hero = top.slice(top.indexOf('<div className="hero-ctas">'), top.indexOf('<div className="hero-slides"'))
+    const hero = top.slice(top.indexOf('<div className="hero-ctas hero-ctas--calc">'), top.indexOf('<div className="hero-slides"'))
     expect(hero.length).toBeGreaterThan(100)
-    expect(hero).toContain("<Link className=\"btn-hero magnetic\" href={to('/commencer')}>")
-    expect(hero.split('<Link ').length - 1).toBe(1)
-    expect(hero).toContain('<a className="btn-glass" href="#team">')
+    expect(hero).toContain('<Link className="btn-hero magnetic" href={to(`/commencer/maison?${NEW_PROJECT_QUERY}`)}>')
+    expect(hero).toContain('<Link className="hero-other" href={to(`/commencer?${NEW_PROJECT_QUERY}`)}>')
+    expect(hero.split('<Link ').length - 1).toBe(2)
+    expect(hero.match(/btn-hero/g)).toHaveLength(1)
     expect(hero).not.toContain('/simulateur')
     expect(hero).not.toContain('/choix')
     // الطريق: قسم التصميم «من فكرتك… إلى دارك» تحت (خطواته السبعة متاعو، 06/12/2026) ويوفى بـ«ابدأ مشروعك»؛
@@ -48,8 +50,8 @@ describe('باب واحد: «ابدأ مشروعك»', () => {
     expect(HEADER).not.toContain("href={to('/choix')}")
     expect(HEADER).not.toMatch(/\{ href: to\('\/(simulateur|choix)'\)/)
     // التصميم (06/12/2026): «ابدأ مشروعك» فعل الرأس (nav-cta) وأوّل زرّ في قائمة الهاتف
-    expect(HEADER).toContain("<Link className=\"nav-cta magnetic\" href={to('/commencer')}>")
-    expect(HEADER).toContain("<Link className=\"btn btn-primary\" href={to('/commencer')}>")
+    expect(HEADER).toContain("<Link className=\"nav-cta magnetic\" href={to('/commencer/maison')}>")
+    expect(HEADER).toContain("<Link className=\"btn btn-primary\" href={to('/commencer/maison')}>")
     // الباب يبقى معلَّماً في خطوتيه
     expect(read('lib/nav-match.ts')).toContain('...(item.also ?? []).map((p) => [p, false] as const)')
     // فضاء الحريف خمسة أبواب «استوديو التصميم» (07/12/2026): «ابدأ مشروعك» من «مطالبي» (حساب جديد) — موش باب

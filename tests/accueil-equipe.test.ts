@@ -52,12 +52,21 @@ describe('أوّل شاشة: اللَّبنة كفريق مسؤول على مش�
   })
 
   // التصميم (06/12/2026): الواجهة بلا الاسم الاجتماعي ولا بطاقة «مع شكون تتعامل؟» — «مع شكون تتعامل؟» قسم وحدو تحت (#team)
-  it('الواجهة كيما التصميم: السؤال، «نحسبوها قبل ما نبنيوها»، جملة العقد، فعلان، ثمّ صور الورشة', () => {
+  // أمر F (07/12/2026): الواجهة = «نحسبوها قبل ما نبنيوها»، «احسب داري» الذهبي و«مشروع آخر» الهادي، وصور الورشة؛ السؤال،
+  // جملة العقد، «تعرّف على فريقنا» والشارات نزلو كيما هوما لـHomeIntro قبل «فريقنا» (ما تنحّى حتّى شيء)
+  it('الواجهة (أمر F): «نحسبوها قبل ما نبنيوها»، «احسب داري» و«مشروع آخر»، ثمّ صور الورشة؛ الباقي في HomeIntro', () => {
     const hero = TOP.slice(TOP.indexOf('export function HomeHero'), TOP.indexOf('RIBBONS'))
-    const order = ['<p className="hero-chip">', "'تحبّ تبني، تكمّل ولا تجدّد؟'", '<h1 className="hero-title" id="hero-title">', '<span>نحسبوها</span>', '<span>نبنيوها</span>', '<p className="hero-lead">', "'العقد مع اللّبنة: نتّفقوا معاك على الأشغال والكلفة", "<Link className=\"btn-hero magnetic\" href={to('/commencer')}>", "'احكيلنا على مشروعك'", '<a className="btn-glass" href="#team">', "'تعرّف على فريقنا'", '<div className="hero-slides"']
+    const order = ['<h1 className="hero-title" id="hero-title">', '<span>نحسبوها</span>', '<span>نبنيوها</span>', '<div className="hero-ctas hero-ctas--calc">', '<Link className="btn-hero magnetic" href={to(`/commencer/maison?${NEW_PROJECT_QUERY}`)}>', '{words.cta}', '<Link className="hero-other" href={to(`/commencer?${NEW_PROJECT_QUERY}`)}>', '{words.other}', '<div className="hero-slides"']
     const at = order.map((piece) => hero.indexOf(piece))
     for (const [i, piece] of order.entries()) expect(at[i], piece).toBeGreaterThan(-1)
     expect([...at].sort((x, y) => x - y)).toEqual(at)
+    for (const gone of ['hero-chip', 'hero-lead', 'btn-glass', 'hero-badges']) expect(hero, gone).not.toContain(gone)
+    const intro = TOP.slice(TOP.indexOf('export function HomeIntro'), TOP.indexOf('function Ribbon'))
+    const kept = ["'تحبّ تبني، تكمّل ولا تجدّد؟'", "'العقد مع اللّبنة: نتّفقوا معاك على الأشغال والكلفة", '<a className="v4-intro-team" href="#team"', "'تعرّف على فريقنا'", "ar: 'شريك تثق فيه'", "ar: 'احترام الآجال'", "ar: 'جودة مضمونة'"]
+    const where = kept.map((piece) => intro.indexOf(piece))
+    for (const [i, piece] of kept.entries()) expect(where[i], piece).toBeGreaterThan(-1)
+    expect([...where].sort((x, y) => x - y)).toEqual(where)
+    expect(HOME).toMatch(/<HomeIntro locale=\{locale\} \/>\s+<HomeTeam locale=\{locale\} \/>/)
     // لا موّرد ولا نموذج في أوّل شاشة
     expect(hero).not.toMatch(/AdShowcase|HomePartners|\/partenaires|\/modeles|featured/)
   })
@@ -93,7 +102,7 @@ describe('التصويرة: الحقيقية وحدها تُقدَّم على أ
 describe('«تعرّف على فريقنا» يفتح شاشة جديدة: «من نحن؟» على الفريق', () => {
   it('الرابط إلى القسم، والقسم بكلامه', () => {
     // التصميم (06/12/2026): «تعرّف على فريقنا» ينزل لـ«مع شكون تتعامل؟» في نفس الصفحة؛ «من نحن؟» تقعد بقسم الفريق
-    expect(TOP).toContain('<a className="btn-glass" href="#team">')
+    expect(TOP).toContain('<a className="v4-intro-team" href="#team"')
     expect(MIDDLE).toContain('<section className="team" id="team" aria-labelledby="team-title" data-animate>')
     // «من نحن» = presentation.html: القسم #equipe متاع التصميم، و«مع شكون تتعامل؟» سطرين بكلامو (نفس accueil.whoLines)
     expect(ABOUT).toContain('<section className="ap-team" id="equipe" aria-labelledby="ap-team-t" data-animate>')
@@ -122,8 +131,8 @@ describe('المورّدون بعد الفريق وأعماله، والقائم
     // رأس التصميم: «الشركاء» أوّل رابط على الحاسوب وأوّل سطر في قائمة الهاتف، و«ابدأ مشروعك» الفعل
     expect(HEADER).toContain("<Link href={to('/partenaires')}>{L('الشركاء', t.partners.nav)}</Link>")
     expect(HEADER).toContain("{ href: to('/partenaires'), label: L('الشركاء', t.partners.nav), icon: 'handshake' },")
-    expect(HEADER).toContain("<Link className=\"nav-cta magnetic\" href={to('/commencer')}>")
-    // وفي الصفحة الأولى: «كلّ الشركاء» في رأس «شركاؤنا» (07/12/2026)
-    expect(read('components/ds/home/HomeShuraka.tsx')).toContain("<Link className=\"pn-all\" href={to('/partenaires')}>")
+    expect(HEADER).toContain("<Link className=\"nav-cta magnetic\" href={to('/commencer/maison')}>")
+    // وفي الصفحة الأولى: «كلّ الشركاء» في رأس «شركاؤنا» (07/12/2026)، زرّ فحمي باين (08/12)
+    expect(read('components/ds/home/HomeShuraka.tsx')).toContain("<Link className=\"pn-all pn-all--solid\" href={to('/partenaires')}>")
   })
 })

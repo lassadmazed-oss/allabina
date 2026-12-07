@@ -164,7 +164,7 @@ export default async function PublicHeader({
                 </div>
                 {/* السلّة في التليفون (تحت 1100px الكبسولة تتخبّى): بعددها حذا «ابدأ مشروعك» — قطعة ناقصة في رأس التصميم */}
                 <DsBasket locale={locale} initial={initial} label={t.nav.basket} className="ds-basket-phone" />
-                <Link className="nav-cta magnetic" href={to('/commencer')}>
+                <Link className="nav-cta magnetic" href={to('/commencer/maison')}>
                   <span>{L('ابدأ مشروعك', t.journey.title)}</span>
                   <span className="arrow-swap" aria-hidden="true">
                     <Ico id="arrow" className="i" />
@@ -201,7 +201,7 @@ export default async function PublicHeader({
             ))}
           </nav>
           <div className="mm-actions">
-            <Link className="btn btn-primary" href={to('/commencer')}>
+            <Link className="btn btn-primary" href={to('/commencer/maison')}>
               {L('ابدأ مشروعك', t.journey.title)}
             </Link>
             <DsMenuAccount

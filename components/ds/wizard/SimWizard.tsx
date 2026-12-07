@@ -7,6 +7,7 @@ import { ArrowSwap, PaneHead, PaneTitle, WzCards, WzPills, WzRange, WzSelect, Wz
 import { Ico } from '@/components/ds/light'
 import { Dt, Words as BaseWords, fmt } from '@/components/ds/wizard/money'
 import { amountWords } from '@/lib/amount-words'
+import { LEVEL_LINK } from '@/lib/ds/house-calc'
 import { forgetWizard, readWizard, writeWizard } from '@/lib/ds/wizard-memory'
 import { formatNumber, formatPercent, formatQuantity, isolateNumbers } from '@/lib/format'
 import { ALUS, DOORS, FLOORINGS, FOUNDATIONS, HASIBA_KEYS, SANITARY, STANDINGS, TOGGLES, WALLS, computeHasiba, regionOf, type HasibaChoices, type HasibaParams } from '@/lib/hasiba'
@@ -76,12 +77,7 @@ const PRESETS: { id: 'eco80' | 'mod120' | 'villa180' | 'lux260'; set: Partial<HS
   { id: 'villa180', set: { type: 'villa', area: 180, floors: 2, walls: 'blocs', foundation: 'semelles', sanitary: 'pro', standing: 'moyen', flooring: 'gres120', bpe: true, etanch: true, somfy: true, clim: true, solar: true, alu: 'alu67', door: 'massif' } },
   { id: 'lux260', set: { type: 'villa', area: 260, floors: 2, walls: 'briques', foundation: 'radier', sanitary: 'pro', standing: 'haut', flooring: 'marbre', bpe: true, etanch: true, somfy: true, clim: true, solar: true, alu: 'prestige', door: 'tunisien' } },
 ]
-/** wizard.js (`link.level`): مستوى التشطيب يختار معاه الأرضيات والنوافذ والأبواب اللي تناسبو، وتنجم تبدّلهم تحت */
-const LEVEL_LINK: Record<(typeof STANDINGS)[number], Partial<HState>> = {
-  eco: { flooring: 'gres60', alu: 'alu40', door: 'std' },
-  moyen: { flooring: 'gres60', alu: 'alu40', door: 'std' },
-  haut: { flooring: 'marbre', alu: 'prestige', door: 'tunisien' },
-}
+/** مستوى التشطيب يختار معاه الأرضيات والنوافذ والأبواب (LEVEL_LINK في lib/ds/house-calc.ts، نفسها في «احسب داري») */
 const TOGGLE_ICONS: Record<(typeof TOGGLES)[number], string> = { bpe: 'structure', etanch: 'water', somfy: 'electric', clim: 'equipment', solar: 'bulb' }
 
 /** المبالغ: components/ds/wizard/money.tsx — في الفحمي الحروف فاتحة */
