@@ -38,7 +38,9 @@ sous la finance). La porte « outils » disparaît : les pages rares sont repli�
 ## Fichiers partagés touchés
 
 `components/AdminDoors.tsx` (portes, noms courts), `components/ProjectFile.tsx` (prop `goLabels`),
-`components/QuickWorkerMove.tsx` (prop `wide`), `app/[locale]/admin/layout.tsx` (commentaire). Pas de changement dans
+`components/QuickWorkerMove.tsx` (prop `wide`), `app/[locale]/admin/layout.tsx` (commentaire),
+`app/[locale]/admin/journal/page.tsx` (libellés d'audit de `espAdmin().journal` fusionnés),
+`app/[locale]/admin/projets/[id]/ahda/page.tsx` (montant pré-rempli par `?montant=`). Pas de changement dans
 `components/ui.tsx`, `components/Shell.tsx`, `app/globals.css`, `docs/PLAN.md`, `lib/i18n/ar.ts`, `lib/i18n/fr.ts`.
 
 ## Tests anciens mis à jour (changement voulu par la proposition)
@@ -48,8 +50,20 @@ sous la finance). La porte « outils » disparaît : les pages rares sont repli�
 - `tests/mashrou3-maqboul.test.ts` : le compteur des dossiers vient de `lib/today-queue.ts`.
 - `tests/dossier-projet.test.ts` : `ProjectFileHead` reçoit `goLabels`.
 - `tests/kashf-chef.test.ts` : le lien d'en-tête « كشف حسابي » devient un onglet du sélecteur unique.
+- `tests/format-i18n.test.ts` : les libellés d'audit incluent ceux de `lib/i18n/esp-admin.ts` (`site.handover`).
+- `tests/rbac.test.ts` : deux lignes au tableau des actions (`offerPackAction` → `suppliers.followup`,
+  `saveHandoverAction` → `sites.work`).
+
+## Mise en page
+
+Les barres défilantes (`StepBar`, `TabLinks`, tableau de la matrice) sont `relative` : sinon les textes `sr-only`
+(positionnés en absolu) sortent du conteneur et élargissent la page sur téléphone (630 px au lieu de 375).
 
 ## Reste à faire / à décider
+- Le commercial de démo n'a pas `suppliers.followup` : il voit l'écran du pack en lecture seule (le directeur peut
+  lui donner ce droit sur sa fiche).
+- Aucun projet local n'est en statut `active` : « ورشات في التنفيذ » affiche 0 et le chef de chantier n'a pas de
+  ligne « rapport du jour » sur « اليوم » (comportement attendu avec ces données).
 
 - Prix des espaces bannière : `ad_spaces.monthly_price` = 0 → « اتّصل بنا » partout ; à fixer par le propriétaire.
 - `pack_settings.annual_discount_rate` = 0 en local : la règle « بالعام −x % » n'apparaît que s'il la règle.
