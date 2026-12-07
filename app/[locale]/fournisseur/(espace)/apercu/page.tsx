@@ -24,7 +24,7 @@ const IMG = {
   h: '/ds/images/proj-cafe-480.webp',
   i: '/ds/images/proj-extension-480.webp',
 }
-const PAGES = ['today', 'requests', 'catalogue', 'item', 'prices', 'page'] as const
+const PAGES = ['today', 'requests', 'catalogue', 'item', 'prices', 'page', 'company'] as const
 type MockPage = (typeof PAGES)[number]
 
 /**
@@ -55,7 +55,7 @@ export default async function PartnerMock({ params, searchParams }: { params: Pr
     { href: `${base}?p=pack`, label: d.doors.pack, short: d.short.pack, ai: 'medal', count: { value: 24 }, hint: `24 ${d.hints.daysLeft}` },
   ]
   // the frame marks the open door by address; the mock's doors differ only by `?p=`
-  const current = page === 'item' ? 'catalogue' : page === 'prices' ? 'catalogue' : page
+  const current = page === 'item' ? 'catalogue' : page === 'prices' ? 'catalogue' : page === 'company' ? 'page' : page
 
   const lead = (i: number, over: Partial<PartnerLead>): PartnerLead =>
     ({
@@ -341,6 +341,51 @@ export default async function PartnerMock({ params, searchParams }: { params: Pr
               <Row href="#" icon="bulb" title={v.page.about} sub="8:00–18:00" />
               <Row href="#" icon="pricetag" title={v.page.toCatalogue} sub={v.page.items.replace('{n}', '6')} />
               <Row href="#" icon="medal" title="Pack Pro" sub={`${t.safhati.packs.until} 31/12/2026`} />
+            </div>
+          </>
+        )
+      case 'company':
+        return (
+          <>
+            <DoorHead title={v.company.title} lead={v.company.lead}>
+              <Pill tone="ok">{t.suppliers.verified}</Pill>
+            </DoorHead>
+            <PageTabs locale={locale} t={t} kind="supplier" on="company" />
+            <div className="es-split">
+            <section className="es-card">
+              <form className="es-form">
+                <div className="es-form-row">
+                  <label className="es-field">
+                    <span>{t.suppliers.contact}</span>
+                    <input className="es-input" defaultValue="Mohamed Ben Ali" />
+                  </label>
+                  <label className="es-field">
+                    <span>{v.company.whatsapp}</span>
+                    <input className="es-input" dir="ltr" defaultValue="22 123 456" />
+                  </label>
+                </div>
+                <label className="es-field">
+                  <span>{t.suppliers.email}</span>
+                  <input className="es-input" dir="ltr" defaultValue="contact@ceramique-elamal.tn" />
+                </label>
+                <label className="es-field">
+                  <span>{t.suppliers.taxId}</span>
+                  <input className="es-input" dir="ltr" defaultValue="1234567/A/M/000" />
+                </label>
+                <label className="es-field">
+                  <span>{t.suppliers.paymentTerms}</span>
+                  <input className="es-input" defaultValue={fr ? '50 % à la commande, le reste à la livraison' : '50% مع الطلبية والباقي عند التسليم'} />
+                </label>
+                <p className="es-words">{v.company.recheck}</p>
+                <button type="button" className="es-btn es-btn-yellow es-btn-block">
+                  {t.common.save}
+                </button>
+              </form>
+            </section>
+            <div className="es-rows content-start">
+              <Row href="#" icon="pin" title={v.company.scope} sub={v.company.scopeLine.replace('{c}', '3').replace('{z}', '5')} />
+              <Row href="#" icon="shop" title={v.company.toPage} sub={v.company.note} />
+            </div>
             </div>
           </>
         )
