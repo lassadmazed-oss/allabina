@@ -1676,6 +1676,27 @@
   background: var(--ak-yellow);
   color: var(--ak-ink);
 }
+/* the technical lead's initial, 22px, in the other top corner; gold when it is me */
+.ak-pc-lead {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--ak-ink);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 0 0 2px #fff;
+}
+.ak-pc-lead--me {
+  background: var(--ak-yellow);
+  color: var(--ak-ink);
+}
 .ak-pc-body {
   display: grid;
   gap: 4px;

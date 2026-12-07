@@ -125,6 +125,20 @@ reception in sheets) → missions, montage, kashf.
   - Tests changed on purpose: amount-words (a kit `<Stat amount>` tile carries the words, counted in kit pages only),
     corbeille-projets, dossier-projet, fiche-projet, droits-etude, tva-contrat. New block in `tests/v4-admin-core.test.ts`.
 
+- **07/12 · the manager's review of the file** (96a4ec5): the client's budget is «ميزانية الحريف» / «Budget du client» (the
+  adopted budget keeps «الميزانية»); no empty "last report" tile before the first report; the card shows 6 key facts (client,
+  place, area, dates, client's budget, method) then «المزيد (n)»; the kind and the status on the card's sub line. The amount in
+  words stays everywhere (owner's rule; the manager withdrew that point).
+
+- **07/12 · projects list: the lead and «مشاريعي»** (tsc clean, vitest 2956 green; mock shots `MOCK-projets-lead-ar-*.png`):
+  - The technical lead as a 22px initial in the photo's other corner (full name on hover and for screen readers), gold when
+    it is me. Read in the same query (`lead:users!projects_technical_lead_id_fkey(full_name)`), no extra trip.
+  - «مشاريعي» chip first in the chip row (only when I lead at least one project in this tab): keeps the projects I lead; the
+    stage chips then count inside it. Search and pages keep it (`?moi=1`).
+  - Bug fixed on the way: the chip, page and "new project" links were built from a URL that already had its `?`
+    (`?status=done?status=done&etape=…`). All built from the bare path now (`linkWith`), with a unit test.
+  - `withParam` moved to `components/admin/kit/params.ts` (plain TS, so tests can call it); the kit still exports it.
+
 ## Next
 
 - Look at the frame and kit in the browser (1366 / 375, ar / fr) as soon as the local database is up.
@@ -248,7 +262,7 @@ My 52 rows from `docs/v4/PAGES.md` (07/12). Status: todo · wip · unverified ·
 | `/admin/projets/[id]` | unverified | kit rebuild: head + 7-stage strip, one next-step band, 4 tabs, edit / delete / new quote in sheets; speed: head paints with the project, step and tab stream | mock shots `MOCK-projet-file-*.png`; needs local DB |
 | `/admin/projets/[id]/supprimer` | redirect | → the file's delete sheet (`?supprimer=1`), after `projects.delete` | – |
 | `/admin/projets/nouveau` | redirect | → `/admin/projets?nouveau=1` (the sheet), keeps `?err=` from the save action | – |
-| `/admin/projets` | unverified | photo cards (2/4 per row), 3 tabs + stage chips, one search, 48 a page, new project in the sheet; delete moved to the file's trash bar | needs local DB |
+| `/admin/projets` | unverified | photo cards (2/4 per row) with the lead's initial, 3 tabs + «مشاريعي» + stage chips, one search, 48 a page, new project in the sheet; delete on the file ("more") | mock shots `MOCK-projets-lead-ar-*.png`; needs local DB |
 | `/admin/suivi` | todo | | |
 
 ## Migrations (local only)
@@ -279,7 +293,7 @@ None yet.
 
 ## Ask the owner
 
-- Projects list (07/12): the card no longer shows the technical lead (it is on the project file). Must it come back on the card,
-  or as a "my projects" chip?
+- To confirm (projects list, 07/12, done by the manager's rule): the technical lead as a 22px initial in the card's corner,
+  and a «مشاريعي» chip (the projects I lead). Keep both?
 
 - (none for now: the manager confirmed the door list, 07/12)

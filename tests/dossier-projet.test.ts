@@ -294,7 +294,7 @@ describe('القائمة، الحريف والرجوع', () => {
   it('قائمة المشاريع: المرحلة والمطلوب الجاي، ومرشّح بالمرحلة', () => {
     // V4 (agent 3): photo cards; the stage is a chip row and a badge on the photo, the next step under the name
     expect(LIST).toContain('getFileSteps(all.map(withContractPriced))')
-    expect(LIST).toContain("href: withParam(here, sp, 'etape', s), label: t.projectFile.stages[s]")
+    expect(LIST).toContain("chips.push({ href: linkWith('etape', s), label: t.projectFile.stages[s]")
     expect(LIST).toContain('{step?.next ? f.actions[step.next] : f.none}')
   })
 

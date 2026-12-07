@@ -83,6 +83,8 @@ export const v4adminAr = {
     typePhoto: 'صورة توضيحية: {type}',
     sitePhoto: 'آخر صورة من الحضيرة: {name}',
     progress: 'المرحلة {n} من 7',
+    /** the projects I lead (chip) */
+    mine: 'مشاريعي',
   },
   /** the project file */
   file: {
@@ -199,6 +201,7 @@ export const v4adminFr: typeof v4adminAr = {
     typePhoto: 'Photo indicative : {type}',
     sitePhoto: 'Dernière photo du chantier : {name}',
     progress: 'Étape {n} sur 7',
+    mine: 'Mes projets',
   },
   /** the project file */
   file: {

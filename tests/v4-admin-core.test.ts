@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { SHORT_SESSION_COOKIE, sessionOnly } from '@/lib/ds/remember'
+import { withParam } from '@/components/admin/kit/params'
 
 const read = (p: string) => readFileSync(p, 'utf8')
 
@@ -123,6 +124,30 @@ describe('never twice: a page head never repeats the door name (the top bar and 
   it.each(['app/[locale]/admin', 'components/admin'])('no kicker={…doors.…} under %s', (dir) => {
     const bad = files(dir).filter((f) => /kicker=\{[^}]*\bdoors\./.test(read(f)))
     expect(bad).toEqual([])
+  })
+})
+
+describe('projects list, 07/12 (manager): the lead as an initial, «مشاريعي», links never get a second ?', () => {
+  const list = read('app/[locale]/admin/projets/page.tsx')
+  it('the lead: a 22px initial in the photo corner, full name on hover and for screen readers, gold when it is me', () => {
+    expect(read('components/admin/projects/queries.ts')).toContain('technical_lead_id, lead:users!projects_technical_lead_id_fkey(full_name)')
+    expect(list).toContain("<span className={`ak-pc-lead${p.technical_lead_id === me ? ' ak-pc-lead--me' : ''}`} title={p.lead.full_name}>")
+    expect(list).toContain('<span className="sr-only">{`${t.admin3.file.lead}: ${p.lead.full_name}`}</span>')
+    expect(read('styles/v4/admin.css')).toMatch(/\.ak-pc-lead \{[^}]*width: 22px;[^}]*height: 22px;/)
+  })
+  it('«مشاريعي» keeps the projects I lead (out of the tab\'s rows, no extra query); the stage chips count inside it', () => {
+    expect(list).toContain("const mine = sp.moi === '1'")
+    expect(list).toContain('const scoped = mine ? all.filter((p) => p.technical_lead_id === me) : all')
+    expect(list).toContain("if (mineCount > 0 || mine) chips.push({ href: linkWith('moi', mine ? null : '1'), label: w.mine, count: mineCount, on: mine })")
+    expect(list).toContain("keep={{ status: exact ?? undefined, etape: stage ?? undefined, moi: mine ? '1' : undefined }}")
+  })
+  it('every link of the list is built from the bare path (was `?status=done?status=done&etape=…`)', () => {
+    expect(list).not.toContain('withParam(here,')
+    expect(list).toContain('const linkWith = (key: string, value: string | null) => withParam(base, query, key, value)')
+    const sp = { status: 'done', q: 'villa', nouveau: undefined, page: '3', ok: 'saved' }
+    const href = withParam('/ar/admin/projets', sp, 'etape', 'devis')
+    expect(href.split('?')).toHaveLength(2)
+    expect(href).toBe('/ar/admin/projets?status=done&q=villa&etape=devis')
   })
 })
 
