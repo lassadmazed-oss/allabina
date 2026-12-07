@@ -1,0 +1,169 @@
+'use server'
+
+import { redirect } from 'next/navigation'
+import { audit } from '@/lib/audit'
+import { requireSupplier } from '@/lib/auth'
+import { normalizePhone } from '@/lib/citizens'
+import { isUuid, opt, str, withFlash } from '@/lib/form'
+import { toLocale } from '@/lib/i18n'
+import { HOURS_MAX, cleanLine, cleanMapsUrl } from '@/lib/partner-profile'
+import { getPackSettings, getRunningPack } from '@/lib/partner-queries'
+import { photoAllowance } from '@/lib/partners'
+import { revalidatePublic } from '@/lib/revalidate'
+import { parsePin } from '@/lib/shuraka'
+import { fileOf, removeStored, storeUpload } from '@/lib/storage'
+import { sb } from '@/lib/supabase'
+import { PHOTOS_AT_ONCE } from './state'
+
+/**
+ * The partner space's own actions (V4). Each one writes only the fields of its step, so a short form in a sheet
+ * never empties what another screen holds (the older profile form rewrites website and presentation as a whole).
+ * They come back to the screen they were sent from (`back`, inside the partner space only), with `?ok=` / `?err=`.
+ */
+
+const NAME_MAX = 120
+const PRESENTATION_MAX = 1500
+const ADDRESS_MAX = 200
+const CAPTION_MAX = 120
+
+function backOf(form: FormData, locale: string): string {
+  const base = `/${locale}/fournisseur`
+  const back = str(form, 'back')
+  return back === base || back.startsWith(`${base}/`) ? back.split('#')[0].split('?')[0] : base
+}
+
+/** Step 1: details + logo — name, phone, WhatsApp, a few words; the logo if one is chosen */
+export async function saveDetailsAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const page = backOf(form, locale)
+
+  const name = str(form, 'company_name').slice(0, NAME_MAX)
+  if (name.length < 2) redirect(withFlash(page, 'err', 'company_required'))
+  const phone = normalizePhone(str(form, 'phone'))
+  if (!phone) redirect(withFlash(page, 'err', 'phone_invalid'))
+  const rawWa = str(form, 'whatsapp')
+  const whatsapp = rawWa ? normalizePhone(rawWa) : null
+  if (rawWa && !whatsapp) redirect(withFlash(page, 'err', 'phone_invalid'))
+  const presentation = opt(form, 'presentation')?.slice(0, PRESENTATION_MAX) ?? null
+
+  const { data: before } = await sb().from('suppliers').select('phone').eq('id', session.supplierId).maybeSingle()
+  if (!before) redirect(withFlash(page, 'err', 'not_found'))
+  const payload: Record<string, unknown> = { company_name: name, phone, whatsapp, presentation }
+  // contact details changed: the team's earlier check no longer vouches for them
+  if ((before.phone as string | null) !== phone) {
+    payload.coordinates_verified_at = null
+    payload.coordinates_verified_by = null
+  }
+  const { error } = await sb().from('suppliers').update(payload).eq('id', session.supplierId)
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+
+  // the logo: one image, outside the work photos and outside the pack's count; a new one replaces the old
+  const logo = fileOf(form, 'logo')
+  if (logo) {
+    const stored = await storeUpload('partner', logo)
+    if (!stored.ok) redirect(withFlash(page, 'err', stored.error))
+    const { data: old } = await sb().from('partner_media').select('id, storage_path').eq('supplier_id', session.supplierId).eq('is_logo', true).maybeSingle()
+    if (old) await sb().from('partner_media').delete().eq('id', old.id).eq('supplier_id', session.supplierId)
+    const { error: logoError } = await sb().from('partner_media').insert({ supplier_id: session.supplierId, storage_path: stored.file.path, mime: stored.file.mime, size_bytes: stored.file.size, is_logo: true, sort: 0 })
+    if (logoError) {
+      await removeStored('partner', stored.file.path)
+      redirect(withFlash(page, 'err', 'generic'))
+    }
+    if (old) await removeStored('partner', old.storage_path as string)
+  }
+
+  await audit(session, 'partner.details', 'supplier', session.supplierId, { after: { company_name: name, logo: !!logo } })
+  revalidatePublic(page)
+  redirect(withFlash(page, 'ok', 'saved'))
+}
+
+/** Step 2: hours + location — region, address, opening hours, map link or pin */
+export async function savePlaceAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const page = backOf(form, locale)
+
+  const governorate = str(form, 'governorate_code')
+  const { data: region } = await sb().from('governorates').select('code').eq('code', governorate).maybeSingle()
+  if (!region) redirect(withFlash(page, 'err', 'governorate_required'))
+  const maps = cleanMapsUrl(form.get('maps_url'))
+  if (maps === 'invalid') redirect(withFlash(page, 'err', 'maps_invalid'))
+  const pin = form.has('lat') || form.has('lng') ? parsePin(form.get('lat'), form.get('lng')) : undefined
+  if (pin === 'invalid') redirect(withFlash(page, 'err', 'pin_invalid'))
+
+  const { data: before } = await sb().from('suppliers').select('address').eq('id', session.supplierId).maybeSingle()
+  const address = opt(form, 'address')?.slice(0, ADDRESS_MAX) ?? null
+  const payload: Record<string, unknown> = {
+    governorate_code: governorate,
+    address,
+    opening_hours: cleanLine(form.get('opening_hours'), HOURS_MAX),
+    maps_url: maps,
+    ...(pin === undefined ? {} : { lat: pin?.lat ?? null, lng: pin?.lng ?? null }),
+  }
+  if ((before?.address ?? null) !== address) {
+    payload.coordinates_verified_at = null
+    payload.coordinates_verified_by = null
+  }
+  const { error } = await sb().from('suppliers').update(payload).eq('id', session.supplierId)
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+  await audit(session, 'partner.place', 'supplier', session.supplierId)
+  revalidatePublic(page)
+  redirect(withFlash(page, 'ok', 'saved'))
+}
+
+/** Step 3: photos of the work — many at once, each with its own words; never past the pack's count */
+export async function addWorkPhotosAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const page = backOf(form, locale)
+
+  const files = form
+    .getAll('photos')
+    .filter((v): v is File => typeof v !== 'string' && v.size > 0)
+    .slice(0, PHOTOS_AT_ONCE)
+  if (files.length === 0) redirect(withFlash(page, 'err', 'file_missing'))
+  const captions = form.getAll('caption').map((v) => cleanLine(v, CAPTION_MAX))
+
+  const [pack, { count }, settings] = await Promise.all([
+    getRunningPack(session.supplierId),
+    sb().from('partner_media').select('id', { count: 'exact', head: true }).eq('supplier_id', session.supplierId).is('article_id', null).is('project_id', null).eq('is_logo', false),
+    getPackSettings(),
+  ])
+  const room = photoAllowance(pack, settings.free_photos) - (count ?? 0)
+  if (room <= 0) redirect(withFlash(page, 'err', 'photo_limit'))
+
+  let added = 0
+  for (const [i, file] of files.slice(0, room).entries()) {
+    const stored = await storeUpload('partner', file)
+    if (!stored.ok) continue
+    const { error } = await sb().from('partner_media').insert({
+      supplier_id: session.supplierId,
+      storage_path: stored.file.path,
+      mime: stored.file.mime,
+      size_bytes: stored.file.size,
+      // one field for the whole batch, or one per photo
+      caption: captions.length === 1 ? captions[0] : (captions[i] ?? null),
+      sort: (count ?? 0) + i,
+    })
+    if (error) await removeStored('partner', stored.file.path)
+    else added++
+  }
+  if (added === 0) redirect(withFlash(page, 'err', 'generic'))
+  await audit(session, 'partner.photos', 'supplier', session.supplierId, { after: { added } })
+  revalidatePublic(page)
+  redirect(withFlash(page, 'ok', files.length > room ? 'photo_limit_some' : 'photo_added'))
+}
+
+/** A work photo's words, changed later (the tag of «my photos») */
+export async function captionPhotoAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const page = backOf(form, locale)
+  const id = str(form, 'media_id')
+  if (!isUuid(id)) redirect(withFlash(page, 'err', 'not_found'))
+  const { error } = await sb().from('partner_media').update({ caption: cleanLine(form.get('caption'), CAPTION_MAX) }).eq('id', id).eq('supplier_id', session.supplierId).eq('is_logo', false)
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+  revalidatePublic(page)
+  redirect(withFlash(page, 'ok', 'saved'))
+}
