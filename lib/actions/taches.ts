@@ -137,7 +137,7 @@ export async function saveUserTasksAction(form: FormData): Promise<void> {
   }
 
   if (added.length + removed.length > 0) {
-    await audit(actor, 'user.tasks', 'user', userId, { before: old, after })
+    await audit(actor, 'tache.assign', 'user', userId, { before: old, after })
     // الشخص يعرف: حساب مهام برك ← شاشات مهامو؛ عضو فريق ← الإدارة (فيها باب «مهامي» وفي فضاءاتو)
     const admin = hasTeamRights({ kind: user!.kind as string, permissions })
     await notifyUser(userId, 'account_rights_changed', { tasks: after.map((g) => g.task) }, admin ? '/admin' : '/tache')
@@ -390,7 +390,7 @@ export async function tacheFeedbackAction(form: FormData): Promise<void> {
   }
   const { error } = await sb().from('citizen_feedback').update({ status }).eq('id', id)
   if (error) fail(back, 'generic')
-  await audit(session, 'tache.feedback', 'citizen_feedback', id, { after: { status } })
+  await audit(session, 'tache.feedback', 'citizen', row!.citizen_id as string, { after: { feedback: id, status } })
   revalidatePath(`/${locale}/admin/montage`)
   touchTache(locale, 'histoires')
   done(back, 'feedback_saved', `#f-${id}`)
@@ -717,7 +717,7 @@ export async function tacheNeedArrivedAction(form: FormData): Promise<void> {
   }
   const { error } = await sb().from('site_needs').update({ arrived_at: new Date().toISOString(), arrived_by: session.userId }).eq('id', id).is('arrived_at', null)
   if (error) fail(back, 'generic')
-  await audit(session, 'site.need_arrived', 'project', site!.id, { after: { ref: need!.ref, order_id: need!.order_id } })
+  await audit(session, 'site.delivery', 'project', site!.id, { after: { ref: need!.ref, order_id: need!.order_id } })
   touchTache(locale, 'achats')
   done(back, 'need_arrived', `#n-${id}`)
 }
@@ -863,7 +863,7 @@ export async function tacheTruckAction(form: FormData): Promise<void> {
   if (error || !transport) fail(screen, 'generic')
   const { error: needError } = await sb().from('site_needs').update({ transport_id: transport!.id }).eq('id', need.id).is('transport_id', null)
   if (needError) fail(screen, 'generic')
-  await audit(session, 'site.transport_assign', 'project', site.id, { after: { ref: transport!.ref, need: need.ref, order: order?.ref ?? null, carrier, via: 'tache' } })
+  await audit(session, 'site.transport_approve', 'project', site.id, { after: { ref: transport!.ref, need: need.ref, order: order?.ref ?? null, carrier, via: 'tache' } })
   touchTache(locale, 'besoins')
   done(page(locale, 'achats'), 'truck_assigned', `#n-${need.id}`)
 }

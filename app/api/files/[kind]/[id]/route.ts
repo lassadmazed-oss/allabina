@@ -190,8 +190,8 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
     if (!published && viewer) {
       // مسؤول النشر والمونتاج يشوف تصاوير الحضائر الكلّ، واللي يصوّر لقصّة يشوف تصاويرها (25/11/2026)
       const publisher = viewer.kind === 'staff' && viewer.permissions.has('media.publish')
-      // المهام بالكعبة (07/12/2026): التصوير، القصص وتقرير الجمعة يشوفو تصاور ورشات نطاقهم
-      const team = publisher || taskSeesSite(viewer, media.project_id) || (await getSiteAccess(viewer, media.project_id)) || (await getStoryAccess(viewer, media.project_id))
+      // المهام بالكعبة (07/12/2026): التصوير، القصص وتقرير الجمعة يشوفو تصاور ورشات نطاقهم (taskSeesSite)
+      const team = publisher || (await getSiteAccess(viewer, media.project_id)) || (await getStoryAccess(viewer, media.project_id)) || taskSeesSite(viewer, media.project_id)
       // الحريف يتفرّج برك: تصاور التقارير المصادق عليها في مشروعو (lib/client-site.ts)
       const client = !team && !!viewer.citizenId && (await citizenSeesSiteMedia(viewer.citizenId, media))
       if (!team && !client) return notFound()
