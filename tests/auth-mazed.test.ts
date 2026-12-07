@@ -5,7 +5,9 @@ import { fr } from '@/lib/i18n/fr'
 
 const read = (p: string) => readFileSync(p, 'utf8')
 const SCREEN = read('components/AuthScreen.tsx')
-const LOGIN = read('components/LoginForm.tsx')
+// الدخول كيما التصميم (connexion.html، 07/12/2026): الإطار والفورمولار في components/ds/auth
+const SHELL = read('components/ds/auth/AuthShell.tsx')
+const LOGIN = read('components/ds/auth/LoginFormDs.tsx')
 const DOOR = read('components/PhoneDoor.tsx')
 const ACTION = read('lib/actions/phone-code.ts')
 const KEEP = read('lib/door-signup.ts')
@@ -18,15 +20,24 @@ describe('شاشة الدخول والتسجيل', () => {
     expect(SCREEN).toContain('src="/accueil/maison.webp"')
     expect(ar.authScreen.points).toHaveLength(3)
     for (const p of [...ar.authScreen.points, ...fr.authScreen.points]) expect(p.title + p.body).not.toMatch(/\d{3,}/)
-    for (const f of ['app/[locale]/connexion/page.tsx', 'app/[locale]/citoyen/entrer/page.tsx', 'app/[locale]/citoyen/entrer/code/page.tsx', 'app/[locale]/citoyen/entrer/email/page.tsx', 'app/[locale]/citoyen/inscription/page.tsx']) {
+    for (const f of ['app/[locale]/citoyen/entrer/page.tsx', 'app/[locale]/citoyen/entrer/code/page.tsx', 'app/[locale]/citoyen/entrer/email/page.tsx', 'app/[locale]/citoyen/inscription/page.tsx']) {
       expect(read(f), f).toContain('<AuthScreen')
     }
+    // الدخول: إطار التصميم — الفورمولار في عمود، والرسمة على جنب (aria-hidden)
+    expect(SHELL).toContain('<main className="ax-main" id="ax-main">')
+    expect(SHELL).toContain('{art}')
+    expect(read('components/ds/auth/AuthArt.tsx')).toContain('<aside className="ax-art st" data-art="site" aria-hidden="true">')
+    expect(read('app/[locale]/connexion/page.tsx')).toContain('<AuthShell')
   })
 
   it('الدخول: التليفون بـ+216، والإيميل بنقرة (فريق اللَّبنة) — نفس الخانة للخادم', () => {
-    expect(LOGIN).toContain('>+216</span>')
-    expect(LOGIN).toContain('onClick={() => setByEmail((v) => !v)}')
+    expect(LOGIN).toMatch(/<use href="#i-tn" \/>\s+<\/svg>\s+\+216\s+<\/span>/)
+    // زوز خيارات (ax-seg): الخانة المخبّية مسكّرة، ما تتبعثش
+    expect(LOGIN).toContain('<input type="radio" name="by" value="mail" defaultChecked={byMail} />')
+    expect(LOGIN).toContain('disabled={byMail}')
+    expect(LOGIN).toContain('disabled={!byMail}')
     expect(LOGIN.split('name="email"').length - 1).toBe(2)
+    expect(LOGIN).toContain('useActionState<LoginState, FormData>(loginAction, {})')
     expect(ar.authScreen.welcome).toBe('مرحبا بيك في اللَّبنة')
   })
 })

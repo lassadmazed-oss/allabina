@@ -127,3 +127,51 @@
 [dir='ltr'] :where(.ds-c-realisation) .rz-sun { left: auto; right: -200px; }
 [dir='ltr'] :where(.ds-c-realisation) .rz-cta::after { left: auto; right: -60px; }
 [dir='ltr'] :where(.ds-c-realisation) .rz-pass-b:hover { translate: 4px 0; }
+
+/* ---------- الدخول والتسجيل (auth.css) ---------- */
+/* رسالة الخادم (غالط، موقوف، الكود غالط، «تمّ»…) — بألوان الغلطة متاع الخانات */
+:where(.ds-c-auth) .ax-alert { margin: 0; padding: 11px 14px; border-radius: 14px; font-size: 14px; line-height: 1.6; }
+:where(.ds-c-auth) .ax-view > .ax-alert, :where(.ds-c-auth) .ax-view > #door-picks { margin-bottom: 16px; }
+:where(.ds-c-auth) .ax-alert--bad { background: #FEF3F2; box-shadow: inset 0 0 0 1.5px #FDA29B; color: #B42318; }
+:where(.ds-c-auth) .ax-alert--warn { background: #FFF8DC; box-shadow: inset 0 0 0 1.5px var(--yellow); color: #8A5A00; }
+:where(.ds-c-auth) .ax-alert--ok { background: #E3F4EA; box-shadow: inset 0 0 0 1.5px #A6DFC0; color: #1E7A4C; }
+:where(.ds-c-auth) .ax-alert a, :where(.ds-c-auth) .ax-check a { color: inherit; font-weight: 600; text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+:where(.ds-c-auth) .ax-check a { color: var(--ink); }
+:where(.ds-c-auth) .ax-alert b { font-family: var(--font-head); letter-spacing: .04em; }
+/* الإيميل اللي تسجّل (شاشة الإيميل بعد الكود) */
+:where(.ds-c-auth) .ax-shown { margin: 0 0 18px; padding: 14px 16px; border-radius: 14px; background: #FFF8DC; box-shadow: inset 0 0 0 1.5px var(--yellow); font: 600 16px/1.4 var(--font-head); text-align: center; overflow-wrap: anywhere; }
+/* «من بعد» تحت الزرّ */
+:where(.ds-c-auth) .ax-later { margin: 18px 0 0; padding-top: 16px; border-top: 1.5px dashed var(--line); font-size: 13.5px; line-height: 1.6; color: var(--muted); }
+:where(.ds-c-auth) .ax-later .ax-ghost { margin-top: 10px; }
+/* الحساب اللي داخل بيه توّا */
+:where(.ds-c-auth) .ax-who { display: grid; gap: 4px; margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--line); }
+:where(.ds-c-auth) .ax-who b { font: 600 16px/1.3 var(--font-head); }
+:where(.ds-c-auth) .ax-who small { font-size: 13px; color: var(--muted); }
+:where(.ds-c-auth) .ax-acts form { display: grid; }
+:where(.ds-c-auth) .ax-acts button.ax-ghost { width: 100%; border: 0; background: none; cursor: pointer; font: 500 15px/1 var(--font-head); }
+/* فلاش الرجوع الطاير متاع صفحات الدخول (BareBack): هنا «رجوع للموقع» في الرأس يعمل خدمتو */
+body:has(.ds-c-auth .ax-back) > .no-print.fixed:has(> a[data-back]) { display: none; }
+/* 44 px باللمس: «نسيتها؟»، العين، الروابط الصغار */
+@media (pointer: coarse) {
+  :where(.ds-c-auth) .ax-l .ax-link, :where(.ds-c-auth) .ax-swap a, :where(.ds-c-auth) .ax-help a, :where(.ds-c-auth) .ax-sub .ax-link { display: inline-block; padding-block: 12px; margin-block: -12px; }
+  :where(.ds-c-auth) .ax-eye { width: 44px; height: 44px; margin-inline-end: -10px; }
+}
+/* الفرنسي بالمراية: «رجوع» يشوف لليسار، والأسهم لقدّام لليمين؛ الكروت والمفتاح على الجنب الآخر */
+[dir='ltr'] :where(.ds-c-auth) .ax-back .i, [dir='ltr'] :where(.ds-c-auth) .ax-backv .i { transform: none; }
+[dir='ltr'] :where(.ds-c-auth) .ax-back:hover .i { translate: -3px 0; }
+[dir='ltr'] :where(.ds-c-auth) .ax-btn .arrow-swap, [dir='ltr'] :where(.ds-c-auth) .ax-card-go .i { transform: scaleX(-1); }
+[dir='ltr'] :where(.ds-c-auth) .ax-card:hover .ax-card-go { translate: 3px 0; }
+[dir='ltr'] :where(.ds-c-auth) .ax-seg:has(input[value="mail"]:checked) .ax-seg-thumb { translate: 100% 0; }
+[dir='ltr'] :where(.ds-c-auth) .bd-rows dd[dir="ltr"] { text-align: left; }
+[dir='ltr'] :where(.ds-c-auth) .st-chip--a { right: auto; left: 9%; }
+[dir='ltr'] :where(.ds-c-auth) .st-chip--b { left: auto; right: 9%; }
+[dir='ltr'] :where(.ds-c-auth) .st-chip--c { right: auto; left: 13%; }
+[dir='ltr'] :where(.ds-c-auth) .st-key { left: auto; right: 14%; --kx: -150%; }
+[dir='ltr'] :where(.ds-c-auth) .bd-float--a { left: auto; right: 7%; }
+[dir='ltr'] :where(.ds-c-auth) .bd-float--b { right: auto; left: 7%; }
+@media (max-width: 980px) {
+  [dir='ltr'] :where(.ds-c-auth) .st-key { left: auto; right: 106px; }
+}
+:where(.ds-c-auth) a.ax-backv { text-decoration: none; }
+/* حلقة الموقع على الخانات (globals.css) ما تدخلش للصندوق: الصندوق (.ax-box:focus-within) هو اللي يشعل، كيما التصميم */
+:where(.ds-c-auth) .ax-box .ax-in:focus-visible { outline: none; box-shadow: none; }
