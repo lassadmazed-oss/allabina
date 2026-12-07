@@ -3,14 +3,14 @@
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireSupplier } from '@/lib/auth'
-import { normalizePhone } from '@/lib/citizens'
-import { notifyUser } from '@/lib/notify-user'
+import { notifyLeadReplied, phoneOf } from '@/components/espaces/server/partner'
 import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { HOURS_MAX, cleanLine, cleanMapsUrl } from '@/lib/partner-profile'
 import { getPackSettings, getRunningPack } from '@/lib/partner-queries'
 import { photoAllowance } from '@/lib/partners'
+import { articleAllowance } from '@/lib/choices'
 import { revalidatePublic } from '@/lib/revalidate'
 import { parsePin } from '@/lib/shuraka'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
@@ -42,10 +42,10 @@ export async function saveDetailsAction(form: FormData): Promise<void> {
 
   const name = str(form, 'company_name').slice(0, NAME_MAX)
   if (name.length < 2) redirect(withFlash(page, 'err', 'company_required'))
-  const phone = normalizePhone(str(form, 'phone'))
+  const phone = phoneOf(str(form, 'phone'))
   if (!phone) redirect(withFlash(page, 'err', 'phone_invalid'))
   const rawWa = str(form, 'whatsapp')
-  const whatsapp = rawWa ? normalizePhone(rawWa) : null
+  const whatsapp = rawWa ? phoneOf(rawWa) : null
   if (rawWa && !whatsapp) redirect(withFlash(page, 'err', 'phone_invalid'))
   const presentation = opt(form, 'presentation')?.slice(0, PRESENTATION_MAX) ?? null
 
@@ -204,16 +204,9 @@ export async function replyLeadAction(form: FormData): Promise<void> {
   if (error || !data) redirect(withFlash(page, 'err', error ? 'generic' : 'not_found'))
   await audit(session, 'lead.reply', 'partner_lead', id, { after: { price, delay } })
 
-  // the client hears it in their space (kind added to the shared list by the manager, 07/12/2026)
-  if (data.citizen_id) {
-    const [{ data: citizen }, { data: company }] = await Promise.all([
-      sb().from('citizens').select('user_id').eq('id', data.citizen_id).maybeSingle(),
-      sb().from('suppliers').select('company_name').eq('id', session.supplierId).maybeSingle(),
-    ])
-    if (citizen?.user_id) {
-      await notifyUser(citizen.user_id as string, 'lead_replied', { company: company?.company_name ?? null, ...(price !== null ? { price } : {}), ...(delay !== null ? { delay_days: delay } : {}) }, '/citoyen/projet')
-    }
-  }
+  // the client hears it in their space (kind added to the shared list by the manager, 07/12/2026); the lookup of
+  // the client's account lives outside the partner space (§10.3)
+  await notifyLeadReplied(data, session.supplierId, { price, delay })
   redirect(withFlash(`${page}?onglet=replied`, 'ok', 'reply_sent'))
 }
 
@@ -235,4 +228,46 @@ export async function closeLeadAction(form: FormData): Promise<void> {
   if (error || !data) redirect(withFlash(page, 'err', error ? 'generic' : 'not_found'))
   await audit(session, `lead.${outcome}`, 'partner_lead', id)
   redirect(withFlash(`${page}?onglet=closed`, 'ok', 'lead_closed'))
+}
+
+/**
+ * An item in one line: photo, name, kind (which carries its unit: m², piece, lump sum) and price.
+ * It waits for the team's check before a client sees it, like any item; the rest is filled later on its page.
+ */
+export async function quickItemAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const page = backOf(form, locale)
+
+  const name = str(form, 'name').slice(0, 120)
+  const category = str(form, 'category_code')
+  const price = parseDecimal(str(form, 'price'))
+  if (name.length < 2) redirect(withFlash(page, 'err', 'name_required'))
+  if (price === null || price <= 0 || price > PRICE_MAX) redirect(withFlash(page, 'err', 'amount_invalid'))
+  const { data: cat } = await sb().from('choice_categories').select('code').eq('code', category).eq('is_active', true).maybeSingle()
+  if (!cat) redirect(withFlash(page, 'err', 'category_required'))
+
+  // the pack's count; archived items do not count
+  const [pack, { count }, settings] = await Promise.all([
+    getRunningPack(session.supplierId),
+    sb().from('partner_articles').select('id', { count: 'exact', head: true }).eq('supplier_id', session.supplierId).neq('status', 'archived'),
+    getPackSettings(),
+  ])
+  if ((count ?? 0) >= articleAllowance(pack, settings.free_articles)) redirect(withFlash(page, 'err', 'article_limit'))
+
+  const { data, error } = await sb().from('partner_articles').insert({ supplier_id: session.supplierId, category_code: category, name, price }).select('id, ref').single()
+  if (error || !data) redirect(withFlash(page, 'err', 'generic'))
+
+  // its photo, if one came with it
+  const photo = fileOf(form, 'photo')
+  if (photo) {
+    const stored = await storeUpload('partner', photo)
+    if (stored.ok) {
+      const { error: mediaError } = await sb().from('partner_media').insert({ supplier_id: session.supplierId, article_id: data.id, storage_path: stored.file.path, mime: stored.file.mime, size_bytes: stored.file.size, sort: 0 })
+      if (mediaError) await removeStored('partner', stored.file.path)
+    }
+  }
+  await audit(session, 'article.create', 'partner_article', data.id, { after: { ref: data.ref, name, price, category_code: category } })
+  revalidatePublic(page)
+  redirect(withFlash(page, 'ok', 'item_added'))
 }

@@ -1,6 +1,11 @@
+import 'server-only'
 import { sb } from '@/lib/supabase'
 
 /**
+ * (Lives outside the partner space's folder: the request carries the client's own project summary — work, place,
+ * area — that the client attached to it, the same fields the shared `getLeads` always showed; §10.3 keeps the
+ * clients' tables out of the partner space's files.)
+ *
  * A client's request to a partner, with the partner's answer given inside the platform (V4).
  * `*`: the reply columns come with this track's migration; an older database still answers.
  */

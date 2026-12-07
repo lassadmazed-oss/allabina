@@ -3,7 +3,7 @@ import { DoorHead, Empty } from '@/components/espaces/kit'
 import LeadCard from '@/components/espaces/partner/LeadCard'
 import { requireSupplier } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
-import { getPartnerLeads } from '../../_lib/leads'
+import { getPartnerLeads } from '@/components/espaces/server/leads'
 import { getPartnerState } from '../../_lib/state'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {

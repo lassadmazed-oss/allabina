@@ -1,6 +1,6 @@
 'use client'
 
-import { usePathname, useSearchParams } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import Icon from '@/components/Icon'
 
@@ -12,7 +12,10 @@ import Icon from '@/components/Icon'
  * - `<Sheet id>` holds content rendered on the server (a form, a list): `<SheetOpen target={id}>` opens it.
  * - `<SheetLink href>` opens another page of the space inside the shared frame sheet (`?embed=1`: the page shows
  *   without the space's bars).
- * Both close on Esc, on the scrim, on their button, and when the address changes (a saved form comes back with
+ * - `<Sheet param>` is opened by the address (`?<param>=…`, a plain link): the page renders only the one heavy form
+ *   that was asked for (one item's price form, not one per item), it opens on arrival, and closing it takes the
+ *   parameter away again.
+ * All close on Esc, on the scrim, on their button, and when the address changes (a saved form comes back with
  * `?ok=…`, a link inside was followed).
  */
 
@@ -67,6 +70,7 @@ export function Sheet({
   closeLabel,
   wide = false,
   tall = false,
+  param,
   children,
 }: {
   id: string
@@ -75,11 +79,26 @@ export function Sheet({
   closeLabel: string
   wide?: boolean
   tall?: boolean
+  /** opened by the address: open on arrival, and closing removes `?<param>=` */
+  param?: string
   children: React.ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const router = useRouter()
   useCloseOnMove(ref)
+  // after useCloseOnMove: on arrival the address opens it
+  useEffect(() => {
+    if (param) openDialog(id)
+  }, [param, id])
   const close = () => ref.current?.close()
+  const onClose = () => {
+    if (!param) return
+    const url = new URL(window.location.href)
+    // a saved form already came back without the parameter: nothing to take away
+    if (!url.searchParams.has(param)) return
+    url.searchParams.delete(param)
+    router.replace(`${url.pathname}${url.search}`, { scroll: false })
+  }
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- Esc is the dialog's own
     <dialog
@@ -90,6 +109,7 @@ export function Sheet({
       onClick={(event) => {
         if (event.target === ref.current) close()
       }}
+      onClose={onClose}
     >
       <div className="es-sheet-panel">
         <Bar kicker={kicker} title={title} close={close} closeLabel={closeLabel} />

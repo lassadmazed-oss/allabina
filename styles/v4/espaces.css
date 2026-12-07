@@ -383,3 +383,11 @@ details.es-more > summary { list-style: none; cursor: pointer; }
 details.es-more > summary::-webkit-details-marker { display: none; }
 details.es-more[open] > summary { margin-bottom: 10px; }
 .es-form-row { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.es-card-quick { border-color: var(--ink); box-shadow: var(--shadow); }
+.es-card-quick input[type="file"].es-input { padding: 9px 10px; font-size: .8rem; }
+/* shared forms that still carry the old field classes (the price form): same look as the spaces' own fields */
+.es-main .ui-input, .es-sheet .ui-input {
+  width: 100%; min-height: 48px; padding: 10px 14px; border-radius: 14px; border: 1.5px solid var(--line); background: #fff; color: var(--ink);
+  font: inherit; font-size: .95rem;
+}
+.es-main .ui-input:focus, .es-sheet .ui-input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(246, 195, 36, .35); }

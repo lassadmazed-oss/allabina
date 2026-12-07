@@ -103,8 +103,8 @@ No local database yet: every data page is `unverified` until it is seen at 375 /
 | `/fournisseur/(portal)/abonnement/kashf` | todo |  | |
 | `/fournisseur/(portal)/abonnement` | todo |  | |
 | `/fournisseur/(portal)/abonnement/proforma` | todo |  | |
-| `/fournisseur/(portal)/articles/[id]` | todo |  | |
-| `/fournisseur/(portal)/articles` | todo |  | |
+| `/fournisseur/(portal)/articles/[id]` | unverified | Catalogue door, one item: photos first (2 / 4 per row, add / remove), name + kind with unit + price, one save; the rest under «more details» (catalogue, supply, stock, stage, delivery, family, description, French); take out / put back | |
+| `/fournisseur/(portal)/articles` | unverified | Catalogue door (suppliers): one-line add (photo, name, kind + unit, price) with x/y quota; photo cards by state tabs, «show more» per 48; named catalogues in a sheet | |
 | `/fournisseur/(portal)/commandes/[id]` | todo |  | |
 | `/fournisseur/(portal)/clients` (new) | unverified | Bank, third door «my clients»: requests marked «went ahead» | |
 | `/fournisseur/(portal)/commandes` | unverified | Requests door, confirmed orders tab: rows | |
@@ -119,7 +119,7 @@ No local database yet: every data page is `unverified` until it is seen at 375 /
 | `/fournisseur/(portal)` | unverified | Today: completeness % + next step, 3 onboarding steps in sheets, newest requests, 4 door numbers, news | |
 | `/fournisseur/(portal)/parrainage` | todo |  | |
 | `/fournisseur/(portal)/portfolio` | todo |  | |
-| `/fournisseur/(portal)/produits` | todo |  | |
+| `/fournisseur/(portal)/produits` | unverified | Catalogue door, «reference prices» tab: one-line add of a material; my materials as photo cards, a card opens its sheet (`?prix=`: price form, documents, take off; only that one is rendered); new material proposed in a sheet; price history 20 at a time | |
 | `/fournisseur/(portal)/projets` | todo |  | |
 | `/fournisseur/(portal)/vitrine` | todo |  | |
 | `/fournisseur/confirmer` | todo |  | |
@@ -141,10 +141,16 @@ No local database yet: every data page is `unverified` until it is seen at 375 /
 - Frame and kit (`components/espaces`): slim bar, five doors with counters (rail / tab bar), account sheet, page
   sheet (`?embed=1`), kit. Partner layout on it, labels per kind. tsc clean. **Not yet seen in a browser.**
 - Batch 1 (partner Today + Requests door), unverified: see Coverage.
+- Batch 2 (Catalogue door: articles, articles/[id], produits), unverified: see Coverage.
+  - The sheet can be opened by the address (`<Sheet param>`): only the one heavy form asked for is rendered (DOM budget).
+  - The partner space no longer reads the clients' tables in its own files (§10.3, `tests/citizens.test.ts`, which
+    batch 1 broke): the request query and the `lead_replied` lookup moved to `components/espaces/server/` (server-only),
+    same fields the shared `getLeads` always showed.
+  - The dev-only preview route `/fournisseur/apercu` is removed (shots kept in `shots/2-espaces/frame-preview-*`).
 
 ## Next
 
-- Catalogue door (articles, articles/[id], produits), My page & work (vitrine, entreprise, portfolio, projets),
+- My page & work (vitrine, entreprise, portfolio, projets),
   Pack & account (abonnement, facture, kashf, proforma, parrainage), modeles, the detail pages.
 - Then team tasks, then the client space, then the sign-in / sign-up pages.
 
@@ -162,6 +168,8 @@ No local database yet: every data page is `unverified` until it is seen at 375 /
   The partner's reply action already sends it.
 - Manager: a "tasks only" account must land on `/tache` after sign-in: `homeOf()` (`lib/auth.ts`) and the login redirect
   (`lib/actions/auth.ts`) belong to agent 3 / the manager. I'll send the exact change when gap 1 is ready.
+- Agent 1 / manager: `tests/ds-b4.test.ts` fails on `components/ds/v4/NotFoundV4.tsx` (a 'use client' file importing
+  `components/ds/parts`); it came with v4/base (00c4409). Not mine, not touched.
 
 ## Owner checklist (decided by the manager, owner to confirm)
 

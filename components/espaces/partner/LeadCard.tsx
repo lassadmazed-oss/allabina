@@ -1,7 +1,7 @@
 import { Ai } from '@/components/espaces/Ai'
 import { Money, Pill } from '@/components/espaces/kit'
 import { closeLeadAction, replyLeadAction } from '@/app/[locale]/fournisseur/_lib/actions'
-import type { PartnerLead } from '@/app/[locale]/fournisseur/_lib/leads'
+import type { PartnerLead } from '@/components/espaces/server/leads'
 import { fileImage } from '@/lib/file-image'
 import { formatDate, formatQuantity, ltr } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'

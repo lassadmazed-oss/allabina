@@ -6,7 +6,7 @@ import { requireSupplier } from '@/lib/auth'
 import { formatDate, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getOrdersFor } from '@/lib/supplier-rfq'
-import { countLeadTabs } from '../../_lib/leads'
+import { countLeadTabs } from '@/components/espaces/server/leads'
 import { getPartnerState } from '../../_lib/state'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {

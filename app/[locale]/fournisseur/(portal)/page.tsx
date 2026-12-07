@@ -13,7 +13,7 @@ import { getMyNotifications } from '@/lib/notification-queries'
 import { getRenewalState } from '@/lib/partner-queries'
 import { isUnlimited, partnerSlug } from '@/lib/partners'
 import { getGovernorates } from '@/lib/queries'
-import { getPartnerLeads } from '../_lib/leads'
+import { getPartnerLeads } from '@/components/espaces/server/leads'
 import { STEP_CHECKS, getPartnerState, type Check } from '../_lib/state'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {

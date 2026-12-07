@@ -209,6 +209,7 @@ export function PhotoCard({
   badge,
   href,
   fallback = 'bricks',
+  keepScroll = false,
   children,
 }: {
   src?: string | null
@@ -217,6 +218,8 @@ export function PhotoCard({
   badge?: React.ReactNode
   href?: string
   fallback?: AiName
+  /** the link only opens a sheet of this page (`?param=`): the page must not jump to the top */
+  keepScroll?: boolean
   children?: React.ReactNode
 }) {
   const body = (
@@ -240,7 +243,7 @@ export function PhotoCard({
     </>
   )
   return href ? (
-    <Link href={href} className="es-photo">
+    <Link href={href} className="es-photo" scroll={keepScroll ? false : undefined}>
       {body}
     </Link>
   ) : (

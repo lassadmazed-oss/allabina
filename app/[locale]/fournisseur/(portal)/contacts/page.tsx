@@ -4,7 +4,7 @@ import RequestsTabs from '@/components/espaces/partner/RequestsTabs'
 import { markLeadsSeenAction } from '@/lib/actions/partners'
 import { requireSupplier } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
-import { countLeadTabs, getPartnerLeads, isLeadTab } from '../../_lib/leads'
+import { countLeadTabs, getPartnerLeads, isLeadTab } from '@/components/espaces/server/leads'
 import { getPartnerState } from '../../_lib/state'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
