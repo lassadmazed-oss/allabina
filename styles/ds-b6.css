@@ -348,7 +348,8 @@
   :where(.ds-c-wizard) .b6-cat .lot-head h3 { min-width: 0; }
   :where(.ds) .b6-cat-ic { width: 40px; height: 40px; }
   :where(.ds) .b6-cat-ic .ic3d { width: 30px; height: 30px; }
-  :where(.ds-c-wizard) .b6-rows li { flex-wrap: wrap; }
+  :where(.ds-c-wizard) .lot li .b6-money { flex: 0 1 64%; min-width: 0; }
+  :where(.ds) .b6-rows .b6-money [data-words] { max-width: none; }
   :where(.ds-c-wizard) .b6-solo { padding: 28px 16px; }
   :where(.ds-c-wizard) .b6-projet .wz-chip small { flex-basis: 100%; padding: 0; border: 0; text-align: center; }
 }
