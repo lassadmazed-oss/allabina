@@ -184,7 +184,10 @@ describe('الصفحات العمومية الثلاث', () => {
   })
 
   it('مرصد الأسعار والمراحل: الأرقام في النصّ تتعزل', () => {
-    expect(pages.prix).toContain('isolateNumbers(')
+    // «مرصد الأسوام» بالتصميم الجديد (07/12/2026): المدى في <b dir="ltr">، واللاتيني والأرقام وسط العربي في <bdi dir="ltr">
+    const prixParts = read('components/ds/prix/PrixParts.tsx')
+    expect(prixParts).toContain('<b dir="ltr">')
+    expect(prixParts).toContain('latinRuns(')
     expect(pages.etapes).toContain('isolateNumbers(')
   })
 })

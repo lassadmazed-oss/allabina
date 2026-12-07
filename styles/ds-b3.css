@@ -1,0 +1,12 @@
+/*
+ * إعادة التصميم الكاملة، الدفعة 3 (07/12/2026): القطع اللي ما فماش في التصميم وتلزم الموقع (الطرق، المراحل، الأسوام،
+ * «لبنة بلبنة»، التمويل)، بنفس رموز التصميم (style.css). الصفحات نفسها في styles/ds/<صفحة>.css كيما هي.
+ */
+
+/* «مرصد الأسوام» بالفرنسي: سطر الشريط من اليسار، والوحدة فوق التصويرة في الركن الآخر */
+[dir='ltr'] :where(.ds-c-prix) .px-tk { direction: ltr; padding: 0 4px 0 16px; }
+[dir='ltr'] :where(.ds-c-prix) .px-unit { right: auto; left: 10px; }
+@media (max-width: 640px) {
+  [dir='ltr'] :where(.ds-c-prix) .px-tk { padding: 0 3px 0 12px; }
+  [dir='ltr'] :where(.ds-c-prix) .px-unit { left: 7px; }
+}
