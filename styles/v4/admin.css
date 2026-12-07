@@ -513,6 +513,8 @@
 /* page header */
 .ak-head {
   display: grid;
+  /* one column no wider than the page: a long chips row scrolls inside it instead of widening the head */
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   margin-bottom: 14px;
 }
@@ -581,6 +583,9 @@
   flex: none;
 }
 .ak-head-under {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
   min-width: 0;
 }
 @container (min-width: 48rem) {
