@@ -1,9 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { ar } from '@/lib/i18n/ar'
-import { fr } from '@/lib/i18n/fr'
+import { EQUIPE } from '@/lib/i18n/esp-equipe'
 import { isPublicPath } from '@/lib/public-paths'
-import { TACHE_DEFS, allowedTaches } from '@/lib/tache'
+import { TACHE_DEFS, myTaches } from '@/lib/tache'
 
 const read = (p: string) => readFileSync(p, 'utf8')
 
@@ -13,22 +12,21 @@ describe('فضاء المهمّة الواحدة (/tache — مهمّة واحد
     expect(existsSync('app/[locale]/tache/page.tsx')).toBe(true)
     for (const def of TACHE_DEFS) {
       expect(existsSync(`app/[locale]/tache/${def.key}/page.tsx`), def.key).toBe(true)
-      expect(ar.tache.cards[def.key].title, `ar.${def.key}`).toBeTruthy()
-      expect(fr.tache.cards[def.key].title, `fr.${def.key}`).toBeTruthy()
+      expect(EQUIPE.ar.tasks[def.key].label, `ar.${def.key}`).toBeTruthy()
+      expect(EQUIPE.fr.tasks[def.key].label, `fr.${def.key}`).toBeTruthy()
     }
     expect(isPublicPath('/ar/tache')).toBe(false)
     expect(isPublicPath('/ar/tache/commercial')).toBe(false)
     expect(read('middleware.ts')).toContain('tache')
   })
 
-  it('تصفية المهام تعيد مهمّة واحدة فقط لمن أُسندت له صلاحية واحدة', () => {
-    const onlyCommercial = allowedTaches(new Set(['suppliers.read', 'suppliers.followup']))
-    expect(onlyCommercial.map((d) => d.key)).toEqual(['commercial'])
-
-    const onlyMontage = allowedTaches(new Set(['media.publish']))
-    expect(onlyMontage.map((d) => d.key)).toEqual(['histoires'])
-
-    const onlyPhoto = allowedTaches(new Set(['sites.work', 'sites.story']))
-    expect(onlyPhoto.map((d) => d.key)).toEqual(['photo'])
+  it('الشخص يشوف المهام اللي تعطاتلو برك — موش اللي تخرج من صلاحياتو (07/12/2026)', () => {
+    const staff = (permissions: string[], tasks: { task: (typeof TACHE_DEFS)[number]['key']; projectId: string | null }[] = []) => ({ kind: 'staff', permissions: new Set(permissions), tasks })
+    // صلاحيات بلا مهام: حتّى شاشة
+    expect(myTaches(staff(['suppliers.read', 'suppliers.followup']))).toEqual([])
+    // مهمّة وحدة: شاشة وحدة
+    expect(myTaches(staff([], [{ task: 'commercial', projectId: null }])).map((d) => d.key)).toEqual(['commercial'])
+    // المدير: الثمانية
+    expect(myTaches(staff(['users.manage'])).map((d) => d.key)).toEqual(TACHE_DEFS.map((d) => d.key))
   })
 })

@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import ClientReports from '@/components/client/ClientReports'
 import { LeadCard, NextStepCard, PaymentsStatement, StageStrip } from '@/components/client/ClientParts'
+import WeeklyClient from '@/components/tache/WeeklyClient'
 import { Card, Empty, Flash, PageHeader } from '@/components/ui'
 import { requireCitizen } from '@/lib/auth'
 import { getClientReports } from '@/lib/client-site'
@@ -8,6 +9,7 @@ import { getClientOverview, projectLeadOf } from '@/lib/client-space'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getPhases } from '@/lib/site-queries'
 import { videoLinks } from '@/lib/site-video'
+import { clientWeeklyReports } from '@/lib/tache-queries'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).clientSpace.doors.photos }
@@ -40,7 +42,8 @@ export default async function ClientSiteDoor({ params, searchParams }: { params:
     )
   }
 
-  const [{ reports }, phases, lead] = await Promise.all([getClientReports(project.id), getPhases(), projectLeadOf(project.id)])
+  // تقارير الجمعة المصادق عليها (T6، 07/12/2026)
+  const [{ reports }, phases, lead, weekly] = await Promise.all([getClientReports(project.id), getPhases(), projectLeadOf(project.id), clientWeeklyReports(project.id)])
   const latest = reports.slice(0, LATEST)
   const links = await videoLinks(latest.flatMap((r) => r.media.filter((m) => m.kind === 'video' && m.storage_path).map((m) => m.storage_path as string)))
   const subject = `${t.clientSite.mailSubject} ${request.ref}`
@@ -53,6 +56,8 @@ export default async function ClientSiteDoor({ params, searchParams }: { params:
         <Card title={d.stagesTitle}>
           <StageStrip stages={stages} locale={locale} t={t} />
         </Card>
+
+        <WeeklyClient reports={weekly} phases={phases} locale={locale} />
 
         <section aria-labelledby="client-reports-title">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

@@ -1,141 +1,238 @@
-import Link from 'next/link'
-import Icon from '@/components/Icon'
-import { Card, Empty, Flash, PageHeader, Pill, btnGhost, btnGold, btnSmall } from '@/components/ui'
-import { updateIqtirahiStatusAction } from '@/lib/actions/iqtirahi'
-import { requireStaff } from '@/lib/auth'
+import CopyText from '@/components/tache/CopyText'
+import { SitePicker, TacheFlash, TaskHead } from '@/components/tache/Parts'
+import { Card, Empty, Pill, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
+import { tacheFeedbackAction, tacheStoryMediaAction, tacheStoryPublishAction, tacheStorySaveAction, tacheStorySendAction } from '@/lib/actions/taches'
 import { fileImage } from '@/lib/file-image'
-import { formatDate, formatNumber } from '@/lib/format'
-import { getDict, toLocale } from '@/lib/i18n'
-import { getMontageFeedback } from '@/lib/iqtirahi-queries'
-import { getMontageProjects } from '@/lib/montage-queries'
-import { videoDownloadLinks, videoLinks } from '@/lib/site-video'
+import { formatDate, ltr } from '@/lib/format'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { equipeDict } from '@/lib/i18n/esp-equipe'
+import { SITE_URL } from '@/lib/seo'
+import { getPhases } from '@/lib/site-queries'
+import { storyReady } from '@/lib/sites'
+import { pickSite, requireTask, taskSites } from '@/lib/tache-access'
+import { feedbackInbox, freshMedia, storyInbox } from '@/lib/tache-queries'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: getDict(toLocale((await params).locale)).tache.cards.histoires.title }
+  return { title: equipeDict(toLocale((await params).locale)).tasks.histoires.label }
 }
 
 /**
- * شاشة قصص النجاح والمونتاج والسوشيال ميديا (T2 — مهمّة واحدة صافية):
- * تستقبل فيديوهات وشهادات الحرفاء («اقتراحي») + صور وفيديوهات الورشات، جاهزة للتحميل والمونتاج والنشر.
+ * T2 «قصص النجاح والمونتاج»: الوارد من الورشات (T1) ومن «اقتراحي» (شهادات الحرفاء) في شاشة وحدة. صاحب المهمّة يختار
+ * التصاور، الغلاف والعنوان، ويحضّر نسخة السوشيال ميديا؛ النشر لمسؤول النشر ولّا المدير — غيرهم «ابعث للمدير».
  */
-export default async function TacheHistoiresPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ locale: string }>
-  searchParams: Promise<{ ok?: string; err?: string }>
-}) {
+export default async function TacheStoriesPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ chantier?: string; ok?: string; err?: string }> }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
-  const tc = t.tache
-  const q = t.iqtirahi
-  const m = t.montage
-  await requireStaff(locale, 'media.publish')
+  const w = equipeDict(locale)
+  const x = w.t2
+  const { session, scope } = await requireTask(locale, 'histoires')
+  const [sites, arrived] = await Promise.all([taskSites(scope), freshMedia(scope)])
+  // بلا اختيار: الورشة اللي وصل منها آخر شيء
+  const site = pickSite(sites, sp.chantier ?? arrived.latest ?? undefined)
+  const [inbox, feedback, phases] = await Promise.all([site ? storyInbox(site.id) : Promise.resolve(null), feedbackInbox(scope), getPhases()])
+  const canPublish = session.kind === 'staff' && (session.permissions.has('media.publish') || session.permissions.has('users.manage'))
+  const here = (id: string) => `/${locale}/tache/histoires?chantier=${id}`
+  const phaseName = (code: string | null) => nameOf(locale, phases.find((p) => p.code === code)) || ''
 
-  const [projects, feedbacks] = await Promise.all([getMontageProjects(), getMontageFeedback()])
-  const paths = feedbacks.map((f) => f.video_path).filter((p): p is string => Boolean(p))
-  const [playUrls, downUrls] = paths.length > 0 ? await Promise.all([videoLinks(paths), videoDownloadLinks(paths)]) : [new Map<string, string>(), new Map<string, string>()]
+  const media = inbox?.media ?? []
+  const story = inbox?.story ?? null
+  const storyPhotos = media.filter((m) => m.kind === 'photo' && m.in_story)
+  const ready = storyReady(story, storyPhotos.length)
+  const fresh = arrived.count
+  const newFeedback = feedback.filter((f) => f.status === 'new').length
+  const publicUrl = story ? `${SITE_URL}/${locale}/realisations/${story.slug}` : ''
+  const title = story ? (locale === 'fr' ? story.title_fr : story.title_ar) : ''
+  const summary = story ? ((locale === 'fr' ? story.summary_fr : story.summary_ar) ?? '') : ''
+  const social = story ? [title, summary, '', `${x.readMore} ${publicUrl}`, '', x.hashtags].filter((l, i) => l !== '' || i > 0).join('\n').trim() : ''
 
   return (
     <>
-      <PageHeader
-        title={tc.cards.histoires.title}
-        lede={tc.cards.histoires.desc}
-        action={
-          <Link href={`/${locale}/admin/publications`} className={`${btnGold} ${btnSmall}`}>
-            {t.nav.publications}
-          </Link>
-        }
-      />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <TaskHead code="T2" title={w.tasks.histoires.label} lede={w.tasks.histoires.desc} />
+      <TacheFlash ok={sp.ok} err={sp.err} w={w} t={t} />
 
-      <div className="grid gap-6">
-        <Card title={q.montageTitle} hint={q.montageLede}>
-          {feedbacks.length === 0 ? (
-            <Empty>{q.montageEmpty}</Empty>
+      <p id="tache-arrived" className="mb-4 inline-flex flex-wrap items-center gap-2 rounded-full border border-gold-light bg-gold-soft px-4 py-2 font-display text-sm font-medium text-ink">
+        {x.arrived}:
+        <span>
+          <span className="num font-bold">{fresh}</span> {x.arrivedSite}
+        </span>
+        ·
+        <span>
+          <span className="num font-bold">{newFeedback}</span> {x.arrivedClients}
+        </span>
+      </p>
+
+      <SitePicker sites={sites} current={site?.id ?? null} href={here} w={w} />
+
+      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+        <div className="grid content-start gap-4">
+          {!site ? (
+            <Empty>{w.site.none}</Empty>
           ) : (
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {feedbacks.map((fb) => {
-                const play = fb.video_path ? playUrls.get(fb.video_path) : undefined
-                const down = fb.video_path ? downUrls.get(fb.video_path) : undefined
-                return (
-                  <li key={fb.id} className="grid gap-3 rounded-2xl border border-line bg-surface-2 p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <p className="font-bold text-ink">{fb.citizen_name || '—'}</p>
-                        <p className="text-xs text-muted">{formatDate(fb.created_at)}</p>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        <Pill tone="gold">
-                          <Icon name="star" className="me-1 size-3.5" />
-                          <span className="num">{fb.rating}/5</span>
-                        </Pill>
-                        <Pill tone={fb.allow_social ? 'green' : 'gray'}>{fb.allow_social ? q.socialAllowed : q.internalOnly}</Pill>
-                      </div>
-                    </div>
-                    {fb.message && <p className="text-sm leading-6 text-ink-soft">{fb.message}</p>}
-                    {play && <video src={play} controls playsInline preload="metadata" className="aspect-video w-full rounded-xl bg-brand" />}
-                    <div className="flex flex-wrap items-center gap-2">
-                      {down && (
-                        <a href={down} className={`${btnGold} ${btnSmall} gap-1.5`}>
-                          <Icon name="external" className="size-3.5" />
-                          {q.downloadVideo}
-                        </a>
+            <Card title={`${x.siteMedia} — ${site.name}`} hint={ltr(site.ref)}>
+              {media.length === 0 ? (
+                <p className="text-sm text-muted">{x.siteMediaNone}</p>
+              ) : (
+                <ul id="tache-story-media" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {media.map((m) => (
+                    <li key={m.id} id={`m-${m.id}`} className={`overflow-hidden rounded-[16px] border-[1.5px] bg-surface ${m.in_story ? 'border-gold-light' : 'border-line'}`}>
+                      {m.kind === 'photo' ? (
+                        <img {...fileImage(`/api/files/site/${m.id}`, 'small')} alt={m.caption ?? ''} loading="lazy" decoding="async" className="aspect-square w-full bg-surface-2 object-cover" />
+                      ) : m.play ? (
+                        <video src={m.play} controls preload="none" playsInline className="aspect-square w-full bg-black object-contain" />
+                      ) : (
+                        <span className="grid aspect-square w-full place-items-center bg-ink text-xs text-white">▶</span>
                       )}
-                      {fb.status !== 'published' && (
-                        <form action={updateIqtirahiStatusAction}>
+                      <div className="grid gap-1.5 p-2">
+                        <div className="flex flex-wrap items-center gap-1">
+                          <Pill tone={m.in_story ? 'gold' : 'gray'}>{m.in_story ? x.inStory : x.raw}</Pill>
+                          {m.phase_code && <span className="truncate text-[11px] text-muted">{phaseName(m.phase_code)}</span>}
+                        </div>
+                        <span className="text-[11px] text-muted">{formatDate(m.taken_on)}</span>
+                        <form action={tacheStoryMediaAction}>
                           <input type="hidden" name="locale" value={locale} />
-                          <input type="hidden" name="id" value={fb.id} />
-                          <input type="hidden" name="status" value="published" />
-                          <button type="submit" className={`${btnGhost} ${btnSmall}`}>
-                            {q.markPublished}
+                          <input type="hidden" name="project_id" value={site.id} />
+                          <input type="hidden" name="media_id" value={m.id} />
+                          <input type="hidden" name="on" value={m.in_story ? '0' : '1'} />
+                          <button type="submit" className={`${m.in_story ? btnGhost : btnPrimary} ${btnSmall} w-full`}>
+                            {m.in_story ? x.removeFromStory : x.addToStory}
                           </button>
                         </form>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          )}
+
+          <Card title={x.clients}>
+            {feedback.length === 0 ? (
+              <p className="text-sm text-muted">{x.clientsNone}</p>
+            ) : (
+              <ul id="tache-feedback" className="grid gap-3">
+                {feedback.map((f) => (
+                  <li key={f.id} id={`f-${f.id}`} className="grid gap-2 rounded-[16px] border border-line bg-surface p-3 sm:grid-cols-[10rem_1fr]">
+                    {f.play ? <video src={f.play} controls preload="none" playsInline className="aspect-video w-full rounded-[12px] bg-black object-contain" /> : <span className="hidden sm:block" />}
+                    <div className="grid content-start gap-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-display text-sm font-medium text-ink">{f.citizen || '—'}</span>
+                        {f.rating ? (
+                          <span className="text-sm text-gold" aria-label={`${f.rating}/5`}>
+                            {'★'.repeat(f.rating)}
+                          </span>
+                        ) : null}
+                        <Pill tone={f.status === 'new' ? 'amber' : f.status === 'montage' ? 'blue' : 'green'}>{f.status === 'new' ? x.statusNew : f.status === 'montage' ? x.statusMontage : x.statusPublished}</Pill>
+                        <span className="text-[11px] text-muted">{formatDate(f.created_at)}</span>
+                      </div>
+                      {f.message && <p className="text-sm leading-6 text-ink-soft">{f.message}</p>}
+                      {!f.allow_social && <p className="text-xs text-bad">{x.noSocial}</p>}
+                      {f.status === 'new' && (
+                        <div className="flex flex-wrap gap-2">
+                          {(['montage', 'archived'] as const).map((status) => (
+                            <form key={status} action={tacheFeedbackAction}>
+                              <input type="hidden" name="locale" value={locale} />
+                              <input type="hidden" name="project_id" value={site?.id ?? ''} />
+                              <input type="hidden" name="id" value={f.id} />
+                              <input type="hidden" name="status" value={status} />
+                              <button type="submit" className={`${status === 'montage' ? btnPrimary : btnGhost} ${btnSmall}`}>
+                                {status === 'montage' ? x.toMontage : x.archive}
+                              </button>
+                            </form>
+                          ))}
+                        </div>
                       )}
                     </div>
                   </li>
-                )
-              })}
-            </ul>
-          )}
-        </Card>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
 
-        <Card title={m.title} hint={m.lede}>
-          {projects.length === 0 ? (
-            <Empty>{m.empty}</Empty>
-          ) : (
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {projects.map((p) => (
-                <li key={p.id}>
-                  <Link href={`/${locale}/admin/montage/${p.id}`} className="group block overflow-hidden rounded-2xl border border-line bg-surface transition hover:border-brand">
-                    {p.cover ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img {...fileImage(`/api/files/site/${p.cover}`, 'card')} alt="" loading="lazy" decoding="async" className="aspect-video w-full bg-surface-2 object-cover" />
-                    ) : (
-                      <span aria-hidden="true" className="grid aspect-video w-full place-items-center bg-brand-deep text-gold-light">
-                        <Icon name="camera" className="size-8" />
-                      </span>
-                    )}
-                    <div className="grid gap-2 p-4">
-                      <p className="display font-extrabold text-ink group-hover:underline">{p.name}</p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {p.toSort > 0 && (
-                          <Pill tone="gold">
-                            {m.toSort}: <span className="num ms-1">{formatNumber(p.toSort)}</span>
-                          </Pill>
-                        )}
-                        <Pill tone="gray">
-                          <span className="num me-1">{formatNumber(p.photos)}</span> {m.photos}
-                        </Pill>
-                      </div>
+        {site && (
+          <div className="grid content-start gap-4">
+            <section id="qissa" className="card rounded-[22px] border border-line bg-surface p-4 shadow-xs sm:p-5">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="display text-[1.05rem] font-semibold text-ink">{x.story}</h2>
+                <Pill tone={story?.status === 'published' ? 'green' : story?.submitted_at ? 'blue' : 'gray'}>
+                  {story?.status === 'published' ? x.published : story?.submitted_at ? x.submitted : x.draft}
+                </Pill>
+              </div>
+              <form action={tacheStorySaveAction} className="grid gap-3">
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="project_id" value={site.id} />
+                <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
+                  {x.titleAr}
+                  <input id="story-title-ar" name="title_ar" dir="rtl" required minLength={2} maxLength={120} defaultValue={story?.title_ar ?? ''} className="ui-input" />
+                </label>
+                <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
+                  {x.titleFr}
+                  <input id="story-title-fr" name="title_fr" dir="ltr" required minLength={2} maxLength={120} defaultValue={story?.title_fr ?? ''} className="ui-input" />
+                </label>
+                <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
+                  {x.summaryAr}
+                  <textarea name="summary_ar" dir="rtl" rows={3} maxLength={1500} defaultValue={story?.summary_ar ?? ''} className="ui-input" />
+                </label>
+                <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
+                  {x.summaryFr}
+                  <textarea name="summary_fr" dir="ltr" rows={3} maxLength={1500} defaultValue={story?.summary_fr ?? ''} className="ui-input" />
+                </label>
+                <fieldset className="grid gap-1.5">
+                  <legend className="mb-1.5 font-display text-[0.8125rem] font-medium text-ink">{x.cover}</legend>
+                  {storyPhotos.length === 0 ? (
+                    <p className="text-xs text-muted">{x.coverNone}</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {storyPhotos.map((m) => (
+                        <label key={m.id} className="cursor-pointer">
+                          <input type="radio" name="cover_media_id" value={m.id} defaultChecked={story?.cover_media_id === m.id} className="peer sr-only" />
+                          <img {...fileImage(`/api/files/site/${m.id}`, 'thumb')} alt={m.caption ?? ''} loading="lazy" className="h-16 w-20 rounded-[10px] border-[2.5px] border-transparent object-cover peer-checked:border-gold-light" />
+                        </label>
+                      ))}
                     </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
+                  )}
+                </fieldset>
+                <button id="story-save" type="submit" className={btnPrimary}>
+                  {x.saveStory}
+                </button>
+              </form>
+
+              {story && story.status !== 'published' && (
+                <div className="mt-3 grid gap-2">
+                  {canPublish ? (
+                    <form action={tacheStoryPublishAction}>
+                      <input type="hidden" name="locale" value={locale} />
+                      <input type="hidden" name="project_id" value={site.id} />
+                      <button id="story-publish" type="submit" disabled={!ready} className={`${btnGold} w-full disabled:cursor-not-allowed disabled:opacity-50`}>
+                        {x.publish}
+                      </button>
+                    </form>
+                  ) : (
+                    <form action={tacheStorySendAction}>
+                      <input type="hidden" name="locale" value={locale} />
+                      <input type="hidden" name="project_id" value={site.id} />
+                      <button id="story-send" type="submit" disabled={!ready} className={`${btnGold} w-full disabled:cursor-not-allowed disabled:opacity-50`}>
+                        {x.sendBoss}
+                      </button>
+                    </form>
+                  )}
+                </div>
+              )}
+              {story?.status === 'published' && (
+                <a id="story-public" href={`/${locale}/realisations/${story.slug}`} target="_blank" rel="opener" className="mt-3 block text-sm font-semibold text-brand underline underline-offset-4">
+                  {x.openPublic}
+                </a>
+              )}
+            </section>
+
+            {story && (
+              <Card title={x.social} hint={x.socialHint}>
+                <CopyText id="story-social" text={social} label={x.copy} done={x.copied} />
+              </Card>
+            )}
+          </div>
+        )}
       </div>
     </>
   )

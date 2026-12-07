@@ -551,6 +551,36 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       // باك-أوفيس «استوديو التصميم» (07/12/2026): الباك المعروض على الشريك (A2)، ومحضر التسليم (A4: + المصادقة ولّا الحضائر الكلّ)
       offerPackAction: "requireStaff(locale, 'suppliers.followup')",
       saveHandoverAction: "requireStaff(locale, 'sites.work')",
+      // المهام بالكعبة (T0 … T8، 07/12/2026): المدير يعطي المهام؛ وكلّ عملية مهمّة تطلب مهمّتها هي (مخزّنة للشخص، والورشة
+      // في نطاقها) — tests/espaces-equipe.test.ts. تقرير الجمعة يصادق عليه صاحب «يصادق» كيما تقرير اليوم (requireRapport).
+      saveUserTasksAction: "requireStaff(locale, 'users.manage')",
+      tachePhotoUploadAction: "requireTask(locale, 'photo')",
+      tacheVideoPrepareAction: "requireTask(locale, 'photo')",
+      tacheVideoSaveAction: "requireTask(locale, 'photo')",
+      tacheStoryMediaAction: "requireTask(locale, 'histoires')",
+      tacheStorySaveAction: "requireTask(locale, 'histoires')",
+      tacheStorySendAction: "requireTask(locale, 'histoires')",
+      tacheStoryPublishAction: "requireTask(locale, 'histoires')",
+      tacheFeedbackAction: "requireTask(locale, 'histoires')",
+      tacheProspectCreateAction: "requireTask(locale, 'commercial')",
+      tachePackOfferAction: "requireTask(locale, 'commercial')",
+      tacheVisitResultAction: "requireTask(locale, 'commercial')",
+      tacheAttendanceAction: "requireTask(locale, 'khlas')",
+      tacheAttendanceSendAction: "requireTask(locale, 'khlas')",
+      tacheAdvanceAction: "requireTask(locale, 'khlas')",
+      tachePayAction: "requireTask(locale, 'khlas')",
+      tacheFloatRequestAction: "requireTask(locale, 'khlas')",
+      tacheNeedAction: "requireTask(locale, 'besoins')",
+      tacheNeedArrivedAction: "requireTask(locale, 'besoins')",
+      tacheOrderAction: "requireTask(locale, 'achats')",
+      tacheTruckAction: "requireTask(locale, 'achats')",
+      tacheNeedRefuseAction: "requireTask(locale, 'achats')",
+      tacheWeeklySendAction: "requireTask(locale, 'rapport')",
+      tacheWeeklyDecideAction: 'requireRapport(locale)',
+      tacheMetreQtyAction: "requireTask(locale, 'devis')",
+      tacheMetreAddAction: "requireTask(locale, 'devis')",
+      tacheMetrePasteAction: "requireTask(locale, 'devis')",
+      tacheMetreSendAction: "requireTask(locale, 'devis')",
     }
     const seen: string[] = []
     for (const f of files.filter((p) => p.replace(/\\/g, '/').startsWith('lib/actions/'))) {
@@ -576,7 +606,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
         if (PUBLIC.includes(name)) continue
         const body = src.slice(src.indexOf(`export async function ${name}(`))
         const head = body.slice(0, 600)
-        expect(/await require(Staff|Supplier|Citizen|Session)\(/.test(head), `${f}: ${name} بلا فحص هويّة`).toBe(true)
+        // requireTask / requireRapport (المهام بالكعبة): الجلسة أوّلاً، ثمّ المهمّة ونطاقها (lib/tache-access.ts)
+        expect(/await require(Staff|Supplier|Citizen|Session|Task|Rapport)\(/.test(head), `${f}: ${name} بلا فحص هويّة`).toBe(true)
       }
     }
   })

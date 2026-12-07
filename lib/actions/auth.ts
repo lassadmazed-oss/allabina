@@ -79,12 +79,19 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
     if (citizen && phone) await rememberDevice(citizen.id as string)
   }
 
+  // حساب عادي عندو مهام بالكعبة (07/12/2026): بلا وجهة مطلوبة، يدخل لشاشات مهامو
+  const asked = String(form.get('next') ?? '')
+  if (profile.kind === 'citizen' && asked === '') {
+    const { count } = await sb().from('user_tasks').select('id', { count: 'exact', head: true }).eq('user_id', data.user.id)
+    if ((count ?? 0) > 0) redirect(`/${locale}/tache`)
+  }
+
   redirect(
     profile.kind === 'staff'
       ? `/${locale}/admin`
       : profile.kind === 'supplier'
         ? `/${locale}/fournisseur`
-        : citizenNext(String(form.get('next') ?? ''), locale)
+        : citizenNext(asked, locale)
   )
 }
 

@@ -1,15 +1,19 @@
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
-import TaskPresetPicker from '@/components/TaskPresetPicker'
+import { notFound, redirect } from 'next/navigation'
+import TaskPanel, { type Grant } from '@/components/tache/TaskPanel'
+import { TacheFlash } from '@/components/tache/Parts'
 import { Banner, Card, Empty, Flash, PageHeader, Pill, btnGhost, btnPrimary } from '@/components/ui'
 import { resetUserPermissionsAction, setUserPermissionsAction } from '@/lib/actions/users'
 import { requireStaff } from '@/lib/auth'
+import { normalizePhone } from '@/lib/citizens'
 import { ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { equipeDict } from '@/lib/i18n/esp-equipe'
 import { LOCKED_PERMISSIONS, RETIRED_PERMISSIONS, effectivePermissions } from '@/lib/rbac'
 import { RIGHTS_GROUPS } from '@/lib/rights'
 import { sb } from '@/lib/supabase'
+import { DIRECTOR_PERMISSION, TACHE_DEFS, hasTeamRights, type TacheKey } from '@/lib/tache'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).rights.title }
@@ -31,7 +35,7 @@ export default async function UserRightsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string; id: string }>
-  searchParams: Promise<{ ok?: string; err?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; tel?: string }>
 }) {
   const { locale: rawLocale, id } = await params
   const locale = toLocale(rawLocale)
@@ -47,7 +51,32 @@ export default async function UserRightsPage({
     sb().from('permissions').select('code, label_ar, label_fr, module').order('code'),
     sb().from('project_members').select('site_role, projects(id, ref, name, status)').eq('user_id', id),
   ])
-  if (!user || user.kind !== 'staff') notFound()
+  // المهام بالكعبة (T0): تتعطى حتّى لحساب عادي (حريف) — بطاقة الصلاحيات تقعد للفريق برك
+  if (!user || (user.kind !== 'staff' && user.kind !== 'citizen')) notFound()
+  const w = equipeDict(locale)
+
+  // «ولّا لقى حساب عادي بنومرو التليفون»: يمشي لبطاقتو
+  const tel = sp.tel !== undefined ? normalizePhone(sp.tel.slice(0, 30)) : null
+  if (tel) {
+    const { data: file } = await sb().from('citizens').select('user_id').eq('phone', tel).not('user_id', 'is', null).maybeSingle()
+    if (file?.user_id) redirect(`/${locale}/admin/utilisateurs/${file.user_id}#taches`)
+  }
+  const [{ data: taskRows }, { data: openSites }, { data: peopleData }, { data: taskPeople }] = await Promise.all([
+    sb().from('user_tasks').select('task, project_id').eq('user_id', id),
+    sb().from('projects').select('id, ref, name').neq('status', 'archived').is('deleted_at', null).order('created_at', { ascending: false }).limit(200),
+    sb().from('users').select('id, full_name').eq('kind', 'staff').eq('status', 'active').order('full_name').limit(60),
+    sb().from('user_tasks').select('user_id, users!user_tasks_user_id_fkey(id, full_name)').limit(500),
+  ])
+  const initial: Partial<Record<TacheKey, Grant>> = {}
+  for (const row of (taskRows ?? []) as { task: TacheKey; project_id: string | null }[]) {
+    const now = initial[row.task]
+    if (row.project_id === null || now === 'all') initial[row.task] = 'all'
+    else initial[row.task] = [...(Array.isArray(now) ? now : []), row.project_id]
+  }
+  const people = new Map<string, string>()
+  for (const p of (peopleData ?? []) as { id: string; full_name: string }[]) people.set(p.id, p.full_name)
+  for (const r of (taskPeople ?? []) as unknown as { users: { id: string; full_name: string } | null }[]) if (r.users) people.set(r.users.id, r.users.full_name)
+  const firstName = (user.full_name as string).trim().split(/\s+/)[0] ?? ''
 
   const roles = ((roleData ?? []) as unknown as RoleRow[]).map((r) => r.roles).filter((r): r is NonNullable<RoleRow['roles']> => r !== null)
   const fromRoles = new Set(roles.flatMap((r) => r.role_permissions.map((p) => p.permission_code)))
@@ -61,6 +90,9 @@ export default async function UserRightsPage({
   const self = user.id === session.userId
   const general = roles.some((r) => r.code === 'super_admin')
   const editable = !self && !general
+  const staffTarget = user.kind === 'staff'
+  const director = staffTarget && held.has(DIRECTOR_PERMISSION)
+  const teamRights = hasTeamRights({ kind: user.kind as string, permissions: held })
   const label = (p: PermissionRow) => (locale === 'fr' ? p.label_fr : p.label_ar)
   const r = t.rights
   const list = `/${locale}/admin/utilisateurs`
@@ -128,10 +160,88 @@ export default async function UserRightsPage({
     </div>
   )
 
+  // ── T0 «المهام بالكعبة»: الشخص، المهام الثمانية (بالورشة)، والمعاينة الحيّة
+  const t0 = w.t0
+  const tasksPanel = (
+    <section id="taches" className="card mb-4 scroll-mt-24 rounded-[22px] border border-line bg-surface p-4 shadow-xs sm:p-5">
+      <div className="mb-4">
+        <h2 className="display text-xl font-extrabold text-ink">{t0.title}</h2>
+        <p className="mt-1 max-w-3xl text-sm leading-6 text-muted">{t0.lede}</p>
+      </div>
+      <TacheFlash ok={sp.ok === 'tasks_saved' || sp.ok === 'tasks_cleared' ? sp.ok : undefined} err={sp.err && sp.err.startsWith('tasks_') ? sp.err : undefined} w={w} t={t} />
+      <div className="mb-4 grid gap-3 lg:grid-cols-[1.25fr_1fr]">
+        <nav aria-label={t0.pickPerson}>
+          <p className="mb-2 font-display text-xs font-medium text-muted">{t0.pickPerson}</p>
+          <ul id="taches-people" className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto">
+            {[...people.entries()].map(([pid, name]) => (
+              <li key={pid}>
+                <Link
+                  href={`/${locale}/admin/utilisateurs/${pid}#taches`}
+                  aria-current={pid === id ? 'true' : undefined}
+                  className={`inline-flex min-h-9 items-center rounded-full px-3 font-display text-xs font-medium ${pid === id ? 'bg-ink text-white' : 'border-[1.5px] border-line bg-white text-ink hover:border-ink'}`}
+                >
+                  {name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <form method="get" action={`/${locale}/admin/utilisateurs/${id}`} className="grid content-start gap-1.5">
+          <label htmlFor="taches-tel" className="font-display text-xs font-medium text-muted">
+            {t0.findByPhone}
+          </label>
+          <div className="flex gap-2">
+            <input id="taches-tel" name="tel" inputMode="tel" dir="ltr" placeholder={t0.phone} defaultValue={sp.tel ?? ''} className="ui-input" />
+            <button type="submit" className={`${btnGhost} shrink-0`}>
+              {t0.find}
+            </button>
+          </div>
+          {sp.tel !== undefined && <p className="text-xs text-bad">{t0.notFound}</p>}
+        </form>
+      </div>
+      {user.status !== 'active' && (
+        <div className="mb-3">
+          <Banner tone="warn">{t0.suspended}</Banner>
+        </div>
+      )}
+      {self ? (
+        <Banner tone="info">{t0.selfNote}</Banner>
+      ) : director ? (
+        <Banner tone="info">{t0.directorNote}</Banner>
+      ) : (
+        <>
+          <p id="taches-kind" className="mb-3 text-xs leading-5 text-ink-soft">
+            {teamRights ? t0.withAdmin : t0.tasksOnly}
+          </p>
+          <TaskPanel
+            locale={locale}
+            words={w}
+            userId={user.id as string}
+            firstName={firstName}
+            defs={TACHE_DEFS.map((d) => ({ key: d.key, code: d.code, icon: d.icon, perSite: d.perSite }))}
+            sites={((openSites ?? []) as { id: string; ref: string; name: string }[]).map((p) => ({ id: p.id, ref: p.ref, name: p.name }))}
+            initial={initial}
+            editable
+          />
+        </>
+      )}
+    </section>
+  )
+
+  if (!staffTarget) {
+    return (
+      <>
+        <PageHeader title={t0.title} lede={user.full_name as string} />
+        {tasksPanel}
+      </>
+    )
+  }
+
   return (
     <>
       <PageHeader title={r.title} lede={`${user.full_name}${user.email ? ` · ${ltr(user.email)}` : ''}`} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <Flash ok={sp.ok === 'tasks_saved' || sp.ok === 'tasks_cleared' ? undefined : sp.ok} err={sp.err?.startsWith('tasks_') ? undefined : sp.err} t={t} />
+      {tasksPanel}
 
       <Card className="mb-4">
         <div className="flex flex-wrap items-center gap-2">
@@ -179,7 +289,6 @@ export default async function UserRightsPage({
 
       {editable ? (
         <>
-          <TaskPresetPicker formId="rights-form" locale={locale} t={t} />
           <form action={setUserPermissionsAction} id="rights-form">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="user_id" value={user.id} />
