@@ -84,6 +84,25 @@ His request, in his words (translated):
 | 3 admin core | A on the kit and the frame first (agent 4 inherits them; tell the manager when it's done so it gets merged), then B's admin side (`demandes/[id]` shows answers + estimate + picks, reading the shape agent 1 writes in its log), then continue |
 | 4 admin areas | A on screens 1–2 in its own CSS now; merge v4/base when the manager says the compact kit is in; continue |
 
+## Owner's order F, 07/12 late (typed in agent 3's chat, confirmed by the manager): "10 or 100 times easier"
+
+The owner's words: "even the admin… i want much much much simpler user experience… 10 or 100 time easier to manage, less text, less button, less options over all and less pages, something super compact… i need a big change… my problem is the overwhelming feeling that i get when i use them". It covers EVERY space: admin, client workflow, architect, partners. A on its own is not enough; this asks for a real cut.
+
+**The rules (agent 3 refines them with its admin proposal; the manager keeps this list the single source):**
+- **F1, one screen = one job.** One gold button per screen. At most 2 quiet links next to it; everything else goes behind «⋯».
+- **F2, no reading.** No intro paragraphs, no hints, no kickers, no help text under fields (errors only). Labels of 3 words or fewer. A number beats a sentence.
+- **F3, fewer pages.** Each object (request, project, partner, piece, lead) has ONE page. Create, edit, delete and details open in a sheet over the page or list, never as a new page. At most 5 doors per space.
+- **F4, fewer options.** Sensible defaults are pre-chosen. A form shows only the 3–5 fields needed now; the rest go behind «المزيد». Filters: one search plus at most 4 chips.
+- **F5, measure, don't claim.** For every screen you redo, write before → after in your log: pages, buttons, words on the first screen, form fields, and taps to finish the main task. The target is at least half of each.
+- **F6, show before you rebuild.** First send the manager your radical proposal: MOCK shots of your 2 most-used screens, before and after, plus the F5 counts. The manager puts all four tracks on one page for the owner, and the owner says go. Until then, finish your current A/B work.
+- Still true: fold or hide, never delete. Every removal goes on the owner checklist.
+
+**Who proposes what:**
+- agent 3: the admin frame + Today + projects;
+- agent 4: partners board + catalogue;
+- agent 2: client space + partner/architect Today and requests;
+- agent 1: the visitor's path from home to «ابعثلنا», counting steps and taps.
+
 ## Folders, branches, ports
 
 | Agent | Folder (git worktree) | Branch | Dev server |
