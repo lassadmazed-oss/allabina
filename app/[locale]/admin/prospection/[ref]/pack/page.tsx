@@ -69,7 +69,7 @@ export default async function ProspectPackPage({ params, searchParams }: { param
 
   return (
     <>
-      <PageHeader title={fill(pp.title, { company: prospect.company_name })} lede={`${ltr(prospect.ref)} · ${pp.lede}`} />
+      <PageHeader title={fill(pp.title, { company: prospect.company_name })} lede={`${ltr(prospect.ref)} · ${canManage ? pp.lede : pp.ledeRead}`} />
       {sp.err && (
         <p role="alert" className="mb-4 rounded-[14px] border border-bad/30 bg-bad-soft px-4 py-2.5 text-sm font-semibold text-bad">
           {t.err.generic}

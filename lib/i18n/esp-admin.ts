@@ -99,6 +99,7 @@ const AR = {
     packPage: {
       title: 'الباك المعروض على {company}',
       lede: 'اختار الباك اللي عرضتو عليه: يتكتب في البطاقة ويدخل في رسالة الواتساب. الأسوام من القاعدة، كيما الموقع.',
+      ledeRead: 'الأسوام من القاعدة، كيما الموقع. تسجيل الباك المعروض في البطاقة لمن عندو حقّ متابعة الشركاء.',
       suppliers: 'باكات المزوّدين والشركات',
       architects: 'باكات المعماريين',
       perMonth: '/ الشهر',
@@ -395,6 +396,7 @@ const FR: EspAdminDict = {
     packPage: {
       title: 'Pack proposé à {company}',
       lede: 'Choisissez le pack que vous lui avez présenté : il est noté sur la fiche et repris dans le message WhatsApp. Les prix viennent de la base, comme sur le site.',
+      ledeRead: 'Les prix viennent de la base, comme sur le site. Noter le pack proposé sur la fiche est réservé à qui a le droit de suivi des partenaires.',
       suppliers: 'Packs fournisseurs et sociétés',
       architects: 'Packs architectes',
       perMonth: '/ mois',
