@@ -80,6 +80,8 @@ referral link, WhatsApp) → 3. team tasks (screens, then gaps 1–6) → 4. cli
 
 From `docs/v4/PAGES.md` (50 rows + new pages). Status: todo · wip · unverified · done · kept · redirect · blocked.
 No local database yet: every data page is `unverified` until it is seen at 375 / 1366 with the test accounts.
+Until then the proof is one static shot per page type at 375 (+1366, +fr) with sample data, from the dev-only mock
+`/fournisseur/apercu?p=…` (404 outside development), which renders the real kit, rows, tabs and sheets: `MOCK-*`.
 
 | Route | Status | What changed | Proof |
 |---|---|---|---|
@@ -103,25 +105,25 @@ No local database yet: every data page is `unverified` until it is seen at 375 /
 | `/fournisseur/(portal)/abonnement/kashf` | todo |  | |
 | `/fournisseur/(portal)/abonnement` | todo |  | |
 | `/fournisseur/(portal)/abonnement/proforma` | todo |  | |
-| `/fournisseur/(portal)/articles/[id]` | unverified | Catalogue door, one item: photos first (2 / 4 per row, add / remove), name + kind with unit + price, one save; the rest under «more details» (catalogue, supply, stock, stage, delivery, family, description, French); take out / put back | |
-| `/fournisseur/(portal)/articles` | unverified | Catalogue door (suppliers): one-line add (photo, name, kind + unit, price) with x/y quota; photo cards by state tabs, «show more» per 48; named catalogues in a sheet | |
+| `/fournisseur/(portal)/articles/[id]` | unverified | Catalogue door, one item. Compact: the title is the item and the head holds only its state pill. Photos come first (2 / 4 per row; add in a sheet; remove on the photo). Then name, kind with unit, price and one save; the rest is under «more details». «See it live» and take out / put back are at the bottom | MOCK shots `shots/2-espaces/MOCK-item-375-ar.jpg` |
+| `/fournisseur/(portal)/articles` | unverified | Catalogue door (suppliers). Compact: «add» in the head opens the one-line add sheet (photo, name, kind + unit, price; x/y quota). One tab row (states + reference prices). Photo cards 2 / 4 per row, «show more» per 48. Named catalogues in a sheet at the bottom | MOCK shots `shots/2-espaces/MOCK-catalogue-375-ar.jpg` (+ fr) |
 | `/fournisseur/(portal)/commandes/[id]` | todo |  | |
-| `/fournisseur/(portal)/clients` (new) | unverified | Bank, third door «my clients»: requests marked «went ahead» | |
-| `/fournisseur/(portal)/commandes` | unverified | Requests door, confirmed orders tab: rows | |
-| `/fournisseur/(portal)/contacts` | unverified | Requests door, clients tab: to answer / answered / closed; reply with price, delay, note inside the platform; call, WhatsApp, e-mail | |
+| `/fournisseur/(portal)/clients` (new) | unverified | Bank, third door «my clients»: requests marked «went ahead», as rows; a row opens its sheet (`?lead=`) | same list as `MOCK-requests-375-ar` |
+| `/fournisseur/(portal)/commandes` | unverified | Requests door, confirmed orders tab: rows, under the single tab row | tabs as `MOCK-requests-375-ar` |
+| `/fournisseur/(portal)/contacts` | unverified | Requests door, clients tab. Compact: one tab row (to answer / answered / closed + team quotes, orders or missions). Requests as rows (6+ on the first screen). A row opens its sheet (`?lead=`) with the message, call / WhatsApp / e-mail and the reply form already open (price, delay, note); it is sent inside the platform | `MOCK-requests-375-ar`, `MOCK-requests-sheet-375-ar` (+ fr) |
 | `/fournisseur/(portal)/demandes/[id]` | todo |  | |
-| `/fournisseur/(portal)/demandes` | unverified | Requests door, team quotes tab: rows with status and quote (amount + words) | |
+| `/fournisseur/(portal)/demandes` | unverified | Requests door, team quotes tab: rows with status and quote (amount + words), under the single tab row | tabs as `MOCK-requests-375-ar` |
 | `/fournisseur/(portal)/entreprise` | todo |  | |
 | `/fournisseur/(portal)/missions/[ref]` | todo |  | |
-| `/fournisseur/(portal)/missions` | unverified | Requests door, missions tab (architects): rows | |
+| `/fournisseur/(portal)/missions` | unverified | Requests door, missions tab (architects): rows, under the single tab row | tabs as `MOCK-requests-375-ar` |
 | `/fournisseur/(portal)/modeles/[id]` | todo |  | |
 | `/fournisseur/(portal)/modeles` | todo |  | |
-| `/fournisseur/(portal)` | unverified | Today: completeness % + next step, 3 onboarding steps in sheets, newest requests, 4 door numbers, news | |
+| `/fournisseur/(portal)` | unverified | Today. Compact: no tiles and no meter (the % and the numbers are on the doors). The 3 onboarding steps sit in one row of small cells, each opening its sheet, with the next step said once under them. Then the 4 newest requests (a row opens its sheet on Requests) and the news | `MOCK-today-375-ar`, `MOCK-today-375-fr`, `MOCK-today-1366-ar` |
 | `/fournisseur/(portal)/parrainage` | todo |  | |
 | `/fournisseur/(portal)/portfolio` | todo |  | |
-| `/fournisseur/(portal)/produits` | unverified | Catalogue door, «reference prices» tab: one-line add of a material; my materials as photo cards, a card opens its sheet (`?prix=`: price form, documents, take off; only that one is rendered); new material proposed in a sheet; price history 20 at a time | |
+| `/fournisseur/(portal)/produits` | unverified | Catalogue door, «reference prices» tab. Compact: «add» in the head opens the add-material sheet. Materials are photo cards; a card opens its sheet (`?prix=`: price form, documents, take off; only that one is rendered). Price history 20 at a time. «Propose a material» is at the bottom, in a sheet | MOCK shots `shots/2-espaces/MOCK-prices-375-ar.jpg` |
 | `/fournisseur/(portal)/projets` | todo |  | |
-| `/fournisseur/(portal)/vitrine` | todo |  | |
+| `/fournisseur/(portal)/vitrine` | unverified | My page door, tab «My page». Compact: state pill + publish (or «open my page») in the head. Tabs My page / My work / Company file. The card in one row («edit» opens the card sheet). Photos 2 / 4 per row (add many in a sheet, remove on the photo, cover marked, upsell when full). Rows under it: about & hours, catalogue, designs, pack, branches, slogan, each in its sheet. Every old field has a place: field map below | `MOCK-page-375-ar`, `MOCK-page-375-fr`, `MOCK-page-1366-ar` |
 | `/fournisseur/confirmer` | todo |  | |
 | `/fournisseur/inscription` | todo |  | |
 | `/fournisseur/inscription/verifier` | todo |  | |
@@ -147,10 +149,22 @@ No local database yet: every data page is `unverified` until it is seen at 375 /
     batch 1 broke): the request query and the `lead_replied` lookup moved to `components/espaces/server/` (server-only),
     same fields the shared `getLeads` always showed.
   - The dev-only preview route `/fournisseur/apercu` is removed (shots kept in `shots/2-espaces/frame-preview-*`).
+- Batch 3 (the owner's compact bar of 07/12): frame, Today, Requests, Catalogue redone; My page (vitrine) rebuilt.
+  - Frame: top bar 52px, outer padding 12px, gaps 8px, title 1.25rem (20px measured), one short lead line, no kicker.
+  - A request opens in a sheet from its row (`?lead=`), with the reply form already open.
+  - Rows sit two per line on wide screens.
+  - Lead lines were cut to one short line in both languages.
+  - The dev-only mock is back, inside the `(espace)` group (so the retour test sees it in a space), at
+    `/fournisseur/(espace)/apercu`: `notFound()` outside development.
+  - Measured on the mock at 375: no console errors, no sideways scroll, DOM 290–370 nodes. The first screen holds the
+    main action and 4+ items on Today, Requests, Catalogue, prices and My page.
+  - Tests changed on purpose (old structure): `safhati` (StayForm page checks became sheet and form checks: every form
+    posts a session-guarded action, the Flash says the result; the quick-add field ids now live in the Catalogue's add sheet),
+    `sans-banniere` (slogan row + sheet gated by the strip), `vitesse-12` (photo grids), `admin-split` (no tiles on Today).
 
 ## Next
 
-- My page & work (vitrine, entreprise, portfolio, projets),
+- My page & work: entreprise (Company file, `saveBusinessAction`), projets / portfolio (My work, `addProjectPhotosAction`),
   Pack & account (abonnement, facture, kashf, proforma, parrainage), modeles, the detail pages.
 - Then team tasks, then the client space, then the sign-in / sign-up pages.
 
@@ -170,6 +184,54 @@ No local database yet: every data page is `unverified` until it is seen at 375 /
   (`lib/actions/auth.ts`) belong to agent 3 / the manager. I'll send the exact change when gap 1 is ready.
 - Agent 1 / manager: `tests/ds-b4.test.ts` fails on `components/ds/v4/NotFoundV4.tsx` (a 'use client' file importing
   `components/ds/parts`); it came with v4/base (00c4409). Not mine, not touched.
+
+## My page & work door: field map (before the merge)
+
+Door «My page» = three tabs: **My page** (`/vitrine`), **My work** (`/projets` suppliers, `/portfolio` architects; banks
+have none), **Company file** (`/entreprise`). Every field and action of the old screens, and where it lives now.
+«S-card» = the «my card» sheet, «S-about» = the «about us» sheet (both on `/vitrine`). Same columns, one place each.
+
+| Old screen · field or action | Action (unchanged unless noted) | Lives now |
+| --- | --- | --- |
+| vitrine · page state pill, state hint, 3 steps bar | — | My page head: state pill + one-line hint; the 3 onboarding steps stay on Today |
+| vitrine · «see my page» | link | My page head (when live) |
+| vitrine · thanks after a pack request: pro-forma link, WhatsApp the team, period, payment | links | My page, top note (when a pack is requested) |
+| vitrine · free level line + «upgrade» | link | My page head note |
+| vitrine · logo add / change / remove | `uploadPartnerLogoAction`, `removePartnerLogoAction` | S-card, top (also Today step 1) |
+| vitrine · name, governorate, phone, address | `savePartnerPageAction` | S-card |
+| vitrine · kind (locked after approval) + supplier category radios | `savePartnerPageAction` | S-card |
+| vitrine · tagline, tags (chips, suggestions) | `savePartnerPageAction` | S-card |
+| vitrine · map pin | `savePartnerPageAction` | S-card (also Today step 2) |
+| vitrine · photos: add one (+ caption), remove, cover = first, «over the pack» marks, quota x/y | `uploadPartnerPhotoAction` → now `addWorkPhotosAction` (many at once, same limit), `removePartnerPhotoAction` | My page, photo grid 2 / 4 per row (the room for «my photos» + tags later) |
+| vitrine · photos upsell (bigger packs) | PackStudio «photos» | My page, under the grid |
+| vitrine · quick item (name, kind, price) | `quickArticleAction` | Catalogue door one-line add (`quickItemAction`, + photo). My page shows «N items on your page» → Catalogue |
+| vitrine · 5 latest items with price + words | — | Catalogue door (all items) |
+| vitrine · architect «designs» link | link | My page, same card |
+| vitrine · pack studio (choose pack, period, payment, confirm = save card + request) | `publishPartnerPageAction` | My page main action «publish my page» (PackStudio dialog) when no pack; current pack + «change» → Pack door |
+| vitrine · launch offer line | — | inside PackStudio, as before |
+| vitrine · live preview of the directory card + 3 items «quote» preview | client `LivePreview` | My page: the card itself, rendered from saved data (cover, logo, name, kind, place, tagline, tags, items count) |
+| vitrine · side «save» / «publish» buttons | — | S-card save; «publish» in the head |
+| vitrine · architect specialties, experience, order number | `savePartnerProfileAction` | S-about |
+| vitrine · architect zones, mission types, availability | `savePartnerProfileAction` | S-about |
+| vitrine · presentation, opening hours, maps link, website | `savePartnerProfileAction` | S-about (presentation, hours, maps also in Today steps 1–2) |
+| vitrine · French name, tagline, presentation | `savePartnerProfileAction` | S-about |
+| vitrine · branches list, add (label, governorate, address, phone, hours, maps), remove, branch price line | `addPartnerBranchAction`, `removePartnerBranchAction` | My page, «branches» card; add in a sheet (companies and banks only, as before) |
+| vitrine · banner slogan (status, refuse reason, save) | `saveBannerSloganAction` | unchanged: hidden while `BANNER_STRIP_VISIBLE` is false; same card when it comes back |
+| vitrine · stay-on-screen toast (`StayForm`) | `stayPartnerPageAction` | replaced by the spaces' pattern: sheet + flash (`?ok=`). Each sheet holds one form, so nothing typed elsewhere is lost |
+| entreprise · company name, phone, governorate, address, presentation | `saveCompanyAction` (writes all 9 fields) | S-card / S-about (same columns). The page now saves only its own fields with `saveBusinessAction` (new, `_lib/actions.ts`) |
+| entreprise · contact person, e-mail, tax id, payment terms | `saveCompanyAction` → `saveBusinessAction` | Company file |
+| entreprise · verified / not verified pill (changing tax id, e-mail resets it, as before) | — | Company file head |
+| entreprise · categories I sell, delivery zones (add / remove) | `saveMyCategoriesAction`, `saveMyZoneAction`, `removeMyZoneAction` | Company file (suppliers) |
+| (new) WhatsApp number | `saveBusinessAction` | Company file (also Today step 1) |
+| projets · reference project: title, title FR, supply mode, governorate, year, summary; delete | `createPartnerProjectAction`, `deletePartnerProjectAction` | My work: project photo cards; add in a sheet; a card opens its sheet (`?projet=`) |
+| projets · project photos: add (+ caption), remove | `uploadProjectPhotoAction` → `addProjectPhotosAction` (new, many at once, same limit), `removeProjectPhotoAction` | the project's sheet |
+| portfolio · collections: name, name FR, category; delete | `createCollectionAction`, `deleteCollectionAction` | My work (architects): «collections» sheet |
+| portfolio · project: title, title FR, collection, governorate, year, area, roles, summary; delete | `createPartnerProjectAction`, `deletePartnerProjectAction` | My work: add sheet; the project's sheet |
+| portfolio · quotas (collections, projects, photos per project) | — | My work head |
+
+Nothing is removed. `saveCompanyAction`, `quickArticleAction`, `uploadPartnerPhotoAction`, `uploadProjectPhotoAction`
+and `stayPartnerPageAction` stay in `lib/actions` (shared; the admin and tests use some of them); the partner pages no
+longer call them.
 
 ## Owner checklist (decided by the manager, owner to confirm)
 
