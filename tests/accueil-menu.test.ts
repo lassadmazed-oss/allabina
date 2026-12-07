@@ -17,9 +17,11 @@ const TOP = read('components/ds/home/HomeTop.tsx')
 const HEADER = read('components/PublicHeader.tsx')
 
 describe('أوّل شاشة', () => {
+  // أمر F (07/12/2026): السؤال وجملة الفريق نزلو من الواجهة لـHomeIntro، السؤال فوق والجملة كيما هي
   it('السؤال فوق جملة الفريق، والجملة ما تبدّلتش', () => {
-    expect(TOP.indexOf('<p className="hero-chip">')).toBeGreaterThan(-1)
-    expect(TOP.indexOf('<p className="hero-chip">')).toBeLessThan(TOP.indexOf('<span>نبنيوها</span>'))
+    const intro = TOP.slice(TOP.indexOf('export function HomeIntro'))
+    expect(intro.indexOf(`'${ar.accueil.heroQuestion}'`)).toBeGreaterThan(-1)
+    expect(intro.indexOf(`'${ar.accueil.heroQuestion}'`)).toBeLessThan(intro.indexOf("'العقد مع اللّبنة"))
     expect(TOP).toContain(`'${ar.accueil.heroQuestion}'`)
     expect(ar.accueil.heroQuestion).toBe('تحبّ تبني، تكمّل ولا تجدّد؟')
     expect(fr.accueil.heroQuestion).toBeTruthy()
@@ -35,13 +37,13 @@ describe('القائمة: خمسة أبواب، والباقي في «اكتشف
     const discover = HEADER.slice(HEADER.indexOf('const discover:'), HEADER.indexOf('const menu:'))
     for (const path of ['/modeles', '/architectes', '/methodes', '/financement']) expect(discover, path).toContain(`to('${path}')`)
     // «ابدأ مشروعك»: الزرّ الأصفر بعد القائمة
-    expect(HEADER.indexOf("<Link className=\"nav-cta magnetic\" href={to('/commencer')}>")).toBeGreaterThan(HEADER.indexOf('</nav>'))
+    expect(HEADER.indexOf("<Link className=\"nav-cta magnetic\" href={to('/commencer/maison')}>")).toBeGreaterThan(HEADER.indexOf('</nav>'))
   })
 
   it('قائمة الهاتف: الأسطر الستّة متاع التصميم، و«ابدأ مشروعك» تحتها', () => {
     const menu = HEADER.slice(HEADER.indexOf('const menu:'), HEADER.indexOf('return ('))
     expect([...menu.matchAll(/to\('(\/[a-z/-]+)'\)/g)].map((x) => x[1])).toEqual(['/partenaires', '/realisations', '/comment-ca-marche', '/presentation', '/modeles', '/prix'])
     const sheet = HEADER.slice(HEADER.indexOf('<div className="mobile-menu"'))
-    expect(sheet).toContain("<Link className=\"btn btn-primary\" href={to('/commencer')}>")
+    expect(sheet).toContain("<Link className=\"btn btn-primary\" href={to('/commencer/maison')}>")
   })
 })

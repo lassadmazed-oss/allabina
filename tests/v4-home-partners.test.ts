@@ -78,9 +78,10 @@ describe('الصفحة الأولى: «شركاؤنا» القسم الثاني�
 describe('البطاقة كيما التصميم (#shuraka)', () => {
   it('البطاقة ← صفحة الشريك؛ «كلّ الشركاء» ← /partenaires؛ «عندك شركة؟» ← /pro', () => {
     expect(CARD).toContain("href={to(`/partenaires/${partnerSlug(c.ref)}`)}")
-    expect(CARD).toContain('<Link className="pn-all" href={to(\'/partenaires\')}>')
+    expect(CARD).toContain('<Link className="pn-all pn-all--solid" href={to(\'/partenaires\')}>')
     expect(CARD).toContain('<Link className="pn-card pn-card--join" href={to(\'/pro\')}>')
-    expect(CARD).toContain('<Link className="pn-join" href={to(\'/pro\')}>')
+    // صاحب المشروع (08/12، عبر الوكيل 4): «عندك شركة؟» ولّى شريط في الآخر بزرّ ذهبي
+    expect(CARD).toContain('<Link className="pn-banner-btn" href={to(\'/pro\')}>')
   })
 
   it('المميّز: إطار أصفر و«شريك مميّز»؛ بلا شارة «مثال»', () => {
@@ -91,10 +92,11 @@ describe('البطاقة كيما التصميم (#shuraka)', () => {
     expect(CSS).not.toMatch(/\.pn-ex\s*[{,]/)
   })
 
-  it('أقلّ من 4 ← بطاقة «عندك شركة؟» مع الحقيقيين؛ وإلّا الرابط تحت', () => {
+  it('أقلّ من 4 ← بطاقة «عندك شركة؟» مع الحقيقيين؛ والشريط في الآخر ديما', () => {
     expect(CARD).toContain('const few = cards.length < HOME_PARTNERS_MIN')
-    expect(CARD).toMatch(/\{few && \(\s*<li>\s*<Link className="pn-card pn-card--join"/)
-    expect(CARD).toMatch(/\{!few && \(\s*<div className="pn-foot">/)
+    expect(CARD).toMatch(/\{few && \(\s*<li data-up[^>]*>\s*<Link className="pn-card pn-card--join"/)
+    expect(CARD).not.toContain('pn-foot')
+    expect(CARD).toMatch(/<\/ul>\s+\{\/\*[^*]*\*\/\}\s+<aside className="pn-banner" aria-labelledby="pn-banner-t" data-up>/)
   })
 
   it('أربعة في السطر في الحاسوب، زوز في التليفون؛ السابع والثامن يتخبّاو في التليفون', () => {

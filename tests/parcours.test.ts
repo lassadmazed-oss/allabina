@@ -55,10 +55,11 @@ describe('«ابدأ مشروعك» — عمومية، بلا حساب', () => {
     expect(PUBLIC_SECTIONS as readonly string[]).toContain('commencer')
     // رأس التصميم (06/12/2026): «ابدأ مشروعك» فعل الرأس وأوّل زرّ في قائمة الهاتف؛ وفي الأولى أوّل فعل في الواجهة
     const header = read('components/PublicHeader.tsx')
-    expect(header).toContain("<Link className=\"nav-cta magnetic\" href={to('/commencer')}>")
-    expect(header).toContain("<Link className=\"btn btn-primary\" href={to('/commencer')}>\n              {L('ابدأ مشروعك', t.journey.title)}")
-    expect(read('app/[locale]/page.tsx')).toContain('<HomeHero locale={locale} />')
-    expect(read('components/ds/home/HomeTop.tsx')).toContain("<Link className=\"btn-hero magnetic\" href={to('/commencer')}>")
+    // أمر F (07/12/2026): «ابدأ مشروعك» ← /commencer/maison (يكمّل من وين وقف)؛ في الأولى «احسب داري» و«مشروع آخر» ← /commencer
+    expect(header).toContain("<Link className=\"nav-cta magnetic\" href={to('/commencer/maison')}>")
+    expect(header).toContain("<Link className=\"btn btn-primary\" href={to('/commencer/maison')}>\n              {L('ابدأ مشروعك', t.journey.title)}")
+    expect(read('app/[locale]/page.tsx')).toContain('<HomeHero locale={locale} words={{ cta: t.v4public.calc.homeCta, other: t.v4public.calc.other }} />')
+    expect(read('components/ds/home/HomeTop.tsx')).toContain('<Link className="hero-other" href={to(`/commencer?${NEW_PROJECT_QUERY}`)}>')
     expect(START).not.toMatch(/requireCitizen|requireStaff|from\('housing_requests'\)/)
   })
 

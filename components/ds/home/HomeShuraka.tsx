@@ -1,11 +1,12 @@
 import Link from 'next/link'
-import { Ic3d, Ico } from '@/components/ds/parts'
+import { Ic3d, Ico, v } from '@/components/ds/parts'
 import { metierIcon } from '@/components/ds/partenaires/metiers'
 import { HOME_PARTNERS_MIN, HOME_PARTNERS_PHONE } from '@/lib/ds/home-partners'
 import { fileImage, sizedFile } from '@/lib/file-image'
 import type { Dict, Locale } from '@/lib/i18n'
 import { isTrade, partnerSlug } from '@/lib/partners'
 import '@/styles/ds/partners-home.css'
+import '@/styles/ds-v4.css'
 
 export type ShurakaCard = {
   id: string
@@ -22,6 +23,9 @@ export type ShurakaCard = {
 /** عرض البطاقة الحقيقي (partners-home.css): زوز في السطر حتّى 820، ومن بعد أربعة، والحاوية 1200 */
 export const SHURAKA_SIZES = '(max-width: 640px) calc(50vw - 23px), (max-width: 820px) calc(50vw - 36px), (max-width: 1240px) calc(25vw - 26px), 284px'
 
+/** أيقونات النقاط الثلاثة في الشريط: الصفحة، التصاور، الحرفاء */
+const BANNER_ICONS = ['shop', 'upload', 'phone']
+
 /** اسم بالحروف اللاتينية برك (FATISKA design): الكلمة الأولى كبيرة والباقي صغير، كيما التصميم و/partenaires */
 const latinWord = (name: string): [string, string] | null => {
   if (/[؀-ۿ]/.test(name) || !/[A-Za-z]/.test(name)) return null
@@ -34,13 +38,16 @@ const latinWord = (name: string): [string, string] | null => {
  * بالتصويرة، الشعار على طرفها، الاسم، المهنة بأيقونتها والمدينة؛ المميّز بإطار أصفر و«شريك مميّز». البطاقة ← صفحة الشريك،
  * «كلّ الشركاء» ← /partenaires، «عندك شركة؟» ← /pro. شكون يبان وبأيّ ترتيب: lib/ds/home-partners.ts (بلا شركات «مثال»).
  * عوّض شريط «شركاء اللَّبنة» القديم اللي كان تحت (ما يتعاودش الشركاء مرّتين).
+ *
+ * صاحب المشروع (08/12، عبر الوكيل 4): البطاقات تطلع كي يوصلها السكرول وتترفع تحت الفأرة (data-animate / data-up متاع
+ * runtime.ts، وبلا حركة لمن طلبها)؛ «كلّ الشركاء» زرّ غامق باين؛ و«عندك شركة؟» شريط في الآخر يفسّر وفيه زرّ ذهبي.
  */
 export default function HomeShuraka({ locale, t, cards }: { locale: Locale; t: Dict; cards: ShurakaCard[] }) {
   const x = t.v4public.home
   const to = (p: string) => `/${locale}${p}`
   const few = cards.length < HOME_PARTNERS_MIN
   return (
-    <section className="pn" id="shuraka" aria-labelledby="pn-title">
+    <section className="pn" id="shuraka" aria-labelledby="pn-title" data-animate>
       <div className="container">
         <div className="pn-head">
           <div>
@@ -51,16 +58,18 @@ export default function HomeShuraka({ locale, t, cards }: { locale: Locale; t: D
             <h2 id="pn-title">{x.title}</h2>
             <p className="pn-lead">{x.lead}</p>
           </div>
-          <Link className="pn-all" href={to('/partenaires')}>
+          <Link className="pn-all pn-all--solid" href={to('/partenaires')}>
             <span>{x.all}</span>
-            <Ico id="arrow" className="i" />
+            <span className="pn-all-ic" aria-hidden="true">
+              <Ico id="arrow" className="i" />
+            </span>
           </Link>
         </div>
         <ul className="pn-grid">
           {cards.map((c, i) => {
             const word = latinWord(c.name)
             return (
-              <li key={c.id} className={i >= HOME_PARTNERS_PHONE ? 'pn-more' : undefined}>
+              <li key={c.id} className={i >= HOME_PARTNERS_PHONE ? 'pn-more' : undefined} data-up style={v({ '--d': `${Math.min(i, 7) * 0.07}s` })}>
                 <Link className={`pn-card${c.featured ? ' pn-card--star' : ''}`} href={to(`/partenaires/${partnerSlug(c.ref)}`)}>
                   <span className={`pn-ph${c.photo ? '' : ' pn-ph--icon'}`}>
                     {c.photo ? (
@@ -103,7 +112,7 @@ export default function HomeShuraka({ locale, t, cards }: { locale: Locale; t: D
             )
           })}
           {few && (
-            <li>
+            <li data-up style={v({ '--d': `${Math.min(cards.length, 7) * 0.07}s` })}>
               <Link className="pn-card pn-card--join" href={to('/pro')}>
                 <span className="pn-join-ic">
                   <Ic3d name="handshake" size={72} />
@@ -116,14 +125,33 @@ export default function HomeShuraka({ locale, t, cards }: { locale: Locale; t: D
             </li>
           )}
         </ul>
-        {!few && (
-          <div className="pn-foot">
-            <Link className="pn-join" href={to('/pro')}>
-              {x.join}
-              <Ico id="arrow" className="i" />
-            </Link>
+        {/* «عندك شركة؟»: كان رابط مسطّر تحت البطاقات، ولّى شريط يفسّر شنوّة تاخذ الشركة (نفس وعد /pro) */}
+        <aside className="pn-banner" aria-labelledby="pn-banner-t" data-up>
+          <span className="pn-banner-ic" aria-hidden="true">
+            <Ic3d name="handshake" size={88} />
+          </span>
+          <div className="pn-banner-copy">
+            <h3 id="pn-banner-t">{x.join}</h3>
+            <p>{x.bannerText}</p>
+            <ul>
+              {x.bannerPoints.map((point, i) => (
+                <li key={point}>
+                  <Ic3d name={BANNER_ICONS[i] ?? 'medal'} size={28} />
+                  {point}
+                </li>
+              ))}
+            </ul>
           </div>
-        )}
+          <div className="pn-banner-go">
+            <Link className="pn-banner-btn" href={to('/pro')}>
+              <span>{x.bannerCta}</span>
+              <span className="pn-banner-btn-ic" aria-hidden="true">
+                <Ico id="arrow" className="i" />
+              </span>
+            </Link>
+            <small>{x.bannerNote}</small>
+          </div>
+        </aside>
       </div>
     </section>
   )
