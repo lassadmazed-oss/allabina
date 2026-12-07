@@ -16,6 +16,7 @@ const read = (file: string) => readFileSync(file, 'utf8')
 const HOME = read('app/[locale]/page.tsx')
 const HEADER = read('components/PublicHeader.tsx')
 const START = read('app/[locale]/commencer/commencer-view.tsx')
+const PLAN = read('components/ds/wizard/PlanWizard.tsx')
 const SIM = read('app/[locale]/simulateur/simulateur-view.tsx')
 const CATALOGUE = read('app/[locale]/choix/choix-view.tsx')
 const BOARD_ACTIONS = read('lib/actions/board.ts')
@@ -65,11 +66,12 @@ describe('باب واحد: «ابدأ مشروعك»', () => {
   })
 
   it('كلّ الأنواع في شبكة واحدة: بناء، سور، تهيئة، عمارة، مصنع، توسعة، بناء موجود', () => {
-    expect(START).toContain('<ul id="project-kinds"')
+    // commencer.html (07/12/2026): البطاقات المحسوبة والبطاقات على البلان في نفس `st-pick`
+    expect(START).toContain('<div className="st-pick" id="project-kinds">')
     expect(START).toContain('...WORK_KINDS.map((k) => ({ key: k, href: `/${locale}/simulateur?kind=${k}`')
     expect(START).toContain('...PLAN_WORK_KINDS.map((k) => ({ key: k, href: `${path}?type=${k}`')
     expect(START).not.toMatch(/groupCalc|id="calc-kinds"|id="plan-kinds"/)
-    expect(START).toContain('{x.calc ? j.tagCalc : j.tagPlan}')
+    expect(START).toContain("{x.calc ? L('تقدير في الحين', 'Estimation immédiate') : L('ديفي على البلان', 'Devis sur plan')}")
   })
 })
 
@@ -89,9 +91,12 @@ describe('شريط الخطوات نفسه في المسار كلّه', () => {
   })
 
   it('«ابدأ مشروعك»، المحاكي، الكاتالوج و«مشروعي»: نفس المكوّن', () => {
-    expect(START).toContain('<JourneySteps t={t} steps={steps} current="project" />')
-    expect(START).toContain('<JourneySteps t={t} steps={steps} current="data" hrefs={{ project: path }} />')
-    expect(START).toContain('<JourneySteps t={t} steps={steps} current="recap" hrefs={{ project: path, data: editHref }} />')
+    // التصميم (07/12/2026): «ابدأ مشروعك» يرسم `st-steps` متاعو (5 خطوات، الأولى is-on)، و«ديفي على البلان» WzHero بخطوات devis.html
+    expect(START).toContain("<li key={s} className={i === 0 ? 'is-on' : undefined} aria-current={i === 0 ? 'step' : undefined}>")
+    expect(START).toContain("L('ابعثلنا', 'Envoyez-nous')]")
+    expect(PLAN).toContain("{ key: 'project', label: L('مشروعك', 'Votre projet'), state: 'done', href: path }")
+    expect(PLAN).toContain("{ key: 'recap', label: L('الملخّص', 'Le récapitulatif'), state: view === 'recap' ? 'on' : 'todo', onClick: done.length === 4 ? () => go('recap') : null }")
+    expect(PLAN).toContain("{ key: 'send', label: L('ابعثلنا', 'Envoyez-nous'), state: 'todo', href: view === 'recap' ? sendHref : null }")
     expect(SIM).toContain("current={view === 'form' ? 'data' : 'estimate'} hrefs={{ project: start, data: view !== 'form' ? editHref : null }} />")
     expect(CATALOGUE).toContain('current="choices"')
     expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).toContain('current="send"')

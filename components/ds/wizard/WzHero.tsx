@@ -8,7 +8,7 @@ import { Ic3d, Ico, v } from '@/components/ds/parts'
  *
  * كلّ مرحلة: رابط (`href`)، ولّا زرّ يبعث نموذج في الصفحة (`form`، مثلاً «التشطيبات» تمشي بداره للكاتالوج)، ولّا زرّ مسكّر.
  */
-export type WzStep = { key: string; label: string; state: 'done' | 'on' | 'todo'; href?: string | null; form?: string | null }
+export type WzStep = { key: string; label: string; state: 'done' | 'on' | 'todo'; href?: string | null; form?: string | null; onClick?: (() => void) | null }
 
 function StepBody({ n, label }: { n: number; label: string }) {
   return (
@@ -31,6 +31,10 @@ export function WzSteps({ steps, label }: { steps: WzStep[]; label: string }) {
             <Link className="wz-step" href={s.href}>
               <StepBody n={i + 1} label={s.label} />
             </Link>
+          ) : s.state !== 'on' && s.onClick ? (
+            <button className="wz-step" type="button" onClick={s.onClick}>
+              <StepBody n={i + 1} label={s.label} />
+            </button>
           ) : s.state !== 'on' && s.form ? (
             <button className="wz-step" type="submit" form={s.form}>
               <StepBody n={i + 1} label={s.label} />
@@ -46,14 +50,14 @@ export function WzSteps({ steps, label }: { steps: WzStep[]; label: string }) {
   )
 }
 
-export function WzHero({ steps, stepsLabel, chipIcon, chip, chipTag, title, titleId = 'wz-title' }: { steps: WzStep[]; stepsLabel: string; chipIcon: string; chip: ReactNode; chipTag?: ReactNode; title: ReactNode; titleId?: string }) {
+export function WzHero({ steps, stepsLabel, chipIcon, chipSize = 36, chip, chipTag, title, titleId = 'wz-title' }: { steps: WzStep[]; stepsLabel: string; chipIcon: string; chipSize?: number; chip: ReactNode; chipTag?: ReactNode; title: ReactNode; titleId?: string }) {
   return (
     <section className="st-hero wz-hero" aria-labelledby={titleId} data-animate="">
       <div className="container">
         <WzSteps steps={steps} label={stepsLabel} />
         <p className="wz-chip" data-up="" style={v({ '--d': '.05s' })}>
           <span className="wz-chip-ic">
-            <Ic3d name={chipIcon} size={36} eager />
+            <Ic3d name={chipIcon} size={chipSize} eager />
           </span>
           <span data-kind-name="">{chip}</span>
           {chipTag && <small>{chipTag}</small>}

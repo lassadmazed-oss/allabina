@@ -124,7 +124,7 @@ export default async function ModelsList({ locale, band }: { locale: Locale; ban
 
   return (
     <>
-      <PublicHeader locale={locale} t={t} path="/modeles" solid />
+      <PublicHeader locale={locale} t={t} path="/modeles" overlay solid />
       <div className="ds ds-c-modeles ds-c-picker">
         <main id="main" className="md">
           <section className="md-hero" aria-labelledby="md-title" data-animate="">

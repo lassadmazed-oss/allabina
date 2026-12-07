@@ -135,3 +135,9 @@ body:has(.ds-chrome) { background: #F7F5EF; }
   content-visibility: auto;
   contain-intrinsic-size: auto 900px;
 }
+
+/* «بدّل» في ملخّص المعالج (devis.html): الأيقونة `.i` ما عندهاش قياس في التصميم فتطلع 300 px — نعطيوها قياس الكتيبة */
+:where(.ds-c-wizard) .recap-edit .i { width: 15px; height: 15px; }
+/* المسطرة بالفرنساوي: تمتلى من اليسار (التصميم يحطّها rtl وتمتلى من اليمين) */
+[dir='ltr'] :where(.ds-c-wizard) .rng input[type='range'] { direction: ltr; }
+[dir='ltr'] :where(.ds-c-wizard) .rng input[type='range']::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--yellow) var(--p), #E6E1D5 var(--p)); }

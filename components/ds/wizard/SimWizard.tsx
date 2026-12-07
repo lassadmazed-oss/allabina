@@ -82,7 +82,7 @@ const LEVEL_LINK: Record<(typeof STANDINGS)[number], Partial<HState>> = {
 }
 const TOGGLE_ICONS: Record<(typeof TOGGLES)[number], string> = { bpe: 'structure', etanch: 'water', somfy: 'electric', clim: 'equipment', solar: 'bulb' }
 
-const group = (n: number) => String(Math.trunc(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
+const group = (n: number) => String(Math.trunc(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')
 /** المبلغ كيما التصميم: «179 294,118» */
 const fmt = (n: number) => {
   const m = Math.round(Math.abs(n) * 1000)

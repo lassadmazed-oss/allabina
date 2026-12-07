@@ -83,7 +83,8 @@ describe('أوديت 05/12 العشية — المشكل 8: روابط التس�
     'components/PublicHeader.tsx',
     'components/PublicPicks.tsx',
     'app/[locale]/choix/choix-view.tsx',
-    'app/[locale]/commencer/commencer-view.tsx',
+    // «ابدأ مشروعك» = commencer.html + devis.html (07/12/2026): «ابعثلنا» في معالج «ديفي على البلان»
+    'components/ds/wizard/PlanWizard.tsx',
     'app/[locale]/connexion/page.tsx',
     'app/[locale]/contact/page.tsx',
     'app/[locale]/modeles/[slug]/page.tsx',

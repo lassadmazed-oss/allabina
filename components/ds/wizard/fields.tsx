@@ -1,4 +1,6 @@
-import type { CSSProperties, ReactNode } from 'react'
+'use client'
+
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Ic3d, Ico, v } from '@/components/ds/parts'
 
 /**
@@ -49,6 +51,8 @@ export function WzCards({
   onPick,
   sr = 'اختيارات',
   className = '',
+  bad = false,
+  err,
 }: {
   id: string
   name?: string
@@ -61,10 +65,13 @@ export function WzCards({
   onPick: (v: string, checked: boolean) => void
   sr?: string
   className?: string
+  /** لازم يختار (devis.html: `.wz-q.has-err` بالغلطة تحتها) */
+  bad?: boolean
+  err?: ReactNode
 }) {
   const on = (x: string) => (multi ? (value as string[]).includes(x) : String(value) === x)
   return (
-    <fieldset className="wz-q" data-q={id}>
+    <fieldset className={`wz-q${bad ? ' has-err' : ''}`} data-q={id} aria-describedby={err ? `err-${id}` : undefined}>
       <Legend label={label} sr={sr} />
       {hint && <p className="wz-hint">{hint}</p>}
       <div className={`opts ${className}`.trim()} style={v({ '--cols': cols })}>
@@ -87,6 +94,12 @@ export function WzCards({
           </label>
         ))}
       </div>
+      {err && (
+        <p className="wz-err" id={`err-${id}`}>
+          <Ico id="close" className="i" />
+          {err}
+        </p>
+      )}
     </fieldset>
   )
 }
@@ -142,7 +155,51 @@ export function WzToggles({ label, items, onToggle, sr = 'اختيارات' }: {
 }
 
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
-const group = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
+
+/**
+ * الرقم بالضبط: الكتابة عندها حالتها (ما تتقطعش ولا تفقد البلاصة كي القيمة تتبدّل)، والقيمة من برّا (المسطرة) تجي كي الخانة
+ * موش مفتوحة. `onLive` في كلّ رقم صالح، `onCommit` كي يخرج من الخانة (فارغة ولّا غالطة = ترجع للقيمة).
+ */
+export function ExactInput({ id, min, max, step = 1, value, onLive, onCommit, ...rest }: { id: string; min: number; max: number; step?: number; value: number | null; onLive?: (n: number) => void; onCommit: (n: number | null) => void; 'data-exact'?: string }) {
+  const [txt, setTxt] = useState(value === null ? '' : String(value))
+  const focused = useRef(false)
+  useEffect(() => {
+    if (!focused.current) setTxt(value === null ? '' : String(value))
+  }, [value])
+  return (
+    <input
+      type="number"
+      id={id}
+      min={min}
+      max={max}
+      step={step}
+      inputMode="numeric"
+      value={txt}
+      {...rest}
+      onFocus={() => {
+        focused.current = true
+      }}
+      onChange={(e) => {
+        setTxt(e.target.value)
+        const n = Number(e.target.value)
+        if (e.target.value.trim() && Number.isFinite(n) && n >= min && n <= max) onLive?.(Math.round(n))
+      }}
+      onBlur={(e) => {
+        focused.current = false
+        const n = Math.round(Number(e.target.value))
+        if (e.target.value.trim() && Number.isFinite(n) && n > 0) {
+          const c = clamp(n, min, max)
+          onCommit(c)
+          setTxt(String(c))
+        } else {
+          onCommit(null)
+          setTxt(value === null ? '' : String(value))
+        }
+      }}
+    />
+  )
+}
+const group = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')
 
 /**
  * المسطرة والرقم بالضبط (`R.range`): المسطرة بين حدود التصميم، والرقم بالضبط يقبل حدود القاعدة (`hardMin`/`hardMax`)
@@ -203,25 +260,11 @@ export function WzRange({
           <div className="rng-exact">
             <label htmlFor={`qx-${id}`}>{exact}</label>
             <span className="num-in">
-              <input
-                type="number"
-                id={`qx-${id}`}
-                data-exact={id}
-                min={hardMin}
-                max={hardMax}
-                step={1}
-                inputMode="numeric"
-                // المفتاح بالقيمة: المسطرة تبدّل الرقم، والكتابة ما تتقطعش (القيمة تتحسب كي تخرج من الخانة ولّا تكون صالحة)
-                key={value}
-                defaultValue={value}
-                onChange={(e) => {
-                  const n = Number(e.target.value)
-                  if (Number.isFinite(n) && n >= hardMin && n <= hardMax && n >= min) onChange(Math.round(n))
+              <ExactInput id={`qx-${id}`} data-exact={id} min={hardMin} max={hardMax} value={value} onLive={(n) => {
+                  if (n >= min) onChange(n)
                 }}
-                onBlur={(e) => {
-                  const n = Math.round(Number(e.target.value))
-                  if (Number.isFinite(n) && n > 0) onChange(clamp(n, hardMin, hardMax))
-                  else e.target.value = String(value)
+                onCommit={(n) => {
+                  if (n !== null) onChange(n)
                 }}
               />
               <span>{unit}</span>

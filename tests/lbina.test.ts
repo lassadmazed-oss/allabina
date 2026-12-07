@@ -331,7 +331,8 @@ describe('الصفحة العمومية والربط', () => {
     expect(ui).toContain("travaux: 'construction', surface: String(plan.area), budget: String(plan.cash), lbina: lbinaToken(plan)")
     const form = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx')
     expect(form).toContain('parseLbinaToken(sp.lbina, lbinaConfig.params)')
-    expect(form).toContain('defaultValue={lbinaNote}')
+    // ومن «ديفي على البلان» (07/12/2026) الأجوبة اللي ما عندهاش خانة تجي في نفس الوصف
+    expect(form).toContain('defaultValue={lbinaNote || planNote}')
     expect(form).toContain('id="nr-lbina"')
   })
 
