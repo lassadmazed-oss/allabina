@@ -44,9 +44,14 @@ export type CatalogueArticle = {
   name_fr: string | null
   description_fr: string | null
   company_name_fr: string | null
+  catalog_id?: string | null
+  supply_mode?: 'supply_only' | 'supply_install' | 'both'
+  availability?: 'in_stock' | 'on_order' | 'unavailable'
+  delivery_note?: string | null
+  stage_code?: string | null
 }
 
-const CATALOGUE = 'article_id, ref, category_code, name, description, price, created_at, quantity_mode, area_factor, count_per_100m2, category_sort, supplier_id, partner_ref, company_name, trade, featured, pack_sort, family, logo_media_id, name_fr, description_fr, company_name_fr'
+const CATALOGUE = 'article_id, ref, category_code, name, description, price, created_at, quantity_mode, area_factor, count_per_100m2, category_sort, supplier_id, partner_ref, company_name, trade, featured, pack_sort, family, logo_media_id, name_fr, description_fr, company_name_fr, catalog_id, supply_mode, availability, delivery_note, stage_code'
 
 type Raw = Omit<CatalogueArticle, 'cover'>
 const toArticle = (r: Raw): Raw => ({ ...r, price: num(r.price), area_factor: num(r.area_factor), count_per_100m2: num(r.count_per_100m2) })
@@ -181,10 +186,15 @@ export type MyArticle = {
   family: string | null
   name_fr: string | null
   description_fr: string | null
+  catalog_id?: string | null
+  supply_mode?: 'supply_only' | 'supply_install' | 'both'
+  availability?: 'in_stock' | 'on_order' | 'unavailable'
+  delivery_note?: string | null
+  stage_code?: string | null
   suppliers?: { ref: string; company_name: string } | null
 }
 
-const ARTICLE = 'id, ref, category_code, name, description, price, status, refuse_reason, created_at, supplier_id, family, name_fr, description_fr'
+const ARTICLE = 'id, ref, category_code, name, description, price, status, refuse_reason, created_at, supplier_id, family, name_fr, description_fr, catalog_id, supply_mode, availability, delivery_note, stage_code'
 
 /** قطع شريكٍ كما يراها هو (كلّ الحالات) */
 export async function getMyArticles(supplierId: string): Promise<MyArticle[]> {

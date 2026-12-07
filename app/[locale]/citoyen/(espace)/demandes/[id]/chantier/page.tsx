@@ -1,13 +1,13 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { MediaTile, dayLabel } from '@/components/site'
-import { Card, Empty, PageHeader, btnPrimary } from '@/components/ui'
+import ClientReports from '@/components/client/ClientReports'
+import { Empty, PageHeader, btnPrimary } from '@/components/ui'
 import { requireCitizen } from '@/lib/auth'
 import { getClientReports } from '@/lib/client-site'
 import { COMPANY } from '@/lib/company'
 import { ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
-import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { getDict, toLocale } from '@/lib/i18n'
 import { getPhases } from '@/lib/site-queries'
 import { videoLinks } from '@/lib/site-video'
 import { sb } from '@/lib/supabase'
@@ -17,8 +17,6 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 const mailto = (subject: string): string => `mailto:${COMPANY.email}?subject=${encodeURIComponent(subject)}`
-/** النهار في موضوع الإيميل: 18/11/2026 بلا علامات اتّجاه (برامج الإيميل تورّيها) */
-const plainDay = (date: string): string => date.split('-').reverse().join('/')
 
 /**
  * «حضيرتك» (29/11/2026): الحريف يتفرّج على تقارير حضيرتو وتصاورها — كان اللي صادقت عليهم الإدارة.
@@ -69,45 +67,7 @@ export default async function ClientSitePage({
       {reports.length === 0 ? (
         <Empty>{avant ? x.emptyOlder : x.empty}</Empty>
       ) : (
-        <ol id="client-reports" className="grid gap-4">
-          {reports.map((r) => {
-            const phase = r.phase_code ? phases.find((p) => p.code === r.phase_code) : undefined
-            return (
-              <li key={r.id} id={`r-${r.date}`} className="scroll-mt-4" data-client-report>
-                <Card title={dayLabel(r.date, locale)} hint={phase ? nameOf(locale, phase) : undefined}>
-                  {r.works.length > 0 ? (
-                    <div className="grid gap-2">
-                      {r.works.map((w, i) => (
-                        <p key={i} className="text-sm leading-7 whitespace-pre-line text-ink">
-                          {w}
-                        </p>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-muted">{x.noWorks}</p>
-                  )}
-
-                  {r.media.length > 0 && (
-                    <>
-                      <p className="mt-4 mb-2 text-xs font-semibold text-muted">{x.media}</p>
-                      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-                        {r.media.map((m) => (
-                          <li key={m.id}>
-                            <MediaTile media={m} t={t} src={m.storage_path ? links.get(m.storage_path) : undefined} />
-                          </li>
-                        ))}
-                      </ul>
-                    </>
-                  )}
-
-                  <a href={mailto(`${subject} — ${plainDay(r.date)}`)} className="mt-4 inline-block text-sm font-semibold text-brand underline underline-offset-4">
-                    {x.reportMail}
-                  </a>
-                </Card>
-              </li>
-            )
-          })}
-        </ol>
+        <ClientReports reports={reports} phases={phases} links={links} subject={subject} locale={locale} t={t} />
       )}
 
       {(more || avant) && (

@@ -135,6 +135,36 @@ export const SUBSCRIPTION_MONTHS = [1, 3, 6, 12] as const
 export const INVOICE_STATUSES = ['issued', 'paid', 'cancelled'] as const
 export type InvoiceStatus = (typeof INVOICE_STATUSES)[number]
 
+export const PACK_AUDIENCE_GROUPS = ['supplier', 'architect', 'all'] as const
+export type PackAudienceGroup = (typeof PACK_AUDIENCE_GROUPS)[number]
+export const isPackAudienceGroup = (v: string | null | undefined): v is PackAudienceGroup => (PACK_AUDIENCE_GROUPS as readonly string[]).includes(v ?? '')
+
+/** نوع التوريد لدى المزوّد وعلى المنتوجات والعروض */
+export const SUPPLY_MODES = ['supply_only', 'supply_install', 'both'] as const
+export type SupplyMode = (typeof SUPPLY_MODES)[number]
+export const isSupplyMode = (v: string | null | undefined): v is SupplyMode => (SUPPLY_MODES as readonly string[]).includes(v ?? '')
+
+/** توفّر المنتوج لدى المزوّد */
+export const ARTICLE_AVAILABILITIES = ['in_stock', 'on_order', 'unavailable'] as const
+export type ArticleAvailability = (typeof ARTICLE_AVAILABILITIES)[number]
+export const isArticleAvailability = (v: string | null | undefined): v is ArticleAvailability => (ARTICLE_AVAILABILITIES as readonly string[]).includes(v ?? '')
+
+/** مراحل البناء لربط منتوجات المزوّد */
+export const BUILD_STAGES = ['gros_oeuvre', 'second_oeuvre', 'finitions', 'equipements', 'amenagement'] as const
+export type BuildStage = (typeof BUILD_STAGES)[number]
+export const isBuildStage = (v: string | null | undefined): v is BuildStage => (BUILD_STAGES as readonly string[]).includes(v ?? '')
+
+/** مجموعات ملفّ أعمال المعماري */
+export const PORTFOLIO_CATEGORIES = ['maisons', 'villas', 'commerces', 'renovation', 'immeubles', 'interieur', 'autre'] as const
+export type PortfolioCategory = (typeof PORTFOLIO_CATEGORIES)[number]
+export const isPortfolioCategory = (v: string | null | undefined): v is PortfolioCategory => (PORTFOLIO_CATEGORIES as readonly string[]).includes(v ?? '')
+
+/** دور المعماري في كلّ مشروع داخل ملفّ أعماله */
+export const ARCHITECT_ROLES = ['avant_projet', 'etude', 'permis', 'execution', 'design_interieur', 'suivi'] as const
+export type ArchitectRole = (typeof ARCHITECT_ROLES)[number]
+export const isArchitectRole = (v: string | null | undefined): v is ArchitectRole => (ARCHITECT_ROLES as readonly string[]).includes(v ?? '')
+export const cleanArchitectRoles = (picked: readonly string[]): ArchitectRole[] => ARCHITECT_ROLES.filter((r) => picked.includes(r))
+
 export type Pack = {
   code: string
   name_ar: string
@@ -157,6 +187,21 @@ export type Pack = {
   /** الطرق اللي يتباع بيها: بالشهر، بالعام — «هو يختار» (21/11/2026) */
   sells_monthly: boolean
   sells_annual: boolean
+  /** جمهور الباك: مزوّدين (وشركات وبنوك)، معماريين (ومعماريين داخليين)، أو الكلّ */
+  audience?: PackAudienceGroup
+  /** سعة المزوّد: عدد الكاتالوغات، صور كلّ منتوج، والمشاريع المرجعية */
+  max_catalogs?: number
+  max_article_photos?: number
+  max_ref_projects?: number
+  /** سعة المعماري: المجموعات، المشاريع، وصور كلّ مشروع */
+  max_collections?: number
+  max_projects?: number
+  max_project_photos?: number
+  /** الخدمة الواضحة اللي تزيد مع الباك داخل ملفّ المشروع */
+  service_ar?: string | null
+  service_fr?: string | null
+  /** سعر يُثبّت لاحقاً بعد التجربة (مثلاً Studio اللّبنة قبل تثبيت السعر) */
+  price_on_request?: boolean
 }
 
 /**
@@ -211,15 +256,48 @@ export function extraBranches(count: number, included: number, monthlyPrice: num
 export const tradeLocked = (status: string | null | undefined): boolean => status !== 'pending'
 
 /**
- * الباكات بلا مهنة (صاحب المشروع، 24/11/2026): الإدارة ما عادش تخصّص باك لمهنة، والقاعدة تقبل
- * `trades` فارغة برك (ترحيل sans_metiers). الفحصان يقعدو للاحتياط: بلا قائمة = لكلّ المهن.
+ * ملاءمة الباك للمهنة والجمهور:
+ *   · `audience = 'architect'` ← المعماري والمعماري الداخلي
+ *   · `audience = 'supplier'`  ← المزوّدون والشركات والبنوك
+ *   · `audience = 'all'` أو غير محدّد ← للجميع
  */
-export const packFits = (pack: Pick<Pack, 'trades'>, trade: string | null | undefined): boolean =>
-  !pack.trades || pack.trades.length === 0 || !trade || pack.trades.includes(trade)
+export const packFits = (pack: Pick<Pack, 'trades' | 'audience'>, trade: string | null | undefined): boolean => {
+  if (pack.audience && pack.audience !== 'all' && trade) {
+    const isArch = (ARCHITECT_TRADES as readonly string[]).includes(trade)
+    if (pack.audience === 'architect' && !isArch) return false
+    if (pack.audience === 'supplier' && isArch) return false
+  }
+  return !pack.trades || pack.trades.length === 0 || !trade || pack.trades.includes(trade)
+}
 
 /** الباك معروض لهذا الجمهور؟ (صفحة الباكات العمومية: الزائر يختار جمهوره لا مهنته بالتدقيق) */
-export const packFitsAudience = (pack: Pick<Pack, 'trades'>, audience: PackAudience): boolean =>
-  !pack.trades || pack.trades.length === 0 || pack.trades.some((x) => packAudience(x) === audience)
+export const packFitsAudience = (pack: Pick<Pack, 'trades' | 'audience'>, audience: PackAudience): boolean => {
+  if (pack.audience && pack.audience !== 'all') {
+    const isArch = audience === 'architect' || audience === 'interior'
+    if (pack.audience === 'architect' && !isArch) return false
+    if (pack.audience === 'supplier' && isArch) return false
+  }
+  return !pack.trades || pack.trades.length === 0 || pack.trades.some((x) => packAudience(x) === audience)
+}
+
+/** سعة المزوّد والمعماري حسب الباك (مع حدود تحضيرية دنيا قبل الاشتراك) */
+export const catalogAllowance = (pack: Pick<Pack, 'max_catalogs' | 'is_free'> | null): number =>
+  pack && !pack.is_free ? Math.max(1, pack.max_catalogs ?? 2) : Math.max(1, pack?.max_catalogs ?? 1)
+
+export const articlePhotoAllowance = (pack: Pick<Pack, 'max_article_photos' | 'is_free'> | null): number =>
+  pack && !pack.is_free ? Math.max(4, pack.max_article_photos ?? 4) : 4
+
+export const refProjectAllowance = (pack: Pick<Pack, 'max_ref_projects' | 'is_free'> | null): number =>
+  pack && !pack.is_free ? Math.max(0, pack.max_ref_projects ?? 3) : Math.max(1, pack?.max_ref_projects ?? 1)
+
+export const collectionAllowance = (pack: Pick<Pack, 'max_collections'> | null): number =>
+  Math.max(2, pack?.max_collections ?? 2)
+
+export const portfolioProjectAllowance = (pack: Pick<Pack, 'max_projects'> | null): number =>
+  Math.max(6, pack?.max_projects ?? 6)
+
+export const projectPhotoAllowance = (pack: Pick<Pack, 'max_project_photos'> | null): number =>
+  Math.max(8, pack?.max_project_photos ?? 8)
 
 /** رمز باكٍ جديد من اسمه الفرنسي: «Artisan Plus» ← «artisan-plus» (نفس قيد القاعدة) */
 export const packCodeOf = (nameFr: string): string =>

@@ -1,3 +1,4 @@
+import { amountWords } from '@/lib/amount-words'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 
 /**
@@ -79,7 +80,9 @@ export type EmailData = {
   sentTo?: string
 }
 
-type Doc = { subject: string; intro: string[]; recap: [string, string][]; next: string[]; links: [string, string][] }
+/** سطر في الملخّص: [العنوان، القيمة]، والمبلغ كرقم كي القيمة فلوس (حروفو تتكتب تحتو في نسخة HTML) */
+type Row = [string, string] | [string, string, number]
+type Doc = { subject: string; intro: string[]; recap: Row[]; next: string[]; links: [string, string][] }
 type Words = Record<string, string>
 
 const AR: Words = {
@@ -281,6 +284,8 @@ export const emailWords = (locale: EmailLocale): Words => WORDS[locale]
 
 const money = (value: number | undefined, locale: EmailLocale): string => formatMoney(value ?? 0, locale)
 const pair = (label: string, value: string | null | undefined): [string, string][] => (value ? [[label, value]] : [])
+/** سطر فلوس: المبلغ مكتوب، والرقم معاه للحروف */
+const cash = (label: string, value: number | undefined, locale: EmailLocale): Row => [label, money(value, locale), value ?? 0]
 
 function docOf(kind: EmailKind, locale: EmailLocale, d: EmailData, site: string): Doc {
   const w = WORDS[locale]
@@ -316,8 +321,8 @@ function docOf(kind: EmailKind, locale: EmailLocale, d: EmailData, site: string)
           ...pair(w.pack, d.pack),
           ...pair(w.choice, d.period ? (d.period === 'year' ? w.byYear : w.byMonth) : null),
           ...pair(w.payment, d.payment ? w[`pay_${d.payment}`] : null),
-          ...(d.monthlyPrice !== undefined ? ([[w.monthly, money(d.monthlyPrice, locale)]] as [string, string][]) : []),
-          ...(d.annualPrice !== undefined ? ([[w.yearly, money(d.annualPrice, locale)]] as [string, string][]) : []),
+          ...(d.monthlyPrice !== undefined ? [cash(w.monthly, d.monthlyPrice, locale)] : []),
+          ...(d.annualPrice !== undefined ? [cash(w.yearly, d.annualPrice, locale)] : []),
         ],
         next: [w.requestedNext, w.offPlatform],
         links: [subscription],
@@ -332,16 +337,16 @@ function docOf(kind: EmailKind, locale: EmailLocale, d: EmailData, site: string)
           ...(d.startsOn && d.endsOn ? ([[w.period, `${w.from} ${formatDate(d.startsOn)} ${w.to} ${formatDate(d.endsOn)}`]] as [string, string][]) : []),
           ...(d.months !== undefined ? ([[w.months, formatQuantity(d.months)]] as [string, string][]) : []),
           ...pair(w.invoice, d.invoiceRef),
-          ...(d.discount ? ([[w.discount, money(d.discount, locale)]] as [string, string][]) : []),
-          [w.ht, money(d.amountHt, locale)],
-          [w.vat, money(d.amountVat, locale)],
-          [w.ttc, money(d.amountTtc, locale)],
+          ...(d.discount ? [cash(w.discount, d.discount, locale)] : []),
+          cash(w.ht, d.amountHt, locale),
+          cash(w.vat, d.amountVat, locale),
+          cash(w.ttc, d.amountTtc, locale),
           // «زيد الخصم والصافي في الإيميل زادة» (04/12/2026): كيما الفاتورة، كي توصل السقف
           ...(d.withholding
             ? ([
-                [`${w.withholding} ${ltr(`(${formatQuantity(d.withholdingRate ?? 0)} %)`)}`, money(d.withholding, locale)],
-                [w.net, money(d.net, locale)],
-              ] as [string, string][])
+                cash(`${w.withholding} ${ltr(`(${formatQuantity(d.withholdingRate ?? 0)} %)`)}`, d.withholding, locale),
+                cash(w.net, d.net, locale),
+              ] as Row[])
             : []),
         ],
         next: [w.offPlatform, ...(d.withholding ? [w.withholdingNext] : []), w.subscribedNext],
@@ -465,51 +470,76 @@ export function renderEmail(kind: EmailKind, locale: EmailLocale, data: EmailDat
     .map(plainText)
     .join('\n')
 
-  // الشكل الجديد V2 (02/12/2026، «طبّق الشكل الجديد على الإيميلات زادة»): نفس ألوان الموقع
-  // (app/globals.css: الحبر #12313c، الورق #f7f5ef، اللوحة #fffdf8، العنبري #e4af66، الرملي #faf9f3).
-  // الشكل وحدو: نفس الكلام، نفس الملخّص، نفس الروابط. أنماط مكتوبة في السطر: برامج البريد لا تقرأ ملفّ CSS.
-  const C = { ink: '#12313c', muted: '#52636a', canvas: '#f7f5ef', surface: '#fffdf8', line: '#dcded5', rule: '#e0e2da', sand: '#faf9f3', amber: '#e4af66' }
-  // خطّ الموقع (Cairo، 06/12/2026) أوّل القائمة: يبان عند اللي عندو الخطّ؛ برامج البريد ما تحمّلش خطوط، فالبقية خطّ الجهاز
-  const font = rtl ? `Cairo,'Noto Sans Arabic',Tahoma,Arial,sans-serif` : `Cairo,Inter,'Segoe UI',Arial,sans-serif`
+  // بلبنات التصميم الجديد (الدفعة 6، 07/12/2026، «كلّ الصفحات اللي ما صمّمتهاش تولّي كيما الجديد»): ألوان التصميم
+  // (styles/ds/style.css: الحبر #14171A، الأصفر #F6C324، الورق #F7F5EF، الخطّ #E4E0D6، الرمادي #4B5158)، الرأس الغامق
+  // بالعلامة الذهبية، الملخّص في بطاقة الورق، والزرّ الكبسولة الصفراء. نفس الكلام، نفس الملخّص، نفس الروابط؛ وزدنا تحت
+  // كلّ مبلغ حروفو (كيما الموقع). إيميل: جداول وأنماط في السطر (برامج البريد ما تقراش CSS ولا svg)، وخطّ التصميم أوّل
+  // القائمة (يبان عند اللي عندو) ثمّ خطّ الجهاز.
+  const C = { ink: '#14171A', muted: '#4B5158', soft: '#6B7178', paper: '#F7F5EF', card: '#FFFFFF', panel: '#FBF9F4', line: '#E4E0D6', dash: '#E6E1D5', yellow: '#F6C324', gold: '#E8B347', night: '#B4BAC1' }
+  const body = rtl ? `'IBM Plex Sans Arabic','Readex Pro',Tahoma,Arial,sans-serif` : `'IBM Plex Sans','IBM Plex Sans Arabic','Readex Pro','Segoe UI',Arial,sans-serif`
+  const head = `'Readex Pro',${body}`
   const end = rtl ? 'left' : 'right'
-  const p = (s: string, style = '') => `<p style="margin:0 0 12px;line-height:1.75;${style}">${richText(s)}</p>`
+  const start = rtl ? 'right' : 'left'
+  const p = (s: string, style = '') => `<p style="margin:0 0 12px;line-height:1.8;${style}">${richText(s)}</p>`
   const rows = doc.recap
-    .map(([label, value], index) => {
-      const rule = index < doc.recap.length - 1 ? `border-bottom:1px solid ${C.rule};` : ''
-      return `<tr><td style="padding:9px 0;${rule}color:${C.muted};font-size:13px">${richText(label)}</td><td style="padding:9px 0;${rule}font-weight:bold;text-align:${end}">${richText(value)}</td></tr>`
+    .map((row, index) => {
+      const [label, value] = row
+      const rule = index < doc.recap.length - 1 ? `border-bottom:1px dashed ${C.dash};` : ''
+      // المبلغ وحروفو تحتو (الصفر بلا حروف، كيما AmountWords)
+      const words = row.length === 3 && row[2] !== 0 ? amountWords(row[2], locale) : ''
+      const under = words ? `<br><span style="font-family:${body};font-size:11.5px;font-weight:normal;line-height:1.6;color:${C.soft}">${richText(words)}</span>` : ''
+      return (
+        `<tr><td style="padding:11px 0;${rule}color:${C.muted};font-size:13px;vertical-align:top;text-align:${start}">${richText(label)}</td>` +
+        `<td style="padding:11px 0;${rule}padding-${start}:12px;font-family:${head};font-weight:bold;font-size:14.5px;color:${C.ink};vertical-align:top;text-align:${end}">${richText(value)}${under}</td></tr>`
+      )
     })
     .join('')
+  const arrow = rtl ? '&larr;' : '&rarr;'
   const links = doc.links
     .map(([label, url], index) =>
       index === 0
-        ? `<p style="margin:18px 0 10px"><a href="${escapeHtml(url)}" style="display:inline-block;background:${C.ink};color:#ffffff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:bold">${richText(label)}</a></p>`
-        : `<p style="margin:0 0 8px;font-size:13px"><a href="${escapeHtml(url)}" style="color:${C.ink};font-weight:bold">${richText(label)}</a></p>`
+        ? // الزرّ الكبسولة الصفراء (btn-primary في التصميم)
+          `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 14px;border-collapse:separate"><tr><td style="background:${C.yellow};border-radius:999px">` +
+          `<a href="${escapeHtml(url)}" style="display:inline-block;padding:14px 26px;border-radius:999px;font-family:${head};font-size:15.5px;font-weight:bold;color:${C.ink};text-decoration:none">${richText(label)}&nbsp;&nbsp;${arrow}</a>` +
+          `</td></tr></table>`
+        : `<p style="margin:0 0 10px;font-size:14px"><a href="${escapeHtml(url)}" style="font-family:${head};font-weight:bold;color:${C.ink};text-decoration:none;border-bottom:2px solid ${C.yellow}">${richText(label)}</a></p>`
     )
     .join('')
+  // العلامة: حلقة ذهبية بنقطة (برامج البريد ما تقراش svg، والصورة تتسكّر)، و«اللَّبنة» و«AL LABINA» كيما رأس الموقع
+  const mark =
+    `<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr>` +
+    `<td style="width:34px;height:34px;padding:0;vertical-align:middle"><div style="width:20px;height:20px;border:6px solid ${C.gold};border-radius:50%;text-align:center;line-height:20px;font-size:0">` +
+    `<span style="display:inline-block;width:9px;height:9px;margin-top:5.5px;border-radius:50%;background:${C.gold};vertical-align:top">&nbsp;</span></div></td>` +
+    `<td style="padding-${start}:12px;vertical-align:middle;font-family:${head}">` +
+    `<div style="font-size:21px;font-weight:bold;line-height:1.15;color:#FFFFFF">${richText(AR.brand)}</div>` +
+    `<div style="margin-top:3px;font-size:9.5px;font-weight:bold;letter-spacing:.22em;line-height:1.2;color:${C.night}" dir="ltr">${richText(FR.brand)}</div>` +
+    `</td></tr></table>`
 
   const html =
-    `<!doctype html><html lang="${locale}" dir="${rtl ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>` +
-    `<body style="margin:0;background:${C.canvas};font-family:${font};color:${C.ink};font-size:15px">` +
-    `<div style="max-width:560px;margin:0 auto;padding:24px 16px" dir="${rtl ? 'rtl' : 'ltr'}">` +
-    // الرأس: شريط بلون الحبر، الاسم فاتح، وخطّ عنبري تحتو (كيما «شنوّة لازم تعمل توّا» في اللوحة)
-    `<div style="background:${C.ink};border-radius:18px 18px 0 0;padding:18px 24px 16px">` +
-    `<p style="margin:0;font-size:22px;font-weight:bold;letter-spacing:.02em;color:${C.surface}">${richText(w.brand)}</p>` +
-    `<div style="width:28px;height:3px;margin-top:8px;background:${C.amber};border-radius:2px;font-size:0;line-height:0">&nbsp;</div>` +
-    `</div>` +
-    `<div style="background:${C.surface};border:1px solid ${C.line};border-top:0;border-radius:0 0 18px 18px;padding:24px">` +
-    p(greeting, 'font-weight:bold;font-size:16px') +
+    `<!doctype html><html lang="${locale}" dir="${rtl ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
+    `<meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${escapeHtml(plainText(doc.subject))}</title></head>` +
+    `<body style="margin:0;padding:0;background:${C.paper};font-family:${body};color:${C.ink};font-size:15px;-webkit-text-size-adjust:100%">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.paper};border-collapse:collapse"><tr><td align="center" style="padding:28px 12px 32px">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" dir="${rtl ? 'rtl' : 'ltr'}" style="max-width:560px;width:100%;border-collapse:separate;text-align:${start}">` +
+    // الرأس الغامق بالعلامة، والخطّ الأصفر تحتها
+    `<tr><td style="background:${C.ink};border-radius:24px 24px 0 0;padding:22px 26px 20px">` +
+    mark +
+    `<div style="width:34px;height:4px;margin-top:14px;background:${C.yellow};border-radius:4px;font-size:0;line-height:0">&nbsp;</div>` +
+    `</td></tr>` +
+    `<tr><td style="background:${C.card};border:1px solid ${C.line};border-top:0;border-radius:0 0 24px 24px;padding:28px 26px 24px">` +
+    p(greeting, `font-family:${head};font-weight:bold;font-size:18px;line-height:1.5`) +
     doc.intro.map((s) => p(s)).join('') +
-    // الملخّص في مربّع رملي، كيما الأرقام المصفوفة في الموقع
+    // الملخّص في بطاقة الورق (كيما «الملخّص» في «ديفي على البلان»)
     (rows
-      ? `<div style="background:${C.sand};border:1px solid ${C.rule};border-radius:12px;padding:4px 16px;margin:6px 0 16px">` +
-        `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse">${rows}</table></div>`
+      ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 18px;border-collapse:separate;background:${C.panel};border:1px solid ${C.line};border-radius:16px">` +
+        `<tr><td style="padding:4px 18px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">${rows}</table></td></tr></table>`
       : '') +
-    doc.next.map((s) => p(s)).join('') +
+    doc.next.map((s) => p(s, `color:${C.muted}`)).join('') +
     links +
-    p(signature, `margin:18px 0 0;padding-top:14px;border-top:1px solid ${C.rule};color:${C.muted}`) +
-    `</div>` +
-    `<p style="margin:14px 6px 0;font-size:12px;line-height:1.7;color:${C.muted}">${richText(w.footer)}</p>` +
-    `</div></body></html>`
+    p(signature, `margin:20px 0 0;padding-top:16px;border-top:1px dashed ${C.dash};font-family:${head};font-weight:bold;color:${C.ink}`) +
+    `</td></tr>` +
+    `<tr><td style="padding:16px 12px 0;font-size:12px;line-height:1.75;color:${C.muted};text-align:center">${richText(w.footer)}</td></tr>` +
+    `</table></td></tr></table></body></html>`
 
   return { subject: plainText(doc.subject), text, html }
 }

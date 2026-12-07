@@ -70,8 +70,8 @@ export const IDEA_SIZES = { big: '(min-width: 1024px) 50vw, 100vw', small: '(min
  */
 export const CATALOGUE_CARD_SIZES = '(min-width: 1280px) 17rem, (min-width: 1024px) calc(50vw - 10.5rem), (min-width: 640px) calc(50vw - 1.5rem), calc(100vw - 2rem)'
 
-/** «العروض» (/offres): حاوية 64rem، ثلاثة في السطر من lg (317 بيكسل، موش 33vw)، جوز من sm */
-export const OFFER_CARD_SIZES = '(min-width: 1024px) 20rem, (min-width: 640px) calc(50vw - 1.625rem), calc(100vw - 2rem)'
+/** «العروض» (/offres، بلبنات التصميم 07/12/2026): حاوية التصميم (1240، حواشي 28 ثمّ 18 في التليفون)، ثلاثة في السطر من 1000 (383 بيكسل)، زوز من 641 */
+export const OFFER_CARD_SIZES = '(min-width: 1296px) 24rem, (min-width: 1000px) calc(34vw - 2rem), (min-width: 641px) calc(50vw - 2.25rem), calc(100vw - 2.25rem)'
 
 /** نفس الرابط بالمقاس — كان موش من /api/files يرجع كيما هو */
 export function sizedFile(url: string, width: ImageWidth): string {

@@ -205,7 +205,8 @@ describe('الفضاءات (المواطن، المزوّد، الإدارة) ع
     expect(SHELL).toContain('const all = items.length <= TABS_MAX')
     expect(SHELL).toContain('items.slice(0, all ? TABS_MAX : TABS_MAX - 1)')
     // رقمٌ ينتظر في صفحة خارج الشريط يظهر على «المزيد»
-    expect(SHELL).toContain('items.slice(TABS_MAX - 1).reduce((sum, item) => sum + (item.badge ?? 0), 0)')
+    // العلامة النصّية («35%»، «★») ما تتحسبش؛ الأرقام برك (07/12/2026)
+    expect(SHELL).toContain("items.slice(TABS_MAX - 1).reduce((sum, item) => sum + (typeof item.badge === 'number' ? item.badge : 0), 0)")
     expect(SHELL).toContain('more={all ? undefined : { target: SPACE_MENU, label: a.more, badge: hidden || undefined }}')
     // والورقة فيها كلّ الصفحات، لا الباقي وحده
     expect(SHELL).toMatch(/<ul id="space-menu-items"[^>]*>\s+\{items\.map\(/)
@@ -218,8 +219,9 @@ describe('الفضاءات (المواطن، المزوّد، الإدارة) ع
   })
 
   it('فضاء المواطن: صفحاته الخمس هي الأبواب الخمسة، بأيقوناتها', () => {
+    // «استوديو التصميم» C1 (07/12/2026): تقدّم مشروعي · الديفي والعقد · صور الورشة · اختياراتي وحسابي · اقتراحي وتجربتي
     const layout = read('app/[locale]/citoyen/(espace)/layout.tsx')
-    expect(layout.match(/icon: '(\w+)'/g)).toEqual(["icon: 'file'", "icon: 'home'", "icon: 'plus'", "icon: 'helmet'", "icon: 'user'"])
+    expect(layout.match(/icon: '(\w+)'/g)).toEqual(["icon: 'home'", "icon: 'file'", "icon: 'camera'", "icon: 'basket'", "icon: 'star'"])
   })
 })
 
@@ -235,7 +237,9 @@ describe('الورقة والشريط: ما يحتاج المتصفّح وحده
 
   it('الباب المفتوح معلَّم للعين وللقارئ الآلي؛ والرئيسية لا تبتلع غيرها', () => {
     expect(NAV).toContain("aria-current={on ? 'page' : undefined}")
-    expect(NAV).toContain('const on = exact ? pathname === path : pathname === path || pathname.startsWith(`${path}/`)')
+    // المطابقة في lib/nav-match.ts (07/12/2026): الأطول يربح، و`exact` للرئيسية — tests/espaces-client.test.ts
+    expect(NAV).toContain('const active = activeNav(pathname, tabs)')
+    expect(read('lib/nav-match.ts')).toContain('if (have.length < want.length || (exact && have.length !== want.length)) return -1')
   })
 })
 
@@ -293,7 +297,10 @@ describe('الشعار في الصفحات (النهائي، 06/12/2026 — تف
       expect(file, name).toContain('<span className="brand-ar">{BRAND_AR}</span>')
     }
     expect(read('components/ds/sprite.generated.ts')).toMatch(/<symbol id=\\?"i-logo\\?"/)
-    expect(SHELL.match(/<BrandMark tile className="size-(9|11)( shrink-0)?" \/>/g)?.length).toBe(2)
+    // الفضاءات (الدفعة 5، 07/12/2026): نفس علامة التصميم — الرمز الأصفر بجانب «اللَّبنة» فوق «AL LABINA»، في الرأس وفي القائمة
+    expect(SHELL.match(/<SpaceBrand locale=\{locale\}( small)? \/>/g)?.length).toBe(2)
+    expect(SHELL).toContain("<BrandMark className={small ? 'size-[30px]' : 'size-[34px]'} />")
+    expect(SHELL).toMatch(/\{BRAND_AR\}<\/span>\s+<span[^>]*dir="ltr">\s+AL LABINA/)
     // مرسوم بـSVG (موش صورة): حادّ في كلّ قدّ وما يتحمّلش
     expect(BRAND).toContain('<svg viewBox={MARK_BOX}')
     expect(BRAND).toContain('rounded-lg bg-brand-deep p-1.5 text-gold-light')

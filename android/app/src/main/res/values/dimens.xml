@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- المدخل على التليفون (values-sw600dp: التابلات، أكبر) — «الكتيبة صغيرة برشا» (06/12/2026) -->
+    <dimen name="mark_size">128dp</dimen>
+    <dimen name="mark_gap">30dp</dimen>
+    <dimen name="name_size">50sp</dimen>
+    <dimen name="latin_size">14sp</dimen>
+    <dimen name="latin_gap">10dp</dimen>
+    <dimen name="tagline_size">21sp</dimen>
+    <dimen name="tagline_gap">20dp</dimen>
+</resources>

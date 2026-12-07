@@ -124,6 +124,14 @@ export async function getProjectDocuments(projectId: string): Promise<MissionDoc
   return (data ?? []) as MissionDocument[]
 }
 
+export type MissionMessage = { id: string; mission_id: string; sender_kind: 'architect' | 'team'; body: string; created_at: string }
+
+/** مراسلات المهمّة (طلب معطيات وردّ الفريق) */
+export async function getMissionMessages(missionId: string): Promise<MissionMessage[]> {
+  const { data } = await sb().from('mission_messages').select('id, mission_id, sender_kind, body, created_at').eq('mission_id', missionId).order('created_at')
+  return (data ?? []) as MissionMessage[]
+}
+
 /** الوثائق اللي اختارها الفريق للمهمة، والخدمة اللي رفعها المعماري فيها */
 export async function getMissionDocuments(missionId: string): Promise<{ shared: MissionDocument[]; delivered: MissionDocument[] }> {
   const [{ data: links }, { data: delivered }] = await Promise.all([

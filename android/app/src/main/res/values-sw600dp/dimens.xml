@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="mark_size">176dp</dimen>
+    <dimen name="mark_gap">40dp</dimen>
+    <dimen name="name_size">72sp</dimen>
+    <dimen name="latin_size">19sp</dimen>
+    <dimen name="latin_gap">14dp</dimen>
+    <dimen name="tagline_size">30sp</dimen>
+    <dimen name="tagline_gap">28dp</dimen>
+</resources>

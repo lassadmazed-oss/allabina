@@ -6,6 +6,7 @@ import { audit } from '@/lib/audit'
 import { ownCompany, requireStaff, requireSupplier } from '@/lib/auth'
 import { getMyArticle } from '@/lib/choice-queries'
 import { MAX_ARTICLE_PHOTOS, articleAllowance } from '@/lib/choices'
+import { articlePhotoAllowance, isArticleAvailability, isBuildStage, isSupplyMode } from '@/lib/partners'
 import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, str, withFlash } from '@/lib/form'
 import { frenchField } from '@/lib/french-text'
@@ -45,10 +46,29 @@ export async function saveArticleAction(form: FormData): Promise<void> {
   if (!cat) redirect(withFlash(page, 'err', 'category_required'))
 
   const family = str(form, 'family').slice(0, 60)
-  const payload = { category_code: category, name: name.slice(0, 120), description: opt(form, 'description')?.slice(0, 1200) ?? null, price, family: family.length >= 2 ? family : null,
+  const catalogRaw = str(form, 'catalog_id')
+  let catalogId: string | null = null
+  if (isUuid(catalogRaw)) {
+    const { data: catRow } = await sb().from('supplier_catalogs').select('id').eq('id', catalogRaw).eq('supplier_id', session.supplierId).maybeSingle()
+    if (catRow) catalogId = catRow.id as string
+  }
+  const supplyRaw = str(form, 'supply_mode')
+  const availRaw = str(form, 'availability')
+  const stageRaw = str(form, 'stage_code')
+  const payload = {
+    category_code: category,
+    name: name.slice(0, 120),
+    description: opt(form, 'description')?.slice(0, 1200) ?? null,
+    price,
+    family: family.length >= 2 ? family : null,
     // النسخة الفرنسية اختيارية: فارغة = الصفحة الفرنسية تعرض النصّ الأصلي
     name_fr: frenchField(form, 'name_fr', 120),
     description_fr: frenchField(form, 'description_fr', 1200),
+    ...(form.has('catalog_id') ? { catalog_id: catalogId } : {}),
+    ...(isSupplyMode(supplyRaw) ? { supply_mode: supplyRaw } : {}),
+    ...(isArticleAvailability(availRaw) ? { availability: availRaw } : {}),
+    ...(form.has('delivery_note') ? { delivery_note: opt(form, 'delivery_note')?.slice(0, 160) ?? null } : {}),
+    ...(form.has('stage_code') ? { stage_code: isBuildStage(stageRaw) ? stageRaw : null } : {}),
   }
 
   if (id) {
@@ -123,8 +143,11 @@ export async function uploadArticlePhotoAction(form: FormData): Promise<void> {
 
   const mine = await getMyArticle(session.supplierId, id)
   if (!mine) redirect(withFlash(base, 'err', 'not_found'))
-  const { count } = await sb().from('partner_media').select('id', { count: 'exact', head: true }).eq('article_id', id)
-  if ((count ?? 0) >= MAX_ARTICLE_PHOTOS) redirect(withFlash(page, 'err', 'photo_limit'))
+  const [pack, { count }] = await Promise.all([
+    getRunningPack(session.supplierId),
+    sb().from('partner_media').select('id', { count: 'exact', head: true }).eq('article_id', id),
+  ])
+  if ((count ?? 0) >= Math.max(MAX_ARTICLE_PHOTOS, articlePhotoAllowance(pack))) redirect(withFlash(page, 'err', 'photo_limit'))
 
   const stored = await storeUpload('partner', fileOf(form, 'photo'))
   if (!stored.ok) redirect(withFlash(page, 'err', stored.error))

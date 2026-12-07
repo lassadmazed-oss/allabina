@@ -5,6 +5,8 @@ import { notFound } from 'next/navigation'
 import { BudgetAlert, BudgetBar, ProjectDocuments } from '@/components/gestion'
 import MetresCard from '@/components/MetresCard'
 import { ContractCard, InstallmentsCard, ProjectFacts } from '@/components/ProjectCard'
+import ClientPaymentsCard from '@/components/client/ClientPaymentsCard'
+import type { PaymentIn } from '@/lib/client-space-calc'
 import { FileStagePill, ProjectFileHead, ProjectFileTabs, ProjectStagePanel } from '@/components/ProjectFile'
 import { ProjectPhases, ProjectPurchases, type Phase, type PhaseProgress, type RequestLine } from '@/components/ProjectTracking'
 import { EstimateStatusPill, HousingStatusPill, ProjectStatusPill } from '@/components/status'
@@ -25,6 +27,9 @@ import { PROJECT_CARD_DOCUMENTS, contractAmounts } from '@/lib/project-card'
 import { currentVersion, fileStep, fileTabsFor, nextHrefOf, projectsOfClient, tabOf, type FileStep, type FileTab } from '@/lib/project-file'
 import { getFileFacts } from '@/lib/project-file-queries'
 import { getActiveStaff, getInstallments, getProjectClient } from '@/lib/project-queries'
+import { getMissions } from '@/lib/mission-queries'
+import { MISSION_TONE, isMissionStatus } from '@/lib/missions'
+import { partnerSlug } from '@/lib/partners'
 import { getSiteAccess } from '@/lib/site-queries'
 import { sb } from '@/lib/supabase'
 
@@ -353,7 +358,7 @@ export default async function ProjectPage({
     )
   }
 
-  // ── الدراسة والديفي: البلانات والميتريات (من البلان إلى الديفي)، ثمّ الديفيات والعروض للحريف ──
+  // ── الدراسة والديفي: البلانات والميتريات (من البلان إلى الديفي)، ثمّ الديفيات والعروض للحريف، والمعماري ومهامه ──
   function EtudeTab() {
     return (
       <>
@@ -368,9 +373,79 @@ export default async function ProjectPage({
           />
         )}
         <div className="mt-5">
+          <ArchitectPart />
+        </div>
+        <div className="mt-5">
           <DevisPart />
         </div>
       </>
+    )
+  }
+
+  /** المعماري المختار، مهام التصميم على هذا المشروع، وزرّ سريع لطلب تسعيرة من مزوّد */
+  async function ArchitectPart() {
+    const architectId = (project!.architect_id as string | null) ?? null
+    const [{ data: architect }, missions] = await Promise.all([
+      architectId ? sb().from('suppliers').select('id, ref, company_name').eq('id', architectId).maybeSingle() : Promise.resolve({ data: null }),
+      getMissions({ projectId: id }),
+    ])
+    const arch = architect as { id: string; ref: string; company_name: string } | null
+    return (
+      <section id="file-architect" className="scroll-mt-4">
+        <Card title={t.nav.projectArchitectTitle}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {arch ? (
+              <p className="text-sm text-ink">
+                <Link href={`/${locale}/admin/fournisseurs/${arch.id}`} className="font-bold text-brand underline-offset-4 hover:underline">
+                  {arch.company_name}
+                </Link>{' '}
+                <span className="num text-xs text-muted">{ltr(arch.ref)}</span>{' '}
+                ·{' '}
+                <Link href={`/${locale}/partenaires/${partnerSlug(arch.ref)}#architect-portfolio`} target="_blank" rel="opener" className="text-xs font-semibold text-gold underline-offset-4 hover:underline">
+                  {t.nav.portfolioTitle}
+                </Link>
+              </p>
+            ) : (
+              <p className="text-sm text-muted">{t.nav.projectArchitectNone}</p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              {has('projects.missions') && (
+                <Link href={`/${locale}/admin/missions`} className={btnGhost}>
+                  {t.nav.assignMissionCta}
+                </Link>
+              )}
+              {has('purchases.request') && (
+                <Link href={`${here}?tab=chantier#achats`} className={btnGhost}>
+                  {t.nav.requestSupplierQuoteCta}
+                </Link>
+              )}
+            </div>
+          </div>
+          {missions.length > 0 && (
+            <ul className="mt-3 grid gap-2 border-t border-line pt-3">
+              {missions.map((ms) => {
+                const st = isMissionStatus(ms.status) ? ms.status : 'sent'
+                return (
+                  <li key={ms.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <Link href={`/${locale}/admin/missions/${ms.ref}`} className="font-semibold text-brand underline-offset-4 hover:underline">
+                      <span className="num">{ltr(ms.ref)}</span> · {ms.title}
+                    </Link>
+                    <span className="flex items-center gap-2">
+                      {ms.offer_fee_ht !== null && (
+                        <span className="text-end">
+                          <span className="num text-xs font-bold text-ink">{formatMoney(ms.offer_fee_ht, locale)}</span>
+                          <AmountWords amount={ms.offer_fee_ht} locale={locale} />
+                        </span>
+                      )}
+                      <Pill tone={MISSION_TONE[st]}>{t.missions.statuses[st]}</Pill>
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </Card>
+      </section>
     )
   }
 
@@ -524,12 +599,17 @@ export default async function ProjectPage({
 
   // ── المالية: الميزانية والمصاريف (صفحتها)، مبلغ العقد، الأقساط، والوثائق ──
   async function FinanceTab() {
-    const [installments, documents, { data: phaseData }, budgetRows] = await Promise.all([
+    const [installments, documents, { data: phaseData }, budgetRows, { data: paymentData }] = await Promise.all([
       canSeeEstimates ? getInstallments(id) : Promise.resolve([]),
       canSeeDocuments ? getProjectDocuments({ project_id: id }) : Promise.resolve([]),
       sb().from('project_phases').select('code, name_ar, name_fr').order('sort'),
       has('budgets.read') ? getBudgetRows(id) : Promise.resolve([]),
+      // المقبوض من الحريف (07/12/2026): يعمّر «المدفوع» و«كشف الدفعات» في فضاءه
+      canSeeEstimates
+        ? sb().from('client_payments').select('id, installment_id, amount, paid_on, method, reference, cancelled_at').eq('project_id', id).order('paid_on', { ascending: false }).order('created_at', { ascending: false })
+        : Promise.resolve({ data: [] }),
     ])
+    const payments = ((paymentData ?? []) as PaymentIn[]).map((r) => ({ ...r, amount: Number(r.amount) }))
     // «الميزانية والدفعات» كيما الماكيتة V3: المحيَّنة، الملتزَم به، والمدفوع — نفس أرقام صفحة الميزانية
     const hasBudget = budgetRows.some((r) => r.budget_id !== null)
     const money = budgetTotals(budgetRows)
@@ -615,6 +695,15 @@ export default async function ProjectPage({
               t={t}
             />
             <InstallmentsCard projectId={id} rows={installments} contractTtc={contract?.ttc ?? null} phases={phases} canManage={canPlanPayments} locale={locale} t={t} />
+            <ClientPaymentsCard
+              projectId={id}
+              installments={installments.map((r, i) => ({ id: r.id, label: r.label, amount: r.amount, due_date: r.due_date, phase_code: r.phase_code, sort: i }))}
+              payments={payments}
+              contractTtc={contract?.ttc ?? null}
+              canManage={canPlanPayments}
+              locale={locale}
+              t={t}
+            />
           </>
         )}
 

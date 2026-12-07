@@ -302,3 +302,45 @@ export default function InstallApp({ texts, mode = 'auto' }: { texts: InstallTex
     </>
   )
 }
+
+/**
+ * صفحة /application بشكل التصميم الجديد (الدفعة 6، 07/12/2026، components/ds/b6/InstallDs.tsx): نفس الكشف (التليفون،
+ * المتصفّح، مثبّت ولّا لا) ونفس نافذة Chrome المحفوظة هنا (`deferred`)، والشكل في ملفّها. `ready`: الكشف صار (في المتصفّح).
+ */
+export function useInstallState(): { ready: boolean; device: Device; browser: Browser; canPrompt: boolean; installed: boolean; install: () => Promise<void> } {
+  const [ready, setReady] = useState(false)
+  const [device, setDevice] = useState<Device>('desktop')
+  const [browser, setBrowser] = useState<Browser>('other')
+  const [canPrompt, setCanPrompt] = useState(false)
+  const [installed, setInstalled] = useState(false)
+
+  useEffect(() => {
+    const ua = navigator.userAgent
+    setDevice(deviceOf(ua, navigator.maxTouchPoints ?? 0))
+    setBrowser(browserOf(ua))
+    setInstalled(standalone())
+    setCanPrompt(deferred !== null)
+    const notify = () => setCanPrompt(true)
+    waiting.add(notify)
+    const done = () => setInstalled(true)
+    window.addEventListener('appinstalled', done)
+    if (fromAd(location.search)) visit.set('labina-ad', '1')
+    setReady(true)
+    return () => {
+      waiting.delete(notify)
+      window.removeEventListener('appinstalled', done)
+    }
+  }, [])
+
+  const install = async () => {
+    if (!deferred) return
+    const event = deferred
+    deferred = null
+    setCanPrompt(false)
+    await event.prompt()
+    const choice = await event.userChoice.catch(() => ({ outcome: 'dismissed' as const }))
+    if (choice.outcome === 'accepted') setInstalled(true)
+  }
+
+  return { ready, device, browser, canPrompt, installed, install }
+}

@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { uploadStoryPhotosAction } from '@/lib/actions/story-media'
 import { shrinkBatch } from '@/lib/photo-shrink'
+import { SpaceIcon } from '@/components/SpaceIcon'
 
 /**
  * تصاور لقصّة النجاح — «ما عندوش لا تحمل صور ولا عنده الكاميرا» (صاحب المشروع، 24/11/2026). زوز أبواب:
@@ -98,13 +99,14 @@ export default function StoryPhotoInput({
     router.refresh()
   }
 
-  const tile = 'flex min-h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-line-strong bg-canvas px-4 py-5 text-center transition hover:border-brand'
+  // لغة التصميم (الدفعة 5): مربّع أبيض بإطار متقطّع، الأيقونة ثلاثية الأبعاد على قرص ورقي، ويصفار شويّة عند المرور
+  const tile = 'flex min-h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-[22px] border-[1.5px] border-dashed border-line-strong bg-white px-4 py-5 text-center transition hover:border-ink hover:bg-[#fbf5e4]'
 
   return (
     <form onSubmit={send} className="grid gap-4">
       <label className="grid gap-1 text-sm font-semibold text-ink-soft">
         {labels.phase}
-        <select id="story-photo-phase" name="phase" defaultValue={defaultPhase} className="min-h-11 rounded-lg border border-line-strong bg-surface px-3 text-base text-ink">
+        <select id="story-photo-phase" name="phase" defaultValue={defaultPhase} className="ui-input">
           <option value="">{labels.noPhase}</option>
           {phases.map((p) => (
             <option key={p.code} value={p.code}>
@@ -116,10 +118,10 @@ export default function StoryPhotoInput({
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className={tile}>
-          <span aria-hidden="true" className="text-3xl">
-            📷
+          <span className="mb-1 grid size-14 place-items-center rounded-full bg-ground">
+            <SpaceIcon name="phone" size={36} />
           </span>
-          <span className="display text-lg font-bold text-brand">{labels.take}</span>
+          <span className="display text-lg font-bold text-ink">{labels.take}</span>
           <span className="text-xs text-muted">{labels.takeHint}</span>
           <input
             id="story-photo-camera"
@@ -135,10 +137,10 @@ export default function StoryPhotoInput({
           />
         </label>
         <label className={tile}>
-          <span aria-hidden="true" className="text-3xl">
-            🖼️
+          <span className="mb-1 grid size-14 place-items-center rounded-full bg-ground">
+            <SpaceIcon name="camera" ai="upload" size={36} />
           </span>
-          <span className="display text-lg font-bold text-brand">{labels.pick}</span>
+          <span className="display text-lg font-bold text-ink">{labels.pick}</span>
           <span className="text-xs text-muted">{labels.pickHint}</span>
           <input
             id="story-photo-pick"

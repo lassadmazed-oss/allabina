@@ -212,7 +212,7 @@ export default async function SitePayPage({ params, searchParams }: { params: Pr
             <p className="num display mt-1 text-2xl font-extrabold text-brand">{money(totals.left)}</p>
           </div>
           {canPay && myFloat && totals.left > 0 && (
-            <div className={`rounded-xl border px-3.5 py-2.5 text-sm ${shortfall > 0 ? 'border-gold bg-gold-soft' : 'border-ok/30 bg-ok-soft'}`}>
+            <div className={`rounded-xl border px-3.5 py-2.5 text-sm ${shortfall > 0 ? 'border-gold-light bg-gold-soft' : 'border-ok/30 bg-ok-soft'}`}>
               {shortfall > 0 ? (
                 <div className="grid gap-2">
                   <p className="text-xs font-bold text-ink">{s3.floatShort}</p>

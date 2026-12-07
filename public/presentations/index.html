@@ -40,6 +40,9 @@
   .brand-en { font-weight: 500; font-size: 9px; letter-spacing: .36em; line-height: 1; opacity: .8; }
   .pill { display: inline-flex; align-items: center; gap: 10px; height: 42px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .04); font-size: 15px; font-weight: 500; }
   .pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--yellow); box-shadow: 0 0 0 4px rgba(246, 195, 36, .18); }
+  .hdr-r { display: flex; align-items: center; gap: 10px; }
+  .pill.lang { font-weight: 600; transition: border-color .3s, background .3s; }
+  .pill.lang:hover { border-color: var(--yellow); background: rgba(246, 195, 36, .1); }
 
   /* hero */
   .hero { padding: 46px 0 44px; display: grid; grid-template-columns: 1.7fr 1fr; gap: 40px; align-items: end; }
@@ -96,7 +99,7 @@
   }
   @media (max-width: 560px) {
     .tips { grid-template-columns: 1fr; }
-    header .pill { display: none; }
+    header .pill:not(.lang) { display: none; }
     footer { flex-direction: column; }
   }
 </style>
@@ -111,7 +114,7 @@
 <div class="wrap">
   <header class="in">
     <span class="brand"><svg><use href="#i-logo"/></svg><span class="brand-text"><span class="brand-ar">اللّبنة</span><span class="brand-en">AL LABINA</span></span></span>
-    <span class="pill"><i></i>Équipe commerciale</span>
+    <span class="hdr-r"><a class="pill lang" href="index-ar.html" lang="ar" dir="rtl">العربية</a><span class="pill"><i></i>Équipe commerciale</span></span>
   </header>
 
   <section class="hero">

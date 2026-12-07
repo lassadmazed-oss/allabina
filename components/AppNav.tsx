@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 import Icon, { type IconName } from '@/components/Icon'
+import { activeNav } from '@/lib/nav-match'
 
 /**
  * واجهة الهاتف كتطبيق (19/11/2026) — «كتيبة برشا وماهيش منظّمة … نحبّوها منظّمة من الأوّل، تتقبل
@@ -52,11 +53,18 @@ export function Sheet({ id, title, closeLabel, children }: { id: string; title: 
       }}
     >
       <div className="app-sheet-panel">
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3">
-          <h2 className="display text-base font-bold text-brand">{title}</h2>
-          <button type="button" aria-label={closeLabel} onClick={() => ref.current?.close()} className="grid size-11 cursor-pointer place-items-center rounded-full text-ink-soft hover:bg-surface-2">
-            <Icon name="close" />
-          </button>
+        {/* التصميم: مقبض صغير فوق، العنوان بـReadex ولبنة صفراء قبلو، والغلق دائرة بإطار رقيق */}
+        <div className="sticky top-0 z-10 bg-surface px-4 pt-2 pb-3">
+          <span className="mx-auto mb-2 block h-1 w-10 rounded-full bg-line-strong" aria-hidden="true" />
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="display flex items-center gap-2 text-lg font-semibold text-ink">
+              <span className="h-[9px] w-4 shrink-0 rounded-[2px] bg-gold-light" aria-hidden="true" />
+              {title}
+            </h2>
+            <button type="button" aria-label={closeLabel} onClick={() => ref.current?.close()} className="grid size-11 cursor-pointer place-items-center rounded-full border-[1.5px] border-line text-ink hover:border-ink">
+              <Icon name="close" />
+            </button>
+          </div>
         </div>
         <div className="px-4 pt-4 pb-6">{children}</div>
       </div>
@@ -68,27 +76,11 @@ export type Tab = {
   href: string
   label: string
   icon: IconName
-  badge?: number
+  badge?: number | string
   /** الباب مفتوح على هذا المسار وحده، لا على ما تحته (الصفحة الأولى) */
   exact?: boolean
   /** مسارات أخرى تُعلِّم هذا الباب: خطوات «ابدأ مشروعك» (المحاكي، الكاتالوج) */
   also?: string[]
-}
-
-/** أطول مسار مطابق هو المفتوح: «/ar» لا يبتلع «/ar/choix» */
-function activeTab(pathname: string, tabs: Tab[]): string | null {
-  let best: string | null = null
-  let length = 0
-  for (const { href, exact, also = [] } of tabs) {
-    for (const path of [href.split('?')[0], ...also]) {
-      const on = exact ? pathname === path : pathname === path || pathname.startsWith(`${path}/`)
-      if (on && path.length > length) {
-        best = href
-        length = path.length
-      }
-    }
-  }
-  return best
 }
 
 /**
@@ -98,19 +90,20 @@ function activeTab(pathname: string, tabs: Tab[]): string | null {
  */
 export function TabBar({ tabs, label, more }: { tabs: Tab[]; label: string; more?: { target: string; label: string; /** أرقام تنتظر في صفحات خارج الشريط */ badge?: number } }) {
   const pathname = usePathname()
-  const active = activeTab(pathname, tabs)
-  const cell = 'relative flex min-h-14 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 px-1 pt-1.5 pb-1 text-[11px] leading-4 font-semibold'
+  // أطول مسار مطابق هو المفتوح: «/ar» لا يبتلع «/ar/choix» (lib/nav-match.ts)
+  const active = activeNav(pathname, tabs)
+  // التصميم (الدفعة 5): الباب المفتوح أيقونتو في حبّة صفراء، والكتابة بـReadex
+  const cell = 'relative flex min-h-14 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 px-1 pt-1.5 pb-1 font-display text-[11px] leading-4 font-medium'
 
   return (
     <nav aria-label={label} data-tabbar className="app-tabbar">
       {tabs.map((tab) => {
         const on = tab.href === active
         return (
-          <Link key={tab.href} href={tab.href} aria-current={on ? 'page' : undefined} className={`${cell} ${on ? 'text-brand' : 'text-muted'}`}>
-            <span className={`absolute inset-x-5 top-0 h-0.5 rounded-full ${on ? 'bg-gold-light' : 'bg-transparent'}`} aria-hidden="true" />
-            <span className="relative">
-              <Icon name={tab.icon} />
-              {tab.badge ? <span className="num absolute -end-2.5 -top-1 min-w-4 rounded-full bg-gold-light px-1 text-center text-[10px] leading-4 font-bold text-brand-deep">{tab.badge}</span> : null}
+          <Link key={tab.href} href={tab.href} aria-current={on ? 'page' : undefined} className={`${cell} ${on ? 'text-ink' : 'text-muted'}`}>
+            <span className={`relative grid h-7 w-12 place-items-center rounded-full transition ${on ? 'bg-gold-light' : ''}`}>
+              <Icon name={tab.icon} className="size-[1.3rem]" />
+              {tab.badge ? <span className="num absolute -end-1.5 -top-1 min-w-4 rounded-full bg-ink px-1 text-center text-[10px] leading-4 font-bold text-gold-light">{tab.badge}</span> : null}
             </span>
             <span className="max-w-full truncate">{tab.label}</span>
           </Link>
@@ -118,9 +111,9 @@ export function TabBar({ tabs, label, more }: { tabs: Tab[]; label: string; more
       })}
       {more && (
         <SheetButton target={more.target} className={`${cell} text-muted`}>
-          <span className="relative">
-            <Icon name="more" />
-            {more.badge ? <span className="num absolute -end-2.5 -top-1 min-w-4 rounded-full bg-gold-light px-1 text-center text-[10px] leading-4 font-bold text-brand-deep">{more.badge}</span> : null}
+          <span className="relative grid h-7 w-12 place-items-center rounded-full">
+            <Icon name="more" className="size-[1.3rem]" />
+            {more.badge ? <span className="num absolute -end-1.5 -top-1 min-w-4 rounded-full bg-ink px-1 text-center text-[10px] leading-4 font-bold text-gold-light">{more.badge}</span> : null}
           </span>
           <span className="max-w-full truncate">{more.label}</span>
         </SheetButton>

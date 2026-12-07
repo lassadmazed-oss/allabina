@@ -59,7 +59,7 @@ export default async function ToolsPage({ params, searchParams }: { params: Prom
       ) : (
         <div id="tools-groups" className="grid items-start gap-3 @3xl:grid-cols-2">
           {groups.map((g) => {
-            const waiting = g.inside.reduce((sum, i) => sum + (i.badge ?? 0), 0)
+            const waiting = g.inside.reduce((sum, i) => sum + (typeof i.badge === 'number' ? i.badge : 0), 0)
             return (
               <details key={g.key} id={`tools-${g.key}`} open={!!q || waiting > 0 || groups.length === 1} className="group rounded-2xl border border-line bg-surface">
                 <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
@@ -79,7 +79,7 @@ export default async function ToolsPage({ params, searchParams }: { params: Prom
                 <ul className="grid gap-2 px-4 pb-4 @lg:grid-cols-2">
                   {g.inside.map((i) => (
                     <li key={i.href}>
-                      <Link href={i.href} className="flex min-h-12 items-center justify-between gap-2 rounded-lg border border-line bg-canvas px-3 py-2 text-sm font-semibold text-brand transition hover:border-brand hover:bg-brand-soft">
+                      <Link href={i.href} className="flex min-h-12 items-center justify-between gap-2 rounded-[16px] border-[1.5px] border-line bg-white px-3.5 py-2 text-sm font-display font-medium text-ink transition hover:border-ink hover:bg-[#fbf5e4]">
                         <span className="flex min-w-0 items-center gap-2">
                           {i.icon && <Icon name={i.icon} className="size-5 shrink-0" />}
                           <span className="min-w-0">{i.label}</span>

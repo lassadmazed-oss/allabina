@@ -45,11 +45,11 @@ export function BellButton({ unread: fromServer, label, className }: { unread: n
       aria-label={unread > 0 ? `${label} (${unread})` : label}
       aria-haspopup="dialog"
       onClick={() => (document.getElementById(DIALOG) as HTMLDialogElement | null)?.showModal()}
-      className={`relative grid size-11 cursor-pointer place-items-center rounded-full hover:bg-white/10 ${className ?? ''}`}
+      className={`relative grid size-11 cursor-pointer place-items-center rounded-full border border-white/15 bg-white/5 hover:bg-white/10 ${className ?? ''}`}
     >
       <Icon name="bell" />
       {unread > 0 && (
-        <span className="num absolute end-0.5 top-0.5 min-w-5 rounded-full bg-gold-light px-1 text-center text-[11px] leading-5 font-bold text-brand-deep" aria-hidden="true">
+        <span className="num absolute -end-1 -top-1 min-w-5 rounded-full bg-gold-light px-1 text-center text-[11px] leading-5 font-bold text-ink shadow-[0_0_0_2px_var(--color-ink)]" aria-hidden="true">
           {unread > 99 ? '99+' : unread}
         </span>
       )}
@@ -129,38 +129,41 @@ export function NotificationCenter({
       id={DIALOG}
       ref={ref}
       aria-labelledby={`${DIALOG}-title`}
-      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-0 text-ink shadow-xl backdrop:bg-brand-deep/40"
+      // التصميم (الدفعة 5): نافذة بيضاء بزوايا 26 وظلّ التصميم، العنوان بـReadex بجرس على قرص أصفر، والأسطر تصفار شويّة عند المرور
+      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-[26px] border-0 bg-surface p-0 text-ink shadow-[0_0_0_1px_rgb(20_23_26/0.06),0_40px_80px_-28px_rgb(0_0_0/0.6)] backdrop:bg-ink/45"
     >
-      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-        <h2 id={`${DIALOG}-title`} className="display flex items-center gap-2 text-base font-bold text-brand">
-          <Icon name="bell" className="size-5" />
+      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3.5">
+        <h2 id={`${DIALOG}-title`} className="display flex items-center gap-2.5 text-lg font-semibold text-ink">
+          <span className="grid size-9 place-items-center rounded-full bg-gold-light text-ink">
+            <Icon name="bell" className="size-[1.1rem]" />
+          </span>
           {labels.title}
           {unread > 0 && (
-            <span className="num rounded-full bg-gold-soft px-2 text-xs font-bold text-brand-deep" title={labels.unread}>
+            <span className="num rounded-full bg-ink px-2 text-xs font-bold text-gold-light" title={labels.unread}>
               {unread}
             </span>
           )}
         </h2>
         <form method="dialog">
-          <button type="submit" aria-label={labels.close} className="grid size-9 cursor-pointer place-items-center rounded-full text-muted hover:bg-surface-2">
+          <button type="submit" aria-label={labels.close} className="grid size-11 cursor-pointer place-items-center rounded-full border-[1.5px] border-line text-ink hover:border-ink">
             <Icon name="close" className="size-5" />
           </button>
         </form>
       </div>
 
       {items.length === 0 ? (
-        <p className="px-4 py-6 text-sm text-muted">{labels.empty}</p>
+        <p className="px-4 py-7 text-center text-sm text-muted">{labels.empty}</p>
       ) : (
         <ul id="notification-list" className="max-h-[60vh] overflow-y-auto">
           {items.map((n) => {
             const read = isRead(n)
             const body = (
               <>
-                <span className={`mt-1.5 size-2 shrink-0 rounded-full ${read ? 'bg-transparent' : 'bg-gold'}`} aria-hidden="true" />
+                <span className={`mt-2 size-2.5 shrink-0 rounded-full ${read ? 'bg-line' : 'bg-gold-light shadow-[0_0_0_3px_rgb(246_195_36/0.25)]'}`} aria-hidden="true" />
                 <span className="min-w-0 flex-1">
                   <span className={`block text-sm leading-6 ${read ? 'text-ink-soft' : 'font-semibold text-ink'}`}>
                     {n.text}
-                    {n.ref && <span className="num ms-1.5 text-xs font-semibold text-brand">{ltr(n.ref)}</span>}
+                    {n.ref && <span className="num ms-1.5 rounded-full bg-ground px-1.5 py-px font-display text-xs font-medium text-ink-soft">{ltr(n.ref)}</span>}
                   </span>
                   <span className="text-xs text-faint">{formatDate(n.at)}</span>
                 </span>
@@ -169,7 +172,7 @@ export function NotificationCenter({
             return (
               <li key={n.id} className="border-b border-line last:border-b-0">
                 {n.href ? (
-                  <NotificationLink id={n.id} href={n.href} locale={locale} read={read} onOpen={onOpen} className="flex items-start gap-3 px-4 py-3 hover:bg-surface-2">
+                  <NotificationLink id={n.id} href={n.href} locale={locale} read={read} onOpen={onOpen} className="flex items-start gap-3 px-4 py-3 transition hover:bg-[#fbf5e4]">
                     {body}
                   </NotificationLink>
                 ) : (
@@ -183,7 +186,7 @@ export function NotificationCenter({
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3">
         {allHref ? (
-          <Link href={allHref} prefetch={false} onClick={() => ref.current?.close()} className="text-sm font-semibold text-brand underline underline-offset-4">
+          <Link href={allHref} prefetch={false} onClick={() => ref.current?.close()} className="inline-flex min-h-11 items-center font-display text-sm font-medium text-ink underline decoration-gold-light decoration-2 underline-offset-[6px] hover:decoration-ink">
             {labels.all}
           </Link>
         ) : (
@@ -200,7 +203,7 @@ export function NotificationCenter({
             <input type="hidden" name="back" value={pathname} />
             {/* «علّمهم مقروءين» يمسّ إشعارات هالفضاء برك (04/12/2026) */}
             <input type="hidden" name="space" value={space} />
-            <button type="submit" className="min-h-10 cursor-pointer rounded-lg border border-line-strong px-3 text-sm font-semibold text-ink hover:border-brand">
+            <button type="submit" className="min-h-11 cursor-pointer rounded-full border-[1.5px] border-ink/20 px-4 font-display text-sm font-medium text-ink hover:border-ink">
               {labels.markRead}
             </button>
           </form>

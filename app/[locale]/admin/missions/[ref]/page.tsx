@@ -2,12 +2,12 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import AmountWords from '@/components/AmountWords'
 import { Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
-import { decideMissionAction, shareMissionDocumentsAction } from '@/lib/actions/missions'
+import { decideMissionAction, replyMissionMessageAction, shareMissionDocumentsAction } from '@/lib/actions/missions'
 import { requireStaff } from '@/lib/auth'
 import { fileTypeLabel, sizeLabel } from '@/lib/files'
 import { formatDate, formatMoney, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
-import { getMissionByRef, getMissionDocuments, getMissionPartners, getMissionProjects, getProjectDocuments, type MissionDocument } from '@/lib/mission-queries'
+import { getMissionByRef, getMissionDocuments, getMissionMessages, getMissionPartners, getMissionProjects, getProjectDocuments, type MissionDocument } from '@/lib/mission-queries'
 import { MISSION_TONE, isMissionStatus, teamCan } from '@/lib/missions'
 import { isTrade, phoneLabel } from '@/lib/partners'
 
@@ -34,10 +34,11 @@ export default async function MissionPage({
   const mission = await getMissionByRef(decodeURIComponent(ref))
   if (!mission) notFound()
 
-  const [projects, partners, docs, projectDocs] = await Promise.all([
+  const [projects, partners, docs, messages, projectDocs] = await Promise.all([
     getMissionProjects([mission.project_id]),
     getMissionPartners([mission.supplier_id]),
     getMissionDocuments(mission.id),
+    getMissionMessages(mission.id),
     canManage && teamCan(mission.status, 'share') ? getProjectDocuments(mission.project_id) : Promise.resolve([] as MissionDocument[]),
   ])
   const project = projects.get(mission.project_id)
@@ -181,6 +182,39 @@ export default async function MissionPage({
               )}
             </Card>
           </section>
+
+          {(messages.length > 0 || (canManage && teamCan(mission.status, 'reply'))) && (
+            <section id="messages" className="scroll-mt-4">
+              <Card title={m.messagesTitle}>
+                {messages.length > 0 && (
+                  <ul className="mb-4 grid gap-2">
+                    {messages.map((msg) => (
+                      <li key={msg.id} className={`rounded-xl border px-3 py-2 text-sm ${msg.sender_kind === 'team' ? 'border-[#f2d77e] bg-gold-soft/40' : 'border-line bg-surface-2'}`}>
+                        <span className="block text-xs font-bold text-muted">
+                          {msg.sender_kind === 'team' ? t.nav.rfqTeamReply : (partner?.company_name ?? m.architect)} · <span className="num font-normal">{formatDate(msg.created_at)}</span>
+                        </span>
+                        <p className="mt-1 whitespace-pre-wrap text-ink">{msg.body}</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {canManage && teamCan(mission.status, 'reply') && (
+                  <form action={replyMissionMessageAction} className="grid gap-3">
+                    <input type="hidden" name="locale" value={locale} />
+                    <input type="hidden" name="ref" value={mission.ref} />
+                    <Field label={m.replyLabel}>
+                      <textarea name="body" required minLength={2} maxLength={1000} rows={2} className="ui-input" />
+                    </Field>
+                    <div>
+                      <button type="submit" className={btnPrimary}>
+                        {m.replySubmit}
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </Card>
+            </section>
+          )}
         </div>
 
         <div className="grid gap-5">

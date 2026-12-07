@@ -66,7 +66,7 @@ export default function DayEntryFields({
                 type="button"
                 id="day-last"
                 onClick={() => setBody((b) => mergeLines(b, last.body))}
-                className="inline-flex min-h-11 items-center rounded-full border border-gold/40 bg-gold-soft px-4 text-sm font-semibold text-brand-deep transition hover:border-gold focus-visible:ring-2 focus-visible:ring-brand"
+                className="inline-flex min-h-11 items-center rounded-full border border-[#f2d77e] bg-gold-soft px-4 text-sm font-semibold text-brand-deep transition hover:border-gold-light focus-visible:ring-2 focus-visible:ring-brand"
               >
                 {last.label}
               </button>

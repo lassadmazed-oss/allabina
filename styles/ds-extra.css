@@ -135,3 +135,27 @@ body:has(.ds-chrome) { background: #F7F5EF; }
   content-visibility: auto;
   contain-intrinsic-size: auto 900px;
 }
+
+/* الفرنسي: كلمات القائمة أطول من العربي بقرابة 200 px، والكبسولة كانت تفيض فوق 1100 («Démarrer mon projet» يتقصّ
+   كي الحساب والسلّة ظاهرين). من 1301 وفوق: الحشو والخطّ يصغرو شويّة، اسم الحساب يولّي الحرف برك (الاسم يقعد للقارئ
+   وفي title)، والرأس ياخو 60 px زايدين. من 1101 لـ1300: القائمة تتلمّ كيما التليفون (الزرّ والسلّة الدائرة). العربي ما يتبدّلش. */
+@media (min-width: 1301px) {
+  [dir='ltr'] :where(.ds) .site-header>.container { max-width: 1300px; }
+  [dir='ltr'] :where(.ds) .nav-links>a, [dir='ltr'] :where(.ds) .dd-btn { padding: 0 10px; font-size: 14px; }
+  [dir='ltr'] :where(.ds) .nu-login>span:not(.nu-av) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+/* من 1400 الرقم متاع التليفون يبان (style.css) ويزيد قرابة 60 px: الرأس الفرنسي ياخو 1380 */
+@media (min-width: 1400px) {
+  [dir='ltr'] :where(.ds) .site-header>.container { max-width: 1380px; }
+}
+@media (min-width: 1101px) and (max-width: 1300px) {
+  [dir='ltr'] :where(.ds) .nav-links, [dir='ltr'] :where(.ds) .nav-util { display: none; }
+  [dir='ltr'] :where(.ds) .nav-toggle { display: inline-flex; }
+  [dir='ltr'] :where(.ds) .nav-actions { margin-inline-start: auto; }
+  [dir='ltr'] :where(.ds) .ds-basket-phone {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex-shrink: 0; height: 44px; min-width: 44px; padding: 0 12px;
+    border-radius: 999px; border: 1px solid rgba(255, 255, 255, .2); color: #fff; text-decoration: none;
+    font-family: var(--font-head); font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums;
+  }
+  [dir='ltr'] :where(.ds) .ds-basket-phone .i { width: 18px; height: 18px; color: var(--yellow); }
+}

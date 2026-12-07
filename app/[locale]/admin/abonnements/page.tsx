@@ -159,7 +159,7 @@ export default async function PackRequestsPage({ params, searchParams }: { param
                 const pending = r.status === 'pending'
                 const payment = payments.get(r.id)
                 return (
-                  <li key={r.id} id={`demande-${r.id}`} className="@container scroll-mt-4 rounded-xl border border-gold/60 bg-surface p-4">
+                  <li key={r.id} id={`demande-${r.id}`} className="@container scroll-mt-4 rounded-xl border border-[#f2d77e] bg-surface p-4">
                     <div className="grid gap-4 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] @3xl:items-start">
                       <div className="min-w-0 text-sm">
                         {who(r)}

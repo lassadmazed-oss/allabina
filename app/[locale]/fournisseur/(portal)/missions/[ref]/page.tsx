@@ -1,13 +1,13 @@
 import { notFound } from 'next/navigation'
 import AmountWords from '@/components/AmountWords'
 import { Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
-import { declineMissionAction, deliverMissionAction, offerMissionAction, uploadMissionDocumentAction } from '@/lib/actions/missions'
+import { clarifyMissionAction, declineMissionAction, deliverMissionAction, offerMissionAction, provisionalMissionAction, uploadMissionDocumentAction } from '@/lib/actions/missions'
 import { requireSupplier } from '@/lib/auth'
 import LargeFileInput from '@/components/LargeFileInput'
 import { acceptOf, fileTypeLabel, sizeLabel } from '@/lib/files'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getMissionDocuments, getMissionProjects, getPartnerMission, partnerView, type MissionDocument } from '@/lib/mission-queries'
+import { getMissionDocuments, getMissionMessages, getMissionProjects, getPartnerMission, partnerView, type MissionDocument } from '@/lib/mission-queries'
 import { MISSION_TONE, architectCan, isMissionStatus } from '@/lib/missions'
 import { getProjectTypes } from '@/lib/project-queries'
 import { getGovernorates } from '@/lib/queries'
@@ -41,7 +41,13 @@ export default async function PartnerMissionPage({
   const mission = await getPartnerMission(session.supplierId, decodeURIComponent(ref))
   if (!mission) notFound()
 
-  const [projects, docs, governorates, types] = await Promise.all([getMissionProjects([mission.project_id]), getMissionDocuments(mission.id), getGovernorates(), getProjectTypes()])
+  const [projects, docs, messages, governorates, types] = await Promise.all([
+    getMissionProjects([mission.project_id]),
+    getMissionDocuments(mission.id),
+    getMissionMessages(mission.id),
+    getGovernorates(),
+    getProjectTypes(),
+  ])
   const full = projects.get(mission.project_id)
   const project = full ? partnerView(full) : null
   const status = isMissionStatus(mission.status) ? mission.status : 'sent'
@@ -167,6 +173,20 @@ export default async function PartnerMissionPage({
               ) : (
                 !mission.offered_at && <Empty>{m.offer.none}</Empty>
               )}
+              {architectCan(mission.status, 'provisional') && (
+                <form action={provisionalMissionAction} className="mt-4 flex flex-wrap items-end gap-2 border-t border-line pt-4">
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="ref" value={mission.ref} />
+                  <div className="min-w-48 flex-1">
+                    <Field label={`${m.provisional.title} — ${m.provisional.note}`} optional={t.common.optional}>
+                      <input name="note" maxLength={1000} className="ui-input" />
+                    </Field>
+                  </div>
+                  <button type="submit" className={`${btnGhost} ${btnSmall} min-h-10`}>
+                    {m.provisional.submit}
+                  </button>
+                </form>
+              )}
               {architectCan(mission.status, 'decline') && (
                 <form action={declineMissionAction} className="mt-4 flex flex-wrap items-end gap-2 border-t border-line pt-4">
                   <input type="hidden" name="locale" value={locale} />
@@ -183,6 +203,40 @@ export default async function PartnerMissionPage({
               )}
             </Card>
           </section>
+
+          {/* ── طلب معطيات والمراسلات ── */}
+          {(architectCan(mission.status, 'clarify') || messages.length > 0) && (
+            <section id="clarify" className="scroll-mt-4">
+              <Card title={m.messagesTitle}>
+                {messages.length > 0 && (
+                  <ul className="mb-4 grid gap-2">
+                    {messages.map((msg) => (
+                      <li key={msg.id} className={`rounded-xl border px-3 py-2 text-sm ${msg.sender_kind === 'team' ? 'border-[#f2d77e] bg-gold-soft/40' : 'border-line bg-surface-2'}`}>
+                        <span className="block text-xs font-bold text-muted">
+                          {msg.sender_kind === 'team' ? t.nav.rfqTeamReply : m.architect} · <span className="num font-normal">{formatDate(msg.created_at)}</span>
+                        </span>
+                        <p className="mt-1 whitespace-pre-wrap text-ink">{msg.body}</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {architectCan(mission.status, 'clarify') && (
+                  <form action={clarifyMissionAction} className="grid gap-3">
+                    <input type="hidden" name="locale" value={locale} />
+                    <input type="hidden" name="ref" value={mission.ref} />
+                    <Field label={m.clarify.label}>
+                      <textarea name="body" required minLength={2} maxLength={1000} rows={2} className="ui-input" />
+                    </Field>
+                    <div>
+                      <button type="submit" className={btnGhost}>
+                        {m.clarify.submit}
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </Card>
+            </section>
+          )}
 
           {/* ── الخدمة ── */}
           {(architectCan(mission.status, 'upload') || docs.delivered.length > 0) && (

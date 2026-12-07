@@ -57,7 +57,8 @@ describe('يتفرّج برك، وملاحظاتو بالإيميل', () => {
   it('الإيميل لعنوان الشركة، بالموضوع ورقم المطلب، وواحد على كلّ نهار', () => {
     expect(page).toContain('mailto:${COMPANY.email}?subject=${encodeURIComponent(subject)}')
     expect(page).toContain('const subject = `${x.mailSubject} ${request.ref}`')
-    expect(page).toContain('mailto(`${subject} — ${plainDay(r.date)}`)')
+    // قائمة التقارير في components/client/ClientReports.tsx (07/12/2026)، نفسها في باب «صور الورشة»
+    expect(read('components/client/ClientReports.tsx')).toContain('mailto(`${subject} — ${plainDay(r.date)}`)')
     expect(page).toContain('id="client-site-mail"')
   })
 

@@ -222,13 +222,13 @@ h1, h2, h3, .display {
    بالضبط (@apply). في طبقة components: أيّ نمط مكتوب حذاها (text-center، w-28…) يغلبها. components/ui.tsx */
 @layer components {
   .ui-th {
-    @apply border-b border-line-strong px-3 py-2 text-start text-xs font-semibold whitespace-nowrap text-muted;
+    @apply border-b border-line bg-surface-2 px-3 py-2.5 text-start font-display text-xs font-medium whitespace-nowrap text-muted;
   }
   .ui-td {
-    @apply border-b border-line px-3 py-2.5 align-top text-sm;
+    @apply border-b border-line px-3 py-3 align-top text-sm;
   }
   .ui-input {
-    @apply min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink transition placeholder:text-faint focus:border-brand focus:outline-none;
+    @apply min-h-11 w-full rounded-[14px] border-[1.5px] border-line bg-white px-3.5 py-2 text-sm font-medium text-ink transition placeholder:font-normal placeholder:text-[#a3a8ad] hover:border-[#cfc8b6] focus:border-ink focus:outline-none;
   }
   /* المنشورات (03/12/2026، «صغّر صفحة المنشورات»): زرّ الشبكة، خانة النصّ وزرّ «سجّل النصّ» يتعاودو ثلاث مرّات في كلّ منشور */
   .social-text {
@@ -1296,8 +1296,11 @@ a.ad-chip:hover {
   margin: 14mm;
 }
 @media print {
+  /* «انتقل إلى المحتوى» (07/12/2026، «في الطباعة نشوف البوتون … انتقل إلى المحتوى، ما عندوش معنى»): في الشاشة
+     مخبّي فوق، أمّا الطابعة تعاود ترسم العناصر الـfixed في كلّ ورقة وكان يطلع في آخر كلّ صفحة. */
   aside,
   .no-print,
+  .skip-link,
   .app-bar,
   .app-tabbar,
   .app-sheet,
@@ -5248,5 +5251,292 @@ a.story-cta {
   .wiz-how-arrow {
     animation: none;
     transition: none;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════════════════════
+   لغة التصميم في الفضاءات (الدفعة 5، 07/12/2026) — صاحب المشروع: «اخدم على الصفحات الكلّ اللي ما صمّمتهمش باش يجيو
+   كيما الجديد». الفضاءات (الحريف، الشريك، الإدارة، مهام الفريق) ما عندهمش توأم في allabina-desing، فياخذو رموزو:
+   الحبر #14171A، الأصفر #F6C324، الورق، Readex للعناوين، الأزرار حبّات، الخانات 14px بحلقة صفراء، البطاقات البيضاء
+   22px بظلّ التصميم، واللبنة الصفراء الصغيرة (.brick / .kicker) كإمضاء. القطع في components/ui.tsx وShell.tsx؛ وهنا
+   اللي ما يكفيهوش كلاس: نرجّعو الألوان المكتوبة باليد في المراحل اللي قبل (الأخضر المريمي، العنبري، الأزرق المخضرّ).
+   آخر الملفّ: يغلب اللي قبلو. التنظيم والأبواب ما تبدّلوش.
+   ══════════════════════════════════════════════════════════════════════════════════════════════ */
+.space-shell {
+  --sp-shadow: 0 1px 2px rgb(20 23 26 / 0.04), 0 18px 40px -30px rgb(20 23 26 / 0.32);
+  background: var(--color-ground);
+}
+/* العناوين الكلّ بـReadex كيما التصميم (قبل كانت h2/h3 بخطّ النصّ وثقيلة 800) */
+.space-shell :is(h1, h2, h3, .display) {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.space-shell h1,
+.space-shell h1.display {
+  font-weight: 700;
+}
+.space-shell .page-head h1 {
+  font-size: clamp(1.75rem, 3vw, 2.45rem);
+  line-height: 1.2;
+}
+.space-shell .page-head p {
+  font-size: 0.97rem;
+}
+
+/* ── القائمة الجانبية والرأس: حبر التصميم، وضوء أصفر خفيف من فوق كيما .dd-feature ── */
+.space-shell > header.app-bar {
+  background: var(--color-ink);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.06);
+}
+@media (min-width: 1024px) {
+  .space-shell > aside {
+    background:
+      radial-gradient(90% 32% at 50% 0%, rgb(246 195 36 / 0.09), transparent 70%),
+      var(--color-ink);
+    box-shadow: none;
+  }
+  [dir='rtl'] .space-shell > aside {
+    box-shadow: none;
+  }
+}
+.space-shell > aside :is(a, button, summary):focus-visible,
+.space-shell > header.app-bar :is(a, button, summary):focus-visible {
+  outline-color: var(--color-gold-light);
+}
+/* الأيقونات ثلاثية الأبعاد (components/SpaceIcon.tsx): الصورة على قدّ قرصها */
+.sp-ic3d > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+.sp-brand .brand-mark {
+  filter: drop-shadow(0 4px 10px rgb(232 179 71 / 0.25));
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.sp-brand:hover .brand-mark {
+  transform: rotate(-90deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-brand .brand-mark {
+    transition: none;
+  }
+}
+
+/* ── الشريط السفلي على الهاتف: الحبّة الصفراء تعلّم الباب المفتوح، بلا الخطّ الأصفر متاع الهويّة الصفراء ── */
+.space-shell .app-tabbar a[aria-current='page']::before {
+  display: none;
+}
+.space-shell .app-tabbar {
+  border-top-color: var(--color-line);
+  box-shadow: 0 -10px 30px -18px rgb(20 23 26 / 0.25);
+}
+.app-sheet {
+  border-radius: 28px 28px 0 0;
+}
+.app-sheet::backdrop {
+  background: rgb(20 23 26 / 0.5);
+}
+
+/* ── اللوحات والأرقام ── */
+.space-shell .card {
+  border-radius: 22px;
+  box-shadow: var(--sp-shadow);
+}
+.space-shell .card > div:first-child > h2 {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.space-shell main section.rounded-2xl.border.bg-surface {
+  box-shadow: var(--sp-shadow);
+}
+.space-shell .stat {
+  border-radius: 18px;
+  box-shadow: var(--sp-shadow);
+}
+.space-shell .stat > .num {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.space-shell a.stat:hover {
+  border-color: var(--color-ink);
+  background: #fff;
+}
+/* الرقم المميّز: خطّ أصفر تحتو كيما .po-gold — الأصفر ما يكونش كتابة على الأبيض */
+.stat-gold {
+  background: linear-gradient(transparent 62%, rgb(246 195 36 / 0.75) 62% 92%, transparent 92%);
+  padding-inline: 0.06em;
+}
+
+/* ── «شنوّة لازم تعمل توّا»: البطاقة الفحمية كيما .dd-feature / .m-dark ── */
+.space-shell section.dash-today {
+  border-radius: 26px;
+  background:
+    radial-gradient(60% 90% at 0% 100%, rgb(246 195 36 / 0.16), transparent 70%),
+    linear-gradient(155deg, #14171a 0%, #23282d 100%);
+  box-shadow: 0 30px 60px -36px rgb(20 23 26 / 0.6);
+}
+.space-shell section.dash-today #dashboard-todo a {
+  border-radius: 16px;
+}
+
+/* ── الخانات: المربّعات والدوائر صفراء بعلامة فحمية (auth.css .ax-cb)، وزرّ الملفّ حبّة ── */
+.space-shell :is(input[type='checkbox'], input[type='radio']) {
+  accent-color: var(--color-gold-light);
+}
+.space-shell input[type='file']::file-selector-button {
+  border: 1.5px solid rgb(20 23 26 / 0.2);
+  border-radius: 999px;
+  background: #fff;
+  padding: 0.4rem 1rem;
+  font-family: var(--font-display);
+  font-weight: 500;
+}
+.space-shell input[type='file']::file-selector-button:hover {
+  border-color: var(--color-ink);
+}
+
+/* ── الجداول: رأس على الورق، والسطر يصفار شويّة عند المرور ── */
+.space-shell .table-wrap tbody tr:hover {
+  background: #fbf8ef;
+}
+
+/* ── .v2-site / .v2-space (التصوّر الثاني، 02/12/2026): نرجّعو ألوانهم المكتوبة باليد لرموز التصميم ── */
+.space-shell .v2-site .v2-eyebrow {
+  gap: 0.6rem;
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--color-muted);
+}
+.space-shell .v2-site .v2-eyebrow::before {
+  width: 16px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--color-gold-light);
+}
+.space-shell .v2-site .pill {
+  border-radius: 999px;
+  padding: 0.125rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.space-shell .v2-site .callout {
+  border-radius: 16px;
+}
+.space-shell .v2-site .callout-info {
+  border-color: #f2d77e;
+  background: var(--color-gold-soft);
+}
+/* التبويبات (أقسام الحضيرة، أسابيع الخلاص…): حبّات بيضاء، والمفتوح حبر بكتابة بيضاء (.po-trades) */
+.space-shell .v2-site nav > a.rounded-full {
+  border-radius: 999px;
+  padding: 0.42rem 0.95rem;
+  font-family: var(--font-display);
+  font-weight: 500;
+}
+.space-shell .v2-site nav > a.rounded-full:not(.bg-gold-soft) {
+  border: 1.5px solid var(--color-line);
+  background: #fff;
+}
+.space-shell .v2-site nav > a.rounded-full:not(.bg-gold-soft):hover {
+  border-color: var(--color-ink);
+  background: #fff;
+}
+.space-shell .v2-site nav > a.rounded-full[aria-current='page'],
+.space-shell .v2-site nav > a.rounded-full[aria-current='page']:hover {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: #fff;
+}
+.space-shell .v2-site ol > li > a.rounded-full {
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-weight: 500;
+}
+.space-shell .v2-site table thead {
+  background: var(--color-surface-2);
+}
+.space-shell .v2-site table .ui-th {
+  border-bottom-color: var(--color-line);
+  font-weight: 500;
+  color: var(--color-muted);
+}
+.space-shell .v2-site table .ui-td {
+  border-bottom-color: var(--color-line);
+}
+@media screen {
+  .space-shell .v2-site dl.grid > div {
+    border-radius: 14px;
+    background: var(--color-ground);
+  }
+}
+.space-shell .v2-site #pay-list > li {
+  border-radius: 18px;
+}
+/* «أين وصل مطلبي»: اللي تعدّا رقمو في قرص أصفر، اللي توّا قرص فحمي بكتابة صفراء (auth.css .ax-steps) */
+.space-shell .v2-space ol > li:has(> span.num.rounded-full:first-child) {
+  border-radius: 16px;
+}
+.space-shell .v2-space ol > li.bg-brand-soft:has(> span.num.rounded-full:first-child) {
+  border-color: var(--color-line);
+  background: #fff;
+  color: var(--color-ink);
+}
+.space-shell .v2-space ol > li.bg-brand-soft > span.num.rounded-full:first-child {
+  background: var(--color-gold-light);
+  color: var(--color-ink);
+}
+.space-shell .v2-space ol > li.bg-gold-soft[aria-current='step'] {
+  border-color: #f2d77e;
+}
+.space-shell .v2-space ol > li.bg-gold-soft[aria-current='step'] > span.num.rounded-full:first-child {
+  background: var(--color-ink);
+  color: var(--color-gold-light);
+}
+.space-shell .v2-space ol > li.text-faint > span.num.rounded-full:first-child {
+  border: 1.5px solid var(--color-line-strong);
+}
+.space-shell .v2-space ul > li > a.rounded-lg.border,
+.space-shell .v2-space ul > li.rounded-lg.border {
+  border-radius: 16px;
+}
+.space-shell .v2-space ul > li > a.rounded-lg.border:hover {
+  border-color: var(--color-ink);
+  background: #fbf5e4;
+}
+
+/* ── اللي مكتوب باليد في الصفحات (موش من components/ui.tsx): نفس الأشكال بلا ما نمسّو كلّ صفحة ──
+   الخانات بزوايا 14 وإطار 1.5 بلون الخطّ؛ الأزرار المليانة والحبّات المؤطّرة (inline-flex) حبّات بخطّ Readex.
+   البطاقات والأسطر (flex/grid بإطار) ما تتمسّش: الحبّة تتعمل للكلمة القصيرة، موش لسطر فيه برشا كلام. */
+.space-shell :is(input:not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='color'], [type='hidden'], [type='submit'], [type='button']), select, textarea):is(.rounded, .rounded-md, .rounded-lg, .rounded-xl) {
+  border-radius: 14px;
+}
+.space-shell :is(input:not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='color'], [type='hidden'], [type='submit'], [type='button']), select, textarea).border {
+  border-width: 1.5px;
+}
+.space-shell :is(input, select, textarea).border-line-strong:not(:focus-visible) {
+  border-color: var(--color-line);
+}
+.space-shell :is(input, select, textarea).border-line-strong:not(:focus-visible):hover {
+  border-color: #cfc8b6;
+}
+.space-shell main :is(a, button, summary):is(.bg-brand, .bg-gold-light, .bg-ink):is(.rounded, .rounded-md, .rounded-lg, .rounded-xl),
+.space-shell main :is(a, button).inline-flex.border:is(.rounded, .rounded-md, .rounded-lg, .rounded-xl) {
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-weight: 500;
+}
+
+/* الورقة: لا أرضية ولا ظلال متاع الفضاءات — الدوسي، الفاتورة والكشف يطبعو أبيض نظيف كيما قبل */
+@media print {
+  .space-shell {
+    background: #fff;
+  }
+  .space-shell :is(.card, .stat, section, article, li, a, button) {
+    box-shadow: none !important;
   }
 }

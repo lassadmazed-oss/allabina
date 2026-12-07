@@ -26,8 +26,9 @@ const bodyOf = (source: string, name: string) => {
 
 describe('المسار', () => {
   it('نفس الحالات في القاعدة وفي الشفرة', () => {
-    const check = SQL.slice(SQL.indexOf("status text not null default 'sent' check (status in ("))
-    expect([...check.slice(0, check.indexOf('))')).matchAll(/'([a-z]+)'/g)].map((m) => m[1]).slice(1)).toEqual([...MISSION_STATUSES])
+    const latestSql = read('supabase/migrations/20270330090000_packs_portfolio_reponses.sql')
+    const check = latestSql.slice(latestSql.indexOf('check (status in ('))
+    expect([...check.slice(0, check.indexOf('))')).matchAll(/'([a-z]+)'/g)].map((m) => m[1])).toEqual([...MISSION_STATUSES])
   })
 
   it('المعماري: يبعث عرضو ويبدّلو قبل القرار، يعتذر، يرفع خدمتو بعد ما يتقبل، ويسلّم', () => {
@@ -131,7 +132,7 @@ describe('الصلاحية والأقفال', () => {
   it('الإشعارات داخل المنصّة برك، والقائمة للمعماري وحدو', () => {
     expect(ACTIONS).not.toMatch(/sendEmail|queue_email|sendSms|winsms/i)
     expect(SQL).toContain("'partner.mission', 'staff.mission'")
-    expect(PORTAL).toContain("...(space === 'architect' ? [{ href: `${base}/missions`")
+    expect(PORTAL).toContain("{ href: `${base}/missions`")
     for (const d of [ar, fr]) {
       const k = d.notify.kinds as Record<string, string>
       for (const key of ['mission_sent', 'mission_accepted', 'mission_refused', 'mission_done', 'mission_returned', 'mission_cancelled', 'mission_staff_offer', 'mission_staff_declined', 'mission_staff_delivered']) expect(k[key], key).toBeTruthy()

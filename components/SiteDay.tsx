@@ -764,7 +764,7 @@ export function MyFloatCard({
         </dl>
       )}
       {pending && (
-        <Link href={requestHref ?? '#'} className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gold/40 bg-gold-soft px-3 py-2 text-sm">
+        <Link href={requestHref ?? '#'} className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#f2d77e] bg-gold-soft px-3 py-2 text-sm">
           <span className="font-semibold text-gold">
             {f.requestPending}: <span className="num">{formatMoney(pending.amount, locale)}</span>
             <AmountWords amount={pending.amount} locale={locale} />
@@ -810,12 +810,12 @@ export function AdvancesCard({
     <Card title={f.title} hint={f.hint} className="mt-5">
       <div id="avances" className="scroll-mt-4 grid gap-4">
         {waiting.length > 0 && (
-          <div id="ahda-requests" className="grid gap-2 rounded-lg border border-gold/40 bg-gold-soft p-3">
+          <div id="ahda-requests" className="grid gap-2 rounded-lg border border-[#f2d77e] bg-gold-soft p-3">
             <p className="text-sm font-bold text-gold">{f.requestsTitle}</p>
             <ul className="grid gap-2">
               {waiting.map((r) => (
                 <li key={r.id}>
-                  <Link href={`/${locale}/admin/projets/${projectId}/budget/ahda/${r.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2 hover:border-gold">
+                  <Link href={`/${locale}/admin/projets/${projectId}/budget/ahda/${r.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2 hover:border-gold-light">
                     <span className="min-w-0 text-sm text-ink">
                       <span className="num me-2 text-xs text-muted">{ltr(r.ref)}</span>
                       <strong>{r.requester}</strong>

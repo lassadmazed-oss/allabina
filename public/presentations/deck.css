@@ -914,6 +914,17 @@ body.idle .ctrl { opacity: 0; transform: translate(-50%, 20px); pointer-events: 
 .dark .steps-list li.done b { background: rgba(246, 195, 36, .16); color: var(--yellow); }
 
 /* packs slide footer */
+/* free profile strip under the three packs (Packs v2): logical properties, so it mirrors by itself in RTL */
+.packs.tight .pack { gap: 12px; padding: 28px 30px 28px; }
+.packs.tight .pack ul { gap: 10px; padding-top: 16px; }
+.free-band { display: flex; align-items: center; gap: 22px; margin: 20px 0 18px; padding: 14px 24px; border-radius: 20px; border: 1.5px dashed #CFC9BA; background: rgba(255, 255, 255, .55); }
+.free-band .fb-tag { flex-shrink: 0; display: inline-grid; place-items: center; height: 44px; padding: 0 16px; border-radius: 14px; background: var(--ink); color: var(--yellow); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.free-band p { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.free-band p b { font-size: 21px; font-weight: 600; }
+.free-band p span { font-size: 16px; color: var(--muted-2); }
+.free-band ul { display: flex; gap: 10px; margin-inline-start: auto; flex-wrap: nowrap; }
+.free-band li { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 999px; background: var(--paper); font-size: 15px; color: var(--muted); white-space: nowrap; }
+.free-band li svg { width: 15px; height: 15px; color: var(--yellow-3); }
 .packs-foot { display: flex; align-items: center; justify-content: space-between; gap: 30px; margin-top: auto; }
 .packs-foot .value { padding: 20px 26px; }
 .packs-foot .value small { flex-shrink: 0; }

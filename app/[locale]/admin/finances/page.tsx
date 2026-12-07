@@ -85,7 +85,7 @@ export default async function FinancesPage({ params }: { params: Promise<{ local
           <ul id="finance-moves" className="grid gap-2 @lg:grid-cols-2">
             {moves.map((m) => (
               <li key={m.href}>
-                <Link href={m.href} className="flex min-h-12 items-center justify-between gap-3 rounded-lg border border-line bg-canvas px-3 py-2 font-semibold text-brand transition hover:border-brand hover:bg-brand-soft">
+                <Link href={m.href} className="flex min-h-12 items-center justify-between gap-3 rounded-[16px] border-[1.5px] border-line bg-white px-3.5 py-2 font-display font-medium text-ink transition hover:border-ink hover:bg-[#fbf5e4]">
                   <span className="flex min-w-0 items-center gap-2.5">
                     {m.icon && <Icon name={m.icon} className="size-5 shrink-0" />}
                     <span className="min-w-0">{m.label}</span>

@@ -100,7 +100,7 @@ export default async function SitesPage({
             // قصّة النجاح مهمّة وحدها (25/11/2026): من كُلّف بها وحدها يرى بطاقة القصّة، لا بطاقة الحضيرة
             if (s.storyOnly)
               return (
-                <li key={s.id} className="flex flex-col gap-3 rounded-xl border border-gold/40 bg-surface p-4 sm:p-5">
+                <li key={s.id} className="flex flex-col gap-3 rounded-xl border border-[#f2d77e] bg-surface p-4 sm:p-5">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
                       <Link href={`${base}/${s.id}`} className="display block text-lg font-bold text-brand underline-offset-4 hover:underline">
@@ -115,7 +115,7 @@ export default async function SitesPage({
                       )}
                     </span>
                     </div>
-                    <span className="rounded-full border border-gold/40 bg-gold-soft px-3 py-1 text-xs font-semibold text-gold">{t.chantier.story}</span>
+                    <span className="rounded-full border border-[#f2d77e] bg-gold-soft px-3 py-1 text-xs font-semibold text-gold">{t.chantier.story}</span>
                   </div>
                   <p className="text-sm text-muted">
                     {t.chantier.storyTeam.onStory}

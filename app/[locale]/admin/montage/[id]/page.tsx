@@ -169,7 +169,7 @@ export default async function MontageProjectPage({
             finals.map((f) => {
               const done = new Map((posts.get(f.id) ?? []).map((p) => [p.network, p]))
               return (
-                <article key={f.id} className={`grid gap-4 rounded-xl border p-3 md:grid-cols-[minmax(0,18rem)_1fr] ${f.in_story ? 'border-gold' : 'border-line'}`}>
+                <article key={f.id} className={`grid gap-4 rounded-xl border p-3 md:grid-cols-[minmax(0,18rem)_1fr] ${f.in_story ? 'border-gold-light' : 'border-line'}`}>
                   <MediaTile media={f} t={t} src={f.storage_path ? play.get(f.storage_path) : undefined}>
                     {about(f)}
                     <div className="flex flex-wrap gap-2">{storyToggle(f)}</div>

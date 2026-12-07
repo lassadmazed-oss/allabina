@@ -145,7 +145,7 @@ export default async function ProspectCardPage({
           <span className="num grid size-5 place-items-center rounded-full bg-brand-soft text-[11px] font-extrabold text-brand">1</span>
           {t.admin3.commercial.cardFlow.stage}
         </a>
-        <Link href={`${list}/presentation?ref=${encodeURIComponent(prospect.ref)}`} className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-gold bg-gold-soft px-3.5 text-ink transition hover:border-brand">
+        <Link href={`${list}/presentation?ref=${encodeURIComponent(prospect.ref)}`} className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-gold-light bg-gold-soft px-3.5 text-ink transition hover:border-brand">
           <span className="num grid size-5 place-items-center rounded-full bg-brand text-[11px] font-extrabold text-gold-light">2</span>
           {t.admin3.commercial.cardFlow.pitch}
         </Link>

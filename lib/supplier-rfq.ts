@@ -90,40 +90,61 @@ export async function getRfqsFor(supplierId: string): Promise<RfqLine[]> {
     .sort((a, b) => (b.submitted_at ?? '').localeCompare(a.submitted_at ?? ''))
 }
 
+export const RFQ_RESPONSE_KINDS = ['pending', 'quote', 'details', 'alternative', 'declined'] as const
+export type RfqResponseKind = (typeof RFQ_RESPONSE_KINDS)[number]
+
+export type RfqMessage = { id: string; request_id: string; supplier_id: string; sender_kind: 'supplier' | 'team'; body: string; created_at: string }
+
 export type RfqDetail = {
   request: { id: string; ref: string; status: string; needed_by: string | null; submitted_at: string | null; governorate_code: string | null; lot: { name_ar: string; name_fr: string } | null }
   items: { id: string; quantity: number; unit_code: string; material: { ref: string; name_ar: string; name_fr: string } }[]
+  response: { kind: RfqResponseKind; note: string | null; supply_mode: 'supply_only' | 'supply_install' | null; responded_at: string | null }
+  messages: RfqMessage[]
   quote: {
     id: string
     ref: string
     status: string
+    response_kind: 'quote' | 'alternative'
+    supply_mode: 'supply_only' | 'supply_install'
     delivery_days: number | null
     valid_until: string | null
     payment_terms: string | null
     note: string | null
     submitted_at: string
     prices: Map<string, number>
+    alternatives: Map<string, string>
   } | null
 }
 
 /** طلب سعرٍ واحد كما يراه المزوّد. غير المستشار فيه ← null («غير موجود»). */
 export async function getRfq(supplierId: string, requestId: string): Promise<RfqDetail | null> {
-  const { data: consulted } = await sb().from('purchase_request_suppliers').select('request_id').eq('request_id', requestId).eq('supplier_id', supplierId).maybeSingle()
+  const { data: consulted } = await sb()
+    .from('purchase_request_suppliers')
+    .select('request_id, response_kind, response_note, supply_mode, responded_at')
+    .eq('request_id', requestId)
+    .eq('supplier_id', supplierId)
+    .maybeSingle()
   if (!consulted) return null
 
-  const [{ data: request }, { data: itemData }, { data: quote }] = await Promise.all([
+  const [{ data: request }, { data: itemData }, { data: quote }, { data: msgData }] = await Promise.all([
     sb().from('purchase_requests').select('id, ref, status, needed_by, submitted_at, projects(governorate_code), work_categories(name_ar, name_fr)').eq('id', requestId).maybeSingle(),
     sb().from('purchase_request_items').select('id, quantity, unit_code, materials(ref, name_ar, name_fr)').eq('request_id', requestId).order('created_at'),
     sb()
       .from('supplier_quotes')
-      .select('id, ref, status, delivery_days, valid_until, payment_terms, note, submitted_at, supplier_quote_items(request_item_id, unit_price)')
+      .select('id, ref, status, response_kind, supply_mode, delivery_days, valid_until, payment_terms, note, submitted_at, supplier_quote_items(request_item_id, unit_price, alternative_text)')
       .eq('request_id', requestId)
       .eq('supplier_id', supplierId)
       .maybeSingle(),
+    sb().from('rfq_messages').select('id, request_id, supplier_id, sender_kind, body, created_at').eq('request_id', requestId).eq('supplier_id', supplierId).order('created_at'),
   ])
   if (!request || !(RFQ_VISIBLE as readonly string[]).includes(request.status as string)) return null
 
-  const q = quote as unknown as (Omit<NonNullable<RfqDetail['quote']>, 'prices'> & { supplier_quote_items: { request_item_id: string; unit_price: number }[] }) | null
+  const q = quote as unknown as (Omit<NonNullable<RfqDetail['quote']>, 'prices' | 'alternatives'> & { supplier_quote_items: { request_item_id: string; unit_price: number; alternative_text: string | null }[] }) | null
+  const alternatives = new Map<string, string>()
+  for (const row of q?.supplier_quote_items ?? []) {
+    if (row.alternative_text) alternatives.set(row.request_item_id, row.alternative_text)
+  }
+  const c = consulted as { response_kind?: string; response_note?: string | null; supply_mode?: string | null; responded_at?: string | null }
   return {
     request: {
       id: request.id as string,
@@ -140,17 +161,27 @@ export async function getRfq(supplierId: string, requestId: string): Promise<Rfq
       unit_code: i.unit_code,
       material: i.materials,
     })),
+    response: {
+      kind: ((RFQ_RESPONSE_KINDS as readonly string[]).includes(c.response_kind ?? '') ? c.response_kind : 'pending') as RfqResponseKind,
+      note: c.response_note ?? null,
+      supply_mode: c.supply_mode === 'supply_install' ? 'supply_install' : c.supply_mode === 'supply_only' ? 'supply_only' : null,
+      responded_at: c.responded_at ?? null,
+    },
+    messages: (msgData ?? []) as RfqMessage[],
     quote: q
       ? {
           id: q.id,
           ref: q.ref,
           status: q.status,
+          response_kind: q.response_kind === 'alternative' ? 'alternative' : 'quote',
+          supply_mode: q.supply_mode === 'supply_install' ? 'supply_install' : 'supply_only',
           delivery_days: q.delivery_days,
           valid_until: q.valid_until,
           payment_terms: q.payment_terms,
           note: q.note,
           submitted_at: q.submitted_at,
           prices: new Map(q.supplier_quote_items.map((i) => [i.request_item_id, Number(i.unit_price)])),
+          alternatives,
         }
       : null,
   }
