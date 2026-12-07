@@ -196,7 +196,9 @@ export async function todayTasks(session: Session, t: Dict, locale: Locale): Pro
   count('over', money.reduce((sum, p) => sum + p.totals.overLines, 0), 'review', 'finance', 'coins', d.overLots, `${base}/finances`)
   count('prices', prices, 'review', 'finance', 'coins', d.pricesPending, `${base}/prix`)
   count('materials', materialsPending, 'review', 'study', 'box', d.materialsPending, `${base}/materiaux?status=pending`)
-  count('packs', packs, 'todo', 'partners', 'star', d.todoPacks, `${base}/abonnements`)
+  // V4 (07/12/2026): a partner waiting for activation is in countPackFollowup ('pending' / 'requested') AND in the
+  // "suppliers waiting" line below — counted twice. The follow-up line keeps the others (pack requests, ends of subscription).
+  count('packs', Math.max(0, packs - suppliersPending), 'todo', 'partners', 'star', d.todoPacks, `${base}/abonnements`)
   count('pros', pros, 'review', 'partners', 'helmet', d.todoPros, `${base}/candidatures`)
   count('ads', ads, 'todo', 'partners', 'megaphone', d.todoAds, `${base}/publicite`)
   count('articles', articles, 'review', 'partners', 'choices', d.todoArticles, `${base}/choix`)

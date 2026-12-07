@@ -1,13 +1,14 @@
 'use server'
 
 import { rememberDevice } from '@/lib/citizen-devices'
-import { headers } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { emailPartnerSignup } from '@/lib/emails'
 import { adoptVisitorBasket } from '@/lib/board-draft'
 import { PASSWORD_MIN, normalizePhone, phoneAlias } from '@/lib/citizens'
 import { DEV_ACCOUNTS, devLoginEnabled } from '@/lib/dev-login'
+import { SHORT_SESSION_COOKIE } from '@/lib/ds/remember'
 import { citizenNext, EMAIL_MAX, isEmailAddress, withFlash } from '@/lib/form'
 import { keyHash, takeFormSlot } from '@/lib/form-limits'
 import { toLocale } from '@/lib/i18n'
@@ -99,6 +100,9 @@ export async function logoutAction(form: FormData): Promise<void> {
   const keep = next !== '' && citizenNext(next, locale) === next ? `?next=${encodeURIComponent(next)}` : ''
   const client = await authClient()
   await client.auth.signOut()
+  // «خلّيني داخل» (V4): العلامة تمشي مع الجلسة، والدخول الجاي يبدا من الافتراضي
+  const store = await cookies()
+  store.delete(SHORT_SESSION_COOKIE)
   redirect(`/${locale}/${AFTER_LOGOUT.includes(back) ? back : 'connexion'}${keep}`)
 }
 

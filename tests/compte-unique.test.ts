@@ -154,9 +154,13 @@ describe('«فضاءاتك» في الهيكل', () => {
   })
 
   it('تحت الاسم في الإدارة، أدوار الفريق برك', () => {
+    // V4 (agent 3): read once per request in lib/auth.ts, shared by the frame and «اليوم»
     const admin = read('app/[locale]/admin/layout.tsx')
-    expect(admin).toContain('const staffRoles = session.roles.filter((r) => (STAFF_ROLES as readonly string[]).includes(r))')
-    expect(admin).toContain(".in('code', staffRoles)")
+    expect(admin).toContain("getStaffRoleNames().then((names) => names.map((r) => nameOf(locale, r)).join(' · '))")
+    const auth = read('lib/auth.ts')
+    expect(auth).toContain('export const getStaffRoleNames = cache(async ()')
+    expect(auth).toContain('const staffRoles = (session?.roles ?? []).filter((r) => (STAFF_ROLES as readonly string[]).includes(r))')
+    expect(auth).toContain(".in('code', staffRoles)")
   })
 })
 

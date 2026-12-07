@@ -105,10 +105,13 @@ describe('العمليات والشاشات', () => {
   })
 
   it('القائمة: اللي في السلّة يتخبّى، و«احذف» موش للمشروع «جارٍ»', () => {
-    const list = read('app/[locale]/admin/projets/page.tsx')
-    expect(list).toContain("query = query.is('deleted_at', null)")
-    expect(list).toContain("{canDelete && p.status !== 'active' && (")
-    expect(list).toContain('href={`${base}/${p.id}/supprimer`}')
+    // V4 (agent 3): the list reads in components/admin/projects/queries.ts; «احذف» lives on the project file (its trash bar)
+    const list = read('components/admin/projects/queries.ts')
+    expect(list).toContain(".select(COLUMNS, { count: 'exact' }).is('deleted_at', null)")
+    expect(list).toContain(".select('id', { count: 'exact', head: true }).is('deleted_at', null)")
+    const file = read('app/[locale]/admin/projets/[id]/page.tsx')
+    expect(file).toContain("{(project.deleted_at || status !== 'active') && (")
+    expect(file).toContain("canDelete={has('projects.delete')}")
   })
 
   it('شاشة التأكيد تقول شنوّة مربوط، والمشروع «جارٍ» بلا زرّ', () => {

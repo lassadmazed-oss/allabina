@@ -3,7 +3,7 @@ import { cache } from 'react'
 import { redirect } from 'next/navigation'
 import { authClient, sb } from '@/lib/supabase'
 import type { Locale } from '@/lib/i18n'
-import { RETIRED_PERMISSIONS, type Permission } from '@/lib/rbac'
+import { RETIRED_PERMISSIONS, STAFF_ROLES, type Permission } from '@/lib/rbac'
 
 /**
  * من أنا، وماذا يحقّ لي — كرّاس الشروط §10.3.
@@ -126,6 +126,18 @@ export function homeOf(session: Session, locale: Locale): string {
   if (session.kind === 'citizen') return `/${locale}/citoyen`
   return `/${locale}`
 }
+
+/**
+ * أدوار الفريق متاع الحساب، بترتيبها (تحت الاسم في الإدارة، وفي «اليوم»): تتقرا مرّة وحدة في الطلب (V4، 07/12).
+ * دور «مزوّد» متاع شركتو (الحساب الواحد، 26/11/2026) موش منها: يبان في «فضاءاتك».
+ */
+export const getStaffRoleNames = cache(async (): Promise<{ name_ar: string; name_fr: string }[]> => {
+  const session = await getSession()
+  const staffRoles = (session?.roles ?? []).filter((r) => (STAFF_ROLES as readonly string[]).includes(r))
+  if (!staffRoles.length) return []
+  const { data } = await sb().from('roles').select('name_ar, name_fr, sort').in('code', staffRoles).order('sort')
+  return (data ?? []) as { name_ar: string; name_fr: string }[]
+})
 
 /**
  * موظّف، وله هذه الصلاحية (إن طُلبت). غيره يُردّ: للدخول أو لصفحة المنع.

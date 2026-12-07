@@ -28,7 +28,7 @@ describe('الأداء الافتراضي متاع العقد من الإدار�
 
   it('الخانة: عقد جديد ولّا ما تكتبش يبدا بنسبة الإدارة، والعقد المكتوب يقعد بنسبتو', () => {
     expect(read('components/ProjectForm.tsx')).toContain('defaultValue={inField(values.contract_vat_rate ?? defaultVat)}')
-    expect(read('app/[locale]/admin/projets/nouveau/page.tsx')).toContain('defaultVat={vat}')
+    expect(read('app/[locale]/admin/projets/page.tsx')).toContain('getActiveStaff(), getVatRate(), getConstructionMethods(false)')
     expect(read('app/[locale]/admin/projets/[id]/modifier/page.tsx')).toContain(
       'contract_vat_rate: project.contract_amount === null ? await getVatRate() : Number(project.contract_vat_rate),'
     )

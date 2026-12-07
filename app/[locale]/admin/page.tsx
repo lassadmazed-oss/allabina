@@ -1,286 +1,257 @@
 import Link from 'next/link'
-import Icon, { type IconName } from '@/components/Icon'
-import { SpaceIcon } from '@/components/SpaceIcon'
-import SubmitOnChange from '@/components/SubmitOnChange'
-import { Stat, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
-import { requireStaff } from '@/lib/auth'
-import { OPEN_PROJECT_STATUSES } from '@/lib/estimate-rules'
+import { Suspense } from 'react'
+import { Btn, Card, Chips, Count, Empty, Grid, MoreItem, Money, PageHead, Section, Skel, Stat, Stats, Table, withN, type Col, type Row } from '@/components/admin/kit'
+import { getSaturdayPay, getTodayNumbers } from '@/components/admin/today/queries'
+import { getStaffRoleNames, requireStaff } from '@/lib/auth'
 import { formatDate, formatNumber, ltr } from '@/lib/format'
-import { getDict, toLocale } from '@/lib/i18n'
+import { getDict, nameOf, toLocale, type Dict, type Locale } from '@/lib/i18n'
 import { PIPELINE_STAGES } from '@/lib/pipeline'
-import { countByStage } from '@/lib/pipeline-queries'
-import { sb } from '@/lib/supabase'
+import { tunisToday } from '@/lib/sites'
 import { BUCKETS, TEAMS, todayTasks, type Bucket, type Team, type TodayTask } from '@/lib/today-queue'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: getDict(toLocale((await params).locale)).admin3.doors.today }
-}
-
-/** منشئ فلتر PostgREST — بلا أنواع مولَّدة للقاعدة بعد، فنوعه مفتوح */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Filter = any
-
-const count = async (table: string, filter: (q: Filter) => Filter): Promise<number> => {
-  const { count: n } = await filter(sb().from(table).select('id', { count: 'exact', head: true }))
-  return n ?? 0
-}
-
-// لغة التصميم (الدفعة 5): للمصادقة قرص أصفر، يلزم يتعمل قرص فحمي بأيقونة صفراء، والانتظار قرص ورقي
-const BUCKET_TILE: Record<Bucket, string> = {
-  review: 'bg-gold-light text-ink',
-  todo: 'bg-ink text-gold-light',
-  wait: 'bg-ground text-muted',
+  return { title: getDict(toLocale((await params).locale)).v4admin.doors.today }
 }
 
 /**
- * «اليوم» (النموذج V3، صاحب المشروع، 02/12/2026: «التجربة متاع الإدارة تكون هكا وإلا أسهل»): بلاصة لوحة القيادة،
- * قائمة خدمة وحدة. فوق: كم حاجة تستنّى تدخّل. تحتها الفرز (الكلّ · يلزم يتعمل · للمصادقة · في الانتظار) و«منظور
- * الفريق»، وكلّ سطر بزرّ واحد يحلّ الشاشة. الأرقام اللي كانت في اللوحة (الحرفاء والكاتالوج) ما تنحّاتش: تحت، مطويّة.
- * الميزانيات مشات للمالية.
+ * «اليوم» (V4, 07/12/2026; PLAN A-series: the role's sentence, 3 counters, the line for Saturday's pay and the partners).
+ * One work list for the whole team (lib/today-queue.ts): each line says what to do, why, who, and opens the screen.
+ * - Top: hello + the sentence for this account; the one main action is the task mode (/tache).
+ * - The 3 counters ARE the filters of the list (to do · for approval · waiting); the team view is one row of chips.
+ * - Saturday's pay (money people) and the partners waiting (partner people) stream in under it, without blocking the list.
+ * - The old dashboard numbers stay, folded at the bottom (streamed too). The old "quick path" links went into "more".
  */
 export default async function TodayPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ f?: string; v?: string }> }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
+  const v = t.v4admin
+  const w = v.today
   const y = t.admin3.today
   const session = await requireStaff(locale)
   const has = (p: string) => session.permissions.has(p)
   const base = `/${locale}/admin`
-  const numbersOn = has('catalog.read')
 
-  const [tasks, numbers] = await Promise.all([
+  const [tasks, roleName] = await Promise.all([
     todayTasks(session, t, locale),
-    numbersOn
-      ? Promise.all([
-          count('materials', (q) => q.eq('status', 'validated')),
-          count('material_categories', (q) => q.eq('is_active', true)),
-          count('suppliers', (q) => q.eq('status', 'active')),
-          has('projects.read') ? count('projects', (q) => q.in('status', [...OPEN_PROJECT_STATUSES])) : Promise.resolve(0),
-          has('citizens.read') ? count('housing_requests', (q) => q.not('status', 'in', '(refused,completed)')) : Promise.resolve(0),
-          has('citizens.read') ? countByStage() : Promise.resolve(null),
-        ])
-      : Promise.resolve(null),
+    getStaffRoleNames().then((names) => (names[0] ? nameOf(locale, names[0]) : null)),
   ])
 
-  // «منظور الفريق»: الفرق اللي عندها سطور عند صاحب الحساب برك — كلّ واحد يشوف فريقو
+  // «منظور الفريق»: الفرق اللي عندها سطور عند صاحب الحساب برك
   const teams = TEAMS.filter((team) => tasks.some((x) => x.team === team))
   const view: Team | 'all' = teams.includes(sp.v as Team) ? (sp.v as Team) : 'all'
   const inView = view === 'all' ? tasks : tasks.filter((x) => x.team === view)
-  const counts = { all: inView.length, todo: 0, review: 0, wait: 0 } as Record<Bucket | 'all', number>
+  const counts = { todo: 0, review: 0, wait: 0 } as Record<Bucket, number>
   for (const x of inView) counts[x.bucket]++
   const bucket: Bucket | 'all' = (BUCKETS as readonly string[]).includes(sp.f ?? '') ? (sp.f as Bucket) : 'all'
   const shown = bucket === 'all' ? inView : inView.filter((x) => x.bucket === bucket)
-  const toAct = counts.todo + counts.review
-  const hrefOf = (f: Bucket | 'all') => {
+  const hrefOf = (f: Bucket | 'all', team: Team | 'all' = view) => {
     const q = new URLSearchParams()
     if (f !== 'all') q.set('f', f)
-    if (view !== 'all') q.set('v', view)
+    if (team !== 'all') q.set('v', team)
     const s = q.toString()
-    return s ? `${base}?${s}#today-list` : `${base}#today-list`
+    return s ? `${base}?${s}` : base
   }
 
-  // مسار العمل السريع حسب صلاحيات صاحب الحساب: كلّ واحد يبدا من مهمّتو المخصّصة فقط بضغطة وحدة، حاجة تعدّي لحاجة
+  // hello + the sentence for this account
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Africa/Tunis' }).format(new Date()))
+  const first = session.fullName.trim().split(/\s+/)[0] ?? ''
+  const all = counts.todo + counts.review + counts.wait
+  const sentence = all === 0 ? w.sentenceNone : counts.review > 0 ? withN(w.sentenceSome, all).replace('{r}', String(counts.review)) : withN(w.sentenceTodo, all)
+  const dateLabel = new Intl.DateTimeFormat(locale === 'ar' ? 'ar-TN-u-nu-latn' : 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Tunis' }).format(new Date())
+
+  // the old "quick path" of each role, now behind "more"
   const fs = y.flowSteps
-  const flowSteps: { href: string; label: string; icon: IconName; accent?: boolean }[] = [
-    { href: `/${locale}/tache`, label: t.tache.openTaskMode, icon: 'grid', accent: true },
-  ]
+  const shortcuts: { href: string; label: string; ai: string }[] = []
   if (has('suppliers.read')) {
-    flowSteps.push(
-      { href: `${base}/prospection/presentation`, label: fs.pitch, icon: 'star' },
-      { href: `${base}/prospection`, label: fs.prospects, icon: 'phone' },
-    )
-    if (has('suppliers.subscribe') || has('suppliers.packs')) {
-      flowSteps.push({ href: `${base}/abonnements`, label: fs.subs, icon: 'store' })
-    }
-    if (has('suppliers.ads')) {
-      flowSteps.push({ href: `${base}/publicite`, label: fs.ads, icon: 'megaphone' })
-    }
+    shortcuts.push({ href: `${base}/prospection/presentation`, label: fs.pitch, ai: 'megaphone' }, { href: `${base}/prospection`, label: fs.prospects, ai: 'phone' })
+    if (has('suppliers.subscribe') || has('suppliers.packs')) shortcuts.push({ href: `${base}/abonnements`, label: fs.subs, ai: 'medal' })
+    if (has('suppliers.ads')) shortcuts.push({ href: `${base}/publicite`, label: fs.ads, ai: 'megaphone' })
   }
-  if (has('media.publish')) {
-    flowSteps.push({ href: `${base}/montage`, label: t.nav.montage, icon: 'camera', accent: flowSteps.length === 0 })
-  }
-  if (has('citizens.read')) {
-    flowSteps.push(
-      { href: `${base}/demandes`, label: fs.requests, icon: 'file' },
-      { href: `${base}/suivi`, label: fs.pipeline, icon: 'kanban' },
-    )
-  }
-  if (has('estimates.read') && !has('citizens.read')) {
-    flowSteps.push({ href: `${base}/devis`, label: t.nav.estimates, icon: 'calc', accent: flowSteps.length === 0 })
-  }
-  if (has('purchases.read') && !has('budgets.read')) {
-    flowSteps.push({ href: `${base}/achats`, label: t.nav.purchases, icon: 'basket', accent: flowSteps.length === 0 })
-  }
-  if (has('projects.read')) {
-    flowSteps.push({ href: `${base}/projets`, label: fs.projects, icon: 'building' })
-  }
-  if (has('sites.work')) {
-    flowSteps.push({ href: `${base}/chantiers`, label: fs.sites, icon: 'helmet', accent: flowSteps.length === 0 })
-  }
-  if (has('budgets.read')) {
-    flowSteps.push(
-      { href: `${base}/finances`, label: fs.finance, icon: 'coins' },
-      { href: `${base}/kashf`, label: fs.statement, icon: 'file' },
-    )
-  }
+  if (has('media.publish')) shortcuts.push({ href: `${base}/montage`, label: t.nav.montage, ai: 'site-mini' })
+  if (has('citizens.read')) shortcuts.push({ href: `${base}/demandes`, label: fs.requests, ai: 'addressbook' }, { href: `${base}/suivi`, label: fs.pipeline, ai: 'roadmap' })
+  if (has('estimates.read') && !has('citizens.read')) shortcuts.push({ href: `${base}/devis`, label: t.nav.estimates, ai: 'calculator' })
+  if (has('purchases.read') && !has('budgets.read')) shortcuts.push({ href: `${base}/achats`, label: t.nav.purchases, ai: 'shop' })
+  if (has('projects.read')) shortcuts.push({ href: `${base}/projets`, label: fs.projects, ai: 'factory' })
+  if (has('sites.work')) shortcuts.push({ href: `${base}/chantiers`, label: fs.sites, ai: 'hardhat' })
+  if (has('budgets.read')) shortcuts.push({ href: `${base}/finances`, label: fs.finance, ai: 'coins' }, { href: `${base}/kashf`, label: fs.statement, ai: 'addressbook' })
+
+  const partnerTasks = tasks.filter((x) => x.team === 'partners' && x.n)
+  const showPay = has('budgets.read')
+  const showPartners = has('suppliers.read')
+
+  const cols: Col[] = [
+    { key: 'task', label: w.task, phone: 'title' },
+    { key: 'ref', label: w.ref, phone: 'meta', width: '8rem' },
+    { key: 'who', label: w.who, phone: 'meta', width: '10rem' },
+    { key: 'since', label: w.since, phone: 'meta', width: '7rem', num: true },
+  ]
+  const rows: Row[] = shown.map((x) => ({
+    key: x.key,
+    href: x.href,
+    tone: x.bucket === 'review' ? 'gold' : undefined,
+    cells: {
+      task: <TaskCell x={x} />,
+      ref: x.ref ? <bdi className="num">{ltr(x.ref)}</bdi> : null,
+      who: x.who,
+      since: x.since ? formatDate(x.since) : null,
+    },
+    actions: (
+      <Btn href={x.href} size="sm" kind={x.bucket === 'review' ? 'primary' : 'line'} prefetch={false}>
+        {x.cta}
+      </Btn>
+    ),
+  }))
 
   return (
     <>
-      <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          {/* التصميم: لبنة صفراء صغيرة فوق العنوان (.brick) */}
-          <span className="mb-3 block h-[9px] w-4 rounded-[2px] bg-gold-light" aria-hidden="true" />
-          <h1 className="display text-3xl font-extrabold text-ink sm:text-4xl">{t.admin3.doors.today}</h1>
-          <p className="mt-2 max-w-[72ch] text-muted">{y.lede}</p>
-        </div>
-        {teams.length > 1 && (
-          <form id="today-view" className="grid min-w-44 gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
-            <label htmlFor="today-view-select">{y.view}</label>
-            {bucket !== 'all' && <input type="hidden" name="f" value={bucket} />}
-            <SubmitOnChange id="today-view-select" name="v" defaultValue={view} label={y.view} submitLabel={y.viewSave} className="ui-input h-11 font-semibold">
-              <option value="all">{y.teams.all}</option>
-              {teams.map((team) => (
-                <option key={team} value={team}>
-                  {y.teams[team]}
-                </option>
+      <PageHead
+        kicker={dateLabel}
+        title={`${hour < 13 ? w.morning : w.evening}${first ? `${locale === 'ar' ? '،' : ','} ${first}` : ''}`}
+        sub={`${roleName ?? w.roleFallback} · ${sentence}`}
+        action={
+          <Btn href={`/${locale}/tache`} kind="gold" ai="toolbox">
+            {t.tache.openTaskMode}
+          </Btn>
+        }
+        more={
+          shortcuts.length > 0 ? (
+            <>
+              {shortcuts.map((s) => (
+                <MoreItem key={s.href} href={s.href} ai={s.ai} label={s.label} />
               ))}
-            </SubmitOnChange>
-          </form>
-        )}
-      </header>
+            </>
+          ) : undefined
+        }
+        moreLabel={w.shortcuts}
+        closeLabel={v.close}
+      >
+        {teams.length > 1 ? (
+          <Chips
+            label={y.view}
+            items={[{ href: hrefOf(bucket, 'all'), label: y.teams.all, count: tasks.length, on: view === 'all' }, ...teams.map((team) => ({ href: hrefOf(bucket, team), label: y.teams[team], count: tasks.filter((x) => x.team === team).length, on: view === team }))]}
+          />
+        ) : null}
+      </PageHead>
 
-      {/* ── مسار العمل السريع حسب الدور: حاجة تعدّي لحاجة ── */}
-      {flowSteps.length > 0 && (
-        <nav id="today-flow" aria-label={y.flowLabel} className="mb-4 flex gap-2 overflow-x-auto pb-1">
-          {flowSteps.map((step, i) => (
-            <Link
-              key={step.href}
-              href={step.href}
-              className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border-[1.5px] px-4 font-display text-sm font-medium transition ${
-                step.accent
-                  ? 'border-gold-light bg-gold-light text-ink hover:bg-[#ffd54a]'
-                  : 'border-line bg-white text-ink hover:border-ink'
-              }`}
-            >
-              <Icon name={step.icon} className="size-4 shrink-0" />
-              <span>{step.label}</span>
-              {i < flowSteps.length - 1 && <Icon name="chevron" className="size-3.5 opacity-45 rtl:-scale-x-100" />}
-            </Link>
-          ))}
-        </nav>
-      )}
+      <Stats label={w.counters}>
+        <Stat value={formatNumber(counts.review)} label={y.buckets.review} hint={w.reviewHint} tone={counts.review > 0 ? 'gold' : undefined} ai="medal" href={hrefOf(bucket === 'review' ? 'all' : 'review')} on={bucket === 'review'} />
+        <Stat value={formatNumber(counts.todo)} label={y.buckets.todo} hint={w.todoHint} ai="toolbox" href={hrefOf(bucket === 'todo' ? 'all' : 'todo')} on={bucket === 'todo'} />
+        <Stat value={formatNumber(counts.wait)} label={y.buckets.wait} hint={w.waitHint} ai="stopwatch" href={hrefOf(bucket === 'wait' ? 'all' : 'wait')} on={bucket === 'wait'} />
+      </Stats>
 
-      {/* ── الإشارة: كم حاجة تستنّى تدخّل ── */}
-      {/* التصميم (.dd-feature / .m-dark): بطاقة فحمية، الأيقونة على قرص أبيض، والرقم كبير بالأصفر */}
-      <section id="today-signal" className="relative mb-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 overflow-hidden rounded-[24px] bg-[linear-gradient(155deg,#14171a_0%,#23282d_100%)] px-4 py-4 text-white shadow-[0_30px_60px_-40px_rgb(20_23_26/0.7)] sm:px-5">
-        <span className="grid size-12 place-items-center rounded-full bg-white">
-          <SpaceIcon name={toAct > 0 ? 'clock' : 'star'} size={32} />
-        </span>
-        <div className="min-w-0">
-          <strong className="display block text-[1.05rem] font-semibold text-white">{toAct > 0 ? y.signalOn : y.signalOff}</strong>
-          <p className="mt-0.5 text-sm text-[#b4bac1]">{y.signalHint}</p>
-        </div>
-        <span id="today-count" className="num display border-s border-white/15 ps-4 text-4xl leading-none font-bold text-gold-light">
-          {formatNumber(toAct)}
-        </span>
-      </section>
+      {showPay || showPartners ? (
+        <Grid kind="wide">
+          {showPay ? (
+            <Suspense fallback={<Skel h="8.5rem" r="20px" />}>
+              <PayCard locale={locale} t={t} base={base} />
+            </Suspense>
+          ) : null}
+          {showPartners ? (
+            <Card title={w.partners} ai="handshake" action={<Btn href={`${base}/fournisseurs`} size="sm" kind="line">{w.partnersOpen}</Btn>}>
+              {partnerTasks.length === 0 ? (
+                <p className="ak-sub">{w.partnersNone}</p>
+              ) : (
+                <ul className="ak-today-chips">
+                  {partnerTasks.map((x) => (
+                    <li key={x.key}>
+                      <Link href={x.href}>
+                        <span>{x.title}</span>
+                        <Count n={x.n} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          ) : null}
+        </Grid>
+      ) : null}
 
-      {/* ── قائمة العمل ── */}
-      <section id="today-list" className="scroll-mt-24 overflow-hidden rounded-[22px] border border-line bg-surface">
-        <div className="px-4 pt-4 pb-2.5 sm:px-5">
-          <h2 className="text-lg font-extrabold text-ink">{y.list}</h2>
-        </div>
-        <nav aria-label={y.filters} className="border-b border-line px-4 pb-3.5 sm:px-5">
-          <ul id="today-buckets" className="flex flex-wrap gap-1.5">
-            {(['all', ...BUCKETS] as const).map((k) => {
-              const on = k === bucket
-              return (
-                <li key={k}>
-                  <Link
-                    href={hrefOf(k)}
-                    aria-current={on ? 'page' : undefined}
-                    data-bucket={k}
-                    className={`inline-flex min-h-10 items-center gap-2 rounded-full border-[1.5px] ps-4 pe-2 font-display text-sm font-medium transition ${on ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink hover:border-ink'}`}
-                  >
-                    {y.buckets[k]}
-                    <span className={`num min-w-6 rounded-full px-1.5 text-center text-xs font-bold ${on ? 'bg-gold-light text-ink' : 'bg-ground text-ink-soft'}`}>{formatNumber(counts[k])}</span>
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-        </nav>
-        {shown.length === 0 ? (
-          <p className="flex items-center gap-2.5 px-4 py-6 text-muted">
-            <SpaceIcon name="star" size={28} />
-            {y.empty}
-          </p>
-        ) : (
-          <ul id="today-tasks">
-            {shown.map((x) => (
-              <TaskRow key={x.key} x={x} since={y.since} />
-            ))}
-          </ul>
-        )}
-      </section>
+      <Section id="today-list" title={bucket === 'all' ? y.list : `${y.list} · ${y.buckets[bucket]}`}>
+        <Table cols={cols} rows={rows} caption={y.list} actionsLabel={v.kit.actions} empty={<Empty ai="medal" title={y.empty} />} />
+      </Section>
 
-      {/* ── الأرقام اللي كانت في اللوحة: مطويّة، ما تنحّاتش ── */}
-      {numbers && (
-        <details id="today-numbers" className="mt-5 rounded-[22px] border border-line bg-surface">
-          <summary className="cursor-pointer px-4 py-3.5 font-display font-medium text-ink sm:px-5">{y.numbers}</summary>
-          <div className="grid gap-4 px-4 pb-4">
-            {numbers[5] && (
-              <ol id="dashboard-pipeline" className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8">
-                {PIPELINE_STAGES.map((s) => (
-                  <li key={s}>
-                    <Link href={`${base}/suivi#stage-${s}`} className="flex h-full flex-col rounded-[14px] border border-line px-3 py-2 transition hover:border-ink">
-                      <span className="text-xs text-muted">{t.pipeline.stages[s]}</span>
-                      <span className="num display text-xl font-bold text-ink">{formatNumber(numbers[5]?.[s] ?? 0)}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            )}
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-5">
-              <Stat value={formatNumber(numbers[0])} label={t.dashboard.materials} href={`${base}/materiaux`} />
-              <Stat value={formatNumber(numbers[1])} label={t.dashboard.categories} href={`${base}/categories`} />
-              <Stat value={formatNumber(numbers[2])} label={t.dashboard.suppliers} href={`${base}/fournisseurs`} />
-              {has('projects.read') && <Stat value={formatNumber(numbers[3])} label={t.dashboard.projectsActive} href={`${base}/projets`} tone="gold" />}
-              {has('citizens.read') && <Stat value={formatNumber(numbers[4])} label={t.dashboard.housingRequests} href={`${base}/demandes`} tone="gold" />}
-            </div>
+      {has('catalog.read') ? (
+        <details id="today-numbers" className="ak-fold">
+          <summary>{y.numbers}</summary>
+          <div>
+            <Suspense fallback={<Skel h="5rem" />}>
+              <Numbers has={has} locale={locale} t={t} base={base} />
+            </Suspense>
           </div>
         </details>
-      )}
+      ) : null}
     </>
   )
 }
 
-/** سطر في قائمة العمل: الإيكونة حسب الحالة، شنوّة وعلاش، المرجع وشكون، والزرّ */
-function TaskRow({ x, since }: { x: TodayTask; since: string }) {
+/** a line of the work list: what, the count, and why */
+function TaskCell({ x }: { x: TodayTask }) {
   return (
-    <li data-task={x.key} data-bucket={x.bucket} data-team={x.team} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 border-t border-line px-4 py-3.5 transition first:border-t-0 hover:bg-[#fbf8ef] sm:px-5 @xl:grid-cols-[auto_minmax(0,1fr)_auto]">
-      <span className={`grid size-10 place-items-center rounded-full ${BUCKET_TILE[x.bucket]}`}>
-        <Icon name={x.icon} className="size-5" />
-      </span>
-      <div className="min-w-0">
-        <h3 className="text-base leading-6 font-bold text-ink">
-          {x.title}
-          {x.n !== null && <span className="num ms-2 rounded-full bg-gold-light px-2 text-sm font-bold text-ink">{formatNumber(x.n)}</span>}
-        </h3>
-        {x.reason && <p className="mt-0.5 text-sm leading-6 text-muted">{x.reason}</p>}
-        <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
-          {x.ref && <span className="num rounded-full bg-ground px-2 py-0.5 font-display font-medium text-ink-soft">{ltr(x.ref)}</span>}
-          <span>{x.who}</span>
-          {x.since && (
+    <span className="ak-task" data-task={x.key} data-bucket={x.bucket} data-team={x.team}>
+      <b>
+        {x.title}
+        <Count n={x.n} />
+      </b>
+      {x.reason ? <small>{x.reason}</small> : null}
+    </span>
+  )
+}
+
+/** Saturday's pay, all sites together (streams in) */
+async function PayCard({ locale, t, base }: { locale: Locale; t: Dict; base: string }) {
+  const w = t.v4admin.today
+  const pay = await getSaturdayPay(tunisToday())
+  return (
+    <Card title={withN(w.pay, formatDate(pay.saturday))} sub={pay.workers > 0 ? withN(w.payWho, pay.workers).replace('{s}', String(pay.sites)) : undefined} ai="wallet" action={<Btn href={`${base}/kashf`} size="sm" kind="line">{w.payOpen}</Btn>}>
+      {pay.workers === 0 ? (
+        <p className="ak-sub">{w.payNone}</p>
+      ) : (
+        <div className="ak-today-money">
+          <span>
+            <small className="ak-stat-l">{w.payEarned}</small>
+            <br />
+            <Money value={pay.earned} locale={locale} size="lg" />
+          </span>
+          <span>
+            <small className="ak-stat-l">{w.payPaid}</small>
+            <br />
+            <Money value={pay.paid} locale={locale} words={false} />
+          </span>
+          {pay.pending > 0 ? (
             <span>
-              {since} <span className="num">{formatDate(x.since)}</span>
+              <small className="ak-stat-l">{w.payPending}</small>
+              <br />
+              <Money value={pay.pending} locale={locale} words={false} size="sm" />
             </span>
-          )}
-        </p>
-      </div>
-      <Link href={x.href} className={`${x.bucket === 'review' ? btnPrimary : btnGhost} ${btnSmall} col-span-2 justify-self-start @xl:col-span-1 @xl:justify-self-end`}>
-        {x.cta}
-      </Link>
-    </li>
+          ) : null}
+        </div>
+      )}
+    </Card>
+  )
+}
+
+/** the old dashboard numbers: clients by stage, catalogue, partners, open projects (folded, streamed) */
+async function Numbers({ has, locale, t, base }: { has: (p: string) => boolean; locale: Locale; t: Dict; base: string }) {
+  const n = await getTodayNumbers(has)
+  return (
+    <>
+      {n.stages ? (
+        <Stats label={t.nav.pipeline}>
+          {PIPELINE_STAGES.map((s) => (
+            <Stat key={s} value={formatNumber(n.stages?.[s] ?? 0)} label={t.pipeline.stages[s]} href={`${base}/suivi#stage-${s}`} />
+          ))}
+        </Stats>
+      ) : null}
+      <Stats label={t.admin3.today.numbers}>
+        <Stat value={formatNumber(n.materials)} label={t.dashboard.materials} href={`${base}/materiaux`} ai="bricks" />
+        <Stat value={formatNumber(n.categories)} label={t.dashboard.categories} href={`${base}/categories`} ai="palette" />
+        <Stat value={formatNumber(n.suppliers)} label={t.dashboard.suppliers} href={`${base}/fournisseurs`} ai="shop" />
+        {n.projects !== null ? <Stat value={formatNumber(n.projects)} label={t.dashboard.projectsActive} href={`${base}/projets`} ai="factory" /> : null}
+        {n.requests !== null ? <Stat value={formatNumber(n.requests)} label={t.dashboard.housingRequests} href={`${base}/demandes`} ai="addressbook" /> : null}
+      </Stats>
+      <span hidden>{locale}</span>
+    </>
   )
 }

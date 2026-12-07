@@ -46,7 +46,17 @@ export default async function MetrePage({
   if (!loaded) notFound()
   const { metre, project } = loaded
   const draft = metre.status === 'draft'
-  const [data, types, governorates, { data: devisVersion }] = await Promise.all([
+  // المسار في نفس الشاشة (29/11/2026): المطلب، الديفي التقديري والنهائي متاع المشروع.
+  // السرعة (V4، 07/12): يتقرا مع الجدول (كان رحلتين بعدو): حالات الإصدارات وحدها تستنّى الميتريات.
+  const pathRead = Promise.all([
+    sb().from('metres').select('id, kind, version_id, created_at').eq('project_id', project.id).not('version_id', 'is', null).order('created_at', { ascending: false }),
+    sb().from('housing_requests').select('id, ref').eq('project_id', project.id).is('deleted_at', null).order('created_at').limit(1).maybeSingle(),
+  ]).then(async ([{ data: workData }, { data: requestRow }]) => {
+    const working = (workData ?? []) as { id: string; kind: string; version_id: string }[]
+    const { data: statusData } = working.length ? await sb().from('estimate_versions').select('id, status').in('id', working.map((w) => w.version_id)) : { data: [] }
+    return { working, requestRow, statusData }
+  })
+  const [data, types, governorates, { data: devisVersion }, { working, requestRow, statusData }] = await Promise.all([
     loadBordereau(metre),
     getProjectTypes(),
     getGovernorates(),
@@ -56,16 +66,8 @@ export default async function MetrePage({
       : metre.estimate_id
         ? sb().from('estimate_versions').select('id, version_no').eq('estimate_id', metre.estimate_id).order('version_no', { ascending: false }).limit(1).maybeSingle()
         : Promise.resolve({ data: null }),
+    pathRead,
   ])
-  // المسار في نفس الشاشة (29/11/2026): المطلب، الديفي التقديري والنهائي متاع المشروع
-  const [{ data: workData }, { data: requestRow }] = await Promise.all([
-    sb().from('metres').select('id, kind, version_id, created_at').eq('project_id', project.id).not('version_id', 'is', null).order('created_at', { ascending: false }),
-    sb().from('housing_requests').select('id, ref').eq('project_id', project.id).is('deleted_at', null).order('created_at').limit(1).maybeSingle(),
-  ])
-  const working = (workData ?? []) as { id: string; kind: string; version_id: string }[]
-  const { data: statusData } = working.length
-    ? await sb().from('estimate_versions').select('id, status').in('id', working.map((w) => w.version_id))
-    : { data: [] }
   const statusOf = new Map(((statusData ?? []) as { id: string; status: string }[]).map((v) => [v.id, v.status]))
   const stepOf = (kind: string): DevisStep => {
     const w = working.find((x) => x.kind === kind)
