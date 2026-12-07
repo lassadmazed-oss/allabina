@@ -2536,3 +2536,133 @@ a.ak-more-item:hover {
     margin-top: 8px;
   }
 }
+
+/* ── «توّا» (order F, 07/12): one list, the first line dark with the one gold button, the others quiet ── */
+.ak-now {
+  display: grid;
+  gap: 8px;
+  max-width: 46rem;
+  margin-top: 10px;
+}
+.ak-now-count {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 6px 4px 2px;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.ak-now-count b {
+  font-size: 2.3rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.ak-now-list {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ak-now-line {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 66px;
+  padding: 9px;
+  border: 1px solid var(--ak-line);
+  border-radius: 18px;
+  background: #fff;
+  transition: border-color 0.15s;
+}
+.ak-now-line:hover {
+  border-color: var(--ak-ink);
+}
+.ak-now-ic {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: #fbf6e6;
+}
+.ak-now-tx {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.ak-now-tx b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 600;
+}
+.ak-now-tx b > span,
+.ak-now-tx small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ak-now-tx small {
+  font-size: 0.82rem;
+  color: var(--ak-muted);
+}
+.ak-now-tx em {
+  font-style: normal;
+  color: var(--ak-faint);
+}
+.ak-now-tx em[data-late] {
+  color: var(--ak-bad);
+  font-weight: 600;
+}
+.ak-now-line .ak-btn {
+  min-width: 4.2rem;
+  pointer-events: none;
+}
+.ak-now-line[data-first] {
+  border-color: var(--ak-ink);
+  background: var(--ak-ink);
+  color: #fff;
+}
+.ak-now-line[data-first] .ak-now-tx small {
+  color: #d4d8dd;
+}
+.ak-now-line[data-first] .ak-now-tx em[data-late] {
+  color: #ffb4ab;
+}
+.ak-now-line[data-first] .ak-now-ic {
+  background: #fff;
+}
+.ak-now-wait {
+  margin-top: 4px;
+}
+.ak-now-wait .ak-now-list {
+  margin-top: 8px;
+}
+.ak-now-foot {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  max-width: 46rem;
+  margin-top: 18px;
+}
+.ak-now-foot > details {
+  width: 100%;
+}
+.ak-now-quiet {
+  padding: 4px 2px;
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  color: var(--ak-muted);
+  text-decoration: underline;
+  text-decoration-color: var(--ak-line-2);
+  text-underline-offset: 5px;
+}
+.ak-page > .ak-search:first-of-type {
+  max-width: 46rem;
+}
