@@ -4,8 +4,71 @@
     {
       "name": "al-labina-v1",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 3300
+    },
+    {
+      "name": "v4-base",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "node_modules/next/dist/bin/next",
+        "dev",
+        "-p",
+        "3310"
+      ],
+      "port": 3310,
+      "autoPort": false
+    },
+    {
+      "name": "v4-1-public",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "node_modules/next/dist/bin/next",
+        "dev",
+        "-p",
+        "3311"
+      ],
+      "port": 3311,
+      "autoPort": false
+    },
+    {
+      "name": "v4-2-espaces",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "node_modules/next/dist/bin/next",
+        "dev",
+        "-p",
+        "3312"
+      ],
+      "port": 3312,
+      "autoPort": false
+    },
+    {
+      "name": "v4-3-admin-core",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "node_modules/next/dist/bin/next",
+        "dev",
+        "-p",
+        "3313"
+      ],
+      "port": 3313,
+      "autoPort": false
+    },
+    {
+      "name": "v4-4-admin-areas",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "node_modules/next/dist/bin/next",
+        "dev",
+        "-p",
+        "3314"
+      ],
+      "port": 3314,
+      "autoPort": false
     }
   ]
 }

@@ -1,3 +1,4 @@
+import '@/styles/v4/espaces.css'
 import { NOINDEX } from '@/lib/seo'
 
 /**

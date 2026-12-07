@@ -1,3 +1,5 @@
+import '@/styles/v4/admin-areas.css'
+import '@/styles/v4/admin.css'
 import Shell from '@/components/Shell'
 import { requireStaff, spaceLinks, spacesOf } from '@/lib/auth'
 import { STAFF_ROLES } from '@/lib/rbac'

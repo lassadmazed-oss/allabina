@@ -1,3 +1,4 @@
+import '@/styles/v4/espaces.css'
 import Link from 'next/link'
 import BackArrow from '@/components/BackArrow'
 import { BrandMark } from '@/components/Brand'

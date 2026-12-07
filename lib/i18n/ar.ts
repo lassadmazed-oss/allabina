@@ -1,3 +1,7 @@
+import { v4publicAr } from './v4/public'
+import { v4espacesAr } from './v4/espaces'
+import { v4adminAr } from './v4/admin'
+import { v4adminAreasAr } from './v4/adminAreas'
 /**
  * النصوص العربية — المصدر. الفرنسية (fr.ts) مكتوبة على نفس الشكل،
  * والمترجم (TypeScript) يرفض مفتاحاً ناقصاً في إحداهما.
@@ -7896,6 +7900,11 @@ export const ar = {
       choose: 'اختار باكك',
     },
   },
+  // V4: one block per track (lib/i18n/v4/*.ts)
+  v4public: v4publicAr,
+  v4espaces: v4espacesAr,
+  v4admin: v4adminAr,
+  v4adminAreas: v4adminAreasAr,
 }
 
 export type Dict = typeof ar

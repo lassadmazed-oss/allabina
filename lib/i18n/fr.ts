@@ -1,4 +1,8 @@
 import type { Dict } from './ar'
+import { v4publicFr } from './v4/public'
+import { v4espacesFr } from './v4/espaces'
+import { v4adminFr } from './v4/admin'
+import { v4adminAreasFr } from './v4/adminAreas'
 
 export const fr: Dict = {
   brand: 'AL LABINA',
@@ -7817,4 +7821,9 @@ export const fr: Dict = {
       choose: 'Choisir mon pack',
     },
   },
+  // V4: one block per track (lib/i18n/v4/*.ts)
+  v4public: v4publicFr,
+  v4espaces: v4espacesFr,
+  v4admin: v4adminFr,
+  v4adminAreas: v4adminAreasFr,
 }
