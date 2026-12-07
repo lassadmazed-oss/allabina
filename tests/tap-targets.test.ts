@@ -34,17 +34,17 @@ describe('مساحة اللمس `tap`', () => {
     ['app/[locale]/architectes/architectes-view.tsx', "const chip = 'tap "],
     ['app/[locale]/modeles/models-list.tsx', '`tap rounded-full border px-4 py-1.5'],
     ['app/[locale]/choix/choix-view.tsx', "const chip = 'tap "],
-    ['app/[locale]/partenaires/partenaires-view.tsx', "const chip = 'tap "],
     ['components/ModelMethods.tsx', '`tap cursor-pointer rounded-full border px-3 py-1 text-xs'],
   ])('فلاتر %s تاخذ `tap`', (file, needle) => {
     expect(read(file)).toContain(needle)
   })
 
   it('«شوف» واسم الشريك في بطاقة الدليل، واسم القطعة في بطاقة الاختيارات', () => {
-    // «شركاء اللّبنة» (05/12/2026): اسم الشريك رابط يغطّي البطاقة الكلّ (::after) — البطاقة كاملة هي مساحة اللمس
-    const partners = read('app/[locale]/partenaires/partenaires-view.tsx')
-    expect(partners).toContain('<Link href={href} className="shuraka-card-link underline-offset-4">\n                              {x.company_name}')
-    expect(CSS).toMatch(/\.shuraka-card-link::after \{\s*content: '';\s*position: absolute;\s*inset: 0;/)
+    // «شركاء اللّبنة» = partenaires.html (07/12/2026): البطاقة كاملة رابط — البطاقة كاملة هي مساحة اللمس
+    const partners = read('components/ds/partenaires/PartnersDirectory.tsx')
+    expect(partners).toContain("<a className={`pc${p.word ? ' pc--real' : ''}`} href={href}")
+    // الفلاتر في الدليل (الأزرار المختارة، طريقة العرض، «أصناف أخرى»): 44 px في الشاشات باللمس
+    expect(read('styles/ds-b2/partenaires.css')).toMatch(/@media \(pointer: coarse\) \{\s*:where\(\.ds-c-partenaires\) \.pp-chip, :where\(\.ds-c-partenaires\) \.ds-pp-layout label \{ min-height: 44px; \}/)
     expect(read('app/[locale]/choix/choix-view.tsx')).toContain('<Link href={href} className="tap inline-block underline-offset-4 hover:underline">\n              {a.name}')
   })
 

@@ -135,7 +135,9 @@ describe('الصفحة: الفكرة من هناك، والاتّصال من ا�
 
   it('البحث في الدليل يقرأ السطر والكلمات', () => {
     // «شركاء اللّبنة» (05/12/2026): العنوان والامتياز زادة
-    expect(DIRECTORY).toContain('matchesSearch([x.company_name, x.tagline, x.presentation, p.trades[x.trade], x.address, x.perk.label, ...x.tags], q)')
+    // التصميم الجديد (07/12/2026): نفس الحقول مطبّعة مرّة في الخادم، والمتصفّح يلوّج فيها كلمة بكلمة
+    expect(DIRECTORY).toContain('normalizeSearch([x.company_name, x.tagline, x.presentation, p.trades[x.trade], x.address, x.perk.label, ...x.tags].filter(Boolean).join(\' \'))')
+    expect(read('components/ds/partenaires/filter.ts')).toContain('words.every((x) => p.hay.includes(x))')
   })
 
   it('النصوص بالعربية والفرنسية', () => {

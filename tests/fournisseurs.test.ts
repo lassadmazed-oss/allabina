@@ -79,7 +79,14 @@ describe('القاعدة والدليل', () => {
   it('الدليل يعرض الأصناف الكلّ حتّى بلا شريك، والقائمة تتسحب', () => {
     const page = read('app/[locale]/partenaires/partenaires-view.tsx')
     expect(page).not.toContain('.filter((x) => x.count > 0 || x.code === trade)')
-    expect(page).toContain("const last = (code: string) => (code === 'autre' ? 2 : code === 'fournisseur' ? 1 : 0)")
+    // التصميم الجديد (07/12/2026): كلّ الأصناف تمشي للمتصفّح بترتيب التصميم («مزوّد» و«صنف آخر» في الآخر)؛ اللي ما فيهمش
+    // شركاء يتلمّو في «أصناف أخرى» (pp-zero)، والعمود يتسحب في الهاتف
+    expect(page).toContain('const metiers: DirMetier[] = TRADES.map((x) => ({ s: x, n: p.trades[x], g: groupOf(x), ic: metierIcon(x), o: metierOrder(x) }))')
+    const order = read('components/ds/partenaires/metiers.ts')
+    expect(order).toMatch(/\['fournisseur', '\w+'\],\n  \['autre', '\w+'\],\n\]/)
+    const dir = read('components/ds/partenaires/PartnersDirectory.tsx')
+    expect(dir).toContain('const zero = withN.filter((x) => !x.n && x.m.s !== F.metier)')
+    expect(dir).toContain('<details className="pp-zero" hidden={!zero.length}>')
     expect(read('components/CatalogueFilters.tsx')).toContain('lg:max-h-[30rem] lg:overflow-y-auto')
     expect(ar.cat.trades).toBe('الأصناف')
   })

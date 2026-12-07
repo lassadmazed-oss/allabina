@@ -29,7 +29,8 @@ import {
 const read = (p: string) => readFileSync(p, 'utf8')
 const SQL = read('supabase/migrations/20270326090000_shuraka.sql')
 const OLD_VIEW = read('supabase/migrations/20270313090000_textes_francais.sql')
-const DIRECTORY = read('app/[locale]/partenaires/partenaires-view.tsx')
+// الدليل = partenaires.html (07/12/2026): الصفحة في الخادم، والحركة في PartnersDirectory
+const DIRECTORY = [read('app/[locale]/partenaires/partenaires-view.tsx'), read('components/ds/partenaires/PartnersDirectory.tsx')].join('\n')
 const PAGE = read('app/[locale]/partenaires/[ref]/page.tsx')
 const MAP = read('components/PartnersMap.tsx')
 const PICKER = read('components/MapPicker.tsx')
@@ -194,16 +195,19 @@ describe('الدليل', () => {
     expect(DIRECTORY).toContain('id="f-vedette"')
   })
 
-  it('«بطاقات + خريطة» / «بطاقات فقط» / «خريطة كبيرة»: راديو وCSS، بلا جافاسكريبت', () => {
+  it('«بطاقات فقط» / «بطاقات + خريطة» / «خريطة كبيرة»: راديو، والخريطة ما تتحمّلش كان كي تختارها', () => {
+    // التصميم الجديد (07/12/2026): التصميم ما فيهش خريطة — البطاقات أوّلاً كيما هو، والخريطة بالاختيار
     expect(DIRECTORY).toContain('name="shuraka-layout"')
-    expect(DIRECTORY).toContain("defaultChecked={mode === 'split'}")
-    expect(CSS).toContain(".shuraka-dir:has(input[name='shuraka-layout'][value='grid']:checked) .shuraka-map-panel")
-    expect(CSS).toContain(".shuraka-dir:has(input[name='shuraka-layout'][value='map']:checked) .shuraka-cards")
-    expect(CSS).toContain('@supports not selector(:has(*))')
+    expect(DIRECTORY).toContain("useState<DirLayout>('grid')")
+    expect(DIRECTORY).toContain('checked={layout === mode}')
+    expect(DIRECTORY).toContain("{layout !== 'map' && (")
+    const css = read('styles/ds-b2/partenaires.css')
+    expect(css).toContain(':where(.ds-c-partenaires) .ds-pp-layout label:has(input:checked)')
+    expect(css).toContain(':where(.ds-c-partenaires) .ds-pp-map.is-big .ds-pp-map-box')
   })
 
   it('البطاقة تضوّي دبّوسها', () => {
-    expect(DIRECTORY).toContain('data-pin={x.lat !== null ? slug : undefined}')
+    expect(DIRECTORY).toContain('data-pin={p.pin ? p.slug : undefined}')
     expect(MAP).toContain("closest<HTMLElement>('[data-pin]')")
   })
 })
