@@ -179,7 +179,6 @@ export async function getHandover(projectId: string): Promise<Handover | null> {
 // ─────────────────────────────────────────── A7 · المالية والباقات
 
 export type FinanceKpis = {
-  invoicesDue: { count: number; amount: number } | null
   monthExpenses: number | null
   monthRevenue: number | null
   ads: { active: number; total: number; test: number } | null
@@ -187,11 +186,13 @@ export type FinanceKpis = {
 
 const millimes = (v: unknown) => Math.round(Number(v ?? 0) * 1000)
 
-/** بطاقات المؤشّرات: كلّ وحدة بصلاحيتها (الشركاء ← الفواتير والإشهار، الميزانية ← المصاريف) */
+/**
+ * بطاقات المؤشّرات: كلّ وحدة بصلاحيتها (الشركاء ← المداخيل والإشهار، الميزانية ← المصاريف). فواتير الباكات للقبض
+ * تتحسب في صفحة المالية نفسها (invoiceTotals، كيما صفحة الفواتير).
+ */
 export async function financeKpis(can: { partners: boolean; budgets: boolean }, today: string): Promise<FinanceKpis> {
   const month = monthStartOf(today)
-  const [due, expenses, revenue, ads] = await Promise.all([
-    can.partners ? sb().from('pack_invoices').select('amount_ttc').eq('status', 'issued').limit(5000) : Promise.resolve(null),
+  const [expenses, revenue, ads] = await Promise.all([
     can.budgets ? sb().from('actual_expenses').select('amount').is('cancelled_at', null).gte('expense_date', month).lte('expense_date', today).limit(10000) : Promise.resolve(null),
     can.partners ? sb().from('pack_invoices').select('amount_ttc').eq('status', 'paid').gte('paid_on', month).lte('paid_on', today).limit(5000) : Promise.resolve(null),
     can.partners ? sb().from('ads').select('is_active, is_test, starts_on, ends_on').limit(2000) : Promise.resolve(null),
@@ -200,7 +201,6 @@ export async function financeKpis(can: { partners: boolean; budgets: boolean }, 
   const adRows = ads ? ((ads.data ?? []) as { is_active: boolean; is_test: boolean; starts_on: string | null; ends_on: string | null }[]) : null
   const live = adRows?.filter((a) => a.is_active && (!a.starts_on || a.starts_on <= today) && (!a.ends_on || a.ends_on >= today)) ?? []
   return {
-    invoicesDue: due ? { count: (due.data ?? []).length, amount: sum(due, 'amount_ttc') ?? 0 } : null,
     monthExpenses: sum(expenses, 'amount'),
     monthRevenue: sum(revenue, 'amount_ttc'),
     ads: adRows ? { active: live.length, total: adRows.length, test: live.filter((a) => a.is_test).length } : null,

@@ -5,8 +5,10 @@ import { Card, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, thCls } fro
 import { createStaffAction, resetRolePermissionsAction, setRolePermissionsAction } from '@/lib/actions/users'
 import { requireStaff } from '@/lib/auth'
 import { displayPhone, normalizePhone } from '@/lib/citizens'
+import { cellOf, matrixOrder, type CellState } from '@/lib/esp-admin'
 import { ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { espAdmin } from '@/lib/i18n/esp-admin'
 import { LOCKED_PERMISSIONS, RETIRED_PERMISSIONS, effectivePermissions, isEditableRole } from '@/lib/rbac'
 import { TEAM_SECTIONS, presetOf } from '@/lib/rights'
 import { sb } from '@/lib/supabase'
@@ -61,6 +63,17 @@ export default async function UsersPage({
   const ta = t.teamAccess
   const roleOptions = staffRoles.map((r) => ({ code: r.code, name: nameOf(locale, r), codes: r.role_permissions.map((x) => x.permission_code) }))
   const sectionOptions = TEAM_SECTIONS.map((s) => ({ key: s.key, label: ta.sections[s.key], codes: [...s.codes] as string[] }))
+  // A7 «استوديو التصميم» (07/12/2026): مصفوفة واضحة — كلّ دور (المدير · الكوميرسيال · الشاف · المصوّر قبل) قدّام كلّ خدمة
+  const mx = espAdmin(locale).matrix
+  const matrixRoles = matrixOrder(staffRoles).map((r) => {
+    const held = new Set(r.role_permissions.map((x) => x.permission_code))
+    return { id: r.id, code: r.code, name: nameOf(locale, r), cells: sectionOptions.map((sec) => cellOf(held, sec.codes)) }
+  })
+  const CELL: Record<CellState, { mark: string; cls: string; label: string }> = {
+    full: { mark: '✓', cls: 'bg-ok-soft text-ok', label: mx.full },
+    partial: { mark: '◐', cls: 'bg-gold-light/50 text-ink', label: mx.partial },
+    none: { mark: '—', cls: 'text-faint', label: mx.none },
+  }
   const accessLabels = {
     custom: ta.custom,
     customHint: ta.customHint,
@@ -162,6 +175,59 @@ export default async function UsersPage({
           )
         })}
       </div>
+
+      {/* ── A7: مصفوفة صلاحيات الفريق للقراءة — دور × خدمة؛ التعديل في «قوالب الأدوار» تحت وفي بطاقة كلّ شخص ── */}
+      <section id="roles-matrix" className="card mt-5 scroll-mt-4 rounded-xl border border-line bg-surface p-4 sm:p-5">
+        <h2 className="display text-base font-bold text-ink">{mx.title}</h2>
+        <p className="mt-1 text-xs leading-6 text-muted">{mx.hint}</p>
+        <ul className="mt-4 grid gap-3 @3xl:hidden">
+          {matrixRoles.map((r) => (
+            <li key={r.id} data-role={r.code} className="rounded-[16px] border border-line bg-white p-3">
+              <strong className="font-display text-sm font-semibold text-ink">{r.name}</strong>
+              <span className="mt-2 flex flex-wrap gap-1.5">
+                {sectionOptions.map((sec, i) =>
+                  r.cells[i] === 'none' ? null : (
+                    <span key={sec.key} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-display text-xs font-medium ${CELL[r.cells[i]].cls}`}>
+                      {CELL[r.cells[i]].mark} {sec.label}
+                    </span>
+                  )
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-4 hidden overflow-x-auto @3xl:block">
+          <table id="roles-matrix-table" className="w-full">
+            <thead>
+              <tr>
+                <th className="ui-th">{mx.role}</th>
+                {sectionOptions.map((sec) => (
+                  <th key={sec.key} className={`${thCls} text-center`}>
+                    {sec.label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {matrixRoles.map((r) => (
+                <tr key={r.id} data-role={r.code}>
+                  <th scope="row" className="ui-td text-start font-display font-semibold text-ink">
+                    {r.name}
+                  </th>
+                  {r.cells.map((c, i) => (
+                    <td key={sectionOptions[i].key} className="ui-td text-center">
+                      <span title={CELL[c].label} className={`inline-grid size-7 place-items-center rounded-full text-sm font-bold ${CELL[c].cls}`}>
+                        {CELL[c].mark}
+                        <span className="sr-only">{CELL[c].label}</span>
+                      </span>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       {/* التليفون (02/12/2026): الحساب الجديد وقوالب الأدوار مطويّين تحت — الصفحة تبدا بالفريق */}
       <details id="new-staff" className="card group mt-5 rounded-xl border border-line bg-surface p-4 sm:p-5">
