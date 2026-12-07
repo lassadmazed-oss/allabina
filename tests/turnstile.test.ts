@@ -25,6 +25,9 @@ const ACTIONS: [file: string, name: string, before: string][] = [
   ['lib/actions/phone-code.ts', 'resendPhoneCodeAction', 'await requestCode('],
   ['lib/actions/auth.ts', 'supplierSignupAction', "await takeFormSlot('partner_signup')"],
   ['lib/actions/citizen-portal.ts', 'citizenSignupAction', "await takeFormSlot('citizen_signup')"],
+  // «ابعثلنا» من التقدير بلا كلمة سرّ (V4، 07/12/2026)
+  ['lib/actions/send-estimate.ts', 'sendEstimateAction', "await takeFormSlot('citizen_signup')"],
+  ['lib/actions/send-estimate.ts', 'resendEstimateCodeAction', 'await requestCode('],
   ['lib/actions/citizen-portal.ts', 'requestPasswordResetAction', "await takeFormSlot('password_reset')"],
   ['lib/actions/citizen-portal.ts', 'resetByEmailAction', "await takeFormSlot('password_reset')"],
   ['lib/actions/citizen-portal.ts', 'resetByAgentAction', 'after(async'],

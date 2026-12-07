@@ -23,6 +23,8 @@ const bodyOf = (file: string, name: string) => {
 const PUBLIC_FORMS: [string, string, string][] = [
   ['lib/actions/auth.ts', 'supplierSignupAction', 'partner_signup'],
   ['lib/actions/citizen-portal.ts', 'citizenSignupAction', 'citizen_signup'],
+  // «ابعثلنا» من التقدير بلا كلمة سرّ (V4، 07/12/2026): يفتح حساب كيما التسجيل، بنفس الحدّ
+  ['lib/actions/send-estimate.ts', 'sendEstimateAction', 'citizen_signup'],
   ['lib/actions/citizen-portal.ts', 'requestPasswordResetAction', 'password_reset'],
   ['lib/actions/citizen-portal.ts', 'resetByEmailAction', 'password_reset'],
   ['lib/actions/partners.ts', 'sendPartnerLeadAction', 'partner_lead'],
