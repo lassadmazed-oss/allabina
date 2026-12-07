@@ -333,6 +333,8 @@ describe('P5 الباك والفواتير، والإحالة برابط شخص�
   it('الباك النشط في الراس، الترقية في شاشتها، والفواتير بالخصم من المورد', () => {
     const page = read(`${PORTAL}/abonnement/page.tsx`)
     for (const id of ['id="pack-active"', 'id="pack-upgrade"', 'id="parrainage"', 'id="referred"']) expect(page, id).toContain(id)
+    // اللي عندو الباك الأعلى ما يتقالّوش «ترقية للباك المميّز» (07/12/2026)
+    expect(page).toContain('canUpgrade ? e.upgrade : e.change')
     const packs = read(`${PORTAL}/abonnement/packs/page.tsx`)
     expect(packs).toContain('action={requestPackAction}')
     expect(packs).toContain('id="packs"')

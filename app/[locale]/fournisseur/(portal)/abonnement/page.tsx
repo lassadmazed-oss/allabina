@@ -14,7 +14,7 @@ import { ep, withEspMessages } from '@/lib/i18n/esp-partenaire'
 import { fill } from '@/lib/lbina-text'
 import { isPaymentPref } from '@/lib/partner-page'
 import { getInvoices, getPackSettings, getPacks, getRenewalState, getRequestedPayments, type PackInvoice } from '@/lib/partner-queries'
-import { isPeriod, periodPrice } from '@/lib/partners'
+import { isPeriod, packFits, periodPrice } from '@/lib/partners'
 import { withholdingOf } from '@/lib/retenue'
 import { SITE_URL } from '@/lib/seo'
 import { sb } from '@/lib/supabase'
@@ -61,6 +61,12 @@ export default async function PartnerSubscriptionPage({ params, searchParams }: 
   const running = st.pack
   const runningRow = st.packRow
   const paid = !!running && !running.is_free
+  // «ترقية للباك المميّز» برك كي يكون فما باك أغلى يناسب مهنتو؛ اللي عندو الأعلى يقرا «بدّل الباك»
+  const canUpgrade =
+    paid &&
+    !!runningRow &&
+    !runningRow.price_on_request &&
+    allPacks.some((x) => x.code !== runningRow.code && !x.is_free && packFits(x, st.trade) && (x.price_on_request || x.monthly_price > runningRow.monthly_price))
   const requested = allPacks.find((x) => x.code === supplier?.requested_pack && !x.is_free) ?? null
   const requestedPeriod = isPeriod(supplier?.requested_period as string | null) ? (supplier?.requested_period as 'month' | 'year') : null
   const requestedPayment = payments.get(session.supplierId)
@@ -174,7 +180,7 @@ export default async function PartnerSubscriptionPage({ params, searchParams }: 
         </div>
         <div className="flex flex-wrap gap-2">
           <Link id="pack-upgrade" href={`${portal}/abonnement/packs`} className={btnGold}>
-            {paid ? e.upgrade : e.choose} <span aria-hidden="true">←</span>
+            {paid ? (canUpgrade ? e.upgrade : e.change) : e.choose} <span aria-hidden="true">←</span>
           </Link>
           {requested && (
             <Link id="proforma-link" href={`${portal}/abonnement/proforma`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/30 px-4 font-display text-sm font-medium text-white transition hover:bg-white/10">
