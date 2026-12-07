@@ -228,7 +228,7 @@ describe('الخانات الأربعة كيما الماكيتة V3', () => {
   it('الجزء الثالث كيما V3: المرجع · الولاية · المساحة، «الوثائق والقرارات»، و«الأصلية» في الميزانية', () => {
     // تحت العنوان: المرجع · الولاية · المساحة · تاريخ الإنشاء
     expect(PAGE).toContain('nameOf(locale, project.governorates as unknown as Named | null)')
-    expect(PAGE).toContain('<PageHeader title={project.name} lede={lede}')
+    expect(PAGE).toContain('<PageHeader\n        title={project.name}\n        lede={lede}')
     // «الوثائق والقرارات» مطويّة في «نظرة عامّة»، كلّ سطر بصلاحيتو
     expect(PAGE).toContain('<FileDecisions />')
     expect(PAGE).toContain('<details id="file-decisions"')
@@ -255,7 +255,8 @@ describe('الخانات الأربعة كيما الماكيتة V3', () => {
     // المبالغ (العقد، الأقساط، الديفيات) بـestimates.read؛ المطالب والعروض بـcitizens.read؛ التقارير بالحضيرة
     expect(PAGE).toContain("const canSeeEstimates = has('estimates.read')")
     expect(PAGE).toContain("const seesClients = has('citizens.read')")
-    expect(PAGE).toContain("const offers = seesClients ? await getOffersByVersions(")
+    // V4 speed (agent 3): the offers are read with the versions, not after them
+    expect(PAGE).toContain("seesClients ? factsRead.then((pf) => getOffersByVersions(pf.versions.map((v) => v.id))) : Promise.resolve([])")
     expect(PAGE).toContain("siteAccess ? sb().from('site_reports')")
     // الرأس بلا مبالغ
     expect(HEAD).not.toMatch(/formatMoney|AmountWords|amount/)
@@ -267,8 +268,9 @@ describe('الخانات الأربعة كيما الماكيتة V3', () => {
     expect(HEAD).toContain('id="file-lead"')
     expect(HEAD).toContain('id="file-next"')
     expect(HEAD).toContain('id="file-next-open"')
-    expect(PAGE).toContain('<ProjectFileHead step={step} lead={leadName} href={nextHref(step)} t={t} />')
-    expect(PAGE).toContain('return nextHrefOf(s, { locale, projectId: id, tabs, has, siteAccess: !!siteAccess })')
+    // V4 speed (agent 3): the head streams in (Suspense) once the step and the site access are read
+    expect(PAGE).toContain('const [step, siteAccess] = await Promise.all([stepRead, accessRead])')
+    expect(PAGE).toContain('<ProjectFileHead step={step} lead={leadName} href={nextHrefOf(step, { locale, projectId: id, tabs, has, siteAccess: !!siteAccess })} t={t} />')
     expect(FILE).toContain("return devis && c.has('citizens.offer') ? `${devis}/offre` : devis")
   })
 })
@@ -283,9 +285,10 @@ describe('القائمة، الحريف والرجوع', () => {
   })
 
   it('قائمة المشاريع: المرحلة والمطلوب الجاي، ومرشّح بالمرحلة', () => {
-    expect(LIST).toContain('const steps = await getFileSteps(all.map(withContractPriced))')
-    expect(LIST).toContain('id="f-stage" name="etape"')
-    expect(LIST).toContain('{step && <NextActionLine step={step} t={t} compact />}')
+    // V4 (agent 3): photo cards; the stage is a chip row and a badge on the photo, the next step under the name
+    expect(LIST).toContain('getFileSteps(all.map(withContractPriced))')
+    expect(LIST).toContain("href: withParam(here, sp, 'etape', s), label: t.projectFile.stages[s]")
+    expect(LIST).toContain('{step?.next ? f.actions[step.next] : f.none}')
   })
 
   it('نفس الحريف ينجم يكون عنده أكثر من مشروع: الكلّ في صفحتو وفي ملفّ كلّ مشروع', () => {

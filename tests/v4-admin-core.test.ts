@@ -32,3 +32,84 @@ describe('«خلّيني داخل في الجهاز هذا»: التجديد و�
     expect(SHORT_SESSION_COOKIE).toBe('labina-short')
   })
 })
+
+describe('V4 speed: every section answers at once with its own shape', () => {
+  const shapes: Record<string, string> = {
+    projets: 'list',
+    'projets/[id]': 'file',
+    demandes: 'list',
+    'demandes/[id]': 'file',
+    citoyens: 'list',
+    'citoyens/[id]': 'file',
+    consultations: 'list',
+    'consultations/[id]': 'file',
+    devis: 'list',
+    'devis/[id]': 'sheet',
+    metres: 'sheet',
+    suivi: 'board',
+    kashf: 'sheet',
+    chantiers: 'cards',
+    'chantiers/[id]': 'file',
+    missions: 'list',
+    'missions/[ref]': 'file',
+    montage: 'cards',
+    'montage/[id]': 'file',
+  }
+  it.each(Object.entries(shapes))('%s has a loading.tsx shaped "%s", with no data read', (folder, shape) => {
+    const src = read(`app/[locale]/admin/${folder}/loading.tsx`)
+    expect(src).toContain(`shape="${shape}"`)
+    expect(src).toContain('label={LOADING_LABEL}')
+    expect(src).not.toMatch(/\bawait\b|\basync\b|sb\(\)/)
+  })
+})
+
+describe('V4 projets: photo cards, one job, the sheet for a new project', () => {
+  const list = read('app/[locale]/admin/projets/page.tsx')
+  const q = read('components/admin/projects/queries.ts')
+  it('three tabs, stage chips, 48 cards a page, the count from the same query', () => {
+    expect(q).toContain("export const PROJECT_TABS = ['open', 'done', 'archived'] as const")
+    expect(q).toContain(".select(COLUMNS, { count: 'exact' })")
+    expect(list).toContain('const PER_PAGE = 48')
+    expect(list).toContain('<Tabs label={w.statusLabel}')
+    expect(list).toContain('className="ak-pcards"')
+  })
+  it('a worksite photo only for those the file route lets see it, else the photo of the kind of building', () => {
+    expect(list).toContain("const seesPhotos = session.permissions.has('sites.all') || session.permissions.has('media.publish')")
+    expect(list).toContain('fileImage(`/api/files/site/${cover}`')
+    expect(list).toContain("TYPE_PHOTO[p.project_type_code ?? ''] ?? 'chantier-3'")
+    const view = read('supabase/migrations/20270407090000_v4_3_admin_core_project_covers.sql')
+    expect(view).toContain('with (security_invoker = true)')
+    expect(view).toContain('revoke all on project_covers from anon, authenticated;')
+  })
+  it('two waits after the session: rows with counts, then steps with photos; the form only when the sheet is open', () => {
+    expect(list).toContain("await Promise.all([getProjectList({ q, tab, status }), creating ? newProjectForm() : Promise.resolve(null)])")
+    expect(list).toContain('const [steps, covers] = await Promise.all([')
+    expect(list).toContain('defaultOpen closeHref={here}')
+    expect(read('app/[locale]/admin/projets/nouveau/page.tsx')).toContain("const q = new URLSearchParams({ nouveau: '1' })")
+  })
+  it('the project file paints its head with the project, the step and the tab stream in', () => {
+    const file = read('app/[locale]/admin/projets/[id]/page.tsx')
+    expect(file).toContain('const accessRead = getSiteAccess(session, id)')
+    expect(file).toContain('const stepRead = factsRead.then(fileStep)')
+    expect(file).toContain('<Suspense fallback={<FileSkeleton />}>')
+    expect(file).not.toContain('const [facts, siteAccess] = await Promise.all([')
+  })
+})
+
+describe('V4 compact on phones (owner 07/12: "a lot more compact, less bullshit")', () => {
+  const css = read('styles/v4/admin.css')
+  const phone = css.slice(css.indexOf('/* ── V4 compact on phones'))
+  it('one phone block: tight bars, title and main action on one row, one line of intro, no hints', () => {
+    expect(phone).toContain('@media (max-width: 1023.98px) {')
+    expect(phone).toContain('--ak-bar-h: 50px;')
+    expect(phone).toContain('padding: 8px 10px calc(var(--ak-tab-h) + 14px + env(safe-area-inset-bottom));')
+    expect(phone).toContain('flex-wrap: nowrap;')
+    expect(phone).toContain('font-size: 1.18rem;')
+    expect(phone).toContain('-webkit-line-clamp: 1;')
+    expect(phone).toMatch(/\.ak-stat-h \{\s+display: none;/)
+  })
+  it('tabs are separate pills, the open one marked', () => {
+    expect(css).toContain('/* tabs: one segmented row of separate pills')
+    expect(css).toMatch(/\.ak-tab\[aria-current\] \{\s+background: #fff;/)
+  })
+})

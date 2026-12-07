@@ -70,6 +70,20 @@ export const v4adminAr = {
     who: 'شكون',
     since: 'من',
   },
+  /** «المشاريع»: the projects list (photo cards) */
+  projects: {
+    count: '{n} مشروع',
+    open: 'جارية',
+    done: 'تسلّمت',
+    archived: 'الأرشيف',
+    statusLabel: 'حالة المشاريع',
+    stagesLabel: 'وين وصلت',
+    search: 'اسم، مرجع ولّا حريف…',
+    noneHere: 'ما ثمّة حتّى مشروع هنا.',
+    typePhoto: 'صورة توضيحية: {type}',
+    sitePhoto: 'آخر صورة من الحضيرة: {name}',
+    progress: 'المرحلة {n} من 7',
+  },
   /** the kit */
   kit: {
     all: 'الكلّ',
@@ -163,6 +177,19 @@ export const v4adminFr: typeof v4adminAr = {
     ref: 'Réf.',
     who: 'Qui',
     since: 'Depuis',
+  },
+  projects: {
+    count: '{n} projet(s)',
+    open: 'En cours',
+    done: 'Livrés',
+    archived: 'Archives',
+    statusLabel: 'État des projets',
+    stagesLabel: 'Où en est-il',
+    search: 'Nom, référence ou client…',
+    noneHere: 'Aucun projet ici.',
+    typePhoto: 'Photo indicative : {type}',
+    sitePhoto: 'Dernière photo du chantier : {name}',
+    progress: 'Étape {n} sur 7',
   },
   kit: {
     all: 'Tout',

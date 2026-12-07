@@ -2,13 +2,11 @@ import '@/styles/v4/admin-areas.css'
 import '@/styles/v4/admin.css'
 import AdminShell from '@/components/admin/AdminShell'
 import { buildAdminMenu } from '@/components/admin/doors'
-import { requireStaff, spaceLinks, spacesOf } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/rbac'
+import { getStaffRoleNames, requireStaff, spaceLinks, spacesOf } from '@/lib/auth'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getBell, getUnreadElsewhere } from '@/lib/notification-queries'
 import { adminNavItems } from '@/lib/admin-nav'
 import { cleanDisplay } from '@/lib/display'
-import { sb } from '@/lib/supabase'
 import { NOINDEX } from '@/lib/seo'
 
 /** فضاء الفريق: ما يدخلش للبحث (قبل كان يجي من التخطيط العامّ، 04/12/2026) */
@@ -31,18 +29,13 @@ export default async function AdminLayout({
   // الهيكل يُرسم لمن دخل بكلمة مؤقّتة أيضاً — بقائمة فيها «حسابي» وحدها
   const session = await requireStaff(locale, undefined, { allowTemporary: true })
   const base = `/${locale}/admin`
-  // تحت الاسم أدوار الفريق برك: دور «مزوّد» متاع شركتو (الحساب الواحد، 26/11/2026) يبان في «فضاءاتك»
-  const staffRoles = session.roles.filter((r) => (STAFF_ROLES as readonly string[]).includes(r))
 
   // the pages this account may open, with their counters (lib/admin-nav.ts) → the six doors (components/admin/doors.ts)
   const menu = adminNavItems(session, t, base).then((items) =>
     buildAdminMenu(items, base, { doors: t.v4admin.doors, doorsShort: t.v4admin.doorsShort }, session.mustChangePassword),
   )
-  const role = staffRoles.length
-    ? Promise.resolve(sb().from('roles').select('name_ar, name_fr, sort').in('code', staffRoles).order('sort')).then(({ data }) =>
-        (data ?? []).map((r) => nameOf(locale, r)).join(' · '),
-      )
-    : Promise.resolve('')
+  // تحت الاسم أدوار الفريق برك (lib/auth.ts: مقروّة مرّة في الطلب، و«اليوم» ياخذها من نفس القراية)
+  const role = getStaffRoleNames().then((names) => names.map((r) => nameOf(locale, r)).join(' · '))
   // الإشعارات: إشعارات الإدارة برك (04/12/2026، «الجرس كلّ فضاء وحدو»)
   const bell = session.mustChangePassword ? null : getBell(session.userId, t, locale, 'admin')
   // «فضاءاتك»: على باب الحريف والشركة اللي ما تقراش فيهم
