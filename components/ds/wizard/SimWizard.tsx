@@ -7,6 +7,7 @@ import { ArrowSwap, PaneHead, PaneTitle, WzCards, WzPills, WzRange, WzSelect, Wz
 import { Ico } from '@/components/ds/light'
 import { Dt, Words as BaseWords, fmt } from '@/components/ds/wizard/money'
 import { amountWords } from '@/lib/amount-words'
+import { forgetWizard, readWizard, writeWizard } from '@/lib/ds/wizard-memory'
 import { formatNumber, formatPercent, formatQuantity, isolateNumbers } from '@/lib/format'
 import { ALUS, DOORS, FLOORINGS, FOUNDATIONS, HASIBA_KEYS, SANITARY, STANDINGS, TOGGLES, WALLS, computeHasiba, regionOf, type HasibaChoices, type HasibaParams } from '@/lib/hasiba'
 import type { Dict, Locale } from '@/lib/i18n'
@@ -17,7 +18,7 @@ import { AMENAGEMENT_AREA, CLOTURE_LENGTH, SPACE_KINDS, clotureCost, type WorkKi
  * «المعطيات» في المحاكي = simulateur.html + wizard.js متاع التصميم (07/12/2026، «use every design I made exactly»):
  * البطاقة البيضاء بمراحلها (`wz-sub`)، خطوة بخطوة بنفس الخانات، والتقدير الحيني الفحمي (`est`) جنبها، والشريط الصغير
  * (`est-mini`) على التليفون. نفس الحركة: الأرقام تعدّ لين توصل، الخطوة تدخل من جنبها، والمعطيات تتحفظ في المتصفّح
- * (sessionStorage) باش الرجوع ما يضيّعهاش.
+ * (lib/ds/wizard-memory.ts: 30 يوم، حتّى كي تتسكّر الصفحة) باش الرجوع ما يضيّعهاش.
  *
  * الحساب موش متاع التصميم (أرقامو أمثلة): «الحاسبة الذكية» (lib/hasiba.ts) بأسوام الإدارة وأداءها، نفس اللي يعاود يحسبو
  * الخادم في «شوف التقدير المفصّل» (?h_… في العنوان). السور: الطول × ثمن المتر من الإدارة. التهيئة: بلا رقم (كلفتها اختياراتو).
@@ -92,12 +93,9 @@ function useStored<T>(key: string, fresh: boolean, apply: (saved: T) => void) {
     if (done.current) return
     done.current = true
     if (!fresh) return
-    try {
-      const raw = sessionStorage.getItem(key)
-      if (raw) apply(JSON.parse(raw) as T)
-    } catch {
-      // المتصفّح الخاصّ: بلا ذاكرة، يخدم كيف ما هو
-    }
+    // تقعد كي تتسكّر الصفحة (lib/ds/wizard-memory.ts)؛ المتصفّح الخاصّ: بلا ذاكرة، يخدم كيف ما هو
+    const saved = readWizard<T>(key)
+    if (saved) apply(saved)
   }, [key, fresh, apply])
 }
 
@@ -140,11 +138,7 @@ export default function SimWizard(props: SimWizardProps) {
   )
   useStored(KEY, fresh, applySaved)
   useEffect(() => {
-    try {
-      sessionStorage.setItem(KEY, JSON.stringify({ hs, bs, len, shop, step }))
-    } catch {
-      // بلا ذاكرة
-    }
+    writeWizard(KEY, { hs, bs, len, shop, step })
   }, [KEY, hs, bs, len, shop, step])
 
   // ── الحساب الحيني
@@ -283,11 +277,7 @@ export default function SimWizard(props: SimWizardProps) {
   const submit = () => router.push(`${path}?${query().toString()}#resultat`)
   const next = () => (step < N - 1 ? goStep(step + 1) : submit())
   const reset = () => {
-    try {
-      sessionStorage.removeItem(KEY)
-    } catch {
-      // بلا ذاكرة
-    }
+    forgetWizard(KEY)
     if (hDefaults) setHs(hDefaults)
     if (basic) setBs({ ...basic.initial, type: 'maison', area: 120, floors: 1, opts: {} })
     setLen(100)

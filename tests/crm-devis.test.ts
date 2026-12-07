@@ -11,7 +11,8 @@ import { fr } from '@/lib/i18n/fr'
 const read = (file: string) => readFileSync(file, 'utf8')
 const PURCHASES = read('lib/actions/purchases.ts')
 const QUERIES = read('lib/prospect-queries.ts')
-const CARD = read('app/[locale]/admin/prospection/[ref]/page.tsx')
+/** V4 (agent 4): the CRM card and the account are one partner file now (both addresses render PartnerFile) */
+const CARD = [read('app/[locale]/admin/prospection/[ref]/page.tsx'), read('components/admin/areas/partners/PartnerFile.tsx'), read('components/admin/areas/partners/FileSection.tsx')].join('\n')
 const bodyOf = (source: string, name: string) => {
   const start = source.indexOf(`export async function ${name}(`)
   const next = source.indexOf('\nexport async function ', start + 10)
@@ -35,7 +36,7 @@ describe('طلب سعر من البطاقة', () => {
   it('في البطاقة: الطلبات وأجوبتها لمن يشوف الشراءات، والاستمارة لمن يحلّ مطلب، للمزوّد برك', () => {
     expect(CARD).toContain("const canSeeQuotes = session.permissions.has('purchases.read')")
     expect(CARD).toContain("const canAskQuote = session.permissions.has('purchases.request')")
-    expect(CARD).toContain("{partner && partnerSpaceOf(partner.trade) === 'supplier' && (canSeeQuotes || canAskQuote) && (")
+    expect(CARD).toContain("quotes: !!partner && partnerSpaceOf(partner.trade) === 'supplier' && (canSeeQuotes || canAskQuote),")
     expect(CARD).toContain("{canAskQuote && partner.status === 'active' && (")
     expect(CARD).toContain('<input type="hidden" name="supplier_id" value={partner.id} />')
   })
