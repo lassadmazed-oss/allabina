@@ -169,10 +169,12 @@ describe('الشعار القديم ما عادش في حتّى بلاصة', () 
 
   it('صفحة «ما فمّاش أنترنت»: الأيقونة الجديدة وألوان الهويّة، واسم ذاكرة جديد باش التليفونات تاخذها', () => {
     const offline = read('public/offline.html')
-    expect(offline).toContain('<img src="/icons/labina-192.png" alt="" />')
-    expect(offline).toContain('<meta name="theme-color" content="#1b1f22" />')
+    // بلبنات التصميم (الدفعة 6، 07/12/2026): العلامة الذهبية مرسومة في الصفحة (svg)، حتّى طلب للخارج — ما فمّاش أنترنت
+    expect(offline).toContain('<path d="M44.86 17A22 22 0 1 0 44.86 31H36.7A14.5 14.5 0 1 1 36.7 17Z" fill="url(#g)" />')
+    expect(offline).not.toMatch(/\s(src|href)="(?!data:)|url\((?!#)|@import/)
+    expect(offline).toContain('<meta name="theme-color" content="#14171A" />')
     expect(offline).not.toMatch(/#12313c|#e4af66/)
-    expect(read('public/sw.js')).toContain("const CACHE = 'labina-offline-v3'")
+    expect(read('public/sw.js')).toContain("const CACHE = 'labina-offline-v4'")
   })
 
   it('«ثبّت التطبيق» وصفحة التطبيق يورّيو الأيقونة الجديدة', () => {
