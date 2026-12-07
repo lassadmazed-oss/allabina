@@ -97,6 +97,103 @@ reception in sheets) → missions, montage, kashf.
   (agent 2, rule to come); `lib/today-queue.ts` double count of pending suppliers (with the Today rebuild).
 - Scope B (speed, needs the database), then Scope C.
 
+## Speed
+
+### Static "before" (07/12, from the code at 44fe6f9; timing comes when the database is up)
+
+- "waits in a row" = statements of the page that wait before the next one starts (one `Promise.all` = one wait). It includes
+  `await params`, `await searchParams` and the session (cheap, and the session is shared with the layout by React `cache`), so
+  the database round trips in a row are about this number minus 3.
+- Layout: 1 wait (the session); menu, counters, bell, roles, spaces stream (Scope A). `getSession` = React `cache` + one
+  `Promise.all` of 6 reads. Only `/admin` has a `loading.tsx` (the admin root one, used by every admin page).
+- The timed columns are filled by the prod-build run (`npm run build` + `next start -p 3313`), before and after.
+
+| Route | waits in a row | await | Promise.all | direct queries | Suspense | own loading | first visible | full page | server | queries |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `/admin` | 3 | 7 | 1 | 1 | yes | yes | – | – | – | – |
+| `/admin/projets` | 4 | 6 | 0 | 1 | no | no | – | – | – | – |
+| `/admin/projets/[id]` | 11 | 15 | 7 | 14 | no | no | – | – | – | – |
+| `/admin/projets/[id]/budget` | 4 | 5 | 1 | 4 | no | no | – | – | – | – |
+| `/admin/demandes` | 3 | 5 | 0 | 1 | no | no | – | – | – | – |
+| `/admin/demandes/[id]` | 4 | 8 | 2 | 7 | no | no | – | – | – | – |
+| `/admin/citoyens` | 3 | 5 | 1 | 2 | no | no | – | – | – | – |
+| `/admin/citoyens/[id]` | 5 | 8 | 1 | 6 | no | no | – | – | – | – |
+| `/admin/suivi` | 3 | 5 | 1 | 0 | no | no | – | – | – | – |
+| `/admin/consultations` | 3 | 5 | 0 | 1 | no | no | – | – | – | – |
+| `/admin/consultations/[id]` | 4 | 5 | 1 | 1 | no | no | – | – | – | – |
+| `/admin/devis` | 3 | 5 | 1 | 2 | no | no | – | – | – | – |
+| `/admin/devis/[id]` | 5 | 11 | 1 | 3 | no | no | – | – | – | – |
+| `/admin/metres/[id]` | 6 | 8 | 2 | 5 | no | no | – | – | – | – |
+| `/admin/chantiers` | 3 | 5 | 0 | 0 | no | no | – | – | – | – |
+| `/admin/chantiers/[id]` | 6 | 7 | 2 | 0 | no | no | – | – | – | – |
+| `/admin/chantiers/[id]/rapport/[date]` | 5 | 7 | 1 | 0 | no | no | – | – | – | – |
+| `/admin/chantiers/[id]/khlas` | 5 | 6 | 1 | 0 | no | no | – | – | – | – |
+| `/admin/kashf` | 6 | 9 | 3 | 0 | no | no | – | – | – | – |
+| `/admin/missions` | 4 | 6 | 1 | 0 | no | no | – | – | – | – |
+
+All 52 pages, same count: `projets/[id]` worst (11 waits, 14 direct queries, 804 lines), then `chantiers/[id]`, `chantiers/[id]/dossier`,
+`chantiers/[id]/histoire`, `devis/[id]/offre`, `kashf`, `metres/[id]`, `montage/[id]` (6 each). No page has its own skeleton yet.
+
+## Coverage
+
+My 52 rows from `docs/v4/PAGES.md` (07/12). Status: todo · wip · unverified · done · kept · redirect · blocked. `done` needs shots at
+375 + 1366 in `Desktop/allabina-v4/shots/3-admin-core/`, no console errors, the side-by-side check, ≤ 1500 DOM and ≤ 120 KB.
+
+| Route | Status | What changed | Proof |
+|---|---|---|---|
+| `/admin/chantiers/[id]/ahda` | todo | | |
+| `/admin/chantiers/[id]/besoin/[need]` | todo | | |
+| `/admin/chantiers/[id]/besoin` | todo | | |
+| `/admin/chantiers/[id]/dossier` | todo | | |
+| `/admin/chantiers/[id]/equipe` | todo | | |
+| `/admin/chantiers/[id]/etapes` | todo | | |
+| `/admin/chantiers/[id]/histoire` | todo | | |
+| `/admin/chantiers/[id]/histoire/photos` | todo | | |
+| `/admin/chantiers/[id]/histoire/video` | todo | | |
+| `/admin/chantiers/[id]/kashf` | todo | | |
+| `/admin/chantiers/[id]/khlas/[wid]` | todo | | |
+| `/admin/chantiers/[id]/khlas` | todo | | |
+| `/admin/chantiers/[id]` | todo | | |
+| `/admin/chantiers/[id]/rapport/[date]` | todo | | |
+| `/admin/chantiers/[id]/rapport/[date]/video` | todo | | |
+| `/admin/chantiers/[id]/reception/[order]` | todo | | |
+| `/admin/chantiers/[id]/taches/[task]` | todo | | |
+| `/admin/chantiers/[id]/taches/nouvelle` | todo | | |
+| `/admin/chantiers/[id]/transport/[transport]` | todo | | |
+| `/admin/chantiers/[id]/transport` | todo | | |
+| `/admin/chantiers` | todo | | |
+| `/admin/citoyens/[id]/email` | todo | | |
+| `/admin/citoyens/[id]` | todo | | |
+| `/admin/citoyens/[id]/supprimer` | todo | | |
+| `/admin/citoyens` | todo | | |
+| `/admin/consultations/[id]` | todo | | |
+| `/admin/consultations` | todo | | |
+| `/admin/demandes/[id]` | todo | | |
+| `/admin/demandes/[id]/supprimer` | todo | | |
+| `/admin/demandes` | todo | | |
+| `/admin/devis/[id]/imprimer` | todo | | |
+| `/admin/devis/[id]/offre` | todo | | |
+| `/admin/devis/[id]` | todo | | |
+| `/admin/devis` | todo | | |
+| `/admin/kashf` | todo | | |
+| `/admin/metres/[id]/import` | todo | | |
+| `/admin/metres/[id]/imprimer` | todo | | |
+| `/admin/metres/[id]` | todo | | |
+| `/admin/missions/[ref]` | todo | | |
+| `/admin/missions` | todo | | |
+| `/admin/montage/[id]` | todo | | |
+| `/admin/montage` | todo | | |
+| `/admin` | unverified | «اليوم» rebuilt: hello + sentence, 3 counters = filters, Saturday pay, partners, kit work list (ccadd18) | needs local DB for shots |
+| `/admin/projets/[id]/ahda` | todo | | |
+| `/admin/projets/[id]/budget/ahda/[rid]` | todo | | |
+| `/admin/projets/[id]/budget` | todo | | |
+| `/admin/projets/[id]/modifier` | todo | | |
+| `/admin/projets/[id]` | todo | | |
+| `/admin/projets/[id]/supprimer` | todo | | |
+| `/admin/projets/nouveau` | todo | | |
+| `/admin/projets` | todo | | |
+| `/admin/suivi` | todo | | |
+
 ## Migrations (local only)
 
 None yet.
