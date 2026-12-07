@@ -41,3 +41,21 @@ export function picksToSend(board: Board | null, area: number | null): SendPicks
     })
   return { lines, total: sumAmounts(lines.map((l) => l.amount)), left: board.lines.length - lines.length }
 }
+
+/** The four forms of «ابعثلنا»: a house, a fence, a shop fit-out, or work on a plan (building, factory, extension, existing) */
+export type SendForm = 'construction' | 'cloture' | 'amenagement' | 'plan'
+
+export type SendAsks = { gov: boolean; start: boolean; size: boolean; plan: boolean; architect: boolean }
+
+/**
+ * «ابعثلنا», only what's missing (owner, 07/12/2026 23:35: "Yes, only what's missing"): what the page already knows
+ * (the file, the estimate, the board, the link) is one line with «بدّل»; only the rest is asked. «عندك بلان؟» is
+ * always asked for a house and on a plan, «عندك معماري؟» always for a house (the owner's rule, 23/11/2026: «قولولو:
+ * عندك بلان؟ عندك أرشيتكت؟» — the send actions require them, nothing is guessed).
+ */
+export function sendAsks(form: SendForm, known: { gov: boolean; start: boolean; size: boolean }): SendAsks {
+  return { gov: !known.gov, start: !known.start, size: !known.size, plan: form === 'construction' || form === 'plan', architect: form === 'construction' }
+}
+
+/** how many questions the first screen asks (each yes/no counts as one) */
+export const askCount = (a: SendAsks): number => [a.gov, a.start, a.size, a.plan, a.architect].filter(Boolean).length
