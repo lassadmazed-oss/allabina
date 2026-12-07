@@ -1,18 +1,22 @@
 import '@/styles/v4/admin-areas.css'
 import '@/styles/v4/admin.css'
-import Shell from '@/components/Shell'
-import { requireStaff, spaceLinks, spacesOf } from '@/lib/auth'
-import { STAFF_ROLES } from '@/lib/rbac'
+import AdminShell from '@/components/admin/AdminShell'
+import { buildAdminMenu } from '@/components/admin/doors'
+import { getStaffRoleNames, requireStaff, spaceLinks, spacesOf } from '@/lib/auth'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getBell, getUnreadElsewhere } from '@/lib/notification-queries'
-import { adminDoors, adminNavItems } from '@/lib/admin-nav'
+import { adminNavItems } from '@/lib/admin-nav'
 import { cleanDisplay } from '@/lib/display'
-import { sb } from '@/lib/supabase'
 import { NOINDEX } from '@/lib/seo'
 
 /** فضاء الفريق: ما يدخلش للبحث (قبل كان يجي من التخطيط العامّ، 04/12/2026) */
 export const metadata = NOINDEX
 
+/**
+ * The admin frame (V4, 07/12/2026: "the routing in the admin is so slow"). Only the session is awaited here; the menu with
+ * its counters, the bell, the role names and the other spaces are started together and handed to AdminShell as promises, so
+ * the frame and the page paint at once and each part streams in when ready.
+ */
 export default async function AdminLayout({
   children,
   params,
@@ -25,45 +29,23 @@ export default async function AdminLayout({
   // الهيكل يُرسم لمن دخل بكلمة مؤقّتة أيضاً — بقائمة فيها «حسابي» وحدها
   const session = await requireStaff(locale, undefined, { allowTemporary: true })
   const base = `/${locale}/admin`
-  // تحت الاسم أدوار الفريق برك: دور «مزوّد» متاع شركتو (الحساب الواحد، 26/11/2026) يبان في «فضاءاتك»
-  const staffRoles = session.roles.filter((r) => (STAFF_ROLES as readonly string[]).includes(r))
 
-  // السرعة (25/11/2026، «البلاتفورم ثقيلة»): القائمة بأرقامها والجرس والأدوار والعرض تُقرأ الكلّ مع بعضها
-  const [items, { data: roleRows }, bell, { data: prefs }, elsewhere] = await Promise.all([
-    // القائمة = ما بُني + ما يحقّ لصاحب الحساب (lib/admin-nav.ts)
-    adminNavItems(session, t, base),
-    staffRoles.length
-      ? sb().from('roles').select('name_ar, name_fr, sort').in('code', staffRoles).order('sort')
-      : Promise.resolve({ data: [] as { name_ar: string; name_fr: string; sort: number }[] }),
-    // الإشعارات: الجرس والنافذة (21/11/2026) — إشعارات الإدارة برك (04/12/2026، «الجرس كلّ فضاء وحدو»)
-    session.mustChangePassword ? Promise.resolve(null) : getBell(session.userId, t, locale, 'admin'),
-    // «العرض» (21/11/2026): حجم الكتابة وعرض القائمة والصفحة، من حساب صاحبها
-    sb().from('users').select('display_prefs').eq('id', session.userId).maybeSingle(),
-    // وعلى باب الحريف والشركة في «فضاءاتك»: اللي ما تقراش فيهم
-    session.mustChangePassword ? Promise.resolve({}) : getUnreadElsewhere(session.userId, 'admin', spacesOf(session)),
-  ])
-  // المنشورات المبرمجة اللي جا وقتها: ما عادش تتنشر ورا صفحات الإدارة (السرعة 6، 03/12/2026) — الكرون
-  // متاع السخونة يتفقّدها كلّ خمس دقايق (lib/warm.ts)، والتليفون ما يتقاسم الخادم مع Meta
-
-  // الأبواب الخمسة (النموذج V3، 02/12/2026): اليوم · الملفات · الحضائر · المالية · الأدوات — كلّ باب بصفحاتو
-  const doors = adminDoors(items, t, base, session.mustChangePassword)
-  const roleLabel = (roleRows ?? []).map((r) => nameOf(locale, r)).join(' · ')
-  const display = cleanDisplay(prefs?.display_prefs)
+  // the pages this account may open, with their counters (lib/admin-nav.ts) → the six doors (components/admin/doors.ts)
+  const menu = adminNavItems(session, t, base).then((items) =>
+    buildAdminMenu(items, base, { doors: t.v4admin.doors, doorsShort: t.v4admin.doorsShort }, session.mustChangePassword),
+  )
+  // تحت الاسم أدوار الفريق برك (lib/auth.ts: مقروّة مرّة في الطلب، و«اليوم» ياخذها من نفس القراية)
+  const role = getStaffRoleNames().then((names) => names.map((r) => nameOf(locale, r)).join(' · '))
+  // الإشعارات: إشعارات الإدارة برك (04/12/2026، «الجرس كلّ فضاء وحدو»)
+  const bell = session.mustChangePassword ? null : getBell(session.userId, t, locale, 'admin')
+  // «فضاءاتك»: على باب الحريف والشركة اللي ما تقراش فيهم
+  const spaces = (session.mustChangePassword ? Promise.resolve({}) : getUnreadElsewhere(session.userId, 'admin', spacesOf(session))).then((elsewhere) =>
+    spaceLinks(session, locale, t.spaces, 'admin', elsewhere),
+  )
 
   return (
-    <Shell
-      locale={locale}
-      t={t}
-      spaceLabel={t.nav.adminSpace}
-      userName={session.fullName}
-      userRole={roleLabel}
-      items={items}
-      doors={doors.length > 0 ? doors : undefined}
-      bell={bell ? { data: bell, allHref: `${base}/notifications`, space: 'admin' } : undefined}
-      display={display}
-      spaces={spaceLinks(session, locale, t.spaces, 'admin', elsewhere)}
-    >
+    <AdminShell locale={locale} t={t} userName={session.fullName} menu={menu} role={role} bell={bell} spaces={spaces} display={cleanDisplay(session.displayPrefs)}>
       {children}
-    </Shell>
+    </AdminShell>
   )
 }

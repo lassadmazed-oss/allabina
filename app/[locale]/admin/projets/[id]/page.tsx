@@ -1,6 +1,8 @@
 import AmountWords from '@/components/AmountWords'
 import ClientOffersList from '@/components/ClientOffersList'
 import Link from 'next/link'
+import { Suspense } from 'react'
+import { FileSkeleton, Skel } from '@/components/admin/kit/Skeleton'
 import { notFound } from 'next/navigation'
 import { BudgetAlert, BudgetBar, ProjectDocuments } from '@/components/gestion'
 import MetresCard from '@/components/MetresCard'
@@ -24,7 +26,7 @@ import { budgetTotals } from '@/lib/budget'
 import { getBudgetRows, getProjectDocuments } from '@/lib/gestion'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { PROJECT_CARD_DOCUMENTS, contractAmounts } from '@/lib/project-card'
-import { currentVersion, fileStep, fileTabsFor, nextHrefOf, projectsOfClient, tabOf, type FileStep, type FileTab } from '@/lib/project-file'
+import { currentVersion, fileStep, fileTabsFor, nextHrefOf, projectsOfClient, tabOf, type FileTab } from '@/lib/project-file'
 import { getFileFacts } from '@/lib/project-file-queries'
 import { getActiveStaff, getInstallments, getProjectClient } from '@/lib/project-queries'
 import { getMissions } from '@/lib/mission-queries'
@@ -95,6 +97,9 @@ export default async function ProjectPage({
   // الخانات اللي يشوفها: المطلب والحظيرة للكلّ (projects.read)، والباقي بصلاحيتو
   const tabs = fileTabsFor(has)
 
+  // السرعة (V4، 07/12): الحضيرة تتثبّت مع المشروع، ورأس الملفّ يترسم كيف يوصل المشروع. المرحلة (الوقائع) والخانة
+  // المحلولة يتقراو مع بعضهم وراه ويجيو في Suspense: كانت المشروع ← الوقائع ← الخانة، وحدة ورا وحدة.
+  const accessRead = getSiteAccess(session, id)
   const { data: project } = await sb()
     .from('projects')
     .select('*, project_types(name_ar, name_fr), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), construction_methods(name_ar, name_fr), lead:users!projects_technical_lead_id_fkey(full_name), contract_offer:client_offers!projects_contract_offer_id_fkey(ref, amount_ht)')
@@ -103,12 +108,10 @@ export default async function ProjectPage({
   if (!project) notFound()
   const status = project.status as string
 
-  const [facts, siteAccess] = await Promise.all([
-    getFileFacts([{ id, status, created_at: project.created_at as string, contract_signed_on: project.contract_signed_on as string | null, contract_priced: project.contract_amount !== null }]),
-    getSiteAccess(session, id),
-  ])
-  const projectFacts = facts.get(id)!
-  const step = fileStep(projectFacts)
+  const factsRead = getFileFacts([{ id, status, created_at: project.created_at as string, contract_signed_on: project.contract_signed_on as string | null, contract_priced: project.contract_amount !== null }]).then(
+    (facts) => facts.get(id)!,
+  )
+  const stepRead = factsRead.then(fileStep)
   // بلا ?tab= تتحلّ «نظرة عامّة» (كيما الماكيتة)؛ الروابط القديمة (?tab=devis…) تحلّ الخانة اللي ولّى فيها محتواها
   const wanted = tabOf(sp.tab)
   const tab: FileTab = wanted && tabs.includes(wanted) ? wanted : tabs[0]
@@ -126,32 +129,50 @@ export default async function ProjectPage({
 
   return (
     <>
-      <PageHeader title={project.name} lede={lede} action={<FileStagePill stage={step.stage} t={t} />} />
+      <PageHeader
+        title={project.name}
+        lede={lede}
+        action={
+          <Suspense fallback={null}>
+            <StagePill />
+          </Suspense>
+        }
+      />
       <Flash ok={sp.ok} err={sp.err} t={t} />
       {/* السلّة (30/11/2026): في السلّة ← «رجّع» و«امسح نهائيًا…»؛ وإلّا «احذف…» (موش للمشروع «جارٍ») */}
       {(project.deleted_at || status !== 'active') && (
         <TrashBar kind="project" id={id} deletedAt={(project.deleted_at as string | null) ?? null} canDelete={has('projects.delete')} locale={locale} t={t} />
       )}
 
-      <ProjectFileHead step={step} lead={leadName} href={nextHref(step)} t={t} />
+      <Suspense fallback={<Skel h="5.5rem" r="16px" />}>
+        <NextStep />
+      </Suspense>
 
       <ProjectFileTabs tabs={tabs} active={tab} base={here} t={t} />
 
-      {tab === 'resume' && <ResumeTab />}
-      {tab === 'etude' && <EtudeTab />}
-      {tab === 'chantier' && <ChantierTab />}
-      {tab === 'finance' && <FinanceTab />}
+      <Suspense fallback={<FileSkeleton />}>
+        {tab === 'resume' && <ResumeTab />}
+        {tab === 'etude' && <EtudeTab />}
+        {tab === 'chantier' && <ChantierTab />}
+        {tab === 'finance' && <FinanceTab />}
+      </Suspense>
     </>
   )
 
-  /** زرّ الخطوة الجاية يحلّ الشاشة اللي فيها الخطوة — كان يحقّلو يشوفها (lib/project-file.ts) */
-  function nextHref(s: FileStep): string | null {
-    return nextHrefOf(s, { locale, projectId: id, tabs, has, siteAccess: !!siteAccess })
+  async function StagePill() {
+    return <FileStagePill stage={(await stepRead).stage} t={t} />
+  }
+
+  /** الخطوة الجاية: زرّها يحلّ الشاشة اللي فيها الخطوة — كان يحقّلو يشوفها (lib/project-file.ts) */
+  async function NextStep() {
+    const [step, siteAccess] = await Promise.all([stepRead, accessRead])
+    return <ProjectFileHead step={step} lead={leadName} href={nextHrefOf(step, { locale, projectId: id, tabs, has, siteAccess: !!siteAccess })} t={t} />
   }
 
   // ── نظرة عامّة: مرحلة المشروع وحالتو، البطاقة (ما هو، لمن، أين)، ومطالبو ومشاريع الحريف الأخرى مطويّة ──
   async function ResumeTab() {
-    const [client, { data: requestData }] = await Promise.all([
+    const [step, client, { data: requestData }] = await Promise.all([
+      stepRead,
       getProjectClient({ id, client_name: project!.client_name as string | null, client_phone: project!.client_phone as string | null }, seesClients),
       seesClients
         ? sb().from('housing_requests').select('id, ref, status, created_at, citizen_id, citizens(full_name)').eq('project_id', id).order('created_at', { ascending: false })
@@ -289,6 +310,7 @@ export default async function ProjectPage({
    * (للي عندو الحضيرة)، والميزانية الأصلية (budgets.read) — كلّ سطر بصلاحيتو، ومطويّة كيما الماكيتة.
    */
   async function FileDecisions() {
+    const siteAccess = await accessRead
     const seesBudget = has('budgets.read')
     if (!canSeeEstimates && !siteAccess && !seesBudget) return null
     // آخر رابور مهما كانت حالتو (الوقائع ما فيهاش كان المبعوثة)
@@ -454,7 +476,7 @@ export default async function ProjectPage({
    * (نفس estimate_unconfirmed_lines اللي يمنع البعث)، و«افتح الديفي» + «العروض».
    */
   async function StudySummary() {
-    const current = currentVersion(projectFacts)
+    const current = currentVersion(await factsRead)
     const [{ data: lineData }, { data: unconfirmedData }] = await Promise.all([
       current ? sb().from('estimate_version_overview').select('id, ref, version_no, status').eq('id', current.id).maybeSingle() : Promise.resolve({ data: null }),
       current && current.status !== 'refused' ? sb().rpc('estimate_unconfirmed_lines', { p_version: current.id }) : Promise.resolve({ data: 0 }),
@@ -506,16 +528,19 @@ export default async function ProjectPage({
 
   // ── الديفيات وإصداراتها والعروض للحريف ──
   async function DevisPart() {
-    const { data: estimateData } = canSeeEstimates
-      ? await sb()
-          .from('estimate_version_overview')
-          .select('id, estimate_id, ref, title, version_no, status, total, tax_mode, created_at')
-          .eq('project_id', id)
-          .order('ref', { ascending: false })
-          .order('version_no', { ascending: false })
-      : { data: [] }
+    // السرعة (V4): الإصدارات والعروض مع بعضهم (العروض كانت تستنّى الإصدارات)
+    const [{ data: estimateData }, offers] = await Promise.all([
+      canSeeEstimates
+        ? sb()
+            .from('estimate_version_overview')
+            .select('id, estimate_id, ref, title, version_no, status, total, tax_mode, created_at')
+            .eq('project_id', id)
+            .order('ref', { ascending: false })
+            .order('version_no', { ascending: false })
+        : Promise.resolve({ data: [] }),
+      seesClients ? factsRead.then((pf) => getOffersByVersions(pf.versions.map((v) => v.id))) : Promise.resolve([]),
+    ])
     const versions = (estimateData ?? []) as VersionLine[]
-    const offers = seesClients ? await getOffersByVersions(projectFacts.versions.map((v) => v.id)) : []
 
     return (
       <>
@@ -721,7 +746,10 @@ export default async function ProjectPage({
 
   // ── الحظيرة والتسليم: المراحل، التقارير اليومية، الشراءات، والاستلام ──
   async function ChantierTab() {
-    const [{ data: phaseData }, { data: progressData }, { data: requestData }, lots, staff, { data: reportData }] = await Promise.all([
+    // الحضيرة تبدات مع المشروع (جاهزة غالباً)؛ المرحلة تتقرا مع سطور الخانة
+    const siteAccess = await accessRead
+    const [step, { data: phaseData }, { data: progressData }, { data: requestData }, lots, staff, { data: reportData }] = await Promise.all([
+      stepRead,
       sb().from('project_phases').select('code, name_ar, name_fr').order('sort'),
       sb().from('project_phase_progress').select('phase_code, planned_date, actual_date, responsible_id, progress, note').eq('project_id', id),
       has('purchases.read')

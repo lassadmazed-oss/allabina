@@ -236,7 +236,11 @@ describe('الفلاش في كلّ صفحة', () => {
   const count = (source: string, piece: string) => source.split(piece).length - 1
 
   it('الفضاءات الثلاثة تمرّ بهيكل واحد، وفيه الفلاش: في رأس الهاتف وفوق الصفحة على الحاسوب', () => {
-    for (const layout of ['app/[locale]/admin/layout.tsx', 'app/[locale]/citoyen/(espace)/layout.tsx', 'app/[locale]/fournisseur/(portal)/layout.tsx']) expect(read(layout), layout).toContain('<Shell')
+    for (const layout of ['app/[locale]/citoyen/(espace)/layout.tsx', 'app/[locale]/fournisseur/(portal)/layout.tsx']) expect(read(layout), layout).toContain('<Shell')
+    // V4 (07/12/2026): the admin has its own frame, with the same arrow in the phone's top bar and above the page on a desktop
+    expect(read('app/[locale]/admin/layout.tsx')).toContain('<AdminShell')
+    expect(read('components/admin/AdminShell.tsx')).toContain('<BackArrow label={v.back} signedIn className="ak-top-btn" />')
+    expect(read('components/admin/AdminNav.tsx')).toContain('<BackArrow label={back} signedIn className="ak-path-back" />')
     expect(count(SHELL, '<BackArrow')).toBe(2)
     expect(SHELL).toContain('<BackArrow label={t.common.back} signedIn className=')
     expect(SHELL).toContain('<BackArrow label={t.common.back} signedIn text className=')

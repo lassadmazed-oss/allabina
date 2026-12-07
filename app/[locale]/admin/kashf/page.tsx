@@ -63,9 +63,11 @@ export default async function StatementPage({
   ) : null
 
   if (partnerMode) {
-    const [partners, settings] = await Promise.all([getInvoicedPartners(), getPackSettings()])
-    const partner = sp.partenaire && isUuid(sp.partenaire) ? (partners.find((x) => x.id === sp.partenaire) ?? null) : null
-    const invoices = partner ? await getInvoices({ supplierId: partner.id, limit: 2000 }) : []
+    // السرعة (V4، 07/12): الشريك من العنوان، فواتيرو تتقرا مع القائمة (كانت رحلة بعدها) وما تتحسبش إلّا كي يكون فيها
+    const asked = sp.partenaire && isUuid(sp.partenaire) ? sp.partenaire : null
+    const [partners, settings, askedInvoices] = await Promise.all([getInvoicedPartners(), getPackSettings(), asked ? getInvoices({ supplierId: asked, limit: 2000 }) : Promise.resolve([])])
+    const partner = asked ? (partners.find((x) => x.id === asked) ?? null) : null
+    const invoices = partner ? askedInvoices : []
     const st = partner ? partnerStatement(invoices, { rate: settings.withholding_rate, threshold: settings.withholding_threshold }, until) : null
     return (
       <>
@@ -117,19 +119,26 @@ export default async function StatementPage({
     )
   }
 
-  const sites = await getStatementSites()
-  const site = sp.chantier && isUuid(sp.chantier) ? (sites.find((s) => s.id === sp.chantier) ?? null) : null
-  const [workers, holders] = site ? await Promise.all([getWorkerList(site.id), getFloatHolders(site.id)]) : [[], []]
+  // السرعة (V4، 07/12): الحضيرة والشخص في العنوان، فالقوائم والكشف يتقراو مع بعضهم (كانو ثلاث رحلات متتابعة).
+  // النتيجة ما تتستعملش إلّا كي الحضيرة في قائمة الكشف والشخص في قائمتها: عنوان مبدّل ما يورّي شيء.
+  const siteId = sp.chantier && isUuid(sp.chantier) ? sp.chantier : null
   const person = sp.personne ?? ''
   const workerId = person.startsWith('w:') && isUuid(person.slice(2)) ? person.slice(2) : null
   const userId = person.startsWith('u:') && isUuid(person.slice(2)) ? person.slice(2) : null
+  const [sites, askedWorkers, askedHolders, askedWorkerLedger, askedFloatLedger] = await Promise.all([
+    getStatementSites(),
+    siteId ? getWorkerList(siteId) : Promise.resolve([]),
+    siteId ? getFloatHolders(siteId) : Promise.resolve([]),
+    siteId && workerId ? getWorkerLedgers(siteId, workerId) : Promise.resolve(null),
+    siteId && userId ? getFloatLedger(siteId, userId) : Promise.resolve(null),
+  ])
+  const site = siteId ? (sites.find((s) => s.id === siteId) ?? null) : null
+  const workers = site ? askedWorkers : []
+  const holders = site ? askedHolders : []
   const worker = workerId ? (workers.find((w) => w.id === workerId) ?? null) : null
   const holder = userId ? (holders.find((h) => h.id === userId) ?? null) : null
-
-  const [workerLedger, floatLedger] = await Promise.all([
-    site && worker ? getWorkerLedgers(site.id, worker.id) : Promise.resolve(null),
-    site && holder ? getFloatLedger(site.id, holder.id) : Promise.resolve(null),
-  ])
+  const workerLedger = site && worker ? askedWorkerLedger : null
+  const floatLedger = site && holder ? askedFloatLedger : null
 
   const methods = t.chantier.float.methods as Record<string, string>
   const kinds = k.kinds as Record<string, string>

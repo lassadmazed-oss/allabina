@@ -32,9 +32,14 @@ describe('الصور العمومية تتحفظ في الـCDN', () => {
 })
 
 describe('الضغطة تبان فوراً، بلا كلفة على الخادم', () => {
-  it('ما فمّاش loading.tsx: كلّ رابط في الشاشة يتحضّر مسبقاً، ومعاه كان يترسم الهيكل والقائمة كاملة', () => {
-    // جرّبناه في 25/11/2026: التحضير المسبق ولّى 62 كيلو عوض 218 بايت لكلّ رابط، بأرقام القائمة كاملة
-    expect(walk('app').filter((f) => f.endsWith('loading.tsx'))).toEqual([])
+  it('loading.tsx في الإدارة برك، تحت هيكلها: كلّ رابط في الشاشة يتحضّر مسبقاً، والهيكل ما يتعاودش', () => {
+    // جرّبناه في 25/11/2026: التحضير المسبق ولّى 62 كيلو عوض 218 بايت لكلّ رابط، بأرقام القائمة كاملة.
+    // V4 (07/12/2026, "a visible response under 100 ms"): one skeleton per admin click, INSIDE the admin layout (below the
+    // shared frame, so a prefetch carries only the skeleton, never the menu). Measured in docs/v4/3-admin-core.md.
+    const loading = walk('app').filter((f) => f.endsWith('loading.tsx')).map((f) => f.split('\\').join('/'))
+    expect(loading).toContain('app/[locale]/admin/loading.tsx')
+    for (const f of loading) expect(f, f).toMatch(/^app\/\[locale\]\/admin\//)
+    expect(read('app/[locale]/admin/loading.tsx')).not.toMatch(/await|async/)
     expect(existsSync('components/PageLoading.tsx')).toBe(false)
   })
 
@@ -59,8 +64,11 @@ describe('أرقام القائمة مع بعضها', () => {
   it('الإدارة: Promise.all وحدة، ولا await على رقم وحدو', () => {
     // الأبواب الخمسة (V3، 02/12/2026): أرقام القائمة في lib/admin-nav.ts، والهيكل يستنّاها مع الجرس في رحلة وحدة
     const layout = (read('app/[locale]/admin/layout.tsx') + read('lib/admin-nav.ts'))
-    for (const f of ['app/[locale]/admin/layout.tsx', 'lib/admin-nav.ts']) expect(read(f).match(/await Promise\.all\(/g)?.length, f).toBe(1)
-    expect(read('app/[locale]/admin/layout.tsx')).toContain('adminNavItems(session, t, base),')
+    // V4 (07/12/2026): the admin layout awaits the session only; the counters, the bell and the rest stream into the frame
+    expect(read('lib/admin-nav.ts').match(/await Promise\.all\(/g)?.length).toBe(1)
+    expect(read('app/[locale]/admin/layout.tsx').match(/await /g)?.length).toBe(2)
+    expect(read('app/[locale]/admin/layout.tsx')).toContain('const session = await requireStaff(locale, undefined, { allowTemporary: true })')
+    expect(read('app/[locale]/admin/layout.tsx')).toContain('adminNavItems(session, t, base).then(')
     expect(layout).not.toMatch(/await count[A-Z]|await getBell|await sb\(\)/)
     for (const fn of ['countByStage', 'countPendingResets', 'countModelProposals', 'countPendingEstimates', 'countReportsToValidate', 'countPendingRequests', 'countPendingNeeds', 'countPendingTransports', 'countPackFollowup', 'countArticlesToDecide', 'countNewAdRequests', 'countNewProApplications', 'countPendingPrices', 'getBell']) {
       expect(layout, fn).toContain(`${fn}(`)
@@ -237,7 +245,7 @@ describe('الأنماط اللي تتعاود: اسم قصير، نفس الش�
     const alone = files.filter((f) => /className=\{(tdCls|thCls|inputCls)\}/.test(read(f)))
     expect(alone).toEqual([])
     expect(files.filter((f) => read(f).includes('className="ui-input"')).length).toBeGreaterThan(50)
-  })
+  }, 60_000) // يقرا كلّ ملفّات المستودع: 5 ثواني ما تكفيش كي يخدمو أربعة وكلاء على نفس الجهاز (V4، 07/12/2026)
 
   it('مصفوفة صلاحيات الأدوار يرسمها المتصفّح من معطيات قصيرة، بنفس الأسماء', () => {
     const page = read('app/[locale]/admin/utilisateurs/page.tsx')

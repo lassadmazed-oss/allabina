@@ -3,7 +3,7 @@ import { cache } from 'react'
 import { redirect } from 'next/navigation'
 import { authClient, sb } from '@/lib/supabase'
 import type { Locale } from '@/lib/i18n'
-import { RETIRED_PERMISSIONS, type Permission } from '@/lib/rbac'
+import { RETIRED_PERMISSIONS, STAFF_ROLES, type Permission } from '@/lib/rbac'
 
 /**
  * من أنا، وماذا يحقّ لي — كرّاس الشروط §10.3.
@@ -35,6 +35,8 @@ export type Session = {
   citizenId: string | null
   /** دخل بكلمة سرّ مؤقّتة (scripts/temp-password.mjs): لا يُفتح له إلّا تبديلها */
   mustChangePassword: boolean
+  /** «العرض» (users.display_prefs, lib/display.ts): read with the profile, so the admin frame needs no extra query (V4 speed) */
+  displayPrefs?: unknown
 }
 
 /** كلمة سرّ الموظّف: اثنا عشر حرفاً على الأقلّ — كما في سكربتات الطرفية */
@@ -71,7 +73,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
 
   const [{ data: stateRows }, { data: profile }, { data: roleRows }, { data: permissionRows }, { data: supplier }, { data: citizen }] = await Promise.all([
     sb().rpc('session_state', { p_session: sessionId, p_user: userId }),
-    sb().from('users').select('id, kind, full_name, email, status').eq('id', userId).maybeSingle(),
+    sb().from('users').select('id, kind, full_name, email, status, display_prefs').eq('id', userId).maybeSingle(),
     sb().from('user_roles').select('roles(code)').eq('user_id', userId),
     sb().from('user_effective_permissions').select('permission_code').eq('user_id', userId),
     sb().from('suppliers').select('id, status').eq('user_id', userId).maybeSingle(),
@@ -113,6 +115,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
     citizenId,
     // من القاعدة في كلّ طلب (auth.users): تبديل الكلمة يرفع العلامة فوراً
     mustChangePassword: state.temp_password === true,
+    displayPrefs: profile.display_prefs ?? null,
   }
 })
 
@@ -123,6 +126,18 @@ export function homeOf(session: Session, locale: Locale): string {
   if (session.kind === 'citizen') return `/${locale}/citoyen`
   return `/${locale}`
 }
+
+/**
+ * أدوار الفريق متاع الحساب، بترتيبها (تحت الاسم في الإدارة، وفي «اليوم»): تتقرا مرّة وحدة في الطلب (V4، 07/12).
+ * دور «مزوّد» متاع شركتو (الحساب الواحد، 26/11/2026) موش منها: يبان في «فضاءاتك».
+ */
+export const getStaffRoleNames = cache(async (): Promise<{ name_ar: string; name_fr: string }[]> => {
+  const session = await getSession()
+  const staffRoles = (session?.roles ?? []).filter((r) => (STAFF_ROLES as readonly string[]).includes(r))
+  if (!staffRoles.length) return []
+  const { data } = await sb().from('roles').select('name_ar, name_fr, sort').in('code', staffRoles).order('sort')
+  return (data ?? []) as { name_ar: string; name_fr: string }[]
+})
 
 /**
  * موظّف، وله هذه الصلاحية (إن طُلبت). غيره يُردّ: للدخول أو لصفحة المنع.

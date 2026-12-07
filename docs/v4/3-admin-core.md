@@ -2,12 +2,250 @@
 
 ## Plan
 
+### What is there today (inventory, 07/12)
+
+- 109 admin pages in 45 folders. Mine: 11 sections, 51 pages, about 11 000 lines:
+  projets 8 · demandes 3 · citoyens 4 · devis 4 · consultations 2 · metres 3 · missions 2 · montage 2 · suivi 1 · kashf 1 · chantiers 21.
+- The frame is the shared `components/Shell.tsx` (also used by the client and partner spaces) plus the V3 "five doors"
+  (`components/AdminDoors.tsx`, `lib/admin-doors.ts`). The menu still builds ~46 links (`lib/admin-nav.ts`) and shows them in
+  the phone sheet, the doors rail, a path line and a sub-nav row: four ways to move, none of them short.
+- Slow spots seen in the code: no `loading.tsx` anywhere (a click shows nothing until the server is done); the layout waits
+  for 15 counters + roles + bell + display prefs + other spaces before the first byte; `projets/[id]` and `devis/[id]` chain
+  up to 15 awaits.
+- `public/pitch/design-proposal.html` (A1–A7) is not in this repo (it is on the owner's other computer). I follow its summary
+  in `docs/PLAN.md` («الفضاءات كيما استوديو التصميم»): partners + showcase = one door; packs, ads and team under money;
+  "Today" = role sentence + 3 counters + the Saturday payments / partners line; worksite = 3 cards + Friday report + handover.
+
+### A. New admin frame and kit (first, agent 4 builds on it)
+
+- `components/admin/AdminShell.tsx`: the admin leaves `Shell.tsx`.
+  - Desktop: a slim dark rail with the 5 doors (3D icon, label, counter) and the account button at the bottom.
+  - Phone: a short top bar (back, brand, bell, account) and the 5 doors as a bottom bar (thumb reach).
+  - Inside a door: one row of section chips (rare ones behind a "more" chip that opens the sheet).
+  - The account sheet holds what is rare: other spaces, display, language, settings pages, log out.
+- The 5 doors (`lib/admin-nav.ts`, one map, every admin section has a door, agent 4's too):
+  1. **Today** `/admin`: the work queue (+ notifications).
+  2. **Clients** (files): suivi, demandes, citoyens, consultations, devis, metres, reponses, offres, projets.
+  3. **Worksites**: chantiers, missions, prestataires.
+  4. **Partners and showcase**: fournisseurs, candidatures, prospection, abonnements, choix, modeles, publications, montage,
+     and the catalogue and prices (materiaux, categories, unites, prix, prix-marche, postes, tarifs, lots, simulateur, hasiba, lbina).
+  5. **Money**: finances, factures, depenses, achats, commandes, kashf, packs, publicite, utilisateurs (team).
+  - Rare settings (emails, sms, journal, corbeille, outils, compte, notifications) sit in the account sheet.
+  - A door shows only if the account may open at least one page in it; its counter is the sum of its pages' counters.
+- `components/admin/kit/*`: page header with one main action · compact list/table with inline actions (cards on phones) ·
+  filter chips in one row · stat tiles (amount in words under dinars) · card · form rows and inputs · empty state ·
+  the in-page sheet for create/edit (closes itself after the action) · skeletons · money · status pill · tabs.
+- `app/[locale]/admin/loading.tsx`: an instant skeleton for every admin click.
+- Texts in `lib/i18n/v4/admin.ts`, styles in `styles/v4/admin.css` (`ak-` classes). Guide in `docs/v4/admin-kit.md`.
+
+### B. Speed (needs the local database)
+
+- Measure the 20 most-used routes on a production build (`npm run build`, `npx next start -p 3313`, as `admin@labina.test`),
+  before and after, tables below.
+- Fixes in order: `loading.tsx` · the layout streams (counters in a Suspense part, the frame paints first) · parallel reads
+  in `projets/[id]` and `devis/[id]` · `getSession` once per request (`cache`) · middleware only where needed ·
+  `staleTimes` and prefetch · select only the columns used, paginate long lists · missing indexes (additive migration).
+- Targets: visible response < 100 ms, cached page < 300 ms, cold page < 1 s.
+
+### C. Rebuild my sections with the kit
+
+Order (most used first): Today → projets (+ the project file) → demandes / suivi / citoyens (one client flow) → devis / metres /
+consultations → chantiers (21 pages → the worksite as 3 cards, Friday report, handover record; tasks, needs, transport,
+reception in sheets) → missions, montage, kashf.
+- Steps of the same job merge into one screen; create and edit open in the sheet; each common job ≤ 3 clicks.
+- Every screen: 1366 and 375 px, ar and fr, tsc, tests, then a commit.
+
 ## Done
+
+- **07/12 · Scope A, the admin frame and kit** (tsc clean, vitest 208 files · 2816 tests green):
+  - `components/admin/AdminShell.tsx` + `AdminNav.tsx`: own frame. Desktop rail = 6 doors (open door's pages under it) + bell +
+    account; phone = top bar + chips row of the door's pages + bottom bar of doors. Account sheet = other spaces, settings
+    pages, display, language, site, log out.
+  - Menu: 6 doors in `components/admin/doors.ts` (pure, tested by the tests above), fed by `adminNavItems` (unchanged rules,
+    + "finances" overview and "outils" links). Door map = PLAN summary + agent 4's proposal (catalogue = its own door,
+    team accounts in settings).
+  - The layout awaits only the session. Counters, bell, role names and other spaces are promises streamed into the frame.
+    Display prefs come with the session's profile (one query less).
+  - `app/[locale]/admin/loading.tsx`: skeleton on every admin click (inside the admin layout, so a prefetch doesn't carry the
+    frame). **To measure in Scope B** (25/11 a root-level loading made prefetches 62 KB).
+  - Kit `components/admin/kit/*`: PageHead (+ "more" sheet), Btn, Chips, Tabs (`?tab=`), Stats/Stat, Card/Grid/Section/Facts,
+    Table (cards on phones, row link, inline actions, select), BulkForm, Sheet (lazy, back button, closes on URL change,
+    `?open=` driven), Field/Input/Select/Textarea/Choice/FormActions, Submit (pending), Empty, Money (+ words), Pill, Count,
+    Notice, Steps, Pager, skeletons. Guide: `docs/v4/admin-kit.md`.
+  - Tests changed on purpose (the frame is new): `compte-unique`, `display`, `notifs-espace`, `retour`, `vitesse`.
+  - Not yet seen in a browser: no local database yet (the admin needs a session). First thing when the database is up.
+- **07/12 · «اليوم» (Today) rebuilt with the kit** (commit ccadd18, tsc clean, vitest green):
+  - Top: hello + first name, the role, one sentence ("you have N, R wait for your decision"); main action = task mode (/tache).
+    The old per-role "quick path" links moved behind "more".
+  - The 3 counters (for approval · to do · waiting) ARE the list's filters (`?f=`, a second click shows all); team view chips
+    (`?v=`) only when the account sees more than one team.
+  - Saturday's pay card (budgets.read): this week, all sites, earned (validated days) / paid / days waiting, amounts in words;
+    opens kashf. Partners card (suppliers.read): the partner lines as chips. Both stream in; the list never waits for them.
+  - Work list = kit Table (cards on phones), review lines in gold, one button per line. Old dashboard numbers kept, folded.
+  - `lib/today-queue.ts` fix: pending partners were counted twice (also inside "packs"); packs now = packs - pending partners.
+  - New reads in `components/admin/today/queries.ts` (server-only). Test changed on purpose: `mashrou3-maqboul`.
+  - Status: **unverified** (no local database yet, the admin needs a session).
+- **07/12 · Keep me signed in (for agent 1), after `git merge v4/base`:**
+  - `middleware.ts` setAll: with the `labina-short` mark, the refreshed session cookie is written without a lifetime
+    (`sessionOnly`); a deletion (empty value, maxAge 0) is left as it is, or the cookie would never be removed.
+  - `logoutAction` deletes `labina-short` after signOut. Tests: `tests/v4-admin-core.test.ts`.
+
+- **07/12 · projets, batch 2** (tsc clean, vitest green except agent 1's ds-b4):
+  - List rebuilt with the kit: photo cards (last worksite photo for `sites.all` / `media.publish`, the only ones `/api/files/site`
+    lets see it; else the design photo of the building type), name, client · city, 7-step bar, next step, ref · m².
+    Tabs in progress / handed over / archive (old `?status=` links still work), stage chips with counts, one search box.
+    48 cards a page (full rows of 4 and 2; the manager said 50). Rows and total from the same query, tab sizes as head counts.
+  - New project: in the sheet (`?nouveau=1`), its form data read only when the sheet is open; `/projets/nouveau` redirects.
+  - Delete moved off the list: it stays on the file (trash bar, `projects.delete`, not for "active").
+  - The technical lead is no longer on the card (it is on the file's head). Ask the owner if it must come back.
+  - Project file, speed: site access starts with the project read; the head paints at once; the step, the next-step box and
+    the open tab stream in parallel (were project → facts → tab). Offers read with the versions. Visual rebuild next.
+  - Tests changed on purpose: corbeille-projets, dossier-projet, fiche-projet, droits-etude, tva-contrat.
 
 ## Next
 
+- Look at the frame and kit in the browser (1366 / 375, ar / fr) as soon as the local database is up.
+- Manager requests: "keep me signed in" in `middleware.ts` + `logoutAction` (agent 1); "tasks only" landing on `/tache`
+  (agent 2, rule to come); `lib/today-queue.ts` double count of pending suppliers (with the Today rebuild).
+- Scope B (speed, needs the database), then Scope C.
+
+## Speed
+
+### Static "before" (07/12, from the code at 44fe6f9; timing comes when the database is up)
+
+- "waits in a row" = statements of the page that wait before the next one starts (one `Promise.all` = one wait). It includes
+  `await params`, `await searchParams` and the session (cheap, and the session is shared with the layout by React `cache`), so
+  the database round trips in a row are about this number minus 3.
+- Layout: 1 wait (the session); menu, counters, bell, roles, spaces stream (Scope A). `getSession` = React `cache` + one
+  `Promise.all` of 6 reads. Only `/admin` has a `loading.tsx` (the admin root one, used by every admin page).
+- The timed columns are filled by the prod-build run (`npm run build` + `next start -p 3313`), before and after.
+
+| Route | waits in a row | await | Promise.all | direct queries | Suspense | own loading | first visible | full page | server | queries |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `/admin` | 3 | 7 | 1 | 1 | yes | yes | – | – | – | – |
+| `/admin/projets` | 4 | 6 | 0 | 1 | no | no | – | – | – | – |
+| `/admin/projets/[id]` | 11 | 15 | 7 | 14 | no | no | – | – | – | – |
+| `/admin/projets/[id]/budget` | 4 | 5 | 1 | 4 | no | no | – | – | – | – |
+| `/admin/demandes` | 3 | 5 | 0 | 1 | no | no | – | – | – | – |
+| `/admin/demandes/[id]` | 4 | 8 | 2 | 7 | no | no | – | – | – | – |
+| `/admin/citoyens` | 3 | 5 | 1 | 2 | no | no | – | – | – | – |
+| `/admin/citoyens/[id]` | 5 | 8 | 1 | 6 | no | no | – | – | – | – |
+| `/admin/suivi` | 3 | 5 | 1 | 0 | no | no | – | – | – | – |
+| `/admin/consultations` | 3 | 5 | 0 | 1 | no | no | – | – | – | – |
+| `/admin/consultations/[id]` | 4 | 5 | 1 | 1 | no | no | – | – | – | – |
+| `/admin/devis` | 3 | 5 | 1 | 2 | no | no | – | – | – | – |
+| `/admin/devis/[id]` | 5 | 11 | 1 | 3 | no | no | – | – | – | – |
+| `/admin/metres/[id]` | 6 | 8 | 2 | 5 | no | no | – | – | – | – |
+| `/admin/chantiers` | 3 | 5 | 0 | 0 | no | no | – | – | – | – |
+| `/admin/chantiers/[id]` | 6 | 7 | 2 | 0 | no | no | – | – | – | – |
+| `/admin/chantiers/[id]/rapport/[date]` | 5 | 7 | 1 | 0 | no | no | – | – | – | – |
+| `/admin/chantiers/[id]/khlas` | 5 | 6 | 1 | 0 | no | no | – | – | – | – |
+| `/admin/kashf` | 6 | 9 | 3 | 0 | no | no | – | – | – | – |
+| `/admin/missions` | 4 | 6 | 1 | 0 | no | no | – | – | – | – |
+
+All 52 pages, same count: `projets/[id]` worst (11 waits, 14 direct queries, 804 lines), then `chantiers/[id]`, `chantiers/[id]/dossier`,
+`chantiers/[id]/histoire`, `devis/[id]/offre`, `kashf`, `metres/[id]`, `montage/[id]` (6 each). No page has its own skeleton yet.
+
+### Targets (manager, 07/12)
+
+- Database waits per page: the session + at most 2 (one `Promise.all`, plus one dependent read only where the data needs it).
+- At most 120 KB of RSC per page; long blocks the first screen doesn't need go behind `?tab=` (only the open tab is read).
+- Lists: 50 rows, the count from the same query, "more" as a link. Doors, chips and row links are `<Link>` (prefetch).
+- Timed on a prod build as admin@ AND a narrow role (chantier@ or achats@): visible < 100 ms, cached < 300 ms, cold < 1 s.
+
+### After, batch 1 (07/12, static: database waits in a row on the main path, session included; free `await params` not counted)
+
+| Route | before | after | what changed |
+|---|---|---|---|
+| all 19 section folders | no skeleton | own skeleton | `loading.tsx` per section and record, shaped like the page (list, cards, board, file, sheet) |
+| layout + `/admin` | 2 role reads | 1 | `getStaffRoleNames()` in `lib/auth.ts`, React `cache`: the frame and Today share one read |
+| `/admin/kashf` (site) | 4 | 2 | sites, workers, holders and the ledger in one `Promise.all` (ids from the URL; used only if they are in the lists) |
+| `/admin/kashf` (partner) | 3 | 2 | the partner's invoices read with the partner list |
+| `/admin/metres/[id]` | 5 | 3 | the path (requests, working sheets, their statuses) read with the table |
+| `/admin/devis/[id]` (open quote → sheet) | 3 + 3,000 catalogue rows | 2, no catalogue | the working sheet looked up with the quote; catalogue and library skipped when it redirects |
+| `/admin/chantiers/[id]` | 3 | 3 | already flat (session, access, one `Promise.all`) |
+| `/admin/projets/[id]` | 5 | – | flattened in its rebuild (next: session → project → facts → open tab) |
+
+Status: **unverified** (timing and payload need the local database).
+
+## Coverage
+
+My 52 rows from `docs/v4/PAGES.md` (07/12). Status: todo · wip · unverified · done · kept · redirect · blocked. `done` needs shots at
+375 + 1366 in `Desktop/allabina-v4/shots/3-admin-core/`, no console errors, the side-by-side check, ≤ 1500 DOM and ≤ 120 KB.
+
+| Route | Status | What changed | Proof |
+|---|---|---|---|
+| `/admin/chantiers/[id]/ahda` | todo | | |
+| `/admin/chantiers/[id]/besoin/[need]` | todo | | |
+| `/admin/chantiers/[id]/besoin` | todo | | |
+| `/admin/chantiers/[id]/dossier` | todo | | |
+| `/admin/chantiers/[id]/equipe` | todo | | |
+| `/admin/chantiers/[id]/etapes` | todo | | |
+| `/admin/chantiers/[id]/histoire` | todo | | |
+| `/admin/chantiers/[id]/histoire/photos` | todo | | |
+| `/admin/chantiers/[id]/histoire/video` | todo | | |
+| `/admin/chantiers/[id]/kashf` | todo | | |
+| `/admin/chantiers/[id]/khlas/[wid]` | todo | | |
+| `/admin/chantiers/[id]/khlas` | todo | | |
+| `/admin/chantiers/[id]` | todo | | |
+| `/admin/chantiers/[id]/rapport/[date]` | todo | | |
+| `/admin/chantiers/[id]/rapport/[date]/video` | todo | | |
+| `/admin/chantiers/[id]/reception/[order]` | todo | | |
+| `/admin/chantiers/[id]/taches/[task]` | todo | | |
+| `/admin/chantiers/[id]/taches/nouvelle` | todo | | |
+| `/admin/chantiers/[id]/transport/[transport]` | todo | | |
+| `/admin/chantiers/[id]/transport` | todo | | |
+| `/admin/chantiers` | todo | | |
+| `/admin/citoyens/[id]/email` | todo | | |
+| `/admin/citoyens/[id]` | todo | | |
+| `/admin/citoyens/[id]/supprimer` | todo | | |
+| `/admin/citoyens` | todo | | |
+| `/admin/consultations/[id]` | todo | | |
+| `/admin/consultations` | todo | | |
+| `/admin/demandes/[id]` | todo | | |
+| `/admin/demandes/[id]/supprimer` | todo | | |
+| `/admin/demandes` | todo | | |
+| `/admin/devis/[id]/imprimer` | todo | | |
+| `/admin/devis/[id]/offre` | todo | | |
+| `/admin/devis/[id]` | todo | | |
+| `/admin/devis` | todo | | |
+| `/admin/kashf` | todo | | |
+| `/admin/metres/[id]/import` | todo | | |
+| `/admin/metres/[id]/imprimer` | todo | | |
+| `/admin/metres/[id]` | todo | | |
+| `/admin/missions/[ref]` | todo | | |
+| `/admin/missions` | todo | | |
+| `/admin/montage/[id]` | todo | | |
+| `/admin/montage` | todo | | |
+| `/admin` | unverified | «اليوم» rebuilt: hello + sentence, 3 counters = filters, Saturday pay, partners, kit work list (ccadd18) | needs local DB for shots |
+| `/admin/projets/[id]/ahda` | todo | | |
+| `/admin/projets/[id]/budget/ahda/[rid]` | todo | | |
+| `/admin/projets/[id]/budget` | todo | | |
+| `/admin/projets/[id]/modifier` | todo | | |
+| `/admin/projets/[id]` | wip | speed done (head paints with the project; step, next step and the open tab stream in parallel); kit redesign next | needs local DB |
+| `/admin/projets/[id]/supprimer` | todo | | |
+| `/admin/projets/nouveau` | redirect | → `/admin/projets?nouveau=1` (the sheet), keeps `?err=` from the save action | – |
+| `/admin/projets` | unverified | photo cards (2/4 per row), 3 tabs + stage chips, one search, 48 a page, new project in the sheet; delete moved to the file's trash bar | needs local DB |
+| `/admin/suivi` | todo | | |
+
 ## Migrations (local only)
+
+- `20270407090000_v4_3_admin_core_project_covers.sql`: view `project_covers` (latest worksite photo per project), security_invoker,
+  closed to anon/authenticated. Not applied yet (no local database).
+
+None yet.
 
 ## Needs from other tracks
 
+- `lib/admin-doors.ts`, `components/AdminDoors.tsx` (now mine, manager 07/12): the new frame doesn't use them. `outils`
+  (agent 4) and `tests/admin-v3.test.ts`, `tests/guards.test.ts` still import `lib/admin-doors.ts`; I delete both files once
+  agent 4's new `outils` drops the import.
+- Agent 2: `components/Shell.tsx` still takes `doors` (type from `lib/admin-nav.ts`, kept for now). The admin no longer
+  passes it, so the `doors` prop, `DoorPath/DoorRail/DoorTabs` and `SPACE_MENU` door parts can go when you rebuild Shell.
+
 ## Ask the owner
+
+- Projects list (07/12): the card no longer shows the technical lead (it is on the project file). Must it come back on the card,
+  or as a "my projects" chip?
+
+- (none for now: the manager confirmed the door list, 07/12)

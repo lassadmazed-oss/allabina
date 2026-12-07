@@ -77,7 +77,7 @@ export const MONEY_PERSON_NOTIFICATION_KINDS = ['purchase_decided', 'purchase_qu
 export const PARTNER_PERSON_NOTIFICATION_KINDS = ['price_decided', 'material_decided', 'article_decided', 'banner_decided', 'partner_status', 'partner_verified', 'pack_subscribed', 'pack_invoice_paid', 'model_decided', 'mission_documents_shared'] as const
 
 /** الحرفاء والديفي لشخص بعينو (الدفعة الرابعة): مطلب تعطاه، وثيقة في ملفّ الحريف، عرض تسحب، القرار في ديفيه */
-export const CLIENT_PERSON_NOTIFICATION_KINDS = ['request_assigned', 'client_document_added', 'offer_withdrawn', 'estimate_decided'] as const
+export const CLIENT_PERSON_NOTIFICATION_KINDS = ['request_assigned', 'client_document_added', 'offer_withdrawn', 'estimate_decided', 'lead_replied'] as const
 
 /** الحسابات والمتابعة لشخص بعينو (الدفعة الخامسة): حقوقو، فضاء الإدارة، شركات المتابعة */
 export const ACCOUNT_PERSON_NOTIFICATION_KINDS = ['account_rights_changed', 'admin_opened', 'admin_closed', 'prospect_assigned', 'prospect_signed_up'] as const
@@ -323,6 +323,14 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       if (title) text = `${text}: ${title}`
       if (site) text = `${text} — ${site}`
       if (n.kind === 'estimate_decided' && p.status === 'refused' && str(p.note)) text = `${text}: «${str(p.note)}»`
+      break
+    }
+    // V4 (07/12/2026): الشريك جاوب على مطلب الحريف من المنصّة (الشركة، السوم، المدّة)
+    case 'lead_replied': {
+      const company = str(p.company)
+      if (company) text = `${text}: ${company}`
+      if (typeof p.price === 'number') text = `${text} — ${formatMoney(p.price, locale as Locale)}`
+      if (typeof p.delay_days === 'number') text = `${text} · ${k.lead_replied_days.replace('{n}', String(p.delay_days))}`
       break
     }
     // الشراءات والفلوس (الدفعة الثانية، 28/11/2026)

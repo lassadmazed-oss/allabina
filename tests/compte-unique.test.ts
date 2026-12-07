@@ -142,7 +142,9 @@ describe('«سجّل شركتك» وهو داخل', () => {
 describe('«فضاءاتك» في الهيكل', () => {
   it('الفضاءات الثلاثة تعطي أبوابها للهيكل، والهيكل يورّيها كان فمّا أكثر من واحد', () => {
     // ومن 04/12/2026 كلّ باب بعدد إشعاراتو اللي ما تقراوش (tests/notifs-espace.test.ts)
-    expect(read('app/[locale]/admin/layout.tsx')).toContain("spaces={spaceLinks(session, locale, t.spaces, 'admin', elsewhere)}")
+    // V4 (07/12/2026): the admin has its own frame; the spaces stream into its account sheet
+    expect(read('app/[locale]/admin/layout.tsx')).toContain("spaceLinks(session, locale, t.spaces, 'admin', elsewhere)")
+    expect(read('components/admin/AdminShell.tsx')).toContain('if (list.length < 2) return null')
     expect(read('app/[locale]/fournisseur/(portal)/layout.tsx')).toContain("spaces={spaceLinks(session, locale, t.spaces, 'company', elsewhere)}")
     expect(read('app/[locale]/citoyen/(espace)/layout.tsx')).toContain("spaces={spaceLinks(session, locale, t.spaces, 'client', elsewhere)}")
     const shell = read('components/Shell.tsx')
@@ -152,9 +154,13 @@ describe('«فضاءاتك» في الهيكل', () => {
   })
 
   it('تحت الاسم في الإدارة، أدوار الفريق برك', () => {
+    // V4 (agent 3): read once per request in lib/auth.ts, shared by the frame and «اليوم»
     const admin = read('app/[locale]/admin/layout.tsx')
-    expect(admin).toContain('const staffRoles = session.roles.filter((r) => (STAFF_ROLES as readonly string[]).includes(r))')
-    expect(admin).toContain(".in('code', staffRoles)")
+    expect(admin).toContain("getStaffRoleNames().then((names) => names.map((r) => nameOf(locale, r)).join(' · '))")
+    const auth = read('lib/auth.ts')
+    expect(auth).toContain('export const getStaffRoleNames = cache(async ()')
+    expect(auth).toContain('const staffRoles = (session?.roles ?? []).filter((r) => (STAFF_ROLES as readonly string[]).includes(r))')
+    expect(auth).toContain(".in('code', staffRoles)")
   })
 })
 

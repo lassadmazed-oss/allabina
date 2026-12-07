@@ -2,6 +2,88 @@
 
 The manager is the Claude chat open in the `allabina desing` folder (the one that wrote `v4-agents/*.md`). It builds this base, merges every track into `v4/base`, runs the checks, and publishes only when the owner says "سجل وانشر".
 
+## The bar (owner, 07/12 evening). Read it before every step
+
+The owner checked progress. After the first hour, 6 of the app's 210 pages had been touched. He is sure the work is much bigger than the tracks think, especially in three places:
+- the design of the **whole** website;
+- how slow the admin is;
+- the admin's design.
+
+His request, in his words (translated):
+- "Design every page we did not design, or that I did not finish designing."
+- "Keep our simplified style and the modern feel. Not just apply it: a complete change. Aggressive, a complete change to match the new direction, but smart. Real change."
+- For the admin: "the first look should be super simple and compact, less hassle. The functionality should be simpler too, and the routing is so slow."
+
+1. **Don't assume.** Before you change a page, open it in the browser and read its code. Know:
+   - what every button and link does;
+   - who sees the page (roles);
+   - every data state: empty, one, many, error.
+
+   After the change, click every button and link again. "tsc passes" and "tests pass" prove nothing about design or speed.
+2. **Prove it, don't claim it.** A page is `done` only with all of these:
+   - screenshots at 375 px and 1366 px in Arabic, plus French for one page per batch, saved in `C:\Users\Med Saief Allah\Desktop\allabina-v4\shots\<your folder>\` (outside git, so the manager can check them);
+   - no console errors;
+   - a side-by-side check against its twin in the design folder (`allabina desing`, read only), or against the closest designed page if it has no twin;
+   - at most 1500 DOM elements and 120 KB of data.
+3. **Before every next step:**
+   - re-read the owner's request (above) and your brief;
+   - check the step you just did against them;
+   - write in your log what is verified and what isn't;
+   - only then move on.
+4. **"Already ported" is not "done".** A page ported earlier counts as `kept` only after the side-by-side check proves it meets this bar. Otherwise it is `todo`. The known leftovers in your log are your work too, for example the home page at 3300 DOM elements and the 210 KB pages.
+5. **Aggressive means rethinking the page's job, not repainting it.** Each page gets:
+   - one job and one main action;
+   - photo-led sections with real photos;
+   - compact grids: 2 per row on phones, 4 on desktop;
+   - side trips in the in-page sheet;
+   - about half the text.
+
+   Never dress the old layout in new classes. Never copy the old site's layout or wording.
+6. **The whole scope, not a sample.** `docs/v4/PAGES.md` lists all 210 pages by track. Copy your section into your log as `## Coverage` and keep it current. You are finished only when every row is `done`, `kept` or `redirect`.
+7. **Speed in numbers.** For each route, keep a before/after table in your log:
+   - first visible response;
+   - full page;
+   - server time;
+   - number of queries.
+
+   Admin targets: visible in under 100 ms, cached page under 300 ms, cold page under 1 s.
+8. **While there is no local database:**
+   - build everything that doesn't need it;
+   - write the code for the rest and mark it `unverified`, never `done`;
+   - when the database arrives, your first job is to verify every `unverified` row.
+9. **Report after each batch.** Send the manager one message: "batch N: these rows → done (shots in …), these unverified, next: …". The manager looks at the shots before merging.
+10. **Plans are finished. Build.** No more planning-only stretches. Commit per page or per small batch.
+
+## Owner's orders, 07/12 night (passed on by agent 3, confirmed by the manager). Quality, not speed
+
+**A. All spaces on phones: "a lot more compact, less bullshit, simpler workflow".** This covers the admin, client, architect and seller/partner spaces. The bar for every space page at 375 px:
+- The first screen shows the page's main action plus at least 4 real items (cards or rows).
+- No hero blocks and no explanatory paragraphs: at most 1 short line under the title.
+- Title at most 1.3rem, outer padding at most 12px, gaps 8px, 2 cards per row.
+- Rare actions go behind "more". Never the same information twice on one screen.
+- This applies to pages already built too. Redo them before building more.
+
+**B. Closed loop: never lose what the visitor did.** The journey: simulator (1 مشروعك → 2 المعطيات → 3 التقدير → 4 التشطيبات) → partner catalogue → "زيد لمشروعي" → basket «مشروعي» → "ابدأ مشروعك".
+- The answers and the picks survive leaving the site and closing the tab.
+- "ابدأ مشروعك" from the basket goes back into the project, at its next unfinished step (normally 5 ابعثلنا), with the picks attached. It never starts from zero.
+- The send step shows and sends everything: answers + estimate + picks + contact.
+- The admin request file shows all of it.
+
+**C. Login kept.** Log in with "keep me signed in" ticked, close the browser, reopen: the header and the person's space must show them signed in.
+
+**D. Phone menu broken.** 6 of 8 tile icons show as broken images, and thin outline lines cross the whole menu (owner's screenshot).
+
+**E. Home page: the second section is our partners.** Partner cards with photo or logo, trade and city, linking to the partners page. Only FATISKA is real; the others stay marked as examples.
+
+**Who does what, in this order:**
+
+| Agent | Order |
+|---|---|
+| 1 public | D (menu) → C (login, read and fix the code now, prove it on a production build when the database is up) → B, app side (the loop, the data saved on the request) → E (home partners section) → then the side-by-side pass |
+| 2 spaces | A on every page already built (partner Today, requests, catalogue), then keep building with A applied from the start |
+| 3 admin core | A on the kit and the frame first (agent 4 inherits them; tell the manager when it's done so it gets merged), then B's admin side (`demandes/[id]` shows answers + estimate + picks, reading the shape agent 1 writes in its log), then continue |
+| 4 admin areas | A on screens 1–2 in its own CSS now; merge v4/base when the manager says the compact kit is in; continue |
+
 ## Folders, branches, ports
 
 | Agent | Folder (git worktree) | Branch | Dev server |
@@ -17,6 +99,17 @@ The manager is the Claude chat open in the `allabina desing` folder (the one tha
   - Never write in `Desktop\allabina-app` either: it's the owner's clean copy of `v1`.
 - **Dev server.** Run it with the `.claude/launch.json` entry that has your port (`v4-1-public` … `v4-4-admin-areas`). If your chat still lives in `allabina desing`, use the entry with the same name in that folder's launch file.
 - **Getting the others' work.** When the manager says so, run `git merge v4/base` in your folder. That's how you receive the others' work (for example the admin kit). Never merge another agent's branch directly.
+
+## Questions go to the manager, not the owner
+
+The owner asked the manager to answer the agents. Send any question about coordination, files, ownership or technical choices to the manager with SendMessage (the «صفحة اللبنة» chat in `allabina desing`).
+
+Only the owner's own decisions go to the user: money, real data, removing a feature, design taste.
+
+**Never leave anyone waiting.** Send owner-level questions to the manager too. The manager decides them, or bundles them, so you don't block. The rule while simplifying:
+- fold or hide, never delete;
+- never change rights or stored data;
+- list every proposed removal under **"Owner checklist: remove?"** in your log; the owner ticks the whole list once, at review.
 
 ## Your files (everything else is read only for you)
 
@@ -37,19 +130,22 @@ The manager is the Claude chat open in the `allabina desing` folder (the one tha
 - `app/[locale]/admin/layout.tsx`, `app/[locale]/admin/page.tsx`, `app/[locale]/admin/loading.tsx`
 - these sections: `projets`, `demandes`, `citoyens`, `devis`, `consultations`, `metres`, `missions`, `montage`, `suivi`, `kashf`, `chantiers`
 - `components/admin/**` except `components/admin/areas/**`
-- `lib/admin-nav.ts`, `lib/auth.ts`, `lib/rbac.ts`, `middleware.ts`, `next.config.mjs`
+- `lib/admin-nav.ts`, `lib/auth.ts`, `lib/actions/auth.ts`, `lib/rbac.ts`, `lib/today-queue.ts`, `middleware.ts`, `next.config.mjs`
+- `lib/admin-doors.ts` and `components/AdminDoors.tsx`: delete them once nothing imports them
+  - `lib/today-queue.ts` counts pending suppliers twice (found by agent 4).
 - `styles/v4/admin.css`, `lib/i18n/v4/admin.ts`
 
 **Agent 4, admin areas:**
 - these sections, with their `loading.tsx` files: `fournisseurs`, `prestataires`, `candidatures`, `prospection`, `reponses`, `offres`, `packs`, `abonnements`, `publicite`, `publications`, `choix`, `categories`, `materiaux`, `lots`, `postes`, `prix`, `prix-marche`, `tarifs`, `unites`, `hasiba`, `lbina`, `modeles`, `simulateur`, `finances`, `factures`, `depenses`, `achats`, `commandes`, `emails`, `sms`, `notifications`, `utilisateurs`, `compte`, `journal`, `corbeille`, `outils`
-- `components/admin/areas/**`
+- `components/admin/areas/**`. Server-only queries and actions may live here too, each starting with `import 'server-only'`.
 - `styles/v4/admin-areas.css`, `lib/i18n/v4/adminAreas.ts`
 
 **The manager only:**
 - `lib/i18n/ar.ts`, `lib/i18n/fr.ts`, `lib/i18n/index.ts`
 - `app/[locale]/layout.tsx`, `app/globals.css`, `components/ui*`
 - `lib/actions/**` and `lib/*-queries.ts`: they are shared, so add new functions in new files inside your own area instead of changing these
-- `package.json`, `supabase/config.toml`, `docs/PLAN.md`, this file
+- `package.json`, `supabase/config.toml`, `docs/PLAN.md`, `scripts/check-access.mjs`, this file
+  - For check-access: put the new rows your redirects need in your log, and the manager adds them.
 
 If you need any of these changed, write it under "Needs from other tracks" in your log and tell the user. Don't edit.
 
