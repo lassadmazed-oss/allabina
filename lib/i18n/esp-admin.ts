@@ -83,6 +83,7 @@ const AR = {
       deckBadge: '⬇ PDF جاهز',
       packs: 'الباكات الحيّة',
       packsBody: 'بالشهر ولّا بالعام (−{rate}%) مع مساحات الإشهار',
+      packsBodyYear: 'بالشهر ولّا بالعام، مع مساحات الإشهار',
       packsBadge: 'من القاعدة، محدّثة وحدها',
       invite: 'رابط الدعوة',
       inviteBody: 'تسجيل مباشر باسم الشركة بلا إعادة كتابة',
@@ -95,7 +96,7 @@ const AR = {
     waInvite: 'سجّل شركتك من هنا: {link}\n',
     packPage: {
       title: 'الباك المعروض على {company}',
-      lede: 'اختار الباك اللي عرضتو عليه. يتكتب في البطاقة وفي سجلّ الاتّصال، والسوم يجي من القاعدة.',
+      lede: 'اختار الباك اللي عرضتو عليه: يتكتب في البطاقة ويدخل في رسالة الواتساب. الأسوام من القاعدة، كيما الموقع.',
       suppliers: 'باكات المزوّدين والشركات',
       architects: 'باكات المعماريين',
       perMonth: '/ الشهر',
@@ -112,8 +113,6 @@ const AR = {
       adActive: '{n} إعلان شغّال',
       saved: 'تسجّل الباك المعروض.',
       cleared: 'تنحّى الباك المعروض.',
-      logNote: 'الباك المعروض: {pack}',
-      logNone: 'الباك المعروض: نحّيناه',
     },
   },
 
@@ -372,6 +371,7 @@ const FR: EspAdminDict = {
       deckBadge: '⬇ PDF prêt',
       packs: 'Packs en direct',
       packsBody: 'Au mois ou à l’année (−{rate} %) avec les espaces publicitaires',
+      packsBodyYear: 'Au mois ou à l’année, avec les espaces publicitaires',
       packsBadge: 'Depuis la base, à jour',
       invite: 'Lien d’invitation',
       inviteBody: 'Inscription directe au nom de la société, sans tout retaper',
@@ -384,7 +384,7 @@ const FR: EspAdminDict = {
     waInvite: 'Inscrivez votre société ici : {link}\n',
     packPage: {
       title: 'Pack proposé à {company}',
-      lede: 'Choisissez le pack que vous lui avez présenté. Il est noté sur la fiche et dans le journal ; le prix vient de la base.',
+      lede: 'Choisissez le pack que vous lui avez présenté : il est noté sur la fiche et repris dans le message WhatsApp. Les prix viennent de la base, comme sur le site.',
       suppliers: 'Packs fournisseurs et sociétés',
       architects: 'Packs architectes',
       perMonth: '/ mois',
@@ -401,8 +401,6 @@ const FR: EspAdminDict = {
       adActive: '{n} annonce(s) en ligne',
       saved: 'Pack proposé enregistré.',
       cleared: 'Pack proposé retiré.',
-      logNote: 'Pack proposé : {pack}',
-      logNone: 'Pack proposé : retiré',
     },
   },
 

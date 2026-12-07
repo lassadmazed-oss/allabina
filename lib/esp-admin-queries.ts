@@ -31,6 +31,12 @@ export async function prospectsFollow(): Promise<{ follow: number; near: number 
   return { follow: follow ?? 0, near: near ?? 0 }
 }
 
+/** الباك المعروض على الشريك المحتمل (A2): العمود زاد في الهجرة 20270403090000، برّا Prospect باش ما نبدّلوش قراءتها */
+export async function offeredPackOf(prospectId: string): Promise<string | null> {
+  const { data } = await sb().from('partner_prospects').select('offered_pack').eq('id', prospectId).maybeSingle()
+  return (data?.offered_pack as string | null) ?? null
+}
+
 export type DueProspect = { id: string; ref: string; company_name: string; status: string; next_step: string | null; next_step_on: string; owner_id: string | null; owner: string | null }
 
 /** سطور الشركاء في «جدول مهام اليوم»: متاعي كان عندي، وإلّا الكلّ (المدير) */

@@ -67,19 +67,24 @@ export function pitchSteps(p: { status: string; offered_pack: string | null; rea
   return out
 }
 
-/** العروض المطبوعة (public/presentations): المزوّد، المعماري، الحريف — بالعربي «-ar» */
+/** العروض: المزوّد، المعماري، الحريف */
 export type DeckKey = 'fournisseurs' | 'architectes' | 'client'
-export const DECK_SLIDES: Record<DeckKey, number> = { fournisseurs: 8, architectes: 7, client: 7 }
+/** شاشات «العرض التفاعلي» في الإدارة (components/CommercialDeck.tsx، SLIDE_META) — الاختبار يحرس العدد */
+export const DECK_SLIDES: Record<DeckKey, number> = { fournisseurs: 6, architectes: 5, client: 5 }
 
 /** العرض اللي يناسب الشريك: المعماري والمعماري الداخلي ← المعماريين، والباقي ← المزوّدين */
 export function deckFor(trade: string | null): DeckKey {
   return trade === 'architecte' || trade === 'architecteinterieur' ? 'architectes' : 'fournisseurs'
 }
 
-/** رابط العرض بلغة الواجهة؛ `print` يحلّ نافذة الطباعة («حفظ PDF») والشاشات الكلّ في حالتها الأخيرة */
-export function deckHref(deck: DeckKey, locale: Locale, print = false): string {
-  const name = locale === 'ar' ? `${deck}-ar` : deck
-  return print ? `/presentations/${name}.html?still&print` : `/presentations/${name}.html`
+/** العرض ملء الشاشة للتابلات (public/presentations، allabina.site/presentations) بلغة الواجهة */
+export function deckHref(deck: DeckKey, locale: Locale): string {
+  return `/presentations/${locale === 'ar' ? `${deck}-ar` : deck}.html`
+}
+
+/** الـPDF الجاهز متاع نفس العرض (public/pitch) */
+export function deckPdf(deck: DeckKey, locale: Locale): string {
+  return `/pitch/allabina-${deck}-${locale}.pdf`
 }
 
 /**
