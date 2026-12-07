@@ -14,7 +14,7 @@ export type Step = { key: string; label: string; state: StepState; href?: string
 /** شريط خطوات: «✓ 1 المرحلة» تمّت (أخضر) · «2 عرض الباك» توّا (أصفر) · الباقي بعد (ورقي) */
 export function StepBar({ id, label, steps, stateLabel }: { id: string; label: string; steps: readonly Step[]; stateLabel: Record<StepState, string> }) {
   return (
-    <ol id={id} aria-label={label} className="-mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1">
+    <ol id={id} aria-label={label} className="relative -mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1">
       {steps.map((s, i) => {
         const cls =
           s.state === 'done'
@@ -98,7 +98,7 @@ export function Tag({ tone, children, className = '' }: { tone: KpiTone; childre
 /** سطر تبويبات (روابط) كيما الماكيت: حبّات في سطر واحد — المفتوحة فحمية والباقي خفيفة؛ يتسحب كان ضاق الهاتف */
 export function TabLinks({ id, label, tabs }: { id: string; label: string; tabs: readonly { key: string; label: string; href: string; on: boolean; badge?: React.ReactNode }[] }) {
   return (
-    <nav id={id} aria-label={label} className="-mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1">
+    <nav id={id} aria-label={label} className="relative -mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1">
       {tabs.map((tab) => (
         <Link
           key={tab.key}
