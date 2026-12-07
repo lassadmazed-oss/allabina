@@ -91,8 +91,13 @@ Shots in `shots/2-espaces/`: `MOCK-before-partner-{today,requests}-375-{ar,fr}`,
 |---|---|---|---|---|---|
 | Partner home: Today → Requests home | 19 → 10 (−47%) | 0 → 1 | 83 → 30 (−64%) | 5 → 3 | 26 → 3 doors (+ sheets) |
 | Partner Requests → Requests home | 23 → 10 (−57%) | 1 → 1 | 85 → 30 (−65%) | | |
+| Architect home: Today → «مشاريعي» (the project being designed) | 19 → 10 | 0 → 1 | 83 → 58 | 5 → 3 | missions + requests + designs + page fold into 3 doors |
 | Client home → «مشروعي» | before: needs the database (old shell) | → 1 | → 42 | 5 → 3 | 16 → 3 doors + sign-in |
 
+- Architect (`?p=architect`): home = the house being designed (photo, 7 bars «المرحلة 2 من 7 · الدراسة»), the band
+  «سلّم التصميم الأوّلي» + «ارفع», the team engineer (call · WhatsApp), «يستنّاوك (2)» (a new mission, a client request),
+  «شنوّة صار». Doors: مشاريعي (missions + client requests) · تصاميمي وصفحتي (designs, portfolio, page) · الحساب.
+  Before = the partner Today, measured on the supplier version (same page and frame for an architect).
 - Partner main task, reply to a request: Today → Requests door → «جاوب على الأحدث» → 3 fields → send (3 taps, 2 pages) →
   «جاوب» on home → 3 fields → send (2 taps, 1 page). The reply sheet keeps its 3 fields (price, delay, note).
 - Client main task, accept the quote: «الديفي» door → the offer row → the offer page → «نوافق» (3 taps, 3 pages) →

@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { Ai } from '@/components/espaces/Ai'
 import { HouseHero, NextBand, StageBars, WhatHappened, WithMe } from '@/components/espaces/HomeParts'
 import SpaceFrame, { type Door } from '@/components/espaces/SpaceFrame'
 import { Sheet, SheetOpen } from '@/components/espaces/Sheet'
@@ -25,6 +26,8 @@ const MORE = 'f-more'
  * components/espaces/HomeParts.tsx), so they can ship as they are once the owner says go:
  * - `?p=partner`: the partner's home is its requests; 3 doors (Requests, Items & page, Account); the newest waiting
  *   request is the «الخطوة الجاية» band; «Today» folds into the «⋯» sheet;
+ * - `?p=architect`: the architect's home is the project being designed now (same shapes); missions and client
+ *   requests waiting for him as 2 rows under it; 3 doors (مشاريعي · تصاميمي وصفحتي · الحساب);
  * - `?p=client` (`&at=site`): the client's home is «مشروعي»: the house, 7 bars, the next step and its one button,
  *   who is with me, «شنوّة صار»; 3 doors (مشروعي · اختياراتي · حسابي).
  * 404 everywhere but `next dev`. Shots: MOCK-F-*.
@@ -82,6 +85,70 @@ export default async function OrderFMock({ params, searchParams }: { params: Pro
                       { at: '28/11', text: L('بعثت مطلبك', 'Demande envoyée') },
                     ]
               }
+            />
+          </div>
+        </div>
+      </SpaceFrame>
+    )
+  }
+
+  if (sp.p === 'architect') {
+    // ── the architect: home = the project I am designing now, in the same shapes as the client and the admin ──
+    const home = `${base}?p=architect`
+    const m = t.missions
+    const doors: Door[] = [
+      { href: home, exact: true, label: L('مشاريعي', 'Mes projets'), short: L('مشاريعي', 'Projets'), ai: 'blueprint', count: { value: 2, hot: true }, hint: v.partner.hints.waiting },
+      { href: `${base}?p=designs`, label: L('تصاميمي وصفحتي', 'Modèles et page'), short: L('تصاميمي', 'Modèles'), ai: 'compass' },
+      { href: `${base}?p=account`, label: L('الحساب', 'Compte'), short: L('الحساب', 'Compte'), ai: 'wallet' },
+    ]
+    const waiting = [
+      { title: L('تصميم داخلي · فيلا في سوسة', 'Design intérieur · villa à Sousse'), sub: m.partnerStatuses.sent, icon: 'blueprint' as const },
+      { title: 'Karim Jaziri', sub: L('قدّاش تكلّف فيلا 200 م²؟', 'Combien pour une villa de 200 m² ?'), icon: 'avatar' as const },
+    ]
+    return (
+      <SpaceFrame locale={locale} t={t} space="company" spaceLabel={t.nav.architectSpace} home={home} userName={L('مكتب الأمل للهندسة', 'Atelier El Amal')} doors={doors} lean>
+        <div className="es-home">
+          <div className="grid gap-[10px]">
+            <HouseHero img={IMG.villa} title={L('دار عائلة الطرابلسي', 'Maison Trabelsi')} sub={L('صفاقس · 180 م² · S+2', 'Sfax · 180 m² · S+2')} />
+            <StageBars at={2} label={L('المرحلة 2 من 7', 'Étape 2 sur 7')} name={L('الدراسة', 'Étude')} />
+            <NextBand
+              id="f-next"
+              kicker={L('الخطوة الجاية', 'Prochaine étape')}
+              text={L('سلّم التصميم الأوّلي', 'Livrez l’avant-projet')}
+              action={
+                <a href="#" className="es-btn es-btn-yellow">
+                  {L('ارفع', 'Déposer')}
+                </a>
+              }
+            />
+          </div>
+          <div className="grid gap-[10px]">
+            <WithMe name={L('فاطمة', 'Fatma')} role={L('مهندسة اللَّبنة', 'ingénieure AL LABINA')} line={L('تتابع المشروع', 'Suit le projet')} tel="#" wa="#" waLabel={L('واتساب', 'WhatsApp')} callLabel={L('كلّمها', 'Appeler')} />
+            <section className="es-feed" id="f-waiting">
+              <h2>
+                {L('يستنّاوك', 'Vous attendent')} <span className="num">(2)</span>
+              </h2>
+              <div className="es-rows">
+                {waiting.map((x) => (
+                  <a key={x.title} href="#" className="es-row">
+                    <span className="es-row-ic">
+                      <Ai name={x.icon} size={30} />
+                    </span>
+                    <span className="es-row-txt">
+                      <b>{x.title}</b>
+                      <small>{x.sub}</small>
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </section>
+            <WhatHappened
+              id="f-feed"
+              title={L('شنوّة صار', 'Ce qui s’est passé')}
+              items={[
+                { at: L('اليوم', 'Auj.'), text: L('الحريف بعث البلان', 'Le client a envoyé le plan') },
+                { at: '05/12', text: L('قبلت المهمّة', 'Mission acceptée') },
+              ]}
             />
           </div>
         </div>
