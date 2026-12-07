@@ -23,6 +23,8 @@ export const FILTER_KEYS = {
 export type FilterPage = keyof typeof FILTER_KEYS
 
 const VALUE = /^[a-z0-9-]{1,40}$/
+/** مفاتيح تقراها الصفحة في المتصفّح برك وما تبدّل شيء في الفرز: «?from=…» (كبسولة «ارجع لمشروعك» في «شركاء اللَّبنة») */
+const IGNORED: Partial<Record<FilterPage, readonly string[]>> = { partenaires: ['from'] }
 
 /**
  * القطعة متاع الفرز، ولّا null كي الفرز ما يتخبّاش (كلام حرّ، قيمة غريبة، مفتاح ما نعرفوش، ولّا ما فمّا حتّى فرز).
@@ -31,7 +33,7 @@ const VALUE = /^[a-z0-9-]{1,40}$/
 export function filterKey(page: FilterPage, params: URLSearchParams): string | null {
   const keys: readonly string[] = FILTER_KEYS[page]
   for (const [name, value] of params) {
-    if (value.trim() === '' || keys.includes(name) || name.startsWith('utm_') || name === 'fbclid' || name === 'gclid') continue
+    if (value.trim() === '' || keys.includes(name) || name.startsWith('utm_') || name === 'fbclid' || name === 'gclid' || IGNORED[page]?.includes(name)) continue
     return null
   }
   const parts: string[] = []

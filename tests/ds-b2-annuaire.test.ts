@@ -81,7 +81,7 @@ describe('الكلمات: قدّاش شركة، والحروف في المربّ
   })
 
   it('الحروف كيما التصميم: الكبار كيما هوما، كلمتين ← أوّل حرف من كلّ وحدة، وبلا تكرار', () => {
-    expect(monograms(['CEC', 'SIKA Tunisie', 'GeoXpert', 'Ets JMAL', 'EL FOULADH'])).toEqual(['CEC', 'SIKA', 'GX', 'JM', 'EF'])
+    expect(monograms(['CEC', 'SIKA Tunisie', 'GeoXpert', 'Ets JMAL', 'EL FOULADH', 'PANOBOIS (Meublatex)', 'SANIMED', 'COMAF'])).toEqual(['CEC', 'SIKA', 'GX', 'JM', 'EF', 'PB', 'SA', 'CO'])
     // نفس الحروف لشركة ثانية ← اللي بعدها
     const [a, b, c] = monograms(['SIREP Béton', 'Sud Béton', 'SYPHAX Beton'])
     expect(new Set([a, b, c]).size).toBe(3)

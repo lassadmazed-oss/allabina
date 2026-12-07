@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import PartnersBack from '@/components/ds/partenaires/PartnersBack'
 import PartnersDirectory, { type DirMetier, type DirRow, type DirWords } from '@/components/ds/partenaires/PartnersDirectory'
 import { metierIcon, metierOrder } from '@/components/ds/partenaires/metiers'
 import { Ic3d, Ico, pick, v } from '@/components/ds/parts'
@@ -234,6 +235,9 @@ export default async function PartnersView({ locale, sp, session }: { locale: Lo
               </div>
             </div>
           </section>
+
+          {/* جاي من التقدير ولّا من طلب مشروع (?from=…): كبسولة ترجّعك لمشروعك */}
+          <PartnersBack locale={locale} />
         </main>
       </div>
     </>

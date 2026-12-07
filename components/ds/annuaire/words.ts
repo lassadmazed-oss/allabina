@@ -20,6 +20,8 @@ export const howManyHtml = (n: number, fr: boolean): string =>
 
 /** كلمات قدّام الاسم ما تتحسبش في الحروف (Ets JMAL ← J…) */
 const SKIP = new Set(['ets', 'ste', 'sté', 'société', 'societe', 'stte'])
+/** كلمة ملصوقة بكلمة معروفة في آخرها (PANO·BOIS ← PB، كيما annuaire.html): أوّل حرف من كلّ جزء */
+const TAILS = ['BOIS']
 /** «EL FOULADH» ← EF: أداة التعريف تتحسب حرف برك */
 const ARTICLES = new Set(['el', 'al', 'le', 'la', 'les'])
 
@@ -45,6 +47,8 @@ function candidates(name: string): string[] {
   const camel = first.match(/^[A-Za-zÀ-ÿ][a-zà-ÿ]+([A-Z])/)
   if (camel) list.push(up(first.charAt(0) + camel[1]))
   if (words.length > 1) list.push(up(first.charAt(0) + words[1].charAt(0)))
+  const tail = TAILS.find((x) => up(first).endsWith(x) && first.length > x.length + 1)
+  if (tail) list.push(up(first.charAt(0) + tail.charAt(0)))
   list.push(up(first.slice(0, 2)))
   if (first.length > 2) list.push(up(first.charAt(0) + first.charAt(2)))
   return list
