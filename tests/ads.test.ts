@@ -42,8 +42,10 @@ describe('المساحات الإشهارية: مساحتان تبيعهما ا�
 
   it('الصفحة العمومية لا تكتب ثمناً إلّا إن كُتب في الإدارة؛ وإلّا «اتّصل بنا»', () => {
     expect(PUBLIC_PAGE).toContain('{s.monthly_price > 0 ? (')
-    expect(PUBLIC_PAGE).toContain('{a.askPrice}')
+    // «اتّصل بنا» بكلام التصميم (07/12/2026، publicite.html: «السوم حسب المدّة — كلّمنا ونتّفقو»)
+    expect(PUBLIC_PAGE).toContain("L('السوم: كلّمنا ونتّفقو', 'Prix : appelez-nous, on s’entend')")
     expect(PUBLIC_PAGE).toContain('formatMoney(s.monthly_price, locale)')
+    expect(PUBLIC_PAGE).toContain('<AmountWords amount={s.monthly_price} locale={locale} className="ds-words" />')
     // ولا رقم مكتوب باليد في الصفحتين ولا في النصوص
     for (const src of [PUBLIC_PAGE, ADMIN_PAGE, SHOWCASE]) expect(src).not.toMatch(/\b\d{2,}\s*(د\.ت|DT|TND|دينار)/)
     for (const dict of [ar, fr]) expect(JSON.stringify(dict.ads)).not.toMatch(/\d/)
@@ -86,7 +88,12 @@ describe('المساحات الإشهارية: مساحتان تبيعهما ا�
     // إعلان التجربة بنفس العلامة متاع «أعلن معنا» (AdShowcase): «تجربة · TEST»
     expect(offers).toContain("{ad && !ad.is_test ? L('إعلان', 'Publicité') : L('تجربة · TEST', 'Essai · TEST')}")
     expect(offers).toContain('const link = ad ? adHref(ad, locale) : null')
-    expect(PUBLIC_PAGE).toContain('<AdShowcase locale={locale} t={t} />')
+    // «أعلن معنا» = تصميمو (07/12/2026، publicite.html): إعلانات «الواجهة الكبيرة» تدور في المتصفّح الصغير وفي الشريط الغامق،
+    // وإعلان التجربة بعلامتو «تجربة · TEST» (AdShowcase يقعد للّي يحتاجو)
+    expect(PUBLIC_PAGE).toContain("const ads = shown.filter((x) => x.space_code === 'vitrine')")
+    expect(PUBLIC_PAGE).toContain('<div className="pb-ribbon-track" data-loop="36" data-dir="1">')
+    expect(PUBLIC_PAGE).toContain('const testMark = `${a.testTag} · TEST`')
+    expect(PUBLIC_PAGE).toContain('{x.is_test && <span className="pb-ad-tag">{testMark}</span>}')
     expect(read('components/PublicHeader.tsx')).toContain('<BannerStrip locale={locale} t={t}')
     // الواجهة: إعلانات «الواجهة الكبيرة» وحدها؛ الشريط: كلّ الإعلانات
     expect(SHOWCASE).toContain("const big = ads.filter((x) => x.space_code === 'vitrine')")
@@ -211,7 +218,7 @@ describe('«أعلن معنا»: طلبٌ بلا حساب يصل الفريق', 
     expect(trap).toBeGreaterThan(-1)
     expect(limit).toBeGreaterThan(trap)
     expect(write).toBeGreaterThan(limit)
-    expect(PUBLIC_PAGE).toContain('<input name="company_url" tabIndex={-1} autoComplete="off" />')
+    expect(PUBLIC_PAGE).toContain('<input id="f-site" name="company_url" type="text" tabIndex={-1} autoComplete="off" />')
   })
 
   it('لا دفع على المنصّة: الطلب اسم ورقم ورسالة، لا مبلغ ولا بطاقة', () => {

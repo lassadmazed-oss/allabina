@@ -37,7 +37,8 @@ describe('الشريط الدوّار مخبّى بمفتاح واحد', () => {
     expect(home).toContain('{showcase.length > 0 && <HomeOffers locale={locale} articles={showcase} categories={categories} stageOf={stageOf} ad={ad} />}')
     // وعد الباك (ar.partners.bBanner): قطع الشركاء اللي باكهم فيه البانيير برك، موش الكاتالوج الكلّ
     expect(home).toContain('const showcase = catalogue.filter((a) => packPartners.has(a.supplier_id))')
-    expect(read('app/[locale]/publicite/page.tsx')).toContain('<AdShowcase locale={locale} t={t} />')
+    // «أعلن معنا» = تصميمو (07/12/2026): إعلانات «الواجهة الكبيرة» تدور فيها (المتصفّح الصغير والشريط الغامق)
+    expect(read('app/[locale]/publicite/page.tsx')).toContain("const ads = shown.filter((x) => x.space_code === 'vitrine')")
     expect(isSpaceShown('vitrine')).toBe(true)
   })
 })
