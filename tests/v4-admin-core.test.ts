@@ -5,6 +5,8 @@ import { SHORT_SESSION_COOKIE, sessionOnly } from '@/lib/ds/remember'
 import { withParam } from '@/components/admin/kit/params'
 import { buildAdminMenu, groupOf, navDoorOf } from '@/components/admin/doors'
 import { FILE_CHIPS, chipHref, newestFirst, requestMatches, requestPhoto } from '@/components/admin/projects/files'
+import { STORY_LINES, contactLinks, fileStory } from '@/components/admin/projects/story'
+import type { FileFacts } from '@/lib/project-file'
 import { v4adminAr, v4adminFr } from '@/lib/i18n/v4/admin'
 import { LATE_DAYS, TEAM_AI, daysSince, lineText, lineVerb, sinceLabel, splitNow } from '@/components/admin/today/lines'
 import { existsSync } from 'node:fs'
@@ -203,7 +205,8 @@ describe('the project file with the kit (V4, 07/12): one band, sheets for edit a
   const trash = read('components/admin/projects/TrashProject.tsx')
   const css = read('styles/v4/admin.css')
   it('the head: back to the list, ref · city · m², the 7 stages as a strip (bars only on a phone)', () => {
-    expect(file).toContain('back={{ href: base, label: t.projects.title }}')
+    // F6.2: no back on the photo, the shell has one (top bar on a phone, path line on a computer)
+    expect(file).not.toContain('backLabel=')
     expect(parts).toContain("export const FILE_PATH: readonly FileStage[] = FILE_STAGES.filter((s) => s !== 'archive')")
     expect(parts).toContain('<Steps\n        bars')
     expect(css).toMatch(/@container \(max-width: 43\.99rem\) \{[\s\S]*?\.ak-steps--bars \.ak-step-txt \{\s+position: absolute;/)
@@ -241,7 +244,7 @@ describe('the project file with the kit (V4, 07/12): one band, sheets for edit a
     expect(key.match(/label: /g)).toHaveLength(6)
   })
   it('the shared cards keep their look but the stack spaces them (no double margins)', () => {
-    expect(file).toContain('<div className="ak-stack" data-tab={tab}>')
+    expect(file).toContain('<div className="ak-stack" data-tab={open}>')
     expect(css).toContain('.ak-stack > *,\n.ak-stack > * > :is(section, div):first-child {\n  margin-block: 0;\n}')
   })
 })
@@ -364,5 +367,106 @@ describe('«توّا» (order F, F6.1): one list, the first line gold, no readin
     for (const gone of ['<PageHead', 'w.morning', '<Stats label={w.counters}', '<Card', '<Chips', 'kind="gold"']) expect(page, gone).not.toContain(gone)
     expect(page).toContain('className="ak-fold ak-now-wait"')
     expect(page).toContain('t.tache.openTaskMode')
+  })
+})
+
+describe('one file on one page (order F, F6.2): photo, who, bars, next step, «شنوّة صار», the rest folded', () => {
+  const file = read('app/[locale]/admin/projets/[id]/page.tsx')
+  const top = read('components/admin/projects/FileTop.tsx')
+  const css = read('styles/v4/admin.css')
+  const facts: FileFacts = {
+    status: 'active',
+    createdAt: '2026-11-01T09:00:00Z',
+    contractSignedOn: '2026-11-20',
+    contractPriced: true,
+    installments: 2,
+    requests: [{ created_at: '2026-10-30T08:00:00Z' }],
+    metres: [
+      { id: 'm1', status: 'validated', created_at: '2026-11-02T08:00:00Z', validated_at: '2026-11-05T10:00:00Z' },
+      { id: 'm2', status: 'draft', created_at: '2026-11-03T08:00:00Z', validated_at: null },
+    ],
+    versions: [{ id: 'v1', status: 'validated', created_at: '2026-11-06T08:00:00Z', submitted_at: '2026-11-08T08:00:00Z', decided_at: '2026-11-10T08:00:00Z' }],
+    unconfirmed: 0,
+    offers: [{ version_id: 'v1', status: 'accepted', sent_at: '2026-11-12T08:00:00Z', responded_at: '2026-11-15T08:00:00Z' }],
+    reports: [
+      { status: 'submitted', report_date: '2026-12-01', submitted_at: '2026-12-01T17:00:00Z' },
+      { status: 'submitted', report_date: '2026-12-03', submitted_at: '2026-12-03T17:00:00Z' },
+      { status: 'draft', report_date: '2026-12-04', submitted_at: null },
+    ],
+    receivedOn: null,
+  }
+
+  it('«شنوّة صار»: the newest first, 5 lines, only what really happened (a validated metre, one line for the reports)', () => {
+    const story = fileStory(facts)
+    expect(STORY_LINES).toBe(5)
+    expect(story.map((x) => x.key)).toEqual(['report', 'contract', 'offerYes', 'offerSent', 'devisOk'])
+    expect(story[0].at).toBe('2026-12-03T17:00:00Z')
+    const all = fileStory(facts, 99).map((x) => x.key)
+    expect(all).toEqual(['report', 'contract', 'offerYes', 'offerSent', 'devisOk', 'devisSent', 'metre', 'opened', 'request'])
+    expect(all.filter((k) => k === 'metre')).toHaveLength(1)
+    expect(all.filter((k) => k === 'report')).toHaveLength(1)
+    // a declined offer says so; a new file has one line
+    expect(fileStory({ ...facts, offers: [{ ...facts.offers[0], status: 'declined' }] }, 99).map((x) => x.key)).toContain('offerNo')
+    expect(fileStory({ ...facts, requests: [], metres: [], versions: [], offers: [], reports: [], contractSignedOn: null })).toEqual([{ key: 'opened', at: facts.createdAt }])
+  })
+
+  it('every story line has a short text in ar and fr (≤ 6 words), and the shared title stays «شنوّة صار»', () => {
+    expect(v4adminAr.file.storyTitle).toBe('شنوّة صار')
+    const keys = Object.keys(v4adminAr.file.story)
+    expect(keys.sort()).toEqual(Object.keys(v4adminFr.file.story).sort())
+    for (const k of ['opened', 'request', 'metre', 'devisSent', 'devisOk', 'offerSent', 'offerYes', 'offerNo', 'contract', 'report', 'received']) {
+      for (const w of [v4adminAr, v4adminFr]) {
+        const line = (w.file.story as Record<string, string>)[k]
+        expect(line, k).toBeTruthy()
+        expect(line.split(/\s+/).length, `${k}: ${line}`).toBeLessThanOrEqual(6)
+      }
+    }
+  })
+
+  it('call and WhatsApp only for a real Tunisian number; WhatsApp opens apart', () => {
+    expect(contactLinks('58415520')).toEqual({ tel: 'tel:+21658415520', wa: 'https://wa.me/21658415520' })
+    expect(contactLinks('+216 58 415 520')).toEqual({ tel: 'tel:+21658415520', wa: 'https://wa.me/21658415520' })
+    expect(contactLinks('21658415520')?.tel).toBe('tel:+21658415520')
+    expect(contactLinks('1234')).toBeNull()
+    expect(contactLinks('')).toBeNull()
+    expect(contactLinks(null)).toBeNull()
+    expect(top).toContain('id="file-whatsapp" target="_blank" rel="noopener noreferrer"')
+    expect(top).toContain('<a href={links.tel} className="ak-who-btn" id="file-call"')
+    // the number shows only for who may see the clients (the query hides it), the name always
+    expect(file).toContain("const seesClients = has('citizens.read')")
+  })
+
+  it('the order on the page: photo + name, who, the 7 bars, the next step, «شنوّة صار», then «كلّ التفاصيل» folded', () => {
+    const at = (x: string) => {
+      const i = file.indexOf(x)
+      expect(i, x).toBeGreaterThan(-1)
+      return i
+    }
+    const order = ['<FileHero', '<Who />', '<Stages />', '<NextStep />', '<Story />', '<details id="file-all"'].map(at)
+    expect([...order].sort((a, b) => a - b)).toEqual(order)
+    expect(file).toContain('<details id="file-all" className="ak-fold ak-file-all" open={open !== null}>')
+    expect(file).toContain('<summary>{v.file.all}</summary>')
+    expect(v4adminAr.file.all).toBe('كلّ التفاصيل')
+    // no page head any more: the name is the photo's title; one back only, the shell's
+    expect(file).not.toContain('<PageHead')
+    expect(top).toContain('<h1>{name}</h1>')
+    expect(top).not.toContain('ak-hero-back')
+    expect(read('components/admin/AdminShell.tsx')).toContain('<BackArrow label={v.back} signedIn className="ak-top-btn" />')
+    expect(read('components/admin/AdminNav.tsx')).toContain('<BackArrow label={back} signedIn className="ak-path-back" />')
+  })
+
+  it('a file without a worksite photo shows the photo of its kind; edit and delete wait in the «…» sheet', () => {
+    expect(file).toContain("const typePhoto = TYPE_PHOTO[(project.project_type_code as string | null) ?? ''] ?? 'chantier-3'")
+    expect(file).toContain("fileImage(`/api/files/site/${cover}`, 'wide')")
+    expect(file).toContain('<SheetButton target={MORE_SHEET} label={v.more} className="ak-hero-btn">')
+    expect(file).toMatch(/<Sheet id=\{MORE_SHEET\}[\s\S]*?<MoreItem href=\{editHref\} ai="blueprint"[\s\S]*?<MoreItem href=\{sheetHref\('supprimer'\)\}/)
+  })
+
+  it('names wrap, never cut: the photo title and who', () => {
+    for (const sel of ['.ak-hero-ttl h1 {', '.ak-who-txt b {']) {
+      const block = css.slice(css.indexOf(sel), css.indexOf('}', css.indexOf(sel)))
+      expect(block, sel).toContain('overflow-wrap: anywhere')
+      expect(block, sel).not.toMatch(/ellipsis|line-clamp|nowrap/)
+    }
   })
 })

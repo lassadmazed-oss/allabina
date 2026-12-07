@@ -183,17 +183,19 @@ describe('الخانات الأربعة كيما الماكيتة V3', () => {
   })
 
   it('كلّ خانة شاشة (?tab=) والخانة الحاليّة مميّزة', () => {
-    expect(PAGE).toContain('items={tabs.map((x) => ({ id: `file-tab-${x}`, href: `${here}?tab=${x}`, label: v.file.tabs[x], on: x === tab }))}')
+    expect(PAGE).toContain('items={tabs.map((x) => ({ id: `file-tab-${x}`, href: x === open ? here : `${here}?tab=${x}`, label: v.file.tabs[x], on: x === open }))}')
     expect(read('components/admin/kit/Chips.tsx')).toContain("aria-current={c.on ? 'page' : undefined}")
-    expect(PAGE).toContain("{tab === 'resume' && <ResumeTab />}")
-    expect(PAGE).toContain("{tab === 'etude' && <EtudeTab />}")
-    expect(PAGE).toContain("{tab === 'chantier' && <ChantierTab />}")
-    expect(PAGE).toContain("{tab === 'finance' && <FinanceTab />}")
+    expect(PAGE).toContain("{open === 'resume' && <ResumeTab />}")
+    expect(PAGE).toContain("{open === 'etude' && <EtudeTab />}")
+    expect(PAGE).toContain("{open === 'chantier' && <ChantierTab />}")
+    expect(PAGE).toContain("{open === 'finance' && <FinanceTab />}")
   })
 
   it('بلا ?tab= تتحلّ «نظرة عامّة»، وخانة ممنوعة ما تتحلّش', () => {
     expect(PAGE).toContain('const wanted = tabOf(sp.tab)')
-    expect(PAGE).toContain('const tab: FileTab = wanted && tabs.includes(wanted) ? wanted : tabs[0]')
+    // V4 F6.2: without ?tab= the file is one page and «كلّ التفاصيل» stays folded; a tab not allowed stays closed
+    expect(PAGE).toContain('const open: FileTab | null = wanted && tabs.includes(wanted) ? wanted : null')
+    expect(PAGE).toContain('const tab: FileTab = open ?? tabs[0]')
   })
 
   it('«نظرة عامّة»: المرحلة فوق (شريط)، البطاقة بحالتها، والمطالب مطويّة', () => {
@@ -232,7 +234,7 @@ describe('الخانات الأربعة كيما الماكيتة V3', () => {
   it('الجزء الثالث كيما V3: المرجع · الولاية · المساحة، «الوثائق والقرارات»، و«الأصلية» في الميزانية', () => {
     // تحت العنوان: المرجع · الولاية · المساحة (V4: the creation date is on the card)
     expect(PAGE).toContain('nameOf(locale, project.governorates as unknown as Named | null)')
-    expect(PAGE).toContain('back={{ href: base, label: t.projects.title }}\n        title={project.name}\n        sub={lede}')
+    expect(PAGE).toContain('name={project.name as string}\n        sub={lede}\n        more={')
     expect(PARTS).toContain('{ label: p.createdAt, value:')
     // «الوثائق والقرارات» في «نظرة عامّة» (V4: three tiles), كلّ واحدة بصلاحيتها
     expect(PAGE).toContain('<FileDecisions />')

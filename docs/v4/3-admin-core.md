@@ -1,9 +1,9 @@
 # Agent 3, admin frame, kit, speed, clients / projects / worksite
 
 > **NEXT (07/12, owner's go on F6: "Yes, build it", manager confirmed):** build F6 in steps, each committed with shots,
-> tests and F5 counts. 1. Frame: 3 doors + «المزيد» tiles **done**. 2. «توّا» **done**. 3. «الملفّات» **done** (see Done). 3. «الملفّات»: projects + requests without a project at
-> stage «المطلب», one search + 4 chips. 4. The file on one page (demandes/[id] in the same layout, with «يحبّ يبدا» from
-> `components/admin/requests/wanted.ts`). 5. Sheets: approve + send the quote first, with a validated `back` on each shared
+> tests and F5 counts. 1. Frame: 3 doors + «المزيد» tiles **done**. 2. «توّا» **done**. 3. «الملفّات» **done**. 4. The
+> project file on one page **done** (see Done); next 4b: demandes/[id] in the same layout, with «يحبّ يبدا» from
+> `components/admin/requests/wanted.ts`. 5. Sheets: approve + send the quote first, with a validated `back` on each shared
 > action used (backTo pattern, listed under Needs). On "database ready": the main admin for 58 415 520, check-access, speed,
 > and the live look of the frame (its row stays `unverified` until then).
 
@@ -105,6 +105,26 @@ reception in sheets) → missions, montage, kashf.
 - Every screen: 1366 and 375 px, ar and fr, tsc, tests, then a commit.
 
 ## Done
+
+- **07/12 · F6 step 4, the project file on one page** (tsc clean, vitest 227 files · 3055 tests green; MOCK shots of the
+  same sample file before and after: `shots/3-admin-core/f-file/frame-file-{ar,fr}-{375,1366}.png`, before =
+  `frame-filebefore-{ar,fr}-{375,1366}.png`):
+  - `/admin/projets/[id]` reads top to bottom: the photo with the name and «ref · city · m²» on it (the worksite photo,
+    else the photo of its kind of building) and «…» (edit, delete) → who it is for, with call and WhatsApp → the 7 bars →
+    the next step with its one gold button → «شنوّة صار» (the last 5 things that happened, newest first) → «كلّ التفاصيل»
+    folded.
+  - «كلّ التفاصيل» holds the 4 parts (نظرة عامّة, الدراسة والديفي, الحضيرة, المالية), one open at a time; a `?tab=` link
+    opens the fold on that part, so every old link and every `back` to `?tab=…#…` still lands in the right place.
+  - No page head and no second back: the shell's back (top bar on a phone, path line on a computer) is the only one.
+  - «شنوّة صار» is read from the facts the next step already loads (`components/admin/projects/story.ts`, no extra query):
+    file opened, request received, metre validated, quote sent / validated, offer sent / accepted / declined, contract
+    signed, the last site report, handed over. Call and WhatsApp show only for a real Tunisian number, and the number only
+    for who may see the clients (same rule as before: `citizens.read`).
+  - F5 counts (true 375 px, Arabic; French in brackets): words 119 → 70 (139 → 82), taps 16 → 5, gold buttons 1 → 1,
+    page height 1114 → 773 px. Tabs on the first screen 4 → 0. The 5 taps: «…», call, WhatsApp, the gold step, «كلّ
+    التفاصيل». The card, the tiles and the status form are one tap away.
+  - Also touched: `tests/dossier-projet.test.ts`, `tests/fiche-projet.test.ts`, `tests/metres.test.ts` (they read the
+    tab code: the tab is now `open`, null without `?tab=`).
 
 - **07/12 · F6 step 3, «الملفّات»** (tsc clean, vitest 225 files · 3031 tests green; MOCK shots with 6 sample files:
   `shots/3-admin-core/f-files/frame-files-{ar,fr}-{375,1366}.png`, before = `proposal-simple/before-list-375.png`):
@@ -358,7 +378,7 @@ My 52 rows from `docs/v4/PAGES.md` (07/12). Status: todo · wip · unverified ·
 | `/admin/projets/[id]/budget/ahda/[rid]` | todo | | |
 | `/admin/projets/[id]/budget` | todo | | |
 | `/admin/projets/[id]/modifier` | redirect | → the file's edit sheet (`?modifier=1`), after `projects.file`; keeps `?err=` | – |
-| `/admin/projets/[id]` | unverified | kit rebuild: head + 7-stage strip, one next-step band, 4 tabs, edit / delete / new quote in sheets; speed: head paints with the project, step and tab stream | mock shots `MOCK-projet-file-*.png`; needs local DB |
+| `/admin/projets/[id]` | unverified | F6 one page: photo + name, who (call · WhatsApp), 7 bars, next step, «شنوّة صار», the 4 parts folded in «كلّ التفاصيل» (`?tab=` opens one); edit / delete in «…»; speed: photo and name paint with the project, the rest streams | mock shots `f-file/frame-file-*.png`; needs local DB |
 | `/admin/projets/[id]/supprimer` | redirect | → the file's delete sheet (`?supprimer=1`), after `projects.delete` | – |
 | `/admin/projets/nouveau` | redirect | → `/admin/projets?nouveau=1` (the sheet), keeps `?err=` from the save action | – |
 | `/admin/projets` | unverified | photo cards (2/4 per row) with the lead's initial, 3 tabs + «مشاريعي» + stage chips, one search, 48 a page, new project in the sheet; delete on the file ("more") | mock shots `MOCK-projets-lead-ar-*.png`; needs local DB |

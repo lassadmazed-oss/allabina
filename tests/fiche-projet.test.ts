@@ -184,7 +184,7 @@ describe('الصفحة: البطاقة للقراءة، والتعديل في ش
     expect(PAGE).toMatch(/\{canSeeEstimates && \(\s*<>\s*<ContractCard/)
     // هاتف الحريف، وحريف المطلب: لمن يحقّ له الاطّلاع على الحرفاء. المهندس ومسؤول المشتريات يريان الاسم وحده.
     expect(PAGE).toContain("const seesClients = has('citizens.read')")
-    expect(PAGE).toContain('client_phone: project!.client_phone as string | null }, seesClients)')
+    expect(PAGE).toContain('client_phone: project.client_phone as string | null }, seesClients)')
     const queries = read('lib/project-queries.ts')
     expect(queries).toContain('phone: seesClients ? project.client_phone : null')
     expect(queries).toContain('if (!seesClients) return null')
