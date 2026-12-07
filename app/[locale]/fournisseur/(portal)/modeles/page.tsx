@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import ModelForm from '@/components/ModelForm'
+import PageTabs from '@/components/espaces/partner/PageTabs'
 import { Card, Empty, Flash, PageHeader, Pill, type Tone } from '@/components/ui'
 import { saveMyModelAction } from '@/lib/actions/architect-models'
 import { requireSupplier } from '@/lib/auth'
@@ -39,6 +40,8 @@ export default async function MyDesignsPage({
   return (
     <>
       <PageHeader title={a.myTitle} lede={a.myLede} />
+      {/* order F: designs and page share the architect's second door */}
+      {isArchitect && <PageTabs locale={locale} t={t} kind="architect" on="designs" counts={{ designs: models.length || undefined }} />}
       <Flash ok={sp.ok} err={sp.err} t={t} />
 
       {!isArchitect ? (

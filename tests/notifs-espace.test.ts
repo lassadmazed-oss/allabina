@@ -68,7 +68,10 @@ describe('الجرس كلّ فضاء وحدو', () => {
     expect(read('lib/actions/portal.ts')).toContain(".eq('user_id', session.userId).eq('space', 'company').is('read_at', null)")
     expect(read('components/NotificationCenter.tsx')).toContain('<input type="hidden" name="space" value={space} />')
     expect(read('app/[locale]/admin/notifications/page.tsx')).toContain('<input type="hidden" name="space" value="admin" />')
-    expect(read('app/[locale]/fournisseur/(portal)/page.tsx')).toContain('<input type="hidden" name="space" value="company" />')
+    // order F (07/12): the news sheet of the homes carries the space it was opened from
+    expect(read('components/espaces/HomeParts.tsx')).toContain('<input type="hidden" name="space" value={space} />')
+    expect(read('components/espaces/partner/PartnerHome.tsx')).toContain('<NewsSheet locale={locale} t={t} news={p.news} page={p.page} space="company" />')
+    expect(read('components/espaces/client/ClientHome.tsx')).toContain('<NewsSheet locale={locale} t={t} news={p.news} page={p.page} space="client" />')
     expect(isSpaceKey('admin')).toBe(true)
     expect(isSpaceKey('everything')).toBe(false)
     expect(isSpaceKey(null)).toBe(false)

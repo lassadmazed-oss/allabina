@@ -133,8 +133,8 @@ describe('الصلاحية والأقفال', () => {
   it('الإشعارات داخل المنصّة برك، والقائمة للمعماري وحدو', () => {
     expect(ACTIONS).not.toMatch(/sendEmail|queue_email|sendSms|winsms/i)
     expect(SQL).toContain("'partner.mission', 'staff.mission'")
-    // V4 (07/12/2026): missions are a tab of the «Requests» door, for architects
-    expect(PORTAL).toContain('`${base}/missions`]')
+    // V4 (07/12/2026): missions are a tab of the «Requests» door, for architects; order F: that door is «مشاريعي»
+    expect(PORTAL).toContain('`${base}/missions`, `${base}/clients`]')
     expect(read('components/espaces/partner/RequestsTabs.tsx')).toContain("{ href: `${base}/missions`, label: r.missions")
     for (const d of [ar, fr]) {
       const k = d.notify.kinds as Record<string, string>

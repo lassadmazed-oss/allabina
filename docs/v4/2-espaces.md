@@ -76,7 +76,7 @@ referral link, WhatsApp) → 3. team tasks (screens, then gaps 1–6) → 4. cli
 - shared space code: `components/espaces/**`;
 - texts: `lib/i18n/v4/espaces.ts` (`dict.v4espaces`); styles: `styles/v4/espaces.css`.
 
-## F6 proposal, 07/12 (owner's order F; waiting for the owner's go)
+## F6 proposal, 07/12 (owner's order F; the owner said go the same evening: built, see «Order F built»)
 
 Dev-only page `/fournisseur/apercu/f` (`?p=partner`, `?p=client`, `?p=client&at=site`), built from the real kit and the
 home shapes shared with the admin (agent 3, rule 9): `components/espaces/HomeParts.tsx` (house photo, 7 bars +
@@ -116,6 +116,57 @@ Shots in `shots/2-espaces/`: `MOCK-before-partner-{today,requests}-375-{ar,fr}`,
   plan yes/no, architect yes/no when not chosen); city, plan file, budget and note behind «المزيد». Guided house path:
   9 questions today → 1 to 3.
 
+## Order F built, 07/12 (owner's go: "Yes, build them")
+
+The three homes are now the real pages, in the shapes shared with the admin (agent 3, rule 9). One view per home, used by
+the real page AND by the dev-only `/fournisseur/apercu/f` with sample data (so the MOCK shots are the shipped markup):
+`components/espaces/partner/PartnerHome.tsx`, `components/espaces/client/ClientHome.tsx`; shared parts in
+`components/espaces/HomeParts.tsx` (house, 7 bars, band + `BandButton`, `WithMe`, `Waiting`, `WhatHappened`, `MoreSheet`,
+`NewsSheet`); the rules as pure functions in `components/espaces/homes.ts` (tested: `tests/v4-espaces-homes.test.ts`).
+
+What a person sees:
+- **Partner (supplier, bank)**: 3 doors at the bottom: الطلبات · سلعتي وصفحتي (bank: صفحتي) · الحساب. Home = «الطلبات»:
+  one dark band with one gold button (the client who waits → «جاوب» opens the reply sheet; else the page's next step,
+  the first item, a pack; when all is done «صفحتك تخدم» + a quiet «شوفها»), the requests still to answer, «الكلّ (n)».
+- **Architect**: doors مشاريعي · تصاميمي وصفحتي · الحساب. Home = the mission in hand: the house photo (by project kind),
+  the mission's title, type · governorate · m² · floors (never the client's name, `partnerView`), the 7 bars of the file,
+  the band («سلّم: <kind>» + «ارفع», or «مهمّة جديدة» + «جاوب»; the team's turn → a quiet «شوف»), the team member who
+  follows the project (call · WhatsApp), «يستنّاوك (n)» (missions sent + client requests), «الكلّ (n)» + «⋯», «شنوّة صار».
+  No mission → the partner home under the title «مشاريعي».
+- **Client**: the space moves into the same frame (the old `Shell` stays for the admin). Doors مشروعي · اختياراتي · حسابي.
+  Home «مشروعي»: the house («دارك في <town>», m², floors), the 7 bars (المطلب → التسليم, from `getFileSteps`), one band
+  (nothing sent → «ابدأ» to `/commencer`, or «ابعث» when the board has picks; the quote ready → gold «شوفو» to the offer
+  page; new site photos → gold «شوفهم»; delivered → «قلّنا رأيك»; the team's turn → quiet «شوفو»), the project lead
+  (call · WhatsApp), «شنوّة صار» (the client's last 3 notifications), «⋯».
+- **Frame (`lean`)**: no back arrow on a door's own page (`FrameBack`; it stays on every page under a door); the language
+  is in the account sheet; the bell's «see all» opens the news sheet on the home (`?nouvelles=1`). The tab bar spreads
+  any number of doors (`grid-auto-columns`).
+
+Fold, never delete (where each thing of the old first screens went):
+- Partner «اليوم» (`/fournisseur`): the page's % → «⋯» (bar, opens the next step's sheet); the 3 onboarding steps → the
+  band («كمّل» opens the step sheet, the sheets still render on the home); newest requests → the home's rows; news + «mark
+  all read» → the news sheet; «my public page» → «⋯». The address `/fournisseur` is the new home (nothing redirects).
+- Partner doors 2–5: Catalogue + My page → «سلعتي وصفحتي» (`articles` and `produits` get a «صفحتي» tab; `PageTabs` gets a
+  first «سلعتي» / «تصاميمي» tab; `modeles` gets `PageTabs`); Pack → «الحساب» (`parrainage` under it); missions, team
+  quotes, orders, clients → under door 1 (`also`) and in «⋯» with their counts.
+- Client «تقدّم مشروعي»: the 3 figures (budget · paid · progress) → «صور الورشة» (`chantier`, above the stages); the
+  news card → the band («n صور جداد») + «شنوّة صار»; the site stage strip → stays on «صور الورشة»; «اقتراحي وتجربتي» card →
+  its own page `/avis` (under «حسابي», and in «⋯»); «add your e-mail» → one quiet line under the band.
+- Client doors «الديفي والعقد» · «صور الورشة» · «اقتراحي وتجربتي» → under «مشروعي» / «حسابي» (`also`) and in «⋯».
+
+Old tests that described the five doors were moved to the new places, each keeping its guard: `app-shell`,
+`espaces-client` (3 doors, the home's shapes, the figures on «صور الورشة»), `design-system-v2` (IqtirahiCard on `/avis`,
+linked from the home), `email-apres-code` + `recuperation` (the e-mail line), `missions` (missions under door 1),
+`notifs-espace` + `notifs-maqrouwa` (the news sheet keeps the space and the in-app link), `retour` (both layouts on
+`SpaceFrame lean`, `FrameBack`). `phase4`: the client home's new read of the request is also bound to the session's
+citizen id.
+
+F5 after (headless Chrome, 375 × 812, Arabic, first screen, sample data; shots `MOCK-B-*`): partner 23 → 12 taps,
+85 → 41 words, 5 → 3 doors, 1 gold; architect 19 → 12 taps, 83 → 59 words, 1 gold; client → 9 taps, 41 words, 1 gold,
+5 → 3 doors. French 45 / 67 / 48 words. No sideways scroll at 375 or 1366, no console errors.
+Proven on screen: the views and the frame with sample data. Waits for the test database: the real pages (`/fournisseur`
+as supplier / bank / architect, `/citoyen` at each stage), the band chosen from real data, the news sheet, the reply sheet.
+
 ## Coverage
 
 From `docs/v4/PAGES.md` (50 rows + new pages). Status: todo · wip · unverified · done · kept · redirect · blocked.
@@ -133,7 +184,7 @@ Until then the proof is one static shot per page type at 375 (+1366, +fr) with s
 | `/citoyen/(espace)/demandes/[id]` | todo |  | |
 | `/citoyen/(espace)/demandes/nouvelle` | todo |  | |
 | `/citoyen/(espace)/devis` | todo |  | |
-| `/citoyen/(espace)` | todo |  | |
+| `/citoyen/(espace)` | unverified | Order F: «مشروعي» home (house, 7 file bars, one band, project lead, «شنوّة صار», «⋯»); the space in `SpaceFrame lean` with 3 doors | `MOCK-B-client-375-ar`, `MOCK-B-client-site-375-ar`, `MOCK-B-client-375-fr`, `MOCK-B-client-1366-ar` |
 | `/citoyen/(espace)/profil` | todo |  | |
 | `/citoyen/(espace)/projet` | todo |  | |
 | `/citoyen/entrer/code` | todo |  | |
@@ -158,7 +209,7 @@ Until then the proof is one static shot per page type at 375 (+1366, +fr) with s
 | `/fournisseur/(portal)/missions` | unverified | Requests door, missions tab (architects): rows, under the single tab row | tabs as `MOCK-requests-375-ar` |
 | `/fournisseur/(portal)/modeles/[id]` | todo |  | |
 | `/fournisseur/(portal)/modeles` | todo |  | |
-| `/fournisseur/(portal)` | unverified | Today. Compact: no tiles and no meter (the % and the numbers are on the doors). The 3 onboarding steps sit in one row of small cells, each opening its sheet, with the next step said once under them. Then the 4 newest requests (a row opens its sheet on Requests) and the news | `MOCK-today-375-ar`, `MOCK-today-375-fr`, `MOCK-today-1366-ar` |
+| `/fournisseur/(portal)` | unverified | Order F (07/12, owner's go): the home is «الطلبات» (supplier, bank) or «مشاريعي» (architect, the mission in hand on top); one band, the requests to answer, «الكلّ», «⋯» holds the rest; 3 doors. `MOCK-B-partner-*`, `MOCK-B-architect-*`. Before order F: Today. Compact: no tiles and no meter (the % and the numbers are on the doors). The 3 onboarding steps sit in one row of small cells, each opening its sheet, with the next step said once under them. Then the 4 newest requests (a row opens its sheet on Requests) and the news | `MOCK-today-375-ar`, `MOCK-today-375-fr`, `MOCK-today-1366-ar` |
 | `/fournisseur/(portal)/parrainage` | todo |  | |
 | `/fournisseur/(portal)/portfolio` | todo |  | |
 | `/fournisseur/(portal)/produits` | unverified | Catalogue door, «reference prices» tab. Compact: «add» in the head opens the add-material sheet. Materials are photo cards; a card opens its sheet (`?prix=`: price form, documents, take off; only that one is rendered). Price history 20 at a time. «Propose a material» is at the bottom, in a sheet | MOCK shots `shots/2-espaces/MOCK-prices-375-ar.jpg` |
@@ -218,27 +269,10 @@ Until then the proof is one static shot per page type at 375 (+1366, +fr) with s
 
 ## Next
 
-**Order after the restart (manager, 07/12, order F in base `docs/v4/TRACKS.md`, rules F1–F6):**
-`git merge v4/base` and read order F → finish step 5 (below) → F proposal: MOCK shots before → after of (a) the
-partner's Requests home with 3 doors (Requests home, Items + page, Account; Today folded into «more») and (b) the client's
-one «مشروعي» page with sheets, plus the F5 counts (pages, buttons, words on the first screen, fields, taps to finish), sent
-to the manager → rebuild only after the owner says go (fold, never delete: Today's route redirects, removals on the
-checklist).
-
-**NEXT after restart:** finish step 5 (owner order B, «ابعثلنا» `app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx`).
-Done and committed (WIP): `components/espaces/client/send.ts` (`startOptions`, `startPreset`, `picksToSend`),
-`components/espaces/client/SendPicks.tsx` (photo, name, qty · firm, price today + words, 4 then «see the rest»), words
-`v4espaces.send` (ar/fr). Still to do, in the page:
-1. citizen select `governorate_code, full_name, phone`;
-2. from the estimate (`estimate && !draft`): `getMyBoard(session.citizenId)`; picks =
-   `picksToSend(draft ?? estimateBoard, draft ? null : estimate.input.area)`, replacing `lines` and the `send-choices`
-   paragraph with `<SendPicksList>` (keep `{j.noFinishes}` when there are none);
-3. in all four forms, before submit: the `wanted_start` select (`startOptions(t.v4espaces.send.months)`, first option
-   «ما نعرفش توّا» value "", `defaultValue={startPreset(sp.wanted_start)}`), then the read-only contact line
-   (name + `displayPhone(phone)`, «بدّل» → `/citoyen/profil`);
-4. tsc, `tests/v4-espaces-send.test.ts`, full vitest; shots 375/1366 (real ones once the DB is ready); twin diff vs the
-   design's send view in `wizard.js` (there: name/phone inputs, start as 4 pills; here, by the manager's order: a
-   read-only contact line and a month list); commit; report to the manager. Then projets / portfolio.
+**NEXT (07/12 night):** the three homes are built (order F, owner's go) and reported to the manager. Then, as the manager
+orders: «ابعثلنا» asks only the unknown (with agent 1's path, the manager shows them together); the old pages under the
+new doors get the `.es` look (client: devis, chantier, demandes, projet, profil, avis; partner: modeles, portfolio,
+projets, abonnement, missions/[ref]); once the test database is up, every `unverified` row first.
 
 - My page & work: projets / portfolio (My work, `addProjectPhotosAction`),
   Pack & account (abonnement, facture, kashf, proforma, parrainage), modeles, the detail pages.
@@ -314,6 +348,9 @@ and `stayPartnerPageAction` stay in `lib/actions` (shared; the admin and tests u
 longer call them.
 
 ## Owner checklist (decided by the manager, owner to confirm)
+
+- Order F (07/12): the client home's bars are the file's 7 stages (المطلب → التسليم, the same as the team's); the site's
+  big stages stay on «صور الورشة». Confirm.
 
 - Bank's third door = «my clients» (the requests marked «went ahead»). Confirm.
 - Client stages bar = the 8 big stages; the 20 detailed steps fold inside their big stage (tap to open), mapped in

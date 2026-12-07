@@ -84,6 +84,8 @@ export default async function MyItemsPage({ params, searchParams }: { params: Pr
         tabs={[
           ...STATES.map((s) => ({ href: href(s), label: k.states[s], count: s === 'all' ? undefined : counts[s] || undefined, hot: s === 'refused' && counts.refused > 0, on: on === s })),
           { href: `/${locale}/fournisseur/produits`, label: k.refPrices, on: false },
+          // order F: items and page share one door; the page is the last tab
+          { href: `/${locale}/fournisseur/vitrine`, label: t.v4espaces.home.doors.page, on: false },
         ]}
       />
 

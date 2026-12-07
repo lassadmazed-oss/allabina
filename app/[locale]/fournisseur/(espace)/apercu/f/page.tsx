@@ -1,167 +1,101 @@
 import { notFound } from 'next/navigation'
-import { Ai } from '@/components/espaces/Ai'
-import { HouseHero, NextBand, StageBars, WhatHappened, WithMe } from '@/components/espaces/HomeParts'
+import ClientHome from '@/components/espaces/client/ClientHome'
+import { houseImage } from '@/components/espaces/homes'
 import SpaceFrame, { type Door } from '@/components/espaces/SpaceFrame'
-import { Sheet, SheetOpen } from '@/components/espaces/Sheet'
-import { DoorHead } from '@/components/espaces/kit'
-import LeadList from '@/components/espaces/partner/LeadList'
+import PartnerHome from '@/components/espaces/partner/PartnerHome'
 import type { PartnerLead } from '@/components/espaces/server/leads'
 import { getDict, toLocale } from '@/lib/i18n'
+import { fill } from '@/lib/lbina-text'
+import type { NotificationLine } from '@/lib/notifications'
 
 export const metadata = { robots: { index: false, follow: false } }
 
 const IMG = {
   a: '/ds/images/phase-finish-520.webp',
   b: '/ds/images/phase-equip-520.webp',
-  c: '/ds/images/phase-structure-520.webp',
   d: '/ds/images/proj-shop-480.webp',
   g: '/ds/images/proj-renovation-480.webp',
-  villa: '/ds/images/proj-villa-800.webp',
 }
-const MORE = 'f-more'
 
 /**
- * Development only (V4 agent 2, owner order F, rule F6): the proposal, BEFORE anything is rebuilt. Two homes with
- * sample data, built from the real kit and the home shapes shared with the admin (agent 3's rule 9,
- * components/espaces/HomeParts.tsx), so they can ship as they are once the owner says go:
- * - `?p=partner`: the partner's home is its requests; 3 doors (Requests, Items & page, Account); the newest waiting
- *   request is the «الخطوة الجاية» band; «Today» folds into the «⋯» sheet;
- * - `?p=architect`: the architect's home is the project being designed now (same shapes); missions and client
- *   requests waiting for him as 2 rows under it; 3 doors (مشاريعي · تصاميمي وصفحتي · الحساب);
- * - `?p=client` (`&at=site`): the client's home is «مشروعي»: the house, 7 bars, the next step and its one button,
- *   who is with me, «شنوّة صار»; 3 doors (مشروعي · اختياراتي · حسابي).
+ * Development only (V4 agent 2, owner order F): the three homes as they ship — the REAL views
+ * (`components/espaces/partner/PartnerHome`, `components/espaces/client/ClientHome`) with sample data, in a frame with
+ * the real doors, so they can be seen and measured before the local database exists:
+ * - `?p=partner` (default): a supplier's home = its requests (`&lead=<id>` opens one, `&nouvelles=1` the news);
+ * - `?p=architect`: the mission in hand on top;
+ * - `?p=client` (`&at=site`): «مشروعي».
  * 404 everywhere but `next dev`. Shots: MOCK-F-*.
  */
-export default async function OrderFMock({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ p?: string; at?: string; lead?: string }> }) {
+export default async function OrderFMock({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ p?: string; at?: string; lead?: string; nouvelles?: string }> }) {
   if (process.env.NODE_ENV !== 'development') notFound()
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
   const v = t.v4espaces
+  const h = v.home
   const fr = locale === 'fr'
   const L = (ar: string, frText: string) => (fr ? frText : ar)
   const base = `/${locale}/fournisseur/apercu/f`
+  const note = (id: number, text: string, at: string, read = true): NotificationLine => ({ id, text, ref: null, href: null, read, seen: read, at })
+  const today = new Date().toISOString()
 
   if (sp.p === 'client') {
     const site = sp.at === 'site'
-    const home = `${base}?p=client`
+    const home = `${base}?p=client${site ? '&at=site' : ''}`
     const doors: Door[] = [
-      { href: home, exact: true, label: L('مشروعي', 'Mon projet'), short: L('مشروعي', 'Mon projet'), ai: 'house' },
-      { href: `${base}?p=choices`, label: L('اختياراتي', 'Mes choix'), short: L('اختياراتي', 'Mes choix'), ai: 'sofa' },
-      { href: `${base}?p=me`, label: L('حسابي', 'Mon compte'), short: L('حسابي', 'Mon compte'), ai: 'avatar' },
+      { href: home, exact: true, label: h.doors.project, short: h.short.project, ai: 'house' },
+      { href: `${base}?p=choices`, label: h.doors.choices, short: h.short.choices, ai: 'sofa' },
+      { href: `${base}?p=me`, label: h.doors.me, short: h.short.me, ai: 'avatar' },
     ]
+    const d = t.clientSpace
     return (
       <SpaceFrame locale={locale} t={t} space="client" spaceLabel={t.nav.citizenSpace} home={home} userName={L('أمين بن صالح', 'Amine Ben Salah')} doors={doors} lean>
-        <div className="es-home">
-          <div className="grid gap-[10px]">
-            <HouseHero img={site ? IMG.c : IMG.villa} title={L('دارك في صفاقس', 'Votre maison à Sfax')} sub={L('180 م² · S+2', '180 m² · S+2')} />
-            <StageBars at={site ? 6 : 3} label={L(`المرحلة ${site ? 6 : 3} من 7`, `Étape ${site ? 6 : 3} sur 7`)} name={site ? L('الحضيرة', 'Chantier') : L('الديفي', 'Devis')} />
-            <NextBand
-              id="f-next"
-              kicker={L('الخطوة الجاية', 'Prochaine étape')}
-              text={site ? L('4 صور جداد من الحضيرة', '4 nouvelles photos du chantier') : L('الديفي متاعك حاضر', 'Votre devis est prêt')}
-              action={
-                <a href="#" className="es-btn es-btn-yellow">
-                  {site ? L('شوفهم', 'Voir') : L('شوفو', 'Voir')}
-                </a>
-              }
-            />
-          </div>
-          <div className="grid gap-[10px]">
-            <WithMe name={L('فاطمة', 'Fatma')} role={L('المهندسة متاعك', 'votre ingénieure')} line={L('تجاوبك اليوم', 'Vous répond aujourd’hui')} tel="#" wa="#" waLabel={L('واتساب', 'WhatsApp')} callLabel={L('كلّمها', 'Appeler')} />
-            <WhatHappened
-              id="f-feed"
-              title={L('شنوّة صار', 'Ce qui s’est passé')}
-              items={
-                site
-                  ? [
-                      { at: L('اليوم', 'Auj.'), text: L('4 صور جداد', '4 nouvelles photos') },
-                      { at: '15/12', text: L('مضيت العقد', 'Contrat signé') },
-                      { at: '10/12', text: L('وافقت على الديفي', 'Devis accepté') },
-                    ]
-                  : [
-                      { at: L('اليوم', 'Auj.'), text: L('الديفي وصل', 'Devis reçu') },
-                      { at: '01/12', text: L('اخترت التشطيب «مريح»', 'Finition « Confort » choisie') },
-                      { at: '28/11', text: L('بعثت مطلبك', 'Demande envoyée') },
-                    ]
-              }
-            />
-          </div>
-        </div>
+        <ClientHome
+          locale={locale}
+          t={t}
+          page={home}
+          house={{ img: houseImage('villa'), title: fill(h.client.houseIn, { city: L('صفاقس', 'Sfax') }), sub: `${fill(h.client.area, { n: 180 })} · ${fill(h.architect.floors, { n: 3 })}` }}
+          bar={site ? 6 : 4}
+          band={
+            site
+              ? { text: fill(h.client.photos, { n: 4 }), action: { label: h.client.lookThem, href: '#', gold: true, id: 'home-site' } }
+              : { text: h.client.offre, action: { label: h.client.look, href: '#', gold: true, id: 'home-offer' } }
+          }
+          withMe={{ name: L('فاطمة', 'Fatma'), phone: '22123456' }}
+          news={
+            site
+              ? [note(3, L('4 صور جداد من الحضيرة', '4 nouvelles photos du chantier'), today, false), note(2, L('مضيت العقد', 'Contrat signé'), '2026-12-01T09:00:00Z'), note(1, L('وافقت على الديفي', 'Devis accepté'), '2026-11-28T09:00:00Z')]
+              : [note(3, L('الديفي متاعك وصل', 'Votre devis est arrivé'), today, false), note(2, L('بدات الدراسة', 'Étude commencée'), '2026-12-01T09:00:00Z'), note(1, L('مطلبك وصلنا', 'Demande bien reçue'), '2026-11-28T09:00:00Z')]
+          }
+          newsOpen={!!sp.nouvelles}
+          addEmail={null}
+          more={[
+            { id: 'more-devis', href: '#', label: d.doors.devis },
+            { id: 'more-photos', href: '#', label: d.doors.photos, count: site ? 24 : undefined },
+            { id: 'more-voice', href: '#', label: d.doors.voice },
+            { id: 'more-news', href: `${home}&nouvelles=1`, label: h.news, count: 1 },
+          ]}
+        />
       </SpaceFrame>
     )
   }
 
-  if (sp.p === 'architect') {
-    // ── the architect: home = the project I am designing now, in the same shapes as the client and the admin ──
-    const home = `${base}?p=architect`
-    const m = t.missions
-    const doors: Door[] = [
-      { href: home, exact: true, label: L('مشاريعي', 'Mes projets'), short: L('مشاريعي', 'Projets'), ai: 'blueprint', count: { value: 2, hot: true }, hint: v.partner.hints.waiting },
-      { href: `${base}?p=designs`, label: L('تصاميمي وصفحتي', 'Modèles et page'), short: L('تصاميمي', 'Modèles'), ai: 'compass' },
-      { href: `${base}?p=account`, label: L('الحساب', 'Compte'), short: L('الحساب', 'Compte'), ai: 'wallet' },
-    ]
-    const waiting = [
-      { title: L('تصميم داخلي · فيلا في سوسة', 'Design intérieur · villa à Sousse'), sub: m.partnerStatuses.sent, icon: 'blueprint' as const },
-      { title: 'Karim Jaziri', sub: L('قدّاش تكلّف فيلا 200 م²؟', 'Combien pour une villa de 200 m² ?'), icon: 'avatar' as const },
-    ]
-    return (
-      <SpaceFrame locale={locale} t={t} space="company" spaceLabel={t.nav.architectSpace} home={home} userName={L('مكتب الأمل للهندسة', 'Atelier El Amal')} doors={doors} lean>
-        <div className="es-home">
-          <div className="grid gap-[10px]">
-            <HouseHero img={IMG.villa} title={L('دار عائلة الطرابلسي', 'Maison Trabelsi')} sub={L('صفاقس · 180 م² · S+2', 'Sfax · 180 m² · S+2')} />
-            <StageBars at={2} label={L('المرحلة 2 من 7', 'Étape 2 sur 7')} name={L('الدراسة', 'Étude')} />
-            <NextBand
-              id="f-next"
-              kicker={L('الخطوة الجاية', 'Prochaine étape')}
-              text={L('سلّم التصميم الأوّلي', 'Livrez l’avant-projet')}
-              action={
-                <a href="#" className="es-btn es-btn-yellow">
-                  {L('ارفع', 'Déposer')}
-                </a>
-              }
-            />
-          </div>
-          <div className="grid gap-[10px]">
-            <WithMe name={L('فاطمة', 'Fatma')} role={L('مهندسة اللَّبنة', 'ingénieure AL LABINA')} line={L('تتابع المشروع', 'Suit le projet')} tel="#" wa="#" waLabel={L('واتساب', 'WhatsApp')} callLabel={L('كلّمها', 'Appeler')} />
-            <section className="es-feed" id="f-waiting">
-              <h2>
-                {L('يستنّاوك', 'Vous attendent')} <span className="num">(2)</span>
-              </h2>
-              <div className="es-rows">
-                {waiting.map((x) => (
-                  <a key={x.title} href="#" className="es-row">
-                    <span className="es-row-ic">
-                      <Ai name={x.icon} size={30} />
-                    </span>
-                    <span className="es-row-txt">
-                      <b>{x.title}</b>
-                      <small>{x.sub}</small>
-                    </span>
-                  </a>
-                ))}
-              </div>
-            </section>
-            <WhatHappened
-              id="f-feed"
-              title={L('شنوّة صار', 'Ce qui s’est passé')}
-              items={[
-                { at: L('اليوم', 'Auj.'), text: L('الحريف بعث البلان', 'Le client a envoyé le plan') },
-                { at: '05/12', text: L('قبلت المهمّة', 'Mission acceptée') },
-              ]}
-            />
-          </div>
-        </div>
-      </SpaceFrame>
-    )
-  }
-
-  // ── the partner: requests are home ──
-  const page = `${base}?p=partner`
+  const architect = sp.p === 'architect'
+  const page = `${base}?p=${architect ? 'architect' : 'partner'}`
   const doors: Door[] = [
-    { href: page, exact: true, label: L('الطلبات', 'Demandes'), short: L('الطلبات', 'Demandes'), ai: 'mail', count: { value: 3, hot: true }, hint: v.partner.hints.waiting },
-    { href: `${base}?p=items`, label: L('سلعتي وصفحتي', 'Articles et page'), short: L('سلعتي', 'Articles'), ai: 'shop' },
-    { href: `${base}?p=account`, label: L('الحساب', 'Compte'), short: L('الحساب', 'Compte'), ai: 'wallet' },
+    {
+      href: page,
+      exact: true,
+      label: architect ? h.doors.projects : h.doors.requests,
+      short: architect ? h.short.projects : h.short.requests,
+      ai: architect ? 'blueprint' : 'mail',
+      count: { value: architect ? 2 : 3, hot: true },
+      hint: v.partner.hints.waiting,
+    },
+    architect
+      ? { href: `${base}?p=designs`, label: h.doors.designsPage, short: h.short.designs, ai: 'compass' }
+      : { href: `${base}?p=items`, label: h.doors.itemsPage, short: h.short.items, ai: 'shop' },
+    { href: `${base}?p=account`, label: h.doors.account, short: h.short.account, ai: 'wallet' },
   ]
   const lead = (i: number, over: Partial<PartnerLead>): PartnerLead =>
     ({
@@ -186,61 +120,50 @@ export default async function OrderFMock({ params, searchParams }: { params: Pro
       cover: IMG.a,
       ...over,
     }) as PartnerLead
-  const leads = [
-    lead(1, {}),
-    lead(2, { full_name: 'Leila Trabelsi', article: { name: 'فايونس بيت الحمّام', name_fr: 'Faïence salle de bain' }, cover: IMG.b, created_at: '2026-12-05T09:00:00Z' }),
-    lead(3, { full_name: 'Karim Jaziri', article: null, cover: null, message: L('قدّاش تكلّف فيلا 200 م²؟', 'Combien pour une villa de 200 m² ?'), created_at: '2026-12-04T09:00:00Z' }),
-    lead(4, { full_name: 'Nour Hamdi', article: { name: 'باب ألومنيوم بالتركيب', name_fr: 'Porte alu posée' }, cover: IMG.d, status: 'seen', created_at: '2026-12-03T09:00:00Z' }),
-    lead(5, { full_name: 'Hichem Gharbi', article: { name: 'دهن داخلي', name_fr: 'Peinture intérieure' }, cover: IMG.g, status: 'seen', created_at: '2026-12-02T09:00:00Z' }),
-    lead(6, { full_name: 'Amel Ferchichi', article: null, cover: null, status: 'seen', created_at: '2026-12-01T09:00:00Z' }),
-  ]
+  const leads = architect
+    ? [lead(3, { full_name: 'Karim Jaziri', article: null, cover: null, kind: 'consultation', message: L('قدّاش تكلّف فيلا 200 م²؟', 'Combien pour une villa de 200 m² ?'), created_at: '2026-12-04T09:00:00Z' })]
+    : [
+        lead(1, {}),
+        lead(2, { full_name: 'Leila Trabelsi', article: { name: 'فايونس بيت الحمّام', name_fr: 'Faïence salle de bain' }, cover: IMG.b, created_at: '2026-12-05T09:00:00Z' }),
+        lead(3, { full_name: 'Karim Jaziri', article: null, cover: null, message: L('قدّاش تكلّف فيلا 200 م²؟', 'Combien pour une villa de 200 m² ?'), created_at: '2026-12-04T09:00:00Z' }),
+        lead(4, { full_name: 'Nour Hamdi', article: { name: 'باب ألومنيوم بالتركيب', name_fr: 'Porte alu posée' }, cover: IMG.d, status: 'seen', created_at: '2026-12-03T09:00:00Z' }),
+        lead(5, { full_name: 'Hichem Gharbi', article: { name: 'دهن داخلي', name_fr: 'Peinture intérieure' }, cover: IMG.g, status: 'seen', created_at: '2026-12-02T09:00:00Z' }),
+      ]
+  const news = architect
+    ? [note(2, L('الحريف بعث البلان', 'Le client a envoyé le plan'), today, false), note(1, L('قبلت المهمّة', 'Mission acceptée'), '2026-12-05T09:00:00Z')]
+    : [note(2, L('طلب جديد من Sami', 'Nouvelle demande de Sami'), today, false), note(1, L('صفحتك تقبلت', 'Votre page est validée'), '2026-12-01T09:00:00Z')]
+  const m = t.missions
+
   return (
-    <SpaceFrame locale={locale} t={t} space="company" spaceLabel={t.nav.supplierSpace} home={page} userName={L('سيراميك الأمل', 'Céramique El Amal')} doors={doors} lean>
-      <DoorHead title={L('الطلبات', 'Demandes')}>
-        <SheetOpen target={MORE} className="es-btn es-btn-line es-btn-sm" label={v.frame.more}>
-          ⋯
-        </SheetOpen>
-      </DoorHead>
-      {/* the same «الخطوة الجاية» band as every home: the newest waiting request and its one button */}
-      {!sp.lead && (
-        <NextBand
-          id="f-next"
-          kicker={L('الخطوة الجاية', 'Prochaine étape')}
-          text={L('Sami يستنّى سومك', 'Sami attend votre prix')}
-          action={
-            <a href={`${page}&lead=${leads[0].id}`} className="es-btn es-btn-yellow">
-              {L('جاوب', 'Répondre')}
-            </a>
-          }
-        />
-      )}
-      {/* home = the ones waiting for an answer; the others are one quiet link away */}
-      <div className="mt-[10px]">
-        <LeadList leads={leads.filter((l) => l.status === 'new')} locale={locale} t={t} page={page} open={sp.lead} empty={v.requests.empty.new} id="leads" waiting rowsFrom={sp.lead ? 0 : 1} />
-      </div>
-      <div className="es-quiet">
-        <a href={`${page}&tab=all`} className="es-btn es-btn-ghost es-btn-sm">
-          {L('الكلّ', 'Toutes')} <span className="num">(21)</span>
-        </a>
-      </div>
-      <Sheet id={MORE} title={v.frame.more} closeLabel={v.frame.close}>
-        <div className="es-rows">
-          <a href="#" className="es-fold" id="f-fold">
-            <span>{L('صفحتك', 'Votre page')}</span>
-            <b className="num">70%</b>
-            <span className="es-bar" aria-hidden="true">
-              <i style={{ width: '70%' }} />
-            </span>
-          </a>
-          {[L('جاوبت', 'Répondues'), L('طلبات الأسعار', 'Demandes de prix'), L('المهمّات', 'Missions'), L('الأخبار', 'Nouvelles'), L('علّم الكلّ مقروء', 'Tout marquer lu')].map((x) => (
-            <a key={x} href="#" className="es-row">
-              <span className="es-row-txt">
-                <b>{x}</b>
-              </span>
-            </a>
-          ))}
-        </div>
-      </Sheet>
+    <SpaceFrame locale={locale} t={t} space="company" spaceLabel={architect ? t.nav.architectSpace : t.nav.supplierSpace} home={page} userName={architect ? L('مكتب الأمل للهندسة', 'Atelier El Amal') : L('سيراميك الأمل', 'Céramique El Amal')} doors={doors} lean>
+      <PartnerHome
+        locale={locale}
+        t={t}
+        title={architect ? h.doors.projects : h.doors.requests}
+        page={page}
+        hero={architect ? { img: houseImage('villa'), title: L('فيلا عائلية', 'Villa familiale'), sub: L('فيلا · صفاقس · 180 م² · طوابق: 3', 'Villa · Sfax · 180 m² · niveaux : 3'), bar: 2, stageName: h.stages[1] } : null}
+        withMe={architect ? { name: L('فاطمة', 'Fatma'), phone: '22123456' } : null}
+        band={
+          architect
+            ? { text: fill(h.architect.accepted, { kind: m.kinds.avant_projet }), action: { label: h.architect.upload, href: '#', gold: true, id: 'home-mission' } }
+            : { text: fill(h.partner.waitsPrice, { name: 'Sami' }), action: { label: h.partner.reply, href: `${page}&lead=${leads[0].id}`, gold: true, id: 'home-reply' } }
+        }
+        bandLead={architect ? null : leads[0].id}
+        leads={leads}
+        open={sp.lead}
+        missions={architect ? [{ href: '#', title: L('تصميم داخلي · فيلا في سوسة', 'Design intérieur · villa à Sousse'), sub: m.kinds.design_interieur }] : []}
+        all={{ href: '#', count: architect ? 6 : 21 }}
+        more={[
+          { id: 'more-replied', href: '#', label: h.partner.answered, count: 9 },
+          { id: 'more-closed', href: '#', label: h.partner.closed, count: 7 },
+          ...(architect ? [{ id: 'more-missions', href: '#', label: v.requests.missions, count: 1 }] : [{ id: 'more-rfq', href: '#', label: v.requests.rfq, count: 2 }, { id: 'more-orders', href: '#', label: v.requests.orders }]),
+          { id: 'more-public', href: '#', label: h.partner.publicPage },
+          { id: 'more-news', href: `${page}&nouvelles=1`, label: h.news, count: 1 },
+        ]}
+        fold={{ percent: 70, href: '#' }}
+        news={news}
+        newsOpen={!!sp.nouvelles}
+      />
     </SpaceFrame>
   )
 }
