@@ -53,9 +53,10 @@ describe('الإشعار يتعلّم مقروء كي يتحلّ', () => {
     expect(center).toContain('<NotificationLink id={n.id} href={n.href} locale={locale} read={read} onOpen={onOpen}')
     expect(center).toContain('ref.current?.close()')
     expect(read('app/[locale]/admin/notifications/page.tsx')).toContain('<NotificationLink id={n.id} href={n.href} locale={locale} read={n.read}')
-    expect(read('app/[locale]/fournisseur/(portal)/page.tsx')).toContain('<NotificationLink id={n.id} href={n.href ?? base} locale={locale} read={n.read}')
+    // order F (07/12): the partner's and the client's news open in one sheet on their home (components/espaces/HomeParts.tsx)
+    expect(read('components/espaces/HomeParts.tsx')).toContain('<NotificationLink id={n.id} href={n.href ?? page} locale={locale} read={n.read}')
     expect(read('components/client/RequestsBlock.tsx')).toContain('<NotificationLink id={n.id} href={line.href} locale={locale} read={line.read}')
-    for (const f of ['components/NotificationCenter.tsx', 'app/[locale]/admin/notifications/page.tsx', 'app/[locale]/fournisseur/(portal)/page.tsx', 'components/client/RequestsBlock.tsx'])
+    for (const f of ['components/NotificationCenter.tsx', 'app/[locale]/admin/notifications/page.tsx', 'components/espaces/HomeParts.tsx', 'components/client/RequestsBlock.tsx'])
       expect(read(f), f).not.toMatch(/href=\{`\/\$\{locale\}\/notifications\/\$\{n\.id\}`/)
     // POST: من نفس الموقع، صاحب الجلسة، والجواب فارغ ديما
     expect(route).toContain('if (!/^\\d{1,15}$/.test(id) || !sameOrigin(request)) return done')

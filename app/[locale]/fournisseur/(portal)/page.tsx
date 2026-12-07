@@ -1,19 +1,19 @@
-import Link from 'next/link'
-import NotificationLink from '@/components/NotificationLink'
-import { groupNotices } from '@/components/espaces/notices'
 import RenewalNotice from '@/components/RenewalNotice'
-import { SheetOpen } from '@/components/espaces/Sheet'
-import { DoorHead, Empty, Flash, Pill, Row, Steps } from '@/components/espaces/kit'
+import { STAGE_BAR, architectBand, bandIsMine, houseImage, partnerBand } from '@/components/espaces/homes'
+import { Flash } from '@/components/espaces/kit'
+import PartnerHome, { type BandAction, type PartnerHomeProps } from '@/components/espaces/partner/PartnerHome'
 import StepSheets, { STEP_SHEET, type StepKey } from '@/components/espaces/partner/StepSheets'
-import { markMyNotificationsReadAction } from '@/lib/actions/notifications'
+import { getArchitectHome } from '@/components/espaces/server/architect'
+import { countLeadTabs, getPartnerLeads } from '@/components/espaces/server/leads'
 import { requireSupplier } from '@/lib/auth'
-import { formatDate, ltr } from '@/lib/format'
-import { getDict, toLocale } from '@/lib/i18n'
+import { formatNumber } from '@/lib/format'
+import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { fill } from '@/lib/lbina-text'
 import { getMyNotifications } from '@/lib/notification-queries'
 import { getRenewalState } from '@/lib/partner-queries'
 import { partnerSlug } from '@/lib/partners'
+import { getProjectTypes } from '@/lib/project-queries'
 import { getGovernorates } from '@/lib/queries'
-import { getPartnerLeads } from '@/components/espaces/server/leads'
 import { STEP_CHECKS, getPartnerState, type Check } from '../_lib/state'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -27,163 +27,134 @@ function stepOf(check: Check): StepKey | null {
 }
 
 /**
- * Partner space, door 1 «Today» (V4, compact): the three onboarding steps while one is missing (each opens in a
- * sheet, the page stays; the step that is next says what is missing), the newest client requests, the latest news
- * (the bell's «see all» lands here). How complete the page is shows on the door itself, not again here.
+ * The partner's home, door 1 (order F, owner's go 07/12/2026: one screen = one job). A supplier and a bank land on
+ * «الطلبات»: the one next step (the client who waits, else the page's next step), the requests still to answer, «الكلّ».
+ * An architect lands on «مشاريعي»: the mission in hand on top (the house, the 7 bars, the team member, what waits).
+ * The old «اليوم» page folds into «⋯» (the page's %, answered/closed, team quotes, orders, missions, public page,
+ * news); the bell's «see all» opens the news here (`?nouvelles=1`). The view is `components/espaces/partner/PartnerHome`,
+ * the same one the dev-only proposal `/fournisseur/apercu/f` renders with sample data.
  */
-export default async function PartnerToday({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ ok?: string; err?: string }> }) {
+export default async function PartnerHomePage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ ok?: string; err?: string; lead?: string; nouvelles?: string }> }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
   const v = t.v4espaces
-  const w = v.today
+  const h = v.home
   const session = await requireSupplier(locale)
   const base = `/${locale}/fournisseur`
 
-  const [state, leads, notifications, renewal, governorates] = await Promise.all([
-    getPartnerState(session.supplierId, session.supplierStatus),
-    getPartnerLeads(session.supplierId, 'new', 4),
+  const state = await getPartnerState(session.supplierId, session.supplierStatus)
+  const architect = state.kind === 'architect'
+  const [leads, tabs, news, renewal, governorates, arch, types] = await Promise.all([
+    getPartnerLeads(session.supplierId, 'new', 12),
+    countLeadTabs(session.supplierId),
     getMyNotifications(session.userId, t, locale, 'company', 10),
     getRenewalState(session.supplierId),
     getGovernorates(),
+    architect ? getArchitectHome(session.supplierId) : Promise.resolve(null),
+    architect ? getProjectTypes() : Promise.resolve([]),
   ])
   const visible = state.status === 'active' && !!state.pack
-  const unread = notifications.filter((n) => !n.read).length
-  const news = groupNotices(notifications)
   const next = state.next
   const nextStep = next ? stepOf(next) : null
+  const first = leads[0] ?? null
+  const mission = arch?.mission ?? null
 
-  // the step that holds the next missing thing says exactly what is missing
-  const steps = (['details', 'place', 'work'] as const).map((key) => ({
-    key,
-    title: v.steps[key].title,
-    text: key === nextStep && next ? v.checks[next] : v.steps[key].text,
-    done: STEP_CHECKS[key].every((check) => state.checks[check]),
-  }))
+  // ── the one next step ──
+  const leadBand = (): PartnerHomeProps['band'] =>
+    first && {
+      text: fill(first.kind === 'contact' || first.kind === 'chosen' ? h.partner.waitsPrice : h.partner.waitsAnswer, { name: first.full_name }),
+      action: { label: h.partner.reply, href: `${base}?lead=${first.id}`, gold: true, id: 'home-reply' },
+    }
+  let band: PartnerHomeProps['band'] = null
+  let bandLead: string | null = null
+  const missionBand = mission ? architectBand(mission.status) : null
+  if (mission && missionBand && (bandIsMine(missionBand) || !first)) {
+    const href = `${base}/missions/${encodeURIComponent(mission.ref)}`
+    const kind = (t.missions.kinds as Record<string, string>)[mission.kind] ?? mission.kind
+    const action: BandAction =
+      missionBand === 'accepted'
+        ? { label: h.architect.upload, href: `${href}#delivery`, gold: true, id: 'home-mission' }
+        : missionBand === 'newMission'
+          ? { label: h.architect.answer, href: `${href}#offer`, gold: true, id: 'home-mission' }
+          : { label: h.see, href, gold: false, id: 'home-mission' }
+    band = { text: missionBand === 'accepted' ? fill(h.architect.accepted, { kind }) : h.architect[missionBand], action }
+  } else {
+    const kind = partnerBand({ waitingLead: !!first, stepMissing: !!nextStep, itemsMissing: next === 'items', active: state.checks.active, visible })
+    const publicPage = state.ref ? `/${locale}/partenaires/${partnerSlug(state.ref)}` : `${base}/vitrine`
+    if (kind === 'lead') {
+      band = leadBand()
+      bandLead = first?.id ?? null
+    } else if (kind === 'step' && nextStep && next) band = { text: v.checks[next], action: { label: h.partner.finish, sheet: STEP_SHEET[nextStep], gold: true } }
+    else if (kind === 'items') band = { text: v.checks.items, action: { label: h.partner.fix, href: `${base}/articles`, gold: true, id: 'home-items' } }
+    else if (kind === 'team') band = { text: h.partner.teamCheck, action: null }
+    else if (kind === 'pack') band = { text: h.partner.pack, action: { label: h.partner.packGo, href: `${base}/abonnement`, gold: true, id: 'home-pack' } }
+    else band = { text: h.partner.live, action: { label: h.partner.open, href: publicPage, gold: false, id: 'home-page' } }
+  }
 
-  // compact (owner, 07/12 night): the doors' numbers are on the doors, so no tiles and no big meter here; the page
-  // is what to do next, the newest requests, the news
+  // ── the architect's mission in hand, on top ──
+  let hero: PartnerHomeProps['hero'] = null
+  if (mission) {
+    const p = arch?.project ?? null
+    const gov = governorates.find((g) => g.code === p?.governorate_code)
+    const type = types.find((x) => x.code === p?.project_type_code)
+    const sub = [
+      type ? nameOf(locale, type) : null,
+      gov ? nameOf(locale, gov) : null,
+      p?.built_area_m2 ? fill(h.client.area, { n: formatNumber(Number(p.built_area_m2)) }) : null,
+      p?.floors ? fill(h.architect.floors, { n: formatNumber(Number(p.floors)) }) : null,
+    ]
+      .filter(Boolean)
+      .join(' · ')
+    const bar = arch?.stage ? STAGE_BAR[arch.stage] : 1
+    hero = { img: houseImage(p?.project_type_code), title: mission.title, sub: sub || undefined, bar, stageName: h.stages[bar - 1] }
+  }
+
+  // ── «⋯»: the rest of the old «اليوم» page ──
+  const more: PartnerHomeProps['more'] = [
+    { id: 'more-replied', href: `${base}/contacts?onglet=replied`, label: h.partner.answered, count: tabs.replied },
+    { id: 'more-closed', href: `${base}/contacts?onglet=closed`, label: h.partner.closed, count: tabs.closed },
+    ...(state.kind === 'supplier'
+      ? [
+          { id: 'more-rfq', href: `${base}/demandes`, label: v.requests.rfq, count: state.counts.rfqAwaiting },
+          { id: 'more-orders', href: `${base}/commandes`, label: v.requests.orders },
+        ]
+      : architect
+        ? [{ id: 'more-missions', href: `${base}/missions`, label: v.requests.missions, count: state.counts.missionsAwaiting }]
+        : [{ id: 'more-clients', href: `${base}/clients`, label: v.partner.doors.clients, count: state.counts.clients }]),
+    ...(visible && state.ref ? [{ id: 'more-public', href: `/${locale}/partenaires/${partnerSlug(state.ref)}`, label: h.partner.publicPage }] : []),
+    { id: 'more-news', href: `${base}?nouvelles=1`, label: h.news, count: news.filter((n) => !n.read).length },
+  ]
+
   return (
-    <>
-      <DoorHead title={w.hello.replace('{name}', state.name || session.fullName)} lead={visible ? w.leadLive : w.leadDraft}>
-        {visible && state.ref && (
-          <Link href={`/${locale}/partenaires/${partnerSlug(state.ref)}`} className="es-btn es-btn-line es-btn-sm" id="partner-public-page">
-            {w.viewPage}
-          </Link>
-        )}
-      </DoorHead>
-      <Flash ok={sp.ok} err={sp.err} t={t} />
-      <RenewalNotice state={renewal} locale={locale} t={t} />
-
-      {/* the three onboarding steps while one is missing, each in its sheet (the page stays) */}
-      {nextStep && (
-        <section aria-labelledby="partner-steps-title" id="partner-progress" className="mb-3">
-          <div className="es-sec-h">
-            {/* one measure, said once: the page's % here (the door carries no number); the cells only say which step is done */}
-            <h2 id="partner-steps-title">{v.steps.title}</h2>
-            <span className="es-words num" id="partner-percent" aria-label={`${w.completeOf} ${state.percent}%`}>
-              {state.percent}%
-            </span>
-          </div>
-          <Steps
-            id="partner-steps"
-            compact
-            steps={steps}
-            doneLabel={v.steps.done}
-            render={(step, index, body, cls) => (
-              <SheetOpen target={STEP_SHEET[steps[index].key]} className={cls}>
-                {body}
-              </SheetOpen>
-            )}
-          />
-          {/* the one thing missing, said once */}
-          <SheetOpen target={STEP_SHEET[nextStep]} className="es-steps-next">
-            {w.next} <b>{steps.find((s) => s.key === nextStep)?.text}</b>
-          </SheetOpen>
-        </section>
-      )}
-      {/* the steps are done: what is left is in a door (items) or with the team (activation) */}
-      {!nextStep && next && (
-        <div className="es-rows mb-3" id="partner-progress">
-          {next === 'items' ? (
-            <Row href={`${base}/articles`} icon="pricetag" title={v.checks.items} sub={`${w.completeOf} ${state.percent}%`} end={<span className="es-btn es-btn-yellow es-btn-sm">{w.fix}</span>} />
-          ) : (
-            <p className="es-note is-warn">{v.checks[next]}</p>
-          )}
-        </div>
-      )}
-
-      {/* the newest client requests: answered from the Requests door */}
-      <section aria-labelledby="partner-newest-title" id="partner-newest">
-        <div className="es-sec-h">
-          <h2 id="partner-newest-title">{w.newest}</h2>
-          <Link href={`${base}/contacts`} className="es-btn es-btn-ghost es-btn-sm">
-            {w.allRequests}
-          </Link>
-        </div>
-        {leads.length === 0 ? (
-          <Empty icon="mail" title={w.noRequests} />
-        ) : (
-          <div className="es-rows">
-            {leads.map((l) => (
-              <Row
-                key={l.id}
-                href={`${base}/contacts?lead=${l.id}`}
-                img={l.cover}
-                icon="avatar"
-                title={l.full_name}
-                sub={(locale === 'fr' ? (l.article?.name_fr ?? l.article?.name) : l.article?.name) ?? l.message ?? ''}
-                end={
-                  <>
-                    {l.status === 'new' && <Pill tone="hot">{t.partners.newLead}</Pill>}
-                    <small className="es-words">{formatDate(l.created_at)}</small>
-                  </>
-                }
-              />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* the latest news: the bell's «see all» lands here */}
-      <section aria-labelledby="partner-news-title" id="partner-news" className="mt-3">
-        <div className="es-sec-h">
-          <h2 id="partner-news-title">{t.space.notifications}</h2>
-          {unread > 0 && (
-            <form action={markMyNotificationsReadAction}>
-              <input type="hidden" name="locale" value={locale} />
-              <input type="hidden" name="back" value={base} />
-              <input type="hidden" name="space" value="company" />
-              <button type="submit" className="es-btn es-btn-ghost es-btn-sm">
-                {t.space.markRead}
-              </button>
-            </form>
-          )}
-        </div>
-        {news.length === 0 ? (
-          <p className="es-words">{t.space.noNotifications}</p>
-        ) : (
-          <ul className="es-rows">
-            {news.map((n) => (
-              <li key={n.id} className={`es-row${n.read ? '' : ' is-unread'}`} style={{ gridTemplateColumns: '1fr auto' }}>
-                <NotificationLink id={n.id} href={n.href ?? base} locale={locale} read={n.read} className="min-w-0 text-sm leading-6">
-                  {n.text} {n.ref && <span className="num">{ltr(n.ref)}</span>}
-                </NotificationLink>
-                <small className="es-words">
-                  {n.count > 1 && (
-                    <span className="num" dir="ltr">
-                      ×{n.count}{' '}
-                    </span>
-                  )}
-                  {formatDate(n.at)}
-                </small>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <StepSheets locale={locale} t={t} state={state} governorates={governorates} back={base} />
-    </>
+    <PartnerHome
+      locale={locale}
+      t={t}
+      title={architect ? h.doors.projects : h.doors.requests}
+      page={base}
+      hero={hero}
+      withMe={mission && arch?.lead ? { name: arch.lead.name, phone: arch.lead.phone } : null}
+      band={band}
+      bandLead={bandLead}
+      leads={leads}
+      open={sp.lead}
+      missions={(arch?.waiting ?? []).map((m) => ({
+        href: `${base}/missions/${encodeURIComponent(m.ref)}`,
+        title: m.title,
+        sub: (t.missions.kinds as Record<string, string>)[m.kind] ?? m.kind,
+      }))}
+      all={architect && mission ? { href: `${base}/missions`, count: arch?.count ?? 0 } : { href: `${base}/contacts`, count: tabs.new + tabs.replied + tabs.closed }}
+      more={more}
+      fold={{ percent: state.percent, sheet: nextStep ? STEP_SHEET[nextStep] : undefined, href: `${base}/vitrine` }}
+      news={news}
+      newsOpen={!!sp.nouvelles}
+      top={
+        <>
+          <Flash ok={sp.ok} err={sp.err} t={t} />
+          <RenewalNotice state={renewal} locale={locale} t={t} />
+        </>
+      }
+      sheets={<StepSheets locale={locale} t={t} state={state} governorates={governorates} back={base} />}
+    />
   )
 }

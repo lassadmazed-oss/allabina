@@ -1,104 +1,111 @@
-import Link from 'next/link'
-import IqtirahiCard from '@/components/IqtirahiCard'
-import { HousingStatusPill } from '@/components/status'
-import { ClientKpis, NextStepCard, StageStrip } from '@/components/client/ClientParts'
-import { Card, Flash, btnGold, btnPrimary, btnSmall } from '@/components/ui'
+import ClientHome, { type ClientHomeProps } from '@/components/espaces/client/ClientHome'
+import { clientBand, clientBar, houseImage } from '@/components/espaces/homes'
+import type { BandAction } from '@/components/espaces/HomeParts'
+import { Flash } from '@/components/espaces/kit'
 import { requireCitizen } from '@/lib/auth'
-import { currentStageNo } from '@/lib/client-space-calc'
-import { getClientOverview } from '@/lib/client-space'
-import { formatDate, ltr } from '@/lib/format'
-import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getCitizenFeedback } from '@/lib/iqtirahi-queries'
+import { getOffersByRequest } from '@/lib/client-offer-queries'
+import { clientChoicesCount, getClientOverview, projectLeadOf } from '@/lib/client-space'
+import { formatNumber } from '@/lib/format'
+import { getDict, toLocale } from '@/lib/i18n'
 import { fill } from '@/lib/lbina-text'
+import { getMyNotifications } from '@/lib/notification-queries'
+import { getFileSteps } from '@/lib/project-file-queries'
 import { emailStep } from '@/lib/sms'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: getDict(toLocale((await params).locale)).clientSpace.doors.progress }
+  return { title: getDict(toLocale((await params).locale)).v4espaces.home.doors.project }
 }
 
+/** «new» site photos: the last report the team validated, within two weeks */
+const FRESH_DAYS = 14
+
 /**
- * C1 «تقدّم مشروعي» (07/12/2026، «استوديو التصميم»): أوّل شاشة للحريف — آخر خبر من الورشة في البطاقة الذهبية،
- * الأرقام الثلاثة (الميزانية · المدفوع · التقدّم)، شريط المراحل، و«اقتراحي وتجربتي» تحت. ما عندوش مشروع بعد: الخطوة
- * الجاية وحدها. المطالب والإشعارات والمحاكاة ولّاو في باب «الديفي والعقد».
+ * «مشروعي», the client's home (order F, owner's go 07/12/2026: "a linear line with simple stuff"): the house, the 7 bars
+ * of the file (المطلب → التسليم, the same stages the team works with, lib/project-file.ts), the one next step and its
+ * one button, who answers me, «شنوّة صار». The view is `components/espaces/client/ClientHome`, the same one the
+ * dev-only proposal `/fournisseur/apercu/f?p=client` renders with sample data.
  *
- * كلّ قراءة بمعرّف ملفّ صاحب الجلسة — لا شيء يُقرأ بمعرّف من العنوان.
+ * Every read goes by the session's own file id — nothing is read by an id from the address.
  */
-export default async function CitizenHome({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ ok?: string; err?: string }> }) {
+export default async function CitizenHome({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ ok?: string; err?: string; nouvelles?: string }> }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
+  const h = t.v4espaces.home
+  const c = h.client
   const d = t.clientSpace
   const session = await requireCitizen(locale)
   const base = `/${locale}/citoyen`
 
-  const [{ data: me }, overview, feedback] = await Promise.all([
+  const [{ data: me }, overview, picks, news] = await Promise.all([
     sb().from('citizens').select('email').eq('id', session.citizenId).maybeSingle(),
     getClientOverview(session.citizenId),
-    getCitizenFeedback(session.citizenId),
+    clientChoicesCount(session.citizenId),
+    getMyNotifications(session.userId, t, locale, 'client', 10),
   ])
-  const { project, request, stages, news } = overview
-  const stageNo = currentStageNo(stages)
-  const stage = stages[Math.min(stageNo, stages.length) - 1]
-  const allDone = stages.length > 0 && stages.every((s) => s.state === 'done')
+  const { request, project } = overview
+
+  // the house: what the client asked for (its kind, its town, its size)
+  const [{ data: house }, steps, lead] = await Promise.all([
+    request
+      ? sb().from('housing_requests').select('housing_type, city, desired_area_m2, floors').eq('id', request.id).eq('citizen_id', session.citizenId).maybeSingle()
+      : Promise.resolve({ data: null }),
+    project
+      ? getFileSteps([{ id: project.id, status: project.status, created_at: request?.created_at ?? new Date().toISOString(), contract_signed_on: project.contractSignedOn, contract_priced: project.contractTtc !== null }])
+      : Promise.resolve(null),
+    project ? projectLeadOf(project.id) : Promise.resolve(null),
+  ])
+  const stage = project ? (steps?.get(project.id)?.stage ?? null) : null
+  const fresh = overview.news && Date.now() - new Date(overview.news.date).getTime() <= FRESH_DAYS * 86_400_000 ? overview.news.media : 0
+  const kind = clientBand({ hasRequest: !!request, picks, stage, newPhotos: fresh })
+  const offer = kind === 'offre' && request ? ((await getOffersByRequest(request.id))[0] ?? null) : null
+
+  // ── the one next step: gold when it is the client's move, quiet when the team holds it ──
+  const requestPage = request ? `${base}/demandes/${request.id}` : `${base}/devis`
+  const bands: Record<typeof kind, ClientHomeProps['band']> = {
+    start: { text: c.start, action: { label: c.startGo, href: `/${locale}/commencer`, gold: true, id: 'home-start' } },
+    send: { text: c.sendPicks, action: { label: c.sendGo, href: `${base}/demandes/nouvelle`, gold: true, id: 'home-send' } },
+    demande: { text: c.demande, action: { label: c.look, href: requestPage, gold: false, id: 'home-request' } },
+    etude: { text: c.etude, action: { label: c.look, href: requestPage, gold: false, id: 'home-request' } },
+    devis: { text: c.devis, action: { label: c.look, href: requestPage, gold: false, id: 'home-request' } },
+    offre: { text: c.offre, action: { label: c.look, href: offer ? `${base}/demandes/${offer.request_id}/offre/${offer.id}` : `${base}/devis`, gold: true, id: 'home-offer' } },
+    contrat: { text: c.contrat, action: { label: c.look, href: `${base}/devis`, gold: false, id: 'home-contract' } },
+    chantier: { text: c.chantier, action: { label: c.lookThem, href: `${base}/chantier`, gold: false, id: 'home-site' } },
+    photos: { text: fill(c.photos, { n: formatNumber(fresh) }), action: { label: c.lookThem, href: `${base}/chantier`, gold: true, id: 'home-site' } },
+    livre: { text: c.livre, action: { label: c.voice, href: `${base}/avis`, gold: true, id: 'home-voice' } satisfies BandAction },
+  }
+
+  const sub = [
+    house?.desired_area_m2 ? fill(c.area, { n: formatNumber(Number(house.desired_area_m2)) }) : null,
+    house?.floors ? fill(h.architect.floors, { n: formatNumber(Number(house.floors)) }) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
-    <>
-      <Flash ok={sp.ok} err={sp.err} t={t} />
-      {/* من ما كتبش إيميله نذكّروه: الديفي والمعاملة الكلّ بالإيميل (28/11/2026)، وبيه يرجّع حسابو وحدو (23/11/2026) */}
-      {me && !me.email && (
-        <div id="add-email" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold-light bg-gold-soft px-4 py-3">
-          <p className="min-w-0 text-sm leading-6 text-ink">
-            <span className="display font-bold text-brand-deep">{t.space.addEmailTitle}:</span> {t.space.addEmailBody}
-          </p>
-          <Link id="add-email-open" href={emailStep(locale, base)} className={`${btnPrimary} ${btnSmall}`}>
-            {t.space.addEmailCta}
-          </Link>
-        </div>
-      )}
-
-      {project ? (
-        <div className="grid gap-4">
-          <section id="client-news" className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] border-[1.5px] border-[#f2d77e] bg-gold-soft px-4 py-3">
-            <div className="min-w-0">
-              {stage && (
-                <h1 className="display text-base leading-7 font-extrabold text-ink sm:text-lg">
-                  {allDone ? fill(d.stageAllDone, { phase: nameOf(locale, stage) }) : fill(d.stageLine, { n: stageNo, total: stages.length, phase: nameOf(locale, stage) })}
-                </h1>
-              )}
-              <p className="text-sm leading-6 text-ink-soft">
-                <span className="num me-1 font-bold text-brand">{ltr(project.ref)}</span>
-                {news ? fill(d.newsLine, { date: formatDate(news.date), media: news.media }) : d.newsNone}
-              </p>
-              {news?.text && <p className="text-sm leading-6 text-ink">{news.text}</p>}
-            </div>
-            <Link id="client-news-photos" href={`${base}/chantier`} className={`${btnGold} ${btnSmall}`}>
-              {d.seePhotos}
-            </Link>
-          </section>
-          <ClientKpis project={project} paid={overview.statement?.paid ?? 0} progress={overview.progress} locale={locale} t={t} />
-          <Card title={d.stagesTitle}>
-            <StageStrip stages={stages} locale={locale} t={t} />
-          </Card>
-        </div>
-      ) : request ? (
-        <div id="client-next" className="grid gap-2">
-          <NextStepCard title={d.noProjectTitle} body={d.noProjectBody} href={`${base}/devis`} cta={d.doors.devis} />
-          <p className="flex flex-wrap items-center gap-2 px-1 text-sm text-ink-soft">
-            <span className="num font-bold text-brand">{ltr(request.ref)}</span>
-            <HousingStatusPill status={request.status} t={t} />
-          </p>
-        </div>
-      ) : (
-        <div id="client-next">
-          <NextStepCard title={d.noRequestTitle} body={d.noRequestBody} href={`${base}/demandes/nouvelle`} cta={d.newRequest} />
-        </div>
-      )}
-
-      {/* «اقتراحي وتجربتي» في أوّل شاشة كيما «استوديو التصميم» C1: النجوم، الاقتراح، والفيديو المصغّر للمونتاج (T2) */}
-      <div className="mt-6">
-        <IqtirahiCard locale={locale} t={t} history={feedback} />
-      </div>
-    </>
+    <ClientHome
+      locale={locale}
+      t={t}
+      page={base}
+      house={{
+        img: houseImage(house?.housing_type),
+        title: house?.city ? fill(c.houseIn, { city: house.city }) : request ? c.house : c.project,
+        sub: sub || undefined,
+      }}
+      bar={clientBar(!!request, stage)}
+      band={bands[kind]}
+      withMe={lead ? { name: lead.name, phone: lead.phone } : null}
+      news={news}
+      newsOpen={!!sp.nouvelles}
+      addEmail={me && !me.email ? emailStep(locale, base) : null}
+      more={[
+        { id: 'more-devis', href: `${base}/devis`, label: d.doors.devis },
+        { id: 'more-photos', href: `${base}/chantier`, label: d.doors.photos, count: overview.photos || undefined },
+        { id: 'more-voice', href: `${base}/avis`, label: d.doors.voice },
+        { id: 'more-news', href: `${base}?nouvelles=1`, label: h.news, count: news.filter((n) => !n.read).length || undefined },
+      ]}
+      top={<Flash ok={sp.ok} err={sp.err} t={t} />}
+    />
   )
 }

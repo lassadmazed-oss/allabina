@@ -12,6 +12,7 @@ import type { Dict, Locale } from '@/lib/i18n'
 import type { BellData } from '@/lib/notification-queries'
 import type { SpaceKey } from '@/lib/spaces'
 import { Ai } from './Ai'
+import FrameBack from './FrameBack'
 import { DoorRail, DoorTabs, type Door } from './DoorNav'
 import { Sheet, SheetOpen, UrlSheet } from './Sheet'
 
@@ -84,7 +85,7 @@ export default function SpaceFrame({
   notice?: React.ReactNode
   /** more links in the account sheet (e.g. the admin, for a team member) */
   extra?: { href: string; label: string }[]
-  /** order F proposal (off until the owner says go): no back arrow on a door's home, the language in the account sheet */
+  /** order F (owner's go, 07/12): no back arrow on a door's own page (it stays on every page under it), the language in the account sheet */
   lean?: boolean
   children: React.ReactNode
 }) {
@@ -99,7 +100,11 @@ export default function SpaceFrame({
 
       <header className="es-top">
         <div className="es-top-in">
-          {!lean && <BackArrow label={t.common.back} signedIn className="es-round" />}
+          {lean ? (
+            <FrameBack label={t.common.back} homes={doors.map((d) => d.href)} className="es-round" />
+          ) : (
+            <BackArrow label={t.common.back} signedIn className="es-round" />
+          )}
           <Link href={home} className="es-brand">
             <BrandMark className="size-[32px]" />
             <span className="es-brand-words">

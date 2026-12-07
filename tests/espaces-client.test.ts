@@ -23,20 +23,17 @@ const LIB = read('lib/client-space.ts')
 const ACTIONS = read('lib/actions/projects.ts')
 const SQL = read('supabase/migrations/20270401090000_client_payments.sql')
 
-describe('الأبواب الخمسة', () => {
-  it('بالترتيب والأيقونات والعلامات: «35%» على التقدّم، عدد التصاور والقطع، والنجمة', () => {
+describe('الأبواب الثلاثة (order F, 07/12/2026)', () => {
+  it('مشروعي · اختياراتي · حسابي؛ كلّ صفحة قديمة تقعد تحت بابها، وما تتنحّى حتّى وحدة', () => {
     const hrefs = [...LAYOUT.matchAll(/\{ href: ([^,]+),/g)].map((m) => m[1])
-    expect(hrefs).toEqual(['base', '`${base}/devis`', '`${base}/chantier`', '`${base}/projet`', '`${base}/avis`'])
-    expect(LAYOUT).toContain("badge: overview.project ? `${overview.progress}%` : undefined")
-    expect(LAYOUT).toContain('badge: overview.photos || undefined')
-    expect(LAYOUT).toContain('badge: choices || undefined')
-    expect(LAYOUT).toContain("badge: rating ? `★${rating}` : '★'")
-    // صفحات قديمة تقعد تحت بابها: المطلب تحت «الديفي»، حضيرة المطلب تحت «الصور»، الملفّ تحت «حسابي»
-    expect(LAYOUT).toContain('also: [`${base}/demandes`]')
-    expect(LAYOUT).toContain('also: [`${base}/demandes/*/chantier`]')
-    expect(LAYOUT).toContain('also: [`${base}/profil`]')
-    for (const dict of [ar, fr]) expect(Object.keys(dict.clientSpace.doors)).toEqual(['progress', 'devis', 'photos', 'choices', 'voice'])
-    expect(ar.clientSpace.doors.voice).toBe('اقتراحي وتجربتي')
+    expect(hrefs).toEqual(['base', '`${base}/projet`', '`${base}/profil`'])
+    // الديفي والعقد، المطالب وعروضها، صور الورشة: تحت «مشروعي»؛ «اقتراحي وتجربتي» تحت «حسابي»
+    expect(LAYOUT).toContain('also: [`${base}/devis`, `${base}/demandes`, `${base}/chantier`]')
+    expect(LAYOUT).toContain('also: [`${base}/avis`]')
+    // والدار (الرئيسية) تحلّهم بضغطة: «⋯»
+    for (const door of ['/devis`', '/chantier`', '/avis`']) expect(HOME).toContain(`href: \`\${base}${door}`)
+    for (const dict of [ar, fr]) expect(Object.keys(dict.v4espaces.home.doors)).toEqual(['requests', 'projects', 'itemsPage', 'designsPage', 'page', 'account', 'project', 'choices', 'me'])
+    expect(ar.v4espaces.home.doors.project).toBe('مشروعي')
   })
 
   it('الباب المفتوح: الأطول يربح، `exact` للرئيسية، و`*` قطعة وحدة', () => {
@@ -117,13 +114,17 @@ describe('الحسابات', () => {
 })
 
 describe('الشاشات', () => {
-  it('C1: البطاقة الذهبية لآخر خبر، الأرقام الثلاثة، المراحل، و«اقتراحي» تحت', () => {
-    for (const id of ['id="client-news"', 'id="client-news-photos" href={`${base}/chantier`}', '<ClientKpis ', '<StageStrip ', '<IqtirahiCard ']) expect(HOME).toContain(id)
-    expect(HOME.indexOf('<ClientKpis ')).toBeLessThan(HOME.indexOf('<IqtirahiCard '))
+  it('«مشروعي» (order F): الدار، 7 خطوط، الخطوة الجاية بزرّ واحد، شكون معايا، «شنوّة صار»', () => {
+    const view = read('components/espaces/client/ClientHome.tsx')
+    for (const part of ['<HouseHero ', '<StageBars ', '<NextBand id="home-next"', '<WithMe id="home-with"', '<WhatHappened id="home-feed"']) expect(view).toContain(part)
+    expect(HOME).toContain('<ClientHome')
+    // الأرقام الثلاثة والمراحل خرجو من أوّل شاشة لـ«صور الورشة»، ما تنحّاوش
+    for (const part of ['<ClientKpis ', '<StageStrip ']) expect(SITE).toContain(part)
     for (const id of ['id="kpi-budget"', 'id="kpi-paid"', 'id="kpi-progress"', 'id="client-stages"']) expect(PARTS).toContain(id)
-    // الخطوة الجاية وحدها كي ما فماش مشروع
-    expect(HOME).toContain('d.noProjectTitle')
-    expect(HOME).toContain('d.noRequestTitle')
+    // ما عندوش مطلب: «ابدأ» (ولّا «ابعث» كي عندو اختيارات)؛ الحريف يجاوب على الديفي بالذهبي
+    expect(HOME).toContain("start: { text: c.start, action: { label: c.startGo, href: `/${locale}/commencer`, gold: true")
+    expect(HOME).toContain("send: { text: c.sendPicks, action: { label: c.sendGo, href: `${base}/demandes/nouvelle`, gold: true")
+    expect(HOME).toContain('offre: { text: c.offre, action: { label: c.look, href: offer ? `${base}/demandes/${offer.request_id}/offre/${offer.id}` : `${base}/devis`, gold: true')
   })
 
   it('C2: الثلاث مبالغ بالحروف، المدّة، الأبواب الكبرى، والزرّين لشاشاتهم', () => {

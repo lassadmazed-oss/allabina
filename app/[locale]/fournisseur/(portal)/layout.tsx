@@ -10,13 +10,9 @@ import { getPartnerState } from '../_lib/state'
 const RENEW_SOON_DAYS = 15
 
 /**
- * The partner space (V4): five doors instead of 6 to 14 links, the same for a supplier, an architect and a bank,
- * each with its live counter. Every older page keeps its address and lives under one door (`also`).
- *  1. Today: how complete the page is (%)
- *  2. Requests: clients · team quotes · confirmed orders · missions (new + waiting)
- *  3. Catalogue (supplier, items x / y) · My designs (architect) · My clients (bank)
- *  4. My page & work (photos x / y)
- *  5. Pack & account (days left)
+ * The partner space (V4, order F): three doors instead of 6 to 14 links, the same for a supplier, an architect and
+ * a bank. Every older page keeps its address and lives under one door (`also`). The frame is `lean`: no back arrow
+ * on a door's home, the language in the account sheet.
  */
 export default async function PartnerLayout({
   children,
@@ -41,42 +37,39 @@ export default async function PartnerLayout({
   const c = state.counts
   const n = t.nav
 
-  const third: Door =
-    space === 'supplier'
-      ? { href: `${base}/articles`, label: d.doors.catalogue, short: d.short.catalogue, ai: 'pricetag', also: [`${base}/produits`] }
-      : space === 'architect'
-        ? { href: `${base}/modeles`, label: d.doors.designs, short: d.short.designs, ai: 'blueprint' }
-        : { href: `${base}/clients`, label: d.doors.clients, short: d.short.clients, ai: 'handshake' }
-
-  // a door carries a number only when something waits for the partner (manager, 07/12: the badges hid the icons, and
-  // the %, the quotas and the days left are each said on their own page): requests to answer, a pack to renew soon.
-  // The number is the badge; the hint only says what it counts, never the number again.
+  // order F (owner's go, 07/12/2026: "10 or 100 times easier"): 3 doors instead of 5, the same for the three kinds.
+  // 1. what waits for me (home): requests for a supplier or a bank, «مشاريعي» for an architect; the old «اليوم», the
+  //    requests' tabs, the team's quotes, orders, missions and clients live under it (`also`, nothing deleted)
+  // 2. what I show: items + page (supplier), designs + page (architect), page (bank)
+  // 3. the account: pack, invoices, referral
+  // A door carries a number only when something waits: requests to answer, a pack to renew soon.
+  const h = t.v4espaces.home
   const days = state.pack?.daysLeft
   const renewSoon = days !== null && days !== undefined && days <= RENEW_SOON_DAYS
+  const pageAlso = [`${base}/vitrine`, `${base}/entreprise`, `${base}/portfolio`, `${base}/projets`]
+  const show: Door =
+    space === 'supplier'
+      ? { href: `${base}/articles`, label: h.doors.itemsPage, short: h.short.items, ai: 'shop', also: [`${base}/produits`, ...pageAlso] }
+      : space === 'architect'
+        ? { href: `${base}/modeles`, label: h.doors.designsPage, short: h.short.designs, ai: 'compass', also: pageAlso }
+        : { href: `${base}/vitrine`, label: h.doors.page, short: h.short.page, ai: 'shop', also: pageAlso }
   const doors: Door[] = [
-    { href: base, exact: true, label: d.doors.today, short: d.short.today, ai: 'flag' },
     {
-      href: `${base}/contacts`,
-      label: d.doors.requests,
-      short: d.short.requests,
-      ai: 'mail',
+      href: base,
+      exact: true,
+      label: space === 'architect' ? h.doors.projects : h.doors.requests,
+      short: space === 'architect' ? h.short.projects : h.short.requests,
+      ai: space === 'architect' ? 'blueprint' : 'mail',
       count: c.waiting > 0 ? { value: c.waiting, hot: true } : undefined,
       hint: c.waiting > 0 ? d.hints.waiting : undefined,
-      also: [`${base}/demandes`, `${base}/commandes`, `${base}/missions`],
+      also: [`${base}/contacts`, `${base}/demandes`, `${base}/commandes`, `${base}/missions`, `${base}/clients`],
     },
-    third,
-    {
-      href: `${base}/vitrine`,
-      label: space === 'bank' ? d.doors.pageBank : d.doors.page,
-      short: d.short.page,
-      ai: 'shop',
-      also: [`${base}/entreprise`, `${base}/portfolio`, `${base}/projets`],
-    },
+    show,
     {
       href: `${base}/abonnement`,
-      label: d.doors.pack,
-      short: d.short.pack,
-      ai: 'medal',
+      label: h.doors.account,
+      short: h.short.account,
+      ai: 'wallet',
       count: renewSoon ? { value: formatNumber(Math.max(0, days)), hot: true } : undefined,
       hint: renewSoon ? d.hints.daysLeft : days === null || days === undefined ? (state.pack?.is_free ? undefined : d.hints.noPack) : undefined,
       also: [`${base}/parrainage`],
@@ -115,9 +108,10 @@ export default async function PartnerLayout({
       userName={state.name || session.fullName}
       userRole={session.fullName}
       doors={doors}
-      bell={{ data: bell, allHref: base, space: 'company' }}
+      bell={{ data: bell, allHref: `${base}?nouvelles=1`, space: 'company' }}
       spaces={spaceLinks(session, locale, t.spaces, 'company', elsewhere)}
       notice={notice}
+      lean
     >
       {children}
     </SpaceFrame>

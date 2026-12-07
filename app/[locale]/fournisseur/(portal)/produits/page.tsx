@@ -143,6 +143,7 @@ export default async function SupplierProductsPage({
         tabs={[
           { href: `/${locale}/fournisseur/articles`, label: k.title, on: false },
           { href: base, label: k.refPrices, on: true },
+          { href: `/${locale}/fournisseur/vitrine`, label: v.home.doors.page, on: false },
         ]}
       />
       {!active && <p className="es-note is-warn">{t.portal.needActive}</p>}

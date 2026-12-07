@@ -237,9 +237,16 @@ describe('الفلاش في كلّ صفحة', () => {
 
   it('الفضاءات الثلاثة تمرّ بهيكل واحد، وفيه الفلاش: في رأس الهاتف وفوق الصفحة على الحاسوب', () => {
     // V4 (07/12/2026): the client and partner spaces move to one frame (components/espaces/SpaceFrame.tsx)
-    for (const layout of ['app/[locale]/citoyen/(espace)/layout.tsx']) expect(read(layout), layout).toContain('<Shell')
-    expect(read('app/[locale]/fournisseur/(portal)/layout.tsx')).toContain('<SpaceFrame')
+    // order F (owner's go, 07/12): the client space joins the frame too; `lean` hides the arrow on a door's own page only
+    for (const layout of ['app/[locale]/citoyen/(espace)/layout.tsx', 'app/[locale]/fournisseur/(portal)/layout.tsx']) {
+      expect(read(layout), layout).toContain('<SpaceFrame')
+      expect(read(layout), layout).toMatch(/\n\s+lean\r?\n/)
+    }
     expect(read('components/espaces/SpaceFrame.tsx')).toContain('<BackArrow label={t.common.back} signedIn className="es-round" />')
+    expect(read('components/espaces/SpaceFrame.tsx')).toContain('<FrameBack label={t.common.back} homes={doors.map((d) => d.href)} className="es-round" />')
+    const frameBack = read('components/espaces/FrameBack.tsx')
+    expect(frameBack).toContain("if (homes.some((h) => h.split(/[?#]/)[0] === path)) return null")
+    expect(frameBack).toContain('<BackArrow label={label} signedIn className={className} />')
     // V4 (07/12/2026): the admin has its own frame, with the same arrow in the phone's top bar and above the page on a desktop
     expect(read('app/[locale]/admin/layout.tsx')).toContain('<AdminShell')
     expect(read('components/admin/AdminShell.tsx')).toContain('<BackArrow label={v.back} signedIn className="ak-top-btn" />')

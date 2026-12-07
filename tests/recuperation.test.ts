@@ -288,8 +288,8 @@ describe('الترحيل والنصوص', () => {
 
   it('فضاء الحريف يذكّر من ما كتبش إيميله', () => {
     const home = read('app/[locale]/citoyen/(espace)/page.tsx')
-    expect(home).toContain('{me && !me.email && (')
-    expect(home).toContain('<div id="add-email"')
+    expect(home).toContain('addEmail={me && !me.email ? emailStep(locale, base) : null}')
+    expect(readFileSync('components/espaces/client/ClientHome.tsx', 'utf8')).toContain('<p className="es-quiet-line" id="add-email">')
   })
 })
 
