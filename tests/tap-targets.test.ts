@@ -118,7 +118,9 @@ describe('روابط تكبر بالحقّ (44 px)', () => {
     // «شركاء اللّبنة» (05/12/2026): الفروع مفتوحة في تبويب «العنوان»، والتبويبات نفسها طولها ≥ 44 px
     const partner = read('app/[locale]/partenaires/[ref]/page.tsx')
     expect(partner).not.toContain('<summary')
-    expect(CSS).toMatch(/\.shuraka-tabbar label \{[^}]*padding: 1rem 0\.25rem;/)
+    // الفروع (أسطر «تفاصيل» القديمة) مفتوحة في «وين تلقاهم»، وروابطها 44 px في الشاشات باللمس
+    expect(read('styles/ds-b2/partenaire.css')).toContain(':where(.ds-c-partenaire) .ds-pv-branches small a { display: inline-flex; align-items: center; min-height: 44px; }')
+    expect(CSS).not.toContain('.shuraka-tabbar')
   })
 })
 

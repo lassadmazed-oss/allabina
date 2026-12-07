@@ -163,8 +163,10 @@ export default async function ProDs({ locale }: { locale: Locale }) {
   const cur = currencyLabel(locale)
   const rate = settings.annual_discount_rate
 
+  // العناصر اللي تتعدّى لـProLive (facts، launch) بمفتاح: تجي من الخادم «lazy» وتتحطّ وسط أولاد بلاصة في المتصفّح، وبلا
+  // مفتاح React يحسبها قائمة («Each child in a list should have a unique key»)
   const facts = (
-    <ul className="po-facts">
+    <ul key="facts" className="po-facts">
       <li data-up style={v({ '--d': '.3s' })}>
         <span className="po-fact-ic">
           <Ic3d name="shop" size={38} />
@@ -205,7 +207,7 @@ export default async function ProDs({ locale }: { locale: Locale }) {
   // عرض الانطلاق (كيف LaunchOfferCard): الشروط من «الباكات والأثمان»، ولا كلمة كان مسكّر. 100 % = «N أشهر بلاش»
   const s = t.proSpace
   const launch = launchOpen(offer) ? (
-    <p id="launch-offer" className="po-launch" data-up style={v({ '--d': '.21s' })}>
+    <p key="launch" id="launch-offer" className="po-launch" data-up style={v({ '--d': '.21s' })}>
       <span className="po-launch-ic">
         <Ic3d name="trophy" size={30} eager />
       </span>

@@ -261,8 +261,13 @@ describe('صفحة الشركة', () => {
     expect(PAGE).not.toMatch(/rating|★/i)
   })
 
-  it('في الطباعة التبويبات الكلّ تبان', () => {
-    expect(CSS).toMatch(/@media print \{[^@]*\.shuraka-tabs \[data-panel\] \{\s*display: grid !important;/)
+  it('في الطباعة: الأقسام الكلّ تبان في عمود، بلا الأزرار والفورم والخريطة', () => {
+    // الصفحة ولّات أقسام (partenaire.html) عوض التبويبات: قواعد .shuraka-tabs القديمة تنحّات من globals.css
+    expect(CSS).not.toContain('.shuraka-tabs')
+    expect(CSS).toMatch(/@media print \{\s*\.shuraka-map \{\s*display: none !important;/)
+    const ds = read('styles/ds-b2/partenaire.css')
+    expect(ds).toContain(':where(.ds-c-partenaire) .pv-grid { grid-template-columns: minmax(0, 1fr); }')
+    expect(ds).toContain(':where(.ds-c-partenaire) .pv-side .pv-form, :where(.ds-c-partenaire) .pv-side .pv-done { display: none !important; }')
   })
 })
 
