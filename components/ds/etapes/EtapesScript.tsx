@@ -9,7 +9,7 @@ type SheetApi = { open: (v: { kicker: string; title: string; node: HTMLElement }
 
 /**
  * etapes.js متاع التصميم (07/12/2026) سطر بسطر، على الصفحة اللي ترسمها الخادم:
- *  - لوحة «ميزانيتك، مرحلة بمرحلة»: المبلغ بالكتيبة، بالمسطرة ولا بمبلغ جاهز (يتحفظ في المتصفّح)، والمبالغ تتحرّك؛
+ *  - لوحة «ميزانيتك، مرحلة بمرحلة»: المبلغ بالكتيبة، بالمسطرة ولا بمبلغ جاهز (يتحفظ للزيارة)، والمبالغ تتحرّك؛
  *  - مرحلة تضوي في الخطّ والقائمة، وضغطة توصل لبطاقتها؛
  *  - في التليفون، تفاصيل البطاقة ونصيحتها في «الورقة» (window.ALB_SHEET)؛
  *  - «قدّاش تاخو الخدمة؟»: بالزربة، العادة، على مهلك.
@@ -80,8 +80,9 @@ export default function EtapesScript({ ph, fr, kicker }: { ph: EtPh[]; fr: boole
         range.style.setProperty('--p', `${((Number(range.value) - ET_MIN) / (ET_MAX - ET_MIN)) * 100}%`)
       }
       presets.forEach((b) => b.classList.toggle('is-on', Number(b.dataset.preset) === budget))
+      // التصميم يحفظها ديما؛ سياسة الخصوصية تقول ما يتخزّن شيء في المتصفّح (كيما KeepAnswers): للزيارة هذي برك
       try {
-        localStorage.setItem(ET_KEY, String(budget))
+        sessionStorage.setItem(ET_KEY, String(budget))
       } catch {
         /* private mode */
       }
@@ -94,7 +95,7 @@ export default function EtapesScript({ ph, fr, kicker }: { ph: EtPh[]; fr: boole
 
     if (plan && input) {
       try {
-        const saved = Number(localStorage.getItem(ET_KEY))
+        const saved = Number(sessionStorage.getItem(ET_KEY))
         if (saved > 0) budget = saved
       } catch {
         /* private mode */

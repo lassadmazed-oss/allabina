@@ -34,13 +34,18 @@ describe('أوديت 05/12 العشية — المشكل 4: الأداء', () =>
     expect(actions).toContain('tax: (LBINA_TAX as readonly string[]).includes(tax) ? (tax as LbinaTax) : p.tax,')
   })
 
+  // الصفحة = brique-par-brique.html متاع التصميم (07/12/2026): «بالأداءات (TTC)» تحت الكلفة، «TTC» تحت كلّ باقة وفي الدفتر،
+  // والملاحظة الأخيرة — كلّهم من نفس الخانة في الإدارة
   it('الصفحة: تحت الكلفة الجملية، تحت كلّ باقة، في الدفتر وفي الملاحظة', () => {
-    const ui = read('components/LbinaProgram.tsx')
-    expect(ui).toContain("const taxLabel = params.tax === 'ht' ? t.taxHt : t.taxTtc")
-    expect(ui).toContain('<p id="lbina-tax" className="-mt-3 text-end text-xs font-semibold text-gold-light">')
-    // الباقات، الدفتر، الملاحظة + السطر تحت الكلفة
-    expect(ui.match(/\{taxLabel\}/g)?.length).toBe(4)
-    expect(ui).toContain('<strong className="text-ink">{taxLabel}.</strong> {t.note}')
+    const ui = read('components/ds/brique/BriqueProgram.tsx')
+    expect(ui).toContain("const taxShort = data.tax === 'ht' ? 'HT' : 'TTC'")
+    expect(ui).toContain("const taxLong = data.tax === 'ht' ? L('بلا أداءات (HT)', 'HT') : L('بالأداءات (TTC)', 'TTC')")
+    expect(ui).toContain('<small id="lbina-tax">{taxLong}</small>')
+    // الباقات والدفتر
+    expect(ui.match(/\{taxShort\}/g)?.length).toBe(2)
+    // الملاحظة تحت النداء الأخير وفي الدفتر
+    expect(ui.match(/data\.tax === 'ht'\n\s+\? L\('أرقام تقريبية بلا أداءات \(HT\)/g)?.length).toBe(2)
+    expect(read('lib/ds/brique-design.ts')).toContain('tax: p.tax,')
   })
 
   it('النصوص بالعربي والفرنسي، وملخّص الطلب يقول الأداء', () => {
@@ -61,34 +66,36 @@ describe('أوديت 05/12 العشية — المشكل 4: الأداء', () =>
 })
 
 describe('أوديت 05/12 العشية — المشكل 7: الحروف تحت المبالغ', () => {
-  const ui = read('components/LbinaProgram.tsx')
+  // الصفحة = brique-par-brique.html متاع التصميم (07/12/2026): الحروف (زيادة على التصميم) تحت كلّ مبلغ وحدو
+  const ui = read('components/ds/brique/BriqueProgram.tsx')
   it('كلّ مبلغ وحدو تحتو الحروف', () => {
     for (const line of [
-      '<AmountWords amount={s.rate} locale={locale} className="text-[11px]" />',
-      '<AmountWords amount={monthly} locale={locale} />',
-      '<AmountWords amount={plan.cash} locale={locale} />',
-      '<AmountWords amount={plan.total} locale={locale} className="-mt-3 text-end" />',
-      '<AmountWords amount={plan.costs[selected - 1]} locale={locale} block={false} />',
-      '<AmountWords amount={plan.cumul[selected - 1]} locale={locale} block={false} />',
-      '<AmountWords amount={plan.costs[s.id - 1]} locale={locale} className="text-end text-[11px]" />',
-      '<AmountWords amount={plan.cumul[s.id - 1]} locale={locale} className="text-[11px]" />',
-      '<AmountWords amount={plan.cumul[until - 1]} locale={locale} />',
-      '<AmountWords amount={plan.cash} locale={locale} className="text-[10px] leading-4" />',
-      '<AmountWords amount={plan.total} locale={locale} className="text-[10px] leading-4" />',
+      // سوم المتر المختار، الفلوس الحاضرة، الادّخار الشهري
+      '{words(rate)} {L(\'للمتر المربّع\', \'le m²\')}',
+      '<span className="ds-words bq-q-words">{words(cash)}</span>',
+      '{words(month)} {L(\'في الشهر\', \'par mois\')}',
+      // الكلفة الجملية، وقدّاش يلزم للمحطة الآمنة
+      '<span className="ds-words ds-words--dark">{words(plan.total)}</span>',
+      '<small className="ds-words ds-words--dark">{words(extra)}</small>',
+      // اللبنة المختارة، الباقات، والدفتر
+      '{words(plan.costs[sel - 1])}',
+      '{words(plan.cumul[sel - 1])}',
+      "<span className={`ds-words${best ? ' ds-words--dark' : ''}`}>{words(sum)}</span>",
+      '{words(plan.total)} — {L(\'عندك اليوم\', \'Aujourd’hui\')}',
+      '{words(plan.cash)}',
     ]) {
       expect(ui, line).toContain(line)
     }
   })
-  it('كلّ مبلغ مكتوب برقمو وحدو ({money(…)} {dt}) عندو حروفو، برّا جدول الدفتر', () => {
-    const outsideTable = ui.replace(/<table className="lbina-booklet-table[\s\S]*?<\/table>/, '')
-    const shown = outsideTable.match(/\{money\(plan\.(cash|total|costs\[[^\]]+\]|cumul\[[^\]]+\])\)\}/g) ?? []
-    const words = outsideTable.match(/<AmountWords amount=\{plan\./g) ?? []
-    expect(shown.length).toBeGreaterThan(0)
-    // +1: خانة الفلوس الحاضرة (الزائر يكتب فيها، موش {money(…)}) تحتها الحروف زادة
-    expect(words.length).toBe(shown.length + 1)
+  it('المبالغ الكبار اللي تتكتب وحدها عندها حروفها (برّا الحيط وجدول الدفتر)', () => {
+    const outside = ui.replace(/<ol className="bq-bricks"[\s\S]*?<\/ol>/, '').replace(/<table>[\s\S]*?<\/table>/, '')
+    for (const n of ['plan.total', 'plan.costs[sel - 1]', 'plan.cumul[sel - 1]', 'sum', 'extra']) {
+      expect(outside, n).toContain(`<bdi>{nb(${n})}</bdi>`)
+      expect(outside, n).toContain(`words(${n})`)
+    }
   })
-  it('كلفة المرحلة المختارة والتراكمي كلّ واحد باسمو', () => {
+  it('كلفة اللبنة المختارة والمجموع كلّ واحد باسمو', () => {
     expect(ui).toContain('<div id="lbina-spot-words"')
-    expect(ui).toContain("const colon = locale === 'fr' ? ' : ' : ': '")
+    expect(ui).toContain("const colon = fr ? ' : ' : ': '")
   })
 })

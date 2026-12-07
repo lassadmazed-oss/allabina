@@ -115,7 +115,9 @@ describe('البنوك: الكلام عليهم يبان كي يمضي أوّل 
     // فضاء الحريف: من القاعدة مباشرة (موش من حافظة الواجهة)
     expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).toContain("getDirectory({ trade: 'banque' }).then((banks) => banks.length > 0)")
     expect(read('components/HomeDesk.tsx')).toContain('hasBanks ? t.partners.lede : t.partners.ledeNoBanks')
-    expect(read('components/LbinaProgram.tsx')).toContain("hasBanks || w !== 'banque'")
+    // «لبنة بلبنة» بالتصميم (07/12/2026): ناس كلّ لبنة وبطاقات «شكون معاك» من lib/ds/brique-design.ts
+    expect(read('lib/ds/brique-design.ts')).toContain("opts.hasBanks || w !== 'banque'")
+    expect(read('components/ds/brique/BriqueProgram.tsx')).toContain('{hasBanks && plan.monthsToKey > 0 && (')
     // التمويل بالتصميم الجديد (07/12/2026): «بنوك شريكة… اختر البنك» كي فمّا بنك برك، وإلّا كلام التصميم «في الطريق»
     const fn = read('app/[locale]/financement/page.tsx')
     expect(fn).toContain('const has = banks.length > 0')

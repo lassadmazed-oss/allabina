@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { BQ_STAGES, BQ_WA, bqData, bqDays, bqMonths, bqNextSafe, bqPlan, crewStages } from '@/lib/ds/brique-design'
 import { designOr, nb3, rangeWords } from '@/lib/ds/copy'
 import { ET_KEY, ET_W, etRound, etSays, etTotal } from '@/lib/ds/etapes'
 import { ET_DESIGN, etDur, etFacts, etPhases, splitDur } from '@/lib/ds/etapes-design'
@@ -8,6 +9,7 @@ import { METHOD_ORIGINAL } from '@/lib/ds/methods-original'
 import { numberRuns, parseNote, parsePrice, pxNorm, pxPlural, rangeStart, splitLabel } from '@/lib/ds/prix'
 import { PX_GROUPS, PX_PHOTOS, PX_ROWS, shortName } from '@/lib/ds/prix-design'
 import { HASIBA_DEFAULTS } from '@/lib/hasiba'
+import { LBINA_DEFAULTS, lbinaPlan } from '@/lib/lbina'
 /** lib/hasiba-data.ts فيه server-only: نفس الأقسام هنا */
 const PRICE_WATCH_CATS = ['gros', 'tech', 'fin', 'mo'] as const
 
@@ -269,10 +271,113 @@ describe('«مراحل البناء» (etapes.html)', () => {
 
   it('etapes.js: الميزانية محفوظة، الورقة في التليفون، والجدول الزمني بالسرعات الثلاثة', () => {
     expect(script).toContain("'use client'")
-    expect(script).toContain('localStorage.setItem(ET_KEY')
+    // للزيارة برك (sessionStorage): سياسة الخصوصية تمنع التخزين الدائم في المتصفّح (tests/company.test.ts)
+    expect(script).toContain('sessionStorage.setItem(ET_KEY')
+    expect(script).not.toMatch(/localStorage/)
     expect(script).toContain('ALB_SHEET')
     expect(script).toContain("wrap.className = 'ds-c-etapes'")
     expect(script).toContain('rangeWords(etRound(')
     expect(script).toContain("const fwd = fr ? 'ArrowRight' : 'ArrowLeft'")
+  })
+})
+
+describe('«لبنة بلبنة» (brique-par-brique.html)', () => {
+  const page = read('app/[locale]/brique-par-brique/page.tsx')
+  const ui = read('components/ds/brique/BriqueProgram.tsx')
+  const P = LBINA_DEFAULTS
+  const cats = { portes: 'الأبواب', fenetres: 'الشبابيك', 'revetement-sol': 'الأرضيات', faience: 'الفايونس', cuisine: 'المطبخ', eclairage: 'الإنارة', sanitaire: 'الصحّي', peinture: 'الدهن', jardin: 'الحديقة' }
+  const ar = bqData(P, 'ar', { hasBanks: false, cats })
+  const fr = bqData(P, 'fr', { hasBanks: false, cats })
+
+  it('صفحة مخبّية بقالب التصميم، والبرنامج المسكّر ما يورّيش أرقام', () => {
+    cached(page)
+    expect(page).toContain("import '@/styles/ds/brique.css'")
+    expect(page).toContain('<div className="ds ds-c-brique">')
+    expect(page).toContain('<main id="main" className="bq">')
+    expect(page).toContain('if (!config.enabled) {')
+    expect(page).toContain('...(enabled ? {} : NOINDEX)')
+    // المسكّر: الواجهة برك، بلا BriqueProgram
+    const closed = page.slice(page.indexOf('if (!config.enabled) {'), page.indexOf('const l = t.lbina'))
+    expect(closed).toContain('{t.lbina.closed}')
+    expect(closed).not.toContain('<BriqueProgram')
+  })
+
+  it('النصوص: كلام التصميم كي الإدارة ما بدّلتش، والإدارة كي تبدّل، والفرنسي من *_fr', () => {
+    expect(BQ_STAGES).toHaveLength(20)
+    expect(ar.stages.map((s) => s.title)).toEqual(BQ_STAGES.map((s) => s.t))
+    expect(ar.stages[4].materials).toEqual(['ميدة مسلّحة', 'توفة مدكوكة وبلاستيك', 'شبكة ملحومة'])
+    expect(ar.areas.map((a) => a.label)).toEqual(['نواة تكبر', 'دار S+2', 'فيلا S+3', 'فيلا واسعة'])
+    expect(ar.standings.map((s) => s.label)).toEqual(['بسيط ونظيف', 'مريح', 'فاخر'])
+    expect(ar.quick.map((q) => q.label)).toEqual(['5 ملاين', '15 مليون', '30 مليون', '65 مليون', '110 مليون'])
+    expect(ar.phases.map((p) => p.label)).toEqual(['الساس', 'الهيكل والسطح', 'الشبكات والسكير', 'التشطيب'])
+    expect(fr.stages[0].title).toBe(P.stages[0].title_fr)
+    expect(fr.quick.every((q) => q.label === '')).toBe(true)
+    // الإدارة بدّلت عنوان اللبنة 3 والمساحة 80: كلامها يبان
+    const changed = { ...P, areas: P.areas.map((a) => (a.m2 === 80 ? { ...a, label_ar: 'نواة صغيرة' } : a)), stages: P.stages.map((s) => (s.id === 3 ? { ...s, title_ar: 'الحفر' } : s)) }
+    const c = bqData(changed, 'ar', { hasBanks: false, cats })
+    expect(c.stages[2].title).toBe('الحفر')
+    expect(c.stages[3].title).toBe(BQ_STAGES[3].t)
+    expect(c.areas[0].label).toBe('نواة صغيرة')
+  })
+
+  it('الحساب حساب lib/lbina.ts: أرقام التصميم (100 م² × 1 380 = 138 000، 24 000 ← اللبنة 4 و88 % من 5)', () => {
+    const input = { area: 100, rate: 1380, cash: 24_000, monthly: 900 }
+    const plan = bqPlan(ar, input)
+    expect(plan).toEqual(lbinaPlan(P, input))
+    expect(plan.total).toBe(138_000)
+    expect(plan.costs.slice(0, 3)).toEqual([2070, 3450, 4140])
+    expect(plan.unlocked).toBe(4)
+    expect(plan.next).toMatchObject({ stage: 5, pct: 88 })
+    expect(bqNextSafe(ar, 5)).toBe(5)
+    expect(bqNextSafe(ar, 11)).toBe(14)
+    expect(ar.lockStage).toBe(15)
+  })
+
+  it('الناس والأصناف: كلّ واحد بصفحتو، والبنوك كي يمضي أوّل بنك', () => {
+    expect(ar.stages[1].who.map((w) => w.href)).toEqual(['/ar/presentation#equipe', '/ar/architectes', '/ar/annuaire'])
+    expect(ar.stages[15].cats.map((c) => c.href)).toEqual(['/ar/choix?categorie=revetement-sol', '/ar/choix?categorie=faience'])
+    expect(ar.crew.map((c) => c.st)).toEqual(['في الـ 20 لبنة', 'اللبنة 02', 'اللبنات 01 · 02', 'اللبنات 15 · 16 · 18 · 19 · 20'])
+    expect(ar.crew.some((c) => c.href.endsWith('/financement'))).toBe(false)
+    const banks = bqData(P, 'ar', { hasBanks: true, cats })
+    expect(banks.crew.at(-1)).toMatchObject({ href: '/ar/financement', ic: 'wallet', st: 'كي الادّخار ما يكفيش' })
+    expect(crewStages([2], true)).toBe('Brique 02')
+    // صنف مخبّي في الكاتالوج ما يتربطش
+    expect(bqData(P, 'ar', { hasBanks: false, cats: {} }).stages[15].cats).toEqual([])
+  })
+
+  it('الباقات كيما التصميم (01 ← 02، 05، 10)، والثانية «ننصحوك بيها»', () => {
+    expect(ar.packs.map((p) => [p.to, p.title, p.best])).toEqual([
+      [2, 'باقة الأوراق والأرض', ''],
+      [5, 'باقة الساس المتين', 'ننصحوك بيها'],
+      [10, 'باقة الدار الواقفة', ''],
+    ])
+    expect(fr.packs[1].title).toBe('Le pack fondations solides')
+  })
+
+  it('الكلمات: أشهر وأيّام كيما brique.js، ورسائل واتساب التصميم', () => {
+    expect(bqMonths(1, false)).toEqual({ n: null, w: 'شهر' })
+    expect(bqMonths(2, false)).toEqual({ n: null, w: 'شهرين' })
+    expect(bqMonths(5, false)).toEqual({ n: 5, w: 'أشهر' })
+    expect(bqMonths(27, false)).toEqual({ n: 27, w: 'شهر' })
+    expect(bqMonths(3, true)).toEqual({ n: 3, w: 'mois' })
+    expect([bqDays(7, false), bqDays(25, false), bqDays(1, true), bqDays(5, true)]).toEqual(['أيام', 'يوم', 'jour', 'jours'])
+    for (const k of ['{area}', '{cash}', '{n}', '{stages}']) expect(BQ_WA.head).toContain(k)
+    for (const k of ['{stage}', '{title}', '{cost}']) expect(BQ_WA.stage).toContain(k)
+  })
+
+  it('المكوّن: سلوك brique.js، بلا شريحة الأيقونات، والدفتر برّا الصفحة', () => {
+    expect(ui.startsWith("'use client'")).toBe(true)
+    expect(ui).not.toContain('@/components/ds/parts')
+    expect(ui).not.toContain('PrixParts')
+    // الحيط بالأسهم: بالعربي اليسار للّي بعدها، و±5 للسطر
+    expect(ui).toContain('{ ArrowLeft: 1, ArrowRight: -1, ArrowDown: 5, ArrowUp: -5 }')
+    expect(ui).toContain('const fillOf = (pct: number) => Math.min(99, pct)')
+    expect(ui).toContain('const [sel, setSel] = useState(() => plan.next?.stage ?? LBINA_STAGES)')
+    expect(ui).toContain("window.addEventListener('beforeprint', before)")
+    expect(ui).toContain('createPortal(')
+    // الأقلّ من الإدارة كي يخرج من الخانة، والأكثر كيما التصميم
+    expect(ui).toContain('if (cash < data.cashMin) putCash(data.cashMin)')
+    expect(ui).toContain('9999999')
+    expect(read('styles/ds-b3.css')).toContain('.bq-booklet { display: none; }')
   })
 })
