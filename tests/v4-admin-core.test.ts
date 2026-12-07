@@ -32,3 +32,33 @@ describe('«خلّيني داخل في الجهاز هذا»: التجديد و�
     expect(SHORT_SESSION_COOKIE).toBe('labina-short')
   })
 })
+
+describe('V4 speed: every section answers at once with its own shape', () => {
+  const shapes: Record<string, string> = {
+    projets: 'list',
+    'projets/[id]': 'file',
+    demandes: 'list',
+    'demandes/[id]': 'file',
+    citoyens: 'list',
+    'citoyens/[id]': 'file',
+    consultations: 'list',
+    'consultations/[id]': 'file',
+    devis: 'list',
+    'devis/[id]': 'sheet',
+    metres: 'sheet',
+    suivi: 'board',
+    kashf: 'sheet',
+    chantiers: 'cards',
+    'chantiers/[id]': 'file',
+    missions: 'list',
+    'missions/[ref]': 'file',
+    montage: 'cards',
+    'montage/[id]': 'file',
+  }
+  it.each(Object.entries(shapes))('%s has a loading.tsx shaped "%s", with no data read', (folder, shape) => {
+    const src = read(`app/[locale]/admin/${folder}/loading.tsx`)
+    expect(src).toContain(`shape="${shape}"`)
+    expect(src).toContain('label={LOADING_LABEL}')
+    expect(src).not.toMatch(/\bawait\b|\basync\b|sb\(\)/)
+  })
+})

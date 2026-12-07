@@ -1613,6 +1613,95 @@
   flex: 1;
 }
 
+.ak-skel-back {
+  flex: none;
+}
+/* the shapes of the section skeletons (loading.tsx per section): same grid as the real page, so nothing jumps */
+.ak-skel-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.ak-skel-card {
+  display: grid;
+  gap: 7px;
+  padding: 8px 8px 12px;
+  border: 1px solid var(--ak-line);
+  border-radius: var(--ak-r);
+  background: #fff;
+}
+.ak-skel-photo {
+  aspect-ratio: 4 / 3;
+}
+.ak-skel-board {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(13rem, 1fr);
+  gap: 10px;
+  overflow: hidden;
+}
+.ak-skel-col {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--ak-r);
+  background: #efece4;
+}
+.ak-skel-mini {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #fff;
+}
+.ak-skel-file {
+  display: grid;
+  gap: 12px;
+}
+.ak-skel-steps {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.ak-skel-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+  padding: 14px;
+  border: 1px solid var(--ak-line);
+  border-radius: var(--ak-r);
+  background: #fff;
+}
+.ak-skel-two {
+  display: grid;
+  gap: 12px;
+}
+.ak-skel-trow {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 14px;
+  padding: 11px 14px;
+  border-bottom: 1px solid #efece4;
+}
+.ak-skel-trow--head {
+  background: #faf8f3;
+}
+.ak-skel-trow:last-child {
+  border-bottom: 0;
+}
+@container (min-width: 44rem) {
+  .ak-skel-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .ak-skel-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ak-skel-two {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 /* the in-page sheet: a side panel on wide screens, a bottom sheet on phones */
 .ak-sheet {
   --ak-from: translateY(12%);
