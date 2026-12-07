@@ -32,8 +32,9 @@ describe('مساحة اللمس `tap`', () => {
 
   it.each([
     ['app/[locale]/architectes/architectes-view.tsx', "const chip = 'tap "],
-    ['app/[locale]/modeles/models-list.tsx', '`tap rounded-full border px-4 py-1.5'],
-    ['app/[locale]/choix/choix-view.tsx', "const chip = 'tap "],
+    ['components/ds/modeles/ModelsDs.tsx', 'className="md-chip tap"'],
+    ['app/[locale]/choix/choix-view.tsx', 'className="ch-chip tap"'],
+    ['components/ds/choix/ChoixClient.tsx', 'className="tap" href={x.href}'],
     ['app/[locale]/partenaires/partenaires-view.tsx', "const chip = 'tap "],
     ['components/ModelMethods.tsx', '`tap cursor-pointer rounded-full border px-3 py-1 text-xs'],
   ])('فلاتر %s تاخذ `tap`', (file, needle) => {
@@ -45,7 +46,9 @@ describe('مساحة اللمس `tap`', () => {
     const partners = read('app/[locale]/partenaires/partenaires-view.tsx')
     expect(partners).toContain('<Link href={href} className="shuraka-card-link underline-offset-4">\n                              {x.company_name}')
     expect(CSS).toMatch(/\.shuraka-card-link::after \{\s*content: '';\s*position: absolute;\s*inset: 0;/)
-    expect(read('app/[locale]/choix/choix-view.tsx')).toContain('<Link href={href} className="tap inline-block underline-offset-4 hover:underline">\n              {a.name}')
+    // الكاتالوج (choix.html، 07/12/2026): اسم القطعة و«شوف القطعة» ياخذو `tap` بلا ما يتبدّل شكل التصميم
+    expect(read('app/[locale]/choix/choix-view.tsx')).toContain('<Link className="tap" href={href}>\n              {a.name}')
+    expect(read('app/[locale]/choix/choix-view.tsx')).toContain('<Link className="ch-see tap" href={href}>')
   })
 
   it('«سلّتي» في الرأس، «أعلن هنا»، رقم الشريك وروابط الرجوع فوق العنوان', () => {
@@ -55,7 +58,9 @@ describe('مساحة اللمس `tap`', () => {
     expect(read('components/AdShowcase.tsx')).toContain('className="ad-cta tap ')
     expect(read('app/[locale]/partenaires/[ref]/page.tsx')).toContain('<a href={telOf(phone)} className="tap num ')
     expect(read('app/[locale]/modeles/[slug]/page.tsx')).toContain('href={`/${locale}/modeles`} className="tap inline-block')
-    expect(read('app/[locale]/choix/[ref]/page.tsx')).toContain('className="tap inline-block text-sm font-semibold text-brand')
+    // صفحة القطعة (catalogue.html، 07/12/2026): الرجوع للصنف حبّة التصميم (44 px)، وروابط الشركة تاخذ `tap`
+    expect(read('app/[locale]/choix/[ref]/page.tsx')).toContain('<Link className="pt-chip ds-art-cat" href={`/${locale}/choix?categorie=${article.category_code}`}>')
+    expect(read('app/[locale]/choix/[ref]/page.tsx')).toContain('<Link className="tap" href={companyCatalogue}>')
   })
 
   it('الباقي بعد القيس المحلّي: اسم المعماري، الرجوع في صفحة الشريك، «أنت معماري؟»، الخصوصية في «اتّصل بنا»، «نسيت كلمة السرّ؟»', () => {

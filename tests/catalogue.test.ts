@@ -124,16 +124,24 @@ describe('الشاشات: العمود، «موثّق»، والزرّان', () 
   const directory = read('app/[locale]/partenaires/partenaires-view.tsx')
   const action = read('lib/actions/quotes.ts')
 
-  it('نفس العمود في الكاتالوج وفي الدليل، وتحت زرّ في الهاتف — مرّة وحدة في الصفحة (السرعة 11)', () => {
-    for (const page of [choix, directory]) {
+  it('نفس العمود في الدليل، وتحت زرّ في الهاتف — مرّة وحدة في الصفحة (السرعة 11)', () => {
+    for (const page of [directory]) {
       expect(page.match(/<CatalogueFilters\s/g)).toHaveLength(1)
       expect(page).toContain('<FilterColumn id=')
       expect(page).toContain('summary={<FilterSummary label={k.filters} active={active.length} />}')
       expect(page).not.toContain('<details')
       expect(page).toContain('id="active-filters"')
     }
-    expect(choix).toContain('itemParam="categorie"')
     expect(directory).toContain('itemParam="metier"')
+    // الكاتالوج = choix.html (07/12/2026): البحث والولاية نموذج GET فوق، الأصناف روابط بإيكوناتها، والترشيح يتنحّى بنقرة
+    expect(choix).toContain('<form className="ch-search" role="search" action={path} method="get"')
+    expect(choix).toContain('href={`${listHref(path, state, { categorie: x.code })}#contenu`}')
+    expect(choix).toContain('id="active-filters"')
+    expect(choix).not.toContain('<details')
+    // الجافاسكريبت في الكاتالوج: حبّة الترتيب و«مشروعي» برك — الفرز والصفحات روابط من الخادم
+    const client = read('components/ds/choix/ChoixClient.tsx')
+    expect(client.match(/export function \w+/g)).toEqual(['export function SortBar', 'export function Tray'])
+    expect(client).not.toContain('router')
     // الترشيح في العنوان: نموذج GET وروابط، بلا جافاسكريبت
     const filters = read('components/CatalogueFilters.tsx')
     expect(filters).toContain('<form method="get" action={path}')
@@ -156,7 +164,8 @@ describe('الشاشات: العمود، «موثّق»، والزرّان', () 
     expect(ar.cat.add).toBe('زيد لمشروعي')
     // الديفي مباشرة للشركة (04/12/2026)
     expect(ar.cat.quote).toBe('اطلب ديفي من الشركة')
-    expect(article).toContain('<Link id="article-quote" href={`${here}/devis`}')
+    // صفحة القطعة = «شوف القطعة» متاع catalogue.html (07/12/2026): الزرّ الأبيض جنب «زيد لمشروعي»
+    expect(article).toContain('<Link className="ch-sbtn ch-sbtn--w" id="article-quote" href={`${here}/devis`}>')
     expect(article).toContain('{k.proposedBy}')
     expect(article).toContain('id="article-neighbours"')
   })

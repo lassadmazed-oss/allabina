@@ -41,10 +41,14 @@ describe('المحاكي يقبل مشروع الباعث العقاري', () =>
   })
 
   it('الحدّ الأقصى يُقال في الصفحة، والنتيجة تبقى «تقديراً»', () => {
+    // التصميم (07/12/2026): المساحة في المعالج — الحدّ يتقال تحت الشريط، والخانة تقبل حتّى AREA_MAX
+    const wizard = read('components/ds/wizard/SimWizard.tsx')
+    expect(wizard).toContain('{sim.areaBig} <bdi>{formatQuantity(AREA_MAX)}</bdi> {text.sqm}.')
+    expect(wizard).toContain('hardMax={AREA_MAX}')
+    // والنتيجة «تقدير تقريبي … موش عرض سعر» (تنبيه التصميم تحت «التقدير المفصّل»)
     const page = read('app/[locale]/simulateur/simulateur-view.tsx')
-    expect(page).toContain('formatQuantity(AREA_MAX)')
-    expect(page).toContain('max={AREA_MAX}')
-    expect(page).toContain('t.sim.disclaimer')
+    expect(page).toContain('<p className="sheet-note" id="sim-disclaimer">')
+    expect(page).toContain('هذا تقدير تقريبي باش تعرف وين ماشي، موش عرض سعر.')
   })
 })
 

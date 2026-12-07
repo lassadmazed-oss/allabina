@@ -16,6 +16,7 @@ const read = (file: string) => readFileSync(file, 'utf8')
 const HOME = read('app/[locale]/page.tsx')
 const HEADER = read('components/PublicHeader.tsx')
 const START = read('app/[locale]/commencer/commencer-view.tsx')
+const PLAN = read('components/ds/wizard/PlanWizard.tsx')
 const SIM = read('app/[locale]/simulateur/simulateur-view.tsx')
 const CATALOGUE = read('app/[locale]/choix/choix-view.tsx')
 const BOARD_ACTIONS = read('lib/actions/board.ts')
@@ -68,11 +69,12 @@ describe('باب واحد: «ابدأ مشروعك»', () => {
   })
 
   it('كلّ الأنواع في شبكة واحدة: بناء، سور، تهيئة، عمارة، مصنع، توسعة، بناء موجود', () => {
-    expect(START).toContain('<ul id="project-kinds"')
+    // commencer.html (07/12/2026): البطاقات المحسوبة والبطاقات على البلان في نفس `st-pick`
+    expect(START).toContain('<div className="st-pick" id="project-kinds">')
     expect(START).toContain('...WORK_KINDS.map((k) => ({ key: k, href: `/${locale}/simulateur?kind=${k}`')
     expect(START).toContain('...PLAN_WORK_KINDS.map((k) => ({ key: k, href: `${path}?type=${k}`')
     expect(START).not.toMatch(/groupCalc|id="calc-kinds"|id="plan-kinds"/)
-    expect(START).toContain('{x.calc ? j.tagCalc : j.tagPlan}')
+    expect(START).toContain("{x.calc ? L('تقدير في الحين', 'Estimation immédiate') : L('ديفي على البلان', 'Devis sur plan')}")
   })
 })
 
@@ -92,11 +94,18 @@ describe('شريط الخطوات نفسه في المسار كلّه', () => {
   })
 
   it('«ابدأ مشروعك»، المحاكي، الكاتالوج و«مشروعي»: نفس المكوّن', () => {
-    expect(START).toContain('<JourneySteps t={t} steps={steps} current="project" />')
-    expect(START).toContain('<JourneySteps t={t} steps={steps} current="data" hrefs={{ project: path }} />')
-    expect(START).toContain('<JourneySteps t={t} steps={steps} current="recap" hrefs={{ project: path, data: editHref }} />')
-    expect(SIM).toContain("current={view === 'form' ? 'data' : 'estimate'} hrefs={{ project: start, data: view !== 'form' ? editHref : null }} />")
-    expect(CATALOGUE).toContain('current="choices"')
+    // التصميم (07/12/2026): «ابدأ مشروعك» يرسم `st-steps` متاعو (5 خطوات، الأولى is-on)، و«ديفي على البلان» WzHero بخطوات devis.html
+    expect(START).toContain("<li key={s} className={i === 0 ? 'is-on' : undefined} aria-current={i === 0 ? 'step' : undefined}>")
+    expect(START).toContain("L('ابعثلنا', 'Envoyez-nous')]")
+    expect(PLAN).toContain("{ key: 'project', label: L('مشروعك', 'Votre projet'), state: 'done', href: path }")
+    expect(PLAN).toContain("{ key: 'recap', label: L('الملخّص', 'Le récapitulatif'), state: view === 'recap' ? 'on' : 'todo', onClick: done.length === 4 ? () => go('recap') : null }")
+    expect(PLAN).toContain("{ key: 'send', label: L('ابعثلنا', 'Envoyez-nous'), state: 'todo', href: view === 'recap' ? sendHref : null }")
+    // والمحاكي WzHero بخطوات simulateur.html: نفس journeySteps(kind)، «المعطيات» ترجّع للمعطيات بعد التقدير
+    expect(SIM).toContain('const steps = journeySteps(kind)')
+    expect(SIM).toContain("? { key, label: j.steps.data, state: view === 'form' ? 'on' : 'done', href: view === 'form' ? null : editHref }")
+    expect(SIM).toContain("? { key, label: j.steps.estimate, state: view === 'form' ? 'todo' : 'on', href: view === 'pay' ? resultHref : null }")
+    // الكاتالوج (choix.html، 07/12/2026) بلا شريط: الخطوة مكتوبة في بطاقة المشروع من نفس journeySteps
+    expect(CATALOGUE).toContain("{steps.indexOf('choices') + 1}/{steps.length} · {j.steps.choices}")
     expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).toContain('current="send"')
     // المحاكي لم يعد يحمل قاموس خطواته
     expect('steps' in (ar.works as Record<string, unknown>)).toBe(false)
@@ -106,16 +115,16 @@ describe('شريط الخطوات نفسه في المسار كلّه', () => {
 describe('«كيفاش باش يدخل في الأكسيون؟» — الخطوة الجاية بعد التقدير', () => {
   it('الزرّ تحت الرقم مباشرة وفي آخر الشاشة، باسم ما يفعله', () => {
     // 23/11/2026: «ابعث مطلبك توّا» هي الخطوة الجاية، و«اختار التشطيبات قبل» اختيارية (tests/envoi-direct.test.ts)
-    const house = SIM.slice(SIM.indexOf('<p id="sim-range"'), SIM.indexOf('{t.sim.detailTitle}'))
-    expect(house).toContain("sendButton('sim-send')")
-    expect(house).toContain("{choicesButton(houseFields, j.choicesFirst, 'sim-next', 'quiet')}")
-    expect(house.indexOf("sendButton('sim-send')")).toBeLessThan(house.indexOf("'sim-next'"))
-    const bottom = SIM.slice(SIM.indexOf('<div id="sim-actions"'))
-    // الخطوة الجاية قبل «عدّل المعطيات» و«نوع آخر» — وهما رابطان صغيران، لا زرّان يردّانه للوراء وحدهما
-    expect(bottom.indexOf("'sim-send-bottom'")).toBeGreaterThan(0)
-    expect(bottom.indexOf("'sim-send-bottom'")).toBeLessThan(bottom.indexOf("'sim-next-bottom'"))
-    expect(bottom.indexOf("'sim-next-bottom'")).toBeLessThan(bottom.indexOf('{w.edit}'))
-    expect(bottom).toContain('<Link id="sim-other-kind" href={start} className="inline-flex min-h-11 min-w-11 items-center font-semibold text-brand underline underline-offset-4">')
+    // التصميم (07/12/2026): أزرار آخر «التقدير المفصّل» (sheet-acts) — «بدّل المعطيات» و«اطبع» رجوع صغير (wz-back)،
+    // و«ابعث مطلبك توّا» (فحمي) قبل «التالي: التشطيبات» (أصفر)؛ «نوع آخر» رابط صغير تحتهم
+    const house = SIM.slice(SIM.indexOf('const houseSheet = () =>'), SIM.indexOf('const paySheet = () =>'))
+    const acts = house.slice(house.indexOf('{acts('))
+    expect(SIM).toContain('<Link className="wz-back" id="sim-edit" href={editHref}>')
+    expect(acts.indexOf('{editLink}')).toBeGreaterThan(0)
+    expect(acts.indexOf('id="sim-send"')).toBeGreaterThan(acts.indexOf('{editLink}'))
+    expect(acts.indexOf('id="sim-send"')).toBeLessThan(acts.indexOf("{nextFinish('sim-next')}"))
+    expect(acts.indexOf('id="sim-other-kind"')).toBeGreaterThan(acts.indexOf("{nextFinish('sim-next')}"))
+    expect(SIM).toContain('<Link className="fin-link" id="sim-other-kind" href={start}>')
     // الكلمة اختارها صاحب المشروع (21/11/2026): «اختار التشطيبات» — على الزرّ، في الشريط، وفي طريق الصفحة الأولى
     expect(ar.journey.nextChoices).toBe('اختار التشطيبات')
     expect(ar.journey.steps.choices).toBe('التشطيبات')
@@ -128,13 +137,17 @@ describe('«كيفاش باش يدخل في الأكسيون؟» — الخطو�
   // المحلّ (التقرير الخارجي، 28/11/2026: «زر التقدير مشى للتشطيبات من غير مبلغ»): كيف الدار — المطلب أوّلاً
   // («ابدا دراسة التهيئة»)، والاختيارات اختيارية تحتو
   it('السور: الخطوة الجاية «ابعثلنا»؛ والمحلّ: دراسة التهيئة، والاختيارات اختيارية', () => {
-    const fence = SIM.slice(SIM.indexOf("{kind === 'cloture' && lengthOk && ("), SIM.indexOf("{kind === 'amenagement' && space && surfaceOk && ("))
-    expect(fence).toContain('<Link id="sim-next" href={asClient(clotureRequest)}')
-    const shop = SIM.slice(SIM.indexOf("{kind === 'amenagement' && space && surfaceOk && ("), SIM.indexOf('<div id="sim-actions"'))
-    expect(shop).toContain('<Link id="sim-next" href={asClient(requestHref(`travaux=amenagement&espace=${space}&surface=${surfaceValue}`))}')
-    expect(shop.indexOf('id="sim-next"')).toBeLessThan(shop.indexOf('id="sim-shop-choices"'))
-    expect(shop).toContain("{choicesButton(shopFields, t.journey.choicesFirst, 'sim-shop-choices-button', 'quiet')}")
-    expect(shop).toContain('{t.common.optional}')
+    expect(SIM).toContain("const sendHref = kind === 'construction' ? asClient(houseSend) : kind === 'cloture' ? asClient(clotureSend) : asClient(shopSend)")
+    expect(SIM).toContain('const clotureSend = requestHref(`travaux=cloture&ml=${lengthValue}`)')
+    expect(SIM).toContain('const shopSend = requestHref(`travaux=amenagement&espace=${space}&surface=${surfaceValue}`)')
+    const fence = SIM.slice(SIM.indexOf('const clotureSheet = () =>'), SIM.indexOf('const shopSheet = () =>'))
+    expect(fence).toContain('<Link className="wz-next wz-next--dark" id="sim-next" href={sendHref}>')
+    expect(fence).toContain('{w.depositCloture}')
+    expect(fence).not.toContain('nextFinish(')
+    const shop = SIM.slice(SIM.indexOf('const shopSheet = () =>'), SIM.indexOf('const gate = () =>'))
+    expect(shop).toContain('<Link className="wz-next wz-next--dark" id="sim-next" href={sendHref}>')
+    expect(shop.indexOf('id="sim-next"')).toBeLessThan(shop.indexOf("{nextFinish('sim-shop-choices-button')}"))
+    expect(shop.indexOf("{nextFinish('sim-shop-choices-button')}")).toBeGreaterThan(0)
   })
 })
 
@@ -202,10 +215,10 @@ describe('دار الزائر لا تضيع بين التقدير والاختي
   it('الكاتالوج يعرض مشروعه فوق — ومن وصل بلا مشروع يُدعى إلى «ابدأ مشروعك»', () => {
     // المخبّية (الزائر بلا كعكات، السرعة 06/12/2026): بلا مشروع محمول؛ اللي عندو واحد ياخذ الشخصي (middleware)
     expect(CATALOGUE).toContain('const project = draft ? draft.project : personal && (!session || (isCitizen && !board)) ? await readCarried() : null')
-    expect(CATALOGUE).toContain('<section id="journey-project"')
-    expect(CATALOGUE).toContain('<p id="journey-start"')
+    expect(CATALOGUE).toContain('<section className="ch-proj" id="journey-project"')
+    expect(CATALOGUE).toContain('<p className="ch-proj-t" id="journey-start">')
     // الكلفة الكلّية من لوحته المحسوبة في الخادم، لا من الكعكة
-    expect(CATALOGUE).toContain('formatMoney(draft.totals.total, locale)')
+    expect(CATALOGUE).toContain('<Dt v={draft.totals.total} locale={locale} />')
   })
 
   it('سياسة الخصوصية تذكر الكعكة الثانية', () => {

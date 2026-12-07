@@ -272,8 +272,11 @@ describe('العرض', () => {
 
   it('المحاكي يعرض الطريقة خطوةً، وما تربحه في النتيجة؛ والمقارنة تقول «كيف كيف» و«حسب اختياراتك»', () => {
     const page = read('app/[locale]/simulateur/simulateur-view.tsx')
-    expect(page).toContain('name="method"')
-    expect(page).toContain('id="sim-saving"')
+    // التصميم (07/12/2026): الطريقة بطاقات في خطوة «الهيكل» متاع المعالج، وتمشي في العنوان (method=)
+    const wizard = read('components/ds/wizard/SimWizard.tsx')
+    expect(wizard).toContain('<WzCards id="method" label={text.methodTitle} cols={2} options={methodOpts}')
+    expect(wizard).toContain("if (hs.method) q.set('method', hs.method)")
+    expect(page).toContain('<span id="sim-saving">')
     expect(page).toContain("query.set('method', run.method.code)")
     const compare = read('app/[locale]/methodes/page.tsx')
     expect(compare).toContain('run.result.gros_oeuvre')

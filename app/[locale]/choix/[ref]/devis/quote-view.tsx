@@ -1,21 +1,26 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import AmountWords from '@/components/AmountWords'
+import { catIc } from '@/components/ds/choix/cat-icons'
+import { Ic3d, Ico, pick } from '@/components/ds/parts'
+import { ArrowSwap } from '@/components/ds/wizard/fields'
+import { Words, fmt } from '@/components/ds/wizard/money'
+import { WzHero } from '@/components/ds/wizard/WzHero'
 import PublicHeader from '@/components/PublicHeader'
-import { Banner, Field, Flash, btnGhost, btnGold, btnPrimary } from '@/components/ui'
+import { Flash } from '@/components/ui'
 import { requestQuoteAction } from '@/lib/actions/quotes'
 import type { Session } from '@/lib/auth'
 import PrefillFromAccount from '@/components/PrefillFromAccount'
 import { getCatalogueArticle } from '@/lib/choice-queries'
 import { articleIn } from '@/lib/french-text'
 import { articleSlug, refFromArticleSlug } from '@/lib/choices'
-import { formatMoney, ltr } from '@/lib/format'
+import { ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, type Locale } from '@/lib/i18n'
 import { sb } from '@/lib/supabase'
 import Turnstile from '@/components/Turnstile'
 import { fileImage } from '@/lib/file-image'
-import DirArrow from '@/components/DirArrow'
+import '@/styles/ds/start.css'
+import '@/styles/ds/wizard.css'
 
 /** الرقم في الملخّص: أوّلو وآخرو برك — الرابط ينجم يتبعث لغير صاحبو */
 const maskPhone = (phone: string): string => (/^\d{8}$/.test(phone) ? `${phone.slice(0, 2)} ••• ${phone.slice(5)}` : '•••')
@@ -32,6 +37,9 @@ const maskEmail = (email: string): string => {
  *
  * الديفي مباشرة للشركة (04/12/2026): الطلب ونمرتو وإيميلو يمشيو للشركة، وهي تتّصل بيه وتبعثلو الديفي على
  * الإيميل — اللَّبنة ما تتدخّلش. الإيميل إجباري.
+ *
+ * الشكل (07/12/2026): هالشاشة ما عندهاش تصميم، فتاخذ لغة «ابعثلنا» متاع المعالج في التصميم (wizard.js): المراحل
+ * فوق، بطاقة `send-head` ونموذج `send-form` (wz-q، inp، +216)، و«وصلنا» (`done`) بعلامتها والملخّص (`recap`).
  */
 export type QuoteQuery = { ok?: string; err?: string; demande?: string }
 
@@ -43,6 +51,7 @@ export type QuoteQuery = { ok?: string; err?: string; demande?: string }
  */
 export default async function QuoteView({ locale, slug, sp, session }: { locale: Locale; slug: string; sp: QuoteQuery; session?: Session | null }) {
   const t = getDict(locale)
+  const L = pick(locale)
   const k = t.cat
   const ref = refFromArticleSlug(slug)
   if (!ref) notFound()
@@ -63,140 +72,200 @@ export default async function QuoteView({ locale, slug, sp, session }: { locale:
   const lead = sp.demande && isUuid(sp.demande) ? await readLead(sp.demande) : null
   // الحريف الداخل بإيميل حقيقي: يتعمّر وحدو (حسابات التليفون عندها إيميل داخلي .invalid ما يتعطاش)
   const knownEmail = session?.citizenId && session.email && !session.email.endsWith('.invalid') ? session.email : ''
+  const dt = L('د.ت', 'DT')
+  const price = (
+    <>
+      <bdi dir="ltr">{fmt(article.price)}</bdi> {dt} <span className="ds-q-unit">{t.choices.unit[article.quantity_mode]}</span>
+    </>
+  )
 
+  // القطعة اللي يسأل عليها: تصويرتها، اسمها، الشركة وثمنها بحروفو
   const product = (
-    <div id="quote-product" className="flex items-start gap-3 rounded-2xl border border-line bg-surface p-3.5">
-      <span className="block size-20 shrink-0 overflow-hidden rounded-xl bg-surface-2">
-        {article.cover && (
+    <div id="quote-product" className="ds-q-product">
+      <span className="ds-q-ph">
+        {article.cover ? (
           // eslint-disable-next-line @next/next/no-img-element -- الصورة تُقرأ من /api/files بعد فحص الظهور
-          <img {...fileImage(`/api/files/partner/${article.cover}`, 'thumb')} alt={article.name} className="size-full object-cover" />
+          <img {...fileImage(`/api/files/partner/${article.cover}`, 'thumb')} alt={article.name} />
+        ) : (
+          <Ic3d name={catIc(article.category_code)} size={48} />
         )}
       </span>
-      <div className="min-w-0">
-        <p className="text-xs text-muted">{k.quoteAbout}</p>
-        <p className="display text-base leading-6 font-bold break-words text-brand">{article.name}</p>
-        <p className="text-xs text-ink-soft">
+      <div className="ds-q-txt">
+        <small>{k.quoteAbout}</small>
+        <Link className="tap" href={back}>
+          {article.name}
+        </Link>
+        <span className="ds-q-by">
           {t.choices.by} {article.company_name}
-        </p>
-        <p className="mt-1 text-sm">
-          <span className="num font-bold text-gold">{formatMoney(article.price, locale)}</span> <span className="text-xs text-muted">{t.choices.unit[article.quantity_mode]}</span>
-          <AmountWords amount={article.price} locale={locale} />
-        </p>
+        </span>
+        <p className="ds-q-price">{price}</p>
+        <Words v={article.price} locale={locale} />
       </div>
     </div>
   )
 
   return (
-    <div className="min-h-dvh bg-canvas">
-      <PublicHeader locale={locale} t={t} session={session} path={`/choix/${articleSlug(article.ref)}/devis`} />
-
-      <main className="mx-auto max-w-2xl px-4 py-8 sm:py-10">
-        <Link href={back} className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
-          <DirArrow /> {article.name}
-        </Link>
-        <h1 className="display mt-3 text-2xl font-extrabold text-brand sm:text-3xl">{k.quote}</h1>
-
-        {sent ? (
-          <>
-            {/* ── النتيجة فوق، ثمّ الملخّص بكلّ التفاصيل ── */}
-            <div id="quote-result" className="mt-4">
-              <Banner tone="ok">
-                <span className="font-bold">{k.quoteSent}.</span> {k.quoteSentBody}
-              </Banner>
+    <>
+      <PublicHeader locale={locale} t={t} session={session} path={`/choix/${articleSlug(article.ref)}/devis`} overlay />
+      <div className="ds ds-c-start ds-c-wizard">
+        <main id="main" className="wz-page">
+          <WzHero
+            steps={[
+              { key: 'piece', label: L('القطعة', 'L’article'), state: 'done', href: back },
+              { key: 'send', label: L('ابعثلها', 'Votre demande'), state: sent ? 'done' : 'on' },
+              { key: 'done', label: L('وصلت', 'Envoyée'), state: sent ? 'on' : 'todo' },
+            ]}
+            stepsLabel={L('مراحل الطّلب', 'Les étapes de la demande')}
+            chipIcon={catIc(article.category_code)}
+            chip={article.company_name}
+            chipTag={L('الديفي مباشرة من الشركة', 'Devis direct de l’entreprise')}
+            title={k.quote}
+          />
+          <section className="wz" id="quote" aria-label={k.quote}>
+            <div className="container">
+              {sent ? (
+                /* ── النتيجة فوق، ثمّ الملخّص بكلّ التفاصيل ── */
+                <div className="wz-card done" id="quote-result" role="status">
+                  <div className="done-mark">
+                    <svg viewBox="0 0 48 48" aria-hidden="true">
+                      <path pathLength="1" d="M13 25l7 7 15-16" />
+                    </svg>
+                  </div>
+                  <h2>{k.quoteSent}</h2>
+                  <p>{k.quoteSentBody}</p>
+                  <section className="recap ds-q-recap" aria-labelledby="quote-recap-h">
+                    <div className="recap-sec">
+                      <div className="recap-head">
+                        <b>
+                          <Ico id="check" className="i" />
+                        </b>
+                        <h3 id="quote-recap-h">{k.quoteRecap}</h3>
+                      </div>
+                      <dl id="quote-recap">
+                        <dt>{k.quoteProduct}</dt>
+                        <dd>
+                          {article.name} <span className="ds-q-ref">{ltr(article.ref)}</span>
+                        </dd>
+                        <dt>{k.quoteCompany}</dt>
+                        <dd>{article.company_name}</dd>
+                        <dt>{k.quotePrice}</dt>
+                        <dd>
+                          {price}
+                          <Words v={article.price} locale={locale} />
+                        </dd>
+                        {lead && (
+                          <>
+                            <dt>{k.quoteName}</dt>
+                            <dd>{lead.full_name}</dd>
+                            <dt>{k.quotePhone}</dt>
+                            <dd>
+                              <bdi dir="ltr">{ltr(maskPhone(lead.phone))}</bdi>
+                            </dd>
+                            {lead.email && (
+                              <>
+                                <dt>{k.quoteEmail}</dt>
+                                <dd className="ds-q-mail">{ltr(maskEmail(lead.email))}</dd>
+                              </>
+                            )}
+                            {lead.message && lead.message.includes('\n') && (
+                              <>
+                                <dt>{k.quoteNote}</dt>
+                                <dd className="ds-q-note">{lead.message.slice(lead.message.indexOf('\n') + 1)}</dd>
+                              </>
+                            )}
+                          </>
+                        )}
+                      </dl>
+                    </div>
+                  </section>
+                  <div className="done-acts">
+                    <Link className="btn btn-primary" href={`/${locale}/choix`}>
+                      {k.backToCatalogue}
+                    </Link>
+                    <Link className="btn btn-outline-dark" href={back}>
+                      {article.name}
+                    </Link>
+                  </div>
+                  <p className="ds-q-more">
+                    {k.wholeProject}{' '}
+                    <Link className="tap" href={`/${locale}/commencer`}>
+                      {t.journey.title}
+                    </Link>
+                  </p>
+                </div>
+              ) : (
+                <div className="wz-card ds-q-card">
+                  <Flash ok={sp.ok} err={sp.err} t={t} />
+                  <div className="send-head">
+                    <Ic3d name="headset" size={64} eager />
+                    <div>
+                      <h2>{L('ابعثها للشركة', 'Envoyez-la à l’entreprise')}</h2>
+                      <p>{k.quoteLede}</p>
+                    </div>
+                  </div>
+                  {product}
+                  <form action={requestQuoteAction} className="send-form" id="quote-form">
+                    <input type="hidden" name="locale" value={locale} />
+                    <input type="hidden" name="article" value={articleSlug(article.ref)} />
+                    {/* خانة لا يراها الإنسان: من ملأها روبوت */}
+                    <div aria-hidden="true" className="hidden">
+                      <label>
+                        Company URL
+                        <input name="company_url" tabIndex={-1} autoComplete="off" />
+                      </label>
+                    </div>
+                    <div className="wz-row2">
+                      <div className="wz-q">
+                        <label className="wz-label" htmlFor="quote-name">
+                          {t.citizens.fullName}
+                        </label>
+                        <input id="quote-name" name="full_name" required minLength={2} maxLength={120} autoComplete="name" defaultValue={session?.citizenId ? session.fullName : ''} className="inp" />
+                      </div>
+                      <div className="wz-q">
+                        <label className="wz-label" htmlFor="quote-phone">
+                          {t.citizens.phone}
+                        </label>
+                        <span className="fld fld-pre">
+                          <span>+216</span>
+                          <input id="quote-phone" name="phone" type="tel" dir="ltr" required inputMode="numeric" autoComplete="tel-national" placeholder="98 124 111" className="inp" />
+                        </span>
+                        <p className="wz-hint">{t.citizens.phoneHint}</p>
+                      </div>
+                    </div>
+                    {/* الشركة تبعث الديفي على الإيميل: إجباري (04/12/2026) */}
+                    <div className="wz-q">
+                      <label className="wz-label" htmlFor="quote-email">
+                        {k.quoteEmail}
+                      </label>
+                      <input id="quote-email" name="email" type="email" dir="ltr" required maxLength={254} autoComplete="email" defaultValue={knownEmail} className="inp" />
+                      <p className="wz-hint">{k.quoteEmailHint}</p>
+                    </div>
+                    <div className="wz-q">
+                      <label className="wz-label" htmlFor="quote-message">
+                        {k.quoteMessage} <span className="wz-opt-note">({t.common.optional})</span>
+                      </label>
+                      <textarea id="quote-message" name="message" rows={3} maxLength={480} className="inp" />
+                    </div>
+                    <Turnstile />
+                    <div className="wz-nav">
+                      <Link className="wz-back" href={back}>
+                        <Ico id="arrow" className="i" />
+                        {L('القطعة', 'L’article')}
+                      </Link>
+                      <button className="wz-next wz-next--dark" type="submit" id="quote-send">
+                        {k.quoteSend}
+                        <ArrowSwap />
+                      </button>
+                    </div>
+                    {/* الصفحة المخبّية: الاسم والإيميل لصاحب الحساب يتعمّرو هنا (الصفحة بعد البعث تعرف الجلسة: knownEmail) */}
+                    {session === undefined && <PrefillFromAccount fields={{ 'quote-name': 'fullName', 'quote-email': 'email' }} />}
+                  </form>
+                </div>
+              )}
             </div>
-            <section className="mt-4 rounded-2xl border border-line bg-surface p-4">
-              <h2 className="text-xs font-semibold text-muted">{k.quoteRecap}</h2>
-              <dl id="quote-recap" className="mt-2 grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[max-content_minmax(0,1fr)]">
-                <dt className="text-muted">{k.quoteProduct}</dt>
-                <dd className="min-w-0 font-semibold break-words text-ink">
-                  {article.name} <span className="num text-xs font-normal text-muted">{ltr(article.ref)}</span>
-                </dd>
-                <dt className="text-muted">{k.quoteCompany}</dt>
-                <dd className="min-w-0 break-words text-ink">{article.company_name}</dd>
-                <dt className="text-muted">{k.quotePrice}</dt>
-                <dd className="text-ink">
-                  <span className="num font-semibold">{formatMoney(article.price, locale)}</span> <span className="text-xs text-muted">{t.choices.unit[article.quantity_mode]}</span>
-                  <AmountWords amount={article.price} locale={locale} />
-                </dd>
-                {lead && (
-                  <>
-                    <dt className="text-muted">{k.quoteName}</dt>
-                    <dd className="min-w-0 break-words text-ink">{lead.full_name}</dd>
-                    <dt className="text-muted">{k.quotePhone}</dt>
-                    <dd className="num text-ink">{ltr(maskPhone(lead.phone))}</dd>
-                    {lead.email && (
-                      <>
-                        <dt className="text-muted">{k.quoteEmail}</dt>
-                        <dd className="min-w-0 break-all text-ink">{ltr(maskEmail(lead.email))}</dd>
-                      </>
-                    )}
-                    {lead.message && lead.message.includes('\n') && (
-                      <>
-                        <dt className="text-muted">{k.quoteNote}</dt>
-                        <dd className="min-w-0 break-words whitespace-pre-line text-ink">{lead.message.slice(lead.message.indexOf('\n') + 1)}</dd>
-                      </>
-                    )}
-                  </>
-                )}
-              </dl>
-            </section>
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              <Link href={`/${locale}/choix`} className={btnPrimary}>
-                {k.backToCatalogue}
-              </Link>
-              <span className="text-sm text-ink-soft">{k.wholeProject}</span>
-              <Link href={`/${locale}/commencer`} className={btnGold}>
-                {t.journey.title}
-              </Link>
-            </div>
-          </>
-        ) : (
-          <>
-            <p className="mt-1 text-sm leading-7 text-ink-soft">{k.quoteLede}</p>
-            <div className="mt-4">
-              <Flash ok={sp.ok} err={sp.err} t={t} />
-            </div>
-            {product}
-            <form action={requestQuoteAction} className="mt-4 grid gap-3 rounded-2xl border border-line bg-surface p-4">
-              <input type="hidden" name="locale" value={locale} />
-              <input type="hidden" name="article" value={articleSlug(article.ref)} />
-              {/* خانة لا يراها الإنسان: من ملأها روبوت */}
-              <div aria-hidden="true" className="hidden">
-                <label>
-                  Company URL
-                  <input name="company_url" tabIndex={-1} autoComplete="off" />
-                </label>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field label={t.citizens.fullName}>
-                  <input id="quote-name" name="full_name" required minLength={2} maxLength={120} autoComplete="name" defaultValue={session?.citizenId ? session.fullName : ''} className="ui-input" />
-                </Field>
-                <Field label={t.citizens.phone} hint={t.citizens.phoneHint}>
-                  <input id="quote-phone" name="phone" type="tel" dir="ltr" required inputMode="numeric" autoComplete="tel" className="ui-input" />
-                </Field>
-              </div>
-              {/* الشركة تبعث الديفي على الإيميل: إجباري (04/12/2026) */}
-              <Field label={k.quoteEmail} hint={k.quoteEmailHint}>
-                <input id="quote-email" name="email" type="email" dir="ltr" required maxLength={254} autoComplete="email" defaultValue={knownEmail} className="ui-input" />
-              </Field>
-              <Field label={k.quoteMessage} optional={t.common.optional}>
-                <textarea id="quote-message" name="message" rows={4} maxLength={480} className="ui-input" />
-              </Field>
-              <div className="flex flex-wrap gap-2">
-                <button type="submit" className={`${btnPrimary} min-h-12 text-base`}>
-                  {k.quoteSend}
-                </button>
-                <Link href={back} className={btnGhost}>
-                  {t.common.back}
-                </Link>
-              </div>
-              <Turnstile />
-              {/* الصفحة المخبّية: الاسم والإيميل لصاحب الحساب يتعمّرو هنا (الصفحة بعد البعث تعرف الجلسة: knownEmail) */}
-              {session === undefined && <PrefillFromAccount fields={{ 'quote-name': 'fullName', 'quote-email': 'email' }} />}
-            </form>
-          </>
-        )}
-      </main>
-    </div>
+          </section>
+        </main>
+      </div>
+    </>
   )
 }

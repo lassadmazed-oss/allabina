@@ -12,11 +12,10 @@ const SIM = readFileSync('app/[locale]/simulateur/simulateur-view.tsx', 'utf8')
 
 describe('السور: على شنوّة مبني الحساب، وشنوّة موش داخل', () => {
   it('الفرضيات تحت الرقم، بالعربي والفرنسي', () => {
-    const fence = SIM.slice(SIM.indexOf("{kind === 'cloture' && lengthOk && ("), SIM.indexOf("{kind === 'amenagement' && space && surfaceOk && ("))
-    expect(fence).toContain('<div id="sim-cloture-basis"')
-    expect(fence.indexOf('id="sim-cloture-total"')).toBeLessThan(fence.indexOf('id="sim-cloture-basis"'))
-    expect(fence).toContain('{w.clotureBasis.map((line) => (')
-    expect(fence).toContain('{w.clotureExcluded}')
+    // التصميم (07/12/2026): «التقدير المفصّل» متاع السور — اللوط «على شنوّة مبني الحساب» بسطورو وشنوّة موش داخل، والمجموع جنبو
+    const fence = SIM.slice(SIM.indexOf('const clotureSheet = () =>'), SIM.indexOf('const shopSheet = () =>'))
+    expect(fence).toContain("{lot(0, w.clotureBasisTitle, w.clotureExcluded, clotureTotal, clotureTotal ?? 0, w.clotureBasis.map((x): [string, ReactNode] => [x, <Ico key=\"c\" id=\"check\" className=\"i ds-lot-check\" />]), 'sim-cloture-basis', true)}")
+    expect(fence).toContain("{totals(clotureTotal, { id: 'sim-cloture-total', otherId: 'sim-cloture-other' })}")
     expect(fence).not.toContain('w.clotureNote')
   })
 

@@ -267,8 +267,12 @@ describe('«برشا كتيبة»: الصفحة الأولى على الهاتف
     for (const gone of ['home-quick', '<ModelsRoll ', '<Steps ', '<div className="rail">']) expect(HOME, gone).not.toContain(gone)
   })
 
-  it('المعرض: صفّ قصير لكلّ نموذج على الهاتف، و«مثال» تبقى ظاهرة', () => {
-    expect(read('app/[locale]/modeles/models-list.tsx')).toContain('<ModelCard key={m.id} model={m} logo={m.architect_id ? logos.get(m.architect_id) : null} locale={locale} t={t} row />')
+  // المعرض = modeles.html متاع التصميم (07/12/2026): بطاقة md-card، و«مثال» (md-tag) تبقى ظاهرة في كلّ مقاس
+  it('المعرض: بطاقات التصميم، و«مثال» تبقى ظاهرة', () => {
+    expect(read('app/[locale]/modeles/models-list.tsx')).toContain('<ModelsDs locale={locale} models={models}')
+    const ds = read('components/ds/modeles/ModelsDs.tsx')
+    expect(ds).toContain('<li key={m.s} className="md-card is-new"')
+    expect(ds).toContain("{m.ex && <em className=\"md-tag\">{L('مثال', 'Exemple')}</em>}")
     const card = read('components/ModelCard.tsx')
     expect(card).toContain("row ? 'grid grid-cols-[42%_minmax(0,1fr)] grid-rows-[auto_1fr] sm:flex sm:flex-col' : 'flex flex-col'")
     // شارة «مثال» لا تُخفى في أيّ مقاس
