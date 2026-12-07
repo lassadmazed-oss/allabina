@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import ClientHome from '@/components/espaces/client/ClientHome'
+import OfferView from '@/components/espaces/client/OfferView'
 import { houseImage } from '@/components/espaces/homes'
 import SpaceFrame, { type Door } from '@/components/espaces/SpaceFrame'
 import PartnerHome from '@/components/espaces/partner/PartnerHome'
@@ -24,9 +25,10 @@ const IMG = {
  * - `?p=partner` (default): a supplier's home = its requests (`&lead=<id>` opens one, `&nouvelles=1` the news);
  * - `?p=architect`: the mission in hand on top;
  * - `?p=client` (`&at=site`): «مشروعي».
+ * - `?p=offer` (`&etape=accepter`): the client's quote, the answer in a sheet (`OfferView`).
  * 404 everywhere but `next dev`. Shots: MOCK-F-*.
  */
-export default async function OrderFMock({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ p?: string; at?: string; lead?: string; nouvelles?: string }> }) {
+export default async function OrderFMock({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ p?: string; at?: string; lead?: string; nouvelles?: string; etape?: string }> }) {
   if (process.env.NODE_ENV !== 'development') notFound()
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -38,6 +40,45 @@ export default async function OrderFMock({ params, searchParams }: { params: Pro
   const base = `/${locale}/fournisseur/apercu/f`
   const note = (id: number, text: string, at: string, read = true): NotificationLine => ({ id, text, ref: null, href: null, read, seen: read, at })
   const today = new Date().toISOString()
+
+  if (sp.p === 'offer') {
+    // the client's quote (OfferView): «نوافق» opens its sheet (`&etape=accepter` opens it on arrival, as the old address)
+    const home = `${base}?p=client`
+    const doors: Door[] = [
+      { href: home, exact: true, label: h.doors.project, short: h.short.project, ai: 'house', also: [`${base}?p=offer`] },
+      { href: `${base}?p=choices`, label: h.doors.choices, short: h.short.choices, ai: 'sofa' },
+      { href: `${base}?p=me`, label: h.doors.me, short: h.short.me, ai: 'avatar' },
+    ]
+    const step = sp.etape === 'accepter' || sp.etape === 'remarques' ? sp.etape : null
+    return (
+      <SpaceFrame locale={locale} t={t} space="client" spaceLabel={t.nav.citizenSpace} home={home} userName={L('أمين بن صالح', 'Amine Ben Salah')} doors={doors} lean>
+        <OfferView
+          locale={locale}
+          t={t}
+          offer={{
+            id: '00000000-0000-4000-8000-0000000000f1',
+            ref: 'OF-2026-0042',
+            status: 'sent',
+            amount_ht: 248600,
+            valid_until: '2027-01-15',
+            duration_days: 240,
+            advance_percent: 20,
+            message: L('درسنا البلان متاعك، والعرض فيه التشطيب «مريح» اللي اخترتو.', 'Nous avons étudié votre plan ; l’offre inclut la finition « Confort » choisie.'),
+            sent_at: '2026-12-07T09:00:00Z',
+            responded_at: null,
+            response_note: null,
+          }}
+          requestId="00000000-0000-4000-8000-0000000000e1"
+          amountTtc={295834}
+          estimateRef="DV-2026-0117 · v2"
+          estimateTitle={L('فيلا R+1 · صفاقس', 'Villa R+1 · Sfax')}
+          answerable
+          step={step}
+          note={null}
+        />
+      </SpaceFrame>
+    )
+  }
 
   if (sp.p === 'client') {
     const site = sp.at === 'site'

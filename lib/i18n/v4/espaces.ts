@@ -231,6 +231,12 @@ export const v4espacesAr = {
     qtyCount: '× {n}',
     qtyFixed: 'جزافي',
   },
+  /** order F: the client's quote page — the answer in a sheet, the full quote under it */
+  offer: {
+    title: 'الديفي متاعك',
+    accept: 'نوافق',
+    full: 'الديفي بالتفصيل',
+  },
   /** order F (owner's go, 07/12): the homes in the shapes shared with the admin — labels of 3 words or fewer */
   home: {
     next: 'الخطوة الجاية',
@@ -559,6 +565,11 @@ export const v4espacesFr: typeof v4espacesAr = {
     qtyArea: '{n} m²',
     qtyCount: '× {n}',
     qtyFixed: 'forfait',
+  },
+  offer: {
+    title: 'Votre devis',
+    accept: 'J’accepte',
+    full: 'Le devis en détail',
   },
   home: {
     next: 'Prochaine étape',

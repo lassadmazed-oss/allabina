@@ -141,3 +141,14 @@ describe('what the homes read', () => {
     }
   })
 })
+
+describe('the pages under the tabs', () => {
+  it('a quote: one page, ONE gold «نوافق» opening its sheet, the confirm inside it (2 taps)', () => {
+    const view = read('components/espaces/client/OfferView.tsx')
+    // the page's own gold opens the sheet; the sheet's confirm is the second and last
+    expect(count(view, 'es-btn-yellow')).toBe(2)
+    expect(view.indexOf('id="offer-accept"')).toBeLessThan(view.indexOf('id="offer-accept-confirm"'))
+    expect(view.indexOf('<Sheet id={ACCEPT_SHEET}')).toBeLessThan(view.indexOf('id="offer-accept-confirm"'))
+    for (const d of [ar, fr]) expect(d.v4espaces.offer.accept.trim().split(/\s+/).length).toBeLessThanOrEqual(3)
+  })
+})

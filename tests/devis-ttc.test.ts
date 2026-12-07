@@ -66,8 +66,10 @@ describe('العرض: الحريف يشوف المجموع بالزوز، بحر
     expect(admin).toContain('<AmountWords amount={totals.ttc} locale={locale} />')
     const client = read('app/[locale]/citoyen/(espace)/demandes/[id]/offre/[offre]/page.tsx')
     expect(client).toContain("convertTax(offer.amount_ht, 'HT', 'TTC', loaded.version.vat_rate)")
-    expect(client.split('formatMoney(amountTtc, locale)').length - 1).toBe(2)
-    expect(client.split('<AmountWords amount={amountTtc}').length - 1).toBe(2)
+    // order F (07/12): shown by `OfferView`, on top and in the accept sheet
+    const view = read('components/espaces/client/OfferView.tsx')
+    expect(view.split('formatMoney(amountTtc, locale)').length - 1).toBe(2)
+    expect(view.split('<AmountWords amount={amountTtc}').length - 1).toBe(2)
   })
 
   it('التسميات بالعربية والفرنسية', () => {
