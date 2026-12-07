@@ -240,6 +240,16 @@ export default async function QuoteView({ locale, slug, sp, session }: { locale:
                       <input id="quote-email" name="email" type="email" dir="ltr" required maxLength={254} autoComplete="email" defaultValue={knownEmail} className="inp" />
                       <p className="wz-hint">{k.quoteEmailHint}</p>
                     </div>
+                    {/* الكمّية (فضاء الشريك P4، 07/12/2026): الشركة تبعث السوم على الكمّية الصحيحة — اختيارية */}
+                    <div className="wz-q">
+                      <label className="wz-label" htmlFor="quote-quantity">
+                        {L('الكمّية اللي تحبّها', 'Quantité souhaitée')} <span className="wz-opt-note">({t.common.optional})</span>
+                      </label>
+                      <span className="fld fld-pre">
+                        <span>{t.choices.unit[article.quantity_mode]}</span>
+                        <input id="quote-quantity" name="quantity" dir="ltr" inputMode="decimal" maxLength={12} placeholder="140" className="inp" />
+                      </span>
+                    </div>
                     <div className="wz-q">
                       <label className="wz-label" htmlFor="quote-message">
                         {k.quoteMessage} <span className="wz-opt-note">({t.common.optional})</span>

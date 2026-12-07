@@ -253,3 +253,18 @@ export const referralPath = (locale: string, code: string): string => `/${locale
 
 /** أيقونة الباب حسب الفضاء (للبطاقات في الشاشات) */
 export const ITEMS_ICON: Record<PartnerSpace, IconName> = { supplier: 'choices', architect: 'plan', bank: 'bank' }
+
+// ───────────────────────────────────────────────── تبويبات «طلبات الحرفاء» (P4)
+
+export type RequestTabKey = 'prices' | 'orders' | 'contacts' | 'missions'
+export const REQUEST_TAB_PATH: Record<RequestTabKey, string> = { prices: '/demandes', orders: '/commandes', contacts: '/contacts', missions: '/missions' }
+
+/** المزوّد: طلبات الأسعار · الكموند المؤكّدة · اتّصالات الحرفاء. المعماري: الاتّصالات · المهام. البنك: الاتّصالات */
+export function requestTabKeys(space: PartnerSpace): RequestTabKey[] {
+  if (space === 'supplier') return ['prices', 'orders', 'contacts']
+  if (space === 'architect') return ['contacts', 'missions']
+  return ['contacts']
+}
+
+/** «أرسل السوم ←» (ذهبي) للّي مازال ما تجاوبش؛ «شوف التفاصيل» للباقي */
+export const leadNeedsReply = (status: string): boolean => status === 'new' || status === 'seen'

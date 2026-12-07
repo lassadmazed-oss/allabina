@@ -1,7 +1,10 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { OrderStatusPill } from '@/components/gestion'
-import { Card, Empty, PageHeader, tdCls } from '@/components/ui'
+import RequestsHead from '@/components/partenaire/RequestsHead'
+import { Card, Empty, tdCls } from '@/components/ui'
+import { getPartnerState } from '@/lib/esp-partenaire-queries'
+import { ep } from '@/lib/i18n/esp-partenaire'
 import { requireSupplier } from '@/lib/auth'
 import { formatDate, formatMoney, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -11,19 +14,24 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: getDict(toLocale((await params).locale)).portal.ordersTitle }
 }
 
-/** «Suivi des commandes» (§2.3): طلبياته المرسَلة إليه — المسودّات شأن داخلي */
+/**
+ * «Suivi des commandes» (§2.3): طلبياته المرسَلة إليه — المسودّات شأن داخلي. P4 (07/12/2026): تبويب «الكموند
+ * المؤكّدة» في «طلبات الحرفاء» — للقراءة برك.
+ */
 export default async function SupplierOrdersPage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
   const session = await requireSupplier(locale)
-  const orders = await getOrdersFor(session.supplierId)
+  const portal = `/${locale}/fournisseur`
+  const [orders, st] = await Promise.all([getOrdersFor(session.supplierId), getPartnerState(session.supplierId, portal)])
+  const d = ep(locale).req
 
   return (
     <>
-      <PageHeader title={t.portal.ordersTitle} lede={t.portal.ordersLede} />
+      <RequestsHead base={portal} st={st} current="orders" counts={{ prices: st.newPriceRequests, orders: orders.length, contacts: st.newContacts }} d={d} lede={d.ordersLede} />
       <Card>
         {orders.length === 0 ? (
-          <Empty>{t.portal.ordersEmpty}</Empty>
+          <Empty>{d.ordersEmpty}</Empty>
         ) : (
           <div className="table-wrap">
             <table>

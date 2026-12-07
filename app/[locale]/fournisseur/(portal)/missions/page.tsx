@@ -1,5 +1,8 @@
 import Link from 'next/link'
-import { Card, Empty, Flash, PageHeader, Pill } from '@/components/ui'
+import RequestsHead from '@/components/partenaire/RequestsHead'
+import { Card, Empty, Flash, Pill } from '@/components/ui'
+import { getPartnerState } from '@/lib/esp-partenaire-queries'
+import { ep } from '@/lib/i18n/esp-partenaire'
 import { requireSupplier } from '@/lib/auth'
 import { formatDate, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -10,18 +13,20 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: getDict(toLocale((await params).locale)).missions.partnerTitle }
 }
 
-/** «المهام المسندة» في فضاء المعماري: مهامو هو برك */
+/** «المهام المسندة» في فضاء المعماري: مهامو هو برك. P4 (07/12/2026): تبويب «المهام المعمارية» في «طلبات الحرفاء» */
 export default async function PartnerMissionsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ ok?: string; err?: string }> }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
   const m = t.missions
   const session = await requireSupplier(locale)
-  const missions = await getPartnerMissions(session.supplierId)
+  const portal = `/${locale}/fournisseur`
+  const [missions, state] = await Promise.all([getPartnerMissions(session.supplierId), getPartnerState(session.supplierId, portal)])
+  const d = ep(locale).req
 
   return (
     <>
-      <PageHeader title={m.partnerTitle} lede={m.partnerLede} />
+      <RequestsHead base={portal} st={state} current="missions" counts={{ contacts: state.newContacts, missions: state.newMissions }} d={d} lede={d.missionsLede} />
       <Flash ok={sp.ok} err={sp.err} t={t} />
       {missions.length === 0 ? (
         <Card>

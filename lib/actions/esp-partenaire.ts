@@ -25,6 +25,7 @@ import { sb } from '@/lib/supabase'
 import { saveArticleAction, setArticleArchivedAction } from '@/lib/actions/articles'
 import { createCatalogAction, deleteCatalogAction } from '@/lib/actions/portfolio'
 import {
+  markLeadsSeenAction,
   addPartnerBranchAction,
   removePartnerBranchAction,
   removePartnerLogoAction,
@@ -431,6 +432,7 @@ const STAY: Record<string, (form: FormData) => Promise<void>> = {
   model: quickModelAction,
   reply: replyLeadAction,
   decline: declineLeadAction,
+  seen: markLeadsSeenAction,
   pack: requestPackStudioAction,
 }
 

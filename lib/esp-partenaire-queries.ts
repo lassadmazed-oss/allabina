@@ -38,6 +38,10 @@ export type PartnerState = {
   newRequests: number
   /** منها طلبات الأسعار برك (حريف على قطعة + فريق) */
   newPriceRequests: number
+  /** منها الاتّصالات الجديدة (صفحة الشركة، تصميم، تمويل…) */
+  newContacts: number
+  /** منها المهام اللي تستنّى ردّو (المعماري) */
+  newMissions: number
   visible: boolean
   completion: Completion
 }
@@ -137,6 +141,8 @@ export const getPartnerState = cache(async (supplierId: string, base: string): P
     itemsAllowed,
     newRequests: fresh.length + rfqs + missions,
     newPriceRequests: priceLeads + rfqs,
+    newContacts: fresh.length - priceLeads,
+    newMissions: missions,
     visible,
     completion: completionOf(input, base),
   }
@@ -148,3 +154,60 @@ export const countersOf = (st: PartnerState): DoorCounters => ({
   items: { count: st.items, max: st.itemsMax },
   requests: st.newRequests,
 })
+
+// ───────────────────────────────────────────────── P4: طلبات الأسعار
+
+type ProjectJoin = {
+  work_kind: string | null
+  housing_type: string
+  city: string | null
+  desired_area_m2: number | null
+  floors: number | null
+  has_plan: boolean | null
+  linear_meters: number | null
+  space_kind: string | null
+  governorates: { name_ar: string; name_fr: string } | null
+}
+
+export type PriceRequest = {
+  id: string
+  full_name: string
+  phone: string
+  email: string | null
+  message: string | null
+  status: string
+  created_at: string
+  quantity: number | null
+  reply_price: number | null
+  reply_days: number | null
+  reply_note: string | null
+  replied_at: string | null
+  article: { id: string; ref: string; name: string; price: number; quantity_mode: 'area' | 'count' | 'fixed' | null } | null
+  project: ProjectJoin | null
+}
+
+const LEAD_FIELDS =
+  'id, full_name, phone, email, message, status, created_at, quantity, reply_price, reply_days, reply_note, replied_at, partner_articles(id, ref, name, price, choice_categories(quantity_mode)), project:housing_requests(work_kind, housing_type, city, desired_area_m2, floors, has_plan, linear_meters, space_kind, governorates(name_ar, name_fr))'
+
+type LeadRow = Omit<PriceRequest, 'article'> & {
+  partner_articles: { id: string; ref: string; name: string; price: number; choice_categories: { quantity_mode: 'area' | 'count' | 'fixed' } | null } | null
+}
+
+const shapeLead = ({ partner_articles: a, ...l }: LeadRow): PriceRequest => ({
+  ...l,
+  quantity: l.quantity === null ? null : Number(l.quantity),
+  reply_price: l.reply_price === null ? null : Number(l.reply_price),
+  article: a ? { id: a.id, ref: a.ref, name: a.name, price: Number(a.price), quantity_mode: a.choice_categories?.quantity_mode ?? null } : null,
+})
+
+/** طلبات الأسعار من الحرفاء (حريف على قطعة من الكاتالوج) — متاع شركة الجلسة برك، الجديدة الأولى */
+export async function getPriceRequests(supplierId: string): Promise<PriceRequest[]> {
+  const { data } = await sb().from('partner_leads').select(LEAD_FIELDS).eq('supplier_id', supplierId).not('article_id', 'is', null).order('created_at', { ascending: false }).limit(300)
+  return ((data ?? []) as unknown as LeadRow[]).map(shapeLead)
+}
+
+/** طلب واحد للردّ عليه — طلب شركة أخرى = غير موجود */
+export async function getMyLead(supplierId: string, id: string): Promise<PriceRequest | null> {
+  const { data } = await sb().from('partner_leads').select(LEAD_FIELDS).eq('id', id).eq('supplier_id', supplierId).maybeSingle()
+  return data ? shapeLead(data as unknown as LeadRow) : null
+}

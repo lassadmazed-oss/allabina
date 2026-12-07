@@ -205,6 +205,9 @@ const ar = {
     mailSubject: 'سومنا على «{item}» — {company}',
     edit: 'بدّل ردّك',
     seeAll: 'كلّ طلبات الأسعار',
+    qtyUnit: { area: 'م²', count: 'قطعة', fixed: 'جزافي' },
+    markSeen: 'علّم الجديد مقري',
+    teamRef: 'طلب الفريق {ref}',
   },
 
   // ── P5 الباك والفواتير ──
@@ -454,6 +457,9 @@ const fr: EspPartenaire = {
     mailSubject: 'Notre prix pour « {item} » — {company}',
     edit: 'Modifier votre réponse',
     seeAll: 'Toutes les demandes de prix',
+    qtyUnit: { area: 'm²', count: 'pièce(s)', fixed: 'forfait' },
+    markSeen: 'Marquer les nouvelles comme lues',
+    teamRef: 'Demande de l’équipe {ref}',
   },
 
   pack: {
