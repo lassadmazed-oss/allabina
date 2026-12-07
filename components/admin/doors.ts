@@ -1,11 +1,13 @@
 import type { NavItem } from '@/components/NavLinks'
 
 /**
- * V4 admin menu: six doors instead of ~46 links (owner, 07/12/2026: "the admin… should look super simple and compact").
- * Pure functions, no database, safe in the browser (the rail and the bottom bar read them).
+ * V4 admin menu. Pure functions, no database, safe in the browser (the rail and the bottom bar read them).
  *
- * Every admin section belongs to one door by the first word of its path, so a door stays lit on its deep pages and after
- * a redirect. What is rare (settings, account) goes to `more`: the account sheet, not a door.
+ * Order F (owner 07/12/2026, "10 or 100 times easier"): the menu is 3 doors, «توّا» · «الملفّات» · «المزيد» (end of this
+ * file). The six groups below (first 07/12 version: "super simple and compact") are now the tiles of «المزيد».
+ *
+ * Every admin section belongs to one group by the first word of its path, so a tile stays lit on its deep pages and after
+ * a redirect. What is rare (settings, account) goes to `more`: the settings tile.
  * The door map follows PLAN.md («الفضاءات كيما استوديو التصميم», A-series) and agent 4's proposal
  * (docs/v4/4-admin-areas.md): partners + showcase one door, catalogue one door with tabs, packs and ads under money.
  */
@@ -123,54 +125,97 @@ export function pageOf<T extends { href: string }>(pathname: string, pages: read
   return best
 }
 
-export type MenuDoor = {
-  key: AdminDoor
+/* ── order F (owner 07/12, "10 or 100 times easier"): 3 doors, the rest as tiles in «المزيد» ── */
+
+/** the menu: «توّا» (what waits for me), «الملفّات» (one file per person), «المزيد» (a sheet of tiles) */
+export const NAV_DOORS = ['today', 'files', 'more'] as const
+export type NavDoor = (typeof NAV_DOORS)[number]
+export const NAV_AI: Record<NavDoor, string> = { today: 'house', files: 'addressbook', more: 'toolbox' }
+
+/** the tiles of «المزيد»: the old doors (minus Today) and the settings. Nothing is deleted: every page lives in one tile. */
+export const MORE_GROUPS = ['clients', 'sites', 'partners', 'catalog', 'money', 'settings'] as const
+export type MoreGroup = (typeof MORE_GROUPS)[number]
+export const GROUP_AI: Record<MoreGroup, string> = { clients: 'team', sites: 'hardhat', partners: 'handshake', catalog: 'bricks', money: 'coins', settings: 'key' }
+
+/** the «المزيد» sheet (the door and the avatar open it; it also holds the account) */
+export const MORE_SHEET = 'ak-more'
+
+/** sections whose detail page is part of a file (you reach them from a project or a request) */
+const FILE_DEEP = new Set(['projets', 'demandes', 'citoyens', 'devis', 'metres', 'chantiers', 'missions', 'consultations'])
+/** the list «الملفّات» opens, the first one the account may open */
+const FILES_HOME = ['/projets', '/demandes', '/citoyens'] as const
+
+/** the lit door of any admin path: Today, a file (the list or a detail page of a file section), or «المزيد» */
+export function navDoorOf(pathname: string): NavDoor | null {
+  const seg = adminSegment(pathname)
+  if (seg === null) return null
+  if (seg === '' || seg === 'notifications') return 'today'
+  if (seg === 'projets') return 'files'
+  if (FILE_DEEP.has(seg) && new RegExp(`^/(?:ar|fr)/admin/${seg}/[^/?#]+`).test(pathname)) return 'files'
+  return 'more'
+}
+
+/** the tile a path belongs to (Today has none; the old `more` door is the settings tile) */
+export function groupOf(pathname: string): MoreGroup | null {
+  const door = adminDoorOf(pathname)
+  if (door === null || door === 'today') return null
+  return door === 'more' ? 'settings' : door
+}
+
+export type MenuDoor = { key: NavDoor; href: string; label: string; ai: string }
+export type MenuGroup = {
+  key: MoreGroup
   href: string
   label: string
-  short: string
   ai: string
-  /** sum of the counters of the door's pages */
+  /** sum of the counters of the tile's pages */
   badge?: number
-  /** the door's pages this account may open, in job order */
+  /** the tile's pages this account may open, in job order */
   pages: NavItem[]
 }
-export type AdminMenu = { doors: MenuDoor[]; more: NavItem[] }
+export type AdminMenu = { doors: MenuDoor[]; groups: MenuGroup[] }
 
 const sumBadges = (pages: readonly NavItem[]): number => pages.reduce((n, p) => n + (typeof p.badge === 'number' ? p.badge : 0), 0)
 const orderOf = (href: string): number => ORDER.get(adminSegment(href) ?? '') ?? 999
 
 /**
- * The menu from the pages this account may open (`adminNavItems`): a door shows when it has at least one page; "Today" shows
- * for everyone except an account that must first change its temporary password (it only gets "my account").
+ * The menu from the pages this account may open (`adminNavItems`).
+ * - «توّا» for everyone except an account that must first change its temporary password (it only gets «المزيد» → my account).
+ * - «الملفّات» when the account may open projects, requests or clients; it opens the first of them.
+ * - «المزيد» always (it is also the account sheet). No counters on the doors: what waits is a line in «توّا»; the tiles keep
+ *   the counters of their pages.
  */
 export function buildAdminMenu(
   items: readonly NavItem[],
   base: string,
-  labels: { doors: Record<AdminDoor, string>; doorsShort: Record<AdminDoor, string> },
+  labels: { nav: Record<NavDoor, string>; groups: Record<MoreGroup, string> },
   mustChangePassword: boolean,
 ): AdminMenu {
-  const doors: MenuDoor[] = []
-  const more: NavItem[] = []
   const seen = new Set<string>()
-  const inDoor = new Map<DoorKey, NavItem[]>()
+  const inGroup = new Map<MoreGroup, NavItem[]>()
   for (const item of items) {
     if (seen.has(item.href)) continue // the trash can be pushed twice by the old menu
     seen.add(item.href)
-    const key = adminDoorOf(item.href) ?? 'more'
-    const list = inDoor.get(key) ?? []
+    if (item.href === `${base}/projets`) continue // a door of its own
+    const key = groupOf(item.href)
+    if (key === null) continue // Today
+    const list = inGroup.get(key) ?? []
     list.push(item)
-    inDoor.set(key, list)
+    inGroup.set(key, list)
   }
-  for (const key of ADMIN_DOORS) {
-    const pages = (inDoor.get(key) ?? []).slice().sort((a, b) => orderOf(a.href) - orderOf(b.href))
-    if (key === 'today') {
-      if (mustChangePassword) continue
-    } else if (pages.length === 0) continue
-    const home = `${base}${DOOR_HOME[key]}`
-    const href = key === 'today' || pages.some((p) => p.href === home) ? home : pages[0].href
-    const badge = key === 'today' ? 0 : sumBadges(pages)
-    doors.push({ key, href, label: labels.doors[key], short: labels.doorsShort[key], ai: DOOR_AI[key], badge: badge || undefined, pages })
+  const groups: MenuGroup[] = []
+  for (const key of MORE_GROUPS) {
+    const pages = (inGroup.get(key) ?? []).slice().sort((a, b) => orderOf(a.href) - orderOf(b.href))
+    if (pages.length === 0) continue
+    const home = key === 'settings' ? null : `${base}${DOOR_HOME[key]}`
+    const href = pages.find((p) => p.href === home)?.href ?? pages[0].href
+    const badge = sumBadges(pages)
+    groups.push({ key, href, label: labels.groups[key], ai: GROUP_AI[key], badge: badge || undefined, pages })
   }
-  for (const item of (inDoor.get('more') ?? []).sort((a, b) => orderOf(a.href) - orderOf(b.href))) more.push(item)
-  return { doors, more }
+  const doors: MenuDoor[] = []
+  if (!mustChangePassword) doors.push({ key: 'today', href: base, label: labels.nav.today, ai: NAV_AI.today })
+  const files = FILES_HOME.map((h) => `${base}${h}`).find((h) => seen.has(h))
+  if (files) doors.push({ key: 'files', href: files, label: labels.nav.files, ai: NAV_AI.files })
+  doors.push({ key: 'more', href: '', label: labels.nav.more, ai: NAV_AI.more })
+  return { doors, groups }
 }

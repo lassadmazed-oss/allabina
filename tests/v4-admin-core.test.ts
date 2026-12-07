@@ -3,6 +3,8 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { SHORT_SESSION_COOKIE, sessionOnly } from '@/lib/ds/remember'
 import { withParam } from '@/components/admin/kit/params'
+import { buildAdminMenu, groupOf, navDoorOf } from '@/components/admin/doors'
+import { v4adminAr, v4adminFr } from '@/lib/i18n/v4/admin'
 
 const read = (p: string) => readFileSync(p, 'utf8')
 
@@ -210,5 +212,67 @@ describe('the project file with the kit (V4, 07/12): one band, sheets for edit a
   it('the shared cards keep their look but the stack spaces them (no double margins)', () => {
     expect(file).toContain('<div className="ak-stack" data-tab={tab}>')
     expect(css).toContain('.ak-stack > *,\n.ak-stack > * > :is(section, div):first-child {\n  margin-block: 0;\n}')
+  })
+})
+
+describe('order F frame (owner 07/12: "10 or 100 times easier"): 3 doors, the rest as tiles in «المزيد»', () => {
+  it('each path lights one door: Today, a file (projects, or the detail page of a file section), or «المزيد»', () => {
+    expect(navDoorOf('/ar/admin')).toBe('today')
+    expect(navDoorOf('/fr/admin/notifications')).toBe('today')
+    expect(navDoorOf('/ar/admin/projets')).toBe('files')
+    expect(navDoorOf('/ar/admin/projets/3f1e2d4c-0000-4000-8000-000000000001')).toBe('files')
+    expect(navDoorOf('/ar/admin/demandes/42')).toBe('files')
+    expect(navDoorOf('/fr/admin/missions/MIS-0003')).toBe('files')
+    expect(navDoorOf('/ar/admin/demandes')).toBe('more')
+    expect(navDoorOf('/ar/admin/materiaux')).toBe('more')
+    expect(navDoorOf('/ar/admin/fournisseurs/3f1e2d4c-0000-4000-8000-000000000001')).toBe('more')
+    expect(navDoorOf('/ar/admin/a-new-section')).toBe('more')
+    expect(navDoorOf('/ar/espace')).toBeNull()
+  })
+  it('the tile of a path: the old door, and the old «more» is the settings tile', () => {
+    expect(groupOf('/ar/admin')).toBeNull()
+    expect(groupOf('/ar/admin/demandes/42')).toBe('clients')
+    expect(groupOf('/ar/admin/fournisseurs')).toBe('partners')
+    expect(groupOf('/fr/admin/prix')).toBe('catalog')
+    expect(groupOf('/ar/admin/utilisateurs')).toBe('settings')
+  })
+
+  const base = '/ar/admin'
+  const labels = { nav: v4adminAr.nav, groups: { ...v4adminAr.doors, clients: v4adminAr.doorsShort.clients, settings: v4adminAr.settings } }
+  const item = (seg: string, badge?: number) => ({ href: seg ? `${base}/${seg}` : base, label: seg || 'home', badge })
+  const all = [item(''), item('projets'), item('suivi', 2), item('demandes', 3), item('materiaux'), item('prix', 1), item('utilisateurs'), item('corbeille'), item('corbeille'), item('compte')]
+
+  it('the super admin: 3 doors, no counters on them; the tiles keep the counters and every page (nothing lost)', () => {
+    const menu = buildAdminMenu(all, base, labels, false)
+    expect(menu.doors.map((d) => d.key)).toEqual(['today', 'files', 'more'])
+    expect(menu.doors.map((d) => d.label)).toEqual(['توّا', 'الملفّات', 'المزيد'])
+    expect(menu.groups[0].label).toBe('الحرفاء') // not «الحرفاء والملفات»: «الملفّات» is a door now
+    expect(menu.doors.find((d) => d.key === 'files')?.href).toBe(`${base}/projets`)
+    expect(menu.doors.some((d) => 'badge' in d)).toBe(false)
+    expect(menu.groups.map((g) => [g.key, g.href, g.badge])).toEqual([
+      ['clients', `${base}/suivi`, 5],
+      ['catalog', `${base}/materiaux`, 1],
+      ['settings', `${base}/utilisateurs`, undefined],
+    ])
+    const reachable = new Set([...menu.doors.map((d) => d.href), ...menu.groups.flatMap((g) => g.pages.map((p) => p.href))])
+    for (const i of all) expect(reachable.has(i.href), i.href).toBe(true)
+    expect(menu.groups.flatMap((g) => g.pages).filter((p) => p.href.endsWith('/corbeille'))).toHaveLength(1)
+  })
+  it('«الملفّات» opens the first list the account has; a temporary password only gets «المزيد» (my account)', () => {
+    expect(buildAdminMenu([item('demandes'), item('citoyens')], base, labels, false).doors.find((d) => d.key === 'files')?.href).toBe(`${base}/demandes`)
+    expect(buildAdminMenu([item('chantiers')], base, labels, false).doors.map((d) => d.key)).toEqual(['today', 'more'])
+    const temp = buildAdminMenu([item('compte')], base, labels, true)
+    expect(temp.doors.map((d) => d.key)).toEqual(['more'])
+    expect(temp.groups.map((g) => g.key)).toEqual(['settings'])
+  })
+  it('the «المزيد» door and the avatar open the same sheet: tiles first, then the account', () => {
+    const shell = read('components/admin/AdminShell.tsx')
+    expect(shell.match(/target=\{MORE_SHEET\}/g)).toHaveLength(2)
+    expect(shell.indexOf('<MoreSlot')).toBeLessThan(shell.indexOf('<SpacesSlot'))
+    expect(read('components/admin/AdminNav.tsx')).toContain('aria-controls={MORE_SHEET}')
+    expect(read('styles/v4/admin.css')).toContain('grid-template-columns: repeat(3, minmax(0, 1fr));')
+  })
+  it('the door names are short, in both languages', () => {
+    for (const nav of [v4adminAr.nav, v4adminFr.nav]) for (const w of Object.values(nav)) expect(w.split(/\s+/).length).toBeLessThanOrEqual(2)
   })
 })

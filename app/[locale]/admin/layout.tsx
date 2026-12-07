@@ -30,9 +30,10 @@ export default async function AdminLayout({
   const session = await requireStaff(locale, undefined, { allowTemporary: true })
   const base = `/${locale}/admin`
 
-  // the pages this account may open, with their counters (lib/admin-nav.ts) → the six doors (components/admin/doors.ts)
+  // the pages this account may open, with their counters (lib/admin-nav.ts) → 3 doors + the tiles of «المزيد» (components/admin/doors.ts)
+  const v = t.v4admin
   const menu = adminNavItems(session, t, base).then((items) =>
-    buildAdminMenu(items, base, { doors: t.v4admin.doors, doorsShort: t.v4admin.doorsShort }, session.mustChangePassword),
+    buildAdminMenu(items, base, { nav: v.nav, groups: { ...v.doors, clients: v.doorsShort.clients, settings: v.settings } }, session.mustChangePassword),
   )
   // تحت الاسم أدوار الفريق برك (lib/auth.ts: مقروّة مرّة في الطلب، و«اليوم» ياخذها من نفس القراية)
   const role = getStaffRoleNames().then((names) => names.map((r) => nameOf(locale, r)).join(' · '))

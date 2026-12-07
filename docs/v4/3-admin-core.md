@@ -1,13 +1,14 @@
 # Agent 3, admin frame, kit, speed, clients / projects / worksite
 
-> **NEXT after restart (07/12):** `git merge v4/base` (the manager's f610c0c email fix + 2e48c7e order F). Then, until the
-> owner says go on the F6 proposal below: demandes/[id] «يحبّ يبدا: …» in the top meta row (`#request-start`, only when
-> `wanted_start` is not null, gold when `startsSoon`) with `components/admin/requests/wanted.ts`; texts
-> `v4admin.requests.{wantedStartLine, soon}` (ar «يحبّ يبدا: {month}» / «يبدا قريب», fr «Début souhaité : {month}» /
-> «Début proche»); a «يبدا قريب» pill in the requests list for open requests; a unit test. The team email is done (base).
-> On "database ready": test the main admin for 58 415 520 (see Ask the owner), check-access, speed numbers.
+> **NEXT (07/12, owner's go on F6: "Yes, build it", manager confirmed):** build F6 in steps, each committed with shots,
+> tests and F5 counts. 1. Frame: 3 doors + «المزيد» tiles **done** (see Done). 2. «توّا»: one list, first line gold, search
+> on top, waits folded, no hello / counters / pay / partner cards. 3. «الملفّات»: projects + requests without a project at
+> stage «المطلب», one search + 4 chips. 4. The file on one page (demandes/[id] in the same layout, with «يحبّ يبدا» from
+> `components/admin/requests/wanted.ts`). 5. Sheets: approve + send the quote first, with a validated `back` on each shared
+> action used (backTo pattern, listed under Needs). On "database ready": the main admin for 58 415 520, check-access, speed,
+> and the live look of the frame (its row stays `unverified` until then).
 
-## F6 proposal, 07/12: the admin 10x simpler (owner's order F; waiting for the owner's go)
+## F6 proposal, 07/12: the admin 10x simpler (owner's order F; owner's go 07/12, building)
 
 MOCK shots in `Desktop\allabina-v4\shots\3-admin-core\proposal-simple\`:
 - `F6-before-after-375.png`: Today, projects list, project file, before and after, with the counts under each.
@@ -105,6 +106,21 @@ reception in sheets) → missions, montage, kashf.
 - Every screen: 1366 and 375 px, ar and fr, tsc, tests, then a commit.
 
 ## Done
+
+- **07/12 · F6 step 1, the frame: 3 doors** (tsc clean, vitest 222 files · 2987 tests green; MOCK shots, the database is not
+  up: `shots/3-admin-core/f-frame/frame-{today,more,tile}-{ar,fr}-{375,1366}.png`):
+  - Menu = «توّا» · «الملفّات» · «المزيد» (`components/admin/doors.ts`: `NAV_DOORS`, `navDoorOf`, `groupOf`, new
+    `buildAdminMenu` → `{doors, groups}`). «الملفّات» opens the first of projects / requests / clients the account has, and
+    stays lit on the detail page of any file section (projets, demandes, citoyens, devis, metres, chantiers, missions,
+    consultations). No counters on the doors: what waits is a line in «توّا»; the tiles keep their pages' counters.
+  - «المزيد» = one sheet (the door and the avatar open it): 6 tiles (clients, sites, partners + showcase, catalogue + prices,
+    money, settings), then other spaces, display, language, site, log out. Every page is still in a tile: nothing deleted
+    (test: every menu page reachable, the trash once).
+  - Inside a tile: the rail shows «المزيد» lit, the tile name and its pages; the phone shows the tile name on top and its
+    pages as one chip row. `adminDoorOf` and the six groups stay (agent 4's tests, the tile map).
+  - Counts (super admin): first-level menu 6 doors → 3; bottom bar 6 → 3; links in the menu at once 46 → 3 doors, then
+    6 tiles in one tap. The clients tile is «الحرفاء» (not «الحرفاء والملفات»: «الملفّات» is a door now).
+  - Not changed: `lib/admin-nav.ts` (who sees which page), the old `lib/admin-doors.ts` (tests still import it).
 
 - **07/12 · Scope A, the admin frame and kit** (tsc clean, vitest 208 files · 2816 tests green):
   - `components/admin/AdminShell.tsx` + `AdminNav.tsx`: own frame. Desktop rail = 6 doors (open door's pages under it) + bell +
@@ -360,8 +376,6 @@ None yet.
 
 - To confirm (projects list, 07/12, done by the manager's rule): the technical lead as a 22px initial in the card's corner,
   and a «مشاريعي» chip (the projects I lead). Keep both? (The F6 proposal keeps «مشاريعي» and drops the initial.)
-- **F6 proposal (above): go?** It merges the request, client and project pages into one file and the menu into 3 doors.
-  Nothing is deleted; the daily path changes.
 - **58 415 520 as the main admin** (owner, 07/12; local database first, the live site is the owner's call). Read in the
   code, to test on "database ready":
   - Keeps the client space: yes. Spaces follow the rows tied to the account (`citizens.user_id`), not `users.kind`
