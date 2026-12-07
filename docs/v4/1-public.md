@@ -2,7 +2,7 @@
 
 Branch `v4/1-public`, port 3311. New texts in `lib/i18n/v4/public.ts` (`dict.v4public`), new public styles in `styles/ds*`.
 
-**NEXT:** order F proposal for the manager (count the visitor's path home → «ابعثلنا»: pages, taps, fields, words on each first screen; MOCK before → after + F5 counts; rules F1–F6 in TRACKS.md), then the side-by-side pass page by page against the design twins (home DOM must go under 1500). When the manager says «database ready»: shoot the real home with real partners, the priced /projet, and fill the `unverified` rows.
+**NEXT:** the order F proposal is sent (section below), waiting for the owner's go. Now the side-by-side pass page by page against the design twins (home DOM must go under 1500). When the manager says «database ready»: shoot the real home with real partners, the priced /projet, and fill the `unverified` rows.
 
 ## Plan
 
@@ -282,6 +282,73 @@ Element counts include header and footer, on the dev server. KB is measured on a
   in the «ابعثلنا» link (`carry()`), with `wantedStartMonths()`: «في أقرب وقت» = this month, «خلال 3 شهور» = +3, «خلال 6 شهور» =
   +6, «مازلت نخمّم» = no param. The answer stays in the note too. Agent 2's step-5 field reads it. Test in
   `tests/v4-public.test.ts` (each value passes `parseWantedStart`). Full suite 2983/2983, `tsc` clean.
+
+## Order F proposal: the visitor's path, home → «ابعثلنا» (08/12, waiting for the owner's go)
+
+Measured on the dev server at 375 px (phone), Arabic, house path («بناء دار»), a visitor with no account, every default accepted.
+Words = words visible on the first screen; taps = taps to move on (typing not counted). Same measuring script for before and
+after (`scratchpad/measure.js`). Shots in `shots/1-public/f-path/` (`before-*`, `after-*`). The simulator panes can't open
+without the database (they show «قيد التحضير»), so their questions are counted from the code (`SimWizard.tsx`) and the
+first-screen count comes from the design twin `simulateur.html`, which the app ports as is. Step 5 needs an account: counted
+from the code (agent 2's page).
+
+**Before (today):**
+
+| # | Screen | Page | Words on first screen | Gold buttons | Questions | Taps to move on |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Home | `/` | 44 (+ the install banner) | 2 (both to `/commencer`) | 0 | 1 |
+| 2 | Pick a project | `/commencer` | 43 | 1 (the header's «ابدأ مشروعك», on the page it opens) | 1 (7 cards) | 1 |
+| 3 | Simulator pane 1 «المشروع» | `/simulateur` | 70 (design twin), 5.4 screens tall | 1 | 5: presets, type, governorate, area, floors | 1 |
+| 4 | Pane 2 «الأشغال الكبرى» | same | — | 1 | 4: walls, foundation, ready-mix, method | 1 |
+| 5 | Pane 3 «الثانوية» | same | — | 1 | 2 (5 controls): plumbing, 4 extras | 1 |
+| 6 | Pane 4 «التشطيبات» | same | — | 1 | 5: finish level, floors, windows, doors, scope | 1 |
+| 7 | Estimate | same (`#resultat`) | — | 2 («اختار التشطيبات», «ابعث») | 0 | 1 |
+| 8 | Sign-up | `/citoyen/inscription` | 42 | 1 | 6: first name, last name, phone, governorate, password, password again (+ email) | 1 |
+| 9 | Step 5 «ابعثلنا» | `/citoyen/demandes/nouvelle` | (needs an account) | 1 | 8: type, area, governorate, city, plan y/n (+ file), architect y/n (+ which), budget, note; + start month (coming) | 3 (2 required radios + send) |
+
+Totals: **5 pages, 9 screens, 30 questions (31 with the start month), 11 taps**, 42–70 words per first screen. The governorate
+is asked 3 times (wizard, sign-up, step 5); type and area twice. The optional catalogue detour adds 2 pages (`/choix`, `/projet`).
+
+**After (proposal, mock shots `after-1-home`, `after-2-calc`, `after-3-result`, `after-4-send`):**
+
+| # | Screen | Page | Words on first screen | Gold buttons | Questions | Taps |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Home: title, «احسب داري», quiet link «مشروع آخر» | `/` | 9 | 1 | 0 | 1 |
+| 2 | Calculator: type (دار / فيلا / عمارة), area, floors; quiet «المزيد» | `/commencer` (house by default) | 15 | 1 «احسب» | 3 | 1 |
+| 3 | Estimate: the total in figures and words, finish level (default «متوسّط»), quiet «بدّل» | same page | 18 | 1 «ابعثلنا» | 1 (pre-chosen) | 1 |
+| 4 | Send sheet over the estimate: name, phone, governorate | same page (sheet) | 5 of its own | 1 «ابعث» | 3 | 1 |
+
+Totals: **2 pages, 4 screens, 6 questions (+1 pre-chosen), 4 taps**, 9–18 words per first screen, each question asked once.
+
+| F5 count | Before | After | Cut |
+| --- | --- | --- | --- |
+| Pages | 5 (7 with the catalogue) | 2 | −60 % |
+| Screens | 9 | 4 | −56 % |
+| Questions | 30 | 6 (+1 pre-chosen) | −80 % |
+| Taps to send | 11 | 4 | −64 % |
+| Words on a first screen | 42–70 | 9–18 | −60 to −85 % |
+| Gold buttons per screen | up to 2 | 1 | |
+
+**Nothing is deleted (fold or hide):**
+- The 13 other simulator questions (presets, walls, foundation, ready-mix, method, plumbing, the 4 extras, floors, windows,
+  doors, scope) move behind «المزيد» on the calculator, the same panes in a sheet. The finish level picks their defaults
+  (the simulator already links level → floors, windows, doors: `LEVEL_LINK`).
+- `/commencer`'s 7 project kinds: «احسب داري» goes straight to the house; the others (fence, shop, building, factory,
+  extension, existing) stay one tap away behind «مشروع آخر» (today's page).
+- The home's lead paragraph, «تعرّف على فريقنا», the photo counter and the 3 badges leave the first screen only (they stay
+  lower on the home).
+- Step 5's city, plan, architect, budget, note and start month become optional («زيد تفاصيل» in the sheet, or later in the
+  client space); the team calls the client anyway.
+- Sign-up: one name field; no password repeat; email stays optional behind «المزيد».
+- The catalogue (`/choix`, `/projet`) stays as an optional detour from «بدّل».
+
+**What it needs from others (not built until the owner says go):**
+- Owner decision (security): send from the sheet with name + phone, no password typed there. The account gets its password
+  later (SMS code where it is on, or «اختار كلمة سرّ» in the client space). Today a password is required to sign up.
+- Agent 3 / manager (auth and actions): one action that creates the account and the request together from the sheet; the
+  `gate_estimate` setting (account before the estimate) would have to move to the send step.
+- Agent 2: step 5 with only the governorate required, the rest optional.
+- Agent 1 (me): home hero, the one-screen calculator, the estimate, the send sheet; port to the design files after the go.
 
 ## Closed loop: where each piece lands (07/12, from the code; to be walked on the local database)
 
