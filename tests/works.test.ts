@@ -107,15 +107,18 @@ describe('التهيئة: بلا أشغال كبرى، مباشرة إلى ال�
 
   it('في المحاكي: لا رقم، وأزرار إلى الاختيارات، المعماري الداخلي، المعماري والمطلب', () => {
     // حتّى آخر بطاقة النتيجة (قبل «الخطوة الجاية» وشاشة «كيفاش نخلّص؟» متاع الدار)
-    const shop = SIM.slice(SIM.indexOf("{kind === 'amenagement' && space && surfaceOk && ("), SIM.indexOf('<div id="sim-actions"'))
+    // التصميم (07/12/2026): بطاقة «التقدير المفصّل» متاع المحلّ (shopSheet) — بلا مبلغ
+    const shop = SIM.slice(SIM.indexOf('const shopSheet = () =>'), SIM.indexOf('const gate = () =>'))
     expect(shop).not.toContain('formatMoney')
-    expect(SIM).toContain("const shopFields: Record<string, string> = { work_kind: 'amenagement', space_kind: space, housing_type: 'autre', area_m2: String(surfaceValue ?? ''), floors: '1' }")
-    // الاختيارات قاعدة، اختيارية تحت «ابدا دراسة التهيئة» (التقرير الخارجي، 28/11/2026)
-    expect(shop).toContain("{choicesButton(shopFields, t.journey.choicesFirst, 'sim-shop-choices-button', 'quiet')}")
+    expect(shop).not.toContain('<Dt ')
+    expect(SIM).toContain("? { work_kind: 'amenagement', space_kind: space, housing_type: 'autre', area_m2: String(surfaceValue), floors: '1' }")
+    // الاختيارات قاعدة، اختيارية بعد «ابدا دراسة التهيئة» (التقرير الخارجي، 28/11/2026)
+    expect(shop).toContain("{nextFinish('sim-shop-choices-button')}")
     expect(SIM).toContain('<input type="hidden" name="then" value="choix" />')
     expect(shop).toContain('`/${locale}/architectes?type=interieur`')
     expect(shop).toContain('`/${locale}/architectes`')
-    expect(shop).toContain('travaux=amenagement&espace=${space}&surface=${surfaceValue}')
+    expect(shop).toContain('id="sim-next" href={sendHref}')
+    expect(SIM).toContain('const shopSend = requestHref(`travaux=amenagement&espace=${space}&surface=${surfaceValue}`)')
     expect(AMENAGEMENT_AREA.min).toBeGreaterThanOrEqual(20)
   })
 
@@ -134,15 +137,18 @@ describe('«كلّ بوطون يهزّك لانترفاس أخرى»', () => {
     expect(SIM).not.toContain("{view === 'kinds' && (")
     // و«كيفاش نخلّص؟» شاشة ثالثة للدار (?pay=1، 24/11/2026 — tests/paiement.test.ts)
     expect(SIM).toContain("const view: 'form' | 'result' | 'pay' = done && !editing ? (paying ? 'pay' : 'result') : 'form'")
-    expect(SIM).toContain("{view === 'form' && (")
+    // التصميم (07/12/2026): المعالج (SimWizard) في «المعطيات» برك، والبطاقات في «التقدير»
+    expect(SIM).toContain("view === 'form' && !(kind === 'construction' && stages.length === 0) ? (")
     // 23/11/2026: النتيجة تُعرض ما لم يكن الباب قبل التقدير مفتوحاً على زائر (tests/sms-code.test.ts)
-    expect(SIM).toContain("{view === 'result' && !gated && (")
-    // كلّ نموذج يفتح على الخطوات والنتيجة تحتها مباشرة، لا في أسفل الصفحة
-    expect(SIM.match(/<form method="get" action=\{`\$\{path\}#sim-steps`\}/g)?.length).toBe(3)
-    expect(SIM).toContain('<JourneySteps id="sim-steps" t={t} steps={journeySteps(kind)}')
+    expect(SIM).toContain("{!gated && view === 'result' && kind === 'construction' && houseSheet()}")
+    // المعالج يبعث للعنوان (GET) ويفتح على النتيجة مباشرة، لا في أسفل الصفحة
+    expect(read('components/ds/wizard/SimWizard.tsx')).toContain('const submit = () => router.push(`${path}?${query().toString()}#resultat`)')
+    expect(SIM).toContain('<article className="wz-card sheet" aria-labelledby="sheet-title" id="resultat">')
+    expect(SIM).toContain('<WzHero')
+    expect(SIM).toContain('<section className="wz" id="sim-steps"')
     expect(read('components/JourneySteps.tsx')).toContain('flex scroll-mt-20 flex-wrap')
     // والنتيجة ترجع إلى معطياتها بضغطة
-    expect(SIM).toContain('const editHref = `${path}?${kindQuery}&edit=1#sim-steps`')
+    expect(SIM).toContain('const editHref = `${path}?${kindQuery}&edit=1#main`')
   })
 
   it('روابط قديمة (?type=…، ?method=bloc) تفتح الدار مباشرة', () => {

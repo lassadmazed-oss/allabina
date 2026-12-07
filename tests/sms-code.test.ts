@@ -208,8 +208,13 @@ describe('الأبواب', () => {
     // «الحاسبة الذكية» (05/12/2026، صاحب المشروع: «المبلغ يبان بالكل … الكود بركة كي يبعث المطلب»): الدار ما تتسكّرش
     // وهي تحسب؛ المحاكي القديم (الحاسبة مسكّرة من الإدارة) يقعد بالباب كيما قبل
     expect(SIM).toContain("const gated = (view === 'result' || view === 'pay') && smsSettings.gate_estimate && !session && ((kind === 'construction' && !smart) || (kind === 'cloture' && clotureTotal !== null))")
-    expect(SIM).toContain("{view === 'result' && !gated && (")
-    const gate = SIM.slice(SIM.indexOf('<section id="sim-gate"'), SIM.indexOf("{view === 'result' && !gated && ("))
+    // التصميم (07/12/2026): الباب بطاقة وحدها في بلاصة «التقدير المفصّل»، والبطاقات ما تتعرضش معاه
+    expect(SIM).toContain("{!gated && view === 'result' && kind === 'construction' && houseSheet()}")
+    expect(SIM).toContain("{!gated && view === 'pay' && paySheet()}")
+    expect(SIM).toContain('{gated && gate()}')
+    const gate = SIM.slice(SIM.indexOf('const gate = () =>'), SIM.indexOf('const fresh = '))
+    expect(gate).not.toContain('<Dt ')
+    expect(gate).not.toContain('<Words ')
     expect(gate).not.toContain('formatMoney(')
     expect(gate).not.toContain('<AmountWords')
     expect(gate).toContain('<PhoneDoor locale={locale} t={t} next={resultHref} idPrefix="gate" submit={t.sms.gateSubmit} />')

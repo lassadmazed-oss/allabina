@@ -232,13 +232,15 @@ describe('المحاكي لا يُري المواطن رقماً قبل النش
 
   it('المحاكي والاختيارات مربوطان: النتيجة تأخذه إلى «اختر ما يدخل دارك» بمعطيات داره', () => {
     const page = readFileSync('app/[locale]/simulateur/simulateur-view.tsx', 'utf8')
-    expect(page).toContain('id="sim-finish"')
+    // التصميم (07/12/2026): «التالي: التشطيبات» وخطوة «التشطيبات» في الشريط يبعثو نفس الفورم المخبّي (form="sim-choices")
+    expect(page).toContain("{nextFinish('sim-next')}")
+    expect(page).toContain('<button className="wz-next" type="submit" form="sim-choices" id={id}>')
     // مسار واحد (21/11/2026): نفس الزرّ للحريف (لوحته) وللزائر (متصفّحه إلى أن يعمل حسابه)
-    expect(page).toContain('<form action={startChoicesAction} className="grid sm:block">')
-    expect(page).toContain('housing_type: run.type,')
+    expect(page).toContain('<form id="sim-choices" action={startChoicesAction} hidden>')
+    expect(page).toContain('{ housing_type: run.type, area_m2: String(run.input.area)')
     expect(page).toContain('...(run.method ? { construction_method: run.method.code } : {}),')
     // أوديت 05/12/2026: اختيارات الحاسبة تمشي مع داره للوحة
-    expect(page).toContain('...Object.fromEntries(runQuery(run)),')
+    expect(page).toContain('...Object.fromEntries(runQuery(run)) }')
     expect(page).toContain('<input type="hidden" name="then" value="choix" />')
     // العودة بعد الحفظ: الكاتالوج أو اللوحة — لا عنوان من النموذج
     const boardActions = readFileSync('lib/actions/board.ts', 'utf8')

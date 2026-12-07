@@ -128,7 +128,8 @@ describe('«احجز استشارة»', () => {
 
   it('شاشة وحدها تحت الحاسبة، والزرّ تحت النتيجة بنفس المدخلات', () => {
     expect(read('components/HasibaResult.tsx')).toContain('id="h-consult" href={consultHref}')
-    expect(read('app/[locale]/simulateur/simulateur-view.tsx')).toContain('consultHref={`${path}/consultation?${query.toString()}`}')
+    // التصميم (07/12/2026): الرابط تحت «التقدير المفصّل»، بنفس مدخلات التقدير
+    expect(read('app/[locale]/simulateur/simulateur-view.tsx')).toContain('<Link className="fin-link" id="h-consult" href={`${path}/consultation?${query.toString()}`}>')
     const page = read('app/[locale]/simulateur/consultation/page.tsx')
     expect(page).toContain('return { ...NOINDEX, title: getDict(toLocale((await params).locale)).consult.title }')
     expect(page).toContain('<AmountWords amount={ok.result.low}')

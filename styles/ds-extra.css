@@ -141,3 +141,34 @@ body:has(.ds-chrome) { background: #F7F5EF; }
 /* المسطرة بالفرنساوي: تمتلى من اليسار (التصميم يحطّها rtl وتمتلى من اليمين) */
 [dir='ltr'] :where(.ds-c-wizard) .rng input[type='range'] { direction: ltr; }
 [dir='ltr'] :where(.ds-c-wizard) .rng input[type='range']::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--yellow) var(--p), #E6E1D5 var(--p)); }
+
+/* المحاكي (simulateur.html، 07/12/2026) — زايد على التصميم في نفس لغتو: حروف المبالغ تحت اللوطات والمجاميع، «كيفاش نخلّص؟»،
+   الروابط تحت «التقدير المفصّل» والتنبيهات فوق البطاقة */
+:where(.ds-c-wizard) .ds-sim-notes { display: grid; gap: 10px; margin-bottom: 16px; position: relative; z-index: 1; }
+:where(.ds-c-wizard) .ds-sim-notes .sheet-note { margin-top: 0; }
+:where(.ds-c-wizard) .lot > .ds-lot-words { padding: 0 18px 10px; background: #FBF9F4; text-align: end; }
+:where(.ds-c-wizard) .lot li b .ds-words { text-align: end; }
+:where(.ds-c-wizard) .lot li .ds-lot-check { width: 16px; height: 16px; color: #1F8A4C; }
+:where(.ds-c-wizard) .totals li b { display: grid; justify-items: end; gap: 2px; }
+:where(.ds-c-wizard) .totals li b .ds-words { max-width: 230px; text-align: end; }
+:where(.ds-c-wizard) .totals li.ds-totals-note { padding-top: 10px; font-size: 13px; line-height: 1.75; color: #A9B0B8; }
+:where(.ds-c-wizard) .totals li.ds-totals-note b { display: inline; color: #fff; }
+:where(.ds-c-wizard) .sheet-box > .ds-words { margin-top: 4px; }
+:where(.ds-c-wizard) .ds-pay { margin: 4px 0 10px; }
+:where(.ds-c-wizard) .ds-pay li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 9px 0; font-size: 14px; }
+:where(.ds-c-wizard) .ds-pay li + li { border-top: 1px dashed #E6E1D5; }
+:where(.ds-c-wizard) .ds-pay li span { flex: 1; color: var(--muted); }
+:where(.ds-c-wizard) .ds-pay li b { font-family: var(--font-head); font-weight: 600; white-space: nowrap; }
+:where(.ds-c-wizard) .ds-pay li .ds-words { flex-basis: 100%; text-align: end; }
+:where(.ds-c-wizard) .ds-pay-form { display: grid; gap: 8px; justify-items: start; }
+:where(.ds-c-wizard) .ds-pay-form .num-in input { width: 160px; }
+:where(.ds-c-wizard) .ds-sim-links { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: 18px; }
+:where(.ds-c-wizard) .sheet > .est-note { margin-top: 12px; text-align: start; color: var(--muted); }
+:where(.ds-c-wizard) .sheet > .est-note a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+:where(.ds) .ds-dt { white-space: nowrap; }
+:where(.ds-c-wizard) .ds-pay-bar { display: flex; gap: 3px; height: 8px; margin: 12px 0 2px; border-radius: 8px; overflow: hidden; background: #EFEBE2; }
+:where(.ds-c-wizard) .ds-pay-bar i { flex: 0 1 0; min-width: 4px; height: 100%; }
+:where(.ds-c-wizard) .ds-pay-bar i:nth-child(4n + 1) { background: var(--yellow); }
+:where(.ds-c-wizard) .ds-pay-bar i:nth-child(4n + 2) { background: #C98F2E; }
+:where(.ds-c-wizard) .ds-pay-bar i:nth-child(4n + 3) { background: var(--ink); }
+:where(.ds-c-wizard) .ds-pay-bar i:nth-child(4n + 4) { background: #8E969F; }

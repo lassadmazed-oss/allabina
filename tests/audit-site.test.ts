@@ -67,18 +67,23 @@ describe('الحاسبة أوضح', () => {
   const SIM = read('app/[locale]/simulateur/simulateur-view.tsx')
 
   it('المحلّ: «ابدا دراسة التهيئة» هي الخطوة الجاية، بلا رقم مخترع', () => {
-    const shop = SIM.slice(SIM.indexOf("{kind === 'amenagement' && space && surfaceOk && ("), SIM.indexOf('<div id="sim-actions"'))
+    // التصميم (07/12/2026): بطاقة «التقدير المفصّل» متاع المحلّ (shopSheet) — الملاحظة، «ابدا دراسة التهيئة»، وحتّى مبلغ
+    const shop = SIM.slice(SIM.indexOf('const shopSheet = () =>'), SIM.indexOf('const gate = () =>'))
     expect(shop).toContain('{w.amenagementNote}')
     expect(shop).toContain('{w.studyAmenagement}')
     expect(shop).not.toContain('formatMoney')
+    expect(shop).not.toContain('<Dt ')
+    expect(shop).not.toContain('totals(')
     expect(ar.works.studyAmenagement).toBe('ابدا دراسة التهيئة')
   })
 
   it('الدار: شنوّة داخل في المرحلة وشنوّة لا، من لوطات الأشغال (/admin/lots)', () => {
     expect(read('lib/public-cache.ts')).toContain("export const publicStageLots = kept('stage-lots'")
     expect(SIM).toContain('publicStageLots()')
-    const box = SIM.slice(SIM.indexOf('<div id="sim-included"'), SIM.indexOf('{run.result.optionLines.length > 0 && ('))
-    expect(box).toContain('STAGE_PARTS[run.stage]')
+    expect(SIM).toContain('const parts = STAGE_PARTS[run.stage] as readonly string[]')
+    const box = SIM.slice(SIM.indexOf('id="sim-included"'), SIM.indexOf('id="sim-range"'))
+    expect(box).toContain('.filter((part) => parts.includes(part))')
+    expect(box).toContain("stageLots.some((l) => !parts.includes(l.stage_part ?? ''))")
     expect(box).toContain('{t.sim.notIncluded}')
     expect(box).toContain('{t.sim.includedTaxNote}')
     expect(ar.sim.includedTitle).toBe('شنوّة داخل في هالتقدير')

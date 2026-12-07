@@ -12,6 +12,9 @@ const read = (file: string) => readFileSync(file, 'utf8')
 const SIM = read('app/[locale]/simulateur/simulateur-view.tsx')
 const SUMMARY = read('components/SimSummary.tsx')
 const AREA = read('components/SimAreaInput.tsx')
+// التصميم (07/12/2026): المعطيات والتقدير الحيني في معالج simulateur.html (wizard.js)
+const WIZ = read('components/ds/wizard/SimWizard.tsx')
+const WIZ_CSS = read('styles/ds/wizard.css')
 const HEADER = read('components/PublicHeader.tsx')
 const CSS = read('app/globals.css')
 
@@ -26,29 +29,38 @@ describe('الهويّة الصفراء: الرأس والحاسبة', () => {
 
   it('«ملخّص مشروعك» بلا فلوس: التقدير يتحسب في الخادم ويبان في الشاشة الجاية (وباب الكود قبلو للزائر)', () => {
     for (const money of ['formatMoney', 'AmountWords', 'runSimulation', 'formatPercent']) expect(SUMMARY, money).not.toContain(money)
-    expect(SIM).toContain('<SimSummary')
-    // الأمثلة («ابدأ من مثال») تعبّي النموذج برك: edit=1، والحساب كي يضغط
-    expect(SIM).toContain("q.set('edit', '1')")
+    // البطاقة الفحمية: «ملخّص مشروعك» بلا رقم في الدار العادية (الرقم في «التقدير المفصّل»، بعد الباب)؛ الحاسبة الذكية
+    // والسور يحسبو في الحين (05/12/2026، «المبلغ يبان بالكل»)، والسور يقعد بلا ثمن قبل الكود كي الباب محلول
+    expect(WIZ).toContain('const hasNumber = !!r || clotureTotal !== null')
+    expect(WIZ).toContain('{hasNumber ? h.live : sim.summaryTitle}')
+    expect(SIM).toContain('rate: liveGated ? 0 : clotureRate')
+    // الأمثلة («نماذج مشاريع جاهزة») تعبّي المعطيات برك، والحساب المفصّل كي يضغط
+    expect(WIZ).toContain('const PRESETS:')
+    expect(WIZ).toContain('const submit = () => router.push(`${path}?${query().toString()}#resultat`)')
   })
 
   it('المساحة: الشريط والأمثلة يبدّلو الخانة اللي تتبعث (name="area")، والملخّص يتبعهم', () => {
     expect(AREA).toContain('name={name}')
-    expect(SIM).toMatch(/<SimAreaInput[\s\S]*?name="area"/)
+    expect(WIZ).toContain('<WzRange id="area" name="area"')
     expect(AREA).toContain("new Event('sim:change', { bubbles: true })")
     expect(SUMMARY).toContain("'sim:change'")
   })
 
   it('البطاقتين الفحميتين تقعدو ثابتين على الحاسوب: حتّى «position» على .sim-dark (كان يقتل lg:sticky)', () => {
-    expect(SIM).toContain('id="sim-summary" className="sim-dark rounded-2xl p-5 sm:p-6 lg:sticky lg:top-24')
-    expect(SIM).toContain('id="sim-result-card" className="sim-dark rounded-2xl p-5 sm:p-6 lg:sticky lg:top-24')
+    // التصميم: البطاقة الفحمية (`.est`) والجنب (`.side`) ثابتين بـ position: sticky في wizard.css
+    expect(WIZ).toContain('<aside className="est" id="est"')
+    expect(WIZ_CSS).toContain(':where(.ds-c-wizard) .side { position: sticky;')
+    expect(WIZ_CSS).toMatch(/position: sticky; top: calc\(var\(--header-h\) \+ 6px\); overflow: hidden;/)
     const block = CSS.slice(CSS.indexOf('\n.sim-dark {'), CSS.indexOf('}', CSS.indexOf('\n.sim-dark {')))
     expect(block.length).toBeGreaterThan(20)
     expect(block).not.toMatch(/\bposition\s*:/)
   })
 
   it('«كيف يتوزّع التقدير»: نسب أجزاء البرنامج نفسها (نفس أجزاء التفصيل)، والكلمات الجديدة بلا «تشطيب كامل»', () => {
-    expect(SIM).toContain('id="sim-split"')
-    expect(SIM).toContain('splitParts.map(')
+    // التصميم: الشريط (`est-bar`) والنسب (`est-lots`) من ركائز الحاسبة نفسها
+    expect(WIZ).toContain('<div className="est-bar" data-e="bar" aria-hidden="true">')
+    expect(WIZ).toContain('{pillars.map((p, i) => (')
+    expect(WIZ).toContain('(<bdi dir="ltr">{share(p[main])} %</bdi>)')
     for (const dict of [ar, fr]) {
       const words = [dict.sim.presetsTitle, dict.sim.presetsHint, dict.sim.summaryTitle, dict.sim.summaryNote, dict.sim.splitTitle].join(' ')
       expect(words).not.toMatch(/تشطيب كامل|مفتاح في اليد|clé en main|finition complète/i)

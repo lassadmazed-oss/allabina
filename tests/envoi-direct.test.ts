@@ -36,22 +36,28 @@ describe('«طلبت الأشغال الكبرى، تعطيني كان الأش�
     expect(SIM).not.toContain('id="sim-stages"')
     expect(SIM).not.toContain('t.sim.ladderTitle')
     expect(SIM).not.toContain('t.sim.yourChoice')
-    expect(SIM).toContain('const otherStages = run?.ok ? stages.filter((x) => x !== run.stage) : []')
-    expect(SIM).toContain('<p id="sim-other-stage"')
+    // التصميم (07/12/2026): المرحلة الأخرى رابط تحت «التقدير المفصّل» (houseSheet)
+    expect(SIM).toContain('const otherStages = stages.filter((x) => x !== run.stage)')
+    expect(SIM).toContain('id={`sim-other-stage-${x}`}')
     // الرابط يحمل نفس الدار بالمرحلة الأخرى، ولا رقم يُكتب فيه
     expect(SIM).toContain("other.set('stage', x)")
-    const link = SIM.slice(SIM.indexOf('<p id="sim-other-stage"'), SIM.indexOf('{t.sim.detailTitle}'))
+    const link = SIM.slice(SIM.indexOf('{otherStages.map((x) => ('), SIM.indexOf('id="sim-other-kind"'))
+    expect(link).toContain('{(j.otherStage as Record<string, string>)[x]}')
     expect(link).not.toContain('formatMoney(')
+    expect(link).not.toContain('<Dt ')
     for (const dict of [ar, fr]) for (const stage of PUBLIC_STAGES) expect(dict.journey.otherStage[stage], stage).toBeTruthy()
   })
 })
 
 describe('«ما تخلّينيش ندور في سيركل فيسيو»: بعد التقدير يبعث ويتعدّى', () => {
   it('«ابعث مطلبك توّا» أوّلاً، و«اختار التشطيبات قبل» اختيارية', () => {
-    const next = SIM.slice(SIM.indexOf('<div id="sim-finish"'), SIM.indexOf('<p id="sim-other-stage"'))
-    expect(next).toContain('{j.whatNow}')
-    expect(next.indexOf('id="sim-send-box"')).toBeLessThan(next.indexOf('id="sim-choices-box"'))
-    expect(next).toContain('{t.common.optional}')
+    // التصميم (07/12/2026): أزرار آخر «التقدير المفصّل» — «ابعث مطلبك توّا» (فحمي) قبل «التالي: التشطيبات»، والتشطيبات
+    // خطوة يتعدّاها (البعث موجود في الشريط فوق زادة)
+    const house = SIM.slice(SIM.indexOf('const houseSheet = () =>'), SIM.indexOf('const paySheet = () =>'))
+    expect(house).toContain('{j.sendNow}')
+    expect(house.indexOf('id="sim-send" href={sendHref}')).toBeGreaterThan(0)
+    expect(house.indexOf('id="sim-send" href={sendHref}')).toBeLessThan(house.indexOf("{nextFinish('sim-next')}"))
+    expect(SIM).toContain("{ key, label: j.steps[key as 'send'], state: 'todo', href: after ? sendHref : null }")
     expect(ar.journey.sendNow).toBe('ابعث مطلبك توّا')
     expect(ar.journey.choicesFirst).toBe('اختار التشطيبات قبل')
     expect(ar.journey.whatNow).toBe('شنوّة تحبّ تعمل توّا؟')
@@ -59,13 +65,14 @@ describe('«ما تخلّينيش ندور في سيركل فيسيو»: بعد 
 
   it('الحريف يمشي مباشرة لشاشة «ابعثلنا»، والزائر يعمل حسابه ثمّ يصل إليها — بنفس مدخلات التقدير', () => {
     expect(SIM).toContain("const houseSend = requestHref(`travaux=construction&${new URLSearchParams([...query].filter(([key]) => key !== 'kind')).toString()}`)")
-    expect(SIM).toContain('<Link id={id} href={asClient(houseSend)}')
+    expect(SIM).toContain("const sendHref = kind === 'construction' ? asClient(houseSend) : kind === 'cloture' ? asClient(clotureSend) : asClient(shopSend)")
     // الزرّ يبان لأيّ حساب (صاحب المشروع جرّب بحساب الفريق وما لقاهش، 23/11/2026): حساب غير حساب حريف
     // يتعدّى على «أنت داخل بهذا الحساب» ويرجع لنفس الشاشة — ولا يبعث باسم حريف (الشاشة نفسها للحريف وحده)
-    expect(SIM).toContain('const asClient = (target: string) => (citizen ? target : otherAccount ? `/${locale}/connexion?next=${encodeURIComponent(target)}` : viaSignup(target))')
-    expect(SIM).toContain("<div className=\"mt-3 grid sm:block\">{sendButton('sim-send')}</div>")
-    expect(SIM).toContain("{sendButton('sim-send-bottom')}")
-    expect(SIM).not.toContain("&& sendButton(")
+    expect(SIM).toContain('const asClient = (target: string) => (citizen ? target : otherAccount ? `/${locale}/connexion?next=${encodeURIComponent(target)}` : `/${locale}/citoyen/entrer?next=${encodeURIComponent(target)}`)')
+    // الزرّ ديما موجود تحت التقدير وتحت «كيفاش نخلّص؟»، موش بشرط
+    expect(SIM).toContain('<Link className="wz-next wz-next--dark" id="sim-send" href={sendHref}>')
+    expect(SIM).toContain('<Link className="wz-next wz-next--dark" id="sim-pay-send" href={sendHref}>')
+    expect(SIM).not.toMatch(/&& \(\s*<Link className="wz-next wz-next--dark" id="sim-(pay-)?send"/)
     expect(SIM).toContain('{j.sendOtherAccount}')
     // لا اسم ولا رقم في العنوان: مدخلات المحاكي وحدها
     expect(sendQuery({ work_kind: 'construction', housing_type: 'maison', area_m2: 120, floors: 1, construction_method: 'bloc', space_kind: null, stage: 'gros_oeuvre' })).toBe('travaux=construction&type=maison&area=120&floors=1&method=bloc&stage=gros_oeuvre')

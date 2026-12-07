@@ -97,7 +97,10 @@ describe('شريط الخطوات نفسه في المسار كلّه', () => {
     expect(PLAN).toContain("{ key: 'project', label: L('مشروعك', 'Votre projet'), state: 'done', href: path }")
     expect(PLAN).toContain("{ key: 'recap', label: L('الملخّص', 'Le récapitulatif'), state: view === 'recap' ? 'on' : 'todo', onClick: done.length === 4 ? () => go('recap') : null }")
     expect(PLAN).toContain("{ key: 'send', label: L('ابعثلنا', 'Envoyez-nous'), state: 'todo', href: view === 'recap' ? sendHref : null }")
-    expect(SIM).toContain("current={view === 'form' ? 'data' : 'estimate'} hrefs={{ project: start, data: view !== 'form' ? editHref : null }} />")
+    // والمحاكي WzHero بخطوات simulateur.html: نفس journeySteps(kind)، «المعطيات» ترجّع للمعطيات بعد التقدير
+    expect(SIM).toContain('const steps = journeySteps(kind)')
+    expect(SIM).toContain("? { key, label: j.steps.data, state: view === 'form' ? 'on' : 'done', href: view === 'form' ? null : editHref }")
+    expect(SIM).toContain("? { key, label: j.steps.estimate, state: view === 'form' ? 'todo' : 'on', href: view === 'pay' ? resultHref : null }")
     expect(CATALOGUE).toContain('current="choices"')
     expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).toContain('current="send"')
     // المحاكي لم يعد يحمل قاموس خطواته
@@ -108,16 +111,16 @@ describe('شريط الخطوات نفسه في المسار كلّه', () => {
 describe('«كيفاش باش يدخل في الأكسيون؟» — الخطوة الجاية بعد التقدير', () => {
   it('الزرّ تحت الرقم مباشرة وفي آخر الشاشة، باسم ما يفعله', () => {
     // 23/11/2026: «ابعث مطلبك توّا» هي الخطوة الجاية، و«اختار التشطيبات قبل» اختيارية (tests/envoi-direct.test.ts)
-    const house = SIM.slice(SIM.indexOf('<p id="sim-range"'), SIM.indexOf('{t.sim.detailTitle}'))
-    expect(house).toContain("sendButton('sim-send')")
-    expect(house).toContain("{choicesButton(houseFields, j.choicesFirst, 'sim-next', 'quiet')}")
-    expect(house.indexOf("sendButton('sim-send')")).toBeLessThan(house.indexOf("'sim-next'"))
-    const bottom = SIM.slice(SIM.indexOf('<div id="sim-actions"'))
-    // الخطوة الجاية قبل «عدّل المعطيات» و«نوع آخر» — وهما رابطان صغيران، لا زرّان يردّانه للوراء وحدهما
-    expect(bottom.indexOf("'sim-send-bottom'")).toBeGreaterThan(0)
-    expect(bottom.indexOf("'sim-send-bottom'")).toBeLessThan(bottom.indexOf("'sim-next-bottom'"))
-    expect(bottom.indexOf("'sim-next-bottom'")).toBeLessThan(bottom.indexOf('{w.edit}'))
-    expect(bottom).toContain('<Link id="sim-other-kind" href={start} className="inline-flex min-h-11 min-w-11 items-center font-semibold text-brand underline underline-offset-4">')
+    // التصميم (07/12/2026): أزرار آخر «التقدير المفصّل» (sheet-acts) — «بدّل المعطيات» و«اطبع» رجوع صغير (wz-back)،
+    // و«ابعث مطلبك توّا» (فحمي) قبل «التالي: التشطيبات» (أصفر)؛ «نوع آخر» رابط صغير تحتهم
+    const house = SIM.slice(SIM.indexOf('const houseSheet = () =>'), SIM.indexOf('const paySheet = () =>'))
+    const acts = house.slice(house.indexOf('{acts('))
+    expect(SIM).toContain('<Link className="wz-back" id="sim-edit" href={editHref}>')
+    expect(acts.indexOf('{editLink}')).toBeGreaterThan(0)
+    expect(acts.indexOf('id="sim-send"')).toBeGreaterThan(acts.indexOf('{editLink}'))
+    expect(acts.indexOf('id="sim-send"')).toBeLessThan(acts.indexOf("{nextFinish('sim-next')}"))
+    expect(acts.indexOf('id="sim-other-kind"')).toBeGreaterThan(acts.indexOf("{nextFinish('sim-next')}"))
+    expect(SIM).toContain('<Link className="fin-link" id="sim-other-kind" href={start}>')
     // الكلمة اختارها صاحب المشروع (21/11/2026): «اختار التشطيبات» — على الزرّ، في الشريط، وفي طريق الصفحة الأولى
     expect(ar.journey.nextChoices).toBe('اختار التشطيبات')
     expect(ar.journey.steps.choices).toBe('التشطيبات')
@@ -130,13 +133,17 @@ describe('«كيفاش باش يدخل في الأكسيون؟» — الخطو�
   // المحلّ (التقرير الخارجي، 28/11/2026: «زر التقدير مشى للتشطيبات من غير مبلغ»): كيف الدار — المطلب أوّلاً
   // («ابدا دراسة التهيئة»)، والاختيارات اختيارية تحتو
   it('السور: الخطوة الجاية «ابعثلنا»؛ والمحلّ: دراسة التهيئة، والاختيارات اختيارية', () => {
-    const fence = SIM.slice(SIM.indexOf("{kind === 'cloture' && lengthOk && ("), SIM.indexOf("{kind === 'amenagement' && space && surfaceOk && ("))
-    expect(fence).toContain('<Link id="sim-next" href={asClient(clotureRequest)}')
-    const shop = SIM.slice(SIM.indexOf("{kind === 'amenagement' && space && surfaceOk && ("), SIM.indexOf('<div id="sim-actions"'))
-    expect(shop).toContain('<Link id="sim-next" href={asClient(requestHref(`travaux=amenagement&espace=${space}&surface=${surfaceValue}`))}')
-    expect(shop.indexOf('id="sim-next"')).toBeLessThan(shop.indexOf('id="sim-shop-choices"'))
-    expect(shop).toContain("{choicesButton(shopFields, t.journey.choicesFirst, 'sim-shop-choices-button', 'quiet')}")
-    expect(shop).toContain('{t.common.optional}')
+    expect(SIM).toContain("const sendHref = kind === 'construction' ? asClient(houseSend) : kind === 'cloture' ? asClient(clotureSend) : asClient(shopSend)")
+    expect(SIM).toContain('const clotureSend = requestHref(`travaux=cloture&ml=${lengthValue}`)')
+    expect(SIM).toContain('const shopSend = requestHref(`travaux=amenagement&espace=${space}&surface=${surfaceValue}`)')
+    const fence = SIM.slice(SIM.indexOf('const clotureSheet = () =>'), SIM.indexOf('const shopSheet = () =>'))
+    expect(fence).toContain('<Link className="wz-next wz-next--dark" id="sim-next" href={sendHref}>')
+    expect(fence).toContain('{w.depositCloture}')
+    expect(fence).not.toContain('nextFinish(')
+    const shop = SIM.slice(SIM.indexOf('const shopSheet = () =>'), SIM.indexOf('const gate = () =>'))
+    expect(shop).toContain('<Link className="wz-next wz-next--dark" id="sim-next" href={sendHref}>')
+    expect(shop.indexOf('id="sim-next"')).toBeLessThan(shop.indexOf("{nextFinish('sim-shop-choices-button')}"))
+    expect(shop.indexOf("{nextFinish('sim-shop-choices-button')}")).toBeGreaterThan(0)
   })
 })
 

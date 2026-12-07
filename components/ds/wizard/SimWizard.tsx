@@ -5,8 +5,9 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowSwap, PaneHead, PaneTitle, WzCards, WzPills, WzRange, WzSelect, WzToggles, WzTop, type WzOpt } from '@/components/ds/wizard/fields'
 import { Ico } from '@/components/ds/parts'
+import { Dt, Words as BaseWords, fmt } from '@/components/ds/wizard/money'
 import { amountWords } from '@/lib/amount-words'
-import { formatNumber, formatPercent, isolateNumbers } from '@/lib/format'
+import { formatNumber, formatPercent, formatQuantity, isolateNumbers } from '@/lib/format'
 import { ALUS, DOORS, FLOORINGS, FOUNDATIONS, HASIBA_KEYS, SANITARY, STANDINGS, TOGGLES, WALLS, computeHasiba, regionOf, type HasibaChoices, type HasibaParams } from '@/lib/hasiba'
 import type { Dict, Locale } from '@/lib/i18n'
 import { AREA_MAX, AREA_MIN, FLOORS_MAX, HOUSING_TYPES, STAGE_PARTS, type HousingType, type Stage } from '@/lib/simulator'
@@ -52,7 +53,7 @@ export type SimWizardProps = {
   amenagement: { initial: { espace: string; surface: number } } | null
   text: {
     h: Dict['hasiba']
-    sim: Pick<Dict['sim'], 'taxHt' | 'taxTtc' | 'vatRate' | 'floorGround' | 'floorPlus' | 'stages' | 'stage' | 'step4' | 'includedNote' | 'laborIncluded' | 'summaryTitle' | 'calculate'>
+    sim: Pick<Dict['sim'], 'taxHt' | 'taxTtc' | 'vatRate' | 'floorGround' | 'floorPlus' | 'stages' | 'stage' | 'step4' | 'includedNote' | 'laborIncluded' | 'summaryTitle' | 'calculate' | 'areaBig'>
     types: Record<HousingType, string>
     wizard: Dict['journey']['wizard']
     otherProject: string
@@ -82,21 +83,8 @@ const LEVEL_LINK: Record<(typeof STANDINGS)[number], Partial<HState>> = {
 }
 const TOGGLE_ICONS: Record<(typeof TOGGLES)[number], string> = { bpe: 'structure', etanch: 'water', somfy: 'electric', clim: 'equipment', solar: 'bulb' }
 
-const group = (n: number) => String(Math.trunc(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')
-/** المبلغ كيما التصميم: «179 294,118» */
-const fmt = (n: number) => {
-  const m = Math.round(Math.abs(n) * 1000)
-  return `${n < 0 ? '-' : ''}${group(Math.floor(m / 1000))},${String(m % 1000).padStart(3, '0')}`
-}
-
-function Dt({ v, locale }: { v: number; locale: Locale }) {
-  return (
-    <>
-      <bdi dir="ltr">{fmt(v)}</bdi> {locale === 'fr' ? 'DT' : 'د.ت'}
-    </>
-  )
-}
-const Words = ({ v, locale, dark = true }: { v: number; locale: Locale; dark?: boolean }) => (v > 0 ? <span className={`ds-words${dark ? ' ds-words--dark' : ''}`}>{amountWords(v, locale)}</span> : null)
+/** المبالغ: components/ds/wizard/money.tsx — في الفحمي الحروف فاتحة */
+const Words = ({ v, locale }: { v: number; locale: Locale }) => <BaseWords v={v} locale={locale} dark />
 
 function useStored<T>(key: string, fresh: boolean, apply: (saved: T) => void) {
   const done = useRef(false)
@@ -368,6 +356,9 @@ export default function SimWizard(props: SimWizardProps) {
             </p>
           )}
           <WzRange id="area" name="area" label={h.area} min={40} max={600} step={5} value={hs.area} unit={text.sqm} exact={h.areaExact} hardMin={AREA_MIN} hardMax={AREA_MAX} onChange={(x) => setH({ area: x })} />
+          <p className="wz-hint" id="sim-area-max">
+            {sim.areaBig} <bdi>{formatQuantity(AREA_MAX)}</bdi> {text.sqm}.
+          </p>
           <WzPills id="floors" label={h.floors} options={floorOpts} value={String(floorsOf(hs))} onPick={(x) => setH({ floors: Number(x) })} />
         </>
       )
@@ -433,6 +424,9 @@ export default function SimWizard(props: SimWizardProps) {
         <>
           <WzCards id="type" label={h.typeTitle} cols={3} options={typeOpts} value={bs.type} onPick={(x) => setB({ type: x as HousingType })} />
           <WzRange id="area" name="area" label={h.area} min={40} max={600} step={5} value={bs.area} unit={text.sqm} exact={h.areaExact} hardMin={AREA_MIN} hardMax={AREA_MAX} onChange={(x) => setB({ area: x })} />
+          <p className="wz-hint" id="sim-area-max">
+            {sim.areaBig} <bdi>{formatQuantity(AREA_MAX)}</bdi> {text.sqm}.
+          </p>
           <WzPills id="floors" label={h.floors} options={floorOpts} value={String(floorsOf(bs))} onPick={(x) => setB({ floors: Number(x) })} />
         </>
       )
