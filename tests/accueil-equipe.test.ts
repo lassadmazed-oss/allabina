@@ -93,6 +93,17 @@ describe('أوّل شاشة: اللَّبنة كفريق مسؤول على مش�
       '/commencer?type=usine',
       '/commencer?type=existant',
     ])
+    // الحاسوب (≥ 1100، المدير 08/12/2026): بلا بطاقة مقصوصة، والروليت يحرّك السطر؛ التليفون يقعد بالسحب والتضبيب
+    const RUNTIME = read('lib/ds/runtime.ts')
+    const behaviour = RUNTIME.slice(RUNTIME.indexOf("const kindsRow = $('.hk-list')"), RUNTIME.indexOf('/* ---------- ribbons'))
+    expect(behaviour).toContain("window.matchMedia('(min-width: 1100px)')")
+    expect(behaviour).toContain("li.classList.toggle('is-cut', wide.matches && (r.left < box.left - 1 || r.right > box.right + 1))")
+    expect(behaviour).toContain("kindsRow.addEventListener('wheel', (e) => {")
+    expect(behaviour).toContain('}, L({ passive: false }))')
+    expect(behaviour).toContain('if (Math.abs(next - pos) < 2) return;') // في الطرف، الصفحة هي اللي تتحرّك
+    const CSS = read('styles/ds-v4.css')
+    const desk = CSS.slice(CSS.indexOf('@media (min-width: 1100px) {\n  :where(.ds) .hk-list'))
+    expect(desk).toContain(':where(.ds) .hk-list > li.is-cut { opacity: 0; pointer-events: none; }')
     expect(TOP).not.toContain('export function HomeProjects')
     expect(HOME).not.toContain('HomeProjects')
   })

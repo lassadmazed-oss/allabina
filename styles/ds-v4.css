@@ -497,11 +497,18 @@
 }
 :where(.ds) .hk-all .i { width: 15px; height: 15px; }
 :where(.ds) .hk-all:hover, :where(.ds) .hk-all:focus-visible { background: var(--yellow); color: var(--ink); }
-/* الشريط تحت يقرب شويّة، باش الواجهة تقعد بنفس الطول */
-:where(.ds) .hero-kinds + .hero-slides { margin-top: 18px; }
 [dir='ltr'] :where(.ds) .hk-list {
   padding: 0 26px 0 0; -webkit-mask-image: linear-gradient(to left, transparent 0, #000 26px); mask-image: linear-gradient(to left, transparent 0, #000 26px);
 }
+/* الحاسوب (≥ 1100): بلا بطاقة مقصوصة — اللي ما تسعش كاملة تتخبّى حتّى تدخل كاملة (lib/ds/runtime.ts)، والروليت
+   يحرّك السطر بالعرض؛ بلا تضبيب في الطرف */
+@media (min-width: 1100px) {
+  :where(.ds) .hk-list, [dir='ltr'] :where(.ds) .hk-list { padding: 0; -webkit-mask-image: none; mask-image: none; }
+  :where(.ds) .hk-list > li { transition: opacity .2s; }
+  :where(.ds) .hk-list > li.is-cut { opacity: 0; pointer-events: none; }
+}
+/* الشريط تحت يقرب شويّة، باش الواجهة تقعد بنفس الطول */
+:where(.ds) .hero-kinds + .hero-slides { margin-top: 18px; }
 @media (min-width: 1025px) {
   /* بالفرنسي الزرّين طوال: العمود أعرض شويّة باش يقعدو في سطر واحد كيما بالعربي (الواجهة تقعد بنفس الطول) */
   [dir='ltr'] :where(.ds) .hero-copy:has(.hero-kinds) { width: min(510px, 38vw); }

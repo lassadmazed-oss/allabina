@@ -381,6 +381,41 @@ export function runDesign() {
       onLoad(() => T.timeout(preloadNext, 600));
     }
 
+    /* ---------- hero: the project-types row (صاحب المشروع 08/12/2026) ----------
+       Desktop (≥ 1100 px): only whole chips show (a chip the row cuts fades out until it scrolls fully in), and a
+       plain mouse wheel moves the row sideways; at either end the wheel scrolls the page as usual. Phones and
+       tablets keep the native swipe and the fade (styles/ds-v4.css). */
+    const kindsRow = $('.hk-list');
+    if (kindsRow) {
+      const wide = window.matchMedia('(min-width: 1100px)');
+      const chips = $$(':scope > li', kindsRow);
+      const mark = () => {
+        const box = kindsRow.getBoundingClientRect();
+        chips.forEach((li) => {
+          const r = li.getBoundingClientRect();
+          li.classList.toggle('is-cut', wide.matches && (r.left < box.left - 1 || r.right > box.right + 1));
+        });
+      };
+      kindsRow.addEventListener('wheel', (e) => {
+        if (!wide.matches || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return; // trackpads already scroll sideways
+        const max = kindsRow.scrollWidth - kindsRow.clientWidth;
+        if (max < 1) return;
+        const step = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? kindsRow.clientWidth : 1);
+        const rtl = getComputedStyle(kindsRow).direction === 'rtl';
+        const pos = rtl ? -kindsRow.scrollLeft : kindsRow.scrollLeft; // RTL: scrollLeft runs 0 → −max
+        const next = Math.max(0, Math.min(max, pos + step));
+        if (Math.abs(next - pos) < 2) return; // at an end (RTL rounds scrollLeft by 1 px): the page scrolls
+        e.preventDefault();
+        kindsRow.scrollLeft = rtl ? -next : next;
+      }, L({ passive: false }));
+      kindsRow.addEventListener('scroll', () => T.raf(mark), L({ passive: true }));
+      wide.addEventListener('change', mark, L());
+      T.ro(mark).observe(kindsRow);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => state.alive && mark());
+      onLoad(mark);
+      closers.push(() => chips.forEach((li) => li.classList.toggle('is-cut', false)));
+    }
+
     /* ---------- ribbons: two marquees that react to scroll speed ---------- */
     const ribbons = $('.ribbons');
     if (ribbons) {
