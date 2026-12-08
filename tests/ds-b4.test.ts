@@ -67,6 +67,23 @@ describe('الصفحات العمومية: مخبّية، بلا جلسة، وب
     for (const n of [1, 2, 3, 5, 8, 13]) expect(tileClasses(n)).toHaveLength(n)
   })
 
+  it('«كيف تشتغل» مخفّفة (صاحب المشروع 08/12/2026): الواجهة، الخطوات في الوسط، وبطاقة «أوّل خطوة» برك', () => {
+    const src = read(PAGES.comment)
+    const css = read('styles/ds/comment.css')
+    for (const gone of ['cm-strip', 'cm-promises', 'cm-file', 'cm-ask', 'data-keydemo', 'publicStories']) {
+      expect(src, gone).not.toContain(gone)
+      expect(css, gone).not.toContain(`.${gone}`)
+    }
+    expect(src).toContain('<ol className="cm-steps" data-steps>')
+    expect(src).toContain('className="cm-legend"')
+    expect(src).toContain('<div className="cm-go"')
+    expect(css).toMatch(/\.cm-steps \{[^}]*max-width: 760px; margin: 0 auto;/)
+    // الشيفرة تشعّل الخطوات برك
+    const runtime = read('components/ds/comment/CommentRuntime.tsx')
+    expect(runtime).not.toMatch(/data-file|keydemo|status|say/)
+    expect(runtime).toContain("'is-on'")
+  })
+
   it('كلّ صفحة فيها شيفرتها (Runtime) في ملفّ client وحدو', () => {
     expect(read(PAGES.comment)).toContain('<CommentRuntime')
     expect(read(PAGES.about)).toContain('<PresentationRuntime')

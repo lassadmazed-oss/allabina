@@ -1503,9 +1503,7 @@ export const fr: Dict = {
     aboutMethodBody: 'Chaque chiffre a une source : des quantités saisies, des prix datés, un devis qui ne change plus après validation. Et la décision sur chaque demande reste humaine.',
     aboutNote: 'Les estimations du simulateur sont indicatives : ce n’est ni une offre contractuelle, ni un devis définitif.',
     howLede: 'De la première idée à la réception et à la garantie.',
-    howNeed: 'Que vous demande-t-on ?',
     howNeedBody: 'Au départ : le type de projet, le lieu et votre budget. Vous créez votre compte au moment de nous envoyer le projet, avec votre nom, votre téléphone et un mot de passe. Plan et documents s’ajoutent ensuite depuis la page de votre demande.',
-    howForgot: 'Mot de passe oublié ?',
     howForgotBody: 'Demandez sa récupération depuis la page de connexion : vous recevez un code par e-mail, ou un agent AL LABINA vous appelle sur votre numéro et vous le dicte. Ce code vous sert à en choisir un nouveau.',
   },
 
