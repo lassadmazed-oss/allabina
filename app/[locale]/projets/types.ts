@@ -1,5 +1,4 @@
 import type { PhotoName } from '@/components/ds/v4/photos'
-import { NEW_PROJECT_QUERY } from '@/lib/ds/journey-resume'
 import { getDict, type Locale } from '@/lib/i18n'
 import { PLAN_WORK_KINDS, WORK_KINDS, type PlanWorkKind, type WorkKind } from '@/lib/work-kinds'
 
@@ -41,7 +40,7 @@ const PHOTO: Record<ProjectKind, { photo: PhotoName; pos: string; icon: string }
 
 /** وين يبدا كلّ نوع — نفس روابط الصفحة الأولى و«ابدأ مشروعك» */
 export const START_PATH: Record<ProjectKind, string> = {
-  construction: `/commencer/maison?${NEW_PROJECT_QUERY}`,
+  construction: '/simulateur?kind=construction',
   cloture: '/simulateur?kind=cloture',
   amenagement: '/simulateur?kind=amenagement',
   immeuble: '/commencer?type=immeuble',

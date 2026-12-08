@@ -39,7 +39,7 @@ describe('/projets: كلّ أنواع المشاريع', () => {
 
   it('كلّ نوع يبدا من بلاصتو (نفس روابط الصفحة الأولى و«ابدأ مشروعك»)', () => {
     expect(START_PATH).toEqual({
-      construction: '/commencer/maison?nouveau=1',
+      construction: '/simulateur?kind=construction',
       cloture: '/simulateur?kind=cloture',
       amenagement: '/simulateur?kind=amenagement',
       immeuble: '/commencer?type=immeuble',

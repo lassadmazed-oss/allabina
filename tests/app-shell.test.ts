@@ -185,6 +185,8 @@ describe('الصفحات العمومية: رأس التصميم، روابطه�
     // الجلسة. الرأس ينجّم يكون في الملفّ المشترك (./models-list، ./partenaires-view…)
     for (const page of pages) {
       const own = read(page)
+      // صفحة ما تعرض شي وتحوّل برك (/commencer/maison، صاحب المشروع 08/12/2026): ما عندهاش رأس تحملو
+      if (own.includes('redirect(') && !/return\s*[(<]/.test(own)) continue
       const source = withShared(page)
       // صفحة القصّة (realisation.html، 07/12/2026) ما تتخبّاش على خاطر روابط الفيديو الموقّعة، أما ما تقراش الجلسة
       // زادة: الرأس بلا جلسة والحساب في المتصفّح، كيما الصفحات المخبّية

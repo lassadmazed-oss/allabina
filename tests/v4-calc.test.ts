@@ -106,34 +106,33 @@ describe('الحاسبة: شاشة وحدة، والـ13 الأخرى تحت «�
   })
 })
 
-describe('الصفحة /commencer/maison', () => {
-  it('الرقم اللي يبان = الرقم اللي يتبعث: نفس estimateInputs + runEstimate متاع الفعل', () => {
-    expect(PAGE).toContain('await runEstimate(estimateInputs(flat))')
-    // المبلغ الكبير بالدينار، والحروف نفس الرقم
-    expect(PAGE).toContain('const total = run?.ok ? Math.round(run.result.total) : 0')
-    expect(PAGE).toContain('<bdi dir="ltr">{group(total)}</bdi>')
-    expect(PAGE).toContain('<Words v={total} locale={locale} />')
+describe('/commencer/maison: ما عادش صفحة، تحويل للمحاكي', () => {
+  // صاحب المشروع 08/12/2026: «remove this bulshit https://www.allabina.site/ar/commencer/maison?nouveau=1 since we dont need it».
+  // الحاسبة بثلاثة أسئلة تنحّات من الصفحة؛ الرابط يقعد يحوّل باش حتّى رابط قديم ما يطيح.
+  it('لا حاسبة، لا ورقة، لا تقدير: redirect برك', () => {
+    expect(PAGE).not.toMatch(/HouseCalc|EstimateSendSheet|runEstimate|PublicHeader|generateMetadata/)
+    expect(PAGE).toContain("const answers = new URLSearchParams({ kind: 'construction' })")
+    expect(PAGE).toContain('redirect(`/${locale}/simulateur?${answers.toString()}`)')
   })
 
-  it('«الحساب قبل التقدير» كيما المحاكي: الورقة قبل المبلغ، والحاسبة الذكية ما تتسكّرش', () => {
-    expect(PAGE).toContain('const gated = done && sms.gate_estimate && !session && !smart')
-    expect(PAGE).toMatch(/\{!gated && \(\s*<>\s*\{\/\*[^*]*\*\/\}\s*<p className="hc-total">/)
-    expect(PAGE).toContain('inline={gated}')
+  it('الأجوبة القديمة (type، area، floors، h_…، edit=1) تمشي للمحاكي كما هي، وnouveau لا', () => {
+    expect(PAGE).toContain("if (k !== 'nouveau' && k !== 'kind' && value !== '') answers.set(k, value)")
   })
 
-  // صاحب المشروع 08/12/2026 («where is the simulator…», «Yes, same simulator»): البداية = المحاكي الكامل، موش فورمولار
-  // الثلاثة أسئلة. «ابدأ مشروعك» يقعد يكمّل من وين وقف؛ روابط التقدير القديمة (الأجوبة في الرابط) و«بدّل» يخدمو.
-  it('«ابدأ مشروعك» يكمّل من وين وقف، وإلّا المحاكي الكامل؛ ?nouveau=1 = المحاكي ديما؛ «أحسب داري» = المحاكي', () => {
-    expect(PAGE).toMatch(/if \(!asked && !editing\) \{[\s\S]*?const target = one\(sp\.nouveau\) !== '1' \? await resumeFor\(locale, session\) : null\s+if \(target\) redirect\(target\)/)
-    expect(PAGE).toContain('redirect(`/${locale}/simulateur?kind=construction`)')
+  it('«ابدأ مشروعك» بلا أجوبة يكمّل من وين وقف؛ ?nouveau=1 = المحاكي ديما', () => {
+    expect(PAGE).toMatch(/if \(answers\.size === 1 && one\(sp\.nouveau\) !== '1'\) \{\s+const target = await resumeFor\(locale, await getSession\(\)\)\s+if \(target\) redirect\(target\)/)
     expect(read('app/[locale]/commencer/suite/page.tsx')).toContain('const target = await resumeFor(locale, session)')
     expect(HEADER.match(/href=\{to\('\/commencer\/maison'\)\}/g)).toHaveLength(2)
     expect(HEADER).not.toContain("href={to('/commencer')}")
+  })
+
+  it('«أحسب داري» وكرت «بناء دار» وصفحة الأنواع: المحاكي طول، بلا ما يتعدّاو على /commencer/maison', () => {
     expect(TOP).not.toContain('hero-other')
     expect(TOP).toContain("const CALC_HREF = '/simulateur?kind=construction'")
     expect(TOP).toContain('<Link className="btn-hero magnetic" href={to(CALC_HREF)}>')
-    // كرت «بناء دار» في «مشاريعكم»: ?nouveau=1 → المحاكي
-    expect(TOP).toContain('href: to(`/commencer/maison?${NEW_PROJECT_QUERY}`),')
+    expect(TOP).not.toContain('to(`/commencer/maison')
+    expect(TOP.match(/href=\{to\(CALC_HREF\)\}|href: to\(CALC_HREF\),/g)).toHaveLength(2)
+    expect(read('app/[locale]/projets/types.ts')).toContain("construction: '/simulateur?kind=construction',")
   })
 })
 
@@ -156,7 +155,6 @@ describe('الورقة «ابعثلنا» (عقد المدير)', () => {
     expect(SHEET).toContain("setCode({ id: sent.codeId, phone: sent.values?.phone ?? fields.phone })")
     expect(SHEET).toContain("{error === 'phone_known' ? (")
     expect(SHEET).toContain('<Link href={loginHref}>{words.login}</Link>')
-    expect(PAGE).toContain('loginHref={`/${locale}/connexion?next=${encodeURIComponent(back)}`}')
     // اللي كتبو يقعد في المتصفّح (رقم معروف ← «ادخل» ← رجع)
     expect(SHEET).toContain('writeWizard(SEND_MEMORY, next)')
   })
@@ -164,7 +162,6 @@ describe('الورقة «ابعثلنا» (عقد المدير)', () => {
   it('داخل حسابو: سطر باسمو ونمرتو و«بدّل» ← معطياتي، والولاية كان ما عندوش', () => {
     expect(SHEET).toContain('<Link href={profileHref}>{words.change}</Link>')
     expect(SHEET).toContain('{(!known || !known.governorate) && (')
-    expect(PAGE).toContain("profileHref={`/${locale}/citoyen/profil`}")
   })
 })
 
@@ -177,7 +174,6 @@ describe('الكلام (lib/i18n/v4/public.ts)', () => {
     for (const code of ['citizen_name', 'phone_invalid', 'zone_required', 'phone_known', 'human_check', 'form_busy', 'form_too_many', 'simulator_closed', 'simulator_invalid', 'sms_code_invalid', 'account_suspended', 'code_wait', 'code_too_many', 'code_cap', 'code_unavailable', 'code_send_failed', 'generic']) {
       expect((ar.err as Record<string, string>)[code], code).toBeTruthy()
       expect((fr.err as Record<string, string>)[code], code).toBeTruthy()
-      expect(PAGE, code).toContain(`'${code}'`)
     }
   })
 })

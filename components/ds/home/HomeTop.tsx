@@ -1,6 +1,5 @@
 import Link from 'next/link'
 import { Ic3d, Ico, pick, v } from '@/components/ds/parts'
-import { NEW_PROJECT_QUERY } from '@/lib/ds/journey-resume'
 import type { Locale } from '@/lib/i18n'
 import '@/styles/ds-v4.css'
 import { iconHref } from '@/components/ds/sprite-url'
@@ -240,8 +239,8 @@ export function HomeProjects({ locale }: { locale: Locale }) {
       ic: 'house',
       title: L('بناء دار', 'Construire une maison'),
       line: L('دار، فيلا ولا دوبلكس', 'Maison, villa ou duplex'),
-      // الدار تمشي للحاسبة في شاشة وحدة (المحاكي الكامل من «المزيد»)
-      href: to(`/commencer/maison?${NEW_PROJECT_QUERY}`),
+      // الدار تمشي للمحاكي الكامل طول (صاحب المشروع 08/12/2026: الحاسبة بثلاثة أسئلة /commencer/maison تنحّات)
+      href: to(CALC_HREF),
     },
     {
       kind: 'building',
