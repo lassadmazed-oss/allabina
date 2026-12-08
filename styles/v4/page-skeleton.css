@@ -1,0 +1,91 @@
+/* Public page skeleton while the next page loads (components/PageSkeleton.tsx, owner 08/12/2026: «routing is super
+   super slow»). Cream blocks in the page's rough shape: the design's floating header pill (style.css .nav: 60 px, round,
+   ink), a hero, then the body. Not inside .ds (no design CSS needed): the design's colours are written here.
+   The blocks fade in after 80 ms (a page that arrives at once doesn't flash), and their shine stops for reduced motion. */
+.sk {
+  --sk-paper: #F7F5EF; /* --paper */
+  --sk-block: #ECE6D6;
+  --sk-shine: #F7F2E6;
+  --sk-ink: #14171A; /* --ink */
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-bottom: 96px;
+  background: var(--sk-paper);
+}
+.sk-wrap { width: 100%; max-width: 1240px; margin-inline: auto; padding-inline: 28px; }
+
+/* the header pill, where the design's fixed header sits (top 14 px, 60 px high, container width) */
+.sk-top { position: fixed; top: 14px; inset-inline: 0; z-index: 50; max-width: 1240px; margin-inline: auto; padding-inline: 28px; pointer-events: none; }
+.sk-pill { display: block; height: 60px; border-radius: 999px; background: rgba(20, 23, 26, .86); box-shadow: 0 18px 40px -22px rgba(0, 0, 0, .7); }
+
+.sk-hero { padding: 128px 0 40px; background: linear-gradient(180deg, #EFE8D7, var(--sk-paper)); }
+.sk-body { padding-top: 12px; }
+
+/* every block: cream, with a slow shine running across */
+:where(.sk) i { display: block; border-radius: 12px; background: linear-gradient(100deg, var(--sk-block) 30%, var(--sk-shine) 50%, var(--sk-block) 70%) 0 0 / 300% 100%; animation: sk-in .25s ease-out .08s both, sk-shine 1.6s ease-in-out .3s infinite; }
+@keyframes sk-in { from { opacity: 0; } }
+@keyframes sk-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+.sk-line { height: 14px; margin-top: 12px; }
+.sk-short { width: 62%; }
+.sk-kicker { width: 120px; height: 12px; margin-top: 0; }
+.sk-title { width: min(560px, 86%); height: 38px; margin-top: 16px; border-radius: 14px; }
+.sk-title.sk-short { width: min(360px, 60%); }
+.sk-lead { width: min(640px, 92%); margin-top: 22px; }
+.sk-head-line { width: 46%; height: 22px; margin-top: 0; }
+
+/* grid: filter chips, then cards (4 a row, 2 on a phone) */
+.sk-chips { display: flex; gap: 8px; overflow: hidden; }
+.sk-chip { flex: none; width: 104px; height: 38px; border-radius: 999px; }
+.sk-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
+.sk-card { padding: 0 0 16px; overflow: hidden; border: 1px solid #E8E2D3; border-radius: 22px; background: #fff; }
+.sk-card .sk-ph { aspect-ratio: 4 / 3; border-radius: 0; }
+.sk-card .sk-line { margin-inline: 14px; }
+
+/* detail: a wide cover, then the text and a side card */
+.sk-cover { height: clamp(200px, 30vw, 380px); border-radius: 24px; }
+.sk-cols { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; margin-top: 28px; }
+.sk-side { padding: 22px; border: 1px solid #E8E2D3; border-radius: 22px; background: #fff; }
+.sk-side .sk-line:first-child { margin-top: 0; }
+.sk-btn { height: 50px; margin-top: 22px; border-radius: 999px; }
+
+/* article: text and a picture, side by side, three times */
+.sk-article { display: grid; gap: 44px; }
+.sk-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 36px; }
+.sk-row:nth-child(even) .sk-media { order: -1; }
+.sk-media { aspect-ratio: 4 / 3; border-radius: 24px; }
+
+/* table: rows of a label and a number */
+.sk-table { overflow: hidden; border: 1px solid #E8E2D3; border-radius: 22px; background: #fff; }
+.sk-tr { display: grid; grid-template-columns: 36px minmax(0, 1fr) 110px; align-items: center; gap: 16px; padding: 16px 20px; border-top: 1px solid #F0EBDF; }
+.sk-tr:first-child { border-top: 0; }
+.sk-tr .sk-line { margin-top: 0; }
+.sk-dot { width: 36px; height: 36px; border-radius: 12px; }
+.sk-num { height: 18px; }
+
+/* packs: three cards, the middle one raised */
+.sk-packs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 18px; }
+.sk-pack { padding: 26px 22px; border: 1px solid #E8E2D3; border-radius: 26px; background: #fff; }
+.sk-pack--mid { margin-top: -14px; padding-bottom: 40px; border-color: #F0D788; }
+.sk-price { width: 52%; height: 40px; margin-top: 18px; }
+
+@media (max-width: 900px) {
+  .sk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sk-cols, .sk-row, .sk-packs { grid-template-columns: minmax(0, 1fr); }
+  .sk-row:nth-child(even) .sk-media { order: 0; }
+  .sk-pack--mid { margin-top: 0; }
+}
+@media (max-width: 640px) {
+  .sk-wrap, .sk-top { padding-inline: 18px; }
+  .sk-top { top: 10px; }
+  .sk-pill { height: 56px; }
+  .sk-hero { padding: 104px 0 28px; }
+  .sk-title { height: 30px; }
+  .sk-grid { gap: 10px; }
+  .sk-card { border-radius: 16px; }
+  .sk-tr { grid-template-columns: 30px minmax(0, 1fr) 72px; padding: 14px; }
+  .sk-dot { width: 30px; height: 30px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.sk) i { animation: sk-in .2s ease-out .08s both; }
+}

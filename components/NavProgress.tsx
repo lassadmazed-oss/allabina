@@ -14,16 +14,21 @@ import { useEffect, useRef, useState } from 'react'
  *    تحضّر، والسكرول يبدا بلمسة: سجلّات يوم كامل لقات 85 % من طلبات الصفحات من الآيفون تحضير، صفحات كاملة
  *    تترسم في الخادم (ونفس الخادم يستنّى فيه الضغطة الحقيقية) ويقراها التليفون وهو يسكرولي.
  *    Next يحضّر وحدو كلّ رابط في الشاشة، أمّا للصفحات اللي تترسم في كلّ طلب (الموقع الكلّ) ما يجيب منها شيء.
- * 2. خيط رفيع فوق الشاشة من الضغطة حتّى توصل الصفحة؛ ما يبانش كان وصلت في أقلّ من 120 جزء من الثانية.
+ * 2. خيط ذهبي فوق الشاشة من الضغطة حتّى توصل الصفحة. صاحب المشروع 08/12/2026 («routing is super super slow»):
+ *    كان يستنّى 120 جزء من الثانية ويبدا من 4 % (ما يتشافش)، فالضغطة كانت تبان ما عملت شيء. توّا يبان في نفس
+ *    الضغطة، من 12 %، بضوّ خفيف، وتحت نتوء التليفون (safe-area)؛ والرابط المضغوط يضعف (data-pending، كيما «حفظ»)
+ *    حتّى تبان الصفحة. والصفحات العمومية اللي تقرا القاعدة عندها هيكل (loading.tsx، components/PageSkeleton.tsx).
  * 3. «حفظ» (العمليات): الخيط يبدا من الضغطة، والزرّ يضعف وما يتضغطش مرّة ثانية حتّى يجي الجواب.
  *
- * علاش موش loading.tsx (هيكل الصفحة): جرّبناه، أمّا التحضير الآلي لكلّ رابط ولّى يرسم القائمة كاملة بأرقامها
- * (62 كيلو عوض 218 بايت لكلّ رابط). وما يقعد الخيط أكثر من 12 ثانية مهما صار.
+ * loading.tsx: جرّبناه فوق الهيكل المشترك (25/11)، والتحضير الآلي لكلّ رابط ولّى يرسم القائمة كاملة بأرقامها (62 كيلو
+ * عوض 218 بايت). توّا (08/12) كلّ هيكل في دوسي صفحتو، تحت تخطيط [locale]، والصفحات هاذيكا مخبّية (revalidate):
+ * التحضير يجيبها كاملة من قبل، فالهيكل ما يزيدش فيه كان شويّة. وما يقعد الخيط أكثر من 12 ثانية مهما صار.
  */
 
 type Phase = 'idle' | 'wait' | 'start' | 'crawl' | 'done'
 
-const SHOW_AFTER_MS = 120
+/** يبان في نفس الضغطة (كان 120: الضغطة كانت تبان ما عملت شيء) */
+const SHOW_AFTER_MS = 0
 const GIVE_UP_MS = 12_000
 const HOVER_MS = 70
 const WARM_FOR_MS = 25_000
@@ -58,7 +63,7 @@ function isActionForm(form: HTMLFormElement): boolean {
   return (form.getAttribute('action') ?? '').startsWith('javascript:') || !!form.querySelector('input[name^="$ACTION_"]')
 }
 
-const SCALE: Record<Phase, number> = { idle: 0, wait: 0, start: 0.04, crawl: 0.85, done: 1 }
+const SCALE: Record<Phase, number> = { idle: 0, wait: 0, start: 0.12, crawl: 0.85, done: 1 }
 
 export default function NavProgress() {
   const pathname = usePathname()
@@ -135,7 +140,15 @@ export default function NavProgress() {
     // ── الضغطة على رابط
     const onClick = (event: MouseEvent) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-      if (internalTarget(event.target)) begin()
+      if (!internalTarget(event.target)) return
+      begin()
+      // الرابط المضغوط يضعف حتّى تبان الصفحة (app/globals.css [data-pending='true']): الصبع يشوف وين ضغط
+      const link = (event.target as Element).closest<HTMLElement>('a[href]')
+      pending.current?.removeAttribute('data-pending') // ضغطة ثانية قبل ما توصل الأولى
+      if (link) {
+        link.setAttribute('data-pending', 'true')
+        pending.current = link
+      }
     }
 
     // ── «حفظ»: الخيط من الضغطة، والزرّ يضعف حتّى يجي الجواب
@@ -266,10 +279,16 @@ export default function NavProgress() {
   const transition =
     phase === 'crawl' ? 'transform 8s cubic-bezier(0.1, 0.7, 0.2, 1)' : phase === 'done' ? 'transform 150ms ease-out, opacity 200ms ease 100ms' : 'none'
   return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-[100] h-[3px]">
+    <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-[100] h-[3px]" style={{ top: 'env(safe-area-inset-top, 0px)' }}>
       <div
         className="h-full bg-gold-light"
-        style={{ transformOrigin: rtl ? 'right' : 'left', transform: `scaleX(${SCALE[phase]})`, opacity: phase === 'done' ? 0 : 1, transition }}
+        style={{
+          transformOrigin: rtl ? 'right' : 'left',
+          transform: `scaleX(${SCALE[phase]})`,
+          opacity: phase === 'done' ? 0 : 1,
+          transition,
+          boxShadow: '0 0 10px rgba(246, 195, 36, 0.75), 0 0 3px rgba(246, 195, 36, 0.9)',
+        }}
       />
     </div>
   )

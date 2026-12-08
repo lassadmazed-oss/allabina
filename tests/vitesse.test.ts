@@ -36,11 +36,39 @@ describe('الضغطة تبان فوراً، بلا كلفة على الخادم
     // جرّبناه في 25/11/2026: التحضير المسبق ولّى 62 كيلو عوض 218 بايت لكلّ رابط، بأرقام القائمة كاملة.
     // V4 (07/12/2026, "a visible response under 100 ms"): one skeleton per admin click, INSIDE the admin layout (below the
     // shared frame, so a prefetch carries only the skeleton, never the menu). Measured in docs/v4/3-admin-core.md.
+    // Owner 08/12/2026 («routing is super super slow»): the public pages that read the database get a page-shaped
+    // skeleton too, each in its own page folder under the [locale] layout (never above a shared frame), and nowhere else.
     const loading = walk('app').filter((f) => f.endsWith('loading.tsx')).map((f) => f.split('\\').join('/'))
     expect(loading).toContain('app/[locale]/admin/loading.tsx')
-    for (const f of loading) expect(f, f).toMatch(/^app\/\[locale\]\/admin\//)
+    const PUBLIC: Record<string, string> = {
+      'partenaires': 'grid',
+      'partenaires/[ref]': 'detail',
+      'projets': 'grid',
+      'brique-par-brique': 'article',
+      'presentation': 'article',
+      'realisations': 'grid',
+      'realisations/[slug]': 'article',
+      'modeles': 'grid',
+      'modeles/[slug]': 'detail',
+      'prix': 'table',
+      'annuaire': 'grid',
+      'packs': 'packs',
+    }
+    const publicFiles = Object.keys(PUBLIC).map((d) => `app/[locale]/${d}/loading.tsx`)
+    for (const f of loading) expect(publicFiles.includes(f) || /^app\/\[locale\]\/admin\//.test(f), f).toBe(true)
+    for (const [d, kind] of Object.entries(PUBLIC)) {
+      const src = read(`app/[locale]/${d}/loading.tsx`)
+      expect(src, d).toContain("import PageSkeleton from '@/components/PageSkeleton'")
+      expect(src, d).toContain(`<PageSkeleton kind="${kind}" />`)
+      expect(src, d).not.toMatch(/await|async|use client/)
+    }
     expect(read('app/[locale]/admin/loading.tsx')).not.toMatch(/await|async/)
     expect(existsSync('components/PageLoading.tsx')).toBe(false)
+    // the skeleton reads nothing: no data, no session, only the locale for the screen-reader line
+    const sk = read('components/PageSkeleton.tsx').replace(/\/\*[\s\S]*?\*\//g, '') // its comment says «بلا await»
+    expect(sk).not.toMatch(/await|async|supabase|cookies\(|headers\(/)
+    expect(read('components/SkeletonLabel.tsx')).toContain("<p className=\"sr-only\" role=\"status\">")
+    expect(read('styles/v4/page-skeleton.css')).toContain('@media (prefers-reduced-motion: reduce)')
   })
 
   it('الخيط في كلّ الموقع', () => {
@@ -51,6 +79,13 @@ describe('الضغطة تبان فوراً، بلا كلفة على الخادم
     expect(bar).toContain("window.addEventListener('click', onClick, true)")
     expect(bar).toContain('const GIVE_UP_MS = 12_000')
     expect(bar).toContain("url.pathname.startsWith('/api/')")
+    // Owner 08/12/2026: the bar shows on the click itself (it waited 120 ms and started at 4 %, so a click looked dead),
+    // glows a little, sits under a phone's notch, and the clicked link dims until the page is there
+    expect(bar).toContain('const SHOW_AFTER_MS = 0')
+    expect(bar).toContain('start: 0.12,')
+    expect(bar).toContain("style={{ top: 'env(safe-area-inset-top, 0px)' }}")
+    expect(bar).toContain("link.setAttribute('data-pending', 'true')")
+    expect(bar).toContain("pending.current?.removeAttribute('data-pending')")
   })
 })
 
