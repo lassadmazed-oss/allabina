@@ -1,11 +1,13 @@
 # Agent 3, admin frame, kit, speed, clients / projects / worksite
 
 > **NEXT (07/12, owner's go on F6: "Yes, build it", manager confirmed):** build F6 in steps, each committed with shots,
-> tests and F5 counts. 1. Frame: 3 doors + «المزيد» tiles **done**. 2. «توّا» **done**. 3. «الملفّات» **done**. 4. The
-> project file on one page **done** (see Done); next 4b: demandes/[id] in the same layout, with «يحبّ يبدا» from
-> `components/admin/requests/wanted.ts`. 5. Sheets: approve + send the quote first, with a validated `back` on each shared
-> action used (backTo pattern, listed under Needs). On "database ready": the main admin for 58 415 520, check-access, speed,
-> and the live look of the frame (its row stays `unverified` until then).
+> tests and F5 counts. 1. Frame **done**. 2. «توّا» **done**. 3. «الملفّات» **done**. 4. The project file on one page
+> **done**; 4b. the request on one page **done** (see Done). Next: the space switch in the admin top bar (manager 07/12:
+> same look and words as agent 2's SpaceFrame, list from lib/spaces.ts, nothing changes with one space, the «المزيد» row
+> stays). Then 5. Sheets: approve + send the quote first, with a validated `back` on each shared action used (backTo
+> pattern, listed under Needs). On "database ready": the main admin for 58 415 520, check-access, speed, and the live look.
+> **Since 07/12 (owner): one folder.** All work happens in `Desktop\allabina-app` on `v1` (worktrees retired). Commit only
+> my own files with `git commit -- <paths>`; never push or deploy; one dev server, the manager's (port 3300).
 
 ## F6 proposal, 07/12: the admin 10x simpler (owner's order F; owner's go 07/12, building)
 
@@ -106,6 +108,28 @@ reception in sheets) → missions, montage, kashf.
 
 ## Done
 
+- **07/12 · F6 step 4b, one request = one file** (8cd46ec, finished in the main folder; tsc clean, vitest green for my
+  files; shots of the REAL page code before and after, the database calls answered by one sample request (under study,
+  no project, wants to start in February 2027): `shots/3-admin-core/f-request/frame-request{,before}-{ar,fr}-{375,1366}.png`):
+  - `/admin/demandes/[id]` reads like the project file: the photo of the kind of work with the client's name and «ref ·
+    work · city» on it, «…» (client page, change the status, delete) → who (call · WhatsApp; the name opens the client
+    page) → «يحبّ يبدا: فيفري 2027» (gold «قريب» when 3 months away or less; nothing when the client did not say) → the 7
+    bars at «المطلب» → one band with one gold action → «شنوّة صار» (the last 5 history lines) → «كلّ التفاصيل» folded
+    with everything the page had (the path card, details and their form, offer, choices, documents, history).
+  - The band (`components/admin/requests/next.ts`, pure): no project yet and allowed → «اعمل المشروع» (the path card's
+    own form, it opens the new project's metre); waiting for a decision and allowed → «قرّر» (the decision form in a
+    sheet); otherwise the status move with the forward step chosen first («ابدا الدراسة», «ابعث للقرار»…, the status form
+    in a sheet); a request with a project → «افتح المشروع» and no bars. A move never decides (accept/refuse stay with
+    `citizens.decide`).
+  - The bin: «في السلّة» + «رجّع» still show (TrashBar); «احذف المطلب…» moved into «…».
+  - Shared parts: `FileWho` takes an optional `href` (the name as a link), `FileStory` a `text` per line. No shared file
+    outside my list touched; no action changed (every form already came back to this page).
+  - F5 counts (true 375 px, Arabic; French in brackets): words on the page 241 → 82 (317 → 98), taps on the page 21 → 6,
+    loud buttons 3 → 1, page height 2985 → 764 px (3196 → 789). Words on the first screen 104 → 82. Taps on the first
+    screen 4 → 6: **miss** (the old first screen was the title and the path card's explanation, its buttons came lower;
+    the new one has «…», the client's name, call, WhatsApp, the gold action and «كلّ التفاصيل»).
+  - Also touched: `tests/request-project.test.ts` (the create rule is now one `canCreate` for the card and the band).
+
 - **07/12 · F6 step 4, the project file on one page** (tsc clean, vitest 227 files · 3055 tests green; MOCK shots of the
   same sample file before and after: `shots/3-admin-core/f-file/frame-file-{ar,fr}-{375,1366}.png`, before =
   `frame-filebefore-{ar,fr}-{375,1366}.png`):
@@ -121,7 +145,8 @@ reception in sheets) → missions, montage, kashf.
     signed, the last site report, handed over. Call and WhatsApp show only for a real Tunisian number, and the number only
     for who may see the clients (same rule as before: `citizens.read`).
   - F5 counts (true 375 px, Arabic; French in brackets): words 119 → 70 (139 → 82), taps 16 → 5, gold buttons 1 → 1,
-    page height 1114 → 773 px. Tabs on the first screen 4 → 0. The 5 taps: «…», call, WhatsApp, the gold step, «كلّ
+    page height 922 → 722 px (corrected 07/12: the first count also measured folded content; it was 1114 → 773). Tabs
+    on the first screen 4 → 0. The 5 taps: «…», call, WhatsApp, the gold step, «كلّ
     التفاصيل». The card, the tiles and the status form are one tap away.
   - Also touched: `tests/dossier-projet.test.ts`, `tests/fiche-projet.test.ts`, `tests/metres.test.ts` (they read the
     tab code: the tab is now `open`, null without `?tab=`).
@@ -358,7 +383,7 @@ My 52 rows from `docs/v4/PAGES.md` (07/12). Status: todo · wip · unverified ·
 | `/admin/citoyens` | todo | | |
 | `/admin/consultations/[id]` | todo | | |
 | `/admin/consultations` | todo | | |
-| `/admin/demandes/[id]` | todo | | |
+| `/admin/demandes/[id]` | unverified | F6 one page like the project file: photo + client, who (call · WhatsApp), «يحبّ يبدا», 7 bars, one band with one gold action (make the project · decide · status · open the project), «شنوّة صار», the rest folded; status and decision in sheets | shots `f-request/frame-request-*.png` (real page code, sample data); needs local DB |
 | `/admin/demandes/[id]/supprimer` | todo | | |
 | `/admin/demandes` | todo | | |
 | `/admin/devis/[id]/imprimer` | todo | | |
