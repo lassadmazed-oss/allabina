@@ -149,8 +149,8 @@ describe('«فضاءاتك» في الهيكل', () => {
     // V4 (07/12/2026): the admin has its own frame; the spaces stream into its account sheet
     expect(read('app/[locale]/admin/layout.tsx')).toContain("spaceLinks(session, locale, t.spaces, 'admin', elsewhere)")
     expect(read('components/admin/AdminShell.tsx')).toContain('if (list.length < 2) return null')
-    expect(read('app/[locale]/fournisseur/(portal)/layout.tsx')).toContain("spaces={spaceLinks(session, locale, t.spaces, 'company', elsewhere)}")
-    expect(read('app/[locale]/citoyen/(espace)/layout.tsx')).toContain("spaces={spaceLinks(session, locale, t.spaces, 'client', elsewhere)}")
+    expect(read('app/[locale]/fournisseur/(portal)/layout.tsx')).toContain("spaces={[...spaceLinks(session, locale, t.spaces, 'company', elsewhere), ...tasksLink(session, locale, t.v4espaces.frame.tasks)]}")
+    expect(read('app/[locale]/citoyen/(espace)/layout.tsx')).toContain("spaces={[...spaceLinks(session, locale, t.spaces, 'client', elsewhere), ...tasksLink(session, locale, t.v4espaces.frame.tasks)]}")
     const shell = read('components/Shell.tsx')
     expect(shell).toContain('const many = spaces && spaces.length > 1 ? spaces : null')
     expect(shell).toContain('id="space-switch"')

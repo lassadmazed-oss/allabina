@@ -4,6 +4,7 @@ import { requireSupplier, spaceLinks, spacesOf } from '@/lib/auth'
 import { formatNumber } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getBell, getUnreadElsewhere } from '@/lib/notification-queries'
+import { tasksLink } from '@/lib/spaces'
 import { getPartnerState } from '../_lib/state'
 
 /** the pack's door shows its days left only when renewing is near: then something waits for the partner */
@@ -109,7 +110,7 @@ export default async function PartnerLayout({
       userRole={session.fullName}
       doors={doors}
       bell={{ data: bell, allHref: `${base}?nouvelles=1`, space: 'company' }}
-      spaces={spaceLinks(session, locale, t.spaces, 'company', elsewhere)}
+      spaces={[...spaceLinks(session, locale, t.spaces, 'company', elsewhere), ...tasksLink(session, locale, t.v4espaces.frame.tasks)]}
       notice={notice}
       lean
     >

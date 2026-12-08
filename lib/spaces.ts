@@ -1,5 +1,6 @@
 import type { Session } from '@/lib/auth'
 import type { Locale } from '@/lib/i18n'
+import { allowedTaches } from '@/lib/tache'
 
 /**
  * الحساب الواحد (26/11/2026، صاحب المشروع: «the same account can be a cleint an admin a copmy»): فضاءات نفس الحساب
@@ -35,6 +36,15 @@ export function spaceLinks(
   unread: Partial<Record<SpaceKey, number>> = {}
 ): { key: SpaceKey; href: string; label: string; current: boolean; unread: number }[] {
   return spacesOf(session).map((key) => ({ key, href: spaceHref(key, locale), label: labels[key], current: key === current, unread: key === current ? 0 : (unread[key] ?? 0) }))
+}
+
+/**
+ * «مهامي» (/tache) in «فضاءاتك» (V4 agent 2, 08/12/2026; the owner: "how to access the spaces … it don't make any
+ * sense"): a team account with at least one task screen (lib/tache) sees its tasks after its spaces, one tap away.
+ * Not a SpaceKey: no file of its own and no bell (the guard is requireStaff), so spacesOf and the landing stay as they are.
+ */
+export function tasksLink(session: Session, locale: Locale, label: string, current = false): { key: 'tasks'; href: string; label: string; current: boolean; unread: number }[] {
+  return session.kind === 'staff' && allowedTaches(session.permissions).length > 0 ? [{ key: 'tasks', href: `/${locale}/tache`, label, current, unread: 0 }] : []
 }
 
 /**

@@ -4,6 +4,8 @@ import { STAGE_BAR, architectBand, bandIsMine, clientBand, clientBar, focusMissi
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
 import { FILE_STAGES } from '@/lib/project-file'
+import { spacesOf, tasksLink } from '@/lib/spaces'
+import type { Session } from '@/lib/auth'
 
 /**
  * Order F, built (owner's go, 07/12/2026: "10 or 100 times easier"): the client's, the partner's and the architect's
@@ -171,5 +173,39 @@ describe('«فضاءاتك»: the space pill is the switch', () => {
     const css = read('styles/v4/espaces.css')
     expect(css).toContain('.es-chip:not(.is-switch) { display: none; }')
     expect(css).not.toMatch(/max-width: 420px\) \{\s*\.es-chip \{ display: none/)
+  })
+})
+
+describe('«فضاءاتك» lists «مهامي» (/tache) for a team account with tasks (V4 agent 2, 08/12/2026)', () => {
+  const session = (over: Partial<Session>): Session => ({
+    userId: 'u1',
+    kind: 'citizen',
+    fullName: 'Test',
+    email: null,
+    roles: [],
+    permissions: new Set<string>(),
+    supplierId: null,
+    supplierStatus: null,
+    citizenId: null,
+    mustChangePassword: false,
+    ...over,
+  })
+
+  it('a team member with at least one task screen gets one more door, after the spaces; nobody else does', () => {
+    expect(tasksLink(session({ kind: 'staff', citizenId: 'c1', permissions: new Set(['sites.supply']) }), 'ar', 'مهامي')).toEqual([
+      { key: 'tasks', href: '/ar/tache', label: 'مهامي', current: false, unread: 0 },
+    ])
+    expect(tasksLink(session({ kind: 'staff', permissions: new Set(['users.manage']) }), 'fr', 'Mes tâches')).toEqual([])
+    expect(tasksLink(session({ kind: 'citizen', citizenId: 'c1', permissions: new Set(['sites.supply']) }), 'ar', 'مهامي')).toEqual([])
+    expect(tasksLink(session({ kind: 'supplier', supplierId: 's1', permissions: new Set(['supplier.self']) }), 'ar', 'مهامي')).toEqual([])
+    // not a space of its own: the landing and the bells stay as they were
+    expect(spacesOf(session({ kind: 'staff', permissions: new Set(['sites.supply']) }))).toEqual(['admin'])
+  })
+
+  it('the client and partner frames add it to «فضاءاتك», in both languages', () => {
+    expect(CLIENT_LAYOUT).toContain("spaces={[...spaceLinks(session, locale, t.spaces, 'client', elsewhere), ...tasksLink(session, locale, t.v4espaces.frame.tasks)]}")
+    expect(PARTNER_LAYOUT).toContain("spaces={[...spaceLinks(session, locale, t.spaces, 'company', elsewhere), ...tasksLink(session, locale, t.v4espaces.frame.tasks)]}")
+    expect(ar.v4espaces.frame.tasks).toBe('مهامي')
+    expect(fr.v4espaces.frame.tasks).toBe('Mes tâches')
   })
 })
