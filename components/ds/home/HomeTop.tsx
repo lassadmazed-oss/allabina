@@ -30,8 +30,11 @@ const set = (name: string, widths: number[], ext: 'avif' | 'webp') => widths.map
 export const HERO_SIZES = '(max-width: 640px) 160vw, 100vw'
 export const HERO_AVIF = set('chantier-hero', [640, 960, 1440, 2000], 'avif')
 
-/** الحاسبة، مشروع جديد ديما (?nouveau=1): الزرّ الذهبي في الواجهة، وكرت «بناء دار» في «مشاريعكم» */
-const CALC_HREF = `/commencer/maison?${NEW_PROJECT_QUERY}`
+/**
+ * الزرّ الذهبي «أحسب داري» = المحاكي الكامل (كلّ الأسئلة والتقدير الحيني على الجنب)، موش الحاسبة الصغيرة
+ * /commencer/maison بثلاثة أسئلة (صاحب المشروع 08/12/2026: «where is the simulator… where are all the rest of the questions»)
+ */
+const CALC_HREF = '/simulateur?kind=construction'
 
 /**
  * الواجهة كيما في الموقع المنشور (6ffcbfb7): السؤال، «نحسبوها قبل ما نبنيوها»، جملة العقد، الزرّ الذهبي و«تعرّف على

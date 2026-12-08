@@ -79,7 +79,8 @@ describe('أوّل شاشة: اللَّبنة كفريق مسؤول على مش�
     const hero = TOP.slice(TOP.indexOf('export function HomeHero'), TOP.indexOf('RIBBONS'))
     expect(hero).not.toMatch(/hero-kinds|hk-list|hk-item|hk-calc|hk-all|KINDS\.map|كلّ أنواع المشاريع/)
     expect(TOP).not.toContain('const KINDS')
-    expect(TOP).toContain('const CALC_HREF = `/commencer/maison?${NEW_PROJECT_QUERY}`')
+    // صاحب المشروع 08/12/2026: «أحسب داري» يحلّ المحاكي الكامل، موش الحاسبة الصغيرة
+    expect(TOP).toContain("const CALC_HREF = '/simulateur?kind=construction'")
     expect(read('lib/ds/runtime.ts')).not.toMatch(/kindsRow|\.hk-list/)
     const CSS = read('styles/ds-v4.css')
     expect(CSS).not.toMatch(/hero-kinds|\.hk-(list|item|calc|all)/)
