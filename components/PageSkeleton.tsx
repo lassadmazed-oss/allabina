@@ -1,9 +1,11 @@
+import SkeletonHeader from '@/components/SkeletonHeader'
 import SkeletonLabel from '@/components/SkeletonLabel'
 import '@/styles/v4/page-skeleton.css'
 
 /**
  * هيكل الصفحة العمومية وقت تتحمّل (صاحب المشروع 08/12/2026: «routing is super super slow»): كي تضغط، الصفحة القديمة
- * تمشي فوراً وفي بلاصتها شكل الصفحة الجاية بكتل كريمية — الرأس، الواجهة، والبدن (شبكة، صفحة شريك، مقال، جدول، باكات).
+ * تمشي فوراً وفي بلاصتها شكل الصفحة الجاية: الرأس الحقيقي (SkeletonHeader، بلا معطيات)، وتحتو كتل كريمية — الواجهة
+ * والبدن (شبكة، صفحة شريك، مقال، جدول، باكات).
  * بلا معطيات وبلا await (loading.tsx في دوسي كلّ صفحة، تحت تخطيط [locale]): يتبعث مع الضغطة. الكتل تطلع بعد 80 جزء من
  * الثانية (الصفحة اللي تجي فوراً ما تبرقش)، ولمعتها تقف لمن طلب بلا حركة. styles/v4/page-skeleton.css.
  */
@@ -98,9 +100,8 @@ export default function PageSkeleton({ kind }: { kind: SkeletonKind }) {
   return (
     <div className={`sk sk--${kind}`} aria-busy="true">
       <SkeletonLabel />
-      <div className="sk-top" aria-hidden="true">
-        <i className="sk-pill" />
-      </div>
+      {/* the real header, drawn without data (08/12/2026: the blank pill read like a broken header) */}
+      <SkeletonHeader />
       <div className="sk-hero" aria-hidden="true">
         <div className="sk-wrap">
           <i className="sk-line sk-kicker" />

@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { cdnCache } from '@/lib/cdn-cache'
+import { getDict } from '@/lib/i18n'
 
 /**
  * السرعة (25/11/2026، «البلاتفورم ثقيلة… loading routing between pages»):
@@ -69,6 +70,27 @@ describe('الضغطة تبان فوراً، بلا كلفة على الخادم
     expect(sk).not.toMatch(/await|async|supabase|cookies\(|headers\(/)
     expect(read('components/SkeletonLabel.tsx')).toContain("<p className=\"sr-only\" role=\"status\">")
     expect(read('styles/v4/page-skeleton.css')).toContain('@media (prefers-reduced-motion: reduce)')
+  })
+
+  it('the skeleton shows the real header (logo, links, «ابدأ مشروعك», menu), without data, and it does not slide in', () => {
+    // manager 08/12/2026: the blank dark pill «reads like a broken header»
+    expect(read('components/PageSkeleton.tsx')).toContain('<SkeletonHeader />')
+    expect(read('styles/v4/page-skeleton.css')).not.toMatch(/sk-pill|sk-top/)
+    const hd = read('components/SkeletonHeader.tsx')
+    expect(hd).toContain('<div className="ds ds-chrome sk-chrome" aria-hidden="true">')
+    expect(hd).toContain('<header className="site-header hdr-solid">')
+    expect(hd).toContain('<use href={iconHref(\'logo\')} />')
+    expect(hd).not.toMatch(/fetch\(|await |useHeaderAccount|getSession|<a href|<Link/) // a picture: nothing to click
+    // the same words as the page's header (components/PublicHeader.tsx and the French dictionary)
+    const pub = read('components/PublicHeader.tsx')
+    for (const ar of ['الشركاء', 'قصص النجاح', 'كيف تشتغل', 'من نحن', 'اكتشف', 'ابدأ مشروعك']) {
+      expect(hd, ar).toContain(`'${ar}'`)
+      expect(pub, ar).toContain(`L('${ar}'`)
+    }
+    const fr = getDict('fr')
+    for (const word of [fr.partners.nav, fr.nav.stories, fr.site.how, fr.site.about, fr.app.groupDiscover, fr.journey.title]) expect(hd, word).toContain(`'${word}'`)
+    // still, and the page's own header doesn't slide in again on top of it
+    expect(read('styles/v4/page-skeleton.css')).toContain('html.sk-seen :where(.ds) .site-header { animation: none; }')
   })
 
   it('الخيط في كلّ الموقع', () => {
